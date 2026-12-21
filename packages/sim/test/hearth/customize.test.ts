@@ -73,7 +73,7 @@ describe('build.customize', () => {
   });
 
   it('window boxes add a little nature on the next tick', () => {
-    // P1: no kit draws boxes until someone adds them, so choosing them is what changes the charm.
+    // No kit draws boxes until someone adds them, so choosing them is what changes the charm.
     const { f, b } = customize({ windowBoxes: true });
     expect(b.custom).toEqual({ windowBoxes: true });
     const before = hamletFixture();

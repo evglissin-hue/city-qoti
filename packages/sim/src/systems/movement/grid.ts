@@ -107,7 +107,7 @@ function buildGrid(state: WorldState, reuse: WalkGrid | undefined): WalkGrid {
     cost[z * S + x] = 0;
     ticks[z * S + x] = 0;
   }
-  // I3 (C5D): an open gate lets walkers through (as the ground under it); a shut one blocks.
+  // An open gate lets walkers through (as the ground under it); a shut one blocks.
   for (const b of state.buildings) {
     if (content.buildingById.get(b.def)?.defense?.passable !== 'gate') continue;
     const i = b.z * S + b.x;

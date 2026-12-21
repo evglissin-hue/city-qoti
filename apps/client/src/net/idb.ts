@@ -2,7 +2,7 @@ import type { ImageStorage, RoomStorage, StoredImage, StoredMeta, StoredSnapshot
 import { retainSnapshots } from '@qoti/protocol';
 import type { Turn } from '@qoti/sim';
 
-/** 2 (C5F): adds the `images` store for Chronicle pictures. */
+/** 2: adds the `images` store for Chronicle pictures. */
 const VERSION = 2;
 
 function promisify<T>(req: IDBRequest<T>): Promise<T> {
@@ -25,7 +25,7 @@ export function valleyDbName(valleyId: string): string {
 }
 
 /**
- * RoomStorage in IndexedDB, one database per valley, for LocalRoom (solo valleys). C5F: also the
+ * RoomStorage in IndexedDB, one database per valley, for LocalRoom (solo valleys). Also the
  * valley's Chronicle pictures (ImageStorage), through the same storeImage as the relay.
  */
 export class IdbStorage implements RoomStorage, ImageStorage {

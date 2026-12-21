@@ -1,6 +1,6 @@
 // A business's daily counters (docs/spec/13-ledger.md, Levels). The writers (production, porters and
 // carts, shopping) call these; the levels pass at 23:30 reads and resets them. Only buildings with a
-// trade keep counters, and (R3H) specialized buildings that climb levels (`BuildingDef.levels`).
+// trade keep counters, and specialized buildings that climb levels (`BuildingDef.levels`).
 import { content } from '@qoti/content';
 import type { Building, BusinessCounters } from '../../contracts';
 import { emptyCounters } from '../../state/zones';

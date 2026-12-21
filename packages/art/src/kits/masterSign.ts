@@ -1,4 +1,4 @@
-// R3X: the master's sign. A small board that hangs at a business's or workshop's door while a master
+// The master's sign. A small board that hangs at a business's or workshop's door while a master
 // works there, painted with their trade's emblem (docs/build/r3-wave-notes.md, R3B and R3F). A kit
 // for the dressing layer. Against a wall (the foot of its arm at z 0, where it touches the wall, the
 // street at +z): a plate, a short arm with a brace, and a rail across its end, the board hanging from

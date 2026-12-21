@@ -1,4 +1,4 @@
-// P5G: the moments' props (docs/build/cycle-p5g-moments.md): the harvest supper's long table with
+// The moments' props (docs/build/cycle-p5g-moments.md): the harvest supper's long table with
 // its benches and spread, lantern strings on posts over it, a cradle and a pram for a new baby's
 // doorstep, a snowman, footprints in the snow and petals at the hall's door after a wedding. Built
 // in local space on a ShapeBuilder (the renderer places them); every face carries its surface id.

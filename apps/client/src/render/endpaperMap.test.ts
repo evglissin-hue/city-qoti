@@ -1,4 +1,4 @@
-// V3D: the endpaper map's writer, input, page camera and layer with the map on (render/endpaper.ts).
+// The endpaper map's writer, input, page camera and layer with the map on (render/endpaper.ts).
 import { describe, expect, it } from 'vitest';
 import { Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import type { Mirror, MirrorChange } from '../state/mirror';
@@ -73,7 +73,7 @@ function fakeMirror(): Mirror {
       [2, { id: 2, def: 'cottage', x: 5, z: 3, rot: 1, stage: 'construction' }],
     ]),
     settings: { value: { valleyName: 'Hollowmere' } },
-    // V3X: the default feeds read the lots (V3B's rows) and the flow (V3C's river).
+    // The default feeds read the lots (V3B's rows) and the flow (V3C's river).
     lots: new Map(),
     streets: new Map(),
     footfall: { value: null },
@@ -432,7 +432,7 @@ describe('the endpaper layer (V3D)', () => {
     expect(townChanged(change({ rects: new Map([['terrain', []]]) }))).toBe(true);
     expect(townChanged(change())).toBe(false);
     expect(townChanged(change({ rects: new Map([['charm', []]]) }))).toBe(false);
-    // V3X follow-up: R2's street names and evening footfall redraw it too.
+    // R2's street names and evening footfall redraw it too.
     expect(townChanged(change({ streets: true }))).toBe(true);
     expect(townChanged(change({ footfall: true }))).toBe(true);
   });

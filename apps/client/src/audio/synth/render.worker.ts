@@ -1,4 +1,4 @@
-// The audio render worker (C5G): synthesizes sounds off the main thread, so a 200 ms crowd or a
+// The audio render worker: synthesizes sounds off the main thread, so a 200 ms crowd or a
 // fresh piano note never costs the frame. Takes a RenderJob, returns its samples (transferred).
 import { jobKey, renderJob, type RenderJob } from './jobs';
 

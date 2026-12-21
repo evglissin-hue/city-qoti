@@ -20,6 +20,11 @@ import {
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
 import { startTeaBreak } from './teaBreakHost';
+import { reportCrash } from './crash';
+import { FrameSampler } from './frameSampler';
+import { perfMachine } from './perf';
+import { reportStore } from '../net/reports';
+import { loadSettings } from '../ui/settings';
 import type { PointerInfo } from '../input/tool';
 import type { RoomConnection } from '../net/connection';
 import { LocalRoom } from '../net/local';
@@ -43,7 +48,7 @@ import { buildingChoices, buildingLock, shelfNews } from '../input/catalog';
 import { createUiState } from '../ui/state';
 import type { InitSource } from '../worker/messages';
 import { SimHost } from '../worker/host';
-import { updateRecent } from './recent';
+import { listRecent, updateRecent } from './recent';
 import { initialQuality } from './quality';
 import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
@@ -53,6 +58,7 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { markNewsRead, readSeen, unreadNews, WHATS_NEW } from '../ui/whatsNew';
 import { loadSnapshots, photoApi, snapshotsAfterUpdate } from './snapshots';
 
 export interface SessionTarget {
@@ -91,13 +97,13 @@ export class Session {
   readonly ui = createUiState();
   readonly phase = signal<'connecting' | 'loading' | 'ready' | 'failed'>('connecting');
   readonly error = signal<string | null>(null);
-  /** R1C: the room answered OLD_VALLEY; the view returns to the title screen, where it is grayed. */
+  /** The room answered OLD_VALLEY; the view returns to the title screen, where it is grayed. */
   oldValley = false;
   readonly valley = signal<ValleyMeta | null>(null);
   readonly roster = signal<RosterEntry[]>([]);
   connection: RoomConnection | null = null;
   renderer: Renderer | null = null;
-  /** C5G: tears down the audio engine when leaving the valley. */
+  /** Tears down the audio engine when leaving the valley. */
   private stopAudio: (() => void) | null = null;
   tools: ToolManager | null = null;
   /** For the debug hook and tests: hashes by turn, first sight of entities, submit times. */
@@ -110,7 +116,7 @@ export class Session {
   };
   private container: HTMLElement | null = null;
   private pointerAt = { x: innerWidth / 2, y: innerHeight / 2 };
-  /** P6A: the ground point the pointer rests over (tiles), or null: the gap pins near it open up. */
+  /** The ground point the pointer rests over (tiles), or null: the gap pins near it open up. */
   readonly hoverSpot = signal<{ x: number; z: number } | null>(null);
   private presence = {
     key: '',
@@ -122,7 +128,12 @@ export class Session {
   private profileSynced = false;
   private nextToast = 1;
   private resyncTimes: number[] = [];
-  private readonly onPageHide = () => this.connection?.close();
+  private readonly onPageHide = () => {
+    this.frameSampler?.flush();
+    this.connection?.close();
+  };
+  /** Frame times from ordinary play, for the builders (app/frameSampler.ts). */
+  frameSampler: FrameSampler | null = null;
   /** Leaving the tab is a good moment to keep a snapshot; a closing tab rarely gets the chance. */
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden' && this.phase.value === 'ready') {
@@ -131,7 +142,7 @@ export class Session {
     }
   };
 
-  /** P3D: the season, day and partner the title's Continue card shows (this device's own record). */
+  /** The season, day and partner the title's Continue card shows (this device's own record). */
   private rememberClock(): void {
     const cal = calendar(this.mirror.tick.value);
     const partner = this.mirror.seats.value.find(
@@ -145,7 +156,7 @@ export class Session {
     });
   }
 
-  /** I1: this seat's own undo stack (Ctrl+Z). */
+  /** This seat's own undo stack (Ctrl+Z). */
   readonly undo: UndoStack;
   private nextLetter = 1;
 
@@ -158,12 +169,12 @@ export class Session {
     return this.renderer;
   }
 
-  /** I1: full detail for an inspector or the away letter, from the sim worker. */
+  /** Full detail for an inspector or the away letter, from the sim worker. */
   inspect(kind: InspectKind, id: number): Promise<InspectResult> {
     return this.host.inspect(kind, id);
   }
 
-  /** R3D: the Thread for a subject, from the sim worker. */
+  /** The Thread for a subject, from the sim worker. */
   thread(subject: ThreadSubject): Promise<ThreadView | null> {
     return this.host.thread(subject);
   }
@@ -181,7 +192,14 @@ export class Session {
       this.debug.hashes.set(t, h);
       this.connection?.sendHash(t, h);
     };
-    this.host.onError = (message) => this.fail(`The simulation stopped: ${message}`);
+    this.host.onError = (message, stack) => {
+      // Kept with the valley for the builders (app/crash.ts); the session's own failure card
+      // says what the player needs to know.
+      const err = new Error(message);
+      if (stack) err.stack = stack;
+      void reportCrash(err, 'worker', { show: false });
+      this.fail(`The simulation stopped: ${message}`);
+    };
     try {
       this.connection =
         this.target.mode === 'online' ? new OnlineRoom(this.target) : await LocalRoom.open(this.target);
@@ -235,7 +253,7 @@ export class Session {
     this.simEpoch++;
     try {
       const view = await this.host.init({ kind: 'snapshot', data: base64ToBytes(r.snapshot.data) }, turns);
-      // V2.0: while a showcase holds the Mirror, reloadMirror loads the mended valley when it ends.
+      // While a showcase holds the Mirror, reloadMirror loads the mended valley when it ends.
       if (!this.heldTurns) this.mirror.load(view);
     } catch (err) {
       this.fail(`Could not mend the valley: ${err instanceof Error ? err.message : String(err)}`);
@@ -264,7 +282,7 @@ export class Session {
       this.fail(`Could not load the valley: ${err instanceof Error ? err.message : String(err)}`);
       return;
     }
-    // V2.0: a reconnect while a showcase holds the Mirror (Measure this laptop) leaves it be; the
+    // A reconnect while a showcase holds the Mirror (Measure this laptop) leaves it be; the
     // worker has the valley, and reloadMirror loads it when the run ends.
     const held = this.heldTurns !== null;
     if (!held) this.mirror.load(view);
@@ -280,12 +298,13 @@ export class Session {
     const firstVisit = this.phase.value !== 'ready';
     this.phase.value = 'ready';
     if (firstVisit) void this.checkAway();
+    if (firstVisit) this.checkNews();
     if (firstVisit) void loadSnapshots(this);
     updateRecent(this.target.valleyId, {
       name: w.valley.settings.townName,
       lastPlayed: Date.now(),
       pending: false,
-      // P1 (playtest item 13): the title list shows the valley's seed and rank.
+      // Playtest item 13: the title list shows the valley's seed and rank.
       seed: w.valley.seed,
       ...(view.town?.rank && { rank: view.town.rank }),
     });
@@ -296,6 +315,21 @@ export class Session {
     if (!this.container) return;
     const renderer = new Renderer(this.container, this.mirror, initialQuality());
     this.renderer = renderer;
+    // Frame times from ordinary play go to the builders (Settings turns it off). A browser run
+    // by a test harness (`?frames` keeps it on, for the e2e that checks it) sends none.
+    const automated = navigator.webdriver === true && !new URLSearchParams(location.search).has('frames');
+    if (!automated) {
+      const sampler = new FrameSampler(
+        (sample) => void reportStore(this.target).put({ kind: 'frames', ...sample }),
+        () => {
+          const m = perfMachine(renderer);
+          return { build: m.build, gpu: m.gpu, pixelRatio: m.pixelRatio, screen: m.screen };
+        },
+        () => loadSettings().shareFrameTimes,
+      );
+      renderer.frameSink = (ms, state, quality) => sampler.frame(ms, state, quality);
+      this.frameSampler = sampler;
+    }
     const ctx: ToolContext = {
       mirror: this.mirror,
       render: renderer,
@@ -305,7 +339,7 @@ export class Session {
       ui: this.uiApi(),
     };
     setPingSender((x, z, kind) => this.sendPing(x, z, kind));
-    // P4D: Leave a note, from the Alt+click menu (the Note tool's prompt and command).
+    // Leave a note, from the Alt+click menu (the Note tool's prompt and command).
     setNoteAsker(
       (x, z) =>
         void this.uiApi()
@@ -314,7 +348,7 @@ export class Session {
             if (text && text.trim()) this.submit({ t: 'note.pin', x, z, text: text.trim() });
           }),
     );
-    // C5G: sound starts on the first gesture in the valley, never on the title screen.
+    // Sound starts on the first gesture in the valley, never on the title screen.
     this.stopAudio = installAudio({ mirror: this.mirror, look: () => this.renderer?.rig.look ?? null });
     this.tools = new ToolManager(ctx, renderer, renderer.canvas, {
       pointer: (p) => this.pointer(p),
@@ -322,9 +356,9 @@ export class Session {
       globalKey: (e) => this.globalKey(e),
       undo: () => this.undoLast(),
     });
-    // C5F: photo mode tells the renderer (C5E) when it starts and ends.
+    // Photo mode tells the renderer when it starts and ends.
     this.ui.photo.subscribe((on) => photoApi(this)?.setPhoto?.(on));
-    // P4C: the signs over buildings step back in photo mode (above) and in a tea break.
+    // The signs over buildings step back in photo mode (above) and in a tea break.
     this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
   }
@@ -359,14 +393,14 @@ export class Session {
 
   /** Submits a command; undoable ones go on this seat's undo stack once the sim accepts them. */
   submit(cmd: Command, record = true): number {
-    // I2 (C4F): while a plan is being sketched, building commands become blueprint instead.
+    // While a plan is being sketched, building commands become blueprint instead.
     const sketched = sketchWith(this.ui.sketch.value, cmd);
     if (sketched) {
       this.ui.sketch.value = sketched;
       if (sketched.items.length === 1) this.toast(INPUT_COPY.sketched(1));
       return -1;
     }
-    // V2.0: while the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
+    // While the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
     if (!this.connection || this.heldTurns) return -1;
     this.debug.lastSubmitAt = Date.now();
     const before = record ? this.undo.prepare(cmd, this.mirror) : null;
@@ -396,10 +430,31 @@ export class Session {
     // The sim keeps what this seat saw when it last left; the letter is built from there.
     const letter = await this.host.inspect('away', this.seat);
     if (letter && 'days' in letter && letter.days >= 1 && this.mirror.tick.value >= TICKS_PER_DAY) {
-      // P4B: the away letter waits in the pile; it opens when the player asks.
+      // The away letter waits in the pile; it opens when the player asks.
       this.ui.letter.value = letter;
       postQuietly(this.ui, 'away');
     }
+  }
+
+  /**
+   * On arrival: what is new since this browser last played waits in the pile (ui/whatsNew.ts). A
+   * browser that has played before (a valley last played over ten minutes ago) and never read a note
+   * gets the newest; a new player gets none, and the newest counts as read. A test harness's browser
+   * gets none unless the address asks (`?news`).
+   */
+  private checkNews(): void {
+    if (this.ui.whatsNew.value) return;
+    const harness = typeof navigator !== 'undefined' && navigator.webdriver === true;
+    if (harness && !new URLSearchParams(location.search).has('news')) return;
+    const seen = readSeen();
+    const returning = listRecent().some((v) => Date.now() - v.lastPlayed > 10 * 60_000);
+    const news = unreadNews(WHATS_NEW, seen, returning);
+    if (news.length === 0) {
+      if (seen === null) markNewsRead();
+      return;
+    }
+    this.ui.whatsNew.value = news;
+    postQuietly(this.ui, 'whats-new');
   }
 
   setSpeed(speed: Speed): void {
@@ -438,7 +493,7 @@ export class Session {
   private openBuildings: Set<string> | null = null;
 
   /**
-   * P5H: the locked decor pieces this valley has opened (hearth.unlocked through the town view), null
+   * The locked decor pieces this valley has opened (hearth.unlocked through the town view), null
    * until the town view first arrives. A piece opened since is a quiet line in the Hearth's news.
    */
   private openShelf: Set<string> | null = null;
@@ -462,7 +517,7 @@ export class Session {
   private checkUnlocks(): void {
     if (this.mirror.settings.value.mode !== 'standard') return;
     const open = new Set(
-      // P8C: each building is in one lens's picker; the news covers both.
+      // Each building is in one lens's picker; the news covers both.
       [...buildingChoices('standard', 'ledger'), ...buildingChoices('standard', 'hearth')]
         .filter((d) => !buildingLock(this.mirror, d))
         .map((d) => d.id),
@@ -499,7 +554,7 @@ export class Session {
       const letter = { key: this.nextLetter++, kind: n.kind, text: n.text, tick: this.mirror.tick.value };
       this.ui.letters.value = [...this.ui.letters.value.slice(-19), n.at ? { ...letter, at: n.at } : letter];
     }
-    // I2 (C4F): weddings, births and the like join the Hearth's news; the rank-up gets its moment.
+    // Weddings, births and the like join the Hearth's news; the rank-up gets its moment.
     for (const l of change.life) {
       const r = this.mirror.residents.get(l.residents[0] ?? 0);
       const home = r ? this.mirror.buildings.get(r.homeId) : undefined;
@@ -515,7 +570,7 @@ export class Session {
       ];
     }
     if (change.rankUp) {
-      // P7B: the bell and the Charter's fanfare, then the card.
+      // The bell and the Charter's fanfare, then the card.
       announceRankUp(this, change.rankUp);
       updateRecent(this.target.valleyId, { rank: change.rankUp.rank });
     }
@@ -529,7 +584,7 @@ export class Session {
       this.ui.planFocus.value = null;
     }
     const sel = this.ui.selection.value;
-    // P4D: a place that is gone clears its card too, so one of the same id cannot bring it back.
+    // A place that is gone clears its card too, so one of the same id cannot bring it back.
     if (sel && selectionGone(sel, this.mirror)) this.ui.selection.value = null;
     const following = this.ui.following.value;
     if (following !== null && change.residents && !this.mirror.residents.has(following)) {
@@ -654,11 +709,20 @@ export class Session {
       case 'F2':
         this.ui.photo.value = !this.ui.photo.value;
         return true;
+      case 'F8':
+        // A note to the builders, from either seat.
+        this.ui.builderNoteOpen.value = !this.ui.builderNoteOpen.value;
+        return true;
       case 'Escape':
+        // The note slip is the newest thing up, so Esc closes it alone.
+        if (this.ui.builderNoteOpen.value) {
+          this.ui.builderNoteOpen.value = false;
+          return true;
+        }
         this.ui.helpOpen.value = false;
         this.ui.settingsOpen.value = false;
         this.ui.emoteOpen.value = false;
-        // P4B: Esc closes the card on show (any of them), one at a time; the pile is left be.
+        // Esc closes the card on show (any of them), one at a time; the pile is left be.
         if (seasonsEscape(this.ui)) return true;
         // Esc steps back one thing at a time: an open book or the paint box first, then the tool.
         if (this.ui.panel.value || this.ui.customize.value !== null) {
@@ -695,13 +759,13 @@ export class Session {
     downloadBytes(snap.data, valleyFileName(this.mirror.settings.value, year, SEASON_NAMES[season]));
   }
 
-  /** C4D: called with the new online valley once a solo valley has moved online. */
+  /** Called with the new online valley once a solo valley has moved online. */
   onMove: ((target: SessionTarget) => void) | null = null;
-  /** P1: "Found a new valley" on the chapter card: back to the title screen with a fresh seed. */
+  /** "Found a new valley" on the chapter card: back to the title screen with a fresh seed. */
   onNewValley: (() => void) | null = null;
 
   /**
-   * C4D: moves this solo valley online (a snapshot through the valley-file path) and hands the new
+   * Moves this solo valley online (a snapshot through the valley-file path) and hands the new
    * target to onMove, which opens it with the invite showing. Throws when the relay is unreachable.
    */
   async moveOnline(): Promise<void> {
@@ -712,7 +776,7 @@ export class Session {
   }
 
   /**
-   * V2.0 (Measure this laptop): live turns wait here instead of reaching the sim, while the Mirror
+   * Measure this laptop: live turns wait here instead of reaching the sim, while the Mirror
    * holds a showcase that the sim never sees. `reloadMirror` lets them through. A welcome or a
    * resync meanwhile is harmless: the worker skips turns it already has.
    */
@@ -725,7 +789,7 @@ export class Session {
   }
 
   /**
-   * V2.0: puts the Mirror back exactly as the sim has it, as a resync does (a snapshot from the
+   * Puts the Mirror back exactly as the sim has it, as a resync does (a snapshot from the
    * worker, loaded fresh), then lets any held turns through to play out as usual. Turns wait while
    * the snapshot is taken, so none is lost between the snapshot and the reload.
    */
@@ -757,7 +821,7 @@ export class Session {
     if (held.length) this.host.turns(held);
   }
 
-  /** R3D, debug only (e2e): records door pairs in the sim, as if goods had moved. */
+  /** Debug only (e2e): records door pairs in the sim, as if goods had moved. */
   seedThreadsForTest(pairs: [from: number, to: number | string, good: string, units: number][]): void {
     this.host.seedThreadsForTest(pairs);
   }
@@ -817,6 +881,7 @@ export class Session {
   }
 
   close(): void {
+    this.frameSampler?.flush();
     removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
     if (this.phase.value === 'ready') this.rememberClock();

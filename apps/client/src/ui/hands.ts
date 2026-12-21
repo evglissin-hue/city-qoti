@@ -1,4 +1,4 @@
-// P2 (the R1 playtest): how many folk the town has and how many jobs stand open, read from the
+// The R1 playtest: how many folk the town has and how many jobs stand open, read from the
 // Mirror. "Nobody works here yet" was a shortage of residents that the screen never named; the top
 // bar's Folk chip and the Ledger's feed both read this one count.
 import { content } from '@qoti/content';
@@ -14,11 +14,11 @@ export interface HandsReading {
   openJobs: number;
   /** Built workplaces with nobody at work at all (the "nobody works here yet" ones), lowest id first. */
   empty: EntityId[];
-  /** P3A: of the open jobs, those at workplaces that grow or make Food (and could use a hand now). */
+  /** Of the open jobs, those at workplaces that grow or make Food (and could use a hand now). */
   foodJobs: number;
 }
 
-/** P3A: a farm, or a workplace whose method makes a Food good. */
+/** A farm, or a workplace whose method makes a Food good. */
 function feedsTown(b: { def: string; trade?: string }): boolean {
   const m = methodOf(b);
   if (!m) return false;

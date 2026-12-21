@@ -1,4 +1,4 @@
-// V2C: far-level helpers for small decor. `box` and `cylinder` drop tiny primitives at the far level
+// Far-level helpers for small decor. `box` and `cylinder` drop tiny primitives at the far level
 // by themselves, which is right for knobs and wrong for a lantern flame or a barrel, so the far
 // versions of those draw their faces directly. Call these from the far half of `s.levels(...)`.
 import type { ShapeBuilder } from '../geometry';

@@ -1,0 +1,52 @@
+/* Seasonal dressing and the bandstand's program */
+
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 2px 0 4px;
+}
+
+.choice-row button {
+  padding: 3px 4px;
+  font-size: var(--text-sm);
+  line-height: 1.15;
+  box-shadow: none;
+}
+
+.choice-row button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.choice-note {
+  margin: 0 0 6px;
+}
+
+.street-dress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.street-dress button {
+  padding: 3px 10px;
+  font-size: var(--text-md);
+}
+
+.detail-toggles .toggle {
+  margin: 2px 0;
+}
+
+.sign-field {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: var(--text-md);
+}
+
+.sign-field input {
+  font-family: 'Alegreya', Georgia, serif;
+  font-weight: 700;
+}

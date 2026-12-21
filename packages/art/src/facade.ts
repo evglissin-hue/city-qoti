@@ -1,4 +1,4 @@
-// R3X: the master's sign. A bracket that hangs a board has to find wall: flat, window-free and off the
+// The master's sign. A bracket that hangs a board has to find wall: flat, window-free and off the
 // door. The dressing's clearance grid cannot tell a wall from a porch post, so the layer measures the
 // street face of the geometry the buildings layer draws, as a height field of front depth over x and
 // y, and `facadeSignSpots` looks in it for the places the sign can touch. Pure; the caller caches.

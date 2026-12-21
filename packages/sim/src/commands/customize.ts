@@ -1,9 +1,9 @@
-// build.customize (C3B): paint and details, docs/spec/10-world-and-building.md, Customization
+// build.customize: paint and details, docs/spec/10-world-and-building.md, Customization
 // phase 1. Swatch ids come from content (packages/content/src/swatches.ts), never from art. Each
 // field is optional; null clears it back to the kit default (false turns a detail off). Any change marks the building
 // handmade. Window boxes count as a small flower piece for charm, so the charm chunk is marked.
 // `windowFlowers` picks their bloom color (art only; 'mixed' is the default mix).
-// P9H: `dressing` (homes only) and `tune` (the bandstand only) are looks, not work: a change of
+// `dressing` (homes only) and `tune` (the bandstand only) are looks, not work: a change of
 // only those leaves `handmade` alone, so a dressed street still climbs the P1 ladder, and costs nothing.
 import { content, type SwatchGroup } from '@qoti/content';
 import { MAX_SIGN_CHARS } from '../constants';
@@ -39,7 +39,7 @@ const KNOWN = new Set<string>([
   'dressing',
   'tune',
 ]);
-/** P9H: the seasonal dressing a home can be told to wear, and the bandstand's programs. */
+/** The seasonal dressing a home can be told to wear, and the bandstand's programs. */
 const DRESSINGS: ReadonlySet<string> = new Set(['plain', 'door', 'front']);
 const TUNES: ReadonlySet<string> = new Set(['airs', 'reels', 'waltzes', 'rest']);
 /** The fields that are only a look: changing them alone does not make a building handmade. */
@@ -100,7 +100,7 @@ export const customize: HandlerFor<'build.customize'> = {
     if (bad) return bad;
     const b = findById(state.buildings, cmd.id);
     if (!b) return 'NOT_FOUND';
-    // P9H: dressing is for homes, a program for the bandstand.
+    // Dressing is for homes, a program for the bandstand.
     const def = content.buildingById.get(b.def);
     if (cmd.custom.dressing !== undefined && !isHomeDef(def)) return 'INVALID';
     if (cmd.custom.tune !== undefined && b.def !== 'bandstand') return 'INVALID';

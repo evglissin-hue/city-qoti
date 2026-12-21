@@ -7,12 +7,12 @@ import { innovationView } from '../../view/village';
 
 /**
  * True when a def's `requires` (a rank, an innovation, buildings standing) is met. Sandbox valleys have everything.
- * Checked when a building is placed or grown (C4C).
+ * Checked when a building is placed or grown.
  */
 export function meetsRequires(
   state: WorldState,
   req: BuildingDef['requires'] | undefined,
-  /** I3 (C5A): the def id: a story's unlock (hearth.unlocked) waives an innovation and meets `story`. */
+  /** The def id: a story's unlock (hearth.unlocked) waives an innovation and meets `story`. */
   id?: string,
 ): boolean {
   if (!req || !isStandard(state)) return true;
@@ -20,7 +20,7 @@ export function meetsRequires(
   const unlocked = !!id && state.hearth.unlocked.includes(id);
   if (req.innovation && !hasInnovation(state, req.innovation) && !unlocked) return false;
   if (req.story && !unlocked) return false;
-  // I3 (C5B): renown (the River Dock waits for renown 1).
+  // Renown (the River Dock waits for renown 1).
   if (req.renown && state.renown.level < req.renown) return false;
   return hasBuilt(state, req.built);
 }

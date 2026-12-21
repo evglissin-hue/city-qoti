@@ -1,0 +1,26 @@
+/* The slip for a note to the builders (ui/BuilderNote.tsx), under the top bar. */
+.builder-note {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px));
+  padding: 12px 16px;
+  z-index: 40;
+}
+
+.builder-note h3 {
+  margin: 0 0 4px;
+}
+
+.builder-note input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.builder-note .actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

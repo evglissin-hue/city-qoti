@@ -27,7 +27,7 @@ export const rename: HandlerFor<'place.rename'> = {
 const PRIORITIES: readonly PlacePriority[] = ['keep', 'normal', 'rest'];
 
 /**
- * R3.0 (validate and store; R3A's supplies read it): keep a place first, take it as it comes, or let it
+ * Validate and store; R3A's supplies read it: keep a place first, take it as it comes, or let it
  * rest when supplies are short (docs/spec/19-evenings.md, Supplies: which places first). 'normal' is
  * stored as absent. The seat and tick are kept for the fourth gap's credit.
  */

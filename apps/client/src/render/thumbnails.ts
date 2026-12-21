@@ -41,7 +41,7 @@ const PER_FRAME = 3;
 const PITCH = 0.62;
 const YAW = -0.72;
 
-/** P9G added 'tree': a forest species by its tree table id, drawn with the crown material in summer. */
+/** 'tree' is a forest species by its tree table id, drawn with the crown material in summer. */
 export type ThumbnailKind = 'building' | 'decor' | 'tree';
 
 const cache = new Map<string, Signal<string | null>>();
@@ -50,7 +50,7 @@ let renderer: WebGLRenderer | null = null;
 let scene: Scene | null = null;
 let camera: PerspectiveCamera | null = null;
 let material: MeshStandardMaterial | null = null;
-/** P9G: the trees' leaf cards need the crown material (the kit material draws only their cores). */
+/** The trees' leaf cards need the crown material (the kit material draws only their cores). */
 let crown: Material | null = null;
 let base: Mesh | null = null;
 let scheduled = false;

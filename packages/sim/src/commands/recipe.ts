@@ -1,4 +1,4 @@
-// Pinning a business's trade (R1: docs/spec/13-ledger.md, Choosing a trade). A pinned trade never
+// Pinning a business's trade (docs/spec/13-ledger.md, Choosing a trade). A pinned trade never
 // retools by itself (only when its site wants stop being met, R1B); null lets the business choose
 // again. The command keeps its I2 name, `build.pinRecipe`.
 import { content } from '@qoti/content';

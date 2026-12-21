@@ -1,4 +1,4 @@
-// P12G: the trade pieces on the picker. Their shelf, and a locked piece's hover line true of the town
+// The trade pieces on the picker. Their shelf, and a locked piece's hover line true of the town
 // as it stands (no business of the trade, one going up, one at level 1, one at level 2), for every
 // trade that makes a piece, read from the trade's own content.
 import { content, type TradeDef } from '@qoti/content';

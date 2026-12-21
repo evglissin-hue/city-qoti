@@ -12,7 +12,7 @@ const AVERAGE_OF = 30;
 const HISTORY = 600;
 
 /**
- * GPU time per drawn frame (V1.0), from `EXT_disjoint_timer_query_webgl2` where the browser offers
+ * GPU time per drawn frame, from `EXT_disjoint_timer_query_webgl2` where the browser offers
  * it (desktop Chrome and Edge on most GPUs; not Safari, Firefox or a software renderer). Each drawn
  * frame sits inside one TIME_ELAPSED query; a ring of three is read back as results arrive, a
  * frame or two later, and every pending result is dropped when the GPU reports a disjoint (a

@@ -1,4 +1,4 @@
-// V2B: the season's thinning of brush-dab foliage (`docs/build/v2-wave-notes.md`, Static-layer
+// The season's thinning of brush-dab foliage (`docs/build/v2-wave-notes.md`, Static-layer
 // events). Crowns, hedgerows and bushes are built at one of five steps (1, 0.75, 0.5, 0.25 and 0),
 // each step's geometry built once and kept, and swapped at most once an in-game day: the step comes
 // from the calendar's day, never its hour. Dabs thin from Autumn day 4 and are gone in winter, where
@@ -51,7 +51,7 @@ export class StepCache<T> {
   }
 }
 
-/** R3X: the ornamental cherry's look through the year (art kit `cherry-tree`, `params.leaf`). */
+/** The ornamental cherry's look through the year (art kit `cherry-tree`, `params.leaf`). */
 export type CherryLook = 'blossom' | 'leaf' | 'autumn';
 
 /**

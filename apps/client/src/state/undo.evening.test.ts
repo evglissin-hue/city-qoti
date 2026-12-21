@@ -16,7 +16,7 @@ import { mockView } from '../ui/mocks/session';
 import { Mirror } from './mirror';
 import { UndoStack } from './undo';
 
-// R2D: undo for the evening street brush and the two renames.
+// Undo for the evening street brush and the two renames.
 function realRig(seed: string) {
   const world = createWorld(seed, defaultSettings());
   const ctx = createTickCtx(world);

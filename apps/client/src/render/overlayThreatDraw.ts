@@ -1,4 +1,4 @@
-// P12B: the Threat overlay's watched wash (docs/build/cycle-p12-one-valley.md, Danger in both lenses):
+// The Threat overlay's watched wash (docs/build/cycle-p12-one-valley.md, Danger in both lenses):
 // a soft, low-contrast blue where the town has eyes tonight (the sim's `watched` flags, one byte a
 // tile, read through WATCHED_TONIGHT and WATCHED_NOW together), draped per chunk as the Town
 // overlay's footfall wash is, corners averaging their four tiles so it falls off with no hard edge.

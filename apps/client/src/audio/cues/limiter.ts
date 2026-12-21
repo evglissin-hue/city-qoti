@@ -1,4 +1,4 @@
-// Cue rate limits (C5G): each cue waits its own gap before it plays again, and no more than a few
+// Cue rate limits: each cue waits its own gap before it plays again, and no more than a few
 // cues play in any second, so a box drag of 40 houses plays one sound.
 import type { SoundCueId } from '../api';
 

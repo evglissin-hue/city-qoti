@@ -24,7 +24,7 @@ import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * Night lights. V2A: every light source is fed to the light map (render/lightMap.ts) as discs under
+ * Night lights. Every light source is fed to the light map (render/lightMap.ts) as discs under
  * its own source name, and the ground and the kit materials read the map:
  * - `lanterns`: the lamps the town lights (lanterns, hanging lanterns, lamp posts), by kit (a lamp
  *   post throws farther than a hanging lantern);
@@ -48,7 +48,7 @@ import type { LayerContext, RenderLayer } from './types';
  */
 
 /** How far and how bright each decor kit's lamp throws (kit id from `artKitId`). */
-// V2X: a quarter brighter than V2A's, with the tighter pool shape (`discFalloff`), and small lamps
+// A quarter brighter than V2A's, with the tighter pool shape (`discFalloff`), and small lamps
 // throw less far (a grown village stands its lanterns a tile and a half apart along every street,
 // so V2A's 2-tile pools met in one wash): bright under the lamp, dark between lamps.
 const LAMP_SHAPE: Readonly<Record<string, readonly [radius: number, intensity: number]>> = {
@@ -85,10 +85,10 @@ export function shopLit(kit: string, hour: number): boolean {
 
 const FIRE_COLOR = 0xff9548;
 const OVEN_COLOR = 0xff8f45;
-/** R3F: a brazier's fire, smaller than the bonfire's. */
+/** A brazier's fire, smaller than the bonfire's. */
 const BRAZIER_POOL: readonly [radius: number, intensity: number] = [2.0, 1.0];
 
-// --- R3F: the supplies' clock -------------------------------------------------------------------
+// --- The supplies' clock -------------------------------------------------------------------
 
 /** The absolute tick of `hour` (fractional) on day index `day` (as the sim's views count them). */
 export function tickAt(day: number, hour: number): number {
@@ -113,7 +113,7 @@ function quarterOf(tick: number): number {
 }
 
 /**
- * R3F: the tick the picture shows. The Mirror's own while the light follows it (the renderer shows
+ * The tick the picture shows. The Mirror's own while the light follows it (the renderer shows
  * its quarter hour, so `shownHour` is the quarter of this tick or of the last one seen); with the
  * hour pinned (`?debug&hour=`, `__qoti.setHour`, a time of day held for a photo), that hour of the
  * tick's day, so the lamps agree with the light on screen.
@@ -123,7 +123,7 @@ export function shownTick(tick: number, shownHour: number, lastTick = tick): num
   return Math.round(tickAt(dayOf(tick), shownHour));
 }
 
-/** R3F: tonight's lamps, candles and rests as the lights and decor layers read them. */
+/** Tonight's lamps, candles and rests as the lights and decor layers read them. */
 export interface SuppliesClock {
   /** The night the view describes. */
   night: number;
@@ -136,7 +136,7 @@ export interface SuppliesClock {
 }
 
 /**
- * R3F: the clock for a view, or with none (a snapshot from before R3, a showcase) every supplied
+ * The clock for a view, or with none (a snapshot from before R3, a showcase) every supplied
  * lamp lit from `litHour` to `outHour` of `night`, as before R3.
  */
 export function suppliesClock(
@@ -168,7 +168,7 @@ export function suppliesClock(
 }
 
 /**
- * R3F: the whole days to move a clock by so it describes the night `tick` belongs to. A view keeps
+ * The whole days to move a clock by so it describes the night `tick` belongs to. A view keeps
  * its night until the next `supplies.updated` (the settling at 17:30, the lamps out at 07:00), so a
  * view from a night before (a seat joining in the day, a valley before R3A's settling) stands for
  * tonight's as it was: lamps never go dark only because no update has come yet.
@@ -192,7 +192,7 @@ export function candlesBurn(clock: SuppliesClock, tick: number): boolean {
 }
 
 /**
- * R3F: a key that changes exactly when the lit set or the candles may change: the night's shift
+ * A key that changes exactly when the lit set or the candles may change: the night's shift
  * and how many of the clock's edges (reach, out, the candles' window) `tick` has passed. Between two
  * edges nothing changes, so a frame compares a key and does nothing else.
  */
@@ -221,7 +221,7 @@ export function isTownLamp(defId: string): boolean {
   return content.decorById.get(defId)?.supply?.kind === 'nightly';
 }
 
-/** R3F: the decor kits whose fire burns unless it rests cold, sorted. */
+/** The decor kits whose fire burns unless it rests cold, sorted. */
 export const FIRE_KITS: readonly string[] = ['bonfire', 'brazier'];
 
 interface GroundLight {
@@ -290,7 +290,7 @@ function anchorsForBuilding(defId: string): KitAnchors {
 
 let glassGeometry: BufferGeometry | null = null;
 
-/** R3F: the lights layer, with what its tests and the debug hook read. */
+/** The lights layer, with what its tests and the debug hook read. */
 export interface LightsLayer extends RenderLayer {
   /** Town lamps lit now, by decor id (sorted), and whether candle-lit homes burn now. */
   readonly lit: () => { lamps: readonly EntityId[]; candles: boolean };
@@ -309,13 +309,13 @@ export function lightsLayer(): LightsLayer {
   let windows: WindowLight[] = [];
   let ovens: DoorLight[] = [];
   let shops: DoorLight[] = [];
-  /** R3F: the town's lamps by decor id, and fires by decor id. */
+  /** The town's lamps by decor id, and fires by decor id. */
   let lamps = new Map<EntityId, TownLamp>();
   let fires: Fire[] = [];
   let dirty = true;
   let lastShare = -1;
   let lastHourKey = -1;
-  /** R3F: the supplies' clock, its edges, and what the last frame showed. */
+  /** The supplies' clock, its edges, and what the last frame showed. */
   let clock: SuppliesClock | null = null;
   let edges: number[] = [];
   let suppliesDirty = true;
@@ -404,7 +404,7 @@ export function lightsLayer(): LightsLayer {
     }
     for (const b of mirror.buildings.values()) {
       const def = drawDef(b.def);
-      // R1X: a business is drawn as its trade (a baker's workshop is a bakery, R1E's looks), so its
+      // A business is drawn as its trade (a baker's workshop is a bakery, R1E's looks), so its
       // oven or shop lamp is the trade's: by the def alone no R1 bakery ever glowed.
       const trade = b.trade ? content.tradeById.get(b.trade) : undefined;
       const kit = trade ? artKitId(trade.look) : def ? artKitId(def.art) : '';
@@ -465,7 +465,7 @@ export function lightsLayer(): LightsLayer {
     feed('decor-lights', others);
   }
 
-  /** R3F: rebuilds the supplies' clock from the Mirror's view (or the stand-in for none). */
+  /** Rebuilds the supplies' clock from the Mirror's view (or the stand-in for none). */
   function rebuildClock(tick: number): void {
     if (!ctx) return;
     const view = ctx.mirror.supplies.value;
@@ -484,7 +484,7 @@ export function lightsLayer(): LightsLayer {
     lastKey = '';
   }
 
-  /** R3F: the lit glass over each lit lamp, one instanced draw (made on the first lamp lit). */
+  /** The lit glass over each lit lamp, one instanced draw (made on the first lamp lit). */
   function setGlass(lit: readonly EntityId[]): void {
     if (!ctx) return;
     let n = 0;
@@ -513,7 +513,7 @@ export function lightsLayer(): LightsLayer {
     glass.instanceMatrix.needsUpdate = true;
   }
 
-  /** R3F: the candle mask (every tile of each candle-lit home's footprint, while they burn). */
+  /** The candle mask (every tile of each candle-lit home's footprint, while they burn). */
   function setCandles(homes: ReadonlySet<EntityId>, force = false): boolean {
     if (!ctx || !env) return false;
     const same = homes.size === maskHomes.size && [...homes].every((h) => maskHomes.has(h));
@@ -534,7 +534,7 @@ export function lightsLayer(): LightsLayer {
     return true;
   }
 
-  /** R3F: lamps, candles and fires for the tick on screen; true when anything changed. */
+  /** Lamps, candles and fires for the tick on screen; true when anything changed. */
   function supplies(tick: number): boolean {
     if (suppliesDirty || !clock) rebuildClock(tick);
     const c = clock!;

@@ -1,4 +1,4 @@
-// C5E: the Watch's defenses (docs/spec/14-challenge.md, Defenses), storybook rather than grim: a
+// The Watch's defenses (docs/spec/14-challenge.md, Defenses), storybook rather than grim: a
 // palisade of pointed logs, a dry stone wall (with ivy or a flower box when fitted), a gate under a
 // little shingle cap with a lantern on each post, a log watchtower, the Watch House, a bell tower,
 // a net trap and a pit trap. Wall pieces join the wall pieces beside them (params `wx-`, `wx+`,
@@ -860,5 +860,5 @@ export const stoneWallKit = defenseKit('stone-wall', [1, 1], [0, 0], stoneWall);
 export const watchHouseKit = defenseKit('watch-house', [2, 2], [0, 1], watchHouse);
 export const watchtowerKit = defenseKit('watchtower', [1, 1], [0, 0], watchtower);
 
-/** C5E: kits that join the wall pieces beside them (params `wx-`, `wx+`, `wz-`, `wz+`). */
+/** Kits that join the wall pieces beside them (params `wx-`, `wx+`, `wz-`, `wz+`). */
 export const WALL_KITS: ReadonlySet<string> = new Set(['gate', 'palisade', 'stone-wall']);

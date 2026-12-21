@@ -19,7 +19,7 @@ import { SKY_LIGHTS_GLSL } from './sky';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * V3C horizon: the land that goes on past the valley, painted in three bands in one mesh and one
+ * Horizon: the land that goes on past the valley, painted in three bands in one mesh and one
  * draw. Near hills with woods (the rim's surface at their inner edge, so they join the terrain and
  * hide its skirt), paler far hills, and a haze curtain whose top is the sky's horizon color. The
  * river leaves the valley as a narrowing channel that fades into the hills. Built once, from the
@@ -27,7 +27,7 @@ import type { LayerContext, RenderLayer } from './types';
  */
 
 /** Rows of the rings, in tiles out from the valley's boundary. */
-// V3C round two: a crest just outside the rim (rows 3 and 9) rises above the rim's edge, so from a
+// A crest just outside the rim (rows 3 and 9) rises above the rim's edge, so from a
 // far camera no straight edge of the valley's square shows.
 const ROWS = [0, 3, 9, 24, 50, 100, 230];
 /** Hill amplitude (world units above the base) at the control distances. */
@@ -415,7 +415,7 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
 }
 
 /**
- * V3C: woods along the valley's edge in world space, the same on both sides of it, so the ground's
+ * Woods along the valley's edge in world space, the same on both sides of it, so the ground's
  * rim (`qRim` in ground.ts) and the horizon's crest paint one ragged band of woods across the line
  * where they meet. `d` is tiles outside the valley's edge (negative inside). Needs `NOISE_GLSL`.
  */
@@ -492,7 +492,7 @@ void main() {
   // Aerial perspective toward the sky's own color (blue-grey by day, warm at golden hour): the
   // land goes paler and greyer with distance, never a saturated smear.
   float far = clamp(haze + (1.0 - haze) * 0.45 * smoothstep(140.0, 560.0, vDist), 0.0, 1.0);
-  // P6C: seen from low (the street-level camera, looking across rather than down at them), the
+  // Seen from low (the street-level camera, looking across rather than down at them), the
   // hills stand against the sky: soft, pale and cool, each ridge hazier than the one before it,
   // and the woods at the valley's edge melt into the ground's own haze. From above (the opening
   // camera looks down at them steeply) this is zero and nothing changes.
@@ -503,11 +503,11 @@ void main() {
   far = max(far, low * (0.45 + 0.5 * smoothstep(20.0, 300.0, vDist)));
   float luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
   lit = mix(lit, vec3(luma) * mix(vec3(1.0), uSky / max(dot(uSky, vec3(0.2126, 0.7152, 0.0722)), 0.05), 0.6), far * 0.75);
-  // P6C: from low, by day, the air they fade into is paler than the horizon's color (as the
+  // From low, by day, the air they fade into is paler than the horizon's color (as the
   // scene's haze at street level, renderer.ts PALE_AIR and lighting.ts STREET_AIR).
   vec3 air = mix(uSky, vec3(0.855, 0.89, 0.91), 0.3 * low * (1.0 - uNight));
   vec3 outc = mix(lit, air, far);
-  // P7E: the haze curtain is the low sky from the street, so the moon and the stars show on it
+  // The haze curtain is the low sky from the street, so the moon and the stars show on it
   // (never on the hills: only the curtain's haze passes 0.86).
   float curtain = smoothstep(0.858, 0.878, haze);
   if (curtain > 0.0) {

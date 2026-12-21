@@ -24,19 +24,21 @@ export interface Lighting {
   hemiIntensity: number;
   /** Sun direction (towards the sun), roughly east at dawn and west at dusk. */
   sunDir: [number, number, number];
-  /** C2B: top of the sky gradient (sky is the horizon color, shared with the fog). */
+  /** Top of the sky gradient (sky is the horizon color, shared with the fog). */
   skyTop: Color;
-  /** C2B: cool fill light from the side opposite the sun. */
+  /** Cool fill light from the side opposite the sun. */
   fill: Color;
   fillIntensity: number;
-  /** C2B: tone mapping exposure. */
+  /** Tone mapping exposure. */
   exposure: number;
-  /** C2B: 0 by day, 1 at full night; drives window glow and lantern strength. */
+  /** 0 by day, 1 at full night; drives window glow and lantern strength. */
   night: number;
-  /** C3D-1: share of windows lit in occupied homes at this hour (busy evenings, a few night owls). */
+  /** Share of windows lit in occupied homes at this hour (busy evenings, a few night owls). */
   windowShare: number;
-  /** C3D-1: 0 to 1, the dusk and dawn color grade (rose highlights, violet shadows). */
+  /** 0 to 1, the dusk and dawn color grade (golden highlights, cool shadows). */
   warmth: number;
+  /** Share of chimneys smoking at this hour (breakfast and supper fires, fewer at midday). */
+  smokeShare: number;
 }
 
 interface Key {
@@ -52,12 +54,12 @@ interface Key {
   fillI: number;
   exposure: number;
   night: number;
-  /** Rose highlights and violet shadows in the grade, strongest at dusk. */
+  /** Golden highlights and cool shadows in the grade, strongest at dusk. */
   warmth: number;
 }
 
 // The dawn, day, dusk and night table from docs/spec/17-presentation.md (sun, ambient sky and
-// ground), with a golden hour and a violet twilight in between. V1A: retuned for the Lambert kit
+// ground), with a golden hour and a violet twilight in between. Retuned for the Lambert kit
 // material and Khronos Neutral tone mapping, with the Painted Miniature concept's day, golden hour
 // and night as the target (docs/concepts/v0-look, `TIMES`): a warm grey haze by day, honey light
 // and a peach haze at golden hour, and a deep blue night where lit windows carry the warmth. The
@@ -66,7 +68,7 @@ interface Key {
 const NIGHT: Omit<Key, 'hour'> = {
   sky: 0x2b3a55,
   skyTop: 0x0f1628,
-  // P5D: a clear moonlit night: the moon a cool, gentle key on roofs, treetops and water (a little
+  // A clear moonlit night: the moon a cool, gentle key on roofs, treetops and water (a little
   // more than before), the sky's fill a little less, so lit tops and dark flanks read.
   sun: 0xa4bde6,
   sunI: 1.1,
@@ -110,16 +112,18 @@ const DAY: Omit<Key, 'hour'> = {
 const GOLDEN: Omit<Key, 'hour'> = {
   sky: 0xeccaa6,
   skyTop: 0x8fa5c8,
-  sun: 0xf7b878,
-  sunI: 2.7,
-  hemiSky: 0xead0b8,
+  // A golden sun over a cooler fill, so lit walls warm while the shade keeps its blue: a warm fill
+  // washes both alike and the golden hour loses its separation.
+  sun: 0xf9c070,
+  sunI: 2.8,
+  hemiSky: 0xcfd3dc,
   hemiGround: 0x6a5a4c,
-  // V1X: more sky fill, so the long golden shadows stay warm rather than olive (the concept's
+  // More sky fill, so the long golden shadows stay warm rather than olive (the concept's
   // golden ground is bright honey green even in shade).
   hemiI: 1.3,
   fill: 0x9aa4e8,
   fillI: 0.25,
-  // V1X: a little over the concept's 1.08; at 1.0 the low sun left the grass olive and dull.
+  // A little over the concept's 1.08; at 1.0 the low sun left the grass olive and dull.
   exposure: 1.12,
   night: 0.05,
   warmth: 0.3,
@@ -127,9 +131,10 @@ const GOLDEN: Omit<Key, 'hour'> = {
 const DUSK: Omit<Key, 'hour'> = {
   sky: 0xeaa886,
   skyTop: 0x7d7cbc,
-  sun: 0xf4a261,
-  sunI: 1.7,
-  hemiSky: 0xd9a8b4,
+  // Amber on the lit sides, lavender in the shade (a rose fill turns the whole town red).
+  sun: 0xf6aa5a,
+  sunI: 1.8,
+  hemiSky: 0xaeb0cf,
   hemiGround: 0x4e4660,
   hemiI: 1.05,
   fill: 0x8a8ef0,
@@ -186,6 +191,33 @@ const WINDOW_KEYS: [number, number][] = [
   [24, 0.42],
 ];
 
+/**
+ * Hearths lit by hour: most smoke at breakfast and supper, about a third through the middle of the
+ * day, fewer late at night (banked fires); winter lights them all (effects.ts). Every chimney
+ * smoking all day reads as a town on fire at noon.
+ */
+const SMOKE_KEYS: [number, number][] = [
+  [0, 0.4],
+  [5, 0.35],
+  [6.5, 0.85],
+  [9, 0.7],
+  [11, 0.38],
+  [15, 0.35],
+  [17.5, 0.75],
+  [19.5, 0.9],
+  [22.5, 0.7],
+  [24, 0.4],
+];
+
+export function smokeShareAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i < SMOKE_KEYS.length - 2 && SMOKE_KEYS[i + 1]![0] <= h) i++;
+  const [h0, v0] = SMOKE_KEYS[i]!;
+  const [h1, v1] = SMOKE_KEYS[i + 1]!;
+  return v0 + ((v1 - v0) * (h - h0)) / (h1 - h0);
+}
+
 export function windowShareAt(hour: number): number {
   const h = ((hour % 24) + 24) % 24;
   let i = 0;
@@ -220,7 +252,7 @@ float qWindowLit(vec3 p, float s) {
 `;
 
 /**
- * V1X: the day sun's direction from the arc's angle (0 at 6:00, pi at 18:00) and its height (0 to
+ * The day sun's direction from the arc's angle (0 at 6:00, pi at 18:00) and its height (0 to
  * 1). It stands 12 to 50 degrees up (the concept's day is 47, its golden hour 21) and swings
  * evenly from 20 degrees east of the default camera's line of sight at 6:00 to 100 west at 18:00
  * (-40 at noon, near the concept's -38), so shadows fall to the side where the camera sees them. Before V1X it
@@ -232,7 +264,7 @@ function daySun(angle: number, elevation: number): [number, number, number] {
   return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
 }
 
-/** P7E: what the night's light takes from the moon (render/moon.ts): its direction, strength and warmth. */
+/** What the night's light takes from the moon (render/moon.ts): its direction, strength and warmth. */
 export interface MoonLight {
   /** Toward the night's key light (unit). */
   dir: [number, number, number];
@@ -246,7 +278,7 @@ export interface MoonLight {
 const HARVEST_LIGHT = 0xe2cfa6;
 
 /**
- * Light colors and sun direction for an hour of the day (fractional hours are fine). P7E: with a
+ * Light colors and sun direction for an hour of the day (fractional hours are fine). With a
  * `moon`, the night's key comes from the moon's side and follows its phase, gently (a fifth darker
  * with no moon up, an eighth brighter under a full one); without, the night is as it always was.
  */
@@ -285,27 +317,28 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
     night,
     windowShare: windowShareAt(h),
     warmth: lerp(k0.warmth, k1.warmth),
+    smokeShare: smokeShareAt(h),
   };
 }
 
 /**
- * V1A: the warm haze follows the view, as in the concept (B: near at about 0.93 and far at about
+ * The warm haze follows the view, as in the concept (B: near at about 0.93 and far at about
  * 4.2 times the camera's distance to what it looks at), so a close street and a wide valley get
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).
  */
-/** P6C: how far the haze reaches when the camera stands in the street looking out. */
+/** How far the haze reaches when the camera stands in the street looking out. */
 export const HORIZON_HAZE = 200;
-/** P6C: at street level by day the haze's color leans this far toward a pale air (renderer.ts). */
+/** At street level by day the haze's color leans this far toward a pale air (renderer.ts). */
 export const STREET_AIR = 0.3;
 
 export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number; far: number } {
-  // P6C: at street level the gaze lifts to the horizon (`horizon` 0 to 1): the haze opens out so
+  // At street level the gaze lifts to the horizon (`horizon` 0 to 1): the haze opens out so
   // the far valley shows, softened, instead of a wall of haze a few dozen tiles off.
   const h = Math.min(1, Math.max(0, horizon));
   const near = distance * 0.93 + h * 6;
   const far = distance * 4.2 + 20 + h * Math.max(0, HORIZON_HAZE - distance * 4.2 - 20);
   if (fog <= 0) return { near, far };
-  // P3C: a fog day closes the view in world distance, not in multiples of the camera's: a street
+  // A fog day closes the view in world distance, not in multiples of the camera's: a street
   // close up keeps its contrast with the rooftops beyond going soft, and a wide view fills with
   // fog. Before, both ends were pulled in by the same share at every zoom (and the final pass laid
   // a flat wash over the screen), so even the nearest camera stood in a tan cloud.
@@ -316,7 +349,7 @@ export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number;
 }
 
 /**
- * V2A: the era a lamp burns in. `?debug&era=old|steam|bright` pins it for review; otherwise a def
+ * The era a lamp burns in. `?debug&era=old|steam|bright` pins it for review; otherwise a def
  * that lists exactly one era keeps it, and every valley is in the Old Age until I4 (a building
  * keeps the era it was built in, which no state records yet).
  */
@@ -337,10 +370,10 @@ export function lampColor(eras?: readonly Era[]): number {
   return LAMP_COLORS[lampEra(eras)];
 }
 
-// --- V3C: haze with height ------------------------------------------------------------------
+// --- Haze with height ------------------------------------------------------------------
 
 /**
- * V3C: the haze's shared uniforms. Every material that fogs goes through three's fog chunks, which
+ * The haze's shared uniforms. Every material that fogs goes through three's fog chunks, which
  * `installHazeChunks` patches once at startup; these uniforms reach every one of those materials
  * with no edit in their files (`HAZE_UNIFORMS` below). All zero is plain fog, as before V3C.
  * - `terms`: x how much the fog thins at height (0 to 1), y the valley floor's world height, z the
@@ -426,10 +459,10 @@ function ramp(x: number, a: number, b: number): number {
   return t * t * (3 - 2 * t);
 }
 
-// --- P5D: the air (render/air.ts): cloud shadows, mist, light shafts and the rainbow -----------
+// --- The air (render/air.ts): cloud shadows, mist, light shafts and the rainbow -----------
 
 /**
- * P5D: the air's shared uniforms, set on the light step by the renderer (render/air.ts gives the
+ * The air's shared uniforms, set on the light step by the renderer (render/air.ts gives the
  * terms), reaching every lit and fogging material through the patched chunks, as the haze's do.
  * - `AIR`: x the low mist (0 to 1), y the light shafts, z the rainbow, w unused.
  * - `AIR_SUN`: xyz toward the sun (the moon at night), w unused.
@@ -617,7 +650,7 @@ const FOG_PARS_FRAGMENT = /* glsl */ `
 #endif
 `;
 
-// V3C: the fog thins with height above the valley floor (far views only: the fog's near distance
+// The fog thins with height above the valley floor (far views only: the fog's near distance
 // follows the camera's, so a street close-up is untouched), and thickens low over the river at dawn
 // and over a town of many chimneys on winter evenings. Unset uniforms (a shader material that never
 // asked for them) are zero: plain fog.
@@ -641,10 +674,10 @@ const FOG_FRAGMENT = /* glsl */ `
 #endif
 `;
 
-// --- P3C: the moon's light mutes color ---------------------------------------------------------
+// --- The moon's light mutes color ---------------------------------------------------------
 
 /**
- * P3C: how the moon and the night sky light the valley, one shared uniform for every lit material
+ * How the moon and the night sky light the valley, one shared uniform for every lit material
  * (`installHazeChunks` adds it with the haze's): x how far moonlit color goes to the moon's grey (0
  * by day), y the luma (linear) above which a moonlit surface is held back, z how hard. Lamplight,
  * windows and flames are emissive in every material here, so they keep their warmth: at night only
@@ -692,7 +725,7 @@ reflectedLight.directSpecular = qMoonlit( reflectedLight.directSpecular );
 let hazeInstalled = false;
 
 /**
- * V3C: patches three's fog chunks and adds the haze's uniforms to every built-in material that fogs
+ * Patches three's fog chunks and adds the haze's uniforms to every built-in material that fogs
  * (and to `UniformsLib.fog`, which fogging shader materials merge). Idempotent; runs when this module
  * loads, before any material compiles.
  */
@@ -703,10 +736,10 @@ export function installHazeChunks(): void {
   ShaderChunk.fog_vertex = FOG_VERTEX;
   ShaderChunk.fog_pars_fragment = FOG_PARS_FRAGMENT;
   ShaderChunk.fog_fragment = FOG_FRAGMENT;
-  // P3C: the moon's muting, after every light is gathered (emissive is added after this chunk).
+  // The moon's muting, after every light is gathered (emissive is added after this chunk).
   ShaderChunk.lights_pars_begin = `${ShaderChunk.lights_pars_begin}\n${MOON_PARS}`;
   ShaderChunk.lights_fragment_end = `${ShaderChunk.lights_fragment_end}\n${MOON_END}`;
-  // P5D: cloud shadows take a share of the sun's light (the first directional light; the shadow
+  // Cloud shadows take a share of the sun's light (the first directional light; the shadow
   // casting one sorts first, and on Low the sun is added before the fill), never the sky's.
   ShaderChunk.lights_pars_begin = `${ShaderChunk.lights_pars_begin}\n${CLOUD_PARS}`;
   const dirInfo = 'getDirectionalLightInfo( directionalLight, directLight );';

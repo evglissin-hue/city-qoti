@@ -1,4 +1,4 @@
-// R2D: the place card. What a spot is of an evening: seats and standing, who came and who is there,
+// The place card. What a spot is of an evening: seats and standing, who came and who is there,
 // what it served and took, its draw in parts, and what it still wants. Also the rename field it
 // shares with the street block. Panels read views through the Mirror, never the sim.
 import { content } from '@qoti/content';
@@ -107,7 +107,7 @@ export function coverWords(p: Pick<PlaceView, 'sheltered' | 'warm'>): string {
   return 'Open air';
 }
 
-// --- R3D: supplies, in words and one control -----------------------------------------------------
+// --- Supplies, in words and one control -----------------------------------------------------
 
 const PRIORITIES: { value: PlacePriority; label: string }[] = [
   { value: 'keep', label: 'Keep first' },
@@ -224,7 +224,7 @@ export function restingWords(session: Session, p: Pick<PlaceView, 'resting'>): s
     groups.set(key, g);
   }
   if (groups.size === 0) {
-    // R3X: before the 17:30 settling nothing has been decided yet (the card read "Everything is
+    // Before the 17:30 settling nothing has been decided yet (the card read "Everything is
     // supplied tonight." at 17:21, the morning after a dark night). Mornings count as tonight to come.
     const { hour, minute } = calendar(session.mirror.tick.value);
     const S = content.supplies;
@@ -423,7 +423,7 @@ export function PlaceCard({
   const goes = p.kinds.length ? `A place to ${kindsWords(p.kinds)}` : 'A place';
   const sum = drawSum(p);
   const eatKind = p.kinds.includes('eat');
-  // P12G: a pattern site calling a trade the town needs to the free lots near it.
+  // A pattern site calling a trade the town needs to the free lots near it.
   const calls = placeCallLines(m, p.id);
 
   return (

@@ -13,18 +13,18 @@ export interface RecentValley {
   invite?: string;
   /** Set by an invite link until the valley is first joined. */
   pending?: boolean;
-  /** I1: a creative (sandbox) valley, labeled as such in the list. */
+  /** A creative (sandbox) valley, labeled as such in the list. */
   creative?: boolean;
-  /** P1 (playtest item 13): the valley's seed, so it can be shared, and its rank, for the list. */
+  /** Playtest item 13: the valley's seed, so it can be shared, and its rank, for the list. */
   seed?: string;
   rank?: RankId;
-  /** R1C: founded under the old rules (save version under 6): listed grayed, never opened. */
+  /** Founded under the old rules (save version under 6): listed grayed, never opened. */
   old?: true;
-  /** P3D: where the valley stood when last played, for the title's Continue card (0 spring to 3 winter). */
+  /** Where the valley stood when last played, for the title's Continue card (0 spring to 3 winter). */
   season?: number;
   day?: number;
   year?: number;
-  /** P3D: the other seat's name, when there is one. */
+  /** The other seat's name, when there is one. */
   partner?: string;
 }
 

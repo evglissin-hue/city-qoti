@@ -1,4 +1,4 @@
-// V4X: the running mean of a developed capture (`capture`'s `samples`), kept on the GPU. Each sample
+// The running mean of a developed capture (`capture`'s `samples`), kept on the GPU. Each sample
 // drawn from the capture camera is folded into the mean by one full-screen pass (a running mean, so
 // two float targets take turns and no blending is needed: float blending is an extension some
 // machines lack). The picture is read back once, at the end.

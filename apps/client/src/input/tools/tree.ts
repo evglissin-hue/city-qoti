@@ -7,7 +7,7 @@ import type { ToolContext } from '../context';
 import { cursorHint } from '../hint';
 import type { PointerInfo, Tool } from '../tool';
 
-/** P9G: where the last species picked is kept between visits. */
+/** Where the last species picked is kept between visits. */
 const REMEMBER = 'qoti.treeSpecies';
 
 function remembered(): TreeSpecies {
@@ -20,7 +20,7 @@ function remembered(): TreeSpecies {
   return 'oak';
 }
 
-/** P9G: the species the Tree tool plants, shared by every tool made this session (the last pick sticks). */
+/** The species the Tree tool plants, shared by every tool made this session (the last pick sticks). */
 const chosen = signal<string>(remembered());
 chosen.subscribe((id) => {
   try {
@@ -30,7 +30,7 @@ chosen.subscribe((id) => {
   }
 });
 
-/** Plant saplings of the chosen species (P9G: any in the tree table): click for one, drag for a row. */
+/** Plant saplings of the chosen species (any in the tree table): click for one, drag for a row. */
 export function treeTool(ctx: ToolContext): Tool {
   let planted = new Set<number>();
   const species = (): TreeSpecies =>

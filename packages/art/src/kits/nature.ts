@@ -1,4 +1,4 @@
-// C3D-1: small nature props the renderer scatters between things: bushes, grass tufts, wildflowers,
+// Small nature props the renderer scatters between things: bushes, grass tufts, wildflowers,
 // reeds, rocks, ferns, mushrooms and fallen logs. Never placed by players and never sim state; the
 // renderer picks spots from the map with a seeded hash. Centered on the origin, base at y = 0,
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
@@ -20,7 +20,7 @@ const SEED_STEM = 0xb0a860;
 const SEED_HEAD = 0xdcc47e;
 const REED = 0x8b9a52;
 const CATTAIL = 0x6b4a2f;
-/** P8F: the bank's plants: winter straw, soft rush, sedge, and the flag iris's leaves. */
+/** The bank's plants: winter straw, soft rush, sedge, and the flag iris's leaves. */
 const STRAW = 0xb39a62;
 const RUSH = 0x4f6e36;
 const SEDGE = 0x93a64e;
@@ -42,7 +42,7 @@ export const bush: Kit = {
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
     if (cardsOf(opts) && thinOf(opts) > 0) {
-      // P5B: leaf cards over three low cores (the nature layer draws it with the crown material).
+      // Leaf cards over three low cores (the nature layer draws it with the crown material).
       const t = new TreeBuilder();
       t.bake = false;
       const far = opts?.lod === 'low';
@@ -85,12 +85,12 @@ export const bush: Kit = {
       }
       return t.build(1);
     }
-    // P3C: the bush sits on the ground (its lumps were 6 cm up, a gap under it close up).
+    // The bush sits on the ground (its lumps were 6 cm up, a gap under it close up).
     if (opts?.lod === 'low') {
       s.blob(0, 0.15, 0, 0.24, 0.15, 0.22, leaf, 0, rnd, 0.1, top);
       return s.build();
     }
-    // P4E: a small lobed shell (crown.ts) with smooth normals and a baked light, in place of dabs
+    // A small lobed shell (crown.ts) with smooth normals and a baked light, in place of dabs
     // over a core; it shrinks with the season (`params.thin`) and is a tangle of bare stems in winter.
     const lobes = [
       { c: [0, 0.16, 0] as V3, r: [0.2, 0.15, 0.19] as V3 },
@@ -148,7 +148,7 @@ export const bush: Kit = {
 
 /**
  * A short, neat tuft for lawns near homes: a few straight blades, deeper at the foot and lighter at
- * the tip. P1: tagged with the grass surface, so the foliage shader sways it by its own height and
+ * the tip. Tagged with the grass surface, so the foliage shader sways it by its own height and
  * gives it the season's tint (and a little snow on its tips).
  */
 export const grassTuft: Kit = {
@@ -172,7 +172,7 @@ export const grassTuft: Kit = {
 };
 
 /**
- * P1: a fluffy meadow tuft, 0.16 to 0.32 tall: 10 to 14 curved blades (2 or 3 segments, bowing
+ * A fluffy meadow tuft, 0.16 to 0.32 tall: 10 to 14 curved blades (2 or 3 segments, bowing
  * outward), deep green at the foot and warm and light at the tips, and in most tufts a few
  * seed-head stalks (a thin stem with a small drooping oat head) standing a little above. Far: five
  * single-segment blades and no stalks.
@@ -229,7 +229,7 @@ export const wildflowers: Kit = {
     const rnd = seeded(opts?.seed ?? 9);
     const s = new ShapeBuilder();
     const colors = [0xf2a1b4, 0xf3d35b, 0xa996e6, 0xf7f4ec, 0xe9707a];
-    // V2B: `params.hue` (0 to 4) fixes the head color (the draw is made either way, so the rest holds).
+    // `params.hue` (0 to 4) fixes the head color (the draw is made either way, so the rest holds).
     const picked = colors[Math.floor(rnd() * colors.length)]!;
     const hue = opts?.params?.hue;
     const head = typeof hue === 'number' ? colors[Math.min(4, Math.max(0, Math.floor(hue)))]! : picked;
@@ -298,7 +298,7 @@ export const reeds: Kit = {
 };
 
 /**
- * P8F: soft rush, a dense upright tuft of thin dark green stems, a few brown flower tufts on their
+ * Soft rush, a dense upright tuft of thin dark green stems, a few brown flower tufts on their
  * sides, at the foot of a reed bed and in damp grass. Dulls through the autumn; brown in winter.
  */
 export const rushes: Kit = {
@@ -336,7 +336,7 @@ export const rushes: Kit = {
 };
 
 /**
- * P8F: a sedge tuft, low arching blades of a yellower green than the grass, for the bare bank
+ * A sedge tuft, low arching blades of a yellower green than the grass, for the bare bank
  * between the beds. Goes tawny in the autumn and straw in winter.
  */
 export const sedge: Kit = {
@@ -368,7 +368,7 @@ export const sedge: Kit = {
 };
 
 /**
- * P8F: yellow flag iris, the marsh flower: a fan of sword leaves and, through spring and summer
+ * Yellow flag iris, the marsh flower: a fan of sword leaves and, through spring and summer
  * (`params.thin` above a half), two or three yellow flowers on stems above them; seed pods as the
  * season turns, and only a few brown leaves in winter. A spot of color in a reed bed.
  */
@@ -447,7 +447,7 @@ export const rock: Kit = {
 };
 
 /**
- * P5C: shingle for a river's sandy bank: a handful of small water-worn stones lying flat, in the
+ * Shingle for a river's sandy bank: a handful of small water-worn stones lying flat, in the
  * sand's own warm grays and buffs so they read as the bank's texture, not as props. Centered on the
  * origin, base at y = 0 (the nature layer sinks them a little into the sand); a far version is the
  * two biggest.
@@ -560,7 +560,7 @@ const PAD = 0x5f8a45;
 const PAD_LIGHT = 0x86a95a;
 
 /**
- * V1C: lily pads on still water: a few flat round leaves, each with its notch, and now and then a
+ * Lily pads on still water: a few flat round leaves, each with its notch, and now and then a
  * pale flower. Lies flat at y 0 (the renderer sets it on the water line). Low: the pads alone.
  */
 export const lilyPads: Kit = {

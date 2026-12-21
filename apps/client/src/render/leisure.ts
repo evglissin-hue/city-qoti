@@ -1,4 +1,4 @@
-// P9J: things people do (docs/build/cycle-p9-people-and-plenty.md, P9J). A pure plan of the shared
+// Things people do (docs/build/cycle-p9-people-and-plenty.md, P9J). A pure plan of the shared
 // Mirror and the game's tick, as the doorstep doings are (`doingPoses.ts`): who goes out to do what,
 // where, when and for how long. Each doing has its hours, its weather and its seasons, a cap on how
 // many at once, and a slot of game time in which a place may have someone at it; a cap over all of

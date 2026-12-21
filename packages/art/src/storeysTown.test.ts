@@ -1,4 +1,4 @@
-// V3B: storeys for the townhouse and the shop, and the corner shop (kits/rows.ts is the contract).
+// Storeys for the townhouse and the shop, and the corner shop (kits/rows.ts is the contract).
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById } from './kits';
@@ -189,7 +189,7 @@ describe('corner shops and townhouses (V3B)', () => {
     let k = 0;
     for (let i = 0; i < n.length / 3; i += 3) {
       if (Math.abs(n[i * 3]! - sx * 0.7071) >= 0.01 || Math.abs(n[i * 3 + 2]! - 0.7071) >= 0.01) continue;
-      // V3X: only the cut itself counts, not the door's hood brackets and returns (a few pixels wide).
+      // Only the cut itself counts, not the door's hood brackets and returns (a few pixels wide).
       const ax = p.getX(i + 1) - p.getX(i);
       const ay = p.getY(i + 1) - p.getY(i);
       const az = p.getZ(i + 1) - p.getZ(i);

@@ -1,0 +1,38 @@
+/* Title screen: a storybook valley drawn with gradients only. */
+.title-screen {
+  position: relative;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background:
+    radial-gradient(
+      circle at 78% 18%,
+      var(--straw-95) 0 46px,
+      color-mix(in srgb, var(--straw-91) 55%, transparent) 47px 70px,
+      transparent 71px
+    ),
+    radial-gradient(
+      ellipse 120px 34px at 18% 22%,
+      color-mix(in srgb, var(--stone-100) 85%, transparent) 60%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 80px 24px at 24% 19%,
+      color-mix(in srgb, var(--stone-100) 90%, transparent) 60%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 110px 30px at 62% 12%,
+      color-mix(in srgb, var(--stone-100) 70%, transparent) 60%,
+      transparent 62%
+    ),
+    linear-gradient(180deg, var(--blue-84-2) 0%, var(--teal-90) 45%, var(--tan-95) 75%, var(--gold-84) 100%);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}

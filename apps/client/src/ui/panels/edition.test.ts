@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R2D: the evening edition card, its place in the queue, its feed line, its settings and the season
+// The evening edition card, its place in the queue, its feed line, its settings and the season
 // spread's order.
 import { TICKS_PER_DAY, type EveningView, type SeatId } from '@qoti/sim';
 import { h } from 'preact';
@@ -64,9 +64,9 @@ describe('the evening edition card', () => {
 
   it('says the tally when the lines do not, and keeps quiet when they do', () => {
     const v = edition();
-    expect(tallyLine(v)).toContain('27 of 40 went out');
-    // R2X: a score always carries its scale, so a newcomer can read "61" (the class: a bare number).
-    expect(tallyLine(v)).toMatch(/scored \d+ out of 100/);
+    expect(tallyLine(v)).toContain('27 of 40 went out, and ');
+    // The score reads as how folk came home; no bare number a newcomer has to decode.
+    expect(tallyLine(v)).not.toMatch(/out of 100|scored/);
     const said = edition({
       lines: [{ text: '27 of 40 grown-ups went out.', seats: [], refs: [] }],
     });
@@ -147,7 +147,7 @@ describe('the edition waits its turn', () => {
     const change = { evening: edition(), sightings: [], together: [] } as unknown as MirrorChange;
     seasonsAfterUpdate(session as never, change);
     expect(session.ui.edition.value).toBe(change.evening);
-    // P4B: it waits in the pile; it is not a card on show, so Esc has nothing to put down.
+    // It waits in the pile; it is not a card on show, so Esc has nothing to put down.
     expect(cardQueue(session)).toEqual([]);
     expect(seasonsEscape(session.ui)).toBe(false);
     openCard(session.ui, 'edition');
@@ -193,6 +193,7 @@ describe('settings', () => {
       reducedMotion: true,
       editionInFeed: false,
       teaBreak: true,
+      shareFrameTimes: true,
     });
     localStorage.setItem('qoti.settings.v1', JSON.stringify({ editionInFeed: 'yes' }));
     expect(loadSettings().editionInFeed).toBe(false);

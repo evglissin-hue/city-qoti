@@ -1,4 +1,4 @@
-// P3A: the newcomer profile (docs/build/cycle-p3a-hands-food.md). The tuned autoplayer never meets
+// The newcomer profile (docs/build/cycle-p3a-hands-food.md). The tuned autoplayer never meets
 // the owner's spiral ("lack of workers, lack of food as a result") because it plays in the ideal
 // order: homes zoned on the first morning, a workplace only while hands to spare, two sites a visit,
 // places from the first evening. A newcomer pair plays as people do: the workplaces first (the guide's

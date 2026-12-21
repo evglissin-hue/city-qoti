@@ -19,7 +19,7 @@ export const DEMAND_BAR: Record<DemandKind, { zone: string; label: string; lette
 };
 
 /**
- * P8B: a chip's hover text in three beats: what it is (the reading's first sentence, as a heading
+ * A chip's hover text in three beats: what it is (the reading's first sentence, as a heading
  * line), the rest of the reading, and what a click opens. Every chip on the bar is a door, and its
  * hover says which one. Pure, so the words are tested.
  */
@@ -81,13 +81,13 @@ export interface ChipReading {
   /** Under the reserve: the bar turns warm. */
   low: boolean;
   /**
-   * P3B: weeks in hand (a full bar's worth or more, above the reserve): the chip sits quiet, its
+   * Weeks in hand (a full bar's worth or more, above the reserve): the chip sits quiet, its
    * name and figure in soft ink with no bar and no count of days (the tooltip keeps them).
    */
   easy: boolean;
   /** One entry per flavor, true when on offer. */
   pips: boolean[];
-  /** P5A: which way the cover went over the last day, or null with too little history. */
+  /** Which way the cover went over the last day, or null with too little history. */
   trend: Trend;
   title: string;
 }
@@ -95,7 +95,7 @@ export interface ChipReading {
 export type Trend = 'up' | 'down' | 'flat' | null;
 
 /**
- * P5A: the trend mark: yesterday's closing days of cover against the day before's. A move under a
+ * The trend mark: yesterday's closing days of cover against the day before's. A move under a
  * tenth (or under half a day) is flat, so a steady store does not flicker an arrow.
  */
 export function coverTrend(history: readonly number[]): Trend {
@@ -220,7 +220,7 @@ export interface MaterialReading {
   warm: boolean;
   /** 0 to 1: the share of the need the store covers; a calm full bar when nothing is short. */
   fill: number;
-  /** P3B: something in store and no site short of it: the chip sits quiet, with no bar. */
+  /** Something in store and no site short of it: the chip sits quiet, with no bar. */
   easy: boolean;
   title: string;
 }
@@ -319,7 +319,7 @@ export function winterReading(b: BalancesView): WinterReading | null {
   };
 }
 
-// --- R2D: the Hearth's strip ---------------------------------------------------------------------
+// --- The Hearth's strip ---------------------------------------------------------------------
 
 export interface EveningReading {
   /** "27 of 40 out". */
@@ -347,7 +347,7 @@ export function eveningWord(average: number): string {
 const EVENING_ASKS = 'Craftsfolk want 50, Merchants 65, Patrons 80.';
 
 /**
- * The evenings chip, or null when no evening has been tallied yet (nothing to say). R2X: while the
+ * The evenings chip, or null when no evening has been tallied yet (nothing to say). While the
  * evening is under way (`live`) it counts tonight so far and says "so far": an evening is scored at
  * 21:00, and an unscored one once read "quiet" all evening however full the benches were.
  */

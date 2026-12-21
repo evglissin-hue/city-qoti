@@ -1,4 +1,4 @@
-// P1: the meadow tuft kit (fluffy, curved, gradient blades with seed-head stalks), the lawn tuft and
+// The meadow tuft kit (fluffy, curved, gradient blades with seed-head stalks), the lawn tuft and
 // the grass surface tag the foliage shader reads for sway and the seasons.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';

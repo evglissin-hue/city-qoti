@@ -1,4 +1,4 @@
-// P4C: the Status overlay shows every bit; with no overlay out the signs (render/signs.ts) decide.
+// The Status overlay shows every bit; with no overlay out the signs (render/signs.ts) decide.
 import { BuildingStatus } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { shownStatusBits } from './overlays';

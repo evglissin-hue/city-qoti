@@ -153,7 +153,7 @@ export function windToysLayer(): RenderLayer {
         p.set(0, 0, big ? 0.006 : 0.001)
           .applyQuaternion(c.face)
           .add(c.center);
-        // P9A: broad enough to read from a street's height (they were a sixth of a hair): the hour
+        // Broad enough to read from a street's height (they were a sixth of a hair): the hour
         // hand shorter and broader, the minute hand reaching the ticks. The geometry is 0.1 wide and
         // 0.05 deep, so z 0.1 leaves a 0.005 slab standing just proud of the dial.
         sc.set(c.radius * (big ? 0.8 : 1.2), c.radius * (big ? 0.72 : 0.5), 0.1);
@@ -263,7 +263,7 @@ export function windToysLayer(): RenderLayer {
         lastKey = '';
       }
       const motion = ctx.env.motion;
-      // P7E: the frost follows the shown hour and weather (render/frost.ts); a step redraws the still picture.
+      // The frost follows the shown hour and weather (render/frost.ts); a step redraws the still picture.
       if (applyFrost(ctx.env, ctx.mirror.weather.value?.today)) ctx.invalidate();
       FROST.value.w = ctx.env.staticTime.value;
       const a = drawVanes(dt, motion);

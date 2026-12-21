@@ -1,4 +1,4 @@
-// R1C: the Businesses book. Every business and specialized building, grouped by what it is, with its
+// The Businesses book. Every business and specialized building, grouped by what it is, with its
 // trade, its keeper's family, its level, its hands, how it is doing in words, and the pin that keeps
 // it a bakery. It replaces the Reports book's workforce and building tabs.
 import { content } from '@qoti/content';
@@ -57,7 +57,7 @@ export function handsText(b: Pick<BusinessView, 'hands' | 'crew'>): string {
 
 /**
  * "Takes 12, pays 7 a work day": a business's takings and outgoings in whole coins (the inspector
- * has the exact keep), or null while it has none. R1X: whole coins, so a row never reads "110.34"
+ * has the exact keep), or null while it has none. Whole coins, so a row never reads "110.34"
  * beside "20".
  */
 export function profitLine(b: Pick<BusinessView, 'profit'>): string | null {

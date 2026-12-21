@@ -1,4 +1,4 @@
-// P4 (smoothness): the world's labels project every frame after writing their own transforms, so a
+// Smoothness: the world's labels project every frame after writing their own transforms, so a
 // projection that measured the canvas forced a page layout per label per frame. The renderer measures
 // the canvas once between resizes; this keeps any new call from measuring it again.
 import { readFileSync } from 'node:fs';

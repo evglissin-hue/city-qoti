@@ -1,7 +1,7 @@
-// Neutral I3 slices (C5.0): clear weather with the river open, no festival planned, no renown, no
+// Neutral I3 slices: clear weather with the river open, no festival planned, no renown, no
 // commissions or boats, empty habitats and Field Guide, no threat pressure, no Watch, no raid, no
 // trial, and the first days guide over. New valleys and migrated I2 valleys both start here; a new
-// standard valley with `settings.guide` on opens the guide (C5H). Sandbox valleys keep them and
+// standard valley with `settings.guide` on opens the guide. Sandbox valleys keep them and
 // never touch them.
 import { CHUNKS_PER_SIDE, DAYS_PER_SEASON, HABITAT_IDS, MAP_SIZE, SEASONS_PER_YEAR } from '../constants';
 import type {
@@ -69,7 +69,7 @@ export function emptySeasonsStats(): SeasonsStats {
   return { raidsHeld: 0, warmWinters: 0, bestStars: 0, together: [] };
 }
 
-/** The I3 slices of a fresh WorldState. The guide starts over; createWorld opens it (C5H). */
+/** The I3 slices of a fresh WorldState. The guide starts over; createWorld opens it. */
 export function emptySeasonsSlices(): Pick<
   WorldState,
   | 'weather'

@@ -1,4 +1,4 @@
-// The flood's silt (P12F: water meadows; docs/build/cycle-p12-one-valley.md). The water that stands on
+// The flood's silt (water meadows; docs/build/cycle-p12-one-valley.md). The water that stands on
 // the floodplain takes half of the young crop in its fields, and leaves silt behind: for SILT_DAYS
 // after the latest flood's start, field tiles on the floodplain grow as if SILT_FERTILITY more fertile
 // (capped at the soil's top). Nothing is saved and the fertility layer is never written: the silt is

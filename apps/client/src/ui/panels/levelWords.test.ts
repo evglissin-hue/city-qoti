@@ -1,4 +1,4 @@
-// P3A: the business and home progress lines, every branch.
+// The business and home progress lines, every branch.
 import { content } from '@qoti/content';
 import { LEVEL_DOWN_DAYS, LEVEL_UP_DAYS, SHOP_CUSTOMERS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

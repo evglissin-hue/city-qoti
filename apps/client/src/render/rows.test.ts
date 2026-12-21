@@ -1,4 +1,4 @@
-// V1B: joined facades read from the occupant layer.
+// Joined facades read from the occupant layer.
 import { describe, expect, it } from 'vitest';
 import type { BuildingView } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';

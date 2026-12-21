@@ -1,9 +1,9 @@
-// The callings system (R3C; docs/spec/15-progression.md, Callings), back in its old slot (88). Daily at
+// The callings system (docs/spec/15-progression.md, Callings), back in its old slot (88). Daily at
 // 15:00: Garden Village's day visitors spend in the town (TOWN_BOOK.visitors, booked as visitors), in
 // proportion to the charm at the doors of homes and the town's renown, capped. The calling itself is
 // earned by the Town Book (systems/townbook) when three pages of a leaning are found; no command picks one.
 // One word a week at most, with no saved counter: every noticeEveryDays-th day the notice quotes about
-// that many days of today's visit. P12H: before any calling, a Garden or Shrine valley's landmark draws
+// that many days of today's visit. Before any calling, a Garden or Shrine valley's landmark draws
 // day visitors from the first season, spending LeanLandmark.visitorsPermille of what the calling's
 // would (half), booked the same way; a calling's visitors take their place once earned.
 import { callingPhrases, content } from '@qoti/content';
@@ -32,7 +32,7 @@ export const callings: System = {
 };
 
 /**
- * Who visits today, if anyone: a calling's visitors in full, or else (P12H) the landmark's at its
+ * Who visits today, if anyone: a calling's visitors in full, or else the landmark's at its
  * share. Null when nobody comes. The walkers in view/season/visitors.ts read it too.
  */
 export function visitorShare(

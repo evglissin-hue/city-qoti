@@ -1,4 +1,4 @@
-// P7E: the time the picture shows, to the tick. `env.shown` steps a quarter hour at a time (the
+// The time the picture shows, to the tick. `env.shown` steps a quarter hour at a time (the
 // light's step); a clock's hands, a stork's spell and a skein's crossing want the hour between.
 import { calendar, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import type { WorldEnv } from './env';

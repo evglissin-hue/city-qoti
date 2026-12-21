@@ -40,7 +40,7 @@ export function refreshCharter(state: WorldState, ctx: TickCtx | null): void {
     return v;
   });
   if (ready !== c.ready) changed = true;
-  // C4D: the County writes once when the last goal is met.
+  // The County writes once when the last goal is met.
   const opened = ready && !c.ready;
   c.progress = progress;
   c.ready = ready;
@@ -61,7 +61,7 @@ export function rankName(rank: string): string {
 }
 
 /**
- * The rank-up moment (C4D, P40): the proclamation in the Chronicle, credited to the seats present,
+ * The rank-up moment (P40): the proclamation in the Chronicle, credited to the seats present,
  * and a town-wide spring in the step (a mood lift for two days, and everyone hops for an hour).
  */
 export function celebrateRank(state: WorldState, ctx: TickCtx, rank: string, proclamation: string): void {

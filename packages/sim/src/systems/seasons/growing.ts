@@ -1,4 +1,4 @@
-// What grows when (C5A; docs/spec/14-challenge.md, Seasons): vegetable plots, orchards and herb
+// What grows when (docs/spec/14-challenge.md, Seasons): vegetable plots, orchards and herb
 // gardens gather by the season (content GoodDef.seasons, permille of the gatherer's rate), nothing
 // in winter. The yield hook applies it; wheat follows its own calendar (production/fields).
 import { content, type BuildingDef, type ProductionMethod } from '@qoti/content';
@@ -6,7 +6,7 @@ import type { Building, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';
 
 /**
- * R1B: true when a good does not come this season: its table says nothing grows (vegetables, fruit
+ * True when a good does not come this season: its table says nothing grows (vegetables, fruit
  * and honey in winter), or it is fish while the river is frozen. Goods with no table always come.
  */
 export function goodOutOfSeason(state: WorldState, good: string): boolean {
@@ -15,7 +15,7 @@ export function goodOutOfSeason(state: WorldState, good: string): boolean {
   return !!table && (table[seasonAt(state.tick).season] ?? 1000) === 0;
 }
 
-/** R1B: true in winter, when a farm's fields lie bare (grain is sown in spring and cut when golden). */
+/** True in winter, when a farm's fields lie bare (grain is sown in spring and cut when golden). */
 export function fieldsBare(state: WorldState): boolean {
   return seasonAt(state.tick).season === 3;
 }

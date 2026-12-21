@@ -1,4 +1,4 @@
-// Neutral I2 slices (C4.0): base prices, default levers, no lots, Hamlet rank with the Village
+// Neutral I2 slices: base prices, default levers, no lots, Hamlet rank with the Village
 // Charter on the board, every innovation locked, every story unstarted. New valleys and migrated
 // I1 valleys both start here; sandbox valleys keep them and never touch them.
 import { content } from '@qoti/content';

@@ -28,7 +28,7 @@ export function defaultSettings(): ValleySettings {
 
 /**
  * A fresh world from a seed: the generated valley, no seats yet, turn 0, tick 0. Standard valleys
- * [I1] also get the starting town (docs/spec/02-game-overview.md, New valley); sandbox valleys
+ *  also get the starting town (docs/spec/02-game-overview.md, New valley); sandbox valleys
  * stay empty.
  */
 export function createWorld(seed: string, settings: ValleySettings): WorldState {
@@ -38,7 +38,7 @@ export function createWorld(seed: string, settings: ValleySettings): WorldState 
   const state: WorldState = {
     saveVersion: SAVE_VERSION,
     seed,
-    // P1 (playtest item 13): a valley with no typed name takes the one its seed gives it.
+    // Playtest item 13: a valley with no typed name takes the one its seed gives it.
     settings: { ...settings, valleyName: settings.valleyName.trim() || valleyNameFor(seed) },
     lastTurn: 0,
     tick: 0,
@@ -61,9 +61,9 @@ export function createWorld(seed: string, settings: ValleySettings): WorldState 
     ...emptyGatheringsSlices(),
     ...emptyOneValleySlices(),
   };
-  // I3 (C5.0): every valley knows its floodplain; new standard valleys open the first days guide.
+  // Every valley knows its floodplain; new standard valleys open the first days guide.
   markFloodplain(state.map);
-  // P12H: a Garden or Shrine valley is founded with its landmark (map/lean.ts chose the tile).
+  // A Garden or Shrine valley is founded with its landmark (map/lean.ts chose the tile).
   placeLandmark(state, valley.landmark);
   if (settings.mode === 'standard') state.guide = startGuide(settings.guide ?? true);
   if (settings.mode === 'standard') setupStandardStart(state);

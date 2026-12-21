@@ -2,7 +2,7 @@ import type { ZoneDef } from './types';
 
 // Zones the Ledger paints (docs/spec/13-ledger.md, Zoning and growth). `layerValue` is what the
 // `zone` map layer stores; it never changes once shipped. Lot sizes are (width along the road,
-// depth away from it); C4B tunes them. R2 (R2F): `roads` gives a class of road its own shapes, and
+// depth away from it); C4B tunes them. `roads` gives a class of road its own shapes, and
 // `row` cuts a street's frontage into lots that touch (gardens behind, a lot on each corner); the
 // art cycles tune these here, never in sim code. Lanes and paths keep C4B's cut and its gaps.
 
@@ -12,7 +12,7 @@ export const crafts: ZoneDef = {
   layerValue: 4,
   density: 'low',
   blurb: 'Small workshops that take up whatever trade the town is short of.',
-  // R1: every trade grows on the 3x3 workshop, so Workshops land is cut only into lots it fits.
+  // Every trade grows on the 3x3 workshop, so Workshops land is cut only into lots it fits.
   lots: [{ size: [3, 3], weight: 1 }],
   token: 'ochre',
 };
@@ -33,7 +33,7 @@ export const homesLow: ZoneDef = {
   layerValue: 1,
   density: 'low',
   blurb: 'Cottages with gardens, for families who like a bit of elbow room.',
-  // C4B: deep plots first (a back garden) where the zone allows, a wide one now and then.
+  // Deep plots first (a back garden) where the zone allows, a wide one now and then.
   lots: [
     { size: [2, 3], weight: 3 },
     { size: [3, 3], weight: 1 },
@@ -53,7 +53,7 @@ export const homesMedium: ZoneDef = {
     { size: [2, 3], weight: 2 },
     { size: [2, 2], weight: 1 },
   ],
-  // R2 (R2F): a street of townhouses stands shoulder to shoulder, mostly two tiles wide (the
+  // A street of townhouses stands shoulder to shoulder, mostly two tiles wide (the
   // townhouse's own width), a wider plot now and then at a row's end.
   roads: {
     street: {
@@ -79,7 +79,7 @@ export const shops: ZoneDef = {
     { size: [2, 3], weight: 2 },
     { size: [3, 3], weight: 1 },
   ],
-  // R2 (R2F): a parade of shops along a street, joined, each as wide as the shop.
+  // A parade of shops along a street, joined, each as wide as the shop.
   roads: {
     street: {
       row: true,

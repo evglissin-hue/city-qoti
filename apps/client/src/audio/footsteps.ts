@@ -1,4 +1,4 @@
-// P7A: footsteps at street level (docs/build/cycle-p7a-world-sounds.md, Direction 3). Below the
+// Footsteps at street level (docs/build/cycle-p7a-world-sounds.md, Direction 3). Below the
 // street curve the walkers nearest the camera (three at most) are heard stepping, each a loop of
 // steps on the surface under them: cobbles and stone on the streets, earth on the paths and lanes,
 // grass off them, snow when it lies, hollow planks on a bridge. A loop at an easy pace rather than a

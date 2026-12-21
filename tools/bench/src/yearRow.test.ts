@@ -1,4 +1,4 @@
-// C5.0: the year view prints '-' for I3 state with nothing to say yet, and reads it once it does.
+// The year view prints '-' for I3 state with nothing to say yet, and reads it once it does.
 import { describe, expect, it } from 'vitest';
 import { startingTown } from './hamlet';
 import { content } from '@qoti/content';

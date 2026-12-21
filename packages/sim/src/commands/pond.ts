@@ -87,7 +87,7 @@ export function pondBlocked(state: WorldState, tiles: [number, number][]): Rejec
   return spendBlocked(state, pondCost(list.length));
 }
 
-/** Coins a tile to fill a pond back in (P8H). Cheaper than the dig: a mis-dug pond should be easy to take back. */
+/** Coins a tile to fill a pond back in. Cheaper than the dig: a mis-dug pond should be easy to take back. */
 export const POND_FILL_COST = 1;
 
 export function pondFillCost(tiles: number): number {
@@ -95,7 +95,7 @@ export function pondFillCost(tiles: number): number {
 }
 
 /**
- * P8H: why these tiles cannot be filled in, or null. Only still pond water (never the river, deep
+ * Why these tiles cannot be filled in, or null. Only still pond water (never the river, deep
  * river or canal), nothing standing on it, not while the water is frozen, and the town can pay.
  */
 export function fillBlocked(state: WorldState, tiles: [number, number][]): RejectReason | null {

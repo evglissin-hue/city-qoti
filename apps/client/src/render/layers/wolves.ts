@@ -1,4 +1,4 @@
-// P11G: the wolf at the forest's edge on the dog's bones (kits/dogs.ts `wolfArt`, dogMotion.ts): its
+// The wolf at the forest's edge on the dog's bones (kits/dogs.ts `wolfArt`, dogMotion.ts): its
 // body (the head and the tail on it) one piece, the legs jointed near and one piece further, in a
 // loping trot that gears its stride to the speed rather than quickening its feet. The agents layer
 // keeps the wolves' place and pools; this only poses them.

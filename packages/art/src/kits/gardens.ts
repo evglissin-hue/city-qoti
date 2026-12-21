@@ -1,4 +1,4 @@
-// V3B-E4: back gardens. The sim cuts the ground inside a closed block, behind the rows of joined
+// Back gardens. The sim cuts the ground inside a closed block, behind the rows of joined
 // houses, into garden lots (at most 4 x 4 tiles, never built on); this kit draws one. A garden is
 // world aligned: kit x runs 0..w, kit z runs 0..d, y = 0 the ground (the lot's origin, no rotation).
 // Around it, boundary walls on the edges the client asks for (brick, plaster, dry stone, timber or a
@@ -370,7 +370,7 @@ function shed(plan: Plan, cx: number, cz: number, f: P2): Rect {
     box(0.212, 0.172, D + 0.01, 0.222, 0.268, D + 0.018, palette.white);
   });
   // The roof, riding the top: a pent sloping to the door, or a gable with its end to the door.
-  // V3B review: always a pent roof, sloping to the door (at a shed's size a gable's verge board
+  // Always a pent roof, sloping to the door (at a shed's size a gable's verge board
   // stood out like a flag). The draw the gable's choice used is kept, so the stream is unchanged.
   rnd();
   const color = vary(0x7a6a5a, rnd, 0.4);
@@ -562,7 +562,7 @@ function furnish(plan: Plan, want: number): void {
   const area = w * d;
   // The shed goes first, in the corner farthest from the houses.
   let shedAt: Rect | null = null;
-  // V3B review: a shed in about half the gardens (a block of eight gardens with eight sheds read as
+  // A shed in about half the gardens (a block of eight gardens with eight sheds read as
   // a row of huts), more often in the big ones.
   if (rnd() < (area >= 9 ? 0.7 : area >= 4 ? 0.45 : 0.25)) {
     const corners = [

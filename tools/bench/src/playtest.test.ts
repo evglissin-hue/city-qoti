@@ -3,7 +3,7 @@
 // evening opens comes second. Every site must be finished within a few game days, and the health
 // checks must stay quiet: no site sitting with its materials in, no builder idle beside work, no
 // material nobody can make.
-// R1.0: the first evening is homes, a stall, a well, a quarry and a Forester's Lodge (the plots,
+// The first evening is homes, a stall, a well, a quarry and a Forester's Lodge (the plots,
 // sawpit and woodcutter are gone); the windmill and a granary come second. No fishery: on kat-1
 // and willow the river is out of the starting storehouse's porter reach (22 tiles).
 import { content } from '@qoti/content';
@@ -28,7 +28,7 @@ describe('two new players, one evening', { timeout: 120_000 }, () => {
   });
 
   for (const seed of ['kat-1', 'kat-2', 'willow']) {
-    it(`finishes everything they place in ${seed}, with nothing stuck`, () => {
+    it(`finishes everything they place in ${seed}, with nothing stuck`, { tags: ['long'] }, () => {
       const h = startingTown(seed, { standIn: false });
       const w = h.world;
       w.time.connected = [0, 1];
@@ -61,7 +61,7 @@ describe('two new players, one evening', { timeout: 120_000 }, () => {
       settle();
       place(NEXT);
       settle();
-      // R1F: these two place buildings and never zone, so a lit demand bar going unanswered is
+      // These two place buildings and never zone, so a lit demand bar going unanswered is
       // their choice, not a dead end (the autoplayer's runs check it).
       const stuck = [...issues.values()].filter((i) => i.kind !== 'demand-unanswered');
       expect(stuck.map((i) => i.text).join('\n')).toBe('');

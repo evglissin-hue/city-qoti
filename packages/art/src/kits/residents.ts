@@ -1,5 +1,5 @@
 // Residents: the villagers, people from one parametric body (docs/spec/17-presentation.md,
-// "Residents on screen"). P11A: a person in miniature, about 0.27 tall and six and a half heads high:
+// "Residents on screen"). A person in miniature, about 0.27 tall and six and a half heads high:
 // a head with a brow, a nose and a jaw under hair in locks, a neck, sloping shoulders, a chest and a
 // waist, arms that bend at the elbow and end in hands with a thumb, legs that bend at the knee and
 // stand in shoes that turn at the ankle. Skin, hair and clothes are tinted per
@@ -41,13 +41,13 @@ import type { Kit } from './types';
 import { ARM_FULL, armPoint, type ArmPose } from '../walk';
 
 export type SpeciesId = 'badger' | 'fox' | 'hedgehog' | 'mouse' | 'otter' | 'rabbit' | 'squirrel';
-/** P6G: `near` is the full figure at a finer make, with the small things only a close look earns. */
+/** `near` is the full figure at a finer make, with the small things only a close look earns. */
 export type ResidentDetail = 'full' | 'near' | 'simple' | 'dot';
 export type HatKind =
   'baker' | 'beret' | 'bowler' | 'cap' | 'captain' | 'felt' | 'knit' | 'souwester' | 'straw' | 'top' | 'wide';
 /**
- * C4E: story characters' signature pieces (a satchel, a long scarf, goggles, a lute, a shawl) and
- * the sling a parent carries a baby in. P9E: a coat's skirts (the body wears its sleeves).
+ * Story characters' signature pieces (a satchel, a long scarf, goggles, a lute, a shawl) and
+ * the sling a parent carries a baby in. A coat's skirts (the body wears its sleeves).
  */
 export type ExtraKind =
   | 'apron'
@@ -137,7 +137,7 @@ interface SpeciesArt {
 const INK = 0x2a221c;
 
 /**
- * P9E: what is left of the species tables: each folk's color, and a head for the whole figure that
+ * What is left of the species tables: each folk's color, and a head for the whole figure that
  * `residentGeometry(id)` returns, so the seven ids between them show every head of hair.
  */
 export const SPECIES_ART: Record<SpeciesId, SpeciesArt> = {
@@ -158,7 +158,7 @@ export function isSpecies(id: string): id is SpeciesId {
 const skin: Channel = { hex: 0xffffff, paint: PAINT.fur };
 const hair: Channel = { hex: 0xffffff, paint: PAINT.furLight };
 const hairTint = hair;
-// V2C: clothes carry the cloth surface id (the resident material reads it later).
+// Clothes carry the cloth surface id (the resident material reads it later).
 const cloth: Channel = { hex: 0xffffff, paint: PAINT.cloth, surface: SURFACE.cloth };
 const fixed = (hex: number, rig?: Rig): Channel => ({ hex, ...(rig !== undefined ? { rig } : {}) });
 const onRig = (ch: Channel, rig: Rig): Channel => ({ ...ch, rig });
@@ -169,7 +169,7 @@ const BELT = 0x5a3f2a;
 const BRASS = 0xc9a24a;
 const BONE = 0xefe6d2;
 
-// ------------------------------------------------------------------------ P11A: the human figure
+// ------------------------------------------------------------------------ The human figure
 // Figure space: feet at y 0, facing +z, +x the figure's left. An adult stands 0.2685 to the crown of
 // the skull (as the folk always did, so doors, benches and props keep their fit) and is about six and
 // a half heads tall: chin 0.227, shoulders 0.214, elbows 0.172, wrists 0.134, hips 0.138, knees
@@ -318,7 +318,7 @@ function bodyNormal(p: V3): V3 {
 }
 
 /**
- * P11A: how far outside the trunk a point is at its height, along the line from the trunk's middle
+ * How far outside the trunk a point is at its height, along the line from the trunk's middle
  * (0 on it, negative inside). Tests ask it where a strap or a bundle lies against the body.
  */
 export function trunkLift(p: Readonly<V3>): number {
@@ -436,7 +436,7 @@ const shoeForm = (s: number): Form =>
 const SHOES: Record<1 | -1, Form> = { 1: shoeForm(1), [-1]: shoeForm(-1) };
 const SOLE = 0x2f241b;
 
-/** P6G: set while a near piece is built (a sleeping baby's shut eyes are little boxes this close). */
+/** Set while a near piece is built (a sleeping baby's shut eyes are little boxes this close). */
 let nearMake = false;
 
 /**
@@ -662,7 +662,7 @@ interface Make {
 }
 
 /**
- * P11B: the trousers light as one cloth from the belt to the hem. The seat and the thighs are two
+ * The trousers light as one cloth from the belt to the hem. The seat and the thighs are two
  * lathes whose smooth normals tip apart at the fork (the seat draws in under, the thigh's top ring
  * takes the ledge it steps out on), which read as a darker band over the hips ending in a hard
  * line, shorts over trousers. Below `TROUSER_TOP` both keep only a little of their tilt.
@@ -674,7 +674,7 @@ function trouserNormal(n: V3): V3 {
   return [n[0] / l, y / l, n[2] / l];
 }
 /**
- * P11B: toward the fork the seat is the two thighs' tops joined, so it lights as they do: its normal
+ * Toward the fork the seat is the two thighs' tops joined, so it lights as they do: its normal
  * turns from the trunk's to the nearer thigh's own (out from that leg's line), all of it at the fork.
  */
 function seatNormal(p: V3, n: V3): V3 {
@@ -689,7 +689,7 @@ function seatNormal(p: V3, n: V3): V3 {
   return [m[0] / l, m[1] / l, m[2] / l];
 }
 /**
- * P11B: a pressed crease down the front of each trouser leg, in the shading alone: either side of
+ * A pressed crease down the front of each trouser leg, in the shading alone: either side of
  * the leg's front line the normal turns a little away from it, so the light parts there softly.
  */
 function crease(s: number, p: V3, n: V3): V3 {
@@ -703,7 +703,7 @@ function crease(s: number, p: V3, n: V3): V3 {
 }
 
 /**
- * P11B: the cap of the arm runs on down the shoulder's slope: its outer side drops, so the shoulder
+ * The cap of the arm runs on down the shoulder's slope: its outer side drops, so the shoulder
  * seam lies on the slope and no round puff stands above the line from the neck (a cap cut level
  * read as a puffed sleeve, the more under a coat).
  */
@@ -1260,7 +1260,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
   const beardCh: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.beard, rig: H } : onRig(hair, H);
   const stacheCh: Channel = mk.parts ? { hex: 0xffffff, paint: PAINT.mustache, rig: H } : onRig(hair, H);
   if (mk.parts || mk.beard === 'beard') {
-    // P11A round two: a form on the skull's own vertices (so it never dips under the skin's flats),
+    // A form on the skull's own vertices (so it never dips under the skin's flats),
     // not a patch of whole faces. Its upper edge runs in one line from the sideburn before the ear
     // down across the cheek to the corner of the mouth and on to the chin under the lower lip; it
     // lies down onto the skin along that line and thickens toward the jaw, and ends below the chin
@@ -1357,7 +1357,7 @@ function whiskers(b: RigBuilder, mk: Make): void {
   }
 }
 
-// ------------------------------------------------------------------------------ P6G: the near level
+// ------------------------------------------------------------------------------ The near level
 // The full figure at a finer make (twice the rows and slices on the same forms, so the silhouette and
 // the painted regions are the same), with the small things only a close look earns: eyes with a white,
 // a dark iris and a lid that blinks, a rounded tip to the nose, the lips, the lines of the fingers,
@@ -1576,7 +1576,7 @@ function tailoring(b: RigBuilder): void {
     const sleeveEnd = ARM_RINGS[ARM_SLEEVE]![0];
     b.rigAt = jointRing(s > 0 ? JOINTS.elbowL : JOINTS.elbowR);
     b.grow([s * FIGURE.elbowX, sleeveEnd + 0.002, 0]);
-    // P11B: a soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
+    // A soft roll (a hard ring read as a band clamped on the arm), its top easing out of the sleeve.
     const proud = [0, 0.0003, 0.0004, 0];
     b.lathe({
       rows: [0.005, 0.003, 0.0008, -0.0011].map((dy) => ({ y: sleeveEnd + dy, rx: 1, rz: 1 })),
@@ -1767,7 +1767,7 @@ function made(detail: ResidentDetail, make: (b: RigBuilder) => void, tints?: Tin
 }
 
 /**
- * P9E: the body the game draws under a head: at the full and near levels the figure below the chin
+ * The body the game draws under a head: at the full and near levels the figure below the chin
  * (its second tint the legs' cloth, its sleeve and waistcoat switched, see PAINT); at the simple
  * level and as a dot the whole far figure (`long` for hair below the ears, `child` for a child's
  * bigger head), whose second tint is its hair and its legs' cloth together (`packFurPair`).
@@ -1781,7 +1781,7 @@ export function bodyGeometry(detail: ResidentDetail = 'full', long = false, chil
 }
 
 /**
- * P9E: a head with its hair for the game (rig group head, so it turns and nods on the body's neck).
+ * A head with its hair for the game (rig group head, so it turns and nods on the body's neck).
  * Its tints are skin and hair; its instance color switches the beard (r), the mustache (g) and the
  * crown's hair (b) on at 1 and off at 0 (see `headSwitches`).
  */
@@ -1791,13 +1791,13 @@ export function headGeometry(style: HairStyle, detail: 'full' | 'near' = 'full')
   );
 }
 
-/** P9E: a head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them). */
+/** A head's instance color for a beard and a thinning crown (r, g, b as `headGeometry` reads them). */
 export function headSwitches(beard: Beard, bald: boolean): V3 {
   return [beard === 'beard' ? 1 : 0, beard === 'none' ? 0 : 1, bald ? 0 : 1];
 }
 
 /**
- * P9E: the color of a look's hair from afar (the far figure's and the dot's hair tint). A thinning
+ * The color of a look's hair from afar (the far figure's and the dot's hair tint). A thinning
  * crown is skin from above, which is where the players look from, so a bald head is bald at every
  * level and not a dark cap of hair once the camera pulls back.
  */
@@ -1806,7 +1806,7 @@ export function farHair(look: Pick<ResidentLook, 'bald' | 'skin' | 'hair'>): num
 }
 
 /**
- * P9E: one whole figure with a head of hair, for stills, the gallery and tests: tints skin and hair,
+ * One whole figure with a head of hair, for stills, the gallery and tests: tints skin and hair,
  * the instance color its shirt, its trousers that cloth a good deal darker, sleeves rolled. With
  * `tints` they are baked in, for a figure drawn with a plain material.
  */
@@ -1832,7 +1832,7 @@ export function figureGeometry(
 
 /**
  * Geometry for a whole figure by the sim's species id (a folk), with `paint` and `rig` attributes for
- * the resident material. P9E: every id is a person; the id picks one of the heads of hair (see
+ * the resident material. Every id is a person; the id picks one of the heads of hair (see
  * SPECIES_ART), so old callers keep a whole figure. The game draws `bodyGeometry` and `headGeometry`.
  */
 export function residentGeometry(species: string, detail: ResidentDetail = 'full'): BufferGeometry {
@@ -1840,14 +1840,14 @@ export function residentGeometry(species: string, detail: ResidentDetail = 'full
   return figureGeometry(art.style, detail, { beard: art.beard });
 }
 
-// ------------------------------------------------------------ P11B: the wardrobe, cut for the figure
+// ------------------------------------------------------------ The wardrobe, cut for the figure
 // Every garment is cut on the figure's own forms: what wraps the trunk is laid on `TORSO` (its ring
 // at a height, so far outside it), a skirt hangs from a waistband and flares, what rides the head is
 // cut round the skull and its hair at the hat's band, and what a hand holds is built from the hand's
 // own place in its pose (`armPoint`, `HAND_R`, `HAND_UP`).
 
 /** The rig's poses for reading a paper, holding a thing on both palms and reaching up to a line (materials.ts). */
-// P11C: the right arm's mirror of `HELD.read` (armPoses.ts): elbows by the ribs, the paper before the chest.
+// The right arm's mirror of `HELD.read` (armPoses.ts): elbows by the ribs, the paper before the chest.
 const READ_POSE: ArmPose = { ax: -0.154, ay: -0.176, az: 0.06, elbow: 1.502 };
 const HOLD_POSE: ArmPose = { ax: -0.49, ay: 0.07, az: 0, elbow: 0.71 };
 const REACH_POSE: ArmPose = { ax: -2.17, ay: 0.25, az: -0.1, elbow: 0.35 };
@@ -1876,7 +1876,7 @@ function garment(
   rows: FormRow[],
   face: (i: number, front: number) => Channel | null,
   more?: (p: V3, a: number) => V3,
-  /** P11B: more slices round (an apron's front, cut finer for its folds); the far figure keeps six. */
+  /** More slices round (an apron's front, cut finer for its folds); the far figure keeps six. */
   slices = TORSO_SEG,
 ): void {
   // The far figure's torso has six slices, a vertex at the front (asked for as twelve: it halves them).
@@ -1935,7 +1935,7 @@ const SKIRT_ROWS: FormRow[] = [
 const SKIRT_FORM = form(SKIRT_ROWS);
 /** Where a skirt's folds begin: they deepen from the hips to the knee. */
 /**
- * P11B: a skirt's own folds, five round so each has four vertices at the near level (seven aliased
+ * A skirt's own folds, five round so each has four vertices at the near level (seven aliased
  * into ripples too fine to read): broad and deep from the hip down.
  */
 const SKIRT_FOLDS = 5;
@@ -2050,7 +2050,7 @@ function apron(b: RigBuilder): void {
   panel(b, top, 0.1735, 0.52, 0.0029, cloth, 4);
   b.rigAt = hemRig;
   const ys = [0.174, 0.166, 0.159, 0.148, 0.138, 0.122, 0.104, 0.086, 0.076];
-  // P11B: cut finer round than the trunk (twenty slices) so its front carries three soft folds at the
+  // Cut finer round than the trunk (twenty slices) so its front carries three soft folds at the
   // near level (and their shade at the full), and its lower corners round up off the hem.
   // Its folds only stand out from where it hangs (never in toward a coat under it).
   const depth = (y: number): number => 0.09 * (1 - ease(0.08, 0.15, y));
@@ -2259,7 +2259,7 @@ function shawl(b: RigBuilder): void {
 }
 
 /**
- * C5E: the raiders' storybook cloak: a mantle over the shoulders and a cape behind them to the knee,
+ * The raiders' storybook cloak: a mantle over the shoulders and a cape behind them to the knee,
  * clear of the arms and open in front. Its hem is on the tail group.
  */
 function cloak(b: RigBuilder): void {
@@ -2294,7 +2294,7 @@ function cloak(b: RigBuilder): void {
 }
 
 /**
- * C5E: a deep hood (it rides the head): over the hair and down to the shoulders, open at the face
+ * A deep hood (it rides the head): over the hair and down to the shoulders, open at the face
  * under a brow that overhangs it, a soft point at the back.
  */
 function hood(b: RigBuilder): void {
@@ -2342,7 +2342,7 @@ function hood(b: RigBuilder): void {
   );
 }
 
-/** C5E: a lumpy burlap sack of loot on the back, its neck tied, a rope over the shoulder. */
+/** A lumpy burlap sack of loot on the back, its neck tied, a rope over the shoulder. */
 function sack(b: RigBuilder): void {
   const burlap: Channel = { ...fixed(0xb89c6c), surface: SURFACE.cloth };
   const rope = fixed(0x8a7048);
@@ -2366,7 +2366,7 @@ function sack(b: RigBuilder): void {
   );
 }
 
-/** C5E: the Watch's lantern, hanging from the right hand (bound to that forearm), its glass warm. */
+/** The Watch's lantern, hanging from the right hand (bound to that forearm), its glass warm. */
 function lantern(b: RigBuilder): void {
   const arm = RIG.forearmR;
   const iron: Channel = { ...fixed(0x3b3229, arm), surface: SURFACE.wroughtIron };
@@ -2387,7 +2387,7 @@ function lantern(b: RigBuilder): void {
   b.box(x - 0.0092, y - 0.0525, z - 0.0092, x + 0.0092, y - 0.0485, z + 0.0092, iron);
 }
 
-/** C5E: a walking staff in the left hand (bound to that forearm), a head taller than its bearer. */
+/** A walking staff in the left hand (bound to that forearm), a head taller than its bearer. */
 function staff(b: RigBuilder): void {
   const x = -HAND_R[0] + 0.001;
   const z = HAND_R[2] + 0.002;
@@ -2404,7 +2404,7 @@ function staff(b: RigBuilder): void {
 }
 
 /**
- * R3F: the lamplighter's pole (docs/spec/17-presentation.md, Residents on screen), in a frame of its
+ * The lamplighter's pole (docs/spec/17-presentation.md, Residents on screen), in a frame of its
  * own: the grip (his left hand) at the origin, the pole along +y. The agents layer places it from
  * the hand (`POLE_GRIP`) and tips it forward (`POLE_CARRY`) or up to the lamp (`POLE_REACH`), and
  * draws the small light at `POLE_TIP` itself, so lighting a lamp is a matrix, not a pose of the rig.
@@ -2447,40 +2447,40 @@ function pole(b: RigBuilder): void {
 }
 
 /**
- * R3F: where the lamplighter's hand holds the pole, in the figure's frame. P9E: his left hand, where
- * it hangs while he walks with it (the motion keeps that arm still). P11A: the rig's own answer for
+ * Where the lamplighter's hand holds the pole, in the figure's frame. His left hand, where
+ * it hangs while he walks with it (the motion keeps that arm still). The rig's own answer for
  * that arm (`ARM_FULL` in walk.ts), so it follows the arm.
  */
 export const POLE_GRIP: V3 = armPoint(1, ARM_FULL, PALM_L);
-/** R3F: the pole's light, in the pole's frame (above the grip along +y). */
+/** The pole's light, in the pole's frame (above the grip along +y). */
 export const POLE_TIP: V3 = [0, 0.41, 0];
-/** R3F: how far the pole tips forward (radians about x) as he walks his round, and as he lights a lamp. */
+/** How far the pole tips forward (radians about x) as he walks his round, and as he lights a lamp. */
 export const POLE_CARRY = 0.62;
 export const POLE_REACH = 0.22;
-/** R3F: how far his hand rises (figure units) as he reaches the pole up to a lamp. */
+/** How far his hand rises (figure units) as he reaches the pole up to a lamp. */
 export const POLE_LIFT = 0.07;
 
-/** P11A: the carry pose's left arm (the rig shader's `carry`), to find where its hands are. */
+/** The carry pose's left arm (the rig shader's `carry`), to find where its hands are. */
 const CARRY_POSE: ArmPose = { ax: -0.6, ay: -0.72, az: 0, elbow: 0.68 };
 const CARRY_HAND = armPoint(1, CARRY_POSE, PALM_L);
 /**
- * P9E: where a carried bundle rides in the figure's frame, and its scale against the kit's: its
- * foot on the two hands of the carry pose, its back against the chest. P11A: from where the rig puts
+ * Where a carried bundle rides in the figure's frame, and its scale against the kit's: its
+ * foot on the two hands of the carry pose, its back against the chest. From where the rig puts
  * the hands (about 0.167 up and 0.057 forward on this figure), a hair above and before them as it
- * was. P11B: an armful drawn smaller again (from 0.85) for the slimmer figure, so a bundle is as
+ * was. An armful drawn smaller again (from 0.85) for the slimmer figure, so a bundle is as
  * wide as the shoulders and not wider.
  */
 export const CARRY_AT: V3 = [0, CARRY_HAND[1] + 0.001, CARRY_HAND[2] + 0.006];
 export const CARRY_SCALE = 0.74;
 
 /**
- * P9E: where a hat sits: the middle of its band, at the top of the brow. What is worn on the head is
+ * Where a hat sits: the middle of its band, at the top of the brow. What is worn on the head is
  * drawn with the head's matrix and scaled about this point by `ResidentLook.hatScale`, so a hat is
  * roomier over a thick head of hair.
  */
 export const HAT_SEAT: V3 = HAT_SEAT_AT;
 /**
- * P11B: where a hat's band lies on this head: a little under the seat, over the forehead and the
+ * Where a hat's band lies on this head: a little under the seat, over the forehead and the
  * tops of the ears, as a hat is worn (a band at the seat sat a hat high), and its radii there: the
  * skull with a short crop of hair on it (0.031 across and 0.036 deep; thicker hair is the look's
  * `hatScale`), the band's middle a hair behind the head's.
@@ -2564,7 +2564,7 @@ function hat(b: RigBuilder, kind: HatKind): void {
   const red = fixed(palette.accentRed);
   switch (kind) {
     case 'knit': {
-      // C5E: a knitted winter hat pulled down over the ears' tops, a turned-up band and a bobble.
+      // A knitted winter hat pulled down over the ears' tops, a turned-up band and a bobble.
       dome(0.0176, cloth, 0.0005, y - 0.002);
       b.lathe({
         rows: [
@@ -2848,9 +2848,9 @@ function sling(b: RigBuilder): void {
 }
 
 /**
- * C4P: a skirt. P11B: it hangs from a waistband on the waist, lies close over the hips and flares
+ * A skirt. It hangs from a waistband on the waist, lies close over the hips and flares
  * from the thigh to the ankle in a few broad folds (geometry at the near level, shade at the full),
- * turned in at the hem. P9E: its wearer's legs take its color (`ResidentLook.legs`), so a knee that
+ * turned in at the hem. Its wearer's legs take its color (`ResidentLook.legs`), so a knee that
  * comes through the hem on a stride reads as the cloth moving.
  */
 function skirt(b: RigBuilder): void {
@@ -2870,7 +2870,7 @@ function skirt(b: RigBuilder): void {
 }
 
 /**
- * C4P: overalls. P9E: the body's own legs are the trousers (their cloth is the legs' tint), so this
+ * overalls. The body's own legs are the trousers (their cloth is the legs' tint), so this
  * is what goes over the shirt: a bib with a pocket, a band over the belt, straps that cross behind.
  */
 function overalls(b: RigBuilder): void {
@@ -2932,16 +2932,16 @@ function overalls(b: RigBuilder): void {
 }
 
 /**
- * P9E: a coat. The body wears its sleeves and its front (the look gives the body the coat's color
+ * A coat. The body wears its sleeves and its front (the look gives the body the coat's color
  * and long sleeves); this is the rest of it: skirts from above the belt to the thigh (the hem on
- * the tail group), a stand collar, lapels and three dark buttons. P11B: the skirts lie close over the
+ * the tail group), a stand collar, lapels and three dark buttons. The skirts lie close over the
  * hips (a coat over a skirt is a shell on it) and fall straight to the hem; the lapels open down to
  * the top button.
  */
 function coat(b: RigBuilder): void {
   const trim = shaded(cloth, 0.8);
   b.rigAt = hemRig;
-  // P11B: out of the body's own front (the shirt is the coat's color) with no lip at its top, close
+  // Out of the body's own front (the shirt is the coat's color) with no lip at its top, close
   // over the waist, then the skirts over the hips to the hem.
   // The skirts stand off more toward the hem, room for a knee coming forward on a stride.
   // [height, off all round, more in front]
@@ -3020,7 +3020,7 @@ function coat(b: RigBuilder): void {
 }
 
 /**
- * P11B: a coat's two fronts below the waist, over the slice the skirts leave open: each from under
+ * A coat's two fronts below the waist, over the slice the skirts leave open: each from under
  * the cloth beside it to an edge that crosses the middle a little at the top (the wearer's left over
  * the right) and stands off it at the hem, so the parting is a narrow inverted V with the lining
  * just showing, and the hem stays level.
@@ -3069,7 +3069,7 @@ function coatFronts(b: RigBuilder, f: Form, top: number, hem: number, lining: Ch
   }
 }
 
-/** C4P: a ribbon tied in the hair, above the brow and a little to one side (it rides the head). */
+/** A ribbon tied in the hair, above the brow and a little to one side (it rides the head). */
 function bow(b: RigBuilder): void {
   const c: V3 = [-0.0104, 0.2632, 0.0066];
   for (const s of [1, -1])
@@ -3077,7 +3077,7 @@ function bow(b: RigBuilder): void {
   b.nub(c, [0.0017, 0.002, 0.0023], shaded(cloth, 0.85));
 }
 
-/** P5G: the wedding's flowers, in their own colors (never the cloth's tint). */
+/** The wedding's flowers, in their own colors (never the cloth's tint). */
 const BRIDAL = [0xf7f1e6, 0xf2b8c6, 0xf6d36b, 0xe98fa6, 0xffffff];
 const flower = (i: number, rig?: Rig): Channel => ({
   ...fixed(BRIDAL[i % BRIDAL.length]!, rig),
@@ -3085,7 +3085,7 @@ const flower = (i: number, rig?: Rig): Channel => ({
 });
 const sprig = (rig?: Rig): Channel => ({ ...fixed(0x6f9a4a, rig), surface: SURFACE.leaf });
 
-/** P5G: a crown of little flowers and leaves round the head, at the hat's band. */
+/** A crown of little flowers and leaves round the head, at the hat's band. */
 function crown(b: RigBuilder): void {
   const n = 11;
   for (let i = 0; i < n; i++) {
@@ -3100,7 +3100,7 @@ function crown(b: RigBuilder): void {
   }
 }
 
-/** P5G: a posy held in the right hand: a twist of stems out of the fist and a dome of flowers. */
+/** A posy held in the right hand: a twist of stems out of the fist and a dome of flowers. */
 function bouquet(b: RigBuilder): void {
   const arm = RIG.forearmR;
   const [hx, hy, hz] = HAND_R;
@@ -3121,14 +3121,14 @@ function bouquet(b: RigBuilder): void {
   b.nub([top[0], top[1] + 0.0062, top[2] + 0.0052], [0.0062, 0.0054, 0.0062], flower(1, arm));
 }
 
-/** P5G: a flower in the buttonhole, high on the left of the chest. */
+/** A flower in the buttonhole, high on the left of the chest. */
 function buttonhole(b: RigBuilder): void {
   b.nub(onBody(0.56, 0.2035, 0.0032), [0.0034, 0.0034, 0.0024], flower(3));
   b.nub(onBody(0.5, 0.1995, 0.0026), [0.0022, 0.0015, 0.0014], sprig());
 }
 
 /**
- * P9E: whether something is worn on the head (a hat, a bow, goggles, a hood, a crown of flowers). It
+ * Whether something is worn on the head (a hat, a bow, goggles, a hood, a crown of flowers). It
  * turns with the head, and it is drawn with the head's matrix (`ResidentLook.headScale`, then
  * `hatScale` about `HAT_SEAT`), so it sits on a child's bigger head as it does on a grown one.
  */
@@ -3139,7 +3139,7 @@ export function ridesHead(kind: ExtraKind): boolean {
 }
 
 /**
- * P9E: a look's head in its body's frame, written to `out`: the head's own scale about the neck
+ * A look's head in its body's frame, written to `out`: the head's own scale about the neck
  * (`RIG_PIVOTS[RIG.head]`). The game draws a head with the body's matrix times this.
  */
 export function headMatrix(look: Pick<ResidentLook, 'headScale'>, out = new Matrix4()): Matrix4 {
@@ -3150,7 +3150,7 @@ export function headMatrix(look: Pick<ResidentLook, 'headScale'>, out = new Matr
 }
 
 /**
- * P9E: what a look wears on its head (`ridesHead`) in its body's frame, written to `out`: the head's
+ * What a look wears on its head (`ridesHead`) in its body's frame, written to `out`: the head's
  * matrix, and the hat's room over the hair about `HAT_SEAT`.
  */
 export function hatMatrix(look: Pick<ResidentLook, 'headScale' | 'hatScale'>, out = new Matrix4()): Matrix4 {
@@ -3166,11 +3166,11 @@ const HAT_ROOM_AT = new Matrix4();
 /** Geometry for something worn on top of the body (an apron, a scarf, a hat, a satchel...). */
 export function extraGeometry(kind: ExtraKind, detail: ResidentDetail = 'full'): BufferGeometry {
   const b = new RigBuilder();
-  // P4F: hats, goggles, bows and hoods ride the head and turn with it.
+  // Hats, goggles, bows and hoods ride the head and turn with it.
   if (ridesHead(kind)) b.baseRig = RIG.head;
   // The simple level of detail (far folk) keeps the silhouette with half the slices.
   if (detail === 'near') {
-    // P6G: the near level's make, wrapping the near torso.
+    // The near level's make, wrapping the near torso.
     b.fine = 2;
     nearMake = true;
   } else if (detail !== 'full') {
@@ -3213,13 +3213,13 @@ function wear(b: RigBuilder, kind: ExtraKind): void {
 }
 
 /**
- * C4E: the signature outfit of a story character by species (docs/spec/11-residents.md, Story
+ * The signature outfit of a story character by species (docs/spec/11-residents.md, Story
  * characters), so they can be picked out of a crowd: Pippa Quill the inventor (mouse) in goggles
  * with a satchel of tools, Odette Fenwick the merchant (fox) in a wide hat with a ledger bag,
  * Juniper Reed the musician (rabbit) in a beret and a long scarf with a lute, and the later cast.
  */
 export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; color: number }[] {
-  // P7H: two characters share a species with an earlier one, so their arcs dress them: Ansel Pendle
+  // Two characters share a species with an earlier one, so their arcs dress them: Ansel Pendle
   // the clockmaker (a mouse, as Pippa is) in a bowler and a workbench apron, and Myrtle
   // Applewhite the beekeeper (a squirrel) in a straw hat, a pale smock apron and a honey kerchief.
   if (arc === 'clockmaker')
@@ -3292,9 +3292,9 @@ export const CLOTH_COLORS: readonly number[] = [
 const STRAW = 0xd9b96a;
 const CREAM = 0xf3ead8;
 const LEATHER = 0x8a5a3a;
-/** P9E: trousers as a weaver and a dyer make them: browns, greys, a dark blue, an olive. */
+/** Trousers as a weaver and a dyer make them: browns, greys, a dark blue, an olive. */
 const TROUSERS = [0x5b4a3a, 0x6e5a44, 0x4a4f5c, 0x3d475a, 0x5d6048, 0x7b6a54, 0x4d4038] as const;
-/** P9E: coats of the better off: charcoal, tobacco, navy, bottle green, oxblood. */
+/** Coats of the better off: charcoal, tobacco, navy, bottle green, oxblood. */
 const COATS = [0x45424c, 0x5a4536, 0x34435a, 0x3f5244, 0x6a3a3e] as const;
 
 export interface ResidentLookInput {
@@ -3306,10 +3306,10 @@ export interface ResidentLookInput {
   tier?: string;
   /** Building def id of the workplace, for work clothes. */
   job?: string;
-  /** C4E: a story character, dressed in their signature outfit. P7H: their arc id, when it is known. */
+  /** A story character, dressed in their signature outfit. Their arc id, when it is known. */
   story?: boolean | string;
   /**
-   * P9E: who they are (the resident's id, the household's family name, their given name), so kin look
+   * Who they are (the resident's id, the household's family name, their given name), so kin look
    * alike and a name is dressed as itself (`personLook`). Without them the look seed stands in.
    */
   id?: number;
@@ -3320,18 +3320,18 @@ export interface ResidentLookInput {
 export interface ResidentLook {
   /** The folk (the sim's species id). */
   species: SpeciesId;
-  /** P9E: skin, the first tint (named from the days of fur). The same as `skin`. */
+  /** Skin, the first tint (named from the days of fur). The same as `skin`. */
   fur: number;
-  /** P9E: hair, the second tint of a head or of a whole figure. The same as `hair`. */
+  /** Hair, the second tint of a head or of a whole figure. The same as `hair`. */
   furLight: number;
   /** The shirt, blouse or dress: the body's cloth (a coat's color when one is worn over it). */
   cloth: number;
   /** The body's scale: its build across and deep, its height (a child's 0.7). */
   scale: V3;
   extras: { kind: ExtraKind; color: number }[];
-  /** P4F: the work motion for their trade (see `workMotion`). */
+  /** The work motion for their trade (see `workMotion`). */
   work: WorkMotion;
-  /** P9E: who they look like (`personLook`). */
+  /** Who they look like (`personLook`). */
   skin: number;
   hair: number;
   hairStyle: HairStyle;
@@ -3339,32 +3339,32 @@ export interface ResidentLook {
   bald: boolean;
   build: Build;
   woman: boolean;
-  /** P9E: a child (the far figure has a bigger head for one, `bodyGeometry`). */
+  /** A child (the far figure has a bigger head for one, `bodyGeometry`). */
   child: boolean;
-  /** P9E: trousers, or a skirt's own cloth under it: the body's second tint. */
+  /** Trousers, or a skirt's own cloth under it: the body's second tint. */
   legs: number;
-  /** P9E: sleeves to the wrist (else rolled to the elbow). */
+  /** Sleeves to the wrist (else rolled to the elbow). */
   sleeves: boolean;
-  /** P9E: a waistcoat cut from the trousers' cloth, over the shirt. */
+  /** A waistcoat cut from the trousers' cloth, over the shirt. */
   vest: boolean;
   /**
-   * P9E: the head's scale against the body's, about the neck (RIG_PIVOTS[RIG.head]): a child's head
+   * The head's scale against the body's, about the neck (RIG_PIVOTS[RIG.head]): a child's head
    * is bigger for its body and a little rounder; a stout body does not widen the head as far.
    */
   headScale: V3;
-  /** P9E: the folk's color, worn as a neckerchief or a scarf. */
+  /** The folk's color, worn as a neckerchief or a scarf. */
   folk: number;
   /**
-   * P9E: the scale of what is worn on the head (a hat, a hood, a crown of flowers) against the head,
+   * The scale of what is worn on the head (a hat, a hood, a crown of flowers) against the head,
    * about `HAT_SEAT`: roomier over a thick head of hair.
    */
   hatScale: V3;
 }
 
-/** P4F: how a working resident moves: 0 hammer or chop, 1 dig or rake, 2 stir or knead, 3 sweep or tidy. */
+/** How a working resident moves: 0 hammer or chop, 1 dig or rake, 2 stir or knead, 3 sweep or tidy. */
 export type WorkMotion = 0 | 1 | 2 | 3;
 
-/** P4F: the work motion for a workplace (a building def id), so the trades do not all chop alike. */
+/** The work motion for a workplace (a building def id), so the trades do not all chop alike. */
 export function workMotion(job?: string): WorkMotion {
   if (!job) return 3;
   if (/(yard|quarry|saw|wood|forest|smith|hall|mason|stone)/.test(job)) return 0;
@@ -3490,7 +3490,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   } else if (roll < 0.35) {
     extras.push({ kind: 'scarf', color: folk });
   }
-  // C4E: a story character wears their signature outfit instead (a child is not one yet).
+  // A story character wears their signature outfit instead (a child is not one yet).
   const story = !!input.story && !child;
   if (story) {
     extras.length = 0;
@@ -3577,7 +3577,7 @@ const HAT_ROOM: Record<HairStyle, V3> = {
 };
 
 /**
- * P9E: puts a look in a coat of a color (a merchant's, or anyone's in winter): the body takes the
+ * Puts a look in a coat of a color (a merchant's, or anyone's in winter): the body takes the
  * coat's color and long sleeves, and the coat's skirts, collar and buttons go on top (`coat`).
  * Someone in a cloak or a shawl keeps that instead.
  */
@@ -3600,7 +3600,7 @@ export const resident: Kit = {
     const species = String(opts?.params?.species ?? 'rabbit');
     const lookSeed = Number(opts?.params?.look ?? opts?.seed ?? 1);
     const look = residentLook({ species, look: lookSeed });
-    // P6G: `params.level: 'near'` gives the near figure, its small things all there (a carter up close).
+    // `params.level: 'near'` gives the near figure, its small things all there (a carter up close).
     const detail: ResidentDetail =
       opts?.lod === 'low' ? 'simple' : opts?.params?.level === 'near' ? 'near' : 'full';
     const g = figureGeometry(look.hairStyle, detail, {
@@ -3612,10 +3612,10 @@ export const resident: Kit = {
   },
 };
 
-// ------------------------------------------------------------------------------------ P5E: props
+// ------------------------------------------------------------------------------------ Props
 
 /**
- * P5E: what folk hold and use in their doings by the hour (docs/spec/17-presentation.md, A living
+ * What folk hold and use in their doings by the hour (docs/spec/17-presentation.md, A living
  * village), drawn by the agents layer with the resident material. Held props sit in the figure's
  * frame (feet at y 0, facing +z) and are bound to the arm that holds them, so they swing with it:
  * a broom, a watering can, a pipe and a snowball in the right hand; a newspaper, laundry, a ball and
@@ -3697,14 +3697,14 @@ export const PROP_KINDS: readonly PropKind[] = [
 ];
 
 /**
- * P5E: where the right hand holds things at rest, in the figure's frame: the middle of the mitten's
+ * Where the right hand holds things at rest, in the figure's frame: the middle of the mitten's
  * palm as the arm hangs.
  */
 export const HAND_R: V3 = PALM_R;
-/** P5E: the skipping rope's loop: its ends at x -0.5 and 0.5 and its belly a unit below, in its own frame. */
+/** The skipping rope's loop: its ends at x -0.5 and 0.5 and its belly a unit below, in its own frame. */
 export const ROPE_SPAN = 1;
 
-/** P5E: a besom broom in the right hand, its handle on down the line of the arm to the bristles. */
+/** A besom broom in the right hand, its handle on down the line of the arm to the bristles. */
 function broom(b: RigBuilder): void {
   const arm = RIG.forearmR;
   const wood: Channel = { ...fixed(0x9a7448, arm), surface: SURFACE.woodGrain };
@@ -3734,7 +3734,7 @@ function broom(b: RigBuilder): void {
   b.nub([hx, hy - 0.158, hz], [0.0072, 0.0036, 0.0072], fixed(0x6b4a30, arm));
 }
 
-/** P5E: a green tin watering can hanging from the right hand, its spout forward and up. */
+/** A green tin watering can hanging from the right hand, its spout forward and up. */
 function can(b: RigBuilder): void {
   const arm = RIG.forearmR;
   const tin = fixed(0x5f8a6a, arm);
@@ -3764,7 +3764,7 @@ function can(b: RigBuilder): void {
   );
 }
 
-/** P5E: a briar pipe in the right hand, the bowl up, the stem toward the mouth. */
+/** A briar pipe in the right hand, the bowl up, the stem toward the mouth. */
 function pipe(b: RigBuilder): void {
   const arm = RIG.forearmR;
   const [hx, hy, hz] = HAND_R;
@@ -3791,7 +3791,7 @@ function pipe(b: RigBuilder): void {
 }
 
 /**
- * P7I: a carpenter's hammer in the right hand, the shaft forward from the fist and the iron head at
+ * A carpenter's hammer in the right hand, the shaft forward from the fist and the iron head at
  * its end (a raised arm swings it up and over, as the work motion does for a chop).
  */
 function hammer(b: RigBuilder): void {
@@ -3815,8 +3815,8 @@ function hammer(b: RigBuilder): void {
 }
 
 /**
- * P7I: a plank carried in both hands in front of the chest (the hands forward, under it), bare pale
- * wood. P11B: it rests on the palms where the hold pose puts them (`HOLD_POSE`), as long as the
+ * A plank carried in both hands in front of the chest (the hands forward, under it), bare pale
+ * wood. It rests on the palms where the hold pose puts them (`HOLD_POSE`), as long as the
  * figure's reach and a little more.
  */
 function plank(b: RigBuilder): void {
@@ -3835,15 +3835,15 @@ function plank(b: RigBuilder): void {
 }
 
 /**
- * P9J: the sawyer's sawhorse, in the figure's frame (its feet at the origin, facing +z): where the
+ * The sawyer's sawhorse, in the figure's frame (its feet at the origin, facing +z): where the
  * plank lies on it. The saw's teeth ride along `top` through the stroke (`TASK.saw`), across the
- * plank at its right-hand end, past the trestle. P11A: `top` from 0.042 to where the new arm carries
+ * plank at its right-hand end, past the trestle. `top` from 0.042 to where the new arm carries
  * the teeth in the same poses (0.061 to 0.071 through the stroke): a trestle a little under the knee.
  */
 export const SAWHORSE = { top: 0.063, x0: -0.088, x1: 0.12, z0: 0.133, z1: 0.195 } as const;
 
 /**
- * P9J: a low trestle with a plank across it, the saw's kerf in the plank's overhanging end and a
+ * A low trestle with a plank across it, the saw's kerf in the plank's overhanging end and a
  * little sawdust under it. A ground piece drawn with the sawyer at their place and scale (agents
  * layer), in the figure's frame but not the arm's or the bow's: it stays put while they saw.
  */
@@ -3877,8 +3877,8 @@ function sawhorse(b: RigBuilder): void {
 }
 
 /**
- * P5E: a newspaper held open in front of the chest (sitting or standing with both hands forward).
- * P11B: its foot a little under the hands where the read pose puts them (`READ_POSE`), its outer
+ * A newspaper held open in front of the chest (sitting or standing with both hands forward).
+ * Its foot a little under the hands where the read pose puts them (`READ_POSE`), its outer
  * edges in them.
  */
 function paper(b: RigBuilder): void {
@@ -3920,12 +3920,12 @@ function paper(b: RigBuilder): void {
 }
 
 /**
- * P5E: a washing line on two props in front of the figure, a sheet being pegged out in the middle
+ * A washing line on two props in front of the figure, a sheet being pegged out in the middle
  * (the hands up at it, MOTION.reach) and a shirt and a pair of socks already hung beside it.
  */
 function laundry(b: RigBuilder): void {
   const wood: Channel = { ...fixed(0x8a6a48), surface: SURFACE.woodGrain };
-  // P11B: the line a hair over the hands where the reach pose puts them (`REACH_POSE`), just beyond them.
+  // The line a hair over the hands where the reach pose puts them (`REACH_POSE`), just beyond them.
   const reach = armPoint(-1, REACH_POSE, PALM_R);
   const lineY = reach[1] + 0.0018;
   const z = reach[2] + 0.0077;
@@ -3974,7 +3974,7 @@ function laundry(b: RigBuilder): void {
     b.box(x - 0.003, lineY - 0.008, z - 0.003, x + 0.003, lineY + 0.006, z + 0.003, wood);
 }
 
-/** P5E: a wicker laundry basket on the ground beside the figure. */
+/** A wicker laundry basket on the ground beside the figure. */
 function basket(b: RigBuilder): void {
   const wicker: Channel = { ...fixed(0xb88a50), surface: SURFACE.woodGrain };
   b.lathe({
@@ -4000,19 +4000,19 @@ function basket(b: RigBuilder): void {
   );
 }
 
-/** P5E: a ball, a unit across (scaled where it is drawn): red with a cream band. */
+/** A ball, a unit across (scaled where it is drawn): red with a cream band. */
 function ball(b: RigBuilder): void {
   b.ellipsoid([0, 0, 0], [0.5, 0.5, 0.5], 10, 5, (_x, y) =>
     Math.abs(y) < 0.3 ? fixed(0xf0e2c0) : fixed(0xc0523e),
   );
 }
 
-/** P5E: a snowball, a unit across. */
+/** A snowball, a unit across. */
 function snowball(b: RigBuilder): void {
   b.ellipsoid([0, 0, 0], [0.5, 0.47, 0.5], 8, 4, () => fixed(0xf4f6f8));
 }
 
-/** P5E: a skipping rope's loop (ROPE_SPAN): the ends at x -0.5 and 0.5, the belly at y -1. */
+/** A skipping rope's loop (ROPE_SPAN): the ends at x -0.5 and 0.5, the belly at y -1. */
 function rope(b: RigBuilder): void {
   const pts: V3[] = [];
   for (let i = 0; i <= 10; i++) {
@@ -4027,7 +4027,7 @@ function rope(b: RigBuilder): void {
   );
 }
 
-/** P5E: a hopscotch grid chalked on the ground, about 0.9 tiles long along +z, from z 0. */
+/** A hopscotch grid chalked on the ground, about 0.9 tiles long along +z, from z 0. */
 function chalk(b: RigBuilder): void {
   const white = fixed(0xe9e6de);
   const w = 0.007;
@@ -4073,7 +4073,7 @@ function chalk(b: RigBuilder): void {
   }
 }
 
-/** P5E: a snowman about 0.32 tall: three balls, coal eyes, a carrot nose, twig arms and a knitted hat. */
+/** A snowman about 0.32 tall: three balls, coal eyes, a carrot nose, twig arms and a knitted hat. */
 function snowman(b: RigBuilder): void {
   const snow = fixed(0xf4f6f8);
   b.ellipsoid([0, 0.07, 0], [0.085, 0.075, 0.085], 10, 5, () => snow);
@@ -4118,7 +4118,7 @@ function snowman(b: RigBuilder): void {
 
 export { HAND_UP };
 
-/** P5E: an umbrella held up over the head (the arm in HOLD_UP), its canopy in the instance color. */
+/** An umbrella held up over the head (the arm in HOLD_UP), its canopy in the instance color. */
 function umbrella(b: RigBuilder): void {
   const [hx, hy, hz] = HAND_UP;
   // The shaft leans back from the hand, so the canopy sits over the head and shoulders.
@@ -4176,7 +4176,7 @@ function umbrella(b: RigBuilder): void {
 }
 
 /**
- * P11B: the seed bag's strap, from the bag at the right hip up across the chest and over the left
+ * The seed bag's strap, from the bag at the right hip up across the chest and over the left
  * shoulder, lying on the body (the bag itself is the hand props' own).
  */
 function seedbagStrap(b: RigBuilder): void {
@@ -4191,10 +4191,10 @@ function seedbagStrap(b: RigBuilder): void {
   );
 }
 
-/** P5E: geometry for a prop (PropKind). Free props come out at a unit or their own size; see each. */
+/** Geometry for a prop (PropKind). Free props come out at a unit or their own size; see each. */
 export function propGeometry(kind: PropKind, near = false): BufferGeometry {
   const b = new RigBuilder();
-  // P6G: the near level's make for what is held up close.
+  // The near level's make for what is held up close.
   if (near) b.fine = 2;
   if (kind === 'ball') ball(b);
   else if (kind === 'basket') basket(b);

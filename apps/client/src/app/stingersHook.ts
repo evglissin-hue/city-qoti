@@ -1,4 +1,4 @@
-// P7B: the big moments' fanfares (docs/build/cycle-p7b-big-moments.md). What the session does with an
+// The big moments' fanfares (docs/build/cycle-p7b-big-moments.md). What the session does with an
 // update's big moments: the Charter's proclamation (the hall's bell, the `charter` stinger, then the
 // card when it ends or at once on a click), and a stinger for a pattern found, a master made and a new
 // season. A project finished (P7I's projectsHook) and a rosette at the County Show (P7J's showHook) play

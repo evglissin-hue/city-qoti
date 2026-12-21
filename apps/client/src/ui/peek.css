@@ -1,4 +1,4 @@
-/* P4A: the peek card. A small paper card by the pointer; it never takes the pointer. */
+/* The peek card. A small paper card by the pointer; it never takes the pointer. */
 .peek-card {
   position: fixed;
   z-index: 41;
@@ -7,7 +7,7 @@
   pointer-events: none;
   display: grid;
   gap: 5px;
-  font-size: calc(0.9rem * var(--ui-scale, 1));
+  font-size: var(--text-md);
   animation: peek-in 120ms ease-out;
 }
 
@@ -27,7 +27,7 @@
 
 .peek-head b {
   font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.85rem;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
@@ -73,24 +73,24 @@
   flex: none;
 }
 
-/* P8D: a sign's card and the ground's lines. */
+/* A sign's card and the ground's lines. */
 .peek-card p {
   margin: 0;
   line-height: 1.3;
 }
 
 .peek-line {
-  font-size: 0.88rem;
+  font-size: var(--text-md);
 }
 
 .peek-line.quiet,
 .peek-also {
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .peek-fix {
-  font-size: 0.86rem;
+  font-size: var(--text-md);
   padding-top: 5px;
   border-top: 1px dashed var(--line);
 }
@@ -106,7 +106,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.86rem;
+  font-size: var(--text-md);
 }
 
 .peek-signs li {

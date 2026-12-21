@@ -1,4 +1,4 @@
-// C4E: grown buildings (docs/spec/13-ledger.md, Zoning and growth; 12-hearth.md, District styles).
+// Grown buildings (docs/spec/13-ledger.md, Zoning and growth; 12-hearth.md, District styles).
 // Lots grow cottages, Craftsfolk townhouses, shops with flats above, small workshops and
 // farmsteads, each in its district's style and fitted to its lot (2x2 to 3x3, entrance toward the
 // road). A home keeps its seed when it upgrades in place, so the townhouse wears the cottage's
@@ -112,7 +112,7 @@ export function homeLook(opts: KitBuildOptions | undefined, salt: number): Distr
 }
 
 export function windowsOf(L: DistrictLook, box = L.windowBoxes): WindowStyle {
-  // V1B: stone sills and lintels on brick and stone fronts (both floors of masonry).
+  // Stone sills and lintels on brick and stone fronts (both floors of masonry).
   const masonry = (m: WallMaterial): boolean => m === 'brick' || m === 'stone';
   const dress = masonry(L.wall) && masonry(L.upper) ? dressingsOf(L.wall, L.frame) : {};
   const bloom = L.custom.windowFlowers;
@@ -126,7 +126,7 @@ export function windowsOf(L: DistrictLook, box = L.windowBoxes): WindowStyle {
 }
 
 /**
- * V1B: a side wall's windows: one in the middle, or a full row on a corner house's street side
+ * A side wall's windows: one in the middle, or a full row on a corner house's street side
  * (`street`), so a corner dresses both its faces.
  */
 function sideWindows(
@@ -146,7 +146,7 @@ function sideWindows(
   else windowPart(s, f, (u0 + u1) / 2, y, size[0], size[1], style, rnd, lights, o);
 }
 
-/** V1B: what dresses a home's front door: a fanlight in brick and stone, a hood on timber. */
+/** What dresses a home's front door: a fanlight in brick and stone, a hood on timber. */
 function doorExtras(L: DistrictLook): DoorExtras {
   if (L.wall === 'brick' || L.wall === 'stone') return { fanlight: true };
   if (L.wall === 'timber' && !L.porch) return { hood: L.trim };
@@ -261,7 +261,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
   const bw0 = clamp(w - 0.44 - (lean && w < 3 ? 0.32 : 0), 1.2, w >= 3 ? 1.85 : 1.56);
   const bx0 = clamp(doorU - bw0 / 2, lean && w < 3 && doorU > w / 2 ? 0.52 : 0.22, w - 0.22 - bw0);
   const bz1 = d >= 3 ? d - 0.95 : d - 0.28;
-  // V1B: a joined cottage builds to its party walls, in the row's shared band.
+  // A joined cottage builds to its party walls, in the row's shared band.
   const [x0, z0, x1, z1] = fitRow(
     row,
     w,
@@ -296,7 +296,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
   });
   const clad = claddingDepth(L.wall);
   const front: Face = { dir: 'z+', plane: z1 };
-  // V3B: a string course at each floor line from the second floor up (flush with party walls).
+  // A string course at each floor line from the second floor up (flush with party walls).
   stringCourses(
     s,
     sh.outer,
@@ -309,7 +309,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     const style = windowsOf(L);
     windowRow(s, front, x0, x1, 0.52, style, rnd, anchors.lights!, [doorU], 0.6, [0.2, 0.22], clad);
     const side = { ...style, box: false };
-    // V3B: a corner lot's second face is a second front: the front's windows on every floor.
+    // A corner lot's second face is a second front: the front's windows on every floor.
     const sideGround = (right: boolean): void => {
       const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? x1 : x0 };
       if (row.corner === (right ? 'R' : 'L'))
@@ -332,7 +332,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
         L.trim,
         look() < 0.5,
       );
-    // V3B: a room in the roof (a half storey off the native) always shows a dormer; a whole
+    // A room in the roof (a half storey off the native) always shows a dormer; a whole
     // storey has none; the native storeys keep the look's choice.
     if (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half) {
       const spread = bw > 1.4 && L.roofShape !== 'hip';
@@ -415,7 +415,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     else if (x0 > 0.6) sideGarden(s, 0.08, z0, x0 - 0.08, d - 0.25, look(), rnd, seasonOf(opts));
     if (look() < 0.25)
       anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.24, 0.62, clad), [0, 0, 1]));
-    // V3B: the floors above the ground floor, from their own stream so the ground floor's garden
+    // The floors above the ground floor, from their own stream so the ground floor's garden
     // and doorstep draw as they do at any storeys.
     const urnd = seeded((opts?.seed ?? 1) * 211 + 17);
     for (let i = 1; i < F.whole; i++) {
@@ -492,10 +492,10 @@ export const cottage: Kit = houseKit('cottage', (opts) => {
   return L ? grownCottage(opts, L) : cottageOf(opts);
 });
 
-// --- Storeys and corners (V3B) -------------------------------------------------------------------
+// --- Storeys and corners -------------------------------------------------------------------
 
 /**
- * V3B: a thin trim band round a row house at height `y` (a string course between floors), flush
+ * A thin trim band round a row house at height `y` (a string course between floors), flush
  * with any party wall. Near level only.
  */
 function stringCourse(
@@ -524,7 +524,7 @@ function stringCourse(
 }
 
 /**
- * V3B: a corner building's sills (`KitAnchors.sills`): under each lit ground-floor window on the
+ * A corner building's sills (`KitAnchors.sills`): under each lit ground-floor window on the
  * street face (facing +z) and on the corner's second face (facing out along x). `lights` are the
  * kit's window lights; `plane` is the corner side wall's x, `z1` the front wall's z.
  */
@@ -547,11 +547,11 @@ function cornerSills(
   return out;
 }
 
-/** V3B: how far a corner shop's ground floor corner is cut back each way, in tiles. */
+/** How far a corner shop's ground floor corner is cut back each way, in tiles. */
 const CANT = 0.35;
 
 /**
- * V3B: a corner shop's ground-floor walls: the lot's corner cut at 45 degrees. Two boxes (the back
+ * A corner shop's ground-floor walls: the lot's corner cut at 45 degrees. Two boxes (the back
  * part at full width, the front part less the cut) and a flat wedge face across the corner.
  */
 function cuttingWalls(
@@ -602,7 +602,7 @@ function cantPoints(corner: 'L' | 'R', xe: number, z1: number, c: number): [V3, 
 }
 
 /**
- * V3B: the shop door in the cant, in the shop's colors. V3X: a proper door: a painted leaf (half
+ * The shop door in the cant, in the shop's colors. A proper door: a painted leaf (half
  * glazed, with a kick panel and a brass handle) in a frame, a lit transom with glazing bars over it,
  * and a small bracketed hood in the roof's color, under the name board; and a step.
  * `frame` is the window frame color, `trim` the timber of the brackets, `hood` the roof color.
@@ -720,7 +720,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   holdFrames(s);
   const doorU = ex + 0.5;
   const row = rowOf(opts);
-  // V3B: storeys (absent draws the native two). Whole floors carry window rows; a half storey is a
+  // Storeys (absent draws the native two). Whole floors carry window rows; a half storey is a
   // room in the roof under dormers.
   const nat = storeysOf(opts);
   const N = nat ?? ROW_NATIVE_STOREYS.townhouse!;
@@ -733,7 +733,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   const [x0, z0, x1, z1] = fitRow(row, w, d, bx0, bx0 + bw0, bz0, bz1);
   const bw = x1 - x0;
   // Narrow houses turn a gable to the street; wider ones run their ridge along it with dormers.
-  // V1B: in a row the ridge always runs along the street.
+  // In a row the ridge always runs along the street.
   const gableRoll = bw0 <= bz1 - bz0 + 0.1 ? look() < 0.75 : look() < 0.25;
   const gableFront = gableRoll && !row.joined;
   const timberUpper = L.upper === 'timber';
@@ -851,7 +851,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       if (right ? row.r : row.l) continue;
       // A corner house's street side gets the front's windows, boxes and all.
       const street = right ? row.streetR : row.streetL;
-      // V3X: a street side's windows are glass alone at the far level (the budget; they are small there).
+      // A street side's windows are glass alone at the far level (the budget; they are small there).
       const st = street ? { ...style, box: true, lean: true } : side;
       for (let i = 1; i < floors; i++) upper(i, f, oz0, oz1, st, street ? 0.5 : 0.85, [0.18, 0.26]);
       windowRow(
@@ -869,7 +869,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
         clad,
       );
     }
-    // V3X: the back wall's windows are glass alone at the far level (nobody looks, and the budget).
+    // The back wall's windows are glass alone at the far level (nobody looks, and the budget).
     for (let i = 1; i < floors; i++)
       upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.26]);
     if (gableFront) {
@@ -949,11 +949,11 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       );
     }
   }
-  // V3B: from the third floor up a string course marks each floor line (the jetty's sill beam marks
+  // From the third floor up a string course marks each floor line (the jetty's sill beam marks
   // the first). A one storey house hangs its sign lower, under the eaves.
   for (let i = 2; i < floors; i++) stringCourse(s, row, sh.outer, 0.12 + i * STOREY_H, L.trim);
   if (L.custom.sign) signBoard(s, front, doorU, N < 2 ? 0.72 : 0.92, 0.44, clad, anchors);
-  // V3B: a corner house's sills, on both of its faces.
+  // A corner house's sills, on both of its faces.
   if (row.corner) anchors.sills = cornerSills(anchors.lights!, row.corner, row.corner === 'R' ? x1 : x0, z1);
   releaseFrames(s);
   return { s, anchors };
@@ -1063,13 +1063,13 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   holdFrames(s);
   let doorU = ex + 0.5;
   const row = rowOf(opts);
-  // V3B: storeys (absent draws the native two): the ground floor is always the shopfront, the floors
+  // Storeys (absent draws the native two): the ground floor is always the shopfront, the floors
   // above are the flat. A half storey is a room in the roof under dormers.
   const nat = storeysOf(opts);
   const N = nat ?? ROW_NATIVE_STOREYS.shop!;
   const floors = Math.floor(N);
   const dormers = N === 2 || N > floors;
-  // V3B: a corner shop cuts its ground floor's corner at 45 degrees and puts the door in the cant.
+  // A corner shop cuts its ground floor's corner at 45 degrees and puts the door in the cant.
   const corner = row.corner;
   const bz1 = d - 0.24;
   const [x0, z0, x1, z1] = fitRow(
@@ -1118,11 +1118,11 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   const upFront: Face = { dir: 'z+', plane: oz1 };
   const trade = makingOf(opts) ?? SHOP_TRADES[Math.floor(look() * SHOP_TRADES.length)]!;
   const paint = vary(L.accent === palette.white ? palette.navy : L.accent, rnd, 0.3);
-  // R1E: a shop drawn with a level (params.level) is level-driven; without one it draws as in C4E.
+  // A shop drawn with a level (params.level) is level-driven; without one it draws as in C4E.
   const lvParam = opts?.params?.level;
   const lv = typeof lvParam === 'number' ? clamp(Math.round(lvParam), 1, 3) : 0;
   // The flat's own door to one side on wide fronts; the shop door in the middle of the front.
-  // V3B: on a corner the door is in the cant, and the glazing runs on round the corner.
+  // On a corner the door is in the cant, and the glazing runs on round the corner.
   if (corner) doorU = corner === 'R' ? x1 - CANT / 2 : x0 + CANT / 2;
   const flatU = wide ? (doorU < w / 2 ? x1 - 0.28 : x0 + 0.28) : null;
   let sf0 = wide && flatU! < doorU ? flatU! + 0.22 : x0 + 0.06;
@@ -1185,7 +1185,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   if (L.custom.sign) {
     anchors.sign = { center: fascia, normal: [0, 0, 1], width: fasciaW, height: 0.12 };
   } else if (lv >= 2) {
-    // R1E level 2 and up: the fascia carries the keeper's name, lettered by the buildings layer.
+    // Level 2 and up: the fascia carries the keeper's name, lettered by the buildings layer.
     anchors.sign = {
       center: [fascia[0], fascia[1], fascia[2] + 0.012],
       normal: [0, 0, 1],
@@ -1297,7 +1297,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
           oz0,
           oz1,
           // A corner's second face keeps its windows inside the lot, so no boxes hang over the street.
-          // V3X: on a corner shop the side windows are glass alone at the far level (the budget).
+          // On a corner shop the side windows are glass alone at the far level (the budget).
           corner
             ? { ...(street && corner !== (right ? 'R' : 'L') ? style : side), lean: true }
             : street
@@ -1307,7 +1307,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
           [0.18, 0.24],
         );
     }
-    // R1E: a level 1 shop leaves the back wall's windows out (the budget, and nobody looks).
+    // A level 1 shop leaves the back wall's windows out (the budget, and nobody looks).
     if (lv !== 1)
       for (let i = 1; i < floors; i++)
         upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.24]);
@@ -1354,7 +1354,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       flowerPot(s, doorU - 0.24, 0, z1 + 0.12, rnd);
       if (look() < 0.5) barrel(s, doorU + 0.26, 0, z1 + 0.12, rnd, 0.8);
     } else {
-      // R1E: away from the door the wares bench (two short ones at level 3), on the door's side a
+      // Away from the door the wares bench (two short ones at level 3), on the door's side a
       // little table with two chairs (level 2 and up); level 3 adds tubs of flowers by the door.
       const away = doorU > (sf0 + sf1) / 2 ? -1 : 1;
       const at = (d: number): number => clamp(doorU + away * d, 0.14, w - 0.14);
@@ -1413,7 +1413,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         : chimneyPart(s, row.l ? x0 + 0.42 : x0 + 0.3, z0 + 0.3, sh.top - 0.1, sh.ridge - 0.05, brick, true),
     );
   }
-  // V3B: from the third floor up a string course marks each floor line, flush with party walls.
+  // From the third floor up a string course marks each floor line, flush with party walls.
   for (let i = 2; i < floors; i++) stringCourse(s, row, sh.outer, 0.08 + 0.86 + (i - 1) * STOREY_H, L.trim);
   if (corner) anchors.sills = cornerSills(anchors.lights!, corner, corner === 'R' ? x1 : x0, z1);
   releaseFrames(s);

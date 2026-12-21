@@ -13,7 +13,7 @@ function label(): HTMLDivElement | null {
       pointerEvents: 'none',
       zIndex: '40',
       padding: '3px 8px',
-      fontSize: '13px',
+      fontSize: 'var(--text-sm)',
       whiteSpace: 'nowrap',
       transition: 'opacity 120ms ease',
       opacity: '0',
@@ -45,7 +45,7 @@ export function cursorHint(text: string | null, clientX = 0, clientY = 0): void 
     return;
   }
   if (l.textContent !== text) l.textContent = text;
-  // R2D: a long hint near the right or bottom edge flips to the cursor's other side, so it is read
+  // A long hint near the right or bottom edge flips to the cursor's other side, so it is read
   // whole rather than cut off by the window ("Kept for strolling from 17:00 to 21:00. The Tow...").
   const w = l.offsetWidth;
   const h = l.offsetHeight;

@@ -3,7 +3,7 @@
 // every night. A tile walked a dozen or more times a day wears in over a few days; a tile crossed
 // now and then never does. Worn tiles show where people really walk, and the Ledger can pave them
 // (road.paint with paths). Wear under a road stays put, so paved desire lines can be counted.
-// The movement system (C3A) calls wearStep for each step; the traffic system runs the regrowth.
+// The movement system calls wearStep for each step; the traffic system runs the regrowth.
 import { MAP_SIZE } from '../../constants';
 import type { TickCtx, WorldState } from '../../contracts';
 import { Terrain } from '../../map/layers';

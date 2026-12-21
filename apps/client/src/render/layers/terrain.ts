@@ -17,7 +17,7 @@ import { PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C3D-1 terrain: soft rolling ground from the shared surface (smooth slopes between levels, flat
+ * Terrain: soft rolling ground from the shared surface (smooth slopes between levels, flat
  * under buildings), rocky faces where levels part by two or more, and an earthen skirt at the
  * valley's edge. Tops are painted by the ground shader; faces carry vertex colors.
  */
@@ -390,14 +390,14 @@ function skirt(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number, d
   face(b, rowA, rowB, ex, ez, alongZ, [dx, 0, dz], false);
 }
 
-/** Stats from the terrain layer, for the overlay and tests (V1C). */
+/** Stats from the terrain layer, for the overlay and tests. */
 export interface TerrainLayer extends RenderLayer {
   /** The ground AO texture (null before init). */
   readonly ao: GroundAo | null;
 }
 
 /**
- * The terrain layer also owns the ground textures, the ground AO texture (V1C, groundAo.ts) and the
+ * The terrain layer also owns the ground textures, the ground AO texture (groundAo.ts) and the
  * material shared with the ground shader.
  */
 export function terrainLayer(): TerrainLayer {
@@ -440,7 +440,7 @@ export function terrainLayer(): TerrainLayer {
         ao?.markAll();
         return;
       }
-      // V1C: the ground AO follows footprints, crowns and decor; the lawns follow buildings.
+      // The ground AO follows footprints, crowns and decor; the lawns follow buildings.
       if (ao) {
         for (const layer of ['occupant', 'tree'] as const)
           for (const rect of change.rects.get(layer) ?? []) ao.markRect(rect);
@@ -464,7 +464,7 @@ export function terrainLayer(): TerrainLayer {
         'crop',
         'fieldOwner',
         'wear',
-        // P8E: a bend is not drawn beside a flight of steps, which a change of height can make.
+        // A bend is not drawn beside a flight of steps, which a change of height can make.
         'height',
       ];
       for (const layer of painted) {
@@ -475,7 +475,7 @@ export function terrainLayer(): TerrainLayer {
     },
     frame() {
       // The AO rebuild is a static change: returning true drops the still-frame cache and, with the
-      // camera at rest, re-renders the cached sun shadows (V1D).
+      // camera at rest, re-renders the cached sun shadows.
       const aoChanged = ao ? ao.update() : false;
       // A backlog (a fresh valley streaming in) gets bigger batches, about 7 ms a frame.
       const rebuilt = chunks ? chunks.rebuild(chunks.pending > 12 ? 6 : 3, nearOf(env, start)) : false;

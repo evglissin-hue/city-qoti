@@ -1,10 +1,10 @@
-// C4E: carts on the lanes (docs/spec/13-ledger.md, Streets and traffic). Carts ride in the agent
+// Carts on the lanes (docs/spec/13-ledger.md, Streets and traffic). Carts ride in the agent
 // frames as rows with anim AgentAnim.cart and their first load good. Each is drawn as a body in one
 // of a few paints, two wheels that turn with the distance covered, the load on the bed, a carter
 // standing at the front board and a pony between the shafts whose legs walk in step with the ground
 // it covers. The sim moves carts a tile at a time; here they glide on a damped follow and turn at a
 // pony's pace, tilting with the slope, so they feel calm and heavy rather than skating.
-// P11H: the pony on jointed legs (packages/art/src/quadGait.ts) at a walk or a trot in time with the
+// The pony on jointed legs (packages/art/src/quadGait.ts) at a walk or a trot in time with the
 // cart's speed, its feet planted, leaning into the collar while it pulls and standing square at rest.
 import {
   animalArt,
@@ -56,11 +56,11 @@ const FOLLOW = 5;
 const TURN_RATE = 2.4;
 const CARTERS = ['badger', 'otter', 'rabbit'];
 
-/** P7A: carts heard at once, most (the nearest rolling ones). */
+/** Carts heard at once, most (the nearest rolling ones). */
 export const MAX_CARTS_HEARD = 3;
 
 /**
- * P7A: the carts' sound spots (docs/build/cycle-p7a-world-sounds.md): the nearest few carts that are
+ * The carts' sound spots (docs/build/cycle-p7a-world-sounds.md): the nearest few carts that are
  * rolling, each a loop of its wheels and its pony's hooves where it is drawn.
  */
 export function cartSoundSpots(
@@ -96,7 +96,7 @@ export interface CartTrack {
   /** The pony's step: P11H counts it in cycles of its gait. */
   gait: number;
   speed: number;
-  /** P11H: how far the walk has taken over from standing, and the trot from the walk (0 to 1). */
+  /** How far the walk has taken over from standing, and the trot from the walk (0 to 1). */
   move?: number;
   trot?: number;
   canter?: number;
@@ -120,9 +120,9 @@ export interface CartsLayer extends RenderLayer {
   readonly serial: number;
   /** The carts-only kit material (patterns laid from local position), or null before init. */
   readonly material: MeshLambertMaterial | null;
-  /** P6G: ponies and carters within this many tiles are drawn in the near make; 0 turns it off. */
+  /** Ponies and carters within this many tiles are drawn in the near make; 0 turns it off. */
   setNear(distance: number): void;
-  /** P6G: where a cart is right now, [x, z, yaw] (debug shots). */
+  /** Where a cart is right now, [x, z, yaw] (debug shots). */
   spots(): Record<string, number[]>;
 }
 
@@ -136,9 +136,9 @@ export function cartsLayer(): CartsLayer {
   const bodies: FramePool[] = [];
   const ponyParts: QuadPools[] = [];
   const carters: FramePool[] = [];
-  // P6G: the ponies' and the carters' near make, built when a cart first comes that close.
+  // The ponies' and the carters' near make, built when a cart first comes that close.
   const nearPonies: (QuadPools | undefined)[] = [];
-  // P11H: the pony's poses this frame (stand, walk, trot, and the blend).
+  // The pony's poses this frame (stand, walk, trot, and the blend).
   const stand = newQuadPose();
   const walkPose = newQuadPose();
   const trotPose = newQuadPose();
@@ -171,7 +171,7 @@ export function cartsLayer(): CartsLayer {
     return pp;
   }
 
-  /** P6G: the carter at the near make (the resident kit's near figure, its small things all there). */
+  /** The carter at the near make (the resident kit's near figure, its small things all there). */
   function nearCarter(i: number): FramePool {
     let c = nearCarters[i];
     if (!c) {
@@ -290,7 +290,7 @@ export function cartsLayer(): CartsLayer {
       const pony = close ? nearPony(v) : ponyParts[v]!;
       const art = pony.art;
       const legs = art.quad!.legs;
-      // P11H: a walk while slow, a trot once the walk would hurry past a pony's pace, a canter once
+      // A walk while slow, a trot once the walk would hurry past a pony's pace, a canter once
       // the trot would beat past three a second (packages/art/src/cartGait.ts); each stride follows
       // the speed within the legs' reach so the feet stay planted, and a change of gait blends.
       const rolling = t.speed > 0.05;
@@ -358,7 +358,7 @@ export function cartsLayer(): CartsLayer {
         0.04 + 0.12 * t.trot * t.move,
         far2 < detail * detail ? 'jointed' : 'whole',
       );
-      // V1C: one long soft blob under the cart and its pony (render/layers/blobs.ts).
+      // One long soft blob under the cart and its pony (render/layers/blobs.ts).
       blobs?.push(
         (t.x + ponyX) / 2,
         (cy + py) / 2,
@@ -406,7 +406,7 @@ export function cartsLayer(): CartsLayer {
     },
     init(c) {
       ctx = c;
-      // V2X: a carts-only twin of the shared kit material, its patterns laid from local position so
+      // A carts-only twin of the shared kit material, its patterns laid from local position so
       // wood grain, paint, iron and cloth ride along instead of sliding. It reads the same env
       // uniforms (season, snow, sway, night, lamp light, wall AO, patterns), which is how the
       // shared one follows the look; the renderer never pushes hooks to a single material.
@@ -419,7 +419,7 @@ export function cartsLayer(): CartsLayer {
         ponyParts.push(quadPools(c.scene, animalArt('pony', v), mat, 'far'));
       }
       wheels = new FramePool(c.scene, cartWheelGeometry(), mat);
-      // P7A: the carts' wheels and hooves, and (the agent frames being read here) the footsteps.
+      // The carts' wheels and hooves, and (the agent frames being read here) the footsteps.
       const damp = () => wetDamp(c.mirror.weather.value?.today);
       offSpots.push(
         registerSoundSpots('carts', (q) => cartSoundSpots(tracks, serial, damp(), q)),

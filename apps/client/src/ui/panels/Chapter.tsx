@@ -30,7 +30,7 @@ export function ChapterPanel({ session }: { session: Session }) {
   useEffect(() => {
     if (!done || session.ui.chapter.value || chapterSeen(valleyId, session.seat)) return;
     markChapterSeen(valleyId, session.seat);
-    // P4B: the chapter arrives as post, in the pile; it opens when the player asks.
+    // The chapter arrives as post, in the pile; it opens when the player asks.
     session.ui.chapter.value = true;
     postQuietly(session.ui, 'chapter');
   }, [done, valleyId]);

@@ -1,4 +1,4 @@
-// Outlet API (C3.0 contract; C3C owns it). Residents (C3A) shop through it: market stalls first,
+// Outlet API (C3.0 contract; C3C owns it). Residents shop through it: market stalls first,
 // storehouses when no stall is within reach. Porters keep stalls stocked to STALL_RESTOCK_TARGET
 // food (logistics); goods a porter has been promised (reservedOut) are never handed out.
 import { coverageAt, isFood } from '../../state/zones';
@@ -20,13 +20,13 @@ export function takeFromOutlet(
   const b = findById(state.buildings, buildingId);
   const rt = b?.rt;
   if (!rt || b.stage !== 'built') return 0;
-  // R3A: a tavern sells what it pours (its input); everyone else sells from the store.
+  // A tavern sells what it pours (its input); everyone else sells from the store.
   const shelf = shelfOf(b)!;
   const free = (shelf.stock[goodIndex] ?? 0) - (shelf.reserved?.[goodIndex] ?? 0);
   const n = Math.max(0, Math.min(qty, free));
   if (n > 0) {
     shelf.stock[goodIndex]! -= n;
-    // R1B: a shop counts what it sold and who came (levels).
+    // A shop counts what it sold and who came (levels).
     countSold(b, n);
     countCustomer(b);
   }
@@ -58,7 +58,7 @@ export function outletFood(state: WorldState, buildingId: EntityId): number {
 }
 
 /**
- * R2X: the outlet defs, and for a market its food coverage radius squared, found once (evening
+ * The outlet defs, and for a market its food coverage radius squared, found once (evening
  * shopping asks for the nearest outlet for every shopper; the scan read each building's tags).
  */
 let outletDefs: Map<string, { def: BuildingDef; market: boolean; r2: number; levelled: boolean }> | null =
@@ -79,7 +79,7 @@ function outletDef(id: string) {
 
 /**
  * The nearest built outlet with food for a tile: a market stall within its coverage radius, else
- * the nearest storehouse, else (P3A) the nearest stall further off. Straight-line distance to the
+ * the nearest storehouse, else the nearest stall further off. Straight-line distance to the
  * outlet's door, ties by id. 0 when none.
  */
 export function nearestOutletWithFood(state: WorldState, tile: number): EntityId {
@@ -89,7 +89,7 @@ export function nearestOutletWithFood(state: WorldState, tile: number): EntityId
   let bestStallD = Infinity;
   let bestStore = 0;
   let bestStoreD = Infinity;
-  // P3A: porters stock a stall before the granary, so in a lean week every unit of food in town can
+  // Porters stock a stall before the granary, so in a lean week every unit of food in town can
   // sit on the one stall while the granary stands empty. A home out of the stall's reach found no
   // outlet with food at all and went hungry beside a full stall (oak, day 9: 30 on the stall, the
   // granary bare, a porter home from long hours with an empty pantry). It walks to the stall.
@@ -104,7 +104,7 @@ export function nearestOutletWithFood(state: WorldState, tile: number): EntityId
     const dz = Math.floor(door / MAP_SIZE) - z;
     const d = dx * dx + dz * dz;
     if (o.market) {
-      // R3H: a stall's food reaches farther at each level it has climbed.
+      // A stall's food reaches farther at each level it has climbed.
       const r = o.levelled ? coverageAt(b, 'food', 14) : 0;
       if (d <= (o.levelled ? r * r : o.r2) && d < bestStallD) {
         bestStallD = d;

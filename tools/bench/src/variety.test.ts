@@ -1,4 +1,4 @@
-// R3E: the variety check's static reading (no autoplay): the counts R3.0 states.
+// The variety check's static reading (no autoplay): the counts R3.0 states.
 import { describe, expect, it } from 'vitest';
 import { familyReach, formatReach, tierVerdict, TIER_WANTS, VARIETY_FAMILIES } from './variety';
 

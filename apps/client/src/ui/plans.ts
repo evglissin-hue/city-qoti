@@ -1,4 +1,4 @@
-// Plans (I2, C4F): which commands a sketch may hold, plans in words ("a windmill, a bench and 12
+// Plans: which commands a sketch may hold, plans in words ("a windmill, a bench and 12
 // tiles of lane"), and their blueprint shapes on the ground. docs/spec/16-coop.md, Plans layer.
 import { content } from '@qoti/content';
 import { footprintSize, TILE_FP, type Command, type CommandType, type PlanItem } from '@qoti/sim';

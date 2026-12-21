@@ -28,13 +28,13 @@ import { syntheticValley } from './synthetic';
 import { festivalsBench } from './festivals.bench';
 import { lotsBench } from './lots.bench';
 import { natureBench } from './nature.bench';
-import { r1Bench } from './r1.bench';
-import { r2aBench } from './r2a.bench';
-import { r3aBench } from './r3a.bench';
-import { r2Bench } from './r2.bench';
-import { r3Bench } from './r3.bench';
-import { r3dBench } from './r3d.bench';
-import { r3hBench } from './r3h.bench';
+import { zonedGrowthBench } from './zonedGrowth.bench';
+import { eveningPlacesBench } from './eveningPlaces.bench';
+import { suppliesBench } from './supplies.bench';
+import { eveningBench } from './evening.bench';
+import { townEveningBench } from './townEvening.bench';
+import { threadBench } from './thread.bench';
+import { levelsBench } from './levels.bench';
 import { raidsBench } from './raids.bench';
 import { seasonsBench } from './seasons.bench';
 import { villageBench } from './village.bench';
@@ -149,9 +149,9 @@ joining.time.desired = [3, 3, 3, 3];
 const [, catchUpMs] = time(() => advanceTo(joining, joining.lastTurn + 300, createTickCtx(joining)));
 lines.push(`catch-up        300 turns at 3x in ${catchUpMs.toFixed(1)} ms (budget ${BUDGET.catchUpMs} ms)`);
 
-// 6. Residents (C3A): the 40-resident hamlet and the synthetic 2,000-resident town.
+// 6. Residents: the 40-resident hamlet and the synthetic 2,000-resident town.
 const residents = residentsBench(lines, failures);
-// 6. Hearth (C3B): charm per dirty chunk and the Pattern Book pass.
+// 6. Hearth: charm per dirty chunk and the Pattern Book pass.
 const hearth = hearthBench();
 lines.push(...hearth.lines);
 failures.push(...hearth.failures);
@@ -159,70 +159,70 @@ failures.push(...hearth.failures);
 const economy = benchEconomy();
 lines.push(...economy.lines);
 failures.push(...economy.failures);
-// 7. Growth and traffic (C4B): zoning, the nightly growth pass and carts, at 150 and 2,000 residents.
+// 7. Growth and traffic: zoning, the nightly growth pass and carts, at 150 and 2,000 residents.
 const growth = growthBench(lines, failures);
-// R1: the 01:00 growth pass at City scale, under 2 ms a night.
+// The 01:00 growth pass at City scale, under 2 ms a night.
 growthNightBench(lines, failures);
-// 8. Market and money (C4A): the daily passes of a 150-resident village.
+// 8. Market and money: the daily passes of a 150-resident village.
 const market = benchMarket();
 lines.push(...market.lines);
 failures.push(...market.failures);
-// 8b. The carrier at City scale (R1A): the heaviest visit, under 0.5 ms a day.
+// 8b. The carrier at City scale: the heaviest visit, under 0.5 ms a day.
 const carrierResult = carrierBench();
 lines.push(...carrierResult.lines);
 failures.push(...carrierResult.failures);
-// 9. Village chains (C4C): the village fixture with every chain, services, tiers and a cart.
+// 9. Village chains: the village fixture with every chain, services, tiers and a cart.
 const village = villageBench();
 lines.push(...village.lines);
 failures.push(...village.failures);
-// 10. Seasons (C5A): a day of the seasons, weather, warmth and trials passes at 150 residents.
+// 10. Seasons: a day of the seasons, weather, warmth and trials passes at 150 residents.
 const seasons = seasonsBench();
 lines.push(...seasons.lines);
 failures.push(...seasons.failures);
-// 11. Festivals (C5B): a festival's outcome, and a day of renown, commissions and the dock, at 150 residents.
+// 11. Festivals: a festival's outcome, and a day of renown, commissions and the dock, at 150 residents.
 const festivals = festivalsBench();
 lines.push(...festivals.lines);
 failures.push(...festivals.failures);
-// 12. Nature (C5C): the habitats pass on the synthetic map, the wildlife pass at 150 residents.
+// 12. Nature: the habitats pass on the synthetic map, the wildlife pass at 150 residents.
 const nature = natureBench();
 lines.push(...nature.lines);
 failures.push(...nature.failures);
-// 13. Raids (C5D): a Large raid at 150 residents, and the daily threat pass.
+// 13. Raids: a Large raid at 150 residents, and the daily threat pass.
 const raidsResult = raidsBench();
 lines.push(...raidsResult.lines);
 failures.push(...raidsResult.failures);
-// 14. R1: the night's trade choice and growth, and the carrier's day, at City scale (2,000 residents).
+// 14. The night's trade choice and growth, and the carrier's day, at City scale (2,000 residents).
 const lots = lotsBench();
 lines.push(...lots.lines);
 failures.push(...lots.failures);
-const r1 = r1Bench();
-lines.push(...r1.lines);
-failures.push(...r1.failures);
-// 15. R2A: the place pass at Village and City scale, and planning the evening round (2,000 residents).
-const r2a = r2aBench();
-lines.push(...r2a.lines);
-failures.push(...r2a.failures);
-// 15b. R3A: the settling, the lamplighter's walk and the supplies' hourly cost at City scale.
-const r3a = r3aBench();
-lines.push(...r3a.lines);
-failures.push(...r3a.failures);
-// 16. R2: the place pass, planning the round, a whole evening and the gaps pass, at Village and City scale.
-const r2 = r2Bench();
-lines.push(...r2.lines);
-failures.push(...r2.failures);
-// 17. R3: the settling and the walk, the masters' day, the Town Book's close, the thread counts, the
+const zonedGrowth = zonedGrowthBench();
+lines.push(...zonedGrowth.lines);
+failures.push(...zonedGrowth.failures);
+// 15. The place pass at Village and City scale, and planning the evening round (2,000 residents).
+const eveningPlaces = eveningPlacesBench();
+lines.push(...eveningPlaces.lines);
+failures.push(...eveningPlaces.failures);
+// 15b. The settling, the lamplighter's walk and the supplies' hourly cost at City scale.
+const supplies = suppliesBench();
+lines.push(...supplies.lines);
+failures.push(...supplies.failures);
+// 16. The place pass, planning the round, a whole evening and the gaps pass, at Village and City scale.
+const evening = eveningBench();
+lines.push(...evening.lines);
+failures.push(...evening.failures);
+// 17. The settling and the walk, the masters' day, the Town Book's close, the thread counts, the
 // specialized buildings' day, and gaps, supplies, masters and the Book together, per hour.
-const r3 = r3Bench();
-lines.push(...r3.lines);
-failures.push(...r3.failures);
-// 18. R3D: Follow the thread's counts at City scale, the midnight halving and the Thread itself.
-const r3d = r3dBench();
-lines.push(...r3d.lines);
-failures.push(...r3d.failures);
-// 18. R3H: the levels pass at its day end (specialized buildings climbing and sliding), at City scale.
-const r3h = r3hBench();
-lines.push(...r3h.lines);
-failures.push(...r3h.failures);
+const townEvening = townEveningBench();
+lines.push(...townEvening.lines);
+failures.push(...townEvening.failures);
+// 18. Follow the thread's counts at City scale, the midnight halving and the Thread itself.
+const thread = threadBench();
+lines.push(...thread.lines);
+failures.push(...thread.failures);
+// 18. The levels pass at its day end (specialized buildings climbing and sliding), at City scale.
+const levels = levelsBench();
+lines.push(...levels.lines);
+failures.push(...levels.failures);
 
 const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
 lines.push(`memory          ${heapMb.toFixed(0)} MB heap in use`);
@@ -257,13 +257,13 @@ const report = {
   nature: nature.report,
   raids: raidsResult.report,
   lots: lots.report,
-  r1: r1.report,
-  r2a: r2a.report,
-  r3a: r3a.report,
-  r2: r2.report,
-  r3: r3.report,
-  r3d: r3d.report,
-  r3h: r3h.report,
+  zonedGrowth: zonedGrowth.report,
+  eveningPlaces: eveningPlaces.report,
+  supplies: supplies.report,
+  evening: evening.report,
+  townEvening: townEvening.report,
+  thread: thread.report,
+  levels: levels.report,
   heapMb,
   failures,
 };

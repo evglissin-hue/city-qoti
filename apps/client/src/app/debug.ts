@@ -19,6 +19,8 @@ import {
   type ValleySettings,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
+import type { CameraView } from '../input/camera';
+import { reportStore } from '../net/reports';
 import { layOut } from '../input/layoutPick';
 import { applySettings, loadSettings } from '../ui/settings';
 import { decorShowcase, type ShowcaseFolk, type ShowcasePiece } from '../render/decorShowcase';
@@ -71,7 +73,7 @@ import { SKY_MOON, SKY_MOON_LOOK } from '../render/moon';
 import { birdsShown, birdsSkip, birdsSpots, starForce } from '../render/layers/birds';
 import { windToysShown } from '../render/layers/windToys';
 
-/** P4B: the UiState signal behind each post card, for `setUi`. */
+/** The UiState signal behind each post card, for `setUi`. */
 const CARD_SIGNAL: Record<string, string> = {
   away: 'letter',
   chapter: 'chapter',
@@ -79,6 +81,7 @@ const CARD_SIGNAL: Record<string, string> = {
   'festival-result': 'festivalCard',
   'season-card': 'almanac',
   'story-letter': 'storyLetter',
+  'whats-new': 'whatsNew',
 };
 import { topGroundLayer } from '../ui/groundHighlight';
 
@@ -137,12 +140,12 @@ export function installDebugHook(getSession: () => Session | null): void {
       };
     },
     lastTurn: () => s()?.mirror.lastTurn.value ?? 0,
-    /** V2X: [x, z] in tiles of every decor piece of a def (for framing a look at the orchard trees). */
+    /** [x, z] in tiles of every decor piece of a def (for framing a look at the orchard trees). */
     decorOf: (def: string) =>
       [...(s()?.mirror.decor.values() ?? [])]
         .filter((d) => d.def === def)
         .map((d) => [d.fx / TILE_FP, d.fz / TILE_FP] as [number, number]),
-    /** C5E: [id, x, z] of the agents in the latest frame carrying an AgentFlags bit (raiders 256). */
+    /** [id, x, z] of the agents in the latest frame carrying an AgentFlags bit (raiders 256). */
     agentsWith: (flag: number) => {
       const L = s()?.mirror.agents.latest;
       const out: [number, number, number][] = [];
@@ -203,7 +206,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return null;
     },
     /**
-     * C5X: an n-by-n box of open ground (no building, water or tree, as festival.plan wants) with a
+     * An n-by-n box of open ground (no building, water or tree, as festival.plan wants) with a
      * free tile round it, on screen clear of the left-hand book and the bars, for dragging a site.
      */
     findOpenGround: (n = 7) => {
@@ -227,7 +230,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       }
       return null;
     },
-    /** I3 (C5H): a spot for `def` with its door on a road (any turn), for the guide's lane step. */
+    /** A spot for `def` with its door on a road (any turn), for the guide's lane step. */
     findRoadSpot: (def: string) => {
       const session = s();
       const d = content.buildingById.get(def);
@@ -240,7 +243,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       }
       return null;
     },
-    /** I3 (C5H): the first days guide as this seat's mirror has it. */
+    /** The first days guide as this seat's mirror has it. */
     guide: () => s()?.mirror.guide.value ?? null,
     /** The center of a tile where `def` fits with room to spare. */
     findDecorSpot: (def: string) => {
@@ -286,7 +289,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         host.terminate();
       }
     },
-    /** I3 (C5D): replays a snapshot (base64) to turn `to` in a fresh sim worker; resolves with the hash. */
+    /** Replays a snapshot (base64) to turn `to` in a fresh sim worker; resolves with the hash. */
     runSnapshot: async (data: string, to: number) => {
       const host = new SimHost();
       try {
@@ -302,34 +305,54 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (!session) return;
       const [x0, z0, x1, z1] = session.mirror.meta.startArea;
       session.renderer?.focus((x0 + x1) / 2, (z0 + z1) / 2, distance);
-      // C3D-1: snap skips the glide, which crawls at SwiftShader frame rates.
+      // Snap skips the glide, which crawls at SwiftShader frame rates.
       if (snap) session.renderer?.rig.snap();
     },
-    /** R1D: holds a pattern's layout on the Lay it out tool, as the Pattern Book's button does. */
+    /** Holds a pattern's layout on the Lay it out tool, as the Pattern Book's button does. */
     layOut: (pattern: string) => {
       layOut(pattern);
       s()?.tools?.select('layout');
     },
-    /** R1D: points the camera at a tile (snapped: SwiftShader glides slowly). */
+    /** Points the camera at a tile (snapped: SwiftShader glides slowly). */
     focusTile: (x: number, z: number, distance = 14) => {
       const session = s();
       session?.renderer?.focus(x + 0.5, z + 0.5, distance);
       session?.renderer?.rig.snap();
     },
+    /**
+     * The camera's view, or with one given (a note's `camera`, `npm run notes`), stands there,
+     * so a build session sees what the player saw.
+     */
+    view: (v?: CameraView) => {
+      const rig = s()?.renderer?.rig;
+      if (!rig) return null;
+      if (v) rig.restoreView(v);
+      return rig.saveView();
+    },
+    /** This valley's crash reports, notes and frame times (solo: kept on this device). */
+    reports: async () => {
+      const session = s();
+      return session ? reportStore(session.target).list() : null;
+    },
+    /** The frame-time sampler (app/frameSampler.ts): samples sent, and a send of what is counted. */
+    frames: {
+      sent: () => s()?.frameSampler?.sent ?? 0,
+      flush: () => s()?.frameSampler?.flush(),
+    },
     /** Pins the lighting to an hour of the day (null follows the clock again). */
     setHour: (hour: number | null) => {
       s()?.renderer?.setDebugHour(hour);
-      // P5E: the doings by the hour follow it too (looks only; who the sim has out does not).
+      // The doings by the hour follow it too (looks only; who the sim has out does not).
       setDoingsHour(hour);
-      // P7C: and the musicians' plan (who is out at that hour; looks and their sound spots).
+      // And the musicians' plan (who is out at that hour; looks and their sound spots).
       setMusiciansHour(hour);
-      // R1C: the paper follows the debug hour too, so shots by lamplight match the light.
+      // The paper follows the debug hour too, so shots by lamplight match the light.
       lampOverride.value = hour === null ? null : lamplitHour(hour);
       pinnedSkyHour.value = hour;
     },
-    /** R1C: the session's UI signals (cards, panels), for e2e. */
+    /** The session's UI signals (cards, panels), for e2e. */
     ui: () => s()?.ui ?? null,
-    /** R1C: opens this season's almanac card, as a new season would; false when there is none yet. */
+    /** Opens this season's almanac card, as a new season would; false when there is none yet. */
     showSeasonCard: () => {
       const session = s();
       const view = session?.mirror.seasonCard.value;
@@ -337,7 +360,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       session.ui.almanac.value = { kind: 'card', view };
       return true;
     },
-    /** R2D: shows the last evening edition as the card (the &evening mocks fill it); false when there is none. */
+    /** Shows the last evening edition as the card (the &evening mocks fill it); false when there is none. */
     edition: () => {
       const session = s();
       const v = session?.mirror.evening.value;
@@ -345,9 +368,9 @@ export function installDebugHook(getSession: () => Session | null): void {
       session.ui.edition.value = v;
       return true;
     },
-    // I1 (C3E): hamlet UI helpers for tests and screenshots.
+    // Hamlet UI helpers for tests and screenshots.
     mode: () => s()?.mirror.settings.value.mode ?? null,
-    /** R3G: the Mirror itself, for the storybook's e2e (its Chronicle, and a Town Book laid in). */
+    /** The Mirror itself, for the storybook's e2e (its Chronicle, and a Town Book laid in). */
     mirror: () => s()?.mirror ?? null,
     town: () => s()?.mirror.town.value ?? null,
     budget: () => s()?.mirror.budget.value ?? null,
@@ -370,7 +393,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       if (session) session.ui.customize.value = id;
     },
-    // I2 (C4D): plans, requests, stories, letters and the Charter, for the co-op e2e.
+    // Plans, requests, stories, letters and the Charter, for the co-op e2e.
     plans: () => [...(s()?.mirror.plans.values() ?? [])],
     requests: () => [...(s()?.mirror.requests.values() ?? [])],
     stories: () => [...(s()?.mirror.stories.values() ?? [])],
@@ -389,7 +412,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       if (session) await overlayMocks(session);
     },
-    /** I3 (C5F): the season views as this seat's Mirror holds them, for the e2e round trips. */
+    /** The season views as this seat's Mirror holds them, for the e2e round trips. */
     seasons: () => {
       const m = s()?.mirror;
       if (!m) return null;
@@ -403,7 +426,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         trial: m.trial.value,
       };
     },
-    /** I3 (C5F): puts a season page on the desk from the I3 mocks ('card', 'report', 'festival', 'raid'). */
+    /** Puts a season page on the desk from the I3 mocks ('card', 'report', 'festival', 'raid'). */
     seasonsMock: async (what: 'card' | 'report' | 'report-cross' | 'festival' | 'raid') => {
       const session = s();
       if (!session) return;
@@ -418,7 +441,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'raid') ui.raidCard.value = mk.mockRaidResult;
     },
     /**
-     * P7J: stages the County Show's judge today in this client's view, as at `hour` (null stops it):
+     * Stages the County Show's judge today in this client's view, as at `hour` (null stops it):
      * the plan (path, stops, crowds) for the camera.
      */
     judge: async (hour: number | null) => {
@@ -429,7 +452,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       session.renderer?.invalidate?.();
       return p;
     },
-    /** P7J: the County Show's results card, from the valley's latest show or a made-up one. */
+    /** The County Show's results card, from the valley's latest show or a made-up one. */
     showCard: async () => {
       const session = s();
       if (!session) return;
@@ -438,7 +461,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       session.ui.showCard.value = list[list.length - 1] ?? mockShowResult;
     },
     /**
-     * P4B: sends a mock through the session's season hook as a real update would, so it arrives as quiet
+     * Sends a mock through the session's season hook as a real update would, so it arrives as quiet
      * post in the pile ('edition', 'card', 'report', 'festival').
      */
     post: async (what: 'edition' | 'card' | 'report' | 'festival') => {
@@ -462,12 +485,12 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (what === 'festival') session.mirror.festivalResult.value = mk.mockFestivalResult;
       seasonsAfterUpdate(session, change as never);
     },
-    /** I2 (C4F): the village mocks over the live village fixture; `charter` adds a board in progress. */
+    /** The village mocks over the live village fixture; `charter` adds a board in progress. */
     villageMocks: async (opts?: { charter?: boolean }) => {
       const session = s();
       if (session) await overlayVillageMocks(session, opts);
     },
-    /** I2 (C4F): opens a story letter (the latest from the mocks or the Mirror). */
+    /** Opens a story letter (the latest from the mocks or the Mirror). */
     openLetter: (index = -1) => {
       const session = s();
       const letters = session?.mirror.letters.value ?? [];
@@ -475,17 +498,17 @@ export function installDebugHook(getSession: () => Session | null): void {
       if (session && l) session.ui.storyLetter.value = l;
       return !!l;
     },
-    /** I2 (C4F): the rank-up moment, as the sim's rank.up event would show it. */
+    /** The rank-up moment, as the sim's rank.up event would show it. */
     rankUp: (rank: RankId = 'village') => {
       const session = s();
       if (session) session.ui.rankUp.value = { rank, text: '' };
     },
-    /** I2 (C4F): pulls a UI signal by name (tabs, focus) for screenshots and tests. */
+    /** Pulls a UI signal by name (tabs, focus) for screenshots and tests. */
     setUi: (name: string, value: unknown) => {
       const session = s();
       const sig = session?.ui[name as keyof Session['ui']] as { value: unknown } | undefined;
       if (sig && 'value' in sig) sig.value = value;
-      // P4B: a card set from here is one the tester asked for, so it opens rather than waiting in the pile.
+      // A card set from here is one the tester asked for, so it opens rather than waiting in the pile.
       if (session && session.ui.quiet.value.size > 0) {
         const quiet = new Map(session.ui.quiet.value);
         for (const panel of ['away', 'chapter', 'edition', 'festival-result', 'season-card', 'story-letter'])
@@ -495,27 +518,27 @@ export function installDebugHook(getSession: () => Session | null): void {
     },
     lots: () => [...(s()?.mirror.lots.values() ?? [])],
     zoneAt: (x: number, z: number) => s()?.mirror.layers.zone[z * MAP_SIZE + x] ?? 0,
-    /** R1D: open water on a tile (the seat-facing and brush playtests look for a bank). */
+    /** Open water on a tile (the seat-facing and brush playtests look for a bank). */
     waterAt: (x: number, z: number) => s()?.mirror.water(x, z) ?? 0,
-    /** R1D: the road value on a tile (1 path, 2 lane, 3 street). */
+    /** The road value on a tile (1 path, 2 lane, 3 street). */
     roadAt: (x: number, z: number) => s()?.mirror.road(x, z) ?? 0,
-    /** R2X: the building on a tile, 0 for none (an e2e click aims beside one, not on it). */
+    /** The building on a tile, 0 for none (an e2e click aims beside one, not on it). */
     occupantAt: (x: number, z: number) => s()?.mirror.occupant(x, z) ?? 0,
-    /** R2D: whether a road tile is kept for evening strolling. */
+    /** Whether a road tile is kept for evening strolling. */
     eveningAt: (x: number, z: number) => s()?.mirror.eveningStreet(x, z) ?? false,
-    /** R2D: the places and gaps the Mirror holds (the &evening mocks until R2A and R2C land). */
+    /** The places and gaps the Mirror holds (the &evening mocks until R2A and R2C land). */
     places: () => [...(s()?.mirror.places.values() ?? [])],
-    /** R3D: the businesses as the Ledger sees them (master fields included), for e2e. */
+    /** The businesses as the Ledger sees them (master fields included), for e2e. */
     businesses: () => [...(s()?.mirror.businesses.values() ?? [])],
-    /** R3D: tonight's supplies view (lamps, candle-lit homes, the lamplighters), for e2e. */
+    /** Tonight's supplies view (lamps, candle-lit homes, the lamplighters), for e2e. */
     supplies: () => s()?.mirror.supplies.value ?? null,
-    /** R3D: which ground layer shows now (an inspector's own picture or a Thread's route), or null. */
+    /** Which ground layer shows now (an inspector's own picture or a Thread's route), or null. */
     groundHighlight: () => {
       const session = s();
       return session ? topGroundLayer(session) : null;
     },
     /**
-     * R3D: a cider's thread recorded in the real sim (a debug worker message): fruit from an orchard
+     * A cider's thread recorded in the real sim (a debug worker message): fruit from an orchard
      * through a storehouse to a cider maker, the cider back through it to a stall, 14 drunk at a place
      * and 3 households taking it home. The press, the place and its name, or null when the valley
      * lacks one of them (the grown village has them all). The sim then drifts from a room's.
@@ -559,9 +582,9 @@ export function installDebugHook(getSession: () => Session | null): void {
     /** Interface size, 0.8 to 1.4, as the settings slider sets it. */
     setUiScale: (scale: number) => applySettings({ ...loadSettings(), uiScale: scale }),
     awayLetter: async () => (await s()?.inspect('away', s()!.seat)) ?? null,
-    /** P7F: a resident's inspect detail (their round, friends), for the walk's shots and specs. */
+    /** A resident's inspect detail (their round, friends), for the walk's shots and specs. */
     residentDetail: async (id: number) => (await s()?.inspect('resident', id)) ?? null,
-    /** C3D: n synthetic residents wandering near the start area; returns false without a session. */
+    /** n synthetic residents wandering near the start area; returns false without a session. */
     synthResidents: (n: number, opts?: SyntheticOptions) => {
       const session = s();
       if (!session) return false;
@@ -569,13 +592,13 @@ export function installDebugHook(getSession: () => Session | null): void {
       stopSynth = startSyntheticResidents(session.mirror, n, opts);
       return true;
     },
-    /** C3D: plausible runtimes for every building (piles, crops, status), and some construction sites. */
+    /** Plausible runtimes for every building (piles, crops, status), and some construction sites. */
     synthRuntime: (opts?: { sites?: number; status?: boolean }) => {
       const session = s();
       if (session) fakeRuntime(session.mirror, opts);
     },
     /**
-     * C4E: dresses the village fixture as a grown village in this client's Mirror (never the sim):
+     * Dresses the village fixture as a grown village in this client's Mirror (never the sim):
      * village buildings, streets, carts, couples, babies and story characters. `dense` adds two
      * streets of homes for the 150-building budget scene. Returns what it placed.
      */
@@ -586,7 +609,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return { buildings: r.buildings, carts: r.carts, levelRows: levels ? LEVEL_ROWS.slice() : [] };
     },
     /**
-     * V1.0: a City-scale stress scene in this client's Mirror (never the sim): about 1,000 of today's
+     * A City-scale stress scene in this client's Mirror (never the sim): about 1,000 of today's
      * buildings in streets, about 6,000 decor and trees, then 2,000 synthetic residents walking the
      * town (`residents` changes the number, 0 for none). Returns what it placed and where.
      */
@@ -606,19 +629,19 @@ export function installDebugHook(getSession: () => Session | null): void {
       return r;
     },
     /**
-     * V2.0: what the valley on screen holds, for the grown village scene (?debug&fixture=grown) and
+     * What the valley on screen holds, for the grown village scene (?debug&fixture=grown) and
      * its cameras: counts, rank, the high street's center (the middle of its shop lots, else of all
      * lots, else the start area) and the box around every building, in tiles.
      */
     /**
-     * P4E: the tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
+     * The tree-covered tile (five or more tree neighbors) nearest the start area's middle, in
      * tiles, for forest-edge shots; null if the map shows none within 40 tiles.
      */
-    /** P6E: how many of each wild animal the wildlife layer drew last frame. */
+    /** How many of each wild animal the wildlife layer drew last frame. */
     wildlife: () => ({ ...wildlifeShown }),
     wildlifeSpots: () => wildlifeSpots.map((w) => [...w]),
     wildlifePlanned: () => ({ ...wildlifePlanned }),
-    /** P6E: moves the wildlife's own clock on (shots in the slow software renderer). */
+    /** Moves the wildlife's own clock on (shots in the slow software renderer). */
     wildlifeSkip: (seconds: number, hold?: boolean, days?: number) => {
       wildlifeSkip.seconds += seconds;
       if (hold !== undefined) wildlifeSkip.hold = hold;
@@ -670,7 +693,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       let box: [number, number, number, number] = [sx0, sz0, sx1 + 1, sz1 + 1];
       for (const b of m.buildings.values())
         box = [Math.min(box[0], b.x), Math.min(box[1], b.z), Math.max(box[2], b.x), Math.max(box[3], b.z)];
-      // V3.0: the door of the built business nearest the high street (else any grown building):
+      // The door of the built business nearest the high street (else any grown building):
       // the point on its facade at the entrance, in the tile units `look` takes (it adds the half
       // tile), and the absolute yaw that puts the camera on the road side, facing the door.
       let door: { x: number; z: number; yaw: number } | null = null;
@@ -703,7 +726,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         center: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] as [number, number],
       };
     },
-    /** P5E: the doings by the hour now: who is on a doorstep doing what, the games, the dogs' count. */
+    /** The doings by the hour now: who is on a doorstep doing what, the games, the dogs' count. */
     doings: () => {
       const d = doingsState();
       return {
@@ -722,7 +745,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       };
     },
     /**
-     * P5E: spots for the living village's shots (e2e/p5e-shots.mjs), in world tiles: the home door
+     * Spots for the living village's shots, in world tiles: the home door
      * with open ground before it and the most other home doors within five tiles (and the camera's
      * yaw that faces it), the bench
      * nearest it, and where the most children are out right now (the home spot when none are).
@@ -790,7 +813,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         }
       return { home, homeYaw, bench, play, children: pn };
     },
-    /** P6G: the three-tile cell with the most folk out of doors, in world tiles (e2e/p6g-shots.mjs). */
+    /** The three-tile cell with the most folk out of doors, in world tiles, for shots. */
     p6gFolk: () => {
       const m = s()?.mirror;
       if (!m) return null;
@@ -805,14 +828,14 @@ export function installDebugHook(getSession: () => Session | null): void {
       for (const c of cells.values()) if (!best || c[0] > best[0]) best = c;
       return best ? [best[1] / best[0], best[2] / best[0], best[0]] : null;
     },
-    /** P6G: where the animals are for the shots: [x, z, yaw] by kind, from the layers' own lists. */
+    /** Where the animals are for the shots: [x, z, yaw] by kind, from the layers' own lists. */
     p6gSpots: () => {
       const r = s()?.renderer as unknown as { layer(id: string): { spots?: () => Record<string, number[]> } };
       const out: Record<string, number[]> = {};
       for (const id of ['animals', 'pets', 'carts']) Object.assign(out, r?.layer(id).spots?.() ?? {});
       return out;
     },
-    /** P6G: the figures' near level on (the preset's distance) or off, for before and after shots. */
+    /** The figures' near level on (the preset's distance) or off, for before and after shots. */
     p6gNear: (on: boolean) => {
       const r = s()?.renderer;
       if (!r) return;
@@ -820,25 +843,25 @@ export function installDebugHook(getSession: () => Session | null): void {
       r.setFigureNear(on ? QUALITY_PRESETS[quality].figureNear : 0);
     },
     /**
-     * V1.0: the perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,
+     * The perf run (see app/perf.ts): each preset in turn, a scripted camera path then a rest,
      * logged and returned as a Markdown table. Paste `await __qoti.perf()` in the console.
      */
     perf: async (opts?: PerfOptions) => {
       const r = s()?.renderer;
       return r ? runPerf(r, opts) : null;
     },
-    /** V1.0: triangles per render layer from the current camera (app/perf.ts). */
+    /** Triangles per render layer from the current camera (app/perf.ts). */
     layerTriangles: () => {
       const r = s()?.renderer;
       return r ? layerTriangles(r) : null;
     },
-    /** P8G: draw calls per render layer from the current camera (the same pass as layerTriangles). */
+    /** Draw calls per render layer from the current camera (the same pass as layerTriangles). */
     layerDraws: () => {
       const r = s()?.renderer;
       return r ? layerTriangles(r, true) : null;
     },
     /**
-     * V1X: what dropped the still-frame cache so far, per static layer (`renderer` for changes from
+     * What dropped the still-frame cache so far, per static layer (`renderer` for changes from
      * outside a layer). A resting view should add nothing here.
      */
     staticChanges: () => {
@@ -846,7 +869,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return r ? Object.fromEntries(r.staticChanges) : null;
     },
     /**
-     * V1C: the ground AO texture's last rebuild (ms, texels written, rebuilds so far) and its light
+     * The ground AO texture's last rebuild (ms, texels written, rebuilds so far) and its light
      * at a world point, if given.
      */
     groundAo: (x?: number, z?: number) => {
@@ -861,7 +884,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       };
     },
     /**
-     * P1: CPU milliseconds per call of one render layer's `frame` (by id, such as `agents`), over
+     * CPU milliseconds per call of one render layer's `frame` (by id, such as `agents`), over
      * `n` calls with a 1/60 s step; for timing a crowd before and after a change.
      */
     layerCpu: (id: string, n = 200) => {
@@ -874,8 +897,8 @@ export function installDebugHook(getSession: () => Session | null): void {
       for (let i = 0; i < n; i++) layer.frame(1 / 60);
       return (performance.now() - t0) / n;
     },
-    /** C4P: folk sitting on benches, chatting and waving, in this client's Mirror, for art review. */
-    /** P5H: decor pieces at exact spots, with folk by them, in this client's Mirror (art review). */
+    /** Folk sitting on benches, chatting and waving, in this client's Mirror, for art review. */
+    /** Decor pieces at exact spots, with folk by them, in this client's Mirror (art review). */
     decorShowcase: (pieces: ShowcasePiece[], folk: ShowcaseFolk[] = []) => {
       const session = s();
       if (!session) return null;
@@ -888,7 +911,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       const r = folkShowcase(session.mirror, x, z);
       return { center: r.center, folk: r.folk };
     },
-    /** P5E: children at play on open ground near the camera (games in turn when given), in this Mirror only. */
+    /** Children at play on open ground near the camera (games in turn when given), in this Mirror only. */
     doingsShowcase: (games?: (GameKind | 'none')[]) => {
       const session = s();
       const r = session?.renderer;
@@ -905,7 +928,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       }
       return null;
     },
-    /** C4P: a hill of paths, lanes, a street and stairs in this client's Mirror, for road art review. */
+    /** A hill of paths, lanes, a street and stairs in this client's Mirror, for road art review. */
     roadsShowcase: (x?: number, z?: number) => {
       const session = s();
       return session ? roadsShowcase(session.mirror, x, z) : null;
@@ -915,18 +938,18 @@ export function installDebugHook(getSession: () => Session | null): void {
       const session = s();
       return session ? fitShowcase(session.mirror, x, z) : null;
     },
-    /** V3B: a synthetic block with rows, gardens, corners and a stepped row, for the street look. */
+    /** A synthetic block with rows, gardens, corners and a stepped row, for the street look. */
     streetsShowcase: (x?: number, z?: number) => {
       const session = s();
       return session ? streetsShowcase(session.mirror, x, z) : null;
     },
-    /** C5E part 2: every I3 building, defense and festival piece side by side, for art review. */
+    /** Every I3 building, defense and festival piece side by side, for art review. */
     seasonsShowcase: (x?: number, z?: number) => {
       const session = s();
       return session ? seasonsShowcase(session.mirror, x, z) : null;
     },
     /**
-     * P4G: shows a festival live in this client's Mirror and has every resident dance at its site (for
+     * Shows a festival live in this client's Mirror and has every resident dance at its site (for
      * screenshots; the sim never hears of it). Off puts it back.
      */
     festivalLive: (on: boolean) => {
@@ -937,7 +960,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return true;
     },
     /**
-     * P5G: starts a moment now in this client's view (a wedding walk, a new baby's doorstep, the
+     * Starts a moment now in this client's view (a wedding walk, a new baby's doorstep, the
      * harvest supper, the first snow morning), for shots and e2e; null stops it. The sim never hears.
      */
     moment: (kind: MomentKind | null, ago = 0) => {
@@ -947,7 +970,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return true;
     },
     /**
-     * P7B: a Charter claimed `ago` ticks ago in this client's view (the gathering at the town hall and
+     * A Charter claimed `ago` ticks ago in this client's view (the gathering at the town hall and
      * the bunting), for shots and e2e; null stops it. The sim never hears. Returns the plan's crowd.
      */
     proclaim: (ago: number | null = 0) => {
@@ -965,10 +988,10 @@ export function installDebugHook(getSession: () => Session | null): void {
           }
         : null;
     },
-    /** P7C: plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
+    /** Plans the music as at this hour and leaves the light alone (null follows the clock); for the numbers. */
     musiciansHour: (hour: number | null) => setMusiciansHour(hour),
     /**
-     * P9J: the things people do now: each doing's figures (who, what, at the place or on the way,
+     * The things people do now: each doing's figures (who, what, at the place or on the way,
      * the place and its facing, the card's line), the field hands, the round's sitters and greeters.
      */
     leisure: () => {
@@ -1004,7 +1027,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       };
     },
     /**
-     * P9J: plans only this doing, at any hour and weather, every place of it taken up (null: as
+     * Plans only this doing, at any hour and weather, every place of it taken up (null: as
      * usual); `work` picks a trade's work or the garden's 'water' or 'snip' where a place offers it.
      */
     forceLeisure: (kind: LeisureKind | null, work: string | null = null) => {
@@ -1012,21 +1035,21 @@ export function installDebugHook(getSession: () => Session | null): void {
       // The shots: nobody left walking home from the doing forced before.
       resetLeisurePoses();
     },
-    /** P9J (shots): every figure on its way out to a doing is put at its place now. */
+    /** Shots: every figure on its way out to a doing is put at its place now. */
     leisureArrive: () => leisureArriveAll(),
-    /** P9J: grown residents seated on these seat pieces (decor ids) in this Mirror's frames, as the round seats them. */
+    /** Grown residents seated on these seat pieces (decor ids) in this Mirror's frames, as the round seats them. */
     sitters: (pieceIds: number[]) => {
       const m = s()?.mirror;
       if (!m) return null;
       const pieces = pieceIds.map((id) => m.decor.get(id)).filter((d) => d !== undefined);
       return sittersShowcase(m, pieces).ids;
     },
-    /** P9H: today's band at the bandstand as staged (shots and e2e): players, listeners, the loop. */
+    /** Today's band at the bandstand as staged (shots and e2e): players, listeners, the loop. */
     band: () => {
       const m = s()?.mirror;
       return m ? { ...bandPlanOf(m), tick: musicTick(m.tick.value) } : null;
     },
-    /** P7C: the musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
+    /** The musicians out now and the carolers (shots and e2e): place or 'street', who, where. */
     musicians: () => {
       const m = s()?.mirror;
       if (!m) return [];
@@ -1045,7 +1068,7 @@ export function installDebugHook(getSession: () => Session | null): void {
         });
       return out;
     },
-    /** P5G: the moments planned now, each with a place to look from (shots and e2e). */
+    /** The moments planned now, each with a place to look from (shots and e2e). */
     moments: () => {
       const m = s()?.mirror;
       if (!m) return [];
@@ -1058,7 +1081,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       }));
     },
     /**
-     * P9I: the gatherings in the view, and the guests drawn sitting now (outdoors, at their seat: the
+     * The gatherings in the view, and the guests drawn sitting now (outdoors, at their seat: the
      * agents layer's pose provider seats them there), for the e2e and shots.
      */
     gatherings: () => {
@@ -1078,7 +1101,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       }
       return { list: m.gatherings.value, seated: seated.sort((a, b) => a - b) };
     },
-    /** P9I: the first tile ringing the town hall, four out or further, where the Gather tool would set `kind`. */
+    /** The first tile ringing the town hall, four out or further, where the Gather tool would set `kind`. */
     gatheringSite: (kind: 'picnic' | 'tea' = 'picnic'): [number, number] | null => {
       const m = s()?.mirror;
       if (!m) return null;
@@ -1095,7 +1118,7 @@ export function installDebugHook(getSession: () => Session | null): void {
             if (gatherBlocked(m, kind, x, z) === null) return [x, z];
       return null;
     },
-    /** C5E part 2: a fireworks show over a point (or the town's middle), as for a rank-up. */
+    /** A fireworks show over a point (or the town's middle), as for a rank-up. */
     fireworks: (x?: number, z?: number, skip?: number) => {
       const r = s()?.renderer as unknown as
         | { layers?: { id: string; fireworks?: (x?: number, z?: number, skip?: number) => void }[] }
@@ -1104,15 +1127,15 @@ export function installDebugHook(getSession: () => Session | null): void {
       layer?.fireworks?.(x, z, skip);
       return !!layer;
     },
-    /** C3D: a made-up charm field for overlay screenshots (until the charm system runs). */
+    /** A made-up charm field for overlay screenshots (until the charm system runs). */
     synthCharm: () => {
       const session = s();
       if (session) fakeCharm(session.mirror);
     },
-    /** C3D: the renderer, for render tests (overlays, bubbles, follow, stats). */
+    /** The renderer, for render tests (overlays, bubbles, follow, stats). */
     renderer: () => s()?.renderer ?? null,
     /**
-     * V4.0: V4A's test scene for the R3F handshake (render/lampSequence.ts): lamps lighting one by
+     * V4A's test scene for the R3F handshake (render/lampSequence.ts): lamps lighting one by
      * one at rest about the view's focus (or `center`), a light map change each. Returns how many
      * lamps it will light; `lampSequenceLit()` counts the lit ones, `lampSequenceStop()` puts them out.
      */
@@ -1130,9 +1153,9 @@ export function installDebugHook(getSession: () => Session | null): void {
       lamps?.stop();
       lamps = null;
     },
-    /** P7E: the sky's moon as drawn: toward it, its phase, size, amber, how far it is up, its lit share. */
+    /** The sky's moon as drawn: toward it, its phase, size, amber, how far it is up, its lit share. */
     moon: () => ({ at: SKY_MOON.value.toArray(), look: SKY_MOON_LOOK.value.toArray() }),
-    /** P7E: the birds drawn on the last frame, and where: the storks' chimney, the swallows, the geese. */
+    /** The birds drawn on the last frame, and where: the storks' chimney, the swallows, the geese. */
     birds: () => ({
       shown: { ...birdsShown },
       stork: birdsSpots.stork,
@@ -1140,7 +1163,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       geese: birdsSpots.geese,
       clatter: birdsSpots.clatter,
     }),
-    /** P7E, shots: where to look for a kind of bird now ([x, z]), or null. */
+    /** Shots: where to look for a kind of bird now ([x, z]), or null. */
     birdsShow: (what: string): number[] | null =>
       what === 'stork'
         ? birdsSpots.stork
@@ -1149,18 +1172,18 @@ export function installDebugHook(getSession: () => Session | null): void {
           : what === 'geese'
             ? birdsSpots.geese
             : null,
-    /** P7E: the weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
+    /** The weathervanes, clocks and kites drawn on the last frame, and where the first kite flies. */
     windToys: () => ({ ...windToysShown }),
-    /** P7E, shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
+    /** Shots: holds a shooting star part way across the sky toward (dx, dz), or lets it go (no arguments). */
     star: (dx?: number, dz?: number) => {
       starForce.bearing = dx === undefined || dz === undefined ? null : Math.atan2(dx, dz);
     },
-    /** P7E: moves the birds' clock on (the software renderer crawls). */
+    /** Moves the birds' clock on (the software renderer crawls). */
     birdsSkip: (seconds: number, hold?: boolean) => {
       birdsSkip.seconds += seconds;
       if (hold !== undefined) birdsSkip.hold = hold;
     },
-    /** P7E, shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
+    /** Shots: turns the camera (no glide) to look along (dx, dz) over the ground. */
     face: (dx: number, dz: number) => {
       const r = s()?.renderer;
       if (!r) return;
@@ -1168,7 +1191,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       r.rig.rotateBy(Math.atan2(-dx, -dz) - now, 0);
       r.rig.snap();
     },
-    /** C3D-1: jumps the camera (no glide) to look at a tile from `distance`, for screenshots. */
+    /** Jumps the camera (no glide) to look at a tile from `distance`, for screenshots. */
     look: (x: number, z: number, distance: number, turn = 0, tilt = 0) => {
       const r = s()?.renderer;
       r?.focus(x, z, distance);
@@ -1177,7 +1200,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       r?.rig.snap();
     },
     /**
-     * C3D-1, look checks only: overwrites a rect of a map layer in this client's mirror (never the
+     * Look checks only: overwrites a rect of a map layer in this client's mirror (never the
      * sim), for art that has no sim behind it yet, such as fields and crops. `value` may be a
      * function of the tile.
      */
@@ -1202,8 +1225,8 @@ export function installDebugHook(getSession: () => Session | null): void {
           data[(z - z0) * w + (x - x0)] = typeof value === 'function' ? value(x, z) : value;
       m.apply({ t: m.lastTurn.value, events: [], patches: [{ layer: name, rect: [x0, z0, x1, z1], data }] });
     },
-    /** C3D-1: the water tile nearest the start area center, or null. */
-    /** C3D-1: whether a tile is water, and the start area rect, for screenshot scripts. */
+    /** The water tile nearest the start area center, or null. */
+    /** Whether a tile is water, and the start area rect, for screenshot scripts. */
     isWater: (x: number, z: number) => !!s()?.mirror.water(x, z),
     startArea: () => s()?.mirror.meta.startArea ?? null,
     nearestWater: () => {
@@ -1224,7 +1247,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       return null;
     },
     /**
-     * C5G: the sound engine, once the first gesture started it. `state` is the audio context's
+     * The sound engine, once the first gesture started it. `state` is the audio context's
      * ('none' before the first gesture), `gains` the bus targets the sliders set, `playing` the
      * music style and the ambience voices, `cost` main-thread milliseconds per update.
      */
@@ -1238,7 +1261,7 @@ export function installDebugHook(getSession: () => Session | null): void {
       },
       pending: () => audioEngine()?.bank.pending ?? 0,
       cue: (id: SoundCueId) => audio().cue(id),
-      /** P7D: rings the town hall's chime now (the motif's opening, or all of it with `full`). */
+      /** Rings the town hall's chime now (the motif's opening, or all of it with `full`). */
       chime: (full = false) => ringChime(full),
     },
   };

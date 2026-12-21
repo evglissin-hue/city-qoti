@@ -1,4 +1,4 @@
-// The I3 threat fixture (C5.0): the village fixture on Autumn day 2 of year 1, 10:00. Storehouse A
+// The I3 threat fixture: the village fixture on Autumn day 2 of year 1, 10:00. Storehouse A
 // stands behind a palisade with a gate in front of its door; a watchtower looks north; lanterns line
 // lane A; a Medium raid is telegraphed from the northern forest edge for day 4 at dusk, two days
 // out, with the Watch posted at storehouse A and the market. `raidAtDusk()` is the same valley on
@@ -25,7 +25,7 @@ export function threatFixture(): ThreatFixture {
   const village = villageFixture();
   const state = village.state;
   state.tick = tickAt(0, 2, 2, 10);
-  // C5D: raids need the threat dial on (valleys default to Peaceful).
+  // Raids need the threat dial on (valleys default to Peaceful).
   state.settings.threat = 'standard';
   const storeA = state.buildings.find((b) => b.id === village.b.storehouses[0])!;
 

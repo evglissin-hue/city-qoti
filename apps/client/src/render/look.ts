@@ -4,7 +4,7 @@
 // vignette, the tilt-shift mask, the bloom mix and tone mapping, plus the values they take from
 // the season, the hour and the camera distance. V1D's one final pass (post.ts) calls them all.
 //
-// V1A: matched to the Painted Miniature concept stills: Khronos PBR Neutral tone mapping (it keeps
+// Matched to the Painted Miniature concept stills: Khronos PBR Neutral tone mapping (it keeps
 // the pastel palette's hues where ACES pushed them toward orange and crushed the darks), a gentle
 // S-curve and warmth in the grade per season, the concept's soft oval vignette, a gentler
 // tilt-shift that only starts once the camera is well back, bloom at golden hour and night only,
@@ -15,7 +15,7 @@ export type GradeSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /**
  * The seasonal grade, applied last on display colors: lift (shadows), gamma (mids) and gain
- * (highlights) per channel, saturation and an S-curve (contrast, 0 none). V1A: the concept's warm
+ * (highlights) per channel, saturation and an S-curve (contrast, 0 none). The concept's warm
  * lamp (gain toward amber, a touch of contrast, a little less saturation than the old grade) as
  * the base; spring fresh with cool shadows, summer the warmest and fullest, autumn golden, winter
  * cool, pale and quieter.
@@ -68,9 +68,9 @@ export interface LookUniforms {
   uLookGamma: { value: Vector3 };
   uLookGain: { value: Vector3 };
   uLookSaturation: { value: number };
-  /** Vignette strength: how much the corners darken (V1A: 0 none, 0.14 the concept's). */
+  /** Vignette strength: how much the corners darken (0 none, 0.14 the concept's). */
   uLookVignette: { value: number };
-  /** V1A: the grade's S-curve, 0 none. */
+  /** The grade's S-curve, 0 none. */
   uLookContrast: { value: number };
   /** The screen height (0 bottom, 1 top) tilt-shift keeps sharp. */
   uLookTiltCenter: { value: number };
@@ -79,11 +79,11 @@ export interface LookUniforms {
   uLookBloomThreshold: { value: number };
   /** Exposure before tone mapping. */
   uLookExposure: { value: number };
-  /** C5E: the weather (rain, fog, storm, dryness), overcast, and the storm's soft glow, 0 to 1. */
+  /** The weather (rain, fog, storm, dryness), overcast, and the storm's soft glow, 0 to 1. */
   uLookWeather: { value: Vector4 };
   uLookOvercast: { value: number };
   uLookGlow: { value: number };
-  /** C5E: the fog's color (the hour's horizon) and the clock its wisps drift on (seconds). */
+  /** The fog's color (the hour's horizon) and the clock its wisps drift on (seconds). */
   uLookFogColor: { value: Color };
   uLookTime: { value: number };
 }
@@ -112,7 +112,7 @@ export function lookUniforms(): LookUniforms {
  * The look's GLSL: uniforms and functions, self-contained (it needs none of three's chunks, so it
  * works in a RawShaderMaterial and a ShaderMaterial alike).
  * - `lookGrade(rgb)`: the seasonal grade on display colors (after tone mapping and sRGB).
- * - `lookVignette(uv)`: the vignette factor, a soft oval as in the concept (V1A).
+ * - `lookVignette(uv)`: the vignette factor, a soft oval as in the concept.
  * - `lookTiltMask(uv)`: how far from the sharp band a pixel is (0 in the band), which scales the
  *   tilt-shift blur.
  * - `lookBloomMix(scene, blurred)`: adds the bright part of a blurred image (for V1D's final pass).
@@ -218,7 +218,7 @@ vec3 lookWeather(vec3 c, vec2 uv) {
   // Heat and drought: greens go straw, the light a shade warmer.
   float green = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
   c = mix(c, c * vec3(1.06, 0.99, 0.84), dry * (0.35 + 0.4 * green));
-  // Fog: soft drifting wisps toward the top of the screen (farther away). P3C: the fog itself is the
+  // Fog: soft drifting wisps toward the top of the screen (farther away). The fog itself is the
   // haze's, by distance (lighting.ts hazeFor); this was a flat wash from 22 to 67 percent of the
   // screen at every zoom, so the nearest camera lost its contrast. Now only a breath of wisps.
   if (fog > 0.001) {
@@ -241,7 +241,7 @@ vec3 lookDither(vec3 c, vec2 fragCoord) {
 const nights = new WeakMap<LookUniforms, number>();
 
 /**
- * The grade for a season, with the dusk and dawn split tone (`warmth` 0 to 1: rose highs, violet
+ * The grade for a season, with the dusk and dawn split tone (`warmth` 0 to 1: golden highs, cool
  * lows) and, V1A, the night (0 to 1: a little less saturation and bluer lows, so grass under the
  * moon reads blue-green, not lawn green). `night` is remembered per uniform set, so a season or
  * warmth change keeps it.
@@ -251,21 +251,27 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   const w = warmth;
   const n = night ?? nights.get(u) ?? 0;
   nights.set(u, n);
-  u.uLookLift.value.set(g.lift[0]! + 0.018 * w, g.lift[1]! + 0.004 * n, g.lift[2]! + 0.05 * w + 0.018 * n);
+  // Warmth splits the tones, golden in the highlights and a cool blue-green in the shadows, so a
+  // golden hour separates lit from shaded (rose highs over violet lows read as a red wash).
+  u.uLookLift.value.set(
+    g.lift[0]! + 0.002 * w,
+    g.lift[1]! + 0.008 * w + 0.004 * n,
+    g.lift[2]! + 0.032 * w + 0.018 * n,
+  );
   u.uLookGamma.value.fromArray(g.gamma);
   u.uLookGain.value.set(
-    g.gain[0]! * (1 + 0.03 * w),
-    g.gain[1]! * (1 - 0.045 * w),
-    g.gain[2]! * (1 + 0.02 * w),
+    g.gain[0]! * (1 + 0.035 * w),
+    g.gain[1]! * (1 + 0.004 * w),
+    g.gain[2]! * (1 - 0.07 * w),
   );
-  // V1X: night keeps most of its color (the concept's night is a saturated blue with warm windows;
+  // Night keeps most of its color (the concept's night is a saturated blue with warm windows;
   // 22% grey at full night made the town read as a dim photo of itself).
   u.uLookSaturation.value = g.saturation * (1 + 0.06 * w) * (1 - 0.08 * n);
   u.uLookContrast.value = g.contrast;
 }
 
 /**
- * V1A: bloom at golden hour and night only, as the presets in 17-presentation.md say: none by day
+ * Bloom at golden hour and night only, as the presets in 17-presentation.md say: none by day
  * (the bloom chain is skipped), a soft halo round sunlit gold at golden hour, and a tight warm one
  * round lit windows and lanterns at night. The final pass adds it at BLOOM_GAIN times the strength.
  */
@@ -276,14 +282,14 @@ export function bloomFor(night: number): { strength: number; threshold: number }
 
 /**
  * Tilt-shift strength from the camera distance, for the final pass's tilt uniform (V1D's post.ts
- * scales it by TILT_MIX). C3D-1 and playtest round three: close-ups stay crisp. V1A: the concept's
+ * scales it by TILT_MIX). C3D-1 and playtest round three: close-ups stay crisp. The concept's
  * gentler blur, starting at 45 tiles and full from about 160, so the village keeps its rooftops.
  */
 export function tiltFor(distance: number): number {
-  // P6C: a street-level view is a miniature too: the lens softens again from 10 tiles in.
+  // A street-level view is a miniature too: the lens softens again from 10 tiles in.
   const near = Math.min(1, Math.max(0, (10 - distance) / (10 - 4.5))) * STREET_TILT;
   return Math.max(near, Math.min(1, Math.max(0, (distance - 45) / 115)) * 0.8);
 }
 
-/** P6C: the tilt-shift's strength at the nearest street-level view. */
+/** The tilt-shift's strength at the nearest street-level view. */
 export const STREET_TILT = 0.45;

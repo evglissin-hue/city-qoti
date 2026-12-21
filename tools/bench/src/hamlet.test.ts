@@ -1,6 +1,6 @@
-// C3C acceptance: a headless three-day run from the standard starting state keeps food flowing
+// A headless three-day run from the standard starting state keeps food flowing
 // and the treasury in a sensible band (with the C3A stand-in residents from ./hamlet).
-// R1.0: the player's first day is a fishery, a stall and a Forester's Lodge. R1X: the fishery's two
+// The player's first day is a fishery, a stall and a Forester's Lodge. The fishery's two
 // hands feed the eight founders (one food hand feeds about four, so a third of the hands in food),
 // the carrier's Food reserve keeps three days in store, and the treasury stays in band.
 import { content } from '@qoti/content';
@@ -20,10 +20,10 @@ const FOODS = content.goods.flatMap((g, i) => (g.family === 'food' ? [i] : []));
 
 // Long headless runs: generous timeouts, the CI machine may be busy.
 describe('the standard start, three days on', { timeout: 30_000 }, () => {
-  it('places the first day and runs three days with the founders in', () => {
+  it('places the first day and runs three days with the founders in', { tags: ['long'] }, () => {
     const h = startingTown('hazel');
     const w = h.world;
-    // The founders walk in through the valley gate at 08:00 (C3A), two hours after the start.
+    // The founders walk in through the valley gate at 08:00, two hours after the start.
     runTicks(h, 2 * TICKS_PER_HOUR + 10);
     expect(w.residents).toHaveLength(8);
     const placed = FIRST_DAY_BUILDS.map((id) => build(h, id));
@@ -34,7 +34,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
     expect(kinds.filter((k) => k === 'household-arrived')).toHaveLength(2);
   });
 
-  it('keeps food flowing and the treasury in band', () => {
+  it('keeps food flowing and the treasury in band', { tags: ['long'] }, () => {
     const h = startingTown('hazel');
     const w = h.world;
     runTicks(h, 2 * TICKS_PER_HOUR + 10);
@@ -61,7 +61,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
     }
     // The new buildings are built, staffed and feeding the town.
     expect(w.buildings.every((b) => b.stage === 'built')).toBe(true);
-    // R1X: the fishery keeps up with the founders' eating (8 a day from day 2).
+    // The fishery keeps up with the founders' eating (8 a day from day 2).
     expect(made).toBeGreaterThanOrEqual(eaten);
     const stall = w.buildings.find((b) => b.def === 'market-stall')!;
     expect(FOODS.reduce((n, g) => n + stall.rt!.store[g]!, 0)).toBeGreaterThan(10);
@@ -74,7 +74,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
       expect(t).toBeLessThan(520);
     }
     const kinds = w.chronicle.map((c) => c.kind);
-    // The first catch is news (R1: one food maker on the first day).
+    // The first catch is news (one food maker on the first day).
     expect(kinds.filter((k) => k === 'first-of').length).toBeGreaterThanOrEqual(1);
   });
 
@@ -86,7 +86,7 @@ describe('the standard start, three days on', { timeout: 30_000 }, () => {
     for (const def of FIRST_DAY_BUILDS) expect(content.buildingById.has(def), def).toBe(true);
   });
 
-  it('runs the 40-resident hamlet deterministically', () => {
+  it('runs the 40-resident hamlet deterministically', { tags: ['long'] }, () => {
     const a = fortyResidentHamlet('hazel');
     const b = fortyResidentHamlet('hazel');
     runTicks(a, TICKS_PER_DAY);

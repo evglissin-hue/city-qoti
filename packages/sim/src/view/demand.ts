@@ -4,6 +4,8 @@ import { content } from '@qoti/content';
 import { DEMAND_KINDS } from '../constants';
 import type { DemandBarView, DemandReason, DemandView, WorldState } from '../contracts';
 import { tradeCalls } from '../systems/growth/calls';
+import { capitalized } from './gaps';
+import { shareWord } from './words';
 
 const goodName = (id: string | undefined): string => content.goodById.get(id ?? '')?.name ?? 'Something';
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -11,7 +13,7 @@ const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** "a Windmill", "an Apiary". */
 const withArticle = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 
-/** P2: free lots that suit nothing wanted, by the site want they fail (unmetWant in growth/site.ts). */
+/** Free lots that suit nothing wanted, by the site want they fail (unmetWant in growth/site.ts). */
 function unsuitableWords(r: DemandReason): string {
   const what = r.good ? lower(goodName(r.good)) : null;
   const want = r.want ?? '';
@@ -41,7 +43,7 @@ export function demandWhy(r: DemandReason): string {
     case 'quietEvenings':
       return (r.value ?? 0) === 0
         ? 'Newcomers ask what there is to do of an evening, and nobody has an answer. Places to go would bring them.'
-        : `Newcomers ask what there is to do of an evening. ${r.value}% of the town goes out; places worth the walk would bring more.`;
+        : `Newcomers ask what there is to do of an evening. ${capitalized(shareWord(r.value ?? 0))} of the town goes out; places worth the walk would bring more.`;
     case 'noOutlet':
       return `${r.value ?? 'Some'} households have no shop in reach.`;
     case 'crowded':
@@ -92,7 +94,7 @@ export function demandView(state: WorldState): DemandView {
     const reasons = d.reasons[i] ?? [];
     return { kind, value: d.bars[i] ?? 0, lit: d.lit[i] ?? false, reasons, why: reasons.map(demandWhy) };
   });
-  // P12G: the places calling a trade the town needs to the free lots near them.
+  // The places calling a trade the town needs to the free lots near them.
   const calls = tradeCalls(state);
   return calls.length > 0 ? { bars, calls } : { bars };
 }

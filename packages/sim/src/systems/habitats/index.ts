@@ -1,4 +1,4 @@
-// The habitats system slot (C5.0; C5C owns it): at 02:00 scores the six habitats for the chunks that
+// The habitats system slot (C5C owns it): at 02:00 scores the six habitats for the chunks that
 // changed and a rolling sixth of the map, sends habitats.updated for those that moved, then works
 // out today's summer pests per crop grower. Returns at once in sandbox valleys.
 import { TICKS_PER_DAY } from '../../constants';

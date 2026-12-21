@@ -1,4 +1,4 @@
-// C4C: carts. A cart shed keeps one cart; with its carter at work the cart takes a long haul (8 to
+// carts. A cart shed keeps one cart; with its carter at work the cart takes a long haul (8 to
 // 16 units, door to door 12+ tiles, both doors on lanes or streets) from the porters' needs, drives
 // on C4B's traffic system, delivers and parks again. Logistics and traffic run; residents do not.
 import { content } from '@qoti/content';
@@ -22,12 +22,12 @@ function cartTown(): { state: WorldState; shed: Building; stall: Building; store
   const state = f.state;
   // Keep the porters out of it: this is about the cart.
   for (const id of f.b.storehouses) findById(state.buildings, id)!.rt!.paused = true;
-  // And the carrier (R1), whose 10:00 Food would land in the granary the cart loads from.
+  // And the carrier, whose 10:00 Food would land in the granary the cart loads from.
   for (const fam of state.carrier.families) fam.rule = 'never';
   const shed = place(state, 'cart-shed', 88, 47); // door at (89, 50), on lane A
   toWork(state, staff(state, shed, 1));
   const stall = findById(state.buildings, f.b.stalls[1])!;
-  // R1: the Food keeps in the granary on street B, far from the stalls on lane A.
+  // The Food keeps in the granary on street B, far from the stalls on lane A.
   const store = findById(state.buildings, f.b.granary)!;
   store.rt!.paused = false;
   store.rt!.workers.length = 0;

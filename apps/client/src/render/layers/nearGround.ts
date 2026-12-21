@@ -21,7 +21,7 @@ import { chunkNear, FillRule, VERGE_HALF } from './meadow';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P6F the near ground: the small things a close look earns, each in its place and always sparse.
+ * The near ground: the small things a close look earns, each in its place and always sparse.
  * Grit and the odd dandelion along a path's edge, moss and a dandelion at a wall's foot, leaves
  * blown out from under the broadleaves in autumn, a cone or two at the pines' edge, a molehill or
  * three out in the rough grass. Placed from the Mirror with seeded hashes (the same on both
@@ -182,7 +182,7 @@ export function buildNearGroundChunk(
           if (L.occupant[j] || L.road[j] || L.lot?.[j]) built = true;
           const tree = L.tree[j]!;
           if (!tree) continue;
-          // P9G: needles and cones under the evergreens (the tree table's `litter`), leaves under the rest.
+          // Needles and cones under the evergreens (the tree table's `litter`), leaves under the rest.
           if (treeDefAt(tree)?.litter === 'needle') {
             if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) pine++;
           } else broadleaf++;

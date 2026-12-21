@@ -1,4 +1,4 @@
-// C5C: the four I3 Hearth patterns, each with a site that has it and one that misses one rule, and
+// The four I3 Hearth patterns, each with a site that has it and one that misses one rule, and
 // discovery through the engine at Village rank. Rules in docs/spec/12-hearth.md.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ function drop(state: WorldState, id: number): void {
   removeById(state.decor, id);
 }
 
-/** R1: an orchard is a farmstead business with trade 'orchard' (3x3). */
+/** An orchard is a farmstead business with trade 'orchard' (3x3). */
 function orchard(state: WorldState, x: number, z: number): void {
   insertBuilding(state, null, content.buildingById.get('farmstead')!, x, z, 0, 0, {
     site: false,

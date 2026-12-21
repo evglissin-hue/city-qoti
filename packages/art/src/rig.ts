@@ -3,15 +3,15 @@
 // `paint` and `rig` vertex attributes that the resident material reads:
 //
 // - paint 0 keeps the vertex color, 1 takes the instance color (clothes), 2 and 3 take the two
-//   per-instance tints (P9E: skin, and hair on a head or the legs' cloth on a body). Tinted faces
-//   store a white shade, so baked occlusion still darkens them. P9E: 4 to 8 are switched paints (a
+//   per-instance tints (skin, and hair on a head or the legs' cloth on a body). Tinted faces
+//   store a white shade, so baked occlusion still darkens them. 4 to 8 are switched paints (a
 //   beard, a mustache, the crown's hair, a sleeve, a waistcoat), see PAINT.
 // - rig 0 is rigid; the others swing in the vertex shader (see RIG and resident shader hooks).
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute, Vector3 } from 'three';
 import type { V3 } from './geometry';
 
 /**
- * P9E: `fur` is the skin and `furLight` the second tint: hair on a head, the legs' cloth on a body
+ * `fur` is the skin and `furLight` the second tint: hair on a head, the legs' cloth on a body
  * (the names stay, other code reads them). The switched paints, read by the resident material: a head's
  * `beard`, `mustache` and `crown` hair are there when its instance color's r, g and b say so (hair
  * tint, folded away otherwise); a body's `sleeve` (the forearm) is the instance color when the first
@@ -43,15 +43,15 @@ export const RIG = {
   legL: 3,
   legR: 4,
   /**
-   * Rides the head and sways on it (the shader nests the two). P9E: a braid or a ponytail at the back
+   * Rides the head and sways on it (the shader nests the two). A braid or a ponytail at the back
    * of the head (the name is from the folk's first bodies).
    */
   ears: 5,
-  /** P9E: sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
+  /** Sways about the body's own axis: a coat's tails, a skirt's hem, a scarf's ends. */
   tail: 6,
-  /** P4F: the head (and what is worn on it) turns and nods about the neck. */
+  /** The head (and what is worn on it) turns and nods about the neck. */
   head: 7,
-  /** P6G: an eyelid (near level): rides the head and closes over the eye on a blink (see `grow`). */
+  /** An eyelid (near level): rides the head and closes over the eye on a blink (see `grow`). */
   lid: 8,
   /**
    * P9E0: below the elbow (the forearm, the paw, what the hand holds): bends about the elbow, then
@@ -71,7 +71,7 @@ export const RIG = {
   kneeL: 15,
   kneeR: 16,
   /**
-   * P11A: below the ankle (the shoe): bends about the ankle, then follows its shin about the knee and
+   * Below the ankle (the shoe): bends about the ankle, then follows its shin about the knee and
    * its leg about the hip, so a foot can lie level under a leaning shin and roll from heel to toe.
    */
   shoeL: 17,
@@ -83,7 +83,7 @@ export const RIG = {
 export type Rig = (typeof RIG)[keyof typeof RIG];
 
 /**
- * P11A: the figure's landmarks (figure units, feet at y 0, facing +z, +x the figure's left; a
+ * The figure's landmarks (figure units, feet at y 0, facing +z, +x the figure's left; a
  * grown-up), from the table in docs/build/cycle-p11-finer-figures.md. About six and a half heads to
  * the crown, which stays where P9E had it. The rig's pivots below, the body (kits/residents.ts) and
  * the shader's copies (materials.ts) are all written from these.
@@ -126,7 +126,7 @@ export const FIGURE = {
 } as const;
 
 /**
- * P11A: the spine: everything above the waist turns about this point at the small of the back (a
+ * The spine: everything above the waist turns about this point at the small of the back (a
  * bow, a lean, a twist; `qSpine` in the resident shader). Arms, the head and what rides it take the
  * whole turn, legs none, and the trunk and what is worn on it a share by rest height through the
  * band `SPINE_BAND` about the waist, so a bow curves the back instead of tipping a plank.
@@ -135,31 +135,31 @@ export const SPINE_PIVOT: V3 = [0, 0.16, -0.004];
 export const SPINE_BAND: readonly [number, number] = [0.145, 0.19];
 
 /**
- * P11A: the lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
+ * The lines the shader reads on what is worn (they were literals in it): below `HEM_LINE` the
  * waist cloth's group is a hem (the wardrobe's `HEM_Y`, a hair over it); a seated hem folds down at
  * `HEM_FOLD.bench` (and `.ground` for a seat on the ground), over `below` and `above` that line.
- * P11B: the wardrobe is cut for this figure, so these are its own heights (they were P9E's moved).
+ * The wardrobe is cut for this figure, so these are its own heights (they were P9E's moved).
  */
 export const HEM_Y = 0.1497;
 export const HEM_LINE = HEM_Y + 0.0005;
 export const HEM_FOLD = { bench: 0.0992, ground: 0.1287, below: 0.024, above: 0.0144 } as const;
 
 /**
- * P11A: where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up
+ * Where a hat sits (the middle of its band, at the top of the brow), four fifths of the way up
  * the head. The residents kit's `HAT_SEAT`; here so the shader can read it.
  */
 export const HEAD_CZ = 0.001;
 /**
- * P11A round two: the face's landmarks on the head (figure units): the eyes at the middle of the
+ * The face's landmarks on the head (figure units): the eyes at the middle of the
  * head's height, as a grown face has them. The head's kit builds on them and the resident shader's
  * child's face (materials.ts) reads them.
  */
 export const FACE = { eyeX: 0.0066, eyeY: 0.2466, browY: 0.2512, noseY: 0.2404, mouthY: 0.2338 } as const;
 export const HAT_SEAT_AT: V3 = [0, FIGURE.chin + (FIGURE.crown - FIGURE.chin) * 0.8, HEAD_CZ];
-/** P11A: the point inside the head a switched-off beard, mustache or crown of hair folds away to. */
+/** The point inside the head a switched-off beard, mustache or crown of hair folds away to. */
 export const HEAD_FOLD: V3 = [0, 0.248, HEAD_CZ];
 
-/** P11A: a vertex's share of the spine's turn by its rig group and rest height (the shader's own sum). */
+/** A vertex's share of the spine's turn by its rig group and rest height (the shader's own sum). */
 export function spineShare(rig: number, y: number): number {
   const g = Math.floor(rig + 0.5);
   if (g === RIG.none || g === RIG.tail) {
@@ -171,7 +171,7 @@ export function spineShare(rig: number, y: number): number {
 }
 
 /**
- * Pivots in figure space (feet at y 0, facing +z). P11A: written from `FIGURE`, and the shader's
+ * Pivots in figure space (feet at y 0, facing +z). Written from `FIGURE`, and the shader's
  * copies are written from these (materials.ts), so the two cannot part.
  */
 export const RIG_PIVOTS: Record<Rig, V3> = {
@@ -195,14 +195,14 @@ export const RIG_PIVOTS: Record<Rig, V3> = {
   14: [-FIGURE.elbowX, FIGURE.elbow, 0],
   15: [FIGURE.hipX, FIGURE.knee, 0],
   16: [-FIGURE.hipX, FIGURE.knee, 0],
-  // P11A: the ankles.
+  // The ankles.
   17: [FIGURE.hipX, FIGURE.ankle, FIGURE.ankleZ],
   18: [-FIGURE.hipX, FIGURE.ankle, FIGURE.ankleZ],
 };
 
 /**
  * P9E0: the joints of a limb: the group above it (an arm or a leg), the group below it (a forearm or
- * a shin) and the rings between them. The heights are where the body bends. P11A: `band` is half the
+ * a shin) and the rings between them. The heights are where the body bends. `band` is half the
  * height of the run of rings through the joint: a vertex's share of the bend runs from 0 at its top
  * to 1 at its foot (`jointShare`), so a bent elbow or knee is a curve and not a corner.
  */
@@ -220,7 +220,7 @@ export type Joint = (typeof JOINTS)[keyof typeof JOINTS];
 
 /**
  * P9E0: the limb a group below a joint (or on its rings) belongs to, for rigid limbs; other groups as
- * they are. P11A: a foot is its leg's, and a ring's share (`ringShare`) is dropped.
+ * they are. A foot is its leg's, and a ring's share (`ringShare`) is dropped.
  */
 export function rigidLimb(rig: Rig): Rig {
   const g = Math.floor(rig + 0.5);
@@ -231,7 +231,7 @@ export function rigidLimb(rig: Rig): Rig {
 }
 
 /**
- * P11A: how a graded joint is written with no new attribute: a ring vertex's `rig` value is its
+ * How a graded joint is written with no new attribute: a ring vertex's `rig` value is its
  * ring's id plus its share of the bend less a half (kept within `RING_SPAN` of the id, so the id is
  * the value rounded). A plain ring id is a share of a half, as P9E0's single ring was.
  */
@@ -239,11 +239,11 @@ export const RING_SPAN = 0.45;
 export function ringValue(ring: Rig, share: number): Rig {
   return (ring + Math.min(RING_SPAN, Math.max(-RING_SPAN, share - 0.5))) as Rig;
 }
-/** P11A: the middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
+/** The middle of the left palm as the arm hangs (the right is its mirror): where a hand holds a thing. */
 export const PALM_L: V3 = [FIGURE.palmX, FIGURE.palm, 0.0015];
 export const PALM_R: V3 = [-FIGURE.palmX, FIGURE.palm, 0.0015];
 
-/** P11A: a `rig` value's group id, and its share of its joint's bend (0 above a joint, 1 below it). */
+/** A `rig` value's group id, and its share of its joint's bend (0 above a joint, 1 below it). */
 export function rigGroup(value: number): Rig {
   return Math.floor(value + 0.5) as Rig;
 }
@@ -253,7 +253,7 @@ export function ringShare(value: number): number {
   return (g >= RIG.forearmL && g <= RIG.shinR) || g >= RIG.shoeL ? 1 : 0;
 }
 
-/** P11A: a height's share of a joint's bend: 0 at the top of its band, 1 at its foot, eased. */
+/** A height's share of a joint's bend: 0 at the top of its band, 1 at its foot, eased. */
 export function jointShare(j: Joint, y: number): number {
   const u = Math.min(1, Math.max(0, (j.y + j.band - y) / (2 * j.band)));
   return u * u * (3 - 2 * u);
@@ -261,7 +261,7 @@ export function jointShare(j: Joint, y: number): number {
 
 /**
  * P9E0: a `RigBuilder.rigAt` that puts the vertices at a joint (of the groups either side of it) on
- * the joint's rings, so the two parts meet there whatever the bend. P11A: every vertex within the
+ * the joint's rings, so the two parts meet there whatever the bend. Every vertex within the
  * joint's band, with its share of the bend by its height; above the band it is the upper part's and
  * below it the lower's, whichever the face was given.
  */
@@ -282,22 +282,22 @@ export interface Channel {
   hex: number;
   paint?: Paint;
   rig?: Rig;
-  /** C4P: darkens a tinted face (a hem, a cuff) by this factor; fixed faces ignore it. */
+  /** Darkens a tinted face (a hem, a cuff) by this factor; fixed faces ignore it. */
   shade?: number;
-  /** V2C: the surface id (surface.ts) written for the face; 0 (plain) when absent. */
+  /** The surface id (surface.ts) written for the face; 0 (plain) when absent. */
   surface?: number;
-  /** P4F: a fur face whose paint and shade come per vertex from a lathe's tint (soft markings). */
+  /** A fur face whose paint and shade come per vertex from a lathe's tint (soft markings). */
   soft?: boolean;
 }
 
-/** P4F: one ring of a lathed body: height and the two radii (x and z) about the axis. */
+/** One ring of a lathed body: height and the two radii (x and z) about the axis. */
 export interface LatheRow {
   y: number;
   rx: number;
   rz: number;
 }
 
-/** P4F: the fur markings at a vertex: `t` blends the main fur (0) to the light fur (1); `shade` darkens. */
+/** The fur markings at a vertex: `t` blends the main fur (0) to the light fur (1); `shade` darkens. */
 export interface SoftPaint {
   t: number;
   shade?: number;
@@ -312,14 +312,14 @@ export interface LatheOptions {
   rig?: Rig;
   /** Slice 0 sits on +z at phase 0. */
   phase?: number;
-  /** P6G: at the finer make a pole's cap keeps the coarse line (a shoulder's slope) instead of rounding out. */
+  /** At the finer make a pole's cap keeps the coarse line (a shoulder's slope) instead of rounding out. */
   plainCaps?: boolean;
   /** Per vertex radius factor (soft bumps, spines). */
   radial?: (i: number, j: number) => number;
   /** Crisp color regions per face (a vest, a hem): a channel, null to skip the face, undefined for soft fur. */
   face?: (i: number, j: number, ang: number) => Channel | null | undefined;
   /**
-   * P9E: a face cut corner to corner, keeping the half that hangs from its top edge: 1 keeps the
+   * A face cut corner to corner, keeping the half that hangs from its top edge: 1 keeps the
    * half beside the slice before (j - 1), 2 the half beside the slice after (j + 1); 0 the whole
    * face. A hairline that slants from one slice to the next instead of stepping.
    */
@@ -327,20 +327,20 @@ export interface LatheOptions {
   /** Soft fur markings per vertex from its smooth normal and position. */
   tint?: (n: V3, p: V3) => SoftPaint;
   /**
-   * P11A: moves each vertex once it is on its ring (a chest flatter in front than at the sides, a
+   * Moves each vertex once it is on its ring (a chest flatter in front than at the sides, a
    * calf behind the shin's line, a brow over an eye): a sculpt by place, so the finer make follows
    * the same form on its own rings. A pole stays one point (give every point of a ring at a pole the
    * same place).
    */
   warp?: (p: V3, i: number, j: number) => V3;
   /**
-   * P11B: turns a vertex's smooth normal once it is summed (cloth that should light as one piece
+   * Turns a vertex's smooth normal once it is summed (cloth that should light as one piece
    * across two lathes, a crease down a trouser leg). Gets the place and the normal, gives a normal.
    */
   normal?: (p: V3, n: V3) => V3;
 }
 
-/** P6G: one ring of a lofted skin: its middle on the spine and its half sizes to the side and up. */
+/** One ring of a lofted skin: its middle on the spine and its half sizes to the side and up. */
 export interface LoftRing {
   p: V3;
   rx: number;
@@ -367,10 +367,10 @@ function sliceAngle(j: number, seg: number): number {
   return a > Math.PI ? a - Math.PI * 2 : a;
 }
 
-/** P6G: how a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
+/** How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
 export const GROW = { none: 0, near: 1, blink: 2 } as const;
 
-/** P6G: a Catmull-Rom point between b and c (a and d their neighbors) at u. */
+/** A Catmull-Rom point between b and c (a and d their neighbors) at u. */
 function cr(a: number, b: number, c: number, d: number, u: number): number {
   const u2 = u * u;
   const u3 = u2 * u;
@@ -378,7 +378,7 @@ function cr(a: number, b: number, c: number, d: number, u: number): number {
 }
 
 /**
- * P6G: a list of numeric tuples made `k` times finer with a smooth curve through the given ones (the
+ * A list of numeric tuples made `k` times finer with a smooth curve through the given ones (the
  * originals stay in the list, every k-th; no value overshoots the two it lies between). `pole(i)` says an end tuple is a pole whose radii (the
  * indices in `radii`) mirror through it, so a cap comes out round instead of pointed.
  */
@@ -431,32 +431,32 @@ export class RigBuilder {
   private grew = false;
   private surfaceValue = 0;
   /**
-   * P6G: the near level's make: lathes, ellipsoids and tubes added while it is 2 (or 3) come out
+   * The near level's make: lathes, ellipsoids and tubes added while it is 2 (or 3) come out
    * with that many times the rows and slices, on a smooth curve through the coarse ones, so the
    * silhouette and every painted region stay the full level's.
    */
   fine = 1;
-  /** P4F: the rig group for faces whose channel names none (a hat builds on the head). */
+  /** The rig group for faces whose channel names none (a hat builds on the head). */
   baseRig: Rig = RIG.none;
   /** P9E0: while set, each vertex's rig group passes through it (a joint's ring, see `jointRing`). */
   rigAt: ((p: V3, rig: Rig) => Rig) | null = null;
   /** P9E0: when set, the parts below a joint are written as the limb above it (rigid limbs, far folk). */
   rigidJoints = false;
-  /** P4F: scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
+  /** Scales the slices (and rings) of the lathes, ellipsoids and tubes added after it set, for far folk. */
   segScale = 1;
   private paintAt: ((p: V3) => SoftPaint | null) | null = null;
 
   /** While set, vertex normals come from this function (smooth shading) instead of the face. */
   private normalAt: ((p: V3) => V3 | null) | null = null;
 
-  /** V2A: the surface id (surface.ts) written for vertices added after this call; 0 is plain. */
+  /** The surface id (surface.ts) written for vertices added after this call; 0 is plain. */
   surface(id: number): this {
     this.surfaceValue = id;
     return this;
   }
 
   /**
-   * P6G: vertices added after this call are a small detail of the near level that grows out of
+   * Vertices added after this call are a small detail of the near level that grows out of
    * `anchor` as the camera comes in (GROW.near), or an eyelid that lies folded at `anchor` and
    * closes on a blink (GROW.blink); null ends it. A function gives each vertex its own anchor. Written as the `grow` attribute (anchor, mode),
    * which the near resident material reads; a geometry with no such vertex carries no attribute.
@@ -468,7 +468,7 @@ export class RigBuilder {
   }
 
   /**
-   * P11A: moves every vertex added so far (and where each grown detail grows from) through `map`,
+   * Moves every vertex added so far (and where each grown detail grows from) through `map`,
    * given its place and its rig group; the normals follow the map (a stretch tilts them). The refit
    * of the wardrobe onto a new body is one of these (kits/residents.ts).
    */
@@ -506,7 +506,7 @@ export class RigBuilder {
   }
 
   /**
-   * P6G: while set, vertices take their normal from this function (a patch laid on a smooth body
+   * While set, vertices take their normal from this function (a patch laid on a smooth body
    * shades with it, so no seam shows); null goes back to each face's own normal.
    */
   shadeAs(normal: ((p: V3) => V3 | null) | null): this {
@@ -626,7 +626,7 @@ export class RigBuilder {
     return this;
   }
 
-  /** P4F: a floor for the slices of everything added after it is set (rounder hats and hems). */
+  /** A floor for the slices of everything added after it is set (rounder hats and hems). */
   segMin = 0;
 
   private slices(n: number, min = 3, ring = false): number {
@@ -635,7 +635,7 @@ export class RigBuilder {
   }
 
   /**
-   * P4F: a smooth lathed body from rings of elliptical radii (a torso, a head, a limb, a hat). Normals
+   * A smooth lathed body from rings of elliptical radii (a torso, a head, a limb, a hat). Normals
    * are averaged over the faces that share a vertex, so no facet shows; markings come per vertex
    * (`tint`, blended in the shader between the fur tints) and crisp regions per face (`face`).
    */
@@ -760,7 +760,7 @@ export class RigBuilder {
   }
 
   /**
-   * P6G: a smooth low dome sitting on a surface: its middle `c`, the surface's unit normal `n`, a
+   * A smooth low dome sitting on a surface: its middle `c`, the surface's unit normal `n`, a
    * unit direction `u` across it, the half sizes along `u` and across it, and its height along `n`.
    * A bead of an eye, a button, a cheek. `rings` bands from the top to the rim (not scaled by `fine`).
    */
@@ -814,7 +814,7 @@ export class RigBuilder {
   }
 
   /**
-   * P6G: a smooth skin over rings along a spine (an animal's barrel, a neck, a leaf of an ear): each
+   * A smooth skin over rings along a spine (an animal's barrel, a neck, a leaf of an ear): each
    * ring an ellipse about its point, `ry` along the spine's own up and `rx` to the side. The spine
    * lies in a plane (the animal's middle, by default), so `side` is the same for every ring. Slice 0
    * is at the top; a ring with both radii 0 is a pole. Normals, markings and regions as `lathe`.
@@ -922,7 +922,7 @@ export class RigBuilder {
 
   /** An octahedron stretched to radii r: the cheapest rounded nub (8 faces). */
   nub(c: V3, r: V3, ch: Channel): this {
-    // P6G: at the near make a nub is the round thing it stands for (a bobble, a clasp, a knot).
+    // At the near make a nub is the round thing it stands for (a bobble, a clasp, a knot).
     if (this.fine > 1) return this.ellipsoid(c, r, 4, 2, () => ch);
     const px: V3 = [c[0] + r[0], c[1], c[2]];
     const nx: V3 = [c[0] - r[0], c[1], c[2]];
@@ -956,7 +956,7 @@ export class RigBuilder {
    */
   tube(points: V3[], radii: number[], n: number, chs: Channel | ((i: number) => Channel)): this {
     n = this.slices(n) * this.fine;
-    // P6G: a bent or tapering tube takes the finer make along its length too.
+    // A bent or tapering tube takes the finer make along its length too.
     const along = this.fine > 1 && (points.length > 2 || radii.some((r) => r <= 0.0001)) ? this.fine : 1;
     if (along > 1) {
       const fineRows = refine(
@@ -1041,7 +1041,7 @@ export class RigBuilder {
         const pv = paint[v]!;
         if (pv > PAINT.fur && pv < PAINT.furLight)
           tmp.setHex(by[2]!).lerp(mix.setHex(by[3]!), pv - PAINT.fur);
-        // P9E: a still figure wears its switched hair, a rolled sleeve and no waistcoat; a far one's
+        // A still figure wears its switched hair, a rolled sleeve and no waistcoat; a far one's
         // legs are its shirt's cloth a good deal darker.
         else if (pv === PAINT.legsFar) tmp.setHex(by[1]!).multiplyScalar(0.5);
         else if (pv >= PAINT.beard)
@@ -1068,10 +1068,10 @@ export class RigBuilder {
     g.setAttribute('paint', new Float32BufferAttribute(paint, 1));
     g.setAttribute('rig', new Float32BufferAttribute(this.rig, 1));
     g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(this.paint.length), 1));
-    // V1.0: the surface attribute, so rigged pieces merge and batch with kit geometry (geometry.ts).
-    // V2C: each channel's id (0, plain, unless set); V2A: `surface(id)` sets the default for later parts.
+    // The surface attribute, so rigged pieces merge and batch with kit geometry (geometry.ts).
+    // Each channel's id (0, plain, unless set); V2A: `surface(id)` sets the default for later parts.
     g.setAttribute('surface', new Uint8BufferAttribute(Uint8Array.from(this.surfaces), 1));
-    // P6G: the near level's small details (where each grows from, and how).
+    // The near level's small details (where each grows from, and how).
     if (this.grew) g.setAttribute('grow', new Float32BufferAttribute(this.grows, 4));
     g.computeBoundingBox();
     g.computeBoundingSphere();

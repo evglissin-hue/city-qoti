@@ -1,4 +1,4 @@
-// C4B traffic: carts on lanes and streets, congestion, replanning, street rules and street noise
+// Traffic: carts on lanes and streets, congestion, replanning, street rules and street noise
 // (docs/spec/13-ledger.md, Streets and traffic). Carts are put in state by hand (C4C owns the cart
 // shed); the traffic system runs on its own with the other systems switched off where it matters.
 import { content } from '@qoti/content';
@@ -104,43 +104,47 @@ describe('congestion', () => {
 });
 
 describe('no gridlock (property)', () => {
-  it('every cart on a random network reaches its target within twice its free-flow time', () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const rng = rngFromSeed(`traffic-${seed}`);
-      const s = flatWorld();
-      s.settings.mode = 'standard';
-      // A grid of lanes and streets with a few gaps.
-      const lines = 4 + rng.int(4);
-      for (let k = 0; k < lines; k++) {
-        const z = 30 + k * 8;
-        const x = 30 + k * 8;
-        const kind = rng.chance(0.4) ? Road.street : Road.lane;
-        for (let a = 30; a <= 30 + (lines - 1) * 8; a++) {
-          if (rng.chance(0.03)) continue;
-          s.map.road[z * S + a] = kind;
-          s.map.road[a * S + x] = kind;
+  it(
+    'every cart on a random network reaches its target within twice its free-flow time',
+    { tags: ['long'] },
+    () => {
+      for (let seed = 1; seed <= 12; seed++) {
+        const rng = rngFromSeed(`traffic-${seed}`);
+        const s = flatWorld();
+        s.settings.mode = 'standard';
+        // A grid of lanes and streets with a few gaps.
+        const lines = 4 + rng.int(4);
+        for (let k = 0; k < lines; k++) {
+          const z = 30 + k * 8;
+          const x = 30 + k * 8;
+          const kind = rng.chance(0.4) ? Road.street : Road.lane;
+          for (let a = 30; a <= 30 + (lines - 1) * 8; a++) {
+            if (rng.chance(0.03)) continue;
+            s.map.road[z * S + a] = kind;
+            s.map.road[a * S + x] = kind;
+          }
+        }
+        const tiles: number[] = [];
+        for (let i = 0; i < S * S; i++) if (s.map.road[i]) tiles.push(i);
+        const carts: [Cart, number, number][] = [];
+        for (let n = 0; n < 40 + rng.int(80); n++) {
+          const from = tiles[rng.int(tiles.length)]!;
+          const to = tiles[rng.int(tiles.length)]!;
+          const route = cartRoute(s, from, to);
+          if (!route) continue;
+          const c = addCart(s, from);
+          expect(requestCartMove(s, c.id, to)).toBe(from === to ? 'arrived' : 'driving');
+          carts.push([c, to, route.length * 4 * TRAFFIC_SLOWDOWN_MAX + 2]);
+        }
+        const longest = Math.max(...carts.map(([, , t]) => t));
+        for (let t = 0; t <= longest; t++) {
+          drive(s, 1);
+          for (const [c, to, limit] of carts)
+            if (t >= limit) expect(cartAt(s, c.id, to), `seed ${seed}`).toBe(true);
         }
       }
-      const tiles: number[] = [];
-      for (let i = 0; i < S * S; i++) if (s.map.road[i]) tiles.push(i);
-      const carts: [Cart, number, number][] = [];
-      for (let n = 0; n < 40 + rng.int(80); n++) {
-        const from = tiles[rng.int(tiles.length)]!;
-        const to = tiles[rng.int(tiles.length)]!;
-        const route = cartRoute(s, from, to);
-        if (!route) continue;
-        const c = addCart(s, from);
-        expect(requestCartMove(s, c.id, to)).toBe(from === to ? 'arrived' : 'driving');
-        carts.push([c, to, route.length * 4 * TRAFFIC_SLOWDOWN_MAX + 2]);
-      }
-      const longest = Math.max(...carts.map(([, , t]) => t));
-      for (let t = 0; t <= longest; t++) {
-        drive(s, 1);
-        for (const [c, to, limit] of carts)
-          if (t >= limit) expect(cartAt(s, c.id, to), `seed ${seed}`).toBe(true);
-      }
-    }
-  });
+    },
+  );
 });
 
 describe('routes', () => {

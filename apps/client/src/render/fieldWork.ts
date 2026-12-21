@@ -1,4 +1,4 @@
-// P9J: field work by the season (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 10). A farm
+// Field work by the season (docs/build/cycle-p9-people-and-plenty.md, P9J, doing 10). A farm
 // hand at work in their own farm's field (staged out of the farm's door by `render/leisure.ts`, the
 // 'field' doing, since the sim keeps hands indoors at work; or a sim work row standing on the
 // field, `planFieldWork`) does what the season asks of it: sowing in

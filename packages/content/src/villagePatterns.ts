@@ -36,7 +36,7 @@ export const cornerCafe: PatternDef = {
   siteBonus: { charm: 6, radius: 3, category: 'comfort' },
   unlocks: ['cafe-table'],
   hintOrder: 10,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { decor: 'bench', dx: 0, dz: 0 },
     { decor: 'bench', dx: 1, dz: 0 },
@@ -96,7 +96,7 @@ export const villageGreen: PatternDef = {
   siteBonus: { charm: 8, radius: 4, category: 'nature' },
   unlocks: ['maypole'],
   hintOrder: 11,
-  // R1 (R1D): Lay it out.
+  // Lay it out.
   layout: [
     { tree: 'oak', dx: 2, dz: 2 },
     { decor: 'bench', dx: 2, dz: 5 },

@@ -1,4 +1,4 @@
-// C5D: winter wolves, the Hamlet tutorial and bandits offered a home (14-challenge.md).
+// Winter wolves, the Hamlet tutorial and bandits offered a home (14-challenge.md).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
@@ -20,7 +20,7 @@ import { villageFixture } from '../fixtures/village';
 
 const S = MAP_SIZE;
 
-/** A grain farm (R1: a farmstead business) out on its own, far from the Town Hall. */
+/** A grain farm (a farmstead business) out on its own, far from the Town Hall. */
 function outlyingFarm(s: WorldState): number {
   for (let z = 150; z > 20; z -= 3)
     for (let x = 170; x > 20; x -= 3) {

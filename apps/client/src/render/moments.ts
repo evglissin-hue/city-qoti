@@ -1,4 +1,4 @@
-// P5G: moments you can see (docs/build/cycle-p5g-moments.md). Things the sim already tracks, staged
+// Moments you can see (docs/build/cycle-p5g-moments.md). Things the sim already tracks, staged
 // on the map at the right game hour: a wedding walk to the hall, bunting on a house with a new baby,
 // a harvest supper on long tables, the first snow morning with the children out. Pure reads of the
 // shared Mirror (the chronicle's ticks, ids, tiles, the clock) through seeded hashes, so both seats
@@ -899,7 +899,7 @@ export function resetMoments(): void {
   forced = null;
 }
 
-// --- Sound (P7D) -------------------------------------------------------------------------------
+// --- Sound -------------------------------------------------------------------------------
 
 /** The moments' recorded pieces (tracks.ts `moment` kind) and their sounds (`spot` kind). */
 export const MOMENT_MUSIC = {

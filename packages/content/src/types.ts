@@ -9,7 +9,7 @@ import type { DressingRule } from './dressingRules';
 export type ContentLane = 'hearth' | 'ledger' | 'shared';
 
 /**
- * V1.0, reserved for I4 (docs/spec/18-eras.md, Data): the Old Age, the Age of Steam (Town) and the
+ * Reserved for I4 (docs/spec/18-eras.md, Data): the Old Age, the Age of Steam (Town) and the
  * Bright Age (City). Defs list the eras they belong to in `eras`; no data or sim state yet.
  */
 export type Era = 'old' | 'steam' | 'bright';
@@ -39,7 +39,7 @@ export type PlacementRule =
   | { kind: 'fertility'; min: number }
   /** Every footprint tile height lies within the range (0 to 15). TOO_STEEP. */
   | { kind: 'height'; min?: number; max?: number }
-  // R1 (R1.0): the site rules of specialized buildings (docs/spec/10-world-and-building.md, From the
+  // The site rules of specialized buildings (docs/spec/10-world-and-building.md, From the
   // redesign; 13-ledger.md, Land and specialized buildings). R1B checks them in canPlaceBuilding.
   /** At least `trees` mature trees within `within` tiles of the footprint (Forester's Lodge). NEEDS_WOODS. */
   | { kind: 'woods'; trees: number; within: number }
@@ -63,11 +63,11 @@ export interface BuildingDef {
   entrance: [dx: number, dz: number];
   placement?: PlacementRule[];
   cost?: Cost;
-  /** Coins per in-game day [I1]. */
+  /** Coins per in-game day. */
   upkeep?: number;
   art: ArtRef;
-  // I1 additions (C3.0). All optional, so sandbox-only defs stay valid.
-  /** Jobs at this building and who fills them. `tier` [I2]: the tier of the job (default settler). */
+  // I1 additions. All optional, so sandbox-only defs stay valid.
+  /** Jobs at this building and who fills them. `tier`: the tier of the job (default settler). */
   jobs?: { count: number; role: JobRole; tier?: TierName };
   /** Homes: households and residents it holds. */
   housing?: { households: number; residents: number };
@@ -76,7 +76,7 @@ export interface BuildingDef {
   /** Area services: water (well), food outlet (market stall), logistics (storehouse range). */
   coverage?: Coverage[];
   /**
-   * Production methods. R1: a specialized building has at most one (the quarry cuts stone, the
+   * Production methods. A specialized building has at most one (the quarry cuts stone, the
    * Brickworks fires brick); a business runs its trade's method instead (TradeDef.method), so
    * nothing switches methods any more.
    */
@@ -87,11 +87,10 @@ export interface BuildingDef {
   outputBuffer?: number;
   /** Charm sources at the building (well comfort, workshop noise). */
   charm?: CharmSource[];
-  /** Behavior tags: 'workshop', 'smelly', 'outlet', 'storehouse', 'farm', 'builders'. A business also answers to its trade id (R1). */
+  /** Behavior tags: 'workshop', 'smelly', 'outlet', 'storehouse', 'farm', 'builders'. A business also answers to its trade id. */
   tags?: string[];
   /** Which valley modes offer it in the toolbar (default both). */
   modes?: ValleyMode[];
-  // I2 additions (C4.0).
   /** Homes: the population tier it houses (default settler). */
   tier?: TierName;
   /** Grown on lots of this zone; hidden from the build picker unless `handPlaced`. */
@@ -107,25 +106,23 @@ export interface BuildingDef {
     rank?: RankName;
     innovation?: string;
     built?: [def: string, count: number][];
-    /** I3 (C5A): only once a story's reward has unlocked it (hearth.unlocked holds the def id). */
+    /** Only once a story's reward has unlocked it (hearth.unlocked holds the def id). */
     story?: boolean;
-    /** I3 (C5B): renown level needed (the River Dock waits for renown 1). */
+    /** Renown level needed (the River Dock waits for renown 1). */
     renown?: number;
   };
-  // I3 additions (C5.0).
   /** Defense pieces (docs/spec/14-challenge.md, Defenses; C5D fills the numbers). */
   defense?: DefenseDef;
-  /** Module slots for customization phase 2 (C5C): [slot, how many]. */
+  /** Module slots for customization phase 2: [slot, how many]. */
   moduleSlots?: [slot: ModuleSlot, count: number][];
   /**
    * Playtest round seven: the kit draws window boxes on its own unless the player says otherwise
    * (hand-placed homes only), so an unset `custom.windowBoxes` means on, with the charm they bring.
    */
   boxesByDefault?: boolean;
-  // V1 additions (V1.0).
   /** Eras this building belongs to (18-eras.md); absent means every era. Reserved, filled in I4. */
   eras?: Era[];
-  // R1 additions (R1.0). docs/spec/13-ledger.md, Land and specialized buildings.
+  // R1 additions. docs/spec/13-ledger.md, Land and specialized buildings.
   /**
    * A specialized building: hand-placed, tied to the ground by its site rule (`placement`), and
    * shelved apart in the Build picker. The thirteen of 13-ledger.md; content tests check each has a
@@ -142,10 +139,10 @@ export interface BuildingDef {
   enables?: string[];
   /** The families its storage takes (the Granary Food; the Storehouse the other four); all when absent. */
   stores?: GoodFamily[];
-  // R2 additions (R2.0). docs/spec/19-evenings.md, Places.
+  // R2 additions. docs/spec/19-evenings.md, Places.
   /** A host on the evening round: its room and kinds (tavern, Bath House, Market Square, stall, well). */
   host?: HostDef;
-  // R3 additions (R3.0, for R3H: specialized buildings that grow with success).
+  // R3 additions (for R3H: specialized buildings that grow with success).
   /**
    * The levels a specialized building may climb (`Building.level`, 1 to 3), as businesses do: a bigger
    * building with a bigger crew, reach, store or room, never a multiplier (13-ledger.md, Levels).
@@ -155,7 +152,7 @@ export interface BuildingDef {
 }
 
 /**
- * R3 (R3.0): what each level of a specialized building is (`BuildingDef.levels`). Each array holds one
+ * What each level of a specialized building is (`BuildingDef.levels`). Each array holds one
  * entry a level, level 1 first; a field left out keeps the building's own value at every level.
  */
 export interface SpecializedLevelsDef {
@@ -168,7 +165,7 @@ export interface SpecializedLevelsDef {
   /** Businesses it serves in its reach at each level (the Windmill's bakers). */
   capacity?: number[];
   /**
-   * R3H (the master's ruling of 2026-11-22): for `full`, the share of its level's storage, in
+   * The master's ruling of 2026-11-22: for `full`, the share of its level's storage, in
    * percent, a store holds on a good day toward each next level, level 2 first (a third, then half).
    */
   fullShare?: number[];
@@ -181,12 +178,12 @@ export interface SpecializedLevelsDef {
 }
 
 /**
- * R2 (R2.0): what a place is for (docs/spec/19-evenings.md, Places: Kinds). Index order is the sim's
+ * What a place is for (docs/spec/19-evenings.md, Places: Kinds). Index order is the sim's
  * PLACE_KINDS; append-only.
  */
 export type PlaceKind = 'sit' | 'eat' | 'view' | 'play' | 'meet' | 'walk';
 
-/** R2 (R2.0): a building that is a place on the evening round (docs/spec/19-evenings.md, Hosts). */
+/** A building that is a place on the evening round (docs/spec/19-evenings.md, Hosts). */
 export interface HostDef {
   /** Seats (tavern 12, Bath House 8). */
   seats: number;
@@ -212,26 +209,23 @@ export interface DecorDef {
   onRoad?: boolean;
   /** May stand on water tiles. */
   onWater?: boolean;
-  /** Walkers route around it [I1]. */
+  /** Walkers route around it. */
   blocksWalking?: boolean;
   tags: string[];
   art: ArtRef;
-  // I1 additions (C3.0).
   /** Charm sources (bench comfort, lantern light, flowers nature). */
   charm?: CharmSource[];
   /** Coins in standard valleys. */
   cost?: Cost;
   /** Hidden from the toolbar until a pattern (or another unlock) names it in hearth.unlocked. */
   locked?: boolean;
-  // I3 additions (C5.0).
-  /** A temporary festival piece (C5B): removed the morning after unless kept, when keepable. */
+  /** A temporary festival piece: removed the morning after unless kept, when keepable. */
   festival?: { keepable?: boolean };
   /** Raiders crossing it are slowed by this many percent (fence 20, hedge 30; C5D). */
   slows?: number;
-  // V1 additions (V1.0).
   /** Eras this piece belongs to (18-eras.md); absent means every era. Reserved, filled in I4. */
   eras?: Era[];
-  // R2 additions (R2.0). docs/spec/19-evenings.md, Places (every number tunes).
+  // R2 additions. docs/spec/19-evenings.md, Places (every number tunes).
   /** Room for sitters (bench 2, curved bench 3, ring bench 4, cafe table 4); content tests check every seat piece has some. */
   seats?: number;
   /** The seats are for children only (swing, see-saw): grown-ups never take them. */
@@ -240,14 +234,13 @@ export interface DecorDef {
   standing?: number;
   /** A fire: the place it stands in is warm (bonfire, brazier). */
   warm?: true;
-  // R3 additions (R3.0). docs/spec/19-evenings.md, Supplies (every number tunes).
+  // R3 additions. docs/spec/19-evenings.md, Supplies (every number tunes).
   /**
    * What the piece draws on to be at its best, and how it rests without it (lanterns burn candles,
    * fires firewood, cafe tables the outlet beside them, festival cloth fades, fountains want a well).
    * Absent: it needs nothing. From Village rank; in a Hamlet every piece is supplied for nothing.
    */
   supply?: SupplyDef;
-  // P5 additions (P5H).
   /**
    * A locked piece's one line on how to earn it, for the picker (warm and short). Absent: the picker
    * says it from the unlock path (a Pattern Book page, the Charter, a master, a festival).
@@ -256,7 +249,7 @@ export interface DecorDef {
 }
 
 /**
- * R3 (R3.0): how a supplied piece rests without its supply (docs/spec/19-evenings.md, Supplies). It
+ * How a supplied piece rests without its supply (docs/spec/19-evenings.md, Supplies). It
  * stays where it is, costs nothing and loses only this: an unlit lantern its night charm, night draw
  * and deterrence; a cold fire its place's warmth; a bare table what it serves (seats only); faded
  * cloth and a dry fountain half their charm. Index order is the sim's REST_KINDS; append-only.
@@ -264,7 +257,7 @@ export interface DecorDef {
 export type RestKind = 'unlit' | 'cold' | 'bare' | 'faded' | 'dry';
 
 /**
- * R3 (R3.0): how a piece is supplied. Index order is the sim's SUPPLY_KINDS; append-only.
+ * How a piece is supplied. Index order is the sim's SUPPLY_KINDS; append-only.
  * - nightly: `good`, one unit a night for every `per` pieces (lanterns: a candle for every 8);
  * - evening: `qty` of `good` on an evening someone comes to its place, in `seasons` (a fire's firewood);
  * - season: `qty` of `good` when put up, once a season (festival cloth);
@@ -273,7 +266,7 @@ export type RestKind = 'unlit' | 'cold' | 'bare' | 'faded' | 'dry';
  */
 export type SupplyKind = 'nightly' | 'evening' | 'season' | 'outlet' | 'well';
 
-/** R3 (R3.0): a supplied piece's supply (DecorDef.supply). Content validation checks each kind's fields. */
+/** A supplied piece's supply (DecorDef.supply). Content validation checks each kind's fields. */
 export interface SupplyDef {
   kind: SupplyKind;
   /** nightly, evening, season: the good it burns or wears (a content good id). */
@@ -294,32 +287,29 @@ export interface RoadDef {
   id: string;
   name: string;
   lane: ContentLane;
-  /** Value stored in the `road` map layer (1 path, 2 lane, 3 street [I2], 4 avenue [I5]). */
+  /** Value stored in the `road` map layer (1 path, 2 lane, 3 street, 4 avenue). */
   layerValue: number;
   cost?: Cost;
-  // I2 additions (C4.0).
   /** Carts may use it; carts never use paths. */
   carts?: boolean;
   /** Cart passes per hour before carts slow down (lane 30, street 80). */
   capacity?: number;
   /** Rank or innovation needed (streets need Cobbles). */
   requires?: { rank?: RankName; innovation?: string };
-  // I2 additions (C4B).
   /** Charm noise the road itself gives its tile, fading over the next (cobbles and bustle). */
   noise?: number;
-  // V1 additions (V1.0).
   /** Eras this road belongs to (18-eras.md); absent means every era. Reserved, filled in I4. */
   eras?: Era[];
 }
 
-/** P9G: the forest trees' ids (the sim's `TreeSpecies`, which content cannot import, is the same union). */
+/** The forest trees' ids (the sim's `TreeSpecies`, which content cannot import, is the same union). */
 export type TreeId = 'oak' | 'birch' | 'pine' | 'willow' | 'maple' | 'poplar' | 'rowan';
 
-/** P9G: the shape of a tree's mark on the paper map (`worker/endpaperGlyphs.ts` draws each). */
+/** The shape of a tree's mark on the paper map (`worker/endpaperGlyphs.ts` draws each). */
 export type TreeGlyphShape = 'broad' | 'slim' | 'cone' | 'weeping' | 'round' | 'column' | 'small';
 
 /**
- * P9G: where worldgen sets a species (`map/worldgen.ts`): `wood` the classic three, picked by height
+ * Where worldgen sets a species (`map/worldgen.ts`): `wood` the classic three, picked by height
  * as they always were; `waterside` on the fringe trees nearest water; `broadleaf` in place of some
  * of the oaks and birches of the middle heights; `conifer` in place of some of the pines higher up;
  * `planted` never (only the Tree tool and patterns set it).
@@ -333,7 +323,7 @@ export interface TreeDef {
   species: number;
   deciduous: boolean;
   art: ArtRef;
-  // P9G additions: everything the code used to keep in its own "1 oak, 2 birch, 3 pine" lists.
+  // Everything the code used to keep in its own "1 oak, 2 birch, 3 pine" lists.
   /**
    * The crown shader's kind (the `tkind` vertex attribute, `render/treeMaterial.ts`): how its leaves
    * are cut, how it turns in autumn, whether it blossoms or berries, how it sways. 0 oak, 1 evergreen,
@@ -362,7 +352,6 @@ export interface Content {
   decorById: ReadonlyMap<string, DecorDef>;
   roadById: ReadonlyMap<string, RoadDef>;
   treeById: ReadonlyMap<string, TreeDef>;
-  // I1 additions (C3.0).
   /**
    * A good's index in this list is its index in every per-good array. R1 fixed the sixteen goods in
    * the order of docs/spec/13-ledger.md (Goods: families and flavors); append-only from here.
@@ -385,17 +374,15 @@ export interface Content {
   achievementById: ReadonlyMap<string, AchievementDef>;
   chronicle: readonly ChronicleTemplate[];
   chronicleByKind: ReadonlyMap<string, ChronicleTemplate>;
-  // I1 additions (C3B).
   /** Customization swatches by group (docs/spec/17-presentation.md palette names). */
   swatches: readonly SwatchDef[];
-  // I2 additions (C4.0).
   zones: readonly ZoneDef[];
   zoneById: ReadonlyMap<string, ZoneDef>;
   /** Zone def by its `zone` layer value. */
   zoneByValue: ReadonlyMap<number, ZoneDef>;
   baskets: readonly NeedsBasket[];
   basketByTier: ReadonlyMap<string, NeedsBasket>;
-  /** R1 (R1A): favorite flavors by species and trait, sorted by `who` then `good`. */
+  /** Favorite flavors by species and trait, sorted by `who` then `good`. */
   flavorLikes: readonly FlavorLike[];
   neighbors: readonly NeighborDef[];
   neighborById: ReadonlyMap<string, NeighborDef>;
@@ -408,11 +395,9 @@ export interface Content {
   storyById: ReadonlyMap<string, StoryArc>;
   carts: readonly CartDef[];
   cartById: ReadonlyMap<string, CartDef>;
-  // I2 additions (C4B).
   /** District styles grown buildings are drawn in. */
   styles: readonly DistrictStyleDef[];
   styleById: ReadonlyMap<string, DistrictStyleDef>;
-  // I3 additions (C5.0).
   /** In SeasonIndex order. */
   seasons: readonly SeasonDef[];
   weather: readonly WeatherDef[];
@@ -429,30 +414,28 @@ export interface Content {
   threatById: ReadonlyMap<string, ThreatDef>;
   modules: readonly ModuleDef[];
   moduleById: ReadonlyMap<string, ModuleDef>;
-  /** C5C (additive): the six habitats in HABITAT_IDS order, and what scores each. */
+  /** The six habitats in HABITAT_IDS order, and what scores each. */
   habitats: readonly HabitatDef[];
   habitatSources: readonly HabitatSource[];
   commissions: readonly CommissionDef[];
   commissionById: ReadonlyMap<string, CommissionDef>;
   /** In level order, 0 to 5. */
   renown: readonly RenownDef[];
-  /** The first days guide (C5H). */
+  /** The first days guide. */
   guide: GuideDef;
-  /** P1: the ladder homes climb on their own, in order (systems/dressing). */
+  /** The ladder homes climb on their own, in order (systems/dressing). */
   dressing: readonly DressingStep[];
-  /** V3.0: the dressing layer's rules (dressingRules.ts), look data the sim never reads. */
+  /** The dressing layer's rules (dressingRules.ts), look data the sim never reads. */
   dressingRules: readonly DressingRule[];
-  // R1 additions (R1.0).
   /** What a business on a zoned lot can do, alphabetical by id (docs/spec/13-ledger.md, Trades). */
   trades: readonly TradeDef[];
   tradeById: ReadonlyMap<string, TradeDef>;
-  // R2 additions (R2.0).
   /** The evening round's numbers (docs/spec/19-evenings.md), one table so R2X tunes in one file. */
   places: PlacesTuning;
   /** The gaps, in GAP_KINDS order. */
   gaps: readonly GapDef[];
   gapByKind: ReadonlyMap<GapKind, GapDef>;
-  // R3 additions (R3.0). docs/spec/19-evenings.md, Supplies, Masters, The Town Book.
+  // R3 additions. docs/spec/19-evenings.md, Supplies, Masters, The Town Book.
   /** The supplies' numbers (the lamplighter, candles, resting), one table so R3X tunes in one file. */
   supplies: SuppliesTuning;
   /** What each trade's or building's master brings, sorted by `of`. */
@@ -466,27 +449,27 @@ export interface Content {
   specialtyById: ReadonlyMap<string, SpecialtyDef>;
   customs: readonly CustomDef[];
   customById: ReadonlyMap<string, CustomDef>;
-  /** P12E: the anniversaries a mark's memorial can become (kind 'anniversary'), sorted by id; never in `customs`. */
+  /** The anniversaries a mark's memorial can become (kind 'anniversary'), sorted by id; never in `customs`. */
   anniversaries: readonly CustomDef[];
   anniversaryById: ReadonlyMap<string, CustomDef>;
   townBook: TownBookTuning;
   /** The three callings, earned through the Town Book's leanings (no command picks one), sorted by id. */
   callings: readonly CallingDef[];
   callingById: ReadonlyMap<string, CallingDef>;
-  // P7 (P7.0). docs/build/cycle-p7-voice-and-village.md.
-  /** Village projects (P7I), sorted by id. */
+  // P7. docs/build/cycle-p7-voice-and-village.md.
+  /** Village projects, sorted by id. */
   projects: readonly ProjectDef[];
   projectById: ReadonlyMap<string, ProjectDef>;
-  /** The County Show (P7J); null until its content lands. */
+  /** The County Show; null until its content lands. */
   show: ShowDef | null;
-  // P12 (P12H). docs/build/cycle-p12-one-valley.md, P12H.
+  // P12. docs/build/cycle-p12-one-valley.md, P12H.
   /** What a valley can lean to (the sim's LEAN_IDS), sorted by id. */
   leans: readonly LeanDef[];
   leanById: ReadonlyMap<string, LeanDef>;
 }
 
 // ---------------------------------------------------------------------------------------------
-// I1 content types (C3.0). docs/spec/11-residents.md, 12-hearth.md, 13-ledger.md, 15-progression.md
+// I1 content types. docs/spec/11-residents.md, 12-hearth.md, 13-ledger.md, 15-progression.md
 
 export type ValleyMode = 'sandbox' | 'standard';
 
@@ -497,14 +480,14 @@ export type JobRole =
   | 'porter'
   | 'vendor'
   /**
-   * R3 (R3.0): the lamplighter, held at the Town Hall beside its builders (docs/spec/19-evenings.md,
+   * The lamplighter, held at the Town Hall beside its builders (docs/spec/19-evenings.md,
    * Supplies): one job for every `SuppliesTuning.lanternsPerLamplighter` supplied lanterns. No
    * building def carries this role; it names the job in views and the jobs code.
    */
   | 'lamplighter';
 
 /**
- * R1: the five families every good belongs to (docs/spec/13-ledger.md, The five rules, rule 4). The
+ * The five families every good belongs to (docs/spec/13-ledger.md, The five rules, rule 4). The
  * order is GOOD_FAMILIES in the sim: per-family arrays are indexed by it.
  */
 export type GoodFamily = 'food' | 'fuel' | 'materials' | 'wares' | 'treats';
@@ -514,10 +497,10 @@ export interface GoodDef {
   name: string;
   /** Short plural label for tight UI ("veg"). */
   label: string;
-  /** R1: its family. A Food good is eaten (it fills the pantry); a good is a flavor of its family. */
+  /** Its family. A Food good is eaten (it fills the pantry); a good is a flavor of its family. */
   family: GoodFamily;
   /**
-   * R1: from land (true), or made by a workshop from raw goods only (false). A made good is never
+   * From land (true), or made by a workshop from raw goods only (false). A made good is never
    * an input (rule 2; a content test checks every trade and method).
    */
   raw: boolean;
@@ -525,10 +508,10 @@ export interface GoodDef {
   basePrice: number;
   /** Units a porter carries in one trip. */
   carry: number;
-  /** Spoils after this many days [I3]. */
+  /** Spoils after this many days. */
   spoilsDays?: number;
   /**
-   * I3 (C5A): how much of it grows each season (spring, summer, autumn, winter), permille of the
+   * How much of it grows each season (spring, summer, autumn, winter), permille of the
    * gatherer's rate. Absent: the same all year.
    */
   seasons?: [spring: number, summer: number, autumn: number, winter: number];
@@ -540,7 +523,7 @@ export interface GoodDef {
  * How a building turns inputs into outputs. `kind` picks the production logic:
  * craft (inputs to outputs per cycle), gather (outputs from nothing, for example a quarry or fishery),
  * fell (the Forester's Lodge: fells a mature tree in range), plant (plants a sapling in range),
- * farm (a grain farm: tends field tiles). R1: specialized buildings carry one in `methods`, trades
+ * farm (a grain farm: tends field tiles). Specialized buildings carry one in `methods`, trades
  * one in `TradeDef.method`.
  */
 export interface ProductionMethod {
@@ -561,7 +544,7 @@ export interface ProductionMethod {
   heightBonus?: { heightMin: number; percent: number };
 }
 
-// --- Trades (R1.0) ----------------------------------------------------------------------------
+// --- Trades ----------------------------------------------------------------------------
 // docs/spec/13-ledger.md, Zoning and growth (Trades, Choosing a trade, Levels).
 
 /**
@@ -596,7 +579,7 @@ export interface TradeDef {
   /** Trait ids that make a resident keen to keep it (the keeper term: Sweet Tooth bakes). */
   keepers?: string[];
   /**
-   * P12 (P12G): Hearth pieces it makes (decor ids), opened for good into `hearth.unlocked` the first
+   * Hearth pieces it makes (decor ids), opened for good into `hearth.unlocked` the first
    * time a business of the trade reaches level 2, as `MasterDef.unlocks` does. Each costs
    * TRADE_PIECE_GOODS of the trade's good when placed.
    */
@@ -617,7 +600,7 @@ export interface TradeWants {
 
 export interface Coverage {
   /**
-   * I2 (C4C) adds the services: 'social' (tavern), 'health' (herbalist) and 'education' (school,
+   * I2 adds the services: 'social' (tavern), 'health' (herbalist) and 'education' (school,
    * children only).
    */
   kind: 'water' | 'food' | 'logistics' | 'social' | 'health' | 'education';
@@ -648,12 +631,12 @@ export interface Taste {
   within?: number;
   /** Desirability weight, +-10 typical. */
   weight: number;
-  /** C3A addition: the taste counts when the thing is missing ("far from water", "treeless streets"). */
+  /** The taste counts when the thing is missing ("far from water", "treeless streets"). */
   absent?: boolean;
 }
 
 /**
- * One of the seven kinds of folk (P9, owner 2026-12-09: the villagers are people). The ids
+ * One of the seven kinds of folk (owner 2026-12-09: the villagers are people). The ids
  * (badger, fox, ...) and the type's name are historical keys kept for saves and the contracts;
  * players only ever read `name` and `plural` ("Riverfolk", the same word for one or many).
  */
@@ -665,7 +648,7 @@ export interface SpeciesDef {
   dislikes: Taste[];
   /** Species-flavored given names. */
   givenNames: string[];
-  /** C3A addition: inspector bio openers, one picked per resident; {name} is the given name. */
+  /** Inspector bio openers, one picked per resident; {name} is the given name. */
   bios?: string[];
   /** Art parameters for packages/art residents (ears, tail, fur palette ids). */
   art: ArtRef;
@@ -682,14 +665,14 @@ export interface TraitDef {
   befriends?: string[];
   /** Data the sim reads by name, for example { mood: 5, scheduleShift: 2, walkSpeed: 0.8 }. As a list, never iterated by key. */
   effects?: [name: string, value: number][];
-  /** C3A addition: the trait as an adjective for bios ("early-rising"), when the name is a noun. */
+  /** The trait as an adjective for bios ("early-rising"), when the name is a noun. */
   adjective?: string;
-  /** I3 (C5.0): never rolled for a newcomer; given by a story or an event (Reformed). */
+  /** Never rolled for a newcomer; given by a story or an event (Reformed). */
   special?: true;
 }
 
 // --- Condition DSL (wish targets, wish offers, achievements) -------------------------------------
-// A small typed JSON language. The evaluator lives in packages/sim/src/conditions (C3B).
+// A small typed JSON language. The evaluator lives in packages/sim/src/conditions.
 // Places are bound when a wish is made: 'home' is the resident's home, 'work' their workplace.
 
 /** Where a spatial condition is measured from. */
@@ -742,7 +725,7 @@ export type Condition =
     }
   /**
    * Escape hatch to a named predicate in packages/sim/src/conditions/code.ts ('lanternRoute',
-   * 'pathRoute'). I3 (C5.0): `ref` names a content id the predicate reads (a story arc id for
+   * 'pathRoute'). `ref` names a content id the predicate reads (a story arc id for
    * 'storyStep'), since params are numbers.
    */
   | { code: string; params?: [name: string, value: number][]; ref?: string };
@@ -756,20 +739,19 @@ export type CountWhat =
   | 'goodProduced'
   | 'seasonsInSurplus'
   | 'builtTogether'
-  /** Valid pattern sites right now whose members were placed by both seats (C3B). */
+  /** Valid pattern sites right now whose members were placed by both seats. */
   | 'togetherSites'
-  // I2 (C4.0)
   /** Days of food in town stock at the current rate of eating. */
   | 'foodDays'
   /** Residents of the tier named in `ref`. */
   | 'tierResidents'
-  /** Requests between seats fulfilled (R2: and gaps closed, which count where requests did). */
+  /** Requests between seats fulfilled (and gaps closed, which count where requests did). */
   | 'requestsFulfilled'
   /** Distinct goods in stock at market outlets. */
   | 'goodsAtMarket'
   /** Innovations unlocked. */
   | 'innovations'
-  // I2 (C4D): story goals and shared goals.
+  // Story goals and shared goals.
   /** Built buildings whose def id or tag is `ref`. */
   | 'buildings'
   /** Built buildings whose def id or tag is `ref`, within 3 tiles of open water. */
@@ -782,7 +764,6 @@ export type CountWhat =
   | 'plansApproved'
   /** Weddings held. */
   | 'weddings'
-  // I3 (C5.0)
   /** Renown level, 0 to 5. */
   | 'renown'
   /** Best festival stars so far. */
@@ -795,7 +776,6 @@ export type CountWhat =
   | 'raidsHeld'
   /** Winters where nobody was cold. */
   | 'warmWinters'
-  // R1 (R1D)
   /** Businesses standing that grew on a lot (nobody placed them by hand); `ref` a trade id, def id or tag keeps those that answer to it. */
   | 'businesses'
   /** Distinct trades among those businesses; `ref` (a def id or tag, such as 'workshop') keeps only those. */
@@ -804,7 +784,7 @@ export type CountWhat =
   | 'foodFlavors'
   /** Winters with no Food or Fuel imported and nobody hungry or cold. */
   | 'importFreeWinters'
-  // R2 (R2.0); R2C counts them (state.gaps, state.evenings).
+  // R2; R2C counts them (state.gaps, state.evenings).
   /** Gaps closed. */
   | 'gapsClosed'
   /** Gaps closed by the seat that has closed fewest (Mind the Gap: three by each). */
@@ -812,7 +792,7 @@ export type CountWhat =
   /** Fair evenings running with at least half the grown-ups out (R2C's run). */
   | 'eveningsOut'
   /**
-   * R2X: fair evenings with at least half the grown-ups out, counted whole (the Village's evening goal;
+   * Fair evenings with at least half the grown-ups out, counted whole (the Village's evening goal;
    * a thin evening no longer starts it again, as 15-progression.md asks for three, not three running).
    */
   | 'eveningsHalfOut'
@@ -820,7 +800,7 @@ export type CountWhat =
   | 'eveningsAllOut'
   /** Whole seasons in which nobody stood for want of a seat (A Seat for Everyone). */
   | 'seatedSeasons'
-  // R3 (R3.0). Each calls its owner's body: supplies (R3A), masters (R3B), the Town Book (R3C).
+  // R3. Each calls its owner's body: supplies, masters, the Town Book.
   /** Seasons from Village rank in which every lantern was lit every night (The Lamplighter's Round). */
   | 'lampSeasons'
   /** Masters in town now; `ref` a trade id (or a specialized building's def id) keeps that trade's. */
@@ -833,7 +813,7 @@ export type CountWhat =
   | 'pagesTogether'
   /** Callings earned; `ref` a calling id counts 1 once it is earned. */
   | 'callings'
-  // P7 (P7J): the County Show's measures.
+  // The County Show's measures.
   /** Units of Food ever produced; `ref` 'raw' keeps what came from the land, 'made' what a kitchen or workshop made. */
   | 'foodProduced'
   /** Decor pieces standing, not counting linear runs (a fence or verge is many pieces) or unkept festival pieces; `ref` a tag or def id keeps those. */
@@ -863,26 +843,26 @@ export interface WishTemplate {
   thanks: string[];
   /** Relative weight when picking a template. */
   weight?: number;
-  /** Phrases for the Chronicle's weekly digest, with {name} (C3B). "a bench by the river for {name}". */
+  /** Phrases for the Chronicle's weekly digest, with {name}. "a bench by the river for {name}". */
   digest?: string[];
   /**
-   * P7 (P7.0; P7G writes the rules): the seasons it is offered in, 0 spring to 3 winter. Absent: every
+   * P7.0; P7G writes the rules: the seasons it is offered in, 0 spring to 3 winter. Absent: every
    * season. A wish of a seasonal template still open when its last season ends leaves with it.
    */
   seasons?: number[];
   /**
-   * P7 (P7.0; P7G): days the template rests town-wide (no house asks for it) once it is granted, let
+   * P7.0; P7G: days the template rests town-wide (no house asks for it) once it is granted, let
    * go or gone with its season. Absent: one season (DAYS_PER_SEASON).
    */
   rest?: number;
   /**
-   * P7 (P7G): the kind word when a wish of a seasonal template leaves with its season, for the
+   * The kind word when a wish of a seasonal template leaves with its season, for the
    * Chronicle's weekly digest. Each finishes a sentence ("the skating wish went out with the thaw").
    */
   gone?: string[];
 }
 
-// --- P7 content (P7.0): Village projects (P7I) and the County Show (P7J) ------------------------
+// --- Content: Village projects and the County Show ------------------------
 
 /**
  * A Village project (docs/build/cycle-p7i-projects.md): one at a time, started by either seat. Its
@@ -964,17 +944,17 @@ export interface PatternDef {
   siteBonus: { charm: number; radius: number; category?: CharmCategory };
   /** Decor, building or style ids. */
   unlocks: string[];
-  /** Order in which hints are revealed, lowest first (C3B). Content order when absent. */
+  /** Order in which hints are revealed, lowest first. Content order when absent. */
   hintOrder?: number;
   /**
-   * R1 (R1D): the pieces its page's "Lay it out" ghost places as a plan once it is discovered, in
+   * The pieces its page's "Lay it out" ghost places as a plan once it is discovered, in
    * tiles from the anchor (x east, z south) before the ghost is turned. Absent: no layout.
    */
   layout?: PatternPiece[];
 }
 
 /**
- * R1 (R1D): one piece of a pattern's layout. Decor and trees stand at tile centers; a building's
+ * One piece of a pattern's layout. Decor and trees stand at tile centers; a building's
  * dx, dz are its footprint's corner; a run (linear decor) or a road goes from (dx, dz) to (tx, tz).
  */
 export type PatternPiece =
@@ -1003,7 +983,7 @@ export interface ChronicleTemplate {
   notable?: boolean;
 }
 
-// --- Customization (C3B) ----------------------------------------------------------------------
+// --- Customization ----------------------------------------------------------------------
 
 export type SwatchGroup = 'wall' | 'roof' | 'roofMaterial' | 'accent' | 'flowers';
 
@@ -1019,7 +999,7 @@ export interface SwatchDef {
 }
 
 // ---------------------------------------------------------------------------------------------
-// I2 content types (C4.0). docs/spec/11-residents.md (Ages, Story characters), 13-ledger.md
+// I2 content types. docs/spec/11-residents.md (Ages, Story characters), 13-ledger.md
 // (Market, Zoning, Streets, Services, Tiers, Trade), 15-progression.md (Charters, Innovations).
 
 /** Population tier ids (the sim's TierId). Content never imports the sim, so it is repeated here. */
@@ -1029,7 +1009,7 @@ export type TierName = 'settler' | 'craftsfolk' | 'merchant' | 'patron';
 export type RankName = 'hamlet' | 'village' | 'town' | 'marketTown' | 'city';
 
 /**
- * R1: what a tier wants of one family (docs/spec/13-ledger.md, Households: amount and variety).
+ * What a tier wants of one family (docs/spec/13-ledger.md, Households: amount and variety).
  * Any flavor of the family counts; households choose among them by price and liking.
  */
 export interface FamilyWant {
@@ -1045,7 +1025,7 @@ export interface FamilyWant {
 }
 
 /**
- * R1 (R1A): a favorite flavor (docs/spec/13-ledger.md, Households: within a family households choose
+ * A favorite flavor (docs/spec/13-ledger.md, Households: within a family households choose
  * by price and liking). A household with a member of the species or the trait `who` likes `good`
  * `weight` times as much as a plain flavor (which weighs 1).
  */
@@ -1068,7 +1048,7 @@ export interface NeedsBasket {
   /** Savings in coins a household needs before its home upgrades to this tier. */
   savings: number;
   /**
-   * R2 (R2.0): the evenings its grown-ups must average, `PLACES.tierDays` days running (Craftsfolk 50,
+   * The evenings its grown-ups must average, `PLACES.tierDays` days running (Craftsfolk 50,
    * Merchants 65, Patrons 80; docs/spec/19-evenings.md, Good evenings). R2B's tiers read it in place
    * of `charm` and the tavern in `services`; absent asks nothing.
    */
@@ -1088,16 +1068,16 @@ export interface ZoneDef {
   lots: LotDef[];
   /** Overlay tint: a packages/art palette token name. */
   token: string;
-  /** R1: the rank before it may be painted (Shops and Townhouses: Village); open at founding when absent. */
+  /** The rank before it may be painted (Shops and Townhouses: Village); open at founding when absent. */
   requires?: { rank?: RankName };
   /**
-   * R2 (R2F): how frontage on each class of road is cut (13-ledger.md, Lots). A class left out cuts
+   * How frontage on each class of road is cut (13-ledger.md, Lots). A class left out cuts
    * `lots` as C4B did, gaps and all; `street` covers avenues too.
    */
   roads?: { street?: RoadLotsDef; lane?: RoadLotsDef; path?: RoadLotsDef };
 }
 
-/** R2 (R2F): how a zone's frontage along one class of road is cut into lots. */
+/** How a zone's frontage along one class of road is cut into lots. */
 export interface RoadLotsDef {
   /** Lot shapes along this class of road: widths 1 to 3 along it, depths 2 to 4 back from it. */
   lots: LotDef[];
@@ -1134,7 +1114,7 @@ export interface NeighborDef {
   /** Rank needed before it trades (Port Amberly waits for Town). */
   rank?: RankName;
   /**
-   * R1 (R1A): the deals it offers, one a season in turn (docs/spec/13-ledger.md, The carrier and
+   * The deals it offers, one a season in turn (docs/spec/13-ledger.md, The carrier and
    * trade): the carrier buys a family from it (`buy`) or sells a family to it (`sell`) at `percent`
    * of its regional price for the season, when the season plan takes the deal.
    */
@@ -1166,7 +1146,7 @@ export interface CharterGoal {
   measure: {
     what: CountWhat;
     ref?: string;
-    /** R1A: counts nothing until this many Food flavors are on offer (the Village's food goal). */
+    /** Counts nothing until this many Food flavors are on offer (the Village's food goal). */
     flavors?: number;
   };
   target: number;
@@ -1184,7 +1164,7 @@ export interface CharterDef {
   unlocks: string[];
   /** Words for the rank-up moment (Chronicle and letter), with {town}. */
   proclamation: string;
-  /** I3 (C5.0): the trial that seals it (the Village's first winter). */
+  /** The trial that seals it (the Village's first winter). */
   trial?: TrialDef;
 }
 
@@ -1206,7 +1186,7 @@ export interface Reward {
   /** Innovation ids completed outright. */
   innovation?: string[];
   coins?: number;
-  /** I3 (C5.0): renown points (C5B's addRenown). */
+  /** Renown points (C5B's addRenown). */
   renown?: number;
 }
 
@@ -1225,7 +1205,7 @@ export interface StoryStep {
    */
   solo?: { goal: Condition; hint: string };
   /**
-   * P7 (P7H, additive): the step's goal told as parts, one a lane, for arcs written for both players.
+   * The step's goal told as parts, one a lane, for arcs written for both players.
    * `goal` stays the `all` of the parts' goals (a content test holds the two together); the story
    * view carries each part's words and whether it is done, so the Letters panel shows a row and a
    * tick for each. Absent: the step is one goal and one hint.
@@ -1233,7 +1213,7 @@ export interface StoryStep {
   parts?: StoryPart[];
 }
 
-/** One lane's part of a story step (P7H). `either` is a shared piece: whichever seat sets it. */
+/** One lane's part of a story step. `either` is a shared piece: whichever seat sets it. */
 export interface StoryPart {
   lane: 'hearth' | 'ledger' | 'either';
   /** What to do, without the lane's name: "three flower beds within three tiles of an apiary". */
@@ -1252,7 +1232,7 @@ export interface StoryArc {
   steps: StoryStep[];
   finale: Reward & { letter: string };
   /**
-   * R3 (R3B, additive): the trade (or specialized building's def id) the character is a master of by
+   * The trade (or specialized building's def id) the character is a master of by
    * their arc, once the arc is done (its finale given; 11-residents.md, Story characters). A story
    * master counts for Master of the House but not against a trade's one new master a season. Absent:
    * none.
@@ -1272,7 +1252,7 @@ export interface CartDef {
 }
 
 /**
- * A district style for grown buildings (docs/spec/12-hearth.md, District styles). I2 (C4B): the
+ * A district style for grown buildings (docs/spec/12-hearth.md, District styles). The
  * growth pass picks one per lot from the land and the street around it, and new lots follow their
  * neighbors, so a street reads as one place; C4E draws the materials. Hearth assigns styles by
  * hand from I4.
@@ -1287,7 +1267,7 @@ export interface DistrictStyleDef {
 }
 
 // ---------------------------------------------------------------------------------------------
-// I3 content types (C5.0). docs/spec/14-challenge.md (Seasons, Weather and events, Threats,
+// I3 content types. docs/spec/14-challenge.md (Seasons, Weather and events, Threats,
 // Defenses), 12-hearth.md (Festivals, Nature), 13-ledger.md (I3 goods, River Dock, Commissions),
 // 15-progression.md (Renown, trials), 10-world-and-building.md (Customization phase 2).
 // C5.0 seeds ids and names; the owning tracks write the numbers.
@@ -1312,7 +1292,7 @@ export interface SeasonDef {
   festival: string;
 }
 
-/** A daily weather kind with its odds per season and its effects (C5A). */
+/** A daily weather kind with its odds per season and its effects. */
 export interface WeatherDef {
   id: 'clear' | 'cloudy' | 'rain' | 'storm' | 'fog' | 'snow' | 'heat';
   name: string;
@@ -1322,7 +1302,7 @@ export interface WeatherDef {
   effects: [name: string, factor: Permille][];
 }
 
-/** A weather event (C5A): flood, drought, early frost, cold snap, travelling circus. */
+/** A weather event: flood, drought, early frost, cold snap, travelling circus. */
 export interface EventDef {
   id: string;
   name: string;
@@ -1338,11 +1318,11 @@ export interface EventDef {
   effects: [name: string, factor: Permille][];
   /** One line for the season card and the barometer. */
   blurb: string;
-  /** R1 (R1A): may come every year (the closed pass); others never come two of their seasons running. */
+  /** May come every year (the closed pass); others never come two of their seasons running. */
   yearly?: true;
 }
 
-/** A seasonal festival (C5B). */
+/** A seasonal festival. */
 export interface FestivalDef {
   id: string;
   name: string;
@@ -1353,7 +1333,7 @@ export interface FestivalDef {
   pieces: string[];
 }
 
-/** A rotating festival twist (C5B): a secondary goal so no two festivals feel alike. */
+/** A rotating festival twist: a secondary goal so no two festivals feel alike. */
 export interface FestivalTwistDef {
   id: string;
   name: string;
@@ -1363,12 +1343,12 @@ export interface FestivalTwistDef {
   /** What earns the twist bonus. */
   goal?: Condition;
   /**
-   * R3 (R3.0): a custom's twist (docs/spec/19-evenings.md, The Town Book: a custom can be a festival's
+   * A custom's twist (docs/spec/19-evenings.md, The Town Book: a custom can be a festival's
    * twist): offered only once this custom's page is found (a content custom id).
    */
   custom?: string;
   /**
-   * P12E: an anniversary's twist, offered once its page is found (a content anniversary id); it holds
+   * An anniversary's twist, offered once its page is found (a content anniversary id); it holds
    * when the festival's ground covers the mark's memorial.
    */
   anniversary?: string;
@@ -1376,7 +1356,7 @@ export interface FestivalTwistDef {
 
 export type HabitatName = 'pollinator' | 'wetland' | 'hedgerow' | 'woodland' | 'meadow' | 'garden';
 
-/** A Field Guide species (C5C). */
+/** A Field Guide species. */
 export interface WildlifeDef {
   id: string;
   name: string;
@@ -1395,11 +1375,11 @@ export interface WildlifeDef {
   effect?: [name: string, factor: Permille][];
   /** The Field Guide's line. */
   flavor: string;
-  /** C5C (additive): the Field Guide's hint before it is found, in words a player can act on. */
+  /** The Field Guide's hint before it is found, in words a player can act on. */
   hint?: string;
 }
 
-/** A habitat (C5C): its name and what makes it, for the overlay and the Field Guide. */
+/** A habitat: its name and what makes it, for the overlay and the Field Guide. */
 export interface HabitatDef {
   id: HabitatName;
   name: string;
@@ -1407,7 +1387,7 @@ export interface HabitatDef {
 }
 
 /**
- * What adds to a chunk's habitat score (C5C), summed per chunk and capped at 255. `from` says what
+ * What adds to a chunk's habitat score, summed per chunk and capped at 255. `from` says what
  * is counted and `ref` which: a decor or building tag (each piece, in the chunk of its tile or its
  * footprint's center), a module id (each building wearing it), a map terrain name or water name
  * (each tile), a tree stage name ('grown' or 'mature', each tile), a pattern id (each site anchored
@@ -1420,11 +1400,11 @@ export interface HabitatSource {
   points: number;
 }
 
-/** P12F: what a piece on the bank is, for the flood's shelter and its words. */
+/** What a piece on the bank is, for the flood's shelter and its words. */
 export type ShelterKind = 'reeds' | 'pond' | 'hedge' | 'tree';
 
 /**
- * P12F (water meadows): what shelters the bank from a flood, counted per chunk (16 x 16 tiles) on the
+ * Water meadows: what shelters the bank from a flood, counted per chunk (16 x 16 tiles) on the
  * floodplain and its edge: each decor piece carrying a tag `ref`, or each tile of water `ref`.
  */
 export interface ShelterSource {
@@ -1434,14 +1414,14 @@ export interface ShelterSource {
   points: number;
 }
 
-/** P12F: the bank's shelter (content `floodShelter`). */
+/** The bank's shelter (content `floodShelter`). */
 export interface FloodShelterTuning {
   /** A chunk at this much shelter loses nothing to a flood (100). */
   full: number;
   sources: readonly ShelterSource[];
 }
 
-/** A threat (C5D). Raiders are a gang, not a species. */
+/** A threat. Raiders are a gang, not a species. */
 export interface ThreatDef {
   id: string;
   name: string;
@@ -1453,7 +1433,7 @@ export interface ThreatDef {
   carry: number;
 }
 
-/** What a defense piece does (C5D). */
+/** What a defense piece does. */
 export interface DefenseDef {
   hp?: number;
   /** Blocks walking (walls). */
@@ -1469,7 +1449,7 @@ export interface DefenseDef {
 
 export type ModuleSlot = 'roof' | 'front' | 'side' | 'top' | 'wall';
 
-/** A module for customization phase 2 (C5C): porch, dormer, bay window, extra floor, tower... */
+/** A module for customization phase 2: porch, dormer, bay window, extra floor, tower... */
 export interface ModuleDef {
   id: string;
   name: string;
@@ -1480,7 +1460,7 @@ export interface ModuleDef {
 }
 
 /**
- * One rung of the ladder homes climb by themselves (P1, systems/dressing). `custom` steps switch on a
+ * One rung of the ladder homes climb by themselves (systems/dressing). `custom` steps switch on a
  * customization field (`ref`: 'windowBoxes'); `module` steps fit the module `ref` free, in its slot.
  * Steps are tried in order; each needs the door charm (radius 3 average) at `charm` or more, and a town
  * of at least `rank`. `notice` is the gentle line sent when a home takes the step ({family}).
@@ -1494,7 +1474,7 @@ export interface DressingStep {
   notice: string;
 }
 
-/** A commission a neighbor or notable visitor asks for (C5B). */
+/** A commission a neighbor or notable visitor asks for. */
 export interface CommissionDef {
   id: string;
   name: string;
@@ -1506,7 +1486,6 @@ export interface CommissionDef {
   reward: Reward;
   /** Renown level needed before it is offered. */
   renown?: number;
-  // C5B additions.
   /** A notable visitor's name, for asks `from: 'visitor'`. */
   visitor?: string;
   /** A building the town must be able to build before it is offered (a `Condition` ask's subject). */
@@ -1514,14 +1493,14 @@ export interface CommissionDef {
   /** One line for the commission card, in the asker's voice. */
   blurb?: string;
   /**
-   * P12I: offered only while the good it names is asked for by name (its standing at 150 or more:
+   * Offered only while the good it names is asked for by name (its standing at 150 or more:
    * docs/build/cycle-p12-one-valley.md, The trade page). Absent: offered as any ask is.
    */
   askedFor?: true;
 }
 
 /**
- * Festival scoring and rewards (C5B; docs/spec/12-hearth.md, Festivals). The sim and the tests read
+ * Festival scoring and rewards (docs/spec/12-hearth.md, Festivals). The sim and the tests read
  * these numbers rather than pinning them.
  */
 export interface FestivalTuning {
@@ -1560,7 +1539,7 @@ export interface FestivalTuning {
   donation: number;
 }
 
-/** A renown level and what it brings (C5B). */
+/** A renown level and what it brings. */
 export interface RenownDef {
   level: number;
   name: string;
@@ -1577,21 +1556,21 @@ export interface TrialDef {
   blurb: string;
 }
 
-/** A step of the first days guide (C5H). */
+/** A step of the first days guide. */
 export interface GuideStep {
   id: string;
-  /** Whose lane it teaches. P8: whose list the task is on; 'both' is on both. */
+  /** Whose lane it teaches. Whose list the task is on; 'both' is on both. */
   lens: 'hearth' | 'ledger' | 'both';
-  /** P8: the task's name on its list: a few words, something to do. */
+  /** The task's name on its list: a few words, something to do. */
   title?: string;
-  /** P8: the surveyor's note about this task, read from its row (it no longer opens by itself). */
+  /** The surveyor's note about this task, read from its row (it no longer opens by itself). */
   letter: string;
   goal: Condition;
   hint: string;
   point?: GuidePoint;
 }
 
-/** What the guide's arrow points at (C5H): a tool, a panel, an overlay or a place. P8: on Show me. */
+/** What the guide's arrow points at: a tool, a panel, an overlay or a place. On Show me. */
 export interface GuidePoint {
   tool?: string;
   panel?: string;
@@ -1600,18 +1579,18 @@ export interface GuidePoint {
 }
 
 /**
- * The first days guide (C5H): letters from a County surveyor, one step at a time. P8: one welcome
+ * The first days guide: letters from a County surveyor, one step at a time. One welcome
  * letter, then `steps` as two short task lists (the Hearth's and the Ledger's), done in any order.
  */
 export interface GuideDef {
   id: string;
   from: ResidentTemplate;
   steps: GuideStep[];
-  /** P8: the one letter that opens by itself, before the lists ({town}). */
+  /** The one letter that opens by itself, before the lists ({town}). */
   welcome?: string;
-  /** C5H: the last letter, once every step is done ({town}); Pippa Quill is on her way. */
+  /** The last letter, once every step is done ({town}); Pippa Quill is on her way. */
   farewell?: string;
-  /** C5H: the last letter when Pippa Quill already lives in the valley. */
+  /** The last letter when Pippa Quill already lives in the valley. */
   farewellAfterPippa?: string;
   /**
    * The welcome in a solo valley, where one founder keeps both lists ({town}, and {seat} for the
@@ -1625,11 +1604,11 @@ export interface GuideDef {
   salutationSolo?: string;
 }
 
-// --- The evening round (R2.0) -----------------------------------------------------------------
+// --- The evening round -----------------------------------------------------------------
 // docs/spec/19-evenings.md. Every number of its R2 sections lives in `PLACES` (content/places.ts) or
 // the gap table, never in a system, so R2X tunes in one file. All *(tune)*.
 
-/** R2 (R2.0): the evening round's numbers (docs/spec/19-evenings.md, The day in two acts to Gaps). */
+/** The evening round's numbers (docs/spec/19-evenings.md, The day in two acts to Gaps). */
 export interface PlacesTuning {
   // The day in two acts
   /** The evening: from this hour to `homeHour` folk make their round. */
@@ -1740,7 +1719,7 @@ export interface PlacesTuning {
   /** Every this many evening steps past a shop's door count as one more customer for its level (10). */
   stepsPerCustomer: number;
   /**
-   * R3X: units of a market outlet's storage porters keep free of food and Wares until its Treats fill them
+   * Units of a market outlet's storage porters keep free of food and Wares until its Treats fill them
    * (12), so a full pantry never leaves its shelf without a Treat for the round. Absent: 12.
    */
   treatsRoom?: number;
@@ -1763,7 +1742,7 @@ export interface PlacesTuning {
   heartsMax: number;
   /** Tiers ask their grown-ups' average evening (NeedsBasket.evenings) this many days running (3). */
   tierDays: number;
-  /** R2B: a household staying at its tier is forgiven this much under the tier's evenings (10), as charm had its slack. */
+  /** A household staying at its tier is forgiven this much under the tier's evenings (10), as charm had its slack. */
   eveningsSlack: number;
   // Places remembered
   /** A place the pass no longer finds keeps its row this many days (6). */
@@ -1784,27 +1763,27 @@ export interface PlacesTuning {
   /** A place with room only later in the evening scores this much less for every hour they would wait at home first (2). */
   waitPerHour: number;
   /**
-   * R2X: newcomers follow good evenings. A town of this many households or more builds homes for
+   * Newcomers follow good evenings. A town of this many households or more builds homes for
    * newcomers only as fast as its recent fair evenings send folk out (optional: absent, homes come
    * at the jobs' pace).
    */
   growthFreeHouseholds?: number;
   /**
-   * R2X: the share of grown-ups out on recent fair evenings, percent, at which homes come at the jobs'
+   * The share of grown-ups out on recent fair evenings, percent, at which homes come at the jobs'
    * full pace. 0 switches the evenings term off.
    */
   growthFullOutPercent?: number;
-  /** R2X: homes the open jobs always get waiting at once, however quiet the evenings (the jobs keep filling). */
+  /** Homes the open jobs always get waiting at once, however quiet the evenings (the jobs keep filling). */
   growthBareHomes?: number;
 }
 
-/** R2 (R2.0): the gaps (docs/spec/19-evenings.md, Gaps). Index order is the sim's GAP_KINDS; append-only. */
+/** The gaps (docs/spec/19-evenings.md, Gaps). Index order is the sim's GAP_KINDS; append-only. */
 export type GapKind = 'nothingToSell' | 'nobodyPasses' | 'nowhereToGo' | 'shortOfSupplies' | 'darkDoor';
 
-/** R2 (R2.0): a gap's rule and words (content/gaps.ts; R2C writes the words and opens them). */
+/** A gap's rule and words (content/gaps.ts; R2C writes the words and opens them). */
 export interface GapDef {
   kind: GapKind;
-  /** The iteration that builds it: R3's row is in the table but never opens before R3. P12 (P12B, additive): the dark door. */
+  /** The iteration that builds it: R3's row is in the table but never opens before R3. P12 (additive): the dark door. */
   from: 'R2' | 'R3' | 'P12';
   /** Whose work usually closes it (the feed's ink): the Ledger's outlet, the Hearth's place. */
   lane: 'hearth' | 'ledger';
@@ -1818,16 +1797,16 @@ export interface GapDef {
   /** What would close it, in words. */
   closes: string;
   /**
-   * R2 (R2C, additive): the evening edition's line when it closes, crediting the seats who closed
+   * The evening edition's line when it closes, crediting the seats who closed
    * it ({closers}, "Kat" or "Kat and Sam"); placeholders as `text`. Absent: the edition says it plainly.
    */
   closed?: string;
-  /** R2 (R2C, additive): the closing line when nobody is credited (the place was credited this season). */
+  /** The closing line when nobody is credited (the place was credited this season). */
   closedQuiet?: string;
 }
 
 /**
- * R2 (R2A): the words and numbers behind generated street names (`packages/sim/src/systems/places/streets.ts`).
+ * The words and numbers behind generated street names (`packages/sim/src/systems/places/streets.ts`).
  * A name is a word and a suffix ("Mill Lane"); the sim holds no words.
  */
 export interface StreetNamesTuning {
@@ -1868,7 +1847,7 @@ export interface StreetNamesTuning {
   rowSuffix: string;
 }
 
-/** R2A: the phrase templates for place names and what a place still wants (content/placeWords.ts). */
+/** The phrase templates for place names and what a place still wants (content/placeWords.ts). */
 export interface PlaceWords {
   /** "by the Underbank cottage" ({family} {home}). */
   byFamily: string;
@@ -1899,15 +1878,15 @@ export interface PlaceWords {
   wantSeats: string;
   wantLantern: string;
   wantBrazier: string;
-  /** R3X: a place whose fire stands cold (no firewood tonight). */
+  /** A place whose fire stands cold (no firewood tonight). */
   wantFirewood?: string;
 }
 
 // ---------------------------------------------------------------------------------------------
-// R3 content types (R3.0). docs/spec/19-evenings.md, Supplies, Masters, The Town Book;
+// R3 content types. docs/spec/19-evenings.md, Supplies, Masters, The Town Book;
 // docs/spec/15-progression.md, Callings. Every number is *(tune)* and lives here, never in a system.
 
-/** R3: the supplies' numbers (content/supplies.ts, `SUPPLIES`). */
+/** The supplies' numbers (content/supplies.ts, `SUPPLIES`). */
 export interface SuppliesTuning {
   /** Pieces draw on the town's goods from this rank; below it every piece is supplied for nothing (village). */
   fromRank: RankName;
@@ -1928,18 +1907,18 @@ export interface SuppliesTuning {
   /** A faded or dry piece keeps this percent of its charm (50). */
   restCharmPercent: number;
   /**
-   * R3A (additive): ticks a tile the lamplighter's walk is reckoned at when the settling gives each
+   * Ticks a tile the lamplighter's walk is reckoned at when the settling gives each
    * lamp its reach tick, from where he stands at the settling; a lamp he cannot reach before
    * `litHour` comes on then with the rest. Absent reads 5.
    */
   walkTicks?: number;
   /**
-   * R3A (additive): how often a kind of piece wants its good, for the fourth gap's words ("6 candles
+   * How often a kind of piece wants its good, for the fourth gap's words ("6 candles
    * a night"): nightly, evening and season kinds.
    */
   gapWhen?: { nightly: string; evening: string; season: string };
   /**
-   * R3X (additive): the County's crate at the Charter. The day the town is made a Village the County
+   * The County's crate at the Charter. The day the town is made a Village the County
    * sends candles for this many nights of the lanterns then standing (7), so the reward is not a cliff.
    * Absent: no crate.
    */
@@ -1947,7 +1926,7 @@ export interface SuppliesTuning {
 }
 
 /**
- * R3: what a master brings (docs/spec/19-evenings.md, Masters; content/masters.ts, `MASTERS`). One
+ * What a master brings (docs/spec/19-evenings.md, Masters; content/masters.ts, `MASTERS`). One
  * row for each trade and each specialized building that has masters.
  */
 export interface MasterDef {
@@ -1972,7 +1951,7 @@ export interface MasterDef {
   room?: string;
 }
 
-/** R3: masters' numbers (content/masters.ts, `MASTERY`). */
+/** Masters' numbers (content/masters.ts, `MASTERY`). */
 export interface MasteryTuning {
   /** Hearts a resident needs (4)... */
   hearts: number;
@@ -1988,17 +1967,17 @@ export interface MasteryTuning {
   /** A business keeps its level this many days after its last master leaves or retires (6), then slides. */
   graceDays: number;
   /**
-   * R3X (additive): units of a master's good the town keeps before the carrier sells the rest
+   * Units of a master's good the town keeps before the carrier sells the rest
    * (8; the carrier also keeps twice what households bought of it yesterday). Absent reads 8.
    */
   exportKeep?: number;
 }
 
-/** R3: what a Town Book page leans to; three of one leaning earn that calling. Index order is the sim's LEANINGS. */
+/** What a Town Book page leans to; three of one leaning earn that calling. Index order is the sim's LEANINGS. */
 export type Leaning = 'industry' | 'gardens' | 'pilgrimage';
 
 /**
- * R3: a specialty's pair (docs/spec/19-evenings.md, The Town Book): a Treat sold at a place of this
+ * A specialty's pair (docs/spec/19-evenings.md, The Town Book): a Treat sold at a place of this
  * pattern to `TownBookTuning.specialtyCustomers` customers on `specialtyEvenings` evenings of a season.
  */
 export interface SpecialtyDef {
@@ -2017,7 +1996,7 @@ export interface SpecialtyDef {
 }
 
 /**
- * R3: a custom (docs/spec/19-evenings.md, The Town Book): a habit the town falls into. `day`: the same
+ * A custom (docs/spec/19-evenings.md, The Town Book): a habit the town falls into. `day`: the same
  * place drawing `customVisitors`+ on the same day of the season, `customSeasons` seasons running.
  * `supply`: a place's pieces of `supply` kind kept every night of a season ("the Lantern Round").
  */
@@ -2035,7 +2014,7 @@ export interface CustomDef {
   host?: string;
   /** supply: which supply was kept. */
   supply?: SupplyKind;
-  /** anniversary (P12E): the trouble whose mark it remembers (the sim's MarkKind). */
+  /** anniversary: the trouble whose mark it remembers (the sim's MarkKind). */
   mark?: 'flood' | 'raid' | 'wolves';
   /** Its name ("Market Night"); {place} and {day} are filled by the sim. */
   name: string;
@@ -2044,7 +2023,7 @@ export interface CustomDef {
   hint: string;
 }
 
-/** R3: the Town Book's numbers (content/townBook.ts, `TOWN_BOOK`). */
+/** The Town Book's numbers (content/townBook.ts, `TOWN_BOOK`). */
 export interface TownBookTuning {
   /** A specialty: this many customers (10) on this many evenings of a season (4); then it adds `specialtyDraw` (5) to the place's draw. */
   specialtyCustomers: number;
@@ -2065,7 +2044,7 @@ export interface TownBookTuning {
 }
 
 /**
- * R3: a calling, earned when `TownBookTuning.pagesForCalling` pages of its leaning are found
+ * A calling, earned when `TownBookTuning.pagesForCalling` pages of its leaning are found
  * (docs/spec/15-progression.md, Callings). P1's three, ids unchanged; no command picks one.
  */
 export interface CallingDef {
@@ -2092,10 +2071,10 @@ export interface CallingDef {
 }
 
 // ---------------------------------------------------------------------------------------------
-// P12 (P12H): a valley with a lean, picked. docs/build/cycle-p12-one-valley.md, P12H.
+// A valley with a lean, picked. docs/build/cycle-p12-one-valley.md, P12H.
 
 /**
- * P12H: what the generator turns up for a lean (every number tunes). Absent fields leave the
+ * What the generator turns up for a lean (every number tunes). Absent fields leave the
  * generator as it is for a valley with no lean.
  */
 export interface LeanWorldgen {
@@ -2121,7 +2100,7 @@ export interface LeanWorldgen {
   shrineSpring?: number;
 }
 
-/** P12H: a lean's landmark: one piece the valley is founded with, and the day visitors it draws. */
+/** A lean's landmark: one piece the valley is founded with, and the day visitors it draws. */
 export interface LeanLandmark {
   /** The decor piece (a locked decor id tagged 'landmark'; nobody places, moves or removes it). */
   decor: string;
@@ -2131,7 +2110,7 @@ export interface LeanLandmark {
   visitorsLine: string;
 }
 
-/** P12H: one lean: an abundance and an invitation, never a lock. */
+/** One lean: an abundance and an invitation, never a lock. */
 export interface LeanDef {
   /** A sim LeanId. */
   id: string;

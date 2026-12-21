@@ -1,4 +1,4 @@
-// The masters system (R3B; docs/spec/19-evenings.md, Masters). Daily at 23:45, after the levels pass
+// The masters system (docs/spec/19-evenings.md, Masters). Daily at 23:45, after the levels pass
 // (23:30), in this order: (a) working days by trade (`Resident.craft`), counted from the crews;
 // (b) story characters, masters by their arcs (once the arc is done); (c) new masters by the rule, one a trade a season,
 // chosen by days and then id (no dice); (d) `Building.masterId` kept in step with the crews.

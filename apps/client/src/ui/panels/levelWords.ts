@@ -34,7 +34,7 @@ export function piecesWord(id: string): string {
 }
 
 /**
- * P12G: what level 2 brings a trade that makes Hearth pieces, while they are still to be opened:
+ * What level 2 brings a trade that makes Hearth pieces, while they are still to be opened:
  * "At level 2: settles for the Hearth." Null when the trade makes none, or all are open (`unlocked`,
  * the town view's list; absent counts nothing open).
  */
@@ -46,7 +46,7 @@ export function piecesPromise(trade: TradeDef, unlocked?: readonly string[]): st
 
 /**
  * One or two short sentences on a business's climb: the days so far, what a good day is, and the
- * room it wants. Null when the trade is unknown. Numbers come from the sim's own constants. P12G: a
+ * room it wants. Null when the trade is unknown. Numbers come from the sim's own constants. A
  * trade that makes Hearth pieces says so on its road to level 2, until they are open (`unlocked`).
  */
 export function nextLevelLine(
@@ -66,7 +66,7 @@ function climbLine(
 ): string | null {
   if (!trade) return null;
   const { level, levelDays } = view;
-  // R3X: a level 3 whose master has gone keeps its level a few days, then slides (R3B's grace); the
+  // A level 3 whose master has gone keeps its level a few days, then slides (R3B's grace); the
   // inspector said "the top of its trade" through it.
   if (level >= 3 && view.graceDays !== undefined && !view.masterId) {
     const d = view.graceDays;
@@ -77,7 +77,7 @@ function climbLine(
     return `A poor day: ${left} more in a row and it shrinks to level ${level - 1}.`;
   }
   if (level >= 3) return 'Level 3, the top of its trade.';
-  // R3B: level 3 is held by a master of the trade on the crew; a trade whose masters bring no
+  // Level 3 is held by a master of the trade on the crew; a trade whose masters bring no
   // level 3 tops out at 2.
   const masterLifts = content.masterByOf.get(trade.id)?.level3 === true;
   if (level >= 2 && !masterLifts) return 'Level 2, the top of its trade.';
@@ -91,7 +91,7 @@ function climbLine(
   } else {
     good = `A good day brings ${plural(SHOP_CUSTOMERS[level - 1]!, 'customer', 'customers')}`;
   }
-  // R3X: a master already on the crew is said as met, not asked for.
+  // A master already on the crew is said as met, not asked for.
   const keeper =
     to >= 3
       ? view.masterId

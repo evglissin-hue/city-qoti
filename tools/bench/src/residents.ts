@@ -26,7 +26,7 @@ import {
 export const RESIDENT_BUDGET = { hamletTickMs: 0.5, townTickMs: 4, townWorstMs: 12 };
 
 const SPECIES = ['rabbit', 'badger', 'otter', 'fox', 'mouse', 'hedgehog', 'squirrel'];
-/** R1: specialized buildings, and businesses as [def, trade] (a workshop baking, another weaving). */
+/** Specialized buildings, and businesses as [def, trade] (a workshop baking, another weaving). */
 export const WORKPLACES: readonly (readonly [def: string, trade?: string])[] = [
   ['workshop', 'baker'],
   ['workshop', 'weaver'],

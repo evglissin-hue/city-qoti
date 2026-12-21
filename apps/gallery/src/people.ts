@@ -1,4 +1,4 @@
-// P9E: the people sheet (?scene=people): villagers drawn as the game draws them, a body with a head
+// The people sheet (?scene=people): villagers drawn as the game draws them, a body with a head
 // of hair on its neck and the clothes on top, each a one-instance InstancedMesh with the game's
 // per-instance attributes. Twelve people in a row show the range: the three stages of life, the
 // builds, the skin tones and hair, and the seven folk's neckerchiefs; `&cast=families` shows four
@@ -82,7 +82,7 @@ function one(
   flagB = false,
   /** The second tint already packed (a far figure's hair and legs), instead of `tintB`. */
   packedB?: number,
-  /** P11A: for what rides the head: its scale about the neck and a hat's about its seat, packed (`packScale`). */
+  /** For what rides the head: its scale about the neck and a hat's about its seat, packed (`packScale`). */
   headPack = 0,
   hatPack = 0,
 ): InstancedMesh {
@@ -122,7 +122,7 @@ export function makePerson(
   const unit = new Matrix4();
   const cloth = new Color(look.cloth);
   const hat = hatMatrix(look);
-  // P11A: the spine carries a head by the scale its matrix gives it (`iFur.z`, `.w`).
+  // The spine carries a head by the scale its matrix gives it (`iFur.z`, `.w`).
   const headPack = packScale(look.headScale);
   const hatPack = packScale(look.hatScale);
   if (detail === 'simple' || detail === 'dot') {
@@ -389,7 +389,7 @@ export interface PeopleSheet {
   text: string;
 }
 
-/** P11A: the rig sheet's poses, degrees: the elbows' and the knees' flex, the spine's bow and twist. */
+/** The rig sheet's poses, degrees: the elbows' and the knees' flex, the spine's bow and twist. */
 const RIG_SHEET: readonly (readonly [elbow: number, knee: number, bow: number, twist: number])[] = [
   [0, 0, 0, 0],
   [45, 45, 0, 0],
@@ -404,7 +404,7 @@ export function buildPeople(
   q: URLSearchParams,
   material: Material,
   nearMaterial: Material,
-  /** P11A: a material of its own with the joints and the spine set by hand (radians), for `&sheet=rig`. */
+  /** A material of its own with the joints and the spine set by hand (radians), for `&sheet=rig`. */
   posed?: (near: boolean, pose: readonly [number, number, number, number]) => Material,
 ): PeopleSheet {
   const level = (q.get('level') ?? 'full') as ResidentDetail;

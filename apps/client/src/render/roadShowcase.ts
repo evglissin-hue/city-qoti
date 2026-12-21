@@ -1,4 +1,4 @@
-// Debug only (C4P): a hill of roads for art review, in this client's Mirror only (the sim never sees
+// Debug only: a hill of roads for art review, in this client's Mirror only (the sim never sees
 // any of it). A cone four levels high with a straight path and a zigzag path climbing it on stairs,
 // a lane that climbs it as a ramp, a lane ring round its foot that the paths join, a cobbled street
 // leading off the ring, and worn ground beside the paths.

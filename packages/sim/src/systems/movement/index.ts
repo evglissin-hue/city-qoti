@@ -3,7 +3,7 @@
 // x0.8. Progress is 0 to 255 toward path[step] and moves in even steps, so a tile of T ticks takes
 // exactly T ticks (road 51 or 52 a tick, never a tick too fast or slow). A step onto a tile that has since become blocked replans the walk; when no
 // path is left the resident stops and is marked stuck for the schedule to deal with.
-// I2 (C4B): every step onto open ground wears a desire path in (systems/traffic/wear).
+// Every step onto open ground wears a desire path in (systems/traffic/wear).
 import { content } from '@qoti/content';
 import { FOOTFALL_HALVE_HOUR, FOOTFALL_MAX, ResidentFlags, TICKS_PER_HOUR } from '../../constants';
 import type { Resident, System, TickCtx, WorldState } from '../../contracts';
@@ -87,7 +87,7 @@ export const movement: System = {
         continue;
       }
       const next = m.path[m.step]!;
-      // I3 (C5.0): snow and the like slow the step through the walk hook.
+      // Snow and the like slow the step through the walk hook.
       const p = walkPermille(state, { kind: 'resident', id: r.id }, next);
       const pct = p === 1000 ? walkFactor(r) : (walkFactor(r) * p) / 1000;
       m.progress = advance(m.progress, tileTicks(grid.ticks[next]!, pct));

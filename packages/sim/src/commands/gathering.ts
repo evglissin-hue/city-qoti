@@ -1,4 +1,4 @@
-// Gatherings (P9I; docs/build/cycle-p9-people-and-plenty.md, P9I): `gathering.host` sets out a
+// Gatherings (docs/build/cycle-p9-people-and-plenty.md, P9I): `gathering.host` sets out a
 // picnic or a tea party on the three by three tiles of open ground round (x, z) (the festival site's
 // open-ground rule: no water, building or tree), for today when it is set before its hour, else for
 // tomorrow. Refused: not open ground (or another gathering's ground); one of that kind already set

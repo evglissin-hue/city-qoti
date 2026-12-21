@@ -17,7 +17,7 @@ function glows(g: BufferGeometry): boolean {
 }
 
 /**
- * V2X: the least thinning step orchard trees show with the season. P4E: 0, the fruit trees follow
+ * The least thinning step orchard trees show with the season. 0, the fruit trees follow
  * the forest through autumn and have a bare look (boughs and twigs, no crown) in winter; it was 1
  * while a thinned crown uncovered a faceted core.
  */
@@ -40,7 +40,7 @@ function triangles(g: BufferGeometry): number {
 }
 
 /**
- * V2X: whether a def has a far level of its own (V1B's fruit trees, V2C's dozen commonest pieces):
+ * Whether a def has a far level of its own (V1B's fruit trees, V2C's dozen commonest pieces):
  * a far build lighter than the near one. Those stay in view at their far level beyond the decor
  * distance, so a town seen from afar keeps its orchards, planters and benches (a few dozen
  * triangles each); small props without one still shrink away there.
@@ -70,10 +70,10 @@ function decorKind(
   return { high, low, small, height: Math.max(0.5, top) };
 }
 
-// --- R3F: resting pieces and the town's lamps ---------------------------------------------------
+// --- Resting pieces and the town's lamps ---------------------------------------------------
 
 /**
- * R3F: how a supplied piece is drawn: as itself (null), resting (`19-evenings.md`, Supplies: a cold
+ * How a supplied piece is drawn: as itself (null), resting (`19-evenings.md`, Supplies: a cold
  * fire, a bare table, faded cloth, a dry basin, an unlit lamp), or, for a lamp the town lights and
  * not resting, with its glass unlit (`off`): the lights layer lights it as the lamplighter reaches
  * it, so the lamp's own geometry never changes through the evening.
@@ -96,7 +96,7 @@ export function decorKey(defId: string, look: DecorLook): string {
 }
 
 /**
- * P8G: the field key of a piece standing at (fx, fz): a flower piece with several looks is its own
+ * The field key of a piece standing at (fx, fz): a flower piece with several looks is its own
  * batch per look (`def~v2`), so a drift of twenty is four draws, not one stamped copy. A piece with
  * one look keeps the plain key.
  */
@@ -142,9 +142,9 @@ function lookKind(defId: string, look: Exclude<DecorLook, null>): FieldKind {
 }
 
 /**
- * Decor: one instanced mesh per def and level, filled from the chunks in view (V1D, lod.ts). Within
+ * Decor: one instanced mesh per def and level, filled from the chunks in view (lod.ts). Within
  * the preset's decor distance a piece draws at full detail, beyond it at its far level. Small props
- * shrink away there unless they have a far level of their own (V2X: orchards, planters, benches and
+ * shrink away there unless they have a far level of their own (orchards, planters, benches and
  * the rest of V2C's dozen) or glow (lanterns).
  */
 export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
@@ -152,7 +152,7 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
   let field: InstanceField | null = null;
   let ctx: LayerContext | null = null;
   /**
-   * V2X: each orchard def's near geometry by thinning step, and the step on screen. R3X: and by the
+   * Each orchard def's near geometry by thinning step, and the step on screen. And by the
    * cherry's look (each look and step built once and kept), the look on screen.
    */
   const fruit = new Map<string, Map<CherryLook, StepCache<BufferGeometry>>>();
@@ -166,7 +166,7 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     if (!cache) byLook.set(leaf, (cache = new StepCache((t) => decorGeometry(def, 'high', t, leaf))));
     return cache;
   };
-  /** R3F: the rests the field was last built with, as a key, to rebuild on a change only. */
+  /** The rests the field was last built with, as a key, to rebuild on a change only. */
   let restKey = '';
   let seenView: SuppliesView | null | undefined;
   const keyOf = (rests: Map<EntityId, RestKind>): string =>
@@ -215,17 +215,17 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     },
     frame() {
       if (!field || !ctx?.env) return false;
-      // R3F: a new supplies view (the settling, a priority, a well built) rebuilds the field only
+      // A new supplies view (the settling, a priority, a well built) rebuilds the field only
       // when the rests differ, so the lamps' nightly updates cost nothing here.
       if (ctx.mirror.supplies.value !== seenView) {
         seenView = ctx.mirror.supplies.value;
         if (keyOf(restsOf(seenView)) !== restKey) rebuild();
       }
       field.setDetail(ctx.env.detailDistance);
-      // V2X: the orchard's thinning, a static-layer event that happens when the step changes.
+      // The orchard's thinning, a static-layer event that happens when the step changes.
       const step = fruitStep(ctx.env.shown.season, ctx.env.shown.day, floor);
       let swapped = false;
-      // R3X: the ornamental cherry's look (blossom, leaf, turned) swaps both levels, by day.
+      // The ornamental cherry's look (blossom, leaf, turned) swaps both levels, by day.
       const look = cherryLook(ctx.env.shown.season, ctx.env.shown.day);
       if (step !== onScreen || look !== onLook) {
         onScreen = step;

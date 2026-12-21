@@ -45,10 +45,11 @@ import {
   setFreeCamera,
   STREET_DETAIL_CUT,
   streetShare,
+  type CameraView,
 } from '../input/camera';
 import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
 
-/** P7F: the agent frame's gaits that count as on the move, for the walk. */
+/** The agent frame's gaits that count as on the move, for the walk. */
 const WALK_ANIMS: ReadonlySet<number> = new Set([
   AgentAnim.walk,
   AgentAnim.carry,
@@ -136,7 +137,7 @@ import { shadowContentDue, StaticRevisions } from './statics';
 
 export type { Quality } from './quality';
 
-/** V4X: where a developed capture's sample sun fits its shadow frustum (`drawSample`'s `fit`). */
+/** Where a developed capture's sample sun fits its shadow frustum (`drawSample`'s `fit`). */
 interface CaptureFit {
   center: Vector3;
   half: number;
@@ -151,35 +152,35 @@ export interface RenderStats {
   /** Pixel ratio the frame is drawn at, after dynamic resolution. */
   pixelRatio: number;
   /**
-   * V1.0: GPU time per drawn frame in ms (an average of the last 30), from
+   * GPU time per drawn frame in ms (an average of the last 30), from
    * `EXT_disjoint_timer_query_webgl2`; null where the browser has no GPU timer.
    */
   gpuMs: number | null;
   /**
-   * V1.0: what the last frame drew: `moving` (the whole scene), `still` (the static layers into the
-   * still-frame cache, then as idle) or `idle` (the cache plus the moving layers). V4: `sample` (a
+   * What the last frame drew: `moving` (the whole scene), `still` (the static layers into the
+   * still-frame cache, then as idle) or `idle` (the cache plus the moving layers). `sample` (a
    * sample of the developing picture folded into the cache, then as idle; none until V4A).
    */
   mode: 'moving' | 'still' | 'idle' | 'sample';
-  /** V1D: sun shadow map renders so far (cached shadows; the `?debug` overlay counts them). */
+  /** Sun shadow map renders so far (cached shadows; the `?debug` overlay counts them). */
   shadowRenders: number;
-  /** V1D: still frames drawn so far (the still-frame cache drawn again). */
+  /** Still frames drawn so far (the still-frame cache drawn again). */
   stillRenders: number;
-  /** V1D: the engine drawing; always `lean` since V1X retired the classic chain. */
+  /** The engine drawing; always `lean` since V1X retired the classic chain. */
   engine: Engine;
-  /** V1D: frames drawn so far (perf runs count modes per drawn frame). */
+  /** Frames drawn so far (perf runs count modes per drawn frame). */
   drawn: number;
   /**
-   * V4: samples folded into the still frame on screen (0 while moving, and 0 everywhere until V4A),
+   * Samples folded into the still frame on screen (0 while moving, and 0 everywhere until V4A),
    * and the samples this rest develops to (`refineGoal`); settled once they are equal.
    */
   samples: number;
   sampleGoal: number;
-  /** V4: why the last still frame was drawn (cache.ts `StillChange`), or null before the first. */
+  /** Why the last still frame was drawn (cache.ts `StillChange`), or null before the first. */
   stillChange: StillChange | null;
 }
 
-/** V1D: the engine drawing. V1X retired the classic chain (`?engine=classic`), so only the lean one. */
+/** The engine drawing. V1X retired the classic chain (`?engine=classic`), so only the lean one. */
 export type Engine = 'lean';
 
 /** `?debug&dpr=2`: overrides the preset's cap on moving frames (to compare caps on one screen). */
@@ -192,17 +193,17 @@ function dprCapFromUrl(): number | undefined {
 /**
  * The Three.js scene for one valley. Draws on demand: when the camera moves or something changes.
  *
- * V1D, the lean renderer (docs/spec/20-architecture.md, Lean renderer): each drawn frame is one
+ * The lean renderer (docs/spec/20-architecture.md, Lean renderer): each drawn frame is one
  * scene pass into a float target, the quarter resolution blur chain and one final pass (post.ts).
  * While the camera moves the scene pass draws every layer; once it has rested for REST_MS the
  * static layers are drawn once into the still-frame cache (cache.ts) and each idle frame restores
  * them and draws only the moving layers. The sun's shadow map renders only when it has to
  * (shadows.ts), and dynamic resolution judges only moving frames (resolution.ts).
  */
-/** P6C: the paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
+/** The paler air the far land hazes toward from the street, and how much of it (lighting.ts). */
 const PALE_AIR = new Color(0xeef2f4);
 
-/** P8: the earliest light a valley's founding day shows (the hour of the lighting table). */
+/** The earliest light a valley's founding day shows (the hour of the lighting table). */
 export const FIRST_LIGHT = 7.5;
 
 export class Renderer implements RenderApi {
@@ -210,7 +211,7 @@ export class Renderer implements RenderApi {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(FOV, 1, 0.5, 2000);
   readonly rig: CameraController;
-  /** V1D: which engine draws (only the lean one since V1X). */
+  /** Which engine draws (only the lean one since V1X). */
   readonly engine: Engine = 'lean';
   readonly stats: RenderStats = {
     fps: 0,
@@ -228,7 +229,7 @@ export class Renderer implements RenderApi {
     sampleGoal: 0,
     stillChange: null,
   };
-  /** V1.0: GPU time per drawn frame, where the browser offers a timer (`?debug` overlay, perf). */
+  /** GPU time per drawn frame, where the browser offers a timer (`?debug` overlay, perf). */
   readonly gpuTimer: GpuTimer;
   /** The kit material every layer shares (material.ts). */
   private readonly material: MeshLambertMaterial;
@@ -239,12 +240,12 @@ export class Renderer implements RenderApi {
   private readonly sun = new DirectionalLight(0xffffff, 1.5);
   private readonly fill = new DirectionalLight(0x9cc4ff, 0.4);
   private readonly night = { value: 0 };
-  /** C3D-1: shared look state for world layers (time, night, sky, ground lights, camera). */
+  /** Shared look state for world layers (time, night, sky, ground lights, camera). */
   readonly env: WorldEnv;
   private quality: Quality = 'medium';
   /** The preset's pixel ratio for this screen; dynamic resolution scales it down when frames lag. */
   private basePixelRatio = 1;
-  /** P2-F: moving frames aim at the close-up ratio (camera near the ground, or following). */
+  /** Moving frames aim at the close-up ratio (camera near the ground, or following). */
   private closeUp = false;
   private readonly resolution = ((): DynamicResolution => {
     const r = new DynamicResolution();
@@ -252,31 +253,31 @@ export class Renderer implements RenderApi {
     r.enabled = !(q.has('debug') && q.has('fixedres'));
     return r;
   })();
-  /** V1D: the lean frame graph (targets, blur chain, final pass). */
+  /** The lean frame graph (targets, blur chain, final pass). */
   private readonly lean: LeanFrame;
-  /** V1D: the still-frame cache and the cached sun shadows. */
+  /** The still-frame cache and the cached sun shadows. */
   private readonly still: StillCache;
   private readonly shadowCache = new ShadowCache();
   /** `?debug&dpr=2` overrides the moving cap (17-presentation.md, Quality presets). */
   private readonly dprCap = dprCapFromUrl();
   /** Bumped whenever the light changes (the still picture depends on it). */
   private lightRevision = 0;
-  /** V4: the key parts of the kept still frame, so the next one can say what changed. */
+  /** The key parts of the kept still frame, so the next one can say what changed. */
   private keptParts: StillKeyParts | null = null;
-  /** V4: `?debug&refine=0`, refinement off on this build (the before for the laptop tables). */
+  /** `?debug&refine=0`, refinement off on this build (the before for the laptop tables). */
   private readonly refineOff = refineOffFromUrl(location.search);
-  /** V4A: `?debug&refine=all`, the governor without the measured times (tests on software renderers). */
+  /** `?debug&refine=all`, the governor without the measured times (tests on software renderers). */
   private readonly refineAll = refineAllFromUrl(location.search);
-  /** V4: what the still-frame cache's `refine` draws a sample with. */
+  /** What the still-frame cache's `refine` draws a sample with. */
   private readonly refineContext: RefineContext;
-  /** V4A: the GPU ms of sample frames (the governor's `sampleGpuMs`). */
+  /** The GPU ms of sample frames (the governor's `sampleGpuMs`). */
   private readonly sampleMeter = new SampleMeter();
-  /** V4A: a sample's own sun (inside its disc, or a part of the sky) and shadow map. */
+  /** A sample's own sun (inside its disc, or a part of the sky) and shadow map. */
   private readonly sampleSun = new SampleSun();
   private readonly sampleDir = new Vector3();
   private readonly sampleEye = new Vector3();
   private readonly sampleColor = new Color();
-  /** V2A: the static-change counters (statics.ts): the still frame's and the shadow map's. */
+  /** The static-change counters (statics.ts): the still frame's and the shadow map's. */
   private readonly statics = new StaticRevisions();
   /** When shadows last rendered (ms). */
   private shadowAt = -Infinity;
@@ -287,7 +288,7 @@ export class Renderer implements RenderApi {
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
   /**
-   * P4 (smoothness): the canvas's client rect, measured once and dropped on a resize. The world's
+   * Smoothness: the canvas's client rect, measured once and dropped on a resize. The world's
    * labels (gap pins, blueprints, partners' names) project every frame after writing their own
    * transforms, so measuring the canvas each time forced a full page layout per label per frame.
    */
@@ -300,7 +301,7 @@ export class Renderer implements RenderApi {
   private fpsWindow = performance.now();
   private lightHour = -1;
   /**
-   * P5D, debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
+   * Debug only: `?debug&wind=0.9` pins the wind's gustiness, and `?debug&shower=15` puts a rain
    * day's shower end at that hour (render/air.ts), for shots of a gust and of the after-rain moments.
    */
   private readonly airPin = ((): { wind: number | null; shower: number | null } => {
@@ -319,7 +320,7 @@ export class Renderer implements RenderApi {
     return Number.isFinite(v) ? v : null;
   })();
   /**
-   * C5E, debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
+   * Debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
    * `drought`, `frozen`) the weather's, for screenshots and look checks; the sim is untouched.
    */
   private readonly lookOverride = ((): { season: number | null; day: number; weather: string | null } => {
@@ -344,15 +345,15 @@ export class Renderer implements RenderApi {
   ) {
     this.env = createWorldEnv(this.camera);
     this.env.night = this.night;
-    // V1D: animation inside static layers runs on a clock of its own, which stops while the camera
+    // Animation inside static layers runs on a clock of its own, which stops while the camera
     // rests so the still-frame cache stays true (docs/build/v1-wave-notes.md). Set before any
     // material or layer binds it.
     this.env.staticTime = { value: 0 };
-    // P5D, debug only: the env for shot scripts (stepping the sway's clock between frames).
+    // Debug only: the env for shot scripts (stepping the sway's clock between frames).
     if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
     pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
-    // V1D: only the final pass draws to the canvas, so it needs no antialiasing, depth or stencil;
+    // Only the final pass draws to the canvas, so it needs no antialiasing, depth or stencil;
     // multisampling lives on the scene target.
     this.three = new WebGLRenderer({
       antialias: false,
@@ -379,7 +380,7 @@ export class Renderer implements RenderApi {
     this.sun.shadow.radius = 3;
     this.fill.position.set(-1, 0.6, -0.8);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.fill);
-    // V1.0: layers draw on Three.js layer 1 (static) or 2 (moving); the camera and lights see both.
+    // Layers draw on Three.js layer 1 (static) or 2 (moving); the camera and lights see both.
     for (const o of [this.camera, this.hemi, this.sun, this.fill]) {
       o.layers.enable(STATIC_LAYER);
       o.layers.enable(MOVING_LAYER);
@@ -398,7 +399,7 @@ export class Renderer implements RenderApi {
 
     this.layers = layerFactories.map((make) => make());
     for (const layer of this.layers) {
-      // V1.0: each layer adds to a root of its own, which tags what it holds static or moving, and
+      // Each layer adds to a root of its own, which tags what it holds static or moving, and
       // its invalidate says which kind of layer changed.
       const root = layerRoot(layer);
       const moving = layer.motion === 'moving';
@@ -418,9 +419,9 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
     this.setFigureNear(QUALITY_PRESETS[quality].figureNear);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
-    // P5E: dogs walk with whoever of their family the agents layer draws out of doors.
+    // Dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
-    // P6C: the camera keeps clear of roofs as drawn (the ground and trees it reads itself).
+    // The camera keeps clear of roofs as drawn (the ground and trees it reads itself).
     const buildings = this.layer<BuildingsLayer>('buildings');
     if (buildings?.topOf)
       this.rig.obstacleTop = (x, z) => {
@@ -435,13 +436,37 @@ export class Renderer implements RenderApi {
     const [x0, z0, x1, z1] = mirror.meta.startArea;
     this.rig.focus((x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2, 60);
     this.rig.snap();
+    this.markStartView();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
     this.loop();
   }
 
-  /** P6G: the figures' near level (residents, farm animals, dogs, the carts' ponies) inside `distance` tiles; 0 is off. */
+  /** The view the valley opened on, until the player moves the camera (`atStartView`). */
+  private startView: CameraView | null = null;
+
+  /** True while the camera still stands where the valley opened it (or where the welcome put it). */
+  atStartView(): boolean {
+    const v = this.startView;
+    if (!v) return false;
+    const g = this.rig.saveView();
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+    return (
+      near(g.x, v.x) &&
+      near(g.z, v.z) &&
+      near(g.yaw, v.yaw) &&
+      near(g.pitch, v.pitch) &&
+      near(g.distance, v.distance)
+    );
+  }
+
+  /** The camera's goal as it stands is the valley's opening view. */
+  markStartView(): void {
+    this.startView = this.rig.saveView();
+  }
+
+  /** The figures' near level (residents, farm animals, dogs, the carts' ponies) inside `distance` tiles; 0 is off. */
   setFigureNear(distance: number): void {
     for (const l of this.layers as (RenderLayer & { setNear?: (d: number) => void })[]) l.setNear?.(distance);
   }
@@ -455,9 +480,9 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V1.0: bumped whenever a static layer changes (it called its context's `invalidate`, or its
-   * `frame` reported a change). V1D: the still-frame cache keeps the revision it drew at and draws
-   * again when it differs; at rest a change also re-renders the sun's shadows, unless (V2A) it
+   * Bumped whenever a static layer changes (it called its context's `invalidate`, or its
+   * `frame` reported a change). The still-frame cache keeps the revision it drew at and draws
+   * again when it differs; at rest a change also re-renders the sun's shadows, unless it
    * came from a `shadowless` layer.
    */
   get staticRevision(): number {
@@ -465,7 +490,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V1X: what bumped `staticRevision`, per static layer id (its `invalidate` or a `frame()` that
+   * What bumped `staticRevision`, per static layer id (its `invalidate` or a `frame()` that
    * returned true) and `renderer` for changes from outside a layer, so a resting view that keeps
    * drawing still frames can be traced (`__qoti.staticChanges()` in a `?debug` valley).
    */
@@ -474,10 +499,10 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V1D: a change to the static picture (a static layer's `ctx.invalidate()`, or, from outside a
+   * A change to the static picture (a static layer's `ctx.invalidate()`, or, from outside a
    * layer, a texture or material uniform that changes what static layers look like, such as a
    * ground AO swap): drops the still-frame cache, re-renders shadows at rest, and draws again.
-   * V2A: a `shadowless` change (light only, nothing that casts moved) drops the still frame and
+   * A `shadowless` change (light only, nothing that casts moved) drops the still frame and
    * leaves the shadow map alone.
    */
   invalidateStatic(source = 'renderer', shadowless = false): void {
@@ -496,7 +521,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V1D: sizes the canvas (at the still ratio) and the frame's targets (moving frames at the
+   * Sizes the canvas (at the still ratio) and the frame's targets (moving frames at the
    * preset's ratio times the dynamic resolution step) for the container and preset.
    */
   private applyLayout(): void {
@@ -530,12 +555,12 @@ export class Renderer implements RenderApi {
     const season = this.lookOverride.season ?? cal.season;
     const day = this.lookOverride.season !== null ? this.lookOverride.day : cal.day;
     const quarter = hour + Math.floor(minute / 15) / 4;
-    // P5D: the day the air's moments are seeded from (the same on both laptops).
+    // The day the air's moments are seeded from (the same on both laptops).
     this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
-    // P8: the valley's very first day (no look override) has no winter behind it.
+    // The valley's very first day (no look override) has no winter behind it.
     const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
     this.applySeason(SEASONS[season]!, season, day, quarter, founding);
-    // P8: the founding morning opens in daylight. A valley starts at 06:00 and the welcome letter
+    // The founding morning opens in daylight. A valley starts at 06:00 and the welcome letter
     // holds the clock there, so a new player's first look was the valley in the half dark; its
     // light now waits at FIRST_LIGHT until the clock catches up (two game hours, well under a minute).
     const lit = founding ? Math.max(quarter, FIRST_LIGHT) : quarter;
@@ -543,7 +568,7 @@ export class Renderer implements RenderApi {
     this.env.shown.season = season;
     this.env.shown.day = day;
     this.env.shown.hour = h;
-    // P7E: the moon's own clock (render/moon.ts): the night's light follows its phase and its side.
+    // The moon's own clock (render/moon.ts): the night's light follows its phase and its side.
     const moonT = moonDay(cal.year, season, day, h);
     if (h === this.lightHour && moonT === this.moonT) return;
     this.lightHour = h;
@@ -566,11 +591,11 @@ export class Renderer implements RenderApi {
     this.hemi.groundColor.copy(l.hemiGround);
     this.hemi.intensity = l.hemiIntensity;
     this.sun.color.copy(l.sun);
-    // C5E: an overcast sky softens the sun and lifts the sky's fill, so rain and storms read as
+    // An overcast sky softens the sun and lifts the sky's fill, so rain and storms read as
     // soft grey days with gentle shadows.
     const over = this.env.overcast.value;
     this.sun.intensity = l.sunIntensity * (1 - 0.7 * over);
-    // P5D: by night the cloud hides the moon and the stars, so an overcast night is darker.
+    // By night the cloud hides the moon and the stars, so an overcast night is darker.
     this.hemi.intensity = l.hemiIntensity * (1 + 0.35 * over * (1 - l.night) - 0.3 * over * l.night);
     this.sunDir.set(l.sunDir[0], l.sunDir[1], l.sunDir[2]).normalize();
     // The light's direction for shading. Where the shadow camera sits is set when the shadow map
@@ -586,22 +611,23 @@ export class Renderer implements RenderApi {
     this.env.skyTop.value.copy(l.skyTop);
     this.env.sunDir.value.copy(this.sunDir);
     this.env.sunColor.value.copy(l.sun);
-    // P5D: the sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
+    // The sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
     // still multiplies in: it stays at 0.
     this.env.clouds.value = 0;
     this.env.windowShare.value = l.windowShare;
+    this.env.smokeShare.value = l.smokeShare;
     this.applyAir(h, l.night);
     this.invalidate();
   }
 
-  /** P7E: the moon day the light was last set for. */
+  /** The moon day the light was last set for. */
   private moonT = -1;
-  /** P5D: the day the air's moments are seeded from, and today's weather kind as shown. */
+  /** The day the air's moments are seeded from, and today's weather kind as shown. */
   private airDay = 0;
   private airKind: WeatherKind | null | undefined = null;
 
   /**
-   * P5D: the air on the light step (render/air.ts): cloud shadows' strength and cover, the low
+   * The air on the light step (render/air.ts): cloud shadows' strength and cover, the low
    * mist, the golden hour's shafts and the rainbow. Their drift runs in the frame loop, on the
    * clock that stops at rest.
    */
@@ -622,7 +648,7 @@ export class Renderer implements RenderApi {
     );
   }
 
-  /** P5D: eases the wind toward the weather's and drifts the cloud shadows, while the clock runs. */
+  /** Eases the wind toward the weather's and drifts the cloud shadows, while the clock runs. */
   private stepAir(dt: number): void {
     const e = this.env;
     const n = this.weatherNow;
@@ -642,8 +668,8 @@ export class Renderer implements RenderApi {
   private readonly sunDir = new Vector3(0, 1, 0);
 
   /**
-   * V1A: the season's look (snow, foliage tint, the grade); drops the still frame on a change.
-   * C5E: blended through the day (render/seasons.ts), stepping at most once a quarter hour.
+   * The season's look (snow, foliage tint, the grade); drops the still frame on a change.
+   * Blended through the day (render/seasons.ts), stepping at most once a quarter hour.
    */
   private applySeason(name: Season, season: number, day: number, hour: number, founding: boolean): void {
     const key = `${season}|${day}|${hour}|${founding ? 1 : 0}`;
@@ -661,13 +687,13 @@ export class Renderer implements RenderApi {
   private season: Season | null = null;
   private seasonKey = '';
 
-  /** C5E: the weather's look, eased toward today's over a few seconds. */
+  /** The weather's look, eased toward today's over a few seconds. */
   private readonly weatherNow: WeatherLook = { ...CLEAR_WEATHER };
   private weatherStep = '';
-  /** P5D: how wet the ground is after a shower, eased like the look. */
+  /** How wet the ground is after a shower, eased like the look. */
   private wetNow = 0;
 
-  /** C5E: eases the weather's look and drops the still frame when a step shows. */
+  /** Eases the weather's look and drops the still frame when a step shows. */
   private weatherAt = -1;
 
   private updateWeather(): boolean {
@@ -680,7 +706,7 @@ export class Renderer implements RenderApi {
     const drought = pin === 'drought' || !!w?.events.some((e) => e.event === 'drought' && e.active);
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
     this.airKind = kind;
-    // P5D: a rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
+    // A rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
     const shower = afterShower(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
     const to = shower.look;
     const wetTo = shower.wet;
@@ -718,12 +744,12 @@ export class Renderer implements RenderApi {
     return true;
   }
 
-  /** C5E: photo mode's time of day (light only; the sim's clock never moves), or null. */
+  /** Photo mode's time of day (light only; the sim's clock never moves), or null. */
   private timeOfDay: number | null = null;
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
-    // P6C: close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
+    // Close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
     // turns about, where the player looks.
     const f = this.rig.focusPoint;
     if (f.lift > 0) return this.target.set(f.x, f.y, f.z);
@@ -733,15 +759,15 @@ export class Renderer implements RenderApi {
     return this.target.copy(pos).addScaledVector(dir, t);
   }
 
-  /** P6C: the preset's detail distances (buildings, and decor and trees), before the street's cut. */
+  /** The preset's detail distances (buildings, and decor and trees), before the street's cut. */
   private readonly tiltProbe = new Vector3();
-  /** P6C: the haze's color before the street's paler air (the light's sky). */
+  /** The haze's color before the street's paler air (the light's sky). */
   private readonly fogBase = new Color(0xcfe6ef);
   private readonly detailBase = { building: 60, decor: 80 };
   private streetStep = -1;
 
   /**
-   * P6C: at street level the camera stands inside the village, so the preset's detail distances
+   * At street level the camera stands inside the village, so the preset's detail distances
    * (meant for views from above) would put half the town at its full level, a few pixels tall at
    * the far end of the lane. They shrink with the zoom curve, in quarter steps (each a few swaps).
    */
@@ -761,7 +787,7 @@ export class Renderer implements RenderApi {
     const target = this.viewTarget();
     const dist = this.camera.position.distanceTo(target);
     this.viewDistance = dist;
-    // P2-F: the close-up ratio follows the camera's distance (with hysteresis) and following;
+    // The close-up ratio follows the camera's distance (with hysteresis) and following;
     // targets are resized only when it flips. Dynamic resolution off (fixedres) keeps the preset's.
     const close = this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null);
     if (close !== this.closeUp) {
@@ -771,20 +797,20 @@ export class Renderer implements RenderApi {
     const fog = this.scene.fog as Fog;
     this.env.focus.copy(target);
     this.lean.setViewDistance(dist);
-    // P6C: with the gaze lifted the focus sits below the screen's middle; keep it in the sharp band.
+    // With the gaze lifted the focus sits below the screen's middle; keep it in the sharp band.
     this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
     this.applyStreetDetail();
-    // C5E: fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
+    // Fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
     const horizon = this.rig.focusPoint.lift / GAZE_LIFT;
     Object.assign(fog, hazeFor(dist, this.env.fog.value, horizon));
-    // P6C: from the street the far land hazes toward a paler sky (aerial perspective), not the
+    // From the street the far land hazes toward a paler sky (aerial perspective), not the
     // horizon's own color at full strength, which read as a murky lid over the lane by day.
     fog.color.copy(this.fogBase).lerp(PALE_AIR, STREET_AIR * horizon * (1 - this.night.value));
   }
 
   /**
    * Which meshes cast and receive the sun's shadows: solid ones, unless they opt out (scattered
-   * grass and flowers, figures with their own blob shadows). V1D: nothing in a moving layer casts,
+   * grass and flowers, figures with their own blob shadows). Nothing in a moving layer casts,
    * since the shadow map is kept between frames.
    */
   private updateShadowFlags(): void {
@@ -793,7 +819,7 @@ export class Renderer implements RenderApi {
       const m = o.material as Material;
       const solid = !m.transparent;
       const moving = o.layers.isEnabled(MOVING_LAYER);
-      // C3D-1: scattered grass and flowers opt out (userData.qotiShadows false); C3D-2: noCast.
+      // Scattered grass and flowers opt out (userData.qotiShadows false); C3D-2: noCast.
       o.castShadow = solid && !moving && !o.userData.noCast && o.userData.qotiShadows !== false;
       o.receiveShadow = solid;
     });
@@ -822,10 +848,12 @@ export class Renderer implements RenderApi {
   private readonly loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
+    const interval = now - this.last;
+    const drawnBefore = this.stats.drawn;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.followStep(dt);
-    // V1D: any change to the camera counts, including jumps made outside the controller's glide
+    // Any change to the camera counts, including jumps made outside the controller's glide
     // (a snap, a focus from the interface), or the still-frame cache would show the old view.
     const glided = this.rig.update(dt);
     const moved = this.cameraChanged() || glided;
@@ -836,9 +864,9 @@ export class Renderer implements RenderApi {
     const resting = this.still.resting(now);
     if (this.env.motion) {
       this.env.time.value += dt;
-      // V1D: animation in static layers holds still while the camera rests (the cache is true).
+      // Animation in static layers holds still while the camera rests (the cache is true).
       if (this.env.staticTime !== this.env.time && !resting) this.env.staticTime.value += dt;
-      // P5D: the wind and the cloud shadows move on the same clock (still at rest).
+      // The wind and the cloud shadows move on the same clock (still at rest).
       if (!resting) this.stepAir(dt);
     }
     let dirty = moved;
@@ -847,11 +875,11 @@ export class Renderer implements RenderApi {
       dirty = true;
       if (layer.motion !== 'moving') this.statics.note(layer.id, layer.shadowless === true);
     }
-    // V2.0: the light map redraws only when a writer changed it (a static-layer event already).
+    // The light map redraws only when a writer changed it (a static-layer event already).
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
     if (this.updateWeather()) dirty = true;
-    // C5E: the storm's glow behind the clouds: a slow swell every eleven seconds or so, a few
+    // The storm's glow behind the clouds: a slow swell every eleven seconds or so, a few
     // percent of brightness over more than a second, never a flash (accessibility).
     const storm = this.env.storm.value;
     let glow = 0;
@@ -866,6 +894,15 @@ export class Renderer implements RenderApi {
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
     this.stats.gpuMs = this.gpuTimer.ms;
+    // The frame's interval and what it drew, for the frame-time sampler (app/frameSampler.ts).
+    if (this.frameSink) {
+      const mode = this.stats.drawn === drawnBefore ? 'idle' : this.stats.mode;
+      this.frameSink(
+        interval,
+        mode === 'moving' ? 'moving' : mode === 'idle' ? 'idle' : 'still',
+        this.quality,
+      );
+    }
     if (now - this.fpsWindow >= 1000) {
       this.stats.fps = Math.round((this.frames * 1000) / (now - this.fpsWindow));
       this.frames = 0;
@@ -875,13 +912,13 @@ export class Renderer implements RenderApi {
 
   /**
    * What the still-frame cache was drawn for: the targets, the preset, the view, every static
-   * layer, the light, the shadow map and (V2A) the light map. Any change means drawing it again.
+   * layer, the light, the shadow map and the light map. Any change means drawing it again.
    */
   private stillKey(): string {
     return stillKeyOf(this.stillKeyParts());
   }
 
-  /** V4: the still frame's key by part (cache.ts `StillKeyParts`), so a new one says what changed. */
+  /** The still frame's key by part (cache.ts `StillKeyParts`), so a new one says what changed. */
   private stillKeyParts(): StillKeyParts {
     return {
       targets: this.lean?.revision ?? 0,
@@ -895,7 +932,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4X: whether a capture may draw `samples` here: only where a resting frame develops at all (a
+   * Whether a capture may draw `samples` here: only where a resting frame develops at all (a
    * preset with the still-frame cache whose governor gives it samples; not on Low, not with
    * `?debug&refine=0`, not on a laptop whose sample frames the governor found too slow). A laptop
    * that never refines never pays for a developed picture either.
@@ -906,7 +943,7 @@ export class Renderer implements RenderApi {
     );
   }
 
-  /** V4: what the refinement's governor reads when a rest keeps a still frame (refine.ts). */
+  /** What the refinement's governor reads when a rest keeps a still frame (refine.ts). */
   private governorInput(): RefineGovernorInput {
     const measured = !this.refineAll;
     return {
@@ -922,12 +959,12 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4: one sample of the static layers into `target` for the still-frame cache's `refine`. V4A:
+   * One sample of the static layers into `target` for the still-frame cache's `refine`. V4A:
    * the pixel moves by a sub-pixel offset of the projection and the eye about the focus (the lens,
    * refine.ts `sampleProjection`), and the sun moves inside its disc with a shadow map of its own
    * (shadows.ts `SampleSun`), so the cached map moving layers receive stays as it was. Everything is
    * put back after. Sky samples are `drawSky`'s. `camera` is the main one but for V4X's developed
-   * captures (`capture`'s `samples`; no lens there). V4X: `which` is 'all' for a capture (residents,
+   * captures (`capture`'s `samples`; no lens there). `which` is 'all' for a capture (residents,
    * carts and smoke too), and `fit` puts the sun's shadow frustum about the capture's aim, with
    * sample 0 drawn the same way (the undisturbed sun and pixel) so the mean's samples agree.
    * Sky-only indices (every fourth) are plain sun-disc samples here: the sky is the cache's.
@@ -1009,7 +1046,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4A: one sky sample for the still-frame cache (cache.ts `RefineContext.drawSky`): the static
+   * One sky sample for the still-frame cache (cache.ts `RefineContext.drawSky`): the static
    * layers in plain white (`skyMaterial`), lit only from the sample's part of the sky, in red
    * through a shadow map from there (`SampleSun`, its filter twice as soft) and in green without
    * one. The cache adds them up; red over green is how much of the sky a pixel sees. Every light,
@@ -1071,10 +1108,10 @@ export class Renderer implements RenderApi {
     three.setClearColor(clear, clearAlpha);
   }
 
-  /** V4A: what a sky sample draws everything in: plain white, both sides, no fog. */
+  /** What a sky sample draws everything in: plain white, both sides, no fog. */
   private readonly skyMaterial = new MeshLambertMaterial({ color: 0xffffff, fog: false, side: DoubleSide });
 
-  /** V4A: the view's tilt below level, as a tangent. */
+  /** The view's tilt below level, as a tangent. */
   private tanPitch(camera: PerspectiveCamera): number {
     const d = camera.getWorldDirection(this.pitchDir);
     return -d.y / Math.max(1e-6, Math.hypot(d.x, d.z));
@@ -1082,7 +1119,7 @@ export class Renderer implements RenderApi {
 
   private readonly pitchDir = new Vector3();
 
-  /** V4A: the lens at rest for the final pass (post.ts `RestLens`), once the picture develops. */
+  /** The lens at rest for the final pass (post.ts `RestLens`), once the picture develops. */
   private restLens(): RestLens | undefined {
     const depth = this.still.depth;
     const ramp = this.still.lensRamp;
@@ -1106,13 +1143,13 @@ export class Renderer implements RenderApi {
     // sharpness (not the moving step's) and, on Ultra, has its ambient occlusion.
     const restKey = this.stillKey();
     const stillDue = resting && !this.still.valid(restKey);
-    // V4: while the still frame develops, every frame draws (one sample each) until it settles.
+    // While the still frame develops, every frame draws (one sample each) until it settles.
     const developing = resting && this.still.developing(restKey);
     // With the camera at rest, shadows catch up with static changes made while it moved (on Low,
     // with no still frame to draw, this is the only frame that would).
     const shadowsDue =
       this.three.shadowMap.enabled && this.still.rested(now) && this.statics.casters !== this.shadowStatic;
-    // V3X: under the full map nothing the scene does shows: at rest only a new map (a static
+    // Under the full map nothing the scene does shows: at rest only a new map (a static
     // change, so the still frame is due), the view or a resize draws a frame.
     if (this.env.skipScene && resting && !stillDue) dirty = false;
     if (!dirty && !this.needsRender && !stillDue && !shadowsDue && !developing) {
@@ -1142,25 +1179,25 @@ export class Renderer implements RenderApi {
         target.resolveDepthBuffer = true;
         this.scenePass(target, 'static');
         target.resolveDepthBuffer = false;
-        // V4: what changed decides whether V4A restarts the development or folds samples in; a
+        // What changed decides whether V4A restarts the development or folds samples in; a
         // forced redraw (a quality change, the AO's code arriving) starts over.
         this.still.keep(this.three, lean, target, key, stillChange(this.keptParts, parts) ?? 'targets');
         this.keptParts = parts;
-        // V4A: a restart develops from 0, a fold-in develops the governor's samples again on top.
+        // A restart develops from 0, a fold-in develops the governor's samples again on top.
         this.still.goal = this.still.samples + refineGoal(this.governorInput());
         this.sampleMeter.start(this.gpuTimer.total);
         mode = 'still';
       } else if (this.still.developing(key) && this.still.refine(1, this.refineContext) > 0) {
-        // V4: a sample folded into the kept picture (V4A), then the idle frame over it.
+        // A sample folded into the kept picture, then the idle frame over it.
         this.sampleMeter.sample(this.gpuTimer.total, this.gpuTimer.history, now, this.quality);
         mode = 'sample';
       }
-      // V4A: once developed, the picture goes into the frame's own format (idle frames as before).
+      // Once developed, the picture goes into the frame's own format (idle frames as before).
       this.still.settle(lean);
       this.scenePass(target, 'idle');
-      // V2X: at rest the night's bloom comes from the still frame, built once and reused; while a
+      // At rest the night's bloom comes from the still frame, built once and reused; while a
       // moving layer glows (fireflies, fireworks) it is built from the whole frame every few frames.
-      // V4A: from the picture on show, once per still frame and once more when it settles.
+      // From the picture on show, once per still frame and once more when it settles.
       const glowing = this.layers.some((l) => l.glowing?.() === true);
       lean.finish(target, {
         picture: this.still.picture,
@@ -1188,7 +1225,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V1D: decides whether the sun's shadow map renders this frame (shadows.ts) and, if so, places the
+   * Decides whether the sun's shadow map renders this frame (shadows.ts) and, if so, places the
    * light and asks three for one render. With the camera at rest (on any preset) any static change
    * counts; while it moves, only a content change that has settled (layers refill as the view
    * moves, which the frustum re-fit and the next rest catch up with).
@@ -1216,7 +1253,7 @@ export class Renderer implements RenderApi {
    * still-frame cache), or `idle` (the cache restored, then the moving layers). Layers the pass
    * does not draw are hidden for it, so three does not even walk them.
    */
-  /** V4X: roots a developed ink capture leaves out of every sample (the page's marks and tufts). */
+  /** Roots a developed ink capture leaves out of every sample (the page's marks and tufts). */
   private passHidden: Object3D[] | null = null;
 
   private scenePass(
@@ -1259,14 +1296,14 @@ export class Renderer implements RenderApi {
   }
 
   pickEntity(clientX: number, clientY: number): EntityPick | null {
-    // I1: residents stand in front of everything, so they win when the ray passes close to one.
+    // Residents stand in front of everything, so they win when the ray passes close to one.
     if (this.ray(clientX, clientY)) {
       const r = this.layer<AgentsLayer>('agents').pick(
         this.raycaster.ray.origin,
         this.raycaster.ray.direction,
       );
       if (r !== null) return { kind: 'resident', id: r };
-      // P4C: a sign over a roof counts as its building.
+      // A sign over a roof counts as its building.
       const sign = this.layer<OverlaysLayer>('overlays').pickSign(this.ndc.x, this.ndc.y, this.camera.aspect);
       if (sign !== null) return { kind: 'building', id: sign };
     }
@@ -1290,7 +1327,7 @@ export class Renderer implements RenderApi {
     return null;
   }
 
-  /** P8D: the sign under a pointer and the buildings it stands for (a merged group's every one). */
+  /** The sign under a pointer and the buildings it stands for (a merged group's every one). */
   pickSign(clientX: number, clientY: number): { building: number; group: number[] } | null {
     if (!this.ray(clientX, clientY)) return null;
     const layer = this.layer<OverlaysLayer>('overlays');
@@ -1311,7 +1348,7 @@ export class Renderer implements RenderApi {
     this.layer<OverlaysLayer>('overlays').setSiteMarkers(on);
   }
 
-  /** P6A: the pointer rests here (or left): the signs near it, and a group under it, open up. */
+  /** The pointer rests here (or left): the signs near it, and a group under it, open up. */
   setHover(p: { clientX: number; clientY: number } | null): void {
     const layer = this.layer<OverlaysLayer>('overlays');
     if (!p) {
@@ -1323,7 +1360,7 @@ export class Renderer implements RenderApi {
     layer.setHover(tile ? { x: tile.fx / TILE_FP, z: tile.fz / TILE_FP } : null, sign);
   }
 
-  /** P4C: photo mode and a tea break hide the signs over buildings. */
+  /** Photo mode and a tea break hide the signs over buildings. */
   setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
   }
@@ -1365,7 +1402,7 @@ export class Renderer implements RenderApi {
     if (setPatternAnisotropy(this.env, q, this.three.capabilities.getMaxAnisotropy()))
       this.invalidateStatic();
     resizeLightMap(this.env, q);
-    // V2A: the preset's night switches (lamplight on the river, rooms behind lit windows).
+    // The preset's night switches (lamplight on the river, rooms behind lit windows).
     const lamps = lampQuality(this.env);
     lamps.uLampWater.value = preset.lampWater ? 1 : 0;
     lamps.uRooms.value = preset.rooms ? 1 : 0;
@@ -1402,7 +1439,7 @@ export class Renderer implements RenderApi {
     this.invalidate();
   }
 
-  // --- I1 (C3D): following residents and bubbles. ---------------------------------------------
+  // --- Following residents and bubbles. ---------------------------------------------
 
   private followId: number | null = null;
 
@@ -1410,7 +1447,7 @@ export class Renderer implements RenderApi {
     const starting = residentId !== null && residentId !== this.followId;
     if (this.walk) this.walkWith(null);
     this.followId = residentId;
-    // P6C: a follow from a wide view comes down beside the resident (the zoom curve's street view).
+    // A follow from a wide view comes down beside the resident (the zoom curve's street view).
     if (starting && this.rig.look.distance > FOLLOW_NEAR * 1.4) {
       const p = this.layer<AgentsLayer>('agents').positionOf(residentId);
       if (p) this.rig.focus(p.x, p.z, FOLLOW_NEAR);
@@ -1418,13 +1455,13 @@ export class Renderer implements RenderApi {
     this.followStep(0);
   }
 
-  // --- P7F: walking with a villager (input/walk.ts). ------------------------------------------
+  // --- Walking with a villager (input/walk.ts). ------------------------------------------
 
   private walk: WalkTracker | null = null;
   private walkConsider = 0;
 
   /**
-   * P7F: walks with a resident (null stops): the camera comes down behind them and walks their way
+   * Walks with a resident (null stops): the camera comes down behind them and walks their way
    * (`WalkTracker`), on the follow's close-up path; `seed` is where to wait should they be indoors
    * (their home). Per seat; sends nothing. The caller keeps the
    * player's view to put back (`rig.saveView` / `restoreView`).
@@ -1444,7 +1481,7 @@ export class Renderer implements RenderApi {
     this.followStep(0);
   }
 
-  /** P7F: the walk under way, for the interface: who, the phase, how long in it, where last seen. */
+  /** The walk under way, for the interface: who, the phase, how long in it, where last seen. */
   get walking(): {
     id: number;
     phase: WalkPhase;
@@ -1456,7 +1493,7 @@ export class Renderer implements RenderApi {
     return { id: this.followId, phase: w.phase, inPhase: w.inPhase, at: w.lastSeen };
   }
 
-  /** P7F: the sim's heading and gait for a resident out of doors (the latest agent frame), or null. */
+  /** The sim's heading and gait for a resident out of doors (the latest agent frame), or null. */
   private simWay(id: number): SimWay | null {
     const L = this.mirror.agents.latest;
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
@@ -1515,7 +1552,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * C5E: photo mode (17-presentation.md, Camera; C5F's strip drives it through `SeasonRender`): a
+   * Photo mode (17-presentation.md, Camera; C5F's strip drives it through `SeasonRender`): a
    * free camera beyond the play clamp, depth of field (a stronger tilt-shift about the focus), a
    * time of day for the light alone (the sim's clock never moves), and a PNG at one and a half times
    * the still frame's resolution (up to the GPU's limit).
@@ -1544,14 +1581,20 @@ export class Renderer implements RenderApi {
     savePng: (): Promise<Blob> => this.savePng(),
   };
 
-  /** C5E: extra resolution for photo mode's PNG (1 otherwise). */
+  /**
+   * Told each animation frame's interval in ms, what it drew (moving; still, a still frame or a
+   * sample; idle, the cache or nothing) and the preset, while set. The frame-time sampler.
+   */
+  frameSink: ((ms: number, state: 'moving' | 'still' | 'idle', quality: Quality) => void) | null = null;
+
+  /** Extra resolution for photo mode's PNG (1 otherwise). */
   private photoBoost = 1;
-  /** V4: photo mode is on (the governor then develops to PHOTO_SAMPLES; V4A and V4B). */
+  /** Photo mode is on (the governor then develops to PHOTO_SAMPLES; V4A and V4B). */
   private photoOn = false;
 
   /**
-   * C5E: draws the picture at one and a half times the still frame's resolution and saves it.
-   * V4B: when the governor develops photo mode's still (V4A's PHOTO_SAMPLES), it waits until the
+   * Draws the picture at one and a half times the still frame's resolution and saves it.
+   * When the governor develops photo mode's still (V4A's PHOTO_SAMPLES), it waits until the
    * samples reach the goal (`untilDeveloped`, at most `PHOTO_DEVELOP_TIMEOUT_MS`), then takes the
    * developed picture; with no refinement (V4.0's stub, Low) it saves at once, as before.
    */
@@ -1582,26 +1625,51 @@ export class Renderer implements RenderApi {
     return blob ?? new Blob([], { type: 'image/png' });
   }
 
+  /**
+   * The view as the player sees it, small, for a note to the builders: a frame drawn now and
+   * copied, in the same task, into a JPEG at most `maxWidth` pixels wide (null if the browser will
+   * not). Cheaper than a photo: no extra resolution and no development wait.
+   */
+  snapshotJpeg(maxWidth: number, quality: number): string | null {
+    try {
+      const now = performance.now();
+      this.drawLean(now, true, this.still.resting(now));
+      const src = this.three.domElement;
+      const scale = Math.min(1, maxWidth / Math.max(1, src.width));
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(src.width * scale));
+      out.height = Math.max(1, Math.round(src.height * scale));
+      const ctx = out.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(src, 0, 0, out.width, out.height);
+      return out.toDataURL('image/jpeg', quality);
+    } catch {
+      return null;
+    } finally {
+      this.invalidate();
+    }
+  }
+
   private captureTarget: WebGLRenderTarget | null = null;
   private readonly captureCamera = new PerspectiveCamera(FOV, 1.6, 0.5, 2000);
-  /** V4B: the ink pass and its two targets, made on the first ink picture. */
+  /** The ink pass and its two targets, made on the first ink picture. */
   private inkPass: InkPass | null = null;
   private inkSource: WebGLRenderTarget | null = null;
   private inkOut: WebGLRenderTarget | null = null;
-  /** V4B: captures run one at a time, each at a rest. */
+  /** Captures run one at a time, each at a rest. */
   private captureChain: Promise<unknown> = Promise.resolve();
-  /** V4B: pictures taken, frames waited for a rest, and the last one's cost in ms (main thread). */
+  /** Pictures taken, frames waited for a rest, and the last one's cost in ms (main thread). */
   readonly captures = { taken: 0, waitedFrames: 0, lastMs: 0 };
 
   /**
-   * C5E: a small picture of the valley about `focus` (tiles), `radius` tiles across, for the
+   * A small picture of the valley about `focus` (tiles), `radius` tiles across, for the
    * Chronicle's snapshots. Drawn offscreen in one scene pass at twice the size into a float target,
    * then tone mapped, graded to sRGB and halved on the CPU into a PNG; the canvas never shows it.
    * The camera looks from the player's own bearing at 50 degrees. What the main view's culling has
    * put away (far chunks) may be missing from a snapshot of somewhere else.
    *
-   * V4 (`CaptureOptions`): `style: 'ink'` is V4B's ink and wash for the books (`ink.ts`), and
-   * `samples` the developed picture (V4X wires it through V4A's accumulation). V4B: a capture waits
+   * `CaptureOptions`: `style: 'ink'` is V4B's ink and wash for the books (`ink.ts`), and
+   * `samples` the developed picture (V4X wires it through V4A's accumulation). A capture waits
    * for the camera to rest (`untilRest`) and captures run one at a time, so a picture never lands
    * on a moving frame; nothing asks for one while no book is open (`app/inkPictures.ts`).
    */
@@ -1619,7 +1687,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4B: resolves on the first frame the camera has held still for three frames (and no resident
+   * Resolves on the first frame the camera has held still for three frames (and no resident
    * is followed). Without animation frames (tests) it resolves at once.
    */
   private untilRest(): Promise<void> {
@@ -1647,7 +1715,7 @@ export class Renderer implements RenderApi {
   private inkScratch: WebGLRenderTarget | null = null;
   private readonly captureAim = new Vector3();
 
-  /** V4X: a print's accumulation and scratch targets are large: let them go with the print's. */
+  /** A print's accumulation and scratch targets are large: let them go with the print's. */
   private releaseCaptureScratch(): void {
     this.captureAccum.dispose();
     this.inkScratch?.dispose();
@@ -1655,7 +1723,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4X: a developed capture. Sample 0 (the plain pixel and sun) goes into `first`, then the
+   * A developed capture. Sample 0 (the plain pixel and sun) goes into `first`, then the
    * jittered samples `refineJitter(1..n)` into `scratch` (or `first` again when nothing else of
    * sample 0 is wanted, as the plain picture), each drawn from the capture camera through
    * `drawSample` (every layer, no lens, the sun's shadow frustum fitted to the capture's aim) and
@@ -1785,7 +1853,7 @@ export class Renderer implements RenderApi {
   }
 
   /**
-   * V4B: the ink picture. The valley is drawn once into a half float target with a depth texture
+   * The ink picture. The valley is drawn once into a half float target with a depth texture
    * (twice the size for a slot, its own size with MSAA for a print, never a 3200 x 2400 float
    * buffer), inked on the GPU by `InkPass` into an 8-bit target the picture's size, and only those
    * bytes are read back (7.7 MB for a 1600 x 1200 print). A print's targets are let go at once.
@@ -1950,7 +2018,7 @@ export class Renderer implements RenderApi {
   }
 }
 
-/** C5E: Khronos PBR Neutral, as look.ts `lookToneMap` (for `capture`, on the CPU). */
+/** Khronos PBR Neutral, as look.ts `lookToneMap` (for `capture`, on the CPU). */
 function neutralToneMap(r: number, g: number, b: number, exposure: number): [number, number, number] {
   r *= exposure;
   g *= exposure;

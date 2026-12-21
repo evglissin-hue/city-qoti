@@ -1,4 +1,4 @@
-// P7J: the County Show on the town hall (docs/build/cycle-p7j-county-show.md). The year's rosettes hang
+// The County Show on the town hall (docs/build/cycle-p7j-county-show.md). The year's rosettes hang
 // in a row on the hall's front wall beside the door from the judging until the season ends, and a
 // small plaque on the other side of the door records each show (a gold line a year). Static: built
 // when the results or the season change, then left alone (the still frame holds).

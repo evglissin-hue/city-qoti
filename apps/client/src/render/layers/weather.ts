@@ -11,7 +11,7 @@ import type { WorldEnv } from '../env';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C5E weather particles: rain, snow and falling leaves, sized for the miniature (a raindrop's
+ * Weather particles: rain, snow and falling leaves, sized for the miniature (a raindrop's
  * streak is a third of a tile, a snowflake a few hundredths). One instanced draw for all three:
  * each particle is a seed, and the vertex shader places it from the seed and the clock in a box
  * that follows the view, wrapping in world space so nothing slides with the camera. The CPU does
@@ -21,7 +21,7 @@ import type { LayerContext, RenderLayer } from './types';
 /** Particles per preset (critters level): Low gets a light sprinkle, Ultra a proper shower. */
 export const WEATHER_PARTICLES = { none: 700, some: 1600, all: 3200 } as const;
 
-/** Leaves at most, as a share of the particles (autumn, mostly in its second half). P3C: 0.08, was 0.12. */
+/** Leaves at most, as a share of the particles (autumn, mostly in its second half). 0.08, was 0.12. */
 const LEAF_SHARE = 0.08;
 
 const VERT = /* glsl */ `
@@ -59,7 +59,7 @@ void main() {
   float height = span * 0.42;
   // Fall speed in tiles a second: rain quick, snow drifting, leaves tumbling.
   float speed = vKind == 0.0 ? 9.0 + seed.z * 3.0 : vKind == 1.0 ? 0.55 + seed.z * 0.35 : 0.7 + seed.z * 0.4;
-  // P5D: the one wind (render/wind.ts): its way and its gustiness.
+  // The one wind (render/wind.ts): its way and its gustiness.
   vec2 wind = uWindDir * (0.25 + 0.6 * uWindGust) * (vKind == 0.0 ? 1.0 + uStorm * 2.5 : 1.0 + uStorm);
   float t = uTime;
   float y = height - mod(seed.y * height + t * speed, height);
@@ -89,7 +89,7 @@ void main() {
     mat2 r = mat2(cos(spin), sin(spin), -sin(spin), cos(spin));
     mv.xy += r * (corner * vec2(0.09, 0.05 + 0.04 * abs(sin(spin * 0.7)))) * uSize;
   }
-  // P3C: nothing falls right in front of the lens. The box reaches past a close camera, and a leaf
+  // Nothing falls right in front of the lens. The box reaches past a close camera, and a leaf
   // or a streak a tile or two from it filled the frame (the owner's "thin streaks across the
   // frame"); they fade in from uNear to twice that in front of it.
   vFade *= smoothstep(uNear, uNear * 2.0, -mv.z);

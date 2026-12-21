@@ -1,4 +1,4 @@
-// C5E: the season's look through the day. The calendar turns at midnight; the valley does not.
+// The season's look through the day. The calendar turns at midnight; the valley does not.
 // `seasonBlendAt` gives the snow cover, the foliage tint and the tree weights (autumn color, bare
 // branches, blossom) for a day and hour, so snow settles over the first day of winter, melts over
 // the first day of spring, leaves turn and fall through autumn, and blossom opens in early spring.
@@ -19,7 +19,7 @@ export interface SeasonBlend {
   bare: number;
   /** Blossom on deciduous and fruit trees, 0 to 1. */
   blossom: number;
-  /** P9G: berries on the rowans, 0 to 1: they redden through the second half of summer and hold through autumn. */
+  /** Berries on the rowans, 0 to 1: they redden through the second half of summer and hold through autumn. */
   berry?: number;
 }
 
@@ -44,7 +44,7 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
   const prev = ORDER[(season + 3) % 4]!;
   // How far through the season, 0 at its first midnight to 1 at its last.
   const through = (day - 1 + hour / 24) / DAYS_PER_SEASON;
-  // The first day blends in from the season before, finishing by early evening. P8: a valley
+  // The first day blends in from the season before, finishing by early evening. A valley
   // founded this morning (`founding`: Spring day 1 of year 1) had no winter before it, so its
   // first day opens green and in bud, and a new player's first look is not a thaw at dawn.
   const first = day === 1 && !founding;
@@ -92,7 +92,7 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
 }
 
 /**
- * C5E: the weather's look, as weights the final pass, the ground and the particles read. Gentle on
+ * The weather's look, as weights the final pass, the ground and the particles read. Gentle on
  * purpose: rain greys and cools the valley a little, a storm a little more, fog thickens the haze,
  * heat warms it and yellows the grass; nothing flashes.
  */

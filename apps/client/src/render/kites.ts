@@ -1,4 +1,4 @@
-// P7E kites: on windy fair days in spring and autumn, children at play fly kites instead of their
+// Kites: on windy fair days in spring and autumn, children at play fly kites instead of their
 // usual game. The day and the hour decide it from the shared Mirror (`kiteWeather`, pure), a child
 // stands with their back to the wind holding the line (`kiteFlyer`, used by the pose in
 // render/doingPoses.ts and by the wind toys layer that draws the kite), and the kite rides downwind

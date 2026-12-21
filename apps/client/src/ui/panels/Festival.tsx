@@ -1,4 +1,4 @@
-// I3 (C5F): the festival planner, drawn as a village poster. Pick the site on the map (a box of open
+// The festival planner, drawn as a village poster. Pick the site on the map (a box of open
 // ground or a Pattern Book site, with validity), fill the menu from stock (with what is already put
 // by), choose the music and the twist, and watch a live joy estimate with its parts. The result
 // card hands out the stars the night after.
@@ -151,7 +151,7 @@ export function FestivalPanel({ session }: { session: Session }) {
   const lastTwist = m.festivalResult.value?.twist ?? '';
   const twists = content.twists
     .filter((t) => !t.seasons || t.seasons.includes(season))
-    // R1: a twist naming a good the town cannot make yet is not offered (the sim's list).
+    // A twist naming a good the town cannot make yet is not offered (the sim's list).
     .filter((t) => !f.offered || f.offered.includes(t.id) || t.id === draft.twist)
     .map((t) => ({
       def: t,
@@ -176,7 +176,7 @@ export function FestivalPanel({ session }: { session: Session }) {
       : id === 'bandstand' && !bandstand
         ? 'The bandstand is not found yet'
         : null;
-  // R1: the menu is the Food and Treats families.
+  // The menu is the Food and Treats families.
   const foods = stocks.filter((l) => {
     const family = content.goodById.get(l.good)?.family;
     return family === 'food' || family === 'treats';
@@ -428,7 +428,7 @@ export function FestivalPanel({ session }: { session: Session }) {
 
 /** The morning after: stars, the crowd and the joy parts, on a card. */
 /**
- * P1 (the dead-end hunt): the sim could keep a festival piece as ordinary decor, but no button ever
+ * The dead-end hunt: the sim could keep a festival piece as ordinary decor, but no button ever
  * asked it to. The keepable pieces still standing (they come down at 04:00) can be kept from the card.
  */
 export function keepablePieces(session: Session): { id: number; name: string }[] {
@@ -464,7 +464,7 @@ export function FestivalResultCard({
 }: {
   result: FestivalResultView;
   onClose: () => void;
-  /** Keepable pieces still up, and how to keep one (P1). */
+  /** Keepable pieces still up, and how to keep one. */
   keep?: { pieces: { id: number; name: string }[]; onKeep: (id: number) => void };
 }) {
   const line =

@@ -1,4 +1,4 @@
-// V4: the picture develops when you stop (docs/spec/17-presentation.md, Visual direction, 6;
+// The picture develops when you stop (docs/spec/17-presentation.md, Visual direction, 6;
 // docs/build/v4-wave-notes.md). When the camera rests, the still-frame cache (cache.ts) keeps
 // folding samples into its picture, one a frame: each jitters the pixel, the sun inside a small
 // disc and the lens, and one in SKY_EVERY lights the scene from the sky instead of the sun.
@@ -10,7 +10,7 @@
 import { TILT_TO } from './post';
 import { QUALITY_PRESETS, type Quality } from './quality';
 
-/** Photo mode saves the developed picture at this many samples (V4B; `capture`'s `samples`). */
+/** Photo mode saves the developed picture at this many samples (`capture`'s `samples`). */
 export const PHOTO_SAMPLES = 64;
 /** The development settles inside this long on High at 60 fps (30-roadmap.md, V4 acceptance). */
 export const SETTLE_MS = 600;
@@ -104,9 +104,9 @@ export interface RefineGovernorInput {
   off: boolean;
 }
 
-/** V4A: moving frames further apart than this (ms, under about 55 fps) leave no room for samples. */
+/** Moving frames further apart than this (ms, under about 55 fps) leave no room for samples. */
 export const SLOW_MOVING_MS = 18;
-/** V4A: a sample frame's GPU budget (22-quality.md, Rest-frame refinement: each within 12 ms). */
+/** A sample frame's GPU budget (22-quality.md, Rest-frame refinement: each within 12 ms). */
 export const SAMPLE_BUDGET_MS = 12;
 
 /**
@@ -130,13 +130,13 @@ export function refineGoal(input: RefineGovernorInput): number {
   return input.presetSamples;
 }
 
-/** V4A: results that arrive before this many sample frames have drawn may belong to earlier frames. */
+/** Results that arrive before this many sample frames have drawn may belong to earlier frames. */
 const METER_SKIP = 4;
-/** V4A: a measure older than this (ms) is forgotten, so a laptop that was busy gets another try. */
+/** A measure older than this (ms) is forgotten, so a laptop that was busy gets another try. */
 export const METER_STALE_MS = 60_000;
 
 /**
- * V4A: the GPU ms of sample frames, for the governor's `sampleGpuMs`. The frame timer (`GpuTimer`)
+ * The GPU ms of sample frames, for the governor's `sampleGpuMs`. The frame timer (`GpuTimer`)
  * reads each frame's result back a frame or three later, in order; a development's frames are all
  * sample frames, so the results that arrive from its fourth sample frame on are theirs. A running
  * mean across rests, for one preset at a time, forgotten after METER_STALE_MS.
@@ -181,14 +181,14 @@ export class SampleMeter {
 }
 
 /**
- * V4A: the sun's disc, its angular radius in radians: each sample moves the sun inside it, so
+ * The sun's disc, its angular radius in radians: each sample moves the sun inside it, so
  * shadows soften with distance from what casts them (a real sun is about a quarter of a degree;
  * the miniature's is wider) *(tune)*.
  */
 export const SUN_DISC = 2.5 * (Math.PI / 180);
 
 /**
- * V4A: how far a sample moves the pixel, as a share of `RefineJitter.pixel`'s half-pixel range. The
+ * How far a sample moves the pixel, as a share of `RefineJitter.pixel`'s half-pixel range. The
  * pattern array is already filtered for one look a pixel (mipmapped and anisotropic), so the full
  * range would blur brick courses and roof tiles by its box; half keeps them as crisp as the plain
  * still frame while every edge gets four times the MSAA's sample positions *(tune)*.
@@ -196,7 +196,7 @@ export const SUN_DISC = 2.5 * (Math.PI / 180);
 export const PIXEL_SPREAD = 0.5;
 
 /**
- * V4A: how a sample moves the camera: `eye` is the lens offset in the camera's own x and y
+ * How a sample moves the camera: `eye` is the lens offset in the camera's own x and y
  * (world units), `shift` what is added to the projection matrix's elements 8 and 9 (its off-axis
  * terms), which moves the picture by `jitter.pixel` times PIXEL_SPREAD pixels and keeps the focus plane (`focus` world
  * units along the view axis) where it was, so everything there stays sharp while nearer and farther
@@ -232,7 +232,7 @@ export function refineOffFromUrl(search: string): boolean {
 }
 
 /**
- * V4A: `?debug&refine=all` develops whatever this machine's frames measure: the governor reads no
+ * `?debug&refine=all` develops whatever this machine's frames measure: the governor reads no
  * moving or GPU times (a software renderer reports seconds a frame, and a CI runner's Chromium may
  * time them), so tests see the development itself. Its other rules (the preset, photo mode, a
  * lower resolution) still hold.
@@ -243,7 +243,7 @@ export function refineAllFromUrl(search: string): boolean {
 }
 
 /**
- * V4A: the lens's widest blur at rest, a radius in pixels of the still target, for a rest of
+ * The lens's widest blur at rest, a radius in pixels of the still target, for a rest of
  * `samples`: about as wide as that many samples keep smooth (a disc of copies further apart than a
  * pixel or so would show as copies), and wider by photo mode's depth of field (`dof`, 0 to 1).
  */
@@ -251,7 +251,7 @@ export function lensReach(samples: number, dof: number): number {
   return 0.75 * Math.sqrt(Math.max(0, samples)) * (1 + 2 * Math.min(1, Math.max(0, dof)));
 }
 
-/** V4A: what the lens's aperture depends on (`lensAperture`). */
+/** What the lens's aperture depends on (`lensAperture`). */
 export interface LensView {
   /** The samples a rest develops to on this preset (or PHOTO_SAMPLES), and photo mode's depth of field. */
   samples: number;
@@ -268,7 +268,7 @@ export interface LensView {
 }
 
 /**
- * V4A: the lens's radius in world units for a rest (`sampleProjection`'s `aperture`): true depth of
+ * The lens's radius in world units for a rest (`sampleProjection`'s `aperture`): true depth of
  * field under the tilt-shift, so the ground where the tilt-shift is at full strength (post.ts
  * TILT_TO) blurs by `lensReach` pixels times the tilt's strength, nearer things by more and the
  * focus not at all. None close up, where the tilt-shift is off.

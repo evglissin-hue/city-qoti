@@ -1,5 +1,5 @@
-// Levels of detail and culling (V1D; docs/spec/20-architecture.md, Lean renderer). Every kit builds
-// a `high` and a `low` level (V1B, V1C; until they land, the kits' low versions stand in); this file
+// Levels of detail and culling (docs/spec/20-architecture.md, Lean renderer). Every kit builds
+// a `high` and a `low` level (until they land, the kits' low versions stand in); this file
 // decides which one shows. Each instance keeps its level until the camera crosses the preset's
 // distance by more than half of LOD_HYSTERESIS either way, so nothing flickers at the line, and
 // swaps that build geometry (buildings) are queued and applied a few per frame, nearest first.
@@ -182,7 +182,7 @@ export class InstanceField {
   }
 
   /**
-   * V2X: swaps a kind's near geometry (and the far one when given), keeping its instances. Meshes
+   * Swaps a kind's near geometry (and the far one when given), keeping its instances. Meshes
    * already built switch at once; kinds not yet built are left to `kindFor`.
    */
   setGeometry(key: string, high: BufferGeometry, low?: BufferGeometry): void {

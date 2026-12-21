@@ -19,7 +19,7 @@ export const setWageLevel: HandlerFor<'ledger.setWageLevel'> = {
   apply(state, _seat, cmd, ctx) {
     state.levers.wageLevel = cmd.percent;
     ctx.events.push({ e: 'levers.updated', l: leversView(state) });
-    // C4A: profit per building counts wages, so the market page moves with the lever.
+    // Profit per building counts wages, so the market page moves with the lever.
     ctx.events.push({ e: 'market.updated', m: marketView(state) });
   },
 };

@@ -1,4 +1,4 @@
-// P5E: the doings' rig motions and props (materials.ts MOTION, kits/residents.ts props). Motion ids
+// The doings' rig motions and props (materials.ts MOTION, kits/residents.ts props). Motion ids
 // are additive (the old ones keep their numbers); props are small, and the held ones swing with the
 // arm that holds them.
 import { describe, expect, it } from 'vitest';
@@ -34,7 +34,7 @@ describe('the doings', () => {
       expect(tris, kind).toBeLessThan(700);
       const rig = g.getAttribute('rig').array as ArrayLike<number>;
       const onHand = Array.from(rig).some((r) => r === RIG.forearmR);
-      // P9J: the hand props in the hand too (the fiddle's bow in it); the seed bag and the sheaf are
+      // The hand props in the hand too (the fiddle's bow in it); the seed bag and the sheaf are
       // held still in the figure's frame. P11C round two: the concertina's ends ride the forearms.
       const held = ['broom', 'can', 'hammer', 'pipe'].concat(
         HAND_PROPS.filter((k) => k !== 'seedbag' && k !== 'sheaf'),

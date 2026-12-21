@@ -1,4 +1,4 @@
-// P12B: the Threat overlay's watched wash (overlayThreatDraw.ts) and the overlays both lenses list.
+// The Threat overlay's watched wash (overlayThreatDraw.ts) and the overlays both lenses list.
 import { buildView, createWorld, defaultSettings, MAP_SIZE, WATCHED, type SimEvent } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';

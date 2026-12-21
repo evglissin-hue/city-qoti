@@ -1,4 +1,4 @@
-// P4A: the short forms the schematic cards use. A status sentence becomes a chip of a short clause
+// The short forms the schematic cards use. A status sentence becomes a chip of a short clause
 // (the sentence stays as the chip's tooltip), and a building's kind becomes a glyph (the
 // kind's word stays as the glyph's tooltip). Pure, so the card, the peek and the tests share them.
 import type { BuildingDef } from '@qoti/content';
@@ -6,7 +6,7 @@ import type { PlaceKind } from '@qoti/sim';
 
 export type ChipTone = 'ok' | 'quiet' | 'trouble';
 
-// P5A: the owner's word ("we don't have to cut every single word"): the chip says the state and
+// The owner's word ("we don't have to cut every single word"): the chip says the state and
 // why, in a short clause, not three words of shorthand. A long sentence keeps its first clause;
 // only the few that run long are rewritten.
 const SHORT: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [

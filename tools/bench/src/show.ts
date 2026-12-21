@@ -1,4 +1,4 @@
-// P7J: the County Show's dry run (docs/build/cycle-p7j-county-show.md). The autoplayer plays each seed
+// The County Show's dry run (docs/build/cycle-p7j-county-show.md). The autoplayer plays each seed
 // for some years and prints each show's classes: the measure, the value judged, the bar and the
 // rosette. `npm run show -w @qoti/bench [seeds] [days]` (default willow,hazel over 72 days, three shows).
 import { content } from '@qoti/content';

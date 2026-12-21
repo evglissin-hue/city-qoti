@@ -4,9 +4,11 @@ import {
   type ImageType,
   type PerfRun,
   type PerfStorage,
+  type ReportStorage,
   type RoomStorage,
   type StoredImage,
   type StoredMeta,
+  type StoredReport,
   type StoredSnapshot,
 } from '@qoti/protocol';
 import type { SeatedCommand, Turn } from '@qoti/sim';
@@ -17,6 +19,7 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS turns (t INTEGER PRIMARY KEY, cmds TEXT);
 CREATE TABLE IF NOT EXISTS snapshots (t INTEGER PRIMARY KEY, sim_version TEXT, label TEXT, created INTEGER, data BLOB);
 CREATE TABLE IF NOT EXISTS images (entry INTEGER PRIMARY KEY, type TEXT, created INTEGER, data BLOB);
+CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, created INTEGER, data TEXT);
 `;
 
 function toBase64(bytes: Uint8Array): string {
@@ -37,10 +40,12 @@ function fromBase64(text: string): Uint8Array {
 /**
  * RoomStorage on a Durable Object's SQLite database. Snapshots are stored as raw gzip bytes. C5F:
  * also the valley's Chronicle pictures (ImageStorage), capped and pruned by the protocol's storeImage.
- * V2.0: also the seats' perf runs (PerfStorage), one JSON row in `meta` under the key `perf`; the
+ * Also the seats' perf runs (PerfStorage), one JSON row in `meta` under the key `perf`; the
  * protocol's handlePerf keeps them trimmed to a few per seat, so no table of their own is needed.
+ * Also the reports (ReportStorage), a row each in `reports` (a note's picture is too big to
+ * share one row with the rest), the oldest of a kind dropped past what the protocol keeps.
  */
-export class SqliteStorage implements RoomStorage, ImageStorage, PerfStorage {
+export class SqliteStorage implements RoomStorage, ImageStorage, PerfStorage, ReportStorage {
   constructor(private readonly sql: SqlStorage) {
     sql.exec(SCHEMA);
   }
@@ -149,5 +154,27 @@ export class SqliteStorage implements RoomStorage, ImageStorage, PerfStorage {
 
   async setPerfRuns(runs: PerfRun[]): Promise<void> {
     this.sql.exec('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', 'perf', JSON.stringify(runs));
+  }
+
+  async addReport(report: StoredReport, keep: number): Promise<void> {
+    this.sql.exec(
+      'INSERT INTO reports (kind, created, data) VALUES (?, ?, ?)',
+      report.kind,
+      report.created,
+      JSON.stringify(report),
+    );
+    this.sql.exec(
+      'DELETE FROM reports WHERE kind = ? AND id NOT IN (SELECT id FROM reports WHERE kind = ? ORDER BY id DESC LIMIT ?)',
+      report.kind,
+      report.kind,
+      keep,
+    );
+  }
+
+  async listReports(): Promise<StoredReport[]> {
+    return this.sql
+      .exec<{ data: string }>('SELECT data FROM reports ORDER BY id')
+      .toArray()
+      .map((row) => JSON.parse(row.data) as StoredReport);
   }
 }

@@ -1,4 +1,4 @@
-// The County Show (P7J; docs/build/cycle-p7j-county-show.md). Once a year, on the show's day at its
+// The County Show (docs/build/cycle-p7j-county-show.md). Once a year, on the show's day at its
 // results hour (summer day 4, 21:00), the classes are judged: each class's measure (countOf, or the
 // rosette points of the classes before it for Best Village) against the rank's thresholds, raised by
 // the valley's own last show (`showBar`). Rosettes 1 to 4 (highly commended, third, second, first).

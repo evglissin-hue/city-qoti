@@ -1,4 +1,4 @@
-// P11C: every hand on what it holds. The held poses (armPoses.ts) put the palm at their place under
+// Every hand on what it holds. The held poses (armPoses.ts) put the palm at their place under
 // their spine, in the shader too; no hand goes into the head or the trunk; the carry's hands are
 // under the bundle and two hands that meet do not cross; and, for every task, two hands working
 // before the body stay on their own sides unless they share a tool.

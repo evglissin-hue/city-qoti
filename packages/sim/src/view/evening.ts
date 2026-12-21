@@ -1,4 +1,4 @@
-// R2 (R2.0): the evening's views (docs/spec/19-evenings.md, the evening's tally; 17-presentation.md,
+// The evening's views (docs/spec/19-evenings.md, the evening's tally; 17-presentation.md,
 // the evening edition and the Hearth's strip). R2C owns this file; R2B's score fills the numbers.
 // Every line is a pure function of saved state (no RNG, no ctx), so both seats' snapshots read the
 // same. Nothing here reads `treatsDoorstep`: the doorstep errand runs at 21:30, after the edition.
@@ -30,6 +30,7 @@ import { marksEditionLines } from './marks';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
 import { tradeEditionLines } from './tradePage';
+import { eveningMood } from './words';
 
 /** "1 coin", "14 coins". */
 export function coinsText(n: number): string {
@@ -134,7 +135,7 @@ function nextLine(state: WorldState, row: PlaceState): EditionLine {
 }
 
 /**
- * P12G: the Chronicle's lines for businesses opened by a place that called their trade since the last
+ * The Chronicle's lines for businesses opened by a place that called their trade since the last
  * evening closed (from 21:00 the day before to 21:00 on `day`), oldest first.
  */
 function calledToday(state: WorldState, day: number): ChronicleEntry[] {
@@ -179,25 +180,25 @@ export function eveningView(state: WorldState): EveningView | null {
   }));
   const closedToday = state.gaps.closed.filter((g) => g.closedDay === t.day);
   const openedToday = state.gaps.open.filter((g) => g.openedDay === t.day);
-  // R3X: the evening the County's crate comes, the edition says what burns the lanterns now.
+  // The evening the County's crate comes, the edition says what burns the lanterns now.
   const crate = crateNewsDay(state) === t.day;
-  // P12: the valley's other news of the day, one push a track, in the order the edition leads with.
+  // The valley's other news of the day, one push a track, in the order the edition leads with.
   const extra: EditionLine[] = [];
-  // P12D: a turn-out's day, or the trouble it met.
+  // A turn-out's day, or the trouble it met.
   const turnOut = turnOutEditionLine(state, t.day);
   if (turnOut) extra.push(turnOut);
-  // P12C: the stranger who walked the raid's way at dusk, seen or not.
+  // The stranger who walked the raid's way at dusk, seen or not.
   const scout = scoutHook.readers?.news(state, t.day) ?? null;
   if (scout) extra.push({ text: scout, seats: [], refs: [] });
-  // P12F: the evening of a flood, what the bank kept dry and what took the water.
+  // The evening of a flood, what the bank kept dry and what took the water.
   for (const line of floodEditionLines(state, t.day)) extra.push(line);
-  // P12E: a mark made today, and an anniversary kept (or not) tonight.
+  // A mark made today, and an anniversary kept (or not) tonight.
   for (const line of marksEditionLines(state, t.day)) extra.push(line);
-  // P12I: a good first asked for by name, or the town first known for something, at that day's visit.
+  // A good first asked for by name, or the town first known for something, at that day's visit.
   for (const line of tradeEditionLines(state, t.day)) extra.push(line);
-  // P12G: a business that opened today by a place that called its trade (the Chronicle's line).
+  // A business that opened today by a place that called its trade (the Chronicle's line).
   const called = calledToday(state, t.day);
-  // P12B: households that kept their doors shut while a raid's signs were out (said after the count).
+  // Households that kept their doors shut while a raid's signs were out (said after the count).
   const kept = keptInLine(state);
   const news =
     t.out > 0 ||
@@ -230,9 +231,9 @@ export function eveningView(state: WorldState): EveningView | null {
     const text =
       t.out === t.grownups
         ? t.grownups === 1
-          ? `The town's one grown-up went out, and the evening scored ${avg} out of 100.`
-          : `Every grown-up in town went out, all ${t.grownups} of them, and the evening averaged ${avg} out of 100.`
-        : `${t.out} of ${t.grownups} grown-ups went out, and the evening averaged ${avg} out of 100.`;
+          ? `The town's one grown-up went out and ${eveningMood(avg, true)}.`
+          : `Every grown-up in town went out, all ${t.grownups} of them, and ${eveningMood(avg)}.`
+        : `${t.out} of ${t.grownups} grown-ups went out, and ${eveningMood(avg)}.`;
     lines.push({ text, seats: [], refs: [] });
   }
   if (kept) lines.push(kept);

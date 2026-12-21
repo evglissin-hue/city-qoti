@@ -1,0 +1,111 @@
+/* Building inspector */
+
+.status-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: var(--text-md);
+}
+
+.status-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.2px solid var(--ink-line);
+  background: var(--sage);
+  transform: translateY(1px);
+}
+
+.status-line.warn .status-dot {
+  background: var(--warn);
+}
+
+.status-line.warn {
+  color: var(--gold-41);
+}
+
+ol.stages {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 4px 0 8px;
+  padding: 0;
+  position: relative;
+}
+
+ol.stages::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 6px;
+  border-top: 1.5px dashed var(--line);
+}
+
+ol.stages li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+ol.stages i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-light);
+}
+
+ol.stages li.done i {
+  background: var(--ochre);
+}
+
+ol.stages li.now i {
+  background: radial-gradient(circle, var(--ochre) 0 3px, var(--paper-light) 3.5px);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ochre) 25%, transparent);
+}
+
+ol.stages li.now {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.buffers {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.buffers > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.buffers .label {
+  width: 2em;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.credit {
+  margin: 10px 0 0;
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--ink-soft);
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.credit .handmade {
+  color: var(--sage-deep);
+}

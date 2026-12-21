@@ -1,5 +1,5 @@
-// V3C: the river's data: the dawn haze map, the course for the endpaper map, the per-vertex flow
-// direction (downstream) and the foam weight around a bridge. P6D: the course's own coordinates
+// The river's data: the dawn haze map, the course for the endpaper map, the per-vertex flow
+// direction (downstream) and the foam weight around a bridge. The course's own coordinates
 // (downstream and continuous), still ponds, and the ice left as it was.
 import { MAP_SIZE } from '@qoti/sim';
 import { Vector2 } from 'three';

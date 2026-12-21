@@ -24,7 +24,7 @@ import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P5G: the moments' props (render/moments.ts plans them from the shared Mirror): a flower arch and
+ * The moments' props (render/moments.ts plans them from the shared Mirror): a flower arch and
  * petals at the hall's door the day of a wedding, pastel bunting along a new baby's house and a
  * cradle or a pram by the door on fine days, the harvest supper's long tables under lantern strings,
  * and snowmen with footprints round them from the first snow morning. Static: it looks once a
@@ -210,7 +210,7 @@ export function momentsLayer(): RenderLayer {
     init(c) {
       ctx = c;
       refresh(true);
-      // P7D: the moments' music and sounds, from the same plans.
+      // The moments' music and sounds, from the same plans.
       unspot = registerSoundSpots('moments', () =>
         ctx ? momentSpots(plansNow(), ctx.mirror.tick.value) : [],
       );

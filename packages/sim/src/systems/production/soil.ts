@@ -11,7 +11,7 @@ export function soilPermille(fertility: number): number {
 }
 
 export const soilYield: YieldModifier = (state, b, def, method) => {
-  // R1: a grain farm's fields carry their own soil (cropGrowth); only the farmstead's yard counts here.
+  // A grain farm's fields carry their own soil (cropGrowth); only the farmstead's yard counts here.
   if (!def.tags?.includes('soil') || method.kind === 'farm') return 1000;
   const [w, d] = footprintSize(def, b.rot);
   let sum = 0;

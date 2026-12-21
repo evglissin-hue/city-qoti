@@ -34,7 +34,7 @@ export function isHurriedNight(tick: number): boolean {
 }
 
 /**
- * R2 (R2B): true from `PLACES.eveningHour` to `homeHour` (17:00 to 21:00) when the valley lets the
+ * True from `PLACES.eveningHour` to `homeHour` (17:00 to 21:00) when the valley lets the
  * evening linger (`settings.eveningLingers`, absent means on): docs/spec/19-evenings.md, The day in
  * two acts. Read from the tick and the settings alone, so a save mid-evening resumes the same.
  */
@@ -45,7 +45,7 @@ export function isLingeringDusk(state: WorldState): boolean {
 }
 
 /**
- * Ticks one turn runs: the effective speed, times NIGHT_HURRY while the town sleeps. R2 (R2B): while
+ * Ticks one turn runs: the effective speed, times NIGHT_HURRY while the town sleeps. While
  * dusk lingers a turn runs `PLACES.lingerPercent` of the speed's ticks, rounded down on odd turns
  * and up on even ones (`state.lastTurn` is the turn being applied), so at 1x the evening runs a tick
  * every other turn. It depends on turns and ticks only, never on the wall clock.

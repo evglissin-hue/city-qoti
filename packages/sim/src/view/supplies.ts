@@ -1,5 +1,5 @@
-// The supplies' views (R3A): `supplies.updated` for whoever draws lamps, resting pieces and candle-lit
-// windows (R3F), and a place's supplies for its card (R3D). docs/spec/19-evenings.md, Supplies. Pure:
+// The supplies' views: `supplies.updated` for whoever draws lamps, resting pieces and candle-lit
+// windows, and a place's supplies for its card. docs/spec/19-evenings.md, Supplies. Pure:
 // reads saved state (and the derived places) only.
 import { content, type SupplyKind } from '@qoti/content';
 import { SUPPLY_KINDS } from '../constants';

@@ -1,5 +1,5 @@
-// The Town Book's view (R3.0; R3C fills it): `townBook.updated` and the snapshot's `townBook`, read by
-// the Town Book panel in both lenses, the Charter board's callings and the storybook (R3D).
+// The Town Book's view (R3C fills it): `townBook.updated` and the snapshot's `townBook`, read by
+// the Town Book panel in both lenses, the Charter board's callings and the storybook.
 // docs/spec/19-evenings.md, The Town Book. Pure: reads saved state only.
 import { content, townBookPhrases } from '@qoti/content';
 import { LEANINGS } from '../constants';
@@ -81,7 +81,7 @@ export function townBookView(state: WorldState): TownBookView {
   }
   const leanings = LEANINGS.map((l) => book.pages.filter((p) => p.leaning === l).length);
   const view: TownBookView = { pages, hints, callings, leanings };
-  // P12E: anniversaries kept two years, at the back of the book and outside its count.
+  // Anniversaries kept two years, at the back of the book and outside its count.
   const anniversaries = anniversaryPages(state);
   if (anniversaries.length > 0) view.anniversaries = anniversaries;
   return view;

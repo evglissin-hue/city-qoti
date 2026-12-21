@@ -1,8 +1,8 @@
-// The hamlet advisor (I1, C3X; ported in C5.0): the Ledger's builds from the standard start, one or
+// The hamlet advisor (ported in C5.0): the Ledger's builds from the standard start, one or
 // two things the town is shortest of each visit. These rules held the I1 and I2 acceptance runs;
 // they keep their I1 shape (no timber reserve, a queue of three, two starts a visit).
 //
-// R1.0: the hand-placed chains are gone. R1F: the specialized buildings (lodges, quarries, fisheries,
+// The hand-placed chains are gone. The specialized buildings (lodges, quarries, fisheries,
 // the windmill, granaries and storehouses) are the land advisor's, with the zones; this advisor
 // keeps the Hamlet's services and homes: cottages by hand only until the street is zoned, a market
 // stall, a builder's yard and wells. It sends no sale and pauses nothing: the carrier sells and
@@ -52,19 +52,19 @@ class Hamlet implements Advisor {
     // Only once food is the last goal open: holding homes while wishes or patterns are still to come
     // froze a valley at 36 residents for thirty days (wishes need residents to make them).
     const foodLast = charterOpen(w).length === 1 && charterOpen(w)[0] === 'food';
-    // Homes: one empty cottage waiting for the next family until the street is zoned (R1: from the
+    // Homes: one empty cottage waiting for the next family until the street is zoned (from the
     // first day; Homes lots grow their own after that), and a second when a story character is
-    // waiting to move in (C4D: they never take the last one).
+    // waiting to move in (they never take the last one).
     const waiting = storyWaiting(w) ? 1 : 0;
     const homesComing =
       vacantHomes(w) + w.buildings.filter((b) => b.def === 'cottage' && b.stage === 'construction').length;
-    // C5A: and from autumn, while the larder could not see another family through the winter (the
+    // And from autumn, while the larder could not see another family through the winter (the
     // sim holds them at the gate), one home ready for them and no more.
     const winterHold = homesComing > 1 && !larderWelcomes(w, 4);
     const holdHomes = (larderLow && pop >= 30 && foodLast) || indebted || winterHold;
-    // C4X: with no home empty or going up, the next cottage jumps the queue (nobody moves in
+    // With no home empty or going up, the next cottage jumps the queue (nobody moves in
     // without one; a hamlet sat at 13 residents for six days behind its other sites).
-    // P3A: a newcomer pair sets down no cottage by hand (the guide: "you need not draw a single cottage").
+    // A newcomer pair sets down no cottage by hand (the guide: "you need not draw a single cottage").
     want(
       !this.opts.newcomer && !p.street && !holdHomes && homesComing < 2 + waiting,
       'cottage',
@@ -72,7 +72,7 @@ class Hamlet implements Advisor {
     );
     want(pop >= 10 && count(w, 'market-stall') === 0, 'market-stall');
     want(pop >= 14 && count(w, 'builders-yard') === 0, 'builders-yard');
-    // P1: a growing hamlet puts up a second well on its own, for its comfort and its gathering place.
+    // A growing hamlet puts up a second well on its own, for its comfort and its gathering place.
     want(pop >= 12 && count(w, 'well') < 2, 'well');
   }
 }

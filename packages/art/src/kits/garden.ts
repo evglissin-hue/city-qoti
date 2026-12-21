@@ -18,7 +18,7 @@ export const birdbath: Kit = {
     const rnd = seeded(opts?.seed ?? 31);
     const stone = vary(palette.stone, rnd, 0.6);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // V2C: stone throughout (the far level is a pedestal, a bowl, the water and the robin).
+    // Stone throughout (the far level is a pedestal, a bowl, the water and the robin).
     const foot = vary(stone, rnd, 1.2);
     const bowl = vary(stone, rnd, 0.8);
     const shrub = vary(palette.leaf, rnd);
@@ -36,7 +36,7 @@ export const birdbath: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    // R3F: resting `dry` (no well in reach), the bowl holds no water, only a stain and a leaf, and
+    // Resting `dry` (no well in reach), the bowl holds no water, only a stain and a leaf, and
     // the robin has gone elsewhere.
     const dry = restOf(opts) === 'dry';
     const floor = dry ? palette.basinStain : palette.waterShallow;
@@ -184,7 +184,7 @@ export const hangingLantern: Kit = {
     beam(s, [0.06, 0.68, 0], [0.14, 0.66, 0], 0.012, palette.metal);
     beam(s, [0.14, 0.66, 0], [0.14, 0.58, 0], 0.004, palette.metal);
     s.box(0.1, 0.565, -0.04, 0.18, 0.58, 0.04, palette.metal);
-    // R3F: lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
+    // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
     lampGlass(s, 0.108, 0.48, -0.032, 0.172, 0.565, 0.032, opts, (b, ...a) => void b.box(...a));
     s.box(0.1, 0.47, -0.04, 0.18, 0.485, 0.04, palette.metal);
     s.blob(0.03, 0.04, 0.04, 0.05, 0.03, 0.04, palette.leaf, 0);
@@ -203,7 +203,7 @@ export const herbPlanter: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 34);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // V2C: a wooden box (wood grain), dirt, leafy herbs and a lavender spike (flowers). The far level
+    // A wooden box (wood grain), dirt, leafy herbs and a lavender spike (flowers). The far level
     // is the box, two lumps of herbs and the spike.
     const wood = vary(palette.wood, rnd, 0.6);
     const rosemary = vary(0x6f8f5a, rnd, 0.6);
@@ -316,7 +316,7 @@ export const wildflowerVerge: Kit = {
     const rnd = seeded(opts?.seed ?? 37);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // Long grass in tufts with poppies, cornflowers, daisies and buttercups.
-    // V2C: leafy tufts and stems, flowers on the blooms. The far level is ten cones and five dots.
+    // Leafy tufts and stems, flowers on the blooms. The far level is ten cones and five dots.
     const tufts: { x: number; z: number; h: number; hex: number }[] = [];
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 10; i++) {
@@ -352,7 +352,7 @@ export const wildflowerVerge: Kit = {
   },
 };
 
-/** P8G: how many looks a wildflower drift has (`params.variant`; the client picks one from the place). */
+/** How many looks a wildflower drift has (`params.variant`; the client picks one from the place). */
 export const WILDFLOWER_DRIFT_VARIANTS = 4;
 
 /** Each variant's own colors: a meadow mix, blush, violet and sunny. */
@@ -364,7 +364,7 @@ const DRIFT_COLORS: readonly (readonly number[])[] = [
 ];
 
 /**
- * P8G: a loose drift of wildflowers, about 0.45 tile across: seven to twelve slender blooms and a
+ * A loose drift of wildflowers, about 0.45 tile across: seven to twelve slender blooms and a
  * few blades of grass, no stone and no soil, in an outline that is never round. `params.variant`
  * (0 to 3) sets the layout and the colors, so no two drifts in a row are the same.
  */

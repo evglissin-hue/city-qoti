@@ -24,7 +24,7 @@ export function StoryLetterPanel({ session }: { session: Session }) {
     .filter(Boolean);
   // A letter that opens with its own "Dear ..." keeps it; the rest get one.
   const salutation = lines[0] && /^dear\b/i.test(lines[0]) ? lines.shift()! : `Dear ${reader},`;
-  // P7H: a letter that closes in its own words is signed under them; the rest get "Yours,".
+  // A letter that closes in its own words is signed under them; the rest get "Yours,".
   const { body, closing } = letterEnding(lines, letter.from);
   const close = () => {
     session.ui.storyLetter.value = null;

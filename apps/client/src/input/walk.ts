@@ -1,4 +1,4 @@
-// P7F: walk with a villager (docs/build/cycle-p7f-evening-walk.md). The camera comes down to about
+// Walk with a villager (docs/build/cycle-p7f-evening-walk.md). The camera comes down to about
 // WALK_DISTANCE tiles behind them and a little to one side, looking along their way; it turns with
 // their heading, smoothed and rate limited so it never swings; while they stand or sit it eases into
 // a slow half circle about them, and when they go indoors it waits at the door. All of it is per seat

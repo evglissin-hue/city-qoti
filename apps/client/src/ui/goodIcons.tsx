@@ -1,15 +1,15 @@
 // Little painted marks for the goods, for the top bar, Balances, requests and alerts. One mark per
 // good id, drawn for 20 pixels first: a flat fill in the good's own color, an outline in a darker
-// ink of the same hue and at most one lighter touch. The colors live in village.css (--good and
+// ink of the same hue and at most one lighter touch. The colors live in styles/goods.css (--good and
 // friends); the classes below say which tone a shape takes:
 //   gf  fill and outline          gp  pale part with an outline     ga  accent part with an outline
 //   gh  pale dab, no outline      gd  dark dab, no outline
 //   gl  ink line                  gk  pale line
 // Sitting things share a baseline at y 20.5, and every mark, outline and all, keeps inside 1.5 to
-// 22.5 of the 24 box, so a 24 pixel box holds a mark of about 20 (e2e/p9b-shots.mjs prints each
-// mark's drawn box). Pairs that sit together differ in outline, not just in color: a barrel, a
-// bottle and a tankard; a jar with a cloth cap and a pot with a dipper. A mark that is not a good
-// (family-wares, the crate that stands for the Wares) is one more line here.
+// 22.5 of the 24 box, so a 24 pixel box holds a mark of about 20. Pairs that sit together differ
+// in outline, not just in color: a barrel, a bottle and a tankard; a jar with a cloth cap and a pot
+// with a dipper. A mark that is not a good (family-wares, the crate that stands for the Wares) is
+// one more line here.
 // Unknown goods fall back to a dot.
 import type { JSX } from 'preact';
 

@@ -1,0 +1,61 @@
+/* The festival countdown in the top bar */
+.festival-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--gold-66) 14%, transparent);
+  box-shadow: none;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* Weather and renown in the top bar */
+.weather-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px 1px 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--river) 10%, transparent);
+  box-shadow: none;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.weather-chip .weather-glyph {
+  width: 18px;
+  height: 18px;
+}
+.weather-chip .weather-glyph.next {
+  width: 13px;
+  height: 13px;
+  opacity: 0.55;
+}
+.weather-glyph .w-sun {
+  fill: color-mix(in srgb, var(--gold-85) 55%, transparent);
+}
+.weather-glyph .w-cloud {
+  fill: color-mix(in srgb, var(--stone-100) 60%, transparent);
+}
+.frozen-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--blue-84-2);
+  border: 1px solid var(--ink-line);
+}
+.stat-chip.renown .ribbon {
+  width: 13px;
+  height: 16px;
+  fill: var(--gold-80);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.stat-chip.renown.lvl-0 .ribbon {
+  fill: var(--tan-88);
+}

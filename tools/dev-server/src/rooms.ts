@@ -1,11 +1,13 @@
 import {
   MemoryImages,
   MemoryPerf,
+  MemoryReports,
   MemoryStorage,
   RoomCore,
   TURN_MS,
   type MemoryDump,
   type PerfRun,
+  type StoredReport,
 } from '@qoti/protocol';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,10 +18,12 @@ const VALID_ID = /^[0-9a-f]{32}$/;
 interface Room {
   core: RoomCore;
   storage: MemoryStorage;
-  /** C5F: Chronicle snapshots, saved beside the valley as <id>.images.json. */
+  /** Chronicle snapshots, saved beside the valley as <id>.images.json. */
   images: MemoryImages;
-  /** V2.0: the seats' perf runs (Measure this laptop), saved beside the valley as <id>.perf.json. */
+  /** The seats' perf runs (Measure this laptop), saved beside the valley as <id>.perf.json. */
   perf: MemoryPerf;
+  /** Crash reports, notes to the builders and frame times, saved beside the valley as <id>.reports.json. */
+  reports: MemoryReports;
   sockets: number;
   timer: ReturnType<typeof setInterval> | null;
   saveTimer: ReturnType<typeof setTimeout> | null;
@@ -46,6 +50,10 @@ export class Rooms {
 
   private perfFile(id: string): string {
     return join(this.dataDir, `${id}.perf.json`);
+  }
+
+  private reportsFile(id: string): string {
+    return join(this.dataDir, `${id}.reports.json`);
   }
 
   exists(id: string): boolean {
@@ -82,7 +90,11 @@ export class Rooms {
     const perf = existsSync(perfFile)
       ? MemoryPerf.restore(JSON.parse(readFileSync(perfFile, 'utf8')) as PerfRun[])
       : new MemoryPerf();
-    const room: Room = { core, storage, images, perf, sockets: 0, timer: null, saveTimer: null };
+    const reportsFile = this.reportsFile(id);
+    const reports = existsSync(reportsFile)
+      ? MemoryReports.restore(JSON.parse(readFileSync(reportsFile, 'utf8')) as StoredReport[])
+      : new MemoryReports();
+    const room: Room = { core, storage, images, perf, reports, sockets: 0, timer: null, saveTimer: null };
     storage.onChange = () => {
       room.saveTimer ??= setTimeout(() => {
         room.saveTimer = null;
@@ -92,6 +104,7 @@ export class Rooms {
     // Pictures are written at once: they are few, and a reload right after an upload should see it.
     images.onChange = () => this.saveImages(id, room);
     perf.onChange = () => this.savePerf(id, room);
+    reports.onChange = () => this.saveReports(id, room);
     this.rooms.set(id, room);
     return room;
   }
@@ -113,6 +126,12 @@ export class Rooms {
     const tmp = `${this.perfFile(id)}.tmp`;
     writeFileSync(tmp, JSON.stringify(room.perf.dump()));
     renameSync(tmp, this.perfFile(id));
+  }
+
+  private saveReports(id: string, room: Room): void {
+    const tmp = `${this.reportsFile(id)}.tmp`;
+    writeFileSync(tmp, JSON.stringify(room.reports.dump()));
+    renameSync(tmp, this.reportsFile(id));
   }
 
   /** The room steps every TURN_MS while a socket is open, and once more after the last one closes. */

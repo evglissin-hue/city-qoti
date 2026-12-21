@@ -1,0 +1,26 @@
+/* View, undo and the camera keep to the bottom right corner, under the map, apart from the
+   tools. */
+.view-corner {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  z-index: 13;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
+
+.view-corner button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.view-corner button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}

@@ -1,4 +1,4 @@
-// P12F: the Floodplain overlay shades by the bank's shelter.
+// The Floodplain overlay shades by the bank's shelter.
 import { describe, expect, it } from 'vitest';
 import { Color } from 'three';
 import {

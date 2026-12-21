@@ -45,7 +45,7 @@ import { decorLit, pieceRests } from '../../supplies/api';
 const S = MAP_SIZE;
 const DECOR_INDEX = new Map(content.decor.map((d, i) => [d.id, i]));
 const BUILDING_INDEX = new Map(content.buildings.map((b, i) => [b.id, i]));
-// I3 (C5B): the levers' charm (systems/festivals/levers.ts).
+// The levers' charm (systems/festivals/levers.ts).
 const WORKSHOP = content.buildings.map((b) => !!b.tags?.includes('workshop'));
 const OUTLET = content.buildings.map((b) => !!b.tags?.includes('outlet'));
 const QUIET_SOURCES: readonly Source[][] = BUILDING_SOURCES.map((list) =>
@@ -77,7 +77,7 @@ const rowOf = new Int32Array(MAX_DECOR);
 const sortedX = new Float64Array(MAX_DECOR);
 const sortedZ = new Float64Array(MAX_DECOR);
 const sortedDef = new Int32Array(MAX_DECOR);
-// R3.0: each piece's own light and charm (supplies): lit tonight, the share of charm it keeps resting
+// Each piece's own light and charm (supplies): lit tonight, the share of charm it keeps resting
 // (faded cloth, a dry fountain), and light added to a lit lantern's night value (a calling).
 const decorLitNow = new Uint8Array(MAX_DECOR);
 const decorScale = new Float64Array(MAX_DECOR);
@@ -126,7 +126,7 @@ const out = new Float64Array(6);
 
 let lit = false;
 let noise = 0;
-// The source being added: lit or not, the share of its value it keeps, light added at night (R3.0).
+// The source being added: lit or not, the share of its value it keeps, light added at night.
 // Buildings and the rest add at the night's `lit`, whole, with nothing added.
 let curLit = false;
 let curScale = 1;
@@ -199,7 +199,7 @@ export function recomputeChunk(
   curLit = nightLights;
   curScale = 1;
   curExtra = 0;
-  // R3.0: a calling's light on lit lanterns (Pilgrims' Rest), once for the chunk.
+  // A calling's light on lit lanterns (Pilgrims' Rest), once for the chunk.
   lanternExtra = callingLanternCharm(state);
   const quiet = quietHours(state);
   const marketDay = isMarketDay(state);
@@ -254,12 +254,12 @@ export function recomputeChunk(
     if (b.stage === 'construction') sources.push(CONSTRUCTION);
     else {
       const i = BUILDING_INDEX.get(b.def)!;
-      // I3 (C5B): quiet hours halve workshops' night noise; market day adds comfort at outlets.
+      // Quiet hours halve workshops' night noise; market day adds comfort at outlets.
       for (const s of quiet && WORKSHOP[i] ? QUIET_SOURCES[i]! : BUILDING_SOURCES[i]!) sources.push(s);
       if (marketDay && OUTLET[i]) sources.push(MARKET_DAY);
     }
     if (windowBoxesOn(b, def)) sources.push(WINDOW_BOXES);
-    // I3 (C5C): modules fitted (customization phase 2).
+    // Modules fitted (customization phase 2).
     for (const [, mod] of b.rt?.modules ?? []) for (const s of MODULE_SOURCES.get(mod) ?? []) sources.push(s);
     if (sources.length > 0) nearBuildings.push({ x0: r[0], z0: r[1], x1: r[2] + 1, z1: r[3] + 1, sources });
   }
@@ -323,7 +323,7 @@ export function recomputeChunk(
     }
   }
 
-  // I3 (C5A): skating spots near this chunk while the river is frozen.
+  // Skating spots near this chunk while the river is frozen.
   const skate: number[] = [];
   if (state.weather.river.frozen) {
     const sr = SKATING_COMFORT.radius;
@@ -344,7 +344,7 @@ export function recomputeChunk(
       const i = tz * S + tx;
       if (m.water[i]) {
         for (let k = 0; k < 6; k++) out[k] = 0;
-        // I3 (C5A): the ice by a skating spot has a little comfort while the river is frozen (on the
+        // The ice by a skating spot has a little comfort while the river is frozen (on the
         // ice only: the bank's homes and decor keep their charm).
         for (let k = 0; k < skate.length; k += 2) {
           const dx = skate[k]! - tx;
@@ -365,7 +365,7 @@ export function recomputeChunk(
       touchedCount = 0;
       let seen = 0;
       let clutter = 0;
-      // Hedges, walls and mature trees right beside the tile (P1, Quiet, Please).
+      // Hedges, walls and mature trees right beside the tile (Quiet, Please).
       let muffle = 0;
 
       const lr = tz - rz0;
@@ -420,7 +420,7 @@ export function recomputeChunk(
         cats[key % 5]! += best1[key]! + best2[key]!;
         keyUsed[key] = 0;
       }
-      // I2 (C4B): streets and the carts on them are heard too. P1: muffled by what stands beside.
+      // Streets and the carts on them are heard too. Muffled by what stands beside.
       cats[CAT.noise] =
         ((noise + streetNoise(state, tx, tz)) * (1000 - Math.min(MUFFLE_MAX, muffle * MUFFLE_EACH))) / 1000;
 

@@ -1,4 +1,4 @@
-// P9J: the things people do with their hands (fishing, the well, the woodpile, the fields, a fire),
+// The things people do with their hands (fishing, the well, the woodpile, the fields, a fire),
 // said once. Each task is a stroke between two arm poses for each hand, with the body's bow at the
 // hips, the knees, the head and a turn of the whole figure riding the same beat. The table below is
 // written into the resident shader (`taskGlsl`, one branch for every task) and read by the client
@@ -9,7 +9,7 @@ import { RIG, RIG_PIVOTS } from './rig';
 import type { ArmPose } from './walk';
 
 /**
- * P9J: the kinds of `MOTION.task`: what is being done. Some take a tool in the right hand (the kit's
+ * The kinds of `MOTION.task`: what is being done. Some take a tool in the right hand (the kit's
  * `PropKind` of the same name, given by the client), some a thing fixed in the figure (the seed bag,
  * the sheaf).
  */
@@ -73,7 +73,7 @@ const EASY_L = pose(0, 0, 0.05, 0.25);
 /**
  * The hands' poses were solved with `armPoint` for where each hand should be (and, for a tool held
  * in both, the left hand on the tool's own grip in both poses: `tasks.test.ts` holds them there).
- * P11C: solved again for the new arm (its shoulder 0.031 from the middle, was 0.048): a hand that
+ * Solved again for the new arm (its shoulder 0.031 from the middle, was 0.048): a hand that
  * works before the body keeps the old arm's distance from the middle, so two hands meet and no longer
  * cross (the shears, the rope, the axe, the sheaf, the fire), the elbows out a little from the ribs;
  * the left hand on a two-handed tool's grip in both poses. `tasks.test.ts` holds both.
@@ -156,7 +156,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 0.5,
     lag: 0,
-    // P9J: the teeth ride level along the plank on the sawhorse (`SAWHORSE_TOP`) through the stroke.
+    // The teeth ride level along the plank on the sawhorse (`SAWHORSE_TOP`) through the stroke.
     right: [pose(0.181, 0.109, -0.134, 1.372), pose(-0.983, -0.004, -0.063, 0.115)],
     left: still(pose(-0.761, -0.066, 0.084, 0)),
     lean: [0.15, 0.18],
@@ -239,7 +239,7 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
 };
 
 /**
- * P11C: the share of a task's turn (the scythe's sweep, the sower's arc) the client turns the whole
+ * The share of a task's turn (the scythe's sweep, the sower's arc) the client turns the whole
  * figure by; the rig turns the rest through the spine, so the feet stay planted while the shoulders
  * swing.
  */
@@ -315,7 +315,7 @@ export function taskGlsl(): string {
 }
 
 /**
- * P9J: how far a sleeper's body is laid back (radians, negative is back), by `SLEEP` kind: sat
+ * How far a sleeper's body is laid back (radians, negative is back), by `SLEEP` kind: sat
  * against a trunk, or flat on the grass. The client leans the body by it; the rig turns the legs to
  * lie along the ground.
  */

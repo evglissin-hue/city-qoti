@@ -27,9 +27,9 @@ export function Frame({
   /** A small line above the title ("Resident", "Construction site"). With a `glyph` it is that glyph's tooltip instead. */
   kicker?: ComponentChildren;
   icon?: string;
-  /** P4A: the kind glyph before the name; the kicker's words wait in its tooltip. */
+  /** The kind glyph before the name; the kicker's words wait in its tooltip. */
   glyph?: string;
-  /** P4A: level pips after the name. */
+  /** Level pips after the name. */
   pips?: ComponentChildren;
   onClose?: () => void;
   class?: string;
@@ -242,7 +242,7 @@ export function useInspect<T extends InspectResult>(
   return data.value;
 }
 
-// --- P4A: the schematic card kit. Shapes first (glyphs, bars, pips, counts); the words wait in a
+// --- The schematic card kit. Shapes first (glyphs, bars, pips, counts); the words wait in a
 // tooltip (hover or keyboard focus) or in the folded "More". Every tooltip's text is in the DOM,
 // so a screen reader and a test can read it; only its look is shown on hover or focus.
 
@@ -321,7 +321,7 @@ export function GlyphButton({
   label: string;
   onClick: () => void;
   testid?: string;
-  /** P5A: a short word shown beside the glyph, where the card has room. */
+  /** A short word shown beside the glyph, where the card has room. */
   word?: string;
   /** Makes it a switch (`aria-checked`), lit when true. */
   pressed?: boolean;
@@ -391,7 +391,7 @@ export function GlyphRow({
   class: cls,
 }: {
   glyph: string;
-  /** P5A: the row's two or three words ("Workers", "This batch", "In store"). */
+  /** The row's two or three words ("Workers", "This batch", "In store"). */
   label?: ComponentChildren;
   tip?: ComponentChildren;
   children: ComponentChildren;
@@ -554,7 +554,7 @@ export function Hands({
 }
 
 /**
- * Good chips: the good's icon and a count, and (P5A, `named`) the good's name after it, so "2 fruit"
+ * Good chips: the good's icon and a count, and (`named`) the good's name after it, so "2 fruit"
  * reads without a hover. The name is always the tooltip.
  */
 export function GoodTally({

@@ -1,4 +1,4 @@
-// P9G: the Tree tool's picker: a card with a small picture for each species in the tree table.
+// The Tree tool's picker: a card with a small picture for each species in the tree table.
 // Planting is free, so a card carries the tree's own line instead of a cost.
 import type { JSX } from 'preact';
 import type { Session } from '../app/session';

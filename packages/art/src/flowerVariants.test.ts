@@ -1,4 +1,4 @@
-// P8G: the flower pieces' looks: each variant of the bed and of the wildflower drift is its own
+// The flower pieces' looks: each variant of the bed and of the wildflower drift is its own
 // geometry, built the same every time, and the drift is a loose patch without the bed's stone.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';

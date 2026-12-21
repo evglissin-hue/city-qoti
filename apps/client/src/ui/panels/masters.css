@@ -1,4 +1,4 @@
-/* R3D: the quiet lines for masters, apprentices, the lamplighter and callings. Plain ink, no new headings. */
+/* The quiet lines for masters, apprentices, the lamplighter and callings. Plain ink, no new headings. */
 
 .master-lines {
   margin: 4px 0;
@@ -41,7 +41,7 @@
 
 .charter-callings .label {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.7;

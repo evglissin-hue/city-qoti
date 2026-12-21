@@ -1,4 +1,4 @@
-// P7F: the walk's words: where a villager is going next on their evening round, for the card's
+// The walk's words: where a villager is going next on their evening round, for the card's
 // small line (docs/build/cycle-p7f-evening-walk.md). Pure, for tests.
 import { RoundFlags, type RoundStopView } from '@qoti/sim';
 

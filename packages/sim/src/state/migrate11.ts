@@ -1,4 +1,4 @@
-// Save version 10 to 11 (P8, the first days guide as two task lists; docs/spec/21-networking-and-saves.md,
+// Save version 10 to 11 (the first days guide as two task lists; docs/spec/21-networking-and-saves.md,
 // Version changes). Frozen: it reads no system code and no content. The guide slice keeps its shape
 // and changes its meaning: `doneTicks` was the done ticks of the finished steps in step order and
 // `step` the index of the open step; from version 11 `doneTicks` is indexed by task (0 while open)

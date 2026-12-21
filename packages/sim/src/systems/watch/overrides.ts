@@ -1,7 +1,7 @@
-// The Watch's schedule overrides (C5D; registered in systems/residents/overrides.ts):
-// - bell (100): while the bell rings everyone but the Watch on its feet goes home. P12A: folk holding
+// The Watch's schedule overrides (registered in systems/residents/overrides.ts):
+// - bell (100): while the bell rings everyone but the Watch on its feet goes home. Folk holding
 //   a place tonight (systems/raids/held) stay where they sit, bell or no bell, until the hold ends;
-//   a kept door's hands (P12D) are not sent in either, and go where the turn-out sends them;
+//   a kept door's hands are not sent in either, and go where the turn-out sends them;
 // - turn-out (90): on a raid day the Watch gathers at its guard points from 17:00 and, during the
 //   raid, goes where systems/raids sends it (a tower, a raider, a guard point); shaken members go
 //   home;

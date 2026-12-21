@@ -1,4 +1,4 @@
-// P11H: how every four-legged animal moves, said once (sheep, cows, ponies, dogs, the wolf, deer, the
+// How every four-legged animal moves, said once (sheep, cows, ponies, dogs, the wolf, deer, the
 // fox, the rabbit). Pure sums with no Three in them, shared by the client and the gallery as walk.ts is.
 //
 // An animal is four legs (`QuadLegs`: front left, front right, hind left, hind right; left is +x, the
@@ -67,7 +67,7 @@ export function quadLeg(o: QuadLegInit): QuadLeg {
 }
 
 export type QuadGaitName = 'walk' | 'trot' | 'canter' | 'bound' | 'hop';
-/** P11H step two adds `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
+/** `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
 export type QuadRestName = 'stand' | 'cock' | 'lie' | 'kneel';
 
 /** A body motion through a cycle: amplitude, the phase of its peak, and how many times a cycle. */
@@ -414,7 +414,7 @@ function settle(legs: QuadLegs, pose: QuadPose, weight: readonly number[]): void
 const weights = [1, 1, 1, 1];
 
 /**
- * P11F, P11G: solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
+ * Solves every leg of a pose to its `feet` again after the caller moved the body (its rise,
  * pitch, roll or sway), e.g. a deer's grazing stand with the forehand lowered; records the miss.
  */
 export function quadSolve(legs: QuadLegs, pose: QuadPose): QuadPose {
@@ -436,7 +436,7 @@ function finish(legs: QuadLegs, pose: QuadPose): QuadPose {
 /**
  * The animal at `phase` (0 to 1) of a gait's cycle, covering `stride` tiles a cycle. The travel frame
  * moves forward `stride * phase` through the cycle; add that to place the body, and a planted foot
- * then stays put on the ground. P11G: `gait` may also be a gait's definition of an animal's own (a
+ * then stays put on the ground. `gait` may also be a gait's definition of an animal's own (a
  * dog's gallop, dogMotion.ts).
  */
 export function quadGait(
@@ -561,7 +561,7 @@ function kneel(legs: QuadLegs, out: QuadPose, breath: number): QuadPose {
 }
 
 /**
- * P11H: a pose between two (`t` 0 gives `a`, 1 gives `b`), for getting up and lying down and for easing
+ * A pose between two (`t` 0 gives `a`, 1 gives `b`), for getting up and lying down and for easing
  * between a gait and standing. Angles and offsets blend; a foot counts as planted by the nearer pose.
  */
 export function mixQuadPose(a: QuadPose, b: QuadPose, t: number, out: QuadPose = newQuadPose()): QuadPose {

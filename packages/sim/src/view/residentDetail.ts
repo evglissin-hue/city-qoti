@@ -1,4 +1,4 @@
-// Resident inspector detail (C3A): what they are doing and where, a mood breakdown in plain words,
+// Resident inspector detail: what they are doing and where, a mood breakdown in plain words,
 // needs, friends, family, a short bio and their history. View code: nothing here feeds back.
 import { residentMastery } from './masters';
 import { hasTag } from '../state/zones';
@@ -77,7 +77,7 @@ function doingText(state: WorldState, r: Resident): string {
     case 'arrive':
       return 'Arriving in the valley, with luggage';
     case 'home':
-      // P12B: kept in tonight while a raid's signs are out, and why.
+      // Kept in tonight while a raid's signs are out, and why.
       return keptInWhy(state, r) ?? 'At home';
     case 'sleep':
       return 'Asleep';
@@ -98,7 +98,7 @@ function doingText(state: WorldState, r: Resident): string {
       return `Off to the ${placeName(state, a.outlet)} for groceries`;
     }
     case 'leisure':
-      // P9I: a guest at a picnic or a tea party.
+      // A guest at a picnic or a tea party.
       return gatheringDoing(state, r) ?? spotText(state, a.tile, !walking);
     case 'visit': {
       const name = nameOf(state, a.friend) || 'a friend';
@@ -148,7 +148,7 @@ const NEED_WORDS: readonly (readonly [min: number, text: string])[][] = [
     [35, 'Could do with some flowers'],
     [0, 'Rather drab, frankly'],
   ],
-  // I2 (C4A): the basket, once the market is open.
+  // The basket, once the market is open.
   [
     [85, 'Has all the basket asks'],
     [60, 'Making do at the market'],
@@ -241,7 +241,7 @@ function historyText(state: WorldState, r: Resident, item: HistoryItem): string 
       return 'Came of age';
     case 'grew-elder':
       return 'Became an elder, with opinions to match';
-    // I2 (C4D): life events.
+    // Life events.
     case 'couple':
       return `Became a couple with ${nameOf(state, ref) || 'someone who has since moved away'}`;
     case 'married':
@@ -272,7 +272,7 @@ function historyText(state: WorldState, r: Resident, item: HistoryItem): string 
 }
 
 function bioText(r: Resident): string {
-  // Story characters (C4D) bring their own.
+  // Story characters bring their own.
   const story = r.story ? content.storyById.get(r.story) : undefined;
   if (story) return story.character.bio;
   const sp = content.speciesById.get(r.species);
@@ -280,7 +280,7 @@ function bioText(r: Resident): string {
     const def = content.traitById.get(t);
     return def ? (def.adjective ?? def.name.toLowerCase()) : t;
   });
-  // P9F: the folk are people, so the opener reads "A cheerful, generous soul of the Riverfolk."
+  // The folk are people, so the opener reads "A cheerful, generous soul of the Riverfolk."
   const of = sp ? ` of the ${sp.plural}` : '';
   const who = `${traits.join(', ')} soul${of}`;
   const article = /^[aeiou]/.test(who) ? 'An' : 'A';
@@ -296,9 +296,9 @@ export function residentDetail(state: WorldState, id: EntityId): ResidentDetail 
   const h = findById(state.households, r.householdId);
   const ageDays = dayIndex(state.tick) - r.bornDay;
   const wish = r.wishId ? state.wishes.find((w) => w.id === r.wishId) : undefined;
-  // I2 (C4.0): needs that weigh nothing yet (the tier needs, until C4A and C4C weigh them) stay out
+  // Needs that weigh nothing yet (the tier needs, until C4A and C4C weigh them) stay out
   // of the inspector.
-  // I2 (C4C): weights by tier and stage, so Craftsfolk see their tavern and herbalist; C4A: the
+  // Weights by tier and stage, so Craftsfolk see their tavern and herbalist; C4A: the
   // goods need once the market is open.
   const market = marketOpen(state);
   const weights = weightsOf(r, market).w;
@@ -339,21 +339,21 @@ export function residentDetail(state: WorldState, id: EntityId): ResidentDetail 
   };
   if (wish) detail.wish = wishView(state, wish);
   addLives(state, r, detail);
-  // R2 (R2.0): today's round and the evenings need, once they have had an evening.
+  // Today's round and the evenings need, once they have had an evening.
   if (r.round?.length) {
     detail.round = roundStopViews(state, r);
-    // R2X: a round planned on an earlier day is the last one they made, not today's (a porter at
+    // A round planned on an earlier day is the last one they made, not today's (a porter at
     // 19:31 showed the stops of the night before as tonight's, "Seated." at 20:17).
     if (r.roundDay !== dayIndex(state.tick)) detail.roundEarlier = true;
   }
   const evening = residentEvening(r);
   if (evening) detail.evening = evening;
-  // R3.0: working days by trade, mastery and an apprentice's master (R3B).
+  // Working days by trade, mastery and an apprentice's master.
   Object.assign(detail, residentMastery(state, r));
   return detail;
 }
 
-/** I2 (C4.0): partner, parents, children, apprenticeship, retiring, story, savings. */
+/** Partner, parents, children, apprenticeship, retiring, story, savings. */
 function addLives(state: WorldState, r: Resident, detail: ResidentDetail): void {
   if (r.partner) {
     detail.partner = { id: r.partner, name: nameOf(state, r.partner), married: (r.marriedDay ?? 0) > 0 };
@@ -367,7 +367,7 @@ function addLives(state: WorldState, r: Resident, detail: ResidentDetail): void 
   if (story) detail.story = storyView(state, story);
   const h = findById(state.households, r.householdId);
   if (h?.savings) detail.savings = h.savings;
-  // I2 (C4C): the next tier, how many days in a row the household has met it, and what is missing.
+  // The next tier, how many days in a row the household has met it, and what is missing.
   const progress = h ? tierProgress(state, h) : null;
   if (progress) detail.tierProgress = progress;
 }

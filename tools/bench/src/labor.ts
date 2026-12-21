@@ -1,15 +1,15 @@
-// Labor for the autoplayer (C4X): how many hands the town has and how many jobs its buildings
+// Labor for the autoplayer: how many hands the town has and how many jobs its buildings
 // already ask for, so the players only open a new workplace when someone can work it. Without this
 // the Ledger kept answering "too little food" with another fishers' hut nobody could staff, which
 // only spread the same hands thinner (a Village run had 46 food jobs for 67 workers).
-// R1.0: labor needs no lever (docs/spec/13-ledger.md, Labor): the autoplayer never pauses a
+// Labor needs no lever (docs/spec/13-ledger.md, Labor): the autoplayer never pauses a
 // building to move hands about. It only reads the jobs here before opening a new one; a business's
 // jobs are its trade's crew at its level (`jobsOf`).
 import { content } from '@qoti/content';
 import { BuildingStatus, jobsOf, townStock, type Building, type WorldState } from '@qoti/sim';
 
 /**
- * The labor budget's reserve (C5.0, the planner's): a new workplace opens only while free hands
+ * The labor budget's reserve (the planner's): a new workplace opens only while free hands
  * exceed core jobs by this many, unless the want is pressing.
  */
 export const LABOR_RESERVE = 1;

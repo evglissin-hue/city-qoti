@@ -1,4 +1,4 @@
-// Specialized buildings that grow with success (R3H; the master's ruling of 2026-11-17, from the
+// Specialized buildings that grow with success (the master's ruling of 2026-11-17, from the
 // owner's playtest of main). A specialized building whose def has `levels` climbs after good days
 // running (LEVEL_UP_DAYS, the businesses' own count) and slides back after LEVEL_DOWN_DAYS failing
 // days, as businesses do. What a good day is comes from its def (`levels.good`):

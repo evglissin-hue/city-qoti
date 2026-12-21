@@ -10,7 +10,7 @@
 // Which takes first (R2B decides; docs/build/r2-wave-notes.md, Evening trade and the carrier): the
 // carrier comes at 10:00 and takes surplus only from makers' output buffers and the storehouses,
 // never from a stall's or shop's shelf; the round takes only from those shelves (store minus
-// reservedOut, never what porters or the carrier reserved). R3A: a tavern's shelf is its pouring
+// reservedOut, never what porters or the carrier reserved). A tavern's shelf is its pouring
 // stock (`rt.input`, delivered by porters as ever; `shelfOf`), with nothing reserved: no second
 // shelf. One stock, two buffers: porters restock the shelves through the day, the round sells off
 // them in the evening, and at 21:30 the doorstep errand goes to the next outlet in reach when a
@@ -54,7 +54,7 @@ export function sellsTreats(_state: WorldState, b: Building): boolean {
 const TreatsKind = { never: 0, tavern: 1, market: 2, shop: 3 } as const;
 type TreatsKind = (typeof TreatsKind)[keyof typeof TreatsKind];
 
-/** R2X: by def, found once (the place signature asks for every building every tick it is read). */
+/** By def, found once (the place signature asks for every building every tick it is read). */
 const treatsKinds = new Map<string, TreatsKind>();
 
 function treatsKind(def: string): TreatsKind {
@@ -74,7 +74,7 @@ function treatsKind(def: string): TreatsKind {
 }
 
 /**
- * The buffer a building sells Treats from, and what is promised away from it (R3A): a tavern's
+ * The buffer a building sells Treats from, and what is promised away from it: a tavern's
  * pouring stock (`rt.input`, nothing reserved), everyone else's `store` less `reservedOut`.
  */
 export function shelfOf(b: Building): { stock: number[]; reserved: number[] | null } | null {

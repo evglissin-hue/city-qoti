@@ -1,4 +1,4 @@
-// P12A (Eyes on the street): what the raid's bar and its result card say about the spots that hold on
+// Eyes on the street: what the raid's bar and its result card say about the spots that hold on
 // a raid night (RaidView.held, RaidResultView.held). Nobody here names a partner, so the solo valley
 // reads the same lines.
 import type { RaidHeldView } from '@qoti/sim';

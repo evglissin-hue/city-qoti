@@ -24,7 +24,7 @@ export function grantReward(
   for (const u of reward.unlock ?? []) if (!state.hearth.unlocked.includes(u)) state.hearth.unlocked.push(u);
   for (const i of reward.innovation ?? []) unlockInnovation(state, ctx, i);
   if (reward.coins) pay(state, 'outside', 'treasury', reward.coins * PENNIES_PER_COIN, 'grants');
-  // I3 (C5.0): story finales and commissions raise renown (C5B).
+  // Story finales and commissions raise renown.
   if (reward.renown) addRenown(state, ctx, reward.renown, 'story');
 }
 

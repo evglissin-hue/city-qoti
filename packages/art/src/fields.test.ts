@@ -1,4 +1,4 @@
-// P5C: the wheat tiles (blades and ears), the stubble and the stook: what they cost and where they stand.
+// The wheat tiles (blades and ears), the stubble and the stook: what they cost and where they stand.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';

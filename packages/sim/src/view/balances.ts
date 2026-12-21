@@ -13,7 +13,7 @@
 //   mark: the season plan's winter mark, or null;
 // - history: the family's cover in hundredths at each day's end, oldest first, up to a year.
 // Around the lines: the carrier's budget and spend today, the County tab and its cap, whether the
-// pass is closed, the season plan and the deal offers. P12I: `trade`, the trade page (view/tradePage.ts).
+// pass is closed, the season plan and the deal offers. `trade`, the trade page (view/tradePage.ts).
 import { isMasterGood } from '../state/masters';
 import { content } from '@qoti/content';
 import { GOOD_FAMILIES, PENNIES_PER_COIN, TAB_PER_RESIDENT } from '../constants';
@@ -51,14 +51,14 @@ export function balancesView(
     goods.reduce((t, g) => t + (row?.[g] ?? 0), 0);
   const made = new Set<string>(pre?.made ?? madeGoods(state));
   const bought = state.market.bought;
-  // R3: `supplies.drawn` rows are by good index, oldest first; the last row is last night.
+  // `supplies.drawn` rows are by good index, oldest first; the last row is last night.
   const drawnSum = (st: WorldState, goods: readonly number[], back: number): number => {
     const rows = st.supplies?.drawn ?? [];
     const row = rows[rows.length - back];
     return goods.reduce((t, g) => t + (row?.[g] ?? 0), 0);
   };
   const lines: BalanceLine[] = GOOD_FAMILIES.map((family, f) => {
-    // R3.0: a master's good is listed once some master makes it, it is in store or on offer, so the
+    // A master's good is listed once some master makes it, it is in store or on offer, so the
     // book shows nobody a flavor the town has never had (SHELF_GOODS holds none until R3B adds them).
     const goods = SHELF_GOODS[f]!.filter(
       (g) => !isMasterGood(g) || made.has(content.goods[g]!.id) || (stock[g] ?? 0) > 0 || offered[g] === true,
@@ -113,7 +113,7 @@ export function balancesView(
     passClosed: passClosed(state),
     plan: { ...state.seasonPlan },
     offers: c.offers.map((o) => ({ ...o })),
-    // P12I: the trade page, the book's first tab.
+    // The trade page, the book's first tab.
     trade: tradePageView(state, stock, uses, made, pre?.visit),
   };
 }

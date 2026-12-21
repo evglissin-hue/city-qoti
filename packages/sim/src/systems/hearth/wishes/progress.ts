@@ -49,7 +49,7 @@ function word(t: Target, n: number): string {
   if ('decor' in t) return (content.decorById.get(t.decor)?.name ?? t.decor).toLowerCase();
   if ('building' in t) return (content.buildingById.get(t.building)?.name ?? t.building).toLowerCase();
   if ('buildingTag' in t) {
-    // R1: a trade by its name ("a market garden", not "a market-garden").
+    // A trade by its name ("a market garden", not "a market-garden").
     if (t.buildingTag === 'market') return plural ? 'market stalls' : 'market stall';
     return content.tradeById.get(t.buildingTag)?.name.toLowerCase() ?? t.buildingTag;
   }
@@ -88,7 +88,7 @@ function nearText(
         : n.of === 'nearestMarket'
           ? 'the market'
           : 'there';
-  // P7G: "a well ... (with a lantern within 2 steps of it)"; water reads as it did.
+  // "a well ... (with a lantern within 2 steps of it)"; water reads as it did.
   const also = !n.also
     ? ''
     : 'water' in n.also.target
@@ -99,7 +99,7 @@ function nearText(
     : `${have} of ${need} ${word(n, need)} within ${n.within} steps of ${where}${also}`;
 }
 
-/** P1 (playtest): what a water wish still wants, by why the household goes without. */
+/** What a water wish still wants, by why the household goes without. */
 function waterText(state: WorldState, bind: Binding): string | null {
   if (waterServedCode(state, bind)) return null;
   if (wellInReach(state, bind))
@@ -151,7 +151,7 @@ function routeText(
 
 /**
  * The noisiest building near a place, and the remedies the town has: a hedge, a wall or trees beside
- * the home (P1), moving it, or quiet hours.
+ * the home, moving it, or quiet hours.
  */
 function noiseAdvice(state: WorldState, place: Rect): string {
   let loud = '';
@@ -197,20 +197,20 @@ function explain(state: WorldState, cond: Condition, bind: Binding): string | nu
   if ('code' in cond && (cond.code === 'pathRoute' || cond.code === 'lanternRoute'))
     return routeText(state, cond.code, bind, cond.params ?? []);
   if ('code' in cond && cond.code === 'waterServed') return waterText(state, bind);
-  // R1 (R1D): Fresh Fish wants it on a shelf in reach.
+  // Fresh Fish wants it on a shelf in reach.
   if ('code' in cond && cond.code === 'shelfInReach' && cond.ref) {
     if (shelfInReach(state, bind, cond.params ?? [], cond.ref)) return null;
     const good = (content.goodById.get(cond.ref)?.name ?? cond.ref).toLowerCase();
     return `${good} in stock at a market stall whose reach covers the home`;
   }
-  // P7G: A Full Woodpile reads the household's own pantry.
+  // A Full Woodpile reads the household's own pantry.
   if ('code' in cond && cond.code === 'pantryHolds' && cond.ref) {
     if (pantryHolds(state, bind, cond.params ?? [], cond.ref)) return null;
     const good = (content.goodById.get(cond.ref)?.name ?? cond.ref).toLowerCase();
     const want = cond.params?.find(([k]) => k === 'atLeast')?.[1] ?? 1;
     return `${want} ${good} put by at the home (households stock up each morning while the town has some to take)`;
   }
-  // P8H: the water wishes. The Hearth's Pond tool (Nature) digs, Erase fills in, and a bench is Decor.
+  // The water wishes. The Hearth's Pond tool (Nature) digs, Erase fills in, and a bench is Decor.
   if ('code' in cond && cond.code === 'pondNear') {
     if (pondNear(state, bind, cond.params ?? [])) return null;
     const get = (name: string, fallback: number) => cond.params?.find(([k]) => k === name)?.[1] ?? fallback;

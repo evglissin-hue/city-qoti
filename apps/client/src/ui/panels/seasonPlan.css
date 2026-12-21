@@ -1,4 +1,4 @@
-/* R1 (R1C): the Ledger's questions on the season card. */
+/* The Ledger's questions on the season card. */
 .almanac-plan {
   margin-top: 10px;
   padding: 8px 10px;
@@ -43,7 +43,7 @@
 }
 
 .plan-choice.active {
-  border-color: var(--ledger, #c48a3f);
-  background: rgba(196, 138, 63, 0.18);
+  border-color: var(--ledger, var(--ochre));
+  background: color-mix(in srgb, var(--ochre) 18%, transparent);
   font-weight: 700;
 }

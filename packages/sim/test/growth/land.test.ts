@@ -1,4 +1,4 @@
-// C4B land: desire paths worn by walking, and terraforming with its limits (docs/spec/10-world-
+// Land: desire paths worn by walking, and terraforming with its limits (docs/spec/10-world-
 // and-building.md, Terrain rules and Roads). Walks are driven with requestMove and the movement
 // system alone, so the residents' own schedule never sends anyone elsewhere.
 import { describe, expect, it } from 'vitest';

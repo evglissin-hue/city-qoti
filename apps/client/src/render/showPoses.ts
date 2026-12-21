@@ -1,4 +1,4 @@
-// P7J: the County Show's pose provider (render/poses.ts, priority 12: after the moments, before the
+// The County Show's pose provider (render/poses.ts, priority 12: after the moments, before the
 // doings by the hour). It stages the judge (a figure of its own, `JUDGE_ID`, in a top hat with a
 // clipboard) along the walk `show.ts` plans from the shared Mirror, and the residents who gather at
 // each stop and in front of the town hall for the results, clapping when they come in at 21:00.

@@ -1,4 +1,4 @@
-// P6F: the near-detail rule (`nearDetail.ts`) bound to a view: the uniforms `NEAR_GLSL` reads and
+// The near-detail rule (`nearDetail.ts`) bound to a view: the uniforms `NEAR_GLSL` reads and
 // the disc and share a layer fills by, worked out from the env's camera and focus. Each opting
 // layer keeps its own and calls `updateNear` once a frame: the same camera gives the same numbers.
 import { Vector3, Vector4 } from 'three';

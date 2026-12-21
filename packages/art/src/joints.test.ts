@@ -1,5 +1,5 @@
 // P9E0: the rig's elbows and knees: ids and pivots, the bodies that carry them, the things that ride
-// a forearm, the shader's copy of the pivots, and the gait attribute. P11A: the joints graded over a
+// a forearm, the shader's copy of the pivots, and the gait attribute. The joints graded over a
 // run of rings, the ankles, the spine, and the head's scale the spine reads.
 import { Color, DataArrayTexture, Matrix4, ShaderLib, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -60,7 +60,7 @@ const NEW: Rig[] = [
 function groups(g: BufferGeometry): Set<number> {
   const rg = g.getAttribute('rig');
   const s = new Set<number>();
-  // P11A: a joint's ring carries its share of the bend in its fraction; the group is what counts here.
+  // A joint's ring carries its share of the bend in its fraction; the group is what counts here.
   for (let i = 0; i < rg.count; i++) s.add(rigGroup(rg.getX(i)));
   return s;
 }
@@ -166,7 +166,7 @@ describe('the rig joints (P9E0)', () => {
     expect(groups(extraGeometry('staff')).has(RIG.forearmL)).toBe(true);
     expect(groups(extraGeometry('lantern')).has(RIG.forearmR)).toBe(true);
     expect(groups(extraGeometry('bouquet')).has(RIG.forearmR)).toBe(true);
-    // P9E: overalls are a bib and straps; the body's own legs are their trousers (the legs' tint),
+    // Overalls are a bib and straps; the body's own legs are their trousers (the legs' tint),
     // so nothing of them has to bend at a knee.
     const overalls = groups(extraGeometry('overalls'));
     for (const id of [RIG.legL, RIG.shinL, RIG.kneeL, RIG.legR, RIG.shinR, RIG.kneeR])
@@ -399,7 +399,7 @@ describe('the rig joints (P9E0)', () => {
     const v = shaderText();
     // No mesh of its own (no new draw): the scale in iFur.z says whose head it is.
     expect(v).toContain('vec3 qChildFace(vec3 p, float kid)');
-    // P11: above a far grown-up's head at the play camera (`PRESENCE.head` 1.2 in the client), so only a child's takes it.
+    // Above a far grown-up's head at the play camera (`PRESENCE.head` 1.2 in the client), so only a child's takes it.
     expect(v).toContain('else if (hs.y > 1.22) p = qChildFace(p, smoothstep(1.22, 1.29, hs.y));');
     expect(unpackScale(packScale([1.2, 1.2, 1.2]))[1]).toBeLessThan(1.22);
     expect(v).toContain('if (qg > 4.5 && qg < 5.5) qPlait = 1.0;');

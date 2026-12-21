@@ -1,6 +1,6 @@
 import type { ChronicleTemplate, DecorDef } from './types';
 
-// I3 decor and Chronicle lines for nature (C5C): a swing for Children's Corner, and the four pieces
+// Decor and Chronicle lines for nature: a swing for Children's Corner, and the four pieces
 // the I3 Hearth patterns unlock. Each names an existing decor kit as a stand-in and the kit C5E
 // should draw in `params.kit`.
 

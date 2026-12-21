@@ -1,4 +1,4 @@
-// R2X: newcomers follow good evenings (docs/spec/19-evenings.md, The loop: "Good evenings make
+// Newcomers follow good evenings (docs/spec/19-evenings.md, The loop: "Good evenings make
 // friends, couples, bonds and, in time, masters. Masters and newcomers make the workforce"). Past
 // `growthFreeHouseholds` a town builds homes for newcomers only as fast as its recent fair evenings
 // send folk out, so a town with nowhere to go fills the jobs it has and stops there (the lanes test,
@@ -40,7 +40,7 @@ export function homesPace(state: WorldState): number {
   return Math.min(100, Math.floor((share * 100) / full));
 }
 
-/** R2X: true when the town's growth waits on its evenings (past the free households, under full pace). */
+/** True when the town's growth waits on its evenings (past the free households, under full pace). */
 export function growthWaitsOnEvenings(state: WorldState): boolean {
   return homesPace(state) < 100;
 }

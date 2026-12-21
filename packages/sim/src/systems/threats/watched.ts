@@ -1,4 +1,4 @@
-// Watched ground (P12.0; docs/build/cycle-p12-one-valley.md): where the town has eyes. Derived, never
+// Watched ground (docs/build/cycle-p12-one-valley.md): where the town has eyes. Derived, never
 // saved: one byte of WATCHED flags a tile, a pure function of saved state at the tick it is read, and
 // memoized by tick and turn as occupancy is (a raid reads it every tick; nobody else pays for it).
 //

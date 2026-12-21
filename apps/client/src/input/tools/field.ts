@@ -26,7 +26,7 @@ export function soilWord(fertility: number): string {
   return 'Too stony for grain';
 }
 
-/** R1: a grain farm, the business whose fields the tool paints (its trade, or a farm method). */
+/** A grain farm, the business whose fields the tool paints (its trade, or a farm method). */
 export function isGrainFarm(b: Pick<BuildingView, 'def' | 'trade'>): boolean {
   return b.trade === 'grain-farm' || methodOf(b)?.kind === 'farm';
 }

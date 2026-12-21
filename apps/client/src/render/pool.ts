@@ -1,4 +1,4 @@
-// C4E: a growable InstancedMesh refilled every frame (carts, ponies, animals): push matrices, then
+// A growable InstancedMesh refilled every frame (carts, ponies, animals): push matrices, then
 // finish. One draw call per pool; only the filled range is uploaded.
 import {
   DynamicDrawUsage,

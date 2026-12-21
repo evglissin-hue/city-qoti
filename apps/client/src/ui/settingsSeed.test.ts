@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P1 (playtest item 13): Settings shows the valley seed to share, and the recent list remembers it.
+// Playtest item 13: Settings shows the valley seed to share, and the recent list remembers it.
 import { signal } from '@preact/signals';
 import type { ValleyMeta } from '@qoti/protocol';
 import { valleyNameFor } from '@qoti/sim';

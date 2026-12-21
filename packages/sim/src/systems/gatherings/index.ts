@@ -1,4 +1,4 @@
-// Gatherings (P9I; docs/build/cycle-p9-people-and-plenty.md, P9I): the pass, every quarter hour
+// Gatherings (docs/build/cycle-p9-people-and-plenty.md, P9I): the pass, every quarter hour
 // before the residents think (49, after the projects' 48). On a gathering's day at its hour the
 // guests are chosen (./api.ts) and the schedule override (./override.ts) walks them to their seats;
 // rain, a storm or snow, ground built on, or fewer than GATHERING.minGuests calls it off and its goods

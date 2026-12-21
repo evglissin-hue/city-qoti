@@ -1,4 +1,4 @@
-// P12F: the bank's words, for the flood's alert and a building's card.
+// The bank's words, for the flood's alert and a building's card.
 import { describe, expect, it } from 'vitest';
 import { bankLine, exposedAlert, exposedLine, guardWords, wouldDo } from './bankWords';
 

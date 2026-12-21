@@ -1,4 +1,4 @@
-// The composer (C5G): writes a whole piece in a style from a seed, so the same piece always
+// The composer: writes a whole piece in a style from a seed, so the same piece always
 // sounds the same and nothing is stored. Pure; the music player schedules the notes.
 //
 // A piece is built the way a songwriter would: a short intro on the accompaniment; an eight-bar A
@@ -15,7 +15,7 @@ import { adaptMotif, valleyMotif, type Motif } from './motif';
 import { composeFestival } from './festival';
 import type { Instrument } from './synth/instruments';
 
-/** `crowd` is the people at a festival clapping along: it sits on the crowd's own bus (P4G). */
+/** `crowd` is the people at a festival clapping along: it sits on the crowd's own bus. */
 export type Voice = 'lead' | 'sparkle' | 'comp' | 'bass' | 'pad' | 'drums' | 'crowd';
 
 export interface Note {
@@ -29,7 +29,7 @@ export interface Note {
   voice: Voice;
   /** 0 to 1. */
   vel: number;
-  /** P4G: a plucked or struck note that stops when it is written to (a guitar's chick), not ringing on. */
+  /** A plucked or struck note that stops when it is written to (a guitar's chick), not ringing on. */
   staccato?: boolean;
 }
 
@@ -42,11 +42,11 @@ export interface Piece {
   notes: Note[];
   /** Length in seconds, including the last chord's ring. */
   seconds: number;
-  /** P4G: the mode the tune is in (the chimes take it). Absent: the style's own (major or minor). */
+  /** The mode the tune is in (the chimes take it). Absent: the style's own (major or minor). */
   mode?: 'major' | 'minor' | 'mixolydian';
-  /** P4G, festival sets: the seconds at which the band may stop for its written ending. */
+  /** Festival sets: the seconds at which the band may stop for its written ending. */
   cuts?: number[];
-  /** P4G, festival sets: the ending to play from a cut (times from its start). */
+  /** Festival sets: the ending to play from a cut (times from its start). */
   ending?: { notes: Note[]; seconds: number };
 }
 
@@ -868,7 +868,7 @@ function arrange(choice: PieceChoice): Arrangement {
 
 /** Writes the piece a director's choice names. */
 export function compose(choice: PieceChoice): Piece {
-  // P4G: the festival band writes its own kind of piece (a set of dances with a written ending).
+  // The festival band writes its own kind of piece (a set of dances with a written ending).
   if (choice.style.id === 'festival') return composeFestival(choice);
   const { key } = choice;
   const arr = arrange(choice);

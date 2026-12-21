@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P8A: the guide on screen against the mock lists: the welcome opens once and holds the founder's
+// The guide on screen against the mock lists: the welcome opens once and holds the founder's
 // clock in the first hour, the card lists the seat's own lens with the partner's under it, notes
 // page, a fresh tick says so, and the card folds.
 import { content } from '@qoti/content';

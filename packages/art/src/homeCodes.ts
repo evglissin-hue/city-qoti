@@ -1,4 +1,4 @@
-// P5F: homes by the hour, as codes in the `glow` attribute the world material reads (the client's
+// Homes by the hour, as codes in the `glow` attribute the world material reads (the client's
 // render/homes.ts). A window's shutters are drawn twice, open and closed, and a washing line's
 // clothes are drawn on it; the material shows one or the other by the hour and the weather, with no
 // geometry rebuilt and no work on the CPU. Codes above 5 never light: the night glow reads them as 0.
@@ -24,7 +24,7 @@
 // `phase` (0 to 1) is the window's place in the dusk: a window shuts once the share of shut windows
 // passes it, so a street closes up one window at a time.
 
-/** P9A: a lit dial: a flat face lit softly and steadily from behind at night (the town hall's clock). */
+/** A lit dial: a flat face lit softly and steadily from behind at night (the town hall's clock). */
 export const GLOW_DIAL = 4;
 
 /** An open shutter leaf. */
@@ -46,7 +46,7 @@ export function spotHash(a: number, b: number, c: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** P5F: the glow code of the lit seam round a closed shutter, at the window's phase (0 to 1). */
+/** The glow code of the lit seam round a closed shutter, at the window's phase (0 to 1). */
 export function seamGlow(phase: number): number {
   return GLOW_SHUTTER_SEAM + Math.min(Math.max(phase, 0), 0.999) * 0.9;
 }

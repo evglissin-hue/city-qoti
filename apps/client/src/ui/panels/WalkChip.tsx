@@ -1,4 +1,4 @@
-// P7F: the walk's small strip (docs/build/cycle-p7f-evening-walk.md). While you walk with someone it
+// The walk's small strip (docs/build/cycle-p7f-evening-walk.md). While you walk with someone it
 // sits above the toolbar: who you are with, a chip for each friend they meet or anyone sharing their
 // place (a press walks on with them, the camera gliding over), "Walk with someone else?" once they
 // have stayed in a moment, and a way back to your own view. Its buttons never end the walk by

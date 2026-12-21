@@ -1,4 +1,4 @@
-// R2D: the Town overlay's drawing (docs/spec/17-presentation.md, "One map, two inks"): the sage wash
+// The Town overlay's drawing (docs/spec/17-presentation.md, "One map, two inks"): the sage wash
 // of evening footfall, places, evening streets and gaps draped on the ground as one sheet, and the
 // glints where an outlet sells as another (the layer pulses its opacity, softly), and the goods routes
 // in ochre as fine dashes along the roads. The numbers come from `townInk` and `routeEdges`.
@@ -45,7 +45,7 @@ export function townSheet(mirror: Mirror, ink: TownInk, strength: InkStrength): 
       );
     }
   }
-  // Places: one soft sage wash per place (P4D: whole tiles with no inset, so neighbors join).
+  // Places: one soft sage wash per place (whole tiles with no inset, so neighbors join).
   if (ink.places.length > 0) {
     const a = 0.1 + 0.12 * strength.sage;
     sheets.push(
@@ -185,7 +185,7 @@ export function townRoutes(
 }
 
 /**
- * R3D: a Thread's route, tiles in walking order: the goods routes' ochre dashes, bolder, over a pale
+ * A Thread's route, tiles in walking order: the goods routes' ochre dashes, bolder, over a pale
  * edge so they read on a brown road as on grass. Steps between tiles that are not neighbors (where
  * the next leg starts again from a door) are skipped; a step walked twice is drawn once.
  */
@@ -221,7 +221,7 @@ export function threadPath(mirror: Mirror, tiles: readonly [number, number][]): 
 
 /**
  * A quiet outline round a set of tiles (a selected place): a soft ink line in the lens's accent, still
- * and with no fill inside (P4D: the owner found the breathing outline and its wash strange).
+ * and with no fill inside (the owner found the breathing outline and its wash strange).
  */
 export function tileOutline(
   mirror: Mirror,

@@ -1,4 +1,4 @@
-// P12H: a fishery's catch reads the water in its reach (docs/build/cycle-p12-one-valley.md, P12H): 1000
+// A fishery's catch reads the water in its reach (docs/build/cycle-p12-one-valley.md, P12H): 1000
 // permille on today's three-tile river, rising to 1500 on broad water (a River valley's river is
 // twice as wide). How it measures: river tiles (river and deep river; never a pond or a canal) in the
 // square CATCH_REACH tiles out from the footprint on every side, against BROAD_FROM times the box's

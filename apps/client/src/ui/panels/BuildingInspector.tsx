@@ -56,7 +56,7 @@ export function buildingStatus(
   if (!rt) return null;
   const site = b.stage === 'construction' && rt.construction;
   const biz = m.businesses.get(b.id);
-  // P8D: a trouble that draws a sign over the roof comes first, before any business's own line, so
+  // A trouble that draws a sign over the roof comes first, before any business's own line, so
   // the chip never says "At work" under a "No road" sign.
   const sign = topTrouble(b);
   const words = statusWords(rt.status ?? 0);
@@ -83,7 +83,7 @@ export function buildingStatus(
 }
 
 /**
- * A building's runtime, as a schematic card (P4A): the kind glyph, name and level pips; one status
+ * A building's runtime, as a schematic card: the kind glyph, name and level pips; one status
  * chip; rows of glyph, shape and number (hands, work, store, condition, level, home); the thread as
  * a strip; glyph buttons for the actions. The words wait in tooltips and in the folded "More".
  */
@@ -105,9 +105,9 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   const biz = m.businesses.get(id);
   const read = buildingStatus(session, b, detail?.status);
   const household = detail?.household ?? findHousehold(session, b);
-  // R1: a business (a farmstead, workshop or shop with a trade) says so, whatever its building.
+  // A business (a farmstead, workshop or shop with a trade) says so, whatever its building.
   const kicker = site ? 'Construction site' : kindWord(def, b.trade);
-  // P3A: what it does where it stands, in words that are true of this building (buildingWords.ts).
+  // What it does where it stands, in words that are true of this building (buildingWords.ts).
   const doing = site
     ? null
     : doingLine(def, {
@@ -120,7 +120,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             : undefined,
         tradeBlurb: b.trade ? content.tradeById.get(b.trade)?.blurb : undefined,
       });
-  // P1 (playtest): a standard valley keeps its town hall, so it offers no Remove.
+  // A standard valley keeps its town hall, so it offers no Remove.
   const hostedPlace = m.placeOf(id);
   const keepsHall = b.def === 'town-hall' && m.settings.value.mode === 'standard';
   const openResident = (rid: number) => (session.ui.selection.value = { kind: 'resident', id: rid });
@@ -132,7 +132,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   const levelMax = climb?.max ?? 3;
   const unlocked = session.mirror.town.value?.unlocked;
   const bizNext = biz?.trade ? nextLevelLine(biz, content.tradeById.get(biz.trade), unlocked) : null;
-  // P12G: a business by the place that called its trade says so while the place stands.
+  // A business by the place that called its trade says so while the place stands.
   const calledLine = biz?.trade && !site ? calledByLine(session.mirror, b.id) : null;
   const climbWords =
     climb && def ? [climbLine(climb, def), !climb.resting ? todayLine(climb, def) : null] : [];
@@ -412,7 +412,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   );
 }
 
-/** R1C: a business's trade, keeper, hands, its climb in words, and the pin's note (the shape is in the rows). */
+/** A business's trade, keeper, hands, its climb in words, and the pin's note (the shape is in the rows). */
 function BusinessLines({ session, id }: { session: Session; id: number }) {
   void session.mirror.villageRevision.value;
   const biz = session.mirror.businesses.get(id);
@@ -450,7 +450,7 @@ export function batchLeft(progress: number, hours: number, working: boolean): st
 }
 
 /**
- * P5A: a signed sum as the cards say money: whole coins ("+69", "\u221218"), one decimal only under
+ * A signed sum as the cards say money: whole coins ("+69", "\u221218"), one decimal only under
  * ten ("+4.5"). The exact figure is the tooltip's.
  */
 export function wholeCoins(pennies: number): string {
@@ -483,7 +483,7 @@ export function signTitle(b: BuildingView): string | null {
 }
 
 /**
- * P5A: a bare "Resting" says why when the card can tell: the hands are home for the night, or out
+ * A bare "Resting" says why when the card can tell: the hands are home for the night, or out
  * about the town by day. Anything else is left as the sim said it.
  */
 export function restReason(
@@ -565,7 +565,7 @@ function LotLines({ detail }: { detail: BuildingDetail }) {
 }
 
 /**
- * I2 (C4F), P4A: what the village adds to a building as shapes: a home's tier bar and the family's
+ * What the village adds to a building as shapes: a home's tier bar and the family's
  * portraits, the upgrade it waits on, and (in the Ledger lens) its profit as one signed number.
  */
 function VillageDetail({
@@ -580,7 +580,7 @@ function VillageDetail({
   const [openProfit, setOpenProfit] = useState(false);
   const ledger = session.ui.lens.value === 'ledger';
   // A home reads like its first resident does: the days toward the next tier and what is missing.
-  // P3A: a Settler home's runtime keeps no tier until its household first moves up, so its tier and
+  // A Settler home's runtime keeps no tier until its household first moves up, so its tier and
   // road are read from the household in the Mirror (the player's chair: no Settler home said either).
   const home = !!content.buildingById.get(detail.b.def)?.housing;
   const hh = detail.household ? session.mirror.households.get(detail.household.id) : undefined;

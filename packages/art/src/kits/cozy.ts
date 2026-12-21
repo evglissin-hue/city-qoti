@@ -1,4 +1,4 @@
-// P5H: the cozy set (content/cozyDecor.ts). Three pieces open from the first day (a bird table, a log
+// The cozy set (content/cozyDecor.ts). Three pieces open from the first day (a bird table, a log
 // seat, a wishing well) and sixteen earned ones, in the Painted Miniature's house style (decor.ts):
 // small chunky primitives with rounded edges, warm paint and a little life on each (a bird, a duck,
 // a book left open), centered on the origin, a tile across at most, under 400 triangles. Small
@@ -249,7 +249,7 @@ export const duckPond: Kit = {
     const s = builder(opts);
     // A small round pond with a rim of mossy stones, lily pads (one in flower), a clump of reeds,
     // and two ducks out on it: a white one and a mallard.
-    // P6D: the water is the water surface (it takes the light as the river does), clear at the rim
+    // The water is the water surface (it takes the light as the river does), clear at the rim
     // and deeper toward the middle.
     s.surface(SURFACE.water);
     s.cylinder(0, 0, 0.36, 0.36, 0, 0.03, vary(palette.waterShallow, rnd, 0.2), 12);
@@ -317,7 +317,7 @@ export const duckPond: Kit = {
     };
     duck(-0.02, -0.04, palette.white, palette.white, 0.4);
     duck(0.14, 0.08, 0x8a7258, 0x2f6b4a, 2.6);
-    // P5H: grown to the villagers' scale.
+    // Grown to the villagers' scale.
     s.scale(1.25);
     return s.build();
   },
@@ -504,7 +504,7 @@ export const gazebo: Kit = {
       }
       s.surface(SURFACE.plain);
     });
-    // P5H: grown to the villagers' scale (they sit and stand at it).
+    // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.25);
     return s.build();
   },
@@ -664,7 +664,7 @@ export const picnicBlanket: Kit = {
       ] as const)
         s.cylinder(x, z, 0.016, 0.014, 0.006, 0.04, palette.white, 6);
     });
-    // P5H: grown to the villagers' scale (they sit and stand at it).
+    // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.3);
     return s.build();
   },
@@ -789,7 +789,7 @@ export const readingNook: Kit = {
         [0, 1, 0],
       );
     });
-    // P5H: grown to the villagers' scale (they sit and stand at it).
+    // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
     return s.build();
   },
@@ -984,7 +984,7 @@ export const swingSeat: Kit = {
       s.box(0.17, 0.2, -0.08, 0.23, 0.28, 0.07, vary(palette.mustard, rnd, 0.2));
     });
     s.surface(SURFACE.plain);
-    // P5H: grown to the villagers' scale (they sit and stand at it).
+    // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
     return s.build();
   },

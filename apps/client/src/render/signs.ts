@@ -1,4 +1,4 @@
-// P4C: the signs over buildings. A building's own lasting trouble (no hands, an input missing, shelves
+// The signs over buildings. A building's own lasting trouble (no hands, an input missing, shelves
 // full, no road, no porters, disrepair, a site waiting, no trees, no fields) shows as one small, soft
 // sign over its roof, with no overlay chosen, but only once the trouble has held a while. This file is
 // the rule, pure: no Three, no DOM. The overlays layer feeds it the Mirror's buildings and the tick and

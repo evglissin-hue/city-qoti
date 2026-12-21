@@ -40,7 +40,7 @@ function crowGeometry(): BufferGeometry {
 }
 
 /**
- * C5E: telegraph signs of a coming raid (docs/spec/14-challenge.md, Raid telegraph), drawn on the
+ * Telegraph signs of a coming raid (docs/spec/14-challenge.md, Raid telegraph), drawn on the
  * side it will come from once the Watch has seen them: lines of tracks walking in from the
  * valley's edge (dark in snow, muddy on grass), and crows gathering in a field, a few circling over.
  * A moving layer (the crows peck and hop); the tracks are one small mesh.

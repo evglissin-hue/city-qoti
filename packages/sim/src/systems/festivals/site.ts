@@ -1,4 +1,4 @@
-// Where a festival is held (C5B; docs/spec/12-hearth.md, Festivals): a rect of open ground (6x6 or
+// Where a festival is held (docs/spec/12-hearth.md, Festivals): a rect of open ground (6x6 or
 // more, no buildings, water or trees on it) or a pattern site standing now, whose footprint is the
 // bounding box of its members and tiles grown by FESTIVAL_SITE_MARGIN and to FESTIVAL_SITE_MIN a
 // side. Pure reads of state.
@@ -138,7 +138,7 @@ export function standTile(state: WorldState, r: Rect, seed: number): number {
 }
 
 /**
- * C5X: where a planned festival is held tonight: its site, or, when the pattern site it named has
+ * Where a planned festival is held tonight: its site, or, when the pattern site it named has
  * stopped standing since the plan (a piece moved, a home built in its corner), the smallest ground
  * round that site's anchor, so the evening still happens where the town expects it.
  */

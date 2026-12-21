@@ -1,4 +1,4 @@
-// P9H: the bandstand's program. The plan is pure and the same for the same reads (both seats); the
+// The bandstand's program. The plan is pure and the same for the same reads (both seats); the
 // band plays from 15:00 to 18:00 on dry days outside winter and never on a festival's day, three
 // grown villagers with a fiddle, an accordion and a drum up on the deck, a handful listening on open
 // ground before the steps and clapping as each tune ends; the program picks the loop, `rest` sends

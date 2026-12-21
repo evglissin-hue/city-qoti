@@ -8,7 +8,7 @@ import type { LayerContext, RenderLayer } from './types';
 const STEPS = [0.2, 0.7];
 
 /**
- * P12C: the triangles of the scout's footprints along his way (tile indexes, z * MAP_SIZE + x): small
+ * The triangles of the scout's footprints along his way (tile indexes, z * MAP_SIZE + x): small
  * paired ovals, long along each step, sitting just above the ground. Pure, for the test.
  */
 export function scoutPrintTriangles(
@@ -45,7 +45,7 @@ export function scoutPrintTriangles(
 }
 
 /**
- * P12C: the unseen scout's footprints (ThreatView.scoutPath), from the raid's side to the store he
+ * The unseen scout's footprints (ThreatView.scoutPath), from the raid's side to the store he
  * looked over, until the raid comes. Drawn as the telegraph's tracks are, a shade darker, and above
  * the overlays' washes so they read on the Threat overlay too.
  */

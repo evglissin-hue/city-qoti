@@ -1,4 +1,4 @@
-// The Town Book system (R3C; docs/spec/19-evenings.md, The Town Book). Daily at 21:20, after the gaps
+// The Town Book system (docs/spec/19-evenings.md, The Town Book). Daily at 21:20, after the gaps
 // pass (21:10): it closes the evening's counts (customers by good, evenings at 10 or more this season,
 // visitors by day of the season), finds specialties and customs like the Pattern Book's detectors,
 // credits the seats (Made Together), gives renown, moves the hints on, and earns callings. Where it

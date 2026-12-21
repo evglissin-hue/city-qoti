@@ -1,6 +1,6 @@
 import type { ChronicleTemplate } from './types';
 
-// I3 Chronicle kinds for festivals, renown, commissions and the River Dock (C5B). Params by kind:
+// Chronicle kinds for festivals, renown, commissions and the River Dock. Params by kind:
 //   festival          {festival} {stars} {guests} {place}
 //                     ({stars} is "1 star" or "4 stars", {guests} is "1 resident" or "23 residents")
 //   renown-level      {level}

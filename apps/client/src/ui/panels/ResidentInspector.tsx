@@ -51,7 +51,7 @@ const NEED_GLYPH: Record<string, string> = {
 };
 
 /**
- * Who a resident is, as a schematic card (P4A): portrait and name, a mood chip, mood and needs as
+ * Who a resident is, as a schematic card: portrait and name, a mood chip, mood and needs as
  * small bars, home and work as chips, the wish with its star. Coarse facts come from the Mirror at
  * once; mood, needs, friends and history arrive from the worker's inspect. The story tab keeps its
  * words (it is a story); the rest wait in tooltips and the fold.
@@ -84,17 +84,17 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   };
   const walking = walkUi.value?.id === id;
   const follow = () => {
-    // P7F: a follow takes over from a walk where the camera stands.
+    // A follow takes over from a walk where the camera stands.
     if (walkUi.value) stopWalk(session, false);
     const next = following && !walking ? null : id;
     session.ui.following.value = next;
     session.render?.follow?.(next);
   };
-  // P7F: where they are going next on tonight's round, as one small line.
+  // Where they are going next on tonight's round, as one small line.
   const next = detail ? nextStop(detail.round, !!detail.roundEarlier, m.clock.value.hour) : null;
-  // P7C: a musician the sim has at home is out playing, as far as anyone can see.
-  // P9H: and one in the bandstand's band, or stopped to listen to it.
-  // P9J: and the things people do (fishing, the ducks, the field by the season, a picnic's tune).
+  // A musician the sim has at home is out playing, as far as anyone can see.
+  // And one in the bandstand's band, or stopped to listen to it.
+  // And the things people do (fishing, the ducks, the field by the season, a picnic's tune).
   const doing =
     stagedBandDoing(id) ??
     stagedMusicianDoing(id) ??
@@ -113,7 +113,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const moodTip = MOOD_LINE[band];
   const tp = detail?.tierProgress;
   const shownNeeds = detail ? detail.needs.filter(([need, value]) => needShown(need, value)) : [];
-  // P5A: the weakest need in words, so the row of small meters is not a riddle.
+  // The weakest need in words, so the row of small meters is not a riddle.
   const weakest = shownNeeds.reduce<[string, number] | null>(
     (lo, n) => (lo === null || n[1] < lo[1] ? [n[0], n[1]] : lo),
     null,
@@ -466,7 +466,7 @@ function needShown(need: string, value: number): boolean {
   return (NEED_WEIGHTS[i] ?? 0) > 0 || value < 100;
 }
 
-/** I2 (C4F): partner, parents, children, an apprenticeship, retirement. */
+/** Partner, parents, children, an apprenticeship, retirement. */
 function Family({ session, detail }: { session: Session; detail: ResidentDetail }) {
   const go = (id: number) => (session.ui.selection.value = { kind: 'resident', id });
   const parents = detail.parents ?? [];
@@ -533,7 +533,7 @@ function Family({ session, detail }: { session: Session; detail: ResidentDetail 
   );
 }
 
-/** I2 (C4F), P4A: a story character's arc as a row of pips, its hint a tooltip away, the letters a click away. */
+/** A story character's arc as a row of pips, its hint a tooltip away, the letters a click away. */
 function StoryThread({ session, detail }: { session: Session; detail: ResidentDetail }) {
   const s = detail.story!;
   const me = session.mirror.seats.value.find((x) => x.seat === session.seat);

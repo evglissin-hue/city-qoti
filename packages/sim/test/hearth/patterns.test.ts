@@ -151,7 +151,7 @@ describe('Kitchen Garden', () => {
   function scene(plots: number, fence: boolean) {
     const w = standardWorld();
     const home = build(w, 'cottage', 160, 80);
-    // R1 (R1D): a plot is a garden bed, 2x2 (163..164 by 80..81, and 160..161 by 83..84).
+    // A plot is a garden bed, 2x2 (163..164 by 80..81, and 160..161 by 83..84).
     if (plots >= 1) plot(w, 163, 80);
     if (plots >= 2) plot(w, 160, 83);
     if (fence) colRun(w, 'fence', 166, 80, 81);

@@ -40,6 +40,10 @@ function People({ session, close }: { session: Session; close: () => void }) {
 export function TopMenu({ session, onLeave }: { session: Session; onLeave: () => void }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  // The listeners below leave a frame after the menu closes (effects run after paint). Until then a
+  // closed menu takes no key: the next Esc belongs to whatever the menu just opened (the note slip).
+  const live = useRef(open);
+  live.current = open;
   const m = session.mirror;
   const seats = m.seats.value;
   const online = session.target.mode === 'online';
@@ -47,17 +51,21 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
   const partnerHere = online && seats.some((s) => s.seat !== session.seat && s.connected);
   const trouble = online && status !== 'live';
   const standard = m.settings.value.mode === 'standard';
+  const close = () => {
+    live.current = false;
+    setOpen(false);
+  };
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (live.current && e.key === 'Escape') {
         e.stopPropagation();
-        setOpen(false);
+        close();
       }
     };
     const onDown = (e: PointerEvent) => {
-      if (root.current && !root.current.contains(e.target as Node)) setOpen(false);
+      if (live.current && root.current && !root.current.contains(e.target as Node)) close();
     };
     addEventListener('keydown', onKey, true);
     addEventListener('pointerdown', onDown, true);
@@ -66,8 +74,6 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
       removeEventListener('pointerdown', onDown, true);
     };
   }, [open]);
-
-  const close = () => setOpen(false);
   return (
     <div class="topbar-menu" ref={root}>
       <button
@@ -135,6 +141,19 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
             </button>
           )}
           {standard && <People session={session} close={close} />}
+          <button
+            type="button"
+            class="menu-item"
+            data-testid="builder-note-open"
+            title="F8"
+            onClick={() => {
+              close();
+              session.ui.builderNoteOpen.value = true;
+            }}
+          >
+            <Glyph id="letter" />
+            <span>{copy.builderNote.menu}</span>
+          </button>
           <button
             type="button"
             class="menu-item"

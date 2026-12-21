@@ -31,7 +31,7 @@ export interface UndoEntry {
   intact(m: Mirror): boolean;
   /** Earthworks: the last command seq and turn folded in, so one gesture is one undo. */
   group?: { seq: number; turn: number; heights: Map<number, number> };
-  /** P9H: commands sent together as one gesture (`UndoStack.groupNext`, a dressed street): one undo. */
+  /** Commands sent together as one gesture (`UndoStack.groupNext`, a dressed street): one undo. */
   batch?: number;
 }
 
@@ -44,11 +44,11 @@ type Before =
   | { t: 'note'; text: string; x: number; z: number }
   | { t: 'custom'; values: BuildingCustom }
   | { t: 'flag'; value: boolean }
-  /** R2D: a street's or place's own name as it stood ('' when it wore the generated one). */
+  /** A street's or place's own name as it stood ('' when it wore the generated one). */
   | { t: 'name'; value: string }
-  /** R1C: the carrier's terms for the family, and its purse, as they stood. */
+  /** The carrier's terms for the family, and its purse, as they stood. */
   | { t: 'carrier'; rule: CarrierRule; sell: boolean; reserve: number; budget: number; places: boolean }
-  /** R3D: a place's priority as it stood (absent reads 'normal'). */
+  /** A place's priority as it stood (absent reads 'normal'). */
   | { t: 'priority'; value: PlacePriority }
   | { t: 'plan'; plan: SeasonPlanInput };
 
@@ -60,7 +60,7 @@ interface Pending {
   turn: number;
   /** Turn when submitted, to give up on commands that never show up. */
   since: number;
-  /** P9H: the gesture it was sent in, and what undoing the gesture is called. */
+  /** The gesture it was sent in, and what undoing the gesture is called. */
   batch?: { id: number; label: string };
 }
 
@@ -578,7 +578,7 @@ export class UndoStack {
   readonly undoSeqs = new Set<number>();
   /** How many entries can be undone, for the UI. */
   readonly size = signal(0);
-  /** P9H: the gesture the next `batchLeft` submitted commands belong to. */
+  /** The gesture the next `batchLeft` submitted commands belong to. */
   private batch: { id: number; label: string } | null = null;
   private batchLeft = 0;
   private batches = 0;
@@ -601,7 +601,7 @@ export class UndoStack {
   }
 
   /**
-   * P9H: the next `count` commands submitted are one gesture (dressing a whole street): they undo
+   * The next `count` commands submitted are one gesture (dressing a whole street): they undo
    * together, as one entry called `label`, with one Ctrl+Z. Call just before submitting them.
    */
   groupNext(count: number, label: string): void {
@@ -645,7 +645,7 @@ export class UndoStack {
   private push(entry: UndoEntry): void {
     // One earthworks gesture is many commands in a row: they undo together, last one first.
     const top = this.entries[this.entries.length - 1];
-    // P9H: so is a gesture sent as a batch (a dressed street), whichever turns carried it.
+    // So is a gesture sent as a batch (a dressed street), whichever turns carried it.
     if (entry.batch !== undefined && top?.batch === entry.batch) {
       const was = top.intact;
       top.inverse = [...entry.inverse, ...top.inverse];

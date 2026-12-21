@@ -1,6 +1,6 @@
 // Panel registry: one line per panel, in alphabetical order by id. Side 'book' panels open from
-// their lens's toolbar, one at a time; 'overlay' panels draw over everything (the away letter);
-// 'world' panels [I2] draw on the valley under every other panel (the blueprint layer).
+// their lens's Books shelf, one at a time (books that are one idea share a door: ui/shelf.ts); 'overlay' panels draw over everything (the away letter);
+// 'world' panels draw on the valley under every other panel (the blueprint layer).
 import type { ValleyMode } from '@qoti/content';
 import type { Lens } from '@qoti/sim';
 import type { FunctionComponent } from 'preact';
@@ -46,14 +46,15 @@ import { TrialPanel } from './Trial';
 import { TurnOutPanel } from './TurnOut';
 import { WalkChip } from './WalkChip';
 import { WatchPanel } from './Watch';
+import { WhatsNewPanel } from './WhatsNew';
 import { WishesPanel } from './Wishes';
 
 export interface PanelDef {
   id: string;
   side: 'left' | 'right' | 'book' | 'overlay' | 'world';
   component: FunctionComponent<{ session: Session }>;
-  // I1 (C3E): book panels get a toolbar button in their lens.
-  /** I2 (C4F): 'shared' books show in both lenses. A book without a lens has no toolbar button. */
+  // Book panels get a toolbar button in their lens.
+  /** 'shared' books show in both lenses. A book without a lens has no toolbar button. */
   lens?: Lens | 'shared';
   label?: string;
   icon?: string;
@@ -65,7 +66,7 @@ export interface PanelDef {
   order?: number;
   /** Centered and wider than the side column (the Pattern Book spread). */
   wide?: boolean;
-  /** I2 (C4F): opens from somewhere other than the toolbar (the top bar, a tool), so no button. */
+  /** Opens from somewhere other than the toolbar (the top bar, a tool), so no button. */
   hidden?: boolean;
 }
 
@@ -73,7 +74,7 @@ const STANDARD = ['standard'] as const;
 
 // prettier-ignore
 export const panels: readonly PanelDef[] = [
-  { id: 'achievements', side: 'book', component: AchievementsPanel, lens: 'hearth', label: 'Plaques', icon: 'achievements', modes: STANDARD, order: 40 },
+  { id: 'achievements', side: 'book', component: AchievementsPanel, lens: 'shared', label: 'Plaques', icon: 'achievements', modes: STANDARD, order: 40 },
   { id: 'alerts', side: 'left', component: AlertsPanel },
   { id: 'away', side: 'overlay', component: AwayLetterPanel },
   { id: 'balances', side: 'book', component: BalancesPanel, lens: 'ledger', label: 'Balances', icon: 'chart', key: 'm', modes: STANDARD, order: 10 },
@@ -82,12 +83,12 @@ export const panels: readonly PanelDef[] = [
   { id: 'call-tags', side: 'world', component: CallTags },
   { id: 'chapter', side: 'overlay', component: ChapterPanel, modes: STANDARD },
   { id: 'charter', side: 'book', component: CharterPanel, lens: 'shared', label: 'Charter', icon: 'charter', key: 'h', modes: STANDARD, hidden: true },
-  { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'hearth', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 30 },
+  { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'shared', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 22 },
   { id: 'customize', side: 'right', component: CustomizePanel },
   { id: 'edition', side: 'overlay', component: EditionPanel },
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
-  { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'hearth', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
+  { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
   { id: 'gap-tags', side: 'world', component: GapTags },
   { id: 'guide', side: 'overlay', component: GuidePanel, modes: STANDARD },
   { id: 'inspector', side: 'right', component: InspectorPanel },
@@ -109,13 +110,14 @@ export const panels: readonly PanelDef[] = [
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
-  { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'chronicle', modes: STANDARD, order: 22, wide: true },
+  { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'chronicle', modes: STANDARD, order: 30, wide: true },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },
   { id: 'turn-out', side: 'book', component: TurnOutPanel, lens: 'shared', label: 'Turn-out', icon: 'project', modes: STANDARD, hidden: true },
   { id: 'walk', side: 'world', component: WalkChip },
   { id: 'watch', side: 'book', component: WatchPanel, lens: 'ledger', label: 'Watch', icon: 'watch', modes: STANDARD, order: 40 },
+  { id: 'whats-new', side: 'overlay', component: WhatsNewPanel },
   { id: 'wishes', side: 'book', component: WishesPanel, lens: 'hearth', label: 'Wishes', icon: 'wishes', key: 'j', modes: STANDARD, order: 10 },
 ];
 

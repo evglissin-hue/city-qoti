@@ -1,4 +1,4 @@
-// R1E: farm trades by level (kits/business.ts has the rules every level follows). Each draw fits
+// Farm trades by level (kits/business.ts has the rules every level follows). Each draw fits
 // its trade's look into the farmstead's 3x3 lot in its district style: grain and a barn, a market
 // garden's rows, an orchard's trees, a dairy's byre and cows, a sheep run's fold and the hives.
 //
@@ -54,7 +54,7 @@ interface Lot {
 /**
  * A humble outbuilding: weatherboard walls under a small gable roof of shingle (or what the look
  * names) with a little overhang, a plank door and a window on the end. The ridge runs along x or z.
- * P2-E2: it is built with the same shell, surfaces and roof builder as the farm's other buildings.
+ * It is built with the same shell, surfaces and roof builder as the farm's other buildings.
  */
 function shed(
   lot: Lot,
@@ -218,7 +218,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     );
   // The yard: packed earth along the front, bigger at level 3.
   const [yx0, yx1] = xr(0.1 + hw + 0.1, w - 0.1);
-  // P2-E2: worn earth, not a rectangle: a soft, uneven patch by the door and a little more at the gate.
+  // Worn earth, not a rectangle: a soft, uneven patch by the door and a little more at the gate.
   const yl = Math.min(yx0, yx1);
   const yr = Math.max(yx0, yx1);
   earthPatch(
@@ -247,7 +247,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     );
     for (let i = 0; i < 2; i++) hen(s, m(1.5 + rnd() * 1.3), d - 0.35 - rnd() * 0.15, rnd() * 6.28, rnd);
     steppingStones(s, hdoor, hz1 + 0.1, d - 0.08, rnd);
-    // P2-E2: a small window on the gable end that is free (the other stands near the lot's edge,
+    // A small window on the gable end that is free (the other stands near the lot's edge,
     // where a neighbor's wall hides it), as the grown cottage does.
     const gable: Face = left ? { dir: 'x+', plane: hx1 } : { dir: 'x-', plane: hx0 };
     windowPart(
@@ -290,7 +290,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
 }
 
 /**
- * P2-E2: a patch of bare ground in the game's earth colors and dirt surface: a ring of nine to
+ * A patch of bare ground in the game's earth colors and dirt surface: a ring of nine to
  * eleven points round (`cx`, `cz`) with radii of a little under to a little over `rx` and `rz`, so
  * it is soft and a little irregular, never a rectangle. A farm lot has no floor of its own: its
  * grass is the valley's meadow, and only worked ground (a yard, a trodden spot, a ring of mulch,
@@ -481,7 +481,7 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
         // Seedlings: pale dashes along the bed.
         s.box(x0 + 0.05, 0.05, z - 0.02, xe - 0.05, 0.075, z + 0.02, 0xb4d46a);
       } else if (season === 1 || season === 2) {
-        // P5C: a row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
+        // A row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
         // one color read as paint), in the row's own hue with only a little light on top.
         const hue = crop[r % 4]!;
         const n = Math.max(1, Math.round((xe - x0 - 0.08) / 0.26));
@@ -922,7 +922,7 @@ export const FARM_LOOKS: Readonly<Record<string, BusinessDraw>> = {
   'vegetable-plot': marketGarden,
 };
 
-/** P9J: where a hand stands to work in a lot (kit space, as drawn) and the point they face. */
+/** Where a hand stands to work in a lot (kit space, as drawn) and the point they face. */
 export interface WorkSpot {
   at: [number, number];
   face: [number, number];
@@ -935,7 +935,7 @@ export const pickReach = (k: number): number => 0.02 + 0.34 * k;
 export const HIVE_STEP = 0.32;
 
 /**
- * P9J: where the hands of a farm trade work in its lot, in kit space as the lot draws it (mirrored
+ * Where the hands of a farm trade work in its lot, in kit space as the lot draws it (mirrored
  * with the house). The orchard: a picker under each tree's crown on its open side (away from the
  * lot's middle), facing the trunk, outer trees first. The hives: the keeper a short step to the
  * side of a hive, in its row (the flower strips run between the rows), on open grass clear of the

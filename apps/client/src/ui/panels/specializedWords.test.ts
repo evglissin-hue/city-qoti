@@ -1,4 +1,4 @@
-// R3H: the level line's words, each good kind, a slide, a rest, the top, and the whole class.
+// The level line's words, each good kind, a slide, a rest, the top, and the whole class.
 import { content } from '@qoti/content';
 import { levelGains, type SpecializedClimbView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

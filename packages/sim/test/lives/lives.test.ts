@@ -1,4 +1,4 @@
-// Life events on the village fixture (C4D): couples and moving in together, weddings at the
+// Life events on the village fixture: couples and moving in together, weddings at the
 // festival or on a chosen day, births, apprenticeships, retiring and the seaside. Nobody dies.
 // The life passes are called directly (lifeMorning, lifeEvening) with the clock moved by hand, so
 // no other system runs; the walk to the gate uses the residents and movement systems with the
@@ -297,20 +297,24 @@ describe('the seaside', () => {
     expect(findById(s.households, h.id)!.members).toHaveLength(2);
   });
 
-  it('nobody dies: a village runs four days and only ever loses residents to the road', () => {
-    const f = villageFixture();
-    const s = f.state;
-    const run = runner(s, { all: true });
-    const start = s.residents.length;
-    ticks(run, 4 * TICKS_PER_DAY);
-    const removed = eventsOf(run.events, 'resident.removed').length;
-    const left = eventsOf(run.events, 'life.event')
-      .filter((e) => e.kind === 'seaside')
-      .reduce((n, e) => n + e.residents.length, 0);
-    const departed = s.stats.departures;
-    expect(removed === 0 || left > 0 || departed > 0).toBe(true);
-    expect(s.residents.length).toBeGreaterThanOrEqual(start - left - 4 * departed);
-  });
+  it(
+    'nobody dies: a village runs four days and only ever loses residents to the road',
+    { tags: ['long'] },
+    () => {
+      const f = villageFixture();
+      const s = f.state;
+      const run = runner(s, { all: true });
+      const start = s.residents.length;
+      ticks(run, 4 * TICKS_PER_DAY);
+      const removed = eventsOf(run.events, 'resident.removed').length;
+      const left = eventsOf(run.events, 'life.event')
+        .filter((e) => e.kind === 'seaside')
+        .reduce((n, e) => n + e.residents.length, 0);
+      const departed = s.stats.departures;
+      expect(removed === 0 || left > 0 || departed > 0).toBe(true);
+      expect(s.residents.length).toBeGreaterThanOrEqual(start - left - 4 * departed);
+    },
+  );
 });
 
 describe('words', () => {

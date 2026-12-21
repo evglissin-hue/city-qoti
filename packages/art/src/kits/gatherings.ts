@@ -1,4 +1,4 @@
-// P9I: the gatherings' dressing (docs/build/cycle-p9-people-and-plenty.md, P9I). A gathering's site is
+// The gatherings' dressing (docs/build/cycle-p9-people-and-plenty.md, P9I). A gathering's site is
 // three by three tiles; `gatheringPieces` lays it out from kits, centered on the origin (the middle
 // tile's center) at the villagers' scale (they sit at it). The picnic is two of the cozy kit's
 // gingham blankets side by side, grown a little, with a hamper and a jug of lemonade between; the

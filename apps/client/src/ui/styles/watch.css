@@ -1,0 +1,124 @@
+/* The Watch: a duty roster pinned to a board */
+.watch-board {
+  background:
+    repeating-linear-gradient(
+      98deg,
+      color-mix(in srgb, var(--gold-46) 7%, transparent) 0 3px,
+      transparent 3px 11px
+    ),
+    linear-gradient(170deg, var(--tan-85), var(--gold-79-2));
+}
+.board-card {
+  position: relative;
+  margin-top: 10px;
+  padding: 10px 11px 8px;
+  background: var(--paper-light);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
+  border-radius: 3px;
+  box-shadow: 1px 3px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
+}
+.board-card::before {
+  /* A brass pin. */
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--straw-88), var(--gold-62));
+  border: 1px solid var(--ink-line);
+}
+.board-pair .board-card:first-child {
+  transform: rotate(-0.8deg);
+}
+.board-pair .board-card:last-child {
+  transform: rotate(0.6deg);
+}
+.board-card h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-family: 'Alegreya', Georgia, serif;
+}
+.board-card p {
+  margin: 4px 0 0;
+}
+.roster ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 12px;
+}
+.roster li {
+  padding: 1px 0;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 30%, transparent);
+  break-inside: avoid;
+}
+.duty-tag {
+  white-space: nowrap;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  background: color-mix(in srgb, var(--sage) 22%, transparent);
+}
+.strength {
+  margin-left: auto;
+  font-size: var(--text-xl);
+}
+.morale-parts {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-md);
+}
+.morale-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.morale-parts li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--sage);
+  flex: none;
+}
+.morale-parts li.down::before {
+  background: var(--ink-soft);
+  opacity: 0.5;
+}
+.morale-parts li span:first-of-type {
+  flex: 1;
+}
+.posture ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.board-note {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--umber-98) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ochre) 50%, transparent);
+}
+.board-note p {
+  margin: 0;
+}
+
+.compass {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}

@@ -1,4 +1,4 @@
-// V3B: the street furniture kits (bollard, street lamp): small, lighter far, the lamp head glows.
+// The street furniture kits (bollard, street lamp): small, lighter far, the lamp head glows.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById } from './kits';

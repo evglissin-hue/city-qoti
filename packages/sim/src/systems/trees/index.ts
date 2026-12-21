@@ -26,7 +26,7 @@ export const trees: System = {
     let x1 = -1;
     let z1 = -1;
     const standard = isStandard(state);
-    // I3 (C5A): trees rest in winter (standard valleys; sandbox trees keep growing).
+    // Trees rest in winter (standard valleys; sandbox trees keep growing).
     if (standard && seasonAt(state.tick).season === 3) return;
     for (let i = 0; i < tree.length; i++) {
       const v = tree[i]!;
@@ -35,7 +35,7 @@ export const trees: System = {
       const x = i % S;
       const z = (i - x) / S;
       ctx.dirty.mark('tree', [x, z, x, z]);
-      // Growing trees change charm (I1); sandbox valleys keep no charm.
+      // Growing trees change charm; sandbox valleys keep no charm.
       if (standard) markCharmDirty(state, [x, z, x, z]);
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;

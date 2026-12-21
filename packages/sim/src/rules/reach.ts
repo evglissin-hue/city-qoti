@@ -59,7 +59,7 @@ export function decorClosed(decor: Iterable<{ def: string; fx: number; fz: numbe
 export function townReach(
   reader: MapReader,
   sources: readonly number[],
-  /** I3 (C5D): occupied tiles walkers pass anyway (gates; a closed gate opens again). */
+  /** Occupied tiles walkers pass anyway (gates; a closed gate opens again). */
   through?: ReadonlySet<number>,
   /** Tiles the flood never enters (decor that blocks walking); sources are still seeded. */
   closed?: ReadonlySet<number>,
@@ -104,14 +104,14 @@ export function reachesTile(
   reach: Uint8Array,
   reader: MapReader,
   tile: number,
-  /** R1X: the building's own footprint (x, z, w, d), whose tiles are no way in once it stands. */
+  /** The building's own footprint (x, z, w, d), whose tiles are no way in once it stands. */
   own?: readonly [number, number, number, number],
 ): boolean {
   const S = MAP_SIZE;
   if (tile < 0 || tile >= S * S) return false;
   const x = tile % S;
   const z = (tile - x) / S;
-  // R3X: a step on open water (no bridge) is no place to stand, whoever walks beside it.
+  // A step on open water (no bridge) is no place to stand, whoever walks beside it.
   if (reader.water(x, z) > 0 && reader.road(x, z) === 0) return false;
   if (reach[tile]) return true;
   const h = reader.height(x, z);
@@ -129,7 +129,7 @@ export function reachesTile(
 
 /**
  * True when the town can walk to the building's door: its step is reached, or a reached neighbor
- * leads onto it. R1X: a neighbor inside the building's own footprint does not count. A garden bed was
+ * leads onto it. A neighbor inside the building's own footprint does not count. A garden bed was
  * placed with its step inside the storehouse beside it, "reached" only across the tile the bed then
  * stood on, and its site waited forever (the audit's site-cut-off on birch).
  */

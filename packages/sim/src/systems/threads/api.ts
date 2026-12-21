@@ -1,4 +1,4 @@
-// Follow the thread's counts (R3D; docs/spec/17-presentation.md, Follow the thread): for each pair of
+// Follow the thread's counts (docs/spec/17-presentation.md, Follow the thread): for each pair of
 // doors and a good, a decaying count of what went from one to the other (maker to store, store to
 // outlet, outlet to home or place), halved at midnight like the flows overlay's. recordThread is
 // called at every write point (porters' and carts' deliveries in logistics `deliver`, a household's

@@ -1,4 +1,4 @@
-// C5C: modules (customization phase 2): which slots take what, coins at once and goods by porter (as
+// Modules (customization phase 2): which slots take what, coins at once and goods by porter (as
 // a home upgrade), the module's charm and habitat once fitted, handmade, calling one off with a
 // refund, and the money invariant throughout.
 import { content } from '@qoti/content';
@@ -18,7 +18,7 @@ import { natureFixture } from '../fixtures/nature';
 function townhouse(): { s: WorldState; b: Building } {
   const s = natureFixture().state;
   const b = placeFree(s, 'townhouse', 86, 52, 2);
-  // R1: the fixture stands at 10:00, when the carrier calls; let its visit pass first, so the
+  // The fixture stands at 10:00, when the carrier calls; let its visit pass first, so the
   // treasury below moves only for the module.
   applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, createTickCtx(s));
   return { s, b };

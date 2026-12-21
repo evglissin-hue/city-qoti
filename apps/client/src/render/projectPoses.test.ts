@@ -1,4 +1,4 @@
-// P7I: the look of a Village project: the site's stage and piles, the buildings layer leaving the
+// The look of a Village project: the site's stage and piles, the buildings layer leaving the
 // site to the projects layer, and the work day's crew (render/projectPoses.ts).
 import { content } from '@qoti/content';
 import {

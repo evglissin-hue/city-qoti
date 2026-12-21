@@ -1,4 +1,4 @@
-// The together advisor (C4D, ported in C5.0): at 15:00 the two seats work together. The Hearth
+// The together advisor (ported in C5.0): at 15:00 the two seats work together. The Hearth
 // (seat 1) claims the Charter once it is ready, asks the Ledger for food at the stall with a request
 // (it closes itself when the porters deliver), sketches lanterns and flowers as a plan that the
 // Ledger approves on its next visit, and both keep an eye on the story characters' hints (a lantern
@@ -20,7 +20,7 @@ import { FOODS, idx } from '../town';
 import { candlesAllow } from './lamps';
 import type { Advisor, AdvisorDef, Visit } from './types';
 
-/** R1F: days between two plans the Hearth sketches. */
+/** Days between two plans the Hearth sketches. */
 const SKETCH_DAYS = 4;
 
 class Together implements Advisor {
@@ -68,7 +68,7 @@ class Together implements Advisor {
     }
   }
 
-  /** Pippa's river letter: the building it names (R1: a Forester's Lodge) within three tiles of the water. */
+  /** Pippa's river letter: the building it names (a Forester's Lodge) within three tiles of the water. */
   private inventor(): void {
     const w = this.w;
     const s = w.stories.find((x) => x.arc === 'inventor');
@@ -129,7 +129,7 @@ class Together implements Advisor {
   private plans(): void {
     const w = this.w;
     for (const p of w.plans) {
-      // R1F: the Hearth (seat 1) sketches and the Ledger (seat 0) approves, as the header says (the
+      // The Hearth (seat 1) sketches and the Ledger (seat 0) approves, as the header says (the
       // seats were the other way round, which counted the Hearth's sketches as Ledger decisions).
       if (p.status === 'open' && p.by === 1)
         this.p.do(`approve ${p.name}`, [{ t: 'plan.approve', id: p.id }]);
@@ -145,7 +145,7 @@ class Together implements Advisor {
       const home = r ? findById(w.buildings, findById(w.households, r.householdId)?.homeId ?? 0) : undefined;
       if (!goal || !home) continue;
       const wants = JSON.stringify(goal);
-      // R3E: a lantern burns a candle from Village rank: only where the town's candles cover it.
+      // A lantern burns a candle from Village rank: only where the town's candles cover it.
       if (wants.includes('"lantern"') && candlesAllow(w, 1 + lanterns)) {
         add('lantern', this.p.decorSpot('lantern', home.x, home.z, 3));
         lanterns++;
@@ -163,7 +163,7 @@ class Together implements Advisor {
         add('flower-bed', this.p.decorSpot('flower-bed', stall.x, stall.z, 2));
       }
     }
-    // R1F: a sketch every few days at most (one every afternoon made the Ledger approve 25 plans).
+    // A sketch every few days at most (one every afternoon made the Ledger approve 25 plans).
     if (items.length > 0 && this.p.runDay - this.sketched >= SKETCH_DAYS) {
       this.sketched = this.p.runDay;
       this.p.do(

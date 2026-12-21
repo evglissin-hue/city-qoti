@@ -4,17 +4,28 @@
 export interface UiSettings {
   uiScale: number;
   reducedMotion: boolean;
-  /** R2D: the evening edition arrives as a line in the feed instead of a card at 21:00. */
+  /** The evening edition arrives as a line in the feed instead of a card at 21:00. */
   editionInFeed: boolean;
   /**
-   * V4.0: tea-break mode (`input/teaBreak.ts`): after 90 s without input the camera drifts. On by
+   * Tea-break mode (`input/teaBreak.ts`): after 90 s without input the camera drifts. On by
    * default; V4C puts the switch in the settings panel.
    */
   teaBreak: boolean;
+  /**
+   * Frame times from ordinary play go to the builders with the valley (app/frameSampler.ts).
+   * On by default; the settings panel has the switch.
+   */
+  shareFrameTimes: boolean;
 }
 
 const KEY = 'qoti.settings.v1';
-const DEFAULTS: UiSettings = { uiScale: 1, reducedMotion: false, editionInFeed: false, teaBreak: true };
+const DEFAULTS: UiSettings = {
+  uiScale: 1,
+  reducedMotion: false,
+  editionInFeed: false,
+  teaBreak: true,
+  shareFrameTimes: true,
+};
 
 export function clampScale(v: number): number {
   if (!Number.isFinite(v)) return 1;
@@ -31,6 +42,7 @@ export function loadSettings(): UiSettings {
       reducedMotion: parsed.reducedMotion === true,
       editionInFeed: parsed.editionInFeed === true,
       teaBreak: parsed.teaBreak !== false,
+      shareFrameTimes: parsed.shareFrameTimes !== false,
     };
   } catch {
     return { ...DEFAULTS };

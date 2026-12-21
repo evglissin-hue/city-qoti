@@ -1,4 +1,4 @@
-// I3 view contracts (C5.0): what the worker sends the client about seasons, weather, festivals,
+// View contracts: what the worker sends the client about seasons, weather, festivals,
 // renown, commissions, the River Dock, nature, threats, the Watch, raids, trials and the guide.
 // docs/spec/20-architecture.md, "I3 contracts". Views name goods and content by id, never by index.
 import type { EntityId, SeatId } from './ids';
@@ -16,7 +16,7 @@ export interface WeatherEventView {
   /** Running now. */
   active: boolean;
   /**
-   * P12 (P12F): a flood still to come: the buildings on the floodplain it would reach (neither
+   * A flood still to come: the buildings on the floodplain it would reach (neither
    * sandbagged nor sheltered), richest in stored goods first.
    */
   exposed?: FloodExposedView[];
@@ -32,7 +32,7 @@ export interface WeatherView {
 }
 
 /**
- * P12 (P12B, additive): the threat pressure as a band, for words in both lenses: calm, rising (half
+ * The threat pressure as a band, for words in both lenses: calm, rising (half
  * way to a raid) or high (a raid is due). The Hearth reads this, never the number.
  */
 export type PressureBand = 'calm' | 'rising' | 'high';
@@ -50,15 +50,15 @@ export interface ThreatView {
   wolvesTonight: boolean;
   /** Ledger lens only: pressure in permille of the threshold. */
   pressure?: number;
-  /** C5F (additive): captured raiders waiting for bandit.decide, either seat deciding. */
+  /** Captured raiders waiting for bandit.decide, either seat deciding. */
   captives?: EntityId[];
   /**
-   * P12C (additive): the unseen scout's way, from the raid's side to the richest store's door (tiles,
+   * The unseen scout's way, from the raid's side to the richest store's door (tiles,
    * z * MAP_SIZE + x), while the signs hold 'scout' and until the raid comes: his footprints.
    */
   scoutPath?: number[];
   /**
-   * P12 (P12B, additive): the pressure as a band, for both lenses (`band` above is the coming raid's
+   * The pressure as a band, for both lenses (`band` above is the coming raid's
    * size). Absent while raids cannot come (Peaceful, or before Village rank).
    */
   pressureBand?: PressureBand;
@@ -79,12 +79,12 @@ export interface SeasonCardView {
 
 /** One line of the season report, from one track's builder in view/season/. */
 export interface SeasonReportLine {
-  /** R2 (R2C, additive): 'evening', the evenings and gaps, on the cross-lane page. */
+  /** 'evening', the evenings and gaps, on the cross-lane page. */
   track: 'weather' | 'festival' | 'nature' | 'threat' | 'evening';
   text: string;
   /** A number worth showing beside the line (stars, species, units lost). */
   value?: number;
-  /** R2 (R2C, additive): seats a cross-lane line credits by name. */
+  /** Seats a cross-lane line credits by name. */
   seats?: SeatId[];
 }
 
@@ -95,7 +95,7 @@ export interface SeasonReportView {
   hearth: SeasonReportLine[];
   ledger: SeasonReportLine[];
   /**
-   * R2 (R2C, additive): the cross-lane lines, first on the joint spread (17-presentation.md, the
+   * The cross-lane lines, first on the joint spread (17-presentation.md, the
    * season report as one spread): where one lane's work fed the other's, the gaps closed and the
    * season's evenings. The same data in both lenses; absent before R2C and in a season with none.
    */
@@ -122,7 +122,7 @@ export interface FestivalView {
   plan: FestivalPlanView | null;
   pieces: EntityId[];
   live: boolean;
-  /** R1 (R1D): twist ids that may be planned now (in season, every good they name to be had). */
+  /** Twist ids that may be planned now (in season, every good they name to be had). */
   offered?: string[];
 }
 
@@ -134,7 +134,6 @@ export interface FestivalResultView {
   joy: { site: number; variety: number; menu: number; music: number; twist: number };
   stars: number;
   twist: string;
-  // C5B additions.
   /** Residents in walking reach (attendance is out of these). */
   invited?: number;
   /** Joy x turnout, 0 to 100: what the stars come from. */
@@ -175,12 +174,11 @@ export interface DockView {
   }[];
   /** The river is frozen: no boats until spring. */
   frozen: boolean;
-  // C5B additions.
   /** A River Dock stands. */
   built?: boolean;
 }
 
-/** C5C (additive): a Field Guide hint for a species not found yet. */
+/** A Field Guide hint for a species not found yet. */
 export interface FieldGuideHintView {
   species: string;
   name: string;
@@ -212,7 +210,7 @@ export interface WatchView {
   strength: number;
 }
 
-/** The live raid, for its few controls (C5F). */
+/** The live raid, for its few controls. */
 export interface RaidView {
   id: EntityId;
   side: RaidSide;
@@ -224,7 +222,7 @@ export interface RaidView {
   lanterns: boolean;
   /** Captured raiders waiting for bandit.decide. */
   captures: EntityId[];
-  /** P12 (P12A, additive): the spots holding tonight, sorted by id; absent or empty when none. */
+  /** The spots holding tonight, sorted by id; absent or empty when none. */
   held?: RaidHeldView[];
 }
 
@@ -240,7 +238,7 @@ export interface RaidResultView {
   renown: number;
   /** Watch morale change. */
   morale: number;
-  /** P12 (P12A, additive): the spots that held as the raid began, sorted by id; absent or empty when none. */
+  /** The spots that held as the raid began, sorted by id; absent or empty when none. */
   held?: RaidHeldView[];
 }
 
@@ -255,7 +253,7 @@ export interface TrialView {
   measured: [name: string, value: number][];
 }
 
-/** P8: one task on the first days guide's lists. */
+/** One task on the first days guide's lists. */
 export interface GuideTaskView {
   id: string;
   /** Whose list it is on; 'both' is on both. */
@@ -272,14 +270,14 @@ export interface GuideTaskView {
 }
 
 /**
- * The first days guide (C5H). P8: the guide is two task lists done in any order, in `tasks`; `id`,
+ * The first days guide. The guide is two task lists done in any order, in `tasks`; `id`,
  * `lens`, `letter`, `hint` and `point` are the first open task in list order (the farewell once all
  * are done), kept for readers of the one-step guide.
  */
 export interface GuideView {
-  /** P8: tasks done (skipped ones not counted). Before it, the index of the open step. */
+  /** Tasks done (skipped ones not counted). Before it, the index of the open step. */
   step: number;
-  /** P8: tasks that count (skipped ones left out). */
+  /** Tasks that count (skipped ones left out). */
   of: number;
   id: string;
   lens: 'hearth' | 'ledger' | 'both';
@@ -288,16 +286,16 @@ export interface GuideView {
   point?: { tool?: string; panel?: string; overlay?: string; tile?: [number, number] };
   /** By task, in the content guide's order: done. */
   done: boolean[];
-  /** P8: every task, in the content guide's order. */
+  /** Every task, in the content guide's order. */
   tasks?: GuideTaskView[];
-  /** P8: the ids of the tasks ticked by the check that sent this view (a guide.step event). */
+  /** The ids of the tasks ticked by the check that sent this view (a guide.step event). */
   fresh?: string[];
   /** Per seat: hidden by that seat. */
   hidden: boolean[];
   over: boolean;
 }
 
-/** A snapshot the lowest connected seat's client captures for a notable Chronicle entry (C5E, C5F). */
+/** A snapshot the lowest connected seat's client captures for a notable Chronicle entry. */
 export interface ChronicleSnapshot {
   /** World tile to center on. */
   focus: [number, number];

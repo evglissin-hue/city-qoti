@@ -19,7 +19,7 @@ export type { Era };
  * synthesized one of the same id. `shot`: a recorded one-off standing in for a synthesized cue
  * (sounds.ts; docs/build/cycle-m1-old-age-music.md, the recorded sounds).
  *
- * P7 (P7.0; docs/build/cycle-p7-voice-and-village.md): `spot`: the sound of a thing the player can
+ * docs/build/cycle-p7-voice-and-village.md: `spot`: the sound of a thing the player can
  * see, played from where it is (render/soundSpots.ts, audio/spots.ts); it loops when it has
  * `loopStart` and `loopEnd`, and matches no synth. `stinger`: a moment's fanfare (`stinger()`).
  * `theme`: the title's theme (the title path, never the valley's soundtrack). `moment`: a piece for
@@ -66,7 +66,7 @@ export interface Track {
   /** A piece: the season it belongs to (0 spring to 3 winter); absent, every season. */
   season?: number;
   /**
-   * P7D: a dated piece, played only on this day of its season (1 to 6) and chosen first that day (the
+   * A dated piece, played only on this day of its season (1 to 6) and chosen first that day (the
    * first snow's harp miniature: winter, day 2, morning).
    */
   day?: number;
@@ -86,7 +86,7 @@ export interface Track {
   indoor?: boolean;
   /** A bed or a shot: the ambience loop or the cue it stands in for. */
   sound?: AmbienceId | SoundCueId;
-  /** P7.0: a stinger, the moment it plays for. */
+  /** A stinger, the moment it plays for. */
   stinger?: StingerId;
 
   /** The file's length. */
@@ -123,7 +123,7 @@ export const TRACK_BASE = '/audio/music/';
 /** Where the recorded sounds' files are served from (beds and shots). */
 export const SOUND_BASE = '/audio/sound/';
 
-/** P7.0: a spot is a sound too (served beside the beds and shots). */
+/** A spot is a sound too (served beside the beds and shots). */
 export const isSound = (t: Pick<Track, 'kind'>): boolean =>
   t.kind === 'bed' || t.kind === 'shot' || t.kind === 'spot';
 

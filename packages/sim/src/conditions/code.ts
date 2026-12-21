@@ -8,9 +8,9 @@ import { doorTileOf } from '../systems/movement/api';
 import { pavedDesireTiles } from '../systems/traffic/wear';
 import { decorInRect, decorTileX, decorTileZ, expandRect } from './geo';
 import type { Binding } from './index';
-import { marketDay, porridgeNoMore } from './r1';
+import { marketDay, porridgeNoMore } from './feats';
 import { findRoute } from './route';
-// I2 (C4C): the innovations' predicates live with their measures.
+// The innovations' predicates live with their measures.
 import {
   lodgeByRiver,
   portersBusy,
@@ -20,11 +20,11 @@ import {
   storyStep,
   timberRate,
 } from '../systems/innovations/measures';
-// I3 (C5B): the festival twists' goals.
+// The festival twists' goals.
 import { festivalByWater, festivalMenu, festivalPieces, riverFrozen } from '../systems/festivals/predicates';
-// I3 (C5D): Barnaby Ashcombe's arc.
+// Barnaby Ashcombe's arc.
 import { bridgeBuilt, dressedWall, raidSeen, watchPosted } from '../systems/threats/conditions';
-// I3 (C5H): the first days guide's goals.
+// The first days guide's goals.
 import {
   guideFarmland,
   guideFoodWorked,
@@ -34,11 +34,11 @@ import {
   guidePath,
   guidePond,
 } from '../systems/guide/goals';
-// R1 (R1D): the story arcs' goals.
+// The story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
-// P7 (P7H): the clockmaker's and the beekeeper's goals and their staged arrivals.
+// The clockmaker's and the beekeeper's goals and their staged arrivals.
 import { decorBy, fitted, storiesFinished, storySettled } from '../systems/stories/predicates';
-// R1 (R1D): wishes that name a trade or a good on a shelf.
+// Wishes that name a trade or a good on a shelf.
 import {
   benchByPond,
   pantryHolds,
@@ -47,14 +47,14 @@ import {
   shelfInReach,
   tradeCouldOpen,
 } from '../systems/hearth/wishes/predicates';
-// P1 (playtest): water wishes ask what the water need itself measures.
+// Water wishes ask what the water need itself measures.
 import { waterServedCode, wellInReach } from '../systems/residents/needs';
 
 export type CodePredicate = (
   state: WorldState,
   bind: Binding,
   params: readonly [string, number][],
-  /** I3 (C5.0): the condition's `ref` (a content id), when it has one. */
+  /** The condition's `ref` (a content id), when it has one. */
   ref?: string,
 ) => boolean;
 
@@ -98,14 +98,14 @@ export function lanternRoute(state: WorldState, bind: Binding, params: readonly 
 }
 
 /**
- * I2 (C4B): at least `tiles` (default 12) path tiles laid where residents had already worn a
+ * At least `tiles` (default 12) path tiles laid where residents had already worn a
  * desire path into the grass (the Desire Lines achievement).
  */
 export function desireLines(state: WorldState, _bind: Binding, params: readonly [string, number][]): boolean {
   return pavedDesireTiles(state) >= param(params, 'tiles', 12);
 }
 
-/** I3 (C5A): the season now is `index` (0 spring to 3 winter); stories time their arrivals by it. */
+/** The season now is `index` (0 spring to 3 winter); stories time their arrivals by it. */
 export function seasonIs(state: WorldState, _bind: Binding, params: readonly [string, number][]): boolean {
   return seasonAt(state.tick).season === param(params, 'index', 0);
 }
@@ -116,7 +116,7 @@ export function pathRoute(state: WorldState, bind: Binding): boolean {
 }
 
 /**
- * P1 (playtest item 13): the First Winter trial of the Charter named by `ref` (a Charter id) has
+ * Playtest item 13: the First Winter trial of the Charter named by `ref` (a Charter id) has
  * been weathered. The trial stays "passed" for good, so the plaque's condition keeps holding.
  */
 export function trialPassed(

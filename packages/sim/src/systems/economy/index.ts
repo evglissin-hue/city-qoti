@@ -1,6 +1,6 @@
 // The books (docs/spec/13-ledger.md, Budget). At 00:00 the day rolls over (stock history, the
 // season at its end), residents pay their taxes and buildings their upkeep, and the reports and the
-// balances go out. R1: the peddler is the carrier now (systems/carrier, 10:00). While the treasury
+// balances go out. The peddler is the carrier now (systems/carrier, 10:00). While the treasury
 // is below zero the valley is in lean times: no new construction, unpaid upkeep wears buildings
 // down, residents feel it. Never a game over: taxes keep coming, and the next day in the black
 // ends it.
@@ -60,7 +60,7 @@ function midnight(state: WorldState, ctx: TickCtx): void {
     e.season = emptyPeriod();
   }
 
-  // I1's flat tax, until the market opens at Village rank: then income tax on wages (C4A, at
+  // I1's flat tax, until the market opens at Village rank: then income tax on wages (at
   // 17:00 with the wages) takes its place.
   if (!marketOpen(state)) {
     let taxes = 0;
@@ -87,7 +87,7 @@ function midnight(state: WorldState, ctx: TickCtx): void {
 }
 
 /**
- * Upkeep leaves the valley in a Hamlet (I1). Once the market opens at Village rank (C4X) it stays
+ * Upkeep leaves the valley in a Hamlet. Once the market opens at Village rank it stays
  * home: the village pays its own folk to mend roofs, sweep the wells and grease the mill, shared
  * evenly between households, so the coins come back through the shops and the income tax instead of
  * draining a Village that has no flat tax left to refill it.
@@ -105,7 +105,7 @@ function payUpkeep(state: WorldState, upkeep: number): void {
     const extra = rest > 0 ? 1 : 0;
     rest -= extra;
     pay(state, 'treasury', { household: h.id }, share + extra, 'upkeep');
-    // C5X: the income tax is taken on it as on wages (the comment above always said so; it never
+    // The income tax is taken on it as on wages (the comment above always said so; it never
     // was, and a Village at the levers' limits lost on the upkeep it paid out).
     pay(
       state,

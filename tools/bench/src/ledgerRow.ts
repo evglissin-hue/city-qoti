@@ -1,4 +1,4 @@
-// The tune's Ledger view (R1F): the zones-first terms of docs/spec/13-ledger.md in one row a day, so
+// The tune's Ledger view: the zones-first terms of docs/spec/13-ledger.md in one row a day, so
 // the balance can be tuned against numbers: the five balances (days of cover / flavors on offer), the
 // four demand bars, businesses by level, hands in food, the carrier and the County tab. It reads only
 // the exported views and contracts (balancesView, state.demand, state.carrier, Building.trade/level,

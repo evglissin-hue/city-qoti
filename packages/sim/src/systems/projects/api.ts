@@ -1,4 +1,4 @@
-// Village projects (P7I, docs/build/cycle-p7i-projects.md): the rules both the commands and the
+// Village projects (docs/build/cycle-p7i-projects.md): the rules both the commands and the
 // system read. Pure unless a name says otherwise.
 //
 // The site is the def's building under construction. Its `construction.needs` hold only the current

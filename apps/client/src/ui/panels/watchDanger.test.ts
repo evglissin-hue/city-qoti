@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P12B: the Watch board reads the bandits' interest in words in both lenses (never the number on the
+// The Watch board reads the bandits' interest in words in both lenses (never the number on the
 // Hearth) and names the weak spot while a dark-door gap is open.
 import type { GapView } from '@qoti/sim';
 import { h } from 'preact';

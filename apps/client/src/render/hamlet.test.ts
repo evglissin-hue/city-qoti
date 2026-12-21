@@ -54,7 +54,7 @@ describe('building variants', () => {
     );
     expect(p['stock:logs']).toBe(4);
     expect(p['stock:stone']).toBe(1);
-    // R1E: a market garden is a farmstead with its trade's look, level and good.
+    // A market garden is a farmstead with its trade's look, level and good.
     const garden = view({
       def: 'farmstead',
       trade: 'market-garden',

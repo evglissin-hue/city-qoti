@@ -1,4 +1,4 @@
-// Offline DSP for the synthesized sounds (C5G): seeded noise, filters and resonators, a fractional
+// Offline DSP for the synthesized sounds: seeded noise, filters and resonators, a fractional
 // delay for tuned strings, oscillators by rotation, envelopes and loudness. Everything renders into
 // Float32Arrays in the audio worker, so the voices are tested without a browser.
 import { seededRand, type Rand } from '../rng';

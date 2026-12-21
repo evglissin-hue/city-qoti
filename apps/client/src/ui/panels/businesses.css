@@ -1,4 +1,4 @@
-/* R1C: the Businesses book and the inspector's business lines. Paper and ink, the Ledger's ochre for the pips. */
+/* The Businesses book and the inspector's business lines. Paper and ink, the Ledger's ochre for the pips. */
 
 .business-list {
   list-style: none;
@@ -32,7 +32,7 @@
 .business-main:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(196, 138, 63, 0.09);
+  background: color-mix(in srgb, var(--ochre) 9%, transparent);
 }
 
 .business-name {
@@ -68,7 +68,7 @@ button.pin {
 
 button.pin.on {
   opacity: 1;
-  background: rgba(196, 138, 63, 0.22);
+  background: color-mix(in srgb, var(--ochre) 22%, transparent);
 }
 
 .business-inspect {

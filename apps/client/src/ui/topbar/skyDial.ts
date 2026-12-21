@@ -1,4 +1,4 @@
-// P5A: the sky dial's arithmetic. Where the sun and the moon stand on the dial's arc at a given
+// The sky dial's arithmetic. Where the sun and the moon stand on the dial's arc at a given
 // tick, and what the little sky behind them looks like. Pure, so the dial and its tests share it.
 import { START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 

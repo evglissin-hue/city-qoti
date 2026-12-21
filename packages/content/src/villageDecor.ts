@@ -1,6 +1,6 @@
 import type { DecorDef } from './types';
 
-// I2 decor (C4C): the pieces the six Village patterns unlock. Each names an existing decor kit as a
+// Decor: the pieces the six Village patterns unlock. Each names an existing decor kit as a
 // stand-in and the kit C4E should draw in `params.kit`.
 
 export const brazier: DecorDef = {

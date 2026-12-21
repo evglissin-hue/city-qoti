@@ -1,4 +1,4 @@
-// I1 state contracts (C3.0): residents, households, building runtime, economy, logistics, Hearth,
+// State contracts: residents, households, building runtime, economy, logistics, Hearth,
 // wishes, Chronicle and achievements. docs/spec/20-architecture.md, "I1 contracts".
 // Additive changes only during the I1 wave. Per-good quantities are arrays indexed by good index
 // (content.goods order, append-only); per-need values are arrays indexed by NEED_IDS order.
@@ -17,12 +17,12 @@ export type NeedId =
   | 'shelter'
   | 'belonging'
   | 'beauty'
-  // I2 (C4.0): the tier basket bought at the market, then service access.
+  // The tier basket bought at the market, then service access.
   | 'goods'
   | 'social'
   | 'health'
   | 'education'
-  // R2 (R2.0): how good their evenings are; takes beauty's weight in mood and the tavern's social need
+  // How good their evenings are; takes beauty's weight in mood and the tavern's social need
   // for Craftsfolk (19-evenings.md, Good evenings). Beauty and social stay in the union, unused by tiers.
   | 'evenings';
 /** 0 Miserable, 1 Unhappy, 2 Meh, 3 Content, 4 Glowing. */
@@ -43,11 +43,11 @@ export type Activity =
   | { kind: 'goHome' }
   | { kind: 'stuck'; since: number }
   | { kind: 'leave' }
-  /** A logistics or construction task (C3C): porter trips and builder work. */
+  /** A logistics or construction task: porter trips and builder work. */
   | { kind: 'task'; taskId: number };
 
 /**
- * Why a resident walks. R2 (R2A, additive): 'round' is a walk to or between the stops of an evening
+ * Why a resident walks. R2 (additive): 'round' is a walk to or between the stops of an evening
  * round: it takes the evening route grid (pathFor's 'round' mode) and its steps count for the
  * evening footfall layer instead of the day's.
  */
@@ -131,7 +131,7 @@ export interface Resident {
   flags: number;
   /** Generated seed for looks (fur, clothes); never changes. */
   look: number;
-  // I2 (C4.0), absent until they apply, so older residents hash and save as before.
+  // I2, absent until they apply, so older residents hash and save as before.
   /** The resident they are a couple with. */
   partner?: EntityId;
   /** Day they married (0 or absent: not married). */
@@ -143,29 +143,29 @@ export interface Resident {
   retired?: true;
   /** Story arc id for story characters (ResidentFlags.story is set too). */
   story?: string;
-  // I3 (C5.0), absent until they apply.
+  // I3, absent until they apply.
   /** A captured bandit offered a home (the Reformed trait is set too). */
   reformed?: true;
   /** Watch members: the absolute day of their next duty, and the tick they are shaken until. */
   watch?: { dutyDay: number; shakenUntil: number };
-  // R2 (R2.0), absent until their first evening (19-evenings.md, The round and Good evenings).
+  // R2, absent until their first evening (19-evenings.md, The round and Good evenings).
   /** Their last evening: its score and this season's good evenings (the need is needs[evenings]). */
   evening?: ResidentEvening;
   /** Today's round: the plan and what happened at each stop, kept until the next evening's plan. */
   round?: RoundStop[];
   /**
-   * R2 (R2A, additive): the day index `round` was planned on, absent before their first plan. Elders
+   * The day index `round` was planned on, absent before their first plan. Elders
    * and residents without work plan an afternoon round and the unemployed add an evening one to it,
    * so the day's stops are one list and their best outing of the day counts.
    */
   roundDay?: number;
   /**
-   * R2 (R2A, additive): where tonight's evening stops begin in `round` (the afternoon's stops come
+   * Where tonight's evening stops begin in `round` (the afternoon's stops come
    * first), set when the evening is planned on `roundDay` and absent until then; equal to the length
    * when they stayed in.
    */
   roundEvening?: number;
-  // R3 (R3.0), absent until they apply (docs/spec/19-evenings.md, Masters; 11-residents.md).
+  // R3, absent until they apply (docs/spec/19-evenings.md, Masters; 11-residents.md).
   /**
    * Working days by trade, sorted by trade (a trade id, or a specialized building's def id): a day
    * worked adds one, `MASTERY.apprenticeWeight` for an apprentice under a master. Kept across winters
@@ -186,35 +186,35 @@ export interface Household {
   pantry: number[];
   /** Food good indexes eaten in the last 3 days (variety bonus), newest last. */
   recentFoods: number[];
-  /** Pennies [I2]. */
+  /** Pennies. */
   savings: number;
   tier: TierId;
   arrivedDay: number;
   /** Consecutive days with average mood below the departure threshold. */
   lowMoodDays: number;
-  // I2 (C4.0), absent until used.
+  // I2, absent until used.
   /** Consecutive days meeting the next tier's needs (positive) or failing this tier's (negative). */
   tierDays?: number;
   /** Satisfaction 0 to 100 per need group of the tier's basket, in basket order. */
   basket?: number[];
   /** Hundredths of a unit still owed per basket group (fractional needs like cloth 0.1 a day). */
   owed?: number[];
-  /** I3 (C5.0, C5A): this winter's warmth; absent outside winter. */
+  /** This winter's warmth; absent outside winter. */
   warmth?: HouseholdWarmth;
   /**
-   * R1 (R1A): variety. By good index, the last day index the good was on a shelf in reach of the
+   * variety. By good index, the last day index the good was on a shelf in reach of the
    * home or in the pantry, -1 never; a family's flavors on offer are those seen in the last three
    * days. Absent until the first household pass.
    */
   seen?: number[];
   /**
-   * R2 (R2B): hundredths of a Treat the doorstep errand has put toward a unit (19-evenings.md,
+   * Hundredths of a Treat the doorstep errand has put toward a unit (19-evenings.md,
    * Evening trade: a household that bought nothing on the round sends at 21:30 for a third of what
    * it is owed, in hundredths, as the basket accrues). Absent until its first errand.
    */
   doorstep?: number;
   /**
-   * R3 (R3.0): nights of candlelight left (19-evenings.md, Supplies: Windows). A unit of candles
+   * Nights of candlelight left (19-evenings.md, Supplies: Windows). A unit of candles
    * bought within its Wares adds `SUPPLIES.candleNights`; the settling burns one a night. While some
    * are left every window of its home is lit until bedtime. Absent or 0: today's share of windows.
    */
@@ -264,25 +264,25 @@ export interface BuildingRuntime {
   status: number;
   /** Producing buildings: units produced today, by good index (reports). */
   producedToday: number[];
-  // I2 (C4.0), absent until used.
+  // I2, absent until used.
   /** Homes: the tier it houses now (upgrades in place). */
   tier?: TierId;
   /** Materials still to deliver for a home upgrade, by good index (null when none is under way). */
   upgrade?: number[] | null;
-  // I3 (C5.0), absent until used.
-  /** Wall pieces (palisade, stone wall, gate): hit points left (C5D). */
+  // I3, absent until used.
+  /** Wall pieces (palisade, stone wall, gate): hit points left. */
   hp?: number;
-  /** Gates: open for residents and carts (C5D). */
+  /** Gates: open for residents and carts. */
   open?: boolean;
-  /** Customization phase 2 modules: [slot id, module id], sorted by slot (C5C). */
+  /** Customization phase 2 modules: [slot id, module id], sorted by slot. */
   modules?: [slot: string, module: string][];
-  /** Materials still to deliver for a module, by good index, like `upgrade` (C5C). */
+  /** Materials still to deliver for a module, by good index, like `upgrade`. */
   moduleWork?: number[] | null;
-  /** C5C (additive): the module waiting for those materials, [slot id, module id]. */
+  /** The module waiting for those materials, [slot id, module id]. */
   moduleNext?: [slot: string, module: string];
-  /** Under flood water until this tick (C5A). */
+  /** Under flood water until this tick. */
   flooded?: number;
-  // R3 (R3B), absent until used.
+  // R3, absent until used.
   /**
    * Work toward the master's own cycle (19-evenings.md, Masters: the master's good), in worker-ticks:
    * while a master of the building's trade is inside, their own work goes to the master's recipe
@@ -338,7 +338,7 @@ export interface EconomyState {
   /** Total units ever produced, by good index (firsts and achievements). */
   everProduced: number[];
   /**
-   * I2 (C4.0): net pennies that ever crossed the valley's edge, in positive. Everything `book()`
+   * Net pennies that ever crossed the valley's edge, in positive. Everything `book()`
    * moves between the treasury and the outside world counts (taxes in I1, upkeep, construction,
    * trade, loans, the carrier); `pay()` between the treasury and households does not. So
    * `treasury + sum(savings) - external` never changes: the money invariant.
@@ -381,7 +381,7 @@ export interface HearthState {
   /** Chunks waiting for a charm recompute, as chunk indexes (cz * CHUNKS_PER_SIDE + cx), sorted. */
   dirtyChunks: number[];
   /**
-   * C3B: set by Hearth commands (decor, trees, customize) so the next tick recomputes the dirty
+   * Set by Hearth commands (decor, trees, customize) so the next tick recomputes the dirty
    * chunks instead of waiting for the hourly pass. Absent (never false) when nothing is due, so
    * saves from before it existed hash the same.
    */
@@ -410,7 +410,7 @@ export interface ChronicleEntry {
   text: string;
   refs: EntityId[];
   seats: SeatId[];
-  /** I3 (C5.0): notable entries the client photographs: a tile to center on and a radius. */
+  /** Notable entries the client photographs: a tile to center on and a radius. */
   snapshot?: { focus: [number, number]; radius: number };
 }
 
@@ -421,7 +421,7 @@ export interface AchievementState {
   seats: SeatId[];
 }
 
-/** Town counters for achievements, the while-you-were-away letter and the Charter [I2]. */
+/** Town counters for achievements, the while-you-were-away letter and the Charter. */
 export interface TownStats {
   wishesGranted: number;
   wishesExpired: number;
@@ -430,7 +430,7 @@ export interface TownStats {
   /** Granted wishes since the last weekly digest: [residentId, template]. */
   digest: [EntityId, string][];
   /**
-   * P7 (P7G, save version 10): seasonal wishes that left with their season since the last weekly
+   * Save version 10: seasonal wishes that left with their season since the last weekly
    * digest: [residentId, template]. The digest says a kind word for each and empties it.
    */
   digestGone: [EntityId, string][];

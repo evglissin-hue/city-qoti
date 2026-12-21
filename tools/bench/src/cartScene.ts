@@ -1,4 +1,4 @@
-// R2E: the cart scenes of the outcome report (docs/build/cycle-r2e-bench.md, task 4, outcome 6).
+// The cart scenes of the outcome report (docs/build/cycle-r2e-bench.md, task 4, outcome 6).
 // A cart hauls a load from the granary to a market stall on a small town (the Village test fixture:
 // lane A, street B and a lane between them) while a stretch of road is an evening street
 // (`road.setEvening`, seat 0). Two scenes: a loop (a second way round exists, so the cart should

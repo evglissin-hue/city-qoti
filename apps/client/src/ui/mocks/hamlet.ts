@@ -1,4 +1,4 @@
-// Mock I1 views for UI work (C3.0), matching the sim's hamlet fixture
+// Mock I1 views for UI work, matching the sim's hamlet fixture
 // (packages/sim/test/fixtures/hamlet.ts) id for id: the same families, homes and jobs, plus a little
 // history the fixture does not have yet (wishes, discoveries, Chronicle entries, a week of stock, a
 // construction site). Panels build against these first, then wire to the live Mirror.

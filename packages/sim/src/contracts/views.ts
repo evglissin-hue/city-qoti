@@ -45,25 +45,25 @@ export interface BuildingView {
   stage: 'construction' | 'built';
   foundation: boolean;
   custom?: Record<string, string | boolean>;
-  /** I2 (C4.0): grown buildings, their lot and district style. */
+  /** Grown buildings, their lot and district style. */
   lot?: EntityId;
   style?: string;
-  /** I3 (C5C, additive): modules fitted, [slot, module id], for the art. */
+  /** Modules fitted, [slot, module id], for the art. */
   modules?: [slot: string, module: string][];
-  /** I1: runtime summary in standard valleys (sent on building.updated). */
+  /** Runtime summary in standard valleys (sent on building.updated). */
   rt?: BuildingRuntimeView;
-  // R1 (R1.0): businesses, for the art (R1E draws trades and levels) and the inspector.
+  // Businesses, for the art (R1E draws trades and levels) and the inspector.
   /** The trade (content trade id). */
   trade?: string;
   /** 1 to 3; absent means 1. */
   level?: number;
   /** The keeper, whose family name goes on the sign. */
   keeperId?: EntityId;
-  /** R2 (R2.0): a grown building's storeys, in half-storey steps (Building.storeys; V3B's params.storeys). */
+  /** A grown building's storeys, in half-storey steps (Building.storeys; V3B's params.storeys). */
   storeys?: number;
-  /** R2 (R2B): the shop has put tables out (Building.cafe), for the art and the inspector. */
+  /** The shop has put tables out (Building.cafe), for the art and the inspector. */
   cafe?: true;
-  /** R3 (R3.0): a master works here: the sign over the door (R3B sets it; R3F draws it). */
+  /** A master works here: the sign over the door (R3B sets it; R3F draws it). */
   master?: true;
 }
 
@@ -105,7 +105,7 @@ export interface ClockView {
   hour: number;
   minute: number;
   /**
-   * R2 (R2B): dusk lingers now: from 17:00 to 21:00 each turn runs `PLACES.lingerPercent` of the
+   * Dusk lingers now: from 17:00 to 21:00 each turn runs `PLACES.lingerPercent` of the
    * effective speed's ticks (19-evenings.md, The evening lingers). Absent otherwise.
    */
   lingering?: true;
@@ -124,7 +124,7 @@ export interface ViewSnapshot {
   settings: ValleySettings;
   clock: ClockView;
   meta: WorldState['meta'];
-  // I1 (C3.0): present in every valley (empty in sandbox).
+  // Present in every valley (empty in sandbox).
   residents?: ResidentView[];
   households?: HouseholdView[];
   stocks?: StocksView;
@@ -134,7 +134,6 @@ export interface ViewSnapshot {
   chronicle?: ChronicleEntryView[];
   achievements?: AchievementView[];
   town?: TownView;
-  // I2 (C4.0)
   market?: MarketView;
   levers?: LeversView;
   loans?: LoansView;
@@ -145,7 +144,6 @@ export interface ViewSnapshot {
   plans?: PlanView[];
   requests?: RequestView[];
   stories?: StoryView[];
-  // I3 (C5.0)
   seasonCard?: SeasonCardView;
   weather?: WeatherView;
   festival?: FestivalView;
@@ -154,54 +152,49 @@ export interface ViewSnapshot {
   commissions?: CommissionView[];
   dock?: DockView;
   fieldGuide?: FieldGuideEntryView[];
-  /** C5C (additive): the three species the Field Guide hints at, and their hints. */
+  /** The three species the Field Guide hints at, and their hints. */
   fieldGuideHints?: FieldGuideHintView[];
-  /** C5C (additive): habitat scores, habitat h of chunk c at h * 144 + c (as NatureState). */
+  /** Habitat scores, habitat h of chunk c at h * 144 + c (as NatureState). */
   habitats?: number[];
   threat?: ThreatView;
   watch?: WatchView;
   raid?: RaidView | null;
   trial?: TrialView | null;
   guide?: GuideView;
-  // R1 (R1.0)
   demand?: DemandView;
   balances?: BalancesView;
   /** Every business and specialized building, sorted by id. */
   businesses?: BusinessView[];
-  // R2 (R2.0)
   places?: PlacesView;
   gaps?: GapsView;
   /** The last evening's tally and edition, null before the first. */
   evening?: EveningView | null;
   streets?: StreetView[];
   footfall?: FootfallView;
-  /** P12 (P12.0): watched ground, for the Threat overlay's wash. */
+  /** Watched ground, for the Threat overlay's wash. */
   watched?: WatchedView;
-  /** P12 (P12D): the turn-out offered and under way. */
+  /** The turn-out offered and under way. */
   turnOut?: TurnOutView;
-  /** P12 (P12F): the bank's shelter per chunk, for the Floodplain overlay. */
+  /** The bank's shelter per chunk, for the Floodplain overlay. */
   shelter?: ShelterView;
-  /** P12 (P12E): the valley's marks, their memorials and anniversaries. */
+  /** The valley's marks, their memorials and anniversaries. */
   marks?: MarksView;
-  // R3 (R3.0)
-  /** Tonight's lamps, resting pieces and candle-lit homes (R3A; R3F draws them). */
+  /** Tonight's lamps, resting pieces and candle-lit homes (R3F draws them). */
   supplies?: SuppliesView;
-  /** The Town Book's pages, hints and callings (R3C). */
+  /** The Town Book's pages, hints and callings. */
   townBook?: TownBookView;
-  // P7 (P7.0)
-  /** The Village project under way, null with none (P7I). */
+  /** The Village project under way, null with none. */
   project?: ProjectView | null;
-  /** Finished Village projects, in the order they were finished (P7I). */
+  /** Finished Village projects, in the order they were finished. */
   projectsDone?: FinishedProjectView[];
-  /** The County Show's results, oldest first, at most eight years (P7J). */
+  /** The County Show's results, oldest first, at most eight years. */
   show?: ShowResultView[];
-  // P9 (P9I)
   /** Gatherings set out, under way and just over, sorted by id. */
   gatherings?: GatheringView[];
 }
 
 // ---------------------------------------------------------------------------------------------
-// I1 views (C3.0). Coarse views travel with events; full detail comes from the worker's
+// I1 views. Coarse views travel with events; full detail comes from the worker's
 // `inspect` request (ResidentDetail, BuildingDetail, AwayLetter).
 
 /** Coarse resident data: enough for the renderer (species, look) and lists. */
@@ -224,9 +217,9 @@ export interface ResidentView {
   look: number;
   /** ResidentFlags bits. */
   flags: number;
-  /** I2 (C4.0): their partner, so couples can walk together. */
+  /** Their partner, so couples can walk together. */
   partner?: EntityId;
-  /** I2 (C4E): children only, the absolute day they were born, so the renderer can tell babies. */
+  /** Children only, the absolute day they were born, so the renderer can tell babies. */
   bornDay?: number;
 }
 
@@ -238,11 +231,11 @@ export interface HouseholdView {
   tier: TierId;
   /** Food units in the pantry (all food goods). */
   pantryFood: number;
-  /** I2 (C4.0): pennies saved. */
+  /** Pennies saved. */
   savings?: number;
 }
 
-/** Building runtime summary (I1). Goods as [good id, qty] pairs. */
+/** Building runtime summary. Goods as [good id, qty] pairs. */
 export interface BuildingRuntimeView {
   jobs: number;
   workers: number;
@@ -266,17 +259,17 @@ export interface BuildingRuntimeView {
     priority: boolean;
   };
   /**
-   * I2 (C4E): the production method's id. R1: a specialized building's one method, or a business's
+   * The production method's id. A specialized building's one method, or a business's
    * trade's method; the art reads BuildingView.trade for a business's look from R1E.
    */
   method?: string;
-  /** I2 (C4E): a home upgrade is under way (materials still to come), for the scaffolding. */
+  /** A home upgrade is under way (materials still to come), for the scaffolding. */
   upgrading?: boolean;
-  /** I3 (C5E, additive): wall pieces and traps, hit points left in percent of the most (absent when whole). */
+  /** Wall pieces and traps, hit points left in percent of the most (absent when whole). */
   hp?: number;
-  /** I3 (C5E, additive): gates, false while shut (absent when open). */
+  /** Gates, false while shut (absent when open). */
   open?: boolean;
-  /** I3 (C5E, additive): standing in flood water, until this tick. */
+  /** Standing in flood water, until this tick. */
   flooded?: number;
 }
 
@@ -373,7 +366,7 @@ export interface ChronicleEntryView {
   text: string;
   refs: EntityId[];
   seats: SeatId[];
-  /** I3 (C5.0): set on notable entries; C5F stores the client's picture with the valley. */
+  /** Set on notable entries; C5F stores the client's picture with the valley. */
   snapshot?: { focus: [number, number]; radius: number };
 }
 
@@ -395,13 +388,11 @@ export interface TownView {
   /** Unlocked content ids (Pattern Book). */
   unlocked: string[];
   wishesGranted: number;
-  // I2 (C4.0)
   rank?: RankId;
   /** Charter goals met of total, and whether the claim is open. */
   charter?: { done: number; total: number; ready: boolean };
   /** Residents per tier, in TIERS order. */
   tiers?: number[];
-  // I3 (C5.0)
   /** Season index, year index and day of the season (1 to 6). */
   season?: { season: number; year: number; day: number };
   weather?: string;
@@ -410,17 +401,17 @@ export interface TownView {
   coldHouseholds?: number;
   /** A telegraphed raid's band, or null. */
   threatBand?: string | null;
-  /** P1 (playtest item 13): festivals held (Chronicle pages) and the best stars so far, for the chapter card. */
+  /** Playtest item 13: festivals held (Chronicle pages) and the best stars so far, for the chapter card. */
   festivals?: { held: number; bestStars: number };
-  /** The first days guide, while it is open (C5H). */
+  /** The first days guide, while it is open. */
   guide?: GuideView;
-  /** R2 (R2.0): the Hearth's strip, how evenings are going: the last evening's share out and average score. */
+  /** The Hearth's strip, how evenings are going: the last evening's share out and average score. */
   evenings?: {
     out: number;
     grownups: number;
     average: number;
     /**
-     * R2X (additive): set while tonight's evening is under way (17:00 to 21:00, before it is scored):
+     * Set while tonight's evening is under way (17:00 to 21:00, before it is scored):
      * `out` and `grownups` count tonight so far, and `average` is the last scored evening's (0 with
      * none), so the strip never calls an evening quiet before it is over.
      */
@@ -444,7 +435,7 @@ export interface ResidentDetail {
   history: (HistoryItem & { text: string })[];
   wish?: WishView;
   age: { years: number; stage: LifeStage };
-  // I2 (C4.0), present when they apply.
+  // I2, present when they apply.
   partner?: { id: EntityId; name: string; married: boolean };
   parents?: { id: EntityId; name: string }[];
   children?: { id: EntityId; name: string }[];
@@ -456,23 +447,23 @@ export interface ResidentDetail {
   savings?: number;
   /** C4C adds `missing`: readable names of what the household still lacks for the next tier. */
   tierProgress?: { next: TierId; days: number; needed: number; missing?: string[] };
-  // I3 (C5.0), present when they apply.
-  /** Winter: firewood burned today and cold hours (C5A). */
+  // I3, present when they apply.
+  /** Winter: firewood burned today and cold hours. */
   warmth?: { burnedToday: number; coldHours: number; coldDays: number };
-  /** Watch members: next duty day and shaken (C5D). */
+  /** Watch members: next duty day and shaken. */
   watch?: { dutyDay: number; shaken: boolean };
   reformed?: boolean;
-  // R2 (R2.0), present once they have had an evening.
+  // R2, present once they have had an evening.
   /** Today's round as a line of stops (drawn on the ground through the highlight API). */
   round?: RoundStopView[];
   /**
-   * R2X (additive): set when `round` was planned on an earlier day (the last one they made: grown-ups
+   * Set when `round` was planned on an earlier day (the last one they made: grown-ups
    * plan at 17:00, builders and porters at 19:00), so it is never read as tonight's.
    */
   roundEarlier?: boolean;
   /** The evenings need and the last evening's score. */
   evening?: { need: number; score: number };
-  // R3 (R3.0), present when they apply (R3B).
+  // R3, present when they apply.
   /** Working days by trade, most first. */
   craft?: { trade: string; days: number }[];
   /** The trade they are master of, and its title ("master baker"). */
@@ -493,18 +484,17 @@ export interface BuildingDetail {
   method?: { name: string; hours: number };
   /** Water and food coverage: residents served and capacity. */
   served?: { residents: number; capacity: number };
-  /** I1 (C3C): goods per work day with the full crew, after condition and any height bonus. */
+  /** Goods per work day with the full crew, after condition and any height bonus. */
   rates?: { inputs: [good: string, perDay: number][]; outputs: [good: string, perDay: number][] };
-  /** I1 (C3C): units made today. */
+  /** Units made today. */
   producedToday?: [good: string, qty: number][];
-  // I2 (C4.0)
   /** Output at market price minus wages, upkeep and inputs at market price, per work day (pennies). */
   profit?: { perDay: number; lines: { label: string; pennies: number }[] };
-  /** R1: businesses, the trades the Ledger may pin here (its zone's, its site allowing), and whether it is pinned. */
+  /** Businesses, the trades the Ledger may pin here (its zone's, its site allowing), and whether it is pinned. */
   trades?: { id: string; name: string }[];
   pinned?: boolean;
   /**
-   * R1B: a specialized building's reach (walking tiles along roads), the businesses of the trades it
+   * A specialized building's reach (walking tiles along roads), the businesses of the trades it
    * enables standing in it, and how many it may serve (the Windmill's raised capacity, the frozen
    * Sawmill's one fewer). Absent for buildings with no reach.
    */
@@ -514,19 +504,19 @@ export interface BuildingDetail {
   /** Homes: the tier housed and an upgrade under way. */
   tier?: TierId;
   upgrade?: { to: string; waiting: [good: string, qty: number][] };
-  // I3 (C5.0), present when they apply.
-  /** Modules fitted: [slot, module id] (C5C). */
+  // I3, present when they apply.
+  /** Modules fitted: [slot, module id]. */
   modules?: [slot: string, module: string][];
-  /** C5C (additive): a module ordered and waiting for its materials. */
+  /** A module ordered and waiting for its materials. */
   moduleWork?: { slot: string; module: string; waiting: [good: string, qty: number][] };
-  /** Wall pieces: hit points and the most (C5D). */
+  /** Wall pieces: hit points and the most. */
   hp?: { now: number; max: number };
-  /** Gates: open or closed (C5D). */
+  /** Gates: open or closed. */
   gate?: { open: boolean };
-  /** Under flood water (C5A). */
+  /** Under flood water. */
   flooded?: boolean;
-  // R3 (R3.0), present when they apply.
-  /** A business or specialized building with a master: who, the trade, and their apprentices (R3B). */
+  // R3, present when they apply.
+  /** A business or specialized building with a master: who, the trade, and their apprentices. */
   master?: {
     id: EntityId;
     name: string;
@@ -534,20 +524,20 @@ export interface BuildingDetail {
     title: string;
     apprentices: { id: EntityId; name: string }[];
   };
-  /** The Town Hall: the lamplighter's jobs, who holds them, lanterns supplied tonight and the candles they took (R3A). */
+  /** The Town Hall: the lamplighter's jobs, who holds them, lanterns supplied tonight and the candles they took. */
   lamplighter?: { jobs: number; held: { id: EntityId; name: string }[]; lanterns: number; candles: number };
-  /** A home: nights of candlelight left (R3A). */
+  /** A home: nights of candlelight left. */
   candle?: number;
-  /** A specialized building that climbs levels: how its climb stands (R3H). */
+  /** A specialized building that climbs levels: how its climb stands. */
   climb?: SpecializedClimbView;
-  /** P12 (P12F): a building on the floodplain: what keeps a flood off it, or what would. */
+  /** A building on the floodplain: what keeps a flood off it, or what would. */
   bank?: BuildingBankView;
-  /** P12 (P12E): the mark a trouble left on it, and its anniversary's standing. */
+  /** The mark a trouble left on it, and its anniversary's standing. */
   mark?: BuildingMarkView;
 }
 
 /**
- * R3 (R3H): a specialized building's climb, for the inspector's level line ("Two more good days of
+ * A specialized building's climb, for the inspector's level line ("Two more good days of
  * timber carried off and the Lodge takes on a fourth hand"). Numbers only; the client words them.
  */
 export interface SpecializedClimbView {
@@ -579,7 +569,7 @@ export interface SpecializedClimbView {
   places?: { taken: number; room: number };
 }
 
-/** I1 (C3C): the Workforce report. Jobs per building and the town's totals. */
+/** The Workforce report. Jobs per building and the town's totals. */
 export interface WorkforceView {
   lines: {
     id: EntityId;
@@ -605,14 +595,14 @@ export interface AwayLetter {
   /** [label, before, after]. */
   stats: [label: string, before: number, after: number][];
   notes: NoteView[];
-  /** C3B: the letter's opening ("Dear Ada, you were away for three days..."), lines split by \n. */
+  /** The letter's opening ("Dear Ada, you were away for three days..."), lines split by \n. */
   opening?: string;
-  /** C3B: notable Chronicle entries since `since` that did not fit in `entries` (it keeps the newest). */
+  /** Notable Chronicle entries since `since` that did not fit in `entries` (it keeps the newest). */
   more?: number;
 }
 
 // ---------------------------------------------------------------------------------------------
-// I2 views (C4.0). Pennies throughout; goods as content ids.
+// I2 views. Pennies throughout; goods as content ids.
 
 export interface MarketLine {
   good: string;
@@ -628,7 +618,7 @@ export interface MarketLine {
   /** Price cap (0 = none) and subsidy percent. */
   cap: number;
   subsidy: number;
-  // I2 (C4A), additive: what lies behind the price.
+  // What lies behind the price.
   /** Units in storehouses, stalls and output buffers now. */
   stock?: number;
   /** Where today's cover is pulling the price (base x the curve), pennies. */
@@ -637,7 +627,7 @@ export interface MarketLine {
   why?: string;
 }
 
-/** I2 (C4A): one building's profit per work day on the market page (a signal, not a cash flow). */
+/** One building's profit per work day on the market page (a signal, not a cash flow). */
 export interface ProfitLine {
   id: EntityId;
   def: string;
@@ -645,7 +635,7 @@ export interface ProfitLine {
   perDay: number;
 }
 
-/** I2 (C4A): how one tier's households are faring with their basket. */
+/** How one tier's households are faring with their basket. */
 export interface TierBasketView {
   tier: TierId;
   households: number;
@@ -658,7 +648,7 @@ export interface TierBasketView {
 /** The Ledger's market page (prices, history, levers). */
 export interface MarketView {
   lines: MarketLine[];
-  // I2 (C4A), additive.
+  // I2, additive.
   /** Day index (0 = Spring day 1, year 1) of each line's history[0]. */
   firstDay?: number;
   /** Buildings with work or methods, most profitable first. */
@@ -672,7 +662,6 @@ export interface LeversView {
   taxRate: number;
   /** Wages per day per job tier at the current level, pennies, in TIERS order. */
   wages: number[];
-  // I3 (C5.0, C5B)
   marketDay?: number | null;
   quietHours?: boolean;
 }
@@ -696,7 +685,7 @@ export interface LotView {
   desirability: number;
   style: string;
   buildingId: EntityId;
-  // R2 (R2.0): the lot fields V3 draws (rows, gardens, corners, storeys). Optional in the view so a
+  // The lot fields V3 draws (rows, gardens, corners, storeys). Optional in the view so a
   // view written before them still reads; the sim always fills `row` and `kind`.
   /** The road tile in front of the entrance (tile index). */
   frontage?: number;
@@ -711,7 +700,7 @@ export interface LotView {
   storeys?: number;
 }
 
-/** The neighbors and the trade log (R1: the carrier trades; BalancesView carries its terms). */
+/** The neighbors and the trade log (the carrier trades; BalancesView carries its terms). */
 export interface TradeView {
   /** Neighbors trading now, with the carrier's prices (buy and sell, pennies, by its current terms). */
   neighbors: {
@@ -741,7 +730,7 @@ export interface CharterView {
   }[];
   ready: boolean;
   history: { rank: RankId; tick: number; seats: SeatId[] }[];
-  /** R3 (R3.0): callings earned, in order (R3C; the board and the goal pill show them). */
+  /** Callings earned, in order (the board and the goal pill show them). */
   callings?: { id: string; name: string }[];
 }
 
@@ -792,7 +781,7 @@ export interface StoryView {
   steps: number;
   /** The open step's hint, if any. */
   hint?: string;
-  /** P7 (P7H): the open step's parts, when it is told in parts, each with whether it is done now. */
+  /** The open step's parts, when it is told in parts, each with whether it is done now. */
   parts?: { lane: 'hearth' | 'ledger' | 'either'; text: string; done: boolean }[];
 }
 
@@ -815,13 +804,13 @@ export type LifeEventKind =
   | 'apprentice'
   | 'retired'
   | 'seaside'
-  /** R3 (R3.0): a resident became a master (R3B: the sign, a Chronicle line and a letter). */
+  /** A resident became a master (the sign, a Chronicle line and a letter). */
   | 'master'
-  /** R3: a master's household left the valley, or the master retired. */
+  /** A master's household left the valley, or the master retired. */
   | 'masterLost';
 
 // ---------------------------------------------------------------------------------------------
-// R2 (R2.0): agents on the round.
+// Agents on the round.
 
 /**
  * How a resident on the round is posed, for V3 to draw (folk sit at the places they chose, stand at

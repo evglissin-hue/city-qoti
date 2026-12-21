@@ -83,7 +83,7 @@ export const theDowager: CommissionDef = {
   renown: 3,
 };
 
-// P12I: asks that come only once the good they name is asked for by name (its standing at 150 or
+// Asks that come only once the good they name is asked for by name (its standing at 150 or
 // more: docs/build/cycle-p12-one-valley.md, The trade page), each from a neighbor that buys it. The
 // goods the asks above already name need none.
 

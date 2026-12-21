@@ -1,4 +1,4 @@
-// P8H: the water wishes are offered only where a pond can be dug, and only to a town of a few homes.
+// The water wishes are offered only where a pond can be dug, and only to a town of a few homes.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE } from '../../src/constants';

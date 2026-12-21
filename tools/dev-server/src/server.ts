@@ -3,6 +3,7 @@ import {
   handleImage,
   handleOldFile,
   handlePerf,
+  handleReport,
   IMAGE_ROUTE,
   MAX_IMPORT_CHARS,
   MAX_SNAPSHOT_BYTES,
@@ -10,8 +11,10 @@ import {
   MemoryStorage,
   PERF_ROUTE,
   randomId,
+  REPORT_ROUTE,
   type Conn,
   type CreateValleyRequest,
+  type ReportKind,
 } from '@qoti/protocol';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -125,7 +128,7 @@ export function startDevServer(opts: DevServerOptions): Promise<DevServer> {
         } else json(res, out.status, out.json ?? {});
         return;
       }
-      // V2.0: the seats' perf runs (Settings, Measure this laptop).
+      // The seats' perf runs (Settings, Measure this laptop).
       const perf = PERF_ROUTE.exec(url.pathname);
       if (perf) {
         const room = rooms.get(perf[1]!);
@@ -146,6 +149,32 @@ export function startDevServer(opts: DevServerOptions): Promise<DevServer> {
             },
           },
           room.perf,
+          await room.storage.getMeta(),
+          Date.now(),
+        );
+        return json(res, out.status, out.json);
+      }
+      // Crash reports, notes to the builders and frame times (packages/protocol/src/reports.ts).
+      const report = REPORT_ROUTE.exec(url.pathname);
+      if (report) {
+        const room = rooms.get(report[1]!);
+        if (!room) return json(res, 404, { error: 'No such valley' });
+        const length = req.headers['content-length'];
+        const out = await handleReport(
+          {
+            method: req.method ?? 'GET',
+            authorization: req.headers.authorization ?? null,
+            contentLength: length === undefined ? null : Number(length),
+            body: async (limit) => {
+              try {
+                return await readBody(req, limit);
+              } catch {
+                return null;
+              }
+            },
+          },
+          (report[2] as ReportKind | undefined) ?? null,
+          room.reports,
           await room.storage.getMeta(),
           Date.now(),
         );

@@ -1,10 +1,10 @@
-// Circus visitors (C5A, docs/spec/14-challenge.md, Weather and events): on the circus evening folk
+// Circus visitors (docs/spec/14-challenge.md, Weather and events): on the circus evening folk
 // from the next valleys walk in at the valley gate, stand round the Village Green for the show and
 // walk home again. They are view only: rows in the agent frame worked out from the event and the
 // clock along one cached path, so nothing is saved, nothing is hashed, and the sim never waits on
 // them. The coins and the mood were booked when the circus started (systems/weather).
 // View code: floats are fine, nothing feeds back.
-// P12H: a Garden or Shrine valley's day visitors (writeDayVisitorRows) walk in the same way by day, to
+// A Garden or Shrine valley's day visitors (writeDayVisitorRows) walk in the same way by day, to
 // the lean's landmark and back; their coins are booked at 15:00 by the callings system.
 import { AGENT_STRIDE, AgentAnim, AgentFlags, MAP_SIZE, TICKS_PER_HOUR, TILE_FP } from '../../constants';
 import type { WorldState } from '../../contracts';
@@ -178,11 +178,11 @@ export function writeVisitorRows(
   return { out, n };
 }
 
-/** P12C: the scout's row id (clear of the circus visitors below and the wolves at 1 << 23 + 1 << 20). */
+/** The scout's row id (clear of the circus visitors below and the wolves at 1 << 23 + 1 << 20). */
 export const SCOUT_ID_BASE = (1 << 23) + (1 << 19);
 
 /**
- * P12C: the stranger walking the raid's way at dusk on its eve, a row appended to `out` from row `n`
+ * The stranger walking the raid's way at dusk on its eve, a row appended to `out` from row `n`
  * while he is out (systems/threats/scout.ts works out where). He wears a visitor's look: folk from
  * elsewhere, passing through. View only.
  */
@@ -207,7 +207,7 @@ export function writeScoutRow(
   return { out, n: n + 1 };
 }
 
-// --- P12H: day visitors to a lean's landmark ----------------------------------------------------
+// --- Day visitors to a lean's landmark ----------------------------------------------------
 
 /** Day visitor ids, clear of the circus's (at most MAX_VISITORS from VISITOR_ID_BASE). */
 export const DAY_VISITOR_ID_BASE = VISITOR_ID_BASE + 1024;
@@ -252,7 +252,7 @@ function landmarkRoute(state: WorldState, gate: number, mark: number): Route | n
 }
 
 /**
- * Rows for a Garden or Shrine valley's day visitors out right now (P12H), appended to `out` from row
+ * Rows for a Garden or Shrine valley's day visitors out right now, appended to `out` from row
  * `n`, as writeVisitorRows does: they walk from the gate to the landmark, stand round it a while and
  * walk back. Only while the landmark's visitors are the ones who come (before a calling).
  */

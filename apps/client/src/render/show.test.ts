@@ -1,4 +1,4 @@
-// P7J: the County Show's judge (render/show.ts, showPoses.ts). The walk is planned only on the show's
+// The County Show's judge (render/show.ts, showPoses.ts). The walk is planned only on the show's
 // day, the same for the same Mirror (both seats), over walkable tiles only (nobody walks through a
 // wall), in at the gate at 16:00, at the hall for the results at 21:00, and under cover in a storm.
 import { content } from '@qoti/content';

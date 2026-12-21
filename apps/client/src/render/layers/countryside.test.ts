@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P6B: where the field boundaries stand (P8F: what remains of them), from the map alone: never on water, roads, buildings,
+// Where the field boundaries stand (what remains of them), from the map alone: never on water, roads, buildings,
 // tended fields or the band round the village, and gone where the players build.
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
@@ -68,7 +68,7 @@ describe('the field boundaries', () => {
     const L = m.layers;
     const all = everything(m, field());
     expect(all.filter((p) => p.kit === 'hedgerow').length).toBeGreaterThan(30);
-    // P8F: no gates: the fields have not been shut in living memory.
+    // No gates: the fields have not been shut in living memory.
     expect(all.some((p) => p.kit === 'field-gate')).toBe(false);
     for (const p of all) {
       const i = at(Math.floor(p.x), Math.floor(p.z));

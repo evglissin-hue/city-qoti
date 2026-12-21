@@ -1,4 +1,4 @@
-// V2X: the orchard trees' dab thinning (`params.thin`) only removes; at 1 the geometry is unchanged.
+// The orchard trees' dab thinning (`params.thin`) only removes; at 1 the geometry is unchanged.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById } from './kits';
@@ -43,7 +43,7 @@ describe('cherry-tree looks (R3X)', () => {
     const c = g.getAttribute('color');
     const p = g.getAttribute('position');
     const m = [0, 0, 0];
-    // P4E: the crown only (the trunk is a larger share of a smooth shell's vertices than of dabs').
+    // The crown only (the trunk is a larger share of a smooth shell's vertices than of dabs').
     let n = 0;
     for (let i = 0; i < c.count; i++) if (p.getY(i) > 0.55) n++;
     for (let i = 0; i < c.count; i++) {

@@ -1,0 +1,12 @@
+/* The map floats over the bottom right, above the view corner; the right column stops above it. */
+.game-ui.with-minimap .side.right {
+  max-height: calc(100vh - 104px - 210px * var(--ui-scale));
+}
+
+/* The left feed scrolls rather than slipping under the toolbar. */
+.side.left {
+  max-height: calc(100vh - 92px - 84px * var(--ui-scale));
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 8px;
+}

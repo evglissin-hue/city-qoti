@@ -1,11 +1,11 @@
-// R2 (R2.0): a lot for the client, with the lot fields V3B draws (rows, gardens, corners, storeys).
+// A lot for the client, with the lot fields V3B draws (rows, gardens, corners, storeys).
 // R2F owns this file in the wave; V3's lotsFor(mirror) reads what it builds.
 import { content } from '@qoti/content';
 import type { Lot, LotView, WorldState } from '../contracts';
 import { findById } from '../state/entities';
 
 /**
- * A lot for the client. R2 (R2.0): the lot fields V3B draws ride along (`frontage`, `row`, `kind`,
+ * A lot for the client. The lot fields V3B draws ride along (`frontage`, `row`, `kind`,
  * `corner`, `frontage2`), and with `state` the storeys of the building grown on it, so the Mirror's
  * lot view carries everything `lotsFor(mirror)` reads.
  */

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P7F: the walk's session side (app/walk.ts): input on the valley gives the view back while the
+// The walk's session side (app/walk.ts): input on the valley gives the view back while the
 // interface's buttons do not, a stay indoors offers someone else who is out, a hand over picks a
 // person at the same place, and nothing is ever sent to the other seat.
 import { signal } from '@preact/signals';

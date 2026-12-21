@@ -1,4 +1,4 @@
-// I2 contracts (C4.0): the village fixture, the money invariant, the cross-track APIs and the
+// Contracts: the village fixture, the money invariant, the cross-track APIs and the
 // command baselines every I2 track builds on. R1.0 dropped the save version 3 migration (version 6
 // refuses older valleys), standing orders and method pinning (a business pins its trade).
 import { content, type StoryArc } from '@qoti/content';
@@ -63,7 +63,7 @@ describe('village fixture', () => {
     expect(back.plans[0]!.items[0]!.cmd.t).toBe('decor.place');
   });
 
-  it('runs a day without trouble and keeps the money invariant', () => {
+  it('runs a day without trouble and keeps the money invariant', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     const before = moneySnapshot(state);
     const ctx = createTickCtx(state);

@@ -1,4 +1,4 @@
-// R2 (R2B): evening streets for carts (docs/spec/19-evenings.md, Evening streets). From
+// Evening streets for carts (docs/spec/19-evenings.md, Evening streets). From
 // `PLACES.eveningHour` to `PLACES.homeHour` a road tile flagged `Flags.evening` is closed to carts
 // and barrows, whatever the linger setting. The window is a pure function of the tick, so every
 // client closes the street on the same tick.

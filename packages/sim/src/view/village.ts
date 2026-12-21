@@ -1,4 +1,4 @@
-// I2 view builders (C4.0): market, levers, loans, lots, trade, the Charter, innovations, plans,
+// View builders: market, levers, loans, lots, trade, the Charter, innovations, plans,
 // requests and stories. Their output never feeds back into state.
 import { content } from '@qoti/content';
 import {
@@ -50,7 +50,7 @@ import { charmAt, evaluate } from '../conditions';
 import { bindFor } from '../systems/hearth/wishes';
 import { stepAsk } from '../systems/stories/predicates';
 
-// R2 (R2.0): lotView moved to view/lots.ts (R2F's in the wave); re-exported for its callers.
+// lotView moved to view/lots.ts (R2F's in the wave); re-exported for its callers.
 export { lotView } from './lots';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
@@ -333,7 +333,7 @@ export function charterView(state: WorldState): CharterView {
     }),
     ready: c.ready,
     history: c.history.map((h) => ({ ...h, seats: [...h.seats] })),
-    // R3.0: callings earned through the Town Book, in order (R3C earns them).
+    // Callings earned through the Town Book, in order (R3C earns them).
     ...(state.townBook.callings.length > 0 && {
       callings: state.townBook.callings.map((id) => ({ id, name: content.callingById.get(id)?.name ?? id })),
     }),
@@ -401,7 +401,7 @@ function charmPlace(state: WorldState, x: number, z: number, radius: number): st
 }
 
 /**
- * How close a goods or charm request is (C4D): units of the good at the place (the whole town when
+ * How close a goods or charm request is: units of the good at the place (the whole town when
  * it names none), or the average charm over the area. Text requests have none.
  */
 export function requestProgress(
@@ -458,7 +458,7 @@ export function storyView(state: WorldState, s: StoryState): StoryView {
   const step = arc && s.step >= 0 ? arc.steps[s.step] : undefined;
   // The step's own hint, or its solo one while only one seat has ever joined (stepAsk).
   if (step) view.hint = stepAsk(state, step).hint;
-  // P7H: a step told in parts carries each part's words and whether it is done now.
+  // A step told in parts carries each part's words and whether it is done now.
   if (step?.parts) {
     const r = s.residentId ? findById(state.residents, s.residentId) : undefined;
     const bind = r ? bindFor(state, r) : {};

@@ -1,4 +1,4 @@
-// Chronicle snapshots (C5F; docs/spec/21-networking-and-saves.md, Chronicle snapshots). A small
+// Chronicle snapshots (docs/spec/21-networking-and-saves.md, Chronicle snapshots). A small
 // picture per notable Chronicle entry, kept with the valley and never in sim state. One route,
 // shared by the Worker's ValleyRoom, the dev relay and (through ImageStorage) the solo client:
 //   PUT /api/valleys/<id>/images/<entry>  body: the image (webp, png or jpeg), at most 256 KB

@@ -1,4 +1,4 @@
-// P11H: the cart pony's gaits for the cart's speed (pure, shared by the carts layer and the beasts page).
+// The cart pony's gaits for the cart's speed (pure, shared by the carts layer and the beasts page).
 // A walk while slow; a trot once the walk would pass 2.2 strides a second, its stride growing with the
 // speed up to the legs' reach; and once the trot would beat faster than `CART_TROT_HZ` at that reach, a
 // canter, longer in the air (`CART_CANTER`) so a cycle covers more ground. The weights blend in the

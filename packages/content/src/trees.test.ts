@@ -1,4 +1,4 @@
-// P9G: the tree table is the one place a species is described; this checks the table itself.
+// The tree table is the one place a species is described; this checks the table itself.
 // (The art kits, the paper map's inks and the ghosts are checked against it in the client:
 // apps/client/src/render/treeTable.test.ts.)
 import { describe, expect, it } from 'vitest';

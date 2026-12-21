@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { eveningMocks, mockPlace } from '../ui/mocks/evening';
 import { Mirror } from './mirror';
 
-// R2D: the Mirror keeps the evening round's views from the snapshot and their events.
+// The Mirror keeps the evening round's views from the snapshot and their events.
 function mirror(): Mirror {
   const m = new Mirror();
   m.load(buildView(createWorld('r2d-mirror', defaultSettings())));

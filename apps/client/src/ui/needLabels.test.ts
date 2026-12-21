@@ -1,4 +1,4 @@
-// R2B (player's chair): the evenings need showed as a bare "evenings" in the resident inspector's
+// The evenings need showed as a bare "evenings" in the resident inspector's
 // bars. Every need the sim has gets a label, so a new need never reaches the screen as an id.
 import { NEED_IDS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

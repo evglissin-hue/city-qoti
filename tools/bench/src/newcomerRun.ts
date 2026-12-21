@@ -1,4 +1,4 @@
-// `npm run newcomer -w @qoti/bench [days] [seeds...]` (P3A): plays each seed as a newcomer pair
+// `npm run newcomer -w @qoti/bench [days] [seeds...]`: plays each seed as a newcomer pair
 // (`newcomer.ts`) and, with NEWCOMER_TUNED=1, as the tuned autoplayer, and prints a line a day of
 // hands, jobs, food and hunger, then a row a seed: the Village day, residents at 20, 40 and 70, the
 // hours the first two homes and the first farmstead took from site to roof, the days some household
@@ -48,7 +48,7 @@ export interface NewcomerRow {
   worstHungry: number;
   /** Days some household missed a meal for another reason than an empty purse (food short, or out of reach). */
   hungryUnpaidDays: number;
-  /** R3X: of the hungry days, those at Hamlet rank (P3A's line is about the Hamlet). */
+  /** Of the hungry days, those at Hamlet rank (P3A's line is about the Hamlet). */
   hungryHamletDays: number;
   /** Days with food jobs open while Food was under three days in hand. */
   foodShortOpenDays: number;

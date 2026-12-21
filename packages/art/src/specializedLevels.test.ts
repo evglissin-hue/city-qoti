@@ -1,4 +1,4 @@
-// R3H: each level of a specialized building reads as more building (docs/build/cycle-r3h-specialized-levels.md,
+// Each level of a specialized building reads as more building (docs/build/cycle-r3h-specialized-levels.md,
 // Task 4): level 2 differs from level 1 and level 3 from level 2, at both levels of detail; level 1 is
 // exactly the build with no level; the budgets hold at every level.
 import { describe, expect, it } from 'vitest';

@@ -5,7 +5,7 @@
 // from 09:00 to 16:00), and again when the zoning pass or the zone commands change the free lots
 // (refreshLit).
 //
-// P2 (the R1 playtest): a wanted bar's last reason says where it truly stands. Lit: no land zoned
+// The R1 playtest: a wanted bar's last reason says where it truly stands. Lit: no land zoned
 // for it is free (needsLand), land is zoned but no street has cut it into lots (noRoad), the free
 // lots lie beyond the porters (outOfReach), or none suits what is wanted (unsuitable). Quiet: a lot
 // waits and the next pass may start it (lotWaiting, with the hour), or the last pass could not start
@@ -54,7 +54,7 @@ export interface BarInputs {
   services: Services;
   /** Homes wanted beyond those waiting (growthDemand's homes). */
   homes: number;
-  /** R2X: homes the jobs would ask for that quiet evenings hold back (absent: none). */
+  /** Homes the jobs would ask for that quiet evenings hold back (absent: none). */
   homesHeld?: number;
   /** Home doors no outlet reaches. */
   doors: [number, number][];
@@ -67,16 +67,16 @@ export interface BarInputs {
   empty: readonly Lot[];
   /** True when porters reach the lot's frontage (asked lazily, so a bar stops at the first). */
   porters: (lot: Lot) => boolean;
-  /** R1X: businesses stand with nobody at work, so new ones wait for hands (see handsShort). */
+  /** Businesses stand with nobody at work, so new ones wait for hands (see handsShort). */
   handsShort?: boolean;
   /** Outlets in town (outletCount), when the caller has counted them tonight. */
   outlets?: number;
   /**
-   * P2: what the growth pass that just ran found when a wanted kind did not start, per bar in
+   * What the growth pass that just ran found when a wanted kind did not start, per bar in
    * DEMAND_KINDS order (absent between passes, when a hold the last pass found still stands).
    */
   held?: readonly (DemandReason | undefined)[];
-  /** P2: the hour of the next growth pass that may start a waiting lot (P9C: 9 to 16 by day, or 1). */
+  /** The hour of the next growth pass that may start a waiting lot (9 to 16 by day, or 1). */
   nextHour?: number;
   /**
    * P9C2: the same per bar, in DEMAND_KINDS order, where it differs by kind: a day's pass takes only
@@ -141,11 +141,11 @@ interface Bar {
   waiting: boolean;
   /** The bar can be answered with zoned land at all (Shops before Village: a stall instead). */
   zoned: boolean;
-  /** R1X: quiet because businesses wait for hands (its last reason says so). */
+  /** Quiet because businesses wait for hands (its last reason says so). */
   hands?: boolean;
-  /** P2: free lots porters reach exist, but none suits what is wanted: why (the bar is lit). */
+  /** Free lots porters reach exist, but none suits what is wanted: why (the bar is lit). */
   unmet?: DemandReason;
-  /** P2: where a wanted, zoned bar stands, its last reason (see `standing`). */
+  /** Where a wanted, zoned bar stands, its last reason (see `standing`). */
   stand?: DemandReason;
 }
 
@@ -153,14 +153,14 @@ function homesBar(state: WorldState, x: BarInputs): Bar {
   const value = Math.min(100, x.homes * BAR_A_HOME);
   const waiting = value > 0 && x.empty.some((l) => freeFor(x, l, HOME_ZONES));
   const reasons: DemandReason[] = value > 0 ? [{ code: 'newcomers', value: x.homes }] : [];
-  // R2X: newcomers follow good evenings; the Ledger's bar says what the Hearth could do for it.
+  // Newcomers follow good evenings; the Ledger's bar says what the Hearth could do for it.
   if (x.homesHeld) reasons.push({ code: 'quietEvenings', value: recentOutShare(state) ?? 0 });
   return { value, reasons, waiting, zoned: true };
 }
 
 function shopsBar(state: WorldState, x: BarInputs): Bar {
   const households = state.households.length;
-  // R2B: the doors list ends with the unserved places' pseudo-doors (see outlets.ts); households only here.
+  // The doors list ends with the unserved places' pseudo-doors (see outlets.ts); households only here.
   const places = unservedPlaces(state).length;
   const unserved = Math.max(0, x.doors.length - places * SHOP_HOUSEHOLDS);
   const outlets = x.outlets ?? outletCount(state);
@@ -229,7 +229,7 @@ function farmlandBar(state: WorldState, x: BarInputs): Bar {
   const n = x.needs;
   const reasons: [DemandReason, number][] = [];
   const cover = foodCover(n);
-  // P7 (merge): short cover asks for land only while the Food makers fall behind its use, as the trade
+  // Short cover asks for land only while the Food makers fall behind its use, as the trade
   // score's own cover need does, so the bar never promises a farm the growth pass would not start
   // (oak's year: farms made 46 to 70 Food a day for 27 to 32 eaten, stock climbing from 40 to 108,
   // and the bar said "Building starts at 1:00" for three days over eight free farm lots).
@@ -268,7 +268,7 @@ function farmlandBar(state: WorldState, x: BarInputs): Bar {
 }
 
 /**
- * P2: why the first free lot of the zones that porters reach does not suit the trade (its first
+ * Why the first free lot of the zones that porters reach does not suit the trade (its first
  * unmet site want), or undefined when no such lot exists (the land itself is the trouble).
  */
 function unsuited(x: BarInputs, zones: readonly number[], t: TradeDef): DemandReason | undefined {
@@ -288,7 +288,7 @@ function anyZoned(state: WorldState, zones: readonly number[]): boolean {
   return false;
 }
 
-/** Why a wanted bar with no suitable lot waiting is lit: what is wrong with the land (P2). */
+/** Why a wanted bar with no suitable lot waiting is lit: what is wrong with the land. */
 function landReason(state: WorldState, x: BarInputs, i: number, bar: Bar): DemandReason {
   const zones = BAR_ZONES[i]!;
   let onRoad = false;
@@ -317,7 +317,7 @@ const LAND_HOLDS: readonly DemandReason['code'][] = ['outOfReach', 'unsuitable']
 const QUIET_HOLDS: readonly DemandReason['code'][] = ['materials', 'sitesBusy'];
 
 /**
- * P2: where a wanted, zoned bar stands (its last reason). With a lot waiting: what the pass that
+ * Where a wanted, zoned bar stands (its last reason). With a lot waiting: what the pass that
  * just ran found (x.held), else a hold the last pass left in state.demand while no pass has run
  * since, else the hour the next pass may start it. With none waiting: what is wrong with the land.
  */
@@ -341,7 +341,7 @@ function standing(state: WorldState, x: BarInputs, i: number, bar: Bar): DemandR
 /** The bars in DEMAND_KINDS order. */
 export function computeBars(state: WorldState, x: BarInputs): Bar[] {
   const bars = [homesBar(state, x), shopsBar(state, x), workshopsBar(state, x), farmlandBar(state, x)];
-  // R1X: while businesses stand empty for want of hands, the business bars stay quiet and say so;
+  // While businesses stand empty for want of hands, the business bars stay quiet and say so;
   // land would not help, newcomers would (the Homes bar asks for them).
   if (x.handsShort) {
     for (const bar of bars.slice(1)) {

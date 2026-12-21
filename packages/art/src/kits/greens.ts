@@ -1,4 +1,4 @@
-// C5E: the decor the I3 nature patterns unlock (content/natureDecor.ts): an arbor seat under
+// The decor the I3 nature patterns unlock (content/natureDecor.ts): an arbor seat under
 // climbing roses, a pear tree, a reed bed for a pond's edge, a see-saw and a rope swing on a frame.
 // Centered on the origin, surface ids on every face.
 import { brushDabs, type DabBlob } from '../dabs';
@@ -83,7 +83,7 @@ export const reedBed: Kit = {
     s.surface(SURFACE.leaf);
     s.levels(
       () => {
-        // V2B: two or three upright tussocks of dabs, their strokes standing up.
+        // Two or three upright tussocks of dabs, their strokes standing up.
         const clumps = 2 + Math.floor(rnd() * 2.999);
         const blobs: DabBlob[] = [];
         for (let i = 0; i < clumps; i++) {

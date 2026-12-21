@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { worldIndex } from '../../../packages/sim/src/state/worldIndex';
 import { command, runTicks, startingTown } from './hamlet';
 
-// R1 (R1D): the garden bed is the plot a player places by hand.
+// The garden bed is the plot a player places by hand.
 const PLOT = 'garden-bed';
 
 describe('a Kitchen Garden as a player builds it', { timeout: 60_000 }, () => {

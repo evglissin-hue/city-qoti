@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P8G: flower pieces draw one batch per look, so twenty drifts stay a handful of draws.
+// Flower pieces draw one batch per look, so twenty drifts stay a handful of draws.
 import type { DecorView } from '@qoti/sim';
 import { PerspectiveCamera, Scene, type InstancedMesh } from 'three';
 import { describe, expect, it } from 'vitest';

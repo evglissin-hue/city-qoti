@@ -1,6 +1,6 @@
 import type { DressingStep } from './types';
 
-// The ladder homes climb on their own (P1, docs/spec/13-ledger.md, Zoning and growth). A home with a
+// The ladder homes climb on their own (docs/spec/13-ledger.md, Zoning and growth). A home with a
 // household whose street is pleasant (the charm around its door) and whose people are content takes
 // the next step every few days: window boxes, then a porch, then ivy. A home a player has ever
 // customized or fitted a module on is left alone. Thresholds ascend; ids never change once shipped.

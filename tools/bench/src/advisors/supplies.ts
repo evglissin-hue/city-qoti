@@ -1,4 +1,4 @@
-// The supplies advisor (R3E): the Ledger makes what places burn (docs/spec/19-evenings.md, Supplies,
+// The supplies advisor: the Ledger makes what places burn (docs/spec/19-evenings.md, Supplies,
 // and Masters). From Village rank lanterns burn candles and fires burn firewood, and the Hearth keeps
 // its best places supplied; this advisor sees that the goods exist:
 // - hives where the flowers allow (a spare farmstead pinned to the trade, as the village advisor pins
@@ -7,7 +7,7 @@
 // - firewood: from autumn, when Fuel stands under the winter mark and the fires want to draw, one more
 //   forester's lodge (the land advisor already keeps lodges for timber; this only adds one for the fires);
 // - the carrier for places: `carrier.setRule` with `places` for Fuel and Wares, on while the treasury
-//   is comfortably above its reserve and a family's pieces rest or would (R3X: also while the town owes,
+//   is comfortably above its reserve and a family's pieces rest or would (also while the town owes,
 //   over the cushion with steady income), off when the treasury falls or lean times near; the family's rule and sell stay as they stand, and a
 //   family flips at most once a day;
 // - a master's business kept fit for level 3: its front tile cobbled to a street when the levels pass
@@ -53,7 +53,7 @@ export const PLACES_ON_COINS = REPAY_RESERVE + 150;
 /** Coins under which the carrier stops buying for places. */
 export const PLACES_OFF_COINS = REPAY_RESERVE;
 /**
- * R3X: while the town owes the County Bank (a Village always does: it borrows to grow), the places switch
+ * While the town owes the County Bank (a Village always does: it borrows to grow), the places switch
  * comes on over the treasury's cushion of 150 coins when the last three days' net income was not
  * negative, and goes off under 120 (where the money advisor borrows) or in lean times. The 500 above
  * is never reached in a Village, and the lamps were lit on 18 to 25 of 70 evenings.
@@ -103,7 +103,7 @@ class Supplies implements Advisor {
   visit(): void {
     const w = this.w;
     const village = rankAtLeast(w, content.supplies.fromRank);
-    // R3X: as the Charter nears, with lanterns standing, the candle chain is begun (hives, then a
+    // As the Charter nears, with lanterns standing, the candle chain is begun (hives, then a
     // chandler): the County's crate lasts a week and a chandler wants honey.
     if (village || charterNear(w)) this.candles();
     if (!village) return;
@@ -141,7 +141,7 @@ class Supplies implements Advisor {
 
   /**
    * Hives where the flowers allow, then a chandler beside the honey, while the lanterns' candles are
-   * short (R3X: and as the Charter nears with lanterns standing, since the County's crate lasts a week).
+   * short (and as the Charter nears with lanterns standing, since the County's crate lasts a week).
    */
   private candles(): void {
     const w = this.w;
@@ -153,7 +153,7 @@ class Supplies implements Advisor {
     // buy first, at the till, so the chandler must make for both).
     const draw = Math.ceil(lanterns / per);
     const homes = Math.ceil(w.households.length / content.supplies.candleNights);
-    // R3X: an open shortOfSupplies gap is the town asking for them: hazel's gaps stood open for forty days
+    // An open shortOfSupplies gap is the town asking for them: hazel's gaps stood open for forty days
     // with honey in hand, because no trade had three businesses to spare one; two leave one standing.
     const least = w.gaps.open.some((g) => g.kind === 'shortOfSupplies') ? 2 : 3;
     // Before the Charter the lanterns burn for nothing: the chain waits for them to be many enough to matter.
@@ -226,7 +226,7 @@ class Supplies implements Advisor {
     const w = this.w;
     const p = this.p;
     const owes = loansOwed(w) > 0;
-    // R3X: yesterday's net, once a day; flush means none of the last three days lost coins.
+    // Yesterday's net, once a day; flush means none of the last three days lost coins.
     if (this.nets[this.nets.length - 1]?.day !== p.runDay) {
       const y = w.economy.yesterday;
       this.nets.push({ day: p.runDay, net: income(y) - expenses(y) });

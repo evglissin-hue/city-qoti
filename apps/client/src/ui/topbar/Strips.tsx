@@ -120,7 +120,7 @@ function FolkChip({
   );
 }
 
-/** P5A: a tiny up or down mark beside a figure; nothing when steady or unknown. */
+/** A tiny up or down mark beside a figure; nothing when steady or unknown. */
 function TrendMark({ t }: { t: Trend }) {
   if (t !== 'up' && t !== 'down') return null;
   return (
@@ -267,7 +267,7 @@ export function HearthStrip({ session }: { session: Session }) {
     content.patterns.length,
     pages.filter((p) => p.hinted && !p.discovered).length,
   );
-  // P5A: each chip is a label over its figure, as the Ledger's are, so the two rows read alike and
+  // Each chip is a label over its figure, as the Ledger's are, so the two rows read alike and
   // the bar keeps one height whichever lens is up.
   return (
     <div class="lens-strip hearth-strip" data-testid="hearth-strip">

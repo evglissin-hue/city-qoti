@@ -1,4 +1,4 @@
-// P12D: a turn-out's hands carry sandbags against a flood, straw against a frost, and keep the door
+// A turn-out's hands carry sandbags against a flood, straw against a frost, and keep the door
 // (one with a lantern) on a raid night; the plan reads the view's spots alone.
 import { AgentAnim, AGENT_STRIDE, MAP_SIZE, START_HOUR, TICKS_PER_HOUR, type TurnOutView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';

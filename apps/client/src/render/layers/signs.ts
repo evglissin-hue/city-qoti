@@ -47,7 +47,7 @@ function signTexture(text: string, aspect: number): CanvasTexture {
 }
 
 /**
- * Sign text (C3D): buildings whose players painted a sign get its words lettered on the board the
+ * Sign text: buildings whose players painted a sign get its words lettered on the board the
  * kit provides (`anchors().sign`). One small textured quad per signed building.
  */
 export function signsLayer(): RenderLayer {
@@ -103,7 +103,7 @@ export function signsLayer(): RenderLayer {
 
   function rebuild(): void {
     if (!ctx) return;
-    // V1X: only a sign that appeared, changed or went drops the still-frame cache.
+    // Only a sign that appeared, changed or went drops the still-frame cache.
     let changed = false;
     for (const id of [...signs.keys()]) if (!ctx.mirror.buildings.has(id) && drop(id)) changed = true;
     for (const b of ctx.mirror.buildings.values()) if (place(b)) changed = true;

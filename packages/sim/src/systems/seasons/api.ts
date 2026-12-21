@@ -29,7 +29,7 @@ export function isFlooded(state: WorldState, buildingId: number): boolean {
   return !!b?.rt?.flooded && b.rt.flooded > state.tick;
 }
 
-/** A household is cold right now (C5A: winter, and not enough firewood burned today). */
+/** A household is cold right now (winter, and not enough firewood burned today). */
 export function isCold(state: WorldState, householdId: number): boolean {
   const h = state.households.find((x) => x.id === householdId);
   return !!h?.warmth && h.warmth.coldHours > 0;
@@ -50,7 +50,7 @@ export function warmthReport(state: WorldState): { cold: number; householdDays: 
 export const THAW_DAYS = [2, 3] as const;
 
 /**
- * Days of eating the larder must still hold for the town to see the winter through (C5A): a
+ * Days of eating the larder must still hold for the town to see the winter through: a
  * winter's worth through autumn, the days left of it in winter (today included), each with
  * THAW_DAYS in hand; none in spring and summer, when things grow.
  */
@@ -62,7 +62,7 @@ export function winterDaysAhead(state: WorldState): number {
 }
 
 /**
- * C5A: arrivals weigh the winter. From autumn to the thaw a family of `newcomers` moves in only
+ * Arrivals weigh the winter. From autumn to the thaw a family of `newcomers` moves in only
  * while the larder holds `winterDaysAhead` days of eating for the town, them included, at a unit a
  * resident a day (as the season card counts it): its food, and in autumn its wheat and flour as far
  * as the bakeries can bake them by the thaw (stores.ts, `larderWithin`); in winter families go by
@@ -76,7 +76,7 @@ export function larderWelcomes(state: WorldState, newcomers: number): boolean {
 }
 
 /**
- * C5A: from autumn to the thaw, the woodpile (stores and pantries) holds less than the households
+ * From autumn to the thaw, the woodpile (stores and pantries) holds less than the households
  * burn in `winterDaysAhead` days at a firewood a day. The jobs system hires the chopping sheds first
  * then, at every rank (a Village's basket says so too, a Hamlet's has no firewood line).
  */
@@ -85,7 +85,7 @@ export function woodpileShort(state: WorldState): boolean {
   return days > 0 && woodpile(state) < state.households.length * WARMTH_PER_HOUSEHOLD * days;
 }
 
-/** C5A: opens a trial for a Charter. Baseline: records it as upcoming. */
+/** Opens a trial for a Charter. Baseline: records it as upcoming. */
 export function startTrial(
   state: WorldState,
   ctx: TickCtx | null,

@@ -1,7 +1,7 @@
-// P6G: the parts are smooth skins from the rigged builder (lofts along a spine, lathes for the legs),
+// The parts are smooth skins from the rigged builder (lofts along a spine, lathes for the legs),
 // at two makes from the same forms: `far`, and `near` at twice the rings and slices with a face (eyes
 // with a catchlight, nostrils, the inside of an ear), so coming close changes the make, not the animal.
-// C4E: sheep, cows and ponies, as parts the renderer animates with instance matrices: a body, a
+// Sheep, cows and ponies, as parts the renderer animates with instance matrices: a body, a
 // head that swings about the neck (grazing, looking up), and one leg geometry used four times, each
 // swinging about its hip. Facing +z, standing on y 0, in tile units: a sheep is about 0.4 long, a cow
 // 0.7, a pony 0.6. Three coats each. The `sheep`, `cow` and `pony` kits assemble them standing still
@@ -27,16 +27,16 @@ export interface AnimalArt {
   pace: number;
   /** Radius for a soft ground shadow. */
   shadow: number;
-  /** P11H: the jointed legs (kits/limbs.ts) on their bones (quadGait.ts), where the animal has them. */
+  /** The jointed legs (kits/limbs.ts) on their bones (quadGait.ts), where the animal has them. */
   quad?: { legs: QuadLegs; limbs: QuadLimbs };
-  /** P11H: the tail at the near make, a part of its own hanging from `tailRoot` (far, it is the body's). */
+  /** The tail at the near make, a part of its own hanging from `tailRoot` (far, it is the body's). */
   tail?: BufferGeometry;
   tailRoot?: V3;
-  /** P11H: the head's pitch about `neck` (+ down) that brings the muzzle to the grass. */
+  /** The head's pitch about `neck` (+ down) that brings the muzzle to the grass. */
   graze?: number;
 }
 
-/** P6G: an animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */
+/** An animal's two makes: `far` as the camera's opening view sees it, `near` the same forms finer, with a face. */
 export type AnimalLevel = 'far' | 'near';
 
 export interface Tints {
@@ -59,7 +59,7 @@ export const unit = (v: V3): V3 => {
 };
 
 /**
- * P6G: one part of an animal from the rigged builder's smooth skins, its coat baked into the vertex
+ * One part of an animal from the rigged builder's smooth skins, its coat baked into the vertex
  * colors for the plain kit material. The near make has twice the rings and slices of the builder's
  * own; the far one four fifths of its slices and none of the small things.
  */
@@ -213,7 +213,7 @@ function fleece(u: number, a: number): number {
 const bump = (u: number, at: number, w: number): number => Math.max(0, 1 - ((u - at) / w) * ((u - at) / w));
 
 /**
- * P11H: the head's pitch (+ down) about the neck that brings the muzzle to the grass, within reason
+ * The head's pitch (+ down) about the neck that brings the muzzle to the grass, within reason
  * (a beast that cannot reach stops at 1.25 radians and is drawn with its head as low as it goes).
  */
 function grazeAngle(neck: V3, muzzle: V3): number {
@@ -226,7 +226,7 @@ function grazeAngle(neck: V3, muzzle: V3): number {
   return Math.min(1.25, Math.max(0.3, t));
 }
 
-/** P11H: the parts every farm animal shares: the jointed legs on their bones, the tail as its own part near. */
+/** The parts every farm animal shares: the jointed legs on their bones, the tail as its own part near. */
 function farmArt(o: {
   level: AnimalLevel;
   tints: Tints;
@@ -284,7 +284,7 @@ function fourLegs(
 }
 
 /**
- * P11H: a sheep as it stands: a deep, blocky body in its fleece (felted lumps, a flat belly that
+ * A sheep as it stands: a deep, blocky body in its fleece (felted lumps, a flat belly that
  * hangs no lower than a sheep's does) on fine dark legs, a little more than two fifths of its height;
  * the neck in its wool; a long dark face with a Roman nose, a skull's planes (a flat brow, the eyes
  * set in it, a jaw below the cheek), ears out flat and a topknot of wool; a docked tail.
@@ -442,7 +442,7 @@ function sheep(variant: number, level: AnimalLevel): AnimalArt {
 }
 
 /**
- * P11H: a cow as she stands: a level back from the withers to the hook bones and pins, a deep barrel,
+ * A cow as she stands: a level back from the withers to the hook bones and pins, a deep barrel,
  * an udder, the brisket and a dewlap; legs about half her height; a long head with a broad flat brow,
  * the eyes set out at its corners, the cheek and jaw, a wide wet muzzle, short horns and ears out
  * flat; a tail that hangs to the hocks in a switch. Patches of her own.
@@ -661,7 +661,7 @@ function cow(variant: number, level: AnimalLevel): AnimalArt {
 }
 
 /**
- * P11H: a cart pony: a short back, a sloped shoulder, a round croup, legs a good half of his height
+ * A cart pony: a short back, a sloped shoulder, a round croup, legs a good half of his height
  * on whole hooves; an arched neck with its crest and mane, a wedge of a head with a round jowl, a
  * flat face to a soft muzzle, the ears up; a full tail. The collar, its hames and a saddle pad.
  */
@@ -881,7 +881,7 @@ function pony(variant: number, level: AnimalLevel): AnimalArt {
 const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
 
-/** The parts of an animal in one of its coats (variant 0 to 2) at a level (P6G), cached. */
+/** The parts of an animal in one of its coats (variant 0 to 2) at a level, cached. */
 export function animalArt(kind: AnimalKind, variant = 0, level: AnimalLevel = 'far'): AnimalArt {
   const v = variant % 3;
   const key = `${kind}:${v}:${level}`;
@@ -929,7 +929,7 @@ export function standingAnimal(
   parts.push(a.head.clone().applyMatrix4(turn));
   if (a.tail) parts.push(a.tail.clone());
   if (a.quad) {
-    // P11H: standing square on the jointed legs near, on the one-piece legs far.
+    // Standing square on the jointed legs near, on the one-piece legs far.
     const { legs, limbs } = a.quad;
     const m = poseQuad(legs, limbs, quadRest(legs, 'stand'), new Matrix4(), newQuadMatrices());
     for (let i = 0; i < 4; i++)
@@ -950,7 +950,7 @@ function animalKit(id: AnimalKind): Kit {
   return {
     id,
     kind: 'animal',
-    // P6G: `lod: 'high'` gives the near make; portraits and far views the far one.
+    // `lod: 'high'` gives the near make; portraits and far views the far one.
     build: (opts) =>
       standingAnimal(
         id,

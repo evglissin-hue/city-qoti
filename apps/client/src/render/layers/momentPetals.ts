@@ -17,7 +17,7 @@ import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P5G: petals in the air round a wedding couple (`render/moments.ts`): a soft drift of pink and
+ * Petals in the air round a wedding couple (`render/moments.ts`): a soft drift of pink and
  * white petals falling about them as they walk, and at the hall's door a toss from the friends that
  * showers over them. One instanced mesh, a moving layer while a walk is on; hidden, and asking for no
  * frame, the rest of the time (the still frame holds at rest).

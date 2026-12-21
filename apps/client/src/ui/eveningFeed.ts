@@ -1,6 +1,6 @@
-// R2D: the evening edition's words, and its one line in the feed for players who would rather not
+// The evening edition's words, and its one line in the feed for players who would rather not
 // have a card at 21:00 (UiSettings.editionInFeed). The card and the feed line read the same view.
-import { MAP_SIZE, TICKS_PER_DAY, type EveningTally, type EveningView } from '@qoti/sim';
+import { eveningMood, MAP_SIZE, TICKS_PER_DAY, type EveningTally, type EveningView } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import type { Alert } from './alerts';
 
@@ -12,20 +12,20 @@ export function eveningWeatherWords(w: EveningTally['weather']): string {
 }
 
 /**
- * The tally in one short line, or null when the lines already say how many went out. Numbers, not a
- * book: who went out, the average, the friendships made.
+ * The tally in one short line, or null when the lines already say how many went out: who went out,
+ * how they came home (the score in words: a bare "61 out of 100" told a reader nothing), and the
+ * friendships made.
  */
 export function tallyLine(v: EveningView): string | null {
   const t = v.tally;
   if (t.grownups <= 0) return null;
   if (v.lines.some((l) => l.text.includes(`${t.out} of ${t.grownups}`))) return null;
   const avg = Math.round(t.scoreSum / t.grownups);
-  const parts = [`${t.out} of ${t.grownups} went out`, `the average evening scored ${avg} out of 100`];
+  let s = t.out > 0 ? `${t.out} of ${t.grownups} went out, and ${eveningMood(avg)}` : 'Nobody went out';
   if (t.friendships > 0) {
-    parts.push(t.friendships === 1 ? 'one new friendship' : `${t.friendships} new friendships`);
+    s += t.friendships === 1 ? '; one new friendship' : `; ${t.friendships} new friendships`;
   }
-  const s = parts.join('; ');
-  return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+  return `${s}.`;
 }
 
 /**
@@ -41,6 +41,7 @@ export function editionFeedAlerts(m: Mirror, inFeed: boolean): Alert[] {
   const a = {
     key: `edition:${v.tally.day}`,
     tone: 'news' as const,
+    news: true as const,
     icon: 'chronicle',
     text: v.lines[0]!.text,
     title,

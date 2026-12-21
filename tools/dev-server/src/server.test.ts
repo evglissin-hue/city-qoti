@@ -243,4 +243,49 @@ describe('dev server', () => {
     const after = (await (await get(again.port, valley.tokens[0]!)).json()) as Runs;
     expect(after).toEqual(before);
   });
+
+  it('keeps crash reports, notes and frame times across restarts, for either seat', async () => {
+    const { server, dataDir } = await start();
+    const valley = await createValley(server.port);
+    const other = await createValley(server.port);
+    const base = (port: number) => `http://localhost:${port}/api/valleys/${valley.valleyId}/reports`;
+    const where = { build: 'dev', simVersion: 'dev', turn: 40, tick: 200, hash: null, browser: 'Test/1' };
+    const put = (port: number, token: string, kind: string, body: unknown) =>
+      fetch(`${base(port)}/${kind}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+    const crash = { ...where, where: 'interface', message: 'boom', stack: 'Error: boom' };
+    const note = {
+      ...where,
+      text: 'The well is in the way',
+      camera: null,
+      lens: 'hearth',
+      quality: 'low',
+      picture: null,
+    };
+    expect((await put(server.port, valley.tokens[0]!, 'crash', crash)).status).toBe(201);
+    expect((await put(server.port, valley.tokens[1]!, 'note', note)).status).toBe(201);
+    expect((await put(server.port, other.tokens[0]!, 'note', note)).status).toBe(401);
+    expect((await put(server.port, valley.tokens[0]!, 'note', { ...note, text: '' })).status).toBe(400);
+    type Reports = { reports: { kind: string; seat: number; created: number }[] };
+    const list = async (port: number) =>
+      (await (
+        await fetch(base(port), { headers: { authorization: `Bearer ${valley.tokens[1]!}` } })
+      ).json()) as Reports;
+    const before = await list(server.port);
+    expect(before.reports.map((r) => [r.kind, r.seat])).toEqual([
+      ['crash', 0],
+      ['note', 1],
+    ]);
+    await server.close();
+    servers.splice(servers.indexOf(server), 1);
+    expect(readdirSync(dataDir)).toContain(`${valley.valleyId}.reports.json`);
+
+    const again = await startDevServer({ port: 0, dataDir, log: () => {} });
+    servers.push(again);
+    dirs.push(dataDir);
+    expect(await list(again.port)).toEqual(before);
+  });
 });

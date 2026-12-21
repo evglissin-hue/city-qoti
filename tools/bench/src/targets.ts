@@ -1,9 +1,9 @@
-// `npm run targets -w @qoti/bench [days] [seeds...]` (R1X): plays each seed with the autoplayer for
+// `npm run targets -w @qoti/bench [days] [seeds...]`: plays each seed with the autoplayer for
 // 70 days (every system on) and prints one row per seed against R1's tuning targets
 // (docs/spec/13-ledger.md, Tuning targets and acceptance): hands in food at days 40 and 70, the
 // Ledger's decisions, the first Craftsfolk and the Craftsfolk share at day 70, businesses a whole day
 // without their raw good while the carrier may buy, and the money (lowest treasury, owed, the tab).
-// R2E adds the evening: share out, the average evening, places and seats, Treats on the round, gaps,
+// Then the evening: share out, the average evening, places and seats, Treats on the round, gaps,
 // the Hearth's decisions and R1's Craftsfolk lines as PASS/FAIL; '-' while no evening is tallied.
 // TARGETS_DAYS=1 adds a line per day with the numbers behind it.
 import { content } from '@qoti/content';
@@ -54,7 +54,7 @@ export interface TargetRow {
   firewoodBought: number;
   leanDays: number;
   departures: number;
-  // R2E: the evening, in the new terms. null: no evening tallied (or no places, no Treats sold yet).
+  // The evening, in the new terms. null: no evening tallied (or no places, no Treats sold yet).
   /** Mean percent of grown-ups out over the fair evenings from day 20, and the last fair evening's. */
   shareOutMean: number | null;
   shareOutLast: number | null;
@@ -71,18 +71,18 @@ export interface TargetRow {
   closedBySeat: string;
   /** The Hearth's accepted commands (reported; the Ledger's `decisions` has the limit). */
   hearthDecisions: number;
-  /** R2E: the day Cobbles unlocked (0: never), and the street lots at the end (R2F cuts rows and gardens). */
+  /** The day Cobbles unlocked (0: never), and the street lots at the end (R2F cuts rows and gardens). */
   cobblesDay: number;
   rowLots: number;
   rows: number;
   gardens: number;
   corners: number;
   grownRowLots: number;
-  /** The first Craftsfolk came by day 40 (R1). */
+  /** The first Craftsfolk came by day 40. */
   craftsBy40: boolean;
-  /** A third of households are Craftsfolk at day 70 (R1). */
+  /** A third of households are Craftsfolk at day 70. */
   craftsThird70: boolean;
-  // R3E: supplies, masters, the Town Book. Printed, never failed (R3X sets those targets). On a
+  // Supplies, masters, the Town Book. Printed, never failed (R3X sets those targets). On a
   // stand-in system a column reads 0 or '-' honestly.
   /** Percent of standing lanterns lit over the nights from Village rank, all nights and winter nights; null: no such night. */
   lanternsLit: number | null;
@@ -90,7 +90,7 @@ export interface TargetRow {
   /** Units places drew over the run (`supplies.drawn`, each night once). */
   candlesDrawn: number;
   firewoodDrawn: number;
-  /** Fourth-kind (R3) gaps opened and closed over the run. */
+  /** Fourth-kind gaps opened and closed over the run. */
   gap4Opened: number;
   gap4Closed: number;
   /** First day the town had a master (0: none), masters at the end, and by trade ('baker 1, dairy 1'). */
@@ -123,11 +123,11 @@ export function masterSold(w: WorldState): number {
   return n;
 }
 
-/** R1 target: the first Craftsfolk by this day. */
+/** Target: the first Craftsfolk by this day. */
 export const FIRST_CRAFTSFOLK_BY = 40;
-/** R1 target: this share of households Craftsfolk at day 70. */
+/** Target: this share of households Craftsfolk at day 70. */
 export const CRAFTSFOLK_SHARE = 1 / 3;
-/** R2 target: once this many places stand, this percent of Treats are sold on the round. */
+/** Target: once this many places stand, this percent of Treats are sold on the round. */
 export const ROUND_MIN_PLACES = 3;
 export const ROUND_MIN_PERCENT = 80;
 
@@ -174,7 +174,7 @@ export function targetRow(seed: string, days = DECISIONS_DAYS): { row: TargetRow
   let best = 0;
   const lines: string[] = [];
   const hands: number[] = [];
-  // R2E: read the evening's tally once a day, after 21:00 (onDay runs at the day's end).
+  // Read the evening's tally once a day, after 21:00 (onDay runs at the day's end).
   const outShares: number[] = [];
   const scores: number[] = [];
   let lastOut: number | null = null;
@@ -182,7 +182,6 @@ export function targetRow(seed: string, days = DECISIONS_DAYS): { row: TargetRow
   let onRound = 0;
   let sold = 0;
   const gapIds = new Set<number>();
-  // R3E
   let litNights = 0;
   let litSum = 0;
   let winterNights = 0;

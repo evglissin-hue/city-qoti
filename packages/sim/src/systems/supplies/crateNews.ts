@@ -1,4 +1,4 @@
-// The Hearth's one line about the County's crate (R3X). Its own module, with nothing but content and the
+// The Hearth's one line about the County's crate. Its own module, with nothing but content and the
 // clock to import, so the evening edition (a view) can read it without the settling's imports.
 import { content, lifePhrases } from '@qoti/content';
 import type { WorldState } from '../../contracts';

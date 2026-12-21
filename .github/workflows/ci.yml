@@ -1,8 +1,9 @@
-# Every pull request and every push to main. Two kinds of job:
-#   check: install, typecheck, lint, unit tests, build and bench. The bench fails on sim and
-#   worldgen budgets.
+# Every pull request and every push to main. Three kinds of job, side by side:
+#   check: install, typecheck, lint, the unit tests' fast tier (npm test), build and bench. The
+#   bench fails on sim and worldgen budgets.
+#   long: the unit tests' long tier (npm run test:long), the ones that play days, seasons and years.
 #   e2e (n of 3): the end-to-end suite (Chromium) in three parallel shards.
-# A pull request is green when check and all three e2e jobs pass.
+# A pull request is green when check, long and all three e2e jobs pass.
 name: CI
 
 on:
@@ -21,7 +22,7 @@ jobs:
   check:
     # Pinned: ubuntu-latest began moving to 26.04, where Playwright's --with-deps cannot find its font packages (fonts-unifont, fonts-freefont-ttf) and the Install Chromium step fails.
     runs-on: ubuntu-24.04
-    # The unit tests run 8 to 13 minutes and the bench 2 to 3, depending on the runner.
+    # The fast tier runs 4 to 8 minutes and the bench 2 to 3, depending on the runner.
     timeout-minutes: 45
     env:
       WRANGLER_SEND_METRICS: 'false'
@@ -42,7 +43,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
+      - name: Unit tests, fast tier
         run: npm test
 
       - name: Build
@@ -59,6 +60,27 @@ jobs:
           path: bench-report.json
           if-no-files-found: ignore
           retention-days: 14
+
+  long:
+    name: unit tests, long tier
+    runs-on: ubuntu-24.04
+    # P13: the long tier plays the sim for days, seasons and years; 15 to 30 minutes by the runner.
+    timeout-minutes: 60
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests, long tier
+        run: npm run test:long
 
   e2e:
     name: e2e (${{ matrix.shard }} of 3)

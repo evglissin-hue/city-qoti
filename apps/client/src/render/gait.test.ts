@@ -1,4 +1,4 @@
-// P9D: how people move: the follow never trails more than its limit and never drifts, the walk eases
+// How people move: the follow never trails more than its limit and never drifts, the walk eases
 // in and out and lands its last step, a foot on the ground stays put at every speed, the head leads a
 // turn, a gait each, and the small acts of standing about.
 import {
@@ -595,7 +595,7 @@ describe('a gait each (P9D)', () => {
     walk(loaded, 1, 2, 1 / 60, { carrying: true }, (f) => (b = f));
     walk(sad, 1, 2, 1 / 60, { unhappy: true }, (f) => (c = f));
     expect(b.gait.stride).toBeLessThan(a.gait.stride - 0.05);
-    // P11C: the back leans against the load and the weary stoop through the rig's spine (by the
+    // The back leans against the load and the weary stoop through the rig's spine (by the
     // posture); the whole body only leans a little either way.
     expect(loaded.lean).toBeLessThan(plain.lean - 0.01);
     expect(b.gait.posture).toBeLessThan(a.gait.posture - 0.1);
@@ -609,7 +609,7 @@ describe('a gait each (P9D)', () => {
     let f = newGaitFrame();
     walk(g, 2.5, 2, 1 / 60, { running: true }, (x) => (f = x));
     expect(walkRun(f.gait.stride)).toBeGreaterThan(0.9);
-    // P11C round two: the run's lean is the spine's (WALK.bowRun); the ankles' stays small, so a
+    // The run's lean is the spine's (WALK.bowRun); the ankles' stays small, so a
     // planted foot ahead of them does not sink.
     expect(g.lean).toBeGreaterThan(0.04);
     expect(g.lean).toBeLessThan(0.08);
@@ -759,7 +759,7 @@ describe('what the rig is told (P9D)', () => {
   });
 });
 
-describe('slow frames (P9D)', () => {
+describe('slow frames (P9D)', { tags: ['long'] }, () => {
   it('keeps every figure upright at any frame time: the body never leans, rolls or rides out of bounds', () => {
     // The bug this is for: the lean's spring, stepped once by a slow frame (a tenth of a second, as
     // in a software renderer or on a weak machine), grew without end and laid folk flat on the
@@ -823,7 +823,7 @@ describe('work and seats (P9D)', () => {
       for (const clock of [0, 0.37, 1.9, 12.25])
         for (const seed of [0, 2.4]) {
           poseBody(4, kind, 0, clock, seed, 0, false, false, body);
-          // P11C: the hips' share of it; the rig's spine bows the rest.
+          // The hips' share of it; the rig's spine bows the rest.
           expect(body.lean).toBe(workLean(kind, clock, seed).lean * BOW_HIPS);
           expect(body.lean).toBeGreaterThan(0);
         }

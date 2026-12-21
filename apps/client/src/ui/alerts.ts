@@ -39,15 +39,14 @@ export type AlertAction =
   | { kind: 'wish'; id: number }
   | { kind: 'panel'; panel: string; page?: string }
   | { kind: 'place'; x: number; z: number }
-  // I2 (C4F)
   | { kind: 'letter'; arc: string; step: number }
   | { kind: 'plan'; id: number }
   | { kind: 'request'; id: number }
   | { kind: 'market'; good: string }
-  // P2-D: a zone brush or another tool, as the top bar's demand bars open them.
+  // A zone brush or another tool, as the top bar's demand bars open them.
   | { kind: 'tool'; tool: string; variant?: string };
 
-/** I2 (C4F): who is reading, for requests and plans addressed to them and letters already read. */
+/** Who is reading, for requests and plans addressed to them and letters already read. */
 export interface AlertContext {
   seat: number;
   lettersRead?: ReadonlySet<string>;
@@ -62,11 +61,16 @@ export interface Alert {
   text: string;
   /** The full words for the hover, when the line says it in fewer. */
   title?: string;
-  /** P4B: the row's own short form (at most eight words), when the first sentence is too long. */
+  /** The row's own short form (at most eight words), when the first sentence is too long. */
   short?: string;
   /** A second, muted line under the text (a gap says what would close it). */
   note?: string;
   action?: AlertAction;
+  /**
+   * News rather than a want: it happened, and nothing is asked (a family grew, a gap closed, a first
+   * sighting). The feed lists what the town wants first and counts only that; news waits under it.
+   */
+  news?: true;
 }
 
 /** Lines the feed shows before "and N more" (the panel reads it; tests hold the order to it). */
@@ -74,7 +78,7 @@ export const FEED_SHOWN = 5;
 
 /** Days of food in store below which the Ledger hears about it. */
 const FOOD_DAYS_WARN = 2;
-/** P3A: days of food under which open food jobs are the town's trouble (the jobs pass's own three). */
+/** Days of food under which open food jobs are the town's trouble (the jobs pass's own three). */
 const FOOD_HANDS_DAYS = 3;
 /** Stone in store below which a waiting site raises the quarry alert. */
 const STONE_LOW = 10;
@@ -105,12 +109,12 @@ export function computeAlerts(
   if (population > 0 && stocks.length) {
     let food = 0;
     for (const l of stocks) if (content.goodById.get(l.good)?.family === 'food') food += l.stock;
-    // P2: the top bar's Food chip reads the Balances line (its stock and its days of cover). Read
+    // The top bar's Food chip reads the Balances line (its stock and its days of cover). Read
     // the same line here, so the feed never says "about a day" beside a chip that says three.
     const line = m.balances.value?.lines.find((l) => l.family === 'food');
     if (line) food = line.stock;
     const days = line ? coverDays(line) : food / population;
-    // P3A: the hands spiral (too few hands, then too little food). With food jobs standing open the
+    // The hands spiral (too few hands, then too little food). With food jobs standing open the
     // line names the lever: hands come with homes (or, while homes wait on good evenings, places).
     const foodJobs = readHands(m).foodJobs;
     const lever =
@@ -128,7 +132,7 @@ export function computeAlerts(
         tone: 'warn',
         icon: 'good:bread',
         text:
-          // P3A: under two days nobody moves in (ARRIVAL_FOOD_DAYS), so Homes are not the lever then.
+          // Under two days nobody moves in (ARRIVAL_FOOD_DAYS), so Homes are not the lever then.
           (food === 0
             ? 'The larders are empty. Bread, vegetables or fish, quickly please.'
             : `Food for about ${days < 2 ? 'a day' : `${Math.floor(days)} days`} in store.`) +
@@ -146,7 +150,7 @@ export function computeAlerts(
       });
     }
   }
-  // P3A (meals): households in work that cannot pay for tomorrow's breakfast while the stalls hold food.
+  // Meals: households in work that cannot pay for tomorrow's breakfast while the stalls hold food.
   const unpaid = unpaidBreakfasts(m);
   if (unpaid > 0) {
     const text = fits(
@@ -164,7 +168,7 @@ export function computeAlerts(
     });
   }
   const stockOf = new Map(stocks.map((l) => [l.good, l.stock]));
-  // P4B: a building's own trouble is a sign over its roof (P4C draws it), not a line in the feed. Here
+  // A building's own trouble is a sign over its roof (P4C draws it), not a line in the feed. Here
   // the buildings are only counted; three or more sharing one trouble make one town line below.
   const hands = readHands(m);
   const short = new Map<string, string[]>();
@@ -172,7 +176,7 @@ export function computeAlerts(
   for (const b of m.buildings.values()) {
     const bits = b.rt?.status ?? 0;
     if (b.stage !== 'built' || !(bits & IDLE_BITS)) continue;
-    // R1X: a business resting (out of season, or nothing to do) is not standing about: a winter
+    // A business resting (out of season, or nothing to do) is not standing about: a winter
     // Village's cider makers, hives and orchards all called for fruit and hands till spring.
     if (bits & BuildingStatus.resting) continue;
     if (bits & BuildingStatus.missingInput) {
@@ -215,24 +219,24 @@ export function computeAlerts(
       break;
     }
   }
-  // Gaps first (the town's own asks), in both lenses. R2X: the Hearth's came after the partner's
+  // Gaps first (the town's own asks), in both lenses. The Hearth's came after the partner's
   // letters, plans and the wishes, so a busy morning pushed "Closed by" (what the other lane did
   // for this one) past the lines the feed shows.
   const gaps = gapAlerts(m, who);
-  // R2D: the evening edition as a feed line, for a player who chose it over the card.
+  // The evening edition as a feed line, for a player who chose it over the card.
   const edition = editionFeedAlerts(m, loadSettings().editionInFeed);
   out.push(...edition);
   out.push(...gaps);
   out.push(...zoneAlerts(m, 'growth'));
   out.push(...specializedLevelAlerts(m));
-  // P3A: a business that grew a level today is news, after the warnings so it never pushes them off.
+  // A business that grew a level today is news, after the warnings so it never pushes them off.
   out.push(...businessGrewAlerts(m));
 
   out.push(...villageAlerts(m, who));
   out.push(...seasonAlerts(m));
-  // P12E: a mark's anniversary, on its eve and its day.
+  // A mark's anniversary, on its eve and its day.
   out.push(...markAlerts(m));
-  // P7I: a project stage's materials are in and no work day is called: the Hearth's to call.
+  // A project stage's materials are in and no work day is called: the Hearth's to call.
   const project = m.project.value;
   const stage = project ? content.projectById.get(project.def)?.stages[project.stage] : undefined;
   if (
@@ -293,6 +297,7 @@ export function computeAlerts(
       key: `letter-${l.key}`,
       lens: 'hearth',
       tone: 'news',
+      news: true,
       icon: l.kind.startsWith('life-')
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
         : l.kind === 'festival' || l.kind === 'gathering'
@@ -302,7 +307,7 @@ export function computeAlerts(
             : 'letter',
       text: l.text,
       ...(l.at ? { action: { kind: 'place' as const, x: l.at[0], z: l.at[1] } } : {}),
-      // P5H: a new piece on the decor shelf: the line picks it up.
+      // A new piece on the decor shelf: the line picks it up.
       ...(l.piece ? { action: { kind: 'tool' as const, tool: 'decor', variant: l.piece } } : {}),
     });
   }
@@ -324,6 +329,7 @@ export function businessGrewAlerts(m: Mirror): Alert[] {
         key: `grew-${e.id}`,
         lens: 'ledger',
         tone: 'news',
+        news: true,
         icon: 'chart',
         text: e.text,
         ...(e.refs[0] ? { action: { kind: 'building' as const, id: e.refs[0] } } : {}),
@@ -335,6 +341,7 @@ export function businessGrewAlerts(m: Mirror): Alert[] {
       key: `grew-${grew.map((e) => e.id).join('+')}`,
       lens: 'ledger',
       tone: 'news',
+      news: true,
       icon: 'chart',
       text: `${grew.length} businesses grew a level today. Business is good.`,
       action: { kind: 'panel', panel: 'businesses' },
@@ -367,7 +374,7 @@ export function alertsForLens(all: readonly Alert[], lens: Lens, dismissed: Read
 const MAX_PRICE_ALERTS = 2;
 
 /**
- * I2 (C4F): the village's alerts. Ledger: steep or cheap prices, goods a tier cannot find. Both
+ * The village's alerts. Ledger: steep or cheap prices, goods a tier cannot find. Both
  * lanes: story letters, requests and plans from the partner, an open Charter claim.
  */
 function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
@@ -399,7 +406,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
     });
   }
 
-  // Families a tier wants that nobody has any of (Settler food has its own alert). R1X: only once
+  // Families a tier wants that nobody has any of (Settler food has its own alert). Only once
   // households have purses (from the Village charter: a Hamlet's baskets are free, as in I1), and
   // only for wants of some amount (Settlers want no Wares), or day one in a new valley said Settler
   // households could not find wares.
@@ -428,7 +435,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
     }
   }
 
-  // Story letters that came this visit and are still sealed, one line per correspondent. R2X: by
+  // Story letters that came this visit and are still sealed, one line per correspondent. By
   // sender, not by story: Pippa Quill's two stories read "Two letters from Pippa Quill." and "A
   // letter from Pippa Quill." side by side. The line opens the newest.
   const sealed = new Map<string, LetterView[]>();
@@ -497,7 +504,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
   return out;
 }
 
-// --- P2-D: what the town is waiting for ---------------------------------------------------------
+// --- What the town is waiting for ---------------------------------------------------------
 
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 const aOrAn = (word: string): string => (/^[aeiou]/i.test(word) ? `An ${word}` : `A ${word}`);
@@ -538,7 +545,7 @@ const fits = (...options: string[]): string =>
   options.find((t) => t.length <= FEED_FIT) ?? options[options.length - 1]!;
 
 /**
- * P3A (meals): households with somebody in work whose pantry does not cover tomorrow's breakfast and
+ * Meals: households with somebody in work whose pantry does not cover tomorrow's breakfast and
  * whose purse cannot pay the cheapest food on a shelf for what is missing, with food in the stalls (at
  * Village rank, when purses matter). The stall puts it on the slate; the line says why it had to.
  */
@@ -563,7 +570,7 @@ export function unpaidBreakfasts(m: Mirror): number {
 }
 
 /**
- * P4B: the troubles that belong to one building (P4C draws them as signs over its roof, so the feed no
+ * The troubles that belong to one building (P4C draws them as signs over its roof, so the feed no
  * longer carries a line for each), the status bit that names each, and how a town line says it.
  */
 export type TroubleKind = 'hands' | 'input' | 'full' | 'road' | 'porters' | 'trees' | 'fields';
@@ -588,7 +595,7 @@ export const TROUBLES: readonly {
 export const TOWN_TROUBLE_AT = 3;
 
 /**
- * P4B: the town lines for buildings in trouble. One building's trouble is its own sign; when three or
+ * The town lines for buildings in trouble. One building's trouble is its own sign; when three or
  * more share one, one line stays ("4 workshops want hands"), a click away from the first. The long
  * sentence is in the tooltip.
  */
@@ -612,7 +619,7 @@ function troubleAlerts(
     if (t.kind === 'hands') {
       const full = handsLine(m, hands);
       title = full?.title ?? full?.text ?? title;
-      // R2X: while homes wait on good evenings the line points at the gap, not at a building.
+      // While homes wait on good evenings the line points at the gap, not at a building.
       if (full?.action?.kind === 'place') action = full.action;
     }
     if (t.kind === 'input' && short.size > 0) {
@@ -732,7 +739,7 @@ function sitesBuildersAlert(m: Mirror, sites: ReturnType<typeof readSites>): Ale
 const PLURAL_SAFE = new Set(['would', 'cannot', 'reached', 'could', 'might']);
 
 /**
- * R2D: the same wish from several residents is one line (the master's read of the feed: Paprika's and
+ * The same wish from several residents is one line (the master's read of the feed: Paprika's and
  * Bluebell's benches, word for word, back to back). Wishes fold when their template and their words
  * match once each wisher's name is set aside: "Paprika and Bluebell would like a bench near home.",
  * or, where the verb would need changing, the first wish with "Bluebell too." after it.
@@ -776,9 +783,9 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
     const b = m.buildings.get(id);
     return b ? placeName(b) : 'workplace';
   });
-  // R2D (the player's chair): "nobody works here yet. 0 jobs are open" read as a contradiction.
+  // "nobody works here yet. 0 jobs are open" read as a contradiction.
   const open = hands.openJobs === 1 ? '1 job is open' : `${hands.openJobs} jobs are open`;
-  // R2X: while homes wait on good evenings, more Homes would not help: newcomers want somewhere to go.
+  // While homes wait on good evenings, more Homes would not help: newcomers want somewhere to go.
   const quiet = homesWaitOnEvenings(m);
   const remedy = quiet
     ? "Newcomers want somewhere to go of an evening first; the Hearth's places bring them."
@@ -799,7 +806,7 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
     names.length === 1
       ? undefined
       : `Nobody works at ${list(rest > 0 ? [...shown, `${rest} more`] : shown)} yet. ${hands.openJobs > 0 ? `${open} in town; ${quiet ? lowerFirst(remedy) : remedy}` : quiet ? remedy : 'More Homes bring more folk.'}`;
-  // R2X: the open nowhere-to-go gap says where folk stay in; the line points at it.
+  // The open nowhere-to-go gap says where folk stay in; the line points at it.
   const gap = quiet ? m.gaps.value?.open.find((g) => g.kind === 'nowhereToGo') : undefined;
   return {
     key: 'hands-empty',
@@ -814,7 +821,7 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
   };
 }
 
-/** R2X: true when the Homes bar's last reason is quietEvenings (homes wait on good evenings). */
+/** True when the Homes bar's last reason is quietEvenings (homes wait on good evenings). */
 export function homesWaitOnEvenings(m: Mirror): boolean {
   const homes = m.demand.value?.bars.find((b) => b.kind === 'homes');
   const last = homes?.reasons[homes.reasons.length - 1];
@@ -885,7 +892,7 @@ function zoneAlerts(m: Mirror, which: 'wanted' | 'growth'): Alert[] {
       }
       out.push({ key: `zone-${bar.kind}-${s.code}`, lens: 'ledger', tone: 'warn', icon, text, action });
     } else {
-      // R2X: newcomers follow good evenings: the Ledger hears when the Hearth's places hold homes back.
+      // Newcomers follow good evenings: the Ledger hears when the Hearth's places hold homes back.
       const quiet = bar.reasons.findIndex((r) => r.code === 'quietEvenings');
       if (quiet >= 0) {
         out.push({

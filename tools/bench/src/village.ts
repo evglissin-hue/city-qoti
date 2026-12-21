@@ -1,10 +1,10 @@
-// The autoplayer's Village chapter (C4B): once the hamlet is a Village, the Ledger player lays a
+// The autoplayer's Village chapter: once the hamlet is a Village, the Ledger player lays a
 // high street off the town's lanes into open land and zones it the way a real one fills in, shops
 // by the junction, homes along the middle (cottages one side, townhouses the other), workshops
 // further out and farms at the end where the soil is good. From then on the village grows itself;
 // the Ledger stops building homes by hand. Also: the frontage as a top-down map, and the numbers a
 // day line adds for growth.
-// R1.0: the street is laid on the first day (Homes, Workshops and Farmland are open from founding);
+// The street is laid on the first day (Homes, Workshops and Farmland are open from founding);
 // shops and townhouses join the layout from Village rank.
 import { content } from '@qoti/content';
 import {
@@ -39,7 +39,7 @@ export function promoteToVillage(w: WorldState): void {
   w.charter.ready = false;
   w.charter.history.push({ rank: 'village', tick: w.tick, seats: [0, 1] });
   for (const u of charter?.unlocks ?? []) if (!w.hearth.unlocked.includes(u)) w.hearth.unlocked.push(u);
-  // R1: the carrier's Village defaults (Wares and Treats to Always), as the real claim sets them.
+  // The carrier's Village defaults (Wares and Treats to Always), as the real claim sets them.
   applyRankDefaults(w);
 }
 
@@ -123,7 +123,7 @@ export function planHighStreet(w: WorldState, length = LENGTH): HighStreet | nul
 }
 
 /**
- * Zones along a high street: shops, homes (cottages left, townhouses right), crafts, farms. R1: a
+ * Zones along a high street: shops, homes (cottages left, townhouses right), crafts, farms. A
  * Hamlet's street (`village` false) has only the zones open from founding: workshops by the
  * junction, cottages both sides, more workshops, then Farmland on good soil.
  */
@@ -171,7 +171,7 @@ export function zoneHighStreet(w: WorldState, street: HighStreet, village = true
 
 /**
  * Where the Ledger puts a storehouse for the far end of the high street, so porters reach the lots
- * there: the free spot nearest the lots porters miss (C4X: on any street, not only the first), door onto a road, off the zoned land (C4X: and
+ * there: the free spot nearest the lots porters miss (on any street, not only the first), door onto a road, off the zoned land (and
  * within reach of a standing storehouse, whose porters must bring its own planks, and of at least
  * two lots no porter reaches yet; the spot at the very end was out of every porter's reach, so the
  * site stood unsupplied until it was canceled, again and again).
@@ -215,10 +215,10 @@ export function storehouseSpot(w: WorldState, street: HighStreet): [number, numb
   return null;
 }
 
-/** R1F: the zone id a demand bar asks for, in DEMAND_KINDS order (Homes, Shops, Workshops, Farmland). */
+/** The zone id a demand bar asks for, in DEMAND_KINDS order (Homes, Shops, Workshops, Farmland). */
 export const BAR_ZONES: readonly string[] = ['homes-low', 'shops', 'crafts', 'farms'];
 
-/** What `frontageFor` reads; `rank` (R2E) adds to a candidate run's score from the road tiles it fronts and the lot tiles. */
+/** What `frontageFor` reads; `rank` adds to a candidate run's score from the road tiles it fronts and the lot tiles. */
 export interface FrontageOpts {
   minLen?: number;
   maxLen?: number;
@@ -228,7 +228,7 @@ export interface FrontageOpts {
 }
 
 /**
- * R1F: open frontage for `zone` along the town's roads, the way a player answers a lit demand bar:
+ * Open frontage for `zone` along the town's roads, the way a player answers a lit demand bar:
  * a straight run of `minLen` to `maxLen` tiles beside a lane or street (or a path, which costs no
  * new road), `depth` tiles
  * deep on one side, all open (no road, building, water, field, zone or tree), within the porters'
@@ -236,7 +236,7 @@ export interface FrontageOpts {
  * town center wins. Returns the tiles to paint, or null when no run fits.
  */
 export function frontageFor(w: WorldState, zone: string, opts: FrontageOpts = {}): [number, number][] | null {
-  // R1F: several runs, best first, until about `tiles` tiles (a few lots) are found: one stroke a
+  // Several runs, best first, until about `tiles` tiles (a few lots) are found: one stroke a
   // bar, not one lot a day.
   const want = opts.tiles ?? 40;
   const taken = new Set<number>();
@@ -282,7 +282,7 @@ function bestRun(
   };
   let best: [number, number][] | null = null;
   let bestScore = -Infinity;
-  // R1F: as far out as the porters' storehouses go (a Village used up the frontage within 30 tiles).
+  // As far out as the porters' storehouses go (a Village used up the frontage within 30 tiles).
   for (let z = Math.max(1, cz - 45); z <= Math.min(S - 2, cz + 45); z++) {
     for (let x = Math.max(1, cx - 45); x <= Math.min(S - 2, cx + 45); x++) {
       if (!paved(x, z)) continue;
@@ -331,7 +331,7 @@ function bestRun(
 }
 
 /**
- * R1F: zones a new street for the bars that are lit, in the high street's order (shops by the
+ * Zones a new street for the bars that are lit, in the high street's order (shops by the
  * junction, homes, workshops, farms at the end where the soil is good), an equal stretch each.
  */
 export function zoneStreetFor(w: WorldState, street: HighStreet, zones: readonly string[]): Command[] {
@@ -389,7 +389,7 @@ export function farFrontages(w: WorldState): number[] {
 }
 
 /**
- * R1X: where a storehouse the town wants anyway should go while lots lie beyond every porter: spots
+ * Where a storehouse the town wants anyway should go while lots lie beyond every porter: spots
  * whose middle is within reach of two or more of those lots (an `only` for the build queue), or null
  * with fewer than two. Willow's second storehouse went wherever it first fit from the town's middle,
  * north of town, and its far home lots stood empty for a week with timber in store.
@@ -458,7 +458,7 @@ export function frontageAscii(w: WorldState, rect: Rect): string {
       } else if (b) row += 'B';
       else if (m.lot[i]) {
         const at = w.lots.find((l) => l.id === m.lot[i]);
-        // R2F: a garden lot is courtyard, drawn 'g', never an empty lot of its zone.
+        // A garden lot is courtyard, drawn 'g', never an empty lot of its zone.
         row += at && isGarden(at) ? 'g' : (ZONE_CHAR[at?.zone ?? 0] ?? ':');
       } else if (m.fieldOwner[i]) row += '~';
       else if (m.zone[i]) row += ',';
@@ -540,10 +540,10 @@ export function growthLine(w: WorldState): GrowthLine {
   return out;
 }
 
-/** R2E: whether a tile is open ground for zoning (no road, building, water, field, zone; inside the map's margin). */
+/** Whether a tile is open ground for zoning (no road, building, water, field, zone; inside the map's margin). */
 export const openGround = open;
 
-// --- R2E: a closed block of streets (gardens and corners) ------------------------------------------
+// --- A closed block of streets (gardens and corners) ------------------------------------------
 
 /** A ring of street with lots cut inside it on all four sides, leaving a hollow behind their backs. */
 export interface Block {
@@ -571,7 +571,7 @@ const NEIGHBORS = [
 ] as const;
 
 /**
- * R2E: the nearest flat open square, joined to a road (a ring tile touches one, from outside),
+ * The nearest flat open square, joined to a road (a ring tile touches one, from outside),
  * where a ring of street fits with its whole inside free, so the lots cut inside it on four sides
  * close a hollow. Within porters' reach of a storehouse when it can be; null when nothing fits.
  */

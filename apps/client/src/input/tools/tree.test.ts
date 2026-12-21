@@ -1,4 +1,4 @@
-// P9G: the Tree tool plants the species picked, offers every species in the tree table, shows the
+// The Tree tool plants the species picked, offers every species in the tree table, shows the
 // chosen tree as its ghost, and a drag still plants a row (an avenue of poplars is the test).
 import { content } from '@qoti/content';
 import { buildView, canPlantTree, createWorld, defaultSettings, MAP_SIZE, type Command } from '@qoti/sim';

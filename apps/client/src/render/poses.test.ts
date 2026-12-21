@@ -1,4 +1,4 @@
-// P5: the pose registry (render/poses.ts). Providers are asked by priority, then id, and the first
+// The pose registry (render/poses.ts). Providers are asked by priority, then id, and the first
 // pose wins; the festival's dance is the first provider and keeps P4G's motions and its finale.
 import { MOTION } from '@qoti/art';
 import type { FestivalView } from '@qoti/sim';

@@ -1,4 +1,4 @@
-// P5F: homes that look lived in. The doorstep through the year (pots in bloom, pumpkins and a
+// Homes that look lived in. The doorstep through the year (pots in bloom, pumpkins and a
 // sheaf, a wreath and a lantern at midwinter) and the signs of who lives there (toys and a swing
 // for children, a bench and a pipe for elders, a handcart for a busy family). Small decor kits like
 // the yard's (yard.ts): centered on the origin, base at y 0, in tile units, facing +z, the back (-z)
@@ -506,7 +506,7 @@ export const yardHandcart: Kit = piece('yard-handcart', 709, ({ s, rnd, seed }) 
   );
 });
 
-// --- P9H: the front dressed for the season (the players' 'front' choice) ------------------------
+// --- The front dressed for the season (the players' 'front' choice) ------------------------
 
 /** The eaves garland's kinds: blossom (spring), bunting (summer), leaves (autumn), evergreen (winter). */
 export const EAVES_KINDS = ['blossom', 'bunting', 'leaves', 'evergreen'] as const;

@@ -87,7 +87,7 @@ export const PLACES: PlacesTuning = {
   eveningsSlack: 15,
   // Places remembered
   forgetDays: 6,
-  // R2A: places and the round (beyond the spec's table)
+  // Places and the round (beyond the spec's table)
   afternoonHour: 14,
   walkPatterns: ['hedgerow-lane', 'lantern-walk', 'promenade-by-the-water'],
   meetPatterns: ['pocket-park', 'well-gathering-place'],
@@ -95,7 +95,7 @@ export const PLACES: PlacesTuning = {
   iceKinds: ['play', 'view'],
   festivalStanding: 40,
   waitPerHour: 2,
-  // R2X: newcomers follow good evenings (the lanes test). Past its first sixteen households a town
+  // Newcomers follow good evenings (the lanes test). Past its first sixteen households a town
   // builds homes for newcomers as fast as its fair evenings send folk out (sixteen: the Charter wants
   // thirty residents, about twelve households, so the first days are as before). growthBareHomes would keep
   // that many waiting for open jobs whatever the evenings: at 1 the Hearth-off hazel Hamlet still grew

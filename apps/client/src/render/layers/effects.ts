@@ -45,7 +45,7 @@ function kitOptions(defId: string): { kitId: string; opts: KitBuildOptions } | n
   };
 }
 
-/** C3D: anchors per building variant (chimneys move with the seeded look and customization). */
+/** Anchors per building variant (chimneys move with the seeded look and customization). */
 function anchorsOf(b: BuildingView): KitAnchors {
   if (b.stage !== 'built') return {};
   const key = buildingKey(b);
@@ -76,7 +76,7 @@ function partsOf(defId: string): { geometry: BufferGeometry; part: KitPart }[] {
   return list;
 }
 
-/** V2C: ribbons of smoke per chimney (two, crossed a little, so a stack reads as a soft column). */
+/** Ribbons of smoke per chimney (two, crossed a little, so a stack reads as a soft column). */
 export const RIBBONS_PER_CHIMNEY = 2;
 /** At most this many ribbons in the one draw (the puffs' cap before them was 400 puffs). */
 export const MAX_RIBBONS = 400;
@@ -89,6 +89,11 @@ export const RIBBON_SEGMENTS = 12;
  * tile and a half, widens then thins to wisps, leans downwind (more in a storm), wavers in waves that travel up it and
  * fades out at the top. The strip turns about the vertical to face the camera. At night it takes
  * the light map's glow (`qLamp`, scaled by the night) where it passes lamps and lit windows.
+ * A chimney has a number of its own (the attribute's whole part, shared by its two ribbons):
+ * it smokes only while the hour's share of lit hearths (`uSmokeShare`) is above it, so most do at
+ * breakfast and supper and about a third at midday, all of them in winter; and that number gives it
+ * its own strength, so no two plumes are alike. A cold chimney's strips fold away before the
+ * rasterizer, so fewer plumes cost less.
  * The CPU writes nothing per frame but the clock, so an idle frame costs one small draw.
  */
 const SMOKE_VERT = /* glsl */ `
@@ -99,10 +104,12 @@ uniform float uStorm;
 uniform float uNight;
 uniform float uNear;
 uniform vec2 uWindDir;
+uniform float uSmokeShare;
 ${LIGHT_MAP_GLSL}
 varying vec2 vUv;
 varying float vFade;
 varying float vSeed;
+varying float vLit;
 varying vec3 vGlow;
 #include <fog_pars_vertex>
 
@@ -118,26 +125,41 @@ vec3 qSmokeAt(float t, vec3 base, float seed, float climb, float lean, vec2 wind
 }
 
 void main() {
-  float seed = chimney.w;
+  float seed = fract(chimney.w);
+  float hearth = floor(chimney.w) / 64.0;
+  float lit = clamp((mix(uSmokeShare, 1.0, uCold) - hearth) / 0.08 + 0.5, 0.0, 1.0);
+  if (lit <= 0.0) {
+    // A cold hearth: the strip folds behind the far plane, so it draws nothing at all.
+    vUv = vec2(0.0);
+    vFade = 0.0;
+    vSeed = 0.0;
+    vLit = 0.0;
+    vGlow = vec3(0.0);
+    gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+    return;
+  }
+  float strength = 0.5 + 0.5 * fract(hearth * 7.31 + 0.37);
+  vLit = lit * strength;
   float t = position.y;
   vUv = vec2(position.x + 0.5, t);
   vec3 base = chimney.xyz;
   // Winter: every hearth is lit, so smoke is fuller, slower and climbs less before it spreads.
-  // P6C: seen from the street (uNear, the zoom curve's share) a column a tile and a half tall
+  // Seen from the street (uNear, the zoom curve's share) a column a tile and a half tall
   // fills the frame and reads as rain: close in it climbs half as high, as wider puffs that lean
-  // further down the valley's one wind (P5D). From the wide views it is as it was.
-  float climb = (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (1.0 - 0.5 * uNear);
+  // further down the valley's one wind. From the wide views it is as it was.
+  float climb =
+    (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (0.7 + 0.4 * strength) * (1.0 - 0.5 * uNear);
   float gust = 0.8 + 0.2 * sin(uTime * 0.27 + seed * 9.0);
   float lean = (1.0 + uStorm * 1.6) * gust * (1.0 + 0.6 * uNear);
   vec2 still = normalize(vec2(0.92, 0.39));
   vec2 wind = normalize(mix(still, uWindDir, uNear) + vec2(1e-4, 0.0));
   vec3 c = qSmokeAt(t, base, seed, climb, lean, wind);
   vec3 view = cameraPosition - c;
-  // P2-F: the strip turns about the vertical to face the camera, so it never twists however the
+  // The strip turns about the vertical to face the camera, so it never twists however the
   // column leans (the old turn about its own tangent made bow ties where the lean lined up with the
   // view). Its width is always across the screen; only a camera straight overhead sees it edge on.
   vec3 side = vec3(-view.z, 0.0, view.x) / max(length(view.xz), 1e-4);
-  // P2-F: the column widens through its first two thirds, then thins back out so the top
+  // The column widens through its first two thirds, then thins back out so the top
   // breaks up into wisps instead of ending as a wide flat band.
   float width =
     (0.08 + t * 0.34) * (1.0 - 0.62 * smoothstep(0.62, 1.0, t)) * (1.0 + uCold * 0.45) * (1.0 + 0.9 * uNear);
@@ -145,9 +167,9 @@ void main() {
   // Seen from nearly overhead the strip is edge on and would read as a thin bright line: it
   // fades out as the camera climbs past about 70 degrees.
   float facing = length(view.xz) / max(length(view), 1e-4);
-  vFade = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.35, 1.0, t)) * smoothstep(0.1, 0.38, facing);
+  vFade = smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.28, 0.95, t)) * smoothstep(0.1, 0.38, facing);
   vSeed = seed;
-  // V2X: the shared curve's ceiling (qLamp), not its height fade: smoke over a lamplit street
+  // The shared curve's ceiling (qLamp), not its height fade: smoke over a lamplit street
   // takes the glow from below however high it climbs.
   vGlow = qLamp(c.xz, 0.0) * uNight;
   vec4 mvPosition = viewMatrix * vec4(p, 1.0);
@@ -167,20 +189,21 @@ uniform vec3 uSmoke;
 varying vec2 vUv;
 varying float vFade;
 varying float vSeed;
+varying float vLit;
 varying vec3 vGlow;
 #include <fog_pars_fragment>
 void main() {
-  // P2-F: soft across the ribbon with no straight side (the edge eases to zero), and breaking into
+  // Soft across the ribbon with no straight side (the edge eases to zero), and breaking into
   // puffs toward the top: two slow noises travel up it and carve gaps that grow with height.
   float s = 1.0 - abs(vUv.x * 2.0 - 1.0);
   float across = s * s * (3.0 - 2.0 * s);
   float n1 = 0.5 + 0.5 * sin(vUv.y * 10.0 - uTime * 1.3 + vSeed * 6.0 + vUv.x * 2.0);
   float n2 = 0.5 + 0.5 * sin(vUv.y * 17.0 - uTime * 2.1 + vSeed * 11.0 - vUv.x * 3.0);
-  float broken = smoothstep(0.12, 0.72, n1 * 0.6 + n2 * 0.5);
-  // P6C: close in it breaks into puffs sooner and is a little fainter (softer, not a streak).
+  float broken = smoothstep(0.2, 0.78, n1 * 0.6 + n2 * 0.5);
+  // Close in it breaks into puffs sooner and is a little fainter (softer, not a streak).
   float wisp = mix(0.85, broken, smoothstep(0.1 - 0.1 * uNear, 0.7 - 0.3 * uNear, vUv.y)) * (1.0 - 0.25 * uNear);
-  // By day about a quarter opaque at its strongest, a little fuller in the cold.
-  float a = across * wisp * vFade * (0.25 + uCold * 0.08) * mix(1.0, 1.15, uNight);
+  // By day about a fifth opaque at its strongest (a strong hearth), a little fuller in the cold.
+  float a = across * wisp * vFade * vLit * (0.22 + uCold * 0.08) * mix(1.0, 1.15, uNight);
   if (a < 0.01) discard;
   // Lit by the sky and the sun by day, a dim blue-gray by night, tinted toward the sky so dusk
   // smoke takes the dusk's color; lamp glow warms it a little but never blows it out.
@@ -221,7 +244,8 @@ function smokeMaterial(): ShaderMaterial {
         uTime: { value: 0 },
         uCold: { value: 0 },
         uNear: { value: 0 },
-        uSmoke: { value: new Vector3(0.9, 0.87, 0.82) },
+        uSmokeShare: { value: 1 },
+        uSmoke: { value: new Vector3(0.86, 0.85, 0.84) },
       },
     ]),
     vertexShader: SMOKE_VERT,
@@ -240,6 +264,7 @@ function bindSmoke(m: ShaderMaterial, env: WorldEnv): void {
   m.uniforms.uSunColor = env.sunColor;
   m.uniforms.uStorm = env.storm;
   m.uniforms.uWindDir = env.windDir;
+  m.uniforms.uSmokeShare = env.smokeShare;
   Object.assign(m.uniforms, lightMapUniforms(env));
 }
 
@@ -250,13 +275,13 @@ interface Spinner {
   axis: Vector3;
   speed: number;
   phase: number;
-  /** P7E: how far it has turned (radians): the wind sets the pace, so the angle is kept, not computed. */
+  /** How far it has turned (radians): the wind sets the pace, so the angle is kept, not computed. */
   angle: number;
 }
 
 /**
  * Effects: windmill sails that turn slowly and soft chimney smoke that rises in ribbons, leans with
- * the wind and fades (V2C; the stacked puffs before it). Both come from the optional kit contract
+ * the wind and fades (the stacked puffs before it). Both come from the optional kit contract
  * (`parts`, `anchors().smoke`); kits without them add nothing.
  */
 export interface EffectsLayer extends RenderLayer {
@@ -318,11 +343,14 @@ export function effectsLayer(): EffectsLayer {
       for (let i = 0; i < count; i++) {
         const c = chimneys[Math.floor(i / RIBBONS_PER_CHIMNEY)]!;
         const k = i % RIBBONS_PER_CHIMNEY;
-        // The second ribbon of a stack starts a hair aside and has its own seed, so they cross.
+        // The second ribbon of a stack starts a hair aside and has its own seed, so they cross; the
+        // whole part is the chimney's own number (0 to 63), the same for both.
+        const hearth = Math.floor((((((c.x * 3.7311 + c.z * 9.1797) * 17.13) % 1) + 1) % 1) * 64);
         data[i * 4] = c.x + k * 0.03;
         data[i * 4 + 1] = c.y + 0.03;
         data[i * 4 + 2] = c.z - k * 0.02;
-        data[i * 4 + 3] = (((c.x * 12.9898 + c.z * 78.233 + k * 37.719) % 1) + 1) % 1;
+        data[i * 4 + 3] =
+          hearth + Math.min(0.999, (((c.x * 12.9898 + c.z * 78.233 + k * 37.719) % 1) + 1) % 1);
       }
       g.setAttribute('chimney', new InstancedBufferAttribute(data, 4));
       g.instanceCount = count;
@@ -339,7 +367,7 @@ export function effectsLayer(): EffectsLayer {
   function animate(dt: number): void {
     time += dt;
     const local = new Matrix4();
-    // P7E: the sails turn with the wind's strength: slow in a calm, brisk in a gale, never still.
+    // The sails turn with the wind's strength: slow in a calm, brisk in a gale, never still.
     const pace = 0.4 + 1.7 * (ctx?.env?.windGust.value ?? 0.35);
     for (const sp of spinners) {
       sp.angle += dt * sp.speed * pace;
@@ -367,7 +395,7 @@ export function effectsLayer(): EffectsLayer {
     frame(dt) {
       if (spinners.length === 0 && !(smoke && smokeOn)) return false;
       animate(dt);
-      // P6C: the street-level shape, from the camera's distance to the focus.
+      // The street-level shape, from the camera's distance to the focus.
       const env = ctx?.env;
       if (env) material.uniforms.uNear!.value = streetShare(env.camera.position.distanceTo(env.focus));
       return true;

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P4D: calm tools and places. Nothing lights up on the valley unless the player asked, a card never
+// Calm tools and places. Nothing lights up on the valley unless the player asked, a card never
 // turns into another by itself, the Plans button is gone, and Lay it out builds in one click.
 import { MAP_SIZE } from '@qoti/sim';
 import { Color } from 'three';

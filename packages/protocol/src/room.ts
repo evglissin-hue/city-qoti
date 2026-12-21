@@ -258,7 +258,7 @@ export class RoomCore {
     if (!expected || !sameHash(got, expected)) {
       return this.reject(c, 'BAD_TOKEN', 'That invite does not open this valley', CloseCode.badToken);
     }
-    // R1X: a valley saved before version 6 is refused, not converted. Only the header is read, and
+    // A valley saved before version 6 is refused, not converted. Only the header is read, and
     // nothing is written: the stored bytes stay as they were.
     if (await this.isOldValley()) {
       return this.reject(

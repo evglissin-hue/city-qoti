@@ -1,4 +1,4 @@
-// P12I: which goods the carrier sells, and which may be put first (docs/build/cycle-p12-one-valley.md,
+// Which goods the carrier sells, and which may be put first (docs/build/cycle-p12-one-valley.md,
 // The trade page). Pure readers of the carrier's terms, content and the rank, shared by the command
 // (carrier.setFirst) and the trade page's view, so the button and the refusal always agree.
 import { content } from '@qoti/content';

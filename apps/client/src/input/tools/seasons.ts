@@ -1,4 +1,4 @@
-// I3 (C5F): the season tools. Festival site (drag a box of 6 to 24 a side, or click a pattern site;
+// The season tools. Festival site (drag a box of 6 to 24 a side, or click a pattern site;
 // it fills the planner's draft), guard points (up to three, filling the Watch's draft), walls
 // (palisade and stone wall runs, the ghost refusing what the sim would, enclosures included) and
 // ponds (Hearth: dig still water on open grass). The site and guard tools open from their books.
@@ -59,7 +59,7 @@ export function festivalSiteOk(
     };
   if (w > FESTIVAL_SITE_MAX || d > FESTIVAL_SITE_MAX)
     return { ok: false, why: `At most ${FESTIVAL_SITE_MAX} a side, or nobody finds the pies.` };
-  // C5X: the sim's own rule (festival.plan, openGround): open ground means no building, water or
+  // The sim's own rule (festival.plan, openGround): open ground means no building, water or
   // tree anywhere on it (C5F let a third of it be buildings, and the sim then refused the poster).
   for (const [x, z] of boxTiles(a, b)) {
     if (ctx.mirror.occupant(x, z) || ctx.mirror.water(x, z) || ctx.mirror.tree(x, z))
@@ -238,7 +238,7 @@ export function wallGhost(ctx: Pick<ToolContext, 'mirror'>, def: string, tiles: 
   if (d.modes && !d.modes.includes(m.settings.value.mode)) return { ok: false, reason: 'LOCKED' };
   if (!rankAtLeast(m.town.value?.rank ?? m.charter.value?.rank, d.requires?.rank ?? 'village'))
     return { ok: false, reason: 'LOCKED' };
-  // C5X: C5D's rule (rules/wall.ts), the one wall.paint runs: gates on roads, wall pieces skipped.
+  // C5D's rule (rules/wall.ts), the one wall.paint runs: gates on roads, wall pieces skipped.
   const plan = canPaintWall(m, def, tiles, [...m.buildings.values()], m.meta.valleyGate);
   return plan.ok ? { ok: true } : { ok: false, reason: plan.reason, firstBadTile: plan.firstBadTile };
 }

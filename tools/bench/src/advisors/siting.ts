@@ -1,4 +1,4 @@
-// Siting helpers the village and places advisors share (R2E): where a service goes (near the homes
+// Siting helpers the village and places advisors share: where a service goes (near the homes
 // it does not reach yet) and where a well goes (in reach of a door, clear of other wells).
 import { content } from '@qoti/content';
 import {
@@ -23,7 +23,7 @@ import { clearOfKind, doorShut, shutTiles } from '../hamlet';
 import { count, G } from '../town';
 
 /**
- * R1X: a well within reach of the door that asked, and half a reach clear of every other well (the
+ * A well within reach of the door that asked, and half a reach clear of every other well (the
  * sim's service-clustered check). It used to go wherever a well first fit from the town's middle,
  * so the far household's wish stayed open and the next one stood beside it: seven on one green.
  */
@@ -64,11 +64,11 @@ export function serveService(p: Planner, def: string, kind: 'social' | 'health')
     imports += short * importPrice(w, G(g));
   }
   if (p.coins() + credit < costOf(def, VILLAGE_MARGIN).coins + imports + MONEY_RESERVE) return false;
-  // R2E: the carrier buys a site's Materials from coins in hand only, never on the bank's credit
+  // The carrier buys a site's Materials from coins in hand only, never on the bank's credit
   // (carrier/index.ts, settle), so the imports wait for coins in hand: elm's second tavern went up on
   // credit with 130 coins left, and its brick never came while the treasury paid for everything else.
   if (imports > 0 && p.coins() < 2 * imports + MONEY_RESERVE) return false;
-  // R2E: nor from autumn's fourth day to the thaw, when the carrier buys toward the winter mark and
+  // Nor from autumn's fourth day to the thaw, when the carrier buys toward the winter mark and
   // snow closes the pass: elm's second tavern started in winter, and when the cart came back it spent
   // the treasury on Food and Fuel first, so its brick waited (the audit's site-unsupplied).
   const c = calendar(w.tick);
@@ -89,19 +89,19 @@ export function serveService(p: Planner, def: string, kind: 'social' | 'health')
             const z = home.z + dz;
             if (!canPlaceBuilding(reader, d, x, z, rot).ok) continue;
             if (w.map.water[doorTile({ def, x, z, rot } as Building, d)]) continue;
-            // R2E: build.place refuses a site nobody can walk to (CUT_OFF); trying the first spot
+            // build.place refuses a site nobody can walk to (CUT_OFF); trying the first spot
             // that fits and stopping there left willow's tavern refused at one spot every visit
             // from day 30, so no Craftsfolk came.
             if (!townReachesDoor(w, { def, x, z, rot })) continue;
             if (!clearOfKind(w, def, x, z)) continue;
-            // P3A: nor a spot the planner refuses for walling a home's door: willow's herbalist
+            // Nor a spot the planner refuses for walling a home's door: willow's herbalist
             // tried the same such spot by the Coldbrooks every visit for 70 days, so no herbalist
             // came and no household ever reached Craftsfolk.
             if (p.coversDoor(def, x, z, rot)) continue;
-            // P7 (merge): nor one whose every way onto its door the decor shuts, which the planner
+            // Nor one whose every way onto its door the decor shuts, which the planner
             // refuses too, for the same reason.
             if (isStandard(w) && doorShut(w, def, x, z, rot, (shut ??= shutTiles(w)))) continue;
-            // P12: and last, the sim's own word on the spot. The checks above mirror its refusals one
+            // And last, the sim's own word on the spot. The checks above mirror its refusals one
             // by one, and each one missed cost a run (oak's Hearth sent one tavern the sim called
             // CUT_OFF, for decor round its door, on 37 visits from day 30): ask the validator itself,
             // so a refusal nobody mirrored yet sends the advisor to the next spot, not the same one.

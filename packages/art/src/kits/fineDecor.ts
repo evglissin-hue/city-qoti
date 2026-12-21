@@ -40,7 +40,7 @@ export const cafeTable: Kit = {
     const rnd = seeded(opts?.seed ?? 21);
     const s = new ShapeBuilder();
     // A round table under a cloth on one stout leg, with a posy, and two bentwood chairs.
-    // R3F: resting `bare` (no outlet with Treats in reach), the cloth, the mat, the cup and the posy
+    // Resting `bare` (no outlet with Treats in reach), the cloth, the mat, the cup and the posy
     // are cleared away and the plain wooden top shows: seats only.
     s.cylinder(0, 0, 0.1, 0.06, 0, 0.04, palette.metal, 8);
     if (restOf(opts) === 'bare') {
@@ -87,7 +87,7 @@ export const flowerCart: Kit = {
     s.rbox(-0.2, 0.2, -0.12, -0.18, 0.3, 0.12, palette.teal, 0.01);
     s.rbox(0.18, 0.2, -0.12, 0.2, 0.3, 0.12, palette.teal, 0.01);
     s.nearOnly(() => {
-      // P3C: the wheels on the ground (their rims stood 2 cm up).
+      // The wheels on the ground (their rims stood 2 cm up).
       for (const z of [-0.14, 0.14]) wheel(s, 0, 0.125, z, 0.12, palette.darkWood);
       beam(s, [0.2, 0.2, -0.08], [0.46, 0.1, -0.06], 0.014, palette.wood);
       beam(s, [0.2, 0.2, 0.08], [0.46, 0.1, 0.06], 0.014, palette.wood);
@@ -120,7 +120,7 @@ export const flowerCart: Kit = {
 };
 
 /**
- * R3F: a dry basin's floor in place of its water: pale stone with a darker ring where the water
+ * A dry basin's floor in place of its water: pale stone with a darker ring where the water
  * stood, and `leaves` blown in. Fills the same disc (radius `r`, from y0 to y1) the water did. `rnd`
  * is a stream of its own, so the piece around it keeps the colors it has with water.
  */
@@ -152,7 +152,7 @@ export const fountain: Kit = {
     const rnd = seeded(opts?.seed ?? 23);
     const s = new ShapeBuilder();
     // A two-tier stone fountain: a wide basin of water, a pedestal, a smaller bowl and a spout.
-    // R3F: resting `dry` (no well in reach), the basins hold no water: pale stone with a stain where
+    // Resting `dry` (no well in reach), the basins hold no water: pale stone with a stain where
     // the water stood and a few blown leaves, and no jet or falls.
     const dry = restOf(opts) === 'dry';
     // The dry look draws from its own stream, so the stone keeps its tint whether wet or dry.
@@ -189,7 +189,7 @@ export const lampPost: Kit = {
   build: (opts) => {
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // A cast-iron street lamp: base, tall pole, two scrolled arms each with a lit lantern.
-    // V2C: wrought iron throughout (the flames stay plain and lit). The far level is the pole, one
+    // Wrought iron throughout (the flames stay plain and lit). The far level is the pole, one
     // crossbar, the two flames with roofs, and the finial.
     s.surface(SURFACE.wroughtIron);
     s.levels(
@@ -216,7 +216,7 @@ export const lampPost: Kit = {
         () => {},
       );
       s.surface(SURFACE.plain);
-      // R3F: lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
+      // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
       lampGlass(s, x - 0.032, 0.62, -0.032, x + 0.032, 0.72, 0.032, opts, (b, ...a) => farBox(b, ...a, 'bt'));
       s.surface(SURFACE.wroughtIron);
       s.levels(
@@ -247,7 +247,7 @@ export const maypole: Kit = {
     const rnd = seeded(opts?.seed ?? 24);
     const s = new ShapeBuilder();
     // A tall pale pole on a stone footing, a wreath at the crown, six ribbons to the ground.
-    // R3F: resting `faded` (no cloth this season), the ribbons, bands and wreath are washed toward
+    // Resting `faded` (no cloth this season), the ribbons, bands and wreath are washed toward
     // the paper and the wreath's leaves gone dry.
     const fade = restOf(opts) === 'faded';
     s.cylinder(0, 0, 0.14, 0.11, 0, 0.06, vary(palette.stone, rnd, 0.6), 8);

@@ -1,4 +1,4 @@
-// P12H: the main thread's side of the card painter (valleyCard.worker.ts). The worker is made on the
+// The main thread's side of the card painter (valleyCard.worker.ts). The worker is made on the
 // first card asked for; each map is drawn once per seed, lean and size and kept for the session, so
 // dealing back through the same valleys is instant. Where there are no workers (tests) every card
 // stays parchment.

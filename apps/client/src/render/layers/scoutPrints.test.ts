@@ -1,4 +1,4 @@
-// P12C: the scout's footprints, two prints a step along his way, none in water.
+// The scout's footprints, two prints a step along his way, none in water.
 import { MAP_SIZE } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { scoutPrintTriangles } from './scoutPrints';

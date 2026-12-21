@@ -28,6 +28,211 @@
   font-size: calc(16px * var(--ui-scale));
   font-variant-numeric: tabular-nums;
   color: var(--ink);
+
+  /* The type scale: every font size in the interface is one of these, and a print scale for the
+     Storybook, laid out in points. Relative sizes (em) follow their parent, which is on it. */
+  --text-xs: 0.7rem;
+  --text-sm: 0.8rem;
+  --text-md: 0.88rem;
+  --text-base: 1rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.3rem;
+  --text-2xl: 1.7rem;
+  --text-display: clamp(2.7rem, 6.4vh, 3.5rem);
+  --print-xs: 8pt;
+  --print-sm: 9.5pt;
+  --print-md: 11pt;
+  --print-lg: 14pt;
+  --print-xl: 20pt;
+  --print-2xl: 30pt;
+  --print-3xl: 40pt;
+
+  /* The paint box: every other color the stylesheets use, named by family and lightness (CIELAB
+     L*, 0 to 100). A stylesheet reads these, or the named colors above, and never a raw value;
+     a translucent one is color-mix(in srgb, var(--token) N%, transparent). */
+  --blue-7: #16151f;
+  --blue-16: #1e283c;
+  --blue-32: #3e4a68;
+  --blue-33: #2b4f7a;
+  --blue-40: #2f5f9f;
+  --blue-45: #3f6f8f;
+  --blue-46: #3d6fa8;
+  --blue-54: #5f86a3;
+  --blue-67: #8fa6c8;
+  --blue-72: #96b4d2;
+  --blue-73: #9fb6c8;
+  --blue-84-2: #b9d4e6;
+  --blue-84: #c8d2e6;
+  --clay-13: #321e0f;
+  --clay-17: #3e241a;
+  --clay-27: #5c3526;
+  --clay-31: #6b3f2a;
+  --clay-37: #7d4a33;
+  --clay-73: #e6a594;
+  --clay-86: #f1d2c8;
+  --clay-92: #f9e3d9;
+  --gold-28: #5a3c14;
+  --gold-36-2: #6b4f2a;
+  --gold-36: #6f4f1c;
+  --gold-37: #7a4f17;
+  --gold-41: #7c5a22;
+  --gold-43: #8a5d1c;
+  --gold-46: #8c643c;
+  --gold-47: #8a6a45;
+  --gold-52: #9c7433;
+  --gold-55: #b5762e;
+  --gold-56: #b97a26;
+  --gold-62: #b98f3b;
+  --gold-63: #c98b2b;
+  --gold-64: #d38a3a;
+  --gold-65: #c89650;
+  --gold-66: #c89a3a;
+  --gold-68: #c9a050;
+  --gold-72: #f0a03a;
+  --gold-73: #e9a83c;
+  --gold-75: #d9b36c;
+  --gold-76: #e0b84a;
+  --gold-78-2: #f0b85a;
+  --gold-78: #ffb254;
+  --gold-79-2: #d9c095;
+  --gold-79: #e8be5a;
+  --gold-80: #e5c46b;
+  --gold-83-2: #ffc46e;
+  --gold-83: #e9cc8a;
+  --gold-84: #e8cfa8;
+  --gold-85-3: #f6cf6a;
+  --gold-85-2: #ecd393;
+  --gold-85: #f3d27a;
+  --gold-87: #f0d6a0;
+  --gold-89: #ffdc8c;
+  --moss-19: #28321e;
+  --moss-33: #46512a;
+  --moss-38: #4c5f4a;
+  --moss-40: #46663b;
+  --moss-41: #3f6b3a;
+  --moss-47: #4f7a45;
+  --moss-51: #5c8340;
+  --moss-54: #6a8a5a;
+  --moss-59: #6f9a4a;
+  --moss-62: #6fa35d;
+  --moss-65-2: #86a955;
+  --moss-65: #7faa6c;
+  --moss-67: #8fad7b;
+  --moss-72: #9cba84;
+  --moss-88: #d6e2c8;
+  --moss-91: #dfe9d3;
+  --orange-40: #9a4632;
+  --orange-45: #a8542e;
+  --orange-52: #c2603f;
+  --orange-53: #b8693c;
+  --orange-58: #c4783c;
+  --orange-61: #c9824a;
+  --orange-64: #d08a5a;
+  --orange-78: #eeb48e;
+  --red-34: #8a3326;
+  --red-36: #8c3d31;
+  --red-41: #a83c2c;
+  --red-43: #a8473b;
+  --red-55: #d0614c;
+  --rose-71: #d6a0aa;
+  --rose-83: #f2c4cc;
+  --stone-82: #cccccc;
+  --stone-90: #d7e6e4;
+  --stone-94: #e8f0f8;
+  --stone-100: #ffffff;
+  --straw-62: #a3956f;
+  --straw-79: #d9c37e;
+  --straw-87: #e7d9b4;
+  --straw-88: #f3dc9a;
+  --straw-90: #eee2c2;
+  --straw-91: #f6e6b0;
+  --straw-93: #f4ead2;
+  --straw-95: #fcf2cf;
+  --straw-96: #fbf4e3;
+  --tan-16: #33261c;
+  --tan-18: #3c2814;
+  --tan-27: #503c28;
+  --tan-39: #6b5a48;
+  --tan-43: #6f6449;
+  --tan-51: #8a7660;
+  --tan-58: #9a8a7a;
+  --tan-69: #b9a580;
+  --tan-70: #b9a88f;
+  --tan-71: #c9a98f;
+  --tan-77: #cdbb98;
+  --tan-78: #c9c0b4;
+  --tan-85: #e6d1ab;
+  --tan-86: #f2d2b4;
+  --tan-88: #e8dcc0;
+  --tan-91: #f3e3bd;
+  --tan-92: #f7e6d0;
+  --tan-95: #ffeece;
+  --tan-96: #fff0e6;
+  --tan-97: #fff6e2;
+  --teal-90: #cfe6e6;
+  --umber-9: #1e1812;
+  --umber-98: #fffaf0;
+  --umber-99: #fffdf6;
+
+  /* The season's paper, by day and by lamplight: ui/styles/seasonPaper.css sets --paper and its kin
+     to these on the game interface. Faint on purpose, so the panels stay quick to read. */
+  --spring-paper: #f8f0df;
+  --spring-paper-light: #fdf9ef;
+  --spring-paper-deep: #efe4cc;
+  --spring-lamp-paper: #ecdbbd;
+  --spring-lamp-paper-light: #f3e5c9;
+  --spring-lamp-paper-deep: #e0cba6;
+  --summer-paper: #f9efd8;
+  --summer-paper-light: #fef8e8;
+  --summer-paper-deep: #f1e0bb;
+  --summer-lamp-paper: #ecd9b6;
+  --summer-lamp-paper-light: #f4e3c3;
+  --summer-lamp-paper-deep: #e1c79a;
+  --autumn-paper: #f6ead3;
+  --autumn-paper-light: #fcf4e4;
+  --autumn-paper-deep: #ecd8b4;
+  --autumn-lamp-paper: #ead6b2;
+  --autumn-lamp-paper-light: #f2e0bd;
+  --autumn-lamp-paper-deep: #dec394;
+  --winter-paper: #f3f0e8;
+  --winter-paper-light: #fbf9f4;
+  --winter-paper-deep: #e4e2d8;
+  --winter-lamp-paper: #e8dcc5;
+  --winter-lamp-paper-light: #f0e6d2;
+  --winter-lamp-paper-deep: #dccdb0;
+
+  /* The goods' marks: each good's own color, and the ink it is drawn in where a mix of it would
+     be too faint (ui/goodIcons.tsx; goodIcons.test.ts keeps them apart and readable). */
+  --good-bread: #d2924a;
+  --good-brick: #c4694a;
+  --good-butter: #f3d163;
+  --good-candles: #f0e0b0;
+  --good-candles-ink: #6e5a36;
+  --good-cheese: #efc24e;
+  --good-cider: #c98a3c;
+  --good-cloth: #7d9fc7;
+  --good-coats: #5f8f72;
+  --good-cordial: #8f66b0;
+  --good-family-wares: #c79a5c;
+  --good-firewood: #a56f42;
+  --good-fish: #6fa9c0;
+  --good-fruit: #d65d4a;
+  --good-furniture: #b07a45;
+  --good-grain: #e3b64a;
+  --good-honey: #e8a92f;
+  --good-jam: #c8475a;
+  --good-mead: #ecbb45;
+  --good-pies: #e2b574;
+  --good-smoked-fish: #c07c40;
+  --good-soap: #a3ccb8;
+  --good-soap-ink: #4a6c5f;
+  --good-stone: #a9aba8;
+  --good-stone-ink: #55575a;
+  --good-timber: #dcae6a;
+  --good-toys: #d85f4f;
+  --good-vegetables: #e58b3a;
+  --good-wool: #e9decb;
+  --good-wool-ink: #6a594a;
 }
 
 * {
@@ -40,7 +245,7 @@ body,
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #b9dbe9;
+  background: var(--blue-84-2);
 }
 
 h1,
@@ -59,7 +264,7 @@ button {
   border-radius: 10px;
   padding: 6px 12px;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
   transition:
     background 140ms ease,
     border-color 140ms ease,
@@ -68,15 +273,15 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background: #fff6e2;
+  background: var(--tan-97);
   border-color: var(--ink-line);
   transform: translateY(-1px);
-  box-shadow: 0 3px 0 rgba(90, 66, 49, 0.16);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 16%, transparent);
 }
 
 button:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
 }
 
 /* The valley file picker's button, in the same paper as every other button (it was the browser's
@@ -90,11 +295,11 @@ input[type='file']::file-selector-button {
   border-radius: 10px;
   padding: 3px 12px;
   cursor: pointer;
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.14);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
 }
 
 input[type='file']::file-selector-button:hover {
-  background: #fff6e2;
+  background: var(--tan-97);
   border-color: var(--ink-line);
 }
 
@@ -112,24 +317,24 @@ button:disabled {
 }
 
 button.primary {
-  background: linear-gradient(180deg, #8fad7b, var(--sage-deep));
+  background: linear-gradient(180deg, var(--moss-67), var(--sage-deep));
   border-color: var(--ink-line);
-  color: #fffaf0;
-  text-shadow: 0 1px 0 rgba(40, 50, 30, 0.35);
+  color: var(--umber-98);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--moss-19) 35%, transparent);
 }
 
 button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #9cba88, #6a8a5a);
+  background: linear-gradient(180deg, var(--moss-72), var(--moss-54));
 }
 
 button.danger {
   color: var(--danger);
-  border-color: rgba(176, 80, 63, 0.55);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
 }
 
 button.big {
   padding: 11px 20px;
-  font-size: 1.08rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   border-radius: 14px;
 }
@@ -142,11 +347,11 @@ select {
   padding: 7px 10px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: #fffbf1;
+  background: var(--umber-98);
 }
 
 input::placeholder {
-  color: rgba(74, 54, 38, 0.42);
+  color: color-mix(in srgb, var(--ink) 42%, transparent);
   font-style: italic;
 }
 
@@ -164,1334 +369,4 @@ input::placeholder {
 
 .error {
   color: var(--danger);
-}
-
-/* Title screen: a storybook valley drawn with gradients only. */
-.title-screen {
-  position: relative;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: auto;
-  background:
-    radial-gradient(circle at 78% 18%, #fff4cf 0 46px, rgba(255, 236, 180, 0.55) 47px 70px, transparent 71px),
-    radial-gradient(ellipse 120px 34px at 18% 22%, rgba(255, 255, 255, 0.85) 60%, transparent 62%),
-    radial-gradient(ellipse 80px 24px at 24% 19%, rgba(255, 255, 255, 0.9) 60%, transparent 62%),
-    radial-gradient(ellipse 110px 30px at 62% 12%, rgba(255, 255, 255, 0.7) 60%, transparent 62%),
-    linear-gradient(180deg, #a9d3e8 0%, #cfe6e6 45%, #f6e7c6 75%, #f3dcb0 100%);
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-}
-
-/* Game */
-.game,
-.viewport {
-  position: absolute;
-  inset: 0;
-}
-
-.game-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  outline: none;
-  touch-action: none;
-}
-
-.game-ui {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.game-ui > * {
-  pointer-events: auto;
-}
-
-.loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(185, 219, 233, 0.6);
-}
-
-.loading-card {
-  padding: 18px 24px;
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-}
-
-.topbar {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 20px);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 5px 12px;
-  border-radius: 14px;
-}
-
-.topbar-town {
-  display: grid;
-  line-height: 1.1;
-}
-
-.topbar-town strong {
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: 1.1rem;
-}
-
-.topbar-clock {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.clock-time {
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.topbar-speed {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-}
-
-.speed {
-  padding: 2px 8px;
-  min-width: 36px;
-  border-radius: 8px;
-  box-shadow: none;
-}
-
-.speed.mine {
-  border-color: var(--ink-line);
-}
-
-.speed.effective {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.topbar-right {
-  margin-left: auto;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.seats {
-  display: flex;
-  gap: 10px;
-}
-
-.seat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.seat i {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  display: inline-block;
-  border: 1.5px solid var(--ink-line);
-}
-
-.seat.off {
-  opacity: 0.45;
-}
-
-.chip {
-  font-size: 0.8rem;
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-}
-
-.status-live {
-  background: #dde9cf;
-}
-
-.status-connecting,
-.status-catching-up {
-  background: #f3e3bd;
-}
-
-.status-offline {
-  background: #f1d2c8;
-}
-
-.ghost-button {
-  padding: 2px 10px;
-  box-shadow: none;
-}
-
-.side {
-  position: absolute;
-  /* Just under the top bar, whose bottom sits near 24px + 35px per unit of interface size. */
-  top: calc(35px + 35px * var(--ui-scale));
-  width: 270px;
-  display: grid;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.side > * {
-  pointer-events: auto;
-}
-
-.side.left {
-  left: 10px;
-}
-
-.side.right {
-  right: 10px;
-}
-
-.inspector,
-.notes {
-  padding: 10px 14px;
-  animation: panel-in 200ms ease-out;
-}
-
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-.inspector header,
-.notes header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 6px;
-  margin-bottom: 4px;
-  border-bottom: 1.5px dashed var(--line);
-}
-
-.inspector p {
-  margin: 6px 0;
-}
-
-.close {
-  padding: 0 8px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  font-size: 1.2rem;
-}
-
-.notes ul {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 0;
-  display: grid;
-  gap: 4px;
-  max-height: 40vh;
-  overflow: auto;
-}
-
-.notes li button {
-  width: 100%;
-  display: grid;
-  text-align: left;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  padding: 4px 6px;
-}
-
-.note-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toolbar {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  /* P3B: over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
-     the cards (14 and up). */
-  z-index: 13;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.toolbar > * {
-  pointer-events: auto;
-}
-
-.toolbar-row {
-  display: flex;
-  gap: 6px;
-  padding: 6px 8px;
-  align-items: center;
-  border-radius: 16px;
-  border-top: 3px solid var(--accent, var(--ink-line));
-  /* P3B: clear of the view corner and the map on either side, so it is never under them. */
-  max-width: calc(100vw - 2 * (24px + 172px * var(--ui-scale)));
-}
-
-/* The toolbar is one quiet strip: its buttons have no boxes of their own, only the chosen tool
-   wears the lens color, and a little air (not lines) keeps the groups apart. */
-.toolbar-row button {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.toolbar-row button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.lenses {
-  display: flex;
-  padding: 2px;
-  margin-right: 4px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 8%, var(--paper-light));
-}
-
-.toolbar-row .lens {
-  font-family: 'Alegreya', Georgia, serif;
-  font-weight: 700;
-  font-size: 0.95rem;
-  padding: 5px 12px;
-  border-radius: 10px;
-  color: var(--ink-soft);
-}
-
-.toolbar-row .lens.active,
-.toolbar-row .lens.active:hover:not(:disabled) {
-  background: var(--lens);
-  color: #fffaf0;
-  box-shadow: 0 1px 0 rgba(90, 66, 49, 0.25);
-}
-
-.tools {
-  display: flex;
-  gap: 1px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tool {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-width: 54px;
-  padding: 4px 8px 3px;
-  border-radius: 10px;
-  font-size: 0.78rem;
-  color: var(--ink);
-}
-
-.tool.band {
-  margin-left: 10px;
-}
-
-/* The bar sizes to its narrowest fit, so a two-word label ("Cart lane") would break over two
-   lines and make the Ledger's bar taller than the Hearth's. */
-.tool .label {
-  white-space: nowrap;
-}
-
-.tool .icon {
-  font-size: 1.1rem;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  height: 22px;
-}
-
-.tool .icon svg {
-  width: 21px;
-  height: 21px;
-}
-
-.toolbar-row .tool.active,
-.toolbar-row .tool.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-/* P3B: a group of tools that are one idea (Roads, Land, Decor, Nature, Plans) wears a small caret,
-   and its kinds open on a shelf just over the bar. */
-.tool.group .label {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.tool.group .more {
-  width: 0;
-  height: 0;
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 4px solid currentColor;
-  opacity: 0.45;
-}
-
-.kinds {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 12px;
-  animation: panel-in 140ms ease-out;
-}
-
-.kinds button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 8px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.84rem;
-  white-space: nowrap;
-}
-
-.kinds button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.kinds button.active,
-.kinds button.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-/* In the Decor picker's head the kinds lead the shelf tabs; the row wraps rather than squeezing a
-   tab onto three lines, and the kinds keep their own look (the tabs' filled pill is for shelves). */
-.picker-groups:has(.kinds) {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.picker-groups button {
-  white-space: nowrap;
-}
-
-.picker-groups:has(.kinds) .hint {
-  flex: 1 1 140px;
-}
-
-.picker-groups .kinds button,
-.picker-groups .kinds button:hover:not(:disabled) {
-  padding: 4px 10px 4px 8px;
-  border-radius: 10px;
-  border-color: transparent;
-  font-weight: 400;
-  color: var(--ink);
-}
-
-.picker-groups .kinds button.active,
-.picker-groups .kinds button.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-  color: var(--ink);
-}
-
-/* In a picker's head row or a tool's own row, the kinds lead, set off by a hairline. */
-.kinds.inline {
-  padding: 0 8px 0 0;
-  margin-right: 4px;
-  border-right: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
-  border-radius: 0;
-  animation: none;
-}
-
-.kinds svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* P3B: the books open from one named button; its shelf names each book, its key, and what waits. */
-.books-menu {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.toolbar-row .books-menu {
-  margin-left: 6px;
-  padding-left: 8px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.books-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 12px 0 10px;
-  border-radius: 10px;
-  font-size: 0.86rem;
-  white-space: nowrap;
-}
-
-.toolbar-row .books-button {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.books-button .glyph {
-  width: 20px;
-  height: 20px;
-}
-
-.books-button.active,
-.books-button.active:hover:not(:disabled),
-.books-button[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-.books-dot {
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #fffaf0;
-  background: var(--accent);
-}
-
-.books-list {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  right: -8px;
-  z-index: 3;
-  display: grid;
-  gap: 6px;
-  width: max-content;
-  max-width: 320px;
-  padding: 8px;
-  border-radius: 14px;
-  animation: panel-in 140ms ease-out;
-}
-
-/* P8C: a small grid of tiles, a glyph over the name; the lens's own books, then the town's. */
-.book-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 84px);
-  gap: 4px;
-}
-
-.book-row-label {
-  margin: 2px 2px 0;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.books-list .book-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 3px;
-  width: 84px;
-  min-height: 66px;
-  padding: 8px 4px 6px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.8rem;
-  text-align: center;
-  line-height: 1.15;
-}
-
-.books-list .book-tile:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.books-list .book-tile.active {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-}
-
-.books-list .glyph {
-  width: 26px;
-  height: 26px;
-}
-
-.book-mark {
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.books-list .book-tile .book-mark {
-  margin-top: -1px;
-}
-
-.books-list kbd {
-  font: inherit;
-  font-size: 0.64rem;
-  min-width: 16px;
-  text-align: center;
-  padding: 0 4px;
-  border-radius: 5px;
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  color: var(--ink-soft);
-}
-
-.books-list .book-tile kbd {
-  position: absolute;
-  top: 3px;
-  left: 4px;
-}
-
-/* P3B: View, undo and the camera keep to the bottom right corner, under the map, apart from the
-   tools. */
-.view-corner {
-  position: absolute;
-  right: 10px;
-  bottom: 12px;
-  z-index: 13;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
-  border-radius: 14px;
-}
-
-.view-corner button {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.view-corner button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-/* Overlays: one button that names the overlay showing and opens a short list above it. */
-.overlay-menu {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.overlay-button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-.overlay-button .glyph {
-  width: 17px;
-  height: 17px;
-}
-
-.view-corner .overlay-button.active {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-.overlay-clear {
-  padding: 0 6px;
-  height: 24px;
-  margin-left: -2px;
-  font-size: 1rem;
-  line-height: 1;
-  color: var(--ink-soft);
-}
-
-.overlay-list {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  right: -8px;
-  display: grid;
-  gap: 2px;
-  width: 260px;
-  padding: 6px;
-  border-radius: 14px;
-}
-
-.overlay-list button {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  text-align: left;
-  padding: 6px 8px;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.84rem;
-}
-
-.overlay-list button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.overlay-list button.active {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-}
-
-.overlay-list .glyph {
-  width: 17px;
-  height: 17px;
-  margin-top: 1px;
-  flex: none;
-}
-
-.overlay-list b {
-  display: block;
-}
-
-.overlay-list .muted {
-  display: block;
-  font-size: 0.76rem;
-  line-height: 1.25;
-}
-
-.undo-button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--ink-soft);
-}
-
-.undo-button .glyph {
-  width: 18px;
-  height: 18px;
-}
-
-/* At large interface sizes the tools drop their labels (tooltips keep them). */
-.ui-large .toolbar-row .tool .label,
-.ui-large .overlay-button > span:not(.glyph) {
-  display: none;
-}
-
-.ui-large .toolbar-row .tool {
-  min-width: 40px;
-}
-
-.variants {
-  display: flex;
-  gap: 4px;
-  padding: 6px 8px;
-  align-items: center;
-}
-
-.variants button.active {
-  background: var(--accent);
-  color: #fffaf0;
-  border-color: var(--ink-line);
-}
-
-.hint {
-  margin-left: 6px;
-}
-
-.toasts {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.toast {
-  position: absolute;
-  transform: translateX(-50%);
-  padding: 6px 12px;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: toast-in 180ms ease-out;
-}
-
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 6px);
-  }
-}
-
-.modal-backdrop {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(60, 40, 20, 0.22);
-}
-
-.modal {
-  width: min(440px, 92vw);
-  padding: 20px 22px;
-  display: grid;
-  gap: 12px;
-  border-radius: 16px;
-  animation: card-in 220ms ease-out;
-}
-
-.modal p {
-  margin: 0;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.debug-overlay {
-  position: absolute;
-  left: 10px;
-  bottom: 12px;
-  margin: 0;
-  padding: 8px 10px;
-  font:
-    11px/1.4 ui-monospace,
-    monospace;
-  color: #f6efdf;
-  background: rgba(30, 24, 18, 0.72);
-  border-radius: 8px;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
-  }
-}
-
-:root.reduced-motion * {
-  transition: none !important;
-  animation: none !important;
-}
-
-.modal.settings {
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.settings fieldset {
-  border: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.settings legend {
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-/* V1.0: four presets sit two by two rather than three and a straggler. */
-.settings fieldset.quality {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.settings fieldset button.active {
-  background: var(--sage);
-  color: #fffaf0;
-  border-color: var(--ink-line);
-}
-
-.settings label.scale {
-  display: grid;
-  gap: 6px;
-  font-weight: 700;
-}
-
-/* V4X: one slider for the whole interface (Settings and photo mode). The component sets --fill
-   (a percentage) from the value; WebKit paints the filled part with a gradient, Firefox with
-   -moz-range-progress. The colors are the paper tokens, so lamplight warms it with the rest. */
-.settings input[type='range'],
-.photo-slider input[type='range'] {
-  --fill: 0%;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 22px;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  cursor: pointer;
-}
-.settings input[type='range']::-webkit-slider-runnable-track,
-.photo-slider input[type='range']::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: linear-gradient(to right, var(--sage-deep) var(--fill), var(--paper-deep) var(--fill));
-}
-.settings input[type='range']::-moz-range-track,
-.photo-slider input[type='range']::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--paper-deep);
-}
-.settings input[type='range']::-moz-range-progress,
-.photo-slider input[type='range']::-moz-range-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--sage-deep);
-}
-.settings input[type='range']::-webkit-slider-thumb,
-.photo-slider input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -7px;
-  border-radius: 50%;
-  border: 2px solid var(--ink-line);
-  background: var(--paper-light);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 2px 3px rgba(60, 40, 20, 0.3);
-}
-.settings input[type='range']::-moz-range-thumb,
-.photo-slider input[type='range']::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid var(--ink-line);
-  background: var(--paper-light);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 2px 3px rgba(60, 40, 20, 0.3);
-}
-.settings input[type='range']:focus-visible,
-.photo-slider input[type='range']:focus-visible {
-  outline: none;
-}
-.settings input[type='range']:focus-visible::-webkit-slider-thumb,
-.photo-slider input[type='range']:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--river);
-  outline-offset: 2px;
-}
-.settings input[type='range']:focus-visible::-moz-range-thumb,
-.photo-slider input[type='range']:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--river);
-  outline-offset: 2px;
-}
-.settings input[type='range']:disabled,
-.photo-slider input[type='range']:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* V4X: the tea break. The interface steps back to the town's name and the clock and comes back
-   with the view. Opacity and visibility only: nothing leaves the DOM or reflows. Going out is a
-   slow fade (visibility follows at its end); coming back is quick. The quick fade is a
-   zero-specificity default, so any element with its own transition keeps it and simply returns. */
-:where(.game-ui > *, .topbar > *) {
-  transition: opacity 0.2s ease;
-}
-.game-ui.tea-break > *:not(.topbar),
-.game-ui.tea-break .topbar > *:not(.topbar-town):not(.topbar-clock) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 1.2s ease,
-    visibility 0s linear 1.2s;
-}
-.game-ui .topbar {
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    backdrop-filter 0.2s ease;
-}
-.game-ui.tea-break .topbar {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  pointer-events: none;
-  transition-duration: 1.2s;
-}
-/* The name block and the clock keep a soft paper backing: one plain rounded shape per label, its
-   own background. Each label always carries 6px of padding that a -6px margin cancels, so its place
-   and size in the bar never change and its text never reads as overflowing; only the background
-   fades in and out. */
-.game-ui .topbar-town,
-.game-ui .topbar-clock {
-  padding: 6px;
-  margin: -6px;
-  border-radius: 16px;
-  background-color: transparent;
-  transition: background-color 0.2s ease;
-}
-.game-ui.tea-break .topbar-town,
-.game-ui.tea-break .topbar-clock {
-  background-color: color-mix(in srgb, var(--paper-light) 82%, transparent);
-  transition-duration: 1.2s;
-}
-/* The weather glyph stays in the clock's cluster, but is not a button for the while. */
-.game-ui.tea-break .topbar-clock {
-  pointer-events: none;
-}
-:root.reduced-motion .game-ui > *,
-:root.reduced-motion .game-ui .topbar,
-:root.reduced-motion .game-ui .topbar > *,
-:root.reduced-motion .game-ui .topbar-town,
-:root.reduced-motion .game-ui .topbar-clock {
-  transition: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .game-ui > *,
-  .game-ui .topbar,
-  .game-ui .topbar > *,
-  .game-ui .topbar-town,
-  .game-ui .topbar-clock {
-    transition: none !important;
-  }
-}
-
-.settings fieldset.sound {
-  display: grid;
-  gap: 8px;
-}
-
-.settings fieldset.sound label.scale {
-  font-weight: 600;
-}
-
-.settings label.check {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.settings label.check input {
-  width: auto;
-  accent-color: var(--sage-deep);
-}
-
-.help dl {
-  margin: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.help dl div {
-  display: grid;
-  grid-template-columns: 11em 1fr;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.help dt,
-.help dd {
-  margin: 0;
-}
-
-kbd {
-  font-family: inherit;
-  font-size: 0.85em;
-  font-weight: 700;
-  padding: 1px 7px;
-  border: 1.5px solid var(--line);
-  border-bottom-width: 3px;
-  border-radius: 7px;
-  background: var(--paper-light);
-  white-space: nowrap;
-}
-
-.season-chip {
-  font-size: 0.8rem;
-  padding: 1px 9px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: rgba(127, 156, 108, 0.16);
-}
-
-.presence-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none !important;
-  overflow: hidden;
-}
-
-.presence-cursor {
-  position: absolute;
-  left: 0;
-  top: 0;
-  will-change: transform, opacity;
-}
-
-.presence-pointer {
-  position: absolute;
-  left: -2px;
-  top: -1px;
-  overflow: visible;
-  filter: drop-shadow(0 2px 2px rgba(60, 40, 20, 0.25));
-}
-
-.presence-pointer path {
-  fill: var(--seat);
-  stroke: #fffaf0;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-.presence-label {
-  position: absolute;
-  left: 15px;
-  top: 19px;
-  padding: 1px 9px 2px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #fffaf0;
-  background: var(--seat);
-  border: 1.5px solid var(--ink-line);
-  border-radius: 4px 999px 999px 999px;
-  box-shadow: 0 2px 6px rgba(60, 40, 20, 0.2);
-  white-space: nowrap;
-}
-
-.presence-label small {
-  font-size: 0.72rem;
-  font-weight: 600;
-  opacity: 0.85;
-}
-
-.presence-arrow {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-}
-
-.presence-arrow i {
-  width: 0;
-  height: 0;
-  border-top: 9px solid transparent;
-  border-bottom: 9px solid transparent;
-  border-left: 16px solid var(--seat);
-  filter: drop-shadow(0 1px 0 var(--ink-line));
-}
-
-.presence-arrow b {
-  font-size: 0.75rem;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--paper-light);
-  border: 1.5px solid var(--seat);
-}
-
-/* Active states keep their fill under hover, so white labels never land on cream. */
-.lens.active:hover:not(:disabled) {
-  background: var(--lens);
-  border-color: var(--ink-line);
-}
-
-.speed.effective:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.swatches {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.swatch-label {
-  font-size: 0.92rem;
-  font-weight: 700;
-  margin-right: 4px;
-}
-
-.swatch {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--swatch);
-  border: 2px solid var(--ink-line);
-  box-shadow: 0 2px 0 rgba(90, 66, 49, 0.18);
-}
-
-.swatch:hover:not(:disabled) {
-  background: var(--swatch);
-}
-
-.swatch.active {
-  box-shadow:
-    0 0 0 3px var(--paper-light),
-    0 0 0 5px var(--ink-line);
-}
-
-.ping-menu-backdrop {
-  position: absolute;
-  inset: 0;
-}
-
-.ping-menu {
-  position: absolute;
-  transform: translate(8px, 8px);
-  display: grid;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 12px;
-  animation: panel-in 160ms ease-out;
-}
-
-.ping-menu button {
-  text-align: left;
-  box-shadow: none;
-}
-
-.ping-look {
-  border-left: 4px solid var(--river) !important;
-}
-
-.ping-help {
-  border-left: 4px solid var(--rose) !important;
-}
-
-.ping-build {
-  border-left: 4px solid var(--sage) !important;
-}
-
-.emote-backdrop {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-.emote-wheel {
-  position: relative;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: var(--grain);
-  border: 2px solid var(--ink-line);
-  box-shadow: var(--shadow);
-  animation: card-in 180ms ease-out;
-}
-
-.emote {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
-.emote:hover:not(:disabled) {
-  transform: translate(-50%, -50%) scale(1.12);
-}
-
-.emote-bubbles {
-  position: absolute;
-  top: 66px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  pointer-events: none !important;
-}
-
-.emote-bubble {
-  padding: 3px 10px;
-  border-radius: 999px;
-  animation: panel-in 200ms ease-out;
-}
-
-/* I1 title options: the creative valley toggle and the economy dial. */
-.dial {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 11px;
-  overflow: hidden;
-  background: #fffbf1;
-}
-
-.dial button {
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  padding: 6px 8px;
-}
-
-.dial button + button {
-  border-left: 1.5px dashed var(--line);
-}
-
-.dial button.active,
-.dial button.active:hover:not(:disabled) {
-  background: var(--sage);
-  color: #fffaf0;
-}
-
-.dial-note {
-  margin: 0;
-  font-style: italic;
 }

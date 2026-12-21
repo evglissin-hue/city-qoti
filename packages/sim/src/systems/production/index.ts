@@ -6,7 +6,7 @@
 //   fell    a mature tree in range becomes timber (Forester's Lodge)
 //   plant   a sapling in range
 //   farm    painted field tiles grow and are harvested for grain (a grain farm), in steps
-// R1: a building runs one method, methodOf(b): its trade's for a business, else its def's.
+// A building runs one method, methodOf(b): its trade's for a business, else its def's.
 import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import { content } from '@qoti/content';
 import { BuildingStatus, TICKS_PER_HOUR } from '../../constants';
@@ -50,7 +50,7 @@ export const production: System = {
 };
 
 /**
- * Hands that count: a business's crew at its level (a bigger crew, never a multiplier), or (R3H) a
+ * Hands that count: a business's crew at its level (a bigger crew, never a multiplier), or a
  * specialized building's at its level, else the method's.
  */
 function crewCap(b: Building, method: ProductionMethod): number {
@@ -69,7 +69,7 @@ export function crewWork(
   const crew = crewPower(state, b, rt, crewCap(b, method), skip);
   if (crew === 0) return 0;
   const work = Math.floor((crew * conditionPercent(rt) * heightPercent(state, b, def, method)) / 10000);
-  // I3 (C5.0): weather, pollinators, pests and the like, through the yield hook.
+  // Weather, pollinators, pests and the like, through the yield hook.
   const p = yieldPermille(state, b, def, method);
   return p === 1000 ? work : Math.floor((work * p) / 1000);
 }
@@ -82,7 +82,7 @@ function canRun(
   method: ProductionMethod,
 ): boolean {
   if (method.kind === 'craft' && inputsShort(rt, method)) {
-    // R1B: hands present and no raw good: the day does not count as reliable (levels).
+    // Hands present and no raw good: the day does not count as reliable (levels).
     if (rt.present > 0 && isWorkTime(state.tick)) countShort(b);
     return false;
   }
@@ -98,7 +98,7 @@ function work(
   rt: BuildingRuntime,
   method: ProductionMethod,
 ): void {
-  // R3B: a master's own lane first; while it runs the master's hands are not the trade's.
+  // A master's own lane first; while it runs the master's hands are not the trade's.
   const skip = masterWork(state, ctx, b, def, rt);
   if (!canRun(state, b, rt, def, method)) return;
   const power = crewWork(state, b, def, rt, method, skip);
@@ -119,7 +119,7 @@ function finishCycle(
   method: ProductionMethod,
 ): boolean {
   if (method.kind === 'fell') {
-    // R1X: woods the town has grown into are planted back before any more is felled.
+    // Woods the town has grown into are planted back before any more is felled.
     if (woodsThin(state, b, def)) {
       plantSapling(state, ctx, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE), ctx.rng('misc'));
       return true;

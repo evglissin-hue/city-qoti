@@ -52,7 +52,7 @@ function foodOn(state: WorldState, outlet: number): number {
 const CHEAPER_SHELF_REACH = 14;
 
 /**
- * P3A (meals): where a household shops. The nearest outlet with food, except that a household that
+ * Meals: where a household shops. The nearest outlet with food, except that a household that
  * cannot get tomorrow's breakfast there walks to the shelf in reach that gives it the most (the
  * units the shelf holds and the purse pays for, the cheapest food on a tie). A stall that held only
  * dear fish, or two units for four mouths, while grain sat on the next street fed nobody.
@@ -118,8 +118,8 @@ export function buyAtOutlet(state: WorldState, r: Resident, h: Household): void 
   if (r.activity.kind !== 'shop') return;
   const outlet = r.activity.outlet;
   const room = PANTRY_CAPACITY - pantryFood(h);
-  // I3 (C5B): on market day shoppers bring home more a trip.
-  // P3A (meals): a basket for tomorrow's breakfast is as big as the household is (a household of
+  // On market day shoppers bring home more a trip.
+  // Meals: a basket for tomorrow's breakfast is as big as the household is (a household of
   // five fetched four a trip, so one trip a day never covered it).
   const carry = Math.max(
     PORTER_CARRY * (isMarketDay(state) ? MARKET_CARRY : 1),
@@ -128,7 +128,7 @@ export function buyAtOutlet(state: WorldState, r: Resident, h: Household): void 
   const want = Math.min(carry, room);
   let took = 0;
   if (want > 0 && marketOpen(state)) {
-    // I2 (C4A): with the market open, food is paid for at the till (systems/market/baskets.ts).
+    // With the market open, food is paid for at the till (systems/market/baskets.ts).
     const got = shopFood(state, h, outlet, want);
     if (got) {
       r.carry = got;
@@ -141,7 +141,7 @@ export function buyAtOutlet(state: WorldState, r: Resident, h: Household): void 
       took = takeFromOutlet(state, outlet, g, want);
       if (took > 0) {
         r.carry = [g, took];
-        // R3.0: Follow the thread's door pairs, outlet to home (R3D's body).
+        // Follow the thread's door pairs, outlet to home (R3D's body).
         recordThread(state, outlet, h.homeId, g, took);
         break;
       }
@@ -157,7 +157,7 @@ export function unpack(state: WorldState, ctx: TickCtx, r: Resident, h: Househol
   let more = false;
   if (r.carry) {
     const [g, qty] = r.carry;
-    // R2B: a Treat in hand was bought on the evening round and is eaten, never put by.
+    // A Treat in hand was bought on the evening round and is eaten, never put by.
     if (isTreat(g)) {
       r.carry = null;
       return false;

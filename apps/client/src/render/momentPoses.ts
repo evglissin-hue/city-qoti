@@ -1,4 +1,4 @@
-// P5G: the moments' pose provider (render/poses.ts, priority 10: the festival outranks a moment, a
+// The moments' pose provider (render/poses.ts, priority 10: the festival outranks a moment, a
 // moment outranks a doing by the hour). It stages the residents in the plans `moments.ts` makes from
 // the shared Mirror: the couple and their friends on the wedding walk, a neighbor calling at a house
 // with a new baby, the farm families seated at the harvest supper, the children round the snowmen on

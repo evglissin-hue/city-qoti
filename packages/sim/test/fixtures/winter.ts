@@ -1,7 +1,7 @@
-// The I3 winter fixture (C5.0): the village fixture on Winter day 2 of year 2, 10:00. The river froze
+// The I3 winter fixture: the village fixture on Winter day 2 of year 2, 10:00. The river froze
 // this morning and it is snowing; there is firewood in store, but two households ran short and are
 // cold; a Bath House stands on lane A; the Winter Hearth Feast is planned at the well gathering place
-// with bread and cider on the menu (R1: bread where the pies were); the Village's first winter
+// with bread and cider on the menu (bread where the pies were); the Village's first winter
 // trial is running; a Watch House has four members; the Field Guide has two pages.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../src/constants';

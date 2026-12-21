@@ -1,4 +1,4 @@
-// C4C: Craftsfolk. A Settler household that meets the Craftsfolk basket (on the shelves), with the
+// Craftsfolk. A Settler household that meets the Craftsfolk basket (on the shelves), with the
 // tavern and herbalist in reach, charm and savings, counts days up; after TIER_UP_DAYS its cottage
 // asks for materials, and when porters bring them it becomes a townhouse. Failing for
 // TIER_DOWN_DAYS slides a household back. Skilled jobs need Craftsfolk.
@@ -42,7 +42,7 @@ function aspiringTown(): Town {
   state.map.charm.fill(40);
   // Cider for the treats on a shelf.
   stocked(findById(state.buildings, f.b.storehouses[1])!, 'store', [['cider', 10]]);
-  // R1A: the household has seen the flavors on the shelves.
+  // The household has seen the flavors on the shelves.
   markSeen(state);
   return { state, h, cottage };
 }
@@ -90,7 +90,7 @@ describe('moving up', () => {
       ['brick', 20],
       ['timber', 60],
     ]);
-    // R1: Craftsfolk want 20 coins put by, which every fixture Settler has; only this household
+    // Craftsfolk want 20 coins put by, which every fixture Settler has; only this household
     // aspires here, so the brick is all for its cottage.
     for (const x of state.households) if (x !== h) x.savings = 0;
     const before = moneySnapshot(state);
@@ -121,14 +121,14 @@ describe('moving up', () => {
     });
   });
 
-  // R1.0 stand-in: R1A/R1B rewrites this. The basket wants families by amount (Fuel only in
+  // Stand-in: R1A/R1B rewrites this. The basket wants families by amount (Fuel only in
   // winter), and names the family that is missing, not a good.
   it('wants the herbalist in reach, and Wares on the shelves, but no tavern', () => {
     const { state, h } = aspiringTown();
     for (const b of state.buildings) if (b.def === 'tavern') b.rt!.workers.length = 0;
     for (const b of state.buildings)
       if (b.rt) for (const id of ['cloth', 'furniture', 'candles']) b.rt.store[good(id)] = 0;
-    // R1A: nor seen in the last three days (a want of under a unit a day is met by a recent sighting).
+    // Nor seen in the last three days (a want of under a unit a day is met by a recent sighting).
     for (const id of ['cloth', 'furniture', 'candles']) h.seen![good(id)] = -1;
     const missing = tierProgress(state, h)!.missing;
     expect(missing).not.toContain(villagePhrases.missing.social);
@@ -190,7 +190,7 @@ describe('sliding back', () => {
 });
 
 describe('skilled jobs', () => {
-  // R1: the school is the skilled workplace now (its teachers are Craftsfolk); a quarry is basic.
+  // The school is the skilled workplace now (its teachers are Craftsfolk); a quarry is basic.
   it('Settlers cannot take a skilled job; Craftsfolk can, and take basic ones too', () => {
     const { state } = villageFixture();
     const school = place(state, 'school', 46, 40);

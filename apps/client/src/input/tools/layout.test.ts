@@ -1,4 +1,4 @@
-// P4D: Lay it out builds the layout's pieces in one click, with no plan to approve.
+// Lay it out builds the layout's pieces in one click, with no plan to approve.
 import { content } from '@qoti/content';
 import type { Command } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';

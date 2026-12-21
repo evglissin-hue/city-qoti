@@ -1,4 +1,4 @@
-// P7A: sounds for the world, and the street (docs/build/cycle-p7a-world-sounds.md). The layers'
+// Sounds for the world, and the street (docs/build/cycle-p7a-world-sounds.md). The layers'
 // sound spots follow what each layer draws (a dog's bark from its own door, once in its cooldown;
 // the rooster only at first light; children only where a game is drawn), hearing narrows along the
 // street curve, footsteps come in at the street, and the voice budget holds when everything is busy.

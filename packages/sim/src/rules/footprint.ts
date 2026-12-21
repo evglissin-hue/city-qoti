@@ -44,7 +44,7 @@ export function footprintTiles(def: BuildingDef, x: number, z: number, rot: Rot4
   return tiles;
 }
 
-/** The entrance tile and the tile in front of it, which must be a road for the building to work [I1]. */
+/** The entrance tile and the tile in front of it, which must be a road for the building to work. */
 export function entranceTiles(
   def: BuildingDef,
   x: number,

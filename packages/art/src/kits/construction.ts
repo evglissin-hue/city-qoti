@@ -33,12 +33,12 @@ const DEFAULT_MASSING: Massing = {
 
 const MASSING: Record<string, Partial<Massing>> = {
   bakery: { wallH: 0.84, shape: 'halfHip' },
-  // P7I: the village projects (the sign and the beacon stay open: pegs, then the piece itself).
+  // The village projects (the sign and the beacon stay open: pegs, then the piece itself).
   bandstand: { inset: [0.3, 0.3, 0.3, 0.3], wallH: 1.0, rise: 0.6, shape: 'hip' },
   beacon: { open: true },
   'great-barn': { inset: [0.2, 0.2, 0.2, 0.5], wallH: 1.3, rise: 0.9, shape: 'gambrel' },
   'village-sign': { open: true },
-  // C4E: the village buildings.
+  // The village buildings.
   'brick-kiln': { inset: [0.25, 0.3, 1.2, 1.4], wallH: 1.1, rise: 0.4, shape: 'hip' },
   'cart-shed': { inset: [0.16, 0.16, 0.16, 0.3], wallH: 0.98, rise: 0.72, alongX: false },
   cheesemaker: { inset: [0.22, 0.25, 0.22, 0.36], wallH: 0.82, shape: 'hip' },
@@ -87,7 +87,7 @@ export interface ConstructionOptions {
   /** Delivered material levels (0 to 4) by good id. */
   delivered?: Record<string, number>;
   seed?: number;
-  /** V1B: the level of detail (the far level drops props, poles and small stock by size). */
+  /** The level of detail (the far level drops props, poles and small stock by size). */
   lod?: 'high' | 'low';
 }
 
@@ -209,7 +209,7 @@ function materials(
 }
 
 /**
- * C4E: scaffolding round a building while its home upgrade is under way (Settler cottage to
+ * Scaffolding round a building while its home upgrade is under way (Settler cottage to
  * Craftsfolk townhouse): poles and planks up past the eaves, a ladder, a rope hoist and bricks
  * waiting on the planks. Drawn on top of the building as it stands.
  */
@@ -314,7 +314,7 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
     materials(s, w, d, o.delivered ?? {}, rnd);
     return s.build();
   }
-  // Stage 1 on: the foundation, with the last course still going in. P3C: stone, timber and plaster
+  // Stage 1 on: the foundation, with the last course still going in. Stone, timber and plaster
   // with their surfaces: a site was mostly plain faces, and its half-built walls a pale plain box,
   // which close up read as a stand-in rather than work in progress.
   const fh = 0.12;
@@ -322,7 +322,7 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
   s.rbox(x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, fh * 0.6, z1 + 0.05, vary(palette.foundation, rnd, 0.5), 0.02);
   const n = Math.max(4, Math.round(((x1 - x0) * 2 + (z1 - z0) * 2) / 0.22));
   const per = stage === 1 ? Math.floor(n * 0.6) : n;
-  // V1B: far off, the course of stones is one band round the foundation.
+  // Far off, the course of stones is one band round the foundation.
   s.levels(
     () => course(s, x0, z0, x1, z1, fh, n, per, rnd),
     () => s.box(x0 - 0.09, fh * 0.6, z0 - 0.07, x1 + 0.09, fh, z1 + 0.07, palette.stone),
@@ -340,7 +340,7 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
   scaffold(s, x0, z0, x1, z1, top, rnd);
   s.surface(SURFACE.plain);
   if (stage >= 3) {
-    // Walls going up to about half, rafters over the frame, and one slope already covered. P3C: the
+    // Walls going up to about half, rafters over the frame, and one slope already covered. The
     // walls are rubble stone (the plaster goes on last), their top course ragged.
     s.surface(SURFACE.stone);
     s.box(

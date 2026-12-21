@@ -14,7 +14,7 @@ type Key = keyof BuildingCustom;
 /**
  * Paint and details for one building: wall, roof and accent swatches, roof material, window boxes,
  * shutters, chimney and a shop sign. Each choice is its own build.customize (and its own undo).
- * P9H: a home's seasonal dressing (for one home or its whole street, one undo either way) and the
+ * A home's seasonal dressing (for one home or its whole street, one undo either way) and the
  * bandstand's program.
  */
 export function CustomizePanel({ session }: { session: Session }) {
@@ -245,7 +245,7 @@ export function CustomizePanel({ session }: { session: Session }) {
 type Dressing = 'plain' | 'door' | 'front';
 type Tune = 'airs' | 'reels' | 'waltzes' | 'rest';
 
-/** P9H: the four ways a home can dress for the seasons (null: as the household pleases). */
+/** The four ways a home can dress for the seasons (null: as the household pleases). */
 export const DRESSINGS: readonly (readonly [Dressing | null, string])[] = [
   [null, 'Their whim'],
   ['plain', 'Plain'],
@@ -284,7 +284,7 @@ function STREET_DONE(n: number, d: Dressing | null): string {
   return `${n} homes dressed for the season.`;
 }
 
-/** P9H: the bandstand's programs (absent plays airs). */
+/** The bandstand's programs (absent plays airs). */
 export const PROGRAMS: readonly (readonly [Tune, string])[] = [
   ['airs', 'Afternoon airs'],
   ['reels', 'Dance tunes'],
@@ -413,7 +413,7 @@ function HouseSketch(p: {
   );
 }
 
-/** P9H: this season's set inked on the little house: the doorstep, then the eaves and windows. */
+/** This season's set inked on the little house: the doorstep, then the eaves and windows. */
 function DressingSketch({ dressing, season }: { dressing: Dressing; season: 0 | 1 | 2 | 3 }) {
   if (dressing === 'plain') return null;
   const swag = (color: string, dots: string[]) => (
@@ -497,7 +497,7 @@ const SLOT_SPOT: Record<string, [number, number]> = {
 };
 
 /**
- * I3 (C5F): modules (customization phase 2, C5C's content): one row per slot the building has,
+ * Modules (customization phase 2, C5C's content): one row per slot the building has,
  * each module with its cost, a dot on a sketch for where it goes, fitted with build.setModule.
  */
 export function ModulePicker({ session, id }: { session: Session; id: number }) {

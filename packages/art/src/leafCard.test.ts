@@ -1,4 +1,4 @@
-// P5B: leaf cards in the kit material: additive, and only fruit and orchard foliage uses them.
+// Leaf cards in the kit material: additive, and only fruit and orchard foliage uses them.
 import { describe, expect, it } from 'vitest';
 import { kitById, kits } from './kits';
 import {

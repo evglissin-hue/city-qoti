@@ -1,4 +1,4 @@
-// C4E: the village kit: district styles, grown homes that keep their look when they upgrade, the I2
+// The village kit: district styles, grown homes that keep their look when they upgrade, the I2
 // buildings' footprints and anchors, animals and carts, and story outfits.
 import { describe, expect, it } from 'vitest';
 import { kitById, kits, type KitBuildOptions } from './kits';
@@ -144,7 +144,7 @@ describe('village buildings', () => {
     const orchard = kitById.get('orchard')!;
     const summer = tris(orchard.build({ params: { season: 1 } }));
     const winter = tris(orchard.build({ params: { season: 3 } }));
-    // P4E: a summer crown is one 80-triangle shell, a bare tree boughs and twigs: they differ.
+    // A summer crown is one 80-triangle shell, a bare tree boughs and twigs: they differ.
     expect(winter).not.toBe(summer);
   });
 
@@ -185,7 +185,7 @@ describe('story characters and babies', () => {
       const outfit = storyOutfit(species).map((e) => e.kind);
       expect(outfit.length, species).toBeGreaterThanOrEqual(3);
       expect(story.slice(0, outfit.length)).toEqual(outfit);
-      // P9E: under the outfit they are dressed like anyone, the folk's color at the neck.
+      // Under the outfit they are dressed like anyone, the folk's color at the neck.
       for (const k of story.slice(outfit.length)) expect(['skirt', 'kerchief'], species).toContain(k);
     }
   });

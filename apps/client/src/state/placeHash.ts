@@ -1,4 +1,4 @@
-// P8G: an integer hash of a place (fixed point), well mixed in its low bits. The same place gives
+// An integer hash of a place (fixed point), well mixed in its low bits. The same place gives
 // the same number on every screen, so looks and small wanders chosen from it agree between the two
 // players and never touch the sim.
 

@@ -1,6 +1,6 @@
 import type { ChronicleTemplate, GuideDef } from './types';
 
-// The first days guide (C5H; docs/build/cycle-05h-first-days.md), reworked in P8
+// The first days guide (docs/build/cycle-05h-first-days.md), reworked in P8
 // (docs/build/cycle-p8-first-hour.md). A County surveyor writes one welcome letter, then leaves each
 // player a short list: five small things for the Ledger (the working town) and five for the Hearth
 // (the part folk write home about), plus one to do together. Tasks tick in any order, the hour their

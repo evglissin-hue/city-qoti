@@ -28,12 +28,12 @@ describe('residents', () => {
         expect(g.getAttribute('rig').count, sp).toBe(g.getAttribute('position').count);
         expect(g.boundingBox!.min.y, sp).toBeGreaterThanOrEqual(-0.001);
       }
-      // P4F: smooth bodies with legs, hands and faces. P11A: the finer figure, by the cycle's caps
+      // Smooth bodies with legs, hands and faces. The finer figure, by the cycle's caps
       // (measured: full 1,264 to 1,344, simple 182 or 186 with long hair).
       expect(tris(full), sp).toBeLessThanOrEqual(1400);
       expect(tris(simple), sp).toBeLessThanOrEqual(200);
       expect(tris(dot), sp).toBeLessThanOrEqual(16);
-      // P9E: a person stands 0.27 of a tile to the crown, as the folk always did to theirs (doors,
+      // A person stands 0.27 of a tile to the crown, as the folk always did to theirs (doors,
       // benches and props keep their fit); a thick head of hair adds a little.
       expect(full.boundingBox!.max.y, sp).toBeGreaterThan(0.265);
       expect(full.boundingBox!.max.y, sp).toBeLessThan(0.285);
@@ -73,7 +73,7 @@ describe('residents', () => {
       expect(kinds).toEqual(expect.arrayContaining(['apron', 'hat:baker']));
       expect(kinds).not.toContain('overalls');
     }
-    // Story characters keep their signature outfit. P9E: under it they are dressed like anyone
+    // Story characters keep their signature outfit. Under it they are dressed like anyone
     // (a skirt for some), with their folk's color at the neck.
     for (let i = 0; i < 40; i++) {
       const story = residentLook({ species: 'mouse', look: i, story: true });
@@ -136,7 +136,7 @@ describe('construction and runtime detail', () => {
     expect(kit.anchors!({ ...base, params: { chimney: false } }).smoke).toHaveLength(0);
     expect(kit.anchors!({ ...base, params: { chimney: true } }).smoke!.length).toBeGreaterThan(0);
     expect(kit.anchors!({ ...base, params: { sign: 'Rose Cottage' } }).sign).toBeDefined();
-    // R1.0: the bakery def left content (its kit stays as the baker's look), so it is not looped here.
+    // The bakery def left content (its kit stays as the baker's look), so it is not looped here.
     for (const id of ['market-stall', 'storehouse', 'town-hall']) {
       const d = content.buildingById.get(id)!;
       const a = kitById.get(id)!.anchors!({ size: d.size, entrance: d.entrance, params: { sign: 'Hello' } });

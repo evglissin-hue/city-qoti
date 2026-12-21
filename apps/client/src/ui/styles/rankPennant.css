@@ -1,0 +1,46 @@
+/* The top bar's rank pennant */
+
+.stat-chip.rank {
+  cursor: pointer;
+  gap: 5px;
+  font-family: 'Alegreya', Georgia, serif;
+}
+
+.stat-chip.rank .glyph {
+  color: var(--rose);
+}
+
+.stat-chip.rank .pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.stat-chip.rank .pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.1px solid var(--ink-line);
+  background: var(--paper-deep);
+}
+
+.stat-chip.rank .pips i.on {
+  background: var(--sage);
+}
+
+.stat-chip.rank .pips i.on.lane-ledger {
+  background: var(--ochre);
+}
+
+.stat-chip.rank .pips i.on.lane-shared {
+  background: var(--river);
+}
+
+.stat-chip.rank.ready {
+  border-color: var(--brass-deep);
+  background: linear-gradient(180deg, var(--straw-95), var(--straw-88));
+  animation: claim-glow 2.4s ease-in-out infinite;
+}
+
+.stat-chip.rank.open {
+  border-color: var(--ink-line);
+}

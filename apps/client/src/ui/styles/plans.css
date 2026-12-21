@@ -1,0 +1,169 @@
+/* Plans */
+
+.sketch-start {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sketch-start p {
+  margin: 0;
+}
+
+.sketch-start button,
+.sketch-card button[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.sketch-card {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--blueprint);
+  background:
+    linear-gradient(color-mix(in srgb, var(--blue-46) 7%, transparent) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(90deg, color-mix(in srgb, var(--blue-46) 7%, transparent) 1px, transparent 1px) 0 0 / 14px
+      14px,
+    color-mix(in srgb, var(--stone-94) 85%, transparent);
+}
+
+.sketch-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0;
+  color: var(--blueprint);
+}
+
+.sketch-title .muted {
+  color: var(--ink-soft);
+}
+
+ul.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+li.plan {
+  padding: 7px 10px 8px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--blue-46) 40%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 80%, transparent);
+}
+
+li.plan.new {
+  border-color: var(--blueprint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue-46) 12%, transparent);
+}
+
+li.plan.focused {
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--stone-94) 95%, transparent),
+    color-mix(in srgb, var(--umber-98) 90%, transparent)
+  );
+}
+
+li.plan header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+li.plan h4 {
+  margin: 0;
+  flex: 1;
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-base);
+}
+
+.new-chip {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--umber-98);
+  background: var(--blueprint);
+}
+
+.plan-meta {
+  margin: 1px 0 3px;
+}
+
+.unseen {
+  font-style: italic;
+  color: var(--blueprint);
+}
+
+.plan-summary {
+  margin: 0 0 4px;
+  font-family: 'Alegreya', Georgia, serif;
+  font-style: italic;
+}
+
+ul.comments {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: var(--text-md);
+}
+
+ul.comments li {
+  max-width: 88%;
+  padding: 3px 9px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--paper-light);
+  border: 1.2px solid var(--line);
+}
+
+ul.comments li.mine {
+  justify-self: end;
+  border-radius: 10px 10px 3px 10px;
+  background: color-mix(in srgb, var(--stone-94) 95%, transparent);
+}
+
+.comment-form {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.comment-form input {
+  padding: 3px 9px;
+  font-size: var(--text-md);
+}
+
+.comment-form button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+li.plan .row-actions .small-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+li.plan.settled {
+  border-style: dashed;
+  opacity: 0.8;
+}
+
+li.plan.settled p {
+  margin: 0;
+}

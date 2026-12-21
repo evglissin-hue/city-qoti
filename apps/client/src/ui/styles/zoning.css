@@ -1,0 +1,94 @@
+/* Zoning */
+
+.zone-picker {
+  width: max-content;
+}
+
+.zone-cards {
+  flex-wrap: nowrap;
+  max-height: none;
+}
+
+.zone-picker .card.zone-card {
+  width: auto;
+  min-width: 118px;
+  padding: 4px 10px 4px 4px;
+}
+
+.zone-line {
+  margin: 0 2px;
+  font-size: var(--text-md);
+  max-width: 640px;
+}
+
+.zone-swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink-line);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      transparent 0 5px,
+      color-mix(in srgb, var(--stone-100) 22%, transparent) 5px 7px
+    ),
+    color-mix(in srgb, var(--zone) 70%, var(--umber-98));
+  color: var(--ink-line);
+}
+
+.zone-swatch svg {
+  width: 34px;
+  height: 27px;
+  fill: color-mix(in srgb, var(--umber-98) 85%, transparent);
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+
+.zone-swatch .lot-road {
+  stroke: var(--gold-47);
+  stroke-width: 3;
+  stroke-dasharray: 3 2;
+}
+
+.zone-swatch.unzone {
+  background: repeating-linear-gradient(135deg, var(--paper-light) 0 5px, var(--paper-deep) 5px 10px);
+}
+
+.zone-blurb {
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.zone-card.locked {
+  opacity: 0.62;
+}
+
+.zone-locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-md);
+  font-style: italic;
+}
+
+.sketch-bar {
+  gap: 8px;
+  font-size: var(--text-md);
+  border-color: var(--blueprint);
+  border-style: dashed;
+  background:
+    linear-gradient(color-mix(in srgb, var(--blue-46) 6%, transparent) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, color-mix(in srgb, var(--blue-46) 6%, transparent) 1px, transparent 1px) 0 0 / 12px
+      12px,
+    var(--paper-light);
+  color: var(--blueprint);
+}
+
+.sketch-bar > span {
+  color: var(--ink);
+}

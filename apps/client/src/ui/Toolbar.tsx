@@ -26,7 +26,7 @@ import { LedgerPicker } from './Picker';
 import { TreePicker } from './TreePicker';
 import { BuildCard, CostLine, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
-import { bookMark } from './bookMarks';
+import { doorMark, markBookSeen } from './bookMarks';
 import { BOOK_BLURB, markBookOpened, shelfFor } from './shelf';
 import { booksFor, toggleBook, type PanelDef } from './panels';
 import { barSlots, slotBand, type BarSlot } from './toolGroups';
@@ -40,11 +40,11 @@ export function Toolbar({ session }: { session: Session }) {
   const mode = m.settings.value.mode;
   const active = manager?.active.value ?? 'inspect';
   const overlay = session.ui.overlay.value;
-  // I2 (C4E): the village overlays wait for the Village rank.
+  // The village overlays wait for the Village rank.
   const village = (m.charter.value?.rank ?? m.town.value?.rank ?? 'hamlet') !== 'hamlet';
   const lensOverlays =
     mode === 'standard' ? overlays.filter((o) => o.lens === lens && (village || !o.village)) : [];
-  // P4D: no overlay unless asked; the Ledger opens on the plain valley.
+  // No overlay unless asked; the Ledger opens on the plain valley.
   const shown = overlay !== 'off' && lensOverlays.some((o) => o.id === overlay) ? overlay : null;
   // A tool may show its own overlay while it is out (the farm's reach, where clay lies).
   const out = manager?.tool(active);
@@ -53,12 +53,12 @@ export function Toolbar({ session }: { session: Session }) {
   useEffect(() => {
     session.render?.setOverlay(own ?? (shown === 'town' ? `town:${lens}` : shown));
   }, [shown, own, lens]);
-  // P4D: a tool that belongs to the other lens is put away on a lens switch, and its overlay with it.
+  // A tool that belongs to the other lens is put away on a lens switch, and its overlay with it.
   useEffect(() => {
     const t = manager?.tool(manager.active.value);
     if (t && t.id !== 'inspect' && t.lane !== 'shared' && t.lane !== lens) manager?.putAway();
   }, [lens]);
-  // P2-D: the Ledger marks sites waiting for materials or builders without the Status overlay.
+  // The Ledger marks sites waiting for materials or builders without the Status overlay.
   useEffect(() => {
     session.render?.setSiteMarkers?.(lens === 'ledger');
   }, [lens]);
@@ -74,7 +74,7 @@ export function Toolbar({ session }: { session: Session }) {
   const current = manager.tool(active);
   const accent = lenses.find((l) => l.id === lens)?.accent ?? '#888';
   const books = shelfFor(session, lens, mode);
-  // P3B: the group whose tool is out shows its kinds on a small shelf over the bar.
+  // The group whose tool is out shows its kinds on a small shelf over the bar.
   const openGroup = slots.find(
     (s): s is Extract<BarSlot, { kind: 'group' }> =>
       s.kind === 'group' && s.members.some((x) => x.tool.id === active),
@@ -176,7 +176,7 @@ export function Toolbar({ session }: { session: Session }) {
  * Closes a popover on Escape or a press outside the element matching `inside`, and returns the way
  * to close it from within. The listener asks whether the popover is open now, not when it was
  * attached: Preact removes it only after the next paint, and a quick Escape after a book was picked
- * from the shelf must reach the book, not a shelf that is already shut (P3B, CI).
+ * from the shelf must reach the book, not a shelf that is already shut (CI).
  */
 function useDismiss(open: boolean, close: () => void, inside: string): () => void {
   const live = useRef(open);
@@ -217,7 +217,7 @@ function ToolButton({
 }) {
   const manager = session.tools!;
   const lens = session.ui.lens.value;
-  // R1C: in a standard Ledger the Build button opens the picker on the Zones shelf (the zone tool
+  // In a standard Ledger the Build button opens the picker on the Zones shelf (the zone tool
   // has no button of its own), so it reads as chosen while a brush is out.
   const zoning =
     tool.id === 'building' && lens === 'ledger' && session.mirror.settings.value.mode === 'standard';
@@ -326,8 +326,9 @@ function KindShelf({
 }
 
 /**
- * P3B: one named Books button. P8C: its shelf is a small grid of tiles, the lens's own books first and
- * the town's shared ones in a row of their own, and a book turns up once it has something in it.
+ * One named Books button. Its shelf is a small grid of doors, the lens's own books first and the
+ * town's shared ones in a row of their own; a book turns up once it has something in it, and books
+ * that are one idea share a door (shelf.ts, `BOOK_GROUPS`). The dot counts only what is new.
  */
 function BooksShelf({ session, books }: { session: Session; books: PanelDef[] }) {
   const [open, setOpen] = useState(false);
@@ -337,12 +338,16 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
   // A book opened by its key from off the shelf still names itself on the button.
   const reading = booksFor(lens, session.mirror.settings.value.mode).find((b) => b.id === panel);
   void session.ui.lettersRead.value;
-  void session.mirror.hamletRevision.value;
-  // Opening a book once is what takes its "new" mark away, by shelf or by key.
+  // Wishes and patterns come and go with this one.
+  const revision = session.mirror.hamletRevision.value;
+  // Opening a book once is what takes its "new" mark away, by shelf or by key; what arrives while
+  // it is open is seen as it comes.
   useEffect(() => {
-    if (panel) markBookOpened(session, panel);
-  }, [panel]);
-  const marks = new Map(books.map((b) => [b.id, bookMark(session, b.id)] as const));
+    if (!panel) return;
+    markBookOpened(session, panel);
+    markBookSeen(session, panel);
+  }, [panel, revision]);
+  const marks = new Map(books.map((b) => [b.id, doorMark(session, b.id)] as const));
   const waiting = [...marks.values()].reduce((n, x) => n + (x?.count ?? 0), 0);
   const own = books.filter((b) => b.lens !== 'shared');
   const town = books.filter((b) => b.lens === 'shared');
@@ -405,7 +410,7 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
   );
 }
 
-/** P3B: the view, undo and the camera, in a small cluster of their own under the map. */
+/** The view, undo and the camera, in a small cluster of their own under the map. */
 function ViewCorner({
   session,
   options,
@@ -608,7 +613,7 @@ function DecorPicker({
   session: Session;
   tool: Tool;
   linear: boolean;
-  /** P3B: the group's kinds (Pieces, Fences, Dress up) lead the picker's head row. */
+  /** The group's kinds (Pieces, Fences, Dress up) lead the picker's head row. */
   kinds?: JSX.Element | null | undefined;
 }) {
   const m = session.mirror;
@@ -620,7 +625,7 @@ function DecorPicker({
   const showing =
     group && groups.includes(group) ? group : selected ? choiceGroup(selected) : (groups[0] ?? null);
   const choices = showing ? all.filter((c) => choiceGroup(c) === showing) : all;
-  // P5H: hovering (or focusing) a locked piece says how it is earned, in one line over the shelf.
+  // Hovering (or focusing) a locked piece says how it is earned, in one line over the shelf.
   const [hovered, setHovered] = useState<string | null>(null);
   const earning = choices.find((c) => c.locked && c.def.id === hovered);
   return (
@@ -715,11 +720,11 @@ function FieldHint({ session, kinds }: { session: Session; kinds?: JSX.Element |
   );
 }
 
-/** I2 (C4F): while sketching, a ribbon over the toolbar says so and offers to finish. */
+/** While sketching, a ribbon over the toolbar says so and offers to finish. */
 function SketchBar({ session }: { session: Session }) {
   const sketch = session.ui.sketch.value!;
   const n = sketch.items.length;
-  // R1C: editing a plan in place says so, and its button goes to the card's Save changes.
+  // Editing a plan in place says so, and its button goes to the card's Save changes.
   const editing = sketch.basedOn !== null;
   return (
     <div class="variants panel sketch-bar" data-testid="sketch-bar">

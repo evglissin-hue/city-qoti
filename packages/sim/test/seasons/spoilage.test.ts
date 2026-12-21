@@ -1,4 +1,4 @@
-// C5A: spoilage without per-batch ages (docs/spec/13-ledger.md, Goods): a glut shrinks over a few
+// Spoilage without per-batch ages (docs/spec/13-ledger.md, Goods): a glut shrinks over a few
 // nights, storehouses keep it better, and a town that eats what it makes loses nothing.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

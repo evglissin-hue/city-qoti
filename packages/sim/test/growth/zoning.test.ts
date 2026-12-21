@@ -1,4 +1,4 @@
-// C4B zoning: lots cut along road frontage (docs/spec/13-ledger.md, Zoning and growth). Tests run
+// Zoning: lots cut along road frontage (docs/spec/13-ledger.md, Zoning and growth). Tests run
 // the zoning pass directly on the village fixture, so no other system moves anything.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

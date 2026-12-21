@@ -17,3 +17,12 @@ bench-report.json
 .claude/worktrees/
 # Stray output from tools run inside a worktree root.
 .claude/docs/
+# Screenshots go on the pull request or in a CI artifact, not in the tree
+# (docs/build/screenshots/README.md; test/repo-images.test.ts holds the budget).
+/shots/
+docs/build/screenshots/*
+!docs/build/screenshots/*.md
+!docs/build/screenshots/*.txt
+!docs/build/screenshots/v0-*.jpg
+!docs/build/screenshots/v1x-compare-*.jpg
+!docs/build/screenshots/c4e-village-town.png

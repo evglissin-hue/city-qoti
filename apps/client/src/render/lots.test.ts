@@ -1,4 +1,4 @@
-// V3.0: lotsFor, the one shape the long view draws rows, gardens, corners and storeys from.
+// lotsFor, the one shape the long view draws rows, gardens, corners and storeys from.
 import { describe, expect, it } from 'vitest';
 import type { BuildingView, LotView } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';

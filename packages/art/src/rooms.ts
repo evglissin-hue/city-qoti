@@ -1,4 +1,4 @@
-// V2A: the little rooms behind lit windows (docs/spec/17-presentation.md, Night as the signature).
+// The little rooms behind lit windows (docs/spec/17-presentation.md, Night as the signature).
 // Eight rooms painted in code (P46: no image assets) into the pattern array's room layers
 // (`ROOM_LAYER` to `ROOM_LAYER + ROOM_LAYERS - 1`, surface.ts). The kit shader's glass looks into a
 // box room by parallax (materials.ts, `qKitRoom`) and reads every face from one layer with one fetch:

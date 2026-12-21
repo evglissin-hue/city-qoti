@@ -1,0 +1,100 @@
+/* The rank-up card */
+
+.rank-card {
+  position: relative;
+  width: min(460px, 92vw);
+  padding: 46px 30px 22px;
+  text-align: center;
+  background: var(--grain);
+  border: 2px solid var(--ink-line);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--clay-13) 35%, transparent);
+  animation: letter-in 360ms ease-out;
+}
+
+.rank-card h2 {
+  margin: 2px 0 6px;
+  font-size: var(--text-2xl);
+}
+
+.rank-card .charter-unlocks {
+  justify-content: center;
+}
+
+.rank-card .actions {
+  display: flex;
+  justify-content: center;
+}
+
+.chapter-card {
+  width: min(520px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.chapter-card h2,
+.chapter-card .kicker,
+.chapter-card .proclamation {
+  text-align: center;
+}
+
+.chapter-head {
+  margin: 12px 0 4px;
+}
+
+.chapter-story {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.chapter-story li {
+  margin: 2px 0;
+}
+
+.chapter-quote {
+  margin: 6px 0 0;
+  font-style: italic;
+}
+
+.chapter-card .actions {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.rank-card .actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bunting {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 6px;
+  width: calc(100% - 20px);
+  height: 40px;
+}
+
+.bunting .flag {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: flag-sway 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes flag-sway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+:root.reduced-motion .bunting .flag,
+:root.reduced-motion button.claim.ready,
+:root.reduced-motion .stat-chip.rank.ready {
+  animation: none;
+}

@@ -1,5 +1,5 @@
-// V1.0: what each face of a kit is made of. `ShapeBuilder.surface(id)` writes the id per vertex into
-// a `surface` attribute; the kit material (V1A) reads it to pick a layer of the pattern texture
+// What each face of a kit is made of. `ShapeBuilder.surface(id)` writes the id per vertex into
+// a `surface` attribute; the kit material reads it to pick a layer of the pattern texture
 // array (patterns.ts) and the way to lay it on the face. Ids follow the V0 concept viewer
 // (docs/concepts/v0-look/index.html, `M`) and are append-only: they show up in every kit, the
 // gallery's screenshots and tests, so never renumber, reuse or remove one. A geometry without the
@@ -26,7 +26,7 @@ export const SURFACE = {
   field: 16,
   flags: 17,
   flowers: 18,
-  // V2.0: appended for V2C (props, carts and residents). 19 is the noise layer's index in the
+  // Appended for V2C (props, carts and residents). 19 is the noise layer's index in the
   // pattern array (a layer, not a surface), so these start at 20: a surface id is its layer.
   woodGrain: 20,
   paintedWood: 21,
@@ -43,12 +43,12 @@ export const NOISE_LAYER = 19;
 /** World size of one tile of the noise layer. */
 export const NOISE_SCALE = 64;
 /**
- * V2.0: the layers a surface id indexes, the noise layer's slot included (ids 0 to 18, the noise
+ * The layers a surface id indexes, the noise layer's slot included (ids 0 to 18, the noise
  * layer 19, ids 20 to 24). The surface table's uniforms in the kit material have this many rows.
  */
 export const SURFACE_LAYERS = 25;
 /**
- * V2.0: the first of the room layers behind lit windows (V2A, `17-presentation.md`, Rooms behind
+ * The first of the room layers behind lit windows (`17-presentation.md`, Rooms behind
  * the windows): eight little rooms a pane shows by parallax, picked by the building's seed. They
  * follow the surface layers, so no shader index that reads a layer by number moves.
  */
@@ -97,7 +97,7 @@ const row = (
 /**
  * The surface table, indexed by id. Values from the concept viewer (`MATP`); glass and water carry
  * no pattern (the material gives them a sky fresnel and a sun glint), and flowers take their color
- * from the layer itself (its alpha is the mask). V2.0: index 19 is the noise layer's slot and holds
+ * from the layer itself (its alpha is the mask). Index 19 is the noise layer's slot and holds
  * no row (`undefined`); the V2 surfaces follow it (V2C's values).
  */
 export const SURFACES: readonly (SurfaceDef | undefined)[] = [
@@ -121,7 +121,7 @@ export const SURFACES: readonly (SurfaceDef | undefined)[] = [
   row('flags', 'top', 1.68, 1),
   row('flowers', 'top', 0.5, 0),
   undefined,
-  // V2C: props, carts and residents. Small pieces, so small pattern tiles, and strengths low
+  // Props, carts and residents. Small pieces, so small pattern tiles, and strengths low
   // enough that a cart still reads as a painted toy.
   row('woodGrain', 'facade', 0.6, 0.6),
   row('paintedWood', 'facade', 0.8, 0.5, { token: 'wood', mix: 0.75 }),

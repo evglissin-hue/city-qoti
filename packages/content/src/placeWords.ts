@@ -1,6 +1,6 @@
 import type { PlaceWords } from './types';
 
-// R2A: the words for place names and for what a place still wants (docs/spec/19-evenings.md, Places).
+// The words for place names and for what a place still wants (docs/spec/19-evenings.md, Places).
 // Names read like the Chronicle's places: what stands there and the family nearest it. Wants are lower
 // case clauses with no final period; the place card adds the punctuation.
 export const placeWords: PlaceWords = {

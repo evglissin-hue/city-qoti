@@ -1,4 +1,4 @@
-// P12G: a place calls a trade, in words (docs/build/cycle-p12-one-valley.md, P12G, "Clear to the
+// A place calls a trade, in words (docs/build/cycle-p12-one-valley.md, P12G, "Clear to the
 // player" 3). Before: a free lot near a calling place, and the place's card, say "Calls: a cider
 // maker" (the sim's DemandView.calls, so a place never calls what the town has no use for). After: the
 // business's card says "By the Orchard Path, which suits it.", read from state while the lot is still

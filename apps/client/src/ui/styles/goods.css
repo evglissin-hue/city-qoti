@@ -1,0 +1,152 @@
+/* Goods: a small painted mark in the good's own color. --good is the flat fill; the outline
+   is a darker ink of the same hue and the one lighter touch a pale tint of it, both mixed from
+   --good unless a good names its own. --good-2 is a second local color for the few marks that need
+   one (a leaf, a flame). All of them read on the paper by day and by lamplight. */
+
+.good-bread {
+  --good: var(--good-bread);
+}
+.good-brick {
+  --good: var(--good-brick);
+}
+.good-butter {
+  --good: var(--good-butter);
+}
+.good-candles {
+  --good: var(--good-candles);
+  --good-ink: var(--good-candles-ink);
+  --good-2: var(--gold-72);
+}
+.good-cheese {
+  --good: var(--good-cheese);
+}
+.good-cider {
+  --good: var(--good-cider);
+}
+.good-cloth {
+  --good: var(--good-cloth);
+}
+.good-coats {
+  --good: var(--good-coats);
+}
+.good-cordial {
+  --good: var(--good-cordial);
+}
+.good-family-wares {
+  --good: var(--good-family-wares);
+}
+.good-firewood {
+  --good: var(--good-firewood);
+}
+.good-fish {
+  --good: var(--good-fish);
+}
+.good-fruit {
+  --good: var(--good-fruit);
+  --good-2: var(--moss-65-2);
+}
+.good-furniture {
+  --good: var(--good-furniture);
+}
+.good-grain {
+  --good: var(--good-grain);
+}
+.good-honey {
+  --good: var(--good-honey);
+}
+.good-jam {
+  --good: var(--good-jam);
+}
+.good-mead {
+  --good: var(--good-mead);
+}
+.good-pies {
+  --good: var(--good-pies);
+}
+.good-smoked-fish {
+  --good: var(--good-smoked-fish);
+}
+.good-soap {
+  --good: var(--good-soap);
+  --good-ink: var(--good-soap-ink);
+}
+.good-stone {
+  --good: var(--good-stone);
+  --good-ink: var(--good-stone-ink);
+}
+.good-timber {
+  --good: var(--good-timber);
+}
+.good-toys {
+  --good: var(--good-toys);
+}
+.good-vegetables {
+  --good: var(--good-vegetables);
+  --good-2: var(--moss-65-2);
+}
+.good-wool {
+  --good: var(--good-wool);
+  --good-ink: var(--good-wool-ink);
+}
+
+.good-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  vertical-align: -0.42em;
+}
+
+.good-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  --ink-of-good: var(--good-ink, color-mix(in srgb, var(--good, var(--tan-70)) 40%, var(--clay-13)));
+  --pale-of-good: var(--good-hi, color-mix(in srgb, var(--good, var(--tan-70)) 35%, var(--umber-98)));
+}
+
+.good-icon .gf {
+  fill: var(--good, var(--tan-70));
+  stroke: var(--ink-of-good);
+}
+.good-icon .gp {
+  fill: var(--pale-of-good);
+  stroke: var(--ink-of-good);
+}
+.good-icon .ga {
+  fill: var(--good-2, var(--pale-of-good));
+  stroke: var(--ink-of-good);
+}
+.good-icon .gh {
+  fill: var(--pale-of-good);
+}
+.good-icon .gd {
+  fill: var(--ink-of-good);
+}
+.good-icon .gl {
+  stroke: var(--ink-of-good);
+}
+.good-icon .gk {
+  stroke: var(--pale-of-good);
+}
+
+/* The big one heads a good's own card: the same mark on a round of light paper. */
+.good-icon.big {
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.3rem;
+  border: 1.5px solid color-mix(in srgb, var(--good, var(--stone-82)) 55%, var(--line));
+  border-radius: 50%;
+  background: var(--paper-light);
+  box-sizing: border-box;
+}
+
+.good-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 6px;
+  white-space: nowrap;
+}

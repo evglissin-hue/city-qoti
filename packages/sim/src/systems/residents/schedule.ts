@@ -87,7 +87,7 @@ function keepsLongHours(state: WorldState, r: Resident): boolean {
   if (long === undefined) {
     const job = findById(state.buildings, r.jobId);
     const role = job ? content.buildingById.get(job.def)?.jobs?.role : undefined;
-    // R2 (R2B): a cart shed's carter keeps the porters' hours, to BUILD_HOURS[1].
+    // A cart shed's carter keeps the porters' hours, to BUILD_HOURS[1].
     long =
       role === 'builder' ||
       role === 'porter' ||
@@ -131,7 +131,7 @@ export function think(state: WorldState, ctx: TickCtx, rng: Rng, r: Resident): v
   const homeDoor = doorOf(state, h.homeId);
   if (homeDoor < 0) return; // Homeless for the moment: the upkeep pass rehouses them.
   const t = state.tick;
-  // I3 (C5.0): the festival evening, the bell, Watch duty, storms and skating come first. R2 (R2A):
+  // The festival evening, the bell, Watch duty, storms and skating come first. R2:
   // on the round, rain and the ice are the plan's to weigh.
   const window = roundWindow(state, r, hasWork(state, r));
   if (window === 'evening')
@@ -152,7 +152,7 @@ export function think(state: WorldState, ctx: TickCtx, rng: Rng, r: Resident): v
     shop(state, ctx, r, h, homeDoor);
     return;
   }
-  // P3A: an empty larder is fetched for before bed and at dawn, whatever the round planned. A
+  // An empty larder is fetched for before bed and at dawn, whatever the round planned. A
   // worker on their own, home from work at 17:00 with an Early Bird's bedtime, had the round's
   // errand planned for after it and went without for six days with the granary full (willow).
   // The dawn errand does not wait for the resident's hour turn: a shelf an hour's walk off, left for
@@ -230,7 +230,7 @@ function followOverride(
     }
     case 'leisure':
       if (r.activity.kind === 'leisure' && r.activity.tile === o.tile) {
-        // R2 (R2A): a festival guest on the site has the festival on their round.
+        // A festival guest on the site has the festival on their round.
         if (!r.move && r.tile === o.tile && state.festival.live && atFestival(state, r))
           noteFestival(state, r);
         return true;
@@ -424,7 +424,7 @@ function chooseOuting(
   }
   if (r.stage === 'child') {
     if (rng.chance(block === Block.evening ? 0.55 : 0.7)) {
-      // R2 (R2A): a swing or see-saw near home, one time in two (drawn from the round's stream, so
+      // A swing or see-saw near home, one time in two (drawn from the round's stream, so
       // the evening never reshuffles the `residents` stream that arrivals draw from).
       const swing = playPlaceNear(state, homeDoor);
       const tile = swing >= 0 && ctx.rng('round').chance(0.5) ? swing : choosePlay(state, rng, r);
@@ -463,7 +463,7 @@ function chooseOuting(
 }
 
 /**
- * R2 (R2A): the round (docs/spec/19-evenings.md, The round). Plans at the resident's own minute, then
+ * The round (docs/spec/19-evenings.md, The round). Plans at the resident's own minute, then
  * walks to each stop the pleasant way, takes a seat or standing room (round.ts arriveAt), stays an
  * hour, and goes on to the next or home. Returns false to leave the resident to the day table (an
  * afternoon before its round is planned, or after it is over).
@@ -562,7 +562,7 @@ function followRound(
 }
 
 /**
- * R2 (R2A): the evening's shopping as built: when the pantry runs low and nobody in the household is
+ * The evening's shopping as built: when the pantry runs low and nobody in the household is
  * out for it, a grown-up between stops (waiting for their hour, or with the round done) goes.
  */
 function shopIfLow(state: WorldState, r: Resident, h: Household): boolean {

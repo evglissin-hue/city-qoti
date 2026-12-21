@@ -1,4 +1,4 @@
-// R2D: the evening street brush marks road tiles only, and Shift gives them back.
+// The evening street brush marks road tiles only, and Shift gives them back.
 import { doorFront, Flags, MAP_SIZE, type BuildingView, type Command } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';

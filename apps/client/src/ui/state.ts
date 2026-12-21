@@ -15,6 +15,7 @@ import type {
   ShowResultView,
 } from '@qoti/sim';
 import type { Selection } from '../input/context';
+import type { NewsEntry } from './whatsNew';
 
 export interface Toast {
   id: number;
@@ -34,15 +35,14 @@ export interface Letter {
   text: string;
   at?: [number, number];
   tick: number;
-  /** P5H: a decor piece the line is about (a 'shelf' line picks it up in the Decor tool). */
+  /** A decor piece the line is about (a 'shelf' line picks it up in the Decor tool). */
   piece?: string;
 }
 
-/** R1C: the Purse book's three tabs. */
+/** The Purse book's three tabs. */
 export type PurseTab = 'budget' | 'taxes' | 'loans';
 
-// I2 (C4F)
-/** R1C: the Balances book's two tabs. */
+/** The Balances book's two tabs. */
 export type BalancesTab = 'trade' | 'families' | 'neighbors';
 
 /** A plan being sketched: commands the tools would have sent, kept here until proposed. */
@@ -52,11 +52,11 @@ export interface Sketch {
   basedOn: number | null;
 }
 
-/** I3 (C5F): the almanac page on the desk: the card that opens a season or the report closing it. */
+/** The almanac page on the desk: the card that opens a season or the report closing it. */
 export type Almanac =
   { kind: 'card'; view: SeasonCardView } | { kind: 'report'; view: SeasonReportView; page: 0 | 1 };
 
-/** I3 (C5F): the festival planner's working copy. */
+/** The festival planner's working copy. */
 export interface FestivalDraft {
   site: { rect: [number, number, number, number] } | { pattern: string; anchor: number } | null;
   menu: [good: string, qty: number][];
@@ -79,7 +79,8 @@ export function createUiState() {
     /** Partner cursors in world tiles, by seat, for name labels and off-screen arrows. */
     cursors: signal<Map<number, { x: number; z: number; tool?: string }>>(new Map()),
     settingsOpen: signal(false),
-    // I1 (C3E)
+    /** The slip for a note to the builders (F8, or the menu). */
+    builderNoteOpen: signal(false),
     /** The open book panel (wishes, patterns, chronicle, achievements, reports); one at a time. */
     panel: signal<string | null>(null),
     /** The Pattern Book page on display (a pattern id), or null for the contents. */
@@ -101,16 +102,16 @@ export function createUiState() {
     /** Alert keys the player waved away. */
     dismissed: signal<ReadonlySet<string>>(new Set()),
     alertsOpen: signal(true),
-    // I2 (C4F)
     /** The good whose price history the Balances book draws large. */
     marketGood: signal<string | null>(null),
-    // R1C
     balancesTab: signal<BalancesTab>('trade'),
     purseTab: signal<PurseTab>('budget'),
     /** The family whose row the Balances book holds open (the top bar's chips set it). */
     balancesFamily: signal<GoodFamily | null>(null),
     /** The story letter on the desk, while it is open. */
     storyLetter: signal<LetterView | null>(null),
+    /** What is new since this browser last played (ui/whatsNew.ts), while it waits or is open. */
+    whatsNew: signal<readonly NewsEntry[] | null>(null),
     /** Story letters already opened this visit (arc and step), so the feed stops waving them. */
     lettersRead: signal<ReadonlySet<string>>(new Set()),
     /** The plan being sketched (tools add to it instead of building), or null. */
@@ -123,29 +124,28 @@ export function createUiState() {
     asking: signal(false),
     requestsOpen: signal(true),
     minimapOpen: signal(true),
-    /** P7I: the finish card of a Village project, while it is open. */
+    /** The finish card of a Village project, while it is open. */
     projectCard: signal<FinishedProjectView | null>(null),
     /** The rank-up moment, while it is on screen. */
     rankUp: signal<{ rank: RankId; text: string } | null>(null),
-    /** P1: the Village chapter card, while it is open. */
+    /** The Village chapter card, while it is open. */
     chapter: signal(false),
-    // I3 (C5F)
     /** The season card or the season report on the desk, while it is open. */
     almanac: signal<Almanac | null>(null),
     /** The raid's result card, while it is open. */
     raidCard: signal<RaidResultView | null>(null),
     /** The festival's result card, while it is open. */
     festivalCard: signal<FestivalResultView | null>(null),
-    /** P7J: the County Show's results card, while it is open. */
+    /** The County Show's results card, while it is open. */
     showCard: signal<ShowResultView | null>(null),
-    /** R2D: the evening edition card, while it is open. */
+    /** The evening edition card, while it is open. */
     edition: signal<EveningView | null>(null),
     /**
-     * P4B: post that arrived by itself and waits in the corner pile, by card panel id. A piece is
+     * Post that arrived by itself and waits in the corner pile, by card panel id. A piece is
      * quiet while the card's current piece is the one marked here (ui/cards.ts).
      */
     quiet: signal<ReadonlyMap<string, unknown>>(new Map()),
-    /** P4B: season pages behind the one on the desk; each goes back to the pile in turn. */
+    /** Season pages behind the one on the desk; each goes back to the pile in turn. */
     almanacQueue: signal<Almanac[]>([]),
     /** A quiet note while a together moment is on, or null. */
     together: signal<string | null>(null),
@@ -159,7 +159,7 @@ export function createUiState() {
     postureDraft: signal<[number, number][] | null>(null),
     /** Chronicle snapshots this device has fetched or taken: entry id to an object URL. */
     snapshots: signal<ReadonlyMap<number, string>>(new Map()),
-    /** V4C: a tea break is under way (the camera wanders); the interface may step back while it is. */
+    /** A tea break is under way (the camera wanders); the interface may step back while it is. */
     teaBreak: signal(false),
   };
 }

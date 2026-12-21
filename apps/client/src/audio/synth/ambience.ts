@@ -1,4 +1,4 @@
-// Ambience loops (C5G), synthesized after how each sound is made in the world:
+// Ambience loops, synthesized after how each sound is made in the world:
 // - the river: a brook's babble is thousands of small bubbles, each a sine that rises as it
 //   closes, over a soft bed of moving water;
 // - birds: four kinds of call (a warbler's tumbling song, a tit's two clear notes, a sparrow's
@@ -272,7 +272,7 @@ function owlCall(out: Float32Array, at: number, rand: Rand, f0: number, amp: num
   for (const [s, d, p0, p1, loud, vib] of notes) {
     const n = Math.floor(d * R);
     let phase = 0;
-    // P1 (player's ear): a living voice wanders a little in pitch; a steady one reads as a whistle.
+    // Player's ear: a living voice wanders a little in pitch; a steady one reads as a whistle.
     const wander = rand() * 2 * Math.PI;
     addAt(mine, Math.floor(s * R), n, (i) => {
       const x = i / n;
@@ -485,7 +485,7 @@ function birds(len: number, rand: Rand): Float32Array {
 }
 
 /**
- * Talkers (P4G): no pitch at all. Each of many voices is noise through two or three broad bands (a
+ * Talkers: no pitch at all. Each of many voices is noise through two or three broad bands (a
  * low, a middle and a high one, where speech keeps its energy), opened in syllable-sized bursts
  * with pauses between phrases, and every syllable picks its own bands again, so no voice holds a
  * note and no two share a wobble. Summed, it is the sound of people talking across a green, with

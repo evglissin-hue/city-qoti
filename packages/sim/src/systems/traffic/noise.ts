@@ -22,7 +22,7 @@ function tileNoise(state: WorldState, i: number): number {
   const road = state.map.road[i]!;
   if (!road) return 0;
   let n = roadNoise(road);
-  // R2 (R2B): no cart noise falls on an evening street, all day: the calm is the street's gain.
+  // No cart noise falls on an evening street, all day: the calm is the street's gain.
   if (state.map.traffic[i] && !(state.map.flags[i]! & Flags.evening))
     n += Math.min(TRAFFIC_NOISE_MAX, Math.floor(trafficFlow(state, i) / TRAFFIC_NOISE_FLOW));
   return n;

@@ -1,4 +1,4 @@
-// Winter wolves (C5D). docs/spec/14-challenge.md, Threat types. On a few winter nights (planned on
+// Winter wolves. docs/spec/14-challenge.md, Threat types. On a few winter nights (planned on
 // Winter day 1, systems/threats) wolves come down from the forest edge at 21:00, prowl toward the
 // most outlying farm with no fence, hedge, wall or lantern by it, and are back in the trees by
 // 05:00. Residents still outdoors on an unlit tile near them get a fright (-10 mood, never harm);

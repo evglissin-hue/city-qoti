@@ -1,15 +1,15 @@
-// Debug only (V1.0): the perf run behind `window.__qoti.perf()` and `apps/client/e2e/v1-perf.mjs`.
+// Debug only: the perf run behind `window.__qoti.perf()` and `tools/measure/perf.mjs`.
 // For each quality preset it drives the camera along a fixed path for a while (a pan, an orbit, a
 // zoom in and a zoom out, as keys and a trackpad would), then lets it rest while residents walk, and
 // reports average and 95th percentile frame and GPU times for the moving and the idle part. Run it
 // on a real laptop for timings; headless browsers draw in software, so only draws and triangles
 // mean anything there.
 //
-// V2.0: Settings, Measure this laptop (`measureLaptop` below, `ui/panels/Measure.tsx`) runs it on
+// Settings, Measure this laptop (`measureLaptop` below, `ui/panels/Measure.tsx`) runs it on
 // every preset in the valley on screen, then in the village and town showcases, and puts the valley
 // back as it was.
 //
-// V4.0: each row with a still-frame cache ends with a short still part, where every frame draws the
+// Each row with a still-frame cache ends with a short still part, where every frame draws the
 // still frame again: its cost is what each sample of V4A's refinement adds to a resting frame.
 import { lastPatternMs } from '@qoti/art';
 import type { PerfMachine } from '@qoti/protocol';
@@ -31,16 +31,16 @@ export interface PerfOptions {
   rest?: number;
   /** A name for the table's scene column. */
   scene?: string;
-  /** V2.0: seconds a preset settles before it is measured (default 1.5). */
+  /** Seconds a preset settles before it is measured (default 1.5). */
   settle?: number;
-  /** V2.0: stops the run at the next frame (it throws `PerfAborted`), the camera and preset back. */
+  /** Stops the run at the next frame (it throws `PerfAborted`), the camera and preset back. */
   signal?: AbortSignal;
-  /** V2.0: called as each preset starts, with its place in `presets`. */
+  /** Called as each preset starts, with its place in `presets`. */
   onPreset?: (quality: Quality, index: number) => void;
-  /** V2.0: the hour the light was pinned to, written on each row (the table then has an Hour column). */
+  /** The hour the light was pinned to, written on each row (the table then has an Hour column). */
   hour?: number;
   /**
-   * V4.0: seconds of the still part (default 3; 0 for none): every frame draws the still frame again,
+   * Seconds of the still part (default 3; 0 for none): every frame draws the still frame again,
    * on presets with the still-frame cache.
    */
   still?: number;
@@ -56,7 +56,7 @@ export interface PerfPart {
   gpuP95: number | null;
   draws: number;
   triangles: number;
-  /** V1D: drawn frames by mode, and sun shadow renders, in this part. V4: `sample` frames too. */
+  /** Drawn frames by mode, and sun shadow renders, in this part. `sample` frames too. */
   modes: { moving: number; still: number; idle: number; sample: number };
   shadowRenders: number;
 }
@@ -64,12 +64,12 @@ export interface PerfPart {
 export interface PerfRow {
   scene: string;
   quality: Quality;
-  /** V2.0: the hour the light was pinned to (Measure this laptop's day and night rows); absent when not pinned. */
+  /** The hour the light was pinned to (Measure this laptop's day and night rows); absent when not pinned. */
   hour?: number;
   moving: PerfPart;
   idle: PerfPart;
   /**
-   * V4.0: the still frame's own cost (the camera at rest, every frame drawing the still frame
+   * The still frame's own cost (the camera at rest, every frame drawing the still frame
    * again, the shadow map left alone); absent on Low, which has no still-frame cache.
    */
   still?: PerfPart;
@@ -87,13 +87,13 @@ interface Sample {
   triangles: number;
 }
 
-/** V1D: counts what the renderer drew during a part (from its running counters). */
+/** Counts what the renderer drew during a part (from its running counters). */
 interface Tally {
   modes: { moving: number; still: number; idle: number; sample: number };
   shadowRenders: number;
 }
 
-/** V2.0: what a stopped run throws (Escape or Stop in Measure this laptop). */
+/** What a stopped run throws (Escape or Stop in Measure this laptop). */
 export class PerfAborted extends Error {
   constructor() {
     super('Measuring stopped');
@@ -165,7 +165,7 @@ async function phase(
   for (;;) {
     const now = await nextFrame(signal);
     const t = (now - start) / 1000;
-    // V2.0: a measured part keeps at least one frame, even when a single frame outlasts it (a short
+    // A measured part keeps at least one frame, even when a single frame outlasts it (a short
     // run in a software renderer); otherwise its row would read as zeros.
     if (t > seconds && (samples.length > 0 || skip >= seconds)) break;
     step(t, (now - last) / 1000);
@@ -192,20 +192,20 @@ const pair = (a: number | null, b: number | null): string => `${fmt(a)} / ${fmt(
 export const hourText = (h: number): string =>
   `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
-/** V4.0: the still part's cell: its GPU ms (or frame ms where the browser has no GPU timer) and draws. */
+/** The still part's cell: its GPU ms (or frame ms where the browser has no GPU timer) and draws. */
 function stillCell(p: PerfPart | undefined): string {
   if (!p || p.frames === 0) return 'n/a';
   const ms = p.gpuAvg !== null ? pair(p.gpuAvg, p.gpuP95) : `${pair(p.frameAvg, p.frameP95)} (frame)`;
   return `${ms}, ${p.draws}`;
 }
 
-/** V4: sample frames, once V4A's refinement draws any, follow the rest's idle count. */
+/** Sample frames, once V4A's refinement draws any, follow the rest's idle count. */
 const samplesText = (p: PerfPart): string => (p.modes.sample > 0 ? ` + ${p.modes.sample} samples` : '');
 
 /**
- * The rows as a Markdown table. V2.0: when any row carries its hour (Measure this laptop's day and
+ * The rows as a Markdown table. When any row carries its hour (Measure this laptop's day and
  * night rows), an Hour column follows Preset; v1-perf and v2-perf rows carry none and keep V1's columns.
- * V4.0: when any row has a still part, a last column gives the still frame's GPU ms and draws.
+ * When any row has a still part, a last column gives the still frame's GPU ms and draws.
  */
 export function perfTable(rows: PerfRow[]): string {
   const hours = rows.some((r) => r.hour !== undefined);
@@ -270,7 +270,7 @@ export async function runPerf(renderer: Renderer, opts: PerfOptions = {}): Promi
       rig.snap();
       renderer.invalidate();
       const idle = await phase(renderer, rest, Math.min(1.5, rest / 2), () => {}, signal);
-      // V4.0: the still frame's own cost, from the scene's own view (the path may end far off: in
+      // The still frame's own cost, from the scene's own view (the path may end far off: in
       // a software renderer its zoom, scaled by frame time, reaches the map). Every frame drops the
       // still frame with a shadowless static change (the shadow map stays), so each one draws it
       // again: what a refinement sample adds to a resting frame.
@@ -301,7 +301,7 @@ export async function runPerf(renderer: Renderer, opts: PerfOptions = {}): Promi
       goHome();
     }
   } finally {
-    // V2.0: a stopped run leaves the view and the preset as it found them, too.
+    // A stopped run leaves the view and the preset as it found them, too.
     goHome();
     renderer.setQuality(before);
   }
@@ -333,7 +333,7 @@ export function layerTriangles(renderer: Renderer, draws = false): Record<string
       roots.forEach((r) => (r.visible = r === root));
       three.info.reset();
       three.render(scene, camera);
-      // P8G: `draws` reads the draw calls of the layer instead (the cost of a batch per look).
+      // `draws` reads the draw calls of the layer instead (the cost of a batch per look).
       out[root.name.slice('layer:'.length)] = draws ? three.info.render.calls : three.info.render.triangles;
     }
   } finally {
@@ -347,7 +347,7 @@ export function layerTriangles(renderer: Renderer, draws = false): Record<string
   return out;
 }
 
-// --- V2.0: Measure this laptop ----------------------------------------------------------------
+// --- Measure this laptop ----------------------------------------------------------------
 
 /** The build a run was taken on: the sim's version (as the debug overlay shows it), and dev or not. */
 export const BUILD_ID = `${SIM_VERSION}${import.meta.env.DEV ? '-dev' : ''}`;
@@ -394,7 +394,7 @@ export interface MeasureOptions {
   move?: number;
   rest?: number;
   settle?: number;
-  /** V4.0: seconds of the still part per row with a still-frame cache (default 3). */
+  /** Seconds of the still part per row with a still-frame cache (default 3). */
   still?: number;
   /** Most seconds to wait for a showcase to stream in before measuring it (default 20). */
   settleMax?: number;
@@ -501,7 +501,7 @@ export function perfMachine(renderer: Renderer | null): PerfMachine {
 }
 
 /**
- * V2X: the pattern array's time at load on this laptop (`lastPatternMs`, budget 150 ms with V2's
+ * The pattern array's time at load on this laptop (`lastPatternMs`, budget 150 ms with V2's
  * surfaces and rooms), so the copied table carries it; nothing when this page made none.
  */
 function patternLine(): string {

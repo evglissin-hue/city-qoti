@@ -10,7 +10,7 @@ import { TRACKS } from './tracks.data';
 import { eraOf, trackUrl, type Track } from './tracks';
 import { isOutdoor, LOOP_PLACES, setTuneBook, townMusic, tuneOfTurn, type TownMusic } from './tunes';
 
-// P7C: the render side's plan names tracks through the light half (tunes.ts) once this chunk is in.
+// The render side's plan names tracks through the light half (tunes.ts) once this chunk is in.
 setTuneBook(TRACKS);
 
 /** Seconds a musician fades in over at the start of a gap, and out over before it ends. */
@@ -70,7 +70,7 @@ export interface Candidate {
  * place is around the camera, the hour and season are the loop's, the era is the town's. `usable`
  * leaves out a file that failed to load.
  *
- * P7C: one tune a place. With the musicians' plan (`town`, published by the render layer), a place
+ * One tune a place. With the musicians' plan (`town`, published by the render layer), a place
  * plays the tune of its turn today; an outdoor place is heard only while its musician is out, from
  * where they stand (the plan keeps their hours and the weather), and the tavern and the cottage as
  * before. Without a plan each place plays its first tune by M1's rules.
@@ -259,7 +259,7 @@ export class LoopLoader {
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       return res.arrayBuffer();
     },
-    /** P7.0: decoded loops kept by `trim` (the spot player keeps up to the voice cap). */
+    /** Decoded loops kept by `trim` (the spot player keeps up to the voice cap). */
     private readonly keepAtMost = KEEP,
   ) {}
 

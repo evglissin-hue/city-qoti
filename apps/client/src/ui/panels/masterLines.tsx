@@ -1,5 +1,5 @@
-// R3D: masters, apprentices, the craft, the lamplighter and a home's candle as quiet lines, shown only
-// when the sim sends the field (R3A to R3C). Names are links, as everywhere in the inspectors.
+// Masters, apprentices, the craft, the lamplighter and a home's candle as quiet lines, shown only
+// when the sim sends the field. Names are links, as everywhere in the inspectors.
 import { content } from '@qoti/content';
 import type { BuildingDetail, ResidentDetail } from '@qoti/sim';
 import type { ComponentChildren } from 'preact';

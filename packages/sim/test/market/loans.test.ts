@@ -1,4 +1,4 @@
-// C4A: the County Bank (docs/spec/13-ledger.md, Budget and Levers): loan limits by rank, interest
+// The County Bank (docs/spec/13-ledger.md, Budget and Levers): loan limits by rank, interest
 // each season, and the credit line that lets a Village dip below zero before lean times.
 // Isolated where the clock runs: only the economy and loan passes matter, so the residents'
 // schedule, the household pass, wages and caravans are off.
@@ -95,7 +95,7 @@ describe('interest', () => {
     expectMoneyInvariant(before, state);
   });
 
-  it('comes due at 00:30 on the first day of each season', () => {
+  it('comes due at 00:30 on the first day of each season', { tags: ['long'] }, () => {
     const { state } = villageFixture();
     const before = moneySnapshot(state);
     const loan = state.loans.loans[0]!;

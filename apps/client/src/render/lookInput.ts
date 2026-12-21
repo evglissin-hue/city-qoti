@@ -1,4 +1,4 @@
-// P9K: who a resident looks like, as one input for `residentLook` (@qoti/art). The figure in the
+// Who a resident looks like, as one input for `residentLook` (@qoti/art). The figure in the
 // valley and the portrait in the interface both build their look from this, so the two can never
 // disagree about a face, a head of hair, a hat or a neckerchief. Pure: it reads the views it is given.
 import type { ResidentLookInput } from '@qoti/art';

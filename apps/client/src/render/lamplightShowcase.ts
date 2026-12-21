@@ -1,4 +1,4 @@
-// Debug only (R3F): the lamplight scene, in this client's Mirror only (the sim never sees any of it),
+// Debug only: the lamplight scene, in this client's Mirror only (the sim never sees any of it),
 // for the look of the lamplighter's round, candle-lit homes and the resting pieces while R3A's walk
 // and settling are stand-ins. On V3B's streets showcase (`streetsShowcase.ts`), it adds:
 // - the stepped row's street as a lit street: a row of homes facing the stepped row across it, a

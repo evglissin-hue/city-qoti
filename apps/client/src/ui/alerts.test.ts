@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// P2-D: the Ledger's feed says what the town is waiting for (sites, zones, builders, hands), each
-// line with something to click. Words, order, keys and the click on a zone line. P4B: one building's
+// The Ledger's feed says what the town is waiting for (sites, zones, builders, hands), each
+// line with something to click. Words, order, keys and the click on a zone line. One building's
 // own trouble is a sign over its roof, not a feed line; three or more sharing one make one town line.
 import {
   BuildingStatus,
@@ -606,7 +606,7 @@ describe('the panel', () => {
     mock.session.ui.lens.value = 'ledger';
     view = await mount(h(AlertsPanel, { session: mock.session }));
     expect(view.root.querySelectorAll('li.alert')).toHaveLength(3);
-    // P4B: every row is one line (a glyph and a few words); the long sentence is the tooltip.
+    // Every row is one line (a glyph and a few words); the long sentence is the tooltip.
     for (const row of view.root.querySelectorAll('li.alert .alert-body')) {
       expect(row.querySelector('.alert-note')).toBeNull();
       expect((row.querySelector('.alert-line')!.textContent ?? '').split(/\s+/).length).toBeLessThanOrEqual(
@@ -681,7 +681,7 @@ describe('P3A: food short with food jobs open names the lever', () => {
   });
 });
 
-// P3A (meals): a household in work that cannot pay for tomorrow's breakfast while the stalls hold
+// Meals: a household in work that cannot pay for tomorrow's breakfast while the stalls hold
 // food is told to the Ledger, with the lever (the wage level), instead of going hungry unseen.
 describe('breakfast the wages cannot pay for', () => {
   /** A Village with food in the stalls at 120 pennies, one household in work, one without. */

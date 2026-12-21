@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// V2X: the decor layer's orchard trees thin with the season, swapping geometry once a step.
+// The decor layer's orchard trees thin with the season, swapping geometry once a step.
 import type { DecorView } from '@qoti/sim';
 import { PerspectiveCamera, Scene, type InstancedMesh, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';

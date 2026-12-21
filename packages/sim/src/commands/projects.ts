@@ -1,4 +1,4 @@
-// Village projects (P7I, docs/build/cycle-p7i-projects.md). project.start puts the site down as
+// Village projects (docs/build/cycle-p7i-projects.md). project.start puts the site down as
 // its building under construction, with the first stage's goods on its needs (no coins: materials
 // only); project.workDay calls a work day once the stage's goods are in; project.cancel takes the
 // site down and gives back everything delivered (as build.remove).

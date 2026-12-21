@@ -92,7 +92,7 @@ export function computeStatus(
   reaches: readonly Reach[],
 ): number {
   const rt = b.rt!;
-  // R2 (R2B): an evening street's closed hours (no delivery, a cart or barrow waiting at the edge).
+  // An evening street's closed hours (no delivery, a cart or barrow waiting at the edge).
   let s = eveningBits(state, b);
   if (rt.paused) s |= BuildingStatus.paused;
   const { front } = entranceTiles(def, b.x, b.z, b.rot);
@@ -110,7 +110,7 @@ export function computeStatus(
   if (jobsOf(b) > 0 && rt.workers.length === 0) s |= BuildingStatus.noWorkers;
   if (wantsRoad(def) && !roadAtDoor) s |= BuildingStatus.noRoad;
   if (rt.condition < DISREPAIR_CONDITION) s |= BuildingStatus.disrepair;
-  // I2 (C4C): a home waiting for upgrade materials, a cart shed with no cart road out.
+  // A home waiting for upgrade materials, a cart shed with no cart road out.
   if (rt.upgrade) s |= BuildingStatus.upgrading;
   s |= cartShedStatus(state, b);
   const method = methodOf(b) ?? undefined;
@@ -125,9 +125,9 @@ export function computeStatus(
     s |= BuildingStatus.noTrees;
   }
   if (method.kind === 'farm' && ownedFields(state, b, def) === 0) s |= BuildingStatus.noFields;
-  // I3 (C5A): sown only in spring; until then the fields lie ready.
+  // Sown only in spring; until then the fields lie ready.
   if (method.kind === 'farm' && isFallow(state, b, def)) s |= BuildingStatus.fallow;
-  // R1 (R1B): a business with nothing to do rests and frees its hands (levels/resting.ts).
+  // A business with nothing to do rests and frees its hands (levels/resting.ts).
   if (restsFor(state, b, s)) s |= BuildingStatus.resting;
   return s;
 }

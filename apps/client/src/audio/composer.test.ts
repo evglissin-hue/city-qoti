@@ -263,7 +263,7 @@ describe('compose', () => {
     expect(chordScale(chordInfo('Imaj7', 'major'), 'major')).toBeNull();
   });
 
-  it('keeps velocities and timing sane across every style, rank and weather', () => {
+  it('keeps velocities and timing sane across every style, rank and weather', { tags: ['long'] }, () => {
     for (const st of STYLES)
       for (const ensemble of [undefined, 0, 1, 2, 3, 4])
         for (const weather of [undefined, 'rain', 'fog', 'snow', 'storm']) {

@@ -1,4 +1,4 @@
-// P12D: the turn-out card (docs/build/cycle-p12-one-valley.md, Turn-out days). Opens from the feed's
+// The turn-out card (docs/build/cycle-p12-one-valley.md, Turn-out days). Opens from the feed's
 // turn-out line in either lens. Before the call it shows, for each trouble forecast, who would come,
 // which workplaces lose the day and what would be spared, and the button; after, the day as it goes.
 // Either seat calls it; once a season.

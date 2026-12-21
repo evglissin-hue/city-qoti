@@ -1,4 +1,4 @@
-// P7I: the finish card's arrival. A new finished project plays the `project` stinger and the card opens
+// The finish card's arrival. A new finished project plays the `project` stinger and the card opens
 // as its final chord lands (P7B's cardWait), at once when no fanfare played, never on a full load.
 import type { FinishedProjectView } from '@qoti/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';

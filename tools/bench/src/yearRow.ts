@@ -1,4 +1,4 @@
-// The tune's year view (C5.0): one line per in-game day with the season, the weather (a star when
+// The tune's year view: one line per in-game day with the season, the weather (a star when
 // the river is frozen), how many households were cold, the last festival's stars, the telegraphed
 // raid's band and how the last raid went. It reads the I3 slices C5.0 added, which C5A to C5D fill;
 // until a slice has something to say its column prints '-'. Nothing here changes the valley.

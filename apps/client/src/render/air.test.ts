@@ -1,4 +1,4 @@
-// P5D: the air's moments (render/air.ts): a rain day's shower passes, a rainbow is rare, short and
+// The air's moments (render/air.ts): a rain day's shower passes, a rainbow is rare, short and
 // only with a low sun after a shower, cloud shadows only under a broken sky, mist at dawn and after
 // rain, shafts at the golden hour; and a step of the air folds into the still frame, never restarts.
 import { describe, expect, it } from 'vitest';

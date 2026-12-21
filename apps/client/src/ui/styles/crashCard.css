@@ -1,0 +1,25 @@
+/* The crash card (ui/CrashCard.tsx), above everything, the title included. */
+.crash-backdrop {
+  z-index: 1000;
+}
+
+.crash-card h3 {
+  margin: 0;
+}
+
+/* A passing error: the valley still plays, so the card waits under the top bar, out of the way. */
+.crash-card-corner {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 1000;
+}
+
+.crash-detail {
+  font-size: var(--text-sm);
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+  max-height: 4.5em;
+  overflow: hidden;
+}

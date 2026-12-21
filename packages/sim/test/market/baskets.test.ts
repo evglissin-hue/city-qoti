@@ -1,4 +1,4 @@
-// C4A: needs baskets (docs/spec/13-ledger.md, Market and prices; i2-wave-notes, Purchases).
+// Needs baskets (docs/spec/13-ledger.md, Market and prices; i2-wave-notes, Purchases).
 // Isolated: the functions are called directly on the village fixture (no clock), except the
 // shopping outing at the end, which runs the residents' schedule for a day.
 import { content } from '@qoti/content';
@@ -53,7 +53,7 @@ describe('preference', () => {
 });
 
 describe('a food outing at the till', () => {
-  // R1.0 stand-in: R1A/R1B rewrites this. Every flavor of a family weighs 1, so value for money is
+  // Stand-in: R1A/R1B rewrites this. Every flavor of a family weighs 1, so value for money is
   // price alone.
   it('buys the best value for the household, pays the treasury and keeps the invariant', () => {
     const f = villageFixture();
@@ -77,7 +77,7 @@ describe('a food outing at the till', () => {
     expectMoneyInvariant(before, s);
   });
 
-  // R1.0 stand-in: R1A/R1B rewrites this. With every flavor weighing 1, Thrifty or not, a household
+  // Stand-in: R1A/R1B rewrites this. With every flavor weighing 1, Thrifty or not, a household
   // takes the cheaper food (likeHalves above still checks how Thrifty weighs a liking).
   it('takes the cheaper food, Thrifty or not', () => {
     const f = villageFixture();
@@ -150,7 +150,7 @@ describe('a food outing at the till', () => {
 });
 
 describe('the household pass at 18:00', () => {
-  // R1.0 stand-in: R1A/R1B rewrites this. Baskets want families: Fuel a household a day in winter.
+  // Stand-in: R1A/R1B rewrites this. Baskets want families: Fuel a household a day in winter.
   it('buys the Craftsfolk basket, uses it up and records what everyone wanted', () => {
     const f = villageFixture();
     const s = f.state;
@@ -171,7 +171,7 @@ describe('the household pass at 18:00', () => {
     expectMoneyInvariant(before, s);
   });
 
-  // R1.0 stand-in: R1A/R1B rewrites this. Wares are a family: any of cloth, furniture or candles.
+  // Stand-in: R1A/R1B rewrites this. Wares are a family: any of cloth, furniture or candles.
   it('carries fractions over and lowers satisfaction for what it could not get', () => {
     const f = villageFixture();
     const s = f.state;
@@ -205,7 +205,7 @@ describe('the household pass at 18:00', () => {
 });
 
 describe('shopping outings with the market open', () => {
-  it('pay for their food over a day, with the money invariant intact', () => {
+  it('pay for their food over a day, with the money invariant intact', { tags: ['long'] }, () => {
     const f = villageFixture();
     const s = f.state;
     const before = moneySnapshot(s);

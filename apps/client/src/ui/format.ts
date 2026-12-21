@@ -45,7 +45,7 @@ export function ago(time: number, now = Date.now()): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// I1 (C3E): money, goods, dates and people for the hamlet panels.
+// Money, goods, dates and people for the hamlet panels.
 
 /** 1234 as "1,234" (no Intl, so tests and every browser agree). */
 export function thousands(n: number): string {
@@ -108,7 +108,7 @@ export function buildingName(def: string): string {
   return content.buildingById.get(def)?.name ?? def;
 }
 
-/** R1: a business goes by its trade ("Baker"), anything else by its def's name ("Workshop" never shows). */
+/** A business goes by its trade ("Baker"), anything else by its def's name ("Workshop" never shows). */
 export function placeName(b: { def: string; trade?: string }): string {
   return (b.trade && content.tradeById.get(b.trade)?.name) || buildingName(b.def);
 }

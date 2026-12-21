@@ -1,5 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
 import { toolGroups } from '../src/ui/toolGroups';
+
+/**
+ * Where specs save their pictures: ignored by git and uploaded by CI with the Playwright report.
+ * Screenshots go on the pull request, never in the tree (`docs/build/screenshots/README.md`).
+ */
+export const SHOTS_DIR = fileURLToPath(new URL('../test-results/shots', import.meta.url));
 
 /** The window.__qoti debug hook (see src/app/debug.ts), typed loosely for tests. */
 export interface QotiHook {
@@ -25,23 +32,19 @@ export interface QotiHook {
   runSnapshot(data: string, to: number): Promise<string>;
   resyncs(): number;
   corrupt(): void;
-  // I1 (C3E)
   mode(): string | null;
   residentIds(): number[];
   buildingsOf(def: string): number[];
   select(sel: { kind: string; id: number | string } | null): void;
   undoSize(): number;
-  // I2 (C4D)
   valleyId(): string | null;
-  // R1 (R1C)
   setHour(hour: number | null): void;
   ui(): Record<string, { value: unknown }> | null;
   showSeasonCard(): boolean;
-  // R2 (R2D)
   edition(): boolean;
   eveningAt(x: number, z: number): boolean;
   roadAt(x: number, z: number): number;
-  /** R2X: the building on a tile, 0 for none. */
+  /** The building on a tile, 0 for none. */
   occupantAt(x: number, z: number): number;
   places(): {
     id: string;
@@ -52,13 +55,12 @@ export interface QotiHook {
     source: string;
     /** The place's draw (PlaceView.draw): 0 for the sim's own places before an evening, above 0 in the mocks. */
     draw: number;
-    /** R3: its supplied pieces by kind (absent before R3A, or the R3 mocks). */
+    /** Its supplied pieces by kind (absent before R3A, or the R3 mocks). */
     supplies?: unknown[];
   }[];
   gaps(): { open: { id: number; tile: number; text: string }[]; closed: { id: number }[] } | null;
   focusTile(x: number, z: number, distance?: number): void;
   setLens(lens: 'hearth' | 'ledger'): void;
-  // R3 (R3D)
   submit(cmd: unknown): number;
   undo(): void;
   openPanel(id: string | null): void;
@@ -69,7 +71,15 @@ export interface QotiHook {
   groundHighlight(): 'inspector' | 'thread' | null;
   /** A cider's door pairs recorded in the real sim; null when the valley lacks a piece of it. */
   threadScene(): { press: number; place: string; placeName: string; at: [number, number] } | null;
-  // I3 (C5G)
+  // What the valley keeps for its builders, and the camera's view (read, or set to a note's).
+  reports(): Promise<{ kind: string; seat: number; [k: string]: unknown }[] | null>;
+  view(v?: {
+    x: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+    distance: number;
+  }): { x: number; z: number; yaw: number; pitch: number; distance: number } | null;
   audio: {
     state(): string;
     gains(): { music: number; ambience: number; effects: number } | null;
@@ -95,13 +105,13 @@ declare global {
 
 /** I0 specs play creative (sandbox) valleys; HAMLET_QUERY starts standard ones. */
 export const DEBUG_QUERY = '?debug&quality=low&creative';
-/** C5H: without the first days guide, whose first letter would sit over the valley. */
+/** Without the first days guide, whose first letter would sit over the valley. */
 export const HAMLET_QUERY = '?debug&quality=low&noguide';
-/** C5H: a standard valley with the first days guide, as New valley makes it by default. */
+/** A standard valley with the first days guide, as New valley makes it by default. */
 export const GUIDE_QUERY = '?debug&quality=low';
 
 export async function waitLive(page: Page): Promise<void> {
-  // V1X: a joiner catching up beside a partner's page, both drawing in software on a 2-core CI
+  // A joiner catching up beside a partner's page, both drawing in software on a 2-core CI
   // runner, can take over a minute.
   await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 120_000 });
 }
@@ -160,7 +170,7 @@ export async function hashesAt(
 }
 
 /**
- * P3B: takes a tool out from the bottom bar. A tool in a group (Roads, Land, Decor, Nature, Plans)
+ * Takes a tool out from the bottom bar. A tool in a group (Roads, Land, Decor, Nature, Plans)
  * is on its group's shelf, so the group's button comes first.
  */
 export async function takeTool(page: Page, id: string): Promise<void> {
@@ -174,7 +184,7 @@ export async function takeTool(page: Page, id: string): Promise<void> {
 }
 
 /**
- * P3B: opens a book from the Books shelf. P8C: a book with nothing in it yet is off the shelf, so
+ * Opens a book from the Books shelf. A book with nothing in it yet is off the shelf, so
  * this opens it the way a link would (the same call the game's chips make).
  */
 export async function openBook(page: Page, id: string): Promise<void> {

@@ -107,7 +107,7 @@ export function startTask(state: WorldState, r: Resident, taskId: number, tile: 
  * Keeps a tasked resident heading for `tile`: true once they stand there. Retries the walk when
  * they stopped elsewhere; returns null when the tile cannot be reached, including a walk that
  * ended early with the resident flagged stuck (the movement system's way of giving up). While an
- * evening street is closed (R2B) a walk that would cross it is planned again for the barrow, and a
+ * evening street is closed a walk that would cross it is planned again for the barrow, and a
  * porter with no barrow way stands and waits (false) until the street opens.
  */
 export function walkTo(state: WorldState, r: Resident, tile: number): boolean | null {

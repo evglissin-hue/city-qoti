@@ -8,7 +8,7 @@ import type { ChronicleTemplate, CustomDef, SpecialtyDef, TownBookTuning } from 
 
 export const TOWN_BOOK: TownBookTuning = {
   // A specialty: a Treat sold at one place on three evenings of a season (an evening counts when one
-  // customer bought it there), then five more draw for the place. R3X: was ten on four, then four on
+  // customer bought it there), then five more draw for the place. Was ten on four, then four on
   // three; both were out of reach. A Village sells one to three Treats an evening across the whole
   // town, and in the bench's play no Treat reached four customers at one place on more than one
   // evening of a season. One customer on half a season's evenings still means a habit: of about
@@ -19,7 +19,7 @@ export const TOWN_BOOK: TownBookTuning = {
   specialtyEvenings: 3,
   specialtyDraw: 5,
   // A custom: a dozen visitors on the same day of three seasons running, then fifteen more draw on its
-  // day. R3X: was twenty; the busiest place of a bench Village drew 10 to 19 on its best evening, so
+  // day. Was twenty; the busiest place of a bench Village drew 10 to 19 on its best evening, so
   // a dozen on the same evening three seasons running is a habit, and the twenty was a feast day.
   customVisitors: 12,
   customSeasons: 3,
@@ -379,7 +379,7 @@ export const winterFires: CustomDef = {
   hint: 'Keep the fires fed with firewood through the cold months, evening after evening.',
 };
 
-// --- Anniversaries (P12E) ---------------------------------------------------------------------------
+// --- Anniversaries ---------------------------------------------------------------------------
 
 // A mark's day kept two years at its memorial (content/marks.ts) becomes a page at the back of the
 // book. Its page is read from the valley's marks, never written among the book's pages, so the leaning

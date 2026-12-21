@@ -1,4 +1,4 @@
-// The season report's cross-lane lines (R2C): the gaps mended, the season's busiest place with both
+// The season report's cross-lane lines: the gaps mended, the season's busiest place with both
 // lanes' credit, and how the evenings went. Pure: reads saved state. Built at 23:02 on the season's
 // last day, so tonight's evening is in `evenings.tonight`.
 import { PENNIES_PER_COIN } from '../../constants';
@@ -9,6 +9,7 @@ import { listJoin, seatName } from '../../systems/chronicle/text';
 import { dayIndex } from '../../systems/economy/time';
 import { busiestRow, coinsText, placeAttribution } from '../evening';
 import { capitalized, folkText, gapClosedText, outletName, seatNames } from '../gaps';
+import { shareWord } from '../words';
 
 function sum(a: readonly number[]): number {
   let n = 0;
@@ -95,7 +96,7 @@ export function eveningSeasonLines(state: WorldState): SeasonReportLine[] {
     const pct = Math.round((100 * withGrownups.reduce((a, e) => a + e.out, 0)) / grownups);
     lines.push({
       track: 'evening',
-      text: `On an average evening this season, ${pct}% of the grown-ups went out.`,
+      text: `On an average evening this season, ${shareWord(pct)} of the grown-ups went out.`,
       value: pct,
     });
   }

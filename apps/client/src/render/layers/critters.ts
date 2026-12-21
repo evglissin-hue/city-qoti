@@ -17,7 +17,7 @@ import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C5E ambient critters: cosmetic, client-side wildlife near the habitats that would draw it
+ * Ambient critters: cosmetic, client-side wildlife near the habitats that would draw it
  * (`habitats.updated` scores per chunk; the sim's sightings still decide the Field Guide). Seven
  * kinds: butterflies and bees by pollinator patches and gardens, fireflies over summer meadows at
  * night, songbirds (robins in winter) about hedgerows and woods, dragonflies over wetland, and
@@ -317,7 +317,7 @@ function herd(base: BufferGeometry, material: ShaderMaterial, cap: number): Herd
   return { mesh, anchors, seeds, cap };
 }
 
-/** P7A: a raft of ducks or a swan on the water, one sound spot each (one per chunk, not per bird). */
+/** A raft of ducks or a swan on the water, one sound spot each (one per chunk, not per bird). */
 export interface Raft {
   kind: 'duck' | 'swan';
   key: string;
@@ -326,7 +326,7 @@ export interface Raft {
 }
 
 /**
- * P7A: the swimmers' sound spots (docs/build/cycle-p7a-world-sounds.md): ducks quack now and then
+ * The swimmers' sound spots (docs/build/cycle-p7a-world-sounds.md): ducks quack now and then
  * where a raft of them paddles, and a swan beats its wings now and then, rarer still. Drowned a
  * little by the rain; the range closes in at the street.
  */
@@ -411,7 +411,7 @@ export function crittersLayer(): RenderLayer {
     const c1z = Math.min(CHUNKS_PER_SIDE - 1, Math.floor((f.z + reach) / CHUNK_SIZE));
     let nf = 0;
     let ns = 0;
-    // P7A: the rafts on the water and the songbirds near the focus, for the sound.
+    // The rafts on the water and the songbirds near the focus, for the sound.
     const nextRafts: Raft[] = [];
     let birds = 0;
     let bx = 0;
@@ -495,7 +495,7 @@ export function crittersLayer(): RenderLayer {
   return {
     id: 'critters',
     motion: 'moving',
-    // V2X: fireflies glow past the night bloom's threshold (post.ts keeps the bloom live for them).
+    // Fireflies glow past the night bloom's threshold (post.ts keeps the bloom live for them).
     glowing() {
       if (!env || !flyers?.mesh.visible) return false;
       const { hour, season } = env.shown;

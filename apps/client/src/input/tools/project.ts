@@ -12,7 +12,7 @@ import type { Tool } from '../tool';
 export const SIGN_HINT = 'By the gate is traditional.';
 
 /**
- * P7I: places the site of a Village project. The variant is the project's id; the ghost is the
+ * Places the site of a Village project. The variant is the project's id; the ghost is the
  * project's building, checked as the build tool checks a building (the sim's project.start asks the
  * same questions), and a click sends `project.start` instead of `build.place`. One site and the tool
  * puts itself away (when the project shows in the Mirror, so a refusal leaves the ghost in hand), and

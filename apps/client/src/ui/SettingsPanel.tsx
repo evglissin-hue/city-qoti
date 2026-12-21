@@ -31,7 +31,7 @@ function saveQuality(q: Quality): void {
 export function SettingsPanel({ session }: { session: Session }) {
   const [s, setS] = useState<UiSettings>(() => loadSettings());
   const [saved, setQuality] = useState<Quality>(() => loadQuality());
-  // V1.0: the preset the renderer runs (`?quality=` may differ from the saved one).
+  // The preset the renderer runs (`?quality=` may differ from the saved one).
   const quality = session.renderer?.qualityLevel ?? saved;
   if (!session.ui.settingsOpen.value) return null;
   const update = (next: UiSettings) => {
@@ -112,6 +112,17 @@ export function SettingsPanel({ session }: { session: Session }) {
         <label class="check">
           <input
             type="checkbox"
+            checked={s.shareFrameTimes}
+            data-testid="share-frame-times"
+            onChange={(e) => update({ ...s, shareFrameTimes: (e.target as HTMLInputElement).checked })}
+          />
+          <span>
+            {copy.settings.shareFrameTimes} <span class="muted">{copy.settings.shareFrameTimesHint}</span>
+          </span>
+        </label>
+        <label class="check">
+          <input
+            type="checkbox"
             checked={s.editionInFeed}
             data-testid="edition-in-feed"
             onChange={(e) => update({ ...s, editionInFeed: (e.target as HTMLInputElement).checked })}
@@ -150,7 +161,7 @@ export function SettingsPanel({ session }: { session: Session }) {
   );
 }
 
-/** P1 (playtest item 13): the valley's seed, with a button to copy it for a friend. */
+/** Playtest item 13: the valley's seed, with a button to copy it for a friend. */
 function ValleySeed({ session }: { session: Session }) {
   const [copied, setCopied] = useState(false);
   const seed = session.valley?.value?.seed;
@@ -173,7 +184,7 @@ function ValleySeed({ session }: { session: Session }) {
   );
 }
 
-/** C5G: a volume per bus and a mute, saved in this browser. */
+/** A volume per bus and a mute, saved in this browser. */
 export function SoundSettings() {
   const a = audioSettings.value;
   const sliders: [keyof Omit<AudioSettings, 'muted'>, string][] = [
@@ -222,7 +233,7 @@ export function SoundSettings() {
   );
 }
 
-/** C4D: a solo valley can move online (C2C's import path), after a second click to be sure. */
+/** A solo valley can move online (C2C's import path), after a second click to be sure. */
 function MoveOnline({ session }: { session: Session }) {
   const [stage, setStage] = useState<'idle' | 'sure' | 'moving' | 'failed'>('idle');
   const go = () => {
@@ -286,7 +297,7 @@ export function HelpOverlay({ session }: { session: Session }) {
   );
 }
 
-/** I3 (C5F): the economy and threat dials, for either seat to turn (the sim tells the partner). */
+/** The economy and threat dials, for either seat to turn (the sim tells the partner). */
 export function ValleyDials({ session }: { session: Session }) {
   const v = session.mirror.settings.value;
   const row = <K extends 'economy' | 'threat'>(
@@ -328,7 +339,7 @@ export function ValleyDials({ session }: { session: Session }) {
   );
 }
 
-/** R2D: the lingering evening, a valley setting either seat may turn (absent means on). */
+/** The lingering evening, a valley setting either seat may turn (absent means on). */
 export function EveningLingers({ session }: { session: Session }) {
   const on = session.mirror.settings.value.eveningLingers !== false;
   return (

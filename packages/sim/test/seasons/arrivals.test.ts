@@ -1,8 +1,8 @@
-// C5A: arrivals weigh the winter (docs/spec/11-residents.md, Arrival and departure; 14-challenge.md,
+// Arrivals weigh the winter (docs/spec/11-residents.md, Arrival and departure; 14-challenge.md,
 // Seasons, As built): from autumn to the thaw a family moves in only while the larder could see the
 // town, them included, through the winter, and while it could not the jobs system puts the gardens
 // first; the chopping sheds come first while the woodpile could not. The days are read from the
-// seasons API, not pinned. R1: grain is Food (porridge), so the larder counts it in full; the
+// seasons API, not pinned. Grain is Food (porridge), so the larder counts it in full; the
 // bakeries' rate no longer limits it.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

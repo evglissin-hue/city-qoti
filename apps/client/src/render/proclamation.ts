@@ -1,4 +1,4 @@
-// P7B: the proclamation (docs/build/cycle-p7b-big-moments.md). When a Charter is claimed the village
+// The proclamation (docs/build/cycle-p7b-big-moments.md). When a Charter is claimed the village
 // turns out: folk walk to the town hall and stand before its door while a crier reads the County's
 // paper on the step, and bunting goes up along the streets that meet the hall. Planned from the
 // `rank-up` Chronicle entry (its tick and id), the Mirror's tiles and seeded hashes, so both seats

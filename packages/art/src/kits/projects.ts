@@ -1,4 +1,4 @@
-// P7I: the four village projects, as finished pieces: the carved village sign, the great barn, the
+// The four village projects, as finished pieces: the carved village sign, the great barn, the
 // bandstand and the beacon. Building kits in the house style: they span [0, w] x [0, d] with the
 // entrance on the +z face. `constructionGeometry` (kits/construction.ts) grows each one by its
 // MASSING line while the village raises it.

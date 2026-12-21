@@ -1,4 +1,4 @@
-// R2E: the targets table's new columns, fed hand-made rows (no autoplay).
+// The targets table's new columns, fed hand-made rows (no autoplay).
 import { describe, expect, it } from 'vitest';
 import { failedTargets, formatTarget, TARGET_HEAD, type TargetRow } from './targets';
 

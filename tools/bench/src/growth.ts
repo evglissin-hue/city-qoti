@@ -1,4 +1,4 @@
-// Growth and traffic benches (C4B; docs/build/cycle-04b-growth.md): zoning, the nightly growth pass
+// Growth and traffic benches (docs/build/cycle-04b-growth.md): zoning, the nightly growth pass
 // and carts on the roads, measured per in-game hour.
 //
 // - Village: 150 residents in a flat town (tools/bench/src/residents.ts) with materials in store,
@@ -29,7 +29,7 @@ import { flatTown, RESIDENT_BUDGET, type Town } from './residents';
 import { growableLots } from './town';
 
 export const GROWTH_BUDGET = { msPerHour: 2 };
-/** R1: trade choice and growth, under 2 ms a night at City scale (docs/spec/22-quality.md). */
+/** Trade choice and growth, under 2 ms a night at City scale (docs/spec/22-quality.md). */
 export const GROWTH_NIGHT_BUDGET = { msPerNight: 2 };
 
 const S = MAP_SIZE;
@@ -274,7 +274,7 @@ function thinToCity(world: WorldState): void {
 }
 
 /**
- * R1: the nightly growth pass (retooling, trade choice, starting sites, the demand bars) on the
+ * The nightly growth pass (retooling, trade choice, starting sites, the demand bars) on the
  * 2,000-resident town at Village rank with every zone painted along new lanes, about 60 businesses
  * standing, two windmills and a sawmill, and market demand so trades score. Seven nights, each
  * with the finished sites put back to built so the pass has real work every night. Enforced on a

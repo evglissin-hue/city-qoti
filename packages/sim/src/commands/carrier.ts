@@ -1,4 +1,4 @@
-// R1 (R1.0): the carrier's levers (docs/spec/13-ledger.md, The carrier and trade). They only set
+// The carrier's levers (docs/spec/13-ledger.md, The carrier and trade). They only set
 // numbers; the carrier system (systems/carrier, R1A) reads them at 10:00. P12I adds the goods put first.
 import { content } from '@qoti/content';
 import { CARRIER_BUDGET_MAX, CARRIER_RESERVE_MAX, GOOD_FAMILIES, PENNIES_PER_COIN } from '../constants';
@@ -22,7 +22,7 @@ export const setRule: HandlerFor<'carrier.setRule'> = {
     if (!isStandard(state)) return 'NOT_ALLOWED';
     if (family(cmd.family) < 0 || !RULES.includes(cmd.rule) || typeof cmd.sell !== 'boolean')
       return 'INVALID';
-    // R3.0: the switch to buy for places is optional; when sent it is a boolean.
+    // The switch to buy for places is optional; when sent it is a boolean.
     if (cmd.places !== undefined && typeof cmd.places !== 'boolean') return 'INVALID';
     return null;
   },
@@ -31,7 +31,7 @@ export const setRule: HandlerFor<'carrier.setRule'> = {
     f.rule = cmd.rule;
     f.sell = cmd.sell;
     f.set = true;
-    // R3.0: whether it buys for places too (R3A's carrier reads it), and who set it, for the fourth
+    // Whether it buys for places too (R3A's carrier reads it), and who set it, for the fourth
     // gap's credit. Absent in the command leaves it as it was.
     if (cmd.places !== undefined) {
       if (cmd.places) f.places = true;
@@ -69,7 +69,7 @@ export const setBudget: HandlerFor<'carrier.setBudget'> = {
 };
 
 /**
- * P12I: puts a good first, or takes it off the list (docs/build/cycle-p12-one-valley.md, The trade
+ * Puts a good first, or takes it off the list (docs/build/cycle-p12-one-valley.md, The trade
  * page). Goods put first leave before the rest when the room out runs short; the list holds
  * `firstLimit` goods (two at Village rank, three from Town, none in a Hamlet). Refused for a good the
  * town does not sell: its family's selling is off or its rule Never, no neighbor buys it, or it is only

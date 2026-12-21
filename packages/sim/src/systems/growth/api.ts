@@ -46,7 +46,7 @@ export function lotPlacement(state: WorldState, lot: Lot, def: BuildingDef): [x:
 }
 
 /**
- * R2F: which end of the frontage a building on a row lot stands at, so a street fills side by side
+ * Which end of the frontage a building on a row lot stands at, so a street fills side by side
  * instead of by the hash: the side touching a built lot of the row, else any lot of it, so the terrace
  * stays unbroken and a wider lot's spare tile is a side garden at the row's end (on a corner, a garden
  * on the corner: the player's chair found a corner house hugging its corner stood a tile off its row).
@@ -80,7 +80,7 @@ function hugSide(state: WorldState, lot: Lot): 'low' | 'high' | null {
 }
 
 /**
- * R1X: true when a footprint at x, z (fw by fd tiles) would stand on the step in front of a
+ * True when a footprint at x, z (fw by fd tiles) would stand on the step in front of a
  * neighbor's door. A garden bed whose door faced the lots behind it was walled in by the farmstead
  * that grew there, and its site waited forever (the audit's site-cut-off on birch). Only the
  * buildings touching the footprint's edge can have their step inside it.
@@ -108,7 +108,7 @@ function coversDoor(state: WorldState, x: number, z: number, fw: number, fd: num
 }
 
 /**
- * R3X: true when a footprint would seal a neighbor's door in without standing on its step: a
+ * True when a footprint would seal a neighbor's door in without standing on its step: a
  * fishery's step is open ground with one way in, and the cottage that grew on that way stood the
  * fishery cut off for days (the audit's building-cut-off on hazel). Doors on a road cannot be sealed
  * by a lot, so only buildings whose step is open ground near the footprint ask for the real reach
@@ -174,7 +174,7 @@ export function growLot(
   lot.buildingId = b.id;
   if (style) lot.style = style;
   ctx?.events.push({ e: 'lot.updated', l: lotView(lot, state) });
-  // R2F: the row rule holds at once, neighbors lifted to within a storey of the new building.
+  // The row rule holds at once, neighbors lifted to within a storey of the new building.
   refitRow(state, ctx, lot.row);
   return b;
 }

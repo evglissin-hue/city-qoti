@@ -1,4 +1,4 @@
-// V4: tea-break mode (docs/spec/17-presentation.md, Visual direction, 6; docs/build/v4-wave-notes.md).
+// Tea-break mode (docs/spec/17-presentation.md, Visual direction, 6; docs/build/v4-wave-notes.md).
 // After TEA_BREAK_AFTER_MS without input (a setting, on by default; never while a tool is in hand
 // or a card is open) the camera follows a resident on their evening round or circles the day's
 // busiest place, and any input puts the view back exactly where it was (`CameraController`'s
@@ -22,7 +22,7 @@ export interface TeaBreakGuards {
   /**
    * A card, book, letter or dialog is open: the inspector's selection, a book panel, the season
    * card, a raid or festival card, the evening edition, a letter, the settings (UiState's signals);
-   * and (V4C) anything waiting on the player's answer (`waitingOnPlayer`), which also ends a running one.
+   * and anything waiting on the player's answer (`waitingOnPlayer`), which also ends a running one.
    */
   cardOpen(): boolean;
   /** Anything else that owns the camera: photo mode, Measure this laptop, following a resident by hand. */
@@ -43,7 +43,7 @@ export interface DecisionSource {
 }
 
 /**
- * V4C: whatever is on screen asking the player for an answer right now, by what it is rather than by
+ * Whatever is on screen asking the player for an answer right now, by what it is rather than by
  * card: a raid under way (its bar: the bell, the lanterns, the gates), captured raiders waiting for
  * `bandit.decide` (the captive choice), and a dialog waiting for yes or no. A tea break never starts
  * over one and ends the moment one appears. Lines in the feed that wait for days (a commission on

@@ -1,4 +1,4 @@
-// R3X: the two pieces masters bring (content masterDecor.ts), drawn as themselves where they borrowed
+// The two pieces masters bring (content masterDecor.ts), drawn as themselves where they borrowed
 // the millstone bench and the cherry tree. House style as decor.ts and fineDecor.ts: chunky,
 // flat-shaded, gently beveled, centered on the origin, a half tile across at most, facing +z.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
@@ -99,7 +99,7 @@ export const carvedStone: Kit = {
 
 /**
  * A tree a gardener has shaped: two clipped rounds and a little ball on a straight, clean stem in a
- * stone tub, the crowns smooth and tight where a wild tree is ragged. R3X: a topiary of box, an
+ * stone tub, the crowns smooth and tight where a wild tree is ragged. A topiary of box, an
  * evergreen, so it stays this green all year (unlike the ornamental cherry, `cherry-tree`, whose
  * crown follows the calendar through `params.leaf`).
  */

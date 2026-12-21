@@ -64,7 +64,7 @@ describe('surface ids (V1.0)', () => {
   });
 
   it('have one table row each, indexed by id, with sane values', () => {
-    // V2.0: one row per id, and none in the noise layer's slot.
+    // One row per id, and none in the noise layer's slot.
     expect(SURFACES.length).toBe(SURFACE_LAYERS);
     expect(SURFACES[NOISE_LAYER]).toBeUndefined();
     expect(SURFACES.filter(Boolean).length).toBe(Object.keys(SURFACE).length);
@@ -148,7 +148,7 @@ describe('ShapeBuilder surfaces (V1.0)', () => {
   });
 
   it('V1C: trees write leaf on their crowns and timber on their trunks, at both levels', () => {
-    // P9G: every forest species in the tree table.
+    // Every forest species in the tree table.
     for (const id of content.trees.map((t) => t.art.kit)) {
       for (const lod of ['high', 'low'] as const) {
         const ids = new Set(
@@ -166,7 +166,7 @@ describe('ShapeBuilder surfaces (V1.0)', () => {
 
   it('survive merging, and rigged pieces are plain', () => {
     const brick = new ShapeBuilder().surface(SURFACE.brick).box(0, 0, 0, 1, 1, 1, 0xffffff).build();
-    // V2C: the cart now carries wood ids, so plain stand-ins check that a part without ids merges as 0.
+    // The cart now carries wood ids, so plain stand-ins check that a part without ids merges as 0.
     const plainBox = (): ReturnType<ShapeBuilder['build']> =>
       new ShapeBuilder().box(0, 0, 0, 1, 1, 1, 0xffffff).build();
     const parts = [plainBox(), brick, standingAnimal('pony', 0), plainBox()];

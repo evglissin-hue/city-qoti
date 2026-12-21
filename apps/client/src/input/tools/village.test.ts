@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I2 (C4F): the zone tool (lot preview, paint, unzone, the Village lock) and the plan tool, against
+// The zone tool (lot preview, paint, unzone, the Village lock) and the plan tool, against
 // the village mocks.
 import { content } from '@qoti/content';
 import { MAP_SIZE, type Command } from '@qoti/sim';

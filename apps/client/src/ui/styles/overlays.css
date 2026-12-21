@@ -1,0 +1,104 @@
+/* Overlays: one button that names the overlay showing and opens a short list above it. */
+.overlay-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.overlay-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.overlay-button .glyph {
+  width: 17px;
+  height: 17px;
+}
+
+.view-corner .overlay-button.active {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.overlay-clear {
+  padding: 0 6px;
+  height: 24px;
+  margin-left: -2px;
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.overlay-list {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: -8px;
+  display: grid;
+  gap: 2px;
+  width: 260px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.overlay-list button {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-md);
+}
+
+.overlay-list button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.overlay-list button.active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
+}
+
+.overlay-list .glyph {
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  flex: none;
+}
+
+.overlay-list b {
+  display: block;
+}
+
+.overlay-list .muted {
+  display: block;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+}
+
+.undo-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+
+.undo-button .glyph {
+  width: 18px;
+  height: 18px;
+}

@@ -1,4 +1,4 @@
-// R1E: the specialized buildings the zones-first economy keeps (docs/build/cycle-r1e-trade-art.md,
+// The specialized buildings the zones-first economy keeps (docs/build/cycle-r1e-trade-art.md,
 // "The four new kits"): the Brickworks, the Granary and the Market Square (the Forester's Lodge is
 // `forester` in workplaces.ts). Each has one signature mass outside `s.detail` so the far level
 // reads (the bottle kiln and its smoke, the granary's tall body on its stones, six colored
@@ -77,7 +77,7 @@ function dryingHack(
   rnd: () => number,
   tiers = 1,
 ): void {
-  // R3H: a big hack (tiers above 1) stands taller, with more rows of bricks under its roof.
+  // A big hack (tiers above 1) stands taller, with more rows of bricks under its roof.
   const h = 0.4 + (tiers - 1) * 0.22;
   for (const [x, z] of [
     [x0, z0],
@@ -169,7 +169,7 @@ function brickworks(opts: KitBuildOptions | undefined): Built {
   // Drying hacks: one by the pit, one in front of the kiln.
   dryingHack(s, px0 + 0.05, 1.5, px1 - 0.05, 2.05, c, rnd);
   dryingHack(s, 0.25, 2.3, 1.2, 2.85, c, rnd);
-  // R3H level 2: a big tall hack beside them, three tiers of bricks under one roof; level 3 a second.
+  // Level 2: a big tall hack beside them, three tiers of bricks under one roof; level 3 a second.
   if (lv >= 2) dryingHack(s, 1.35, 2.3, 2.1, 2.9, c, streams(opts, 161).rnd, 3);
   if (lv >= 3) dryingHack(s, 0.25, 1.65, 1.25, 2.1, c, streams(opts, 261).rnd, 3);
   // Fired bricks stacked at the front by the output, more of them as it fills.
@@ -230,7 +230,7 @@ function granary(opts: KitBuildOptions | undefined): Built {
   const { rnd } = streams(opts, 62);
   const c = customOf(opts);
   const lv = levelOf(opts);
-  // R3H: a taller body from level 2.
+  // A taller body from level 2.
   const rise = lv >= 2 ? 0.6 : 0;
   const { s, anchors } = start(opts);
   const x0 = 0.75;
@@ -372,7 +372,7 @@ function granary(opts: KitBuildOptions | undefined): Built {
     sacks(s, 0.5, 0, 2.55, 2, rnd);
   });
   if (lv >= 3) {
-    // R3H level 3: a side wing, a lean-to with its own roof, sacks stacked inside.
+    // Level 3: a side wing, a lean-to with its own roof, sacks stacked inside.
     const lr = streams(opts, 262).rnd;
     leanTo(
       s,
@@ -502,7 +502,7 @@ function marketSquare(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const { rnd } = streams(opts, 63);
   const { s, anchors } = start(opts);
-  // The paved square with a kerb round it and a ring of lighter stone about the cross. P3C: setts
+  // The paved square with a kerb round it and a ring of lighter stone about the cross. Setts
   // and stone with their surfaces (it was all plain, a pale slab close up).
   s.surface(SURFACE.cobble);
   s.rbox(0.06, 0, 0.06, w - 0.06, 0.03, d - 0.06, vary(0xb4a994, rnd, 0.3), 0.02);
@@ -590,7 +590,7 @@ function marketSquare(opts: KitBuildOptions | undefined): Built {
       i++;
     }
   }
-  // R1E: Odette Fenwick's finale (R1D's `market-hall` unlock) roofs the square into the Market Hall:
+  // Odette Fenwick's finale (R1D's `market-hall` unlock) roofs the square into the Market Hall:
   // a timber hall on posts over the six stalls, a clock turret everybody argues about and her
   // balcony over the entrance. Same footprint; the buildings layer passes `hall`.
   if (opts?.params?.hall === true) marketHall(s, w, d, rnd, anchors);

@@ -1,4 +1,4 @@
-// Save version 8 to 9 (R3.0, masters and the Town Book; docs/spec/21-networking-and-saves.md, Version
+// Save version 8 to 9 (masters and the Town Book; docs/spec/21-networking-and-saves.md, Version
 // changes). Frozen: it must turn a version 8 save into exactly what R3.0's version 9 holds, whatever
 // later cycles change in the systems or the content, so it reads no system code and keeps its own small
 // tables. Idempotent on what it pads (an array already long enough is left alone).
@@ -22,7 +22,7 @@ const V8_GOODS = 16;
 const V9_GOODS = 25;
 /** The nine masters' goods' base prices, in pennies (R3.0's content: pies to smoked fish). */
 const NEW_BASE_PRICES = [400, 400, 400, 400, 600, 1200, 800, 300, 400];
-/** ResidentFlags.master (R3.0). */
+/** ResidentFlags.master. */
 const MASTER_FLAG = 16;
 /** Hearts a keeper needs to be counted a master (MASTERY.hearts at R3.0). */
 const MASTER_HEARTS = 4;

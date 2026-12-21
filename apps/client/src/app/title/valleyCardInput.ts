@@ -1,4 +1,4 @@
-// P12H: a New Valley card's painted map is the endpaper map's drawing (worker/endpaperDraw.ts) of the
+// A New Valley card's painted map is the endpaper map's drawing (worker/endpaperDraw.ts) of the
 // generated valley as founded, before a single building: the land, the water, the woods and the
 // valley road, and the lean's landmark as a small roof. Pure, so it is tested without a worker.
 import type { GeneratedValley } from '@qoti/sim';

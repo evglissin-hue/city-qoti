@@ -9,7 +9,7 @@ import { building, everyoneToWork, good, ticks, untilHour } from './helpers';
 const cat = (id: string) => LEDGER_CATEGORIES.findIndex((c) => c.id === id);
 const H = TICKS_PER_HOUR;
 
-// The fixture's upkeep (R1): storehouse 2, granary 2, the baker's workshop 1, windmill 2, the
+// The fixture's upkeep: storehouse 2, granary 2, the baker's workshop 1, windmill 2, the
 // Forester's Lodge 1 and the stall 1 make 9 coins a day before the dial (homes, the town hall and
 // the well have none). Nine Content residents pay 9 coins of tax.
 
@@ -22,7 +22,7 @@ describe('the daily books', () => {
     expect(today[cat('taxes')]).toBe(900);
     // 9 coins of upkeep a day; gentle pays 70%.
     expect(today[cat('upkeep')]).toBe(630);
-    // R1: the carrier's trade at 10:00 (yesterday's imports and exports, now) is the rest.
+    // The carrier's trade at 10:00 (yesterday's imports and exports, now) is the rest.
     const y = f.state.economy.yesterday.money;
     expect(f.state.economy.treasury - before).toBe(900 - 630 - y[cat('imports')]! + y[cat('exports')]!);
 
@@ -82,7 +82,7 @@ describe('lean times', () => {
     const f = hamletFixture();
     f.state.settings.economy = 'thoughtful';
     f.state.economy.treasury = 50;
-    // R1: the carrier stays home until the Ledger turns Food selling back on below.
+    // The carrier stays home until the Ledger turns Food selling back on below.
     for (const fam of f.state.carrier.families) fam.rule = 'never';
     const start = untilHour(f.state, 0);
     const e = f.state.economy;

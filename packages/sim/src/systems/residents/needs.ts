@@ -90,7 +90,7 @@ export function waterServed(state: WorldState): Set<number> {
     if (b.stage !== 'built') continue;
     const cov = content.buildingById.get(b.def)?.coverage?.find((c) => c.kind === 'water');
     if (!cov) continue;
-    // I3 (C5A): heat takes a fifth off every well's capacity.
+    // Heat takes a fifth off every well's capacity.
     const left = Math.floor(((cov.capacity ?? 30) * wellPermille(state)) / 1000);
     wells.push({ door: doorOf(state, b.id), x: b.x, z: b.z, r: cov.radius, left });
   }
@@ -124,7 +124,7 @@ export function waterServed(state: WorldState): Set<number> {
 }
 
 /**
- * P1 (playtest): code predicate 'waterServed'. The bound resident's household draws water from a
+ * Code predicate 'waterServed'. The bound resident's household draws water from a
  * well, by the same test the water need uses, so a wish for water is granted exactly when it is met.
  */
 export function waterServedCode(state: WorldState, bind: Binding): boolean {
@@ -133,7 +133,7 @@ export function waterServedCode(state: WorldState, bind: Binding): boolean {
 }
 
 /**
- * P1 (playtest): code predicate 'wellInReach'. A built well's radius (the one its overlay draws)
+ * Code predicate 'wellInReach'. A built well's radius (the one its overlay draws)
  * reaches the bound home's door, whether or not that well has room for one more household.
  */
 export function wellInReach(state: WorldState, bind: Binding): boolean {
@@ -242,9 +242,9 @@ function belongingTarget(r: Resident): number {
 }
 
 /**
- * Need contribution to mood (weighted), as whole points. I2 (C4C): the weights depend on the tier
+ * Need contribution to mood (weighted), as whole points. The weights depend on the tier
  * and life stage (Craftsfolk weigh the tavern and the herbalist; Settlers weigh exactly as in I1);
- * C4A: the goods need counts once the market is open (`marketOpen`).
+ * The goods need counts once the market is open (`marketOpen`).
  */
 export function needPoints(r: Resident, i: number, market = false): number {
   const row = weightsOf(r, market);

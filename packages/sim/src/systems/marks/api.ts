@@ -1,4 +1,4 @@
-// Scars and anniversaries (P12E; docs/build/cycle-p12-one-valley.md). The only writer of
+// Scars and anniversaries (docs/build/cycle-p12-one-valley.md). The only writer of
 // `state.marks`. A flood, a raid or a wolf night that cost something leaves a mark on the spot: one
 // mark a kind, and a later trouble of the kind adds a line, never a second mark (a later one the town
 // turned away adds a line that says so). The mark unlocks its memorial piece; a piece placed within

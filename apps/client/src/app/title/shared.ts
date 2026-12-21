@@ -1,4 +1,4 @@
-// P3D: what the title's menu and its living backdrop share. The backdrop (title/backdrop.ts and
+// What the title's menu and its living backdrop share. The backdrop (title/backdrop.ts and
 // Backdrop.tsx) fills these in; the menu (Title.tsx and title/*.tsx) reads them. Nothing here
 // imports the renderer, so the menu never waits for Three.js.
 import { signal } from '@preact/signals';
@@ -19,12 +19,12 @@ export function titleLight(now: Date = new Date()): TitleLight {
 }
 
 /**
- * Where the backdrop stands: `painted` (the painted valley, shown at once and kept when there is no
- * WebGL), `loading` (the live valley is on its way, painted still showing), `live` (the live valley
- * has drawn its first frame and fades in), `gone` (disposed: the title has left for a game).
+ * Where the backdrop stands: `still` (the picture, shown at once and kept when there is no WebGL),
+ * `loading` (the live valley is on its way, the still showing), `live` (the live valley has drawn its
+ * first frame and fades in), `gone` (disposed: the title has left for a game).
  */
-export type BackdropPhase = 'painted' | 'loading' | 'live' | 'gone';
-export const backdropPhase = signal<BackdropPhase>('painted');
+export type BackdropPhase = 'still' | 'loading' | 'live' | 'gone';
+export const backdropPhase = signal<BackdropPhase>('still');
 
 /**
  * Where the town should sit on screen, as fractions of the view from its center: x to the right,
@@ -60,6 +60,6 @@ export const backdropStats = {
 };
 (globalThis as { __qotiBackdrop?: typeof backdropStats }).__qotiBackdrop = backdropStats;
 
-/** Performance marks for the boot numbers (read by `e2e/p3d-boot.mjs`). */
+/** Performance marks for the boot numbers (read by `tools/measure/boot.mjs`). */
 export const MARK_MENU = 'qoti:menu-interactive';
 export const MARK_BACKDROP = 'qoti:backdrop-first-frame';

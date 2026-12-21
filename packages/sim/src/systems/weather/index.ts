@@ -1,4 +1,4 @@
-// The weather system (C5A; docs/spec/14-challenge.md, Weather and events). Daily at 00:04:
+// The weather system (docs/spec/14-challenge.md, Weather and events). Daily at 00:04:
 //   1. Today's weather comes off the front of the forecast (or is rolled), and the forecast is
 //      filled to one day ahead, two with the Barometer, from the season's odds on the 'weather'
 //      stream (content WeatherDef.odds).
@@ -138,7 +138,7 @@ function lastOf(state: WorldState, id: string): WeatherEvent | undefined {
 export function eventBlocked(state: WorldState, def: EventDef): string | null {
   if (def.rank && !rankAtLeast(state, def.rank)) return 'rank';
   const last = lastOf(state, def.id);
-  // Never twice in a row: not if it came the last time its season came round (R1: the closed pass
+  // Never twice in a row: not if it came the last time its season came round (the closed pass
   // may come every winter).
   if (
     !def.yearly &&
@@ -157,7 +157,7 @@ export function eventChance(state: WorldState, def: EventDef): number {
 }
 
 /**
- * Days an event lasts. R1 (R1A): the closed pass lasts a day on Gentle and a day more on Thoughtful,
+ * Days an event lasts. The closed pass lasts a day on Gentle and a day more on Thoughtful,
  * up to 4 (docs/spec/14-challenge.md); everything else as rolled.
  */
 export function eventLength(state: WorldState, def: EventDef, rolled: number): number {
@@ -246,14 +246,14 @@ export function onFloodplain(state: WorldState, x: number, z: number, w: number,
 export interface FloodToll {
   hit: EntityId[];
   spared: [id: EntityId, by: SparedBy][];
-  /** P12F: field tiles on the floodplain the water stood on (half their young crop gone, silt left). */
+  /** Field tiles on the floodplain the water stood on (half their young crop gone, silt left). */
   silted?: number;
 }
 
 /**
  * The flood: buildings on the floodplain stand in water until it ends, lose condition and goods.
- * P12.0: it asks first whether something spares each one (./spared.ts: a turn-out's sandbags, the
- * bank's shelter); a spared building loses nothing and stays dry. P12F: the fields on the floodplain
+ * It asks first whether something spares each one (./spared.ts: a turn-out's sandbags, the
+ * bank's shelter); a spared building loses nothing and stays dry. The fields on the floodplain
  * are never spared: they lose half their young crop and keep the silt for a year (./silt.ts).
  */
 export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): FloodToll {

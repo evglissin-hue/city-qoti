@@ -1,4 +1,4 @@
-// The lamps advisor (R3E): the Hearth keeps its places alive. From Village rank a lantern burns a
+// The lamps advisor: the Hearth keeps its places alive. From Village rank a lantern burns a
 // candle and a fire burns firewood (docs/spec/19-evenings.md, Supplies), so the Hearth's own small
 // economy is what to keep alive tonight: when candles fall short of the lanterns it sets the
 // busiest places to `keep` and lets the far, quiet ones `rest`, and puts a `rest` back to `normal`
@@ -118,14 +118,14 @@ export function lanternsFed(w: WorldState): number {
 }
 
 /**
- * Whether the town's coming candles feed `more` further lanterns on top of those standing (R3X: at
+ * Whether the town's coming candles feed `more` further lanterns on top of those standing (at
  * any rank). A first few lanterns the town can always light (a handful of candles a night: the
  * wishes for lanterns and the streets' charm do not wait on a chandler).
  */
 export function candlesAllow(w: WorldState, more = 1): boolean {
   const standing = lanternIds(w).size;
   if (standing + more <= LANTERN_FLOOR) return true;
-  // R3X: a Hamlet's lanterns burn for nothing: its evenings and wishes want them, and the County's crate then
+  // A Hamlet's lanterns burn for nothing: its evenings and wishes want them, and the County's crate then
   // comes sized to them. (Held at 16 they delayed the Village by 4 to 10 days: patterns and the evenings goal.)
   if (!rankAtLeast(w, content.supplies.fromRank) && standing + more <= HAMLET_LANTERNS) return true;
   return standing + more <= lanternsFed(w);
@@ -208,7 +208,7 @@ export function specialtyNear(w: WorldState, tile: number): number {
   return sum;
 }
 
-/** R3X: the place best kept of a supply kind this season: pieces of that kind, the longest kept record, then the busiest. */
+/** The place best kept of a supply kind this season: pieces of that kind, the longest kept record, then the busiest. */
 export function supplyPlaceFor(w: WorldState, live: PlaceView[], kind: string): PlaceView | null {
   const k = SUPPLY_KINDS.indexOf(kind as (typeof SUPPLY_KINDS)[number]);
   let best: PlaceView | null = null;
@@ -223,7 +223,7 @@ export function supplyPlaceFor(w: WorldState, live: PlaceView[], kind: string): 
 }
 
 /**
- * R3X: the places the Town Book's hints point at (a custom's or specialty's place that fits it), so
+ * The places the Town Book's hints point at (a custom's or specialty's place that fits it), so
  * the pair keep them lit first when candles run short and the Town Book advisor need not fight this
  * one over the same priority.
  */
@@ -337,7 +337,7 @@ class Lamps implements Advisor {
   private apiaryDay = -1;
 
   /**
-   * R3X: honey is the candles' raw good and the Treats shelves take the first of it, so while the
+   * Honey is the candles' raw good and the Treats shelves take the first of it, so while the
    * lanterns and the households' windows want more candles than the town makes, the Hearth keeps bees
    * of its own: an Apiary, one at a time (a Hearth building, so no farm is given up for hives).
    */

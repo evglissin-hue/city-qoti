@@ -1,4 +1,4 @@
-// C5E: festival pieces (docs/spec/12-hearth.md, Festivals): a bonfire in a ring of stones, bunting
+// Festival pieces (docs/spec/12-hearth.md, Festivals): a bonfire in a ring of stones, bunting
 // on poles, a stage with a striped canopy, a stall with a striped awning, a long table with benches,
 // and a flower arch; plus the circus tent and its wagons, and the festival's festoon lanterns, which
 // the renderer places itself. Decor is centered on the origin (linear pieces run along +x across
@@ -18,7 +18,7 @@ export const FESTIVAL_COLORS: readonly number[] = [
 
 const builder = (opts?: KitBuildOptions): ShapeBuilder => new ShapeBuilder(opts?.lod ?? 'high');
 
-/** A sagging string of little triangular flags from a to b; `fade` washes them toward the paper (R3F). */
+/** A sagging string of little triangular flags from a to b; `fade` washes them toward the paper. */
 export function buntingRun(
   s: ShapeBuilder,
   a: V3,
@@ -44,7 +44,7 @@ export function buntingRun(
       const q = pts[i + 1]!;
       const m: V3 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.075, (p[2] + q[2]) / 2];
       const flag = FESTIVAL_COLORS[(i + off) % FESTIVAL_COLORS.length]!;
-      // R3F: faded bunting has lost a flag here and there to the weather.
+      // Faded bunting has lost a flag here and there to the weather.
       if (fade && i % 3 === 1) continue;
       const hex = fade ? faded(flag) : flag;
       // Two faces back to back, so a flag reads from both sides.
@@ -63,7 +63,7 @@ export function buntingRun(
 
 // --- Bonfire ------------------------------------------------------------------------------------
 
-/** C5E: where the bonfire's flames sit (the festival effects draw them, lit). */
+/** Where the bonfire's flames sit (the festival effects draw them, lit). */
 export const BONFIRE_FLAME: V3 = [0, 0.04, 0];
 
 export const bonfire: Kit = {
@@ -72,7 +72,7 @@ export const bonfire: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 73);
     const s = builder(opts);
-    // R3F: resting `cold` (no firewood tonight), the embers are grey ash, the teepee has burned down
+    // Resting `cold` (no firewood tonight), the embers are grey ash, the teepee has burned down
     // to charred stubs and nothing glows (the festival effects draw no flames over it).
     const cold = restOf(opts) === 'cold';
     // A ring of stones, a bed of embers and a teepee of logs; the flames are the effects' job.
@@ -155,7 +155,7 @@ export const bunting: Kit = {
       s.blob(x, 0.84, 0, 0.022, 0.022, 0.022, clothOf(palette.mustard, opts), 0);
       s.surface(SURFACE.timber);
     }
-    // R3F: resting `faded` (no cloth this season), the flags are washed toward the paper and hang
+    // Resting `faded` (no cloth this season), the flags are washed toward the paper and hang
     // a little slacker.
     const fade = restOf(opts) === 'faded';
     buntingRun(s, [-0.47, 0.78, 0], [0.47, 0.78, 0], 7, rnd, fade ? 0.13 : 0.1, fade);
@@ -203,7 +203,7 @@ export const festivalStage: Kit = {
         D + 0.06 + i * 0.06,
         vary(palette.wood, rnd, 0.4),
       );
-    // R3F: resting `faded` (no cloth this season), the backcloth, its painted sun, the canopy and
+    // Resting `faded` (no cloth this season), the backcloth, its painted sun, the canopy and
     // its valance are washed toward the paper.
     s.box(-W, deck, -D, W, deck + 0.42, -D + 0.035, clothOf(vary(0x5b6f8a, rnd, 0.3), opts));
     const sun = clothOf(palette.mustard, opts);
@@ -272,7 +272,7 @@ export const festivalStage: Kit = {
 
 // --- Stall --------------------------------------------------------------------------------------
 
-/** C5E: the top of a festival stall's counter, where the festival layer sets out the menu. */
+/** The top of a festival stall's counter, where the festival layer sets out the menu. */
 export const STALL_COUNTER: { y: number; x0: number; x1: number; z: number } = {
   y: 0.24,
   x0: -0.26,
@@ -350,7 +350,7 @@ export const festivalTable: Kit = {
     const s = builder(opts);
     const wood = vary(palette.wood, rnd, 0.5);
     // A long trestle table under a checked cloth, benches both sides, jugs, a pie and a posy.
-    // R3F: resting `bare` (no outlet with Treats in reach), the cloth and the spread are cleared away
+    // Resting `bare` (no outlet with Treats in reach), the cloth and the spread are cleared away
     // and the planks show: seats only.
     const bare = restOf(opts) === 'bare';
     s.surface(SURFACE.timber);
@@ -398,7 +398,7 @@ export const flowerArch: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 101);
     const s = builder(opts);
-    // R3F: resting `faded` (no cloth this season), its flowers are washed toward the paper and its
+    // Resting `faded` (no cloth this season), its flowers are washed toward the paper and its
     // leaves gone dry, so it reads as last season's garland.
     const fade = restOf(opts) === 'faded';
     const leafOf = (hex: number): number => (fade ? mixHex(hex, 0xa89a6c, 0.55) : hex);
@@ -449,7 +449,7 @@ export const flowerArch: Kit = {
 
 // --- The circus (drawn by the festival layer on the Village Green) --------------------------------
 
-/** C5E: the circus tent, its pennants and two painted wagons, about four tiles across, centered. */
+/** The circus tent, its pennants and two painted wagons, about four tiles across, centered. */
 export function circusGeometry(lod: 'high' | 'low' = 'high'): ShapeBuilder {
   const rnd = seeded(103);
   const s = new ShapeBuilder(lod);
@@ -555,7 +555,7 @@ export function circusGeometry(lod: 'high' | 'low' = 'high'): ShapeBuilder {
   return s;
 }
 
-/** C5E: one festoon lantern string between two posts, for the festival site's edge; lit at night. */
+/** One festoon lantern string between two posts, for the festival site's edge; lit at night. */
 export function festoonPosts(
   s: ShapeBuilder,
   a: [number, number],
@@ -585,7 +585,7 @@ export function festoonPosts(
   return lights;
 }
 
-// --- The site dressed (P4G) ---------------------------------------------------------------------
+// --- The site dressed ---------------------------------------------------------------------
 // What the festival layer puts up round a site beyond the decor the players place: the band's stage,
 // the instruments on it, a maypole with ribbons (spring), garlands and flowers (summer), sheaves and
 // pumpkins (autumn) and a ring of stones for the bonfire (winter). Local to a point on the ground.
@@ -703,7 +703,7 @@ export function pumpkin(s: ShapeBuilder, rnd: () => number): void {
   s.cylinder(0, 0, 0.012, 0.01, 0.14, 0.18, 0x6a7a3a, 5);
 }
 
-/** P9H: how a garland run is dressed; absent fields keep the festival's summer garland. */
+/** How a garland run is dressed; absent fields keep the festival's summer garland. */
 export interface GarlandStyle {
   /** Leaf colors, dealt along the run (default the palette's leaf). */
   leaves?: readonly number[];

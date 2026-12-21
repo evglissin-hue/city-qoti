@@ -1,4 +1,4 @@
-// Audio contract (C5.0; C5G owns the engine behind it). docs/build/cycle-05g-audio.md. A client
+// Audio contract (C5G owns the engine behind it). docs/build/cycle-05g-audio.md. A client
 // interface (docs/spec/31-parallel-development.md): additive changes only during the I3 wave.
 // Sound never touches the sim: nothing in packages/sim imports this.
 
@@ -11,14 +11,14 @@ export type SoundCueId =
   | 'bell'
   | 'howl'
   | 'festival-cheer'
-  // P4G: the festival's fireworks, played where each rocket is (`cueAt`)
+  // The festival's fireworks, played where each rocket is (`cueAt`)
   | 'firework-launch'
   | 'firework-thump'
   | 'firework-crackle'
   | 'raid-horn'
   | 'skates'
   | 'thunder'
-  // Interface (C5G)
+  // Interface
   | 'place'
   | 'remove'
   | 'coins'
@@ -31,13 +31,13 @@ export type SoundCueId =
   | 'emote';
 
 /**
- * P7 (P7.0): the recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).
+ * The recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).
  * Add new ids in alphabetical order.
  */
 export type StingerId = 'charter' | 'master' | 'pattern' | 'project' | 'rosette' | 'season';
 
 /**
- * P7 (P7.0): why the music is lowered. The duck is a stack: each `duck(true, reason)` holds until its
+ * Why the music is lowered. The duck is a stack: each `duck(true, reason)` holds until its
  * own `duck(false, reason)`, and the music sits at the lowest level any held reason asks for (`live`
  * takes the soundtrack out altogether, over about 3 s). `card` is the default for callers that name none.
  */
@@ -49,19 +49,19 @@ export interface AudioApi {
   /** Where the camera looks (tiles) and how far out (zoom distance), for ambience. */
   setFocus(x: number, z: number, zoom: number): void;
   /**
-   * Lowers the music under letters, the rank-up and raids. P7.0: `reason` (default 'card') joins the
+   * Lowers the music under letters, the rank-up and raids. `reason` (default 'card') joins the
    * duck stack, so two holders never end each other's duck early: release with the same reason.
    */
   duck(on: boolean, reason?: DuckReason): void;
   /**
-   * P7 (P7.0): plays a moment's recorded fanfare with the music ducked, one at a time (a second waits
+   * Plays a moment's recorded fanfare with the music ducked, one at a time (a second waits
    * for the first). The moment's tuned synth cue plays instead when there is no recording yet, its
    * file failed, the music is muted, or the festival band is playing. Returns the seconds until it
    * ends, waiting included (0 when the cue played instead): a card may open when it ends.
    */
   stinger?(id: StingerId): number;
   /**
-   * P4G: plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
+   * Plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
    * panned to its side, `delay` seconds from now. Fireworks use it; the rate limit does not apply.
    */
   cueAt?(id: SoundCueId, x: number, z: number, delay?: number): void;
@@ -83,7 +83,7 @@ export function audio(): AudioApi {
   return current;
 }
 
-/** C5G: installs the real engine (once the first user gesture allows sound). */
+/** Installs the real engine (once the first user gesture allows sound). */
 export function setAudio(engine: AudioApi): void {
   current = engine;
 }

@@ -1,4 +1,4 @@
-// Helpers for the residents and movement tests (C3A). The shared hamlet fixture stays untouched.
+// Helpers for the residents and movement tests. The shared hamlet fixture stays untouched.
 import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, EntityId, Resident, Rot4, SimEvent, WorldState } from '../../src/contracts';
@@ -25,7 +25,7 @@ export interface Runner {
 }
 
 /**
- * The Ledger's systems (C3C) are off by default: these tests are about residents, and porters
+ * The Ledger's systems are off by default: these tests are about residents, and porters
  * taking workers on tasks or the hourly job rebalance would blur them. `all` runs everything.
  */
 export function runner(state: WorldState, opts: { all?: boolean } = {}): Runner {

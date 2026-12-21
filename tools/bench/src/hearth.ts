@@ -1,4 +1,4 @@
-// Hearth benches (C3B): charm recompute per dirty chunk and the Pattern Book pass per in-game hour,
+// Hearth benches: charm recompute per dirty chunk and the Pattern Book pass per in-game hour,
 // on the shared hamlet fixture and on a dense block built next to it, against the budgets in the
 // C3B brief (charm under 2 ms per chunk, patterns under 3 ms per hour on the hamlet).
 import {
@@ -46,7 +46,7 @@ function denseBlock(state: WorldState): number {
   const z0 = 32;
   for (let z = z0; z < z0 + 16; z += 5) for (let x = x0; x < x0 + 16; x++) state.map.road[z * 192 + x] = 1;
   for (let i = 0; i < 6; i++) {
-    // R1: a carpenter's workshop where the sawpit stood.
+    // A carpenter's workshop where the sawpit stood.
     const work = i % 3 === 2;
     const def = content.buildingById.get(work ? 'workshop' : 'cottage')!;
     insertBuilding(state, null, def, x0 + 1 + (i % 3) * 5, z0 + 1 + Math.floor(i / 3) * 10, 0, 0, {

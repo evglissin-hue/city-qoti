@@ -1,24 +1,24 @@
 // System registry: one line per system, in alphabetical order. The tick pipeline runs them
-// by `order`, not by their place in this list. I1 slots (C3.0): 20 construction, 30 production,
+// by `order`, not by their place in this list. I1 slots: 20 construction, 30 production,
 // 40 logistics, 50 residents, 52 movement, 60 economy, 70 charm, 72 patterns, 74 wishes,
-// 90 achievements, 100 chronicle. I2 slots (C4.0): 24 zoning, 26 growth, 54 traffic, 56 services,
+// 90 achievements, 100 chronicle. I2 slots: 24 zoning, 26 growth, 54 traffic, 56 services,
 // 58 tiers, 62 market, 64 trade, 66 loans, 92 innovations, 94 charter, 96 stories, 97 plans,
 // 98 requests. C4A adds 63 wages (17:00) and 67 baskets (18:00). I3 slots
-// (C5.0): 12 seasons, 14 weather, 59 warmth, 68 dock, 75 festivals, 76 habitats, 78 wildlife,
+// : 12 seasons, 14 weather, 59 warmth, 68 dock, 75 festivals, 76 habitats, 78 wildlife,
 // 71 dressing (10:00), 80 threats, 82 watch, 84 raids, 86 defenses, 91 renown, 93 commissions, 95 trials, 99 guide. C5B adds 77 festivalEvening (hourly).
-// R1 slots (R1.0): 65 carrier (10:00, in the caravans' old slot; the peddler and P1's callings left the
-// pipeline) and 69 levels (23:30). R2 slots (R2.0): 73 places (hourly, after the patterns pass at the
+// Slots: 65 carrier (10:00, in the caravans' old slot; the peddler and P1's callings left the
+// pipeline) and 69 levels (23:30). R2 slots: 73 places (hourly, after the patterns pass at the
 // same offset) and 79 gaps (21:00, after the evening is scored); docs/build/r2-wave-notes.md has where
-// each R2 system runs in the day. R3 slots (R3.0): 41 threads (midnight), 57 supplies (every half hour:
+// each R2 system runs in the day. R3 slots: 41 threads (midnight), 57 supplies (every half hour:
 // the settling at 17:30, the lamps out at 07:00), 81 townbook (21:20, after the gaps), 87 masters
 // (23:45, after the levels) and 88 callings (15:00, its old slot); docs/build/r3-wave-notes.md. P7I:
 // 48 projects (hourly, before the residents think: the work day's 09:00 and 16:00). P7J adds
-// 89 show (21:00 on the show's day: the County Show's judging). P9I: 49 gatherings (every quarter hour,
+// 89 show (21:00 on the show's day: the County Show's judging). 49 gatherings (every quarter hour,
 // before the residents think: a picnic's guests are asked at its hour and set off the same hour).
-// P12.0: 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
-// P12C: 83 scout (20:30: judges the stranger who walked the raid's way on its eve).
-// P12F: 15 shelter (on the hour: sends the bank's shelter and a coming flood's exposed buildings when they move).
-// P12E: 61 marks (hourly, ten ticks past: settles the memorials, the anniversary's morning and its evening after 21:00).
+// 85 watched (on the hour through the evening and a raid: sends the watched flags, changes nothing).
+// 83 scout (20:30: judges the stranger who walked the raid's way on its eve).
+// 15 shelter (on the hour: sends the bank's shelter and a coming flood's exposed buildings when they move).
+// 61 marks (hourly, ten ticks past: settles the memorials, the anniversary's morning and its evening after 21:00).
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { carrier } from './carrier';

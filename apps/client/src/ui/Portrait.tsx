@@ -1,4 +1,4 @@
-// P9K: a resident's portrait, a small inked bust of a person in the interface's hand: warm ink
+// A resident's portrait, a small inked bust of a person in the interface's hand: warm ink
 // outlines, flat fills, a soft round ground. Who they look like (skin, hair and its style, a beard, a
 // thinning crown, their build, the hat they wear every day, the neckerchief in their folk's color,
 // the shirt) comes from `residentLook` (@qoti/art), fed by `lookInput` (render/lookInput.ts), the
@@ -14,7 +14,7 @@ const INK = '#4a3626';
 const INK_N = 0x4a3626;
 const PAPER = 0xfbf3e2;
 
-/** P9F: what a screen reader hears: the folk, never the historical species id ("One of the Riverfolk"). */
+/** What a screen reader hears: the folk, never the historical species id ("One of the Riverfolk"). */
 export function folkLabel(species: string): string {
   const folk = content.speciesById.get(species)?.plural;
   return folk ? `One of the ${folk}` : 'A neighbor';

@@ -1,0 +1,17 @@
+/* Four presets sit two by two rather than three and a straggler. */
+.settings fieldset.quality {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.settings fieldset button.active {
+  background: var(--sage);
+  color: var(--umber-98);
+  border-color: var(--ink-line);
+}
+
+.settings label.scale {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}

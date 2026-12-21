@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the Businesses book and the inspector's business lines.
+// The Businesses book and the inspector's business lines.
 import { content } from '@qoti/content';
 import type { BusinessView, Command } from '@qoti/sim';
 import { h } from 'preact';
@@ -144,7 +144,7 @@ describe('one status for a business (R1X)', () => {
     session.mirror.businesses.set(baker.id, { ...baker, status: words });
     session.mirror.villageRevision.value++;
     view = await mount(h(BuildingInspector, { session, id: baker.id }));
-    // P5A: the chip says the state and why ("Resting: no wool"); the sentence is its tooltip.
+    // The chip says the state and why ("Resting: no wool"); the sentence is its tooltip.
     expect(view.get('building-status').querySelector('[role="tooltip"]')!.textContent).toBe(words);
     expect(view.get('building-status').textContent).toContain('Resting: no wool');
     view.unmount();

@@ -1,4 +1,4 @@
-// R2D: the Town overlay's data, "one map, two inks" (docs/spec/17-presentation.md). Pure and free of
+// The Town overlay's data, "one map, two inks" (docs/spec/17-presentation.md). Pure and free of
 // three.js, so it tests in node and V3D's endpaper map can read it later: `townInk` turns what the
 // Mirror holds into per-tile numbers and lists, and nothing here knows how they are drawn
 // (`overlayTownDraw.ts` drapes them on the ground). No stroke finer than a tile: footfall is a
@@ -145,7 +145,7 @@ const toSrgb = (c: number): number => {
   return v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
 };
 
-/** Machado, Oliveira and Fernandes (2009), full severity, applied in linear RGB (as `e2e/colorblind.py`). */
+/** Machado, Oliveira and Fernandes (2009), full severity, applied in linear RGB (as `tools/measure/colorblind.py`). */
 export const CVD_MATRICES = {
   deuteranopia: [
     [0.367322, 0.860646, -0.227968],

@@ -1,4 +1,4 @@
-// P8G: no two alike. A flower piece's look (bloom layout and colors) is picked from a hash of the
+// No two alike. A flower piece's look (bloom layout and colors) is picked from a hash of the
 // place it stands on, so a drift or a row of beds is not one piece stamped, and both players see
 // the same look at the same place. Nothing is saved: the look is a pure function of (kit, fx, fz).
 import { artKitId } from '@qoti/art';

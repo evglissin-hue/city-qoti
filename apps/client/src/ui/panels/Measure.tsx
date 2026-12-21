@@ -1,4 +1,4 @@
-// V2.0: Measure this laptop (docs/spec/22-quality.md, Measuring the laptops). Opened from Settings:
+// Measure this laptop (docs/spec/22-quality.md, Measuring the laptops). Opened from Settings:
 // a confirm card with an honest estimate, a progress card while the eighteen rows run (every preset at 11:00, Medium and High at 22:00) (Escape or Stop
 // ends it at once, the valley put back), then the table with Copy, kept with the valley for this seat
 // (online) or on this device (solo), with the runs both seats kept before.
@@ -185,7 +185,7 @@ const pair = (frames: number, avg: number | null, p95: number | null): string =>
   frames > 0 && avg !== null ? `${ms(avg)} / ${ms(p95)}` : 'n/a';
 
 /**
- * The rows as a table: frame and GPU ms (average and 95th percentile), moving and idle. V4.0: and
+ * The rows as a table: frame and GPU ms (average and 95th percentile), moving and idle. And
  * the still frame's GPU ms (frame ms where the browser has no GPU timer), n/a on Low.
  */
 export function MeasureTable({ rows }: { rows: readonly PerfRow[] }) {

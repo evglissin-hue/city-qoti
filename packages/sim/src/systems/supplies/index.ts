@@ -1,4 +1,4 @@
-// The supplies system (R3A; docs/spec/19-evenings.md, Supplies): pieces draw on the town's goods from
+// The supplies system (docs/spec/19-evenings.md, Supplies): pieces draw on the town's goods from
 // Village rank, after homes and businesses, only above the reserves and winter marks. Once a day at the
 // settling (`SUPPLIES.settleHour`:`settleMinute`, 17:30) it decides tonight's lit lanterns and their
 // reach ticks (stock and priority only, never staffing), puts up the season's cloth, burns a night of

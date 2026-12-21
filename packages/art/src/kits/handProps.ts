@@ -1,4 +1,4 @@
-// P9J: the things people hold for what they do out of doors: a rod with its line and float, a
+// The things people hold for what they do out of doors: a rod with its line and float, a
 // bucket, an axe, a saw, a scythe, a hoe, shears, a seed bag at the hip, a sheaf, a market basket, a
 // bunch of flowers, a cup, a crust, and the picnic player's fiddle and concertina. Built in the
 // figure's frame (feet at y 0, facing +z, the right hand on -x) and drawn by the agents layer with
@@ -66,7 +66,7 @@ export const PALM_R: V3 = RIG_PALM_R;
 const PALM_L: V3 = [-PALM_R[0], PALM_R[1], PALM_R[2]];
 
 /**
- * P9J: the seated hand's rest for a cup or a crust (`SIT_MOUTH`): the pipe's low pose in the rig, the
+ * The seated hand's rest for a cup or a crust (`SIT_MOUTH`): the pipe's low pose in the rig, the
  * forearm forward. A cup is built upright in it, so the hand coming up to the mouth tips it there.
  */
 export const MOUTH_REST: ArmPose = { ax: -0.5, ay: 0.35, az: 0, elbow: 0.5 };
@@ -93,7 +93,7 @@ const HOE_ALONG = norm([0.25, -0.6, 0.75]);
 const SCYTHE_UP = norm([0.08, 0.069, -0.02]);
 
 /**
- * P9J: where the left hand holds each two-handed tool: the task, the right arm's pose the tool is
+ * Where the left hand holds each two-handed tool: the task, the right arm's pose the tool is
  * built in, and the grip in the figure's frame in that pose.
  */
 export const TOOL_GRIPS: Readonly<
@@ -374,7 +374,7 @@ function scythe(b: RigBuilder): void {
   b.nub(map(add(h, u, 0.06)), [0.004, 0.004, 0.004], wood(0x6b4a30, ARM));
   b.nub(map(h), [0.0038, 0.0038, 0.0038], wood(0x6b4a30, ARM));
   // The blade, along the ground to the left and ahead, tapering to its point and curving back like
-  // a crescent. P9J: long, broad and a light bright steel, so it reads from the play camera above.
+  // a crescent. Long, broad and a light bright steel, so it reads from the play camera above.
   const along = norm([0.85, 0.1, 0.5]);
   const wide = norm(cross(along, [0, 1, 0]));
   const steel = ch(0xe2e6ea, ARM);
@@ -424,7 +424,7 @@ function shears(b: RigBuilder): void {
   const map = on(def.right[0]);
   const hr = palmAt(def.right[0]);
   const hl = palmAt(def.left[0], 1);
-  // P11B: the pivot just before the two fists, the blades on ahead from it.
+  // The pivot just before the two fists, the blades on ahead from it.
   const mid: V3 = [(hr[0] + hl[0]) / 2, (hr[1] + hl[1]) / 2 + 0.002, Math.max(hr[2], hl[2]) + 0.014];
   const grip = wood(0x7a4a2c, ARM);
   stick(b, map, [hr, mid], [0.0022, 0.0018], grip);
@@ -437,7 +437,7 @@ function shears(b: RigBuilder): void {
 }
 
 /**
- * P11B: where the seed bag's strap meets its neck: the bag hangs at the right hip, in front of the
+ * Where the seed bag's strap meets its neck: the bag hangs at the right hip, in front of the
  * hand, and the strap runs up over the left shoulder (the residents kit lays it on the body).
  */
 export const SEEDBAG_TOP: V3 = [-0.0285, 0.1385, 0.0305];
@@ -563,7 +563,7 @@ function crust(b: RigBuilder): void {
  * puts it there), and the bow in the right hand across the strings.
  */
 function fiddle(b: RigBuilder): void {
-  // P11C round two: from the held poses the rig draws (`HELD.fiddle`, `HELD.bow`), so the neck is in
+  // From the held poses the rig draws (`HELD.fiddle`, `HELD.bow`), so the neck is in
   // the left hand and the bow in the right on the new arm.
   const nut = palmAt(HELD.fiddle.pose, 1);
   const chin: V3 = [FIDDLE_CHIN[0], FIDDLE_CHIN[1], FIDDLE_CHIN[2]];
@@ -588,7 +588,7 @@ function fiddle(b: RigBuilder): void {
 
 /** A concertina between the hands (the rig's play kind 1), red ends and a pale pleated bellows. */
 function concertina(b: RigBuilder): void {
-  // P11B: its ends in the two palms of the play pose, the bellows between them. P11C round two: at
+  // Its ends in the two palms of the play pose, the bellows between them. P11C round two: at
   // the belly (`HELD.concertina`), each end riding its own forearm, so the hands draw it open and
   // shut; the bellows reach a little into the ends, so the gap never shows.
   const left = HELD.concertina.pose;
@@ -620,7 +620,7 @@ function concertina(b: RigBuilder): void {
   }
 }
 
-/** P9J: build a hand prop into a resident prop's builder (`propGeometry` calls this for these kinds). */
+/** Build a hand prop into a resident prop's builder (`propGeometry` calls this for these kinds). */
 export function handProp(b: RigBuilder, kind: HandPropKind): void {
   if (kind === 'axe') axe(b);
   else if (kind === 'bucket') bucket(b);

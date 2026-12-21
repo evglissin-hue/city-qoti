@@ -1,4 +1,4 @@
-// C5E: customization phase 2 modules (docs/spec/10-world-and-building.md, Customization): a porch,
+// Customization phase 2 modules (docs/spec/10-world-and-building.md, Customization): a porch,
 // an arcade, a bay window, a balcony, a dormer, an extra floor, a corner tower, flower boxes and
 // ivy, fitted to any building kit after it is built. The kit's own geometry says where: its wall
 // faces (plaster, brick, stone and timber surfaces that stand upright) give the walls' outline, its

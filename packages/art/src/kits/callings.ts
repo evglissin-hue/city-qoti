@@ -1,4 +1,4 @@
-// P1 (playtest item 19): the three signature pieces a village's calling unlocks (content/callings.ts).
+// Playtest item 19: the three signature pieces a village's calling unlocks (content/callings.ts).
 // House style as decor.ts: small chunky primitives, centered on the origin, a tile across at most.
 import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';

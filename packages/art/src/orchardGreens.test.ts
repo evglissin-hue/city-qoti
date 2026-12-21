@@ -1,4 +1,4 @@
-// P2-E2: the farms belong to the valley. A farm lot draws no floor of its own (its grass is the
+// The farms belong to the valley. A farm lot draws no floor of its own (its grass is the
 // meadow the terrain paints), only the ground that is really worked, in soft patches; the orchard's
 // trees are painted with dabs like the valley's; the shed has painted surfaces; the farmhouse has a
 // window on its free gable.
@@ -178,7 +178,7 @@ describe('P2-E2: the orchard tree is painted', () => {
     }
     expect(pink).toBeGreaterThan(8);
     expect(green).toBeGreaterThan(pink);
-    // The crown is cores under leaf cards (P5B: a card's corners carry card surface bytes).
+    // The crown is cores under leaf cards (a card's corners carry card surface bytes).
     const leafTris = trianglesOf(g).filter(
       (t) => t.surface === SURFACE.leaf || cardOfSurface(t.surface) !== null,
     ).length;
@@ -276,7 +276,7 @@ describe('P2-E2: the farmhouse has a window on its free gable', () => {
   });
 });
 
-describe('P2-E2: budgets', () => {
+describe('P2-E2: budgets', { tags: ['long'] }, () => {
   it('every farm look stays inside the kit budgets in every style, seed and season', () => {
     const tris = (o: ReturnType<typeof opts>): number =>
       farmstead.build(o).getAttribute('position').count / 3;

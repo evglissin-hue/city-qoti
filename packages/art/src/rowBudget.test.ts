@@ -1,5 +1,5 @@
-// V3B: a block of 24 joined homes within the I4 planning budget (docs/build/i4-visual-planning-notes.md,
-// V2: about 3,000 triangles far and 70,000 near), and a joined row cheaper than the same homes apart.
+// A block of 24 joined homes within the I4 planning budget (docs/build/i4-visual-planning-notes.md,
+// About 3,000 triangles far and 70,000 near), and a joined row cheaper than the same homes apart.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { artKitId, kitById } from './kits';

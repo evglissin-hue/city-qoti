@@ -1,4 +1,4 @@
-// V3D: the endpaper map's layer (render/endpaper.ts). It keeps the map's writer told of town
+// The endpaper map's layer (render/endpaper.ts). It keeps the map's writer told of town
 // changes, sets `env.endpaper.cover` from the camera's distance and `env.skipScene` when the map
 // covers the view, feeds the final pass's overlay its uniforms (the page camera's inverse
 // view-projection) and returns true from `frame()` when a finished drawing lands or the cover moves.
@@ -126,7 +126,7 @@ export function endpaperLayer(opts: EndpaperLayerOptions = {}): RenderLayer {
         u.uEndpaperGround.value = env.focus.y;
         u.uEndpaperSpan.value.set(-ENDPAPER_MARGIN, endpaperSpan(mirror.size));
       }
-      // V4B: the night wash follows the hour in the final pass; while the map shows, a step of the
+      // The night wash follows the hour in the final pass; while the map shows, a step of the
       // night redraws the frame (never the map).
       const night = Math.min(1, Math.max(0, (env as Partial<WorldEnv>).night?.value ?? 0));
       const dusk = cover > 0 && Math.abs(night - u.uEndpaperNight.value) > 0.004;

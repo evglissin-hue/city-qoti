@@ -2,6 +2,7 @@ import { MAP_SIZE, TICKS_PER_HOUR, type GuideTaskView, type GuideView, type Lens
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { loadProfile } from '../../app/profile';
 import type { Session } from '../../app/session';
+import { isTyping } from '../../input/typing';
 import type { RenderApi } from '../../render/api';
 import { levelY } from '../../render/coords';
 import { cardQueue } from '../cards';
@@ -45,7 +46,7 @@ interface Sheet {
 const clockHold = new WeakMap<Session, 'held' | 'done'>();
 
 /**
- * The first days guide (C5H, P8A; docs/build/cycle-p8-first-hour.md): the County surveyor's welcome
+ * The first days guide (docs/build/cycle-p8-first-hour.md): the County surveyor's welcome
  * letter, then a list card per lens (the seat's own list, the partner's under it), notes to page
  * through, and Show me on request. Hidden per seat; the progress is shared. The welcome opens by
  * itself once per browser and valley, and the farewell at the end.
@@ -63,7 +64,7 @@ export function GuidePanel({ session }: { session: Session }) {
   const [showing, setShowing] = useState<{ id: string; n: number } | null>(null);
   const [ticked, setTicked] = useState<string[]>([]);
   const shown = guideShown(g, seat) && !(g.id === 'farewell' && farewellRead);
-  // P4B: only a card actually on show holds it back; post waiting in the pile does not.
+  // Only a card actually on show holds it back; post waiting in the pile does not.
   const busy = ui.inviteOpen.value || !!ui.dialog.value || cardQueue(session).length > 0;
 
   // The clock waits for the welcome: seat 0, once, the first hour at speed 1, even behind the invite.
@@ -342,6 +343,40 @@ function GuideCard({
   );
 }
 
+/**
+ * On the first morning the welcome letter stood over the hamlet it describes. Unless the
+ * player has moved the camera, the town's start area moves to the middle of the room right of the
+ * letter (none on a narrow screen, where the letter is most of it). True when it moved.
+ */
+export function frameTownBeside(session: Session, letter: HTMLElement): boolean {
+  const renderer = session.renderer;
+  if (!renderer || !renderer.atStartView()) return false;
+  const width = renderer.three.domElement.clientWidth || innerWidth;
+  const right = letter.getBoundingClientRect().right;
+  const room = width - right;
+  if (room < width * 0.3) return false;
+  const [x, z] = startCenter(session);
+  const at = renderer.rig.offsetFocus(x, z, right + room / 2 - width / 2);
+  renderer.rig.focus(at.x, at.z);
+  renderer.rig.snap();
+  renderer.markStartView();
+  return true;
+}
+
+/** When the notes close on a view the player has not moved, the town glides back to the middle. */
+function centerTown(session: Session): void {
+  const renderer = session.renderer;
+  if (!renderer || !renderer.atStartView()) return;
+  const [x, z] = startCenter(session);
+  renderer.rig.focus(x, z);
+  renderer.markStartView();
+}
+
+function startCenter(session: Session): [number, number] {
+  const [x0, z0, x1, z1] = session.mirror.meta.startArea;
+  return [(x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2];
+}
+
 /** The note sheet: the welcome and a list's notes on the story letter sheet, paged. */
 function GuideNote({
   session,
@@ -375,10 +410,25 @@ function GuideNote({
   const task = g.tasks?.find((t) => t.id === id);
   const lane: GuideView['lens'] = task?.lens ?? 'both';
   const paged = pages.length > 1;
+  const letter = useRef<HTMLDivElement>(null);
+  const framed = useRef(false);
+  // The welcome stands on the left; the town it describes stands in the light beside it.
+  useEffect(() => {
+    if (id === 'welcome' && letter.current && frameTownBeside(session, letter.current)) framed.current = true;
+  }, [id, session]);
+  useEffect(
+    () => () => {
+      if (framed.current) centerTown(session);
+    },
+    [session],
+  );
   const page = useRef({ at, n: pages.length, onPage, onClose });
   page.current = { at, n: pages.length, onPage, onClose };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // A field over the letter (a note to the builders) keeps its own keys: Esc, and the arrows
+      // that move its caret.
+      if (isTyping(e)) return;
       const p = page.current;
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -397,8 +447,12 @@ function GuideNote({
   }, []);
   const meta = farewell ? guideCopy.farewell : id === 'welcome' ? guideCopy.welcome : (note.title ?? '');
   return (
-    <div class="modal-backdrop letter-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      class="modal-backdrop letter-backdrop guide-backdrop"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div
+        ref={letter}
         class={`away-letter story-letter guide-letter lane-${lane}`}
         role="dialog"
         aria-label="A note from the County surveyor"
@@ -487,7 +541,7 @@ interface Marks {
 }
 
 /**
- * Show me (P8A): for about twelve seconds, or until its job is done, an outline and a label at the
+ * Show me: for about twelve seconds, or until its job is done, an outline and a label at the
  * control the task is about (or the way to it), and at its place on the map a ring and a pin, or
  * when it is off screen a named chip at the edge that flies the camera there. Redrawn each frame so
  * it follows the camera.

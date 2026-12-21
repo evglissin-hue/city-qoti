@@ -1,4 +1,4 @@
-// P9H: "Dress the whole street". The homes a choice in Customize reaches: those whose doors open
+// "Dress the whole street". The homes a choice in Customize reaches: those whose doors open
 // onto the same straight run of road as this home's (a street is a run, `systems/places/streets.ts`),
 // or, for homes off any road, the row of homes beside it facing the same way with no more than a
 // short gap between doors. Pure over the Mirror's reads, so it is tested without a scene.

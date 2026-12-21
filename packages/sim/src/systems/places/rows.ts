@@ -109,7 +109,7 @@ export function refreshRows(state: WorldState, ctx: TickCtx): void {
 }
 
 /**
- * R3X: `PlaceState.served` was never written (the gaps' "had nothing to sell" could not end, the Shops
+ * `PlaceState.served` was never written (the gaps' "had nothing to sell" could not end, the Shops
  * bar read every place as unserved). From 18:00 to the evening's close each hourly pass counts the
  * outlets of each place with Treats on the shelf and keeps the evening's most, so a shelf the round
  * emptied by 21:00 still counts as having served. recordSale also counts a sale at a stop (api.ts).

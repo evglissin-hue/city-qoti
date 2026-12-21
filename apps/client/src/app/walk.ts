@@ -1,4 +1,4 @@
-// P7F: walk with a villager (docs/build/cycle-p7f-evening-walk.md), the session's side. Starting a
+// Walk with a villager (docs/build/cycle-p7f-evening-walk.md), the session's side. Starting a
 // walk keeps the player's view, marks the villager followed (so a tea break waits, as it does for a
 // follow) and asks the renderer to walk with them; a few times a second it looks for a friend met or
 // someone sharing their place (the hand over), and once they have been indoors a moment, someone
@@ -10,6 +10,7 @@ import { signal } from '@preact/signals';
 import type { CameraView } from '../input/camera';
 import { DOOR_WAIT, handOverCandidates, someoneElse, type OutdoorFolk, type WalkPhase } from '../input/walk';
 import type { Session } from './session';
+import { isTyping } from '../input/typing';
 
 /** What the walk shows the player: who, where they are in it, who to hand over to, who is offered. */
 export interface WalkUi {
@@ -28,11 +29,6 @@ const CHECK_MS = 250;
 /** Friends are asked of the worker again after this long (a friendship can grow mid-walk). */
 const FRIENDS_MS = 20_000;
 const INPUTS = ['pointerdown', 'wheel', 'touchstart', 'gesturestart'] as const;
-
-function isTyping(e: Event): boolean {
-  const el = e.target as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-}
 
 class WalkHost {
   private saved: CameraView | null = null;

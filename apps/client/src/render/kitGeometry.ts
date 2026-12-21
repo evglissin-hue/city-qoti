@@ -56,7 +56,7 @@ export function buildingGeometry(defId: string): BufferGeometry {
   return g;
 }
 
-// --- C3D: per-building variants (seed, customization, runtime piles, construction stages). -------
+// --- Per-building variants (seed, customization, runtime piles, construction stages). -------
 
 /** Seed buckets per def: enough variety that neighbors differ, few enough that geometry is shared. */
 const VARIANTS = 12;
@@ -70,12 +70,12 @@ function pile(qty: number, full: number): number {
 }
 
 /**
- * C4E: kits whose look follows the season (fruit trees in orchards and farmsteads). Others never
- * see the season in their params, so a new season rebuilds only these. P5C: the garden bed too.
+ * Kits whose look follows the season (fruit trees in orchards and farmsteads). Others never
+ * see the season in their params, so a new season rebuilds only these. The garden bed too.
  */
 const SEASONAL_KITS = new Set(['farmstead', 'orchard', 'vegetable-plot']);
 /**
- * P5C: a garden bed makes nothing (R1), so its progress never moves and it drew bare soil all year.
+ * A garden bed makes nothing, so its progress never moves and it drew bare soil all year.
  * Its crops follow the season instead: sown in spring, half grown in summer, ripe in autumn, bare
  * under the snow.
  */
@@ -114,7 +114,7 @@ function plotSoil(b: BuildingView): number {
 }
 
 /**
- * V1B: joined facades. The buildings layer hands in a reader for a home's place in its row (the
+ * Joined facades. The buildings layer hands in a reader for a home's place in its row (the
  * neighbor's kit on each joined side, and the sides that face a road), read from the Mirror's
  * occupant layer; the params carry it, so the key changes, and both houses rebuild, when a
  * neighbor comes, goes or changes.
@@ -128,7 +128,7 @@ export function setRowReader(
 }
 
 /**
- * C5E: wall pieces join the wall pieces beside them. The buildings layer hands in a reader for the
+ * Wall pieces join the wall pieces beside them. The buildings layer hands in a reader for the
  * kit-local sides a piece has a wall neighbor on (`wx-`, `wx+`, `wz-`, `wz+`), so a run of palisade
  * or stone wall reads as one wall and turns its corners.
  */
@@ -139,7 +139,7 @@ export function setWallReader(read: ((b: BuildingView) => Record<string, boolean
 }
 
 /**
- * C5E: waterside buildings (the River Dock, the Stone Bridge) reach out over the water behind them;
+ * Waterside buildings (the River Dock, the Stone Bridge) reach out over the water behind them;
  * `span` is how many tiles of water lie straight behind the footprint's middle (up to 8), so the
  * bridge lands on the far bank.
  */
@@ -166,7 +166,7 @@ function waterSpan(b: BuildingView): number {
 }
 
 /**
- * P5F: how weathered a home is (0 crisp, 1 settled, 2 old; render/homes.ts `homeAges`). The buildings
+ * How weathered a home is (0 crisp, 1 settled, 2 old; render/homes.ts `homeAges`). The buildings
  * layer hands in a reader from the shared Mirror; the params carry it (and the turn, which decides
  * which slope faces north), so an ageing home rebuilds once as it crosses a step.
  */
@@ -176,12 +176,12 @@ export function setAgeReader(read: ((b: BuildingView) => number) | null): void {
   ageAt = read;
 }
 
-/** P5F: a building's weathering, 0 when it has none or no reader is set. */
+/** A building's weathering, 0 when it has none or no reader is set. */
 export function homeAge(b: BuildingView): number {
   return ageAt ? ageAt(b) : 0;
 }
 
-/** C5E: wall damage as the kits draw it, from hit points left in percent (0 whole to 3 down). */
+/** Wall damage as the kits draw it, from hit points left in percent (0 whole to 3 down). */
 export function damageLevel(hp: number | undefined): number {
   if (hp === undefined || hp >= 85) return 0;
   return hp <= 0 ? 3 : hp < 50 ? 2 : 1;
@@ -198,22 +198,22 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
   const def = drawDef(b.def);
   const p: Record<string, number | string | boolean> = { ...(def?.art.params ?? {}) };
   for (const [k, v] of Object.entries(b.custom ?? {})) p[k] = v;
-  // C4E: grown buildings take their district's look; seasonal kits the season.
+  // Grown buildings take their district's look; seasonal kits the season.
   if (b.style) p.style = b.style;
   if (def && SEASONAL_KITS.has(artKitId(def.art))) p.season = drawSeason;
-  // R1E: a business draws its trade's look at its level (packages/art kits/business.ts).
+  // A business draws its trade's look at its level (packages/art kits/business.ts).
   const trade = b.trade ? content.tradeById.get(b.trade) : undefined;
   if (trade) Object.assign(p, businessParams(artKitId(trade.look), trade.makes, b.level, trade.look.params));
-  // R3H: a specialized building above level 1 draws its level (level 1 keeps its keys and geometry).
+  // A specialized building above level 1 draws its level (level 1 keeps its keys and geometry).
   if (def?.levels && b.level !== undefined && b.level > 1) p.level = b.level;
   if (def?.tags?.includes('plot')) p.soil = plotSoil(b);
   if (rowAt && def && isRowKit(artKitId(def.art))) Object.assign(p, rowAt(b));
   if (wallAt && def && WALL_KITS.has(artKitId(def.art))) Object.assign(p, wallAt(b));
   if (def?.placement?.some((r) => r.kind === 'waterEdge')) p.span = waterSpan(b);
-  // C5E: modules fitted (`mod:<slot>`), wall damage, a shut gate, a sprung trap.
+  // Modules fitted (`mod:<slot>`), wall damage, a shut gate, a sprung trap.
   for (const [slot, m] of b.modules ?? []) {
     p[`mod:${slot}`] = m;
-    // P1: the flower-boxes module brings its own boxes; the kit's would sit on the same sills.
+    // The flower-boxes module brings its own boxes; the kit's would sit on the same sills.
     if (m === 'flower-boxes') p.windowBoxes = false;
   }
   const rt = b.rt;
@@ -226,7 +226,7 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
     }
     if (rt.open === false) p.open = false;
   }
-  // P5F: an older home weathers (moss on its north slope, grime at its foot, ivy when old).
+  // An older home weathers (moss on its north slope, grime at its foot, ivy when old).
   const aged = b.stage === 'built' && def?.category === 'home' ? homeAge(b) : 0;
   if (aged > 0) {
     p.aged = aged;
@@ -269,7 +269,7 @@ export function buildingKey(b: BuildingView, lod: 'high' | 'low' = 'high'): stri
       .map(([g, q]) => `${g}${pile(q, 10)}`)
       .sort()
       .join(',');
-    // V1B: sites have two levels too (the far one drops tools, poles and small stock).
+    // Sites have two levels too (the far one drops tools, poles and small stock).
     return `site:${b.def}:${stage}:${variantSeed(b)}:${delivered}${lod === 'low' ? ':low' : ''}`;
   }
   const params = buildingParams(b);
@@ -311,20 +311,20 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
   }
   const opts = { ...buildingKitOptions(b), lod };
   let g = kit.build(opts);
-  // C5E: modules fitted to the kit as built (the wall kits draw their own).
+  // Modules fitted to the kit as built (the wall kits draw their own).
   if (b.modules?.length && !WALL_KITS.has(artKitId(def.art))) {
     const fitted = fitModules(g, opts);
     g.dispose();
     g = fitted;
   }
-  // P5F: weathering, on the vertex colors of the home as built; world north (-z) in kit space.
+  // Weathering, on the vertex colors of the home as built; world north (-z) in kit space.
   const aged = opts.params?.aged;
   if (typeof aged === 'number' && aged > 0) {
     const a = (b.rot * Math.PI) / 2;
     weatherGeometry(g, aged, [-Math.sin(a), -Math.cos(a)], variantSeed(b));
   }
   if (!b.rt?.upgrading) return g;
-  // C4E: a home upgrade under way: scaffolding round the house as it stands.
+  // A home upgrade under way: scaffolding round the house as it stands.
   const merged = mergeFlat([g, upgradeScaffold(artKitId(def.art), def.size, variantSeed(b), lod)]);
   g.dispose();
   return merged;
@@ -338,10 +338,10 @@ export function decorGeometry(
   leaf?: CherryLook,
   variant?: number,
 ): BufferGeometry {
-  // V2X: `thin` (the orchard trees' dab thinning) is part of the key; 1 or none is the plain build.
-  // R3X: so is `leaf` (the cherry's look through the year); 'blossom' or none is the plain build.
+  // `thin` (the orchard trees' dab thinning) is part of the key; 1 or none is the plain build.
+  // So is `leaf` (the cherry's look through the year); 'blossom' or none is the plain build.
   const l = leaf && leaf !== 'blossom' ? `:l${leaf}` : '';
-  // P8G: so is `variant` (the look a flower piece takes from its place); 0 or none is the plain build.
+  // So is `variant` (the look a flower piece takes from its place); 0 or none is the plain build.
   const v = variant ? `:v${variant}` : '';
   const t = (thin !== undefined && thin !== 1 ? `:t${thin}` : '') + l + v;
   const key = (lod === 'high' ? `decor:${defId}` : `decor:${defId}:${lod}`) + t;
@@ -366,10 +366,10 @@ export function decorGeometry(
   return g;
 }
 
-/** V2X: the art kits built by `fruitTree`, whose crowns thin through autumn. */
+/** The art kits built by `fruitTree`, whose crowns thin through autumn. */
 const FRUIT_KITS: ReadonlySet<string> = new Set(['apple-tree', 'cherry-tree']);
 
-/** R3X: whether a decor def is the ornamental cherry, whose crown follows the year (`cherryLook`). */
+/** Whether a decor def is the ornamental cherry, whose crown follows the year (`cherryLook`). */
 export function isCherryDecor(defId: string): boolean {
   const def = content.decorById.get(defId);
   return !!def && artKitId(def.art) === 'cherry-tree';
@@ -382,7 +382,7 @@ export function isFruitDecor(defId: string): boolean {
 }
 
 /**
- * Forest tree geometry by tree-layer species index (P9G: the tree table's `species`, its kit from
+ * Forest tree geometry by tree-layer species index (the tree table's `species`, its kit from
  * the table) and growth stage (0 to 3; the kit scales and shapes each stage). It carries the crown
  * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does.
  */
@@ -474,7 +474,7 @@ export function decorMatrix(
   const x = fpToWorld(fx);
   const z = fpToWorld(fz);
   q.setFromAxisAngle(up, (-rot * 2 * Math.PI) / DECOR_ROTATIONS);
-  // C3D-1: stand on the drawn ground, which slopes between tile centers.
+  // Stand on the drawn ground, which slopes between tile centers.
   pos.set(x, groundY(reader, x, z), z);
   return out.compose(pos, q, scl);
 }

@@ -1,4 +1,4 @@
-// C5B: the stars follow the formula (docs/spec/12-hearth.md, Festivals, Outcome). One test per
+// The stars follow the formula (docs/spec/12-hearth.md, Festivals, Outcome). One test per
 // factor, each reading its numbers from content (festivalTuning), never pinning them.
 import { festivalTuning } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

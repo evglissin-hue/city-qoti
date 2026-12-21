@@ -60,7 +60,7 @@ describe('standard valley', () => {
     const store = a.buildings.find((x) => x.def === 'storehouse')!.rt!.store;
     expect(store[content.goodIndex.get('timber')!]).toBe(60);
     const granary = a.buildings.find((x) => x.def === 'granary')!.rt!.store;
-    // R1X: the founders' larder (grain 24, vegetables 20, fish 12).
+    // The founders' larder (grain 24, vegetables 20, fish 12).
     expect(granary[content.goodIndex.get('grain')!]).toBe(24);
     expect(a.buildings.every((x) => x.stage === 'built')).toBe(true);
   });
@@ -121,7 +121,7 @@ describe('R1 shapes', () => {
       'candles',
       'honey',
       'cider',
-      // R3.0: the masters' goods, appended.
+      // The masters' goods, appended.
       'pies',
       'butter',
       'jam',
@@ -223,7 +223,7 @@ describe('cross-track API stubs', () => {
         ['place', 'Mill Lane'],
       ],
     });
-    // C3B: the founding entry is written first in a valley's first hour; variants are picked.
+    // The founding entry is written first in a valley's first hour; variants are picked.
     expect(f.state.chronicle.map((c) => c.kind)).toEqual(['founding', 'household-arrived']);
     expect(f.state.chronicle[1]!.text).toContain('Fernsby');
     expect(f.state.chronicle[1]!.text).toContain('Mill Lane');

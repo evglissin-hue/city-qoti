@@ -7,7 +7,7 @@ import type { BuildingDef } from './types';
 // Costs convert planks to timber and bricks to brick one for one; R1X tunes them.
 
 /**
- * R1: the clay pit and kiln in one, on its own clay. Fires brick, burning a firewood for six
+ * The clay pit and kiln in one, on its own clay. Fires brick, burning a firewood for six
  * (the Brick Kiln innovation opens it).
  */
 export const brickworks: BuildingDef = {
@@ -43,14 +43,14 @@ export const brickworks: BuildingDef = {
   tags: ['workshop', 'kiln'],
   requires: { innovation: 'brick-kiln' },
   specialized: true,
-  // R3H: its levels (fired and carried off); every number tune.
+  // Its levels (fired and carried off); every number tune.
   levels: { crew: [3, 4, 5], good: 'carried' },
   art: { kit: 'brick-kiln', params: { kit: 'brickworks' } },
 };
 
 /**
- * R1: the water sawmill lets carpenters set up in its reach (three of them); it no longer saws for
- * the town. While the river is frozen it saws by hand, for one carpenter fewer (R1B).
+ * The water sawmill lets carpenters set up in its reach (three of them); it no longer saws for
+ * the town. While the river is frozen it saws by hand, for one carpenter fewer.
  */
 export const sawmill: BuildingDef = {
   id: 'sawmill',
@@ -74,7 +74,7 @@ export const sawmill: BuildingDef = {
   tags: ['workshop', 'mill'],
   requires: { innovation: 'water-wheel' },
   specialized: true,
-  // R3H: its levels (every carpenter it saws for had timber; room for one more a level); every number tune.
+  // Its levels (every carpenter it saws for had timber; room for one more a level); every number tune.
   levels: { capacity: [3, 4, 5], good: 'served' },
   reach: 24,
   capacity: 3,
@@ -129,7 +129,7 @@ export const tavern: BuildingDef = {
   },
   upkeep: 2,
   jobs: { count: 2, role: 'worker' },
-  // C4X: a tavern serves a whole quarter (14 tiles, 100 residents); at 10 and 60 most homes waited
+  // A tavern serves a whole quarter (14 tiles, 100 residents); at 10 and 60 most homes waited
   // on a tavern of their own before anyone could become Craftsfolk.
   coverage: [{ kind: 'social', radius: 14, capacity: 100 }],
   methods: [
@@ -149,7 +149,7 @@ export const tavern: BuildingDef = {
     { category: 'light', value: 1, radius: 3, nightValue: 5 },
   ],
   tags: ['tavern', 'cafe'],
-  // C5C: a porch or arcade, a bay window, flower boxes.
+  // A porch or arcade, a bay window, flower boxes.
   moduleSlots: [
     ['front', 1],
     ['side', 1],
@@ -159,7 +159,7 @@ export const tavern: BuildingDef = {
   art: { kit: 'tavern' },
 };
 
-/** Health cover for 60 residents within 12 tiles; brews from her own garden, so it needs no supply (R1). */
+/** Health cover for 60 residents within 12 tiles; brews from her own garden, so it needs no supply. */
 export const herbalist: BuildingDef = {
   id: 'herbalist',
   name: 'Herbalist',
@@ -176,7 +176,7 @@ export const herbalist: BuildingDef = {
   },
   upkeep: 2,
   jobs: { count: 1, role: 'worker' },
-  // C4X: like the tavern, a herbalist serves a quarter (14 tiles, 100 residents).
+  // Like the tavern, a herbalist serves a quarter (14 tiles, 100 residents).
   coverage: [{ kind: 'health', radius: 14, capacity: 100 }],
   work: 10,
   charm: [{ category: 'nature', value: 2, radius: 2 }],
@@ -192,7 +192,7 @@ export const herbalist: BuildingDef = {
  * small storehouse too, with porters of its own, so imports reach the town.
  */
 /**
- * R1: the carrier's depot by the valley road: more carried each day and better terms (R1A). A small
+ * The carrier's depot by the valley road: more carried each day and better terms. A small
  * store too, with porters of its own, so what the carrier brings reaches the town.
  */
 export const tradingPost: BuildingDef = {
@@ -219,13 +219,13 @@ export const tradingPost: BuildingDef = {
   tags: ['trading-post', 'storehouse', 'outlet'],
   requires: { rank: 'village' },
   specialized: true,
-  // R3H: its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
+  // Its levels (a third full, then half, with every porter at work; stores keep the room they earn); every number tune.
   levels: { crew: [2, 3, 4], storage: [200, 280, 360], fullShare: [33, 50], good: 'full' },
   art: { kit: 'trading-post' },
 };
 
 /**
- * R1: the town's main outlet, six stalls in one place selling every family, where the carrier sets
+ * The town's main outlet, six stalls in one place selling every family, where the carrier sets
  * out what it brought and market day is held. Odette Fenwick's finale roofs it into the Market Hall.
  */
 export const marketSquare: BuildingDef = {
@@ -309,7 +309,7 @@ export const townhouse: BuildingDef = {
   housing: { households: 1, residents: 5 },
   work: 12,
   tags: ['home'],
-  // C5C: customization phase 2.
+  // Customization phase 2.
   moduleSlots: [
     ['front', 1],
     ['roof', 1],
@@ -353,7 +353,7 @@ export const cornerShop: BuildingDef = {
 
 /** A small workshop on a crafts lot that takes up whatever the market is short of. */
 /**
- * R1: a workshop business, grown on a Workshops lot; its trade (content trades: baker, weaver,
+ * A workshop business, grown on a Workshops lot; its trade (content trades: baker, weaver,
  * carpenter, chandler, cider maker) says what it makes. Hands come from the trade's crew by level
  * (level 1: one, the def's jobs). Open from founding.
  */
@@ -382,7 +382,7 @@ export const workshop: BuildingDef = {
 
 /** A farmstead on a farms lot: pasture, cows, apples, herbs or vegetables, by what is short. */
 /**
- * R1: a farmstead business, grown on a Farmland lot; its trade (grain farm, market garden, orchard,
+ * A farmstead business, grown on a Farmland lot; its trade (grain farm, market garden, orchard,
  * dairy, sheep run, hives) says what it grows. Level 1 has two hands (the def's jobs). Open from founding.
  */
 export const farmstead: BuildingDef = {

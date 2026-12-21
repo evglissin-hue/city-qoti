@@ -23,14 +23,13 @@ export const LAYER_NAMES: readonly LayerName[] = [
   'charmNoise',
   'fieldOwner',
   'crop',
-  // I2 (C4.0)
   'lot',
   'traffic',
   'wear',
 ];
 
 /**
- * R2 (R2.0): the 16-bit layers, hashed and saved after LAYER_NAMES in this order (append-only). Never
+ * The 16-bit layers, hashed and saved after LAYER_NAMES in this order (append-only). Never
  * in layer patches or ViewSnapshot.layers: the client gets them as a FootfallView.
  */
 export const UINT16_LAYERS: readonly Uint16LayerName[] = ['footfallDay', 'footfallEve'];
@@ -56,7 +55,7 @@ export const Deposit = { none: 0, stone: 1, clay: 2, sand: 3, coal: 4 } as const
 export const Road = { none: 0, path: 1, lane: 2, street: 3, avenue: 4 } as const;
 
 /**
- * I2 (C4.0): `stairs` on a path tile that climbs one level (C4B). R2 (R2.0): `evening` on a road tile
+ * `stairs` on a path tile that climbs one level. `evening` on a road tile
  * marked an evening street (road.setEvening; 19-evenings.md, Evening streets). It lives here, beside
  * `stairs`, not in the road layer's spare bits: the road layer's value is compared and indexed as a
  * road kind in over a hundred places. road.remove clears it with the road.
@@ -64,7 +63,7 @@ export const Road = { none: 0, path: 1, lane: 2, street: 3, avenue: 4 } as const
 export const Flags = { floodplain: 1, valleyGate: 2, startArea: 4, stairs: 8, evening: 16 } as const;
 
 /**
- * Tree layer value: species * 8 + stage, stage 0 sapling to 3 mature. P9G: the species numbers are
+ * Tree layer value: species * 8 + stage, stage 0 sapling to 3 mature. The species numbers are
  * the tree table's (content `trees`: 1 oak, 2 birch, 3 pine, 4 willow, 5 maple, 6 poplar, 7 rowan);
  * this map is read from it, so a new species needs no edit here.
  */

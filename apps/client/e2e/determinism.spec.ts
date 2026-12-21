@@ -8,21 +8,25 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 const golden = JSON.parse(readFileSync(`${root}/packages/sim/test/golden/i0-basic.json`, 'utf8')) as unknown;
 
 // Acceptance: the golden script gives the same hash in a browser worker as in Node.
-test('the golden script hashes the same in a browser worker and in Node', async ({ page }) => {
-  const nodeHash = execFileSync('npx', ['tsx', 'packages/sim/scripts/golden-hash.ts'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim();
-  expect(nodeHash).toMatch(/^[0-9a-f]{16}$/);
+test(
+  'the golden script hashes the same in a browser worker and in Node',
+  { tag: '@smoke' },
+  async ({ page }) => {
+    const nodeHash = execFileSync('npx', ['tsx', 'packages/sim/scripts/golden-hash.ts'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+    expect(nodeHash).toMatch(/^[0-9a-f]{16}$/);
 
-  await page.goto(`/${DEBUG_QUERY}`);
-  await page.waitForFunction(() => typeof window.__qoti?.runGolden === 'function');
-  const browserHash = await page.evaluate((script) => window.__qoti.runGolden(script), golden);
-  console.log(`golden i0-basic: node ${nodeHash}, browser ${browserHash}`);
-  expect(browserHash).toBe(nodeHash);
-});
+    await page.goto(`/${DEBUG_QUERY}`);
+    await page.waitForFunction(() => typeof window.__qoti?.runGolden === 'function');
+    const browserHash = await page.evaluate((script) => window.__qoti.runGolden(script), golden);
+    console.log(`golden i0-basic: node ${nodeHash}, browser ${browserHash}`);
+    expect(browserHash).toBe(nodeHash);
+  },
+);
 
-// C3A: a standard valley with residents walking about, two and a half days at 3x.
+// A standard valley with residents walking about, two and a half days at 3x.
 test('the golden hamlet script hashes the same in a browser worker and in Node', async ({ page }) => {
   const hamlet = JSON.parse(
     readFileSync(`${root}/packages/sim/test/golden/i1-hamlet.json`, 'utf8'),
@@ -40,7 +44,7 @@ test('the golden hamlet script hashes the same in a browser worker and in Node',
   expect(browserHash).toBe(nodeHash);
 });
 
-// C5D: the threat fixture's raid (an hour before dusk on the raid day, through to the end of the
+// The threat fixture's raid (an hour before dusk on the raid day, through to the end of the
 // raid) replays to the same hash in a browser worker as in Node.
 test('the threat fixture raid hashes the same in a browser worker and in Node', async ({ page }) => {
   const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/raid-hash.ts'], {
@@ -61,7 +65,7 @@ test('the threat fixture raid hashes the same in a browser worker and in Node', 
   expect(browserHash).toBe(node.hash);
 });
 
-// C5X part 2: a full year of the threat fixture at Standard (its raid included) replays to the same
+// A full year of the threat fixture at Standard (its raid included) replays to the same
 // hash in a browser worker as in Node (the I3 acceptance: hashes match over a full year).
 test('a year of the threat fixture hashes the same in a browser worker and in Node', async ({ page }) => {
   test.setTimeout(600_000);
@@ -83,7 +87,7 @@ test('a year of the threat fixture hashes the same in a browser worker and in No
   expect(browserHash).toBe(node.hash);
 });
 
-// R1X: a year of the autoplayer's R1 game (seed hazel, standard, threat standard, every system on,
+// A year of the autoplayer's R1 game (seed hazel, standard, threat standard, every system on,
 // its commands recorded by `npm run golden:year -w @qoti/bench`) hashes the same in a browser worker
 // as in Node.
 test('a year of the R1 game hashes the same in a browser worker and in Node', async ({ page }) => {
@@ -102,7 +106,7 @@ test('a year of the R1 game hashes the same in a browser worker and in Node', as
   expect(browserHash).toBe(nodeHash);
 });
 
-// R2.0: ten in-game days on the evening round's stand-ins, from a real version 6 valley (migrated to
+// Ten in-game days on the evening round's stand-ins, from a real version 6 valley (migrated to
 // the current version as the worker loads it, through P2's step and R2.0's) and from a fresh
 // standard valley, hash the same in a browser worker as in Node.
 for (const which of ['v6', 'fresh'] as const) {
@@ -110,7 +114,7 @@ for (const which of ['v6', 'fresh'] as const) {
     page,
   }) => {
     test.setTimeout(300_000);
-    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/r2-0-hash.ts', which], {
+    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/hash-v6.ts', which], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
@@ -129,7 +133,7 @@ for (const which of ['v6', 'fresh'] as const) {
   });
 }
 
-// R3.0: ten in-game days on R3's stand-ins, from a real version 8 valley (migrated to version 9 as the
+// Ten in-game days on R3's stand-ins, from a real version 8 valley (migrated to version 9 as the
 // worker loads it: padded goods, masters, the frozen river's spots) and from a fresh standard valley,
 // hash the same in a browser worker as in Node.
 for (const which of ['v8', 'fresh'] as const) {
@@ -137,7 +141,7 @@ for (const which of ['v8', 'fresh'] as const) {
     page,
   }) => {
     test.setTimeout(300_000);
-    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/r3-0-hash.ts', which], {
+    const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/hash-v8.ts', which], {
       cwd: root,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,

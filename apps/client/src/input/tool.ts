@@ -36,14 +36,14 @@ export interface Tool {
   pointerLeave?(): void;
   /** Returns true when the tool used the key. */
   key?(e: KeyboardEvent): boolean;
-  // C1 additions: pieces the tool can place, picked in the toolbar.
+  // Pieces the tool can place, picked in the toolbar.
   variants?: ToolVariant[];
   variant?: Signal<string>;
   /** Shortcut hint shown in the toolbar. */
   hint?: string;
   /** Position in the toolbar, lowest first. */
   order?: number;
-  /** I1 (C3E) addition: valley modes whose toolbar shows the tool (default both). */
+  /** Valley modes whose toolbar shows the tool (default both). */
   modes?: readonly ('sandbox' | 'standard')[];
   /**
    * Playtest round six addition: true while the tool has nothing to work on yet, so the toolbar

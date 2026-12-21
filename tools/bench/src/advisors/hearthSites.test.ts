@@ -1,4 +1,4 @@
-// P3A: the two ways the Hearth's garden bed used to be left behind (the audit's site-stalled and
+// The two ways the Hearth's garden bed used to be left behind (the audit's site-stalled and
 // "never put first" flags on oak/newcomer and willow/year). A bed whose door the Hearth's own
 // flower beds had walled off is not placed (the sim's CUT_OFF check ignores decor); and a stocked
 // site is raised after four hours, not twelve.

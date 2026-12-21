@@ -1,4 +1,4 @@
-// I2 state contracts (C4.0): market and money, levers, loans, lots, trade, carts, the Charter,
+// State contracts: market and money, levers, loans, lots, trade, carts, the Charter,
 // innovations, plans, requests and stories. docs/spec/20-architecture.md, "I2 contracts", and
 // docs/build/i2-wave-notes.md for who owns what at runtime.
 // Additive changes only during the I2 wave. Per-good values are arrays indexed by good index
@@ -24,7 +24,7 @@ export interface MarketState {
   cover: number[];
   /** Price per good at each day's pass, last PRICE_HISTORY_DAYS days, oldest first. */
   history: number[][];
-  // R1 (R1A), absent until used.
+  // R1, absent until used.
   /** Units households bought yesterday, per good (the Balances book weighs a family's price by it). */
   bought?: number[];
   /** Units households bought so far today; rolls into `bought` at the daily price pass. */
@@ -41,7 +41,7 @@ export interface LeversState {
   priceCaps: number[];
   /** Subsidy per good in percent of the price the treasury pays, 0 to 50 (foods). */
   subsidies: number[];
-  // I3 (C5.0, C5B), absent until set, so I2 valleys save and hash as before.
+  // I3, absent until set, so I2 valleys save and hash as before.
   /** Weekly market day (day of the season 1 to 6), or null for none. */
   marketDay?: number | null;
   /** Workshops rest in the evening. */
@@ -92,7 +92,7 @@ export interface Lot {
   buildingId: EntityId;
   /** Tick it was cut. */
   tick: number;
-  // R2 (R2.0): streets that fill their frontage (13-ledger.md, Lots; i4-visual-planning-notes.md, V2;
+  // Streets that fill their frontage (13-ledger.md, Lots; i4-visual-planning-notes.md, V2;
   // R2F cuts them, V3B draws them).
   /** An id shared by the lots cut from one frontage run, so a row joins and fills from one end; 0 for none. */
   row: EntityId;
@@ -104,7 +104,7 @@ export interface Lot {
   frontage2?: number;
 }
 
-/** R2 (R2.0): what a lot is for. A garden lot is never built on, never painted by hand, no pattern site. */
+/** What a lot is for. A garden lot is never built on, never painted by hand, no pattern site. */
 export type LotKind = 'plot' | 'garden';
 
 // --- Trade -------------------------------------------------------------------------------------
@@ -129,7 +129,7 @@ export interface TradeLogEntry {
 }
 
 /**
- * The neighbors' prices and what was traded with them (R1: the carrier, `state.carrier`, does the
+ * The neighbors' prices and what was traded with them (the carrier, `state.carrier`, does the
  * trading; standing orders and caravans are gone).
  */
 export interface TradeState {
@@ -257,13 +257,13 @@ export interface StoryState {
 /** Apprenticeship at a workshop for a season (docs/spec/11-residents.md, Ages and life events). */
 export interface Apprenticeship {
   at: EntityId;
-  /** The trade: the business's trade id (R1), else the workplace's def id. */
+  /** The trade: the business's trade id, else the workplace's def id. */
   trade: string;
   untilDay: number;
-  /** R3 (R3.0): the master they serve under (19-evenings.md, Masters: apprentices); absent without one. */
+  /** The master they serve under (19-evenings.md, Masters: apprentices); absent without one. */
   master?: EntityId;
   /**
-   * R3 (R3B, additive): working days in `trade` since the apprenticeship under a master ended, "of
+   * Working days in `trade` since the apprenticeship under a master ended, "of
    * their own" (`MASTERY.apprenticeDays` of them make a master, no four hearts asked). Absent until
    * the first such day.
    */

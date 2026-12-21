@@ -1,4 +1,4 @@
-// V3D: the endpaper map's drawing, against a recording fake 2D context. Each element draws when its
+// The endpaper map's drawing, against a recording fake 2D context. Each element draws when its
 // input has it and nothing when it does not; the same input gives the same calls; lettering follows
 // the river; nothing reads upside down; nothing is random.
 import { roads as contentRoads } from '@qoti/content';

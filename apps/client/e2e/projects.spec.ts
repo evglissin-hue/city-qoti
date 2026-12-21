@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { clickTile, openBook, waitLive } from './helpers';
 
-// P7I: the player's side of the Village projects. In the grown village (a Village), the Projects book
+// The player's side of the Village projects. In the grown village (a Village), the Projects book
 // lists the four; Start on the village sign takes the placement ghost, a click on open ground sends
 // project.start, and the book comes back showing the sign under way, with its first stage's stacks
 // and the Hearth's work-day button waiting on the materials.

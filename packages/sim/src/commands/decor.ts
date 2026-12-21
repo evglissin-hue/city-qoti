@@ -25,7 +25,7 @@ function decorRect(fx: number, fz: number): [number, number, number, number] {
 
 /**
  * Standard valleys offer Pattern Book pieces only once unlocked. Sandbox valleys offer everything.
- * I3 (C5B): festival pieces may also be placed while this season's festival is planned (they come
+ * Festival pieces may also be placed while this season's festival is planned (they come
  * down the morning after it unless kept).
  */
 function lockedReason(state: WorldState, def: DecorDef): 'LOCKED' | null {
@@ -81,7 +81,7 @@ function addDecor(
   ctx.events.push({ e: 'decor.added', d: decorView(d) });
   worldChanged(state, decorRect(fx, fz), !!content.decorById.get(def)?.blocksWalking);
   markCharmSoon(state);
-  // P12E: a memorial piece within reach of its mark stands for it.
+  // A memorial piece within reach of its mark stands for it.
   settleMemorials(state, ctx);
 }
 
@@ -90,7 +90,7 @@ export const place: HandlerFor<'decor.place'> = {
   validate(state, _seat, cmd) {
     const def = typeof cmd.def === 'string' ? content.decorById.get(cmd.def) : undefined;
     if (!def) return 'INVALID';
-    // P12H: a lean's landmark comes with the valley; nobody places another.
+    // A lean's landmark comes with the valley; nobody places another.
     if (isLandmarkDef(def.id)) return 'NOT_ALLOWED';
     const locked: RejectReason | null = lockedReason(state, def);
     if (locked) return locked;
@@ -174,7 +174,7 @@ export const remove: HandlerFor<'decor.remove'> = {
     const bad = checkIds(cmd.ids);
     if (bad) return bad;
     if (!cmd.ids.every((id) => findById(state.decor, id))) return 'NOT_FOUND';
-    // P12H: a lean's landmark came with the valley and stays.
+    // A lean's landmark came with the valley and stays.
     return cmd.ids.some((id) => isLandmarkDef(findById(state.decor, id)!.def)) ? 'NOT_ALLOWED' : null;
   },
   apply(state, _seat, cmd, ctx) {

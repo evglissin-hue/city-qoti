@@ -1,4 +1,4 @@
-// P12D: what the evening edition says of a turn-out (docs/build/cycle-p12-one-valley.md). Pure: a
+// What the evening edition says of a turn-out (docs/build/cycle-p12-one-valley.md). Pure: a
 // function of saved state, so both seats' editions read alike. On the eve, what the hands did; on the
 // day the trouble came, what it spared and what it did not; on a raid's evening, the kept door.
 import type { Building, EditionLine, WorldState } from '../contracts';

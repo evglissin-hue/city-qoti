@@ -1,4 +1,4 @@
-// P2-E1: a roof reads as one solid roof from every side. At a gable the verge of both slopes is as
+// A roof reads as one solid roof from every side. At a gable the verge of both slopes is as
 // far past the wall as the other and no more than a little, it has thickness, and every face that
 // looks down (the soffit) is a deep shade, never the pale color of the top.
 import { describe, expect, it } from 'vitest';
@@ -75,7 +75,7 @@ describe('roof verges and soffits (P2-E1)', () => {
       for (const material of MATERIALS)
         for (const ridgeAlongX of [true, false])
           for (const lod of LODS)
-            // V3B: row kits stand 1 to 4 storeys tall, so the roof rides walls of any height.
+            // Row kits stand 1 to 4 storeys tall, so the roof rides walls of any height.
             for (const wallH of [0.74, 1.6, 2.9]) {
               const label = `${shape} ${material} ${ridgeAlongX ? 'x' : 'z'} ${lod} wall ${wallH}`;
               const s = new ShapeBuilder(lod);

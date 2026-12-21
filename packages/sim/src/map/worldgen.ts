@@ -1,10 +1,10 @@
 // Worldgen: a deterministic river valley following docs/spec/10-world-and-building.md, "Valley
 // generation", steps 1 to 11: river, distance field, height, terrain, forest with soft edges and
 // clearings, deposits with guarantees, fertility, start area, valley road, parcels, validation.
-// P12H: a valley's lean (settings.lean, content `leans`) pushes the dials it has (river width, low
+// A valley's lean (settings.lean, content `leans`) pushes the dials it has (river width, low
 // bank, meadow, fertility floor) and then adds what is new (old wood, extra deposits, a lake, a shrine
 // and its spring) in map/lean.ts from its own stream, after every draw the no-lean path makes, so a
-// valley with no lean generates exactly as before (test/p12h/nolean.test.ts pins it).
+// valley with no lean generates exactly as before (test/worldgen/no-lean.test.ts pins it).
 import { MAP_SIZE } from '../constants';
 import type { MapLayers, Rect, ValleySettings, WorldMeta } from '../contracts';
 import { content, type LeanWorldgen, trees, valleyNamePrefixes, valleyNameSuffixes } from '@qoti/content';
@@ -29,11 +29,11 @@ export interface GeneratedValley {
   meta: WorldMeta;
   /** The worldgen stream's words after generation; the world's RNG state continues from here. */
   worldgenRng: Uint32Array;
-  /** P12H: where the lean's landmark piece stands (createWorld places it); absent with none. */
+  /** Where the lean's landmark piece stands (createWorld places it); absent with none. */
   landmark?: Landmark;
 }
 
-/** P12H: the generator's dials for a valley's lean; empty with no lean (today's valley). */
+/** The generator's dials for a valley's lean; empty with no lean (today's valley). */
 export function leanDials(settings: Pick<ValleySettings, 'lean'>): LeanWorldgen {
   return (settings.lean && content.leanById.get(settings.lean)?.worldgen) || {};
 }
@@ -45,7 +45,7 @@ const INF = 0xffff;
 
 const MAX_ATTEMPTS = 6;
 
-/** P9G: a tile's hash, 0 to 2^32 - 1, from the seed's salt and the tile index (no RNG draw). */
+/** A tile's hash, 0 to 2^32 - 1, from the seed's salt and the tile index (no RNG draw). */
 export function tileHash(salt: number, i: number): number {
   let h = Math.imul((i + 1) ^ salt, 0x9e3779b1);
   h ^= h >>> 15;
@@ -56,7 +56,7 @@ export function tileHash(salt: number, i: number): number {
   return h >>> 0;
 }
 
-/** P9G: the tree table's species by habitat, in table order (content `trees`, `habitat`). */
+/** The tree table's species by habitat, in table order (content `trees`, `habitat`). */
 function speciesOfHabitat(habitat: string): number[] {
   const out: number[] = [];
   for (const t of trees) if (t.habitat === habitat) out.push(t.species);
@@ -66,15 +66,15 @@ const WATERSIDE = speciesOfHabitat('waterside');
 const BROADLEAF = speciesOfHabitat('broadleaf');
 const CONIFER = speciesOfHabitat('conifer');
 
-/** P9G: the fringe trees this near water (tiles from the river) can be waterside species (willows). */
+/** The fringe trees this near water (tiles from the river) can be waterside species (willows). */
 export const WATERSIDE_REACH = 9;
-/** P9G: one in this many oaks and birches of the middle heights is a broadleaf species (maples). */
+/** One in this many oaks and birches of the middle heights is a broadleaf species (maples). */
 export const BROADLEAF_ONE_IN = 7;
-/** P9G: one in this many pines higher up is a conifer-wood species (rowans). */
+/** One in this many pines higher up is a conifer-wood species (rowans). */
 export const CONIFER_ONE_IN = 7;
 
 /**
- * P9G: the wild species for a tree worldgen placed, given the classic species `legacy` the stream
+ * The wild species for a tree worldgen placed, given the classic species `legacy` the stream
  * picked (oak, birch or pine), the tile's height `h`, its distance from the river `d`, whether it is a
  * fringe tree out on the grass, and the tile's hash `k`. Pure: the hash decides, never a draw.
  */
@@ -122,7 +122,7 @@ export function generateValley(seed: string, settings: ValleySettings): Generate
 function attempt(seed: string, settings: ValleySettings, allowFallback: boolean): GeneratedValley | null {
   const S = MAP_SIZE;
   const dials = leanDials(settings);
-  // P12H: each dial's value with no lean is the number this generator always used.
+  // Each dial's value with no lean is the number this generator always used.
   const riverWidth = dials.riverWidth ?? 3;
   const lowBank = dials.lowBank ?? 3;
   const meadowAt = dials.meadow ?? 0.55;
@@ -139,7 +139,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
 
   // 1. River: a gentle meander. Two low octaves of 1D value noise around a seeded middle,
   // smoothed with a 9-tile moving average and limited per step so bends stay soft; 3 tiles wide
-  // (P12H: `riverWidth`, with the deep water its middle third).
+  // (`riverWidth`, with the deep water its middle third).
   const mid = rng.uniform(80, 112);
   const bend = new ValueNoise(rng, S, 64);
   const wiggle = new ValueNoise(rng, S, 28);
@@ -239,7 +239,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
   const moisture = new ValueNoise(rng, S, 20);
   const forestNoise = new ValueNoise(rng, S, 24);
   const clearingNoise = new ValueNoise(rng, S, 10);
-  // P9G: the wild species' hash salt, from the seed string (no draw from the stream).
+  // The wild species' hash salt, from the seed string (no draw from the stream).
   const salt = cyrb128(`${seed}:trees`)[0] >>> 0;
   for (let z = 0; z < S; z++) {
     for (let x = 0; x < S; x++) {
@@ -274,7 +274,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
         if (h <= 3) species = rng.chance(0.6) ? TREE_SPECIES.oak : TREE_SPECIES.birch;
         else if (h <= 8) species = rng.chance(0.5) ? TREE_SPECIES.oak : TREE_SPECIES.pine;
         else species = TREE_SPECIES.pine;
-        // P9G: the newer wild species stand in for some of these by a hash of the tile, never a
+        // The newer wild species stand in for some of these by a hash of the tile, never a
         // draw, so every seed's map is what it was but for the species of those tiles.
         species = wildSpecies(species, h, d, t === Terrain.grass, tileHash(salt, i));
         // Wild trees start mature; only planted saplings grow (the trees system).
@@ -298,7 +298,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
       if (t === Terrain.meadow) f += 10;
       if (t === Terrain.forestFloor) f -= 12;
       if (t === Terrain.rock) f -= 60;
-      // P12H: a Plain valley's floor is rich wherever it is not rock.
+      // A Plain valley's floor is rich wherever it is not rock.
       if (dials.fertilityFloor && t !== Terrain.rock && height[i]! <= (dials.floorHeight ?? 12))
         f = Math.max(f, dials.fertilityFloor);
       fertility[i] = Math.max(0, Math.min(100, Math.round(f)));
@@ -407,7 +407,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
   placeDeposits(map, rng, dist, startRect);
   assignParcels(map, rng, sa, sc, idx);
 
-  // P12H: what the lean adds, from its own stream, after every draw above.
+  // What the lean adds, from its own stream, after every draw above.
   const landmark = settings.lean ? applyLean(map, seed, settings.lean, dials, dist, startRect) : null;
 
   return {
@@ -421,7 +421,7 @@ function attempt(seed: string, settings: ValleySettings, allowFallback: boolean)
 /** Radius around the start area within which stone and clay are guaranteed. */
 export const DEPOSIT_REACH = 40;
 /**
- * C3X: one stone cluster of 9+ tiles also lies within this many tiles of the start area, so the
+ * One stone cluster of 9+ tiles also lies within this many tiles of the start area, so the
  * first quarry fits inside the starting storehouse's porter range (20 tiles from the town center).
  */
 export const NEAR_STONE_REACH = 8;

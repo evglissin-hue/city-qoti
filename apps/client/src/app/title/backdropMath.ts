@@ -1,4 +1,4 @@
-// P3D: the backdrop's numbers, apart from the renderer so they can be tested: which hours the two
+// The backdrop's numbers, apart from the renderer so they can be tested: which hours the two
 // lights pin, where the camera aims at a town, how it drifts and how a framing shifts its target.
 import { MAP_SIZE } from '@qoti/sim';
 import type { CameraView } from '../../input/camera';

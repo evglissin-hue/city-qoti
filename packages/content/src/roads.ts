@@ -18,7 +18,7 @@ export const path: RoadDef = {
   cost: { coins: 1 },
 };
 
-/** I2 (C4.0): cobbled streets for carts, once the Cobbles innovation is in (C4B gates painting). */
+/** Cobbled streets for carts, once the Cobbles innovation is in (C4B gates painting). */
 export const street: RoadDef = {
   id: 'street',
   name: 'Street',

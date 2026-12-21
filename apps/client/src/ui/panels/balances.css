@@ -1,4 +1,4 @@
-/* R1C: the Balances book. Paper and ink; the Ledger's ochre for the bars, a warm red under the reserve. */
+/* The Balances book. Paper and ink; the Ledger's ochre for the bars, a warm red under the reserve. */
 
 .balances .carrier-head {
   margin-bottom: 6px;
@@ -19,8 +19,8 @@
 }
 
 .family-row.open {
-  border-color: rgba(196, 138, 63, 0.7);
-  background: rgba(196, 138, 63, 0.08);
+  border-color: color-mix(in srgb, var(--ochre) 70%, transparent);
+  background: color-mix(in srgb, var(--ochre) 8%, transparent);
 }
 
 .family-head {
@@ -43,7 +43,7 @@
 .family-head:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(196, 138, 63, 0.09);
+  background: color-mix(in srgb, var(--ochre) 9%, transparent);
 }
 
 .family-head .family-name {
@@ -98,7 +98,7 @@
   height: 9px;
   border-radius: 999px;
   border: 1.2px solid var(--line);
-  background: #fffbf1;
+  background: var(--umber-98);
 }
 
 .cover-bar .fill {
@@ -136,7 +136,7 @@
 
 .pip {
   display: inline-flex;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   line-height: 1;
 }
 
@@ -179,12 +179,12 @@
 .flavor:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: rgba(196, 138, 63, 0.09);
+  background: color-mix(in srgb, var(--ochre) 9%, transparent);
 }
 
 .flavor.active {
-  background: rgba(196, 138, 63, 0.14);
-  border-color: rgba(196, 138, 63, 0.55);
+  background: color-mix(in srgb, var(--ochre) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ochre) 55%, transparent);
 }
 
 .flavor .good-icon {
@@ -204,7 +204,7 @@
 
 .flavor-offer {
   grid-area: offer;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
@@ -249,48 +249,108 @@
   gap: 8px;
 }
 
-/* P12I: the trade page. */
+/* The trade page: the cart's figures and the steward's note, then a table a list. */
 .trade-page {
   display: grid;
   gap: 8px;
 }
 
 .trade-head {
+  display: grid;
+  gap: 6px;
   border-bottom: 1.5px dashed var(--line);
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 
-.trade-head p {
+.trade-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.trade-facts div {
+  display: grid;
+}
+
+.trade-facts dt {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.trade-facts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The steward writes by hand: the note reads as a person's, not the page's. */
+.trade-note p {
   margin: 0 0 3px;
+  font-style: italic;
+  font-size: var(--text-md);
 }
 
-.trade-list ul {
+.trade-table tr.trade-family th {
+  padding-top: 8px;
+  font-size: var(--text-sm);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ink-line) 22%, transparent);
+}
+
+.trade-table th.trade-good {
+  white-space: normal;
+}
+
+.trade-good-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-row-note {
+  display: block;
+  margin-left: 26px;
+  font-size: var(--text-sm);
+}
+
+.trade-factor {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ochre-deep);
+  cursor: help;
+}
+
+.trade-table td.first,
+.trade-table th.first {
+  text-align: right;
+  width: 1%;
+}
+
+.trade-table .idle {
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+
+.trade-kept {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 6px;
-}
-
-.trade-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
-  align-items: start;
-}
-
-.trade-row p {
-  margin: 0;
-}
-
-.trade-standing {
-  margin-top: 2px;
-}
-
-.trade-side {
-  display: grid;
-  justify-items: end;
   gap: 4px;
+}
+
+.trade-kept li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trade-kept-icons {
+  display: inline-flex;
+  gap: 2px;
 }
 
 .trade-name {

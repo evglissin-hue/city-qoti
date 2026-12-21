@@ -1,4 +1,4 @@
-// P9H: house dressing, the art side. A home's players' choice (`DressingSubject.dressing`) turns the
+// House dressing, the art side. A home's players' choice (`DressingSubject.dressing`) turns the
 // seasonal sets on and off: absent is the household's whim exactly as before, plain wears nothing
 // seasonal, door the doorstep set always, front the eaves and windows too. The new pieces stand on
 // the ground in kit space, their flames stay small (P9A's class check, no exceptions), and the

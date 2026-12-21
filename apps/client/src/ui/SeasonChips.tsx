@@ -1,4 +1,4 @@
-// I3 (C5F): the top bar's season pieces: today's weather with the forecast in its tooltip (a click
+// The top bar's season pieces: today's weather with the forecast in its tooltip (a click
 // opens this season's card again), and renown as a little ribbon beside the rank pennant.
 import type { Session } from '../app/session';
 import { WeatherGlyph } from './art';
@@ -37,7 +37,7 @@ export function WeatherChip({ session }: { session: Session }) {
 }
 
 /**
- * Renown as a little ribbon with its level. P8B: a door like the rest of the bar: it opens the
+ * Renown as a little ribbon with its level. A door like the rest of the bar: it opens the
  * Chronicle, which writes down each level the valley reaches and what spread the word.
  */
 export function RenownChip({ session }: { session: Session }) {

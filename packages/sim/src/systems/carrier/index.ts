@@ -23,7 +23,7 @@
 //    each reserve, the cheapest unit by unit, up to days of the family's use (Materials: what open
 //    sites need plus the reserve in units). From Autumn day 4 to the thaw it buys toward the season
 //    plan's winter mark when that is more.
-// 4b. R3A: for each family with `places` on and a rule other than Never, the carrier buys what places
+// 4b. For each family with `places` on and a rule other than Never, the carrier buys what places
 //    want tonight (candles, firewood, cloth: `placesWant`) above the places' floor, within the day's
 //    budget and coins in hand (never the tab); what it buys lands in the stores like any purchase, and
 //    is noted for places (`supplies.carried`), so that night they may draw it though the family
@@ -35,7 +35,7 @@
 //    festival's put-by goods are out of the stores, so
 //    they are never sold.
 //
-// P12I (docs/build/cycle-p12-one-valley.md, The trade page): goods put first (`carrier.first`) sell
+// docs/build/cycle-p12-one-valley.md, The trade page: goods put first (`carrier.first`) sell
 // before step 5 by the rules that would sell them later, so only the order changes when the room runs
 // short; then 6. the buyer's cart (with a Trading Post, once the town is known for a good: standing.ts,
 // buyer.ts) takes the known-for goods outside the cart's room, over the same keep. Every unit sold
@@ -115,7 +115,7 @@ export const LACKING_LOAD = 4;
 
 /**
  * How a purchase is paid: within the budget; an essential outside it; or outside it and on the tab if
- * need be. R1X: 'budget' and 'essential' (a site's Materials) are paid from coins in hand only; the
+ * need be. 'budget' and 'essential' (a site's Materials) are paid from coins in hand only; the
  * County Bank's credit and the tab are kept for households' Food and Fuel and a maker's raw good.
  */
 type Pay = 'budget' | 'essential' | 'tab';
@@ -166,7 +166,7 @@ interface Day {
   cart: Vehicle;
   boat: Vehicle | null;
   stores: Store[];
-  /** R1X: makers with an output buffer (the carrier collects surplus at the door, never a shelf). */
+  /** Makers with an output buffer (the carrier collects surplus at the door, never a shelf). */
   makers: Building[];
   deal: DealOffer | null;
   /** Pennies paid from the treasury today (imports), booked to the tab, and paid off the tab. */
@@ -179,7 +179,7 @@ interface Day {
   /** Units by good the boat brought and took, for its record in the dock view. */
   boatBought: number[];
   boatSold: number[];
-  /** P12I: units by good the buyer's cart took, and the pennies it left. */
+  /** Units by good the buyer's cart took, and the pennies it left. */
   buyerSold: number[];
   buyerEarned: number;
   /** Running stock by good: stores, shelves and output buffers, plus what it bought today. */
@@ -380,7 +380,7 @@ function sellOffer(day: Day, good: number): Offer | null {
 function settle(state: WorldState, day: Day, price: number, pay: Pay): boolean {
   const c = state.carrier;
   if (pay === 'budget' && c.spentToday + day.spent + day.repaid + price > c.budget) return false;
-  // R1X: the budget and a site's Materials are bought with coins in hand only; the County Bank's
+  // The budget and a site's Materials are bought with coins in hand only; the County Bank's
   // credit is kept for households and makers (a young Village borrowed forty coins a day for Treats
   // and ninety for its grown sites' timber while its whole tax take was fifteen).
   const floor = pay === 'tab' ? -day.overdraft : 0;
@@ -640,7 +640,7 @@ interface Scan {
   siteTotal: number;
   stores: Store[];
   makers: number[];
-  /** R1X: built makers (not stores, stalls or shops), whose output buffers the carrier may sell from. */
+  /** Built makers (not stores, stalls or shops), whose output buffers the carrier may sell from. */
   outputs: Building[];
   /** By good index: some built building makes it (the Balances view's `made`). */
   made: boolean[];
@@ -669,7 +669,7 @@ function scan(state: WorldState): Scan {
     if (!rt) continue;
     const c = rt.construction;
     if (c) for (let g = 0; g < n; g++) out.needs[g]! += c.needs[g] ?? 0;
-    // R1X: a home upgrading for its household's next tier waits on its materials as a site does
+    // A home upgrading for its household's next tier waits on its materials as a site does
     // (a Craftsfolk home's brick before any Brickworks): the carrier brings them too, or the
     // porters hand the next site's brick to the upgrades and both wait.
     const u = rt.upgrade;
@@ -867,14 +867,14 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     }
   }
 
-  // 5. Selling: what is over twice the reserve, never under a mark. R1X: the cart (and the boat)
+  // 5. Selling: what is over twice the reserve, never under a mark. The cart (and the boat)
   // carries its load each way, coming in full and going out full, so a day's buying never leaves the
   // town nothing to sell (a Village that bought its load every morning sold nothing for weeks).
   day.cart.room = closed ? 0 : terms.units;
   if (day.boat) day.boat.room = BOAT_UNITS;
   const stands = marksStand(state);
   const sell: SellCtx = { siteTotal, stands, forPlaces, exportKeep: content.mastery.exportKeep ?? 8 };
-  // P12I: goods put first go before the rest, each by the rule it would sell by later (its family's
+  // Goods put first go before the rest, each by the rule it would sell by later (its family's
   // surplus, and a master's good's own), so only the order changes when the room out runs short.
   // With none put first the visit is exactly as before.
   for (const g of c.first) sellFirst(state, day, g, sell);
@@ -884,7 +884,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     sellFamily(day, f, SHELF_GOODS[f]!, familyKeep(state, day, f, sell));
   }
 
-  // 5b. R3X: a master's good is the town's own, so it sells on its own surplus, not behind its
+  // 5b. A master's good is the town's own, so it sells on its own surplus, not behind its
   // family's twice-the-reserve gate: what is over the larger of `exportKeep` and twice what households
   // bought of it yesterday, while the cart or the boat has room, and never what places want tonight.
   // It never sells into its family's reserve: butter and smoked fish are Food, and a larder under its
@@ -896,7 +896,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     while (over > 0 && (day.cart.room > 0 || (day.boat?.room ?? 0) > 0) && sellOne(day, g)) over--;
   }
 
-  // 6. P12I: the buyer's cart, with a Trading Post and a good the town is known for (standing.ts):
+  // 6. The buyer's cart, with a Trading Post and a good the town is known for (standing.ts):
   // BUYER_UNITS of the known-for goods outside the cart's room (BUYER_LIVELY_UNITS after a lively
   // evening by the post), richest standing first and turn about, from what the cart left over the
   // same keep (a kept good is kept). It does not come while snow shuts the pass.
@@ -916,7 +916,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   for (let g = 0; g < n; g++) {
     c.bought[tday]![g]! += day.bought[g]!;
     c.sold[tday]![g]! += day.sold[g]!;
-    // P12I: every unit that left the valley counts toward its good's standing, and never fades.
+    // Every unit that left the valley counts toward its good's standing, and never fades.
     if (day.sold[g]! > 0) c.shipped[g] = (c.shipped[g] ?? 0) + day.sold[g]!;
   }
   c.spentToday += day.spent + day.repaid;
@@ -970,7 +970,7 @@ function sellOne(day: Day, good: number): boolean {
 
 /** Takes a unit of a good out of the town for sale. False when there is none free. */
 function takeOne(day: Day, good: number): boolean {
-  // R1X: first from a maker's output buffer, collected at its door before porters take it to a
+  // First from a maker's output buffer, collected at its door before porters take it to a
   // shelf, then from the storehouses, so what the town keeps stays where households see it (a
   // village's candles were sold off the storehouse shelf while the two kept sat at the chandler's,
   // seen by nobody, and its Craftsfolk slid back for want of Wares).
@@ -1061,7 +1061,7 @@ function masterSurplus(state: WorldState, day: Day, g: number, sell: SellCtx): n
   return Math.min(freeUnits(day, g) - keep, familySpare);
 }
 
-/** A good put first (P12I): sold now by each rule that would sell it later in the visit. */
+/** A good put first: sold now by each rule that would sell it later in the visit. */
 function sellFirst(state: WorldState, day: Day, g: number, sell: SellCtx): void {
   const f = GOOD_FAMILY[g];
   if (f === undefined) return;
@@ -1088,7 +1088,7 @@ function buyerSpare(state: WorldState, day: Day, g: number, sell: SellCtx): numb
 }
 
 /**
- * The buyer's cart (P12I): up to `units` of the known-for goods, turn about from the richest, each at
+ * The buyer's cart: up to `units` of the known-for goods, turn about from the richest, each at
  * the best price a neighbor pays at the cart's percent (the full price: a known-for good is asked for).
  */
 function buyerCart(
@@ -1165,7 +1165,7 @@ function visitLines(state: WorldState, day: Day, closed: boolean): string[] {
     const where = boat ? 'at the dock' : 'at the gate';
     lines.push(`${who} left ${goodsText(day.bought)} ${where} and took ${coinsText(paid)} for it${tab}.`);
   }
-  // P12I: the buyer's cart has a line of its own; the carrier's line is what the cart and boat took.
+  // The buyer's cart has a line of its own; the carrier's line is what the cart and boat took.
   const earned = day.earned - day.buyerEarned;
   if (earned > 0) {
     const who =

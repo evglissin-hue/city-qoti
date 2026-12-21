@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P7F: walking with a villager. The tracker's framing and turning, the half circle at a place, the
+// Walking with a villager. The tracker's framing and turning, the half circle at a place, the
 // door, reduced motion's cuts, the hand over and the offer; and the rig keeping roofs and trees off
 // the line between the camera and them along a lane.
 import type { MapReader } from '@qoti/sim';

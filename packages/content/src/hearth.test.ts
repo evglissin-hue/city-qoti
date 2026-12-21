@@ -1,4 +1,4 @@
-// Hearth content (C3B): enough variety in every text, only placeholders the sim fills, no em
+// Hearth content: enough variety in every text, only placeholders the sim fills, no em
 // dashes, and swatches the customize command can validate.
 import { describe, expect, it } from 'vitest';
 import { chroniclePhrases } from './chronicle';
@@ -50,11 +50,11 @@ describe('wishes', () => {
 describe('the Chronicle', () => {
   const PARAMS: Record<string, string[]> = {
     achievement: ['achievement', 'description', 'credit'],
-    // P12E: an anniversary kept two years earns its page at the back of the Town Book.
+    // An anniversary kept two years earns its page at the back of the Town Book.
     'anniversary-page': ['page', 'place', 'text'],
     'first-of': ['good'],
     founding: ['season', 'founders'],
-    // P7J: the County Show.
+    // The County Show.
     show: ['show', 'rosettes', 'firsts'],
     'show-best': ['show', 'rosettes', 'firsts', 'prize'],
     'show-none': ['show'],
@@ -67,50 +67,41 @@ describe('the Chronicle', () => {
     'pattern-discovered': ['pattern', 'place', 'credit', 'flavor'],
     'season-summary': ['season', 'year', 'people', 'coins', 'pages', 'wishes', 'books'],
     'wishes-digest': ['wishes', 'examples'],
-    // I2 (C4D): lives, the rank-up and story characters.
+    // Lives, the rank-up and story characters.
     birth: ['child', 'parents'],
     'rank-up': ['proclamation', 'rank', 'credit'],
     seaside: ['name'],
     'story-arrived': ['name'],
     'story-finale': ['name'],
     wedding: ['a', 'b', 'when'],
-    // I3 (C5A)
     circus: ['place'],
     flood: ['place'],
     'trial-failed': ['trial'],
     'trial-passed': ['trial', 'charter'],
-    // I3 (C5B)
     'commission-done': ['commission', 'from'],
     festival: ['festival', 'stars', 'guests', 'place'],
     'first-boat': ['neighbor'],
-    // P9I: the first picnic and the first tea party.
+    // The first picnic and the first tea party.
     'first-picnic': ['n', 'seat'],
     'first-tea': ['n', 'seat'],
     'renown-level': ['level'],
     'shop-opened': ['name', 'shop'],
-    // I3 (C5C)
     'first-sighting': ['species', 'place', 'credit'],
-    // I3 (C5D)
     'bandit-home': ['name'],
     'raid-held': ['side'],
     'raid-lost': ['side', 'stolen'],
     'raid-repelled': ['side', 'stolen'],
     wolves: ['place'],
-    // I3 (C5H)
     'guide-done': ['surveyor'],
     'guide-done-solo': ['surveyor'],
     // P1 (callings)
     calling: ['calling', 'credit'],
-    // R3H
     'specialized-grew': ['building', 'level', 'more'],
     'specialized-shrank': ['building', 'level', 'why'],
-    // R3 (R3C)
     'town-book-page': ['page', 'place', 'text', 'credit'],
-    // P3A
     'business-grew': ['business', 'level', 'hands'],
-    // P12G
     'trade-called': ['business', 'trade', 'path', 'noun'],
-    // P7I: Village projects
+    // Village projects
     'barn-dance': [],
     'project-cancelled': ['project', 'credit'],
     'project-done': ['project', 'hands'],

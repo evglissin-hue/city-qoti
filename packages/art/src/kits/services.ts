@@ -1,4 +1,4 @@
-// C4E: the I2 service and trade buildings (docs/spec/13-ledger.md, Services and Trade): the school
+// The I2 service and trade buildings (docs/spec/13-ledger.md, Services and Trade): the school
 // with its bell cote and playground, the tavern with its inn sign on a post and a beer garden under
 // festoon lanterns, the herbalist's crooked cottage hung with bunches and bottles, the Trading Post's
 // veranda of crates under neighbor pennants, and the cart shed with its wide bay and pony stall.
@@ -263,7 +263,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: look() < 0.5 ? 'halfHip' : 'gable',
       material,
-      color: vary(roofColor(c, material, material === 'tile' ? 0xb0583a : undefined), rnd, 0.5),
+      color: vary(roofColor(c, material, material === 'tile' ? 0x9d5a42 : undefined), rnd, 0.5),
       rise: 0.9,
       overhang: 0.18,
       ridgeAlongX: true,
@@ -575,7 +575,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
   const lv = levelOf(opts);
   const { s, anchors } = start(opts);
   const x0 = 0.2;
-  // R3H: from level 2 the post makes room for a cart bay (and at 3 a second shed) on its right.
+  // From level 2 the post makes room for a cart bay (and at 3 a second shed) on its right.
   const x1 = lv >= 2 ? w - 0.9 : w - 0.2;
   const z0 = 0.2;
   const z1 = d - 1.0;
@@ -697,7 +697,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
   if (c.chimney ?? true)
     anchors.smoke!.push(chimneyPart(s, x0 + 0.3, z0 + 0.35, sh.top - 0.1, sh.ridge + 0.05, palette.brick));
   if (lv >= 2) {
-    // R3H level 2: a cart bay with a loaded cart and stacked bales, bales along the veranda too.
+    // Level 2: a cart bay with a loaded cart and stacked bales, bales along the veranda too.
     const lr = streams(opts, 164).rnd;
     const bx0 = x1 + 0.14;
     const bx1 = w - 0.08;
@@ -804,7 +804,7 @@ function cartShed(opts: KitBuildOptions | undefined): Built {
   // The bay: a wide dark opening under a cambered head, straw on the floor, harness on pegs.
   const bw = Math.min(0.9, x1 - x0 - 0.5);
   const bu = Math.min(Math.max(doorU, x0 + bw / 2 + 0.06), x1 - bw / 2 - 0.06);
-  // P3C: the bay's frame painted, with its surface (it was a pale plain board close up).
+  // The bay's frame painted, with its surface (it was a pale plain board close up).
   s.surface(SURFACE.paintedWood);
   faceBox(s, front, bu - bw / 2 - 0.05, 0, 0.0, bu + bw / 2 + 0.05, 0.8, 0.03, palette.white);
   s.surface(SURFACE.plain);

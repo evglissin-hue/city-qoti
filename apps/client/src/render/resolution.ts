@@ -4,7 +4,7 @@
  * Retina laptops keep a smooth 60 fps at a slightly softer image instead of stuttering at full
  * sharpness.
  *
- * V1D: only moving frames count (an idle frame draws the still-frame cache and the moving layers,
+ * Only moving frames count (an idle frame draws the still-frame cache and the moving layers,
  * which says nothing about what a pan costs), and only intervals between back-to-back drawn frames.
  * Stepping back up waits for a few seconds of headroom; a step-up that fails soon after (frames
  * turn slow again within FAIL_MS) doubles that wait for the next try, so the scale never flaps. A
@@ -46,7 +46,7 @@ export class DynamicResolution {
   private sinceUp = Infinity;
 
   /**
-   * V4: the mean ms between moving frames over the last judged window, or null before one (and
+   * The mean ms between moving frames over the last judged window, or null before one (and
    * after a reset). The refinement's governor reads it (`render/refine.ts`, `RefineGovernorInput`).
    */
   movingMs: number | null = null;
@@ -56,7 +56,7 @@ export class DynamicResolution {
     return RESOLUTION_STEPS[this.step]!;
   }
 
-  /** V4: the step in RESOLUTION_STEPS moving frames draw at (0 is full; the governor reads it). */
+  /** The step in RESOLUTION_STEPS moving frames draw at (0 is full; the governor reads it). */
   get stepIndex(): number {
     return this.step;
   }

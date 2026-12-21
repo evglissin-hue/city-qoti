@@ -24,17 +24,18 @@ export class SimHost {
   private readonly snapshotWaits = new Map<number, (s: { t: number; data: Uint8Array }) => void>();
   private readonly hashWaits = new Map<number, (h: { t: number; h: string }) => void>();
   /**
-   * Inits waiting for their view, oldest first: the worker answers them in order. V2.0: two can be
+   * Inits waiting for their view, oldest first: the worker answers them in order. Two can be
    * out at once (a welcome while Measure this laptop reloads the Mirror), so each gets its own.
    */
   private readyWaits: { resolve: (view: ViewSnapshot) => void; reject: (err: Error) => void }[] = [];
   onUpdate: ((u: WorkerUpdate) => void) | null = null;
   onHash: ((t: number, h: string) => void) | null = null;
-  /** I1: agent frames after each batch of turns. */
+  /** Agent frames after each batch of turns. */
   onAgents: ((t: number, data: Float32Array) => void) | null = null;
   private readonly inspectWaits = new Map<number, (data: InspectResult) => void>();
   private readonly threadWaits = new Map<number, (data: ThreadView | null) => void>();
-  onError: ((message: string) => void) | null = null;
+  /** `stack`, when the worker sent one (optional, so older listeners still fit). */
+  onError: ((message: string, stack?: string) => void) | null = null;
 
   constructor() {
     this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module', name: 'sim' });
@@ -46,11 +47,11 @@ export class SimHost {
     this.worker.postMessage(msg, transfer);
   }
 
-  private fail(message: string): void {
+  private fail(message: string, stack?: string): void {
     const waits = this.readyWaits;
     this.readyWaits = [];
     for (const w of waits) w.reject(new Error(message));
-    this.onError?.(message);
+    this.onError?.(message, stack);
   }
 
   private receive(msg: FromWorker): void {
@@ -85,7 +86,7 @@ export class SimHost {
         this.threadWaits.delete(msg.reqId);
         break;
       case 'error':
-        this.fail(msg.message);
+        this.fail(msg.message, msg.stack);
         break;
     }
   }
@@ -122,7 +123,7 @@ export class SimHost {
     return promise;
   }
 
-  /** I1: full detail for an inspector ('resident', 'building') or the away letter ('away', seat). */
+  /** Full detail for an inspector ('resident', 'building') or the away letter ('away', seat). */
   inspect(kind: InspectKind, id: number): Promise<InspectResult> {
     const reqId = this.nextReq++;
     const promise = new Promise<InspectResult>((resolve) => this.inspectWaits.set(reqId, resolve));
@@ -130,7 +131,7 @@ export class SimHost {
     return promise;
   }
 
-  /** R3D: the Thread for a subject (null when it is gone). */
+  /** The Thread for a subject (null when it is gone). */
   thread(subject: ThreadSubject): Promise<ThreadView | null> {
     const reqId = this.nextReq++;
     const promise = new Promise<ThreadView | null>((resolve) => this.threadWaits.set(reqId, resolve));
@@ -138,7 +139,7 @@ export class SimHost {
     return promise;
   }
 
-  /** R3D, debug only (e2e): records door pairs in the sim, as if goods had moved. */
+  /** Debug only (e2e): records door pairs in the sim, as if goods had moved. */
   seedThreadsForTest(pairs: [from: number, to: number | string, good: string, units: number][]): void {
     this.post({ k: 'debugThreads', pairs });
   }

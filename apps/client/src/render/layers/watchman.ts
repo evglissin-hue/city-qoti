@@ -18,7 +18,7 @@ import type { Spot } from '../moments';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P7D: the night watchman (render/watchman.ts plans him) and the town hall's bell (audio/bells.ts),
+ * The night watchman (render/watchman.ts plans him) and the town hall's bell (audio/bells.ts),
  * whose spot this layer publishes. In a Village from 22:00 to 04:00 he walks his round with a lantern
  * and calls the hour. His place follows the game tick, so he stands still when the game is paused
  * and both seats see him at the same spot.

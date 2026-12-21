@@ -1,6 +1,6 @@
-// P7J: the County Show's results card (docs/build/cycle-p7j-county-show.md). When a new result comes in
+// The County Show's results card (docs/build/cycle-p7j-county-show.md). When a new result comes in
 // (the sim's `show.judged` at 21:00), the rosette stinger plays and the card arrives as its final chord lands (P7B's `cardWait`), as post
-// in the corner pile (P4B: only the rank-up and the raid open by themselves); a valley loaded after the
+// in the corner pile (only the rank-up and the raid open by themselves); a valley loaded after the
 // judging does not send it again.
 import type { ShowResultView } from '@qoti/sim';
 import { audio } from '../audio/api';

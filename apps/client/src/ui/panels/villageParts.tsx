@@ -1,4 +1,4 @@
-// Small shared pieces for the village panels (I2, C4F): an inked price chart, steppers, coin
+// Small shared pieces for the village panels: an inked price chart, steppers, coin
 // amounts, lane tags and a dial. Same paper and ink as parts.tsx.
 import type { ComponentChildren } from 'preact';
 import { Glyph } from '../icons';

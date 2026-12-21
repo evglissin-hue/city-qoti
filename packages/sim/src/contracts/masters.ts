@@ -1,4 +1,4 @@
-// R3 contracts (R3.0): masters and the Town Book, with supplies and Follow the thread.
+// Contracts: masters and the Town Book, with supplies and Follow the thread.
 // docs/spec/19-evenings.md (Supplies, Masters, The Town Book, Data and budgets); docs/spec/20-architecture.md,
 // "R3 contracts"; who writes and reads what at runtime is in docs/build/r3-wave-notes.md. Additive
 // changes only during the R3 wave. Per-good quantities are arrays by good index; lists are sorted as
@@ -12,7 +12,7 @@ import type { AnniversaryPageView } from './onevalley';
 
 export type { Leaning, RestKind, SupplyKind };
 
-// --- Supplies (R3A) ------------------------------------------------------------------------------
+// --- Supplies ------------------------------------------------------------------------------
 
 /** A lantern with a candle tonight: the tick the lamplighter reaches it (19-evenings.md, Supplies). */
 export interface LampState {
@@ -26,7 +26,7 @@ export interface LampState {
    */
   reach: number;
   /**
-   * R3A (additive): the lamplighter who walks to it tonight (a resident id); absent when nobody reaches
+   * The lamplighter who walks to it tonight (a resident id); absent when nobody reaches
    * it before `litHour` (it comes on then with the rest), nobody holds the job, or in a Hamlet.
    */
   by?: EntityId;
@@ -45,7 +45,7 @@ export interface PieceSupply {
 }
 
 /**
- * The town's supplies (R3A), saved. Lit bits are settled once a day at the settling (17:30) for the
+ * The town's supplies, saved. Lit bits are settled once a day at the settling (17:30) for the
  * night ahead and stand until the next settling: a lantern is lit for the rules when it is listed
  * here and the hour is `litHour` to `outHour` (decorLit), so they go out at 07:00 by themselves.
  */
@@ -66,7 +66,7 @@ export interface SuppliesState {
   roundSeason: number;
   roundBroken: boolean;
   /**
-   * R3A (additive): units the carrier bought for places on day `day` (its places switch), by good
+   * Units the carrier bought for places on day `day` (its places switch), by good
    * index, spent as places draw them: that day's settling and fires may draw them though the family
    * stands under its reserve, since they were bought for places. Absent until the carrier first buys
    * for places.
@@ -88,7 +88,7 @@ export interface LampView {
 }
 
 /**
- * `supplies.updated` (R3A): at the settling, at `outHour`, and when a priority or a piece's rest
+ * `supplies.updated`: at the settling, at `outHour`, and when a priority or a piece's rest
  * changes. R3F draws from it (lamps lighting one by one, resting pieces, candle-lit windows); the
  * place card and the Balances book read their own views.
  */
@@ -120,9 +120,9 @@ export interface PlaceSupplyView {
   resting: number;
 }
 
-// --- Masters (R3B) -------------------------------------------------------------------------------
+// --- Masters -------------------------------------------------------------------------------
 
-/** The town's masters (R3B), saved. A master is a resident with `ResidentFlags.master` and `Resident.mastery`. */
+/** The town's masters, saved. A master is a resident with `ResidentFlags.master` and `Resident.mastery`. */
 export interface MastersState {
   /** The absolute season index (year * 4 + season) each trade last made a master in, sorted by trade. */
   lastMade: [trade: string, season: number][];
@@ -130,7 +130,7 @@ export interface MastersState {
   made: number;
 }
 
-// --- The Town Book (R3C) -------------------------------------------------------------------------
+// --- The Town Book -------------------------------------------------------------------------
 
 /** A page's kind: a specialty (a flavor at a place) or a custom (a habit). */
 export type PageKind = 'specialty' | 'custom';
@@ -157,7 +157,7 @@ export interface TownBookPage {
   leaning: Leaning;
 }
 
-/** The Town Book (R3C), saved: pages found, hints, and the callings earned. */
+/** The Town Book, saved: pages found, hints, and the callings earned. */
 export interface TownBookState {
   /** Pages found, sorted by id. */
   pages: TownBookPage[];
@@ -199,7 +199,7 @@ export interface CallingView {
   day: number;
 }
 
-/** `townBook.updated` (R3C): the pages, the hints, the callings and how the leanings stand. */
+/** `townBook.updated`: the pages, the hints, the callings and how the leanings stand. */
 export interface TownBookView {
   pages: TownBookPageView[];
   hints: TownBookHintView[];
@@ -207,13 +207,13 @@ export interface TownBookView {
   /** Pages found by leaning, in LEANINGS order. */
   leanings: number[];
   /**
-   * P12E: anniversaries kept two years, as pages at the back of the book: outside `pages`, the
+   * Anniversaries kept two years, as pages at the back of the book: outside `pages`, the
    * leanings, the hints and the callings. Absent or empty with none.
    */
   anniversaries?: AnniversaryPageView[];
 }
 
-// --- Follow the thread (R3D) ---------------------------------------------------------------------
+// --- Follow the thread ---------------------------------------------------------------------
 
 /**
  * A pair of doors and a good (17-presentation.md, Follow the thread): units that went from `from` to
@@ -232,9 +232,9 @@ export interface ThreadPair {
   units: number;
 }
 
-/** The door-pair counts behind Follow the thread (R3D), saved. */
+/** The door-pair counts behind Follow the thread, saved. */
 export interface ThreadsState {
-  /** Sorted by from, then to, then place (absent first), then good; bounded per door (R3D). */
+  /** Sorted by from, then to, then place (absent first), then good; bounded per door. */
   pairs: ThreadPair[];
 }
 

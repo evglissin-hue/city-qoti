@@ -1,4 +1,4 @@
-// C5C: helpers for the nature tests. The village fixture in early summer (year 1, summer day 2, 10:00)
+// Helpers for the nature tests. The village fixture in early summer (year 1, summer day 2, 10:00)
 // and an empty corner east of the river (chunk 7, 7: tiles 112 to 127) to build habitats in.
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, HABITAT_IDS } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';

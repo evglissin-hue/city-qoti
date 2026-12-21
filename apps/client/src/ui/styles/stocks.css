@@ -1,0 +1,81 @@
+/* Playtest round five: the town's stocks, always on show under the top bar. */
+/* The strip under the top bar sits in a lane that spans the gap between whatever is open on
+   either side (the feed, a book, the inspector), so it never slides under them. It stays in the
+   middle of the screen as far as the lane allows and steps aside only as far as it must; a wide
+   book covers the middle, so the strip waits until it closes. */
+.game-ui {
+  --strip-l: 10px;
+  --strip-r: 10px;
+}
+
+.game-ui:has(> .side.left > *) {
+  --strip-l: calc(20px + 270px * var(--ui-scale));
+}
+
+.game-ui:has(> .book-slot) {
+  --strip-l: calc(20px + 372px * var(--ui-scale));
+}
+
+.game-ui:has(> .side.right > *) {
+  --strip-r: calc(20px + 320px * var(--ui-scale));
+}
+
+.picker-purpose {
+  margin: 4px 6px 2px;
+  font-size: var(--text-md);
+  color: color-mix(in srgb, var(--ink-line) 85%, transparent);
+  max-width: 640px;
+}
+
+.picker .card.locked:disabled {
+  pointer-events: auto;
+}
+
+.picker .card .lock-why {
+  display: block;
+  font-size: var(--text-xs);
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.picker .card.locked .card-text {
+  display: grid;
+  min-width: 0;
+}
+
+.picker-later {
+  margin: 0 6px;
+  font-size: var(--text-sm);
+}
+
+.mood-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 30%, transparent);
+}
+
+.mood-dot.band-0 {
+  background: var(--danger);
+}
+
+.mood-dot.band-1 {
+  background: var(--orange-64);
+}
+
+.mood-dot.band-2 {
+  background: var(--straw-79);
+}
+
+.mood-dot.band-3 {
+  background: var(--moss-72);
+}
+
+.mood-dot.band-4 {
+  background: var(--moss-62);
+}
+
+.hearth-strip .glyph {
+  width: 15px;
+  height: 15px;
+}

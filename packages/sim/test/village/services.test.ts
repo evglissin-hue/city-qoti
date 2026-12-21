@@ -1,4 +1,4 @@
-// C4C: service coverage (school, tavern, herbalist) and the tier-aware needs it fills. Calls the
+// Service coverage (school, tavern, herbalist) and the tier-aware needs it fills. Calls the
 // services pass directly; the other systems are not involved.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

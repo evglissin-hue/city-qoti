@@ -1,4 +1,4 @@
-// V3B-E4: the back garden kit stays inside its lot, is deterministic, draws walls only where asked,
+// The back garden kit stays inside its lot, is deterministic, draws walls only where asked,
 // stays inside its triangle budgets and changes with the season.
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
@@ -80,7 +80,7 @@ describe('back garden kit (V3B-E4)', () => {
     expect(seen.size).toBeGreaterThan(3);
   });
 
-  it('draws walls only on the edges asked for', () => {
+  it('draws walls only on the edges asked for', { tags: ['long'] }, () => {
     for (let seed = 1; seed <= 8; seed++)
       for (const style of STYLES) {
         const w = 3;

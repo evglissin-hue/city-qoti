@@ -7,7 +7,7 @@ import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * P9I: the gatherings' dressing and sound. A picnic's blankets and hamper, or a tea party's table,
+ * The gatherings' dressing and sound. A picnic's blankets and hamper, or a tea party's table,
  * stools and bunting (art `gatheringPieces`), stand on the site from the moment it is set until the
  * sim clears it an hour after it ends (a rained-off one too: someone has to fold the blankets).
  * Static: it rebuilds, dropping the still frame, only when the list of sites changes. While one is

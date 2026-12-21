@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I3 (C5F): the season pages against the I3 mocks (the sim's winter and threat fixtures through the
+// The season pages against the I3 mocks (the sim's winter and threat fixtures through the
 // sim's own view builders, plus a season report, a festival and raid result, a commission and a
 // boat). Text and numbers come from the views and content, never pinned copy.
 import { content } from '@qoti/content';

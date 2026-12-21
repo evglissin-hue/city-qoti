@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { inviteLink } from '../app/invite';
 import type { Session } from '../app/session';
 import { copy } from './copy';
@@ -8,7 +8,8 @@ export function Dialogs({ session }: { session: Session }) {
   const dialog = session.ui.dialog.value;
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  // With the render that shows the dialog, so nothing typed in its first frame is wiped.
+  useLayoutEffect(() => {
     setText('');
     input.current?.focus();
   }, [dialog]);
@@ -141,7 +142,7 @@ export function Toasts({ session }: { session: Session }) {
 }
 
 /**
- * ?debug overlay: frame stats (V1.0: GPU ms, frame mode and preset; V1D: the engine, and how many
+ * ?debug overlay: frame stats (GPU ms, frame mode and preset; V1D: the engine, and how many
  * times the sun's shadows and the still frame have been drawn), turn, hash and entity counts.
  */
 export function DebugOverlay({ session }: { session: Session }) {

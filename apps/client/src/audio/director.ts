@@ -1,4 +1,4 @@
-// The music director (C5G): which kind of music suits the hour and the season, when a piece plays
+// The music director: which kind of music suits the hour and the season, when a piece plays
 // and when the valley is quiet. Pure, so it is tested without sound. docs/spec/17-presentation.md,
 // Audio: acoustic guitar, piano, upright bass and brushes; light jazz chords in the evening, a waltz
 // in winter; music that follows the hour and the season, with quiet between pieces.
@@ -50,19 +50,19 @@ export interface MusicContext {
   rank: number;
   weather: 'clear' | 'rain' | 'storm' | 'fog' | 'snow' | string;
   festival: boolean;
-  /** P4G: a festival begins within a couple of hours (the band's first set is written and loaded early). */
+  /** A festival begins within a couple of hours (the band's first set is written and loaded early). */
   festivalSoon?: boolean;
   valleySeed: number;
-  /** P7D: the day of the season (1 to 6), for dated pieces; absent, no dated piece plays. */
+  /** The day of the season (1 to 6), for dated pieces; absent, no dated piece plays. */
   day?: number;
   /**
-   * P9M: the season of this season's festival (0 spring to 3 winter), so its band plays the set made
+   * The season of this season's festival (0 spring to 3 winter), so its band plays the set made
    * for it; absent, the rank's own sets.
    */
   festivalSeason?: number;
 }
 
-/** P4G: from this hour on a festival's day the band's first set is written and loaded ahead. */
+/** From this hour on a festival's day the band's first set is written and loaded ahead. */
 export const FESTIVAL_SOON_HOUR = 16;
 
 /**
@@ -457,7 +457,7 @@ export const STYLES: readonly Style[] = [
  */
 export function styleFor(hour: number, season: number, ctx?: MusicContext): Style {
   const phase = phaseOf(hour);
-  // P4G: a festival's band plays in every season, whatever the hour's own music would be.
+  // A festival's band plays in every season, whatever the hour's own music would be.
   if (ctx?.festival && phase !== 'morning') return FESTIVAL_STYLE;
   if (season === 3) return phase === 'morning' ? WINTER_MORNING : WALTZ;
   if (phase === 'morning') return season === 1 ? SUMMER_MORNING : MORNING;
@@ -547,7 +547,7 @@ export function chooseRecordedPiece(
       (t.day === undefined || t.day === ctx.day),
   );
   if (all.length === 0) return undefined;
-  // P7D: a dated piece is the phase's first piece on its day (once: then it is a recent track).
+  // A dated piece is the phase's first piece on its day (once: then it is a recent track).
   const dated = all.find((t) => t.day !== undefined && !recentTracks.includes(t.id));
   if (dated) return dated;
   let pool = all;
@@ -570,7 +570,7 @@ export function chooseRecordedPiece(
 }
 
 /**
- * M1: the festival set for a rank (the last played is avoided when there is another). P9M: a set
+ * M1: the festival set for a rank (the last played is avoided when there is another). A set
  * made for a festival carries its season and plays only at that festival, where it comes first; the
  * rank's everyday sets (no season) follow it, so a long evening alternates the two, and a festival
  * with no set of its own plays the rank's sets as before. Pure, so the set readied from 16:00 and

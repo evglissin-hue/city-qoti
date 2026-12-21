@@ -116,7 +116,7 @@ export const BUBBLE_ICONS: IconPainter[] = [
 ];
 
 /**
- * A status badge: a paper disc with a thin ring in a muted tone (P4C: ochre for a wait, a soft brick
+ * A status badge: a paper disc with a thin ring in a muted tone (ochre for a wait, a soft brick
  * for a blocker, never the alarm red), then the symbol.
  */
 function badge(
@@ -311,11 +311,11 @@ export const STATUS_ICONS: IconPainter[] = [
     }),
 ];
 
-/** P6A: the largest count a group's mark spells out; more reads as this with a plus. */
+/** The largest count a group's mark spells out; more reads as this with a plus. */
 export const COUNT_MAX = 9;
 
 /**
- * P6A: the small counts on a group's mark (2 to 9, then 9+), one cell each, drawn as a paper tab in
+ * The small counts on a group's mark (2 to 9, then 9+), one cell each, drawn as a paper tab in
  * the upper right of an otherwise clear cell so it sits on the sign's own shoulder when the two share
  * a spot and a size.
  */
@@ -341,7 +341,7 @@ export const COUNT_ICONS: IconPainter[] = Array.from({ length: COUNT_MAX }, (_, 
   g.fillText(label, cx, cy + 3);
 });
 
-/** P6A: the count cell for a group of `n` marks (n at least 2). */
+/** The count cell for a group of `n` marks (n at least 2). */
 export function countIcon(n: number): number {
   return Math.min(COUNT_MAX + 1, n) - 2;
 }
@@ -408,7 +408,7 @@ void main() {
 
 /** How a batch of icons looks; the defaults are the hard, quick-bobbing bubbles and status badges. */
 export interface IconStyle {
-  /** P4C: blend by a per-icon alpha (a fade) in place of cutting the edge. */
+  /** Blend by a per-icon alpha (a fade) in place of cutting the edge. */
   soft?: boolean;
   /** The bob's height, in icon sizes, and its angular speed (radians per second). */
   bobAmp?: number;

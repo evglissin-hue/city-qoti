@@ -9,9 +9,11 @@ import { showPlan } from './Plans';
 import { openLetter } from './StoryLetter';
 
 /**
- * P3B: the feed shows three lines at rest, in the order the alerts come (the gaps and what the town
- * waits on first); the rest fold under "and N more", which unfolds them in place. P4B: each line is one
- * row, a glyph and at most eight words; the whole sentence and the hint under it are in the tooltip.
+ * The left feed is the lens's list of what the town wants from you now: troubles, asks, letters
+ * waiting, wishes and hints, in the order the alerts come (the gaps and what the town waits on
+ * first). Three rest in view and the rest fold under "and N more", which unfolds them in place; news
+ * (it happened, nothing is asked) waits under the wants and is not counted. Each line is one row, a
+ * glyph and at most eight words; the whole sentence and the hint under it are in the tooltip.
  */
 export const FEED_AT_REST = 3;
 
@@ -31,7 +33,17 @@ export function anyNew(keys: readonly string[], now: number): boolean {
   return fresh;
 }
 
-/** The left feed: a few lens-filtered alerts, each a click away from what it is about. */
+/** The feed's title in each lens. */
+export const FEED_TITLE = { hearth: 'Wanted in the lanes', ledger: 'Wanted for the books' } as const;
+
+/** The words on the fold for what waits under the lines at rest. */
+export function moreWords(wants: number, news: number): string {
+  const bits = news === 1 ? 'one bit of news' : `${news} bits of news`;
+  if (wants > 0) return news > 0 ? `and ${wants} more, and ${bits}` : `and ${wants} more`;
+  return bits.charAt(0).toUpperCase() + bits.slice(1);
+}
+
+/** The left feed: what the lens is asked for, each line a click away from what it is about. */
 export function AlertsPanel({ session }: { session: Session }) {
   const [more, setMore] = useState(false);
   const [peek, setPeek] = useState(false);
@@ -54,10 +66,12 @@ export function AlertsPanel({ session }: { session: Session }) {
     session.ui.dismissed.value,
   );
   if (!all.length) return null;
-  // P3B: with nothing new in it, the feed rests as its title and count until asked; the player's
-  // own fold (the minus) always wins.
+  const wants = all.filter((a) => !a.news);
+  const news = all.filter((a) => a.news);
+  // With nothing new wanted, the feed rests as its title and count until asked; news alone never
+  // unfolds it. The player's own fold (the minus) always wins.
   const fresh = anyNew(
-    all.map((a) => a.key),
+    wants.map((a) => a.key),
     m.tick.value,
   );
   const chosen = session.ui.alertsOpen.value;
@@ -73,11 +87,23 @@ export function AlertsPanel({ session }: { session: Session }) {
   };
   const dismiss = (a: Alert) =>
     (session.ui.dismissed.value = new Set([...session.ui.dismissed.value, a.key]));
+  const row = (a: Alert) => (
+    <li key={a.key} class={`alert tone-${a.tone} ${a.news ? 'news' : ''}`} data-testid={`alert-${a.key}`}>
+      <button type="button" class="alert-body" title={rowTitle(a)} onClick={() => act(session, a)}>
+        <Glyph id={a.icon} />
+        <span class="alert-line">{a.short ?? brief(a.text)}</span>
+      </button>
+      <button type="button" class="dismiss" title="Got it" onClick={() => dismiss(a)}>
+        ×
+      </button>
+    </li>
+  );
+  const extra = Math.max(0, wants.length - FEED_AT_REST);
   return (
     <section class={`panel alerts lens-${lens} ${open ? '' : 'folded'}`} data-testid="alerts">
       <header>
-        <h3>{lens === 'hearth' ? 'News from the lanes' : 'For the books'}</h3>
-        <span class="alert-count">{all.length}</span>
+        <h3>{FEED_TITLE[lens]}</h3>
+        {wants.length > 0 && <span class="alert-count">{wants.length}</span>}
         <button
           type="button"
           class="close"
@@ -91,18 +117,19 @@ export function AlertsPanel({ session }: { session: Session }) {
       </header>
       {open && (
         <ul>
-          {all.slice(0, more ? all.length : FEED_AT_REST).map((a) => (
-            <li key={a.key} class={`alert tone-${a.tone}`} data-testid={`alert-${a.key}`}>
-              <button type="button" class="alert-body" title={rowTitle(a)} onClick={() => act(session, a)}>
-                <Glyph id={a.icon} />
-                <span class="alert-line">{a.short ?? brief(a.text)}</span>
-              </button>
-              <button type="button" class="dismiss" title="Got it" onClick={() => dismiss(a)}>
-                ×
-              </button>
+          {wants.length === 0 && (
+            <li class="alert-none" data-testid="feed-none">
+              Nothing wanted just now.
             </li>
-          ))}
-          {all.length > FEED_AT_REST && (
+          )}
+          {wants.slice(0, more ? wants.length : FEED_AT_REST).map(row)}
+          {more && news.length > 0 && (
+            <li class="feed-news" data-testid="feed-news">
+              News
+            </li>
+          )}
+          {more && news.map(row)}
+          {extra + news.length > 0 && (
             <li class="more">
               <button
                 type="button"
@@ -111,7 +138,7 @@ export function AlertsPanel({ session }: { session: Session }) {
                 data-testid="feed-more"
                 onClick={() => setMore(!more)}
               >
-                {more ? 'Fold the rest away' : `and ${all.length - FEED_AT_REST} more`}
+                {more ? 'Fold the rest away' : moreWords(extra, news.length)}
               </button>
             </li>
           )}
@@ -146,16 +173,14 @@ export function act(session: Session, a: Alert): void {
     case 'panel':
       session.ui.panel.value = action.panel;
       if (action.panel === 'patterns') session.ui.bookPage.value = action.page ?? null;
-      // I3 (C5F)
       if (action.panel === 'field-guide') session.ui.guidePage.value = action.page ?? null;
-      // R1C: the Trade book became the Balances book's Neighbors tab.
+      // The Trade book became the Balances book's Neighbors tab.
       if (action.panel === 'balances')
         session.ui.balancesTab.value = action.page === 'families' ? 'families' : 'neighbors';
       break;
     case 'place':
       session.render?.focus(action.x, action.z);
       break;
-    // I2 (C4F)
     case 'letter': {
       const letter = m.letters.value.find((l) => l.arc === action.arc && l.step === action.step);
       if (letter) openLetter(session, letter);

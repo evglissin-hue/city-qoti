@@ -101,13 +101,13 @@ const S = MAP_SIZE;
 /** Grown sites going up at once, and new ones a day. */
 export const GROWTH_MAX_SITES = 3;
 /**
- * R1X: businesses standing built with nobody at work (not resting) at which no new business is
+ * Businesses standing built with nobody at work (not resting) at which no new business is
  * started. On oak a hamlet of 19 grew 22 businesses, most of them empty, each a coin a day of upkeep,
  * while the homes that would bring hands waited; now growth asks for newcomers first.
  */
 export const HANDS_WAITING = 2;
 export const GROWTH_PER_DAY = 2;
-/** P3A: open food jobs at which homes start before farms: a new farmstead's hands (its level 1 crew). */
+/** Open food jobs at which homes start before farms: a new farmstead's hands (its level 1 crew). */
 const FARM_HANDS = content.buildingById.get('farmstead')?.jobs?.count ?? 2;
 /**
  * Percent of a grown site's materials that must lie free in the storehouses (beyond what other
@@ -214,7 +214,7 @@ interface Census {
   outlets: number;
   /** Vacant homes and homes going up (vacantHomes, plus housing under construction). */
   homesWaiting: number;
-  /** P3A: open job slots at built workplaces that grow or make Food. */
+  /** Open job slots at built workplaces that grow or make Food. */
   foodOpen: number;
 }
 
@@ -273,7 +273,7 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
   return { open, handsWaiting, outlets, homesWaiting, foodOpen };
 }
 
-/** P3A: true when the building's method grows or makes Food. */
+/** True when the building's method grows or makes Food. */
 function growsFood(b: Building): boolean {
   const m = methodOf(b);
   if (!m) return false;
@@ -283,7 +283,7 @@ function growsFood(b: Building): boolean {
 }
 
 /**
- * R2X: the homes the jobs would ask for tonight that quiet evenings hold back (0 when none), for the
+ * The homes the jobs would ask for tonight that quiet evenings hold back (0 when none), for the
  * audit's check that a town whose growth waits on evenings is told so.
  */
 export function homesHeldNow(state: WorldState): number {
@@ -293,7 +293,7 @@ export function homesHeldNow(state: WorldState): number {
 }
 
 /**
- * Homes wanted beyond those waiting: newcomers would come, and there is work for them. R2X: past the
+ * Homes wanted beyond those waiting: newcomers would come, and there is work for them. Past the
  * free households, only as fast as recent fair evenings send folk out (./evenings); `held` is how many
  * the jobs alone would have asked for that the evenings hold back.
  */
@@ -306,7 +306,7 @@ function homesWanted(
   if (open <= 0 || attractiveness(state, [], stock, open) < HOMES_PULL) return { homes: 0, held: 0 };
   const waiting = seen.homesWaiting;
   const target = Math.min(HOMES_WAITING + Math.floor(state.residents.length / 30), Math.ceil(open / 2));
-  // R2X: the jobs always get their bare homes (growthBareHomes waiting at once); past that, homes
+  // The jobs always get their bare homes (growthBareHomes waiting at once); past that, homes
   // come as fast as the evenings send folk out.
   const pace = homesPace(state);
   const bare = Math.min(target, content.places.growthBareHomes ?? target);
@@ -332,11 +332,11 @@ interface Night {
   shops: TradeDef[];
   /** Homes wanted beyond those waiting. */
   homes: number;
-  /** R2X: homes the jobs would ask for that quiet evenings hold back (./evenings). */
+  /** Homes the jobs would ask for that quiet evenings hold back (./evenings). */
   homesHeld: number;
-  /** R1X: HANDS_WAITING or more businesses stand with nobody at work: no new business tonight. */
+  /** HANDS_WAITING or more businesses stand with nobody at work: no new business tonight. */
   handsShort: boolean;
-  /** P3A: food jobs stand open tonight, so homes (the hands) start before more farms. */
+  /** Food jobs stand open tonight, so homes (the hands) start before more farms. */
   foodOpen: number;
   /** Trades with a business going up, and businesses of each trade in town. */
   goingUp: Set<string>;
@@ -346,7 +346,7 @@ interface Night {
   /** More households than the outlets in town can serve. */
   crowded: boolean;
   /**
-   * Empty lots with a road at the frontage, best first (desirability, then id). R2F: a row lot that
+   * Empty lots with a road at the frontage, best first (desirability, then id). A row lot that
    * does not carry its row on (see rowWaits) comes after all the rest.
    */
   empty: Lot[];
@@ -356,7 +356,7 @@ interface Night {
 }
 
 /**
- * R2F: the row lots that wait their turn, so a street fills from one end and nothing stands alone on
+ * The row lots that wait their turn, so a street fills from one end and nothing stands alone on
  * a lawn: in a row with no building yet, every lot but its corner lot (else its first along the
  * road); in a row going up, every lot that touches no built one. They are still offered, after every
  * other lot, so a row whose next lot cannot take a site never stops the street. None in a town with
@@ -535,7 +535,7 @@ function demandOf(state: WorldState, night: Night): GrowthDemand {
     }
     if (night.crowded) shops = 1;
   }
-  // R1X: while businesses wait for hands, no new one starts (homes bring the hands first).
+  // While businesses wait for hands, no new one starts (homes bring the hands first).
   if (night.handsShort) shops = 0;
   const crafts = !night.handsShort && pulls(state, night.crafts, night) ? 1 : 0;
   const farms = !night.handsShort && pulls(state, night.farms, night) ? 1 : 0;
@@ -591,7 +591,7 @@ function affordable(
     if (g !== undefined && short < 0 && (free[g] ?? 0) * 100 < qty * GROWTH_SHARE) short = g;
   }
   if (short < 0) return true;
-  // P9C: a day's start never sends the carrier shopping (GROWTH_DAY_OWN_MATERIALS, Why.own).
+  // A day's start never sends the carrier shopping (GROWTH_DAY_OWN_MATERIALS, Why.own).
   const bought = !why?.own;
   if (
     bought &&
@@ -605,7 +605,7 @@ function affordable(
 }
 
 /**
- * P2: why the lots tried for a kind could not take a site, noted as canGrow turns them down: the
+ * Why the lots tried for a kind could not take a site, noted as canGrow turns them down: the
  * first material the stores were short of (a good index, or -1), a door porters do not reach, a
  * building that does not fit the lot.
  */
@@ -614,7 +614,7 @@ interface Why {
   reach: boolean;
   fit: boolean;
   /**
-   * P9C, an input: true when only materials the stores can spare count (a day's pass with
+   * An input: true when only materials the stores can spare count (a day's pass with
    * GROWTH_DAY_OWN_MATERIALS), so a site that would go up on bought timber waits for the night.
    */
   own?: boolean;
@@ -759,7 +759,7 @@ function mostNeeded(state: WorldState, trades: readonly TradeDef[], night: Night
   return best;
 }
 
-/** What a pass found when a wanted kind did not start, per bar in DEMAND_KINDS order (P2). */
+/** What a pass found when a wanted kind did not start, per bar in DEMAND_KINDS order. */
 type Held = (DemandReason | undefined)[];
 
 /** The bar a zone kind answers to: its index in DEMAND_KINDS. */
@@ -768,7 +768,7 @@ function barOf(zones: readonly number[]): number {
 }
 
 /**
- * P9C: the night whose allowance of starts a pass at `tick` spends, as a day index. The night's pass
+ * The night whose allowance of starts a pass at `tick` spends, as a day index. The night's pass
  * spends its own; a pass after it, through the day, borrows from the next night's. So the allowance
  * runs from 02:00 to the 01:00 pass the night after, and `state.demand.starts.day` names that night.
  */
@@ -784,7 +784,7 @@ function startedOnAllowance(state: WorldState, tick = state.tick): number {
 }
 
 /**
- * P9C: true when a day's pass runs at the hour: the switch is on, the valley holds the rank the day
+ * True when a day's pass runs at the hour: the switch is on, the valley holds the rank the day
  * passes start from (GROWTH_DAY_FROM_RANK), and the hour is one of the builders' day.
  */
 function isDayHour(state: WorldState, hour: number): boolean {
@@ -796,13 +796,13 @@ function isDayHour(state: WorldState, hour: number): boolean {
   );
 }
 
-/** P9C: a day's start waits for a builder with no site only while GROWTH_DAY_IDLE_BUILDER says so. */
+/** A day's start waits for a builder with no site only while GROWTH_DAY_IDLE_BUILDER says so. */
 function buildersFree(state: WorldState): boolean {
   return !GROWTH_DAY_IDLE_BUILDER || buildersIdle(state);
 }
 
 /**
- * P9C: the tick of the last night's pass (01:00 today, or yesterday's before that hour). A lot cut
+ * The tick of the last night's pass (01:00 today, or yesterday's before that hour). A lot cut
  * since then is fresh: the night has not looked at it yet.
  */
 export function lastNightPass(tick: number): number {
@@ -810,7 +810,7 @@ export function lastNightPass(tick: number): number {
   return tick - since;
 }
 
-/** P9C: true when a day's pass may start on the lot: any lot, or with GROWTH_DAY_FRESH_LOTS a fresh one. */
+/** True when a day's pass may start on the lot: any lot, or with GROWTH_DAY_FRESH_LOTS a fresh one. */
 function dayLot(l: Lot, since: number): boolean {
   return !GROWTH_DAY_FRESH_LOTS || l.tick >= since;
 }
@@ -828,9 +828,9 @@ function anyEmptyLot(state: WorldState, day = false): boolean {
 }
 
 /**
- * P9C: true when some builder has no site to go to: the town's builders outnumber what its sites
+ * True when some builder has no site to go to: the town's builders outnumber what its sites
  * under construction can take (MAX_BUILDERS_PER_SITE each). A Village project's site takes no
- * builders (P7I), so it does not count.
+ * builders, so it does not count.
  */
 export function buildersIdle(state: WorldState): boolean {
   let builders = 0;
@@ -852,7 +852,7 @@ export function buildersIdle(state: WorldState): boolean {
 }
 
 /**
- * P9C: true when a day's pass may start a site, asked before it reads the town: the allowance has a
+ * True when a day's pass may start a site, asked before it reads the town: the allowance has a
  * start left, fewer than GROWTH_MAX_SITES grown sites are going up, some builder has no site
  * (buildersIdle: a day's start never takes builders or timber from the sites in hand, the players'
  * first essentials above all), and some lot is free.
@@ -869,7 +869,7 @@ function dayMayStart(state: WorldState): boolean {
 /**
  * The hour of the next growth pass that may start a waiting lot: the next day's pass while a builder
  * has no site and the allowance it would borrow from has a start left, else the night's 01:00 while
- * its own has, else the first day pass after it (P9C). `fresh` says whether a lot a day's pass may
+ * its own has, else the first day pass after it. `fresh` says whether a lot a day's pass may
  * take waits for the kind asked about (dayFresh); without it, any free lot counts. `idle` is
  * `buildersFree(state)`, passed in by a caller that asks for several kinds at once: it walks every
  * building, and asked five times a pass it cost the City's night a quarter more (the r1 growth bench).
@@ -916,7 +916,7 @@ function dayFresh(state: WorldState, night: Night, zones: readonly number[]): bo
 
 /**
  * One growth pass. Returns the sites started. The night's pass (01:00) retools, grows fields and
- * starts sites; a `day` pass (P9C, GROWTH_DAY_HOURS) only starts sites, on what the coming night's
+ * starts sites; a `day` pass (GROWTH_DAY_HOURS) only starts sites, on what the coming night's
  * allowance has left, and returns before it reads the town when it could start nothing (dayMayStart).
  */
 export function growthPass(state: WorldState, ctx: TickCtx, day = false): number {
@@ -987,7 +987,7 @@ function startSites(
   const free = freeMaterials(state, night.needs.stock);
   const since = lastNightPass(state.tick);
   let started = 0;
-  // P3A: farms first, as food matters most, unless a farm's worth of food jobs already stands open
+  // Farms first, as food matters most, unless a farm's worth of food jobs already stands open
   // (FARM_HANDS): then the homes that bring the hands come first. A newcomer's town grew farm after farm on its Farmland while
   // its homes waited behind them ("sitesBusy") and the farms stood with nobody at work.
   const farms: [zones: readonly number[], n: number] = [[Zone.farms], demand.farms];
@@ -997,7 +997,7 @@ function startSites(
     [[Zone.shops], demand.shops],
     [[Zone.crafts], demand.crafts],
   ];
-  // P9C: with GROWTH_DAY_HOMES_ONLY a day's pass starts homes only; businesses wait for the night.
+  // With GROWTH_DAY_HOMES_ONLY a day's pass starts homes only; businesses wait for the night.
   if (day && GROWTH_DAY_HOMES_ONLY) for (const w of wants) if (w !== homes) w[1] = 0;
   // Shops wanted only for households out of reach must stand where they reach them.
   const reachOnly = night.crowded ? 0 : SHOP_HOUSEHOLDS;
@@ -1028,7 +1028,7 @@ function startSites(
         if (l.kind === 'garden' || l.buildingId || !zones.includes(l.zone)) continue;
         if (shop && (reachOf.get(l.id) ?? 0) < reachOnly) continue;
         if (!night.nearStore(l.frontage)) continue;
-        // P9C: a day's pass takes only what it may (a lot cut since the night, with the rule on).
+        // A day's pass takes only what it may (a lot cut since the night, with the rule on).
         if (day && !dayLot(l, since)) {
           forNight = true;
           continue;
@@ -1133,7 +1133,7 @@ export function refreshDemand(state: WorldState, ctx: TickCtx | null): void {
 
 /**
  * Runs on the hour: the night's pass at GROWTH_NIGHT_HOUR, a day's pass on each of GROWTH_DAY_HOURS
- * (P9C), nothing at the other hours.
+ * , nothing at the other hours.
  */
 export const growth: System = {
   id: 'growth',

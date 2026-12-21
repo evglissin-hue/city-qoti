@@ -1,4 +1,4 @@
-// P12E: scars and anniversaries in the panels. A building's card keeps every line of its mark,
+// Scars and anniversaries in the panels. A building's card keeps every line of its mark,
 // oldest first, and the anniversary's standing (what would make one, when the next is, the years
 // kept); the Town Book keeps anniversaries kept two years at the back, outside its count.
 import type { AnniversaryPageView, BuildingMarkView } from '@qoti/sim';

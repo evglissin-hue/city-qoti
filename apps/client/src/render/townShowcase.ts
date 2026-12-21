@@ -1,4 +1,4 @@
-// Debug only (V1.0): a City-scale stress scene for render budgets and the V1 before and after
+// Debug only: a City-scale stress scene for render budgets and the V1 before and after
 // shots, in this client's Mirror only (the sim never sees any of it). Streets run east to west every
 // seven tiles out from the start area, crossed by lanes every 24, with today's kits facing them:
 // terraces of townhouses and shops on the streets, cottages, houses and workshops on the lanes, a

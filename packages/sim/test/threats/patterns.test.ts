@@ -1,4 +1,4 @@
-// C5D: the Town Gate and Watch Lookout patterns, on the threat fixture (12-hearth.md, later patterns).
+// The Town Gate and Watch Lookout patterns, on the threat fixture (12-hearth.md, later patterns).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE } from '../../src/constants';

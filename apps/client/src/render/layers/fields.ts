@@ -11,10 +11,10 @@ import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * Wheat fields (C3D): every tile a farmhouse tends (`fieldOwner`) grows wheat by its `crop` value,
+ * Wheat fields: every tile a farmhouse tends (`fieldOwner`) grows wheat by its `crop` value,
  * from sprouts to golden ears. One instanced mesh per growth stage.
  *
- * P5C: the crop has body. The tiles are blades and ears (`kits/fields.ts`) turned to stand on the
+ * The crop has body. The tiles are blades and ears (`kits/fields.ts`) turned to stand on the
  * ridges the ground paints (`fieldRowsAlongX`), on a material of their own that bends them with the
  * one wind (`render/wind.ts`), so a gust rolls over the wheat as it does over the meadow. Between
  * the harvest and the plough (a bare tile in autumn and winter) a tile shows stubble, and about one

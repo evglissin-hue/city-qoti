@@ -1,4 +1,4 @@
-// P9I: the look of a gathering. Guests sit on the seats content gives (inside the tile the sim walks
+// The look of a gathering. Guests sit on the seats content gives (inside the tile the sim walks
 // them to, never two on one spot), on a stool at tea and on the blanket at a picnic, only once they
 // have arrived; the provider sits between the moments and the doings; the site is dressed from set
 // to cleared; and a picnic chatters while a tea party clinks.

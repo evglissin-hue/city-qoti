@@ -35,7 +35,7 @@ const BEAUTY = NEED_IDS.indexOf('beauty');
 const EVENINGS = NEED_IDS.indexOf('evenings');
 
 /**
- * The weights a resident's mood uses, by tier and stage (cached rows). C4X: the `goods` need (the
+ * The weights a resident's mood uses, by tier and stage (cached rows). The `goods` need (the
  * basket, C4A) weighs only once the market is open at Village rank, so a Hamlet's moods stay I1's.
  */
 export function weightRow(tier: TierId, stage: LifeStage, market = false): WeightRow {
@@ -46,7 +46,7 @@ export function weightRow(tier: TierId, stage: LifeStage, market = false): Weigh
     for (const kind of SERVICE_KINDS) {
       w[SERVICE_NEED[kind]] = hasServiceNeed(tier, stage, kind) && kind !== 'social' ? SERVICE_WEIGHT : 0;
     }
-    // R2B: evenings out take beauty's weight and the tavern's social need (the tavern is a place on
+    // Evenings out take beauty's weight and the tavern's social need (the tavern is a place on
     // the round now).
     w[BEAUTY] = 0;
     w[EVENINGS] = content.places.needWeight;

@@ -1,4 +1,4 @@
-// P12 (P12G): a place calls a trade (docs/build/cycle-p12-one-valley.md, P12G). A pattern site a Town
+// A place calls a trade (docs/build/cycle-p12-one-valley.md, P12G). A pattern site a Town
 // Book specialty pairs with a good a trade or its master makes calls that trade to the free lots near
 // it (the trade score's `place` term, ./trades). What the players see of it, all read from saved
 // state: the calls before (`tradeCalls`, the Zones overlay's glyph, a lot's peek, a place's card),

@@ -1,4 +1,4 @@
-// P7A: street-level hearing (docs/build/cycle-p7a-world-sounds.md, Direction 3). Below P6C's street
+// Street-level hearing (docs/build/cycle-p7a-world-sounds.md, Direction 3). Below P6C's street
 // curve (20 tiles in to the nearest, 4.5) the camera's little world closes in: hearing narrows from
 // 12 tiles to 5, the valley-wide beds settle back a few dB, and the near sounds come forward. Pure
 // and dependency free, so the render layers' sound spots and the audio side share it cheaply.

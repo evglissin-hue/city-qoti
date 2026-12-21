@@ -1,4 +1,4 @@
-// The place index's change counter (R2X). A derived number per state (a WeakMap keyed by the
+// The place index's change counter. A derived number per state (a WeakMap keyed by the
 // WorldState: never saved, never hashed) that every writer of a structural input of the place index
 // bumps (the inputs are listed in signature.ts: decor, buildings, households, pattern sites, the ice
 // and the festival). The index rebuilds only when the counter moved since its memo, or has no memo

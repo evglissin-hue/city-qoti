@@ -62,7 +62,7 @@ export function pathCacheStats(state: WorldState): { size: number; hits: number;
 }
 
 /**
- * R2 (R2.0): how a walker weighs the grid (docs/spec/19-evenings.md, Routes and Evening streets).
+ * How a walker weighs the grid (docs/spec/19-evenings.md, Routes and Evening streets).
  * 'walk' is the ordinary grid; 'round' adds the evening cost (pleasant tiles and evening streets as
  * they are, plain tiles and noisy ones dearer), fixed at 17:00 so lanterns and carts never throw the
  * evening's cached routes away; 'barrow' is a porter with a barrow, for whom evening streets are

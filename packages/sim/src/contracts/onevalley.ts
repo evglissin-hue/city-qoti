@@ -1,4 +1,4 @@
-// P12 contracts (P12.0): one valley. docs/build/cycle-p12-one-valley.md and docs/build/p12-wave-notes.md.
+// Contracts: one valley. docs/build/cycle-p12-one-valley.md and docs/build/p12-wave-notes.md.
 // Watched ground (derived, never saved), the valley's lean, turn-out days, marks, and the reasons a
 // flood spares a building. Additive changes only during the P12 waves. Lists are sorted as each field
 // says (ids compared with `<`, never localeCompare); every number that tunes play is in content or in
@@ -7,7 +7,7 @@ import type { RejectReason } from './commands';
 import type { ShelterKind } from '@qoti/content';
 import type { EntityId, SeatId } from './ids';
 
-// --- Watched ground (P12.0; P12A, P12B and P12C read it) ---------------------------------------
+// --- Watched ground (P12B and P12C read it) ---------------------------------------
 
 /**
  * Why a tile is watched, as bit flags in one byte a tile (`watchedTiles`, `WatchedView`):
@@ -16,13 +16,13 @@ import type { EntityId, SeatId } from './ids';
  * - `post` (4): within reach of a Watch member at their guard point during a raid;
  * - `tower` (8): in the range of a tower with a crew during a raid;
  * - `usual` (16): within reach of a place that drew a crowd on the last closed evening. Not eyes right
- *   now: what the town expects of tonight, for a judgment made before the evening fills (P12B).
+ *   now: what the town expects of tonight, for a judgment made before the evening fills.
  * The values live in `WATCHED` (src/constants.ts).
  */
 export type WatchedFlags = number;
 
 /**
- * `watched.updated` (P12.0): a copy of the watched flags for the Threat overlay's wash, one byte a
+ * `watched.updated`: a copy of the watched flags for the Threat overlay's wash, one byte a
  * tile (index z * MAP_SIZE + x), replaced whole like `footfall.updated` and never patched. Sent hourly
  * from 17:00 to 21:00, hourly through a raid, and at 06:00.
  */
@@ -30,15 +30,15 @@ export interface WatchedView {
   flags: Uint8Array;
 }
 
-// --- Holding ground on a raid night (P12A; P12D's kept door) -------------------------------------
+// --- Holding ground on a raid night (P12D's kept door) -------------------------------------
 
 /**
- * A spot that holds through a raid: judged once as the raid starts (P12A) and kept on the live raid
+ * A spot that holds through a raid: judged once as the raid starts and kept on the live raid
  * (`LiveRaid.held`), so both seats and a seat that joins mid-raid read the same night. Its folk stay
  * out and take no fright; raiders skirt its tiles and lose heart on them.
  */
 export interface RaidHeld {
-  /** A place's id (`PlaceId`), or `door:<building id>` for the door a turn-out keeps (P12D). */
+  /** A place's id (`PlaceId`), or `door:<building id>` for the door a turn-out keeps. */
   id: string;
   /** The tiles it holds, sorted. */
   tiles: number[];
@@ -55,7 +55,7 @@ export interface RaidHeldView {
   folk: number;
 }
 
-// --- The lean (P12H) ---------------------------------------------------------------------------
+// --- The lean ---------------------------------------------------------------------------
 
 /**
  * What a valley leans to: an abundance the generator turns up and an invitation, never a lock. Fixed
@@ -64,7 +64,7 @@ export interface RaidHeldView {
  */
 export type LeanId = 'river' | 'plain' | 'works' | 'garden' | 'shrine';
 
-// --- Turn-out days (P12D) ----------------------------------------------------------------------
+// --- Turn-out days ----------------------------------------------------------------------
 
 /** What a turn-out answers: a flood, an early frost or a raid, forecast and not yet come. */
 export type TurnOutKind = 'flood' | 'frost' | 'raid';
@@ -98,7 +98,7 @@ export interface TurnOutState {
 }
 
 /**
- * A trouble forecast that a turn-out could answer (P12D), and what calling one now would do: the
+ * A trouble forecast that a turn-out could answer, and what calling one now would do: the
  * preview the alert shows before the button is pressed.
  */
 export interface TurnOutOffer {
@@ -122,7 +122,7 @@ export interface TurnOutOffer {
   left: number;
 }
 
-/** `turnOut.updated` (P12D): the turn-out offered, called and under way. Sent hourly. */
+/** `turnOut.updated`: the turn-out offered, called and under way. Sent hourly. */
 export interface TurnOutView {
   /** Troubles forecast that a turn-out could answer, nearest first. */
   offers: TurnOutOffer[];
@@ -137,13 +137,13 @@ export interface TurnOutView {
   at: [EntityId, number, number][];
 }
 
-// --- Marks (P12E) ------------------------------------------------------------------------------
+// --- Marks ------------------------------------------------------------------------------
 
 /** The troubles that leave a mark: one mark a kind. */
 export type MarkKind = 'flood' | 'raid' | 'wolves';
 
 /**
- * Why a later trouble of a mark's kind cost nothing (P12E): sandbags or the bank's shelter kept a
+ * Why a later trouble of a mark's kind cost nothing: sandbags or the bank's shelter kept a
  * flood off, the town repelled a raid with nothing lost, or every farm was fenced or lit for the wolves.
  */
 export type MarkSpared = SparedBy | 'repelled' | 'guarded';
@@ -151,7 +151,7 @@ export type MarkSpared = SparedBy | 'repelled' | 'guarded';
 /** One trouble on a mark: the day it came (days since the valley began). */
 export interface MarkLine {
   day: number;
-  /** P12E: the trouble came and the town turned it away (a mark's later lines only; absent: it cost). */
+  /** The trouble came and the town turned it away (a mark's later lines only; absent: it cost). */
   spared?: MarkSpared;
 }
 
@@ -175,10 +175,10 @@ export interface Mark {
 /** Why the water left a building alone: a turn-out's sandbags, or the bank's shelter. */
 export type SparedBy = 'sandbags' | 'shelter';
 
-// --- Water meadows (P12F) ----------------------------------------------------------------------
+// --- Water meadows ----------------------------------------------------------------------
 
 /**
- * `shelter.updated` and `WorldView.shelter` (P12F): the bank's shelter, 0 to the content's `full`
+ * `shelter.updated` and `WorldView.shelter`: the bank's shelter, 0 to the content's `full`
  * (100), for every chunk with floodplain in it, sorted by chunk. Derived, never saved; sent whole when
  * any chunk's reading moves (checked on the hour), for the Floodplain overlay.
  */
@@ -209,7 +209,7 @@ export interface BuildingBankView {
   reeds: number;
 }
 
-// --- Scars and anniversaries (P12E) -------------------------------------------------------------
+// --- Scars and anniversaries -------------------------------------------------------------
 
 /** A mark as both lenses see it (`marks.updated`, `WorldView.marks`): enough for the feed and the picker. */
 export interface MarkView {
@@ -238,7 +238,7 @@ export interface MarkView {
   page: boolean;
 }
 
-/** `marks.updated` (P12E): every mark, in MARK_KINDS order, sent whole when any reading moves (hourly). */
+/** `marks.updated`: every mark, in MARK_KINDS order, sent whole when any reading moves (hourly). */
 export interface MarksView {
   marks: MarkView[];
 }

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R3G: the printed storybook. The pure model (chapters, seasons, pages, households), the picture seam
+// The printed storybook. The pure model (chapters, seasons, pages, households), the picture seam
 // that V4B's source plugs into, and the panel that lays the book out into a print root.
 import { content } from '@qoti/content';
 import {

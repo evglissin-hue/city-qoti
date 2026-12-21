@@ -1,4 +1,4 @@
-// Plans, requests and the Charter (C4D) on the village fixture: tweaking and approving plans with
+// Plans, requests and the Charter on the village fixture: tweaking and approving plans with
 // the skipped count reported, tidying closed plans, goods and charm requests closing themselves,
 // the County's letter when the Charter is met and the rank-up moment.
 import { content } from '@qoti/content';

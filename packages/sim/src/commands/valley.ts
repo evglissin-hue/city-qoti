@@ -4,7 +4,7 @@ import { isStandard } from '../state/hamlet';
 import { chronicle } from '../systems/chronicle/api';
 import { type HandlerFor, trimmed } from './util';
 
-/** I3 (C5.0): how the threat dial reads in the partner's notice and the Chronicle. */
+/** How the threat dial reads in the partner's notice and the Chronicle. */
 const THREAT_WORDS: [threat: ValleySettings['threat'], word: string][] = [
   ['peaceful', 'Peaceful'],
   ['standard', 'Standard'],
@@ -22,7 +22,7 @@ export const setSettings: HandlerFor<'valley.setSettings'> = {
     if (typeof s !== 'object' || s === null || Array.isArray(s)) return 'INVALID';
     // A valley keeps the mode it was created with: sandbox and standard state differ in shape.
     if (s.mode !== undefined && s.mode !== state.settings.mode) return 'NOT_ALLOWED';
-    // P12H: the lean is fixed at founding, as the land it made is.
+    // The lean is fixed at founding, as the land it made is.
     if ('lean' in s) return 'NOT_ALLOWED';
     let fields = 0;
     if (s.mode !== undefined && (fields++, !MODES.includes(s.mode))) return 'INVALID';
@@ -46,7 +46,7 @@ export const setSettings: HandlerFor<'valley.setSettings'> = {
     if (s.economy !== undefined) out.economy = s.economy;
     if (s.threat !== undefined && s.threat !== out.threat) {
       out.threat = s.threat;
-      // I3 (C5.0): the partner hears of it, and the Chronicle notes it (14-challenge.md, dials).
+      // The partner hears of it, and the Chronicle notes it (14-challenge.md, dials).
       const word = THREAT_WORDS.find(([t]) => t === s.threat)?.[1] ?? s.threat;
       const who = state.seats.find((x) => x.seat === seat)?.name || 'Someone';
       for (const other of state.time.connected) {

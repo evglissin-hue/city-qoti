@@ -1,4 +1,4 @@
-// Making a master (R3B; docs/spec/19-evenings.md, Masters): the flag and the trade, the season's
+// Making a master (docs/spec/19-evenings.md, Masters): the flag and the trade, the season's
 // mark, what the first master of a kind unlocks, the sign over the door, and the words: a Chronicle
 // line, a letter (not for a story character, whose arc writes its own) and a life event.
 import { content, masterWords } from '@qoti/content';

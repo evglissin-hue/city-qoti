@@ -1,4 +1,4 @@
-// R1 (R1C): the season card asks the Ledger its questions (docs/spec/13-ledger.md, The season plan):
+// The season card asks the Ledger its questions (docs/spec/13-ledger.md, The season plan):
 // the winter reserve (Food and Fuel apart if wanted), this season's deal and where to build first.
 // Each answer goes alone through season.setPlan; the answers keep until changed.
 import { content } from '@qoti/content';

@@ -1,0 +1,201 @@
+/* The tea break. The interface steps back to the town's name and the clock and comes back
+   with the view. Opacity and visibility only: nothing leaves the DOM or reflows. Going out is a
+   slow fade (visibility follows at its end); coming back is quick. The quick fade is a
+   zero-specificity default, so any element with its own transition keeps it and simply returns. */
+:where(.game-ui > *, .topbar > *) {
+  transition: opacity 0.2s ease;
+}
+.game-ui.tea-break > *:not(.topbar),
+.game-ui.tea-break .topbar > *:not(.topbar-town):not(.topbar-clock) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 1.2s ease,
+    visibility 0s linear 1.2s;
+}
+.game-ui .topbar {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    backdrop-filter 0.2s ease;
+}
+.game-ui.tea-break .topbar {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  transition-duration: 1.2s;
+}
+/* The name block and the clock keep a soft paper backing: one plain rounded shape per label, its
+   own background. Each label always carries 6px of padding that a -6px margin cancels, so its place
+   and size in the bar never change and its text never reads as overflowing; only the background
+   fades in and out. */
+.game-ui .topbar-town,
+.game-ui .topbar-clock {
+  padding: 6px;
+  margin: -6px;
+  border-radius: 16px;
+  background-color: transparent;
+  transition: background-color 0.2s ease;
+}
+.game-ui.tea-break .topbar-town,
+.game-ui.tea-break .topbar-clock {
+  background-color: color-mix(in srgb, var(--paper-light) 82%, transparent);
+  transition-duration: 1.2s;
+}
+/* The weather glyph stays in the clock's cluster, but is not a button for the while. */
+.game-ui.tea-break .topbar-clock {
+  pointer-events: none;
+}
+:root.reduced-motion .game-ui > *,
+:root.reduced-motion .game-ui .topbar,
+:root.reduced-motion .game-ui .topbar > *,
+:root.reduced-motion .game-ui .topbar-town,
+:root.reduced-motion .game-ui .topbar-clock {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-ui > *,
+  .game-ui .topbar,
+  .game-ui .topbar > *,
+  .game-ui .topbar-town,
+  .game-ui .topbar-clock {
+    transition: none !important;
+  }
+}
+
+.settings fieldset.sound {
+  display: grid;
+  gap: 8px;
+}
+
+.settings fieldset.sound label.scale {
+  font-weight: 600;
+}
+
+.settings label.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.settings label.check input {
+  width: auto;
+  accent-color: var(--sage-deep);
+}
+
+.help dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.help dl div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.help dt,
+.help dd {
+  margin: 0;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: 700;
+  padding: 1px 7px;
+  border: 1.5px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: var(--paper-light);
+  white-space: nowrap;
+}
+
+.season-chip {
+  font-size: var(--text-sm);
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: color-mix(in srgb, var(--sage) 16%, transparent);
+}
+
+.presence-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none !important;
+  overflow: hidden;
+}
+
+.presence-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform, opacity;
+}
+
+.presence-pointer {
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--tan-18) 25%, transparent));
+}
+
+.presence-pointer path {
+  fill: var(--seat);
+  stroke: var(--umber-98);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.presence-label {
+  position: absolute;
+  left: 15px;
+  top: 19px;
+  padding: 1px 9px 2px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--umber-98);
+  background: var(--seat);
+  border: 1.5px solid var(--ink-line);
+  border-radius: 4px 999px 999px 999px;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 20%, transparent);
+  white-space: nowrap;
+}
+
+.presence-label small {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.presence-arrow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.presence-arrow i {
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
+  border-left: 16px solid var(--seat);
+  filter: drop-shadow(0 1px 0 var(--ink-line));
+}
+
+.presence-arrow b {
+  font-size: var(--text-sm);
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--paper-light);
+  border: 1.5px solid var(--seat);
+}

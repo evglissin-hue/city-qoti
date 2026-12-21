@@ -1,4 +1,4 @@
-// P9I: the Hearth's Gather tool (docs/build/cycle-p9-people-and-plenty.md, P9I). Two modes, Picnic and
+// The Hearth's Gather tool (docs/build/cycle-p9-people-and-plenty.md, P9I). Two modes, Picnic and
 // Tea party: a three by three ghost round the cursor, the reason at the cursor when it will not go
 // there, and the hint saying when and what it costs. A click sends gathering.host; the sim takes the
 // goods from the stores and the neighbors come at its hour. The check is in state/gatherCheck.ts.

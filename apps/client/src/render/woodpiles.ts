@@ -1,4 +1,4 @@
-// P9J: where the woodpiles really are. The dressing layer (layers/dressing.ts) resolves and fits each
+// Where the woodpiles really are. The dressing layer (layers/dressing.ts) resolves and fits each
 // building's pieces (the rules' `yard-woodpile` under the eaves of a home with firewood and of the
 // foresters' lodge) and publishes the piles here, in world tiles, as it draws them; the things people
 // do (render/leisure.ts) stand a chopper beside a real pile instead of guessing where one might be.

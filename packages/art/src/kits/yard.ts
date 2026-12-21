@@ -1,4 +1,4 @@
-// V3A: the yard and household pieces that dress a plot ("goods you can see"). Each is a small decor
+// The yard and household pieces that dress a plot ("goods you can see"). Each is a small decor
 // kit: centered on the origin, base at y 0, in tile units, facing +z (its back, toward -z, stands
 // against the wall it is placed at). Each has a near level and a far level through
 // `ShapeBuilder.levels`; random draws and colors are made before the levels so both match.
@@ -483,7 +483,7 @@ export const yardBoots: Kit = piece('yard-boots', 58, ({ s, rnd, seed }) => {
 
 const COATS = [0xc9884a, 0x8f8d88, 0x34302f, 0xe6d4b0] as const;
 
-/** P11G: the far make, a box or two of the near make's pose (kits/cats.ts) in its coat. */
+/** The far make, a box or two of the near make's pose (kits/cats.ts) in its coat. */
 const farCat: Kit = piece('yard-cat', 59, ({ s, seed }) => {
   const coat = COATS[catCoat(seed)]!;
   const pose = catPose(seed);
@@ -493,7 +493,7 @@ const farCat: Kit = piece('yard-cat', 59, ({ s, seed }) => {
   else farBox(s, -0.045, 0, -0.06, 0.045, 0.15, 0.05, coat);
 });
 
-/** P11G: the yard cat, its near make sculpted as a cat (kits/cats.ts), its far make a box. */
+/** The yard cat, its near make sculpted as a cat (kits/cats.ts), its far make a box. */
 export const yardCat: Kit = {
   id: 'yard-cat',
   kind: 'decor',
@@ -502,7 +502,7 @@ export const yardCat: Kit = {
 
 // --- 10. washing line ----------------------------------------------------------------------------
 
-/** P5F: washing that reads from across the street: clean whites, a red, a blue, a yellow, a green. */
+/** Washing that reads from across the street: clean whites, a red, a blue, a yellow, a green. */
 const WASHING = [0xf4efe4, 0xc8423a, 0x3f6fa8, 0xe8b84a, 0x6a9a4a, 0xe08aa0, 0xf4efe4] as const;
 const STRIPE = 0x2f4f8a;
 
@@ -513,7 +513,7 @@ const LINE_GROWN: readonly WashKind[] = ['sheet', 'striped', 'dress', 'trousers'
 const LINE_SMALL: readonly WashKind[] = ['sheet', 'small', 'dress', 'socks', 'small', 'striped'];
 
 export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, seed, params }) => {
-  // P5F: a fuller, brighter line (the master's note: gray pieces read as rags at mid distance); a
+  // A fuller, brighter line (the master's note: gray pieces read as rags at mid distance); a
   // household with children hangs out their small things too (`params.small`).
   const kinds = params.small === true ? LINE_SMALL : LINE_GROWN;
   const width = (k: WashKind): number =>

@@ -1,4 +1,4 @@
-// P6B: the old field system as a pure function of the tile; P8F: what stands of it is a remnant,
+// The old field system as a pure function of the tile; P8F: what stands of it is a remnant,
 // a third of the old boundaries, wandering, broken by long gaps, walls only in short stretches.
 import { describe, expect, it } from 'vitest';
 import {

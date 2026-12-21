@@ -35,7 +35,7 @@ export const GROUP_LABEL: Record<BuildingGroup, string> = {
   byhand: 'By hand',
 };
 
-/** P8C: the Hearth's two groups in a standard valley (the other groups are the creative valley's). */
+/** The Hearth's two groups in a standard valley (the other groups are the creative valley's). */
 const HEARTH_GROUP_ORDER: BuildingGroup[] = ['places', 'byhand'];
 
 /** The line under the Hearth's By hand group, and the Cottage's reason to be there. */
@@ -51,7 +51,7 @@ export const PICKER_HEAD: Record<Lens, string> = {
 const LEDGER_SHARED_CATEGORIES: readonly string[] = ['storage', 'defense', 'civic'];
 
 /**
- * P8C: the one lens whose picker offers a building in a standard valley. The Ledger has the defs of
+ * The one lens whose picker offers a building in a standard valley. The Ledger has the defs of
  * its own lane and the shared ones that are specialized, storage, defense or civic; the Hearth has
  * its own lane and the shared services and landmarks. A shared def that fits neither rule goes to
  * the Ledger. Pure, so a test can walk every def.
@@ -136,7 +136,7 @@ export function brushOfZone(zone: string): Brush | undefined {
 export const SHOPS_STAND_IN = 'market-stall';
 
 /**
- * P1 (playtest): true when a standard valley has lost its town hall (saves from before the hall was
+ * True when a standard valley has lost its town hall (saves from before the hall was
  * kept), so the picker offers a replacement the townsfolk raise at once.
  */
 export function lostTownHall(m: Pick<Mirror, 'buildings' | 'settings'>): boolean {
@@ -147,13 +147,13 @@ export function lostTownHall(m: Pick<Mirror, 'buildings' | 'settings'>): boolean
 
 /**
  * Buildings the picker offers: the valley mode's, and in the Hearth lens only the homely ones.
- * `raiseHall` adds the town hall to a standard valley that has lost its own (P1).
+ * `raiseHall` adds the town hall to a standard valley that has lost its own.
  */
 export function buildingChoices(mode: ValleyMode, lens: Lens, raiseHall = false): BuildingDef[] {
   return (
     content.buildings
       .filter((d) => !d.modes || d.modes.includes(mode) || (raiseHall && d.id === 'town-hall'))
-      // I2 (C4C): grown-only defs (shops, workshops, farmsteads, townhouses) come up on lots.
+      // Grown-only defs (shops, workshops, farmsteads, townhouses) come up on lots.
       .filter((d) => mode !== 'standard' || !d.grows || !!d.grows.handPlaced)
       .filter((d) =>
         mode === 'standard' ? lensOffering(d) === lens : lens === 'ledger' || d.lane !== 'ledger',
@@ -203,13 +203,13 @@ export const DECOR_GROUP_LABEL: Record<DecorGroup, string> = {
 
 const DECOR_GROUP_ORDER: DecorGroup[] = ['festival', 'seats', 'lights', 'greenery', 'water', 'odds', 'trade'];
 
-/** P12G: the trade that makes a piece (`TradeDef.unlocks`), if any. */
+/** The trade that makes a piece (`TradeDef.unlocks`), if any. */
 export function tradeOfPiece(id: string): TradeDef | undefined {
   return content.trades.find((t) => t.unlocks?.includes(id));
 }
 
 export function decorGroup(def: DecorDef): DecorGroup {
-  // P12G: a trade's pieces keep a shelf of their own, locked or open, so the first meeting shows them.
+  // A trade's pieces keep a shelf of their own, locked or open, so the first meeting shows them.
   if (tradeOfPiece(def.id)) return 'trade';
   const t = def.tags;
   if (t.includes('seat') && !t.includes('wall')) return 'seats';
@@ -246,7 +246,7 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
     content.decor
       .filter((d) => !!d.linear === linear)
       .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
-      // P12H: a lean's landmark comes with the valley; nobody places one.
+      // A lean's landmark comes with the valley; nobody places one.
       .filter((d) => !d.tags.includes('lean-landmark'))
       .map((def): DecorChoice => {
         // The sim's rule (commands/decor.ts lockedReason): festival pieces are open while this
@@ -260,12 +260,12 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
   );
 }
 
-/** P1 (player's chair): festival pieces come out with a festival plan, not from the Pattern Book. */
+/** Festival pieces come out with a festival plan, not from the Pattern Book. */
 export const FESTIVAL_LOCK =
   'Out for festivals: plan one in the Festival book and these come out of the shed.';
 
 /**
- * P5H: how a locked piece is earned, in a few words for its card ("A feat: Five Stars") and one warm
+ * How a locked piece is earned, in a few words for its card ("A feat: Five Stars") and one warm
  * line for the hover and the toast (the piece's own `earn`, else the path's words). The paths are
  * the ones the sim opens hearth.unlocked from: a feat's rewards, a Pattern Book page, the Charter, a
  * master, a calling, a story's reward, a commission, a festival's renown.
@@ -279,7 +279,7 @@ export interface EarnHow {
 
 export function earnHow(m: Mirror, def: DecorDef): EarnHow {
   const own = def.earn;
-  // P12G: a trade's piece says who makes it and the next step, from the town as it stands.
+  // A trade's piece says who makes it and the next step, from the town as it stands.
   const trade = tradeOfPiece(def.id);
   if (trade) return { label: 'With a trade', line: own ?? tradePieceLine(m, trade) };
   const feat = content.achievements.find((a) => a.rewards?.includes(def.id));
@@ -313,10 +313,10 @@ export function earnHow(m: Mirror, def: DecorDef): EarnHow {
     )
   )
     return { label: "A story's gift", line: own ?? 'Somebody in a story will want to give you this.' };
-  // P7J: the County Show's Best Village prizes.
+  // The County Show's Best Village prizes.
   if (content.show?.prizes.includes(def.id))
     return { label: 'The County Show', line: own ?? 'Win Best Village at the County Show.' };
-  // P12E: a memorial comes with the trouble that leaves its mark (systems/marks in the sim).
+  // A memorial comes with the trouble that leaves its mark (systems/marks in the sim).
   if (def.tags.includes('memorial'))
     return { label: 'Left by trouble', line: own ?? 'Comes after a hard night the town remembers.' };
   return { label: 'In time', line: own ?? lockHint(m, def.id) };
@@ -329,7 +329,7 @@ function withArticle(name: string): string {
 }
 
 /**
- * P12G: where a trade grows, from its own content (its zone and what its lot must offer, else the
+ * Where a trade grows, from its own content (its zone and what its lot must offer, else the
  * raw goods it takes), never a sentence written for one trade: "Zone Workshops in reach of a sawmill."
  */
 export function tradeGrowsWhere(t: TradeDef): string {
@@ -350,7 +350,7 @@ export function tradeGrowsWhere(t: TradeDef): string {
 }
 
 /**
- * P12G: the step before the step. A trade that grows in reach of a building the town has none of yet
+ * The step before the step. A trade that grows in reach of a building the town has none of yet
  * says so, and what that building waits on: " No sawmill stands yet: it needs the Water Wheel
  * innovation." Empty when one stands, or the trade wants no building.
  */
@@ -386,7 +386,7 @@ function leadingBusiness(m: Pick<Mirror, 'businesses'>, t: TradeDef): BusinessVi
 }
 
 /**
- * P12G: a locked trade piece's hover line, true of the town as it stands: no business of the trade
+ * A locked trade piece's hover line, true of the town as it stands: no business of the trade
  * yet (and where one grows), one going up, one on its way to level 2 (its good days and what a good
  * day asks), or one at level 2 already (open at the day's end).
  */
@@ -417,7 +417,7 @@ function capitalFirst(text: string): string {
 }
 
 /**
- * P12G: why a trade piece cannot be paid for, or null: the trade's good is not in the town's stores
+ * Why a trade piece cannot be paid for, or null: the trade's good is not in the town's stores
  * (standard valleys only). "No furniture in the stores. The carpenter makes two a day."
  */
 export function tradePieceShort(m: Pick<Mirror, 'settings' | 'stocks'>, def: DecorDef, n = 1): string | null {
@@ -464,7 +464,7 @@ function countWord(n: number): string {
 }
 
 /**
- * P5H: the locked pieces a valley has opened (`unlocked`, hearth.unlocked through the town view), and
+ * The locked pieces a valley has opened (`unlocked`, hearth.unlocked through the town view), and
  * those among them that `before` did not have (none when there was no `before`: the first look only
  * takes stock). The session turns the fresh ones into a line in the Hearth's news.
  */
@@ -518,7 +518,7 @@ export function builtCount(m: Mirror, def: string): number {
 }
 
 /**
- * P1 (playtest item 13): the buildings the picker may tease as "At Town rank: ...". A rank whose
+ * Playtest item 13: the buildings the picker may tease as "At Town rank: ...". A rank whose
  * Charter does not exist in content (Town, for now) is a dead end for players, so it is not teased.
  */
 export function teasableLater(defs: readonly BuildingDef[]): BuildingDef[] {
@@ -535,7 +535,7 @@ export function buildingLock(m: Mirror, def: BuildingDef): BuildingLock | null {
     const name = m.innovations.get(req.innovation)?.name ?? content.innovationById.get(req.innovation)?.name;
     return { kind: 'innovation', text: `Needs the ${name ?? req.innovation} innovation` };
   }
-  // I3 (C5A): a story's reward (Mother Thornbury's cottage).
+  // A story's reward (Mother Thornbury's cottage).
   if (req.story && !unlockedIds(m).has(def.id)) return { kind: 'innovation', text: 'A story will unlock it' };
   const missing: string[] = [];
   for (const [id, count] of req.built ?? []) {

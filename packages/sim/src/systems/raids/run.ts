@@ -1,4 +1,4 @@
-// Raid resolution (C5D): docs/spec/14-challenge.md, Raid resolution, the seven steps.
+// Raid resolution: docs/spec/14-challenge.md, Raid resolution, the seven steps.
 // 1. Raiders spawn at the telegraphed edge at dusk, morale 10, carrying up to 8 units each.
 // 2. They path to the most valuable stores; walls and shut gates are broken by hit points over time
 //    (systems/defenses), open gates are walked through.
@@ -13,7 +13,7 @@
 // 6. The bell sends everyone indoors (systems/watch/overrides); folk caught outside near raiders
 //    get a fright (-10 mood).
 // 7. The raid ends when no raiders are left on the map, or at dawn.
-// P12A (Eyes on the street): as the raid starts, places with a crowd under a lantern hold (held.ts):
+// Eyes on the street: as the raid starts, places with a crowd under a lantern hold (held.ts):
 // their folk stay out and take no fright until HOLD_UNTIL_HOUR, raiders plan round their ground, a
 // raider who has lost his nerve (HELD_NERVE) will not step onto it and breaks off, one on it loses
 // heart by the crowd (systems/defenses), and a holding place is never a target.
@@ -192,7 +192,7 @@ function spawnTiles(state: WorldState, side: RaidSide, n: number, goal: number):
 }
 
 /**
- * Stores raiders head for: the richest three with anything in them (most valuable first). P12A: a
+ * Stores raiders head for: the richest three with anything in them (most valuable first). A
  * building a spot holds now (a host place, a kept door's store) is never one.
  */
 export function raidTargets(state: WorldState, held: readonly RaidHeld[] = holdingNow(state)): Building[] {
@@ -221,7 +221,7 @@ function plan(state: WorldState, r: Raider, to: number): void {
 /** Step 1: the raid comes at dusk. */
 export function startRaid(state: WorldState, ctx: TickCtx): void {
   const s = state.threats.scheduled!;
-  // P12A: who holds tonight, judged before anything moves; the raiders plan with it.
+  // Who holds tonight, judged before anything moves; the raiders plan with it.
   const held = judgeHeld(state);
   const watch: WatchInRaid[] = state.watch.members
     .map((id) => findById(state.residents, id))
@@ -467,7 +467,7 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
       if (running || !r.move) r.state = 'gone';
       continue;
     }
-    // P12A: a raider who has lost his nerve will not step onto holding ground; he breaks off.
+    // A raider who has lost his nerve will not step onto holding ground; he breaks off.
     if (r.state !== 'flee' && r.morale < HELD_NERVE && nextOnHeld(state, r)) {
       flee(state, r);
       continue;
@@ -551,7 +551,7 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
     else if (r.state !== 'flee') flee(state, r);
   }
 
-  // Folk caught outside near a raider get a fright (P12A: not those holding a spot).
+  // Folk caught outside near a raider get a fright (not those holding a spot).
   if (state.tick % 20 === 0) {
     for (const res of state.residents) {
       if (res.inside || raid.watch.some((w) => w.resident === res.id)) continue;
@@ -659,7 +659,7 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
 }
 
 /**
- * P12C: the way the band's first raider would walk tonight from `side` to the richest store's door,
+ * The way the band's first raider would walk tonight from `side` to the richest store's door,
  * planned on the state as it stands exactly as `startRaid` plans it: the spawn tile, then each tile
  * to the door. Empty with no store worth robbing, or no way there.
  */

@@ -65,7 +65,7 @@ export function servicesOf(state: WorldState, known?: Defs): Services {
     const door = doorTile(b, def);
     for (const c of def.coverage) {
       if (c.kind === 'water') wells.push([door % S, Math.floor(door / S), c.radius]);
-      // R3H: a Market Stall's food reaches farther at each level.
+      // A Market Stall's food reaches farther at each level.
       if (c.kind === 'food') outlets.push([door % S, Math.floor(door / S), coverageAt(b, 'food', c.radius)]);
     }
   }
@@ -155,7 +155,7 @@ export function lotDesirability(
 }
 
 /**
- * R2B: a Shops lot is worth more where evening walkers pass (in full at `footfallFullPercent` of the
+ * A Shops lot is worth more where evening walkers pass (in full at `footfallFullPercent` of the
  * grown-ups) and by a place that is not somebody's porch (docs/spec/19-evenings.md).
  */
 function shopsFollowWalkers(state: WorldState, lot: Lot): number {
@@ -204,7 +204,7 @@ export function pickStyle(state: WorldState, lot: Lot): string {
   const near = styles.map(() => 0);
   const kind = zoneKind(lot.zone);
   for (const other of state.lots) {
-    // R2B: a garden lot is never built on, so it sets no street's style.
+    // A garden lot is never built on, so it sets no street's style.
     if (
       other.id === lot.id ||
       other.kind === 'garden' ||

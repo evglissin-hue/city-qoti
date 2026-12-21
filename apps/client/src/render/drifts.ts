@@ -1,4 +1,4 @@
-// V2B: the flower drift mask. Wildflowers grow in drifts a few tiles across with bare ground
+// The flower drift mask. Wildflowers grow in drifts a few tiles across with bare ground
 // between them. The nature layer (instanced flowers, near) and the ground texture (painted dots,
 // far) both ask this one function, so the two levels agree on where the flowers are. Plain
 // arithmetic over `hash2` only: no state and no Math.random, so both laptops get the same drifts.

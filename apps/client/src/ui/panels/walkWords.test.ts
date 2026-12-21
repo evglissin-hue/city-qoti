@@ -1,4 +1,4 @@
-// P7F: the card's next stop line.
+// The card's next stop line.
 import { RoundFlags, type RoundStopView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { nextStop } from './walkWords';

@@ -1,4 +1,4 @@
-// P9J: the things people do, held to the rig's own sums: the table in the shader, the beat the client
+// The things people do, held to the rig's own sums: the table in the shader, the beat the client
 // reads, the hands on the tools, and the class checks over every task and every hand prop (nothing
 // in the ground, nothing through the body, both hands where a two-handed tool is held).
 import { ShaderLib } from 'three';
@@ -176,7 +176,7 @@ describe('P9J things people do', () => {
         elbow: a.elbow + (b.elbow - a.elbow) * t,
       };
       const bow = def.lean[0] + (def.lean[1] - def.lean[0]) * t;
-      // P11C: the spine's share of the bow, then the hips'.
+      // The spine's share of the bow, then the hips'.
       const lean = bow * BOW_HIPS;
       let low: V3 = [0, Infinity, 0];
       for (let v = 0; v < pos.count; v++) {

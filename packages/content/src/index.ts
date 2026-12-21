@@ -301,7 +301,7 @@ export const goods: readonly GoodDef[] = [
   G.candles,
   G.honey,
   G.cider,
-  // R3.0: the nine masters' goods.
+  // The nine masters' goods.
   G.pies,
   G.butter,
   G.jam,
@@ -536,8 +536,6 @@ export const swatches: readonly SwatchDef[] = [
   Sw.wallStone,
 ];
 
-// --- I2 (C4.0) --------------------------------------------------------------------------------
-
 // prettier-ignore
 export const zones: readonly ZoneDef[] = [
   Z.crafts,
@@ -581,10 +579,8 @@ export const stories: readonly StoryArc[] = [
   Sr.inventor,
   Sr.merchant,
   Sr.musician,
-  // I3 (C5.0)
   He.herbalist,
   Sm.stonemason,
-  // P7 (P7H)
   Bk.beekeeper,
   Ck.clockmaker,
 ];
@@ -594,8 +590,6 @@ export const carts: readonly CartDef[] = [
   Ca.cart,
 ];
 
-// --- I2 (C4B) ---------------------------------------------------------------------------------
-
 // prettier-ignore
 export const styles: readonly DistrictStyleDef[] = [
   St.brick,
@@ -603,8 +597,6 @@ export const styles: readonly DistrictStyleDef[] = [
   St.stone,
   St.timber,
 ];
-
-// --- I3 (C5.0) --------------------------------------------------------------------------------
 
 /** In SeasonIndex order (spring 0 to winter 3), not alphabetical. */
 // prettier-ignore
@@ -763,8 +755,6 @@ export const renown: readonly RenownDef[] = [
   Se.renown5,
 ];
 
-// --- R1 (R1.0) ---------------------------------------------------------------------------------
-
 // prettier-ignore
 export const trades: readonly TradeDef[] = [
   Td.baker,
@@ -784,8 +774,6 @@ export const trades: readonly TradeDef[] = [
 function byId<T extends { id: string }>(list: readonly T[]): ReadonlyMap<string, T> {
   return new Map(list.map((item) => [item.id, item]));
 }
-
-// --- R3 (R3.0) ---------------------------------------------------------------------------------
 
 // prettier-ignore
 export const masters: readonly MasterDef[] = [
@@ -849,7 +837,7 @@ export const customs: readonly CustomDef[] = [
   TB.winterFires,
 ];
 
-/** P12E: the anniversaries a mark's memorial can become, one line each in id order (never in `customs`). */
+/** The anniversaries a mark's memorial can become, one line each in id order (never in `customs`). */
 // prettier-ignore
 export const anniversaries: readonly CustomDef[] = [
   TB.gateNight,
@@ -864,7 +852,7 @@ export const callings: readonly CallingDef[] = [
   Cl.pilgrimsRest,
 ];
 
-/** P7 (P7.0): Village projects, one line each in id order (P7I writes them). */
+/** Village projects, one line each in id order (P7I writes them). */
 // prettier-ignore
 export const projects: readonly ProjectDef[] = [
   Pj.bandstand,
@@ -873,10 +861,10 @@ export const projects: readonly ProjectDef[] = [
   Pj.villageSign,
 ];
 
-/** P7 (P7.0): the County Show (P7J writes it); null until then. */
+/** The County Show (P7J writes it); null until then. */
 export const show: ShowDef | null = Sh.countyShow;
 
-/** APPEND-ONLY: in the sim's GAP_KINDS order (R2.0). */
+/** APPEND-ONLY: in the sim's GAP_KINDS order. */
 // prettier-ignore
 export const leans: readonly LeanDef[] = [
   Le.garden,

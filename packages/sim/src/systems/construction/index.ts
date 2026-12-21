@@ -110,7 +110,7 @@ export function finish(state: WorldState, ctx: TickCtx, b: Building): void {
     rt.status = computeStatus(state, b, def, storehouseReach(state));
   }
   emitBuilding(state, ctx, b);
-  // P12G: a business opening by a place that called its trade is news.
+  // A business opening by a place that called its trade is news.
   if (b.trade) announceCalled(state, ctx, b);
   const door = doorTile(b);
   ctx.events.push({

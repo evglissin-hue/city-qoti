@@ -102,7 +102,7 @@ export const lantern: DecorDef = {
   tags: ['lantern', 'light'],
   art: { kit: 'lantern' },
   charm: [{ category: 'light', value: 2, radius: 3, nightValue: 6 }],
-  // R3X: a stout lantern candle lasts eight nights, as a household's lasts five, so one candle lights eight
+  // A stout lantern candle lasts eight nights, as a household's lasts five, so one candle lights eight
   // lanterns a night (was four: a Village's hundred lanterns wanted 25 a night, more than its hives' honey
   // could make, and the town went dark the day it was made one).
   supply: { kind: 'nightly', good: 'candles', qty: 1, per: 8, rests: 'unlit' },
@@ -141,7 +141,7 @@ export const signpost: DecorDef = {
   art: { kit: 'signpost' },
 };
 
-// I1 decor (C3.0): pieces the Pattern Book unlocks. Placeholder art until C3D draws them.
+// Decor: pieces the Pattern Book unlocks. Placeholder art until C3D draws them.
 
 export const birdbath: DecorDef = {
   id: 'birdbath',
@@ -179,7 +179,7 @@ export const hangingLantern: DecorDef = {
   art: { kit: 'hanging-lantern' },
   charm: [{ category: 'light', value: 3, radius: 3, nightValue: 7 }],
   locked: true,
-  // R3X: as the lantern's (one candle lights eight a night).
+  // As the lantern's (one candle lights eight a night).
   supply: { kind: 'nightly', good: 'candles', qty: 1, per: 8, rests: 'unlit' },
 };
 
@@ -245,7 +245,7 @@ export const wildflowerVerge: DecorDef = {
 };
 
 /**
- * P8G: a loose drift of wildflowers, free and light on the ground: seven to twelve blooms in about
+ * A loose drift of wildflowers, free and light on the ground: seven to twelve blooms in about
  * half a tile, a small radius so drifts can sit close. The Flowers brush scatters these. Charm a
  * little under a bed's (the bed is formal and brings more).
  */

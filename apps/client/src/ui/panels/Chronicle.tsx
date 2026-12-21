@@ -13,7 +13,6 @@ const KIND_MARK: Record<string, string> = {
   achievement: 'Plaques',
   'wishes-digest': 'Wishes',
   'season-summary': 'The season',
-  // I3 (C5F)
   festival: 'Festivities',
   raid: 'The Watch',
   'trial-passed': 'The County',

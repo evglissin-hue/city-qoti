@@ -1,4 +1,4 @@
-// The bank's shelter (P12F: water meadows; docs/build/cycle-p12-one-valley.md). Reeds, ponds, hedges
+// The bank's shelter (water meadows; docs/build/cycle-p12-one-valley.md). Reeds, ponds, hedges
 // and trees on the floodplain keep a flood off the buildings among them.
 //
 // Shelter is counted per chunk (the habitats' 16 x 16 chunks) from what stands on the bank: a tile on

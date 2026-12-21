@@ -1,4 +1,4 @@
-// Economy scenarios (C3C): the standard valley's starting town with its first households, and a
+// Economy scenarios: the standard valley's starting town with its first households, and a
 // 40-resident hamlet for the per-tick budget (docs/spec/22-quality.md).
 //
 // Until C3A's residents system lands, a small stand-in plays its part: it hires, sends workers in
@@ -62,7 +62,7 @@ export interface Hamlet {
   ctx: SimCtx;
   stats: StandInStats;
   standIn: boolean;
-  /** R1X: when set, every non-empty turn `command` sends is appended (a golden script's turns). */
+  /** When set, every non-empty turn `command` sends is appended (a golden script's turns). */
   record?: Turn[];
 }
 
@@ -279,7 +279,7 @@ function crowded(world: WorldState, x0: number, z0: number, w: number, d: number
     for (let x = x0 - 1; x <= x0 + w; x++) {
       if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
       if (world.map.occupant[z * MAP_SIZE + x]) return true;
-      // I2 (C4B): hand-placed buildings leave zoned land to grow.
+      // Hand-placed buildings leave zoned land to grow.
       if (world.map.zone[z * MAP_SIZE + x]) return true;
     }
   }
@@ -302,7 +302,7 @@ export function matureTreesNear(world: WorldState, x: number, z: number, r: numb
 export const LODGE_TREES = 12;
 
 /**
- * R1: the new site rules R1.0 declared and the sim does not check yet (R1B does): woods, open
+ * The new site rules R1.0 declared and the sim does not check yet (R1B does): woods, open
  * ground, the river's edge and a road at the door. The valley road is left to the sim.
  */
 function r1Site(
@@ -330,7 +330,7 @@ function r1Site(
   return true;
 }
 
-/** R1: no building within `r` tiles of the footprint (the windmill's open ground, its site rule). */
+/** No building within `r` tiles of the footprint (the windmill's open ground, its site rule). */
 function openAround(world: WorldState, x0: number, z0: number, w: number, d: number, r: number): boolean {
   for (let z = z0 - r; z < z0 + d + r; z++) {
     for (let x = x0 - r; x < x0 + w + r; x++) {
@@ -343,7 +343,7 @@ function openAround(world: WorldState, x0: number, z0: number, w: number, d: num
 
 /**
  * The nearest valid spot to the town center for a building, with a tile of space around it and,
- * for a Forester's Lodge, 12+ mature trees within 8 tiles (R1: the woodcutter's 40-tree search
+ * for a Forester's Lodge, 12+ mature trees within 8 tiles (the woodcutter's 40-tree search
  * before); a windmill keeps 2 tiles of open ground round it. Null when nothing fits within `radius`.
  * The R1 site rules the sim does not check yet (woods, open ground) are checked here (R1B checks
  * them in the sim).
@@ -352,7 +352,7 @@ export function findSpot(
   world: WorldState,
   defId: string,
   radius = 40,
-  /** C4D: only spots this accepts (footprint min corner and turned size). */
+  /** Only spots this accepts (footprint min corner and turned size). */
   only?: (x: number, z: number, w: number, d: number) => boolean,
 ): [number, number, Rot4] | null {
   const def = content.buildingById.get(defId)!;
@@ -374,16 +374,16 @@ export function findSpot(
           if (crowded(world, x, z, w, d)) continue;
           if (only && !only(x, z, w, d)) continue;
           if (!nearStorehouse(world, def, x, z, rot)) continue;
-          // C4C: never a door that opens onto the water (porters cannot walk into the river).
+          // Never a door that opens onto the water (porters cannot walk into the river).
           const door = doorTile({ def: defId, x, z, rot } as Building, def);
           if (world.map.water[door]) continue;
-          // R2E: build.place refuses a site nobody can walk to (CUT_OFF), so never offer one: hazel's
+          // build.place refuses a site nobody can walk to (CUT_OFF), so never offer one: hazel's
           // well went to one such spot on six days running.
           if (isStandard(world) && !townReachesDoor(world, { def: defId, x, z, rot })) continue;
           if (!clearOfKind(world, defId, x, z)) continue;
           let score = p.warnings.includes('NO_ROAD') ? 0 : 1;
           if (!r1Site(world, def, p.tiles, x, z, w, d, p.warnings.includes('NO_ROAD'))) score = -1;
-          // P7 (merge): nor a door whose every way in is shut by decor. CUT_OFF ignores decor, so the
+          // Nor a door whose every way in is shut by decor. CUT_OFF ignores decor, so the
           // beekeeper's second apiary went down with its door in the cherry trees the story had set
           // round Juniper's home, and stood at 0 of 600 work with two builders free (the audit's
           // builders-idle on hazel).
@@ -405,7 +405,7 @@ export function findSpot(
   return null;
 }
 
-/** P7 (merge): tiles a piece of decor that blocks walking stands on, as the walk grid has them. */
+/** Tiles a piece of decor that blocks walking stands on, as the walk grid has them. */
 export function shutTiles(world: WorldState): Set<number> {
   const out = new Set<number>();
   for (const e of world.decor) {
@@ -416,7 +416,7 @@ export function shutTiles(world: WorldState): Set<number> {
 }
 
 /**
- * P7 (merge): true when decor shuts every way onto the door of a building set down here: each tile a
+ * True when decor shuts every way onto the door of a building set down here: each tile a
  * walker could step onto the door from (beside it, not under the building, dry or bridged, free, no
  * more than a level off) holds decor that blocks walking. The sim's CUT_OFF check (townReachesDoor)
  * ignores decor. A door with no such tile at all is no decor matter, and is left to that check.
@@ -452,11 +452,11 @@ export function doorShut(
 }
 
 /**
- * P3A: whether builders can walk from the town hall to the door of a building set down here. The
+ * Whether builders can walk from the town hall to the door of a building set down here. The
  * sim's own CUT_OFF check (townReachesDoor) ignores decor, so a bed set beside a flower bed the
  * Hearth had put on its door tile passed it and then stood cut off, every material in, for days
  * (the audit's site-stalled on oak, newcomer, and willow's garden bed). The real walk grid knows.
- * True when the town has no hall to walk from. (P7: moved here from the Planner, unchanged.)
+ * True when the town has no hall to walk from. (moved here from the Planner, unchanged.)
  */
 export function doorWalkable(world: WorldState, defId: string, x: number, z: number, rot: Rot4): boolean {
   const d = content.buildingById.get(defId);
@@ -493,7 +493,7 @@ function serviceReach(defId: string): number {
 }
 
 /**
- * R2E: a service (a well, a stall, a school, a tavern) never goes within half its reach of another
+ * A service (a well, a stall, a school, a tavern) never goes within half its reach of another
  * of its kind placed by hand, the sim's `service-clustered` rule, measured as it measures (corner to
  * corner). The hamlet advisor's second well went wherever one first fit from the town's middle, four
  * tiles from the first; every spot the autoplayer picks now keeps the rule, whichever advisor asks.
@@ -566,10 +566,10 @@ export function startingTown(
   opts: {
     standIn?: boolean;
     economy?: ValleySettings['economy'];
-    /** R1X: record every turn, and build the world only from `createValley` plus recorded turns. */
+    /** Record every turn, and build the world only from `createValley` plus recorded turns. */
     record?: Turn[];
     threat?: ValleySettings['threat'];
-    /** P12H: the valley's lean. */
+    /** The valley's lean. */
     lean?: ValleySettings['lean'];
   } = {},
 ) {
@@ -598,7 +598,7 @@ export function startingTown(
     addHousehold(h.world, cottages[0]!, content.familyNames[0]!, 'rabbit');
     addHousehold(h.world, cottages[1]!, content.familyNames[1]!, 'otter');
   }
-  // Otherwise the founders walk in through the valley gate at 08:00 (C3A).
+  // Otherwise the founders walk in through the valley gate at 08:00.
   return h;
 }
 
@@ -617,11 +617,11 @@ export function runTicks(h: Hamlet, n: number, each?: (h: Hamlet) => void): numb
   return ms;
 }
 
-/** What a player adds to the standard start on day 1 for food, timber and a stall (R1: no plot or woodcutter). */
+/** What a player adds to the standard start on day 1 for food, timber and a stall (no plot or woodcutter). */
 export const FIRST_DAY_BUILDS: readonly string[] = ['fishery', 'market-stall', 'foresters-lodge'];
 
 /**
- * The workplaces of the 40-resident hamlet (R1): the Hamlet's specialized buildings, and
+ * The workplaces of the 40-resident hamlet: the Hamlet's specialized buildings, and
  * businesses as [def, trade] (built here directly, as growth would on a lot).
  */
 export const HAMLET_WORKPLACES: readonly (readonly [def: string, trade?: string])[] = [
@@ -666,7 +666,7 @@ export function fortyResidentHamlet(seed: string): Hamlet {
       content.species[i % content.species.length]!.id,
     ),
   );
-  // R1: the grain farm's fields are the sim's to lay (a farmstead is not a hand-painted farm; R1B).
+  // The grain farm's fields are the sim's to lay (a farmstead is not a hand-painted farm; R1B).
   const store = w.buildings.find((b) => b.def === 'storehouse')!;
   for (const [good, qty] of [
     ['timber', 60],

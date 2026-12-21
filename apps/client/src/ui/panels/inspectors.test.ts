@@ -127,7 +127,7 @@ describe('building inspector', () => {
     expect(view.text()).toContain('Baker');
     expect(view.text()).toContain('Business');
     expect(view.text()).not.toContain('Workshop');
-    // R1C: no trade list any more; the business lines carry the pin.
+    // No trade list any more; the business lines carry the pin.
     expect(view.find('pin-trade')).toBeNull();
     session.mirror.businesses.set(6, {
       id: 6,
@@ -141,7 +141,7 @@ describe('building inspector', () => {
       status: 'Baking',
       levelDays: 0,
     });
-    // P8D: a trouble that draws a sign (the mock's inputs bit) comes before the business's own line.
+    // A trouble that draws a sign (the mock's inputs bit) comes before the business's own line.
     session.mirror.villageRevision.value++;
     await settle();
     expect(view.get('building-status').textContent).toContain('Waiting for inputs');

@@ -1,4 +1,4 @@
-// Story arcs (C4D): each arc can be completed in the village fixture, from arrival to finale, with
+// Story arcs: each arc can be completed in the village fixture, from arrival to finale, with
 // every letter rendered from content (deterministic text, {town} filled in), rewards paid and the
 // money invariant kept. Goals are met by changing the fixture directly (a Forester's Lodge by the
 // river, a request resolved, lanterns by the door), then advanceStories runs as the hourly pass would. The
@@ -47,7 +47,7 @@ const fill = (s: WorldState, text: string) => text.split('{town}').join(s.settin
 const SATISFY: Record<string, ((t: Scene) => void)[]> = {
   inventor: [
     ({ s }) => {
-      // R1D: a baker's business grown on a lot (in a windmill's reach by its trade).
+      // A baker's business grown on a lot (in a windmill's reach by its trade).
       insertBuilding(s, null, content.buildingById.get('workshop')!, 106, 64, 0, 0, {
         site: false,
         trade: 'baker',
@@ -62,7 +62,7 @@ const SATISFY: Record<string, ((t: Scene) => void)[]> = {
       insertBuilding(s, null, content.buildingById.get('foresters-lodge')!, 97, 60, 0, 0, { site: false });
     },
     ({ s }) => {
-      // R1D: three trades among the workshops the town grew: the baker, a weaver and a chandler.
+      // Three trades among the workshops the town grew: the baker, a weaver and a chandler.
       const workshop = content.buildingById.get('workshop')!;
       insertBuilding(s, null, workshop, 110, 64, 0, 0, { site: false, trade: 'weaver', lot: 802 });
       insertBuilding(s, null, workshop, 114, 64, 0, 0, { site: false, trade: 'chandler', lot: 803 });
@@ -71,10 +71,10 @@ const SATISFY: Record<string, ((t: Scene) => void)[]> = {
       unlockInnovation(s, ctx, 'wheelbarrows');
     },
   ],
-  // C5A: Mother Thornbury's winter lessons.
+  // Mother Thornbury's winter lessons.
   herbalist: [
     ({ s, home }) => {
-      // R1D: a garden bed by her door.
+      // A garden bed by her door.
       expect(placeBuildingNear(s, 'garden-bed', home().x, home().z, 3)).toBe(true);
     },
     ({ s, f }) => {
@@ -117,7 +117,7 @@ const SATISFY: Record<string, ((t: Scene) => void)[]> = {
   ],
   merchant: [
     ({ s }) => {
-      // R1D: three kinds of Food on every stall, so the one nearest her has them.
+      // Three kinds of Food on every stall, so the one nearest her has them.
       for (const b of s.buildings)
         if (content.buildingById.get(b.def)?.tags?.includes('market'))
           for (const g of ['bread', 'vegetables', 'fish']) b.rt!.store[content.goodIndex.get(g)!] = 5;
@@ -146,7 +146,7 @@ const SATISFY: Record<string, ((t: Scene) => void)[]> = {
       placeTest(s, content.buildingById.get('test-post')!, 110, 70);
     },
     ({ s }) => {
-      // R1D: a neighbor's deal on the season plan.
+      // A neighbor's deal on the season plan.
       s.seasonPlan.deal = 'millhaven:materials:buy';
     },
   ],
@@ -171,7 +171,7 @@ const SATISFY: Record<string, ((t: Scene) => void)[]> = {
   ],
 };
 
-/** R1D: puts a building on the first free spot within `r` tiles of (x, z). */
+/** Puts a building on the first free spot within `r` tiles of (x, z). */
 function placeBuildingNear(s: WorldState, def: string, x: number, z: number, r: number): boolean {
   const d = content.buildingById.get(def)!;
   const reader = createStateReader(s, worldIndex(s).decorGrid);
@@ -214,8 +214,8 @@ function lettersOf(ctx: SimCtx) {
 }
 
 describe('story arcs', () => {
-  // C5.0: the I3 arcs (herbalist C5A, stonemason C5D) are appended as stubs until their tracks write them.
-  // P7H: the clockmaker and the beekeeper are walked through in test/p7h (each step by both lanes).
+  // The I3 arcs (herbalist C5A, stonemason C5D) are appended as stubs until their tracks write them.
+  // The clockmaker and the beekeeper are walked through in test/p7h (each step by both lanes).
   const written = (content.stories as StoryArc[]).filter((a) => a.steps.length > 0 && SATISFY[a.id]);
 
   it('ships the I2 arcs of four to six steps first, then the I3 arcs appended', () => {
@@ -254,9 +254,9 @@ describe('story arcs', () => {
           return { x: b.x, z: b.z };
         };
         const scene: Scene = { f, s, ctx, home };
-        // C5A: Mother Thornbury comes in the autumn.
+        // Mother Thornbury comes in the autumn.
         if (arc.id === 'herbalist') s.tick = tickAt(1, 2, 2, 8);
-        // C5D: Barnaby Ashcombe comes once a raid has been telegraphed (or one has come).
+        // Barnaby Ashcombe comes once a raid has been telegraphed (or one has come).
         if (arc.id === 'stonemason')
           insertBuilding(s, null, content.buildingById.get('quarry')!, 126, 60, 0, 0, { site: false });
         if (arc.id === 'stonemason')

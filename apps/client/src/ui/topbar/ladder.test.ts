@@ -1,4 +1,4 @@
-// P5A: the one-row bar's width ladder. P8B: icons are not a rung; the store words are.
+// The one-row bar's width ladder. Icons are not a rung; the store words are.
 import { describe, expect, it } from 'vitest';
 import { barLadder, LADDER, ladderClass } from './ladder';
 
@@ -7,7 +7,7 @@ describe('the top bar ladder', () => {
     expect(Object.values(barLadder(2300)).every(Boolean)).toBe(true);
     expect(Object.values(barLadder(1250)).some(Boolean)).toBe(false);
     expect(barLadder(1366)).toMatchObject({ jobsWord: false, dialWords: false });
-    // P8: the date comes back first: a 1440 px laptop reads "Spring, day 1" under the time.
+    // The date comes back first: a 1440 px laptop reads "Spring, day 1" under the time.
     expect(barLadder(1440)).toMatchObject({ dialWords: true, jobsWord: false });
     expect(barLadder(1500)).toMatchObject({ jobsWord: true, rankWord: false, dialWords: true });
     expect(barLadder(1700)).toMatchObject({ valley: true, storeWords: false, goalWords: false });

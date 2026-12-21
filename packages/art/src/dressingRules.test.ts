@@ -1,4 +1,4 @@
-// V3A: what the shipped dressing table says (packages/content/src/dressingRules.ts), read through
+// What the shipped dressing table says (packages/content/src/dressingRules.ts), read through
 // the resolver on a real kit's anchors: woodpiles follow firewood, stock piles follow fill, Low keeps
 // signs and stock piles, and both seats get the same plot.
 import { describe, expect, it } from 'vitest';
@@ -65,7 +65,7 @@ describe('the shipped dressing table (V3A)', () => {
   });
 
   it('hangs washing at most homes (small things where there are children), and a pram after a birth', () => {
-    // P5F: every household washes; the material hangs it out by the hour and the weather.
+    // Every household washes; the material hangs it out by the hour and the weather.
     let plain = 0;
     let small = 0;
     for (let id = 1; id <= 100; id++) {

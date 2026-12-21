@@ -1,4 +1,4 @@
-// The autoplayer's advisors (C5.0): one line each, alphabetical. Visit order is each advisor's
+// The autoplayer's advisors: one line each, alphabetical. Visit order is each advisor's
 // `slot`, not its place here. An I3 track adds its advisor (seasons, festivals, nature, threats) as
 // `advisors/<area>.ts` with a line below; its `plays` checks that its system exists, so a run plays
 // every system it finds.

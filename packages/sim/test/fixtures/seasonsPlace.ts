@@ -1,4 +1,4 @@
-// Shared by the I3 fixtures (C5.0): place a building only where its footprint is free, set the clock
+// Shared by the I3 fixtures: place a building only where its footprint is free, set the clock
 // to a given season day, and add decor through the index.
 import { content } from '@qoti/content';
 import { MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';

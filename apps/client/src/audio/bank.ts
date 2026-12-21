@@ -1,4 +1,4 @@
-// The sound bank (C5G): rendered sounds as AudioBuffers, made once and kept. Rendering happens in
+// The sound bank: rendered sounds as AudioBuffers, made once and kept. Rendering happens in
 // the audio worker; without workers it falls back to idle time on the main thread, one sound a
 // slice. The frame never waits on a sound: a sound not ready yet is simply skipped.
 import { RENDER_RATE } from './synth/dsp';

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// P12E: a mark on a building's card, and anniversaries at the back of the Town Book, outside its count.
+// A mark on a building's card, and anniversaries at the back of the Town Book, outside its count.
 import { h } from 'preact';
 import type { AnniversaryPageView, BuildingMarkView } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';
 import { eveningMocks } from '../mocks/evening';
-import { r3Mocks } from '../mocks/r3';
+import { townMocks } from '../mocks/town';
 import { mockVillageSession } from '../mocks/session';
 import { mount, type Mounted } from '../test/dom';
 import { BuildingMarkLines, keptWords } from './markParts';
@@ -56,7 +56,7 @@ describe('the back of the Town Book', () => {
     const out = mockVillageSession();
     const m = out.session.mirror;
     m.setPlaces({ places: eveningMocks(m).places });
-    const mocks = r3Mocks(m);
+    const mocks = townMocks(m);
     m.townBook.value = anniversaries ? { ...mocks.townBook, anniversaries } : mocks.townBook;
     return { ...out, mocks };
   }

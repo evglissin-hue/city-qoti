@@ -1,4 +1,4 @@
-// Reading Nook (C5C): a bench in a quiet, enclosed garden nook: `enclosure` (3) or more wall, hedge
+// Reading Nook: a bench in a quiet, enclosed garden nook: `enclosure` (3) or more wall, hedge
 // or fence pieces within `reach` (2) tiles of it, a flower piece and a lantern within reach, and
 // noise at its tile of `maxNoise` (2) or less. Benches within 2 tiles of a nook already found
 // belong to it. Anchored on the bench's tile.

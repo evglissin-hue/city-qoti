@@ -4,11 +4,11 @@ import { SURFACE } from './surface';
 
 export type V3 = [number, number, number];
 
-/** V1B: the level of detail a builder draws (`KitBuildOptions.lod`). */
+/** The level of detail a builder draws (`KitBuildOptions.lod`). */
 export type Lod = 'high' | 'low';
 
 /**
- * V1B: how `build()` bakes vertex ambient occlusion. `classic` is the C2 bake every kit had (a
+ * How `build()` bakes vertex ambient occlusion. `classic` is the C2 bake every kit had (a
  * contact band scaled to the piece's height and a top-lit gradient), kept for trees, nature and
  * props; `kit` is the Painted Miniature bake for buildings: about a quarter darker at the foot of a
  * wall, fading out by 0.85 tiles up, darker under jetties, deep eaves and in inner corners (the
@@ -16,7 +16,7 @@ export type Lod = 'high' | 'low';
  */
 export type AoBake = 'classic' | 'kit';
 
-/** V1B: a soft box of shade: vertices inside darken by `k`, fading over `soft` outside it. */
+/** A soft box of shade: vertices inside darken by `k`, fading over `soft` outside it. */
 interface Occluder {
   x0: number;
   y0: number;
@@ -45,7 +45,7 @@ export function hash4(a: number, b: number, c: number, d: number): number {
 }
 
 const tmpColor = new Color();
-/** V1B: linear colors by hex, so the sRGB conversion runs once per color. */
+/** Linear colors by hex, so the sRGB conversion runs once per color. */
 const linearCache = new Map<number, [number, number, number]>();
 const hsl = { h: 0, s: 0, l: 0 };
 
@@ -79,17 +79,17 @@ export function mixHex(a: number, b: number, t: number): number {
  * Accumulates flat-shaded, vertex-colored triangles and emits one non-indexed geometry.
  * Faces take an outward hint and flip themselves if needed, so winding mistakes cannot
  * produce inside-out pieces. Every geometry carries a `glow` attribute (1 on panes and flames),
- * a `surface` attribute (V1.0: the surface id of each face, surface.ts; 0, plain, unless set) and
+ * a `surface` attribute (the surface id of each face, surface.ts; 0, plain, unless set) and
  * baked vertex ambient occlusion (darker at the base and on undersides, lighter on top).
  */
 /**
- * P6F: pass as a blob's `rnd` (with no wobble it is never drawn from) to keep a small blob on the
+ * Pass as a blob's `rnd` (with no wobble it is never drawn from) to keep a small blob on the
  * flowers' surface a plain blob: a garland's bead or a petal on the ground, not a bloom on a stem.
  */
 export const PLAIN_BLOB = (): number => 0;
 
 export class ShapeBuilder {
-  // V1B: vertex data in growable typed arrays (`n` vertices of `cap`), so drawing a face is a few
+  // Vertex data in growable typed arrays (`n` vertices of `cap`), so drawing a face is a few
   // stores and `build()` hands the arrays over without copying them into new ones.
   private n = 0;
   private cap = 0;
@@ -118,7 +118,7 @@ export class ShapeBuilder {
   private glowValue = 0;
   private surfaceValue = 0;
   /**
-   * V1B: muting at the low level. `soft` sections (decoration) drop everything but the far versions
+   * Muting at the low level. `soft` sections (decoration) drop everything but the far versions
    * of structural parts (`essential`); `hard` sections (near-only detail) drop everything.
    */
   private soft = 0;
@@ -127,9 +127,9 @@ export class ShapeBuilder {
   /** A face's jitter factor while `quad` draws its two triangles (NaN when unset). */
   private faceK = Number.NaN;
   private readonly occluders: Occluder[] = [];
-  /** V1B: the level this builder draws. Parts read it to draw their far version. */
+  /** The level this builder draws. Parts read it to draw their far version. */
   readonly lod: Lod;
-  /** V1B: the vertex AO `build()` bakes by default. */
+  /** The vertex AO `build()` bakes by default. */
   readonly bake: AoBake;
 
   constructor(lod: Lod = 'high', bake: AoBake = 'classic') {
@@ -137,18 +137,18 @@ export class ShapeBuilder {
     this.bake = bake;
   }
 
-  /** V1B: true when drawing the far level. */
+  /** True when drawing the far level. */
   get low(): boolean {
     return this.lod === 'low';
   }
 
-  /** V1B: true while faces are being dropped (inside `detail` or `nearOnly` at the low level). */
+  /** True while faces are being dropped (inside `detail` or `nearOnly` at the low level). */
   get silent(): boolean {
     return this.soft > 0 || this.hard > 0;
   }
 
   /**
-   * V1B: decoration. At the high level `fn` draws as usual; at the low level it runs with its faces
+   * decoration. At the high level `fn` draws as usual; at the low level it runs with its faces
    * dropped, so every random draw inside happens exactly as at the high level and whatever is built
    * afterwards keeps its colors and choices: the swap never pops. Structural parts inside (walls,
    * roofs, chimneys, windows and doors) still draw their far versions (`essential`).
@@ -167,7 +167,7 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** V1B: near-only detail: like `detail`, but nothing inside draws at the low level. */
+  /** Near-only detail: like `detail`, but nothing inside draws at the low level. */
   nearOnly(fn: () => void): this {
     if (!this.low) {
       fn();
@@ -182,7 +182,7 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** V1B: the far version of a structural part: it draws even inside `detail` (not `nearOnly`). */
+  /** The far version of a structural part: it draws even inside `detail` (not `nearOnly`). */
   essential(fn: () => void): this {
     if (!this.low || this.soft === 0) {
       fn();
@@ -199,7 +199,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1B: a part with two versions: `near` at the high level; at the low level `near` runs silently
+   * A part with two versions: `near` at the high level; at the low level `near` runs silently
    * (the same random draws) and `far` draws instead, as an essential part. `far` must not draw from
    * a random stream.
    */
@@ -214,7 +214,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1B: clutter with a stand-in. At the high level `fn` draws into this builder; at the low level it
+   * Clutter with a stand-in. At the high level `fn` draws into this builder; at the low level it
    * draws into a scratch builder (the same random draws) and this one gets a single box over what it
    * drew, in its average color: a log pile or a crate stack far off is a block of the right size and
    * tint. Nothing is drawn while silent.
@@ -267,7 +267,7 @@ export class ShapeBuilder {
     );
   }
 
-  /** V1B: true when a primitive of these extents is dropped at the low level: largest under 0.16
+  /** True when a primitive of these extents is dropped at the low level: largest under 0.16
    * tiles, or middle under 0.045 (knobs, pots, rails, pickets). */
   isMinor(a: number, b: number, c: number): boolean {
     if (!this.low) return false;
@@ -280,7 +280,7 @@ export class ShapeBuilder {
     return hi < 0.16 || mid < (hi > 0.45 ? 0.03 : 0.045);
   }
 
-  /** V1B: runs a primitive, silently when it is minor at the low level (its random draws still run). */
+  /** Runs a primitive, silently when it is minor at the low level (its random draws still run). */
   private minor(a: number, b: number, c: number, fn: () => void): this {
     if (this.isMinor(a, b, c)) return this.nearOnly(fn);
     fn();
@@ -288,7 +288,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1B: per-face color jitter for the following faces, hashed from each face's position and surface
+   * Per-face color jitter for the following faces, hashed from each face's position and surface
    * (about plus or minus `amount` in brightness), so the near and far levels paint a wall alike.
    */
   jitter(amount: number): this {
@@ -297,7 +297,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1B: a soft box of baked shade (the kit bake): vertices inside darken by `k` (0.2 is a fifth),
+   * A soft box of baked shade (the kit bake): vertices inside darken by `k` (0.2 is a fifth),
    * fading to nothing `soft` tiles outside. For under jetties and porches, inner corners and party walls.
    */
   occlude(
@@ -323,7 +323,7 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** P5F: the glow the following faces get, so a helper can restore it when done. */
+  /** The glow the following faces get, so a helper can restore it when done. */
   get glowNow(): number {
     return this.glowValue;
   }
@@ -335,7 +335,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1.0: sets the surface id (`SURFACE` in surface.ts: brick, slate, thatch, ...) written for the
+   * Sets the surface id (`SURFACE` in surface.ts: brick, slate, thatch, ...) written for the
    * following faces, like `glow`. Faces before any call are plain (0).
    */
   surface(id: number): this {
@@ -343,12 +343,12 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** V2C: the surface id the following faces get, so a helper can restore it when done. */
+  /** The surface id the following faces get, so a helper can restore it when done. */
   get currentSurface(): number {
     return this.surfaceValue;
   }
 
-  /** V2B: the surface id the following faces are written with (see `surface`); as `currentSurface`. */
+  /** The surface id the following faces are written with (see `surface`); as `currentSurface`. */
   get surfaceId(): number {
     return this.surfaceValue;
   }
@@ -359,7 +359,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V2B: a triangle with a given shading normal on all three corners (so it shades as part of a soft
+   * A triangle with a given shading normal on all three corners (so it shades as part of a soft
    * mass, not by its facet) and a color at each corner. The winding turns to face `face` (the
    * normal when omitted). For brush dabs (`dabs.ts`). Jitter does not apply.
    */
@@ -411,7 +411,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P4E: a triangle with a shading normal and a color at each corner (soft crowns: the corner's own
+   * A triangle with a shading normal and a color at each corner (soft crowns: the corner's own
    * normal, so a crown shades smooth across its facets). The winding turns to face `face` (the
    * corners' mean normal when omitted). Jitter does not apply.
    */
@@ -478,7 +478,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P5B: `count` vertices at one point, with a shading normal and a color: a leaf card's corners
+   * `count` vertices at one point, with a shading normal and a color: a leaf card's corners
    * (`crown.ts`), which the crown material spreads in view space, so the triangles have no area of
    * their own. Returns the first vertex's index.
    */
@@ -512,7 +512,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P5B: a leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
+   * A leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
    * which corner each is and the card's half width (`size`, to the nearest step).
    */
   kitCard(p: V3, n: V3, hex: number, size: number): this {
@@ -544,7 +544,7 @@ export class ShapeBuilder {
     nx /= len;
     ny /= len;
     nz /= len;
-    // V1B: hex to linear color once per color, not once per triangle (the sRGB curve is costly).
+    // Hex to linear color once per color, not once per triangle (the sRGB curve is costly).
     let rgb = linearCache.get(hex);
     if (!rgb) {
       tmpColor.setHex(hex);
@@ -619,7 +619,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * An axis-aligned box. V1B: `skip` leaves faces out, by letter: t top, b bottom, f front (+z),
+   * An axis-aligned box. `skip` leaves faces out, by letter: t top, b bottom, f front (+z),
    * k back (-z), r right (+x), l left (-x). At the low level the bottom is always left out (nothing
    * looks up at a building from below) and a small box is dropped (see `minor`).
    */
@@ -644,7 +644,7 @@ export class ShapeBuilder {
 
   /** A box whose top edges are chamfered by `b`, for soft, rounded-feeling blocks. */
   rbox(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hex: number, b = 0.03): this {
-    // V1B: at the low level a chamfered box is a plain one.
+    // At the low level a chamfered box is a plain one.
     if (this.low) return this.box(x0, y0, z0, x1, y1, z1, hex);
     const bb = Math.min(b, (x1 - x0) / 2.2, (z1 - z0) / 2.2, (y1 - y0) / 1.5);
     const ym = y1 - bb;
@@ -788,7 +788,7 @@ export class ShapeBuilder {
     segments = 8,
     phase = 0,
   ): this {
-    // V1B: the far level rounds with fewer sides and never draws a bottom.
+    // The far level rounds with fewer sides and never draws a bottom.
     if (this.low && segments > 8) segments = Math.max(8, Math.round(segments / 2));
     const r = Math.max(rBottom, rTop);
     if (this.isMinor(r * 2, r * 2, y1 - y0) && !this.silent)
@@ -829,7 +829,7 @@ export class ShapeBuilder {
   ): this {
     if (this.isMinor(rx * 2, ry * 2, rz * 2) && !this.silent)
       return this.nearOnly(() => this.blob(cx, cy, cz, rx, ry, rz, hex, detail, rnd, wobble, topHex));
-    // P6F: a small plain blob on the flowers' surface is a bloom (in a pot, a bed, a window box): from
+    // A small plain blob on the flowers' surface is a bloom (in a pot, a bed, a window box): from
     // close to an octahedron reads as a cut gem, so the near level draws petals round an eye instead,
     // in the same eight triangles. The low level keeps the blob.
     if (
@@ -867,7 +867,7 @@ export class ShapeBuilder {
     const bumps = new Map<number, number>();
     const bump = (p: V3): number => {
       if (!rnd || wobble === 0) return 1;
-      // Unit directions rounded to thousandths, packed into one number (V1B: no string keys).
+      // Unit directions rounded to thousandths, packed into one number (no string keys).
       const key =
         (Math.round(p[0] * 1000) + 1000) * 4004001 +
         (Math.round(p[1] * 1000) + 1000) * 2001 +
@@ -903,7 +903,7 @@ export class ShapeBuilder {
           t[0]![1] + t[1]![1] + t[2]![1],
           t[0]![2] + t[1]![2] + t[2]![2],
         ]);
-        // C3D-1: an optional sunlit color for the upward faces (canopies, bushes).
+        // An optional sunlit color for the upward faces (canopies, bushes).
         const c = topHex !== undefined && center[1] > 0.45 ? topHex : hex;
         this.tri(place(t[0]!), place(t[1]!), place(t[2]!), c, center);
       }
@@ -912,7 +912,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P6F: a small flower in the space of a blob of radius `r` and half height `ry` about (cx, cy, cz):
+   * A small flower in the space of a blob of radius `r` and half height `ry` about (cx, cy, cz):
    * five petals falling a little from a raised middle, every other one a shade paler, round a warm
    * eye. It is turned and tipped by its own place (no draw from any random stream), so two blooms
    * side by side never sit alike. Eight triangles, as the octahedron it stands in for.
@@ -961,7 +961,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * C3D-1: a thin tapered blade from (x, 0, z) leaning towards `dir` (radians), two triangles back to
+   * A thin tapered blade from (x, 0, z) leaning towards `dir` (radians), two triangles back to
    * back so it reads from both sides. For grass, reeds and leaves.
    */
   blade(
@@ -989,7 +989,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P1: a triangle with a color at each corner (a gradient across the face). Normals lean `lift`
+   * A triangle with a color at each corner (a gradient across the face). Normals lean `lift`
    * towards the sky so grass and other thin plants shade soft from above rather than by facet.
    */
   triC(a: V3, b: V3, c: V3, ha: number, hb: number, hc: number, outward?: V3, lift = 0.7): this {
@@ -1051,7 +1051,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * P1: a curved grass blade from (x, y0, z), `segments` (1 to 3) long, arching out towards `dir`
+   * A curved grass blade from (x, y0, z), `segments` (1 to 3) long, arching out towards `dir`
    * (radians) by `bend` at the tip and narrowing to a point. The color runs from `baseHex` at the
    * foot to `tipHex` at the tip (vertex colors). Two sides back to back, 2 triangles a segment
    * pair plus one at the tip, so `segments` 1 is 2 triangles, 2 is 6 and 3 is 10.
@@ -1109,7 +1109,7 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** C3D-1: moves everything built so far (used to lift or offset a finished piece). */
+  /** Moves everything built so far (used to lift or offset a finished piece). */
   translate(x: number, y: number, z: number): this {
     for (let i = 0; i < this.n * 3; i += 3) {
       this.positions[i]! += x;
@@ -1126,7 +1126,7 @@ export class ShapeBuilder {
   }
 
   /**
-   * V1B: the Painted Miniature bake. Walls are about a quarter darker at their foot and clear by
+   * The Painted Miniature bake. Walls are about a quarter darker at their foot and clear by
    * 0.85 tiles up (the concept's `ao` ramp); undersides (jetties, eaves, canopies) take a third
    * off; occluders add shade where things meet. Roofs and lit panes are never darkened.
    */
@@ -1188,7 +1188,7 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    // P5B: leaf cards have no size of their own in the geometry (their corners sit at one point):
+    // Leaf cards have no size of their own in the geometry (their corners sit at one point):
     // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
     let card = 0;
     for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);

@@ -104,7 +104,7 @@ function pass(state: WorldState, ctx: TickCtx): PatternPassResult {
   let charmTouched = false;
 
   for (const def of content.patterns) {
-    // I2 (C4C): a pattern is looked for from its rank on (the Village brings six).
+    // A pattern is looked for from its rank on (the Village brings six).
     if (!rankAtLeast(state, def.rank)) continue;
     const detect = detectors.get(def.detector);
     const old = h.sites.filter((s) => s.pattern === def.id);
@@ -115,7 +115,7 @@ function pass(state: WorldState, ctx: TickCtx): PatternPassResult {
     let added = 0;
     let removed = 0;
     let changed = 0;
-    // R2X: a site that grows keeps its anchor while that tile is still one of its own (most detectors
+    // A site that grows keeps its anchor while that tile is still one of its own (most detectors
     // anchor on a site's smallest tile, so a Lantern Walk lengthened at its low end was re-keyed: its
     // place lost its name, its evening counts and its open gaps). Exact anchors are matched first.
     const exact = new Set<number>();
@@ -240,7 +240,7 @@ function discover(state: WorldState, ctx: TickCtx, def: PatternDef, site: Patter
     at: [x, (site.anchor - x) / S],
   });
   ctx.events.push({ e: 'pattern.discovered', p: patternView(state, def.id) });
-  // I3 (C5B): a discovery is talked about up and down the valley.
+  // A discovery is talked about up and down the valley.
   addRenown(state, ctx, PATTERN_RENOWN, 'pattern');
   if (unlocked.length) ctx.events.push({ e: 'town.updated', t: townView(state) });
 }

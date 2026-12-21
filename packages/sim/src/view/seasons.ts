@@ -1,4 +1,4 @@
-// I3 views (C5.0): what the worker sends about seasons, weather, festivals, renown, commissions,
+// Views: what the worker sends about seasons, weather, festivals, renown, commissions,
 // the River Dock, nature, threats, the Watch, raids, trials and the guide. Pure: reads state.
 // Owners extend their builders here (C5A weather and trials, C5B festivals, renown, commissions and
 // the dock, C5C the Field Guide, C5D threats, the Watch and raids, C5H the guide).
@@ -59,7 +59,7 @@ export function weatherEventView(state: WorldState, v: WeatherEvent): WeatherEve
     forecastTick: v.forecastTick,
     active: state.tick >= v.start && state.tick < v.end,
   };
-  // P12F: a flood still to come names the buildings it would reach.
+  // A flood still to come names the buildings it would reach.
   if (v.event === 'flood' && state.tick < v.start) view.exposed = floodExposed(state, v);
   return view;
 }
@@ -69,7 +69,7 @@ export function weatherView(state: WorldState): WeatherView {
   return {
     today: w.today,
     forecast: w.forecast.map((d) => [d.day, d.kind]),
-    // C5A: the latest of each event is kept after it ends; the view shows those to come or on.
+    // The latest of each event is kept after it ends; the view shows those to come or on.
     events: w.events
       .filter((v) => v.forecastTick <= state.tick && v.end > state.tick)
       .map((v) => weatherEventView(state, v)),
@@ -95,11 +95,11 @@ export function threatView(state: WorldState): ThreatView {
     signs: shown ? [...r!.signs] : [],
     wolvesTonight: state.threats.wolves.includes(today),
     pressure: state.threats.pressure,
-    // P12B: the pressure in words for both lenses, while raids can come at all.
+    // The pressure in words for both lenses, while raids can come at all.
     ...(raidsPossible(state) ? { pressureBand: pressureBand(state) } : {}),
-    // C5F: captured raiders waiting for bandit.decide, so either seat can decide after dawn.
+    // Captured raiders waiting for bandit.decide, so either seat can decide after dawn.
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
-    // P12C: the unseen scout's footprints, until the raid comes.
+    // The unseen scout's footprints, until the raid comes.
     ...(scoutPath ? { scoutPath } : {}),
   };
 }
@@ -129,7 +129,7 @@ export function seasonCardView(state: WorldState): SeasonCardView {
     const def = content.charterById.get(state.trial.charter)?.trial;
     if (def) steps.push(def.blurb);
   }
-  // C5A: from autumn on, the larder and the woodpile against the winter ahead.
+  // From autumn on, the larder and the woodpile against the winter ahead.
   steps.push(...weatherCardLines(state));
   return {
     season: season as SeasonIndex,
@@ -236,7 +236,7 @@ export function dockView(state: WorldState): DockView {
   };
 }
 
-/** C5C: the Field Guide's hints, in nature.hints order. */
+/** The Field Guide's hints, in nature.hints order. */
 export function fieldGuideHintsView(state: WorldState): FieldGuideHintView[] {
   const out: FieldGuideHintView[] = [];
   for (const id of state.nature.hints) {
@@ -291,7 +291,7 @@ export function raidView(state: WorldState): RaidView | null {
   };
 }
 
-/** P12A: a held spot's name for the raid's card: the place's own, or the kept door's store. */
+/** A held spot's name for the raid's card: the place's own, or the kept door's store. */
 function heldName(state: WorldState, id: string): string {
   if (id.startsWith('door:')) {
     const b = findById(state.buildings, Number(id.slice(5)));
@@ -305,7 +305,7 @@ function heldName(state: WorldState, id: string): string {
   return place ? placeNameFor(state, place, new Set()) : 'a corner of the town';
 }
 
-/** P12A: the spots holding tonight, as the raid's card shows them (sorted by id, as held). */
+/** The spots holding tonight, as the raid's card shows them (sorted by id, as held). */
 export function heldViews(state: WorldState, held: readonly RaidHeld[]): RaidHeldView[] {
   return held.map((h) => ({
     id: h.id,
@@ -366,7 +366,7 @@ function guidePoint(state: WorldState, p: GuidePoint | undefined): GuideView['po
   return { ...rest, ...(at && { tile: at }) };
 }
 
-/** P8: every task of the guide's lists, in the content guide's order. */
+/** Every task of the guide's lists, in the content guide's order. */
 function guideTasks(state: WorldState): GuideTaskView[] {
   const g = state.guide;
   return content.guide.steps.map((s, i) => {
@@ -387,13 +387,13 @@ function guideTasks(state: WorldState): GuideTaskView[] {
 }
 
 /**
- * The guide's lists (P8), each task's Show me target resolved to this valley's tools, panels and
+ * The guide's lists, each task's Show me target resolved to this valley's tools, panels and
  * tiles. `id` to `point` are the first open task in list order, for readers of the one-step guide.
  */
 export function guideView(state: WorldState): GuideView {
   const g = state.guide;
   const steps = content.guide.steps;
-  // C5H: once every task is done, the surveyor's farewell hands over to Pippa Quill's letters.
+  // Once every task is done, the surveyor's farewell hands over to Pippa Quill's letters.
   if (guideFinished(g)) return guideFarewell(state);
   const tasks = guideTasks(state);
   const open = tasks.findIndex((t) => !t.done && !t.skipped);
@@ -414,7 +414,7 @@ export function guideView(state: WorldState): GuideView {
   };
 }
 
-/** The guide's last letter (C5H): what is next is Pippa Quill, or her letters if she is here. */
+/** The guide's last letter: what is next is Pippa Quill, or her letters if she is here. */
 function guideFarewell(state: WorldState): GuideView {
   const g = state.guide;
   const def = content.guide;

@@ -1,9 +1,9 @@
-// Bench scenario for threats and raids (C5D): the threat fixture grown to 150 residents with an
+// Bench scenario for threats and raids: the threat fixture grown to 150 residents with an
 // eight-strong Watch, a Large raid of 12 raiders run from dusk, timing the raids and defenses
 // systems' share of each tick (budget 0.5 ms), and the daily threat pass (pressure, deterrence,
 // the schedule) with the Watch roster (budget 1 ms, the median of forty days after forty of warm-up).
 // The rest of the tick is the village scenario's.
-// P12A (Eyes on the street): two readings of places that hold on a raid night. A holding square on the
+// Eyes on the street: two readings of places that hold on a raid night. A holding square on the
 // approach to one store (the band splits three ways, so two of its six head there), against the same
 // raid with nobody out; and four holding places with the stores on dark ground still raided.
 import { createTickCtx, runTick, type Household, type Resident, type WorldState } from '@qoti/sim';
@@ -160,7 +160,7 @@ export function raidsBench(): { lines: string[]; failures: string[]; report: Rec
   };
 }
 
-// --- P12A: places that hold ---------------------------------------------------------------------
+// --- Places that hold ---------------------------------------------------------------------
 
 /** What came of a raid night with places holding. */
 interface RaidOutcome {

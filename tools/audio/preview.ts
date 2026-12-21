@@ -1,4 +1,4 @@
-// Renders a listening preview of the music, ambience and cues to a WAV file (C5G):
+// Renders a listening preview of the music, ambience and cues to a WAV file:
 // `npm run audio:preview -- out.wav`. It mixes each piece exactly as the engine schedules it
 // (gain, pan, release, the recorded instruments through the sampler's choice of note), with a
 // stereo room standing in for the engine's reverb. QOTI_PREVIEW_SYNTH=1 hears the synth alone.

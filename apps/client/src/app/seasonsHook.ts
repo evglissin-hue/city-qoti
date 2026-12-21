@@ -1,4 +1,4 @@
-// I3 (C5F), P4B: what the session does with the season events of an update. The season card and report,
+// What the session does with the season events of an update. The season card and report,
 // the evening edition and a festival's result arrive as quiet post (ui/cards.ts: a small pile in the
 // corner, opened by a click), never as a card that opens by itself. The raid's result is a moment and
 // keeps the middle of the screen. First sightings and together moments get a quiet line, and notable
@@ -9,6 +9,7 @@ import type { MirrorChange } from '../state/mirror';
 import { CARDS, cardQueue, openCard, pileEntries, postQuietly } from '../ui/cards';
 import type { Almanac, UiState } from '../ui/state';
 import { speciesName } from '../ui/seasons';
+import { markNewsRead } from '../ui/whatsNew';
 
 /** A together moment's note stays this long. */
 const TOGETHER_MS = 45_000;
@@ -32,7 +33,7 @@ interface Hooked {
 const lastFestival = new WeakMap<UiState, FestivalResultView | null>();
 const togetherTimers = new WeakMap<UiState, ReturnType<typeof setTimeout>>();
 
-/** P4B: the evening edition files itself when the next morning's work begins (06:00). */
+/** The evening edition files itself when the next morning's work begins (06:00). */
 export function editionFilesAt(day: number): number {
   return (day + 1) * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
 }
@@ -88,6 +89,10 @@ export function closeCard(ui: UiState, panel: string): void {
     case 'story-letter':
       ui.storyLetter.value = null;
       break;
+    case 'whats-new':
+      ui.whatsNew.value = null;
+      markNewsRead();
+      break;
   }
   // A mark left behind would make a later piece of the same value (the chapter) arrive quiet.
   if (!CARDS.find((c) => c.panel === panel)?.ref({ ui }) && ui.quiet.value.has(panel)) {
@@ -109,13 +114,13 @@ export function seasonsAfterUpdate(s: Hooked, change: MirrorChange): void {
   const ui = s.ui;
   if (change.seasonReport) showAlmanac(ui, { kind: 'report', view: change.seasonReport, page: 0 });
   if (change.seasonCard) showAlmanac(ui, { kind: 'card', view: change.seasonCard });
-  // R2D: the evening edition is post at 21:00 (it replaces the one before it), or a line in the feed
+  // The evening edition is post at 21:00 (it replaces the one before it), or a line in the feed
   // when the player chose that.
   if (change.evening && !loadSettings().editionInFeed) {
     ui.edition.value = change.evening;
     postQuietly(ui, 'edition');
   }
-  // P4B: yesterday's edition, still unread, files itself when the next morning's work begins.
+  // Yesterday's edition, still unread, files itself when the next morning's work begins.
   const ed = ui.edition.value;
   const tick = s.mirror.tick?.value;
   if (ed && tick !== undefined && tick >= editionFilesAt(ed.tally.day)) {

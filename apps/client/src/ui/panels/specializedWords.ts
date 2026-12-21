@@ -1,4 +1,4 @@
-// R3H: the inspector's level line for a specialized building that climbs (BuildingDetail.climb).
+// The inspector's level line for a specialized building that climbs (BuildingDetail.climb).
 // Pure words over the sim's numbers: what the next level needs, how far along it is, what a slide
 // would cost. The sim names the gains ("a fourth hand"); this module only puts them in sentences.
 import { content, type BuildingDef } from '@qoti/content';

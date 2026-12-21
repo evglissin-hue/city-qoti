@@ -1,4 +1,4 @@
-// C5D: the Watch (14-challenge.md, The Watch): volunteers, duty, training, morale, posture, stipend.
+// The Watch (14-challenge.md, The Watch): volunteers, duty, training, morale, posture, stipend.
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';

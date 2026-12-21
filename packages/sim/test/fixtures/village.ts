@@ -1,4 +1,4 @@
-// A deterministic village for I2 unit tests (C4.0): about 60 residents at Village rank, built
+// A deterministic village for I2 unit tests: about 60 residents at Village rank, built
 // directly in state on the flat test world (grass at height 2, river at x 100 and 101), so every
 // I2 track can test against the same town before the others land.
 //
@@ -17,10 +17,10 @@
 // foresters and two vendors. Savings: Settlers 20 coins, Craftsfolk 60. One open plan, one open
 // goods request and a small loan; Cobbles unlocked; five days of price history.
 //
-// R1 (R1.0): the bakery is a workshop business with trade 'baker' at level 2 (two hands; key
+// The bakery is a workshop business with trade 'baker' at level 2 (two hands; key
 // `bakery`), the sawpit's place holds a Forester's Lodge (key `sawpit`), the Food keeps in a granary
 // (placed last, so the other ids are as before), clay became brick, and the standing order is gone.
-// The carrier follows the Village's default rules (applyRankDefaults). R1B: the bakery's first hand
+// The carrier follows the Village's default rules (applyRankDefaults). The bakery's first hand
 // is its keeper, its counters start clean, and its windmill's reach (along lane A) holds it.
 import { content } from '@qoti/content';
 import { MAP_SIZE, NEED_IDS, PENNIES_PER_COIN, START_TREASURY, Zone } from '../../src/constants';
@@ -53,9 +53,9 @@ export interface VillageFixture {
     /** A workshop business with trade 'baker' at level 2, in the windmill's reach. */
     bakery: EntityId;
     windmill: EntityId;
-    /** A Forester's Lodge (R1: where the sawpit stood). */
+    /** A Forester's Lodge (where the sawpit stood). */
     sawpit: EntityId;
-    /** The granary, where the Food keeps (R1). */
+    /** The granary, where the Food keeps. */
     granary: EntityId;
     stalls: [EntityId, EntityId];
     wells: [EntityId, EntityId];
@@ -224,7 +224,7 @@ export function villageFixture(): VillageFixture {
   for (let i = 0; i < 7; i++) cottages.push(place(state, 'cottage', 43 + i * 3, 48, 0, (i % 2) as 0 | 1));
   const bakery = place(state, 'workshop', 66, 47, 0, 0, 'baker');
   bakery.level = 2;
-  // R1B: on open ground north of lane A by the path, its clearance kept, the bakery in its reach.
+  // On open ground north of lane A by the path, its clearance kept, the bakery in its reach.
   const windmill = place(state, 'windmill', 65, 42);
   const sawpit = place(state, 'foresters-lodge', 72, 48);
   const stallA = place(state, 'market-stall', 76, 48, 0, 1);
@@ -367,11 +367,11 @@ export function villageFixture(): VillageFixture {
   state.hearth.hints = content.patterns.slice(0, 3).map((p) => p.id);
   for (let c = 0; c < (MAP_SIZE / 16) * (MAP_SIZE / 16); c++) state.hearth.dirtyChunks.push(c);
 
-  // R1B: the bakery's first hand keeps it (the family name on its sign); its counters start clean.
+  // The bakery's first hand keeps it (the family name on its sign); its counters start clean.
   bakery.keeperId = bakery.rt!.workers[0] ?? 0;
   bakery.counters = emptyCounters();
 
-  // R1: the Food keeps in the granary on street B, placed last so every id above is as it was.
+  // The Food keeps in the granary on street B, placed last so every id above is as it was.
   const granary = place(state, 'granary', 66, 67);
   stock(granary, [
     ['grain', 20],

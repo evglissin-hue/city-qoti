@@ -1,4 +1,4 @@
-// P9E: who a villager looks like (docs/spec/17-presentation.md, Residents on screen). The villagers
+// Who a villager looks like (docs/spec/17-presentation.md, Residents on screen). The villagers
 // are people: skin, hair color and hair style come from a hash of the household's family name with a
 // small step per person, so kin look alike; build, height, a beard and the rest come from the
 // person's own id. Pure numbers and words (no three.js), so the figure in the valley and the portrait

@@ -1,7 +1,7 @@
 // Species tastes measured around a tile (docs/spec/11-residents.md, Species). Each taste becomes a
 // presence from 0 to 1 times its weight; an `absent` taste counts the missing part. Arrivals pick
 // homes by this, and the beauty of home blends it with the charm layer. Charm layers stay zero until
-// the Hearth (C3B) fills them, so tags, water and trees carry the tastes on their own until then.
+// the Hearth fills them, so tags, water and trees carry the tastes on their own until then.
 import { hasTag } from '../../state/zones';
 import { content, type SpeciesDef, type Taste } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../constants';

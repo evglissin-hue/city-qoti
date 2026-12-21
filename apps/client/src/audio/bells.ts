@@ -1,4 +1,4 @@
-// P7D: the town hall's bell (docs/build/cycle-p7d-valley-tune.md). At 08:00 (work), 17:00 (the
+// The town hall's bell (docs/build/cycle-p7d-valley-tune.md). At 08:00 (work), 17:00 (the
 // evening round) and 21:00 (bedtime) the hall's bell chimes the valley's own motif (its first two
 // bars; the whole of it once the clockmaker's story is finished), then strikes the hour. It is live
 // music at the town hall: heard valley-wide, soft at a distance, and the soundtrack gives way for its

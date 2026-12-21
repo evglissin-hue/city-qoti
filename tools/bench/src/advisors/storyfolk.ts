@@ -1,4 +1,4 @@
-// The story folk advisor (P7H): at 15:00 both seats read the open step of every story whose goal is
+// The story folk advisor: at 15:00 both seats read the open step of every story whose goal is
 // an `all` of parts and each does its own: the Hearth sets the pieces a part names by a building
 // (flowers by the hives, seats by the Town Hall, a skep by the stall), builds the Hearth's buildings
 // it counts (a second apiary) and fits a module (the Town Hall's Tower); the Ledger sets its own

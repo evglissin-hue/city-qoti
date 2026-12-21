@@ -1,4 +1,4 @@
-// Debug only (C3D): synthetic residents for render tests and screenshots before the sim's own
+// Debug only: synthetic residents for render tests and screenshots before the sim's own
 // residents arrive. Fills the Mirror with resident views and posts agent frames every 100 ms, as
 // the worker would: folk stroll between nearby spots, porters carry goods, some work or hop.
 import { content } from '@qoti/content';

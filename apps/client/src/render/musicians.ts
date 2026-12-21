@@ -1,4 +1,4 @@
-// P7C: the town's musicians and the winter carolers you can see (docs/build/cycle-p7c-musicians.md).
+// The town's musicians and the winter carolers you can see (docs/build/cycle-p7c-musicians.md).
 // A pure plan of the shared Mirror and the game's tick: who is out today with which instrument,
 // where they stand, for which hours, and each place's turn (which of its tunes it plays today); and
 // on winter evenings the carolers' round, door to door. Both seats plan the same from the same

@@ -1,4 +1,4 @@
-// P7C: the musicians' plan (render/musicians.ts), its poses and its sound spots. The plan is pure and
+// The musicians' plan (render/musicians.ts), its poses and its sound spots. The plan is pure and
 // the same for the same Mirror (both seats); musicians are out only in their hours, their weather
 // and their places, never two of a place; nobody stands in a wall, on a road's middle or on water;
 // the carolers go out only on winter evenings and never in a storm.

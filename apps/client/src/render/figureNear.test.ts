@@ -1,4 +1,4 @@
-// P6G: the figures' near level is chosen by distance to the camera, per preset: off on Low, and
+// The figures' near level is chosen by distance to the camera, per preset: off on Low, and
 // only inside its distance on the others, with the other levels' distances as they were.
 import { describe, expect, it } from 'vitest';
 import { animalNear } from './layers/animals';

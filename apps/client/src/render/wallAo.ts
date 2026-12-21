@@ -3,7 +3,7 @@ import type { WorldEnv } from './env';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 
 /**
- * V2C: wall occlusion. Binds V1C's ground AO texture (`groundAoFor(env)`, shared, so the terrain
+ * Wall occlusion. Binds V1C's ground AO texture (`groundAoFor(env)`, shared, so the terrain
  * layer's later texture swaps reach it) in the kit material and darkens walls toward the ground:
  * most in narrow streets and courtyards, nothing on an open lawn.
  *
@@ -38,7 +38,7 @@ const VERTEX_ANCHOR = '#include <fog_vertex>';
 
 const VERTEX = /* glsl */ `
 {
-  // V2C wall occlusion: the piece's foot in world space (wallAo.ts)
+  // Wall occlusion: the piece's foot in world space (wallAo.ts)
   vec4 qFoot = vec4(0.0, 0.0, 0.0, 1.0);
 #ifdef USE_INSTANCING
   qFoot = instanceMatrix * qFoot;

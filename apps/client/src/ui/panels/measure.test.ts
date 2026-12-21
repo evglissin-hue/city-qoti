@@ -91,7 +91,7 @@ describe('Measure this laptop', () => {
     expect(lines[0]).toContain('1440 x 900 at 2x');
     expect(lines[0]).toContain('build abc-dev');
     expect(lines[0]).toContain('11:00 (day rows) and 22:00 (night rows');
-    // V2X: the pattern array's load time rides along once this page has made one.
+    // The pattern array's load time rides along once this page has made one.
     createPatternArray();
     expect(measureMarkdown(perfTable(rows), machine).split('\n')[0]).toMatch(
       /pattern array \d+ ms at load\.$/,
@@ -137,7 +137,7 @@ describe('Measure this laptop', () => {
     const m = await mount(h(MeasureTable, { rows: [{ ...rows[0]!, moving: empty, idle: empty }] }));
     const cells = [...m.root.querySelectorAll('[data-testid="measure-row"] td')].map((td) => td.textContent);
     expect(cells[2]).toBe('11:00');
-    // V4.0: the still frame's column too (n/a: this row has no still part).
+    // The still frame's column too (n/a: this row has no still part).
     expect(cells.slice(3)).toEqual(['n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a']);
     m.unmount();
   });

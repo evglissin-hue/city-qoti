@@ -1,4 +1,4 @@
-// R1E: workshop trades by level (kits/business.ts has the rules every level follows). Each draw
+// Workshop trades by level (kits/business.ts has the rules every level follows). Each draw
 // fits its trade's look into the workshop's 3x3 lot in its district style: the baker's oven, the
 // weaver's long windows and tenter frame, the carpenter's open bay and timber, the chandler's
 // dipping rack and the cider maker's mill and press.

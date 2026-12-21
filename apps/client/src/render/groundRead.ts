@@ -1,4 +1,4 @@
-// V2B: read access to the painted ground's textures (`GroundTextures` in ground.ts) for layers that
+// Read access to the painted ground's textures (`GroundTextures` in ground.ts) for layers that
 // take their color from the ground, such as the meadow carpet (`layers/meadow.ts`), without editing
 // the ground shader. The terrain layer owns the textures and sets the holder once at init; readers
 // bind the textures in their own materials. One holder per world env, as `groundAoFor` does.

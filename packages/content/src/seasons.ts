@@ -181,7 +181,7 @@ export const flood: EventDef = {
 };
 
 /**
- * R1 (R1A): heavy snow shuts the valley road (docs/spec/14-challenge.md, The pass is closed): the
+ * Heavy snow shuts the valley road (docs/spec/14-challenge.md, The pass is closed): the
  * carrier does not come. Every winter at the dial's odds, 1 to 3 days (1 on Gentle, a day more on
  * Thoughtful, up to 4).
  */
@@ -276,7 +276,7 @@ export const wolves: ThreatDef = {
 
 // --- Trials (docs/spec/15-progression.md, Ranks and Charters) ---------------------------------
 
-/** The Village Charter's trial: the first winter after the claim (C5A). */
+/** The Village Charter's trial: the first winter after the claim. */
 export const firstWinter: TrialDef = {
   kind: 'winter',
   name: 'The First Winter',

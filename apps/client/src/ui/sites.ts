@@ -1,4 +1,4 @@
-// P2 (the R1 playtest): what the town's open construction sites still wait for, read from the
+// The R1 playtest: what the town's open construction sites still wait for, read from the
 // Mirror. The owner could not see from the screen that building waited on timber; the top bar's
 // Materials chip and the Ledger's feed both read this one count.
 import { BuildingStatus, type EntityId } from '@qoti/sim';

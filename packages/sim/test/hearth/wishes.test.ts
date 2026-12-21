@@ -82,7 +82,7 @@ function raised(def: string): Case {
   };
 }
 
-/** P8H: level 1 and fertile ground north of the cottages, where a pond may be dug. */
+/** Level 1 and fertile ground north of the cottages, where a pond may be dug. */
 function lowGround(f: HamletFixture): void {
   const m = f.state.map;
   for (let z = 36; z <= 44; z++) {
@@ -95,7 +95,7 @@ function lowGround(f: HamletFixture): void {
 }
 
 /**
- * P8H: digs pond tiles along row `z` the way the command does (the sim says first that it may). Not
+ * Digs pond tiles along row `z` the way the command does (the sim says first that it may). Not
  * through `run`: a turn ticks the hourly wish check, which would grant the wish before the test asks.
  */
 function dig(f: HamletFixture, xs: number[], z: number): void {
@@ -109,7 +109,7 @@ function dig(f: HamletFixture, xs: number[], z: number): void {
 }
 
 const CASES: Record<string, Case> = {
-  // P7G: the seasonal repertoire. The loop below moves the calendar into each template's season.
+  // The seasonal repertoire. The loop below moves the calendar into each template's season.
   'a-bird-table': piece('bird-table'),
   'a-dovecote': piece('dovecote', 1, true),
   'a-hedge': piece('hedge', 2),
@@ -193,14 +193,14 @@ const CASES: Record<string, Case> = {
       road(f.state, 'path', 80, 56, 81, 56);
     },
   },
-  // P1 (playtest): offered only where no well's radius reaches home, granted once a well serves it.
+  // Offered only where no well's radius reaches home, granted once a well serves it.
   'a-well-closer': {
     setup: (f) => {
       rehouse(f, f.households[2], 140, 140);
     },
     grant: (f, w) => build(f.state, 'well', homeOf(f.state, w).x, homeOf(f.state, w).z - 2),
   },
-  // P1 (playtest): home is inside the well's radius, but the well already serves all it can.
+  // Home is inside the well's radius, but the well already serves all it can.
   'a-second-well': {
     setup: (f) => {
       // The Thistledowns, served first (lowest id), grow to 28 and leave the well no room.
@@ -220,7 +220,7 @@ const CASES: Record<string, Case> = {
   'bakery-nearby': {
     setup: (f) => {
       rehouse(f, f.households[2], 140, 140);
-      // R1 (R1D): voiced only where a baker could open: Workshops land in a windmill's reach.
+      // Voiced only where a baker could open: Workshops land in a windmill's reach.
       bakerCouldOpen(f.state, 143, 140);
     },
     grant: (f) => build(f.state, 'workshop', 143, 140, 0, 0, 'baker'),
@@ -232,7 +232,7 @@ const CASES: Record<string, Case> = {
     },
   },
   'fresh-fish': {
-    // R1 (R1D): fish on a shelf in reach of home: a stall beside it, stocked.
+    // Fish on a shelf in reach of home: a stall beside it, stocked.
     grant: (f, w) => {
       const h = homeOf(f.state, w);
       const stall = build(f.state, 'market-stall', h.x, h.z + 3);
@@ -276,7 +276,7 @@ const CASES: Record<string, Case> = {
       settle(f.state);
     },
   },
-  // P8H: water. The hamlet's ground is level 2, so a patch north of the cottages is lowered and made
+  // water. The hamlet's ground is level 2, so a patch north of the cottages is lowered and made
   // fertile for the pond wishes (a pond is dug at level 1 or lower, in good soil).
   'a-pond-in-sight': {
     setup: lowGround,
@@ -326,7 +326,7 @@ describe('every template', () => {
       const f = hamletFixture();
       const s = f.state;
       const c = CASES[t.id]!;
-      // P7G: 06:00 on the first day of the template's first season (tick 0 is spring).
+      // 06:00 on the first day of the template's first season (tick 0 is spring).
       if (t.seasons) s.tick = t.seasons[0]! * DAYS_PER_SEASON * TICKS_PER_DAY;
       c.setup?.(f);
       const ctx = createTickCtx(s);
@@ -388,7 +388,7 @@ describe('generation', () => {
     expect(generateWishes(s, createTickCtx(s), [sit])).toBe(0);
     const garden = content.wishById.get('a-garden-plot')!;
     const ctx = createTickCtx(s);
-    // P7G: a template is open at one home at a time, so nine open wishes are nine different things.
+    // A template is open at one home at a time, so nine open wishes are nine different things.
     expect(generateWishes(s, ctx, [garden])).toBe(1);
     expect(generateWishes(s, createTickCtx(s), [garden])).toBe(0);
     expect(generateWishes(s, createTickCtx(s), [garden, content.wishById.get('a-hedge')!])).toBe(1);

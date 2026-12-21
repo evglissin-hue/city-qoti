@@ -3,7 +3,7 @@
 // the town, keeping its keeper; a trade the Ledger pinned never changes. A business whose site wants
 // stop being met (its windmill was moved, or no longer has room for it) retools after
 // SITE_FAIL_DAYS, pinned or not. The counters (`surplusDays`, `siteDays`) are kept here, at 01:00.
-// R3X: a business with a master of its trade on the crew keeps its trade as a pinned one does (its
+// A business with a master of its trade on the crew keeps its trade as a pinned one does (its
 // surplus is the master's good the carrier sells to neighbors, and retooling would cost the town the
 // master's level 3); a failed site still retools it.
 import { content, type TradeDef } from '@qoti/content';

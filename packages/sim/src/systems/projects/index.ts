@@ -1,4 +1,4 @@
-// Village projects (P7I, docs/build/cycle-p7i-projects.md): the hourly pass. At 09:00 on a called
+// Village projects (docs/build/cycle-p7i-projects.md): the hourly pass. At 09:00 on a called
 // work day the volunteers turn out (or, in a storm, the day moves to the next fair one); at 16:00
 // the hands that came are counted toward the stage, and a stage with enough is done: the next
 // stage's goods go on the site's needs, or, after the last, the piece is finished. A site removed
@@ -41,7 +41,7 @@ export const projects: System = {
     if (!isStandard(state)) return;
     if (hourOf(state.tick) === BARN_DANCE.from && barnDanceDay(dayIndex(state.tick)))
       barnDanceBegins(state, ctx);
-    // P12D: the turn-out's hour (its hands, its work, its view).
+    // The turn-out's hour (its hands, its work, its view).
     turnOutHour(state, ctx);
     const p = state.projects.active;
     if (!p) return;

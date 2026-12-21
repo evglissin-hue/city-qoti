@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
-// P4: the schematic cards show goods as their icon and a count (the name on hover), so a good without
+// The schematic cards show goods as their icon and a count (the name on hover), so a good without
 // a drawing reads as a blank dot. Every good the content defines has its own drawing.
-// P9B: the drawings are painted marks, a flat fill inside a darker outline. A mark with no color of
+// The drawings are painted marks, a flat fill inside a darker outline. A mark with no color of
 // its own falls back to a grey, a shape with no tone class draws nothing at all, and a pale good
 // whose outline is as pale as its fill is a ghost on the paper. Each of those is checked for every
 // mark, so a new good cannot arrive half drawn.
 import { content } from '@qoti/content';
 import { h } from 'preact';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GoodIcon, hasGoodIcon } from './goodIcons';
 import { mount, type Mounted } from './test/dom';
@@ -40,16 +42,28 @@ function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Each mark's colors as village.css gives them, in the order the rules stand. */
+/** Each mark's colors as styles/goods.css gives them, in the order the rules stand. */
 function colors() {
-  const css = source('./village.css');
+  const css = source('./styles/goods.css');
+  // The colors are tokens in theme.css's palette; a rule names its good's.
+  const theme = source('./theme.css');
+  const token = (v: string | undefined) =>
+    v && /^var\(--[a-z0-9-]+\)$/.test(v)
+      ? new RegExp(`${v.slice(4, -1)}: (#[0-9a-f]{6});`).exec(theme)?.[1]
+      : v;
+  // The outline, where a good names none: the rule on .good-icon svg mixes it from the fill.
+  const outline =
+    /--ink-of-good: var\(--good-ink, color-mix\(in srgb, var\(--good, [^)]+\)\) (\d+)%, (var\(--[a-z0-9-]+\))\)\)/.exec(
+      css,
+    )!;
+  const share = Number(outline[1]) / 100;
+  const dark = rgb(token(outline[2])!);
   const found: { id: string; good: Rgb; ink: Rgb }[] = [];
   for (const m of css.matchAll(/^\.good-([a-z-]+) \{([^}]*)\}/gm)) {
-    const good = /--good: (#[0-9a-f]{6});/.exec(m[2]!)?.[1];
+    const good = token(/--good: ([^;]+);/.exec(m[2]!)?.[1]);
     if (!good) continue;
-    const own = /--good-ink: (#[0-9a-f]{6});/.exec(m[2]!)?.[1];
-    // The outline, where a good names none: the rule on .good-icon svg mixes it from the fill.
-    found.push({ id: m[1]!, good: rgb(good), ink: own ? rgb(own) : mix(rgb(good), 0.4, rgb('#2e1e14')) });
+    const own = token(/--good-ink: ([^;]+);/.exec(m[2]!)?.[1]);
+    found.push({ id: m[1]!, good: rgb(good), ink: own ? rgb(own) : mix(rgb(good), share, dark) });
   }
   return found;
 }
@@ -122,9 +136,12 @@ describe('good icons', () => {
     // No stale rule for a good that is gone, and none said twice.
     expect(ids.filter((id) => !MARKS.includes(id))).toEqual([]);
     expect(ids).toEqual([...new Set(ids)].sort());
-    // village.css is the one home of the goods' colors.
-    for (const file of ['./hamlet.css', './topbar/topbar.css', './panels/balances.css'])
-      expect(source(file), file).not.toMatch(/--good(-ink|-hi|-2)?:/);
+    // styles/goods.css is the one home of the goods' colors.
+    const ui = dirname(fileURLToPath(import.meta.url));
+    const sheets = readdirSync(ui, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
+    expect(sheets).toContain(join('styles', 'goods.css'));
+    for (const file of sheets.filter((f) => f !== join('styles', 'goods.css')))
+      expect(source(`./${file}`), file).not.toMatch(/--good(-ink|-hi|-2)?:/);
   });
 
   it('lists the marks one sorted line each', () => {

@@ -150,11 +150,11 @@ export function flowerPieces(
   return pieces;
 }
 
-/** P8G: how far a dragged flower piece may stray from the line, in fixed point: a fifth of a tile. */
+/** How far a dragged flower piece may stray from the line, in fixed point: a fifth of a tile. */
 export const FLOWER_WANDER = Math.floor(TILE_FP / 5);
 
 /**
- * P8G: where a flower piece set down on the line at (x, z) strays to and how it turns, from a hash
+ * Where a flower piece set down on the line at (x, z) strays to and how it turns, from a hash
  * of that place alone: the same drag always gives the same run, and a row is not ruled. The offset
  * is at most `FLOWER_WANDER` in length; the turn is any of the decor's rotations.
  */

@@ -16,7 +16,7 @@ function seatName(session: Session, seat: SeatId): string {
 }
 
 /**
- * P4D: what place a tile click landed in, noted the first time the selection is drawn. A tile that
+ * What place a tile click landed in, noted the first time the selection is drawn. A tile that
  * was in a place when it was clicked opens the place card (that is asking); one that a place grew
  * over later keeps its own card, with a link to the place, so a card never turns into another.
  */
@@ -27,7 +27,7 @@ export function InspectorPanel({ session }: { session: Session }) {
   const sel = session.ui.selection.value;
   void session.mirror.revision.value;
   if (!sel || session.ui.customize.value !== null) return null;
-  // I1: buildings and residents have their own inspectors.
+  // Buildings and residents have their own inspectors.
   if (sel.kind === 'building') return <BuildingInspector key={sel.id} session={session} id={sel.id} />;
   if (sel.kind === 'resident') return <ResidentInspector key={sel.id} session={session} id={sel.id} />;
   const m = session.mirror;
@@ -44,12 +44,12 @@ export function InspectorPanel({ session }: { session: Session }) {
     const d = m.decor.get(sel.id);
     if (!d) return null;
     title = content.decorById.get(d.def)?.name ?? d.def;
-    // P3A: what the piece does, then who placed it.
+    // What the piece does, then who placed it.
     const does = decorLine(content.decorById.get(d.def));
     if (does) lines.push(does);
     lines.push(`Placed by hand by ${seatName(session, d.builtBy)}.`);
     remove = () => session.submit({ t: 'decor.remove', ids: [d.id] });
-    // P4D: a piece keeps its own card; the place it belongs to is a link on it, never a switch.
+    // A piece keeps its own card; the place it belongs to is a link on it, never a switch.
     tilePlace = m.placeOf(d.id);
   } else if (sel.kind === 'note') {
     const n = m.notes.get(sel.id);
@@ -60,7 +60,7 @@ export function InspectorPanel({ session }: { session: Session }) {
   } else if (sel.kind === 'tree') {
     const v = m.tree(sel.x, sel.z);
     if (!v) return null;
-    // P9G: the species' name and line from the tree table.
+    // The species' name and line from the tree table.
     const def = treeDefAt(v);
     title = def?.name ?? 'Tree';
     lines.push(`A ${STAGES[treeStage(v)] ?? ''} ${def ? def.name.toLowerCase() : 'tree'}.`);
@@ -70,8 +70,8 @@ export function InspectorPanel({ session }: { session: Session }) {
     const idx = sel.z * MAP_SIZE + sel.x;
     street = m.road(sel.x, sel.z) ? m.streetAt(idx) : undefined;
     tilePlace = m.placeAt(idx);
-    // R2D: a tile inside a place opens its card when clicked (a named street keeps the plain tile and
-    // its rename). P4D: only a place that was there at the click; one that forms later is a link.
+    // A tile inside a place opens its card when clicked (a named street keeps the plain tile and
+    // its rename). Only a place that was there at the click; one that forms later is a link.
     if (!askedPlace.has(sel)) askedPlace.set(sel, tilePlace && !street ? tilePlace.id : null);
     if (tilePlace && !street && askedPlace.get(sel) === tilePlace.id)
       return <PlaceCard key={tilePlace.id} session={session} id={tilePlace.id} />;

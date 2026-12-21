@@ -124,7 +124,7 @@ describe('music director with the valley context', () => {
     expect(bossa.comp).toEqual({ inst: 'guitar', pattern: 'bossa' });
     expect(bossa.drums).toBe('bossa');
     const festival = STYLES.find((s) => s.id === 'festival')!;
-    // P4G: a village dance (bright, in three beats to the bar of a jig), not the old minor funk.
+    // A village dance (bright, in three beats to the bar of a jig), not the old minor funk.
     expect(festival.mode).toBe('major');
     expect(festival.meter).toBe(3);
     expect(STYLES.find((s) => s.id === 'waltz')!.comp.pattern).toBe('jazzwaltz');
@@ -220,28 +220,32 @@ describe('chords', () => {
 describe('composer', () => {
   const pc = (n: number, key: number) => (((n - key) % 12) + 12) % 12;
 
-  it('writes the same piece from the same choice, of a sensible length, in every style', () => {
-    for (const style of STYLES) {
-      for (let seed = 0; seed < 4; seed++) {
-        const choice = { style, seed, key: 50 };
-        const a = compose(choice);
-        expect(compose(choice)).toEqual(a);
-        expect(a.seconds).toBeGreaterThan(45);
-        expect(a.seconds).toBeLessThan(style.id === 'festival' ? 200 : 150);
-        for (const n of a.notes) {
-          expect(n.time).toBeGreaterThanOrEqual(0);
-          expect(n.time).toBeLessThan(a.seconds);
-          expect(n.dur).toBeGreaterThan(0);
-          expect(n.vel).toBeGreaterThan(0);
-          expect(n.vel).toBeLessThanOrEqual(1);
-          if (n.voice !== 'drums' && n.voice !== 'crowd') {
-            expect(n.midi).toBeGreaterThanOrEqual(28);
-            expect(n.midi).toBeLessThanOrEqual(100);
+  it(
+    'writes the same piece from the same choice, of a sensible length, in every style',
+    { tags: ['long'] },
+    () => {
+      for (const style of STYLES) {
+        for (let seed = 0; seed < 4; seed++) {
+          const choice = { style, seed, key: 50 };
+          const a = compose(choice);
+          expect(compose(choice)).toEqual(a);
+          expect(a.seconds).toBeGreaterThan(45);
+          expect(a.seconds).toBeLessThan(style.id === 'festival' ? 200 : 150);
+          for (const n of a.notes) {
+            expect(n.time).toBeGreaterThanOrEqual(0);
+            expect(n.time).toBeLessThan(a.seconds);
+            expect(n.dur).toBeGreaterThan(0);
+            expect(n.vel).toBeGreaterThan(0);
+            expect(n.vel).toBeLessThanOrEqual(1);
+            if (n.voice !== 'drums' && n.voice !== 'crowd') {
+              expect(n.midi).toBeGreaterThanOrEqual(28);
+              expect(n.midi).toBeLessThanOrEqual(100);
+            }
           }
         }
       }
-    }
-  });
+    },
+  );
 
   it('keeps the melody in the key or its chords, mostly stepwise, and ends at home', () => {
     // (The festival set has its own checks in festival.test.ts.)

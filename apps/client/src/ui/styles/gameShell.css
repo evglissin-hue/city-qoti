@@ -1,0 +1,263 @@
+/* Game */
+.game,
+.viewport {
+  position: absolute;
+  inset: 0;
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.game-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.game-ui > * {
+  pointer-events: auto;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--blue-84-2) 60%, transparent);
+}
+
+.loading-card {
+  padding: 18px 24px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.topbar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 5px 12px;
+  border-radius: 14px;
+}
+
+.topbar-town {
+  display: grid;
+  line-height: 1.1;
+}
+
+.topbar-town strong {
+  font-family: 'Alegreya', Georgia, serif;
+  font-size: var(--text-lg);
+}
+
+.topbar-clock {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.clock-time {
+  font-weight: 700;
+  font-size: var(--text-lg);
+}
+
+.topbar-speed {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.speed {
+  padding: 2px 8px;
+  min-width: 36px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.speed.mine {
+  border-color: var(--ink-line);
+}
+
+.speed.effective {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.seats {
+  display: flex;
+  gap: 10px;
+}
+
+.seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.seat i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1.5px solid var(--ink-line);
+}
+
+.seat.off {
+  opacity: 0.45;
+}
+
+.chip {
+  font-size: var(--text-sm);
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+
+.status-live {
+  background: var(--moss-91);
+}
+
+.status-connecting,
+.status-catching-up {
+  background: var(--tan-91);
+}
+
+.status-offline {
+  background: var(--clay-86);
+}
+
+.ghost-button {
+  padding: 2px 10px;
+  box-shadow: none;
+}
+
+.side {
+  position: absolute;
+  /* Just under the top bar, whose bottom sits near 24px + 35px per unit of interface size. */
+  top: calc(35px + 35px * var(--ui-scale));
+  width: 270px;
+  display: grid;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.side > * {
+  pointer-events: auto;
+}
+
+.side.left {
+  left: 10px;
+}
+
+.side.right {
+  right: 10px;
+}
+
+.inspector,
+.notes {
+  padding: 10px 14px;
+  animation: panel-in 200ms ease-out;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.inspector header,
+.notes header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.inspector p {
+  margin: 6px 0;
+}
+
+.close {
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-xl);
+}
+
+.notes ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: grid;
+  gap: 4px;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.notes li button {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 6px;
+}
+
+.note-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  /* Over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
+     the cards (14 and up). */
+  z-index: 13;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toolbar > * {
+  pointer-events: auto;
+}
+
+.toolbar-row {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  align-items: center;
+  border-radius: 16px;
+  border-top: 3px solid var(--accent, var(--ink-line));
+  /* Clear of the view corner and the map on either side, so it is never under them. */
+  max-width: calc(100vw - 2 * (24px + 172px * var(--ui-scale)));
+}

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P1 (playtest item 13): the Village chapter card: when it shows (only after the Village trial has
+// Playtest item 13: the Village chapter card: when it shows (only after the Village trial has
 // passed, once per seat and valley), what it says, and how to read it again.
 import { content } from '@qoti/content';
 import type { TrialView } from '@qoti/sim';

@@ -1,4 +1,4 @@
-// P11F: how the wild ones move, and the matrices that pose their parts (kits/wildlife.ts). Pure sums
+// How the wild ones move, and the matrices that pose their parts (kits/wildlife.ts). Pure sums
 // on a few scratch objects, shared by the client's wildlife layer and the gallery's beasts page.
 //
 // Each kind has a pose (a few numbers and the feet's targets) made by its clips, blended between
@@ -755,7 +755,7 @@ export function poseFox(art: WildArt, q: QuadPose, base: Matrix4, look: FoxLook,
     elV.applyMatrix4(legW);
     sideV.set(1, 0, 0).transformDirection(legW);
     const hind = i >= 2;
-    // P11F round two: limbs with mass. The upper: the shoulder and arm, or the thigh, in the coat.
+    // Limbs with mass. The upper: the shoulder and arm, or the thigh, in the coat.
     stickM(scratchM, vA, elV, hind ? 0.0165 : 0.013, sideV, hind ? 0.024 : 0.017);
     emit(frame, parts.stick, hind ? F.thigh : F.fur).copy(scratchM);
     if (!art.near) {

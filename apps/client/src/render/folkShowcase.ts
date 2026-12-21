@@ -1,4 +1,4 @@
-// Debug only (C4P): folk between walks, for art review, in this client's Mirror only (the sim never
+// Debug only: folk between walks, for art review, in this client's Mirror only (the sim never
 // sees any of it). Two benches with folk standing by them (they sit), a pair and a trio standing
 // together (they chat), and two neighbors walking a lane toward each other (they wave as they pass).
 import { content } from '@qoti/content';

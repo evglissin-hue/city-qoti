@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// I2 (C4F): the village panels against the village mocks (the sim's village fixture through the
+// The village panels against the village mocks (the sim's village fixture through the
 // sim's own view builders, plus a story under way, a trade log and a Charter board in progress).
 import { content } from '@qoti/content';
 import { TICKS_PER_DAY, type Command } from '@qoti/sim';
@@ -106,7 +106,7 @@ describe('letters', () => {
     expect(session.ui.selection.value).toEqual({ kind: 'resident', id: mockLetters[0]!.residentId });
     expect(session.ui.storyLetter.value).toBeNull();
   });
-  // P7H: the card signs under a letter's own closing, and adds "Yours," only where there is none.
+  // The card signs under a letter's own closing, and adds "Yours," only where there is none.
   it('signs under the closing a letter brings, with no second "Yours,"', async () => {
     const { session } = mockVillageSession();
     const base = mockLetters[mockLetters.length - 1]!;

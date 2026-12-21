@@ -1,4 +1,4 @@
-// Samples the Mirror around the camera focus into an AmbienceScene (C5G): a coarse grid of tiles
+// Samples the Mirror around the camera focus into an AmbienceScene: a coarse grid of tiles
 // for water, woods and grass, and the working buildings nearby. About 300 tile reads and one pass
 // over the buildings, every half second.
 import { content } from '@qoti/content';
@@ -8,7 +8,7 @@ import { WORK_SOUNDS, emptyPlaces, emptyPresence, type AmbienceScene, type Prese
 import { streetHearing } from './street';
 
 /**
- * Tiles around the focus that are heard, from the zoom. P7A: the floor follows the street curve,
+ * Tiles around the focus that are heard, from the zoom. The floor follows the street curve,
  * 12 tiles from 20 out narrowing to 5 at the street (4.5).
  */
 export function hearingRadius(zoom: number): number {
@@ -16,20 +16,20 @@ export function hearingRadius(zoom: number): number {
 }
 
 /**
- * P7A: the beds' sampling radius (water, woods and grass), as before the street curve: the valley's
+ * The beds' sampling radius (water, woods and grass), as before the street curve: the valley's
  * beds stay where they are at the street and settle back a few dB instead (ambience.ts).
  */
 export function bedRadius(zoom: number): number {
   return Math.max(12, Math.min(48, zoom * 0.5));
 }
 
-/** P7A: the buildings heard (work, hearths, the musicians' places): the hearing and a fading edge. */
+/** The buildings heard (work, hearths, the musicians' places): the hearing and a fading edge. */
 export function buildingRadius(zoom: number): number {
   return hearingRadius(zoom) + 3;
 }
 
 /**
- * P7A: the songbirds the critters layer draws (count and center, world tiles), published every frame
+ * The songbirds the critters layer draws (count and center, world tiles), published every frame
  * it draws them, so the birds bed rises where they are seen. Zero: none drawn.
  */
 export const songbirds = { n: 0, x: 0, z: 0 };
@@ -107,7 +107,7 @@ export function sampleScene(
         addTo(grass, dx, dz, 1);
     }
   }
-  // P7A: the visible songbirds count as a patch of wood where they are (up to 15% of the samples).
+  // The visible songbirds count as a patch of wood where they are (up to 15% of the samples).
   if (songbirds.n > 0 && samples > 0) {
     const dx = songbirds.x - fx;
     const dz = songbirds.z - fz;

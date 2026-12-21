@@ -1,4 +1,4 @@
-// Where a festival is held (P4G), read off its plan: the site's tile rectangle, its middle and its
+// Where a festival is held, read off its plan: the site's tile rectangle, its middle and its
 // radius. Pure, so the festival's pieces, the dance, the fireworks and the crowd's sound all agree.
 import { MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type FestivalView } from '@qoti/sim';
 

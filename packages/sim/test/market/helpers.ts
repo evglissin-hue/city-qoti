@@ -1,5 +1,5 @@
 // Helpers for the C4A market and money tests. `withTradingPost` builds a Trading Post on the village
-// fixture's lane A (R1: the carrier trades on the post's terms once one stands); without the def in
+// fixture's lane A (the carrier trades on the post's terms once one stands); without the def in
 // content it lends the 'trading-post' tag to the storehouse def for the length of the test.
 import { content, type BuildingDef } from '@qoti/content';
 import { TICKS_PER_DAY } from '../../src/constants';

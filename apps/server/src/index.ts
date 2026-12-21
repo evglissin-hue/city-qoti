@@ -5,15 +5,18 @@ import {
   handleImage,
   handleOldFile,
   handlePerf,
+  handleReport,
   IMAGE_ROUTE,
   MAX_IMPORT_CHARS,
   OLD_FILE_ROUTE,
   PERF_ROUTE,
   randomId,
+  REPORT_ROUTE,
   RoomCore,
   TURN_MS,
   type Conn,
   type CreateValleyRequest,
+  type ReportKind,
 } from '@qoti/protocol';
 import { DurableObject } from 'cloudflare:workers';
 import { SqliteStorage } from './storage';
@@ -94,7 +97,7 @@ export default {
       return env.VALLEY.get(env.VALLEY.idFromName(ws[1]!)).fetch(request);
     }
 
-    // C5F: Chronicle pictures, handled by the valley's own object (its SQLite holds them).
+    // Chronicle pictures, handled by the valley's own object (its SQLite holds them).
     const image = IMAGE_ROUTE.exec(url.pathname);
     if (image) {
       if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
@@ -104,18 +107,28 @@ export default {
       );
     }
 
-    // R1X: an old valley's stored snapshot, for Save its file (seat token required).
+    // An old valley's stored snapshot, for Save its file (seat token required).
     const oldFile = OLD_FILE_ROUTE.exec(url.pathname);
     if (oldFile) {
       if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
       return env.VALLEY.get(env.VALLEY.idFromName(oldFile[1]!)).oldFile(request);
     }
 
-    // V2.0: the seats' perf runs (Settings, Measure this laptop), kept by the valley's own object.
+    // The seats' perf runs (Settings, Measure this laptop), kept by the valley's own object.
     const perf = PERF_ROUTE.exec(url.pathname);
     if (perf) {
       if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
       return env.VALLEY.get(env.VALLEY.idFromName(perf[1]!)).perf(request);
+    }
+
+    // Crash reports, notes to the builders and frame times, kept by the valley's own object.
+    const report = REPORT_ROUTE.exec(url.pathname);
+    if (report) {
+      if (!sameOrigin(request, url)) return json({ error: 'Forbidden' }, 403);
+      return env.VALLEY.get(env.VALLEY.idFromName(report[1]!)).report(
+        request,
+        (report[2] as ReportKind | undefined) ?? null,
+      );
     }
 
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
@@ -150,7 +163,7 @@ export class ValleyRoom extends DurableObject<Env> {
     return createValley(this.storage, valleyId, body, Date.now());
   }
 
-  /** C5F: the image route (protocol handleImage) over this valley's SQLite, seat token required. */
+  /** The image route (protocol handleImage) over this valley's SQLite, seat token required. */
   async image(request: Request, entry: number | null): Promise<Response> {
     const out = await handleImage(
       {
@@ -177,7 +190,7 @@ export class ValleyRoom extends DurableObject<Env> {
     return json(out.json ?? {}, out.status);
   }
 
-  /** R1X: the old-valley file route (protocol handleOldFile) over this valley's SQLite. */
+  /** The old-valley file route (protocol handleOldFile) over this valley's SQLite. */
   async oldFile(request: Request): Promise<Response> {
     const out = await handleOldFile(
       request.method,
@@ -194,7 +207,7 @@ export class ValleyRoom extends DurableObject<Env> {
     return json(out.json ?? {}, out.status);
   }
 
-  /** V2.0: the perf route (protocol handlePerf) over this valley's storage, seat token required. */
+  /** The perf route (protocol handlePerf) over this valley's storage, seat token required. */
   async perf(request: Request): Promise<Response> {
     const out = await handlePerf(
       {
@@ -207,6 +220,26 @@ export class ValleyRoom extends DurableObject<Env> {
           return bytes === null ? null : new TextDecoder().decode(bytes);
         },
       },
+      this.storage,
+      await this.storage.getMeta(),
+      Date.now(),
+    );
+    return json(out.json, out.status);
+  }
+
+  /** The reports route (protocol handleReport) over this valley's SQLite, seat token required. */
+  async report(request: Request, kind: ReportKind | null): Promise<Response> {
+    const out = await handleReport(
+      {
+        method: request.method,
+        authorization: request.headers.get('authorization'),
+        contentLength: declaredLength(request),
+        body: async (limit) => {
+          const bytes = await readCapped(request, limit);
+          return bytes === null ? null : new TextDecoder().decode(bytes);
+        },
+      },
+      kind,
       this.storage,
       await this.storage.getMeta(),
       Date.now(),

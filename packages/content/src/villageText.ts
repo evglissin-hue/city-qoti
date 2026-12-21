@@ -1,4 +1,4 @@
-// Words for the Village systems (C4C): tier notices and what the inspector says is missing.
+// Words for the Village systems: tier notices and what the inspector says is missing.
 // {family} is the household's family name, {home} the old home's name, {tier} the tier's name.
 
 export const villagePhrases = {

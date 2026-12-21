@@ -25,24 +25,28 @@ function check(buf: Float32Array, oneShot = true): void {
 const peakOf = (b: Float32Array): number => b.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
 
 describe('synthesized sounds', () => {
-  it('renders every instrument, both touches, clean and in bounds', () => {
+  it('renders every instrument, both touches, clean and in bounds', { tags: ['long'] }, () => {
     for (const inst of INSTRUMENTS)
       for (const midi of [40, 57, 72, 84]) for (const layer of [0, 1]) check(renderNote(inst, midi, layer));
   });
 
-  it('plays in tune: plucked strings within 3 cents, bars and winds within 3, the piano stretched no more than 12', () => {
-    const tol: Partial<Record<string, number>> = { piano: 12, epiano: 5 };
-    for (const inst of INSTRUMENTS) {
-      if (UNPITCHED.has(inst) || inst === 'glock') continue;
-      const range = inst === 'bass' ? [33, 40, 45, 52] : [48, 57, 64, 69, 76];
-      for (const m of range) {
-        const off = cents(estimatePitch(renderNote(inst, m, 1), midiToHz(m)), midiToHz(m));
-        expect(Math.abs(off), `${inst} ${m}`).toBeLessThanOrEqual(tol[inst] ?? 3);
+  it(
+    'plays in tune: plucked strings within 3 cents, bars and winds within 3, the piano stretched no more than 12',
+    { tags: ['long'] },
+    () => {
+      const tol: Partial<Record<string, number>> = { piano: 12, epiano: 5 };
+      for (const inst of INSTRUMENTS) {
+        if (UNPITCHED.has(inst) || inst === 'glock') continue;
+        const range = inst === 'bass' ? [33, 40, 45, 52] : [48, 57, 64, 69, 76];
+        for (const m of range) {
+          const off = cents(estimatePitch(renderNote(inst, m, 1), midiToHz(m)), midiToHz(m));
+          expect(Math.abs(off), `${inst} ${m}`).toBeLessThanOrEqual(tol[inst] ?? 3);
+        }
       }
-    }
-  });
+    },
+  );
 
-  it('renders every cue, short enough to stay a cue, each with a rate limit', () => {
+  it('renders every cue, short enough to stay a cue, each with a rate limit', { tags: ['long'] }, () => {
     for (const id of CUE_IDS) {
       const b = renderCue(id);
       check(b);
@@ -52,7 +56,7 @@ describe('synthesized sounds', () => {
     for (const id of TUNED_CUES) expect(CUE_IDS).toContain(id);
   });
 
-  it('renders every ambience loop loop-clean', () => {
+  it('renders every ambience loop loop-clean', { tags: ['long'] }, () => {
     for (const id of AMBIENCE_IDS) {
       const b = renderAmbience(id);
       check(b, false);
@@ -113,9 +117,14 @@ describe('synthesized sounds', () => {
 });
 
 describe('the festival crowd (P4G)', () => {
-  it('has no pitch: no spectral line stands more than a few dB over its neighbors', async () => {
-    const { tonalPeak } = await import('../../../../../tools/audio/stats');
-    for (const id of ['crowd', 'murmur'] as const) expect(tonalPeak(renderAmbience(id)), id).toBeLessThan(5);
-    expect(tonalPeak(renderCue('festival-cheer'), 80, 3500)).toBeLessThan(6);
-  });
+  it(
+    'has no pitch: no spectral line stands more than a few dB over its neighbors',
+    { tags: ['long'] },
+    async () => {
+      const { tonalPeak } = await import('../../../../../tools/audio/stats');
+      for (const id of ['crowd', 'murmur'] as const)
+        expect(tonalPeak(renderAmbience(id)), id).toBeLessThan(5);
+      expect(tonalPeak(renderCue('festival-cheer'), 80, 3500)).toBeLessThan(6);
+    },
+  );
 });

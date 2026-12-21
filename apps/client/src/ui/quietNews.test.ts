@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P4B: quiet news. Nothing interrupts play but a rank-up and a raid; everything else that arrives waits
+// Quiet news. Nothing interrupts play but a rank-up and a raid; everything else that arrives waits
 // in one corner pile. The pile, the edition rule, Esc and backdrop clicks, and the gap pins.
 import { TICKS_PER_DAY, TICKS_PER_HOUR, type EveningView } from '@qoti/sim';
 import { h, type FunctionComponent } from 'preact';
@@ -33,6 +33,7 @@ import { SeasonCardPanel } from './panels/SeasonCard';
 import { StoryLetterPanel } from './panels/StoryLetter';
 import { PostPile } from './Post';
 import { mount, settle, type Mounted } from './test/dom';
+import { WHATS_NEW } from './whatsNew';
 
 let view: Mounted | null = null;
 beforeEach(() => localStorage.clear());
@@ -63,6 +64,7 @@ describe('moments and post', () => {
       'season-card',
       'show-results',
       'story-letter',
+      'whats-new',
     ]);
   });
 
@@ -234,6 +236,7 @@ describe('Esc closes the card on show', () => {
       'season-card': () => (ui.almanac.value = { kind: 'card', view: mockSeasonCard }),
       'show-results': () => (ui.showCard.value = mockShowResult),
       'story-letter': () => (ui.storyLetter.value = mockLetters[0]!),
+      'whats-new': () => (ui.whatsNew.value = WHATS_NEW),
     };
     for (const c of CARDS) {
       set[c.panel]!();

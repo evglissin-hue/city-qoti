@@ -1,4 +1,4 @@
-// V1.0: static and moving render layers. Every render layer draws under a root of its own, and the
+// Static and moving render layers. Every render layer draws under a root of its own, and the
 // renderer tags each object added under that root, at any depth and at any time, with Three.js
 // layer 1 (static) or 2 (moving). Today the camera and lights see both, so nothing changes; V1D
 // draws the static layers once into the still-frame cache and then only the moving ones while the

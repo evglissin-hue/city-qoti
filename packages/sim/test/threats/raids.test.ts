@@ -1,4 +1,4 @@
-// C5D: raid resolution, step by step (14-challenge.md, Raid resolution), and its determinism.
+// Raid resolution, step by step (14-challenge.md, Raid resolution), and its determinism.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { AGENT_STRIDE, AgentFlags, MAP_SIZE, RAIDER_CARRY, TICKS_PER_HOUR } from '../../src/constants';
@@ -295,17 +295,21 @@ describe('the whole raid', () => {
     return { s, hashes };
   }
 
-  it('replays to the same hash twice, keeps the money, and hurts nobody', () => {
-    const before = moneySnapshot(threatFixture().state);
-    const a = play();
-    const b = play();
-    expect(a.hashes).toEqual(b.hashes);
-    expect(a.s.raid).toBeNull();
-    expect(a.s.threats.history).toHaveLength(1);
-    const ids = new Set(a.s.residents.map((r) => r.id));
-    for (const r of threatFixture().state.residents) expect(ids.has(r.id)).toBe(true);
-    expectMoneyInvariant(before, a.s);
-  }, 180000);
+  it(
+    'replays to the same hash twice, keeps the money, and hurts nobody',
+    { tags: ['long'], timeout: 180000 },
+    () => {
+      const before = moneySnapshot(threatFixture().state);
+      const a = play();
+      const b = play();
+      expect(a.hashes).toEqual(b.hashes);
+      expect(a.s.raid).toBeNull();
+      expect(a.s.threats.history).toHaveLength(1);
+      const ids = new Set(a.s.residents.map((r) => r.id));
+      for (const r of threatFixture().state.residents) expect(ids.has(r.id)).toBe(true);
+      expectMoneyInvariant(before, a.s);
+    },
+  );
 });
 
 describe('the view', () => {

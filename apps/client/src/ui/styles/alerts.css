@@ -1,0 +1,156 @@
+/* Alerts feed */
+
+.alerts {
+  padding: 8px 10px 9px;
+  animation: panel-in 200ms ease-out;
+}
+
+.alerts header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.alerts h3 {
+  flex: 1;
+  font-size: var(--text-base);
+}
+
+.alert-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--umber-98);
+  background: var(--hearth);
+}
+
+.alerts.lens-ledger .alert-count {
+  background: var(--ledger);
+}
+
+.alerts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Rows are one line each and never push the panel wider. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+li.alert {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  border-radius: 8px;
+  border-left: 4px solid var(--line);
+  background: color-mix(in srgb, var(--umber-98) 65%, transparent);
+}
+
+li.alert.tone-warn {
+  border-left-color: var(--warn);
+  background: color-mix(in srgb, var(--gold-87) 35%, transparent);
+}
+
+li.alert.tone-news {
+  border-left-color: var(--rose);
+}
+
+.alert-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 6px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font-size: var(--text-md);
+  line-height: 1.25;
+}
+
+.alert-body:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--stone-100) 40%, transparent);
+  transform: none;
+  box-shadow: none;
+}
+
+.alert-line {
+  /* One row, one line: a glyph and at most eight words; the rest is in the tooltip. */
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.alert-body .good-icon {
+  flex: none;
+  margin-top: -1px;
+  font-size: 1.05em;
+}
+
+.alert-body .glyph {
+  margin-top: 1px;
+  color: var(--ink-line);
+  flex: none;
+}
+
+li.alert .dismiss {
+  padding: 0 7px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.alerts .more {
+  padding-left: 2px;
+}
+
+/* The folded rest of the feed, one quiet line that unfolds it. */
+.alerts .feed-more {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.alerts .feed-more:hover:not(:disabled) {
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Nothing wanted, and the news under the wants: quieter than the asks. */
+.alerts .alert-none,
+.alerts .feed-news {
+  padding: 2px 6px;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+}
+
+.alerts .feed-news {
+  margin-top: 4px;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.alerts .alert.news .alert-body {
+  opacity: 0.82;
+}

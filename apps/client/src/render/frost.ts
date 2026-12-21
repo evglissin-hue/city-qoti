@@ -1,4 +1,4 @@
-// P7E winter up close: icicles along the eaves and frost on the window panes, in hard frost and
+// Winter up close: icicles along the eaves and frost on the window panes, in hard frost and
 // only near the eye. Both live in the kit material (`patchFrost`, one line in render/material.ts):
 // the roofs' near make carries its icicles with no length (packages/art kits/roofs.ts `icicles`),
 // and the vertex shader draws each tip down as the frost deepens, low ranks first; pane fragments

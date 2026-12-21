@@ -1,4 +1,4 @@
-// R1C: valleys founded under the old rules (save version under 6). A solo valley is told apart
+// Valleys founded under the old rules (save version under 6). A solo valley is told apart
 // by peeking at its stored snapshot's header; an online one is marked when joining answers
 // OLD_VALLEY (session.ts). Nothing here deletes anything.
 import { base64ToBytes, peekSaveVersion } from '@qoti/sim';

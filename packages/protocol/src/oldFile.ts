@@ -1,4 +1,4 @@
-// R1X (E9): the old-valley file route. A valley saved before version 6 cannot be opened, but its
+// E9: the old-valley file route. A valley saved before version 6 cannot be opened, but its
 // newest stored snapshot can be saved to a file, untouched. Read-only; the same for the Worker and
 // the dev relay. Current valleys are refused: their bytes travel through the session.
 import { OLDEST_SAVE_VERSION } from './limits';

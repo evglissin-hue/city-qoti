@@ -133,7 +133,7 @@ function bestTreat(
 
 /**
  * Sells `qty` of a Treat: paid through `purchase` from Village rank, free in a Hamlet. Counts what was
- * eaten. R3.0: `to` is where it was enjoyed for Follow the thread: the stop's place, or the home.
+ * eaten. `to` is where it was enjoyed for Follow the thread: the stop's place, or the home.
  */
 function sellTreat(
   state: WorldState,
@@ -208,7 +208,7 @@ export function tradePass(state: WorldState, ctx: TickCtx): void {
       const pick = bestTreat(state, h, stopOutlets(state, stop));
       if (!pick) continue;
       const qty = 1 + (tasteOf(state, h).comfortable ? 1 : 0);
-      // R3.0: enjoyed at the place (a shop stop's treat goes home), for Follow the thread.
+      // Enjoyed at the place (a shop stop's treat goes home), for Follow the thread.
       const at = stop.place.startsWith('shop:') ? h.homeId : stop.place;
       const { got, pennies } = sellTreat(state, h, pick.outlet, pick.good, qty, at);
       if (got <= 0) continue;

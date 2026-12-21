@@ -1,4 +1,4 @@
-// The first days guide (C5H, reworked in P8 as two task lists): each task's goal passes on one
+// The first days guide (reworked in P8 as two task lists): each task's goal passes on one
 // fixture and fails on another; the system ticks every open task whose goal holds, in any order,
 // leaves the together task off the lists for a lone seat, closes on GUIDE_LAST_DAY, writes its
 // Chronicle line without taking an id, and never moves money or goods. Hiding is per seat.
@@ -26,7 +26,7 @@ const steps = content.guide.steps;
 const at = (id: string) => steps.findIndex((s) => s.id === id);
 const cat = (id: string) => LEDGER_CATEGORIES.findIndex((c) => c.id === id);
 
-/** R1: a market-garden farmstead (3x3), a farm on Farmland. */
+/** A market-garden farmstead (3x3), a farm on Farmland. */
 function marketGarden(s: WorldState, x: number, z: number): Building {
   const b = placeFree(s, 'farmstead', x, z);
   b.trade = 'market-garden';
@@ -35,14 +35,14 @@ function marketGarden(s: WorldState, x: number, z: number): Building {
   return b;
 }
 
-/** R1D: a home grown on a lot (lot ids are only read as truthy by the guide). */
+/** A home grown on a lot (lot ids are only read as truthy by the guide). */
 function homeOnLot(s: WorldState, x: number, z: number): Building {
   const b = placeFree(s, 'cottage', x, z);
   b.lot = 900 + x;
   return b;
 }
 
-/** R1D: Farmland zoned on rich soil, a 3x3 patch at (x, z). */
+/** Farmland zoned on rich soil, a 3x3 patch at (x, z). */
 function richFarmland(s: WorldState, x: number, z: number): void {
   const farms = content.zoneById.get('farms')!.layerValue;
   for (let dz = 0; dz < 3; dz++)
@@ -52,17 +52,17 @@ function richFarmland(s: WorldState, x: number, z: number): void {
     }
 }
 
-/** P8: `n` tiles of footpath in a row from (x, z), going east. */
+/** `n` tiles of footpath in a row from (x, z), going east. */
 function footpath(s: WorldState, x: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) s.map.road[z * S + x + i] = Road.path;
 }
 
-/** P8: a pond of `n` tiles in a row from (x, z), going east. */
+/** A pond of `n` tiles in a row from (x, z), going east. */
 function pond(s: WorldState, x: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) s.map.water[z * S + x + i] = Water.pond;
 }
 
-/** P8: a decor piece at the middle of a tile. */
+/** A decor piece at the middle of a tile. */
 function piece(s: WorldState, def: string, x: number, z: number): void {
   addDecorAt(s, def, x * 256 + 128, z * 256 + 128);
 }
@@ -113,7 +113,7 @@ function bare(s: WorldState): WorldState {
 
 describe('the first days guide: each goal', () => {
   it('has five tasks for the Ledger, five for the Hearth and one for both, each with a title, a note and a hint', () => {
-    // P8: the two lists (docs/build/cycle-p8-first-hour.md, The lists).
+    // The two lists (docs/build/cycle-p8-first-hour.md, The lists).
     expect(steps.map((s) => `${s.lens}:${s.id}`)).toEqual([
       'ledger:lane-to-gate',
       'ledger:first-homes',
@@ -560,7 +560,7 @@ describe('the first days guide: the system', () => {
   });
 });
 
-// R1: the v3 to v4 migration is gone with every migration before version 6 (an older valley is
+// The v3 to v4 migration is gone with every migration before version 6 (an older valley is
 // refused), so this checks the over flag it set, not the migration.
 describe('a guide that is over', () => {
   it('never shows again, even when every goal holds', () => {

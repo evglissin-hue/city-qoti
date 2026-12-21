@@ -1,4 +1,4 @@
-// P1 player's chair: Earthworks showed its icon's name as a word in the Ledger's toolbar, because the
+// Earthworks showed its icon's name as a word in the Ledger's toolbar, because the
 // toolbar looked icons up by tool id only. The class check: every registered tool draws an icon.
 import { describe, expect, it } from 'vitest';
 import type { ToolContext } from '../input/context';

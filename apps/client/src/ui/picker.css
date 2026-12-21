@@ -1,4 +1,4 @@
-/* The Ledger's Build picker (R1C): shelves, brush cards beside their demand bars, site rules. */
+/* The Ledger's Build picker: shelves, brush cards beside their demand bars, site rules. */
 
 .ledger-picker {
   width: max-content;
@@ -52,7 +52,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   line-height: 1.2;
   color: var(--ink-soft);
 }
@@ -68,14 +68,14 @@
   padding: 1px 6px;
   border-radius: 999px;
   box-shadow: none;
-  font-size: 0.76rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
 .density button.active,
 .density button.active:hover:not(:disabled) {
   background: var(--accent);
-  color: #fffaf0;
+  color: var(--umber-98);
   border-color: var(--ink-line);
 }
 
@@ -87,7 +87,7 @@
   height: 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--zone) 16%, var(--paper-deep));
-  box-shadow: inset 0 0 0 1px rgba(90, 66, 49, 0.14);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 14%, transparent);
   overflow: hidden;
 }
 
@@ -130,8 +130,8 @@
 .picker-label {
   margin: 2px 2px 0;
   padding-top: 5px;
-  border-top: 1px dashed rgba(90, 66, 49, 0.25);
-  font-size: 0.78rem;
+  border-top: 1px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -144,7 +144,7 @@
 }
 
 .picker .card .site-rule {
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   color: color-mix(in srgb, var(--accent) 70%, var(--ink-line));
 }
@@ -154,7 +154,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.74rem;
+  font-size: var(--text-xs);
   line-height: 1.2;
 }
 
@@ -172,14 +172,14 @@
   opacity: 0.8;
 }
 
-/* P8C: one line at the head of each picker: who builds what. */
+/* One line at the head of each picker: who builds what. */
 .picker-head {
   margin: 0 2px 2px;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   line-height: 1.25;
 }
 
-/* P8C: the closed Shops card points at the Market Stall, which glows for a moment. */
+/* The closed Shops card points at the Market Stall, which glows for a moment. */
 .ledger-picker .card.zone-card.brush.locked .swatch,
 .ledger-picker .card.zone-card.brush.locked .zone-swatch {
   opacity: 0.7;
@@ -222,11 +222,11 @@
   }
 }
 
-/* P8C: a plain sentence under a group, not a shelf label. */
+/* A plain sentence under a group, not a shelf label. */
 .picker-line {
   margin: 2px 2px 0;
   padding-top: 5px;
-  border-top: 1px dashed rgba(90, 66, 49, 0.25);
-  font-size: 0.82rem;
+  border-top: 1px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
+  font-size: var(--text-sm);
   line-height: 1.3;
 }

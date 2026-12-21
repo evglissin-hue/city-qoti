@@ -1,4 +1,4 @@
-// C5C: ponds: where they may be dug, what they cost, that walkers go round them, that charm sees the
+// Ponds: where they may be dug, what they cost, that walkers go round them, that charm sees the
 // water and the habitats the wetland, and that they freeze with the river.
 import { describe, expect, it } from 'vitest';
 import { HABITAT_IDS, MAP_SIZE } from '../../src/constants';
@@ -26,7 +26,7 @@ function lowland(): WorldState {
       s.map.fertility[z * S + x] = 60;
     }
   }
-  // R1: the fixture stands at 10:00, when the carrier calls; let its visit pass first, so the
+  // The fixture stands at 10:00, when the carrier calls; let its visit pass first, so the
   // treasury below moves only for the pond.
   applyTurn(s, { t: s.lastTurn + 1, cmds: [] }, createTickCtx(s));
   return s;

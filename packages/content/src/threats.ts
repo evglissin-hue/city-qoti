@@ -1,6 +1,6 @@
 import type { BuildingDef, ChronicleTemplate, DecorDef } from './types';
 
-// C5D: threats, defenses and the Watch (docs/spec/14-challenge.md). Chronicle kinds and Barnaby
+// Threats, defenses and the Watch (docs/spec/14-challenge.md). Chronicle kinds and Barnaby
 // Ashcombe's finale landmark. Params by kind:
 //   raid-held        {side}            a raid repelled with nothing stolen (snapshot)
 //   raid-repelled    {side} {stolen}   raiders turned back, a little taken (snapshot)
@@ -128,7 +128,7 @@ export const stoneBridge: BuildingDef = {
 };
 
 /**
- * P12C: the evening edition's line about the scout on the eve of a raid. `{store}` is the store he
+ * The evening edition's line about the scout on the eve of a raid. `{store}` is the store he
  * asked after ("storehouse"), `{side}` the way he came ("north").
  */
 export const scoutWords = {

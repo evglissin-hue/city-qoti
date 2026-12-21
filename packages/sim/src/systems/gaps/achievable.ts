@@ -13,10 +13,10 @@ export function gapAchievable(state: WorldState, kind: GapKind): boolean {
     case 'nobodyPasses':
     case 'nowhereToGo':
       return targetAvailable(state, { tag: 'seat' });
-    // R3.0: the fourth gap's own rule (R3A).
+    // The fourth gap's own rule.
     case 'shortOfSupplies':
       return supplyGapAchievable(state);
-    // P12B: a dark door wants a lantern by it.
+    // A dark door wants a lantern by it.
     case 'darkDoor':
       return targetAvailable(state, { tag: 'lantern' });
     default:

@@ -1,9 +1,9 @@
-// P7C: what the town's musicians and the winter carolers hold (docs/build/cycle-p7c-musicians.md),
+// What the town's musicians and the winter carolers hold (docs/build/cycle-p7c-musicians.md),
 // built in the figure's frame as the residents' props are (feet at y 0, facing +z, the right hand on
 // -x) and drawn by the agents layer with the resident material. Each is held still in front of the
 // figure, and the rig's play motion (materials.ts, kinds 3 to 5) puts the hands on it: a lute across
 // the chest, a recorder and a shepherd's pipe at the mouth. The carolers' lantern rides a short pole
-// in the right hand (the arm in HOLD_UP, as under an umbrella). P9E: fitted to the human figure: the
+// in the right hand (the arm in HOLD_UP, as under an umbrella). Fitted to the human figure: the
 // mouth is at `MOUTH`, the raised hand at HAND_UP.
 import { PALM_L, PALM_R, type Channel, type RigBuilder } from '../rig';
 import { SURFACE } from '../surface';
@@ -14,14 +14,14 @@ const fixed = (hex: number): Channel => ({ hex });
 const wood = (hex: number): Channel => ({ hex, surface: SURFACE.woodGrain });
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
-/** P11B: the rig's lute pose at the middle of a strum (materials.ts, play kind 3): the left hand up the neck, the right on the strings. */
+/** The rig's lute pose at the middle of a strum (materials.ts, play kind 3): the left hand up the neck, the right on the strings. */
 const LUTE_LEFT: ArmPose = { ax: -0.22, ay: -0.02, az: 0.25, elbow: 1.8 };
 const LUTE_RIGHT: ArmPose = { ax: -0.5, ay: 0.68, az: 0, elbow: 0.7 };
 
 /**
- * P5E: where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
- * HOLD_UP), in the figure's frame. P9D: in front of the shoulder with the elbow bent (the rig's
- * `ARM_UP` in walk.ts puts the fist here; walk.test.ts holds the two together). P11A: the rig's own
+ * Where the raised right hand holds an umbrella's handle or a lantern's pole (the arm in
+ * HOLD_UP), in the figure's frame. In front of the shoulder with the elbow bent (the rig's
+ * `ARM_UP` in walk.ts puts the fist here; walk.test.ts holds the two together). The rig's own
  * answer for that pose, so it follows the arm.
  */
 export const HAND_UP: V3 = armPoint(-1, ARM_UP, PALM_R);
@@ -30,14 +30,14 @@ export const HAND_UP: V3 = armPoint(-1, ARM_UP, PALM_R);
 export const LANTERN_LIGHT: V3 = [HAND_UP[0], HAND_UP[1] + 0.16, HAND_UP[2] + 0.003];
 
 /**
- * P11A: where a pipe meets the lips, in the figure's frame: the mouth's height on the head
+ * Where a pipe meets the lips, in the figure's frame: the mouth's height on the head
  * (kits/residents.ts, `MOUTH_Y`) and just in front of it.
  */
 export const MOUTH: V3 = [0, 0.2336, 0.0198];
 
 /** A lute: a pear of pale wood across the belly, the neck up to the left hand, the head bent back. */
 export function lute(b: RigBuilder): void {
-  // P11B: the bowl under the strumming right hand of the rig's lute pose (materials.ts, play kind 3),
+  // The bowl under the strumming right hand of the rig's lute pose (materials.ts, play kind 3),
   // its back clear of the belly; the nut in the left hand up the neck.
   const strum = armPoint(-1, LUTE_RIGHT, PALM_R);
   const nut = add(armPoint(1, LUTE_LEFT, PALM_L), [0, 0.0004, 0.0012]);

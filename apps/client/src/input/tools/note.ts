@@ -12,7 +12,7 @@ export function noteTool(ctx: ToolContext): Tool {
     label: 'Note',
     hint: 'Click to pin',
     order: 70,
-    // P4D: a note is pinned from the Alt+click menu now; the tool stays for the I eyedropper's sake.
+    // A note is pinned from the Alt+click menu now; the tool stays for the I eyedropper's sake.
     hidden: () => true,
     pointerMove(p) {
       if (p.tile) ctx.render.setGhost({ kind: 'tiles', tiles: [[p.tile.x, p.tile.z]], valid: true });

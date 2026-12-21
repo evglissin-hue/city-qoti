@@ -1,4 +1,4 @@
-// P7J: a made-up County Show result for the results card (debug and tests).
+// A made-up County Show result for the results card (debug and tests).
 import type { ShowResultView } from '@qoti/sim';
 
 export const mockShowResult: ShowResultView = {

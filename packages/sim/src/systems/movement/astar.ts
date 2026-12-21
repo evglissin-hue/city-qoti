@@ -62,7 +62,7 @@ function pop(): number {
  * the same tile, or null when unreachable within MAX_PATH_EXPANSIONS. The start and target tiles
  * are always enterable, so walkers can leave and reach building doors.
  *
- * R2A: `cost` is the step cost layer (the walk grid's by default) and `scale` the cost of one plain
+ * `cost` is the step cost layer (the walk grid's by default) and `scale` the cost of one plain
  * step in it (a layer scaled by 4 passes 4): a blocked target costs `scale`, an uphill step adds
  * `scale`, and the heuristic is the Manhattan distance times `scale`. Ties still break on the raw h.
  */

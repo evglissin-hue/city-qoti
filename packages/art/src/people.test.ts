@@ -1,4 +1,4 @@
-// P9E: the villagers are people. Who each one looks like (skin, hair, build, a beard) by family name
+// The villagers are people. Who each one looks like (skin, hair, build, a beard) by family name
 // and id; the body and the heads the game draws, within their triangle caps; and the wardrobe on the
 // new body: everything worn or held sits on it, hats on heads, hems on the group that sways them.
 import { Color, Vector3, type BufferGeometry, type Matrix4 } from 'three';
@@ -47,7 +47,7 @@ const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3
 const set = (g: BufferGeometry, name: string): Set<number> => {
   const a = g.getAttribute(name);
   const s = new Set<number>();
-  // P11A: a joint's ring carries its share of the bend in its fraction: the group is what counts here.
+  // A joint's ring carries its share of the bend in its fraction: the group is what counts here.
   for (let i = 0; i < a.count; i++) s.add(name === 'rig' ? rigGroup(a.getX(i)) : a.getX(i));
   return s;
 };
@@ -186,7 +186,7 @@ describe('what a villager wears (residentLook)', () => {
 
   it('keeps children small with a child head, elders a little shorter, builds apart', () => {
     for (const l of looks) {
-      // P11B: up to 1.17 across over curls, which stand off the smaller head further than a crop.
+      // Up to 1.17 across over curls, which stand off the smaller head further than a crop.
       expect(l.hatScale.every((v) => v >= 1 && v < 1.2)).toBe(true);
       // The head's own size in the world: a child's is bigger for its body, never bigger than a grown one's.
       const head = l.headScale[1] * l.scale[1];
@@ -256,7 +256,7 @@ describe('the figure the game draws', () => {
     for (const style of HAIR_STYLES) {
       const head = headGeometry(style);
       const headNear = headGeometry(style, 'near');
-      // P11A: the cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
+      // The cycle's caps for the finer figure: full at most 1,400, near at most 6,500. Measured:
       // the body 952 and 4,256, the heads 396 (bob) to 432 (braid) and 1,878 to 2,152, so the worst
       // figure is 1,384 and 6,408 (round two's hairline, beard and lips included).
       expect(tris(body) + tris(head), style).toBeLessThanOrEqual(1400);
@@ -290,7 +290,7 @@ describe('the figure the game draws', () => {
   it('is one mesh when far, with its hair and its legs in one tint', () => {
     for (const long of [false, true]) {
       const far = bodyGeometry('simple', long);
-      // P11A: the cycle's cap is 200 (measured 182, and 186 with long hair).
+      // The cycle's cap is 200 (measured 182, and 186 with long hair).
       expect(tris(far)).toBeLessThanOrEqual(200);
       const paints = set(far, 'paint');
       expect(paints.has(PAINT.hairFar)).toBe(true);
@@ -335,7 +335,7 @@ describe('the figure the game draws', () => {
       expect(tris(child)).toBe(tris(grown));
       const g = box(grown, RIG.head);
       const c = box(child, RIG.head);
-      // About 1.3 times as tall from the neck (P11A: the head is smaller, a child's stays big on its
+      // About 1.3 times as tall from the neck (the head is smaller, a child's stays big on its
       // body), a little rounder across.
       const neck = RIG_PIVOTS[RIG.head][1];
       expect((c.max[1]! - neck) / (g.max[1]! - neck)).toBeCloseTo(1.3, 2);
@@ -765,7 +765,7 @@ describe('the wardrobe on the new body', () => {
 
   it('puts what is held in a hand at the hand', () => {
     // The right hand at rest, and held up (an umbrella, a lantern on its pole).
-    // P11A: the palm of the hanging right arm: a little outside the shoulder, between the wrist and the fingertips.
+    // The palm of the hanging right arm: a little outside the shoulder, between the wrist and the fingertips.
     expect(HAND_R[0]).toBeCloseTo(-FIGURE.palmX, 5);
     expect(-HAND_R[0]).toBeGreaterThan(-RIG_PIVOTS[RIG.armR][0]);
     expect(HAND_R[1]).toBeGreaterThan(FIGURE.fingertips);
@@ -821,7 +821,7 @@ describe('the wardrobe on the new body', () => {
     // Its band lies over the shoulder, under the chin; its pouch is in front of the chest.
     const b = box(sling);
     expect(b.max[1]!).toBeLessThan(FIGURE.chin);
-    // P11A: the chest is 0.018 deep in front now; the pouch stands out to 0.032.
+    // The chest is 0.018 deep in front now; the pouch stands out to 0.032.
     expect(b.max[2]!).toBeGreaterThan(0.03);
   });
 });
@@ -841,7 +841,7 @@ describe('what a close look found (the notes on the near level)', () => {
   }
 
   it('joins the sole of a shoe to its upper and closes it underneath: no band floats below a foot', () => {
-    // P11A: a shoe turns at the ankle on a group of its own.
+    // A shoe turns at the ankle on a group of its own.
     for (const shoe of [RIG.shoeL, RIG.shoeR]) {
       const foot = faces(bodyGeometry('near')).filter((f) => f.rig === shoe);
       // A welt facing up between the sole's edge and the upper (the upper spreads to it over the
@@ -862,7 +862,7 @@ describe('what a close look found (the notes on the near level)', () => {
     // Overalls' straps go over the shoulders beside the neckerchief; up the chest and down the back
     // they lie on the body too (they were once tubes through the chest and the shoulder blade).
     for (const [kind, top, most] of [
-      // P11B: cut on the figure, the straps lie 0.0017 to 0.0018 off the body (measured along the line
+      // Cut on the figure, the straps lie 0.0017 to 0.0018 off the body (measured along the line
       // from the trunk's middle, which on the shoulder's slope reads a little more).
       ['apron', 1, 0.0034],
       ['overalls', 0.2135, 0.0034],

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { clickTile, counts, DEBUG_QUERY, waitLive } from './helpers';
 
 // Acceptance: a solo valley works with the relay out of reach and survives a reload.
-test('a solo valley works offline and survives a reload', async ({ page }) => {
+test('a solo valley works offline and survives a reload', { tag: '@smoke' }, async ({ page }) => {
   // Act as if the dev server were stopped: nothing under /api answers.
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/${DEBUG_QUERY}`);

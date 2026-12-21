@@ -1,4 +1,4 @@
-// P7J: the County Show (docs/build/cycle-p7j-county-show.md). Every summer, on day 4, a judge from the
+// The County Show (docs/build/cycle-p7j-county-show.md). Every summer, on day 4, a judge from the
 // County walks the village from five in the afternoon, and at nine the results come in: rosettes in
 // eight classes, four for the Ledger, three for the Hearth and Best Village in the County for the two
 // of you. A class is measured by the sim's countOf; one marked `growth` is judged on what the village

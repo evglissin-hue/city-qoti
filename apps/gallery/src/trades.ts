@@ -1,4 +1,4 @@
-// R1E: every trade at every level, and the specialized buildings (?scene=trades). Rows are the
+// Every trade at every level, and the specialized buildings (?scene=trades). Rows are the
 // trades (a workshop, farmstead or shop drawn with its trade's look, as the game's buildings layer
 // does), columns are levels 1, 2 and 3, then level 3's far level; the last row is the four
 // specialized buildings R1E drew, then the Market Hall. Params: `trades` (ids, comma separated; default all), `style`
@@ -58,7 +58,7 @@ export function buildTrades(q: URLSearchParams, material: Material, seed: number
           params: { style, season } as Record<string, string | number | boolean>,
         },
       }));
-    // R1E: the Market Square once Odette's finale roofs it into the Market Hall.
+    // The Market Square once Odette's finale roofs it into the Market Hall.
     const square = content.buildingById.get('market-square');
     if (square)
       cells.push({

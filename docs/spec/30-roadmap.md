@@ -40,12 +40,12 @@ Each iteration (gameplay I0 to I5, with the redesign's R1 to R3 between I3 and I
 
 **As built (C3X)**, with evidence:
 
-- Growth: the autoplayer (`tools/bench/src/autoplay.ts`) plays a sensible Ledger and Hearth; seeds reach 20 to 41 residents by in-game day 18 (three evenings), most 28+, with no lean times, departures or famine (`autoplay.test.ts` holds willow and hazel to 28+). Human players who tend the Hearth side better should beat it; the first playtest will tell.
+- Growth: the autoplayer (`tools/bench/src/autoplay.ts`) plays a sensible Ledger and Hearth; seeds reach 20 to 41 residents by in-game day 18 (three evenings), most 28+, with no lean times, departures or famine (`autoplay.long.test.ts` holds willow and hazel to 28+). Human players who tend the Hearth side better should beat it; the first playtest will tell.
 - Buildings, food and budget: per-building production at full and partial staffing, construction, logistics reservations, outlets, taxes, upkeep, the peddler and lean times are unit tested (`packages/sim/test/ledger`); a three-day run from the standard start keeps food ahead of eating (`tools/bench/src/hamlet.test.ts`).
 - Patterns, wishes and achievements: each of the 8 detectors has positive and negative fixtures, each of the 12 wish templates is generated and granted, each of the 10 achievements unlocks (`packages/sim/test/hearth`).
 - Each lane needs the other: residents' wishes ask for Ledger things (a bakery, fish at the stall, a proper path) and Ledger growth needs residents, who come for charm and leave over unhappiness; the alert feed tells each lens what to look at.
 - Budgets: hamlet tick 0.03 to 0.06 ms, 2,000-resident movement 0.5 ms, charm under 2 ms per chunk, patterns under 3 ms per hour (`npm run bench`); the i1-hamlet golden script hashes the same twice in Node and in a browser worker.
-- Looks: an autoplayed 30-resident hamlet (Thistlecombe, seed willow) at day, close up, dusk and night, under 130 draws and 0.9M triangles on Medium (`docs/build/screenshots/c3x-*.png`, shot with `apps/client/e2e/c3x-shots.mjs`).
+- Looks: an autoplayed 30-resident hamlet (Thistlecombe, seed willow) at day, close up, dusk and night, under 130 draws and 0.9M triangles on Medium (`docs/build/screenshots/c3x-*.png`, in history since P13: `docs/build/screenshots/README.md`).
 
 ## I2 Village
 
@@ -55,7 +55,7 @@ Each iteration (gameplay I0 to I5, with the redesign's R1 to R3 between I3 and I
 
 **As built (C4X)**, with evidence:
 
-- From the standard start the autoplayer claims the Village Charter by itself on day 25 to 37 (five seeds), then grows to 138 to 268 residents by day 90 with no lean days and no departures (`tools/bench/src/autoplay.test.ts`, `npm run tune -w @qoti/bench`, the Village half, which C5.0 made the default run):
+- From the standard start the autoplayer claims the Village Charter by itself on day 25 to 37 (five seeds), then grows to 138 to 268 residents by day 90 with no lean days and no departures (`tools/bench/src/autoplay.long.test.ts`, `npm run tune -w @qoti/bench`, the Village half, which C5.0 made the default run):
 
   | Seed | Village day | Pop / Craftsfolk d60 | Pop / Craftsfolk d90 | Craftsfolk peak | Owed max → d90 (coins) |
   |---|---|---|---|---|---|
@@ -92,15 +92,15 @@ Each iteration (gameplay I0 to I5, with the redesign's R1 to R3 between I3 and I
 **As built (C5X)**, with evidence (part 1 #22 merged and tuned the gameplay wave; part 2 tuned the rest, fixed the dead ends below and shipped; the two-player evening is `docs/playtests/I3.md`):
 
 - [x] **The first winter**: the autoplayer (`npm run tune:summary -w @qoti/bench`, every system on, threat Standard, 72 days) weathers The First Winter first time on all four seeds (willow, hazel, oak, alpha), no household leaves, every winter is eaten through on stored food, and no household is cold in any winter but oak's third (22 on its last day, a cold snap with its sheds short of hands). Unprepared: a household with no firewood is cold, cross and counted, and nothing worse (`packages/sim/test/seasons/warmth.test.ts`, `trials.test.ts`).
-- [x] **Festivals**: one every season on every seed; 3 stars or more in the first Village year on all four; 5 stars on hazel and oak (`tools/bench/src/advisors/festivals.test.ts` holds willow and hazel to it Peaceful); stars follow site, pieces, menu, music and twist (`packages/sim/test/festivals`).
+- [x] **Festivals**: one every season on every seed; 3 stars or more in the first Village year on all four; 5 stars on hazel and oak (`tools/bench/src/advisors/festivals.long.test.ts` holds willow and hazel to it Peaceful); stars follow site, pieces, menu, music and twist (`packages/sim/test/festivals`).
 - [x] **Raids**: every raid telegraphed (band, side, days, signs), 2 to 4 a run, losses 32 to 88 units and recovered with no lean days, some held outright; walls, lanterns and the Watch move the outcome and captives can join (`packages/sim/test/threats`, C5D). Nobody is hurt.
 - [x] **Nature**: 32 species in content; 17 to 22 in the autoplayer's first Village year; the Field Guide is per valley and shows to both seats; bees and songbirds are yield modifiers (`packages/sim/test/nature`).
 - [x] **Weather and events**: flood, drought, early frost, cold snap and the circus forecast on the season card and felt in both lanes (C5A tests, C5F's season card).
 - [x] **Renown, commissions, the River Dock, modules, photo mode, Chronicle pictures**; 6 new patterns and 5 new achievements with detector and unlock tests (C5B, C5C, C5E, C5F).
 - [x] **Each lane needs the other**: festival menus and winter stock share one larder, walls carry charm, festival morale feeds the Watch.
 - [x] **Music and sound**: the hour, the season and the camera (C5G). Every sound is synthesized in the browser or a CC0 recording (VSCO-2 CE), credited in the manifest; the CC0 hosts were blocked in the build container, so most of the score is synthesized, as the owner allowed.
-- [x] **First days guide** for both lanes, hidden by either seat (C5H, `c5h-guide.spec.ts`).
-- [x] **Benches and hashes**: every sim budget met at Village scale (seasons day 0.5 to 0.8 ms, festivals 0.46 ms an outcome, habitats 1.8 ms a day, raids 0.18 ms a tick and 0.85 ms the daily pass; the charm chunk's dense block at night sits at 1.4 to 2.3 ms against 2 ms in this container, the same on `main`); a year of the threat fixture with its raid hashes the same in Node and a browser worker (`determinism.spec.ts`), and two browsers play a year online with all 24 daily hash checks matching and no resyncs, through a drought, an early frost, a cold snap and the frozen river (`c5x-year.spec.ts`, `QOTI_YEAR=1`).
+- [x] **First days guide** for both lanes, hidden by either seat (C5H, `guide.spec.ts`).
+- [x] **Benches and hashes**: every sim budget met at Village scale (seasons day 0.5 to 0.8 ms, festivals 0.46 ms an outcome, habitats 1.8 ms a day, raids 0.18 ms a tick and 0.85 ms the daily pass; the charm chunk's dense block at night sits at 1.4 to 2.3 ms against 2 ms in this container, the same on `main`); a year of the threat fixture with its raid hashes the same in Node and a browser worker (`determinism.spec.ts`), and two browsers play a year online with all 24 daily hash checks matching and no resyncs, through a drought, an early frost, a cold snap and the frozen river (`online-year.spec.ts`, `QOTI_YEAR=1`).
 
 | Seed | Village day | Festivals (stars by season) | Species, first Village year | Raids | Loans at the end (peak) | Lean days | Cold households | Trial |
 |---|---|---|---|---|---|---|---|---|
@@ -132,7 +132,7 @@ Runs alongside the I3 wave's C5B, C5C, C5D, C5F and C5H; C5E waits for V1X.
 - **V1D lean renderer**: one scene pass, a quarter resolution blur chain and one final pass; cached sun shadows; level choice per preset; the still-frame cache (idle frames draw only the moving layers); dynamic resolution judged on moving frames with a cool-down; Ultra; the budgets measured on both laptops.
 - **V1X integration**: merges and tunes; before and after shots of every scene; fps and GPU time from both laptops on each preset, moving and idle; a playtest evening; C5E's brief updated; planning notes for V2 and V3.
 
-**As built (V1X)**: V1A, V1B and V1C merged on V1D (PRs #13, #14 and #16). Before and after shots of every scene are `docs/build/screenshots/v1-before-*.png` and `v1-after-*.png`, with side-by-side sheets (concept, before, after) in `v1x-compare-*.jpg`. Software numbers (`22-quality.md`, As built V1X): the town on Medium moves at 0.58 M triangles (2.66 M before V1) in 122 draws, and with the sim held every rest frame is idle. V1X fixed resting redraws (static layers that invalidated on sim changes that changed nothing), retired the classic chain, and turned the day sun to the concept's height and azimuth so shadows read from the default camera. Left for humans: the laptop perf runs and the playtest evening (`docs/playtests/V1.md`).
+**As built (V1X)**: V1A, V1B and V1C merged on V1D (PRs #13, #14 and #16). Before and after shots of every scene are `docs/build/screenshots/v1-before-*.png` and `v1-after-*.png` (in history since P13), with side-by-side sheets (concept, before, after) in `v1x-compare-*.jpg`. Software numbers (`22-quality.md`, As built V1X): the town on Medium moves at 0.58 M triangles (2.66 M before V1) in 122 draws, and with the sim held every rest frame is idle. V1X fixed resting redraws (static layers that invalidated on sim changes that changed nothing), retired the classic chain, and turned the day sun to the concept's height and azimuth so shadows read from the default camera. Left for humans: the laptop perf runs and the playtest evening (`docs/playtests/V1.md`).
 
 **Acceptance**: the scenes read as the B concept from the default camera and close up, by day, golden hour and night; every budget in `22-quality.md` holds on the weaker laptop on Medium, moving and idle; nothing in the sim changes, and hashes match.
 

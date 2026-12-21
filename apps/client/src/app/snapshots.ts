@@ -1,10 +1,10 @@
-// C5F: Chronicle snapshots and photo mode on the client. When a notable Chronicle entry arrives
+// Chronicle snapshots and photo mode on the client. When a notable Chronicle entry arrives
 // (MirrorChange.snapshots), the lowest connected seat's client takes a small picture with the
-// renderer's `capture` (C5E) and uploads it keyed by the entry's id; the first write wins, so the
+// renderer's `capture` and uploads it keyed by the entry's id; the first write wins, so the
 // entry gets one picture whichever seat sent it. The other seat fetches it a little later. Pictures
-// never enter sim state, and a `.qoti` export leaves them out (I3).
+// never enter sim state, and a `.qoti` export leaves them out.
 //
-// C5X part 2: C5E's renderer has `capture` and `photo`, so C5F's stand-ins (a crop of the canvas as
+// C5E's renderer has `capture` and `photo`, so C5F's stand-ins (a crop of the canvas as
 // drawn, photo mode that only hid the interface) are gone; with no renderer there is no picture.
 import type { ChronicleSnapshot, EntityId } from '@qoti/sim';
 import { snapshotStore, type SnapshotStore } from '../net/images';
@@ -32,7 +32,7 @@ export type SeasonRender = RenderApi & {
 
 /** A thumbnail's size, the Chronicle's column width at 2x. */
 export const SNAPSHOT_SIZE: [number, number] = [320, 200];
-/** V4B: how the Chronicle's snapshots are drawn. */
+/** How the Chronicle's snapshots are drawn. */
 export const SNAPSHOT_STYLE: CaptureStyle = 'ink';
 /** When the other seat looks for the picture, ms after the entry arrives. */
 const FETCH_AFTER = [4000, 15000, 45000];
@@ -73,7 +73,7 @@ export function isPhotographer(s: SnapshotSession): boolean {
 
 async function capture(s: SnapshotSession, snap: ChronicleSnapshot): Promise<Blob | null> {
   const r = s.render as SeasonRender | null;
-  // V4B: new snapshots are drawn in ink and wash, as the books are; old entries keep the plain
+  // New snapshots are drawn in ink and wash, as the books are; old entries keep the plain
   // picture they were stored with.
   return r?.capture
     ? r.capture({ focus: snap.focus, radius: snap.radius, size: SNAPSHOT_SIZE, style: SNAPSHOT_STYLE })

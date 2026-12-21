@@ -1,4 +1,4 @@
-/* --- P12G: a free lot a place calls a trade to, under the Zones overlay -------------------------- */
+/* --- A free lot a place calls a trade to, under the Zones overlay -------------------------- */
 
 .call-layer {
   position: absolute;
@@ -28,9 +28,9 @@ button.call-tag {
   transform: translateX(-50%) rotate(-2deg);
   border: 1.5px solid var(--sage);
   border-radius: 9px;
-  background: #f4efd8;
+  background: var(--straw-96);
   color: var(--ink);
-  box-shadow: 0 2px 5px rgba(60, 40, 20, 0.3);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--tan-18) 30%, transparent);
   cursor: pointer;
   pointer-events: auto;
   opacity: 0.94;

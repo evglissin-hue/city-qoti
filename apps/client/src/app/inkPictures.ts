@@ -1,4 +1,4 @@
-// V4B: the books' pictures (17-presentation.md, Storybook pictures; docs/build/v4-wave-notes.md, The
+// The books' pictures (17-presentation.md, Storybook pictures; docs/build/v4-wave-notes.md, The
 // pictures seam). Where a page's picture should look comes from shared state only (a Chronicle
 // entry's snapshot focus, a Pattern Book page's site, a Town Book page's place, the village's heart
 // for a season card); the picture is the renderer's `capture({ style: 'ink' })` at the slot's size,
@@ -11,7 +11,7 @@
 // `PictureSession`: render, mirror and ui). `{ print: true }` selects print size (1600 x 1200): the
 // storybook's print path asks `pictureFor(ref, { print: true })`, the screen asks with no options.
 //
-// The moment rule (V4X): a Chronicle picture belongs to its entry's place AND moment. An entry's
+// The moment rule: a Chronicle picture belongs to its entry's place AND moment. An entry's
 // stored snapshot (`ui.snapshots`, taken when it was written) is the right picture at any age. A fresh
 // capture shows the valley as it is now, so it is taken only for an entry written today (the same
 // game day as the mirror's tick); an older entry without a stored snapshot gets none, never a wrong one.
@@ -42,7 +42,7 @@ export interface PictureMirror {
   places: ReadonlyMap<string, PlaceView>;
   buildings: ReadonlyMap<unknown, { x: number; z: number }>;
   meta: { startArea: readonly [number, number, number, number] };
-  /** The clock (V4X: today's entries still look as the valley does); absent means no entry is today's. */
+  /** The clock (today's entries still look as the valley does); absent means no entry is today's. */
   tick?: { value: number };
   /** R3C's Town Book, once R3 lands on the Mirror (absent until then). */
   townBook?: { value: { pages: readonly { id: number; place: string }[] } | null | undefined };
@@ -51,7 +51,7 @@ export interface PictureMirror {
 export interface PictureSession {
   render: RenderApi | null;
   mirror: PictureMirror;
-  /** V4X: the Chronicle snapshots this device holds (entry id to an object URL), when it can reach them. */
+  /** The Chronicle snapshots this device holds (entry id to an object URL), when it can reach them. */
   ui?: { snapshots: { value: ReadonlyMap<number, string> } };
 }
 
@@ -114,7 +114,7 @@ export function heartAim(mirror: PictureMirror): PictureAim {
 }
 
 /**
- * V4X: samples a book's picture develops (`capture`'s `samples`): the sun's disc softens the
+ * Samples a book's picture develops (`capture`'s `samples`): the sun's disc softens the
  * shadows and stray marks settle, while the lines stay crisp. A one-off cost per page, drawn while a
  * book is open and the camera rests; the renderer draws none where resting frames do not develop.
  * Chronicle snapshots (`snapshots.ts`) are taken in play and keep the plain pass.

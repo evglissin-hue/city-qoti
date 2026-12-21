@@ -1,4 +1,4 @@
-// P7D: the night watchman (docs/build/cycle-p7d-valley-tune.md). In a Village, from 22:00 to 04:00, a
+// The night watchman (docs/build/cycle-p7d-valley-tune.md). In a Village, from 22:00 to 04:00, a
 // watchman with a lantern walks a seeded round of the main streets near the town hall and calls the
 // hour: "Ten o'clock, and all's well" (on a wet night, all's mostly well). Never in a storm. Pure: his
 // round and his place come from the shared Mirror and the game tick, so both seats see him at the same

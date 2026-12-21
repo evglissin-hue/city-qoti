@@ -30,7 +30,7 @@ import { activeSite } from '../festivalSite';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * C5E: what a festival and the circus put up that is not decor of its own (docs/spec/12-hearth.md,
+ * What a festival and the circus put up that is not decor of its own (docs/spec/12-hearth.md,
  * Festivals): festoon lanterns on posts round the festival's site all through its day (lit at
  * night by the kit material's glow), the menu's goods set out in crates on every festival stall, and
  * the circus tent with its wagons on the Village Green while the circus is in town. Static: it
@@ -110,7 +110,7 @@ function dressSite(
 ): void {
   const rnd = seeded(site.rect[0] * 193 + site.rect[1] * 31 + season);
   const [x0, z0, x1, z1] = site.rect;
-  // P4 (the master's chair): a site with streets and buildings on it is dressed only on its open
+  // The master's chair: a site with streets and buildings on it is dressed only on its open
   // ground. The ring's middle moves to the nearest open tile off the roads, the rings keep to the
   // ground that stays open round it, and the stage takes a free three-by-one spot near the north
   // edge, or a stage the players put up on the site; with neither, the band stands by the ring.
@@ -297,7 +297,7 @@ export function festivalLayer(): RenderLayer {
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i]!;
         const q = pts[(i + 1) % pts.length]!;
-        // P4: posts stand on open ground and their string passes over no roof.
+        // Posts stand on open ground and their string passes over no roof.
         if (!openTile(m, p[0], p[1]) || !openTile(m, q[0], q[1]) || !lineClear(m, p[0], p[1], q[0], q[1]))
           continue;
         const s = new ShapeBuilder();
@@ -316,7 +316,7 @@ export function festivalLayer(): RenderLayer {
         parts.push(s.build());
       }
     }
-    // P4G: the site dressed: the band's stage and instruments, lantern strings fanned from the ring's
+    // The site dressed: the band's stage and instruments, lantern strings fanned from the ring's
     // middle, and the season's centrepiece and trimmings.
     const site = activeSite(m.festival.value, m.tick.value);
     if (site) dressSite(m, site, m.clock.value.season, parts, discs);

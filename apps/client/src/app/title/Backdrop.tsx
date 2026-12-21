@@ -1,12 +1,13 @@
-// P3D: the title's backdrop layer. The painted valley renders at once; the live one (the real renderer,
-// a small town with its folk, smoke and lamps) is started after the first paint with a dynamic import,
-// so Three.js and the sim worker never delay the menu, and fades in over the painted one when its
-// first frame is drawn. No WebGL keeps the painted one. Unmounting disposes everything.
+// The title's backdrop layer. The still (a picture of the grown village from the real renderer) shows
+// at once; the live valley (the renderer itself, a small town with its folk, smoke and lamps) is
+// started after the first paint with a dynamic import, so Three.js and the sim worker never delay the
+// menu, and fades in over the still when its first frame is drawn. No WebGL keeps the still.
+// Unmounting disposes everything.
 // This file must not import the renderer, the worker host or Three.js, statically or otherwise.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { loadSettings } from '../../ui/settings';
 import './backdrop.css';
-import { Painted } from './Painted';
+import { Still } from './Still';
 import {
   backdrop,
   backdropPhase,
@@ -39,7 +40,7 @@ function calmMotion(): boolean {
 /**
  * Whether to start the live valley at all: not without WebGL, and not under automation unless the
  * page asks for it with `?backdrop=live` (as audio waits for `?audio`): the end-to-end specs that only
- * walk the menu keep the painted valley, so a software renderer drawing a town behind them never
+ * walk the menu keep the still, so a software renderer drawing a town behind them never
  * slows their clicks. The P3D backdrop specs, shot scripts and boot numbers opt in.
  */
 export function wantsLive(): boolean {
@@ -52,7 +53,7 @@ const IDLE_MS = 500;
 
 export function TitleBackdrop(props: { light: TitleLight; framing: Framing }) {
   const liveRef = useRef<HTMLDivElement>(null);
-  const [phase, setPhaseState] = useState<BackdropPhase>('painted');
+  const [phase, setPhaseState] = useState<BackdropPhase>('still');
   const framing = useRef(props.framing);
   framing.current = props.framing;
 
@@ -65,7 +66,7 @@ export function TitleBackdrop(props: { light: TitleLight; framing: Framing }) {
       backdropPhase.value = p;
       setPhaseState(p);
     };
-    setPhase('painted');
+    setPhase('still');
     let cancelled = false;
     let handle: { dispose(): void } | null = null;
     let raf = 0;
@@ -99,12 +100,12 @@ export function TitleBackdrop(props: { light: TitleLight; framing: Framing }) {
               if (!cancelled) setPhase('live');
             },
             onFail: () => {
-              if (!cancelled) setPhase('painted');
+              if (!cancelled) setPhase('still');
             },
           });
         },
         () => {
-          if (!cancelled) setPhase('painted');
+          if (!cancelled) setPhase('still');
         },
       );
     };
@@ -144,7 +145,7 @@ export function TitleBackdrop(props: { light: TitleLight; framing: Framing }) {
 
   return (
     <div class="title-backdrop" data-backdrop={phase} data-light={props.light} aria-hidden="true">
-      <Painted light={props.light} />
+      <Still light={props.light} />
       <div class="title-backdrop-live" ref={liveRef} />
     </div>
   );

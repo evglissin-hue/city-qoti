@@ -1,4 +1,4 @@
-/* P7I: the Village projects book and its finish card. Paper and ink through the tokens, so the lamp
+/* The Village projects book and its finish card. Paper and ink through the tokens, so the lamp
    darkens them with the rest. */
 
 .projects .proj-lede {
@@ -48,7 +48,7 @@
 }
 
 .proj-badge {
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   font-variant: small-caps;
   letter-spacing: 0.05em;
   color: var(--ink-soft);
@@ -72,7 +72,7 @@
   align-items: flex-start;
   margin: 0 0 4px;
   color: var(--ink-soft);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 
 .proj-gives svg {
@@ -161,7 +161,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 0.95rem;
+  font-size: var(--text-base);
 }
 
 .proj-hearth p {

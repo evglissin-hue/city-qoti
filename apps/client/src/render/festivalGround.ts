@@ -1,4 +1,4 @@
-// P4 (the master's chair): a festival held in a built-up site (a lantern walk down a street, a green
+// The master's chair: a festival held in a built-up site (a lantern walk down a street, a green
 // with a workshop on it) dresses only its open ground. The stage, the centrepiece, the posts, the
 // lantern strings and the dancers' rings stand where nothing else stands: no building and no water,
 // and for the stage and the centrepiece no road either. Pure reads of the Mirror's tile layers.

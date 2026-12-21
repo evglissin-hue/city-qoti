@@ -1,4 +1,4 @@
-// R1 (R1D): the story arcs' named predicates (docs/spec/11-residents.md, the [R1] note), for goals a
+// The story arcs' named predicates (docs/spec/11-residents.md, the note), for goals a
 // JSON condition cannot say well. Registered in conditions/code.ts, one line each. Pure: reads
 // state, never writes.
 import { type Condition, content, type StoryStep } from '@qoti/content';
@@ -49,7 +49,7 @@ export function seasonDeal(state: WorldState): boolean {
   return state.seasonPlan.deal !== null;
 }
 
-// --- P7H: the clockmaker's and the beekeeper's goals ---------------------------------------------
+// --- The clockmaker's and the beekeeper's goals ---------------------------------------------
 
 /** A `ref` of two ids joined by a colon ('flower:apiary'), or null when it is not one. */
 function pair(ref: string | undefined): [string, string] | null {

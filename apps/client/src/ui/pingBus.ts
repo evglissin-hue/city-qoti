@@ -24,7 +24,7 @@ export function setPingSender(fn: Sender | null): void {
 type NoteAsker = (x: number, z: number) => void;
 let noteAsker: NoteAsker | null = null;
 
-/** P4D: the session registers how a note is pinned (it asks for the words, then sends `note.pin`). */
+/** The session registers how a note is pinned (it asks for the words, then sends `note.pin`). */
 export function setNoteAsker(fn: NoteAsker | null): void {
   noteAsker = fn;
 }

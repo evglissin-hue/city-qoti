@@ -1,4 +1,4 @@
-// P3A (meals): why a household missed breakfast. The owner's first complaint was "lack of food": at
+// Meals: why a household missed breakfast. The owner's first complaint was "lack of food": at
 // Village rank households with savings, in towns with food on the shelves, went without breakfast on
 // 20 to 50 of 70 days. `MealTrace` watches every household through the day (hourly looks), and at
 // 08:00 `classifyHungry` names the cause of each household that missed this morning's meal, from what

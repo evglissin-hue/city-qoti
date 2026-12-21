@@ -1,4 +1,4 @@
-// The minimap (I2, C4F; docs/spec/17-presentation.md, Layout): the valley as a little inked chart
+// The minimap (docs/spec/17-presentation.md, Layout): the valley as a little inked chart
 // in the bottom right corner. Ground, river, roads, zones and buildings from the Mirror's layers,
 // the view as a lantern-lit outline, your partner as a colored dot. Click to glide there.
 import { content } from '@qoti/content';

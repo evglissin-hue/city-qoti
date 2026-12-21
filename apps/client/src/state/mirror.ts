@@ -112,7 +112,6 @@ export interface MirrorChange {
   /** Entities that appeared in this update, as 'building:12' style keys. */
   added: string[];
   full: boolean;
-  // I1 (C3.0)
   residents: boolean;
   households: boolean;
   wishes: boolean;
@@ -121,7 +120,6 @@ export interface MirrorChange {
   granted: { id: number; residentId: number }[];
   /** Notify events in this update (letters, thanks, farewells). */
   notices: { kind: string; text: string; seat?: number; at?: [number, number] }[];
-  // I2 (C4.0)
   /** Lots, plans, requests, innovations or stories changed. */
   village: boolean;
   /** Story letters that arrived in this update. */
@@ -130,7 +128,6 @@ export interface MirrorChange {
   life: { kind: LifeEventKind; residents: EntityId[]; text: string }[];
   /** The rank-up moment, when it happened in this update. */
   rankUp: { rank: RankId; text: string } | null;
-  // I3 (C5.0)
   /** Any I3 signal or map changed (weather, festival, renown, the Watch...). */
   seasons: boolean;
   /** Notable Chronicle entries to photograph (the lowest connected seat captures, C5E and C5F). */
@@ -146,20 +143,20 @@ export interface MirrorChange {
   seasonReport: SeasonReportView | null;
   /** A raid ended in this update. */
   raidResult: RaidResultView | null;
-  // R2 (R2D): the evening round.
+  // The evening round.
   places: boolean;
   gaps: boolean;
   streets: boolean;
   footfall: boolean;
-  /** P12 (P12.0): the watched flags arrived in this update. */
+  /** The watched flags arrived in this update. */
   watched?: boolean;
-  /** P12 (P12F): the bank's shelter arrived in this update. */
+  /** The bank's shelter arrived in this update. */
   shelter?: boolean;
   /** The evening edition, when evening.closed arrived in this update (21:00). */
   evening: EveningView | null;
 }
 
-/** I1 (C3.0): the latest agent frames, for interpolation between turns. */
+/** The latest agent frames, for interpolation between turns. */
 export interface AgentFrames {
   /** Previous and latest frame (stride AGENT_STRIDE) and when each arrived (performance.now()). */
   prev: Float32Array;
@@ -231,7 +228,7 @@ export class Mirror implements MapReader {
   readonly settings = signal<ValleySettings>(defaultSettings());
   /** Bumps whenever entities change, for UI lists. */
   readonly revision = signal(0);
-  // I1 (C3.0): hamlet state, kept from the snapshot and I1 events.
+  // Hamlet state, kept from the snapshot and I1 events.
   readonly residents = new Map<EntityId, ResidentView>();
   readonly households = new Map<EntityId, HouseholdView>();
   readonly wishes = new Map<EntityId, WishView>();
@@ -243,20 +240,20 @@ export class Mirror implements MapReader {
   readonly town = signal<TownView | null>(null);
   /** Bumps whenever residents, households, wishes, patterns or achievements change. */
   readonly hamletRevision = signal(0);
-  // I2 (C4.0): village state, kept from the snapshot and I2 events.
+  // Village state, kept from the snapshot and I2 events.
   readonly market = signal<MarketView | null>(null);
   readonly levers = signal<LeversView | null>(null);
   readonly loans = signal<LoansView | null>(null);
   readonly trade = signal<TradeView | null>(null);
   readonly charter = signal<CharterView | null>(null);
-  // R3 (R3D): tonight's supplies and the Town Book, from the snapshot and their events.
+  // Tonight's supplies and the Town Book, from the snapshot and their events.
   readonly supplies = signal<SuppliesView | null>(null);
   readonly townBook = signal<TownBookView | null>(null);
-  // P7 (P7.0): the Village project under way, the finished ones and the County Show's results.
+  // The Village project under way, the finished ones and the County Show's results.
   readonly project = signal<ProjectView | null>(null);
   readonly projectsDone = signal<FinishedProjectView[]>([]);
   readonly show = signal<ShowResultView[]>([]);
-  /** P9I: picnics and tea parties set out, under way and just over, sorted by id. */
+  /** Picnics and tea parties set out, under way and just over, sorted by id. */
   readonly gatherings = signal<GatheringView[]>([]);
   readonly lots = new Map<EntityId, LotView>();
   readonly innovations = new Map<string, InnovationView>();
@@ -267,7 +264,7 @@ export class Mirror implements MapReader {
   readonly letters = signal<LetterView[]>([]);
   /** Bumps whenever lots, plans, requests, innovations or stories change. */
   readonly villageRevision = signal(0);
-  // I3 (C5.0): seasons and the Watch, kept from the snapshot and I3 events.
+  // Seasons and the Watch, kept from the snapshot and I3 events.
   readonly seasonCard = signal<SeasonCardView | null>(null);
   readonly seasonReport = signal<SeasonReportView | null>(null);
   readonly weather = signal<WeatherView | null>(null);
@@ -285,14 +282,14 @@ export class Mirror implements MapReader {
   readonly raidResult = signal<RaidResultView | null>(null);
   readonly trial = signal<TrialView | null>(null);
   readonly guide = signal<GuideView | null>(null);
-  // R1 (R1.0): the zones-first Ledger's views. A business changing bumps villageRevision.
+  // The zones-first Ledger's views. A business changing bumps villageRevision.
   readonly demand = signal<DemandView | null>(null);
   readonly balances = signal<BalancesView | null>(null);
   /** Every business and specialized building, by id. */
   readonly businesses = new Map<EntityId, BusinessView>();
   /** Bumps whenever commissions, the Field Guide or habitats change. */
   readonly seasonsRevision = signal(0);
-  // R2 (R2D): the evening round, from the snapshot and its events. Panels read these, never the sim.
+  // The evening round, from the snapshot and its events. Panels read these, never the sim.
   /** Every place by id (a string: `seats:12`, `host:40`), from places.updated, replaced whole. */
   readonly places = new Map<PlaceId, PlaceView>();
   readonly placesRevision = signal(0);
@@ -305,13 +302,13 @@ export class Mirror implements MapReader {
   readonly streetsRevision = signal(0);
   /** The two footfall layers, replaced whole on footfall.updated (never patched). */
   readonly footfall = signal<FootfallView | null>(null);
-  /** P12 (P12.0): the watched flags, replaced whole on watched.updated (the Threat overlay's wash). */
+  /** The watched flags, replaced whole on watched.updated (the Threat overlay's wash). */
   readonly watched = signal<WatchedView | null>(null);
-  /** P12 (P12D): the turn-out offered and under way, replaced whole on turnOut.updated (hourly). */
+  /** The turn-out offered and under way, replaced whole on turnOut.updated (hourly). */
   readonly turnOut = signal<TurnOutView | null>(null);
-  /** P12 (P12F): the bank's shelter per chunk (0 to 100), replaced whole on shelter.updated (the Floodplain overlay). */
+  /** The bank's shelter per chunk (0 to 100), replaced whole on shelter.updated (the Floodplain overlay). */
   readonly shelter = signal<ShelterView | null>(null);
-  /** P12 (P12E): the valley's marks, their memorials and anniversaries, replaced whole on marks.updated. */
+  /** The valley's marks, their memorials and anniversaries, replaced whole on marks.updated. */
   readonly marks = signal<MarksView | null>(null);
   private placeTiles: { rev: number; at: Map<number, PlaceId>; members: Map<EntityId, PlaceId> } | null =
     null;
@@ -446,7 +443,7 @@ export class Mirror implements MapReader {
     this.emit(emptyChange(true));
   }
 
-  /** I1: a new agent frame from the worker. `now` is performance.now() on arrival. */
+  /** A new agent frame from the worker. `now` is performance.now() on arrival. */
   applyAgents(t: number, data: Float32Array, now: number): void {
     this.agents = { prev: this.agents.latest, prevAt: this.agents.latestAt, latest: data, latestAt: now, t };
   }
@@ -592,7 +589,6 @@ export class Mirror implements MapReader {
           break;
         case 'tiles.changed':
           break;
-        // I2 (C4.0)
         case 'market.updated':
           this.market.value = e.m;
           break;
@@ -614,7 +610,6 @@ export class Mirror implements MapReader {
         case 'townBook.updated':
           this.townBook.value = e.t;
           break;
-        // P7 (P7.0)
         case 'project.updated':
           this.project.value = e.p;
           break;
@@ -670,14 +665,13 @@ export class Mirror implements MapReader {
           change.village = true;
           break;
         case 'story.updated':
-          // P7H: a part of the open step was done; the Letters panel's ticks follow.
+          // A part of the open step was done; the Letters panel's ticks follow.
           this.stories.set(e.s.arc, e.s);
           change.village = true;
           break;
         case 'life.event':
           change.life.push({ kind: e.kind, residents: e.residents, text: e.text });
           break;
-        // I3 (C5.0)
         case 'season.started':
           this.seasonCard.value = e.c;
           this.weather.value = e.c.weather;
@@ -783,7 +777,6 @@ export class Mirror implements MapReader {
           this.guide.value = e.g;
           change.seasons = true;
           break;
-        // R1 (R1.0)
         case 'demand.updated':
           this.demand.value = e.d;
           break;
@@ -794,7 +787,6 @@ export class Mirror implements MapReader {
           this.businesses.set(e.b.id, e.b);
           change.village = true;
           break;
-        // R2 (R2D)
         case 'places.updated':
           this.setPlaces(e.p);
           change.places = true;
@@ -844,27 +836,27 @@ export class Mirror implements MapReader {
     return change;
   }
 
-  /** R2: replaces every place (places.updated carries the whole list). */
+  /** Replaces every place (places.updated carries the whole list). */
   setPlaces(view: PlacesView): void {
     this.places.clear();
     for (const p of view.places) this.places.set(p.id, p);
     this.placesRevision.value++;
   }
 
-  /** R2: replaces every street (streets.updated carries the whole list). */
+  /** Replaces every street (streets.updated carries the whole list). */
   setStreets(list: readonly StreetView[]): void {
     this.streets.clear();
     for (const st of list) this.streets.set(st.id, st);
     this.streetsRevision.value++;
   }
 
-  /** R2: the place covering a tile (tile index z * size + x), if any. Indexed until places change. */
+  /** The place covering a tile (tile index z * size + x), if any. Indexed until places change. */
   placeAt(tile: number): PlaceView | undefined {
     const id = this.placeIndex().at.get(tile);
     return id === undefined ? undefined : this.places.get(id);
   }
 
-  /** R2: the place a decor piece or building belongs to (a bench in a sitting spot, a tavern host). */
+  /** The place a decor piece or building belongs to (a bench in a sitting spot, a tavern host). */
   placeOf(member: EntityId): PlaceView | undefined {
     const id = this.placeIndex().members.get(member);
     return id === undefined ? undefined : this.places.get(id);
@@ -886,7 +878,7 @@ export class Mirror implements MapReader {
     return this.placeTiles;
   }
 
-  /** R2: the named street whose run holds a tile (tile index), if any. */
+  /** The named street whose run holds a tile (tile index), if any. */
   streetAt(tile: number): StreetView | undefined {
     const rev = this.streetsRevision.peek();
     if (this.streetTiles?.rev !== rev) {
@@ -901,7 +893,7 @@ export class Mirror implements MapReader {
     return id === undefined ? undefined : this.streets.get(id);
   }
 
-  /** R2: true when a road tile is marked for evening strolling (Flags.evening in the flags layer). */
+  /** True when a road tile is marked for evening strolling (Flags.evening in the flags layer). */
   eveningStreet(x: number, z: number): boolean {
     return (this.read('flags', x, z) & Flags.evening) !== 0;
   }
@@ -955,7 +947,7 @@ export class Mirror implements MapReader {
   fertility(x: number, z: number): number {
     return this.read('fertility', x, z);
   }
-  /** I1: charm 0..100 on a tile (or one of its categories). */
+  /** Charm 0..100 on a tile (or one of its categories). */
   charm(x: number, z: number, layer: LayerName = 'charm'): number {
     return this.read(layer, x, z);
   }
@@ -1054,17 +1046,17 @@ export class Mirror implements MapReader {
     return this.grid.near(fx, fz, radius);
   }
 
-  /** MapReader (R1B): the tile where the valley's road comes in. */
+  /** MapReader: the tile where the valley's road comes in. */
   get valleyGate(): readonly [number, number] {
     return this.meta.valleyGate;
   }
 
-  /** MapReader (R1B): bumps when any layer patch lands (roads included). */
+  /** MapReader: bumps when any layer patch lands (roads included). */
   get roadVersion(): number {
     return this.layerRevision;
   }
 
-  /** MapReader (R1B): the def of the building on the tile, for a windmill's clearance. */
+  /** MapReader: the def of the building on the tile, for a windmill's clearance. */
   occupantDef(x: number, z: number): string | undefined {
     const id = this.occupant(x, z);
     return id ? this.buildings.get(id)?.def : undefined;

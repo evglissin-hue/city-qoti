@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P12A: the raid's words for spots that hold (raidWords.ts), on the bar and on the result card.
+// The raid's words for spots that hold (raidWords.ts), on the bar and on the result card.
 import type { RaidHeldView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';

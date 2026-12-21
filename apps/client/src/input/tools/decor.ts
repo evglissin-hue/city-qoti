@@ -80,7 +80,7 @@ export function decorTool(ctx: ToolContext): Tool {
     if (!def || !dragFrom || !dragTo) return null;
     const pieces = composedRun(ctx.mirror, def, dragFrom, dragTo);
     const cost: RejectReason | null = pieces.length === 0 ? 'OCCUPIED' : blockedFor(def.id, pieces.length);
-    // P12G: a run of a trade's piece (candle stands) wants the trade's good for every one.
+    // A run of a trade's piece (candle stands) wants the trade's good for every one.
     const short = cost ? null : tradePieceShort(ctx.mirror, def, pieces.length);
     const blocked: RejectReason | null = cost ?? (short ? 'CANNOT_AFFORD' : null);
     const room = ctx.mirror.decor.size + pieces.length > DECOR_CAP ? 'TOO_MANY' : null;
@@ -108,7 +108,7 @@ export function decorTool(ctx: ToolContext): Tool {
     }
     const at = rotationAt(def, tile.fx, tile.fz);
     const blocked = blockedFor(def.id, 1);
-    // P12G: a trade's piece wants its trade's good in the stores, and says so plainly.
+    // A trade's piece wants its trade's good in the stores, and says so plainly.
     const short = blocked ? null : tradePieceShort(ctx.mirror, def);
     const check: Placement = blocked
       ? { ok: false, reason: blocked }
@@ -119,7 +119,7 @@ export function decorTool(ctx: ToolContext): Tool {
           : decorPlacement(def, tile.fx, tile.fz, at);
     const why = check.ok ? null : (short ?? rejectText(check.reason));
     ctx.render.setGhost({ kind: 'decor', def: def.id, fx: tile.fx, fz: tile.fz, rot: at, valid: check.ok });
-    // P12E: a memorial piece says whether it would stand for its mark here.
+    // A memorial piece says whether it would stand for its mark here.
     cursorHint(check.ok ? memorialHint(ctx.mirror, def.id, tile.fx, tile.fz) : why, cx, cy);
     return { def, fx: tile.fx, fz: tile.fz, rot: at, check, why };
   }

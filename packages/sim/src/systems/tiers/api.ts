@@ -1,5 +1,5 @@
 // Population tiers (docs/spec/13-ledger.md, Population tiers; C4C). Tiers read amount and variety
-// (R1A); no tier names a single good. What a household needs to move
+// ; no tier names a single good. What a household needs to move
 // up (the next tier's basket within reach, its services, charm and savings, and a home that can
 // grow), what keeps it there, and the home upgrade itself: materials by porter into rt.upgrade, then
 // the def swaps in place. Shared by the tiers system, logistics (deliveries) and the inspector.
@@ -366,7 +366,7 @@ export function jobFits(residentTier: TierId, def: BuildingDef | undefined): boo
 }
 
 /**
- * Goods the Village is short of for its tiers (C4C), so the residents' hiring puts hands on them
+ * Goods the Village is short of for its tiers, so the residents' hiring puts hands on them
  * first (systems/residents/jobs.ts): each Craftsfolk basket group with less than a day of it on
  * the shelves for the whole town, the upgrade goods while homes wait to upgrade, and the raw goods
  * their makers take (wool for the weaver). Empty until the valley unlocks Craftsfolk, so a Hamlet
@@ -379,7 +379,7 @@ export function tierShortages(state: WorldState, stock: readonly number[]): stri
   const out = new Set<string>();
   const pop = state.residents.length;
   const homes = state.households.length;
-  // R3B: a master's good the town does not have is nobody's shortage (no hand could make it).
+  // A master's good the town does not have is nobody's shortage (no hand could make it).
   const inTown = masterGoodsInTown(state, stock);
   for (const group of basketGroups(basket)) {
     if (group.id === 'food' || group.perDay <= 0) continue;
@@ -392,7 +392,7 @@ export function tierShortages(state: WorldState, stock: readonly number[]): stri
       if (!isMasterGood(g) || inTown[g]) out.add(id);
     }
   }
-  // R1: what homes waiting to upgrade take, from content (brick and timber for a townhouse).
+  // What homes waiting to upgrade take, from content (brick and timber for a townhouse).
   for (const b of state.buildings) {
     if (!upgradeDue(b)) continue;
     for (const [id] of content.buildingById.get(b.def)?.upgradesTo?.goods ?? []) out.add(id);

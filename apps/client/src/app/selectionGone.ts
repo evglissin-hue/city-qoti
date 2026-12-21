@@ -1,4 +1,4 @@
-// P4D: a selection whose subject has left the Mirror is dropped, so a card cannot come back on its
+// A selection whose subject has left the Mirror is dropped, so a card cannot come back on its
 // own when something of the same id forms again (an ice place, a festival site, a porch).
 import type { Selection } from '../input/context';
 import type { Mirror } from '../state/mirror';

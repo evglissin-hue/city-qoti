@@ -1,4 +1,4 @@
-// The gathering's schedule override (P9I; the schedule hook, priority 30). While a picnic or a tea
+// The gathering's schedule override (the schedule hook, priority 30). While a picnic or a tea
 // party runs, each guest walks to the tile under their seat and stays until it ends (finishing a
 // shopping trip first); then the day table takes them on. It sits under the project's work day (35),
 // the barn dance (38), Watch duty (40), the festival (50) and the bell and storms, so a festival

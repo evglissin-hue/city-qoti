@@ -1,0 +1,67 @@
+/* Building and resident inspectors */
+
+.lot-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.zone-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1.2px solid var(--ink-line);
+  background: var(--zone);
+}
+
+.fact-icon {
+  margin-right: 3px;
+  color: var(--rose);
+}
+
+.family-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: var(--text-md);
+}
+
+.family-lines li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.family-lines .glyph {
+  flex: none;
+  margin-top: 2px;
+  color: var(--rose);
+}
+
+.story-thread {
+  margin: 10px 0 2px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--red-43) 35%, transparent);
+  background: linear-gradient(170deg, var(--umber-98), var(--tan-97));
+}
+
+.story-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.story-step .story-pips {
+  margin: 0 0 0 auto;
+}
+
+.story-thread .story-hint {
+  margin: 5px 0;
+}

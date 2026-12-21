@@ -1,4 +1,4 @@
-// R1 (R1C): the season plan's words on the season card.
+// The season plan's words on the season card.
 import { describe, expect, it } from 'vitest';
 import { buildFirstChoices, clampDays, dealWords } from './SeasonPlan';
 

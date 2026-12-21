@@ -1,4 +1,4 @@
-// What an advisor is (C5.0). An advisor minds one area of the town (homes and food, money, the
+// What an advisor is. An advisor minds one area of the town (homes and food, money, the
 // Village chains, wishes and decor, a season's needs) and proposes wants to the planner; it never
 // keeps its own build queue, labor count or money reserve. The planner visits the advisors in play
 // at 09:00 and 15:00 in `slot` order, like one person dropping in twice a day.
@@ -17,31 +17,31 @@ export interface AutoplayOptions {
   hearth?: boolean;
   /** Tuning: on this morning the County grants Village rank whether or not the Charter is done. */
   villageDay?: number;
-  /** R1F lanes test: from this day on the Hearth lane sends nothing. */
+  /** Lanes test: from this day on the Hearth lane sends nothing. */
   hearthOffFrom?: number;
-  /** R1F lanes test: from this day on the Ledger lane sends nothing. */
+  /** Lanes test: from this day on the Ledger lane sends nothing. */
   ledgerOffFrom?: number;
-  /** From this day on the players only watch (C4B: does growth stop when demand does?). */
+  /** From this day on the players only watch (does growth stop when demand does?). */
   handsOff?: number;
   /**
    * Until C4C's Trading Post was in content: from Village rank the storehouses doubled as one
    * (the 'trading-post' tag is lent to their def for the run). A no-op now the post is in content.
    */
   standInPost?: boolean;
-  /** C4D: the two players also work together at 15:00 (requests, plans, the Charter). */
+  /** The two players also work together at 15:00 (requests, plans, the Charter). */
   together?: boolean;
-  /** P7H: both seats also read the story characters' letters and do their parts (`storyfolk.ts`; the audit's runs). */
+  /** Both seats also read the story characters' letters and do their parts (`storyfolk.ts`; the audit's runs). */
   storyfolk?: boolean;
-  /** C5D: the threat dial for the run (default Peaceful, as a new valley's): raids and the Watch play when on. */
+  /** The threat dial for the run (default Peaceful, as a new valley's): raids and the Watch play when on. */
   threat?: ValleySettings['threat'];
-  /** R1X: record every turn the players send, and start from createValley plus a seat join alone (golden year). */
+  /** Record every turn the players send, and start from createValley plus a seat join alone (golden year). */
   record?: Turn[];
-  /** C4C: play the Village chains, services and tiers (and claim the Charter when ready). */
+  /** Play the Village chains, services and tiers (and claim the Charter when ready). */
   village?: boolean;
-  /** P12H: found the valley with this lean (TUNE_LEAN for `npm run tune`); absent, no lean. */
+  /** Found the valley with this lean (TUNE_LEAN for `npm run tune`); absent, no lean. */
   lean?: ValleySettings['lean'];
   /**
-   * P3A: play as a newcomer pair, not the tuned player (`newcomer.ts`): workplaces before homes,
+   * Play as a newcomer pair, not the tuned player (`newcomer.ts`): workplaces before homes,
    * zoning late and in lumps, no places for the first evenings, several sites at once, no labor sums.
    */
   newcomer?: boolean;
@@ -65,12 +65,12 @@ export interface Advisor {
 
 export interface AdvisorDef {
   id: string;
-  /** R1F: whose work it is, for the lanes test (a `both` advisor's commands count by the seat that sends them). */
+  /** Whose work it is, for the lanes test (a `both` advisor's commands count by the seat that sends them). */
   lane: Lane;
   /** Visit order (lower first). The I2 order: village 10, then the Ledger (street, charter, money, hamlet), the Hearth, together. */
   slot: number;
   /** Whether it plays this run: the system it minds exists (in content or state) and the options allow it. */
   plays(opts: AutoplayOptions, w: WorldState): boolean;
-  /** C5B: `opts` is passed too (an advisor may play part of its area only in some runs). */
+  /** `opts` is passed too (an advisor may play part of its area only in some runs). */
   create(p: Planner, opts?: AutoplayOptions): Advisor;
 }

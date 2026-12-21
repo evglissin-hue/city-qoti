@@ -1,4 +1,4 @@
-// P11G: the dogs and the wolf, remade on a dog's skeleton (moved here from kits/animals.ts, which keeps
+// The dogs and the wolf, remade on a dog's skeleton (moved here from kits/animals.ts, which keeps
 // the farm animals and the shared helpers at its top).
 //
 // Every canine is the same build with its breed's measures: a barrel with a deep chest and a tucked
@@ -48,7 +48,7 @@ export function join(parts: BufferGeometry[]): BufferGeometry {
 }
 
 /**
- * P5E: a dog's parts. P11G: jointed legs (`quad`), the ears as their own part up close, and the
+ * A dog's parts. Jointed legs (`quad`), the ears as their own part up close, and the
  * old one-piece `leg` kept as the far-off whole leg.
  */
 export interface DogArt extends AnimalArt {
@@ -57,7 +57,7 @@ export interface DogArt extends AnimalArt {
   tailRoot: V3;
   /** Its breed (0 terrier, 1 collie, 2 spaniel, 3 hound; 4 the wolf). */
   breed: number;
-  /** P11G: the ears at the near make, turned about `earRoot` (on the head); null at the far make, where the head has them. */
+  /** The ears at the near make, turned about `earRoot` (on the head); null at the far make, where the head has them. */
   ears: BufferGeometry | null;
   earRoot: V3;
   quad: { legs: QuadLegs; limbs: QuadLimbs };
@@ -215,7 +215,7 @@ const BREEDS: Breed[] = [
 
 const WOLF = 4;
 
-/** P5E: how many dog looks there are (breeds times coats). */
+/** How many dog looks there are (breeds times coats). */
 export const DOG_VARIANTS = 8;
 
 const NOSE = 0x231c18;
@@ -886,7 +886,7 @@ function canine(breed: number, coat: number, level: AnimalLevel): DogArt {
 }
 
 /**
- * P11G round two: the scale each breed is drawn at beside the folk (a grown villager stands 0.46
+ * The scale each breed is drawn at beside the folk (a grown villager stands 0.46
  * tiles), so at the withers a terrier stands 0.10, a spaniel 0.12, a collie 0.155, a hound 0.16.
  */
 const BREED_SCALE = [1, 1.17, 1, 1.08];
@@ -901,7 +901,7 @@ export function dogScale(variant: number): number {
 
 const dogs = new Map<string, DogArt>();
 
-/** P5E: a dog's parts in one of its looks (0 to DOG_VARIANTS - 1) at a level (P6G), cached. */
+/** A dog's parts in one of its looks (0 to DOG_VARIANTS - 1) at a level, cached. */
 export function dogArt(variant: number, level: AnimalLevel = 'far'): DogArt {
   const v = ((Math.floor(variant) % DOG_VARIANTS) + DOG_VARIANTS) % DOG_VARIANTS;
   const key = `${v}:${level}`;
@@ -913,10 +913,10 @@ export function dogArt(variant: number, level: AnimalLevel = 'far'): DogArt {
   return a;
 }
 
-/** P11G: the number of wolf coats. */
+/** The number of wolf coats. */
 export const WOLF_VARIANTS = 3;
 
-/** P11G: a wolf's parts (the dog's skeleton, leaner and longer in the leg), cached. */
+/** A wolf's parts (the dog's skeleton, leaner and longer in the leg), cached. */
 export function wolfArt(variant: number, level: AnimalLevel = 'far'): DogArt {
   const v = ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS;
   const key = `wolf${v}:${level}`;
@@ -928,7 +928,7 @@ export function wolfArt(variant: number, level: AnimalLevel = 'far'): DogArt {
   return a;
 }
 
-/** P11G: a posed dog's matrices: the legs' (as any jointed animal's), the body, the head, the ears and the tail. */
+/** A posed dog's matrices: the legs' (as any jointed animal's), the body, the head, the ears and the tail. */
 export interface DogMatrices extends QuadMatrices {
   ears: Matrix4;
   tail: Matrix4;
@@ -943,7 +943,7 @@ const mA = new Matrix4();
 const mB = new Matrix4();
 
 /**
- * P11G: writes a dog's matrices from a pose (dogMotion.ts) and a look on top of `base` (its place on
+ * Writes a dog's matrices from a pose (dogMotion.ts) and a look on top of `base` (its place on
  * the ground, facing its heading): the hips swung about the shoulders, the legs, the head about the
  * neck, the ears about their roots and the tail about its root.
  */
@@ -993,14 +993,14 @@ function merged(a: DogArt, pose: QuadPose, look: DogLook, legs = true): BufferGe
   return g;
 }
 
-/** P6G: a dog standing still, all its parts in one geometry (the gallery and portraits). */
+/** A dog standing still, all its parts in one geometry (the gallery and portraits). */
 export function standingDog(variant: number, level: AnimalLevel = 'far'): BufferGeometry {
   const a = dogArt(variant, level);
   return merged(a, dogRest(a.quad.legs, 'stand'), newDogLook());
 }
 
 /**
- * C5E: a wolf from the forest's edge, standing, in one geometry. P11G: the wolf on the dog's skeleton
+ * A wolf from the forest's edge, standing, in one geometry. The wolf on the dog's skeleton
  * (the agents layer lopes it with its parts: `wolfArt`, and `wolfBody` for the body, head and tail in one).
  */
 export function wolfGeometry(variant = 0): BufferGeometry {
@@ -1010,7 +1010,7 @@ export function wolfGeometry(variant = 0): BufferGeometry {
 
 const wolfBodies = new Map<number, BufferGeometry>();
 
-/** P11G: a wolf's body with its head and tail in place (one piece; the legs are posed on their own). */
+/** A wolf's body with its head and tail in place (one piece; the legs are posed on their own). */
 export function wolfBody(variant: number): BufferGeometry {
   const v = ((Math.floor(variant) % WOLF_VARIANTS) + WOLF_VARIANTS) % WOLF_VARIANTS;
   let g = wolfBodies.get(v);

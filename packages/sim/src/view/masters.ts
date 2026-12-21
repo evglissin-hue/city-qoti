@@ -1,4 +1,4 @@
-// Masters' views (R3.0; R3B writes the bodies): what the resident and building inspectors and the
+// Masters' views (R3B writes the bodies): what the resident and building inspectors and the
 // Businesses book say about masters and apprentices (docs/spec/19-evenings.md, Masters). Wired into
 // residentDetail, buildingDetail and businessView already, so R3B changes only this file. Pure.
 import { content } from '@qoti/content';

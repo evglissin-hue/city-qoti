@@ -1,6 +1,6 @@
 import type { FestivalTwistDef } from './types';
 
-// R3C: a custom is a habit the town fell into (townBook.ts), and a festival held where the town keeps
+// A custom is a habit the town fell into (townBook.ts), and a festival held where the town keeps
 // that habit can lean on it (docs/spec/19-evenings.md, The Town Book). One twist per custom, offered
 // once the custom's page is found. None has a goal: the twist holds when the festival's ground covers
 // the place where the custom lives (systems/festivals/score.ts). Ids are stored in saves and never
@@ -99,7 +99,7 @@ export const customWinterFires: FestivalTwistDef = {
   custom: 'winter-fires',
 };
 
-// P12E: an anniversary is a habit too, of the remembering kind. Offered once its page is found; it
+// An anniversary is a habit too, of the remembering kind. Offered once its page is found; it
 // holds when the festival's ground covers the mark's memorial.
 
 export const anniversaryGateNight: FestivalTwistDef = {

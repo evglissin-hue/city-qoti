@@ -1,11 +1,11 @@
-// The defenses system (C5D), every tick while a raid runs (returning at once otherwise):
+// The defenses system, every tick while a raid runs (returning at once otherwise):
 // - the bell shuts every gate (they open again when the raid ends);
 // - a raider stopped by a wall piece or a shut gate hits it, BREAK_PER_TICK hit points a tick, and
 //   a piece at 0 is breached (raiders walk through; masons mend it, systems/watch);
 // - crewed towers lower the morale of raiders within range (rate x crew x training);
 // - raiders in lantern light lose heart (double with every lantern lit, double again on a Lantern
 //   Walk);
-// - P12A: raiders on holding ground lose heart at the lantern's rate for each neighbor holding it, on
+// - Raiders on holding ground lose heart at the lantern's rate for each neighbor holding it, on
 //   top of any light;
 // - traps spring once: a pit costs a raider 3 morale and a long climb out, a net catches them.
 // docs/spec/14-challenge.md, Defenses and Raid resolution.
@@ -28,7 +28,7 @@ export const TOWER = 12;
 /** Lantern light: units a tick for a raider on a lit tile (x2 all lit, x2 on a Lantern Walk). */
 export const LANTERN = 4;
 /**
- * P12A: units a tick for a raider on holding ground, for each neighbor holding that spot (six folk:
+ * Units a tick for a raider on holding ground, for each neighbor holding that spot (six folk:
  * 24 a tick, about a two-crew tower on that small ground) _(tune)_.
  */
 export const HELD_DRAIN = LANTERN;
@@ -85,7 +85,7 @@ export function defenseTick(state: WorldState, ctx: TickCtx): void {
     }
   }
   // Lantern light (recomputed when the decor or the night's lit set changes; cheap to keep for a tick).
-  // R3.0: the key holds the night settled (supplies), so a cache from an earlier night's raid is never
+  // The key holds the night settled (supplies), so a cache from an earlier night's raid is never
   // read on a later one, and a seat joining mid-raid reads what its partner reads.
   const nd = state.decor.length;
   const sup = state.supplies;

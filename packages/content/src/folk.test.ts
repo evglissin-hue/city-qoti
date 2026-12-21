@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as everything from './index';
 import { content } from './index';
 
-// P9 (owner, 2026-12-09): the villagers are people, seven kinds of folk. This is the class check
+// Owner, 2026-12-09: the villagers are people, seven kinds of folk. This is the class check
 // for the whole of the content: no player-facing string (bios, given names, wishes, letters,
 // stories, lives, the Chronicle's templates, the Town Book, the guide, festivals, ...) may call a
 // villager an animal. It walks every string reachable from the package's exports and looks for the old

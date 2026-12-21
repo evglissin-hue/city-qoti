@@ -9,7 +9,7 @@
 //
 // A deal the season plan took (`seasonPlan.deal`, one of this season's `carrier.offers`) replaces the
 // cart's percent for its neighbor and family on its side. Renown's `trade` effect improves every
-// price. P12I: a good asked for by name sells at the neighbor's full price, as a specialty does.
+// price. A good asked for by name sells at the neighbor's full price, as a specialty does.
 // Each unit moves the neighbor's price (nudge), so a flood of timber cheapens timber; the
 // trade log keeps the last TRADE_LOG_MAX deals.
 import { specialtyGood } from '../townbook/api';
@@ -23,7 +23,7 @@ import { renownEffect } from '../renown/api';
 import { neighborTrades } from './sellers';
 import { askedFor } from './standing';
 
-// R3A: kept in a light module of their own (the supplies' gap checks read them from the place
+// Kept in a light module of their own (the supplies' gap checks read them from the place
 // pass's import graph, which must not pull in the views); re-exported here for their old readers.
 export { neighborTrades, someoneSells } from './sellers';
 
@@ -95,7 +95,7 @@ export function cartPercent(
   if (deal && deal.neighbor === neighbor && deal.side === (selling ? 'sell' : 'buy')) {
     if (deal.family === familyOf(good)) percent = deal.percent;
   }
-  // R3.0: a specialty sells to neighbors at their full price (R3C's specialtyGood); P12I widens it to
+  // A specialty sells to neighbors at their full price (R3C's specialtyGood); P12I widens it to
   // a good asked for by name (its standing at ASKED_FOR: standing.ts). Never below a deal's percent.
   if (selling && percent < 100 && (specialtyGood(state, good) || askedFor(state, good))) return 100;
   return percent;

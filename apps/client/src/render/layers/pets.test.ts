@@ -1,4 +1,4 @@
-// P5E: dogs (render/layers/pets.ts). A household keeps a dog by its seed, so both players see the
+// Dogs (render/layers/pets.ts). A household keeps a dog by its seed, so both players see the
 // same dogs; at home it keeps to open ground by its door (indoors in the rain); out, it trots at
 // the side of whoever of its family is out near it.
 import { DOG_VARIANTS, dogArt, dogScale } from '@qoti/art';
@@ -65,7 +65,7 @@ describe('dogs', () => {
       expect(a.hips).toHaveLength(4);
       a.body.computeBoundingBox();
       const b = a.body.boundingBox!;
-      // P11G round two: at the withers, drawn at its breed's scale beside a villager of 0.46
+      // At the withers, drawn at its breed's scale beside a villager of 0.46
       // tiles, a terrier 0.100, a spaniel 0.120, a collie 0.154, a hound 0.160 (measured).
       const k = dogScale(v);
       const withers = b.max.y * k;

@@ -1,4 +1,4 @@
-// Follow the thread's view (R3D): one sentence of where a thing came from and where it goes, across
+// Follow the thread's view: one sentence of where a thing came from and where it goes, across
 // both lanes, its names a click opens, and the route's tiles for the highlight while it is open
 // (docs/spec/17-presentation.md, Follow the thread). Read from the thread counts (state.threads), the
 // buildings, the places and the names; never from what moves between ticks. Pure: it builds nothing

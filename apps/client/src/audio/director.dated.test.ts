@@ -3,7 +3,7 @@ import { chooseRecordedPiece, type MusicContext } from './director';
 import { seededRand } from './rng';
 import type { Track } from './tracks';
 
-// P7D: a dated piece (the first snow's harp miniature) plays only on its day, as that phase's first piece.
+// A dated piece (the first snow's harp miniature) plays only on its day, as that phase's first piece.
 const piece = (id: string, over: Partial<Track> = {}): Track => ({
   id,
   kind: 'piece',

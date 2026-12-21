@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// P4A: the schematic cards. A card reads as shapes, but every string the old card showed is still
+// The schematic cards. A card reads as shapes, but every string the old card showed is still
 // reachable: in its text, in a tooltip (always in the DOM, shown on hover or focus) or in its fold.
 import { content } from '@qoti/content';
 import type { BuildingView } from '@qoti/sim';

@@ -1,4 +1,4 @@
-// R1C: the Purse book. The treasury and the budget, wages and taxes (and the town's rhythm), and
+// The Purse book. The treasury and the budget, wages and taxes (and the town's rhythm), and
 // the County Bank's loans with the carrier's County tab. It replaces the Reports budget tab and the
 // Policies book. The price cap and subsidy on Food and Fuel live in the good card (GoodCard.tsx).
 import { content } from '@qoti/content';
@@ -398,7 +398,7 @@ function LoanList({ session, loans, treasury }: { session: Session; loans: Loans
 
 const DAY_WORD = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 
-/** I3 (C5F): market day (one day a season the stalls fill and charge a small fee) and quiet hours. */
+/** Market day (one day a season the stalls fill and charge a small fee) and quiet hours. */
 export function TownRhythm({ session }: { session: Session }) {
   const levers = session.mirror.levers.value;
   if (!levers || !rankAtLeast(session.mirror.town.value?.rank, 'village')) return null;

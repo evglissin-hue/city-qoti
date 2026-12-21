@@ -1,4 +1,4 @@
-// R2 (R2.0): the evening round's saved slices, empty, and the helpers every R2 track shares for place
+// The evening round's saved slices, empty, and the helpers every R2 track shares for place
 // ids and names (docs/spec/19-evenings.md, Data and budgets). Shapes are fixed here; bug fixes by
 // anyone, listed in the PR.
 import { content } from '@qoti/content';

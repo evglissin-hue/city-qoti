@@ -1,4 +1,4 @@
-// P5D: the air over the valley, the weather's and the hour's moments: a rain day's shower that ends
+// The air over the valley, the weather's and the hour's moments: a rain day's shower that ends
 // in the afternoon (broken cloud, wet ground, mist and, now and then, a rainbow), cloud shadows on a
 // part-cloudy day, mist at dawn, after rain and on autumn evenings, and light shafts at the golden
 // hour. Pure functions of what both laptops share (the weather kind, the day, the hour), so both

@@ -1,4 +1,4 @@
-// R3X: the master's sign kit and the two pieces masters bring (carved stone, ornamental tree).
+// The master's sign kit and the two pieces masters bring (carved stone, ornamental tree).
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { SIGN_SCALE, SIGN_SIZE } from './facade';

@@ -1,4 +1,4 @@
-// C5C: the six habitats, each with a fixture that builds it and one that does not, and the 02:00 pass
+// The six habitats, each with a fixture that builds it and one that does not, and the 02:00 pass
 // recomputing only the changed chunks and today's rolling sixth.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -54,7 +54,7 @@ const BUILD: Record<string, (s: WorldState) => void> = {
   },
   garden: (s) => {
     for (let k = 0; k < 4; k++) addDecorAt(s, 'low-wall', EX + 2.5 + k, EZ + 12.5);
-    // R1: the herb garden is gone; the herbalist keeps hers out the back (tag 'garden').
+    // The herb garden is gone; the herbalist keeps hers out the back (tag 'garden').
     placeFree(s, 'herbalist', EX + 8, EZ + 10);
   },
 };

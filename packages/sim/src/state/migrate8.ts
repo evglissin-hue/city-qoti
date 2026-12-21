@@ -1,4 +1,4 @@
-// Save version 7 to 8 (R2.0, the evening round; docs/spec/21-networking-and-saves.md, Version
+// Save version 7 to 8 (the evening round; docs/spec/21-networking-and-saves.md, Version
 // changes). P2 took version 7 (the day's growth starts), so R2 is 8, on P2's shape. Frozen: it must
 // turn a version 7 save into exactly what R2.0's version 8 holds, whatever
 // later cycles change in the systems, so it reads no system code and keeps its own small tables.

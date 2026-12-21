@@ -1,4 +1,4 @@
-// Wall runs and gates (C5D). docs/spec/14-challenge.md, Defenses. Pure over a MapReader and the
+// Wall runs and gates. docs/spec/14-challenge.md, Defenses. Pure over a MapReader and the
 // buildings, so wall.paint validates with it and the client's wall ghost says the same before the
 // click. A run is one piece a tile; tiles already holding a wall piece are skipped, and where a run
 // crosses a road the piece there is a gate (residents and carts keep their way). A run may never
@@ -30,7 +30,7 @@ export interface WallPlan {
   firstBadTile?: [number, number];
   /** Pieces to place: [x, z, def id] (gates where the run crosses a road). */
   pieces: [x: number, z: number, def: string][];
-  /** R3X: the way each piece faces (parallel to `pieces`), chosen so its door has a way in. */
+  /** The way each piece faces (parallel to `pieces`), chosen so its door has a way in. */
   rots?: Rot4[];
   /** Buildings the run would cut off, when the reason is WOULD_ENCLOSE. */
   enclosed?: number[];
@@ -54,7 +54,7 @@ export function gateTiles(buildings: Iterable<{ def: string; x: number; z: numbe
 }
 
 /**
- * R3X: the way a wall piece faces, so its door is a tile a builder can walk to. Pieces face south
+ * The way a wall piece faces, so its door is a tile a builder can walk to. Pieces face south
  * (rot 0) when that tile is open to the town; else the first quarter turn whose step is: a gate turns
  * to a road neighbor first (it sits on a road; a gate across a lane that runs east to west used to
  * face south, onto the lots beside the lane), and a piece of a ring turns off the next piece of the
@@ -148,7 +148,7 @@ export function canPaintWall(
   const after = reachWith(reader, pieces, buildings, valleyGate, closed);
   const enclosed = enclosedBy(reader, after, buildings, valleyGate, closed);
   if (enclosed.length > 0) return { ok: false, reason: 'WOULD_ENCLOSE', pieces: [], enclosed };
-  // R3X: a piece the run itself shuts off from the town has a door nobody can walk to, and the
+  // A piece the run itself shuts off from the town has a door nobody can walk to, and the
   // builders who would raise it never arrive: each takes a way that has one, or the run is refused.
   const rots: Rot4[] = [];
   for (const [x, z, d] of pieces) {
@@ -192,7 +192,7 @@ function reachWith(
 
 /**
  * Buildings the pieces would cut off from the valley gate (ids, in the buildings' order): those whose
- * door the valley reaches now and would not with the pieces up. R3X: every building counts, not only
+ * door the valley reaches now and would not with the pieces up. Every building counts, not only
  * homes and workplaces; a fishery's door sealed by the cottage that grew beside it stood cut off for
  * days. `pieces` may be a building's footprint tile by tile (a def that is not a gate blocks).
  */

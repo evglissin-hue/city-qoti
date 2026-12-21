@@ -17,7 +17,7 @@ const S = MAP_SIZE;
 const COUNT = 24;
 
 describe('worldgen properties', () => {
-  it(`holds over ${COUNT} seeds`, () => {
+  it(`holds over ${COUNT} seeds`, { tags: ['long'], timeout: 60_000 }, () => {
     for (let n = 0; n < COUNT; n++) {
       const seed = `prop-${n}`;
       const { map, meta } = generateValley(seed, defaultSettings());
@@ -58,7 +58,7 @@ describe('worldgen properties', () => {
       }
       expect(stone, seed).toBeGreaterThanOrEqual(24);
       expect(clay, seed).toBeGreaterThan(0);
-      // And a first quarry's worth of stone close by (C3X).
+      // And a first quarry's worth of stone close by.
       let near = 0;
       for (let z = Math.max(0, z0 - NEAR_STONE_REACH); z <= Math.min(S - 1, z1 + NEAR_STONE_REACH); z++) {
         for (let x = Math.max(0, x0 - NEAR_STONE_REACH); x <= Math.min(S - 1, x1 + NEAR_STONE_REACH); x++) {
@@ -74,7 +74,7 @@ describe('worldgen properties', () => {
       expect(map.parcel[((z0 + z1 + 1) >> 1) * S + ((x0 + x1 + 1) >> 1)], seed).toBe(0);
       for (let i = 0; i < S * S; i += 97) expect(map.parcel[i]!).toBeLessThan(PARCEL_COUNT);
     }
-  }, 60_000);
+  });
 
   it('names valleys from the word lists, deterministically', () => {
     expect(valleyNameFor('alpha')).toBe(valleyNameFor('alpha'));

@@ -12,7 +12,7 @@ import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
 /**
- * R3X: the ornamental cherry's look through the year (`params.leaf`): blossom in early spring (the
+ * The ornamental cherry's look through the year (`params.leaf`): blossom in early spring (the
  * default, so the gallery and old callers are unchanged), in leaf through summer and winter (the
  * orchard has no bare look yet), turned in autumn. The renderer picks it by calendar day.
  */
@@ -28,9 +28,9 @@ export function fruitTree(
 ): ShapeBuilder {
   const rnd = seeded(opts?.seed ?? 5);
   const leaf = vary(canopy, rnd);
-  // V1B: the far level is the trunk and one round crown (fruit, petals and the bough drop out).
+  // The far level is the trunk and one round crown (fruit, petals and the bough drop out).
   const s = new ShapeBuilder(opts?.lod ?? 'high');
-  // P3C: near, a trunk that bends and forks into the crown (trees.ts trunkInto and limb) where it
+  // Near, a trunk that bends and forks into the crown (trees.ts trunkInto and limb) where it
   // was a six-sided post with a box for a bough; far, the post.
   s.levels(
     () => {
@@ -39,7 +39,7 @@ export function fruitTree(
     },
     () => void s.cylinder(0, 0, 0.07, 0.05, 0, 0.46, palette.bark, 6),
   );
-  // P4E: near, one lobed crown shell (crown.ts) in place of the dabs: a single soft surface whose
+  // Near, one lobed crown shell (crown.ts) in place of the dabs: a single soft surface whose
   // normals lean toward the crown's heart and whose colors take one light (cool and darker below,
   // warm on top); far, the one round crown. Bare (`thin` 0, winter): boughs and twigs, no crown.
   const seed = opts?.seed ?? 5;
@@ -117,7 +117,7 @@ export function fruitTree(
       ),
   );
   // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
-  // P5B: the cards carry the blossom now, so a tree in blossom has no beads at all (close up they
+  // The cards carry the blossom now, so a tree in blossom has no beads at all (close up they
   // read as gems on the crown); the fruit is rounder and a touch smaller, tucked into the leaves rather than proud of them.
   const blossom = petals && look === 'blossom';
   const nBeads = bare || blossom ? 0 : s.low ? 8 : 5;
@@ -128,7 +128,7 @@ export function fruitTree(
     const r = 0.028;
     s.blob(p[0] * 0.98, (p[1] - 0.7) * 0.98 + 0.7, p[2] * 0.98, r, r, r, bead, s.low ? 0 : 1);
   }
-  // P3C: no fallen petals as pink boxes round the foot all year: the ground paints petals in
+  // No fallen petals as pink boxes round the foot all year: the ground paints petals in
   // drifts under the crowns while the blossom is out (ground.ts qGroundSeason).
   return s;
 }
@@ -147,7 +147,7 @@ export const barrels: Kit = {
     const rnd = seeded(opts?.seed ?? 4);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // Bellied barrels: two stacked frustums with darker iron hoops and a lid.
-    // V2C: wood grain with wrought iron hoops; the far level is one 6-sided drum per barrel.
+    // Wood grain with wrought iron hoops; the far level is one 6-sided drum per barrel.
     for (const [x, z, r, h] of [
       [-0.06, 0, 0.07, 0.18],
       [0.09, 0.04, 0.07, 0.18],
@@ -180,7 +180,7 @@ export const bench: Kit = {
     const wood = vary(palette.wood, rnd, 0.6);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // Side frames: leg panel, back post and arm rest. The back faces +z.
-    // V2C: all wood grain; the far level is the two side frames, the seat and the back as boxes.
+    // All wood grain; the far level is the two side frames, the seat and the back as boxes.
     s.surface(SURFACE.woodGrain);
     const seat2 = vary(wood, rnd, 0.5);
     const back1 = vary(wood, rnd, 0.5);
@@ -210,8 +210,8 @@ export const bench: Kit = {
 export const cherryTree: Kit = {
   id: 'cherry-tree',
   kind: 'decor',
-  // P3C: a paler blossom than the swatch (toward white), so a street of them is soft, not loud.
-  // R3X: `params.leaf` follows the year ('blossom' by default; see `CherryLook`).
+  // A paler blossom than the swatch (toward white), so a street of them is soft, not loud.
+  // `params.leaf` follows the year ('blossom' by default; see `CherryLook`).
   build: (opts) => {
     const look = opts?.params?.leaf;
     if (look === 'leaf')
@@ -235,7 +235,7 @@ export const crates: Kit = {
     const rnd = seeded(opts?.seed ?? 6);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // Slatted crates with corner battens; the top one holds a few apples.
-    // V2C: wood grain with iron-dark bands; the far level is a plain box per crate.
+    // Wood grain with iron-dark bands; the far level is a plain box per crate.
     const crate = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void => {
       const wood = vary(palette.wood, rnd);
       s.surface(SURFACE.woodGrain);
@@ -287,7 +287,7 @@ export const fence: Kit = {
     const rnd = seeded(opts?.seed ?? 14);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // A picket fence: two rails, chunky posts with pointed caps and pickets between them.
-    // V2C: painted pickets on wood grain rails and posts; the far level is posts, one rail band and
+    // Painted pickets on wood grain rails and posts; the far level is posts, one rail band and
     // one picket band.
     const wood = vary(palette.plasterCream, rnd, 0.5);
     const rail1 = vary(palette.wood, rnd);
@@ -327,7 +327,7 @@ export const fence: Kit = {
   },
 };
 
-/** P8G: how many looks a flower bed has (`params.variant`; the client picks one from the bed's place). */
+/** How many looks a flower bed has (`params.variant`; the client picks one from the bed's place). */
 export const FLOWER_BED_VARIANTS = 3;
 
 const BED_COLORS: readonly (readonly number[])[] = [
@@ -372,12 +372,12 @@ export const flowerBed: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 3);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // P8G: `params.variant` (0 to 2) picks the bloom layout and the color set, so a row of beds is
+    // `params.variant` (0 to 2) picks the bloom layout and the color set, so a row of beds is
     // not one bed stamped; the stone edge and the mound stay the same (it is the formal piece).
     const variant = bedVariant(opts?.params?.variant);
     const blooms = BED_COLORS[variant]!;
     // A stone edging around a mounded bed of soil with mixed blooms on leafy clumps.
-    // V2C: stone edging, dirt soil, leafy clumps and blooms; the far level is the edging and two
+    // Stone edging, dirt soil, leafy clumps and blooms; the far level is the edging and two
     // lumps (green, then a blossom-tinted cap).
     s.surface(SURFACE.stone);
     s.rbox(-0.23, 0, -0.17, 0.23, 0.045, 0.17, vary(palette.stone, rnd), 0.02);
@@ -410,7 +410,7 @@ export const hedge: Kit = {
     const rnd = seeded(opts?.seed ?? 10);
     const leaf = vary(palette.oakLeaf, rnd, 0.6);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A clipped hedge with softly chamfered edges and a row of lumps along the top. V2B: near, a
+    // A clipped hedge with softly chamfered edges and a row of lumps along the top. Near, a
     // deeper box under a clipped shell of dabs, shading from below its spine so the top catches
     // the sky; far, as before.
     const tops = [0, 1, 2, 3].map(() => vary(leaf, rnd, 1.2));
@@ -447,7 +447,7 @@ export const lantern: Kit = {
   kind: 'decor',
   build: (opts) => {
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // V2C: wrought iron post, cap and roof on a stone foot. The far level keeps the pole, the flame
+    // Wrought iron post, cap and roof on a stone foot. The far level keeps the pole, the flame
     // (same height, same glow) and the roof.
     s.surface(SURFACE.stone);
     s.levels(
@@ -463,7 +463,7 @@ export const lantern: Kit = {
       () => farCylinder(s, 0, 0, 0.032, 0.025, 0, 0.5, palette.metal, 4, Math.PI / 4, false),
     );
     s.surface(SURFACE.plain);
-    // R3F: the glass lit every night (today's), unlit for a client that lights it as the
+    // The glass lit every night (today's), unlit for a client that lights it as the
     // lamplighter reaches it (`flame: 'off'`), or smoked and dark resting unlit.
     lampGlass(s, -0.042, 0.51, -0.042, 0.042, 0.6, 0.042, opts, (b, ...a) => farBox(b, ...a, 'bt'));
     s.surface(SURFACE.wroughtIron);
@@ -485,7 +485,7 @@ export const lowWall: Kit = {
     const rnd = seeded(opts?.seed ?? 12);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // Two courses of chunky, slightly varied stones under a chamfered coping.
-    // V2C: stone throughout; the far level is the wall body and the coping as two boxes.
+    // Stone throughout; the far level is the wall body and the coping as two boxes.
     s.surface(SURFACE.stone);
     s.levels(
       () => {
@@ -518,7 +518,7 @@ export const planter: Kit = {
     const rnd = seeded(opts?.seed ?? 8);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // A terracotta pot with a rim, a leafy mound and a few blooms.
-    // V2C: terracotta pot; the far level is a drum and a round mound.
+    // Terracotta pot; the far level is a drum and a round mound.
     const pot = vary(palette.roofTerracotta, rnd, 0.6);
     const rim = vary(palette.brick, rnd, 0.5);
     const mound = vary(palette.birchLeaf, rnd);
@@ -557,7 +557,7 @@ export const planter: Kit = {
 };
 
 /**
- * V3B: a short cast iron post at the curb (or a stone one with `params.stone`): a round foot, a
+ * A short cast iron post at the curb (or a stone one with `params.stone`): a round foot, a
  * collar and a domed cap, about 0.22 tall. The far level is a drum and a cap.
  */
 export const bollard: Kit = {
@@ -588,7 +588,7 @@ export const bollard: Kit = {
 };
 
 /**
- * V3B: a tall cast iron street lamp (about 0.75): a round foot, a slim post and a short cross arm
+ * A tall cast iron street lamp (about 0.75): a round foot, a slim post and a short cross arm
  * reaching toward -z (the road, when the piece's back is turned to the houses) with a lit lantern
  * hanging at its end. The far level is the post, the arm and the flame.
  */

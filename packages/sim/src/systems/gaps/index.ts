@@ -38,7 +38,7 @@ export const gaps: System = {
     keepRuns(state);
 
     // Gaps open and close on fair evenings from Village rank; rain and storm hold them as they are.
-    // R2X: a Hamlet whose growth waits on its evenings reads the nowhere-to-go rule too.
+    // A Hamlet whose growth waits on its evenings reads the nowhere-to-go rule too.
     const village = rankAtLeast(state, 'village');
     if (tally.weather === 'fair' && (village || growthWaitsOnEvenings(state))) {
       const pass = {
@@ -50,7 +50,7 @@ export const gaps: System = {
       };
       if (village) {
         keepGaps(pass, (kind) => gapAchievable(state, kind));
-        // R3.0: the fourth gap, a place short of supplies (R3A's rule).
+        // The fourth gap, a place short of supplies (R3A's rule).
         keepSupplyGaps(pass, (kind) => gapAchievable(state, kind));
       } else keepQuietStreets(pass, (kind) => gapAchievable(state, kind));
       if (pass.changed) ctx.events.push({ e: 'gaps.updated', g: gapsView(state) });

@@ -1,4 +1,4 @@
-// P7C: which tune a place plays today, and where the town's musicians stand (docs/build/
+// Which tune a place plays today, and where the town's musicians stand (docs/build/
 // cycle-p7c-musicians.md). The light half of musicians.ts: no audio and no track data, so the render
 // side (the musicians' plan and layer) and the audio side share it without the engine's chunk. The
 // plan (render/musicians.ts) says who is out and gives each place a `turn` for the day; the track

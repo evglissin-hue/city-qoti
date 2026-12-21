@@ -32,7 +32,7 @@ function placementLine(def: BuildingDef): string | null {
     if (r.kind === 'deposit') return `Must sit on ${r.deposit}`;
     if (r.kind === 'waterEdge') return 'Must touch the water';
     if (r.kind === 'fertility') return `Wants soil of ${r.min} or better`;
-    // R1 (R1.0): the site rules of specialized buildings.
+    // The site rules of specialized buildings.
     if (r.kind === 'woods') return `Wants ${r.trees} grown trees within ${r.within} tiles`;
     if (r.kind === 'river') return "Wants its door on the river's edge";
     if (r.kind === 'openGround') return `Wants open ground, no building within ${r.clear} tiles`;
@@ -50,7 +50,7 @@ const WRITTEN: Record<string, string> = {
   'bath-house': 'Hot water and gossip, in that order',
   'bell-tower': 'Rings everyone home when trouble comes',
   shed: 'Keeps a few odds and ends out of the rain',
-  // P3A: the garden bed gives, it does not "look lived in" (docs/spec/12-hearth.md, The Pattern Book).
+  // The garden bed gives, it does not "look lived in" (docs/spec/12-hearth.md, The Pattern Book).
   'garden-bed': 'A raised bed by a door. Supper gets more interesting; it does not get bigger',
   'stone-bridge': 'A landmark by the water, built to be seen',
 };
@@ -63,7 +63,7 @@ function tradeList(ids: readonly string[]): string {
 }
 
 /**
- * One or two short sentences on what a building is for. R1: a business (`trade` given) says what
+ * One or two short sentences on what a building is for. A business (`trade` given) says what
  * its trade does; a business building without one is still finding its trade.
  */
 export function buildingPurpose(def: BuildingDef, trade?: string): string {
@@ -71,7 +71,7 @@ export function buildingPurpose(def: BuildingDef, trade?: string): string {
 }
 
 /**
- * P3A: the purpose without the site rule, or null when the data says nothing and only a stock line
+ * The purpose without the site rule, or null when the data says nothing and only a stock line
  * would be left. The inspector builds its "what it does" line on this.
  */
 export function purposeCore(def: BuildingDef): string | null {
@@ -160,7 +160,7 @@ export function goodPurpose(id: string): string {
     }
     if (b.cost?.goods?.some(([g]) => g === id) && !used.includes('building')) used.push('building');
   }
-  // R1: businesses make and use goods by their trade.
+  // Businesses make and use goods by their trade.
   for (const t of content.trades) {
     if (t.makes === id && !made.includes(t.name)) made.push(t.name);
     if (t.from.includes(id) && !used.includes(t.name)) used.push(t.name);

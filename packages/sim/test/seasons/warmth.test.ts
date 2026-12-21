@@ -1,4 +1,4 @@
-// C5A: warmth through the winter (docs/spec/14-challenge.md, Seasons): firewood burned from the
+// Warmth through the winter (docs/spec/14-challenge.md, Seasons): firewood burned from the
 // pantry, the cold households, the cold modifier and shiver, cold snaps, the Bath House and the
 // herbalist, autumn stockpiling, the Hamlet's free woodpile and the money invariant at the till.
 import { content } from '@qoti/content';
@@ -193,7 +193,7 @@ describe('warmth', () => {
     expectMoneyInvariant(before, s);
   });
 
-  // R1: the chopping shed is gone; a Forester's Lodge's pile (firewood is R1B's to cut) stands in.
+  // The chopping shed is gone; a Forester's Lodge's pile (firewood is R1B's to cut) stands in.
   it("takes it from a workplace's pile in a Hamlet when the storehouses have none", () => {
     const f = hamletFixture();
     const s = f.state;

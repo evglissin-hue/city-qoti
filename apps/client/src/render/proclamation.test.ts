@@ -1,4 +1,4 @@
-// P7B: the proclamation (render/proclamation.ts, layers/proclamation.ts). The gathering comes from the
+// The proclamation (render/proclamation.ts, layers/proclamation.ts). The gathering comes from the
 // Chronicle's `rank-up` entry, plans the same on both seats, stands everyone in sight of the crier on
 // open ground, clears by the evening round, and the bunting stays up through the next day.
 import { content } from '@qoti/content';

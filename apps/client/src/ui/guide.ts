@@ -1,4 +1,4 @@
-// The first days guide on screen (C5H, reworked in P8A; docs/build/cycle-p8-first-hour.md). Pure
+// The first days guide on screen (reworked in P8A; docs/build/cycle-p8-first-hour.md). Pure
 // helpers the Guide panel reads: each seat's list, the notes to page through, what Show me points at
 // and when it has done its job, where the off-screen chip may sit, when the clock waits for the
 // welcome, and the words the guide uses outside its letters. No DOM writes here.
@@ -191,10 +191,10 @@ export function pointTargets(t: Pointable, ui: GuideUiNow): string[] {
   if (!p || pointDone(t, ui)) return [];
   const lens = stepLens(t, ui.lens);
   const lensSwitch = `lens-${lens}`;
-  // P3B: a tool in a group is on its shelf once the group is out, else the group's button points
+  // A tool in a group is on its shelf once the group is out, else the group's button points
   // the way; a book is on the Books shelf once it is open, else the Books button does.
   if (p.tool) {
-    // R1C: the zone brushes have no button of their own; they are on the Build picker's shelf.
+    // The zone brushes have no button of their own; they are on the Build picker's shelf.
     const via = REACHED_THROUGH[p.tool];
     if (via) return [`tool-${via}`, lensSwitch];
     const group = toolGroups.find((g) => g.members.some(([id]) => id === p.tool));
@@ -234,7 +234,7 @@ export function targetLabel(testid: string, t: Pointable): string {
 }
 
 /**
- * The clock waits for the welcome (P8A): seat 0, the welcome unread in this browser, the valley in
+ * The clock waits for the welcome: seat 0, the welcome unread in this browser, the valley in
  * its first game hour and running at 1. Anything else (a later hour, a partner's speed) is left be.
  */
 export function holdsClock(o: {
@@ -267,7 +267,7 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 const CHIP_GAP = 8;
 
 /**
- * The off-screen chip's place (P8A): at the edge of `frame` (the screen less the top bar) the
+ * The off-screen chip's place: at the edge of `frame` (the screen less the top bar) the
  * true direction from the frame's middle to `target` meets, slid along that edge to the nearest
  * spot clear of every `blocked` rect (the toolbar, the minimap, the corner buttons, the card, the
  * feed). When that edge has no room, the next nearest edge. `size` is the chip's.

@@ -1,4 +1,4 @@
-// C5B: market days and quiet hours (docs/spec/13-ledger.md, Levers), and a resident opening a shop
+// Market days and quiet hours (docs/spec/13-ledger.md, Levers), and a resident opening a shop
 // (docs/spec/11-residents.md, Ages and life events).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

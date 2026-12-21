@@ -1,4 +1,4 @@
-// P6A: calmer world icons. Over a grown village about twenty small marks (P4C's signs over buildings,
+// Calmer world icons. Over a grown village about twenty small marks (P4C's signs over buildings,
 // P4B's gap pins) floated over the town at once and read as a dashboard laid over the picture. This
 // is the pure rule that picks the few that show: a budget by the camera's distance, a rank (blocking
 // troubles first, then the newest, then the nearest the view's middle), neighbors merged into one
@@ -110,7 +110,7 @@ export function calmMarks(
   marks: readonly CalmMark[],
   view: CalmView,
   least: number,
-  /** P8D: when given, filled with each group's members by its lead's id (the lead first). */
+  /** When given, filled with each group's members by its lead's id (the lead first). */
   members?: Map<number, number[]>,
 ): Map<number, number> {
   const out = new Map<number, number>();

@@ -121,7 +121,7 @@ export const approve: HandlerFor<'plan.approve'> = {
     }
     state.village.plansApproved += 1;
     emitPlan(ctx, p);
-    // C4D: a note to both seats on what was built and what had to be skipped.
+    // A note to both seats on what was built and what had to be skipped.
     const template =
       skipped === 0
         ? lifePhrases.planApproved
@@ -141,7 +141,7 @@ export const approve: HandlerFor<'plan.approve'> = {
   },
 };
 
-/** C4D: tweak an open plan. New items replace the old; whoever has not seen the change yet is told. */
+/** Tweak an open plan. New items replace the old; whoever has not seen the change yet is told. */
 export const edit: HandlerFor<'plan.edit'> = {
   type: 'plan.edit',
   validate(state, _seat, cmd) {

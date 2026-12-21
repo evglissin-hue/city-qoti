@@ -1,4 +1,4 @@
-// P12E: scars and anniversaries in the feed and the picker. The eve and the day of a mark's
+// Scars and anniversaries in the feed and the picker. The eve and the day of a mark's
 // anniversary are news in both lenses, with the memorial to look at; a memorial piece held over the
 // map says whether it would stand for its mark or be just a piece. Read from the mirror's marks.
 import { content, markPhrases } from '@qoti/content';
@@ -64,6 +64,7 @@ export function markAlerts(m: Mirror): Alert[] {
         key: `anniversary-${mark.kind}-${mark.next}`,
         lens,
         tone: 'news',
+        news: true,
         icon: 'people',
         text,
         short: on ? `${capital(pieceWord(mark))}: the day` : `${capital(pieceWord(mark))}: tomorrow`,

@@ -10,7 +10,7 @@ export const balancedBooks: AchievementDef = {
   description: 'A whole season ended with more coming in than going out.',
   lane: 'ledger',
   condition: { count: { what: 'seasonsInSurplus', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['sundial'],
 };
 
@@ -20,7 +20,7 @@ export const breadOnTheTable: AchievementDef = {
   description: 'The first loaf came out of the oven, and nobody waited for it to cool.',
   lane: 'ledger',
   condition: { count: { what: 'goodProduced', ref: 'bread', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['scarecrow'],
 };
 
@@ -40,7 +40,7 @@ export const everyDoorAName: AchievementDef = {
   description: 'Twenty residents call the valley home, and everyone knows whose door is whose.',
   lane: 'shared',
   condition: { count: { what: 'residents', atLeast: 20 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['carved-hedgehog'],
 };
 
@@ -58,7 +58,7 @@ export const hearthAndHome: AchievementDef = {
   description: 'The first page of the Pattern Book was written.',
   lane: 'hearth',
   condition: { count: { what: 'patternsDiscovered', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['picnic-blanket'],
 };
 
@@ -76,7 +76,7 @@ export const theLongWalkHome: AchievementDef = {
   description: 'A Lantern Walk lights someone home.',
   lane: 'hearth',
   condition: { count: { what: 'pattern', ref: 'lantern-walk', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['moon-bench'],
 };
 
@@ -94,11 +94,11 @@ export const wishesGranted: AchievementDef = {
   description: 'Five wishes came true, and five thank-you letters were pinned up.',
   lane: 'hearth',
   condition: { count: { what: 'wishesGranted', atLeast: 5 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['skep-stand'],
 };
 
-// R1 (R1D): the zones-first feats (docs/spec/15-progression.md, Achievements, the [R1] note).
+// The zones-first feats (docs/spec/15-progression.md, Achievements, the note).
 
 export const aTownThatBuildsItself: AchievementDef = {
   id: 'a-town-that-builds-itself',
@@ -122,11 +122,11 @@ export const porridgeNoMore: AchievementDef = {
   description: 'Every household had three kinds of Food within reach. Porridge is now a choice.',
   lane: 'shared',
   condition: { code: 'porridgeNoMore' },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['pumpkin-pile'],
 };
 
-// R2.0: the evening feats (docs/spec/15-progression.md).
+// The evening feats (docs/spec/15-progression.md).
 
 export const outOfAnEvening: AchievementDef = {
   id: 'out-of-an-evening',
@@ -134,7 +134,7 @@ export const outOfAnEvening: AchievementDef = {
   description: 'Every grown-up in town went out on one fair evening. The lamps were left on for them.',
   lane: 'hearth',
   condition: { count: { what: 'eveningsAllOut', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['swing-seat'],
 };
 
@@ -144,11 +144,11 @@ export const aSeatForEveryone: AchievementDef = {
   description: 'A whole season went by and nobody stood for want of a seat.',
   lane: 'hearth',
   condition: { count: { what: 'seatedSeasons', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['hammock'],
 };
 
-// R3.0: the lamps, the masters and the Town Book (docs/spec/19-evenings.md).
+// The lamps, the masters and the Town Book (docs/spec/19-evenings.md).
 
 export const lamplightersRound: AchievementDef = {
   id: 'lamplighters-round',
@@ -164,7 +164,7 @@ export const madeTogether: AchievementDef = {
   description: 'A page of the Town Book that neither of you could have written alone.',
   lane: 'shared',
   condition: { count: { what: 'pagesTogether', atLeast: 1 } },
-  // P5H: a piece for the shelf.
+  // A piece for the shelf.
   rewards: ['reading-nook'],
 };
 

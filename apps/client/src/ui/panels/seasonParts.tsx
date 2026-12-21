@@ -1,4 +1,4 @@
-// I3 (C5F): the season lines in the inspectors. Residents: warmth in winter, Watch duty, a reformed
+// The season lines in the inspectors. Residents: warmth in winter, Watch duty, a reformed
 // past. Buildings: modules fitted, a wall's hit points, a gate's open or shut (with the switch), and
 // flood water.
 import { content } from '@qoti/content';

@@ -13,10 +13,10 @@ export type RngStream =
   | 'weather'
   | 'threats'
   | 'misc'
-  // I3 (C5.0): never borrow 'misc' for these, it would shift who arrives next.
+  // Never borrow 'misc' for these, it would shift who arrives next.
   | 'nature'
   | 'festival'
-  // R2 (R2.0): the evening round's whims (the planner's whim, second-best, passing trade).
+  // The evening round's whims (the planner's whim, second-best, passing trade).
   | 'round';
 
 export interface Rng {

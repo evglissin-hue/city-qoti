@@ -1,6 +1,6 @@
-// Together moments (C5B; docs/spec/16-coop.md, Together moments): small cozy beats that happen only
+// Together moments (docs/spec/16-coop.md, Together moments): small cozy beats that happen only
 // while both seats are connected (state.time.connected.length >= 2), counted in
-// state.seasons.together. They never gate progress (P5) and never change an outcome: a valley with
+// state.seasons.together. They never gate progress and never change an outcome: a valley with
 // one seat runs exactly the same apart from the events and the counter.
 // - dance: the festival's closing dance, at 21:00 on the festival evening.
 // - fireworks: at 21:00 on an evening after a rank-up or a sealed Charter (a 'rank-up' or

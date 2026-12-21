@@ -2,7 +2,7 @@
 // outlet reaches, or more than eight households an outlet. Read by the growth pass, the Shops bar and
 // the shop trade's need.
 //
-// R2B (docs/spec/19-evenings.md, Shops follow the walkers): a place that drew a crowd with nothing to
+// docs/spec/19-evenings.md, Shops follow the walkers: a place that drew a crowd with nothing to
 // sell (`unservedPlaces`) counts as SHOP_HOUSEHOLDS homes with no outlet: `unservedDoors` appends that
 // many copies of the place's anchor, after the real home doors, so growth's shop demand, its lot
 // choice (shopReach) and the shop trade's need all want a shop by the walkers. The Shops bar subtracts
@@ -71,7 +71,7 @@ function sellsAtPlaces(state: WorldState, b: Building): boolean {
   const tags = content.buildingById.get(b.def)?.tags;
   if (!tags) return false;
   if (tags.includes('market')) return true;
-  // R2X: a tavern counts once it has Treats to sell. Porters stock only market shelves, so a
+  // A tavern counts once it has Treats to sell. Porters stock only market shelves, so a
   // tavern's stays empty until R3's supplies stock it, and a crowd by an empty tavern never asked
   // for a shop (willow's nothing-to-sell gaps by the tavern could not close from the Ledger).
   return tags.includes('tavern') && treatsOnShelf(state, b);

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// R1C: the building tool draws the reach of a specialized building on the ground (a ring around the
+// The building tool draws the reach of a specialized building on the ground (a ring around the
 // ghost and around the ones already standing), and clears it when the tool is put away.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '@qoti/sim';
@@ -52,7 +52,7 @@ describe('reach rings', () => {
     tool.variant!.value = 'windmill';
     tool.enter!();
     tool.pointerMove!(at(50, 50));
-    // R1X: marks are road tiles in reach, or (where no road is in reach) the straight-line ring.
+    // Marks are road tiles in reach, or (where no road is in reach) the straight-line ring.
     const marks = groundMarks.value.filter((m) => m.ring || m.fill);
     expect(marks.length).toBeGreaterThanOrEqual(1);
     expect(marks.filter((m) => m.ring).every((r) => r.ring === windmill.reach)).toBe(true);

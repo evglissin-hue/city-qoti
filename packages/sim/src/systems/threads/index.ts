@@ -1,4 +1,4 @@
-// The thread counts' system (R3D): at midnight the door-pair counts halve and the faded ones drop, as
+// The thread counts' system: at midnight the door-pair counts halve and the faded ones drop, as
 // the flows overlay's do (17-presentation.md, Follow the thread), so they weigh about the last two
 // days. A pair whose building is gone drops with it, and a pair to a place the town no longer keeps
 // a row for. The counts are written by recordThread (api.ts) where goods move.

@@ -1,4 +1,4 @@
-// Threat pressure, the raid schedule, telegraphing and the wolves' nights (C5D).
+// Threat pressure, the raid schedule, telegraphing and the wolves' nights.
 // docs/spec/14-challenge.md, Threat pressure and Telegraphing (As built has the numbers).
 import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, WATCHED_NOW } from '../../constants';
@@ -103,7 +103,7 @@ export function signsFor(season: number): string[] {
 }
 
 /**
- * Every sign id a raid can show, sorted: the daily signs and the scout's two readings (P12C). Every
+ * Every sign id a raid can show, sorted: the daily signs and the scout's two readings. Every
  * place that puts a sign in words handles each of these.
  */
 export const SIGN_IDS: readonly string[] = ['crows', 'letter', 'scout', 'scout-seen', 'tracks'];
@@ -193,7 +193,7 @@ export function threatDay(state: WorldState, ctx: TickCtx): void {
     }
   }
   // Signs: the first when the raid is telegraphed (raids system, on the tick), one more each day.
-  // P12C: the scout's reading sits among them, so the next daily sign is the first not yet shown.
+  // The scout's reading sits among them, so the next daily sign is the first not yet shown.
   if (r && r.signs.length > 0 && state.tick >= r.telegraphTick) {
     const next = signsFor(r.season).find((x) => !r.signs.includes(x));
     if (next) {
@@ -229,7 +229,7 @@ export function scoutWatched(state: WorldState, way: readonly number[]): number 
 }
 
 /**
- * P12C: the scout is judged at 20:30 on the eve of a raid (systems/threats/scoutSystem). With
+ * The scout is judged at 20:30 on the eve of a raid (systems/threats/scoutSystem). With
  * SCOUT_SEEN_TILES of his way out watched now he was seen: `scout-seen`, and the band is
  * SCOUT_DETERRED smaller (never under RAIDERS_MIN). Unseen, `scout`, and his footprints show. Written
  * once, and only when a store is worth robbing (no store, no scout and no sign).

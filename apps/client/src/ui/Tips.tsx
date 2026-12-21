@@ -1,4 +1,4 @@
-// P8D: one styled tooltip for the whole interface, with no call-site edits. Every element that
+// One styled tooltip for the whole interface, with no call-site edits. Every element that
 // carries a `title` or a `data-tip` keeps it; one delegated set of listeners on the document notices
 // a pointer resting on one (or keyboard focus reaching it) and shows a paper card in the `.tip` look.
 // While the card shows (and after a click, until the pointer leaves) the `title` waits in

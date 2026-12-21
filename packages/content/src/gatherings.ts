@@ -1,6 +1,6 @@
 import type { ChronicleTemplate, GoodFamily } from './types';
 
-// P9I: gatherings (docs/build/cycle-p9-people-and-plenty.md, P9I). The Hearth sets out a picnic or a
+// Gatherings (docs/build/cycle-p9-people-and-plenty.md, P9I). The Hearth sets out a picnic or a
 // tea party on three by three tiles of open ground; the neighbors round about walk over, sit, eat and
 // talk, and go home happier. A third kind is a row here (and a kit and a few words in the client).
 // Every number is *(tune)*.

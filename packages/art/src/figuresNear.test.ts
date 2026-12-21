@@ -1,4 +1,4 @@
-// P6G: the residents' near level is the full figure at a finer make: the same rig and paint, the
+// The residents' near level is the full figure at a finer make: the same rig and paint, the
 // same silhouette, the same pose, and small details that grow from inside it.
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,7 @@ import { EXTRA_KINDS, extraGeometry, residentGeometry, SPECIES_IDS } from './kit
 import { GROW, RIG, RIG_PIVOTS, refine, rigGroup, rigidLimb, type Rig } from './rig';
 
 const tris = (g?: BufferGeometry): number => (g ? g.getAttribute('position').count / 3 : 0);
-/** P11G: a dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
+/** A dog as drawn on jointed legs: the body, head, ears and tail, two of each upper and four lowers. */
 const jointedTris = (a: DogArt): number => {
   const l = a.quad.limbs;
   return (
@@ -98,7 +98,7 @@ describe('the residents near level', () => {
       let details = 0;
       let lids = 0;
       for (let i = 0; i < pos.count; i++) {
-        // P11A: a joint's ring carries its share of the bend in its fraction (`ringValue`).
+        // A joint's ring carries its share of the bend in its fraction (`ringValue`).
         expect(groups.has(rigGroup(rg.getX(i)))).toBe(true);
         expect(paint.getX(i)).toBeGreaterThanOrEqual(0);
         expect(paint.getX(i)).toBeLessThanOrEqual(3);
@@ -154,7 +154,7 @@ describe('the residents near level', () => {
       for (const [rig, ax, az] of poses) {
         const a = bounds(full, rig, ax, az);
         const b = bounds(near, rig, ax, az);
-        // P9E: a person has no tail, and only a plait rides the ears' group: a group the full level
+        // A person has no tail, and only a plait rides the ears' group: a group the full level
         // lacks, the near one lacks too.
         if (!Number.isFinite(a[0]!)) {
           expect(Number.isFinite(b[0]!), `rig ${rig} only at the near level`).toBe(false);
@@ -168,7 +168,7 @@ describe('the residents near level', () => {
     });
 
     it(`${sp}: within the triangle budgets`, () => {
-      // P11A: the finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,264 to
+      // The finer figure (the caps are the cycle's: 1,400 and 6,500). Measured: full 1,264 to
       // 1,344 by the head of hair, near 5,894 to 6,232 (a stills' figure is made with its own beard
       // or none; the game's body and worst head, with every switched part, are 1,384 and 6,408).
       expect(tris(residentGeometry(sp, 'full'))).toBeLessThanOrEqual(1400);
@@ -226,7 +226,7 @@ describe('the animals near make', () => {
         expect(near.hips).toEqual(far.hips);
         expect(near.neck).toEqual(far.neck);
         expect(near.stride).toBe(far.stride);
-        // P11H: the far body carries its tail baked in; the near tail is a part of its own.
+        // The far body carries its tail baked in; the near tail is a part of its own.
         sameBox(
           box(far.body),
           near.tail ? union(box(near.body), box(near.tail)) : box(near.body),
@@ -234,7 +234,7 @@ describe('the animals near make', () => {
         );
         same(far.head, near.head, `${kind} head`);
         same(far.leg, near.leg, `${kind} leg`);
-        // P11H: the triangle budget is on the jointed legs (the next test); here only that the near
+        // The triangle budget is on the jointed legs (the next test); here only that the near
         // make is the finer one.
         const whole = (a: typeof far): number => tris(a.body) + tris(a.head) + tris(a.tail) + 4 * tris(a.leg);
         expect(whole(near), `${kind} near`).toBeGreaterThan(whole(far) * 2);
@@ -298,7 +298,7 @@ describe('the animals near make', () => {
       const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
       // A dog was 420; P11G round two measured 448 to 460 on one-piece legs.
       expect(farTris).toBeLessThanOrEqual(460);
-      // P11G round two: on jointed legs, measured 560 to 572 far and 3,076 to 3,202 near; the brief's caps.
+      // On jointed legs, measured 560 to 572 far and 3,076 to 3,202 near; the brief's caps.
       expect(jointedTris(far)).toBeLessThanOrEqual(600);
       expect(jointedTris(near)).toBeLessThanOrEqual(3600);
       expect(far.ears).toBeNull();
@@ -320,7 +320,7 @@ describe('the animals near make', () => {
 });
 
 describe('the wildlife near make', () => {
-  /** P11F: each kind posed at rest, in motion and (the heron) in flight, the frames' parts drawn. */
+  /** Each kind posed at rest, in motion and (the heron) in flight, the frames' parts drawn. */
   function posed(level: 'near' | 'far'): Map<WildKind, WildFrame[]> {
     const base = new Matrix4();
     const out = new Map<WildKind, WildFrame[]>();
@@ -382,7 +382,7 @@ describe('the wildlife near make', () => {
       expect(b.stride).toBe(a.stride);
       const farMost = Math.max(...far.get(kind)!.map(frameTris));
       const nearMost = Math.max(...near.get(kind)!.map(frameTris));
-      // P11F budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
+      // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
       // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
       // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
       expect(farMost, `${kind} far`).toBeLessThan(800);
@@ -418,7 +418,7 @@ describe('the wildlife near make', () => {
       const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
       for (const fs of posed(level).values())
         for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
-      // P11F: 16 at the far make (measured); 18 at the near (measured): the deer's hind thigh is its
+      // 16 at the far make (measured); 18 at the near (measured): the deer's hind thigh is its
       // own part there (limbs.ts), and the fawn's spots and the buck's antlers are the far stick.
       expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 18);
     }

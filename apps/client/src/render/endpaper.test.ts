@@ -1,4 +1,4 @@
-// V3.0: the endpaper map's interface (render/endpaper.ts) and its stub layer.
+// The endpaper map's interface (render/endpaper.ts) and its stub layer.
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import type { Mirror } from '../state/mirror';
@@ -44,7 +44,7 @@ function fakeMirror(): Mirror {
       [2, { id: 2, def: 'cottage', x: 5, z: 3, rot: 1, stage: 'construction' }],
     ]),
     settings: { value: { valleyName: 'Hollowmere' } },
-    // V3X: the default feeds read the lots (V3B's rows) and the flow (V3C's river).
+    // The default feeds read the lots (V3B's rows) and the flow (V3C's river).
     lots: new Map(),
     streets: new Map(),
     footfall: { value: null },

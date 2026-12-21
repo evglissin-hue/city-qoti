@@ -7,7 +7,7 @@ import { cursorHint } from '../hint';
 import { proposeRoute } from '../route';
 import type { Tool } from '../tool';
 
-// I2 (C4F): streets need the Cobbles innovation (content `requires`), in standard valleys.
+// Streets need the Cobbles innovation (content `requires`), in standard valleys.
 // Playtest round six ("path and lane: what's the difference?"): names and hints say what each is for.
 const LOOKS: Record<
   RoadKind,

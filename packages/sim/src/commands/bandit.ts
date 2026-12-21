@@ -57,7 +57,7 @@ export const decide: HandlerFor<'bandit.decide'> = {
       });
     }
     ctx.events.push({ e: 'threat.updated', t: threatView(state) });
-    // C5F: during a raid the live view lists the captures too, so both seats' cards close.
+    // During a raid the live view lists the captures too, so both seats' cards close.
     if (state.raid) ctx.events.push({ e: 'raid.updated', r: raidView(state)! });
   },
 };

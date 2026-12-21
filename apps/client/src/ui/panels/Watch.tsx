@@ -1,6 +1,6 @@
-// I3 (C5F): the Watch, a duty roster pinned to a board. Who is on it and who is on duty today, how
+// The Watch, a duty roster pinned to a board. Who is on it and who is on duty today, how
 // many the town wants and what it spends a day, training and morale with what lifts it, and the
-// posture: up to three guard points placed on the map. The Ledger also sees the pressure. P12B: both
+// posture: up to three guard points placed on the map. The Ledger also sees the pressure. Both
 // lenses read the bandits' interest as a band in words (never the number on the Hearth), and the board
 // names the weak spot when a rich store's door is left dark.
 import { MAP_SIZE, WATCH_POSTURE_MAX, type GapView, type MoodBand, type PressureBand } from '@qoti/sim';
@@ -15,14 +15,14 @@ import { Empty, Frame, Meter } from './parts';
 const TARGET_MAX = 40;
 const BUDGET_MAX = 50;
 
-/** P12B: the bandits' interest in the town, in words, by band (both lenses; the number is the Ledger's). */
+/** The bandits' interest in the town, in words, by band (both lenses; the number is the Ledger's). */
 export const PRESSURE_WORD: Record<PressureBand, string> = {
   calm: 'The bandits have not given the town a second look. Long may it last.',
   rising: "Word of the town's stores has reached the wrong sort of people. They are asking about the roads.",
   high: 'The bandits are taking a keen interest. A raid is likely before long.',
 };
 
-/** P12B: the open dark-door gaps, the weak spots the board names. */
+/** The open dark-door gaps, the weak spots the board names. */
 export function weakSpots(open: readonly GapView[] | undefined): GapView[] {
   return (open ?? []).filter((g) => g.kind === 'darkDoor');
 }
@@ -66,7 +66,7 @@ export function moraleParts(
   ];
 }
 
-/** P12B: the bandits' interest in words and the weak spot, in both lenses, with or without a Watch. */
+/** The bandits' interest in words and the weak spot, in both lenses, with or without a Watch. */
 function Danger({ session }: { session: Session }) {
   const m = session.mirror;
   const band = m.threat.value?.pressureBand;

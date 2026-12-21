@@ -1,4 +1,4 @@
-// P12G: a place calls a trade, in words. The lot's peek, the place's card, the Zones tags, and the
+// A place calls a trade, in words. The lot's peek, the place's card, the Zones tags, and the
 // business card after it opens (gone when the place goes).
 import { content } from '@qoti/content';
 import { MAP_SIZE, type LotView, type TradeCallView } from '@qoti/sim';

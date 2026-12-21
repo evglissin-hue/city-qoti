@@ -1,4 +1,4 @@
-// P9H: the bandstand's program. A pure plan of the shared Mirror and the game's tick, as the town's
+// The bandstand's program. A pure plan of the shared Mirror and the game's tick, as the town's
 // musicians are (`musicians.ts`): on a dry day outside winter, and never on a festival's day, a band
 // of three grown villagers plays on the bandstand from 15:00 to 18:00 (a fiddle, an accordion and a
 // drum: the rig's play kinds 0, 1 and 2), and a handful of passers-by stop a while in front of it to

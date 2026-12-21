@@ -472,7 +472,7 @@ function bear(
 
 /**
  * Elders stop working (and arrivals who are already elders count as retired). Returns the masters
- * who stopped working today (R3B: losing one), in resident order.
+ * who stopped working today (losing one), in resident order.
  */
 function retire(state: WorldState, ctx: TickCtx): Resident[] {
   const masters: Resident[] = [];
@@ -495,7 +495,7 @@ function retire(state: WorldState, ctx: TickCtx): Resident[] {
 }
 
 /**
- * R3B, losing one: a Chronicle line and a notice for each master who retired today and for each
+ * Losing one: a Chronicle line and a notice for each master who retired today and for each
  * master whose household the morning pass flagged as leaving (the flag is set at 06:00 just before
  * this runs, and the household walks out at 09:00, so the name is still at hand). The guard: a
  * household that has already set off has no home (`homeId` 0), so one that stays flagged on the walk
@@ -562,7 +562,7 @@ function isWorkshop(b: Building | undefined): b is Building {
 }
 
 /**
- * The master a resident's job puts them under (R3B): the master of the building they work at, when
+ * The master a resident's job puts them under: the master of the building they work at, when
  * that trade takes apprentices; `undefined` when there is none, or the resident is the master.
  */
 function masterAt(state: WorldState, r: Resident, at: Building | undefined): EntityId | undefined {
@@ -600,7 +600,7 @@ function apprentices(state: WorldState, ctx: TickCtx, today: number): void {
       master = masterAt(state, r, at);
     }
     if (!at) continue;
-    // R1: a business's trade id (Apprenticeship.trade), else the workplace's def id.
+    // A business's trade id (Apprenticeship.trade), else the workplace's def id.
     r.apprentice = {
       at: at.id,
       trade: at.trade ?? at.def,
@@ -639,7 +639,7 @@ function graduate(state: WorldState, ctx: TickCtx, today: number): void {
     const at = findById(state.buildings, r.apprentice.at);
     pushHistory(state, r, 'trained', r.apprentice.at);
     addMoodModifier(state, r.id, { kind: 'trained', value: 8, ticks: 3 * TICKS_PER_DAY });
-    // R3B: an apprentice of a master who still works at a building of the trade stays, so their
+    // An apprentice of a master who still works at a building of the trade stays, so their
     // days of their own count toward becoming one.
     const here = r.apprentice.master && r.jobId ? findById(state.buildings, r.jobId) : undefined;
     const stays = !!here && masteryKey(here) === r.apprentice.trade;

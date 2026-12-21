@@ -1,4 +1,4 @@
-// P12H: what a valley's lean adds to the generated map (docs/build/cycle-p12-one-valley.md, P12H):
+// What a valley's lean adds to the generated map (docs/build/cycle-p12-one-valley.md, P12H):
 // old wood at the edges of the woods (Works, Garden), extra stone and clay near the start (Works), a lake with a wildflower shore and old trees round it
 // (Garden), an old shrine on high ground with a spring below it (Shrine). Everything here draws from
 // the lean's own stream ('lean'), in this fixed order, after every draw worldgen makes, and only for a

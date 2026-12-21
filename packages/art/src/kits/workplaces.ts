@@ -444,7 +444,7 @@ function forester(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.06,
-    // R3H: level 2 raises the walls for a loft (a clear half storey over level 1) and the roof with them.
+    // Level 2 raises the walls for a loft (a clear half storey over level 1) and the roof with them.
     wallH: lv >= 2 ? 1.08 : 0.64,
     wall: 'log',
     wallColor: palette.wood,
@@ -542,7 +542,7 @@ function forester(opts: KitBuildOptions | undefined): Built {
     faceBox(s, front, doorU + 0.2, 0.4, clad, doorU + 0.45, 0.46, clad + 0.006, palette.metal);
   });
   if (lv >= 2) {
-    // R3H level 2: a bigger timber yard, a long stacked pile and a second sawhorse with a log on it.
+    // Level 2: a bigger timber yard, a long stacked pile and a second sawhorse with a log on it.
     const lr = streams(opts, 114).rnd;
     logPile(s, 0.9, 1.4, 1.56, 1.92, 7, lr);
     s.detail(() => {
@@ -641,7 +641,7 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
   beam(s, [0.94, 0.07, 1.44], [1.06, 0.07, 1.44], 0.012, palette.wood);
   // The open shelter: six posts and a gable roof.
   const material = c.roofMaterial ?? 'shingle';
-  // R3H: the shelter's roof stands higher from level 2, so a far sawmill reads taller.
+  // The shelter's roof stands higher from level 2, so a far sawmill reads taller.
   const roofY = lv >= 3 ? 1.3 : lv >= 2 ? 1.15 : 0.95;
   for (const x of [0.32, w - 0.32])
     for (const z of [0.45, 1.35, 2.25]) {
@@ -670,7 +670,7 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
   s.blob(1.6, 0.0, 1.25, 0.1, 0.05, 0.09, 0xead8ad, 0);
   bench(s, 0.22, 1.2, false, rnd);
   if (lv >= 2) {
-    // R3H level 2: a longer plank stack and a second saw bench; level 3 roofs the stack as a drying shed.
+    // Level 2: a longer plank stack and a second saw bench; level 3 roofs the stack as a drying shed.
     const lr = streams(opts, 115).rnd;
     plankStack(s, 1.4, 2.5, 1.92, 2.94, 11, lr);
     s.detail(() => {
@@ -725,7 +725,7 @@ function quarry(opts: KitBuildOptions | undefined): Built {
       const bx1 = tx0 + ((tx1 - tx0) * (k + 1)) / n;
       const hh = h - (k % 2) * 0.04 - rnd() * 0.03;
       const col = vary(i === 0 ? 0x8f8a80 : k % 2 ? 0xb9b1a3 : 0xc8c0b0, rnd, 1.2);
-      // P3C: cut stone, with its surface (pale plain blocks read as a stand-in close up).
+      // Cut stone, with its surface (pale plain blocks read as a stand-in close up).
       s.surface(SURFACE.stone);
       s.rbox(bx0 + 0.005, y0, tz0, bx1 - 0.005, hh, tz1 - (k % 3) * 0.03, col, 0.025);
       s.surface(SURFACE.plain);
@@ -759,7 +759,7 @@ function quarry(opts: KitBuildOptions | undefined): Built {
   for (const x of [cx - 0.22, cx + 0.22]) cylX(s, x - 0.02, x + 0.02, 0.11, cz, 0.11, palette.darkWood, 10);
   pileOf(s, 'stone', 1, cx, 0.18, cz, rnd);
   if (lv >= 2) {
-    // R3H level 2: a second derrick over the upper cut and a bigger stack of dressed blocks.
+    // Level 2: a second derrick over the upper cut and a bigger stack of dressed blocks.
     const lr = streams(opts, 116).rnd;
     derrick(s, 1.5, 2.0, 0.95, 1.25, 1.65, lr);
     pileOf(s, 'stone', 3, 1.2, 0, 2.72, lr);
@@ -816,7 +816,7 @@ function vegetablePlot(opts: KitBuildOptions | undefined): Built {
   wattle(s, [w - 0.08, 0.08], [w - 0.08, d - 0.08], rnd);
   wattle(s, [0.08, d - 0.08], [gate - 0.22, d - 0.08], rnd);
   wattle(s, [gate + 0.22, d - 0.08], [w - 0.08, d - 0.08], rnd);
-  // P5C: three mounded rows with body, by growth stage: beans on pole wigwams at the back (the
+  // Three mounded rows with body, by growth stage: beans on pole wigwams at the back (the
   // poles stand all year), cabbages in the middle, squash sprawling at the front with pumpkins lying
   // out when ripe. Growth 0 is bare soil and bare poles.
   const rows = [0.42, 0.88, 1.34];
@@ -864,7 +864,7 @@ function vegetablePlot(opts: KitBuildOptions | undefined): Built {
       return;
     }
     if (growth === 0) return;
-    // V1B: far off, a row of crops is its heads alone (the outer leaves and the vines drop out).
+    // Far off, a row of crops is its heads alone (the outer leaves and the vines drop out).
     const crops = (b: ShapeBuilder): void => {
       const n = 5;
       for (let i = 0; i < n; i++) {
@@ -985,7 +985,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     trap(s, x1 + 0.2, z1 + 0.35, false);
   }
   if (lv >= 2) {
-    // R3H level 2: a second jetty with a hoist post, its own lantern and a crate on the boards.
+    // Level 2: a second jetty with a hoist post, its own lantern and a crate on the boards.
     const lr = streams(opts, 118).rnd;
     const kx0 = 1.58;
     const kx1 = 1.92;
@@ -1087,7 +1087,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.12,
-    // R3H: a raised wall from level 2 (the lucam and its hoist beam ride up with the eaves).
+    // A raised wall from level 2 (the lucam and its hoist beam ride up with the eaves).
     wallH: lv >= 3 ? 2.0 : lv >= 2 ? 1.9 : 1.3,
     wall: 'stone',
     wallColor: vary(palette.stone, rnd, 0.6),
@@ -1182,7 +1182,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     if (lv > 2) crateOf(s, good, x, 0.12, z1 + 0.14, rnd);
   }
   if (lv >= 2) {
-    // R3H level 2: a whole upper storey, a row of loft windows on every side under the raised wall.
+    // Level 2: a whole upper storey, a row of loft windows on every side under the raised wall.
     const ur = streams(opts, 119).rnd;
     windowRow(s, front, x0, x1, 1.6, style, ur, anchors.lights!, [doorU], 0.75, [0.18, 0.2], 0.02);
     for (const f of [
@@ -1232,7 +1232,7 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.2;
   const z1 = d - 0.22;
   // Posts: taller at the back so the awning slopes toward the customers.
-  // R3H: from level 2 the stall is a long two-bay stall under a canopy standing much higher, so it
+  // From level 2 the stall is a long two-bay stall under a canopy standing much higher, so it
   // reads bigger than a level 1 stall from the default camera.
   const up = lv >= 2 ? 0.4 : 0;
   const back = 1.05 + up;
@@ -1245,7 +1245,7 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
     [x1, z1, frontH],
   ] as const)
     beam(s, [x, 0, z], [x, h, z], 0.025, palette.timber);
-  // Awning in stripes with a scalloped edge (P3C: cloth).
+  // Awning in stripes with a scalloped edge (cloth).
   s.surface(SURFACE.cloth);
   const n = 6;
   if (lv < 2) {
@@ -1371,7 +1371,7 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
     s.box(bx - l / 2, y - 0.006, bz + 0.04, bx + l / 2, y + 0.006, bz + 0.043, palette.white);
   flowerPot(s, x0 - 0.02, 0, z1 + 0.18, rnd);
   if (lv >= 2) {
-    // R3H level 2: a back shelf of goods along the whole wall and a tower of crates.
+    // Level 2: a back shelf of goods along the whole wall and a tower of crates.
     const lr = streams(opts, 120).rnd;
     s.box(x0 + 0.04, 0.0, z0 + 0.02, x1 - 0.04, 0.03, z0 + 0.14, palette.timber);
     for (const sy of [0.04, 0.4, 0.74])

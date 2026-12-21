@@ -1,9 +1,9 @@
-// The winter stores (C5A): what a town eats and burns through the winter. Pure: reads state.
+// The winter stores: what a town eats and burns through the winter. Pure: reads state.
 import { content } from '@qoti/content';
 import type { WorldState } from '../../contracts';
 import { FOOD_GOODS } from '../../state/zones';
 
-/** Food in town (the larder a winter is eaten from), units. R1: grain is Food (porridge). */
+/** Food in town (the larder a winter is eaten from), units. Grain is Food (porridge). */
 export function larder(state: WorldState): number {
   let n = 0;
   for (const b of state.buildings) {
@@ -16,7 +16,7 @@ export function larder(state: WorldState): number {
 }
 
 /**
- * The larder a town can eat from (C5A, the arrivals gate). R1: every Food good is eaten as it is
+ * The larder a town can eat from (the arrivals gate). Every Food good is eaten as it is
  * (grain as porridge), so it is the larder whatever the days; `days` is kept for callers.
  */
 export function larderWithin(state: WorldState, _days: number): number {

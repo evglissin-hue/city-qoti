@@ -1,4 +1,4 @@
-// R3X: the money advisor reads household purses. It squeezes (trims wages, firms the tax) only while the
+// The money advisor reads household purses. It squeezes (trims wages, firms the tax) only while the
 // median Settler purse is at least twice the Craftsfolk savings, and eases (tax down, then wages up)
 // while the purse is under the savings and the treasury has its cushion.
 import { content } from '@qoti/content';

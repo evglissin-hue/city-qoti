@@ -1,4 +1,4 @@
-// P6F the near-detail rule: the ground grows richer as the eye comes close, and never costs more for
+// The near-detail rule: the ground grows richer as the eye comes close, and never costs more for
 // it. Detail is earned by the distance from the eye to the thing itself (not the zoom alone), on a
 // curve of how large it stands on screen, so a daisy at the camera's feet is drawn and the same daisy
 // across the green is not; and the detail in play lives in one disc of ground ahead of the camera

@@ -31,10 +31,10 @@ export const claim: HandlerFor<'charter.claim'> = {
     const text = def.proclamation.split('{town}').join(state.settings.townName);
     celebrateRank(state, ctx, def.rank, text);
     ctx.events.push({ e: 'rank.up', rank: def.rank, text });
-    // R1: the carrier takes up the new rank's default rules (Wares and Treats turn to Always at
+    // The carrier takes up the new rank's default rules (Wares and Treats turn to Always at
     // Village rank) for every family the Ledger has not set by hand.
     applyRankDefaults(state);
-    // R3X: the lanterns begin to burn candles with the rank, and the County sends the first week of them.
+    // The lanterns begin to burn candles with the rank, and the County sends the first week of them.
     sendCharterCrate(state, ctx, def.rank);
     ctx.events.push({ e: 'balances.updated', b: balancesView(state) });
     ctx.events.push({ e: 'charter.updated', c: charterView(state) });

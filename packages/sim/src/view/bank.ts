@@ -1,4 +1,4 @@
-// The bank's views (P12F: water meadows; docs/build/cycle-p12-one-valley.md): the shelter per chunk
+// The bank's views (water meadows; docs/build/cycle-p12-one-valley.md): the shelter per chunk
 // for the Floodplain overlay, the buildings a coming flood would reach for its alert, a building's
 // bank for its card, and the edition's word after the water. Pure reads of saved state and the
 // derived shelter (systems/weather/shelter.ts); nothing here writes.

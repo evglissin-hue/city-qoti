@@ -91,7 +91,7 @@ export function pickGiven(rng: Rng, species: string, family: string, taken: Set<
 
 /** Two compatible traits (no clash, no repeat). */
 export function pickTraits(rng: Rng): [string, string] {
-  // I3 (C5.0): special traits (Reformed) are given, never rolled, so the roll is what it was.
+  // Special traits (Reformed) are given, never rolled, so the roll is what it was.
   const all = content.traits.filter((t) => !t.special);
   const a = all[rng.int(all.length)]!.id;
   const ok = all.filter((t) => traitsCompatible(a, t.id));
@@ -196,7 +196,7 @@ export function createHousehold(
     members.push(r);
     household.members.push(r.id);
   }
-  // The first two grown-ups of a couple, a family or an elder pair arrive married (C4D).
+  // The first two grown-ups of a couple, a family or an elder pair arrive married.
   const [a, b] = members;
   if (a && b && a.stage !== 'child' && b.stage !== 'child') {
     a.partner = b.id;

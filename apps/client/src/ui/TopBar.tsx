@@ -19,7 +19,7 @@ const SPEEDS: { speed: Speed; icon: string; title: string }[] = [
 ];
 
 /**
- * R1C: one calm row. Town, coins, rank and goal, the lens strip in the middle, the clock, speed
+ * One calm row. Town, coins, rank and goal, the lens strip in the middle, the clock, speed
  * and one menu button that holds the rest (seats, connection, invite, townsfolk, settings, help,
  * leave). The clock is its own component so only it re-renders each tick.
  */
@@ -32,7 +32,7 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
   const note = speedNote(seats, speed, session.seat, settings.togetherOnly);
   const standard = settings.mode === 'standard';
   const lens = session.ui.lens.value;
-  // P5A: one row. The lens strip sits in the middle, composed; what is read least gives up its
+  // One row. The lens strip sits in the middle, composed; what is read least gives up its
   // words first as the bar narrows (topbar/ladder.ts).
   const ladder = ladderClass(barLadder(useViewWidth(), uiScale()));
 
@@ -115,7 +115,7 @@ function TownStats({ session }: { session: Session }) {
 }
 
 /**
- * I2 (C4F): the town's rank and how far along the next Charter is, as a little pennant with a pip
+ * The town's rank and how far along the next Charter is, as a little pennant with a pip
  * per goal. Opens the Charter board; glows warmly when the claim is open.
  */
 function RankChip({ session }: { session: Session }) {

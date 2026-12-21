@@ -1,9 +1,9 @@
-// P5E: dogs (docs/spec/17-presentation.md, A living village). About one household in three keeps a
+// Dogs (docs/spec/17-presentation.md, A living village). About one household in three keeps a
 // dog, its breed and coat seeded by the household, so both players see the same dogs. When one of
 // the family is out (`agentsLayer().positionOf`), the dog trots at their side and sits when they
 // stop; when the family is all indoors it is at home by the door: waiting there in the morning and
 // at dusk, flopped in the sun on a fine day, asleep on the step at night, and indoors in the rain.
-// Looks only: the sim never hears of the dogs. P11G: the parts of kits/dogs.ts `dogArt` on the shared
+// Looks only: the sim never hears of the dogs. The parts of kits/dogs.ts `dogArt` on the shared
 // gait's bones (dogMotion.ts): a walk, a trot and (catching up) a gallop, sitting, lying, curled up
 // asleep, a stretch and a shake getting up from a long lie, a scratch, a sniff, the head on its owner.
 import {
@@ -86,7 +86,7 @@ export function dogAtHome(
   return { x, z, heading, mode };
 }
 
-/** P7A: what a dog is doing, as its sound hears it. */
+/** What a dog is doing, as its sound hears it. */
 export interface DogSound {
   household: number;
   x: number;
@@ -99,13 +99,13 @@ export interface DogSound {
   mode: DogMode | 'indoor';
 }
 
-/** P7A: a dog barks at someone passing within this many tiles of it at its door. */
+/** A dog barks at someone passing within this many tiles of it at its door. */
 export const GATE_REACH = 2;
-/** P7A: a greeting's bark is due for this long after the dog goes out to its family. */
+/** A greeting's bark is due for this long after the dog goes out to its family. */
 export const GREET_WINDOW = 4;
 
 /**
- * P7A: the dogs' sound spots (docs/build/cycle-p7a-world-sounds.md): a bark or two as a dog goes out
+ * The dogs' sound spots (docs/build/cycle-p7a-world-sounds.md): a bark or two as a dog goes out
  * to meet its family (once per meeting, at most once in a couple of minutes), a bark now and then at
  * someone passing its door while it sits or lies on the step (never asleep, never indoors), and a
  * yip now and then at heel. Rarer at night; drowned a little by the rain. `passer` says whether
@@ -162,7 +162,7 @@ export function dogSoundSpots(
 
 interface Dog {
   home: HomeDoor;
-  /** P7A: out with its family now, the clock it went out at, and how it keeps the step. */
+  /** Out with its family now, the clock it went out at, and how it keeps the step. */
   out: boolean;
   outAt: number;
   mode: DogMode | 'indoor';
@@ -171,7 +171,7 @@ interface Dog {
   x: number;
   z: number;
   heading: number;
-  /** P11G: the gait's phase (cycles), its speed (tiles a second, eased), the gait and the one it changed from. */
+  /** The gait's phase (cycles), its speed (tiles a second, eased), the gait and the one it changed from. */
   phase: number;
   speed: number;
   gait: DogGait;
@@ -185,29 +185,29 @@ interface Dog {
   ox: number;
   oz: number;
   oh: number;
-  /** P11G: the head's turn toward its owner and the ears' prick (eased); an act under way, its start, the next one due. */
+  /** The head's turn toward its owner and the ears' prick (eased); an act under way, its start, the next one due. */
   look: number;
   ears: number;
   act: DogAct | null;
   actAt: number;
   nextAct: number;
-  /** P11G: when it lay down (the clock, or -1 when up), so a long lie ends in a stretch and a shake. */
+  /** When it lay down (the clock, or -1 when up), so a long lie ends in a stretch and a shake. */
   lay: number;
   seed: number;
   /** Placed yet (the first frame snaps it to where it should be). */
   placed: boolean;
 }
 
-/** P11G: the short acts a dog does: stretch and shake on getting up, scratch sitting, sniff on the move. */
+/** The short acts a dog does: stretch and shake on getting up, scratch sitting, sniff on the move. */
 type DogAct = 'stretch' | 'shake' | 'scratch' | 'sniff';
 const ACT_LEN: Record<DogAct, number> = { stretch: 1.6, shake: 1.1, scratch: 1.8, sniff: 2.6 };
-/** P11G: the jointed legs within this share of the dogs' distance, the one-piece legs within the next. */
+/** The jointed legs within this share of the dogs' distance, the one-piece legs within the next. */
 const JOINTED = 0.5;
 const LEGGED = 0.75;
-/** P11G: a dog lain down this long (seconds) stretches and shakes as it gets up. */
+/** A dog lain down this long (seconds) stretches and shakes as it gets up. */
 const LONG_LIE = 6;
 /**
- * P11G: the top cadence of each gait (cycles a second). The folk walk a tile a second, a run for a
+ * The top cadence of each gait (cycles a second). The folk walk a tile a second, a run for a
  * dog's legs; past this the stride lengthens on the ground rather than the legs going faster, so a
  * dog keeping up never scurries.
  */
@@ -225,9 +225,9 @@ export interface PetsLayer extends RenderLayer {
   setAgents(agents: AgentsLayer | null): void;
   /** Dogs kept and dogs out with someone (debug and tests). */
   readonly counts: { dogs: number; out: number };
-  /** P6G: dogs within this many tiles are drawn in the near make; 0 turns it off. */
+  /** Dogs within this many tiles are drawn in the near make; 0 turns it off. */
   setNear(distance: number): void;
-  /** P6G: where a dog is right now, [x, z, yaw] (debug shots). */
+  /** Where a dog is right now, [x, z, yaw] (debug shots). */
   spots(): Record<string, number[]>;
 }
 
@@ -242,7 +242,7 @@ export function petsLayer(): PetsLayer {
   const counts = { dogs: 0, out: 0 };
   let near = 0;
   let offSpots: (() => void) | null = null;
-  /** P11G: a dog's pools at a make: one per part; the far make's uppers share one pool (one geometry), and only it has the one-piece legs. */
+  /** A dog's pools at a make: one per part; the far make's uppers share one pool (one geometry), and only it has the one-piece legs. */
   interface DogPools {
     art: DogArt;
     body: FramePool;
@@ -434,7 +434,7 @@ export function petsLayer(): PetsLayer {
         d.z = tz;
         d.heading = face ?? d.heading;
       }
-      // P6G: the near make inside its distance.
+      // The near make inside its distance.
       const close = animalNear(d.x - camPos.x, d.z - camPos.z, camPos.y, near);
       const pl = poolsFor(d.variant, close);
       const art = pl?.art;
@@ -580,7 +580,7 @@ export function petsLayer(): PetsLayer {
       const out: Record<string, number[]> = {};
       const d = dogs.find((k) => k.placed);
       if (d) out.dog = [d.x, d.z, 0.5];
-      // P11G: a dog out at heel with one of its family, and one keeping its step at home.
+      // A dog out at heel with one of its family, and one keeping its step at home.
       const heel = dogs.find((k) => k.placed && k.out);
       if (heel) out.dogHeel = [heel.x, heel.z, heel.heading];
       const step = dogs.find((k) => k.placed && !k.out && k.mode !== 'indoor');

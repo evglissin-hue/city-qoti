@@ -36,7 +36,7 @@ export function isBuildTime(tick: number): boolean {
 }
 
 /**
- * I2 (C4.0): the `offset` for a daily system (`every: TICKS_PER_DAY`) that runs at `hour`:00 plus
+ * The `offset` for a daily system (`every: TICKS_PER_DAY`) that runs at `hour`:00 plus
  * `extra` ticks. Tick 0 is 06:00, so 00:00 is offset 3600.
  */
 export function dailyOffset(hour: number, extra = 0): number {

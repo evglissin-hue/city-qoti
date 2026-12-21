@@ -1,4 +1,4 @@
-// R1E: the five workshop trades and the shop at levels 1 to 3 (kits/workshops.ts, kits/grown.ts).
+// The five workshop trades and the shop at levels 1 to 3 (kits/workshops.ts, kits/grown.ts).
 import { describe, expect, it } from 'vitest';
 import { businessParams } from './kits/business';
 import { kitById } from './kits';

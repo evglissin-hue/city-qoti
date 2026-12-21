@@ -1,4 +1,4 @@
-// The first days guide's named predicates (C5H), for the goals a JSON condition cannot say well.
+// The first days guide's named predicates, for the goals a JSON condition cannot say well.
 // Registered in conditions/code.ts, one line each. Pure: reads state, never writes.
 import { content } from '@qoti/content';
 import { FIELD_GOOD_FERTILITY, LEDGER_CATEGORIES, MAP_SIZE } from '../../constants';
@@ -35,7 +35,7 @@ function isOwnWorkplace(b: Building): boolean {
 }
 
 /**
- * R1 (R1D): homes zoned and the first `built` (default 2) raised on their lots. Homes grow only on
+ * Homes zoned and the first `built` (default 2) raised on their lots. Homes grow only on
  * zoned land, so a home on a lot is the proof of both; the founding cottages have no lot.
  */
 export function guideHomes(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
@@ -50,7 +50,7 @@ export function guideHomes(state: WorldState, _bind: unknown, params: readonly [
 
 const FARMS_LAYER = content.zones.find((z) => z.id === 'farms')?.layerValue ?? -1;
 
-/** R1 (R1D): at least `tiles` (default 9) tiles zoned Farmland on good soil (FIELD_GOOD_FERTILITY). */
+/** At least `tiles` (default 9) tiles zoned Farmland on good soil (FIELD_GOOD_FERTILITY). */
 export function guideFarmland(
   state: WorldState,
   _bind: unknown,
@@ -67,7 +67,7 @@ export function guideFarmland(
 }
 
 /**
- * P8: at least `tiles` (default 6) tiles of footpath of the players' own. The valley is founded with
+ * At least `tiles` (default 6) tiles of footpath of the players' own. The valley is founded with
  * a path across the end of its lane, so tiles on that line do not count (`onFoundingPath`): a fresh
  * valley starts with this task open.
  */
@@ -83,7 +83,7 @@ export function guidePath(state: WorldState, _bind: unknown, params: readonly [s
   return false;
 }
 
-/** P8: at least `tiles` (default 4) tiles of pond. Only the pond tool makes pond water. */
+/** At least `tiles` (default 4) tiles of pond. Only the pond tool makes pond water. */
 export function guidePond(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
   const need = paramOf(params, 'tiles', 4);
   const water = state.map.water;
