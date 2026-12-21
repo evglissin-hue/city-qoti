@@ -30,18 +30,6 @@ export const OWED_SENDERS: Record<
   string,
   { cycle: 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
 > = {
-  'agreement.accept': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'agreement.decline': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'agreement.reopen': {
-    cycle: 'I4G',
-    why: "the undo stack sends it, once a contract's row has its buttons",
-  },
   'district.paint': {
     cycle: 'I4G',
     why: 'district and contract buttons arrive with the Districts and Contracts books',
