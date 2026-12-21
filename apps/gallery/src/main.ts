@@ -7,6 +7,7 @@ import {
   constructionGeometry,
   createPatternArray,
   isRowKit,
+  rowEaves,
   createResidentMaterial,
   useRigTest,
   kitById,
@@ -266,6 +267,8 @@ function buildLineup(): Group {
   // Per-cell params, comma lists like seeds: &storeys=1.5,2,3,2 and &corners=-,-,-,R (L, R or -).
   const storeysList = (q.get('storeys') ?? '').split(',').map(Number);
   const cornersList = (q.get('corners') ?? '').split(',');
+  const erasList = (q.get('eras') ?? '').split(',');
+  const stylesList = (q.get('styles') ?? '').split(',');
   const row = new Group();
   let x = 0;
   // &join=1 stands the buildings side by side on one frontage and joins row kits into a row.
@@ -289,10 +292,29 @@ function buildLineup(): Group {
     const { id: kitId, fp } = kitAndSize(id);
     const kit = kitById.get(kitId);
     if (!kit) return;
-    const joins: Record<string, string> = {};
+    const joins: Record<string, string | number> = {};
+    // A neighbor's eaves at its own storeys and era (&eras=old,steam,... a cell; absent: the
+    // era in &params), so a party wall shows where the roofline steps.
+    const eraAt = (k: number): 'old' | 'steam' =>
+      (erasList[k] || params.era) === 'steam' ||
+      (!erasList[k] && !params.era && (params.style === 'terrace' || params.style === 'crescent'))
+        ? 'steam'
+        : 'old';
+    const eavesAt = (k: number): number | undefined =>
+      rowEaves(
+        kitOf(k),
+        Number.isFinite(storeysList[k]) && storeysList[k]! > 0 ? storeysList[k] : undefined,
+        eraAt(k),
+      );
     if (join && isRowKit(kitId)) {
-      if (i > 0 && isRowKit(kitOf(i - 1))) joins.joinL = kitOf(i - 1);
-      if (i < ids.length - 1 && isRowKit(kitOf(i + 1))) joins.joinR = kitOf(i + 1);
+      if (i > 0 && isRowKit(kitOf(i - 1))) {
+        joins.joinL = kitOf(i - 1);
+        joins.partyL = eavesAt(i - 1)!;
+      }
+      if (i < ids.length - 1 && isRowKit(kitOf(i + 1))) {
+        joins.joinR = kitOf(i + 1);
+        joins.partyR = eavesAt(i + 1)!;
+      }
     }
     const opts: KitBuildOptions = {
       seed: Number.isFinite(seeds[i]) && seeds[i]! > 0 ? seeds[i]! : state.seed + i,
@@ -302,6 +324,8 @@ function buildLineup(): Group {
         ...joins,
         ...(Number.isFinite(storeysList[i]) && storeysList[i]! > 0 ? { storeys: storeysList[i]! } : {}),
         ...(cornersList[i] === 'L' || cornersList[i] === 'R' ? { corner: cornersList[i]! } : {}),
+        ...(erasList[i] ? { era: erasList[i]! } : {}),
+        ...(stylesList[i] ? { style: stylesList[i]! } : {}),
       },
       ...(state.lod === 'low' ? { lod: 'low' as const } : {}),
     };
