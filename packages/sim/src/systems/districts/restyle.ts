@@ -10,8 +10,8 @@
 // restyled; a building's own custom choices are not touched, so they win over the style's defaults.
 //
 // A paid job is kept, with its progress, through anything but its building going: a builder called
-// away, a tile repainted, the district turned to another style (the job then finishes in the new
-// one). It goes, with what was paid, when its building is removed, when the district is removed or
+// away, a tile repainted, the building moved by hand (a site again until it stands), the district
+// turned to another style (the job then finishes in the new one). It goes, with what was paid, when its building is removed, when the district is removed or
 // when the restyle is called off. Nothing is refunded.
 import { content, type DistrictStyleDef, type Era } from '@qoti/content';
 import { MAP_SIZE, PENNIES_PER_COIN, TICKS_PER_HOUR } from '../../constants';
@@ -231,10 +231,9 @@ export function restylePass(state: WorldState, ctx: TickCtx): void {
     }
     if (r.jobs) {
       const before = r.jobs.length;
-      r.jobs = r.jobs.filter((j) => {
-        const b = findById(state.buildings, j.building);
-        return !!b && restylable(b);
-      });
+      // A job goes only with its building. One moved by hand is a site again for a while: its job
+      // waits, with what was done, until it stands.
+      r.jobs = r.jobs.filter((j) => !!findById(state.buildings, j.building));
       if (r.jobs.length !== before) changed = true;
     }
     counts ??= restyleCounts(state);
@@ -253,7 +252,7 @@ export function restylePass(state: WorldState, ctx: TickCtx): void {
     let open = 0;
     for (const j of r.jobs ?? []) {
       const b = findById(state.buildings, j.building);
-      if (b && reachable(state, doors, b)) open++;
+      if (b && b.stage === 'built' && reachable(state, doors, b)) open++;
     }
     while (open < content.districts.restylesPerDay) {
       // The nearest building a builder can reach; it waits for its materials, and no farther one

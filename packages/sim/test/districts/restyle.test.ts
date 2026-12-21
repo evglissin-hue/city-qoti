@@ -313,6 +313,21 @@ describe('a paid restyle job', { timeout: 120_000 }, () => {
     expect(turned(f)).toHaveLength(1);
   });
 
+  it('waits, with what was done, while its building is a site again (moved by hand)', () => {
+    const f = halfDone();
+    const s = f.state;
+    const job = { ...jobs(s)[0]! };
+    const b = findById(s.buildings, job.building)!;
+    // As build.move leaves it: standing where it is, to be raised again.
+    b.stage = 'construction';
+    ticks(s, TICKS_PER_DAY);
+    expect(jobs(s).find((j) => j.building === job.building)?.work).toBe(job.work);
+    b.stage = 'built';
+    everyoneToWork(s);
+    ticksUntil(s, () => b.restyled === true, 12 * H);
+    expect(b.restyled).toBe(true);
+  });
+
   it('goes on in the new style when the district is given another', () => {
     const f = halfDone();
     const s = f.state;
