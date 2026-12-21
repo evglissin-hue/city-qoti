@@ -86,19 +86,20 @@ export const trialPassed: ChronicleTemplate = {
  * above talk of hearths and larders, so the raid brings its own. The Chronicle lines are written
  * under the `trial-passed` and `trial-failed` kinds (the storybook and the gazette read those) and
  * take {trial}, {charter} and {town}; the letters take {trial}, {charter} and {when} ("next season",
- * "this season").
+ * "this season"). The letters that announce a raid say plainly what holds a door (Ruling 49), as the
+ * trial's blurb does.
  */
 export const raidTrial = {
   letters: {
     /** The trial is set: a raid is coming. */
     announced:
-      '{trial}: a bandit gang will come at dusk on day 5 of {when}. Turn them away and the Charter is sealed. The County will be watching from behind a hedge.',
+      '{trial}: a bandit gang will come at dusk on day 5 of {when}. Turn them away and the Charter is sealed. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit. The County will be watching from behind a hedge.',
     /** The trial is set on the Peaceful dial: a muster. */
     announcedMuster:
       "{trial}: the County's inspector will take the Watch's muster outside the Town Hall at dusk on day 5 of {when}. Have them stand up straight and the Charter is sealed.",
     /** A failed trial comes round again. */
     returns:
-      'The County Clerk writes: the gang is expected back at dusk on day 5 of {when}. The same hedge has been booked.',
+      'The County Clerk writes: the gang is expected back at dusk on day 5 of {when}. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit. The same hedge has been booked.',
     /** A failed trial comes round again on the Peaceful dial. */
     returnsMuster:
       "The County Clerk writes: the inspector will take the Watch's muster outside the Town Hall at dusk on day 5 of {when}. He asks that nobody wave.",

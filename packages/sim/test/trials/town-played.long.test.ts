@@ -4,9 +4,8 @@
 // and the sim plays on: the raid is booked on Summer day 1 for dusk on day 5, telegraphed, met by
 // what the town built, and the trial is judged from the raid's record within the hour it is over.
 //
-// The town that passes stands a watchtower beside each of its three richest doors: a tower's crew
-// keeps its post through the night, so a raider who reaches the door finds it kept (the Watch that
-// only stands at a door walks out to meet the gang and is run past). The town that fails has no
+// The town that passes has a Watch of six, the Charter's own goal, posted on its three richest
+// doors with the lanterns lit: a posted member holds its door (Ruling 49). The town that fails has no
 // Watch, no walls and no lanterns.
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY } from '../../src/constants';
@@ -21,7 +20,7 @@ import { TRIAL_RAID_DAY, TRIAL_RAIDERS } from '../../src/systems/threats/trial';
 import { MUSTER_HOURS, musterHall, musterTile } from '../../src/systems/trials/muster';
 import { applyTurn, createTickCtx } from '../../src/turn';
 import { openTown, sealedVillage } from '../charter/town';
-import { placeFree, tickAt } from '../fixtures/seasonsPlace';
+import { tickAt } from '../fixtures/seasonsPlace';
 import type { ThreatFixture } from '../fixtures/threat';
 import { rejection, run } from '../helpers';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
@@ -50,12 +49,9 @@ function claimedTown(prepare?: (f: ThreatFixture) => void): { state: WorldState;
   return { state, events: [...ctx.events] };
 }
 
-/** A watchtower beside each of the three doors the gang will go for, and a Watch of ten to crew them. */
-function towersAtDoors({ state }: ThreatFixture): void {
-  expect(rejection(run(state, { t: 'watch.setTarget', size: 10 }))).toBeUndefined();
-  placeFree(state, 'watchtower', 40, 51, 2);
-  placeFree(state, 'watchtower', 85, 71, 2);
-  placeFree(state, 'watchtower', 70, 48, 0);
+/** A Watch of six, the size the Charter asks for; the day of the raid posts it at the doors. */
+function watchOfSix({ state }: ThreatFixture): void {
+  expect(rejection(run(state, { t: 'watch.setTarget', size: 6 }))).toBeUndefined();
 }
 
 /** No Watch House, no tower, no palisade, no lanterns: nothing between the gang and the stores. */
@@ -90,7 +86,7 @@ describe('a headless Town meets its trial', () => {
     'claims, is raided at dusk on day 5 of the next season, repels it, is sealed and enters the Age of Steam once',
     { timeout: 240_000 },
     () => {
-      const { state, events } = claimedTown(towersAtDoors);
+      const { state, events } = claimedTown(watchOfSix);
       const money = moneySnapshot(state);
       expect(state.trial).toMatchObject({ kind: 'raid', season: 1, year: 1, status: 'upcoming' });
       // Summer day 1: the trial runs and its raid holds the season's slot.
@@ -120,7 +116,12 @@ describe('a headless Town meets its trial', () => {
       playTo(state, tickAt(1, 1, 6, 7), events);
       expect(state.raid).toBeNull();
       expect(state.threats.history).toHaveLength(1);
-      expect(state.threats.history[0]).toMatchObject({ tick: raidStartTick(raid), repelled: true });
+      expect(state.threats.history[0]).toMatchObject({
+        tick: raidStartTick(raid),
+        repelled: true,
+        stolen: 0,
+      });
+      expect(state.watch.members).toHaveLength(6);
       expect(state.trial).toMatchObject({ status: 'passed', charter: 'town' });
       expect(state.charter.sealed).toEqual(['village', 'town']);
       const sealedDay = (tickAt(1, 1, 6, 0) + 6 * 200) / TICKS_PER_DAY;
@@ -217,7 +218,7 @@ describe('a headless Town meets its trial', () => {
 
 describe('a year with a sealed Town', () => {
   it('hashes the same twice, and the same for a seat that joined at the seal', { timeout: 600_000 }, () => {
-    const { state } = claimedTown(towersAtDoors);
+    const { state } = claimedTown(watchOfSix);
     const events: SimEvent[] = [];
     raidDay(state, events);
     playTo(state, tickAt(1, 1, 6, 7), events);

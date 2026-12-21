@@ -9,7 +9,7 @@ export const townTrial: TrialDef = {
   kind: 'raid',
   name: "The Town's Trial",
   blurb:
-    "A bandit gang comes at dusk on day 5 of the trial's season. Turn them away and the Charter is sealed. The County will be watching from behind a hedge.",
+    "A bandit gang comes at dusk on day 5 of the trial's season. Turn them away and the Charter is sealed. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit.",
 };
 
 /**

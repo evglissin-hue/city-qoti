@@ -5,7 +5,7 @@ import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { dayIndex } from '../../src/systems/economy/time';
 import { scheduleOverride } from '../../src/systems/residents/overrides';
-import { watchStrength } from '../../src/systems/threats/api';
+import { frontOf, watchStrength } from '../../src/systems/threats/api';
 import { DUTY_EVERY, rosterDay, watchMorale } from '../../src/systems/watch';
 import { createTickCtx, runTick } from '../../src/turn';
 import { rejection, run } from '../helpers';
@@ -94,7 +94,11 @@ describe('duty and turn-out', () => {
     const r = findById(s.residents, s.watch.members[0]!)!;
     expect(scheduleOverride(s, r, 16)?.kind).not.toBe('leisure');
     s.tick = tickAt(0, 2, 4, 17) + 10;
-    expect(scheduleOverride(s, r, 17)).toEqual({ kind: 'leisure', tile: s.watch.posture[0] });
+    // The fixture's first guard point is set on storehouse A itself, which means its door: the
+    // member gathers on the tile in front of it, where a raider has to stand to rob it.
+    const storeA = findById(s.buildings, f.village.b.storehouses[0])!;
+    expect(s.map.occupant[s.watch.posture[0]!]).toBe(storeA.id);
+    expect(scheduleOverride(s, r, 17)).toEqual({ kind: 'leisure', tile: frontOf(storeA) });
   });
 });
 
