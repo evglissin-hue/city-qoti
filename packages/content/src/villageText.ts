@@ -1,12 +1,12 @@
 // Words for the Village systems: tier notices and what the inspector says is missing.
-// {family} is the household's family name, {home} the old home's name, {tier} the tier's name.
+// {family} is the household's family name, {home} the old home's name, {tier} the tier's name, {to} the name of the home it upgrades into.
 
 export const villagePhrases = {
   /** A home upgrade starts (materials on their way). */
   upgradeStarted: [
     'The {family}s have outgrown the {home}. Bricks are on their way.',
     'The {family}s are going up in the world, one brick at a time.',
-    'Plans are drawn at the {family}s: a townhouse, if the porters oblige.',
+    'Plans are drawn at the {family}s: a {to}, if the porters oblige.',
   ],
   /** The household reached the next tier (the home swapped, or was already fine). */
   tierUp: [
@@ -16,7 +16,7 @@ export const villagePhrases = {
   ],
   /** The household slid back after days of going without. */
   tierDown: [
-    'The {family}s have tightened their belts. Settlers again, for now.',
+    'The {family}s have tightened their belts. {tier} again, for now.',
     'Lean days at the {family}s. They are making do, and they will be back.',
   ],
   /** Tier names for those lines, in TIERS order. */
@@ -31,5 +31,13 @@ export const villagePhrases = {
     health: 'a herbalist nearby',
     education: 'a school nearby',
     home: 'a cottage to grow into a townhouse (a flat over a shop stays a flat)',
+    clinic: 'a clinic within reach',
+    school: 'a school within reach',
+    watched: 'a watched street near the door (a lit lantern, a busy place or a tower)',
+  } as Readonly<Record<string, string>>,
+  /** The home line per tier (the tier being moved up to); `missing.home` is the fallback. */
+  missingHome: {
+    craftsfolk: 'a cottage to grow into a townhouse (a flat over a shop stays a flat)',
+    merchant: "a townhouse to grow into a Merchants' house",
   } as Readonly<Record<string, string>>,
 } as const;
