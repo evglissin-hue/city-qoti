@@ -2631,7 +2631,7 @@ function hat(b: RigBuilder, kind: HatKind): void {
     case 'boater': {
       // A stiff straw hat of the Age of Steam: a flat brim, a low flat crown, a dark ribbon round it.
       brim(0.0282, 0.0298, cloth, 0, 0, 0.0015);
-      drum(y + 0.0106, 0.0003, cloth);
+      drum(y + 0.0142, 0.0003, cloth);
       b.lathe({
         rows: [
           { y: y + 0.0062, rx: HAT_RX + 0.0008, rz: HAT_RZ + 0.0008 },
