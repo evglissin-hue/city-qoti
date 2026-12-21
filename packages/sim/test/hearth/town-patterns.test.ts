@@ -2,24 +2,24 @@
 // rule names (docs/build/cycle-i4f-patterns-feats.md, The seven rules).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import type { Building, EntityId, WorldState } from '../../src/contracts';
-import { findById } from '../../src/state/entities';
+import type { WorldState } from '../../src/contracts';
 import { detectors } from '../../src/systems/hearth/patterns/detectors';
 import { refreshStairs } from '../../src/systems/traffic/streets';
 import { build, decor, plot, road, S, standardWorld, tree } from './helpers';
+import {
+  allotmentsScene,
+  arcade,
+  arcadeScene,
+  bandstandScene,
+  festivalScene,
+  quietScene,
+  riversideScene,
+  sanctuaryScene,
+} from './townScenes';
 
 function detect(state: WorldState, pattern: string) {
   const def = content.patternById.get(pattern)!;
   return detectors.get(def.detector)!(state, def);
-}
-
-function arcade(b: Building): Building {
-  b.rt!.modules = [['front', 'arcade']];
-  return b;
-}
-
-function keep(state: WorldState, id: EntityId): void {
-  findById(state.decor, id)!.festival = { kept: true };
 }
 
 describe('every Town page has a registered detector', () => {
@@ -30,16 +30,8 @@ describe('every Town page has a registered detector', () => {
 });
 
 describe('Arcade Street', () => {
-  /** Three cottages facing south onto row 82, the third a tile apart, two lanterns by the fronts. */
   function scene(opts: { gap?: number; lights?: number; facing?: 0 | 2 } = {}) {
-    const w = standardWorld();
-    road(w, 'lane', 148, 82, 160, 82);
-    const a = arcade(build(w, 'cottage', 150, 80));
-    const b = arcade(build(w, 'cottage', 152, 80));
-    const c = arcade(build(w, 'cottage', 154 + (opts.gap ?? 1), 80, opts.facing ?? 0));
-    if ((opts.lights ?? 2) >= 1) decor(w, 'lantern', 151, 82);
-    if ((opts.lights ?? 2) >= 2) decor(w, 'lamp-post', 155, 83);
-    return { w, homes: [a, b, c] };
+    return arcadeScene(standardWorld(), opts);
   }
 
   it('three arcaded buildings side by side on one street, with two lights by their fronts', () => {
@@ -69,14 +61,8 @@ describe('Arcade Street', () => {
 });
 
 describe('Quiet Lane', () => {
-  /** A path of ten tiles on row 60, four cottages with their doors on it, two benches beside it. */
   function scene(opts: { homes?: number; seats?: number; length?: number } = {}) {
-    const w = standardWorld();
-    road(w, 'path', 130, 60, 129 + (opts.length ?? 10), 60);
-    for (let k = 0; k < (opts.homes ?? 4); k++) build(w, 'cottage', 130 + 2 * k, 58);
-    if ((opts.seats ?? 2) >= 1) decor(w, 'bench', 138, 61);
-    if ((opts.seats ?? 2) >= 2) decor(w, 'log-seat', 136, 61);
-    return w;
+    return quietScene(standardWorld(), opts);
   }
 
   it('a path of eight or more with four doors on it, quiet, and two seats', () => {
@@ -109,19 +95,8 @@ describe('Quiet Lane', () => {
 });
 
 describe('Festival Ground', () => {
-  /** A lawn at 160..165 x 100..105 with two kept festival pieces and four seats at its edge. */
   function scene(opts: { kept?: number; seats?: number } = {}) {
-    const w = standardWorld();
-    const pieces = [decor(w, 'bunting', 161, 101), decor(w, 'flower-arch', 163, 103)];
-    for (let k = 0; k < (opts.kept ?? 2); k++) keep(w, pieces[k]!);
-    const at: [number, number][] = [
-      [160, 106],
-      [162, 106],
-      [164, 106],
-      [166, 103],
-    ];
-    for (let k = 0; k < (opts.seats ?? 4); k++) decor(w, 'bench', at[k]![0], at[k]![1]);
-    return w;
+    return festivalScene(standardWorld(), opts);
   }
 
   it('an open lawn six tiles square with two kept pieces and four seats at its edge', () => {
@@ -147,21 +122,8 @@ describe('Festival Ground', () => {
 });
 
 describe('Allotments', () => {
-  /** Four beds round a path on row 122, a tool rack, a rain barrel and a bench close by. */
   function scene(opts: { beds?: number; barrel?: boolean; path?: boolean } = {}) {
-    const w = standardWorld();
-    const at: [number, number][] = [
-      [170, 120],
-      [173, 120],
-      [170, 123],
-      [173, 123],
-    ];
-    for (let k = 0; k < (opts.beds ?? 4); k++) plot(w, at[k]![0], at[k]![1]);
-    if (opts.path !== false) road(w, 'path', 169, 122, 175, 122);
-    decor(w, 'tool-rack', 176, 121);
-    if (opts.barrel !== false) decor(w, 'rain-barrel', 176, 124);
-    decor(w, 'bench', 168, 121);
-    return w;
+    return allotmentsScene(standardWorld(), opts);
   }
 
   it('four beds close together, a path between them, a rack, a barrel and a bench', () => {
@@ -185,15 +147,8 @@ describe('Allotments', () => {
 });
 
 describe('Riverside Steps', () => {
-  /** A path from the river bank at x 102 east along row 50, climbing a level at x 104. */
   function scene(opts: { raised?: boolean; seat?: boolean; lantern?: boolean } = {}) {
-    const w = standardWorld();
-    road(w, 'path', 102, 50, 107, 50);
-    if (opts.raised !== false) for (let x = 104; x <= 110; x++) w.map.height[50 * S + x] = 3;
-    refreshStairs(w, null, [100, 48, 110, 52]);
-    if (opts.seat !== false) decor(w, 'bench', 103, 51);
-    if (opts.lantern !== false) decor(w, 'lantern', 102, 49);
-    return w;
+    return riversideScene(standardWorld(), opts);
   }
 
   it('a path to the water with stairs on it, a seat and a lantern where it meets the river', () => {
@@ -221,14 +176,8 @@ describe('Riverside Steps', () => {
 });
 
 describe('Bandstand on the Green', () => {
-  /** The bandstand at 180..182 x 140..142, six benches below it and two grown oaks either side. */
   function scene(opts: { seats?: number; trees?: number } = {}) {
-    const w = standardWorld();
-    const stand = build(w, 'bandstand', 180, 140);
-    for (let k = 0; k < (opts.seats ?? 6); k++) decor(w, 'bench', 178 + k, 145);
-    if ((opts.trees ?? 2) >= 1) tree(w, 176, 141);
-    if ((opts.trees ?? 2) >= 2) tree(w, 186, 141);
-    return { w, stand };
+    return bandstandScene(standardWorld(), opts);
   }
 
   it('the bandstand on open lawn with six seats round it and two grown trees', () => {
@@ -255,21 +204,8 @@ describe('Bandstand on the Green', () => {
 });
 
 describe('Old Tree Sanctuary', () => {
-  /** Three grown trees close together, three drifts of wildflowers and two seats beneath them. */
   function scene(opts: { flowers?: number; trees?: number } = {}) {
-    const w = standardWorld();
-    tree(w, 60, 160);
-    tree(w, 62, 160);
-    if ((opts.trees ?? 3) >= 3) tree(w, 61, 162);
-    const at: [number, number][] = [
-      [59, 161],
-      [63, 161],
-      [61, 164],
-    ];
-    for (let k = 0; k < (opts.flowers ?? 3); k++) decor(w, 'wildflowers', at[k]![0], at[k]![1]);
-    decor(w, 'bench', 60, 163);
-    decor(w, 'log-seat', 63, 163);
-    return w;
+    return sanctuaryScene(standardWorld(), opts);
   }
 
   it('three grown trees with nothing built near, two seats and three wildflowers under them', () => {

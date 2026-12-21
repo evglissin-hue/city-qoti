@@ -245,14 +245,31 @@ function discover(state: WorldState, ctx: TickCtx, def: PatternDef, site: Patter
   if (unlocked.length) ctx.events.push({ e: 'town.updated', t: townView(state) });
 }
 
+/** The Town's pages in hint order: from Town rank they are hinted before older pages. */
+const TOWN_FIRST: readonly PatternDef[] = [
+  ...HINT_ORDER.filter((p) => p.rank === 'town'),
+  ...HINT_ORDER.filter((p) => p.rank !== 'town'),
+];
+
+/**
+ * The pages a hint may name, in the order they are revealed: those of a rank the town has reached,
+ * the Town's own first once it is one (a Town with the Hamlet's last page unfound hears of its
+ * arcades before its hedgerows).
+ */
+export function hintOrderFor(state: WorldState): PatternDef[] {
+  const order = rankAtLeast(state, 'town') ? TOWN_FIRST : HINT_ORDER;
+  return order.filter((p) => rankAtLeast(state, p.rank));
+}
+
 /** Keeps 3 undiscovered hints visible, revealing the next in hint order. */
 export function refillHints(state: WorldState, ctx: TickCtx | null): void {
   const h = state.hearth;
   const discovered = new Set(h.discovered.map((d) => d.pattern));
   for (let i = h.hints.length - 1; i >= 0; i--) if (discovered.has(h.hints[i]!)) h.hints.splice(i, 1);
-  for (const p of HINT_ORDER) {
+  if (h.hints.length >= MAX_HINTS) return;
+  for (const p of hintOrderFor(state)) {
     if (h.hints.length >= MAX_HINTS) break;
-    if (discovered.has(p.id) || h.hints.includes(p.id) || !rankAtLeast(state, p.rank)) continue;
+    if (discovered.has(p.id) || h.hints.includes(p.id)) continue;
     h.hints.push(p.id);
     ctx?.events.push({ e: 'pattern.updated', p: patternView(state, p.id) });
   }
