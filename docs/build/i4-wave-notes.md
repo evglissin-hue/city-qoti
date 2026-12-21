@@ -80,7 +80,7 @@ All dated 2026-12-20 unless marked. "Owner's taste" marks a call the master made
 9. **The next Charter waits for the seal.** When a Charter with a trial is claimed, the next Charter stays off the board until that trial is weathered; then it opens (a County letter). So the Village's First Winter keeps its board, pill and chapter exactly as today, and the Town Charter appears the morning after the Village is sealed. `CharterState.sealed` keeps every sealed Charter in order, so the Village chapter survives the Town's trial taking the one trial slot. I4.0 holds the Town Charter off the board (a stand-in); I4A opens it at the seal and for migrated valleys already sealed.
 10. **The trial**: claimed, the Town's trial is announced for day 5 of the next season (a County letter). On day 1 of that season the trials pass books the season's raid itself as a Medium band of 7 *(tune)* (x1.5 on Fierce, as any raid, so it may come Large), so it is the season's one raid; it is telegraphed two days ahead as any raid, and P12's scout, held places, turn-outs and homes that stay in all apply. Repelled (C5D's meaning) seals the Charter; otherwise it returns next season and takes nothing beyond the raid's own losses. Judged once the raid is over, from its record. Renown: the raid's own and the trial's 3.
 11. **On the Peaceful dial** the trial is a County muster: at dusk on day 5 the Watch turns out at the Town Hall before the County's inspector, and it always holds. The dial is read on the day. *Owner's taste.*
-12. **The era turns at the seal.** `WorldState.era` (absent means the Old Age) becomes `steam`, with the day; `era.changed` carries `EraView` (what the era opens in both lanes); the Chronicle opens a chapter page "The Age of Steam"; the Charter board lists what it opened. From the next site created, new buildings are of the era (`Building.era`); nothing already standing changes. Village and Market Town keep their era.
+12. **The era turns at the seal.** `WorldState.era` (`{ now: 'old', since: 0 }` from founding; the migration adds it) becomes `steam`, with the day; `era.changed` carries `EraView` (what the era opens in both lanes); the Chronicle opens a chapter page "The Age of Steam"; the Charter board lists what it opened. From the next site created, new buildings are of the era (`Building.era`); nothing already standing changes. Village and Market Town keep their era.
 13. **What opens when.** At the Town claim: Merchants, districts and their policies, trade contracts (with a post office), the clinic, the library, theater, inn and post office, Port Amberly, guests, the seven pages (looked for from Town rank), Rook's arrival. At the seal: the era's buildings in brick and slate, the two Steam district styles and restyling to them, the era's pieces (gas lamp, iron bench, iron railing), the Steam Engine, Glassworks and Printing Press innovations, Old Town, band nights, clothes following. A def with `eras` is placeable only once the valley's era reaches the earliest era it lists (I4.0 adds the gate to `meetsRequires`).
 14. **The music and the moment.** The title card shows on every connected screen when `era.changed` arrives (each seat dismisses its own; a seat that joins later sees it once); the fireworks, the warmer grade and the music's turn wait for that dusk. The era moment's fireworks show in a solo valley too (V5B draws them from the era's Chronicle entry; the together moment's fireworks of the same evening are not doubled).
 
@@ -118,9 +118,9 @@ All dated 2026-12-20 unless marked. "Owner's taste" marks a call the master made
 
 32. **Trade contracts are "agreements" in code** (`systems/agreements`, `AgreementsState`, `agreement.accept`), so they never read as the shared `contracts/` types folder; players read "contract". They are not commissions: a commission is "have this in stock, win a reward"; a contract is a sale at an agreed price over time, with a fee if short.
 33. **Offers** come from Town rank once a post office stands: on days 1 and 4 of a season, two open at most, each from a trading neighbor, for a good the town made last season (never wool or coal), an amount sized to a share of last season's making, a price above the cart's and a deadline in the next season. Chosen by hash of the seed, the day and the neighbor; no RNG stream. An offer waits 3 days.
-34. **Delivery**: an accepted contract's goods go first on the cart's room out each day (before put first and ordinary sales), taken only from stock above the family's reserve and winter mark, never what a festival has put by; each delivery is paid at the contract's price (booked as `exports`) and counts toward standing (`carrier.shipped`). At 23:50 on the deadline the rest is judged: kept, renown +2 and the count (`agreementsKept`); short, a fee for each unit missing (a new expense category, `forfeits`), paid from coins in hand only (what the treasury cannot pay is waived), renown -1.
+34. **Delivery**: an accepted contract's goods go first on the cart's room out each day (before put first and ordinary sales), taken only from stock above the family's reserve and winter mark, never what a festival has put by; each delivery is paid at the contract's price (booked as `exports`) and counts toward standing (`carrier.shipped`). At 23:54 on the deadline the rest is judged: kept, renown +2 and the count (`agreementsKept`); short, a fee for each unit missing (a new expense category, `forfeits`), paid from coins in hand only (what the treasury cannot pay is waived), renown -1.
 35. **Port Amberly** is reached by the cart (not the boat, which stays Millhaven's), from Town rank (`rank: 'town'`), appended last in the neighbors' list (its content index seeds its drift, so the others keep theirs). It sells sea coal, tea and glass, and buys the masters' goods and the town's specialties at better prices than the valley's neighbors; it offers a season's deal like the others. *Owner's taste* (the route).
-36. **Tea** is a Treats good, raw, sold only by Port Amberly: a Merchants household's third Treat can come by trade. Like the masters' goods, it does not show as missing in a Treats line until a neighbor that sells it is reachable.
+36. **Tea** is a Treats good, raw, sold only by Port Amberly: a Merchants household's third Treat can come by trade. Like the masters' goods, it does not show in a Treats line, and no basket asks for it, until a neighbor that sells it is reachable (as built: `GoodDef.rank: 'town'` on coal, glass and tea; Balances lists such a good and a basket asks for it only from that rank).
 
 ### The Town's evenings
 
@@ -142,8 +142,11 @@ All dated 2026-12-20 unless marked. "Owner's taste" marks a call the master made
 46. **The Districts book** joins the town's own shape (`BOOK_GROUPS`: the Pattern Book and the Town Book), so it adds no door; the district brush is a Ledger tool (the Ledger has 5 named tools of 7).
 47. **Undo** for every district command and for accepting or declining a contract offer.
 
+48. **The bench holds on a slow host** (2026-12-21, the coordinator's finding: CI's check job runs about 1.7 times `main`'s figures on a slow host, about one run in two): I4H adds a calibration line measured in the same run by a workload that shares no code with the sim, scales the budgets by it, keeps the raw numbers beside the scaled ones in `bench-report.json`, and writes the rule into `22-quality.md`; a seeded slowdown must still fail. In the wave, not deferred.
+
 ## Lessons carried over (read first)
 
+- **A number read from the Mirror is up to an in-game hour old** (the stocks are the sim's last hourly report): never do exact arithmetic on it against a running town in an e2e spec; stop the clock (`state.time.desired = [0, 0]` in a fixture) or read the sim. Under Playwright in a cloud container the game clock runs at about 1.7 ticks a wall second, so a wall-clock wait is not a game-time wait: wait on `__qoti.clock().tick`.
 - Write tests that hold when every system runs beside yours; isolate with `withoutSystems([...])` but never assume another system is absent.
 - **Derived means a pure function of saved state when read.** Smoke at a tile, a district's policy at a lot, tonight's performance, a guest's plan (saved), a household's era look (derived on the client): work them out from saved state each time, or cache only against a key that covers every input. A seat joining from a snapshot must read what its partner reads.
 - **Derived caches need a writer list** (R2X): the place index's counter is only as safe as the writers that bump it. The new hosts are buildings, already structural; a performance is a moving part of the draw.
@@ -290,10 +293,12 @@ Not stand-ins (real from I4.0): the contracts and their helpers, `valleyEra`, `B
 | `agreementsKept(state)` | `systems/agreements/api.ts` | I4D | conditions (`agreementsKept`) |
 | `postOfficeStands(state)` | same | I4D | the offers (I4D's own) |
 | `performanceAt(state, place)` | `systems/tourism/api.ts` | I4E | the draw (`DrawParts.performance`, `places/draw.ts`) |
-| `writeGuestRows(state, out)` | `view/tourism.ts` | I4E | the agent frame (`view/agents.ts`) |
+| `writeGuestRows(state, out, n, grow)` | `view/tourism.ts` | I4E | the agent frame (`view/agents.ts`), after the day visitors and raiders |
 | `plannedCounts(state)` | `systems/residents/round.ts` | I4.0 (real, exported) | tourism |
 | `fifteenMinuteTown`, `reformedAtBond`, `oldFriends` | `conditions/feats.ts` | I4F | conditions (code predicates) |
 | `innByRiver` | `systems/tourism/api.ts` | I4E | conditions (Rook's step) |
+
+As built in I4.0 (beyond the table): `eraOpen(state, eras)` (`systems/era/api.ts`) is the era gate both `meetsRequires` and `decor.place` use; `InsertOptions.era` lets growth raise a building in another era than the valley's (I4C's `growsInEra`); `stylesOpen(state)` (`systems/growth/desirability.ts`) is the styles the growth pass may pick, those of the eras reached; a building's district is read from the `district` layer (`districtAt`; the client has the layer), so `BuildingView` carries no district; the views are `view/era.ts` (I4A), `view/districts.ts` (I4C), `view/agreements.ts` (I4D) and `view/tourism.ts` (I4E), each a real view its owner extends (the stand-in parts are marked).
 
 ### The order of a day (I4 systems: districts 25, steam 31, agreements 47, tourism 101)
 
@@ -305,14 +310,14 @@ Not stand-ins (real from I4.0): the contracts and their helpers, `valleyEra`, `B
 | 01:00, 09:00 to 16:00 | growth (26) | policies in the trade choice and desirability, styles at `growLot`, old town growth (I4C) |
 | 06:10 | districts (25) | the day's restyle jobs to the builders (I4C) |
 | 09:00 | tourism (101) | guests leave by the gate (I4E) |
-| 09:54 | agreements (47) | offers on days 1 and 4 of a season (I4D) |
+| 09:54 | agreements (47, hourly at 54 past) | offers on days 1 and 4 of a season (I4D) |
 | 10:00 | carrier (65) | contract loads first in the room out; coal for the works as an essential; Port Amberly's goods (I4D, I4B's `worksWants`) |
 | 16:00 | tourism (101) | guests arrive at the valley gate and take rooms (I4E) |
 | 17:00 to 18:00 | residents (50) | residents plan the round over the hour (as built); a mill quarter's hands plan at 19:00 (I4C, through `keepsLongHours`) |
 | 18:00 | tourism (101) | guests plan their stops on the room the residents left (I4E) |
 | 18:00 to 21:00 | market (62), places (73), tourism (101) | residents buy at stops; guests buy after them; a show or band night adds to its host's draw (I4E) |
 | 19:00 | residents (50) | a mill quarter's workshops end their late shift (I4C) |
-| 23:50 | agreements (47) | deadlines judged: kept or short (I4D) |
+| 23:54 | agreements (47) | deadlines judged: kept or short (I4D) |
 
 ### Events
 

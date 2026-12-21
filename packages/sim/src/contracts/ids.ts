@@ -35,7 +35,7 @@ export type LayerName =
   | 'lot'
   | 'traffic'
   | 'wear'
-  // I4: the district each tile is in (0 none, else a DistrictRow's id).
+  // The district each tile is in (0 none, else a DistrictRow's id).
   | 'district';
 /**
  * The footfall layers (19-evenings.md, Footfall), 16 bits a tile. Saved and hashed with the

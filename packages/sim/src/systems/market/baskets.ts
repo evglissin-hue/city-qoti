@@ -23,6 +23,7 @@ import { PENNIES_PER_COIN, TICKS_PER_HOUR, TIERS } from '../../constants';
 import type { EntityId, Household, Resident, System, TickCtx, WorldState } from '../../contracts';
 import { foodDays } from '../../conditions';
 import { findById } from '../../state/entities';
+import { goodOpen } from '../../state/village';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { dailyOffset, dayIndex, tickOfDay } from '../economy/time';
@@ -377,7 +378,8 @@ function buyGroup(
 /**
  * Adds a group's day to the wanted tally, in hundredths of a unit per good, by weight. A master's
  * good the town does not have (`inTown`, masterGoodsInTown) is not asked for: it keeps its base
- * price, and the day goes to the family's other flavors.
+ * price, and the day goes to the family's other flavors. Nor is a good of a later rank before the
+ * valley reaches it (the Town's tea: `askable`).
  */
 function want(g: NeedGroup, hundredths: number, tally: number[], inTown: readonly boolean[]): void {
   let total = 0;
@@ -390,10 +392,16 @@ function want(g: NeedGroup, hundredths: number, tally: number[], inTown: readonl
   }
 }
 
-/** True unless the good is a master's and the town has none of it. */
-function asked(id: string, inTown: readonly boolean[]): boolean {
+/** True unless the good is a master's and the town has none of it, or of a rank the valley has not reached. */
+function asked(id: string, open: readonly boolean[]): boolean {
   const gi = content.goodIndex.get(id);
-  return gi === undefined || !isMasterGood(gi) || inTown[gi] === true;
+  return gi === undefined || open[gi] === true;
+}
+
+/** By good: the town can be asked for it now (`asked`). */
+function askable(state: WorldState): boolean[] {
+  const inTown = masterGoodsInTown(state);
+  return content.goods.map((_, g) => (!isMasterGood(g) || inTown[g] === true) && goodOpen(state, g));
 }
 
 /**
@@ -450,7 +458,7 @@ function supperTreat(state: WorldState, h: Household, basket: NeedsBasket): void
 export function shopBaskets(state: WorldState, ctx: TickCtx): void {
   const season = calendar(state.tick).season;
   const tally = new Array<number>(content.goods.length).fill(0);
-  const inTown = masterGoodsInTown(state);
+  const inTown = askable(state);
   // Nobody feasts while food is short, under three days a head (treats doubled the town's
   // eating the day the Village charter opened the market and ran the larder down to nothing).
   const feast = foodDays(state) >= TREAT_FOOD_DAYS;

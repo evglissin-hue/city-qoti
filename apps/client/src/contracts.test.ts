@@ -74,6 +74,7 @@ describe('I0 contracts', () => {
       | 'lot'
       | 'traffic'
       | 'wear'
+      | 'district'
     >();
     expectTypeOf<keyof ValleySettings>().toEqualTypeOf<
       | 'mode'
@@ -165,6 +166,13 @@ describe('I0 contracts', () => {
       | 'project.cancel'
       | 'turnOut.call'
       | 'carrier.setFirst'
+      | 'district.paint'
+      | 'district.setPolicy'
+      | 'district.setStyle'
+      | 'district.rename'
+      | 'district.remove'
+      | 'agreement.accept'
+      | 'agreement.decline'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();
@@ -278,6 +286,10 @@ describe('I0 contracts', () => {
       | 'turnOut'
       | 'shelter'
       | 'marks'
+      | 'era'
+      | 'districts'
+      | 'agreements'
+      | 'tourism'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -383,6 +395,10 @@ describe('I0 contracts', () => {
       | 'turnOut.updated'
       | 'shelter.updated'
       | 'marks.updated'
+      | 'era.changed'
+      | 'districts.updated'
+      | 'agreements.updated'
+      | 'tourism.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });

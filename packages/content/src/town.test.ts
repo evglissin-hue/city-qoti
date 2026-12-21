@@ -70,6 +70,9 @@ describe('R3 supplies on decor', () => {
         'birdbath',
         // The chandler's candle stand burns candles as the lantern does.
         'candle-stand',
+        // The Age of Steam's gas lamp and Old Town's lantern still burn candles.
+        'gas-lamp',
+        'old-town-lantern',
       ].sort(),
     );
   });

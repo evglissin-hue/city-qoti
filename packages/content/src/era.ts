@@ -26,7 +26,13 @@ export const ERA: EraContent = {
         ],
       },
     },
-    { id: 'bright', name: 'The Bright Age', chapter: 'The Bright Age', letter: '', opens: { hearth: [], ledger: [] } },
+    {
+      id: 'bright',
+      name: 'The Bright Age',
+      chapter: 'The Bright Age',
+      letter: '',
+      opens: { hearth: [], ledger: [] },
+    },
   ],
   clothesDays: 6,
 };

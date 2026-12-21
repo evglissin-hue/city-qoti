@@ -540,7 +540,7 @@ export interface GoodDef {
   /** Art kit for carried bundles and stock piles (packages/art). */
   art?: ArtRef;
   /**
-   * I4: the rank from which the valley can have it at all (the Town's tea and glass come with Port
+   * The rank from which the valley can have it at all (the Town's tea and glass come with Port
    * Amberly's trade): the books do not list it before then. Absent: from founding.
    */
   rank?: RankName;
@@ -1306,7 +1306,7 @@ export interface DistrictStyleDef {
   /** Where the style comes naturally: by water, up the hillside, on streets, among gardens, by zone. */
   suits: { water?: boolean; high?: boolean; street?: boolean; nature?: boolean; zones?: string[] };
   /**
-   * I4: the era the style belongs to (18-eras.md, Rules: styles are keyed by era). Restyling to it
+   * The era the style belongs to (18-eras.md, Rules: styles are keyed by era). Restyling to it
    * gives a building this era; a district may take it once the valley has reached it. Absent reads
    * 'old'.
    */

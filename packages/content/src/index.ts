@@ -39,6 +39,7 @@ import { familyNames } from './names';
 import * as N from './neighbors';
 import * as Na from './nature';
 import * as ND from './natureDecor';
+import * as OT from './oldTown';
 import * as P from './patterns';
 import * as Pj from './projects';
 import { PLACES } from './places';
@@ -58,8 +59,11 @@ import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
+import * as TA from './townAchievements';
 import * as TB from './townBook';
 import * as TBd from './townBuildings';
+import * as TDe from './townDecor';
+import * as TP from './townPatterns';
 import { TOURISM } from './tourism';
 import * as T from './trees';
 import * as Th from './threats';
@@ -210,12 +214,15 @@ export const decor: readonly DecorDef[] = [
   CD.carvedHedgehog,
   MD.carvedStone,
   D.cherryTree,
+  TDe.coldFrame,
   Sh.countyCup,
   D.crates,
   D.curvedBench,
+  TDe.deckChairs,
   CD.dovecote,
   CD.duckPond,
   D.fence,
+  TDe.festivalPole,
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
@@ -226,15 +233,21 @@ export const decor: readonly DecorDef[] = [
   CD.foundersStatue,
   VD.fountain,
   CD.gardenBridge,
+  TDe.gardenGate,
+  TDe.gasLamp,
   Th.gateBanner,
   Mk.gatePlaque,
   CD.gazebo,
   CD.hammock,
+  TDe.hangingBasket,
   D.hangingLantern,
   D.hedge,
   D.herbPlanter,
+  OT.heritagePlaque,
   Mk.highWaterPost,
   Bk.honeyStand,
+  TDe.ironBench,
+  TDe.ironRailing,
   VD.lampPost,
   D.lantern,
   CD.logSeat,
@@ -247,7 +260,9 @@ export const decor: readonly DecorDef[] = [
   VD.noticeBoard,
   Le.oldShrine,
   Le.oldSummerhouse,
+  OT.oldTownLantern,
   MD.ornamentalTree,
+  TDe.owlBox,
   FD.paintedShopSign,
   ND.pearTree,
   CD.picnicBlanket,
@@ -260,6 +275,7 @@ export const decor: readonly DecorDef[] = [
   ND.reedBed,
   D.ringBench,
   Si.roseArch,
+  TDe.rowingBoat,
   CD.scarecrow,
   ND.seeSaw,
   TD.settle,
@@ -416,18 +432,26 @@ export const wishes: readonly WishTemplate[] = [
 
 // prettier-ignore
 export const patterns: readonly PatternDef[] = [
+  TP.allotments,
+  TP.arcadeStreet,
+  TP.bandstandOnGreen,
   VP.bridgeCrossing,
   SP.childrensCorner,
   VP.cornerCafe,
+  TP.festivalGround,
   P.hedgerowLane,
   P.kitchenGarden,
   P.lanternWalk,
   VP.marketCross,
+  OT.oldTown,
+  TP.oldTreeSanctuary,
   SP.orchardPath,
   P.pocketPark,
   SP.pondGarden,
   P.promenadeByTheWater,
+  TP.quietLane,
   SP.readingNook,
+  TP.riversideSteps,
   P.sittingWall,
   VP.smallSquare,
   SP.townGate,
@@ -441,13 +465,16 @@ export const patterns: readonly PatternDef[] = [
 // prettier-ignore
 export const achievements: readonly AchievementDef[] = [
   A.aSeatForEveryone,
+  TA.aTownNow,
   A.aTownThatBuildsItself,
   SA.aWinterWithoutImports,
   A.balancedBooks,
   A.breadOnTheTable,
   A.builtTogether,
+  TA.contractKept,
   A.everyDoorAName,
   SA.fieldNotes,
+  TA.fifteenMinuteTownFeat,
   A.firstFootsteps,
   SA.fiveStars,
   A.hearthAndHome,
@@ -456,9 +483,11 @@ export const achievements: readonly AchievementDef[] = [
   A.marketDay,
   A.masterOfTheHouse,
   A.mindTheGap,
+  TA.oldFriends,
   A.outOfAnEvening,
   A.plankByPlank,
   A.porridgeNoMore,
+  TA.reformed,
   SA.theFirstWinter,
   SA.theGateHeld,
   A.theLongWalkHome,
@@ -621,10 +650,14 @@ export const carts: readonly CartDef[] = [
 ];
 
 // prettier-ignore
+// Sorted like every registry: the growth pass picks only from the styles of the eras the valley has
+// reached (stylesOpen), so the Old Age's four keep their order among themselves.
 export const styles: readonly DistrictStyleDef[] = [
   St.brick,
+  St.crescent,
   St.plaster,
   St.stone,
+  St.terrace,
   St.timber,
 ];
 

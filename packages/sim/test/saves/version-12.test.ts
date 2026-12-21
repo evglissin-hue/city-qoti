@@ -49,8 +49,9 @@ describe('the version 12 fixture', () => {
 });
 
 describe('migration 12 to 13 (P12.0)', () => {
-  it('is version 13', () => {
-    expect(SAVE_VERSION).toBe(13);
+  it('is version 13 or later', () => {
+    // 14: the Town (the 13-to-14 step is in version-13.test.ts).
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
   });
 
   it('declares every P12 field, empty, and leaves everything else as it was', () => {

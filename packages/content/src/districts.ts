@@ -31,8 +31,20 @@ export const DISTRICTS: DistrictTuning = {
   restylesPerDay: 1,
   paintCoins: 3,
   restyleGoods: [
-    { era: 'old', goods: [['timber', 2], ['stone', 1]] },
-    { era: 'steam', goods: [['brick', 3], ['glass', 1]] },
+    {
+      era: 'old',
+      goods: [
+        ['timber', 2],
+        ['stone', 1],
+      ],
+    },
+    {
+      era: 'steam',
+      goods: [
+        ['brick', 3],
+        ['glass', 1],
+      ],
+    },
   ],
   marketShops: 20,
   gardenHomes: 10,

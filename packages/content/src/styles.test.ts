@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { content, styles, zones } from './index';
 
-// District styles: the four starter styles, sorted, naming real zones, in clean words.
+// District styles: the four starters and the two Steam styles, sorted, naming real zones, in clean words.
 describe('district styles', () => {
-  it('are the four starter styles, alphabetical, each suiting somewhere', () => {
-    expect(styles.map((s) => s.id)).toEqual(['brick', 'plaster', 'stone', 'timber']);
+  it('are the four starter styles and the two Steam styles, alphabetical, each suiting somewhere', () => {
+    expect(styles.map((s) => s.id)).toEqual(['brick', 'crescent', 'plaster', 'stone', 'terrace', 'timber']);
+    expect(styles.map((s) => s.era)).toEqual(['old', 'steam', 'old', 'old', 'steam', 'old']);
     const zoneIds = new Set(zones.map((z) => z.id));
     for (const s of styles) {
       expect(content.styleById.get(s.id)).toBe(s);

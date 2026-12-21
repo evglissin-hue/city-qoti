@@ -9,7 +9,6 @@ import { BuildingStatus, MAP_SIZE, PENNIES_PER_COIN, TIER_UP_DAYS, TIERS } from 
 import type { Building, EntityId, Household, TickCtx, TierId, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { eveningsNeed } from '../../state/evenings';
-import { rankAtLeast } from '../../state/village';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { householdVariety, SHELF_GOODS } from '../market/balances';
@@ -25,6 +24,7 @@ import type { ServiceKind } from '../services/weights';
 import { dayIndex } from '../residents/time';
 import { bumpPlaceInputs } from '../places/inputs';
 import { isMasterGood } from '../../state/masters';
+import { goodOpen } from '../../state/village';
 import { masterGoodsInTown } from '../masters/api';
 
 /** Charm a home may fall short by before its household counts as failing its tier (hysteresis). */
@@ -390,10 +390,8 @@ export function tierShortages(state: WorldState, stock: readonly number[]): stri
     if (have >= need) continue;
     for (const [id] of group.goods) {
       const g = content.goodIndex.get(id) ?? -1;
-      // A good the valley cannot have yet (the Town's tea) is nobody's shortage.
-      const from = content.goods[g]?.rank;
-      if (from && !rankAtLeast(state, from)) continue;
-      if (!isMasterGood(g) || inTown[g]) out.add(id);
+      // Nor is a good the valley cannot have yet (the Town's tea before the Town).
+      if ((!isMasterGood(g) || inTown[g]) && goodOpen(state, g)) out.add(id);
     }
   }
   // What homes waiting to upgrade take, from content (brick and timber for a townhouse).

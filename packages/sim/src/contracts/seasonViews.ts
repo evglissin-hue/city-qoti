@@ -30,7 +30,7 @@ export interface WeatherView {
   forecast: [day: number, kind: WeatherKind][];
   events: WeatherEventView[];
   frozen: boolean;
-  /** I4: the day's wind (`windOf`), which a works' smoke drifts with; V5B's one wind follows it. */
+  /** The day's wind (`windOf`), which a works' smoke drifts with; V5B's one wind follows it. */
   wind?: WindView;
 }
 

@@ -19,7 +19,7 @@ import { content } from '@qoti/content';
 import { GOOD_FAMILIES, PENNIES_PER_COIN, TAB_PER_RESIDENT } from '../constants';
 import type { BalanceLine, BalancesView, Building, WorldState } from '../contracts';
 import { methodOf } from '../state/zones';
-import { rankAtLeast } from '../state/village';
+import { goodOpen } from '../state/village';
 import { tradePageView } from './tradePage';
 import { passClosed, winterMark } from '../systems/carrier/api';
 import {
@@ -65,7 +65,7 @@ export function balancesView(
     const goods = SHELF_GOODS[f]!.filter((g) => {
       const def = content.goods[g]!;
       const seen = made.has(def.id) || (stock[g] ?? 0) > 0 || offered[g] === true;
-      return (!isMasterGood(g) || seen) && (!def.rank || rankAtLeast(state, def.rank) || seen);
+      return (!isMasterGood(g) || seen) && (goodOpen(state, g) || seen);
     });
     const terms = c.families[f]!;
     const priceOf = (g: number): number => state.market.prices[g] ?? content.goods[g]!.basePrice;

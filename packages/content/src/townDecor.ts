@@ -1,0 +1,147 @@
+import type { DecorDef } from './types';
+
+// The Town's pieces: the Age of Steam's three (`eras: ['steam']`, open once the valley's era reaches
+// it) and the seven Town Book pages' unlock pieces (locked until their page unlocks them). Each
+// borrows an existing art kit, named in the comment above it. Prices and charm follow the nearest
+// piece. Every number tunes.
+
+// Borrows the lamp post's look. Still burns candles: gas light is a look, not a supply.
+export const gasLamp: DecorDef = {
+  id: 'gas-lamp',
+  name: 'Gas lamp',
+  lane: 'hearth',
+  radius: 32,
+  onRoad: true,
+  tags: ['lantern', 'light'],
+  art: { kit: 'lantern', params: { kit: 'lamp-post', arms: 1 } },
+  charm: [{ category: 'light', value: 3, radius: 3, nightValue: 8 }],
+  eras: ['steam'],
+  cost: { coins: 16, goods: [['stone', 1]] },
+  supply: { kind: 'nightly', good: 'candles', qty: 1, per: 4, rests: 'unlit' },
+};
+
+// Borrows the bench's look.
+export const ironBench: DecorDef = {
+  id: 'iron-bench',
+  seats: 2,
+  name: 'Iron bench',
+  lane: 'hearth',
+  radius: 48,
+  onRoad: true,
+  tags: ['bench', 'seat'],
+  art: { kit: 'bench' },
+  charm: [{ category: 'comfort', value: 3, radius: 2 }],
+  eras: ['steam'],
+  cost: { coins: 14, goods: [['stone', 2]] },
+};
+
+// Borrows the fence's look.
+export const ironRailing: DecorDef = {
+  id: 'iron-railing',
+  name: 'Iron railing',
+  lane: 'hearth',
+  radius: 24,
+  linear: true,
+  blocksWalking: true,
+  tags: ['fence'],
+  art: { kit: 'fence' },
+  slows: 20,
+  eras: ['steam'],
+  cost: { coins: 3, goods: [['stone', 1]] },
+};
+
+// Borrows the planter's look.
+export const hangingBasket: DecorDef = {
+  id: 'hanging-basket',
+  name: 'Hanging basket',
+  lane: 'hearth',
+  radius: 32,
+  onRoad: true,
+  tags: ['basket'],
+  art: { kit: 'planter' },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+  locked: true,
+  cost: { coins: 8, goods: [['timber', 1]] },
+};
+
+// Borrows the fence's look.
+export const gardenGate: DecorDef = {
+  id: 'garden-gate',
+  name: 'Garden gate',
+  lane: 'hearth',
+  radius: 24,
+  onRoad: true,
+  tags: ['gate'],
+  art: { kit: 'fence' },
+  charm: [{ category: 'comfort', value: 2, radius: 1 }],
+  locked: true,
+  cost: { coins: 8, goods: [['timber', 2]] },
+};
+
+// Borrows the maypole's look.
+export const festivalPole: DecorDef = {
+  id: 'festival-pole',
+  name: 'Festival pole',
+  lane: 'hearth',
+  radius: 48,
+  blocksWalking: true,
+  tags: ['pole'],
+  art: { kit: 'signpost', params: { kit: 'maypole', ribbons: 4 } },
+  charm: [{ category: 'comfort', value: 5, radius: 3 }],
+  locked: true,
+  cost: { coins: 16, goods: [['timber', 4]] },
+};
+
+// Borrows the herb planter's look.
+export const coldFrame: DecorDef = {
+  id: 'cold-frame',
+  name: 'Cold frame',
+  lane: 'hearth',
+  radius: 40,
+  tags: ['frame'],
+  art: { kit: 'herb-planter' },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+  locked: true,
+  cost: { coins: 10, goods: [['timber', 3]] },
+};
+
+// Borrows the log seat's look.
+export const rowingBoat: DecorDef = {
+  id: 'rowing-boat',
+  name: 'Rowing boat',
+  lane: 'hearth',
+  radius: 64,
+  onWater: true,
+  tags: ['boat'],
+  art: { kit: 'log-seat' },
+  charm: [{ category: 'view', value: 4, radius: 3 }],
+  locked: true,
+  cost: { coins: 18, goods: [['timber', 4]] },
+};
+
+// Borrows the bench's look; two seats, as a bench has.
+export const deckChairs: DecorDef = {
+  id: 'deck-chairs',
+  seats: 2,
+  name: 'Deck chairs',
+  lane: 'hearth',
+  radius: 48,
+  tags: ['seat', 'deck-chairs'],
+  art: { kit: 'bench' },
+  charm: [{ category: 'comfort', value: 3, radius: 2 }],
+  locked: true,
+  cost: { coins: 10, goods: [['timber', 2]] },
+};
+
+// Borrows the bird table's look.
+export const owlBox: DecorDef = {
+  id: 'owl-box',
+  name: 'Owl box',
+  lane: 'hearth',
+  radius: 32,
+  tags: ['birds', 'owl-box'],
+  art: { kit: 'bird-table' },
+  charm: [{ category: 'nature', value: 4, radius: 3 }],
+  locked: true,
+  cost: { coins: 10, goods: [['timber', 2]] },
+};

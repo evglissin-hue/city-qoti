@@ -232,6 +232,19 @@ describe('content', () => {
         'gate-plaque',
         'high-water-post',
         'wolf-stone',
+        // The Town's pieces: the Age of Steam's three, the seven pages' unlocks and Old Town's two
+        'cold-frame',
+        'deck-chairs',
+        'festival-pole',
+        'garden-gate',
+        'gas-lamp',
+        'hanging-basket',
+        'heritage-plaque',
+        'iron-bench',
+        'iron-railing',
+        'old-town-lantern',
+        'owl-box',
+        'rowing-boat',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -271,6 +284,7 @@ describe('content', () => {
       'bunting',
       'fence',
       'hedge',
+      'iron-railing', // the Age of Steam's fence
       'low-wall',
       'planter-wall',
       'wildflower-verge',
@@ -434,10 +448,12 @@ describe('I1 content', () => {
     // A Second Well joined the twelve I1 wishes.
     // Twenty-six more, most of them seasonal. Three for water.
     expect(wishes).toHaveLength(42);
-    expect(patterns).toHaveLength(20);
+    // The Town's seven pages and Old Town make twenty-eight.
+    expect(patterns).toHaveLength(28);
     // R2.0 adds three evening feats. Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.
-    expect(achievements).toHaveLength(26);
+    // The Town's five feats make thirty-one.
+    expect(achievements).toHaveLength(31);
     for (const w of wishes) {
       for (const ref of [...conditionRefs(w.when), ...conditionRefs(w.target)]) {
         expect(known(ref), `${w.id} ${ref}`).toBe(true);
