@@ -134,13 +134,24 @@ function reversed(route: Route, t: number): Spot {
   return [x, z, heading > 0 ? heading - Math.PI : heading + Math.PI, AgentAnim.walk];
 }
 
+/**
+ * How far along a walk they are `t` ticks after setting off, in the walk's own ticks: at their own
+ * pace when the walk fits in `room` ticks, stepping out when it is longer, so a long valley road
+ * still has them at the inn by the planning hour and through the gate by the leaving hour.
+ */
+function paced(walk: number, t: number, room: number): number {
+  return walk <= room ? t : (t * walk) / Math.max(1, room);
+}
+
 /** The afternoon they arrive: from the gate to the inn's door, then indoors. */
 function arriving(state: WorldState, door: number, tod: number, k: number): Spot | null {
   const route = routeBetween(state, gateTile(state), door);
   if (!route) return null;
-  const t = tod - (T.arriveHour * HOUR + k * WALK_GAP);
-  if (t < 0 || t >= walkOf(route)) return null;
-  const [x, z, heading] = along(route, t);
+  const setOff = T.arriveHour * HOUR + k * WALK_GAP;
+  const walk = walkOf(route);
+  const at = paced(walk, tod - setOff, T.planHour * HOUR - setOff - WALK_GAP);
+  if (at < 0 || at >= walk) return null;
+  const [x, z, heading] = along(route, at);
   return [x, z, heading, AgentAnim.walk];
 }
 
@@ -149,10 +160,11 @@ function leaving(state: WorldState, door: number, tod: number, k: number): Spot 
   const route = routeBetween(state, gateTile(state), door);
   if (!route) return null;
   const walk = walkOf(route);
-  const setOff = Math.max(EARLIEST_LEAVE, T.leaveHour * HOUR - walk - k * WALK_GAP);
-  const t = tod - setOff;
-  if (t < 0 || t >= walk) return null;
-  return reversed(route, t);
+  const by = T.leaveHour * HOUR - k * WALK_GAP;
+  const setOff = Math.max(EARLIEST_LEAVE, by - walk);
+  const at = paced(walk, tod - setOff, by - setOff);
+  if (at < 0 || at >= walk) return null;
+  return reversed(route, at);
 }
 
 /** Whether a stop at this place is spent indoors (a sheltered host), where nobody is drawn. */
