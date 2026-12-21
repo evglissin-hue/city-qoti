@@ -1,22 +1,126 @@
 // Guests and the evening's performances (docs/build/i4-wave-notes.md, Rulings 37 to 41): what other
-// systems ask of tourism. I4E writes the bodies. The draw asks `performanceAt` for every place each
-// tick, so it must stay cheap.
-import type { Place, WorldState } from '../../contracts';
+// systems ask of tourism. The draw asks `performanceAt` for every place each tick, so it returns at
+// once for anything that is not a host with nights of its own; this file stays a leaf of the place
+// pass (no import from places, residents or the views).
+import { content } from '@qoti/content';
+import { DAYS_PER_SEASON, MAP_SIZE, ResidentFlags } from '../../constants';
+import type { Building, Place, WorldState } from '../../contracts';
 import type { Binding } from '../../conditions';
+import { Water } from '../../map/layers';
+import { footprintSize } from '../../rules/footprint';
+import { findById } from '../../state/entities';
+import { dayIndex } from '../economy/time';
+import { eraAtLeast } from '../era/api';
 
-/** What tonight's show or band night adds to a host's draw (DrawParts.performance). */
-export function performanceAt(_state: WorldState, _place: Place): number {
-  // I4 stand-in (I4E): no performances.
-  return 0;
+const T = content.tourism;
+const S = MAP_SIZE;
+
+/** The bandstand's def id: the host that holds band nights, and what its bandmaster is a master of. */
+export const BANDSTAND = 'bandstand';
+/** The tag of a host that puts on shows (the theater). */
+export const SHOW_TAG = 'theater';
+/** The tag of a building that takes guests (its rooms are `HostDef.rooms`). */
+export const INN_TAG = 'inn';
+
+/** The nights a host def holds: none, the theater's shows, the bandstand's band nights. */
+const Nights = { none: 0, show: 1, band: 2 } as const;
+type Nights = (typeof Nights)[keyof typeof Nights];
+
+/** By def id, found once (the draw asks for every host every tick). */
+const nightsByDef = new Map<string, Nights>();
+
+function nightsOf(def: string): Nights {
+  let n = nightsByDef.get(def);
+  if (n === undefined) {
+    n =
+      def === BANDSTAND
+        ? Nights.band
+        : (content.buildingById.get(def)?.tags?.includes(SHOW_TAG) ?? false)
+          ? Nights.show
+          : Nights.none;
+    nightsByDef.set(def, n);
+  }
+  return n;
 }
 
-/** An inn stands by the river (the captain's step: Rook comes ashore to one). */
+/** The day of the season, 1 to DAYS_PER_SEASON. */
+function seasonDay(state: WorldState): number {
+  return (dayIndex(state.tick) % DAYS_PER_SEASON) + 1;
+}
+
+/** The story arcs whose character is the bandstand's master once the arc is done (Juniper Reed's). */
+const BANDMASTER_ARCS: readonly string[] = content.stories
+  .filter((a) => a.mastery === BANDSTAND)
+  .map((a) => a.id);
+
+/** True while the bandstand's master lives in town (a story master of the bandstand, made by the masters pass). */
+export function bandmasterInTown(state: WorldState): boolean {
+  for (const s of state.stories) {
+    if (!s.residentId || !BANDMASTER_ARCS.includes(s.arc)) continue;
+    const r = findById(state.residents, s.residentId);
+    if (r && r.flags & ResidentFlags.master && r.mastery === BANDSTAND) return true;
+  }
+  return false;
+}
+
+/** True on a show night at the theater (days of the season, `TourismTuning.showDays`). */
+export function showTonight(state: WorldState): boolean {
+  return T.showDays.includes(seasonDay(state));
+}
+
+/**
+ * True on a band night at the bandstand: the brass band's day of the season, from the Age of Steam.
+ * The festival keeps the season's last day to itself, so the two never share an evening.
+ */
+export function bandTonight(state: WorldState): boolean {
+  return seasonDay(state) === T.bandDay && eraAtLeast(state, 'steam');
+}
+
+/**
+ * What tonight's show or band night adds to a host's draw (DrawParts.performance): a pure function
+ * of the day, the era and who lives in town, counted from midnight so the afternoon's planners and
+ * the evening's see the same place.
+ */
+export function performanceAt(state: WorldState, place: Place): number {
+  if (place.source !== 'host') return 0;
+  const nights = nightsOf(place.def);
+  if (nights === Nights.none) return 0;
+  if (nights === Nights.show) return showTonight(state) ? T.showDraw : 0;
+  if (!bandTonight(state)) return 0;
+  return T.bandDraw + (bandmasterInTown(state) ? T.bandmasterDraw : 0);
+}
+
+/** River water (never a pond or a canal) within `within` tiles of a building's footprint. */
+function riverWithin(state: WorldState, b: Building, within: number): boolean {
+  const def = content.buildingById.get(b.def);
+  if (!def) return false;
+  const [w, d] = footprintSize(def, b.rot);
+  const water = state.map.water;
+  for (let z = Math.max(0, b.z - within); z <= Math.min(S - 1, b.z + d - 1 + within); z++) {
+    for (let x = Math.max(0, b.x - within); x <= Math.min(S - 1, b.x + w - 1 + within); x++) {
+      const v = water[z * S + x];
+      if (v === Water.river || v === Water.riverDeep) return true;
+    }
+  }
+  return false;
+}
+
+/** How near the river the captain's inn must stand, in tiles, unless the condition says. */
+export const INN_RIVER_TILES = 6;
+
+/** An inn stands by the river, within `within` tiles of it (the captain's step: Rook comes ashore to one). */
 export function innByRiver(
-  _state: WorldState,
+  state: WorldState,
   _bind: Binding,
-  _params: readonly [string, number][],
+  params: readonly [string, number][],
   _ref?: string,
 ): boolean {
-  // I4 stand-in (I4E): no inn is looked for.
+  let within = INN_RIVER_TILES;
+  for (const [k, v] of params) if (k === 'within') within = v;
+  for (const b of state.buildings) {
+    if (b.stage !== 'built') continue;
+    if (!(content.buildingById.get(b.def)?.tags?.includes(INN_TAG) ?? false)) continue;
+    if (riverWithin(state, b, within)) return true;
+  }
   return false;
 }

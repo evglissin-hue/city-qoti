@@ -1,0 +1,118 @@
+// A guest's hour at a stop (docs/build/i4-wave-notes.md, Rulings 38 and 39). When an hour of the
+// evening is done, each guest who planned a stop for it is counted on the place's row
+// (`PlaceState.guests`, beside the residents' `visitors` and never in them) and buys a Treat there if
+// an outlet serves the place: after the residents of that hour, from the outlet's own shelf, paid from
+// outside the valley (booked as `visitors`). The room is paid a night at the planning hour, the same
+// way. Money moves with `book()` only, so the money invariant holds.
+import { content } from '@qoti/content';
+import type { EntityId, PlaceState, WorldState } from '../../contracts';
+import { placeState } from '../../state/evenings';
+import { book } from '../economy/api';
+import { takeFromOutlet } from '../economy/outlets';
+import { marketOpen, outletFree, priceOf } from '../market/api';
+import { TREATS } from '../market/round';
+import { placeById, placeServes, recordSale } from '../places/api';
+import { signsOut } from '../residents/evening';
+import { recordThread } from '../threads/api';
+
+const T = content.tourism;
+
+/** One more guest on a place's row tonight; the row's guests are kept an entry an evening, as its visitors are. */
+function countGuest(row: PlaceState): void {
+  const n = row.visitors.length;
+  if (n === 0) return;
+  const guests = (row.guests ??= []);
+  while (guests.length < n) guests.unshift(0);
+  while (guests.length > n) guests.shift();
+  guests[n - 1]! += 1;
+}
+
+/**
+ * 17:00, after the residents' pass pushed the new evening onto every row: the guests' counts get
+ * their new evening too, and a row no guest has stopped at in the evenings kept drops them.
+ */
+export function startGuestEvening(state: WorldState): void {
+  for (const row of state.places) {
+    const guests = row.guests;
+    if (!guests) continue;
+    guests.push(0);
+    while (guests.length > row.visitors.length) guests.shift();
+    let any = false;
+    for (const n of guests) if (n > 0) any = true;
+    if (!any) delete row.guests;
+  }
+}
+
+/** Every guest pays tonight's room: money from outside the valley. */
+export function payRooms(state: WorldState): void {
+  const t = state.tourism;
+  if (t.guests.length === 0 || !marketOpen(state)) return;
+  const pennies = T.roomPennies * t.guests.length;
+  if (pennies <= 0) return;
+  book(state, 'visitors', pennies);
+  t.season.pennies += pennies;
+}
+
+/** The Treat a guest takes at an outlet: the one it has most of to hand (the lower good index of equals), or -1. */
+function treatAt(state: WorldState, outlet: EntityId): number {
+  let best = -1;
+  let most = 0;
+  for (const g of TREATS) {
+    const free = outletFree(state, outlet, g);
+    if (free > most) {
+      most = free;
+      best = g;
+    }
+  }
+  return best;
+}
+
+/** A guest buys one Treat at a place from the first outlet (by id) serving it; false when nothing was to be had. */
+function buyTreat(state: WorldState, place: string, outlets: readonly EntityId[]): boolean {
+  for (const outlet of outlets) {
+    const good = treatAt(state, outlet);
+    if (good < 0) continue;
+    const got = takeFromOutlet(state, outlet, good, 1);
+    if (got <= 0) continue;
+    const pennies = marketOpen(state) ? priceOf(state, good) * got : 0;
+    if (pennies > 0) {
+      book(state, 'visitors', pennies);
+      state.tourism.season.pennies += pennies;
+    }
+    const e = state.economy;
+    e.today.consumed[good]! += got;
+    e.season.consumed[good]! += got;
+    const m = state.market;
+    m.boughtToday ??= new Array<number>(content.goods.length).fill(0);
+    m.boughtToday[good] = (m.boughtToday[good] ?? 0) + got;
+    recordThread(state, outlet, place, good, got);
+    recordSale(state, place, outlet, good, got, pennies, true);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The hour `hour` of the evening is done: guests who planned a stop for it were there. Counts each
+ * on the place's row and sells them a Treat where one is served. Returns true when anyone stopped.
+ */
+export function visitStops(state: WorldState, hour: number): boolean {
+  // Signs that came out after the planning hour send the guests back to the inn, as the view draws.
+  if (signsOut(state) || state.raid !== null) return false;
+  let any = false;
+  for (const g of state.tourism.guests) {
+    for (const [id, at] of g.stops) {
+      if (at !== hour) continue;
+      const row = placeState(state, id);
+      if (!row) continue;
+      countGuest(row);
+      any = true;
+      const place = placeById(state, id);
+      if (!place || place.outlets.length === 0) continue;
+      const serving = placeServes(state, place);
+      if (serving.length > 1) serving.sort((a, b) => a - b);
+      if (serving.length > 0) buyTreat(state, id, serving);
+    }
+  }
+  return any;
+}
