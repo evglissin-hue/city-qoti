@@ -54,6 +54,7 @@ import { audio } from '../audio/api';
 import { cueForCommand } from '../audio/cues/index';
 import { installAudio } from '../audio/install';
 import { announceRankUp, stingersAfterUpdate } from './stingersHook';
+import { eraAfterUpdate } from './eraHook';
 import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
@@ -577,6 +578,7 @@ export class Session {
     seasonsAfterUpdate(this, change);
     stingersAfterUpdate(this, change);
     projectsAfterUpdate(this, change);
+    eraAfterUpdate(this, change);
     showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);
     const focus = this.ui.planFocus.value;

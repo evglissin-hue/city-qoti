@@ -81,3 +81,29 @@
   text-transform: uppercase;
   color: var(--hearth);
 }
+
+/* A chapter's title page: where one age's news ends and the next begins */
+
+.gazette-chapter {
+  margin: 10px 0 12px;
+  padding: 10px 0;
+  text-align: center;
+}
+
+.gazette-chapter h3 {
+  margin: 2px 0 6px;
+  font-size: var(--text-xl);
+}
+
+.gazette-chapter .kicker {
+  margin: 6px 0 0;
+}
+
+.gazette-chapter-rule {
+  display: block;
+  width: 70%;
+  height: 4px;
+  margin: 0 auto;
+  border-top: 2px solid var(--ink-line);
+  border-bottom: 1px solid var(--ink-line);
+}

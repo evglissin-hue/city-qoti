@@ -20,6 +20,7 @@ import { CharterPanel } from './Charter';
 import { ChroniclePanel } from './Chronicle';
 import { CustomizePanel } from './Customize';
 import { EditionPanel } from './Edition';
+import { EraCardPanel } from './EraCard';
 import { FestivalPanel, FestivalResultPanel } from './Festival';
 import { FieldGuidePanel } from './FieldGuide';
 import { GuidePanel } from './Guide';
@@ -86,6 +87,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'shared', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 22 },
   { id: 'customize', side: 'right', component: CustomizePanel },
   { id: 'edition', side: 'overlay', component: EditionPanel },
+  { id: 'era', side: 'overlay', component: EraCardPanel, modes: STANDARD },
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },

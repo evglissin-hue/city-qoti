@@ -169,8 +169,8 @@ export function StorybookPanel({ session }: { session: Session }) {
         <ChapterBook session={session} chapter={chapter} chapters={chapters} onPick={setPick} />
       ) : (
         <Empty>
-          The storybook binds itself when a chapter closes: for now, when the Village stands its first winter
-          and the County seals the Charter. Until then the Chronicle keeps the notes, and very neatly too.
+          The storybook binds itself when a chapter closes: first when the Village stands its first winter and
+          the County seals the Charter. Until then the Chronicle keeps the notes, and very neatly too.
         </Empty>
       )}
     </Frame>

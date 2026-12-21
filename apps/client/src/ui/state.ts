@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import type {
   AwayLetter,
+  EraView,
   EveningView,
   FestivalResultView,
   FinishedProjectView,
@@ -128,8 +129,12 @@ export function createUiState() {
     projectCard: signal<FinishedProjectView | null>(null),
     /** The rank-up moment, while it is on screen. */
     rankUp: signal<{ rank: RankId; text: string } | null>(null),
-    /** The Village chapter card, while it is open. */
+    /** A chapter card (the Village's, the Town's), while it is open. */
     chapter: signal(false),
+    /** The chapter the card shows: the Charter whose seal closed it. */
+    chapterOf: signal('village'),
+    /** The era moment's title card ("The Age of Steam"), while it is on screen. */
+    eraCard: signal<EraView | null>(null),
     /** The season card or the season report on the desk, while it is open. */
     almanac: signal<Almanac | null>(null),
     /** The raid's result card, while it is open. */

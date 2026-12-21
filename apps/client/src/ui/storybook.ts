@@ -1,6 +1,6 @@
-// The storybook of the valley, the pure part. When a chapter closes (a sealed Charter; today the
-// Village chapter, its First Winter weathered), the Storybook panel lays the chapter out for the
-// browser's print dialog. Everything here is read from the Mirror the client already holds (the
+// The storybook of the valley, the pure part. When a chapter closes (a sealed Charter: the Village
+// chapter at its First Winter, the Town chapter at the Town's seal), the Storybook panel lays the
+// chapter out for the browser's print dialog. Everything here is read from the Mirror the client already holds (the
 // Chronicle, the Pattern Book, the Town Book, the residents and the Charter's history): nothing about
 // the storybook is sim state, and nothing here reads the sim.
 //
@@ -25,7 +25,7 @@ import {
 import type { ResidentLookInput } from '@qoti/art';
 import { lookInput } from '../render/lookInput';
 import type { Mirror } from '../state/mirror';
-import { chapterDone, CHAPTER_CHARTER } from './chapter';
+import { CHAPTERS, chaptersDone } from './chapter';
 import { pictureFor, type PictureRef } from './pictures';
 
 /** A chapter of the valley's story: from one sealed Charter (or the founding) to the next. */
@@ -107,6 +107,7 @@ export const STORY_MARK: ReadonlyMap<string, string> = new Map([
   ['circus', 'Visitors'],
   ['cold-snap', 'Weather'],
   ['commission-done', 'Commissions'],
+  ['era-began', 'A new age'],
   ['first-frost', 'Weather'],
   ['first-of', 'Firsts'],
   ['first-sighting', 'Nature notes'],
@@ -136,11 +137,6 @@ export const STORY_MARK: ReadonlyMap<string, string> = new Map([
   ['wolves', 'The Watch'],
 ]);
 
-/** The Charters whose sealing closes a chapter, in order, with the chapter's name. */
-const CHAPTERS: readonly { charter: string; name: string }[] = [
-  { charter: CHAPTER_CHARTER, name: 'The Village chapter' },
-];
-
 /** The day index of a tick, as the sim counts days (the clock starts at START_HOUR). */
 export function dayOfTick(tick: number): number {
   return Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -159,20 +155,23 @@ function seasonKey(tick: number): number {
 }
 
 /**
- * The chapters that have closed, oldest first. The Village chapter runs from the founding to the day
- * the County sealed the Village Charter (the Chronicle's "trial-passed" entry after the town became a
- * Village; the moment it was seen, if the Chronicle has no such line).
+ * The chapters that have closed, oldest first. A chapter runs from the day after the one before it
+ * closed (the founding, for the Village's) to the day the County sealed its Charter: the Chronicle's
+ * first "trial-passed" entry after the town took that Charter's rank, or the moment it was seen if
+ * the Chronicle has no such line. So the Village chapter ends at its First Winter and the Town
+ * chapter runs to the Town's seal, the morning the Age of Steam begins.
  */
 export function storybookChapters(m: Mirror): StorybookChapter[] {
   const out: StorybookChapter[] = [];
-  if (!chapterDone(m)) return out;
+  const done = chaptersDone(m);
   let from = 0;
   for (const c of CHAPTERS) {
-    if (c.charter !== CHAPTER_CHARTER) continue; // Later Charters' chapters come with I4.
+    if (!done.includes(c.charter)) break;
     const rankAt = m.charter.value?.history.find((h) => h.rank === c.charter)?.tick ?? 0;
     let to = -1;
     for (const e of m.chronicle.value) {
-      if (e.kind === 'trial-passed' && e.tick >= rankAt && (to < 0 || e.tick < to)) to = e.tick;
+      if (e.kind === 'trial-passed' && e.tick >= Math.max(rankAt, from) && (to < 0 || e.tick < to))
+        to = e.tick;
     }
     if (to < 0) to = m.tick.value;
     out.push({ id: c.charter, name: c.name, charter: c.charter, from, to });

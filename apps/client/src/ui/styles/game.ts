@@ -40,6 +40,7 @@ import './zoning.css';
 import './inspectors.css';
 import './rankPennant.css';
 import './rankUp.css';
+import './eraCard.css';
 import './minimap.css';
 import './screenLayout.css';
 import './topbarFit.css';
