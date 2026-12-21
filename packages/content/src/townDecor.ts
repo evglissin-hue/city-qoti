@@ -78,7 +78,7 @@ export const gardenGate: DecorDef = {
   cost: { coins: 8, goods: [['timber', 2]] },
 };
 
-// Borrows the maypole's look.
+// A striped pole with a gilded ball and pennant strings out to pegs.
 export const festivalPole: DecorDef = {
   id: 'festival-pole',
   name: 'Festival pole',
@@ -86,7 +86,7 @@ export const festivalPole: DecorDef = {
   radius: 48,
   blocksWalking: true,
   tags: ['pole'],
-  art: { kit: 'signpost', params: { kit: 'maypole', ribbons: 4 } },
+  art: { kit: 'festival-pole' },
   charm: [{ category: 'comfort', value: 5, radius: 3 }],
   locked: true,
   cost: { coins: 16, goods: [['timber', 4]] },

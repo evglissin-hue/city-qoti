@@ -8,6 +8,7 @@ import { artKitId, kitById } from './kits';
 /** Each piece and the height it should read as. */
 const PIECES: Readonly<Record<string, readonly [min: number, max: number]>> = {
   'cold-frame': [0.18, 0.27],
+  'festival-pole': [1.18, 1.32],
   'garden-gate': [0.5, 0.62],
   'hanging-basket': [0.55, 0.66],
 };

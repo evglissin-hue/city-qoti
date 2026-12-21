@@ -92,6 +92,7 @@ export const kits: readonly Kit[] = [
   Bz.farmstead,
   D.fence,
   N.fern,
+  Fe.festivalPole,
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
