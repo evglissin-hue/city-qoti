@@ -4,8 +4,8 @@
 import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../constants';
 import type { WorldState } from '../../contracts';
-import { Flags } from '../../map/layers';
 import { tickOfDay } from '../residents/time';
+import { eveningTest } from '../traffic/evening';
 import { findPath } from './astar';
 import { walkGrid } from './grid';
 import { ROUND_SCALE, roundCost } from './routes';
@@ -130,10 +130,11 @@ const signatures = new WeakMap<WorldState, { tick: number; turn: number; sig: nu
 function eveningSignature(state: WorldState): number {
   const s = signatures.get(state);
   if (s && s.tick === state.tick && s.turn === state.lastTurn) return s.sig;
-  const { road, flags } = state.map;
+  const road = state.map.road;
+  const evening = eveningTest(state);
   let h = 0x811c9dc5;
   for (let i = 0; i < N; i++) {
-    if (road[i] && flags[i]! & Flags.evening) {
+    if (road[i] && evening(i)) {
       h = Math.imul(h ^ (i & 0xff), 0x01000193) >>> 0;
       h = Math.imul(h ^ (i >>> 8), 0x01000193) >>> 0;
     }
@@ -149,8 +150,9 @@ function barrowPath(state: WorldState, from: number, to: number): number[] | nul
   let c = barrowCaches.get(state);
   if (!c || c.epoch !== grid.epoch || c.sig !== sig) {
     const layer = grid.cost.slice();
-    const { road, flags } = state.map;
-    for (let i = 0; i < N; i++) if (road[i] && flags[i]! & Flags.evening) layer[i] = 0;
+    const road = state.map.road;
+    const evening = eveningTest(state);
+    for (let i = 0; i < N; i++) if (road[i] && evening(i)) layer[i] = 0;
     c = { epoch: grid.epoch, sig, layer, paths: new Map() };
     barrowCaches.set(state, c);
   }

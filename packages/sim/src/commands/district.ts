@@ -3,12 +3,14 @@
 // store; the systems that read a district's policy and style act on them.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../constants';
+import { tilesRect } from '../map/layers';
 import type { DistrictRow, SeatId, WorldState } from '../contracts';
 import { isInt } from '../rules/geometry';
 import { cleanName } from '../state/evenings';
 import { isStandard } from '../state/hamlet';
 import { rankAtLeast } from '../state/village';
 import { districtName } from '../systems/districts/api';
+import { districtRect, districtsChanged } from '../systems/districts/changed';
 import { eraOpen } from '../systems/era/api';
 import { balancesView } from '../view/balances';
 import { districtViews } from '../view/districts';
@@ -41,18 +43,16 @@ export const paint: HandlerFor<'district.paint'> = {
   },
   apply(state, seat: SeatId, cmd, ctx) {
     if (cmd.id !== 0 && !rowOf(state, cmd.id)) {
-      state.districts.list.push({
-        id: cmd.id,
-        name: districtName(state, cmd.id),
-        drawnBy: seat,
-        policy: null,
-        style: null,
-      });
+      state.districts.list.push({ id: cmd.id, name: '', drawnBy: seat, policy: null, style: null });
       state.districts.list.sort((a, b) => a.id - b.id);
     }
     const layer = state.map.district;
     for (const [x, z] of cmd.tiles) layer[z * MAP_SIZE + x] = cmd.id;
+    // Named from what stands on its tiles, and again as it is drawn further, until a seat names it.
+    const row = rowOf(state, cmd.id);
+    if (row && row.renamedBy === undefined) row.name = districtName(state, cmd.id);
     tilesChangedFor(ctx, cmd.tiles, ['district']);
+    districtsChanged(state, ctx, tilesRect(cmd.tiles));
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });
   },
 };
@@ -66,7 +66,10 @@ export const setPolicy: HandlerFor<'district.setPolicy'> = {
     return typeof cmd.policy === 'string' && content.districtPolicyById.has(cmd.policy) ? null : 'INVALID';
   },
   apply(state, _seat, cmd, ctx) {
-    rowOf(state, cmd.id)!.policy = cmd.policy;
+    const row = rowOf(state, cmd.id)!;
+    const was = row.policy;
+    row.policy = cmd.policy;
+    districtsChanged(state, ctx, districtRect(state, cmd.id), was);
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });
   },
 };
@@ -86,7 +89,10 @@ export const setStyle: HandlerFor<'district.setStyle'> = {
   apply(state, _seat, cmd, ctx) {
     const row = rowOf(state, cmd.id)!;
     row.style = cmd.style;
-    if (cmd.restyle && cmd.style !== null) row.restyle = { style: cmd.style, startedTick: state.tick };
+    // Jobs already paid for go on under the new style; calling the restyle off drops them.
+    const jobs = row.restyle?.jobs;
+    if (cmd.restyle && cmd.style !== null)
+      row.restyle = { style: cmd.style, startedTick: state.tick, ...(jobs && { jobs }) };
     else delete row.restyle;
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });
   },
@@ -98,13 +104,20 @@ export const rename: HandlerFor<'district.rename'> = {
     if (locked(state)) return 'LOCKED';
     if (!rowOf(state, cmd.id)) return isInt(cmd.id) ? 'NOT_FOUND' : 'INVALID';
     if (typeof cmd.name !== 'string') return 'INVALID';
+    if (cmd.name === '') return null;
     const name = cleanName(cmd.name);
     return name === null || name === '' ? 'INVALID' : null;
   },
   apply(state, seat: SeatId, cmd, ctx) {
     const row = rowOf(state, cmd.id)!;
-    row.name = cleanName(cmd.name)!;
-    row.renamedBy = seat;
+    if (cmd.name === '') {
+      // '' brings back the generated name, which follows the district again as it is drawn.
+      row.name = districtName(state, row.id);
+      delete row.renamedBy;
+    } else {
+      row.name = cleanName(cmd.name)!;
+      row.renamedBy = seat;
+    }
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });
   },
 };
@@ -126,7 +139,9 @@ export const remove: HandlerFor<'district.remove'> = {
       }
     }
     tilesChangedFor(ctx, cleared, ['district']);
+    const was = rowOf(state, cmd.id)!.policy;
     state.districts.list = state.districts.list.filter((d) => d.id !== cmd.id);
+    districtsChanged(state, ctx, tilesRect(cleared), was);
     const planned = state.seasonPlan.buildFirst === `district:${cmd.id}`;
     if (planned) state.seasonPlan.buildFirst = null;
     ctx.events.push({ e: 'districts.updated', d: districtViews(state) });

@@ -317,6 +317,16 @@ The season card (`17-presentation.md`) puts two or three questions to the Ledger
 
 Drawn by the Ledger and styled by the Hearth (P22), with policies in place of new chains: a market quarter (shops favored, evening streets), a mill quarter (workshops may work late, carts first), a garden quarter (no workshops), an old town (`18-eras.md`).
 
+*As built (I4C)*: a district is tiles painted into the `district` layer and a row (name, policy, style, the restyle under way); up to 15, from Town rank, either seat. Everything a policy does is read from the layer and the rows when asked (`systems/districts/api.ts`), never cached in saved state. A lot is in the district its middle tile is painted into, a building in the one under the middle of its footprint, a road tile in its own.
+
+- **Names**: a district is named from what stands in it, in the street names' own order (the first notable building or trade, else the family with two or more homes there, else a plain word), with "Quarter" after it ("Mill Quarter", "Upper Well Quarter" when the name is taken). It is named again each time it is drawn further, until a seat renames it; a seat's name holds.
+- **Market quarter**: every road tile in it is an evening street by itself, whatever its flag (`eveningTile` in `systems/traffic/evening.ts` is the flag or the quarter): carts and barrows keep off from 17:00 to 21:00, no delivery runs to a door on it then, no cart noise falls on it at any hour, and the 17:00 route grid classes it a street to stroll. Its Shops lots gain 20 desirability *(tune)* and are tried first by growth among the Shops lots that reach enough households.
+- **Mill quarter**: the hands of the works in it (any building the content tags `workshop`: a Workshops business, the Sawmill, the Brickworks, the Quarry) keep the builders' long day through `worksLate`: they work on to 19:00 by their own clock and plan their evening at 19:00. The porters take a need of such a works before a nearer one of the same class (`deliveryFirst`).
+- **Garden quarter**: no trade of the Workshops zone grows on its lots (`policyAllows`), and a Workshops lot in one is no lot at all to growth, the Workshops bar, the trade calls and the unanswered-demand health check (`lotGrows`), so the bar asks for land elsewhere instead of promising a workshop. A workshop already standing there stays, and may retool. Its homes lots gain 10 desirability *(tune)*.
+- **Old town**: a building grown in it is raised in the Old Age whatever the valley's era, in an Old Age style, and the district is never restyled (a restyle set on one is dropped at the next morning's pass).
+- **The season plan** may name a district to build first (`district:<id>`): the builders and the porters take the sites standing in it, grown and hand-placed alike, before older sites elsewhere.
+- A policy with nothing to act on changes nothing, and a valley with no district of a policy pays nothing for it: each hook returns at once (`hasPolicy`).
+
 ## Levers
 
 | Lever | From |

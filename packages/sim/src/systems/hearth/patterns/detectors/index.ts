@@ -12,6 +12,7 @@ import { hedgerowLane } from './hedgerowLane';
 import { kitchenGarden } from './kitchenGarden';
 import { lanternWalk } from './lanternWalk';
 import { marketCross } from './marketCross';
+import { oldTown } from './oldTown';
 import { oldTreeSanctuary } from './oldTreeSanctuary';
 import { orchardPath } from './orchardPath';
 import { pocketPark } from './pocketPark';
@@ -42,6 +43,7 @@ export const detectors: ReadonlyMap<string, Detector> = new Map<string, Detector
   ['kitchenGarden', kitchenGarden],
   ['lanternWalk', lanternWalk],
   ['marketCross', marketCross],
+  ['oldTown', oldTown],
   ['oldTreeSanctuary', oldTreeSanctuary],
   ['orchardPath', orchardPath],
   ['pocketPark', pocketPark],

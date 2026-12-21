@@ -2245,6 +2245,10 @@ export interface DistrictTuning {
   gardenHomes: number;
   /** The hour a mill quarter's workshops end their late shift. */
   millLateHour: number;
+  /** The last word of a generated district name ("Market Quarter"). Absent reads "Quarter". */
+  nameSuffix?: string;
+  /** Builder-hours of work a restyle takes, whatever the building. Absent reads 4. */
+  restyleWork?: number;
 }
 
 /** Trade contracts (docs/build/i4-wave-notes.md, Rulings 32 to 34). */
