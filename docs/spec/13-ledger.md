@@ -293,6 +293,13 @@ Every number in this table is *(tune)*. No tier names a single good: any flavors
 - A townhouse upgrade takes 10 brick and 6 timber, brought by porters as built.
 - Jobs keep their tiers for wages as built (residents take a job at their tier or one below). In R1 every hand in a business or a specialized building is a basic job and the school's teachers are skilled, so no business ever waits for a tier that does not exist yet; R1X tunes whether keepers and level 3 crews become skilled jobs.
 
+### As built (I4A)
+
+- A townhouse upgrades into a Merchants' house (12 brick, 6 timber and 4 glass, by porter). A cottage does not skip a step: `homeRoute(cottage, merchant)` is null, so a household in a cottage names "a townhouse to grow into a Merchants' house" until it has one. A household that slides back from Merchants keeps the house and moves up again at once, without new materials.
+- The Merchants' basket's `near` asks for a built clinic and a built school with a door within 16 and 14 tiles of the home's door (a straight line, squared integers). Staffing and capacity are not asked, and a childless household is not failed by a school that stands. `watched` asks for the home's door within 6 tiles of ground watched tonight (`watchedDistance` with `WATCHED_TONIGHT`). Both are checked when aspiring and when staying, so a street that goes dark or a clinic that is pulled down starts the four days toward Craftsfolk.
+- Merchants and above take a job of any tier, so no Merchants resident is jobless for want of a fitting job. Settlers and Craftsfolk keep the old rule.
+- The hiring pass's shortages read the largest ask of every tier the valley has opened, not only Craftsfolk's. The clinic is health cover like the herbalist's (120 residents within 16 tiles).
+
 ## The season plan [R1]
 
 The season card (`17-presentation.md`) puts two or three questions to the Ledger. Answers are optional, keep until changed and go through `season.setPlan`.
