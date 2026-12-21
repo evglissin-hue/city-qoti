@@ -15,6 +15,7 @@ import {
   GROUP_LABEL,
   groupsOf,
   lostTownHall,
+  mirrorEra,
   pickerGroup,
   PICKER_HEAD,
   type BuildingGroup,
@@ -24,7 +25,7 @@ import type { Tool } from '../input/tool';
 import { Glyph, ToolIcon } from './icons';
 import { LedgerPicker } from './Picker';
 import { TreePicker } from './TreePicker';
-import { BuildCard, CostLine, Thumb } from './pickerCards';
+import { BuildCard, CostLine, EraTag, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
 import { doorMark, markBookSeen } from './bookMarks';
 import { DistrictShelf } from './DistrictShelf';
@@ -539,7 +540,7 @@ function BuildingPicker({ session, tool }: { session: Session; tool: Tool }) {
   void m.revision.value;
   void m.town.value;
   const mode = m.settings.value.mode;
-  const all = buildingChoices(mode, session.ui.lens.value, lostTownHall(m));
+  const all = buildingChoices(mode, session.ui.lens.value, lostTownHall(m), mirrorEra(m));
   const locks = new Map(all.map((d) => [d.id, buildingLock(m, d)] as const));
   const defs = all.filter((d) => locks.get(d.id)?.kind !== 'rank');
   const later = teasableLater(all.filter((d) => locks.get(d.id)?.kind === 'rank'));
@@ -691,7 +692,10 @@ function DecorPicker({
               {locked && <Glyph id="lock" class="lock" />}
               <Thumb kind="decor" id={def.id} />
               <span class="card-text">
-                <strong>{def.name}</strong>
+                <strong>
+                  {def.name}
+                  <EraTag def={def} />
+                </strong>
                 {locked ? (
                   <span class="cost muted earn-how" data-testid={`earn-${def.id}`}>
                     {def.festival ? 'With a festival plan' : earnHow(m, def).label}

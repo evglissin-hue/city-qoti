@@ -44,7 +44,7 @@ import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
-import { buildingChoices, buildingLock, shelfNews } from '../input/catalog';
+import { buildingChoices, buildingLock, mirrorEra, shelfNews } from '../input/catalog';
 import { createUiState } from '../ui/state';
 import type { InitSource } from '../worker/messages';
 import { SimHost } from '../worker/host';
@@ -529,7 +529,10 @@ export class Session {
     if (this.mirror.settings.value.mode !== 'standard') return;
     const open = new Set(
       // Each building is in one lens's picker; the news covers both.
-      [...buildingChoices('standard', 'ledger'), ...buildingChoices('standard', 'hearth')]
+      [
+        ...buildingChoices('standard', 'ledger', false, mirrorEra(this.mirror)),
+        ...buildingChoices('standard', 'hearth', false, mirrorEra(this.mirror)),
+      ]
         .filter((d) => !buildingLock(this.mirror, d))
         .map((d) => d.id),
     );
