@@ -149,7 +149,7 @@ describe('migration 13 to 14 (the Town)', () => {
     expect((unsealed.charter as Obj).sealed).toBeUndefined();
   });
 
-  it('loads the real valley, which plays on with the Town Charter off the board, saves and loads to the same hash', () => {
+  it('loads the real valley, which plays on with the Town Charter on the board, saves and loads to the same hash', () => {
     const state = deserialize(bytes13());
     expect(state.saveVersion).toBe(SAVE_VERSION);
     expect(state.era).toEqual(NO_ERA);
@@ -161,10 +161,14 @@ describe('migration 13 to 14 (the Town)', () => {
     expect(view.districts).toEqual([]);
     expect(view.agreements).toEqual([]);
     expect(view.tourism?.guests).toBe(0);
-    runTo(state, state.tick + TICKS_PER_DAY);
-    // The stand-in holds the Town Charter off the board after the Village's seal.
-    expect(state.charter.rank).toBe('village');
+    // Sealed before the Town existed: the board is bare as it loads.
     expect(state.charter.charter).toBe('');
+    runTo(state, state.tick + TICKS_PER_DAY);
+    // The Village was sealed already, so the Town Charter goes up on the first hourly pass; the
+    // rank and the era are the Village's until the Town is claimed and sealed.
+    expect(state.charter.rank).toBe('village');
+    expect(state.charter.charter).toBe('town');
+    expect(state.charter.progress).toHaveLength(content.charterById.get('town')!.goals.length);
     expect(state.era.now).toBe('old');
     const again = deserialize(serialize(state));
     expect(again.saveVersion).toBe(SAVE_VERSION);

@@ -319,6 +319,15 @@ export const townhouse: BuildingDef = {
   ],
   tier: 'craftsfolk',
   grows: { zone: 'homes-medium' },
+  // Becomes a Merchants' house when its household reaches the Merchants (materials by porter).
+  upgradesTo: {
+    def: 'merchant-house',
+    goods: [
+      ['brick', 12],
+      ['timber', 6],
+      ['glass', 4],
+    ],
+  },
   requires: { rank: 'village' },
   art: { kit: 'townhouse' },
 };
