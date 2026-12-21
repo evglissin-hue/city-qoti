@@ -41,7 +41,7 @@ The advisors' strategies are how a sensible pair would play; adjust them where a
 10. **The dead-end hunt reaches the Town**: the audit gains a Town run from the fixture (resumed, so it stays within minutes), so I4's kinds are hunted where they live.
 11. **Targets and the year view** gain I4's columns (Town day, trial, era day, Merchants share, steam mills and coal, smoke over places, districts and policies, contracts kept and missed, Port Amberly's trade, guests a season, pages found, feats); extend the existing tables, never a second one.
 12. **Bench lines** (`townSystems.bench.ts`, sorted scenes, each with a budget): the smoke settling and `smokeAt` at City scale (1 ms a day); the restyle pass and the policies' readers inside growth's night (2 ms); contracts and tourism inside the shared hour (1 ms, `r3 together`'s list); guests' planning at 18:00 with a full inn (0.2 ms); the patterns pass with the new detectors at Town scale. Other cycles' lines join through your list, one sorted line each.
-13. **A bench that holds on a slow host** (ruled 2026-12-21: CI's check job goes over budget on slow hosts about one run in two, every line about 1.7 times `main`'s, so a red bench there says nothing): `npm run bench` measures a calibration line in the same run, a fixed workload that shares no code with the sim (integer and typed-array work of about the sim's mix, run several times, its best kept), and scales every budget by how slow the host is against a reference figure recorded on a reference run; the raw numbers are still printed and written to `bench-report.json` beside the scaled ones, with the calibration figure. The rule goes into `docs/spec/22-quality.md` (Budgets) in a sentence. A real sim regression must still fail: a test seeds a deliberate slowdown in one line (a busy loop in a test-only scene) and the check fails on it at the calibrated budget, on this host and on a fast one. Never scale a budget up without the calibration line measured in the same run.
+13. **A bench that holds on a slow host**: done before you start (PR #89, the coordinator's, merged into the hub first): every bench line meets its budget through `tools/measure/hostSpeed.ts`, raw and scaled readings printed and in `bench-report.json`. Your new lines (task 12) use the same place; nothing more to build here.
 
 ## Acceptance criteria
 
@@ -49,7 +49,7 @@ The advisors' strategies are how a sensible pair would play; adjust them where a
 - [ ] The outcome tests pass, or each miss is explained with its number and the cycle it needs; the Town claim day is reported per seed and profile.
 - [ ] The I4 health kinds flag their cases in unit tests and stay quiet on a sensible run; debt per resident is reported with the new flows.
 - [ ] The I4 bench lines hold their budgets (compare with the hub in the same container); a year hashes the same in Node and a browser worker; typecheck, lint, both unit tiers, build and bench pass.
-- [ ] The bench's calibration line scales its budgets to the host, the raw and scaled numbers are both in `bench-report.json`, the seeded slowdown fails the check, and `22-quality.md` says the rule.
+- [ ] Your new bench lines meet their budgets through the host calibration (#89), raw and scaled readings both in `bench-report.json`.
 
 ## Out of scope
 
