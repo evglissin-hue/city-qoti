@@ -5,7 +5,7 @@
 // storehouse close by and farms want good soil. The district style follows the street (new lots
 // take their neighbors' style) or the land (timber by the water, stone up the hill, brick on the
 // streets, plaster among the gardens). Floats inside, integers out.
-import { content, type DistrictStyleDef, type SpeciesDef } from '@qoti/content';
+import { content, type DistrictStyleDef, type Era, type SpeciesDef } from '@qoti/content';
 import { MAP_SIZE, Zone } from '../../constants';
 import type { Lot, TickCtx, WorldState } from '../../contracts';
 import { Road } from '../../map/layers';
@@ -17,7 +17,8 @@ import { placesNear } from '../places/api';
 import { eveningPassers } from './outlets';
 import { averageAround, homeCount, tasteScore, treeCount, waterWithin } from '../residents/desirability';
 import { coverageAt } from '../../state/zones';
-import { eraOpen, valleyEra } from '../era/api';
+import { eraIndex, eraOpen, valleyEra } from '../era/api';
+import { policyDesirability } from '../districts/api';
 
 const S = MAP_SIZE;
 
@@ -152,6 +153,8 @@ export function lotDesirability(
       score += (lotFertility(state, lot) - 40) / 3 - noise / 3;
       break;
   }
+  // A market quarter's Shops lots and a garden quarter's homes are worth more (district policy).
+  score += policyDesirability(state, lot);
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
@@ -192,6 +195,23 @@ function isHigh(state: WorldState, x: number, z: number): boolean {
   return h >= averageAround(state.map.height, x, z, 8) + 1;
 }
 
+/** What the callings the town has earned add to a style's score where a lot picks from the land. */
+export function callingLean(state: WorldState, style: string): number {
+  let lean = 0;
+  for (const id of state.townBook.callings) {
+    for (const [s, w] of content.callingById.get(id)?.styleWeights ?? []) if (s === style) lean += w;
+  }
+  return lean;
+}
+
+/** True when some calling the town has earned leans to a style. */
+export function callingLeans(state: WorldState): boolean {
+  for (const id of state.townBook.callings) {
+    if ((content.callingById.get(id)?.styleWeights?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+
 const openMemo = new Map<string, readonly DistrictStyleDef[]>();
 
 /** The district styles whose era the valley has reached, in content order. */
@@ -207,12 +227,18 @@ export function stylesOpen(state: WorldState): readonly DistrictStyleDef[] {
 
 /**
  * The district style for a new lot: most often its neighbors' (lots within six tiles, the most
- * common style, so a street reads as one place), otherwise the one the land suits best.
+ * common style, so a street reads as one place), otherwise the one the land suits best, leaning to
+ * the styles of the callings the town has earned. `era` keeps the pick to the styles of that era and
+ * earlier (an old town growing in the Age of Steam); absent, every era the valley has reached.
  */
-export function pickStyle(state: WorldState, lot: Lot): string {
+export function pickStyle(state: WorldState, lot: Lot, era?: Era): string {
   const [x, z] = lotMiddle(lot);
   // The styles of the eras the valley has reached (the Old Age's four until the Town is sealed).
-  const styles = stylesOpen(state);
+  const open = stylesOpen(state);
+  const styles =
+    era !== undefined && era !== valleyEra(state)
+      ? open.filter((s) => eraIndex(s.era ?? 'old') <= eraIndex(era))
+      : open;
   if (styles.length === 0) return '';
   // Neighbors on the same side of the same road, in the same kind of zone (a row of cottages, a
   // parade of shops) read as one; across the road or past the shops it may change.
@@ -257,6 +283,7 @@ export function pickStyle(state: WorldState, lot: Lot): string {
     if (s.street && street) v += 2;
     if (s.nature && nature) v += 2;
     if (s.zones?.includes(zoneId)) v += 3;
+    v += callingLean(state, styles[k]!.id);
     if (v > bestScore) {
       bestScore = v;
       best = k;

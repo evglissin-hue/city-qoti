@@ -63,6 +63,7 @@ import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
+import { lotGrows } from '../systems/districts/api';
 
 export type HealthKind =
   /** Every material in, no progress for a long time. */
@@ -685,7 +686,13 @@ export class HealthWatch {
       if (paintable.length === 0) return;
       const values = paintable.map((z) => z.layerValue);
       // A garden lot (zone 0) is never offered; skipped by name, not only by its zone.
-      if (state.lots.some((l) => l.kind !== 'garden' && !l.buildingId && values.includes(l.zone))) return;
+      // Nor is a lot its district lets nothing grow on (a garden quarter's Workshops lot).
+      if (
+        state.lots.some(
+          (l) => l.kind !== 'garden' && !l.buildingId && values.includes(l.zone) && lotGrows(state, l),
+        )
+      )
+        return;
       live.add(k);
       const since = this.demandSince.get(k) ?? now;
       this.demandSince.set(k, since);
