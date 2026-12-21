@@ -29,6 +29,10 @@ import {
   type FestivalView,
   type FieldGuideEntryView,
   type GatheringView,
+  type AgreementView,
+  type DistrictView,
+  type EraView,
+  type TourismView,
   type GuideView,
   type RaidResultView,
   type RaidView,
@@ -255,6 +259,12 @@ export class Mirror implements MapReader {
   readonly show = signal<ShowResultView[]>([]);
   /** Picnics and tea parties set out, under way and just over, sorted by id. */
   readonly gatherings = signal<GatheringView[]>([]);
+  // The Town: the era and what it opened, the districts, the neighbors' trade contracts and the
+  // guests at the inns (null or empty in a valley that has none).
+  readonly era = signal<EraView | null>(null);
+  readonly districts = signal<DistrictView[]>([]);
+  readonly agreements = signal<AgreementView[]>([]);
+  readonly tourism = signal<TourismView | null>(null);
   readonly lots = new Map<EntityId, LotView>();
   readonly innovations = new Map<string, InnovationView>();
   readonly plans = new Map<EntityId, PlanView>();
@@ -396,6 +406,10 @@ export class Mirror implements MapReader {
     this.projectsDone.value = view.projectsDone ?? [];
     this.show.value = view.show ?? [];
     this.gatherings.value = view.gatherings ?? [];
+    this.era.value = view.era ?? null;
+    this.districts.value = view.districts ?? [];
+    this.agreements.value = view.agreements ?? [];
+    this.tourism.value = view.tourism ?? null;
     this.lots.clear();
     this.innovations.clear();
     this.plans.clear();
@@ -615,6 +629,18 @@ export class Mirror implements MapReader {
           break;
         case 'gathering.updated':
           this.gatherings.value = e.g;
+          break;
+        case 'era.changed':
+          this.era.value = e.v;
+          break;
+        case 'districts.updated':
+          this.districts.value = e.d;
+          break;
+        case 'agreements.updated':
+          this.agreements.value = e.a;
+          break;
+        case 'tourism.updated':
+          this.tourism.value = e.t;
           break;
         case 'project.done':
           this.projectsDone.value = [...this.projectsDone.value, e.d];

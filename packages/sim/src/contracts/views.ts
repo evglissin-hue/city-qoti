@@ -748,7 +748,7 @@ export interface CharterView {
   history: { rank: RankId; tick: number; seats: SeatId[] }[];
   /** Callings earned, in order (the board and the goal pill show them). */
   callings?: { id: string; name: string }[];
-  /** I4: Charters sealed by their trials, in order (CharterState.sealed), for the chapters. */
+  /** Charters sealed by their trials, in order (CharterState.sealed), for the chapters. */
   sealed?: string[];
 }
 

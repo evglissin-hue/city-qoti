@@ -26,7 +26,7 @@ export const LAYER_NAMES: readonly LayerName[] = [
   'lot',
   'traffic',
   'wear',
-  // I4 (save version 14): appended, so every older layer keeps its place in the hash.
+  // Save version 14: appended, so every older layer keeps its place in the hash.
   'district',
 ];
 

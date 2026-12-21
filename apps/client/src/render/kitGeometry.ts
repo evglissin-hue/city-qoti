@@ -200,6 +200,8 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
   for (const [k, v] of Object.entries(b.custom ?? {})) p[k] = v;
   // Grown buildings take their district's look; seasonal kits the season.
   if (b.style) p.style = b.style;
+  // The era it was built in (absent for the Old Age, so no key changes and nothing rebuilds).
+  if (b.era && b.era !== 'old') p.era = b.era;
   if (def && SEASONAL_KITS.has(artKitId(def.art))) p.season = drawSeason;
   // A business draws its trade's look at its level (packages/art kits/business.ts).
   const trade = b.trade ? content.tradeById.get(b.trade) : undefined;

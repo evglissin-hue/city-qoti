@@ -282,7 +282,7 @@ export interface BuildingRuntime {
   moduleNext?: [slot: string, module: string];
   /** Under flood water until this tick. */
   flooded?: number;
-  /** I4: a works' coal burned since the morning's settling (I4B turns it into the day's smoke). Absent reads 0. */
+  /** A works' coal burned since the morning's settling (the steam system turns it into the day's smoke). Absent reads 0. */
   burned?: number;
   // R3, absent until used.
   /**
