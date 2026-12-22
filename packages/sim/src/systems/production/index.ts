@@ -17,7 +17,15 @@ import { isWorkTime, tickOfDay } from '../economy/time';
 import { countShort } from '../levels/counters';
 import { defOf, outputCap } from '../logistics/stores';
 import { CROP_STEP_TICKS, tendFields } from './fields';
-import { FORESTRY_RANGE, fellTree, lodgeYield, plantSapling, treeToFell, woodsThin } from './forestry';
+import {
+  FORESTRY_RANGE,
+  fellTree,
+  lodgeYield,
+  plantBack,
+  plantSapling,
+  treeToFell,
+  woodsThin,
+} from './forestry';
 import { masterWork } from './master';
 import { yieldPermille } from './modifiers';
 import { conditionPercent, consume, crewPower, cycleWork, heightPercent, produce } from './produce';
@@ -112,7 +120,7 @@ function work(
   rt.progress = finishCycle(state, ctx, b, def, rt, method) ? rt.progress - cycle : cycle;
 }
 
-/** Completes a cycle. False when it could not (a fell with no tree left in reach). */
+/** Completes a cycle. False when it could not (a fell with no tree to take and no ground to plant). */
 function finishCycle(
   state: WorldState,
   ctx: TickCtx,
@@ -123,10 +131,12 @@ function finishCycle(
 ): boolean {
   if (method.kind === 'fell') {
     const range = atLevel(b, 'reach', method.range ?? FORESTRY_RANGE);
-    // Woods the town has grown into are planted back before any more is felled, while there is ground
-    // left to plant (with none, the crew fells what stands rather than plant nothing for ever).
-    if (woodsThin(state, b, def) && plantSapling(state, ctx, b, def, range, ctx.rng('misc'))) return true;
-    const tile = treeToFell(state, b, def, range);
+    // Woods the town has grown into are planted back before any more is felled. With no ground left to
+    // plant the crew stops and the building says why (lodgeHasWork): it neither plants nothing for ever
+    // nor fells the last trees the wood could come back from.
+    const thin = woodsThin(state, b, def);
+    if (thin && plantBack(state, ctx, b, def, range, ctx.rng('misc'))) return true;
+    const tile = thin ? -1 : treeToFell(state, b, def, range);
     if (tile < 0) {
       rt.status |= BuildingStatus.noTrees;
       return false;

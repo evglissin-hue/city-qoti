@@ -167,18 +167,30 @@ describe("the Forester's Lodge", () => {
       expect(stockOf(lodge, 'output', 'timber')).toBe(4);
     });
 
-    it('fells what stands when there is no ground left to plant', () => {
+    it('with no ground left to plant, rests and says so, and keeps the trees its wood comes back from', () => {
       const f = hamletFixture();
       stock(f, 'firewood', 500);
       stock(f, 'timber', 500);
       const lodge = lodgeWithRing(f.state, 3, 10, 5);
       // Fields to the last tile.
-      for (let i = 0; i < f.state.map.fieldOwner.length; i++)
-        if (!f.state.map.tree[i]) f.state.map.fieldOwner[i] = 1;
-      expect(woodsThin(f.state, lodge, def)).toBe(true);
+      const { fieldOwner, tree } = f.state.map;
+      for (let i = 0; i < fieldOwner.length; i++) if (!tree[i]) fieldOwner[i] = 1;
+      const trees = () => tree.reduce((n, v) => n + (v ? 1 : 0), 0);
+      const resting = 'Too few trees within 12 tiles to fell, and no ground to plant more';
       toWork(f.state, hire(f.state, lodge.id, 1));
-      ticks(f.state, 3 * H);
-      expect(stockOf(lodge, 'output', 'timber')).toBe(4);
+      ticks(f.state, 2 * H);
+      expect(trees()).toBe(5);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(0);
+      expect(lodge.rt!.status & BuildingStatus.noTrees).toBeTruthy();
+      expect(buildingDetail(f.state, lodge.id)!.status).toContain(resting);
+      // Three tiles of a field come free: few enough that throwing at random would mostly miss them.
+      for (let x = 112; x < 115; x++) fieldOwner[90 * S + x] = 0;
+      ticks(f.state, 7 * H);
+      expect(trees()).toBe(7);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(0);
+      expect(buildingDetail(f.state, lodge.id)!.status).not.toContain(
+        'Output is piling up, waiting for a porter',
+      );
     });
   });
 

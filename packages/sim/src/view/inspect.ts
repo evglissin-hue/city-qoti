@@ -152,10 +152,15 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
     );
   }
   if (has(BuildingStatus.outputFull)) out.push('Output is piling up, waiting for a porter');
-  if (has(BuildingStatus.noTrees))
-    out.push(`No mature trees within ${atLevel(b, 'reach', method?.range ?? 8)} tiles`);
-  if (b.stage === 'built' && def && method?.kind === 'fell' && woodsThin(state, b, def))
-    out.push('Planting its woods back before it fells any more');
+  if (method?.kind === 'fell' && b.stage === 'built' && def) {
+    const within = `within ${atLevel(b, 'reach', method.range ?? 8)} tiles`;
+    const thin = woodsThin(state, b, def);
+    if (has(BuildingStatus.noTrees))
+      out.push(
+        thin ? `Too few trees ${within} to fell, and no ground to plant more` : `No mature trees ${within}`,
+      );
+    else if (thin) out.push('Planting its woods back before it fells any more');
+  }
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');
   if (has(BuildingStatus.fallow)) {
     out.push(

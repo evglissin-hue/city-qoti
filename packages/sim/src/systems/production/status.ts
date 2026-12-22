@@ -15,7 +15,7 @@ import { defOf, isMarket, outputCap } from '../logistics/stores';
 import { cartShedStatus } from '../logistics/carts';
 import { eveningBits } from '../logistics/evening';
 import { CROP_YIELD, isFallow, ownedFields } from './fields';
-import { countMatureTrees, FORESTRY_RANGE } from './forestry';
+import { FORESTRY_RANGE, lodgeHasWork } from './forestry';
 import { DISREPAIR_CONDITION } from './produce';
 
 /** Builder-ticks the materials delivered so far allow (work keeps pace with deliveries). */
@@ -120,7 +120,7 @@ export function computeStatus(
   if (outputBlocked(def, rt, method)) s |= BuildingStatus.outputFull;
   if (
     method.kind === 'fell' &&
-    countMatureTrees(state, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE)) === 0
+    !lodgeHasWork(state, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE))
   ) {
     s |= BuildingStatus.noTrees;
   }

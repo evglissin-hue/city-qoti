@@ -8,7 +8,11 @@
 // every valley has its story row. With the board bare and that row out before hashing, the six hashes
 // were the old ones. And again for two rules of a sealed Village, the sales unmoved: a finished
 // building's coins are the households' pay (from the first day), and a Lodge counts its woods over
-// the ground its level reaches (from the third). With both undone the six hashes were the old ones.
+// the ground its level reaches (from the third). With both undone the six hashes were the old ones. And
+// once for a rule that moves the sales too, from the second day: a Lodge plants a thin wood back on the
+// last ground it has, where its random throws miss, and never fells it out (this valley's first Lodge
+// had one such tile, and with its wood whole again the hands went elsewhere: more candles, less cloth).
+// With that undone the hashes and the sales were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';
