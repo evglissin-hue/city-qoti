@@ -125,16 +125,16 @@ const DAY: Omit<Key, 'hour'> = {
 const GOLDEN: Omit<Key, 'hour'> = {
   sky: 0xfad4a4,
   skyTop: 0x8eaadf,
-  // A golden sun over a lavender fill, so lit walls warm while the shade keeps its blue: a warm fill
+  // A golden sun over a cool blue fill, so lit walls warm while the shade keeps its blue: a warm fill
   // washes both alike and the golden hour loses its separation.
   sun: 0xffbf68,
-  sunI: 3.1,
-  hemiSky: 0xb7bdf0,
-  hemiGround: 0xcfa07a,
-  hemiI: 1.5,
-  fill: 0x949cf0,
+  sunI: 3.9,
+  hemiSky: 0xb6c4ea,
+  hemiGround: 0xd6ab80,
+  hemiI: 1.6,
+  fill: 0x94a8ea,
   fillI: 0.22,
-  exposure: 1.0,
+  exposure: 1.08,
   night: 0.05,
   warmth: 0.35,
 };

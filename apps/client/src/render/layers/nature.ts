@@ -1,4 +1,4 @@
-import { kitById } from '@qoti/art';
+import { kitById, SHRUB_BLOOMS } from '@qoti/art';
 import { calendar, CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, Terrain, TILE_FP, Water } from '@qoti/sim';
 import {
   PerspectiveCamera,
@@ -45,8 +45,15 @@ interface PropSpec {
   shadows: boolean;
 }
 
+/** The green bushes, and after them one variant for each shrub that flowers (`SHRUB_BLOOMS`). */
+const GREEN_BUSHES = 2;
+
+/** The boulder set on end: rare, or a field of them stops being a wonder. */
+const STANDING_STONE = 4;
+
 const PROPS: readonly PropSpec[] = [
-  { kit: 'bush', variants: 2, max: 140, lod: 60, shadows: true },
+  { kit: 'boulder', variants: STANDING_STONE + 1, max: 220, lod: 70, shadows: true },
+  { kit: 'bush', variants: GREEN_BUSHES + SHRUB_BLOOMS.length, max: 140, lod: 60, shadows: true },
   { kit: 'fallen-log', variants: 2, max: 90, shadows: true },
   { kit: 'fern', variants: 2, max: 72, shadows: false },
   { kit: 'grass-tuft', variants: 2, max: 72, lod: 40, shadows: false },
@@ -62,6 +69,9 @@ const PROPS: readonly PropSpec[] = [
   { kit: 'sedge', variants: 1, max: 60, shadows: false },
   { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
 ];
+
+/** How thick the noise must be for a thicket of flowering shrubs to stand in open country. */
+const THICKET = 0.74;
 
 /** Spots tried on an open tile (the tuft count wanted is spread over them). */
 const TUFT_TRIES = 6;
@@ -158,13 +168,17 @@ export function propKinds(
     for (let v = 0; v < p.variants; v++) {
       const seed = 101 + v * 13;
       const carded = crown !== undefined && CARD_PROPS.has(p.kit);
-      const cards: Record<string, number> = carded ? { cards: 1 } : {};
+      const cards: Record<string, number> = {
+        ...(carded ? { cards: 1 } : {}),
+        ...(p.kit === 'bush' && v >= GREEN_BUSHES ? { bloom: v - GREEN_BUSHES } : {}),
+        ...(p.kit === 'boulder' ? { form: v === STANDING_STONE ? 2 : v % 2 } : {}),
+      };
       const cache = DECIDUOUS_PROPS.has(p.kit)
         ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
         : null;
       // Each wildflower variant is one drift color (`driftHue`).
-      const hue = p.kit === 'wildflowers' ? { params: { hue: v } } : {};
-      const high = cache ? cache.get(thin) : kit.build({ seed, ...hue });
+      const own = p.kit === 'wildflowers' ? { ...cards, hue: v } : cards;
+      const high = cache ? cache.get(thin) : kit.build({ seed, params: own });
       if (!cache) owned.push(high);
       const low = p.lod !== undefined ? kit.build({ seed, lod: 'low', params: cards }) : undefined;
       if (low) owned.push(low);
@@ -366,6 +380,8 @@ export function buildNatureChunk(
         x + 0.12 + h(salt) * 0.76,
         z + 0.12 + h(salt + 1) * 0.76,
       ];
+      const greenBush = (px: number, pz: number, salt: number, scale: number): void =>
+        place.put('bush', px, pz, salt, scale, 0, [1, 1, 1], undefined, h(salt + 1000) < 0.5 ? 0 : 1);
       const forest = L.tree[i]! > 0;
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
@@ -382,7 +398,7 @@ export function buildNatureChunk(
       if (forest) {
         // Under the trees: ferns, the odd bush, mushrooms and now and then a fallen log.
         if (h(60) < 0.4) place.put('fern', ...spot(61), 62, 0.8 + h(63) * 0.5);
-        if (h(64) < 0.08) place.put('bush', ...spot(65), 66, 0.7 + h(67) * 0.4);
+        if (h(64) < 0.08) greenBush(...spot(65), 66, 0.7 + h(67) * 0.4);
         if (h(68) < 0.07) place.put('mushrooms', ...spot(69), 70, 0.9 + h(71) * 0.5);
         if (h(72) < 0.02 && trees >= 4) place.put('fallen-log', ...spot(73), 74, 0.9 + h(75) * 0.3);
         continue;
@@ -393,7 +409,7 @@ export function buildNatureChunk(
         const len = Math.hypot(tx, tz) || 1;
         const bx = x + 0.5 + (tx / len) * 0.3 + (h(80) - 0.5) * 0.3;
         const bz = z + 0.5 + (tz / len) * 0.3 + (h(81) - 0.5) * 0.3;
-        if (h(82) < 0.55) place.put('bush', bx, bz, 83, 0.75 + h(84) * 0.5);
+        if (h(82) < 0.55) greenBush(bx, bz, 83, 0.75 + h(84) * 0.5);
         // No ferns on a mown lawn (a lone bright fern by an orchard tree read as litter).
         if (h(85) < 0.3 && mownAmount(homeDistance(L.occupant, x, z)) < 0.3)
           place.put('fern', ...spot(86), 87, 0.8 + h(88) * 0.4);
@@ -404,6 +420,17 @@ export function buildNatureChunk(
           if (h(90) < 0.7) place.put('rock', ...spot(91), 92, 0.8 + h(93) * 0.9, 0.25);
           if (h(94) < 0.3) place.put('rock', ...spot(95), 96, 0.5 + h(97) * 0.5, 0.25);
           if (h(98) < 0.35) place.put('grass-tuft', ...spot(99), 100, 0.9, 0, grassTint);
+          if (h(183) < 0.07)
+            place.put(
+              'boulder',
+              ...spot(184),
+              185,
+              0.9 + h(186) * 0.9,
+              0.06,
+              [1, 1, 1],
+              undefined,
+              Math.floor(h(189) * STANDING_STONE),
+            );
           break;
         case Terrain.mountain:
           if (h(90) < 0.35) place.put('rock', ...spot(91), 92, 1 + h(93) * 1.2, 0.3);
@@ -465,8 +492,37 @@ export function buildNatureChunk(
               undefined,
               bloomHue(149),
             );
-          if (h(139) < 0.015) place.put('bush', ...spot(140), 141, 0.6 + h(142) * 0.4);
+          if (h(139) < 0.015) greenBush(...spot(140), 141, 0.6 + h(142) * 0.4);
           if (h(143) < 0.01) place.put('rock', ...spot(144), 145, 0.5 + h(146) * 0.5, 0.25);
+          // Out in the open, clear of the village: thickets of gorse, hawthorn or wild rose, each
+          // thicket one kind, and now and then a great stone that no one has ever moved.
+          if (mown < 0.1 && !roadSide && !wet) {
+            const thicket = patch(x, z, 6, 171);
+            if (thicket > THICKET && h(172) < 0.42) {
+              const kind = Math.floor(patch(x, z, 26, 173) * 2.99 * 1.6) % SHRUB_BLOOMS.length;
+              place.put(
+                'bush',
+                ...spot(174),
+                175,
+                0.85 + (thicket - THICKET) * 3.2 + h(176) * 0.35,
+                0,
+                [1, 1, 1],
+                undefined,
+                h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES),
+              );
+            }
+            if (h(179) < 0.0026)
+              place.put(
+                'boulder',
+                ...spot(180),
+                181,
+                0.9 + h(182) * 0.8,
+                0.05,
+                [1, 1, 1],
+                undefined,
+                h(187) < 0.12 ? STANDING_STONE : Math.floor(h(188) * STANDING_STONE),
+              );
+          }
         }
       }
     }
