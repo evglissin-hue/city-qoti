@@ -927,7 +927,8 @@ export function footFlowers(
       hex: hues[(first + i) % hues.length] ?? palette.flowerA,
     };
   });
-  flowerDrifts(s, drifts, seed, { leaves: 10, petals: 11, blooms: 1, far: false });
+  // A finger over the ground, so no leaf dips under it.
+  flowerDrifts(s, drifts, seed, { y: 0.024, leaves: 10, petals: 11, blooms: 1, far: false });
 }
 
 // --- Stone and arches ---------------------------------------------------------------------------------
