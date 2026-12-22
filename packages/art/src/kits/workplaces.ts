@@ -1966,62 +1966,153 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
 
 // --- Builder's yard ------------------------------------------------------------------------------------------
 
+/** The builders' sign: a white board with a saw and a hammer crossed on it. Near only. */
+function tradeBoard(s: ShapeBuilder, f: Face, u: number, y: number): void {
+  s.nearOnly(() => {
+    s.surface(SURFACE.paintedWood);
+    faceBox(s, f, u - 0.25, y - 0.12, 0, u + 0.25, y + 0.12, 0.018, palette.navy, true);
+    faceBox(s, f, u - 0.23, y - 0.1, 0.01, u + 0.23, y + 0.1, 0.024, palette.paper, true);
+    const p = (a: number, b: number): V3 => facePoint(f, u + a, y + b, 0.03);
+    const n: V3 = [0, 0, 1];
+    // The saw: a long blade tapering to its toe, and its handle.
+    s.surface(SURFACE.zinc);
+    s.quad(p(-0.1, -0.055), p(0.16, 0.05), p(0.155, 0.075), p(-0.125, 0.0), 0x8f9aa3, n);
+    s.surface(SURFACE.woodGrain);
+    s.quad(p(-0.17, -0.085), p(-0.1, -0.055), p(-0.125, 0.005), p(-0.18, -0.02), palette.wood, n);
+    // The hammer over it.
+    s.quad(p(0.115, -0.09), p(0.135, -0.075), p(-0.085, 0.065), p(-0.1, 0.045), palette.darkWood, n);
+    s.surface(SURFACE.wroughtIron);
+    s.quad(p(-0.14, 0.015), p(-0.105, -0.005), p(-0.045, 0.085), p(-0.08, 0.1), palette.metal, n);
+    s.surface(SURFACE.plain);
+  });
+}
+
 function buildersYard(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const { rnd } = streams(opts, 21);
   const c = customOf(opts);
   const { s, anchors } = start(opts);
   groundPatch(s, 0.06, 0.95, w - 0.06, d - 0.06, EARTH, rnd);
-  // The workshop: an open-fronted lean-to along the back, with a workbench and tools.
+  // The workshop: a long open-fronted hall along the back, posts on stone pads with braces cut from
+  // crooked boughs, a boarded gable over the middle to carry the trade's sign, and a vent for the glue pot.
   const x0 = 0.12;
   const x1 = w - 0.12;
   const z0 = 0.1;
   const z1 = 1.0;
-  const backH = 1.05;
-  const frontH = 0.78;
+  const plate = 0.92;
+  const oak = palette.timber;
+  const own = seeded((opts?.seed ?? 1) * 4649 + 21);
   const boardColor = c.wall ?? vary(0xb68c64, rnd, 0.4);
-  s.box(x0, 0, z0, x1, backH, z0 + 0.06, boardColor);
-  for (let i = 0; i < 12; i++) {
-    const x = x0 + ((x1 - x0) * i) / 12;
-    s.box(x, 0, z0 - 0.01, x + 0.012, backH, z0 + 0.065, vary(boardColor, rnd, 2));
-  }
-  for (const x of [x0, x1]) {
-    s.quad(
-      [x, 0, z0],
-      [x, 0, z0 + 0.5],
-      [x, (backH + frontH) / 2 + 0.08, z0 + 0.5],
-      [x, backH, z0],
-      boardColor,
-      [x < 1 ? -1 : 1, 0, 0],
-    );
-    s.quad(
-      [x, 0, z0],
-      [x, 0, z0 + 0.5],
-      [x, (backH + frontH) / 2 + 0.08, z0 + 0.5],
-      [x, backH, z0],
-      vary(boardColor, rnd),
-      [x < 1 ? 1 : -1, 0, 0],
-    );
-  }
-  for (const x of [x0 + 0.03, (x0 + x1) / 2, x1 - 0.03])
-    beam(s, [x, 0, z1 - 0.04], [x, frontH, z1 - 0.04], 0.03, palette.timber);
-  beam(s, [x0, frontH, z1 - 0.04], [x1, frontH, z1 - 0.04], 0.03, palette.timber);
   const material = c.roofMaterial ?? 'shingle';
-  roofPart(s, {
-    shape: 'lean',
+  const roof: RoofSpec = {
+    shape: 'gable',
     material,
-    x0: x0 - 0.1,
-    z0: z0 - 0.1,
-    x1: x1 + 0.1,
-    z1: z1 + 0.16,
-    y0: frontH - 0.02,
-    y1: backH + 0.06,
-    color: vary(roofColor(c, material, 0x7d6a55), rnd, 0.5),
-    trim: palette.timber,
+    x0: x0 - 0.08,
+    z0: z0 - 0.08,
+    x1: x1 + 0.08,
+    z1: z1 + 0.18,
+    y0: plate - 0.08,
+    y1: plate + 0.66,
+    color: vary(roofColor(c, material, paintOf(opts, 21, [0x7d6a55, 0x8a857c, 0x7f8a64])), rnd, 0.5),
+    trim: oak,
     ridgeAlongX: true,
     rnd,
+  };
+  s.surface(SURFACE.timber);
+  s.levels(
+    () => {
+      const n = 11;
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [x0 + ((x1 - x0) * i) / n, x0 + ((x1 - x0) * (i + 1)) / n];
+        s.box(a + 0.003, 0, z0, b - 0.003, plate, z0 + 0.05, vary(boardColor, rnd, 1.1), 'tb');
+      }
+    },
+    () => s.box(x0, 0, z0, x1, plate, z0 + 0.05, boardColor, 'tb'),
+  );
+  // The ends are boarded halfway along, and right up into the gables.
+  for (const [x, side] of [
+    [x0, -1],
+    [x1, 1],
+  ] as const) {
+    s.box(x - 0.025, 0, z0, x + 0.025, plate, z0 + 0.5, vary(boardColor, rnd, 0.6), 'tb');
+    s.box(x - 0.03, 0, z0 + 0.47, x + 0.03, plate, z0 + 0.53, oak, 'tb');
+    s.quad(
+      [x + side * 0.01, plate - 0.04, z0],
+      [x + side * 0.01, plate - 0.04, z1],
+      [x + side * 0.01, plate + 0.02, z1],
+      [x + side * 0.01, plate + 0.02, z0],
+      oak,
+      [side, 0, 0],
+    );
+  }
+  gableEnds(s, roof, x0, z0, x1, z1, plate, boardColor);
+  const posts = [x0 + 0.03, x0 + (x1 - x0) * 0.31, x0 + (x1 - x0) * 0.69, x1 - 0.03];
+  const zp = z1 - 0.04;
+  posts.forEach((x, k) => {
+    s.surface(SURFACE.timber);
+    s.box(x - 0.036, 0.06, zp - 0.036, x + 0.036, plate, zp + 0.036, oak, 'tb');
+    s.nearOnly(() => {
+      for (const dir of [-1, 1]) {
+        if ((k === 0 && dir < 0) || (k === 3 && dir > 0)) continue;
+        beam(s, [x + dir * 0.02, plate - 0.3, zp], [x + dir * 0.09, plate - 0.13, zp], 0.02, oak);
+        beam(s, [x + dir * 0.09, plate - 0.13, zp], [x + dir * 0.24, plate - 0.03, zp], 0.02, oak);
+      }
+      s.surface(SURFACE.stone);
+      s.rbox(x - 0.07, 0, zp - 0.07, x + 0.07, 0.065, zp + 0.07, vary(palette.stone, rnd, 0.8), 0.015);
+    });
   });
-  s.rbox(0.4, 0, 0.28, 1.4, 0.3, 0.52, vary(palette.wood, rnd, 0.5), 0.01);
+  s.surface(SURFACE.timber);
+  s.box(x0 - 0.02, plate - 0.045, zp - 0.04, x1 + 0.02, plate + 0.03, zp + 0.04, oak);
+  s.surface(SURFACE.plain);
+  roofPart(s, roof);
+  const mid = w / 2;
+  const front: Face = { dir: 'z+', plane: z1 };
+  lucam(
+    s,
+    front,
+    {
+      u: mid,
+      w: 0.92,
+      out: 0.08,
+      foot: plate - 0.02,
+      plate: plate + 0.22,
+      peak: plate + 0.62,
+      back: 0.5,
+      wall: vary(boardColor, own, 0.6),
+      trim: oak,
+      door: oak,
+      roofMaterial: material,
+      roofColor: roof.color,
+      doors: [],
+    },
+    own,
+  );
+  if (!c.sign) tradeBoard(s, { dir: 'z+', plane: z1 + 0.08 }, mid, plate + 0.17);
+  cupola(
+    s,
+    x0 + (x1 - x0) * 0.2,
+    (roof.z0 + roof.z1) / 2,
+    roof.y1 - 0.06,
+    0.08,
+    0.17,
+    mixHex(palette.wood, palette.white, 0.35),
+    roof.color,
+    material,
+    own,
+  );
+  // The bench: a thick top on trestles, a shelf of offcuts under it, a vise at one end and shavings below.
+  s.surface(SURFACE.timber);
+  s.box(0.38, 0.27, 0.26, 1.42, 0.315, 0.52, vary(palette.wood, rnd, 0.5));
+  s.nearOnly(() => {
+    for (const x of [0.46, 1.3])
+      for (const z of [0.3, 0.48]) s.box(x - 0.022, 0, z - 0.022, x + 0.022, 0.27, z + 0.022, oak, 'tb');
+    s.box(0.44, 0.09, 0.29, 1.32, 0.11, 0.49, vary(palette.wood, rnd, 0.8));
+    s.box(1.18, 0.2, 0.52, 1.34, 0.3, 0.56, vary(palette.darkWood, rnd, 0.5));
+    s.surface(SURFACE.woodGrain);
+    s.box(0.52, 0.11, 0.33, 0.96, 0.17, 0.43, vary(GOOD_COLORS.plank, rnd, 0.6), 'b');
+    s.box(0.6, 0.315, 0.32, 0.92, 0.335, 0.4, vary(GOOD_COLORS.plank, rnd, 0.6), 'b');
+  });
+  s.surface(SURFACE.plain);
   for (const [x, l] of [
     [0.6, 0.3],
     [0.9, 0.22],
@@ -2044,8 +2135,8 @@ function buildersYard(opts: KitBuildOptions | undefined): Built {
   // The crane that puts up the town's walls, and the next house's frame pegged together to see if it fits.
   treadwheelCrane(s, 2.42, 1.92, 1.9, 2.42, 1.34, rnd);
   openFrame(s, 0.98, 1.62, 1.52, 2.3, 0.5, 0.36, 0xcfa673, rnd);
-  ladder(s, [x1 - 0.2, 0, z1 + 0.25], [x1 - 0.2, frontH + 0.12, z1 - 0.02], [1, 0, 0]);
-  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 }, w / 2, frontH - 0.1, 0.6, 0.0, anchors);
+  ladder(s, [x1 - 0.2, 0, z1 + 0.28], [x1 - 0.2, plate - 0.02, z1 + 0.03], [1, 0, 0]);
+  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 + 0.08 }, mid, plate + 0.16, 0.6, 0.02, anchors);
   return { s, anchors };
 }
 

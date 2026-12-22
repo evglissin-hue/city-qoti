@@ -20,6 +20,7 @@ const BUILDING_BUDGETS: Record<string, number> = {
   bakery: 2800,
   'brick-kiln': 4000,
   brickworks: 4000,
+  'builders-yard': 3500,
   'cart-shed': 2700,
   cheesemaker: 4400,
   'chopping-shed': 2800,

@@ -60,7 +60,7 @@ const MASSING: Record<string, Partial<Massing>> = {
   'trading-post': { inset: [0.2, 0.2, 0.2, 1.0], wallH: 1.2, rise: 0.94 },
   weaver: { inset: [0.2, 0.2, 0.2, 0.75], wallH: 1.34, rise: 0.92, alongX: false },
   workshop: { inset: [0.2, 0.2, 1.05, 0.85], wallH: 0.86, rise: 0.62, alongX: false },
-  'builders-yard': { inset: [0.12, 0.1, 0.12, 2.0], wallH: 0.9, rise: 0.28, shape: 'lean' },
+  'builders-yard': { inset: [0.12, 0.1, 0.12, 2.0], wallH: 0.92, rise: 0.66 },
   cottage: { wallH: 0.78 },
   farmhouse: { wallH: 0.72, rise: 1.02, shape: 'gambrel', alongX: false },
   'fishers-hut': { inset: [0.18, 0.15, 0.45, 1.0], wallH: 0.64, rise: 0.7 },

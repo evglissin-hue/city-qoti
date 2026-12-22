@@ -1841,16 +1841,15 @@ export function cartWheel(
       s.surface(SURFACE.plain);
     },
     () => {
+      // Far off, six sides: any fewer and a big wheel reads as a board.
       s.surface(SURFACE.woodGrain);
-      for (const side of [-1, 1])
-        s.quad(
-          at(0, r, side * 0.01),
-          at(Math.PI / 2, r, side * 0.01),
-          at(Math.PI, r, side * 0.01),
-          at(-Math.PI / 2, r, side * 0.01),
-          hex,
-          axleX ? [side, 0, 0] : [0, 0, side],
-        );
+      const third = Math.PI / 3;
+      for (const side of [-1, 1]) {
+        const n: V3 = axleX ? [side, 0, 0] : [0, 0, side];
+        const p = (k: number): V3 => at(k * third, r, side * 0.01);
+        s.quad(p(0), p(1), p(2), p(3), hex, n);
+        s.quad(p(3), p(4), p(5), p(0), hex, n);
+      }
       s.surface(SURFACE.plain);
     },
   );
