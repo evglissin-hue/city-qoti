@@ -63,6 +63,13 @@ const SCENES = {
   grown: 'the grown village from valley, town and street distance, noon to night',
   books: 'every book of the grown village, opened in turn',
   cards: 'the evening edition and the season card of the grown village',
+  pieces:
+    "the Age of Steam's, Old Town's and the Town pages' pieces on open ground, near and far, noon and night",
+  gaslight: 'the grown village by night in the Old Age and by gas, with one district still on candles',
+  plumes: "a works' smoke in a light air and in a gale",
+  clothes: 'the same folk in the Old Age, on the third day of the Age of Steam and a season on',
+  'era-evening': 'the evening the era turns: the warmer dusk, the gas lamps, the fireworks',
+  'band-night': "the bandstand's evening set on a band night",
   stills: "redraws the title's two stills into apps/client/src/app/title/stills/ (writes into the tree)",
 };
 
@@ -85,7 +92,7 @@ function parse(argv) {
 
 const opts = parse(process.argv.slice(2));
 if (opts.list) {
-  for (const [k, v] of Object.entries(SCENES)) console.log(`${k.padEnd(7)} ${v}`);
+  for (const [k, v] of Object.entries(SCENES)) console.log(`${k.padEnd(11)} ${v}`);
   process.exit(0);
 }
 try {
@@ -136,7 +143,293 @@ async function grown() {
   return { p, start };
 }
 
+/** Ticks in an hour and a day, and the hour a valley starts at (packages/sim/src/constants.ts). */
+const TPH = 200;
+const TPD = TPH * 24;
+const START = 6;
+
+/**
+ * Turns this client's Mirror (never the sim) to the Age of Steam: `daysAgo` days ago at midnight,
+ * or this morning with its Chronicle entry (`daysAgo` 0), so tonight is the era's evening.
+ */
+async function steam(p, daysAgo) {
+  await p.evaluate(
+    ([ago, tph, tpd, start]) => {
+      const m = window.__qoti.mirror();
+      const tick = m.tick.value;
+      const today = Math.floor((tick + start * tph) / tpd);
+      const events = [
+        { e: 'era.changed', v: { era: 'steam', since: today - ago, opens: { hearth: [], ledger: [] } } },
+      ];
+      if (ago === 0)
+        events.push({
+          e: 'chronicle.added',
+          c: {
+            id: 90_000,
+            tick: Math.min(tick, today * tpd + 2 * tph),
+            kind: 'era-began',
+            text: 'The Age of Steam began.',
+            refs: [],
+            seats: [],
+          },
+        });
+      m.apply({ t: m.lastTurn.value, events, patches: [] });
+    },
+    [daysAgo, TPH, TPD, START],
+  );
+}
+
+/** A clear patch of the grown village's outskirts, `w` by `d` tiles about the tile returned. */
+async function openGround(p, w, d) {
+  return p.evaluate(
+    ([hw, hd]) => {
+      const q = window.__qoti;
+      const m = q.mirror();
+      const [cx, cz] = q.grownInfo().center.map(Math.round);
+      const free = (x, z) => !m.occupant(x, z) && !m.water(x, z) && !m.tree(x, z) && !m.road(x, z);
+      for (let r = 0; r < 70; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+            let ok = true;
+            for (let z = -hd; ok && z <= hd; z++)
+              for (let x = -hw; ok && x <= hw; x++) ok = free(cx + dx + x, cz + dz + z);
+            if (ok) return [cx + dx, cz + dz];
+          }
+      return null;
+    },
+    [Math.ceil(w / 2), Math.ceil(d / 2)],
+  );
+}
+
+const look = (p, x, z, d, turn, tilt) =>
+  p.evaluate(([a, b, dd, t, tl]) => window.__qoti.look(a, b, dd, t, tl), [x, z, d, turn, tilt]);
+const hourOf = (p, h) => p.evaluate((hh) => window.__qoti.setHour(hh), h);
+
+/** The pieces drawn by `pieces`, a row to a family. */
+const PIECE_ROWS = [
+  ['gas-lamp', 'iron-bench', 'iron-railing', 'iron-railing', 'lantern', 'bench'],
+  ['old-town-lantern', 'heritage-plaque', 'hanging-basket', 'garden-gate', 'owl-box'],
+  ['festival-pole', 'cold-frame', 'deck-chairs', 'rowing-boat'],
+];
+
 const run = {
+  async pieces() {
+    const { p } = await grown();
+    const [x, z] = await openGround(p, 12, 8);
+    const pieces = [];
+    PIECE_ROWS.forEach((row, r) => {
+      let at = x - 4.5;
+      for (const def of row) {
+        pieces.push({ def, x: at, z: z - 2 + r * 2.2 });
+        at += def === 'iron-railing' ? 1 : 1.7;
+      }
+    });
+    await p.evaluate((ps) => window.__qoti.decorShowcase(ps), pieces);
+    for (const [n, hour, d, tilt] of [
+      ['noon', 11, 11, -0.8],
+      ['night', 22, 11, -0.8],
+      ['far-noon', 11, 34, -0.8],
+    ]) {
+      await hourOf(p, hour);
+      await look(p, x, z + 0.4, d, 0, tilt);
+      await p.waitForTimeout(8000);
+      await save(p, `pieces-${n}`);
+    }
+    await p.close();
+  },
+
+  async gaslight() {
+    const { p, start } = await grown();
+    const info = await p.evaluate(() => window.__qoti.grownInfo());
+    const [sx, sz] = info.street;
+    await hourOf(p, 22);
+    for (const [n, d, x, z] of [
+      ['street', 26, sx, sz],
+      ['town', 60, start[0], start[1]],
+    ]) {
+      await look(p, x, z, d, n === 'street' ? 0.9 : 0.4, n === 'street' ? -0.55 : -0.7);
+      await p.waitForTimeout(9000);
+      await save(p, `gaslight-old-${n}`);
+    }
+    await steam(p, 8);
+    for (const [n, d, x, z] of [
+      ['town', 60, start[0], start[1]],
+      ['street', 26, sx, sz],
+    ]) {
+      await look(p, x, z, d, n === 'street' ? 0.9 : 0.4, n === 'street' ? -0.55 : -0.7);
+      await p.waitForTimeout(9000);
+      await save(p, `gaslight-steam-${n}`);
+    }
+    // One district on candles: the street's east half is painted an Old Town.
+    await p.evaluate(
+      ([cx, cz]) => {
+        const m = window.__qoti.mirror();
+        const size = Math.round(Math.sqrt(m.layers.district.length));
+        const x0 = Math.round(cx);
+        const x1 = Math.min(size - 1, x0 + 40);
+        const z0 = Math.max(0, Math.round(cz) - 20);
+        const z1 = Math.min(size - 1, Math.round(cz) + 20);
+        const data = new Uint8Array((x1 - x0 + 1) * (z1 - z0 + 1)).fill(1);
+        m.apply({
+          t: m.lastTurn.value,
+          events: [
+            {
+              e: 'districts.updated',
+              d: [
+                {
+                  id: 1,
+                  name: 'Old Town',
+                  drawnBy: 0,
+                  policy: 'old-town',
+                  style: null,
+                  era: 'steam',
+                  tiles: data.length,
+                },
+              ],
+            },
+          ],
+          patches: [{ layer: 'district', rect: [x0, z0, x1, z1], data }],
+        });
+      },
+      [sx, sz],
+    );
+    await p.waitForTimeout(9000);
+    await save(p, 'gaslight-steam-street-old-town-east');
+    await p.close();
+  },
+
+  async plumes() {
+    const { p } = await grown();
+    const at = await p.evaluate(() => {
+      const m = window.__qoti.mirror();
+      const works = [...m.buildings.values()].filter((b) => b.stage === 'built' && b.trade).slice(0, 6);
+      const events = works.map((b, i) => ({
+        e: 'building.updated',
+        b: { ...b, smoke: [100, 60, 25][i % 3] },
+      }));
+      m.apply({ t: m.lastTurn.value, events, patches: [] });
+      return works.map((b) => [b.x, b.z]);
+    });
+    if (!at.length) return void (await p.close());
+    await p
+      .getByTestId('speed-1')
+      .click()
+      .catch(() => {});
+    for (const [n, strength, dir] of [
+      ['light-air', 1, 2],
+      ['gale', 3, 6],
+    ]) {
+      await p.evaluate(
+        ([st, dd]) => {
+          const m = window.__qoti.mirror();
+          const w = m.weather.value ?? { today: 'clear', forecast: [], events: [], frozen: false };
+          m.apply({
+            t: m.lastTurn.value,
+            events: [{ e: 'weather.updated', w: { ...w, wind: { dir: dd, strength: st } } }],
+            patches: [],
+          });
+        },
+        [strength, dir],
+      );
+      await hourOf(p, 15);
+      await look(p, at[0][0], at[0][1], 30, 0.7, -0.45);
+      await p.waitForTimeout(12_000);
+      await save(p, `plumes-${n}`);
+    }
+    await p.close();
+  },
+
+  async clothes() {
+    const { p } = await grown();
+    const info = await p.evaluate(() => window.__qoti.grownInfo());
+    const [x, z] = info.street;
+    await hourOf(p, 12);
+    for (const [n, ago] of [
+      ['old', -1],
+      ['third-day', 2],
+      ['season-on', 7],
+    ]) {
+      if (ago >= 0) await steam(p, ago);
+      await p.evaluate(() => window.__qoti.mirror().hamletRevision.value++);
+      await look(p, x, z, 9, 0.5, -0.5);
+      await p.waitForTimeout(8000);
+      await save(p, `clothes-${n}`);
+    }
+    await p.evaluate(() => window.__qoti.openPanel('people'));
+    await p.waitForTimeout(1500);
+    await save(p, 'clothes-people-book');
+    await p.close();
+  },
+
+  async 'era-evening'() {
+    const { p, start } = await grown();
+    const info = await p.evaluate(() => window.__qoti.grownInfo());
+    const [sx, sz] = info.street;
+    for (const tag of ['before', 'turned']) {
+      if (tag === 'turned') await steam(p, 0);
+      await hourOf(p, 19.5);
+      await look(p, sx, sz, 26, 0.9, -0.55);
+      await p.waitForTimeout(9000);
+      await save(p, `era-evening-dusk-${tag}`);
+    }
+    await hourOf(p, 21.2);
+    await look(p, start[0], start[1], 60, 0.4, -0.6);
+    await p
+      .getByTestId('speed-1')
+      .click()
+      .catch(() => {});
+    await p.evaluate(([x, z]) => window.__qoti.fireworks(x, z, 6), start);
+    await p.waitForTimeout(7000);
+    await save(p, 'era-evening-fireworks');
+    await p.close();
+  },
+
+  async 'band-night'() {
+    const p = await page();
+    await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&project=all&noguide`);
+    await live(p);
+    await p
+      .getByTestId('speed-0')
+      .click()
+      .catch(() => {});
+    const stand = await p.evaluate(() => {
+      const m = window.__qoti.mirror();
+      const b = [...m.buildings.values()].find((v) => v.def === 'bandstand' && v.stage === 'built');
+      if (!b) return null;
+      const places = [...m.places.values()];
+      const mine = places.find((v) => v.members.includes(b.id));
+      const night = { ...(mine ?? places[0]), parts: { ...(mine ?? places[0])?.parts, performance: 8 } };
+      if (!mine) Object.assign(night, { id: `host:${b.id}`, def: 'bandstand', members: [b.id] });
+      m.apply({
+        t: m.lastTurn.value,
+        events: [{ e: 'places.updated', p: { places: [...places.filter((v) => v !== mine), night] } }],
+        patches: [],
+      });
+      return [b.x + 1.5, b.z + 1.5];
+    });
+    if (!stand) return void (await p.close());
+    await steam(p, 8);
+    for (const [n, hour] of [
+      ['afternoon', 16],
+      ['evening', 20.5],
+    ]) {
+      await hourOf(p, hour);
+      await look(p, stand[0], stand[1], 13, 0.6, -0.5);
+      await p
+        .getByTestId('speed-1')
+        .click()
+        .catch(() => {});
+      await p.waitForTimeout(14_000);
+      await p
+        .getByTestId('speed-0')
+        .click()
+        .catch(() => {});
+      await save(p, `band-night-${n}`);
+    }
+    await p.close();
+  },
+
   async title() {
     for (const light of ['day', 'dusk']) {
       const p = await page();
