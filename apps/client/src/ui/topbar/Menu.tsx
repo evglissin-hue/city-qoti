@@ -175,7 +175,7 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
               session.ui.helpOpen.value = true;
             }}
           >
-            <Glyph id="letter" />
+            <Glyph id="help" />
             <span>Help (?)</span>
           </button>
           <button

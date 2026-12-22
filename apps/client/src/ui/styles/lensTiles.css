@@ -1,7 +1,8 @@
 /* The bookcase: covers in a row on a shelf board; the lens's own books, then the town's. */
 .book-tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 96px);
+  display: flex;
+  flex-wrap: wrap;
+  max-width: calc(4 * 96px + 3 * 9px);
   gap: 10px 9px;
 }
 
@@ -13,7 +14,6 @@
 }
 
 .books-list .book-tile {
-  --cloth: var(--cloth-pine);
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;

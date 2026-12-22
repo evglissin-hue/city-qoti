@@ -2,7 +2,6 @@
 // game's frame, the toolbar and its books, overlays, settings, the tea break and the small cards,
 // in cascade order, so a later sheet wins a tie with an earlier one.
 import './pictograms.css';
-import './titleScreen.css';
 import './gameShell.css';
 import './enamel.css';
 import './toolbar.css';

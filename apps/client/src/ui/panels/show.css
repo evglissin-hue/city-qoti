@@ -6,7 +6,13 @@
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 0 28px 22px;
-  background: linear-gradient(var(--cloth-blueprint) 0 82px, var(--ink-line) 82px 84px, var(--paper) 84px);
+  --band: 5.1rem;
+  background: linear-gradient(
+      var(--cloth-blueprint) 0 var(--band),
+      var(--ink-line) var(--band) calc(var(--band) + 2px),
+      var(--paper) calc(var(--band) + 2px)
+    )
+    local;
   border: 2px solid var(--ink-line);
   border-radius: 9px;
   box-shadow: 0 6px 0 color-mix(in srgb, var(--ink-line) 45%, transparent);
@@ -22,7 +28,7 @@
   padding-top: 14px;
 }
 .show-results h2 {
-  margin: 0 0 22px;
+  margin: 0 0 34px;
   font-size: var(--text-2xl);
   line-height: 1.1;
 }

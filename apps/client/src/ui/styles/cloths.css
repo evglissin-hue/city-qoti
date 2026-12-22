@@ -3,6 +3,7 @@
    pale and are lettered in ink. */
 [data-book],
 [data-panel] {
+  --cloth: var(--cloth-pine);
   --cover-letter: var(--cloth-letter);
 }
 

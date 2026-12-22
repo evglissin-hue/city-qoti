@@ -238,7 +238,13 @@
 
 /* The festival's result: its poster's marigold across the head, the stars on it. */
 .festival-result {
-  background: linear-gradient(var(--paint-gold) 0 118px, var(--ink-line) 118px 120px, var(--paper) 120px);
+  --band: 7.9rem;
+  background: linear-gradient(
+      var(--paint-gold) 0 var(--band),
+      var(--ink-line) var(--band) calc(var(--band) + 2px),
+      var(--paper) calc(var(--band) + 2px)
+    )
+    local;
 }
 .festival-result .kicker {
   margin: 0;
@@ -254,7 +260,13 @@
 
 /* The raid's: the Watch's navy. */
 .raid-result {
-  background: linear-gradient(var(--cloth-navy) 0 78px, var(--ink-line) 78px 80px, var(--paper) 80px);
+  --band: 4.9rem;
+  background: linear-gradient(
+      var(--cloth-navy) 0 var(--band),
+      var(--ink-line) var(--band) calc(var(--band) + 2px),
+      var(--paper) calc(var(--band) + 2px)
+    )
+    local;
 }
 .raid-result .kicker {
   margin: 0;

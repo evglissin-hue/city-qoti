@@ -56,6 +56,8 @@
 .modal-backdrop {
   position: absolute;
   inset: 0;
+  /* Over the board of tools and the corner, which would otherwise cut a tall card's foot off. */
+  z-index: 30;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--ink-line) 36%, transparent);
@@ -67,6 +69,13 @@
   display: grid;
   gap: 13px;
   animation: card-in 220ms ease-out;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
 }
 
 .modal > h2,
