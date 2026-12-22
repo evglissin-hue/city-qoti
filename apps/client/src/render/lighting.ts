@@ -1,6 +1,7 @@
 import { LAMP_COLORS } from '@qoti/art';
 import type { Era } from '@qoti/content';
-import { MAP_SIZE } from '@qoti/sim';
+import { MAP_SIZE, type DistrictView } from '@qoti/sim';
+import { eraBefore, eraLightTick, eraTurnTick, type EraSource } from './eraMoment';
 import {
   Color,
   DataTexture,
@@ -349,9 +350,8 @@ export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number;
 }
 
 /**
- * The era a lamp burns in. `?debug&era=old|steam|bright` pins it for review; otherwise a def
- * that lists exactly one era keeps it, and every valley is in the Old Age until I4 (a building
- * keeps the era it was built in, which no state records yet).
+ * `?debug&era=old|steam|bright` pins every lamp's era for review (the same switch pins the kits'
+ * era); otherwise a lamp's light follows its own piece, its district and the valley (`lampEraAt`).
  */
 export const LAMP_ERA_PIN: Era | null = ((): Era | null => {
   if (typeof location === 'undefined') return null;
@@ -360,6 +360,10 @@ export const LAMP_ERA_PIN: Era | null = ((): Era | null => {
   return q.has('debug') && (e === 'old' || e === 'steam' || e === 'bright') ? e : null;
 })();
 
+/**
+ * The era of a light that belongs to no place (a window's spill, a shop's door lamp, a showcase):
+ * the pin, else the one era its def lists, else the Old Age's candle.
+ */
 export function lampEra(eras?: readonly Era[]): Era {
   if (LAMP_ERA_PIN) return LAMP_ERA_PIN;
   return eras?.length === 1 ? eras[0]! : 'old';
@@ -368,6 +372,90 @@ export function lampEra(eras?: readonly Era[]): Era {
 /** The lamp color (sRGB hex) for a def's eras. */
 export function lampColor(eras?: readonly Era[]): number {
   return LAMP_COLORS[lampEra(eras)];
+}
+
+/**
+ * The era the valley's lamps burn at `tick`: the valley's own from `eraLightTick`, the era before it
+ * until then. Pure in the Mirror's views and the tick, so both seats and a seat joining later agree.
+ */
+export function valleyLampEra(src: EraSource, tick: number): Era {
+  if (LAMP_ERA_PIN) return LAMP_ERA_PIN;
+  const turned = eraTurnTick(src);
+  const era = src.era.value;
+  if (turned === null || !era) return 'old';
+  if (tick >= eraLightTick(turned)) return era.era;
+  return eraBefore(era.era);
+}
+
+/**
+ * The era a district's lamps burn, given the valley's (`valleyLampEra`): its style's era once it
+ * has a style, so a district styled Brick Terrace is gas-lit and one kept in an Old Age style stays
+ * on candle gold; an old town keeps the old light whatever its style; a district with no style
+ * burns the valley's. It changes when the style is chosen (one batched change): the view does not
+ * say what a district burned before a restyle, so there is nothing true to hold until the builders
+ * finish.
+ */
+export function districtLampEra(d: Pick<DistrictView, 'era' | 'policy' | 'style'>, valley: Era): Era {
+  if (LAMP_ERA_PIN) return LAMP_ERA_PIN;
+  if (d.policy === 'old-town') return 'old';
+  return d.style === null ? valley : d.era;
+}
+
+/** The lamp eras of a town: the valley's, each district's, and which district a tile is in. */
+export interface LampTown {
+  valley: Era;
+  /** By district id (the `district` layer's byte); a district not listed burns the valley's. */
+  districts: ReadonlyMap<number, Era>;
+  /** The `district` layer (a byte a tile, 0 none), or none before the layer exists. */
+  layer: ArrayLike<number> | undefined;
+  /** Changes exactly when any lamp's era may (the valley's era and each district's). */
+  key: string;
+}
+
+/** What `lampTown` reads of the Mirror (the Mirror itself satisfies it). */
+export interface LampTownSource extends EraSource {
+  readonly districts: { readonly value: readonly Pick<DistrictView, 'id' | 'era' | 'policy' | 'style'>[] };
+  readonly layers: { readonly district?: ArrayLike<number> };
+}
+
+/** The town's lamp eras at `tick`. */
+export function lampTown(src: LampTownSource, tick: number): LampTown {
+  const valley = valleyLampEra(src, tick);
+  const districts = new Map<number, Era>();
+  let key: string = valley;
+  for (const d of src.districts.value) {
+    const e = districtLampEra(d, valley);
+    districts.set(d.id, e);
+    if (e !== valley) key += `|${d.id}${e}`;
+  }
+  return { valley, districts, layer: src.layers.district, key };
+}
+
+/** A town with no districts, every lamp in the pin's era or the Old Age (showcases, tests). */
+export const NO_LAMP_TOWN: LampTown = {
+  valley: LAMP_ERA_PIN ?? 'old',
+  districts: new Map(),
+  layer: undefined,
+  key: LAMP_ERA_PIN ?? 'old',
+};
+
+/** The era of the place at world (x, z): its district's, else the valley's. */
+export function placeEraAt(town: LampTown, x: number, z: number): Era {
+  const tx = Math.floor(x);
+  const tz = Math.floor(z);
+  if (!town.layer || tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) return town.valley;
+  const id = town.layer[tz * MAP_SIZE + tx] ?? 0;
+  return (id ? town.districts.get(id) : undefined) ?? town.valley;
+}
+
+/**
+ * The era a lamp at world (x, z) burns: the pin; else its own, when its def is a piece of one era (a
+ * gas lamp burns gas in an Old Age street); else its district's, else the valley's.
+ */
+export function lampEraAt(town: LampTown, x: number, z: number, eras?: readonly Era[]): Era {
+  if (LAMP_ERA_PIN) return LAMP_ERA_PIN;
+  if (eras?.length === 1) return eras[0]!;
+  return placeEraAt(town, x, z);
 }
 
 // --- Haze with height ------------------------------------------------------------------

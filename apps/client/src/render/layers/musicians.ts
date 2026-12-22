@@ -1,5 +1,5 @@
 import { LANTERN_LIGHT } from '@qoti/art';
-import { RANKS } from '@qoti/sim';
+import type { Era } from '@qoti/content';
 import {
   AdditiveBlending,
   InstancedMesh,
@@ -9,9 +9,8 @@ import {
   Vector3,
   Quaternion,
 } from 'three';
-import { eraOf } from '../../audio/tracks';
 import { setTownMusic, tuneBook, tuneOfTurn } from '../../audio/tunes';
-import type { Mirror } from '../../state/mirror';
+import { eraFelt } from '../eraMoment';
 import type { LightDisc } from '../lightMap';
 import { musicNow, musicPlanOf, singerPose } from '../musicianPoses';
 import { buskersAt, carolAt, musicTick, setMusiciansSeason, type MusicPlan } from '../musicians';
@@ -53,10 +52,9 @@ export function humOf(turn: number): string | null {
   return ids.length ? ids[turn % ids.length]! : null;
 }
 
-/** The sound spots of a plan at `tick` for a town of `rank` (pure: the layer's provider calls it). */
-export function musicSpots(plan: MusicPlan, tick: number, rank: number): SoundSpot[] {
+/** The sound spots of a plan at `tick` in a valley of `era` (pure: the layer's provider calls it). */
+export function musicSpots(plan: MusicPlan, tick: number, era: Era): SoundSpot[] {
   const out: SoundSpot[] = [];
-  const era = eraOf(rank);
   for (const b of buskersAt(plan, tick)) {
     const tune = tuneOfTurn(tuneBook(), era, b.place, plan.turns[b.place]);
     if (!tune) continue;
@@ -104,8 +102,6 @@ export function musiciansLayer(): RenderLayer {
   const quat = new Quaternion();
   const one = new Vector3(1, 1, 1);
   const up = new Vector3(0, 1, 0);
-
-  const rankOf = (m: Mirror): number => Math.max(0, RANKS.indexOf(m.town.value?.rank ?? 'hamlet'));
 
   /** The lanterns' glows and the pool, from the tick the figures were staged at. True when they moved. */
   function light(): boolean {
@@ -175,7 +171,7 @@ export function musiciansLayer(): RenderLayer {
           out: buskersAt(plan, tick).map((b) => ({ place: b.place, x: b.x, z: b.z })),
           listener: { x: q.x, z: q.z },
         });
-        return musicSpots(plan, tick, rankOf(m));
+        return musicSpots(plan, tick, eraFelt(m, m.tick.value));
       });
     },
     update() {

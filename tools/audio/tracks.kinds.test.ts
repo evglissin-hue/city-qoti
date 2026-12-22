@@ -542,6 +542,24 @@ describe('the budgets', () => {
   });
 });
 
+describe('an era still to be recorded', () => {
+  it('passes the checks and reaches the game table from the manifest alone', () => {
+    const set: ManifestEntry = {
+      id: 'steam-festival-fake',
+      kind: 'festival',
+      era: 'steam',
+      ranks: [2, 3],
+      source: source('music'),
+      analysis: analysis(400, 'steam/steam-festival-fake.m4a'),
+    };
+    const m = manifestOf(set);
+    expect(manifestProblems(m)).toEqual([]);
+    expect(fileOf(set)).toBe('steam/steam-festival-fake.m4a');
+    expect(tracksOf(m)).toEqual([expect.objectContaining({ id: set.id, era: 'steam', ranks: [2, 3] })]);
+    expect(budgets(m).everyday).toEqual({ steam: 400 });
+  });
+});
+
 describe('the generated output', () => {
   const m: Manifest = manifestOf(
     {

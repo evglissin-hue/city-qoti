@@ -6,6 +6,9 @@
 // airs when unset; `rest` sends the band home). Both seats plan the same from the same reads through
 // seeded hashes; nothing here writes sim state. The pose provider (`bandstandPoses.ts`) stages the
 // figures and the bandstand layer (`layers/bandstand.ts`) draws the instruments and publishes the tune.
+// In the Age of Steam the bandstand holds a band night (the sim's: a positive `performance` in its
+// place's draw): that evening the band plays a second set from 19:00 to 22:00, whatever the weather
+// the afternoon had, and more of the town gathers to listen.
 import { ResidentFlags, TICKS_PER_HOUR, type BuildingView, type ResidentView, type Rot4 } from '@qoti/sim';
 import { Matrix4, Vector3 } from 'three';
 import { TRACKS } from '../audio/tracks.data';
@@ -29,8 +32,12 @@ export const PLAYER_SPOTS: readonly (readonly [number, number])[] = [
 ];
 /** Tiles the tune carries; within it the soundtrack gives way. */
 export const BAND_RANGE = 22;
-/** A handful of listeners, at most. */
+/** A band night's evening set, [from, to), and the hour the plan turns from the afternoon's to it. */
+export const BAND_NIGHT_HOURS: readonly [number, number] = [19, 22];
+export const BAND_NIGHT_TURN = 18.5;
+/** A handful of listeners, at most; a band night gathers more. */
 export const MAX_LISTENERS = 6;
+export const MAX_NIGHT_LISTENERS = 10;
 /** Weather the band plays out in: dry days only. */
 const DRY: ReadonlySet<string> = new Set(['clear', 'cloudy', 'fog', 'heat']);
 
@@ -96,6 +103,8 @@ export interface BandListener extends Spot {
 export interface BandPlan {
   key: string;
   day: number;
+  /** True for a band night's evening set. */
+  night: boolean;
   /** The bandstand (lowest id when there are several), or null when there is no band today. */
   stand: number | null;
   program: Program | null;
@@ -145,6 +154,27 @@ function toWorld(b: BuildingView, lx: number, lz: number, fx = 0, fz = 1): Spot 
   return { x, z, heading: Math.atan2(v.x - x, v.z - z) };
 }
 
+/** What the band's plan reads of a place (the Mirror's `PlaceView`s satisfy it). */
+export interface BandPlace {
+  readonly def: string;
+  readonly members?: readonly number[];
+  readonly parts?: { readonly performance?: number };
+}
+
+/**
+ * Whether tonight is a band night at `stand`: its place's draw has a positive `performance` part
+ * (the sim's own word for it; the client keeps no calendar of its own).
+ */
+export function bandNight(m: MusicReads, stand: BuildingView | null): boolean {
+  const places = (m as { places?: ReadonlyMap<string, BandPlace> }).places;
+  if (!stand || !places) return false;
+  for (const p of places.values()) {
+    if ((p.parts?.performance ?? 0) <= 0) continue;
+    if (p.members?.length ? p.members.includes(stand.id) : p.def === stand.def) return true;
+  }
+  return false;
+}
+
 let cached: BandPlan | null = null;
 let seasonOverride: number | null = null;
 
@@ -171,14 +201,20 @@ export function planBand(
   const stand = stands[0] ?? null;
   const weather = m.weather.value?.today ?? 'clear';
   const fest = m.festival.value as { live?: boolean; day?: number } | null;
-  const tune = stand ? tuneOf(stand) : 'rest';
-  const key = `${day}:${weather}:${fest?.live ? 1 : 0}:${fest?.day ?? -1}:${revision}:${stand ? `${stand.id},${stand.x},${stand.z},${stand.rot},${tune}` : '-'}:${m.residents.size}:${[...busy].join(',')}`;
+  // A band night's evening set takes over from the afternoon's at half past six.
+  const night = bandNight(m, stand) && tick >= tickAt(day, BAND_NIGHT_TURN);
+  // The band night is the town's own: a bandstand set to rest still holds it, playing airs.
+  const set = stand ? tuneOf(stand) : 'rest';
+  const tune: Tune = night && set === 'rest' ? 'airs' : set;
+  const key = `${night ? 'n' : ''}${day}:${weather}:${fest?.live ? 1 : 0}:${fest?.day ?? -1}:${revision}:${stand ? `${stand.id},${stand.x},${stand.z},${stand.rot},${tune}` : '-'}:${m.residents.size}:${[...busy].join(',')}`;
   if (cached?.key === key) return cached;
-  const from = tickAt(day, BAND_HOURS[0]);
-  const to = tickAt(day, BAND_HOURS[1]);
+  const hours = night ? BAND_NIGHT_HOURS : BAND_HOURS;
+  const from = tickAt(day, hours[0]);
+  const to = tickAt(day, hours[1]);
   const none: BandPlan = {
     key,
     day,
+    night,
     stand: null,
     program: null,
     sound: null,
@@ -189,7 +225,7 @@ export function planBand(
     players: [],
     listeners: [],
   };
-  if (bandRest(m, tick, stand, tune) !== null || !stand || tune === 'rest') return (cached = none);
+  if (bandRest(m, tick, stand, tune, night) !== null || !stand || tune === 'rest') return (cached = none);
   const used = new Set(busy);
   const cast: ResidentView[] = [];
   for (const r of [...ranked(m, day, used, storyMusician), ...ranked(m, day * 7 + 3, used)]) {
@@ -220,14 +256,21 @@ export function planBand(
       if (!walkable(m, s.x, s.z)) continue;
       spots.push({ x: s.x, z: s.z, heading: Math.atan2(centre.x - s.x, centre.z - s.z) });
     }
-  const count = Math.min(spots.length, 4 + Math.floor(hash2(day, stand.id, 139) * (MAX_LISTENERS - 3)));
-  const folk = ranked(m, day * 11 + 5, used).slice(0, count);
+  const count = night
+    ? Math.min(spots.length, 7 + Math.floor(hash2(day, stand.id, 139) * (MAX_NIGHT_LISTENERS - 6)))
+    : Math.min(spots.length, 4 + Math.floor(hash2(day, stand.id, 139) * (MAX_LISTENERS - 3)));
+  const folk = ranked(m, day * 11 + (night ? 6 : 5), used).slice(0, count);
   const span = to - from;
   const listeners: BandListener[] = folk.map((r, i) => {
     // Each stops for an hour and a half or so, arriving through the first hour and a half, so most of
-    // the afternoon has two or three listening.
-    const start = from + Math.floor(((i + hash2(r.id, day, 149)) / Math.max(1, folk.length)) * span * 0.5);
-    const stay = Math.round(TICKS_PER_HOUR * (1.2 + hash2(r.id, day, 151) * 0.8));
+    // the afternoon has two or three listening. On a band night they come in the first half hour
+    // and most stay two hours or to the end: a crowd, not passers-by.
+    const start =
+      from +
+      Math.floor(((i + hash2(r.id, day, 149)) / Math.max(1, folk.length)) * span * (night ? 0.17 : 0.5));
+    const stay = Math.round(
+      TICKS_PER_HOUR * (night ? 1.9 + hash2(r.id, day, 151) * 1.1 : 1.2 + hash2(r.id, day, 151) * 0.8),
+    );
     return { who: r.id, ...spots[i]!, from: start, to: Math.min(to, start + stay) };
   });
   const program = tune;
@@ -235,6 +278,7 @@ export function planBand(
   cached = {
     key,
     day,
+    night,
     stand: stand.id,
     program,
     sound: hasTrack(id) ? id : null,
@@ -248,18 +292,22 @@ export function planBand(
   return cached;
 }
 
-/** Why there is no band today at this bandstand, or null when it plays (players aside). */
+/**
+ * Why there is no band today at this bandstand, or null when it plays (players aside). A band
+ * night's evening set (`night`) is the sim's to call: winter and the weather do not send it home.
+ */
 export function bandRest(
   m: MusicReads,
   tick: number,
   stand: BuildingView | null,
   tune: Tune = stand ? tuneOf(stand) : 'rest',
+  night = false,
 ): BandRest {
   if (!stand) return 'no-bandstand';
   if (tune === 'rest') return 'rest';
   const day = dayOf(tick);
-  if ((seasonOverride ?? seasonOf(day)) === 3) return 'winter';
-  if (!DRY.has(m.weather.value?.today ?? 'clear')) return 'weather';
+  if (!night && (seasonOverride ?? seasonOf(day)) === 3) return 'winter';
+  if (!night && !DRY.has(m.weather.value?.today ?? 'clear')) return 'weather';
   const fest = m.festival.value as { live?: boolean; day?: number } | null;
   if (fest?.live || fest?.day === day) return 'festival';
   return null;

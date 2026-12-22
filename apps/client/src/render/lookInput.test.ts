@@ -1,7 +1,9 @@
 import { personLook, residentLook, SKIN_TONES } from '@qoti/art';
 import { ResidentFlags, type ResidentView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { lookFamily, lookInput, type LookSource } from './lookInput';
+import { DAYS_PER_SEASON } from '@qoti/sim';
+import { ERA_BEGAN, tickAtHour } from './eraMoment';
+import { dressEra, eraDressDay, lookFamily, lookInput, type LookSource } from './lookInput';
 
 const resident = (over: Partial<ResidentView> = {}): ResidentView => ({
   id: 12,
@@ -86,5 +88,64 @@ describe('lookInput (P9K)', () => {
       const at = [...tones].sort((a, b) => a - b);
       expect(at[at.length - 1]! - at[0]!).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe("the era's clothes, household by household", () => {
+  /** A valley whose Age of Steam began in the small hours of day 40, seen at noon on `day`. */
+  const steam = (day: number): LookSource =>
+    source({
+      era: { value: { era: 'steam', since: 40 } },
+      chronicle: { value: [{ kind: ERA_BEGAN, tick: tickAtHour(40, 3) }] },
+      tick: { value: tickAtHour(day, 12) },
+    });
+
+  it('gives every household a day in the season after the moment, and no household the day itself', () => {
+    const days = Array.from({ length: 300 }, (_, i) => eraDressDay(i + 1));
+    expect(Math.min(...days)).toBe(1);
+    expect(Math.max(...days)).toBe(DAYS_PER_SEASON);
+    // A few households a day: no day takes more than a third of the valley.
+    for (let d = 1; d <= DAYS_PER_SEASON; d++) {
+      const n = days.filter((x) => x === d).length;
+      expect(n, `day ${d}`).toBeGreaterThan(300 / DAYS_PER_SEASON / 2);
+      expect(n, `day ${d}`).toBeLessThan(100);
+    }
+    expect(dressEra('steam', 0, 7)).toBe('old');
+    expect(dressEra('steam', -1, 7)).toBe('old');
+    expect(dressEra('steam', DAYS_PER_SEASON, 7)).toBe('steam');
+    expect(dressEra('bright', 0, 7)).toBe('steam');
+  });
+
+  it('dresses a household in the Old Age until its day, and everyone in the new era a season on', () => {
+    const r = resident({ householdId: 3 });
+    const day = eraDressDay(3);
+    expect(lookInput(steam(40), r).era).toBeUndefined();
+    expect(lookInput(steam(40 + day - 1), r).era).toBeUndefined();
+    expect(lookInput(steam(40 + day), r).era).toBe('steam');
+    for (let h = 1; h <= 60; h++)
+      expect(lookInput(steam(40 + DAYS_PER_SEASON), resident({ householdId: h })).era).toBe('steam');
+    // A household changes together; one with no household goes by their own id.
+    expect(lookInput(steam(40 + day), resident({ id: 99, householdId: 3 })).era).toBe('steam');
+    const lodger = resident({ id: 99, householdId: 0 });
+    expect(lookInput(steam(40 + eraDressDay(99) - 1), lodger).era).toBeUndefined();
+    expect(lookInput(steam(40 + eraDressDay(99)), lodger).era).toBe('steam');
+  });
+
+  it('keeps the Old Age valley, and a source with no clock, in the Old Age', () => {
+    expect(lookInput(source(), resident()).era).toBeUndefined();
+    expect(
+      lookInput(source({ era: { value: { era: 'old', since: 0 } }, tick: { value: 9e6 } }), resident()).era,
+    ).toBeUndefined();
+    expect(
+      lookInput(source({ era: { value: { era: 'steam', since: 40 } } }), resident()).era,
+    ).toBeUndefined();
+  });
+
+  it('is the one input the figure and the portrait share, so they change on the same day', () => {
+    const r = resident({ householdId: 3, look: 4242 });
+    const before = residentLook(lookInput(steam(40), r));
+    const after = residentLook(lookInput(steam(40 + DAYS_PER_SEASON), r));
+    expect(before).toEqual(residentLook(lookInput(source(), r)));
+    expect(after).toEqual(residentLook({ ...lookInput(source(), r), era: 'steam' }));
   });
 });

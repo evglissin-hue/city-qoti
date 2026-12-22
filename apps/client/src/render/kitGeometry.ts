@@ -6,6 +6,7 @@ import {
   kitById,
   mergeFlat,
   fitModules,
+  ROWING_BOAT_DRAFT,
   ShapeBuilder,
   upgradeScaffold,
   type KitBuildOptions,
@@ -26,7 +27,7 @@ import {
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { fpToWorld, levelY } from './coords';
 import { padLevel } from '../state/pads';
-import { groundY, type SurfaceReader } from './surface';
+import { groundY, WATER_Y, type SurfaceReader } from './surface';
 import { markKind } from './treeMaterial';
 import { treeDefOf } from './treeTable';
 
@@ -531,18 +532,31 @@ export function buildingMatrix(
   return out;
 }
 
-/** Places a decor kit at a fixed point position with a 0 to 63 rotation. */
+/**
+ * Decor that floats, by def id: how deep its keel sits under the water's surface (tiles). On
+ * water it rides the surface instead of standing on the bed; on land it stands as any piece does.
+ */
+export const FLOATING_DECOR: ReadonlyMap<string, number> = new Map([['rowing-boat', ROWING_BOAT_DRAFT]]);
+
+/**
+ * Places a decor kit at a fixed point position with a 0 to 63 rotation. `def` (the decor def's id)
+ * lets a floating piece ride the water (`FLOATING_DECOR`).
+ */
 export function decorMatrix(
   reader: MapReader,
   fx: number,
   fz: number,
   rot: number,
   out = new Matrix4(),
+  def?: string,
 ): Matrix4 {
   const x = fpToWorld(fx);
   const z = fpToWorld(fz);
   q.setFromAxisAngle(up, (-rot * 2 * Math.PI) / DECOR_ROTATIONS);
   // Stand on the drawn ground, which slopes between tile centers.
-  pos.set(x, groundY(reader, x, z), z);
+  let y = groundY(reader, x, z);
+  const draft = def === undefined ? undefined : FLOATING_DECOR.get(def);
+  if (draft !== undefined) y = Math.max(y, WATER_Y - draft);
+  pos.set(x, y, z);
   return out.compose(pos, q, scl);
 }

@@ -6,6 +6,9 @@
 //   QOTI_CHROMIUM=/opt/pw-browsers/chromium node tools/measure/lamp-round.mjs
 // QOTI_WALK_MAX_MIN (12) caps the round in real minutes; at 1x it needs more.
 // QOTI_WALK_SHOTS=<folder> also saves a frame each time the lamps lit change (the player's chair).
+// On a fixture with no candles the sim's own supplies view replaces the scene's at the evening's
+// settling and no lamp lights: `lamp-steps.mjs` poses the same scene lamp by lamp with the sim held.
+// QOTI_QUERY adds URL parameters (`era=steam` burns every lamp on gas, to watch the round in that light).
 // QOTI_WALK_SPEED=1|3 sets the sim speed (3 by default). Every row also carries the developing
 // picture's samples and sample goal and the frame mode: a lamp folds samples in, it never
 // restarts the development (samples must not drop back to 0 once developed).
@@ -17,6 +20,7 @@ const clientPort = Number(process.env.QOTI_CLIENT_PORT ?? 5230);
 const base = `http://localhost:${clientPort}`;
 const [vw, vh] = (process.env.QOTI_SIZE ?? '1250x800').split('x').map(Number);
 const quality = process.env.QOTI_QUALITY ?? 'medium';
+const more = process.env.QOTI_QUERY ? `&${process.env.QOTI_QUERY}` : '';
 
 const browser = await chromium.launch({
   ...(process.env.QOTI_CHROMIUM ? { executablePath: process.env.QOTI_CHROMIUM } : {}),
@@ -43,7 +47,7 @@ if (file) {
   await page.waitForFunction(() => window.__qoti?.phase?.() === 'ready', null, { timeout: 240000 });
 } else {
   await page.goto(
-    `${base}/?debug&fixture=village&clean&fixedres&quality=${quality}&season=summer&day=3&weather=clear`,
+    `${base}/?debug&fixture=village&clean&fixedres&quality=${quality}&season=summer&day=3&weather=clear${more}`,
   );
 }
 await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240000 });
@@ -67,15 +71,14 @@ await page.evaluate(() => {
   st.textContent = 'canvas{display:none!important}';
   document.head.append(st);
 });
-const early = await page.evaluate((from) => {
-  const c = window.__qoti.clock();
-  return c.hour + c.minute / 60 < from;
-}, from);
+// The hour from the tick: the Mirror's clock steps by the hour, too coarse to stop on.
+const hourOf = (c) => (6 + c.tick / 200) % 24;
+const early = hourOf(await page.evaluate(() => window.__qoti.clock())) < from;
 if (early) await page.evaluate(() => window.__qoti.submit({ t: 'time.setSpeed', speed: 3 }));
 for (let i = 0; i < 20000; i++) {
   const c = await page.evaluate(() => window.__qoti.clock());
   if (i % 10 === 0) console.log('fast-forward', JSON.stringify(c));
-  if (c.hour + c.minute / 60 >= from) break;
+  if (hourOf(c) >= from) break;
   await page.waitForTimeout(1000);
 }
 await page.evaluate(() => {

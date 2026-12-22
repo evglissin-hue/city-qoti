@@ -102,7 +102,8 @@ import {
 import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { windAt } from './wind';
-import { LOOK_TONE_MAPPING } from './look';
+import { eraEveningWarmth, LOOK_TONE_MAPPING } from './look';
+import { eraEveningAt } from './eraMoment';
 import { createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
 import { untilDeveloped } from './photoSave';
@@ -578,7 +579,8 @@ export class Renderer implements RenderApi {
     applyMoon(moon);
     const l = lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest });
     this.lean.setNight(l.night);
-    this.lean.setWarmth(l.warmth);
+    // A new era's first evening is graded warmer (render/eraMoment.ts).
+    this.lean.setWarmth(eraEveningWarmth(l.warmth, eraEveningAt(this.mirror, this.mirror.tick.value, h)));
     this.lean.setExposure(l.exposure);
     this.three.setClearColor(l.sky);
     (this.scene.fog as Fog).color.copy(l.sky);
@@ -652,7 +654,8 @@ export class Renderer implements RenderApi {
   private stepAir(dt: number): void {
     const e = this.env;
     const n = this.weatherNow;
-    const w = windAt(n, this.airDay, e.shown.hour);
+    // The way it blows is the sim's (the works' smoke drifts with it); the gusts are the hour's.
+    const w = windAt(n, this.airDay, e.shown.hour, this.mirror.weather.value?.wind);
     const k = this.airPin.wind !== null ? 1 : Math.min(1, dt * 0.4);
     if (this.airPin.wind !== null) w.gust = this.airPin.wind;
     e.windGust.value += (w.gust - e.windGust.value) * k;

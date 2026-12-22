@@ -1,5 +1,5 @@
-import { artKitId, kitById, lampFlameGeometry, LAMP_LIT_GROW, type KitAnchors } from '@qoti/art';
-import { content } from '@qoti/content';
+import { artKitId, kitById, LAMP_COLORS, lampFlameGeometry, LAMP_LIT_GROW, type KitAnchors } from '@qoti/art';
+import { content, type Era } from '@qoti/content';
 import {
   calendar,
   entranceTiles,
@@ -17,7 +17,7 @@ import { drawDef } from '../defs';
 import { createWorldEnv, MAX_GROUND_LIGHTS, type WorldEnv } from '../env';
 import { buildingMatrix, decorMatrix, standLevel } from '../kitGeometry';
 import { LIGHT_LOOP, type LightDisc } from '../lightMap';
-import { lampColor, windowLit } from '../lighting';
+import { lampColor, lampEraAt, lampTown, valleyLampEra, windowLit, type LampTown } from '../lighting';
 import { lamplightShowcase, type LamplightShowcase } from '../lamplightShowcase';
 import { CANDLE_GLOW, candleMask } from '../material';
 import { groundY } from '../surface';
@@ -33,14 +33,17 @@ import type { LayerContext, RenderLayer } from './types';
  * - `fires`: the festival bonfire and braziers;
  * - `ovens`: a glow at the door of bakeries, kilns, pie shops and smithies while they work;
  * - `shops`: a wide lamp over the threshold of shops of an evening.
- * Lamps take their color from the era (`lampColor`). The old 32-light loop survives only behind
- * `?debug&lights=loop`, so both nights can be measured on one build.
+ * A lamp takes its color from its era (`lampEraAt`: its own when it is a piece of one era, else its
+ * district's style's, else the valley's), so a gas-lit district and a candle-lit one each burn their
+ * own light; when a district's era or the valley's changes, every lamp it moves changes in one
+ * collect, one light map redraw. The old 32-light loop survives only behind `?debug&lights=loop`,
+ * so both nights can be measured on one build.
  *
  * R3F (docs/spec/19-evenings.md, Supplies; the handshake with V4A in docs/build/v4-wave-notes.md):
  * the town's lamps follow `SuppliesView` (the Mirror's `supplies`). A lamp listed tonight comes on
  * at its `reach` tick (as the lamplighter reaches it on his round) and goes out at `out` (07:00); a
- * lamp not listed stays dark. Lighting one is its pool in the light map and its glass in one
- * instanced draw of lit glass (`lampFlameGeometry` over each of its kit's `flames`), which the decor
+ * lamp not listed stays dark. Lighting one is its pool in the light map and its glass in an
+ * instanced draw of lit glass, one a light (`lampFlameGeometry` over each of its kit's `flames`), which the decor
  * layer draws unlit (`flame: 'off'`): no lantern's geometry changes, no shadow is drawn again, and
  * lamps reached in the same tick change the map once. A home with a candle tonight lights every
  * window from dusk until `candleUntil` (the kit material reads the candle mask, `candleMask`); a
@@ -53,9 +56,12 @@ import type { LayerContext, RenderLayer } from './types';
 // so V2A's 2-tile pools met in one wash): bright under the lamp, dark between lamps.
 const LAMP_SHAPE: Readonly<Record<string, readonly [radius: number, intensity: number]>> = {
   bunting: [1.0, 0.35],
+  // One mantle on a tall column: a wider, steadier pool than a lantern's, under the lamp post's two.
+  'gas-lamp': [2.2, 1.2],
   'hanging-lantern': [1.6, 0.95],
   'lamp-post': [2.4, 1.25],
   lantern: [1.4, 1.0],
+  'old-town-lantern': [1.6, 0.95],
 };
 const LAMP_DEFAULT: readonly [number, number] = [1.6, 1.0];
 
@@ -245,11 +251,14 @@ interface DoorLight {
   disc: LightDisc;
 }
 
-/** A lamp the town lights: its pools, and its glass boxes in the world for the lit glass. */
+/** A lamp the town lights: its light's era, its pools, and its glass boxes in the world for the lit glass. */
 interface TownLamp {
+  era: Era;
   discs: LightDisc[];
   glass: Matrix4[];
 }
+
+const LIGHT_ERAS: readonly Era[] = ['old', 'steam', 'bright'];
 
 interface Fire {
   id: EntityId;
@@ -288,12 +297,14 @@ function anchorsForBuilding(defId: string): KitAnchors {
   return a;
 }
 
-let glassGeometry: BufferGeometry | null = null;
+const glassGeometry = new Map<Era, BufferGeometry>();
 
 /** The lights layer, with what its tests and the debug hook read. */
 export interface LightsLayer extends RenderLayer {
   /** Town lamps lit now, by decor id (sorted), and whether candle-lit homes burn now. */
   readonly lit: () => { lamps: readonly EntityId[]; candles: boolean };
+  /** The era each town lamp burns, by decor id (the lit and the dark alike), for tests and the debug hook. */
+  readonly eras: () => ReadonlyMap<EntityId, Era>;
   /**
    * Debug only: the lamplight scene in this client's Mirror (`lamplightShowcase.ts`), reached as
    * `__qoti.renderer().layers.find((l) => l.id === 'lights').showcase()`, as the fireworks are.
@@ -330,7 +341,12 @@ export function lightsLayer(): LightsLayer {
   /** The candle-lit homes the mask holds (empty when none burn). */
   let maskHomes: ReadonlySet<EntityId> = new Set();
   let cold: ReadonlySet<EntityId> = new Set();
-  let glass: InstancedMesh | null = null;
+  /** The lit glass, an instanced draw a light (made on the first lamp of that light lit). */
+  const glass = new Map<Era, InstancedMesh>();
+  /** The lamp eras the last collect read, and what it was read from. */
+  let lampEras: LampTown | null = null;
+  let seenEra: unknown;
+  let seenDistricts: unknown;
   /** The light map's discs changed since the last frame (a static-layer event). */
   let fed = false;
   const lastFocus = new Vector3(Infinity, 0, 0);
@@ -360,6 +376,9 @@ export function lightsLayer(): LightsLayer {
     shops = [];
     lamps = new Map();
     fires = [];
+    seenEra = mirror.era.value;
+    seenDistricts = mirror.districts.value;
+    lampEras = lampTown(mirror, shownTick(mirror.tick.value, env?.shown.hour ?? -1, lastTick));
     const others: LightDisc[] = [];
     for (const d of mirror.decor.values()) {
       const anchors = anchorsForDecor(d.def);
@@ -370,8 +389,11 @@ export function lightsLayer(): LightsLayer {
       const fire = FIRE_KITS.includes(kit);
       const town = isTownLamp(d.def);
       const [radius, intensity] = LAMP_SHAPE[kit] ?? LAMP_DEFAULT;
-      const color = lampColor(def?.eras);
       decorMatrix(mirror, d.fx, d.fz, d.rot, m);
+      // The lamp's own era, its district's, else the valley's (one era a piece, read at its foot).
+      p.set(0, 0, 0).applyMatrix4(m);
+      const era = lampEraAt(lampEras, p.x, p.z, def?.eras);
+      const color = LAMP_COLORS[era];
       const discs: LightDisc[] = [];
       for (const l of lights) {
         p.set(l[0], l[1], l[2]).applyMatrix4(m);
@@ -399,7 +421,7 @@ export function lightsLayer(): LightsLayer {
           local.makeScale(grow.x, grow.y, grow.z).setPosition(f.center[0], f.center[1], f.center[2]);
           return m.clone().multiply(local);
         });
-        lamps.set(d.id, { discs, glass: boxes });
+        lamps.set(d.id, { era, discs, glass: boxes });
       } else others.push(...discs);
     }
     for (const b of mirror.buildings.values()) {
@@ -484,33 +506,44 @@ export function lightsLayer(): LightsLayer {
     lastKey = '';
   }
 
-  /** The lit glass over each lit lamp, one instanced draw (made on the first lamp lit). */
+  /** The lit glass over each lit lamp, one instanced draw a light (made on the first lamp lit). */
   function setGlass(lit: readonly EntityId[]): void {
     if (!ctx) return;
-    let n = 0;
-    for (const id of lit) n += lamps.get(id)?.glass.length ?? 0;
-    if (n === 0 && !glass) return;
-    if (!glass || glass.instanceMatrix.count < n) {
-      if (glass) {
-        ctx.scene.remove(glass);
-        glass.dispose();
+    for (const era of LIGHT_ERAS) {
+      let n = 0;
+      for (const id of lit) {
+        const l = lamps.get(id);
+        if (l?.era === era) n += l.glass.length;
       }
-      glassGeometry ??= lampFlameGeometry();
-      glass = new InstancedMesh(glassGeometry, ctx.material, Math.max(16, n + (n >> 1)));
-      glass.name = 'lamp-glass';
-      // Light only: nothing here casts (nor may the renderer's override make it), and it sits inside
-      // its lantern's frame.
-      glass.castShadow = false;
-      glass.userData.noCast = true;
-      glass.receiveShadow = true;
-      glass.frustumCulled = false;
-      ctx.scene.add(glass);
+      let mesh = glass.get(era);
+      if (n === 0 && !mesh) continue;
+      if (!mesh || mesh.instanceMatrix.count < n) {
+        if (mesh) {
+          ctx.scene.remove(mesh);
+          mesh.dispose();
+        }
+        let g = glassGeometry.get(era);
+        if (!g) glassGeometry.set(era, (g = lampFlameGeometry(era)));
+        mesh = new InstancedMesh(g, ctx.material, Math.max(16, n + (n >> 1)));
+        mesh.name = era === 'old' ? 'lamp-glass' : `lamp-glass-${era}`;
+        // Light only: nothing here casts (nor may the renderer's override make it), and it sits inside
+        // its lantern's frame.
+        mesh.castShadow = false;
+        mesh.userData.noCast = true;
+        mesh.receiveShadow = true;
+        mesh.frustumCulled = false;
+        ctx.scene.add(mesh);
+        glass.set(era, mesh);
+      }
+      let i = 0;
+      for (const id of lit) {
+        const l = lamps.get(id);
+        if (l?.era === era) for (const g of l.glass) mesh.setMatrixAt(i++, g);
+      }
+      mesh.count = i;
+      mesh.visible = i > 0;
+      mesh.instanceMatrix.needsUpdate = true;
     }
-    let i = 0;
-    for (const id of lit) for (const g of lamps.get(id)?.glass ?? []) glass.setMatrixAt(i++, g);
-    glass.count = i;
-    glass.visible = i > 0;
-    glass.instanceMatrix.needsUpdate = true;
   }
 
   /** The candle mask (every tile of each candle-lit home's footprint, while they burn). */
@@ -611,6 +644,7 @@ export function lightsLayer(): LightsLayer {
     // Light only, nothing here casts: a change redraws the still frame, not the shadow map.
     shadowless: true,
     lit: () => ({ lamps: litNow, candles: candlesNow }),
+    eras: () => new Map([...lamps].map(([id, l]) => [id, l.era])),
     showcase: (x, z) => (ctx ? lamplightShowcase(ctx.mirror, x, z) : null),
     init(c) {
       ctx = c;
@@ -619,10 +653,29 @@ export function lightsLayer(): LightsLayer {
       collect();
     },
     update(change) {
-      if (change.full || change.buildings || change.decor || change.rects.has('height')) dirty = true;
+      if (
+        change.full ||
+        change.buildings ||
+        change.decor ||
+        change.rects.has('height') ||
+        change.rects.has('district')
+      )
+        dirty = true;
     },
     frame() {
       if (!env || !ctx) return false;
+      // A district restyled, a policy set or the valley's lamps turning to the new era's light
+      // (`valleyLampEra`, at the first dusk's lamps) moves every lamp it touches in one collect.
+      if (!dirty && lampEras) {
+        const m = ctx.mirror;
+        if (m.districts.value !== seenDistricts || m.era.value !== seenEra) {
+          seenDistricts = m.districts.value;
+          seenEra = m.era.value;
+          if (lampTown(m, shownTick(m.tick.value, env.shown.hour, lastTick)).key !== lampEras.key)
+            dirty = true;
+        } else if (valleyLampEra(m, shownTick(m.tick.value, env.shown.hour, lastTick)) !== lampEras.valley)
+          dirty = true;
+      }
       if (dirty) collect();
       // `supplies.updated` replaces the view whole: a new object is a new night, priority or rest.
       if (ctx.mirror.supplies.value !== seenView) {
@@ -654,11 +707,11 @@ export function lightsLayer(): LightsLayer {
           env.lightWriter.clear(s);
         if (maskHomes.size) setCandles(new Set());
       }
-      if (glass) {
-        ctx?.scene.remove(glass);
-        glass.dispose();
-        glass = null;
+      for (const mesh of glass.values()) {
+        ctx?.scene.remove(mesh);
+        mesh.dispose();
       }
+      glass.clear();
     },
   };
 }

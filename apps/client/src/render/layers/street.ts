@@ -3,14 +3,25 @@
 // Client-side decoration only: it derives from the shared Mirror (roads, lots, buildings, decor), so
 // both players see the same, and it touches no sim state. `streetFurniture` is the pure placement;
 // `streetLayer` draws the pieces in one batched draw and lights the lamps through the light map.
-import { artKitId, kitById } from '@qoti/art';
-import { content } from '@qoti/content';
+// The pieces follow the era of the buildings they stand before (a street of the Age of Steam gets
+// gas lamps and iron benches, an older one keeps its lanterns), and a lamp's light follows its
+// district's era, else the valley's, as every lamp's does (`lampEraAt`).
+import { artKitId, kitById, LAMP_COLORS } from '@qoti/art';
+import { content, type Era } from '@qoti/content';
 import { entranceTiles, facing, Flags, footprintSize, MAP_SIZE, Road, TILE_FP, type Rot4 } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { KeyedBatch } from '../batch';
 import { drawDef } from '../defs';
 import { type LightDisc } from '../lightMap';
-import { lampColor } from '../lighting';
+import {
+  LAMP_ERA_PIN,
+  lampEraAt,
+  lampTown,
+  NO_LAMP_TOWN,
+  placeEraAt,
+  valleyLampEra,
+  type LampTown,
+} from '../lighting';
 import { levelFor, type Level } from '../lod';
 import type { Mirror } from '../../state/mirror';
 import { groundY } from '../surface';
@@ -27,6 +38,8 @@ export interface StreetPiece {
   seed: number;
   /** True for a lit lamp (it writes a light disc). */
   lamp: boolean;
+  /** A lamp's light, when it is not the Old Age's candle (a gas lamp's, a lamp's in a gas-lit place). */
+  light?: Era;
 }
 
 /** The art kit and params behind each piece key. */
@@ -34,10 +47,28 @@ export const STREET_KITS: Readonly<Record<string, { kit: string; params?: Record
   bench: { kit: 'bench' },
   bollard: { kit: 'bollard' },
   'bollard-stone': { kit: 'bollard', params: { stone: true } },
+  'gas-lamp': { kit: 'gas-lamp' },
+  'iron-bench': { kit: 'iron-bench' },
   lantern: { kit: 'lantern' },
   planter: { kit: 'planter' },
   'street-lamp': { kit: 'street-lamp' },
 };
+
+/**
+ * The piece a street of a later era stands in place of the Old Age's (absent: the same piece): gas
+ * lamps for its lamps and lanterns, cast iron benches for its timber ones. The Bright Age's own
+ * pieces come with its kit; until then its streets keep the Age of Steam's.
+ */
+export const ERA_PIECES: Readonly<Record<Era, Readonly<Record<string, string>>>> = {
+  old: {},
+  steam: { bench: 'iron-bench', lantern: 'gas-lamp', 'street-lamp': 'gas-lamp' },
+  bright: { bench: 'iron-bench', lantern: 'gas-lamp', 'street-lamp': 'gas-lamp' },
+};
+
+/** The piece that stands in a street of `era` for a style's piece. */
+export function eraPiece(kit: string, era: Era): string {
+  return ERA_PIECES[era][kit] ?? kit;
+}
 
 /** How far a lamp throws, and how bright (a little more than a decor lantern: it is on a tall post). */
 export const STREET_LAMP_SHAPE: readonly [radius: number, intensity: number] = [2.0, 1.15];
@@ -105,6 +136,29 @@ export const STYLES: Readonly<Record<string, Style>> = {
     doorBollards: false,
     streetsOnly: false,
   },
+  // The Age of Steam's two styles (their lamps and benches are the era's: `ERA_PIECES`). A stucco
+  // crescent is a promenade: planters and benches, lamps a little wider apart.
+  crescent: {
+    lamp: 'street-lamp',
+    every: 5,
+    fillers: [
+      ['planter', 0.14],
+      ['bench', 0.1],
+    ],
+    doorBollards: false,
+    streetsOnly: false,
+  },
+  // A brick terrace is a working street: lamps close together, bollards at the shop doors.
+  terrace: {
+    lamp: 'street-lamp',
+    every: 4,
+    fillers: [
+      ['planter', 0.07],
+      ['bench', 0.05],
+    ],
+    doorBollards: true,
+    streetsOnly: false,
+  },
   timber: {
     lamp: 'lantern',
     every: 5,
@@ -126,6 +180,8 @@ const AVENUE_BENCH = 0.07;
 
 interface Face {
   style: string;
+  /** The era of the building fronting it (a lot's: its place's), which its pieces follow. */
+  era: Era;
   /** The road tile is the one in front of this building's entrance. */
   door: boolean;
   /** ...and the building is a shop. */
@@ -142,8 +198,11 @@ function hash01(x: number, z: number, side: number, salt = 0): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** The pieces of street furniture for the town as the Mirror shows it. Pure, sorted by z, x, kit. */
-export function streetFurniture(mirror: Mirror): StreetPiece[] {
+/**
+ * The pieces of street furniture for the town as the Mirror shows it, with the town's lamp eras
+ * (`lampTown`; none given, an Old Age town with no districts). Pure, sorted by z, x, kit.
+ */
+export function streetFurniture(mirror: Mirror, town: LampTown = NO_LAMP_TOWN): StreetPiece[] {
   const S = MAP_SIZE;
   const road = (x: number, z: number): number => (x < 0 || z < 0 || x >= S || z >= S ? 0 : mirror.road(x, z));
   const flags = (mirror.layers as { flags?: ArrayLike<number> } | undefined)?.flags;
@@ -157,15 +216,19 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
     style: string,
     door: boolean,
     shop: boolean,
+    era: Era,
+    built: boolean,
   ): void => {
     if (road(rx, rz) < Road.lane) return;
     const key = (rz * S + rx) * 4 + side;
     const cur = faces.get(key);
     if (cur) {
       if (!cur.style) cur.style = style;
+      // What stands there says the era; a lot only until something is built on it.
+      if (built) cur.era = era;
       cur.door ||= door;
       cur.shop ||= shop;
-    } else faces.set(key, { style, door, shop });
+    } else faces.set(key, { style, door, shop, era });
   };
   for (const lot of mirror.lots.values()) {
     const [fx, fz] = facing(lot.rot as Rot4);
@@ -174,7 +237,8 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
       x >= lot.x && x < lot.x + lot.w && z >= lot.z && z < lot.z + lot.d;
     for (let z = lot.z; z < lot.z + lot.d; z++)
       for (let x = lot.x; x < lot.x + lot.w; x++)
-        if (!inLot(x + fx, z + fz)) addFace(x + fx, z + fz, side, lot.style ?? '', false, false);
+        if (!inLot(x + fx, z + fz))
+          addFace(x + fx, z + fz, side, lot.style ?? '', false, false, placeEraAt(town, x, z), false);
   }
   for (const b of mirror.buildings.values()) {
     if (b.stage !== 'built') continue;
@@ -192,7 +256,16 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
       for (let x = b.x; x < b.x + w; x++) {
         if (mirror.occupant(x + fx, z + fz) === b.id) continue;
         const door = front[0] === x + fx && front[1] === z + fz;
-        addFace(x + fx, z + fz, side, b.style ?? '', door, door && shop);
+        addFace(
+          x + fx,
+          z + fz,
+          side,
+          b.style ?? '',
+          door,
+          door && shop,
+          LAMP_ERA_PIN ?? b.era ?? 'old',
+          true,
+        );
       }
   }
 
@@ -253,10 +326,15 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
 
   const out: StreetPiece[] = [];
   const placed = new Set<number>();
-  const lampLike = (kit: string): boolean => kit === 'street-lamp' || kit === 'lantern';
-  const put = (kit: string, x: number, z: number, side: number, seed: number): boolean => {
+  const lampLike = (kit: string): boolean => kit === 'street-lamp' || kit === 'lantern' || kit === 'gas-lamp';
+  /** Puts a style's piece as the street's era has it (`eraPiece`), a lamp with its light. */
+  const put = (styleKit: string, x: number, z: number, side: number, seed: number, era: Era): boolean => {
     if (blocked(x, z)) return false;
-    out.push({ kit, x, z, rot: SIDE_ROT[side]!, seed, lamp: lampLike(kit) });
+    const kit = eraPiece(styleKit, era);
+    const lamp = lampLike(kit);
+    // A gas lamp burns gas wherever it stands; an older lamp burns its place's light.
+    const light = !lamp ? 'old' : kit === 'gas-lamp' ? (LAMP_ERA_PIN ?? 'steam') : lampEraAt(town, x, z);
+    out.push({ kit, x, z, rot: SIDE_ROT[side]!, seed, lamp, ...(light !== 'old' && { light }) });
     return true;
   };
 
@@ -301,7 +379,7 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
       }
       const x = tx + 0.5 + DIRS[s]![0] * (0.5 - CURB);
       const z = tz + 0.5 + DIRS[s]![1] * (0.5 - CURB);
-      if (f.door || !put(st.lamp, x, z, s, Math.floor(hash01(tx, tz, s) * 65535))) {
+      if (f.door || !put(st.lamp, x, z, s, Math.floor(hash01(tx, tz, s) * 65535), f.era)) {
         if (owed === undefined) owing.set(owedKey, k);
         continue;
       }
@@ -323,7 +401,7 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
         if (f.shop && st.doorBollards) {
           const pair = [-0.3, 0.3].map((e) => [cx + e * ax, cz + e * az] as const);
           if (pair.every(([px, pz]) => !blocked(px, pz)))
-            for (const [px, pz] of pair) put('bollard', px, pz, s, 0);
+            for (const [px, pz] of pair) put('bollard', px, pz, s, 0, f.era);
         }
         continue;
       }
@@ -347,7 +425,7 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
       if (!kit) continue;
       const jitter = (hash01(tx, tz, s, 3) - 0.5) * 0.2;
       const seed = Math.floor(hash01(tx, tz, s, 4) * 65535);
-      if (put(kit, cx + jitter * ax, cz + jitter * az, s, seed)) placed.add(key);
+      if (put(kit, cx + jitter * ax, cz + jitter * az, s, seed, f.era)) placed.add(key);
       // Avenue benches stand in facing pairs.
       if (kit === 'bench' && cls === Road.avenue) {
         const o = (s + 2) % 4;
@@ -355,7 +433,7 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
         if (fronted.includes(o) && !placed.has(okey) && lampSide !== o) {
           const px = tx + 0.5 + DIRS[o]![0] * (0.5 - CURB) + jitter * ax;
           const pz = tz + 0.5 + DIRS[o]![1] * (0.5 - CURB) + jitter * az;
-          if (put('bench', px, pz, o, seed ^ 1)) placed.add(okey);
+          if (put('bench', px, pz, o, seed ^ 1, faces.get(okey)?.era ?? f.era)) placed.add(okey);
         }
       }
     }
@@ -363,13 +441,22 @@ export function streetFurniture(mirror: Mirror): StreetPiece[] {
   return out.sort((a, b) => a.z - b.z || a.x - b.x || (a.kit < b.kit ? -1 : a.kit > b.kit ? 1 : 0));
 }
 
-/** The light discs of the lamps, in piece order. */
+/** The light discs of the lamps, in piece order, each in its own light's color. */
 export function streetDiscs(pieces: readonly StreetPiece[]): LightDisc[] {
-  const color = lampColor();
   const [radius, intensity] = STREET_LAMP_SHAPE;
   const out: LightDisc[] = [];
-  for (const p of pieces) if (p.lamp) out.push({ x: p.x, z: p.z, radius, color, intensity });
+  for (const p of pieces)
+    if (p.lamp) out.push({ x: p.x, z: p.z, radius, color: LAMP_COLORS[p.light ?? 'old'], intensity });
   return out;
+}
+
+/**
+ * The batch key of a piece: its kit, and for a lamp of an older kit burning a later light (a
+ * lantern in a gas-lit district) that light, since its glass is built to burn it. A gas lamp's own
+ * light is its kit's.
+ */
+export function pieceKey(p: Pick<StreetPiece, 'kit' | 'light'>): string {
+  return p.light && p.light !== 'old' && p.kit !== 'gas-lamp' ? `${p.kit}~${p.light}` : p.kit;
 }
 
 const up = new Vector3(0, 1, 0);
@@ -397,24 +484,37 @@ export function streetLayer(): RenderLayer {
   let pending = false;
   let since = RECHECK;
 
+  /** The lamp eras the pieces were placed with, and the signals they were read from. */
+  let townKey = '';
+  let townValley: Era = 'old';
+  let seenEra: unknown;
+  let seenDistricts: unknown;
+
   const geometry = (key: string, level: Level): BufferGeometry => {
-    const def = STREET_KITS[key]!;
+    const [name, light] = key.split('~');
+    const def = STREET_KITS[name!]!;
     const kit = kitById.get(def.kit);
     if (!kit) throw new Error(`no kit ${def.kit} for ${key} ${kitById.size}`);
+    const params = { ...def.params, ...(light && { light }) };
     return kit.build({
-      ...(def.params ? { params: def.params } : {}),
+      ...(Object.keys(params).length ? { params } : {}),
       ...(level === 'low' ? { lod: 'low' } : {}),
     });
   };
 
   function rebuild(): boolean {
     if (!ctx || !batch) return false;
-    const next = streetFurniture(ctx.mirror);
+    const town = lampTown(ctx.mirror, ctx.mirror.tick.value);
+    townKey = town.key;
+    townValley = town.valley;
+    seenEra = ctx.mirror.era.value;
+    seenDistricts = ctx.mirror.districts.value;
+    const next = streetFurniture(ctx.mirror, town);
     const same =
       next.length === pieces.length &&
       next.every((p, i) => {
         const o = pieces[i]!;
-        return o.kit === p.kit && o.x === p.x && o.z === p.z && o.rot === p.rot;
+        return o.kit === p.kit && o.x === p.x && o.z === p.z && o.rot === p.rot && o.light === p.light;
       });
     if (same && !dirty) return false;
     for (const id of batch.ids()) batch.remove(id);
@@ -450,8 +550,9 @@ export function streetLayer(): RenderLayer {
         level = levelFor(batch.has(i) ? levels[i] : undefined, d, detail);
       }
       levels[i] = level;
-      const key = `${p.kit}:${level}`;
-      if (batch.set(i, key, () => geometry(p.kit, level), matrices[i]!)) changed = true;
+      const kit = pieceKey(p);
+      const key = `${kit}:${level}`;
+      if (batch.set(i, key, () => geometry(kit, level), matrices[i]!)) changed = true;
     }
     return changed;
   }
@@ -476,13 +577,26 @@ export function streetLayer(): RenderLayer {
           place();
           ctx.invalidate();
         }
-      } else if (change.village || change.buildings || change.decor || change.rects.has('road'))
+      } else if (
+        change.village ||
+        change.buildings ||
+        change.decor ||
+        change.rects.has('road') ||
+        change.rects.has('district')
+      )
         pending = true;
     },
     frame(dt) {
       if (!ctx || !batch) return false;
       since += dt;
       let drew = false;
+      // A district's style or policy, or the valley's lamps taking the new era's light, moves lamps.
+      const m = ctx.mirror;
+      if (m.districts.value !== seenDistricts || m.era.value !== seenEra) {
+        seenDistricts = m.districts.value;
+        seenEra = m.era.value;
+        if (lampTown(m, m.tick.value).key !== townKey) pending = true;
+      } else if (valleyLampEra(m, m.tick.value) !== townValley) pending = true;
       if (pending && since >= RECHECK) {
         pending = false;
         since = 0;

@@ -5,9 +5,10 @@ import { softCrownInto, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
+import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { flameBox, lampGlass } from './lamplight';
+import { flameBox, lampGlass, lampGlassGlow } from './lamplight';
 import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -613,7 +614,8 @@ export const streetLamp: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    s.glow(2);
+    // Lit every night, in the light the street asks for (`params.light`: a candle, or gas).
+    s.glow(lampGlassGlow(opts));
     s.levels(
       () => s.box(-0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern),
       () => farBox(s, -0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern, 'bt'),
@@ -650,6 +652,133 @@ export const signpost: Kit = {
     board(0.38, 1, vary(palette.wood, rnd));
     board(0.29, -1, vary(palette.plasterCream, rnd, 0.5));
     s.blob(0, 0.03, 0, 0.06, 0.03, 0.06, palette.leaf, 0);
+    return s.build();
+  },
+};
+
+/** A run of short straight irons through points, for a scrolled side frame. */
+function scroll(s: ShapeBuilder, points: readonly V3[], t: number, hex: number): void {
+  for (let i = 1; i < points.length; i++) beam(s, points[i - 1]!, points[i]!, t, hex);
+}
+
+/**
+ * A park bench with cast iron scrolled side frames and timber slats painted park green. The seat
+ * and places are the wooden bench's (seat top 0.12, two along x, back toward +z), so residents
+ * sit on it the same way. The far level keeps the two iron frames, the seat and the back.
+ */
+export const ironBench: Kit = {
+  id: 'iron-bench',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 41);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const iron = palette.metal;
+    const green = vary(palette.parkGreen, rnd, 0.3);
+    const green2 = vary(palette.parkGreen, rnd, 0.6);
+    const xs = [-0.165, 0.165];
+    s.surface(SURFACE.wroughtIron);
+    s.levels(
+      () => {
+        for (const x of xs) {
+          const p = (y: number, z: number): V3 => [x, y, z];
+          // Front leg with a curled foot, up into an arm rest that curls over at the front.
+          scroll(s, [p(0.01, -0.083), p(0.01, -0.062), p(0.11, -0.048)], 0.0095, iron);
+          scroll(s, [p(0.11, -0.048), p(0.183, -0.045), p(0.18, 0.052)], 0.0095, iron);
+          scroll(s, [p(0.183, -0.045), p(0.173, -0.072), p(0.15, -0.064), p(0.158, -0.048)], 0.0075, iron);
+          // Back leg with its curled foot, up into the back post with a knob on top.
+          scroll(s, [p(0.01, 0.088), p(0.01, 0.066), p(0.115, 0.05), p(0.262, 0.072)], 0.0095, iron);
+          s.box(x - 0.014, 0.254, 0.058, x + 0.014, 0.281, 0.086, iron);
+          // A brace curling up under the seat.
+          scroll(s, [p(0.05, -0.052), p(0.098, 0.004)], 0.007, iron);
+        }
+        beam(s, [-0.165, 0.05, 0.002], [0.165, 0.05, 0.002], 0.006, iron);
+      },
+      () => {
+        for (const x of xs) {
+          farBox(s, x - 0.012, 0, -0.082, x + 0.012, 0.183, -0.042, iron);
+          farBox(s, x - 0.012, 0, 0.05, x + 0.012, 0.28, 0.084, iron);
+          farBox(s, x - 0.012, 0.172, -0.072, x + 0.012, 0.19, 0.056, iron);
+        }
+      },
+    );
+    s.surface(SURFACE.paintedWood);
+    s.levels(
+      () => {
+        for (const [z0, z1, hex] of [
+          [-0.058, -0.026, green],
+          [-0.018, 0.014, green2],
+          [0.022, 0.05, green],
+        ] as const)
+          s.box(-0.18, 0.106, z0, 0.18, 0.12, z1, hex);
+        for (const [y, hex] of [
+          [0.142, green2],
+          [0.184, green],
+          [0.226, green2],
+        ] as const)
+          s.box(-0.175, y, 0.048 + (y - 0.142) * 0.2, 0.175, y + 0.028, 0.064 + (y - 0.142) * 0.2, hex);
+      },
+      () => {
+        farBox(s, -0.18, 0.106, -0.058, 0.18, 0.12, 0.05, green);
+        farBox(s, -0.175, 0.142, 0.052, 0.175, 0.254, 0.072, green);
+      },
+    );
+    s.surface(SURFACE.plain);
+    return s.build();
+  },
+};
+
+/**
+ * Cast iron railings, drawn as segments like the fence (one tile along x, posts at the ends and
+ * the middle so runs join): a low stone curb, slim uprights with spear heads, two rails and
+ * stouter posts with ball finials, about 0.33 tall. The far level keeps the posts and the rails,
+ * with a few broader uprights standing for the rest.
+ */
+export const ironRailing: Kit = {
+  id: 'iron-railing',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 43);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const iron = palette.metal;
+    const stone = vary(palette.foundation, rnd, 0.4);
+    s.surface(SURFACE.stone);
+    s.levels(
+      () => s.box(-0.5, 0, -0.03, 0.5, 0.04, 0.03, stone, 'b'),
+      () => farBox(s, -0.5, 0, -0.03, 0.5, 0.04, 0.03, stone, 'brl'),
+    );
+    s.surface(SURFACE.wroughtIron);
+    s.levels(
+      () => {
+        s.box(-0.5, 0.085, -0.008, 0.5, 0.102, 0.008, iron);
+        s.box(-0.5, 0.245, -0.008, 0.5, 0.262, 0.008, iron);
+        for (let i = 0; i < 12; i++) {
+          const x = -0.4 + i * (0.8 / 11);
+          if (Math.abs(x) < 0.04 || Math.abs(x) > 0.43) continue;
+          s.box(x - 0.0065, 0.04, -0.0065, x + 0.0065, 0.29, 0.0065, iron, 'tb');
+          s.cylinder(x, 0, 0.017, 0, 0.29, 0.322, iron, 4);
+        }
+        for (const x of [-0.47, 0, 0.47]) {
+          s.box(x - 0.022, 0.04, -0.022, x + 0.022, 0.296, 0.022, iron, 'b');
+          s.box(x - 0.029, 0.296, -0.029, x + 0.029, 0.31, 0.029, iron);
+          s.blob(x, 0.328, 0, 0.022, 0.022, 0.022, iron, 0);
+        }
+      },
+      () => {
+        for (const x of [-0.47, 0, 0.47]) farBox(s, x - 0.022, 0.04, -0.022, x + 0.022, 0.35, 0.022, iron);
+        for (const y of [0.085, 0.245]) farBox(s, -0.5, y, -0.008, 0.5, y + 0.017, 0.008, iron, 'bkrl');
+        // A few broader uprights stand for the dozen: a solid band would read as a wall.
+        for (const x of [-0.355, -0.235, -0.115, 0.115, 0.235, 0.355])
+          s.quad(
+            [x - 0.01, 0.04, 0],
+            [x + 0.01, 0.04, 0],
+            [x + 0.01, 0.32, 0],
+            [x - 0.01, 0.32, 0],
+            iron,
+            [0, 0, 1],
+          );
+      },
+    );
+    s.surface(SURFACE.plain);
     return s.build();
   },
 };

@@ -7,8 +7,8 @@
 // tiles wide, then a quieter stretch), so the eye follows one band over the meadow and into the
 // woods rather than the whole valley breathing in step. `qGust` is 0 in a lull and on a still day,
 // and rises to `uWindGust` on a crest (1 in a gale): a material bends by it on top of its own small
-// flutter (scaled by `uWindGust` too, so a still morning is still). `windAt` is how the weather and
-// the hour set the env's wind; `gustAt` is the same sum as `qGust` on the CPU.
+// flutter (scaled by `uWindGust` too, so a still morning is still). `windAt` is how the weather, the
+// hour and the sim's wind set the env's wind; `gustAt` is the same sum as `qGust` on the CPU.
 import { hash2 } from './coords';
 import type { WorldEnv } from './env';
 
@@ -66,14 +66,35 @@ export interface WindWeather {
   overcast: number;
 }
 
+/** The sim's wind as the client reads it (`WeatherView.wind`): a compass step and a strength. */
+export interface CompassWind {
+  /** The way it blows toward: 0 north (-z), then clockwise in eighths. */
+  dir: number;
+  /** 0 still to 3 a gale. */
+  strength: number;
+}
+
+/** The angle (radians, xz; 0 is +x) of a compass step the wind blows toward (0 north, clockwise). */
+export function compassAngle(dir: number): number {
+  return ((((dir % 8) + 8) % 8) * Math.PI) / 4 - Math.PI / 2;
+}
+
 /**
  * The day's wind for the weather's look, the absolute day and the hour (pure, the same on both
  * laptops): how gusty (0 still to 1 a gale) and the way it blows (radians, xz; 0 is +x). A breeze
  * most days, a little more or less by the day; still on a clear dawn and in fog, rising through the
  * morning and settling in the evening; brisk under rain clouds and a gale in a storm. The way it
- * blows is the valley's westerly, swung up to forty degrees either way by the day.
+ * blows is the sim's wind (`sim`, the valley's prevailing wind and the day's veer, which a works'
+ * smoke drifts with), so trees, washing, chimney ribbons and the works' plumes all lean the way the
+ * smoke's cost falls. With no view yet (a snapshot from before the sim had a wind, a showcase) it
+ * is the old westerly, swung up to forty degrees either way by the day.
  */
-export function windAt(w: WindWeather, day: number, hour: number): { gust: number; angle: number } {
+export function windAt(
+  w: WindWeather,
+  day: number,
+  hour: number,
+  sim?: CompassWind | null,
+): { gust: number; angle: number } {
   const h = ((hour % 24) + 24) % 24;
   const breeze = 0.42 + 0.22 * hash2(day, 17, 5);
   // The hours: still before dawn, rising from 7 to 10, easing after 19.
@@ -84,6 +105,6 @@ export function windAt(w: WindWeather, day: number, hour: number): { gust: numbe
   gust += (0.72 - gust) * Math.min(1, w.rain) * 0.6;
   gust += (1 - gust) * Math.min(1, w.storm);
   gust *= 1 - 0.75 * Math.min(1, w.fog) * (1 - w.storm);
-  const angle = 0.66 + (hash2(day, 29, 11) - 0.5) * 1.4;
+  const angle = sim ? compassAngle(sim.dir) : 0.66 + (hash2(day, 29, 11) - 0.5) * 1.4;
   return { gust: Math.min(1, Math.max(0, gust)), angle };
 }

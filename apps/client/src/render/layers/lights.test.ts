@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The light sources the lights layer feeds the light map, and the era lamp colors.
 import { LAMP_COLORS, palette } from '@qoti/art';
-import type { BuildingView, DecorView } from '@qoti/sim';
+import { MAP_SIZE, TICKS_PER_DAY, type BuildingView, type DecorView, type DistrictView } from '@qoti/sim';
 import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
@@ -9,7 +9,7 @@ import { createWorldEnv } from '../env';
 import type { LightDisc } from '../lightMap';
 import { lampColor, lampEra } from '../lighting';
 import { festivalLayer } from './festival';
-import { lightsLayer, ovenLit, OVEN_KITS, SHOP_KITS, shopLit } from './lights';
+import { lightsLayer, ovenLit, OVEN_KITS, SHOP_KITS, shopLit, type LightsLayer } from './lights';
 import type { LayerContext } from './types';
 
 const building = (id: number, def: string, x: number, z: number): BuildingView => ({
@@ -151,6 +151,68 @@ describe('the lights layer sources', () => {
     const r = run(m, 19);
     r.layer.dispose?.();
     expect([...r.env.lightWriter.discs()]).toHaveLength(0);
+  });
+});
+
+describe('lamps by district and era', () => {
+  const district = (over: Partial<DistrictView>): DistrictView =>
+    ({ id: 2, name: 'Mill Row', policy: null, style: null, era: 'old', ...over }) as DistrictView;
+
+  /** A town with a lamp post in district 2 (tile 5, 5) and one outside every district. */
+  function town(): Mirror {
+    const t = new Mirror();
+    t.decor.set(1, decor(1, 'lamp-post', 5 * 256 + 128, 5 * 256 + 128));
+    t.decor.set(2, decor(2, 'lamp-post', 60 * 256 + 128, 60 * 256 + 128));
+    const layer = new Uint8Array(MAP_SIZE * MAP_SIZE);
+    layer[5 * MAP_SIZE + 5] = 2;
+    (t.layers as { district: Uint8Array }).district = layer;
+    return t;
+  }
+  /** The light of the lamp in the district, then of the one outside it. */
+  const colors = (sources: Map<string, readonly LightDisc[]>): number[] => {
+    const discs = sources.get('lanterns') ?? [];
+    const near = (x: number): number[] => [
+      ...new Set(discs.filter((d) => Math.abs(d.x - x) < 2).map((d) => d.color)),
+    ];
+    return [...near(5.5), ...near(60.5)];
+  };
+
+  it('burns gas in a district styled in a Steam style, and candles in the rest of an Old Age valley', () => {
+    const t = town();
+    t.districts.value = [district({ style: 'terrace', era: 'steam' })];
+    const r = run(t, 20);
+    expect(colors(r.sources)).toEqual([LAMP_COLORS.steam, LAMP_COLORS.old]);
+    expect([...(r.layer as LightsLayer).eras()]).toEqual([
+      [1, 'steam'],
+      [2, 'old'],
+    ]);
+  });
+
+  it("turns the whole valley's lamps to gas the day the era turns, in one redraw, and keeps an old town on candles", () => {
+    const t = town();
+    t.districts.value = [district({ policy: 'old-town' })];
+    const r = run(t, 20);
+    expect(colors(r.sources)).toEqual([LAMP_COLORS.old, LAMP_COLORS.old]);
+    expect(r.layer.frame?.(0.016)).toBe(false);
+    // The era turns: the valley's lamps burn gas (the tick is past that morning's lamps-out).
+    t.tick.value = 12 * TICKS_PER_DAY + TICKS_PER_DAY / 2;
+    t.era.value = { era: 'steam', since: 12, opens: { hearth: [], ledger: [] } };
+    t.districts.value = [district({ policy: 'old-town', era: 'steam' })];
+    expect(r.layer.frame?.(0.016)).toBe(true);
+    expect(colors(r.sources)).toEqual([LAMP_COLORS.old, LAMP_COLORS.steam]);
+    expect(r.layer.frame?.(0.016)).toBe(false);
+    // A district renamed, or given a policy that moves no lamp, redraws nothing.
+    t.districts.value = [district({ policy: 'old-town', era: 'steam', name: 'Old Quarter' })];
+    expect(r.layer.frame?.(0.016)).toBe(false);
+  });
+
+  it('holds the old light through the night the era turns, until the lamps go out', () => {
+    const t = town();
+    // 02:00 on the night the seal is judged, with the night's lamps lit.
+    t.tick.value = 12 * TICKS_PER_DAY - TICKS_PER_DAY / 6;
+    t.era.value = { era: 'steam', since: 12, opens: { hearth: [], ledger: [] } };
+    const r = run(t, 2);
+    expect(colors(r.sources)).toEqual([LAMP_COLORS.old, LAMP_COLORS.old]);
   });
 });
 

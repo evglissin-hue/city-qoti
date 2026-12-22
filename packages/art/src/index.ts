@@ -83,6 +83,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
+export { ROWING_BOAT_DRAFT } from './kits/garden';
 export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
@@ -488,7 +489,9 @@ export {
   LAMP_LIT_GLOW,
   LAMP_LIT_GROW,
   lampFlameGeometry,
+  LIGHT_GLOW,
   restOf,
   type FlameBox,
+  type LampLight,
   type PieceRest,
 } from './kits/lamplight';

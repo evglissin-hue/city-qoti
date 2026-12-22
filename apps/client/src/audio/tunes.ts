@@ -3,7 +3,7 @@
 // side (the musicians' plan and layer) and the audio side share it without the engine's chunk. The
 // plan (render/musicians.ts) says who is out and gives each place a `turn` for the day; the track
 // table, once the engine is loaded, turns a place and its turn into a track.
-import type { LoopPlace } from './tracks';
+import { recordedEra, type Era, type LoopPlace } from './tracks';
 
 /** The places whose musician is seen (the tavern's and the cottage's play indoors). */
 export type OutdoorPlace = 'market' | 'green' | 'fields' | 'windmill';
@@ -34,17 +34,20 @@ export function turnOf(place: LoopPlace, day: number): number {
   return Math.max(0, day) + LOOP_PLACES.indexOf(place) * 2;
 }
 
-/** The tunes of a place in an era, by id (`old-loop-market`, `old-loop-market-2`, ...). */
-export function tunesOf(tracks: readonly TuneInfo[], era: string, place: LoopPlace): TuneInfo[] {
-  return tracks
-    .filter((t) => t.kind === 'loop' && t.era === era && t.place === place)
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/**
+ * The tunes a place plays in an era, by id (`old-loop-market`, `old-loop-market-2`, ...): the era's
+ * own, or the nearest earlier era's while that place has none (recordedEra).
+ */
+export function tunesOf(tracks: readonly TuneInfo[], era: Era, place: LoopPlace): TuneInfo[] {
+  const here = tracks.filter((t) => t.kind === 'loop' && t.place === place);
+  const from = recordedEra(here, era, 'loop');
+  return here.filter((t) => t.era === from).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 /** The tune a place plays on its `turn`, or undefined when it has none. `ok` leaves out a failed file. */
 export function tuneOfTurn<T extends TuneInfo>(
   tracks: readonly T[],
-  era: string,
+  era: Era,
   place: LoopPlace,
   turn: number,
   ok: (t: T) => boolean = () => true,

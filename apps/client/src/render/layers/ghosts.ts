@@ -113,14 +113,14 @@ export function ghostsLayer(): GhostLayer {
           case 'decor': {
             const mesh = add(decorGeometry(g.def), material);
             mesh.matrixAutoUpdate = false;
-            mesh.matrix.copy(decorMatrix(ctx.mirror, g.fx, g.fz, g.rot));
+            mesh.matrix.copy(decorMatrix(ctx.mirror, g.fx, g.fz, g.rot, undefined, g.def));
             break;
           }
           case 'decorRun':
             for (const s of g.segments) {
               const mesh = add(decorGeometry(g.def), material);
               mesh.matrixAutoUpdate = false;
-              mesh.matrix.copy(decorMatrix(ctx.mirror, s.fx, s.fz, s.rot));
+              mesh.matrix.copy(decorMatrix(ctx.mirror, s.fx, s.fz, s.rot, undefined, g.def));
             }
             break;
           case 'road': {

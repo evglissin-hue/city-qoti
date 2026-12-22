@@ -11,6 +11,7 @@ import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { eraFelt } from '../render/eraMoment';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
 import { festivalFlags, type MusicContext } from './director';
@@ -23,9 +24,9 @@ import { Sampler } from './sampler';
 import { sampleScene } from './scene';
 import { SpotPlayer } from './spots';
 import { STINGER_CUES, STINGER_TAIL, StingerQueue, stingerWay } from './stingers';
-import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, isUntuned } from './sounds';
+import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, stingerFor, isUntuned } from './sounds';
 import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
-import { eraOf, playSeconds, type Era, type Track } from './tracks';
+import { playSeconds, type Era, type Track } from './tracks';
 import { TRACKS } from './tracks.data';
 import { busGain, valleySeed, type AudioSettings } from './settings';
 import { outdoorImpulse, type AmbienceId } from './synth/ambience';
@@ -340,7 +341,7 @@ export class AudioEngine implements AudioApi {
 
   stinger(id: StingerId): number {
     if (this.ctx.state !== 'running') return 0;
-    const track = TRACKS.find((t) => t.kind === 'stinger' && t.stinger === id);
+    const track = stingerFor(id, this.era);
     const buffer = track ? this.stingerLoader.get(track) : undefined;
     const way = stingerWay({
       listed: !!track,
@@ -529,6 +530,9 @@ export class AudioEngine implements AudioApi {
     const today = Math.floor((clock.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     const ctx: MusicContext = {
       rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
+      // The Old Age until the Town Charter is sealed, whatever the rank; a new era's music turns at
+      // the dusk of its first evening (render/eraMoment.ts).
+      era: eraFelt(m, clock.tick),
       weather: m.weather.value?.today ?? 'clear',
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
@@ -538,9 +542,8 @@ export class AudioEngine implements AudioApi {
       // Each festival's band plays the set made for it (one festival a season).
       festivalSeason: fest?.festival.season ?? clock.season,
     };
-    const era = eraOf(ctx.rank);
-    if (era !== this.era) {
-      this.era = era;
+    if (ctx.era !== this.era) {
+      this.era = ctx.era;
       this.wantShots();
     }
     this.music.update(hour, clock.season, ctx);
@@ -556,7 +559,7 @@ export class AudioEngine implements AudioApi {
     if (now - this.lastMix >= AMBIENCE_EVERY) {
       this.lastMix = now;
       // A night belongs to the day it began on, so after midnight it is still yesterday's.
-      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day, ctx.rank);
+      this.mix(hour, clock.season, hour < 12 ? clock.day - 1 : clock.day);
     }
     this.track(t0);
   }
@@ -585,7 +588,7 @@ export class AudioEngine implements AudioApi {
     }
   }
 
-  private mix(hour: number, season: number, night: number, rank: number): void {
+  private mix(hour: number, season: number, night: number): void {
     const m = this.source!.mirror;
     const look = this.source!.look();
     const f =
@@ -629,7 +632,7 @@ export class AudioEngine implements AudioApi {
     // M1: the town's musicians, only while the soundtrack rests and never under the festival's band.
     const heardFrom = candidates(
       scene,
-      { hour, season, festival: fest?.live ?? false, zoom: f.distance, yaw: f.yaw, rank },
+      { hour, season, festival: fest?.live ?? false, zoom: f.distance, yaw: f.yaw, era: this.era },
       this.loopTracks,
       (t) => !this.loops.failed(t),
     );

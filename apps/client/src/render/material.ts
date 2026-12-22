@@ -25,7 +25,7 @@ import {
 import type { WorldEnv } from './env';
 import type { Era } from '@qoti/content';
 import { kitLamp, lampQuality } from './lightMap';
-import { lampEra, WINDOW_HASH_GLSL } from './lighting';
+import { LAMP_ERA_PIN, WINDOW_HASH_GLSL } from './lighting';
 import { patchFrost } from './frost';
 import { patchHomes } from './homes';
 import { patchWallAo } from './wallAo';
@@ -50,7 +50,7 @@ const DIAL = 'vec3(1.0, 0.87, 0.64) * 0.75';
 const CANDLE_FLAME = new Color(1.0, 0.7, 0.36);
 
 /**
- * The color lamp flames (`glow` 2) burn for an era: the glow's candle in the Old Age, and the
+ * The color lamp flames (`glow` 2 and 3) burn for an era: the glow's candle in the Old Age, and the
  * era's lamp token (linear, brightest channel 1) for gas and electric light. Windows keep the
  * candle (`18-eras.md`: a district's lamps set its night color).
  */
@@ -58,6 +58,20 @@ export function flameColor(era: Era): Color {
   if (era === 'old') return CANDLE_FLAME.clone();
   const c = new Color().setHex(LAMP_COLORS[era]);
   return c.multiplyScalar(1 / Math.max(c.r, c.g, c.b));
+}
+
+/**
+ * The flame colors the kit material holds, one a light: a flame's glow names its own after the
+ * point (`LIGHT_GLOW` in @qoti/art: 0 a candle, 0.2 gas, 0.4 electric), so a gas-lit street and a
+ * candle-lit one burn their own colors in the same draw. With the era pinned (`?debug&era=`) every
+ * flame burns the pin's.
+ */
+export function flameColors(pin: Era | null = LAMP_ERA_PIN): { old: Color; steam: Color; bright: Color } {
+  return {
+    old: flameColor(pin ?? 'old'),
+    steam: flameColor(pin ?? 'steam'),
+    bright: flameColor(pin ?? 'bright'),
+  };
 }
 
 /**
@@ -123,7 +137,7 @@ export const LAMP_DUSK_FLOOR = 0.9;
  * flames) shine warm at night, on a seeded share of windows that changes with the hour (the
  * share and the hash come from lighting.ts, so ground spill matches lit panes). A missing
  * attribute reads as 0. `glint` adds the kit material's glass and water glint after it.
- * With `lamp`, flames (`glow` 2) take the era's flame color and flicker a little on the static
+ * With `lamp`, flames (`glow` 2 and 3) take their own light's flame color and flicker a little on the static
  * clock (so they hold still at rest, like the sway; the light map's pools never flicker).
  * With `candles`, a pane of a home with a candle tonight is lit whatever the share; with
  * `lamp`, glow 3 (a lamp the lamplighter lit) burns from dusk at `LAMP_DUSK_FLOOR` at least.
@@ -133,13 +147,15 @@ function patchNightGlow(
   night: { value: number },
   share: { value: number },
   glint: boolean,
-  lamp?: { flame: { value: Color }; time: { value: number } },
+  lamp?: { flames: { old: Color; steam: Color; bright: Color }; time: { value: number } },
   candles?: CandleMask,
 ): void {
   shader.uniforms.uNight = night;
   shader.uniforms.uWindowShare = share;
   if (lamp) {
-    shader.uniforms.uFlame = lamp.flame;
+    shader.uniforms.uFlame = { value: lamp.flames.old };
+    shader.uniforms.uFlameGas = { value: lamp.flames.steam };
+    shader.uniforms.uFlameBulb = { value: lamp.flames.bright };
     shader.uniforms.uFlickerTime = lamp.time;
   }
   if (candles) shader.uniforms.uCandles = candles.uCandles;
@@ -186,14 +202,20 @@ function patchNightGlow(
         'vDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;',
         // A lamp the lamplighter lit (glow 3) flickers as a flame and is marked negative.
         lamp
-          ? 'vFlame = glow > 1.5 && glow < 3.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;'
+          ? [
+              // A flame's light is the part of its glow after the point (0 a candle, 0.2 gas, 0.4
+              // electric): one glass is one glow, so the color is the same across it.
+              'vFlame = glow > 1.5 && glow < 3.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;',
+              'float qLight = floor(fract(glow) * 5.0 + 0.5);',
+              'vFlameColor = qLight < 0.5 ? uFlame : qLight < 1.5 ? uFlameGas : uFlameBulb;',
+            ].join('\n')
           : '',
       ].join('\n'),
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
       '#include <common>',
-      `#include <common>\nvarying float vGlow;\nvarying float vCloth;\nvarying float vDial;\nuniform float uNight;${lamp ? '\nvarying float vFlame;\nuniform vec3 uFlame;' : ''}`,
+      `#include <common>\nvarying float vGlow;\nvarying float vCloth;\nvarying float vDial;\nuniform float uNight;${lamp ? '\nvarying float vFlame;\nvarying vec3 vFlameColor;' : ''}`,
     )
     .replace(
       '#include <emissivemap_fragment>',
@@ -206,7 +228,7 @@ function patchNightGlow(
             // After the owner's first night on the laptop: panes a third softer than flames (1.7, was
             // 2.4 like them), so lit windows glow rather than flare under the night's bloom.
             // A lamp the lamplighter lit (vFlame < 0) burns from dusk, LAMP_DUSK_FLOOR at least.
-            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? uFlame * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
+            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? vFlameColor * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
           : `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : ${GLOW}) * vGlow * uNight;`,
         // The moon's glint a twentieth of the sun's (its full strength on a well's water
         // bloomed into a cyan orb at night).
@@ -224,6 +246,10 @@ function patchNightGlow(
  */
 const FLICKER_VERTEX_HEAD = /* glsl */ `
 varying float vFlame;
+varying vec3 vFlameColor;
+uniform vec3 uFlame;
+uniform vec3 uFlameGas;
+uniform vec3 uFlameBulb;
 uniform float uFlickerTime;
 float qFlicker(vec2 xz) {
   vec2 c = floor(xz * 3.0);
@@ -269,8 +295,8 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
 export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
   const u = kitUniforms(env);
-  // Lamp flames burn the era's color (?debug&era=steam or bright shows the later two).
-  const flame = { value: flameColor(lampEra()) };
+  // Each lamp's flame burns its own light's color (?debug&era=steam or bright pins them all).
+  const flames = flameColors();
   material.onBeforeCompile = (shader) => {
     // Walls, decor, carts and animals take the light map's lamplight (lightMap.ts).
     patchKitShader(shader, u, kitLamp(env), lampQuality(env).uRooms);
@@ -279,7 +305,7 @@ export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
       env.night,
       env.windowShare,
       true,
-      { flame, time: env.staticTime },
+      { flames, time: env.staticTime },
       candleMask(env),
     );
     patchWallAo(shader, env);

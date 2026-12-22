@@ -7,7 +7,7 @@
 import { clamp, distanceGain, panOf, zoomGain, type AmbienceScene } from './ambience';
 import { seededRand, type Rand } from './rng';
 import { TRACKS } from './tracks.data';
-import { eraOf, trackUrl, type Track } from './tracks';
+import { trackUrl, type Era, type Track } from './tracks';
 import { isOutdoor, LOOP_PLACES, setTuneBook, townMusic, tuneOfTurn, type TownMusic } from './tunes';
 
 // The render side's plan names tracks through the light half (tunes.ts) once this chunk is in.
@@ -54,8 +54,8 @@ export interface MusicianConditions {
   /** Camera distance and yaw, as for the ambience. */
   zoom: number;
   yaw: number;
-  /** The town's rank (0 hamlet): its era picks the tracks. */
-  rank: number;
+  /** The valley's era, which picks the tracks (tunesOf). */
+  era: Era;
 }
 
 export interface Candidate {
@@ -67,7 +67,8 @@ export interface Candidate {
 
 /**
  * The musicians that could be heard here and now, strongest first, ignoring the soundtrack: the
- * place is around the camera, the hour and season are the loop's, the era is the town's. `usable`
+ * place is around the camera, the hour and season are the loop's, the era is the valley's (or, for a
+ * place with no tune of its own yet, an earlier one). `usable`
  * leaves out a file that failed to load.
  *
  * One tune a place. With the musicians' plan (`town`, published by the render layer), a place
@@ -83,11 +84,10 @@ export function candidates(
   town: TownMusic | null = townMusic(),
 ): Candidate[] {
   if (c.festival || !scene.places) return [];
-  const era = eraOf(c.rank);
   const near = zoomGain(c.zoom);
   const out: Candidate[] = [];
   for (const place of LOOP_PLACES) {
-    const track = tuneOfTurn(tracks, era, place, town?.turns[place] ?? 0, usable);
+    const track = tuneOfTurn(tracks, c.era, place, town?.turns[place] ?? 0, usable);
     if (!track) continue;
     let p = scene.places[place];
     if (town && isOutdoor(place)) {

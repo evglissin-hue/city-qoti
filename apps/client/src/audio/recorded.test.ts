@@ -157,7 +157,7 @@ function setup(tracks: Track[] = [AFTERNOON, SET]) {
     recordedOut as never,
     tracks,
   );
-  const base: MusicContext = { rank: 1, weather: 'clear', festival: false, valleySeed: 4 };
+  const base: MusicContext = { rank: 1, era: 'old', weather: 'clear', festival: false, valleySeed: 4 };
   const api = {
     player,
     loader,
