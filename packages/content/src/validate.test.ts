@@ -446,8 +446,8 @@ describe('I1 content', () => {
 
   it('has the thirteen wishes, twenty patterns (eight I1, six I2, six I3) and twenty achievements, with valid references', () => {
     // A Second Well joined the twelve I1 wishes.
-    // Twenty-six more, most of them seasonal. Three for water.
-    expect(wishes).toHaveLength(42);
+    // Twenty-six more, most of them seasonal. Three for water. A library for the Bookish, in a Town.
+    expect(wishes).toHaveLength(43);
     // The Town's seven pages and Old Town make twenty-eight.
     expect(patterns).toHaveLength(28);
     // R2.0 adds three evening feats. Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
@@ -522,8 +522,8 @@ describe('I1 content', () => {
           expect(p.text.length).toBeLessThanOrEqual(90);
         }
       }
-    // The beekeeper's five steps and the clockmaker's four.
-    expect(told).toBe(9);
+    // The beekeeper's five steps, the clockmaker's four and the captain's lit door with a full jug.
+    expect(told).toBe(10);
   });
 
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {

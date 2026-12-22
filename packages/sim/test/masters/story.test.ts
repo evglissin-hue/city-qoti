@@ -9,13 +9,15 @@ import { mastersMade } from '../../src/systems/masters/api';
 import { mastersDay, masterWorld, qualify, res, today } from './masterFixture';
 
 describe('story masters', () => {
-  it('names the four arcs’ masteries, and Juniper none', () => {
+  it('names the arcs’ masteries, Juniper the bandstand’s and the clockmaker none', () => {
     const by = (id: string) => content.storyById.get(id)?.mastery;
     expect(by('stonemason')).toBe('quarry');
     expect(by('inventor')).toBe('carpenter');
     expect(by('merchant')).toBe('shop');
     expect(by('herbalist')).toBe('market-garden');
-    expect(by('musician')).toBeUndefined();
+    // Juniper Reed is the bandstand's bandmaster by her arc (a title: the bandstand keeps no crew).
+    expect(by('musician')).toBe('bandstand');
+    expect(by('clockmaker')).toBeUndefined();
     for (const arc of content.stories)
       if (arc.mastery) expect(content.masterByOf.has(arc.mastery), arc.id).toBe(true);
   });
@@ -62,13 +64,13 @@ describe('story masters', () => {
     expect(w.state.masters.lastMade).toEqual([['baker', Math.floor(today(w.state) / DAYS_PER_SEASON)]]);
   });
 
-  it('a story character without a mastery (Juniper) stays as they are', () => {
+  it('a story character without a mastery (the clockmaker) stays as they are', () => {
     const w = masterWorld();
-    const j = res(w.state, w.crew[2]!);
-    j.flags |= ResidentFlags.story;
-    const done = content.storyById.get('musician')!.steps.length;
-    w.state.stories.push({ arc: 'musician', residentId: j.id, step: done, stepTick: 0 });
+    const a = res(w.state, w.crew[2]!);
+    a.flags |= ResidentFlags.story;
+    const done = content.storyById.get('clockmaker')!.steps.length;
+    w.state.stories.push({ arc: 'clockmaker', residentId: a.id, step: done, stepTick: 0 });
     mastersDay(w.state, false);
-    expect(isMaster(j)).toBe(false);
+    expect(isMaster(a)).toBe(false);
   });
 });

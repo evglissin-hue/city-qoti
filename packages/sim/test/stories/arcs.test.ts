@@ -148,7 +148,8 @@ const flat = (c: Condition): Condition[] => ('all' in c ? c.all.flatMap(flat) : 
 
 describe('P7H: the two arcs are written for both lanes', () => {
   it('appends them to the stories list, four to six steps each, every goal an `all` of two parts or more', () => {
-    expect(content.stories.map((a) => a.id).slice(-2)).toEqual(['beekeeper', 'clockmaker']);
+    // Arcs are appended, never moved: the captain came after these two.
+    expect(content.stories.map((a) => a.id).slice(5, 7)).toEqual(['beekeeper', 'clockmaker']);
     for (const id of NEW) {
       const arc = arcOf(id);
       expect(arc.steps.length, id).toBeGreaterThanOrEqual(4);

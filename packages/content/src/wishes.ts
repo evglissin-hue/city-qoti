@@ -188,6 +188,30 @@ export const aLampAtTheWell: WishTemplate = {
   gone: ['the wish for a lamp at the well left as the evenings grew light'],
 };
 
+export const aLibraryNearHome: WishTemplate = {
+  id: 'a-library-near-home',
+  name: 'A Library Near Home',
+  lane: 'hearth',
+  text: [
+    '{name} has read everything in the house twice, the almanac included. A library within walking distance would be a mercy.',
+    '{name} would like a library near home: a quiet room, a great many books and nobody asking what the weather is doing.',
+    '{name} has begun lending out the same three books and asking for them back. A library nearby would save several friendships.',
+  ],
+  // Voiced only where one can be built: the library opens at Town rank.
+  when: {
+    all: [HAS_HOME, { resident: { traits: ['bookish'] } }, { count: { what: 'rank', atLeast: 2 } }],
+  },
+  target: { near: { buildingTag: 'library', of: 'home', within: 14 } },
+  reward: { mood: 15, bond: 1 },
+  thanks: [
+    'I have a library card. I have looked at it more often than is strictly dignified. Thank you.',
+    'A library, and within a short walk. I went in for one book and came out in the evening.',
+    'Thank you for the library. It is quiet in the way I have always wanted a room to be quiet.',
+  ],
+  digest: ['a library within a walk of {name}', 'books for {name}', "{name}'s library"],
+  weight: 2,
+};
+
 export const aProperPath: WishTemplate = {
   id: 'a-proper-path',
   name: 'A Proper Path',
