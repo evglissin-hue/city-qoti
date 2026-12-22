@@ -44,7 +44,6 @@ import {
   Mesh,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  NeutralToneMapping,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -53,6 +52,8 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { lightingAt } from '../../client/src/render/lighting';
+import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildPeople } from './people';
@@ -68,9 +69,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const scene = new Scene();
-const hemi = new HemisphereLight(0xdde8f0, 0x7a8f5a, 1.1);
+// The valley's own light at the hour asked (`&hour=11`), through the valley's own tone curve.
+const day = lightingAt(Number(q.get('hour') ?? 11));
+renderer.toneMapping = LOOK_TONE_MAPPING;
+renderer.toneMappingExposure = day.exposure;
+const hemi = new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity);
 scene.add(hemi);
-const sun = new DirectionalLight(0xfff4e0, 1.8);
+const sun = new DirectionalLight(day.sun, day.sunIntensity);
 sun.position.set(4, 6, 3);
 scene.add(sun);
 const ground = new Mesh(
@@ -743,13 +748,18 @@ function buildResidents(): void {
   info.textContent = `residents: ${list.length} species`;
 }
 
+/** The valley's own light at midnight, which the night slider walks toward. */
+const midnight = lightingAt(0);
+
 function applyLight(): void {
   const n = state.night;
-  sun.color.set(new Color(0xfff4e0).lerp(new Color(0x9db4d8), n));
-  sun.intensity = 1.8 - n * 1.4;
-  hemi.color.set(new Color(0xdde8f0).lerp(new Color(0x2b3a55), n));
-  hemi.groundColor.set(new Color(0x7a8f5a).lerp(new Color(0x1e2433), n));
-  hemi.intensity = 1.1 - n * 0.5;
+  const mix = (a: number, b: number): number => a + (b - a) * n;
+  sun.color.set(new Color(day.sun).lerp(new Color(midnight.sun), n));
+  sun.intensity = mix(day.sunIntensity, midnight.sunIntensity);
+  hemi.color.set(new Color(day.hemiSky).lerp(new Color(midnight.hemiSky), n));
+  hemi.groundColor.set(new Color(day.hemiGround).lerp(new Color(midnight.hemiGround), n));
+  hemi.intensity = mix(day.hemiIntensity, midnight.hemiIntensity);
+  renderer.toneMappingExposure = mix(day.exposure, midnight.exposure);
   scene.background = new Color(0xa9d3ec).lerp(new Color(0x26324a), n);
   nightUniform.value = Math.max(0, (n - 0.4) / 0.6);
 }
@@ -850,7 +860,6 @@ if (sceneName === 'lineup') {
   // Every surface at three sizes; ?dist sets how far back the camera stands.
   const { group } = buildSurfaces(material);
   holder.add(group);
-  renderer.toneMapping = NeutralToneMapping;
   const dist = Number(q.get('dist') ?? 26);
   const yaw = Number(q.get('yaw') ?? 0.25);
   camera.fov = 30;

@@ -332,8 +332,8 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   const n = night ?? nights.get(u) ?? 0;
   nights.set(u, n);
   // Warmth splits the tones further apart: gold in the lights over a cooler blue in the darks (never a
-  // rose one, which reads as a purple wash), so a golden hour separates lit from shaded. Night deepens the blue and lets the lamps keep
-  // their gold.
+  // rose one, which reads as a purple wash), so a golden hour separates lit from shaded. Night deepens
+  // the blue and lets the lamps keep their gold.
   u.uLookLift.value.set(
     g.shade[0] - 0.002 * w - 0.014 * n,
     g.shade[1] + 0.006 * w - 0.004 * n,

@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, type Material, type WebGLRenderer, type WebGL
 import { describe, expect, it } from 'vitest';
 import { REST_MS, StillCache, type RefineContext } from './cache';
 import { MOVING_LAYER } from './layerTags';
+import { penUniforms } from './pen';
 import { colorTarget, deviceSize, fullScreenTriangle, type LeanFrame } from './post';
 import type { RefineJitter } from './refine';
 
@@ -65,6 +66,7 @@ function fakeFrame(): { frame: LeanFrame; passes: string[]; still: WebGLRenderTa
   const still = colorTarget(8, 4, 'half', { depth: true, depthTexture: true });
   const frame = {
     format: 'half',
+    pen: penUniforms(),
     pass: (m: Material) => passes.push(m.name),
     target: () => still,
   } as unknown as LeanFrame;

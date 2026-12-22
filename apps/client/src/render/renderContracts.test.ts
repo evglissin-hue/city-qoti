@@ -193,17 +193,28 @@ describe('the look (V1A values)', () => {
     expect(tiltFor(40)).toBe(0);
     expect(tiltFor(102.5)).toBeCloseTo(0.4);
     expect(tiltFor(400)).toBeCloseTo(0.8);
+    // Shade is a color: every season's darks lean blue over red, its lights warm over blue.
     const u = lookUniforms();
-    applyGrade(u, 'spring', 0);
-    expect(u.uLookLift.value.toArray()).toEqual([0, 0.008, 0.024]);
-    expect(u.uLookSaturation.value).toBeCloseTo(1);
+    const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+    for (const season of seasons) {
+      applyGrade(u, season, 0, 0);
+      expect(u.uLookLift.value.z, season).toBeGreaterThan(u.uLookLift.value.x);
+      expect(u.uLookGain.value.x, season).toBeGreaterThanOrEqual(u.uLookGain.value.z);
+    }
+    applyGrade(u, 'spring', 0, 0);
+    const noon = { lift: u.uLookLift.value.clone(), gain: u.uLookGain.value.clone() };
+    const spring = u.uLookSaturation.value;
     // Dusk's warmth splits the tones: golden highlights over cool shadows, not a red wash.
-    applyGrade(u, 'spring', 1);
-    expect(u.uLookLift.value.z - u.uLookLift.value.x).toBeGreaterThan(0.04);
-    expect(u.uLookGain.value.x).toBeGreaterThan(u.uLookGain.value.z + 0.1);
-    applyGrade(u, 'winter', 0);
-    expect(u.uLookSaturation.value).toBeLessThan(0.9);
-    expect(u.uLookVignette.value).toBe(0.14);
+    applyGrade(u, 'spring', 1, 0);
+    expect(u.uLookLift.value.z).toBeGreaterThan(noon.lift.z);
+    expect(u.uLookLift.value.x).toBeLessThanOrEqual(noon.lift.x);
+    expect(u.uLookGain.value.x - u.uLookGain.value.z).toBeGreaterThan(noon.gain.x - noon.gain.z + 0.05);
+    // Night takes the red out of the darks, so the lamps have something to be gold against.
+    applyGrade(u, 'spring', 0, 1);
+    expect(u.uLookLift.value.x).toBeLessThan(noon.lift.x);
+    applyGrade(u, 'winter', 0, 0);
+    expect(u.uLookSaturation.value).toBeLessThan(spring);
+    expect(u.uLookVignette.value).toBe(0.12);
     expect(u.uLookTiltCenter.value).toBe(0.5);
   });
 });

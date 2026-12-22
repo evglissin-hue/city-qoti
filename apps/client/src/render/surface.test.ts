@@ -12,6 +12,7 @@ import { levelY } from './coords';
 import { buildTerrainChunk } from './layers/terrain';
 import {
   RIM_TILES,
+  rimFoot,
   rimLevel,
   pinReach,
   surfaceY,
@@ -273,8 +274,18 @@ describe('the river and the rim (V3X)', () => {
       water: (x) => (x === 96 ? 1 : 0),
       occupant: () => 0,
     };
-    // Straight inward from the edge: 5, 6, ... from the valley's 4, capped by the sim's 14.
-    for (let e = 0; e < RIM_TILES; e++) expect(rimLevel(flat, 50, e)).toBe(Math.min(14, 4 + RIM_TILES - e));
+    // Straight inward from the edge: 5, 6, ... from the valley's 4, capped by the sim's 14, starting
+    // from a foot that wanders between two tiles in and the rim's full width.
+    const feet = new Set<number>();
+    for (let x = 20; x < MAP_SIZE - 20; x++) {
+      const foot = rimFoot(x, 0);
+      expect(foot).toBeGreaterThanOrEqual(2);
+      expect(foot).toBeLessThanOrEqual(RIM_TILES);
+      feet.add(Math.round(foot));
+    }
+    expect(feet.size).toBeGreaterThan(2);
+    for (let e = 0; e < RIM_TILES; e++)
+      expect(rimLevel(flat, 50, e)).toBe(Math.min(14, 4 + Math.max(0, Math.round(rimFoot(50, e) - e))));
     // Beside the river where it crosses the rim, a level a tile up from the water.
     expect(rimLevel(flat, 97, 0)).toBe(1);
     expect(rimLevel(flat, 99, 0)).toBe(3);

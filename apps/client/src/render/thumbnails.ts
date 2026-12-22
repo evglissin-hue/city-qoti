@@ -6,7 +6,6 @@
 import { createKitMaterial, palette } from '@qoti/art';
 import { signal, type Signal } from '@preact/signals';
 import {
-  ACESFilmicToneMapping,
   Box3,
   Color,
   CylinderGeometry,
@@ -27,6 +26,8 @@ import {
 import { content } from '@qoti/content';
 import { createWorldEnv } from './env';
 import { buildingGeometry, decorGeometry, treeGeometry } from './kitGeometry';
+import { lightingAt } from './lighting';
+import { LOOK_TONE_MAPPING } from './look';
 import { createCrownMaterial } from './treeMaterial';
 import { shaderChecks } from './shaderChecks';
 import { cellPixels, cellRect, type SheetShape } from './thumbSheet';
@@ -102,15 +103,17 @@ function setup(): boolean {
   renderer.setSize(SHEET.cols * SIZE, SHEET.rows * SIZE, false);
   renderer.setScissorTest(true);
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  // The valley's own mid-morning, so a portrait is the piece as it will stand.
+  const day = lightingAt(10);
+  renderer.toneMapping = LOOK_TONE_MAPPING;
+  renderer.toneMappingExposure = day.exposure * 1.06;
   renderer.outputColorSpace = SRGBColorSpace;
   scene = new Scene();
-  scene.add(new HemisphereLight(0xfff4e0, 0x8a7a5a, 1.6));
-  const sun = new DirectionalLight(0xffe6c0, 2.2);
+  scene.add(new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity));
+  const sun = new DirectionalLight(day.sun, day.sunIntensity);
   sun.position.set(-3, 6, 4);
   scene.add(sun);
-  const fill = new DirectionalLight(0xb8d4ff, 0.5);
+  const fill = new DirectionalLight(day.fill, day.fillIntensity);
   fill.position.set(4, 2, -3);
   scene.add(fill);
   camera = new PerspectiveCamera(26, 1, 0.05, 200);
