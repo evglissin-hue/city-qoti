@@ -240,7 +240,7 @@ The Ledger-off towns would pass R2's rule on every seed; the Hearth-off towns wo
 
 *R2X's run (2026-11-17, the wave merged and tuned)*: passes on every seed. Hearth off ends at 38 / 48 / 33 / 64% of the both-lanes town's residents (willow, hazel, oak, birch) and Ledger off at 21 / 30 / 19 / 39%; no one-lane town has a Craftsfolk household, while the both-lanes towns have 2 to 9. What carries it is the master's ruling of 2026-11-16: past 16 households newcomers come only as fast as fair evenings send folk out (`19-evenings.md`, As built (R2X)). The Ledger sent 91 to 132 commands in 70 days with raids on (willow's watch target had turned 2, 4, 2, 4 eleven times, putting it at 153 until the autoplayer gave it slack).
 
-**Decisions, not chores** [R1]. The bench counts the autoplayer's commands by kind and fails if the Ledger needed more than 150 in 70 days or used a pause to balance labor (`13-ledger.md`, Tuning targets). The count before the redesign was about 700, 261 of them pauses and 321 order changes.
+**Decisions, not chores** [R1]. The bench counts the autoplayer's commands by kind and fails if the Ledger needed more than 150 in 70 days or used a pause to balance labor (`13-ledger.md`, Tuning targets). The count before the redesign was about 700, 261 of them pauses and 321 order changes. *With the Town (I4X)*: a pair that goes on for its Town inside those 70 days sends 93 to 193 (over the limit on three of six seeds, `13-ledger.md`, What holds). The limit was set when a Village was the top; whether to read it to the Village's seal or to raise it for a Town is the owner's to say, and until then `npm run lanes` fails on it.
 
 ## Tests
 

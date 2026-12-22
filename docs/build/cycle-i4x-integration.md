@@ -55,4 +55,93 @@ New design (wave two and I5); wave two's items beyond its briefs.
 
 ## As built
 
-Filled in by the cycle.
+Built 2026-12-20 to 2026-12-22 by the I4 master on `cycle/i4x-integration`, beside the wave.
+
+### The merge
+
+- `main` went in once more after I4.0 (P13, #88). Then the ten, each read whole by the master and green in CI before it went in: I4D (#90), I4B (#91), I4C (#92), I4A (#94), I4E (#95), I4F (#96), I4H (#98), I4G (#97), V5A (#99) and V5B (#100); #93 gave the wave's browser tests and two timing tests room for a slow host.
+- **No stand-in is left.** `test/stand-ins.test.ts` holds that none comes back; `OWED_SENDERS`, `OWED_FIELDS` and the feats' `PENDING` hold nothing of I4's.
+- One save version for the wave: 14. No RNG stream was added.
+
+### The scope and its evidence
+
+Sim tests are in `packages/sim/test`, e2e specs in `apps/client/e2e`; the road's numbers are under The tuning.
+
+| The roadmap's item | Tests | Played |
+|---|---|---|
+| The Town Charter and its raid trial | `charter/town-charter`, `trials/town-trial`, `trials/town-played.long`, `raids/post`, `raids/coming-doors`; `town-charter.spec` | the road; two browsers |
+| The Age of Steam and its moment | `era/era`; `era-moment.spec` (two seats), `era-on-screen.spec`, `render/eraMoment` | two browsers; pictures |
+| Steam mills, coal and smoke | `steam/` (the mill, the works, coal, smoke, stoking, a year); `smoke-overlay.spec` | the road; pictures |
+| Districts: policies, styles, restyling | `districts/`, `growth/district-policies`, `growth/district-styles`, `traffic/market-quarter`; `districts.spec` | the outcomes' scenes; pictures |
+| The Old Town | `districts/old-town`, `hearth/town-patterns` | the road |
+| Trade contracts | `agreements/`, `carrier/agreement-loads`; `contracts.spec` | the road |
+| Port Amberly | `trade/port-amberly` | the road's flows |
+| The Merchants | `tiers/merchants` | two of the road's twelve runs (Left, below) |
+| The library, the theater, the post office, the clinic, the inn and its guests | `tourism/`, `services/clinic`; `guests.spec` | the road |
+| The seven pages | `hearth/town-pages`, `hearth/town-patterns`, `hearth/town-year.long` | five of them on the road: Allotments, Old Tree Sanctuary, Quiet Lane, Riverside Steps, and Old Town of I4C's; Arcade Street, Bandstand on the Green and Festival Ground only in tests |
+| The Town's feats | `achievements/town-feats` | the road |
+| Captain Rook, and the bandmaster | `stories/captain`, `stories/bandmaster` | his arc through to the Lighthouse, in its test |
+
+### The tuning
+
+Rulings 50 to 65 in `i4-wave-notes.md` are this cycle's, each with what was measured. In short: the Town Charter ticks a line once and keeps it, and asks for 12 Craftsfolk residents; a sealed Village's building coins are its folk's pay; a contract asks for half of what is spare and is filled from the shops' shelves too; Merchants ask what a town can have; brick is wanted until the Steam Engine is learned; an engine keeps its stokers and its coal comes first; a stretch of town leaves its buildings their own evenings; no Treat pairs with a Town page yet; what a prepared pair does for the trial adds up; an empty home says why it is empty; a Town eats what it grows; and a home burns one firewood a winter day.
+
+On the final rules, founding to day 144 at Standard, every bench seed reaches its Town with both pairs: the tuned one on days 42 to 108, the newcomer one on days 63 to 139. Every tuned pair sees the trial's gang off the first time, five of the six with nothing lost, and four of the five newcomer pairs tried by then do too. The age turns on days 47 to 113; six of the twelve raise an engine; fifty-five contracts are kept and three missed; guests come to ten of the twelve; all eleven Towns past the seal keep an Old Town; Merchants move in on two. A grown Town eats: 15 bad mornings in 805 days of Town, where oak alone had 40 in a hundred. Debt a resident is 18.3 to 19.8 coins with the tuned pair (17.3 to 18.6 at the Village on `main`). The tables are in the wave notes (Tuning the Town), what holds in `13-ledger.md` and `15-progression.md`.
+
+### The dead-end hunt
+
+Each find, and what now holds its class:
+
+- **A Lodge in a grown town planted for ever** (every valley's trap, `main`'s too; five of the six bench seeds had one caught). Fixed by counting its woods over its own reach (Ruling 52); the hunt's `works-in-vain`.
+- **A Town's Charter lines were never all true in one hour** on four of the six seeds in a hundred days. A line met stays met (Ruling 50); `goal-unmeetable` watches for a line content cannot meet.
+- **A Town that left three old hints up never heard of its own pages.** The Book keeps one older hint while a Town page is left (`roomForTown`).
+- **An engine's stokers were taken by every new farm, and its coal waited behind the shops** (Ruling 60); `packages/sim/test/steam/stoking.test.ts` and the engine-year test hold it, and `engine-cold` watches.
+- **A contract's goods stood in the shops while the cart went by** (Ruling 61); `contract-unsent`.
+- **An Old Town swallowed the taverns inside it, and a bandstand on its green lost its band night** (Ruling 59); `PLACES.streetPatterns` and `Place.hosts`, with tests.
+- **A prepared trial lost anyway** (Ruling 62): towers took the crew a door needed, the bell shut the gates on the Watch, the turn-out stood where the Watch already did, and nothing named the three doors. `ThreatView.doors` names them, and the trial's scenes on grown Towns hold the rest. The final road found the last of it: a guard stepped two tiles off a door to meet a raider, and a door is kept only from one, so rowan failed twice and birch once with every door posted. `test/raids/post.test.ts` now plays a gang against two doors a few tiles apart.
+- **A dozen homes stood empty with the Homes bar quiet** (Ruling 63): `arrivalsHeld`, read by the bar, the home's card and the feed.
+- **Grown Towns starved at the end of every winter** (Ruling 64), a fault of the wave: at three hundred folk the food was grown and stood at makers' doors, golden in the fields or in a granary the shops' porters did not reach, and homes took both of every night's starts from the farms. No table had read a breakfast; the road and the outcomes do now, and the hunt has `food-uncollected`.
+- **A home burned two firewood a winter day** where every word in the game says one (Ruling 65), `main`'s fault too; a test runs a winter day's two passes together and counts the logs.
+- **A claimed Town's bench play turned down nearly every contract**, a fault of the bench and not of the game (Ruling 56).
+
+A reader who had not written them then went through these fixes with scripts of their own and found eight things, each shown on a saved Town; seven are fixed, each with a test. Two could have stopped a town for good: two bakers with no grain counted as food places waiting for hands and held back every new farm, which was what would have grown the grain; and the long walk took every porter of a storehouse, so a site beside them waited for ever. A winter farm's hands stood at the rows already cut with the sheaves a few steps on, and the whole crew was let go and hired again each time the door filled. The three doors a gang wants were counted once a night, and by dusk it went for another on a third of days. A shelf nobody could walk to stopped the walk for the town, and a granary on an evening street read as empty at five. The eighth is left: in a hungry town a dozen hands a day go into the porters' places in the evening, when the doors are full, and out again in the morning (`haul` in `systems/residents/jobs.ts`); nothing was seen to suffer by it.
+
+**The audit** (`npm run audit`, hazel's and the Town's runs read again on the final rules) ends with five flags, no stuck command and no stalled Hearth site. Each was followed:
+
+- Hazel's tavern site, twice (the year's run and the Village's play the same days), waits from day 14 to 18 for six bricks. The cart brings twenty units a visit and loads the new homes' timber first, four mornings running. The order is `main`'s, which has no such site on this seed; a turn for each good a site waits on would end it, and moves every valley's cart, so it is a round of its own.
+- On the Town fixture: a cider maker a day without fruit, five coins in the treasury when the cart called; two homes of 160 without breakfast a second morning, each with somebody at the counter as the check looked, and nobody hungry the next day; four food places open with 2.9 days of food in store, just under the three at which hands move.
+
+**The outcomes** (`npm run outcomes`): 62 pass, 30 miss, 17 do not apply. The Villages' misses are R2's and R3's own rows, as on `main` (willow's two runs miss 12, `main`'s 14). Every scripted scene of the Town passes, the trial prepared and unprepared among them. The Town's misses are the Merchants, one morning with 11% of the homes without breakfast, the pages the bench never finds and The 15-Minute Town.
+
+**The lanes test** passes its rule on all six seeds: with the Hearth away a town ends at 21 to 51% of its size, with the Ledger away at 10 to 27%, and neither has a Craftsfolk home. Its other half, the decisions count, does not (Left, below). **The evening goal**: willow's worst fair evening has 48% of the folk out who could be (45% on `main`) and hazel's 50%. The newcomer pair's is worse than `main`'s (35% against 58% on willow), which fits a town that now grows on for its Charter faster than it adds places to go.
+
+### The player's chair
+
+Read and played in the running game: every book, card and inspector line of the grown Town, in words and in pictures; and two browsers on one valley from the eve of the trial through the raid at dusk on day 5, both seats reading the raid's report and then the title card that waits behind it, and on into the Age of Steam (rowan from day 64, Standard; the pull request has how far they played and the hash checks). What it turned up, all fixed: a missed contract's fee read "forfeits" in the Purse; the Watch's board called a town with eight raids seen off "Untested" once its valley was opened again; "78 of 40 coins spent today" on the trade page; a building's card read its first level's numbers at its third; the Kitchen Garden's chip was cut off before its point; the title's focus landed a frame late, which is why `title-menu.spec.ts` failed now and then; the Charter's board did not say that a ticked line stays ticked; a contract said its goods "would have to be made" when the town had them in reserve, and "now" of a count days old; and the title card promised fireworks at dusk to a seat that opened the valley a year after them.
+
+### The look
+
+Every new scene of the shots tool taken on the merged tree and looked at one by one: the Steam town by day, at golden hour and at night, the gas lamps against the Old Age's, a works' plume in a light air and in a gale, the era's and the Old Town's pieces near and far, band night, the evening the era turns with its fireworks, the clothes on the third day and a season on, and the board, the trial, the title card, the districts and a contract on the grown Town. Some scenes could not show what they were for and are mended in `tools/shots/shots.mjs`: the title card stood in front of the fireworks, the clothes, the gas lamps and the band, and the smoke scene's town had no engine. The pictures are on the pull request.
+
+V5B's 12 ms for the still frame on a laptop's GPU is not measured: the cloud has no GPU. Measure this laptop, in Settings, settles it.
+
+### The checks
+
+- Typecheck, lint, the build, both test tiers, the bench and all five shards of the two-browser suite pass in CI; the pull request has the runs. The fast tier is 7,023 tests.
+- A version 13 valley opens at version 14 and plays (`test/saves/version-13.test.ts`), and the older fixtures through every step. A year of the grown Town hashes the same in Node and a browser worker (`determinism.spec.ts`).
+- The first page is 769 KB of script and style gzipped (710 on `main`; the cap is 1.5 MB), and all the game's script 2,150 KB (2,006).
+- The raid run's bench: 0.14 ms a tick (budget 0.5) with 12 raiders and a Watch of 8.
+
+### Left, and for the owner
+
+In the order I would take them:
+
+- **Merchants are rare**: two of twelve runs, three households at most. On the grown Town the nearest of 18 Craftsfolk homes lacks two things; all 18 lack a school within reach, 16 a third kind of Treat, 13 a clinic. A pair can site a school where the homes are and the autoplayer does not, so the playtest should say (Ruling 57).
+- **The decisions limit** (150 in 70 days) was written for a Village. With a Town inside those days the tuned pair sends 93 to 193 commands, over it on three seeds of six (four on the lanes' own run): some three fifths of them buildings, streets and zones, none a pause or an order. The owner's to rule on (`22-quality.md`).
+- **A town can outgrow its fields, and its woods.** Willow took on 71 folk in its fifth year, met the winter with 3.7 days of food and had a hungry week in spring; oak's newcomers took on a hundred with six farm lots standing free and the bar saying they were too far from a storehouse. Hazel built over the woods of all four of its Lodges, went into its fifth winter with three days of firewood where the season card asks for eight, and had no fire in any home on its last two days. The game says each of these as it comes; the autoplayer does not look past its porters' reach for a new Lodge (`lodges`, `tools/bench/src/advisors/land.ts`), and wave two's bench cycle should teach it.
+- **The last frame budget**: V5B's 12 ms on a laptop's GPU.
+- **The smoke overlay is faint on snow**: the plume's tiles read once looked for, the wind's pale arrow hardly.
+- **A site's brick waits behind other sites' timber** on a full cart (the audit, above).
+- **Porters' places** in a hungry town fill in the evening and empty in the morning, a dozen hands a day.
+- **The raid's report** says "The morning after" and "this morning", and a gang seen off by a prepared Watch is gone by ten at night. `main`'s words, now read in the evening more often.
+- **The bench never finds** Arcade Street, Bandstand on the Green or Festival Ground, and cannot make three pages it is hinted at (wave two's notes): wave two's bench cycle teaches it.

@@ -4,7 +4,7 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
-## Unreleased: I4 wave one The Town
+## 2026-12-22: I4 wave one The Town
 
 - The Town Charter goes up once the Village is sealed: a claimed Town is tried by a bandit gang at dusk (a muster of the Watch on the Peaceful dial), its seal opens the Age of Steam, and households that do well become Merchants (I4A).
 - A Watch member posted at a door stays at it (I4A).
@@ -24,10 +24,11 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - A steam mill keeps its two stokers, and its coal is carried before the shops' shelves are filled (I4X).
 - An Arcade Street, an Old Town or a Quiet Lane leaves the taverns and halls along it their own evenings (I4X).
 - A building's card says what it does at its own level, not its first (I4X).
-- A prepared pair can win the Town's trial: two of the Watch hold a door, a member out in a raid has the key to the gates, and the board names the three doors the gang wants (I4X).
+- A prepared pair can win the Town's trial: two of the Watch hold a door and never step off it, a member out in a raid has the key to the gates, and the board names the three doors the gang wants (I4X).
 - An empty home, and a Homes bar that has gone quiet, say what keeps families away (I4X).
 - A grown Town eats what it grows: food that wants a granary says so, the harvest comes in through winter, new farms no longer wait on an empty workshop, and porters cross the town to fill a bare shelf (I4X).
 - A home burns one firewood a winter day, as the season card always said, and not two (I4X).
+- `npm run road` tables what lies between a Village and its Town and what the Town makes of itself, breakfasts included, and the audit has three more dead ends to look for (I4X).
 - Valleys from before open as they were, at save version 14 (I4.0).
 
 ## 2026-12-21: P13 A broad quality pass
