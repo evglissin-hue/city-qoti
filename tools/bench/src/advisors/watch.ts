@@ -4,7 +4,7 @@
 // - A modest Watch: up to four volunteers, and never more than the labor budget allows (a member
 //   is away from work one day in four, so each spare hand covers four members), except two once a
 //   raid is real (a pressing want may use the labor reserve, as the planner's do); a small stipend
-//   (two coins a day) while the season pays its way.
+//   (two coins a day) from the first season that pays its way.
 // - Posture: the most valuable store's door (two members to a point, so they can hold it and
 //   catch a raider), the next store's too with four members.
 // - When a raid is telegraphed: a bell tower (it rings itself at dusk, so everyone goes indoors and
@@ -152,13 +152,11 @@ class Watch implements Advisor {
     const cur = w.watch.target;
     const moves = want > cur || (want < cur && allowed + DUTY_EVERY < cur);
     if (moves) this.p.do(`watch target ${want}`, [{ t: 'watch.setTarget', size: want }]);
-    // With some slack either way, so the budget is not switched with every day's balance (a
-    // lever turned thirteen times in seventy days is a chore).
-    const on = w.watch.budget > 0;
-    const coins = (on ? this.p.coins() > 0 : this.p.seasonBalance() > 0 && this.p.coins() > 150)
-      ? WATCH_BUDGET
-      : 0;
-    if (coins * 100 !== w.watch.budget) this.p.do(`watch budget ${coins}`, [{ t: 'watch.setBudget', coins }]);
+    // Set once, the first season that pays its way: the sim pays no stipend out of an empty purse or in
+    // lean times, so there is nothing to turn off (switched with the purse, it was turned six and seven
+    // times in a Town's seventy days, a chore).
+    if (w.watch.budget === 0 && this.p.seasonBalance() > 0 && this.p.coins() > 150)
+      this.p.do(`watch budget ${WATCH_BUDGET}`, [{ t: 'watch.setBudget', coins: WATCH_BUDGET }]);
   }
 
   private posture(): void {

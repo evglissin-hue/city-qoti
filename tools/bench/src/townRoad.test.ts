@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatRoad, goalsOn, lastGoal, settlersColumn, type RoadRow } from './townRoad';
+import { NO_FLOWS, NO_TOWN } from './townRecord';
+import { formatRoad, goalsOn, lastGoal, settlersColumn, townWords, type RoadRow } from './townRoad';
 
 const day = (d: number, residents: number, patterns: number) => ({
   day: d,
@@ -15,6 +16,8 @@ const row = (o: Partial<RoadRow>): RoadRow => ({
   goals: [],
   settlers: [],
   books: [],
+  town: NO_TOWN,
+  decisions: 0,
   ...o,
 });
 
@@ -38,6 +41,32 @@ describe('the road to the Town', () => {
     expect(settlersColumn(['good evenings out'])).toBe('evenings');
     expect(settlersColumn(['good evenings out', 'a little more put by'])).toBe('both');
     expect(settlersColumn(['good evenings out', 'fuel'])).toBe('other');
+  });
+
+  it('tells what a claimed Town made of itself, and nothing of one never claimed', () => {
+    expect(townWords(row({}))).toBeNull();
+    const town = {
+      ...NO_TOWN,
+      claimDay: 55,
+      trials: [
+        { day: 61, status: 'failed' as const, stolen: 12 },
+        { day: 67, status: 'passed' as const, stolen: 0 },
+      ],
+      merchantsDay: 80,
+      merchantsBest: 2,
+      kept: 3,
+      short: 1,
+      residents: 200,
+      owed: 3000,
+      flows: { ...NO_FLOWS, contracts: 4200, coal: 900 },
+    };
+    expect(townWords(row({ town }))).toBe(
+      'trials d61 failed (12 stolen), d67 passed; Merchants d80 (2 at best); contracts 3 kept, 1 missed; ' +
+        'no engine; guests 0 in the best season; pages none; feats none; 200 folk owe 15.0 each; ' +
+        'contracts +42; coal -9',
+    );
+    const text = formatRoad([row({ town, decisions: 140 })]);
+    expect(text).toContain('140 commands');
   });
 
   it('prints the season with signs, and its upkeep by building', () => {

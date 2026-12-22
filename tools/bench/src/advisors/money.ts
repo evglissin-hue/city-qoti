@@ -41,6 +41,8 @@ const PURSE_DAYS = 6;
 
 /** Coins in hand past which a Ledger playing for a Town pays them out in wages. */
 const TOWN_SPARE = 250;
+/** Percent the income tax moves at a time playing for a Town, either way (in threes it was turned eight times in seventy days). */
+const TOWN_STEP = 5;
 
 /** Meals: a food need under this at the morning look is a missed breakfast. */
 const MISSED_MEAL = 60;
@@ -137,7 +139,7 @@ class Money implements Advisor {
     // treasury sat on nine hundred coins over purses of one and a half.
     const forTown = townAhead(w);
     if (forTown && purse < 2 * craftsSavings() && coins > TOWN_SPARE + p.winterFood && l.wageLevel < 110) {
-      if (l.taxRate > 6) setTax(Math.max(6, l.taxRate - 5), 'ease the income tax for the Town');
+      if (l.taxRate > 6) setTax(Math.max(6, l.taxRate - TOWN_STEP), 'ease the income tax for the Town');
       else setWage(Math.min(110, l.wageLevel + 10), 'raise wages for the Town');
     } else if (
       spare &&
@@ -146,7 +148,10 @@ class Money implements Advisor {
       // The treasury slides while households get by: trim wages a little, then firm up the tax.
       if (l.wageLevel > 85 && fedOnWages) setWage(l.wageLevel - 5, 'trim wages');
       else if (l.wageLevel <= 85 && l.taxRate < Math.min(TAX_CEILING, TAX_RATE_RANGE[1]))
-        setTax(Math.min(TAX_CEILING, TAX_RATE_RANGE[1], l.taxRate + 3), 'raise the income tax');
+        setTax(
+          Math.min(TAX_CEILING, TAX_RATE_RANGE[1], l.taxRate + (forTown ? TOWN_STEP : 3)),
+          'raise the income tax',
+        );
     } else if (basket < 65 && coins > 150) {
       // Households going short while the treasury can spare it: ease off.
       if (l.taxRate > 6) setTax(l.taxRate - 2, 'ease the income tax');

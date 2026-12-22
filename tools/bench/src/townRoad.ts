@@ -1,7 +1,10 @@
 // `npm run road -w @qoti/bench [seed ...]`: what lies between a Village and its Town, for tuning the
-// Charter. Each bench seed and profile is played as a child process and gives three tables:
+// Charter, and what the Town makes of itself after. Each bench seed and profile is played as a child
+// process and gives four tables:
 //
 //   goals    the Town Charter's goals still open on days 60, 90 and 120, and the last one to be met
+//   towns    for a claimed Town, how its trials went, its first Merchants household, contracts kept and
+//            missed, engines, guests, pages, feats, what it owes a resident and the coins of each flow
 //   settlers each day's Settlers households that miss only savings, only good evenings, only those two,
 //            or something else as well
 //   books    for a claimed Town, each season's money line by line, and what its upkeep pays for
@@ -24,7 +27,9 @@ import { DAYS_PER_SEASON } from '../../../packages/sim/src/constants';
 import { DEFAULT_SEEDS } from './audit';
 import { autoplay } from './autoplay';
 import { childJson, runPool } from './eveningOutcomes';
+import { DECISIONS_DAYS, tallyDecisions } from './decisions';
 import { profileOptions, PROFILES, seedLabel, type Profile } from './profile';
+import { TownWatcher, type TownRecord } from './townRecord';
 
 export const LOOK_DAYS = [60, 90, 120] as const;
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -67,6 +72,10 @@ export interface RoadRow {
   goals: { day: number; goals: GoalAt[] }[];
   settlers: SettlersDay[];
   books: SeasonBooks[];
+  /** The run as a Town. */
+  town: TownRecord;
+  /** The Ledger's commands over the decisions count's days (`decisions.ts`). */
+  decisions: number;
 }
 
 export const openGoals = (goals: readonly GoalAt[]): GoalAt[] => goals.filter((g) => g.value < g.target);
@@ -138,13 +147,23 @@ export function playRoad(
   days: number,
   threat: ValleySettings['threat'] = 'standard',
 ): RoadRow {
-  const row: RoadRow = { seed, profile, claimDay: 0, goals: [], settlers: [], books: [] };
+  const row: Omit<RoadRow, 'town' | 'decisions'> = {
+    seed,
+    profile,
+    claimDay: 0,
+    goals: [],
+    settlers: [],
+    books: [],
+  };
   const above = new Set<number>();
-  autoplay(seed, days, {
+  const town = new TownWatcher();
+  const run = autoplay(seed, days, {
     village: true,
     threat,
     ...profileOptions(profile),
+    onHour: town.onHour,
     onDay: (w, line) => {
+      town.onDay(w, line);
       const view = charterView(w);
       if (view.charter === 'town')
         row.goals.push({
@@ -165,7 +184,11 @@ export function playRoad(
         });
     },
   });
-  return row;
+  return {
+    ...row,
+    town: town.finish(run.hamlet.world),
+    decisions: tallyDecisions(run.decisions, DECISIONS_DAYS).ledger,
+  };
 }
 
 const goalText = (g: GoalAt): string => `${g.id} ${g.value}/${g.target}`;
@@ -178,6 +201,32 @@ export function goalsOn(row: RoadRow, day: number): string {
   return openGoals(at.goals).map(goalText).join(', ') || 'all met';
 }
 
+/** What a claimed Town made of itself, in a line; null for one never claimed. */
+export function townWords(r: Pick<RoadRow, 'town'>): string | null {
+  const t = r.town;
+  if (t.claimDay === 0) return null;
+  const f = t.flows;
+  const flows = [
+    ['contracts', f.contracts],
+    ['forfeits', -f.forfeits],
+    ['the port', f.portSold - f.portBought],
+    ['guests', f.guests],
+    ['coal', -f.coal],
+    ['restyles', -f.restyles],
+  ] as const;
+  return [
+    `trials ${t.trials.map((x) => `d${x.day} ${x.status}${x.stolen > 0 ? ` (${x.stolen} stolen)` : ''}`).join(', ') || 'none by raid yet'}`,
+    t.merchantsDay > 0 ? `Merchants d${t.merchantsDay} (${t.merchantsBest} at best)` : 'no Merchants',
+    `contracts ${t.kept} kept, ${t.short} missed`,
+    t.engineDay > 0 ? `engine d${t.engineDay}` : 'no engine',
+    `guests ${t.guestsBest} in the best season`,
+    `pages ${t.pages.join(' ') || 'none'}`,
+    `feats ${t.feats.join(' ') || 'none'}`,
+    `${t.residents} folk owe ${(t.owed / Math.max(1, t.residents)).toFixed(1)} each`,
+    ...flows.filter(([, p]) => p !== 0).map(([id, p]) => `${id} ${p > 0 ? '+' : ''}${coins(p)}`),
+  ].join('; ');
+}
+
 export function formatRoad(rows: readonly RoadRow[]): string {
   const out = ['The Town Charter: goals still open, and the last one met (or the furthest off)'];
   for (const r of rows) {
@@ -187,6 +236,12 @@ export function formatRoad(rows: readonly RoadRow[]): string {
       ...LOOK_DAYS.map((d) => `    day ${String(d).padEnd(3)} ${goalsOn(r, d)}`),
     );
   }
+  out.push('', `The Town they made, and the Ledger's commands in ${DECISIONS_DAYS} days`);
+  for (const r of rows)
+    out.push(
+      `${seedLabel(r.seed, r.profile).padEnd(16)} ${r.decisions} commands`,
+      `    ${townWords(r) ?? 'never a Town'}`,
+    );
   out.push(
     '',
     'Settlers households kept back by savings alone / evenings alone / those two / something else',
