@@ -34,6 +34,17 @@ import { leanTo } from './levelPieces';
 import { eraRise, fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
 import { vanePost } from './birds';
 import { eraOf, eraRoof, eraSet, eraWall, type EraSet } from './era';
+import { seasonedRoof } from './district';
+import {
+  characterOf,
+  finials,
+  gableFits,
+  gablePlace,
+  homeGable,
+  outsideStack,
+  slopeDormer,
+  STACK_OUT,
+} from './massing';
 import { barrel, bench, flowerPot, wallLantern } from './props';
 import {
   gableEnds,
@@ -570,13 +581,17 @@ export function cottageChoices(opts: KitBuildOptions | undefined): CottageChoice
 export function cottageOf(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [2, 2];
   const [ex] = opts?.entrance ?? [Math.floor(w / 2), d - 1];
-  const { shape, material, wallMat, wallColor, accent, porch, rnd, look, c } = cottageChoices(opts);
+  const { shape, material, wallMat, plaster, wallColor, accent, porch, rnd, look, c } = cottageChoices(opts);
   const s = kitBuilder(opts);
   holdFrames(s);
   const anchors: KitAnchors = { smoke: [], lights: [] };
   const row = rowOf(opts);
   const F = floorsOf('cottage', opts);
   const [x0, z0, x1, z1] = fitRow(row, w, d, 0.22, w - 0.22, 0.3, d - 0.26);
+  const C = characterOf(opts);
+  const doorU = ex + 0.5;
+  const gw = 0.74;
+  const gableU = gablePlace(C, x0, x1, gw, doorU, !!c.sign);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -591,9 +606,9 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape,
       material,
-      color: vary(roofColor(c, material), rnd, 0.6),
-      rise: material === 'thatch' ? 0.66 : 0.6,
-      overhang: 0.18,
+      color: vary(roofColor(c, material, seasonedRoof(opts?.seed ?? 1, material)), rnd, 0.6),
+      rise: (material === 'thatch' ? 0.7 : 0.64) * characterOf(opts).pitch,
+      overhang: gableU !== null ? (material === 'thatch' ? 0.07 : 0.12) : 0.18,
       ridgeAlongX: true,
     },
     rnd,
@@ -601,7 +616,13 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
   });
   const clad = claddingDepth(wallMat);
   const front: Face = { dir: 'z+', plane: z1 };
-  const doorU = ex + 0.5;
+  const gabled = gableU !== null && gableFits(sh, d);
+  const stackRight = row.l || (!row.r && C.stackRight);
+  const stackOut =
+    C.outsideStack &&
+    (c.chimney ?? true) &&
+    !(stackRight ? row.r || row.streetR : row.l || row.streetL) &&
+    (stackRight ? w - x1 : x0) >= STACK_OUT + 0.06;
   // A string course at each floor line from the second floor up (flush with party walls).
   stringCourses(
     s,
@@ -611,7 +632,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
     sh.roof.trim,
   );
   doorPart(s, front, doorU, 0.28, 0.62, accent, palette.timber, 'arched', clad);
-  if (porch)
+  if (porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
     porchPart(
       s,
       front,
@@ -633,7 +654,10 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
       const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? x1 : x0 };
       if (row.corner === (right ? 'R' : 'L'))
         cornerWindows(s, f, z0, z1, 0.52, style, rnd, anchors.lights!, clad);
-      else windowPart(s, f, (z0 + z1) / 2, 0.52, 0.18, 0.2, side, rnd, anchors.lights, clad);
+      else {
+        const past = stackOut && right === stackRight ? 0.45 : 0;
+        windowPart(s, f, (z0 + z1) / 2 + past, 0.52, 0.18, 0.2, side, rnd, anchors.lights, clad);
+      }
     }
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
     // Doorstep life: pots, a bench or a rain barrel, stepping stones.
@@ -665,7 +689,18 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
           if (row.corner === (right ? 'R' : 'L'))
             cornerWindows(s, f, z0, z1, y, st, urnd, anchors.lights!, clad);
           else
-            windowPart(s, f, (z0 + z1) / 2, y, 0.18, 0.2, { ...st, box: false }, urnd, anchors.lights, clad);
+            windowPart(
+              s,
+              f,
+              (z0 + z1) / 2 + (stackOut && right === stackRight ? 0.45 : 0),
+              y,
+              0.18,
+              0.2,
+              { ...st, box: false },
+              urnd,
+              anchors.lights,
+              clad,
+            );
         }
         windowPart(
           s,
@@ -681,23 +716,31 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
         );
       });
     }
-    if (!F.native && F.half)
-      dormerPart(
+    const skin = { wall: wallMat, plaster, accent, trim: palette.timber, frame: palette.white };
+    if (gabled)
+      homeGable(
         s,
-        { dir: 'z+', plane: z1 - 0.1 },
-        (x0 + x1) / 2,
-        sh.top + 0.02,
-        0.28,
-        wallColor,
-        sh.roof.color,
-        palette.timber,
+        sh,
+        C,
+        { ...skin, window: windowStyle(c, accent, { box: true, shutters: true }) },
+        gableU,
+        gw,
+        d,
         urnd,
-        anchors.lights,
+        anchors.lights!,
       );
+    if (!F.native && F.half && !gabled)
+      slopeDormer(s, sh, C, skin, (x0 + x1) / 2, wallColor, urnd, anchors.lights!);
+    if (C.finial) finials(s, sh.roof, palette.timber);
     if (row.corner)
       cornerDressing(s, row.corner, row.corner === 'R' ? x1 : x0, w, z1, 0.7, clad, urnd, anchors.lights!);
   });
-  if (c.chimney ?? true) {
+  if (stackOut) {
+    const hex =
+      wallMat === 'stone' ? vary(palette.stone, rnd) : C.gableAt < 0.6 ? palette.brick : palette.stone;
+    const wall: Face = { dir: stackRight ? 'x+' : 'x-', plane: stackRight ? x1 : x0 };
+    anchors.smoke!.push(outsideStack(s, wall, (z0 + z1) / 2, sh.ridge + 0.2, hex, rnd));
+  } else if (c.chimney ?? true) {
     const side = look() < 0.5;
     const cx = row.r ? x1 : side ? x1 - 0.32 : x0 + 0.32;
     anchors.smoke!.push(

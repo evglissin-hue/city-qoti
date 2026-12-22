@@ -5,7 +5,7 @@
 // walls, roof and paint, just taller and finer. Runtime detail arrives in params like the I1 kits
 // ('make' names the good a grown craft or farm is making, 'out:<good>' its output pile).
 import type { ShapeBuilder } from '../geometry';
-import { seeded, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
@@ -39,7 +39,7 @@ import {
   vegRows,
   washingLine,
 } from './details';
-import { agedOf, districtLook, eraLook, VILLAGE_MIX, type DistrictLook } from './district';
+import { agedOf, districtLook, eraLook, seasonedRoof, VILLAGE_MIX, type DistrictLook } from './district';
 import { eraSet, eraSetOf } from './era';
 import {
   eraRise,
@@ -61,7 +61,6 @@ import {
   claddingDepth,
   doorPart,
   dressingsOf,
-  dormerPart,
   faceBox,
   facePoint,
   hangingSign,
@@ -80,6 +79,19 @@ import {
   wallSurface,
   WALL_JITTER,
 } from './parts';
+import {
+  characterOf,
+  finials,
+  gableFits,
+  gablePlace,
+  gallery,
+  homeGable,
+  outsideStack,
+  slopeDormer,
+  STACK_OUT,
+  turret,
+  TURRET_BRIM,
+} from './massing';
 import { barrel, bench, flowerPot, hayBale, sawhorse, wallLantern, weathervane } from './props';
 import { chairOf } from './trades';
 import { roofColor, FLOWERS } from './style';
@@ -116,7 +128,7 @@ function homeMix(
     plaster: ch.plaster,
     roofShape: ch.shape,
     roofMaterial: ch.material,
-    roofColor: vary(roofColor(ch.c, ch.material), tone, 0.6),
+    roofColor: vary(roofColor(ch.c, ch.material, seasonedRoof(opts?.seed ?? 1, ch.material)), tone, 0.6),
     accent: ch.accent,
     trim: vary(palette.timber, tone, 0.4),
     frame: palette.white,
@@ -302,6 +314,11 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     bz1,
   );
   const bw = x1 - x0;
+  const C = characterOf(opts);
+  const thatched = L.roofMaterial === 'thatch';
+  const gw = bw > 1.45 ? 0.74 : 0.66;
+  const ridgeAlongX = bw >= z1 - z0 || row.joined;
+  const gableU = ridgeAlongX ? gablePlace(C, x0, x1, gw, doorU, !!L.custom.sign) : null;
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -317,13 +334,24 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       shape: L.roofShape,
       material: L.roofMaterial,
       color: L.roofColor,
-      rise: L.roofMaterial === 'thatch' ? 0.66 : 0.6,
-      overhang: 0.18,
-      ridgeAlongX: bw >= z1 - z0 || row.joined,
+      rise: (thatched ? 0.7 : 0.64) * C.pitch,
+      // Tucked in where a gable has to reach past the eaves.
+      overhang: gableU !== null ? (thatched ? 0.07 : 0.12) : 0.18,
+      ridgeAlongX,
     },
     rnd,
     party: row.party,
   });
+  const gabled = gableU !== null && gableFits(sh, d);
+  // The hearth's chimney up the outside of a free gable end, where the lot has room for it.
+  const stackRight = row.l || (!row.r && C.stackRight);
+  const stackOut =
+    C.outsideStack &&
+    L.chimney &&
+    ridgeAlongX &&
+    !lean &&
+    !(stackRight ? row.r || row.streetR : row.l || row.streetL) &&
+    (stackRight ? w - x1 : x0) >= STACK_OUT + 0.06;
   const clad = claddingDepth(L.wall);
   const front: Face = { dir: 'z+', plane: z1 };
   // A string course at each floor line from the second floor up (flush with party walls).
@@ -344,13 +372,17 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? x1 : x0 };
       if (row.corner === (right ? 'R' : 'L'))
         cornerWindows(s, f, z0, z1, 0.52, style, rnd, anchors.lights!, clad);
-      else
-        sideWindows(s, f, z0, z1, 0.52, side, rnd, anchors.lights!, clad, right ? row.streetR : row.streetL);
+      else {
+        // (In the front half of the wall where the chimney stands in its middle.)
+        const za = stackOut && right === stackRight ? (z0 + z1) / 2 + 0.24 : z0;
+        sideWindows(s, f, za, z1, 0.52, side, rnd, anchors.lights!, clad, right ? row.streetR : row.streetL);
+      }
     };
     if (!row.r) sideGround(true);
     if (!row.l) sideGround(false);
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
-    if (L.porch)
+    // (A gable over the door is porch enough.)
+    if (L.porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
       porchPart(
         s,
         front,
@@ -362,43 +394,26 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
         L.trim,
         look() < 0.5,
       );
+    if (gabled)
+      homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
     // A room in the roof (a half storey off the native) always shows a dormer; a whole
-    // storey has none; the native storeys keep the look's choice.
+    // storey has none; the native storeys keep the look's choice. A gable lights the room as well.
     const mansard = sh.roof.shape === 'mansard';
     if (
-      mansard ||
-      (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half)
+      !gabled &&
+      (mansard || (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half))
     ) {
-      const spread = bw > 1.4 && L.roofShape !== 'hip';
-      if (sh.roof.ridgeAlongX) {
-        const du = !spread ? (x0 + x1) / 2 : doorU < (x0 + x1) / 2 ? x1 - 0.42 : x0 + 0.42;
-        dormerPart(
-          s,
-          { dir: 'z+', plane: mansard ? z1 : z1 - 0.1 },
-          du,
-          sh.top + (mansard ? 0.035 : 0.02),
-          mansard ? 0.2 : 0.28,
-          L.wallColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
-      } else {
-        dormerPart(
-          s,
-          { dir: 'x+', plane: (x0 + x1) / 2 + 0.3 },
-          (z0 + z1) / 2,
-          sh.top + 0.04,
-          0.28,
-          L.wallColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
-      }
+      const spread = bw > 1.4 && L.roofShape !== 'hip' && !thatched;
+      const du = !sh.roof.ridgeAlongX
+        ? (z0 + z1) / 2
+        : !spread
+          ? (x0 + x1) / 2
+          : doorU < (x0 + x1) / 2
+            ? x1 - 0.42
+            : x0 + 0.42;
+      slopeDormer(s, sh, C, L, du, L.wallColor, rnd, anchors.lights!);
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
     if (L.ivy) {
       const left = look() < 0.5;
       const u = left ? x0 : x1;
@@ -479,7 +494,18 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
               clad,
             );
           else
-            windowPart(s, f, (z0 + z1) / 2, y, 0.18, 0.2, { ...st, box: false }, urnd, anchors.lights, clad);
+            windowPart(
+              s,
+              f,
+              (z0 + z1) / 2 + (stackOut && right === stackRight ? 0.45 : 0),
+              y,
+              0.18,
+              0.2,
+              { ...st, box: false },
+              urnd,
+              anchors.lights,
+              clad,
+            );
         }
         windowPart(
           s,
@@ -498,7 +524,11 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     if (row.corner)
       cornerDressing(s, row.corner, row.corner === 'R' ? x1 : x0, w, z1, 0.7, clad, urnd, anchors.lights!);
   });
-  if (L.chimney) {
+  if (stackOut) {
+    const hex = L.wall === 'stone' ? vary(L.wallColor, rnd) : C.gableAt < 0.6 ? palette.brick : palette.stone;
+    const wall: Face = { dir: stackRight ? 'x+' : 'x-', plane: stackRight ? x1 : x0 };
+    anchors.smoke!.push(outsideStack(s, wall, (z0 + z1) / 2, sh.ridge + 0.2, hex, rnd));
+  } else if (L.chimney) {
     const side = look() < 0.5;
     // In a row the stack stands on the right party wall (its neighbor leaves that wall's stack to
     // it), a pair of pots for the two hearths it serves.
@@ -788,6 +818,28 @@ function townhouseOf(
   const gableRoll = bw0 <= bz1 - bz0 + 0.1 ? look() < 0.75 : look() < 0.25;
   const gableFront = gableRoll && !row.joined && !formal;
   const timberUpper = L.upper === 'timber';
+  // What its character adds: a stair turret at a free front corner (a corner house stands it on the
+  // corner), a gable over the street, a timber gallery along the first floor.
+  const C = characterOf(opts);
+  const TR = 0.24;
+  // (Never where the door is.)
+  const turretClear = (right: boolean): boolean =>
+    Math.abs((right ? x1 - 0.1 : x0 + 0.1) - doorU) > TR + 0.2 && !(right ? row.r : row.l);
+  const turretRight = row.corner
+    ? row.corner === 'R'
+    : C.turretRight
+      ? turretClear(true)
+      : !turretClear(false);
+  const turreted =
+    !eraSet(s) && C.turret < (grand ? 0.5 : row.corner ? 0.5 : 0.2) && turretClear(turretRight) && bw > 1.3;
+  // The windows' share of the front, beside the turret.
+  const fx0 = turreted && !turretRight ? x0 + TR * 1.5 : x0;
+  const fx1 = turreted && turretRight ? x1 - TR * 1.5 : x1;
+  const gw = bw > 1.7 ? 0.8 : 0.7;
+  const gableU =
+    gableFront || formal || L.roofShape === 'mansard'
+      ? null
+      : gablePlace(C, fx0, fx1, gw, doorU, !!L.custom.sign);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -807,8 +859,8 @@ function townhouseOf(
       shape: L.roofShape === 'hip' && gableFront ? 'halfHip' : L.roofShape,
       material: L.roofMaterial,
       color: L.roofColor,
-      rise: gableFront ? 0.9 : 0.72,
-      overhang: 0.16,
+      rise: (gableFront ? 0.9 : 0.74) * C.pitch,
+      overhang: gableU !== null ? (timberUpper ? 0.05 : 0.1) : 0.16,
       ridgeAlongX: !gableFront,
     },
     rnd,
@@ -818,6 +870,9 @@ function townhouseOf(
   const clad = claddingDepth(L.wall);
   const front: Face = { dir: 'z+', plane: z1 };
   const upFront: Face = { dir: 'z+', plane: oz1 };
+  const gabled = gableU !== null && gableFits(sh, d);
+  const galleried =
+    C.gallery && !eraSet(s) && !grand && !gabled && floors >= 2 && L.upper !== 'brick' && d - oz1 >= 0.17;
   // A front door with a fanlight under a bracketed hood, up two steps.
   doorPart(s, front, doorU, 0.26, 0.56, L.accent, L.trim, L.wall === 'brick' ? 'plank' : 'dutch', clad);
   const stepColor = vary(palette.stone, rnd, 0.6);
@@ -837,12 +892,13 @@ function townhouseOf(
     );
     // The Merchants' balcony is the porch in the Old Age (a gabled hood would stand in its floor).
     const hood = vary(L.roofColor, rnd, 0.4);
-    if (!grand || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
+    // (A gallery roofs the door as well.)
+    if ((!grand && !galleried) || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
     const style = windowsOf(L);
     // Ground floor: a bay window on the wider side of the door, sash windows elsewhere.
-    const leftRoom = doorU - x0;
-    const rightRoom = x1 - doorU;
-    const bayU = leftRoom > rightRoom ? (x0 + doorU - 0.18) / 2 : (doorU + 0.18 + x1) / 2;
+    const leftRoom = doorU - fx0;
+    const rightRoom = fx1 - doorU;
+    const bayU = leftRoom > rightRoom ? (fx0 + doorU - 0.18) / 2 : (doorU + 0.18 + fx1) / 2;
     const bayW = Math.min(0.62, Math.max(leftRoom, rightRoom) - 0.34);
     if (bayW > 0.36 && look() < 0.75) {
       bayWindow(
@@ -860,10 +916,10 @@ function townhouseOf(
         clad,
         L.windowBoxes,
       );
-      const other = leftRoom > rightRoom ? (doorU + 0.18 + x1) / 2 : (x0 + doorU - 0.18) / 2;
+      const other = leftRoom > rightRoom ? (doorU + 0.18 + fx1) / 2 : (fx0 + doorU - 0.18) / 2;
       if (Math.min(leftRoom, rightRoom) > 0.4)
         windowPart(s, front, other, 0.42, 0.18, 0.28, style, rnd, anchors.lights, clad);
-    } else windowRow(s, front, x0, x1, 0.42, style, rnd, anchors.lights!, [doorU], 0.55, [0.2, 0.28], clad);
+    } else windowRow(s, front, fx0, fx1, 0.42, style, rnd, anchors.lights!, [doorU], 0.55, [0.2, 0.28], clad);
     // Upper floors: taller windows, boxes on the second floor and plainer above; from three storeys
     // the first floor is the piano nobile, taller than the rest. Floors from the third up are near
     // only (far off they are a taller box).
@@ -897,8 +953,22 @@ function townhouseOf(
     };
     // A crescent's first floor opens onto an iron balcony, the flower boxes left off behind it.
     const balcony = (crescent || grand) && floors >= 2;
+    const ux0 = turreted && !turretRight ? fx0 : ox0;
+    const ux1 = turreted && turretRight ? fx1 : ox1;
     for (let i = 1; i < floors; i++)
-      upper(i, upFront, ox0, ox1, { ...style, box: !(balcony && i === 1) }, 0.52, [0.2, 0.3]);
+      upper(i, upFront, ux0, ux1, { ...style, box: !((balcony || galleried) && i === 1) }, 0.52, [0.2, 0.3]);
+    if (galleried)
+      gallery(
+        s,
+        upFront,
+        ux0 + (turreted && !turretRight ? 0.05 : 0.03),
+        ux1 - (turreted && turretRight ? 0.05 : 0.03),
+        0.12 + 0.74 + rise,
+        Math.min(0.13, d - oz1 - 0.075),
+        L.trim,
+        style.flowers,
+        rnd,
+      );
     if (balcony) {
       const nob = N >= 3 ? 0.08 : 0;
       const sill = 1.12 + rise + nob / 2 - ((0.3 + nob) * 1.16) / 2;
@@ -929,12 +999,14 @@ function townhouseOf(
       const street = right ? row.streetR : row.streetL;
       // A street side's windows are glass alone at the far level (the budget; they are small there).
       const st = street ? { ...style, box: true, lean: true } : side;
-      for (let i = 1; i < floors; i++) upper(i, f, oz0, oz1, st, street ? 0.5 : 0.85, [0.18, 0.26]);
+      // (Short of the turret, on the side it stands.)
+      const cut = turreted && right === turretRight ? TR * 1.5 : 0;
+      for (let i = 1; i < floors; i++) upper(i, f, oz0, oz1 - cut, st, street ? 0.5 : 0.85, [0.18, 0.26]);
       windowRow(
         s,
         { dir: f.dir, plane: right ? x1 : x0 },
         z0,
-        z1,
+        z1 - cut,
         0.42,
         st,
         rnd,
@@ -974,26 +1046,57 @@ function townhouseOf(
           );
         }
       }
-    } else if (dormers) {
-      const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
-      for (let i = 0; i < n; i++) {
-        const u = n === 1 ? (ox0 + ox1) / 2 : ox0 + ((ox1 - ox0) * (i + 0.5)) / n;
-        dormerPart(
-          s,
-          { dir: 'z+', plane: mansard ? oz1 : oz1 - 0.1 },
-          u,
-          sh.top + (mansard ? 0.035 : 0.02),
-          mansard ? 0.2 : 0.3,
-          L.upperColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
+    } else {
+      if (gabled)
+        homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
+      if (dormers) {
+        const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const u = n === 1 ? (ux0 + ux1) / 2 : ux0 + ((ux1 - ux0) * (i + 0.5)) / n;
+          // A gable takes the place of the dormer it stands in front of.
+          if (gabled && Math.abs(u - gableU) < gw / 2 + 0.34) continue;
+          slopeDormer(s, sh, C, L, u, L.upperColor, rnd, anchors.lights!);
+        }
       }
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
+    if (turreted) {
+      const x = clamp(
+        turretRight ? x1 - 0.1 : x0 + 0.1,
+        TR + TURRET_BRIM + 0.02,
+        w - TR - TURRET_BRIM - 0.02,
+      );
+      const z = Math.min(z1 - 0.1, d - TR - TURRET_BRIM - 0.02);
+      const masonry = L.wall === 'stone' || L.wall === 'brick';
+      const y1 = sh.top + 0.3;
+      turret(s, {
+        x,
+        z,
+        r: TR,
+        y1,
+        peak: y1 + 0.86,
+        wall: masonry ? L.wall : 'plaster',
+        wallColor: masonry ? L.wallColor : L.upperColor,
+        stone: L.style.stone,
+        trim: L.trim,
+        frame: L.frame,
+        roofMaterial: sh.roof.material === 'thatch' ? 'tile' : sh.roof.material,
+        roofColor:
+          sh.roof.material === 'thatch'
+            ? vary(palette.roofTerracotta, rnd, 0.5)
+            : mixHex(sh.roof.color, 0x5f6f86, 0.12),
+        windows: [
+          { y: 0.62, dir: turretRight ? 'x+' : 'x-' },
+          { y: 0.98 + rise, dir: 'z+' },
+          { y: y1 - 0.24, dir: turretRight ? 'x+' : 'x-' },
+          { y: y1 - 0.24, dir: 'z+' },
+        ],
+        rnd,
+        lights: anchors.lights!,
+      });
+    }
     anchors.lights!.push(wallLantern(s, facePoint(front, doorU + 0.26, 0.68, clad), [0, 0, 1]));
-    if (L.ivy) ivyPart(s, front, x0 - 0.02, x0 + 0.32, 1.3, rnd);
+    if (L.ivy && !(turreted && !turretRight)) ivyPart(s, front, x0 - 0.02, x0 + 0.32, 1.3, rnd);
     // A house plaque, a boot scraper and pots on the step.
     faceBox(s, front, doorU - 0.32, 0.55, clad, doorU - 0.22, 0.62, clad + 0.012, palette.white);
     flowerPot(s, doorU - 0.24, 0, z1 + 0.12, rnd);
@@ -1170,6 +1273,10 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   );
   const wide = w >= 3;
   const along = wide || formal;
+  const C = characterOf(opts);
+  const gw = 0.8;
+  const gableU =
+    along && !formal && L.roofShape !== 'mansard' ? gablePlace(C, x0, x1, gw, doorU, !!L.custom.sign) : null;
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -1201,8 +1308,8 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       shape: along ? L.roofShape : L.roofShape === 'hip' ? 'gable' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'tile' : L.roofMaterial,
       color: L.roofMaterial === 'thatch' ? vary(palette.roofTerracotta, rnd, 0.5) : L.roofColor,
-      rise: wide ? 0.78 : formal ? 0.7 : 0.88,
-      overhang: 0.14,
+      rise: (wide ? 0.78 : formal ? 0.7 : 0.88) * C.pitch,
+      overhang: gableU !== null ? (L.upper === 'timber' ? 0.04 : 0.09) : 0.14,
       ridgeAlongX: along,
     },
     rnd,
@@ -1407,20 +1514,14 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       for (let i = 1; i < floors; i++)
         upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.24]);
     if (along) {
+      const gabled = gableU !== null && gableFits(sh, d);
+      if (gabled)
+        homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
       if (dormers)
-        for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2])
-          dormerPart(
-            s,
-            { dir: 'z+', plane: sh.roof.shape === 'mansard' ? oz1 : oz1 - 0.1 },
-            u,
-            sh.top + (sh.roof.shape === 'mansard' ? 0.035 : 0.02),
-            sh.roof.shape === 'mansard' ? 0.2 : 0.28,
-            L.upperColor,
-            sh.roof.color,
-            L.trim,
-            rnd,
-            anchors.lights,
-          );
+        for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2]) {
+          if (gabled && Math.abs(u - gableU) < gw / 2 + 0.34) continue;
+          slopeDormer(s, sh, C, L, u, L.upperColor, rnd, anchors.lights!);
+        }
     } else if (N > 1) {
       windowPart(
         s,
@@ -1435,6 +1536,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         0.01,
       );
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
     // Wares out front: a display bench with the shop's goods, pots by the door.
     const goodsAt = doorU > (sf0 + sf1) / 2 ? sf0 + 0.28 : sf1 - 0.28;
     const ware = ['apples', 'bread', 'cheese', 'herbs', 'yarn', 'tools'].includes(trade) ? trade : '';
@@ -1579,7 +1681,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
       shape: L.roofShape === 'hip' ? 'halfHip' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
       color: L.roofMaterial === 'thatch' ? vary(0xa58a72, rnd, 0.5) : L.roofColor,
-      rise: 0.62,
+      rise: 0.66 * characterOf(opts).pitch,
       overhang: 0.16,
       ridgeAlongX: false,
     },
