@@ -38,13 +38,14 @@ import { findById } from '../state/entities';
 import { townReachesDoor } from '../state/reach';
 import { placeState } from '../state/evenings';
 import { rankAtLeast } from '../state/village';
-import { coverageAt, familyIndex, jobsOf, methodOf } from '../state/zones';
+import { atLevel, coverageAt, familyIndex, jobsOf, methodOf } from '../state/zones';
 import { isStandard } from '../state/hamlet';
 import { carrierCovers, passClosed } from '../systems/carrier/api';
 import { nearestOutletWithFood, outletFood } from '../systems/economy/outlets';
 import { doorTile } from '../systems/movement/api';
 import { dayIndex, hourOf, isBuildTime } from '../systems/economy/time';
 import { LEVEL_DOWN_DAYS } from '../systems/levels';
+import { isResting } from '../systems/levels/resting';
 import { servedToday, specializedDay } from '../systems/levels/specialized';
 import { currentPlan, isFestivalDay } from '../systems/festivals/api';
 import { gapAchievable } from '../systems/gaps/achievable';
@@ -56,6 +57,7 @@ import { placeIndex } from '../systems/places/index';
 import { seasonNow } from '../systems/seasons/api';
 import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
 import { available } from '../systems/logistics/tasks';
+import { yieldPermille } from '../systems/production/modifiers';
 import { allowedWork } from '../systems/production/status';
 import { STEAM_MILL } from '../systems/steam/api';
 import { stepAsk } from '../systems/stories/predicates';
@@ -187,6 +189,12 @@ export type HealthKind =
    */
   | 'hands-spiral'
   /**
+   * A workplace whose hands have worked for days and made nothing, with no status to say why (no raw
+   * good, a full store, woods felled, fields fallow): the town sees a crew at work and never a crate. A
+   * Lodge planted saplings for whole seasons with fifty grown trees in reach, and nothing told it.
+   */
+  | 'works-in-vain'
+  /**
    * Meals: households that went without breakfast on two mornings running (a member's food
    * need under MEAL_MISSED_BELOW at the 08:00 look) while an outlet with food stood in reach of their
    * door (`nearestOutletWithFood`): the town has the food and the household does not eat it (a purse
@@ -238,6 +246,16 @@ export const MEAL_MISSED_BELOW = 60;
 export const SPIRAL_SITES = 3;
 /** A food workplace in this state can use no hands (the jobs pass's own STUCK bits). */
 const SPIRAL_STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
+/** Work a crew may put in and have nothing to show for it (five working days of nine hours). */
+export const VAIN_TICKS = 45 * TICKS_PER_HOUR;
+/** The status bits that tell the town why a workplace makes nothing. */
+const VAIN_SAYS =
+  BuildingStatus.noTrees |
+  BuildingStatus.noFields |
+  BuildingStatus.missingInput |
+  BuildingStatus.outputFull |
+  BuildingStatus.fallow |
+  BuildingStatus.resting;
 /** Carrier visits a site's Materials may miss (a full cart) before site-unsupplied flags it. */
 export const CARRIER_VISITS_WAITED = 2;
 /** A season (6 days). */
@@ -437,6 +455,8 @@ export class HealthWatch {
   private readonly shortSince = new Map<number, number>();
   /** `site:good` → tick a site was first seen waiting on a good with none in town stock. */
   private readonly siteWaitSince = new Map<string, number>();
+  /** Workplace id → [ticks its hands have been at work since it last made something, the last look's tick]. */
+  private readonly vain = new Map<number, [number, number]>();
   /** Demand bar → tick it was first seen lit with no empty lot offered. */
   private readonly demandSince = new Map<number, number>();
   /** Demand bar → tick it was first seen promising a start (lotWaiting) with no site of its kind going up. */
@@ -593,6 +613,7 @@ export class HealthWatch {
         });
     }
     this.checkSupply(state, sites, out);
+    this.checkWorksInVain(state, out);
     this.checkPlayability(state, out);
     this.checkEvenings(state, out);
     this.town.check(state, out);
@@ -697,6 +718,40 @@ export class HealthWatch {
       });
     }
     for (const id of [...this.shortSince.keys()]) if (!live.has(id)) this.shortSince.delete(id);
+  }
+
+  /**
+   * works-in-vain: hands at work for VAIN_TICKS at a building that made nothing all the while and says
+   * nothing of why. One whose status explains it, one out of season and a farm (its fields take their
+   * time) are left alone.
+   */
+  private checkWorksInVain(state: WorldState, out: HealthIssue[]): void {
+    const now = state.tick;
+    const live = new Set<number>();
+    for (const b of state.buildings) {
+      const rt = b.rt;
+      const def = content.buildingById.get(b.def);
+      const method = methodOf(b);
+      if (b.stage !== 'built' || !rt || !def || !method) continue;
+      if (method.outputs.length === 0 || method.kind === 'farm') continue;
+      live.add(b.id);
+      const was = this.vain.get(b.id);
+      const says = rt.paused || isResting(b) || (rt.status & VAIN_SAYS) !== 0;
+      if (!was || says || rt.producedToday.some((n) => n > 0)) {
+        this.vain.set(b.id, [0, now]);
+        continue;
+      }
+      const atWork = rt.present > 0 && yieldPermille(state, b, def, method) > 0;
+      const worked = was[0] + (atWork ? Math.min(Math.max(0, now - was[1]), TICKS_PER_HOUR) : 0);
+      this.vain.set(b.id, [worked, now]);
+      if (worked < VAIN_TICKS) continue;
+      out.push({
+        kind: 'works-in-vain',
+        id: b.id,
+        text: `${b.trade ?? b.def} #${b.id} has had hands at work for five days, made nothing, and says nothing of why`,
+      });
+    }
+    for (const id of [...this.vain.keys()]) if (!live.has(id)) this.vain.delete(id);
   }
 
   /** demand-unanswered: a bar lit three days running and no empty lot of its zone offered. */
@@ -1404,12 +1459,14 @@ function ruleBroken(state: WorldState, b: Building, def: BuildingDef, rule: Plac
     // saplings in its range): only a wood with too few trees of any age is broken.
     // And a wood the town has grown into is planted back by its Lodge (production/forestry,
     // woodsThin): it is broken only when too few trees could ever stand there again.
+    // Its woods are the ground it plants and fells, which grows with its level.
     const reader = worldIndex(state).reader;
+    const within = atLevel(b, 'reach', rule.within);
     let n = 0;
     let mature = 0;
     let room = 0;
-    for (let z = b.z - rule.within; z < b.z + d + rule.within; z++)
-      for (let x = b.x - rule.within; x < b.x + w + rule.within; x++) {
+    for (let z = b.z - within; z < b.z + d + within; z++)
+      for (let x = b.x - within; x < b.x + w + within; x++) {
         if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
         const v = state.map.tree[z * MAP_SIZE + x]!;
         if (!v) {
@@ -1420,7 +1477,7 @@ function ruleBroken(state: WorldState, b: Building, def: BuildingDef, rule: Plac
         if (treeStage(v) >= TREE_MATURE) mature++;
       }
     return n + room < rule.trees
-      ? `${rule.trees} trees within ${rule.within} tiles, young or grown, and no room to plant them (${n} left, ${mature} grown)`
+      ? `${rule.trees} trees within ${within} tiles, young or grown, and no room to plant them (${n} left, ${mature} grown)`
       : null;
   }
   if (rule.kind === 'openGround') {

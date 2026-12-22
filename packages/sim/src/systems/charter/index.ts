@@ -1,8 +1,8 @@
 // The Charter board (docs/spec/15-progression.md, Ranks and Charters). Hourly at offset 160 each
 // goal's measure is counted, the claim opens when every goal is met (the County's letter), and
-// charter.updated goes out when anything moved. charter.claim grants the rank and the rank-up
-// moment (celebrateRank). A Charter with a trial keeps the next one off the board until the trial
-// seals it; then the next goes up (openSealedCharter).
+// charter.updated goes out when anything moved. On the Town's Charter (`keeps`) a goal once met stays
+// met. charter.claim grants the rank and the rank-up moment (celebrateRank). A Charter with a trial
+// keeps the next one off the board until the trial seals it; then the next goes up (openSealedCharter).
 import { charterPosted, content, lifePhrases } from '@qoti/content';
 import { ResidentFlags, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../constants';
 import type { System, TickCtx, WorldState } from '../../contracts';
@@ -38,10 +38,14 @@ export function refreshCharter(state: WorldState, ctx: TickCtx | null): void {
   if (!def) return;
   let changed = c.progress.length !== def.goals.length;
   let ready = true;
+  // Goals already ticked off, on a Charter that keeps them: the saved progress stands at the target or over.
+  const ticked = (i: number): boolean =>
+    !!def.keeps && c.progress.length === def.goals.length && c.progress[i]! >= def.goals[i]!.target;
   const progress = def.goals.map((g, i) => {
     // A goal that asks for flavors counts nothing until that many Food flavors are on offer.
     const bare = g.measure.flavors !== undefined && flavorsOnOffer(state, 0) < g.measure.flavors;
-    const v = bare ? 0 : countOf(state, g.measure.what, g.measure.ref);
+    const now = bare ? 0 : countOf(state, g.measure.what, g.measure.ref);
+    const v = ticked(i) ? Math.max(now, g.target) : now;
     if (v !== c.progress[i]) changed = true;
     if (v < g.target) ready = false;
     return v;

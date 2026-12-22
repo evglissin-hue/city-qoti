@@ -149,7 +149,7 @@ export const printingPress: InnovationDef = {
 export const steamEngine: InnovationDef = {
   id: 'steam-engine',
   name: 'Steam Engine',
-  blurb: 'A kettle that has been given ideas above its station, and a mill that is glad of the help.',
+  blurb: 'A kettle with ideas above its station. It wants a windmill or a sawmill to try them on.',
   condition: {
     all: [
       { code: 'eraAtLeast', ref: 'steam' },

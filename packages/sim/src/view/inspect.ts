@@ -15,7 +15,7 @@ import type {
   WorldState,
 } from '../contracts';
 import { findById } from '../state/entities';
-import { methodOf } from '../state/zones';
+import { atLevel, methodOf } from '../state/zones';
 import { seasonAt } from '../state/seasons';
 import { townReachesDoor } from '../state/reach';
 import { passClosed } from '../systems/carrier/api';
@@ -23,6 +23,7 @@ import { isBuildTime } from '../systems/economy/time';
 import { ARRIVAL_THRESHOLD } from '../systems/residents/lifecycle';
 import { larderWelcomes } from '../systems/seasons/api';
 import { meetsRequires } from '../systems/innovations/api';
+import { woodsThin } from '../systems/production/forestry';
 import { allowedWork } from '../systems/production/status';
 import { kitchenGardenMissing } from '../systems/hearth/patterns/detectors/kitchenGarden';
 import { patternProgress } from '../systems/hearth/patterns/progress';
@@ -148,7 +149,10 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
     );
   }
   if (has(BuildingStatus.outputFull)) out.push('Output is piling up, waiting for a porter');
-  if (has(BuildingStatus.noTrees)) out.push(`No mature trees within ${method?.range ?? 8} tiles`);
+  if (has(BuildingStatus.noTrees))
+    out.push(`No mature trees within ${atLevel(b, 'reach', method?.range ?? 8)} tiles`);
+  if (b.stage === 'built' && def && method?.kind === 'fell' && woodsThin(state, b, def))
+    out.push('Planting its woods back before it fells any more');
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');
   if (has(BuildingStatus.fallow)) {
     out.push(

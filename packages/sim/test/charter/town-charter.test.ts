@@ -5,7 +5,7 @@
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../src/contracts';
-import { boardWaiting, charter } from '../../src/systems/charter';
+import { boardWaiting, charter, refreshCharter } from '../../src/systems/charter';
 import { stepTrial } from '../../src/systems/trials';
 import { createTickCtx } from '../../src/turn';
 import { charterView } from '../../src/view/village';
@@ -107,14 +107,40 @@ describe('the claim', () => {
 
   it.each(TOWN_GOALS)('stays shut with %s short', (goal) => {
     const { state } = sealedVillage();
-    openTown(state);
+    // Short from the start: a goal the town already meets is ticked off as the board goes up.
     meetTownGoals(state, goal);
+    openTown(state);
     const short = charterView(state)
       .goals.filter((g) => !g.done)
       .map((g) => g.id);
     expect(short).toEqual([goal]);
     expect(state.charter.ready).toBe(false);
     expect(rejection(run(state, { t: 'charter.claim' }))).toBe('NOT_READY');
+  });
+
+  it('keeps a goal once met, so the last one opens the claim whatever the others have slid to', () => {
+    const { state } = sealedVillage();
+    openTown(state);
+    meetTownGoals(state, 'residents');
+    const goal = (id: string) => charterView(state).goals.find((g) => g.id === id)!;
+    expect(goal('craftsfolk').done).toBe(true);
+    // A hard winter: no Craftsfolk left, and the last goal is met in the same hour.
+    meetTownGoals(state, 'craftsfolk');
+    expect(state.residents.some((r) => r.tier === 'craftsfolk')).toBe(false);
+    expect(goal('craftsfolk')).toMatchObject({ done: true, value: goal('craftsfolk').target });
+    expect(state.charter.ready).toBe(true);
+    expect(rejection(run(state, { t: 'charter.claim' }))).toBeUndefined();
+  });
+
+  it('asks a Village for every goal in the same hour, as it always has', () => {
+    const { state } = villageFixture();
+    const def = content.charterById.get('village')!;
+    state.charter.charter = 'village';
+    state.charter.progress = def.goals.map((g) => g.target);
+    state.residents.length = 5;
+    refreshCharter(state, null);
+    expect(state.charter.progress[def.goals.findIndex((g) => g.id === 'residents')]).toBe(5);
+    expect(state.charter.ready).toBe(false);
   });
 
   it('the County writes once when the last goal is met', () => {

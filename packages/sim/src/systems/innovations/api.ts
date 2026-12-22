@@ -4,7 +4,7 @@ import type { TickCtx, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
 import { hasInnovation, rankAtLeast } from '../../state/village';
 import { innovationView } from '../../view/village';
-import { eraOpen } from '../era/api';
+import { eraAtLeast, eraOpen } from '../era/api';
 
 /**
  * True when a def's `requires` (a rank, an innovation, buildings standing) is met. Sandbox valleys have everything.
@@ -27,6 +27,20 @@ export function meetsRequires(
   // Renown (the River Dock waits for renown 1).
   if (req.renown && state.renown.level < req.renown) return false;
   return hasBuilt(state, req.built);
+}
+
+/**
+ * True while an innovation still counts the brick the town fires (the Steam Engine, from the day the era
+ * turns until it is learned).
+ */
+export function brickTeaches(state: WorldState): boolean {
+  if (!eraAtLeast(state, 'steam')) return false;
+  for (const s of state.innovations) {
+    if (s.unlockedTick >= 0) continue;
+    const def = content.innovationById.get(s.id);
+    if (def?.measure === 'brickSinceEra' && rankAtLeast(state, def.rank)) return true;
+  }
+  return false;
 }
 
 /**

@@ -15,7 +15,7 @@ import { overdraftLimit, isLean } from '../loans/credit';
 import { marketOpen } from '../market/api';
 import { balanceStock, familyCover, familyUses } from '../market/balances';
 import { book } from './api';
-import { pay } from './money';
+import { shareOut } from './money';
 import { economyDial, upkeepPennies } from './dial';
 import { emitChangedBuildings, emitMoney, emitReports } from './emit';
 import { dayIndex, tickOfDay } from './time';
@@ -99,22 +99,7 @@ function payUpkeep(state: WorldState, upkeep: number): void {
     book(state, 'upkeep', upkeep);
     return;
   }
-  const share = Math.floor(upkeep / n);
-  let rest = upkeep - share * n;
-  for (const h of state.households) {
-    const extra = rest > 0 ? 1 : 0;
-    rest -= extra;
-    pay(state, 'treasury', { household: h.id }, share + extra, 'upkeep');
-    // The income tax is taken on it as on wages (the comment above always said so; it never
-    // was, and a Village at the levers' limits lost on the upkeep it paid out).
-    pay(
-      state,
-      { household: h.id },
-      'treasury',
-      Math.floor(((share + extra) * state.levers.taxRate) / 100),
-      'taxes',
-    );
-  }
+  shareOut(state, 'treasury', upkeep, 'upkeep');
 }
 
 export function income(p: LedgerPeriod): number {
