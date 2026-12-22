@@ -1,6 +1,6 @@
 // Placeholder decor: small colored primitives. Centered on the origin; linear pieces run along +x
 // and span one tile (-0.5 to 0.5).
-import { leafSpray } from './parts';
+import { flowerDrifts, flowerSpire, POSIES, posyOf } from './blooms';
 import { softCrownInto, type ClumpSpec } from '../crown';
 import { brushDabs, dabTint, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
@@ -66,7 +66,7 @@ export function fruitTree(
     base = mixHex(leaf, 0xe9b3c4, 0.7);
     top = mixHex(0xf7efea, 0xf0c4d0, 0.3);
     // The shade side stays blossom: a deeper rose, not a grey mauve (spring's best moment).
-    deep = mixHex(base, 0xb0466e, 0.75);
+    deep = mixHex(base, 0xc4588a, 0.68);
   }
   const bare = thin <= 0;
   let shellPts: V3[] = [];
@@ -331,76 +331,117 @@ export const fence: Kit = {
 /** How many looks a flower bed has (`params.variant`; the client picks one from the bed's place). */
 export const FLOWER_BED_VARIANTS = 3;
 
-const BED_COLORS: readonly (readonly number[])[] = [
-  [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom],
-  [palette.flowerA, palette.blossom, palette.flowerC],
-  [palette.flowerB, palette.flowerD, palette.blossom],
-];
-
 function bedVariant(v: unknown): number {
   return typeof v === 'number' ? Math.max(0, Math.min(FLOWER_BED_VARIANTS - 1, Math.floor(v))) : 0;
 }
 
-/** Where the bed's twelve blooms stand: a grid (0), a ring round a heart (1), staggered rows (2). */
-function bedSpots(variant: number, rnd: () => number): [number, number][] {
-  const out: [number, number][] = [];
-  if (variant === 1) {
-    out.push([0, 0], [0.05, -0.03], [-0.05, 0.035]);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + 0.3;
-      out.push([Math.cos(a) * 0.15 + (rnd() - 0.5) * 0.02, Math.sin(a) * 0.1 + (rnd() - 0.5) * 0.02]);
-    }
-  } else if (variant === 2) {
-    [4, 5, 3].forEach((n, r) => {
-      for (let k = 0; k < n; k++) {
-        const x = -0.16 + (k + (r === 1 ? 0 : 0.5)) * (0.32 / (n - 1 + (r === 1 ? 0 : 1)));
-        out.push([x + (rnd() - 0.5) * 0.03, -0.1 + r * 0.1 + (rnd() - 0.5) * 0.03]);
-      }
-    });
-  } else {
-    for (let i = 0; i < 12; i++)
-      out.push([
-        -0.15 + (i % 4) * 0.1 + (rnd() - 0.5) * 0.04,
-        -0.09 + Math.floor(i / 4) * 0.09 + (rnd() - 0.5) * 0.03,
-      ]);
+/**
+ * How each look of the bed is planted, as [x, z, radius, height, which color of its posy]: a drift
+ * across it from tall to low (0), a ring round a standing heart (1), two staggered rows (2).
+ */
+const BED_PLANS: readonly (readonly (readonly [number, number, number, number, number])[])[] = [
+  [
+    [-0.13, 0.05, 0.09, 0.17, 0],
+    [0.03, 0.06, 0.09, 0.2, 2],
+    [0.15, 0.02, 0.075, 0.14, 1],
+    [-0.08, -0.08, 0.075, 0.11, 1],
+    [0.07, -0.08, 0.08, 0.1, 3],
+  ],
+  [
+    [0, 0, 0.09, 0.21, 0],
+    [-0.15, 0.02, 0.07, 0.11, 1],
+    [0.15, -0.02, 0.07, 0.11, 1],
+    [-0.06, -0.1, 0.07, 0.1, 2],
+    [0.07, 0.1, 0.07, 0.11, 2],
+  ],
+  [
+    [-0.14, 0.06, 0.08, 0.16, 0],
+    [0.01, 0.08, 0.075, 0.17, 1],
+    [0.14, 0.06, 0.08, 0.16, 0],
+    [-0.07, -0.08, 0.075, 0.1, 2],
+    [0.08, -0.08, 0.075, 0.1, 3],
+  ],
+];
+/** The posy each look is planted in: cottage pinks, cool blues, hot reds. */
+const BED_POSY = [0, 2, 3] as const;
+
+/**
+ * A ring of field stones set on edge round a bed (an oval squared off a little), each its own size and
+ * shade, with the soil inside.
+ */
+function stoneRing(s: ShapeBuilder, rx: number, rz: number, h: number, seed: number): void {
+  const rnd = seeded(seed * 61 + 5);
+  const n = 13;
+  const square = (c: number): number => Math.sign(c) * Math.pow(Math.abs(c), 0.72);
+  const at = (i: number, k: number, y: number): V3 => {
+    const a = (i / n) * Math.PI * 2 + 0.2;
+    return [square(Math.cos(a)) * rx * k, y, square(Math.sin(a)) * rz * k];
+  };
+  s.surface(SURFACE.stone);
+  for (let i = 0; i < n; i++) {
+    const top = h * (0.8 + 0.45 * rnd());
+    const out = 0.97 + 0.06 * rnd();
+    const hex = vary(palette.stone, rnd, 1.8);
+    const mid = ((i + 0.5) / n) * Math.PI * 2 + 0.2;
+    const [j0, j1] = [i + 0.05, i + 0.95];
+    s.quad(at(j0, out, 0), at(j1, out, 0), at(j1, out * 0.985, top), at(j0, out * 0.985, top), hex, [
+      Math.cos(mid),
+      0.2,
+      Math.sin(mid),
+    ]);
+    s.quad(
+      at(j0, out * 0.985, top),
+      at(j1, out * 0.985, top),
+      at(j1, out * 0.8, top * 0.92),
+      at(j0, out * 0.8, top * 0.92),
+      mixHex(hex, 0xffffff, 0.08),
+      [0, 1, 0],
+    );
   }
-  return out;
+  s.surface(SURFACE.dirt);
+  const heart: V3 = [0, h * 0.85, 0];
+  for (let i = 0; i < n; i++)
+    s.tri(heart, at(i, 0.84, h * 0.7), at(i + 1, 0.84, h * 0.7), palette.soil, [0, 1, 0]);
+  s.surface(SURFACE.plain);
 }
 
 export const flowerBed: Kit = {
   id: 'flower-bed',
   kind: 'decor',
   build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 3);
+    const seed = opts?.seed ?? 3;
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // `params.variant` (0 to 2) picks the bloom layout and the color set, so a row of beds is
-    // not one bed stamped; the stone edge and the mound stay the same (it is the formal piece).
+    // `params.variant` (0 to 2) picks how it is planted and in which colors, so a row of beds is
+    // not one bed stamped; the ring of stones stays the same (it is the formal piece).
     const variant = bedVariant(opts?.params?.variant);
-    const blooms = BED_COLORS[variant]!;
-    // A stone edging around a mounded bed of soil with mixed blooms on leafy clumps.
-    // Stone edging, dirt soil, leafy clumps and blooms; the far level is the edging and two
-    // lumps (green, then a blossom-tinted cap).
-    s.surface(SURFACE.stone);
-    s.rbox(-0.23, 0, -0.17, 0.23, 0.045, 0.17, vary(palette.stone, rnd), 0.02);
-    s.surface(SURFACE.dirt);
+    const posy = POSIES[BED_POSY[variant]!]!;
     s.levels(
-      () => s.blob(0, 0.045, 0, 0.2, 0.04, 0.14, palette.soil, 1),
+      () => stoneRing(s, 0.23, 0.17, 0.04, seed),
       () => {
-        s.surface(SURFACE.leaf);
-        s.blob(0, 0.045, 0, 0.2, 0.1, 0.14, palette.leaf, 0);
-        s.surface(SURFACE.flowers);
-        s.blob(0, 0.08, 0, 0.15, 0.065, 0.1, mixHex(palette.leaf, blooms[1]!, 0.45), 0);
+        s.surface(SURFACE.stone);
+        s.box(-0.22, 0, -0.16, 0.22, 0.04, 0.16, palette.stone);
+        s.surface(SURFACE.plain);
+        // The spires, as one slip of their color.
+        if (variant !== 2) {
+          const [x, z] = BED_PLANS[variant]![variant === 1 ? 0 : 1]!;
+          const top = mixHex(posy[3]!, palette.leaf, 0.25);
+          s.tri([x - 0.05, 0.1, z], [x + 0.06, 0.1, z], [x - 0.01, 0.36, z], top, [0, 0.3, 1]);
+          s.tri([x - 0.05, 0.1, z], [x + 0.06, 0.1, z], [x - 0.01, 0.36, z], top, [0, 0.3, -1]);
+        }
       },
     );
-    for (const [x, z] of bedSpots(variant, rnd)) {
-      const y = 0.06 + 0.03 * (1 - Math.abs(x) / 0.2);
-      s.surface(SURFACE.leaf);
-      s.blob(x, y, z, 0.04, 0.03, 0.04, vary(palette.leaf, rnd), 0);
-      const c = blooms[Math.floor(rnd() * blooms.length)]!;
-      s.surface(SURFACE.flowers);
-      s.blob(x + (rnd() - 0.5) * 0.02, y + 0.035, z, 0.028, 0.022, 0.028, c, 0);
+    const plan = BED_PLANS[variant]!;
+    flowerDrifts(
+      s,
+      plan.map(([x, z, r, h, k]) => ({ x, z, r: r * 1.24, h: h - 0.02, hex: posy[k % posy.length]! })),
+      seed + variant * 11,
+      { y: 0.025, leaves: 19, petals: 18, blooms: 1 },
+    );
+    if (variant !== 2) {
+      const [x, z] = plan[variant === 1 ? 0 : 1]!;
+      flowerSpire(s, x - 0.02, 0.05, z + 0.02, 0.32, posy[3]!, seed, false);
+      flowerSpire(s, x + 0.05, 0.05, z - 0.01, 0.27, posy[variant === 1 ? 1 : 0]!, seed + 3, false);
     }
-    s.surface(SURFACE.plain);
     return s.build();
   },
 };
@@ -411,28 +452,46 @@ export const hedge: Kit = {
     const rnd = seeded(opts?.seed ?? 10);
     const leaf = vary(palette.oakLeaf, rnd, 0.6);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A clipped hedge with softly chamfered edges and a row of lumps along the top. Near, a
-    // deeper box under a clipped shell of dabs, shading from below its spine so the top catches
-    // the sky; far, as before.
+    // A clipped hedge, soft at its corners and never quite level: near, a deep heart under a coat of
+    // leaves laid over a row of rounds, shading from below its spine so the top catches the sky, with a
+    // scatter of small white blossom; far, a box and a row of lumps.
     const tops = [0, 1, 2, 3].map(() => vary(leaf, rnd, 1.2));
     s.levels(
       () => {
-        s.rbox(-0.49, 0, -0.1, 0.49, 0.25, 0.1, mixHex(leaf, CORE_SHADE, 0.2), 0.05);
-        const blobs: DabBlob[] = tops.map((c, i) => ({
-          center: [-0.375 + i * 0.25, 0.15, 0],
-          radii: [0.17, 0.14, 0.13],
-          normalFrom: [-0.375 + i * 0.25, -0.1, 0],
-          color: c,
-        }));
+        s.surface(SURFACE.leaf);
+        s.rbox(-0.47, 0, -0.07, 0.47, 0.2, 0.07, mixHex(leaf, CORE_SHADE, 0.45), 0.04);
+        const roll = seeded((opts?.seed ?? 10) * 31 + 3);
+        const blobs: DabBlob[] = Array.from({ length: 6 }, (_, i) => {
+          const x = -0.41 + i * 0.164;
+          return {
+            center: [x, 0.125 + (roll() - 0.5) * 0.02, (roll() - 0.5) * 0.012] as V3,
+            radii: [0.115, 0.135 + roll() * 0.012, 0.108] as V3,
+            normalFrom: [x, -0.1, 0] as V3,
+            color: tops[Math.min(3, Math.floor((i * 4) / 6))]!,
+          };
+        });
         brushDabs(s, blobs, {
-          count: 84,
-          size: 0.105,
-          tintSpread: 0.25,
-          skyLighten: 0.55,
+          count: 168,
+          size: 0.078,
+          tintSpread: 0.3,
+          skyLighten: 0.6,
           gaps: 0,
           thin: 1,
           seed: (opts?.seed ?? 10) * 3 + 7,
         });
+        s.surface(SURFACE.flowers);
+        for (let i = 0; i < 5; i++) {
+          const side = roll() < 0.5 ? -1 : 1;
+          s.bloom(
+            -0.4 + 0.8 * roll(),
+            0.2 + 0.05 * roll(),
+            side * (0.05 + 0.05 * roll()),
+            0.02,
+            0.014,
+            0xf6efe2,
+          );
+        }
+        s.surface(SURFACE.plain);
       },
       () => {
         s.rbox(-0.5, 0, -0.11, 0.5, 0.26, 0.11, leaf, 0.05);
@@ -533,25 +592,24 @@ export const planter: Kit = {
     );
     s.surface(SURFACE.leaf);
     s.levels(
-      () => s.blob(0, 0.16, 0, 0.1, 0.07, 0.1, mound, 1, rnd, 0.1),
+      () => s.blob(0, 0.145, 0, 0.09, 0.05, 0.09, mixHex(mound, CORE_SHADE, 0.3), 0),
       () => s.blob(0, 0.16, 0, 0.1, 0.07, 0.1, mound, 0),
     );
-    leafSpray(s, 0, 0.16, 0, 0.1, 0.07, mound, 7);
-    const blooms = [palette.flowerA, palette.flowerB, palette.flowerD];
-    s.surface(SURFACE.flowers);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + rnd();
-      s.blob(
-        Math.cos(a) * 0.06,
-        0.2 + rnd() * 0.02,
-        Math.sin(a) * 0.06,
-        0.025,
-        0.02,
-        0.025,
-        blooms[i % 3]!,
-        0,
-      );
-    }
+    // One posy to a pot, massed over the leaves.
+    const posy = posyOf(opts?.seed ?? 8);
+    flowerDrifts(
+      s,
+      [
+        { x: -0.035, z: 0.025, r: 0.078, h: 0.12, hex: posy[0]! },
+        { x: 0.045, z: -0.025, r: 0.07, h: 0.1, hex: posy[1]! },
+      ],
+      opts?.seed ?? 8,
+      { y: 0.115, leaves: 24, petals: 20, blooms: 2, leaf: mound, far: false },
+    );
+    s.levels(
+      () => undefined,
+      () => s.blob(0, 0.2, 0, 0.085, 0.05, 0.085, posy[0]!, 0),
+    );
     s.surface(SURFACE.plain);
     return s.build();
   },

@@ -9,6 +9,7 @@ import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
 import { seamGlow, shutterGlow, spotHash } from '../homeCodes';
 import { SURFACE } from '../surface';
+import { flowerDrifts } from './blooms';
 import { bindEra, eraSet, eraWall, eraWindow } from './era';
 
 import type { KitBuildOptions } from './types';
@@ -864,19 +865,30 @@ function windowNear(
     s.surface(SURFACE.timber);
     const by = bot - fw - 0.04;
     faceBox(s, f, u - w / 2 - 0.02, by - 0.07, o + 0.02, u + w / 2 + 0.02, by, o + 0.1, palette.wood);
-    s.surface(SURFACE.leaf);
-    const n = 3;
-    for (let i = 0; i < n; i++) {
-      const fu = u - w / 2 + (w * (i + 0.5)) / n;
-      const p = facePoint(f, fu, by + 0.02, o + 0.06);
-      s.blob(p[0], p[1], p[2], 0.045, 0.035, 0.045, vary(palette.leaf, rnd, 0.8), 0);
-      const c = style.flowers[Math.floor(rnd() * style.flowers.length)] ?? palette.flowerA;
-      const q = facePoint(f, fu + (rnd() - 0.5) * 0.03, by + 0.05, o + 0.07);
-      s.surface(SURFACE.plain);
-      const big = style.flowers.length === 1 ? 1.4 : 1;
-      s.blob(q[0], q[1], q[2], 0.028 * big, 0.024 * big, 0.028 * big, c, 0);
-      s.surface(SURFACE.leaf);
-    }
+    // What grows in it: two drifts, or one color where the player chose it, spilling over the front.
+    const roll = spotHash(u * 3.1, y * 5.3, f.plane);
+    const pick = (k: number): number =>
+      style.flowers.length
+        ? style.flowers[Math.floor((roll * 7.13 + k * 0.37) * style.flowers.length) % style.flowers.length]!
+        : palette.flowerA;
+    const n = Math.max(2, Math.round(w / 0.1));
+    const drifts = Array.from({ length: n }, (_, i) => {
+      const p = facePoint(f, u - w / 2 + (w * (i + 0.5)) / n, 0, o + 0.066);
+      return {
+        x: p[0],
+        z: p[2],
+        r: 0.058,
+        h: 0.085 + 0.02 * ((i + (roll > 0.5 ? 1 : 0)) % 2),
+        hex: pick(i % 2),
+      };
+    });
+    flowerDrifts(s, drifts, Math.floor(roll * 1e5), {
+      y: by - 0.02,
+      leaves: 11,
+      petals: 13,
+      blooms: 1,
+      far: false,
+    });
   }
   s.surface(SURFACE.plain);
 }

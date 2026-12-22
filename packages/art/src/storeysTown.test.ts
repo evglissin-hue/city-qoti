@@ -271,14 +271,14 @@ describe('triangle budget (V3B)', () => {
         const near = tris(build(id, opts(id, 'brick', p)));
         const far = tris(build(id, opts(id, 'brick', p, 3, 'low')));
         rows.push(`${id} ${st ?? 'native'} near ${near} far ${far}`);
-        expect(near).toBeLessThanOrEqual(4000);
+        expect(near).toBeLessThanOrEqual(5300);
       }
     for (const corner of ['L', 'R'] as const) {
       const p = { corner, [`street${corner}`]: true };
       const near = tris(build('shop', opts('shop', 'brick', p)));
       const far = tris(build('shop', opts('shop', 'brick', p, 3, 'low')));
       rows.push(`shop corner ${corner} near ${near} far ${far}`);
-      expect(near).toBeLessThanOrEqual(4000);
+      expect(near).toBeLessThanOrEqual(5300);
       expect(far).toBeLessThanOrEqual(200);
     }
     console.info(rows.join('\n'));

@@ -801,12 +801,16 @@ function blockRidge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, fall: number, hex: 
       s.triN(c0, c1, e1, n, top, top, mid);
       s.triN(c0, e1, e0, n, top, mid, mid);
       s.triN(e0, e1, em, n, mid, mid, tip);
-      // The cut edge, thick enough to throw a line of shade.
+      // The cut edge, thick enough to throw a line of shade (its own soft one: it is straw, not a slot).
+      const cut = lighten(hex, 0.7);
       for (const [p, q, pu, qu, pd, qd] of [
         [e0, em, u0, um, 0.12, 0.2],
         [em, e1, um, u1, 0.2, 0.12],
-      ] as const)
-        s.quad(p, q, at(qu, qd, 0.004), at(pu, pd, 0.004), lighten(hex, 0.66), [side[0], -0.2, side[2]]);
+      ] as const) {
+        const [lp, lq] = [at(pu, pd, 0.004), at(qu, qd, 0.004)];
+        s.triN(p, q, lq, n, cut, cut, cut, [side[0], -0.2, side[2]]);
+        s.triN(p, lq, lp, n, cut, cut, cut, [side[0], -0.2, side[2]]);
+      }
       s.quad(
         at(u0, 0.074, proud + 0.004),
         at(u1, 0.074, proud + 0.004),
