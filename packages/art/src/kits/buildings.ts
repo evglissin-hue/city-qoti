@@ -1342,9 +1342,8 @@ function hall(opts: KitBuildOptions | undefined): Built {
     roofMaterial: material,
     roofColor: vary(roofHex, rnd, 0.6),
     windows: [
-      { y: 0.7, dir: 'x+' },
-      { y: 1.24, dir: 'x+' },
-      { y: 1.74, dir: 'x+' },
+      { y: 0.86, dir: 'x+' },
+      { y: 1.62, dir: 'x+' },
     ],
     rnd,
     lights: anchors.lights!,
@@ -1402,14 +1401,6 @@ function hall(opts: KitBuildOptions | undefined): Built {
       0.5,
       1.8,
       [palette.flowerA, palette.flowerD, palette.flowerC],
-      rnd,
-    );
-    footFlowers(
-      s,
-      { dir: 'x+', plane: cx1 },
-      0.5,
-      1.6,
-      [palette.flowerB, palette.flowerD, palette.flowerA],
       rnd,
     );
   });

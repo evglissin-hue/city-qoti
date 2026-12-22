@@ -797,9 +797,8 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
   s.box(lx - 0.14, deck + 0.14, lz - 0.14, lx + 0.14, deck + 0.34, lz + 0.14, palette.windowDay, 'tb');
   s.glow(0).surface(SURFACE.timber);
   s.nearOnly(() => {
-    for (const px of [-1, 0, 1])
-      for (const pz of [-1, 0, 1]) {
-        if (px === 0 && pz === 0) continue;
+    for (const px of [-1, 1])
+      for (const pz of [-1, 1]) {
         s.box(
           lx + px * 0.145 - 0.014,
           deck + 0.14,
@@ -883,7 +882,6 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
     pennant(s, x1 - 0.02, d - 0.15, 1.35, 0x8f969c, palette.accentRed, rnd);
     for (const u of [doorU - 0.38, doorU + 0.38])
       anchors.lights!.push(wallLantern(s, facePoint(front, u, 0.72, 0.02), [0, 0, 1]));
-    cartWheel(s, x1 + 0.06, 0.18, z0 + 0.4, 0.17, true, palette.darkWood);
   });
   if (c.chimney ?? true)
     anchors.smoke!.push(chimneyPart(s, x0 + 0.3, z0 + 0.35, sh.top - 0.1, sh.ridge + 0.05, palette.brick));
