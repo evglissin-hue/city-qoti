@@ -94,6 +94,7 @@ Each is the I4 master's proposal of 2026-12-21. I4.5 confirms it or rules otherw
 - Whether a camp grows from pressure or only from founding (W9 proposes founding only).
 - Where the barge reaches (Millhaven downriver, Port Amberly by the coast, or both).
 - Whether the golden year moves (it does only if a wave two rule acts before Town rank or on a valley without the setting).
+- Whether a Town's growth should wait for hands. Farms, shops and workshops go on being built while half the jobs stand open, so most run on one hand of three. It is the game's old shape (a Village's too) and wave one left it; more land will show it more.
 - Whether five Town pages take a Treat in the Town Book: Quiet Lane with tea, Bandstand on the Green with cordial, Festival Ground with pies, Allotments with jam, Riverside Steps with cider (content lines; wave one's Ruling 58 says why they waited).
 
 ## Lessons from wave one to keep
@@ -101,4 +102,9 @@ Each is the I4 master's proposal of 2026-12-21. I4.5 confirms it or rules otherw
 - Content-wide figures move every valley: a new charm radius past five raises `CHARM_REACH` and changes every valley's charm from day one (the Lighthouse's radius was held at 5 for it).
 - The Mirror's numbers are up to an in-game hour old; e2e specs read the sim or stop the clock.
 - One host calibration (`tools/measure/hostSpeed.ts`, `held()`) for every wall-clock bound; a cycle never loosens one.
-- Every stand-in a contracts cycle lays carries `// I4 stand-in (<cycle>): ...` and `test/stand-ins.test.ts` counts them down to none at integration.
+- Every stand-in a contracts cycle lays carries a marker naming the cycle that replaces it. Wave one's are gone and `test/stand-ins.test.ts` now holds that none comes back, so wave two's take a marker of their own (`// I4W2 stand-in (<cycle>): ...`) and I4.5 widens the test to count them down.
+- **Tune at the dial players start on.** The sim founds valleys Peaceful; the New Valley card, the lanes test and the Town fixture play at Standard. Wave one's first claim table was read at Peaceful without anyone noticing. `npm run road` takes `ROAD_THREAT` (Standard unless told); read both.
+- **A Town has more jobs than hands, always** (half to two thirds of them filled, on every seed). A building that must run (a wharf, a lock, a coal pit) needs two things decided when it is designed: where its hands rank in `slotPriority` (`systems/residents/jobs.ts`) and where its goods rank among the hauls (`JobClass`, `systems/logistics/index.ts`). Left to the defaults it stands empty or unsupplied, now and then, and no check says so for days (Ruling 60).
+- **What a pattern takes in, it silences.** A building that is a member of a pattern's site is no place of its own. A page about a stretch of town goes in `PLACES.streetPatterns`; one about a building keeps what the building brings through `Place.hosts` (Ruling 59).
+- A detector reads the pass's shared walk of the map (`patterns/shared.ts`: roads, bridge decks, ponds, trees) and never walks it alone: three that did took more than all the others together.
+- Two seats in software on a two-core CI host take minutes to come up: a two-seat spec waits for its joiner with a limit of its own (`era-moment.spec.ts`), not `waitLive`'s two minutes.
