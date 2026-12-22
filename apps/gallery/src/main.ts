@@ -7,6 +7,7 @@ import {
   constructionGeometry,
   createPatternArray,
   isRowKit,
+  rowEaves,
   createResidentMaterial,
   useRigTest,
   kitById,
@@ -58,6 +59,7 @@ import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
+import { buildSteam } from './steam';
 import { buildYards } from './yards';
 
 const q = new URLSearchParams(location.search);
@@ -266,6 +268,8 @@ function buildLineup(): Group {
   // Per-cell params, comma lists like seeds: &storeys=1.5,2,3,2 and &corners=-,-,-,R (L, R or -).
   const storeysList = (q.get('storeys') ?? '').split(',').map(Number);
   const cornersList = (q.get('corners') ?? '').split(',');
+  const erasList = (q.get('eras') ?? '').split(',');
+  const stylesList = (q.get('styles') ?? '').split(',');
   const row = new Group();
   let x = 0;
   // &join=1 stands the buildings side by side on one frontage and joins row kits into a row.
@@ -289,10 +293,29 @@ function buildLineup(): Group {
     const { id: kitId, fp } = kitAndSize(id);
     const kit = kitById.get(kitId);
     if (!kit) return;
-    const joins: Record<string, string> = {};
+    const joins: Record<string, string | number> = {};
+    // A neighbor's eaves at its own storeys and era (&eras=old,steam,... a cell; absent: the
+    // era in &params), so a party wall shows where the roofline steps.
+    const eraAt = (k: number): 'old' | 'steam' =>
+      (erasList[k] || params.era) === 'steam' ||
+      (!erasList[k] && !params.era && (params.style === 'terrace' || params.style === 'crescent'))
+        ? 'steam'
+        : 'old';
+    const eavesAt = (k: number): number | undefined =>
+      rowEaves(
+        kitOf(k),
+        Number.isFinite(storeysList[k]) && storeysList[k]! > 0 ? storeysList[k] : undefined,
+        eraAt(k),
+      );
     if (join && isRowKit(kitId)) {
-      if (i > 0 && isRowKit(kitOf(i - 1))) joins.joinL = kitOf(i - 1);
-      if (i < ids.length - 1 && isRowKit(kitOf(i + 1))) joins.joinR = kitOf(i + 1);
+      if (i > 0 && isRowKit(kitOf(i - 1))) {
+        joins.joinL = kitOf(i - 1);
+        joins.partyL = eavesAt(i - 1)!;
+      }
+      if (i < ids.length - 1 && isRowKit(kitOf(i + 1))) {
+        joins.joinR = kitOf(i + 1);
+        joins.partyR = eavesAt(i + 1)!;
+      }
     }
     const opts: KitBuildOptions = {
       seed: Number.isFinite(seeds[i]) && seeds[i]! > 0 ? seeds[i]! : state.seed + i,
@@ -302,6 +325,8 @@ function buildLineup(): Group {
         ...joins,
         ...(Number.isFinite(storeysList[i]) && storeysList[i]! > 0 ? { storeys: storeysList[i]! } : {}),
         ...(cornersList[i] === 'L' || cornersList[i] === 'R' ? { corner: cornersList[i]! } : {}),
+        ...(erasList[i] ? { era: erasList[i]! } : {}),
+        ...(stylesList[i] ? { style: stylesList[i]! } : {}),
       },
       ...(state.lod === 'low' ? { lod: 'low' as const } : {}),
     };
@@ -885,6 +910,17 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(3);
   state.spin = false;
   info.textContent = `trades, levels 1 to 3 and far (triangles): ${counts.join(', ')}`;
+} else if (sceneName === 'steam') {
+  // The Age of Steam: each era's homes side by side, the era's buildings, a terrace of twenty.
+  const { group, size, info: note } = buildSteam(q, material, state.seed);
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? Math.max(size[0] * (q.has('view') ? 0.68 : 0.85), size[1] * 1.6) + 5);
+  const yaw = Number(q.get('yaw') ?? 0.2);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.7), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.6), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(5);
+  state.spin = false;
+  info.textContent = note;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);

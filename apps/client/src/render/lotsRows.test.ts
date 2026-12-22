@@ -5,7 +5,7 @@ import { rowEaves } from '@qoti/art';
 import type { Mirror } from '../state/mirror';
 import { rowNeighbors } from './layers/buildings';
 import { endpaperStreets, gardenParams, lotSignature, lotsFor, rowParams, yardOf } from './lots';
-import { buildingKey, setRowReader } from './kitGeometry';
+import { buildingKey, buildingParams, parseKitEraPin, setKitEraPin, setRowReader } from './kitGeometry';
 
 const N = 64;
 type Rot = 0 | 1 | 2 | 3;
@@ -401,5 +401,93 @@ describe('lotSignature', () => {
     expect(sig({ row: 1, storeys: 2 })).toBe(sig({ row: 1, storeys: 2 }));
     expect(sig({ row: 1, storeys: 2 })).not.toBe(sig({ row: 1, storeys: 3 }));
     expect(sig({ row: 1 })).not.toBe(sig({ row: 1, corner: true, frontage2: 5 }));
+  });
+});
+
+describe('rows across eras', () => {
+  afterEach(() => setKitEraPin(null));
+
+  const keysOf = (bs: BuildingView[], lots: LotView[]): Map<number, string> => {
+    const m = mirrorOf(bs, lots);
+    setRowReader((v) => rowParams(m, lotsFor(m)).get(v.id) ?? {});
+    return new Map(bs.map((b) => [b.id, buildingKey(b)]));
+  };
+
+  it('names a Steam neighbor by its taller eaves, and an Old Age one as before', () => {
+    const t = rowOfCottages([2, 2, 2]);
+    (t.bs[1] as { era?: string }).era = 'steam';
+    const m = mirrorOf(t.bs, t.lots);
+    const p = rowParams(m, lotsFor(m));
+    expect(p.get(100)!.partyR).toBe(rowEaves('cottage', 2, 'steam'));
+    expect(p.get(102)!.partyL).toBe(rowEaves('cottage', 2, 'steam'));
+    expect(p.get(101)).toMatchObject({ partyL: rowEaves('cottage', 2), partyR: rowEaves('cottage', 2) });
+    expect(rowEaves('cottage', 2, 'steam')!).toBeGreaterThan(rowEaves('cottage', 2)!);
+  });
+
+  it('gives a Steam neighbor of unknown storeys its eaves at its native storeys', () => {
+    const t = rowOfCottages([undefined, undefined]);
+    (t.bs[1] as { era?: string }).era = 'steam';
+    const m = mirrorOf(t.bs, t.lots);
+    const p = rowParams(m, lotsFor(m));
+    expect(p.get(100)).toEqual({ joinR: 'cottage', partyR: rowEaves('cottage', undefined, 'steam') });
+    // The Old Age neighbor sends no eaves, as before: the kit knows its native height.
+    expect(p.get(101)).toEqual({ joinL: 'cottage' });
+  });
+
+  it('rebuilds a restyled home and the two that share its party walls, and no other', () => {
+    const t = rowOfCottages([2, 2, 2, 2, 2]);
+    const before = keysOf(t.bs, t.lots);
+    // A restyle finishing: the era and the style change together on one building.
+    Object.assign(t.bs[2]!, { era: 'steam', style: 'terrace' });
+    const after = keysOf(t.bs, t.lots);
+    expect(after.get(102)).not.toBe(before.get(102));
+    expect(after.get(102)).toContain('era=steam');
+    expect(after.get(102)).toContain('style=terrace');
+    // Its neighbors step their party walls to its new eaves; the ends of the row keep their keys.
+    expect(after.get(101)).not.toBe(before.get(101));
+    expect(after.get(103)).not.toBe(before.get(103));
+    expect(after.get(100)).toBe(before.get(100));
+    expect(after.get(104)).toBe(before.get(104));
+  });
+
+  it('keeps every key as it was in the Old Age', () => {
+    const t = rowOfCottages([2, 2]);
+    for (const key of keysOf(t.bs, t.lots).values()) expect(key).not.toContain('era=');
+  });
+
+  it('draws every building as Steam under the debug switch, the sim untouched', () => {
+    const t = rowOfCottages([2, 2]);
+    Object.assign(t.bs[0]!, { style: 'plaster' });
+    Object.assign(t.bs[1]!, { style: 'brick' });
+    setKitEraPin(parseKitEraPin('?debug&era=steam'));
+    let m = mirrorOf(t.bs, t.lots);
+    setRowReader((v) => rowParams(m, lotsFor(m)).get(v.id) ?? {});
+    expect(buildingParams(t.bs[0]!)).toMatchObject({
+      era: 'steam',
+      style: 'plaster',
+      partyR: rowEaves('cottage', 2, 'steam'),
+    });
+    setKitEraPin(parseKitEraPin('?debug&era=steam&style=steam'));
+    m = mirrorOf(t.bs, t.lots);
+    expect(buildingParams(t.bs[0]!).style).toBe('crescent');
+    expect(buildingParams(t.bs[1]!).style).toBe('terrace');
+    setKitEraPin(parseKitEraPin('?debug&era=steam&style=crescent'));
+    expect(buildingParams(t.bs[1]!).style).toBe('crescent');
+    expect(t.bs[0]!.era).toBeUndefined();
+  });
+
+  it('reads the switch only in debug, and a style only with a later era', () => {
+    expect(parseKitEraPin('?era=steam')).toBeNull();
+    expect(parseKitEraPin('?debug&era=later')).toBeNull();
+    expect(parseKitEraPin('?debug&era=steam')).toEqual({ era: 'steam', style: null });
+    expect(parseKitEraPin('?debug&era=old&style=terrace')).toEqual({ era: 'old', style: null });
+    expect(parseKitEraPin('?debug&era=bright&style=steam')).toEqual({ era: 'bright', style: 'steam' });
+  });
+
+  it('draws a Steam building as the Old Age under era=old', () => {
+    const b = home(7, 'cottage', 10, 10, 0, { era: 'steam', style: 'terrace' });
+    expect(buildingParams(b).era).toBe('steam');
+    setKitEraPin(parseKitEraPin('?debug&era=old'));
+    expect(buildingParams(b).era).toBe('old');
   });
 });

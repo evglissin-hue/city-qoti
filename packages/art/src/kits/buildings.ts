@@ -31,8 +31,9 @@ import {
 } from './parts';
 import { SURFACE } from '../surface';
 import { leanTo } from './levelPieces';
-import { fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
+import { eraRise, fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
 import { vanePost } from './birds';
+import { eraOf, eraRoof, eraSet, eraWall, type EraSet } from './era';
 import { barrel, bench, flowerPot, wallLantern } from './props';
 import {
   gableEnds,
@@ -106,8 +107,42 @@ export interface Shell {
   outer: [number, number, number, number];
 }
 
+/**
+ * A shell as the era builds it: the era's walls and roof covering, no jetty (the floor above
+ * stands flush, over a string course), and a shallower pitch under slate.
+ */
+function eraShell(set: EraSet, sp: ShellSpec): ShellSpec {
+  const wall = eraWall(set, sp.wall, sp.wallColor);
+  const up = sp.upper ? eraWall(set, sp.upper.wall, sp.upper.color) : undefined;
+  const roof = eraRoof(set, sp.roof.material, sp.roof.color);
+  const pitched = sp.roof.shape === 'gable' || sp.roof.shape === 'hip' || sp.roof.shape === 'halfHip';
+  return {
+    ...sp,
+    wall: wall.material,
+    wallColor: wall.color,
+    ...(sp.upper && up
+      ? {
+          upper: {
+            at: sp.upper.at,
+            wall: up.material,
+            color: up.color,
+            jetty: Math.min(sp.upper.jetty, 0.02),
+          },
+        }
+      : {}),
+    roof: {
+      ...sp.roof,
+      material: roof.material,
+      color: roof.color,
+      rise: pitched && roof.material === 'slate' ? sp.roof.rise * 0.84 : sp.roof.rise,
+    },
+  };
+}
+
 /** Foundation, walls (one or two materials), gable ends and the roof. */
-export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
+export function shell(s: ShapeBuilder, asked: ShellSpec): Shell {
+  const set = eraSet(s);
+  const sp = set ? eraShell(set, asked) : asked;
   const { x0, z0, x1, z1, base, rnd } = sp;
   const party = sp.party ?? {};
   const pl = party.l !== undefined;
@@ -139,18 +174,21 @@ export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
     const j = sp.upper.jetty;
     outer = [pl ? x0 : x0 - j, z0 - j, pr ? x1 : x1 + j, z1 + j];
     // The jetty's joist ends and sill beam (flush with a party wall), and shade under the jetty.
-    s.surface(SURFACE.timber);
-    s.box(
-      pl ? outer[0] : outer[0] - 0.02,
-      yu - 0.06,
-      outer[1] - 0.02,
-      pr ? outer[2] : outer[2] + 0.02,
-      yu + 0.02,
-      outer[3] + 0.02,
-      sp.trim,
-      skip + (s.low ? 't' : ''),
-    );
-    s.surface(SURFACE.plain);
+    // The Age of Steam has no jetty to carry: a string course marks the floor (`dressings`).
+    if (!set) {
+      s.surface(SURFACE.timber);
+      s.box(
+        pl ? outer[0] : outer[0] - 0.02,
+        yu - 0.06,
+        outer[1] - 0.02,
+        pr ? outer[2] : outer[2] + 0.02,
+        yu + 0.02,
+        outer[3] + 0.02,
+        sp.trim,
+        skip + (s.low ? 't' : ''),
+      );
+      s.surface(SURFACE.plain);
+    }
     if (j > 0.04) s.occlude(x0 - 0.02, yu - 0.25, z0 - 0.02, x1 + 0.02, yu, z1 + 0.02, 0.18, 0.12);
     wallsOf(s, {
       material: sp.upper.wall,
@@ -186,9 +224,10 @@ export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
   // A hipped end cannot meet a party wall: a joined end is a gable.
   const endJoined = r.ridgeAlongX && (pl || pr);
   const shape: RoofShape = endJoined && (r.shape === 'hip' || r.shape === 'halfHip') ? 'gable' : r.shape;
-  const ov = r.overhang + (r.material === 'thatch' ? 0.06 : 0);
+  // A mansard stands on its cornice with hardly any eaves.
+  const ov = shape === 'mansard' ? 0.05 : r.overhang + (r.material === 'thatch' ? 0.06 : 0);
   // Gable ends overhang only a little (verges); eaves get the full overhang.
-  const verge = shape === 'hip' ? ov : Math.min(ov, VERGE_OVERHANG);
+  const verge = shape === 'hip' || shape === 'mansard' ? ov : Math.min(ov, VERGE_OVERHANG);
   const ox = r.ridgeAlongX ? verge : ov;
   const oz = r.ridgeAlongX ? ov : verge;
   const ridge = top + r.rise + (r.material === 'thatch' ? 0.08 : 0);
@@ -224,7 +263,7 @@ export function shell(s: ShapeBuilder, sp: ShellSpec): Shell {
     s.nearOnly(() => gableTimbers(s, roof, outer, top, sp.trim));
   // Shade on the walls under deep eaves.
   if (ov >= 0.15) s.occlude(outer[0], top - 0.12, outer[1], outer[2], top + 0.2, outer[3], 0.1, 0.25);
-  s.nearOnly(() => dressings(s, sp, outer, top, roof, skip));
+  s.nearOnly(() => dressings(s, sp, outer, top, roof, skip, set));
   roofPart(s, roof);
   return { top, ridge, roof, outer };
 }
@@ -241,9 +280,11 @@ function dressings(
   top: number,
   roof: RoofSpec,
   skip: string,
+  set?: EraSet,
 ): void {
-  const masonry = (m: WallMaterial): boolean => m === 'brick' || m === 'stone';
+  const masonry = (m: WallMaterial): boolean => m === 'brick' || m === 'stone' || m === 'stucco';
   const [ox0, oz0, ox1, oz1] = outer;
+  const stone = set?.stone ?? palette.stone;
   const band = (x0: number, z0: number, x1: number, z1: number, d: number, y0: number, y1: number): void => {
     s.box(
       skip.includes('l') ? x0 : x0 - d,
@@ -252,7 +293,7 @@ function dressings(
       skip.includes('r') ? x1 : x1 + d,
       y1,
       z1 + d,
-      palette.stone,
+      stone,
       skip,
     );
   };
@@ -262,7 +303,7 @@ function dressings(
     band(sp.x0, sp.z0, sp.x1, sp.z1, 0.03, yu - 0.035, yu + 0.015);
   }
   const topWall = sp.upper?.wall ?? sp.wall;
-  if (topWall === 'brick') {
+  if (topWall === 'brick' || (set && masonry(topWall))) {
     band(ox0, oz0, ox1, oz1, 0.035, top - 0.1, top - 0.065);
     band(ox0, oz0, ox1, oz1, 0.05, top - 0.065, top - 0.02);
   }
@@ -359,22 +400,29 @@ export interface Floors {
   whole: number;
   /** A room in the roof on top (a knee wall and a dormer). */
   half: boolean;
-  /** Added to the kit's native wall height (`storeyLift`); zero at the native storeys. */
+  /** Added to the kit's native wall height (`storeyLift`); zero at the native storeys in the Old Age. */
   lift: number;
   /** Storeys are absent or equal the kit's native: the kit draws exactly today's look. */
   native: boolean;
+  /** One whole floor's height in the kit's era (`STOREY_H`, taller in the Age of Steam). */
+  floorH: number;
+  /** How much higher each floor above the ground floor starts than in the Old Age, a floor. */
+  rise: number;
 }
 
 export function floorsOf(kit: 'cottage' | 'house', opts: KitBuildOptions | undefined): Floors {
   const given = storeysOf(opts);
   const storeys = given ?? ROW_NATIVE_STOREYS[kit]!;
   const whole = Math.floor(storeys);
+  const era = eraOf(opts);
   return {
     storeys,
     whole,
     half: storeys > whole,
-    lift: storeyLift(kit, given),
+    lift: storeyLift(kit, given, era),
     native: storeys === ROW_NATIVE_STOREYS[kit],
+    floorH: STOREY_H + eraRise(era),
+    rise: eraRise(era),
   };
 }
 
@@ -397,7 +445,8 @@ export function stringCourses(
   if (!ys.length) return;
   const [x0, z0, x1, z1] = outer;
   s.nearOnly(() => {
-    s.surface(SURFACE.timber);
+    // Dark timber bands in the Old Age; a dressed stone course in the Age of Steam.
+    s.surface(eraSet(s) ? SURFACE.stone : SURFACE.timber);
     for (const y of ys)
       s.box(
         skip.includes('l') ? x0 : x0 - 0.02,
@@ -558,7 +607,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
     s,
     sh.outer,
     (row.l ? 'l' : '') + (row.r ? 'r' : ''),
-    Array.from({ length: Math.max(0, F.whole - 1) }, (_, i) => 0.1 + (i + 1) * STOREY_H),
+    Array.from({ length: Math.max(0, F.whole - 1) }, (_, i) => 0.1 + (i + 1) * F.floorH),
     sh.roof.trim,
   );
   doorPart(s, front, doorU, 0.28, 0.62, accent, palette.timber, 'arched', clad);
@@ -606,7 +655,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
     // does at any storeys; a room in the roof (a half storey off the native) shows a dormer.
     const urnd = seeded((opts?.seed ?? 1) * 211 + 17);
     for (let i = 1; i < F.whole; i++) {
-      const y = 0.48 + i * STOREY_H;
+      const y = 0.48 + i * F.floorH;
       const st = floorStyle(style, i);
       windowRow(s, front, x0, x1, y, st, urnd, anchors.lights!, [], 0.6, [0.2, 0.22], clad);
       s.nearOnly(() => {
@@ -715,7 +764,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
     wall: lower,
     wallColor: lowerColor,
     trim: vary(palette.timber, rnd, 0.4),
-    ...(hasUpper ? { upper: { at: 0.66, wall: 'timber' as const, color: upperColor, jetty } } : {}),
+    ...(hasUpper ? { upper: { at: 0.66 + F.rise, wall: 'timber' as const, color: upperColor, jetty } } : {}),
     roof: {
       shape: gableFront ? 'gable' : 'halfHip',
       material,
@@ -737,7 +786,11 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
     s,
     sh.outer,
     (row.l ? 'l' : '') + (row.r ? 'r' : ''),
-    Array.from({ length: Math.max(0, F.whole - 2) }, (_, i) => 0.76 + (i + 1) * STOREY_H),
+    // The Age of Steam has no jetty beam, so its course marks the first floor too.
+    Array.from(
+      { length: Math.max(0, F.whole - (F.rise ? 1 : 2)) },
+      (_, i) => 0.76 + F.rise + (i + (F.rise ? 0 : 1)) * F.floorH,
+    ),
     palette.timber,
   );
   doorPart(s, front, doorU, 0.28, 0.6, accent, palette.timber, look() < 0.5 ? 'arched' : 'dutch', clad);
@@ -746,7 +799,7 @@ function houseOf(opts: KitBuildOptions | undefined): Built {
     windowRow(s, front, x0, x1, 0.45, style, rnd, anchors.lights!, [doorU], 0.6, [0.2, 0.22], clad);
     // The floors above the ground floor: floor i's windows at 1.12 for the first, a storey higher each.
     const ups = Array.from({ length: hasUpper ? F.whole - 1 : 0 }, (_, k) => k + 1);
-    const upY = (i: number): number => 1.12 + (i - 1) * STOREY_H;
+    const upY = (i: number): number => 1.12 + F.rise + (i - 1) * F.floorH;
     // From the third floor up the side windows are near only (far off they are a taller wall).
     const sideFloor = (i: number, draw: () => void): void => {
       if (i >= 2) s.nearOnly(draw);

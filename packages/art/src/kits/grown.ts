@@ -6,13 +6,14 @@
 // ('make' names the good a grown craft or farm is making, 'out:<good>' its output pile).
 import type { ShapeBuilder } from '../geometry';
 import { seeded, vary, type V3 } from '../geometry';
-import { palette } from '../palette';
+import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
 import {
   cornerDressing,
   cornerWindows,
   cottageChoices,
+  type CottageChoices,
   cottageOf,
   floorsOf,
   floorStyle,
@@ -28,6 +29,7 @@ import {
   flowerBorder,
   gardenEdge,
   hen,
+  ironBalcony,
   ivyPart,
   leanToPart,
   postAndRail,
@@ -37,8 +39,20 @@ import {
   vegRows,
   washingLine,
 } from './details';
-import { agedOf, districtLook, VILLAGE_MIX, type DistrictLook } from './district';
-import { fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf, type Row } from './rows';
+import { agedOf, districtLook, eraLook, VILLAGE_MIX, type DistrictLook } from './district';
+import { eraSet, eraSetOf } from './era';
+import {
+  eraRise,
+  fitRow,
+  ROW_EAVES,
+  ROW_NATIVE_STOREYS,
+  rowEra,
+  rowOf,
+  STOREY_H,
+  storeyLift,
+  storeysOf,
+  type Row,
+} from './rows';
 import { orchardTree, seasonOf } from './village';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
 import {
@@ -83,6 +97,16 @@ export function homeLook(opts: KitBuildOptions | undefined, salt: number): Distr
   const ch = cottageChoices(opts);
   const tone = seeded((opts?.seed ?? 1) * 53 + 7);
   const upper: WallMaterial = ch.wallMat === 'plaster' ? 'plaster' : 'timber';
+  return eraLook(homeMix(opts, ch, tone, upper, salt), eraSetOf(opts));
+}
+
+function homeMix(
+  opts: KitBuildOptions | undefined,
+  ch: CottageChoices,
+  tone: () => number,
+  upper: WallMaterial,
+  salt: number,
+): DistrictLook {
   return {
     style: VILLAGE_MIX,
     wall: ch.wallMat,
@@ -151,6 +175,12 @@ function doorExtras(L: DistrictLook): DoorExtras {
   if (L.wall === 'brick' || L.wall === 'stone') return { fanlight: true };
   if (L.wall === 'timber' && !L.porch) return { hood: L.trim };
   return {};
+}
+
+/** True for a home in one of the Age of Steam's own styles: a formal front, its ridge along the street. */
+function formalFront(s: ShapeBuilder): boolean {
+  const flavor = eraSet(s)?.flavor;
+  return flavor === 'terrace' || flavor === 'crescent';
 }
 
 export function start(opts?: KitBuildOptions): Built {
@@ -301,7 +331,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     s,
     sh.outer,
     (row.l ? 'l' : '') + (row.r ? 'r' : ''),
-    Array.from({ length: Math.max(0, F.whole - 1) }, (_, i) => 0.1 + (i + 1) * STOREY_H),
+    Array.from({ length: Math.max(0, F.whole - 1) }, (_, i) => 0.1 + (i + 1) * F.floorH),
     L.trim,
   );
   doorPart(s, front, doorU, 0.28, 0.62, L.accent, L.trim, doorKind(L, look), clad, doorExtras(L));
@@ -334,16 +364,20 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       );
     // A room in the roof (a half storey off the native) always shows a dormer; a whole
     // storey has none; the native storeys keep the look's choice.
-    if (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half) {
+    const mansard = sh.roof.shape === 'mansard';
+    if (
+      mansard ||
+      (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half)
+    ) {
       const spread = bw > 1.4 && L.roofShape !== 'hip';
       if (sh.roof.ridgeAlongX) {
         const du = !spread ? (x0 + x1) / 2 : doorU < (x0 + x1) / 2 ? x1 - 0.42 : x0 + 0.42;
         dormerPart(
           s,
-          { dir: 'z+', plane: z1 - 0.1 },
+          { dir: 'z+', plane: mansard ? z1 : z1 - 0.1 },
           du,
-          sh.top + 0.02,
-          0.28,
+          sh.top + (mansard ? 0.035 : 0.02),
+          mansard ? 0.2 : 0.28,
           L.wallColor,
           L.roofColor,
           L.trim,
@@ -419,7 +453,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     // and doorstep draw as they do at any storeys.
     const urnd = seeded((opts?.seed ?? 1) * 211 + 17);
     for (let i = 1; i < F.whole; i++) {
-      const y = 0.48 + i * STOREY_H;
+      const y = 0.48 + i * F.floorH;
       const st = floorStyle(style, i);
       windowRow(s, front, x0, x1, y, st, urnd, anchors.lights!, [], 0.6, [0.2, 0.22], clad);
       s.nearOnly(() => {
@@ -508,7 +542,7 @@ function stringCourse(
   const [ox0, oz0, ox1, oz1] = outer;
   const d = 0.015;
   s.nearOnly(() => {
-    s.surface(SURFACE.timber);
+    s.surface(eraSet(s) ? SURFACE.stone : SURFACE.timber);
     s.box(
       row.l ? ox0 : ox0 - d,
       y,
@@ -711,7 +745,16 @@ function cantEntrance(
 
 // --- Townhouse (Craftsfolk) ---------------------------------------------------------------------
 
-function townhouseOf(opts: KitBuildOptions | undefined): Built {
+/**
+ * The townhouse, and the Merchants' house on the same plan (`kit` 'merchant-house'): three storeys
+ * natively, always a formal front with its ridge along the street, a dressed stone ground floor,
+ * stone quoins, and a balcony over the door.
+ */
+function townhouseOf(
+  opts: KitBuildOptions | undefined,
+  kit: 'townhouse' | 'merchant-house' = 'townhouse',
+): Built {
+  const grand = kit === 'merchant-house';
   const [w, d] = opts?.size ?? [2, 2];
   const [ex] = opts?.entrance ?? [Math.floor(w / 2), d - 1];
   const L = homeLook(opts, 31);
@@ -723,9 +766,17 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   // Storeys (absent draws the native two). Whole floors carry window rows; a half storey is a
   // room in the roof under dormers.
   const nat = storeysOf(opts);
-  const N = nat ?? ROW_NATIVE_STOREYS.townhouse!;
+  const N = nat ?? ROW_NATIVE_STOREYS[kit]!;
   const floors = Math.floor(N);
-  const dormers = N === 2 || N > floors;
+  // The era: taller floors, and a Steam style's formal front (its ridge along the street, a
+  // mansard's dormers at any storeys, a course at every floor line).
+  const era = rowEra(opts);
+  const rise = eraRise(era);
+  const floorH = STOREY_H + rise;
+  const formal = formalFront(s) || grand;
+  const crescent = eraSet(s)?.flavor === 'crescent';
+  const mansard = L.roofShape === 'mansard';
+  const dormers = N === 2 || N > floors || mansard;
   const bw0 = clamp(w - 0.36, 1.4, 2.3);
   const bx0 = clamp(doorU - bw0 / 2, 0.18, w - 0.18 - bw0);
   const bz1 = d >= 3 ? d - 0.72 : d - 0.26;
@@ -735,7 +786,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   // Narrow houses turn a gable to the street; wider ones run their ridge along it with dormers.
   // In a row the ridge always runs along the street.
   const gableRoll = bw0 <= bz1 - bz0 + 0.1 ? look() < 0.75 : look() < 0.25;
-  const gableFront = gableRoll && !row.joined;
+  const gableFront = gableRoll && !row.joined && !formal;
   const timberUpper = L.upper === 'timber';
   const sh = shell(s, {
     lot: [w, d],
@@ -744,12 +795,13 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.12,
-    wallH: 1.46 + storeyLift('townhouse', nat),
-    wall: L.wall,
-    wallColor: L.wallColor,
+    wallH: ROW_EAVES[kit]! - 0.12 + storeyLift(kit, nat, era),
+    // The Merchants' ground floor is dressed stone under whatever the floors above are built of.
+    wall: grand ? 'stone' : L.wall,
+    wallColor: grand ? vary(palette2.stones[1]!, rnd, 0.4) : L.wallColor,
     trim: L.trim,
     ...(floors >= 2
-      ? { upper: { at: 0.72, wall: L.upper, color: L.upperColor, jetty: timberUpper ? 0.08 : 0.025 } }
+      ? { upper: { at: 0.72 + rise, wall: L.upper, color: L.upperColor, jetty: timberUpper ? 0.08 : 0.025 } }
       : {}),
     roof: {
       shape: L.roofShape === 'hip' && gableFront ? 'halfHip' : L.roofShape,
@@ -783,7 +835,9 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       anchors.lights,
       clad,
     );
-    porchPart(s, front, doorU, 0.3, 0.8, 0.22, vary(L.roofColor, rnd, 0.4), L.trim, false);
+    // The Merchants' balcony is the porch in the Old Age (a gabled hood would stand in its floor).
+    const hood = vary(L.roofColor, rnd, 0.4);
+    if (!grand || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
     const style = windowsOf(L);
     // Ground floor: a bay window on the wider side of the door, sash windows elsewhere.
     const leftRoom = doorU - x0;
@@ -829,7 +883,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
           f,
           u0,
           u1,
-          1.12 + (i - 1) * STOREY_H + nob / 2,
+          1.12 + rise + (i - 1) * floorH + nob / 2,
           { ...st, box: st.box && i === 1 },
           rnd,
           anchors.lights!,
@@ -841,8 +895,30 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
       if (i >= 2) s.nearOnly(draw);
       else draw();
     };
-    for (let i = 1; i < floors; i++) upper(i, upFront, ox0, ox1, { ...style, box: true }, 0.52, [0.2, 0.3]);
-    const side = { ...style, box: false };
+    // A crescent's first floor opens onto an iron balcony, the flower boxes left off behind it.
+    const balcony = (crescent || grand) && floors >= 2;
+    for (let i = 1; i < floors; i++)
+      upper(i, upFront, ox0, ox1, { ...style, box: !(balcony && i === 1) }, 0.52, [0.2, 0.3]);
+    if (balcony) {
+      const nob = N >= 3 ? 0.08 : 0;
+      const sill = 1.12 + rise + nob / 2 - ((0.3 + nob) * 1.16) / 2;
+      // The Merchants' balcony is the width of the room over the door, a crescent's the whole front.
+      if (crescent) ironBalcony(s, upFront, ox0 + 0.07, ox1 - 0.07, sill - 0.012, L.trim, 0.1);
+      else
+        ironBalcony(
+          s,
+          upFront,
+          Math.max(ox0 + 0.07, doorU - 0.42),
+          Math.min(ox1 - 0.07, doorU + 0.42),
+          sill - 0.012,
+          L.trim,
+          0.12,
+          0,
+          false,
+        );
+    }
+    // The Merchants' side and back windows go without shutters (three storeys of them, and the budget).
+    const side = { ...style, box: false, ...(grand ? { shutter: null } : {}) };
     for (const f of [
       { dir: 'x+', plane: ox1 },
       { dir: 'x-', plane: ox0 },
@@ -871,7 +947,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
     }
     // The back wall's windows are glass alone at the far level (nobody looks, and the budget).
     for (let i = 1; i < floors; i++)
-      upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.26]);
+      upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, grand ? 0.95 : 0.7, [0.2, 0.26]);
     if (gableFront) {
       // An attic window high in the gable, and decorative bargeboards on timber fronts.
       if (N > 1) {
@@ -899,15 +975,15 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
         }
       }
     } else if (dormers) {
-      const n = bw > 1.9 ? 2 : 1;
+      const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const u = n === 1 ? (ox0 + ox1) / 2 : ox0 + ((ox1 - ox0) * (i + 0.5)) / n;
         dormerPart(
           s,
-          { dir: 'z+', plane: oz1 - 0.1 },
+          { dir: 'z+', plane: mansard ? oz1 : oz1 - 0.1 },
           u,
-          sh.top + 0.02,
-          0.3,
+          sh.top + (mansard ? 0.035 : 0.02),
+          mansard ? 0.2 : 0.3,
           L.upperColor,
           L.roofColor,
           L.trim,
@@ -951,7 +1027,7 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
   }
   // From the third floor up a string course marks each floor line (the jetty's sill beam marks
   // the first). A one storey house hangs its sign lower, under the eaves.
-  for (let i = 2; i < floors; i++) stringCourse(s, row, sh.outer, 0.12 + i * STOREY_H, L.trim);
+  for (let i = rise ? 1 : 2; i < floors; i++) stringCourse(s, row, sh.outer, 0.12 + i * floorH, L.trim);
   if (L.custom.sign) signBoard(s, front, doorU, N < 2 ? 0.72 : 0.92, 0.44, clad, anchors);
   // A corner house's sills, on both of its faces.
   if (row.corner) anchors.sills = cornerSills(anchors.lights!, row.corner, row.corner === 'R' ? x1 : x0, z1);
@@ -961,6 +1037,11 @@ function townhouseOf(opts: KitBuildOptions | undefined): Built {
 
 export const townhouse: Kit = {
   ...houseKit('townhouse', townhouseOf),
+  footprint: { size: [2, 2], entrance: [1, 1] },
+};
+
+export const merchantHouse: Kit = {
+  ...houseKit('merchant-house', (o) => townhouseOf(o, 'merchant-house')),
   footprint: { size: [2, 2], entrance: [1, 1] },
 };
 
@@ -1068,7 +1149,13 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   const nat = storeysOf(opts);
   const N = nat ?? ROW_NATIVE_STOREYS.shop!;
   const floors = Math.floor(N);
-  const dormers = N === 2 || N > floors;
+  // The era: the shopfront keeps its height and the flat's floors above it stand taller; a Steam
+  // style runs its ridge along the street whatever the width.
+  const era = rowEra(opts);
+  const rise = eraRise(era);
+  const floorH = STOREY_H + rise;
+  const formal = formalFront(s);
+  const dormers = N === 2 || N > floors || L.roofShape === 'mansard';
   // A corner shop cuts its ground floor's corner at 45 degrees and puts the door in the cant.
   const corner = row.corner;
   const bz1 = d - 0.24;
@@ -1082,6 +1169,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     bz1,
   );
   const wide = w >= 3;
+  const along = wide || formal;
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -1089,12 +1177,19 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.08,
-    wallH: 1.56 + storeyLift('shop', nat),
+    wallH: 1.56 + storeyLift('shop', nat, era),
     wall: L.wall,
     wallColor: L.wallColor,
     trim: L.trim,
     ...(floors >= 2
-      ? { upper: { at: 0.86, wall: L.upper, color: L.upperColor, jetty: L.upper === 'timber' ? 0.07 : 0.02 } }
+      ? {
+          upper: {
+            at: 0.86 + rise,
+            wall: L.upper,
+            color: L.upperColor,
+            jetty: L.upper === 'timber' ? 0.07 : 0.02,
+          },
+        }
       : {}),
     ...(corner
       ? {
@@ -1103,12 +1198,12 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         }
       : {}),
     roof: {
-      shape: wide ? L.roofShape : L.roofShape === 'hip' ? 'gable' : L.roofShape,
+      shape: along ? L.roofShape : L.roofShape === 'hip' ? 'gable' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'tile' : L.roofMaterial,
       color: L.roofMaterial === 'thatch' ? vary(palette.roofTerracotta, rnd, 0.5) : L.roofColor,
-      rise: wide ? 0.78 : 0.88,
+      rise: wide ? 0.78 : formal ? 0.7 : 0.88,
       overhang: 0.14,
-      ridgeAlongX: wide,
+      ridgeAlongX: along,
     },
     rnd,
     party: row.party,
@@ -1272,7 +1367,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
           f,
           u0,
           u1,
-          1.2 + (i - 1) * STOREY_H,
+          1.2 + rise + (i - 1) * floorH,
           { ...st, box: st.box && i === 1 },
           rnd,
           anchors.lights!,
@@ -1311,15 +1406,15 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     if (lv !== 1)
       for (let i = 1; i < floors; i++)
         upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.24]);
-    if (wide) {
+    if (along) {
       if (dormers)
-        for (const u of [ox0 + 0.55, ox1 - 0.55])
+        for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2])
           dormerPart(
             s,
-            { dir: 'z+', plane: oz1 - 0.1 },
+            { dir: 'z+', plane: sh.roof.shape === 'mansard' ? oz1 : oz1 - 0.1 },
             u,
-            sh.top + 0.02,
-            0.28,
+            sh.top + (sh.roof.shape === 'mansard' ? 0.035 : 0.02),
+            sh.roof.shape === 'mansard' ? 0.2 : 0.28,
             L.upperColor,
             sh.roof.color,
             L.trim,
@@ -1408,13 +1503,14 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   if (L.chimney) {
     const brick = L.wall === 'stone' ? vary(L.wallColor, rnd) : palette.brick;
     anchors.smoke!.push(
-      wide
+      along
         ? chimneyPart(s, row.r ? x1 : x1 - 0.3, (z0 + z1) / 2, sh.top - 0.1, sh.ridge + 0.12, brick, true)
         : chimneyPart(s, row.l ? x0 + 0.42 : x0 + 0.3, z0 + 0.3, sh.top - 0.1, sh.ridge - 0.05, brick, true),
     );
   }
   // From the third floor up a string course marks each floor line, flush with party walls.
-  for (let i = 2; i < floors; i++) stringCourse(s, row, sh.outer, 0.08 + 0.86 + (i - 1) * STOREY_H, L.trim);
+  for (let i = rise ? 1 : 2; i < floors; i++)
+    stringCourse(s, row, sh.outer, 0.08 + 0.86 + rise + (i - 1) * floorH, L.trim);
   if (corner) anchors.sills = cornerSills(anchors.lights!, corner, corner === 'R' ? x1 : x0, z1);
   releaseFrames(s);
   return { s, anchors };

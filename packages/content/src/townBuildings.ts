@@ -29,7 +29,7 @@ export const clinic: BuildingDef = {
   charm: [{ category: 'comfort', value: 3, radius: 3 }],
   tags: ['clinic', 'civic'],
   requires: { rank: 'town' },
-  art: { kit: 'herbalist' },
+  art: { kit: 'herbalist', params: { kit: 'clinic' } },
 };
 
 /**
@@ -66,5 +66,5 @@ export const merchantHouse: BuildingDef = {
   tier: 'merchant',
   modes: ['sandbox'],
   requires: { rank: 'town' },
-  art: { kit: 'townhouse', params: { storeys: 3 } },
+  art: { kit: 'townhouse', params: { storeys: 3, kit: 'merchant-house' } },
 };

@@ -33,6 +33,8 @@ export const SURFACE = {
   wroughtIron: 22,
   terracotta: 23,
   cloth: 24,
+  // Appended for the Age of Steam: smooth painted render ruled with ashlar lines.
+  stucco: 25,
 } as const;
 
 export type SurfaceName = keyof typeof SURFACE;
@@ -44,9 +46,10 @@ export const NOISE_LAYER = 19;
 export const NOISE_SCALE = 64;
 /**
  * The layers a surface id indexes, the noise layer's slot included (ids 0 to 18, the noise
- * layer 19, ids 20 to 24). The surface table's uniforms in the kit material have this many rows.
+ * layer 19, ids 20 to 25). The surface table's uniforms in the kit material have this many rows.
+ * Ids up to 31 are free; 32 and up are leaf cards (leafCard.ts).
  */
-export const SURFACE_LAYERS = 25;
+export const SURFACE_LAYERS = 26;
 /**
  * The first of the room layers behind lit windows (`17-presentation.md`, Rooms behind
  * the windows): eight little rooms a pane shows by parallax, picked by the building's seed. They
@@ -128,6 +131,9 @@ export const SURFACES: readonly (SurfaceDef | undefined)[] = [
   row('wroughtIron', 'facade', 0.5, 0.5),
   row('terracotta', 'facade', 0.6, 0.55, { token: 'stripe', mix: 0.22 }),
   row('cloth', 'facade', 0.5, 0.5),
+  // The Age of Steam. Stucco's ashlar blocks are a third of a tile long and a sixth high, drawn
+  // faintly: from the default camera a stucco front is a painted wall, close up it is coursed.
+  row('stucco', 'facade', 1.33, 0.85),
 ];
 
 /** The table row for an id; unknown ids read as plain, like a missing attribute. */

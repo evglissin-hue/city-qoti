@@ -8,6 +8,7 @@ import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
+import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
@@ -27,9 +28,11 @@ import * as Pj from './projects';
 import * as R from './residents';
 import * as Sh from './show';
 import * as Sp from './specialized';
+import * as Sw from './steamWorks';
 import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
+import * as Ts from './townServices';
 import * as Tr from './trades';
 import * as TD from './tradeDecor';
 import * as Ve from './vehicles';
@@ -76,6 +79,7 @@ export const kits: readonly Kit[] = [
   V.choppingShedKit,
   V.ciderPressKit,
   V.clayPitKit,
+  Ts.clinicKit,
   Gr.cottage,
   Sh.countyCup,
   An.cowKit,
@@ -110,6 +114,7 @@ export const kits: readonly Kit[] = [
   Df.gateBanner,
   Mm.gatePlaque,
   Cz.gazebo,
+  Sw.glassworksKit,
   G.goodsAppleCrate,
   G.goodsCandleRack,
   G.goodsChurns,
@@ -132,8 +137,11 @@ export const kits: readonly Kit[] = [
   Mm.highWaterPost,
   Sd.honeyStand,
   B.house2,
+  Ep.innKit,
   Fd.lampPost,
   D.lantern,
+  Ts.libraryKit,
+  Ep.lighthouseKit,
   N.lilyPads,
   Cz.logSeat,
   Df.lookoutBench,
@@ -145,6 +153,7 @@ export const kits: readonly Kit[] = [
   Ms.masterSign,
   Fd.maypole,
   N.meadowTuft,
+  Gr.merchantHouse,
   Cg.millstoneBench,
   Ng.molehill,
   Cz.moonBench,
@@ -169,6 +178,8 @@ export const kits: readonly Kit[] = [
   Gd.planterWall,
   An.ponyKit,
   T.poplar,
+  Ts.postOfficeKit,
+  Sw.printingPressKit,
   Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
@@ -198,6 +209,7 @@ export const kits: readonly Kit[] = [
   Cz.skepStand,
   V.smithyKit,
   V.spinnerKit,
+  Sw.steamMillKit,
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
@@ -210,6 +222,7 @@ export const kits: readonly Kit[] = [
   Sv.tavernKit,
   Ga.teaStool,
   Ga.teaTable,
+  Ep.theaterKit,
   Fd.toolRack,
   Cz.topiary,
   B.townHall,

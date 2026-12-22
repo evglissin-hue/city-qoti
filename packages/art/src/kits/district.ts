@@ -5,7 +5,8 @@
 // stream keyed by their seed, so a home keeps its colors and materials when it upgrades in place
 // (Settler cottage to Craftsfolk townhouse).
 import { seeded, vary } from '../geometry';
-import { palette } from '../palette';
+import { palette, palette2 } from '../palette';
+import { eraSetOf, type EraSet } from './era';
 import type { WallMaterial } from './parts';
 import type { RoofMaterial, RoofShape } from './roofs';
 import { customOf, pickWeighted, roofColor, type Custom } from './style';
@@ -286,6 +287,71 @@ export const VILLAGE_MIX: DistrictStyle = {
   ],
 };
 
+/**
+ * Brick Terrace (the Age of Steam): red brick under slate from end to end, sash windows in a
+ * grid, a stack on every party wall, iron railings at the pavement.
+ */
+export const BRICK_TERRACE: DistrictStyle = {
+  id: 'terrace',
+  name: 'Brick Terrace',
+  walls: [['brick', 1]],
+  upper: [['brick', 1]],
+  plasters: [palette2.stuccos[0]!],
+  stone: palette2.stones[1]!,
+  brick: palette2.bricks[0]!,
+  roofs: [['hip', 1]],
+  roofMaterials: [['slate', 1]],
+  roofTints: { slate: palette2.slates },
+  accents: [0x2f5a46, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a],
+  trim: palette2.stones[1]!,
+  frame: palette2.frames,
+  detail: {
+    windowBoxes: 0.2,
+    shutters: 0,
+    ivy: 0.08,
+    porch: 0.45,
+    leanTo: 0,
+    dormer: 0.35,
+    bench: 0.15,
+    garden: 0.85,
+  },
+  edges: [['railing', 1]],
+};
+
+/**
+ * Stucco Crescent (the Age of Steam): cream stucco ruled into ashlar, iron balconies on the
+ * first floor, a slate mansard with dormers, railings and a hedge behind them.
+ */
+export const STUCCO_CRESCENT: DistrictStyle = {
+  id: 'crescent',
+  name: 'Stucco Crescent',
+  walls: [['stucco', 1]],
+  upper: [['stucco', 1]],
+  plasters: [palette2.stuccos[0]!, palette2.stuccos[4]!, palette2.stuccos[5]!],
+  stone: palette2.stones[1]!,
+  brick: palette2.bricks[0]!,
+  roofs: [['mansard', 1]],
+  roofMaterials: [['slate', 1]],
+  roofTints: { slate: palette2.slates },
+  accents: [0x2c2e33, 0x33466a, 0x2f5a46, 0x5a3a2a],
+  trim: palette2.frames,
+  frame: palette2.frames,
+  detail: {
+    windowBoxes: 0.3,
+    shutters: 0,
+    ivy: 0.05,
+    porch: 0.7,
+    leanTo: 0,
+    dormer: 1,
+    bench: 0.1,
+    garden: 0.9,
+  },
+  edges: [
+    ['railing', 3],
+    ['hedge', 1],
+  ],
+};
+
 /** The four starter styles, in the order the gallery shows them. */
 export const DISTRICT_STYLES: readonly DistrictStyle[] = [
   RIVERSIDE_TIMBER,
@@ -294,6 +360,9 @@ export const DISTRICT_STYLES: readonly DistrictStyle[] = [
   GARDEN_PLASTER,
 ];
 
+/** The Age of Steam's two styles. Their ids name no starter style, so the matcher below never mixes them. */
+export const STEAM_DISTRICT_STYLES: readonly DistrictStyle[] = [BRICK_TERRACE, STUCCO_CRESCENT];
+
 /**
  * The style for a style id: exact ids ('timber', 'stone', 'brick', 'plaster') or anything naming
  * one ('riverside-timber', 'hill-stone'); null for none or an unknown id.
@@ -301,6 +370,7 @@ export const DISTRICT_STYLES: readonly DistrictStyle[] = [
 export function districtStyle(id: unknown): DistrictStyle | null {
   if (typeof id !== 'string' || id.length === 0) return null;
   const s = id.toLowerCase();
+  for (const st of STEAM_DISTRICT_STYLES) if (s === st.id) return st;
   for (const st of DISTRICT_STYLES) if (s === st.id) return st;
   for (const st of DISTRICT_STYLES) if (s.includes(st.id)) return st;
   if (s.includes('river')) return RIVERSIDE_TIMBER;
@@ -364,6 +434,37 @@ function wallTint(st: DistrictStyle, m: WallMaterial, plaster: number, rnd: () =
   }
 }
 
+/**
+ * A look as its era builds it. The choices that were rolled stay rolled (so nothing after them
+ * reshuffles); the era then sets what the building is made of: its masonry and its color on every
+ * floor, its roof covering, dressings in place of dark timber, a painted door, railings where a
+ * picket or a wattle fence stood, and a hip (a mansard on a crescent) in place of a half-hip. The
+ * Old Age has no set, and its look is returned as it is.
+ */
+export function eraLook(L: DistrictLook, set: EraSet | null): DistrictLook {
+  if (!set) return L;
+  const terrace = set.flavor === 'terrace';
+  const crescent = set.flavor === 'crescent';
+  return {
+    ...L,
+    wall: set.masonry,
+    upper: set.masonry,
+    wallColor: set.wallColor,
+    upperColor: set.wallColor,
+    plaster: set.wallColor,
+    roofShape: crescent ? 'mansard' : terrace || L.roofShape === 'halfHip' ? 'hip' : L.roofShape,
+    roofMaterial: set.roofMaterial,
+    roofColor: set.roofColor,
+    accent: L.custom.accent ?? set.door,
+    trim: set.stone,
+    frame: set.paint,
+    windowBoxes: L.custom.windowBoxes ?? (L.windowBoxes && !terrace),
+    shutters: set.shutters,
+    leanTo: false,
+    garden: L.garden === 'picket' || L.garden === 'wattle' ? 'railing' : L.garden,
+  };
+}
+
 /** How weathered a home is (`params.aged`: 0 crisp, 1 settled, 2 old). */
 export function agedOf(opts: KitBuildOptions | undefined): number {
   const a = opts?.params?.aged;
@@ -406,30 +507,33 @@ export function districtLook(opts: KitBuildOptions | undefined, salt: number): D
   const tone = seeded(seed * 53 + 7);
   const wallColor = c.wall ?? wallTint(style, wall, plaster, tone);
   const upperColor = c.wall ?? (upper === wall ? wallColor : wallTint(style, upper, plaster, tone));
-  return {
-    style,
-    wall,
-    upper,
-    wallColor,
-    upperColor,
-    plaster: c.wall ?? plaster,
-    roofShape,
-    roofMaterial,
-    roofColor: vary(roofColor(c, roofMaterial, tint), tone, 0.5),
-    accent,
-    trim: vary(style.trim, tone, 0.3),
-    frame: style.frame,
-    windowBoxes,
-    shutters,
-    chimney: c.chimney ?? true,
-    ivy,
-    porch,
-    leanTo,
-    dormer,
-    bench,
-    garden,
-    rnd,
-    look,
-    custom: c,
-  };
+  return eraLook(
+    {
+      style,
+      wall,
+      upper,
+      wallColor,
+      upperColor,
+      plaster: c.wall ?? plaster,
+      roofShape,
+      roofMaterial,
+      roofColor: vary(roofColor(c, roofMaterial, tint), tone, 0.5),
+      accent,
+      trim: vary(style.trim, tone, 0.3),
+      frame: style.frame,
+      windowBoxes,
+      shutters,
+      chimney: c.chimney ?? true,
+      ivy,
+      porch,
+      leanTo,
+      dormer,
+      bench,
+      garden,
+      rnd,
+      look,
+      custom: c,
+    },
+    eraSetOf(opts),
+  );
 }

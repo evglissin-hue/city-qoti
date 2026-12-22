@@ -49,6 +49,7 @@ describe('surface ids (V1.0)', () => {
       ['wroughtIron', 22],
       ['terracotta', 23],
       ['cloth', 24],
+      ['stucco', 25],
     ]);
     expect(NOISE_LAYER).toBe(19);
   });
@@ -56,11 +57,13 @@ describe('surface ids (V1.0)', () => {
   it('V2.0: appends layers after the noise layer, which keeps its index', () => {
     // Shaders read the noise layer by number (19); no surface may take its slot.
     expect(Object.values(SURFACE)).not.toContain(NOISE_LAYER);
-    expect(SURFACE_LAYERS).toBe(25);
+    // The Age of Steam appended stucco (25), so the room layers, which follow the surfaces, moved
+    // up one: 26 surface layers, the rooms from 26, 34 layers in all.
+    expect(SURFACE_LAYERS).toBe(26);
     expect(Math.max(...Object.values(SURFACE))).toBe(SURFACE_LAYERS - 1);
-    expect(ROOM_LAYER).toBe(25);
+    expect(ROOM_LAYER).toBe(26);
     expect(ROOM_LAYERS).toBe(8);
-    expect(PATTERN_LAYERS).toBe(33);
+    expect(PATTERN_LAYERS).toBe(34);
   });
 
   it('have one table row each, indexed by id, with sane values', () => {

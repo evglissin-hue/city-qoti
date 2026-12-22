@@ -6,9 +6,21 @@ import { ROW_EAVES } from './kits/rows';
 import type { KitBuildOptions } from './kits/types';
 
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
+/**
+ * A look is a style in an era: the Old Age styles as they always drew (no era), the two Steam
+ * styles, and the hamlet's look and two Old Age styles built in the Age of Steam.
+ */
+const LOOKS: readonly (readonly [style: string, era: string])[] = [
+  ...STYLES.map((style) => [style, ''] as const),
+  ['terrace', 'steam'],
+  ['crescent', 'steam'],
+  ['', 'steam'],
+  ['stone', 'steam'],
+  ['brick', 'steam'],
+];
 /** Homes: at most this many triangles at the far level (docs/build/cycle-v1b-buildings-detail.md). */
 const HOME_LOW = 150;
-const HOMES = ['cottage', 'house', 'shop', 'townhouse', 'workshop'];
+const HOMES = ['cottage', 'house', 'merchant-house', 'shop', 'townhouse', 'workshop'];
 /** Homes (and farmsteads) at the near level. */
 // 60 more for the icicles along the eaves (two triangles each, at most six an eave, drawn with
 // no length outside a hard frost): the stone shop stood 24 under the old 4,000.
@@ -18,7 +30,7 @@ const FARM_LOW = 220;
 /** Everything else, landmarks included. */
 const OTHER_LOW = 600;
 
-function optsOf(id: string, style: string, seed: number): KitBuildOptions {
+function optsOf(id: string, style: string, seed: number, era = ''): KitBuildOptions {
   const kit = kitById.get(id)!;
   // The kit's own building where there is one (the Merchants' house borrows the townhouse's kit at
   // three storeys, and sorts first), else the first that draws with it.
@@ -29,7 +41,7 @@ function optsOf(id: string, style: string, seed: number): KitBuildOptions {
     size: def?.size ?? kit.footprint?.size ?? [2, 2],
     entrance: def?.entrance ?? kit.footprint?.entrance ?? [1, 1],
     seed,
-    params: { ...(def?.art.params ?? {}), ...(style ? { style } : {}) },
+    params: { ...(def?.art.params ?? {}), ...(style ? { style } : {}), ...(era ? { era } : {}) },
   };
 }
 
@@ -42,15 +54,15 @@ describe('building levels (V1B)', () => {
       if (kit.kind !== 'building') continue;
       const styled = !!kit.footprint || kit.id === 'cottage';
       const budget = HOMES.includes(kit.id) ? HOME_LOW : kit.id === 'farmstead' ? FARM_LOW : OTHER_LOW;
-      for (const style of styled ? STYLES : ['']) {
+      for (const [style, era] of styled ? LOOKS : ([['', '']] as const)) {
         for (let seed = 1; seed <= 6; seed++) {
-          const o = optsOf(kit.id, style, seed);
+          const o = optsOf(kit.id, style, seed, era);
           const low = tris(kit.id, { ...o, lod: 'low' });
-          expect(low, `${kit.id} ${style} ${seed}`).toBeLessThanOrEqual(budget);
+          expect(low, `${kit.id} ${style} ${era} ${seed}`).toBeLessThanOrEqual(budget);
           const high = tris(kit.id, o);
-          expect(low, `${kit.id} ${style} ${seed}`).toBeLessThan(high);
+          expect(low, `${kit.id} ${style} ${era} ${seed}`).toBeLessThan(high);
           if (HOMES.includes(kit.id) || kit.id === 'farmstead')
-            expect(high, `${kit.id} ${style} ${seed} near`).toBeLessThanOrEqual(HOME_HIGH);
+            expect(high, `${kit.id} ${style} ${era} ${seed} near`).toBeLessThanOrEqual(HOME_HIGH);
         }
       }
     }
@@ -62,9 +74,14 @@ describe('building levels (V1B)', () => {
     () => {
       for (const kit of kits) {
         if (kit.kind !== 'building') continue;
-        for (const style of ['', 'brick']) {
+        for (const [style, era] of [
+          ['', ''],
+          ['brick', ''],
+          ['terrace', 'steam'],
+          ['', 'steam'],
+        ] as const) {
           for (let seed = 1; seed <= 3; seed++) {
-            const o = optsOf(kit.id, style, seed);
+            const o = optsOf(kit.id, style, seed, era);
             const high = kit.build(o);
             const low = kit.build({ ...o, lod: 'low' });
             // Silhouette choices are rolled the same way: the far level never pokes out of the near.
