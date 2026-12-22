@@ -359,8 +359,8 @@ export const flowerTrellis: Kit = {
     flowerBank(s, [-0.23, 0.02], [0.23, 0.02], 0.1, seed + 5, {
       y: 0.07,
       tall: 0.09,
-      leaves: 9,
-      petals: 10,
+      leaves: 7,
+      petals: 7,
       blooms: 0,
     });
     return s.build();
