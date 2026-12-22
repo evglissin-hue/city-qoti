@@ -10,7 +10,7 @@
 // the byre and its paddock, the fold, the hive rows) draw at both levels of detail; tools, crates,
 // hens and ladders are near-only.
 import type { ShapeBuilder } from '../geometry';
-import { mixHex, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
@@ -24,6 +24,9 @@ import { hayBale, ladder, scarecrow, wateringCan } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
+import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
+import { cupola, doorHood, footFlowers, hayHood, hoist, lucam, plankDoors } from './landmark';
+import { characterOf, gableFits, homeGable, slopeDormer, turret } from './massing';
 import type { KitAnchors, KitBuildOptions } from './types';
 
 const YARD = 0xd0b58c;
@@ -35,6 +38,8 @@ interface Lot {
   L: DistrictLook;
   rnd: () => number;
   look: () => number;
+  /** The lot's own touches (its house's upstairs, its barn's doors), drawn apart from the produce. */
+  own: () => number;
   w: number;
   d: number;
   lvl: BusinessLevel;
@@ -69,6 +74,8 @@ function shed(
     rise?: number;
     ridgeAlongX?: boolean;
     material?: RoofMaterial;
+    /** A stovepipe through the roof, for the sheds somebody sits in. */
+    stove?: boolean;
   } = {},
 ): void {
   const { s, rnd, L, anchors } = lot;
@@ -78,7 +85,7 @@ function shed(
   const wallH = top - base;
   const alongX = opts.ridgeAlongX ?? true;
   const material = opts.material ?? 'shingle';
-  const rise = opts.rise ?? 0.32;
+  const rise = opts.rise ?? 0.42;
   const wall = vary(opts.wall ?? 0x9a7a58, rnd, 0.4);
   // A low stone footing, then weatherboard walls (the timber surface lays the boards) and gable ends.
   s.surface(SURFACE.stone);
@@ -95,10 +102,24 @@ function shed(
     s.tri([a, top, z0], [b, top, z0], [xm, ridge, z0], wall, [0, 0, -1]);
     s.tri([a, top, z1], [b, top, z1], [xm, ridge, z1], wall, [0, 0, 1]);
   }
+  s.nearOnly(() => {
+    const post = mixHex(wall, palette.white, 0.42);
+    for (const px of [a, b])
+      for (const pz of [z0, z1])
+        s.box(px - 0.022, base, pz - 0.022, px + 0.022, top - 0.01, pz + 0.022, post, 'tb');
+  });
   s.surface(SURFACE.plain);
+  if (opts.stove)
+    s.nearOnly(() => {
+      const [px, pz] = [alongX ? a + (b - a) * 0.24 : xm, alongX ? zm - 0.05 : z0 + (z1 - z0) * 0.24];
+      s.surface(SURFACE.wroughtIron);
+      s.cylinder(px, pz, 0.024, 0.024, ridge - 0.2, ridge + 0.14, palette.metal, 6);
+      s.cylinder(px, pz, 0.046, 0, ridge + 0.15, ridge + 0.2, palette.metal, 6);
+      s.surface(SURFACE.plain);
+    });
   // The roof: courses of shingle with a small overhang (a hair of verge), kept inside the lot.
-  const ov = 0.09;
-  const verge = 0.05;
+  const ov = 0.1;
+  const verge = 0.06;
   const ox = alongX ? verge : ov;
   const oz = alongX ? ov : verge;
   roofPart(s, {
@@ -154,6 +175,9 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
   const { rnd, look } = L;
   const { s, anchors } = start(opts);
   const lvl = levelOf(opts);
+  const C = characterOf(opts);
+  // What makes one farmhouse unlike the next, drawn apart so the produce draws as it did.
+  const own = seeded((opts?.seed ?? 1) * 4421 + salt);
   const doorU = ex + 0.5;
   const left = doorU <= w / 2 + 0.01;
   const m = (x: number): number => (left ? x : w - x);
@@ -164,6 +188,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     L,
     rnd,
     look,
+    own,
     w,
     d,
     lvl,
@@ -195,8 +220,8 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
       shape: L.roofShape,
       material: L.roofMaterial,
       color: L.roofColor,
-      rise: 0.5,
-      overhang: 0.14,
+      rise: 0.64 + 0.1 * own(),
+      overhang: 0.15,
       ridgeAlongX: true,
     },
     rnd,
@@ -205,6 +230,17 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
   const hFront: Face = { dir: 'z+', plane: hz1 };
   const hdoor = clamp(m(0.7), hx0 + 0.28, hx1 - 0.28);
   doorPart(s, hFront, hdoor, 0.26, 0.54, L.accent, L.trim, 'dutch', clad);
+  // The farmer's own room is up in the roof: under a gable on brackets in some farmhouses, behind a
+  // dormer in the others.
+  const skin = { wall: L.wall, plaster: L.wallColor, accent: L.accent, trim: L.trim, frame: L.frame };
+  const upstairs = (hx0 + hx1) / 2 + (left ? -1 : 1) * (hw - 0.95) * 0.3;
+  const gabled = C.gable && L.roofShape === 'gable' && gableFits(house, d) && !L.custom.sign;
+  if (gabled)
+    homeGable(s, house, C, { ...skin, window: windowsOf(L) }, upstairs, 0.52, d, own, anchors.lights!);
+  else {
+    if (L.roofShape !== 'hip') slopeDormer(s, house, C, skin, upstairs, L.wallColor, own, anchors.lights!);
+    doorHood(s, hFront, hdoor, 0.46, 0.68, 0.2, house.roof.material, house.roof.color, L.trim, own);
+  }
   if (L.chimney)
     anchors.smoke!.push(
       chimneyPart(
@@ -331,22 +367,9 @@ function earthPatch(
 
 // --- Grain farm ----------------------------------------------------------------------------------
 
-/** A round hayrick under a thatched cap. */
-function hayrick(s: ShapeBuilder, x: number, z: number, k: number, rnd: () => number): void {
-  const body = vary(0xd9b050, rnd, 0.5);
-  const cap = vary(0xb8862e, rnd, 0.4);
-  s.levels(
-    () => {
-      s.cylinder(x, z, 0.27 * k, 0.28 * k, 0.04, 0.38 * k, body, 6);
-      s.cylinder(x, z, 0.36 * k, 0.0, 0.38 * k, 0.72 * k, cap, 6);
-    },
-    () => s.cylinder(x, z, 0.3 * k, 0.0, 0.04, 0.72 * k, body, 6),
-  );
-}
-
 function grainFarm(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 61, 0xa9503f);
-  const { s, anchors, L, rnd, look, lvl, season, m } = lot;
+  const { s, anchors, L, rnd, look, lvl, season, m, own } = lot;
   // The barn: weatherboard in barn red (or the district's stone), a gambrel roof; it widens by level.
   const stoneBarn = L.wall === 'stone' || L.wall === 'brick';
   const bw = lvl === 1 ? 1.1 : lvl === 2 ? 1.28 : 1.42;
@@ -366,26 +389,50 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
       shape: 'gambrel',
       material: L.roofMaterial === 'thatch' ? 'thatch' : 'shingle',
       color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
-      rise: 0.78,
-      overhang: 0.12,
+      rise: 0.86,
+      overhang: 0.13,
       ridgeAlongX: false,
     },
     rnd,
   });
-  doorPart(
+  const gable: Face = { dir: 'z+', plane: 1.14 };
+  const mid = (bx0 + bx1) / 2;
+  const trimB = stoneBarn ? L.trim : palette.white;
+  plankDoors(
     s,
-    { dir: 'z+', plane: 1.14 },
-    (bx0 + bx1) / 2,
-    0.56,
-    0.52,
-    vary(0xa9503f, rnd, 0.5),
-    palette.white,
-    'double',
-    0.02,
+    gable,
+    mid,
+    0.6,
+    0.54,
+    { paint: vary(stoneBarn ? L.accent : 0xa9503f, own, 0.5), frame: trimB, o: 0.02 },
+    own,
   );
-  s.detail(() => {
-    s.box((bx0 + bx1) / 2 - 0.1, barn.top + 0.1, 1.14, (bx0 + bx1) / 2 + 0.1, barn.top + 0.3, 1.16, 0x4a3a2c);
+  // Up in the gable: the loft door with a beam over it for the hay, and the peak run out as a hood.
+  const loft = barn.top + 0.1;
+  s.nearOnly(() => {
+    s.surface(SURFACE.timber);
+    faceBox(s, gable, mid - 0.15, loft - 0.02, 0.01, mid + 0.15, loft + 0.3, 0.034, trimB, true);
+    for (const side of [-1, 1])
+      faceBox(
+        s,
+        gable,
+        side < 0 ? mid - 0.125 : mid + 0.004,
+        loft,
+        0.03,
+        side < 0 ? mid - 0.004 : mid + 0.125,
+        loft + 0.27,
+        0.042,
+        vary(stoneBarn ? L.accent : 0xa9503f, own, 1),
+        true,
+      );
+    s.surface(SURFACE.plain);
   });
+  hayHood(s, gable, mid, barn.ridge, 0.62, 0.3, 0.44, barn.roof.color, trimB, barn.roof.material, 0.06);
+  hoist(s, gable, mid, barn.ridge - 0.14, 0.2, 0.36, palette.timber);
+  // A louvered cupola lets the hay breathe; a big barn has a pair.
+  const vents = lvl === 3 ? [0.36, 0.92] : [0.62];
+  for (const z of vents) cupola(s, mid, z, barn.ridge - 0.06, 0.09, 0.2, trimB, 0x857a72, 'shingle', own);
+  footFlowers(s, gable, bx0 + 0.04, mid - 0.4, [0xf4ecdd, 0xe8a23c, 0xd85f6a], own);
   // The standing grain, in rows by season: green shoots, gold ears, stubble, frozen earth.
   const gz0 = lvl === 1 ? 1.62 : lvl === 2 ? 1.42 : 1.26;
   const [gx0, gx1] = lot.xr(1.42, 2.86);
@@ -406,6 +453,12 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
     () => {
       for (let r = 0; r < rows; r++) {
         const z = gz0 + ((gz1 - gz0) * (r + 0.5)) / rows;
+        if (season === 1 || season === 2) {
+          // Standing corn, then its stubble.
+          if (season === 1) cornRow(s, x0 + 0.04, x1 - 0.04, z, hts[1]!, 0xb98f3c, 0xf0cf74, rnd);
+          else cornRow(s, x0 + 0.04, x1 - 0.04, z, 0.055, 0x8f7440, 0xdcc480, rnd);
+          continue;
+        }
         s.box(
           x0 + 0.04,
           0.012,
@@ -420,26 +473,15 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
     () => s.box(x0 + 0.04, 0.012, gz0, x1 - 0.04, 0.012 + hts[season]!, gz1, cols[season]!),
   );
   // The rick (and at level 3 a second one) behind the house, stooks in the stubble in autumn.
-  hayrick(s, m(0.62), 0.58, 1, rnd);
-  if (lvl === 3) hayrick(s, m(1.18), 0.5, 0.82, rnd);
+  rick(s, m(0.62), 0.52, 1.08, rnd);
+  if (lvl === 3) rick(s, m(1.14), 0.42, 0.78, rnd);
   if (lvl >= 2 && season === 2)
-    for (let i = 0; i < 4; i++) {
-      const sx = x0 + 0.2 + ((x1 - x0 - 0.4) * i) / 3;
-      const sz = gz0 + 0.12 + (i % 2) * 0.22;
-      s.cylinder(sx, sz, 0.09, 0, 0.012, 0.24, vary(0xd9b050, rnd, 0.5), 6);
-    }
+    for (let i = 0; i < 4; i++)
+      stook(s, x0 + 0.2 + ((x1 - x0 - 0.4) * i) / 3, gz0 + 0.14 + (i % 2) * 0.24, rnd);
   if (lvl === 3) {
-    // The granary on staddle stones.
+    // The corn crib on its staddle stones.
     const [qx0, qx1] = lot.xr(0.2, 0.86);
-    for (const sx of [qx0 + 0.06, qx1 - 0.06])
-      for (const sz of [1.0, 1.36]) s.cylinder(sx, sz, 0.045, 0.03, 0, 0.14, palette.stone, 6);
-    s.nearOnly(() => s.box(qx0, 0.14, 0.94, qx1, 0.18, 1.42, palette.wood));
-    s.box(qx0 + 0.02, 0.14, 0.96, qx1 - 0.02, 0.5, 1.4, vary(0xb08a5e, rnd, 0.4));
-    const roof = vary(0x8a827c, rnd, 0.4);
-    s.levels(
-      () => s.gable(qx0 - 0.04, 0.9, qx1 + 0.04, 1.46, 0.5, 0.7, roof, false),
-      () => s.cylinder((qx0 + qx1) / 2, 1.18, 0.42, 0, 0.5, 0.72, roof, 4, Math.PI / 4),
-    );
+    cornCrib(s, qx0, 0.98, qx1, 1.36, vary(0xb08a5e, rnd, 0.4), vary(0x8a827c, rnd, 0.4), 'shingle', rnd);
   }
   s.detail(() => {
     hayBale(s, m(1.32), 0, 1.3, true, rnd);
@@ -453,7 +495,7 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
 
 function marketGarden(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 62, 0x5f9a3e);
-  const { s, anchors, rnd, lvl, season, m } = lot;
+  const { s, anchors, rnd, lvl, season, m, own } = lot;
   const nRows = lvl === 1 ? 3 : lvl === 2 ? 5 : 7;
   const zs =
     lvl === 1
@@ -531,29 +573,66 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
     }
   };
   s.levels(rowsNear, rowsFar);
-  // Potting shed (a little one from level 1) at the back right.
-  shed(lot, 2.45, 0.14, 2.88, 0.62, { wallH: 0.38, rise: 0.22 });
+  // Potting shed (a little one from level 1) at the back right, its stove lit for the seedlings.
+  shed(lot, 2.45, 0.14, 2.88, 0.62, {
+    wallH: 0.42,
+    rise: 0.34,
+    wall: 0x7f9a86,
+    stove: true,
+    ridgeAlongX: false,
+  });
+  // Beans up their poles at the ends of the beds, a stand more with each level.
+  const poles: [number, number][] = [
+    [2.24, 0.62],
+    [1.56, 1.1],
+    [2.2, 1.72],
+  ];
+  for (let i = 0; i < lvl; i++) beanPoles(s, m(poles[i]![0]), poles[i]![1], 0.52 + 0.08 * own(), season, own);
   if (lvl >= 2)
-    // Cold frames: low boxes under a slanted pane.
+    // Cold frames: low boxes of old boards, each under a slanted light with its glazing bars.
     for (const z of [0.95, 1.4]) {
       const [a, b] = lot.xr(2.46, 2.86);
-      s.box(a, 0, z, b, 0.1, z + 0.36, vary(0xa8794a, rnd, 0.4));
-      s.quad(
-        [a, 0.1, z + 0.36],
-        [b, 0.1, z + 0.36],
-        [b, 0.2, z + 0.04],
-        [a, 0.2, z + 0.04],
-        0xcfe6e4,
-        [0, 0.7, 0.7],
-      );
+      s.surface(SURFACE.timber);
+      s.box(a, 0, z, b, 0.1, z + 0.36, vary(0xa8794a, rnd, 0.4), 'b');
+      const up: V3 = [0, 1, 0.36];
+      const at = (x: number, k: number, lift: number): V3 => [x, 0.1 + 0.1 * k + lift, z + 0.36 - 0.34 * k];
+      s.nearOnly(() => {
+        for (const x of [a, b])
+          s.tri([x, 0.1, z + 0.36], [x, 0.1, z], [x, 0.2, z + 0.02], 0xa8794a, [x === a ? -1 : 1, 0, 0]);
+      });
+      s.surface(SURFACE.glass);
+      s.quad(at(a, 0, 0), at(b, 0, 0), at(b, 1, 0), at(a, 1, 0), 0xb9d8cf, up);
+      s.nearOnly(() => {
+        s.surface(SURFACE.paintedWood);
+        const bars = 3;
+        for (let i = 0; i <= bars; i++) {
+          const x = a + ((b - a) * i) / bars;
+          const t = i === 0 || i === bars ? 0.014 : 0.007;
+          s.quad(
+            at(x - t, 0, 0.006),
+            at(x + t, 0, 0.006),
+            at(x + t, 1, 0.006),
+            at(x - t, 1, 0.006),
+            palette.white,
+            up,
+          );
+        }
+        for (const k of [0, 1])
+          s.quad(
+            at(a, k - 0.05, 0.008),
+            at(b, k - 0.05, 0.008),
+            at(b, k + 0.05, 0.008),
+            at(a, k + 0.05, 0.008),
+            palette.white,
+            up,
+          );
+      });
+      s.surface(SURFACE.plain);
     }
   if (hasGlass) {
-    // A little glasshouse: a pale frame, glass walls and a glass roof.
+    // The glasshouse, its door to the beds.
     const [a, b] = lot.xr(0.18, 1.04);
-    s.box(a, 0, 0.14, b, 0.04, 0.84, palette.white);
-    s.box(a, 0.04, 0.14, b, 0.36, 0.84, 0xcfe6e4);
-    s.gable(a - 0.02, 0.12, b + 0.02, 0.86, 0.36, 0.56, 0xdcefee, false);
-    for (const x of [a, b - 0.02]) s.box(x, 0.04, 0.14, x + 0.02, 0.38, 0.16, palette.white);
+    glasshouse(s, a, 0.14, b, 0.84, lot.left ? 1 : -1, own);
   }
   s.detail(() => {
     scarecrow(s, m(2.1), lvl >= 2 ? 1.72 : 1.5, vary(palette.navy, rnd, 0.5));
@@ -617,7 +696,7 @@ const orchardK = (lvl: BusinessLevel): number => (lvl === 3 ? 0.8 : 0.9);
 
 function orchard(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 63, 0xc05f4c);
-  const { s, anchors, rnd, lvl, m } = lot;
+  const { s, anchors, rnd, lvl, m, own } = lot;
   const trees = orchardTrees(lvl);
   const k = orchardK(lvl);
   trees.forEach(([x, z], i) =>
@@ -625,7 +704,19 @@ function orchard(opts: KitBuildOptions | undefined): Built {
   );
   // The packing shed at the back left, the crates of the harvest, ladders in the trees.
   const sx1 = lvl === 3 ? 0.88 : lvl === 2 ? 1.05 : 1.0;
-  shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.45, wall: 0xc05f4c, rise: 0.3 });
+  shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.5, wall: 0xc05f4c, rise: 0.46 });
+  cupola(
+    s,
+    m((0.16 + sx1) / 2),
+    lvl === 1 ? 0.42 : 0.46,
+    0.93,
+    0.075,
+    0.15,
+    palette.white,
+    0x8a827c,
+    'shingle',
+    own,
+  );
   s.detail(() => {
     for (let i = 0; i < lvl + 1; i++)
       crateOf(s, 'apples', m(0.3 + i * 0.22), 0, lvl === 1 ? 0.84 : 0.92, rnd);
@@ -639,7 +730,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
 
 function dairy(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 64, 0x2f4a6a);
-  const { s, anchors, L, rnd, lvl, m, d } = lot;
+  const { s, anchors, L, rnd, lvl, m, d, own } = lot;
   // The long low byre along the back, longer by level.
   const stone = L.wall === 'stone' || L.wall === 'brick';
   const bx0w = lvl === 1 ? 1.1 : lvl === 2 ? 0.6 : 0.2;
@@ -660,8 +751,8 @@ function dairy(opts: KitBuildOptions | undefined): Built {
       shape: 'gable',
       material: L.roofMaterial === 'thatch' ? 'thatch' : 'slate',
       color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
-      rise: 0.5,
-      overhang: 0.14,
+      rise: 0.68,
+      overhang: 0.15,
       ridgeAlongX: true,
     },
     rnd,
@@ -673,19 +764,44 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     doorPart(s, front, u, 0.24, 0.46, 0x2f4a6a, palette.white, 'dutch', 0.015);
     faceBox(s, front, u - 0.1, 0.28, 0.04, u + 0.1, 0.44, 0.046, 0x3b3229);
   }
-  s.detail(() => {
-    const vx = (bx0 + bx1) / 2;
-    s.gable(
-      vx - 0.16,
-      0.45,
-      vx + 0.16,
-      0.7,
-      byre.ridge + 0.0,
-      byre.ridge + 0.2,
-      vary(byre.roof.color, rnd, 0.3),
-      true,
+  // The hay goes up through a loft gable over the middle of the byre, on a hoist, and the cows' breath
+  // comes out of a louvered vent (a pair of them over the longest byre).
+  const long = Math.abs(bx1 - bx0);
+  const bl = Math.min(bx0, bx1);
+  const loftU = bl + long * (lvl === 1 ? 0.5 : lot.left ? 0.62 : 0.38);
+  lucam(
+    s,
+    front,
+    {
+      u: loftU,
+      w: 0.46,
+      out: 0.09,
+      foot: byre.top - 0.1,
+      plate: byre.top + 0.27,
+      peak: byre.ridge - 0.02,
+      back: 0.5,
+      wall: vary(0xb99a76, own, 0.5),
+      trim: palette.white,
+      door: 0x2f4a6a,
+      roofMaterial: byre.roof.material,
+      roofColor: byre.roof.color,
+      doors: [byre.top - 0.02],
+    },
+    own,
+  );
+  for (const k of lvl < 3 ? [lot.left ? 0.18 : 0.82] : lot.left ? [0.16, 0.36] : [0.84, 0.64])
+    cupola(
+      s,
+      bl + long * k,
+      (0.14 + z1) / 2,
+      byre.ridge - 0.07,
+      0.08,
+      0.17,
+      palette.white,
+      0x857a72,
+      'shingle',
+      own,
     );
-  });
   // The paddock: cows between the byre and the yard; it widens by level.
   const p0 = lvl === 1 ? 1.95 : lvl === 2 ? 1.6 : 1.38;
   const [pa, pb] = lot.xr(p0, 2.86);
@@ -699,7 +815,25 @@ function dairy(opts: KitBuildOptions | undefined): Built {
   anchors.animals = [
     { kind: 'cow', pen: [Math.min(aa, ab), 1.35, Math.max(aa, ab), pz1 - 0.25], count: lvl + 1 },
   ];
-  if (lvl === 3) shed(lot, 0.16, 1.1, 0.9, 1.6, { wallH: 0.4, wall: 0xf3ecdc, roof: 0x8a5a44, rise: 0.28 });
+  // The milk keeps cool in a round tower between the byre and the house.
+  if (lvl === 3)
+    turret(s, {
+      x: m(0.46),
+      z: 1.36,
+      r: 0.23,
+      y1: 0.86,
+      peak: 1.62,
+      wall: stone ? L.wall : 'plaster',
+      wallColor: stone ? L.wallColor : 0xf3ecdc,
+      stone: palette.stone,
+      trim: palette.timber,
+      frame: palette.white,
+      roofMaterial: byre.roof.material,
+      roofColor: byre.roof.color,
+      windows: [{ y: 0.6, dir: lot.left ? 'x+' : 'x-' }],
+      rnd: own,
+      lights: anchors.lights!,
+    });
   s.detail(() => {
     trough(s, m(2.5), 1.45, true, true);
     // The churn stand by the gate, cheese on the stand at level 2 and up.
@@ -726,7 +860,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
 
 function sheepRun(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 65, 0x86a56c);
-  const { s, anchors, L, rnd, lvl, m } = lot;
+  const { s, anchors, L, rnd, lvl, m, own } = lot;
   const f0 = lvl === 1 ? 1.9 : lvl === 2 ? 1.65 : 1.4;
   const pz1 = lot.yardZ - 0.08;
   // The fold: dry stone in Hill Stone, post and rail elsewhere; a gate gap in the front.
@@ -784,28 +918,26 @@ function sheepRun(opts: KitBuildOptions | undefined): Built {
   // The shepherd's hut on wheels behind the house.
   s.nearOnly(() => shepherdsHut(s, m(0.66), 0.55, rnd, anchors));
   if (lvl === 3) {
-    // The shearing shed: an open lean-to on posts with a boarded floor.
+    // The shearing shed: a boarded floor under an open hovel.
     const [a, b] = lot.xr(0.2, 1.1);
     const sx0 = Math.min(a, b);
     const sx1 = Math.max(a, b);
-    s.box(sx0, 0, 0.98, sx1, 0.05, 1.58, vary(palette.wood, rnd, 0.5));
-    for (const px of [sx0 + 0.04, sx1 - 0.04])
-      for (const pz of [1.02, 1.54])
-        s.box(px - 0.02, 0.05, pz - 0.02, px + 0.02, 0.5, pz + 0.02, palette.timber);
-    roofPart(s, {
-      shape: 'lean',
-      material: 'shingle',
-      x0: sx0 - 0.06,
-      z0: 0.94,
-      x1: sx1 + 0.06,
-      z1: 1.62,
-      y0: 0.48,
-      y1: 0.62,
-      color: vary(0x8a827c, rnd, 0.5),
-      trim: palette.timber,
-      ridgeAlongX: true,
-      rnd,
-    });
+    s.surface(SURFACE.timber);
+    s.box(sx0, 0, 0.98, sx1, 0.05, 1.54, vary(palette.wood, rnd, 0.5), 'b');
+    s.surface(SURFACE.plain);
+    const thatched = L.roofMaterial === 'thatch' || own() < 0.6;
+    hovel(
+      s,
+      sx0,
+      0.98,
+      sx1,
+      1.54,
+      0.5,
+      0.96,
+      thatched ? 'thatch' : 'shingle',
+      thatched ? vary(palette.roofThatch, rnd, 0.5) : vary(0x8a827c, rnd, 0.5),
+      own,
+    );
   }
   s.detail(() => {
     hayBale(s, m(1.25), 0, 0.5, false, rnd);
@@ -858,7 +990,7 @@ const honeyHouse = (lvl: BusinessLevel): [number, number] => [
 
 function hives(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 66, 0xf3d35b);
-  const { s, anchors, rnd, lvl, season, m } = lot;
+  const { s, anchors, rnd, lvl, season, m, own } = lot;
   // Flower strips between the rows: blossom, lavender, asters, bare straw.
   const flower = [0xf4d4e2, 0x9a82c4, 0xe0a83a, 0xc9b88a][season]!;
   const strips: [number, number, number][] = [
@@ -868,30 +1000,39 @@ function hives(opts: KitBuildOptions | undefined): Built {
   if (lvl >= 2) strips.push([1.3, 2.88, 0.45]);
   for (const [a, b, z] of strips) {
     const [x0, x1] = lot.xr(a, b);
-    s.box(x0, 0.008, z - 0.07, x1, 0.008 + (season === 3 ? 0.02 : 0.07), z + 0.07, vary(flower, rnd, 0.4));
+    const tall = season === 3 ? 0.03 : 0.13;
+    s.levels(
+      () => {
+        for (const dz of [-0.045, 0.045])
+          cornRow(s, x0, x1, z + dz, tall, season === 3 ? flower : 0x6c8a55, flower, own, SURFACE.leaf);
+      },
+      () => s.box(x0, 0.008, z - 0.07, x1, tall, z + 0.07, flower),
+    );
   }
   // Painted box hives on stands in rows, and straw skeps on a bench.
   const colors = [0xf4ecdd, 0x9cc3dd, 0xf3d35b, 0xb8d8a8, 0xf4ecdd];
   const boxes = hiveBoxes(lvl);
   boxes.forEach(([x, z], i) => hiveBox(s, m(x), z, colors[i % colors.length]!, rnd));
   const nSkeps = lvl === 1 ? 1 : lvl === 2 ? 2 : 3;
-  const benchX = [0.3, 1.05];
-  s.nearOnly(() => s.box(m(benchX[0]!), 0.12, 1.28, m(benchX[1]!), 0.15, 1.52, palette.wood));
+  // The skeps are straw, so they live out of the rain under a thatch of their own.
+  const [bx0, bx1] = lot.xr(0.24, nSkeps === 1 ? 0.76 : nSkeps === 2 ? 0.98 : 1.2);
+  beeShelter(s, bx0, bx1, 1.22, vary(palette.roofThatch, own, 0.5), own);
   for (let i = 0; i < nSkeps; i++) {
-    const x = m(0.5 + i * 0.25);
+    const x = m(0.5 + i * 0.23);
     s.levels(
       () => skep(s, x, 1.4, rnd),
       () => s.cylinder(x, 1.4, 0.09, 0, 0.0, 0.3, 0xd9b96a, 6),
     );
   }
-  // The honey house at the back left: a little thatched or tiled shed that grows.
+  // The honey house at the back left: a little thatched shed that grows, its pans on the boil.
   const [ex, ez] = honeyHouse(lvl);
   shed(lot, 0.16, 0.14, ex, ez, {
     wallH: 0.42,
     wall: 0xb08a5e,
-    roof: 0xb8862e,
+    roof: palette.roofThatch,
     material: 'thatch',
-    rise: 0.3,
+    rise: 0.42,
+    stove: true,
   });
   s.detail(() => {
     // Lavender tufts in the grass, the keeper's veiled hat on a peg, extra stands.

@@ -1028,6 +1028,86 @@ export function arcade(
   );
 }
 
+/** A little gabled hood over a door on a pair of cut brackets, in the house's own roofing. */
+export function doorHood(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  w: number,
+  y: number,
+  out: number,
+  material: RoofMaterial,
+  hex: number,
+  trim: number,
+  rnd: () => number,
+): void {
+  const p = (uu: number, yy: number, o: number): V3 => facePoint(f, uu, yy, o);
+  const n = outwardOf(f);
+  const along = alongOf(f);
+  const peak = y + w * 0.46;
+  s.levels(
+    () => {
+      for (const side of [-1, 1]) {
+        const edge = u + side * (w / 2);
+        const up: V3 = [along[0] * side, 1, along[2] * side];
+        const mid = (t: number, lift: number, o: number): V3 =>
+          p(lerp(edge, u, t), lerp(y, peak, t) + lift, o);
+        s.surface(ROOF_SURFACE[material]);
+        s.quad(
+          mid(0, 0.012, 0),
+          mid(0, 0.012, out),
+          mid(0.56, 0.012, out),
+          mid(0.56, 0.012, 0),
+          vary(hex, rnd, 1),
+          up,
+        );
+        s.quad(
+          mid(0.5, 0.03, 0),
+          mid(0.5, 0.03, out + 0.006),
+          mid(1, 0.024, out + 0.006),
+          mid(1, 0.024, 0),
+          vary(hex, rnd, 1),
+          up,
+        );
+        s.surface(SURFACE.timber);
+        s.quad(
+          mid(0, -0.012, 0),
+          mid(0, -0.012, out),
+          mid(1, -0.012, out),
+          mid(1, -0.012, 0),
+          mixHex(trim, SHADE, 0.45),
+          [-up[0], -1, -up[2]],
+        );
+        s.quad(
+          mid(0, 0.02, out + 0.004),
+          mid(1, 0.034, out + 0.004),
+          mid(1, -0.03, out + 0.004),
+          mid(0, -0.035, out + 0.004),
+          trim,
+          n,
+        );
+        const c = edge - side * 0.05;
+        beam(s, p(c, y - 0.25, 0.005), p(c, y - 0.12, out * 0.5), 0.017, trim);
+        beam(s, p(c, y - 0.12, out * 0.5), p(c, y - 0.015, out - 0.03), 0.017, trim);
+      }
+      s.surface(SURFACE.plain);
+    },
+    () => {
+      s.surface(ROOF_SURFACE[material]);
+      for (const side of [-1, 1])
+        s.quad(
+          p(u + side * (w / 2), y, 0),
+          p(u + side * (w / 2), y, out),
+          p(u, peak + 0.02, out),
+          p(u, peak + 0.02, 0),
+          hex,
+          [along[0] * side, 1, along[2] * side],
+        );
+      s.surface(SURFACE.plain);
+    },
+  );
+}
+
 /** Steps up to a door from the street: `n` broad treads, each narrower than the one below. */
 export function doorSteps(
   s: ShapeBuilder,
