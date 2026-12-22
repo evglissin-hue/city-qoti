@@ -141,6 +141,49 @@ describe('hints for the Town', () => {
     expect(v.hearth.hints).toEqual(['well-gathering-place', 'tree-place', 'kitchen-garden']);
   });
 
+  it('makes room for the Town pages when three old hints are still up, and keeps the oldest', () => {
+    const old = ['well-gathering-place', 'tree-place', 'kitchen-garden'];
+    const t = town();
+    t.hearth.hints = [...old];
+    const ctx = createTickCtx(t);
+    refillHints(t, ctx);
+    expect(t.hearth.hints).toEqual(['well-gathering-place', 'arcade-street', 'quiet-lane']);
+    // Every seat hears of the two that went down as well as the two that came up.
+    const told = ctx.events.map((e) => (e.e === 'pattern.updated' ? [e.p.id, e.p.hinted] : []));
+    expect(told).toEqual([
+      ['kitchen-garden', false],
+      ['tree-place', false],
+      ['arcade-street', true],
+      ['quiet-lane', true],
+    ]);
+    ctx.events.length = 0;
+    refillHints(t, ctx);
+    expect(ctx.events).toEqual([]);
+    // A Village keeps its three.
+    const v = standardWorld();
+    v.charter.rank = 'village';
+    v.hearth.hints = [...old];
+    refillHints(v, null);
+    expect(v.hearth.hints).toEqual(old);
+  });
+
+  it('brings the old hints back as the Town runs out of pages of its own', () => {
+    const t = town();
+    const own = content.patterns.filter((p) => p.rank === 'town').map((p) => p.id);
+    const found = (ids: string[]) =>
+      ids.map((pattern) => ({ pattern, tick: 0, seat: 0 as const, together: false, anchor: 0 }));
+    t.hearth.hints = ['well-gathering-place', 'tree-place', 'kitchen-garden'];
+    // One Town page left takes one place of the three; none left takes none.
+    t.hearth.discovered = found(own.filter((id) => id !== 'allotments'));
+    refillHints(t, null);
+    expect(t.hearth.hints).toEqual(['well-gathering-place', 'tree-place', 'allotments']);
+    t.hearth.discovered = found(own);
+    refillHints(t, null);
+    expect(t.hearth.hints).toHaveLength(3);
+    expect(t.hearth.hints.slice(0, 2)).toEqual(['well-gathering-place', 'tree-place']);
+    expect(own).not.toContain(t.hearth.hints[2]);
+  });
+
   it('offers only pages of a rank the town has reached', () => {
     const v = standardWorld();
     v.charter.rank = 'village';
