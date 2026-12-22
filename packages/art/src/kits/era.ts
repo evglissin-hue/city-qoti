@@ -6,7 +6,7 @@
 //
 // The Age of Steam's set: brick, stucco or dressed stone in place of timber frame, limewash and
 // logs; slate (and some tile) in place of thatch and shingle; sash windows a little taller than
-// they are wide, in a grid, under stone lintels; panelled doors under a fanlight; tall stacks with
+// they are wide, in a grid, under stone lintels; paneled doors under a fanlight; tall stacks with
 // a row of pots. The district style picks among them ("terrace" is red brick under slate,
 // "crescent" cream stucco under a slate mansard; an Old Age style built in the Age of Steam keeps its
 // own colors in the era's materials), the building's seed the rest, and the player's own choices

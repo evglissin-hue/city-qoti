@@ -823,7 +823,7 @@ function lighthouse(opts: KitBuildOptions | undefined): Built {
     s.surface(SURFACE.stone);
     s.cylinder(cx, cz, rAt(H), 0.3, H - 0.12, H, STONE, 16);
     s.cylinder(cx, cz, 0.32, 0.32, H, H + 0.055, STONE, 16);
-    // The lantern room's floor kerb.
+    // The lantern room's floor curb.
     s.surface(SURFACE.wroughtIron);
     s.cylinder(cx, cz, 0.19, 0.19, H + 0.055, H + 0.11, IRON, 16);
     s.surface(SURFACE.plain);

@@ -1,5 +1,5 @@
 // Modular building parts: walls in plaster, timber frame, stone, weatherboard, brick, logs or
-// stucco; windows with shutters and flower boxes; doors (arched, plank, double barn, panelled);
+// stucco; windows with shutters and flower boxes; doors (arched, plank, double barn, paneled);
 // chimneys; porches; dormers; hanging signs and awnings. Faces are addressed in a local frame (u
 // along the face, y up, o outward from the wall plane) so one part works on any of the four sides.
 // A builder bound to an era (kits/era.ts) draws the same parts in that era's materials and
@@ -232,7 +232,7 @@ function wallsBody(s: ShapeBuilder, spec: WallSpec): void {
           ringBox(s, w, 0.015, y1 - 0.05, y1, set?.stone ?? palette.stone);
           break;
         case 'stucco':
-          // A plinth a little proud and a shade deeper, and a moulded band under the floor above.
+          // A plinth a little proud and a shade deeper, and a molded band under the floor above.
           s.surface(SURFACE.stucco);
           ringBox(s, w, 0.012, y0, y0 + 0.1, mixHex(w.color, 0x6a6258, 0.16));
           ringBox(s, w, 0.018, y1 - 0.045, y1, mixHex(w.color, 0xffffff, 0.35));
@@ -907,7 +907,7 @@ export function doorPart(
   o = 0,
   extras: DoorExtras = {},
 ): void {
-  // The Age of Steam hangs a panelled door in a painted case under a fanlight where a plank or a
+  // The Age of Steam hangs a paneled door in a painted case under a fanlight where a plank or a
   // stable door was; barn doors and arched doors keep their shape.
   const set = eraSet(s);
   if (set && (kind === 'plank' || kind === 'dutch' || kind === 'panel')) {
