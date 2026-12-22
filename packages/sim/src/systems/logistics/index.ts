@@ -4,7 +4,8 @@
 //   priority construction and an engine's coal > food to stalls > production inputs and construction
 //   (nearest first, C4X) > clearing outputs
 //
-// with ties going to the nearest source. A job reserves goods at the source (reservedOut) and
+// with ties going to the nearest source. A shelf nobody can fill from within reach is filled from
+// the nearest food in town, however far (`walkForFood`). A job reserves goods at the source (reservedOut) and
 // room at the destination (reservedIn), so nothing is promised twice. Trips walk through the
 // movement API and never assume arrival in the same tick.
 import { recordThread } from '../threads/api';
@@ -73,6 +74,9 @@ export const MARKET_GOODS_TARGET = 8;
 
 /** Production inputs are topped up to this many cycles' worth. */
 export const INPUT_TARGET_CYCLES = 2;
+
+/** Units a shelf lacks before a porter crosses the town to fill it. */
+export const LONG_WALK_ROOM = 8;
 
 const MATCH_OFFSET = 5;
 const NO_CLASS = 99;
@@ -325,19 +329,79 @@ function matchPorters(state: WorldState): void {
   const needs = needsOf(state, spots);
   // Carts take the long hauls first; porters share what is left (same needs, same reservations).
   if (state.carts.length > 0) matchCarts(state, spots, needs, CART_HOOKS);
-  for (const { r, reach } of idle) assign(state, spots, needs, r, reach, reaches);
+  const round: Round = { spots, needs, reaches, far: null };
+  for (const { r, reach } of idle) assign(state, round, r, reach);
+}
+
+/** One round of matching: what every idle porter of it chooses from. */
+interface Round {
+  spots: readonly Spot[];
+  needs: Need[];
+  reaches: readonly Reach[];
+  /** Built when a porter first has nothing nearer to carry to a shelf (`farFood`). */
+  far: FarFood | null;
+}
+
+/** Food worth crossing the town for, and the shelves that wait for it. */
+interface FarFood {
+  /** Stores and makers' doors with a load of some food to give. */
+  doors: Spot[];
+  /** Shelves with room for a load that no porters can fill from within their own range. */
+  shelves: Need[];
+}
+
+function farFood(round: Round): FarFood {
+  const doors = round.spots.filter((s) => FOOD_GOODS.some((g) => sourceAvail(s.b, s.def, g) >= PORTER_CARRY));
+  const fed = round.reaches.filter((r) => staffed(r) && doors.some((s) => within(r, s.door)));
+  const shelves = round.needs.filter(
+    (n) => n.good < 0 && n.want >= LONG_WALK_ROOM && !fed.some((r) => within(r, n.dest.door)),
+  );
+  return { doors, shelves };
+}
+
+/**
+ * The long walk for bread. A shelf waits for a porter whose range holds both it and some food, and in a
+ * long town there may be none: oak's centre went without breakfast at the end of a winter, its two
+ * granaries and its Market Square swept bare, while eight hundred loaves and cheeses lay in the granary at
+ * the north edge and the porters of the whole town stood idle. Then a porter at either end, with
+ * nothing nearer to bring a shelf, carries it across: the shortest way round by the food and the
+ * shelf. A granary between, or a cart, still feeds the shelf many times quicker.
+ */
+function walkForFood(
+  state: WorldState,
+  round: Round,
+  reach: Reach,
+  from: number,
+): { need: Need; src: Spot; dest: Spot; good: number } | null {
+  const far = (round.far ??= farFood(round));
+  for (;;) {
+    let best: { need: Need; src: Spot; dest: Spot; good: number } | null = null;
+    let bestD = Infinity;
+    for (const need of far.shelves) {
+      if (need.want < LONG_WALK_ROOM) continue;
+      const shelfNear = within(reach, need.dest.door);
+      let order: number[] | null = null;
+      for (const s of far.doors) {
+        if (!shelfNear && !within(reach, s.door)) continue;
+        const d = tileDistance(from, s.door) + tileDistance(s.door, need.dest.door);
+        if (d >= bestD) continue;
+        order ??= stallOrder(need.dest.rt);
+        const good = order.find((g) => sourceAvail(s.b, s.def, g) >= PORTER_CARRY);
+        if (good === undefined) continue;
+        best = { need, src: s, dest: need.dest, good };
+        bestD = d;
+      }
+    }
+    if (!best || pathBetween(state, best.src.door, best.dest.door)) return best;
+    // Food across a river with no bridge is nobody's this round.
+    const lost = best.src;
+    far.doors = far.doors.filter((s) => s !== lost);
+  }
 }
 
 /** Finds the best job for one porter and starts it. */
-function assign(
-  state: WorldState,
-  spots: readonly Spot[],
-  needs: Need[],
-  r: Resident,
-  reach: Reach,
-  reaches: readonly Reach[],
-  tries = 0,
-): void {
+function assign(state: WorldState, round: Round, r: Resident, reach: Reach, tries = 0): void {
+  const { spots, needs, reaches } = round;
   const from = r.inside ? reach.door : r.tile;
   let bestCls: number = NO_CLASS;
   let bestD = Infinity;
@@ -392,11 +456,12 @@ function assign(
   // It waits for a porter with nothing else to do, but for a boiler's coal: a Town down to a porter
   // a storehouse in spring has none idle, and coal lay nine days in store with the engine cold.
   const boilers = bestCls > JobClass.boilerCoal ? needs.filter((n) => n.boiler) : [];
-  const relay =
-    (boilers.length > 0 && findRelay(state, spots, boilers, reach, reaches, from)) ||
-    (!bestNeed && findRelay(state, spots, needs, reach, reaches, from));
+  const coal = boilers.length > 0 ? findRelay(state, spots, boilers, reach, reaches, from) : null;
+  // Then a shelf nobody can fill from near by, ahead of inputs and sites as a shelf always is.
+  const bread = !coal && bestCls > JobClass.stallFood ? walkForFood(state, round, reach, from) : null;
+  const relay = coal ?? bread ?? (bestNeed ? null : findRelay(state, spots, needs, reach, reaches, from));
   if (relay) {
-    bestCls = relay.need.boiler ? JobClass.boilerCoal : JobClass.clearing;
+    bestCls = coal ? JobClass.boilerCoal : bread ? JobClass.stallFood : JobClass.clearing;
     bestNeed = relay.need;
     bestSrc = relay.src;
     bestDest = relay.dest;
@@ -428,7 +493,7 @@ function assign(
   if (bestSrc.door !== bestDest.door && !pathBetween(state, bestSrc.door, bestDest.door)) {
     if (!bestNeed || tries >= 4) return;
     bestNeed.want = 0;
-    assign(state, spots, needs, r, reach, reaches, tries + 1);
+    assign(state, round, r, reach, tries + 1);
     return;
   }
 
