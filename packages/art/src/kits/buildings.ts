@@ -3,10 +3,10 @@
 // and material, wall material, porches, props) and honors the player's customization (wall, roof
 // and accent swatches, roof material, window boxes, shutters, chimney, sign) from `opts.params`.
 import type { ShapeBuilder } from '../geometry';
-import { seeded, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { GLOW_DIAL } from '../homeCodes';
-import { palette, PLASTERS } from '../palette';
-import { beam, panel } from '../shapes';
+import { palette, palette2, PLASTERS } from '../palette';
+import { beam, cylX } from '../shapes';
 import {
   chimneyPart,
   claddingDepth,
@@ -30,6 +30,20 @@ import {
   wallSurface,
 } from './parts';
 import { SURFACE } from '../surface';
+import { ironBalcony } from './details';
+import {
+  arcade,
+  bullseye,
+  buttress,
+  cordwood,
+  doorSteps,
+  flagpole,
+  footFlowers,
+  hayHood,
+  plankDoors,
+  roofDormer,
+  spire,
+} from './landmark';
 import { leanTo } from './levelPieces';
 import { eraRise, fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
 import { vanePost } from './birds';
@@ -38,6 +52,7 @@ import { doorRose, wallGarden } from './blooms';
 import { seasonedRoof } from './district';
 import {
   characterOf,
+  finial,
   finials,
   gableFits,
   gablePlace,
@@ -45,10 +60,12 @@ import {
   outsideStack,
   slopeDormer,
   STACK_OUT,
+  turret,
 } from './massing';
 import { barrel, bench, flowerPot, wallLantern } from './props';
 import {
   gableEnds,
+  ROOF_SURFACE,
   roofPart,
   VERGE_OVERHANG,
   type RoofMaterial,
@@ -1036,7 +1053,12 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
   const z1 = d - 0.18;
   const board = c.wall ?? [0x93b39a, 0xb68c64, 0xa58a72, 0x85a4bb][Math.floor(look() * 4)]!;
   const material = c.roofMaterial ?? 'shingle';
-  shell(s, {
+  // No two sheds were ever built alike: a steep gable, a small barn's gambrel, or a gable with its peak
+  // clipped where the builder ran out of ladder.
+  const own = seeded((opts?.seed ?? 1) * 4327 + 3);
+  const plan = own();
+  const shape: RoofShape = plan < 0.5 ? 'gable' : plan < 0.8 ? 'gambrel' : 'halfHip';
+  const sh = shell(s, {
     x0,
     z0,
     x1,
@@ -1047,17 +1069,24 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
     wallColor: vary(board, rnd, 0.5),
     trim: palette.white,
     roof: {
-      shape: 'lean',
+      shape,
       material,
       color: vary(roofColor(c, material), rnd, 0.6),
-      rise: 0.26,
-      overhang: 0.12,
+      rise: (shape === 'gambrel' ? 0.52 : 0.6) + 0.08 * own(),
+      overhang: 0.11,
       ridgeAlongX: false,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  doorPart(s, front, w / 2, 0.36, 0.52, c.accent ?? palette.mustard, palette.white, 'double', 0.02);
+  const accent = c.accent ?? palette.mustard;
+  plankDoors(s, front, w / 2, 0.38, 0.5, { paint: accent, frame: palette.white, o: 0.02 }, own);
+  // A round window under the peak, and in a gable the ridge run out over it.
+  bullseye(s, front, w / 2, sh.top + 0.14, 0.066, 0.022, palette.white, anchors.lights!);
+  if (shape === 'gable') {
+    const fall = (sh.roof.y1 - sh.roof.y0) / ((sh.roof.x1 - sh.roof.x0) / 2);
+    hayHood(s, front, w / 2, sh.ridge, fall, 0.22, 0.26, sh.roof.color, palette.white, material, 0.02);
+  }
   windowPart(
     s,
     { dir: 'x+', plane: x1 },
@@ -1065,11 +1094,29 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.16,
     0.16,
-    windowStyle(c, palette.white, { box: false, shutters: false }),
+    windowStyle(c, palette.white, { box: true, shutters: false }),
     rnd,
     anchors.lights,
     0.02,
   );
+  // Next winter's wood along the blind side, and the tools that were only put down for a minute.
+  cordwood(s, { dir: 'x-', plane: x0 }, z0 + 0.16, z1 - 0.42, 0, 0.32, 0.1, own);
+  s.nearOnly(() => {
+    s.surface(SURFACE.woodGrain);
+    beam(s, [x0 + 0.05, 0, z1 + 0.1], [x0 + 0.09, 0.44, z1 + 0.03], 0.009, vary(palette.wood, own, 0.6));
+    beam(s, [x0 + 0.12, 0.05, z1 + 0.11], [x0 + 0.15, 0.4, z1 + 0.03], 0.009, vary(palette.wood, own, 0.6));
+    s.surface(SURFACE.wroughtIron);
+    for (let i = -2; i <= 2; i++)
+      beam(
+        s,
+        [x0 + 0.09 + i * 0.016, 0.44, z1 + 0.03],
+        [x0 + 0.09 + i * 0.02, 0.485, z1 + 0.035],
+        0.004,
+        palette.metal,
+      );
+    s.box(x0 + 0.09, 0, z1 + 0.1, x0 + 0.15, 0.08, z1 + 0.115, palette.metal);
+    s.surface(SURFACE.plain);
+  });
   barrel(s, x1 + 0.06, 0, z1 - 0.1, rnd, 0.8);
   if (c.sign) signBoard(s, front, w / 2, 0.66, 0.36, 0.02, anchors);
   return { s, anchors };
@@ -1089,6 +1136,12 @@ export const shed = houseKit('shed', shedOf);
 
 // --- Town hall --------------------------------------------------------------------------------------
 
+/**
+ * The town hall: a long front range raised over an open arcade where the market women shelter, a
+ * council chamber behind it with tall windows, and before them both the clock tower, with its great
+ * arched door, a balcony for reading things out from, an open belfry and a copper spire you can see
+ * from the far end of the valley.
+ */
 function hall(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [4, 4];
   const [ex] = opts?.entrance ?? [2, 3];
@@ -1096,131 +1149,275 @@ function hall(opts: KitBuildOptions | undefined): Built {
   const c = customOf(opts);
   const s = kitBuilder(opts);
   const anchors: KitAnchors = { smoke: [], lights: [] };
-  const x0 = 0.3;
-  const x1 = w - 0.3;
-  const z0 = 0.35;
-  const z1 = d - 0.55;
   const material = c.roofMaterial ?? 'slate';
   const accent = c.accent ?? palette.navy;
   const upperColor = c.wall ?? palette.plasterSage;
+  const roofHex = c.roof ?? roofColor(c, material, palette.roofPlum);
+  const stone = vary(palette.stone, rnd, 0.6);
+  const pale = vary(palette2.stones[1]!, rnd, 0.4);
+  const oak = vary(palette.timber, rnd, 0.3);
+  const doorU = ex;
+  const BASE = 0.16;
+  const FLOOR = 0.8;
+  // The council chamber, running back from the front range under a roof of its own.
+  const cx0 = 0.92;
+  const cx1 = w - 0.92;
+  const chamber = shell(s, {
+    x0: cx0,
+    z0: 0.36,
+    x1: cx1,
+    z1: 2.1,
+    base: BASE,
+    wallH: 1.36,
+    wall: 'stone',
+    wallColor: stone,
+    trim: oak,
+    noDownpipe: true,
+    // (Its buttresses and tall lights dress it: no loose stones as well.)
+    lowerWalls: (sb, ws) => wallsOf(sb, { ...ws, plain: true }),
+    roof: {
+      shape: 'gable',
+      material,
+      color: vary(roofHex, rnd, 0.6),
+      rise: 1.02,
+      overhang: 0.15,
+      ridgeAlongX: false,
+    },
+    rnd,
+  });
+  // The front range: its ground floor stands back behind the arcade, its upper floor over it.
+  const x0 = 0.3;
+  const x1 = w - 0.3;
+  const z0 = 1.98;
+  const z1 = d - 0.22;
+  const back = d - 0.62;
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
-    base: 0.16,
-    wallH: 1.55,
+    base: BASE,
+    wallH: 1.52,
     wall: 'stone',
-    wallColor: vary(palette.stone, rnd, 0.6),
-    trim: palette.timber,
-    upper: { at: 0.8, wall: 'timber', color: upperColor, jetty: 0.05 },
+    wallColor: stone,
+    trim: oak,
+    noDownpipe: true,
+    lowerWalls: (sb, ws) => wallsOf(sb, { ...ws, z1: back, plain: true }),
+    upper: { at: FLOOR, wall: 'timber', color: upperColor, jetty: 0.03 },
     roof: {
-      shape: 'hip',
+      shape: 'halfHip',
       material,
-      color: c.roof ?? roofColor(c, material, palette.roofPlum),
-      rise: 1.0,
-      overhang: 0.2,
+      color: vary(roofHex, rnd, 0.4),
+      rise: 1.06,
+      // Short in front, so the gutter runs into the tower's sides and not across its face.
+      overhang: 0.09,
       ridgeAlongX: true,
     },
     rnd,
   });
   const [ox0, , ox1, oz1] = sh.outer;
-  const front: Face = { dir: 'z+', plane: z1 };
-  const doorU = ex;
-  // Steps up to a columned porch with a pediment.
-  for (let i = 0; i < 3; i++)
-    s.rbox(
-      doorU - 0.55 + i * 0.05,
-      0,
-      z1 + 0.42 - i * 0.12,
-      doorU + 0.55 - i * 0.05,
-      0.055 * (i + 1),
-      z1 + 0.54 - i * 0.12 + (i === 2 ? 0.12 : 0),
-      vary(palette.stone, rnd, 0.6),
-      0.01,
-    );
-  doorPart(s, front, doorU, 0.42, 0.72, accent, palette.white, 'double', 0.015);
+  const upFront: Face = { dir: 'z+', plane: oz1 };
+  const recess: Face = { dir: 'z+', plane: back };
+  // The tower stands a hand's breadth before the range, astride the door.
+  const TH = 0.46;
+  const tz = d - 0.07 - TH;
+  const tFront = tz + TH;
+  // The arcade either side of it, and the shade of the walk behind.
+  const o = z1 - back;
+  s.surface(SURFACE.timber);
+  s.quad(
+    [x0, BASE + FLOOR - 0.03, back],
+    [x1, BASE + FLOOR - 0.03, back],
+    [x1, BASE + FLOOR - 0.03, z1],
+    [x0, BASE + FLOOR - 0.03, z1],
+    mixHex(oak, 0x1f1a24, 0.45),
+    [0, -1, 0],
+  );
+  s.surface(SURFACE.plain);
+  s.occlude(x0, BASE, back - 0.02, x1, BASE + FLOOR, back + 0.02, 0.3, 0.12);
+  for (const [a, b] of [
+    [x0, doorU - TH + 0.02],
+    [doorU + TH - 0.02, x1],
+  ] as const)
+    arcade(s, recess, a, b, 2, BASE + 0.44, BASE + FLOOR, o, 0.12, pale, rnd);
+  s.nearOnly(() => {
+    // The open ends of the walk.
+    s.surface(SURFACE.stone);
+    for (const x of [x0, x1])
+      s.box(x - 0.06, BASE + 0.66, back, x + 0.06, BASE + FLOOR, z1 - 0.1, vary(pale, rnd, 0.5));
+    s.surface(SURFACE.plain);
+  });
   s.detail(() => {
-    for (const du of [-0.45, 0.45]) {
-      s.cylinder(doorU + du, z1 + 0.36, 0.05, 0.045, 0.16, 0.95, palette.white, 8);
-      s.box(doorU + du - 0.07, 0.95, z1 + 0.29, doorU + du + 0.07, 0.99, z1 + 0.43, palette.white);
-    }
-    s.box(doorU - 0.58, 0.99, z1, doorU + 0.58, 1.06, z1 + 0.46, palette.white);
-    s.gable(doorU - 0.6, z1, doorU + 0.6, z1 + 0.48, 1.06, 1.32, vary(sh.roof.color, rnd, 0.4), false);
-    s.tri(
-      [doorU - 0.52, 1.07, z1 + 0.485],
-      [doorU + 0.52, 1.07, z1 + 0.485],
-      [doorU, 1.29, z1 + 0.485],
-      palette.white,
-      [0, 0, 1],
-    );
-    const style = windowStyle(c, accent, { box: false, shutters: true });
+    const style = windowStyle(c, accent, { box: true, shutters: true });
     windowRow(
       s,
-      front,
+      recess,
       x0,
       x1,
-      0.55,
-      { ...style, arch: true },
+      0.62,
+      { ...style, box: false, arch: true, shutter: null },
       rnd,
       anchors.lights!,
-      [doorU - 0.4, doorU + 0.4],
-      0.62,
-      [0.22, 0.24],
+      [doorU, doorU - 0.3, doorU + 0.3],
+      0.58,
+      [0.2, 0.22],
       0.015,
     );
-    windowRow(
-      s,
-      { dir: 'z+', plane: oz1 },
-      ox0,
-      ox1,
-      1.32,
-      style,
-      rnd,
-      anchors.lights!,
-      [],
-      0.62,
-      [0.22, 0.24],
-      0.012,
-    );
-    for (const f of [
-      { dir: 'x+', plane: x1 },
-      { dir: 'x-', plane: x0 },
-    ] as Face[]) {
+    // The upper floor: tall windows with their boxes, two to a side of the tower.
+    for (const [a, b] of [
+      [ox0, doorU - TH],
+      [doorU + TH, ox1],
+    ] as const)
       windowRow(
         s,
-        f,
-        z0,
-        z1,
-        0.55,
-        { ...style, box: false, arch: true },
+        upFront,
+        a,
+        b,
+        1.34,
+        { ...style, sill: pale },
         rnd,
         anchors.lights!,
         [],
-        0.9,
+        0.6,
+        [0.22, 0.32],
+        0.012,
+      );
+    const side = { ...style, box: false };
+    for (const right of [true, false]) {
+      const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? ox1 : ox0 };
+      windowRow(s, f, z0 + 0.1, z1, 1.34, side, rnd, anchors.lights!, [], 0.72, [0.2, 0.28], 0.012);
+      windowRow(
+        s,
+        { dir: f.dir, plane: right ? x1 : x0 },
+        z0 + 0.1,
+        back,
+        0.6,
+        { ...side, arch: true, shutter: null },
+        rnd,
+        anchors.lights!,
+        [],
+        0.72,
         [0.2, 0.22],
         0.015,
       );
+      // The chamber's three tall lights a side, between buttresses.
+      const cf: Face = { dir: f.dir, plane: right ? cx1 : cx0 };
       windowRow(
         s,
-        { dir: f.dir, plane: f.dir === 'x+' ? ox1 : ox0 },
-        z0,
-        z1,
-        1.32,
-        { ...style, box: false },
+        cf,
+        0.44,
+        1.92,
+        0.86,
+        {
+          frame: palette.white,
+          shutter: null,
+          box: false,
+          flowers: [],
+          arch: true,
+          panes: [2, 3],
+          sill: pale,
+        },
         rnd,
         anchors.lights!,
         [],
-        0.9,
-        [0.2, 0.22],
-        0.012,
+        0.48,
+        [0.2, 0.5],
+        0.015,
       );
+      for (const u of [0.42, 0.93, 1.43]) buttress(s, cf, u, 0.11, 1.18, 0.15, stone, rnd);
     }
+    // A round window high in the chamber's end, over a pair of tall ones.
+    const end: Face = { dir: 'z-', plane: 0.36 };
+    windowRow(
+      s,
+      end,
+      cx0 + 0.2,
+      cx1 - 0.2,
+      0.86,
+      { frame: palette.white, shutter: null, box: false, flowers: [], arch: true, panes: [2, 3], sill: pale },
+      rnd,
+      anchors.lights!,
+      [],
+      0.8,
+      [0.22, 0.5],
+      0.015,
+    );
+    windowPart(
+      s,
+      end,
+      doorU,
+      chamber.top + 0.3,
+      0.2,
+      0.16,
+      { frame: palette.white, shutter: null, box: false, flowers: [], arch: true, sill: pale },
+      rnd,
+      anchors.lights,
+      0.015,
+    );
+  });
+  // Dormers looking out of the front slope, either side of the tower.
+  const C = characterOf(undefined);
+  for (const u of [(ox0 + doorU - TH) / 2 + 0.04, (ox1 + doorU + TH) / 2 - 0.04])
+    roofDormer(
+      s,
+      sh,
+      { ...C, shedDormers: false },
+      { trim: oak, frame: palette.white },
+      u,
+      upperColor,
+      rnd,
+      anchors.lights!,
+    );
+  finials(s, chamber.roof, oak);
+  // A stair turret in the angle behind, for the clerk to be late down.
+  turret(s, {
+    x: x1 - 0.24,
+    z: z0 - 0.08,
+    r: 0.25,
+    y1: 2.02,
+    peak: 2.94,
+    wall: 'stone',
+    wallColor: stone,
+    stone,
+    trim: oak,
+    frame: palette.white,
+    roofMaterial: material,
+    roofColor: vary(roofHex, rnd, 0.6),
+    windows: [
+      { y: 0.86, dir: 'x+' },
+      { y: 1.62, dir: 'x+' },
+    ],
+    rnd,
+    lights: anchors.lights!,
+  });
+  clockTower(s, doorU, tz, TH, {
+    foot: BASE,
+    floor: BASE + FLOOR,
+    dial: 3.04,
+    top: 3.3,
+    door: accent,
+    wall: palette.plasterCream,
+    stone: pale,
+    trim: oak,
+    spire: c.roof ?? palette2.copper,
+    material,
+    rnd,
+    anchors,
+  });
+  // The door, up its steps, and the balcony over it where the County's paper is read out.
+  const portal: Face = { dir: 'z+', plane: tFront };
+  doorSteps(s, portal, doorU, 0.72, 3, BASE, pale, rnd, 0.0);
+  s.detail(() => {
+    // Lanterns either side of the door, tubs of bay and flowers on the pavement.
+    anchors.lights!.push(wallLantern(s, facePoint(portal, doorU - 0.38, 0.74, 0.02), [0, 0, 1]));
+    anchors.lights!.push(wallLantern(s, facePoint(portal, doorU + 0.38, 0.74, 0.02), [0, 0, 1]));
     // The Charter board: a little roofed notice board with pinned notes.
-    const bx = doorU + 1.0;
-    const bz = z1 + 0.32;
+    const bx = doorU + 1.06;
+    const bz = d - 0.05;
     for (const dx of [-0.18, 0.18]) beam(s, [bx + dx, 0, bz], [bx + dx, 0.62, bz], 0.018, palette.timber);
+    s.surface(SURFACE.timber);
     s.box(bx - 0.2, 0.3, bz - 0.02, bx + 0.2, 0.58, bz + 0.02, vary(palette.wood, rnd, 0.5));
+    s.surface(SURFACE.plain);
     for (const [nx, ny, col] of [
       [-0.1, 0.5, palette.paper],
       [0.06, 0.48, palette.white],
@@ -1228,74 +1425,148 @@ function hall(opts: KitBuildOptions | undefined): Built {
       [0.11, 0.37, palette.paper],
     ] as const)
       s.box(bx + nx - 0.045, ny - 0.04, bz + 0.02, bx + nx + 0.045, ny + 0.04, bz + 0.026, col);
-    s.gable(bx - 0.25, bz - 0.08, bx + 0.25, bz + 0.1, 0.62, 0.72, palette.roofPlum, true);
-    // Lanterns either side of the door, planters on the steps.
-    anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.62, 0.72, 0.015), [0, 0, 1]));
-    anchors.lights!.push(wallLantern(s, facePoint(front, doorU + 0.62, 0.72, 0.015), [0, 0, 1]));
-    flowerPot(s, doorU - 0.65, 0, z1 + 0.55, rnd, palette.flowerA);
-    flowerPot(s, doorU + 0.65, 0, z1 + 0.55, rnd, palette.flowerB);
-    // A flag on a pole at the front corner.
-    const fx = x0 - 0.05;
-    const fz = z1 + 0.35;
-    beam(s, [fx, 0, fz], [fx, 1.9, fz], 0.016, palette.white);
-    s.blob(fx, 1.92, fz, 0.025, 0.025, 0.025, palette.mustard, 0);
-    panel(
+    s.surface(SURFACE.tile);
+    s.gable(bx - 0.25, bz - 0.08, bx + 0.25, bz + 0.08, 0.62, 0.74, roofHex, true);
+    s.surface(SURFACE.plain);
+    for (const u of [doorU - 0.62, doorU + 0.62]) {
+      s.surface(SURFACE.timber);
+      s.cylinder(u, d - 0.08, 0.075, 0.06, 0, 0.12, vary(palette.wood, rnd, 0.5), 7);
+      s.surface(SURFACE.leaf);
+      s.blob(u, 0.2, d - 0.08, 0.085, 0.09, 0.085, vary(palette.leaf, rnd, 0.6), 1);
+      s.surface(SURFACE.plain);
+    }
+    bench(s, x0 + 0.42, back + 0.12, true, rnd);
+    bench(s, x1 - 0.42, back + 0.12, true, rnd);
+    footFlowers(
       s,
-      [fx + 0.02, 1.85, fz],
-      [fx + 0.36, 1.78, fz + 0.02],
-      [fx + 0.36, 1.66, fz + 0.02],
-      [fx + 0.02, 1.6, fz],
-      palette.accentRed,
-      vary(palette.accentRed, rnd, 1.5),
+      { dir: 'x-', plane: cx0 },
+      0.5,
+      1.8,
+      [palette.flowerA, palette.flowerD, palette.flowerC],
+      rnd,
     );
-    bench(s, doorU - 1.05, z1 + 0.4, true, rnd);
   });
-  // The clock tower on the ridge, with an open belfry and a pyramid roof.
-  const cx = w / 2;
-  const cz = (z0 + z1) / 2;
-  // The tower rises from the ridge so its clock face clears the roof.
-  const ty = sh.ridge - 0.28;
-  const tw = 0.3;
-  // Plastered, as the walls are (it was a pale plain box, the stand-in check's find).
-  s.surface(SURFACE.plaster);
-  s.rbox(cx - tw, sh.top + 0.2, cz - tw, cx + tw, ty + 0.95, cz + tw, palette.plasterCream, 0.02);
-  s.surface(SURFACE.plain);
-  s.box(
-    cx - tw - 0.025,
-    ty + 0.28,
-    cz - tw - 0.025,
-    cx + tw + 0.025,
-    ty + 0.33,
-    cz + tw + 0.025,
-    palette.timber,
-  );
-  s.box(cx - tw - 0.03, ty + 0.92, cz - tw - 0.03, cx + tw + 0.03, ty + 0.99, cz + tw + 0.03, palette.timber);
-  // Belfry posts and the bell.
-  for (const [px, pz] of [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ] as const)
-    s.box(
-      cx + px * tw - 0.035,
-      ty + 0.99,
-      cz + pz * tw - 0.035,
-      cx + px * tw + 0.035,
-      ty + 1.32,
-      cz + pz * tw + 0.035,
-      palette.white,
+  // The town's colors on a pole at the front corner.
+  flagpole(s, 0.17, d - 0.12, 0, 2.05, palette.accentRed, palette.white);
+  if (c.chimney ?? true) {
+    anchors.smoke!.push(
+      chimneyPart(s, x1 - 0.42, z0 + 0.6, sh.top - 0.1, sh.ridge + 0.18, palette.brick, true),
     );
-  s.cylinder(cx, cz, 0.04, 0.11, ty + 1.05, ty + 1.24, palette.mustard, 8);
-  s.box(cx - tw - 0.05, ty + 1.32, cz - tw - 0.05, cx + tw + 0.05, ty + 1.38, cz + tw + 0.05, palette.timber);
-  s.cylinder(cx, cz, 0.5, 0, ty + 1.38, ty + 1.95, c.roof ?? palette.roofPlum, 4, Math.PI / 4);
-  // The vane's foot; its cock turns with the wind (the client draws it at the anchor).
-  s.surface(SURFACE.wroughtIron);
-  vanePost(s, cx, ty + 1.94, cz);
-  s.surface(SURFACE.plain);
-  anchors.vanes = [[cx, ty + 1.94, cz]];
-  // A round dial on each of the tower's four faces, lit softly from behind at night, with the
-  // hands the client turns at each `clocks` anchor. One lantern hangs in the belfry.
+    anchors.smoke!.push(
+      chimneyPart(s, x0 + 0.42, z0 + 0.6, sh.top - 0.1, sh.ridge + 0.18, palette.brick, true),
+    );
+  }
+  if (c.sign) signBoard(s, portal, doorU, 0.98, 0.6, 0.02, anchors);
+  return { s, anchors };
+}
+
+/** What a clock tower is told: its heights, its stuff, and where to leave its dials and its vane. */
+interface TowerSpec {
+  /** The heights of its floor, the floor over the door, its dials and the top of its walls. */
+  foot: number;
+  floor: number;
+  dial: number;
+  top: number;
+  door: number;
+  wall: number;
+  stone: number;
+  trim: number;
+  spire: number;
+  material: RoofMaterial;
+  rnd: () => number;
+  anchors: KitAnchors;
+}
+
+/**
+ * A square clock tower with its middle at (cx, cz), `half` across to a wall: a stone foot round an
+ * arched door, plastered above with cut quoins, a balcony, a dial on every side, a belfry open to the
+ * weather and a copper spire between four little ones.
+ */
+function clockTower(s: ShapeBuilder, cx: number, cz: number, half: number, t: TowerSpec): void {
+  const { rnd, anchors, top } = t;
+  const [x0, x1, z0, z1] = [cx - half, cx + half, cz - half, cz + half];
+  const front: Face = { dir: 'z+', plane: z1 };
+  const faces: readonly Face[] = [
+    front,
+    { dir: 'x+', plane: x1 },
+    { dir: 'z-', plane: z0 },
+    { dir: 'x-', plane: x0 },
+  ];
+  // The walls: stone to the first floor, limewash above it.
+  s.surface(SURFACE.stone);
+  s.box(x0 - 0.02, 0, z0 - 0.02, x1 + 0.02, t.floor, z1 + 0.02, t.stone, 'tb');
+  s.surface(SURFACE.plaster).jitter(WALL_JITTER);
+  s.box(x0, t.floor, z0, x1, top, z1, t.wall, 'tb');
+  s.jitter(0);
+  s.nearOnly(() => {
+    // Cut stone at the corners, long and short, and a string at every floor.
+    s.surface(SURFACE.stone);
+    const rows = Math.round((top - t.floor) / 0.2);
+    for (let i = 0; i < rows; i++) {
+      const y = t.floor + ((top - t.floor) * i) / rows;
+      const h = (top - t.floor) / rows - 0.012;
+      for (const sx of [-1, 1])
+        for (const sz of [-1, 1]) {
+          const long = (i + (sx * sz > 0 ? 0 : 1)) % 2 === 0;
+          const [lx, lz] = long ? [0.15, 0.085] : [0.085, 0.15];
+          const ax = sx < 0 ? x0 - 0.012 : x1 + 0.012 - lx;
+          const az = sz < 0 ? z0 - 0.012 : z1 + 0.012 - lz;
+          s.box(ax, y, az, ax + lx, y + h, az + lz, vary(t.stone, rnd, 1), 'tb');
+        }
+    }
+    for (const y of [t.floor, t.floor + 0.92, top - 0.6])
+      s.box(x0 - 0.03, y - 0.025, z0 - 0.03, x1 + 0.03, y + 0.025, z1 + 0.03, vary(t.stone, rnd, 0.5));
+    s.surface(SURFACE.plain);
+  });
+  // The door under its arch, and the balcony over it with the window it is reached by.
+  plankDoors(s, front, cx, 0.46, 0.5, { paint: t.door, frame: t.trim, o: 0.02, arch: t.stone }, rnd);
+  const by = t.floor + 0.12;
+  ironBalcony(s, front, cx - 0.36, cx + 0.36, by, t.stone, 0.13);
+  windowPart(
+    s,
+    front,
+    cx,
+    by + 0.24,
+    0.26,
+    0.4,
+    {
+      frame: palette.white,
+      shutter: null,
+      box: false,
+      flowers: [],
+      arch: true,
+      panes: [2, 3],
+      sill: t.stone,
+    },
+    rnd,
+    anchors.lights,
+    0.004,
+  );
+  for (const f of faces.slice(1))
+    s.nearOnly(() =>
+      windowPart(
+        s,
+        f,
+        f.dir[0] === 'x' ? cz : cx,
+        t.floor + 1.18,
+        0.13,
+        0.3,
+        {
+          frame: palette.white,
+          shutter: null,
+          box: false,
+          flowers: [],
+          arch: true,
+          panes: [1, 2],
+          sill: t.stone,
+        },
+        rnd,
+        undefined,
+        0.004,
+      ),
+    );
+  // A round dial on each of the four faces, lit softly from behind at night, with the hands the client
+  // turns at each `clocks` anchor.
   anchors.clocks = [];
   for (const [nx, nz] of [
     [0, 1],
@@ -1303,22 +1574,109 @@ function hall(opts: KitBuildOptions | undefined): Built {
     [0, -1],
     [-1, 0],
   ] as const)
-    anchors.clocks.push(clockDial(s, cx + nx * tw, ty + 0.62, cz + nz * tw, nx, nz));
-  // The lantern hangs from the roof beam beside the bell, a small flame in an ink cage.
-  const lx = cx + 0.17;
-  const lz = cz + 0.19;
-  s.box(lx - 0.004, ty + 1.2, lz - 0.004, lx + 0.004, ty + 1.32, lz + 0.004, palette.ink);
-  s.box(lx - 0.03, ty + 1.14, lz - 0.03, lx + 0.03, ty + 1.17, lz + 0.03, palette.ink);
-  s.box(lx - 0.03, ty + 1.17, lz - 0.03, lx - 0.024, ty + 1.2, lz - 0.024, palette.ink);
+    anchors.clocks.push(clockDial(s, cx + nx * half, t.dial, cz + nz * half, nx, nz));
+  anchors.lights!.push([cx, t.dial, z1 + 0.05]);
+  // The cornice, on corbels, and the belfry over it: a post at each corner, a round arch to each side.
+  s.surface(SURFACE.stone);
+  s.box(x0 - 0.06, top - 0.03, z0 - 0.06, x1 + 0.06, top + 0.05, z1 + 0.06, vary(t.stone, rnd, 0.4));
+  s.nearOnly(() => {
+    for (const f of faces)
+      for (let i = 0; i < 5; i++) {
+        const u = (f.dir[0] === 'x' ? cz : cx) - half + 0.06 + ((half * 2 - 0.12) * i) / 4;
+        faceBox(s, f, u - 0.022, top - 0.085, 0, u + 0.022, top - 0.03, 0.045, vary(t.stone, rnd, 1), true);
+      }
+  });
+  const bell = top + 0.05;
+  const open = 0.46;
+  const r = half - 0.05;
+  const lintel = bell + open;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      s.box(
+        cx + sx * r - 0.055,
+        bell,
+        cz + sz * r - 0.055,
+        cx + sx * r + 0.055,
+        lintel,
+        cz + sz * r + 0.055,
+        vary(t.stone, rnd, 0.6),
+        'tb',
+      );
+  s.nearOnly(() => {
+    // The arches, from post to post, and a low rail between them.
+    const SEG = 5;
+    const spring = bell + open * 0.5;
+    const reach = r - 0.055;
+    for (const f of faces) {
+      const mid = f.dir[0] === 'x' ? cz : cx;
+      const plane: Face = { dir: f.dir, plane: f.dir[1] === '+' ? f.plane - 0.02 : f.plane + 0.02 };
+      const out = outwardOf(f);
+      const at = (k: number): [number, number] => {
+        const a = Math.PI * (1 - k / SEG);
+        return [mid + Math.cos(a) * reach, spring + Math.sin(a) * open * 0.4];
+      };
+      for (let k = 0; k < SEG; k++) {
+        const [ua, ya] = at(k);
+        const [ub, yb] = at(k + 1);
+        s.quad(
+          facePoint(plane, ua, ya, 0),
+          facePoint(plane, ub, yb, 0),
+          facePoint(plane, ub, lintel, 0),
+          facePoint(plane, ua, lintel, 0),
+          t.stone,
+          out,
+        );
+      }
+      faceBox(s, plane, mid - reach, bell, -0.05, mid + reach, bell + 0.1, 0, vary(t.stone, rnd, 0.8), true);
+    }
+    s.surface(SURFACE.plain);
+    // The bell in its yoke.
+    s.surface(SURFACE.timber);
+    beam(s, [cx - r, bell + open - 0.07, cz], [cx + r, bell + open - 0.07, cz], 0.022, t.trim);
+    s.surface(SURFACE.plain);
+    const brass = 0xd2a548;
+    s.cylinder(cx, cz, 0.13, 0.085, bell + 0.12, bell + 0.2, brass, 8);
+    s.cylinder(cx, cz, 0.085, 0.05, bell + 0.2, bell + 0.32, brass, 8);
+    s.blob(cx, bell + 0.115, cz, 0.024, 0.024, 0.024, palette.metal, 0);
+  });
+  // A lantern hangs beside the bell, a small flame in an ink cage.
+  const lx = cx + r * 0.58;
+  const lz = cz + r * 0.58;
+  s.box(lx - 0.004, bell + 0.22, lz - 0.004, lx + 0.004, lintel, lz + 0.004, palette.ink);
+  s.box(lx - 0.03, bell + 0.14, lz - 0.03, lx + 0.03, bell + 0.155, lz + 0.03, palette.ink);
   s.glow(2);
-  s.blob(lx, ty + 1.185, lz, 0.024, 0.034, 0.024, 0xfff0c8, 0);
+  s.blob(lx, bell + 0.18, lz, 0.024, 0.034, 0.024, 0xfff0c8, 0);
   s.glow(0);
-  s.box(lx - 0.03, ty + 1.2, lz - 0.03, lx + 0.03, ty + 1.215, lz + 0.03, palette.ink);
-  anchors.lights!.push([cx, ty + 0.62, cz + tw + 0.05]);
-  if (c.chimney ?? true)
-    anchors.smoke!.push(chimneyPart(s, x1 - 0.5, z0 + 0.5, sh.top - 0.1, sh.ridge - 0.1, palette.brick));
-  if (c.sign) signBoard(s, front, doorU, 1.18, 0.6, 0.05, anchors);
-  return { s, anchors };
+  s.box(lx - 0.03, bell + 0.21, lz - 0.03, lx + 0.03, bell + 0.225, lz + 0.03, palette.ink);
+  // Far off the belfry is the dark between its posts.
+  if (s.low) {
+    s.surface(SURFACE.timber);
+    s.box(cx - r + 0.03, bell, cz - r + 0.03, cx + r - 0.03, lintel, cz + r - 0.03, 0x4a4250, 'tb');
+  }
+  s.surface(SURFACE.stone);
+  s.box(x0 - 0.05, lintel, z0 - 0.05, x1 + 0.05, lintel + 0.07, z1 + 0.05, vary(t.stone, rnd, 0.4));
+  s.surface(SURFACE.plain);
+  // The spire between its four pinnacles.
+  const roof = lintel + 0.07;
+  const tip = spire(s, cx, cz, roof, half + 0.02, 1.28, 8, t.spire, t.material, rnd, false);
+  s.nearOnly(() => {
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const [px, pz] = [cx + sx * (half - 0.02), cz + sz * (half - 0.02)];
+        s.surface(SURFACE.stone);
+        s.box(px - 0.05, roof, pz - 0.05, px + 0.05, roof + 0.12, pz + 0.05, vary(t.stone, rnd, 0.6), 'b');
+        s.surface(SURFACE.zinc);
+        s.cylinder(px, pz, 0.085, 0.034, roof + 0.12, roof + 0.2, vary(t.spire, rnd, 0.6), 4, Math.PI / 4);
+        s.cylinder(px, pz, 0.034, 0, roof + 0.2, roof + 0.4, vary(t.spire, rnd, 0.6), 4, Math.PI / 4);
+        s.surface(SURFACE.plain);
+      }
+  });
+  // The vane's foot; its cock turns with the wind (the client draws it at the anchor).
+  s.blob(cx, tip[1], cz, 0.034, 0.034, 0.034, 0xd9b04a, 0);
+  s.surface(SURFACE.wroughtIron);
+  vanePost(s, cx, tip[1], cz);
+  s.surface(SURFACE.plain);
+  anchors.vanes = [[cx, tip[1], cz]];
 }
 
 /**
@@ -1408,78 +1766,143 @@ export const townHall: Kit = {
 
 // --- Well --------------------------------------------------------------------------------------------
 
+/**
+ * The village well: a ring of mossy stones on a worn step, crooked posts that have leaned toward each
+ * other for a hundred years, a steep little roof with a finial, and a windlass with its bucket up.
+ */
 export const well: Kit = {
   id: 'well',
   kind: 'building',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 1);
     const s = kitBuilder(opts);
-    // A ring of chunky stones, a winch on two posts with a bucket, under a little tiled roof.
+    const at = (a: number, r: number, y: number): V3 => [0.5 + Math.cos(a) * r, y, 0.5 + Math.sin(a) * r];
+    // The step, worn hollow where people stand.
+    s.surface(SURFACE.stone);
+    s.cylinder(0.5, 0.5, 0.42, 0.4, 0, 0.045, vary(palette.stone, rnd, 1), 9, 0.2);
+    // The ring, three courses of field stones, each its own shade and a little proud or shy.
     const n = 10;
     for (let row = 0; row < 3; row++) {
       for (let i = 0; i < n; i++) {
         const a0 = ((i + row * 0.5) / n) * Math.PI * 2;
         const a1 = ((i + row * 0.5 + 1) / n) * Math.PI * 2;
-        const r0 = 0.24;
-        const r1 = 0.33;
-        const y0 = row * 0.12;
-        const y1 = y0 + 0.115;
-        const p = (a: number, r: number, y: number): V3 => [0.5 + Math.cos(a) * r, y, 0.5 + Math.sin(a) * r];
-        const hex = vary(palette.stone, rnd, 1.6);
+        const r0 = 0.225;
+        const r1 = 0.315 + (rnd() - 0.5) * 0.03;
+        const y0 = 0.045 + row * 0.115;
+        const y1 = y0 + 0.11 + (row === 2 ? rnd() * 0.025 : 0);
+        const mossy = row === 2 ? rnd() < 0.4 : rnd() < 0.2;
+        const stone = vary(palette.stone, rnd, 1.8);
+        const hex = mossy ? mixHex(stone, palette.roofMoss, 0.55) : stone;
         const am = (a0 + a1) / 2;
-        s.quad(p(a0 + 0.02, r1, y0), p(a1 - 0.02, r1, y0), p(a1 - 0.02, r1, y1), p(a0 + 0.02, r1, y1), hex, [
-          Math.cos(am),
-          0,
-          Math.sin(am),
-        ]);
+        const out: V3 = [Math.cos(am), 0, Math.sin(am)];
+        const g = 0.018;
+        s.quad(at(a0 + g, r1, y0), at(a1 - g, r1, y0), at(a1 - g, r1, y1), at(a0 + g, r1, y1), hex, out);
         s.quad(
-          p(a0 + 0.02, r0, y1),
-          p(a1 - 0.02, r0, y1),
-          p(a1 - 0.02, r1, y1),
-          p(a0 + 0.02, r1, y1),
-          vary(hex, rnd, 0.5),
+          at(a0 + g, r0, y1),
+          at(a1 - g, r0, y1),
+          at(a1 - g, r1, y1),
+          at(a0 + g, r1, y1),
+          mossy ? mixHex(hex, palette.roofMoss, 0.35) : vary(hex, rnd, 0.5),
           [0, 1, 0],
         );
         s.quad(
-          p(a0 + 0.02, r0, y0),
-          p(a1 - 0.02, r0, y0),
-          p(a1 - 0.02, r0, y1),
-          p(a0 + 0.02, r0, y1),
+          at(a0 + g, r0, y0),
+          at(a1 - g, r0, y0),
+          at(a1 - g, r0, y1),
+          at(a0 + g, r0, y1),
           vary(hex, rnd, 0.5),
-          [-Math.cos(am), 0, -Math.sin(am)],
+          [-out[0], 0, -out[2]],
         );
       }
     }
-    s.cylinder(0.5, 0.5, 0.25, 0.25, 0.0, 0.3, palette.foundation, 10);
-    s.cylinder(0.5, 0.5, 0.24, 0.24, 0.3, 0.305, palette.waterDeep, 10);
-    s.rbox(0.13, 0.0, 0.46, 0.2, 0.9, 0.54, palette.timber, 0.01);
-    s.rbox(0.8, 0.0, 0.46, 0.87, 0.9, 0.54, palette.timber, 0.01);
-    s.box(0.2, 0.66, 0.485, 0.8, 0.7, 0.515, palette.wood);
-    s.box(0.87, 0.64, 0.495, 0.93, 0.67, 0.505, palette.metal);
-    s.box(0.92, 0.58, 0.495, 0.94, 0.67, 0.505, palette.metal);
-    beam(s, [0.5, 0.66, 0.5], [0.5, 0.48, 0.5], 0.004, 0xbfa27a);
-    s.cylinder(0.5, 0.5, 0.05, 0.06, 0.4, 0.48, vary(palette.wood, rnd, 0.5), 8);
-    s.box(0.44, 0.475, 0.495, 0.56, 0.485, 0.505, palette.metal);
-    const roof: RoofSpec = {
+    s.cylinder(0.5, 0.5, 0.25, 0.25, 0.03, 0.27, palette.foundation, 10);
+    s.surface(SURFACE.water);
+    s.cylinder(0.5, 0.5, 0.225, 0.225, 0.27, 0.275, palette.waterDeep, 10);
+    // The posts lean in, each braced to the roof it carries.
+    s.surface(SURFACE.timber);
+    const oak = vary(palette.timber, rnd, 0.8);
+    const lean = 0.03 + rnd() * 0.02;
+    const plate = 0.9;
+    beam(s, [0.12, 0, 0.49], [0.12 + lean, plate, 0.51], 0.034, oak);
+    beam(s, [0.88, 0, 0.51], [0.88 - lean, plate, 0.49], 0.034, oak);
+    s.nearOnly(() => {
+      for (const [x, dir] of [
+        [0.12 + lean * 0.8, 1],
+        [0.88 - lean * 0.8, -1],
+      ] as const) {
+        beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.3], 0.014, oak);
+        beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.7], 0.014, oak);
+        // Wedge stones packed round each foot.
+        s.surface(SURFACE.stone);
+        s.rbox(x - 0.07 - lean, 0, 0.44, x + 0.07 - lean, 0.05, 0.56, vary(palette.stone, rnd, 1.4), 0.015);
+        s.surface(SURFACE.timber);
+      }
+    });
+    beam(s, [0.05, plate, 0.5], [0.95, plate, 0.5], 0.022, oak);
+    // The windlass: a drum wound with rope, a crank, and the bucket hanging over the dark.
+    cylX(s, 0.2, 0.8, 0.66, 0.5, 0.03, palette.wood, 6);
+    s.surface(SURFACE.plain);
+    cylX(s, 0.41, 0.59, 0.66, 0.5, 0.042, 0xc3a67c, 6);
+    s.surface(SURFACE.wroughtIron);
+    beam(s, [0.86, 0.66, 0.5], [0.97, 0.66, 0.5], 0.01, palette.metal);
+    beam(s, [0.96, 0.66, 0.5], [0.96, 0.55, 0.5], 0.01, palette.metal);
+    beam(s, [0.95, 0.55, 0.5], [1.0, 0.55, 0.5], 0.014, palette.wood);
+    s.surface(SURFACE.plain);
+    beam(s, [0.5, 0.64, 0.5], [0.5, 0.52, 0.5], 0.006, 0xc3a67c);
+    bucket(s, 0.5, 0.4, 0.5, rnd);
+    const thatch = (opts?.seed ?? 1) % 3 === 0;
+    roofPart(s, {
       shape: 'gable',
-      material: 'tile',
-      x0: 0.04,
-      z0: 0.22,
-      x1: 0.96,
-      z1: 0.78,
+      material: thatch ? 'thatch' : 'shingle',
+      x0: 0.0,
+      z0: 0.17,
+      x1: 1.0,
+      z1: 0.83,
       y0: 0.86,
-      y1: 1.14,
-      color: vary(palette.roofTerracotta, rnd),
-      trim: palette.timber,
+      y1: 1.34,
+      color: thatch
+        ? vary(palette.roofThatch, rnd, 0.8)
+        : vary(mixHex(palette.roofTerracotta, 0xa58a72, 0.3), rnd),
+      trim: oak,
       ridgeAlongX: true,
       rnd,
-    };
-    roofPart(s, roof);
-    // A bucket waiting on the rim.
-    s.cylinder(0.78, 0.74, 0.045, 0.055, 0.36, 0.44, vary(palette.wood, rnd, 0.5), 8);
+      bell: 0.05,
+      sag: 0.025,
+    });
+    finial(s, [0.02, 1.34, 0.5], oak);
+    finial(s, [0.98, 1.34, 0.5], oak);
+    // A bucket waiting on the step, and what grows where it is always a little wet.
+    bucket(s, 0.79, 0.045, 0.83, rnd);
+    s.nearOnly(() => {
+      for (let i = 0; i < 6; i++) {
+        const a = 2.2 + i * 0.62 + rnd() * 0.3;
+        const p = at(a, 0.41, 0.03);
+        s.surface(SURFACE.leaf);
+        s.blob(p[0], 0.035, p[2], 0.055, 0.045 + rnd() * 0.025, 0.055, vary(palette.leaf, rnd, 1.2), 0);
+        if (i % 2 === 0) {
+          s.surface(SURFACE.flowers);
+          const q = at(a + 0.1, 0.42, 0.1);
+          s.blob(q[0], 0.095, q[2], 0.022, 0.02, 0.022, i === 0 ? palette.flowerD : palette.flowerC, 0);
+        }
+      }
+      s.surface(SURFACE.plain);
+    });
     return s.build();
   },
 };
+
+/** A coopered bucket with an iron hoop and its bail standing up. */
+function bucket(s: ShapeBuilder, x: number, y: number, z: number, rnd: () => number): void {
+  s.surface(SURFACE.woodGrain);
+  s.cylinder(x, z, 0.05, 0.064, y, y + 0.09, vary(palette.wood, rnd, 0.6), 7);
+  s.surface(SURFACE.wroughtIron);
+  s.cylinder(x, z, 0.0605, 0.0635, y + 0.055, y + 0.07, palette.metal, 7);
+  s.surface(SURFACE.water);
+  s.cylinder(x, z, 0.05, 0.05, y + 0.082, y + 0.092, palette.waterDeep, 7);
+  s.surface(SURFACE.plain);
+  beam(s, [x - 0.06, y + 0.085, z], [x, y + 0.14, z], 0.005, palette.metal);
+  beam(s, [x + 0.06, y + 0.085, z], [x, y + 0.14, z], 0.005, palette.metal);
+}
 
 // --- Windmill -----------------------------------------------------------------------------------------
 
@@ -1489,11 +1912,19 @@ function millSize(opts: KitBuildOptions | undefined): [number, number] {
   return opts?.size ?? [2, 2];
 }
 
+/** Where the sails turn: out before the gallery, so they never sweep it. */
 function hubOf(opts: KitBuildOptions | undefined): V3 {
   const [w, d] = millSize(opts);
-  return [w / 2, 2.15, d / 2 + 0.66];
+  return [w / 2, 2.36, d / 2 + 0.93];
 }
 
+/** How far a sail reaches from the hub. */
+const SAIL = 1.4;
+
+/**
+ * The windmill: a stone foot, a tapering limewashed tower ribbed in oak, a gallery to set the sails
+ * from, and a round shingled cap that turns to face the weather, a little fan at its tail to turn it.
+ */
 function mill(opts: KitBuildOptions | undefined): Built {
   const [w, d] = millSize(opts);
   const { rnd } = streams(opts, 5);
@@ -1502,108 +1933,188 @@ function mill(opts: KitBuildOptions | undefined): Built {
   const cz = d / 2;
   const s = kitBuilder(opts);
   const anchors: KitAnchors = { smoke: [], lights: [] };
-  // A stone base, then a tapering white tower in timber bands, a reefing stage and a boat cap.
-  // With their surfaces (the tower was a pale plain cylinder, the stand-in check's find).
+  const TURN = Math.PI / 8;
+  const top = 2.44;
+  const foot = 0.5;
+  /** The tower's radius (to a corner) at a height. */
+  const girth = (y: number): number => 0.77 - ((y - foot) / (top - foot)) * 0.25;
+  const pt = (k: number, r: number, y: number): V3 => {
+    const a = TURN + (k / 8) * Math.PI * 2;
+    return [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+  };
   s.surface(SURFACE.stone);
-  s.cylinder(cx, cz, 0.84, 0.8, 0, 0.42, vary(palette.stone, rnd, 0.6), 8, Math.PI / 8);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8 + 0.2;
-    const x = cx + Math.cos(a) * 0.83;
-    const z = cz + Math.sin(a) * 0.83;
-    s.box(
-      x - 0.07,
-      0.12 + (i % 3) * 0.08,
-      z - 0.07,
-      x + 0.07,
-      0.2 + (i % 3) * 0.08,
-      z + 0.07,
-      vary(palette.stone, rnd, 1.6),
-    );
-  }
+  const stone = vary(palette.stone, rnd, 0.6);
+  s.cylinder(cx, cz, 0.88, 0.82, 0, foot, stone, 8, TURN);
+  s.nearOnly(() => {
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.2;
+      // (None before the door.)
+      if (Math.sin(a) > 0.86) continue;
+      const y = 0.08 + ((i * 5) % 14) * 0.026;
+      const r = 0.795;
+      const [x, z] = [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+      s.box(x - 0.06, y, z - 0.06, x + 0.06, y + 0.085, z + 0.06, vary(palette.stone, rnd, 1.6));
+    }
+    s.cylinder(cx, cz, 0.84, 0.8, foot - 0.02, foot + 0.035, vary(stone, rnd, 1), 8, TURN);
+  });
   const wall = c.wall ?? palette.plasterCream;
   s.surface(SURFACE.plaster);
-  s.cylinder(cx, cz, 0.74, 0.52, 0.42, 2.3, vary(wall, rnd, 0.4), 8, Math.PI / 8);
+  s.cylinder(cx, cz, girth(foot), girth(top), foot, top, vary(wall, rnd, 0.4), 8, TURN);
   s.surface(SURFACE.timber);
-  for (const y of [1.0, 1.7]) {
-    const r = 0.74 - ((y - 0.42) / (2.3 - 0.42)) * 0.22;
-    s.cylinder(cx, cz, r + 0.02, r + 0.015, y, y + 0.06, palette.timber, 8, Math.PI / 8);
-  }
-  s.surface(SURFACE.plain);
-  // The reefing stage: a ring of planks on brackets with a railing.
-  const stageY = 1.26;
-  const rIn = 0.64;
-  const rOut = 0.98;
-  for (let i = 0; i < 12; i++) {
-    const a0 = (i / 12) * Math.PI * 2;
-    const a1 = ((i + 1) / 12) * Math.PI * 2;
+  const oak = vary(palette.timber, rnd, 0.4);
+  s.nearOnly(() => {
+    // Oak ribs up every corner.
+    for (let k = 0; k < 8; k++)
+      beam(s, pt(k, girth(foot) - 0.004, foot), pt(k, girth(top) - 0.004, top), 0.024, oak);
+  });
+  for (const y of [0.98, 1.86])
+    s.cylinder(cx, cz, girth(y) + 0.02, girth(y) + 0.015, y, y + 0.06, oak, 8, TURN);
+  // The gallery the sails are reefed from: planks on struts, a rail all round.
+  const stageY = 1.3;
+  const rIn = girth(stageY) - 0.06;
+  const rOut = 0.89;
+  const seg = 12;
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2;
+    const a1 = ((i + 1) / seg) * Math.PI * 2;
     const p = (a: number, r: number, y: number): V3 => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    s.surface(SURFACE.woodGrain);
     s.quad(
       p(a0, rIn, stageY),
       p(a1, rIn, stageY),
       p(a1, rOut, stageY),
       p(a0, rOut, stageY),
-      vary(palette.wood, rnd, 0.6),
+      vary(palette.wood, rnd, 1),
       [0, 1, 0],
     );
     s.quad(
-      p(a0, rIn, stageY - 0.04),
-      p(a1, rIn, stageY - 0.04),
-      p(a1, rOut, stageY - 0.04),
-      p(a0, rOut, stageY - 0.04),
+      p(a0, rIn, stageY - 0.045),
+      p(a1, rIn, stageY - 0.045),
+      p(a1, rOut, stageY - 0.045),
+      p(a0, rOut, stageY - 0.045),
       palette.darkWood,
       [0, -1, 0],
     );
     s.quad(
-      p(a0, rOut, stageY - 0.04),
-      p(a1, rOut, stageY - 0.04),
+      p(a0, rOut, stageY - 0.045),
+      p(a1, rOut, stageY - 0.045),
       p(a1, rOut, stageY),
       p(a0, rOut, stageY),
       palette.darkWood,
       [Math.cos(a0), 0, Math.sin(a0)],
     );
-    beam(s, p(a0, rOut - 0.02, stageY), p(a0, rOut - 0.02, stageY + 0.22), 0.01, palette.timber);
-    beam(s, p(a0, rOut - 0.02, stageY + 0.22), p(a1, rOut - 0.02, stageY + 0.22), 0.009, palette.timber);
-    if (i % 3 === 0)
-      beam(s, p(a0, 0.68, stageY - 0.3), p(a0, rOut - 0.05, stageY - 0.04), 0.015, palette.timber);
+    s.surface(SURFACE.timber);
+    beam(s, p(a0, rOut - 0.02, stageY), p(a0, rOut - 0.02, stageY + 0.2), 0.011, oak);
+    beam(s, p(a0, rOut - 0.02, stageY + 0.2), p(a1, rOut - 0.02, stageY + 0.2), 0.011, oak);
+    beam(s, p(a0, rOut - 0.02, stageY + 0.1), p(a1, rOut - 0.02, stageY + 0.1), 0.007, oak);
+    if (i % 2 === 0) beam(s, p(a0, girth(0.96) - 0.03, 0.96), p(a0, rOut - 0.05, stageY - 0.04), 0.017, oak);
   }
-  // Boat-shaped cap.
+  s.occlude(cx - 0.7, stageY - 0.3, cz - 0.7, cx + 0.7, stageY, cz + 0.7, 0.12, 0.12);
+  // The cap: a round-shouldered dome of shingles on an oak curb.
   const capMaterial = c.roofMaterial ?? 'shingle';
-  const capColor = vary(roofColor(c, capMaterial, palette.roofSlate), rnd, 0.6);
-  s.cylinder(cx, cz, 0.58, 0.58, 2.28, 2.36, palette.timber, 8, Math.PI / 8);
-  const cap: RoofSpec = {
-    shape: 'gable',
-    material: capMaterial,
-    x0: cx - 0.62,
-    z0: cz - 0.7,
-    x1: cx + 0.62,
-    z1: cz + 0.7,
-    y0: 2.36,
-    y1: 2.92,
-    color: capColor,
-    trim: palette.timber,
-    ridgeAlongX: false,
-    rnd,
-  };
-  roofPart(s, cap);
-  gableEnds(s, cap, cx - 0.56, cz - 0.62, cx + 0.56, cz + 0.62, 2.36, vary(palette.wood, rnd, 0.5));
-  s.blob(cx, 2.98, cz - 0.62, 0.05, 0.05, 0.05, palette.mustard, 0);
-  // A weathervane on the cap's tail.
-  s.surface(SURFACE.wroughtIron);
-  vanePost(s, cx, 3.0, cz - 0.62);
+  const capColor = vary(roofColor(c, capMaterial, 0xb0705a), rnd, 0.6);
+  s.cylinder(cx, cz, 0.6, 0.6, top - 0.03, top + 0.06, oak, 8, TURN);
+  const crown = top + 0.06;
+  const high = 0.62;
+  const dome: readonly (readonly [number, number])[] = [
+    [0.68, 0],
+    [0.64, 0.16],
+    [0.57, 0.34],
+    [0.46, 0.55],
+    [0.31, 0.76],
+    [0.13, 0.92],
+    [0.03, 1],
+  ];
+  s.surface(ROOF_SURFACE[capMaterial]);
+  s.levels(
+    () => {
+      for (let i = 0; i + 1 < dome.length; i++) {
+        const [r0, h0] = dome[i]!;
+        const [r1, h1] = dome[i + 1]!;
+        const row = vary(capColor, rnd, 0.9);
+        const [ya, yb] = [crown + h0 * high, crown + h1 * high];
+        const steep = (r0 - r1) / Math.max(0.01, yb - ya);
+        for (let k = 0; k < 8; k++) {
+          const a = TURN + ((k + 0.5) / 8) * Math.PI * 2;
+          const l = Math.sqrt(1 + steep * steep);
+          const n: V3 = [Math.cos(a) / l, steep / l, Math.sin(a) / l];
+          const tint = vary(row, rnd, 0.8);
+          const [p0, p1] = [pt(k, r0 + 0.016, ya), pt(k + 1, r0 + 0.016, ya)];
+          s.triN(p0, p1, pt(k + 1, r1, yb), n, tint);
+          s.triN(p0, pt(k + 1, r1, yb), pt(k, r1, yb), n, tint);
+          s.quad(
+            pt(k, r0 - 0.01, ya - 0.02),
+            pt(k + 1, r0 - 0.01, ya - 0.02),
+            p1,
+            p0,
+            mixHex(tint, 0x2a2536, 0.3),
+            [Math.cos(a), 0, Math.sin(a)],
+          );
+        }
+      }
+    },
+    () => {
+      s.cylinder(cx, cz, 0.68, 0.5, crown, crown + high * 0.48, capColor, 8, TURN);
+      s.cylinder(cx, cz, 0.5, 0.04, crown + high * 0.48, crown + high, capColor, 8, TURN);
+    },
+  );
   s.surface(SURFACE.plain);
-  anchors.vanes = [[cx, 3.0, cz - 0.62]];
-  // Hub housing (the sails are a separate spinning part).
+  s.blob(cx, crown + high + 0.02, cz, 0.036, 0.036, 0.036, 0xd9b04a, 0);
+  // A weathervane on the crown of the cap.
+  s.surface(SURFACE.wroughtIron);
+  vanePost(s, cx, crown + high + 0.03, cz);
+  s.surface(SURFACE.plain);
+  anchors.vanes = [[cx, crown + high + 0.03, cz]];
+  // The windshaft's housing: a gabled snout out of the cap, over the gallery to the sails (the sails
+  // themselves are a separate spinning part).
   const [hx, hy, hz] = hubOf(opts);
-  s.box(hx - 0.1, hy - 0.1, hz - 0.24, hx + 0.1, hy + 0.1, hz, palette.timber);
-  const face: Face = { dir: 'z+', plane: cz + 0.72 };
-  doorPart(s, face, cx, 0.28, 0.66, c.accent ?? palette.mustard, palette.timber, 'arched', 0.02);
+  s.surface(SURFACE.timber);
+  s.box(hx - 0.13, hy - 0.1, cz + 0.4, hx + 0.13, hy + 0.13, hz - 0.2, vary(palette.wood, rnd, 0.6));
+  s.surface(ROOF_SURFACE[capMaterial]);
+  s.gable(hx - 0.18, cz + 0.36, hx + 0.18, hz - 0.16, hy + 0.12, hy + 0.27, vary(capColor, rnd, 0.6), false);
+  s.surface(SURFACE.timber);
+  beam(s, [hx, hy, hz - 0.24], [hx, hy, hz], 0.05, oak);
+  // The fan at the cap's tail, on its two stays.
+  s.nearOnly(() => {
+    const fz = cz - 0.86;
+    const fy = top + 0.26;
+    for (const x of [cx - 0.1, cx + 0.1]) {
+      beam(s, [x, top + 0.02, cz - 0.52], [x, fy, fz], 0.018, oak);
+      beam(s, [x, top + 0.34, cz - 0.4], [x, fy, fz], 0.013, oak);
+    }
+    beam(s, [cx - 0.11, fy, fz], [cx + 0.11, fy, fz], 0.013, oak);
+    s.surface(SURFACE.paintedWood);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const q = (r: number, t: number): V3 => [
+        cx + (t > 0 ? 0.02 : -0.02),
+        fy + Math.sin(a) * r + Math.cos(a) * t,
+        fz + Math.cos(a) * r - Math.sin(a) * t,
+      ];
+      const hex = i % 2 ? palette.white : palette.accentRed;
+      for (const side of [1, -1])
+        s.quad(q(0.05, -0.018), q(0.2, -0.045), q(0.2, 0.045), q(0.05, 0.018), hex, [side, 0, 0]);
+    }
+    s.surface(SURFACE.plain);
+  });
+  const face: Face = { dir: 'z+', plane: cz + 0.76 };
+  plankDoors(
+    s,
+    face,
+    cx,
+    0.32,
+    0.44,
+    { paint: c.accent ?? palette.mustard, frame: oak, o: 0.02, arch: vary(stone, rnd, 0.8), single: true },
+    rnd,
+  );
+  doorSteps(s, face, cx, 0.42, 1, 0.05, palette.stone, rnd, 0.02);
   const style = windowStyle(c, c.accent ?? palette.teal, { box: false, shutters: true });
-  windowPart(s, { dir: 'z+', plane: cz + 0.6 }, cx, 1.62, 0.16, 0.2, style, rnd, anchors.lights);
+  windowPart(s, { dir: 'z+', plane: cz + 0.6 }, cx, 1.62, 0.17, 0.22, style, rnd, anchors.lights);
   windowPart(
     s,
-    { dir: 'x+', plane: cx + 0.62 },
+    { dir: 'x+', plane: cx + 0.69 },
     cz,
-    0.95,
+    0.78,
     0.16,
     0.2,
     { ...style, box: false },
@@ -1612,9 +2123,9 @@ function mill(opts: KitBuildOptions | undefined): Built {
   );
   windowPart(
     s,
-    { dir: 'x-', plane: cx - 0.62 },
+    { dir: 'x-', plane: cx - 0.535 },
     cz,
-    1.95,
+    2.08,
     0.14,
     0.18,
     { ...style, box: false, shutter: null },
@@ -1713,8 +2224,9 @@ export const windmill: Kit = {
   parts: (opts): KitPart[] => {
     const [hx, hy, hz] = hubOf(opts);
     const s = kitBuilder(opts);
-    // Four lattice sails with half-furled cloth, built around the hub so the pivot is its center.
-    s.cylinder(hx, hz + 0.05, 0.09, 0.09, hy - 0.05, hy + 0.05, palette.timber, 6);
+    // Four lattice sails, their cloth half furled, built around the hub so the pivot is its center.
+    s.surface(SURFACE.timber);
+    s.cylinder(hx, hz + 0.05, 0.1, 0.1, hy - 0.05, hy + 0.05, palette.timber, 6);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
       const cs = Math.cos(a);
@@ -1724,19 +2236,47 @@ export const windmill: Kit = {
         hy + sn * r + cs * t,
         hz + z,
       ];
-      beam(s, pt(0.05, 0, 0.06), pt(1.3, 0, 0.06), 0.022, palette.timber);
-      // Lattice: two rails and cross bars.
-      beam(s, pt(0.28, 0.27, 0.05), pt(1.28, 0.3, 0.05), 0.01, palette.wood);
-      for (let i = 0; i < 6; i++) {
-        const r = 0.3 + i * 0.19;
-        beam(s, pt(r, 0.02, 0.05), pt(r, 0.29, 0.05), 0.008, palette.wood);
+      s.surface(SURFACE.woodGrain);
+      beam(s, pt(0.05, 0, 0.06), pt(SAIL, 0, 0.06), 0.026, palette.timber);
+      // The lattice: two rails and the bars across them, a narrow leading board on the other side.
+      beam(s, pt(0.3, 0.16, 0.05), pt(SAIL - 0.02, 0.17, 0.05), 0.009, palette.wood);
+      beam(s, pt(0.3, 0.31, 0.05), pt(SAIL - 0.02, 0.34, 0.05), 0.012, palette.wood);
+      const bars = 8;
+      for (let i = 0; i < bars; i++) {
+        const r = 0.31 + (i * (SAIL - 0.34)) / (bars - 1);
+        beam(s, pt(r, -0.07, 0.05), pt(r, 0.31 + (i / (bars - 1)) * 0.03, 0.05), 0.009, palette.wood);
       }
-      // Cloth over the outer two thirds.
+      for (const side of [1, -1])
+        s.quad(
+          pt(0.3, -0.02, 0.064),
+          pt(SAIL - 0.02, -0.02, 0.064),
+          pt(SAIL - 0.02, -0.075, 0.05),
+          pt(0.3, -0.075, 0.05),
+          palette.accentRed,
+          [0, 0, side],
+        );
+      // Cloth over the outer two thirds, bellied a little, its hem gathered in at the hub end.
+      s.surface(SURFACE.cloth);
+      const cut = 4;
       for (const [z, hex, out] of [
         [0.042, palette.white, 1],
-        [0.038, palette.paperShade, -1],
+        [0.036, palette.paperShade, -1],
       ] as const)
-        s.quad(pt(0.5, 0.03, z), pt(1.26, 0.03, z), pt(1.26, 0.28, z), pt(0.5, 0.25, z), hex, [0, 0, out]);
+        for (let i = 0; i < cut; i++) {
+          const [r0, r1] = [0.5 + ((SAIL - 0.55) * i) / cut, 0.5 + ((SAIL - 0.55) * (i + 1)) / cut];
+          const wide = (r: number): number => 0.2 + 0.12 * Math.min(1, (r - 0.5) / 0.3);
+          const belly = (r: number): number =>
+            z + 0.02 * Math.sin((Math.PI * (r - 0.5)) / (SAIL - 0.55)) * out;
+          s.quad(
+            pt(r0, 0.02, z),
+            pt(r1, 0.02, z),
+            pt(r1, wide(r1), belly(r1)),
+            pt(r0, wide(r0), belly(r0)),
+            i === cut - 1 && out > 0 ? mixHex(hex, palette.accentRed, 0.16) : hex,
+            [0, 0, out],
+          );
+        }
+      s.surface(SURFACE.plain);
     }
     return [{ geometry: s.build(false), pivot: [hx, hy, hz], spinAxis: [0, 0, 1], spinSpeed: MILL_SPIN }];
   },

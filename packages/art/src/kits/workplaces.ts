@@ -6,7 +6,7 @@
 // and 'growth' 0 to 3, so piles and crops follow what the building is doing.
 import { SURFACE } from '../surface';
 import type { ShapeBuilder } from '../geometry';
-import { mixHex, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
@@ -20,6 +20,7 @@ import {
   faceBox,
   facePoint,
   hangingSign,
+  porchPart,
   windowPart,
   type Face,
   kitBuilder,
@@ -37,7 +38,6 @@ import {
   ladder,
   milkChurn,
   netFrame,
-  picket,
   rowboat,
   sapling,
   sawhorse,
@@ -48,12 +48,34 @@ import {
   wattle,
   weathervane,
 } from './props';
-import { roofPart, type RoofMaterial } from './roofs';
+import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitBuildOptions } from './types';
 import { roundStack } from './village';
 import { levelOf } from './business';
-import { derrick, leanTo, logPile, plankStack } from './levelPieces';
+import {
+  antlers,
+  buttress,
+  cartWheel,
+  catslide,
+  cordwood,
+  cupola,
+  footFlowers,
+  hayHood,
+  hoist,
+  lucam,
+  openFrame,
+  outsideStair,
+  paintOf,
+  plankDoors,
+  pretzelSign,
+  roofDormer,
+  ROPE,
+  treadwheelCrane,
+  wallSaw,
+} from './landmark';
+import { characterOf, outsideStack } from './massing';
+import { leanTo, logPile, plankStack } from './levelPieces';
 
 const EARTH = 0xd0b58c;
 const GRAVEL = 0xa9a49a;
@@ -100,17 +122,108 @@ export function bakeOven(
 ): V3 {
   const ox = wallX + dir * 0.22 * k;
   const edge = ox + dir * 0.06;
-  s.rbox(
-    Math.min(wallX, edge),
-    0,
-    oz - 0.3 * k,
-    Math.max(wallX, edge),
-    0.3 * k,
-    oz + 0.3 * k,
-    vary(palette.brick, rnd, 0.4),
-    0.03,
+  const [x0, x1] = [Math.min(wallX, edge), Math.max(wallX, edge)];
+  const [z0, z1] = [oz - 0.3 * k, oz + 0.3 * k];
+  const brick = vary(palette.brick, rnd, 0.4);
+  const clay = vary(mixHex(palette.brick, 0xf0dcc0, 0.42), rnd, 0.6);
+  const cx = ox - dir * 0.06;
+  const bed = 0.3 * k;
+  s.levels(
+    () => {
+      s.surface(SURFACE.brick);
+      s.box(x0, 0, z0, x1, bed - 0.035, z1, brick, 'b');
+      s.surface(SURFACE.stone);
+      s.box(x0, bed - 0.035, z0 - 0.012, x1 + dir * 0.012, bed, z1 + 0.012, vary(palette.stone, rnd, 0.6));
+      // The dome: clay over brick, a little lopsided, as built by somebody in a hurry for breakfast.
+      s.surface(SURFACE.plaster);
+      const n = 10;
+      const rings = 3;
+      const at = (q: number, ring: number): V3 => {
+        const a = (q / n) * Math.PI * 2;
+        const v = (ring / rings) * (Math.PI / 2);
+        return [
+          cx + Math.cos(a) * Math.cos(v) * 0.21 * k,
+          bed + Math.sin(v) * 0.25 * k,
+          oz - 0.03 * k + Math.sin(a) * Math.cos(v) * 0.25 * k,
+        ];
+      };
+      for (let r = 0; r < rings; r++)
+        for (let q = 0; q < n; q++) {
+          const m = ((q + 0.5) / n) * Math.PI * 2;
+          const up = (r + 0.5) / rings;
+          const out: V3 = [Math.cos(m) * (1 - up), up, Math.sin(m) * (1 - up)];
+          const tone = vary(clay, rnd, 0.35 * detail + 0.35);
+          if (r === rings - 1) s.tri(at(q, r), at(q + 1, r), at(q, r + 1), tone, out);
+          else s.quad(at(q, r), at(q + 1, r), at(q + 1, r + 1), at(q, r + 1), tone, out);
+        }
+      // Its mouth to the street: a ring of brick, the fire behind it and an iron door leaned by.
+      const mouth = z1 - 0.015;
+      const [r0, r1] = [0.075 * k, 0.115 * k];
+      const spring = bed + 0.05 * k;
+      const arc = (q: number, rad: number, z: number): V3 => {
+        const a = Math.PI * (q / 5);
+        return [cx - Math.cos(a) * rad, spring + Math.sin(a) * rad, z];
+      };
+      s.surface(SURFACE.brick);
+      for (const side of [-1, 1])
+        s.box(
+          Math.min(cx + side * r0, cx + side * r1),
+          bed,
+          mouth - 0.13 * k,
+          Math.max(cx + side * r0, cx + side * r1),
+          spring,
+          mouth,
+          brick,
+          'b',
+        );
+      for (let q = 0; q < 5; q++) {
+        const m = Math.PI * ((q + 0.5) / 5);
+        const tone = vary(brick, rnd, 1.6);
+        s.quad(
+          arc(q, r0, mouth),
+          arc(q + 1, r0, mouth),
+          arc(q + 1, r1, mouth),
+          arc(q, r1, mouth),
+          tone,
+          [0, 0, 1],
+        );
+        s.quad(
+          arc(q, r1, mouth),
+          arc(q + 1, r1, mouth),
+          arc(q + 1, r1, mouth - 0.13 * k),
+          arc(q, r1, mouth - 0.13 * k),
+          tone,
+          [-Math.cos(m), Math.sin(m), 0],
+        );
+      }
+      s.surface(SURFACE.plain).glow(2);
+      s.quad(
+        [cx - r0, bed, mouth - 0.03],
+        [cx + r0, bed, mouth - 0.03],
+        [cx + r0, spring, mouth - 0.03],
+        [cx - r0, spring, mouth - 0.03],
+        0xf08a3a,
+        [0, 0, 1],
+      );
+      for (let q = 0; q < 5; q++)
+        s.tri(
+          [cx, spring, mouth - 0.03],
+          arc(q, r0, mouth - 0.03),
+          arc(q + 1, r0, mouth - 0.03),
+          0xf4b04e,
+          [0, 0, 1],
+        );
+      s.glow(0);
+    },
+    () => {
+      s.surface(SURFACE.brick);
+      s.box(x0, 0, z0, x1, bed, z1, brick, 'b');
+      s.surface(SURFACE.plaster);
+      s.blob(cx, bed, oz, 0.2 * k, 0.2 * k, 0.26 * k, clay, 0);
+      s.surface(SURFACE.plain);
+    },
   );
-  s.blob(ox - dir * 0.06, 0.3 * k, oz, 0.2 * k, 0.2 * k, 0.26 * k, vary(palette.brick, rnd, 0.6), detail);
+  s.surface(SURFACE.plain);
   return chimneyPart(s, ox - dir * 0.04, oz - 0.12 * k, 0.3 * k, 0.72 * k, palette.brick);
 }
 
@@ -125,7 +238,14 @@ function bakery(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.32;
   const z1 = d - 0.3;
   const material = c.roofMaterial ?? 'tile';
-  const accent = c.accent ?? palette.accentRed;
+  // The plaster and the paint that goes with it, as each baker fancied.
+  const [limewash, paint] = paintOf(opts, 11, [
+    [palette.plasterButter, palette.accentRed],
+    [palette.plasterRose, 0x3f7a72],
+    [palette.plasterCream, 0xc97a3a],
+    [palette.plasterSky, palette.navy],
+  ] as const);
+  const accent = c.accent ?? paint;
   const sh = shell(s, {
     x0,
     z0,
@@ -134,20 +254,34 @@ function bakery(opts: KitBuildOptions | undefined): Built {
     base: 0.1,
     wallH: 0.84,
     wall: 'plaster',
-    wallColor: c.wall ?? vary(palette.plasterButter, rnd, 0.4),
+    wallColor: c.wall ?? vary(limewash, rnd, 0.4),
     trim: palette.timber,
     roof: {
       shape: 'halfHip',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.62,
-      overhang: 0.18,
+      rise: 0.86,
+      overhang: 0.19,
       ridgeAlongX: true,
     },
     rnd,
   });
   // A brick plinth course under the plaster.
+  s.surface(SURFACE.brick);
   s.box(x0 - 0.012, 0.1, z0 - 0.012, x1 + 0.012, 0.24, z1 + 0.012, vary(palette.brick, rnd, 0.5));
+  s.surface(SURFACE.plain);
+  // The baker sleeps in the roof, over the warm end, and is up before the birds: a dormer with a light.
+  const own = seeded((opts?.seed ?? 1) * 2887 + 11);
+  roofDormer(
+    s,
+    sh,
+    characterOf(opts),
+    { trim: palette.timber, frame: palette.white },
+    x0 + 0.56 + 0.3 * own(),
+    c.wall ?? limewash,
+    own,
+    anchors.lights!,
+  );
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
   doorPart(s, front, doorU, 0.28, 0.62, accent, palette.timber, 'dutch', 0.012);
@@ -208,6 +342,8 @@ function bakery(opts: KitBuildOptions | undefined): Built {
     rnd,
     anchors.lights,
   );
+  pretzelSign(s, front, x1 - 0.05, 0.93, 0.14);
+  footFlowers(s, { dir: 'x+', plane: x1 }, z0 + 0.55, z1 - 0.1, [0xe8a23c, 0xf4ecdd, 0xd85f6a], own);
   // The bread oven: a brick dome on the side wall with its own flue, plus the main chimney.
   anchors.smoke!.push(bakeOven(s, x0, (z0 + z1) / 2 - 0.15, -1, rnd));
   if (c.chimney ?? true)
@@ -236,90 +372,154 @@ function bakery(opts: KitBuildOptions | undefined): Built {
 
 // --- Farmhouse (barn) ---------------------------------------------------------------------------------
 
+/**
+ * The barn: a red gambrel on a rubble footing, a hood run out over its hayloft, a louvered cupola for
+ * the hay to breathe by, and a lean-to down one side where the roof comes nearly to the ground.
+ */
 function farmhouse(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [2, 2];
   const { rnd, look } = streams(opts, 12);
+  const own = streams(opts, 412).look;
   const c = customOf(opts);
   const { s, anchors } = start(opts);
-  const x0 = 0.22;
-  const x1 = w - 0.22;
+  // The lean-to takes the left or the right.
+  const leanLeft = own() < 0.5;
+  const out = 0.36;
+  const x0 = leanLeft ? 0.2 + out : 0.2;
+  const x1 = leanLeft ? w - 0.2 : w - 0.2 - out;
   const z0 = 0.22;
   const z1 = d - 0.32;
   const material: RoofMaterial = c.roofMaterial ?? (look() < 0.5 ? 'shingle' : 'slate');
+  // Barn red mostly, as barns are; some are ochre, some slate blue, and some tarred black.
+  const boards =
+    c.wall ?? vary(paintOf(opts, 15, [0xb8574a, 0xb8574a, 0xc99b52, 0x6f8798, 0x55504c]), rnd, 0.4);
+  const roofHex = vary(roofColor(c, material, paintOf(opts, 115, [0x8f8578, 0x8a9270, 0xa07a62])), rnd, 0.5);
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
-    base: 0.08,
+    base: 0.13,
     wallH: 0.72,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0xc05f4c, rnd, 0.4),
+    wallColor: boards,
     trim: palette.white,
     roof: {
       shape: 'gambrel',
       material,
-      color: vary(roofColor(c, material, 0x8a827c), rnd, 0.5),
-      rise: 0.95,
+      color: roofHex,
+      rise: 1.02,
       overhang: 0.12,
       ridgeAlongX: false,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  const mid = w / 2;
-  doorPart(s, front, mid, 0.62, 0.6, c.accent ?? vary(0xa9503f, rnd, 0.5), palette.white, 'double', 0.02);
-  // Hayloft door with a hoist beam, a pulley and a rope.
-  const loftY = sh.top + 0.18;
-  faceBox(s, front, mid - 0.15, loftY - 0.16, 0.01, mid + 0.15, loftY + 0.14, 0.03, palette.white);
-  faceBox(s, front, mid - 0.12, loftY - 0.13, 0.03, mid + 0.12, loftY + 0.11, 0.04, vary(0x8a6549, rnd, 0.5));
-  beam(
+  const mid = (x0 + x1) / 2;
+  doorPart(s, front, mid, 0.62, 0.62, c.accent ?? vary(0xa3493c, rnd, 0.5), palette.white, 'double', 0.02);
+  // Hayloft door under its hood, with a hoist beam, a pulley and a rope.
+  const loftY = sh.top + 0.2;
+  s.surface(SURFACE.timber);
+  faceBox(s, front, mid - 0.16, loftY - 0.17, 0.01, mid + 0.16, loftY + 0.17, 0.03, palette.white);
+  faceBox(
     s,
-    facePoint(front, mid, loftY + 0.26, -0.1),
-    facePoint(front, mid, loftY + 0.26, 0.38),
-    0.025,
-    palette.timber,
+    front,
+    mid - 0.125,
+    loftY - 0.135,
+    0.03,
+    mid + 0.125,
+    loftY + 0.135,
+    0.04,
+    vary(0x5d3f30, rnd, 0.5),
   );
-  beam(s, facePoint(front, mid, loftY + 0.24, 0.34), facePoint(front, mid, 0.5, 0.34), 0.004, 0xbfa27a);
-  s.cylinder(mid, z1 + 0.34, 0.03, 0.03, loftY + 0.18, loftY + 0.22, palette.metal, 6);
+  s.nearOnly(() => {
+    // Hay spilling over the sill.
+    s.surface(SURFACE.thatch);
+    for (let i = 0; i < 3; i++)
+      s.blob(
+        mid - 0.07 + i * 0.07,
+        loftY - 0.115,
+        z1 + 0.05,
+        0.05,
+        0.035,
+        0.035,
+        vary(0xdcbc6c, rnd, 0.8),
+        0,
+      );
+  });
+  s.surface(SURFACE.plain);
+  const half = (sh.roof.x1 - sh.roof.x0) / 2;
+  const upperFall = ((sh.roof.y1 - sh.roof.y0) * 0.38) / (half * 0.68);
+  hayHood(s, front, mid, sh.ridge, upperFall, 0.26, half * 1.3, roofHex, palette.white, material);
+  hoist(s, front, mid, sh.ridge - 0.13, 0.3, sh.ridge - 0.13 - 0.62, palette.timber);
+  // The cupola astride the ridge, its vane turning over the yard.
+  const tip = cupola(
+    s,
+    mid,
+    (z0 + z1) / 2 - 0.1,
+    sh.ridge - 0.08,
+    0.13,
+    0.25,
+    palette.white,
+    roofHex,
+    material,
+    rnd,
+  );
+  weathervane(s, tip[0], tip[1] + 0.1, tip[2]);
+  // The lean-to, its door open on the dark, and the windows of the wall that stands clear.
+  const side: Face = leanLeft ? { dir: 'x-', plane: x0 } : { dir: 'x+', plane: x1 };
+  const clear: Face = leanLeft ? { dir: 'x+', plane: x1 } : { dir: 'x-', plane: x0 };
+  const eave = catslide(
+    s,
+    {
+      f: side,
+      u0: z0 + 0.06,
+      u1: z1 - 0.18,
+      out,
+      high: 0.8,
+      low: 0.5,
+      wall: 'weatherboard',
+      wallColor: vary(boards, rnd, 0.6),
+      trim: palette.white,
+      roofMaterial: material,
+      roofColor: roofHex,
+    },
+    rnd,
+  );
+  s.nearOnly(() => {
+    s.surface(SURFACE.timber);
+    faceBox(s, eave, z0 + 0.3, 0.09, 0, z0 + 0.62, 0.4, 0.022, palette.white, true);
+    faceBox(s, eave, z0 + 0.33, 0.09, 0.01, z0 + 0.59, 0.37, 0.026, 0x3c2c24, true);
+    s.surface(SURFACE.plain);
+  });
   windowRow(
     s,
-    { dir: 'x+', plane: x1 },
+    clear,
     z0,
     z1,
-    0.5,
+    0.56,
     windowStyle(c, palette.white, { box: false, shutters: false }),
     rnd,
     anchors.lights!,
     [],
     0.7,
-    [0.16, 0.16],
+    [0.17, 0.17],
     0.02,
   );
-  windowRow(
-    s,
-    { dir: 'x-', plane: x0 },
-    z0,
-    z1,
-    0.5,
-    windowStyle(c, palette.white, { box: false, shutters: false }),
-    rnd,
-    anchors.lights!,
-    [],
-    0.7,
-    [0.16, 0.16],
-    0.02,
-  );
-  weathervane(s, mid, sh.ridge + 0.02, (z0 + z1) / 2);
-  // Hay bales stacked by the side, a milk churn, a white picket run and wheat sheaves from the harvest.
-  hayBale(s, x1 + 0.0, 0, z1 + 0.15, true, rnd);
-  hayBale(s, x1 - 0.32, 0, z1 + 0.15, true, rnd);
-  hayBale(s, x1 - 0.16, 0.14, z1 + 0.15, true, rnd);
-  milkChurn(s, x0 + 0.08, z1 + 0.14);
-  milkChurn(s, x0 + 0.19, z1 + 0.1);
-  picket(s, [0.04, 0.1], [0.04, z1 - 0.05], palette.white);
+  // Hay bales stacked by the side, a milk churn, a cart wheel and wheat sheaves from the harvest.
+  const hx = leanLeft ? x1 - 0.06 : x0 + 0.4;
+  hayBale(s, hx, 0, z1 + 0.16, true, rnd);
+  hayBale(s, hx - 0.33, 0, z1 + 0.16, true, rnd);
+  hayBale(s, hx - 0.16, 0.14, z1 + 0.16, true, rnd);
+  const cx = leanLeft ? x0 + 0.06 : x1 - 0.05;
+  milkChurn(s, cx, z1 + 0.15);
+  milkChurn(s, cx + 0.11, z1 + 0.11);
+  s.detail(() => {
+    cartWheel(s, leanLeft ? 0.38 : w - 0.38, 0.19, z1 - 0.115, 0.17, false, vary(palette.darkWood, rnd, 0.5));
+    footFlowers(s, clear, z0 + 0.2, z1 - 0.2, [palette.flowerB, palette.flowerD, palette.flowerA], rnd);
+  });
   pileOf(s, 'wheat', level(opts, 'out:wheat'), x0 + 0.42, 0, z1 + 0.18, rnd);
-  if (c.sign) signBoard(s, front, mid, sh.top + 0.02, 0.4, 0.03, anchors);
+  if (c.sign) signBoard(s, front, mid, sh.top - 0.06, 0.4, 0.03, anchors);
   return { s, anchors };
 }
 
@@ -337,49 +537,41 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     const z = 1.15 + rnd() * (d - 1.3);
     s.box(x - 0.015, 0.006, z - 0.01, x + 0.015, 0.012, z + 0.01, vary(0xe2c89a, rnd, 0.6));
   }
-  const x0 = 0.3;
-  const x1 = w - 0.2;
+  const x0 = 0.36;
+  const x1 = w - 0.3;
   const z0 = 0.18;
-  const z1 = 1.1;
+  const z1 = 1.08;
   const material = c.roofMaterial ?? 'shingle';
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
-    base: 0.06,
-    wallH: 0.66,
+    base: 0.12,
+    wallH: 0.62,
     wall: 'log',
     wallColor: palette.wood,
     trim: palette.timber,
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0x7d6a55), rnd, 0.5),
-      rise: 0.48,
-      overhang: 0.2,
+      color: vary(roofColor(c, material, paintOf(opts, 14, [0x7d6a55, 0x7f8a64, 0x8a857c])), rnd, 0.5),
+      rise: 0.66,
+      overhang: 0.22,
       ridgeAlongX: true,
     },
     rnd,
   });
-  // Moss creeping on the north slope.
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + 0.15 + rnd() * (x1 - x0 - 0.3);
-    s.blob(
-      x,
-      sh.top + 0.18 + rnd() * 0.12,
-      z0 + 0.05 + rnd() * 0.15,
-      0.08,
-      0.025,
-      0.06,
-      vary(palette.roofMoss, rnd, 0.8),
-      0,
-    );
-  }
   const clad = claddingDepth('log');
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.28, 0.56, c.accent ?? vary(0x6b4a30, rnd, 0.5), palette.timber, 'plank', clad);
+  const [door, shutter] = paintOf(opts, 114, [
+    [0x6b4a30, palette.accentRed],
+    [0x4f7a43, 0x4f7a43],
+    [0x3f6f86, 0x3f6f86],
+    [0x9c4a3a, palette.mustard],
+  ] as const);
+  doorPart(s, front, doorU, 0.28, 0.56, c.accent ?? vary(door, rnd, 0.5), palette.timber, 'plank', clad);
   windowPart(
     s,
     front,
@@ -387,7 +579,7 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.18,
     0.18,
-    windowStyle(c, c.accent ?? palette.accentRed, { box: true, shutters: true }),
+    windowStyle(c, c.accent ?? shutter, { box: true, shutters: true }),
     rnd,
     anchors.lights,
     clad,
@@ -396,7 +588,7 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     s,
     { dir: 'x+', plane: x1 },
     (z0 + z1) / 2,
-    0.42,
+    0.53,
     0.16,
     0.16,
     windowStyle(c, palette.white, { box: false, shutters: false }),
@@ -404,17 +596,20 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     anchors.lights,
     clad,
   );
+  // A fieldstone chimney up the end of the cabin, and the winter's wood against the other end.
+  const hearth: Face = { dir: 'x-', plane: x0 };
   if (c.chimney ?? true)
     anchors.smoke!.push(
-      chimneyPart(s, x0 + 0.2, (z0 + z1) / 2 + 0.12, sh.top - 0.1, sh.ridge + 0.14, vary(palette.stone, rnd)),
+      outsideStack(s, hearth, (z0 + z1) / 2, sh.ridge + 0.2, vary(palette.stone, rnd), rnd),
     );
-  // A saw hanging on the wall.
-  faceBox(s, front, doorU + 0.22, 0.4, clad, doorU + 0.5, 0.46, clad + 0.006, palette.metal);
-  faceBox(s, front, doorU + 0.2, 0.39, clad, doorU + 0.25, 0.47, clad + 0.012, palette.wood);
+  cordwood(s, { dir: 'x+', plane: x1 + clad }, z0 + 0.06, z1 - 0.04, 0, 0.36, 0.2, rnd);
+  // A log porch over the door, and the two-man saw hung up out of the wet.
+  porchPart(s, front, doorU, 0.36, 0.66, 0.26, vary(sh.roof.color, rnd, 0.4), palette.timber, true);
+  wallSaw(s, front, x0 + 0.42, 0.68, 0.46, clad + 0.012);
   // The yard: logs waiting (more as the output fills), the chopping block and stacked firewood.
   pileOf(s, 'logs', Math.max(1, level(opts, 'out:logs')), 0.5, 0, 1.58, rnd);
   choppingBlock(s, 1.12, 1.62, rnd);
-  firewood(s, 0.16, 0.66, false, 3, rnd);
+  firewood(s, 0.2, 1.36, true, 3, rnd);
   sawhorse(s, w - 0.24, 1.6, false, rnd);
   cylX(s, w - 0.42, w - 0.05, 0.25, 1.6, 0.05, vary(palette.bark, rnd), 6, 0xd9b98a);
   if (c.sign) signBoard(s, front, doorU, 0.76, 0.36, clad, anchors);
@@ -443,7 +638,7 @@ function forester(opts: KitBuildOptions | undefined): Built {
     z0,
     x1,
     z1,
-    base: 0.06,
+    base: 0.1,
     // Level 2 raises the walls for a loft (a clear half storey over level 1) and the roof with them.
     wallH: lv >= 2 ? 1.08 : 0.64,
     wall: 'log',
@@ -452,9 +647,9 @@ function forester(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0x55625a), rnd, 0.5),
-      rise: lv >= 3 ? 0.78 : lv >= 2 ? 0.68 : 0.5,
-      overhang: 0.18,
+      color: vary(roofColor(c, material, 0x7f9173), rnd, 0.5),
+      rise: lv >= 3 ? 0.9 : lv >= 2 ? 0.8 : 0.62,
+      overhang: 0.2,
       ridgeAlongX: true,
     },
     rnd,
@@ -506,13 +701,13 @@ function forester(opts: KitBuildOptions | undefined): Built {
     z1: z1 + 0.1,
     y0: 0.54,
     y1: 0.72,
-    color: vary(roofColor(c, material, 0x55625a), rnd, 0.5),
+    color: vary(roofColor(c, material, 0x7f9173), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,
   });
-  s.box(sx0 + 0.03, 0, z0 + 0.03, sx1 - 0.05, top, z0 + 0.25, vary(0xd9b98a, rnd, 0.5));
-  s.box(sx0 + 0.03, 0, z0 + 0.25, sx0 + 0.2, top, z1 - 0.1, vary(0xc9a46e, rnd, 0.5));
+  cordwood(s, { dir: 'z+', plane: z0 + 0.03 }, sx0 + 0.02, sx1 - 0.04, 0, top + 0.12, 0.2, rnd);
+  cordwood(s, { dir: 'x-', plane: sx0 + 0.17 }, z0 + 0.26, z1 - 0.1, 0, top, 0.15, rnd);
   // The round woodstack in the yard: the lodge's other signature, kept at the far level as a cone.
   s.levels(
     () => roundStack(s, 0.55, 1.5, 0.3, 0.46, rnd),
@@ -538,9 +733,10 @@ function forester(opts: KitBuildOptions | undefined): Built {
         sapling(s, x, 1.34 + k * 0.17, 0.16 + rnd() * 0.08, rnd, (k + (x > 1.8 ? 1 : 0)) % 2 === 0);
     wateringCan(s, bx0 - 0.12, 0, 1.3);
     birdBox(s, w - 0.1, d - 0.12, green);
-    // A saw on the lodge wall.
-    faceBox(s, front, doorU + 0.2, 0.4, clad, doorU + 0.45, 0.46, clad + 0.006, palette.metal);
   });
+  // A log porch with antlers over the door.
+  porchPart(s, front, doorU, 0.32, 0.62, 0.22, vary(sh.roof.color, rnd, 0.4), palette.timber, true);
+  antlers(s, { dir: 'z+', plane: z1 + 0.22 }, doorU, 0.72, 0.01, 0.9);
   if (lv >= 2) {
     // Level 2: a bigger timber yard, a long stacked pile and a second sawhorse with a log on it.
     const lr = streams(opts, 114).rnd;
@@ -601,13 +797,13 @@ function forester(opts: KitBuildOptions | undefined): Built {
           hi: 1.24,
           high: 'z-',
           material,
-          color: vary(roofColor(c, material, 0x55625a), lr, 0.5),
+          color: vary(roofColor(c, material, 0x7f9173), lr, 0.5),
           wall: vary(0xc9a46e, lr, 0.5),
         },
         lr,
       );
   }
-  if (c.sign) signBoard(s, front, doorU, 0.78, 0.34, clad, anchors);
+  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 + 0.22 }, doorU, 0.56, 0.34, 0.01, anchors);
   return { s, anchors };
 }
 
@@ -649,20 +845,29 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
       beam(s, [x, roofY - 0.25, z], [x, roofY - 0.02, z + (z < 1 ? 0.22 : -0.22)], 0.016, palette.timber);
     }
   for (const x of [0.32, w - 0.32]) beam(s, [x, roofY, 0.4], [x, roofY, 2.3], 0.03, palette.timber);
-  roofPart(s, {
-    shape: 'gable',
+  const cover: RoofSpec = {
+    shape: 'halfHip',
     material,
-    x0: 0.12,
-    z0: 0.3,
-    x1: w - 0.12,
-    z1: 2.4,
-    y0: roofY - 0.02,
-    y1: roofY + 0.48,
+    x0: 0.1,
+    z0: 0.28,
+    x1: w - 0.1,
+    z1: 2.42,
+    y0: roofY - 0.04,
+    y1: roofY + 0.7,
     color: vary(roofColor(c, material, 0xa58a72), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: false,
     rnd,
-  });
+  };
+  roofPart(s, cover);
+  // Boarded gables under it, the front one hung with the pit's biggest saw.
+  s.surface(SURFACE.timber);
+  gableEnds(s, cover, 0.32, 0.45, w - 0.32, 2.25, roofY, vary(0xc09a6a, rnd, 0.5));
+  s.surface(SURFACE.plain);
+  wallSaw(s, { dir: 'z+', plane: 2.25 }, w / 2, roofY + 0.17, 0.74, 0.02);
+  cupola(s, w / 2, 1.35, roofY + 0.56, 0.12, 0.22, vary(0xcaa777, rnd, 0.4), cover.color, material, rnd);
+  // Slabwood stacked against the weather side.
+  cordwood(s, { dir: 'x-', plane: 0.32 }, 0.5, 1.02, 0, 0.42, 0.2, rnd);
   // Planks out front (more as the output fills), logs waiting at the back, a sawdust heap.
   pileOf(s, 'planks', Math.max(1, level(opts, 'out:planks')), 1.0, 0, 2.62, rnd);
   pileOf(s, 'logs', Math.max(1, level(opts, 'in:logs')), 1.0, 0, 0.3, rnd);
@@ -701,6 +906,114 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
   return { s, anchors };
 }
 
+/**
+ * A herring for a weathervane: a cut of sheet copper on an iron rod at (x, z), its foot at `y`, swimming
+ * along x. Near only.
+ */
+function fishVane(s: ShapeBuilder, x: number, y: number, z: number, k: number): void {
+  s.nearOnly(() => {
+    s.surface(SURFACE.wroughtIron);
+    s.cylinder(x, z, 0.012, 0.008, y, y + 0.3 * k, palette.metal, 5);
+    s.blob(x, y + 0.12 * k, z, 0.022, 0.022, 0.022, 0xd9b04a, 0);
+    const cy = y + 0.34 * k;
+    const p = (a: number, b: number): V3 => [x + a * k, cy + b * k, z];
+    const copper = 0x7fa79a;
+    for (const side of [1, -1]) {
+      const n: V3 = [0, 0, side];
+      s.quad(p(-0.02, -0.055), p(0.1, 0), p(-0.02, 0.055), p(-0.13, 0), copper, n);
+      s.tri(p(-0.11, 0), p(-0.2, 0.06), p(-0.17, 0), copper, n);
+      s.tri(p(-0.11, 0), p(-0.17, 0), p(-0.2, -0.06), copper, n);
+      s.tri(p(-0.04, 0.05), p(0.03, 0.03), p(-0.05, 0.085), copper, n);
+    }
+    s.surface(SURFACE.plain);
+    for (const side of [1, -1])
+      s.blob(x + 0.055 * k, cy + 0.012, z + side * 0.004, 0.01, 0.01, 0.004, 0xf4ecdd, 0);
+  });
+}
+
+/** Painted net floats on a line along a wall, each a different year's color. Near only. */
+function buoys(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  u1: number,
+  y: number,
+  n: number,
+  rnd: () => number,
+): void {
+  const hues = [palette.accentRed, palette.mustard, palette.white, palette.teal, 0xe2803a];
+  s.nearOnly(() => {
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const u = u0 + (u1 - u0) * t;
+      const sag = 0.05 * Math.sin(Math.PI * t);
+      const hang = 0.05 + 0.07 * rnd();
+      const top = facePoint(f, u, y - sag, 0.03);
+      beam(s, top, facePoint(f, u, y - sag - hang, 0.035), 0.004, ROPE);
+      const c = facePoint(f, u, y - sag - hang - 0.035, 0.045);
+      const hex = hues[Math.floor(rnd() * hues.length)]!;
+      s.cylinder(c[0], c[2], 0.02, 0.03, c[1] - 0.035, c[1] + 0.005, palette.white, 6);
+      s.cylinder(c[0], c[2], 0.03, 0.012, c[1] + 0.005, c[1] + 0.045, hex, 6);
+    }
+  });
+}
+
+/** Turf over the top of a rock face at height `y`: a green quilt whose front hem hangs over the edge. */
+function turfCap(
+  s: ShapeBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  y: number,
+  rnd: () => number,
+): void {
+  const n = Math.max(3, Math.round((x1 - x0) / 0.24));
+  const hem = Array.from({ length: n + 1 }, (_, i): V3 => [
+    x0 + ((x1 - x0) * i) / n,
+    y + 0.012 + 0.012 * rnd(),
+    z1 - 0.03 + 0.12 * rnd(),
+  ]);
+  s.surface(SURFACE.grass);
+  s.levels(
+    () => {
+      for (let i = 0; i < n; i++) {
+        const tone = vary(0x8bab58, rnd, 0.7);
+        const [a, b] = [hem[i]!, hem[i + 1]!];
+        s.quad([a[0], y + 0.03, z0], [b[0], y + 0.03, z0], b, a, tone, [0, 1, 0]);
+        const drop = 0.03 + 0.05 * rnd();
+        s.tri(
+          a,
+          b,
+          [(a[0] + b[0]) / 2, y - drop, (a[2] + b[2]) / 2 + 0.012],
+          mixHex(tone, 0x3f5a2c, 0.25),
+          [0, 0.2, 1],
+        );
+      }
+      for (let i = 0; i < Math.round(n * 0.7); i++) {
+        const bx = x0 + 0.1 + (x1 - x0 - 0.2) * rnd();
+        const bz = z0 + 0.08 + (z1 - z0 - 0.18) * rnd();
+        const r = 0.05 + 0.06 * rnd();
+        s.surface(SURFACE.leaf);
+        s.blob(bx, y + 0.03 + r * 0.5, bz, r, r * 0.8, r, vary(0x6d8f45, rnd, 1), 0);
+        s.surface(SURFACE.flowers);
+        s.blob(bx + r * 0.3, y + 0.03 + r * 1.2, bz + r * 0.4, 0.025, 0.02, 0.025, 0xf0c63c, 0);
+        s.surface(SURFACE.grass);
+      }
+    },
+    () =>
+      s.quad(
+        [x0, y + 0.02, z0],
+        [x1, y + 0.02, z0],
+        [x1, y + 0.02, z1],
+        [x0, y + 0.02, z1],
+        0x8bab58,
+        [0, 1, 0],
+      ),
+  );
+  s.surface(SURFACE.plain);
+}
+
 // --- Quarry -------------------------------------------------------------------------------------------
 
 function quarry(opts: KitBuildOptions | undefined): Built {
@@ -731,11 +1044,17 @@ function quarry(opts: KitBuildOptions | undefined): Built {
       s.surface(SURFACE.plain);
     }
   });
+  s.surface(SURFACE.stone);
   for (let i = 0; i < 6; i++) {
     const x = 2.1 + rnd() * 0.7;
     const z = 0.15 + rnd() * 0.6;
     s.rbox(x - 0.1, 0, z - 0.08, x + 0.1, 0.12 + rnd() * 0.15, z + 0.08, vary(palette.rock, rnd, 1.4), 0.03);
   }
+  s.surface(SURFACE.plain);
+  // The meadow still runs to the lip of the cut, gorse and all, and hangs over it a little.
+  const turf = seeded((opts?.seed ?? 1) * 2953 + 16);
+  turfCap(s, 0.05, 0.05, 1.98, 0.42, 0.785, turf);
+  turfCap(s, 0.05, 0.42, 0.62, 0.74, 0.785, turf);
   // A wooden derrick: mast, boom out over the terraces, rope and a hanging block, with a windlass.
   const mx = 2.35;
   const mz = 1.55;
@@ -761,11 +1080,12 @@ function quarry(opts: KitBuildOptions | undefined): Built {
   if (lv >= 2) {
     // Level 2: a second derrick over the upper cut and a bigger stack of dressed blocks.
     const lr = streams(opts, 116).rnd;
-    derrick(s, 1.5, 2.0, 0.95, 1.25, 1.65, lr);
+    treadwheelCrane(s, 1.5, 2.12, 0.98, 1.32, 1.42, lr);
     pileOf(s, 'stone', 3, 1.2, 0, 2.72, lr);
     pileOf(s, 'stone', 2, 1.7, 0, 2.78, lr);
     if (lv >= 3) {
       // Level 3: a deeper cut to the east with its own terrace, and a second loaded cart.
+      s.surface(SURFACE.stone);
       for (let k = 0; k < 2; k++) {
         const bx0 = 2.05 + k * 0.42;
         s.rbox(
@@ -779,6 +1099,8 @@ function quarry(opts: KitBuildOptions | undefined): Built {
           0.025,
         );
       }
+      s.surface(SURFACE.plain);
+      turfCap(s, 2.06, 0.05, 2.86, 0.34, 0.63, turf);
       const kx = 2.65;
       const kz = 1.0;
       s.rbox(kx - 0.18, 0.12, kz - 0.24, kx + 0.18, 0.18, kz + 0.2, vary(palette.wood, lr, 0.5), 0.01);
@@ -924,6 +1246,16 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
   const x1 = 1.55;
   const z0 = 0.15;
   const z1 = 1.0;
+  // Fishers paint their huts so as to know them from the water: no two along a shore the same.
+  const [hut, paint] = paintOf(opts, 18, [
+    [0x6f8fa3, palette.mustard],
+    [0xd9907a, 0x3f6f86],
+    [0x8fb5a0, palette.accentRed],
+    [0xe3c56e, palette.navy],
+    [0xeee8dc, palette.teal],
+    [0xc26a56, 0xf0e6d2],
+  ] as const);
+  const trim = c.accent ?? paint;
   const material = c.roofMaterial ?? 'shingle';
   const sh = shell(s, {
     x0,
@@ -933,21 +1265,48 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: lv >= 3 ? 1.12 : lv >= 2 ? 0.92 : 0.64,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0x6f8fa3, rnd, 0.4),
+    wallColor: c.wall ?? vary(hut, rnd, 0.4),
     trim: palette.white,
     roof: {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material, 0x8a827c), rnd, 0.5),
-      rise: lv >= 3 ? 0.66 : lv >= 2 ? 0.58 : 0.5,
-      overhang: 0.15,
+      rise: lv >= 3 ? 0.84 : lv >= 2 ? 0.78 : 0.7,
+      overhang: 0.16,
       ridgeAlongX: true,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
+  const own = seeded((opts?.seed ?? 1) * 2917 + 18);
+  // The net loft: a gable in the roof with a hoist, for nets go up to the dry and the mice to a cat.
+  if (lv >= 2)
+    lucam(
+      s,
+      front,
+      {
+        u: x0 + 0.42,
+        w: 0.42,
+        out: 0.09,
+        foot: sh.top - 0.09,
+        plate: sh.top + 0.26,
+        peak: sh.ridge - 0.05,
+        back: 0.42,
+        wall: vary(0xe9e2d2, own, 0.5),
+        trim: palette.white,
+        door: trim,
+        roofMaterial: sh.roof.material,
+        roofColor: sh.roof.color,
+        doors: [sh.top - 0.02],
+      },
+      own,
+    );
+  // A herring swims over the ridge and tells the wind, and last year's floats hang by the door.
+  fishVane(s, x1 - 0.18, sh.ridge - 0.02, (z0 + z1) / 2, 1);
+  buoys(s, front, x0 + 0.06, x0 + 0.24, 0.5, 4, own);
+  buoys(s, { dir: 'x-', plane: x0 }, z0 + 0.12, z1 - 0.12, 0.46, 6, own);
   const doorU = Math.min(x1 - 0.25, ex + 0.3);
-  doorPart(s, front, doorU, 0.26, 0.54, c.accent ?? palette.mustard, palette.white, 'plank', 0.02);
+  doorPart(s, front, doorU, 0.26, 0.54, trim, palette.white, 'plank', 0.02);
   windowPart(
     s,
     front,
@@ -955,7 +1314,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.18,
     0.18,
-    windowStyle(c, c.accent ?? palette.mustard, { box: false, shutters: true }),
+    windowStyle(c, trim, { box: false, shutters: true }),
     rnd,
     anchors.lights,
     0.02,
@@ -1024,7 +1383,20 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
       s.box(rx - 0.18, 0, z - 0.025, rx - 0.12, 1.18, z + 0.025, palette.timber);
       s.box(rx + 0.12, 0, z - 0.025, rx + 0.18, 1.18, z + 0.025, palette.timber);
     }
-    for (const y of [0.45, 0.76, 1.07]) s.box(rx - 0.19, y, 0.16, rx + 0.19, y + 0.03, 1.0, palette.wood);
+    // Open slats, not boards: the wind does half the work.
+    s.surface(SURFACE.timber);
+    for (const y of [0.45, 0.76, 1.07]) {
+      s.levels(
+        () => {
+          for (let k = 0; k < 4; k++) {
+            const sx = rx - 0.17 + k * 0.113;
+            s.box(sx - 0.02, y, 0.16, sx + 0.02, y + 0.03, 1.0, vary(palette.wood, lr, 0.8));
+          }
+        },
+        () => s.box(rx - 0.19, y, 0.16, rx + 0.19, y + 0.03, 1.0, palette.wood),
+      );
+    }
+    s.surface(SURFACE.plain);
     s.detail(() => {
       for (const y of [0.35, 0.66, 0.97])
         for (let i = 0; i < 6; i++)
@@ -1068,112 +1440,145 @@ const STORE_CRATES: [good: string, x: number][] = [
   ['wheat', 2.45],
 ];
 
+/** The paints a storehouse's boards have been given: honey, barn red, sage or a weathered blue. */
+const STORE_BOARDS = [0xb98f63, 0xb0664e, 0x94a07c, 0x8fa3a6] as const;
+
+/**
+ * The town's warehouse: a stone undercroft shored up with buttresses, a boarded store over it, and the
+ * lucam (the tall hoist housing on its front) standing over the loading platform, with a louvered vent
+ * on the ridge to keep the grain sweet. A stair climbs its side to the loft, and from level 3 a wing of
+ * heavy goods leans on the other.
+ */
 function storehouse(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, 2];
   const { rnd, look } = streams(opts, 19);
+  const own = streams(opts, 419).look;
   const c = customOf(opts);
   const lv = levelOf(opts);
   const { s, anchors } = start(opts);
   groundPatch(s, 0.08, 1.85, w - 0.08, d - 0.06, EARTH, rnd);
-  const x0 = 0.18;
-  const x1 = w - 0.18;
-  const z0 = 0.15;
-  const z1 = 1.82;
+  const z0 = 0.17;
+  const z1 = 1.8;
+  const doorU = ex + 0.5;
+  // The stair stands on the side the door leaves room on.
+  const x0 = 0.42;
+  const x1 = w - 0.3;
   const material = c.roofMaterial ?? (look() < 0.5 ? 'tile' : 'slate');
+  const boards = c.wall ?? vary(STORE_BOARDS[Math.floor(own() * STORE_BOARDS.length)]!, rnd, 0.4);
+  const stone = vary(palette.stone, rnd, 0.6);
+  const paint = c.accent ?? vary(paintOf(opts, 19, [0x7f9c68, 0xb0664e, 0x5f7f96]), rnd, 0.4);
+  const oak = vary(palette.timber, rnd, 0.4);
+  // A raised wall from level 2 (the lucam rides up with the eaves).
+  const wallH = lv >= 3 ? 1.96 : lv >= 2 ? 1.84 : 1.24;
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
     base: 0.12,
-    // A raised wall from level 2 (the lucam and its hoist beam ride up with the eaves).
-    wallH: lv >= 3 ? 2.0 : lv >= 2 ? 1.9 : 1.3,
+    wallH,
     wall: 'stone',
-    wallColor: vary(palette.stone, rnd, 0.6),
-    trim: palette.timber,
-    upper: { at: 0.62, wall: 'weatherboard', color: c.wall ?? vary(0xb68c64, rnd, 0.4), jetty: 0.02 },
+    wallColor: stone,
+    trim: oak,
+    upper: { at: 0.66, wall: 'weatherboard', color: boards, jetty: 0.05 },
     roof: {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: lv >= 3 ? 1.08 : lv >= 2 ? 0.98 : 0.78,
-      overhang: 0.16,
+      rise: lv >= 3 ? 1.12 : lv >= 2 ? 1.02 : 0.88,
+      overhang: 0.17,
       ridgeAlongX: true,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.62, 0.66, c.accent ?? vary(0x86a56c, rnd, 0.4), palette.white, 'double', 0.015);
-  // A loading platform in front of the doors.
-  s.rbox(doorU - 0.48, 0, z1, doorU + 0.48, 0.1, z1 + 0.28, vary(palette.wood, rnd, 0.5), 0.01);
-  // The lucam: a little gabled hoist housing with a beam, a rope and a hanging crate.
-  dormerPart(
+  const upFront: Face = { dir: 'z+', plane: sh.outer[3] };
+  plankDoors(s, front, doorU, 0.6, 0.42, { paint, frame: oak, o: 0.015, arch: vary(stone, rnd, 0.6) }, rnd);
+  // A loading platform in front of the doors, on short posts, with a ramp for the barrows.
+  s.surface(SURFACE.timber);
+  s.rbox(doorU - 0.5, 0.05, z1 + 0.02, doorU + 0.5, 0.11, z1 + 0.3, vary(palette.wood, rnd, 0.5), 0.01);
+  s.nearOnly(() => {
+    for (const u of [doorU - 0.45, doorU + 0.45])
+      s.box(u - 0.025, 0, z1 + 0.24, u + 0.025, 0.05, z1 + 0.29, oak);
+  });
+  s.surface(SURFACE.plain);
+  // The lucam: from over the doors to near the ridge.
+  const foot = 0.12 + 0.66 + 0.12;
+  const half = (sh.roof.z1 - sh.roof.z0) / 2;
+  const fall = (sh.roof.y1 - sh.roof.y0) / half;
+  const peak = sh.ridge - 0.1;
+  const hook = lucam(
     s,
-    { dir: 'z+', plane: z1 + 0.02 },
-    doorU,
-    sh.top - 0.42,
-    0.4,
-    vary(0xb68c64, rnd, 0.4),
-    sh.roof.color,
-    palette.timber,
+    upFront,
+    {
+      u: doorU,
+      w: 0.56,
+      out: 0.24,
+      foot,
+      plate: sh.top + 0.26,
+      peak,
+      back: half - (sh.roof.z1 - sh.outer[3]) - (sh.ridge - peak) / fall + 0.12,
+      wall: mixHex(boards, 0xfff4e0, 0.12),
+      trim: oak,
+      door: paint,
+      roofMaterial: material,
+      roofColor: sh.roof.color,
+      doors: lv >= 2 ? [foot + 0.12, foot + 0.72] : [foot + 0.12],
+    },
     rnd,
-    anchors.lights,
   );
-  beam(
-    s,
-    facePoint(front, doorU, sh.top + 0.02, 0),
-    facePoint(front, doorU, sh.top + 0.02, 0.45),
-    0.025,
-    palette.timber,
-  );
-  beam(s, facePoint(front, doorU, sh.top, 0.42), facePoint(front, doorU, 0.92, 0.42), 0.004, 0xbfa27a);
-  crateOf(s, 'vegetables', doorU, 0.8, z1 + 0.42, rnd);
-  const style = windowStyle(c, palette.white, { box: false, shutters: true });
+  crateOf(s, 'vegetables', hook[0], hook[1] - 0.13, hook[2], rnd);
+  const style = windowStyle(c, paint, { box: false, shutters: true });
+  const upperY = 1.06;
   windowRow(
     s,
-    { dir: 'z+', plane: sh.outer[3] },
+    upFront,
     x0,
     x1,
-    1.05,
+    upperY,
     style,
     rnd,
     anchors.lights!,
-    [doorU],
-    0.75,
+    [doorU, doorU - 0.2, doorU + 0.2],
+    0.62,
     [0.18, 0.2],
     0.02,
   );
-  windowRow(
-    s,
+  for (const f of [
     { dir: 'x+', plane: sh.outer[2] },
-    z0,
-    z1,
-    1.05,
-    style,
-    rnd,
-    anchors.lights!,
-    [],
-    0.9,
-    [0.18, 0.2],
-    0.02,
-  );
-  windowRow(
-    s,
     { dir: 'x-', plane: sh.outer[0] },
-    z0,
-    z1,
-    1.05,
-    style,
-    rnd,
-    anchors.lights!,
-    [],
-    0.9,
-    [0.18, 0.2],
-    0.02,
+  ] as const)
+    windowRow(s, f, z0, z1, upperY, style, rnd, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
+  // Buttresses at the corners and between the bays of the undercroft.
+  for (const u of [x0 + 0.1, x1 - 0.1]) buttress(s, front, u, 0.13, 0.74, 0.12, stone, rnd);
+  const right: Face = { dir: 'x+', plane: x1 };
+  for (const u of lv >= 3 ? [z0 + 0.12] : [z0 + 0.12, (z0 + z1) / 2, z1 - 0.12])
+    buttress(s, right, u, 0.13, 0.74, 0.12, stone, rnd);
+  // The stair up the left side to a door in the store, and cordwood kept dry under its landing.
+  const left: Face = { dir: 'x-', plane: x0 };
+  const upLeft: Face = { dir: 'x-', plane: sh.outer[0] };
+  outsideStair(s, left, z1 - 0.04, z0 + 0.12, 0.82, 0.3, 0.42, vary(palette.wood, rnd, 0.6), oak, false, rnd);
+  s.detail(() =>
+    plankDoors(s, upLeft, z0 + 0.34, 0.26, 1.3, { paint, frame: oak, o: 0.02, single: true }, rnd),
   );
-  anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.44, 0.8, 0.015), [0, 0, 1]));
+  cordwood(s, left, z0 + 0.14, z0 + 0.54, 0.0, 0.46, 0.22, rnd);
+  // The vent on the ridge, turned a little off the middle as if it had to miss a rafter.
+  const vent = doorU < w / 2 ? x1 - 0.62 : x0 + 0.62;
+  const tip = cupola(
+    s,
+    vent,
+    (z0 + z1) / 2,
+    sh.ridge - 0.12,
+    0.13,
+    0.26,
+    mixHex(boards, 0xfff4e0, 0.35),
+    sh.roof.color,
+    material,
+    rnd,
+  );
+  s.nearOnly(() => weathervane(s, tip[0], tip[1] + 0.12, tip[2]));
+  anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.46, 0.66, 0.015), [0, 0, 1]));
   // The yard: piles that grow with what the town has in store.
   for (const [good, x, z] of STORE_YARD) pileOf(s, good, level(opts, `stock:${good}`), x, 0, z, rnd);
   for (const [good, x] of STORE_CRATES) {
@@ -1181,15 +1586,33 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     if (lv > 0) crateOf(s, good, x, 0, z1 + 0.14, rnd);
     if (lv > 2) crateOf(s, good, x, 0.12, z1 + 0.14, rnd);
   }
+  s.detail(() => {
+    barrel(s, x1 - 0.34, 0, z1 + 0.16, rnd, 0.95);
+    cartWheel(s, x0 + 0.36, 0.17, z1 + 0.075, 0.17, false, vary(palette.darkWood, rnd, 0.5));
+    footFlowers(s, front, x1 - 0.24, x1 - 0.02, [palette.flowerA, palette.flowerB], rnd);
+  });
   if (lv >= 2) {
     // Level 2: a whole upper storey, a row of loft windows on every side under the raised wall.
     const ur = streams(opts, 119).rnd;
-    windowRow(s, front, x0, x1, 1.6, style, ur, anchors.lights!, [doorU], 0.75, [0.18, 0.2], 0.02);
+    windowRow(
+      s,
+      upFront,
+      x0,
+      x1,
+      1.62,
+      style,
+      ur,
+      anchors.lights!,
+      [doorU, doorU - 0.2, doorU + 0.2],
+      0.62,
+      [0.18, 0.2],
+      0.02,
+    );
     for (const f of [
       { dir: 'x+', plane: sh.outer[2] },
       { dir: 'x-', plane: sh.outer[0] },
     ] as const)
-      windowRow(s, f, z0, z1, 1.6, style, ur, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
+      windowRow(s, f, z0, z1, 1.62, style, ur, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
   }
   if (lv >= 3) {
     // Level 3: a side wing in the yard, a lean-to bay with its own roof over the heavy goods.
@@ -1211,13 +1634,73 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
       lr,
     );
   }
-  if (c.sign) signBoard(s, front, doorU, 0.88, 0.5, 0.015, anchors);
+  if (c.sign) signBoard(s, front, doorU, 0.8, 0.5, 0.05, anchors);
   return { s, anchors };
 }
 
 // --- Market stall ----------------------------------------------------------------------------------------
 
 const STALL_GOODS = ['bread', 'vegetables', 'fish', 'flour', 'wheat'];
+
+/**
+ * What a stallholder hangs along the front of the awning, at the height of a customer's nose: ropes of
+ * onions, bunches of herbs, a copper pan, links of sausage, and in the middle a lantern for the evening.
+ */
+function hangings(
+  s: ShapeBuilder,
+  x0: number,
+  x1: number,
+  y: number,
+  z: number,
+  rnd: () => number,
+  lights: V3[],
+): void {
+  s.nearOnly(() => {
+    beam(s, [x0 - 0.06, y - 0.03, z], [x1 + 0.06, y - 0.03, z], 0.01, palette.timber);
+    const n = 5;
+    const first = Math.floor(rnd() * 4);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((x1 - x0) * i) / (n - 1);
+      const top = y - 0.04;
+      if (i === 2) {
+        beam(s, [x, top, z], [x, top - 0.05, z], 0.003, palette.metal);
+        s.surface(SURFACE.wroughtIron);
+        s.cylinder(x, z, 0.034, 0.01, top - 0.07, top - 0.045, palette.metal, 6);
+        s.surface(SURFACE.plain).glow(2);
+        s.cylinder(x, z, 0.022, 0.026, top - 0.125, top - 0.07, palette.lantern, 6);
+        s.glow(0);
+        lights.push([x, top - 0.1, z]);
+        continue;
+      }
+      const kind = (first + i) % 4;
+      const drop = 0.05 + 0.03 * rnd();
+      beam(s, [x, top, z], [x, top - drop, z], 0.003, ROPE);
+      if (kind === 0)
+        for (let k = 0; k < 4; k++)
+          s.blob(
+            x + (k % 2 ? 0.014 : -0.014),
+            top - drop - 0.02 - k * 0.032,
+            z,
+            0.021,
+            0.02,
+            0.021,
+            vary(k % 3 ? 0xc98a3e : 0xa8506a, rnd, 0.7),
+            0,
+          );
+      else if (kind === 1) {
+        s.surface(SURFACE.leaf);
+        s.cylinder(x, z, 0.036, 0.01, top - drop - 0.11, top - drop, vary(0x7fa05a, rnd, 1), 6);
+        s.surface(SURFACE.plain);
+      } else if (kind === 2) {
+        const c = 0xc4753a;
+        s.cylinder(x, z, 0.012, 0.012, top - drop - 0.05, top - drop, c, 5);
+        s.cylinder(x, z, 0.03, 0.044, top - drop - 0.09, top - drop - 0.05, c, 8);
+      } else
+        for (let k = 0; k < 3; k++)
+          s.blob(x, top - drop - 0.03 - k * 0.048, z, 0.013, 0.026, 0.013, vary(0x9c4a34, rnd, 0.6), 0);
+    }
+  });
+}
 
 function marketStall(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [1, 2];
@@ -1329,7 +1812,9 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   // The counter with a cloth and the goods on show, then crates and a barrel behind.
   const cz0 = z1 - 0.3;
   const cz1 = z1 + 0.02;
+  s.surface(SURFACE.timber);
   s.rbox(x0 + 0.02, 0, cz0, x1 - 0.02, 0.36, cz1, vary(palette.wood, rnd, 0.5), 0.015);
+  s.surface(SURFACE.plain);
   s.box(x0 + 0.01, 0.3, cz1, x1 - 0.01, 0.37, cz1 + 0.012, vary(accent, rnd, 0.5));
   s.surface(SURFACE.cloth);
   s.box(x0, 0.36, cz0 - 0.01, x1, 0.38, cz1 + 0.01, palette.white);
@@ -1356,6 +1841,15 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   });
   crateOf(s, display[0]![0], x0 + 0.2, 0, z0 + 0.2, rnd);
   barrel(s, x1 - 0.16, 0, z0 + 0.22, rnd, 0.9);
+  hangings(
+    s,
+    x0 + 0.08,
+    x1 - 0.08,
+    frontH - 0.02,
+    z1 + 0.06,
+    seeded((opts?.seed ?? 1) * 4447 + 20),
+    anchors.lights!,
+  );
   // A chalkboard at the front corner.
   const bx = x1 + 0.02;
   const bz = z1 + 0.28;
@@ -1397,7 +1891,9 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
     // The counter turns the corner and runs back along the right side into the middle bay, its own
     // baskets of goods on it, with crates and a barrel along the left side.
     const sz0 = zm - 0.12;
+    s.surface(SURFACE.timber);
     s.rbox(x1 - 0.3, 0, sz0, x1 - 0.02, 0.36, cz0 + 0.02, vary(palette.wood, lr, 0.5), 0.015);
+    s.surface(SURFACE.plain);
     s.box(x1 - 0.31, 0.36, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.white);
     s.box(x1 - 0.015, 0.3, sz0, x1 - 0.003, 0.37, cz0 + 0.02, vary(accent, lr, 0.5));
     for (let i = 0; i < 2; i++) {
@@ -1470,62 +1966,153 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
 
 // --- Builder's yard ------------------------------------------------------------------------------------------
 
+/** The builders' sign: a white board with a saw and a hammer crossed on it. Near only. */
+function tradeBoard(s: ShapeBuilder, f: Face, u: number, y: number): void {
+  s.nearOnly(() => {
+    s.surface(SURFACE.paintedWood);
+    faceBox(s, f, u - 0.25, y - 0.12, 0, u + 0.25, y + 0.12, 0.018, palette.navy, true);
+    faceBox(s, f, u - 0.23, y - 0.1, 0.01, u + 0.23, y + 0.1, 0.024, palette.paper, true);
+    const p = (a: number, b: number): V3 => facePoint(f, u + a, y + b, 0.03);
+    const n: V3 = [0, 0, 1];
+    // The saw: a long blade tapering to its toe, and its handle.
+    s.surface(SURFACE.zinc);
+    s.quad(p(-0.1, -0.055), p(0.16, 0.05), p(0.155, 0.075), p(-0.125, 0.0), 0x8f9aa3, n);
+    s.surface(SURFACE.woodGrain);
+    s.quad(p(-0.17, -0.085), p(-0.1, -0.055), p(-0.125, 0.005), p(-0.18, -0.02), palette.wood, n);
+    // The hammer over it.
+    s.quad(p(0.115, -0.09), p(0.135, -0.075), p(-0.085, 0.065), p(-0.1, 0.045), palette.darkWood, n);
+    s.surface(SURFACE.wroughtIron);
+    s.quad(p(-0.14, 0.015), p(-0.105, -0.005), p(-0.045, 0.085), p(-0.08, 0.1), palette.metal, n);
+    s.surface(SURFACE.plain);
+  });
+}
+
 function buildersYard(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const { rnd } = streams(opts, 21);
   const c = customOf(opts);
   const { s, anchors } = start(opts);
   groundPatch(s, 0.06, 0.95, w - 0.06, d - 0.06, EARTH, rnd);
-  // The workshop: an open-fronted lean-to along the back, with a workbench and tools.
+  // The workshop: a long open-fronted hall along the back, posts on stone pads with braces cut from
+  // crooked boughs, a boarded gable over the middle to carry the trade's sign, and a vent for the glue pot.
   const x0 = 0.12;
   const x1 = w - 0.12;
   const z0 = 0.1;
   const z1 = 1.0;
-  const backH = 1.05;
-  const frontH = 0.78;
+  const plate = 0.92;
+  const oak = palette.timber;
+  const own = seeded((opts?.seed ?? 1) * 4649 + 21);
   const boardColor = c.wall ?? vary(0xb68c64, rnd, 0.4);
-  s.box(x0, 0, z0, x1, backH, z0 + 0.06, boardColor);
-  for (let i = 0; i < 12; i++) {
-    const x = x0 + ((x1 - x0) * i) / 12;
-    s.box(x, 0, z0 - 0.01, x + 0.012, backH, z0 + 0.065, vary(boardColor, rnd, 2));
-  }
-  for (const x of [x0, x1]) {
-    s.quad(
-      [x, 0, z0],
-      [x, 0, z0 + 0.5],
-      [x, (backH + frontH) / 2 + 0.08, z0 + 0.5],
-      [x, backH, z0],
-      boardColor,
-      [x < 1 ? -1 : 1, 0, 0],
-    );
-    s.quad(
-      [x, 0, z0],
-      [x, 0, z0 + 0.5],
-      [x, (backH + frontH) / 2 + 0.08, z0 + 0.5],
-      [x, backH, z0],
-      vary(boardColor, rnd),
-      [x < 1 ? 1 : -1, 0, 0],
-    );
-  }
-  for (const x of [x0 + 0.03, (x0 + x1) / 2, x1 - 0.03])
-    beam(s, [x, 0, z1 - 0.04], [x, frontH, z1 - 0.04], 0.03, palette.timber);
-  beam(s, [x0, frontH, z1 - 0.04], [x1, frontH, z1 - 0.04], 0.03, palette.timber);
   const material = c.roofMaterial ?? 'shingle';
-  roofPart(s, {
-    shape: 'lean',
+  const roof: RoofSpec = {
+    shape: 'gable',
     material,
-    x0: x0 - 0.1,
-    z0: z0 - 0.1,
-    x1: x1 + 0.1,
-    z1: z1 + 0.16,
-    y0: frontH - 0.02,
-    y1: backH + 0.06,
-    color: vary(roofColor(c, material, 0x7d6a55), rnd, 0.5),
-    trim: palette.timber,
+    x0: x0 - 0.08,
+    z0: z0 - 0.08,
+    x1: x1 + 0.08,
+    z1: z1 + 0.18,
+    y0: plate - 0.08,
+    y1: plate + 0.66,
+    color: vary(roofColor(c, material, paintOf(opts, 21, [0x7d6a55, 0x8a857c, 0x7f8a64])), rnd, 0.5),
+    trim: oak,
     ridgeAlongX: true,
     rnd,
+  };
+  s.surface(SURFACE.timber);
+  s.levels(
+    () => {
+      const n = 11;
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [x0 + ((x1 - x0) * i) / n, x0 + ((x1 - x0) * (i + 1)) / n];
+        s.box(a + 0.003, 0, z0, b - 0.003, plate, z0 + 0.05, vary(boardColor, rnd, 1.1), 'tb');
+      }
+    },
+    () => s.box(x0, 0, z0, x1, plate, z0 + 0.05, boardColor, 'tb'),
+  );
+  // The ends are boarded halfway along, and right up into the gables.
+  for (const [x, side] of [
+    [x0, -1],
+    [x1, 1],
+  ] as const) {
+    s.box(x - 0.025, 0, z0, x + 0.025, plate, z0 + 0.5, vary(boardColor, rnd, 0.6), 'tb');
+    s.box(x - 0.03, 0, z0 + 0.47, x + 0.03, plate, z0 + 0.53, oak, 'tb');
+    s.quad(
+      [x + side * 0.01, plate - 0.04, z0],
+      [x + side * 0.01, plate - 0.04, z1],
+      [x + side * 0.01, plate + 0.02, z1],
+      [x + side * 0.01, plate + 0.02, z0],
+      oak,
+      [side, 0, 0],
+    );
+  }
+  gableEnds(s, roof, x0, z0, x1, z1, plate, boardColor);
+  const posts = [x0 + 0.03, x0 + (x1 - x0) * 0.31, x0 + (x1 - x0) * 0.69, x1 - 0.03];
+  const zp = z1 - 0.04;
+  posts.forEach((x, k) => {
+    s.surface(SURFACE.timber);
+    s.box(x - 0.036, 0.06, zp - 0.036, x + 0.036, plate, zp + 0.036, oak, 'tb');
+    s.nearOnly(() => {
+      for (const dir of [-1, 1]) {
+        if ((k === 0 && dir < 0) || (k === 3 && dir > 0)) continue;
+        beam(s, [x + dir * 0.02, plate - 0.3, zp], [x + dir * 0.09, plate - 0.13, zp], 0.02, oak);
+        beam(s, [x + dir * 0.09, plate - 0.13, zp], [x + dir * 0.24, plate - 0.03, zp], 0.02, oak);
+      }
+      s.surface(SURFACE.stone);
+      s.rbox(x - 0.07, 0, zp - 0.07, x + 0.07, 0.065, zp + 0.07, vary(palette.stone, rnd, 0.8), 0.015);
+    });
   });
-  s.rbox(0.4, 0, 0.28, 1.4, 0.3, 0.52, vary(palette.wood, rnd, 0.5), 0.01);
+  s.surface(SURFACE.timber);
+  s.box(x0 - 0.02, plate - 0.045, zp - 0.04, x1 + 0.02, plate + 0.03, zp + 0.04, oak);
+  s.surface(SURFACE.plain);
+  roofPart(s, roof);
+  const mid = w / 2;
+  const front: Face = { dir: 'z+', plane: z1 };
+  lucam(
+    s,
+    front,
+    {
+      u: mid,
+      w: 0.92,
+      out: 0.08,
+      foot: plate - 0.02,
+      plate: plate + 0.22,
+      peak: plate + 0.62,
+      back: 0.5,
+      wall: vary(boardColor, own, 0.6),
+      trim: oak,
+      door: oak,
+      roofMaterial: material,
+      roofColor: roof.color,
+      doors: [],
+    },
+    own,
+  );
+  if (!c.sign) tradeBoard(s, { dir: 'z+', plane: z1 + 0.08 }, mid, plate + 0.17);
+  cupola(
+    s,
+    x0 + (x1 - x0) * 0.2,
+    (roof.z0 + roof.z1) / 2,
+    roof.y1 - 0.06,
+    0.08,
+    0.17,
+    mixHex(palette.wood, palette.white, 0.35),
+    roof.color,
+    material,
+    own,
+  );
+  // The bench: a thick top on trestles, a shelf of offcuts under it, a vise at one end and shavings below.
+  s.surface(SURFACE.timber);
+  s.box(0.38, 0.27, 0.26, 1.42, 0.315, 0.52, vary(palette.wood, rnd, 0.5));
+  s.nearOnly(() => {
+    for (const x of [0.46, 1.3])
+      for (const z of [0.3, 0.48]) s.box(x - 0.022, 0, z - 0.022, x + 0.022, 0.27, z + 0.022, oak, 'tb');
+    s.box(0.44, 0.09, 0.29, 1.32, 0.11, 0.49, vary(palette.wood, rnd, 0.8));
+    s.box(1.18, 0.2, 0.52, 1.34, 0.3, 0.56, vary(palette.darkWood, rnd, 0.5));
+    s.surface(SURFACE.woodGrain);
+    s.box(0.52, 0.11, 0.33, 0.96, 0.17, 0.43, vary(GOOD_COLORS.plank, rnd, 0.6), 'b');
+    s.box(0.6, 0.315, 0.32, 0.92, 0.335, 0.4, vary(GOOD_COLORS.plank, rnd, 0.6), 'b');
+  });
+  s.surface(SURFACE.plain);
   for (const [x, l] of [
     [0.6, 0.3],
     [0.9, 0.22],
@@ -1540,22 +2127,16 @@ function buildersYard(opts: KitBuildOptions | undefined): Built {
   pileOf(s, 'planks', Math.max(1, level(opts, 'stock:planks')), 0.55, 0, 1.45, rnd);
   pileOf(s, 'logs', Math.max(1, level(opts, 'stock:logs')), 0.55, 0, 2.35, rnd);
   pileOf(s, 'stone', Math.max(1, level(opts, 'stock:stone')), 2.45, 0, 2.55, rnd);
-  sawhorse(s, 2.0, 1.4, true, rnd);
-  sawhorse(s, 2.5, 1.4, true, rnd);
-  s.box(1.8, 0.22, 1.36, 2.7, 0.245, 1.46, vary(GOOD_COLORS.plank, rnd, 0.5));
-  const gx0 = 1.95;
-  const gx1 = 2.85;
-  const gz = 1.95;
-  for (const x of [gx0, gx1]) {
-    beam(s, [x, 0, gz - 0.2], [x, 1.2, gz], 0.025, palette.timber);
-    beam(s, [x, 0, gz + 0.2], [x, 1.2, gz], 0.025, palette.timber);
-  }
-  beam(s, [gx0 - 0.05, 1.2, gz], [gx1 + 0.05, 1.2, gz], 0.03, palette.timber);
-  s.cylinder(2.4, gz, 0.04, 0.04, 1.08, 1.17, palette.metal, 6);
-  beam(s, [2.4, 1.1, gz], [2.4, 0.62, gz], 0.005, 0xbfa27a);
-  s.rbox(2.3, 0.44, gz - 0.08, 2.5, 0.6, gz + 0.08, vary(palette.stone, rnd, 0.8), 0.015);
-  ladder(s, [x1 - 0.2, 0, z1 + 0.25], [x1 - 0.2, frontH + 0.12, z1 - 0.02], [1, 0, 0]);
-  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 }, w / 2, frontH - 0.1, 0.6, 0.0, anchors);
+  sawhorse(s, 1.72, 1.26, true, rnd);
+  sawhorse(s, 2.12, 1.26, true, rnd);
+  s.surface(SURFACE.woodGrain);
+  s.box(1.55, 0.22, 1.22, 2.3, 0.245, 1.32, vary(GOOD_COLORS.plank, rnd, 0.5));
+  s.surface(SURFACE.plain);
+  // The crane that puts up the town's walls, and the next house's frame pegged together to see if it fits.
+  treadwheelCrane(s, 2.42, 1.92, 1.9, 2.42, 1.34, rnd);
+  openFrame(s, 0.98, 1.62, 1.52, 2.3, 0.5, 0.36, 0xcfa673, rnd);
+  ladder(s, [x1 - 0.2, 0, z1 + 0.28], [x1 - 0.2, plate - 0.02, z1 + 0.03], [1, 0, 0]);
+  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 + 0.08 }, mid, plate + 0.16, 0.6, 0.02, anchors);
   return { s, anchors };
 }
 

@@ -5,42 +5,59 @@ import { CENTERPIECE_BUDGET, CENTERPIECES } from './kits/centerpieces';
 
 /** Triangle budgets for the bigger buildings (the rest get 2,600). */
 const BUILDING_BUDGETS: Record<string, number> = {
-  'bath-house': 3400,
-  'brick-kiln': 4000,
-  'foresters-lodge': 3000,
-  brickworks: 4000,
-  granary: 4000,
-  'market-square': 4000,
-  'chopping-shed': 2800,
-  herbalist: 3000,
-  'herb-garden': 2800,
-  cheesemaker: 3400,
   // Homes carry their character near (curved, laid roofs, gables on brackets, turrets, planted walls):
   // about a third more than plain boxes, and only within the near distance.
   cottage: 4700,
-  dairy: 3000,
   farmstead: 5200,
   house: 3800,
-  orchard: 3200,
-  school: 3900,
   shop: 5300,
-  storehouse: 4000,
-  tavern: 6000,
-  'town-hall': 6800,
   townhouse: 5300,
-  weaver: 3200,
   workshop: 3800,
-  // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower).
-  clinic: 5000,
-  glassworks: 5000,
-  inn: 6000,
-  library: 5000,
-  lighthouse: 5000,
   // The townhouse at three storeys, with its balcony.
   'merchant-house': 5300,
+  // The workplaces and landmarks carry near what they are known by from across the valley (a hoist
+  // tower, a slatted loft, a gallery, a belfry, a great cheese), under roofs laid in courses: up to
+  // about a third more than they took as plain boxes.
+  bakery: 2800,
+  'brick-kiln': 4000,
+  brickworks: 4000,
+  'builders-yard': 3500,
+  'cart-shed': 2700,
+  cheesemaker: 4400,
+  'chopping-shed': 2800,
+  'cider-press': 2900,
+  dairy: 3500,
+  'foresters-lodge': 3650,
+  granary: 5100,
+  'great-barn': 3400,
+  'herb-garden': 2800,
+  herbalist: 3200,
+  'market-square': 4000,
+  orchard: 3200,
+  school: 5000,
+  smithy: 2850,
+  storehouse: 4700,
+  tavern: 6900,
+  'watch-house': 2800,
+  weaver: 3450,
+  // The two fronts the town puts on: the hall with its arcade, chamber, turret and clock tower (one to
+  // a town), and the trading post, whose laid roof, name gable and glazed lookout the plain box had none of.
+  'town-hall': 8950,
+  'trading-post': 4000,
+  // Only their roofs changed: a long hip laid in courses of slate takes about 700 more.
+  'bath-house': 4300,
+  'herbalists-cottage': 3300,
+  library: 5700,
+  'steam-mill': 5300,
+  tailor: 3000,
+  // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower, a gable
+  // with the matron's window over a planted physic garden, a gallery in flower).
+  clinic: 6500,
+  glassworks: 5000,
+  inn: 6300,
+  lighthouse: 5000,
   'post-office': 5000,
   'printing-press': 5000,
-  'steam-mill': 5000,
   theater: 6800,
 };
 

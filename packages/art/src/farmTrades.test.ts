@@ -13,6 +13,14 @@ const TRADES = [
   ['apiary', 'honey'],
 ] as const;
 const LEVELS = [1, 2, 3] as const;
+/**
+ * Triangles near, by level, and far. A farm is a farmhouse and its working buildings on one lot, and near
+ * each is the real thing (a barn with its hood and vents, a byre with a loft gable, ricks on staddles,
+ * standing corn, a glasshouse), under laid roofs: about a third more than the plain boxes took. Far, 50
+ * more: the vents, the ricks and the gables are what tells one farm from another across the valley.
+ */
+const NEAR = [3900, 5300, 5300] as const;
+const FAR = 300;
 const STYLES = ['brick', 'stone', 'timber', 'plaster'];
 
 function opts(look: string, make: string, level: number, extra: Record<string, unknown> = {}, lod?: 'low') {
@@ -60,17 +68,15 @@ describe('R1E farm trades', () => {
             const near = tris(opts(look, make, level, { style, seed }));
             const far = tris(opts(look, make, level, { style, seed }, 'low'));
             const tag = `${look} L${level} ${style} seed ${seed}`;
-            expect(near, tag).toBeLessThanOrEqual(level === 1 ? 3000 : 4000);
+            expect(near, tag).toBeLessThanOrEqual(NEAR[level - 1]!);
             expect(far, tag).toBeGreaterThan(50);
-            expect(far, tag).toBeLessThanOrEqual(250);
+            expect(far, tag).toBeLessThanOrEqual(FAR);
           }
       for (const season of [0, 2, 3])
         for (const level of LEVELS) {
           const tag = `${look} L${level} season ${season}`;
-          expect(tris(opts(look, make, level, { season })), tag).toBeLessThanOrEqual(
-            level === 1 ? 3000 : 4000,
-          );
-          expect(tris(opts(look, make, level, { season }, 'low')), tag).toBeLessThanOrEqual(250);
+          expect(tris(opts(look, make, level, { season })), tag).toBeLessThanOrEqual(NEAR[level - 1]!);
+          expect(tris(opts(look, make, level, { season }, 'low')), tag).toBeLessThanOrEqual(FAR);
         }
     });
 

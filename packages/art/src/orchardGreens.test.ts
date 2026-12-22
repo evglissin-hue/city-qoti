@@ -287,8 +287,9 @@ describe('P2-E2: budgets', { tags: ['long'] }, () => {
             for (const season of [0, 1, 2, 3]) {
               const tag = `${look} L${level} ${style} seed ${seed} season ${season}`;
               const o = opts(look, make, level, { style, seed, season });
-              expect(tris(o), tag).toBeLessThanOrEqual(level === 1 ? 3000 : 4000);
-              expect(tris({ ...o, lod: 'low' }), tag).toBeLessThanOrEqual(250);
+              // The farms' budgets, as farmTrades.test.ts sets them.
+              expect(tris(o), tag).toBeLessThanOrEqual(level === 1 ? 3900 : 5300);
+              expect(tris({ ...o, lod: 'low' }), tag).toBeLessThanOrEqual(300);
             }
   });
 });

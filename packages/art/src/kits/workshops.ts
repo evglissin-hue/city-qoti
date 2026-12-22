@@ -7,17 +7,32 @@
 // (the oven dome and smoke, the dyed cloth, the plank stacks and open bay, the candle rack, the
 // barrel pyramid) sit outside `s.detail` so the far level still reads as the trade; their small
 // things (loaves, tools, hoops, candles one by one) are near-only.
-import { vary, type ShapeBuilder } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
+import { SURFACE } from '../surface';
 import { beam, cylZ } from '../shapes';
 import { shell, signBoard, windowRow, type Built, type Shell } from './buildings';
-import { awningPart, chimneyPart, claddingDepth, doorPart, faceBox, facePoint, hangingSign } from './parts';
+import { awningPart, chimneyPart, claddingDepth, faceBox, facePoint, hangingSign } from './parts';
 import type { Face, WallMaterial, WindowStyle } from './parts';
 import { gardenEdge } from './details';
 import type { DistrictLook, GardenEdge } from './district';
 import { clamp, EMBLEMS, homeLook, makingOf, start, type Emblem } from './grown';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
-import { barrel, flowerPot, sawhorse, wallLantern } from './props';
+import { eraSetOf } from './era';
+import {
+  clothPoles,
+  cupola,
+  footFlowers,
+  hayHood,
+  hoist,
+  plankDoors,
+  pretzelSign,
+  roofDormer,
+  tun,
+  wallSaw,
+} from './landmark';
+import { characterOf, finials, homeGable, type Character } from './massing';
+import { barrel, flowerPot, groundPatch, sawhorse, wallLantern } from './props';
 import { roofPart } from './roofs';
 import type { KitAnchors, KitBuildOptions } from './types';
 import {
@@ -41,6 +56,11 @@ interface Body {
   L: DistrictLook;
   rnd: () => number;
   look: () => number;
+  /** The building's own touches (its gables, its hoist, its doors), drawn apart from its goods. */
+  own: () => number;
+  C: Character;
+  /** It stands gable end to the street (its hoist in the peak), or long side on (a room in its roof). */
+  endOn: boolean;
   level: BusinessLevel;
   w: number;
   d: number;
@@ -75,6 +95,8 @@ interface BodySpec {
   paint: number;
   /** Force the feature side (default: by the look stream). */
   side?: 1 | -1;
+  /** Force which way it stands to the street (default: by its own stream). */
+  endOn?: boolean;
   wall?: (L: DistrictLook) => WallMaterial;
 }
 
@@ -105,6 +127,10 @@ function workshopBody(opts: KitBuildOptions | undefined, spec: BodySpec): Body {
       : L.wall;
   const wallColor = wall === L.wall ? L.wallColor : vary(0xa58a72, rnd, 0.5);
   const storeys2 = level === 3;
+  const C = characterOf(opts);
+  const own = seeded((opts?.seed ?? 1) * 3571 + spec.salt);
+  const facing = own() < 0.55;
+  const endOn = eraSetOf(opts) ? true : (spec.endOn ?? facing);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -123,15 +149,30 @@ function workshopBody(opts: KitBuildOptions | undefined, spec: BodySpec): Body {
       shape: L.roofShape === 'hip' ? 'halfHip' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
       color: L.roofMaterial === 'thatch' ? vary(0xa58a72, rnd, 0.5) : L.roofColor,
-      rise: storeys2 ? 0.7 : 0.58,
-      overhang: 0.16,
-      ridgeAlongX: false,
+      rise: (storeys2 ? 0.78 : 0.7) * (0.96 + 0.16 * C.pitch - 0.16),
+      overhang: 0.17,
+      ridgeAlongX: !endOn,
     },
     rnd,
   });
   const clad = claddingDepth(wall);
   const front: Face = { dir: 'z+', plane: z1 };
-  doorPart(s, front, du, 0.56, 0.62, vary(spec.paint, rnd, 0.3), L.trim, 'double', clad);
+  // Big plank doors, round-headed in a stone or brick front.
+  const arched = (wall === 'stone' || wall === 'brick') && !eraSetOf(opts);
+  plankDoors(
+    s,
+    front,
+    du,
+    0.54,
+    arched ? 0.44 : 0.6,
+    {
+      paint: vary(spec.paint, rnd, 0.3),
+      frame: L.trim,
+      o: clad,
+      ...(arched ? { arch: palette.stone } : {}),
+    },
+    own,
+  );
   const edge = side > 0 ? w - 0.1 : 0.1;
   const good = (typeof opts?.params?.make === 'string' && opts.params.make) || makingOf(opts);
   return {
@@ -140,6 +181,9 @@ function workshopBody(opts: KitBuildOptions | undefined, spec: BodySpec): Body {
     L,
     rnd,
     look,
+    own,
+    C,
+    endOn,
     level,
     w,
     d,
@@ -190,6 +234,7 @@ function finish(
   const lights = anchors.lights!;
   const upFront: Face = { dir: 'z+', plane: sh.outer[3] };
   const upClad = claddingDepth(level === 3 ? L.upper : L.wall);
+  roofscape(b);
   // The painted sign (level 2 on the wall above the door, level 3 on the upper storey).
   if (level === 2) paintedSign(s, front, du, sh.top - 0.13, 0.5, clad, paint, anchors);
   else if (level === 3) paintedSign(s, upFront, du, sh.top - 0.42, 0.5, upClad, paint, anchors);
@@ -221,6 +266,19 @@ function finish(
       z0 + 0.5,
       rnd,
     );
+  // The yard: packed earth, bigger with each level.
+  const half = [0.85, 1.1, 1.42][level - 1]!;
+  s.nearOnly(() =>
+    groundPatch(
+      s,
+      clamp(du - half, 0.08, w),
+      z1 + 0.04,
+      clamp(du + half, 0, w - 0.08),
+      d - 0.1,
+      vary(0xd0b58c, rnd, 0.4),
+      b.own,
+    ),
+  );
   s.detail(() => {
     // Windows: the quiet side wall, the front either side of the door, an upper storey at level 3.
     if (quiet === 'windows') {
@@ -260,18 +318,16 @@ function finish(
           upClad,
         );
     }
-    // The yard: packed earth, bigger with each level.
-    const half = [0.85, 1.1, 1.42][level - 1]!;
-    s.rbox(
-      clamp(du - half, 0.08, w),
-      0,
-      z1 + 0.04,
-      clamp(du + half, 0, w - 0.08),
-      0.008,
-      d - 0.1,
-      vary(0xd0b58c, rnd, 0.4),
-      0.05,
-    );
+    // (Level 3's awning keeps the sun off the bed, so nothing grows there.)
+    if (level < 3)
+      footFlowers(
+        s,
+        front,
+        b.side > 0 ? x0 + 0.05 : du + 0.36,
+        b.side > 0 ? du - 0.36 : x1 - 0.05,
+        FLOWER_BEDS[Math.floor(b.own() * FLOWER_BEDS.length)]!,
+        b.own,
+      );
     if (level === 1) {
       hangingSign(s, front, du + (b.side > 0 ? -0.5 : 0.5), 0.82, vary(palette.paper, rnd, 0.3), emblem);
     }
@@ -289,6 +345,74 @@ function finish(
     }
   });
   return { s, anchors };
+}
+
+const FLOWER_BEDS: readonly (readonly number[])[] = [
+  [0xf4ecdd, 0xe8a23c, 0xd85f6a],
+  [0x9a82c4, 0xf4d4e2, 0xf4ecdd],
+  [0xe07a4a, 0xf3d35b, 0xf4ecdd],
+];
+
+/**
+ * What stands up out of the roof. Gable end to the street: a loft door in the peak with a hoist over
+ * it, for the stuff of the trade goes up under the roof to dry. Long side on: the maker's own room
+ * under a gable on brackets, or behind a dormer.
+ */
+function roofscape(b: Body): void {
+  const { s, L, C, own, sh, level, d, du, x0, x1, anchors } = b;
+  const r = sh.roof;
+  const face: Face = { dir: 'z+', plane: sh.outer[3] };
+  const wall = level === 3 ? L.upper : L.wall;
+  const o = claddingDepth(wall);
+  if (b.endOn) {
+    const mid = (x0 + x1) / 2;
+    const y = sh.top + 0.07;
+    s.nearOnly(() => {
+      s.surface(SURFACE.timber);
+      faceBox(s, face, mid - 0.16, y - 0.025, o, mid + 0.16, y + 0.29, o + 0.024, L.trim, true);
+      for (const side of [-1, 1])
+        faceBox(
+          s,
+          face,
+          side < 0 ? mid - 0.13 : mid + 0.004,
+          y,
+          o + 0.02,
+          side < 0 ? mid - 0.004 : mid + 0.13,
+          y + 0.26,
+          o + 0.034,
+          vary(b.paint, own, 1.1),
+          true,
+        );
+      s.surface(SURFACE.plain);
+    });
+    if (r.shape === 'gable') {
+      const fall = (r.y1 - r.y0) / ((r.x1 - r.x0) / 2);
+      hayHood(s, face, mid, r.y1, fall, r.z1 - face.plane + 0.14, 0.36, r.color, L.trim, r.material, 0);
+      hoist(s, face, mid, r.y1 - 0.2, r.z1 - face.plane + 0.08, 0.34, palette.timber);
+    } else hoist(s, face, mid, y + 0.36, 0.3, 0.34, palette.timber);
+    if (C.finial) finials(s, { ...r, flush: 'f' }, L.trim);
+    return;
+  }
+  const skin = { wall, plaster: L.wallColor, accent: b.paint, trim: L.trim, frame: L.frame };
+  const window: WindowStyle = { frame: L.frame, shutter: null, box: true, flowers: [0xe07a4a, 0xf4ecdd] };
+  // Never over a sign that hangs under the eaves (level 2's): there the roof keeps to its dormers.
+  if (r.shape === 'gable' && level !== 2) {
+    const w = level === 3 ? 0.72 : 0.58;
+    homeGable(
+      s,
+      sh,
+      C,
+      { ...skin, window },
+      clamp(du, x0 + w / 2 + 0.12, x1 - w / 2 - 0.12),
+      w,
+      d,
+      own,
+      anchors.lights!,
+    );
+  } else
+    for (const u of level === 1 ? [du] : [x0 + 0.46, x1 - 0.46])
+      roofDormer(s, sh, C, skin, u, L.wallColor, own, anchors.lights!);
+  if (C.finial) finials(s, r, L.trim);
 }
 
 /**
@@ -354,6 +478,14 @@ function bakery(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
   const k = [1.35, 1.5, 1.6][level - 1]!;
   anchors.smoke!.push(bakeOven(s, wallOf(b), (z0 + z1) / 2 - 0.1, b.side, rnd, k, 0));
   if (level >= 2)
+    pretzelSign(
+      s,
+      { dir: 'z+', plane: level === 3 ? b.sh.outer[3] : z1 },
+      b.side > 0 ? x1 - 0.1 : x0 + 0.1,
+      level === 3 ? 1.24 : 0.86,
+      0.13,
+    );
+  if (level >= 2)
     pileOf(s, 'firewood', level === 2 ? 1 : 2, clamp(outX(b, b.room * 0.5), 0.3, w - 0.3), 0, z0 + 0.12, rnd);
   flue(b, -b.side * 0.4, level >= 2);
   s.detail(() => {
@@ -415,6 +547,18 @@ function weaver(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
   tenterFrame(s, fx0, fx1, fz, rnd, DYES);
   if (level >= 2) tenterFrame(s, fx0, fx1, d - 0.2, rnd, DYES.slice(1));
   if (level === 3) tenterFrame(s, outX(b, 0.04), b.edge, z0 + 0.5, rnd, DYES.slice(2));
+  // Lengths hung out over the street to dry, from under the eaves.
+  if (level >= 2)
+    clothPoles(
+      s,
+      { dir: 'z+', plane: sh.outer[3] },
+      level === 3 ? [b.x0 + 0.12, b.x1 - 0.12] : [b.side > 0 ? b.x0 + 0.12 : b.x1 - 0.12],
+      sh.top - 0.1,
+      0.32,
+      0.46,
+      DYES,
+      b.own,
+    );
   const tubX = (i: number): number => du + b.side * (0.5 + i * 0.26);
   for (let i = 0; i < 3; i++) {
     const x = tubX(i);
@@ -521,6 +665,28 @@ function carpenter(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> 
     chairOf(s, hx + 0.1, z1 + 0.36, vary(0xc79a62, rnd, 0.4));
     s.blob(hx + 0.22, 0.012, z1 + 0.45, 0.05, 0.01, 0.04, 0xe6cfa0, 0);
   });
+  // The two-man saw that cut the first board hangs where the town can see it.
+  if (level !== 2)
+    wallSaw(
+      s,
+      { dir: 'z+', plane: level === 3 ? b.sh.outer[3] : z1 },
+      du,
+      b.sh.top - (level === 3 ? 0.7 : 0.08),
+      0.6,
+      b.clad + 0.02,
+    );
+  cupola(
+    s,
+    (b.x0 + b.x1) / 2 + (b.endOn ? 0 : b.side * 0.42),
+    b.endOn ? z1 - 0.5 : (z0 + z1) / 2,
+    b.sh.ridge - 0.06,
+    0.085,
+    0.18,
+    mixHex(palette.wood, palette.white, 0.35),
+    b.sh.roof.color,
+    b.sh.roof.material,
+    b.own,
+  );
   b.pile = [clamp(du - b.side * 0.9, 0.35, w - 0.35), z1 + 0.42];
   const stove = (b.x0 + b.x1) / 2 - b.side * 0.3;
   b.anchors.smoke!.push([stove, b.sh.ridge + 0.32, z0 + 0.4]);
@@ -538,6 +704,33 @@ function carpenter(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> 
 }
 
 // --- Chandler ------------------------------------------------------------------------------------
+
+/**
+ * The chandler's sign: a candle as long as your arm on a bracket, wax down its side and a flame on it
+ * that is lit every evening.
+ */
+function greatCandle(s: ShapeBuilder, f: Face, u: number, y: number, lights: V3[]): void {
+  const c = facePoint(f, u, y, 0.2);
+  const wax = GOOD_COLORS.candle ?? palette.plasterCream;
+  s.nearOnly(() => {
+    s.surface(SURFACE.wroughtIron);
+    beam(s, facePoint(f, u, y - 0.02, 0), facePoint(f, u, y - 0.02, 0.22), 0.014, palette.metal);
+    beam(s, facePoint(f, u, y - 0.16, 0), facePoint(f, u, y - 0.03, 0.17), 0.01, palette.metal);
+    s.cylinder(c[0], c[2], 0.05, 0.085, y - 0.02, y + 0.02, palette.metal, 8);
+    s.surface(SURFACE.plain);
+    for (const [dx, dz, h] of [
+      [0.045, 0.02, 0.12],
+      [-0.03, 0.04, 0.18],
+      [0.0, -0.05, 0.09],
+    ] as const)
+      s.blob(c[0] + dx, y + 0.34 - h / 2, c[2] + dz, 0.016, h / 2, 0.016, wax, 0);
+  });
+  s.essential(() => s.cylinder(c[0], c[2], 0.048, 0.044, y + 0.02, y + 0.34, wax, 7));
+  s.glow(2);
+  s.essential(() => s.blob(c[0], y + 0.42, c[2], 0.026, 0.06, 0.026, palette.lantern, 0));
+  s.glow(0);
+  lights.push([c[0], y + 0.42, c[2] + 0.03]);
+}
 
 /** A wide dipping rack hung with rows of cream candles; one cream block far off. */
 function candleRack(s: ShapeBuilder, x: number, z: number, rows: number, rnd: () => number): void {
@@ -604,6 +797,13 @@ function chandler(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
     }
     if (level === 1) dippingRack(s, b.side > 0 ? b.x0 - 0.25 : b.x1 + 0.25, z1 - 0.1, rnd);
   });
+  greatCandle(
+    s,
+    { dir: 'z+', plane: level === 3 ? b.sh.outer[3] : z1 },
+    b.side > 0 ? b.x1 - 0.09 : b.x0 + 0.09,
+    level === 3 ? 0.98 : 0.6,
+    anchors.lights!,
+  );
   flue(b, -b.side * 0.3);
   return finish(
     b,
@@ -638,21 +838,24 @@ function barrelPyramid(s: ShapeBuilder, x: number, z: number, rows: number, rnd:
 
 /** The cider maker: the press shed with the screw press, the mill, a barrel pyramid, apple crates. */
 function ciderMaker(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
-  const b = workshopBody(opts, { salt: 69, paint: 0x7f9a52, side: 1 });
+  const b = workshopBody(opts, { salt: 69, paint: 0x7f9a52, side: 1, endOn: false });
   b.second = false;
   b.pileMin = 1;
   const { s, rnd, level, z0, z1, x0, w, d, du } = b;
   // Signature: the barrel pyramid out front on the feature side.
   const px = clamp(du + 0.85, 0.5, w - 0.55);
   barrelPyramid(s, px, z1 + 0.42, level === 1 ? 2 : 3, rnd);
+  // From level 2 a great tun stands where the mill did, on its cradle at the quiet corner.
+  if (level >= 2) tun(s, 0.44, z1 + 0.36, level === 3 ? 0.2 : 0.17, 0.4, b.own);
   // The open press shed against the feature wall, running out past the front wall.
   const depth = Math.min(0.62, b.room - 0.04);
   const bz0 = z0 + 0.1;
   const bz1 = z1 + 0.3;
-  openBay(b, bz0, bz1, depth, 0.8);
+  // High enough for the press's head under its slope.
+  openBay(b, bz0, bz1, depth, 0.98);
   s.detail(() => {
     screwPress(s, wallOf(b) + b.side * (0.04 + depth / 2), (bz0 + bz1) / 2, rnd);
-    appleMill(s, 0.46, z1 + 0.4, rnd);
+    if (level === 1) appleMill(s, 0.46, z1 + 0.4, rnd);
     for (let i = 0; i < 2 + Math.min(level - 1, 1); i++)
       crateOf(s, 'apples', clamp(x0 - 0.25, 0.3, w), i > 1 ? 0.12 : 0, z1 - 0.2 - (i % 2) * 0.18, rnd);
   });

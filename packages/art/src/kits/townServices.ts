@@ -1,6 +1,6 @@
 // A Town's services (docs/spec/18-eras.md): the clinic behind its herb garden, the library's
 // reading room under a lantern, and the post office with its pillar box.
-import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { beam, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
@@ -15,11 +15,14 @@ import {
   hangingSign,
   kitBuilder,
   outwardOf,
+  wallSurface,
   windowPart,
   type Face,
   type WallMaterial,
   type WindowStyle,
 } from './parts';
+import { bullseye, cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
+import { planting } from './farmyard';
 import { bench, groundPatch } from './props';
 import { customOf, roofColor, streams, type Custom } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -215,25 +218,16 @@ function herbBed(s: ShapeBuilder, x0: number, z0: number, x1: number, z1: number
     palette.soil,
     [0, 1, 0],
   );
-  s.surface(SURFACE.leaf);
-  const rows = 3;
-  const colors = [0x6f9a4a, 0x8f7fbd, 0x86ab58];
-  for (let k = 0; k < rows; k++) {
-    const z = z0 + ((z1 - z0) * (k + 0.5)) / rows;
-    const hex = colors[k]!;
-    const n = Math.max(3, Math.round((x1 - x0) / 0.12));
-    s.levels(
-      () => {
-        for (let i = 0; i < n; i++) {
-          const x = x0 + ((x1 - x0) * (i + 0.5)) / n;
-          const tall = k === 1;
-          s.blob(x, 0.09, z, 0.058, tall ? 0.062 : 0.042, 0.055, vary(hex, rnd, 0.8), 0, rnd, 0.35);
-        }
-      },
-      () => standing(s, x0 + 0.04, 0.04, z - 0.04, x1 - 0.04, 0.09, z + 0.04, hex),
-    );
-  }
   s.surface(SURFACE.plain);
+  // Physic herbs in three stripes: something leafy, lavender, something leafy.
+  const stripes = [0x9cc46a, 0x8f7fbd, 0xc9d98a];
+  stripes.forEach((hex, k) => {
+    const [za, zb] = [k, k + 1].map((q) => z0 + 0.02 + ((z1 - z0 - 0.04) * q) / stripes.length) as [
+      number,
+      number,
+    ];
+    planting(s, x0 + 0.03, za, x1 - 0.03, zb, 0.043, k === 1 ? 0.12 : 0.085, 0x6f9a4a, hex, rnd);
+  });
 }
 
 /** A stretcher on two spoked wheels, with a blanket and pillow, standing along x. */
@@ -308,7 +302,7 @@ function clinic(opts: KitBuildOptions | undefined): Built {
     wall,
     wallColor,
     trim: palette.timber,
-    roof: { shape: 'hip', ...roofOf(c, rnd), rise: 0.68, overhang: 0.12, ridgeAlongX: true },
+    roof: { shape: 'hip', ...roofOf(c, rnd), rise: 0.72, overhang: 0.13, ridgeAlongX: true },
     rnd,
   });
   const stone = palette2.stones[1]!;
@@ -328,6 +322,34 @@ function clinic(opts: KitBuildOptions | undefined): Built {
     if (Math.abs(u - cu) > 0.1) windowPart(s, front, u, 1.28, 0.22, 0.29, style, rnd, anchors.lights, o);
   }
   crossBoard(s, front, cu, 1.28, o);
+  // The matron's gable over the door, with a round window she sees the whole street from, and the bell
+  // for the doctor in a louvered turret behind it.
+  const own = seeded((opts?.seed ?? 1) * 4211 + 181);
+  const half = (sh.roof.z1 - sh.roof.z0) / 2;
+  const peak = sh.top + 0.62;
+  wallGable(
+    s,
+    front,
+    {
+      u: cu,
+      w: 0.86,
+      foot: sh.top - 0.12,
+      plate: sh.top + 0.12,
+      peak,
+      back: half * ((peak - sh.roof.y0) / (sh.roof.y1 - sh.roof.y0)) + 0.06,
+      surface: wallSurface(wall),
+      color: wallColor,
+      stone,
+      trim: palette.timber,
+      roofMaterial: sh.roof.material,
+      roofColor: sh.roof.color,
+    },
+    own,
+  );
+  bullseye(s, front, cu, sh.top + 0.26, 0.105, 0.036, stone, anchors.lights!);
+  cupola(s, cu, (z0 + z1) / 2, sh.ridge - 0.06, 0.105, 0.24, palette.white, 0x74a08f, 'slate', own);
+  footFlowers(s, front, x0 + 0.1, doorU - 0.42, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);
+  footFlowers(s, front, doorU + 0.42, x1 - 0.1, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);
   const zb: Face = { dir: 'z-', plane: z0 };
   for (const u of [cu - 0.8, cu, cu + 0.8])
     for (const [y, h] of [
@@ -881,6 +903,18 @@ function postOffice(opts: KitBuildOptions | undefined): Built {
       chimneyPart(s, x0 + 0.24, (z0 + z1) / 2 - 0.14, sh.top, sh.ridge + 0.06, palette2.chimney, false, 2),
     );
 
+  // The mail that cannot wait for the cart goes by pigeon, from a loft on the ridge.
+  const own = seeded((opts?.seed ?? 1) * 4217 + 183);
+  pigeonLoft(
+    s,
+    (x0 + x1) / 2 + 0.16,
+    (z0 + z1) / 2,
+    sh.ridge - 0.12,
+    0.17,
+    sh.roof.color,
+    sh.roof.material,
+    own,
+  );
   // The hanging sign by the door, an envelope on each side.
   const signU = x1 - 0.06;
   const hung = hangingSign(s, front, signU, 0.89, paint, (sb, center) => {
