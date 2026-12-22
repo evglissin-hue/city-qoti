@@ -24,8 +24,8 @@ export const FORESTRY_RANGE = 8;
  * into them: lots, fields, sites). Its crew then plants rather than fells, so the woods come back
  * instead of holding at what the town left (hazel's Village Lodge stood at 7 young trees of 12).
  * Its woods are the ground it plants and fells at its level. Counted within the site rule's eight
- * tiles alone, a grown Lodge whose saplings landed past them planted for ever, with fifty grown
- * trees in reach, and every bench town was short of timber from about day 50.
+ * tiles alone, a grown Lodge whose saplings landed past them planted for ever, with ten to seventy
+ * grown trees in reach (five of the six bench towns had one by day 90).
  */
 export function woodsThin(state: WorldState, b: Building, def: BuildingDef): boolean {
   const rule = def.placement?.find((r) => r.kind === 'woods');
