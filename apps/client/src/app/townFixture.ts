@@ -7,11 +7,21 @@
 //   running       the trial's season is this one (the day is the fixture's own)
 //   sealed        the Town sealed today: the Age of Steam begun, the Chronicle's lines written
 //   ,offer        a neighbor's contract on offer (the first neighbor that buys a good the town holds)
+//   ,inn          an inn standing by the Town Hall with cider to pour, and renown enough for guests
+//   ,evening      the sim played on, here in the page, to ten the next night: with an inn, its guests
+//                 have come at four and been out on the round
 //   ,peaceful     the Peaceful dial (the trial is a muster)
 //   ,stopped      the clock stopped, so a page's numbers stand while a spec reads them
 import { content } from '@qoti/content';
 import {
+  bumpPlaceInputs,
   calendar,
+  canPlaceBuilding,
+  createStateReader,
+  createTickCtx,
+  insertBuilding,
+  runTick,
+  worldIndex,
   START_HOUR,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
@@ -56,6 +66,40 @@ function offer(state: WorldState): void {
     status: 'offered',
     delivered: 0,
   });
+}
+
+/**
+ * An inn on the nearest open ground to the Town Hall, built, with cider in its cellar, in a town
+ * well enough thought of that guests come every day (renown level 3).
+ */
+function inn(state: WorldState): void {
+  const def = content.buildingById.get('inn');
+  const hall = state.buildings.find((b) => b.def === 'town-hall');
+  if (!def || !hall) return;
+  const reader = createStateReader(state, worldIndex(state).decorGrid);
+  for (let r = 3; r < 40; r++) {
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const x = hall.x + dx;
+        const z = hall.z + dz;
+        if (!canPlaceBuilding(reader, def, x, z, 0).ok) continue;
+        const b = insertBuilding(state, null, def, x, z, 0, 0, { site: false });
+        bumpPlaceInputs(state);
+        const cider = content.goodIndex.get('cider');
+        if (b.rt && cider !== undefined) b.rt.input[cider] = 40;
+        state.renown.level = Math.max(state.renown.level, 3);
+        return;
+      }
+    }
+  }
+}
+
+/** Plays the sim to 22:00 of the next day (a day and most of another), as the picnic's fixture plays to its morning. */
+function playToTheNextEvening(state: WorldState): void {
+  const clock = () => (state.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY;
+  const target = Math.floor(clock()) + 1 + 22 / 24;
+  for (let i = 0; i < TICKS_PER_DAY * 2 && clock() < target; i++) runTick(state, createTickCtx(state));
 }
 
 export function townFixture(state: WorldState, spec: string): void {
@@ -120,6 +164,8 @@ export function townFixture(state: WorldState, spec: string): void {
   }
 
   if (options.includes('offer')) offer(state);
+  if (options.includes('inn')) inn(state);
+  if (options.includes('evening')) playToTheNextEvening(state);
   if (options.includes('peaceful')) state.settings.threat = 'peaceful';
   if (options.includes('stopped')) state.time.desired = [0, 0];
 }

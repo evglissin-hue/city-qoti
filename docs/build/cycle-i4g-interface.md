@@ -68,7 +68,7 @@ The rules behind every line (I4A to I4F); every look, the era's grade, fireworks
 
 ## As built
 
-Built on `cycle/i4g-interface` as the build and review loop: the master built the Charter, the trial, the chapters and the era moment, and six executors built the district brush, the overlays, the pickers, the inspector words, the Districts book and the contracts, each reviewed and corrected before it was merged. The hub was merged in as the wave landed on it (I4.0, I4B and I4D, the rename fix, I4C, I4A).
+Built on `cycle/i4g-interface` as the build and review loop: the master built the Charter, the trial, the chapters and the era moment, and six executors built the district brush, the overlays, the pickers, the inspector words, the Districts book and the contracts, each reviewed and corrected before it was merged. The hub was merged in as the wave landed on it (I4.0, I4B and I4D, the rename fix, I4C, I4A, I4E).
 
 **What stands, task by task**
 
@@ -80,7 +80,7 @@ Built on `cycle/i4g-interface` as the build and review loop: the master built th
 6. *Pickers by era.* `input/catalog.ts` (`eraReached`, `eraMark`), `ui/pickerCards.tsx` (`EraTag`).
 7. *Smoke.* `render/overlaySmokeDraw.ts` and the `smoke` builder in `render/layers/overlays.ts`; one line a lens in `ui/lenses.ts`, shown from the Age of Steam.
 8. *Senders and checks.* `OWED_SENDERS` holds no I4 command. The moments are now `era`, `raid`, `rankup` (`ui/quietNews.test.ts`, Ruling 45 the reason); the tools and doors lists moved with the district brush and the Districts book.
-9. *e2e and pictures.* `apps/client/e2e/town-charter.spec.ts`, `era-moment.spec.ts` (with two seats), `districts.spec.ts`, `contracts.spec.ts`, `smoke-overlay.spec.ts`, their shared `town.ts`, and the `town` scene of `npm run shots`. They stand on a debug fixture, `?fixture=grown&town=<stage>[,offer][,peaceful][,stopped]` (`app/townFixture.ts`).
+9. *e2e and pictures.* `apps/client/e2e/town-charter.spec.ts`, `era-moment.spec.ts` (with two seats), `districts.spec.ts`, `contracts.spec.ts`, `smoke-overlay.spec.ts`, `guests.spec.ts`, their shared `town.ts`, and the `town` scene of `npm run shots`. They stand on a debug fixture, `?fixture=grown&town=<stage>[,offer][,peaceful][,inn][,evening][,stopped]` (`app/townFixture.ts`). A day on screen takes a quarter of an hour where the picture is drawn in software, so the guests' spec has the fixture play the sim to the next evening in the page, as the picnic's fixture plays to its morning.
 
 **Calls made here** (no spec section said)
 
@@ -93,4 +93,4 @@ Built on `cycle/i4g-interface` as the build and review loop: the master built th
 
 **Outside the owned paths** (each small and additive): `packages/sim` gained `agreement.reopen` (the contract line, the handler, its registry line, tests) and an export line for `ERA_ORDER` and `eraIndex`; `docs/spec/13-ledger.md` names the command; `render/api.ts` (`OverlayKind` gained `districts` and `smoke`); `state/mirror.ts` (`MirrorChange.districts`); `input/context.ts` (`UiApi.districtBrush`, `groupNext`); `app/session.ts`, `app/fixture.ts`; the pinned lists in `registries.test.ts`, `apps/client/src/contracts.test.ts` and `test/every-command-has-a-sender.test.ts`.
 
-Nothing is read through a stand-in any more: the trial's day is the sim's `TRIAL_RAID_DAY`, the board's bare reason is `CharterView.waiting`, and a restyle's wait is `restyle.short`. The guests' lines wait for the Town's evenings to reach the hub before their e2e can be written.
+Nothing is read through a stand-in any more: the trial's day is the sim's `TRIAL_RAID_DAY`, the board's bare reason is `CharterView.waiting`, and a restyle's wait is `restyle.short`.
