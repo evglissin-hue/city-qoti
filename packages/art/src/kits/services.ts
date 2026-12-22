@@ -24,8 +24,19 @@ import {
   kitBuilder,
 } from './parts';
 import { barrel, bench, flowerPot, groundPatch, hayBale, wallLantern, wattle, weathervane } from './props';
-import { buttress, cartWheel, cupola, flagpole, footFlowers, hayHood, hoist, lucam, spire } from './landmark';
-import { characterOf, gallery, homeGable, slopeDormer, turret } from './massing';
+import {
+  buttress,
+  cartWheel,
+  cupola,
+  flagpole,
+  footFlowers,
+  hayHood,
+  hoist,
+  lucam,
+  roofDormer,
+  spire,
+} from './landmark';
+import { characterOf, gallery, homeGable, turret } from './massing';
 import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -434,7 +445,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
       anchors.lights!,
     );
     for (const u of doorU < w / 2 ? [ox0 + 0.48, ox0 + 1.12] : [ox1 - 0.48, ox1 - 1.12])
-      slopeDormer(s, sh, { ...C, shedDormers: false }, skin, u, upper, rnd, anchors.lights!);
+      roofDormer(s, sh, { ...C, shedDormers: false }, skin, u, upper, rnd, anchors.lights!);
     const [ga, gb] = doorU < w / 2 ? [ox0 + 0.08, big - 0.52] : [big + 0.52, ox1 - 0.08];
     gallery(
       s,
@@ -628,7 +639,7 @@ export function herbalist(opts: KitBuildOptions | undefined): Built {
     rnd,
     lights: anchors.lights!,
   });
-  slopeDormer(
+  roofDormer(
     s,
     sh,
     { ...characterOf(opts), shedDormers: false },

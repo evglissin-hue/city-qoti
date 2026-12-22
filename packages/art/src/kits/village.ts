@@ -37,8 +37,8 @@ import {
   wattle,
   weathervane,
 } from './props';
-import { buttress, cartWheel, clothPoles, cordwood, cupola, footFlowers, tun } from './landmark';
-import { characterOf, finials, slopeDormer, turret } from './massing';
+import { buttress, cartWheel, clothPoles, cordwood, cupola, footFlowers, roofDormer, tun } from './landmark';
+import { characterOf, finials, turret } from './massing';
 import { roofPart, type RoofMaterial } from './roofs';
 import { softCrownInto } from '../crown';
 import { CORE_SHADE } from './trees';
@@ -759,7 +759,7 @@ function spinner(opts: KitBuildOptions | undefined): Built {
     flowerPot(s, doorU + 0.22, 0.05, z1 + 0.1, rnd);
   });
   // A window in the roof over the wheel, and a chimney up the end wall for the dye kettles.
-  slopeDormer(
+  roofDormer(
     s,
     sh,
     { ...characterOf(opts), shedDormers: true },

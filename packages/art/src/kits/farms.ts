@@ -26,8 +26,8 @@ import { flowerDrifts } from './blooms';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
-import { cupola, doorHood, footFlowers, hayHood, hoist, lucam, plankDoors } from './landmark';
-import { characterOf, gableFits, homeGable, slopeDormer, turret } from './massing';
+import { cupola, doorHood, footFlowers, hayHood, hoist, lucam, plankDoors, roofDormer } from './landmark';
+import { characterOf, gableFits, homeGable, turret } from './massing';
 import type { KitAnchors, KitBuildOptions } from './types';
 
 const YARD = 0xd0b58c;
@@ -239,7 +239,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
   if (gabled)
     homeGable(s, house, C, { ...skin, window: windowsOf(L) }, upstairs, 0.52, d, own, anchors.lights!);
   else {
-    if (L.roofShape !== 'hip') slopeDormer(s, house, C, skin, upstairs, L.wallColor, own, anchors.lights!);
+    if (L.roofShape !== 'hip') roofDormer(s, house, C, skin, upstairs, L.wallColor, own, anchors.lights!);
     doorHood(s, hFront, hdoor, 0.46, 0.68, 0.2, house.roof.material, house.roof.color, L.trim, own);
   }
   if (L.chimney)

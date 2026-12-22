@@ -68,11 +68,12 @@ import {
   outsideStair,
   plankDoors,
   pretzelSign,
+  roofDormer,
   ROPE,
   treadwheelCrane,
   wallSaw,
 } from './landmark';
-import { characterOf, outsideStack, slopeDormer } from './massing';
+import { characterOf, outsideStack } from './massing';
 import { leanTo, logPile, plankStack } from './levelPieces';
 
 const EARTH = 0xd0b58c;
@@ -263,7 +264,7 @@ function bakery(opts: KitBuildOptions | undefined): Built {
   s.surface(SURFACE.plain);
   // The baker sleeps in the roof, over the warm end, and is up before the birds: a dormer with a light.
   const own = seeded((opts?.seed ?? 1) * 2887 + 11);
-  slopeDormer(
+  roofDormer(
     s,
     sh,
     characterOf(opts),

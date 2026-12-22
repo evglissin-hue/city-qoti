@@ -21,7 +21,7 @@ import {
   type WallMaterial,
   type WindowStyle,
 } from './parts';
-import { cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
+import { bullseye, cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
 import { bench, groundPatch } from './props';
 import { customOf, roofColor, streams, type Custom } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -286,51 +286,6 @@ function crossBoard(s: ShapeBuilder, f: Face, u: number, y: number, o: number): 
 }
 
 /** The clinic. */
-/** A round window in a ring of cut stone, lit in the evenings. */
-function bullseye(
-  s: ShapeBuilder,
-  f: Face,
-  u: number,
-  y: number,
-  r: number,
-  o: number,
-  stone: number,
-  anchors: KitAnchors,
-): void {
-  const n = 10;
-  const out = outwardOf(f);
-  const at = (k: number, rad: number, lift: number): V3 => {
-    const a = (k / n) * Math.PI * 2;
-    return facePoint(f, u + Math.cos(a) * rad, y + Math.sin(a) * rad, o + lift);
-  };
-  s.levels(
-    () => {
-      for (let k = 0; k < n; k++) {
-        s.surface(SURFACE.glass).glow(1);
-        s.tri(facePoint(f, u, y, o + 0.006), at(k, r, 0.006), at(k + 1, r, 0.006), palette.windowDay, out);
-        s.surface(SURFACE.stone).glow(0);
-        s.quad(
-          at(k, r, 0.02),
-          at(k + 1, r, 0.02),
-          at(k + 1, r * 1.38, 0.02),
-          at(k, r * 1.38, 0.02),
-          stone,
-          out,
-        );
-      }
-      s.surface(SURFACE.plain);
-      faceQuad(s, f, u - 0.007, y - r, u + 0.007, y + r, o + 0.014, palette.white);
-      faceQuad(s, f, u - r, y - 0.007, u + r, y + 0.007, o + 0.014, palette.white);
-    },
-    () => {
-      s.surface(SURFACE.glass).glow(1);
-      faceQuad(s, f, u - r * 0.8, y - r * 0.8, u + r * 0.8, y + r * 0.8, o + 0.012, palette.windowDay);
-      s.surface(SURFACE.plain).glow(0);
-    },
-  );
-  anchors.lights!.push(facePoint(f, u, y, o + 0.05));
-}
-
 function clinic(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, d - 1];
@@ -399,7 +354,7 @@ function clinic(opts: KitBuildOptions | undefined): Built {
     },
     own,
   );
-  bullseye(s, front, cu, sh.top + 0.26, 0.105, 0.036, stone, anchors);
+  bullseye(s, front, cu, sh.top + 0.26, 0.105, 0.036, stone, anchors.lights!);
   cupola(s, cu, (z0 + z1) / 2, sh.ridge - 0.06, 0.105, 0.24, palette.white, 0x74a08f, 'slate', own);
   footFlowers(s, front, x0 + 0.1, doorU - 0.42, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);
   footFlowers(s, front, doorU + 0.42, x1 - 0.1, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);

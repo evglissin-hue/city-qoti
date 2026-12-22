@@ -7,7 +7,11 @@ import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
 import { flowerDrifts } from './blooms';
+import type { Shell } from './buildings';
+import { eraSet } from './era';
+import { slopeDormer, type Character, type Skin } from './massing';
 import {
+  dormerPart,
   faceBox,
   facePoint,
   faceQuad,
@@ -1108,6 +1112,45 @@ export function doorHood(
   );
 }
 
+/**
+ * A dormer on the street slope of one of these steep roofs, in either era. The homes' `slopeDormer`
+ * stands the Age of Steam's painted dormer at a set height over the eaves, where a steeper slope would
+ * swallow it; this one finds the slope.
+ */
+export function roofDormer(
+  s: ShapeBuilder,
+  sh: Shell,
+  C: Character,
+  skin: Pick<Skin, 'trim' | 'frame'>,
+  u: number,
+  wall: number,
+  rnd: () => number,
+  lights: V3[],
+): void {
+  const r = sh.roof;
+  if (!eraSet(s) || r.shape === 'mansard' || !r.ridgeAlongX) {
+    slopeDormer(s, sh, C, skin, u, wall, rnd, lights);
+    return;
+  }
+  const half = (r.z1 - r.z0) / 2;
+  const fall = (r.y1 - r.y0) / half;
+  const plane = sh.outer[3] - 0.02;
+  // A little over the straight slope: the roof swells above it where the eaves sweep out.
+  const y = r.y0 + fall * (r.z1 - plane) + 0.06;
+  dormerPart(
+    s,
+    { dir: 'z+', plane },
+    u,
+    y,
+    Math.min(half, 0.36 / fall + 0.12),
+    wall,
+    r.color,
+    skin.trim,
+    rnd,
+    lights,
+  );
+}
+
 /** What a masonry gable is told; heights are the world's, `back` how far its roof runs in. */
 export interface WallGable {
   u: number;
@@ -1798,6 +1841,51 @@ export function cartWheel(
       s.surface(SURFACE.plain);
     },
   );
+}
+
+/** A round window in a ring of stone (or of white boards), lit in the evenings. */
+export function bullseye(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  o: number,
+  stone: number,
+  lights: V3[],
+): void {
+  const n = 10;
+  const out = outwardOf(f);
+  const at = (k: number, rad: number, lift: number): V3 => {
+    const a = (k / n) * Math.PI * 2;
+    return facePoint(f, u + Math.cos(a) * rad, y + Math.sin(a) * rad, o + lift);
+  };
+  s.levels(
+    () => {
+      for (let k = 0; k < n; k++) {
+        s.surface(SURFACE.glass).glow(1);
+        s.tri(facePoint(f, u, y, o + 0.006), at(k, r, 0.006), at(k + 1, r, 0.006), palette.windowDay, out);
+        s.surface(SURFACE.stone).glow(0);
+        s.quad(
+          at(k, r, 0.02),
+          at(k + 1, r, 0.02),
+          at(k + 1, r * 1.38, 0.02),
+          at(k, r * 1.38, 0.02),
+          stone,
+          out,
+        );
+      }
+      s.surface(SURFACE.plain);
+      faceQuad(s, f, u - 0.007, y - r, u + 0.007, y + r, o + 0.014, palette.white);
+      faceQuad(s, f, u - r, y - 0.007, u + r, y + 0.007, o + 0.014, palette.white);
+    },
+    () => {
+      s.surface(SURFACE.glass).glow(1);
+      faceQuad(s, f, u - r * 0.8, y - r * 0.8, u + r * 0.8, y + r * 0.8, o + 0.012, palette.windowDay);
+      s.surface(SURFACE.plain).glow(0);
+    },
+  );
+  lights.push(facePoint(f, u, y, o + 0.05));
 }
 
 /** A round clock dial on a face, its hands stopped at `hour` (3.25 is a quarter past three). */

@@ -31,7 +31,19 @@ import {
 } from './parts';
 import { SURFACE } from '../surface';
 import { ironBalcony } from './details';
-import { arcade, buttress, doorSteps, flagpole, footFlowers, plankDoors, spire } from './landmark';
+import {
+  arcade,
+  bullseye,
+  buttress,
+  cordwood,
+  doorSteps,
+  flagpole,
+  footFlowers,
+  hayHood,
+  plankDoors,
+  roofDormer,
+  spire,
+} from './landmark';
 import { leanTo } from './levelPieces';
 import { eraRise, fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
 import { vanePost } from './birds';
@@ -1041,7 +1053,12 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
   const z1 = d - 0.18;
   const board = c.wall ?? [0x93b39a, 0xb68c64, 0xa58a72, 0x85a4bb][Math.floor(look() * 4)]!;
   const material = c.roofMaterial ?? 'shingle';
-  shell(s, {
+  // No two sheds were ever built alike: a steep gable, a small barn's gambrel, or a gable with its peak
+  // clipped where the builder ran out of ladder.
+  const own = seeded((opts?.seed ?? 1) * 4327 + 3);
+  const plan = own();
+  const shape: RoofShape = plan < 0.5 ? 'gable' : plan < 0.8 ? 'gambrel' : 'halfHip';
+  const sh = shell(s, {
     x0,
     z0,
     x1,
@@ -1052,17 +1069,24 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
     wallColor: vary(board, rnd, 0.5),
     trim: palette.white,
     roof: {
-      shape: 'lean',
+      shape,
       material,
       color: vary(roofColor(c, material), rnd, 0.6),
-      rise: 0.26,
-      overhang: 0.12,
+      rise: (shape === 'gambrel' ? 0.52 : 0.6) + 0.08 * own(),
+      overhang: 0.11,
       ridgeAlongX: false,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  doorPart(s, front, w / 2, 0.36, 0.52, c.accent ?? palette.mustard, palette.white, 'double', 0.02);
+  const accent = c.accent ?? palette.mustard;
+  plankDoors(s, front, w / 2, 0.38, 0.5, { paint: accent, frame: palette.white, o: 0.02 }, own);
+  // A round window under the peak, and in a gable the ridge run out over it.
+  bullseye(s, front, w / 2, sh.top + 0.14, 0.066, 0.022, palette.white, anchors.lights!);
+  if (shape === 'gable') {
+    const fall = (sh.roof.y1 - sh.roof.y0) / ((sh.roof.x1 - sh.roof.x0) / 2);
+    hayHood(s, front, w / 2, sh.ridge, fall, 0.22, 0.26, sh.roof.color, palette.white, material, 0.02);
+  }
   windowPart(
     s,
     { dir: 'x+', plane: x1 },
@@ -1070,11 +1094,29 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.16,
     0.16,
-    windowStyle(c, palette.white, { box: false, shutters: false }),
+    windowStyle(c, palette.white, { box: true, shutters: false }),
     rnd,
     anchors.lights,
     0.02,
   );
+  // Next winter's wood along the blind side, and the tools that were only put down for a minute.
+  cordwood(s, { dir: 'x-', plane: x0 }, z0 + 0.16, z1 - 0.42, 0, 0.32, 0.1, own);
+  s.nearOnly(() => {
+    s.surface(SURFACE.woodGrain);
+    beam(s, [x0 + 0.05, 0, z1 + 0.1], [x0 + 0.09, 0.44, z1 + 0.03], 0.009, vary(palette.wood, own, 0.6));
+    beam(s, [x0 + 0.12, 0.05, z1 + 0.11], [x0 + 0.15, 0.4, z1 + 0.03], 0.009, vary(palette.wood, own, 0.6));
+    s.surface(SURFACE.wroughtIron);
+    for (let i = -2; i <= 2; i++)
+      beam(
+        s,
+        [x0 + 0.09 + i * 0.016, 0.44, z1 + 0.03],
+        [x0 + 0.09 + i * 0.02, 0.485, z1 + 0.035],
+        0.004,
+        palette.metal,
+      );
+    s.box(x0 + 0.09, 0, z1 + 0.1, x0 + 0.15, 0.08, z1 + 0.115, palette.metal);
+    s.surface(SURFACE.plain);
+  });
   barrel(s, x1 + 0.06, 0, z1 - 0.1, rnd, 0.8);
   if (c.sign) signBoard(s, front, w / 2, 0.66, 0.36, 0.02, anchors);
   return { s, anchors };
@@ -1316,7 +1358,7 @@ function hall(opts: KitBuildOptions | undefined): Built {
   // Dormers looking out of the front slope, either side of the tower.
   const C = characterOf(undefined);
   for (const u of [(ox0 + doorU - TH) / 2 + 0.04, (ox1 + doorU + TH) / 2 - 0.04])
-    slopeDormer(
+    roofDormer(
       s,
       sh,
       { ...C, shedDormers: false },

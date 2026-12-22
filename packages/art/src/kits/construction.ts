@@ -70,7 +70,7 @@ const MASSING: Record<string, Partial<Massing>> = {
   'market-stall': { inset: [0.1, 0.2, 0.1, 0.22], wallH: 0.86, rise: 0.2, shape: 'lean' },
   quarry: { open: true },
   sawpit: { inset: [0.32, 0.45, 0.32, 0.75], wallH: 0.95, rise: 0.7, shape: 'halfHip', alongX: false },
-  shed: { inset: [0.14, 0.18, 0.14, 0.18], wallH: 0.62, rise: 0.26, shape: 'lean', alongX: false },
+  shed: { inset: [0.14, 0.18, 0.14, 0.18], wallH: 0.62, rise: 0.64, alongX: false },
   storehouse: { inset: [0.42, 0.17, 0.3, 1.2], wallH: 1.3, rise: 0.88 },
   'town-hall': { inset: [0.3, 0.35, 0.3, 0.55], wallH: 1.55, rise: 1.0, shape: 'hip' },
   'vegetable-plot': { open: true },

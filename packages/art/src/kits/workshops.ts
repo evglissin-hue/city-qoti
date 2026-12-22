@@ -27,10 +27,11 @@ import {
   hoist,
   plankDoors,
   pretzelSign,
+  roofDormer,
   tun,
   wallSaw,
 } from './landmark';
-import { characterOf, finials, homeGable, slopeDormer, type Character } from './massing';
+import { characterOf, finials, homeGable, type Character } from './massing';
 import { barrel, flowerPot, groundPatch, sawhorse, wallLantern } from './props';
 import { roofPart } from './roofs';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -410,7 +411,7 @@ function roofscape(b: Body): void {
     );
   } else
     for (const u of level === 1 ? [du] : [x0 + 0.46, x1 - 0.46])
-      slopeDormer(s, sh, C, skin, u, L.wallColor, own, anchors.lights!);
+      roofDormer(s, sh, C, skin, u, L.wallColor, own, anchors.lights!);
   if (C.finial) finials(s, r, L.trim);
 }
 
