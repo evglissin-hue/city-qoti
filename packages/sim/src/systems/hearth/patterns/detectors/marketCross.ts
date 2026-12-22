@@ -5,7 +5,7 @@ import { MAP_SIZE } from '../../../../constants';
 import type { EntityId } from '../../../../contracts';
 import { buildingRect, tileGap2, within } from '../../../../conditions/geo';
 import { treeStage, TREE_MATURE } from '../../../../map/layers';
-import { type Detector, param, type SiteCandidate, taggedIn, tileOf } from '../shared';
+import { anyRoadTiles, type Detector, param, type SiteCandidate, taggedIn, tileOf } from '../shared';
 import { hasBuildingTag, roadArms } from './village';
 
 const S = MAP_SIZE;
@@ -19,9 +19,7 @@ export const marketCross: Detector = (state, def) => {
   const wells = state.buildings.filter((b) => b.stage === 'built' && hasBuildingTag(b, 'well'));
   const out: SiteCandidate[] = [];
   const taken: number[] = [];
-  const road = state.map.road;
-  for (let i = 0; i < road.length; i++) {
-    if (!road[i]) continue;
+  for (const i of anyRoadTiles(state)) {
     const x = i % S;
     const z = (i - x) / S;
     const [n, e, s, w] = roadArms(state, x, z);

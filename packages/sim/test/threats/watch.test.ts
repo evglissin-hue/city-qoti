@@ -8,6 +8,7 @@ import { scheduleOverride } from '../../src/systems/residents/overrides';
 import { frontOf, watchStrength } from '../../src/systems/threats/api';
 import { DUTY_EVERY, rosterDay, watchMorale } from '../../src/systems/watch';
 import { createTickCtx, runTick } from '../../src/turn';
+import { watchView } from '../../src/view/seasons';
 import { rejection, run } from '../helpers';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
 import { placeFree, tickAt } from '../fixtures/seasonsPlace';
@@ -145,6 +146,21 @@ describe('strength', () => {
     expect(watchMorale(s)).toBe(Math.max(0, base - 4));
     for (const r of s.residents) r.mood = 20;
     expect(watchMorale(s)).toBeLessThan(base);
+  });
+
+  it('its board remembers the raids its morale counts, so a valley opened again is not untested', () => {
+    const { s } = withHouse();
+    expect(watchView(s).raids).toBeUndefined();
+    const raid = (repelled: boolean) => ({
+      tick: 0,
+      band: 'small' as const,
+      side: 'n' as const,
+      stolen: 0,
+      captured: 0,
+      repelled,
+    });
+    s.threats.history = [raid(false), raid(false), raid(true), raid(true)];
+    expect(watchView(s).raids).toEqual([false, true, true]);
   });
 
   it('strength = members x training x morale; posture up to three guard points', () => {

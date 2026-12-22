@@ -4,7 +4,7 @@
 import { MAP_SIZE } from '../../../../constants';
 import type { EntityId } from '../../../../contracts';
 import { tileGap2, within } from '../../../../conditions/geo';
-import { components, type Detector, param, type SiteCandidate, taggedIn, tileOf } from '../shared';
+import { components, deckTiles, type Detector, param, type SiteCandidate, taggedIn, tileOf } from '../shared';
 
 const S = MAP_SIZE;
 
@@ -13,8 +13,7 @@ export const bridgeCrossing: Detector = (state, def) => {
   const lanternReach = param(def, 'lanternReach', 1);
   const benchReach = param(def, 'benchReach', 3);
   const { road, water } = state.map;
-  const deck: number[] = [];
-  for (let i = 0; i < road.length; i++) if (road[i] && water[i]) deck.push(i);
+  const deck = deckTiles(state);
   if (deck.length === 0) return [];
   const out: SiteCandidate[] = [];
   for (const comp of components(deck)) {

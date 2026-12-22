@@ -157,11 +157,15 @@ function CarrierHead({ session, view }: { session: Session; view: BalancesView |
   const hour = calendar(session.mirror.tick.value).hour;
   const spent = Math.round(view.spentToday / PENNIES_PER_COIN);
   const budget = Math.round(view.budget / PENNIES_PER_COIN);
+  // Meals, firewood, a maker's raw goods and a building site come outside the day's budget.
+  const over = Math.max(0, spent - budget);
   return (
     <p class="intro muted small carrier-head" data-testid="carrier-head">
       {view.passClosed
         ? 'Snow has closed the pass: no carrier today.'
-        : `The carrier ${hour < 10 ? 'comes' : 'came'} at ten. ${spent} of ${budget} coins spent today.`}
+        : `The carrier ${hour < 10 ? 'comes' : 'came'} at ten. ${spent - over} of ${budget} coins spent today${
+            over > 0 ? `, and ${over} more on what could not wait` : ''
+          }.`}
     </p>
   );
 }

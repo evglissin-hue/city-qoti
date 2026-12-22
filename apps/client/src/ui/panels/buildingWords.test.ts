@@ -87,6 +87,46 @@ describe('the garden bed card (P3A)', () => {
   });
 });
 
+describe('a building that climbs says what it does at its level', () => {
+  /** Each number a level changes, as the lines write it. */
+  const quoted = (d: BuildingDef, level: number): [what: string, number][] => {
+    const at = (field?: number[]) => field?.[Math.min(field.length, level) - 1];
+    return (
+      [
+        ['reach', at(d.levels?.reach)],
+        ['storage', at(d.levels?.storage)],
+        ['capacity', at(d.levels?.capacity)],
+      ] as const
+    ).flatMap(([what, n]): [string, number][] => (n === undefined ? [] : [[what, n]]));
+  };
+  const says = (line: string, n: number) =>
+    new RegExp(`(^|[^\\d,])${n.toLocaleString('en-US')}([^\\d]|$)`).test(line);
+  for (const d of content.buildings.filter((b) => b.levels)) {
+    it(`${d.id}: a number its first level quotes grows with it`, () => {
+      const first = doingLine(d)!;
+      for (const [what, n] of quoted(d, 1)) {
+        if (!says(first, n)) continue;
+        for (let level = 2; level <= 3; level++) {
+          const now = quoted(d, level).find(([w]) => w === what)![1];
+          expect(says(doingLine(d, { level })!, now), `${what} at level ${level}: ${now}`).toBe(true);
+        }
+      }
+    });
+  }
+  it('the Lodge, the stall and the Granary, in their own words', () => {
+    expect(doingLine(def('foresters-lodge'))).toContain('within 8 tiles');
+    expect(doingLine(def('foresters-lodge'), { level: 3 })).toContain('within 12 tiles');
+    expect(doingLine(def('market-stall'), { level: 2 })).toContain('within 18 tiles');
+    expect(doingLine(def('granary'), { level: 3 })).toContain('2,160 food');
+  });
+  it('a mill given room by a hill or an engine says one number, not two', () => {
+    const detail = { reach: { tiles: 24, served: 4, capacity: 6 } };
+    const line = doingLine(def('windmill'), { level: 2, detail })!;
+    expect(line).toContain('room for 6');
+    expect(line).toContain('4 of 6 places taken');
+  });
+});
+
 describe('every inspectable building says something true (P3A class test)', () => {
   const homeFacts = { family: 'Thorne' };
   for (const d of content.buildings) {

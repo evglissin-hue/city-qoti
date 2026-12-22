@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mockThreat } from '../mocks/seasons';
 import { mockSeasonsSession } from '../mocks/session';
 import { mount, type Mounted } from '../test/dom';
-import { PRESSURE_WORD, WatchPanel, weakSpots } from './Watch';
+import { moraleParts, PRESSURE_WORD, WatchPanel, weakSpots } from './Watch';
 
 let view: Mounted | null = null;
 afterEach(() => {
@@ -39,6 +39,20 @@ describe('the Watch board in both lenses', () => {
     const text = view.root.textContent ?? '';
     expect(text).not.toContain(String(mockThreat.pressure));
     expect(text).not.toMatch(/permille|\d+ ?%/);
+  });
+
+  it('says how the last raid went from what the Watch remembers, with none seen since the page opened', async () => {
+    const { session } = await mockSeasonsSession('threat');
+    const m = session.mirror;
+    m.raidResult.value = null;
+    const note = () => moraleParts(session, []).find((p) => p.label === 'Past victories')!;
+    const { raids: _, ...fresh } = m.watch.value!;
+    m.watch.value = fresh;
+    expect(note()).toMatchObject({ note: 'Untested', good: false });
+    m.watch.value = { ...fresh, raids: [false, true] };
+    expect(note()).toMatchObject({ note: 'Saw the last lot off', good: true });
+    m.watch.value = { ...fresh, raids: [true, false] };
+    expect(note()).toMatchObject({ note: 'Lost the last one', good: false });
   });
 
   it('the Ledger keeps its meter and reads the same words', async () => {

@@ -257,19 +257,17 @@ export function reachDistances(state: WorldState, b: Building): ReadonlyMap<numb
 
 /**
  * The road tiles (tile index to steps along roads) a specialized building of this kind would reach
- * standing at x, z: the same walk the sim does (from the door front, with the short hop to the first
+ * standing at x, z (a standing one at its own level): the same walk the sim does (from the door front, with the short hop to the first
  * road), for any road reader, so the client can draw the ghost's reach before anything is built.
  * Empty for a def with no reach. Not cached: call it when the building or the roads change.
  */
 export function reachRoadTiles(
   road: (x: number, z: number) => boolean,
-  at: { def: string; x: number; z: number; rot: number },
+  at: { def: string; x: number; z: number; rot: number; level?: number },
 ): Map<number, number> {
   const out = new Map<number, number>();
   const def = content.buildingById.get(at.def);
-  const reach = def
-    ? (def.reach ?? (def.specialized && (def.enables?.length || def.stores?.length) ? DEFAULT_REACH : 0))
-    : 0;
+  const reach = specializedReach(at);
   if (!def || reach <= 0) return out;
   const { front } = entranceTiles(def, at.x, at.z, at.rot as 0 | 1 | 2 | 3);
   const [fx, fz] = front;

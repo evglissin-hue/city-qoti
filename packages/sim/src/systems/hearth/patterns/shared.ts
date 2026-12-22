@@ -4,6 +4,7 @@ import { content, type PatternDef } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../../constants';
 import type { Decor, EntityId, Rect, WorldState } from '../../../contracts';
 import { decorInRect } from '../../../conditions/geo';
+import { Road, Water } from '../../../map/layers';
 
 const S = MAP_SIZE;
 const N = S * S;
@@ -170,39 +171,75 @@ export function taggedAlong(state: WorldState, comp: readonly number[], tag: str
   return ids;
 }
 
-// --- Per-pass scans --------------------------------------------------------------------------
-// Several detectors scan the whole map for roads or grown trees. Inside a patterns pass the
-// scans are shared; outside one (tests calling a detector directly) they are made fresh.
+// --- Per-pass scan ---------------------------------------------------------------------------
+// Detectors look for the same few kinds of tile over the whole map, so one walk gathers them all.
+// Inside a patterns pass the lists are shared; outside one (tests calling a detector directly) they
+// are made fresh. A detector that walked the map by itself would cost the pass more than all the
+// rest of its looking.
 
-let pass: { roads: number[] | null; trees: number[] | null } | null = null;
+interface MapScan {
+  /** Path and lane tiles. */
+  roads: number[];
+  /** Road tiles of every kind. */
+  anyRoads: number[];
+  /** Road tiles over water: the decks of bridges. */
+  decks: number[];
+  ponds: number[];
+  trees: number[];
+}
+
+let pass: { scan: MapScan | null } | null = null;
 
 export function beginPass(): void {
-  pass = { roads: null, trees: null };
+  pass = { scan: null };
 }
 
 export function endPass(): void {
   pass = null;
 }
 
-/** Path and lane tiles anywhere on the map, ascending. */
-export function roadTiles(state: WorldState): number[] {
-  if (pass?.roads) return pass.roads;
-  const out: number[] = [];
-  const road = state.map.road;
+function scanMap(state: WorldState): MapScan {
+  if (pass?.scan) return pass.scan;
+  const { road, tree, water } = state.map;
+  const { pond } = Water;
+  const { lane } = Road;
+  const scan: MapScan = { roads: [], anyRoads: [], decks: [], ponds: [], trees: [] };
   for (let i = 0; i < N; i++) {
     const r = road[i]!;
-    if (r > 0 && r <= 2) out.push(i);
+    const w = water[i]!;
+    if (r) {
+      scan.anyRoads.push(i);
+      if (r <= lane) scan.roads.push(i);
+      if (w) scan.decks.push(i);
+    }
+    if (w === pond) scan.ponds.push(i);
+    if (tree[i]) scan.trees.push(i);
   }
-  if (pass) pass.roads = out;
-  return out;
+  if (pass) pass.scan = scan;
+  return scan;
 }
 
-/** Tiles of trees at stage `minStage` or more (3 = mature), ascending. */
-export function treeTiles(state: WorldState): number[] {
-  if (pass?.trees) return pass.trees;
-  const out: number[] = [];
-  const tree = state.map.tree;
-  for (let i = 0; i < N; i++) if (tree[i]) out.push(i);
-  if (pass) pass.trees = out;
-  return out;
+/** Path and lane tiles anywhere on the map, ascending. */
+export function roadTiles(state: WorldState): readonly number[] {
+  return scanMap(state).roads;
+}
+
+/** Tiles of a road of any kind, ascending. */
+export function anyRoadTiles(state: WorldState): readonly number[] {
+  return scanMap(state).anyRoads;
+}
+
+/** Road tiles over water, ascending. */
+export function deckTiles(state: WorldState): readonly number[] {
+  return scanMap(state).decks;
+}
+
+/** Pond tiles, ascending. */
+export function pondTiles(state: WorldState): readonly number[] {
+  return scanMap(state).ponds;
+}
+
+/** Tiles with a tree of any age, ascending. */
+export function treeTiles(state: WorldState): readonly number[] {
+  return scanMap(state).trees;
 }
