@@ -33,8 +33,6 @@ const TAX_CEILING = 16;
 const LEVER_DAYS = 3;
 /** Credit room worth a loan while the treasury still holds coins (below it, only at the last coin). */
 const LOAN_MIN = 250;
-/** The same for a pair playing for a Town, whose line is two or three times a Village's. */
-const TOWN_LOAN_MIN = 400;
 /** Coins the purse keeps for the day when it pays the loan back under the line, and how far under it pays. */
 const LINE_CUSHION = 30;
 const LINE_BACK = 20;
@@ -184,9 +182,10 @@ class Money implements Advisor {
     // buy (hazel waited for its last coin and ate its last pantry on day 48, 53 Food for 100).
     // A pair playing for a Town never borrows by the hundred: its line opens with every household and its
     // purse is seldom full, so it was at the bank every few days (hazel's nine loans in forty-five days).
-    const smallLoan = !forTown && (coins < 0 || p.winterFood > 0);
-    const least = forTown ? TOWN_LOAN_MIN : LOAN_MIN;
-    if ((coins < 120 && room >= least) || (smallLoan && coins < 120 && room >= 100)) {
+    // Waiting for four hundred instead kept birch below nothing for sixty days with two or three hundred
+    // to draw, and its Watch House unbuilt.
+    const smallLoan = !townAhead(w) && (coins < 0 || p.winterFood > 0);
+    if ((coins < 120 && room >= LOAN_MIN) || (smallLoan && coins < 120 && room >= 100)) {
       p.do('take a loan', [{ t: 'loan.take', coins: Math.min(room, LOAN_COINS) }]);
     } else if (owed >= creditLimit(w) && coins >= overLine(w) + LINE_CUSHION) {
       // Past the line. Interest the treasury cannot pay at a season's end is added to the loan,
