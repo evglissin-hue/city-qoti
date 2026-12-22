@@ -22,9 +22,21 @@ interface Debug {
     tick: { value: number };
     layers: { district: Uint8Array };
     apply(u: { t: number; events: unknown[]; patches: unknown[] }): void;
+    occupant(x: number, z: number): number;
+    water(x: number, z: number): number;
+    tree(x: number, z: number): number;
+    road(x: number, z: number): number;
   };
   renderer(): { layers: { id: string; plumes?(): unknown[]; eras?(): Map<number, string> }[] };
+  decorShowcase(pieces: { def: string; x: number; z: number }[]): { pieces: number[] } | null;
 }
+
+/** The era's, Old Town's and the Town pages' pieces, a row each. */
+const PIECE_ROWS = [
+  ['gas-lamp', 'iron-bench', 'iron-railing', 'iron-railing'],
+  ['old-town-lantern', 'heritage-plaque', 'hanging-basket', 'garden-gate', 'owl-box'],
+  ['festival-pole', 'cold-frame', 'deck-chairs', 'rowing-boat'],
+];
 
 const TICKS_PER_HOUR = 200;
 const TICKS_PER_DAY = TICKS_PER_HOUR * 24;
@@ -71,6 +83,41 @@ test('plumes draw, every shader links, and the lamps burn the light of their pla
     timeout: 120_000,
   });
   await page.screenshot({ path: join(SHOTS_DIR, 'era-plumes.png') });
+  expect(unlinked).toEqual([]);
+
+  // The pieces: each stands on open ground beside the town and draws with the rest.
+  const stood = await page.evaluate((rows) => {
+    const q = window.__qoti as unknown as Debug;
+    const m = q.mirror();
+    const [cx, cz] = q.grownInfo().center.map(Math.round) as [number, number];
+    const free = (x: number, z: number): boolean =>
+      !m.occupant(x, z) && !m.water(x, z) && !m.tree(x, z) && !m.road(x, z);
+    // The nearest 12 by 8 tiles of open ground to the town's middle.
+    let at: [number, number] | null = null;
+    for (let r = 0; r < 70 && !at; r++)
+      for (let dz = -r; dz <= r && !at; dz++)
+        for (let dx = -r; dx <= r && !at; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          let ok = true;
+          for (let z = -4; ok && z <= 4; z++)
+            for (let x = -6; ok && x <= 6; x++) ok = free(cx + dx + x, cz + dz + z);
+          if (ok) at = [cx + dx, cz + dz];
+        }
+    if (!at) return 0;
+    const [x, z] = at;
+    const pieces = rows.flatMap((row, r) =>
+      row.map((def, i) => ({ def, x: x - 3 + i * 1.6, z: z - 2 + r * 2 })),
+    );
+    const made = q.decorShowcase(pieces);
+    q.look(x, z, 11, 0, -0.4);
+    return made?.pieces.length ?? 0;
+  }, PIECE_ROWS);
+  expect(stood).toBe(PIECE_ROWS.flat().length);
+  const shown = await page.evaluate(() => (window.__qoti as unknown as Debug).stats().drawn);
+  await page.waitForFunction((d) => (window.__qoti as unknown as Debug).stats().drawn >= d + 3, shown, {
+    timeout: 120_000,
+  });
+  await page.screenshot({ path: join(SHOTS_DIR, 'era-pieces.png') });
   expect(unlinked).toEqual([]);
 
   // The lamps: candles in the Old Age, gas once the Age of Steam is a week old, candles again
