@@ -17,6 +17,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import type { Planner } from '../planner';
+import { townAhead } from '../town';
 import type { Advisor, AdvisorDef } from './types';
 
 /** What one visit to the County Bank borrows (it was 300, and a Village borrowed ten times in seventy days; R1X: 1000). */
@@ -32,6 +33,8 @@ const TAX_CEILING = 16;
 const LEVER_DAYS = 3;
 /** Credit room worth a loan while the treasury still holds coins (below it, only at the last coin). */
 const LOAN_MIN = 250;
+/** The same for a pair playing for a Town, whose line is two or three times a Village's. */
+const TOWN_LOAN_MIN = 400;
 /** Coins the purse keeps for the day when it pays the loan back under the line, and how far under it pays. */
 const LINE_CUSHION = 30;
 const LINE_BACK = 20;
@@ -134,7 +137,7 @@ class Money implements Advisor {
     // Playing for a Town, coins the treasury can spare go into purses at once, tax first, then wages: the
     // Charter's Craftsfolk (and Merchants after them) wait on what their households put by, and hazel's
     // treasury sat on nine hundred coins over purses of one and a half.
-    const forTown = w.charter.charter === 'town' || rankAtLeast(w, 'town');
+    const forTown = townAhead(w);
     if (forTown && purse < 2 * craftsSavings() && coins > TOWN_SPARE + p.winterFood && l.wageLevel < 110) {
       if (l.taxRate > 6) setTax(Math.max(6, l.taxRate - 5), 'ease the income tax for the Town');
       else setWage(Math.min(110, l.wageLevel + 10), 'raise wages for the Town');
@@ -179,8 +182,11 @@ class Money implements Advisor {
     // loans in 70 days (the lanes test's limit is 150 decisions). The winter's food is the exception:
     // while the larder is short of the winter mark a hundred is worth borrowing, or the cart cannot
     // buy (hazel waited for its last coin and ate its last pantry on day 48, 53 Food for 100).
-    const smallLoan = coins < 0 || p.winterFood > 0;
-    if ((coins < 120 && room >= LOAN_MIN) || (smallLoan && coins < 120 && room >= 100)) {
+    // A pair playing for a Town never borrows by the hundred: its line opens with every household and its
+    // purse is seldom full, so it was at the bank every few days (hazel's nine loans in forty-five days).
+    const smallLoan = !forTown && (coins < 0 || p.winterFood > 0);
+    const least = forTown ? TOWN_LOAN_MIN : LOAN_MIN;
+    if ((coins < 120 && room >= least) || (smallLoan && coins < 120 && room >= 100)) {
       p.do('take a loan', [{ t: 'loan.take', coins: Math.min(room, LOAN_COINS) }]);
     } else if (owed >= creditLimit(w) && coins >= overLine(w) + LINE_CUSHION) {
       // Past the line. Interest the treasury cannot pay at a season's end is added to the loan,

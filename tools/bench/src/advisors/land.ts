@@ -45,7 +45,7 @@ import {
   type Planner,
   type Want,
 } from '../planner';
-import { count, countTrade, FOODS, G, growableLots, S } from '../town';
+import { count, countTrade, FOODS, G, growableLots, S, townAhead } from '../town';
 import {
   BAR_ZONES,
   BLOCK_SIDES,
@@ -99,6 +99,8 @@ const HIGH_GROUND = content.buildingById.get('windmill')?.raisedCapacity?.[0] ??
 
 /** Buildings tied to a resource on the ground, looked for further out than the rest. */
 const GROUND = new Set(['foresters-lodge', 'quarry', 'fishery', 'brickworks', 'sawmill']);
+/** Places open at the fisheries that a Town's Ledger fills before it builds another. */
+const SPARE_OARS = 4;
 
 const day = (w: WorldState) => Math.floor(w.tick / TICKS_PER_DAY) + 1;
 
@@ -313,7 +315,7 @@ class Land implements Advisor {
     const today = day(w);
     const left: string[] = [];
     // With the Town Charter on the board the Ledger builds for it as a Town does.
-    const town = rankAtLeast(w, 'town') || w.charter.charter === 'town';
+    const town = townAhead(w);
     const beyond = new Set(town ? farFrontages(w) : []);
     BAR_ZONES.forEach((zone, i) => {
       if (!w.demand.lit[i]) this.litSince.delete(zone);
@@ -587,11 +589,20 @@ class Land implements Advisor {
     const larder = !rankAtLeast(w, 'village') && pop >= 25 && stored < pop * 6 && made < pop * 1.4;
     // The last two days of autumn are too late for a new fishery to pay for its timber.
     const beforeWinter = p.larderShort && !(season === 2 && d >= 5) && made < pop * 1.15;
+    // A pair playing for a Town crews the fisheries it has before it puts up another (hazel had eleven at
+    // a hand or two each); short of food it builds all the same, since then every food job fills first.
+    const crewed =
+      !townAhead(w) ||
+      w.buildings.reduce(
+        (n, b) =>
+          n + (b.def === 'fishery' && b.stage === 'built' && b.rt ? jobsOf(b) - b.rt.workers.length : 0),
+        0,
+      ) < SPARE_OARS;
     const want =
       (short && !rising) ||
-      (made < pop + 4 && fisheries * 8 < pop + 6) ||
+      (crewed && made < pop + 4 && fisheries * 8 < pop + 6) ||
       larder ||
-      (beforeWinter && fisheries < 1 + Math.floor(pop / 8));
+      (crewed && beforeWinter && fisheries < 1 + Math.floor(pop / 8));
     if (!want) return;
     if (
       !this.want('fishery', { urgent: short || larder, pressing: short || larder || beforeWinter, ...turn })
@@ -695,7 +706,7 @@ class Land implements Advisor {
     const town = rankAtLeast(w, 'town');
     // Building for a Town, the Ledger looks further round for the ground a storehouse stands on: birch's
     // stone lies across a bend of the river from every spot midway, and it bought stone for ninety days.
-    const wide = town || w.charter.charter === 'town' ? 12 : 6;
+    const wide = townAhead(w) ? 12 : 6;
     const doors = w.buildings
       .filter((b) => b.def === 'storehouse' && b.stage === 'built')
       .map((b) => doorTile(b));

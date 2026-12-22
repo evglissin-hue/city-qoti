@@ -43,6 +43,7 @@ import {
   type WorldState,
   worldIndex,
 } from '@qoti/sim';
+import { townAhead } from './town';
 
 /** Flip to false once C3A's residents system is merged: the two must not both drive residents. */
 export const STAND_IN = false;
@@ -341,12 +342,38 @@ function openAround(world: WorldState, x0: number, z0: number, w: number, d: num
   return true;
 }
 
+/** Rings past the nearest spot a pair playing for a Town looks through for one beside a road. */
+const HANDY_RINGS = 4;
+/** What a road within `PATH_FREE` steps of the door adds to a spot's score (over any without). */
+const HANDY = 2;
+/** Steps from door to road that need no path of their own (`Planner.connect`). */
+const PATH_FREE = 2;
+
+/** A road tile within `PATH_FREE` steps of a door. */
+function roadNear(world: WorldState, door: number): boolean {
+  const x = door % MAP_SIZE;
+  const z = Math.floor(door / MAP_SIZE);
+  for (let dz = -PATH_FREE; dz <= PATH_FREE; dz++)
+    for (let dx = -PATH_FREE; dx <= PATH_FREE; dx++) {
+      if (Math.abs(dx) + Math.abs(dz) > PATH_FREE) continue;
+      const tx = x + dx;
+      const tz = z + dz;
+      if (tx < 0 || tz < 0 || tx >= MAP_SIZE || tz >= MAP_SIZE) continue;
+      if (world.map.road[tz * MAP_SIZE + tx]) return true;
+    }
+  return false;
+}
+
 /**
  * The nearest valid spot to the town center for a building, with a tile of space around it and,
  * for a Forester's Lodge, 12+ mature trees within 8 tiles (the woodcutter's 40-tree search
  * before); a windmill keeps 2 tiles of open ground round it. Null when nothing fits within `radius`.
  * The R1 site rules the sim does not check yet (woods, open ground) are checked here (R1B checks
  * them in the sim).
+ *
+ * A pair playing for a Town looks a little further out (`HANDY_RINGS`) for a spot with a road within a
+ * step or two of its door before it takes the nearest: a Town raises a dozen works more, and a path of
+ * its own for each is a second decision every time.
  */
 export function findSpot(
   world: WorldState,
@@ -358,8 +385,11 @@ export function findSpot(
   const def = content.buildingById.get(defId)!;
   const [cx, cz] = center(world);
   const reader = worldIndex(world).reader;
+  const handyRings = townAhead(world) ? HANDY_RINGS : 0;
+  let nearest: [number, number, Rot4] | null = null;
   let shut: ReadonlySet<number> | undefined;
-  for (let r = 3; r <= radius; r++) {
+  let last = radius;
+  for (let r = 3; r <= last; r++) {
     let best: [number, number, Rot4] | null = null;
     let bestScore = -Infinity;
     for (let dz = -r; dz <= r; dz++) {
@@ -383,6 +413,7 @@ export function findSpot(
           if (!clearOfKind(world, defId, x, z)) continue;
           let score = p.warnings.includes('NO_ROAD') ? 0 : 1;
           if (!r1Site(world, def, p.tiles, x, z, w, d, p.warnings.includes('NO_ROAD'))) score = -1;
+          else if (handyRings > 0 && roadNear(world, door)) score += HANDY;
           // Nor a door whose every way in is shut by decor. CUT_OFF ignores decor, so the
           // beekeeper's second apiary went down with its door in the cherry trees the story had set
           // round Juniper's home, and stood at 0 of 600 work with two builders free (the audit's
@@ -400,9 +431,13 @@ export function findSpot(
         }
       }
     }
-    if (best && bestScore >= 0) return best;
+    if (best && (bestScore >= HANDY || (bestScore >= 0 && handyRings === 0))) return best;
+    if (best && bestScore >= 0 && !nearest) {
+      nearest = best;
+      last = Math.min(radius, r + handyRings);
+    }
   }
-  return null;
+  return nearest;
 }
 
 /** Tiles a piece of decor that blocks walking stands on, as the walk grid has them. */

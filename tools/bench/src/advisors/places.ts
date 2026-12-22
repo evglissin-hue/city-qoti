@@ -23,7 +23,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { REPAY_RESERVE, type Planner } from '../planner';
-import { count, G, idx, S, sites } from '../town';
+import { count, G, idx, S, sites, townAhead } from '../town';
 import { firewoodAllows, specialtyNear } from './lamps';
 import { serveService, wellFor } from './siting';
 import type { Advisor, AdvisorDef } from './types';
@@ -119,7 +119,7 @@ class Places implements Advisor {
     // Decor can wait while the town owes the bank (the planner's rule for what can wait).
     // With the Town Charter up, or in a Town, evenings are what Craftsfolk and Merchants wait for: the
     // Hearth composes them on the day's coins, whatever the Ledger owes.
-    const forTown = w.charter.charter === 'town' || rankAtLeast(w, 'town');
+    const forTown = townAhead(w);
     const spare = loansOwed(w) === 0 || p.coins() >= (forTown ? TOWN_COINS : REPAY_RESERVE);
     this.start = p.decisions.length;
     const village = rankAtLeast(w, 'village');

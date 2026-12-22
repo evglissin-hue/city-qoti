@@ -1,7 +1,7 @@
 // Small readings of the town the planner, the advisors and the day lines share (gathered
 // from the I1 and I2 players, unchanged).
 import { content } from '@qoti/content';
-import { evaluate, MAP_SIZE, type Lot, type WorldState } from '@qoti/sim';
+import { evaluate, MAP_SIZE, rankAtLeast, type Lot, type WorldState } from '@qoti/sim';
 
 /** A garden lot is courtyard ground between rows; nothing ever grows on it, so no reader offers or counts it. */
 export function isGarden(lot: Pick<Lot, 'kind'>): boolean {
@@ -47,6 +47,11 @@ export function craftsfolk(w: WorldState): number {
 export function charterOpen(w: WorldState): string[] {
   const goals = content.charterById.get(w.charter.charter)?.goals ?? [];
   return goals.filter((g, i) => (w.charter.progress[i] ?? 0) < g.target).map((g) => g.id);
+}
+
+/** The Town Charter is on the board, or the valley is a Town already: the pair plays for a Town. */
+export function townAhead(w: WorldState): boolean {
+  return w.charter.charter === 'town' || rankAtLeast(w, 'town');
 }
 
 /** "3/5 food": goals met, and the first one still open. */
