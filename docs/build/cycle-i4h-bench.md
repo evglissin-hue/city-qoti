@@ -145,6 +145,8 @@ The Town fixture's year hashes the same in Node and in a browser worker (`determ
 
 ### What the runs say, for I4X
 
+Every number here, and in the report and lanes tables above, was read before the tuning round these findings led to (Rulings 50 to 57 in the wave notes): it is the before of that round's before and after.
+
 - **The Town is reached late or not at all, and the goal that holds it is Craftsfolk.** On the whole wave (`npm run road`, 120 days, tuned): rowan claims it on day 41 and willow on day 66; hazel, oak, birch and ash never do. No newcomer pair does. For the tuned towns every other goal comes in by itself: residents between day 60 and 120, a pattern late, and `wares` last where it is open.
 
   | Town Charter, goals open | day 60 | day 90 | day 120 | best Craftsfolk residents |
