@@ -96,6 +96,8 @@ Every lanes run passes, and no lane alone raises a Craftsfolk household on any s
 - **The Hearth's**: `styles` (dresses districts and restyles to the era, or keeps an Old Town) and `townPages` (follows the Town pages' hints).
 - **Health**: seven kinds in `view/healthTown.ts`, and the audit's Town run.
 - **Outcomes**: `townOutcomes.ts`, `townScenes.ts` (one scripted scene a system) and `townRecord.ts` (a run's days, feats, pages and each flow of money), printed by `npm run outcomes`; the same record's columns in the report, the targets and the year view.
+- **The road to the Town** (`townRoad.ts`, `npm run road -w @qoti/bench`): the Charter's goals still open by day, what alone keeps each Settlers household back, and a claimed Town's season books with its upkeep by building.
+- **The Town fixture** (`npm run fixture:town -w @qoti/client`, `?debug&fixture=town`): willow, from founding to past the seal, then on until an engine, an inn and a quarter stand. It has coins from outside from day 80, so money is never read from it.
 - **Bench lines** (`townSystems.bench.ts`): the night with four districts against none (growth's own 2 ms), and the patterns pass on a Town's folk and pieces. The second has a budget of its own, 6 ms an hour, twice the hamlet's 3, because the scene has ten times the hamlet's residents and pieces; it is a pass an hour, spread nowhere near a tick's budget at play. The guests' evening is I4E's line.
 
 ### The lanes with the new advisors
