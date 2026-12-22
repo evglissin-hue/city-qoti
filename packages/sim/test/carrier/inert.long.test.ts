@@ -13,6 +13,11 @@
 // last ground it has, where its random throws miss, and never fells it out (this valley's first Lodge
 // had one such tile, and with its wood whole again the hands went elsewhere: more candles, less cloth).
 // With that undone the hashes and the sales were the old ones.
+// And once for five rules of a town that eats what it grows, each of which moves it alone (the run starts on
+// Winter day 4): a home burns one firewood a winter day, not two; the sheaves an unfinished harvest left come
+// in through winter; a hungry town's porters come before its fishers; Farmland asks after its own hands and
+// counts the winter in; and porters cross the town to a shelf nobody near can fill. With all five undone the
+// hashes and the sales were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

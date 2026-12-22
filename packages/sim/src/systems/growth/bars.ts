@@ -31,6 +31,7 @@ import type { SiteCache } from './site';
 import { anyRoom, siteMeets, unmetWant } from './site';
 import {
   FARM_FOOD_DAYS,
+  foodBehind,
   KEEPER_KEEN,
   KEEPER_PLAIN,
   NEED_FULL,
@@ -70,6 +71,8 @@ export interface BarInputs {
   porters: (lot: Lot) => boolean;
   /** Businesses stand with nobody at work, so new ones wait for hands (see handsShort). */
   handsShort?: boolean;
+  /** The same for Farmland, which asks less of the town while its larder is short (absent: as handsShort). */
+  farmsWait?: boolean;
   /** Outlets in town (outletCount), when the caller has counted them tonight. */
   outlets?: number;
   /**
@@ -236,7 +239,7 @@ function farmlandBar(state: WorldState, x: BarInputs): Bar {
   // (oak's year: farms made 46 to 70 Food a day for 27 to 32 eaten, stock climbing from 40 to 108,
   // and the bar said "Building starts at 1:00" for three days over eight free farm lots).
   const f = familyIndex('food');
-  if (cover < FARM_FOOD_DAYS * 100 && n.famMade[f]! < n.famUse[f]!) {
+  if (cover < FARM_FOOD_DAYS * 100 && foodBehind(state, n.famMade[f]!, n.famUse[f]!)) {
     reasons.push([
       { code: 'foodCover', value: cover },
       Math.floor(((FARM_FOOD_DAYS * 100 - cover) * 100) / (FARM_FOOD_DAYS * 100)),
@@ -347,13 +350,14 @@ export function computeBars(state: WorldState, x: BarInputs): Bar[] {
   const bars = [homesBar(state, x), shopsBar(state, x), workshopsBar(state, x), farmlandBar(state, x)];
   // While businesses stand empty for want of hands, the business bars stay quiet and say so;
   // land would not help, newcomers would (the Homes bar asks for them).
-  if (x.handsShort) {
-    for (const bar of bars.slice(1)) {
-      if (bar.value <= 0 || !bar.zoned) continue;
-      bar.waiting = true;
-      bar.hands = true;
-      bar.reasons = [...bar.reasons.slice(0, 1), { code: 'hands' }];
-    }
+  const farms = BAR_ZONES.findIndex((zones) => zones.includes(Zone.farms));
+  for (let i = 1; i < bars.length; i++) {
+    const bar = bars[i]!;
+    const waits = i === farms ? (x.farmsWait ?? x.handsShort) : x.handsShort;
+    if (!waits || bar.value <= 0 || !bar.zoned) continue;
+    bar.waiting = true;
+    bar.hands = true;
+    bar.reasons = [...bar.reasons.slice(0, 1), { code: 'hands' }];
   }
   for (let i = 0; i < bars.length; i++) {
     const bar = bars[i]!;

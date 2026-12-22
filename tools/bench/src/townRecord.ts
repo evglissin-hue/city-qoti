@@ -14,9 +14,10 @@ import {
   type AgreementStatus,
   type WorldState,
 } from '@qoti/sim';
-import { dayIndex } from '../../../packages/sim/src/systems/economy/time';
+import { dayIndex, hourOf } from '../../../packages/sim/src/systems/economy/time';
 import { smokeAt, STEAM_MILL } from '../../../packages/sim/src/systems/steam/api';
 import { countOf, evaluate } from '../../../packages/sim/src/conditions';
+import { hungryHouseholds, MEALS_HOUR } from '../../../packages/sim/src/view/health';
 import { heldBack } from './heldBack';
 import { S } from './town';
 
@@ -65,6 +66,18 @@ export interface TownTrial {
   stolen: number;
 }
 
+/** What the Town had for breakfast, read at 08:00 every morning from its claim. */
+export interface TownMeals {
+  /** Homes counted, a morning each, and those of them where somebody went without. */
+  homes: number;
+  hungry: number;
+  /** Mornings on which a tenth of the homes or more went without. */
+  bad: number;
+  /** The worst morning: the run's day, and the homes that went without, percent. */
+  worstDay: number;
+  worst: number;
+}
+
 export interface TownRecord {
   /** Days as the run counts them (1 up); 0 is never. */
   claimDay: number;
@@ -102,6 +115,7 @@ export interface TownRecord {
   creditLine: number;
   worstOfLine: number;
   flows: TownFlows;
+  meals: TownMeals;
   /** What holds the Settlers households back on the last day, most common first. */
   heldBack: [reason: string, households: number][];
 }
@@ -115,6 +129,8 @@ export const NO_FLOWS: TownFlows = {
   guests: 0,
   restyles: 0,
 };
+
+export const NO_MEALS: TownMeals = { homes: 0, hungry: 0, bad: 0, worstDay: 0, worst: 0 };
 
 export const NO_TOWN: TownRecord = {
   claimDay: 0,
@@ -143,6 +159,7 @@ export const NO_TOWN: TownRecord = {
   creditLine: 0,
   worstOfLine: 0,
   flows: NO_FLOWS,
+  meals: NO_MEALS,
   heldBack: [],
 };
 
@@ -167,7 +184,13 @@ const trialKey = (t: { year: number; season: number }): string => `${t.year}/${t
 
 /** Reads one run hour by hour. Give its `onHour` and `onDay` to the autoplayer. */
 export class TownWatcher {
-  readonly rec: TownRecord = { ...NO_TOWN, trials: [], flows: { ...NO_FLOWS }, pages: [] };
+  readonly rec: TownRecord = {
+    ...NO_TOWN,
+    trials: [],
+    flows: { ...NO_FLOWS },
+    meals: { ...NO_MEALS },
+    pages: [],
+  };
   private era: string | null = null;
   private judged = '';
   /** Trade log entries already counted: the tick of the last one and how many shared it. */
@@ -204,6 +227,7 @@ export class TownWatcher {
     const day = dayIndex(w.tick) + 1;
     const r = this.rec;
     if (r.claimDay === 0 && rankAtLeast(w, 'town')) r.claimDay = day;
+    if (r.claimDay > 0 && hourOf(w.tick) === MEALS_HOUR) this.breakfast(w, day);
     if (this.era !== null && this.era !== w.era.now) {
       r.eraTurns++;
       r.eraDay = day;
@@ -240,6 +264,21 @@ export class TownWatcher {
     }
     if (r.oldTownDay === 0 && w.hearth.sites.some((s) => s.pattern === 'old-town')) r.oldTownDay = day;
   };
+
+  private breakfast(w: WorldState, day: number): void {
+    const m = this.rec.meals;
+    const homes = w.households.filter((h) => h.homeId).length;
+    const hungry = hungryHouseholds(w).size;
+    if (homes === 0) return;
+    const share = Math.round((hungry * 100) / homes);
+    m.homes += homes;
+    m.hungry += hungry;
+    if (hungry * 10 >= homes) m.bad++;
+    if (share > m.worst) {
+      m.worst = share;
+      m.worstDay = day;
+    }
+  }
 
   /** The day's end (23:00): the books are still today's. */
   readonly onDay = (w: WorldState, line: { day: number }): void => {
@@ -308,7 +347,18 @@ export interface TownColumn {
 }
 
 const some = (n: number): string => (n > 0 ? String(n) : '-');
+
+/** "99.2% of breakfasts eaten, 2 bad mornings (worst day 73, 14% of homes)". */
+export function mealsWords(m: TownMeals): string {
+  if (m.homes === 0) return 'no breakfast read';
+  const eaten = `${(100 - (m.hungry * 100) / m.homes).toFixed(1)}% of breakfasts eaten`;
+  const worst = m.worst > 0 ? ` (worst day ${m.worstDay}, ${m.worst}% of homes without)` : '';
+  return `${eaten}, ${m.bad === 0 ? 'no bad morning' : `${m.bad} bad morning${m.bad === 1 ? '' : 's'}`}${worst}`;
+}
 const inCoins = (pennies: number): string => String(Math.round(pennies / PENNIES_PER_COIN));
+
+const mealsColumn = (m: TownMeals): string =>
+  m.homes === 0 ? '-' : `${((m.hungry * 100) / m.homes).toFixed(1)}/${m.bad}`;
 
 /** The Town's columns, in both tables: the legend is `TOWN_LEGEND`. */
 export const TOWN_COLUMNS: readonly TownColumn[] = [
@@ -319,6 +369,7 @@ export const TOWN_COLUMNS: readonly TownColumn[] = [
     get: (r) => r.trials.map((t) => `${t.status === 'passed' ? 'P' : 'F'}${t.day}`).join(',') || '-',
   },
   { head: 'era', width: 3, get: (r) => some(r.eraDay) },
+  { head: 'hgr%/bad', width: 8, get: (r) => mealsColumn(r.meals) },
   { head: 'mer%', width: 4, get: (r) => some(r.merchantsShare) },
   { head: 'eng/coal/smk', width: 12, get: (r) => `${r.engines}/${inCoins(r.flows.coal)}/${r.smokyPlaces}` },
   { head: 'qtr/pol/rst', width: 11, get: (r) => `${r.districts}/${r.policies.length}/${r.restyled}` },
@@ -331,6 +382,7 @@ export const TOWN_COLUMNS: readonly TownColumn[] = [
 
 export const TOWN_LEGEND: readonly string[] = [
   'town      the day the Town was claimed; trial = each judged, P passed or F failed and its day; era = the day it turned',
+  'hgr%/bad  breakfasts missed since the claim, of all homes and mornings; mornings a tenth of the homes went without',
   'mer%      the most Merchants households at once, of all; eng/coal/smk = engines, coins of coal, places under smoke',
   'qtr/pol   districts, policies and buildings restyled; kept/mis = contracts; port = coins sold to and bought from it',
   "guest     the most guests in a season; tpg = the Town's pages found; feat = its feats earned",

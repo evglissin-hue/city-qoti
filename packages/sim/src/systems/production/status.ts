@@ -52,19 +52,25 @@ function wantsPorters(def: BuildingDef, method: ProductionMethod | undefined): b
   return !!method && (method.inputs.length > 0 || method.outputs.length > 0);
 }
 
+/** The good whose output buffer cannot take another cycle's worth (the first the method names), or -1. */
+export function fullOutput(def: BuildingDef, rt: BuildingRuntime, method: ProductionMethod): number {
+  const cap = outputCap(def);
+  let first = -1;
+  for (const [id, qty] of method.outputs) {
+    const g = content.goodIndex.get(id) ?? -1;
+    const full = g >= 0 && rt.output[g]! + (method.kind === 'farm' ? CROP_YIELD : qty) > cap;
+    if (full && first < 0) first = g;
+    // A lodge makes one of its goods a cycle (timber or firewood): full only when neither fits.
+    if (!full && method.kind === 'fell') return -1;
+    // A farm's own crop decides.
+    if (method.kind === 'farm') break;
+  }
+  return first;
+}
+
 /** True when an output buffer cannot take another cycle's worth. */
 export function outputBlocked(def: BuildingDef, rt: BuildingRuntime, method: ProductionMethod): boolean {
-  const cap = outputCap(def);
-  if (method.kind === 'farm') {
-    const g = content.goodIndex.get(method.outputs[0]?.[0] ?? '') ?? -1;
-    return g >= 0 && rt.output[g]! + CROP_YIELD > cap;
-  }
-  // A lodge makes one of its goods a cycle (timber or firewood): full only when neither fits.
-  const full = ([id, qty]: [string, number]): boolean => {
-    const g = content.goodIndex.get(id);
-    return g !== undefined && rt.output[g]! + qty > cap;
-  };
-  return method.kind === 'fell' ? method.outputs.every(full) : method.outputs.some(full);
+  return fullOutput(def, rt, method) >= 0;
 }
 
 export function inputsShort(rt: BuildingRuntime, method: ProductionMethod): boolean {

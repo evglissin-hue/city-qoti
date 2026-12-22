@@ -21,7 +21,7 @@ export const WHATS_NEW: readonly NewsEntry[] = [
       'A Town can be drawn into districts, each with a policy and a style. The builders restyle what stands, if you ask.',
       'There is a post office, an inn, a library, a theater and a clinic to build, and the neighbors have begun to write.',
       'The Pattern Book has seven pages for Towns, and a retired captain has taken to your riverbank with opinions.',
-      "The Forester's Lodge had been planting trees for ever where the town grew into its woods. It fells them again.",
+      'Mended: Lodges that planted for ever, homes that burned two logs where one was due, and bread left to sit in the far granary.',
     ],
   },
   {

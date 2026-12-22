@@ -29,7 +29,7 @@ import { autoplay } from './autoplay';
 import { childJson, runPool } from './eveningOutcomes';
 import { DECISIONS_DAYS, tallyDecisions } from './decisions';
 import { profileOptions, PROFILES, seedLabel, type Profile } from './profile';
-import { TownWatcher, type TownRecord } from './townRecord';
+import { mealsWords, TownWatcher, type TownRecord } from './townRecord';
 
 export const LOOK_DAYS = [60, 90, 120] as const;
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -222,6 +222,7 @@ export function townWords(r: Pick<RoadRow, 'town'>): string | null {
     `guests ${t.guestsBest} in the best season`,
     `pages ${t.pages.join(' ') || 'none'}`,
     `feats ${t.feats.join(' ') || 'none'}`,
+    mealsWords(t.meals),
     `${t.residents} folk owe ${(t.owed / Math.max(1, t.residents)).toFixed(1)} each`,
     ...flows.filter(([, p]) => p !== 0).map(([id, p]) => `${id} ${p > 0 ? '+' : ''}${coins(p)}`),
   ].join('; ');

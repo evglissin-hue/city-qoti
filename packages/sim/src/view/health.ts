@@ -57,6 +57,7 @@ import { placeIndex } from '../systems/places/index';
 import { seasonNow } from '../systems/seasons/api';
 import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
 import { available } from '../systems/logistics/tasks';
+import { standingGrain } from '../systems/production/fields';
 import { yieldPermille } from '../systems/production/modifiers';
 import { allowedWork } from '../systems/production/status';
 import { engineTarget, STEAM_MILL } from '../systems/steam/api';
@@ -66,6 +67,7 @@ import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
 import { pantryFood } from '../systems/residents/needs';
 import { demandView } from './demand';
+import { foodAtDoors, foodUnitsAtDoors } from './fullDoors';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
 import { TownWatch } from './healthTown';
@@ -206,6 +208,13 @@ export type HealthKind =
    */
   | 'meals-missed'
   /**
+   * A tenth of the homes or more without breakfast two mornings running, while a day's eating stood at
+   * full makers' doors or golden in the fields: the town grew it and nobody fetched it. Farms rested with
+   * the harvest standing, fishers sat in full huts no granary was in reach of, and every line on the
+   * screen asked for one more fishery.
+   */
+  | 'food-uncollected'
+  /**
    * A goal of the Charter on the board that no town of this rank can ever meet: more flavors, patterns,
    * pages or masters than content can give, a Watch with no Watch House, a tier not open. Once per goal.
    */
@@ -251,6 +260,8 @@ export const LAMP_LOOK_HOUR = 19;
 /** Meals: the hour the meals-missed check looks (an hour after breakfast), and the food need that counts as a missed meal. */
 export const MEALS_HOUR = 8;
 export const MEAL_MISSED_BELOW = 60;
+/** Homes without breakfast, one in this many, at which a morning counts as a bad one. */
+export const BAD_MORNING = 10;
 /** Sites waiting at once that count as piling up. */
 export const SPIRAL_SITES = 3;
 /** A food workplace in this state can use no hands (the jobs pass's own STUCK bits). */
@@ -387,6 +398,24 @@ export function mealsMissed(state: WorldState, before: ReadonlySet<number>): str
 }
 
 /**
+ * Food uncollected at this moment, in words, or null: a bad morning (BAD_MORNING) while what stands at
+ * full makers' doors and golden in the fields would feed the town a day.
+ */
+export function foodUncollected(state: WorldState): string | null {
+  const homes = state.households.reduce((n, h) => n + (h.homeId ? 1 : 0), 0);
+  const hungry = hungryHouseholds(state).size;
+  if (homes === 0 || hungry * BAD_MORNING < homes) return null;
+  const doors = foodUnitsAtDoors(state);
+  const fields = standingGrain(state);
+  if (doors + fields < state.residents.length) return null;
+  const far = foodAtDoors(state)?.noStore.length ?? 0;
+  return (
+    `${hungry} of ${homes} households went without breakfast while ${doors} Food stood at full doors` +
+    `${far > 0 ? ` (${far} with no granary in reach)` : ''} and ${fields} golden in the fields`
+  );
+}
+
+/**
  * The hands spiral at this moment, in words, or null: food under three days in hand (stock and
  * pantries, the jobs pass's own test) and food jobs open, while hands work past the first at a
  * workplace that does not feed the town, or SPIRAL_SITES sites wait with the Homes bar silent.
@@ -517,6 +546,8 @@ export class HealthWatch {
   /** Meals: the day of the last morning look, and the households that were hungry at it. */
   private mealDay = -1;
   private mealHungry: ReadonlySet<number> = new Set();
+  /** Mornings running that food stood uncollected (the same look). */
+  private uncollected = 0;
 
   check(state: WorldState): HealthIssue[] {
     if (!isStandard(state)) return [];
@@ -901,7 +932,10 @@ export class HealthWatch {
     if (why && this.spiralRun >= SPIRAL_DAYS) out.push({ kind: 'hands-spiral', id: 0, text: why });
   }
 
-  /** meals-missed: at the day's first look from MEALS_HOUR, the households hungry now and at the last look too, with food in reach. */
+  /**
+   * meals-missed: at the day's first look from MEALS_HOUR, the households hungry now and at the last look
+   * too, with food in reach. food-uncollected: foodUncollected at two of those looks running.
+   */
   private checkMealsMissed(state: WorldState, out: HealthIssue[]): void {
     const day = Math.floor(state.tick / TICKS_PER_DAY);
     if (hourOf(state.tick) < MEALS_HOUR || day === this.mealDay) return;
@@ -910,6 +944,9 @@ export class HealthWatch {
     const why = consecutive ? mealsMissed(state, this.mealHungry) : null;
     this.mealHungry = hungryHouseholds(state);
     if (why) out.push({ kind: 'meals-missed', id: 0, text: why });
+    const stood = foodUncollected(state);
+    this.uncollected = stood ? (consecutive ? this.uncollected : 0) + 1 : 0;
+    if (stood && this.uncollected >= 2) out.push({ kind: 'food-uncollected', id: 0, text: stood });
   }
 
   /** growth-waits-unseen: homes held back by quiet evenings a whole day, with no reason shown and no gap open (looked at hourly). */

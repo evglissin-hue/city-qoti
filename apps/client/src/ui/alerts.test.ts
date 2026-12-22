@@ -684,6 +684,34 @@ describe('P3A: food short with food jobs open names the lever', () => {
     );
   });
 
+  it('names what stands at full doors before it asks for another fishery', () => {
+    const mock = hungry(fishery(1), 10);
+    const m = mock.session.mirror;
+    const line = () => ledger(mock).find((a) => a.key === 'food-low')!;
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 1, noStore: [9] } };
+    expect(line().text).toBe(
+      'Food for about a day in store. Newcomers wait till there is enough to share; food stands at a full door with no granary in reach, so build one out there.',
+    );
+    expect(line().action).toEqual({ kind: 'building', id: 9 });
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 4, noStore: [] } };
+    expect(line().text).toContain('food stands at 4 full doors, so porters come before another fishery.');
+    expect(line().action).toEqual({ kind: 'panel', panel: 'balances', page: 'families' });
+    // One full door with a granary in reach is a porter's morning, not news.
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 1, noStore: [] } };
+    expect(line().text).toContain('a fishery or more Farmland fills the larder.');
+  });
+
+  it('says which of the full workplaces have no granary in reach', () => {
+    const mock = world({ buildings: three(4, 'fishery', BuildingStatus.outputFull) });
+    const m = mock.session.mirror;
+    const line = () => ledger(mock).find((a) => a.key === 'trouble-full')!;
+    expect(line().text).toBe('3 fisheries have full shelves');
+    expect(line().title).not.toContain('granary');
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 3, noStore: [5, 6] } };
+    expect(line().title).toMatch(/2 have no granary in reach, and a storehouse keeps no food\.$/);
+    expect(line().action).toEqual({ kind: 'building', id: 5 });
+  });
+
   it('says it on a line of its own while food is under three days and not yet low', () => {
     const line = ledger(hungry(fishery(2), 25)).find((a) => a.key === 'food-hands')!;
     expect(line.text).toBe(

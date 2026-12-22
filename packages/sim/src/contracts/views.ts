@@ -303,6 +303,11 @@ export interface StockLine {
 
 export interface StocksView {
   lines: StockLine[];
+  /**
+   * Food makers standing with a full output: how many, and (by id) those whose food no porter can take
+   * to a store that keeps it, a Granary or the Great Barn being out of range. Absent with none.
+   */
+  foodAtDoors?: { full: number; noStore: EntityId[] };
 }
 
 export interface BudgetView {

@@ -24,6 +24,7 @@ import {
   overdraftLimit,
   PENNIES_PER_COIN,
   rankAtLeast,
+  stocksView,
   TICKS_PER_DAY,
   townStock,
   worldIndex,
@@ -94,6 +95,8 @@ const QUEUE = 3;
 const GRANARY_FOOD_DAYS = 4;
 /** Residents a granary or two storehouses serve (13-ledger.md: one granary and one storehouse to every 150, tune). */
 const GRANARY_RESIDENTS = 150;
+/** Tiles from a full door within which its granary is looked for: the porters' 24 (`LOGISTICS_RANGE`), less a doorstep. */
+const GRANARY_NEAR = 20;
 /** Levels above the ground around it at which a windmill serves four bakers, not two (`raisedCapacity`). */
 const HIGH_GROUND = content.buildingById.get('windmill')?.raisedCapacity?.[0] ?? 4;
 
@@ -478,13 +481,15 @@ class Land implements Advisor {
       !this.want('windmill', { ...turn, only: (x, z, wd, dp) => raisedBy(w, x, z, wd, dp) >= HIGH_GROUND })
     )
       this.want('windmill', turn);
-    // A granary once Food stocks grow, one to every 150 residents.
+    // A granary once Food stocks grow, one to every 150 residents; and one wherever food stands at a full
+    // door with none in reach, as the feed says.
     if (
       pop >= 15 &&
       stored >= pop * GRANARY_FOOD_DAYS &&
       count(w, 'granary') < 1 + Math.floor(pop / GRANARY_RESIDENTS)
     )
       this.want('granary', turn);
+    else this.farGranary(turn);
     this.storehouses(pop);
     this.materialsRule();
     if (!village) return;
@@ -608,6 +613,26 @@ class Land implements Advisor {
       !this.want('fishery', { urgent: short || larder, pressing: short || larder || beforeWinter, ...turn })
     )
       if (p.blocked('fishery')) this.outpost('fishery');
+  }
+
+  /**
+   * A granary out by the full doors the feed names (`StocksView.foodAtDoors`): food goes to no storehouse,
+   * so a fishery beside one stands full till a granary is in reach too, and one more fishery would stand
+   * beside it. Where it reaches three of them, else one; a granary at a time.
+   */
+  private farGranary(turn: { budget: Budget; tally: number[] }): boolean {
+    const w = this.w;
+    if (w.buildings.some((b) => b.def === 'granary' && b.stage === 'construction')) return false;
+    const named = new Set(stocksView(w).foodAtDoors?.noStore ?? []);
+    const doors = w.buildings.filter((b) => named.has(b.id)).map((b) => doorTile(b));
+    if (doors.length === 0) return false;
+    const near = (n: number) => (x: number, z: number, wd: number, dp: number) =>
+      doors.filter(
+        (d) => Math.abs((d % S) - (x + wd / 2)) + Math.abs(Math.floor(d / S) - (z + dp / 2)) <= GRANARY_NEAR,
+      ).length >= n;
+    for (const n of new Set([Math.min(3, doors.length), 1]))
+      if (this.want('granary', { ...turn, pressing: true, only: near(n) })) return true;
+    return false;
   }
 
   /**

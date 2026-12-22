@@ -32,6 +32,7 @@ import { doorTile } from '../systems/movement/api';
 import { HARVEST_MIN } from '../systems/production/fields';
 import { WORN_CONDITION } from '../systems/production/produce';
 import { dailyRates } from '../systems/production/rates';
+import { fullWords } from './fullDoors';
 import { buildingView, noteView } from './index';
 import { chronicleView, fillText, goodPairs, nameOf, townStock } from './hamlet';
 import { residentDetail } from './residentDetail';
@@ -152,7 +153,7 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
         : `Waiting for ${names}`,
     );
   }
-  if (has(BuildingStatus.outputFull)) out.push('Output is piling up, waiting for a porter');
+  if (has(BuildingStatus.outputFull)) out.push(fullWords(state, b));
   if (method?.kind === 'fell' && b.stage === 'built' && def) {
     const within = `within ${atLevel(b, 'reach', method.range ?? 8)} tiles`;
     const thin = woodsThin(state, b, def);

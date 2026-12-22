@@ -15,7 +15,7 @@ export function goodOutOfSeason(state: WorldState, good: string): boolean {
   return !!table && (table[seasonAt(state.tick).season] ?? 1000) === 0;
 }
 
-/** True in winter, when a farm's fields lie bare (grain is sown in spring and cut when golden). */
+/** True in winter, when nothing is sown or grows in a farm's fields (sheaves a harvest left still stand). */
 export function fieldsBare(state: WorldState): boolean {
   return seasonAt(state.tick).season === 3;
 }

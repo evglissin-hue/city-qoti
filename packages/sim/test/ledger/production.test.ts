@@ -13,9 +13,11 @@ import {
   frostFields,
   HARVEST_MIN,
   HARVEST_STEP,
+  standingGrain,
   tendFields,
   tileHarvest,
 } from '../../src/systems/production/fields';
+import { outOfSeason } from '../../src/systems/levels/season';
 import { createTickCtx } from '../../src/turn';
 import { tickAt } from '../fixtures/seasonsPlace';
 import { soilPermille } from '../../src/systems/production/soil';
@@ -333,6 +335,26 @@ describe('farms', () => {
       tendFields(f.state, ctx, farm, def, 100, wheat);
     }
     expect(f.state.map.crop[tiles[0]!]).toBe(100);
+  });
+
+  it("brings in an unfinished harvest's sheaves through winter, and rests once they are in", () => {
+    const { f, farm } = farmWithFields(12, 1);
+    const def = content.buildingById.get('farmstead')!;
+    const tiles = fieldsOf(f.state, farm, def);
+    for (const i of tiles.slice(0, 2)) f.state.map.crop[i] = CROP_RIPE;
+    expect(standingGrain(f.state)).toBe(2 * tileHarvest(HARVEST_STEP));
+    f.state.tick = tickAt(0, 3, 2, 9);
+    expect(outOfSeason(f.state, farm)).toBe(false);
+    let wheat = 0;
+    ticks(f.state, 2 * TICKS_PER_DAY, () => {
+      wheat += stockOf(farm, 'output', 'grain');
+      farm.rt!.output[good('grain')] = 0;
+    });
+    expect(wheat).toBe(2 * tileHarvest(HARVEST_STEP));
+    expect(standingGrain(f.state)).toBe(0);
+    // Nothing left standing: the farm rests like the others, which is what frees its hands.
+    expect(outOfSeason(f.state, farm)).toBe(true);
+    expect(farm.rt!.status & BuildingStatus.resting).toBeTruthy();
   });
 
   it("ploughs last year's standing sheaves back in at the spring sowing", () => {

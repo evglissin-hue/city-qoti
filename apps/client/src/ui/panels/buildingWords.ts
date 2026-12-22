@@ -159,7 +159,7 @@ const DOING_WORDS: Record<string, (d: BuildingDef) => string> = {
   brickworks: () => 'Fires brick from the clay under it, burning firewood.',
   fishery: () => 'Brings in fish from the water at its door.',
   granary: (d) =>
-    `The food store: keeps up to ${d.storage?.toLocaleString('en-US')} food, which spoils half as fast in here. Homes and shops in reach draw on it.`,
+    `The food store: keeps up to ${d.storage?.toLocaleString('en-US')} food, which spoils half as fast in here. Homes and shops in reach draw on it, and farms and fisheries in reach fill it.`,
   inn: () =>
     'A common room of an evening, with rooms upstairs for guests. It pours Treats from its own cellar, as the tavern does.',
   library: () => 'Quiet seats for ten and a good lamp. Bookish folk like it best, and say so.',

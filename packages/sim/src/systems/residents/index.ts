@@ -93,8 +93,11 @@ export function residentsTick(state: WorldState, ctx: TickCtx): void {
   if (t % HOUR === JOBS_OFFSET) {
     assignJobs(state, ctx);
     // One hand an hour moves to more important work, or FOOD_MOVES while the town is short of
-    // food: in spring a dozen fields stood unworked for a day while lodges and kilns kept their crews.
-    const moves = shortages(state).food ? FOOD_MOVES : 1;
+    // food (in spring a dozen fields stood unworked for a day while lodges and kilns kept their
+    // crews) and in an autumn whose larder could not see one more family to the thaw: a grown
+    // Town's harvest was half over before its hands had walked to it one an hour.
+    const short = shortages(state);
+    const moves = short.food || short.winter ? FOOD_MOVES : 1;
     for (let i = 0; i < moves && rebalanceJobs(state, ctx); i++);
   }
   if (t % HOUR === FRIENDS_OFFSET) hourlyFriendships(state);

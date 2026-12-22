@@ -14,6 +14,11 @@ const SHORT: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/^waiting till 21:00/i, 'Waiting till 21:00'],
   [/^resting: the fields lie ready for spring/i, 'Resting: fields ready for spring'],
   [/^fields lie ready for spring/i, 'Fields ready for spring'],
+  // A store it waits for is the news, not that it waits.
+  [
+    /^output is piling up: (no|every) (.+?)(;|$)/i,
+    (m) => `${m[1]!.toLowerCase() === 'no' ? 'No' : 'Every'} ${m[2]!}`,
+  ],
   [/^output is piling up/i, 'Output piling up'],
   [/^waiting for inputs/i, 'Waiting for supplies'],
 ];

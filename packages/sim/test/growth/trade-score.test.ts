@@ -69,9 +69,9 @@ describe('need', () => {
     const n = townNeeds(s);
     expect(needOf(s, trade('grain-farm'), n)).toEqual({ need: 1000, code: 'cover' });
     expect(needOf(s, trade('dairy'), n).need).toBe(1000);
-    // Makers already making the town's use count it as caught up; the bare shelves still lack
-    // the three flavors Craftsfolk want, so the variety pulls.
-    s.economy.yesterday.produced[g('vegetables')] = s.residents.length;
+    // Makers already making the town's use and the winter's share of it (a third more) count it as caught
+    // up; the bare shelves still lack the three flavors Craftsfolk want, so the variety pulls.
+    s.economy.yesterday.produced[g('vegetables')] = Math.ceil((s.residents.length * 4) / 3);
     expect(needOf(s, trade('grain-farm'), townNeeds(s))).toEqual({ need: VARIETY_NEED, code: 'variety' });
   });
 

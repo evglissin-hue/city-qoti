@@ -11,7 +11,7 @@ import type { OutcomeRow } from './outcomes';
 import { recordRunWith } from './outcomes';
 import { fixtureTown } from './townFixture';
 import type { SceneRow } from './townScenes';
-import { NO_TOWN, TOWN_FEATS, TOWN_PAGES, type TownRecord } from './townRecord';
+import { mealsWords, NO_TOWN, TOWN_FEATS, TOWN_PAGES, type TownRecord } from './townRecord';
 
 /** The Town played on for a year by both lanes. */
 export function playTownYear(days = YEAR_DAYS): TownRecord {
@@ -74,9 +74,25 @@ export function rowMoney(seed: string, r: TownRecord): OutcomeRow {
   );
 }
 
-/** A seed's two Town rows. */
+/**
+ * A Town eats its breakfast: no morning from its claim on which a tenth of the homes went without. The
+ * Village's own line (docs/spec/13-ledger.md, What holds, Hands and food) stops at day 70, so a Town that
+ * starved every spring passed every row there was.
+ */
+export function rowMeals(seed: string, r: TownRecord): OutcomeRow {
+  return row(
+    seed,
+    "The Town's breakfast",
+    r.claimDay > 0 ? mealsWords(r.meals) : 'no Town',
+    'no morning with a tenth of the homes without',
+    r.claimDay > 0 ? r.meals.bad === 0 : null,
+    'the Ledger',
+  );
+}
+
+/** A seed's Town rows. */
 export function townSeedRows(seed: string, r: TownRecord, days: number): OutcomeRow[] {
-  return [rowClaimDay(seed, r, days), rowMoney(seed, r)];
+  return [rowClaimDay(seed, r, days), rowMeals(seed, r), rowMoney(seed, r)];
 }
 
 /** The Town fixture's own year: what a standing Town goes on to do. */
@@ -116,6 +132,7 @@ export function townRows(r: TownRecord): OutcomeRow[] {
       'I4D',
     ),
     at('Guests in a season', `${r.guestsBest} at best`, 'some', r.guestsBest > 0, 'I4E'),
+    rowMeals('town', r),
     rowMoney('town', r),
   ];
 }

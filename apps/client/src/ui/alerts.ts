@@ -136,6 +136,7 @@ export function computeAlerts(
           }`
         : '';
     if (days < FOOD_DAYS_WARN) {
+      const larder = larderLever(m);
       out.push({
         key: 'food-low',
         lens: 'ledger',
@@ -146,8 +147,8 @@ export function computeAlerts(
           (food === 0
             ? 'The larders are empty. Bread, vegetables or fish, quickly please.'
             : `Food for about ${days < 2 ? 'a day' : `${Math.floor(days)} days`} in store.`) +
-          ' Newcomers wait till there is enough to share; a fishery or more Farmland fills the larder.',
-        action: { kind: 'panel', panel: 'balances', page: 'families' },
+          ` Newcomers wait till there is enough to share; ${larder.lever}`,
+        action: larder.action,
       });
     } else if (lever) {
       out.push({
@@ -579,6 +580,32 @@ export function unpaidBreakfasts(m: Mirror): number {
   return n;
 }
 
+/** Food makers standing full at which a hungry town wants porters before another fishery. */
+const FULL_DOORS = 2;
+
+/**
+ * What fills a short larder, and where a click on the line goes. A fishery or more Farmland, unless
+ * food already stands at full doors: a Town that answered the old line put up its fourteenth fishery
+ * beside thirteen nobody could empty. With no granary in the porters' reach that comes first, and the
+ * line opens the door in question.
+ */
+function larderLever(m: Mirror): { lever: string; action: AlertAction } {
+  const at = m.stocks.value?.foodAtDoors;
+  const far = at?.noStore ?? [];
+  const book: AlertAction = { kind: 'panel', panel: 'balances', page: 'families' };
+  if (far.length > 0)
+    return {
+      lever: `food stands at ${far.length === 1 ? 'a full door' : `${far.length} full doors`} with no granary in reach, so build one out there.`,
+      action: { kind: 'building', id: far[0]! },
+    };
+  if (at && at.full >= FULL_DOORS)
+    return {
+      lever: `food stands at ${at.full} full doors, so porters come before another fishery.`,
+      action: book,
+    };
+  return { lever: 'a fishery or more Farmland fills the larder.', action: book };
+}
+
 /**
  * The troubles that belong to one building (P4C draws them as signs over its roof, so the feed no
  * longer carries a line for each), the status bit that names each, and how a town line says it.
@@ -631,6 +658,15 @@ function troubleAlerts(
       title = full?.title ?? full?.text ?? title;
       // While homes wait on good evenings the line points at the gap, not at a building.
       if (full?.action?.kind === 'place') action = full.action;
+    }
+    if (t.kind === 'full') {
+      // Porters take food to a granary and never to a storehouse, so these wait for more than a porter.
+      const noStore = new Set(m.stocks.value?.foodAtDoors?.noStore ?? []);
+      const far = list.filter((b) => noStore.has(b.id));
+      if (far.length > 0) {
+        title += ` ${far.length === 1 ? 'One has' : `${far.length} have`} no granary in reach, and a storehouse keeps no food.`;
+        action = { kind: 'building', id: far[0]!.id };
+      }
     }
     if (t.kind === 'input' && short.size > 0) {
       title = [...short]

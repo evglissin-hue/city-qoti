@@ -211,6 +211,8 @@ interface Census {
   open: number;
   /** Built businesses with nobody at work that are not resting (businessesWaitingHands). */
   handsWaiting: number;
+  /** Those of them that grow or make Food. */
+  foodWaiting: number;
   /** Outlets in town, built or going up (outletCount). */
   outlets: number;
   /** Vacant homes and homes going up (vacantHomes, plus housing under construction). */
@@ -245,6 +247,7 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
     living instanceof Map ? (living.get(id) ?? 0) : (living[id] ?? 0);
   let open = 0;
   let handsWaiting = 0;
+  let foodWaiting = 0;
   let outlets = 0;
   let homesWaiting = 0;
   let foodOpen = 0;
@@ -260,8 +263,12 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
         (b.trade || def?.levels ? jobsOf(b) : (def?.jobs?.count ?? 0)) - rt.workers.length,
       );
       open += o;
-      if (o > 0 && b.trade && rt.workers.length === 0) handsWaiting++;
-      if (o > 0 && growsFood(b)) foodOpen += o;
+      const feeds = o > 0 && growsFood(b);
+      if (feeds) foodOpen += o;
+      if (o > 0 && b.trade && rt.workers.length === 0) {
+        handsWaiting++;
+        if (feeds) foodWaiting++;
+      }
     }
     if (!def) continue;
     if (def.tags?.includes('outlet')) outlets++;
@@ -271,7 +278,7 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
       if (livingIn(b.id) < housing.households) homesWaiting++;
     } else if (b.stage === 'construction') homesWaiting++;
   }
-  return { open, handsWaiting, outlets, homesWaiting, foodOpen };
+  return { open, handsWaiting, foodWaiting, outlets, homesWaiting, foodOpen };
 }
 
 /** True when the building's method grows or makes Food. */
@@ -337,6 +344,8 @@ interface Night {
   homesHeld: number;
   /** HANDS_WAITING or more businesses stand with nobody at work: no new business tonight. */
   handsShort: boolean;
+  /** The same for Farmland, whose hands come first in a hungry town (farmsWait). */
+  farmsWait: boolean;
   /** Food jobs stand open tonight, so homes (the hands) start before more farms. */
   foodOpen: number;
   /** Trades with a business going up, and businesses of each trade in town. */
@@ -457,6 +466,18 @@ export function businessesWaitingHands(state: WorldState): number {
   return n;
 }
 
+/**
+ * Whether new farms wait for hands. Every kind of business does while HANDS_WAITING stand empty; but a
+ * hungry town's hands go to food work first (residents/jobs.ts), so under FARM_FOOD_DAYS in hand only food
+ * places standing empty hold one more back. A Town always has a weaver or a chandler with nobody in: one
+ * went from a hundred folk to two hundred without a single new farm, thirteen lots of its Farmland free,
+ * the bar at ninety and most of its homes without breakfast by winter's end.
+ */
+function farmsWait(state: WorldState, seen: Census, stock: readonly number[]): boolean {
+  if (seen.handsWaiting < HANDS_WAITING) return false;
+  return seen.foodWaiting >= HANDS_WAITING || foodDaysInHand(state, stock) >= FARM_FOOD_DAYS;
+}
+
 function readNight(state: WorldState): Night {
   const defs = defsOf(state);
   const services = servicesOf(state, defs);
@@ -485,6 +506,7 @@ function readNight(state: WorldState): Night {
     homes: 0,
     homesHeld: 0,
     handsShort: seen.handsWaiting >= HANDS_WAITING,
+    farmsWait: farmsWait(state, seen, stock),
     foodOpen: seen.foodOpen,
     goingUp: new Set(),
     counts: new Map(),
@@ -550,7 +572,7 @@ function demandOf(state: WorldState, night: Night): GrowthDemand {
   // While businesses wait for hands, no new one starts (homes bring the hands first).
   if (night.handsShort) shops = 0;
   const crafts = !night.handsShort && pulls(state, night.crafts, night) ? 1 : 0;
-  const farms = !night.handsShort && pulls(state, night.farms, night) ? 1 : 0;
+  const farms = !night.farmsWait && pulls(state, night.farms, night) ? 1 : 0;
   return {
     homes: night.homes,
     shops: Math.max(0, shops - grownSites(state, [Zone.shops])),
@@ -1137,6 +1159,7 @@ export function writeDemand(
     empty: night.empty,
     porters: memoByLot((l) => night.porters(l.frontage)),
     handsShort: night.handsShort,
+    farmsWait: night.farmsWait,
     outlets: night.outlets,
   };
   writeBars(state, ctx, computeBars(state, inputs));

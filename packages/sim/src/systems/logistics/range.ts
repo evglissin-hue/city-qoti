@@ -7,7 +7,7 @@ import { MAP_SIZE } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
 import { doorTile } from '../movement/api';
 import { type Defs, usable } from '../growth/defs';
-import { defOf, isStorehouse } from './stores';
+import { defOf, isStorehouse, takes } from './stores';
 
 export const LOGISTICS_RANGE = 24;
 
@@ -104,6 +104,21 @@ export function adoptStrays(reaches: readonly Reach[], doors: readonly number[])
 export function porterReachable(reaches: readonly Reach[], _tile: number): boolean {
   for (const r of reaches) if (staffed(r)) return true;
   return false;
+}
+
+/**
+ * True when porters could carry the good from this door to a store that keeps it: one storehouse's
+ * range holds both the door (or adopts it) and such a store. Food is the good that asks: a Storehouse
+ * keeps none, so a fishery beside one, its porters idle, stands full until a Granary or the Great Barn
+ * is in range too (a Town's thirteen fisheries on the far bank fed nobody). Whether that store has
+ * room, or those porters the time, is another question.
+ */
+export function storeInRange(reaches: readonly Reach[], door: number, good: number): boolean {
+  const keepers = reaches.filter((s) => takes(defOf(s.b), good));
+  const serves = (r: Reach): boolean => keepers.some((s) => within(r, s.door));
+  if (porterServed(reaches, door)) return reaches.some((r) => within(r, door) && serves(r));
+  const adopts = nearestStaffed(reaches, door);
+  return !!adopts && serves(adopts);
 }
 
 /** Map tiles a side of the buckets a reach index sorts storehouses into. */

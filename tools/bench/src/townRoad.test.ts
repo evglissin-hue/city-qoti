@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FLOWS, NO_TOWN } from './townRecord';
+import { NO_FLOWS, NO_MEALS, NO_TOWN } from './townRecord';
 import { formatRoad, goalsOn, lastGoal, settlersColumn, townWords, type RoadRow } from './townRoad';
 
 const day = (d: number, residents: number, patterns: number) => ({
@@ -59,12 +59,15 @@ describe('the road to the Town', () => {
       residents: 200,
       owed: 3000,
       flows: { ...NO_FLOWS, contracts: 4200, coal: 900 },
+      meals: { homes: 1000, hungry: 12, bad: 1, worstDay: 97, worst: 14 },
     };
     expect(townWords(row({ town }))).toBe(
       'trials d61 failed (12 stolen), d67 passed; Merchants d80 (2 at best); contracts 3 kept, 1 missed; ' +
-        'no engine; guests 0 in the best season; pages none; feats none; 200 folk owe 15.0 each; ' +
-        'contracts +42; coal -9',
+        'no engine; guests 0 in the best season; pages none; feats none; ' +
+        '98.8% of breakfasts eaten, 1 bad morning (worst day 97, 14% of homes without); ' +
+        '200 folk owe 15.0 each; contracts +42; coal -9',
     );
+    expect(townWords(row({ town: { ...town, meals: NO_MEALS } }))).toContain('no breakfast read');
     const text = formatRoad([row({ town, decisions: 140 })]);
     expect(text).toContain('140 commands');
   });
