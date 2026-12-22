@@ -128,13 +128,14 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
           : 'Empty for now: new families walk in from the valley gate every two hours between 8:00 and 16:00',
     );
   }
-  // Playtest round five: two plots and no pattern; say what the Kitchen Garden still wants.
+  // Playtest round five: two plots and no pattern; say what the Kitchen Garden still wants. The card's
+  // chip shows a status up to its first semicolon or ", and", so the news comes before it.
   if (b.stage === 'built') {
     const missing = kitchenGardenMissing(state, b);
     if (missing === 'fence') {
-      out.push('Plots at the door: a bit of fence or hedge along them would make a Kitchen Garden');
+      out.push('Nearly a Kitchen Garden; a bit of fence or hedge along the plots would do it');
     } else if (missing === 'plot') {
-      out.push('A plot at the door: a second, and a bit of fence or hedge, would make a Kitchen Garden');
+      out.push('Nearly a Kitchen Garden; a second plot at the door, and a bit of fence or hedge, would do it');
     }
   }
   if (has(BuildingStatus.noWorkers)) out.push('Nobody works here yet');
