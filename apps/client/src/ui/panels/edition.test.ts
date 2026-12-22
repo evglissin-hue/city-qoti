@@ -194,6 +194,7 @@ describe('settings', () => {
       editionInFeed: false,
       teaBreak: true,
       shareFrameTimes: true,
+      inkLines: 1,
     });
     localStorage.setItem('qoti.settings.v1', JSON.stringify({ editionInFeed: 'yes' }));
     expect(loadSettings().editionInFeed).toBe(false);
