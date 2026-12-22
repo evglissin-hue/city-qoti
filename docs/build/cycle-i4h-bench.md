@@ -115,8 +115,38 @@ Every run passes, and no lane alone raises a Craftsfolk household.
 
 ### What the runs say, for I4X
 
-- **The Town is reached late or not at all.** Willow claims it about day 60 to 65 and rowan about day 90; hazel, oak, birch and ash had not in 145 days, holding 4 to 25 of the 40 Craftsfolk residents. What holds their Settlers back is "a little more put by" and "good evenings out", and the count swings with the seasons (rowan's residents read 24, 0 and 48 at three looks ten days apart), so a town that meets the goal one week misses it the next.
-- **A Town does not pay its way.** On every seed upkeep runs ahead of taxes at Town size, a third or more of the debt is interest added to the loan, and most Towns end at or near the credit line. Given 6,000 coins from outside, willow and rowan have 500 and 900 of them left 40 days later.
+- **The Town is reached late or not at all, and the goal that holds it is Craftsfolk.** On the whole wave (`npm run road`, 120 days, tuned): rowan claims it on day 41 and willow on day 66; hazel, oak, birch and ash never do. No newcomer pair does. Every other goal comes in by itself: residents by day 90, a pattern or two late, and `wares` last where it is open.
+
+  | Town Charter, goals open | day 60 | day 90 | day 120 | best Craftsfolk residents |
+  |---|---|---|---|---|
+  | willow | patterns 7/8 | claimed 66 | | 41 on day 65 |
+  | hazel | craftsfolk 5/40 | craftsfolk 12/40 | craftsfolk 6/40, wares 1/2 | 22 on day 41 |
+  | oak | residents 109/120, craftsfolk 4/40, patterns 7/8 | craftsfolk 12/40, patterns 7/8 | craftsfolk 6/40, wares 1/2 | 29 on day 115 |
+  | birch | residents 84/120, craftsfolk 5/40, watch 0/6 | residents 107/120, craftsfolk 8/40, watch 0/6 | craftsfolk 20/40 | 25 on day 118 |
+  | rowan | claimed 41 | | | 50 on day 40 |
+  | ash | craftsfolk 9/40 | craftsfolk 1/40 | craftsfolk 3/40 | 14 on day 112 |
+  | willow/newcomer | craftsfolk 2/40, patterns 7/8, pages 1/2 | craftsfolk 0/40, patterns, food, wares, pages | craftsfolk 3/40, food, wares, pages | 11 on day 49 |
+  | hazel/newcomer | residents 97/120, craftsfolk 6/40, wares, watch, pages | residents 105/120, craftsfolk 0/40, wares, watch | craftsfolk 0/40, wares 1/2 | 10 on day 72 |
+  | oak/newcomer | residents 55/120, craftsfolk 0/40, patterns, wares, watch | residents 78/120, craftsfolk 3/40, patterns, watch | craftsfolk 3/40, patterns 7/8, wares 1/2 | 4 on day 118 |
+  | birch/newcomer | residents 68/120, craftsfolk 8/40, wares, watch, pages | residents 100/120, craftsfolk 0/40, wares, watch, pages | craftsfolk 0/40, food, wares, pages | 16 on day 51 |
+  | rowan/newcomer | craftsfolk 2/40, wares 1/2 | craftsfolk 6/40, wares 1/2 | craftsfolk 5/40, wares 1/2 | 13 on day 95 |
+  | ash/newcomer | residents 78/120, craftsfolk 29/40, watch 0/6 | residents 85/120, craftsfolk 26/40, watch 0/6 | residents 90/120, craftsfolk 10/40, watch 0/6 | 33 on day 94 |
+
+- **The count falls as well as rises.** Craftsfolk households drop back a tier all the time, up to six in a season, so a town at 20 is a town at 6 two weeks later. What keeps the rest Settlers is not one thing:
+  - *Tuned towns*: savings, alone or with evenings, hold most of them from spring to autumn (hazel on day 90: 24 savings alone, 4 evenings alone, 16 both, 15 something else). Evenings alone matter on willow and little elsewhere.
+  - *Winter fuel*: from the second winter on (the third on hazel) nearly every Settlers household lacks "fuel" for part of the winter, 100 to 340 household days a season, and none in any other season. It stops the move up for a quarter of the year.
+  - *A herbalist nearby* holds 20 to 95 household days a season on every seed: the reach is short for a town of this size.
+  - *Newcomers* never get past the kinds: `wares` and `food` (and `treats`) hold 100 to 340 household days in every season, savings and evenings hardly any.
+  - A flat over a shop can never be a townhouse, so its household is held back for good: 18 to 36 household days a season, three to six homes a town.
+- **A Town does not pay its way.** Seen in a claimed Town's own books (coins a season of six days):
+
+  | | taxes | upkeep | sales less wages | trade, net | grants and commissions | interest |
+  |---|---|---|---|---|---|---|
+  | willow, days 67 to 120 (nine seasons) | 277 to 344 | 340 to 399 | -219 to +172 | -261 to +199 | 0 to 200 | 1 to 120 |
+  | rowan, days 43 to 120 (thirteen seasons) | 279 to 395 | 313 to 420 | -187 to +198 | -98 to +179 | 0 to 290 | 1 to 90 |
+
+  Taxes fall short of upkeep every season, by 48 to 69 coins on willow and 7 to 34 on rowan (once 25 over). Sales and wages, two far larger sums, nearly cancel and decide the rest: a season is good when sales run past wages. Upkeep by building, before the pressure dial, on willow's day 120 (about 95 coins a day): farmsteads 27, storehouses 16, herbalists 12, workshops 9, corner shops 6; the steam mill and the windmill add 5. On rowan (about 100): storehouses 20, farmsteads 15, herbalists 14, fisheries 13, workshops 12. So the upkeep is the Village's buildings, not the Town's, and a lever that leaves the Village alone has to sit on the income side or on the dial at Town rank.
+- **A maker living on bought goods rests a day at a time.** The carrier brings a maker its raw good only once it cannot run a cycle (`addMakerWant`), so one that burns its last just after the cart waits a day and a porter's walk. The Town's brickworks does so with its firewood, and the audit's Town run flags it once (`business-short`, 24 hours). It mends itself, the rule is the Village's, and the check is right about what it saw, so neither was touched.
 - **No Merchants household was seen in any run.** Every Craftsfolk home that could move up lacks Wares of three kinds, most lack a clinic and a school in reach, and a watched street by the door.
 - **The Steam Engine can take two or three years to learn.** It asks for twenty bricks fired since the seal, but `shortages` (`systems/residents/jobs.ts`) counts bricks as short only under twenty in store, and in a Town short of hands little but a short good gets one. Rowan sealed on day 118 had fired 12 by day 140 and 18 some 35 days later, with 22 bricks in store and both brickworks empty, and learned it about day 186. A line there would mend it: bricks are short while the Steam Engine is next and its count is not in.
 - **Hands are the Town's limit.** 65 to 90 jobs stand open, and with the ruling that labor needs no lever there is nothing a Ledger can do but house more folk. Homes come slower than they could, since each needs timber and the cart brings 20 a day at most.
