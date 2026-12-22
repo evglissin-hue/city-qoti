@@ -405,6 +405,7 @@ export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from '.
 export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
 // The threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
+export { TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/trial';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
@@ -477,3 +478,9 @@ export { recordThread } from './systems/threads/api';
 export { threadView } from './view/threads';
 export { townBookView } from './view/townBook';
 export { findSkatingSpots, skatingSpots } from './systems/seasons/place';
+// Guests at the inn, for the bench and the interface (docs/build/i4-wave-notes.md, Rulings 37 to 39).
+export { bandTonight, performanceAt, showTonight } from './systems/tourism/api';
+export { arrivalsToday } from './systems/tourism/arrivals';
+export { guestsAt, guestsOpen, innsStanding, roomsStanding } from './systems/tourism/inns';
+export { planGuests } from './systems/tourism/plan';
+export { GUEST_ID_BASE, GUEST_ID_SPAN, guestsEditionLine, tourismView } from './view/tourism';

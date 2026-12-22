@@ -4,7 +4,8 @@
 // something wins. The festival evening; C5D: the bell (indoors), Watch duty and turn-out;
 // Skating and staying in during storms. The bell beats the festival. The lamplighter's round
 // (`supplies/lamplighter.ts`, priority 60: above the festival, below the storm); it returns at once for
-// anyone not on `supplies.lamplighters`, since every override costs every resident a call.
+// anyone not on `supplies.lamplighters`, since every override costs every resident a call. The
+// County muster (`trials/muster.ts`, priority 45) returns at once for anyone not in the Watch.
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { lamplighterRound } from '../supplies/lamplighter';
 import {
@@ -18,6 +19,7 @@ import {
 import { FESTIVAL_PRIORITY, festivalGuest } from '../festivals/override';
 import { GATHERING_PRIORITY, gatheringGuest } from '../gatherings/override';
 import { skating } from '../seasons/river';
+import { MUSTER_PRIORITY, watchMuster } from '../trials/muster';
 import { bellIndoors, watchDuty, watchTurnOut } from '../watch/overrides';
 import { rainIndoors, stormIndoors } from '../weather/effects';
 
@@ -37,6 +39,7 @@ export const scheduleOverrides: readonly ScheduleOverride[] = [
   { id: 'festival', priority: FESTIVAL_PRIORITY, pick: festivalGuest },
   { id: 'gathering', priority: GATHERING_PRIORITY, pick: gatheringGuest },
   { id: 'lamplighter', priority: 60, pick: lamplighterRound },
+  { id: 'muster', priority: MUSTER_PRIORITY, pick: watchMuster },
   { id: 'project', priority: PROJECT_PRIORITY, pick: volunteerAtSite },
   { id: 'rain', priority: 15, pick: rainIndoors },
   { id: 'skating', priority: 20, pick: skating },

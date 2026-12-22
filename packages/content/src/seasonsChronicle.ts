@@ -8,6 +8,7 @@ import type { ChronicleTemplate } from './types';
 //   circus           {place}
 //   trial-passed     {trial} {charter}
 //   trial-failed     {trial}
+// The Town's trial is a raid, so it brings its own lines for those two kinds (`raidTrial`, below).
 
 export const coldSnap: ChronicleTemplate = {
   kind: 'cold-snap',
@@ -78,3 +79,56 @@ export const trialPassed: ChronicleTemplate = {
   ],
   notable: true,
 };
+
+/**
+ * The Town's trial in words (docs/build/i4-wave-notes.md, Rulings 10 and 11): a bandit raid at dusk,
+ * or on the Peaceful dial a muster of the Watch before the County's inspector. The winter's lines
+ * above talk of hearths and larders, so the raid brings its own. The Chronicle lines are written
+ * under the `trial-passed` and `trial-failed` kinds (the storybook and the gazette read those) and
+ * take {trial}, {charter} and {town}; the letters take {trial}, {charter} and {when} ("next season",
+ * "this season"). The letters that announce a raid say plainly what holds a door (Ruling 49), as the
+ * trial's blurb does.
+ */
+export const raidTrial = {
+  letters: {
+    /** The trial is set: a raid is coming. */
+    announced:
+      '{trial}: a bandit gang will come at dusk on day 5 of {when}. Turn them away and the Charter is sealed. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit. The County will be watching from behind a hedge.',
+    /** The trial is set on the Peaceful dial: a muster. */
+    announcedMuster:
+      "{trial}: the County's inspector will take the Watch's muster outside the Town Hall at dusk on day 5 of {when}. Have them stand up straight and the Charter is sealed.",
+    /** A failed trial comes round again. */
+    returns:
+      'The County Clerk writes: the gang is expected back at dusk on day 5 of {when}. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit. The same hedge has been booked.',
+    /** A failed trial comes round again on the Peaceful dial. */
+    returnsMuster:
+      "The County Clerk writes: the inspector will take the Watch's muster outside the Town Hall at dusk on day 5 of {when}. He asks that nobody wave.",
+    /** The season went by with no raid and no muster: nothing to judge. */
+    postponed:
+      'The County Clerk writes: no gang came and no muster was called, so there was nothing to judge. {trial} will be held on day 5 of {when} instead.',
+    /** The morning of the muster. */
+    musterToday:
+      "The County's inspector arrives this evening. The Watch musters outside the Town Hall at dusk, and somebody should find him a chair.",
+    /** Weathered, when the seal opens no era (the era's own letter is the County's otherwise). */
+    sealed: 'The County Clerk writes: {trial} is weathered, and the {charter} Charter is sealed.',
+    failed:
+      'The County Clerk writes: the gang had the better of it this time. The Charter keeps and nothing else is owed. They will be back next season, and so will I.',
+  },
+  /** The raid was repelled. */
+  passed: [
+    'The gang came for {town} at dusk and left with less than it brought. {trial} is weathered, the County has sealed the {charter} Charter, and the Watch has not paid for a drink since.',
+    '{trial}: weathered. The bandits found every door looked after and went home to think about it. The {charter} Charter has its seal.',
+    'The County watched from behind a hedge while {town} saw off a bandit gang. The {charter} Charter is sealed, and the hedge has been thanked.',
+  ],
+  /** The muster was taken. */
+  mustered: [
+    "The Watch stood in a row outside the Town Hall at dusk while the County's inspector counted them twice. {trial} is weathered and the {charter} Charter is sealed. Nobody dropped a lantern.",
+    'A muster at dusk: boots polished, lanterns trimmed, one inspector with a pencil. He found nothing to write down, so {trial} is weathered and the {charter} Charter has its seal.',
+  ],
+  /** The gang got away with it. */
+  failed: [
+    "{trial} went the gang's way this time. They left with more of {town} than they should have, and they will be back next season to try it again. So will the Watch.",
+    'Not this time. The gang had the better of the evening and {trial} is not weathered. Nothing else is lost: the Charter keeps, and they come back next season.',
+    'The bandits won the evening, which they will enjoy until next season. {town} keeps its rank and its Charter, and has begun counting lanterns.',
+  ],
+} as const;

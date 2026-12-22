@@ -9,8 +9,16 @@ export const townTrial: TrialDef = {
   kind: 'raid',
   name: "The Town's Trial",
   blurb:
-    'A bandit gang will come on day 5 of next season. Turn them away and the Charter is sealed; the County will be watching from behind a hedge.',
+    "A bandit gang comes at dusk on day 5 of the trial's season. Turn them away and the Charter is sealed. A door holds with a Watch member posted at it, a watchtower beside it and the lanterns lit.",
 };
+
+/**
+ * The County's letter when the next Charter goes up on the board, the morning after the one before
+ * it is sealed ({rank} is the rank it leads to).
+ */
+export const charterPosted: readonly string[] = [
+  'A letter from the County Clerk: "With your Charter sealed, I have pinned the next one to the board at the Town Hall. It is for the rank of {rank}, and it is longer."',
+];
 
 export const villageCharter: CharterDef = {
   id: 'village',
