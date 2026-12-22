@@ -483,7 +483,7 @@ function findRelay(
       if (!within(other, need.dest.door)) continue;
       const dest = relayStore(spots, other, g, need.want);
       if (!dest) continue;
-      const src = relaySource(spots, reach, need, dest, g, from, null);
+      const src = relaySource(spots, reach, need, dest, g, from, null, need.boiler ? reaches : null);
       if (src) return { need, src, dest, good: g };
     }
   }
@@ -524,7 +524,9 @@ function relayStore(spots: readonly Spot[], other: Reach, g: number, want: numbe
 /**
  * The source in range nearest the porter for a relay to `dest`. With `dist` (a relay of more than one
  * hop), a storehouse no farther from the need in hops than the destination is never a source, so
- * goods only ever move nearer the need.
+ * goods only ever move nearer the need. With `servers` (a boiler's coal, relayed ahead of other work),
+ * nor is a storehouse whose own porters reach the need: they carry it there, where a relay took it from
+ * one store by the engine to the next and back all day.
  */
 function relaySource(
   spots: readonly Spot[],
@@ -534,6 +536,7 @@ function relaySource(
   g: number,
   from: number,
   dist: ReadonlyMap<Building, number> | null,
+  servers: readonly Reach[] | null = null,
 ): Spot | null {
   let src: Spot | null = null;
   let bestD = Infinity;
@@ -541,6 +544,7 @@ function relaySource(
   for (const s of spots) {
     if (s === dest || s === need.dest || sourceAvail(s.b, s.def, g) <= 0 || !within(reach, s.door)) continue;
     if (dist && (dist.get(s.b) ?? Infinity) <= cap) continue;
+    if (servers?.some((r) => r.b === s.b && staffed(r) && within(r, need.dest.door))) continue;
     const d = tileDistance(from, s.door);
     if (d < bestD) {
       bestD = d;

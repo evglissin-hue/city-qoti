@@ -110,4 +110,33 @@ describe("a boiler's coal", () => {
     expect([inRange(a, near), inRange(near, engine), inRange(a, engine)]).toEqual([true, true, false]);
     expect(firstHaul(state, a)).toMatchObject({ good: COAL, from: a.id, to: near.id });
   });
+
+  it('is never passed between two storehouses that both reach the engine', () => {
+    const { state, f, engine } = steamFixture();
+    onlyTheEngine(state, engine);
+    engine.rt!.input[COAL] = 0;
+    for (const b of state.buildings) b.rt?.store.fill(0);
+    // The carrier brings no more: what there is must do.
+    state.economy.treasury = 0;
+    const busy = findById(state.buildings, f.b.storehouses[0])!;
+    const [near, nearer] = [raise(state, 'storehouse', 50, 37), raise(state, 'storehouse', 52, 42)];
+    nearer.rt!.store[COAL] = 2;
+    const porters = state.residents.filter((r) => r.stage === 'adult' && !r.jobId).slice(0, 3);
+    [busy, near, nearer].forEach((store, k) => {
+      store.rt!.paused = false;
+      hire(state, porters[k]!, store);
+    });
+    toWork(
+      state,
+      porters.map((r) => r.id),
+    );
+    const coal = new Map<number, PorterJob>();
+    ticks(state, 6 * TICKS_PER_HOUR, (s) => {
+      s.economy.treasury = 0;
+      for (const j of s.logistics.jobs) if (j.good === COAL) coal.set(j.id, j);
+    });
+    expect(coal.size).toBeGreaterThan(0);
+    expect([...coal.values()].filter((j) => j.to !== engine.id)).toEqual([]);
+    expect(nearer.rt!.store[COAL]).toBe(0);
+  });
 });
