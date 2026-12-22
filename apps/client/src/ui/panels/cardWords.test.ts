@@ -1,7 +1,7 @@
 // The words the cards put back: a batch's time to go, a plain rest's reason, the thread's ends.
 import { describe, expect, it } from 'vitest';
 import { batchLeft, restReason } from './BuildingInspector';
-import { chipTone } from './cardWords';
+import { chipTone, chipWords } from './cardWords';
 import { threadEnds } from './Thread';
 
 describe('the words back on the cards', () => {
@@ -23,6 +23,16 @@ describe('the words back on the cards', () => {
     expect(restReason('Resting: no fruit this season', rt, 2)).toBe('Resting: no fruit this season');
     expect(chipTone('Shut for the night', false)).toBe('quiet');
     expect(chipTone('Hands out on errands', false)).toBe('quiet');
+  });
+
+  it('puts the store a full workplace waits for on its chip', () => {
+    expect(chipWords('Output is piling up, waiting for a porter')).toBe('Output piling up');
+    expect(chipWords('Output is piling up: no granary in reach; a storehouse keeps no food')).toBe(
+      'No granary in reach',
+    );
+    expect(chipWords('Output is piling up: every granary in reach is full')).toBe(
+      'Every granary in reach is full',
+    );
   });
 
   it("names the thread's ends from the subject's place in it", () => {

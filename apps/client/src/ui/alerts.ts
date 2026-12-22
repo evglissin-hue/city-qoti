@@ -50,6 +50,15 @@ export type AlertAction =
 export interface AlertContext {
   seat: number;
   lettersRead?: ReadonlySet<string>;
+  /** A solo valley: no line names a partner. */
+  solo?: boolean;
+}
+
+/** The feed's line once every Charter goal is met: to the pair, or in a solo valley to the one founder. */
+export function charterReadyLine(solo: boolean): string {
+  return solo
+    ? 'Every goal on the Charter is met. Claim it when you like.'
+    : 'Every goal on the Charter is met. Claim it, ideally together.';
 }
 
 export interface Alert {
@@ -120,12 +129,14 @@ export function computeAlerts(
     const lever =
       foodJobs > 0 && days < FOOD_HANDS_DAYS
         ? ` ${foodJobs === 1 ? 'A food job stands' : `${foodJobs} food jobs stand`} open: ${
-            homesWaitOnEvenings(m)
+            emptyHomesWait(m) ??
+            (homesWaitOnEvenings(m)
               ? "newcomers want somewhere to go of an evening, and the Hearth's places bring them."
-              : 'more Homes bring the hands.'
+              : 'more Homes bring the hands.')
           }`
         : '';
     if (days < FOOD_DAYS_WARN) {
+      const larder = larderLever(m);
       out.push({
         key: 'food-low',
         lens: 'ledger',
@@ -136,8 +147,8 @@ export function computeAlerts(
           (food === 0
             ? 'The larders are empty. Bread, vegetables or fish, quickly please.'
             : `Food for about ${days < 2 ? 'a day' : `${Math.floor(days)} days`} in store.`) +
-          ' Newcomers wait till there is enough to share; a fishery or more Farmland fills the larder.',
-        action: { kind: 'panel', panel: 'balances', page: 'families' },
+          ` Newcomers wait till there is enough to share; ${larder.lever}`,
+        action: larder.action,
       });
     } else if (lever) {
       out.push({
@@ -496,7 +507,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
         key: `charter-ready-${c.charter}`,
         tone: 'news',
         icon: 'charter',
-        text: 'Every goal on the Charter is met. Claim it, ideally together.',
+        text: charterReadyLine(!!who.solo),
         action: { kind: 'panel', panel: 'charter' },
       }),
     );
@@ -569,6 +580,32 @@ export function unpaidBreakfasts(m: Mirror): number {
   return n;
 }
 
+/** Food makers standing full at which a hungry town wants porters before another fishery. */
+const FULL_DOORS = 2;
+
+/**
+ * What fills a short larder, and where a click on the line goes. A fishery or more Farmland, unless
+ * food already stands at full doors: a Town that answered the old line put up its fourteenth fishery
+ * beside thirteen nobody could empty. With no granary in the porters' reach that comes first, and the
+ * line opens the door in question.
+ */
+function larderLever(m: Mirror): { lever: string; action: AlertAction } {
+  const at = m.stocks.value?.foodAtDoors;
+  const far = at?.noStore ?? [];
+  const book: AlertAction = { kind: 'panel', panel: 'balances', page: 'families' };
+  if (far.length > 0)
+    return {
+      lever: `food stands at ${far.length === 1 ? 'a full door' : `${far.length} full doors`} with no granary in reach, so build one out there.`,
+      action: { kind: 'building', id: far[0]! },
+    };
+  if (at && at.full >= FULL_DOORS)
+    return {
+      lever: `food stands at ${at.full} full doors, so porters come before another fishery.`,
+      action: book,
+    };
+  return { lever: 'a fishery or more Farmland fills the larder.', action: book };
+}
+
 /**
  * The troubles that belong to one building (P4C draws them as signs over its roof, so the feed no
  * longer carries a line for each), the status bit that names each, and how a town line says it.
@@ -621,6 +658,15 @@ function troubleAlerts(
       title = full?.title ?? full?.text ?? title;
       // While homes wait on good evenings the line points at the gap, not at a building.
       if (full?.action?.kind === 'place') action = full.action;
+    }
+    if (t.kind === 'full') {
+      // Porters take food to a granary and never to a storehouse, so these wait for more than a porter.
+      const noStore = new Set(m.stocks.value?.foodAtDoors?.noStore ?? []);
+      const far = list.filter((b) => noStore.has(b.id));
+      if (far.length > 0) {
+        title += ` ${far.length === 1 ? 'One has' : `${far.length} have`} no granary in reach, and a storehouse keeps no food.`;
+        action = { kind: 'building', id: far[0]!.id };
+      }
     }
     if (t.kind === 'input' && short.size > 0) {
       title = [...short]
@@ -785,17 +831,14 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
   });
   // "nobody works here yet. 0 jobs are open" read as a contradiction.
   const open = hands.openJobs === 1 ? '1 job is open' : `${hands.openJobs} jobs are open`;
-  // While homes wait on good evenings, more Homes would not help: newcomers want somewhere to go.
+  // While homes stand empty, or wait on good evenings, more Homes would not help.
   const quiet = homesWaitOnEvenings(m);
-  const remedy = quiet
-    ? "Newcomers want somewhere to go of an evening first; the Hearth's places bring them."
-    : 'more Homes bring more folk.';
-  const jobs =
-    hands.openJobs > 0
-      ? `${open}; ${quiet ? lowerFirst(remedy) : remedy}`
-      : quiet
-        ? remedy
-        : 'More Homes bring more folk.';
+  const remedy =
+    emptyHomesWait(m) ??
+    (quiet
+      ? "newcomers want somewhere to go of an evening first; the Hearth's places bring them."
+      : 'more Homes bring more folk.');
+  const jobs = hands.openJobs > 0 ? `${open}; ${remedy}` : upperFirst(remedy);
   const text =
     names.length === 1
       ? `${names[0]}: nobody works here yet. ${jobs}`
@@ -805,7 +848,7 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
   const title =
     names.length === 1
       ? undefined
-      : `Nobody works at ${list(rest > 0 ? [...shown, `${rest} more`] : shown)} yet. ${hands.openJobs > 0 ? `${open} in town; ${quiet ? lowerFirst(remedy) : remedy}` : quiet ? remedy : 'More Homes bring more folk.'}`;
+      : `Nobody works at ${list(rest > 0 ? [...shown, `${rest} more`] : shown)} yet. ${hands.openJobs > 0 ? `${open} in town; ${remedy}` : upperFirst(remedy)}`;
   // The open nowhere-to-go gap says where folk stay in; the line points at it.
   const gap = quiet ? m.gaps.value?.open.find((g) => g.kind === 'nowhereToGo') : undefined;
   return {
@@ -828,8 +871,22 @@ export function homesWaitOnEvenings(m: Mirror): boolean {
   return last?.code === 'quietEvenings';
 }
 
-function lowerFirst(s: string): string {
-  return s.charAt(0).toLowerCase() + s.slice(1);
+/** What families wait for while homes stand empty, by the Homes bar's `emptyHomes` reason. */
+const EMPTY_WAIT: Record<string, string> = {
+  food: 'homes stand empty till there is food enough to share.',
+  larder: 'homes stand empty till the larder could see one more to the thaw.',
+  pull: 'homes stand empty till the valley is more inviting.',
+};
+
+/** Why more Homes would bring nobody while some stand empty, as the end of a sentence, or null. */
+export function emptyHomesWait(m: Pick<Mirror, 'demand'>): string | null {
+  const homes = m.demand.value?.bars.find((b) => b.kind === 'homes');
+  const empty = homes?.reasons.find((r) => r.code === 'emptyHomes');
+  return empty ? (EMPTY_WAIT[empty.want ?? ''] ?? null) : null;
+}
+
+export function upperFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** The icon of each demand bar's zone. */

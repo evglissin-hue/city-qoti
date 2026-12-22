@@ -2,6 +2,7 @@
 // with the Village's specialized buildings, a business of each trade (in place of the I2
 // chains), the services and a cart shed, run for a day at 1x against the hamlet's 0.5 ms tick
 // budget, plus the services, tiers and patterns passes on their own.
+import { held } from './budget';
 import { content } from '@qoti/content';
 import {
   applyTurn,
@@ -15,6 +16,7 @@ import { villageFixture } from '../../../packages/sim/test/fixtures/village';
 import { updateServices } from '../../../packages/sim/src/systems/services';
 import { updateTiers } from '../../../packages/sim/src/systems/tiers';
 import { runPatterns } from '../../../packages/sim/src/systems/hearth/patterns/engine';
+import { townFixture } from '../../../packages/sim/test/hearth/townScenes';
 
 export const VILLAGE_TICK_BUDGET_MS = 0.5;
 /** Hourly and daily passes (tune). */
@@ -71,7 +73,8 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
   run(state, 400);
   const ms = time(() => run(state, TICKS_PER_DAY));
   const perTick = ms / TICKS_PER_DAY;
-  if (perTick > VILLAGE_TICK_BUDGET_MS) failures.push(`village tick ${perTick.toFixed(4)} ms`);
+  const tickHeld = held('village, a tick', perTick, VILLAGE_TICK_BUDGET_MS);
+  if (!tickHeld.pass) failures.push(`village tick ${perTick.toFixed(4)} ms${tickHeld.at}`);
   // Each pass warmed once, then the best of five against its budget: a single timing swung from
   // 1.1 to 3.2 ms on one machine between runs (a collection mid-pass), and a host 1.6 to 1.9 times
   // slower swings further; a real regression still fails, since even the best run is then slow.
@@ -84,16 +87,25 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
   const services = best(() => updateServices(state));
   const tiers = best(() => updateTiers(state, ctx));
   const patterns = best(() => runPatterns(state, ctx));
-  for (const [name, v] of [
-    ['services', services],
-    ['tiers', tiers],
-    ['patterns', patterns],
-  ] as const)
-    if (v > VILLAGE_PASS_BUDGET_MS) failures.push(`village ${name} pass ${v.toFixed(2)} ms`);
+  // The same village made a Town with the Town's seven pages laid out beside it: the pass with every
+  // Town detector looking, and finding.
+  const town = townFixture();
+  const townCtx = createTickCtx(town);
+  const townPatterns = best(() => runPatterns(town, townCtx));
+  const passes = (
+    [
+      ['services', services],
+      ['tiers', tiers],
+      ['patterns', patterns],
+      ['patterns as a Town', townPatterns],
+    ] as const
+  ).map(([name, v]) => ({ name, v, held: held(`village ${name} pass`, v, VILLAGE_PASS_BUDGET_MS) }));
+  for (const p of passes)
+    if (!p.held.pass) failures.push(`village ${p.name} pass ${p.v.toFixed(2)} ms${p.held.at}`);
   lines.push(
     `village         ${state.residents.length} residents, ${state.buildings.length} buildings, ${state.carts.length} cart: ` +
-      `${perTick.toFixed(4)} ms/tick (budget ${VILLAGE_TICK_BUDGET_MS} ms)  ${perTick <= VILLAGE_TICK_BUDGET_MS ? 'ok' : 'OVER BUDGET'}`,
-    `village passes  services ${services.toFixed(2)} ms, tiers ${tiers.toFixed(2)} ms, patterns ${patterns.toFixed(2)} ms ` +
+      `${perTick.toFixed(4)} ms/tick (budget ${VILLAGE_TICK_BUDGET_MS} ms)  ${tickHeld.verdict}`,
+    `village passes  ${passes.map((p) => `${p.name} ${p.v.toFixed(2)} ms${p.held.at}`).join(', ')} ` +
       `(best of five, budget ${VILLAGE_PASS_BUDGET_MS} ms each)`,
   );
   return {
@@ -106,6 +118,7 @@ export function villageBench(): { lines: string[]; failures: string[]; report: R
       services,
       tiers,
       patterns,
+      townPatterns,
       placed: placed.length,
     },
   };

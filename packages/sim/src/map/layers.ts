@@ -26,6 +26,8 @@ export const LAYER_NAMES: readonly LayerName[] = [
   'lot',
   'traffic',
   'wear',
+  // Save version 14: appended, so every older layer keeps its place in the hash.
+  'district',
 ];
 
 /**
@@ -111,6 +113,7 @@ export function createLayers(size = MAP_SIZE): MapLayers {
     lot: new Int32Array(n),
     traffic: new Uint8Array(n),
     wear: new Uint8Array(n),
+    district: new Uint8Array(n),
     footfallDay: new Uint16Array(n),
     footfallEve: new Uint16Array(n),
   };

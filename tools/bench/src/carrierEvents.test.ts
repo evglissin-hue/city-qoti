@@ -166,8 +166,11 @@ const EXPECT = {
     kinds:
       '[["balances.updated",4],["budget.updated",4],["notify",4],["town.updated",4],["trade.updated",4]]',
     // The neighbors buy the nine masters' goods now (content neighbors.ts), so the trade view's
-    // prices carry them; the same 20 events of the same kinds (was 084126526773b5a0).
-    sha: 'aa2f6e768edd6a84',
+    // prices carry them; the same 20 events of the same kinds (was 084126526773b5a0). Then save
+    // version 14: the budget lists the new `forfeits` line, and this valley is a City, so Port
+    // Amberly trades and the Town's glass and tea are listed in Balances (moving Materials' and
+    // Treats' plain-average price); the same 20 events of the same kinds (was aa2f6e768edd6a84).
+    sha: 'fa6fe75420bb98fa',
   },
   growth: {
     n: 44,

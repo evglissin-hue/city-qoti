@@ -15,6 +15,7 @@ import { decorView } from '../view';
 import { checkIds, type HandlerFor, takeId, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
 import { settleMemorials } from '../systems/marks/write';
+import { eraOpen } from '../systems/era/api';
 
 /** Rect of tiles around a decor center, for charm and walkability. */
 function decorRect(fx: number, fz: number): [number, number, number, number] {
@@ -29,7 +30,10 @@ function decorRect(fx: number, fz: number): [number, number, number, number] {
  * down the morning after it unless kept).
  */
 function lockedReason(state: WorldState, def: DecorDef): 'LOCKED' | null {
-  if (!def.locked || state.settings.mode !== 'standard') return null;
+  if (state.settings.mode !== 'standard') return null;
+  // The era's pieces (a gas lamp) wait for their era.
+  if (!eraOpen(state, def.eras)) return 'LOCKED';
+  if (!def.locked) return null;
   if (state.hearth.unlocked.includes(def.id)) return null;
   return def.festival && currentPlan(state) ? null : 'LOCKED';
 }

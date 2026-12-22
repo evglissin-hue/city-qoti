@@ -261,6 +261,7 @@ function hearthSession(
       wishes: new Map([[1, {}]]),
       patterns: new Map(over.patterns ?? []),
       town: signal({ households: 1, evenings: over.evenings }),
+      demand: signal(null),
       gaps: signal(over.gaps ? { open: over.gaps } : null),
       festival: signal(null),
       tick: signal(0),

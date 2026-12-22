@@ -13,13 +13,16 @@
 //   6. The fourth gap opens, closes and credits.
 //   7. The tavern's Treats: the nothing-to-sell gap opens and closes.
 //   8. The evening goal: the worst fair evening and the mean (the owner's ruling, R3A for the lift).
+// The Town's rows (`townOutcomes.ts`): each seed's claim day and money, a year of the Town fixture
+// played on, and the scripted scenes of `townScenes.ts`, each in its own child.
 //
 // Nothing here assumes a stand-in: each row reads state and views as the contracts define them, so a
 // row whose system is still a stand-in shows its measured number and MISS (or N/A), naming the cycle.
 //
 // Exits 0, or 1 with --strict (or OUTCOMES_STRICT=1) when any row MISSes. OUTCOMES_DAYS (default 70)
 // shortens the autoplay runs; OUTCOMES_JOBS (default 4) is the child processes at a time.
-// `--one <seed> <profile> <both|off>` is the child: it plays one run and prints one JSON line.
+// `--one <seed> <profile> <both|off>`, `--one scene <id>` and `--one town` are the children: each plays
+// one run and prints one JSON line.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { content } from '@qoti/content';
@@ -59,6 +62,9 @@ import {
   type SeenGap,
 } from './outcomes';
 import { newcomerNote, profileOptions, PROFILES, seedLabel, type Profile } from './profile';
+import { playTownYear, sceneRows, townRows, townSeedRows, unionRows } from './townOutcomes';
+import type { TownRecord } from './townRecord';
+import { playScene, TOWN_SCENES, type SceneRow } from './townScenes';
 
 /** Days in a year: the first Village year ends this long after the claim. */
 export const DAYS_IN_YEAR = DAYS_PER_SEASON * SEASONS_PER_YEAR;
@@ -516,10 +522,20 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       })),
     ),
   );
-  const done = await runPool(
-    todo.map((t) => t.run),
-    jobs,
-  );
+  // The Town's year and the scenes share the pool with the seeds' runs.
+  let town: TownRecord | null = null;
+  const scenes = new Map<string, SceneRow[]>();
+  const extra = [
+    () => childJson<{ town: TownRecord }>(script, ['town'], {}).then((r) => void (town = r.town)),
+    ...TOWN_SCENES.map(
+      (s) => () =>
+        childJson<{ rows: SceneRow[] }>(script, ['scene', s.id], {}).then(
+          (r) => void scenes.set(s.id, r.rows),
+        ),
+    ),
+  ];
+  const done = new Array<BothResult>(todo.length);
+  await runPool<void>([...todo.map((t, i) => () => t.run().then((r) => void (done[i] = r))), ...extra], jobs);
   const get = (seed: string, profile: Profile, mode: ChildMode): BothResult =>
     done[todo.findIndex((t) => t.seed === seed && t.profile === profile && t.mode === mode)]!;
   const rows: OutcomeRow[] = [];
@@ -535,6 +551,16 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
     }
   }
   rows.push(...cartRows());
+  const records: TownRecord[] = town ? [town] : [];
+  for (const [i, t] of todo.entries()) {
+    const r = done[i]!.rec.town;
+    if (!r) continue;
+    records.push(r);
+    if (t.mode === 'both') rows.push(...townSeedRows(seedLabel(t.seed, t.profile), r, days));
+  }
+  if (town) rows.push(...townRows(town));
+  rows.push(...unionRows(records));
+  for (const s of TOWN_SCENES) rows.push(...sceneRows(scenes.get(s.id) ?? []));
   console.log(`R3 outcomes, ${days} days, seeds ${list.join(', ')}; ${newcomerNote()}`);
   console.log(formatRows(rows));
   const miss = rows.filter((r) => r.verdict === 'MISS').length;
@@ -546,7 +572,12 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 
 const entry = process.argv[1] ?? '';
 if (/eveningOutcomes\.(ts|js)$/.test(entry)) {
-  if (process.argv[2] === '--one') {
+  if (process.argv[2] === '--one' && process.argv[3] === 'scene') {
+    const scene = TOWN_SCENES.find((s) => s.id === process.argv[4]);
+    console.log(JSON.stringify({ rows: scene ? playScene(scene) : [] }));
+  } else if (process.argv[2] === '--one' && process.argv[3] === 'town') {
+    console.log(JSON.stringify({ town: playTownYear() }));
+  } else if (process.argv[2] === '--one') {
     const result = playOne(
       process.argv[3]!,
       process.argv[4] as Profile,

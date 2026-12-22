@@ -69,6 +69,10 @@ export * from './hamlet';
 export * from './village';
 import { balancesView, businessesView, demandView } from './zones';
 import { eveningView, footfallView, gapsView, placesView, streetViews } from './evenings';
+import { agreementViews } from './agreements';
+import { districtViews } from './districts';
+import { eraView } from './era';
+import { tourismView } from './tourism';
 import { watchedView } from '../systems/threats/watched';
 import { turnOutView } from '../systems/projects/turnout';
 import { shelterView } from './bank';
@@ -105,6 +109,9 @@ export function buildingView(b: Building): BuildingView {
   if (b.storeys !== undefined) view.storeys = b.storeys;
   // A master works here: the sign over the door (R3B keeps Building.masterId).
   if (b.masterId) view.master = true;
+  // The era it was built in (absent while the Old Age) and a works' smoke (V5A, V5B).
+  if (b.era) view.era = b.era;
+  if (b.smoke) view.smoke = b.smoke;
   return view;
 }
 
@@ -202,5 +209,9 @@ export function buildView(state: WorldState): ViewSnapshot {
     projectsDone: projectsDoneView(state),
     show: showView(state),
     gatherings: gatheringsView(state),
+    era: eraView(state),
+    districts: districtViews(state),
+    agreements: agreementViews(state),
+    tourism: tourismView(state),
   };
 }

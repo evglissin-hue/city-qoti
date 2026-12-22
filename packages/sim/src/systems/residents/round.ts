@@ -152,8 +152,11 @@ function stopHour(s: RoundStop): number {
   return Math.max(0, Math.min(23, Math.floor((s.at ?? 0) / HOUR)));
 }
 
-/** Planned visits per place and hour, from every resident's saved round today (counted once a tick). */
-function plannedCounts(state: WorldState): Map<PlaceId, Int32Array> {
+/**
+ * Planned visits per place and hour, from every resident's saved round today (counted once a tick).
+ * The tourism system plans guests on the room this leaves.
+ */
+export function plannedCounts(state: WorldState): Map<PlaceId, Int32Array> {
   let m = plannedMemo.get(state);
   if (!m || m.tick !== state.tick || m.turn !== state.lastTurn) {
     const day = dayIndex(state.tick);

@@ -34,6 +34,7 @@ import { findById } from '../state/entities';
 import { cycleWork } from '../systems/production/cycle';
 import { type Defs, usable } from '../systems/growth/defs';
 import { townEvenings } from './evenings';
+import { foodAtDoors } from './fullDoors';
 
 export function moodBand(mood: number): MoodBand {
   let band = 0;
@@ -207,7 +208,9 @@ export function addStock(out: number[], rt: BuildingRuntime): void {
 export function stocksView(state: WorldState): StocksView {
   const stock = townStock(state);
   const e = state.economy;
+  const atDoors = foodAtDoors(state);
   return {
+    ...(atDoors && { foodAtDoors: atDoors }),
     lines: content.goods.map((g, i) => ({
       good: g.id,
       stock: stock[i]!,

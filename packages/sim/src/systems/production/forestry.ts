@@ -9,6 +9,7 @@ import { TREE_MATURE, treeSpecies, treeStage, treeValue } from '../../map/layers
 import { canPlantTree } from '../../rules/tree';
 import { footprintSize } from '../../rules/footprint';
 import { worldIndex } from '../../state/worldIndex';
+import { atLevel } from '../../state/zones';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { doorTile } from '../movement/api';
 import { tileDistance } from '../logistics/stores';
@@ -22,18 +23,18 @@ export const FORESTRY_RANGE = 8;
  * True while a Lodge's woods hold fewer trees of any age than its site rule asks (the town grew
  * into them: lots, fields, sites). Its crew then plants rather than fells, so the woods come back
  * instead of holding at what the town left (hazel's Village Lodge stood at 7 young trees of 12).
- * The same window the audit's site-rule check reads.
+ * Its woods are the ground it plants and fells at its level. Counted within the site rule's eight
+ * tiles alone, a grown Lodge whose saplings landed past them planted for ever, with ten to seventy
+ * grown trees in reach (five of the six bench towns had one by day 90).
  */
 export function woodsThin(state: WorldState, b: Building, def: BuildingDef): boolean {
   const rule = def.placement?.find((r) => r.kind === 'woods');
   if (!rule || rule.kind !== 'woods') return false;
-  const [w, d] = footprintSize(def, b.rot);
+  const [x0, z0, x1, z1] = reachRect(b, def, atLevel(b, 'reach', rule.within));
+  const tree = state.map.tree;
   let n = 0;
-  for (let z = b.z - rule.within; z < b.z + d + rule.within; z++)
-    for (let x = b.x - rule.within; x < b.x + w + rule.within; x++) {
-      if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
-      if (state.map.tree[z * MAP_SIZE + x] && ++n >= rule.trees) return false;
-    }
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) if (tree[z * MAP_SIZE + x] && ++n >= rule.trees) return false;
   return true;
 }
 
@@ -137,8 +138,7 @@ export function plantSapling(
   for (let k = 0; k < PLANT_TRIES; k++) {
     const x = rng.range(x0, x1);
     const z = rng.range(z0, z1);
-    if (!canPlantTree(reader, x, z).ok || m.fieldOwner[z * MAP_SIZE + x]) continue;
-    if (nearRoadOrBuilding(state, x, z)) continue;
+    if (!plantable(state, reader, x, z)) continue;
     const n = treeNeighbors(m.tree, x, z);
     const score = Math.min(n, 4) * 4 - Math.max(0, n - 4) * 2 + rng.int(3);
     if (score > bestScore) {
@@ -147,9 +147,73 @@ export function plantSapling(
     }
   }
   if (best < 0) return false;
-  m.tree[best] = treeValue(speciesFor(state, best, rng), 0);
-  treeChanged(state, ctx, best);
+  setSapling(state, ctx, best, rng);
   return true;
+}
+
+/**
+ * Plants back a thin wood (woodsThin): as plantSapling, and where its random tiles all miss, on one of
+ * the few left in range. False only when there is no ground at all.
+ */
+export function plantBack(
+  state: WorldState,
+  ctx: TickCtx,
+  b: Building,
+  def: BuildingDef,
+  range: number,
+  rng: Rng,
+): boolean {
+  if (plantSapling(state, ctx, b, def, range, rng)) return true;
+  const left = groundToPlant(state, b, def, range, Infinity);
+  if (left.length === 0) return false;
+  setSapling(state, ctx, left[rng.int(left.length)]!, rng);
+  return true;
+}
+
+/** The first `most` tiles within range a sapling may stand on, in tile order. */
+export function groundToPlant(
+  state: WorldState,
+  b: Building,
+  def: BuildingDef,
+  range: number,
+  most: number,
+): number[] {
+  const [x0, z0, x1, z1] = reachRect(b, def, range);
+  const reader = worldIndex(state).reader;
+  const out: number[] = [];
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      if (!plantable(state, reader, x, z)) continue;
+      out.push(z * MAP_SIZE + x);
+      if (out.length >= most) return out;
+    }
+  return out;
+}
+
+/**
+ * True while a Lodge has work for its hands: a grown tree to fell from a wood that is not thin, or a
+ * thin wood with ground to plant it back on. A thin wood with none is left standing: felled to the last
+ * tree it would never come back, whatever ground the town gave it later.
+ */
+export function lodgeHasWork(state: WorldState, b: Building, def: BuildingDef, range: number): boolean {
+  if (woodsThin(state, b, def)) return groundToPlant(state, b, def, range, 1).length > 0;
+  return countMatureTrees(state, b, def, range) > 0;
+}
+
+/** Ground a sapling may stand on: plantable, no field, and a tile clear of roads and buildings. */
+function plantable(
+  state: WorldState,
+  reader: ReturnType<typeof worldIndex>['reader'],
+  x: number,
+  z: number,
+): boolean {
+  if (!canPlantTree(reader, x, z).ok || state.map.fieldOwner[z * MAP_SIZE + x]) return false;
+  return !nearRoadOrBuilding(state, x, z);
+}
+
+function setSapling(state: WorldState, ctx: TickCtx, i: number, rng: Rng): void {
+  state.map.tree[i] = treeValue(speciesFor(state, i, rng), 0);
+  treeChanged(state, ctx, i);
 }
 
 /** Saplings stay a tile clear of roads and buildings, so frontage and doors stay open. */

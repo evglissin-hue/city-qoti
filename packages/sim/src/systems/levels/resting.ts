@@ -7,12 +7,13 @@ import { BuildingStatus } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
 import { familyIndex, familyOf, methodOf } from '../../state/zones';
 import { townStock } from '../../view/hamlet';
+import { fieldsBare } from '../seasons/growing';
 import { outOfSeason } from './season';
 
 /**
  * True when the business has nothing to do, given the status bits just worked out for it: out of
  * season; a farm with no fields or nothing standing in them; a craft short of a raw good that the
- * town has none of and the carrier may not bring; or a full output buffer.
+ * town has none of and the carrier may not bring; or a full output buffer (but for a farm in winter).
  */
 export function restsFor(state: WorldState, b: Building, bits: number): boolean {
   if (!b.trade || b.stage !== 'built') return false;
@@ -20,7 +21,9 @@ export function restsFor(state: WorldState, b: Building, bits: number): boolean 
   if (!m) return false;
   if (outOfSeason(state, b)) return true;
   if (m.kind === 'farm' && bits & (BuildingStatus.noFields | BuildingStatus.fallow)) return true;
-  if (bits & BuildingStatus.outputFull) return true;
+  // A farm bringing its last sheaves in through winter keeps its crew while the door is cleared: at ten
+  // units a door it was full every other hour, and the whole crew let go and hired again each time.
+  if (bits & BuildingStatus.outputFull) return !(m.kind === 'farm' && fieldsBare(state));
   if (m.kind === 'craft' && bits & BuildingStatus.missingInput) return rawGoodUnreachable(state, b);
   return false;
 }

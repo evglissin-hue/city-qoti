@@ -172,13 +172,17 @@ describe('Kitchen Garden', () => {
 
   it("tells the home's inspector what the garden still wants", () => {
     expect(kitchenGardenMissing(scene(1, false).w, scene(1, false).home)).toBe('plot');
+    const one = scene(1, false);
     const unfenced = scene(2, false);
     expect(kitchenGardenMissing(unfenced.w, unfenced.home)).toBe('fence');
-    expect(inspect(unfenced.w, 'building', unfenced.home.id)).toMatchObject({
-      status: expect.arrayContaining([
-        'Plots at the door: a bit of fence or hedge along them would make a Kitchen Garden',
-      ]),
-    });
+    // The garden's name comes before the first semicolon, where the card's chip stops.
+    for (const [{ w, home }, wants] of [
+      [one, 'a second plot at the door, and a bit of fence or hedge, would do it'],
+      [unfenced, 'a bit of fence or hedge along the plots would do it'],
+    ] as const)
+      expect(inspect(w, 'building', home.id)).toMatchObject({
+        status: expect.arrayContaining([`Nearly a Kitchen Garden; ${wants}`]),
+      });
     const done = scene(2, true);
     expect(kitchenGardenMissing(done.w, done.home)).toBeNull();
     expect(kitchenGardenMissing(scene(0, false).w, scene(0, false).home)).toBeNull();

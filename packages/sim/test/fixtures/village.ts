@@ -39,7 +39,6 @@ import { findById } from '../../src/state/entities';
 import { goodsArray } from '../../src/state/hamlet';
 import { insertBuilding } from '../../src/state/place';
 import { doorTile } from '../../src/systems/movement/api';
-import { charterFrom } from '../../src/state/village';
 import { applyRankDefaults, emptyCounters } from '../../src/state/zones';
 import { flatWorld, S } from '../helpers';
 
@@ -311,7 +310,9 @@ export function villageFixture(): VillageFixture {
 
   // Village rank, with the Charter's unlocks and Cobbles in.
   state.charter.rank = 'village';
-  state.charter.charter = charterFrom('village');
+  // As in play: the Village Charter has a trial, so the next Charter (the Town's) stays off the
+  // board until the First Winter is weathered and the Charter sealed.
+  state.charter.charter = '';
   state.charter.progress = [];
   state.charter.ready = false;
   state.charter.history = [{ rank: 'village', tick: 0, seats: [0, 1] }];

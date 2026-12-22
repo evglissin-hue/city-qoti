@@ -7,20 +7,27 @@ import type { Building, WorldState } from '../../contracts';
 import { methodOf } from '../../state/zones';
 import { townStock } from '../../view/hamlet';
 import { doorTile } from '../movement/api';
+import { sheavesStand } from '../production/fields';
 import { isFrozen } from '../seasons/api';
 import { fieldsBare, goodOutOfSeason } from '../seasons/growing';
 import { hasRoomFor, withinReach } from '../specialized/api';
 
 /**
- * True when the business's own good does not come this season (a farm in winter, an orchard or
- * hives in winter, fish while the river is frozen), or its raw input does not and none is left in
+ * True when the business's own good does not come this season (a farm in winter once its sheaves are
+ * in, an orchard or hives in winter, fish while the river is frozen), or its raw input does not and none is left in
  * its buffer or in town (a cider maker with the last fruit pressed), or it is a carpenter the frozen
  * Sawmill has no hands to saw for.
  */
 export function outOfSeason(state: WorldState, b: Building): boolean {
   const m = methodOf(b);
   if (!m) return false;
-  if (m.kind === 'farm' && fieldsBare(state)) return true;
+  // The fields keep their own calendar (production/fields.ts): bare in winter, but for the sheaves an
+  // unfinished harvest left. A Town short of hands in autumn left a hundred golden tiles standing, its farms
+  // rested from the first frost, and spring ploughed the lot under on a morning most homes had no breakfast.
+  if (m.kind === 'farm') {
+    const def = content.buildingById.get(b.def);
+    return fieldsBare(state) && !(def && sheavesStand(state, b, def));
+  }
   for (const [g] of m.outputs) if (goodOutOfSeason(state, g)) return true;
   let stock: number[] | null = null;
   for (const [id, qty] of m.inputs) {

@@ -251,6 +251,21 @@ function world(ranks: ReadonlySet<string>) {
       // A bench by a pond needs a bench that can be had.
       if (c.code === 'benchByPond') return targetOk({ tag: 'bench' });
       if (c.code === 'seasonDeal') return content.neighbors.length > 0 ? null : 'no neighbor to deal with';
+      // The captain's inn: one a player can place, with a Treat it pours that the town can have, and
+      // (for its evening) a place on the round.
+      if (c.code === 'innByRiver' || c.code === 'innEvening' || c.code === 'innPours') {
+        const inns = defsOf(reachable).filter((d) => (d.tags ?? []).includes('inn'));
+        if (inns.length === 0) return 'no player can place an inn';
+        if (c.code === 'innEvening')
+          return inns.some((d) => (d.host?.seats ?? 0) + (d.host?.standing ?? 0) >= paramOf(c, 'folk', 6))
+            ? null
+            : 'no inn has room for the evening';
+        if (c.code === 'innPours') {
+          const pours = inns.flatMap((d) => (d.methods ?? []).flatMap((m) => m.inputs.map(([g]) => g)));
+          return pours.some((g) => producible(g) || importable(g)) ? null : 'nothing an inn pours can be had';
+        }
+        return null;
+      }
       return null;
     }
     return null;
@@ -286,6 +301,8 @@ describe('every goal can be met by content alone', () => {
     const behindRank = (d: BuildingDef) => !!d.requires?.rank && !ranks.has(d.requires.rank);
     for (const d of content.buildings)
       if (handPlaceable(d) && !behindRank(d)) expect(reachable.has(d.id), d.id).toBe(true);
+    // Captain Rook's finale names the Lighthouse, so a story unlocks it.
+    expect(reachable.has('lighthouse')).toBe(true);
     // Every trade can grow somewhere, and a baker answers to 'baker'.
     expect(trades.map((t) => t.id).sort()).toEqual(content.trades.map((t) => t.id).sort());
     expect(answersTo('baker')).toBe(true);

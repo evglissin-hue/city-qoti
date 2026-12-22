@@ -4,12 +4,19 @@
 // said once; then the goods We keep, one line a reason. A We sell row has a small switch to put it
 // first. The orders (commissions and the season's deal) close the page, through the components the
 // other tabs already use (the book passes them in as children).
-import { calendar, type BalancesView, type GoodFamily, type TradeGoodView } from '@qoti/sim';
+import {
+  calendar,
+  type BalancesView,
+  type GoodFamily,
+  type TradeGoodView,
+  type TradePageView,
+} from '@qoti/sim';
 import type { ComponentChildren } from 'preact';
 import type { Session } from '../../app/session';
 import { coins, goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { FAMILY_WORD } from '../village';
+import { ownedNote } from './contractWords';
 import { Empty, Heading, Toggle } from './parts';
 import {
   buyNote,
@@ -99,7 +106,7 @@ export function TradeTab({
                 <FamilyRow family={family} rule={sellRule(ctx, family)} span={canFirst ? 4 : 3} />
                 {rows.map((row) => (
                   <tr key={row.good} class="trade-row" data-testid={`trade-row-${row.good}`}>
-                    <GoodCell row={row} note={sellNote(row, ctx)} />
+                    <GoodCell row={row} note={withContract(sellNote(row, ctx), row, ctx)} />
                     <td class="num">{row.sold > 0 ? row.sold : <span class="idle">·</span>}</td>
                     <td class="num">{row.sold > 0 ? coins(row.soldPennies) : ''}</td>
                     {canFirst && (
@@ -172,6 +179,22 @@ export function TradeTab({
       )}
     </div>
   );
+}
+
+/** The neighbors a good's owed units go to, from the page's contracts under way. */
+function owedTo(page: TradePageView, good: string): string[] {
+  const names: string[] = [];
+  for (const c of page.contracts ?? [])
+    if (c.good === good && !names.includes(c.neighborName)) names.push(c.neighborName);
+  return names;
+}
+
+/** A row's note, with the units owed on contracts said first. */
+function withContract(note: string, row: TradeGoodView, ctx: TradeWordsCtx): string {
+  const owed = row.contract ?? 0;
+  if (owed <= 0) return note;
+  const own = ownedNote(owed, owedTo(ctx.page, row.good));
+  return note ? `${own} · ${note}` : own;
 }
 
 function FamilyRow({ family, rule, span }: { family: GoodFamily; rule: string; span: number }) {

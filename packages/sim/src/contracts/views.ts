@@ -1,8 +1,10 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
+import type { Era } from '@qoti/content';
 import type { HistoryItem, LifeStage, MoodBand, TierId } from './hamlet';
 import type { EntityId, LayerName, Lens, Rot4, SeatId, Speed } from './ids';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { GatheringView } from './gatherings';
+import type { AgreementView, DistrictView, EraView, TourismView } from './town';
 import type { ValleySettings } from './settings';
 import type { WorldState } from './state';
 import type {
@@ -65,6 +67,11 @@ export interface BuildingView {
   cafe?: true;
   /** A master works here: the sign over the door (R3B sets it; R3F draws it). */
   master?: true;
+  // I4 (docs/build/i4-wave-notes.md). V5A draws the era and style; V5B the smoke.
+  /** The era it was built in, or restyled to (Building.era); absent reads 'old'. */
+  era?: Era;
+  /** A works' smoke for the day, 0 to 100 (Building.smoke); absent with none. */
+  smoke?: number;
 }
 
 export interface DecorView {
@@ -191,6 +198,15 @@ export interface ViewSnapshot {
   show?: ShowResultView[];
   /** Gatherings set out, under way and just over, sorted by id. */
   gatherings?: GatheringView[];
+  // I4 (docs/build/i4-wave-notes.md).
+  /** The valley's era and what it opened. */
+  era?: EraView;
+  /** Every district, sorted by id. */
+  districts?: DistrictView[];
+  /** Trade contracts on the list, sorted by id. */
+  agreements?: AgreementView[];
+  /** Guests at the inns. */
+  tourism?: TourismView;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -287,6 +303,11 @@ export interface StockLine {
 
 export interface StocksView {
   lines: StockLine[];
+  /**
+   * Food makers standing with a full output: how many, and (by id) those whose food no porter can take
+   * to a store that keeps it, a Granary or the Great Barn being out of range. Absent with none.
+   */
+  foodAtDoors?: { full: number; noStore: EntityId[] };
 }
 
 export interface BudgetView {
@@ -534,6 +555,32 @@ export interface BuildingDetail {
   bank?: BuildingBankView;
   /** The mark a trouble left on it, and its anniversary's standing. */
   mark?: BuildingMarkView;
+  /** A steam mill: its coal, its smoke and the mill it drives (view/steam.ts). */
+  steam?: SteamMillDetail;
+  /** A windmill or sawmill a steam mill drives: which, and the room it gives today. */
+  drivenBy?: { id: EntityId; room: number };
+}
+
+/**
+ * A steam mill in the inspector (docs/build/i4-wave-notes.md, Ruling 19). Numbers and reasons only;
+ * the client words them.
+ */
+export interface SteamMillDetail {
+  /** The windmill or sawmill it drives, and the room it gives today (0 when it did not run yesterday). */
+  drives?: { id: EntityId; def: string; room: number };
+  /** Coal in its bunker (the input buffer) and coal burned since the morning. */
+  coal: number;
+  burnedToday: number;
+  /** Coal a day of work, and the coal in the town's stores. */
+  perDay: number;
+  inStore: number;
+  /** Today's smoke, 0 to 100 (Building.smoke). */
+  smoke: number;
+  /**
+   * Why it is not burning: no mill within reach to drive, no coal in the bunker or the stores, no
+   * hands, or paused. Absent while it burns (or has burned its day's coal).
+   */
+  resting?: 'no-mill' | 'no-coal' | 'no-hands' | 'paused';
 }
 
 /**
@@ -732,6 +779,16 @@ export interface CharterView {
   history: { rank: RankId; tick: number; seats: SeatId[] }[];
   /** Callings earned, in order (the board and the goal pill show them). */
   callings?: { id: string; name: string }[];
+  /** Charters sealed by their trials, in order (CharterState.sealed), for the chapters. */
+  sealed?: string[];
+  /**
+   * Why no Charter is on the board (`charter` is ''): 'seal' while the Charter just claimed waits
+   * for its trial's seal, 'top' when the rank's Charter is sealed and none follows it yet (a sealed
+   * Town, until the Market Town's Charter is written). Absent while a Charter is up.
+   */
+  waiting?: 'seal' | 'top';
+  /** What the valley's era opened in both lanes, once it has left the Old Age (the board lists it). */
+  era?: EraView;
 }
 
 export interface InnovationView {

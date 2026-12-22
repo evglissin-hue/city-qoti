@@ -12,9 +12,9 @@ const files = execFileSync('git', ['ls-files', '-z', 'apps', 'packages', 'tools'
   .split('\0')
   .filter((f) => f !== '');
 
-/** A cycle's id: C4F, I2, P12H, R1.0, R3X, V4A and the like. */
+/** A cycle's id: C4F, I2, P12H, R1.0, R3X, V5A and the like. */
 const ID =
-  '(?:C\\d(?:\\.\\d)?[A-Z]?|I[0-5](?:\\.\\d)?[A-Z]?|P(?:1[0-3]|[1-9])(?:\\.\\d)?[A-Z]?|R[0-3](?:\\.\\d)?[A-Z]?|V[0-4](?:\\.\\d)?[A-Z]?)';
+  '(?:C\\d(?:\\.\\d)?[A-Z]?|I[0-5](?:\\.\\d)?[A-Z]?|P(?:1[0-3]|[1-9])(?:\\.\\d)?[A-Z]?|R[0-3](?:\\.\\d)?[A-Z]?|V[0-6](?:\\.\\d)?[A-Z]?)';
 
 /** The golden scripts keep their names: pinned data that docs, the bench and the e2e name. */
 const PINNED = 'packages/sim/test/golden/';
@@ -54,6 +54,21 @@ describe('names and comments', () => {
     expect(tagged).toEqual([]);
   });
 
+  it('name no folder of the machine they were written on', () => {
+    // Two browser specs once saved their pictures to a build session's own scratch folder, which made it
+    // on every machine that ran them; helpers' SHOTS_DIR is where a spec's pictures go.
+    const paths: string[] = [];
+    for (const f of files.filter((x) => /\.(ts|tsx|mts|mjs|js|cjs|css|json|sh)$/.test(x))) {
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (/\/tmp\/claude|\/home\/user\/|\/Users\/\w/.test(line))
+            paths.push(`${f}:${i + 1}: ${line.trim().slice(0, 100)}`);
+        });
+    }
+    expect(paths).toEqual([]);
+  });
+
   it('tells a cycle tag and a cycle name when it sees one', () => {
     expect(CYCLE_PART.test('r1.ts')).toBe(true);
     expect(CYCLE_PART.test('r3a')).toBe(true);
@@ -77,5 +92,9 @@ describe('names and comments', () => {
     expect(CYCLE_TAG.test('// V3D, fed by V3C (`endpaperFeeds.river`): the river')).toBe(true);
     expect(CYCLE_TAG.test('  // I2, absent until used.')).toBe(false);
     expect(CYCLE_TAG.test(' * P9C, has the tables). Off, growth runs at 01:00 only.')).toBe(false);
+    expect(CYCLE_PART.test('v5a')).toBe(true);
+    expect(CYCLE_TAG.test('// V5B: the plume')).toBe(true);
+    // A stand-in's marker names the cycle that replaces it (test/stand-ins.test.ts), mid-line.
+    expect(CYCLE_TAG.test('  // I4 stand-in (I4B): no smoke anywhere.')).toBe(false);
   });
 });

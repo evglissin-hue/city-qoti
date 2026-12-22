@@ -21,7 +21,13 @@ describe('the advisors', () => {
       'money',
       // The Ledger makes what places burn
       'supplies',
+      // The Ledger answers the neighbors' offers
+      'contracts',
       'watch',
+      // The Town's engine house, its quarters and its civic buildings
+      'steam',
+      'quarters',
+      'civic',
       'hamlet',
       'plan',
       'festivals',
@@ -33,6 +39,10 @@ describe('the advisors', () => {
       // The pair read the Town Book, after the places and lamps
       'townBook',
       'nature',
+      // The Hearth dresses the quarters the Ledger drew
+      'styles',
+      // and composes the Pattern Book's Town pages
+      'townPages',
       // The Hearth's Village projects
       'projects',
       'together',

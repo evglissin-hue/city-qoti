@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "fixture:grown": "node scripts/grow-fixture.mjs",
+    "fixture:town": "node scripts/grow-fixture.mjs town",
     "preview": "vite preview",
     "typecheck": "tsc -p . --noEmit && tsc -p e2e --noEmit"
   },

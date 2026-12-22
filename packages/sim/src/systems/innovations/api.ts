@@ -4,6 +4,7 @@ import type { TickCtx, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
 import { hasInnovation, rankAtLeast } from '../../state/village';
 import { innovationView } from '../../view/village';
+import { eraAtLeast, eraOpen } from '../era/api';
 
 /**
  * True when a def's `requires` (a rank, an innovation, buildings standing) is met. Sandbox valleys have everything.
@@ -15,7 +16,10 @@ export function meetsRequires(
   /** The def id: a story's unlock (hearth.unlocked) waives an innovation and meets `story`. */
   id?: string,
 ): boolean {
-  if (!req || !isStandard(state)) return true;
+  if (!isStandard(state)) return true;
+  // The era gate: a def that lists eras waits for the earliest of them (the steam mill, the steam era).
+  if (id !== undefined && !eraOpen(state, content.buildingById.get(id)?.eras)) return false;
+  if (!req) return true;
   if (req.rank && !rankAtLeast(state, req.rank)) return false;
   const unlocked = !!id && state.hearth.unlocked.includes(id);
   if (req.innovation && !hasInnovation(state, req.innovation) && !unlocked) return false;
@@ -23,6 +27,20 @@ export function meetsRequires(
   // Renown (the River Dock waits for renown 1).
   if (req.renown && state.renown.level < req.renown) return false;
   return hasBuilt(state, req.built);
+}
+
+/**
+ * True while an innovation still counts the brick the town fires (the Steam Engine, from the day the era
+ * turns until it is learned).
+ */
+export function brickTeaches(state: WorldState): boolean {
+  if (!eraAtLeast(state, 'steam')) return false;
+  for (const s of state.innovations) {
+    if (s.unlockedTick >= 0) continue;
+    const def = content.innovationById.get(s.id);
+    if (def?.measure === 'brickSinceEra' && rankAtLeast(state, def.rank)) return true;
+  }
+  return false;
 }
 
 /**

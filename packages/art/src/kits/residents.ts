@@ -44,7 +44,19 @@ export type SpeciesId = 'badger' | 'fox' | 'hedgehog' | 'mouse' | 'otter' | 'rab
 /** `near` is the full figure at a finer make, with the small things only a close look earns. */
 export type ResidentDetail = 'full' | 'near' | 'simple' | 'dot';
 export type HatKind =
-  'baker' | 'beret' | 'bowler' | 'cap' | 'captain' | 'felt' | 'knit' | 'souwester' | 'straw' | 'top' | 'wide';
+  | 'baker'
+  | 'beret'
+  | 'boater'
+  | 'bonnet'
+  | 'bowler'
+  | 'cap'
+  | 'captain'
+  | 'felt'
+  | 'knit'
+  | 'souwester'
+  | 'straw'
+  | 'top'
+  | 'wide';
 /**
  * Story characters' signature pieces (a satchel, a long scarf, goggles, a lute, a shawl) and
  * the sling a parent carries a baby in. A coat's skirts (the body wears its sleeves).
@@ -90,6 +102,8 @@ export const SPECIES_IDS: readonly SpeciesId[] = [
 export const HAT_KINDS: readonly HatKind[] = [
   'baker',
   'beret',
+  'boater',
+  'bonnet',
   'bowler',
   'cap',
   'captain',
@@ -2614,6 +2628,34 @@ function hat(b: RigBuilder, kind: HatKind): void {
       band(0.0062, shaded(cloth, 0.7));
       feather(1, red);
       break;
+    case 'boater': {
+      // A stiff straw hat of the Age of Steam: a flat brim, a low flat crown, a dark ribbon round it.
+      brim(0.0282, 0.0298, cloth, 0, 0, 0.0015);
+      drum(y + 0.0142, 0.0003, cloth);
+      b.lathe({
+        rows: [
+          { y: y + 0.0062, rx: HAT_RX + 0.0008, rz: HAT_RZ + 0.0008 },
+          { y: y + 0.0014, rx: HAT_RX + 0.0006, rz: HAT_RZ + 0.0006 },
+        ],
+        seg: 12,
+        cz,
+        face: () => fixed(BOATER_RIBBON),
+      });
+      break;
+    }
+    case 'bonnet': {
+      // A cloth bonnet: a soft crown over the back of the head, a brim turned up round the face,
+      // a ribbon over the crown and its bow at the nape.
+      const ribbon = shaded(cloth, 0.7);
+      brim(0.0214, 0.0258, cloth, -0.0024, 0.0056, 0.0012);
+      dome(0.0172, cloth, 0.0009, y - 0.0018, -0.0018);
+      band(0.0172, ribbon);
+      if (!far) {
+        for (const sx of [-1, 1])
+          b.nub([sx * 0.0034, y - 0.0012, cz - HAT_RZ - 0.0022], [0.0034, 0.0022, 0.0014], ribbon);
+      }
+      break;
+    }
     case 'bowler':
       // A round hard crown down to the brows, the brim curled up at the sides.
       brim(0.0228, 0.0252, cloth, -0.0012, 0, 0.0014);
@@ -2706,6 +2748,8 @@ function hat(b: RigBuilder, kind: HatKind): void {
 }
 
 const LEATHER_DARK = 0x6b4a30;
+/** The ribbon round a boater's crown: navy. */
+const BOATER_RIBBON = 0x34435a;
 
 /**
  * A band across the body from the left shoulder: up the chest from (x, y) and down the back to
@@ -3315,6 +3359,12 @@ export interface ResidentLookInput {
   id?: number;
   family?: string;
   given?: string;
+  /**
+   * The era their household dresses in (content's `Era`; absent, the Old Age). The Age of Steam
+   * puts most men in a waistcoat, many women in a bonnet and some men in a boater; the Bright Age
+   * keeps the Age of Steam's clothes until it has its own.
+   */
+  era?: string;
 }
 
 export interface ResidentLook {
@@ -3401,6 +3451,12 @@ const OVERALLS_JOBS: ReadonlySet<string> = new Set([
   'sheep-pasture',
   'vegetable-plot',
 ]);
+
+/** Bonnets: cream, oat, a washed blue, a dusty lilac, a soft sage. */
+const BONNETS = [CREAM, 0xd8c7b0, 0xb4c2d0, 0xc9b6c6, 0xbcc7ae] as const;
+/** The share of bare-headed women in a bonnet, and of bare-headed men in a boater, in the Age of Steam. */
+const BONNET_SHARE = 0.5;
+const BOATER_SHARE = 0.3;
 
 const frac = (x: number): number => x - Math.floor(x);
 const isNeckwear = (k: ExtraKind): boolean =>
@@ -3490,6 +3546,15 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
   } else if (roll < 0.35) {
     extras.push({ kind: 'scarf', color: folk });
   }
+  // The Age of Steam's hats, for the bare-headed: a bonnet for many women, a boater for some men.
+  // Their own rolls, so an Old Age look is what it always was for a seed.
+  const steam = input.era === 'steam' || input.era === 'bright';
+  if (steam && !child && !extras.some((e) => e.kind.startsWith('hat:'))) {
+    const pick = frac(spare * 29);
+    if (person.woman && pick < BONNET_SHARE)
+      extras.push({ kind: 'hat:bonnet', color: BONNETS[Math.floor(frac(spare * 31) * BONNETS.length)]! });
+    else if (!person.woman && pick < BOATER_SHARE) extras.push({ kind: 'hat:boater', color: STRAW });
+  }
   // A story character wears their signature outfit instead (a child is not one yet).
   const story = !!input.story && !child;
   if (story) {
@@ -3520,7 +3585,9 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
     extras.push({ kind: 'bow', color: BOWS[Math.floor(outfit * 97) % BOWS.length]! });
   // A waistcoat from the trousers' cloth, more often on those who have come up in the world.
   const dressy = input.tier === 'craftsfolk' || input.tier === 'merchant' || input.tier === 'patron';
-  const vest = !inOveralls && !inSkirt && frac(spare * 13) < (child ? 0.15 : dressy ? 0.7 : 0.38);
+  // In the Age of Steam a waistcoat is what one wears: three in four, and nearly all the better off.
+  const vestShare = steam ? (child ? 0.3 : dressy ? 0.95 : 0.75) : child ? 0.15 : dressy ? 0.7 : 0.38;
+  const vest = !inOveralls && !inSkirt && frac(spare * 13) < vestShare;
   const sleeves =
     stage === 'elder' ||
     input.tier === 'merchant' ||

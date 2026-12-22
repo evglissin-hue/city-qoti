@@ -11,7 +11,7 @@ import {
 import { artKitId, isRowKit, MAX_ROW_STOREYS, rowEaves } from '@qoti/art';
 import type { Mirror } from '../state/mirror';
 import { drawDef } from './defs';
-import { buildingMatrix, standLevel } from './kitGeometry';
+import { buildingMatrix, kitEraOf, standLevel } from './kitGeometry';
 
 export type LotSource = 'sim' | 'joined';
 
@@ -345,8 +345,8 @@ function rowSides(
 
 /**
  * The row params of every built row-kit building, from the lots: `joinL`/`joinR` (the
- * neighbor's kit) and `partyL`/`partyR` (its eaves, `rowEaves` of its kit and storeys, when its
- * storeys are known) for neighbors that really touch in the same row, `streetL`/`streetR` from the
+ * neighbor's kit) and `partyL`/`partyR` (its eaves, `rowEaves` of its kit, storeys and era, when its
+ * storeys are known or it was built in a later era) for neighbors that really touch in the same row, `streetL`/`streetR` from the
  * road probe on an unjoined side, `storeys` when known (after the one-step clamp), and `corner`
  * ('L' or 'R', the kit-local side a corner lot's second street runs past, from `frontage2`). On
  * lots without R2's fields (and for buildings with no lot at all) this is exactly `rowNeighbors`.
@@ -368,8 +368,12 @@ export function rowParams(
       if (s.nb && ndef) {
         const kit = artKitId(ndef.art);
         p[`join${side}`] = kit;
-        if (s.nbLot?.storeysKnown) {
-          const eaves = rowEaves(kit, s.nbLot.storeys);
+        // The neighbor's eaves: at its storeys when known, and in its era (a Steam home builds
+        // its floors taller, so its eaves differ even at its kit's native storeys). An Old Age
+        // neighbor of unknown storeys sends nothing, as before: the kit knows that height itself.
+        const era = kitEraOf(s.nb);
+        if (s.nbLot?.storeysKnown || era !== 'old') {
+          const eaves = rowEaves(kit, s.nbLot?.storeysKnown ? s.nbLot.storeys : undefined, era);
           if (eaves !== undefined) p[`party${side}`] = eaves;
         }
       } else if (s.street) p[`street${side}`] = true;

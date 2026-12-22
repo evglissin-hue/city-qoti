@@ -114,7 +114,10 @@ describe('the trade pieces', () => {
     // And of the pieces new since, only the three carry a price (other P12 tracks add pieces of their
     // own: the leans' landmarks, the memorials).
     const priced = content.decor.filter((d) => !was.has(d.id) && d.cost).map((d) => d.id);
-    expect(priced.sort()).toEqual(PIECES.map(([, p]) => p).sort());
+    // The Town's pieces (the Age of Steam's three, the seven pages' unlocks and Old Town's two) are priced too.
+    const town = ['gas-lamp', 'iron-bench', 'iron-railing', 'hanging-basket', 'garden-gate', 'festival-pole'];
+    town.push('cold-frame', 'rowing-boat', 'deck-chairs', 'owl-box', 'heritage-plaque', 'old-town-lantern');
+    expect(priced.sort()).toEqual([...PIECES.map(([, p]) => p), ...town].sort());
   });
 
   it('are locked at founding, open when a business of the trade first reaches level 2, and stay open', () => {

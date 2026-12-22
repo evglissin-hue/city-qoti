@@ -12,7 +12,7 @@ import { wearStep } from '../traffic/wear';
 import { walkPermille } from './factors';
 import { walkGrid } from './grid';
 import { tickOfDay } from '../residents/time';
-import { pathFor } from './paths';
+import { modeFor, pathFor } from './paths';
 import { dropRouteGrid } from './routes';
 
 /** Walk speed percent by trait id (100 = normal; Sporty 80 means 80% of the ticks per tile). */
@@ -105,7 +105,7 @@ export const movement: System = {
       const ahead = m.path[m.step]!;
       if (grid.cost[ahead] === 0 && ahead !== m.target) {
         // The way ahead closed since the walk was planned: find another one from here.
-        const path = pathFor(state, r.tile, m.target, m.reason === 'round' ? 'round' : 'walk');
+        const path = pathFor(state, r.tile, m.target, modeFor(m.reason));
         grid = walkGrid(state);
         if (!path || path.length === 0) {
           r.move = null;

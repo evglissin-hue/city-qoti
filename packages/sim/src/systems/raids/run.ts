@@ -29,6 +29,7 @@ import {
 } from '../../constants';
 import type {
   Building,
+  EntityId,
   LiveRaid,
   RaidHeld,
   RaidResultView,
@@ -50,7 +51,8 @@ import { moveResident } from '../movement/api';
 import { advance, tileTicks } from '../movement';
 import { addRenown } from '../renown/api';
 import { addMoodModifier } from '../residents/api';
-import { frontOf, heldValue, valuables } from '../threats/api';
+import { comingDoors } from '../projects/turnout';
+import { frontOf, guardedDoor, richestStores, towers, valuables } from '../threats/api';
 import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
 import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
 import { markRaid } from '../marks/write';
@@ -196,14 +198,8 @@ function spawnTiles(state: WorldState, side: RaidSide, n: number, goal: number):
  * building a spot holds now (a host place, a kept door's store) is never one.
  */
 export function raidTargets(state: WorldState, held: readonly RaidHeld[] = holdingNow(state)): Building[] {
-  const spared = held.map(heldBuilding).filter((id) => id > 0);
-  return valuables(state)
-    .filter((b) => !spared.includes(b.id))
-    .map((b) => ({ b, v: heldValue(b) }))
-    .filter((x) => x.v > 0)
-    .sort((a, b) => b.v - a.v || a.b.id - b.b.id)
-    .slice(0, 3)
-    .map((x) => x.b);
+  const spared = held.map(heldBuilding);
+  return richestStores(state, 3, (b) => !spared.includes(b.id));
 }
 
 function plan(state: WorldState, r: Raider, to: number): void {
@@ -290,18 +286,28 @@ function dist(a: number, b: number): number {
   return Math.max(Math.abs(ax - bx), Math.abs((a - ax) / S - (b - bx) / S));
 }
 
-/** Towers with crew this raid: [tower, crew] (one each while there are hands, two with plenty). */
-export function towerCrews(state: WorldState): [tower: Building, crew: number[]][] {
+/** The Watch on its feet, in roster order: the raid's, or before one comes every member not shaken. */
+function onFeet(state: WorldState): EntityId[] {
   const raid = state.raid;
-  if (!raid) return [];
-  const hands = raid.watch
-    .filter((w) => w.state === 'guard' || w.state === 'intercept')
-    .map((w) => w.resident);
-  const tw = state.buildings.filter(
-    (b) => b.stage === 'built' && !!content.buildingById.get(b.def)?.defense?.towerRange,
+  if (raid)
+    return raid.watch.filter((w) => w.state === 'guard' || w.state === 'intercept').map((w) => w.resident);
+  return state.watch.members.filter(
+    (id) => (findById(state.residents, id)?.watch?.shakenUntil ?? 0) <= state.tick,
   );
-  const posts = Math.min(tw.length, Math.floor(hands.length / 2));
-  const two = posts > 0 && hands.length >= posts * 2 + 4;
+}
+
+/**
+ * Towers with crew, this raid's or those the Watch would crew for one: [tower, crew] (one each while
+ * there are hands, two with plenty). The guard points come first: a crew is taken from the members
+ * beyond POST_HOLDERS to a point, or the towers a careful town builds would empty its doors.
+ */
+export function towerCrews(state: WorldState): [tower: Building, crew: number[]][] {
+  const hands = onFeet(state);
+  if (hands.length === 0) return [];
+  const tw = towers(state);
+  const spare = hands.length - state.watch.posture.length * POST_HOLDERS;
+  const posts = Math.max(0, Math.min(tw.length, Math.floor(hands.length / 2), spare));
+  const two = posts > 0 && hands.length >= posts * 2 + 4 && spare >= posts * 2;
   const out: [Building, number[]][] = [];
   let k = 0;
   for (let i = 0; i < posts; i++) {
@@ -321,6 +327,21 @@ export function watchGoal(state: WorldState, residentId: number): number | null 
   const r = findById(state.residents, residentId);
   if (!r) return null;
   for (const [tower, crew] of towerCrews(state)) if (crew.includes(residentId)) return frontOf(tower);
+  // A posted member holds the door: they meet the raider who comes to it and go no farther.
+  const post = postOf(state, residentId);
+  if (post !== null) {
+    let comer: Raider | null = null;
+    let comerD = Infinity;
+    for (const x of raid.raiders) {
+      if (!active(x) || dist(post, x.tile) > POST_REACH) continue;
+      const d = dist(r.tile, x.tile);
+      if (d < comerD) {
+        comer = x;
+        comerD = d;
+      }
+    }
+    return comer ? comer.tile : post;
+  }
   let best: Raider | null = null;
   let bestD = INTERCEPT_RANGE + 1;
   for (const x of raid.raiders) {
@@ -335,11 +356,55 @@ export function watchGoal(state: WorldState, residentId: number): number | null 
   return guardTile(state, raid.watch.indexOf(w));
 }
 
+/**
+ * A guard point is the player's promise that a door is watched (docs/build/i4-wave-notes.md, Ruling
+ * 49): POST_HOLDERS members to each guard point keep it through the raid (postOf). They meet a
+ * raider who comes within POST_REACH tiles of the point and never walk farther from it, so a raider
+ * who reaches the door finds it kept; the members beyond them are the ones who walk out to intercept.
+ * (Before this a posted member walked out to meet the gang, was run past, and the door stood open.)
+ * The reach is no more than a guard keeps a door from (`guarded`: on it or beside it). At two tiles the
+ * pairs of two doors four apart met in the gap between them for the same raider, and five of a trial's
+ * seven walked in at both.
+ */
+export const POST_HOLDERS = 2;
+export const POST_REACH = 1;
+
+/**
+ * The guard point a member keeps tonight, or null for one who is free to intercept. The members
+ * on their feet who crew no tower are counted off round the guard points, POST_HOLDERS to each, so
+ * every point has its holders before anyone is spare, and a spare member steps up when a holder is
+ * shaken.
+ */
+export function postOf(state: WorldState, residentId: number): number | null {
+  const crews = towerCrews(state);
+  let j = 0;
+  for (const id of onFeet(state)) {
+    if (crews.some(([, crew]) => crew.includes(id))) continue;
+    if (id === residentId) {
+      const points = Math.max(1, state.watch.posture.length);
+      return j < points * POST_HOLDERS ? guardTile(state, j) : null;
+    }
+    j++;
+  }
+  return null;
+}
+
+/**
+ * Where a member waits for the gang on the raid's evening: the tower or the door they keep once it
+ * comes. The bell shuts the gates as the raid starts, so nobody may have the town still to cross.
+ */
+export function stationOf(state: WorldState, residentId: number): number {
+  for (const [tower, crew] of towerCrews(state)) if (crew.includes(residentId)) return frontOf(tower);
+  return postOf(state, residentId) ?? guardTile(state, state.watch.members.indexOf(residentId));
+}
+
 /** The k-th member's guard point: the posture, else the richest store's door. */
 export function guardTile(state: WorldState, k: number): number {
   const p = state.watch.posture;
-  if (p.length > 0) return p[k % p.length]!;
-  const t = raidTargets(state)[0] ?? valuables(state)[0];
+  if (p.length > 0) return guardedDoor(state, p[k % p.length]!);
+  // Before the raid, the door it would come to with the turn-out's hands at theirs: gathered at that very
+  // door, the Watch was sent across the town to another as the gates shut.
+  const t = (state.raid ? raidTargets(state) : comingDoors(state))[0] ?? valuables(state)[0];
   if (t) return frontOf(t);
   const hall = state.buildings.find((b) => b.def === 'town-hall');
   return hall ? frontOf(hall) : (S >> 1) * S + (S >> 1);
@@ -512,7 +577,9 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
       if (goal === null) continue;
       w.state = raid.raiders.some((x) => active(x) && x.tile === goal) ? 'intercept' : 'guard';
       res.activity = { kind: 'leisure', tile: goal };
-      if (res.tile !== goal && res.move?.target !== goal) moveResident(state, res, goal, 'schedule');
+      // A walk begun for an earlier goal is turned round, or it would carry a guard off the door.
+      const bound = res.move ? res.move.target : res.tile;
+      if (bound !== goal) moveResident(state, res, goal, 'watch');
     }
   }
 

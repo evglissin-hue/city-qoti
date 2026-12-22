@@ -3,20 +3,25 @@
 // append-only, because a good's position is its index in every per-good array in saved state
 // (R1.0 started it afresh with the sixteen goods of docs/spec/13-ledger.md).
 import * as A from './achievements';
+import { AGREEMENTS } from './agreements';
 import * as Ba from './baskets';
 import * as Bk from './beekeeper';
 import * as B from './buildings';
 import * as Cl from './callings';
+import * as Cp from './captain';
 import * as Ca from './carts';
 import * as Ch from './charters';
 import * as Ck from './clockmaker';
 import * as C from './chronicle';
 import * as CD from './cozyDecor';
 import * as D from './decor';
+import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
+import { ERA, eraBegan } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
+import * as EB from './eveningBuildings';
 import * as Fe from './festivals';
 import * as FC from './festivalsChronicle';
 import * as FD from './fineDecor';
@@ -35,6 +40,7 @@ import { familyNames } from './names';
 import * as N from './neighbors';
 import * as Na from './nature';
 import * as ND from './natureDecor';
+import * as OT from './oldTown';
 import * as P from './patterns';
 import * as Pj from './projects';
 import { PLACES } from './places';
@@ -47,12 +53,19 @@ import * as Se from './seasons';
 import * as Sr from './stories';
 import * as Sp from './species';
 import * as St from './styles';
+import { STEAM } from './steam';
+import * as SBd from './steamBuildings';
 import * as Sm from './stonemason';
 import * as Sh from './show';
 import * as Si from './signatureDecor';
 import { SUPPLIES } from './supplies';
 import * as Sw from './swatches';
+import * as TA from './townAchievements';
 import * as TB from './townBook';
+import * as TBd from './townBuildings';
+import * as TDe from './townDecor';
+import * as TP from './townPatterns';
+import { TOURISM } from './tourism';
 import * as T from './trees';
 import * as Th from './threats';
 import * as Tr from './traits';
@@ -74,6 +87,7 @@ import type {
   Content,
   CustomDef,
   DecorDef,
+  DistrictPolicyDef,
   DistrictStyleDef,
   EventDef,
   FestivalDef,
@@ -124,6 +138,8 @@ export { TRADE_PIECE_GOODS } from './trades';
 export { lifePhrases } from './lives';
 export { familyNames, valleyNamePrefixes, valleyNameSuffixes } from './names';
 export { villagePhrases } from './villageText';
+export { charterPosted } from './charters';
+export { raidTrial } from './seasonsChronicle';
 export * from './types';
 export * from './dressingRules';
 
@@ -137,6 +153,7 @@ export const buildings: readonly BuildingDef[] = [
   VB.brickworks,
   B.buildersYard,
   VB.cartShed,
+  TBd.clinic,
   VB.cornerShop,
   B.cottage,
   VB.farmstead,
@@ -144,25 +161,34 @@ export const buildings: readonly BuildingDef[] = [
   B.forestersLodge,
   B.gardenBed,
   SB.gate,
+  SBd.glassworks,
   B.granary,
   Pj.greatBarnBuilding,
   VB.herbalist,
   He.herbalistsCottage,
   B.house,
+  EB.inn,
+  EB.library,
+  EB.lighthouse,
   VB.marketSquare,
   B.marketStall,
+  TBd.merchantHouse,
   SB.netTrap,
   SB.palisade,
   SB.pitTrap,
+  EB.postOffice,
+  SBd.printingPress,
   B.quarry,
   SB.riverDock,
   VB.sawmill,
   VB.school,
   B.shed,
+  SBd.steamMill,
   Th.stoneBridge,
   SB.stoneWall,
   B.storehouse,
   VB.tavern,
+  EB.theater,
   B.townHall,
   VB.townhouse,
   VB.tradingPost,
@@ -191,12 +217,15 @@ export const decor: readonly DecorDef[] = [
   CD.carvedHedgehog,
   MD.carvedStone,
   D.cherryTree,
+  TDe.coldFrame,
   Sh.countyCup,
   D.crates,
   D.curvedBench,
+  TDe.deckChairs,
   CD.dovecote,
   CD.duckPond,
   D.fence,
+  TDe.festivalPole,
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
@@ -207,15 +236,21 @@ export const decor: readonly DecorDef[] = [
   CD.foundersStatue,
   VD.fountain,
   CD.gardenBridge,
+  TDe.gardenGate,
+  TDe.gasLamp,
   Th.gateBanner,
   Mk.gatePlaque,
   CD.gazebo,
   CD.hammock,
+  TDe.hangingBasket,
   D.hangingLantern,
   D.hedge,
   D.herbPlanter,
+  OT.heritagePlaque,
   Mk.highWaterPost,
   Bk.honeyStand,
+  TDe.ironBench,
+  TDe.ironRailing,
   VD.lampPost,
   D.lantern,
   CD.logSeat,
@@ -228,7 +263,9 @@ export const decor: readonly DecorDef[] = [
   VD.noticeBoard,
   Le.oldShrine,
   Le.oldSummerhouse,
+  OT.oldTownLantern,
   MD.ornamentalTree,
+  TDe.owlBox,
   FD.paintedShopSign,
   ND.pearTree,
   CD.picnicBlanket,
@@ -241,6 +278,7 @@ export const decor: readonly DecorDef[] = [
   ND.reedBed,
   D.ringBench,
   Si.roseArch,
+  TDe.rowingBoat,
   CD.scarecrow,
   ND.seeSaw,
   TD.settle,
@@ -281,7 +319,7 @@ export const trees: readonly TreeDef[] = [
 /**
  * APPEND-ONLY from R1.0. Never reorder or remove: saves store per-good arrays by these indexes. The
  * order is docs/spec/13-ledger.md's list of the sixteen goods; R3.0 appended the nine masters' goods
- * after cider.
+ * after cider, and I4.0 coal, glass and tea after them.
  */
 // prettier-ignore
 export const goods: readonly GoodDef[] = [
@@ -311,6 +349,10 @@ export const goods: readonly GoodDef[] = [
   G.toys,
   G.soap,
   G.smokedFish,
+  // The Town's goods (I4.0).
+  G.coal,
+  G.glass,
+  G.tea,
 ];
 
 // prettier-ignore
@@ -354,6 +396,7 @@ export const wishes: readonly WishTemplate[] = [
   W.aHedge,
   W.aHotBath,
   W.aLampAtTheWell,
+  W.aLibraryNearHome,
   W.aPondInSight,
   W.aProperPath,
   W.aRainBarrel,
@@ -393,18 +436,26 @@ export const wishes: readonly WishTemplate[] = [
 
 // prettier-ignore
 export const patterns: readonly PatternDef[] = [
+  TP.allotments,
+  TP.arcadeStreet,
+  TP.bandstandOnGreen,
   VP.bridgeCrossing,
   SP.childrensCorner,
   VP.cornerCafe,
+  TP.festivalGround,
   P.hedgerowLane,
   P.kitchenGarden,
   P.lanternWalk,
   VP.marketCross,
+  OT.oldTown,
+  TP.oldTreeSanctuary,
   SP.orchardPath,
   P.pocketPark,
   SP.pondGarden,
   P.promenadeByTheWater,
+  TP.quietLane,
   SP.readingNook,
+  TP.riversideSteps,
   P.sittingWall,
   VP.smallSquare,
   SP.townGate,
@@ -418,13 +469,16 @@ export const patterns: readonly PatternDef[] = [
 // prettier-ignore
 export const achievements: readonly AchievementDef[] = [
   A.aSeatForEveryone,
+  TA.aTownNow,
   A.aTownThatBuildsItself,
   SA.aWinterWithoutImports,
   A.balancedBooks,
   A.breadOnTheTable,
   A.builtTogether,
+  TA.contractKept,
   A.everyDoorAName,
   SA.fieldNotes,
+  TA.fifteenMinuteTownFeat,
   A.firstFootsteps,
   SA.fiveStars,
   A.hearthAndHome,
@@ -433,9 +487,11 @@ export const achievements: readonly AchievementDef[] = [
   A.marketDay,
   A.masterOfTheHouse,
   A.mindTheGap,
+  TA.oldFriends,
   A.outOfAnEvening,
   A.plankByPlank,
   A.porridgeNoMore,
+  TA.reformed,
   SA.theFirstWinter,
   SA.theGateHeld,
   A.theLongWalkHome,
@@ -458,6 +514,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.circus,
   SC.coldSnap,
   FC.commissionDone,
+  eraBegan,
   FC.festival,
   FC.firstBoat,
   SC.firstFrost,
@@ -548,6 +605,7 @@ export const zones: readonly ZoneDef[] = [
 // prettier-ignore
 export const baskets: readonly NeedsBasket[] = [
   Ba.craftsfolk,
+  Ba.merchant,
   Ba.settler,
 ];
 
@@ -555,6 +613,8 @@ export const baskets: readonly NeedsBasket[] = [
 export const neighbors: readonly NeighborDef[] = [
   N.millhaven,
   N.stonecross,
+  // Appended last: a neighbor's content index seeds its price drift.
+  N.portAmberly,
 ];
 
 // prettier-ignore
@@ -563,13 +623,17 @@ export const innovations: readonly InnovationDef[] = [
   I.brickKiln,
   I.carts,
   I.cobbles,
+  I.glassworks,
+  I.printingPress,
   I.seedDrill,
+  I.steamEngine,
   I.waterWheel,
   I.wheelbarrows,
 ];
 
 // prettier-ignore
 export const charters: readonly CharterDef[] = [
+  Ch.townCharter,
   Ch.villageCharter,
 ];
 
@@ -583,6 +647,7 @@ export const stories: readonly StoryArc[] = [
   Sm.stonemason,
   Bk.beekeeper,
   Ck.clockmaker,
+  Cp.captain,
 ];
 
 // prettier-ignore
@@ -591,10 +656,14 @@ export const carts: readonly CartDef[] = [
 ];
 
 // prettier-ignore
+// Sorted like every registry: the growth pass picks only from the styles of the eras the valley has
+// reached (stylesOpen), so the Old Age's four keep their order among themselves.
 export const styles: readonly DistrictStyleDef[] = [
   St.brick,
+  St.crescent,
   St.plaster,
   St.stone,
+  St.terrace,
   St.timber,
 ];
 
@@ -778,6 +847,7 @@ function byId<T extends { id: string }>(list: readonly T[]): ReadonlyMap<string,
 // prettier-ignore
 export const masters: readonly MasterDef[] = [
   Ma.baker,
+  Ma.bandstand,
   Ma.carpenter,
   Ma.chandler,
   Ma.ciderMaker,
@@ -883,6 +953,15 @@ export const gaps: readonly GapDef[] = [
   Gp.darkDoor,
 ];
 
+/** The district policies, sorted by id. */
+// prettier-ignore
+export const districtPolicies: readonly DistrictPolicyDef[] = [
+  Di.garden,
+  Di.market,
+  Di.mill,
+  Di.oldTown,
+];
+
 export const content: Content = {
   buildings,
   decor,
@@ -973,4 +1052,11 @@ export const content: Content = {
   show,
   leans,
   leanById: byId(leans),
+  era: ERA,
+  steam: STEAM,
+  districtPolicies,
+  districtPolicyById: byId(districtPolicies),
+  districts: Di.DISTRICTS,
+  agreements: AGREEMENTS,
+  tourism: TOURISM,
 };

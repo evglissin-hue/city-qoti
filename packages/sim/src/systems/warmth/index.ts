@@ -5,10 +5,12 @@
 //           Household.warmth says so, its members get the `cold` mood modifier and a shiver
 //           (AgentFlags.cold), and the town counts cold household-days for the winter trial and
 //           Warm Hearths.
-// This is the winter basket's firewood line for every tier: a Hamlet (no market yet) takes it free
-// from the storehouses, a Village buys it at the till with buy() (so demand reaches the price), and
-// in winter a household that cannot pay takes what it needs on the slate, as at breakfast (C5X part 2:
-// any household, not only newcomers and those with nobody in work; before, only those).
+// This is the winter basket's firewood line for every tier, and the whole of it (the 18:00 household
+// pass leaves Fuel alone, so a home burns one firewood a winter day and pays for it once): a Hamlet
+// (no market yet) takes it free from the storehouses, a Village buys it at the till with buy() (so
+// demand reaches the price), and in winter a household that cannot pay takes what it needs on the
+// slate, as at breakfast (C5X part 2: any household, not only newcomers and those with nobody in
+// work; before, only those). With the market open, how the day's fire went is the basket's Fuel.
 // A Bath House within reach (and the herbalist's health cover) softens the cold; the bath house
 // takes a small fee from each household it serves (pay, category `fees`). Nobody is ever hurt
 // : the worst of winter is a cold, cross household that may move away.
@@ -21,6 +23,7 @@ import { pay } from '../economy/money';
 import { dailyOffset, dayIndex } from '../economy/time';
 import { defOf, isStorage } from '../logistics/stores';
 import { buy, marketOpen, tillPrice } from '../market/api';
+import { rememberFuel } from '../market/baskets';
 import { doorTile } from '../movement/api';
 import { consume } from '../production/produce';
 import { announceHousehold } from '../residents/records';
@@ -185,6 +188,7 @@ export function burnDay(state: WorldState, ctx: TickCtx, baths: Set<EntityId> = 
   const need = firewoodToday(state);
   const today = dayIndex(state.tick);
   const health = serviceCoverage(state, 'health').quality;
+  const forSale = marketOpen(state);
   const w = state.warmth;
   if (w.winter !== seasonNow(state).year) {
     w.winter = seasonNow(state).year;
@@ -193,11 +197,18 @@ export function burnDay(state: WorldState, ctx: TickCtx, baths: Set<EntityId> = 
   }
   for (const h of state.households) {
     if (!h.homeId) continue;
+    const putBy = h.pantry[g] ?? 0;
     fetchFirewood(state, h, need);
     const burned = Math.min(need, h.pantry[g] ?? 0);
     if (burned > 0) {
       h.pantry[g]! -= burned;
       consume(state, g, burned);
+    }
+    if (forSale) {
+      // The price hears the whole day's fire: the till counted what was asked of it, and this is
+      // what the home had put by.
+      state.market.demandToday[g] = (state.market.demandToday[g] ?? 0) + Math.min(need, putBy);
+      rememberFuel(h, Math.round((100 * burned) / need));
     }
     const prev = h.warmth;
     const short = need - burned;

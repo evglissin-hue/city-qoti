@@ -3,11 +3,11 @@
 // would compute; eviction only costs time. Cached arrays are shared and never mutated.
 import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../constants';
-import type { WorldState } from '../../contracts';
-import { Flags } from '../../map/layers';
+import type { MoveReason, WorldState } from '../../contracts';
 import { tickOfDay } from '../residents/time';
+import { eveningTest } from '../traffic/evening';
 import { findPath } from './astar';
-import { walkGrid } from './grid';
+import { ROAD_COST, walkGrid, type WalkGrid } from './grid';
 import { ROUND_SCALE, roundCost } from './routes';
 
 const N = MAP_SIZE * MAP_SIZE;
@@ -66,9 +66,15 @@ export function pathCacheStats(state: WorldState): { size: number; hits: number;
  * 'walk' is the ordinary grid; 'round' adds the evening cost (pleasant tiles and evening streets as
  * they are, plain tiles and noisy ones dearer), fixed at 17:00 so lanterns and carts never throw the
  * evening's cached routes away; 'barrow' is a porter with a barrow, for whom evening streets are
- * closed from 17:00 to 21:00 (one with no other way waits at the edge).
+ * closed from 17:00 to 21:00 (one with no other way waits at the edge); 'watch' is a member of the
+ * Watch out in a raid, who has the key to the gates the bell shut.
  */
-export type PathMode = 'walk' | 'round' | 'barrow';
+export type PathMode = 'walk' | 'round' | 'barrow' | 'watch';
+
+/** How a resident on this errand weighs the grid. */
+export function modeFor(reason: MoveReason): PathMode {
+  return reason === 'round' || reason === 'watch' ? reason : 'walk';
+}
 
 // --- Round paths: keyed by (walk epoch, route string), never by charm, noise or the hour ---------
 
@@ -130,10 +136,11 @@ const signatures = new WeakMap<WorldState, { tick: number; turn: number; sig: nu
 function eveningSignature(state: WorldState): number {
   const s = signatures.get(state);
   if (s && s.tick === state.tick && s.turn === state.lastTurn) return s.sig;
-  const { road, flags } = state.map;
+  const road = state.map.road;
+  const evening = eveningTest(state);
   let h = 0x811c9dc5;
   for (let i = 0; i < N; i++) {
-    if (road[i] && flags[i]! & Flags.evening) {
+    if (road[i] && evening(i)) {
       h = Math.imul(h ^ (i & 0xff), 0x01000193) >>> 0;
       h = Math.imul(h ^ (i >>> 8), 0x01000193) >>> 0;
     }
@@ -149,8 +156,9 @@ function barrowPath(state: WorldState, from: number, to: number): number[] | nul
   let c = barrowCaches.get(state);
   if (!c || c.epoch !== grid.epoch || c.sig !== sig) {
     const layer = grid.cost.slice();
-    const { road, flags } = state.map;
-    for (let i = 0; i < N; i++) if (road[i] && flags[i]! & Flags.evening) layer[i] = 0;
+    const road = state.map.road;
+    const evening = eveningTest(state);
+    for (let i = 0; i < N; i++) if (road[i] && evening(i)) layer[i] = 0;
     c = { epoch: grid.epoch, sig, layer, paths: new Map() };
     barrowCaches.set(state, c);
   }
@@ -161,6 +169,24 @@ function barrowPath(state: WorldState, from: number, to: number): number[] | nul
   if (c.paths.size >= MAX_ENTRIES) c.paths.clear();
   c.paths.set(key, path ?? UNREACHABLE);
   return path;
+}
+
+// --- The Watch's paths: through the gates the bell shut -------------------------------------------
+
+const watchLayers = new WeakMap<WorldState, { epoch: number; layer: Uint8Array | null }>();
+
+/** The grid's costs with every shut gate opened, or null when none is shut (shutting one makes a new grid). */
+function watchLayer(state: WorldState, grid: WalkGrid): Uint8Array | null {
+  const known = watchLayers.get(state);
+  if (known && known.epoch === grid.epoch) return known.layer;
+  let layer: Uint8Array | null = null;
+  for (const b of state.buildings) {
+    if (b.rt?.open !== false || content.buildingById.get(b.def)?.defense?.passable !== 'gate') continue;
+    layer ??= grid.cost.slice();
+    layer[b.z * MAP_SIZE + b.x] = ROAD_COST;
+  }
+  watchLayers.set(state, { epoch: grid.epoch, layer });
+  return layer;
 }
 
 /**
@@ -178,6 +204,11 @@ export function pathFor(state: WorldState, from: number, to: number, mode: PathM
     if (t < eveningHour * TICKS_PER_HOUR || t >= homeHour * TICKS_PER_HOUR)
       return pathBetween(state, from, to);
     return barrowPath(state, from, to);
+  }
+  if (mode === 'watch') {
+    const grid = walkGrid(state);
+    const layer = watchLayer(state, grid);
+    if (layer) return findPath(grid, state.map.height, from, to, undefined, layer);
   }
   return pathBetween(state, from, to);
 }

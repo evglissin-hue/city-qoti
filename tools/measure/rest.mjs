@@ -8,7 +8,7 @@
 // Args: scene (grown, town, village or hamlet), quality (medium), hour (11).
 // Env: QOTI_SETTLE (ms to settle first, 240000: a software renderer streams a grown village in
 // about four minutes; on a laptop seconds), QOTI_QUIET (ms to count over, 40000), QOTI_RUN=1 (keep
-// the sim running).
+// the sim running), QOTI_QUERY (more URL parameters, e.g. `plumes=12&era=steam`).
 // As built (2026-11-12, SwiftShader): the grown village on Medium at 22:00,
 // held, changed nothing in 40 s after a four-minute settle; after a 90 s settle it was still
 // streaming (terrain, trees, nature, buildings and the lights that follow them).
@@ -26,7 +26,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(
-  `http://localhost:${clientPort}/?debug&fixture=${fixture}&clean&fixedres&quality=${quality}&season=summer&day=3&weather=clear`,
+  `http://localhost:${clientPort}/?debug&fixture=${fixture}&clean&fixedres&quality=${quality}&season=summer&day=3&weather=clear${process.env.QOTI_QUERY ? `&${process.env.QOTI_QUERY}` : ''}`,
 );
 await page.waitForFunction(() => window.__qoti?.renderer, null, { timeout: 120000 });
 for (const name of ['Done', 'Close', 'Later']) {

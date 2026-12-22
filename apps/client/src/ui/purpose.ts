@@ -79,6 +79,14 @@ export function purposeCore(def: BuildingDef): string | null {
   return stock ? null : core;
 }
 
+/** What a store keeps and its porters carry. The Granary's food and the Storehouse's everything else read apart. */
+function keepsLine(def: BuildingDef): string {
+  const food = !def.stores || def.stores.includes('food');
+  if (food && def.stores?.length === 1)
+    return "Keeps the town's food, and no storehouse will; its porters bring it in and take it to the shops";
+  return `Keeps ${food ? "the town's goods" : 'everything the town makes but its food'}; its porters carry them about`;
+}
+
 function purposeParts(def: BuildingDef, trade?: string): { text: string; core: string; stock: boolean } {
   const parts: string[] = [];
   const tradeDef = trade ? content.tradeById.get(trade) : undefined;
@@ -107,8 +115,7 @@ function purposeParts(def: BuildingDef, trade?: string): { text: string; core: s
   for (const c of def.coverage ?? []) {
     if (c.kind === 'water') parts.push(`Water for homes within ${c.radius} tiles`);
     else if (c.kind === 'food') parts.push(`Sells food to homes within ${c.radius} tiles`);
-    else if (c.kind === 'logistics')
-      parts.push(`Keeps the town's goods; its porters carry them about, quickest within ${c.radius} tiles`);
+    else if (c.kind === 'logistics') parts.push(`${keepsLine(def)}, quickest within ${c.radius} tiles`);
     else if (c.kind === 'social') parts.push(`Somewhere to unwind for folk within ${c.radius} tiles`);
     else if (c.kind === 'health') parts.push(`Looks after the health of folk within ${c.radius} tiles`);
     else if (c.kind === 'education') parts.push(`Lessons for children within ${c.radius} tiles`);

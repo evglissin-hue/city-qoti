@@ -41,7 +41,7 @@ import { isStandard } from '../../../state/hamlet';
 import { residentView, townView, wishView } from '../../../view/hamlet';
 import { fill, pick } from '../../chronicle/text';
 import { addBond, addMoodModifier } from '../../residents/api';
-import { HINT_ORDER } from '../patterns/engine';
+import { hintOrderFor } from '../patterns/engine';
 import { achievable } from './achievable';
 
 export const WISH_HOUR = 7;
@@ -414,7 +414,7 @@ export function thankYouLetter(
   const lines = [body];
   if (r.traits.includes('curious') || t.reward.hint) {
     const h = state.hearth;
-    const extra = HINT_ORDER.find(
+    const extra = hintOrderFor(state).find(
       (p) => !h.hints.includes(p.id) && !h.discovered.some((d) => d.pattern === p.id),
     );
     const hint = extra?.hint ?? (h.hints[0] ? content.patternById.get(h.hints[0])?.hint : undefined);

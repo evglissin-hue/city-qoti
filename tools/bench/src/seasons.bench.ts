@@ -1,6 +1,7 @@
 // Bench scenario for the seasons: the winter fixture grown to 150 residents, and one in-game
 // day of the seasons, weather, warmth and trials passes (with spoilage and the season report), against
 // a budget of 1 ms per day. The Village tick budget is the village scenario's (village.bench.ts).
+import { held } from './budget';
 import { createTickCtx, type Household, type Resident } from '@qoti/sim';
 import { winterFixture } from '../../../packages/sim/test/fixtures/winter';
 import { seasonReportView } from '../../../packages/sim/src/view/season';
@@ -61,12 +62,13 @@ export function seasonsBench(): { lines: string[]; failures: string[]; report: R
   }
   times.sort((a, b) => a - b);
   const perDay = times[times.length >> 1]!;
-  const failures = perDay > SEASONS_DAY_BUDGET_MS ? [`seasons day ${perDay.toFixed(3)} ms`] : [];
+  const dayHeld = held('seasons, a day', perDay, SEASONS_DAY_BUDGET_MS);
+  const failures = dayHeld.pass ? [] : [`seasons day ${perDay.toFixed(3)} ms${dayHeld.at}`];
   return {
     lines: [
       `seasons         ${state.residents.length} residents, ${state.households.length} households: ` +
         `${perDay.toFixed(3)} ms an in-game day of seasons, weather, warmth and trials (budget ${SEASONS_DAY_BUDGET_MS} ms)  ` +
-        (failures.length ? 'OVER BUDGET' : 'ok'),
+        dayHeld.verdict,
     ],
     failures,
     report: { residents: state.residents.length, households: state.households.length, msPerDay: perDay },

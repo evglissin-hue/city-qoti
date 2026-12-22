@@ -91,3 +91,47 @@ export const stonecross: NeighborDef = {
   ],
   days: 3,
 };
+
+/**
+ * The coast town (docs/build/i4-wave-notes.md, Ruling 35): reached by the cart from Town rank, never
+ * the boat. It sells sea coal, tea and glass, and pays well for the masters' goods and the town's
+ * specialties. Appended last in the registry: a neighbor's content index seeds its price drift.
+ */
+export const portAmberly: NeighborDef = {
+  id: 'port-amberly',
+  name: 'Port Amberly',
+  blurb:
+    'A harbor town on the coast: sea coal by the sack, tea by the chest, and glass that arrived in one piece.',
+  character:
+    "Harbor country: it sells sea coal, tea and glass, and pays well for a master's pies, mead, coats and cordial, and for anything a town is known for.",
+  sells: [
+    ['coal', 90],
+    ['tea', 100],
+    ['glass', 105],
+  ],
+  buys: [
+    ['pies', 140],
+    ['butter', 135],
+    ['jam', 135],
+    ['cordial', 140],
+    ['mead', 140],
+    ['coats', 145],
+    ['toys', 140],
+    ['soap', 135],
+    ['smoked-fish', 135],
+    ['honey', 115],
+    ['cider', 115],
+    ['cheese', 120],
+    ['furniture', 120],
+  ],
+  seasonal: [
+    ['coal', 3, 115],
+    ['tea', 0, 90],
+  ],
+  deals: [
+    ['treats', 'buy', 105],
+    ['wares', 'sell', 100],
+  ],
+  days: 4,
+  rank: 'town',
+};

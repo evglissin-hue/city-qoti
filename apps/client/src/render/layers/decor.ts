@@ -193,7 +193,7 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     field.set(
       [...m.decor.values()].map((d) => ({
         key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz),
-        matrix: decorMatrix(m, d.fx, d.fz, d.rot),
+        matrix: decorMatrix(m, d.fx, d.fz, d.rot, undefined, d.def),
       })),
     );
     ctx.invalidate();

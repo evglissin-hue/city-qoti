@@ -15,14 +15,14 @@ import type {
   WorldState,
 } from '../contracts';
 import { findById } from '../state/entities';
-import { methodOf } from '../state/zones';
+import { atLevel, methodOf } from '../state/zones';
 import { seasonAt } from '../state/seasons';
 import { townReachesDoor } from '../state/reach';
 import { passClosed } from '../systems/carrier/api';
 import { isBuildTime } from '../systems/economy/time';
-import { ARRIVAL_THRESHOLD } from '../systems/residents/lifecycle';
-import { larderWelcomes } from '../systems/seasons/api';
+import { ARRIVAL_FOOD_DAYS, arrivalsHeld } from '../systems/residents/lifecycle';
 import { meetsRequires } from '../systems/innovations/api';
+import { woodsThin } from '../systems/production/forestry';
 import { allowedWork } from '../systems/production/status';
 import { kitchenGardenMissing } from '../systems/hearth/patterns/detectors/kitchenGarden';
 import { patternProgress } from '../systems/hearth/patterns/progress';
@@ -32,6 +32,7 @@ import { doorTile } from '../systems/movement/api';
 import { HARVEST_MIN } from '../systems/production/fields';
 import { WORN_CONDITION } from '../systems/production/produce';
 import { dailyRates } from '../systems/production/rates';
+import { fullWords } from './fullDoors';
 import { buildingView, noteView } from './index';
 import { chronicleView, fillText, goodPairs, nameOf, townStock } from './hamlet';
 import { residentDetail } from './residentDetail';
@@ -44,6 +45,7 @@ import { specializedClimb } from '../systems/levels/specialized';
 import type { ServiceKind } from '../systems/services/weights';
 import { bankDetail } from './bank';
 import { buildingMarkDetail } from './marks';
+import { steamDetail } from './steam';
 
 export { residentDetail };
 
@@ -117,22 +119,27 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
   }
   // Playtest round three: an empty home says when a family will come ("they're not using it").
   if (b.stage === 'built' && def?.housing && !state.households.some((h) => h.homeId === b.id)) {
+    const held = arrivalsHeld(state);
     out.push(
-      state.stats.attractiveness < ARRIVAL_THRESHOLD
+      held === 'pull'
         ? 'Empty for now: families will come once the valley is a little more inviting (food in store, work going, a bit of charm)'
-        : // C5A: from autumn, families wait for a larder that would see them through the winter.
-          !larderWelcomes(state, 1)
+        : held === 'larder'
           ? 'Empty for now: families wait until the larder could feed one more mouth to the thaw'
-          : 'Empty for now: new families walk in from the valley gate every two hours between 8:00 and 16:00',
+          : held === 'food'
+            ? `Empty for now: families wait until the town has ${ARRIVAL_FOOD_DAYS} days of food in hand for everybody, them included`
+            : 'Empty for now: new families walk in from the valley gate every two hours between 8:00 and 16:00',
     );
   }
-  // Playtest round five: two plots and no pattern; say what the Kitchen Garden still wants.
+  // Playtest round five: two plots and no pattern; say what the Kitchen Garden still wants. The card's
+  // chip shows a status up to its first semicolon or ", and", so the news comes before it.
   if (b.stage === 'built') {
     const missing = kitchenGardenMissing(state, b);
     if (missing === 'fence') {
-      out.push('Plots at the door: a bit of fence or hedge along them would make a Kitchen Garden');
+      out.push('Nearly a Kitchen Garden; a bit of fence or hedge along the plots would do it');
     } else if (missing === 'plot') {
-      out.push('A plot at the door: a second, and a bit of fence or hedge, would make a Kitchen Garden');
+      out.push(
+        'Nearly a Kitchen Garden; a second plot at the door, and a bit of fence or hedge, would do it',
+      );
     }
   }
   if (has(BuildingStatus.noWorkers)) out.push('Nobody works here yet');
@@ -146,8 +153,16 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
         : `Waiting for ${names}`,
     );
   }
-  if (has(BuildingStatus.outputFull)) out.push('Output is piling up, waiting for a porter');
-  if (has(BuildingStatus.noTrees)) out.push(`No mature trees within ${method?.range ?? 8} tiles`);
+  if (has(BuildingStatus.outputFull)) out.push(fullWords(state, b));
+  if (method?.kind === 'fell' && b.stage === 'built' && def) {
+    const within = `within ${atLevel(b, 'reach', method.range ?? 8)} tiles`;
+    const thin = woodsThin(state, b, def);
+    if (has(BuildingStatus.noTrees))
+      out.push(
+        thin ? `Too few trees ${within} to fell, and no ground to plant more` : `No mature trees ${within}`,
+      );
+    else if (thin) out.push('Planting its woods back before it fells any more');
+  }
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');
   if (has(BuildingStatus.fallow)) {
     out.push(
@@ -357,6 +372,8 @@ export function buildingDetail(state: WorldState, id: EntityId): BuildingDetail 
   Object.assign(detail, bankDetail(state, b));
   // The mark a trouble left on it, and its anniversary's standing.
   Object.assign(detail, buildingMarkDetail(state, b));
+  // A steam mill's coal, smoke and mill; a mill's engine.
+  Object.assign(detail, steamDetail(state, b));
   return detail;
 }
 

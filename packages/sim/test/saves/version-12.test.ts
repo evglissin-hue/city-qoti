@@ -49,8 +49,9 @@ describe('the version 12 fixture', () => {
 });
 
 describe('migration 12 to 13 (P12.0)', () => {
-  it('is version 13', () => {
-    expect(SAVE_VERSION).toBe(13);
+  it('is version 13 or later', () => {
+    // 14: the Town (the 13-to-14 step is in version-13.test.ts).
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(13);
   });
 
   it('declares every P12 field, empty, and leaves everything else as it was', () => {
@@ -61,7 +62,8 @@ describe('migration 12 to 13 (P12.0)', () => {
     const projects = migrated.projects as Record<string, unknown>;
     expect(projects.turnOut).toEqual(NO_TURN_OUT);
     const carrier = migrated.carrier as Record<string, unknown>;
-    expect(carrier.shipped).toEqual(new Array(content.goods.length).fill(0));
+    // Version 13 knew 25 goods; the Town's three are padded in by the 13-to-14 step.
+    expect(carrier.shipped).toEqual(new Array(25).fill(0));
     expect(carrier.first).toEqual([]);
     // An older valley has no lean.
     expect((migrated.settings as { lean?: unknown }).lean).toBeUndefined();

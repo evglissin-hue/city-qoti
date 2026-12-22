@@ -6,7 +6,8 @@
 //
 // - need: how short its good is, the strongest of: its own shortage against three days of what the
 //   town wants of it (while its makers fall behind); for a flavor households buy, days of the
-//   family's cover under the carrier's reserve (while the family's makers fall behind its use); a
+//   family's cover under the carrier's reserve (while the family's makers fall behind its use, and for
+//   Food behind that and the winter's share of it, foodBehind); a
 //   tier the valley has unlocked wanting more flavors of the family than are on offer, this one
 //   missing (a new tier with no household yet counts one household in ten); what the carrier had to
 //   bring in the last three days (a third of the use a day is full need). Design note (a): a made
@@ -21,9 +22,10 @@
 //   specialty pairs with a good the trade or its master makes (the Orchard Path calls a cider maker),
 //   else PLACE_PLAIN. Need stays in the product, so no place calls a trade the town has no use for.
 import { content, type TradeDef } from '@qoti/content';
-import { GOOD_FAMILIES, MAP_SIZE, TARGET_COVER } from '../../constants';
+import { GOOD_FAMILIES, MAP_SIZE, SEASONS_PER_YEAR, TARGET_COVER } from '../../constants';
 import type { EntityId, Lot, PatternSite, Resident, TickCtx, WorldState } from '../../contracts';
 import { familyIndex, GOODS_BY_FAMILY } from '../../state/zones';
+import { seasonAt } from '../../state/seasons';
 import { rankAtLeast } from '../../state/village';
 import { townStock, townView } from '../../view/hamlet';
 import { carrierBrought } from '../carrier/api';
@@ -330,6 +332,18 @@ export function townNeeds(state: WorldState, shopNeed = 0, defs?: Defs, known?: 
   };
 }
 
+/**
+ * True while the Food makers fall behind what the town must put by. Nothing grows for a season of the
+ * year, so in the other three they have a year's eating to bring in, a third more than a day's use a day;
+ * in winter a day's use is all that is asked. Measured against the day's use alone, a Town whose fields just fed
+ * it in summer had nothing wanting, went into winter with three days in hand, and starved at the thaw with
+ * thirteen lots of its Farmland free.
+ */
+export function foodBehind(state: WorldState, made: number, use: number): boolean {
+  const growing = SEASONS_PER_YEAR - 1;
+  return seasonAt(state.tick).season === growing ? made < use : made * growing < use * SEASONS_PER_YEAR;
+}
+
 /** The need term of a trade, in permille, with its strongest reason. */
 export function needOf(
   state: WorldState,
@@ -364,12 +378,14 @@ function needTerm(state: WorldState, t: TradeDef, n: TownNeeds): { need: number;
     raise(Math.floor((n.short[g]! * NEED_FULL) / (TARGET_COVER * 100)), 'short');
   }
   if (isFlavor(g)) {
-    // The family's days of cover under the carrier's reserve, while its makers fall behind its use.
+    // The family's days of cover under the carrier's reserve, while its makers fall behind its use (for
+    // Food, the use and the winter's share of it).
     const use = n.famUse[f]!;
     const held = state.carrier.families[f]?.reserve ?? 0;
     // Food reads at least the Farmland bar's days, so the bar never asks for land nothing would take.
     const reserve = good.family === 'food' ? Math.max(held, FARM_FOOD_DAYS) : held;
-    if (use > 0 && reserve > 0 && good.family !== 'fuel' && n.famMade[f]! < use) {
+    const behind = good.family === 'food' ? foodBehind(state, n.famMade[f]!, use) : n.famMade[f]! < use;
+    if (use > 0 && reserve > 0 && good.family !== 'fuel' && behind) {
       const cover = Math.floor((n.famStock[f]! * 100) / use);
       if (cover < reserve * 100)
         raise(Math.floor(((reserve * 100 - cover) * NEED_FULL) / (reserve * 100)), 'cover');

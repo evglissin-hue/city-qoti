@@ -298,3 +298,44 @@ export const smokedFish: GoodDef = {
   basePrice: 400,
   carry: 4,
 };
+
+// --- The Town's goods (I4.0, appended after the twenty-five; docs/build/i4-wave-notes.md) --------
+
+/**
+ * Sea coal from Port Amberly: the steam mills' fuel. A Fuel good for the works only, so households
+ * never buy it and the Fuel line's cover and marks leave it out (`INPUT_ONLY` in the sim).
+ */
+export const coal: GoodDef = {
+  id: 'coal',
+  name: 'Coal',
+  label: 'coal',
+  family: 'fuel',
+  raw: true,
+  basePrice: 150,
+  carry: 4,
+  rank: 'town',
+};
+
+/** From the Glassworks on the riverbank (firewood and the river's sand), or by the cart from Port Amberly. */
+export const glass: GoodDef = {
+  id: 'glass',
+  name: 'Glass',
+  label: 'glass',
+  family: 'materials',
+  raw: false,
+  basePrice: 500,
+  carry: 4,
+  rank: 'town',
+};
+
+/** Tea from Port Amberly, by the cart only: a Treat no valley grows. */
+export const tea: GoodDef = {
+  id: 'tea',
+  name: 'Tea',
+  label: 'tea',
+  family: 'treats',
+  raw: true,
+  basePrice: 500,
+  carry: 6,
+  rank: 'town',
+};

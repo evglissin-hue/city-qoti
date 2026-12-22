@@ -63,6 +63,8 @@ export interface KitAnchors {
   vanes?: [number, number, number][];
   /** Clock faces: the middle of the face, the way it looks (unit) and the face's radius, for the hands. */
   clocks?: { center: [number, number, number]; normal: [number, number, number]; radius: number }[];
+  /** A works' tall stacks: the top of each, where a steam mill's plume starts (drifting with the day's wind). */
+  stacks?: [number, number, number][];
 }
 
 /**

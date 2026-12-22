@@ -11,6 +11,7 @@ import {
   reachRoadTiles,
   TERRAFORM_COST,
   soilPermille,
+  specializedReach,
   TREE_MATURE,
   type Rot4,
   wouldEnclose,
@@ -19,7 +20,7 @@ import type { TilePick } from '../../render/api';
 import type { Mirror } from '../../state/mirror';
 import { setGroundMarks, type GroundMark } from '../../ui/marks';
 import { rejectText } from '../../ui/messages';
-import { buildingChoices, costBlock, lostTownHall } from '../catalog';
+import { buildingChoices, costBlock, lostTownHall, mirrorEra } from '../catalog';
 import type { ToolContext } from '../context';
 import { INPUT_COPY } from '../copy';
 import { cursorHint } from '../hint';
@@ -137,7 +138,12 @@ export function buildingTool(ctx: ToolContext): Tool {
   let stop: (() => void) | null = null;
 
   const choices = () =>
-    buildingChoices(ctx.mirror.settings.value.mode, ctx.ui.lens(), lostTownHall(ctx.mirror));
+    buildingChoices(
+      ctx.mirror.settings.value.mode,
+      ctx.ui.lens(),
+      lostTownHall(ctx.mirror),
+      mirrorEra(ctx.mirror),
+    );
 
   /**
    * The reach of a specialized building on the ground, along the roads as the sim walks it: a
@@ -149,7 +155,7 @@ export function buildingTool(ctx: ToolContext): Tool {
   let reachMarks: GroundMark[] = [];
   function reachWash(
     def: BuildingDef,
-    at: { x: number; z: number; rot: number },
+    at: { x: number; z: number; rot: number; level?: number },
     faint: boolean,
   ): GroundMark[] {
     const tiles = reachRoadTiles((x, z) => ctx.mirror.road(x, z) > 0, { def: def.id, ...at });
@@ -184,7 +190,15 @@ export function buildingTool(ctx: ToolContext): Tool {
         if (wash.length) marks.push(...wash);
         else {
           const [bw, bd] = footprintSize(def, b.rot);
-          marks.push({ x: b.x, z: b.z, w: bw, d: bd, ink: RING_INK, ring: def.reach, dashed: true });
+          marks.push({
+            x: b.x,
+            z: b.z,
+            w: bw,
+            d: bd,
+            ink: RING_INK,
+            ring: specializedReach(b),
+            dashed: true,
+          });
         }
       }
       if (ghost) {

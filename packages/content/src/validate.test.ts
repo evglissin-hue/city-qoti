@@ -124,6 +124,18 @@ describe('content', () => {
         'beacon',
         'great-barn',
         'village-sign',
+        // The Town's (clinic, Merchants' house, the evening hosts, the lighthouse) and the Age of
+        // Steam's works.
+        'clinic',
+        'glassworks',
+        'inn',
+        'library',
+        'lighthouse',
+        'merchant-house',
+        'post-office',
+        'printing-press',
+        'steam-mill',
+        'theater',
       ].sort(),
     );
     expect(decor.map((d) => d.id).sort()).toEqual(
@@ -220,6 +232,19 @@ describe('content', () => {
         'gate-plaque',
         'high-water-post',
         'wolf-stone',
+        // The Town's pieces: the Age of Steam's three, the seven pages' unlocks and Old Town's two
+        'cold-frame',
+        'deck-chairs',
+        'festival-pole',
+        'garden-gate',
+        'gas-lamp',
+        'hanging-basket',
+        'heritage-plaque',
+        'iron-bench',
+        'iron-railing',
+        'old-town-lantern',
+        'owl-box',
+        'rowing-boat',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -259,6 +284,7 @@ describe('content', () => {
       'bunting',
       'fence',
       'hedge',
+      'iron-railing', // the Age of Steam's fence
       'low-wall',
       'planter-wall',
       'wildflower-verge',
@@ -353,6 +379,10 @@ describe('I1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // 28 goods: coal, glass and tea appended for the Town.
+      'coal',
+      'glass',
+      'tea',
     ]);
     goods.forEach((g, i) => expect(content.goodIndex.get(g.id)).toBe(i));
     for (const g of goods) expect(g.basePrice > 0 && g.carry > 0, g.id).toBe(true);
@@ -416,12 +446,14 @@ describe('I1 content', () => {
 
   it('has the thirteen wishes, twenty patterns (eight I1, six I2, six I3) and twenty achievements, with valid references', () => {
     // A Second Well joined the twelve I1 wishes.
-    // Twenty-six more, most of them seasonal. Three for water.
-    expect(wishes).toHaveLength(42);
-    expect(patterns).toHaveLength(20);
+    // Twenty-six more, most of them seasonal. Three for water. A library for the Bookish, in a Town.
+    expect(wishes).toHaveLength(43);
+    // The Town's seven pages and Old Town make twenty-eight.
+    expect(patterns).toHaveLength(28);
     // R2.0 adds three evening feats. Market Day, A Winter Without Imports, A Town That Builds Itself, Porridge No More.
     // R3.0 adds three more: The Lamplighter's Round, Master of the House, Made Together.
-    expect(achievements).toHaveLength(26);
+    // The Town's five feats make thirty-one.
+    expect(achievements).toHaveLength(31);
     for (const w of wishes) {
       for (const ref of [...conditionRefs(w.when), ...conditionRefs(w.target)]) {
         expect(known(ref), `${w.id} ${ref}`).toBe(true);
@@ -490,8 +522,8 @@ describe('I1 content', () => {
           expect(p.text.length).toBeLessThanOrEqual(90);
         }
       }
-    // The beekeeper's five steps and the clockmaker's four.
-    expect(told).toBe(9);
+    // The beekeeper's five steps, the clockmaker's four and the captain's lit door with a full jug.
+    expect(told).toBe(10);
   });
 
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
@@ -504,8 +536,9 @@ describe('I1 content', () => {
         !d.tags.includes('prize') &&
         !d.tags.includes('memorial'),
     );
-    // And the two story pieces (the honey stand, the street clock).
-    expect(cozy.length).toBe(21);
+    // And the two story pieces (the honey stand, the street clock), and Old Town's two (the
+    // heritage plaque and the old town lantern, which draw as themselves).
+    expect(cozy.length).toBe(23);
     for (const d of cozy) {
       expect(!!d.locked, d.id).toBe(!open.includes(d.id));
       if (!d.locked) continue;
@@ -580,6 +613,8 @@ describe('R1 content', () => {
       'toys',
       'soap',
       'smoked-fish',
+      // Glass: the Town's one made good (coal and tea are raw).
+      'glass',
     ]);
   });
 
@@ -672,6 +707,9 @@ describe('R1 content', () => {
         'quarry',
         'river-dock',
         'sawmill',
+        // The Age of Steam's two: the steam mill and the Glassworks.
+        'glassworks',
+        'steam-mill',
         'storehouse',
         'trading-post',
         'windmill',

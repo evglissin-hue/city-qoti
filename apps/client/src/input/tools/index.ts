@@ -5,6 +5,7 @@ import type { Tool } from '../tool';
 import { buildingTool } from './building';
 import { customizeTool } from './customize';
 import { decorTool } from './decor';
+import { districtTool } from './district';
 import { eraseTool } from './erase';
 import { eveningTool } from './evening';
 import { fenceTool } from './fence';
@@ -30,6 +31,7 @@ export const toolFactories: readonly ToolFactory[] = [
   buildingTool,
   customizeTool,
   decorTool,
+  districtTool,
   eraseTool,
   eveningTool,
   fenceTool,

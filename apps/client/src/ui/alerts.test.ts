@@ -384,6 +384,22 @@ describe('hands', () => {
     expect(lines.find((x) => x.key === 'trouble-hands')!.title).toMatch(/somewhere to go of an evening/);
   });
 
+  it('never suggests Homes while homes stand empty: it says what the families wait for', () => {
+    const buildings = [empty(1, 'granary'), empty(2, 'quarry'), empty(3, 'market-stall')];
+    for (const [want, says] of [
+      ['food', /homes stand empty till there is food enough to share\.$/],
+      ['larder', /homes stand empty till the larder could see one more to the thaw\.$/],
+      ['pull', /homes stand empty till the valley is more inviting\.$/],
+    ] as const) {
+      const bars = QUIET_BARS().map((b) =>
+        b.kind === 'homes' ? bar('homes', 0, false, [{ code: 'emptyHomes', value: 3, want }], ['why']) : b,
+      );
+      const line = ledger(world({ bars, buildings })).find((x) => x.key === 'trouble-hands')!;
+      expect(line.title, want).toMatch(says);
+      expect(line.title, want).not.toMatch(/more Homes/i);
+    }
+  });
+
   it('never says "0 jobs are open" beside a workplace with nobody', () => {
     const mock = world({ buildings: [built(1, 'granary', BuildingStatus.noWorkers, 0)] });
     const a = ledger(mock).find((x) => x.key === 'trouble-hands');
@@ -666,6 +682,34 @@ describe('P3A: food short with food jobs open names the lever', () => {
     expect(line.text).toBe(
       'Food for about a day in store. Newcomers wait till there is enough to share; a fishery or more Farmland fills the larder.',
     );
+  });
+
+  it('names what stands at full doors before it asks for another fishery', () => {
+    const mock = hungry(fishery(1), 10);
+    const m = mock.session.mirror;
+    const line = () => ledger(mock).find((a) => a.key === 'food-low')!;
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 1, noStore: [9] } };
+    expect(line().text).toBe(
+      'Food for about a day in store. Newcomers wait till there is enough to share; food stands at a full door with no granary in reach, so build one out there.',
+    );
+    expect(line().action).toEqual({ kind: 'building', id: 9 });
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 4, noStore: [] } };
+    expect(line().text).toContain('food stands at 4 full doors, so porters come before another fishery.');
+    expect(line().action).toEqual({ kind: 'panel', panel: 'balances', page: 'families' });
+    // One full door with a granary in reach is a porter's morning, not news.
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 1, noStore: [] } };
+    expect(line().text).toContain('a fishery or more Farmland fills the larder.');
+  });
+
+  it('says which of the full workplaces have no granary in reach', () => {
+    const mock = world({ buildings: three(4, 'fishery', BuildingStatus.outputFull) });
+    const m = mock.session.mirror;
+    const line = () => ledger(mock).find((a) => a.key === 'trouble-full')!;
+    expect(line().text).toBe('3 fisheries have full shelves');
+    expect(line().title).not.toContain('granary');
+    m.stocks.value = { ...m.stocks.value!, foodAtDoors: { full: 3, noStore: [5, 6] } };
+    expect(line().title).toMatch(/2 have no granary in reach, and a storehouse keeps no food\.$/);
+    expect(line().action).toEqual({ kind: 'building', id: 5 });
   });
 
   it('says it on a line of its own while food is under three days and not yet low', () => {

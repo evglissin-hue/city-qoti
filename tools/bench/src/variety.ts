@@ -67,7 +67,11 @@ export function familyReach(family: VarietyFamily): FamilyReach {
   // Since R3B the masters' goods are shelf goods like any; only a master makes one, so they count
   // under masters, not the base shelf.
   const mastersOwn = new Set(masters.map((m) => m.good));
-  const baseIds = SHELF_GOODS[f]!.map((g) => content.goods[g]!.id).filter((g) => !mastersOwn.has(g));
+  // A good of a later rank (the Town's tea, by the cart from Port Amberly) is no base flavor: it
+  // reads as trade-only below.
+  const baseIds = SHELF_GOODS[f]!.map((g) => content.goods[g]!)
+    .filter((g) => !mastersOwn.has(g.id) && !g.rank)
+    .map((g) => g.id);
   const base = baseIds.map((good) => ({
     good,
     madeBy: madeBy(good),

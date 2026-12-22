@@ -271,6 +271,8 @@ describe('folk chip', () => {
     );
   });
   it('says one job in the singular and is calm while every workplace has someone', () => {
+    const waits = folkReading({ folk: 8, working: 6, openJobs: 1, empty: [] }, 1, 'homes stand empty.');
+    expect(waits.title).toBe('8 folk in 1 household, 6 at work. 1 job stands open. Homes stand empty.');
     const r = folkReading({ folk: 8, working: 6, openJobs: 1, empty: [] }, 1);
     expect(r.jobs).toBe('1 job open');
     expect(r.warm).toBe(false);

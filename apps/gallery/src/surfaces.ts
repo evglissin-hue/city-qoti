@@ -32,6 +32,8 @@ const COLOR: Record<SurfaceName, number> = {
   wroughtIron: palette2.metal,
   terracotta: palette2.chimney,
   cloth: palette2.awnings[0]!,
+  // The Age of Steam's painted render, in its cream.
+  stucco: palette2.stuccos[0]!,
 };
 
 /** One sample, about 1.6 tiles across, standing on y = 0. */

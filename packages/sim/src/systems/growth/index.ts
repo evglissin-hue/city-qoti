@@ -59,12 +59,13 @@ import { doorTile } from '../movement/api';
 import { fieldCap, fieldsOf, fieldTileProblem, isFarm, paintFields } from '../production/fields';
 import { porterIndex, porterServed, type Reach } from '../logistics/range';
 import { isResting } from '../levels/resting';
-import { openJobs } from '../residents/jobs';
+import { isStuck, openJobs } from '../residents/jobs';
 import { defsOf, syncDefs, usable, type Defs } from './defs';
 import { attractiveness } from '../residents/lifecycle';
 import { foodIndexes, pantryFood } from '../residents/needs';
 import { announceServers } from '../specialized/announce';
 import { growLot, lotPlacement } from './api';
+import { hasPolicy, lotGrows, policyAllows, shopsFirst } from '../districts/api';
 import { BAR_ZONES, computeBars, craftPull, HOME_ZONES, writeBars, type BarInputs } from './bars';
 import { mix, servicesOf } from './desirability';
 import { homesPace } from './evenings';
@@ -107,8 +108,10 @@ export const GROWTH_MAX_SITES = 3;
  */
 export const HANDS_WAITING = 2;
 export const GROWTH_PER_DAY = 2;
-/** Open food jobs at which homes start before farms: a new farmstead's hands (its level 1 crew). */
+/** A new farmstead's hands (its level 1 crew). */
 const FARM_HANDS = content.buildingById.get('farmstead')?.jobs?.count ?? 2;
+/** Residents to each such crew of open food jobs at which homes start before farms (homesFirst). */
+export const FARM_HANDS_FOLK = 60;
 /**
  * Percent of a grown site's materials that must lie free in the storehouses (beyond what other
  * sites wait for) before it starts; porters bring the rest as the town makes it.
@@ -210,6 +213,8 @@ interface Census {
   open: number;
   /** Built businesses with nobody at work that are not resting (businessesWaitingHands). */
   handsWaiting: number;
+  /** Those of them that grow or make Food. */
+  foodWaiting: number;
   /** Outlets in town, built or going up (outletCount). */
   outlets: number;
   /** Vacant homes and homes going up (vacantHomes, plus housing under construction). */
@@ -244,6 +249,7 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
     living instanceof Map ? (living.get(id) ?? 0) : (living[id] ?? 0);
   let open = 0;
   let handsWaiting = 0;
+  let foodWaiting = 0;
   let outlets = 0;
   let homesWaiting = 0;
   let foodOpen = 0;
@@ -259,8 +265,13 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
         (b.trade || def?.levels ? jobsOf(b) : (def?.jobs?.count ?? 0)) - rt.workers.length,
       );
       open += o;
-      if (o > 0 && b.trade && rt.workers.length === 0) handsWaiting++;
-      if (o > 0 && growsFood(b)) foodOpen += o;
+      const feeds = o > 0 && growsFood(b);
+      if (feeds) foodOpen += o;
+      if (o > 0 && b.trade && rt.workers.length === 0) {
+        handsWaiting++;
+        // A baker with no grain waits for the grain a farm would grow, not for hands.
+        if (feeds && !isStuck(b)) foodWaiting++;
+      }
     }
     if (!def) continue;
     if (def.tags?.includes('outlet')) outlets++;
@@ -270,7 +281,7 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
       if (livingIn(b.id) < housing.households) homesWaiting++;
     } else if (b.stage === 'construction') homesWaiting++;
   }
-  return { open, handsWaiting, outlets, homesWaiting, foodOpen };
+  return { open, handsWaiting, foodWaiting, outlets, homesWaiting, foodOpen };
 }
 
 /** True when the building's method grows or makes Food. */
@@ -336,7 +347,9 @@ interface Night {
   homesHeld: number;
   /** HANDS_WAITING or more businesses stand with nobody at work: no new business tonight. */
   handsShort: boolean;
-  /** Food jobs stand open tonight, so homes (the hands) start before more farms. */
+  /** The same for Farmland, whose hands come first in a hungry town (farmsWait). */
+  farmsWait: boolean;
+  /** Food jobs that stand open tonight (homesFirst). */
   foodOpen: number;
   /** Trades with a business going up, and businesses of each trade in town. */
   goingUp: Set<string>;
@@ -394,15 +407,26 @@ function rowWaits(state: WorldState): Set<number> {
   return waits;
 }
 
-/** Empty lots with a road at the frontage, best first (Night.empty); never a garden. */
+/**
+ * Empty lots with a road at the frontage, best first (Night.empty); never a garden, and never a lot
+ * its district's policy lets nothing grow on (a Workshops lot in a garden quarter).
+ */
 function emptyLots(state: WorldState): Lot[] {
   const waits = rowWaits(state);
   return state.lots
-    .filter((l) => l.kind !== 'garden' && !l.buildingId && state.map.road[l.frontage])
+    .filter((l) => l.kind !== 'garden' && !l.buildingId && state.map.road[l.frontage] && lotGrows(state, l))
     .sort(
       (p, q) =>
         Number(waits.has(p.id)) - Number(waits.has(q.id)) || q.desirability - p.desirability || p.id - q.id,
     );
+}
+
+/** The Shops lots of `lots` in a market quarter, or null when the valley has no market quarter. */
+function marketFirst(state: WorldState, lots: readonly Lot[]): Set<number> | null {
+  if (!hasPolicy(state, 'market')) return null;
+  const first = new Set<number>();
+  for (const l of lots) if (shopsFirst(state, l)) first.add(l.id);
+  return first.size > 0 ? first : null;
 }
 
 /** A tile question whose index is built when it is first asked (a night that asks nothing builds nothing). */
@@ -445,6 +469,30 @@ export function businessesWaitingHands(state: WorldState): number {
   return n;
 }
 
+/**
+ * Whether new farms wait for hands. Every kind of business does while HANDS_WAITING stand empty; but a
+ * hungry town's hands go to food work first (residents/jobs.ts), so under FARM_FOOD_DAYS in hand only food
+ * places standing empty hold one more back. A Town always has a weaver or a chandler with nobody in: one
+ * went from a hundred folk to two hundred without a single new farm, thirteen lots of its Farmland free,
+ * the bar at ninety and most of its homes without breakfast by winter's end.
+ */
+function farmsWait(state: WorldState, seen: Census, stock: readonly number[]): boolean {
+  if (seen.handsWaiting < HANDS_WAITING) return false;
+  return seen.foodWaiting >= HANDS_WAITING || foodDaysInHand(state, stock) >= FARM_FOOD_DAYS;
+}
+
+/**
+ * Whether homes start before farms tonight: a farm's worth of food jobs stands open for every
+ * FARM_HANDS_FOLK residents, so the hands come first. A newcomer's hamlet grew farm after farm on its
+ * Farmland while its homes waited behind them and the farms stood with nobody at work. A Town always has a
+ * few food jobs open: read by the count alone, homes took both of every night's starts, and hazel went
+ * eighteen days from 157 folk to 232 without one new farm, nineteen lots of its Farmland free and the bar
+ * at a hundred, and had no breakfast at the thaw.
+ */
+function homesFirst(state: WorldState, foodOpen: number): boolean {
+  return foodOpen * FARM_HANDS_FOLK >= FARM_HANDS * Math.max(FARM_HANDS_FOLK, state.residents.length);
+}
+
 function readNight(state: WorldState): Night {
   const defs = defsOf(state);
   const services = servicesOf(state, defs);
@@ -473,6 +521,7 @@ function readNight(state: WorldState): Night {
     homes: 0,
     homesHeld: 0,
     handsShort: seen.handsWaiting >= HANDS_WAITING,
+    farmsWait: farmsWait(state, seen, stock),
     foodOpen: seen.foodOpen,
     goingUp: new Set(),
     counts: new Map(),
@@ -538,7 +587,7 @@ function demandOf(state: WorldState, night: Night): GrowthDemand {
   // While businesses wait for hands, no new one starts (homes bring the hands first).
   if (night.handsShort) shops = 0;
   const crafts = !night.handsShort && pulls(state, night.crafts, night) ? 1 : 0;
-  const farms = !night.handsShort && pulls(state, night.farms, night) ? 1 : 0;
+  const farms = !night.farmsWait && pulls(state, night.farms, night) ? 1 : 0;
   return {
     homes: night.homes,
     shops: Math.max(0, shops - grownSites(state, [Zone.shops])),
@@ -664,7 +713,7 @@ function chooseTrade(
   let bestScore = 0;
   let bestCount = 0;
   for (const t of trades) {
-    if (night.goingUp.has(t.id)) continue;
+    if (night.goingUp.has(t.id) || !policyAllows(state, lot, t.id)) continue;
     // A trade with no need or no supply scores 0 whoever would keep it: skip it unread.
     if (Math.floor((needOf(state, t, night.needs).need * supplyOf(state, t, night.needs)) / NEED_FULL) <= 0)
       continue;
@@ -987,13 +1036,11 @@ function startSites(
   const free = freeMaterials(state, night.needs.stock);
   const since = lastNightPass(state.tick);
   let started = 0;
-  // Farms first, as food matters most, unless a farm's worth of food jobs already stands open
-  // (FARM_HANDS): then the homes that bring the hands come first. A newcomer's town grew farm after farm on its Farmland while
-  // its homes waited behind them ("sitesBusy") and the farms stood with nobody at work.
+  // Farms first, as food matters most, unless the homes that bring their hands must be (homesFirst).
   const farms: [zones: readonly number[], n: number] = [[Zone.farms], demand.farms];
   const homes: [zones: readonly number[], n: number] = [HOME_ZONES, demand.homes];
   const wants: [zones: readonly number[], n: number][] = [
-    ...(night.foodOpen >= FARM_HANDS ? [homes, farms] : [farms, homes]),
+    ...(homesFirst(state, night.foodOpen) ? [homes, farms] : [farms, homes]),
     [[Zone.shops], demand.shops],
     [[Zone.crafts], demand.crafts],
   ];
@@ -1036,7 +1083,15 @@ function startSites(
         lots.push(l);
         if (!shop && lots.length >= LOTS_TRIED) break;
       }
-      if (shop) lots.sort((p, q) => (reachOf.get(q.id) ?? 0) - (reachOf.get(p.id) ?? 0)); // stable
+      // A market quarter's Shops lots come first (district policy), then by reach. Stable.
+      if (shop) {
+        const first = marketFirst(state, lots);
+        lots.sort(
+          (p, q) =>
+            (first ? Number(first.has(q.id)) - Number(first.has(p.id)) : 0) ||
+            (reachOf.get(q.id) ?? 0) - (reachOf.get(p.id) ?? 0),
+        );
+      }
       let grew = false;
       for (const lot of lots.slice(0, LOTS_TRIED)) {
         let def: BuildingDef | null;
@@ -1117,6 +1172,7 @@ export function writeDemand(
     empty: night.empty,
     porters: memoByLot((l) => night.porters(l.frontage)),
     handsShort: night.handsShort,
+    farmsWait: night.farmsWait,
     outlets: night.outlets,
   };
   writeBars(state, ctx, computeBars(state, inputs));

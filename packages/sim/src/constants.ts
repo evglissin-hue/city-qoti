@@ -181,6 +181,8 @@ export const LEDGER_CATEGORIES = [
   { id: 'watch', kind: 'expense' },
   { id: 'visitors', kind: 'income' },
   { id: 'fees', kind: 'income' },
+  // Save version 14 pads the saved money arrays for it: a short trade contract's fee for what is missing.
+  { id: 'forfeits', kind: 'expense' },
 ] as const;
 export type LedgerCategoryId = (typeof LEDGER_CATEGORIES)[number]['id'];
 
@@ -249,6 +251,8 @@ export const AgentFlags = {
   visitor: 4096,
   /** The lamplighter on his round, with his pole and light (R3A sets it; R3F draws it). */
   lamplighter: 8192,
+  /** A guest from the inn, walking the round (view only; the tourism view's guest rows). */
+  guest: 16384,
 } as const;
 
 /** Resident.flags bits. */
@@ -402,6 +406,8 @@ export const RENOWN_LOG_MAX = 20;
 export const RAID_HISTORY_MAX = 12;
 export const WATCH_TRAINING = [100, 160] as const;
 export const WATCH_POSTURE_MAX = 3;
+/** The last raids the Watch's morale counts, and its board remembers. */
+export const WATCH_MORALE_RAIDS = 3;
 /** Raiders: starting morale and the units each carries (14-challenge.md, Raid resolution). */
 export const RAIDER_MORALE = 10;
 export const RAIDER_CARRY = 8;

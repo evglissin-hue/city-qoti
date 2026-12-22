@@ -223,6 +223,13 @@ describe('homes that stay in', () => {
       run(tickAt(0, 2, 2, 17) + 20);
       expect(householdKeptIn(state, h)).toBe(true);
       lanternLine(state, 35, 62, 68);
+      // And somewhere to sit by it, so the evening does not hang on one friend being in.
+      for (const x of [32, 38]) {
+        addDecorAt(state, 'bench', x + 0.5, 66.5);
+        addDecorAt(state, 'flower-bed', x + 1.5, 66.5);
+        addDecorAt(state, 'lantern', x - 0.5, 66.5);
+      }
+      bumpPlaceInputs(state);
       // Day 3, straight through the night: the lamplighter lit the line, and they go out.
       run(tickAt(0, 2, 3, 21) + 10);
       const door = doorOf(state, h.homeId);

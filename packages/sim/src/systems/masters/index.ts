@@ -57,8 +57,20 @@ function storyMasters(state: WorldState, ctx: TickCtx): void {
     const key = arc?.mastery;
     if (!key || s.step < arc.steps.length) continue;
     const r = findById(state.residents, s.residentId);
-    if (r && !isMaster(r)) makeMaster(state, ctx, r, key, true);
+    if (r && !isMaster(r) && titleStands(state, key)) makeMaster(state, ctx, r, key, true);
   }
+}
+
+/**
+ * A mastery that is a title over one building with no crew (the bandstand's bandmaster) waits for
+ * that building to stand; a trade's or a specialized building's is the character's own from the day
+ * the arc is done, as before.
+ */
+function titleStands(state: WorldState, key: string): boolean {
+  const def = content.buildingById.get(key);
+  if (!def || def.specialized || content.tradeById.has(key)) return true;
+  for (const b of state.buildings) if (b.def === key && b.stage === 'built') return true;
+  return false;
 }
 
 /** Can this worker become a master of the trade today: the rule, or the apprentice path. */

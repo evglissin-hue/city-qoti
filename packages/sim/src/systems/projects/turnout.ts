@@ -7,8 +7,9 @@
 //   the flood asks `sandbagged` (weather/spared.ts) and spares what is in `active.buildings`;
 // - an early frost: a hand covers TURN_OUT_STRAW field tiles in the full day, the ripest crop first;
 //   `frostFields` skips the tiles in `active.tiles`;
-// - a raid: on the raid's own day the hands keep the richest store's door from dusk (18:00), after
-//   the work day, so no workplace loses an hour; `keptDoor` gives P12A's raid start the held spot.
+// - a raid: on the raid's own day the hands keep the door of the richest store the Watch has no guard
+//   point at, from dusk (18:00), after the work day, so no workplace loses an hour; `keptDoor` gives the
+//   raid's start the held spot.
 //
 // A call made on the eve after 09:00 gets the hours left, and spares in proportion. `active` is
 // cleared the morning after the trouble came (or quietly if the trouble is called off); the season's
@@ -35,7 +36,17 @@ import { footprintSize } from '../../rules/footprint';
 import { findById } from '../../state/entities';
 import { isStandard } from '../../state/hamlet';
 import { dayIndex, hourOf } from '../economy/time';
-import { DUSK_HOUR, frontOf, heldValue, isValuable, raidDay, raidStartTick, tickOn } from '../threats/api';
+import {
+  DUSK_HOUR,
+  frontOf,
+  guardedDoor,
+  heldValue,
+  isValuable,
+  raidDay,
+  raidStartTick,
+  richestStores,
+  tickOn,
+} from '../threats/api';
 import { planVolunteers, WORK_FROM, WORK_TO } from './api';
 
 /** Hands asked for (planVolunteers adds a few for a happy town, up to its cap). _(tune)_ */
@@ -159,17 +170,37 @@ export function frostRanking(state: WorldState): number[] {
 
 /** The store raiders would make for first: the richest with anything in it, or null. */
 export function richestStore(state: WorldState): Building | null {
-  let best: Building | null = null;
-  let bestV = 0;
-  for (const b of state.buildings) {
-    if (b.stage !== 'built' || !isValuable(b.def)) continue;
-    const v = heldValue(b);
-    if (v > bestV || (v === bestV && v > 0 && best && b.id < best.id)) {
-      best = b;
-      bestV = v;
-    }
-  }
-  return best;
+  return richestStores(state, 1)[0] ?? null;
+}
+
+/**
+ * The door the hands of a raid's turn-out keep: the richest store's with no guard point at it, so they
+ * and the Watch never stand at one door with another left open; with every store posted, the richest.
+ */
+export function doorToKeep(state: WorldState): Building | null {
+  const posted = state.watch.posture.map((t) => guardedDoor(state, t));
+  return richestStores(state, 1, (b) => !posted.includes(frontOf(b)))[0] ?? richestStore(state);
+}
+
+/**
+ * The door the hands of a turn-out called against a raid will be at when the gang comes, as things stand:
+ * the one they keep, or before dusk the one they would. Null with none called.
+ */
+export function doorTheyKeep(state: WorldState): Building | null {
+  const t = state.projects.turnOut.active;
+  if (!t || t.kind !== 'raid') return null;
+  const kept = t.buildings[0];
+  return kept === undefined ? doorToKeep(state) : (findById(state.buildings, kept) ?? null);
+}
+
+/**
+ * The doors a coming gang would make for as things stand: the three richest, less the one a called
+ * turn-out's hands will be at (a kept door is never robbed). A player is told of these, and a Watch with
+ * no guard points gathers at the first.
+ */
+export function comingDoors(state: WorldState): Building[] {
+  const kept = doorTheyKeep(state);
+  return richestStores(state, 3, (b) => b.id !== kept?.id);
 }
 
 /** Who would come for a turn-out on `day`: a raid's door never takes a Watch member, nor a working hour. */
@@ -226,7 +257,7 @@ export function offerFor(state: WorldState, t: Trouble): TurnOutOffer {
     left: 0,
   };
   if (t.kind === 'raid') {
-    const store = richestStore(state);
+    const store = doorToKeep(state);
     offer.hours = 24 - TURN_OUT_DOOR_FROM;
     if (store && hands.ids.length > 0) offer.buildings = [store.id];
   } else {
@@ -372,7 +403,8 @@ export function callTurnOut(state: WorldState, ctx: TickCtx, seat: SeatId, kind:
 const CALLED_WORDS: Record<TurnOutKind, (when: string) => string> = {
   flood: (when) => `A turn-out is called. Hands will be on the bank with sandbags ${when}, from nine.`,
   frost: (when) => `A turn-out is called. Hands will be out with the straw ${when}, from nine.`,
-  raid: (when) => `A turn-out is called. Hands will keep the richest door ${when} evening, from dusk.`,
+  raid: (when) =>
+    `A turn-out is called. Hands will keep the richest door the Watch has not taken, ${when === 'today' ? 'this' : when} evening from dusk.`,
 };
 
 /** The hands come: who, from the plan, and the note that says so. */
@@ -383,7 +415,7 @@ function turnOutBegins(state: WorldState, ctx: TickCtx): void {
   t.volunteers = plan.ids;
   const n = plan.ids.length;
   if (t.kind === 'raid') {
-    const store = richestStore(state);
+    const store = doorToKeep(state);
     t.buildings = store && n > 0 ? [store.id] : [];
   }
   const what =

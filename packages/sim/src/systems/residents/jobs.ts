@@ -14,9 +14,11 @@ import { townStock } from '../../view/hamlet';
 import { setInside } from '../movement/api';
 import { doorOf, householdOf, isWorkingAge, manhattan } from './places';
 import { winterMark } from '../carrier/api';
+import { brickTeaches } from '../innovations/api';
 import { isResting } from '../levels/resting';
 import { larderWelcomes, seasonNow, woodpileShort } from '../seasons/api';
 import { woodpile } from '../seasons/stores';
+import { engineTarget, STEAM_MILL } from '../steam/api';
 import { jobFits, tierShortages } from '../tiers/api';
 import { lamplighterJobs } from '../supplies/lamplighter';
 import { pushHistory } from './records';
@@ -65,7 +67,10 @@ export const HAUL_SHORT_SHARE = 0.25;
 /** The family the autumn gardens work for: food work leads while one this size could not move in. */
 export const WAITING_FAMILY = 4;
 
-/** Hands that may move to more important work in an hour while the town is short of food (else one). */
+/**
+ * Hands that may move to more important work in an hour while the town is short of food or its
+ * autumn larder is (else one).
+ */
 export const FOOD_MOVES = 4;
 
 /** Days of food in hand above which food jobs stop outranking other work. */
@@ -93,6 +98,9 @@ export function shortages(state: WorldState): Shortages {
     const g = content.goodIndex.get(id)!;
     if (stock[g]! < needs[g]! + 20) goods.add(id);
   }
+  // Brick the Steam Engine is learned from, however much of it the stores hold: a Town short of hands
+  // sent none to a Brickworks with twenty on the shelf, and waited more than a year for its engine.
+  if (brickTeaches(state)) goods.add('brick');
   // What the Craftsfolk basket is short of (nothing before the Village).
   for (const id of tierShortages(state, stock)) goods.add(id);
   // From autumn to the thaw, firewood while the woodpile could not see the winter through.
@@ -179,9 +187,11 @@ export const SHORT_LATER_HANDS = 0.75;
  * and stone the sites wait on); 0.75 (SHORT_LATER_HANDS) the later hands of such a workplace; 1 the
  * second builder, the second porter and stall vendors; 2 food when there is enough; 3 everything else that
  * makes things; 4 the remaining builders and porters (3 for the porters while goods pile up for want
- * of them, C4X: never ahead of a workplace's first hand). Without a porter nothing moves and without
+ * of them, C4X: never ahead of a workplace's first hand; and with the larder short as well, a storehouse's
+ * first two at 0 and the rest at 1). Without a porter nothing moves and without
  * a builder nothing gets built, so those two are never poached; past them a hamlet of eight keeps fed
- * and keeps building before it hauls.
+ * and keeps building before it hauls. A food workplace standing full in a hungry town spares its later
+ * hands (jobPriority).
  */
 export function slotPriority(
   def: BuildingDef,
@@ -197,10 +207,12 @@ export function slotPriority(
   // A Fishery's are food work and rank as such.
   const levelOne = def.levels?.crew?.[0];
   if (levelOne !== undefined && k >= levelOne && makes(method, NO_SHORTAGES) !== 'food') return 6;
-  // With the larder short of the winter in autumn and goods piling up for want of porters, a
-  // storehouse's first two porters come first and the rest rank with food work (a harvest waiting
-  // in full baskets fills no larder).
-  if (role === 'porter' && short.haul && short.winter) return k <= 1 ? 0 : 1;
+  // With the larder short, of the winter in autumn or of three days in any season, and goods piling up for
+  // want of porters, a storehouse's first two porters come first and the rest rank with food work (a
+  // harvest waiting in full baskets fills no larder). Autumn alone had this: a Town hungry in spring kept
+  // 45 hands in full fisheries and 19 of its 47 porters' places filled, and moved in a day two fifths of
+  // what it moved the day autumn came.
+  if (role === 'porter' && short.haul && (short.winter || short.food)) return k <= 1 ? 0 : 1;
   // The granary's porters rank behind the storehouse's, so a fresh town's few hands also
   // reach its workplaces (the first rank 1, the second 4; a storehouse's first porter stays 0).
   if (role === 'porter' && (def.id === 'granary' || isFoodStore(def))) return k === 0 ? 1 : 4;
@@ -219,9 +231,10 @@ export function slotPriority(
   // nobody carried, and food sat in the fishery's baskets while homes went hungry (the newcomer runs).
   if (kind === 'short')
     return k === 0 || (short.food && growsFood(method)) ? FIRST_AFTER_CIRCULATION : SHORT_LATER_HANDS;
-  // Food work, with the larder short of the winter in autumn: ahead of other workplaces, never
-  // ahead of the first two builders and porters (or nothing reaches the shelves).
-  if (kind === 'food' && short.winter) return 1;
+  // Food work, with the larder short of the winter in autumn: ahead of other workplaces. Its first hand
+  // keeps the place it has all year; at 1 with the rest of them, every grain farm of a Town stood without
+  // a hand through autumn, its fields golden, behind the second porters and the stalls' vendors.
+  if (kind === 'food' && short.winter) return k === 0 ? FIRST_AFTER_CIRCULATION : 1;
   // Every workplace gets its first hand before any gets a second, so a building the Ledger
   // places always starts (a clay pit that never digs never invents the kiln). A food
   // workplace's first hand comes before the second builder and porter and the stall's vendor (a
@@ -364,18 +377,41 @@ function jobSeeker(state: WorldState, r: Resident): boolean {
 /** A building that cannot work as things stand (nothing to fell, no fields, no inputs). */
 const STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
 
+/** True when hands would do the building no good as things stand: the jobs pass sends it any last. */
+export function isStuck(b: Building): boolean {
+  return !!b.rt && (b.rt.status & STUCK) !== 0;
+}
+
+/**
+ * Where a steam mill's stokers rank (an engine with a mill to drive): both of them, as a food
+ * workplace's first hand. One alone cannot raise steam inside a work day, and room for two more
+ * businesses rides on the pair (two more bakers at a windmill, so in a hungry season too). At 1, beside
+ * the vendors, every new farm's first hand came out of the boiler room, and a Town, which always has
+ * more jobs than hands, seldom sent one back.
+ */
+export const ENGINE_HANDS = FIRST_AFTER_CIRCULATION;
+
+/** True while a building's output stands to the brim (the hourly status bit). */
+function standsFull(b: Building): boolean {
+  return !!b.rt && (b.rt.status & BuildingStatus.outputFull) !== 0;
+}
+
 /** Priority of a job at a building: its slot priority, or last when the building is stuck. */
-function jobPriority(b: Building, def: BuildingDef, k: number, short: Shortages): number {
+function jobPriority(state: WorldState, b: Building, def: BuildingDef, k: number, short: Shortages): number {
   // A tavern out of cider or a herbalist out of herbs still serves; it is never stuck.
-  const stuck = def.category !== 'service' && !!b.rt && (b.rt.status & STUCK) !== 0;
-  return stuck ? 5 : slotPriority(def, k, short, methodOf(b));
+  if (def.category !== 'service' && isStuck(b)) return 5;
+  if (b.def === STEAM_MILL && engineTarget(state, b)) return ENGINE_HANDS;
+  // In a hungry town the later hands of a food workplace standing full rank with plain work: another fish
+  // on that pile feeds nobody, and at the rank of every food hand they were never spared to carry it off.
+  if (k > 0 && short.food && standsFull(b) && growsFood(methodOf(b))) return 3;
+  return slotPriority(def, k, short, methodOf(b));
 }
 
 /** Priority of a building's next open slot (Infinity when it has none). */
-function openPriority(b: Building, short: Shortages): number {
+function openPriority(state: WorldState, b: Building, short: Shortages): number {
   if (openJobs(b) <= 0) return Infinity;
   const def = content.buildingById.get(b.def);
-  return def ? jobPriority(b, def, b.rt!.workers.length, short) : Infinity;
+  return def ? jobPriority(state, b, def, b.rt!.workers.length, short) : Infinity;
 }
 
 /** Takes `id` off the lamplighters' list (sorted by id), if it is there. */
@@ -457,7 +493,7 @@ function leastNeededHand(state: WorldState, to: BuildingDef | undefined, atLeast
     const rt = b.rt;
     const def = content.buildingById.get(b.def);
     if (!rt || !def || rt.workers.length === 0) continue;
-    const p = jobPriority(b, def, rt.workers.length - 1, short);
+    const p = jobPriority(state, b, def, rt.workers.length - 1, short);
     if (p <= bestP) continue;
     for (let i = rt.workers.length - 1; i >= 0; i--) {
       const r = findById(state.residents, rt.workers[i]!);
@@ -498,7 +534,7 @@ function fillOpenJobs(state: WorldState, ctx: TickCtx, only?: Resident): number 
     let bestP = Infinity;
     let bestD = Infinity;
     for (const b of open) {
-      const p = openPriority(b, short);
+      const p = openPriority(state, b, short);
       if (p === Infinity) continue;
       // Jobs at their tier or one below.
       if (!jobFits(r.tier, content.buildingById.get(b.def))) continue;
@@ -525,7 +561,7 @@ export function rebalanceJobs(state: WorldState, ctx?: TickCtx): boolean {
   let target: Building | null = null;
   let targetP = Infinity;
   for (const b of state.buildings) {
-    const p = openPriority(b, short);
+    const p = openPriority(state, b, short);
     if (p < targetP) {
       targetP = p;
       target = b;
@@ -538,7 +574,7 @@ export function rebalanceJobs(state: WorldState, ctx?: TickCtx): boolean {
     const rt = b.rt;
     const def = content.buildingById.get(b.def);
     if (!rt || !def || b === target || rt.workers.length === 0) continue;
-    const p = jobPriority(b, def, rt.workers.length - 1, short);
+    const p = jobPriority(state, b, def, rt.workers.length - 1, short);
     // Only a clear step up is worth the walk: two levels, or anything into a shortage.
     // A target ranked under 1 (the circulation, or food and short goods just behind it) takes a
     // hand from a short good's later hands (SHORT_LATER_HANDS) or anything after them, never from

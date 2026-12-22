@@ -12,8 +12,7 @@ import { content } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_HOUR, TRAFFIC_SLOWDOWN_MAX } from '../../constants';
 import type { Cart, EntityId, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
-import { Flags } from '../../map/layers';
-import { crossesClosed, eveningClosed, eveningEpoch } from './evening';
+import { crossesClosed, eveningClosed, eveningEpoch, eveningTest } from './evening';
 
 const S = MAP_SIZE;
 const N = S * S;
@@ -110,7 +109,7 @@ function pop(): number {
 function searchRoute(
   road: Uint8Array,
   height: Uint8Array,
-  flags: Uint8Array | null,
+  closed: ((tile: number) => boolean) | null,
   from: number,
   to: number,
 ): number[] | null {
@@ -161,7 +160,7 @@ function searchRoute(
       const step = ROUTE_TICKS[road[nb]!]!;
       if (step === 0) continue;
       // A closed evening street is no road for a cart (the tile it starts on is not tested).
-      if (flags && (flags[nb]! & Flags.evening) !== 0) continue;
+      if (closed && closed(nb)) continue;
       const dh = height[nb]! - hc;
       if (dh > 1 || dh < -1) continue;
       const dn = dc + step;
@@ -207,7 +206,7 @@ function routeVia(state: WorldState, from: number, to: number, closed: boolean):
   const key = from * N + to;
   const hit = map.get(key);
   if (hit !== undefined) return hit;
-  const route = searchRoute(state.map.road, state.map.height, closed ? state.map.flags : null, from, to);
+  const route = searchRoute(state.map.road, state.map.height, closed ? eveningTest(state) : null, from, to);
   if (map.size >= MAX_ROUTES) map.clear();
   map.set(key, route);
   return route;

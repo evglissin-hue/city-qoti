@@ -43,6 +43,8 @@ export interface DrawParts {
   specialty?: number;
   /** A custom falls today here (`TOWN_BOOK.customDraw`; R3C's customToday). Absent reads 0. */
   custom?: number;
+  /** Tonight's show or band night at this host (`performanceAt`). Absent reads 0. */
+  performance?: number;
 }
 
 /**
@@ -66,6 +68,12 @@ export interface Place {
   tiles: number[];
   /** Member decor and building ids, sorted (a site's members, the seat pieces, the host, the porch's home). */
   members: EntityId[];
+  /**
+   * The host buildings it holds, by def id: a host's own, or the ones a pattern's site took in (the
+   * bandstand on its green, a tavern in the Old Town), sorted, each once. Absent with none. What a
+   * host brings to an evening (its nights, the folk who favor it) comes with it wherever it stands.
+   */
+  hosts?: readonly string[];
   /** Seats from its pieces (`DecorDef.seats`), a host's `HostDef.seats`, a porch's `PLACES.porchSeats`. */
   seats: number;
   /** Seats for children only (swing, see-saw): grown-ups never take them. Counted inside `seats`. */
@@ -143,6 +151,11 @@ export interface PlaceState {
    * drew `TOWN_BOOK.customVisitors` or more on that day; an evening lost to weather holds the run.
    */
   dayRuns?: number[];
+  /**
+   * Guests from the inns who stopped there, by evening, beside `visitors` (residents only, which
+   * watched ground, the gaps and the buyer's cart read). Absent until a guest stops there.
+   */
+  guests?: number[];
 }
 
 // --- The round -----------------------------------------------------------------------------------
@@ -360,6 +373,8 @@ export interface PlaceView {
   resting?: RestingView[];
   /** Town Book pages found here (page ids). */
   pages?: EntityId[];
+  /** Guests who stopped there, the last PLACE_EVENINGS evenings, oldest first (absent with none). */
+  guests?: number[];
 }
 
 /** `places.updated`: every place, sorted by id. */

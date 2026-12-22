@@ -12,7 +12,7 @@ import { isStandard } from '../../state/hamlet';
 import { findById } from '../../state/entities';
 import { worldIndex } from '../../state/worldIndex';
 import { decorLitTonight } from '../supplies/api';
-import { frontOf, heldValue, valuables } from '../threats/api';
+import { frontOf } from '../threats/api';
 import { raidsPossible } from '../threats/pressure';
 import { watchedTiles } from '../threats/watched';
 import { pressureBand } from '../../view/season/threat';
@@ -32,20 +32,6 @@ export function darkDoorStore(state: WorldState, subject: string): Building | un
 /** The gap may open: raids can come and the bandits' interest is rising or high. */
 export function darkDoorSeason(state: WorldState): boolean {
   return raidsPossible(state) && pressureBand(state) !== 'calm';
-}
-
-/**
- * The `n` richest stores raiders would go for (systems/threats/api.ts `valuables`), most goods value
- * first, ties by id. A store with nothing in it is worth nobody's night.
- */
-export function richestStores(state: WorldState, n: number): Building[] {
-  const rich: [Building, number][] = [];
-  for (const b of valuables(state)) {
-    const v = heldValue(b);
-    if (v > 0) rich.push([b, v]);
-  }
-  rich.sort((a, b) => b[1] - a[1] || a[0].id - b[0].id);
-  return rich.slice(0, n).map(([b]) => b);
 }
 
 /** The door front is watched tonight (WATCHED_TONIGHT: light, a usual crowd, the Watch, a tower). */

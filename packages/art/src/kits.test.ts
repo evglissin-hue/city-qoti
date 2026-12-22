@@ -27,6 +27,18 @@ const BUILDING_BUDGETS: Record<string, number> = {
   townhouse: 4200,
   weaver: 3200,
   workshop: 3800,
+  // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower).
+  clinic: 5000,
+  glassworks: 5000,
+  inn: 6000,
+  library: 5000,
+  lighthouse: 5000,
+  // The townhouse at three storeys, with its balcony (the townhouse's 4,200 is at two).
+  'merchant-house': 4200,
+  'post-office': 5000,
+  'printing-press': 5000,
+  'steam-mill': 5000,
+  theater: 6800,
 };
 
 /** Grown and village buildings draw at a distance in their low detail: keep that cheap. */

@@ -57,6 +57,16 @@ describe('handsSpiral', () => {
     expect(why).toContain('1 hands work past the first at other workplaces');
   });
 
+  it("leaves out a steam mill's second stoker while there is a mill to drive: the pair is how it grinds", () => {
+    const { s } = hungry();
+    const engine = place(s, 'steam-mill', 90, 60);
+    hire(s, engine.id, 2);
+    // Nothing to drive: two hands feed a fire nobody needs.
+    expect(handsSpiral(s)).toContain('1 hands work past the first at other workplaces');
+    place(s, 'windmill', 94, 60);
+    expect(handsSpiral(s)).toBeNull();
+  });
+
   it('words it for three waiting sites with the Homes bar silent', () => {
     const { s } = hungry();
     waitingSites(s);

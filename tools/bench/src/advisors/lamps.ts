@@ -15,6 +15,7 @@
 // the carrier's families), never a stand-in's internals, so it does the right thing once they land.
 import { content, type DecorDef } from '@qoti/content';
 import {
+  dayPlaceFits,
   doorTile,
   familyCover,
   familyUse,
@@ -238,13 +239,9 @@ export function bookPlaceIds(w: WorldState, live: PlaceView[]): Set<string> {
     }
     for (const pl of live) {
       if (spec && pl.id.startsWith(`site:${spec.pattern}:`)) out.add(pl.id);
-      if (custom?.kind === 'day') {
-        if (custom.pattern !== undefined && pl.id.startsWith(`site:${custom.pattern}:`)) out.add(pl.id);
-        if (custom.host !== undefined && pl.id.startsWith('host:')) {
-          const b = w.buildings.find((x) => x.id === Number(pl.id.slice('host:'.length)));
-          if (b?.def === custom.host) out.add(pl.id);
-        }
-      }
+      // (A day custom any place fits says nothing about where to keep the lamps lit.)
+      if (custom?.kind !== 'day' || (custom.pattern ?? custom.host) === undefined) continue;
+      if (dayPlaceFits(w, pl.id, custom)) out.add(pl.id);
     }
   }
   return out;

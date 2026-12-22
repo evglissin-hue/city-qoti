@@ -2,16 +2,16 @@
 // - bell (100): while the bell rings everyone but the Watch on its feet goes home. Folk holding
 //   a place tonight (systems/raids/held) stay where they sit, bell or no bell, until the hold ends;
 //   a kept door's hands are not sent in either, and go where the turn-out sends them;
-// - turn-out (90): on a raid day the Watch gathers at its guard points from 17:00 and, during the
-//   raid, goes where systems/raids sends it (a tower, a raider, a guard point); shaken members go
-//   home;
+// - turn-out (90): on a raid day the Watch gathers from 17:00 where it will stand (its towers and its
+//   guard points, by the raid's own count) and, during the raid, goes where systems/raids sends it (a
+//   tower, a raider, a guard point); shaken members go home;
 // - duty (40): a member on duty spends the work day at the Watch House instead of their job.
 import { MAP_SIZE } from '../../constants';
 import type { Activity, Resident, WorldState } from '../../contracts';
 import { doorOf } from '../residents/places';
 import { dayIndex } from '../economy/time';
 import { holding, holdingPlace } from '../raids/held';
-import { guardTile, watchGoal } from '../raids/run';
+import { stationOf, watchGoal } from '../raids/run';
 import { raidDay } from '../threats/api';
 import { watchHouses } from './index';
 
@@ -45,8 +45,7 @@ export function watchTurnOut(state: WorldState, r: Resident, hour: number): Acti
   const s = state.threats.scheduled;
   if (!s || hour < TURN_OUT_HOUR || raidDay(s) !== dayIndex(state.tick)) return null;
   if (r.watch.shakenUntil > state.tick) return null;
-  const k = state.watch.members.indexOf(r.id);
-  return k < 0 ? null : { kind: 'leisure', tile: guardTile(state, k) };
+  return state.watch.members.includes(r.id) ? { kind: 'leisure', tile: stationOf(state, r.id) } : null;
 }
 
 export function watchDuty(state: WorldState, r: Resident, hour: number): Activity | null {

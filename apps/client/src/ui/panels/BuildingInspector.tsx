@@ -26,6 +26,9 @@ import { Glyph } from '../icons';
 import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
 import { BuildingMasterLines } from './masterLines';
+import { PostOfficeLetters } from './postOfficeLetters';
+import { TownBuildingLines, TownEraLines } from './TownBuildingLines';
+import { styleWords } from './townBuildingWords';
 import { Thread } from './Thread';
 import { climbLine, todayLine } from './specializedWords';
 import { chipTone, chipWords, kindGlyph } from './cardWords';
@@ -119,6 +122,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             ? homesBeside(b, m.buildings.values(), m.households.values())
             : undefined,
         tradeBlurb: b.trade ? content.tradeById.get(b.trade)?.blurb : undefined,
+        level: b.level,
       });
   // A standard valley keeps its town hall, so it offers no Remove.
   const hostedPlace = m.placeOf(id);
@@ -311,7 +315,11 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
         </>
       )}
 
+      {!site && def?.tags?.includes('post-office') && <PostOfficeLetters session={session} />}
+
       {detail && <VillageDetail session={session} detail={detail} household={household} />}
+
+      {!site && <TownBuildingLines session={session} b={b} detail={detail} />}
 
       {!site && <Thread session={session} subject={{ kind: 'building', id: b.id }} routeWhen="request" />}
 
@@ -391,6 +399,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
         <BusinessLines session={session} id={b.id} />
         {detail && !site && <BuildingMasterLines session={session} detail={detail} />}
         {detail && <LotLines detail={detail} />}
+        {!site && <TownEraLines session={session} b={b} detail={detail} />}
         <p class="credit">
           <Glyph id="home" />
           <span>
@@ -534,13 +543,6 @@ function findHousehold(session: Session, b: BuildingView) {
   return undefined;
 }
 
-const STYLE_WORD: Record<string, string> = {
-  timber: 'timber-framed',
-  plaster: 'plastered',
-  stone: 'stone-built',
-  brick: 'red brick',
-};
-
 /** The lot a building grew on and its style, in the fold. */
 function LotLines({ detail }: { detail: BuildingDetail }) {
   const lot = detail.lot;
@@ -552,7 +554,7 @@ function LotLines({ detail }: { detail: BuildingDetail }) {
       <i class="zone-dot" style={{ '--zone': zoneInk(lot.zone) }} />
       <span>
         Grew on a {(zone?.name ?? 'zoned').toLowerCase()} lot
-        {style ? `, ${STYLE_WORD[style] ?? style}` : ''}.
+        {style ? `, ${styleWords(style)}` : ''}.
         {lot.desirability > 0 && (
           <span class="muted">
             {' '}

@@ -49,9 +49,10 @@ export type Activity =
 /**
  * Why a resident walks. R2 (additive): 'round' is a walk to or between the stops of an evening
  * round: it takes the evening route grid (pathFor's 'round' mode) and its steps count for the
- * evening footfall layer instead of the day's.
+ * evening footfall layer instead of the day's. 'watch' is a member of the Watch out in a raid, who has
+ * the key to the gates the bell shut (pathFor's 'watch' mode).
  */
-export type MoveReason = 'schedule' | 'task' | 'arrive' | 'leave' | 'shop' | 'leisure' | 'round';
+export type MoveReason = 'schedule' | 'task' | 'arrive' | 'leave' | 'shop' | 'leisure' | 'round' | 'watch';
 
 /** Path progress when walking. Tiles are indexes z * size + x. */
 export interface MoveState {
@@ -282,6 +283,8 @@ export interface BuildingRuntime {
   moduleNext?: [slot: string, module: string];
   /** Under flood water until this tick. */
   flooded?: number;
+  /** A works' coal burned since the morning's settling (the steam system turns it into the day's smoke). Absent reads 0. */
+  burned?: number;
   // R3, absent until used.
   /**
    * Work toward the master's own cycle (19-evenings.md, Masters: the master's good), in worker-ticks:

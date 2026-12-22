@@ -3,7 +3,14 @@
 // Owners extend their builders here (C5A weather and trials, C5B festivals, renown, commissions and
 // the dock, C5C the Field Guide, C5D threats, the Watch and raids, C5H the guide).
 import { content, type GuidePoint } from '@qoti/content';
-import { DAYS_PER_SEASON, FESTIVAL, MAP_SIZE, PENNIES_PER_COIN, SEASON_NAMES } from '../constants';
+import {
+  DAYS_PER_SEASON,
+  FESTIVAL,
+  MAP_SIZE,
+  PENNIES_PER_COIN,
+  SEASON_NAMES,
+  WATCH_MORALE_RAIDS,
+} from '../constants';
 import type {
   Commission,
   CommissionView,
@@ -39,12 +46,14 @@ import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { placeIndex } from '../systems/places';
+import { comingDoors } from '../systems/projects/turnout';
 import { holdingNow } from '../systems/raids/held';
 import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 import { floodExposed } from './bank';
 import { pressureBand } from './season/threat';
 import { raidsPossible } from '../systems/threats/pressure';
+import { windOf } from '../systems/weather/wind';
 
 const goodId = (i: number): string => content.goods[i]?.id ?? '';
 const tileXZ = (t: number): [number, number] => [t % MAP_SIZE, Math.floor(t / MAP_SIZE)];
@@ -74,6 +83,8 @@ export function weatherView(state: WorldState): WeatherView {
       .filter((v) => v.forecastTick <= state.tick && v.end > state.tick)
       .map((v) => weatherEventView(state, v)),
     frozen: w.river.frozen,
+    // The day's wind: the steam mills' smoke drifts with it, and the client's one wind follows it.
+    wind: windOf(state),
   };
 }
 
@@ -101,6 +112,8 @@ export function threatView(state: WorldState): ThreatView {
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
     // The unseen scout's footprints, until the raid comes.
     ...(scoutPath ? { scoutPath } : {}),
+    // The doors it would make for, so a player who posts the Watch knows where.
+    ...(shown ? { doors: comingDoors(state).map((b) => b.id) } : {}),
   };
 }
 
@@ -270,6 +283,9 @@ export function watchView(state: WorldState): WatchView {
     duty: [...w.duty],
     budget: w.budget / PENNIES_PER_COIN,
     strength: Math.round((w.members.length * w.training * w.morale) / 10000),
+    ...(state.threats.history.length > 0 && {
+      raids: state.threats.history.slice(-WATCH_MORALE_RAIDS).map((h) => h.repelled),
+    }),
   };
 }
 

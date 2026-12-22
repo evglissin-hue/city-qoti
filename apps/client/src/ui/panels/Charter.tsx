@@ -1,12 +1,15 @@
 import { content } from '@qoti/content';
-import type { CharterView } from '@qoti/sim';
+import { TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { openCard } from '../cards';
-import { seatList, shortDate } from '../format';
+import { CHAPTER_CHARTER, chapterName, chaptersDone } from '../chapter';
+import { eraName, eraSince, pastOldAge } from '../era';
+import { dayDate, seatList, shortDate } from '../format';
 import { Glyph } from '../icons';
 import { RANK_WORD } from '../village';
 import { Callings } from './masterLines';
 import { Empty, Frame, Meter } from './parts';
+import { duskWords } from './trialWords';
 import { LaneTag } from './villageParts';
 
 /** Readable names for what a Charter unlocks: content names, or a word for capabilities. */
@@ -22,6 +25,7 @@ const UNLOCK_WORD: Record<string, string> = {
   'forecast-days-2': 'A forecast two days out',
   'resow-same-day': 'Fields sown again the day they are cut',
   'builders-by-day': 'Builders start a fresh lot the same day',
+  merchant: 'Merchants',
 };
 
 /** An unlock's real name (content's, or a word for a capability), or undefined. */
@@ -75,53 +79,82 @@ export function CharterPanel({ session }: { session: Session }) {
   );
 }
 
+/** Under the claim, before any rank is held: to the pair, or in a solo valley to the one founder. */
+export function claimLine(solo: boolean): string {
+  return solo
+    ? 'Claim it when you like. The County does not mind who holds the pen.'
+    : 'Either of you can claim it, though it is nicer together.';
+}
+
+/** The Charter that granted the rank the valley holds (the one whose trial seals it), if any. */
+function heldCharter(c: CharterView) {
+  return content.charters.find((d) => d.rank === c.rank);
+}
+
+/**
+ * Why the board is bare and what comes of it, with the trial's own words by kind: the winter talks
+ * of chimneys, the Town's raid of doors and lanterns.
+ */
+export function bareBoardLine(c: CharterView, trial: TrialView | null, town: string): string {
+  const held = heldCharter(c);
+  const sealed = !!held && (c.sealed ?? []).includes(held.id);
+  const t = trial && held && trial.charter === held.id ? trial : null;
+  if (sealed || t?.status === 'passed') {
+    const chapter = chapterName(held?.id ?? '');
+    const name = t?.name ?? held?.trial?.name ?? 'The trial';
+    const next =
+      c.waiting === 'top' || !content.charters.some((d) => d.from === c.rank)
+        ? 'and the County has nothing more to ask for now.'
+        : 'and the County is writing out the next Charter. It goes up when the ink is dry.';
+    return `${name} is weathered and sealed. ${chapter} of ${town} is complete, ${next}`;
+  }
+  if (!t) return `The County has nothing more to ask of ${town} for now. Enjoy it.`;
+  if (t.status === 'failed')
+    return `${t.name} did not go the way anyone hoped, and it comes round again. The Charter holds meanwhile.`;
+  if (t.kind === 'raid') {
+    return t.status === 'running'
+      ? `${t.name} is this season, and the County has booked its hedge. It seals the Charter.`
+      : `${t.name} is next: a gang at ${duskWords(t)}, and seeing it off seals the Charter.`;
+  }
+  return t.status === 'running'
+    ? `${t.name} is under way, and the County is watching the chimneys.`
+    : `${t.name} is next: it comes with the season, and it seals the Charter.`;
+}
+
 function Board({ session, c }: { session: Session; c: CharterView }) {
+  const m = session.mirror;
+  const done = chaptersDone(m);
   if (!c.next) {
-    const trial = session.mirror.trial.value;
-    const town = session.mirror.settings.value.townName;
+    const held = heldCharter(c);
+    const trial = m.trial.value && held && m.trial.value.charter === held.id ? m.trial.value : null;
+    const town = m.settings.value.townName;
     return (
       <div class="charter-board done" data-testid="charter-board">
-        {trial ? (
-          <p class="proclamation" data-testid="charter-trial">
-            {trial.status === 'passed'
-              ? `${trial.name} is weathered and sealed. The Village chapter of ${town} is complete, and the County has nothing more to ask for now.`
-              : trial.status === 'failed'
-                ? `${trial.name} did not go the way anyone hoped, and it comes round again. The Charter holds meanwhile.`
-                : trial.status === 'running'
-                  ? `${trial.name} is under way, and the County is watching the chimneys.`
-                  : `${trial.name} is next: it comes with the season, and it seals the Charter.`}{' '}
-            <button
-              type="button"
-              class="link"
-              data-testid="open-trial"
-              onClick={() => (session.ui.panel.value = 'trial')}
-            >
-              <Glyph id="trial" /> See the trial
-            </button>
-            {trial.status === 'passed' && (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  class="link"
-                  data-testid="open-chapter"
-                  onClick={() => (openCard(session.ui, 'chapter'), (session.ui.chapter.value = true))}
-                >
-                  <Glyph id="chronicle" /> Read the chapter again
-                </button>
-              </>
-            )}
-          </p>
-        ) : (
-          <p class="proclamation">The County has nothing more to ask of {town} for now. Enjoy it.</p>
-        )}
+        <p class="proclamation" data-testid="charter-trial">
+          {bareBoardLine(c, m.trial.value, town)}
+          {trial && (
+            <>
+              {' '}
+              <button
+                type="button"
+                class="link"
+                data-testid="open-trial"
+                onClick={() => (session.ui.panel.value = 'trial')}
+              >
+                <Glyph id="trial" /> See the trial
+              </button>
+            </>
+          )}
+        </p>
+        <Chapters session={session} done={done} />
+        <EraOpened session={session} />
         <Callings callings={c.callings} />
         <History session={session} c={c} />
       </div>
     );
   }
   const def = content.charterById.get(c.charter);
-  const done = c.goals.filter((g) => g.done).length;
+  const met = c.goals.filter((g) => g.done).length;
   return (
     <div class="charter-board" data-testid="charter-board">
       <div class="charter-doc">
@@ -151,15 +184,20 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
           ))}
         </ol>
         <p class="muted small charter-count">
-          {done} of {c.goals.length} met.{' '}
+          {met} of {c.goals.length} met.{' '}
           {c.ready
             ? 'Every box is ticked.'
-            : done === 0
+            : met === 0
               ? 'Early days.'
               : 'The lane tags say who usually gets each one done; nobody is checking.'}
         </p>
+        {def?.keeps && !c.ready && (
+          <p class="muted small" data-testid="charter-keeps">
+            A box once ticked stays ticked, whatever the week after does. The Clerk owns no eraser.
+          </p>
+        )}
         <span class={`wax-seal ${c.ready ? 'ready' : ''}`} aria-hidden="true">
-          {session.mirror.settings.value.townName.slice(0, 1)}
+          {m.settings.value.townName.slice(0, 1)}
         </span>
       </div>
       {def && def.unlocks.length > 0 && (
@@ -172,6 +210,13 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
           ))}
         </p>
       )}
+      {def?.trial && (
+        <p class="muted small" data-testid="charter-trial-ahead">
+          {def.trial.kind === 'raid'
+            ? `Claimed, it is sealed by ${def.trial.name}: a gang to see off at dusk on day ${TRIAL_RAID_DAY} of the season after.`
+            : `Claimed, it is sealed by ${def.trial.name}, which comes with the snow.`}
+        </p>
+      )}
       <button
         type="button"
         class={`primary claim ${c.ready ? 'ready' : ''}`}
@@ -182,12 +227,71 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
       >
         <Glyph id="charter" /> {c.ready ? `Claim the ${RANK_WORD[c.next]} Charter` : 'Not ready to claim yet'}
       </button>
+      <Chapters session={session} done={done} />
+      <EraOpened session={session} />
       <Callings callings={c.callings} />
       <History session={session} c={c} />
       {c.history.length === 0 && (
-        <p class="muted small">Either of you can claim it, though it is nicer together.</p>
+        <p class="muted small" data-testid="charter-claim-line">
+          {claimLine(session.target.mode === 'solo')}
+        </p>
       )}
     </div>
+  );
+}
+
+/** The chapters that have closed, each read again from here. */
+function Chapters({ session, done }: { session: Session; done: readonly string[] }) {
+  if (!done.length) return null;
+  const read = (charter: string) => {
+    session.ui.chapterOf.value = charter;
+    openCard(session.ui, 'chapter');
+    session.ui.chapter.value = true;
+  };
+  return (
+    <p class="charter-chapters small" data-testid="charter-chapters">
+      {done.map((charter) => (
+        <button
+          key={charter}
+          type="button"
+          class="link"
+          data-testid={charter === CHAPTER_CHARTER ? 'open-chapter' : `open-chapter-${charter}`}
+          onClick={() => read(charter)}
+        >
+          <Glyph id="chronicle" /> Read {chapterName(charter).replace(/^The /, 'the ')} again
+        </button>
+      ))}
+    </p>
+  );
+}
+
+/** What the valley's era opened in both lanes, once it has left the Old Age. */
+function EraOpened({ session }: { session: Session }) {
+  const era = session.mirror.era.value;
+  if (!pastOldAge(era)) return null;
+  const lanes: ['hearth' | 'ledger', string[]][] = [
+    ['hearth', era.opens.hearth],
+    ['ledger', era.opens.ledger],
+  ];
+  return (
+    <section class="era-opened" data-testid="era-opened">
+      <h4>{eraName(era.era)}</h4>
+      <p class="muted small">{eraSince(dayDate(era.since))} What it opened:</p>
+      <div class="era-lanes">
+        {lanes.map(([lane, lines]) =>
+          lines.length === 0 ? null : (
+            <div key={lane} class={`era-lane ${lane}`} data-testid={`era-opened-${lane}`}>
+              <LaneTag lane={lane} />
+              <ul>
+                {lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ),
+        )}
+      </div>
+    </section>
   );
 }
 

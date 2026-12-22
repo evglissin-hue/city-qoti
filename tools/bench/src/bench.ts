@@ -1,5 +1,6 @@
 // npm run bench: headless simulation benchmarks. Exits non-zero when a sim or worldgen budget
-// (docs/spec/22-quality.md) is exceeded, and writes bench-report.json for CI.
+// (docs/spec/22-quality.md) is exceeded, and writes bench-report.json for CI. A time budget is held
+// at an ordinary host's speed: every one goes through budget.ts.
 import {
   advanceTo,
   applyTurn,
@@ -22,6 +23,7 @@ import { residentsBench } from './residents';
 import { hearthBench } from './hearth';
 import { benchEconomy } from './economy';
 import { growthBench, growthNightBench } from './growth';
+import { guestsBench } from './guests.bench';
 import { benchMarket } from './market';
 import { carrierBench } from './carrier.bench';
 import { syntheticValley } from './synthetic';
@@ -33,11 +35,15 @@ import { eveningPlacesBench } from './eveningPlaces.bench';
 import { suppliesBench } from './supplies.bench';
 import { eveningBench } from './evening.bench';
 import { townEveningBench } from './townEvening.bench';
+import { townSystemsBench } from './townSystems.bench';
 import { threadBench } from './thread.bench';
 import { levelsBench } from './levels.bench';
 import { raidsBench } from './raids.bench';
 import { seasonsBench } from './seasons.bench';
+import { steamBench } from './steam.bench';
 import { villageBench } from './village.bench';
+import { benchHost, calibrationLine, held, heldBudgets } from './budget';
+import { measureHostSpeed } from '../../measure/hostSpeed';
 
 const BUDGET = {
   worldgenMs: 300,
@@ -87,7 +93,11 @@ const golden = JSON.parse(
 ) as GoldenScript;
 const failures: string[] = [];
 const lines: string[] = [];
-const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
+
+// 0. The calibration, before the first reading: how this host compares with an ordinary one, which
+// every time budget below is held against (budget.ts).
+const host = benchHost();
+lines.push(calibrationLine(host));
 
 // 1. Worldgen: two warm-up runs, then ten seeds.
 for (const seed of ['warm-a', 'warm-b']) generateValley(seed, defaultSettings());
@@ -96,10 +106,11 @@ const worldgenRuns = Array.from(
   (_, i) => time(() => generateValley(`bench-${i}`, defaultSettings()))[1],
 );
 const worldgen = { medianMs: median(worldgenRuns), maxMs: Math.max(...worldgenRuns) };
-if (worldgen.maxMs > BUDGET.worldgenMs) failures.push(`worldgen max ${worldgen.maxMs.toFixed(1)} ms`);
+const worldgenHeld = held('worldgen, max', worldgen.maxMs, BUDGET.worldgenMs);
+if (!worldgenHeld.pass) failures.push(`worldgen max ${worldgen.maxMs.toFixed(1)} ms${worldgenHeld.at}`);
 lines.push(
   `worldgen        median ${worldgen.medianMs.toFixed(1)} ms, max ${worldgen.maxMs.toFixed(1)} ms ` +
-    `(budget ${BUDGET.worldgenMs} ms)  ${ok(worldgen.maxMs <= BUDGET.worldgenMs)}`,
+    `(budget ${BUDGET.worldgenMs} ms)  ${worldgenHeld.verdict}`,
 );
 
 // 2. The golden script: replay its turns, then keep going at 3x until 10,000 ticks have run.
@@ -114,10 +125,11 @@ const [goldenRun, goldenMs] = time(() => {
   return { world, ticks };
 });
 const goldenTick = goldenMs / goldenRun.ticks;
-if (goldenTick > BUDGET.tickMs) failures.push(`golden tick ${goldenTick.toFixed(4)} ms`);
+const goldenHeld = held('golden script, a tick', goldenTick, BUDGET.tickMs);
+if (!goldenHeld.pass) failures.push(`golden tick ${goldenTick.toFixed(4)} ms${goldenHeld.at}`);
 lines.push(
   `golden script   ${goldenRun.ticks} ticks in ${goldenMs.toFixed(0)} ms: ${goldenTick.toFixed(4)} ms/tick ` +
-    `(budget ${BUDGET.tickMs} ms)  ${ok(goldenTick <= BUDGET.tickMs)}`,
+    `(budget ${BUDGET.tickMs} ms)  ${goldenHeld.verdict}`,
 );
 
 // 3. The synthetic I0 valley: 1,000 buildings and 6,000 decor, ticking at 3x.
@@ -125,10 +137,11 @@ const [synthetic, setupMs] = time(() => syntheticValley('bench-valley'));
 synthetic.world.time.desired = [3, 3, 3, 3];
 const [syntheticTicks, syntheticMs] = time(() => tickFor(synthetic.world, TICKS));
 const syntheticTick = syntheticMs / syntheticTicks;
-if (syntheticTick > BUDGET.tickMs) failures.push(`synthetic tick ${syntheticTick.toFixed(4)} ms`);
+const syntheticHeld = held('synthetic valley, a tick', syntheticTick, BUDGET.tickMs);
+if (!syntheticHeld.pass) failures.push(`synthetic tick ${syntheticTick.toFixed(4)} ms${syntheticHeld.at}`);
 lines.push(
   `synthetic       ${synthetic.buildings} buildings, ${synthetic.decor} decor (built in ${setupMs.toFixed(0)} ms): ` +
-    `${syntheticTick.toFixed(4)} ms/tick (budget ${BUDGET.tickMs} ms)  ${ok(syntheticTick <= BUDGET.tickMs)}`,
+    `${syntheticTick.toFixed(4)} ms/tick (budget ${BUDGET.tickMs} ms)  ${syntheticHeld.verdict}`,
 );
 
 // 4. Snapshot size, serialize, deserialize and hash on the synthetic valley.
@@ -223,9 +236,27 @@ failures.push(...thread.failures);
 const levels = levelsBench();
 lines.push(...levels.lines);
 failures.push(...levels.failures);
+// 19. The inn's guests planning their evening at 18:00, a full inn at City scale.
+const guests = guestsBench();
+lines.push(...guests.lines);
+failures.push(...guests.failures);
+// The steam mills' morning settling at City scale (I4B), and the charm its plumes cost.
+const steam = steamBench();
+lines.push(...steam.lines);
+failures.push(...steam.failures);
+// The Town's systems: the guests' planning, the Pattern Book's pass with a Town's pages, and the
+// night's growth with districts drawn over it.
+const townSystems = townSystemsBench();
+lines.push(...townSystems.lines);
+failures.push(...townSystems.failures);
 
 const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
 lines.push(`memory          ${heapMb.toFixed(0)} MB heap in use`);
+// The calibration once more, for the record only: the budgets above were held against the first.
+const hostAtEnd = measureHostSpeed();
+lines.push(
+  `calibration     ${hostAtEnd.ms.toFixed(2)} ms at the end of the run (${host.ms.toFixed(2)} at the start, which the budgets were held against)`,
+);
 
 console.log(`City Qoti bench (simVersion ${SIM_VERSION}, node ${process.version})`);
 for (const line of lines) console.log(`  ${line}`);
@@ -234,6 +265,9 @@ const report = {
   simVersion: SIM_VERSION,
   node: process.version,
   budgets: BUDGET,
+  // The host against an ordinary one, and every enforced time budget's reading as read and as held.
+  calibration: { ...host, endMs: hostAtEnd.ms },
+  held: heldBudgets(),
   worldgen,
   golden: { ticks: goldenRun.ticks, totalMs: goldenMs, msPerTick: goldenTick },
   synthetic: {
@@ -264,6 +298,9 @@ const report = {
   townEvening: townEvening.report,
   thread: thread.report,
   levels: levels.report,
+  guests: guests.report,
+  steam: steam.report,
+  townSystems: townSystems.report,
   heapMb,
   failures,
 };

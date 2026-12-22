@@ -8,10 +8,14 @@
 // asks for flavors on offer (householdVariety against `want.variety`).
 // Households buy the good with the best price for how much they like it: Thrifty households care
 // half as much which loaf it is, comfortable ones (savings in hand) a little more. The food group
-// is bought on the residents' shopping outings through `shopFood`; every other group at the
-// 18:00 household pass, used up at supper; Treats are bought on the evening round
-// (market/round.ts) and settled at 21:30, so the 18:00 pass only records their demand. What a household could not get lowers that group's
-// satisfaction (`household.basket`), and the `goods` need follows the basket's average.
+// is bought on the residents' shopping outings through `shopFood`; Fuel by the warmth pass at 07:30,
+// which burns it, asks the market for it and remembers how it went (`rememberFuel`), so the 18:00
+// pass leaves it alone: buying the day's firewood here as well had every Village home burn two a
+// winter day where the season card, the reserve and the woodpile's mark all reckon one. Treats are
+// bought on the evening round (market/round.ts) and settled at 21:30, so the 18:00 pass only
+// records their demand; every other group is bought at the 18:00 household pass and used up at
+// supper. What a household could not get lowers that group's satisfaction (`household.basket`),
+// and the `goods` need follows the basket's average.
 // Demand for the price rule is what households want, not what they managed to buy: each day the
 // household pass records every group's daily quantity, shared across its goods by preference
 // weight, so an empty shelf still shows up as wanted (and its price climbs).
@@ -23,6 +27,7 @@ import { PENNIES_PER_COIN, TICKS_PER_HOUR, TIERS } from '../../constants';
 import type { EntityId, Household, Resident, System, TickCtx, WorldState } from '../../contracts';
 import { foodDays } from '../../conditions';
 import { findById } from '../../state/entities';
+import { goodOpen } from '../../state/village';
 import { familyIndex } from '../../state/zones';
 import { calendar } from '../clock/calendar';
 import { dailyOffset, dayIndex, tickOfDay } from '../economy/time';
@@ -38,6 +43,8 @@ import { accrueTreats, doorstepErrand, tradePass } from './trade';
 export const GOODS_NEED = 5;
 /** The food group's id: bought on outings, eaten at breakfast. */
 export const FOOD_GROUP = 'food';
+/** The fuel group's id: bought and burned by the warmth pass at 07:30. */
+export const FUEL_GROUP = 'fuel';
 /** Savings per member, pennies, above which a household is comfortable and buys what it likes. */
 export const COMFORTABLE_SAVINGS = 6 * PENNIES_PER_COIN;
 /** Days of food in town stores below which comfortable households skip the supper treat. */
@@ -172,6 +179,13 @@ export function ensureBasket(h: Household): NeedsBasket | undefined {
 export function satisfy(h: Household, group: number, to: number): void {
   const s = h.basket![group] ?? 100;
   h.basket![group] = Math.round((s + to) / 2);
+}
+
+/** A winter day's firewood, as the warmth pass burned it: `share` percent of what the day asked. */
+export function rememberFuel(h: Household, share: number): void {
+  const basket = ensureBasket(h);
+  const gi = basket ? basketGroups(basket).findIndex((g) => g.id === FUEL_GROUP) : -1;
+  if (gi >= 0) satisfy(h, gi, share);
 }
 
 /**
@@ -377,7 +391,8 @@ function buyGroup(
 /**
  * Adds a group's day to the wanted tally, in hundredths of a unit per good, by weight. A master's
  * good the town does not have (`inTown`, masterGoodsInTown) is not asked for: it keeps its base
- * price, and the day goes to the family's other flavors.
+ * price, and the day goes to the family's other flavors. Nor is a good of a later rank before the
+ * valley reaches it (the Town's tea: `askable`).
  */
 function want(g: NeedGroup, hundredths: number, tally: number[], inTown: readonly boolean[]): void {
   let total = 0;
@@ -390,10 +405,16 @@ function want(g: NeedGroup, hundredths: number, tally: number[], inTown: readonl
   }
 }
 
-/** True unless the good is a master's and the town has none of it. */
-function asked(id: string, inTown: readonly boolean[]): boolean {
+/** True unless the good is a master's and the town has none of it, or of a rank the valley has not reached. */
+function asked(id: string, open: readonly boolean[]): boolean {
   const gi = content.goodIndex.get(id);
-  return gi === undefined || !isMasterGood(gi) || inTown[gi] === true;
+  return gi === undefined || open[gi] === true;
+}
+
+/** By good: the town can be asked for it now (`asked`). */
+function askable(state: WorldState): boolean[] {
+  const inTown = masterGoodsInTown(state);
+  return content.goods.map((_, g) => (!isMasterGood(g) || inTown[g] === true) && goodOpen(state, g));
 }
 
 /**
@@ -442,15 +463,16 @@ function supperTreat(state: WorldState, h: Household, basket: NeedsBasket): void
 }
 
 /**
- * The household pass at 18:00: every group records what it asks for the day as demand; every
- * group but food (bought on outings) accrues it (fractions carry over) and buys the whole units it
- * owes; unmet units are let go, and the group's satisfaction moves halfway to the share it got.
- * The `goods` need of each member follows.
+ * The household pass at 18:00: every group but fuel (the warmth pass's, all of it) records what it
+ * asks for the day as demand; every one of those but food (bought on outings) and Treats (the
+ * evening round's) accrues it (fractions carry over) and buys the whole units it owes; unmet units
+ * are let go, and the group's satisfaction moves halfway to the share it got. The `goods` need of
+ * each member follows.
  */
 export function shopBaskets(state: WorldState, ctx: TickCtx): void {
   const season = calendar(state.tick).season;
   const tally = new Array<number>(content.goods.length).fill(0);
-  const inTown = masterGoodsInTown(state);
+  const inTown = askable(state);
   // Nobody feasts while food is short, under three days a head (treats doubled the town's
   // eating the day the Village charter opened the market and ran the larder down to nothing).
   const feast = foodDays(state) >= TREAT_FOOD_DAYS;
@@ -465,6 +487,8 @@ export function shopBaskets(state: WorldState, ctx: TickCtx): void {
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i]!;
       if (g.season !== undefined && g.season !== season) continue;
+      // The day's firewood was bought, burned and asked for at 07:30.
+      if (g.id === FUEL_GROUP) continue;
       want(g, perDayHundredths(g, h), tally, inTown);
       // Food is bought on outings; Treats on the evening round and settled at 21:30.
       if (g.id === FOOD_GROUP || g.id === TREATS_GROUP) continue;

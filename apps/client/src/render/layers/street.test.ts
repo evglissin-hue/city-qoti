@@ -1,11 +1,31 @@
 // @vitest-environment happy-dom
 // Street furniture. Placement on synthetic Mirrors, and the layer's draw and light discs.
-import { MAP_SIZE, TILE_FP, type BuildingView, type DecorView, type LotView } from '@qoti/sim';
+import { LAMP_COLORS } from '@qoti/art';
+import {
+  MAP_SIZE,
+  TILE_FP,
+  type BuildingView,
+  type DecorView,
+  type DistrictView,
+  type EraView,
+  type LotView,
+} from '@qoti/sim';
 import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
+import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../../tools/measure/hostSpeed';
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
-import { STREET_LIGHT_SOURCE, STYLES, streetDiscs, streetFurniture, streetLayer } from './street';
+import { lampTown } from '../lighting';
+import {
+  eraPiece,
+  pieceKey,
+  STREET_KITS,
+  STREET_LIGHT_SOURCE,
+  STYLES,
+  streetDiscs,
+  streetFurniture,
+  streetLayer,
+} from './street';
 import type { LayerContext } from './types';
 
 const S = MAP_SIZE;
@@ -16,6 +36,10 @@ interface World {
   buildings?: Partial<BuildingView>[];
   decor?: DecorView[];
   stairs?: [number, number][];
+  era?: EraView;
+  districts?: Partial<DistrictView>[];
+  /** Tiles in a district: x0 to x1 on rows z0 to z1, and the district's id. */
+  districtTiles?: [x0: number, x1: number, z0: number, z1: number, id: number][];
 }
 
 function mirrorOf(w: World): Mirror {
@@ -45,13 +69,19 @@ function mirrorOf(w: World): Mirror {
     } as LotView),
   );
   const decor = new Map<number, DecorView>((w.decor ?? []).map((d) => [d.id, d]));
+  const district = new Uint8Array(S * S);
+  for (const [x0, x1, z0, z1, id] of w.districtTiles ?? [])
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) district[z * S + x] = id;
   return {
+    tick: { value: 0 },
+    era: { value: w.era ?? null },
+    districts: { value: w.districts ?? [] },
     road: (x: number, z: number) => (x < 0 || z < 0 || x >= S || z >= S ? 0 : road[z * S + x]!),
     occupant: (x: number, z: number) => occ[z * S + x]!,
     water: () => 0,
     height: () => 2,
     padLevel: () => 2,
-    layers: { flags },
+    layers: { flags, district },
     buildings,
     lots,
     decor,
@@ -214,6 +244,73 @@ describe('streetFurniture', () => {
     expect(stone.has('bollard-stone')).toBe(true);
   });
 
+  it('gives a street of Steam buildings gas lamps and iron benches, and leaves older fronts as they were', () => {
+    expect(eraPiece('street-lamp', 'old')).toBe('street-lamp');
+    expect(eraPiece('street-lamp', 'steam')).toBe('gas-lamp');
+    expect(eraPiece('lantern', 'bright')).toBe('gas-lamp');
+    expect(eraPiece('bench', 'steam')).toBe('iron-bench');
+    expect(eraPiece('planter', 'steam')).toBe('planter');
+    for (const k of ['gas-lamp', 'iron-bench']) expect(STREET_KITS[k], k).toBeDefined();
+    const row = (era?: 'old' | 'steam'): World => {
+      const w = street(40, 20, 120, 'plaster');
+      w.lots = [];
+      w.buildings = [];
+      for (let x = 20, id = 100; x + 1 <= 120; x += 2, id++)
+        w.buildings.push({ id, def: 'cottage', x, z: 38, style: 'plaster', ...(era && { era }) });
+      return w;
+    };
+    const old = streetFurniture(mirrorOf(row()));
+    const steam = streetFurniture(mirrorOf(row('steam')));
+    expect(steam.map((p) => [p.x, p.z])).toEqual(old.map((p) => [p.x, p.z]));
+    expect(old.some((p) => p.kit === 'gas-lamp' || p.kit === 'iron-bench')).toBe(false);
+    expect(lamps(steam).length).toBeGreaterThan(0);
+    expect(lamps(steam).every((p) => p.kit === 'gas-lamp' && p.light === 'steam')).toBe(true);
+    expect(steam.some((p) => p.kit === 'bench')).toBe(false);
+    expect(steam.filter((p) => p.kit === 'iron-bench')).toHaveLength(
+      old.filter((p) => p.kit === 'bench').length,
+    );
+    expect(lamps(old).every((p) => p.light === undefined)).toBe(true);
+  });
+
+  it('furnishes the Steam styles: a crescent sparsely with planters, a terrace with lamps and bollards', () => {
+    for (const style of ['crescent', 'terrace']) {
+      expect(STYLES[style], style).toBeDefined();
+      const ps = streetFurniture(mirrorOf(street(40, 20, 120, style)));
+      expect(lamps(ps).length, style).toBeGreaterThan(8);
+    }
+    expect(STYLES.terrace!.every).toBeLessThan(STYLES.crescent!.every);
+  });
+
+  it('lights an older lamp by its district: gas in a Steam-styled one, candles in the rest of the valley', () => {
+    const w = street(40, 20, 80, 'brick');
+    w.districts = [{ id: 2, era: 'steam', style: 'terrace', policy: null }];
+    w.districtTiles = [[20, 49, 36, 42, 2]];
+    const m = mirrorOf(w);
+    const ps = lamps(streetFurniture(m, lampTown(m, 0)));
+    const inside = ps.filter((p) => p.x < 50);
+    const outside = ps.filter((p) => p.x >= 50);
+    expect(inside.length).toBeGreaterThan(2);
+    expect(outside.length).toBeGreaterThan(2);
+    // Empty lots take their district's era: its posts are the era's, and burn its light.
+    expect(inside.every((p) => p.kit === 'gas-lamp' && p.light === 'steam')).toBe(true);
+    expect(outside.every((p) => p.kit === 'street-lamp' && p.light === undefined)).toBe(true);
+    const discs = streetDiscs(ps);
+    expect(discs.filter((d) => d.color === LAMP_COLORS.steam)).toHaveLength(inside.length);
+    expect(discs.filter((d) => d.color === LAMP_COLORS.old)).toHaveLength(outside.length);
+    // An old town keeps the old posts and the old light whatever its style.
+    w.districts = [{ id: 2, era: 'steam', style: 'terrace', policy: 'old-town' }];
+    const o = mirrorOf(w);
+    const kept = lamps(streetFurniture(o, lampTown(o, 0)));
+    expect(kept.every((p) => p.kit === 'street-lamp' && p.light === undefined)).toBe(true);
+  });
+
+  it('keys a lamp by its kit, and by its light when an older kit burns a later one', () => {
+    expect(pieceKey({ kit: 'bench' })).toBe('bench');
+    expect(pieceKey({ kit: 'street-lamp' })).toBe('street-lamp');
+    expect(pieceKey({ kit: 'street-lamp', light: 'steam' })).toBe('street-lamp~steam');
+    expect(pieceKey({ kit: 'gas-lamp', light: 'steam' })).toBe('gas-lamp');
+  });
+
   it('runs in well under 2 ms on a large town', () => {
     const w = street(40, 4, 188, 'brick');
     for (const z of [60, 80, 100, 120, 140, 160]) {
@@ -227,14 +324,18 @@ describe('streetFurniture', () => {
     // that, and on a test host with every core busy they alone pass the bound. So warm up past
     // them, then take the best of twenty.
     for (let i = 0; i < 40; i++) streetFurniture(m);
+    const host = hostSpeed();
     let best = Infinity;
     for (let i = 0; i < 20; i++) {
       const t0 = performance.now();
       streetFurniture(m);
       best = Math.min(best, performance.now() - t0);
     }
-    // The budget is 2 ms on a 192 x 192 valley; the bound here leaves room for a busy test machine.
-    expect(best).toBeLessThan(6);
+    // The budget is 2 ms on a 192 x 192 valley; the bound here leaves room for a busy test machine,
+    // and is held at an ordinary host's speed (tools/measure/hostSpeed.ts).
+    const reading = describeReading('street furniture on a large town, best of 20', best, host);
+    console.info(reading);
+    expect(atReferenceSpeed(best, host), reading).toBeLessThan(6);
   });
 });
 

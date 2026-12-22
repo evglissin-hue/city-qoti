@@ -106,6 +106,8 @@ describe('the Chronicle', () => {
     'project-cancelled': ['project', 'credit'],
     'project-done': ['project', 'hands'],
     'project-started': ['project', 'credit'],
+    // The era's first page.
+    'era-began': ['era'],
   };
 
   it('has at least three variants per kind, using only the params its callers pass', () => {
@@ -140,7 +142,8 @@ describe('the Chronicle', () => {
 describe('patterns and achievements', () => {
   it('reveal hints in a fixed order and read cleanly', () => {
     const order = patterns.map((p) => p.hintOrder).sort((a, b) => a! - b!);
-    expect(order).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+    // 21 to 28: the Town's seven pages and Old Town.
+    expect(order).toEqual(Array.from({ length: 28 }, (_, i) => i + 1));
     for (const p of patterns) {
       clean(p.hint, [], p.id);
       clean(p.flavor, [], p.id);

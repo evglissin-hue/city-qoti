@@ -520,6 +520,19 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     });
   }
 
+  // Stucco: smooth render, a breath of mottling, ruled into ashlar: 8 courses of 4 blocks with a
+  // fine joint that reads as a shadow line, never as mortar (a painted wall, not a stone one).
+  {
+    const broad = fbm(size, 3, 3, 3, 251);
+    const grain = fbm(size, 64, 64, 2, 252);
+    put(SURFACE.stucco, (x, y, i) => {
+      const b = bond(x, y, 4, 8);
+      const joint = b.fy < 0.05 || b.fx < 0.02;
+      const lit = b.fy > 0.93 ? 1.03 : 1;
+      out.r = (joint ? 0.9 : lit) * (1 + (broad[i]! - 0.5) * 0.12 + (grain[i]! - 0.5) * 0.05);
+    });
+  }
+
   // The little rooms behind lit windows (rooms.ts).
   fillRooms(c8, size);
 }

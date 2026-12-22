@@ -14,6 +14,22 @@ const DEPOSIT_VALUES = {
   coal: Deposit.coal,
 } as const;
 
+/** The mills a steam mill may drive (docs/build/i4-wave-notes.md, Ruling 19). */
+export const DRIVEN_MILLS: ReadonlySet<string> = new Set(['sawmill', 'windmill']);
+
+/** A windmill or sawmill stands (built or going up) within `within` tiles (Chebyshev) of the footprint. */
+function millNear(reader: MapReader, x: number, z: number, w: number, d: number, within: number): boolean {
+  if (!reader.occupantDef) return false;
+  const S = reader.size;
+  for (let tz = Math.max(0, z - within); tz <= Math.min(S - 1, z + d - 1 + within); tz++) {
+    for (let tx = Math.max(0, x - within); tx <= Math.min(S - 1, x + w - 1 + within); tx++) {
+      if (!reader.occupant(tx, tz)) continue;
+      if (DRIVEN_MILLS.has(reader.occupantDef(tx, tz) ?? '')) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Can `def` stand with its footprint min corner at (x, z) and rotation `rot`?
  * Rules and reason codes: docs/spec/10-world-and-building.md, Buildings.
@@ -170,6 +186,10 @@ export function canPlaceBuilding(
           }
         }
         if (!near) return fail('NEEDS_VALLEY_ROAD', tiles);
+        break;
+      }
+      case 'mill': {
+        if (!millNear(reader, x, z, w, d, rule.within)) return fail('NEEDS_MILL', tiles);
         break;
       }
     }

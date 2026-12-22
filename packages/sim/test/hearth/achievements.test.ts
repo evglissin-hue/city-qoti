@@ -2,13 +2,33 @@
 // Chronicle line, an event and a notice; and they are checked each in-game hour.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import type { SeatId, WorldState } from '../../src/contracts';
+import type { EntityId, Household, SeatId, WorldState } from '../../src/contracts';
 import { checkAchievements } from '../../src/systems/achievements';
 import { dayIndex } from '../../src/systems/economy/time';
 import { runPatterns } from '../../src/systems/hearth/patterns/engine';
 import { createTickCtx } from '../../src/turn';
 import { hamletFixture } from '../fixtures/hamlet';
-import { build, decor, events, runHours, standardWorld, tree } from './helpers';
+import { build, decor, events, runHours, S, standardWorld, tree } from './helpers';
+
+/** A household of one fixture resident, in a home of its own, arrived on the given day. */
+function householdOf(s: WorldState, residentIndex: number, homeId: EntityId, arrivedDay: number): Household {
+  const r = s.residents[residentIndex]!;
+  const h: Household = {
+    id: s.nextId++,
+    family: r.family,
+    members: [r.id],
+    homeId,
+    pantry: new Array<number>(content.goods.length).fill(0),
+    recentFoods: [],
+    savings: 0,
+    tier: r.tier,
+    arrivedDay,
+    lowMoodDays: 0,
+  };
+  r.householdId = h.id;
+  s.households.push(h);
+  return h;
+}
 
 const SETUPS = new Map<string, (s: WorldState) => void>([
   [
@@ -89,6 +109,47 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
     'warm-hearths',
     (s) => {
       s.seasons.warmWinters = 1;
+    },
+  ],
+  // The Town's predicate feats: a home by the market stall (Food on its shelf, a vendor's job) and a
+  // pattern site on the green nearby; two old friends in two long-settled households; a reformed
+  // bandit at five hearts.
+  [
+    'fifteen-minute-town',
+    (s) => {
+      s.charter.rank = 'town';
+      const home = build(s, 'cottage', 74, 42);
+      householdOf(s, 0, home.id, 0);
+      s.hearth.sites.push({
+        pattern: 'pocket-park',
+        anchor: 40 * S + 78,
+        members: [],
+        tiles: [],
+        seats: [0],
+        tick: 0,
+      });
+    },
+  ],
+  [
+    'old-friends',
+    (s) => {
+      s.charter.rank = 'town';
+      const today = dayIndex(s.tick);
+      const a = s.residents[0]!;
+      const b = s.residents[3]!;
+      householdOf(s, 0, 0, today - 48);
+      householdOf(s, 3, 0, today - 60);
+      a.friends = [{ id: b.id, level: 5, points: 0, lastMet: today }];
+      b.friends = [{ id: a.id, level: 5, points: 0, lastMet: today }];
+    },
+  ],
+  [
+    'reformed',
+    (s) => {
+      s.charter.rank = 'town';
+      const r = s.residents[0]!;
+      r.reformed = true;
+      r.bond = 5;
     },
   ],
   // The zones-first feats.
@@ -175,11 +236,23 @@ const SETUPS = new Map<string, (s: WorldState) => void>([
       s.supplies.roundSeasons = 1;
     },
   ],
+  // The Town's feats that already read something real: the rank, and the saved tally of contracts kept.
+  [
+    'a-town-now',
+    (s) => {
+      s.charter.rank = 'town';
+    },
+  ],
+  [
+    'contract-kept',
+    (s) => {
+      s.agreements.kept = 5;
+    },
+  ],
 ]);
 
-// Each R3 feat read a counter whose stand-in always gave 0. R3A (lampSeasons, The
-// Lamplighter's Round), R3B (Master of the House) and R3C (Made Together) replaced them, so every feat
-// has its setup now and none is pending.
+// Every feat has its setup now and none is pending; the Set stays so a feat built ahead of its
+// systems can wait on it.
 const PENDING = new Set<string>();
 
 describe('every achievement', () => {

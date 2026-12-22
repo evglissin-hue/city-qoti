@@ -12,6 +12,7 @@ import { DEFAULT_SEEDS } from './audit';
 import { measureOut, recordRun, rankIndex, type RunRecord } from './outcomes';
 import { newcomerNote, profileOptions, PROFILES, seedLabel, type Profile } from './profile';
 import { childJson, runPool } from './eveningOutcomes';
+import { NO_TOWN, TOWN_COLUMNS, TOWN_LEGEND, type TownRecord } from './townRecord';
 
 /** The first day Treats in town are read from (a young town has none to measure). */
 export const TREATS_FROM_DAY = 30;
@@ -59,6 +60,8 @@ export interface ReportRow {
   creditLine: number;
   /** Health issues seen, by kind. */
   health: Record<string, number>;
+  /** What the run did as a Town. */
+  town: TownRecord;
 }
 
 /** Lit over standing, summed over nights (null when no lantern stood on any). */
@@ -114,6 +117,7 @@ export function summarize(rec: RunRecord, profile: Profile): ReportRow {
     owedPerResident: residents > 0 ? (last?.owed ?? 0) / residents : 0,
     creditLine: last?.creditLine ?? 0,
     health: r3.health,
+    town: rec.town ?? NO_TOWN,
   };
 }
 
@@ -137,6 +141,7 @@ const LEGEND = [
   'mstr      first master day / masters at the end / made ever; pg = Town Book pages; cl = callings',
   'lit%      lanterns lit over standing from Village rank: all nights / winter nights',
   'debt      coins owed per resident (owed, credit line); health = issues seen by kind',
+  ...TOWN_LEGEND,
 ];
 
 interface Column {
@@ -175,7 +180,13 @@ const COLUMNS: readonly Column[] = [
   },
 ];
 
-/** The table, a legend above it. Headers are abbreviated to keep the rows near 150 columns; health is last. */
+/** A run that claimed the Town says what it did as one on a line of its own under its row. */
+function townLine(t: TownRecord): string[] {
+  if (t.claimDay === 0) return [];
+  return [`  as a Town: ${TOWN_COLUMNS.map((c) => `${c.head} ${c.get(t)}`).join(', ')}`];
+}
+
+/** The table, a legend above it. Headers are abbreviated to keep the rows short; health is last. */
 export function formatReport(rows: readonly ReportRow[], days: number): string {
   const cell = (c: Column, text: string) => (c.right ? text.padStart(c.width) : text.padEnd(c.width));
   const widths = COLUMNS.map((c) => Math.max(c.width, c.head.length));
@@ -186,7 +197,7 @@ export function formatReport(rows: readonly ReportRow[], days: number): string {
     ...LEGEND,
     '',
     line((c) => c.head, 'health'),
-    ...rows.map((r) => line((c) => c.get(r), healthText(r.health))),
+    ...rows.flatMap((r) => [line((c) => c.get(r), healthText(r.health)), ...townLine(r.town)]),
   ].join('\n');
 }
 

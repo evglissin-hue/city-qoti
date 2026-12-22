@@ -195,6 +195,8 @@ const SEAT_PLACES: readonly [number, number][] = [
 // prettier-ignore
 const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, number][] }> = new Map([
   ['bench', { top: SEAT_TOP, places: SEAT_PLACES }],
+  ['deck-chairs', { top: 0.1, places: [[-0.11, 0.01], [0.11, 0.01]] }],
+  ['iron-bench', { top: SEAT_TOP, places: SEAT_PLACES }],
   ['log-seat', { top: 0.15, places: [[-0.09, 0], [0.09, 0]] }],
   ['moon-bench', { top: 0.13, places: [[-0.09, -0.01], [0.09, -0.01]] }],
   ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16], [0.16, -0.03], [0.03, -0.2]] }],

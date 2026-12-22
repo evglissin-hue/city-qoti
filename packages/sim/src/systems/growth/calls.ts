@@ -13,6 +13,7 @@ import { isStandard } from '../../state/hamlet';
 import { hasInnovation, rankAtLeast } from '../../state/village';
 import { chronicle } from '../chronicle/api';
 import { listJoin } from '../chronicle/text';
+import { policyAllows } from '../districts/api';
 import { SiteCache, siteMeets } from './site';
 import {
   callingSiteNear,
@@ -78,6 +79,8 @@ export function tradeCalls(state: WorldState): TradeCallView[] {
       const lots: EntityId[] = [];
       for (const lot of state.lots) {
         if (lot.zone !== zone || lot.kind === 'garden' || lot.buildingId || !siteNearLot(site, lot)) continue;
+        // A lot whose district refuses the trade (a garden quarter's Workshops lot) is not on offer.
+        if (!policyAllows(state, lot, t.id)) continue;
         cache ??= new SiteCache(state);
         if (siteMeets(cache, lot, t)) lots.push(lot.id);
       }

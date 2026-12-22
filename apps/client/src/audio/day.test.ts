@@ -169,6 +169,7 @@ function runDay(o: {
     const fest = { day: o.festival ? 0 : 5, live, plan: planned ? {} : null };
     const c: MusicContext = {
       rank: o.rank,
+      era: 'old',
       weather: 'clear',
       ...festivalFlags(fest, Math.floor(seen / 24), seen % 24),
       valleySeed: 4,

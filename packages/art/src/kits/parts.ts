@@ -1,21 +1,24 @@
-// Modular building parts: walls in plaster, timber frame, stone, weatherboard, brick or logs;
-// windows with shutters and flower boxes; doors (arched, plank, double barn); chimneys; porches;
-// dormers; hanging signs and awnings. Faces are addressed in a local frame (u along the face, y up,
-// o outward from the wall plane) so one part works on any of the four sides.
+// Modular building parts: walls in plaster, timber frame, stone, weatherboard, brick, logs or
+// stucco; windows with shutters and flower boxes; doors (arched, plank, double barn, paneled);
+// chimneys; porches; dormers; hanging signs and awnings. Faces are addressed in a local frame (u
+// along the face, y up, o outward from the wall plane) so one part works on any of the four sides.
+// A builder bound to an era (kits/era.ts) draws the same parts in that era's materials and
+// proportions; in the Old Age nothing is bound and every part draws as it always did.
 import { mixHex, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
 import { seamGlow, shutterGlow, spotHash } from '../homeCodes';
 import { SURFACE } from '../surface';
+import { bindEra, eraSet, eraWall, eraWindow } from './era';
 
 import type { KitBuildOptions } from './types';
 
 /**
  * The builder every building kit draws with: the level from `opts.lod` (parts draw their far
- * versions at 'low') and the kit AO bake.
+ * versions at 'low'), the kit AO bake, and the building's era (`params.era`), which the parts read.
  */
 export function kitBuilder(opts?: KitBuildOptions): ShapeBuilder {
-  return new ShapeBuilder(opts?.lod ?? 'high', 'kit');
+  return bindEra(new ShapeBuilder(opts?.lod ?? 'high', 'kit'), opts);
 }
 
 export type FaceDir = 'z+' | 'z-' | 'x+' | 'x-';
@@ -123,7 +126,7 @@ export function facesOf(
 
 // --- Walls -----------------------------------------------------------------------------------------
 
-export type WallMaterial = 'plaster' | 'timber' | 'stone' | 'weatherboard' | 'brick' | 'log';
+export type WallMaterial = 'plaster' | 'timber' | 'stone' | 'weatherboard' | 'brick' | 'log' | 'stucco';
 
 export interface WallSpec {
   material: WallMaterial;
@@ -168,6 +171,8 @@ export function wallSurface(m: WallMaterial): number {
     case 'weatherboard':
     case 'log':
       return SURFACE.timber;
+    case 'stucco':
+      return SURFACE.stucco;
     default:
       return SURFACE.plaster;
   }
@@ -181,7 +186,10 @@ export function wallsOf(s: ShapeBuilder, w: WallSpec): void {
   s.essential(() => wallsBody(s, w));
 }
 
-function wallsBody(s: ShapeBuilder, w: WallSpec): void {
+function wallsBody(s: ShapeBuilder, spec: WallSpec): void {
+  // The era builds the wall in its own material (brick or stucco where a frame and limewash were).
+  const set = eraSet(s);
+  const w = set ? { ...spec, ...eraWall(set, spec.material, spec.color) } : spec;
   const { x0, z0, x1, z1, y0, y1, rnd } = w;
   const core = w.material === 'log' ? vary(palette.darkWood, rnd, 0.5) : w.color;
   // The wall body in its surface, never its bottom; at the far level never its top either (a
@@ -219,8 +227,15 @@ function wallsBody(s: ShapeBuilder, w: WallSpec): void {
         case 'brick':
           s.surface(SURFACE.stone);
           ringBox(s, w, 0.01, y0, y0 + 0.08, palette.foundation);
-          quoins(s, w, palette.stone);
-          ringBox(s, w, 0.015, y1 - 0.05, y1, palette.stone);
+          // A terrace runs its brick to the corner; quoins are the Old Age's (and a stone front's).
+          if (!set) quoins(s, w, palette.stone);
+          ringBox(s, w, 0.015, y1 - 0.05, y1, set?.stone ?? palette.stone);
+          break;
+        case 'stucco':
+          // A plinth a little proud and a shade deeper, and a molded band under the floor above.
+          s.surface(SURFACE.stucco);
+          ringBox(s, w, 0.012, y0, y0 + 0.1, mixHex(w.color, 0x6a6258, 0.16));
+          ringBox(s, w, 0.018, y1 - 0.045, y1, mixHex(w.color, 0xffffff, 0.35));
           break;
         case 'weatherboard':
           boards(s, w);
@@ -251,7 +266,12 @@ function farTrim(s: ShapeBuilder, w: WallSpec): void {
     faceQuad(s, f, u0, ya, u1, yb, o, hex);
   if (m === 'stone' || m === 'brick') {
     s.surface(SURFACE.stone);
-    for (const { f, u0, u1 } of faces) strip(f, u0, y1 - 0.05, u1, y1, palette.stone);
+    for (const { f, u0, u1 } of faces) strip(f, u0, y1 - 0.05, u1, y1, eraSet(s)?.stone ?? palette.stone);
+    return;
+  }
+  if (m === 'stucco') {
+    s.surface(SURFACE.stucco);
+    for (const { f, u0, u1 } of faces) strip(f, u0, y1 - 0.045, u1, y1, mixHex(w.color, 0xffffff, 0.35));
     return;
   }
   // Posts are a pixel wide from where the far level shows; the plates and floor beams still read.
@@ -576,6 +596,11 @@ export interface WindowStyle {
   panes?: [number, number];
   /** At the far level draw only the lit glass (no shutters, frame or box): a window too small to read. */
   lean?: boolean;
+  /**
+   * A sash window: two lights, one over the other, with a meeting rail between them. Set (true or
+   * false) it also says the style is already drawn for its era, so the era leaves it as it is.
+   */
+  sash?: boolean;
 }
 
 /** A window's lintel and sill color for a wall material (stone dressings on brick and stone). */
@@ -602,6 +627,8 @@ export function windowPart(
   lights?: V3[],
   o = 0,
 ): void {
+  const set = eraSet(s);
+  if (set) ({ style, w, h } = eraWindow(set, style, w, h));
   const fw = 0.035;
   noteOpening(
     s,
@@ -722,7 +749,18 @@ function windowNear(
   const bot = y - h / 2;
   s.surface(SURFACE.plain);
   // The frame stands proud of the wall; the pane sits back in it, so the frame casts a reveal.
-  faceBox(s, f, u - w / 2 - fw, bot - fw, o, u + w / 2 + fw, top + fw, o + 0.024, style.frame);
+  faceBox(
+    s,
+    f,
+    u - w / 2 - fw,
+    bot - fw,
+    o,
+    u + w / 2 + fw,
+    top + fw,
+    o + 0.024,
+    style.frame,
+    style.sash === true,
+  );
   s.glow(1).surface(SURFACE.glass);
   faceQuad(s, f, u - w / 2, bot, u + w / 2, top, o + 0.026, palette.windowDay);
   if (style.arch) {
@@ -761,9 +799,13 @@ function windowNear(
   }
   for (let j = 1; j < rows; j++) {
     const my = bot + (h * j) / rows;
-    faceQuad(s, f, u - w / 2, my - 0.009, u + w / 2, my + 0.009, o + 0.031, style.frame);
+    // A sash's meeting rail, where the two lights overlap, is the thick bar across its middle.
+    const half = style.sash && j * 2 === rows ? 0.016 : 0.009;
+    faceQuad(s, f, u - w / 2, my - half, u + w / 2, my + half, o + 0.031, style.frame);
   }
-  // Sill and lintel.
+  // Sill and lintel. A sash has one of each on every window of a tall front, so its two leave out
+  // the faces nobody sees (against the wall, and underneath).
+  const lean = style.sash === true;
   s.surface(style.lintel !== undefined || style.sill !== undefined ? SURFACE.stone : SURFACE.plain);
   faceBox(
     s,
@@ -775,10 +817,22 @@ function windowNear(
     bot - fw + 0.004,
     o + 0.065,
     style.sill ?? style.frame,
+    lean,
   );
   if (style.lintel !== undefined && !style.arch) {
     s.surface(SURFACE.stone);
-    faceBox(s, f, u - w / 2 - 0.05, top + fw, o, u + w / 2 + 0.05, top + fw + 0.06, o + 0.03, style.lintel);
+    faceBox(
+      s,
+      f,
+      u - w / 2 - 0.05,
+      top + fw,
+      o,
+      u + w / 2 + 0.05,
+      top + fw + 0.06,
+      o + 0.03,
+      style.lintel,
+      lean,
+    );
   }
   if (style.shutter !== null) {
     s.surface(SURFACE.timber);
@@ -827,7 +881,7 @@ function windowNear(
   s.surface(SURFACE.plain);
 }
 
-export type DoorKind = 'arched' | 'plank' | 'double' | 'dutch';
+export type DoorKind = 'arched' | 'plank' | 'double' | 'dutch' | 'panel';
 
 /** What dresses a door beyond its leaf: a fanlight over it, a hood on brackets. */
 export interface DoorExtras {
@@ -853,6 +907,14 @@ export function doorPart(
   o = 0,
   extras: DoorExtras = {},
 ): void {
+  // The Age of Steam hangs a paneled door in a painted case under a fanlight where a plank or a
+  // stable door was; barn doors and arched doors keep their shape.
+  const set = eraSet(s);
+  if (set && (kind === 'plank' || kind === 'dutch' || kind === 'panel')) {
+    kind = 'panel';
+    frame = set.paint;
+    extras = { fanlight: true };
+  }
   const r = w / 2;
   noteOpening(s, f, u - r - 0.12, 0, u + r + 0.12, h + 0.32);
   s.levels(
@@ -959,6 +1021,32 @@ function doorNear(
     }
     return;
   }
+  if (kind === 'panel') {
+    // A painted case, the leaf, and six raised panels in two columns (small, tall, tall).
+    faceBox(s, f, u - r - 0.045, 0, o, u + r + 0.045, h + 0.045, o + 0.022, frame);
+    faceBox(s, f, u - r, 0.035, o + 0.022, u + r, h, o + 0.036, hex);
+    const raised = mixHex(hex, 0xffffff, 0.12);
+    const rows: [number, number][] = [
+      [0.07, 0.36],
+      [0.4, 0.72],
+      [0.76, 0.93],
+    ];
+    for (const side of [-1, 1])
+      for (const [a, b] of rows)
+        faceQuad(
+          s,
+          f,
+          u + (side < 0 ? -r + 0.022 : 0.012),
+          0.035 + (h - 0.035) * a,
+          u + (side < 0 ? -0.012 : r - 0.022),
+          0.035 + (h - 0.035) * b,
+          o + 0.04,
+          raised,
+        );
+    const k = facePoint(f, u + r * 0.72, h * 0.5, o + 0.046);
+    s.blob(k[0], k[1], k[2], 0.013, 0.013, 0.013, 0xd9b04a, 0);
+    return;
+  }
   if (kind === 'plank' || kind === 'dutch') {
     faceBox(s, f, u - r - 0.04, 0, o, u + r + 0.04, h + 0.04, o + 0.02, frame);
     faceBox(s, f, u - r, 0.035, o + 0.02, u + r, h, o + 0.035, hex);
@@ -1022,6 +1110,11 @@ export function chimneyPart(
   big = false,
   pots = big ? 2 : 1,
 ): V3 {
+  // The Age of Steam's stacks stand taller and carry a pot for every flue.
+  if (eraSet(s)) {
+    y1 += big ? 0.14 : 0.1;
+    pots = big ? 3 : 2;
+  }
   const r = big ? 0.15 : 0.1;
   const rz = big ? 0.12 : r;
   const surf =
@@ -1044,9 +1137,11 @@ export function chimneyPart(
       s.rbox(x - r - 0.03, y1, z - rz - 0.03, x + r + 0.03, y1 + 0.06, z + rz + 0.03, palette.stone, 0.015);
       s.surface(SURFACE.plain);
       for (let i = 0; i < pots; i++) {
-        const px = pots === 1 ? x : x + (i === 0 ? -r * 0.5 : r * 0.5);
-        s.cylinder(px, z, 0.042, 0.048, y1 + 0.06, y1 + 0.14 - i * 0.02, palette.roofTerracotta, 6);
-        s.cylinder(px, z, 0.05, 0.05, y1 + 0.14 - i * 0.02, y1 + 0.155 - i * 0.02, palette.roofTerracotta, 6);
+        const px = pots === 1 ? x : pots === 2 ? x + (i === 0 ? -r * 0.5 : r * 0.5) : x + (i - 1) * r * 0.62;
+        const k = pots === 3 ? 0.8 : 1;
+        const dip = pots === 3 ? (i === 1 ? 0 : 0.02) : i * 0.02;
+        s.cylinder(px, z, 0.042 * k, 0.048 * k, y1 + 0.06, y1 + 0.14 - dip, palette.roofTerracotta, 6);
+        s.cylinder(px, z, 0.05 * k, 0.05 * k, y1 + 0.14 - dip, y1 + 0.155 - dip, palette.roofTerracotta, 6);
       }
     },
     () => s.box(x - r, y0, z - rz, x + r, y1 + 0.06, z + rz, hex),
@@ -1112,6 +1207,36 @@ export function porchPart(
   trim: number,
   posts: boolean,
 ): void {
+  // The Age of Steam: a flat stone hood on two consoles (or two slim columns), not a gabled porch.
+  const set = eraSet(s);
+  if (set) {
+    const hw = w / 2 + 0.06;
+    const dp = Math.min(depth, 0.18);
+    s.surface(SURFACE.stone);
+    s.essential(() => faceBox(s, f, u - hw, y, 0, u + hw, y + 0.045, dp, set.stone));
+    s.nearOnly(() => {
+      faceBox(s, f, u - hw - 0.014, y + 0.045, 0, u + hw + 0.014, y + 0.06, dp + 0.014, set.stone);
+      for (const side of [-1, 1]) {
+        const cu = u + side * (hw - 0.035);
+        if (posts) faceBox(s, f, cu - 0.02, 0, dp - 0.06, cu + 0.02, y, dp - 0.02, set.paint);
+        else beam(s, facePoint(f, cu, y - 0.14, 0), facePoint(f, cu, y - 0.01, dp - 0.04), 0.016, set.stone);
+      }
+    });
+    s.surface(SURFACE.plain);
+    const h0 = facePoint(f, u - hw, 0, 0);
+    const h1 = facePoint(f, u + hw, y, dp);
+    s.occlude(
+      Math.min(h0[0], h1[0]),
+      0,
+      Math.min(h0[2], h1[2]),
+      Math.max(h0[0], h1[0]),
+      y,
+      Math.max(h0[2], h1[2]),
+      0.1,
+      0.1,
+    );
+    return;
+  }
   const out = outwardOf(f);
   const p = (uu: number, yy: number, o: number): V3 => facePoint(f, uu, yy, o);
   const half = w / 2 + 0.08;
@@ -1191,6 +1316,11 @@ function dormerNear(
   rnd: () => number,
   lights?: V3[],
 ): void {
+  const set = eraSet(s);
+  if (set) {
+    steamDormer(s, set.paint, f, u, yBase, depth, roof, rnd, lights);
+    return;
+  }
   const w = 0.32;
   const h = 0.26;
   s.surface(SURFACE.plaster);
@@ -1225,6 +1355,64 @@ function dormerNear(
   s.surface(SURFACE.timber);
   faceBox(s, f, u - w / 2 - 0.02, yBase + h - 0.02, 0, u + w / 2 + 0.02, yBase + h + 0.01, 0.03, trim);
   s.surface(SURFACE.plain);
+}
+
+/**
+ * The Age of Steam's dormer: a painted box with lead cheeks under a low slate pediment, one sash
+ * window in its face. It stands on the wall head of a mansard as well as on a pitched slope.
+ */
+function steamDormer(
+  s: ShapeBuilder,
+  paint: number,
+  f: Face,
+  u: number,
+  yBase: number,
+  depth: number,
+  roof: number,
+  rnd: () => number,
+  lights?: V3[],
+): void {
+  const w = 0.3;
+  const h = 0.3;
+  const lead = mixHex(roof, 0x9aa0a6, 0.35);
+  s.surface(SURFACE.plain);
+  faceBox(s, f, u - w / 2, yBase, -depth, u + w / 2, yBase + h, 0, lead, true);
+  faceBox(s, f, u - w / 2 - 0.012, yBase, -0.02, u + w / 2 + 0.012, yBase + h, 0.012, paint, true);
+  windowPart(
+    s,
+    f,
+    u,
+    yBase + h * 0.5 - 0.01,
+    0.17,
+    0.18,
+    { frame: paint, shutter: null, box: false, flowers: [] },
+    rnd,
+    lights,
+    0.012,
+  );
+  const out = outwardOf(f);
+  const p = (uu: number, yy: number, o: number): V3 => facePoint(f, uu, yy, o);
+  const peak = yBase + h + 0.075;
+  s.surface(SURFACE.slate);
+  for (const side of [-1, 1]) {
+    s.quad(
+      p(u + side * (w / 2 + 0.035), yBase + h, 0.04),
+      p(u + side * (w / 2 + 0.035), yBase + h, -depth),
+      p(u, peak, -depth),
+      p(u, peak, 0.04),
+      roof,
+      [f.dir[0] === 'x' ? 0 : side, 1, f.dir[0] === 'x' ? side : 0],
+    );
+  }
+  s.surface(SURFACE.plain);
+  s.tri(
+    p(u - w / 2 - 0.035, yBase + h, 0.04),
+    p(u + w / 2 + 0.035, yBase + h, 0.04),
+    p(u, peak, 0.04),
+    paint,
+    out,
+  );
+  faceBox(s, f, u - w / 2 - 0.035, yBase + h - 0.018, 0, u + w / 2 + 0.035, yBase + h, 0.04, paint, true);
 }
 
 /** A hanging sign on an iron bracket, sticking out from a face at height y. Returns the board's center. */

@@ -10,6 +10,7 @@ import { personName } from '../format';
 import { MOOD_WORD } from '../hamlet';
 import { BAND_WORD, moraleWord, SIDE_WORD, signWord, starsText, trainingWord, whenWord } from '../seasons';
 import { Empty, Frame, Meter } from './parts';
+import { RaidDoors } from './RaidDoors';
 
 /** The panel's caps match the commands' (watch.setTarget and watch.setBudget). */
 const TARGET_MAX = 40;
@@ -41,7 +42,9 @@ export function moraleParts(
   }
   const band = n ? Math.round(mood / n) : 2;
   const fest = m.festivalResult.value;
-  const last = m.raidResult.value;
+  // The raid this page saw end, else the last the Watch remembers: a town that has seen off a gang is
+  // not untested because its valley was opened again.
+  const last = m.raidResult.value?.repelled ?? m.watch.value?.raids?.at(-1);
   const paired = members.filter((id) => {
     const r = m.residents.get(id);
     return r?.partner !== undefined && members.includes(r.partner);
@@ -60,8 +63,8 @@ export function moraleParts(
     },
     {
       label: 'Past victories',
-      note: last ? (last.repelled ? 'Saw the last lot off' : 'Lost the last one') : 'Untested',
-      good: !!last?.repelled,
+      note: last === undefined ? 'Untested' : last ? 'Saw the last lot off' : 'Lost the last one',
+      good: last === true,
     },
   ];
 }
@@ -275,6 +278,7 @@ export function WatchPanel({ session }: { session: Session }) {
             {guards.length} of {WATCH_POSTURE_MAX}
           </span>
         </h4>
+        <RaidDoors session={session} threat={t} />
         {guards.length === 0 ? (
           <p class="small muted">None set: the Watch will mind the storehouses as best it can.</p>
         ) : (

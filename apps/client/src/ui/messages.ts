@@ -46,18 +46,45 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   // Turn-out days
   SEASON_SPENT: 'The town has turned out once this season. Goodwill is a crop too, and it wants resting.',
   NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
+  // The Age of Steam's works
+  NEEDS_MILL: 'An engine wants a mill to drive. Set it close beside a windmill or a sawmill.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {
   return reason ? REJECT_TEXT[reason] : REJECT_TEXT.INVALID;
 }
 
+/**
+ * A refusal's words for the kind of command refused, where the general line would mislead: a
+ * district or a contract refused as LOCKED has nothing to do with the Pattern Book, and a contract
+ * that is no longer on offer is not "nothing there to remove". Keyed by the command's family (the
+ * part of its type before the dot).
+ */
+const FAMILY_REJECT_TEXT: Record<string, Partial<Record<RejectReason, string>>> = {
+  district: {
+    LOCKED: 'Districts come with the Town Charter. Until then the town is all one neighborhood.',
+    NOT_FOUND: 'That district is gone. Somebody has redrawn the map.',
+    TOO_MANY: 'The town has all the districts it can keep straight. Remove one before drawing another.',
+  },
+  agreement: {
+    LOCKED: 'Contracts come with the Town Charter. The neighbors do not write to villages.',
+    NOT_FOUND: 'That offer is no longer on the table. The post does not wait.',
+    TOO_MANY: 'The town has all the contracts it can carry. See one through first.',
+  },
+};
+
+/** `rejectText`, worded for the command that was refused (its type, like 'district.paint'). */
+export function rejectTextFor(type: string | undefined, reason: RejectReason | undefined): string {
+  const family = type?.slice(0, type.indexOf('.'));
+  return (reason && family && FAMILY_REJECT_TEXT[family]?.[reason]) || rejectText(reason);
+}
+
 /** Undo toasts (Ctrl+Z). */
 export const undoText = {
   done: (label: string) => `Undid ${label}.`,
   empty: 'Nothing left to undo. Everything here is on purpose now.',
-  refused: (reason: RejectReason) =>
-    reason === 'CHANGED' ? REJECT_TEXT.CHANGED : `Could not undo that. ${REJECT_TEXT[reason]}`,
+  refused: (reason: RejectReason, type?: string) =>
+    reason === 'CHANGED' ? REJECT_TEXT.CHANGED : `Could not undo that. ${rejectTextFor(type, reason)}`,
   /** Ctrl+Z while sketching takes back the last blueprint piece. */
   sketch: 'Rubbed out the last bit of the sketch.',
 };

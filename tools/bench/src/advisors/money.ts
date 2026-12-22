@@ -17,6 +17,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import type { Planner } from '../planner';
+import { townAhead } from '../town';
 import type { Advisor, AdvisorDef } from './types';
 
 /** What one visit to the County Bank borrows (it was 300, and a Village borrowed ten times in seventy days; R1X: 1000). */
@@ -37,6 +38,11 @@ const LINE_CUSHION = 30;
 const LINE_BACK = 20;
 /** Days between the purse-driven eases (tax down, wages up), slower than the treasury's moves. */
 const PURSE_DAYS = 6;
+
+/** Coins in hand past which a Ledger playing for a Town pays them out in wages. */
+const TOWN_SPARE = 250;
+/** Percent the income tax moves at a time playing for a Town, either way (in threes it was turned eight times in seventy days). */
+const TOWN_STEP = 5;
 
 /** Meals: a food need under this at the morning look is a missed breakfast. */
 const MISSED_MEAL = 60;
@@ -128,14 +134,24 @@ class Money implements Advisor {
     // Never out of the coins the plan advisor keeps for the carrier's winter food: easing in
     // autumn on them left hazel's larder at 35 Food for 119 residents in its second winter.
     const thin = purse < craftsSavings() && coins > 150 + p.winterFood && creditRoom(w) >= 300;
-    if (
+    // Playing for a Town, coins the treasury can spare go into purses at once, tax first, then wages: the
+    // Charter's Craftsfolk (and Merchants after them) wait on what their households put by, and hazel's
+    // treasury sat on nine hundred coins over purses of one and a half.
+    const forTown = townAhead(w);
+    if (forTown && purse < 2 * craftsSavings() && coins > TOWN_SPARE + p.winterFood && l.wageLevel < 110) {
+      if (l.taxRate > 6) setTax(Math.max(6, l.taxRate - TOWN_STEP), 'ease the income tax for the Town');
+      else setWage(Math.min(110, l.wageLevel + 10), 'raise wages for the Town');
+    } else if (
       spare &&
       ((net < 0 && coins < 300 && basket >= 65) || (coins < 100 && basket >= 75) || (deep && basket >= 60))
     ) {
       // The treasury slides while households get by: trim wages a little, then firm up the tax.
       if (l.wageLevel > 85 && fedOnWages) setWage(l.wageLevel - 5, 'trim wages');
       else if (l.wageLevel <= 85 && l.taxRate < Math.min(TAX_CEILING, TAX_RATE_RANGE[1]))
-        setTax(Math.min(TAX_CEILING, TAX_RATE_RANGE[1], l.taxRate + 3), 'raise the income tax');
+        setTax(
+          Math.min(TAX_CEILING, TAX_RATE_RANGE[1], l.taxRate + (forTown ? TOWN_STEP : 3)),
+          'raise the income tax',
+        );
     } else if (basket < 65 && coins > 150) {
       // Households going short while the treasury can spare it: ease off.
       if (l.taxRate > 6) setTax(l.taxRate - 2, 'ease the income tax');
@@ -169,7 +185,11 @@ class Money implements Advisor {
     // loans in 70 days (the lanes test's limit is 150 decisions). The winter's food is the exception:
     // while the larder is short of the winter mark a hundred is worth borrowing, or the cart cannot
     // buy (hazel waited for its last coin and ate its last pantry on day 48, 53 Food for 100).
-    const smallLoan = coins < 0 || p.winterFood > 0;
+    // A pair playing for a Town never borrows by the hundred: its line opens with every household and its
+    // purse is seldom full, so it was at the bank every few days (hazel's nine loans in forty-five days).
+    // Waiting for four hundred instead kept birch below nothing for sixty days with two or three hundred
+    // to draw, and its Watch House unbuilt.
+    const smallLoan = !townAhead(w) && (coins < 0 || p.winterFood > 0);
     if ((coins < 120 && room >= LOAN_MIN) || (smallLoan && coins < 120 && room >= 100)) {
       p.do('take a loan', [{ t: 'loan.take', coins: Math.min(room, LOAN_COINS) }]);
     } else if (owed >= creditLimit(w) && coins >= overLine(w) + LINE_CUSHION) {

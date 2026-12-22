@@ -12,7 +12,7 @@ export const SIGN_FIX: [bit: number, fix: string][] = [
     BuildingStatus.missingInput,
     'Something it uses has run short. Make more of it, or let the carrier bring some.',
   ],
-  [BuildingStatus.outputFull, 'A staffed storehouse nearby sends porters to carry it off.'],
+  [BuildingStatus.outputFull, 'Porters carry it off: food to a granary, the rest to a storehouse.'],
   [BuildingStatus.noRoad, 'Draw a path or a lane to its door.'],
   [BuildingStatus.noPorters, 'Give a storehouse some hands: its porters do the carrying.'],
   [BuildingStatus.paused, 'Paused by choice. Its card has the switch.'],

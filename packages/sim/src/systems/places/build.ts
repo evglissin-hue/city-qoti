@@ -17,6 +17,7 @@ import {
   porchPlaceId,
   seatsPlaceId,
   sitePlaceId,
+  STREET_PATTERNS,
 } from '../../state/evenings';
 import { cafeTables } from '../growth/cafes';
 import { sellsTreats } from '../market/round';
@@ -140,6 +141,8 @@ interface Draft {
   tile: number;
   tiles: number[];
   members: EntityId[];
+  /** Its host buildings' def ids, sorted, each once (Place.hosts). */
+  hosts: readonly string[];
   seats: number;
   childSeats: number;
   standing: number;
@@ -155,6 +158,8 @@ interface Draft {
   porch: boolean;
 }
 
+const NO_HOSTS: readonly string[] = [];
+
 function draft(id: string, source: PlaceSource, def: string, tile: number): Draft {
   return {
     id,
@@ -163,6 +168,7 @@ function draft(id: string, source: PlaceSource, def: string, tile: number): Draf
     tile,
     tiles: [],
     members: [],
+    hosts: NO_HOSTS,
     seats: 0,
     childSeats: 0,
     standing: 0,
@@ -212,6 +218,7 @@ function addPiece(d: Draft, piece: Decor, def: DecorDef): void {
 /** A host building's room and kinds go into the draft. */
 function addHost(d: Draft, b: Building, host: HostDef, door: number): void {
   d.members.push(b.id);
+  if (!d.hosts.includes(b.def)) d.hosts = [...d.hosts, b.def].sort();
   d.seats += host.seats;
   d.standing += host.standing;
   for (const k of host.kinds) d.kinds |= kindBit(k);
@@ -227,7 +234,8 @@ function addHost(d: Draft, b: Building, host: HostDef, door: number): void {
  * Every place the town has now, sorted by id. Sources in the spec's order: pattern sites; the
  * festival site on its night; sitting spots (seat pieces in no site, up to `spotMaxPieces` within
  * `spotRadius` of the lowest id); fires (joining a spot within `spotRadius`, else a place of their
- * own); porches; building hosts (a site member is part of its site); the skating ice. Then outlets
+ * own); porches; building hosts (a site's member is part of its site, but for a stretch of town,
+ * `PLACES.streetPatterns`, whose buildings keep places of their own); the skating ice. Then outlets
  * and cafe tables, kinds and standing. `sig` is the place signature (signature.ts) of the state now:
  * with it, the drafts whose inputs did not change since this state's last build are kept.
  */
@@ -257,9 +265,11 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
     const d = draft(sitePlaceId(site.pattern, site.anchor), 'site', site.pattern, site.anchor);
     for (const t of site.tiles) d.tiles.push(t);
     d.tiles.push(site.anchor);
+    // A stretch of town leaves its buildings their own places (its doors are what folk stroll past).
+    const street = STREET_PATTERNS.has(site.pattern);
     for (const id of site.members) {
-      claimed.add(id);
       const piece = findById(state.decor, id);
+      if (piece || !street) claimed.add(id);
       if (piece) {
         const def = content.decorById.get(piece.def);
         if (def) addPiece(d, piece, def);
@@ -270,7 +280,7 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
       if (!b) continue;
       const def = content.buildingById.get(b.def);
       const door = doorTile(b, def);
-      if (b.stage === 'built' && def?.host) addHost(d, b, def.host, door);
+      if (!street && b.stage === 'built' && def?.host) addHost(d, b, def.host, door);
       else {
         d.members.push(id);
         d.tiles.push(door);
@@ -278,7 +288,7 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
     }
     if (WALKS.has(site.pattern)) {
       d.kinds |= kindBit('walk');
-      d.walkTiles = site.tiles.length;
+      d.walkTiles = site.tiles.length > 0 ? site.tiles.length : site.members.length;
     }
     if (MEETS.has(site.pattern)) d.kinds |= kindBit('meet');
     drafts.push(d);
@@ -610,6 +620,7 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
       },
     };
     if (d.household !== undefined) place.household = d.household;
+    if (d.hosts.length > 0) place.hosts = d.hosts;
     const fires: EntityId[] = [];
     for (const id of place.members) {
       const m = findById(state.decor, id);
@@ -821,6 +832,8 @@ function unchanged(prev: Finished, d: Draft, c: Changes): boolean {
     a.walkTiles !== d.walkTiles ||
     a.household !== d.household ||
     a.porch !== d.porch ||
+    a.hosts.length !== d.hosts.length ||
+    a.hosts.some((h, i) => h !== d.hosts[i]) ||
     !sameNumbers(a.tiles, d.tiles) ||
     !sameNumbers(a.members, d.members)
   ) {

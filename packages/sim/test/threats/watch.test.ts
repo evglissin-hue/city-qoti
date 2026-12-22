@@ -4,10 +4,12 @@ import { MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { dayIndex } from '../../src/systems/economy/time';
+import { startRaid, watchGoal } from '../../src/systems/raids/run';
 import { scheduleOverride } from '../../src/systems/residents/overrides';
-import { watchStrength } from '../../src/systems/threats/api';
+import { frontOf, watchStrength } from '../../src/systems/threats/api';
 import { DUTY_EVERY, rosterDay, watchMorale } from '../../src/systems/watch';
 import { createTickCtx, runTick } from '../../src/turn';
+import { watchView } from '../../src/view/seasons';
 import { rejection, run } from '../helpers';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
 import { placeFree, tickAt } from '../fixtures/seasonsPlace';
@@ -91,10 +93,26 @@ describe('duty and turn-out', () => {
     for (const id of f.watch) findById(s.residents, id)!.bond = 3;
     rosterDay(s, createTickCtx(s));
     expect(s.watch.duty).toEqual([]);
-    const r = findById(s.residents, s.watch.members[0]!)!;
-    expect(scheduleOverride(s, r, 16)?.kind).not.toBe('leisure');
+    const members = s.watch.members.map((id) => findById(s.residents, id)!);
+    for (const r of members) expect(scheduleOverride(s, r, 16)?.kind).not.toBe('leisure');
     s.tick = tickAt(0, 2, 4, 17) + 10;
-    expect(scheduleOverride(s, r, 17)).toEqual({ kind: 'leisure', tile: s.watch.posture[0] });
+    // They gather where they will stand once the gang comes: a tower's crew at its tower and two at each
+    // guard point. The fixture's first point is set on storehouse A itself, which means its door, the
+    // tile in front of it, where a raider has to stand to rob it.
+    const storeA = findById(s.buildings, f.village.b.storehouses[0])!;
+    expect(s.map.occupant[s.watch.posture[0]!]).toBe(storeA.id);
+    const at = members.map((r) => {
+      const a = scheduleOverride(s, r, 17);
+      return a?.kind === 'leisure' ? a.tile : -1;
+    });
+    const tower = findById(s.buildings, f.watchtower)!;
+    expect(at.filter((t) => t === frontOf(tower)).length).toBeGreaterThan(0);
+    expect(at.filter((t) => t === frontOf(storeA)).length).toBeGreaterThanOrEqual(2);
+    // The very stations the raid gives them at six, so nobody has the town to cross when the bell shuts
+    // the gates.
+    s.tick = tickAt(0, 2, 4, 18);
+    startRaid(s, createTickCtx(s));
+    expect(members.map((r) => watchGoal(s, r.id))).toEqual(at);
   });
 });
 
@@ -141,6 +159,21 @@ describe('strength', () => {
     expect(watchMorale(s)).toBe(Math.max(0, base - 4));
     for (const r of s.residents) r.mood = 20;
     expect(watchMorale(s)).toBeLessThan(base);
+  });
+
+  it('its board remembers the raids its morale counts, so a valley opened again is not untested', () => {
+    const { s } = withHouse();
+    expect(watchView(s).raids).toBeUndefined();
+    const raid = (repelled: boolean) => ({
+      tick: 0,
+      band: 'small' as const,
+      side: 'n' as const,
+      stolen: 0,
+      captured: 0,
+      repelled,
+    });
+    s.threats.history = [raid(false), raid(false), raid(true), raid(true)];
+    expect(watchView(s).raids).toEqual([false, true, true]);
   });
 
   it('strength = members x training x morale; posture up to three guard points', () => {

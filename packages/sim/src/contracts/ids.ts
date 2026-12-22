@@ -34,7 +34,9 @@ export type LayerName =
   | 'crop'
   | 'lot'
   | 'traffic'
-  | 'wear';
+  | 'wear'
+  // The district each tile is in (0 none, else a DistrictRow's id).
+  | 'district';
 /**
  * The footfall layers (19-evenings.md, Footfall), 16 bits a tile. Saved and hashed with the
  * map but kept out of LayerName: they never travel as layer patches or in ViewSnapshot.layers (every

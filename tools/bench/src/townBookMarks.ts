@@ -10,6 +10,7 @@
 // Prints one table per seed and a `ROW` json line.
 import { content, TOWN_BOOK } from '@qoti/content';
 import {
+  dayPlaceFits,
   sellsTreats,
   treatsOnShelf,
   placesView,
@@ -20,7 +21,6 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   seasonAt,
-  type PlaceState,
   type WorldState,
 } from '@qoti/sim';
 import { autoplay, type DayLine } from './autoplay';
@@ -31,16 +31,6 @@ const SPEC_T = [4, 6, 8, 10];
 const DAY_T = [10, 15, 20];
 
 const dayIndex = (tick: number): number => Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
-
-const fits = (row: PlaceState, w: WorldState, def: { pattern?: string; host?: string }): boolean => {
-  if (def.pattern !== undefined) return row.id.startsWith(`site:${def.pattern}:`);
-  if (def.host !== undefined) {
-    if (!row.id.startsWith('host:')) return false;
-    const id = Number(row.id.slice('host:'.length));
-    return w.buildings.find((b) => b.id === id)?.def === def.host;
-  }
-  return true;
-};
 
 /** Customers seen at each place by good, the most through the evening (they clear at 21:20). */
 const evening = new Map<string, number[]>();
@@ -93,7 +83,7 @@ const onDay = (w: WorldState, line: DayLine): void => {
     const vis = row.visitors[row.visitors.length - 1] ?? 0;
     for (const def of content.customs) {
       if (def.kind === 'day') {
-        if (!fits(row, w, def)) continue;
+        if (!dayPlaceFits(w, row.id, def)) continue;
         dayBest.set(def.id, Math.max(dayBest.get(def.id) ?? 0, vis));
         const key = `${def.id}|${row.id}|${d}`;
         const run = dayRun.get(key) ?? DAY_T.map(() => 0);

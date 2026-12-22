@@ -59,7 +59,11 @@ export function AlertsPanel({ session }: { session: Session }) {
   void m.charter.value;
   if (m.settings.value.mode !== 'standard') return null;
   const lens = session.ui.lens.value;
-  const who = { seat: session.seat, lettersRead: session.ui.lettersRead.value };
+  const who = {
+    seat: session.seat,
+    lettersRead: session.ui.lettersRead.value,
+    solo: session.target.mode === 'solo',
+  };
   const all = alertsForLens(
     computeAlerts(m, session.ui.letters.value, who),
     lens,
@@ -176,7 +180,8 @@ export function act(session: Session, a: Alert): void {
       if (action.panel === 'field-guide') session.ui.guidePage.value = action.page ?? null;
       // The Trade book became the Balances book's Neighbors tab.
       if (action.panel === 'balances')
-        session.ui.balancesTab.value = action.page === 'families' ? 'families' : 'neighbors';
+        session.ui.balancesTab.value =
+          action.page === 'families' ? 'families' : action.page === 'trade' ? 'trade' : 'neighbors';
       break;
     case 'place':
       session.render?.focus(action.x, action.z);

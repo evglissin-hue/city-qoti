@@ -8,6 +8,7 @@ import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
+import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
@@ -27,9 +28,11 @@ import * as Pj from './projects';
 import * as R from './residents';
 import * as Sh from './show';
 import * as Sp from './specialized';
+import * as Sw from './steamWorks';
 import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
+import * as Ts from './townServices';
 import * as Tr from './trades';
 import * as TD from './tradeDecor';
 import * as Ve from './vehicles';
@@ -76,6 +79,8 @@ export const kits: readonly Kit[] = [
   V.choppingShedKit,
   V.ciderPressKit,
   V.clayPitKit,
+  Ts.clinicKit,
+  Gd.coldFrame,
   Gr.cottage,
   Sh.countyCup,
   An.cowKit,
@@ -83,6 +88,7 @@ export const kits: readonly Kit[] = [
   Gd.curvedBench,
   V.dairyKit,
   Ng.dandelion,
+  Gd.deckChairs,
   Cz.dovecote,
   Cz.duckPond,
   Ng.fallenLeaves,
@@ -91,6 +97,7 @@ export const kits: readonly Kit[] = [
   Bz.farmstead,
   D.fence,
   N.fern,
+  Fe.festivalPole,
   Fe.festivalStage,
   Fe.festivalStall,
   Fe.festivalTable,
@@ -106,10 +113,13 @@ export const kits: readonly Kit[] = [
   Cz.foundersStatue,
   Fd.fountain,
   Cz.gardenBridge,
+  Gd.gardenGate,
+  Lm.gasLampKit,
   Df.gateKitDef,
   Df.gateBanner,
   Mm.gatePlaque,
   Cz.gazebo,
+  Sw.glassworksKit,
   G.goodsAppleCrate,
   G.goodsCandleRack,
   G.goodsChurns,
@@ -122,6 +132,7 @@ export const kits: readonly Kit[] = [
   Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
+  Gd.hangingBasket,
   Gd.hangingLantern,
   D.hedge,
   T.hedgerow,
@@ -129,11 +140,17 @@ export const kits: readonly Kit[] = [
   Gd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
+  Fd.heritagePlaqueKit,
   Mm.highWaterPost,
   Sd.honeyStand,
   B.house2,
+  Ep.innKit,
+  D.ironBench,
+  D.ironRailing,
   Fd.lampPost,
   D.lantern,
+  Ts.libraryKit,
+  Ep.lighthouseKit,
   N.lilyPads,
   Cz.logSeat,
   Df.lookoutBench,
@@ -145,6 +162,7 @@ export const kits: readonly Kit[] = [
   Ms.masterSign,
   Fd.maypole,
   N.meadowTuft,
+  Gr.merchantHouse,
   Cg.millstoneBench,
   Ng.molehill,
   Cz.moonBench,
@@ -154,8 +172,10 @@ export const kits: readonly Kit[] = [
   Df.netTrapKit,
   Fd.noticeBoard,
   T.oak,
+  Gd.oldTownLanternKit,
   V.orchardKit,
   Md.ornamentalTree,
+  Gd.owlBox,
   Df.palisadeKit,
   Gn.pearTree,
   N.pebbles,
@@ -169,6 +189,8 @@ export const kits: readonly Kit[] = [
   Gd.planterWall,
   An.ponyKit,
   T.poplar,
+  Ts.postOfficeKit,
+  Sw.printingPressKit,
   Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
@@ -182,6 +204,7 @@ export const kits: readonly Kit[] = [
   N.rock,
   Cg.roseArch,
   T.rowan,
+  Gd.rowingBoat,
   N.rushes,
   W.sawpitKit,
   Cz.scarecrow,
@@ -198,6 +221,7 @@ export const kits: readonly Kit[] = [
   Cz.skepStand,
   V.smithyKit,
   V.spinnerKit,
+  Sw.steamMillKit,
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
@@ -210,6 +234,7 @@ export const kits: readonly Kit[] = [
   Sv.tavernKit,
   Ga.teaStool,
   Ga.teaTable,
+  Ep.theaterKit,
   Fd.toolRack,
   Cz.topiary,
   B.townHall,

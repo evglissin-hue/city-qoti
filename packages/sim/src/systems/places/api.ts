@@ -3,7 +3,7 @@
 import { townBookSale } from '../townbook/api';
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
-import type { EntityId, Place, PlaceId, Resident, WorldState } from '../../contracts';
+import type { Building, EntityId, Place, PlaceId, Resident, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { treatsOnShelf } from '../market/round';
@@ -73,6 +73,14 @@ export function placeById(state: WorldState, id: PlaceId): Place | undefined {
 }
 
 /**
+ * True when a building is one of the place's hosts: at its own place, or at a pattern's site that took
+ * it in. A stretch of town only passes its door, so nothing of the building's comes with it.
+ */
+export function hostsHere(place: Place, b: Pick<Building, 'id' | 'def'>): boolean {
+  return (place.hosts?.includes(b.def) ?? false) && place.members.includes(b.id);
+}
+
+/**
  * The outlets serving a place right now: its `outlets` with Treats on the shelf (read live, never
  * cached in the index; R2B's treatsOnShelf decides what is on a shelf).
  */
@@ -115,6 +123,8 @@ export function recordVisit(state: WorldState, place: PlaceId, _resident: Reside
  * A Treat sold to the round (R2B's evening trade calls it): `place` is the stop it was sold at, or
  * null for passing trade; `qty` units of good index `good` from `outlet` for `pennies` (0 in a
  * Hamlet). Counts it on the place's row and the town's tally; the money itself moves in R2B's code.
+ * A guest's purchase (`guest`, the tourism system's) counts on the place's row, the Town Book and the
+ * outlet's customers, but not in the town's own evening tally.
  */
 export function recordSale(
   state: WorldState,
@@ -123,16 +133,17 @@ export function recordSale(
   good: number,
   qty: number,
   pennies: number,
+  guest = false,
 ): void {
   const tally = state.evenings.tonight;
-  tally.takings += pennies;
+  if (!guest) tally.takings += pennies;
   // The outlet's own evening customers (one a sale), for "a shop nobody passes" (Building.roundSales).
   countRoundSale(state, outlet);
   if (place === null) {
-    tally.treatsPassing += qty;
+    if (!guest) tally.treatsPassing += qty;
     return;
   }
-  tally.treatsAtStops += qty;
+  if (!guest) tally.treatsAtStops += qty;
   const row = placeState(state, place);
   if (!row) return;
   const last = row.sold.length - 1;

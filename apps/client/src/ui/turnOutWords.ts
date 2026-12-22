@@ -155,7 +155,7 @@ export function offerAlertText(o: TurnOutOffer): string {
     return `Call a turn-out against the flood? ${cap(hands)} could sandbag ${countWord(o.buildings.length)} ${o.buildings.length === 1 ? 'building' : 'buildings'}.`;
   if (o.kind === 'frost')
     return `Call a turn-out against the frost? ${cap(hands)} could cover ${countWord(o.tiles)} ${o.tiles === 1 ? 'patch' : 'patches'} of wheat.`;
-  return `Call a turn-out against the raiders? ${cap(hands)} could keep the richest door.`;
+  return `Call a turn-out against the raiders? ${cap(hands)} could keep the richest door the Watch has not taken.`;
 }
 
 /** How the day goes once called. */

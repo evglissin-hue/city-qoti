@@ -13,6 +13,7 @@ import { entranceTiles, footprintTiles } from '../../rules/footprint';
 import { findById } from '../../state/entities';
 import { atLevel, hasTag } from '../../state/zones';
 import { doorTile } from '../movement/api';
+import { steamRoom } from '../steam/api';
 
 const S = MAP_SIZE;
 /** A door or lot may sit this many tiles (Manhattan) off the nearest road tile and still count. */
@@ -256,19 +257,17 @@ export function reachDistances(state: WorldState, b: Building): ReadonlyMap<numb
 
 /**
  * The road tiles (tile index to steps along roads) a specialized building of this kind would reach
- * standing at x, z: the same walk the sim does (from the door front, with the short hop to the first
+ * standing at x, z (a standing one at its own level): the same walk the sim does (from the door front, with the short hop to the first
  * road), for any road reader, so the client can draw the ghost's reach before anything is built.
  * Empty for a def with no reach. Not cached: call it when the building or the roads change.
  */
 export function reachRoadTiles(
   road: (x: number, z: number) => boolean,
-  at: { def: string; x: number; z: number; rot: number },
+  at: { def: string; x: number; z: number; rot: number; level?: number },
 ): Map<number, number> {
   const out = new Map<number, number>();
   const def = content.buildingById.get(at.def);
-  const reach = def
-    ? (def.reach ?? (def.specialized && (def.enables?.length || def.stores?.length) ? DEFAULT_REACH : 0))
-    : 0;
+  const reach = specializedReach(at);
   if (!def || reach <= 0) return out;
   const { front } = entranceTiles(def, at.x, at.z, at.rot as 0 | 1 | 2 | 3);
   const [fx, fz] = front;
@@ -476,7 +475,8 @@ function levelsAbove(state: WorldState, b: Building): number {
 /**
  * How many it may serve: the def's capacity; the Windmill's raised capacity when it stands the
  * given number of levels above the ground around it; R3H, one more for each level it has climbed
- * (`levels.capacity`); a frozen river takes one carpenter from the Sawmill (its wheel is stopped).
+ * (`levels.capacity`); a frozen river takes one carpenter from the Sawmill (its wheel is stopped)
+ * unless a steam mill drives it; a steam mill that ran yesterday gives the mill it drives its room.
  */
 export function capacityOf(state: WorldState, specialized: Building): number {
   const def = content.buildingById.get(specialized.def);
@@ -489,8 +489,12 @@ export function capacityOf(state: WorldState, specialized: Building): number {
     cap = Math.max(cap, def.raisedCapacity[1]);
   }
   cap += more;
-  if (def.id === 'sawmill' && state.weather.river.frozen) cap -= 1;
+  // A steam mill that ran yesterday drives it: room for more hands, and a sawmill it drives keeps
+  // its whole count through the freeze (the engine turns the saw the frozen wheel cannot).
+  const steam = steamRoom(state, specialized);
+  if (def.id === 'sawmill' && state.weather.river.frozen && steam === 0) cap -= 1;
   // A master miller's room for one more baker, Mill Town's room by each mill.
   cap += masterRoom(state, specialized) + callingRoom(state, specialized);
+  cap += steam;
   return Math.max(0, cap);
 }

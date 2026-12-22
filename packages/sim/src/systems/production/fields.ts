@@ -267,6 +267,32 @@ export function fieldPhase(state: WorldState): FieldPhase {
   return { sow, grow: season !== WINTER, harvest, plough };
 }
 
+/**
+ * True while golden tiles of the farm stand uncut. What a harvest left keeps through winter, and the
+ * farm's hands go on bringing it in until spring ploughs it under.
+ */
+export function sheavesStand(state: WorldState, b: Building, def: BuildingDef): boolean {
+  const [x0, z0, x1, z1] = fieldArea(b, def);
+  const { crop, fieldOwner } = state.map;
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const i = z * MAP_SIZE + x;
+      if (crop[i]! >= HARVEST_MIN && fieldOwner[i] === b.id) return true;
+    }
+  return false;
+}
+
+/** Grain standing golden in the town's fields, units: what the harvest has still to bring in. */
+export function standingGrain(state: WorldState): number {
+  const { crop, fieldOwner } = state.map;
+  let n = 0;
+  for (let i = 0; i < crop.length; i++) {
+    if (!fieldOwner[i] || crop[i]! < HARVEST_MIN) continue;
+    n += (Math.floor((crop[i]! - HARVEST_MIN) / HARVEST_STEP) + 1) * CROP_YIELD;
+  }
+  return n;
+}
+
 /** True when nothing stands or grows in the fields and the sowing window is shut. */
 export function isFallow(state: WorldState, b: Building, def: BuildingDef): boolean {
   if (fieldPhase(state).sow) return false;
@@ -380,8 +406,12 @@ export function tendFields(
         continue;
       }
       if (tended >= cap) continue;
-      tended++;
       const c = m.crop[i]!;
+      // Nothing grows in winter: the crew goes to the sheaves, wherever in the field they were left. A short
+      // autumn's crew cuts the first rows and leaves the last, and a hand sent back to them in winter
+      // stood over bare ground with the grain a few steps on.
+      if (!phase.grow && c < HARVEST_MIN) continue;
+      tended++;
       const t = tendTile(
         c,
         phase,

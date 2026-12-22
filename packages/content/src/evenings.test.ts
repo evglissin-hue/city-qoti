@@ -56,13 +56,18 @@ describe('seats and standing on decor', () => {
 describe('hosts', () => {
   const hosts = content.buildings.filter((b) => b.host);
 
-  it('the five hosts exist, and the bandstand once a project builds it (P7I)', () => {
+  it('the hosts exist, and the bandstand once a project builds it (P7I)', () => {
+    // The Town adds the inn, library, post office and theater.
     expect(hosts.map((b) => b.id).sort()).toEqual([
       'bandstand',
       'bath-house',
+      'inn',
+      'library',
       'market-square',
       'market-stall',
+      'post-office',
       'tavern',
+      'theater',
       'well',
     ]);
   });

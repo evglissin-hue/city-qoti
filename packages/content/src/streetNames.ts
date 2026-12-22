@@ -13,7 +13,7 @@ export const STREET_NAMES: StreetNamesTuning = {
   treeMin: 4,
   orchardMin: 2,
   maxLength: 30,
-  homeDefs: ['cottage', 'house', 'townhouse'],
+  homeDefs: ['cottage', 'house', 'merchant-house', 'townhouse'],
   buildingWords: [
     ['town-hall', 'Hall'],
     ['tavern', 'Tavern'],

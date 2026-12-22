@@ -1,6 +1,7 @@
 // World state (docs/spec/20-architecture.md, Simulation). Later iterations add per-system
 // slices; any change to the saved shape bumps SAVE_VERSION and adds a migration (from version 6,
 // R1's fresh start: older valleys are refused, docs/spec/21-networking-and-saves.md).
+import type { Era } from '@qoti/content';
 import type {
   AchievementState,
   BuildingRuntime,
@@ -36,6 +37,7 @@ import type { EveningsState, GapsState, PlaceState, Street } from './evenings';
 import type { MastersState, SuppliesState, ThreadsState, TownBookState } from './masters';
 import type { Mark } from './onevalley';
 import type { ValleySettings } from './settings';
+import type { AgreementsState, DistrictsState, EraState, TourismState } from './town';
 import type {
   Cart,
   CharterState,
@@ -84,6 +86,8 @@ export interface MapLayers {
   traffic: Uint8Array;
   /** Desire path wear from residents walking off-road, 0 to 255. */
   wear: Uint8Array;
+  // I4. The district each tile is in: 0 none, else a DistrictRow's id (1 to DistrictTuning.max).
+  district: Uint8Array;
   // Footfall (19-evenings.md, Footfall), saturating at 65535, both halved at 04:00.
   // Uint16LayerName, not LayerName: hashed and saved, never patched to clients (FootfallView).
   /** Steps taken on the tile by anyone walking, but on an evening round. */
@@ -161,6 +165,16 @@ export interface Building {
    * masters system: the sign over the door (BuildingView.master). Absent while none works there.
    */
   masterId?: EntityId;
+  // I4, absent until used (docs/build/i4-wave-notes.md, Rulings 12, 21 and 29).
+  /**
+   * The era it was built in (18-eras.md, Rules: eras layer, never replace): set when its site is
+   * created, from the valley's era, and changed only by a restyle. Absent reads 'old'.
+   */
+  era?: Era;
+  /** A restyle has finished on it (an Old Town's members were never restyled). */
+  restyled?: true;
+  /** A works' smoke for the day, 0 to 100, settled each morning from yesterday's burn (I4B). */
+  smoke?: number;
 }
 
 export interface Decor {
@@ -307,4 +321,13 @@ export interface WorldState {
   // P12 slice (save version 13). docs/build/cycle-p12-one-valley.md. Sandbox valleys keep it empty.
   /** What the valley keeps of its troubles, one mark a kind, in MARK_KINDS order. */
   marks: Mark[];
+  // I4 slices (save version 14). docs/build/i4-wave-notes.md. Sandbox valleys keep them neutral.
+  /** The valley's era: the Old Age from founding until the Town Charter is sealed. */
+  era: EraState;
+  /** The districts drawn (their tiles are the `district` map layer). */
+  districts: DistrictsState;
+  /** Trade contracts: offers, those under way and their results. */
+  agreements: AgreementsState;
+  /** Guests at the inns. */
+  tourism: TourismState;
 }

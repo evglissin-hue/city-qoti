@@ -113,3 +113,51 @@ export const seedDrill: InnovationDef = {
   unlocks: ['resow-same-day'],
   rank: 'village',
 };
+
+// --- The Age of Steam (docs/build/i4-wave-notes.md, Ruling 25). Each holds only once the era has
+// turned at the Town's seal, so none can be met in the Old Age. Every number tunes.
+
+export const glassworks: InnovationDef = {
+  id: 'glassworks',
+  name: 'Glassworks',
+  blurb: 'Sand from the river, fire from the Brickworks, and windows that let the whole street see in.',
+  condition: {
+    all: [
+      { code: 'eraAtLeast', ref: 'steam' },
+      { count: { what: 'buildings', ref: 'brickworks', atLeast: 1 } },
+    ],
+  },
+  unlocks: ['glassworks'],
+  rank: 'town',
+};
+
+export const printingPress: InnovationDef = {
+  id: 'printing-press',
+  name: 'Printing Press',
+  blurb: 'Ink, lead and a great deal of opinion, set in rows. The evening edition gets a masthead.',
+  condition: {
+    all: [
+      { code: 'eraAtLeast', ref: 'steam' },
+      { count: { what: 'buildings', ref: 'library', atLeast: 1 } },
+      { count: { what: 'buildings', ref: 'sawmill', atLeast: 1 } },
+    ],
+  },
+  unlocks: ['printing-press'],
+  rank: 'town',
+};
+
+export const steamEngine: InnovationDef = {
+  id: 'steam-engine',
+  name: 'Steam Engine',
+  blurb: 'A kettle with ideas above its station. It wants a windmill or a sawmill to try them on.',
+  condition: {
+    all: [
+      { code: 'eraAtLeast', ref: 'steam' },
+      // A Brickworks that has fired 20 brick since the era turned (the smithy's stand-in).
+      { code: 'brickSinceEra', params: [['brick', 20]] },
+    ],
+  },
+  measure: 'brickSinceEra',
+  unlocks: ['steam-mill'],
+  rank: 'town',
+};

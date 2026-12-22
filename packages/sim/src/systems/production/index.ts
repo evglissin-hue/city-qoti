@@ -17,11 +17,20 @@ import { isWorkTime, tickOfDay } from '../economy/time';
 import { countShort } from '../levels/counters';
 import { defOf, outputCap } from '../logistics/stores';
 import { CROP_STEP_TICKS, tendFields } from './fields';
-import { FORESTRY_RANGE, fellTree, lodgeYield, plantSapling, treeToFell, woodsThin } from './forestry';
+import {
+  FORESTRY_RANGE,
+  fellTree,
+  lodgeYield,
+  plantBack,
+  plantSapling,
+  treeToFell,
+  woodsThin,
+} from './forestry';
 import { masterWork } from './master';
 import { yieldPermille } from './modifiers';
 import { conditionPercent, consume, crewPower, cycleWork, heightPercent, produce } from './produce';
 import { inputsShort, outputBlocked, refreshAllStatus } from './status';
+import { engineMayBurn, noteBurned, STEAM_MILL } from '../steam/api';
 
 const FARM_OFFSET = 7;
 const STATUS_OFFSET = 20;
@@ -87,6 +96,8 @@ function canRun(
     return false;
   }
   if (method.kind === 'fell' && rt.status & BuildingStatus.noTrees) return false;
+  // A steam mill burns its day's coal and no more, and only with a mill to drive.
+  if (b.def === STEAM_MILL && !engineMayBurn(state, b)) return false;
   return !outputBlocked(def, rt, method);
 }
 
@@ -109,7 +120,7 @@ function work(
   rt.progress = finishCycle(state, ctx, b, def, rt, method) ? rt.progress - cycle : cycle;
 }
 
-/** Completes a cycle. False when it could not (a fell with no tree left in reach). */
+/** Completes a cycle. False when it could not (a fell with no tree to take and no ground to plant). */
 function finishCycle(
   state: WorldState,
   ctx: TickCtx,
@@ -119,12 +130,13 @@ function finishCycle(
   method: ProductionMethod,
 ): boolean {
   if (method.kind === 'fell') {
-    // Woods the town has grown into are planted back before any more is felled.
-    if (woodsThin(state, b, def)) {
-      plantSapling(state, ctx, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE), ctx.rng('misc'));
-      return true;
-    }
-    const tile = treeToFell(state, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE));
+    const range = atLevel(b, 'reach', method.range ?? FORESTRY_RANGE);
+    // Woods the town has grown into are planted back before any more is felled. With no ground left to
+    // plant the crew stops and the building says why (lodgeHasWork): it neither plants nothing for ever
+    // nor fells the last trees the wood could come back from.
+    const thin = woodsThin(state, b, def);
+    if (thin && plantBack(state, ctx, b, def, range, ctx.rng('misc'))) return true;
+    const tile = thin ? -1 : treeToFell(state, b, def, range);
     if (tile < 0) {
       rt.status |= BuildingStatus.noTrees;
       return false;
@@ -142,7 +154,7 @@ function finishCycle(
     }
     if (g < 0 || rt.output[g]! + n > outputCap(def)) return false;
     fellTree(state, ctx, tile);
-    plantSapling(state, ctx, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE), ctx.rng('misc'));
+    plantSapling(state, ctx, b, def, range, ctx.rng('misc'));
     produce(state, ctx, b, g, n);
     return true;
   }
@@ -155,6 +167,7 @@ function finishCycle(
     if (g === undefined) continue;
     rt.input[g]! -= qty;
     consume(state, g, qty);
+    noteBurned(b, g, qty);
   }
   for (const [id, qty] of method.outputs) {
     const g = content.goodIndex.get(id);

@@ -4,6 +4,7 @@
 import type { EntityId, SeatId } from './ids';
 import type { FloodExposedView, RaidHeldView } from './onevalley';
 import type { RaidBand, RaidSide, SeasonIndex, WeatherKind } from './seasons';
+import type { WindView } from './town';
 
 export interface WeatherEventView {
   id: EntityId;
@@ -29,6 +30,8 @@ export interface WeatherView {
   forecast: [day: number, kind: WeatherKind][];
   events: WeatherEventView[];
   frozen: boolean;
+  /** The day's wind (`windOf`), which a works' smoke drifts with; V5B's one wind follows it. */
+  wind?: WindView;
 }
 
 /**
@@ -57,6 +60,11 @@ export interface ThreatView {
    * z * MAP_SIZE + x), while the signs hold 'scout' and until the raid comes: his footprints.
    */
   scoutPath?: number[];
+  /**
+   * The stores the coming raid would make for, the richest first (three at most), as they stood when
+   * this was sent: a door to post the Watch at. Only while a raid is telegraphed.
+   */
+  doors?: EntityId[];
   /**
    * The pressure as a band, for both lenses (`band` above is the coming raid's
    * size). Absent while raids cannot come (Peaceful, or before Village rank).
@@ -208,6 +216,8 @@ export interface WatchView {
   budget: number;
   /** Members x training x morale, as a whole number for the panel. */
   strength: number;
+  /** The last raids its morale counts (three at most), oldest first: true where the town saw them off. Absent before the first. */
+  raids?: boolean[];
 }
 
 /** The live raid, for its few controls. */

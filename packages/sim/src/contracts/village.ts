@@ -182,6 +182,12 @@ export interface CharterState {
   /** Every goal is met and the claim is open. */
   ready: boolean;
   history: RankUp[];
+  /**
+   * The Charters sealed by their weathered trials, in order (the Village's First Winter, then the
+   * Town's raid). The one trial slot moves on to the next Charter's trial; this keeps the record.
+   * Absent reads as none.
+   */
+  sealed?: string[];
 }
 
 export interface InnovationState {

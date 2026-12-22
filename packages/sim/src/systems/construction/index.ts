@@ -2,7 +2,9 @@
 // (logistics); builders from the town hall and builder's yards walk to the site and add work,
 // which keeps pace with the materials delivered so far, so a site rises through its stages
 // (staked plot, foundation, frame, roof) in order. Sites are served in placement order, raised
-// sites first, then the lots of the season plan's "build first" zone. Builders with no site to work on repair worn buildings when the town can afford it.
+// sites first, then the sites of the season plan's "build first" zone or district. A district being
+// restyled gives one builder a job a day (systems/districts/restyle): a task on a standing building,
+// never a site. Builders with no site to work on repair worn buildings when the town can afford it.
 import type { BuildingDef } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_HOUR } from '../../constants';
 import type { Building, Resident, System, TickCtx, WorldState } from '../../contracts';
@@ -11,6 +13,7 @@ import { findById } from '../../state/entities';
 import { isStandard } from '../../state/hamlet';
 import { constructionStage } from '../../view/hamlet';
 import { economyDial } from '../economy/dial';
+import { shareOut } from '../economy/money';
 import { emitBuilding } from '../economy/emit';
 import { isBuildTime } from '../economy/time';
 import { markCharmDirty } from '../hearth/charm/dirty';
@@ -22,6 +25,7 @@ import { buildsFirst } from './first';
 import { allowedWork, computeStatus, materialsDue } from '../production/status';
 import { bumpPlaceInputs } from '../places/inputs';
 import { announceCalled } from '../growth/calls';
+import { restyleJobBuildings, restyleJobOn, workRestyle } from '../districts/restyle';
 
 export const MAX_BUILDERS_PER_SITE = 3;
 const MATCH_EVERY = 20;
@@ -44,9 +48,12 @@ export function isBuilderPlace(def: BuildingDef | undefined): boolean {
 }
 
 /** What a builder can do at a building right now. */
-function workAt(state: WorldState, b: Building): 'build' | 'repair' | null {
+function workAt(state: WorldState, b: Building): 'build' | 'repair' | 'restyle' | null {
   const rt = b.rt;
-  if (!rt || rt.paused) return null;
+  if (!rt) return null;
+  // A restyle job is paid for already: it goes on through a pause and lean times.
+  if (b.stage === 'built' && restyleJobOn(state, b.id)) return 'restyle';
+  if (rt.paused) return null;
   if (b.stage === 'construction')
     return rt.construction && rt.construction.workDone < allowedWork(rt) ? 'build' : null;
   return rt.condition < 100 && !state.economy.leanTimes ? 'repair' : null;
@@ -74,6 +81,7 @@ function tickBuilders(state: WorldState, ctx: TickCtx, workTime: boolean): void 
     }
     if (!at) continue;
     if (what === 'build') build(state, ctx, b, workUnits(r, state.tick));
+    else if (what === 'restyle') workRestyle(state, ctx, b, workUnits(r, state.tick));
     else repair(state, b, r);
   }
 }
@@ -100,6 +108,10 @@ export function finish(state: WorldState, ctx: TickCtx, b: Building): void {
   const rt = b.rt!;
   b.stage = 'built';
   bumpPlaceInputs(state);
+  // Once the Village is sealed its builders are its own folk: what the town paid for the building is
+  // their pay, between the households, when it is done (an unfinished site's coins are refunded instead).
+  // While they left for good, a growing town's homes shared a coin or two each and none could put six by.
+  if (state.charter.sealed?.includes('village')) shareOut(state, 'outside', rt.construction?.paid ?? 0, null);
   rt.construction = null;
   rt.condition = 100;
   rt.progress = 0;
@@ -166,6 +178,12 @@ function matchBuilders(state: WorldState): void {
         Number(buildsFirst(state, b)) - Number(buildsFirst(state, a)) ||
         a.id - b.id,
     );
+  // The day's restyle jobs (a district being turned to its style), one builder each.
+  const restyles: Building[] = [];
+  for (const id of restyleJobBuildings(state)) {
+    const b = findById(state.buildings, id);
+    if (b && workAt(state, b) === 'restyle') restyles.push(b);
+  }
   const worn = state.economy.leanTimes
     ? []
     : state.buildings
@@ -177,9 +195,10 @@ function matchBuilders(state: WorldState): void {
   const unreachable = new Set<number>();
   for (const { r } of idle) {
     for (;;) {
-      let target = sites.find(
-        (s) => !unreachable.has(s.id) && (crews.get(s.id) ?? 0) < MAX_BUILDERS_PER_SITE,
-      );
+      // A restyle job takes one builder ahead of the sites: it is a few hours' work, paid for at
+      // dawn, and a town that is always building would otherwise never get to it.
+      let target = restyles.find((s) => !unreachable.has(s.id) && !crews.has(s.id));
+      target ??= sites.find((s) => !unreachable.has(s.id) && (crews.get(s.id) ?? 0) < MAX_BUILDERS_PER_SITE);
       target ??= worn.find((s) => !unreachable.has(s.id) && !crews.has(s.id));
       if (!target) return;
       if (startTask(state, r, -target.id, doorTile(target)) === 'unreachable') {
