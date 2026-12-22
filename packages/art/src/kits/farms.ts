@@ -22,6 +22,7 @@ import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
 import { chimneyPart, claddingDepth, doorPart, faceBox, windowPart, type Face } from './parts';
 import { hayBale, ladder, scarecrow, wateringCan } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
+import { flowerDrifts } from './blooms';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
@@ -947,12 +948,57 @@ function sheepRun(opts: KitBuildOptions | undefined): Built {
 
 // --- Hives ---------------------------------------------------------------------------------------
 
+/**
+ * A painted hive in lifts, each skirt lapped over the one below so the rain runs off, on splayed legs
+ * under a pitched lid, with a board out front for the bees to land on.
+ */
 function hiveBox(s: ShapeBuilder, x: number, z: number, hex: number, rnd: () => number): void {
   s.levels(
     () => {
-      s.box(x - 0.1, 0, z - 0.1, x + 0.1, 0.1, z + 0.1, palette.darkWood);
-      s.rbox(x - 0.12, 0.1, z - 0.12, x + 0.12, 0.3, z + 0.12, vary(hex, rnd, 0.2), 0.008);
-      s.gable(x - 0.14, z - 0.14, x + 0.14, z + 0.14, 0.3, 0.37, 0x8a9aa0, true);
+      const paint = vary(hex, rnd, 0.2);
+      const skirt = (y0: number, y1: number, r0: number, r1: number): void => {
+        const tone = vary(paint, rnd, 0.35);
+        for (const [nx, nz] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ] as const) {
+          const at = (k: number, y: number, r: number): V3 =>
+            nx === 0 ? [x + k * r, y, z + nz * r] : [x + nx * r, y, z + k * r];
+          s.quad(at(-1, y0, r0), at(1, y0, r0), at(1, y1, r1), at(-1, y1, r1), tone, [nx, 0.15, nz]);
+        }
+      };
+      s.surface(SURFACE.timber);
+      for (const dx of [-0.085, 0.085])
+        for (const dz of [-0.085, 0.085])
+          s.box(
+            x + dx - 0.014,
+            0,
+            z + dz - 0.014,
+            x + dx + 0.014,
+            0.09,
+            z + dz + 0.014,
+            palette.timber,
+            'tb',
+          );
+      s.surface(SURFACE.paintedWood);
+      skirt(0.08, 0.17, 0.125, 0.108);
+      skirt(0.155, 0.245, 0.12, 0.103);
+      skirt(0.23, 0.31, 0.115, 0.1);
+      s.box(x - 0.07, 0.085, z + 0.1, x + 0.07, 0.1, z + 0.185, vary(palette.wood, rnd, 0.5));
+      s.surface(SURFACE.plain);
+      s.quad(
+        [x - 0.045, 0.103, z + 0.124],
+        [x + 0.045, 0.103, z + 0.124],
+        [x + 0.045, 0.122, z + 0.1205],
+        [x - 0.045, 0.122, z + 0.1205],
+        0x2e2620,
+        [0, 0, 1],
+      );
+      s.surface(SURFACE.zinc);
+      s.gable(x - 0.13, z - 0.13, x + 0.13, z + 0.13, 0.305, 0.385, 0x8a9aa0, true);
+      s.surface(SURFACE.plain);
     },
     () => s.box(x - 0.12, 0, z - 0.12, x + 0.12, 0.36, z + 0.12, hex),
   );
@@ -986,6 +1032,43 @@ const honeyHouse = (lvl: BusinessLevel): [number, number] => [
   lvl === 1 ? 0.62 : 0.74,
 ];
 
+/**
+ * A row of lavender (or of whatever the season has the bees at) from x0 to x1: clumps shoulder to
+ * shoulder, gray green below and one long smudge of flower on top.
+ */
+function flowerRow(
+  s: ShapeBuilder,
+  x0: number,
+  x1: number,
+  z: number,
+  tall: number,
+  flower: number,
+  rnd: () => number,
+): void {
+  const n = Math.max(1, Math.round((x1 - x0) / 0.125));
+  const seed = Math.floor(rnd() * 1e5);
+  const drifts = Array.from({ length: n }, (_, i) => ({
+    x: x0 + ((x1 - x0) * (i + 0.5)) / n,
+    z: z + (rnd() - 0.5) * 0.03,
+    r: 0.075 + 0.02 * rnd(),
+    h: tall * (0.85 + 0.35 * rnd()),
+    hex: vary(flower, rnd, 0.7),
+  }));
+  // A low hedge of leaf under the strokes, so the row holds together from any side.
+  cornRow(
+    s,
+    x0 - 0.03,
+    x1 + 0.03,
+    z,
+    tall * 0.74,
+    0x6c8a55,
+    mixHex(flower, 0x7f9a68, 0.28),
+    rnd,
+    SURFACE.leaf,
+  );
+  flowerDrifts(s, drifts, seed, { leaf: 0x7f9a68, leaves: 4, petals: 14, blooms: 0, far: false });
+}
+
 function hives(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 66, 0xf3d35b);
   const { s, anchors, rnd, lvl, season, m, own } = lot;
@@ -1001,8 +1084,7 @@ function hives(opts: KitBuildOptions | undefined): Built {
     const tall = season === 3 ? 0.03 : 0.13;
     s.levels(
       () => {
-        for (const dz of [-0.045, 0.045])
-          cornRow(s, x0, x1, z + dz, tall, season === 3 ? flower : 0x6c8a55, flower, own, SURFACE.leaf);
+        flowerRow(s, x0, x1, z, tall, flower, own);
       },
       () => s.box(x0, 0.008, z - 0.07, x1, tall, z + 0.07, flower),
     );
@@ -1033,18 +1115,11 @@ function hives(opts: KitBuildOptions | undefined): Built {
     stove: true,
   });
   s.detail(() => {
-    // Lavender tufts in the grass, the keeper's veiled hat on a peg, extra stands.
-    for (let i = 0; i < 6 + lvl * 2; i++)
-      s.blob(
-        m(0.2 + rnd() * 2.6),
-        0.06,
-        0.9 + rnd() * 1.4,
-        0.05,
-        0.05,
-        0.05,
-        vary(GOOD_COLORS.lavender, rnd, 0.5),
-        0,
-      );
+    // The keeper's veiled hat on a peg, extra stands, and tufts sown wherever they liked the look of.
+    for (let i = 0; i < 2 + lvl; i++) {
+      const x = m(0.3 + rnd() * 2.4);
+      flowerRow(s, x - 0.06, x + 0.06, 0.9 + rnd() * 1.4, season === 3 ? 0.04 : 0.11, flower, rnd);
+    }
     s.blob(m(0.55), 0.38, 0.77, 0.05, 0.02, 0.05, 0xf4ecdd, 0);
     if (lvl === 3) s.box(m(0.3) - 0.2, 0, 0.8, m(0.3) + 0.2, 0.1, 0.92, palette.wood);
   });

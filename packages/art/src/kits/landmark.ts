@@ -6,6 +6,7 @@ import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
+import { flowerDrifts } from './blooms';
 import {
   faceBox,
   facePoint,
@@ -897,7 +898,10 @@ export function cordwood(
   );
 }
 
-/** Flowers and greenery grown up against the foot of a wall. Near only. */
+/**
+ * Flowers grown up against the foot of a wall, in painted drifts like the homes' own planting
+ * (blooms.ts), a drift to each of `hues` in turn. Near only.
+ */
 export function footFlowers(
   s: ShapeBuilder,
   f: Face,
@@ -906,24 +910,20 @@ export function footFlowers(
   hues: readonly number[],
   rnd: () => number,
 ): void {
-  s.nearOnly(() => {
-    const count = Math.max(2, Math.round(Math.abs(u1 - u0) / 0.13));
-    for (let i = 0; i < count; i++) {
-      const u = lerp(u0, u1, (i + 0.5) / count) + (rnd() - 0.5) * 0.04;
-      const tall = 0.05 + 0.06 * rnd();
-      const c = facePoint(f, u, tall, 0.06 + 0.03 * rnd());
-      s.surface(SURFACE.leaf);
-      s.blob(c[0], c[1], c[2], 0.07, tall, 0.06, vary(palette.leaf, rnd, 1.1), 0);
-      s.surface(SURFACE.flowers);
-      const heads = 1 + Math.floor(rnd() * 2);
-      for (let k = 0; k < heads; k++) {
-        const b = facePoint(f, u + (rnd() - 0.5) * 0.08, tall * (1.5 + 0.5 * rnd()), 0.08 + 0.05 * rnd());
-        const hex = hues[Math.floor(rnd() * hues.length)] ?? palette.flowerA;
-        s.blob(b[0], b[1], b[2], 0.03, 0.026, 0.03, hex, 0);
-      }
-    }
-    s.surface(SURFACE.plain);
+  const seed = Math.floor(rnd() * 1e5);
+  const n = Math.max(1, Math.round(Math.abs(u1 - u0) / 0.15));
+  const first = Math.floor(rnd() * hues.length);
+  const drifts = Array.from({ length: n }, (_, i) => {
+    const c = facePoint(f, lerp(u0, u1, (i + 0.5) / n) + (rnd() - 0.5) * 0.03, 0, 0.08 + 0.02 * rnd());
+    return {
+      x: c[0],
+      z: c[2],
+      r: 0.08 + 0.025 * rnd(),
+      h: 0.11 + 0.07 * rnd(),
+      hex: hues[(first + i) % hues.length] ?? palette.flowerA,
+    };
   });
+  flowerDrifts(s, drifts, seed, { leaves: 10, petals: 11, blooms: 1, far: false });
 }
 
 // --- Stone and arches ---------------------------------------------------------------------------------
