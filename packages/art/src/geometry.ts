@@ -1,3 +1,4 @@
+import { fromHsl, mix, toHsl } from './colorMath';
 import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { SURFACE } from './surface';
@@ -74,16 +75,15 @@ export function seeded(seed: number): () => number {
 
 /** A gentle hue and lightness nudge for variety; `amount` 1 is about plus or minus 4 percent. */
 export function vary(hex: number, rnd: () => number, amount = 1): number {
-  tmpColor.setHex(hex).getHSL(hsl);
+  toHsl(hex, hsl);
   const h = hsl.h + (rnd() - 0.5) * 0.03 * amount;
   const l = Math.min(1, Math.max(0, hsl.l + (rnd() - 0.5) * 0.08 * amount));
-  return tmpColor.setHSL((h + 1) % 1, hsl.s, l).getHex();
+  return fromHsl((h + 1) % 1, hsl.s, l);
 }
 
 /** Mix two colors; t 0 is `a`, 1 is `b`. */
 export function mixHex(a: number, b: number, t: number): number {
-  const ca = new Color(a);
-  return ca.lerp(new Color(b), t).getHex();
+  return mix(a, b, t);
 }
 
 /**
