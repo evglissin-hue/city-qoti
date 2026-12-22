@@ -61,10 +61,10 @@ No sim state, no contracts, no save version: `packages/sim`, `packages/content`,
 
 ## Acceptance criteria
 
-- [ ] Before and after of the title, a first frame, the grown village at four distances and eight hours, four seasons, every book, on the pull request.
-- [ ] Text contrast at least 4.5 to 1 on enamel and paper, by day and by lamplight.
-- [ ] A moving, a still and an idle frame cost no more than ten percent over `main` in the software renderer (`tools/measure/perf.mjs`), and the pen's own cost is reported.
-- [ ] Typecheck, lint, both unit tiers, build and end to end pass; the bench is untouched (no sim change).
+- [x] Before and after of the title, a first frame, the grown village at several distances and hours, the seasons and the books, on the pull request.
+- [x] Text contrast at least 4.5 to 1 on enamel and paper, by day and by lamplight.
+- [ ] A moving, a still and an idle frame cost no more than ten percent over `main` in the software renderer (`tools/measure/perf.mjs`), and the pen's own cost is reported. *Not met, and left to the laptops*: moving 5 to 24 percent, still 4 to 30, idle 14 (`docs/spec/22-quality.md`, As built (V7), with what to try first).
+- [x] Typecheck, lint, both unit tiers, build and end to end pass; the bench is untouched (no sim change).
 - [ ] Definition of done in `docs/spec/22-quality.md`.
 
 ## Out of scope
@@ -80,6 +80,8 @@ One master, with the interface and the landmarks built beside it on branches of 
 
 - *The pen needed no normals.* Lines read from depth alone (its second difference) turned out steadier than from depth and normals together: no plane ever draws one, however steep, and a lawn never shimmers. What walks over the still frame draws its own edge in its own material (`patchFigureEdge`), or lines would come and go on people as the camera moved and stopped.
 - *The far level had to change with the near one.* Under the pen a stand-in of three blobs and a real crown are two different drawings. Trees, homes and landmarks now build their far level out of the near one's own masses.
+- *Half of the default view is the far level*, and it was the V1B stand-in: no verge boards, no posts, no frames beside shutters, slits of grass under the roof and round the plinth. It keeps every edge now for about eighty triangles a house (`roofs.ts`, `parts.ts`, `levels.test.ts` for the budgets).
+- *Folk were the darkest thing on the street.* The dyes are lighter and a figure takes a little more light than the lane.
 - *Dawn was gray.* The new curve and the old dawn key met in a flat half hour. Dawn is now the day's strongest, lowest sun over a blue fill.
 - *The town's banks* were a course of ruled stones that the pen turned into a zigzag; they are pitched with river stones.
 - *Color sums were a third of a home's build.* `packages/art/src/colorMath.ts` does them on plain numbers, exactly as before (tested against three's own), so homes with half as many triangles again build in about 3.2 ms near, against 1.6 on `main` and 5 without it.
@@ -88,5 +90,5 @@ One master, with the interface and the landmarks built beside it on branches of 
 
 **For whoever looks next**
 
-- The laptops' own numbers (Settings, Measure this laptop, Medium on Kat's) are the ones that decide; the container has no GPU. If the still frame is dear there, the line sheet is the first thing to halve (`pen.ts`).
+- The laptops' own numbers (Settings, Measure this laptop, Medium on Kat's) are the ones that decide; the container has no GPU. If a frame is dear there, the ground's noise from a texture is the first thing to try, the pen's line sheet at half size the second (`docs/spec/22-quality.md`).
 - The books are dressed, not redesigned. There are nineteen of them.

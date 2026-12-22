@@ -223,6 +223,18 @@ What it says: moving frames cost what they did. Their draws are the before's wit
 
 Every row is inside its budget, and a town drawn as Steam costs what the Old Age does: a Steam home's taller floors and sash grid stay inside the row budgets (a block of 24 joined Steam homes is 40,094 triangles near and 2,078 far against 70,000 and 3,000; no row home passes 150 far), and buildings are a small share of a frame's triangles beside trees, meadow and decor. The village on Medium read 0.96 M, 1.51 M and 1.24 M in three runs of the Old Age and Steam: a 5 s path holds two or three frames in software, so the frame sampled differs, as V4A found. The laptops' numbers wait for the playtest evening.
 
+*As built (V7, 2026-12-23), poster paint and the pen.* The same container, 1280 by 800 (`QOTI_SIZE=1280x800 QOTI_PRESETS=medium QOTI_MOVE=12 QOTI_REST=6 QOTI_STILL=4 QOTI_HOLD=1 node tools/measure/perf.mjs village`), `main` before the cycle against the cycle's build:
+
+| Village, Medium | Before | V7 | Budget |
+|---|---|---|---|
+| Moving, software ms (p95) | 828 (1,228) | 1,023 (1,434) | |
+| Moving draws, triangles | 159, 0.63 M | 167, 0.75 M | 300, 3 M |
+| Still frame, software ms | 1,458 | 1,518 | |
+| Still frame's draws | 242 | 269 | 300 |
+| Idle, software ms | 63 | 72 | |
+
+Draws and triangles are inside the budget. The milliseconds are a CPU doing a GPU's work: an earlier pair of runs read 931 against 980 moving and 1,262 against 1,647 still, so take a moving frame as 5 to 25 percent dearer, a still one as up to 30 (once a rest) and an idle one as about one more texture read (the pen's line sheet). What a moving frame pays for is the ground's washes (value noise, four hashes a look, about ten looks a pixel of grass) and the pen's five depth reads. If a laptop minds, the first thing to try is that noise from a small tiling texture, which `main`'s ground would gain from too; the second is the line sheet at half size. The laptops' own numbers (Settings, Measure this laptop) decide, and the Medium rows must still hold 12 ms GPU moving and 4 ms idle on Kat's.
+
 **The lanes test** [R1 records it, R2 enforces it]. P2 becomes a bench assertion. `npm run lanes -w @qoti/bench` plays each bench seed for 70 days three ways: both lanes, the Hearth's advisors off, and the Ledger's off after founding (no new zones, specialized buildings or streets; the carrier on its defaults). From R2 it fails unless each one-lane town ends with at most three quarters of the residents of the town played by both, and no more than half its Craftsfolk households. The Ledger's advisor places no decor and the Hearth's zones nothing, so neither can stand in for the other. On 2026-11-10, before the redesign, the Hearth-off town ended with 106% (willow) and 84% (hazel) of the residents (`19-evenings.md`).
 
 *R1X's run (2026-11-15, recorded, not enforced)*: residents and Craftsfolk households at day 70, and the percent of the town played by both:

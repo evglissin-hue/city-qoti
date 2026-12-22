@@ -42,17 +42,19 @@ vec3 qGrassStroke(vec2 wp, vec3 c, float px) {
 float qDriftKind(vec2 wp) {
   return qNoise(wp * 0.11 + 57.0) * 0.75 + qNoise(wp * 0.29 + 13.0) * 0.25;
 }
-vec3 qDriftColor(vec2 wp, float pick) {
-  float h = qDriftKind(wp) + (pick - 0.5) * 0.24;
+vec3 qDriftPick(float kind, float pick) {
+  float h = kind + (pick - 0.5) * 0.24;
   return h < 0.41 ? qSrgb(vec3(0.99, 0.86, 0.32))
     : h < 0.51 ? qSrgb(vec3(1.0, 0.98, 0.93))
     : h < 0.61 ? qSrgb(vec3(0.95, 0.56, 0.66))
     : qSrgb(vec3(0.58, 0.55, 0.91));
 }
+vec3 qDriftColor(vec2 wp, float pick) {
+  return qDriftPick(qDriftKind(wp), pick);
+}
 // The same drift from afar, a stain on the grass: each kind runs into the next, as the strangers among
 // them would mix (a line where one stopped and the next began cut the meadow into crescents).
-vec3 qDriftStain(vec2 wp) {
-  float h = qDriftKind(wp);
+vec3 qDriftStain(float h) {
   vec3 c = mix(qSrgb(vec3(0.99, 0.86, 0.32)), qSrgb(vec3(1.0, 0.98, 0.93)), smoothstep(0.35, 0.47, h));
   c = mix(c, qSrgb(vec3(0.95, 0.56, 0.66)), smoothstep(0.46, 0.57, h));
   return mix(c, qSrgb(vec3(0.58, 0.55, 0.91)), smoothstep(0.56, 0.67, h));

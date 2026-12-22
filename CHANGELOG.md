@@ -11,6 +11,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - Grass in washes and brush strokes with wildflowers in drifts of one kind, and country beyond the valley's edge: hedged fields, woods and blue ridges under heaped cloud (V7).
 - Homes have a character of their own from their seed: swept eaves and dipped ridges, cut thatch, a gabled room on brackets, a stair turret, a chimney up the outside, a flowered gallery, dormers in the house's own roof, roses round the door (V7).
 - The landmarks and every workplace are remade, each with a silhouette that says its trade and with its plan, paint and roof turning with its seed: a town hall with a copper-spired clock tower, storehouses with hoist towers, a granary on staddle stones, painted fishers' huts, barns in four colors (V7).
+- Buildings keep their timbers, window frames, ridges and capped chimneys to the far end of the valley, where they used to go blank at 60 tiles, and wells come in three kinds (V7).
 - Trees are full from any distance, pines stand in tiers, and thickets of gorse, hawthorn and wild rose flower in the open country among great stones (V7).
 - Flowers are planted in drifts: beds, window boxes, front walls, arches and trellises, with hollyhocks at the back (V7).
 - The fountain, the gazebo, the duck pond, the wishing well, the clipped trees, the arbor seat and the reed bed are remade, and a town's banks are pitched with river stones (V7).
