@@ -127,7 +127,7 @@ async function live(p) {
   await p.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
 }
 
-/** The grown village, paused, with no guide (`more` adds to the address: `&simhour=12`). */
+/** The grown village, paused, with no guide (`more` adds to the address: `&project=all`). */
 async function grown(more = '') {
   const p = await page();
   await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&noguide${more}`);
@@ -153,8 +153,6 @@ async function grown(more = '') {
 const TPH = 200;
 const TPD = TPH * 24;
 const START = 6;
-/** Numbers in a row of the agents' frame (packages/sim/src/constants.ts, AGENT_STRIDE). */
-const AGENT_STRIDE = 8;
 
 /**
  * Turns this client's Mirror (never the sim) to the Age of Steam: `daysAgo` days ago at midnight,
@@ -242,6 +240,19 @@ async function look(p, x, z, d, turn, tilt) {
     ([a, b, dd, t, tl]) => window.__qoti.look(a, b, dd, t, tl),
     [x, z, d, turn - t0, tilt - l0],
   );
+}
+/** `look`, then the same stand moved `nearer` tiles toward the camera, so the subject sits mid-frame. */
+async function frame(p, x, z, d, turn, tilt, nearer) {
+  await look(p, x, z, d, turn, tilt);
+  const [dx, dz] = await p.evaluate(
+    ([a, b]) => {
+      const at = window.__qoti.renderer().camera.position;
+      const n = Math.hypot(at.x - a, at.z - b) || 1;
+      return [(at.x - a) / n, (at.z - b) / n];
+    },
+    [x, z],
+  );
+  await look(p, x + dx * nearer, z + dz * nearer, d, turn, tilt);
 }
 const hourOf = (p, h) => p.evaluate((hh) => window.__qoti.setHour(hh), h);
 
@@ -373,23 +384,10 @@ const run = {
   },
 
   async clothes() {
-    // The sim runs on to noon first, so the folk are out in the lanes.
-    const { p } = await grown('&simhour=12');
-    // Where the most folk are out of doors now, so the frame is of people.
-    const [x, z] = await p.evaluate((stride) => {
-      const m = window.__qoti.mirror();
-      const rows = m.agents.latest;
-      const at = [];
-      for (let o = 0; o + stride <= rows.length; o += stride)
-        if (m.residents.has(rows[o])) at.push([rows[o + 1], rows[o + 2]]);
-      let best = window.__qoti.grownInfo().street;
-      let most = 0;
-      for (const [ax, az] of at) {
-        const n = at.filter(([bx, bz]) => Math.hypot(ax - bx, az - bz) < 3.5).length;
-        if (n > most) [most, best] = [n, [ax, az]];
-      }
-      return best;
-    }, AGENT_STRIDE);
+    const { p } = await grown();
+    // A crowd on open ground (in this Mirror only), dressed as residents are: by the era and the day.
+    const [x, z] = await openGround(p, 8, 8);
+    await p.evaluate(([a, b]) => window.__qoti.synthResidents(70, { center: [a, b], radius: 3.2 }), [x, z]);
     await hourOf(p, 12);
     for (const [n, ago] of [
       ['old', -1],
@@ -398,7 +396,7 @@ const run = {
     ]) {
       if (ago >= 0) await steam(p, ago);
       await p.evaluate(() => window.__qoti.mirror().hamletRevision.value++);
-      await look(p, x, z, 7, 0.5, -0.6);
+      await frame(p, x, z, 4.6, 0, -1, 1.6);
       await p.waitForTimeout(8000);
       await save(p, `clothes-${n}`);
     }

@@ -89,6 +89,17 @@ function partsOf(defId: string): { geometry: BufferGeometry; part: KitPart }[] {
 export const RIBBONS_PER_CHIMNEY = 2;
 /** At most this many ribbons in the one draw (the puffs' cap before them was 400 puffs). */
 export const MAX_RIBBONS = 400;
+
+/**
+ * `?debug&plumes=<n>`: the first n built buildings with a chimney smoke a full day's worth, for
+ * pictures and the perf table (looks only; the sim's own `smoke` draws everywhere else).
+ */
+export const PLUME_PIN: number = ((): number => {
+  if (typeof location === 'undefined') return 0;
+  const q = new URLSearchParams(location.search);
+  const n = Number(q.get('plumes'));
+  return q.has('debug') && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+})();
 /** Segments along a ribbon: two vertices each, so a ribbon is 2 x SEGMENTS triangles. */
 export const RIBBON_SEGMENTS = 12;
 
@@ -363,13 +374,16 @@ export function effectsLayer(): EffectsLayer {
     clearSpinners();
     chimneys = [];
     stacks = [];
+    let pinned = PLUME_PIN;
     for (const b of ctx.mirror.buildings.values()) {
       const level = standLevel(ctx.mirror, b.def, b.x, b.z, b.rot);
       const place = buildingMatrix(b.def, b.x, b.z, b.rot, level);
       const anchors = anchorsOf(b);
       // A works smoking today: its plume stands in for its chimney's ribbons.
-      const def = b.stage === 'built' && b.smoke ? drawDef(b.def) : undefined;
-      const plumes = def ? plumesOf(b.smoke, plumeTops(anchors, def.size), place) : [];
+      const pin = pinned > 0 && b.stage === 'built' && !b.smoke && !!anchors.smoke?.length && pinned-- > 0;
+      const smoking = pin ? 100 : b.smoke;
+      const def = b.stage === 'built' && smoking ? drawDef(b.def) : undefined;
+      const plumes = def ? plumesOf(smoking, plumeTops(anchors, def.size), place) : [];
       stacks.push(...plumes);
       for (const [x, y, z] of plumes.length ? [] : (anchors.smoke ?? []))
         chimneys.push(new Vector3(x, y, z).applyMatrix4(place));
