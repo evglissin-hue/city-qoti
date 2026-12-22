@@ -1,7 +1,7 @@
-// Quiet Lane: a lane or path run `length` (8) or more steps long end to end (its longest walk), every one with noise of
-// `maxNoise` (1) or less (no workshop, busy street or cart within earshot), with `doors` (4) or more
-// home doors facing it and `seats` (2) or more seat pieces along it. The run is the quiet part of the
-// lane: a noisy tile ends it. Anchored on its smallest tile.
+// Quiet Lane: a lane or path run `length` (8) or more steps long end to end (its longest walk), every
+// one with noise of `maxNoise` (1) or less (no workshop, busy street or cart within earshot), with
+// `doors` (4) or more home doors facing it and `seats` (2) or more seat pieces along it. The run is the
+// quiet part of the lane: a noisy tile ends it. Anchored on its smallest tile.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../../../constants';
 import type { Building, EntityId, WorldState } from '../../../../contracts';

@@ -1,20 +1,20 @@
 // The guests' evening (docs/build/i4-wave-notes.md, Ruling 38). At the planning hour, after the
 // residents' planning hour (those who keep long hours plan an hour later still, on the residents'
-// counts alone, and take their seats as ever), each guest plans one to three stops, an hour each, on the room the residents'
-// plans leave: scored as residents score a place (its draw, the walk from where they are, a whim),
-// but a place with no room left is never crowded into. Their own inn's common room needs no reason to
-// go: it is downstairs, so on a wet night, or in a town with little else, a guest still has an evening
-// (and the inn's own jug a customer). Guests are counted apart from the town's own folk at every
-// step: they read the residents' saved rounds and never write them, so no resident's plan, seat or
-// tally moves for them. The stops are saved on the guest's row, so a seat joining mid-evening reads
-// the same plan.
+// counts alone, and take their seats as ever), each guest plans one to three stops, an hour each, on
+// the room the residents' plans leave: scored as residents score a place (its draw, the walk from where
+// they are, a whim), but a place with no room left is never crowded into. Their own inn's common room
+// needs no reason to go: it is downstairs, so on a wet night, or in a town with little else, a guest
+// still has an evening (and the inn's own jug a customer). Guests are counted apart from the town's own
+// folk at every step: they read the residents' saved rounds and never write them, so no resident's
+// plan, seat or tally moves for them. The stops are saved on the guest's row, so a seat joining
+// mid-evening reads the same plan.
 //
-// The room the residents left is what `plannedCounts` (residents/round.ts) counts, taken here only
-// for the places in reach of an inn (`residentsPlanned`): counting a whole City's plans afresh cost
-// more than the guests' budget by itself, and almost none of those plans are near the inn.
+// The room the residents left is what `plannedCounts` (residents/round.ts) counts, taken here only for
+// the places in reach of an inn (`residentsPlanned`): counting a whole City's plans afresh cost more
+// than the guests' budget by itself, and almost none of those plans are near the inn.
 //
-// Determinism: guests plan in id order; the whim is a hash of the guest, the place and the day; no
-// RNG stream is drawn. Distance is Manhattan, as the residents' plan measures.
+// Determinism: guests plan in id order; the whim is a hash of the guest, the place and the day; no RNG
+// stream is drawn. Distance is Manhattan, as the residents' plan measures.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { Guest, Place, PlaceId, WorldState } from '../../contracts';
@@ -32,12 +32,12 @@ const T = content.tourism;
 const P = content.places;
 const S = MAP_SIZE;
 
-/** The first and last hours of day a guest sets off for a stop: from the planning hour, home by the round's end. */
+/** The hours a guest may set off for a stop: from the planning hour, home by the round's end. */
 export function stopHours(): [first: number, last: number] {
   return [T.planHour, Math.min(P.homeHour, T.planHour + T.stopsMax) - 1];
 }
 
-/** True on an evening guests keep to the inn: a storm, a raid's signs out (the stranger walks alone), a raid on. */
+/** True on an evening guests keep to the inn: a storm, a raid's signs out (the stranger is about), a raid. */
 export function guestsStayIn(state: WorldState): boolean {
   return eveningWeather(state) === 'storm' || signsOut(state) || state.raid !== null;
 }
@@ -48,7 +48,10 @@ function manhattan(a: number, b: number): number {
   return Math.abs(ax - bx) + Math.abs((a - ax) / S - (b - bx) / S);
 }
 
-/** A place a guest may stop at, with what the residents' plans leave of it (one for a place, shared by every inn in reach of it). */
+/**
+ * A place a guest may stop at, with what the residents' plans leave of it (one for a place, shared by
+ * every inn in reach of it).
+ */
 interface Candidate {
   place: Place;
   /** Its draw now, in hundredths. */
@@ -57,7 +60,10 @@ interface Candidate {
   room: Int32Array;
 }
 
-/** Places a guest may go to: nobody's porch, not the festival (it keeps its own guests), room for grown-ups, shelter in the rain. */
+/**
+ * Places a guest may go to: nobody's porch, not the festival (it keeps its own guests), room for
+ * grown-ups, shelter in the rain.
+ */
 function open(place: Place, rainy: boolean): boolean {
   if (place.household !== undefined) return false;
   if (place.id.startsWith('festival:')) return false;

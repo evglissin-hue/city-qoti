@@ -54,6 +54,21 @@ describe('names and comments', () => {
     expect(tagged).toEqual([]);
   });
 
+  it('name no folder of the machine they were written on', () => {
+    // Two browser specs once saved their pictures to a build session's own scratch folder, which made it
+    // on every machine that ran them; helpers' SHOTS_DIR is where a spec's pictures go.
+    const paths: string[] = [];
+    for (const f of files.filter((x) => /\.(ts|tsx|mts|mjs|js|cjs|css|json|sh)$/.test(x))) {
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (/\/tmp\/claude|\/home\/user\/|\/Users\/\w/.test(line))
+            paths.push(`${f}:${i + 1}: ${line.trim().slice(0, 100)}`);
+        });
+    }
+    expect(paths).toEqual([]);
+  });
+
   it('tells a cycle tag and a cycle name when it sees one', () => {
     expect(CYCLE_PART.test('r1.ts')).toBe(true);
     expect(CYCLE_PART.test('r3a')).toBe(true);
