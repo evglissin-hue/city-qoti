@@ -120,70 +120,6 @@ export const flowerCart: Kit = {
   },
 };
 
-/**
- * A dry basin's floor in place of its water: pale stone with a darker ring where the water
- * stood, and `leaves` blown in. Fills the same disc (radius `r`, from y0 to y1) the water did. `rnd`
- * is a stream of its own, so the piece around it keeps the colors it has with water.
- */
-function dryBasin(
-  s: ShapeBuilder,
-  r: number,
-  y0: number,
-  y1: number,
-  rnd: () => number,
-  leaves: number,
-): void {
-  s.surface(SURFACE.stone);
-  s.cylinder(0, 0, r, r, y0, y1 - 0.004, palette.basinStain, 10);
-  s.cylinder(0, 0, r * 0.82, r * 0.82, y1 - 0.005, y1 - 0.002, vary(palette.basinDry, rnd, 0.5), 10);
-  s.surface(SURFACE.plain);
-  s.nearOnly(() => {
-    for (let i = 0; i < leaves; i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = r * (0.25 + rnd() * 0.45);
-      s.blob(Math.cos(a) * d, y1, Math.sin(a) * d, 0.022, 0.006, 0.016, vary(0xa8703a, rnd, 0.8), 0);
-    }
-  });
-}
-
-export const fountain: Kit = {
-  id: 'fountain',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 23);
-    const s = new ShapeBuilder();
-    // A two-tier stone fountain: a wide basin of water, a pedestal, a smaller bowl and a spout.
-    // Resting `dry` (no well in reach), the basins hold no water: pale stone with a stain where
-    // the water stood and a few blown leaves, and no jet or falls.
-    const dry = restOf(opts) === 'dry';
-    // The dry look draws from its own stream, so the stone keeps its tint whether wet or dry.
-    const dust = seeded((opts?.seed ?? 23) * 7 + 1);
-    s.cylinder(0, 0, 0.36, 0.34, 0, 0.14, vary(palette.stone, rnd, 0.6), 10);
-    if (dry) dryBasin(s, 0.3, 0.1, 0.145, dust, 3);
-    else s.cylinder(0, 0, 0.3, 0.3, 0.1, 0.145, palette.waterDeep, 10);
-    s.cylinder(0, 0, 0.07, 0.05, 0.12, 0.34, palette.foundation, 8);
-    s.cylinder(0, 0, 0.18, 0.07, 0.34, 0.4, vary(palette.stone, rnd, 0.6), 8);
-    s.cylinder(0, 0, 0.17, 0.18, 0.4, 0.43, palette.stone, 8);
-    if (dry) dryBasin(s, 0.16, 0.42, 0.435, dust, 1);
-    else s.cylinder(0, 0, 0.16, 0.16, 0.42, 0.435, palette.waterDeep, 8);
-    s.cylinder(0, 0, 0.03, 0.025, 0.4, 0.6, palette.foundation, 8);
-    s.blob(0, 0.63, 0, 0.05, 0.04, 0.05, palette.stone, 1);
-    if (dry) return s.build();
-    s.cylinder(0, 0, 0.012, 0.035, 0.5, 0.62, palette.foam, 6);
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2;
-      beam(
-        s,
-        [Math.cos(a) * 0.17, 0.4, Math.sin(a) * 0.17],
-        [Math.cos(a) * 0.2, 0.14, Math.sin(a) * 0.2],
-        0.007,
-        palette.foam,
-      );
-    }
-    return s.build();
-  },
-};
-
 export const lampPost: Kit = {
   id: 'lamp-post',
   kind: 'decor',
@@ -349,8 +285,8 @@ export const flowerTrellis: Kit = {
         seed + x1 * 40,
         {
           posy,
-          leaves: 62,
-          petals: 52,
+          leaves: 56,
+          petals: 48,
           blooms: 5,
           flat: 0.6,
           out: [0, 0, 1],

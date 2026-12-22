@@ -4,7 +4,7 @@
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { farBox, farCylinder } from './decorFar';
+import { farBox } from './decorFar';
 import type { Kit } from './types';
 
 /** A quarryman's stone: the pale, warm dressed face of a block that has seen a chisel. */
@@ -97,54 +97,3 @@ export const carvedStone: Kit = {
   },
 };
 
-/**
- * A tree a gardener has shaped: two clipped rounds and a little ball on a straight, clean stem in a
- * stone tub, the crowns smooth and tight where a wild tree is ragged. A topiary of box, an
- * evergreen, so it stays this green all year (unlike the ornamental cherry, `cherry-tree`, whose
- * crown follows the calendar through `params.leaf`).
- */
-export const ornamentalTree: Kit = {
-  id: 'ornamental-tree',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 34);
-    const leaf = vary(0x56853a, rnd, 0.4);
-    const tubStone = vary(palette.stone, rnd, 0.3);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const stem = mixHex(palette.bark, palette.wood, 0.3);
-    s.levels(
-      () => {
-        // The tub: a tapered drum with a lip and a ring of darker stone, soil showing at the top.
-        s.cylinder(0, 0, 0.13, 0.15, 0, 0.12, tubStone, 8, Math.PI / 8);
-        s.cylinder(
-          0,
-          0,
-          0.16,
-          0.16,
-          0.12,
-          0.145,
-          mixHex(tubStone, palette.plasterCream, 0.25),
-          8,
-          Math.PI / 8,
-        );
-        s.cylinder(0, 0, 0.135, 0.135, 0.145, 0.15, 0x5a4434, 8);
-        s.cylinder(0, 0, 0.152, 0.152, 0.05, 0.06, mixHex(tubStone, palette.foundation, 0.5), 8, Math.PI / 8);
-        // The stem, straight and clean to the first tier.
-        s.cylinder(0, 0, 0.02, 0.02, 0.15, 0.62, stem, 5);
-        // Two clipped rounds and a ball on the straight stem, each smooth and tight, lit from the top.
-        const tier = (y: number, r: number, h: number, hex: number): void => {
-          s.blob(0, y, 0, r, h, r, hex, 1, undefined, 0, mixHex(hex, 0x9ac060, 0.28));
-        };
-        tier(0.33, 0.175, 0.14, mixHex(leaf, 0x2e4a24, 0.2));
-        tier(0.58, 0.115, 0.1, leaf);
-        s.blob(0, 0.74, 0, 0.05, 0.05, 0.05, mixHex(leaf, 0x7fae4e, 0.3), 0);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.14, 0.15, 0, 0.15, tubStone, 6);
-        s.cylinder(0, 0, 0.02, 0.02, 0.15, 0.4, stem, 4);
-        s.blob(0, 0.47, 0, 0.17, 0.32, 0.17, leaf, 0);
-      },
-    );
-    return s.build();
-  },
-};

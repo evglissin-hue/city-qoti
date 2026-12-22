@@ -1,11 +1,11 @@
 // The decor the I3 nature patterns unlock (content/natureDecor.ts): an arbor seat under
 // climbing roses, a pear tree, a reed bed for a pond's edge, a see-saw and a rope swing on a frame.
 // Centered on the origin, surface ids on every face.
-import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
-import { beam } from '../shapes';
+import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
+import { climber } from './blooms';
 import { fruitTree } from './decor';
 import { FLOWERS } from './style';
 import type { Kit } from './types';
@@ -14,50 +14,66 @@ export const arborSeat: Kit = {
   id: 'arbor-seat',
   kind: 'decor',
   build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 157);
+    const seed = opts?.seed ?? 157;
+    const rnd = seeded(seed);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     const wood = vary(palette.plasterCream, rnd, 0.4);
-    // A white-painted arbor, a bench inside (back to -z), roses climbing the trellis and the arch.
-    s.surface(SURFACE.timber);
+    const shade = mixHex(wood, 0x8a86a8, 0.3);
+    // A white-painted arbor, a slatted bench inside (back to -z), a trellis each side and one old rose
+    // that has gone up the left of it, over the arch and halfway down the right.
+    s.surface(SURFACE.paintedWood);
     for (const x of [-0.22, 0.22])
-      for (const z of [-0.12, 0.08]) s.box(x - 0.014, 0, z - 0.014, x + 0.014, 0.5, z + 0.014, wood);
-    for (let i = 0; i < 7; i++) {
-      const a0 = (i / 7) * Math.PI;
-      const a1 = ((i + 1) / 7) * Math.PI;
-      for (const z of [-0.12, 0.08])
-        beam(
-          s,
-          [-Math.cos(a0) * 0.22, 0.5 + Math.sin(a0) * 0.12, z],
-          [-Math.cos(a1) * 0.22, 0.5 + Math.sin(a1) * 0.12, z],
-          0.012,
-          wood,
-        );
-    }
-    s.box(-0.2, 0.11, -0.1, 0.2, 0.13, 0.02, vary(palette.wood, rnd, 0.4));
-    s.box(-0.2, 0.13, -0.12, 0.2, 0.27, -0.1, vary(palette.wood, rnd, 0.4));
-    s.surface(SURFACE.leaf);
+      for (const z of [-0.12, 0.08]) s.box(x - 0.013, 0, z - 0.013, x + 0.013, 0.5, z + 0.013, wood, 'bt');
+    const arch = (a: number): [number, number] => [-Math.cos(a) * 0.22, 0.5 + Math.sin(a) * 0.13];
+    s.nearOnly(() => {
+      for (let i = 0; i < 5; i++) {
+        const [x0, y0] = arch((i / 5) * Math.PI);
+        const [x1, y1] = arch(((i + 1) / 5) * Math.PI);
+        for (const z of [-0.12, 0.08]) beam(s, [x0, y0, z], [x1, y1, z], 0.011, wood);
+      }
+      for (const x of [-1, 1])
+        for (const y of [0.2, 0.32, 0.44])
+          panel(
+            s,
+            [x * 0.22, y, -0.11],
+            [x * 0.22, y, 0.07],
+            [x * 0.22, y + 0.014, 0.07],
+            [x * 0.22, y + 0.014, -0.11],
+            wood,
+            shade,
+          );
+    });
+    s.surface(SURFACE.woodGrain);
+    const seat = vary(palette.wood, rnd, 0.4);
+    s.box(-0.205, 0.115, -0.1, 0.205, 0.132, 0.03, seat);
+    s.box(-0.205, 0.17, -0.118, 0.205, 0.205, -0.104, seat, 'bk');
+    s.box(-0.205, 0.225, -0.118, 0.205, 0.26, -0.104, seat, 'bk');
+    s.surface(SURFACE.plain);
+    climber(
+      s,
+      [
+        [-0.24, 0.05, -0.02],
+        [-0.245, 0.3, -0.02],
+        [-0.2, 0.56, -0.02],
+        [0, 0.65, -0.02],
+        [0.2, 0.56, -0.02],
+        [0.245, 0.34, -0.02],
+      ],
+      0.05,
+      seed,
+      { posy: [0xe9707a, 0xf6c6cf], leaves: 115, petals: 80, blooms: 11 },
+    );
     s.levels(
+      () => {},
       () => {
-        for (let i = 0; i < 9; i++) {
-          const side = i % 2 ? 1 : -1;
-          const y = 0.08 + rnd() * 0.5;
-          const x = y > 0.5 ? (rnd() - 0.5) * 0.4 : side * 0.24;
-          s.blob(x, y, -0.02 + (rnd() - 0.5) * 0.2, 0.05, 0.045, 0.05, vary(palette.leaf, rnd, 0.7), 0);
-        }
-        s.surface(SURFACE.flowers);
-        for (let i = 0; i < 10; i++) {
-          const side = i % 2 ? 1 : -1;
-          const y = 0.12 + rnd() * 0.52;
-          const x = y > 0.5 ? (rnd() - 0.5) * 0.4 : side * 0.25;
-          s.blob(x, y, -0.02 + (rnd() - 0.5) * 0.2, 0.022, 0.02, 0.022, rnd() < 0.6 ? 0xe9707a : 0xf2b8c6, 0);
-        }
-      },
-      () => {
+        s.surface(SURFACE.leaf);
         s.box(-0.27, 0.05, -0.13, -0.19, 0.6, 0.09, palette.leaf);
-        s.box(0.19, 0.05, -0.13, 0.27, 0.6, 0.09, palette.leaf);
+        s.box(0.19, 0.2, -0.13, 0.27, 0.6, 0.09, palette.leaf);
+        s.surface(SURFACE.flowers);
+        s.box(-0.2, 0.58, -0.13, 0.2, 0.67, 0.09, 0xe9909a);
+        s.surface(SURFACE.plain);
       },
     );
-    s.surface(SURFACE.plain);
     return s.build();
   },
 };
@@ -75,59 +91,39 @@ export const reedBed: Kit = {
   id: 'reed-bed',
   kind: 'decor',
   build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 163);
+    const seed = opts?.seed ?? 163;
+    const rnd = seeded(seed);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A damp hollow of reeds and yellow flag irises, cattails standing up out of it.
+    // A damp hollow, dark water showing in it, crowded with bent reeds, cattails standing up out of
+    // them and a few yellow flags along the front.
     s.surface(SURFACE.dirt);
-    s.blob(0, 0.013, 0, 0.26, 0.012, 0.2, 0x6b5a3e, 0);
+    s.cylinder(0, 0, 0.27, 0.23, 0, 0.012, mixHex(palette.soil, palette.grass, 0.4), 9);
+    s.surface(SURFACE.water);
+    s.cylinder(0.01, 0.01, 0.17, 0.17, 0.012, 0.014, 0x5f9aa8, 9);
     s.surface(SURFACE.leaf);
     s.levels(
       () => {
-        // Two or three upright tussocks of dabs, their strokes standing up.
-        const clumps = 2 + Math.floor(rnd() * 2.999);
-        const blobs: DabBlob[] = [];
-        for (let i = 0; i < clumps; i++) {
-          const a = ((i + rnd() * 0.6) / clumps) * Math.PI * 2;
-          const r = 0.05 + rnd() * 0.12;
-          const cx = Math.cos(a) * r;
-          const cz = Math.sin(a) * r * 0.8;
-          blobs.push({
-            center: [cx, 0.19, cz],
-            radii: [0.08, 0.12, 0.08],
-            normalFrom: [cx, 0.02, cz],
-            color: vary(0x7f9a52, rnd, 1.2),
-          });
+        for (let i = 0; i < 26; i++) {
+          const a = rnd() * Math.PI * 2;
+          const d = 0.05 + 0.17 * Math.sqrt(rnd());
+          const [x, z] = [Math.cos(a) * d, Math.sin(a) * d * 0.8];
+          const h = 0.16 + rnd() * 0.16;
+          // Each leans out from the middle of the bed, the way reeds part.
+          const dir = a + (rnd() - 0.5) * 1.6;
+          s.grassBlade(x, z, h, 0.018, 0.03 + rnd() * 0.07, dir, 0x4f7f4a, i % 4 ? 0xaec56a : 0xd6cf86, 2);
         }
-        brushDabs(s, blobs, {
-          count: 42,
-          size: 0.075,
-          tintSpread: 0.25,
-          skyLighten: 0.5,
-          gaps: 0,
-          thin: 1,
-          seed: Math.floor((opts?.seed ?? 163) * 31 + 7),
-          lift: 1,
-          stretch: 2.4,
-        });
-        for (let i = 0; i < 4; i++) {
-          const x = (rnd() - 0.5) * 0.3;
-          const z = (rnd() - 0.5) * 0.24;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + rnd() * 0.6;
+          const [x, z] = [Math.cos(a) * 0.11, Math.sin(a) * 0.09];
           const h = 0.3 + rnd() * 0.1;
-          s.cylinder(x, z, 0.005, 0.005, 0, h, 0x7f9a52, 3);
-          s.cylinder(x, z, 0.016, 0.014, h, h + 0.07, 0x6b4a30, 4);
+          s.surface(SURFACE.leaf);
+          s.blade(x, z, h + 0.09, 0.009, 0, rnd() * Math.PI, 0x7f9a52);
+          s.surface(SURFACE.plain);
+          s.cylinder(x, z, 0.014, 0.012, h, h + 0.065, 0x6b4a30, 5);
         }
         s.surface(SURFACE.flowers);
         for (let i = 0; i < 4; i++)
-          s.blob(
-            (rnd() - 0.5) * 0.34,
-            0.2 + rnd() * 0.06,
-            (rnd() - 0.5) * 0.26,
-            0.02,
-            0.018,
-            0.02,
-            0xf3d35b,
-            0,
-          );
+          s.bloom((i - 1.5) * 0.09, 0.17 + rnd() * 0.05, 0.13 + rnd() * 0.04, 0.026, 0.024, 0xf3d35b);
       },
       () => void s.cylinder(0, 0, 0.2, 0.14, 0, 0.3, 0x7f9a52, 6),
     );

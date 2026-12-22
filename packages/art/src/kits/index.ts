@@ -4,6 +4,7 @@ import * as An from './animals';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
+import * as Cp from './centerpieces';
 import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
@@ -91,7 +92,7 @@ export const kits: readonly Kit[] = [
   Ng.dandelion,
   Gd.deckChairs,
   Cz.dovecote,
-  Cz.duckPond,
+  Cp.duckPond,
   Ng.fallenLeaves,
   N.fallenLog,
   W.farmhouseKit,
@@ -112,14 +113,14 @@ export const kits: readonly Kit[] = [
   T.forestFloor,
   W.forestersLodgeKit,
   Cz.foundersStatue,
-  Fd.fountain,
+  Cp.fountain,
   Cz.gardenBridge,
   Gd.gardenGate,
   Lm.gasLampKit,
   Df.gateKitDef,
   Df.gateBanner,
   Mm.gatePlaque,
-  Cz.gazebo,
+  Cp.gazebo,
   Sw.glassworksKit,
   G.goodsAppleCrate,
   G.goodsCandleRack,
@@ -175,7 +176,7 @@ export const kits: readonly Kit[] = [
   T.oak,
   Gd.oldTownLanternKit,
   V.orchardKit,
-  Md.ornamentalTree,
+  Cp.ornamentalTree,
   Gd.owlBox,
   Df.palisadeKit,
   Gn.pearTree,
@@ -237,7 +238,7 @@ export const kits: readonly Kit[] = [
   Ga.teaTable,
   Ep.theaterKit,
   Fd.toolRack,
-  Cz.topiary,
+  Cp.topiary,
   B.townHall,
   Gr.townhouse,
   Sv.tradingPostKit,
@@ -254,7 +255,7 @@ export const kits: readonly Kit[] = [
   N.wildflowers,
   T.willow,
   B.windmill,
-  Cz.wishingWell,
+  Cp.wishingWell,
   Mm.wolfStone,
   W.woodcutterKit,
   Bz.workshop,

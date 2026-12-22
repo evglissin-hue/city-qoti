@@ -284,10 +284,18 @@ export class TreeBuilder {
       const a = rnd() * Math.PI * 2;
       const up = 0.45 + rnd() * 0.4;
       const d: V3 = [Math.cos(a) * 0.75, up, Math.sin(a) * 0.75];
-      const p: V3 = [cl.c[0] + d[0] * cl.r[0] * k, cl.c[1] + d[1] * cl.r[1] * k, cl.c[2] + d[2] * cl.r[2] * k];
+      const p: V3 = [
+        cl.c[0] + d[0] * cl.r[0] * k,
+        cl.c[1] + d[1] * cl.r[1] * k,
+        cl.c[2] + d[2] * cl.r[2] * k,
+      ];
       const share = Math.min(1, Math.max(0, (p[1] - c.heart[1] + c.radii[1]) / (2 * c.radii[1])));
       const hex = tint(high[j]!, 0.3 + 0.5 * share + rnd() * 0.12);
-      this.carded.push([this.s.points(p, unit(d), hex, 6), ((cl.r[0] + cl.r[2]) / 2) * (0.62 + rnd() * 0.2), 3]);
+      this.carded.push([
+        this.s.points(p, unit(d), hex, 6),
+        ((cl.r[0] + cl.r[2]) / 2) * (0.62 + rnd() * 0.2),
+        3,
+      ]);
     }
     for (const i of left) farClumpInto(this.s, c, i, k, rnd() * Math.PI * 2);
     return this;
@@ -1129,7 +1137,12 @@ function pineTier(
     // Needles along every other ridge: these carry the snow.
     if (i % 2 === 0) {
       const q = ridges[i]!;
-      t.card([q[0], q[1] + size * 0.1, q[2]], out(a, 1.6), mixHex(hex, light, 0.5), size * (0.8 + rnd() * 0.4));
+      t.card(
+        [q[0], q[1] + size * 0.1, q[2]],
+        out(a, 1.6),
+        mixHex(hex, light, 0.5),
+        size * (0.8 + rnd() * 0.4),
+      );
     }
   }
 }
@@ -1201,7 +1214,18 @@ export const pine: Kit = {
       const deep = mixHex(col, 0x1f5560, 0.4);
       if (low) {
         const own = seeded((opts?.seed ?? 13) * 17 + k);
-        farSkirt(t.s, [cx, y0, cz], y0 + h, r * 1.12, 6, droop, k * 0.5, own, deep, mixHex(col, 0xbfd47a, 0.34));
+        farSkirt(
+          t.s,
+          [cx, y0, cz],
+          y0 + h,
+          r * 1.12,
+          6,
+          droop,
+          k * 0.5,
+          own,
+          deep,
+          mixHex(col, 0xbfd47a, 0.34),
+        );
       } else
         pineTier(t, [cx, y0, cz], y0 + h, r * 1.06, 10 - k, droop, rnd, deep, mixHex(col, 0xbfd47a, 0.3));
     }

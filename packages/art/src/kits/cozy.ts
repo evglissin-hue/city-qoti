@@ -119,37 +119,6 @@ export const logSeat: Kit = {
   },
 };
 
-export const wishingWell: Kit = {
-  id: 'wishing-well',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 505);
-    const s = builder(opts);
-    // A round stone well head with dark water, two posts, a winch with a crank, a bucket on its rope
-    // and a little tiled roof; flowers at its foot.
-    s.surface(SURFACE.stone);
-    s.cylinder(0, 0, 0.19, 0.18, 0, 0.18, vary(palette.stone, rnd, 0.3), 10);
-    s.cylinder(0, 0, 0.2, 0.2, 0.18, 0.2, vary(mixHex(palette.stone, palette.white, 0.2), rnd, 0.3), 10);
-    s.surface(SURFACE.plain);
-    s.cylinder(0, 0, 0.15, 0.15, 0.17, 0.202, palette.waterDeep, 10);
-    s.surface(SURFACE.woodGrain);
-    const wood = vary(palette.wood, rnd, 0.4);
-    for (const x of [-0.2, 0.2]) s.box(x - 0.018, 0.18, -0.018, x + 0.018, 0.5, 0.018, wood);
-    cylX(s, -0.2, 0.2, 0.4, 0, 0.022, palette.darkWood, 6);
-    s.nearOnly(() => {
-      beam(s, [0.22, 0.4, 0], [0.26, 0.4, 0], 0.006, palette.metal);
-      beam(s, [0.26, 0.4, 0], [0.26, 0.35, 0.03], 0.006, palette.metal);
-      beam(s, [0, 0.39, 0], [0, 0.3, 0], 0.003, 0xbfa27a);
-    });
-    s.cylinder(0, 0, 0.035, 0.04, 0.25, 0.3, vary(palette.wood, rnd, 0.3), 6);
-    s.surface(SURFACE.tile);
-    s.gable(-0.26, -0.15, 0.26, 0.15, 0.48, 0.62, vary(palette.roofTerracotta, rnd, 0.3), true);
-    s.surface(SURFACE.plain);
-    footFlowers(s, rnd, 0.22, 4);
-    return s.build();
-  },
-};
-
 // --- Earned -----------------------------------------------------------------------------------
 
 export const carvedHedgehog: Kit = {
@@ -237,88 +206,6 @@ export const dovecote: Kit = {
       bird(s, 0.11, 0.715, 0.06, 0xf4f1ea, 1.1, 0xe0a080);
       bird(s, -0.05, 0.715, 0.125, 0xd9dde2, 1.1, 0xe0a080);
     });
-    return s.build();
-  },
-};
-
-export const duckPond: Kit = {
-  id: 'duck-pond',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 511);
-    const s = builder(opts);
-    // A small round pond with a rim of mossy stones, lily pads (one in flower), a clump of reeds,
-    // and two ducks out on it: a white one and a mallard.
-    // The water is the water surface (it takes the light as the river does), clear at the rim
-    // and deeper toward the middle.
-    s.surface(SURFACE.water);
-    s.cylinder(0, 0, 0.36, 0.36, 0, 0.03, vary(palette.waterShallow, rnd, 0.2), 12);
-    s.cylinder(0.01, -0.01, 0.26, 0.26, 0.03, 0.0315, vary(palette.waterDeep, rnd, 0.15), 12);
-    s.surface(SURFACE.stone);
-    const n = 11;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.2;
-      const r = 0.37 + rnd() * 0.02;
-      const k = 0.045 + rnd() * 0.02;
-      s.blob(
-        Math.cos(a) * r,
-        k * 0.75,
-        Math.sin(a) * r,
-        k,
-        k * 0.6,
-        k,
-        vary(palette.stone, rnd, 0.4),
-        0,
-        rnd,
-        0.2,
-        rnd() < 0.4 ? palette.roofMoss : undefined,
-      );
-    }
-    s.surface(SURFACE.leaf);
-    s.nearOnly(() => {
-      for (const [x, z] of [
-        [-0.16, 0.12],
-        [-0.22, 0.02],
-        [0.12, -0.2],
-      ] as const)
-        s.cylinder(x, z, 0.045, 0.045, 0.03, 0.034, vary(palette.leaf, rnd, 0.3), 6);
-      s.blob(-0.16, 0.045, 0.12, 0.014, 0.012, 0.014, palette.blossom, 0);
-    });
-    for (let i = 0; i < 6; i++) {
-      const x = 0.24 + rnd() * 0.08;
-      const z = 0.14 + rnd() * 0.1;
-      beam(
-        s,
-        [x, 0, z],
-        [x + (rnd() - 0.5) * 0.04, 0.2 + rnd() * 0.08, z],
-        0.006,
-        vary(palette.leaf, rnd, 0.4),
-      );
-    }
-    s.surface(SURFACE.plain);
-    const duck = (x: number, z: number, body: number, head: number, ry: number): void => {
-      const c = Math.cos(ry);
-      const sn = Math.sin(ry);
-      const at = (dx: number): [number, number] => [x + c * dx, z + sn * dx];
-      s.blob(
-        x,
-        0.055,
-        z,
-        0.05 * Math.abs(c) + 0.035 * Math.abs(sn),
-        0.03,
-        0.05 * Math.abs(sn) + 0.035 * Math.abs(c),
-        body,
-        0,
-      );
-      const [hx, hz] = at(0.04);
-      s.blob(hx, 0.1, hz, 0.022, 0.022, 0.022, head, 0);
-      const [bx, bz] = at(0.065);
-      s.blob(bx, 0.095, bz, 0.014, 0.007, 0.01, palette.mustard, 0);
-    };
-    duck(-0.02, -0.04, palette.white, palette.white, 0.4);
-    duck(0.14, 0.08, 0x8a7258, 0x2f6b4a, 2.6);
-    // Grown to the villagers' scale.
-    s.scale(1.25);
     return s.build();
   },
 };
@@ -458,54 +345,6 @@ export const gardenBridge: Kit = {
         s.blob(x, 0.03, z, 0.06, 0.03, 0.05, vary(palette.leaf, rnd, 0.3), 0);
     });
     s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-export const gazebo: Kit = {
-  id: 'gazebo',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 517);
-    const s = builder(opts);
-    // An octagonal bandstand of a gazebo: a raised wooden floor and two steps, white posts with a low
-    // rail, a teal roof that sweeps up to a gilt finial, and roses at two posts.
-    const white = vary(palette.plasterCream, rnd, 0.15);
-    const r = 0.42;
-    s.surface(SURFACE.woodGrain);
-    s.cylinder(0, 0, r + 0.03, r + 0.03, 0, 0.07, vary(palette.wood, rnd, 0.3), 8, Math.PI / 8);
-    s.box(-0.1, 0, r - 0.02, 0.1, 0.035, r + 0.09, vary(palette.wood, rnd, 0.3));
-    s.surface(SURFACE.paintedWood);
-    const post = (i: number): [number, number] => {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      return [Math.cos(a) * r, Math.sin(a) * r];
-    };
-    for (let i = 0; i < 8; i++) {
-      const [x, z] = post(i);
-      beam(s, [x, 0.07, z], [x, 0.58, z], 0.016, white);
-      const [x2, z2] = post(i + 1);
-      // The front bay (between posts 1 and 2, facing +z) stays open for the steps.
-      if (i !== 1) beam(s, [x, 0.22, z], [x2, 0.22, z2], 0.01, white);
-    }
-    s.surface(SURFACE.slate);
-    const roof = vary(palette.teal, rnd, 0.2);
-    s.cylinder(0, 0, r + 0.1, r + 0.08, 0.57, 0.6, mixHex(roof, palette.white, 0.3), 8, Math.PI / 8);
-    s.cylinder(0, 0, r + 0.08, 0.04, 0.6, 0.86, roof, 8, Math.PI / 8);
-    s.surface(SURFACE.plain);
-    s.cylinder(0, 0, 0.012, 0.012, 0.86, 0.92, palette.mustard, 6);
-    s.blob(0, 0.94, 0, 0.022, 0.022, 0.022, palette.mustard, 0);
-    s.nearOnly(() => {
-      s.surface(SURFACE.flowers);
-      for (const i of [3, 6]) {
-        const [x, z] = post(i);
-        s.blob(x * 1.04, 0.14, z * 1.04, 0.04, 0.08, 0.04, vary(palette.leaf, rnd, 0.3), 0);
-        for (let k = 0; k < 3; k++)
-          s.blob(x * 1.08, 0.08 + k * 0.05, z * 1.08, 0.014, 0.014, 0.014, palette.flowerA, 0);
-      }
-      s.surface(SURFACE.plain);
-    });
-    // Grown to the villagers' scale (they sit and stand at it).
-    s.scale(1.25);
     return s.build();
   },
 };
@@ -990,26 +829,3 @@ export const swingSeat: Kit = {
   },
 };
 
-export const topiary: Kit = {
-  id: 'topiary',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 537);
-    const s = builder(opts);
-    // A box hedge clipped into a sitting hare, ears up, on a square clipped plinth of its own, in a
-    // terracotta-edged bed. Somebody has a steady hand and a great deal of patience.
-    const leaf = vary(mixHex(palette.leaf, palette.pine, 0.35), rnd, 0.15);
-    const light = mixHex(leaf, palette.leaf, 0.5);
-    s.surface(SURFACE.terracotta);
-    s.box(-0.15, 0, -0.15, 0.15, 0.03, 0.15, vary(palette.roofTerracotta, rnd, 0.2));
-    s.surface(SURFACE.leaf);
-    s.rbox(-0.12, 0.03, -0.12, 0.12, 0.14, 0.12, leaf, 0.03);
-    s.blob(-0.01, 0.23, 0, 0.09, 0.09, 0.075, leaf, 1, rnd, 0.05, light);
-    s.blob(0.06, 0.34, 0, 0.05, 0.05, 0.045, leaf, 1, rnd, 0.05, light);
-    for (const z of [-0.02, 0.02]) s.blob(0.05 - Math.abs(z), 0.43, z * 1.6, 0.024, 0.065, 0.026, light, 1);
-    s.blob(-0.1, 0.18, 0, 0.03, 0.03, 0.03, light, 0);
-    s.blob(0.06, 0.15, 0.05, 0.03, 0.025, 0.025, leaf, 0);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
