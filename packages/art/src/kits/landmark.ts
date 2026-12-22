@@ -2,7 +2,7 @@
 // plank doors on strap hinges, hoist towers, louvered cupolas, swept spires, buttresses, outside
 // stairs, walls of stacked cordwood, cart wheels, arcades and flags. Each is made to give a building a
 // silhouette of its own from across the valley, so each has a far version worth a few triangles.
-import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
@@ -23,6 +23,7 @@ import {
   type WallMaterial,
 } from './parts';
 import { ROOF_SURFACE, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
+import type { KitBuildOptions } from './types';
 
 /** Rope, and the pale end of a cut log. */
 export const ROPE = 0xc3a67c;
@@ -41,6 +42,17 @@ function unit(v: V3): V3 {
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+/**
+ * Which of `choices` this one of its kind got (its paint, its covering), from its seed: the same at both
+ * levels and for good, and drawn apart so nothing else about it shifts. A player's own choice comes first
+ * wherever this is asked.
+ */
+export function paintOf<T>(opts: KitBuildOptions | undefined, salt: number, choices: readonly T[]): T {
+  const roll = seeded((opts?.seed ?? 1) * 6007 + salt * 131 + 1);
+  roll();
+  return choices[Math.floor(roll() * choices.length)]!;
 }
 
 // --- Doors ----------------------------------------------------------------------------------------

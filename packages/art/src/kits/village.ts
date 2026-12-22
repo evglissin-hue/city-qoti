@@ -37,7 +37,17 @@ import {
   wattle,
   weathervane,
 } from './props';
-import { buttress, cartWheel, clothPoles, cordwood, cupola, footFlowers, roofDormer, tun } from './landmark';
+import {
+  buttress,
+  cartWheel,
+  clothPoles,
+  cordwood,
+  cupola,
+  footFlowers,
+  paintOf,
+  roofDormer,
+  tun,
+} from './landmark';
 import { planting } from './farmyard';
 import { characterOf, finials, turret } from './massing';
 import { roofPart, type RoofMaterial } from './roofs';
@@ -848,7 +858,17 @@ function weaver(opts: KitBuildOptions | undefined): Built {
   const [ox0, oz0, ox1, oz1] = sh.outer;
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.26, 0.56, c.accent ?? palette.navy, palette.timber, 'plank', 0.015);
+  doorPart(
+    s,
+    front,
+    doorU,
+    0.26,
+    0.56,
+    c.accent ?? paintOf(opts, 44, [palette.navy, 0x3f7a72, 0x5f7a52, 0x8a4f43]),
+    palette.timber,
+    'plank',
+    0.015,
+  );
   s.detail(() => {
     // The weavers' windows: long bands of small panes along the loom floor, both sides.
     const loom: Face[] = [
@@ -868,7 +888,11 @@ function weaver(opts: KitBuildOptions | undefined): Built {
       faceBox(s, f, oz0 + 0.11, 1.025, 0.035, oz1 - 0.11, 1.035, 0.042, palette.white);
       anchors.lights!.push(facePoint(f, (oz0 + oz1) / 2, 1.03, 0.08));
     }
-    const style = windowStyle(c, c.accent ?? palette.navy, { box: true, shutters: false });
+    const style = windowStyle(
+      c,
+      c.accent ?? paintOf(opts, 44, [palette.navy, 0x3f7a72, 0x5f7a52, 0x8a4f43]),
+      { box: true, shutters: false },
+    );
     windowRow(s, front, x0, x1, 0.42, style, rnd, anchors.lights!, [doorU], 0.6, [0.2, 0.22], 0.015);
     windowRow(
       s,
@@ -965,7 +989,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  const accent = c.accent ?? palette.navy;
+  const accent = c.accent ?? paintOf(opts, 44, [palette.navy, 0x3f7a72, 0x5f7a52, 0x8a4f43]);
   // Stable doors in a row, top halves open.
   const doors = Math.max(2, Math.floor((x1 - x0) / 0.7));
   for (let i = 0; i < doors; i++) {
@@ -1090,7 +1114,7 @@ function cheesemaker(opts: KitBuildOptions | undefined): Built {
   });
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  const accent = c.accent ?? palette.mustard;
+  const accent = c.accent ?? paintOf(opts, 47, [palette.mustard, 0x5f7a9a, palette.accentRed, 0x5f7a52]);
   doorPart(s, front, doorU, 0.26, 0.6, accent, palette.timber, 'arched', 0.015);
   s.detail(() => {
     // The maturing room: a wide shuttered window thrown open on shelves of wheels.
@@ -1329,7 +1353,9 @@ function ciderPress(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: 0.8,
     wall: 'timber',
-    wallColor: c.wall ?? vary(palette.plasterButter, rnd, 0.4),
+    wallColor:
+      c.wall ??
+      vary(paintOf(opts, 49, [palette.plasterButter, palette.plasterRose, palette.plasterSage]), rnd, 0.4),
     trim: palette.timber,
     roof: {
       shape: 'halfHip',
@@ -1613,7 +1639,7 @@ function smithy(opts: KitBuildOptions | undefined): Built {
     base: 0.08,
     wallH: 1.0,
     wall: 'stone',
-    wallColor: c.wall ?? vary(0xa9a191, rnd, 0.5),
+    wallColor: c.wall ?? vary(paintOf(opts, 52, [0xa9a191, 0xb8a588, 0x9aa1a3]), rnd, 0.5),
     trim: palette.timber,
     roof: {
       shape: 'gable',

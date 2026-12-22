@@ -12,7 +12,18 @@ import { beam, panel } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
 import { faceBox, facePoint, faceQuad, kitBuilder, outwardOf, windowPart, type Face } from './parts';
-import { bunting, cartWheel, cupola, dial, grainBin, hayHood, hoist, plankDoors, spire } from './landmark';
+import {
+  bunting,
+  cartWheel,
+  cupola,
+  dial,
+  grainBin,
+  hayHood,
+  hoist,
+  paintOf,
+  plankDoors,
+  spire,
+} from './landmark';
 import { gallery } from './massing';
 import { barrel, groundPatch } from './props';
 import { gableEnds, roofPart, type RoofSpec } from './roofs';
@@ -285,9 +296,9 @@ function granary(opts: KitBuildOptions | undefined): Built {
   const z1 = 1.8;
   const doorU = ex + 0.5;
   const material = c.roofMaterial ?? 'shingle';
-  const roofHex = roofColor(c, material, 0x9aa070);
+  const roofHex = roofColor(c, material, paintOf(opts, 62, [0x9aa070, 0x938b80, 0xb07f62]));
   const boards = c.wall ?? vary(0xc39c6c, rnd, 0.4);
-  const paint = c.accent ?? vary(0xa8604a, rnd, 0.4);
+  const paint = c.accent ?? vary(paintOf(opts, 162, [0xa8604a, 0x4f7a70, 0x5f7a9a, 0xbf9440]), rnd, 0.4);
   // The body is drawn at ground level, then lifted onto its stones below.
   const sh = shell(s, {
     x0,

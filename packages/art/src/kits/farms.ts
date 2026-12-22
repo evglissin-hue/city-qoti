@@ -26,7 +26,17 @@ import { flowerDrifts } from './blooms';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
-import { cupola, doorHood, footFlowers, hayHood, hoist, lucam, plankDoors, roofDormer } from './landmark';
+import {
+  cupola,
+  doorHood,
+  footFlowers,
+  hayHood,
+  hoist,
+  lucam,
+  paintOf,
+  plankDoors,
+  roofDormer,
+} from './landmark';
 import { characterOf, gableFits, homeGable, turret } from './massing';
 import type { KitAnchors, KitBuildOptions } from './types';
 
@@ -38,7 +48,6 @@ interface Lot {
   anchors: KitAnchors;
   L: DistrictLook;
   rnd: () => number;
-  look: () => number;
   /** The lot's own touches (its house's upstairs, its barn's doors), drawn apart from the produce. */
   own: () => number;
   w: number;
@@ -173,7 +182,7 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, d - 1];
   const L = homeLook(opts, salt);
-  const { rnd, look } = L;
+  const { rnd } = L;
   const { s, anchors } = start(opts);
   const lvl = levelOf(opts);
   const C = characterOf(opts);
@@ -188,7 +197,6 @@ function lotOf(opts: KitBuildOptions | undefined, salt: number, paint: number): 
     anchors,
     L,
     rnd,
-    look,
     own,
     w,
     d,
@@ -370,7 +378,7 @@ function earthPatch(
 
 function grainFarm(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 61, 0xa9503f);
-  const { s, anchors, L, rnd, look, lvl, season, m, own } = lot;
+  const { s, anchors, L, rnd, lvl, season, m, own } = lot;
   // The barn: weatherboard in barn red (or the district's stone), a gambrel roof; it widens by level.
   const stoneBarn = L.wall === 'stone' || L.wall === 'brick';
   const bw = lvl === 1 ? 1.1 : lvl === 2 ? 1.28 : 1.42;
@@ -384,7 +392,10 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: 0.66,
     wall: stoneBarn ? L.wall : 'weatherboard',
-    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.7 ? 0xc05f4c : 0xa58a72, rnd, 0.4),
+    // Red mostly, as barns are; some are ochre, some slate blue, and some tarred black.
+    wallColor: stoneBarn
+      ? L.wallColor
+      : vary(paintOf(opts, 61, [0xc05f4c, 0xc05f4c, 0xc99b52, 0x6f8798, 0x55504c]), rnd, 0.4),
     trim: stoneBarn ? L.trim : palette.white,
     roof: {
       shape: 'gambrel',

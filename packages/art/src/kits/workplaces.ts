@@ -66,6 +66,7 @@ import {
   lucam,
   openFrame,
   outsideStair,
+  paintOf,
   plankDoors,
   pretzelSign,
   roofDormer,
@@ -237,7 +238,14 @@ function bakery(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.32;
   const z1 = d - 0.3;
   const material = c.roofMaterial ?? 'tile';
-  const accent = c.accent ?? palette.accentRed;
+  // The plaster and the paint that goes with it, as each baker fancied.
+  const [limewash, paint] = paintOf(opts, 11, [
+    [palette.plasterButter, palette.accentRed],
+    [palette.plasterRose, 0x3f7a72],
+    [palette.plasterCream, 0xc97a3a],
+    [palette.plasterSky, palette.navy],
+  ] as const);
+  const accent = c.accent ?? paint;
   const sh = shell(s, {
     x0,
     z0,
@@ -246,7 +254,7 @@ function bakery(opts: KitBuildOptions | undefined): Built {
     base: 0.1,
     wallH: 0.84,
     wall: 'plaster',
-    wallColor: c.wall ?? vary(palette.plasterButter, rnd, 0.4),
+    wallColor: c.wall ?? vary(limewash, rnd, 0.4),
     trim: palette.timber,
     roof: {
       shape: 'halfHip',
@@ -270,7 +278,7 @@ function bakery(opts: KitBuildOptions | undefined): Built {
     characterOf(opts),
     { trim: palette.timber, frame: palette.white },
     x0 + 0.56 + 0.3 * own(),
-    c.wall ?? palette.plasterButter,
+    c.wall ?? limewash,
     own,
     anchors.lights!,
   );
@@ -382,8 +390,10 @@ function farmhouse(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.22;
   const z1 = d - 0.32;
   const material: RoofMaterial = c.roofMaterial ?? (look() < 0.5 ? 'shingle' : 'slate');
-  const boards = c.wall ?? vary(0xb8574a, rnd, 0.4);
-  const roofHex = vary(roofColor(c, material, 0x8f8578), rnd, 0.5);
+  // Barn red mostly, as barns are; some are ochre, some slate blue, and some tarred black.
+  const boards =
+    c.wall ?? vary(paintOf(opts, 15, [0xb8574a, 0xb8574a, 0xc99b52, 0x6f8798, 0x55504c]), rnd, 0.4);
+  const roofHex = vary(roofColor(c, material, paintOf(opts, 115, [0x8f8578, 0x8a9270, 0xa07a62])), rnd, 0.5);
   const sh = shell(s, {
     x0,
     z0,
@@ -545,7 +555,7 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0x7d6a55), rnd, 0.5),
+      color: vary(roofColor(c, material, paintOf(opts, 14, [0x7d6a55, 0x7f8a64, 0x8a857c])), rnd, 0.5),
       rise: 0.66,
       overhang: 0.22,
       ridgeAlongX: true,
@@ -555,7 +565,13 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
   const clad = claddingDepth('log');
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.28, 0.56, c.accent ?? vary(0x6b4a30, rnd, 0.5), palette.timber, 'plank', clad);
+  const [door, shutter] = paintOf(opts, 114, [
+    [0x6b4a30, palette.accentRed],
+    [0x4f7a43, 0x4f7a43],
+    [0x3f6f86, 0x3f6f86],
+    [0x9c4a3a, palette.mustard],
+  ] as const);
+  doorPart(s, front, doorU, 0.28, 0.56, c.accent ?? vary(door, rnd, 0.5), palette.timber, 'plank', clad);
   windowPart(
     s,
     front,
@@ -563,7 +579,7 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.18,
     0.18,
-    windowStyle(c, c.accent ?? palette.accentRed, { box: true, shutters: true }),
+    windowStyle(c, c.accent ?? shutter, { box: true, shutters: true }),
     rnd,
     anchors.lights,
     clad,
@@ -1230,6 +1246,16 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
   const x1 = 1.55;
   const z0 = 0.15;
   const z1 = 1.0;
+  // Fishers paint their huts so as to know them from the water: no two along a shore the same.
+  const [hut, paint] = paintOf(opts, 18, [
+    [0x6f8fa3, palette.mustard],
+    [0xd9907a, 0x3f6f86],
+    [0x8fb5a0, palette.accentRed],
+    [0xe3c56e, palette.navy],
+    [0xeee8dc, palette.teal],
+    [0xc26a56, 0xf0e6d2],
+  ] as const);
+  const trim = c.accent ?? paint;
   const material = c.roofMaterial ?? 'shingle';
   const sh = shell(s, {
     x0,
@@ -1239,7 +1265,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: lv >= 3 ? 1.12 : lv >= 2 ? 0.92 : 0.64,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0x6f8fa3, rnd, 0.4),
+    wallColor: c.wall ?? vary(hut, rnd, 0.4),
     trim: palette.white,
     roof: {
       shape: 'gable',
@@ -1268,7 +1294,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
         back: 0.42,
         wall: vary(0xe9e2d2, own, 0.5),
         trim: palette.white,
-        door: c.accent ?? palette.mustard,
+        door: trim,
         roofMaterial: sh.roof.material,
         roofColor: sh.roof.color,
         doors: [sh.top - 0.02],
@@ -1280,7 +1306,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
   buoys(s, front, x0 + 0.06, x0 + 0.24, 0.5, 4, own);
   buoys(s, { dir: 'x-', plane: x0 }, z0 + 0.12, z1 - 0.12, 0.46, 6, own);
   const doorU = Math.min(x1 - 0.25, ex + 0.3);
-  doorPart(s, front, doorU, 0.26, 0.54, c.accent ?? palette.mustard, palette.white, 'plank', 0.02);
+  doorPart(s, front, doorU, 0.26, 0.54, trim, palette.white, 'plank', 0.02);
   windowPart(
     s,
     front,
@@ -1288,7 +1314,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     0.42,
     0.18,
     0.18,
-    windowStyle(c, c.accent ?? palette.mustard, { box: false, shutters: true }),
+    windowStyle(c, trim, { box: false, shutters: true }),
     rnd,
     anchors.lights,
     0.02,
@@ -1441,7 +1467,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
   const material = c.roofMaterial ?? (look() < 0.5 ? 'tile' : 'slate');
   const boards = c.wall ?? vary(STORE_BOARDS[Math.floor(own() * STORE_BOARDS.length)]!, rnd, 0.4);
   const stone = vary(palette.stone, rnd, 0.6);
-  const paint = c.accent ?? vary(0x7f9c68, rnd, 0.4);
+  const paint = c.accent ?? vary(paintOf(opts, 19, [0x7f9c68, 0xb0664e, 0x5f7f96]), rnd, 0.4);
   const oak = vary(palette.timber, rnd, 0.4);
   // A raised wall from level 2 (the lucam rides up with the eaves).
   const wallH = lv >= 3 ? 1.96 : lv >= 2 ? 1.84 : 1.24;
