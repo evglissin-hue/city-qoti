@@ -94,3 +94,8 @@ Built on `cycle/i4g-interface` as the build and review loop: the master built th
 **Outside the owned paths** (each small and additive): `packages/sim` gained `agreement.reopen` (the contract line, the handler, its registry line, tests) and an export line for `ERA_ORDER` and `eraIndex`; `docs/spec/13-ledger.md` names the command; `render/api.ts` (`OverlayKind` gained `districts` and `smoke`); `state/mirror.ts` (`MirrorChange.districts`); `input/context.ts` (`UiApi.districtBrush`, `groupNext`); `app/session.ts`, `app/fixture.ts`; the pinned lists in `registries.test.ts`, `apps/client/src/contracts.test.ts` and `test/every-command-has-a-sender.test.ts`.
 
 Nothing is read through a stand-in any more: the trial's day is the sim's `TRIAL_RAID_DAY`, the board's bare reason is `CharterView.waiting`, and a restyle's wait is `restyle.short`.
+
+**What it costs** (the grown village as a sealed Town, the Low preset, 1250 px, drawn in software): the frame goes from 90 draws to 92 with the smoke overlay up (the wash and the wind's arrows) and to 95 with the district brush out and one district drawn (the wash, the inked edge and the brush's marks); the frame's median time went from 3.4 ms to 3.5 and 3.6. Neither overlay animates, so a resting view stays at rest.
+
+**Found by the specs**: moving a valley online gave its first seat the era's title card a second time, over the invite (the valley's id is new); the seen-once memory for eras and chapters now crosses the move (`carryErasSeen`, `carryChaptersSeen`). The two-seat spec also left two live valleys drawing under every test after it until it closed its browsers.
+
