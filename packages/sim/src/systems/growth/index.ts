@@ -108,8 +108,10 @@ export const GROWTH_MAX_SITES = 3;
  */
 export const HANDS_WAITING = 2;
 export const GROWTH_PER_DAY = 2;
-/** Open food jobs at which homes start before farms: a new farmstead's hands (its level 1 crew). */
+/** A new farmstead's hands (its level 1 crew). */
 const FARM_HANDS = content.buildingById.get('farmstead')?.jobs?.count ?? 2;
+/** Residents to each such crew of open food jobs at which homes start before farms (homesFirst). */
+export const FARM_HANDS_FOLK = 60;
 /**
  * Percent of a grown site's materials that must lie free in the storehouses (beyond what other
  * sites wait for) before it starts; porters bring the rest as the town makes it.
@@ -346,7 +348,7 @@ interface Night {
   handsShort: boolean;
   /** The same for Farmland, whose hands come first in a hungry town (farmsWait). */
   farmsWait: boolean;
-  /** Food jobs stand open tonight, so homes (the hands) start before more farms. */
+  /** Food jobs that stand open tonight (homesFirst). */
   foodOpen: number;
   /** Trades with a business going up, and businesses of each trade in town. */
   goingUp: Set<string>;
@@ -476,6 +478,18 @@ export function businessesWaitingHands(state: WorldState): number {
 function farmsWait(state: WorldState, seen: Census, stock: readonly number[]): boolean {
   if (seen.handsWaiting < HANDS_WAITING) return false;
   return seen.foodWaiting >= HANDS_WAITING || foodDaysInHand(state, stock) >= FARM_FOOD_DAYS;
+}
+
+/**
+ * Whether homes start before farms tonight: a farm's worth of food jobs stands open for every
+ * FARM_HANDS_FOLK residents, so the hands come first. A newcomer's hamlet grew farm after farm on its
+ * Farmland while its homes waited behind them and the farms stood with nobody at work. A Town always has a
+ * few food jobs open: read by the count alone, homes took both of every night's starts, and hazel went
+ * eighteen days from 157 folk to 232 without one new farm, nineteen lots of its Farmland free and the bar
+ * at a hundred, and had no breakfast at the thaw.
+ */
+function homesFirst(state: WorldState, foodOpen: number): boolean {
+  return foodOpen * FARM_HANDS_FOLK >= FARM_HANDS * Math.max(FARM_HANDS_FOLK, state.residents.length);
 }
 
 function readNight(state: WorldState): Night {
@@ -1021,13 +1035,11 @@ function startSites(
   const free = freeMaterials(state, night.needs.stock);
   const since = lastNightPass(state.tick);
   let started = 0;
-  // Farms first, as food matters most, unless a farm's worth of food jobs already stands open
-  // (FARM_HANDS): then the homes that bring the hands come first. A newcomer's town grew farm after farm on its Farmland while
-  // its homes waited behind them ("sitesBusy") and the farms stood with nobody at work.
+  // Farms first, as food matters most, unless the homes that bring their hands must be (homesFirst).
   const farms: [zones: readonly number[], n: number] = [[Zone.farms], demand.farms];
   const homes: [zones: readonly number[], n: number] = [HOME_ZONES, demand.homes];
   const wants: [zones: readonly number[], n: number][] = [
-    ...(night.foodOpen >= FARM_HANDS ? [homes, farms] : [farms, homes]),
+    ...(homesFirst(state, night.foodOpen) ? [homes, farms] : [farms, homes]),
     [[Zone.shops], demand.shops],
     [[Zone.crafts], demand.crafts],
   ];

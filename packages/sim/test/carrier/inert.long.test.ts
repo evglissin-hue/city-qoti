@@ -18,6 +18,8 @@
 // in through winter; a hungry town's porters come before its fishers; Farmland asks after its own hands and
 // counts the winter in; and porters cross the town to a shelf nobody near can fill. With all five undone the
 // hashes and the sales were the old ones.
+// And for one more of them, the sales unmoved: past sixty folk a few open food jobs no longer put homes
+// before every farm (the sixth day). With that undone the hashes were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

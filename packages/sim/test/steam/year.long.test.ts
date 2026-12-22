@@ -1,7 +1,8 @@
 // A steam Town's year (docs/build/cycle-i4b-steam-works.md, Tests). The golden year (the autoplayer's
-// own, packages/sim/test/golden/r1-year.json) is replayed; once it is a Village with a windmill
-// standing the valley is turned to the Age of Steam at Town rank and an engine house is raised beside
-// the windmill, two hands moving to it from businesses (the Village has no one idle, and a new
+// own, packages/sim/test/golden/r1-year.json) is replayed; once it is a Village the valley is turned to
+// the Age of Steam at Town rank and an engine house is raised beside its windmill (one is raised first
+// when the pair has built none: what the autoplayer grows in a year moves with the farms' rules), two
+// hands moving to it from businesses (the Village has no one idle, and a new
 // workplace's first hand ranks behind food and the circulation), then the rest of the year plays out
 // with the coal the carrier brings. After every hour's charm pass the
 // charm layers, with the marks still pending worked out, match a full recompute of a copy loaded from
@@ -36,7 +37,7 @@ interface GoldenScript {
   turns: Turn[];
 }
 
-/** The day (0-based) from which the valley may turn to the Age of Steam, a Village with its windmill. */
+/** The day (0-based) from which the valley may turn to the Age of Steam, once a Village. */
 const STEAM_FROM_DAY = 6;
 
 function layers(w: WorldState): string[] {
@@ -70,6 +71,24 @@ function engineSpot(w: WorldState, mill: Building): [number, number] {
   }
   if (!loose) throw new Error('no room for an engine house by the windmill');
   return loose;
+}
+
+/** The valley's windmill: the pair's own, else one raised on the nearest ground to the Town Hall that takes it. */
+function windmill(w: WorldState): Building {
+  const own = w.buildings.find((b) => b.def === 'windmill' && b.stage === 'built');
+  if (own) return own;
+  const def = content.buildingById.get('windmill')!;
+  const hall = w.buildings.find((b) => b.def === 'town-hall')!;
+  const r = worldIndex(w).reader;
+  for (let d = 4; d <= 24; d++)
+    for (let dz = -d; dz <= d; dz++)
+      for (let dx = -d; dx <= d; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== d) continue;
+        const [x, z] = [hall.x + dx, hall.z + dz];
+        if (canPlaceBuilding(r, def, x, z, 0).ok)
+          return insertBuilding(w, null, def, x, z, 0, 1, { site: false });
+      }
+  throw new Error('no ground for a windmill near the Town Hall');
 }
 
 interface YearRun {
@@ -114,23 +133,21 @@ function playSteamYear(check: boolean): YearRun {
     }
     const day = Math.floor(world.tick / TICKS_PER_DAY);
     if (!engine && day >= STEAM_FROM_DAY && world.charter.rank === 'village') {
-      mill = world.buildings.find((b) => b.def === 'windmill' && b.stage === 'built') ?? null;
-      if (mill) {
-        steamAge(world);
-        const [x, z] = engineSpot(world, mill);
-        engine = insertBuilding(world, null, content.buildingById.get('steam-mill')!, x, z, 0, 1, {
-          site: false,
-        });
-        // Its first coal in the bunker (an engine with none reads stuck and hires last), and two
-        // hands from businesses, the newest first.
-        engine.rt!.input[COAL] = 2;
-        const movers = world.residents
-          .filter((r) => r.jobId && !!world.buildings.find((b) => b.id === r.jobId)?.trade)
-          .slice(-2);
-        for (const r of movers) {
-          release(world, r, false, ctx);
-          hire(world, r, engine, ctx);
-        }
+      mill = windmill(world);
+      steamAge(world);
+      const [x, z] = engineSpot(world, mill);
+      engine = insertBuilding(world, null, content.buildingById.get('steam-mill')!, x, z, 0, 1, {
+        site: false,
+      });
+      // Its first coal in the bunker (an engine with none reads stuck and hires last), and two
+      // hands from businesses, the newest first.
+      engine.rt!.input[COAL] = 2;
+      const movers = world.residents
+        .filter((r) => r.jobId && !!world.buildings.find((b) => b.id === r.jobId)?.trade)
+        .slice(-2);
+      for (const r of movers) {
+        release(world, r, false, ctx);
+        hire(world, r, engine, ctx);
       }
     }
     if (engine && mill) {
