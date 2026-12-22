@@ -18,6 +18,13 @@
     0 3px 0 color-mix(in srgb, var(--ink-line) 50%, transparent);
 }
 
+/* A sign is read and pressed, never selected: a drag that starts on one leaves its words alone. */
+.enamel,
+.picker,
+.variants {
+  user-select: none;
+}
+
 .enamel button:focus-visible,
 .enamel [tabindex]:focus-visible {
   outline-color: var(--focus-on-enamel);

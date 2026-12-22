@@ -38,7 +38,7 @@ export function PhotoStrip({ session }: { session: Session }) {
     }
   };
   return (
-    <div class="photo-strip panel" role="toolbar" aria-label="Photo mode" data-testid="photo-strip">
+    <div class="photo-strip enamel" role="toolbar" aria-label="Photo mode" data-testid="photo-strip">
       <span class="photo-title">Photo mode</span>
       <label
         class="photo-slider"
