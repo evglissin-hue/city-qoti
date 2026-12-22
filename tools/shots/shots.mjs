@@ -65,8 +65,8 @@ const SCENES = {
   cards: 'the evening edition and the season card of the grown village',
   pieces:
     "the Age of Steam's, Old Town's and the Town pages' pieces on open ground, near and far, noon and night",
-  gaslight: 'the grown village by night in the Old Age and by gas, with one district still on candles',
-  plumes: "a works' smoke in a light air and in a gale",
+  gaslight: 'the grown village by night in the Old Age and by gas, and a row of lamps half in an Old Town',
+  plumes: "a works' smoke by day in a light air and at golden hour in a gale",
   clothes: 'the same folk in the Old Age, on the third day of the Age of Steam and a season on',
   'era-evening': 'the evening the era turns: the warmer dusk, the gas lamps, the fireworks',
   'band-night': "the bandstand's evening set on a band night",
@@ -345,19 +345,25 @@ const run = {
       },
       [gx, gz],
     );
-    await look(p, gx, gz, 13, 0, -0.75);
-    await p.waitForTimeout(9000);
-    await save(p, 'gaslight-by-district');
+    for (const [n, hour] of [
+      ['dusk', 18.5],
+      ['night', 22],
+    ]) {
+      await hourOf(p, hour);
+      await look(p, gx, gz, 13, 0, -0.75);
+      await p.waitForTimeout(9000);
+      await save(p, `gaslight-by-district-${n}`);
+    }
     await p.close();
   },
 
   async plumes() {
     const { p } = await grown();
-    await hourOf(p, 15);
-    for (const [n, strength, dir] of [
-      ['light-air', 1, 2],
-      ['gale', 3, 6],
+    for (const [n, strength, dir, hour] of [
+      ['light-air-day', 1, 2, 15],
+      ['gale-golden-hour', 3, 6, 18.6],
     ]) {
+      await hourOf(p, hour);
       // Six works smoke today, thick to thin, in this wind (written again for each picture: a
       // running sim's next word on a building is the truth again).
       const at = await p.evaluate(

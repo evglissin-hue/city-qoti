@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
+import { SHOTS_DIR } from './helpers';
+
+// The Age of Steam on screen, in a real browser (docs/build/cycle-v5b-steam-light.md). The unit
+// tests build these layers without a GPU, so a shader that will not compile passes all of them and
+// draws nothing in the game (the plume's first one did): this drives the grown village with the
+// plumes on and the era turned in this client's Mirror (never the sim) and fails on any program
+// that does not link, then checks that the town's lamps take the light of their place.
+
+/** The parts of the `?debug` hook this spec uses. */
+interface Debug {
+  status(): string;
+  submit(cmd: { t: 'time.setSpeed'; speed: number }): void;
+  setHour(h: number | null): void;
+  grownInfo(): { center: [number, number]; street: [number, number] };
+  look(x: number, z: number, distance: number, turn: number, tilt: number): void;
+  stats(): { drawn: number };
+  clock(): { tick: number; speed: number };
+  mirror(): {
+    lastTurn: { value: number };
+    tick: { value: number };
+    layers: { district: Uint8Array };
+    apply(u: { t: number; events: unknown[]; patches: unknown[] }): void;
+  };
+  renderer(): { layers: { id: string; plumes?(): unknown[]; eras?(): Map<number, string> }[] };
+}
+
+const TICKS_PER_HOUR = 200;
+const TICKS_PER_DAY = TICKS_PER_HOUR * 24;
+const START_HOUR = 6;
+
+test('plumes draw, every shader links, and the lamps burn the light of their place', async ({ page }) => {
+  test.setTimeout(420_000);
+  const unlinked: string[] = [];
+  page.on('console', (m) => {
+    if (/failed to link/.test(m.text())) unlinked.push(m.text());
+  });
+  await page.setViewportSize({ width: 800, height: 500 });
+  await page.route('**/api/**', (route) => route.abort());
+  await page.goto('/?debug&fixture=grown&clean&fixedres&quality=medium&noguide&plumes=6');
+  await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
+  await page.evaluate(() => {
+    const q = window.__qoti as unknown as Debug;
+    q.submit({ t: 'time.setSpeed', speed: 0 });
+    q.setHour(15);
+    const info = q.grownInfo();
+    q.look(info.center[0], info.center[1], 40, 0, 0);
+  });
+  await page.waitForFunction(() => (window.__qoti as unknown as Debug).clock().speed === 0, null, {
+    timeout: 60_000,
+  });
+
+  // The plumes: six works smoke, and the frames after they appear link every program they use.
+  await page.waitForFunction(
+    () =>
+      ((window.__qoti as unknown as Debug)
+        .renderer()
+        .layers.find((l) => l.id === 'effects')
+        ?.plumes?.().length ?? 0) > 0,
+    null,
+    { timeout: 120_000 },
+  );
+  const drawn = await page.evaluate(() => (window.__qoti as unknown as Debug).stats().drawn);
+  await page.evaluate(() => {
+    const q = window.__qoti as unknown as Debug;
+    const info = q.grownInfo();
+    q.look(info.center[0], info.center[1], 40, 0.3, 0);
+  });
+  await page.waitForFunction((d) => (window.__qoti as unknown as Debug).stats().drawn >= d + 3, drawn, {
+    timeout: 120_000,
+  });
+  await page.screenshot({ path: join(SHOTS_DIR, 'era-plumes.png') });
+  expect(unlinked).toEqual([]);
+
+  // The lamps: candles in the Old Age, gas once the Age of Steam is a week old, candles again
+  // where an Old Town district is painted over them.
+  const lampEras = () =>
+    page.evaluate(() => [
+      ...new Set(
+        (window.__qoti as unknown as Debug).renderer().layers.find((l) => l.id === 'lights')!
+          .eras!().values(),
+      ),
+    ]);
+  expect(await lampEras()).toEqual(['old']);
+  await page.evaluate(
+    ([tph, tpd, start]) => {
+      const m = (window.__qoti as unknown as Debug).mirror();
+      const today = Math.floor((m.tick.value + start! * tph!) / tpd!);
+      m.apply({
+        t: m.lastTurn.value,
+        events: [
+          { e: 'era.changed', v: { era: 'steam', since: today - 8, opens: { hearth: [], ledger: [] } } },
+        ],
+        patches: [],
+      });
+      (window.__qoti as unknown as Debug).setHour(22);
+    },
+    [TICKS_PER_HOUR, TICKS_PER_DAY, START_HOUR],
+  );
+  await expect.poll(lampEras, { timeout: 60_000 }).toEqual(['steam']);
+  const lit = await page.evaluate(() => (window.__qoti as unknown as Debug).stats().drawn);
+  await page.waitForFunction((d) => (window.__qoti as unknown as Debug).stats().drawn >= d + 3, lit, {
+    timeout: 120_000,
+  });
+  await page.screenshot({ path: join(SHOTS_DIR, 'era-gaslight.png') });
+
+  await page.evaluate(() => {
+    const m = (window.__qoti as unknown as Debug).mirror();
+    const size = Math.round(Math.sqrt(m.layers.district.length));
+    m.apply({
+      t: m.lastTurn.value,
+      events: [
+        {
+          e: 'districts.updated',
+          d: [
+            {
+              id: 1,
+              name: 'Old Town',
+              drawnBy: 0,
+              policy: 'old-town',
+              style: null,
+              era: 'steam',
+              tiles: size * size,
+            },
+          ],
+        },
+      ],
+      patches: [
+        { layer: 'district', rect: [0, 0, size - 1, size - 1], data: new Uint8Array(size * size).fill(1) },
+      ],
+    });
+  });
+  await expect.poll(lampEras, { timeout: 60_000 }).toEqual(['old']);
+  expect(unlinked).toEqual([]);
+});
