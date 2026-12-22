@@ -273,13 +273,13 @@ Pure functions from parameters (and a seed) to `BufferGeometry` with vertex colo
 
 | Phase | Hour | Sun | Sky / ground fill | Exposure |
 |---|---|---|---|---|
-| Dawn | 6:24 | `#FFCF9E`, 2.0 | `#C6C8EE` / `#9C8A86`, 1.45 | 1.02 |
+| Dawn | 6:00 | `#FFC48A`, 4.2 | `#B6C8F6` / `#BCA084`, 1.5 | 1.12 |
 | Morning, late afternoon | 8:00, 16:48 | `#FFE6B8`, 2.6 | `#C3D4FB` / `#CBB68C`, 1.6 | 0.96 |
 | Day | 10:30 to 15:12 | `#FFF0D0`, 2.75 | `#C0D6FF` / `#D0BD8C`, 1.7 | 0.93 |
 | Golden hour | 18:12 | `#FFBF68`, 3.9 | `#B6C4EA` / `#D6AB80`, 1.6 | 1.08 |
 | Dusk | 19:12 | `#FFA564`, 2.3 | `#A3B2DE` / `#94786E`, 1.45 | 1.10 |
-| Twilight | 5:36, 20:24 | `#C896A8`, 0.85 | `#657CC0` / `#3C3C60`, 1.4 | 1.18 |
-| Night | 21:30 to 4:36 | moon `#A9C6FF`, 1.15 | `#4A66AC` / `#2A3158`, 1.25 | 1.22 |
+| Twilight | 5:12, 20:24 | `#C896A8`, 0.85 | `#657CC0` / `#3C3C60`, 1.4 | 1.18 |
+| Night | 21:30 to 4:18 | moon `#A9C6FF`, 1.15 | `#4A66AC` / `#2A3158`, 1.25 | 1.22 |
 
 Dusk is rose gold on slate blue and never a violet wash (the V3 playtest's "day colors pushed purple").
 
