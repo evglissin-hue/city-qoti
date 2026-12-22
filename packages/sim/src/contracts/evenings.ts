@@ -68,6 +68,12 @@ export interface Place {
   tiles: number[];
   /** Member decor and building ids, sorted (a site's members, the seat pieces, the host, the porch's home). */
   members: EntityId[];
+  /**
+   * The host buildings it holds, by def id: a host's own, or the ones a pattern's site took in (the
+   * bandstand on its green, a tavern in the Old Town), sorted, each once. Absent with none. What a
+   * host brings to an evening (its nights, the folk who favor it) comes with it wherever it stands.
+   */
+  hosts?: readonly string[];
   /** Seats from its pieces (`DecorDef.seats`), a host's `HostDef.seats`, a porch's `PLACES.porchSeats`. */
   seats: number;
   /** Seats for children only (swing, see-saw): grown-ups never take them. Counted inside `seats`. */

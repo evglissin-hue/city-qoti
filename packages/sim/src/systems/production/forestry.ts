@@ -9,6 +9,7 @@ import { TREE_MATURE, treeSpecies, treeStage, treeValue } from '../../map/layers
 import { canPlantTree } from '../../rules/tree';
 import { footprintSize } from '../../rules/footprint';
 import { worldIndex } from '../../state/worldIndex';
+import { atLevel } from '../../state/zones';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { doorTile } from '../movement/api';
 import { tileDistance } from '../logistics/stores';
@@ -22,18 +23,18 @@ export const FORESTRY_RANGE = 8;
  * True while a Lodge's woods hold fewer trees of any age than its site rule asks (the town grew
  * into them: lots, fields, sites). Its crew then plants rather than fells, so the woods come back
  * instead of holding at what the town left (hazel's Village Lodge stood at 7 young trees of 12).
- * The same window the audit's site-rule check reads.
+ * Its woods are the ground it plants and fells at its level. Counted within the site rule's eight
+ * tiles alone, a grown Lodge whose saplings landed past them planted for ever, with ten to seventy
+ * grown trees in reach (five of the six bench towns had one by day 90).
  */
 export function woodsThin(state: WorldState, b: Building, def: BuildingDef): boolean {
   const rule = def.placement?.find((r) => r.kind === 'woods');
   if (!rule || rule.kind !== 'woods') return false;
-  const [w, d] = footprintSize(def, b.rot);
+  const [x0, z0, x1, z1] = reachRect(b, def, atLevel(b, 'reach', rule.within));
+  const tree = state.map.tree;
   let n = 0;
-  for (let z = b.z - rule.within; z < b.z + d + rule.within; z++)
-    for (let x = b.x - rule.within; x < b.x + w + rule.within; x++) {
-      if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) continue;
-      if (state.map.tree[z * MAP_SIZE + x] && ++n >= rule.trees) return false;
-    }
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) if (tree[z * MAP_SIZE + x] && ++n >= rule.trees) return false;
   return true;
 }
 

@@ -10,7 +10,7 @@
 // - Between raids, masons mend walls a quarter of their hit points a day, and the Watch resets
 //   sprung traps.
 import { content } from '@qoti/content';
-import { TICKS_PER_DAY, WATCH_TRAINING } from '../../constants';
+import { TICKS_PER_DAY, WATCH_MORALE_RAIDS, WATCH_TRAINING } from '../../constants';
 import type { Building, Resident, System, TickCtx, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { isStandard } from '../../state/hamlet';
@@ -61,7 +61,7 @@ export function watchMorale(state: WorldState): number {
     for (const f of r.friends) if (f.id > id && f.level >= 1 && members.includes(f.id)) friends++;
   }
   let wins = 0;
-  for (const h of state.threats.history.slice(-3)) wins += h.repelled ? 4 : -4;
+  for (const h of state.threats.history.slice(-WATCH_MORALE_RAIDS)) wins += h.repelled ? 4 : -4;
   const m = mood + festivalMorale(state) + Math.min(15, friends * 3) + wins;
   return Math.max(0, Math.min(100, m));
 }

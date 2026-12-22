@@ -55,8 +55,6 @@ interface Candidate {
   draw: number;
   /** Room left by the residents' plans and the guests planned so far, by hour from the first. */
   room: Int32Array;
-  /** The building a host place is, or 0: an inn's own common room is worth it to its guests whatever it scores. */
-  host: number;
 }
 
 /** Places a guest may go to: nobody's porch, not the festival (it keeps its own guests), room for grown-ups, shelter in the rain. */
@@ -181,8 +179,7 @@ function candidates(state: WorldState, rainy: boolean, first: number, last: numb
         // Somewhere to stand at it, as the residents' plan asks.
         if (approachTile(state, place, cost) < 0) continue;
         const room = new Int32Array(hours).fill(place.seats - place.childSeats + place.standing);
-        const host = place.source === 'host' ? Number(place.id.slice(5)) : 0;
-        c = { place, draw: placeDraw(state, place) * 100, room, host };
+        c = { place, draw: placeDraw(state, place) * 100, room };
         byPlace.set(place.id, c);
       }
       list.push(c);
@@ -222,7 +219,8 @@ export function planGuests(state: WorldState): void {
         const walk = manhattan(from, c.place.tile);
         if (stops.length > 0 && walk > P.nextStopRadius) continue;
         const score = c.draw - walk * P.distanceHundredths + whim(g, c.place, day);
-        if (score < least && c.host !== g.inn) continue;
+        // Their own inn is worth it to its guests whatever it scores, on a pattern's site or not.
+        if (score < least && !c.place.members.includes(g.inn)) continue;
         // The list is in id order, so of equal scores the lower id stays.
         if (!best || score > bestScore) {
           best = c;

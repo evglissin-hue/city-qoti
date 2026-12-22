@@ -4,7 +4,21 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
-## Unreleased: P13 A broad quality pass
+## Unreleased: I4 wave one The Town
+
+- The Town Charter goes up once the Village is sealed: a claimed Town is tried by a bandit gang at dusk (a muster of the Watch on the Peaceful dial), its seal opens the Age of Steam, and households that do well become Merchants (I4A).
+- A Watch member posted at a door stays at it (I4A).
+- A steam mill gives a windmill or a sawmill room for two more hands, burns a coal a day, and smokes downwind, costing charm where its plume falls (I4B).
+- Districts: paint a Town into quarters with a policy (market, mill, garden, old town) and a style, have the builders restyle what stands, and keep six old buildings round a gathering place as an Old Town (I4C).
+- Neighbors offer a Town contracts the cart fills first, and Port Amberly sells coal, tea and glass and pays best for the town's finest (I4D).
+- A Town's evenings: a library, a theater with show nights, an inn whose guests walk the round, a post office, and Captain Wendell Rook come ashore (I4E).
+- Seven Pattern Book pages for a Town, from Arcade Street to Old Tree Sanctuary, and its feats (I4F).
+- A Forester's Lodge in a grown town fells its woods again: it counted eight tiles where its reach had grown to twelve, and planted for ever (I4X).
+- From the Village's seal, what a building costs is paid to the folk who put it up (I4X).
+- A line of the Town Charter once met stays met, and a contract asks for no more than half of what the town can spare (I4X).
+- Valleys from before open as they were, at save version 14 (I4.0).
+
+## 2026-12-21: P13 A broad quality pass
 
 - A new valley opens with the town in view, the surveyor's notes standing to its left rather than over it (P13).
 - The trade page, the evening edition and the season report speak in words where they recited figures (P13).

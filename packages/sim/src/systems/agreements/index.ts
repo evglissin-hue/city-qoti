@@ -5,8 +5,8 @@
 //   open at once, one a neighbor that trades with the town, each for a good the town made last
 //   season that the neighbor buys and the carrier sells (never wool or coal, never a good kept), not
 //   already under contract. Who writes and for what is chosen by a hash of the seed, the day and the
-//   neighbor (no RNG stream). The amount is a share of last season's making, and no more than the
-//   town holds to spare now (`sendable`); the price a unit is above what the cart would get,
+//   neighbor (no RNG stream). The amount is a share of last season's making, and no more than a share
+//   of what the town holds to spare now (`sendable`); the price a unit is above what the cart would get,
 //   and the fee a unit short a share of the price; the deadline falls in the next season.
 // - 10:00, the carrier (systems/carrier): a contract's goods go first on the cart's room out, from
 //   stock above the family's reserve and winter mark, paid on delivery.
@@ -66,8 +66,11 @@ function askOf(
     if (g === undefined || taken.includes(g) || !goodOpen(state, g)) continue;
     // The carrier must sell it: wool and coal are inputs, and a family kept back stays kept.
     if (keptReason(state, g) !== null) continue;
-    // A share of last season's making, and no more than the town holds to spare now.
-    const amount = Math.min(Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000), canSend(g));
+    // A share of last season's making, and no more than a share of what the town holds to spare now.
+    const amount = Math.min(
+      Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000),
+      Math.floor((canSend(g) * tuning.sparePermille) / 1000),
+    );
     if (amount >= tuning.amountMin) goods.push([g, amount]);
   }
   if (goods.length === 0) return null;

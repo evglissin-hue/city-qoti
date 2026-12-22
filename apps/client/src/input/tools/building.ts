@@ -11,6 +11,7 @@ import {
   reachRoadTiles,
   TERRAFORM_COST,
   soilPermille,
+  specializedReach,
   TREE_MATURE,
   type Rot4,
   wouldEnclose,
@@ -149,7 +150,7 @@ export function buildingTool(ctx: ToolContext): Tool {
   let reachMarks: GroundMark[] = [];
   function reachWash(
     def: BuildingDef,
-    at: { x: number; z: number; rot: number },
+    at: { x: number; z: number; rot: number; level?: number },
     faint: boolean,
   ): GroundMark[] {
     const tiles = reachRoadTiles((x, z) => ctx.mirror.road(x, z) > 0, { def: def.id, ...at });
@@ -184,7 +185,15 @@ export function buildingTool(ctx: ToolContext): Tool {
         if (wash.length) marks.push(...wash);
         else {
           const [bw, bd] = footprintSize(def, b.rot);
-          marks.push({ x: b.x, z: b.z, w: bw, d: bd, ink: RING_INK, ring: def.reach, dashed: true });
+          marks.push({
+            x: b.x,
+            z: b.z,
+            w: bw,
+            d: bd,
+            ink: RING_INK,
+            ring: specializedReach(b),
+            dashed: true,
+          });
         }
       }
       if (ghost) {

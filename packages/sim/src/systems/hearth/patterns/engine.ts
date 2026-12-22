@@ -245,14 +245,55 @@ function discover(state: WorldState, ctx: TickCtx, def: PatternDef, site: Patter
   if (unlocked.length) ctx.events.push({ e: 'town.updated', t: townView(state) });
 }
 
+/** The Town's pages in hint order: from Town rank they are hinted before older pages. */
+const TOWN_FIRST: readonly PatternDef[] = [
+  ...HINT_ORDER.filter((p) => p.rank === 'town'),
+  ...HINT_ORDER.filter((p) => p.rank !== 'town'),
+];
+
+/**
+ * The pages a hint may name, in the order they are revealed: those of a rank the town has reached,
+ * the Town's own first once it is one (a Town with the Hamlet's last page unfound hears of its
+ * arcades before its hedgerows).
+ */
+export function hintOrderFor(state: WorldState): PatternDef[] {
+  const order = rankAtLeast(state, 'town') ? TOWN_FIRST : HINT_ORDER;
+  return order.filter((p) => rankAtLeast(state, p.rank));
+}
+
+/** Of the hints up, the most that may be older pages while a Town has pages of its own to find. */
+const OLDER_HINTS_IN_TOWN = 1;
+
+/**
+ * Makes room among the hints for the Town's own pages. A hint stays up until its page is found, so a
+ * valley that became a Town with three old ones up would never hear of a Town page. The older hint
+ * that has been up longest stays, as the one somebody is most likely chasing; the others come round
+ * again after the Town's.
+ */
+function roomForTown(state: WorldState, ctx: TickCtx | null, discovered: ReadonlySet<string>): void {
+  if (!rankAtLeast(state, 'town')) return;
+  const h = state.hearth;
+  let left = 0;
+  for (const p of TOWN_FIRST)
+    if (p.rank === 'town' && !discovered.has(p.id) && !h.hints.includes(p.id)) left++;
+  const older = h.hints.filter((id) => content.patternById.get(id)?.rank !== 'town');
+  while (older.length > OLDER_HINTS_IN_TOWN && MAX_HINTS - h.hints.length < left) {
+    const id = older.pop()!;
+    h.hints.splice(h.hints.indexOf(id), 1);
+    ctx?.events.push({ e: 'pattern.updated', p: patternView(state, id) });
+  }
+}
+
 /** Keeps 3 undiscovered hints visible, revealing the next in hint order. */
 export function refillHints(state: WorldState, ctx: TickCtx | null): void {
   const h = state.hearth;
   const discovered = new Set(h.discovered.map((d) => d.pattern));
   for (let i = h.hints.length - 1; i >= 0; i--) if (discovered.has(h.hints[i]!)) h.hints.splice(i, 1);
-  for (const p of HINT_ORDER) {
+  roomForTown(state, ctx, discovered);
+  if (h.hints.length >= MAX_HINTS) return;
+  for (const p of hintOrderFor(state)) {
     if (h.hints.length >= MAX_HINTS) break;
-    if (discovered.has(p.id) || h.hints.includes(p.id) || !rankAtLeast(state, p.rank)) continue;
+    if (discovered.has(p.id) || h.hints.includes(p.id)) continue;
     h.hints.push(p.id);
     ctx?.events.push({ e: 'pattern.updated', p: patternView(state, p.id) });
   }

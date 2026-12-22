@@ -3,7 +3,14 @@
 // Owners extend their builders here (C5A weather and trials, C5B festivals, renown, commissions and
 // the dock, C5C the Field Guide, C5D threats, the Watch and raids, C5H the guide).
 import { content, type GuidePoint } from '@qoti/content';
-import { DAYS_PER_SEASON, FESTIVAL, MAP_SIZE, PENNIES_PER_COIN, SEASON_NAMES } from '../constants';
+import {
+  DAYS_PER_SEASON,
+  FESTIVAL,
+  MAP_SIZE,
+  PENNIES_PER_COIN,
+  SEASON_NAMES,
+  WATCH_MORALE_RAIDS,
+} from '../constants';
 import type {
   Commission,
   CommissionView,
@@ -273,6 +280,9 @@ export function watchView(state: WorldState): WatchView {
     duty: [...w.duty],
     budget: w.budget / PENNIES_PER_COIN,
     strength: Math.round((w.members.length * w.training * w.morale) / 10000),
+    ...(state.threats.history.length > 0 && {
+      raids: state.threats.history.slice(-WATCH_MORALE_RAIDS).map((h) => h.repelled),
+    }),
   };
 }
 

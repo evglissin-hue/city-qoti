@@ -13,6 +13,7 @@ import { findById } from '../../state/entities';
 import { isStandard } from '../../state/hamlet';
 import { constructionStage } from '../../view/hamlet';
 import { economyDial } from '../economy/dial';
+import { shareOut } from '../economy/money';
 import { emitBuilding } from '../economy/emit';
 import { isBuildTime } from '../economy/time';
 import { markCharmDirty } from '../hearth/charm/dirty';
@@ -107,6 +108,10 @@ export function finish(state: WorldState, ctx: TickCtx, b: Building): void {
   const rt = b.rt!;
   b.stage = 'built';
   bumpPlaceInputs(state);
+  // Once the Village is sealed its builders are its own folk: what the town paid for the building is
+  // their pay, between the households, when it is done (an unfinished site's coins are refunded instead).
+  // While they left for good, a growing town's homes shared a coin or two each and none could put six by.
+  if (state.charter.sealed?.includes('village')) shareOut(state, 'outside', rt.construction?.paid ?? 0, null);
   rt.construction = null;
   rt.condition = 100;
   rt.progress = 0;

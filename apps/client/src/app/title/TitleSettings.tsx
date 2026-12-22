@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copy } from '../../ui/copy';
 import { SoundSettings } from '../../ui/SettingsPanel';
 import { clampScale, loadSettings, saveSettings, type UiSettings } from '../../ui/settings';
@@ -13,7 +13,8 @@ export function TitleSettings({ onClose }: { onClose: () => void }) {
   const [s, setS] = useState<UiSettings>(() => loadSettings());
   const [quality, setQuality] = useState<Quality>(() => initialQuality());
   const card = useRef<HTMLDivElement>(null);
-  useEffect(() => card.current?.focus({ preventScroll: true }), []);
+  // With the render that shows it, so Escape and Tab find it at once on a slow frame.
+  useLayoutEffect(() => card.current?.focus({ preventScroll: true }), []);
   const update = (next: UiSettings) => {
     setS(next);
     saveSettings(next);

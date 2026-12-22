@@ -4,11 +4,12 @@
 // draw, more with the bandmaster in town.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { ResidentFlags } from '../../src/constants';
+import { MAP_SIZE, ResidentFlags } from '../../src/constants';
 import type { Place, WorldState } from '../../src/contracts';
 import { sellsTreats, treatsOnShelf } from '../../src/systems/market/round';
 import { placeFeatures, placeIndex } from '../../src/systems/places';
 import { placeById } from '../../src/systems/places/api';
+import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { tasteOf, tasteWith } from '../../src/systems/residents/outings';
 import { bandTonight, performanceAt, showTonight } from '../../src/systems/tourism/api';
 import { roomsOfDef } from '../../src/systems/tourism/inns';
@@ -78,9 +79,116 @@ describe("the Town's hosts are places on the round", () => {
     const bonus = content.buildingById.get('library')!.host!.favoredBy!.bonus;
     expect(bonus).toBeGreaterThan(0);
     // The same room under another sign: what the library adds is the bonus, for the Bookish alone.
-    const elsewhere: Place = { ...place, def: 'tavern' };
+    const elsewhere: Place = { ...place, def: 'tavern', hosts: ['tavern'] };
     expect(tasteWith(tasteOf(reader), f, place) - tasteWith(tasteOf(reader), f, elsewhere)).toBe(bonus);
     expect(tasteWith(tasteOf(other), f, place) - tasteWith(tasteOf(other), f, elsewhere)).toBe(0);
+  });
+});
+
+describe('a host taken in by a pattern site keeps what it brings to the evening', () => {
+  /** Puts these buildings in one site of a pattern, as its detector does, and reads its place. */
+  const siteOf = (s: WorldState, pattern: string, members: number[]): Place => {
+    const anchor = 58 * MAP_SIZE + 70;
+    s.hearth.sites.push({ pattern, anchor, members, tiles: [anchor], seats: [0], tick: s.tick });
+    bumpPlaceInputs(s);
+    const p = placeIndex(s).places.find((x) => x.source === 'site' && x.def === pattern);
+    expect(p, pattern).toBeDefined();
+    return p!;
+  };
+
+  it('the bandstand on its green still holds band night, bandmaster and all', () => {
+    const { s } = town();
+    const stand = build(s, 'bandstand', 70, 58);
+    s.era = { now: 'steam', since: 0 };
+    s.tick = at(T.bandDay - 1, 12);
+    s.lastTurn = s.tick;
+    expect(host(s, stand.id).parts.performance).toBe(T.bandDraw);
+    const green = siteOf(s, 'bandstand-on-green', [stand.id]);
+    // The site has taken the bandstand in: it is no longer a place of its own.
+    expect(placeById(s, `host:${stand.id}`)).toBeUndefined();
+    expect(green.hosts).toEqual(['bandstand']);
+    expect(green.parts.performance).toBe(T.bandDraw);
+    // The night after, nothing.
+    s.tick = at(T.bandDay, 12);
+    s.lastTurn = s.tick;
+    expect(performanceAt(s, placeById(s, green.id)!)).toBe(0);
+  });
+
+  it('of two nights at one site the better counts', () => {
+    const { s } = town();
+    const theater = build(s, 'theater', 70, 58);
+    const stand = build(s, 'bandstand', 76, 58);
+    s.era = { now: 'steam', since: 0 };
+    const green = siteOf(s, 'bandstand-on-green', [stand.id, theater.id]);
+    expect(green.hosts).toEqual(['bandstand', 'theater']);
+    const night = (day: number): number => {
+      s.tick = at(day - 1, 12);
+      s.lastTurn = s.tick;
+      return placeById(s, green.id)!.parts.performance ?? 0;
+    };
+    expect(night(T.showDays[0]!)).toBe(T.showDraw);
+    expect(night(T.bandDay)).toBe(T.bandDraw);
+    expect(night(1)).toBe(0);
+  });
+
+  it('the Bookish favor a library on a site as they do one alone', () => {
+    const { s } = town();
+    const library = build(s, 'library', 70, 58);
+    const green = siteOf(s, 'bandstand-on-green', [library.id]);
+    const f = placeFeatures(s, green);
+    const reader = s.residents.find((r) => r.stage === 'adult')!;
+    reader.traits = ['bookish'];
+    const t = tasteOf(reader);
+    const { hosts: _, ...bare } = green;
+    expect(tasteWith(t, f, green) - tasteWith(t, f, bare)).toBe(
+      content.buildingById.get('library')!.host!.favoredBy!.bonus,
+    );
+  });
+
+  it('a stretch of town leaves its buildings places of their own: the arcade its theater, the Old Town its tavern, the lane a porch', () => {
+    const { s } = town();
+    const theater = build(s, 'theater', 70, 58);
+    const tavern = s.buildings.find((b) => b.def === 'tavern') ?? build(s, 'tavern', 76, 58);
+    for (const pattern of content.places.streetPatterns) {
+      const own = host(s, theater.id);
+      const row = siteOf(s, pattern, [theater.id, tavern.id]);
+      expect(row.kinds, pattern).toContain('walk');
+      // Room to stroll past the doors, none of the theater's or the tavern's seats.
+      expect([row.seats, row.hosts], pattern).toEqual([0, undefined]);
+      expect(row.standing, pattern).toBeGreaterThan(0);
+      expect(host(s, theater.id), pattern).toMatchObject({ seats: own.seats, sheltered: true });
+      expect(host(s, tavern.id).hosts, pattern).toEqual(['tavern']);
+      s.hearth.sites.pop();
+      bumpPlaceInputs(s);
+    }
+    // A home on the lane keeps its porch for the evening.
+    const home = s.buildings.find((b) => s.households.some((h) => h.homeId === b.id))!;
+    home.rt!.modules = [['front', 'porch']];
+    const lane = siteOf(s, 'quiet-lane', [home.id]);
+    expect(lane.members).toContain(home.id);
+    expect(placeById(s, `porch:${home.id}`)?.household).toBe(
+      s.households.find((h) => h.homeId === home.id)!.id,
+    );
+    s.hearth.sites.pop();
+    // And the theater's shows go on.
+    s.tick = at(T.showDays[0]! - 1, 12);
+    s.lastTurn = s.tick;
+    siteOf(s, 'arcade-street', [theater.id]);
+    expect(host(s, theater.id).parts.performance).toBe(T.showDraw);
+  });
+
+  it('every place that holds a built host says so, and no other does', () => {
+    const { s } = town();
+    build(s, 'theater', 70, 58);
+    for (const p of placeIndex(s).places) {
+      const defs = new Set(
+        p.members.flatMap((id) => {
+          const b = s.buildings.find((x) => x.id === id);
+          return b && p.source !== 'porch' && content.buildingById.get(b.def)?.host ? [b.def] : [];
+        }),
+      );
+      expect(p.hosts ?? [], p.id).toEqual([...defs].sort());
+    }
   });
 });
 
