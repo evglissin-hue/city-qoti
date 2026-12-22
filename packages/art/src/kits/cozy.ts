@@ -828,4 +828,3 @@ export const swingSeat: Kit = {
     return s.build();
   },
 };
-

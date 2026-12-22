@@ -765,18 +765,28 @@ vec3 qGround(vec3 base) {
   float shingle = above < 0.3 ? qShingle(wp) : 0.0;
   float strip = 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1);
   vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
-  // Where the town reaches the water (its lawns) the bank is dressed stone, set in courses;
-  // out in the country it stays earth and sand.
+  // Where the town reaches the water (its lawns) somebody has pitched the bank with river stones, laid
+  // close and rounded, moss in their joints; out in the country it stays earth and sand.
   float town = smoothstep(0.35, 0.8, mown);
-  if (town > 0.01) {
-    vec2 bu = wp * vec2(2.6, 2.6);
-    float course = floor(bu.y);
-    vec2 bc = vec2(floor(bu.x + mod(course, 2.0) * 0.5), course);
-    vec2 bf = fract(vec2(bu.x + mod(course, 2.0) * 0.5, bu.y));
-    float joint = smoothstep(0.0, 0.08, min(min(bf.x, 1.0 - bf.x), min(bf.y, 1.0 - bf.y)));
-    vec3 stone = mix(qSrgb(vec3(0.66, 0.63, 0.57)), qSrgb(vec3(0.76, 0.72, 0.64)), qHash(bc));
-    stone = mix(qSrgb(vec3(0.36, 0.34, 0.30)), stone, joint);
-    sandy = mix(sandy, stone, town);
+  if (town > 0.01 && strip > 0.0) {
+    vec2 bg = wp * 4.4;
+    vec2 bb = floor(bg);
+    float b1 = 9.0;
+    float b2 = 9.0;
+    vec2 cell = bb;
+    vec2 lean = vec2(0.0);
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 c = bb + vec2(float(i), float(j));
+        vec2 o = bg - c - 0.5 - (vec2(qHash(c + 1.7), qHash(c + 6.1)) - 0.5) * 0.66;
+        float d2 = dot(o, o);
+        if (d2 < b1) { b2 = b1; b1 = d2; cell = c; lean = o; } else b2 = min(b2, d2);
+      }
+    // The joints melt before they are a pixel wide.
+    float joint = mix(smoothstep(0.02, 0.13, sqrt(b2) - sqrt(b1)), 0.85, smoothstep(0.04, 0.14, length(fwidth(wp))));
+    vec3 stone = mix(qSrgb(vec3(0.68, 0.66, 0.63)), qSrgb(vec3(0.89, 0.84, 0.73)), qHash(cell + 3.3));
+    stone *= 0.92 + 0.2 * clamp(0.5 - dot(lean, vec2(0.6, 0.7)), 0.0, 1.0);
+    sandy = mix(sandy, mix(qSrgb(vec3(0.56, 0.57, 0.44)), stone, joint), town);
   }
   col = mix(col, sandy, strip * 0.85 * max(shingle, town));
   // The damp band: wet earth at the waterline, its upper edge wandering.

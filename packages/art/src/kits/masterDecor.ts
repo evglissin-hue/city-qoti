@@ -96,4 +96,3 @@ export const carvedStone: Kit = {
     return s.build();
   },
 };
-
