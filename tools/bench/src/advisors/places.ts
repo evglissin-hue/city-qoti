@@ -23,7 +23,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { REPAY_RESERVE, type Planner } from '../planner';
-import { count, G, idx, S, sites } from '../town';
+import { count, G, idx, S, sites, townAhead } from '../town';
 import { firewoodAllows, specialtyNear } from './lamps';
 import { serveService, wellFor } from './siting';
 import type { Advisor, AdvisorDef } from './types';
@@ -40,6 +40,8 @@ const WELL_CLUSTER = 4;
 const VISIT_COMMANDS = 3;
 /** Under this many coins the advisor sends nothing (as the hearth advisor). */
 const MIN_COINS = 40;
+/** Coins in hand from which the Hearth composes evenings for a Town, whatever the Ledger owes. */
+const TOWN_COINS = 60;
 /** One brazier for about this many grown-ups, each beside a busy open-air sitting spot. */
 const BRAZIER_GROWNUPS = 15;
 const AUTUMN = 2;
@@ -115,7 +117,10 @@ class Places implements Advisor {
     const w = this.w;
     if (p.coins() < MIN_COINS) return;
     // Decor can wait while the town owes the bank (the planner's rule for what can wait).
-    const spare = loansOwed(w) === 0 || p.coins() >= REPAY_RESERVE;
+    // With the Town Charter up, or in a Town, evenings are what Craftsfolk and Merchants wait for: the
+    // Hearth composes them on the day's coins, whatever the Ledger owes.
+    const forTown = townAhead(w);
+    const spare = loansOwed(w) === 0 || p.coins() >= (forTown ? TOWN_COINS : REPAY_RESERVE);
     this.start = p.decisions.length;
     const village = rankAtLeast(w, 'village');
     if (village) {

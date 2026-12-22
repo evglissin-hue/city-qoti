@@ -1,0 +1,123 @@
+/* The Districts book: one card a district, policy and style side by side when the column allows. */
+
+.districts .district-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.districts .district {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-light);
+}
+
+.districts .district-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.districts .district-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--ink-line);
+}
+
+.districts .district-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.districts .district-era {
+  margin: 2px 0 6px;
+}
+
+.districts .district-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.districts .district-col {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.districts .district-col h5 {
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.districts .district-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.districts .district-option {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+}
+
+.districts .district-option.active {
+  border-color: var(--ochre);
+  background: color-mix(in srgb, var(--ochre) 18%, transparent);
+  font-weight: 700;
+}
+
+.districts .district-era-tag {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.districts .district-line {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.districts .district-restyle {
+  margin-top: 6px;
+}
+
+.districts .district-remove {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
+.districts .districts-empty p {
+  margin: 0 0 8px;
+}
+
+.districts .districts-foot {
+  margin: 10px 0 0;
+}
+
+.districts .district-generated {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  text-decoration: underline;
+}

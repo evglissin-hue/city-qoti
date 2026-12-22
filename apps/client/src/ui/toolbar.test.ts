@@ -45,6 +45,7 @@ function withTools(session: Session, toasts: string[] = []): Session {
       prompt: () => Promise.resolve(null),
       select: (s) => (session.ui.selection.value = s),
       lens: () => session.ui.lens.value,
+      districtBrush: session.ui.districtBrush,
     },
   };
   tools = new ToolManager(ctx, render, document.createElement('canvas'), {
@@ -427,6 +428,92 @@ describe('the decor shelf (P5H)', () => {
   });
 });
 
+describe('the district brush on the bar', () => {
+  const town = () => {
+    const session = withTools(mockSession().session);
+    session.mirror.town.value = { ...session.mirror.town.value!, rank: 'town' };
+    session.ui.lens.value = 'ledger';
+    return session;
+  };
+  const row = (id: number, name: string) => ({
+    id,
+    name,
+    drawnBy: 0 as const,
+    policy: null,
+    style: null,
+    era: 'old' as const,
+    tiles: 4,
+  });
+
+  it('waits for Town rank in a standard valley, then is the sixth button of the Ledger', async () => {
+    const early = withTools(mockSession().session);
+    early.ui.lens.value = 'ledger';
+    view = await mount(h(Toolbar, { session: early }));
+    expect(ids(view.root, 'tool-')).not.toContain('district');
+    view.unmount();
+    view = await mount(h(Toolbar, { session: town() }));
+    expect(ids(view.root, 'tool-')).toEqual([
+      'group-roads',
+      'district',
+      'building',
+      'group-land',
+      'move',
+      'erase',
+    ]);
+  });
+
+  it('shows a chip a district, a new district, the eraser and, for the one in hand, Rename', async () => {
+    const session = town();
+    session.mirror.districts.value = [row(1, 'Market Quarter'), row(2, 'The Cut')];
+    view = await mount(h(Toolbar, { session }));
+    expect(view.find('district-shelf')).toBeNull();
+    await view.click('tool-district');
+    expect(session.tools!.active.value).toBe('district');
+    expect(ids(view.get('district-shelf'), 'district-')).toEqual(['chip-1', 'chip-2', 'new', 'erase']);
+    await view.click('district-chip-2');
+    expect(session.ui.districtBrush.value).toBe(2);
+    expect(ids(view.get('district-shelf'), 'district-')).toEqual([
+      'chip-1',
+      'chip-2',
+      'new',
+      'erase',
+      'rename',
+    ]);
+    await view.click('district-erase');
+    expect(session.ui.districtBrush.value).toBe('erase');
+    expect(view.find('district-rename')).toBeNull();
+    await view.click('tool-district');
+    expect(view.find('district-shelf')).toBeNull();
+  });
+
+  it('turns New district off with the most districts drawn, and says why', async () => {
+    const session = town();
+    const max = content.districts.max;
+    session.mirror.districts.value = Array.from({ length: max }, (_, i) => row(i + 1, `District ${i + 1}`));
+    view = await mount(h(Toolbar, { session }));
+    await view.click('tool-district');
+    const button = view.get('district-new') as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.title).toContain(String(max));
+  });
+
+  it('Rename asks for a name with the current one as the placeholder, and sends it', async () => {
+    const session = town();
+    session.mirror.districts.value = [row(1, 'Market Quarter')];
+    session.ui.districtBrush.value = 1;
+    const sent: unknown[] = [];
+    (session as { submit: unknown }).submit = (cmd: unknown) => sent.push(cmd);
+    view = await mount(h(Toolbar, { session }));
+    await view.click('tool-district');
+    await view.click('district-rename');
+    const dialog = session.ui.dialog.value;
+    expect(dialog).toMatchObject({ kind: 'prompt', placeholder: 'Market Quarter' });
+    if (dialog?.kind === 'prompt') dialog.resolve('The Cut');
+    await settle();
+    expect(sent).toEqual([{ t: 'district.rename', id: 1, name: 'The Cut' }]);
+  });
+});
+
 describe('everything stays in reach (P3B)', () => {
   // Tools that wait for something in the world (a grain farm, a chosen layout) are shown here as
   // if it were there; the ones that never have a button open from somewhere else, named below.
@@ -448,7 +535,8 @@ describe('everything stays in reach (P3B)', () => {
   it('every tool is a button or one click away on its group shelf, in its lens', async () => {
     const session = withTools(mockSession().session);
     const all = session.tools!.tools;
-    for (const t of all) if (t.id === 'field' || t.id === 'layout') t.hidden = () => false;
+    for (const t of all)
+      if (t.id === 'field' || t.id === 'layout' || t.id === 'district') t.hidden = () => false;
     view = await mount(h(Toolbar, { session }));
     const reached = new Set<string>();
     for (const lens of ['hearth', 'ledger'] as const) {
@@ -485,6 +573,8 @@ describe('everything stays in reach (P3B)', () => {
     const { session } = mockSession();
     withTools(session);
     session.mirror.town.value = { ...session.mirror.town.value!, rank: 'village' };
+    // Smoke waits for the Age of Steam (the era-gated overlays), so the town is in it.
+    session.mirror.era.value = { era: 'steam', since: 0, opens: { hearth: [], ledger: [] } };
     view = await mount(h(Toolbar, { session }));
     const { overlays } = await import('./lenses');
     const { panels, booksFor } = await import('./panels');

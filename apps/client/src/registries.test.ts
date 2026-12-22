@@ -38,11 +38,12 @@ describe('registries', () => {
     expect(registries.panels).not.toContain('deals');
   });
 
-  it('ships the I0 to I3 tools', () => {
+  it('ships the I0 to I4 tools', () => {
     expect(registries.tools).toEqual([
       'building',
       'customize',
       'decor',
+      'district',
       'erase',
       'evening',
       'fence',

@@ -156,6 +156,8 @@ export interface MirrorChange {
   watched?: boolean;
   /** The bank's shelter arrived in this update. */
   shelter?: boolean;
+  /** The districts' rows arrived in this update (the district wash follows their tiles). */
+  districts?: boolean;
   /** The evening edition, when evening.closed arrived in this update (21:00). */
   evening: EveningView | null;
 }
@@ -635,6 +637,7 @@ export class Mirror implements MapReader {
           break;
         case 'districts.updated':
           this.districts.value = e.d;
+          change.districts = true;
           break;
         case 'agreements.updated':
           this.agreements.value = e.a;

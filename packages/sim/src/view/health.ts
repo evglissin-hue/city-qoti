@@ -59,12 +59,14 @@ import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
 import { available } from '../systems/logistics/tasks';
 import { yieldPermille } from '../systems/production/modifiers';
 import { allowedWork } from '../systems/production/status';
+import { STEAM_MILL } from '../systems/steam/api';
 import { stepAsk } from '../systems/stories/predicates';
 import { supplyGapClosable } from '../systems/supplies/api';
 import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
+import { TownWatch } from './healthTown';
 import { lotGrows } from '../systems/districts/api';
 
 export type HealthKind =
@@ -198,7 +200,24 @@ export type HealthKind =
    * door (`nearestOutletWithFood`): the town has the food and the household does not eat it (a purse
    * too thin for the shelf's prices, a trip that never comes). Names the households and the shelf.
    */
-  | 'meals-missed';
+  | 'meals-missed'
+  /**
+   * A goal of the Charter on the board that no town of this rank can ever meet: more flavors, patterns,
+   * pages or masters than content can give, a Watch with no Watch House, a tier not open. Once per goal.
+   */
+  | 'goal-unmeetable'
+  /** A trade contract offered or taken on whose goods the town neither holds nor makes any more, for a whole day. */
+  | 'contract-unmeetable'
+  /** A steam mill resting a whole day for coal while the pass is open, the carrier may buy it and the treasury can pay. */
+  | 'engine-cold'
+  /** A district policy with nothing in its district to act on, for a whole day. */
+  | 'policy-idle'
+  /** A restyle waiting days on a material the town does not hold or make and the carrier may not bring. */
+  | 'restyle-starved'
+  /** A guest of the inn with no room, or two evenings running with no place in reach to go to. */
+  | 'guest-stranded'
+  /** A Town pattern hinted at that nothing can find, or that unlocks a piece content does not have. Once per pattern. */
+  | 'pattern-unproducible';
 
 export interface HealthIssue {
   kind: HealthKind;
@@ -413,6 +432,8 @@ export function handsSpiral(state: WorldState): string | null {
  * returns the issues that hold now, judged against what it saw on earlier calls.
  */
 export class HealthWatch {
+  /** The Town's own checks (healthTown.ts). */
+  private readonly town = new TownWatch();
   /** Site id → [workDone seen, tick it was first seen at that value]. */
   private readonly progress = new Map<number, [number, number]>();
   /** The last look at which some builder was at work on a site (the queue was moving). */
@@ -595,6 +616,7 @@ export class HealthWatch {
     this.checkWorksInVain(state, out);
     this.checkPlayability(state, out);
     this.checkEvenings(state, out);
+    this.town.check(state, out);
     return out;
   }
 
@@ -671,6 +693,8 @@ export class HealthWatch {
     for (const b of state.buildings) {
       const rt = b.rt;
       if (b.stage !== 'built' || !rt || rt.workers.length === 0) continue;
+      // An engine house has its own check (engine-cold), hands or none.
+      if (b.def === STEAM_MILL) continue;
       const method = methodOf(b);
       if (!method || method.inputs.length === 0) continue;
       const short = method.inputs.filter(([g, q]) => (rt.input[content.goodIndex.get(g) ?? -1] ?? 0) < q);

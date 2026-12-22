@@ -1,39 +1,99 @@
-// Playtest item 13: the Village chapter. When the First Winter trial of the Village Charter has
-// passed, each seat sees a card once with the story so far, what is still open and the way to a new
-// valley. This file is the pure part: when the chapter is done, whether a seat has seen it, and the
-// numbers on the card, all from what the mirror already has.
+// The chapters of a valley's story (playtest item 13, then the Town's). When a Charter's trial is
+// weathered and the County seals it, a chapter closes: each seat sees a card once with the story so
+// far, what is still open and the way on (the Town Charter after the Village's, the next age after
+// the Town's). This file is the pure part: which chapters are done, whether a seat has seen one, and
+// the numbers on the card, all from what the mirror already has.
 import { content } from '@qoti/content';
 import { calendar, SEASON_NAMES, type RankId } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { RANK_WORD } from './village';
 
-/** The Charter whose first winter closes the chapter. */
+/** The Charter whose first winter closes the first chapter. */
 export const CHAPTER_CHARTER = 'village';
 
-/** The Village chapter is complete: standard valley, and its First Winter has been weathered. */
-export function chapterDone(m: Mirror): boolean {
+/** A chapter: the Charter whose seal closes it, and the words of its card. */
+export interface ChapterDef {
+  charter: string;
+  /** "The Village chapter". */
+  name: string;
+  /** The card's headline. */
+  headline: (town: string) => string;
+  /** The first sentence of the card's lede (the second says whose work it was). */
+  lede: string;
+}
+
+/** In order: a chapter closes when its Charter is sealed, and the next opens the same morning. */
+export const CHAPTERS: readonly ChapterDef[] = [
+  {
+    charter: CHAPTER_CHARTER,
+    name: 'The Village chapter',
+    headline: (town) => `${town} stood its first winter`,
+    lede: 'The County has counted the chimneys and sealed the Charter.',
+  },
+  {
+    charter: 'town',
+    name: 'The Town chapter',
+    headline: (town) => `${town} saw the gang off`,
+    lede: 'The County has come out from behind its hedge and sealed the Charter.',
+  },
+];
+
+/** "The Town chapter" for a Charter id (the Village's for one that closes no chapter). */
+export function chapterName(charter: string): string {
+  return (CHAPTERS.find((c) => c.charter === charter) ?? CHAPTERS[0]!).name;
+}
+
+/**
+ * The Charters sealed so far, in order (`CharterView.sealed`). The one trial slot moves on to the
+ * next Charter's trial after its claim, so a chapter is never read off the trial alone; a valley
+ * whose view carries no list yet still counts the trial it has passed.
+ */
+export function sealedCharters(m: Pick<Mirror, 'charter' | 'trial'>): string[] {
+  const sealed = [...(m.charter.value?.sealed ?? [])];
   const t = m.trial.value;
-  return (
-    m.settings.value.mode === 'standard' && !!t && t.status === 'passed' && t.charter === CHAPTER_CHARTER
-  );
+  if (t && t.status === 'passed' && !sealed.includes(t.charter)) sealed.push(t.charter);
+  return sealed;
 }
 
-/** Where a seat's "I have seen the chapter" lives, per valley and seat. */
-export function chapterKey(valleyId: string, seat: number): string {
-  return `qoti.chapter.v1.${valleyId}.${seat}`;
+/** A chapter is complete: a standard valley, and the Charter that closes it is sealed. */
+export function chapterDone(m: Mirror, charter: string = CHAPTER_CHARTER): boolean {
+  return m.settings.value.mode === 'standard' && sealedCharters(m).includes(charter);
 }
 
-export function chapterSeen(valleyId: string, seat: number): boolean {
+/** The chapters that have closed, in order (their Charters' ids). */
+export function chaptersDone(m: Mirror): string[] {
+  if (m.settings.value.mode !== 'standard') return [];
+  const sealed = sealedCharters(m);
+  return CHAPTERS.filter((c) => sealed.includes(c.charter)).map((c) => c.charter);
+}
+
+/** The latest chapter a seat has not seen yet, or null (the older ones are read from the board). */
+export function chapterUnseen(m: Mirror, valleyId: string, seat: number): string | null {
+  const done = chaptersDone(m);
+  for (let i = done.length - 1; i >= 0; i--) {
+    if (!chapterSeen(valleyId, seat, done[i]!)) return done[i]!;
+  }
+  return null;
+}
+
+/** Where a seat's "I have seen the chapter" lives, per valley, seat and chapter. */
+export function chapterKey(valleyId: string, seat: number, charter: string = CHAPTER_CHARTER): string {
+  const base = `qoti.chapter.v1.${valleyId}.${seat}`;
+  // The Village's key is the one valleys already hold, so nobody sees that card a second time.
+  return charter === CHAPTER_CHARTER ? base : `${base}.${charter}`;
+}
+
+export function chapterSeen(valleyId: string, seat: number, charter: string = CHAPTER_CHARTER): boolean {
   try {
-    return localStorage.getItem(chapterKey(valleyId, seat)) === '1';
+    return localStorage.getItem(chapterKey(valleyId, seat, charter)) === '1';
   } catch {
     return false;
   }
 }
 
-export function markChapterSeen(valleyId: string, seat: number): void {
+export function markChapterSeen(valleyId: string, seat: number, charter: string = CHAPTER_CHARTER): void {
   try {
-    localStorage.setItem(chapterKey(valleyId, seat), '1');
+    localStorage.setItem(chapterKey(valleyId, seat, charter), '1');
   } catch {
     // Storage blocked: the card may come back next visit, which is harmless.
   }
@@ -144,4 +204,9 @@ export function chapterOpen(m: Mirror): ChapterOpen {
 
 export function rankWord(rank: RankId): string {
   return RANK_WORD[rank];
+}
+
+/** A valley that moves online keeps what this seat has read of its chapters (the id is new, the valley is not). */
+export function carryChaptersSeen(from: string, to: string, seat: number, toSeat: number = seat): void {
+  for (const c of CHAPTERS) if (chapterSeen(from, seat, c.charter)) markChapterSeen(to, toSeat, c.charter);
 }

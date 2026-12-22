@@ -15,6 +15,7 @@ function fakeSession() {
     rankUp: signal<unknown>(null),
     almanac: signal<unknown>(null),
     edition: signal<unknown>(null),
+    eraCard: signal<unknown>(null),
     storyLetter: signal<unknown>(null),
     whatsNew: signal<unknown>(null),
     quiet: signal<ReadonlyMap<string, unknown>>(new Map()),

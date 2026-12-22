@@ -41,6 +41,11 @@ export interface AutoplayOptions {
   /** Found the valley with this lean (TUNE_LEAN for `npm run tune`); absent, no lean. */
   lean?: ValleySettings['lean'];
   /**
+   * Play on from this valley (a deserialized save) instead of founding one: `days` more days, the day
+   * lines carrying on its count. The advisors read back what they would remember (`Advisor.resume`).
+   */
+  from?: WorldState;
+  /**
    * Play as a newcomer pair, not the tuned player (`newcomer.ts`): workplaces before homes,
    * zoning late and in lumps, no places for the first evenings, several sites at once, no labor sums.
    */
@@ -57,6 +62,10 @@ export interface Visit {
 }
 
 export interface Advisor {
+  /** A run that starts from a save, before its first visit: read back from the town what a founding run remembers. */
+  resume?(): void;
+  /** Runs within the hour a raid begins, for what the pair drops in to do that night. */
+  raidStarted?(): void;
   /** The first morning at Village rank, before that morning's visit. */
   rankUp?(): void;
   /** One visit: read the town, propose wants, pull levers. */

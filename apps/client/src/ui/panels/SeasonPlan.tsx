@@ -5,6 +5,7 @@ import { content } from '@qoti/content';
 import {
   WINTER_RESERVE_MAX,
   type DealOffer,
+  type DistrictView,
   type RankId,
   type SeasonPlan,
   type SeasonPlanInput,
@@ -31,14 +32,26 @@ export function dealWords(o: DealOffer): string {
 }
 
 /** The zones the builders may be sent to first, in demand order; Shops from Village rank. */
-export function buildFirstChoices(rank: RankId | undefined): { id: string | null; word: string }[] {
+export function buildFirstChoices(
+  rank: RankId | undefined,
+  districts: readonly Pick<DistrictView, 'id' | 'name'>[] = [],
+): { id: string | null; word: string }[] {
   return [
     { id: 'homes-low', word: 'Homes' },
     ...(rankAtLeast(rank, 'village') ? [{ id: 'shops', word: 'Shops' }] : []),
     { id: 'crafts', word: 'Workshops' },
     { id: 'farms', word: 'Farmland' },
+    ...districts.map((d) => ({ id: `district:${d.id}`, word: d.name })),
     { id: null, word: 'Anywhere' },
   ];
+}
+
+/** The choice a plan names, or null (Anywhere) when it names a district that is gone. */
+export function buildFirstNow(
+  buildFirst: string | null,
+  choices: readonly { id: string | null }[],
+): string | null {
+  return choices.some((c) => c.id === buildFirst) ? buildFirst : null;
 }
 
 export function clampDays(n: number): number {
@@ -91,7 +104,8 @@ export function SeasonPlanQuestions({ session, winter }: { session: Session; win
   const plan: SeasonPlan = b.plan;
   const send = (p: SeasonPlanInput) => session.submit({ t: 'season.setPlan', plan: p });
   const apart = plan.food !== null || plan.fuel !== null;
-  const choices = buildFirstChoices(m.town.value?.rank);
+  const choices = buildFirstChoices(m.town.value?.rank, m.districts.value);
+  const first = buildFirstNow(plan.buildFirst, choices);
   return (
     <section class="almanac-plan" data-testid="card-plan-questions">
       <h4>The Ledger's questions</h4>
@@ -171,11 +185,11 @@ export function SeasonPlanQuestions({ session, winter }: { session: Session; win
         <div class="plan-choices" role="radiogroup" aria-label="Where the builders go first">
           {choices.map((c) => (
             <button
-              key={c.word}
+              key={c.id ?? 'anywhere'}
               type="button"
               role="radio"
-              aria-checked={plan.buildFirst === c.id}
-              class={`plan-choice ${plan.buildFirst === c.id ? 'active' : ''}`}
+              aria-checked={first === c.id}
+              class={`plan-choice ${first === c.id ? 'active' : ''}`}
               data-testid={`plan-first-${c.id ?? 'anywhere'}`}
               onClick={() => send({ buildFirst: c.id })}
             >

@@ -9,7 +9,7 @@ describe('the year view', () => {
   it('prints clear weather and a dash for every I3 column a new valley has nothing in', () => {
     const w = startingTown('willow').world;
     expect(yearRow(w, 1)).toBe(
-      '  1   1 Spring 1  clear       -     - -          -          -      -         -   -       -    -    -   -   -   -   -   -   -',
+      '  1   1 Spring 1  clear       -     - -          -          -      -         -   -       -    -    -   -   -   -   -   -   -   old   -   -   -   -',
     );
   });
 
@@ -48,7 +48,7 @@ describe('the year view', () => {
     };
     w.threats.history.push({ tick: 0, band: 'small', side: 'e', stolen: 0, captured: 1, repelled: true });
     expect(yearRow(w, 9)).toBe(
-      '  9   1 Spring 1  snow*       1     4 medium     held       -      -         -   -       -    -    -   -   -   -   -   -   -',
+      '  9   1 Spring 1  snow*       1     4 medium     held       -      -         -   -       -    -    -   -   -   -   -   -   -   old   -   -   -   -',
     );
   });
 
@@ -67,7 +67,7 @@ describe('the year view', () => {
     };
     w.gaps.open.push({ id: 1, kind: 'noTreats', subject: 'x', tile: 0, openedDay: 11, n: 4 } as never);
     expect(yearRow(w, 12)).toBe(
-      ' 12   1 Spring 1  clear       -     - -          -          -      -        75  65      80    1    -   -   -   -   -   -   -',
+      ' 12   1 Spring 1  clear       -     - -          -          -      -        75  65      80    1    -   -   -   -   -   -   -   old   -   -   -   -',
     );
   });
 
@@ -115,6 +115,6 @@ describe('the year view', () => {
     w.gaps.open.push({ id: 2, kind: fourth, subject: 'x', tile: 0, openedDay: 4, n: 1 } as never);
     expect(lanternStats(w)).toEqual({ standing: 4, lit: 3 });
     expect(r3Gaps(w)).toEqual({ open: 1, closed: 0 });
-    expect(yearRow(w, 5).slice(-27)).toBe('   75   2   3   1   2   1   1'.slice(-27));
+    expect(yearRow(w, 5).slice(-49)).toBe(' 75   2   3   1   2   1   1   old   -   -   -   -');
   });
 });

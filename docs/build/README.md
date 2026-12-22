@@ -124,8 +124,8 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | I4D Trade contracts and Port Amberly | I4 wave one | parallel (Opus) | `cycle-i4d-trade-contracts-port.md` | I4.0 | merged into the hub 2026-12-21 ([evglissin-hue/city-qoti#90](https://github.com/evglissin-hue/city-qoti/pull/90)) |
 | I4E The Town's evenings | I4 wave one | parallel (Fable) | `cycle-i4e-town-evenings.md` | I4.0 | merged into the hub 2026-12-21 ([evglissin-hue/city-qoti#95](https://github.com/evglissin-hue/city-qoti/pull/95)) |
 | I4F The seven pages and the feats | I4 wave one | parallel (Opus) | `cycle-i4f-patterns-feats.md` | I4.0 | merged into the hub 2026-12-22 ([evglissin-hue/city-qoti#96](https://github.com/evglissin-hue/city-qoti/pull/96)); Rooftop Garden moved to the Bright Age, Old Town is I4C's |
-| I4G The Town's interface | I4 wave one | parallel (Fable) | `cycle-i4g-interface.md` | I4.0 | building since 2026-12-21 on `cycle/i4g-interface` |
-| I4H The bench | I4 wave one | parallel (Opus) | `cycle-i4h-bench.md` | I4.0 | building since 2026-12-21 on `cycle/i4h-bench` |
+| I4G The Town's interface | I4 wave one | parallel (Fable) | `cycle-i4g-interface.md` | I4.0 | merged into the hub 2026-12-22 ([evglissin-hue/city-qoti#97](https://github.com/evglissin-hue/city-qoti/pull/97)) |
+| I4H The bench | I4 wave one | parallel (Opus) | `cycle-i4h-bench.md` | I4.0 | merged into the hub 2026-12-22 ([evglissin-hue/city-qoti#98](https://github.com/evglissin-hue/city-qoti/pull/98)); the autoplayer's Town play tuned further by I4X |
 | V5A The Steam kit on buildings | I4 wave one (V5) | parallel (Fable) | `cycle-v5a-steam-buildings.md` | I4.0 | building since 2026-12-21 on `cycle/v5a-steam-buildings` |
 | V5B The era's light, smoke, pieces, clothes and moment | I4 wave one (V5) | parallel (Fable) | `cycle-v5b-steam-light.md` | I4.0 | building since 2026-12-21 on `cycle/v5b-steam-light` |
 | I4X I4 wave one integration and tuning | I4 wave one | integration (the I4 master) | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | brief final (2026-12-20); on `cycle/i4x-integration` |

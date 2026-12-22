@@ -13,9 +13,16 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - Neighbors offer a Town contracts the cart fills first, and Port Amberly sells coal, tea and glass and pays best for the town's finest (I4D).
 - A Town's evenings: a library, a theater with show nights, an inn whose guests walk the round, a post office, and Captain Wendell Rook come ashore (I4E).
 - Seven Pattern Book pages for a Town, from Arcade Street to Old Tree Sanctuary, and its feats (I4F).
+- The Town has an interface: the Town Charter and its trial on the board, a title card when the Age of Steam begins, a district brush and a Districts book, neighbors' contracts on the trade page, a smoke overlay, and words in the inspector for every new building (I4G).
+- The bench's autoplayer can play a Town, from preparing its trial to its engines, quarters and pages, and measures one: claim day, money by flow, and seven new dead-end checks (I4H).
+- The Steam kit: works in red brick under their stacks, terraces and a crescent, and the inn, the library, the theater, the post office, the clinic and the Lighthouse each drawn for themselves; what grows in the new age, or is restyled, wears it (V5A).
+- The Age of Steam on screen: gas lamps, smoke that drifts with the day's wind, waistcoats, bonnets and boaters, iron benches and railings, deck chairs and a rowing boat for the river, and fireworks on the evening it begins (V5B).
 - A Forester's Lodge in a grown town fells its woods again: it counted eight tiles where its reach had grown to twelve, and planted for ever (I4X).
 - From the Village's seal, what a building costs is paid to the folk who put it up (I4X).
 - A line of the Town Charter once met stays met, and a contract asks for no more than half of what the town can spare (I4X).
+- A steam mill keeps its two stokers, and its coal is carried before the shops' shelves are filled (I4X).
+- An Arcade Street, an Old Town or a Quiet Lane leaves the taverns and halls along it their own evenings (I4X).
+- A building's card says what it does at its own level, not its first (I4X).
 - Valleys from before open as they were, at save version 14 (I4.0).
 
 ## 2026-12-21: P13 A broad quality pass

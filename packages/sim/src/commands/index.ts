@@ -44,6 +44,7 @@ import * as zone from './zone';
 export const commandHandlers: readonly AnyHandler[] = [
   agreement.accept,
   agreement.decline,
+  agreement.reopen,
   bandit.decide,
   customize.customize,
   move.moveBuilding,

@@ -71,6 +71,9 @@ export function closeCard(ui: UiState, panel: string): void {
     case 'edition':
       ui.edition.value = null;
       break;
+    case 'era':
+      ui.eraCard.value = null;
+      break;
     case 'festival-result':
       ui.festivalCard.value = null;
       break;

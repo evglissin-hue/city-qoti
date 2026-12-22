@@ -1,7 +1,10 @@
-import { calendar, SEASON_NAMES, TICKS_PER_DAY, type ChronicleEntryView } from '@qoti/sim';
+import { calendar, SEASON_NAMES, TICKS_PER_DAY, type ChronicleEntryView, type EraView } from '@qoti/sim';
+import { Fragment } from 'preact';
 import type { Session } from '../../app/session';
 import { chroniclePictures } from '../chroniclePictures';
+import { eraChapter, pastOldAge } from '../era';
 import { formatDate } from '../format';
+import { dayOfTick } from '../storybook';
 import { Empty, Frame } from './parts';
 
 const KIND_MARK: Record<string, string> = {
@@ -27,7 +30,27 @@ const KIND_MARK: Record<string, string> = {
   'species-sighted': 'Nature notes',
   'first-winter': 'Winter',
   'settings-threat': 'Notices',
+  'era-began': 'A new age',
 };
+
+/**
+ * The entry a new era's chapter opens at (docs/spec/18-eras.md: the Chronicle opens a chapter page):
+ * the Chronicle's own line for the day the era began, else the first entry written on or after that
+ * day, else none (the era is too new to have news, or the valley is still in the Old Age).
+ */
+export function eraTitleEntry(
+  entries: readonly ChronicleEntryView[],
+  era: EraView | null | undefined,
+): number | null {
+  if (!pastOldAge(era)) return null;
+  let first: ChronicleEntryView | null = null;
+  for (const e of entries) {
+    if (dayOfTick(e.tick) < era.since) continue;
+    if (e.kind === 'era-began') return e.id;
+    if (!first || e.tick < first.tick || (e.tick === first.tick && e.id < first.id)) first = e;
+  }
+  return first ? first.id : null;
+}
 
 /** Groups entries by in-game day, newest day first, entries in order within a day. */
 export function chronicleDays(
@@ -59,6 +82,8 @@ export function ChroniclePanel({ session }: { session: Session }) {
     days.flatMap((d) => d.entries),
     session.ui.snapshots.value,
   );
+  const era = m.era.value;
+  const titleAt = eraTitleEntry(entries, era);
   const close = () => (session.ui.panel.value = null);
   return (
     <Frame id="chronicle" class="book-panel chronicle" onClose={close} title={<Masthead town={town} />}>
@@ -76,24 +101,36 @@ export function ChroniclePanel({ session }: { session: Session }) {
             <section key={day} class={`gazette-day ${i === 0 ? 'lead' : ''}`}>
               <h4 class="gazette-day-head">{dayLine(list[0]!.tick)}</h4>
               {list.map((e) => (
-                <article
-                  key={e.id}
-                  class={`gazette-entry kind-${e.kind} ${pictures.has(e.id) ? 'with-picture' : ''}`}
-                >
-                  {KIND_MARK[e.kind] && <span class="gazette-kind">{KIND_MARK[e.kind]}</span>}
-                  {pictures.has(e.id) && (
-                    <figure class="gazette-picture" data-testid={`chronicle-picture-${e.id}`}>
-                      <img src={pictures.get(e.id)} alt="" loading="lazy" />
-                    </figure>
-                  )}
-                  <p>{e.text}</p>
-                </article>
+                <Fragment key={e.id}>
+                  {e.id === titleAt && era && <ChapterTitle era={era.era} />}
+                  <article class={`gazette-entry kind-${e.kind} ${pictures.has(e.id) ? 'with-picture' : ''}`}>
+                    {KIND_MARK[e.kind] && <span class="gazette-kind">{KIND_MARK[e.kind]}</span>}
+                    {pictures.has(e.id) && (
+                      <figure class="gazette-picture" data-testid={`chronicle-picture-${e.id}`}>
+                        <img src={pictures.get(e.id)} alt="" loading="lazy" />
+                      </figure>
+                    )}
+                    <p>{e.text}</p>
+                  </article>
+                </Fragment>
               ))}
             </section>
           ))}
         </div>
       )}
     </Frame>
+  );
+}
+
+/** A chapter's title page in the gazette: where the Old Age's news ends and the new age's begins. */
+function ChapterTitle({ era }: { era: string }) {
+  return (
+    <div class="gazette-chapter" data-testid="chronicle-chapter" data-era={era}>
+      <span class="gazette-chapter-rule" aria-hidden="true" />
+      <p class="kicker">A new chapter</p>
+      <h3>{eraChapter(era)}</h3>
+      <span class="gazette-chapter-rule" aria-hidden="true" />
+    </div>
   );
 }
 

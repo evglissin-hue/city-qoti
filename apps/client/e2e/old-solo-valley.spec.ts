@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-
-const SHOTS = '/tmp/claude-0/-home-user-city-qoti/b1f93f80-85dc-5dd0-b969-6d447cec667f/scratchpad/shots';
+import { SHOTS_DIR } from './helpers';
 
 // A valley founded under the old rules is listed grayed, with Save its file and Remove.
 test('an old solo valley is listed grayed and its file can be saved', async ({ page }) => {
@@ -48,7 +47,7 @@ test('an old solo valley is listed grayed and its file can be saved', async ({ p
   await expect(row).toBeVisible();
   await expect(row).toContainText('Founded under the old rules. It cannot be opened in this version.');
   await expect(page.getByTestId('continue-oldone')).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}/title-old.png` });
+  await page.screenshot({ path: `${SHOTS_DIR}/title-old.png` });
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -59,7 +58,7 @@ test('an old solo valley is listed grayed and its file can be saved', async ({ p
   expect(saved.toString('base64')).toBe(bytesB64);
 
   await page.getByTestId('old-remove-oldone').click();
-  await page.screenshot({ path: `${SHOTS}/title-old-remove.png` });
+  await page.screenshot({ path: `${SHOTS_DIR}/title-old-remove.png` });
   await page.getByTestId('forget-yes-oldone').click();
   await expect(page.getByTestId('old-oldone')).toHaveCount(0);
 });

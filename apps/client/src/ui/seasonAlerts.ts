@@ -16,12 +16,16 @@ import {
   today,
   whenWord,
 } from './seasons';
+import { offerFeedLine, resultFeedLine } from './panels/contractWords';
 import { losingLine, offerAlertText, sparedLine, underWayLine, whoLine } from './turnOutWords';
 
 /** Festival prep: nag from this many days out, if nothing is planned. */
 const FESTIVAL_PREP_DAYS = 3;
 /** A commission is due soon within this many days. */
 const COMMISSION_DUE_DAYS = 2;
+
+/** A contract's result stays in the Ledger's feed this many days past its deadline. */
+const CONTRACT_NEWS_DAYS = 2;
 
 function both(a: Omit<Alert, 'lens'>, hearth?: Partial<Alert>): Alert[] {
   return [
@@ -182,6 +186,30 @@ export function seasonAlerts(m: Mirror): Alert[] {
         icon: 'trade',
         text: `${c.name} is due ${whenWord(today(c.deadlineTick) - day)}, ${c.progress}% done.`,
         action: { kind: 'panel', panel: 'balances' },
+      });
+    }
+  }
+
+  // Trade contracts: an offer waits on the trade page; a result stays news for a couple of days (the
+  // sim's letter shows in the Hearth's feed for one day; this is the Ledger's, which can be dismissed).
+  for (const a of m.agreements.value) {
+    if (a.status === 'offered') {
+      out.push({
+        key: `contract-${a.id}`,
+        lens: 'ledger',
+        tone: 'news',
+        icon: 'trade',
+        text: offerFeedLine(a),
+        action: { kind: 'panel', panel: 'balances', page: 'trade' },
+      });
+    } else if ((a.status === 'kept' || a.status === 'short') && day - a.deadline <= CONTRACT_NEWS_DAYS) {
+      out.push({
+        key: `contract-${a.status}-${a.id}`,
+        lens: 'ledger',
+        tone: a.status === 'kept' ? 'quiet' : 'warn',
+        icon: 'trade',
+        text: resultFeedLine(a),
+        action: { kind: 'panel', panel: 'balances', page: 'trade' },
       });
     }
   }

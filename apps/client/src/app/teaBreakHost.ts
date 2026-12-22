@@ -103,6 +103,7 @@ export class TeaBreakHost {
       ['helpOpen', ui.helpOpen.value],
       ['asking', ui.asking.value],
       ['rankUp', ui.rankUp.value !== null],
+      ['eraCard', ui.eraCard.value !== null],
       ['customize', ui.customize.value !== null],
       ['sketch', ui.sketch.value !== null],
       ['festivalDraft', ui.festivalDraft.value !== null],
