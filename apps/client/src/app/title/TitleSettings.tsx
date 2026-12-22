@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copy } from '../../ui/copy';
-import { SoundSettings } from '../../ui/SettingsPanel';
+import { InkSetting, SoundSettings } from '../../ui/SettingsPanel';
 import { clampScale, loadSettings, saveSettings, type UiSettings } from '../../ui/settings';
 import { isQuality, type Quality } from '../../render/quality';
 import { initialQuality } from '../quality';
@@ -62,6 +62,13 @@ export function TitleSettings({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </fieldset>
+        <InkSetting
+          value={s.inkLines}
+          onPick={(inkLines) => {
+            update({ ...s, inkLines });
+            backdrop.current?.setPen(inkLines);
+          }}
+        />
         <label class="scale">
           {copy.settings.uiScale} <strong>{Math.round(s.uiScale * 100)}%</strong>
           <input

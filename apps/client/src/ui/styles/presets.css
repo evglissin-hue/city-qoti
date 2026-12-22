@@ -4,6 +4,11 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* The ink has three strengths, which sit in a row. */
+.settings fieldset.quality.ink {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .settings fieldset button.active,
 .settings fieldset button.active:hover:not(:disabled) {
   background: var(--enamel);

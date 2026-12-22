@@ -317,6 +317,7 @@ export class Session {
   private mount(): void {
     if (!this.container) return;
     const renderer = new Renderer(this.container, this.mirror, initialQuality());
+    renderer.setPen(loadSettings().inkLines);
     this.renderer = renderer;
     // Frame times from ordinary play go to the builders (Settings turns it off). A browser run
     // by a test harness (`?frames` keeps it on, for the e2e that checks it) sends none.

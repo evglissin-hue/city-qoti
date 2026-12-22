@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Session } from '../app/session';
 import { copy } from './copy';
-import { clampScale, loadSettings, saveSettings, type UiSettings } from './settings';
+import { clampScale, INK_STRENGTHS, loadSettings, saveSettings, type UiSettings } from './settings';
 import { clampVolume, type AudioSettings } from '../audio/settings';
 import { audioSettings, setAudioSettings } from '../audio/store';
 import { GuideSetting } from './panels/Guide';
@@ -27,7 +27,29 @@ function saveQuality(q: Quality): void {
   }
 }
 
-/** Settings card: quality preset, interface size, calm motion and sound. */
+/** How strongly the picture is inked: paint only, a light hand, or as drawn. */
+export function InkSetting({ value, onPick }: { value: number; onPick: (v: number) => void }) {
+  const names = [copy.settings.inkNone, copy.settings.inkLight, copy.settings.inkFull];
+  return (
+    <fieldset class="quality ink">
+      <legend>{copy.settings.ink}</legend>
+      {INK_STRENGTHS.map((k, i) => (
+        <button
+          key={k}
+          type="button"
+          class={value === k ? 'active' : ''}
+          aria-pressed={value === k}
+          data-testid={`ink-${i}`}
+          onClick={() => onPick(k)}
+        >
+          {names[i]}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Settings card: quality preset, ink, interface size, calm motion and sound. */
 export function SettingsPanel({ session }: { session: Session }) {
   const [s, setS] = useState<UiSettings>(() => loadSettings());
   const [saved, setQuality] = useState<Quality>(() => loadQuality());
@@ -72,6 +94,13 @@ export function SettingsPanel({ session }: { session: Session }) {
             </button>
           ))}
         </fieldset>
+        <InkSetting
+          value={s.inkLines}
+          onPick={(inkLines) => {
+            update({ ...s, inkLines });
+            session.renderer?.setPen(inkLines);
+          }}
+        />
         <label class="scale">
           {copy.settings.uiScale} <strong>{Math.round(s.uiScale * 100)}%</strong>
           <input

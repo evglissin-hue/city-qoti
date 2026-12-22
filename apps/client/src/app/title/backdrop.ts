@@ -10,6 +10,7 @@ import type { CameraView } from '../../input/camera';
 import { isQuality, type Quality } from '../../render/quality';
 import { Renderer, type RenderStats } from '../../render/renderer';
 import { Mirror } from '../../state/mirror';
+import { loadSettings } from '../../ui/settings';
 import { SimHost } from '../../worker/host';
 import { findRecent, listRecent } from '../recent';
 import {
@@ -109,6 +110,7 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
 
   const control: BackdropControl = {
     setQuality: (q) => renderer?.setQuality(q),
+    setPen: (strength) => renderer?.setPen(strength),
     setCalm: (on) => {
       state.calm = on;
     },
@@ -192,6 +194,7 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
     let r: Renderer;
     try {
       r = new Renderer(opts.container, mirror, backdropQuality());
+      r.setPen(loadSettings().inkLines);
     } catch (err) {
       opts.onFail?.(err instanceof Error ? err.message : String(err));
       return false;
