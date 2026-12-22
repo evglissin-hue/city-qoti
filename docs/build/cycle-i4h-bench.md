@@ -143,6 +143,10 @@ Beside the baseline: the worst fair evening is level on willow, birch and the ne
 
 The Town fixture's year hashes the same in Node and in a browser worker (`determinism.spec.ts`).
 
+### The checks
+
+With the tuned hub (`d140740e`) merged: typecheck, lint, build and the fast tier (683 files, 6,540 tests) pass here, and the long tier passes in CI. The e2e smoke set passes 7 of 8 here; the eighth is `coop.spec.ts`, whose 250 ms latency line reads 1,495 ms in this container. Before that merge: the bench, the long tier here, and the Town fixture's year in Node and a browser worker. The audit's Town run fails on one flag, `business-short` on the brickworks, described below; the check stands as it was. Left for the finished hub: the fixture regrown, the lanes, the full audit, the outcomes, and `SPARE_TIMES` in the contracts advisor.
+
 ### What the runs say, for I4X
 
 Every number here, and in the report and lanes tables above, was read before the tuning round these findings led to (Rulings 50 to 57 in the wave notes): it is the before of that round's before and after.
