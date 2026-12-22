@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-23',
+    lines: [
+      'The County sent a painter. She has done the whole valley over in poster color and drawn round it in ink.',
+      'If the ink is too much, Settings has a lighter hand, or none. I have grown fond of it.',
+      'No two houses are quite alike now. Turrets, galleries and roses round the door; I blame ambition.',
+      'The hall has a clock tower under a copper spire, and every trade can be told from across the river by its roof.',
+      'Your signs are enamel and your books are bound in cloth. Everything is where you left it, and every key still works.',
+      'Do look at the duck pond. There are ducklings. I counted twice, for the record.',
+    ],
+  },
+  {
     date: '2026-12-22',
     lines: [
       'A sealed Village now finds a Town Charter on the board. It is longer. Each line is ticked once and stays ticked.',

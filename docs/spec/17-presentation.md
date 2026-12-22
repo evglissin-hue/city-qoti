@@ -173,11 +173,22 @@ Three materials, one hand: **the valley is painted, the painting is inked, the s
 - **Planting** (`kits/blooms.ts`): flowers in drifts of one color, a cushion of leaves under a mass of petal strokes with a few whole blooms on top, and spires standing out of the back. One set of brushes plants the flower bed, the pot, the window box, the garden border, the foot of a home's front wall, the rose arch and the trellis. A drift is a patch of color from across the valley and flowers from the doorstep.
 - **Out in the open** (`layers/nature.ts`): thickets of gorse, hawthorn or wild rose, each thicket one kind, and great stones that nobody has ever moved.
 - Homes may take 5,300 triangles near and 180 far (4,060 and 150 before; an average home is about 3,300 near); a joined row of 24 stays under 80,000 near and 3,000 far.
-LANDMARKS
+- **Trees** (`crown.ts`, `kits/trees.ts`): a crown is full from any distance. The far level is the near crown's own clumps, each a lit gem with a few sprays of leaves standing out of the highest (`farCrown`), so a tree keeps its shape where one level hands over to the other; and as a near crown sheds its cards with distance its cores swell and take the color the leaves had (`treeMaterial.ts`), where they used to show through as a dark tree with pale leaves on it. A pine is tiers of boughs, each a lit ridge between deep hollows. Far crowns take up to 200 triangles (about 110 for most).
+- **Landmarks and workplaces** (`kits/landmark.ts`, `kits/farmyard.ts`, and each trade's own file): every one has a silhouette that says its trade from across the valley, and its plan, paint and roof turn with its seed, so three smithies on one street are three smithies. The town hall has an arcade, a council chamber, a stair turret and a clock tower under a copper spire; storehouses carry a hoist tower; the granary stands on staddle stones; the windmill has a round cap, a gallery and a fan; fishers' huts are painted in their own colors with nets out and boats drawn up; the builders' yard is an open hall with a frame going up in it. Town budgets are in `kits.test.ts`, each with its reason.
+- **Centerpieces** (`kits/centerpieces.ts`): the pieces a square is built round, of which a town has one or two, carry more work than a bench (1,300 triangles near, 340 far): a fountain with a fluted bowl that spills over its lip, a gazebo under an ogee roof with a lantern of its own, a duck pond with a house on legs and three ducklings in line, a laid stone well under sagging shingles, clipped trees in urns.
+- **Town banks** are pitched with river stones, close and rounded, moss in their joints (`ground.ts`).
 
 ### Enamel and paper
 
-INTERFACE
+The interface is what the town owns and what its folk write, and the two are different stuff (`ui/theme.css` has every token; `stylesheets.test.ts` holds the rest to it; contrast is tested on both, by day and by lamplight, `ui/contrast.test.ts`).
+
+- **Enamel** for everything always on screen: the top bar, the toolbar, the clock, the view corner and the map's frame are bottle green signs with cream lettering, a thin keyline set in from the rim and a short hard shadow. They are dark at the edges of the picture, so the valley is the bright thing in the middle, and the top bar is separate signs with the valley between them rather than one plank across it.
+- **Pictograms** (`ui/icons.tsx`): every glyph is a small poster painting, two or three flat paints inside the pen's ink, written as one line of layers. A tool wears one on a cream roundel with its name lettered under it; the open lens is lettered on its own color, the fire's coral for the Hearth and the ink's blue for the Ledger.
+- **Books are paper in cloth covers**: a book's header is its cover, in its own cloth, with its title sign-written on it, and the page inside is warm white with ink at full strength. Letters come in airmail paper; Tobias's notes carry his own stamp (`ui/SurveyorStamp.tsx`).
+- **Buttons** are letterpress: flat color, an ink outline and a hard shadow the press closes.
+- **Type**: Sansita for signs (names, titles, buttons, figures in the bar), Alegreya Sans for notes and tables, Alegreya for what is printed or written.
+- **The title** is a painted name straight on the living valley, under a clear sky whatever the weather was, and a country fingerpost whose arms are the menu. Valleys on offer are poster maps, and a painted gate swings open while one loads.
+- **Kept**: every key, every word, every control where it was, every test id, reduced motion and the interface size. Lamplight still turns the paper to lamp paper, and the enamel deepens with it.
 
 ## Palette
 

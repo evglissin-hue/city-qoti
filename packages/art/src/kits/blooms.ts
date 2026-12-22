@@ -209,6 +209,9 @@ export function posyOf(seed: number): readonly number[] {
   return POSIES[Math.abs(Math.floor(seed)) % POSIES.length]!;
 }
 
+/** How far along the wall from a door's middle a wall garden leaves room for what stands by it. */
+const DOORSTEP = 0.66;
+
 /**
  * A planted border from a to b, `deep` across it: overlapping drifts, no two neighbors alike, taller
  * toward its back (`back`, the side it leans against: +1 to the left of a to b, -1 to the right).
@@ -318,7 +321,11 @@ export function wallGarden(
   posy: readonly number[] = posyOf(seed),
 ): void {
   if (deep < 0.07) return;
-  const taken = [[doorU - 0.22, doorU + 0.22] as const, ...keep].slice().sort((a, b) => a[0] - b[0]);
+  // The step stays clear, and a stretch of wall beside it on the roomier side: boots, churns and the
+  // autumn's pumpkins are set down there (dressing.ts), and a bed right up to the door left them nowhere.
+  const roomy = doorU - x0 > x1 - doorU ? -1 : 1;
+  const step = [doorU, doorU + roomy * DOORSTEP].sort((a, b) => a - b) as [number, number];
+  const taken = [[doorU - 0.22, doorU + 0.22] as const, step, ...keep].slice().sort((a, b) => a[0] - b[0]);
   const free: [number, number][] = [];
   let from = x0 + 0.03;
   for (const [a, b] of taken) {

@@ -4,6 +4,20 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-23: V7 Poster paint, pen and enamel
+
+- The valley is painted in poster color: a new tone curve and a new light, about two to one from sun to shade at noon, so shade keeps its color where it used to go navy, violet or bottle green (V7).
+- A pen line where one thing stands before another and a fainter one where a surface folds. Settings, Ink lines: paint only, a light hand, or as drawn (V7).
+- Grass in washes and brush strokes with wildflowers in drifts of one kind, and country beyond the valley's edge: hedged fields, woods and blue ridges under heaped cloud (V7).
+- Homes have a character of their own from their seed: swept eaves and dipped ridges, cut thatch, a gabled room on brackets, a stair turret, a chimney up the outside, a flowered gallery, dormers in the house's own roof, roses round the door (V7).
+- The landmarks and every workplace are remade, each with a silhouette that says its trade and with its plan, paint and roof turning with its seed: a town hall with a copper-spired clock tower, storehouses with hoist towers, a granary on staddle stones, painted fishers' huts, barns in four colors (V7).
+- Trees are full from any distance, pines stand in tiers, and thickets of gorse, hawthorn and wild rose flower in the open country among great stones (V7).
+- Flowers are planted in drifts: beds, window boxes, front walls, arches and trellises, with hollyhocks at the back (V7).
+- The fountain, the gazebo, the duck pond, the wishing well, the clipped trees, the arbor seat and the reed bed are remade, and a town's banks are pitched with river stones (V7).
+- The interface is enamel signs with painted pictograms, and books of paper in cloth covers, each book its own color (V7).
+- The title is a painted name over the living valley, with a fingerpost for a menu and a gate that opens on the valley you pick (V7).
+- Near homes build in a third less time than they would have: the kits' color sums run on plain numbers (V7).
+
 ## 2026-12-22: I4 wave one The Town
 
 - The Town Charter goes up once the Village is sealed: a claimed Town is tried by a bandit gang at dusk (a muster of the Watch on the Peaceful dial), its seal opens the Age of Steam, and households that do well become Merchants (I4A).
