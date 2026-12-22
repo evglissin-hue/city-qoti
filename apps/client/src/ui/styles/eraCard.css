@@ -29,7 +29,7 @@
 }
 
 .era-card h2 {
-  margin: 14px 0 4px;
+  margin: 14px 0 10px;
   font-size: var(--text-display);
   line-height: 1.02;
   color: var(--paint-white);
@@ -95,6 +95,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  color: var(--ink);
 }
 
 .era-opened {

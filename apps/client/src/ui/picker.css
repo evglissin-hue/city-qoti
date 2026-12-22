@@ -25,6 +25,7 @@
    the page's button. */
 .ledger-picker .card.zone-card.brush {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   align-items: start;
   align-content: start;
@@ -79,8 +80,7 @@
 
 .density {
   display: flex;
-  gap: 3px;
-  padding-left: 47px;
+  gap: 5px;
 }
 
 .density button {

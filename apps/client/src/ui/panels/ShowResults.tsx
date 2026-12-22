@@ -10,7 +10,13 @@ import { hash2 } from '../../render/coords';
 import './show.css';
 
 export const ROSETTE_WORD = ['No rosette', 'Highly commended', 'Third', 'Second', 'First'] as const;
-const ROSETTE_FILL = ['transparent', '#3f8f5a', '#e8b12e', '#c8403a', '#2f5f9f'] as const;
+const ROSETTE_FILL = [
+  'transparent',
+  'var(--paint-leaf)',
+  'var(--paint-gold)',
+  'var(--paint-red)',
+  'var(--paint-river)',
+] as const;
 const LANE_WORD = { ledger: 'The Ledger', hearth: 'The Hearth', shared: 'Together' } as const;
 
 /** The judge's note on a class: by how it went, the same on both seats. */
@@ -43,16 +49,33 @@ export function Rosette({ rank, size = 30 }: { rank: number; size?: number }) {
       </svg>
     );
   const fill = ROSETTE_FILL[rank]!;
-  const petals = Array.from({ length: 10 }, (_, i) => {
-    const a = (i / 10) * Math.PI * 2;
-    return <circle key={i} cx={15 + Math.cos(a) * 7.5} cy={13 + Math.sin(a) * 7.5} r="3.6" fill={fill} />;
-  });
+  // The pleats twice: once a little larger in ink, for the outline, and once in the ribbon's color.
+  const pleats = (r: number, paint: string) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const a = (i / 10) * Math.PI * 2;
+      return (
+        <circle
+          key={`${paint}${i}`}
+          cx={15 + Math.cos(a) * 7.2}
+          cy={12.6 + Math.sin(a) * 7.2}
+          r={r}
+          fill={paint}
+        />
+      );
+    });
   return (
     <svg class="rosette" width={size} height={size} viewBox="0 0 30 30" aria-hidden="true">
-      <path d="M11 18 L8 29 L12 26 L14 19 Z M19 18 L22 29 L18 26 L16 19 Z" fill={fill} />
-      {petals}
-      <circle cx="15" cy="13" r="6.5" fill={fill} stroke="#fff8" stroke-width="1.5" />
-      <circle cx="15" cy="13" r="2.6" fill="#e8c24a" />
+      <path
+        d="M10.5 18 L7.5 28.6 L11.6 26.4 L14 20 Z M19.5 18 L22.5 28.6 L18.4 26.4 L16 20 Z"
+        fill={fill}
+        stroke="var(--ink-line)"
+        stroke-width="1.4"
+        stroke-linejoin="round"
+      />
+      {pleats(4.6, 'var(--ink-line)')}
+      {pleats(3.3, fill)}
+      <circle cx="15" cy="12.6" r="5.6" fill="var(--paint-white)" stroke="var(--ink-line)" stroke-width="1.3" />
+      <circle cx="15" cy="12.6" r="2.2" fill={fill} />
     </svg>
   );
 }

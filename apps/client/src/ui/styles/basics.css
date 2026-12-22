@@ -1,7 +1,9 @@
 /* Shared pieces: the names a few sheets share (brass, the wish, the plus and minus), glyphs, small
    print, screen-reader text and link buttons. */
 
-:root {
+/* Named again under the lamp: a token that reads another is resolved where it is declared. */
+:root,
+.lamplight {
   --brass: var(--paint-gold);
   --brass-deep: var(--ochre-deep);
   --leather: var(--cloth-leaf);

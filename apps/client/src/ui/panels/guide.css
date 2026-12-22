@@ -451,7 +451,7 @@
 
 .guide-outline {
   position: fixed;
-  border: 3px solid var(--paint-red);
+  border: 3.5px solid var(--paint-gold);
   border-radius: var(--radius-block);
   box-shadow: 0 0 0 1.5px var(--ink-line);
   animation: guide-pulse 1.6s ease-in-out infinite;

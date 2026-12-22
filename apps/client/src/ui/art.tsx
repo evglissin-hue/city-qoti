@@ -333,6 +333,32 @@ export function Seal({ pressed, label }: { pressed: boolean; label?: string }) {
   );
 }
 
+const FLAGS = ['red', 'gold', 'leaf', 'river', 'plum', 'white'];
+
+/** A string of bunting across the head of a card, swaying a little (styles/rankUp.css). */
+export function Bunting() {
+  return (
+    <svg class="bunting" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 6 Q150 30 300 6" fill="none" stroke={INK} stroke-width="1.4" />
+      {Array.from({ length: 11 }, (_, i) => {
+        const x = 14 + i * 27;
+        const y = 6 + 24 * (1 - ((x - 150) / 150) ** 2) * 0.5;
+        return (
+          <path
+            key={i}
+            class="flag"
+            style={{ animationDelay: `${(i % 4) * 0.35}s` }}
+            d={`M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 16} Z`}
+            fill={`var(--paint-${FLAGS[i % FLAGS.length]})`}
+            stroke={INK}
+            stroke-width="1"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 /** Up to five stars, filled to `n`. */
 export function Stars({ n, of = 5, testid }: { n: number; of?: number; testid?: string }) {
   return (

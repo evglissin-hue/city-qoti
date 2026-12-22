@@ -78,13 +78,17 @@
   }
 }
 
+.modal:has(> h2, > h3) {
+  padding-top: 0;
+}
+
 /* A dialog's name is on a green board across its head, which stays put while the rest scrolls. */
 .modal > h2,
 .modal > h3 {
   position: sticky;
   top: 0;
   z-index: 1;
-  margin: -20px -24px 3px;
+  margin: 0 -24px 3px;
   padding: 0.5rem 1.5rem 0.62rem;
   border-bottom: 2px solid var(--ink-line);
   border-radius: 7px 7px 0 0;

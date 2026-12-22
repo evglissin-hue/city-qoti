@@ -116,6 +116,7 @@ ul.people-list {
 .people-list .who .muted {
   margin-left: 2px;
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 .people-list .what {

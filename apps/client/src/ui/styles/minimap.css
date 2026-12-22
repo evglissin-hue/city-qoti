@@ -114,3 +114,8 @@
 .enamel.minimap-fold:hover:not(:disabled) {
   background: var(--enamel-light);
 }
+
+/* The map is a painting in a frame: by lamplight it is as dim as the paper. */
+.lamplight .minimap canvas {
+  filter: brightness(0.74) saturate(0.88);
+}

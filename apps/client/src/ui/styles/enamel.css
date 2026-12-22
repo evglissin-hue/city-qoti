@@ -44,11 +44,18 @@
   box-shadow: inset 0 -2px 0 var(--roundel-edge);
 }
 
-/* By lamplight the enamel goes down with the sun and its lettering warms. */
+/* By lamplight the enamel goes down with the sun, its lettering warms and the colored inks deepen. */
 .lamplight {
   --enamel: var(--enamel-lamp);
   --enamel-light: var(--enamel-lamp-light);
   --enamel-deep: var(--enamel-lamp-deep);
   --lettering: var(--lettering-lamp);
   --lettering-soft: var(--lettering-lamp-soft);
+  --roundel: var(--roundel-lamp);
+  --roundel-edge: var(--roundel-edge-lamp);
+  --hearth: var(--hearth-lamp);
+  --ledger: var(--ledger-lamp);
+  --sage-deep: var(--sage-deep-lamp);
+  --ochre-deep: var(--ochre-deep-lamp);
+  --danger: var(--danger-lamp);
 }

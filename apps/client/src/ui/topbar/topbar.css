@@ -42,8 +42,8 @@ header.topbar > * {
 header.topbar .bar-name {
   flex: 0 1 auto;
   min-width: 0;
-  gap: 11px;
-  padding: 5px 8px 5px 15px;
+  gap: 9px;
+  padding: 5px 8px 5px 14px;
 }
 
 header.topbar .topbar-town {

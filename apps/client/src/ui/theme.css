@@ -28,7 +28,7 @@
 
   /* The lanes. The Hearth is the fire's coral, the Ledger the ink's blue: the full color carries
      lettering, the bright one goes under a pictogram. */
-  --hearth: #c5452d;
+  --hearth: #c2432b;
   --hearth-bright: #f28263;
   --ledger: #29678f;
   --ledger-bright: #7cbde0;
@@ -291,6 +291,16 @@
   --enamel-lamp-deep: #0f2925;
   --lettering-lamp: #ffe9bb;
   --lettering-lamp-soft: #b3c7ae;
+  --roundel-lamp: #f6e5c0;
+  --roundel-edge-lamp: #dcc48f;
+
+  /* Inks by lamplight: the colored ones go a shade deeper, to read on the dimmer paper as they do on
+     the day's. */
+  --hearth-lamp: #a5361f;
+  --ledger-lamp: #246081;
+  --sage-deep-lamp: #33652b;
+  --ochre-deep-lamp: #7f4f0a;
+  --danger-lamp: #a03224;
 
   /* The goods' marks: each good's own color, and the ink it is drawn in where a mix of it would
      be too faint (ui/goodIcons.tsx; goodIcons.test.ts keeps them apart and readable). */
@@ -410,7 +420,7 @@ summary:focus-visible,
 
 button:disabled {
   cursor: default;
-  color: color-mix(in srgb, var(--ink) 62%, var(--paper));
+  color: color-mix(in srgb, var(--ink) 74%, var(--paper));
   border-color: color-mix(in srgb, var(--ink-line) 42%, var(--paper));
   background: var(--paper-deep);
   box-shadow: none;

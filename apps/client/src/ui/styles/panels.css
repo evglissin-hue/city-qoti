@@ -95,7 +95,7 @@
 }
 
 .panel-head .kicker {
-  color: color-mix(in srgb, var(--cover-letter, var(--cloth-letter)) 90%, var(--cloth));
+  color: var(--cover-letter, var(--cloth-letter));
 }
 
 .panel-head .close {
