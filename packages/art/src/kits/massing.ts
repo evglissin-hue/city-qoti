@@ -54,6 +54,8 @@ export interface Character {
   finial: boolean;
   /** Flowers along the foot of its front wall. */
   garden: boolean;
+  /** A rose grown round its door. */
+  rose: boolean;
 }
 
 /** A home built to the plain plan: every home of the Age of Steam. */
@@ -69,6 +71,7 @@ export const PLAIN_CHARACTER: Character = {
   shedDormers: false,
   finial: false,
   garden: true,
+  rose: false,
 };
 
 export function characterOf(opts: KitBuildOptions | undefined): Character {
@@ -86,6 +89,7 @@ export function characterOf(opts: KitBuildOptions | undefined): Character {
     shedDormers: roll() < 0.35,
     finial: roll() < 0.5,
     garden: roll() < 0.8,
+    rose: roll() < 0.34,
   };
 }
 

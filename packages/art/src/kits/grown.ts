@@ -79,7 +79,7 @@ import {
   wallSurface,
   WALL_JITTER,
 } from './parts';
-import { shrub, wallGarden } from './blooms';
+import { doorRose, shrub, wallGarden } from './blooms';
 import {
   characterOf,
   finials,
@@ -417,6 +417,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     if (!row.r) sideGround(true);
     if (!row.l) sideGround(false);
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
+    if (C.rose && !L.porch) doorRose(s, doorU, z1 + clad, 0.14, 0.68, seedOf(opts), doorU < (x0 + x1) / 2);
     // (A gable over the door is porch enough.)
     if (L.porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
       porchPart(

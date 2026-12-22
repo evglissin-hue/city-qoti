@@ -34,7 +34,7 @@ import { leanTo } from './levelPieces';
 import { eraRise, fitRow, ROW_NATIVE_STOREYS, rowOf, STOREY_H, storeyLift, storeysOf } from './rows';
 import { vanePost } from './birds';
 import { eraOf, eraRoof, eraSet, eraWall, type EraSet } from './era';
-import { wallGarden } from './blooms';
+import { doorRose, wallGarden } from './blooms';
 import { seasonedRoof } from './district';
 import {
   characterOf,
@@ -670,6 +670,7 @@ export function cottageOf(opts: KitBuildOptions | undefined): Built {
         [doorU + 0.2, doorU + 0.32],
         ...(seated ? ([[benchU - 0.23, benchU + 0.23]] as const) : []),
       ]);
+    if (C.rose && !porch) doorRose(s, doorU, z1 + clad, 0.14, 0.68, opts?.seed ?? 1, doorU < (x0 + x1) / 2);
     if (seated) bench(s, benchU, z1 + 0.12, true, rnd);
     else barrel(s, x1 + 0.08, 0, z1 - 0.12, rnd, 0.9);
     for (let i = 0; i < 2; i++)

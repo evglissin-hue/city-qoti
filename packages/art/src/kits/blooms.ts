@@ -340,3 +340,151 @@ export function wallGarden(
     });
   });
 }
+
+export interface ClimberOptions {
+  leaf?: number;
+  posy?: readonly number[];
+  /** Leaf and petal strokes a tile of its length, and whole blooms a tile. */
+  leaves?: number;
+  petals?: number;
+  blooms?: number;
+  /** How much of its girth it has across the wall it climbs (1 round, less for flat against it). */
+  flat?: number;
+  /** The way it faces, where it is flat against something. */
+  out?: V3;
+}
+
+/**
+ * A climber along a path (up a post, over an arch, round a door): a rope of leaves of girth `r`
+ * with its flowers opening on the outside of it. Near only; a kit that needs it far draws its own
+ * stand-in.
+ */
+export function climber(
+  s: ShapeBuilder,
+  path: readonly V3[],
+  r: number,
+  seed: number,
+  opts: ClimberOptions = {},
+): void {
+  if (path.length < 2) return;
+  s.nearOnly(() => {
+    const { leaf = palette.leaf, leaves = 60, petals = 42, blooms = 9, flat = 1, out } = opts;
+    const posy = opts.posy ?? posyOf(seed);
+    const rnd = seeded(Math.floor(seed) * 173 + 61);
+    let length = 0;
+    const spots: V3[] = [];
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [a, b] = [path[i]!, path[i + 1]!];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const n = Math.max(1, Math.round(d / (r * 1.5)));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        spots.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+      }
+      length += d;
+    }
+    // Girth across the wall it is flat against, whole along it.
+    const squash = (k: number): V3 => {
+      const g = r * k;
+      return out && flat < 1
+        ? [g * (1 - (1 - flat) * Math.abs(out[0])), g, g * (1 - (1 - flat) * Math.abs(out[2]))]
+        : [g, g, g];
+    };
+    const greens: DabBlob[] = [];
+    const colors: DabBlob[] = [];
+    spots.forEach((p, i) => {
+      const k = 0.85 + 0.35 * rnd();
+      greens.push({ center: p, radii: squash(k), color: vary(leaf, rnd, 1.1) });
+      if (i % 2 === 0 || rnd() < 0.35)
+        colors.push({
+          center: [p[0] + (out?.[0] ?? 0) * r * 0.35, p[1] + r * 0.3, p[2] + (out?.[2] ?? 0) * r * 0.35],
+          radii: squash(0.82 * k),
+          normalFrom: p,
+          color: posy[Math.floor(rnd() * Math.min(2, posy.length))]!,
+        });
+    });
+    brushDabs(s, greens, {
+      count: Math.round(leaves * length) + 6,
+      size: Math.max(0.036, r * 0.95),
+      tintSpread: 0.34,
+      skyLighten: 0.5,
+      gaps: 0,
+      thin: 1,
+      seed: seed * 7 + 3,
+      stretch: 1.15,
+    });
+    brushDabs(s, colors, {
+      count: Math.round(petals * length) + 4,
+      size: Math.max(0.03, r * 0.72),
+      tintSpread: 0.4,
+      skyLighten: 0.4,
+      gaps: 0,
+      thin: 1,
+      seed: seed * 11 + 5,
+      lift: 0,
+    });
+    s.surface(SURFACE.flowers);
+    const whole = Math.round(blooms * length);
+    for (let i = 0; i < whole; i++) {
+      const p = spots[Math.floor(rnd() * spots.length)]!;
+      const a = rnd() * Math.PI * 2;
+      s.bloom(
+        p[0] + (out ? out[0] * r * 0.9 : Math.cos(a) * r * 0.7),
+        p[1] + r * (0.3 + 0.5 * rnd()),
+        p[2] + (out ? out[2] * r * 0.9 : Math.sin(a) * r * 0.7),
+        Math.min(0.03, r * 0.5),
+        0.018,
+        mixHex(posy[Math.floor(rnd() * Math.min(2, posy.length))]!, 0xffffff, 0.15 * rnd()),
+      );
+    }
+    s.surface(SURFACE.plain);
+  });
+}
+
+/** The roses that grow round a door: each its own two colors. */
+const DOOR_ROSES: readonly (readonly number[])[] = [
+  [0xe4728a, 0xf7d6dc],
+  [0xc9485a, 0xe4728a],
+  [0xf6e7c4, 0xf3c56a],
+  [0xa58bd0, 0xd9cdf0],
+];
+
+/**
+ * A rose round a door in a wall facing +z: rooted beside the step, up the wall, over the head of the
+ * door and a little way down the other side. `left` says which side it is planted.
+ */
+export function doorRose(
+  s: ShapeBuilder,
+  doorU: number,
+  wallZ: number,
+  halfW: number,
+  head: number,
+  seed: number,
+  left: boolean,
+): void {
+  const d = left ? -1 : 1;
+  const [u, z] = [halfW + 0.055, wallZ + 0.03];
+  const over = Array.from({ length: 5 }, (_, i): V3 => {
+    const a = Math.PI * (i / 4);
+    return [doorU + d * Math.cos(a) * u, head - 0.08 + Math.sin(a) * 0.15, z];
+  });
+  climber(
+    s,
+    [
+      [doorU + d * (u + 0.02), 0.02, z + 0.02],
+      [doorU + d * u, head * 0.5, z],
+      ...over,
+      [doorU - d * u, head * 0.62, z],
+    ],
+    0.052,
+    seed,
+    {
+      posy: DOOR_ROSES[Math.abs(Math.floor(seed)) % DOOR_ROSES.length]!,
+      leaves: 50,
+      petals: 40,
+      blooms: 5,
+      flat: 0.55,
+      out: [0, 0, 1],
+    },
+  );
+}

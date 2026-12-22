@@ -4,6 +4,7 @@ import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { climber } from './blooms';
 import type { Kit } from './types';
 
 /** An upright disc facing +z and -z (a millstone on its edge), with a rim and a hub. */
@@ -75,9 +76,8 @@ export const roseArch: Kit = {
     const spring = 0.42;
     for (const x of [-w, w]) {
       s.cylinder(x, 0, 0.03, 0.03, 0, spring, palette.timber, 6);
-      s.blob(x, 0.045, 0, 0.07, 0.04, 0.07, palette.leaf, 0);
     }
-    const n = 9;
+    const n = 7;
     let prev: V3 = [-w, spring, 0];
     for (let i = 1; i <= n; i++) {
       const a = Math.PI - (i / n) * Math.PI;
@@ -87,24 +87,20 @@ export const roseArch: Kit = {
     }
     // Cross slats between the posts, so the climber has something to hold.
     for (const y of [0.14, 0.28]) {
-      for (const z of [-0.012, 0.012]) beam(s, [-w, y, z], [w, y, z], 0.006, palette.timber);
+      beam(s, [-w, y, 0], [w, y, 0], 0.008, palette.timber);
     }
-    for (let i = 0; i <= n; i++) {
+    // The rose itself: up both posts and over, one color with a paler sport of it.
+    const hoop: V3[] = Array.from({ length: n + 1 }, (_, i) => {
       const a = Math.PI - (i / n) * Math.PI;
-      const x = Math.cos(a) * w;
-      const y = spring + Math.sin(a) * 0.2;
-      s.blob(x, y, (rnd() - 0.5) * 0.04, 0.06, 0.05, 0.05, vary(palette.leaf, rnd, 0.5), 0);
-    }
-    s.surface(SURFACE.flowers);
-    const roses = [palette.flowerA, palette.blossom, palette.flowerGeranium, palette.flowerA];
-    for (let i = 0; i < 12; i++) {
-      const t = (i + rnd() * 0.6) / 11;
-      const a = Math.PI - t * Math.PI;
-      const onArch = i % 3 !== 0;
-      const x = onArch ? Math.cos(a) * w : (i % 2 === 0 ? -w : w) + (rnd() - 0.5) * 0.04;
-      const y = onArch ? spring + Math.sin(a) * 0.2 : 0.05 + rnd() * spring;
-      s.blob(x, y + 0.02, 0.045 + rnd() * 0.01, 0.026, 0.026, 0.022, roses[i % roses.length]!, 0);
-    }
+      return [Math.cos(a) * w, spring + Math.sin(a) * 0.2, 0];
+    });
+    const rose = rnd() < 0.5 ? [0xe4728a, 0xf7d6dc] : [0xc9485a, 0xeb9db4];
+    climber(s, [[-w, 0.06, 0], ...hoop, [w, 0.06, 0]], 0.066, opts?.seed ?? 32, {
+      posy: rose,
+      leaves: 74,
+      petals: 50,
+      blooms: 3,
+    });
     s.surface(SURFACE.plain);
     return s.build();
   },
