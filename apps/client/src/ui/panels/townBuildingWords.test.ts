@@ -1,4 +1,5 @@
 import { content } from '@qoti/content';
+import { buildingName } from '../format';
 import type { BuildingDetail, PlaceView, SteamMillDetail, TourismView } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { mockPlace } from '../mocks/evening';
@@ -11,6 +12,7 @@ import {
   innLine,
   libraryLine,
   merchantHouseLine,
+  nearAsks,
   nextNight,
   nightWords,
   openedByLine,
@@ -173,9 +175,37 @@ describe('the clinic, the inn, the library, the Merchants house', () => {
     expect(libraryLine(10, 4)).toBe('Seats ten of an evening; four came last time.');
     expect(libraryLine(10, 0)).toContain('nobody came');
     expect(libraryLine(10, undefined)).toBe('Seats ten of an evening.');
+  });
+
+  it("says what a Merchants' household wants near its door, from the basket itself", () => {
+    const near = content.basketByTier.get('merchant')!.near!;
+    expect(near.length).toBeGreaterThan(0);
     expect(merchantHouseLine()).toBe(
-      "A Merchants' home. They want a clinic within 16 and a school within 14 tiles of the door, and they take any job going.",
+      `A Merchants' home. They want ${nearAsks(near)} tiles of the door, and they take any job going.`,
     );
+    for (const [def, tiles] of near) {
+      expect(merchantHouseLine()).toContain(buildingName(def).toLowerCase());
+      expect(merchantHouseLine()).toContain(String(tiles));
+    }
+  });
+
+  it('says a shared distance once', () => {
+    expect(
+      nearAsks([
+        ['clinic', 16],
+        ['school', 16],
+      ]),
+    ).toBe('a clinic and a school within 16');
+    expect(nearAsks([['clinic', 16]])).toBe('a clinic within 16');
+  });
+
+  it('gives each ask its own distance when they differ', () => {
+    expect(
+      nearAsks([
+        ['clinic', 16],
+        ['school', 14],
+      ]),
+    ).toBe('a clinic within 16 and a school within 14');
   });
 });
 

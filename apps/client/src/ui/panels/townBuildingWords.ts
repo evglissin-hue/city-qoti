@@ -152,13 +152,30 @@ export function libraryLine(seats: number, lastVisitors: number | undefined): st
   return `Seats ${numberWord(seats)} of an evening; ${came} last time.`;
 }
 
+/** "a clinic, a school and a library". */
+function listed(items: readonly string[]): string {
+  return items.length <= 1
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/**
+ * What a household asks to have near its door, in words: one distance said once when every ask
+ * shares it ("a clinic and a school within 16"), each with its own when they differ.
+ */
+export function nearAsks(near: readonly (readonly [def: string, tiles: number])[]): string {
+  const name = (d: string) => `a ${buildingName(d).toLowerCase()}`;
+  const same = near.every(([, tiles]) => tiles === near[0]![1]);
+  return same
+    ? `${listed(near.map(([d]) => name(d)))} within ${near[0]![1]}`
+    : listed(near.map(([d, tiles]) => `${name(d)} within ${tiles}`));
+}
+
 /** What a Merchants' household asks of its neighborhood, from the basket's own `near`. */
 export function merchantHouseLine(): string | null {
   const near = content.basketByTier.get('merchant')?.near ?? [];
   if (near.length === 0) return null;
-  const asks = near.map(([d, tiles]) => `a ${buildingName(d).toLowerCase()} within ${tiles}`);
-  const list = asks.length === 1 ? asks[0]! : `${asks.slice(0, -1).join(', ')} and ${asks[asks.length - 1]}`;
-  return `A Merchants' home. They want ${list} tiles of the door, and they take any job going.`;
+  return `A Merchants' home. They want ${nearAsks(near)} tiles of the door, and they take any job going.`;
 }
 
 // --- Shows and band nights ---------------------------------------------------------------------
