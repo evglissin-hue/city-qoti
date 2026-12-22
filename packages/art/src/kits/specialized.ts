@@ -5,16 +5,17 @@
 // canopies); the small things are near-only. Runtime piles follow `stock:<good>`, `out:<good>` and
 // `in:<good>` levels 0 to 4.
 import { SURFACE } from '../surface';
-import { mixHex, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
 import type { ShapeBuilder } from '../geometry';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
-import { faceBox, facePoint, faceQuad, kitBuilder, outwardOf, type Face } from './parts';
-import { cartWheel, cupola, grainBin, hayHood, hoist, plankDoors } from './landmark';
+import { faceBox, facePoint, faceQuad, kitBuilder, outwardOf, windowPart, type Face } from './parts';
+import { bunting, cartWheel, cupola, dial, grainBin, hayHood, hoist, plankDoors, spire } from './landmark';
+import { gallery } from './massing';
 import { barrel, groundPatch } from './props';
-import { roofPart } from './roofs';
+import { gableEnds, roofPart, type RoofSpec } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
 import { postAndRail } from './details';
@@ -657,14 +658,44 @@ function marketSquare(opts: KitBuildOptions | undefined): Built {
   const cz = 1.12;
   // Far off, the Market Hall's roof hides the cross and the stalls under it.
   const hidden = opts?.params?.hall === true && s.low;
-  // The market cross: three steps, a tall shaft and a cross-piece.
+  // The market cross: three worn steps, a tapered shaft, a carved head under its own little roof, and
+  // flowers left on the steps by whoever had some over.
+  const crossTop = 1.18;
   if (!hidden) {
-    s.cylinder(cx, cz, 0.27, 0.25, 0.03, 0.1, 0xcfc6b2, 8);
-    s.cylinder(cx, cz, 0.2, 0.18, 0.1, 0.17, 0xbdb4a0, 8);
+    s.cylinder(cx, cz, 0.29, 0.27, 0.03, 0.1, 0xcfc6b2, 8);
+    s.cylinder(cx, cz, 0.21, 0.19, 0.1, 0.17, 0xbdb4a0, 8);
     s.cylinder(cx, cz, 0.13, 0.12, 0.17, 0.24, 0xcfc6b2, 8);
-    s.box(cx - 0.045, 0.24, cz - 0.045, cx + 0.045, 0.78, cz + 0.045, 0xd6cdb8);
-    s.box(cx - 0.13, 0.62, cz - 0.03, cx + 0.13, 0.68, cz + 0.03, 0xd6cdb8);
-    s.box(cx - 0.06, 0.78, cz - 0.06, cx + 0.06, 0.84, cz + 0.06, 0xbdb4a0);
+    s.essential(() => s.cylinder(cx, cz, 0.055, 0.036, 0.24, 0.84, 0xd6cdb8, 6));
+    s.essential(() => s.cylinder(cx, cz, 0.045, 0.085, 0.82, 0.88, 0xbdb4a0, 6));
+    s.box(cx - 0.055, 0.88, cz - 0.055, cx + 0.055, 1, cz + 0.055, 0xd6cdb8);
+    s.surface(SURFACE.slate);
+    s.essential(() => s.cylinder(cx, cz, 0.1, 0, 1, crossTop, 0x7a8a8c, 6));
+    s.nearOnly(() => {
+      const own = seeded((opts?.seed ?? 1) * 3671 + 63);
+      // (Under the hall's roof nobody would see them.)
+      const posies = opts?.params?.hall === true ? 0 : 7;
+      for (let k = 0; k < posies; k++) {
+        const a = (k / 7) * 6.283 + own() * 0.5;
+        const r = k % 2 ? 0.235 : 0.16;
+        const y = k % 2 ? 0.1 : 0.17;
+        const [px, pz] = [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+        s.surface(SURFACE.leaf);
+        s.blob(px, y + 0.02, pz, 0.035, 0.026, 0.035, vary(palette.leaf, own, 1), 0);
+        s.surface(SURFACE.flowers);
+        s.blob(px, y + 0.045, pz, 0.026, 0.018, 0.026, [0xe07a4a, 0xf4ecdd, 0xd85f6a, 0x9a82c4][k % 4]!, 0);
+      }
+    });
+    // Flags from the cross to the lamp posts and the back stalls, whenever there is no roof over them.
+    if (opts?.params?.hall !== true) {
+      const hues = [palette.accentRed, palette.white, palette.mustard, palette.teal];
+      for (const [bx, by, bz, n] of [
+        [0.18, 0.74, d - 0.2, 9],
+        [w - 0.18, 0.74, d - 0.2, 9],
+        [0.18, 0.84, 0.1, 7],
+        [w - 0.18, 0.84, 0.1, 7],
+      ] as const)
+        bunting(s, [cx, crossTop - 0.03, cz], [bx, by, bz], n, 0.16, hues);
+    }
   }
   s.surface(SURFACE.plain);
   // Six stalls in two rows of three, all open toward the entrance.
@@ -745,88 +776,211 @@ function marketSquare(opts: KitBuildOptions | undefined): Built {
   return { s, anchors };
 }
 
-/** The Market Hall over the square: posts and tie beams, a hipped roof, a clock turret, a balcony. */
+/**
+ * The Market Hall over the square: oak posts and curved braces on stone pads, a steep tiled roof kicked
+ * out at the eaves, a framed gable over the balcony, and a clock turret under a copper spire whose four
+ * faces have never once agreed.
+ */
 function marketHall(s: ShapeBuilder, w: number, d: number, rnd: () => number, anchors: KitAnchors): void {
   const eave = 1.36;
   const oak = vary(0x6b4a30, rnd, 0.3);
+  const own = seeded(Math.floor(rnd() * 1e6) + 7);
   const xs = [0.12, w / 2, w - 0.12];
   const zs = [0.12, d / 2, d - 0.12];
+  const cx = w / 2;
+  const cz = d / 2;
+  s.surface(SURFACE.timber);
   // Oak posts on stone pads round the edge, open between so the stalls show beneath.
   for (const x of xs)
     for (const z of zs) {
       if (x === w / 2 && z === d / 2) continue;
       if (x === w / 2 && z === d - 0.12) continue;
       s.box(x - 0.05, 0.03, z - 0.05, x + 0.05, eave, z + 0.05, oak);
-      s.detail(() => s.box(x - 0.08, 0.03, z - 0.08, x + 0.08, 0.1, z + 0.08, 0xbdb4a0));
+      s.detail(() => {
+        s.surface(SURFACE.stone);
+        s.box(x - 0.08, 0.03, z - 0.08, x + 0.08, 0.12, z + 0.08, 0xbdb4a0);
+        s.surface(SURFACE.timber);
+      });
     }
   // Tie beams along each side, a little below the eave.
   for (const z of [0.12, d - 0.12]) s.box(0.07, eave - 0.12, z - 0.04, w - 0.07, eave, z + 0.04, oak);
   for (const x of [0.12, w - 0.12]) s.box(x - 0.04, eave - 0.12, 0.07, x + 0.04, eave, d - 0.07, oak);
-  s.detail(() => {
-    // Braces at the corners and a curved arch over the entrance.
-    for (const x of [0.12, w - 0.12])
-      for (const z of [0.12, d - 0.12]) {
-        const ix = x < w / 2 ? 0.35 : -0.35;
-        const iz = z < d / 2 ? 0.35 : -0.35;
-        beam(s, [x, eave - 0.45, z], [x + ix, eave - 0.1, z], 0.02, oak);
-        beam(s, [x, eave - 0.45, z], [x, eave - 0.1, z + iz], 0.02, oak);
+  // Braces cut from crooked boughs, a pair to every bay, so each side reads as a row of arches.
+  s.nearOnly(() => {
+    const brace = (x: number, z: number, dx: number, dz: number): void => {
+      // The street side's are bent; the others, seen from behind the stalls, are straight.
+      if (z < d / 2 || dx === 0) {
+        beam(s, [x, eave - 0.44, z], [x + dx * 0.86, eave - 0.11, z + dz * 0.86], 0.024, oak);
+        return;
       }
+      beam(s, [x, eave - 0.46, z], [x + dx * 0.34, eave - 0.24, z + dz * 0.34], 0.022, oak);
+      beam(s, [x + dx * 0.34, eave - 0.24, z + dz * 0.34], [x + dx, eave - 0.11, z + dz], 0.022, oak);
+    };
+    const reach = 0.4;
+    for (const z of [0.12, d - 0.12]) {
+      brace(0.12, z, reach, 0);
+      brace(w - 0.12, z, -reach, 0);
+    }
+    brace(w / 2, 0.12, reach, 0);
+    brace(w / 2, 0.12, -reach, 0);
+    for (const x of [0.12, w - 0.12]) {
+      brace(x, 0.12, 0, reach);
+      brace(x, d - 0.12, 0, -reach);
+      brace(x, d / 2, 0, reach);
+      brace(x, d / 2, 0, -reach);
+    }
   });
-  roofPart(s, {
-    shape: 'hip',
+  s.surface(SURFACE.plain);
+  const tile = vary(0xb0603a, rnd, 0.3);
+  const ridge = eave + 1.18;
+  const plaster = vary(palette.plasterCream, own, 0.3);
+  const big: RoofSpec = {
+    shape: 'halfHip',
     material: 'tile',
     x0: -0.04,
     z0: -0.04,
     x1: w + 0.04,
     z1: d + 0.04,
     y0: eave,
-    y1: eave + 0.95,
-    color: vary(0xa4552f, rnd, 0.3),
+    y1: ridge,
+    color: tile,
     trim: oak,
     ridgeAlongX: true,
     rnd,
-  });
-  // The clock turret on the ridge: a white box with a face on each side, a lead cap and a vane.
-  const cx = w / 2;
-  const cz = d / 2;
-  const ty = eave + 0.8;
-  s.box(cx - 0.2, ty, cz - 0.2, cx + 0.2, ty + 0.42, cz + 0.2, 0xf1e8d4);
-  s.cylinder(cx, cz, 0.3, 0, ty + 0.42, ty + 0.72, 0x5d6b6e, 8);
-  for (const [nx, nz] of [
-    [0, 1],
-    [0, -1],
-    [1, 0],
-    [-1, 0],
-  ] as const) {
-    const fx = cx + nx * 0.205;
-    const fz = cz + nz * 0.205;
-    const r = 0.13;
-    const y = ty + 0.22;
-    if (nx === 0) s.box(fx - r, y - r, fz - 0.005, fx + r, y + r, fz + 0.005, palette.white);
-    else s.box(fx - 0.005, y - r, fz - r, fx + 0.005, y + r, fz + r, palette.white);
-    s.detail(() => {
-      const ink = palette.ink;
-      if (nx === 0) {
-        s.box(fx - 0.008, y, fz - 0.012 * -nz, fx + 0.008, y + 0.09, fz + 0.012 * nz, ink);
-        s.box(fx, y - 0.008, fz - 0.012 * -nz, fx + 0.07, y + 0.008, fz + 0.012 * nz, ink);
-      } else {
-        s.box(fx - 0.012 * -nx, y, fz - 0.008, fx + 0.012 * nx, y + 0.09, fz + 0.008, ink);
-        s.box(fx - 0.012 * -nx, y - 0.008, fz, fx + 0.012 * nx, y + 0.008, fz + 0.07, ink);
+  };
+  roofPart(s, big);
+  // Its two ends are framed and plastered: a tie, a collar and a row of studs between them.
+  s.surface(SURFACE.plaster);
+  gableEnds(s, big, 0.1, 0.1, w - 0.1, d - 0.1, eave, plaster);
+  s.surface(SURFACE.timber);
+  s.nearOnly(() => {
+    for (const f of [
+      { dir: 'x-', plane: 0.1 },
+      { dir: 'x+', plane: w - 0.1 },
+    ] as const) {
+      const rise = (u: number): number => (ridge - eave) * (1 - Math.abs(u - d / 2) / (d / 2 + 0.04)) * 0.94;
+      for (const k of [-1, 0, 1]) {
+        const u = d / 2 + k * 0.52;
+        faceBox(s, f, u - 0.026, eave, 0, u + 0.026, eave + Math.min(0.56, rise(u) - 0.04), 0.02, oak, true);
       }
-    });
-  }
-  s.detail(() => beam(s, [cx, ty + 0.72, cz], [cx, ty + 0.92, cz], 0.012, palette.metal));
-  // Odette's balcony over the entrance, for announcements, with a rail and a little lantern.
-  const by = 0.95;
-  s.box(cx - 0.42, by - 0.04, d - 0.32, cx + 0.42, by, d + 0.06, oak);
-  s.detail(() => {
-    for (let k = 0; k <= 8; k++) {
-      const x = cx - 0.4 + k * 0.1;
-      s.box(x - 0.008, by, d + 0.03, x + 0.008, by + 0.2, d + 0.05, oak);
+      faceBox(s, f, d / 2 - 0.68, eave + 0.52, 0, d / 2 + 0.68, eave + 0.58, 0.026, oak, true);
     }
-    s.box(cx - 0.42, by + 0.2, d + 0.025, cx + 0.42, by + 0.23, d + 0.06, oak);
-    for (const x of [cx - 0.4, cx + 0.4]) beam(s, [x, 0.03, d - 0.06], [x, by - 0.04, d - 0.06], 0.025, oak);
   });
+  // The gable over the entrance: framed, plastered and lit, where the market's clerk keeps the weights.
+  const gz = d - 0.02;
+  const gw = 0.44;
+  const plate = eave + 0.34;
+  const peak = plate + 0.5;
+  const gable: Face = { dir: 'z+', plane: gz };
+  s.surface(SURFACE.plaster);
+  faceQuad(s, gable, cx - gw, eave - 0.02, cx + gw, plate, 0, plaster);
+  s.tri([cx - gw, plate, gz], [cx + gw, plate, gz], [cx, peak - 0.06, gz], plaster, [0, 0, 1]);
+  for (const side of [-1, 1])
+    s.quad(
+      [cx + side * gw, eave - 0.02, gz],
+      [cx + side * gw, plate, gz],
+      [cx + side * gw, plate, gz - 0.62],
+      [cx + side * gw, eave - 0.02, gz - 0.3],
+      plaster,
+      [side, 0, 0],
+    );
+  s.surface(SURFACE.timber);
+  s.nearOnly(() => {
+    for (const side of [-1, 1]) {
+      const [a, b] = [cx + side * (gw - 0.02), cx + side * 0.17];
+      faceBox(s, gable, a - 0.022, eave - 0.02, 0, a + 0.022, plate, 0.02, oak, true);
+      faceBox(s, gable, b - 0.018, eave - 0.02, 0, b + 0.018, plate, 0.018, oak, true);
+      beam(
+        s,
+        [cx + side * 0.2, eave + 0.04, gz + 0.008],
+        [cx + side * (gw - 0.05), plate - 0.03, gz + 0.008],
+        0.013,
+        oak,
+      );
+    }
+    faceBox(s, gable, cx - gw - 0.02, plate - 0.022, 0, cx + gw + 0.02, plate + 0.022, 0.026, oak, true);
+    faceBox(s, gable, cx - gw - 0.03, eave - 0.05, 0, cx + gw + 0.03, eave + 0.01, 0.034, oak, true);
+    beam(s, [cx, plate, gz + 0.008], [cx, peak - 0.09, gz + 0.008], 0.014, oak);
+  });
+  s.surface(SURFACE.plain);
+  windowPart(
+    s,
+    gable,
+    cx,
+    eave + 0.18,
+    0.26,
+    0.22,
+    { frame: palette.white, shutter: null, box: false, flowers: [] },
+    own,
+    anchors.lights,
+    0.01,
+  );
+  roofPart(s, {
+    shape: 'gable',
+    material: 'tile',
+    x0: cx - gw - 0.1,
+    z0: cz + 0.2,
+    x1: cx + gw + 0.1,
+    z1: gz + 0.08,
+    y0: plate - 0.05,
+    y1: peak,
+    color: tile,
+    trim: oak,
+    ridgeAlongX: false,
+    rnd: own,
+    sag: 0,
+    flush: 'k',
+  });
+  // The clock turret on the ridge.
+  const tr = 0.21;
+  const ty = ridge - 0.2;
+  const top = ty + 0.6;
+  s.surface(SURFACE.plaster);
+  s.box(cx - tr, ty, cz - tr, cx + tr, top, cz + tr, plaster, 'b');
+  s.surface(SURFACE.timber);
+  s.nearOnly(() => {
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        s.box(
+          cx + sx * tr - 0.028,
+          ty,
+          cz + sz * tr - 0.028,
+          cx + sx * tr + 0.028,
+          top,
+          cz + sz * tr + 0.028,
+          oak,
+          'tb',
+        );
+    s.box(cx - tr - 0.045, top - 0.035, cz - tr - 0.045, cx + tr + 0.045, top + 0.02, cz + tr + 0.045, oak);
+  });
+  s.surface(SURFACE.plain);
+  const hours = [3.05, 9.42, 12.2, 6.6];
+  (
+    [
+      { dir: 'z+', plane: cz + tr },
+      { dir: 'z-', plane: cz - tr },
+      { dir: 'x+', plane: cx + tr },
+      { dir: 'x-', plane: cx - tr },
+    ] as const
+  ).forEach((f, i) => dial(s, f, f.dir[0] === 'z' ? cx : cz, top - 0.22, 0.135, 0, hours[i]!));
+  spire(s, cx, cz, top + 0.02, tr + 0.08, 0.72, 8, 0x74a08f, 'slate', own);
+  // Odette's balcony over the entrance, for announcements, hung with flowers, on two posts.
+  const by = 0.95;
+  s.surface(SURFACE.timber);
+  for (const x of [cx - 0.4, cx + 0.4]) beam(s, [x, 0.03, d - 0.06], [x, eave - 0.02, d - 0.06], 0.026, oak);
+  s.box(cx - 0.42, by - 0.04, d - 0.32, cx + 0.42, by, d - 0.05, oak);
+  s.surface(SURFACE.plain);
+  gallery(
+    s,
+    { dir: 'z+', plane: d - 0.06 },
+    cx - 0.42,
+    cx + 0.42,
+    by,
+    0.13,
+    oak,
+    [0xe07a4a, 0xf4ecdd, 0xd85f6a],
+    own,
+  );
   anchors.lights!.push(lamp(s, cx, eave - 0.2, d - 0.04));
 }
 

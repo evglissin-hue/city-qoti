@@ -1575,6 +1575,100 @@ export function cartWheel(
   );
 }
 
+/** A round clock dial on a face, its hands stopped at `hour` (3.25 is a quarter past three). */
+export function dial(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  o: number,
+  hour: number,
+): void {
+  const n = outwardOf(f);
+  const at = (a: number, rad: number, lift: number): V3 =>
+    facePoint(f, u + Math.sin(a) * rad, y + Math.cos(a) * rad, o + lift);
+  const seg = 12;
+  s.levels(
+    () => {
+      for (let i = 0; i < seg; i++) {
+        const [a, b] = [(i / seg) * Math.PI * 2, ((i + 1) / seg) * Math.PI * 2];
+        s.surface(SURFACE.paintedWood);
+        s.tri(facePoint(f, u, y, o + 0.012), at(a, r, 0.012), at(b, r, 0.012), palette.paper, n);
+        s.surface(SURFACE.timber);
+        s.quad(
+          at(a, r, 0.022),
+          at(b, r, 0.022),
+          at(b, r * 1.16, 0.016),
+          at(a, r * 1.16, 0.016),
+          palette.darkWood,
+          n,
+        );
+        s.surface(SURFACE.plain);
+        if (i % 3 === 0) {
+          const w = 0.09;
+          s.quad(
+            at(a - w, r * 0.78, 0.015),
+            at(a + w, r * 0.78, 0.015),
+            at(a + w, r * 0.94, 0.015),
+            at(a - w, r * 0.94, 0.015),
+            palette.ink,
+            n,
+          );
+        }
+      }
+      for (const [a, long, w] of [
+        [(hour / 12) * Math.PI * 2, 0.52, 0.13],
+        [(hour % 1) * Math.PI * 2, 0.82, 0.08],
+      ] as const)
+        s.quad(
+          at(a - Math.PI / 2, r * w, 0.018),
+          at(a + Math.PI / 2, r * w, 0.018),
+          at(a + w * 0.5, r * long, 0.018),
+          at(a - w * 0.5, r * long, 0.018),
+          palette.ink,
+          n,
+        );
+    },
+    () => faceQuad(s, f, u - r * 0.8, y - r * 0.8, u + r * 0.8, y + r * 0.8, o + 0.012, palette.paper),
+  );
+  s.surface(SURFACE.plain);
+}
+
+/** A string of little flags from `a` to `b`, sagging in the middle. Near only. */
+export function bunting(
+  s: ShapeBuilder,
+  a: V3,
+  b: V3,
+  n: number,
+  sag: number,
+  hues: readonly number[],
+): void {
+  s.nearOnly(() => {
+    const at = (t: number, down = 0): V3 => [
+      lerp(a[0], b[0], t),
+      lerp(a[1], b[1], t) - Math.sin(Math.PI * t) * sag - down,
+      lerp(a[2], b[2], t),
+    ];
+    const len = Math.sqrt((b[0] - a[0]) ** 2 + (b[2] - a[2]) ** 2) || 1;
+    const face: V3 = [-(b[2] - a[2]) / len, 0, (b[0] - a[0]) / len];
+    const cords = 4;
+    for (let i = 0; i < cords; i++) beam(s, at(i / cords), at((i + 1) / cords), 0.004, ROPE);
+    s.surface(SURFACE.cloth);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.7) / (n + 0.4);
+      const half = 0.034 / len;
+      for (const side of [1, -1])
+        s.tri(at(t - half), at(t + half), at(t, 0.09), hues[i % hues.length]!, [
+          face[0] * side,
+          0,
+          face[2] * side,
+        ]);
+    }
+    s.surface(SURFACE.plain);
+  });
+}
+
 /** A swallow-tailed flag flying from a mast at (x, z), its head at `y`, streaming along +x. */
 export function flag(
   s: ShapeBuilder,
