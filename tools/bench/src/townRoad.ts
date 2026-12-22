@@ -18,6 +18,7 @@ import { childJson, runPool } from './eveningOutcomes';
 import { profileOptions, PROFILES, seedLabel, type Profile } from './profile';
 
 export const LOOK_DAYS = [60, 90, 120] as const;
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 const SAVINGS = 'a little more put by';
 const EVENINGS = 'good evenings out';
 
@@ -35,6 +36,10 @@ export interface SettlersDay {
   evenings: number;
   both: number;
   other: number;
+  /** The reasons among `other`, by household, most common first. */
+  why: [reason: string, households: number][];
+  /** Households that fell from Craftsfolk back to Settlers since the day before. */
+  fell: number;
 }
 
 /** A season's books: coins by ledger line, and the day's upkeep in coins by building at its end. */
@@ -81,13 +86,27 @@ export function settlersColumn(missing: readonly string[]): 'savings' | 'evening
   return savings && evenings ? 'both' : savings ? 'savings' : evenings ? 'evenings' : 'other';
 }
 
-function settlersDay(w: WorldState, day: number): SettlersDay {
-  const out: SettlersDay = { day, savings: 0, evenings: 0, both: 0, other: 0 };
+function settlersDay(w: WorldState, day: number, above: Set<number>): SettlersDay {
+  const out: SettlersDay = { day, savings: 0, evenings: 0, both: 0, other: 0, why: [], fell: 0 };
+  const why = new Map<string, number>();
   for (const h of w.households) {
-    if (h.tier !== 'settler') continue;
+    if (h.tier !== 'settler') {
+      above.add(h.id);
+      continue;
+    }
+    if (above.delete(h.id)) out.fell++;
     const missing = tierProgress(w, h)?.missing ?? [];
-    if (missing.length > 0) out[settlersColumn(missing)]++;
+    if (missing.length === 0) continue;
+    const column = settlersColumn(missing);
+    out[column]++;
+    if (column !== 'other') continue;
+    for (const m of missing) {
+      if (m === SAVINGS || m === EVENINGS) continue;
+      const key = m.replace(/\d+/g, '#');
+      why.set(key, (why.get(key) ?? 0) + 1);
+    }
   }
+  out.why = [...why].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return out;
 }
 
@@ -106,6 +125,7 @@ function upkeepBy(w: WorldState): [string, number][] {
 
 export function playRoad(seed: string, profile: Profile, days: number): RoadRow {
   const row: RoadRow = { seed, profile, claimDay: 0, goals: [], settlers: [], books: [] };
+  const above = new Set<number>();
   autoplay(seed, days, {
     village: true,
     ...profileOptions(profile),
@@ -117,7 +137,7 @@ export function playRoad(seed: string, profile: Profile, days: number): RoadRow 
           goals: view.goals.map(({ id, value, target }) => ({ id, value, target })),
         });
       if (row.claimDay === 0 && w.charter.rank === 'town') row.claimDay = line.day;
-      row.settlers.push(settlersDay(w, line.day));
+      row.settlers.push(settlersDay(w, line.day, above));
       // The last evening of a season: its books are whole but for the night's own lines.
       if (row.claimDay > 0 && line.day % DAYS_PER_SEASON === 0)
         row.books.push({
@@ -165,6 +185,25 @@ export function formatRoad(rows: readonly RoadRow[]): string {
           .slice(i, i + 10)
           .map((s) => `d${s.day} ${s.savings}/${s.evenings}/${s.both}/${s.other}`)
           .join('  ')}`,
+      );
+    // Household days by reason, by season: a reason that comes and goes with the year shows as one.
+    const seasons = new Map<number, { fell: number; why: Map<string, number> }>();
+    for (const s of from) {
+      const k = Math.floor((s.day - 1) / DAYS_PER_SEASON);
+      const at = seasons.get(k) ?? { fell: 0, why: new Map<string, number>() };
+      at.fell += s.fell;
+      for (const [m, n] of s.why) at.why.set(m, (at.why.get(m) ?? 0) + n);
+      seasons.set(k, at);
+    }
+    for (const [k, at] of seasons)
+      out.push(
+        `    ${SEASONS[k % 4]} (to day ${(k + 1) * DAYS_PER_SEASON}): ${at.fell} fell back; something else: ${
+          [...at.why]
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([m, n]) => `${m} ${n}`)
+            .join(', ') || '-'
+        }`,
       );
   }
   out.push('', 'A claimed Town by season: coins in and out, then coins a day of upkeep by building');
