@@ -20,6 +20,7 @@ import {
   faceBox,
   facePoint,
   hangingSign,
+  porchPart,
   windowPart,
   type Face,
   kitBuilder,
@@ -37,7 +38,6 @@ import {
   ladder,
   milkChurn,
   netFrame,
-  picket,
   rowboat,
   sapling,
   sawhorse,
@@ -48,21 +48,29 @@ import {
   wattle,
   weathervane,
 } from './props';
-import { roofPart, type RoofMaterial } from './roofs';
+import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitBuildOptions } from './types';
 import { roundStack } from './village';
 import { levelOf } from './business';
 import {
+  antlers,
   buttress,
   cartWheel,
+  catslide,
   cordwood,
   cupola,
   footFlowers,
+  hayHood,
+  hoist,
   lucam,
+  openFrame,
   outsideStair,
   plankDoors,
+  treadwheelCrane,
+  wallSaw,
 } from './landmark';
+import { outsideStack } from './massing';
 import { derrick, leanTo, logPile, plankStack } from './levelPieces';
 
 const EARTH = 0xd0b58c;
@@ -246,90 +254,152 @@ function bakery(opts: KitBuildOptions | undefined): Built {
 
 // --- Farmhouse (barn) ---------------------------------------------------------------------------------
 
+/**
+ * The barn: a red gambrel on a rubble footing, a hood run out over its hayloft, a louvered cupola for
+ * the hay to breathe by, and a lean-to down one side where the roof comes nearly to the ground.
+ */
 function farmhouse(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [2, 2];
   const { rnd, look } = streams(opts, 12);
+  const own = streams(opts, 412).look;
   const c = customOf(opts);
   const { s, anchors } = start(opts);
-  const x0 = 0.22;
-  const x1 = w - 0.22;
+  // The lean-to takes the left or the right.
+  const leanLeft = own() < 0.5;
+  const out = 0.36;
+  const x0 = leanLeft ? 0.2 + out : 0.2;
+  const x1 = leanLeft ? w - 0.2 : w - 0.2 - out;
   const z0 = 0.22;
   const z1 = d - 0.32;
   const material: RoofMaterial = c.roofMaterial ?? (look() < 0.5 ? 'shingle' : 'slate');
+  const boards = c.wall ?? vary(0xb8574a, rnd, 0.4);
+  const roofHex = vary(roofColor(c, material, 0x8f8578), rnd, 0.5);
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
-    base: 0.08,
+    base: 0.13,
     wallH: 0.72,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0xc05f4c, rnd, 0.4),
+    wallColor: boards,
     trim: palette.white,
     roof: {
       shape: 'gambrel',
       material,
-      color: vary(roofColor(c, material, 0x8a827c), rnd, 0.5),
-      rise: 0.95,
+      color: roofHex,
+      rise: 1.02,
       overhang: 0.12,
       ridgeAlongX: false,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  const mid = w / 2;
-  doorPart(s, front, mid, 0.62, 0.6, c.accent ?? vary(0xa9503f, rnd, 0.5), palette.white, 'double', 0.02);
-  // Hayloft door with a hoist beam, a pulley and a rope.
-  const loftY = sh.top + 0.18;
-  faceBox(s, front, mid - 0.15, loftY - 0.16, 0.01, mid + 0.15, loftY + 0.14, 0.03, palette.white);
-  faceBox(s, front, mid - 0.12, loftY - 0.13, 0.03, mid + 0.12, loftY + 0.11, 0.04, vary(0x8a6549, rnd, 0.5));
-  beam(
+  const mid = (x0 + x1) / 2;
+  doorPart(s, front, mid, 0.62, 0.62, c.accent ?? vary(0xa3493c, rnd, 0.5), palette.white, 'double', 0.02);
+  // Hayloft door under its hood, with a hoist beam, a pulley and a rope.
+  const loftY = sh.top + 0.2;
+  s.surface(SURFACE.timber);
+  faceBox(s, front, mid - 0.16, loftY - 0.17, 0.01, mid + 0.16, loftY + 0.17, 0.03, palette.white);
+  faceBox(
     s,
-    facePoint(front, mid, loftY + 0.26, -0.1),
-    facePoint(front, mid, loftY + 0.26, 0.38),
-    0.025,
-    palette.timber,
+    front,
+    mid - 0.125,
+    loftY - 0.135,
+    0.03,
+    mid + 0.125,
+    loftY + 0.135,
+    0.04,
+    vary(0x5d3f30, rnd, 0.5),
   );
-  beam(s, facePoint(front, mid, loftY + 0.24, 0.34), facePoint(front, mid, 0.5, 0.34), 0.004, 0xbfa27a);
-  s.cylinder(mid, z1 + 0.34, 0.03, 0.03, loftY + 0.18, loftY + 0.22, palette.metal, 6);
+  s.nearOnly(() => {
+    // Hay spilling over the sill.
+    s.surface(SURFACE.thatch);
+    for (let i = 0; i < 3; i++)
+      s.blob(
+        mid - 0.07 + i * 0.07,
+        loftY - 0.115,
+        z1 + 0.05,
+        0.05,
+        0.035,
+        0.035,
+        vary(0xdcbc6c, rnd, 0.8),
+        0,
+      );
+  });
+  s.surface(SURFACE.plain);
+  const half = (sh.roof.x1 - sh.roof.x0) / 2;
+  const upperFall = ((sh.roof.y1 - sh.roof.y0) * 0.38) / (half * 0.68);
+  hayHood(s, front, mid, sh.ridge, upperFall, 0.26, half * 1.3, roofHex, palette.white, material);
+  hoist(s, front, mid, sh.ridge - 0.13, 0.3, sh.ridge - 0.13 - 0.62, palette.timber);
+  // The cupola astride the ridge, its vane turning over the yard.
+  const tip = cupola(
+    s,
+    mid,
+    (z0 + z1) / 2 - 0.1,
+    sh.ridge - 0.08,
+    0.13,
+    0.25,
+    palette.white,
+    roofHex,
+    material,
+    rnd,
+  );
+  weathervane(s, tip[0], tip[1] + 0.1, tip[2]);
+  // The lean-to, its door open on the dark, and the windows of the wall that stands clear.
+  const side: Face = leanLeft ? { dir: 'x-', plane: x0 } : { dir: 'x+', plane: x1 };
+  const clear: Face = leanLeft ? { dir: 'x+', plane: x1 } : { dir: 'x-', plane: x0 };
+  const eave = catslide(
+    s,
+    {
+      f: side,
+      u0: z0 + 0.06,
+      u1: z1 - 0.18,
+      out,
+      high: 0.8,
+      low: 0.5,
+      wall: 'weatherboard',
+      wallColor: vary(boards, rnd, 0.6),
+      trim: palette.white,
+      roofMaterial: material,
+      roofColor: roofHex,
+    },
+    rnd,
+  );
+  s.nearOnly(() => {
+    s.surface(SURFACE.timber);
+    faceBox(s, eave, z0 + 0.3, 0.09, 0, z0 + 0.62, 0.4, 0.022, palette.white, true);
+    faceBox(s, eave, z0 + 0.33, 0.09, 0.01, z0 + 0.59, 0.37, 0.026, 0x3c2c24, true);
+    s.surface(SURFACE.plain);
+  });
   windowRow(
     s,
-    { dir: 'x+', plane: x1 },
+    clear,
     z0,
     z1,
-    0.5,
+    0.56,
     windowStyle(c, palette.white, { box: false, shutters: false }),
     rnd,
     anchors.lights!,
     [],
     0.7,
-    [0.16, 0.16],
+    [0.17, 0.17],
     0.02,
   );
-  windowRow(
-    s,
-    { dir: 'x-', plane: x0 },
-    z0,
-    z1,
-    0.5,
-    windowStyle(c, palette.white, { box: false, shutters: false }),
-    rnd,
-    anchors.lights!,
-    [],
-    0.7,
-    [0.16, 0.16],
-    0.02,
-  );
-  weathervane(s, mid, sh.ridge + 0.02, (z0 + z1) / 2);
-  // Hay bales stacked by the side, a milk churn, a white picket run and wheat sheaves from the harvest.
-  hayBale(s, x1 + 0.0, 0, z1 + 0.15, true, rnd);
-  hayBale(s, x1 - 0.32, 0, z1 + 0.15, true, rnd);
-  hayBale(s, x1 - 0.16, 0.14, z1 + 0.15, true, rnd);
-  milkChurn(s, x0 + 0.08, z1 + 0.14);
-  milkChurn(s, x0 + 0.19, z1 + 0.1);
-  picket(s, [0.04, 0.1], [0.04, z1 - 0.05], palette.white);
+  // Hay bales stacked by the side, a milk churn, a cart wheel and wheat sheaves from the harvest.
+  const hx = leanLeft ? x1 - 0.06 : x0 + 0.4;
+  hayBale(s, hx, 0, z1 + 0.16, true, rnd);
+  hayBale(s, hx - 0.33, 0, z1 + 0.16, true, rnd);
+  hayBale(s, hx - 0.16, 0.14, z1 + 0.16, true, rnd);
+  const cx = leanLeft ? x0 + 0.06 : x1 - 0.05;
+  milkChurn(s, cx, z1 + 0.15);
+  milkChurn(s, cx + 0.11, z1 + 0.11);
+  s.detail(() => {
+    cartWheel(s, leanLeft ? 0.38 : w - 0.38, 0.19, z1 - 0.115, 0.17, false, vary(palette.darkWood, rnd, 0.5));
+    footFlowers(s, clear, z0 + 0.2, z1 - 0.2, [palette.flowerB, palette.flowerD, palette.flowerA], rnd);
+  });
   pileOf(s, 'wheat', level(opts, 'out:wheat'), x0 + 0.42, 0, z1 + 0.18, rnd);
-  if (c.sign) signBoard(s, front, mid, sh.top + 0.02, 0.4, 0.03, anchors);
+  if (c.sign) signBoard(s, front, mid, sh.top - 0.06, 0.4, 0.03, anchors);
   return { s, anchors };
 }
 
@@ -347,18 +417,18 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     const z = 1.15 + rnd() * (d - 1.3);
     s.box(x - 0.015, 0.006, z - 0.01, x + 0.015, 0.012, z + 0.01, vary(0xe2c89a, rnd, 0.6));
   }
-  const x0 = 0.3;
-  const x1 = w - 0.2;
+  const x0 = 0.36;
+  const x1 = w - 0.3;
   const z0 = 0.18;
-  const z1 = 1.1;
+  const z1 = 1.08;
   const material = c.roofMaterial ?? 'shingle';
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
-    base: 0.06,
-    wallH: 0.66,
+    base: 0.12,
+    wallH: 0.62,
     wall: 'log',
     wallColor: palette.wood,
     trim: palette.timber,
@@ -366,26 +436,12 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material, 0x7d6a55), rnd, 0.5),
-      rise: 0.48,
-      overhang: 0.2,
+      rise: 0.66,
+      overhang: 0.22,
       ridgeAlongX: true,
     },
     rnd,
   });
-  // Moss creeping on the north slope.
-  for (let i = 0; i < 4; i++) {
-    const x = x0 + 0.15 + rnd() * (x1 - x0 - 0.3);
-    s.blob(
-      x,
-      sh.top + 0.18 + rnd() * 0.12,
-      z0 + 0.05 + rnd() * 0.15,
-      0.08,
-      0.025,
-      0.06,
-      vary(palette.roofMoss, rnd, 0.8),
-      0,
-    );
-  }
   const clad = claddingDepth('log');
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
@@ -406,7 +462,7 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     s,
     { dir: 'x+', plane: x1 },
     (z0 + z1) / 2,
-    0.42,
+    0.53,
     0.16,
     0.16,
     windowStyle(c, palette.white, { box: false, shutters: false }),
@@ -414,17 +470,20 @@ export function woodcutter(opts: KitBuildOptions | undefined): Built {
     anchors.lights,
     clad,
   );
+  // A fieldstone chimney up the end of the cabin, and the winter's wood against the other end.
+  const hearth: Face = { dir: 'x-', plane: x0 };
   if (c.chimney ?? true)
     anchors.smoke!.push(
-      chimneyPart(s, x0 + 0.2, (z0 + z1) / 2 + 0.12, sh.top - 0.1, sh.ridge + 0.14, vary(palette.stone, rnd)),
+      outsideStack(s, hearth, (z0 + z1) / 2, sh.ridge + 0.2, vary(palette.stone, rnd), rnd),
     );
-  // A saw hanging on the wall.
-  faceBox(s, front, doorU + 0.22, 0.4, clad, doorU + 0.5, 0.46, clad + 0.006, palette.metal);
-  faceBox(s, front, doorU + 0.2, 0.39, clad, doorU + 0.25, 0.47, clad + 0.012, palette.wood);
+  cordwood(s, { dir: 'x+', plane: x1 + clad }, z0 + 0.06, z1 - 0.04, 0, 0.36, 0.2, rnd);
+  // A log porch over the door, and the two-man saw hung up out of the wet.
+  porchPart(s, front, doorU, 0.36, 0.66, 0.26, vary(sh.roof.color, rnd, 0.4), palette.timber, true);
+  wallSaw(s, front, x0 + 0.42, 0.68, 0.46, clad + 0.012);
   // The yard: logs waiting (more as the output fills), the chopping block and stacked firewood.
   pileOf(s, 'logs', Math.max(1, level(opts, 'out:logs')), 0.5, 0, 1.58, rnd);
   choppingBlock(s, 1.12, 1.62, rnd);
-  firewood(s, 0.16, 0.66, false, 3, rnd);
+  firewood(s, 0.2, 1.36, true, 3, rnd);
   sawhorse(s, w - 0.24, 1.6, false, rnd);
   cylX(s, w - 0.42, w - 0.05, 0.25, 1.6, 0.05, vary(palette.bark, rnd), 6, 0xd9b98a);
   if (c.sign) signBoard(s, front, doorU, 0.76, 0.36, clad, anchors);
@@ -453,7 +512,7 @@ function forester(opts: KitBuildOptions | undefined): Built {
     z0,
     x1,
     z1,
-    base: 0.06,
+    base: 0.1,
     // Level 2 raises the walls for a loft (a clear half storey over level 1) and the roof with them.
     wallH: lv >= 2 ? 1.08 : 0.64,
     wall: 'log',
@@ -462,9 +521,9 @@ function forester(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0x55625a), rnd, 0.5),
-      rise: lv >= 3 ? 0.78 : lv >= 2 ? 0.68 : 0.5,
-      overhang: 0.18,
+      color: vary(roofColor(c, material, 0x7f9173), rnd, 0.5),
+      rise: lv >= 3 ? 0.9 : lv >= 2 ? 0.8 : 0.62,
+      overhang: 0.2,
       ridgeAlongX: true,
     },
     rnd,
@@ -516,13 +575,13 @@ function forester(opts: KitBuildOptions | undefined): Built {
     z1: z1 + 0.1,
     y0: 0.54,
     y1: 0.72,
-    color: vary(roofColor(c, material, 0x55625a), rnd, 0.5),
+    color: vary(roofColor(c, material, 0x7f9173), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,
   });
-  s.box(sx0 + 0.03, 0, z0 + 0.03, sx1 - 0.05, top, z0 + 0.25, vary(0xd9b98a, rnd, 0.5));
-  s.box(sx0 + 0.03, 0, z0 + 0.25, sx0 + 0.2, top, z1 - 0.1, vary(0xc9a46e, rnd, 0.5));
+  cordwood(s, { dir: 'z+', plane: z0 + 0.03 }, sx0 + 0.02, sx1 - 0.04, 0, top + 0.12, 0.2, rnd);
+  cordwood(s, { dir: 'x-', plane: sx0 + 0.17 }, z0 + 0.26, z1 - 0.1, 0, top, 0.15, rnd);
   // The round woodstack in the yard: the lodge's other signature, kept at the far level as a cone.
   s.levels(
     () => roundStack(s, 0.55, 1.5, 0.3, 0.46, rnd),
@@ -548,9 +607,10 @@ function forester(opts: KitBuildOptions | undefined): Built {
         sapling(s, x, 1.34 + k * 0.17, 0.16 + rnd() * 0.08, rnd, (k + (x > 1.8 ? 1 : 0)) % 2 === 0);
     wateringCan(s, bx0 - 0.12, 0, 1.3);
     birdBox(s, w - 0.1, d - 0.12, green);
-    // A saw on the lodge wall.
-    faceBox(s, front, doorU + 0.2, 0.4, clad, doorU + 0.45, 0.46, clad + 0.006, palette.metal);
   });
+  // A log porch with antlers over the door.
+  porchPart(s, front, doorU, 0.32, 0.62, 0.22, vary(sh.roof.color, rnd, 0.4), palette.timber, true);
+  antlers(s, { dir: 'z+', plane: z1 + 0.22 }, doorU, 0.72, 0.01, 0.9);
   if (lv >= 2) {
     // Level 2: a bigger timber yard, a long stacked pile and a second sawhorse with a log on it.
     const lr = streams(opts, 114).rnd;
@@ -611,13 +671,13 @@ function forester(opts: KitBuildOptions | undefined): Built {
           hi: 1.24,
           high: 'z-',
           material,
-          color: vary(roofColor(c, material, 0x55625a), lr, 0.5),
+          color: vary(roofColor(c, material, 0x7f9173), lr, 0.5),
           wall: vary(0xc9a46e, lr, 0.5),
         },
         lr,
       );
   }
-  if (c.sign) signBoard(s, front, doorU, 0.78, 0.34, clad, anchors);
+  if (c.sign) signBoard(s, { dir: 'z+', plane: z1 + 0.22 }, doorU, 0.56, 0.34, 0.01, anchors);
   return { s, anchors };
 }
 
@@ -659,20 +719,41 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
       beam(s, [x, roofY - 0.25, z], [x, roofY - 0.02, z + (z < 1 ? 0.22 : -0.22)], 0.016, palette.timber);
     }
   for (const x of [0.32, w - 0.32]) beam(s, [x, roofY, 0.4], [x, roofY, 2.3], 0.03, palette.timber);
-  roofPart(s, {
-    shape: 'gable',
+  const cover: RoofSpec = {
+    shape: 'halfHip',
     material,
-    x0: 0.12,
-    z0: 0.3,
-    x1: w - 0.12,
-    z1: 2.4,
-    y0: roofY - 0.02,
-    y1: roofY + 0.48,
+    x0: 0.1,
+    z0: 0.28,
+    x1: w - 0.1,
+    z1: 2.42,
+    y0: roofY - 0.04,
+    y1: roofY + 0.7,
     color: vary(roofColor(c, material, 0xa58a72), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: false,
     rnd,
-  });
+  };
+  roofPart(s, cover);
+  // Boarded gables under it, the front one hung with the pit's biggest saw.
+  s.surface(SURFACE.timber);
+  gableEnds(s, cover, 0.32, 0.45, w - 0.32, 2.25, roofY, vary(0xc09a6a, rnd, 0.5));
+  s.surface(SURFACE.plain);
+  wallSaw(s, { dir: 'z+', plane: 2.25 }, w / 2, roofY + 0.17, 0.74, 0.02);
+  const louver = cupola(
+    s,
+    w / 2,
+    1.35,
+    roofY + 0.56,
+    0.12,
+    0.22,
+    vary(0xcaa777, rnd, 0.4),
+    cover.color,
+    material,
+    rnd,
+  );
+  void louver;
+  // Slabwood stacked against the weather side.
+  cordwood(s, { dir: 'x-', plane: 0.32 }, 0.5, 1.02, 0, 0.42, 0.2, rnd);
   // Planks out front (more as the output fills), logs waiting at the back, a sawdust heap.
   pileOf(s, 'planks', Math.max(1, level(opts, 'out:planks')), 1.0, 0, 2.62, rnd);
   pileOf(s, 'logs', Math.max(1, level(opts, 'in:logs')), 1.0, 0, 0.3, rnd);
@@ -1601,20 +1682,14 @@ function buildersYard(opts: KitBuildOptions | undefined): Built {
   pileOf(s, 'planks', Math.max(1, level(opts, 'stock:planks')), 0.55, 0, 1.45, rnd);
   pileOf(s, 'logs', Math.max(1, level(opts, 'stock:logs')), 0.55, 0, 2.35, rnd);
   pileOf(s, 'stone', Math.max(1, level(opts, 'stock:stone')), 2.45, 0, 2.55, rnd);
-  sawhorse(s, 2.0, 1.4, true, rnd);
-  sawhorse(s, 2.5, 1.4, true, rnd);
-  s.box(1.8, 0.22, 1.36, 2.7, 0.245, 1.46, vary(GOOD_COLORS.plank, rnd, 0.5));
-  const gx0 = 1.95;
-  const gx1 = 2.85;
-  const gz = 1.95;
-  for (const x of [gx0, gx1]) {
-    beam(s, [x, 0, gz - 0.2], [x, 1.2, gz], 0.025, palette.timber);
-    beam(s, [x, 0, gz + 0.2], [x, 1.2, gz], 0.025, palette.timber);
-  }
-  beam(s, [gx0 - 0.05, 1.2, gz], [gx1 + 0.05, 1.2, gz], 0.03, palette.timber);
-  s.cylinder(2.4, gz, 0.04, 0.04, 1.08, 1.17, palette.metal, 6);
-  beam(s, [2.4, 1.1, gz], [2.4, 0.62, gz], 0.005, 0xbfa27a);
-  s.rbox(2.3, 0.44, gz - 0.08, 2.5, 0.6, gz + 0.08, vary(palette.stone, rnd, 0.8), 0.015);
+  sawhorse(s, 1.72, 1.26, true, rnd);
+  sawhorse(s, 2.12, 1.26, true, rnd);
+  s.surface(SURFACE.woodGrain);
+  s.box(1.55, 0.22, 1.22, 2.3, 0.245, 1.32, vary(GOOD_COLORS.plank, rnd, 0.5));
+  s.surface(SURFACE.plain);
+  // The crane that puts up the town's walls, and the next house's frame pegged together to see if it fits.
+  treadwheelCrane(s, 2.42, 1.92, 1.9, 2.42, 1.34, rnd);
+  openFrame(s, 0.98, 1.62, 1.52, 2.3, 0.5, 0.36, 0xcfa673, rnd);
   ladder(s, [x1 - 0.2, 0, z1 + 0.25], [x1 - 0.2, frontH + 0.12, z1 - 0.02], [1, 0, 0]);
   if (c.sign) signBoard(s, { dir: 'z+', plane: z1 }, w / 2, frontH - 0.1, 0.6, 0.0, anchors);
   return { s, anchors };

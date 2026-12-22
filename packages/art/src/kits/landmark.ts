@@ -1061,6 +1061,176 @@ export function doorSteps(
 
 // --- Small things ---------------------------------------------------------------------------------------
 
+/** A two-man saw hung flat on a wall: a long belly of steel, its teeth, and a handle at each end. */
+export function wallSaw(s: ShapeBuilder, f: Face, u: number, y: number, len: number, o: number): void {
+  s.nearOnly(() => {
+    const p = (uu: number, yy: number, oo: number): V3 => facePoint(f, uu, yy, oo);
+    const out = outwardOf(f);
+    const n = 9;
+    s.surface(SURFACE.zinc);
+    for (let i = 0; i < n; i++) {
+      const [t0, t1] = [i / n, (i + 1) / n];
+      const belly = (t: number): number => 0.05 + 0.045 * Math.sin(Math.PI * t);
+      const [a, b] = [u - len / 2 + len * t0, u - len / 2 + len * t1];
+      s.quad(
+        p(a, y - belly(t0), o),
+        p(b, y - belly(t1), o),
+        p(b, y + 0.02, o),
+        p(a, y + 0.02, o),
+        0xb4bcc2,
+        out,
+      );
+      s.tri(
+        p(a, y - belly(t0), o),
+        p(b, y - belly(t1), o),
+        p((a + b) / 2, y - belly((t0 + t1) / 2) - 0.022, o),
+        0xb4bcc2,
+        out,
+      );
+    }
+    s.surface(SURFACE.timber);
+    for (const side of [-1, 1]) {
+      const c = u + side * (len / 2 + 0.012);
+      faceBox(s, f, c - 0.013, y - 0.075, o - 0.012, c + 0.013, y + 0.1, o + 0.014, palette.wood);
+    }
+    s.surface(SURFACE.plain);
+  });
+}
+
+/** A stag's shed antlers on a shield, over a forester's door. */
+export function antlers(s: ShapeBuilder, f: Face, u: number, y: number, o: number, k = 1): void {
+  s.nearOnly(() => {
+    const p = (uu: number, yy: number, oo: number): V3 => facePoint(f, u + uu * k, y + yy * k, o + oo * k);
+    const bone = 0xe6d9bd;
+    s.surface(SURFACE.timber);
+    faceBox(s, f, u - 0.035 * k, y - 0.05 * k, o, u + 0.035 * k, y + 0.04 * k, o + 0.02, palette.darkWood);
+    s.surface(SURFACE.plain);
+    for (const side of [-1, 1]) {
+      const path: readonly V3[] = [
+        p(side * 0.02, 0.0, 0.02),
+        p(side * 0.1, 0.045, 0.06),
+        p(side * 0.17, 0.13, 0.07),
+        p(side * 0.16, 0.24, 0.05),
+      ];
+      for (let i = 0; i + 1 < path.length; i++)
+        beam(s, path[i]!, path[i + 1]!, (0.012 - i * 0.002) * k, bone);
+      beam(s, path[1]!, p(side * 0.07, 0.13, 0.1), 0.007 * k, bone);
+      beam(s, path[2]!, p(side * 0.24, 0.2, 0.09), 0.007 * k, bone);
+    }
+  });
+}
+
+/**
+ * A house carpenter's frame going up in the yard: posts, plates and rafters pegged together with the
+ * sky still between them. From (x0, z0) to (x1, z1), its ridge along z.
+ */
+export function openFrame(
+  s: ShapeBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  h: number,
+  rise: number,
+  hex: number,
+  rnd: () => number,
+): void {
+  const xm = (x0 + x1) / 2;
+  s.surface(SURFACE.woodGrain);
+  const oak = (): number => vary(hex, rnd, 1);
+  for (const x of [x0, x1]) {
+    for (const z of [z0, z1]) beam(s, [x, 0, z], [x, h, z], 0.026, oak());
+    beam(s, [x, h, z0 - 0.05], [x, h, z1 + 0.05], 0.026, oak());
+  }
+  const pairs = 3;
+  for (let i = 0; i < pairs; i++) {
+    const z = z0 + ((z1 - z0) * i) / (pairs - 1);
+    beam(s, [x0, h, z], [x1, h, z], 0.022, oak());
+    for (const x of [x0 - 0.06, x1 + 0.06]) beam(s, [x, h - 0.03, z], [xm, h + rise, z], 0.02, oak());
+    s.nearOnly(() => {
+      beam(s, [xm, h, z], [xm, h + rise - 0.03, z], 0.014, oak());
+      for (const x of [x0, x1]) {
+        const dir = x < xm ? 1 : -1;
+        beam(s, [x, h - 0.22, z], [x + dir * 0.17, h - 0.02, z], 0.013, oak());
+      }
+    });
+  }
+  beam(s, [xm, h + rise, z0 - 0.06], [xm, h + rise, z1 + 0.06], 0.018, oak());
+  s.surface(SURFACE.plain);
+}
+
+/**
+ * A treadwheel crane: a stout mast braced to its sole plates, a jib over (tx, tz), a man-high wheel for
+ * the rope and a block of stone on the hook.
+ */
+export function treadwheelCrane(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  tx: number,
+  tz: number,
+  h: number,
+  rnd: () => number,
+): void {
+  const oak = vary(palette.timber, rnd, 0.6);
+  const pale = vary(palette.wood, rnd, 0.6);
+  s.surface(SURFACE.woodGrain);
+  s.box(x - 0.36, 0, z - 0.035, x + 0.36, 0.055, z + 0.035, oak);
+  s.box(x - 0.035, 0, z - 0.36, x + 0.035, 0.055, z + 0.36, oak);
+  s.box(x - 0.045, 0.05, z - 0.045, x + 0.045, h, z + 0.045, oak);
+  for (const [dx, dz] of [
+    [-0.32, 0],
+    [0.32, 0],
+    [0, -0.32],
+    [0, 0.32],
+  ] as const)
+    beam(s, [x + dx, 0.05, z + dz], [x + dx * 0.1, h * 0.46, z + dz * 0.1], 0.02, oak);
+  // The jib leans out over the work, stayed from the mast's head.
+  const bx = x + (tx - x);
+  const bz = z + (tz - z);
+  const jib = h * 1.22;
+  beam(s, [x, h * 0.55, z], [bx, jib, bz], 0.034, pale);
+  beam(
+    s,
+    [x, h, z],
+    [x + (bx - x) * 0.62, h * 0.55 + (jib - h * 0.55) * 0.62, z + (bz - z) * 0.62],
+    0.02,
+    oak,
+  );
+  // The wheel hangs on the mast's far side; its rope runs up over the jib.
+  const wheelR = 0.33;
+  const side = Math.abs(tx - x) > Math.abs(tz - z);
+  const wx = side ? x : x + 0.13;
+  const wz = side ? z + 0.13 : z;
+  for (const o of [0, 0.12]) cartWheel(s, side ? wx : wx + o, 0.42, side ? wz + o : wz, wheelR, !side, pale);
+  s.nearOnly(() => {
+    // The treads between the two rims.
+    s.surface(SURFACE.woodGrain);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * 6.283;
+      const [cy, c] = [0.42 + Math.sin(a) * wheelR * 0.92, Math.cos(a) * wheelR * 0.92];
+      if (side) beam(s, [wx + c, cy, wz], [wx + c, cy, wz + 0.12], 0.014, oak);
+      else beam(s, [wx, cy, wz + c], [wx + 0.12, cy, wz + c], 0.014, oak);
+    }
+    s.surface(SURFACE.plain);
+    beam(s, [wx, 0.42 + wheelR, wz], [bx, jib + 0.03, bz], 0.006, ROPE);
+  });
+  s.surface(SURFACE.plain);
+  beam(s, [bx, jib, bz], [bx, h * 0.42, bz], 0.006, ROPE);
+  s.surface(SURFACE.stone);
+  s.rbox(
+    bx - 0.11,
+    h * 0.42 - 0.17,
+    bz - 0.09,
+    bx + 0.11,
+    h * 0.42,
+    bz + 0.09,
+    vary(palette.stone, rnd, 0.8),
+    0.015,
+  );
+  s.surface(SURFACE.plain);
+}
+
 /** A spoked cart wheel standing at (x, y, z), its axle along x or along z. */
 export function cartWheel(
   s: ShapeBuilder,
