@@ -28,7 +28,7 @@ interface Debug {
     road(x: number, z: number): number;
   };
   renderer(): { layers: { id: string; plumes?(): unknown[]; eras?(): Map<number, string> }[] };
-  decorShowcase(pieces: { def: string; x: number; z: number }[]): { pieces: number[] } | null;
+  decorShowcase(pieces: { def: string; x: number; z: number }[]): { pieces: number } | null;
 }
 
 /** The era's, Old Town's and the Town pages' pieces, a row each. */
@@ -110,7 +110,7 @@ test('plumes draw, every shader links, and the lamps burn the light of their pla
     );
     const made = q.decorShowcase(pieces);
     q.look(x, z, 11, 0, -0.4);
-    return made?.pieces.length ?? 0;
+    return made?.pieces ?? 0;
   }, PIECE_ROWS);
   expect(stood).toBe(PIECE_ROWS.flat().length);
   const shown = await page.evaluate(() => (window.__qoti as unknown as Debug).stats().drawn);

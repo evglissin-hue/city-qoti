@@ -81,4 +81,35 @@ Built on `cycle/v5b-steam-light` as the build and review loop: a master and thre
 
 **Pictures** (`tools/shots/shots.mjs`): scenes `pieces`, `gaslight`, `plumes`, `clothes`, `era-evening`, `band-night`, all on the grown village with the era, districts, smoke, wind and band night written into that client's Mirror (never the sim). The scenes pause for sure and stand their cameras by absolute turns.
 
-MEASURES_HERE
+**Numbers** (this container: headless Chromium on SwiftShader, 4 cores, no GPU timer; a frame takes two to seven seconds, so GPU milliseconds cannot be read here and only draws and triangles mean anything. The 12 ms GPU budget wants a laptop run: `QOTI_HEADED=1 QOTI_QUERY='plumes=12&era=steam' node tools/measure/perf.mjs`).
+
+- *Draws, plain against plumes and gas light, one build, the grown village settled (no static layer changing), a moving frame at a fixed stand* (four frames each, all within one draw of each other):
+
+  | Preset | Stand | Plain: draws, triangles | `?plumes=12&era=steam` |
+  |---|---|---|---|
+  | Medium | street, 12 tiles | 154, 0.92 M | 155, 0.92 M |
+  | Medium | village, 70 tiles | 165, 0.76 M | 166, 0.75 M |
+  | Medium | far, 120 tiles | 110, 0.70 M | 111, 0.70 M |
+  | High | street, 12 tiles | 169, 1.27 M | 170, 1.27 M |
+  | High | village, 70 tiles | 177, 1.93 M | 178, 1.93 M |
+  | High | far, 120 tiles | 147, 1.55 M | 148, 1.55 M |
+
+  One more draw: the plumes' one instanced mesh. Gas light adds none (the flame's light rides in its glow), and a street all on gas swaps its furniture kits one for one. Medium moving frames hold the 300 draw budget with plumes on.
+- *`tools/measure/perf.mjs` on every preset, the hub (be5b0498; the render code did not move to e554ce3d) against this branch with `plumes=12&era=steam`*: the moving path is timed, so at two to seven seconds a frame each row averages three or four frames at different points of the path while the village is still streaming ("not settled" on every row); the rows scatter either way and say only that nothing left its budget's neighborhood. Medium moving: street 162 then 150, village 195 then 202, far 141 then 154 (budget 300). Low: 102 then 85, 126 then 128, 95 then 110. High: 160 then 150, 187 then 165, 175 then 175. Ultra: 198 then 331, 145 then 190, 185 then 217. At rest every row with a still-frame cache drew no moving frame, on the hub and here alike; this host does not finish developing the still frame inside the settle limit, so the idle frames' own cost is not measured here (the lamp steps below reach idle frames on a smaller scene, with plumes a moving layer over the cached still).
+- *`tools/measure/rest.mjs grown medium 22` with `plumes=12&era=steam`*: no static layer changed in 40 s after a four-minute settle (`changed: {}`): the plumes are a moving layer's, the lamps settle.
+- *`tools/measure/lamp-steps.mjs`* (new: the lamplight scene posed lamp by lamp with the sim held at 19:00, Medium; `lamp-round.mjs` plays the same scene from a running clock, where the sim's own supplies view now replaces the scene's at the evening's settling, so no lamp lit in it):
+
+  | Step | Lamps lit | Light | Light map redraws | Redraw ms | Still frames | Shadow renders | Fewest samples |
+  |---|---|---|---|---|---|---|---|
+  | lamps 1 to 6, one a step | 1 to 6 | candle | 1 a step | 0.30 to 0.80 | 1 a step | 0 | 9, 17, 25, 33, 41, 49 |
+  | the rest of the street at once | 15 | candle | 1 | 0.60 | 1 | 0 | 57 |
+  | the era turns under them | 15 | gas | 1 | 0.30 | 1 | 1 | 65 |
+  | all out | 0 | gas | 1 | 0.50 | 1 | 0 | 73 |
+  | gas lamps 1 to 6, one a step | 1 to 6 | gas | 1 a step | 0.30 to 0.50 | 1 a step | 0 | 81 to 121 |
+
+  One redraw of the light map a change, however many lamps it holds, each well inside 2 ms even in software; a lamp folds into the developing picture (the samples only climb: no pop); the era's turn is one redraw and one shadow render, the street's furniture changing kits once.
+- *Bench* (same host, back to back, a perf run beside both): this branch passed every budget; the hub (e554ce3d) went over on one line, `r3 specialized day` 0.827 ms against 0.5 (0.509 on this branch): the sim's code is the same on both, the host was not.
+
+**Checks**: typecheck and lint clean; unit tests, fast tier 686 files, 6585 passed; long tier 45 files, 121 passed, and its tagged pass 64 files, 120 passed; build passes. E2E_HERE
+
+**Outside the owned paths** (small and listed in the pull request): two lines in `render/renderer.ts`; `render/eraMoment.ts` and `render/plumes.ts` (new); the new pieces' seats, float and map dots in `render/kitGeometry.ts`, `sitting.ts`, `endpaper.ts`, `layers/ghosts.ts`; the hats in `ui/Portrait.tsx`; `e2e/audio.spec.ts` and the new `e2e/era-on-screen.spec.ts`; the art package's exports, registry lines and palette appends; the pieces' `art` lines in `packages/content`; `tools/audio/tracks.json`; `tools/measure/` (`QOTI_QUERY` on two scripts, the lamp round's stop, `lamp-steps.mjs`).
