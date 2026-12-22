@@ -49,8 +49,12 @@ test('a town still in the first age shows no title card', async ({ page }) => {
 });
 
 test('two seats each see the title card once, the one who joins later too', async ({ browser }) => {
-  test.setTimeout(420_000);
+  // Two grown Towns drawn in software at once: on a two-core runner the second seat alone takes
+  // minutes to come up beside the first.
+  test.setTimeout(1_080_000);
   const card = (p: Page) => p.getByTestId('era-card');
+  const live = (p: Page) =>
+    p.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 360_000 });
   const first = await browser.newContext({ viewport: { width: 1250, height: 800 } });
   const a = await first.newPage();
   await a.goto(townQuery('sealed', 'stopped'));
@@ -77,7 +81,7 @@ test('two seats each see the title card once, the one who joins later too', asyn
   invite.search = '?debug&clean&quality=low&noguide';
   await b.goto(invite.toString());
   await b.getByTestId('join').click();
-  await waitLive(b);
+  await live(b);
   await expect(card(b)).toBeVisible({ timeout: 60_000 });
   await expect(b.getByTestId('era-title')).toContainText('Age of Steam');
   await townShot(b, 'era-card-second-seat');
@@ -88,7 +92,7 @@ test('two seats each see the title card once, the one who joins later too', asyn
 
   // Seen once: the second seat comes back to the valley and is not told again.
   await b.reload();
-  await waitLive(b);
+  await live(b);
   await b.waitForTimeout(4000);
   await expect(card(b)).toBeHidden();
   await a.waitForTimeout(500);

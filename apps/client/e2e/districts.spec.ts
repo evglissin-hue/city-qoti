@@ -34,6 +34,9 @@ async function drawByTheHall(page: Page): Promise<void> {
 test('a district is drawn, given a policy, a style and a restyle, and undone step by step', async ({
   page,
 }) => {
+  // Five commands and five undos on a grown Town, each waited for on screen: four and a half
+  // minutes on a two-core runner.
+  test.setTimeout(720_000);
   await openTown(page, 'claimed', 'stopped');
   await page.evaluate(() => (window.__qoti as unknown as TownHook).setLens('ledger'));
   await takeTool(page, 'district');

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The Books shelf. Every book has a rule or is always on, a late-game valley satisfies every rule,
 // day one holds only the always-on books, and a book new to the shelf wears "new" until it is opened.
-import type { BusinessView, FieldGuideEntryView, TownBookView, TrialView } from '@qoti/sim';
+import type { BusinessView, DistrictView, FieldGuideEntryView, TownBookView, TrialView } from '@qoti/sim';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Session } from '../app/session';
 import { bookMark, doorMark, forgetSeenBooks, markBookSeen } from './bookMarks';
@@ -253,9 +253,13 @@ describe('the Districts book', () => {
     expect(folded('districts')).toBe(true);
   });
 
-  it('is on the shelf from the start in a sandbox valley, with a door of its own', () => {
+  it('comes onto a sandbox valley shelf with its first district, with a door of its own', () => {
     const sandbox = dayOne();
     sandbox.mirror.settings.value = { ...sandbox.mirror.settings.value, mode: 'sandbox' };
+    // A new creative valley is the quiet desk: nothing on the shelf, so no shelf.
+    expect(onShelf(sandbox, 'districts')).toBe(false);
+    for (const lens of ['hearth', 'ledger'] as const) expect(shelfFor(sandbox, lens, 'sandbox')).toEqual([]);
+    sandbox.mirror.districts.value = [{ id: 1 } as DistrictView];
     expect(onShelf(sandbox, 'districts')).toBe(true);
     for (const lens of ['hearth', 'ledger'] as const)
       expect(ids(shelfFor(sandbox, lens, 'sandbox'))).toContain('districts');

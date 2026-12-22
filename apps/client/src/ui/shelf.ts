@@ -23,8 +23,9 @@ export const shelfRules: ReadonlyMap<string, ShelfRule> = new Map<string, ShelfR
   ['achievements', (s) => [...s.mirror.achievements.values()].some((a) => a.unlocked)],
   // A trade business (a bakery, a farm), not the specialized buildings the town starts with.
   ['businesses', (s) => [...s.mirror.businesses.values()].some((b) => b.trade !== null)],
-  // Drawn from Town rank (a sandbox valley has them from the start).
-  ['districts', (s) => s.mirror.settings.value.mode === 'sandbox' || rankAtLeast(s.mirror.town.value?.rank, 'town')],
+  // Drawn from Town rank. A sandbox valley has the brush from the start, and stays the quiet desk
+  // with no shelf until its first district is drawn.
+  ['districts', (s) => s.mirror.districts.value.length > 0 || rankAtLeast(s.mirror.town.value?.rank, 'town')],
   ['festival', (s) => { const f = s.mirror.festival.value; return !!f?.plan || !!f?.live || !!s.mirror.festivalResult.value; }],
   ['field-guide', (s) => s.mirror.fieldGuide.size > 0],
   ['letters', (s) => s.mirror.letters.value.some((l) => l.tick >= 0) || s.ui.letters.value.length > 0],
@@ -66,6 +67,7 @@ export function shelfFor(session: Session, lens: Lens, mode: ValleyMode): PanelD
   void session.mirror.hamletRevision.value;
   void session.mirror.revision.value;
   void session.mirror.town.value;
+  void session.mirror.districts.value;
   const offered = booksFor(lens, mode);
   // A book folds behind its group's door, unless the valley's mode offers no such door (a sandbox
   // valley has the Districts book but not the Pattern Book): then it keeps a door of its own.
