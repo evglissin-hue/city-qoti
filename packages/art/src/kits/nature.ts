@@ -3,7 +3,7 @@
 // renderer picks spots from the map with a seeded hash. Centered on the origin, base at y = 0,
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
-import { leafRamp, softCrownInto } from '../crown';
+import { leafRamp, softCrownInto, type CardCrown } from '../crown';
 import { hash4, mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
@@ -81,32 +81,27 @@ export const bush: Kit = {
         );
         colors.unshift(blossom, vary(blossom, crnd, 1));
         petal.unshift(true, true);
-        if (!far) {
-          clumps.push({ c: [-0.15, 0.175 * k, 0.02] as V3, r: [0.1 * k, 0.07 * k, 0.11 * k] as V3 });
-          colors.push(vary(blossom, crnd, 1));
-          petal.push(true);
-        }
+        clumps.push({ c: [-0.15, 0.175 * k, 0.02] as V3, r: [0.1 * k, 0.07 * k, 0.11 * k] as V3 });
+        colors.push(vary(blossom, crnd, 1));
+        petal.push(true);
       }
       t.s.surface(SURFACE.leaf);
-      t.leafCrown(
-        {
-          clumps: far ? clumps.slice(0, blossom !== null ? 3 : 2) : clumps,
-          colors,
-          heart: [0, 0.12, 0],
-          radii: [0.26, 0.2, 0.24],
-          seed: (opts?.seed ?? 3) * 3 + 5,
-          perClump: far ? 5 : 11,
-          sizeK: far ? 0.7 : 0.5,
-          wrap: 1.3,
-          lean: 0.5,
-          // Petals keep their color in the shade, where a leaf goes deep and cool.
-          ramp: (i, m) => (petal[i] ? petalRamp(colors[i]!, m) : leafRamp(colors[i]!, m)),
-        },
-        [0, 0, 0],
-        1,
-        0.84,
-        far ? -1 : 0,
-      );
+      const crown: CardCrown = {
+        clumps,
+        colors,
+        heart: [0, 0.12, 0],
+        radii: [0.26, 0.2, 0.24],
+        seed: (opts?.seed ?? 3) * 3 + 5,
+        perClump: 11,
+        sizeK: 0.5,
+        wrap: 1.3,
+        lean: 0.5,
+        // Petals keep their color in the shade, where a leaf goes deep and cool.
+        ramp: (i, m) => (petal[i] ? petalRamp(colors[i]!, m) : leafRamp(colors[i]!, m)),
+      };
+      const rolls = clumps.map(() => 0);
+      if (far) t.farCrown(crown, rolls, 1, 4);
+      else t.leafCrown(crown, rolls, 1, 0.84);
       if (flowering && blossom === null && thin > 0.6 && !far) {
         t.s.surface(0);
         for (let i = 0; i < 5; i++) {

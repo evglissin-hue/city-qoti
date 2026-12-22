@@ -207,6 +207,18 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           // The bend is a world direction: bring it into the tree's own frame.
           'vec3 qD = (vec4(qBend.x, 0.0, qBend.y, 0.0) * qModel).xyz;',
           'transformed += qD / max(dot(qModel[0].xyz, qModel[0].xyz), 0.0001);',
+          // As a near crown sheds its cards with distance (CARD_VERTEX) its cores swell to fill the
+          // clump and take the color the leaves had, so it stays a full, lit crown and never a dark one
+          // with a few pale leaves on it. (`card` on a core's vertex: kits/trees.ts, `build`.)
+          'if (abs(card.z - 0.25) < 0.1 && isPerspectiveMatrix(projectionMatrix)) {',
+          '  float qShed = smoothstep(13.0, 38.0, length((viewMatrix * qModel * vec4(0.0, 0.9, 0.0, 1.0)).xyz));',
+          '  vec3 qFull = vec3(card.x, card.y, card.w);',
+          '#ifdef USE_INSTANCING_COLOR',
+          '  qFull *= instanceColor.xyz;',
+          '#endif',
+          '  vColor.rgb = mix(vColor.rgb, qFull, qShed);',
+          '  transformed += objectNormal * 0.07 * qShed;',
+          '}',
           'vQWorld = (qModel * vec4(transformed, 1.0)).xyz;',
           'vQUp = normalize(mat3(qModel) * objectNormal);',
         ].join('\n'),
@@ -299,6 +311,11 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           '    c *= 1.0 + qLift;',
           '  }',
           '  if (vQLeaf > 0.5) {',
+          // A crown's surface between its cards is laid on in dabs, light over dark.
+          '    if (qCardOn < 0.5) {',
+          '      float qDab = qNoise(vQWorld.xz * 5.5 + vec2(vQWorld.y * 4.6, -vQWorld.y * 5.2) + vQSeed * 40.0);',
+          '      c *= mix(vec3(0.8, 0.86, 0.9), vec3(1.14, 1.1, 1.0), smoothstep(0.38, 0.62, qDab));',
+          '    }',
           '    qWrap = 0.26;',
           '    qEdge = mix(0.25, smoothstep(0.25, 0.9, qR), qCardOn);',
           '    c *= vec3(1.0 + 0.1 * (vQSeed - 0.5), 1.0, 1.0 - 0.16 * (vQSeed - 0.5)) * (1.0 + 0.1 * vQGust);',
@@ -378,7 +395,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-p9g-lambert-${skirt}`;
+  m.customProgramCacheKey = () => `qoti-crown-${skirt}`;
   return m;
 }
 

@@ -589,15 +589,24 @@ export function leafCards(c: CardCrown): LeafCard[] {
  * A clump's dark core into `s`: a lumpy icosphere (`detail` 0: 20 triangles; -1: an
  * octahedron, 8, for the far level, where the cards hide its corners) at `k` of the
  * clump's size, in the shade of its leaf color, a little lighter on top, smooth-shaded with the
- * crown's light.
+ * crown's light. `lit` takes the color each vertex has in that light with no leaves over it, which the
+ * crown material brings up as a crown sheds its cards with distance.
  */
-export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: number, detail: number): void {
+export function clumpCoreInto(
+  s: ShapeBuilder,
+  c: CardCrown,
+  i: number,
+  k: number,
+  detail: number,
+  lit?: number[],
+): void {
   const cl = c.clumps[i]!;
   const mesh = detail < 0 ? OCTA : ico(detail);
   const lean = c.lean ?? 0.3;
   const pts: V3[] = [];
   const nrm: V3[] = [];
   const col: number[] = [];
+  const sun: number[] = [];
   for (const d of mesh.verts) {
     const m = lumpRadius(d, c.seed * 3 + i * 17, c.coreAmp ?? 0.12) * k;
     const p: V3 = [cl.c[0] + d[0] * cl.r[0] * m, cl.c[1] + d[1] * cl.r[1] * m, cl.c[2] + d[2] * cl.r[2] * m];
@@ -616,12 +625,53 @@ export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: numbe
       ),
     );
     // The core is the shade between the leaves: about a third down the ramp from the cards over it.
-    const lv = crownLight(c, p, own[1]) * 0.42 - 0.1;
+    const full = crownLight(c, p, own[1]);
+    const lv = full * 0.42 - 0.1;
     const coreRamp = c.coreRamp ?? c.ramp;
     col.push(coreRamp ? coreRamp(i, lv) : leafRamp(c.colors[i]!, lv));
+    if (lit) sun.push(c.ramp ? c.ramp(i, full * 1.05 - 0.12) : leafRamp(c.colors[i]!, full * 1.05 - 0.12));
   }
-  for (const [a, b, d] of mesh.faces)
+  for (const [a, b, d] of mesh.faces) {
     s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);
+    lit?.push(sun[a]!, sun[b]!, sun[d]!);
+  }
+}
+
+/**
+ * A clump from afar into `s`: a squashed five-sided gem (10 triangles) with a lit crest, its leaves'
+ * own color round the middle and its shade underneath, smooth-shaded with the crown's light. A crown
+ * of these keeps its pads, its creases and its outline at a distance where a leaf is under a pixel.
+ */
+export function farClumpInto(s: ShapeBuilder, c: CardCrown, i: number, k: number, turn: number): void {
+  const cl = c.clumps[i]!;
+  const lean = c.lean ?? 0.3;
+  const at = (dx: number, dy: number, dz: number): { p: V3; n: V3; hex: number } => {
+    const p: V3 = [cl.c[0] + dx * cl.r[0] * k, cl.c[1] + dy * cl.r[1] * k, cl.c[2] + dz * cl.r[2] * k];
+    const own = norm3(dx / cl.r[0], (dy + 0.12) / cl.r[1], dz / cl.r[2]);
+    const whole = norm3(
+      (p[0] - c.heart[0]) / (c.radii[0] * c.radii[0]),
+      (p[1] - c.heart[1]) / (c.radii[1] * c.radii[1]),
+      (p[2] - c.heart[2]) / (c.radii[2] * c.radii[2]),
+    );
+    const n = norm3(
+      own[0] * (1 - lean) + whole[0] * lean,
+      own[1] * (1 - lean) + whole[1] * lean,
+      own[2] * (1 - lean) + whole[2] * lean,
+    );
+    const lit = crownLight(c, p, own[1]) * 1.12 - 0.16;
+    return { p, n, hex: c.ramp ? c.ramp(i, lit) : leafRamp(c.colors[i]!, lit) };
+  };
+  const crest = at(0, 0.94, 0);
+  const belly = at(0, -0.8, 0);
+  const ring = Array.from({ length: 5 }, (_, j) => {
+    const a = turn + (j / 5) * Math.PI * 2;
+    return at(Math.cos(a), -0.12, Math.sin(a));
+  });
+  ring.forEach((a, j) => {
+    const b = ring[(j + 1) % 5]!;
+    s.triNv(a.p, b.p, crest.p, a.n, b.n, crest.n, a.hex, b.hex, crest.hex);
+    s.triNv(b.p, a.p, belly.p, b.n, a.n, belly.n, b.hex, a.hex, belly.hex);
+  });
 }
 
 /** An octahedron: the far level's clump core. */

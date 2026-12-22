@@ -39,9 +39,9 @@ describe('forest trees (P1)', () => {
         const low = kit.build({ ...o, lod: 'low' });
         const th = high.getAttribute('position').count / 3;
         const tl = low.getAttribute('position').count / 3;
-        expect(tl, `${id} ${v} far`).toBeLessThan(100);
+        expect(tl, `${id} ${v} far`).toBeLessThan(200);
         expect(th, `${id} ${v} near`).toBeLessThan(900);
-        expect(tl, `${id} ${v}`).toBeLessThan(th / 4);
+        expect(tl, `${id} ${v}`).toBeLessThan(th / 3);
         expect(low.boundingBox!.max.y, `${id} ${v} height`).toBeLessThanOrEqual(
           high.boundingBox!.max.y + 0.08,
         );
@@ -211,21 +211,58 @@ describe('forest trees (P1)', () => {
     expect(maple.top).toBeGreaterThan(oak.top * 0.85);
   });
 
-  it('P5B: the far level is the same tree in fewer, larger cards, inside the near outline', () => {
+  it('the far level is the same tree: its own clumps in full light, a few sprays, inside the near outline', () => {
     SPECIES.forEach((id, i) => {
       for (let v = 0; v < 3; v++) {
         const o = { stage: 3, seed: seedOf(i + 1, v) };
-        const near = cardsOf(kitById.get(id)!.build(o));
-        const far = cardsOf(kitById.get(id)!.build({ ...o, lod: 'low' }));
-        expect(far.length, `${id} ${v}`).toBeGreaterThan(8);
-        expect(far.length, `${id} ${v}`).toBeLessThan(near.length / 3);
+        const highG = kitById.get(id)!.build(o);
+        const lowG = kitById.get(id)!.build({ ...o, lod: 'low' });
+        const near = cardsOf(highG);
+        const far = cardsOf(lowG);
         const reach = (cs: typeof near): number =>
-          Math.max(...cs.map((k) => Math.hypot(k.p[0], k.p[2]) + k.size));
-        const top = (cs: typeof near): number => Math.max(...cs.map((k) => k.p[1] + k.size));
+          Math.max(0, ...cs.map((k) => Math.hypot(k.p[0], k.p[2]) + k.size));
+        const top = (cs: typeof near): number => Math.max(0, ...cs.map((k) => k.p[1] + k.size));
         expect(reach(far), `${id} ${v} reach`).toBeLessThanOrEqual(reach(near) + 0.12);
         expect(top(far), `${id} ${v} top`).toBeLessThanOrEqual(top(near) + 0.12);
+        // A pine keeps its ragged skirts and needs no sprays; every other crown has some, and few.
+        if (id === 'pine') expect(far.length).toBe(0);
+        else {
+          expect(far.length, `${id} ${v}`).toBeGreaterThan(5);
+          expect(far.length, `${id} ${v}`).toBeLessThan(near.length / 3);
+        }
+        // Full: the leafy surface itself fills most of the near crown's width, with no loose pads.
+        const wide = (g: typeof lowG): number => {
+          const pos = g.getAttribute('position');
+          const surf = g.getAttribute('surface');
+          const card = g.getAttribute('card');
+          let w = 0;
+          for (let k = 0; k < pos.count; k++)
+            if (surf.getX(k) === 13 && Math.abs(card.getZ(k)) < 0.5)
+              w = Math.max(w, Math.hypot(pos.getX(k), pos.getZ(k)));
+          return w;
+        };
+        expect(wide(lowG), `${id} ${v} body`).toBeGreaterThan(reach(near) * 0.6);
       }
     });
+  });
+
+  it('a near crown carries what its cores look like in full light, for when it sheds its leaves', () => {
+    for (const id of DECIDUOUS) {
+      const g = kitById.get(id)!.build({ stage: 3, seed: seedOf(SPECIES.indexOf(id) + 1, 0) });
+      const card = g.getAttribute('card');
+      const col = g.getAttribute('color');
+      let cores = 0;
+      let brighter = 0;
+      for (let k = 0; k < card.count; k++) {
+        if (card.getZ(k) !== 0.25) continue;
+        cores++;
+        const lit = 0.2126 * card.getX(k) + 0.7152 * card.getY(k) + 0.0722 * card.getW(k);
+        const deep = 0.2126 * col.getX(k) + 0.7152 * col.getY(k) + 0.0722 * col.getZ(k);
+        if (lit > deep) brighter++;
+      }
+      expect(cores, `${id} core vertices`).toBeGreaterThan(200);
+      expect(brighter / cores, `${id} brighter`).toBeGreaterThan(0.85);
+    }
   });
 
   it('P5B: the forest floor is litter lying flat and a few sprays standing in it', () => {

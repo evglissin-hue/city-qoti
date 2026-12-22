@@ -148,6 +148,37 @@ Photo mode saves at 64 samples. The riskiest item of the six, and the last built
 - **Each seat's own**: it reads the Mirror, moves this seat's camera and sends nothing (no command, no message; a pointer move ends it before presence would send one).
 - *As built (V4X)*: **the interface steps back** while a tea break runs (`ui.teaBreak`, the `tea-break` class on `.game-ui`): everything but the top bar's town and valley name and its clock (day, time, weather) fades out over 1.2 s and takes no clicks; any input brings it back in 0.2 s with the view. Opacity and visibility only, so nothing reflows and nothing jumps; no transition with reduced motion.
 
+## Visual direction, third pass: poster paint, pen and enamel [V7]
+
+The owner, 2026-12-22: "serious and fundamental visual improvements in the overall style, which includes the core game and also the UI", with a free hand, and the next night "remaking some of the 3D models ... you are also free to add variety". The Painted Miniature's bones stay (everything is still made in code, drawn by the lean renderer, and every model still carries its surface detail); its light, its color, its edges, its models and its interface do not. Where this section and an older one differ, this one holds. Brief: `docs/build/cycle-v7-poster-paint.md`.
+
+Three materials, one hand: **the valley is painted, the painting is inked, the signs are enamel and the books are paper.**
+
+### Poster paint
+
+- **Shade is a color, never a darkness.** The old tone curve (Khronos PBR Neutral) takes the smallest channel off every color, so a shaded slate went navy, a shaded plum violet and a shaded lawn bottle green, whatever the palette said. `render/look.ts` has a curve of its own (a soft toe, a straight middle, a long shoulder), in which pigments mix a little (`PIGMENT_MIX`); it fills three's custom tone mapping slot, and `toneMapColor` is the same sum for captures, portraits and the gallery. The grade splits the tones: a violet blue laid into the darks, cream into the lights, vibrance for the quiet colors and a hand on the loud ones. The vignette deepens toward violet instead of black.
+- **The light** (`render/lighting.ts`) is about two to one, sun to shade, at noon (it was five to one), under a strong blue sky fill with warm light coming back up off the ground. The keys are in the table below. Air goes blue before it goes white.
+- **The ground is laid in washes** (`render/washes.ts`, read by the ground, the meadow's blades and the country beyond, so they agree): cool and warm greens laid over each other at a town's scale, brush strokes along the lie of the land that break up before they could ring or shimmer, and wildflowers in drifts of one kind. Fallen petals lie in pools, and only close up.
+- **The country does not stop at the map's edge** (`layers/horizon.ts`, `layers/sky.ts`): hedged fields, woods with crowns and blue ridges out to 410 tiles, under heaped cumulus standing on the horizon. The rim's hillside starts from a foot that wanders two to six tiles in (`surface.ts`, `rimFoot`), so no embankment runs along the edge with a ruler.
+- **The palette** is a bouquet a whole town can wear at once: rose terracotta, dove slate, honey thatch, sage and damson, pale enough that their shade still has a color.
+
+### The pen
+
+`render/pen.ts`. A line where one thing stands before another and a fainter one where a surface folds, the way a picture book is inked over its paint. Lines come from the depth buffer alone: the second difference of depth is zero across any plane, however steep, so a lawn or a roof seen along its slope never draws one. They are laid as a color burned into the paint under them, not as black; thinner with distance, gone where a crowd of leaves would turn to scribble, and quieter at night. **At rest** they are drawn once a still frame into a one-channel sheet that the restore pass lays under the moving layers, so an idle frame costs one more texture read; **moving**, the final pass works them out from the frame's own depth. `renderer.setPen(0 to 1)` is the player's say (Settings, Ink lines).
+
+### Models with a hand in them
+
+- **Roofs** (`kits/roofs.ts`): no roof is ruled. The eaves sweep out flatter than the slope above them (`bell`), the ridge dips between its gables (`sag`, by its length), courses wander where a hand laid them, tiles come in batches and fade in patches, ridge tiles are laid end to end, and moss grows low on a slope. Thatch is round-nosed under a cut block ridge. The Age of Steam's slates stay true. The curve only lifts eaves and lowers a ridge's middle, so no wall below ever shows through; from afar only the eave's height is kept.
+- **Character** (`kits/massing.ts`): every home has one, rolled from its seed on a stream of its own, so a home keeps the walls, colors and plan it always had, and its character when it grows a floor. How steep its roof is; a gabled room that oversails the street on brackets; a stair turret under a witch's hat (a corner house more often than not, half the Merchants' houses); a chimney up the outside of a gable; a timber gallery hung with flowers; dormers roofed in the house's own stuff (a gable, one lifted slope, or a swell in the thatch); finials; a rose round the door. Nothing hangs past the lot, stands before the door or covers a player's sign. Roofs with no district tint settle into one of five or three shades of their material.
+- **Planting** (`kits/blooms.ts`): flowers in drifts of one color, a cushion of leaves under a mass of petal strokes with a few whole blooms on top, and spires standing out of the back. One set of brushes plants the flower bed, the pot, the window box, the garden border, the foot of a home's front wall, the rose arch and the trellis. A drift is a patch of color from across the valley and flowers from the doorstep.
+- **Out in the open** (`layers/nature.ts`): thickets of gorse, hawthorn or wild rose, each thicket one kind, and great stones that nobody has ever moved.
+- Homes may take 5,300 triangles near and 180 far (4,060 and 150 before; an average home is about 3,300 near); a joined row of 24 stays under 80,000 near and 3,000 far.
+LANDMARKS
+
+### Enamel and paper
+
+INTERFACE
+
 ## Palette
 
 All colors are tokens in `packages/art/src/palette.ts`. Customization swatches are subsets.
@@ -164,6 +195,18 @@ All colors are tokens in `packages/art/src/palette.ts`. Customization swatches a
 | Light | lantern `#FFC977`, window `#FFD58A`, sunset `#F4A261`, night ambient `#2B3A55`, moon `#9DB4D8` |
 | UI | paper `#F7F0E1`, paper shade `#E9DEC6`, ink `#3B3229`, ink soft `#6B5E50`, Hearth `#C7604A`, Ledger `#3E6E5A`, warning `#C98B2B`, danger `#A8473B` |
 | Seats | 6 seat palettes: lantern gold, rose, teal, plum, sky, moss |
+
+**The bouquet [V7]** (every token above moved; `palette.ts` holds the values, these are the ones that set the tone):
+
+| Group | Tokens |
+|---|---|
+| Ground | grass `#9DBF62`, meadow `#C2CD7C`, forest floor `#6D8F55`, path `#DCBF92`, lane `#CCAE86`, field `#D6BB78`, rock `#AAA79F`, snow `#F3F6FA` |
+| Water | shallow `#86C9CF`, deep `#3F95B3`, foam `#F2FBFA` |
+| Foliage | oak `#6FA046`, birch `#9FC655`, pine `#43806A`, blossom `#F6C4CF`, a crown's shade `#2C6A62` and its sun `#E6EE86` |
+| Plaster | cream `#F7EBD3`, rose `#F3D3C3`, sage `#DAE1C1`, sky `#CDDEE6`, butter `#F6E2A6` |
+| Structure | timber `#6E5142`, stone `#C9BFAE`, brick `#C47D62`, foundation `#A39A8D`, wood `#B68C64` |
+| Roofs | terracotta `#CB7F60`, slate `#868C92`, thatch `#DAB778`, moss `#8D9C68`, plum `#96777A`, and the shades around them (`kits/district.ts`, `SEASONED`) |
+| Accents | teal `#458A85`, red `#BB5A48`, mustard `#E2B151`, navy `#476F99`, white `#FBF5E8` |
 
 **Palette 2.0 [V1A]** (`palette2`, the Painted Miniature tokens from the concept's palette B, each a little greyed toward its neighbors; kits move their reads to it in V1B and V1C, and the customization swatches read it now: the old plaster, roof and accent tokens they use hold these values):
 
@@ -214,6 +257,20 @@ Pure functions from parameters (and a seed) to `BufferGeometry` with vertex colo
 | Golden hour [V1A, P13] | `#F9C070` | `#CFD3DC` / `#6A5A4C` | peach haze `#ECCAA6`, gentle bloom |
 | Dusk [P13] | `#F6AA5A` | `#AEB0CF` / `#4E4660` | windows start to glow |
 | Night | moon `#A9BFE0` | `#3A4B6B` / `#232A3A` | haze `#2B3A55`, lit windows, lanterns, bloom |
+
+**[V7]** The table as it stands, for the new curve (sun and its strength; sky and ground fill and their strength; exposure). It replaces the rows above:
+
+| Phase | Hour | Sun | Sky / ground fill | Exposure |
+|---|---|---|---|---|
+| Dawn | 6:24 | `#FFCF9E`, 2.0 | `#C6C8EE` / `#9C8A86`, 1.45 | 1.02 |
+| Morning, late afternoon | 8:00, 16:48 | `#FFE6B8`, 2.6 | `#C3D4FB` / `#CBB68C`, 1.6 | 0.96 |
+| Day | 10:30 to 15:12 | `#FFF0D0`, 2.75 | `#C0D6FF` / `#D0BD8C`, 1.7 | 0.93 |
+| Golden hour | 18:12 | `#FFBF68`, 3.9 | `#B6C4EA` / `#D6AB80`, 1.6 | 1.08 |
+| Dusk | 19:12 | `#FFA564`, 2.3 | `#A3B2DE` / `#94786E`, 1.45 | 1.10 |
+| Twilight | 5:36, 20:24 | `#C896A8`, 0.85 | `#657CC0` / `#3C3C60`, 1.4 | 1.18 |
+| Night | 21:30 to 4:36 | moon `#A9C6FF`, 1.15 | `#4A66AC` / `#2A3158`, 1.25 | 1.22 |
+
+Dusk is rose gold on slate blue and never a violet wash (the V3 playtest's "day colors pushed purple").
 
 V1A retuned the table for the Lambert kit material and Khronos Neutral tone mapping, with the concept's day, golden hour and night as the target (`render/lighting.ts`). The warm haze is fog that follows the view: near at 0.93 and far at 4.2 times the camera's distance to what it looks at (`hazeFor`), in the hour's horizon color. P3C: a fog day closes it in world distance (at full fog near at 6 plus a quarter of the camera's distance, far at 70 plus 1.2 times it), so a street close up keeps its contrast while the rooftops beyond go soft and a wide view fills; the final pass adds only a breath of drifting wisps toward the top of the frame. Before, both ends were pulled in by the same share at every zoom and the final pass laid a flat wash over 22 to 67 percent of the screen, so even the nearest camera stood in a tan cloud (the haze's share of a frame at street zoom on a fog day: 52 percent before, 7 after; a clear day is about 1 percent at every camera either way).
 

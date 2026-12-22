@@ -80,17 +80,19 @@ const NIGHT: Omit<Key, 'hour'> = {
   night: 1,
   warmth: 0,
 };
+// A valley opens at six in the morning, so this is the light every new player meets: a low peach sun
+// on blue grass, bright enough to want to go out in.
 const DAWN: Omit<Key, 'hour'> = {
-  sky: 0xf7d9c2,
-  skyTop: 0x93addf,
-  sun: 0xffcf9e,
-  sunI: 2.0,
-  hemiSky: 0xc6c8ee,
-  hemiGround: 0x9c8a86,
-  hemiI: 1.45,
+  sky: 0xf9dcc6,
+  skyTop: 0x98b4e6,
+  sun: 0xffc48a,
+  sunI: 4.2,
+  hemiSky: 0xb6c8f6,
+  hemiGround: 0xbca084,
+  hemiI: 1.5,
   fill: 0x98a6ee,
   fillI: 0.24,
-  exposure: 1.02,
+  exposure: 1.12,
   night: 0.15,
   warmth: 0.6,
 };
@@ -169,9 +171,9 @@ const TWILIGHT: Omit<Key, 'hour'> = {
 };
 const KEYS: Key[] = [
   { hour: 0, ...NIGHT },
-  { hour: 4.6, ...NIGHT },
-  { hour: 5.6, ...TWILIGHT },
-  { hour: 6.4, ...DAWN },
+  { hour: 4.3, ...NIGHT },
+  { hour: 5.2, ...TWILIGHT },
+  { hour: 6, ...DAWN },
   { hour: 8, ...MORNING },
   { hour: 10.5, ...DAY },
   { hour: 15.2, ...DAY },

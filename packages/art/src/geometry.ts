@@ -49,6 +49,17 @@ const tmpColor = new Color();
 const linearCache = new Map<number, [number, number, number]>();
 const hsl = { h: 0, s: 0, l: 0 };
 
+/** A hex color in the linear light the vertex colors are kept in (converted once per color). */
+export function linearOf(hex: number): readonly [number, number, number] {
+  let rgb = linearCache.get(hex);
+  if (!rgb) {
+    tmpColor.setHex(hex);
+    rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+    linearCache.set(hex, rgb);
+  }
+  return rgb;
+}
+
 /** A small deterministic generator (mulberry32). Same seed, same sequence, on every laptop. */
 export function seeded(seed: number): () => number {
   let a = (Math.floor(seed) ^ 0x9e3779b9) >>> 0;
