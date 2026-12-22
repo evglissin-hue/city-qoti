@@ -1782,9 +1782,105 @@ export const townHall: Kit = {
 
 // --- Well --------------------------------------------------------------------------------------------
 
+/** What stands over a well: a gable on two posts, a tent of a roof on four, or a sweep and the sky. */
+type WellHead = 'gable' | 'tent' | 'sweep';
+
+/** A village has a dozen wells, dug by a dozen people: each keeps its own head by its seed. */
+function wellHeadOf(seed: number): WellHead {
+  const roll = seeded(seed * 31 + 7)();
+  return roll < 0.45 ? 'gable' : roll < 0.8 ? 'tent' : 'sweep';
+}
+
+/** The windlass: a drum wound with rope from (x0) to (x1), a crank at its right end, the bucket up. */
+function windlass(s: ShapeBuilder, x0: number, x1: number, rnd: () => number): void {
+  cylX(s, x0, x1, 0.66, 0.5, 0.03, palette.wood, 6);
+  s.surface(SURFACE.plain);
+  cylX(s, 0.41, 0.59, 0.66, 0.5, 0.042, 0xc3a67c, 6);
+  s.surface(SURFACE.wroughtIron);
+  beam(s, [x1 + 0.06, 0.66, 0.5], [x1 + 0.17, 0.66, 0.5], 0.01, palette.metal);
+  beam(s, [x1 + 0.16, 0.66, 0.5], [x1 + 0.16, 0.55, 0.5], 0.01, palette.metal);
+  beam(s, [x1 + 0.15, 0.55, 0.5], [x1 + 0.2, 0.55, 0.5], 0.014, palette.wood);
+  s.surface(SURFACE.plain);
+  beam(s, [0.5, 0.64, 0.5], [0.5, 0.52, 0.5], 0.006, 0xc3a67c);
+  bucket(s, 0.5, 0.4, 0.5, rnd);
+}
+
+/** Four posts and a tent of a roof with a finial on its point. */
+function tentHead(s: ShapeBuilder, oak: number, tint: number, rnd: () => number): void {
+  s.surface(SURFACE.timber);
+  const plate = 0.88;
+  for (const x of [0.14, 0.86])
+    for (const z of [0.16, 0.84])
+      beam(s, [x, 0, z], [x + (0.5 - x) * 0.05, plate, z + (0.5 - z) * 0.05], 0.028, oak);
+  for (const z of [0.18, 0.82]) beam(s, [0.12, plate, z], [0.88, plate, z], 0.02, oak);
+  for (const x of [0.16, 0.84]) beam(s, [x, plate, 0.14], [x, plate, 0.86], 0.02, oak);
+  // Two rails carry the windlass from post to post.
+  for (const x of [0.15, 0.85]) beam(s, [x, 0.66, 0.17], [x, 0.66, 0.83], 0.018, oak);
+  windlass(s, 0.15, 0.8, rnd);
+  roofPart(s, {
+    shape: 'hip',
+    material: 'shingle',
+    x0: 0.02,
+    z0: 0.02,
+    x1: 0.98,
+    z1: 0.98,
+    y0: 0.84,
+    y1: 1.42,
+    color: tint,
+    trim: oak,
+    ridgeAlongX: true,
+    rnd,
+    bell: 0.06,
+  });
+  finial(s, [0.5, 1.41, 0.5], oak);
+}
+
 /**
- * The village well: a ring of mossy stones on a worn step, crooked posts that have leaned toward each
- * other for a hundred years, a steep little roof with a finial, and a windlass with its bucket up.
+ * A sweep: a long pole in the fork of a post, a stone lashed to its foot, so a child can lift a full
+ * bucket with one hand. No roof, and a trough beside it for whoever comes on four feet.
+ */
+function sweepHead(s: ShapeBuilder, oak: number, rnd: () => number): void {
+  s.surface(SURFACE.timber);
+  const fork: V3 = [0.87, 0.94, 0.5];
+  beam(s, [0.9, 0, 0.5], fork, 0.036, oak);
+  for (const dz of [-0.07, 0.07]) beam(s, [0.876, 0.84, 0.5], [0.862, 1.06, 0.5 + dz], 0.018, oak);
+  // The pole: thick at the foot, thin at the tip, up over the water.
+  const foot: V3 = [0.955, 0.77, 0.5];
+  const tip: V3 = [0.44, 1.62, 0.5];
+  const mid: V3 = [fork[0] - 0.012, 0.965, 0.5];
+  beam(s, foot, mid, 0.03, vary(oak, rnd, 0.6));
+  beam(s, mid, tip, 0.021, vary(oak, rnd, 0.6));
+  s.surface(SURFACE.stone);
+  s.essential(() => void s.blob(0.94, 0.76, 0.5, 0.05, 0.075, 0.075, vary(palette.stone, rnd, 1.4), 0));
+  s.surface(SURFACE.plain);
+  beam(s, [tip[0] + 0.01, tip[1] - 0.02, 0.5], [0.5, 0.52, 0.5], 0.007, 0xc3a67c);
+  bucket(s, 0.5, 0.4, 0.5, rnd);
+  // The trough, on legs.
+  s.surface(SURFACE.woodGrain);
+  const wood = vary(palette.wood, rnd, 0.8);
+  s.box(0.06, 0.09, 0.86, 0.52, 0.2, 0.985, wood, 't');
+  s.surface(SURFACE.water);
+  s.essential(() =>
+    s.quad(
+      [0.08, 0.18, 0.875],
+      [0.5, 0.18, 0.875],
+      [0.5, 0.18, 0.97],
+      [0.08, 0.18, 0.97],
+      palette.waterShallow,
+      [0, 1, 0],
+    ),
+  );
+  s.surface(SURFACE.timber);
+  s.nearOnly(() => {
+    for (const x of [0.1, 0.46]) s.box(x, 0, 0.87, x + 0.03, 0.1, 0.975, oak, 't');
+  });
+  s.surface(SURFACE.plain);
+}
+
+/**
+ * The village well: a ring of mossy stones on a worn step, and over it what the seed gives (`WellHead`):
+ * most often crooked posts that have leaned toward each other for a hundred years under a steep little
+ * roof with a finial, and a windlass with its bucket up.
  */
 export const well: Kit = {
   id: 'well',
@@ -1834,59 +1930,56 @@ export const well: Kit = {
     s.cylinder(0.5, 0.5, 0.25, 0.25, 0.03, 0.27, palette.foundation, 10);
     s.surface(SURFACE.water);
     s.cylinder(0.5, 0.5, 0.225, 0.225, 0.27, 0.275, palette.waterDeep, 10);
-    // The posts lean in, each braced to the roof it carries.
+    const head = wellHeadOf(opts?.seed ?? 1);
     s.surface(SURFACE.timber);
     const oak = vary(palette.timber, rnd, 0.8);
-    const lean = 0.03 + rnd() * 0.02;
-    const plate = 0.9;
-    beam(s, [0.12, 0, 0.49], [0.12 + lean, plate, 0.51], 0.034, oak);
-    beam(s, [0.88, 0, 0.51], [0.88 - lean, plate, 0.49], 0.034, oak);
-    s.nearOnly(() => {
-      for (const [x, dir] of [
-        [0.12 + lean * 0.8, 1],
-        [0.88 - lean * 0.8, -1],
-      ] as const) {
-        beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.3], 0.014, oak);
-        beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.7], 0.014, oak);
-        // Wedge stones packed round each foot.
-        s.surface(SURFACE.stone);
-        s.rbox(x - 0.07 - lean, 0, 0.44, x + 0.07 - lean, 0.05, 0.56, vary(palette.stone, rnd, 1.4), 0.015);
-        s.surface(SURFACE.timber);
-      }
-    });
-    beam(s, [0.05, plate, 0.5], [0.95, plate, 0.5], 0.022, oak);
-    // The windlass: a drum wound with rope, a crank, and the bucket hanging over the dark.
-    cylX(s, 0.2, 0.8, 0.66, 0.5, 0.03, palette.wood, 6);
-    s.surface(SURFACE.plain);
-    cylX(s, 0.41, 0.59, 0.66, 0.5, 0.042, 0xc3a67c, 6);
-    s.surface(SURFACE.wroughtIron);
-    beam(s, [0.86, 0.66, 0.5], [0.97, 0.66, 0.5], 0.01, palette.metal);
-    beam(s, [0.96, 0.66, 0.5], [0.96, 0.55, 0.5], 0.01, palette.metal);
-    beam(s, [0.95, 0.55, 0.5], [1.0, 0.55, 0.5], 0.014, palette.wood);
-    s.surface(SURFACE.plain);
-    beam(s, [0.5, 0.64, 0.5], [0.5, 0.52, 0.5], 0.006, 0xc3a67c);
-    bucket(s, 0.5, 0.4, 0.5, rnd);
     const thatch = (opts?.seed ?? 1) % 3 === 0;
-    roofPart(s, {
-      shape: 'gable',
-      material: thatch ? 'thatch' : 'shingle',
-      x0: 0.0,
-      z0: 0.17,
-      x1: 1.0,
-      z1: 0.83,
-      y0: 0.86,
-      y1: 1.34,
-      color: thatch
-        ? vary(palette.roofThatch, rnd, 0.8)
-        : vary(mixHex(palette.roofTerracotta, 0xa58a72, 0.3), rnd),
-      trim: oak,
-      ridgeAlongX: true,
-      rnd,
-      bell: 0.05,
-      sag: 0.025,
-    });
-    finial(s, [0.02, 1.34, 0.5], oak);
-    finial(s, [0.98, 1.34, 0.5], oak);
+    const tint = thatch
+      ? vary(palette.roofThatch, rnd, 0.8)
+      : vary(mixHex(palette.roofTerracotta, 0xa58a72, 0.3), rnd);
+    if (head === 'tent')
+      tentHead(s, oak, (opts?.seed ?? 1) % 2 ? vary(palette.roofSlate, rnd, 0.8) : tint, rnd);
+    else if (head === 'sweep') sweepHead(s, oak, rnd);
+    else {
+      // The posts lean in, each braced to the roof it carries.
+      const lean = 0.03 + rnd() * 0.02;
+      const plate = 0.9;
+      beam(s, [0.12, 0, 0.49], [0.12 + lean, plate, 0.51], 0.034, oak);
+      beam(s, [0.88, 0, 0.51], [0.88 - lean, plate, 0.49], 0.034, oak);
+      s.nearOnly(() => {
+        for (const [x, dir] of [
+          [0.12 + lean * 0.8, 1],
+          [0.88 - lean * 0.8, -1],
+        ] as const) {
+          beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.3], 0.014, oak);
+          beam(s, [x, 0.68, 0.5], [x + dir * 0.02, plate + 0.02, 0.7], 0.014, oak);
+          // Wedge stones packed round each foot.
+          s.surface(SURFACE.stone);
+          s.rbox(x - 0.07 - lean, 0, 0.44, x + 0.07 - lean, 0.05, 0.56, vary(palette.stone, rnd, 1.4), 0.015);
+          s.surface(SURFACE.timber);
+        }
+      });
+      beam(s, [0.05, plate, 0.5], [0.95, plate, 0.5], 0.022, oak);
+      windlass(s, 0.2, 0.8, rnd);
+      roofPart(s, {
+        shape: 'gable',
+        material: thatch ? 'thatch' : 'shingle',
+        x0: 0.0,
+        z0: 0.17,
+        x1: 1.0,
+        z1: 0.83,
+        y0: 0.86,
+        y1: 1.34,
+        color: tint,
+        trim: oak,
+        ridgeAlongX: true,
+        rnd,
+        bell: 0.05,
+        sag: 0.025,
+      });
+      finial(s, [0.02, 1.34, 0.5], oak);
+      finial(s, [0.98, 1.34, 0.5], oak);
+    }
     // A bucket waiting on the step, and what grows where it is always a little wet.
     bucket(s, 0.79, 0.045, 0.83, rnd);
     s.nearOnly(() => {
