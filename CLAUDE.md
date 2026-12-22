@@ -20,6 +20,7 @@ These are created in cycle C1; keep this list accurate.
 - `npm run bench`: headless simulation benchmarks with budget checks; `npm run tune`, `npm run audit` and `npm run lanes` (`-w @qoti/bench`): the autoplayer's day table, the dead-end hunt, and the lanes test with the decisions count
 - `npm run shots -- <scene ...>`: pictures of named scenes of the running game for a review or a before and after (`--list` names them; needs `npm run dev`); the measuring scripts (boot numbers, the perf table, the rest check, layer cost) are in `tools/measure/`
 - `npm run report -w @qoti/bench`: the evening outcomes in one table, a row per bench seed and profile
+- `npm run road -w @qoti/bench`: what lies between a Village and its Town: the Charter's open goals, what keeps Settlers back, a claimed Town's books
 - `npm run deploy`: Cloudflare deploy (needs credentials)
 - `npm run notes -- '<valley link>'`: pulls the valley's notes to the builders, crash reports and frame times into `docs/playtests/` (`docs/ops/notes.md`); read them before planning a cycle after a playtest
 - `npm run golden -w @qoti/sim`: regenerate `packages/sim/test/golden/i0-basic.json` (only when the script format changes)

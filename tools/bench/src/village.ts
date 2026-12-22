@@ -52,6 +52,8 @@ export interface HighStreet {
 }
 
 const LENGTH = 22;
+/** The shortest straight run of road read as a standing high street. */
+const STANDING_MIN = 8;
 const DIRS: readonly [number, number][] = [
   [1, 0],
   [-1, 0],
@@ -116,6 +118,41 @@ export function planHighStreet(w: WorldState, length = LENGTH): HighStreet | nul
           bestScore = score;
           best = { tiles, dx, dz };
         }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * The town's own high street, read from the map: the longest straight run of lane or street, near the
+ * town's middle. For a run that plays on from a save and so never laid it.
+ */
+export function standingStreet(w: WorldState): HighStreet | null {
+  const [cx, cz] = townCenter(w);
+  const made = (x: number, z: number) =>
+    x >= 0 && z >= 0 && x < S && z < S && (w.map.road[z * S + x] ?? 0) >= Road.lane;
+  let best: HighStreet | null = null;
+  let bestScore = -Infinity;
+  for (const [dx, dz] of [
+    [1, 0],
+    [0, 1],
+  ] as const) {
+    for (let z = 0; z < S; z++) {
+      for (let x = 0; x < S; x++) {
+        if (!made(x, z) || made(x - dx, z - dz)) continue;
+        const tiles: [number, number][] = [];
+        for (let k = 0; made(x + dx * k, z + dz * k); k++) tiles.push([x + dx * k, z + dz * k]);
+        if (tiles.length < STANDING_MIN) continue;
+        const far = (t: [number, number]) => Math.abs(t[0] - cx) + Math.abs(t[1] - cz);
+        const first = tiles[0]!;
+        const last = tiles[tiles.length - 1]!;
+        const score = tiles.length - Math.min(far(first), far(last));
+        if (score <= bestScore) continue;
+        bestScore = score;
+        // From the end nearer the town's middle outward, as a street is laid from its junction.
+        best =
+          far(first) <= far(last) ? { tiles, dx, dz } : { tiles: tiles.reverse(), dx: 0 - dx, dz: 0 - dz };
       }
     }
   }

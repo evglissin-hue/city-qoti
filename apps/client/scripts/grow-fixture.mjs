@@ -1,5 +1,5 @@
 // `npm run fixture:grown -w @qoti/client`: regrows the grown village scene, the valley that
-// `?debug&fixture=grown` opens. The bench's autoplayer plays the standard start for DAYS in-game
+// `?debug&fixture=grown` opens (`npm run fixture:town` the Town's, `?debug&fixture=town`: below). The bench's autoplayer plays the standard start for DAYS in-game
 // days on SEED (`tools/bench/src/tune.ts`, through its TUNE_SAVE output), and the valley it ends
 // with is saved as apps/client/src/app/fixtures/grown.qoti, then summed up here.
 //
@@ -22,24 +22,62 @@ import { gunzipSync } from 'node:zlib';
 // On the merged and tuned wave rowan grows faster: 70 days land at 228, 60 at 220 (over the
 // ceiling of 180); 50 days land at 167 residents in 63 households, 544 decor, Village rank, eight
 // festivals.
-const SEED = 'rowan';
-const DAYS = 50;
+const GROWN = { file: 'grown.qoti', seed: 'rowan', legs: [{ days: 50 }] };
 
+// The Town: the seed that claims its Town first, played from founding past the trial and the seal, on
+// into the Age of Steam, then two seasons at a time until it has what the scene is for (any rule
+// change moves the day an engine goes up). From the seal on it plays with a purse from outside the
+// valley, because no bench seed's Town can yet pay for a steam mill, an inn and districts: at Town size
+// upkeep runs ahead of taxes and every seed ends near its credit line. So read money from
+// `npm run outcomes`, never from this file.
+const TOWN = {
+  file: 'town.qoti',
+  seed: 'willow',
+  legs: [{ days: 80 }, { days: 40, purse: 6000 }],
+  until: (save) => ['steam-mill', 'inn'].every((def) => stands(save, def)) && save.districts.list.length > 0,
+  more: { days: 12, purse: 1000, times: 4 },
+};
+
+const what = process.argv[2] === 'town' ? TOWN : GROWN;
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const file = fileURLToPath(new URL('../src/app/fixtures/grown.qoti', import.meta.url));
+const file = fileURLToPath(new URL(`../src/app/fixtures/${what.file}`, import.meta.url));
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
-console.log(`Growing ${SEED} for ${DAYS} days (about a minute)...`);
-const run = spawnSync(npm, ['run', 'tune', '-w', '@qoti/bench', String(DAYS), SEED], {
-  cwd: root,
-  env: { ...process.env, TUNE_SAVE: file },
-  encoding: 'utf8',
-  maxBuffer: 64 * 1024 * 1024,
-});
-if (run.status !== 0) {
-  console.error(run.stdout, run.stderr);
-  console.error(`The tune run failed (exit ${run.status}).`);
-  process.exit(1);
+const stands = (save, def) => save.buildings.some((b) => b.def === def && b.stage === 'built');
+const read = () => JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+
+let run;
+function play(leg, i) {
+  console.log(`Growing ${what.seed} for ${leg.days} days (about a minute for fifty)...`);
+  run = spawnSync(npm, ['run', 'tune', '-w', '@qoti/bench', String(leg.days), what.seed], {
+    cwd: root,
+    env: {
+      ...process.env,
+      TUNE_SAVE: file,
+      ...(i > 0 && { TUNE_LOAD: file }),
+      ...(leg.purse && { TUNE_PURSE: String(leg.purse) }),
+    },
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (run.status !== 0) {
+    console.error(run.stdout, run.stderr);
+    console.error(`The tune run failed (exit ${run.status}).`);
+    process.exit(1);
+  }
+}
+what.legs.forEach(play);
+if (what.until) {
+  let times = 0;
+  while (!what.until(read())) {
+    if (times++ >= what.more.times) {
+      console.error(
+        'The Town still lacks something its scene is for: change its seed, its legs or its purse.',
+      );
+      process.exit(1);
+    }
+    play(what.more, times);
+  }
 }
 // The tune's own lines worth keeping: the timing, the last day, what grew and where the street is.
 const lines = run.stdout.split('\n');
@@ -52,7 +90,7 @@ if (dayLines.length) console.log(`last day: ${dayLines[dayLines.length - 1].trim
 for (const l of lines) if (l.startsWith('grown: ') || l.startsWith('high street around')) console.log(l);
 
 const bytes = readFileSync(file);
-const save = JSON.parse(gunzipSync(bytes).toString('utf8'));
+const save = read();
 const byDef = (list) => {
   const m = new Map();
   for (const x of list) m.set(x.def, (m.get(x.def) ?? 0) + 1);

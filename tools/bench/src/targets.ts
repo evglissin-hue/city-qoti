@@ -24,6 +24,7 @@ import { DEFAULT_SEEDS } from './audit';
 import { DECISIONS_DAYS, decisionVerdict, tallyDecisions } from './decisions';
 import { rowsOf } from './rows';
 import { charterOpen } from './town';
+import { NO_TOWN, TOWN_COLUMNS, TownWatcher, type TownRecord } from './townRecord';
 import { drawnLastNight, lanternStats, R3_GAP_KINDS } from './yearRow';
 
 export interface TargetRow {
@@ -104,6 +105,8 @@ export interface TargetRow {
   pagesCustom: number;
   pagesBySeat: string;
   callings: number;
+  /** What the run did as a Town (absent in a row made by hand). */
+  town?: TownRecord;
 }
 
 /** Content ids of the masters' goods, by good index. */
@@ -241,7 +244,15 @@ export function targetRow(seed: string, days = DECISIONS_DAYS): { row: TargetRow
       );
     }
   };
-  const run = autoplay(seed, days, { village: true, onDay });
+  const town = new TownWatcher();
+  const run = autoplay(seed, days, {
+    village: true,
+    onHour: town.onHour,
+    onDay: (w, line) => {
+      onDay(w, line);
+      town.onDay(w, line);
+    },
+  });
   const d = run.days;
   const at = (day: number) => d[Math.min(d.length, day) - 1];
   const w = run.hamlet.world;
@@ -313,13 +324,15 @@ export function targetRow(seed: string, days = DECISIONS_DAYS): { row: TargetRow
       pagesCustom: w.townBook.pages.filter((p) => p.kind === 'custom').length,
       pagesBySeat: pagesBySeat(w),
       callings: callingsCount(w),
+      town: town.finish(w),
     },
     lines,
   };
 }
 
 export const TARGET_HEAD =
-  'seed     village  pop40 pop70 hh70  food%40 food%70 food%mean  decisions  1st crafts  crafts%70 best  stalls  low coins  coins70 owed70 tab70  firewood made/bought  lean  left  out%mean out%last evening seats/100  places  treats%round  gaps open/shut  by seat  hearth  cobbles  rowlots rows gardens corners grown  crafts@40 third@70 lit%/win candles fwood g4 open/shut masters 1st  end  by trade                sold  pages spec/cust seat0/1/both callings';
+  'seed     village  pop40 pop70 hh70  food%40 food%70 food%mean  decisions  1st crafts  crafts%70 best  stalls  low coins  coins70 owed70 tab70  firewood made/bought  lean  left  out%mean out%last evening seats/100  places  treats%round  gaps open/shut  by seat  hearth  cobbles  rowlots rows gardens corners grown  crafts@40 third@70 lit%/win candles fwood g4 open/shut masters 1st  end  by trade                sold  pages spec/cust seat0/1/both callings ' +
+  TOWN_COLUMNS.map((c) => c.head.padStart(c.width)).join(' ');
 
 export function formatTarget(r: TargetRow): string {
   const pad = (v: string | number, n: number) => String(v).padStart(n);
@@ -372,6 +385,7 @@ export function formatTarget(r: TargetRow): string {
     pad(`${r.pagesSpecialty}/${r.pagesCustom}`, 10),
     pad(r.pagesBySeat, 15),
     pad(r.callings, 8),
+    ...TOWN_COLUMNS.map((c) => pad(c.get(r.town ?? NO_TOWN), Math.max(c.width, c.head.length))),
   ].join(' ');
 }
 

@@ -46,6 +46,7 @@ import { DEFAULT_SEEDS } from './audit';
 import { autoplay, type AutoplayOptions, type AutoplayResult, type DayLine } from './autoplay';
 import { runCartScene, type CartRun } from './cartScene';
 import { NO_ROWS, rowsOf, type RowsMeasure } from './rows';
+import { TownWatcher, type TownRecord } from './townRecord';
 
 export type Verdict = 'PASS' | 'MISS' | 'N/A';
 
@@ -118,6 +119,8 @@ export interface RunRecord {
   rows: RowsMeasure;
   /** What R3's rows and the report read (supplies, masters, the Town Book, the books). */
   r3: R3Record;
+  /** What the run did as a Town (`townRecord.ts`). */
+  town?: TownRecord;
 }
 
 /** One night's supplies, read at 18:00 or later (after the 17:30 settling). */
@@ -749,19 +752,23 @@ export function recordRunWith(
       r3.tavernDay = line.day;
     if (!r3.firstClimb) r3.firstClimb = specializedClimb(w, line.day);
   };
+  const town = new TownWatcher(opts.from);
   const run = autoplay(seed, days, {
     village: true,
     ...opts,
     onHour: (w) => {
       onHour(w);
+      town.onHour(w);
       opts.onHour?.(w);
     },
     onDay: (w, line) => {
       onDay(w, line);
+      town.onDay(w, line);
       opts.onDay?.(w, line);
     },
   });
   rec.rows = rowsOf(run.hamlet.world);
+  rec.town = town.finish(run.hamlet.world);
   r3.health = healthByKind(run.health);
   r3.decisions = (({ ledger, hearth, refused }) => ({ ledger, hearth, refused }))(
     tallyDecisions(run.decisions, 70),

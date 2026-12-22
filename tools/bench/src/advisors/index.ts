@@ -3,6 +3,8 @@
 // `advisors/<area>.ts` with a line below; its `plays` checks that its system exists, so a run plays
 // every system it finds.
 import { charter } from './charter';
+import { civic } from './civic';
+import { contracts } from './contracts';
 import { festivals } from './festivals';
 import { guide } from './guide';
 import { hamlet } from './hamlet';
@@ -14,11 +16,15 @@ import { nature } from './nature';
 import { places } from './places';
 import { plan } from './plan';
 import { projects } from './projects';
+import { quarters } from './quarters';
 import { shops } from './shops';
+import { steam } from './steam';
 import { storyfolk } from './storyfolk';
+import { styles } from './styles';
 import { supplies } from './supplies';
 import { together } from './together';
 import { townBook } from './townBook';
+import { townPages } from './townPages';
 import type { AdvisorDef } from './types';
 import { village } from './village';
 import { watch } from './watch';
@@ -28,6 +34,8 @@ export type { Advisor, AdvisorDef, AutoplayOptions, Visit } from './types';
 // prettier-ignore
 export const advisors: readonly AdvisorDef[] = [
   charter,
+  civic,
+  contracts,
   festivals,
   guide,
   hamlet,
@@ -39,11 +47,15 @@ export const advisors: readonly AdvisorDef[] = [
   places,
   plan,
   projects,
+  quarters,
   shops,
+  steam,
   storyfolk,
+  styles,
   supplies,
   together,
   townBook,
+  townPages,
   village,
   watch,
 ];

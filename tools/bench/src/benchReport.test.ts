@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_R3, type EveningSample, type NightSample, type R3DaySample, type RunRecord } from './outcomes';
 import { NO_ROWS } from './rows';
 import { formatReport, healthText, summarize, TREATS_FROM_DAY } from './benchReport';
+import { NO_TOWN } from './townRecord';
 
 const day = (d: number, o: Partial<R3DaySample> = {}): R3DaySample => ({
   day: d,
@@ -129,6 +130,11 @@ describe('formatReport', () => {
     const table = lines.slice(lines.findIndex((l) => l.startsWith('seed            worst')));
     expect(table).toHaveLength(3);
     for (const l of table) expect(l.replace(/ \S*$/, '').length).toBeLessThanOrEqual(150);
+    // A run that claimed the Town has a line of its own under its row, as narrow.
+    const town = { ...NO_TOWN, claimDay: 61, trials: [{ day: 70, status: 'passed' as const, stolen: 0 }] };
+    const grown = formatReport([{ ...summarize(rec(), 'tuned'), town }], 70).split('\n');
+    expect(grown[grown.length - 1]).toMatch(/^ {2}as a Town: town 61, trial P70, era -/);
+    expect(grown[grown.length - 1]!.length).toBeLessThanOrEqual(150);
     for (const l of lines.slice(0, lines.indexOf(''))) expect(l.length).toBeLessThanOrEqual(150);
   });
   it('says none when no health issue was seen', () => {
