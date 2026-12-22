@@ -200,13 +200,13 @@ describe('moving up to Merchants', () => {
     expect(missing(t).some((m) => m.startsWith('food ('))).toBe(true);
   });
 
-  it('names evenings under 65 and savings under 20 coins', () => {
+  it('names evenings under 65 and savings under 10 coins', () => {
     const t = town();
     setEvenings(t.state, t.h, 60);
-    t.h.savings = 19 * 100;
+    t.h.savings = 9 * 100;
     expect(missing(t)).toEqual([villagePhrases.missing.evenings, villagePhrases.missing.savings]);
     setEvenings(t.state, t.h, 65);
-    t.h.savings = 20 * 100;
+    t.h.savings = 10 * 100;
     expect(missing(t)).toEqual([]);
   });
 
@@ -366,7 +366,7 @@ describe('shortages and variety', () => {
     expect(lockedTreats).toBe(want('treats'));
     state.hearth.unlocked.push('merchant');
     expect(wantedVariety(state, FOOD)).toBe(5);
-    expect(wantedVariety(state, WARES)).toBe(3);
+    expect(wantedVariety(state, WARES)).toBe(2);
     expect(wantedVariety(state, TREATS)).toBe(3);
     expect(lockedFood).toBeLessThanOrEqual(5);
     expect(TIERS).toContain('merchant');

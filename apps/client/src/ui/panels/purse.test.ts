@@ -73,6 +73,32 @@ describe('the Purse book', () => {
     expect(last(submitted, 'ledger.setTaxRate')).toEqual({ t: 'ledger.setTaxRate', percent: 15 });
   });
 
+  it('taxes and wages: from the sealed Village it says who a building pays', async () => {
+    const { session } = mockVillageSession(0, { charter: true });
+    session.ui.purseTab.value = 'taxes';
+    view = await mount(h(PursePanel, { session }));
+    expect(view.find('building-pay')).toBeNull();
+    session.mirror.charter.value = { ...session.mirror.charter.value!, sealed: ['village'] };
+    await settle();
+    expect(view.get('building-pay').textContent).toContain('shared out among the households');
+  });
+
+  it('budget: a contract missed reads as a line of its own, not as a code word', async () => {
+    const line = { category: 'forfeits' as const, kind: 'expense' as const, pennies: 2400 };
+    const budget = {
+      treasury: 41200,
+      leanTimes: false,
+      today: [line],
+      yesterday: [],
+      season: [],
+      lastSeason: null,
+    };
+    const { session } = mockSession(mockView({ budget }));
+    view = await mount(h(PursePanel, { session }));
+    expect(view.text()).toContain('Contracts missed');
+    expect(view.text()).not.toContain('forfeits');
+  });
+
   it('taxes and wages: market day and quiet hours at Village rank', async () => {
     const { session, submitted } = await mockSeasonsSession('winter');
     session.ui.purseTab.value = 'taxes';

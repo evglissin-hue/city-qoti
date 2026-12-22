@@ -94,6 +94,7 @@ Each is the I4 master's proposal of 2026-12-21. I4.5 confirms it or rules otherw
 - Whether a camp grows from pressure or only from founding (W9 proposes founding only).
 - Where the barge reaches (Millhaven downriver, Port Amberly by the coast, or both).
 - Whether the golden year moves (it does only if a wave two rule acts before Town rank or on a valley without the setting).
+- Whether five Town pages take a Treat in the Town Book: Quiet Lane with tea, Bandstand on the Green with cordial, Festival Ground with pies, Allotments with jam, Riverside Steps with cider (content lines; wave one's Ruling 58 says why they waited).
 
 ## Lessons from wave one to keep
 

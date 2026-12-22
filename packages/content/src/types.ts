@@ -1209,6 +1209,11 @@ export interface CharterDef {
   proclamation: string;
   /** The trial that seals it (the Village's first winter). */
   trial?: TrialDef;
+  /**
+   * A goal met is met: each is ticked off the hour its count first reaches the target, and stays ticked
+   * though the count falls after (the Town's). Absent, every goal must hold in the same hour.
+   */
+  keeps?: boolean;
 }
 
 /** A fixed resident for a story arc (docs/spec/11-residents.md, Story characters). */
@@ -2263,6 +2268,8 @@ export interface AgreementTuning {
   waitDays: number;
   /** The amount: permille of what the town made of the good last season. */
   amountPermille: number;
+  /** The most a neighbor asks for: permille of what the town holds to spare that morning. */
+  sparePermille: number;
   /** The smallest amount worth an offer. */
   amountMin: number;
   /** The price a unit: permille of the neighbor's regional price. */

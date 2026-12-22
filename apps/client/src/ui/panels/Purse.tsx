@@ -9,6 +9,7 @@ import {
   WAGE_LEVEL_RANGE,
   wagesAt,
   type BudgetLine,
+  type LedgerCategoryId,
   type LoansView,
 } from '@qoti/sim';
 import { useState } from 'preact/hooks';
@@ -27,6 +28,7 @@ const TABS: [PurseTab, string][] = [
   ['loans', 'Loans'],
 ];
 
+/** A name for every line the sim books: the compiler holds this list to the sim's. */
 const CATEGORY_LABEL: Record<string, string> = {
   taxes: 'Resident taxes',
   refunds: 'Refunds',
@@ -50,7 +52,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   watch: 'The Watch',
   visitors: 'Visitors',
   fees: 'Fees',
-};
+  forfeits: 'Contracts missed',
+} satisfies Record<LedgerCategoryId, string>;
 
 /** The Ledger's money book: budget, taxes and wages, loans. */
 export function PursePanel({ session }: { session: Session }) {
@@ -268,6 +271,12 @@ export function WagesAndTaxes({ session }: { session: Session }) {
         Wages leave the treasury at five in the evening and come back when households shop. Tax takes its
         share on the way out.
       </p>
+      {session.mirror.charter.value?.sealed?.includes('village') && (
+        <p class="muted small" data-testid="building-pay">
+          What a building costs is shared out among the households the day it is finished. They did most of
+          the carrying.
+        </p>
+      )}
       <p class="sr-only">
         Wage level ranges from {WAGE_LEVEL_RANGE[0]} to {WAGE_LEVEL_RANGE[1]} percent.
       </p>

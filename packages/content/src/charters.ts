@@ -17,7 +17,7 @@ export const townTrial: TrialDef = {
  * it is sealed ({rank} is the rank it leads to).
  */
 export const charterPosted: readonly string[] = [
-  'A letter from the County Clerk: "With your Charter sealed, I have pinned the next one to the board at the Town Hall. It is for the rank of {rank}, and it is longer."',
+  'A letter from the County Clerk: "With your Charter sealed, I have pinned the next one to the board at the Town Hall. It is for the rank of {rank}, and it is longer. I tick each line off the day you meet it, and I do not own an eraser. And since you build with your own hands now, what a building costs goes to the folk who put it up."',
 ];
 
 export const villageCharter: CharterDef = {
@@ -103,10 +103,12 @@ export const townCharter: CharterDef = {
     { id: 'residents', text: '120 residents', lane: 'shared', measure: { what: 'residents' }, target: 120 },
     {
       id: 'craftsfolk',
-      text: '40 Craftsfolk residents',
+      // Forty as first written, a third of the town. A town of 120 that is still growing holds five to
+      // twenty five in a good week and fewer in winter, on every bench seed.
+      text: '12 Craftsfolk residents',
       lane: 'ledger',
       measure: { what: 'tierResidents', ref: 'craftsfolk' },
-      target: 40,
+      target: 12,
     },
     {
       id: 'patterns',
@@ -149,6 +151,9 @@ export const townCharter: CharterDef = {
   // The Merchants' tier. The rest of what the Town opens (the clinic, the library, theater, inn and
   // post office, Port Amberly) is gated by rank in its own def.
   unlocks: ['merchant'],
+  // Nine counts, some of which swing with the seasons (Craftsfolk slide back over a hard winter), never
+  // all held in the same hour on most valleys; the clerk ticks each off as it is met.
+  keeps: true,
   proclamation:
     'By order of the County, {town} is a town. The bunting is to be replaced with something heavier.',
   trial: townTrial,
