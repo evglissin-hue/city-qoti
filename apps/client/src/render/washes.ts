@@ -39,12 +39,23 @@ vec3 qGrassStroke(vec2 wp, vec3 c, float px) {
 }
 // The color of the flowers at a place: a drift is mostly one kind (buttercups, daisies, campion,
 // bluebells), and pick (0 to 1) lets a few of its neighbors' in.
+float qDriftKind(vec2 wp) {
+  return qNoise(wp * 0.11 + 57.0) * 0.75 + qNoise(wp * 0.29 + 13.0) * 0.25;
+}
 vec3 qDriftColor(vec2 wp, float pick) {
-  float h = qNoise(wp * 0.11 + 57.0) * 0.75 + qNoise(wp * 0.29 + 13.0) * 0.25 + (pick - 0.5) * 0.24;
+  float h = qDriftKind(wp) + (pick - 0.5) * 0.24;
   return h < 0.41 ? qSrgb(vec3(0.99, 0.86, 0.32))
     : h < 0.51 ? qSrgb(vec3(1.0, 0.98, 0.93))
     : h < 0.61 ? qSrgb(vec3(0.95, 0.56, 0.66))
     : qSrgb(vec3(0.58, 0.55, 0.91));
+}
+// The same drift from afar, a stain on the grass: each kind runs into the next, as the strangers among
+// them would mix (a line where one stopped and the next began cut the meadow into crescents).
+vec3 qDriftStain(vec2 wp) {
+  float h = qDriftKind(wp);
+  vec3 c = mix(qSrgb(vec3(0.99, 0.86, 0.32)), qSrgb(vec3(1.0, 0.98, 0.93)), smoothstep(0.35, 0.47, h));
+  c = mix(c, qSrgb(vec3(0.95, 0.56, 0.66)), smoothstep(0.46, 0.57, h));
+  return mix(c, qSrgb(vec3(0.58, 0.55, 0.91)), smoothstep(0.56, 0.67, h));
 }
 // Where flowers stand thick (0 to 1): the heart of a drift, with bare grass between drifts.
 float qDrift(vec2 wp) {

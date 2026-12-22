@@ -707,7 +707,7 @@ vec3 qGround(vec3 base) {
     float size = 0.13 + 0.12 * qHash(cell + 9.4);
     float on = step(h, drift * 0.62) * (1.0 - smoothstep(size, size + 0.07, r)) * (1.0 - 0.6 * uNight);
     col = mix(col, fc, on * fade * 0.92);
-    col = mix(col, qDriftColor(wp, 0.5), drift * (0.12 + 0.24 * (1.0 - fade)) * (1.0 - 0.6 * uNight));
+    col = mix(col, qDriftStain(wp), drift * (0.12 + 0.24 * (1.0 - fade)) * (1.0 - 0.6 * uNight));
   }
   // Leaf litter and twigs under the trees. P3C follow-up: it was whole cells of a 7-a-tile grid on
   // forest-floor tiles, so at the nearest zoom the floor read as a checkerboard of brown squares.
