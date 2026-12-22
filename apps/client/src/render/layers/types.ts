@@ -8,6 +8,8 @@ export interface LayerContext {
   mirror: Mirror;
   /** The shared kit material (vertex colors, matte). */
   material: Material;
+  /** Its twin for beasts and birds, with an ink edge of their own (material.ts); absent in tests. */
+  figures?: Material;
   invalidate(): void;
   /** The view camera, for levels of detail and culling in per-frame work. */
   camera: Camera;

@@ -724,7 +724,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     if (!ctx) return null;
     let pl = pools.get(g);
     if (!pl) {
-      pl = new WildPool(ctx.scene, g, ctx.material);
+      pl = new WildPool(ctx.scene, g, ctx.figures ?? ctx.material);
       pools.set(g, pl);
     }
     return pl;

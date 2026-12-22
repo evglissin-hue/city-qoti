@@ -3317,29 +3317,33 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
 
 // --- Looks: who they are (people.ts) and what they wear, from the look seed, job and tier. --------
 
-/** Cozy clothing colors, picked by the look seed: the shirt, blouse or dress. */
+/**
+ * What the valley's dyer has in her vats, picked by the look seed: the shirt, blouse or dress. Clear
+ * and light, since folk are a few pixels tall in the wide view and stand on grass, earth and stone:
+ * a dark coat there is a smudge and a yellow one is somebody.
+ */
 export const CLOTH_COLORS: readonly number[] = [
-  palette.teal,
-  palette.accentRed,
-  palette.mustard,
-  palette.navy,
-  0x8fa37a, // sage green
-  0xd48a86, // dusty rose
-  palette.roofPlum,
-  0x7fa7c4, // sky
-  0xb8693a, // rust
-  0x9f8fc4, // lilac
-  palette.roofMoss,
-  0x5f8fb0, // cornflower
+  0x2fa196, // teal
+  0xd8503f, // madder red
+  0xf0b541, // weld yellow
+  0x3f69b4, // indigo
+  0x9cbf74, // sage green
+  0xec958f, // dusty rose
+  0x9862a4, // plum
+  0x86bce8, // sky
+  0xdf7d3c, // rust
+  0xb79fe2, // lilac
+  0xf6ead0, // undyed linen
+  0x5f94da, // cornflower
 ];
 
 const STRAW = 0xd9b96a;
 const CREAM = 0xf3ead8;
-const LEATHER = 0x8a5a3a;
-/** Trousers as a weaver and a dyer make them: browns, greys, a dark blue, an olive. */
-const TROUSERS = [0x5b4a3a, 0x6e5a44, 0x4a4f5c, 0x3d475a, 0x5d6048, 0x7b6a54, 0x4d4038] as const;
-/** Coats of the better off: charcoal, tobacco, navy, bottle green, oxblood. */
-const COATS = [0x45424c, 0x5a4536, 0x34435a, 0x3f5244, 0x6a3a3e] as const;
+const LEATHER = 0xa56a42;
+/** Trousers as a weaver and a dyer make them: browns, a slate, a blue, an olive, a fawn. */
+const TROUSERS = [0x7d6048, 0x936f4e, 0x66718c, 0x4a6190, 0x7c8450, 0xb0946a, 0x6a5240] as const;
+/** Coats of the better off: slate, tobacco, blue, bottle green, oxblood. */
+const COATS = [0x5c5a70, 0x855f42, 0x41598c, 0x3f7259, 0x984850] as const;
 
 export interface ResidentLookInput {
   species: string;
@@ -3437,8 +3441,8 @@ const BUILD_SCALE: Record<Build, readonly [number, number]> = {
   stout: [1.12, 1.17],
 };
 
-const DENIMS = [0x4f6d8f, 0x5d7a99, 0x7a5a3e] as const;
-const BOWS = [palette.accentRed, 0xd48a86, palette.mustard, 0xf7f4ec] as const;
+const DENIMS = [0x4f7db4, 0x6a97c6, 0x94683f] as const;
+const BOWS = [0xe0503f, 0xec958f, 0xf0b541, 0xf7f4ec] as const;
 /** Workplaces whose hands mostly wear overalls (fields, pens and yards). */
 const OVERALLS_JOBS: ReadonlySet<string> = new Set([
   'builders-yard',

@@ -7,8 +7,10 @@ import {
   KIT_FRESNEL_GLSL,
   LAMP_COLORS,
   palette2,
+  patchFigureEdge,
   patchKitShader,
   surfaceTable,
+  usePatternLocal,
   type KitSurfaceUniforms,
   type KitMaterialHooks,
 } from '@qoti/art';
@@ -292,7 +294,7 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
  * vertex colors, patterns by surface id) with the night glow, reading the night, the share of lit
  * windows, the sky, the sun and the season from the world's look state.
  */
-export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
+export function createWorldMaterial(env: WorldEnv, figure = false): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
   const u = kitUniforms(env);
   // Each lamp's flame burns its own light's color (?debug&era=steam or bright pins them all).
@@ -313,9 +315,22 @@ export function createWorldMaterial(env: WorldEnv): MeshLambertMaterial {
     patchHomes(shader, env);
     // Icicles on the eaves and frost on the panes, in hard frost, up close (render/frost.ts).
     patchFrost(shader);
+    if (figure) patchFigureEdge(shader);
   };
-  material.customProgramCacheKey = () => 'qoti-lean-kit-world';
+  material.customProgramCacheKey = () => (figure ? 'qoti-lean-kit-figure' : 'qoti-lean-kit-world');
   material.userData.kitHooks = { season: 'spring', snow: 0, sway: 1 } satisfies KitMaterialHooks;
   material.userData.kitUniforms = u;
+  return material;
+}
+
+/**
+ * The twin of the world's material for what moves over it: carts, beasts, dogs, the wild ones. Its
+ * patterns are laid from local position, so wood grain, iron and cloth ride along instead of sliding,
+ * and it draws an ink edge of its own (`patchFigureEdge`), the pen's lines being the still frame's. It
+ * reads the same env uniforms, which is how the shared one follows the look.
+ */
+export function createFigureMaterial(env: WorldEnv): MeshLambertMaterial {
+  const material = createWorldMaterial(env, true);
+  usePatternLocal(material);
   return material;
 }

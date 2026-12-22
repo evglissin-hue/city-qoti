@@ -284,7 +284,7 @@ export function animalsLayer(): AnimalsLayer {
     const key = `${kind}:${variant}:${level}`;
     let pl = pools.get(key);
     if (!pl) {
-      pl = quadPools(ctx.scene, animalArt(kind, variant, level), ctx.material, level);
+      pl = quadPools(ctx.scene, animalArt(kind, variant, level), ctx.figures ?? ctx.material, level);
       pools.set(key, pl);
     }
     return pl;

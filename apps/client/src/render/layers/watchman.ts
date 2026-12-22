@@ -104,7 +104,7 @@ export function watchmanLayer(): RenderLayer {
     motion: 'moving',
     init(c) {
       ctx = c;
-      mesh = new Mesh(figure().build(), c.material);
+      mesh = new Mesh(figure().build(), c.figures ?? c.material);
       mesh.castShadow = true;
       mesh.visible = false;
       c.scene.add(mesh);

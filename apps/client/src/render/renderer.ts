@@ -1,4 +1,4 @@
-import type { Season } from '@qoti/art';
+import { FIGURE_INK, type Season } from '@qoti/art';
 import {
   AGENT_STRIDE,
   AgentAnim,
@@ -104,7 +104,7 @@ import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
-import { createWorldMaterial } from './material';
+import { createFigureMaterial, createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
 import { setPen } from './pen';
 import { untilDeveloped } from './photoSave';
@@ -233,8 +233,9 @@ export class Renderer implements RenderApi {
   };
   /** GPU time per drawn frame, where the browser offers a timer (`?debug` overlay, perf). */
   readonly gpuTimer: GpuTimer;
-  /** The kit material every layer shares (material.ts). */
+  /** The kit material every layer shares (material.ts), and its twin for beasts and birds. */
   private readonly material: MeshLambertMaterial;
+  private readonly figures: MeshLambertMaterial;
   private readonly layers: RenderLayer[];
   /** Each render layer's root, and whether it is a moving layer. */
   private readonly roots: { root: Scene; moving: boolean }[] = [];
@@ -356,6 +357,7 @@ export class Renderer implements RenderApi {
     if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
     pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
+    this.figures = createFigureMaterial(this.env);
     // Only the final pass draws to the canvas, so it needs no antialiasing, depth or stencil;
     // multisampling lives on the scene target.
     this.three = new WebGLRenderer({
@@ -412,6 +414,7 @@ export class Renderer implements RenderApi {
         scene: root,
         mirror,
         material: this.material,
+        figures: this.figures,
         invalidate: () =>
           moving ? this.invalidate() : this.invalidateStatic(layer.id, layer.shadowless === true),
         camera: this.camera,
@@ -1168,6 +1171,8 @@ export class Renderer implements RenderApi {
   /** Takes up the pen or puts it down; the still frame is drawn again. */
   setPen(strength: number): void {
     const s = Math.min(1, Math.max(0, strength));
+    // Folk walk over the still frame's lines and draw their own (materials.ts, FIGURE_INK).
+    FIGURE_INK.value = s;
     if (s === this.penStrength) return;
     this.penStrength = s;
     this.still.invalidate();
@@ -2043,6 +2048,7 @@ export class Renderer implements RenderApi {
     this.rig.dispose();
     for (const layer of this.layers) layer.dispose();
     this.material.dispose();
+    this.figures.dispose();
     disposeLightMap(this.env);
     this.gpuTimer.dispose();
     this.lean.dispose();

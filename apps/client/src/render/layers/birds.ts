@@ -163,7 +163,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     let pl = storks.get(key);
     if (!pl) {
       const art = storkArt(near ? 'near' : 'far');
-      const make = (g: BufferGeometry) => new FramePool(ctx!.scene, g, ctx!.material, 4);
+      const make = (g: BufferGeometry) => new FramePool(ctx!.scene, g, ctx!.figures ?? ctx!.material, 4);
       pl = { art, body: make(art.body), legs: make(art.legs), head: make(art.head), wing: make(art.wing) };
       storks.set(key, pl);
     }
@@ -176,8 +176,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const art = flierArt(kind);
       pl = {
         art,
-        body: new FramePool(ctx!.scene, art.body, ctx!.material, 16),
-        wing: new FramePool(ctx!.scene, art.wing, ctx!.material, 32),
+        body: new FramePool(ctx!.scene, art.body, ctx!.figures ?? ctx!.material, 16),
+        wing: new FramePool(ctx!.scene, art.wing, ctx!.figures ?? ctx!.material, 32),
       };
       fliers.set(kind, pl);
     }

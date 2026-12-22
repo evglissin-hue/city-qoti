@@ -274,7 +274,8 @@ export function petsLayer(): PetsLayer {
     if (!pl && ctx) {
       const c = ctx;
       const art = dogArt(variant, close ? 'near' : 'far');
-      const made = (g: BufferGeometry): FramePool => new FramePool(c.scene, g.clone(), c.material);
+      const made = (g: BufferGeometry): FramePool =>
+        new FramePool(c.scene, g.clone(), c.figures ?? c.material);
       const limbs = art.quad.limbs;
       const upperFore = made(limbs.upperFore);
       pl = {

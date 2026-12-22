@@ -23,7 +23,6 @@ import {
   quadRest,
   WHEEL_RADIUS,
   WHEEL_X,
-  usePatternLocal,
   type CartStrides,
 } from '@qoti/art';
 import { content } from '@qoti/content';
@@ -43,7 +42,7 @@ import {
 import { AgentPlayback } from '../agentPlayback';
 import { hash2 } from '../coords';
 import { createWorldEnv } from '../env';
-import { createWorldMaterial } from '../material';
+import { createFigureMaterial } from '../material';
 import { FramePool } from '../pool';
 import { animalNear, eachPool, pushQuad, quadPools, walkStride, type QuadPools } from './animals';
 import { groundY } from '../surface';
@@ -406,12 +405,11 @@ export function cartsLayer(): CartsLayer {
     },
     init(c) {
       ctx = c;
-      // A carts-only twin of the shared kit material, its patterns laid from local position so
-      // wood grain, paint, iron and cloth ride along instead of sliding. It reads the same env
-      // uniforms (season, snow, sway, night, lamp light, wall AO, patterns), which is how the
-      // shared one follows the look; the renderer never pushes hooks to a single material.
-      const mat = createWorldMaterial(c.env ?? createWorldEnv(new PerspectiveCamera()));
-      usePatternLocal(mat);
+      // A carts-only figure material: an ink edge of its own, and patterns laid from local position,
+      // so wood grain, paint, iron and cloth ride along instead of sliding. It reads the same env
+      // uniforms (season, snow, sway, night, lamp light, wall AO, patterns) as the shared one, which
+      // is how that follows the look; the renderer never pushes hooks to a single material.
+      const mat = createFigureMaterial(c.env ?? createWorldEnv(new PerspectiveCamera()));
       material = mat;
       blobs = blobChannel(c, 'carts');
       for (let v = 0; v < VARIANTS; v++) {

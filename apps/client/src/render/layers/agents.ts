@@ -320,7 +320,7 @@ const UMBRELLAS = [0x2e2a28, 0x7a2e2a, 0x2f5a3c, 0x2c3e5c, 0xc99a3a, 0xc0523e].m
 /** The share of folk out in the rain under an umbrella (the rest pull up a hood). */
 const UMBRELLA_SHARE = 0.6;
 /** Winter coats of plain cloth: browns, slate, moss, a dark blue. */
-const WINTER_COATS = [0x5a4a3c, 0x46505c, 0x6b4a44, 0x4c5a48, 0x70604a, 0x3e4658];
+const WINTER_COATS = [0x9c5a44, 0x44689a, 0x8c4a5a, 0x4c7c5e, 0xb0803f, 0x745a94];
 
 const isHat = (k: ExtraKind): boolean => k.startsWith('hat:');
 

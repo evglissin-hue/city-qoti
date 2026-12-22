@@ -329,6 +329,12 @@ export function writeGait(out: Float32Array, i: number, gait: Readonly<Gait> = G
   out[i * 4 + 3] = gait.head || gait.arms ? packGaitAux(gait.head, gait.arms) : 0;
 }
 
+/** A figure's ink edge is whole to this many tiles from the eye, and gone at the second. */
+const FIGURE_INK_NEAR = 12;
+const FIGURE_INK_GONE = 34;
+/** The light folk take over the lane's, by day. */
+const FIGURE_LIFT = 1.14;
+
 /**
  * The resident's rim of lamplight, added after the kit's plain lamplight read. Needs the
  * `vQWNor`, `vQWPos`, `uLampNight` and `qLamp` that `patchKitShader` adds with a lamp.
@@ -341,6 +347,39 @@ const RESIDENT_RIM_FRAGMENT = /* glsl */ `
   qRim *= qRim;
   totalEmissiveRadiance += diffuseColor.rgb * qLamp(vQWPos.xz + qn.xz * 0.3, 0.0) * (uLampNight * uLampNight) * (2.2 * qRim);
 }`;
+
+/** How hard the pen is pressed on figures, 0 (put down) to 1: the client's Ink lines setting. */
+export const FIGURE_INK = { value: 1 };
+
+/**
+ * What moves stands off the ground it moves over. The world's pen lines are drawn from the still
+ * frame's depth, and folk and beasts walk over that frame, so a figure draws its own: a line about a
+ * pixel wide where its surface turns away (the distance to the silhouette is half of facing over its
+ * slope), gone by the distance at which a limb is only a few pixels across and a line would be all
+ * there was of it. By day a figure can also take a little more light than the lane (`lift`), as a
+ * painter would give it.
+ */
+const figureEdge = (lift: number): string => /* glsl */ `
+{
+  vec3 qToEye = cameraPosition - vQWPos;
+  float qFacing = abs(dot(normalize(vQWNor), normalize(qToEye)));
+  float qEdge = 0.5 * qFacing / max(fwidth(qFacing), 1e-4);
+  float qNear = 1.0 - smoothstep(${FIGURE_INK_NEAR.toFixed(1)}, ${FIGURE_INK_GONE.toFixed(1)}, length(qToEye));
+  outgoingLight *= mix(${lift.toFixed(2)}, 1.0, uLampNight);
+  float qInk = (1.0 - smoothstep(0.45, 1.35, qEdge)) * qNear * uFigureInk * mix(0.72, 0.3, uLampNight);
+  outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.16, 0.12, 0.2), qInk);
+}`;
+
+/**
+ * Gives a kit shader (patched with a lamp first: it needs `vQWNor`, `vQWPos` and `uLampNight`) the ink
+ * edge of a moving figure, and `lift` more light by day.
+ */
+export function patchFigureEdge(shader: WebGLProgramParametersWithUniforms, lift = 1): void {
+  shader.uniforms.uFigureInk = FIGURE_INK;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uFigureInk;')
+    .replace('#include <opaque_fragment>', `${figureEdge(lift)}\n#include <opaque_fragment>`);
+}
 
 interface ResidentBinding {
   surface?: KitSurfaceUniforms;
@@ -391,11 +430,13 @@ export function createResidentMaterial(
         `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\n${RESIDENT_SWITCH_VERTEX}\ntransformed = qRigPoint(transformed);`,
       )
       .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
-    if (sf && lp)
+    if (sf && lp) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>\n${RESIDENT_RIM_FRAGMENT}`,
       );
+      patchFigureEdge(shader, FIGURE_LIFT);
+    }
   };
   m.customProgramCacheKey = () => {
     const { surface: sf, lamp: lp } = m.userData.residentBinding as ResidentBinding;
