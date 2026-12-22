@@ -911,7 +911,7 @@ export function footFlowers(
     for (let i = 0; i < count; i++) {
       const u = lerp(u0, u1, (i + 0.5) / count) + (rnd() - 0.5) * 0.04;
       const tall = 0.05 + 0.06 * rnd();
-      const c = facePoint(f, u, tall * 0.8, 0.06 + 0.03 * rnd());
+      const c = facePoint(f, u, tall, 0.06 + 0.03 * rnd());
       s.surface(SURFACE.leaf);
       s.blob(c[0], c[1], c[2], 0.07, tall, 0.06, vary(palette.leaf, rnd, 1.1), 0);
       s.surface(SURFACE.flowers);
