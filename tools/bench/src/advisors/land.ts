@@ -388,19 +388,33 @@ class Land implements Advisor {
       this.painted.set(zone, day(w));
   }
 
-  /** A storehouse toward lots no porter reaches, raised to the front (one site at a time). */
-  private reachLots(): void {
+  /**
+   * A storehouse toward lots no porter reaches, raised to the front (one site at a time). `first`: before
+   * any more land is zoned, on the last of the coins, as the Farmland bar asks while its lots lie too far
+   * (farmsOutOfReach).
+   */
+  private reachLots(first = false): void {
     const p = this.p;
     const w = this.w;
     if (!p.street || unreachedLots(w) < 2) return;
     if (w.buildings.some((b) => b.def === 'storehouse' && b.stage === 'construction')) return;
     const def = content.buildingById.get('storehouse')!;
-    if (p.coins() < (def.cost?.coins ?? 0) + MONEY_RESERVE) return;
+    if (p.coins() < (def.cost?.coins ?? 0) + (first ? 0 : MONEY_RESERVE)) return;
     const stock = townStock(w);
     for (const [g, q] of def.cost?.goods ?? []) if (stock[G(g)]! < q) return;
     const at = storehouseSpot(w, p.street);
     // No priority bump (a chore the decisions count paid for); porters reach it in turn.
     if (at) p.buildAt('storehouse for the far lots', 'storehouse', at[0], at[1], at[2]);
+  }
+
+  /**
+   * The Farmland bar is lit and says its free lots lie too far from any storehouse. Birch's pair answered
+   * with more streets of Farmland out there, thirty-four lots of it in the end, and half its homes had no
+   * breakfast at the thaw.
+   */
+  private farmsOutOfReach(): boolean {
+    const i = BAR_ZONES.indexOf('farms');
+    return !!this.w.demand.lit[i] && this.w.demand.reasons[i]!.some((r) => r.code === 'outOfReach');
   }
 
   // --- Specialized buildings --------------------------------------------------------------------
@@ -865,6 +879,7 @@ class Land implements Advisor {
       // A Village whose rank-up morning found no room for its street tries again.
       if (rankAtLeast(w, 'village') && !this.villageStreet && this.streets < MAX_STREETS)
         this.lay('the village street');
+      if (this.farmsOutOfReach()) this.reachLots(true);
       this.cobble();
       this.block();
       this.answerBars();

@@ -197,6 +197,9 @@ async function steam(p, daysAgo) {
     },
     [daysAgo, TPH, TPD, START],
   );
+  // The era's title card would stand in front of every picture: it has its own in the town scene.
+  await p.waitForTimeout(800);
+  await p.evaluate(() => (window.__qoti.ui().eraCard.value = null));
 }
 
 /** A clear patch of the grown village's outskirts, `w` by `d` tiles about the tile returned. */
@@ -640,15 +643,6 @@ const run = {
     await panel(p, 'chronicle');
     await fourWays(p, 'chronicle-chapter');
     await panel(p, null);
-    for (const lens of ['ledger', 'hearth']) {
-      await p.evaluate((l) => window.__qoti.setLens(l), lens);
-      await p.getByTestId('overlays').click();
-      await p.getByTestId('overlay-smoke').click();
-      await p.waitForTimeout(2500);
-      await save(p, `town-smoke-${lens}`);
-    }
-    await p.evaluate(() => (window.__qoti.ui().overlay.value = 'off'));
-
     // A district drawn beside the Town Hall, then its book.
     await p.evaluate(() => window.__qoti.setLens('ledger'));
     await p.getByTestId('tool-district').click();
@@ -671,6 +665,27 @@ const run = {
     await fourWays(p, 'district-brush');
     await panel(p, 'districts');
     await fourWays(p, 'districts-book');
+    await p.close();
+
+    // The smoke overlay over a steam mill at work, on the grown Town (the village above has no engine).
+    p = await page([1250, 800]);
+    await p.goto(`${opts.base}/?debug&clean&quality=${opts.quality}&noguide&fixture=town`);
+    await live(p);
+    await p
+      .getByTestId('speed-0')
+      .click()
+      .catch(() => {});
+    await p.evaluate(() => {
+      const b = window.__qoti.mirror().buildings.get(window.__qoti.buildingsOf('steam-mill')[0]);
+      window.__qoti.setHour(12);
+      window.__qoti.focusTile(b.x, b.z, 40);
+    });
+    for (const lens of ['ledger', 'hearth']) {
+      await p.evaluate((l) => window.__qoti.setLens(l), lens);
+      await p.evaluate(() => (window.__qoti.ui().overlay.value = 'smoke'));
+      await p.waitForTimeout(6000);
+      await save(p, `town-smoke-${lens}`);
+    }
     await p.close();
   },
 
