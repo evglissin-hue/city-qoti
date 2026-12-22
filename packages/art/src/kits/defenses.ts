@@ -215,6 +215,28 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
     vary(palette.foundation, rnd, 0.5),
     0.02,
   );
+  s.nearOnly(() => {
+    const own = seeded((opts?.seed ?? 37) * 3803 + 5);
+    if (dmg < 3) {
+      // A round stone on the pier's cap, and moss where the rain sits.
+      s.blob(0.5, H + 0.135, 0.5, 0.06, 0.055, 0.06, vary(palette.stone, own, 0.7), 1, own, 0.06);
+      s.surface(SURFACE.leaf);
+      for (let i = 0; i < 3; i++) {
+        const a = own() * 6.283;
+        s.blob(
+          0.5 + Math.cos(a) * 0.12,
+          H + 0.09,
+          0.5 + Math.sin(a) * 0.12,
+          0.05,
+          0.014,
+          0.04,
+          vary(palette.roofMoss, own, 0.8),
+          0,
+        );
+      }
+      s.surface(SURFACE.stone);
+    }
+  });
   for (const arm of arms) {
     const gap = dmg >= 2 ? 0.45 + rnd() * 0.25 : 2;
     const box = (t0: number, t1: number, y0: number, y1: number, half: number, hex: number, b = 0.015) => {
@@ -250,10 +272,27 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
             t += len;
           }
         }
-        // The coping: flat stones on edge.
-        if (dmg < 2) box(0.2, 1, H, H + 0.05, T + 0.02, vary(palette.foundation, rnd, 0.5), 0.02);
-        else if (dmg === 2)
-          box(0.2, gap - 0.2, H, H + 0.05, T + 0.02, vary(palette.foundation, rnd, 0.5), 0.02);
+        // The coping: stones set on edge along the top, a tall one, a low one, as wallers do it.
+        const end = dmg < 2 ? 1 : dmg === 2 ? gap - 0.2 : 0;
+        const coping = vary(palette.foundation, rnd, 0.5);
+        for (let t = 0.2, i = 0; t < end - 0.02; i++) {
+          const len = Math.min(end - t, 0.12 + 0.05 * rnd());
+          const tall = (i % 2 ? 0.085 : 0.05) + 0.02 * rnd();
+          const [ax, az] = along(arm, t + 0.006);
+          const [bx, bz] = along(arm, t + len - 0.006);
+          const half = T + 0.012 + 0.012 * rnd();
+          s.box(
+            Math.min(ax, bx) - Math.abs(arm[1]) * half,
+            H,
+            Math.min(az, bz) - Math.abs(arm[0]) * half,
+            Math.max(ax, bx) + Math.abs(arm[1]) * half,
+            H + tall,
+            Math.max(az, bz) + Math.abs(arm[0]) * half,
+            vary(coping, rnd, 1.1),
+            'b',
+          );
+          t += len;
+        }
         if (dmg >= 2) {
           // Tumbled stones at its foot.
           for (let i = 0; i < 5; i++) {
