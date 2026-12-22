@@ -151,7 +151,8 @@ describe('art kits', () => {
         expect(tris(kit.id, {}), kit.id).toBeLessThan(160);
         expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
       } else {
-        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThan(100);
+        // A far crown is all its near clumps in full light (TreeBuilder.farCrown), about 110 for most.
+        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThan(200);
         expect(tris(kit.id, { stage: 0 }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
       }
     }

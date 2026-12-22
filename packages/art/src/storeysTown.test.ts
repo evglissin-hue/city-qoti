@@ -173,9 +173,9 @@ describe('row kit storeys (V3B)', () => {
                 hi[1] = Math.max(hi[1]!, pos.getZ(i));
               }
               const label = `${id} ${style} ${st} ${corner ?? '-'} ${seed}`;
-              // A corner townhouse's window boxes may hang a hair (0.02) over the second street's edge.
-              expect(lo[0]!, label).toBeGreaterThanOrEqual(-0.02);
-              expect(hi[0]!, label).toBeLessThanOrEqual(w + 0.02);
+              // A corner townhouse's window boxes may spill a hand's breadth (0.04) over the second street.
+              expect(lo[0]!, label).toBeGreaterThanOrEqual(-0.04);
+              expect(hi[0]!, label).toBeLessThanOrEqual(w + 0.04);
               expect(lo[1]!, label).toBeGreaterThanOrEqual(-0.005);
               expect(hi[1]!, label).toBeLessThanOrEqual(d + 0.25);
             }

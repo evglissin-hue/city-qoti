@@ -208,14 +208,23 @@ describe('V2B grown homes with ivy and a hedge', () => {
   });
 });
 
-describe('V2B reed bed', () => {
-  it('keeps its far level and lays upright dabs near', () => {
+describe('the reed bed', () => {
+  it('keeps its far level and stands in bent blades near, well over the water', () => {
     const kit = kitById.get('reed-bed')!;
     const near = kit.build({ lod: 'high', seed: 163 });
     const far = kit.build({ lod: 'low', seed: 163 });
     expect(Object.keys(near.attributes).sort()).toEqual(Object.keys(far.attributes).sort());
     expect(far.getAttribute('position').count).toBeLessThan(near.getAttribute('position').count);
-    expect(dabCalls.some((c) => c.lift === 1 && c.count === 42)).toBe(true);
+    // Two dozen reeds and more, each standing clear of the bed and none wider than the bed is.
+    const pos = near.getAttribute('position');
+    const surf = near.getAttribute('surface');
+    let tall = 0;
+    for (let i = 0; i < pos.count; i++)
+      if (surf.getX(i) === SURFACE.leaf && pos.getY(i) > 0.15) {
+        tall++;
+        expect(Math.hypot(pos.getX(i), pos.getZ(i))).toBeLessThan(0.4);
+      }
+    expect(tall).toBeGreaterThan(24);
   });
 });
 
