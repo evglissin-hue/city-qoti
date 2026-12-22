@@ -317,14 +317,16 @@ function finish(
           upClad,
         );
     }
-    footFlowers(
-      s,
-      front,
-      b.side > 0 ? x0 + 0.05 : du + 0.36,
-      b.side > 0 ? du - 0.36 : x1 - 0.05,
-      FLOWER_BEDS[Math.floor(b.own() * FLOWER_BEDS.length)]!,
-      b.own,
-    );
+    // (Level 3's awning keeps the sun off the bed, so nothing grows there.)
+    if (level < 3)
+      footFlowers(
+        s,
+        front,
+        b.side > 0 ? x0 + 0.05 : du + 0.36,
+        b.side > 0 ? du - 0.36 : x1 - 0.05,
+        FLOWER_BEDS[Math.floor(b.own() * FLOWER_BEDS.length)]!,
+        b.own,
+      );
     if (level === 1) {
       hangingSign(s, front, du + (b.side > 0 ? -0.5 : 0.5), 0.82, vary(palette.paper, rnd, 0.3), emblem);
     }

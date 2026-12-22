@@ -765,7 +765,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     faceBox(s, front, u - 0.1, 0.28, 0.04, u + 0.1, 0.44, 0.046, 0x3b3229);
   }
   // The hay goes up through a loft gable over the middle of the byre, on a hoist, and the cows' breath
-  // comes out of a louvered vent (a pair of them over the longest byre).
+  // comes out of a louvered vent.
   const long = Math.abs(bx1 - bx0);
   const bl = Math.min(bx0, bx1);
   const loftU = bl + long * (lvl === 1 ? 0.5 : lot.left ? 0.62 : 0.38);
@@ -789,19 +789,18 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     },
     own,
   );
-  for (const k of lvl < 3 ? [lot.left ? 0.18 : 0.82] : lot.left ? [0.16, 0.36] : [0.84, 0.64])
-    cupola(
-      s,
-      bl + long * k,
-      (0.14 + z1) / 2,
-      byre.ridge - 0.07,
-      0.08,
-      0.17,
-      palette.white,
-      0x857a72,
-      'shingle',
-      own,
-    );
+  cupola(
+    s,
+    bl + long * (lot.left ? 0.2 : 0.8),
+    (0.14 + z1) / 2,
+    byre.ridge - 0.07,
+    0.08,
+    0.17,
+    palette.white,
+    0x857a72,
+    'shingle',
+    own,
+  );
   // The paddock: cows between the byre and the yard; it widens by level.
   const p0 = lvl === 1 ? 1.95 : lvl === 2 ? 1.6 : 1.38;
   const [pa, pb] = lot.xr(p0, 2.86);
@@ -849,7 +848,6 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     }
     if (lvl >= 2) {
       cheeseWheel(s, m(2.45) - 0.1, 0.19, d - 0.32, 0.075, rnd);
-      if (lvl === 3) cheeseWheel(s, m(2.45) + 0.1, 0.19, d - 0.32, 0.075, rnd);
     }
     if (lvl < 3) hayBale(s, m(0.4), 0, 1.3, true, rnd);
   });

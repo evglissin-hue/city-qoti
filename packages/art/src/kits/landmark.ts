@@ -1671,16 +1671,18 @@ export function treadwheelCrane(
   const oak = vary(palette.timber, rnd, 0.6);
   const pale = vary(palette.wood, rnd, 0.6);
   s.surface(SURFACE.woodGrain);
-  s.box(x - 0.36, 0, z - 0.035, x + 0.36, 0.055, z + 0.035, oak);
-  s.box(x - 0.035, 0, z - 0.36, x + 0.035, 0.055, z + 0.36, oak);
-  s.box(x - 0.045, 0.05, z - 0.045, x + 0.045, h, z + 0.045, oak);
-  for (const [dx, dz] of [
-    [-0.32, 0],
-    [0.32, 0],
-    [0, -0.32],
-    [0, 0.32],
-  ] as const)
-    beam(s, [x + dx, 0.05, z + dz], [x + dx * 0.1, h * 0.46, z + dz * 0.1], 0.02, oak);
+  s.box(x - 0.045, 0, z - 0.045, x + 0.045, h, z + 0.045, oak);
+  s.nearOnly(() => {
+    s.box(x - 0.36, 0, z - 0.035, x + 0.36, 0.055, z + 0.035, oak);
+    s.box(x - 0.035, 0, z - 0.36, x + 0.035, 0.055, z + 0.36, oak);
+    for (const [dx, dz] of [
+      [-0.32, 0],
+      [0.32, 0],
+      [0, -0.32],
+      [0, 0.32],
+    ] as const)
+      beam(s, [x + dx, 0.05, z + dz], [x + dx * 0.1, h * 0.46, z + dz * 0.1], 0.02, oak);
+  });
   // The jib leans out over the work, stayed from the mast's head.
   const bx = x + (tx - x);
   const bz = z + (tz - z);

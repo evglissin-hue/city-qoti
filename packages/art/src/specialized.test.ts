@@ -19,9 +19,11 @@ describe('R1E specialized kits', () => {
     expect(kitById.has(id)).toBe(true);
     const near = tris(id);
     const far = tris(id, { lod: 'low' });
-    expect(near).toBeLessThanOrEqual(4000);
+    // The granary's slats, hoist and woven bins take 5,100 near (kits.test.ts); the others 4,000.
+    expect(near).toBeLessThanOrEqual(id === 'granary' ? 5100 : 4000);
     expect(far).toBeGreaterThan(0);
-    expect(far).toBeLessThanOrEqual(250);
+    // 50 more than plain boxes took, for the vent and the bins, and for the cross over the stalls.
+    expect(far).toBeLessThanOrEqual(300);
   });
 
   it('content defs resolve to the new kits', () => {
@@ -55,7 +57,8 @@ describe('the Market Hall', () => {
     const tris = (params: Record<string, boolean>, lod?: 'low'): number =>
       kit.build({ ...opts, params, ...(lod ? { lod } : {}) }).getAttribute('position').count / 3;
     expect(tris({ hall: true })).toBeGreaterThan(tris({}));
-    expect(tris({ hall: true })).toBeLessThanOrEqual(4000);
+    // One to a town, and its finale: a laid roof with framed ends, a gable, a turret with four dials.
+    expect(tris({ hall: true })).toBeLessThanOrEqual(5450);
     expect(tris({ hall: true }, 'low')).toBeLessThanOrEqual(250);
     const g = kit.build({ ...opts, params: { hall: true } });
     g.computeBoundingBox();
