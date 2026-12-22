@@ -23,21 +23,6 @@
   pointer-events: auto;
 }
 
-.loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--moss-33) 60%, transparent);
-}
-
-.loading-card {
-  padding: 18px 24px;
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-}
-
 .topbar {
   position: absolute;
   top: 10px;

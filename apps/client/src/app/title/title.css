@@ -24,69 +24,6 @@
   padding: var(--tf-m) 0 var(--tf-m) var(--tf-x);
 }
 
-/* ---------- the paints of the name, the post and the hillock ---------- */
-
-.np-side {
-  fill: var(--ink-line);
-  stroke: var(--ink-line);
-  stroke-width: 12;
-  stroke-linejoin: round;
-}
-.np-pen {
-  fill: none;
-  stroke: var(--ink-line);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.np-eye {
-  fill: var(--ink-line);
-}
-.np-cream {
-  fill: var(--roundel);
-}
-.np-cream-shade {
-  fill: color-mix(in srgb, var(--paint-straw) 48%, var(--roundel));
-}
-.np-gold {
-  fill: var(--paint-gold);
-}
-.np-gold-shade {
-  fill: color-mix(in srgb, var(--paint-red) 22%, var(--paint-gold));
-}
-.np-lane {
-  fill: var(--paint-straw);
-}
-.np-lit {
-  fill: color-mix(in srgb, var(--paint-gold) 62%, var(--paint-white));
-}
-.np-flame {
-  fill: var(--paint-coral);
-}
-.np-stone {
-  fill: var(--roundel-edge);
-}
-.np-red {
-  fill: var(--paint-red);
-}
-.np-green {
-  fill: var(--enamel-light);
-}
-.np-white {
-  fill: var(--paint-white);
-}
-.np-bark {
-  fill: var(--paint-wood);
-}
-.np-timber {
-  fill: var(--paint-wood);
-}
-.np-leaf {
-  fill: var(--paint-leaf);
-}
-.np-moss {
-  fill: var(--paint-moss);
-}
-
 /* ---------- the name ---------- */
 
 .tf-head {
@@ -1295,7 +1232,7 @@ button.tf-valley-card.active:hover:not(:disabled) {
 }
 
 .title-front.lamplight .tf-hillock {
-  filter: brightness(0.62) saturate(0.85) hue-rotate(14deg);
+  filter: brightness(0.56) saturate(0.9) hue-rotate(22deg);
 }
 
 .title-front.lamplight :is(.tf-post-shaft, .tf-post-cap) {

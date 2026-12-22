@@ -4,6 +4,7 @@
 // the name needs no font and stays sharp at any size.
 import type { JSX } from 'preact';
 import { copy } from '../../ui/copy';
+import './painting.css';
 
 // prettier-ignore
 const D = {

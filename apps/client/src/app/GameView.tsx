@@ -8,6 +8,10 @@ import { MOCK_OVERLAY, overlayMocks } from './fixture';
 import { inkPictureSource } from './inkPictures';
 import { reportContext } from './reportContext';
 import { Session, type SessionTarget } from './session';
+import { ValleyGate } from './title/ValleyGate';
+
+/** How long the gate fades over the valley once it is ready (title/valleyGate.css). */
+const GATE_FADE_MS = 560;
 
 let current: Session | null = null;
 
@@ -60,6 +64,16 @@ export function GameView({
   useEffect(() => {
     if (phase === 'ready' && DEBUG && MOCK_OVERLAY) void overlayMocks(session);
   }, [phase === 'ready']);
+  // The gate stays a moment after the valley is ready, fading over it.
+  const [atGate, setAtGate] = useState(true);
+  useEffect(() => {
+    if (phase !== 'ready') {
+      setAtGate(true);
+      return;
+    }
+    const gone = setTimeout(() => setAtGate(false), GATE_FADE_MS);
+    return () => clearTimeout(gone);
+  }, [phase === 'ready']);
   return (
     <div class="game">
       <div class="viewport" ref={container} />
@@ -68,21 +82,19 @@ export function GameView({
           <GameUI session={session} onLeave={onLeave} />
         </CrashBoundary>
       )}
-      {phase !== 'ready' && (
-        <div class="loading">
-          <div class="panel loading-card">
-            {phase === 'failed' ? (
-              <>
-                <p class="error">{session.error.value}</p>
-                <button type="button" onClick={onLeave}>
-                  Back to the title
-                </button>
-              </>
-            ) : (
-              <p>{phase === 'connecting' ? 'Knocking on the valley gate...' : 'Unpacking the valley...'}</p>
-            )}
-          </div>
-        </div>
+      {atGate && (
+        <ValleyGate open={phase === 'loading' || phase === 'ready'} leaving={phase === 'ready'}>
+          {phase === 'failed' ? (
+            <>
+              <p class="error">{session.error.value}</p>
+              <button type="button" onClick={onLeave}>
+                Back to the title
+              </button>
+            </>
+          ) : (
+            <p>{phase === 'connecting' ? 'Knocking on the valley gate...' : 'Unpacking the valley...'}</p>
+          )}
+        </ValleyGate>
       )}
     </div>
   );

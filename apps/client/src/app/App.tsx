@@ -6,6 +6,7 @@ import { readPlayHash, setPlayHash, takeInviteFromUrl } from './invite';
 import { findRecent } from './recent';
 import type { SessionTarget } from './session';
 import { Title } from './Title';
+import { ValleyGate } from './title/ValleyGate';
 
 // The game (Three.js, the renderer, the debug showcases) loads when a valley opens, not with the
 // title, so the menu's entry chunk stays small. The debug hook still installs at load under ?debug.
@@ -70,7 +71,12 @@ export function App() {
       />
     );
   }
-  if (!Game) return <div class="viewport" aria-busy="true" />;
+  if (!Game)
+    return (
+      <div class="viewport" aria-busy="true">
+        <ValleyGate />
+      </div>
+    );
   return (
     <Game
       key={play.target.valleyId}
