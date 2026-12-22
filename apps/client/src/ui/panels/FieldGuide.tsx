@@ -110,7 +110,11 @@ function Contents({ session, entries }: { session: Session; entries: FieldGuideE
                 data-testid={`guide-${e.species}`}
                 onClick={() => (session.ui.guidePage.value = e.species)}
               >
-                <CreatureArt kind={content.wildlifeById.get(e.species)?.kind ?? e.kind} seed={i} />
+                <CreatureArt
+                  kind={content.wildlifeById.get(e.species)?.kind ?? e.kind}
+                  species={e.species}
+                  seed={i}
+                />
                 <span class="guide-name">{speciesName(e.species, e.name)}</span>
                 <span class="small muted">seen {e.count === 1 ? 'once' : `${e.count} times`}</span>
               </button>
@@ -150,7 +154,7 @@ function SpeciesPage({ session, entry }: { session: Session; entry: FieldGuideEn
       </button>
       <h3 class="species-name">{speciesName(entry.species, entry.name)}</h3>
       <div class="species-art">
-        <CreatureArt kind={def?.kind ?? entry.kind} seed={entry.firstTick} />
+        <CreatureArt kind={def?.kind ?? entry.kind} species={entry.species} seed={entry.firstTick} />
       </div>
       {(def?.flavor || entry.flavor) && <p class="species-flavor">{def?.flavor || entry.flavor}</p>}
       <dl class="species-facts">

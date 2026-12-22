@@ -1,43 +1,124 @@
-/* City Qoti paper theme: cream stationery, warm ink, storybook valley. */
+/* City Qoti's interface: a village's own things. Three materials, one pen. What is always on screen
+   is enamel (the town's painted signs); what you open is a book, its cover in cloth and its page
+   warm white paper; what you press is a letterpress block. All of it is inked with the pen that
+   draws the valley. The tokens below hold every color and every size; the rest of the client reads
+   them by name (ui/stylesheets.test.ts). */
 :root {
-  --paper: #f8f0de;
-  --paper-light: #fdf8ec;
-  --paper-deep: #efe2c4;
-  --ink: #4a3626;
-  --ink-soft: rgba(74, 54, 38, 0.66);
-  --ink-line: #5a4231;
-  --line: rgba(90, 66, 49, 0.42);
-  --sage: #7f9c6c;
-  --sage-deep: #5f7f50;
-  --ochre: #c48a3f;
-  --ochre-deep: #a8702c;
-  --river: #5f93b3;
-  --rose: #d98a76;
-  --hearth: var(--sage);
-  --ledger: var(--ochre);
-  --danger: #b0503f;
-  --radius: 12px;
-  --shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 3px 0 rgba(90, 66, 49, 0.12), 0 10px 24px rgba(60, 40, 20, 0.16);
-  --grain:
-    radial-gradient(circle at 20% 30%, rgba(140, 100, 60, 0.05) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 70% 80%, rgba(140, 100, 60, 0.045) 0 1px, transparent 1.5px),
-    linear-gradient(170deg, var(--paper-light), var(--paper) 55%, var(--paper-deep));
+  /* Paper and ink. */
+  --paper: #fffaef;
+  --paper-light: #fffef9;
+  --paper-deep: #f4ebd8;
+  --ink: #2f2636;
+  --ink-soft: #5e5267;
+  --ink-line: #35293f;
+  --line: rgba(53, 41, 63, 0.28);
+  --rule: 1.5px solid var(--line);
+
+  /* Enamel: a bottle green plate, lit along its upper edge, with a cream keyline set in from the
+     rim and cream lettering. The quiet lettering is for what is read less often. */
+  --enamel: #1f4a41;
+  --enamel-light: #2f685b;
+  --enamel-deep: #143730;
+  --lettering: #fff3d6;
+  --lettering-soft: #bfd3c2;
+  --keyline: #d9c792;
+  --keyline-soft: rgba(233, 214, 158, 0.55);
+  --roundel: #fff6e2;
+  --roundel-edge: #e9d9b4;
+
+  /* The lanes. The Hearth is the fire's coral, the Ledger the ink's blue: the full color carries
+     lettering, the bright one goes under a pictogram. */
+  --hearth: #c2432b;
+  --hearth-bright: #f28263;
+  --ledger: #29678f;
+  --ledger-bright: #7cbde0;
+
+  /* The poster paints: flat, clear, a handful. The pictograms, the marks and the meters use these. */
+  --paint-red: #dd5a42;
+  --paint-coral: #f0896b;
+  --paint-gold: #f4b942;
+  --paint-straw: #f7dd8d;
+  --paint-leaf: #7fb255;
+  --paint-moss: #4d8248;
+  --paint-sky: #9fd0e8;
+  --paint-river: #4a94bd;
+  --paint-night: #46558b;
+  --paint-plum: #9a6fa6;
+  --paint-rose: #f3a9b1;
+  --paint-wood: #b67a48;
+  --paint-bark: #855334;
+  --paint-stone: #b9b4bd;
+  --paint-slate: #7a7f95;
+  --paint-white: #fffdf5;
+  --paint-cream: #fbe9c4;
+  --paint-skin: #f3c39d;
+
+  /* The same marks as named by what they say. */
+  --sage-deep: #3c7431;
+  --ochre: #f0b440;
+  --ochre-deep: #8f5a0c;
+  --river: #3a86b0;
+  --danger: #b23a2a;
+  --focus: #29678f;
+  --focus-on-enamel: #ffd166;
+
+  /* The books' cloths. Each book is bound in its own (ui/styles/bookSlot.css says which); the title
+     is sign-written on the cover in --cloth-letter, or in ink on the two pale cloths. */
+  --cloth-rose: #b2435b;
+  --cloth-marigold: #f0b03c;
+  --cloth-sky: #34709b;
+  --cloth-river: #1e7470;
+  --cloth-brass: #8b600f;
+  --cloth-brick: #a3452c;
+  --cloth-navy: #2c4a77;
+  --cloth-slate: #55606f;
+  --cloth-leaf: #497833;
+  --cloth-plum: #74406b;
+  --cloth-ink: #3b3148;
+  --cloth-moss: #5b6c2e;
+  --cloth-wine: #8a2f45;
+  --cloth-pine: #1d5b45;
+  --cloth-teal: #296c72;
+  --cloth-blueprint: #2f5fa0;
+  --cloth-timber: #86572a;
+  --cloth-gilt: #ecbd4e;
+  --cloth-heather: #66579b;
+  --cloth-madder: #a03a36;
+  --cloth-copper: #ae4d27;
+  --cloth-letter: #fff6e0;
+  --cloth-tooling: rgba(255, 236, 186, 0.62);
+
+  /* Corners: small ones. A sign, a book, a letterpress block and a label each have their own. */
+  --radius: 10px;
+  --radius-block: 7px;
+  --radius-label: 5px;
+  /* The hard edge under a printed thing: two pixels a press closes. */
+  --press: 0 2px 0 var(--ink-line);
+  /* A sheet of paper lying on the valley. */
+  --shadow: 0 3px 0 rgba(32, 24, 40, 0.3), 0 14px 30px rgba(32, 24, 40, 0.18);
+
+  /* Three hands. Signs are lettered in Sansita; notes and tables are set in Alegreya Sans; what is
+     printed or written (letters, the Chronicle, the Pattern Book) is in Alegreya. */
+  --font-sign: 'Sansita', var(--font-note);
+  --font-note: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-print: 'Alegreya', Georgia, serif;
+
   --ui-scale: 1;
-  font-family: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-note);
   font-size: calc(16px * var(--ui-scale));
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  accent-color: var(--enamel-light);
   color: var(--ink);
 
   /* The type scale: every font size in the interface is one of these, and a print scale for the
      Storybook, laid out in points. Relative sizes (em) follow their parent, which is on it. */
-  --text-xs: 0.7rem;
-  --text-sm: 0.8rem;
-  --text-md: 0.88rem;
+  --text-xs: 0.74rem;
+  --text-sm: 0.82rem;
+  --text-md: 0.9rem;
   --text-base: 1rem;
   --text-lg: 1.1rem;
-  --text-xl: 1.3rem;
-  --text-2xl: 1.7rem;
+  --text-xl: 1.32rem;
+  --text-2xl: 1.8rem;
   --text-display: clamp(2.7rem, 6.4vh, 3.5rem);
   --print-xs: 8pt;
   --print-sm: 9.5pt;
@@ -51,155 +132,68 @@
      L*, 0 to 100). A stylesheet reads these, or the named colors above, and never a raw value;
      a translucent one is color-mix(in srgb, var(--token) N%, transparent). */
   --blue-7: #16151f;
-  --blue-16: #1e283c;
-  --blue-32: #3e4a68;
-  --blue-33: #2b4f7a;
-  --blue-40: #2f5f9f;
-  --blue-45: #3f6f8f;
   --blue-46: #3d6fa8;
-  --blue-54: #5f86a3;
-  --blue-67: #8fa6c8;
-  --blue-72: #96b4d2;
-  --blue-73: #9fb6c8;
-  --blue-84-2: #b9d4e6;
-  --blue-84: #c8d2e6;
   --clay-13: #321e0f;
-  --clay-17: #3e241a;
-  --clay-27: #5c3526;
-  --clay-31: #6b3f2a;
-  --clay-37: #7d4a33;
-  --clay-73: #e6a594;
-  --clay-86: #f1d2c8;
-  --clay-92: #f9e3d9;
-  --gold-28: #5a3c14;
-  --gold-36-2: #6b4f2a;
-  --gold-36: #6f4f1c;
-  --gold-37: #7a4f17;
-  --gold-41: #7c5a22;
-  --gold-43: #8a5d1c;
-  --gold-46: #8c643c;
-  --gold-47: #8a6a45;
-  --gold-52: #9c7433;
-  --gold-55: #b5762e;
-  --gold-56: #b97a26;
-  --gold-62: #b98f3b;
-  --gold-63: #c98b2b;
-  --gold-64: #d38a3a;
-  --gold-65: #c89650;
-  --gold-66: #c89a3a;
-  --gold-68: #c9a050;
   --gold-72: #f0a03a;
-  --gold-73: #e9a83c;
-  --gold-75: #d9b36c;
-  --gold-76: #e0b84a;
-  --gold-78-2: #f0b85a;
-  --gold-78: #ffb254;
-  --gold-79-2: #d9c095;
-  --gold-79: #e8be5a;
-  --gold-80: #e5c46b;
-  --gold-83-2: #ffc46e;
-  --gold-83: #e9cc8a;
-  --gold-84: #e8cfa8;
-  --gold-85-3: #f6cf6a;
-  --gold-85-2: #ecd393;
-  --gold-85: #f3d27a;
-  --gold-87: #f0d6a0;
-  --gold-89: #ffdc8c;
-  --moss-19: #28321e;
   --moss-33: #46512a;
-  --moss-38: #4c5f4a;
-  --moss-40: #46663b;
-  --moss-41: #3f6b3a;
-  --moss-47: #4f7a45;
-  --moss-51: #5c8340;
-  --moss-54: #6a8a5a;
-  --moss-59: #6f9a4a;
-  --moss-62: #6fa35d;
   --moss-65-2: #86a955;
-  --moss-65: #7faa6c;
-  --moss-67: #8fad7b;
-  --moss-72: #9cba84;
-  --moss-88: #d6e2c8;
-  --moss-91: #dfe9d3;
   --orange-40: #9a4632;
-  --orange-45: #a8542e;
-  --orange-52: #c2603f;
-  --orange-53: #b8693c;
-  --orange-58: #c4783c;
-  --orange-61: #c9824a;
-  --orange-64: #d08a5a;
-  --orange-78: #eeb48e;
-  --red-34: #8a3326;
-  --red-36: #8c3d31;
-  --red-41: #a83c2c;
-  --red-43: #a8473b;
-  --red-55: #d0614c;
-  --rose-71: #d6a0aa;
-  --rose-83: #f2c4cc;
   --stone-82: #cccccc;
-  --stone-90: #d7e6e4;
-  --stone-94: #e8f0f8;
   --stone-100: #ffffff;
-  --straw-62: #a3956f;
-  --straw-79: #d9c37e;
-  --straw-87: #e7d9b4;
-  --straw-88: #f3dc9a;
   --straw-90: #eee2c2;
-  --straw-91: #f6e6b0;
-  --straw-93: #f4ead2;
-  --straw-95: #fcf2cf;
-  --straw-96: #fbf4e3;
   --tan-16: #33261c;
-  --tan-18: #3c2814;
   --tan-27: #503c28;
   --tan-39: #6b5a48;
-  --tan-43: #6f6449;
   --tan-51: #8a7660;
-  --tan-58: #9a8a7a;
-  --tan-69: #b9a580;
   --tan-70: #b9a88f;
-  --tan-71: #c9a98f;
-  --tan-77: #cdbb98;
-  --tan-78: #c9c0b4;
-  --tan-85: #e6d1ab;
-  --tan-86: #f2d2b4;
   --tan-88: #e8dcc0;
-  --tan-91: #f3e3bd;
-  --tan-92: #f7e6d0;
-  --tan-95: #ffeece;
-  --tan-96: #fff0e6;
-  --tan-97: #fff6e2;
-  --teal-90: #cfe6e6;
-  --umber-9: #1e1812;
   --umber-98: #fffaf0;
   --umber-99: #fffdf6;
 
   /* The season's paper, by day and by lamplight: ui/styles/seasonPaper.css sets --paper and its kin
-     to these on the game interface. Faint on purpose, so the panels stay quick to read. */
-  --spring-paper: #f8f0df;
-  --spring-paper-light: #fdf9ef;
-  --spring-paper-deep: #efe4cc;
-  --spring-lamp-paper: #ecdbbd;
-  --spring-lamp-paper-light: #f3e5c9;
-  --spring-lamp-paper-deep: #e0cba6;
-  --summer-paper: #f9efd8;
-  --summer-paper-light: #fef8e8;
-  --summer-paper-deep: #f1e0bb;
-  --summer-lamp-paper: #ecd9b6;
-  --summer-lamp-paper-light: #f4e3c3;
-  --summer-lamp-paper-deep: #e1c79a;
-  --autumn-paper: #f6ead3;
-  --autumn-paper-light: #fcf4e4;
-  --autumn-paper-deep: #ecd8b4;
-  --autumn-lamp-paper: #ead6b2;
-  --autumn-lamp-paper-light: #f2e0bd;
-  --autumn-lamp-paper-deep: #dec394;
-  --winter-paper: #f3f0e8;
-  --winter-paper-light: #fbf9f4;
-  --winter-paper-deep: #e4e2d8;
-  --winter-lamp-paper: #e8dcc5;
-  --winter-lamp-paper-light: #f0e6d2;
-  --winter-lamp-paper-deep: #dccdb0;
+     to these on the game interface. Faint on purpose, so the panels stay quick to read: blossom
+     white, high summer, a russet autumn, snow light. */
+  --spring-paper: #fffbf2;
+  --spring-paper-light: #fffffb;
+  --spring-paper-deep: #f2ecda;
+  --spring-lamp-paper: #f3e2c3;
+  --spring-lamp-paper-light: #faecd2;
+  --spring-lamp-paper-deep: #e6d2ac;
+  --summer-paper: #fff9ea;
+  --summer-paper-light: #fffef7;
+  --summer-paper-deep: #f6ead0;
+  --summer-lamp-paper: #f3e0bc;
+  --summer-lamp-paper-light: #faeacb;
+  --summer-lamp-paper-deep: #e6d0a3;
+  --autumn-paper: #fef6e8;
+  --autumn-paper-light: #fffcf5;
+  --autumn-paper-deep: #f4e6cf;
+  --autumn-lamp-paper: #f2ddb9;
+  --autumn-lamp-paper-light: #f9e7c8;
+  --autumn-lamp-paper-deep: #e4cc9f;
+  --winter-paper: #fafaf6;
+  --winter-paper-light: #ffffff;
+  --winter-paper-deep: #ebeae4;
+  --winter-lamp-paper: #eee2cf;
+  --winter-lamp-paper-light: #f6ecdc;
+  --winter-lamp-paper-deep: #e0d1b8;
+
+  /* Enamel by lamplight: the green goes down with the sun and the lettering warms. */
+  --enamel-lamp: #173a34;
+  --enamel-lamp-light: #25524a;
+  --enamel-lamp-deep: #0f2925;
+  --lettering-lamp: #ffe9bb;
+  --lettering-lamp-soft: #b3c7ae;
+  --roundel-lamp: #f6e5c0;
+  --roundel-edge-lamp: #dcc48f;
+
+  /* Inks by lamplight: the colored ones go a shade deeper, to read on the dimmer paper as they do on
+     the day's. */
+  --hearth-lamp: #a5361f;
+  --ledger-lamp: #246081;
+  --sage-deep-lamp: #33652b;
+  --ochre-deep-lamp: #7f4f0a;
+  --danger-lamp: #a03224;
 
   /* The goods' marks: each good's own color, and the ink it is drawn in where a mix of it would
      be too faint (ui/goodIcons.tsx; goodIcons.test.ts keeps them apart and readable). */
@@ -250,98 +244,117 @@ body,
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--blue-84-2);
+  background: var(--moss-33);
 }
 
 h1,
 h2,
 h3 {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-sign);
   font-weight: 700;
   margin: 0;
 }
 
+/* A button is a letterpress block: flat color, an ink outline, and a hard edge the press closes. */
 button {
   font: inherit;
+  font-family: var(--font-sign);
   color: inherit;
   background: var(--paper-light);
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 12px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  padding: 5px 12px 6px;
   cursor: pointer;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
+  box-shadow: var(--press);
   transition:
-    background 140ms ease,
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    transform 140ms ease;
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 90ms ease,
+    transform 90ms ease;
 }
 
 button:hover:not(:disabled) {
-  background: var(--tan-97);
-  border-color: var(--ink-line);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 16%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 24%, var(--paper-light));
 }
 
 button:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--ink-line);
 }
 
-/* The valley file picker's button, in the same paper as every other button (it was the browser's
-   own gray one on the title card). */
+/* The valley file picker's button is a block like every other (it was the browser's own gray one on
+   the title card). */
 input[type='file']::file-selector-button {
   margin-right: 10px;
   font: inherit;
+  font-family: var(--font-sign);
   color: var(--ink);
   background: var(--paper-light);
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  padding: 3px 12px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  padding: 3px 12px 4px;
   cursor: pointer;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent);
+  box-shadow: var(--press);
 }
 
 input[type='file']::file-selector-button:hover {
-  background: var(--tan-97);
-  border-color: var(--ink-line);
+  background: color-mix(in srgb, var(--paint-gold) 24%, var(--paper-light));
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--river);
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2.5px solid var(--focus);
   outline-offset: 2px;
 }
 
 button:disabled {
-  opacity: 0.55;
   cursor: default;
+  color: color-mix(in srgb, var(--ink) 74%, var(--paper));
+  border-color: color-mix(in srgb, var(--ink-line) 42%, var(--paper));
+  background: var(--paper-deep);
+  box-shadow: none;
 }
 
+/* The one to press: marigold, with the ink's own lettering on it. */
 button.primary {
-  background: linear-gradient(180deg, var(--moss-67), var(--sage-deep));
-  border-color: var(--ink-line);
-  color: var(--umber-98);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--moss-19) 35%, transparent);
+  background: var(--paint-gold);
+  font-weight: 700;
 }
 
 button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--moss-72), var(--moss-54));
+  background: color-mix(in srgb, var(--paint-straw) 45%, var(--paint-gold));
+}
+
+button.primary:disabled {
+  background: color-mix(in srgb, var(--paint-gold) 34%, var(--paper-deep));
 }
 
 button.danger {
   color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  border-color: var(--danger);
+  box-shadow: 0 2px 0 var(--danger);
+}
+
+button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paint-red) 14%, var(--paper-light));
 }
 
 button.big {
-  padding: 11px 20px;
+  padding: 10px 20px 11px;
   font-size: var(--text-lg);
   font-weight: 700;
-  border-radius: 14px;
+  border-width: 2px;
+  border-radius: 9px;
+  box-shadow: 0 3px 0 var(--ink-line);
+}
+
+button.big:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--ink-line);
 }
 
 input,
@@ -350,18 +363,19 @@ select {
   color: inherit;
   width: 100%;
   padding: 7px 10px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  background: var(--umber-98);
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paper-light);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink-line) 9%, transparent);
 }
 
 input::placeholder {
-  color: color-mix(in srgb, var(--ink) 42%, transparent);
+  color: color-mix(in srgb, var(--ink) 56%, transparent);
   font-style: italic;
 }
 
 .panel {
-  background: var(--grain);
+  background: var(--paper);
   border: 2px solid var(--ink-line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -369,7 +383,7 @@ input::placeholder {
 
 .muted {
   color: var(--ink-soft);
-  font-size: 0.9em;
+  font-size: 0.94em;
 }
 
 .error {

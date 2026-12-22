@@ -6,22 +6,24 @@
 }
 .contract {
   padding: 7px 10px;
-  border-radius: 10px;
-  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
-  background: color-mix(in srgb, var(--umber-98) 70%, transparent);
+  border-radius: var(--radius-block);
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-light);
 }
 .contract p {
   margin: 2px 0;
 }
 .contract h5 {
   margin: 0 0 2px;
-  font-size: var(--text-base);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
 }
 .contract.result {
-  opacity: 0.8;
+  background: var(--paper-deep);
 }
 .contract .contract-caution {
-  color: var(--warn, inherit);
+  font-weight: 700;
+  color: var(--ochre-deep);
 }
 .contract .row-actions {
   display: flex;

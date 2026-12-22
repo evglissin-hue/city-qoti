@@ -1,7 +1,8 @@
 import type { Session } from '../app/session';
 import { copy } from './copy';
+import { Glyph } from './icons';
 
-const glyph = (id: string) => copy.emotes.list.find(([e]) => e === id)?.[1] ?? '\u{2728}';
+const word = (id: string) => copy.emotes.list.find(([e]) => e === id)?.[2] ?? '';
 
 /** Eight emotes in a ring; V toggles it. */
 export function EmoteWheel({ session }: { session: Session }) {
@@ -11,7 +12,7 @@ export function EmoteWheel({ session }: { session: Session }) {
   return (
     <div class="emote-backdrop" onPointerDown={close}>
       <div class="emote-wheel" data-testid="emote-wheel" onPointerDown={(e) => e.stopPropagation()}>
-        {copy.emotes.list.map(([id, g, label], i) => {
+        {copy.emotes.list.map(([id, , label], i) => {
           const a = (i / n) * Math.PI * 2 - Math.PI / 2;
           return (
             <button
@@ -19,6 +20,7 @@ export function EmoteWheel({ session }: { session: Session }) {
               type="button"
               class="emote"
               title={label}
+              aria-label={label}
               data-testid={`emote-${id}`}
               style={{ left: `${50 + Math.cos(a) * 38}%`, top: `${50 + Math.sin(a) * 38}%` }}
               onClick={() => {
@@ -26,7 +28,7 @@ export function EmoteWheel({ session }: { session: Session }) {
                 close();
               }}
             >
-              {g}
+              <Glyph id={`emote-${id}`} />
             </button>
           );
         })}
@@ -46,7 +48,8 @@ export function EmoteBubbles({ session }: { session: Session }) {
         const s = seats.find((v) => v.seat === e.seat);
         return (
           <span key={e.key} class="panel emote-bubble" data-testid="emote-bubble">
-            <b>{glyph(e.id)}</b> {s ? s.name : copy.presence.partner}
+            <Glyph id={`emote-${e.id}`} />
+            <span class="sr-only">{word(e.id)}</span> {s ? s.name : copy.presence.partner}
           </span>
         );
       })}

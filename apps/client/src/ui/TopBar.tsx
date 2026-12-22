@@ -7,7 +7,7 @@ import { Clock } from './topbar/Clock';
 import { TopMenu } from './topbar/Menu';
 import { HearthStrip, LedgerStrip } from './topbar/Strips';
 import { RANK_WORD } from './village';
-import { barLadder, ladderClass } from './topbar/ladder';
+import { barLadder, chipClass, ladderClass } from './topbar/ladder';
 import { useEffect, useState } from 'preact/hooks';
 import './topbar/topbar.css';
 
@@ -19,9 +19,10 @@ const SPEEDS: { speed: Speed; icon: string; title: string }[] = [
 ];
 
 /**
- * One calm row. Town, coins, rank and goal, the lens strip in the middle, the clock, speed
- * and one menu button that holds the rest (seats, connection, invite, townsfolk, settings, help,
- * leave). The clock is its own component so only it re-renders each tick.
+ * One calm row of enamel signs with the valley between them. The town, its coins, rank and goal; the
+ * lens strip in the middle; the clock and speed; and one menu button that holds the rest (seats,
+ * connection, invite, townsfolk, settings, help, leave). The clock is its own component so only it
+ * re-renders each tick.
  */
 export function TopBar({ session, onLeave }: { session: Session; onLeave: () => void }) {
   const m = session.mirror;
@@ -34,45 +35,50 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
   const lens = session.ui.lens.value;
   // One row. The lens strip sits in the middle, composed; what is read least gives up its
   // words first as the bar narrows (topbar/ladder.ts).
-  const ladder = ladderClass(barLadder(useViewWidth(), uiScale()));
+  const width = useViewWidth();
+  const ladder = `${ladderClass(barLadder(width, uiScale()))} ${chipClass(width, uiScale())}`.trim();
 
   return (
-    <header class={`topbar panel one-row ${ladder}`}>
-      <div class="topbar-town" title={`${settings.townName}, in ${settings.valleyName}`}>
-        <strong>{settings.townName}</strong>
-        <span class="muted valley-name">{settings.valleyName}</span>
+    <header class={`topbar one-row ${ladder}`}>
+      <div class="bar-sign bar-name enamel">
+        <div class="topbar-town" title={`${settings.townName}, in ${settings.valleyName}`}>
+          <strong>{settings.townName}</strong>
+          <span class="muted valley-name">{settings.valleyName}</span>
+        </div>
+        {standard && <TownStats session={session} />}
       </div>
-      {standard && <TownStats session={session} />}
-      <div class="topbar-middle">
+      <div class={`topbar-middle ${standard ? 'bar-sign enamel' : ''}`}>
         {standard &&
           (lens === 'hearth' ? <HearthStrip session={session} /> : <LedgerStrip session={session} />)}
       </div>
-      <Clock session={session} />
-      <div
-        class="topbar-speed"
-        role="group"
-        aria-label="Game speed"
-        title={`Game speed${note ? `. ${note}` : ''}`}
-      >
-        {SPEEDS.map((s) => (
-          <button
-            key={s.speed}
-            type="button"
-            class={`speed ${speed === s.speed ? 'effective' : ''} ${mine === s.speed ? 'mine' : ''}`}
-            title={note ? `${s.title}. ${note}` : s.title}
-            aria-label={s.title}
-            data-testid={`speed-${s.speed}`}
-            onClick={() => session.setSpeed(s.speed)}
-          >
-            <Glyph id={s.icon} />
-          </button>
-        ))}
-        {/* The note rides in the group's tooltip; screen readers still get it. */}
-        {note && (
-          <span class="sr-only" data-testid="speed-note">
-            {note}
-          </span>
-        )}
+      <div class="bar-sign bar-time enamel">
+        <Clock session={session} />
+        <div
+          class="topbar-speed"
+          role="group"
+          aria-label="Game speed"
+          title={`Game speed${note ? `. ${note}` : ''}`}
+        >
+          {SPEEDS.map((s) => (
+            <button
+              key={s.speed}
+              type="button"
+              class={`speed ${speed === s.speed ? 'effective' : ''} ${mine === s.speed ? 'mine' : ''}`}
+              title={note ? `${s.title}. ${note}` : s.title}
+              aria-label={s.title}
+              data-testid={`speed-${s.speed}`}
+              onClick={() => session.setSpeed(s.speed)}
+            >
+              <Glyph id={s.icon} />
+            </button>
+          ))}
+          {/* The note rides in the group's tooltip; screen readers still get it. */}
+          {note && (
+            <span class="sr-only" data-testid="speed-note">
+              {note}
+            </span>
+          )}
+        </div>
       </div>
       <TopMenu session={session} onLeave={onLeave} />
     </header>

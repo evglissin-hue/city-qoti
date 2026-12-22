@@ -1,8 +1,8 @@
 // The New Valley cards' painter. Generates a valley from its seed and lean (as createWorld will
-// at founding) and draws it with the endpaper map's drawing, off the main thread, so dealing three
-// valleys never freezes the title screen. One request at a time, in the order asked.
+// at founding) and draws it as a small poster map (posterMap.ts), off the main thread, so dealing
+// three valleys never freezes the title screen. One request at a time, in the order asked.
 import { defaultSettings, generateValley, type LeanId } from '@qoti/sim';
-import { drawMap } from '../../worker/endpaperDraw';
+import { drawPosterMap } from './posterMap';
 import { cardInput } from './valleyCardInput';
 
 export interface CardRequest {
@@ -33,12 +33,12 @@ scope.onmessage = (e) => {
       const canvas = new OffscreenCanvas(size, size);
       const g = canvas.getContext('2d');
       if (g) {
-        drawMap(g, cardInput(valley), size);
+        drawPosterMap(g, cardInput(valley), size);
         bitmap = canvas.transferToImageBitmap();
       }
     }
   } catch {
-    // A card with no map stays parchment; the valley can still be founded.
+    // A card with no map stays plain grass; the valley can still be founded.
   }
   scope.postMessage({ id, bitmap }, bitmap ? [bitmap] : []);
 };

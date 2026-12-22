@@ -1,10 +1,10 @@
 /* The Chronicle's pictures */
 .gazette-picture {
-  margin: 4px 0 6px;
-  padding: 4px 4px 12px;
-  background: var(--umber-99);
-  border: 1px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
-  box-shadow: 1px 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
+  margin: 6px 0 9px;
+  padding: 6px 6px 16px;
+  background: var(--paper-light);
+  border: 1.5px solid var(--ink-line);
+  box-shadow: 1px 3px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
   transform: rotate(-0.8deg);
 }
 .gazette-picture img {
@@ -12,5 +12,5 @@
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  filter: sepia(0.18) saturate(0.95);
+  border: 1.2px solid var(--ink-line);
 }

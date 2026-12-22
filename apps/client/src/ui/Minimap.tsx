@@ -9,27 +9,28 @@ import type { MirrorChange } from '../state/mirror';
 import { Glyph } from './icons';
 import { zoneInkByValue } from './village';
 
+// The chart in the valley's own poster paints: flat, clear, and few.
 const GROUND: Record<number, [number, number, number]> = {
-  [Terrain.grass]: [170, 196, 128],
-  [Terrain.meadow]: [184, 205, 136],
-  [Terrain.forestFloor]: [128, 158, 102],
-  [Terrain.sand]: [226, 208, 158],
-  [Terrain.rock]: [176, 168, 152],
-  [Terrain.mountain]: [150, 142, 130],
-  [Terrain.water]: [120, 170, 196],
-  [Terrain.field]: [216, 190, 110],
+  [Terrain.grass]: [168, 205, 108],
+  [Terrain.meadow]: [193, 214, 126],
+  [Terrain.forestFloor]: [134, 178, 92],
+  [Terrain.sand]: [244, 224, 164],
+  [Terrain.rock]: [186, 180, 188],
+  [Terrain.mountain]: [160, 156, 170],
+  [Terrain.water]: [124, 189, 224],
+  [Terrain.field]: [244, 200, 92],
 };
-const WATER: [number, number, number] = [104, 158, 190];
-const DEEP: [number, number, number] = [84, 138, 176];
-const TREE: [number, number, number] = [92, 124, 78];
+const WATER: [number, number, number] = [112, 184, 222];
+const DEEP: [number, number, number] = [78, 154, 200];
+const TREE: [number, number, number] = [84, 138, 72];
 const ROAD: Record<number, [number, number, number]> = {
-  [Road.path]: [208, 184, 140],
-  [Road.lane]: [186, 150, 104],
-  [Road.street]: [150, 140, 128],
-  [Road.avenue]: [150, 140, 128],
+  [Road.path]: [250, 236, 196],
+  [Road.lane]: [250, 230, 180],
+  [Road.street]: [238, 232, 226],
+  [Road.avenue]: [238, 232, 226],
 };
-const BUILDING: [number, number, number] = [92, 66, 49];
-const HOME: [number, number, number] = [168, 86, 64];
+const BUILDING: [number, number, number] = [70, 85, 139];
+const HOME: [number, number, number] = [221, 90, 66];
 
 function hexRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16);
@@ -165,7 +166,7 @@ export function Minimap({ session }: { session: Session }) {
     return (
       <button
         type="button"
-        class="panel minimap-fold"
+        class="enamel minimap-fold"
         data-testid="minimap-open"
         title="Show the map"
         onClick={toggle}
@@ -182,7 +183,7 @@ export function Minimap({ session }: { session: Session }) {
   };
   const partner = [...cursors.entries()].filter(([seat]) => seat !== session.seat);
   return (
-    <section class="panel minimap" data-testid="minimap">
+    <section class="enamel minimap" data-testid="minimap">
       <div class="minimap-chart" onClick={go} title="Click to go there">
         <canvas ref={canvas} width={MAP_SIZE} height={MAP_SIZE} />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="minimap-ink">
@@ -212,7 +213,7 @@ export function Minimap({ session }: { session: Session }) {
       </div>
       <button
         type="button"
-        class="close minimap-close"
+        class="minimap-close"
         title="Fold the map away"
         data-testid="minimap-close"
         onClick={toggle}

@@ -163,11 +163,12 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
   const stored = rt ? sum(rt.store) : 0;
   const room = storageOf(b);
 
+  const mark = kindGlyph(def, b.trade);
   return (
     <Frame
       id="building-inspector"
-      class="inspector-panel building"
-      glyph={kindGlyph(def, b.trade)}
+      class={`inspector-panel building ${site ? 'is-site' : mark === 'home' ? 'is-home' : ''}`}
+      glyph={mark}
       kicker={sign ? `${kicker}. ${placeName(b)}` : kicker}
       title={sign ?? placeName(b)}
       pips={

@@ -29,16 +29,19 @@ const H = 30;
 const R = 25;
 const CX = W / 2;
 
-/** Where a body sits on the dial, in the drawing's units. */
-export function bodyAt(b: { x: number; y: number }): { cx: number; cy: number } {
-  return { cx: CX - R + 2 * R * b.x, cy: H - R * b.y };
+/** The arc the sun and the moon ride, well inside the window, so neither is ever cut by its rim. */
+const ARC = R - 7;
+
+/** A point of the dial's rim (or of the arc inside it), in the drawing's units. */
+export function bodyAt(b: { x: number; y: number }, r = R): { cx: number; cy: number } {
+  return { cx: CX - r + 2 * r * b.x, cy: H - r * b.y };
 }
 
 function Dial({ sky }: { sky: SkyReading }) {
-  const sun = bodyAt(sky.sun);
-  const moon = bodyAt(sky.moon);
+  const sun = bodyAt(sky.sun, ARC);
+  const moon = bodyAt(sky.moon, ARC);
   const arc = `M${CX - R} ${H} A${R} ${R} 0 0 1 ${CX + R} ${H} Z`;
-  const track = `M${CX - R + 5} ${H} A${R - 5} ${R - 5} 0 0 1 ${CX + R - 5} ${H}`;
+  const track = `M${CX - ARC} ${H} A${ARC} ${ARC} 0 0 1 ${CX + ARC} ${H}`;
   return (
     <svg class="dial-face" viewBox={`0 0 ${W} ${H + 4}`} aria-hidden="true">
       <defs>
@@ -58,19 +61,19 @@ function Dial({ sky }: { sky: SkyReading }) {
         <path d={track} class="dial-track" />
         {sky.sun.up && (
           <g class="dial-sun" transform={`translate(${sun.cx.toFixed(2)} ${sun.cy.toFixed(2)})`}>
-            <circle r="7" class="sun-glow" />
-            <circle r="4.2" class="sun-disc" />
+            <circle r="8" class="sun-glow" />
+            <circle r="5" class="sun-disc" />
           </g>
         )}
         {sky.moon.up && (
           <g class="dial-moon" transform={`translate(${moon.cx.toFixed(2)} ${moon.cy.toFixed(2)})`}>
             <circle r="7" class="moon-glow" />
-            <circle r="4.6" class="moon-disc" />
-            <circle r="3.6" cx="2.6" cy="-1.6" class="moon-shade" />
+            <circle r="5.2" class="moon-disc" />
+            <circle r="4.2" cx="2.8" cy="-1.7" class="moon-shade" />
           </g>
         )}
         <path
-          d={`M0 ${H} Q${CX - 14} ${H - 7} ${CX - 2} ${H - 2.5} T${W} ${H - 4.5} V${H + 4} H0Z`}
+          d={`M0 ${H} Q${CX - 14} ${H - 8} ${CX - 2} ${H - 3.5} T${W} ${H - 5.5} V${H + 4} H0Z`}
           class="dial-hills"
         />
       </g>

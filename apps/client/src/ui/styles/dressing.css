@@ -15,8 +15,8 @@
 }
 
 .choice-row button.active {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--enamel);
+  color: var(--lettering);
 }
 
 .choice-note {
@@ -47,6 +47,6 @@
 }
 
 .sign-field input {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-sign);
   font-weight: 700;
 }

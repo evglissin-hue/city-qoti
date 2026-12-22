@@ -40,11 +40,6 @@
   flex: none;
 }
 
-.panel-head .kind-glyph .head-icon {
-  width: 1.7rem;
-  height: 1.7rem;
-}
-
 .panel-head .level-pips {
   flex: none;
   margin-right: 2px;
@@ -56,59 +51,57 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 6px;
-  margin: 0 0 7px;
+  gap: 6px;
+  margin: 0 0 8px;
 }
 
-.status-chip {
+/* Labels: small paper tickets inked round the edge. A status takes a flat wash of its tone. */
+.status-chip,
+.place-chip,
+.meta-chip,
+.stop-chip,
+.profit-card .profit-row {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 10px 2px 6px;
-  border-radius: 999px;
-  border: 1.3px solid var(--line);
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 9px 3px 5px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
   background: var(--paper-light);
+  box-shadow: none;
   font-size: var(--text-md);
-  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
 
-.status-chip .glyph {
-  width: 15px;
-  height: 15px;
+.status-chip {
+  font-family: var(--font-sign);
+}
+
+.status-chip .glyph,
+.place-chip .glyph,
+.meta-chip .glyph {
+  flex: none;
+  width: 19px;
+  height: 19px;
 }
 
 .status-chip.tone-ok {
-  color: var(--sage-deep);
-  border-color: color-mix(in srgb, var(--sage) 70%, var(--line));
-  background: color-mix(in srgb, var(--sage) 14%, var(--paper-light));
+  background: color-mix(in srgb, var(--paint-leaf) 45%, var(--paper-light));
 }
 
 .status-chip.tone-quiet {
-  color: var(--ink-soft);
+  background: var(--paper-deep);
 }
 
 .status-chip.tone-trouble {
-  color: var(--gold-41);
-  border-color: color-mix(in srgb, var(--warn) 80%, var(--line));
-  background: color-mix(in srgb, var(--warn) 18%, var(--paper-light));
+  background: var(--paint-gold);
 }
 
 .place-chip,
 .meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 2px 9px 2px 6px;
-  border-radius: 999px;
-  border: 1.3px solid var(--line);
-  background: var(--paper-light);
   color: var(--ink);
-  font-size: var(--text-md);
-  line-height: 1.2;
-  box-shadow: none;
 }
 
 .place-chip > span {
@@ -120,29 +113,18 @@
 }
 
 button.place-chip {
+  font-family: var(--font-note);
   cursor: pointer;
+  box-shadow: 0 1.5px 0 var(--ink-line);
 }
 
 button.place-chip:hover:not(:disabled) {
-  border-color: var(--ink-line);
-  transform: none;
+  background: color-mix(in srgb, var(--paint-gold) 28%, var(--paper-light));
 }
 
 .place-chip.idle {
   color: var(--ink-soft);
-  border-style: dashed;
-}
-
-.place-chip .glyph,
-.meta-chip .glyph {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  color: var(--ink-line);
-}
-
-.meta-chip .count {
-  font-variant-numeric: tabular-nums;
+  border-color: color-mix(in srgb, var(--ink-line) 45%, transparent);
 }
 
 /* Rows: a glyph, a shape and a number ----------------------------------------------------------- */
@@ -157,13 +139,12 @@ button.place-chip:hover:not(:disabled) {
 
 .row-glyph {
   flex: none;
-  color: var(--ink-line);
 }
 
 .row-glyph .glyph,
 .glyph-row > .tip-host > .glyph {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 .row-body {
@@ -181,47 +162,27 @@ button.place-chip:hover:not(:disabled) {
 }
 
 .count {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-md);
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
   white-space: nowrap;
 }
 
+/* The bar is the meter's (styles/meters.css), a size down. */
 .mini-bar {
-  display: block;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--paper-deep);
-  border: 1.2px solid var(--line);
-  box-shadow: inset 0 1px 1.5px color-mix(in srgb, var(--ink-line) 18%, transparent);
-  overflow: hidden;
-  --fill: var(--sage);
+  --fill: var(--paint-leaf);
 }
 
 .mini-bar.tone-ochre {
-  --fill: var(--ochre);
+  --fill: var(--paint-gold);
 }
 .mini-bar.tone-rose {
-  --fill: var(--rose);
+  --fill: var(--paint-rose);
 }
 .mini-bar.tone-river {
-  --fill: var(--river);
+  --fill: var(--paint-river);
 }
 .mini-bar.tone-warn {
-  --fill: var(--warn);
-}
-
-.mini-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background:
-    repeating-linear-gradient(
-      115deg,
-      color-mix(in srgb, var(--stone-100) 18%, transparent) 0 4px,
-      transparent 4px 8px
-    ),
-    linear-gradient(180deg, color-mix(in srgb, var(--fill) 75%, var(--stone-100)), var(--fill));
-  transition: width 300ms ease;
+  --fill: var(--paint-coral);
 }
 
 /* Hands */
@@ -233,12 +194,13 @@ button.place-chip:hover:not(:disabled) {
   gap: 2px;
 }
 
-.fig {
+.fig,
+button.fig:hover:not(:disabled) {
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 22px;
+  width: 22px;
+  height: 24px;
   padding: 0;
   border: none;
   background: transparent;
@@ -247,16 +209,18 @@ button.place-chip:hover:not(:disabled) {
 }
 
 .fig .glyph {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
 }
 
-.fig.filled .glyph svg {
-  fill: color-mix(in srgb, var(--ink-line) 62%, transparent);
+/* A place nobody has taken yet is an outline waiting for its paint. */
+.fig.open .pictogram .inked {
+  fill: var(--paper-deep);
+  stroke: color-mix(in srgb, var(--ink-line) 55%, transparent);
 }
 
-.fig.open {
-  opacity: 0.55;
+.fig.open .pictogram .flat {
+  display: none;
 }
 
 .fig.in::after {
@@ -264,17 +228,11 @@ button.place-chip:hover:not(:disabled) {
   position: absolute;
   right: 1px;
   bottom: 1px;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--sage);
-  border: 1.1px solid var(--ink-line);
-}
-
-button.fig:hover:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-  color: var(--ink);
+  background: var(--paint-leaf);
+  border: 1.3px solid var(--ink-line);
 }
 
 /* Good chips, numbers only */
@@ -299,13 +257,12 @@ button.fig:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 5px 8px;
-  margin: 5px 0 5px 26px;
+  margin: 5px 0 5px 30px;
 }
 
 .flow-arrow {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-line);
+  width: 17px;
+  height: 17px;
   flex: none;
 }
 
@@ -321,22 +278,17 @@ button.portrait-badge {
   place-items: center;
   padding: 0;
   border-radius: 50%;
-  border: 1.3px solid var(--line);
+  border: 1.6px solid var(--ink-line);
   background: var(--paper-light);
   box-shadow: none;
   overflow: hidden;
-  width: 28px;
-  height: 28px;
-}
-
-button.portrait-badge:hover:not(:disabled) {
-  border-color: var(--ink-line);
-  transform: none;
+  width: 32px;
+  height: 32px;
 }
 
 button.portrait-badge .portrait {
-  width: 26px;
-  height: 26px;
+  width: 29px;
+  height: 29px;
 }
 
 /* Needs: small glyph meters */
@@ -351,18 +303,18 @@ button.portrait-badge .portrait {
 .need-meter {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: var(--ink-line);
+  gap: 4px;
 }
 
-.need-meter .glyph {
-  width: 15px;
-  height: 15px;
+.need-meter .glyph,
+.need-meter .good-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .need-meter .mini-bar {
-  width: 30px;
-  height: 7px;
+  width: 32px;
+  height: 9px;
 }
 
 /* The wish */
@@ -374,17 +326,17 @@ button.portrait-badge .portrait {
   margin: 6px 0;
 }
 
+/* A wish is written on a slip of straw paper. */
 .wish-line {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  max-width: 15em;
-  padding: 2px 9px 2px 6px;
-  border-radius: 999px;
-  border: 1.3px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
-  background: linear-gradient(170deg, var(--straw-95), var(--wish));
-  color: var(--gold-28);
-  font-family: 'Alegreya', Georgia, serif;
+  gap: 6px;
+  max-width: 16em;
+  padding: 2px 10px 3px 6px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: color-mix(in srgb, var(--paint-straw) 62%, var(--paper-light));
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-md);
 }
@@ -397,10 +349,9 @@ button.portrait-badge .portrait {
 
 .wish-line .wish-star {
   position: static;
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
   flex: none;
-  color: var(--gold-55);
 }
 
 /* The thread as a strip */
@@ -430,23 +381,18 @@ button.portrait-badge .portrait {
 button.thread-chip {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border-radius: 50%;
-  border: 1.3px solid var(--line);
-  background: var(--paper-light);
+  border: 1.5px solid var(--ink-line);
+  background: var(--roundel);
   box-shadow: none;
 }
 
 button.thread-chip .glyph {
-  width: 15px;
-  height: 15px;
-}
-
-button.thread-chip:hover:not(:disabled) {
-  border-color: var(--ink-line);
-  transform: none;
+  width: 20px;
+  height: 20px;
 }
 
 /* Glyph buttons and the action row */
@@ -460,20 +406,19 @@ button.glyph-button,
 .glyph-actions button.pin {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 30px;
+  place-content: center;
+  width: 36px;
+  height: 34px;
   padding: 0;
-  border-radius: 9px;
 }
 
 button.glyph-button .glyph {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 button.glyph-button.on {
-  background: color-mix(in srgb, var(--river) 22%, var(--paper-light));
-  border-color: var(--river);
+  background: var(--paint-sky);
 }
 
 button.glyph-button.danger {
@@ -494,33 +439,27 @@ button.glyph-button.danger {
 /* Profit: one signed number */
 
 .profit-card .profit-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   width: auto;
-  padding: 2px 10px 2px 6px;
 }
 
 .profit-card .profit-row .glyph {
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
 }
 
 /* The fold */
 
 details.more {
-  margin: 10px 0 0;
-  padding-top: 7px;
-  border-top: 1.5px dashed var(--line);
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: var(--rule);
 }
 
 details.more > summary {
+  width: fit-content;
   cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
   list-style: none;
   user-select: none;
 }
@@ -549,13 +488,9 @@ details.more > summary:focus-visible {
 
 /* Place card */
 
-.glyph-tabs button {
-  padding: 3px 12px 2px;
-}
-
 .glyph-tabs .glyph {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .supply-row .count {
@@ -571,20 +506,16 @@ details.more > summary:focus-visible {
   padding: 0;
 }
 
+/* A stop on somebody's round: the place, the hour. */
 .stop-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 7px 1px 4px;
-  border-radius: 999px;
-  border: 1.2px solid var(--line);
-  background: var(--paper-light);
+  gap: 4px;
+  padding: 1px 8px 2px 4px;
   font-size: var(--text-sm);
 }
 
 .stop-chip .glyph {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
 }
 
 .day .stops {
@@ -615,7 +546,6 @@ details.more > summary:focus-visible {
   flex: 0 0 auto;
   min-width: 6.4rem;
   font-size: var(--text-md);
-  font-weight: 600;
   line-height: 1.2;
   color: var(--ink-soft);
 }
@@ -626,14 +556,11 @@ details.more > summary:focus-visible {
 
 .row-note,
 .count-unit {
+  font-family: var(--font-note);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ink-soft);
   white-space: nowrap;
-}
-
-.count .count-unit {
-  font-weight: 500;
 }
 
 .needs-row.labeled {
@@ -642,7 +569,7 @@ details.more > summary:focus-visible {
 
 .needs-row.labeled .row-label {
   flex-basis: 100%;
-  margin-left: 26px;
+  margin-left: 30px;
 }
 
 .good-chip .good-name {
@@ -658,7 +585,7 @@ details.more > summary:focus-visible {
 }
 
 .flow-row.store-goods {
-  margin-left: 26px;
+  margin-left: 30px;
 }
 
 /* The thread names its ends above its stops. */
@@ -677,21 +604,20 @@ details.more > summary:focus-visible {
 
 .thread-strip .thread-chips {
   flex: 1 1 auto;
-  margin-left: 26px;
+  margin-left: 30px;
 }
 
 /* Buttons with a word beside the glyph, where the card has room. */
 button.glyph-button.worded {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   width: auto;
-  padding: 0 10px 0 8px;
+  padding: 0 11px 0 7px;
 }
 
 .button-word {
   font-size: var(--text-md);
-  font-weight: 600;
   line-height: 1;
 }
 
@@ -739,10 +665,9 @@ ul.want-lines li {
 
 ul.want-lines .glyph {
   flex: none;
-  width: 16px;
-  height: 16px;
-  margin-left: 1px;
-  color: var(--ochre-deep);
+  width: 21px;
+  height: 21px;
+  margin-top: -1px;
 }
 
 .peek-kind {
@@ -753,7 +678,7 @@ ul.want-lines .glyph {
 }
 
 .spark-line-row {
-  margin-left: 26px;
+  margin-left: 30px;
 }
 
 .stop-chip .stop-kind {

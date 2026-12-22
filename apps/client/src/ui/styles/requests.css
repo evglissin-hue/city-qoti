@@ -9,14 +9,23 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-bottom: 5px;
-  margin-bottom: 5px;
-  border-bottom: 1.5px dashed var(--line);
+  margin: -8px -10px 8px;
+  padding: 4px 8px 5px 12px;
+  border-bottom: 2px solid var(--ink-line);
+  border-radius: 7px 7px 0 0;
+  background: var(--enamel);
+  box-shadow: inset 0 1.5px 0 var(--enamel-light);
+  color: var(--lettering);
+}
+
+.requests > header > .close,
+.notes > header > .close {
+  color: var(--lettering);
 }
 
 .requests h3 {
   flex: 1;
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
 }
 
 .requests .ask {
@@ -24,8 +33,7 @@
 }
 
 .alert-count.for-me {
-  background: var(--together);
-  color: var(--umber-98);
+  background: var(--ledger);
 }
 
 ul.request-list {
@@ -38,19 +46,15 @@ ul.request-list {
 
 li.request {
   padding: 5px 8px 6px;
-  border-radius: 9px;
-  border: 1.5px solid var(--line);
-  border-left: 4px solid var(--seat);
-  background: color-mix(in srgb, var(--umber-98) 80%, transparent);
+  border-radius: var(--radius-block);
+  border: 1.5px solid var(--ink-line);
+  border-left: 7px solid var(--seat);
+  background: var(--paper-light);
   font-size: var(--text-md);
 }
 
 li.request.for-me {
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--stone-94) 90%, transparent),
-    color-mix(in srgb, var(--umber-98) 85%, transparent)
-  );
+  background: color-mix(in srgb, var(--paint-sky) 26%, var(--paper-light));
 }
 
 li.request.status-done,
@@ -68,17 +72,14 @@ li.request.status-done .request-text span {
   gap: 5px;
   margin: 0 0 2px;
   font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-soft);
 }
 
 .seat-dot {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1.2px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
   background: var(--seat);
 }
 
@@ -136,13 +137,13 @@ li.request .small-button {
 }
 
 .ask-card {
-  width: min(470px, 94vw);
+  width: min(480px, 94vw);
   gap: 6px;
-  padding: 12px 16px 14px;
+  padding: 0 14px 16px;
 }
 
 .ask-card .panel-head {
-  margin-bottom: 2px;
+  margin-bottom: 6px;
 }
 
 .ask-form {
@@ -166,7 +167,7 @@ li.request .small-button {
   align-items: center;
   gap: 4px;
   padding: 1px 6px 1px 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-label);
   font-size: var(--text-sm);
   text-align: left;
   white-space: nowrap;
@@ -177,8 +178,8 @@ li.request .small-button {
   font: inherit;
   font-size: var(--text-md);
   padding: 5px 8px;
-  border: 1.5px solid var(--line);
-  border-radius: 9px;
-  background: var(--umber-98);
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paper-light);
   resize: vertical;
 }

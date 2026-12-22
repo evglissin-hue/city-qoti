@@ -1,7 +1,7 @@
-/* The owner: "the fact that there's 2 rows just takes up a lot of space": the top bar is one
-   row at every width. The town and its stats on the left, the lens strip composed in the middle,
-   the sky dial, the speed and the menu on the right. What is read least gives up its words first
-   as the bar narrows: the header carries a `show-*` class per rung of topbar/ladder.ts. */
+/* The top bar is a row of the town's signs with the valley showing between them: its name and
+   purse, how it is doing (the lens's own strip), the sky and the clock, the menu. One row at every
+   width. What is read least gives up its words first as the bar narrows: the header carries a
+   `show-*` class per rung of topbar/ladder.ts. The bar itself draws nothing; only its signs do. */
 
 header.topbar {
   left: 10px;
@@ -10,21 +10,62 @@ header.topbar {
   width: auto;
   max-width: none;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 4px 10px;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 7px;
+  min-height: 50px;
+  padding: 0;
   flex-wrap: nowrap;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 header.topbar > * {
   flex: 0 0 auto;
+  pointer-events: auto;
+}
+
+/* One sign: its own plate, its groups set apart by a thin keyline. */
+.bar-sign {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 13px;
+}
+
+.bar-sign > * + * {
+  position: relative;
+}
+
+/* --- The town: its name, its purse, its rank and what it is after -------------------------- */
+
+header.topbar .bar-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 9px;
+  padding: 5px 8px 5px 14px;
 }
 
 header.topbar .topbar-town {
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 8rem;
+  max-width: 11rem;
+  display: grid;
+  line-height: 1.05;
+}
+
+header.topbar .topbar-town strong {
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  color: var(--lettering);
+}
+
+header.topbar .topbar-town .muted {
+  font-size: var(--text-sm);
+  color: var(--lettering-soft);
 }
 
 header.topbar .topbar-town strong,
@@ -38,66 +79,145 @@ header.topbar:not(.show-valley) .valley-name {
 }
 
 header.topbar .topbar-town-stats {
+  flex: none;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 header.topbar .topbar-town-stats > * {
   flex: none;
 }
 
+/* The purse: the coin, and the town's biggest figure. */
+header.topbar .stat-chip.coins {
+  gap: 6px;
+  padding: 2px 7px 2px 3px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lettering);
+  cursor: pointer;
+}
+
+header.topbar .stat-chip.coins .glyph {
+  width: 28px;
+  height: 28px;
+}
+
+header.topbar .stat-chip.coins:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lettering) 13%, transparent);
+  transform: none;
+}
+
+/* Lean times: the figure sits on a marigold ticket, and says so. */
+header.topbar .stat-chip.coins.lean {
+  border: 1.6px solid var(--ink-line);
+  background: var(--paint-gold);
+  color: var(--ink);
+}
+
+header.topbar .stat-chip .lean-word {
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+/* The rank and the goal are doors: a roundel each, with their words beside them where they fit. */
+header.topbar .stat-chip.rank,
+header.topbar .goal-pill {
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lettering);
+  cursor: pointer;
+}
+
+header.topbar .stat-chip.rank > .glyph,
+header.topbar .goal-pill > .glyph {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  box-shadow: inset 0 -2px 0 var(--roundel-edge);
+}
+
+header.topbar .stat-chip.rank:hover:not(:disabled) > .glyph,
+header.topbar .goal-pill:hover:not(:disabled) > .glyph {
+  background: color-mix(in srgb, var(--paint-gold) 42%, var(--roundel));
+}
+
+header.topbar .stat-chip.rank:hover:not(:disabled),
+header.topbar .goal-pill:hover:not(:disabled) {
+  background: transparent;
+  transform: none;
+}
+
+header.topbar .stat-chip.rank.open > .glyph,
+header.topbar .goal-pill.open > .glyph {
+  box-shadow: 0 0 0 2px var(--lettering);
+}
+
+header.topbar .stat-chip.rank.ready > .glyph,
+header.topbar .goal-pill.ready > .glyph {
+  background: var(--paint-gold);
+  animation: claim-glow 2.4s ease-in-out infinite;
+}
+
+header.topbar .rank-word {
+  padding-right: 5px;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
 /* The goal is its glyph (its line on hover) until the bar has room for its words. */
 header.topbar .topbar-town-stats > .goal-pill {
   flex: 0 0 auto;
   min-width: min-content;
-  max-width: 15rem;
+  max-width: 17rem;
 }
 
 header.topbar:not(.show-goal-words) .goal-pill .goal-body {
   display: none;
 }
 
-header.topbar:not(.show-goal-words) .goal-pill {
-  padding-left: 7px;
-  padding-right: 7px;
-}
-
 header.topbar:not(.show-rank-word) .rank-word {
   display: none;
 }
 
-/* The lens strip takes the room between, composed in its middle. */
+/* --- How the town is doing: the lens's strip ------------------------------------------------ */
+
 header.topbar > .topbar-middle {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   justify-content: center;
-  padding: 0 4px;
-  border-left: 1.5px dashed var(--line);
-  border-right: 1.5px dashed var(--line);
+  padding: 4px 8px;
 }
 
 header.topbar > .topbar-middle:empty {
-  border: 0;
+  visibility: hidden;
 }
 
-/* The strip fills the middle. Its chips share the width evenly (space-evenly), so there is no
-   hole between the town's stats and the clock whatever the lens or how many chips are showing. */
 .lens-strip {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 8px;
+  gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
-}
-
-/* The Ledger's strip: Folk, the stores in columns of one width (at most 8rem each, so a wide screen
-   does not stretch them apart) and the zoning bars under "Wanted", composed as one group. */
-.ledger-strip {
-  gap: 4px 0.4rem;
 }
 
 /* The stores are flex items of the strip itself, so they spread with Folk and Wanted. */
@@ -105,254 +225,58 @@ header.topbar > .topbar-middle:empty {
   display: contents;
 }
 
-/* Every store keeps its icon; under 1600 the icon stands for the word (the hover names it). */
-header.topbar:not(.show-store-words) .balance-chip .chip-top {
-  display: none;
-}
-
-header.topbar:not(.show-cover-days) .balance-chip .cover-days,
-header.topbar:not(.show-flavor-pips) .balance-chip .flavor-pips,
-header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
-  display: none;
-}
-
-/* --- Demand bars --------------------------------------------------------------------------- */
-
-/* The four zoning bars read as one group: "Wanted" over four slim bars, on a soft paper ground. */
-.demand-bars {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  padding: 1px 6px 1px 7px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--paper-deep) 45%, transparent);
-  border: 1px dashed var(--line);
-}
-
-.demand-row {
-  display: flex;
-  gap: 2px;
-  align-items: flex-end;
-}
-
-.demand-label {
-  margin-left: 4px;
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: var(--text-sm);
-  font-style: italic;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink-soft);
-}
-
-header.topbar .demand-well {
-  height: 20px;
-  width: 8px;
-}
-
-/* A roof, a shop front, a hammer and a sheaf: each well says what it grows without a word. */
-.demand-bar .demand-glyph {
-  align-self: center;
-  width: 1.45em;
-  height: 1.45em;
-  flex: none;
-  color: var(--ink-soft);
-}
-
-.demand-bar.lit .demand-glyph {
-  color: var(--ink);
-}
-
-button.demand-bar {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 4px;
-  padding: 1px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  box-shadow: none;
-  cursor: pointer;
-  color: var(--ink-soft);
-}
-
-button.demand-bar:hover {
-  background: var(--paper-light);
-}
-
-.demand-well {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  width: 9px;
-  height: 24px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ink-line) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ink-line) 22%, transparent);
-  overflow: hidden;
-}
-
-.demand-well i {
-  display: block;
-  width: 100%;
-  background: var(--zone-ink);
-  opacity: 0.4;
-  transition: height 0.4s;
-}
-
-.demand-bar.lit .demand-well {
-  border-color: var(--ledger);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ledger) 40%, transparent),
-    0 0 7px color-mix(in srgb, var(--ledger) 70%, transparent);
-  overflow: visible;
-}
-
-.demand-bar.lit .demand-well i {
-  opacity: 0.95;
-  border-radius: 3px;
-}
-
-.demand-dot {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ledger);
-  border: 1px solid var(--paper-light);
-}
-
-/* The word (Homes, Shops, ...) sits beside its well; the letter stands in only when room runs out. */
-.demand-word,
-.chip-label {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  color: var(--ink-soft);
-}
-
-header.topbar:not(.show-demand-words) .demand-word {
-  display: none;
-}
-
-.demand-bar.lit .demand-word {
-  color: var(--ink);
-}
-
-/* --- Balance chips ------------------------------------------------------------------------- */
-
-.balance-chips {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.ledger-strip button.balance-chip {
-  flex: 0 0 auto;
-}
-
-.ledger-strip .balance-chip .chip-stack {
-  flex: 1 1 auto;
-}
-
-.trend-mark {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  align-self: center;
-}
-
-.trend-mark.up {
-  fill: var(--sage-deep);
-}
-
-.trend-mark.down {
-  fill: var(--orange-53);
-}
-
+/* A reading: its mark on a roundel, a quiet word, and the figure large. */
 button.balance-chip,
 button.folk-chip,
+button.strip-chip,
 button.winter-reserve {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 6px;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   box-shadow: none;
   cursor: pointer;
-  font-weight: 700;
+  text-align: left;
+  color: var(--lettering);
 }
 
-button.balance-chip:hover,
-button.folk-chip:hover,
-button.winter-reserve:hover {
-  background: var(--paper-light);
+.topbar button.balance-chip:hover:not(:disabled),
+.topbar button.folk-chip:hover:not(:disabled),
+.topbar button.strip-chip:hover:not(:disabled),
+.topbar button.winter-reserve:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lettering) 13%, transparent);
+  transform: none;
 }
 
-.balance-chip .good-icon,
-.folk-chip .glyph {
-  width: 1.75em;
-  height: 1.75em;
+.lens-strip .strip-chip > .glyph,
+.lens-strip .folk-chip > .glyph,
+.lens-strip .strip-chip > .mood-face,
+.lens-strip .balance-chip > .good-icon,
+.lens-strip .winter-reserve > .glyph {
   flex: none;
+  width: 31px;
+  height: 31px;
+  padding: 4px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  box-shadow: inset 0 -2px 0 var(--roundel-edge);
 }
 
-.folk-chip .glyph {
-  color: var(--ink-soft);
-}
-
-.folk-chip {
-  margin-right: 6px;
-  padding-right: 10px;
-  border-right: 1.5px dashed var(--line);
-  border-radius: 10px 0 0 10px;
-}
-
-.cover-bar {
-  position: relative;
-  display: block;
-  width: 34px;
-  height: 7px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--ink-line) 14%, transparent);
-}
-
-.cover-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: var(--sage-deep);
-}
-
-.balance-chip.low .cover-bar i {
-  background: var(--orange-52);
-}
-
-.cover-bar .tick {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--ink-line);
-  opacity: 0.7;
-}
-
-.cover-bar .tick.mark {
-  background: var(--river);
-  opacity: 1;
+.lens-strip .strip-chip > .mood-face {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .chip-stack {
   display: inline-flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -363,11 +287,16 @@ button.winter-reserve:hover {
   gap: 6px;
 }
 
-.chip-label {
+.chip-label,
+.demand-word {
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1;
   white-space: nowrap;
+  color: var(--lettering-soft);
 }
 
-/* Units in store lead; days of cover (or open jobs) follow, small and muted. */
 .chip-figures {
   display: flex;
   align-items: baseline;
@@ -376,44 +305,106 @@ button.winter-reserve:hover {
 }
 
 .chip-amount {
+  font-family: var(--font-sign);
   font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1.05;
-  font-variant-numeric: tabular-nums;
 }
 
 .chip-second {
+  font-family: var(--font-note);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+  color: var(--lettering-soft);
+}
+
+.strip-word {
+  font-weight: 400;
 }
 
 .chip-amount.warm,
 .chip-second.warm {
-  color: var(--orange-45);
+  color: var(--paint-gold);
+}
+
+.trend-mark {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  align-self: center;
+}
+
+.trend-mark.up {
+  fill: var(--paint-leaf);
+}
+
+.trend-mark.down {
+  fill: var(--paint-coral);
+}
+
+.cover-bar {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--enamel-deep);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lettering-soft) 40%, transparent);
+}
+
+.cover-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--paint-leaf);
+}
+
+.balance-chip.low .cover-bar i {
+  background: var(--paint-coral);
+}
+
+.cover-bar .tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--lettering);
+}
+
+.cover-bar .tick.mark {
+  background: var(--paint-sky);
+}
+
+/* --- The Ledger's stores ------------------------------------------------------------------- */
+
+.ledger-strip button.balance-chip {
+  flex: 0 0 auto;
+}
+
+.ledger-strip .balance-chip .chip-stack {
+  flex: 1 1 auto;
 }
 
 .balance-chip .cover-bar {
   width: auto;
-  min-width: 26px;
+  min-width: 28px;
   max-width: 7rem;
   height: 5px;
+  margin-top: 1px;
 }
 
-/* A chip with weeks in hand sits quiet: soft ink, no bar, no count of days (the tooltip and
-   Balances keep them), so the chips that need attention are the ones that read first. The bar's
+/* A store running low says so in marigold; one with weeks in hand sits quiet, with no bar and no
+   count of days (the hover and Balances keep them), so what needs attention reads first. The bar's
    room stays, so the row never changes height as a store fills or runs low. */
-.balance-chip.easy .chip-amount {
-  color: var(--ink-soft);
-  font-weight: 600;
+.balance-chip.low .chip-amount {
+  color: var(--paint-gold);
 }
 
-/* The painted marks keep more of themselves when quiet: the pale ones (timber, stone) went to
-   a ghost at 0.62, and a quiet store still has to be found at a glance. */
-.balance-chip.easy .good-icon {
-  opacity: 0.74;
+.balance-chip.easy .chip-amount {
+  color: var(--lettering-soft);
 }
 
 .balance-chip.easy .cover-bar {
@@ -427,108 +418,211 @@ button.winter-reserve:hover {
 .flavor-pips {
   display: flex;
   gap: 2px;
-  height: 5px;
+  height: 6px;
 }
 
 .flavor-pips i {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  border: 1px solid var(--ink-soft);
+  border: 1px solid var(--lettering-soft);
   box-sizing: border-box;
 }
 
 .flavor-pips i.on {
-  background: var(--ink-soft);
-}
-
-button.winter-reserve {
-  margin-left: 2px;
-  color: var(--river);
-}
-
-.winter-reserve .glyph {
-  width: 1.2em;
-  height: 1.2em;
+  background: var(--lettering-soft);
 }
 
 .winter-reserve .cover-bar {
   width: 28px;
-  height: 5px;
+  height: 6px;
 }
 
 .winter-reserve .cover-bar i {
-  background: var(--river);
+  background: var(--paint-sky);
 }
 
-/* --- Hearth strip -------------------------------------------------------------------------- */
-
-/* It follows the Ledger's layout, a row of its own: the chips from the left, the festival
-   countdown and renown at the right. */
-/* One composed group, centered, each chip a column of at most 12rem (the Ledger's rule). */
-.hearth-strip {
-  gap: 6px 0.5rem;
-  padding: 0 4px;
+/* Every store keeps its icon; under 1800 the icon stands for the word (the hover names it). */
+header.topbar:not(.show-store-words) .balance-chip .chip-top {
+  display: none;
 }
 
-/* The chips grow to share the middle (up to 13rem each), their contents centered, so a bar with few
-   chips has no hole in it. */
-.hearth-strip > button.strip-chip,
-.hearth-strip > .folk-chip,
-.hearth-strip .strip-labeled {
-  flex: 1 1 auto;
-  max-width: 13rem;
-  justify-content: center;
+header.topbar:not(.show-cover-days) .balance-chip .cover-days,
+header.topbar:not(.show-flavor-pips) .balance-chip .flavor-pips,
+header.topbar:not(.show-jobs-word) .folk-chip .jobs-word {
+  display: none;
 }
 
-.hearth-strip .strip-labeled {
+/* What the town wants zoned: four wells of paint let into the plate under one word. */
+.demand-bars {
+  display: flex;
   align-items: center;
+  gap: 7px;
+  margin-left: 3px;
+  padding: 3px 7px 3px 9px;
+  border-radius: 8px;
+  background: var(--enamel-deep);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--keyline) 34%, transparent);
 }
 
-/* Folk in the Hearth is a chip like the rest: no divider, no margin. */
-.hearth-strip > .folk-chip {
-  margin: 0;
-  padding: 2px 8px;
-  border-right: 0;
-  border-radius: 10px;
+.demand-row {
+  display: flex;
+  gap: 1px;
+  align-items: flex-end;
 }
 
-.hearth-strip .chip-stack {
-  align-items: flex-start;
-  text-align: left;
+.demand-label {
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+  line-height: 1;
+  color: var(--lettering-soft);
 }
 
-/* The Hearth's chips are a label over a figure, as the Ledger's are. */
-.hearth-strip button.strip-chip {
-  border-radius: 10px;
-  padding: 2px 8px;
-}
-
-.hearth-strip .strip-chip .chip-amount {
-  font-size: var(--text-lg);
-}
-
-.hearth-strip .mood-dot {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-.hearth-strip .strip-chip .glyph {
-  width: 1.55em;
-  height: 1.55em;
-}
-
-/* Renown is a door now (the Chronicle); its name waits for the rank's word to show. */
-.hearth-strip button.stat-chip.renown {
+button.demand-bar {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
 }
 
-.hearth-strip button.stat-chip.renown:hover {
-  background: var(--paper);
+.topbar button.demand-bar:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lettering) 14%, transparent);
+  transform: none;
 }
 
-.hearth-strip .stat-chip.renown {
+.demand-bar .demand-glyph {
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  padding: 2.5px;
+  flex: none;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--roundel) 62%, var(--enamel));
+}
+
+.demand-bar.lit .demand-glyph {
+  background: var(--roundel);
+  box-shadow: 0 0 0 2px var(--paint-gold);
+}
+
+.demand-well {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 9px;
+  height: 27px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--lettering) 24%, var(--enamel-deep));
+  overflow: hidden;
+}
+
+.demand-well i {
+  display: block;
+  width: 100%;
+  background: var(--lettering-soft);
+  transition: height 0.4s;
+}
+
+.demand-bar.lit .demand-well {
+  overflow: visible;
+}
+
+.demand-bar.lit .demand-well i {
+  background: var(--paint-gold);
+}
+
+.demand-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paint-gold);
+  border: 1.5px solid var(--ink-line);
+}
+
+header.topbar:not(.show-demand-words) .demand-word {
+  display: none;
+}
+
+.demand-bar.lit .demand-word {
+  color: var(--lettering);
+}
+
+/* --- The Hearth's readings ----------------------------------------------------------------- */
+
+.hearth-strip .cover-bar {
+  width: 100%;
+  min-width: 3.2rem;
+  height: 5px;
+  margin-top: 1px;
+}
+
+.strip-labeled {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+/* Their labels stand on the same line as the chips' beside them, whatever hangs below. */
+.strip-labeled > .chip-label {
+  margin-top: 3px;
+}
+
+.strip-labeled:has(> .festival-chip) > .chip-label {
+  margin-top: 4px;
+  margin-bottom: -1px;
+}
+
+/* The festival and renown join the even spread rather than huddling at the right. */
+.hearth-strip .strip-end {
+  display: contents;
+}
+
+/* The festival's countdown is a small poster stuck on the sign. */
+.hearth-strip .festival-chip {
+  padding: 1px 8px 2px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paint-gold);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--text-md);
+  line-height: 1.15;
+}
+
+.hearth-strip .festival-chip:hover:not(:disabled) {
+  background: var(--paint-straw);
+  transform: none;
+}
+
+/* Renown is a door (the Chronicle); its name waits for the rank's word to show. */
+.hearth-strip button.stat-chip.renown {
+  gap: 5px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--lettering);
+  cursor: pointer;
+}
+
+.hearth-strip button.stat-chip.renown:hover:not(:disabled) {
+  color: var(--paint-white);
+  transform: none;
 }
 
 header.topbar:not(.show-rank-word) .renown-name {
@@ -537,73 +631,17 @@ header.topbar:not(.show-rank-word) .renown-name {
 
 .renown-name {
   font-size: var(--text-md);
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.strip-labeled {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-/* The festival and renown join the even spread rather than huddling at the right. */
-.hearth-strip .strip-end {
-  display: contents;
-}
-
-.hearth-strip .cover-bar {
-  width: 100%;
-  min-width: 3.2rem;
-  height: 5px;
-}
-
-.strip-chip.gaps-chip {
-  color: var(--ochre-deep);
-}
-
-button.strip-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-button.strip-chip:hover {
-  background: var(--paper-light);
-}
-
-.strip-chip .glyph {
-  width: 1.2em;
-  height: 1.2em;
-}
-
-.strip-chip.easy {
-  color: var(--ink-soft);
-  font-weight: 500;
-}
-
-.strip-chip.easy .glyph {
-  opacity: 0.6;
-}
-
-.strip-word {
   font-weight: 400;
-  color: var(--ink-soft);
+  color: var(--lettering-soft);
 }
 
-/* --- Clock, speed ------------------------------------------------------------------------- */
+/* --- The sky, the clock and the speed ------------------------------------------------------- */
 
-/* The sky dial. A brass rimmed half window of sky with the sun or the moon on its arc, and
-   the date, the time and the weather beside it. Quiet paper and ink; the sky's tint follows the
-   hour (dawn, day, dusk, night). */
+header.topbar .bar-time {
+  gap: 5px;
+  padding: 4px 8px 4px 9px;
+}
+
 header.topbar .topbar-clock.sky-dial {
   display: flex;
   align-items: center;
@@ -613,126 +651,138 @@ header.topbar .topbar-clock.sky-dial {
 button.sky-dial-button {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 1px 12px 1px 8px;
-  border: 1px solid color-mix(in srgb, var(--ochre-deep) 38%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--paper-light) 70%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--stone-100) 50%, transparent);
-  color: var(--ink);
-  font-weight: 600;
+  gap: 10px;
+  padding: 1px 8px 1px 3px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lettering);
   cursor: pointer;
 }
 
-button.sky-dial-button:hover {
-  background: var(--paper-light);
-  border-color: color-mix(in srgb, var(--ochre-deep) 60%, transparent);
+.topbar button.sky-dial-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lettering) 13%, transparent);
+  transform: none;
 }
 
+/* The dial: a half window of painted sky, the sun by day and the moon by night on its arc. */
 .dial-face {
-  width: 48px;
-  height: 27px;
+  width: 56px;
+  height: 32px;
   flex: none;
   overflow: visible;
 }
 
 .dial-sky {
-  fill: var(--stone-90);
+  fill: var(--paint-sky);
   transition: fill 1.5s ease;
 }
 
 .tone-dawn .dial-sky {
-  fill: var(--tan-86);
+  fill: var(--paint-rose);
 }
 
 .tone-dusk .dial-sky {
-  fill: var(--orange-78);
+  fill: var(--paint-coral);
 }
 
 .tone-night .dial-sky {
-  fill: var(--blue-32);
+  fill: var(--paint-night);
 }
 
 .dial-stars circle {
-  fill: var(--straw-96);
+  fill: var(--paint-white);
   opacity: 0;
   transition: opacity 1.5s ease;
 }
 
 .tone-night .dial-stars circle {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .dial-track {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink-line) 32%, transparent);
-  stroke-width: 0.7;
-  stroke-dasharray: 1.2 1.8;
-}
-
-.tone-night .dial-track {
-  stroke: color-mix(in srgb, var(--straw-96) 35%, transparent);
+  stroke: color-mix(in srgb, var(--paint-white) 72%, transparent);
+  stroke-width: 0.9;
+  stroke-dasharray: 1.2 2.2;
 }
 
 .sun-glow {
-  fill: var(--gold-85-3);
-  opacity: 0.35;
+  fill: var(--paint-straw);
+  opacity: 0.55;
 }
 
 .sun-disc {
-  fill: var(--gold-73);
-  stroke: var(--gold-56);
-  stroke-width: 0.8;
+  fill: var(--paint-gold);
+  stroke: var(--ink-line);
+  stroke-width: 1.4;
 }
 
 .moon-glow {
-  fill: var(--straw-93);
-  opacity: 0.16;
+  fill: var(--paint-straw);
+  opacity: 0.2;
 }
 
 .moon-disc {
-  fill: var(--straw-93);
+  fill: var(--paint-straw);
 }
 
 .moon-shade {
-  fill: var(--blue-32);
-  opacity: 0.85;
+  fill: var(--paint-night);
 }
 
 .dial-hills {
-  fill: var(--sage);
-  opacity: 0.85;
+  fill: var(--paint-leaf);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
 }
 
 .tone-night .dial-hills {
-  fill: var(--moss-38);
+  fill: var(--paint-moss);
 }
 
 .dial-rim {
   fill: none;
-  stroke: var(--ochre-deep);
-  stroke-width: 1.6;
+  stroke: var(--lettering);
+  stroke-width: 3;
   stroke-linejoin: round;
 }
 
 .dial-horizon {
-  stroke: var(--ink-line);
-  stroke-width: 1.3;
+  stroke: var(--lettering);
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
 .dial-tick {
-  stroke: var(--ochre-deep);
-  stroke-width: 1.1;
+  stroke: var(--keyline);
+  stroke-width: 1.4;
   stroke-linecap: round;
 }
 
-/* The words: the time on top in the bar's serif, the date and the weather under it. */
+/* The words: the time large, the date and the weather quiet under it. */
 .dial-words {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   justify-items: start;
   line-height: 1.05;
+}
+
+.sky-dial .clock-time {
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lettering);
+}
+
+.dial-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-md);
+  color: var(--lettering-soft);
 }
 
 .sky-dial .date-chip {
@@ -742,114 +792,177 @@ button.sky-dial-button:hover {
   padding: 0;
   border: 0;
   background: none;
+  font-family: var(--font-note);
   font-size: var(--text-md);
-  font-weight: 600;
-  color: var(--ink-soft);
+  font-weight: 400;
+  color: var(--lettering-soft);
 }
 
 .sky-dial .date-chip .glyph {
-  width: 1em;
-  height: 1em;
-  color: var(--ochre-deep);
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 2px;
+  --pictogram-ink: var(--enamel-deep);
 }
 
-.dial-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-}
-
-.sky-dial .clock-time {
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+/* The sprout's stem would go down into the green: here it is painted. */
+.sky-dial .date-chip .glyph .line {
+  stroke: var(--paint-leaf);
 }
 
 .sky-dial .dial-weather {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 0 0 0 7px;
+  gap: 4px;
+  padding: 0 0 0 8px;
   border: 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--keyline-soft);
   border-radius: 0;
   background: none;
   box-shadow: none;
+  font-family: var(--font-note);
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .sky-dial .dial-weather .weather-glyph {
-  width: 1.15em;
-  height: 1.15em;
+  width: 1.25em;
+  height: 1.25em;
 }
 
-.sky-dial .dial-next {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: 3px;
-  opacity: 0.8;
+/* Under 1700 the weather's picture says it (the hover has the word), Folk's jobs are "48 open", and
+   the roundels and keys draw in a little. */
+header.topbar:not(.show-rank-word) .weather-word,
+header.topbar:not(.show-rank-word) .folk-chip .jobs-word {
+  display: none;
 }
 
-.sky-dial .dial-then {
-  font-weight: 400;
-  font-style: italic;
+header.topbar:not(.show-rank-word) .stat-chip.rank > .glyph,
+header.topbar:not(.show-rank-word) .goal-pill > .glyph {
+  width: 31px;
+  height: 31px;
+  padding: 4px;
 }
 
-.sky-dial .dial-weather .weather-glyph.next {
-  width: 1em;
-  height: 1em;
-  opacity: 1;
+header.topbar:not(.show-rank-word) .topbar-speed .speed {
+  width: 25px;
 }
 
-/* --- The menu ----------------------------------------------------------------------------- */
+/* Tomorrow's weather is in the dial's tooltip: the bar has no room to spare for it. */
+header.topbar .sky-dial .dial-next {
+  display: none;
+}
+
+/* Below 1400 the dial is its face and the time; the date and weather wait in its tooltip. */
+header.topbar:not(.show-dial-words) .sky-dial .dial-line {
+  display: none;
+}
+
+/* The speeds: four keys in a row let into the plate; the one the valley runs at is a cream key. */
+header.topbar .topbar-speed {
+  gap: 1px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--enamel-deep);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--keyline) 34%, transparent);
+}
+
+header.topbar .topbar-speed .speed {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  width: 27px;
+  height: 28px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lettering-soft);
+}
+
+header.topbar .topbar-speed .speed:hover:not(:disabled) {
+  color: var(--lettering);
+  background: color-mix(in srgb, var(--lettering) 13%, transparent);
+  transform: none;
+}
+
+header.topbar .topbar-speed .speed.effective,
+header.topbar .topbar-speed .speed.effective:hover:not(:disabled) {
+  border-color: var(--ink-line);
+  background: var(--roundel);
+  color: var(--ink);
+}
+
+header.topbar .topbar-speed .speed.mine:not(.effective) {
+  border-color: var(--lettering-soft);
+}
+
+header.topbar .topbar-speed .speed .glyph {
+  width: 17px;
+  height: 17px;
+}
+
+/* --- The menu ------------------------------------------------------------------------------- */
 
 .topbar-menu {
   position: relative;
+  display: grid;
 }
 
-.menu-button {
+.topbar .menu-button {
   position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 100%;
+  padding: 0;
+  color: var(--lettering);
+}
+
+.topbar .menu-button:hover:not(:disabled) {
+  color: var(--paint-white);
+  transform: none;
+}
+
+.topbar .menu-button .glyph {
+  width: 26px;
+  height: 26px;
 }
 
 .menu-dot {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 8px;
-  height: 8px;
+  top: 5px;
+  right: 6px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  background: var(--sage-deep);
-  border: 1.5px solid var(--paper-light);
+  background: var(--paint-leaf);
+  border: 1.6px solid var(--ink-line);
 }
 
 .menu-dot.warn {
-  background: var(--ochre);
+  background: var(--paint-gold);
 }
 
 .menu-sheet {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 9px);
   right: 0;
   z-index: 40;
   display: grid;
-  gap: 2px;
-  min-width: 14rem;
+  gap: 1px;
+  min-width: 15rem;
   padding: 8px;
-  border-radius: 12px;
   white-space: nowrap;
 }
 
 .menu-seats {
   display: grid;
   gap: 4px;
-  padding: 2px 6px 6px;
-  border-bottom: 1px dashed var(--line);
+  padding: 4px 7px 8px;
+  margin-bottom: 5px;
+  border-bottom: var(--rule);
 }
 
 .menu-seats .seat-where {
@@ -866,39 +979,35 @@ button.sky-dial-button:hover {
 button.menu-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   padding: 5px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   box-shadow: none;
   text-align: left;
+  font-size: var(--text-base);
+  color: var(--ink);
   cursor: pointer;
 }
 
-button.menu-item:hover {
-  background: var(--paper-light);
+.topbar button.menu-item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paint-gold) 26%, transparent);
+  transform: none;
 }
 
 .menu-item .glyph {
-  width: 1.2em;
-  height: 1.2em;
+  width: 24px;
+  height: 24px;
 }
 
 .menu-count {
   margin-left: auto;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
-/* --- Tight screens ------------------------------------------------------------------------ */
-
-/* The dial keeps its words at every width from 1250; only the forecast's "then" steps out first. */
-/* Tomorrow's weather is in the dial's tooltip: the bar has no room to spare for it. */
-header.topbar .sky-dial .dial-next {
-  display: none;
-}
+/* --- Tight screens ------------------------------------------------------------------------- */
 
 @media (max-width: 1100px) {
   header.topbar .goal-pill {
@@ -910,136 +1019,164 @@ header.topbar .sky-dial .dial-next {
   transition: none;
 }
 
-/* The speed is one compact segmented control. */
-header.topbar .topbar-speed {
-  gap: 0;
-  padding: 2px;
-  border: 1.3px solid var(--line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--paper-light) 60%, transparent);
-}
-
-header.topbar .topbar-speed .speed {
-  min-width: 0;
-  padding: 3px 6px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  box-shadow: none;
-}
-
-header.topbar .topbar-speed .speed.effective {
-  background: var(--ink);
-}
-
-header.topbar .topbar-speed .speed.mine:not(.effective) {
-  box-shadow: inset 0 0 0 1.3px var(--ink-line);
-}
-
-header.topbar .topbar-speed .speed .glyph {
-  width: 1em;
-  height: 1em;
-}
-
-/* Below 1440 the dial is its face and the time; the date and weather wait in its tooltip. */
-header.topbar:not(.show-dial-words) .sky-dial .dial-line {
-  display: none;
-}
-
-header.topbar:not(.show-dial-words) .sky-dial .clock-time {
-  font-size: var(--text-lg);
-}
-
-header.topbar.show-dial-words .dial-face {
-  width: 54px;
-  height: 31px;
-}
-
-/* Under 1800 the bar is compact so a grown town's seven stores, or the Hearth's eight chips,
-   still fit one row at 1250: icons a little smaller, the demand wells fold into their glyphs (a lit
-   one keeps its dot and its ink), and the second figures (jobs, "waiting", "hinted") go to the hover. */
-header.topbar:not(.show-store-words) {
-  gap: 5px;
-}
-
+/* Under 1970 the wells fold into their glyphs (a lit one keeps its ring and its dot) and the second
+   figures ("waiting", "hinted") go to the hover; under 1800 the roundels draw in too, so a grown
+   town's seven stores, or the Hearth's eight readings, still fit one row at 1250. */
 header.topbar:not(.show-jobs-word) .folk-chip .chip-second,
-header.topbar:not(.show-store-words) .demand-label,
-header.topbar:not(.show-store-words) .hearth-strip .strip-word,
-header.topbar:not(.show-store-words) .hearth-strip .cover-bar {
+header.topbar:not(.show-cover-days) .demand-label,
+header.topbar:not(.show-cover-days) .hearth-strip .strip-word,
+header.topbar:not(.show-cover-days) .hearth-strip .cover-bar {
   display: none;
 }
 
-header.topbar:not(.show-store-words) .demand-bars {
-  padding: 2px 3px;
-  border-style: solid;
-  border-color: transparent;
-  background: none;
+header.topbar:not(.show-store-words) .lens-strip .strip-chip > .glyph,
+header.topbar:not(.show-store-words) .lens-strip .folk-chip > .glyph,
+header.topbar:not(.show-store-words) .lens-strip .strip-chip > .mood-face,
+header.topbar:not(.show-store-words) .lens-strip .balance-chip > .good-icon,
+header.topbar:not(.show-store-words) .lens-strip .winter-reserve > .glyph {
+  width: 26px;
+  height: 26px;
+  padding: 2.5px;
 }
 
-header.topbar:not(.show-store-words) button.demand-bar {
+header.topbar:not(.show-store-words) .lens-strip .strip-chip > .mood-face {
+  padding: 0;
+}
+
+header.topbar:not(.show-store-words) button.balance-chip,
+header.topbar:not(.show-store-words) button.folk-chip,
+header.topbar:not(.show-store-words) button.strip-chip {
+  gap: 4px;
+  padding: 2px 5px 2px 2px;
+}
+
+header.topbar:not(.show-store-words) .lens-strip {
+  gap: 0;
+}
+
+header.topbar:not(.show-store-words) .strip-labeled {
+  padding: 0 4px;
+}
+
+header.topbar:not(.show-cover-days) .demand-bars {
+  margin-left: 1px;
+  padding: 2px 4px;
+}
+
+header.topbar:not(.show-cover-days) button.demand-bar {
   position: relative;
-  padding: 1px 3px;
+  gap: 0;
+  padding: 2px 1px;
 }
 
-header.topbar:not(.show-store-words) .demand-well {
+header.topbar:not(.show-store-words) .chip-figures {
+  gap: 3px;
+}
+
+/* With no words over the stores, Folk drops its own, so the row reads as one line of figures. */
+header.topbar:not(.show-store-words) .ledger-strip .folk-chip .chip-top {
+  display: none;
+}
+
+header.topbar:not(.show-cover-days) .demand-well {
   position: static;
   width: 0;
   height: 0;
   border: 0;
   background: none;
-  box-shadow: none;
   overflow: visible;
 }
 
-header.topbar:not(.show-store-words) .demand-well i {
+header.topbar:not(.show-cover-days) .demand-well i {
   display: none;
 }
 
-header.topbar:not(.show-store-words) .demand-dot {
+header.topbar:not(.show-cover-days) .demand-dot {
   top: 0;
   right: 0;
 }
 
-header.topbar:not(.show-store-words) .demand-bar:not(.lit) .demand-glyph {
-  opacity: 0.7;
+/* The narrowest bars close every gap a little, and the stores' arrows go to the hover. */
+header.topbar:not(.show-dial-words) .trend-mark {
+  display: none;
 }
 
-header.topbar:not(.show-store-words) .ledger-strip {
-  gap: 2px;
+header.topbar:not(.show-dial-words) {
+  gap: 5px;
 }
 
-header.topbar:not(.show-store-words) .balance-chip .good-icon,
-header.topbar:not(.show-store-words) .folk-chip .glyph {
-  width: 1.5em;
-  height: 1.5em;
+header.topbar:not(.show-dial-words) .bar-name {
+  gap: 7px;
+  padding: 5px 7px 5px 11px;
 }
 
-header.topbar:not(.show-store-words) button.balance-chip,
-header.topbar:not(.show-store-words) button.folk-chip {
-  padding: 2px 3px;
+header.topbar:not(.show-dial-words) .topbar-town {
+  max-width: 8.4rem;
+}
+
+header.topbar:not(.show-dial-words) .topbar-town strong {
+  font-size: var(--text-lg);
+}
+
+header.topbar:not(.show-dial-words) .topbar-town-stats {
+  gap: 3px;
+}
+
+header.topbar:not(.show-dial-words) .stat-chip.coins {
   gap: 4px;
+  padding: 2px 4px 2px 2px;
+  font-size: var(--text-lg);
 }
 
-header.topbar:not(.show-store-words) .folk-chip {
-  margin-right: 0;
-  padding-right: 6px;
+header.topbar:not(.show-dial-words) .stat-chip.coins .glyph {
+  width: 24px;
+  height: 24px;
 }
 
-header.topbar:not(.show-store-words) .topbar-speed .speed {
-  padding: 3px 4px;
+header.topbar:not(.show-dial-words) .stat-chip.rank > .glyph,
+header.topbar:not(.show-dial-words) .goal-pill > .glyph {
+  width: 30px;
+  height: 30px;
+  padding: 4px;
 }
 
-.hearth-strip .folk-chip .glyph {
-  width: 1.55em;
-  height: 1.55em;
+header.topbar:not(.show-dial-words) > .topbar-middle {
+  padding: 4px 3px;
 }
 
-header.topbar:not(.show-store-words) .hearth-strip .folk-chip .glyph,
-header.topbar:not(.show-store-words) .hearth-strip .strip-chip .glyph {
-  width: 1.4em;
-  height: 1.4em;
+header.topbar:not(.show-dial-words) .strip-labeled {
+  padding: 0 2px;
 }
 
-header.topbar:not(.show-store-words) .hearth-strip button.strip-chip {
-  padding: 2px 4px;
+header.topbar:not(.show-dial-words) .bar-time {
+  gap: 4px;
+  padding: 4px 6px;
+}
+
+header.topbar:not(.show-dial-words) button.sky-dial-button {
+  gap: 7px;
+  padding: 1px 4px 1px 2px;
+}
+
+header.topbar:not(.show-dial-words) .dial-face {
+  width: 48px;
+  height: 28px;
+}
+
+header.topbar:not(.show-dial-words) .topbar-speed {
+  padding: 2px;
+}
+
+header.topbar:not(.show-dial-words) .topbar-speed .speed {
+  width: 24px;
+  height: 26px;
+}
+
+header.topbar:not(.show-dial-words) .topbar-speed .speed .glyph {
+  width: 15px;
+  height: 15px;
+}
+
+header.topbar:not(.show-dial-words) .menu-button {
+  width: 44px;
 }

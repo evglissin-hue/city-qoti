@@ -9,16 +9,15 @@
 
 .zone-dot {
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   border-radius: 3px;
-  border: 1.2px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
   background: var(--zone);
 }
 
 .fact-icon {
-  margin-right: 3px;
-  color: var(--rose);
+  margin-right: 4px;
 }
 
 .family-lines {
@@ -38,16 +37,15 @@
 
 .family-lines .glyph {
   flex: none;
-  margin-top: 2px;
-  color: var(--rose);
+  margin-top: -1px;
 }
 
 .story-thread {
   margin: 10px 0 2px;
   padding: 7px 10px;
-  border-radius: 10px;
-  border: 1.5px solid color-mix(in srgb, var(--red-43) 35%, transparent);
-  background: linear-gradient(170deg, var(--umber-98), var(--tan-97));
+  border-radius: var(--radius-block);
+  border: 1.5px solid var(--ink-line);
+  background: color-mix(in srgb, var(--paint-rose) 26%, var(--paper-light));
 }
 
 .story-step {

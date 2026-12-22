@@ -1,4 +1,16 @@
-/* Building inspector */
+/* Building inspector: brick cloth for a building, leaf for a home, timber while it goes up. */
+
+.hamlet-panel.building {
+  --cloth: var(--cloth-brick);
+}
+
+.hamlet-panel.building.is-home {
+  --cloth: var(--cloth-leaf);
+}
+
+.hamlet-panel.building.is-site {
+  --cloth: var(--cloth-timber);
+}
 
 .status-line {
   display: flex;
@@ -10,11 +22,11 @@
 
 .status-dot {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1.2px solid var(--ink-line);
-  background: var(--sage);
+  border: 1.4px solid var(--ink-line);
+  background: var(--paint-leaf);
   transform: translateY(1px);
 }
 
@@ -23,7 +35,8 @@
 }
 
 .status-line.warn {
-  color: var(--gold-41);
+  color: var(--ochre-deep);
+  font-weight: 700;
 }
 
 ol.stages {
@@ -40,35 +53,35 @@ ol.stages::before {
   position: absolute;
   left: 12%;
   right: 12%;
-  top: 6px;
-  border-top: 1.5px dashed var(--line);
+  top: 8px;
+  border-top: 1.8px solid var(--ink-line);
 }
 
 ol.stages li {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  font-size: var(--text-xs);
+  gap: 3px;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
   text-align: center;
 }
 
 ol.stages i {
-  width: 13px;
-  height: 13px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink-line);
+  border: 1.6px solid var(--ink-line);
   background: var(--paper-light);
 }
 
 ol.stages li.done i {
-  background: var(--ochre);
+  background: var(--paint-gold);
 }
 
 ol.stages li.now i {
-  background: radial-gradient(circle, var(--ochre) 0 3px, var(--paper-light) 3.5px);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ochre) 25%, transparent);
+  background: radial-gradient(circle, var(--ink-line) 0 3px, var(--paint-gold) 3.6px);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--paint-gold) 45%, transparent);
 }
 
 ol.stages li.now {

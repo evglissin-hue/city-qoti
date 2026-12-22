@@ -2,11 +2,10 @@ import { content } from '@qoti/content';
 import type { Session } from '../../app/session';
 import type { MomentReads } from '../../render/moments';
 import { gatheringSpot, proclamationAt } from '../../render/proclamation';
+import { Bunting } from '../art';
 import { Glyph } from '../icons';
 import { RANK_WORD } from '../village';
 import { unlockName } from './Charter';
-
-const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f'];
 
 /** The line over a new rank's unlocks: to the pair, or in a solo valley (`solo`) to the one founder. */
 export function openTo(solo: boolean): string {
@@ -43,24 +42,7 @@ export function RankUpPanel({ session }: { session: Session }) {
         aria-label={`${town} is now a ${RANK_WORD[up.rank]}`}
         data-testid="rank-up"
       >
-        <svg class="bunting" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 6 Q150 30 300 6" fill="none" stroke="var(--ink-line)" stroke-width="1.4" />
-          {Array.from({ length: 11 }, (_, i) => {
-            const x = 14 + i * 27;
-            const y = 6 + 24 * (1 - ((x - 150) / 150) ** 2) * 0.5;
-            return (
-              <path
-                key={i}
-                class="flag"
-                style={{ animationDelay: `${(i % 4) * 0.35}s` }}
-                d={`M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 16} Z`}
-                fill={FLAGS[i % FLAGS.length]}
-                stroke="var(--ink-line)"
-                stroke-width="1"
-              />
-            );
-          })}
-        </svg>
+        <Bunting />
         <p class="kicker">A proclamation</p>
         <h2>
           {town} is a {RANK_WORD[up.rank]}

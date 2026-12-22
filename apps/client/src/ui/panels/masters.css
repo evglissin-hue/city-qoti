@@ -30,9 +30,8 @@
 
 .charter-callings li svg {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
+  width: 22px;
+  height: 22px;
 }
 
 .charter-callings li > div {
@@ -41,10 +40,8 @@
 
 .charter-callings .label {
   margin: 0;
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
 }
 
 .charter-callings li p {

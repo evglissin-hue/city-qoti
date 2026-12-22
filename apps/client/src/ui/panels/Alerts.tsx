@@ -105,7 +105,7 @@ export function AlertsPanel({ session }: { session: Session }) {
   const extra = Math.max(0, wants.length - FEED_AT_REST);
   return (
     <section class={`panel alerts lens-${lens} ${open ? '' : 'folded'}`} data-testid="alerts">
-      <header>
+      <header class="enamel">
         <h3>{FEED_TITLE[lens]}</h3>
         {wants.length > 0 && <span class="alert-count">{wants.length}</span>}
         <button

@@ -1,0 +1,76 @@
+/* The paints and the pen of the pictures at the front door: the name (Wordmark.tsx), the fingerpost and
+   its hillock (Fingerpost.tsx), the valley gate (ValleyGate.tsx). A shape takes a paint, a line takes
+   the pen, and most take both. */
+
+.np-side {
+  fill: var(--ink-line);
+  stroke: var(--ink-line);
+  stroke-width: 12;
+  stroke-linejoin: round;
+}
+.np-pen {
+  fill: none;
+  stroke: var(--ink-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.np-eye {
+  fill: var(--ink-line);
+}
+.np-cream {
+  fill: var(--roundel);
+}
+.np-cream-shade {
+  fill: color-mix(in srgb, var(--paint-straw) 48%, var(--roundel));
+}
+.np-gold {
+  fill: var(--paint-gold);
+}
+.np-gold-shade {
+  fill: color-mix(in srgb, var(--paint-red) 22%, var(--paint-gold));
+}
+.np-lane {
+  fill: var(--paint-straw);
+}
+.np-lit {
+  fill: color-mix(in srgb, var(--paint-gold) 62%, var(--paint-white));
+}
+.np-flame {
+  fill: var(--paint-coral);
+}
+.np-stone {
+  fill: var(--roundel-edge);
+}
+.np-red {
+  fill: var(--paint-red);
+}
+.np-green {
+  fill: var(--enamel-light);
+}
+.np-white {
+  fill: var(--paint-white);
+}
+.np-bark {
+  fill: var(--paint-wood);
+}
+.np-timber {
+  fill: var(--paint-wood);
+}
+.np-leaf {
+  fill: var(--paint-leaf);
+}
+.np-moss {
+  fill: var(--paint-moss);
+}
+.np-sky {
+  fill: color-mix(in srgb, var(--paint-sky) 66%, var(--paint-white));
+}
+.np-far {
+  fill: color-mix(in srgb, var(--paint-leaf) 46%, var(--paint-straw));
+}
+.np-mid {
+  fill: color-mix(in srgb, var(--paint-leaf) 78%, var(--paint-straw));
+}
+.np-rose {
+  fill: var(--paint-rose);
+}

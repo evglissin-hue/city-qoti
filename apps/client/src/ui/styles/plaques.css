@@ -14,58 +14,43 @@ li.plaque {
   display: grid;
   gap: 2px;
   align-content: start;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 12px 13px 13px;
+  border-radius: var(--radius-label);
   text-align: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
+  line-height: 1.24;
 }
 
 li.plaque strong {
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: var(--text-base);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
   line-height: 1.1;
 }
 
+/* Brass, in flat paint: a lighter upper edge, a darker foot and a screw at each corner. */
 li.plaque.earned {
-  color: var(--tan-18);
+  --screw: radial-gradient(circle, var(--ink-line) 0 1.7px, transparent 2.2px);
   background:
-    radial-gradient(circle at 7px 7px, var(--gold-41) 1.6px, var(--gold-83) 2.2px, transparent 2.6px),
-    radial-gradient(
-      circle at calc(100% - 7px) 7px,
-      var(--gold-41) 1.6px,
-      var(--gold-83) 2.2px,
-      transparent 2.6px
-    ),
-    radial-gradient(
-      circle at 7px calc(100% - 7px),
-      var(--gold-41) 1.6px,
-      var(--gold-83) 2.2px,
-      transparent 2.6px
-    ),
-    radial-gradient(
-      circle at calc(100% - 7px) calc(100% - 7px),
-      var(--gold-41) 1.6px,
-      var(--gold-83) 2.2px,
-      transparent 2.6px
-    ),
-    linear-gradient(160deg, var(--gold-85-2), var(--brass) 55%, var(--brass-deep));
-  border: 1.5px solid var(--gold-36);
+    var(--screw) 5px 5px / 6px 6px no-repeat,
+    var(--screw) calc(100% - 5px) 5px / 6px 6px no-repeat,
+    var(--screw) 5px calc(100% - 5px) / 6px 6px no-repeat,
+    var(--screw) calc(100% - 5px) calc(100% - 5px) / 6px 6px no-repeat,
+    var(--paint-gold);
+  border: 1.6px solid var(--ink-line);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--stone-100) 50%, transparent),
-    inset 0 0 0 3px color-mix(in srgb, var(--straw-95) 25%, transparent),
-    0 2px 0 color-mix(in srgb, var(--gold-28) 25%, transparent);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--straw-95) 60%, transparent);
+    inset 0 2px 0 var(--paint-straw),
+    inset 0 -2.5px 0 color-mix(in srgb, var(--ochre-deep) 45%, var(--paint-gold)),
+    0 2px 0 color-mix(in srgb, var(--ink-line) 34%, transparent);
 }
 
 li.plaque.waiting {
   color: var(--ink-soft);
-  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 35%, transparent);
-  background: color-mix(in srgb, var(--umber-98) 45%, transparent);
+  border: 1.5px dashed var(--line);
+  background: var(--paper-light);
 }
 
 .plaque-date {
   margin-top: 3px;
   font-style: italic;
   font-size: var(--text-sm);
-  opacity: 0.85;
 }
