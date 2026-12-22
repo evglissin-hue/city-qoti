@@ -48,7 +48,7 @@
 }
 
 .picker .card strong {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
   line-height: 1.1;
 }

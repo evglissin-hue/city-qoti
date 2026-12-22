@@ -132,7 +132,7 @@
 }
 
 .treasury-card strong {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-2xl);
   line-height: 1.1;
 }

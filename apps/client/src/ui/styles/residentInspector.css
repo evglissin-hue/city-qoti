@@ -20,7 +20,7 @@
 
 .doing {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   line-height: 1.2;
 }
@@ -47,7 +47,7 @@
 }
 
 .mood-word b {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
 }
 
@@ -102,7 +102,7 @@ dl.facts dd {
 
 .wish-card p {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   line-height: 1.25;
 }
@@ -149,7 +149,7 @@ ul.mood-lines li {
 
 .bio {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 

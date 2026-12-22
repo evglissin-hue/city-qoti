@@ -22,6 +22,7 @@ export function BookTabs({ session, id }: { session: Session; id: string }) {
             class="book-tab"
             aria-current={b.id === id}
             data-testid={`book-tab-${b.id}`}
+            data-book={b.id}
             title={`${BOOK_BLURB[b.id] ?? b.label}${b.key ? ` (${b.key.toUpperCase()})` : ''}`}
             onClick={() => {
               if (b.id !== id) toggleBook(session, b.id);

@@ -1,13 +1,8 @@
-/* The top bar's rank pennant */
+/* The rank pennant: a door to the Charter board, with a pip a goal where one is drawn. */
 
 .stat-chip.rank {
   cursor: pointer;
   gap: 5px;
-  font-family: 'Alegreya', Georgia, serif;
-}
-
-.stat-chip.rank .glyph {
-  color: var(--rose);
 }
 
 .stat-chip.rank .pips {
@@ -16,31 +11,28 @@
 }
 
 .stat-chip.rank .pips i {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 1.1px solid var(--ink-line);
+  border: 1.2px solid var(--ink-line);
   background: var(--paper-deep);
 }
 
 .stat-chip.rank .pips i.on {
-  background: var(--sage);
+  background: var(--paint-coral);
 }
 
 .stat-chip.rank .pips i.on.lane-ledger {
-  background: var(--ochre);
+  background: var(--paint-river);
 }
 
 .stat-chip.rank .pips i.on.lane-shared {
-  background: var(--river);
+  background: var(--paint-gold);
 }
 
-.stat-chip.rank.ready {
-  border-color: var(--brass-deep);
-  background: linear-gradient(180deg, var(--straw-95), var(--straw-88));
-  animation: claim-glow 2.4s ease-in-out infinite;
-}
-
-.stat-chip.rank.open {
-  border-color: var(--ink-line);
+/* Ready to sign: a slow marigold ring. */
+@keyframes claim-glow {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--paint-gold) 60%, transparent);
+  }
 }

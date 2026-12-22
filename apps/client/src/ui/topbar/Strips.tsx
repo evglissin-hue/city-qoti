@@ -4,7 +4,7 @@ import type { GoodFamily } from '@qoti/content';
 import { content } from '@qoti/content';
 import { DEMAND_KINDS, type MoodBand } from '@qoti/sim';
 import type { Session } from '../../app/session';
-import { FolkMark } from '../folkMark';
+import { FolkMark, MoodFace } from '../folkMark';
 import { GoodIcon } from '../goodIcons';
 import { MOOD_WORD } from '../hamlet';
 import { gapSpot } from '../gaps';
@@ -289,7 +289,7 @@ export function HearthStrip({ session }: { session: Session }) {
         }
         onClick={() => toggleBook(session, 'people')}
       >
-        <span class={`mood-dot band-${band}`} aria-hidden="true" />
+        <MoodFace band={band as MoodBand} />
         <span class="chip-stack">
           <span class="chip-label">Mood</span>
           <span class="chip-figures">

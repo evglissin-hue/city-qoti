@@ -6,14 +6,17 @@ import type { Tool } from '../input/tool';
 export interface LensDef {
   id: Lens;
   label: string;
+  /** The lane's color, as the theme names it: it carries lettering. */
   accent: string;
+  /** Its bright sister, for the ground under a pictogram. */
+  bright: string;
   blurb: string;
 }
 
 // prettier-ignore
 export const lenses: readonly LensDef[] = [
-  { id: 'hearth', label: 'Hearth', accent: '#7f9c6c', blurb: 'Homes, decor and nature' },
-  { id: 'ledger', label: 'Ledger', accent: '#c48a3f', blurb: 'Roads, storage and trade' },
+  { id: 'hearth', label: 'Hearth', accent: 'var(--hearth)', bright: 'var(--hearth-bright)', blurb: 'Homes, decor and nature' },
+  { id: 'ledger', label: 'Ledger', accent: 'var(--ledger)', bright: 'var(--ledger-bright)', blurb: 'Roads, storage and trade' },
 ];
 
 export function toolsForLens(tools: readonly Tool[], lens: Lens): Tool[] {

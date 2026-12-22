@@ -7,7 +7,7 @@
 .masthead {
   display: block;
   text-align: center;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -43,7 +43,7 @@
 
 .gazette-day-head {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-sm);
   font-variant: small-caps;
   letter-spacing: 0.08em;
@@ -57,7 +57,7 @@
 
 .gazette-entry p {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   line-height: 1.35;
   text-align: justify;
   hyphens: auto;

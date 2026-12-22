@@ -2,7 +2,7 @@
 
 .place .porch-line {
   margin: 2px 0 6px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 
@@ -88,7 +88,7 @@ form.rename p {
 
 .street-lines .street-name {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 

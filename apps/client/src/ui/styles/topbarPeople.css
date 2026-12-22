@@ -9,41 +9,20 @@
 .stat-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 10px 1px 7px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
+  gap: 5px;
+  padding: 1px 9px 2px 6px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius-label);
   background: var(--paper-light);
+  font-family: var(--font-sign);
   font-weight: 700;
   white-space: nowrap;
   cursor: default;
 }
 
 .stat-chip .glyph {
-  width: 1.15em;
-  height: 1.15em;
-}
-
-.stat-chip.coins .glyph {
-  color: var(--ochre-deep);
-}
-
-.stat-chip.coins.lean {
-  border-color: var(--warn);
-  background: linear-gradient(180deg, var(--tan-95), var(--gold-85-2));
-}
-
-.stat-chip .lean-word {
-  font-weight: 400;
-  font-style: italic;
-  font-size: var(--text-sm);
-  color: var(--gold-41);
-}
-
-@media (max-width: 1100px) {
-  .topbar .seats {
-    display: none;
-  }
+  width: 1.3em;
+  height: 1.3em;
 }
 
 .small-button.follow {
@@ -54,8 +33,7 @@
 }
 
 .small-button.follow.active {
-  background: color-mix(in srgb, var(--river) 22%, var(--paper-light));
-  border-color: var(--river);
+  background: var(--paint-sky);
 }
 
 .sketch-space {
@@ -64,10 +42,10 @@
   gap: 6px;
   margin: 18px 8px 0;
   padding: 26px 10px;
-  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
-  border-radius: 10px;
-  color: color-mix(in srgb, var(--ink-line) 45%, transparent);
-  font-family: 'Alegreya', Georgia, serif;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-block);
+  color: var(--ink-soft);
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-md);
 }

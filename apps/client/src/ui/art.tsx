@@ -93,50 +93,63 @@ export function SeasonVignette({ season, class: cls }: { season: number; class?:
   );
 }
 
-/** A weather glyph, line art. */
+/** The weather as a small painting: a gold sun, a white cloud, sky blue rain (topbarSeason.css). */
 export function WeatherGlyph({ kind, class: cls }: { kind: WeatherKind; class?: string }) {
-  const cloud = <path d="M6 16 a4 4 0 0 1 1 -8 a5 5 0 0 1 9 -1 a4 4 0 0 1 2 9z" class="w-cloud" />;
+  const cloud = (dark = false) => (
+    <path
+      d="M6.4 16.6a4.3 4.3 0 0 1-.3-8.6 5.6 5.6 0 0 1 10.5-1.5 4.6 4.6 0 0 1 1.2 10.1z"
+      class={`w-cloud ${dark ? 'dark' : ''}`}
+    />
+  );
+  const flake = (x: number, y: number) => (
+    <circle key={`${x},${y}`} cx={x} cy={y} r="1.5" class="w-flake" />
+  );
   return (
-    <svg
-      class={`weather-glyph w-${kind} ${cls ?? ''}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
+    <svg class={`weather-glyph w-${kind} ${cls ?? ''}`} viewBox="0 0 24 24" aria-hidden="true">
       {kind === 'clear' && (
         <>
-          <circle cx="12" cy="12" r="4" class="w-sun" />
-          <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+          <path
+            d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"
+            class="w-ray"
+          />
+          <circle cx="12" cy="12" r="5.2" class="w-sun" />
         </>
       )}
-      {kind === 'cloudy' && cloud}
+      {kind === 'cloudy' && (
+        <>
+          <circle cx="16.6" cy="7.6" r="4.6" class="w-sun" />
+          <g transform="translate(-1.2 3)">{cloud()}</g>
+        </>
+      )}
       {kind === 'rain' && (
         <>
-          {cloud}
-          <path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2" />
+          <path d="M8 18.6l-1.3 3.2M12.6 18.6l-1.3 3.2M17.2 18.6l-1.3 3.2" class="w-drop" />
+          {cloud(true)}
         </>
       )}
       {kind === 'storm' && (
         <>
-          {cloud}
-          <path d="M12 17l-2 3h3l-2 3" />
+          {cloud(true)}
+          <path d="M13.4 12.4l-4.6 6h3l-1.4 4.4 5.2-6.4h-3l1.6-4z" class="w-bolt" />
         </>
       )}
-      {kind === 'fog' && <path d="M4 9h16M3 13h18M5 17h14" />}
+      {kind === 'fog' && (
+        <path d="M5 6.6h12M3 11h18M6 15.4h14M4 19.8h11" class="w-mist" />
+      )}
       {kind === 'snow' && (
         <>
-          {cloud}
-          <path d="M8 20h.01M12 21h.01M16 20h.01M10 22.5h.01M14 22.5h.01" stroke-width="2.4" />
+          {cloud()}
+          {[
+            [7.6, 19.6],
+            [12, 21.6],
+            [16.4, 19.6],
+          ].map(([x, y]) => flake(x!, y!))}
         </>
       )}
       {kind === 'heat' && (
         <>
-          <circle cx="12" cy="9" r="4" class="w-sun" />
-          <path d="M6 18q2 -2 4 0t4 0t4 0M6 21q2 -2 4 0t4 0t4 0" />
+          <circle cx="12" cy="8.6" r="5.4" class="w-sun" />
+          <path d="M4 17.4q2-1.8 4 0t4 0 4 0 4 0M4 21.4q2-1.8 4 0t4 0 4 0 4 0" class="w-line" />
         </>
       )}
     </svg>

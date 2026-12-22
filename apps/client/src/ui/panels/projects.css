@@ -44,7 +44,7 @@
 
 .proj-head h4 {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
 }
 
 .proj-badge {
@@ -176,7 +176,7 @@
 
 .project-card h2 {
   margin: 2px 0 6px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
 }
 
 .project-card .proj-hands {

@@ -1,16 +1,11 @@
-/* The top bar keeps to one line with the rank pennant in it: tighter gaps, no wrapping, and the
-   season chip (the date already names the season) steps out on narrower screens. */
-.topbar {
-  gap: 12px;
-}
-
+/* The top bar keeps to one line: nothing in it wraps, and at large interface sizes it sheds what
+   the tooltips can carry. */
 .topbar-clock,
-.topbar-right,
 .seat {
   white-space: nowrap;
 }
 
-/* The speed note rides in the group's tooltip, so the group never grows past its buttons. */
+/* The speed note rides in the group's tooltip, so the group never grows past its keys. */
 .topbar-speed {
   min-width: 0;
 }
@@ -19,28 +14,8 @@
   flex-shrink: 0;
 }
 
-/* At large interface sizes the top bar sheds what tooltips can carry: the rank word (the flag and
-   its pips stay) and an absent partner. */
-.ui-large .topbar {
-  gap: 9px;
-}
-
-.ui-large .stat-chip.rank:has(.pips) .rank-word,
 .ui-large .topbar .seat.off {
   display: none;
-}
-
-.ui-large .topbar .speed {
-  min-width: 0;
-  padding: 2px 6px;
-}
-
-.ui-large .topbar .ghost-button {
-  padding: 2px 8px;
-}
-
-.ui-large .topbar {
-  padding: 5px 8px;
 }
 
 .ui-large .topbar-clock {

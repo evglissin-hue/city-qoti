@@ -384,7 +384,7 @@ button.portrait-badge .portrait {
   border: 1.3px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
   background: linear-gradient(170deg, var(--straw-95), var(--wish));
   color: var(--gold-28);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-md);
 }

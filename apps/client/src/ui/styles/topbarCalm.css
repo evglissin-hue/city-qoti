@@ -1,44 +1,12 @@
-/* Playtest round seven: a calmer, more visual top bar. Speed, invite, settings and leave are icons
-   with tooltips; the date is one chip with its season's icon. */
-
-.topbar .speed {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: 3px 7px;
-}
-
-.topbar .speed .glyph {
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: 0;
-}
-
-.topbar .speed.effective .glyph {
-  color: var(--paper);
-}
-
-.topbar .icon-button {
-  display: grid;
-  place-items: center;
-  padding: 4px 7px;
-  border-radius: 10px;
-}
-
-.topbar .icon-button .glyph {
-  width: 1.2em;
-  height: 1.2em;
-  vertical-align: 0;
-}
-
+/* A calm bar: the date is one chip with its season's mark. */
 .date-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
-  padding: 1px 10px 1px 7px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--sage) 16%, transparent);
+  padding: 1px 9px 1px 6px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: color-mix(in srgb, var(--paint-leaf) 30%, var(--paper-light));
   font-weight: 700;
   white-space: nowrap;
 }
@@ -50,13 +18,13 @@
 }
 
 .date-chip.season-1 {
-  background: color-mix(in srgb, var(--gold-79) 24%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 40%, var(--paper-light));
 }
 
 .date-chip.season-2 {
-  background: color-mix(in srgb, var(--orange-61) 20%, transparent);
+  background: color-mix(in srgb, var(--paint-coral) 40%, var(--paper-light));
 }
 
 .date-chip.season-3 {
-  background: color-mix(in srgb, var(--blue-67) 26%, transparent);
+  background: color-mix(in srgb, var(--paint-sky) 45%, var(--paper-light));
 }

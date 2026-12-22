@@ -41,7 +41,7 @@
   align-items: baseline;
   gap: 6px;
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
 }
 .board-card p {
   margin: 4px 0 0;

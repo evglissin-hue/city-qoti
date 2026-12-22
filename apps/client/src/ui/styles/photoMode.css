@@ -17,7 +17,7 @@
   opacity: 0.94;
 }
 .photo-title {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-weight: 700;
 }
 .photo-slider {
@@ -38,7 +38,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   max-width: calc(100% - 24px);
 }
 .together-hearts {

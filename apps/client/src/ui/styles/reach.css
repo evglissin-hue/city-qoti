@@ -36,7 +36,7 @@
   background: none;
   box-shadow: none;
   color: var(--blueprint);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-sm);
   text-shadow:

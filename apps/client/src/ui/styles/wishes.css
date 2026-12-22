@@ -61,7 +61,7 @@ li.wish.focused {
 }
 
 .wish-text {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   line-height: 1.22;
 }

@@ -18,7 +18,7 @@
   stroke: var(--tan-92);
 }
 .trial-blurb {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 .trial-progress {
@@ -32,5 +32,5 @@
   padding-left: 18px;
 }
 .trial-word {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
 }

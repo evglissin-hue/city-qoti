@@ -12,7 +12,7 @@
 }
 .report-cross h3 {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   color: var(--river);
 }
 .report-cross ul {

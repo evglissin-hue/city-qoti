@@ -41,7 +41,7 @@
 
 .neighbor-card h4 {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 
@@ -56,7 +56,7 @@
   place-items: center;
   width: 2.3rem;
   height: 2.6rem;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-weight: 700;
   font-size: var(--text-lg);
   color: var(--umber-98);

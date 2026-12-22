@@ -83,7 +83,7 @@
 
 .book-kicker {
   display: block;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   color: var(--ink-soft);
   margin: 0 0 2px;
@@ -91,7 +91,7 @@
 
 .book-sub {
   margin: 2px 0 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -123,7 +123,7 @@ ol.book-contents button {
   background: transparent;
   box-shadow: none;
   border-radius: 5px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   text-align: left;
 }
 
@@ -183,7 +183,7 @@ ol.book-contents li.here button {
 
 .book-entry .flavor,
 .book-entry .hint-text {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-lg);
   line-height: 1.38;
@@ -253,7 +253,7 @@ dl.book-facts dd {
   position: absolute;
   bottom: 8px;
   right: 16px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -276,7 +276,7 @@ dl.book-facts dd {
 
 .book-epigraph {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-lg);
   line-height: 1.4;
@@ -299,7 +299,7 @@ ul.book-hints {
 ul.book-hints li {
   padding-left: 18px;
   position: relative;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 

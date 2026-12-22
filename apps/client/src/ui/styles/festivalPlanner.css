@@ -12,7 +12,7 @@
   border-width: 4px;
 }
 .festival-poster .panel-titles h3 {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-xl);
   letter-spacing: 0.02em;
 }
@@ -24,7 +24,7 @@
 }
 .poster-when {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-weight: 700;
   font-variant: small-caps;
   letter-spacing: 0.04em;
@@ -43,7 +43,7 @@
   align-items: center;
   gap: 6px;
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-variant: small-caps;
   letter-spacing: 0.05em;
 }

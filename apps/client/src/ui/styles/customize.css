@@ -38,7 +38,7 @@
 }
 
 .house-sketch text.sign-text {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: 7.5px;
   font-weight: 700;
   fill: var(--ink);

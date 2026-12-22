@@ -20,7 +20,7 @@
 
 .story-card h4 {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 
@@ -66,7 +66,7 @@ button.story-face {
   margin: 6px 0 4px;
   padding: 5px 8px;
   border-radius: 9px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   line-height: 1.25;
   background: linear-gradient(

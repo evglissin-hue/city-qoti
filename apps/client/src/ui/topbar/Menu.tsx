@@ -78,7 +78,7 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
     <div class="topbar-menu" ref={root}>
       <button
         type="button"
-        class={`ghost-button icon-button menu-button ${open ? 'open' : ''}`}
+        class={`icon-button menu-button enamel ${open ? 'open' : ''}`}
         data-testid="menu-open"
         title={online ? copy.menu.title : copy.menu.titleSolo}
         aria-label="Menu"
@@ -91,7 +91,7 @@ export function TopMenu({ session, onLeave }: { session: Session; onLeave: () =>
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="2.6"
             stroke-linecap="round"
           >
             <path d="M5 7h14M5 12h14M5 17h14" />

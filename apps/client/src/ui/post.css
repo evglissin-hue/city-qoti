@@ -1,13 +1,14 @@
-/* The post pile in the bottom left corner above the toolbar. It fades in, never shakes, and steps
-   back with the rest of the interface in photo mode and a tea break (.game-ui > * handles both). */
+/* The post pile in the bottom left corner above the toolbar: the envelopes on top of one another and
+   the newest one's name on a paper label. It fades in, never shakes, and steps back with the rest of
+   the interface in photo mode and a tea break (.game-ui > * handles both). */
 .post-pile {
   position: fixed;
-  left: 18px;
-  bottom: 96px;
+  left: 14px;
+  bottom: 100px;
   z-index: 55;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   max-width: min(24rem, 60vw);
   animation: post-in 0.6s ease-out both;
 }
@@ -25,42 +26,36 @@
 .post-pile .post-open {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  padding: 6px 12px 6px 8px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
+  padding: 6px 12px 7px 9px;
   background: var(--paper);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
-  font-size: var(--text-md);
+  font-size: var(--text-base);
   text-align: left;
-}
-.post-pile .post-open:hover:not(:disabled) {
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--tan-18) 26%, transparent);
 }
 .post-sheets {
   position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 28px;
 }
 .post-sheets i {
   position: absolute;
-  inset: 2px 3px;
-  border: 1.2px solid var(--ink-line);
+  inset: 3px 1px;
+  border: 1.5px solid var(--ink-line);
   border-radius: 2px;
-  background: var(--paper-light);
+  background: var(--paint-cream);
 }
 .post-sheets i:first-child {
-  transform: rotate(-8deg);
+  background: var(--paint-rose);
+  transform: rotate(-9deg);
 }
 .post-sheets .glyph {
   position: relative;
-  width: 16px;
-  height: 16px;
-  color: var(--ink-line);
+  width: 21px;
+  height: 21px;
 }
 .post-words {
   min-width: 0;
@@ -70,25 +65,25 @@
 }
 .post-count {
   flex: none;
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
+  min-width: 23px;
+  padding: 1px 6px 2px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 12px;
   text-align: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 700;
-  color: var(--umber-98);
+  line-height: 1.1;
+  color: var(--paint-white);
   background: var(--hearth);
 }
 .post-pile .post-file {
   flex: none;
-  padding: 2px 9px;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
+  padding: 2px 9px 3px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
   background: var(--paper);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 14%, transparent);
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-.post-pile .post-file:hover:not(:disabled) {
+  box-shadow: none;
+  font-family: var(--font-note);
+  font-size: var(--text-md);
   color: var(--ink);
 }

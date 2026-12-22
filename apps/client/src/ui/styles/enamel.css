@@ -1,0 +1,54 @@
+/* Enamel: what is always on screen is one of the town's painted signs. A bottle green plate with an
+   ink outline, the light along its upper edge, a cream keyline set in from the rim and a short crisp
+   shadow on the valley. Lettering is cream, the quiet lettering a pale green; a mark on it sits on a
+   cream roundel. The top bar's signs, the toolbar, the view corner, the map's frame and the small
+   shelves over the bar all wear it. */
+
+.enamel {
+  --plate: var(--enamel);
+  background: var(--plate);
+  color: var(--lettering);
+  border: 2px solid var(--ink-line);
+  border-radius: 11px;
+  box-shadow:
+    inset 0 2px 0 var(--enamel-light),
+    inset 0 -2px 0 var(--enamel-deep),
+    inset 0 0 0 3px var(--plate),
+    inset 0 0 0 4.2px var(--keyline-soft),
+    0 3px 0 color-mix(in srgb, var(--ink-line) 50%, transparent);
+}
+
+.enamel button:focus-visible,
+.enamel [tabindex]:focus-visible {
+  outline-color: var(--focus-on-enamel);
+}
+
+/* Paper that opens from a sign (the menu, the bookshelf, the views) is paper again. */
+.enamel .panel {
+  color: var(--ink);
+}
+
+.enamel .panel button:focus-visible {
+  outline-color: var(--focus);
+}
+
+/* A roundel: the cream disc a pictogram is painted on. */
+.roundel {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--roundel-edge);
+}
+
+/* By lamplight the enamel goes down with the sun and its lettering warms. */
+.lamplight {
+  --enamel: var(--enamel-lamp);
+  --enamel-light: var(--enamel-lamp-light);
+  --enamel-deep: var(--enamel-lamp-deep);
+  --lettering: var(--lettering-lamp);
+  --lettering-soft: var(--lettering-lamp-soft);
+}

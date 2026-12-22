@@ -1,5 +1,12 @@
-/* The toolbar is one quiet strip: its buttons have no boxes of their own, only the chosen tool
-   wears the lens color, and a little air (not lines) keeps the groups apart. */
+/* The toolbar: one enamel board. The two lanes hang at its left as a two-sided sign, the tools are
+   cream roundels with their names lettered under them, and the books stand at its right. The keyline
+   and the tool in hand take the lane's color. */
+
+.toolbar-row {
+  --keyline-soft: color-mix(in srgb, var(--accent-bright) 62%, transparent);
+  border-radius: 14px;
+}
+
 .toolbar-row button {
   border-color: transparent;
   background: transparent;
@@ -7,56 +14,86 @@
 }
 
 .toolbar-row button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
+  background: transparent;
   transform: none;
 }
 
+/* The lanes' sign: two halves of one board; the lane you are in is painted, the other waits. */
 .lenses {
   display: flex;
-  padding: 2px;
-  margin-right: 4px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ink) 8%, var(--paper-light));
+  align-self: center;
+  margin: 0 6px 0 3px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 9px;
+  background: var(--enamel-deep);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 70%, transparent);
 }
 
 .toolbar-row .lens {
-  font-family: 'Alegreya', Georgia, serif;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 66px;
+  padding: 4px 9px 5px;
+  border: 0;
+  border-radius: 7px 0 0 7px;
   font-weight: 700;
-  font-size: var(--text-base);
-  padding: 5px 12px;
-  border-radius: 10px;
-  color: var(--ink-soft);
+  font-size: var(--text-md);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--lettering-soft);
+}
+
+.toolbar-row .lens + .lens {
+  border-left: 1.8px solid var(--ink-line);
+  border-radius: 0 7px 7px 0;
+}
+
+.lens .glyph {
+  width: 27px;
+  height: 27px;
+  opacity: 0.82;
+}
+
+.toolbar-row .lens:hover:not(:disabled) {
+  color: var(--lettering);
+  background: color-mix(in srgb, var(--lens) 40%, transparent);
 }
 
 .toolbar-row .lens.active,
 .toolbar-row .lens.active:hover:not(:disabled) {
   background: var(--lens);
-  color: var(--umber-98);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink-line) 25%, transparent);
+  color: var(--paint-white);
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in srgb, var(--paint-white) 40%, transparent),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--paint-white) 26%, transparent);
+}
+
+.lens.active .glyph {
+  opacity: 1;
 }
 
 .tools {
   display: flex;
-  gap: 1px;
+  gap: 0;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.tool {
+.toolbar-row .tool {
   display: grid;
   justify-items: center;
-  gap: 1px;
-  min-width: 54px;
-  padding: 4px 8px 3px;
-  border-radius: 10px;
+  gap: 3px;
+  min-width: 60px;
+  padding: 3px 5px 2px;
+  border: 0;
+  border-radius: 9px;
   font-size: var(--text-sm);
-  color: var(--ink);
+  color: var(--lettering-soft);
 }
 
-.tool.band {
+.toolbar-row .tool.band {
   margin-left: 10px;
 }
 
@@ -64,25 +101,58 @@
    lines and make the Ledger's bar taller than the Hearth's. */
 .tool .label {
   white-space: nowrap;
+  line-height: 1.1;
 }
 
 .tool .icon {
-  font-size: var(--text-lg);
-  line-height: 1;
   display: grid;
   place-items: center;
-  height: 22px;
+  width: 40px;
+  height: 40px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  box-shadow:
+    inset 0 -2.5px 0 var(--roundel-edge),
+    0 2px 0 color-mix(in srgb, var(--ink-line) 60%, transparent);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink);
+  transition:
+    transform 110ms ease,
+    background 110ms ease;
 }
 
 .tool .icon svg {
-  width: 21px;
-  height: 21px;
+  width: 27px;
+  height: 27px;
 }
 
+.toolbar-row .tool:hover:not(:disabled) {
+  color: var(--lettering);
+}
+
+.toolbar-row .tool:hover:not(:disabled) .icon {
+  transform: translateY(-2px);
+}
+
+.toolbar-row .tool:active:not(:disabled) .icon {
+  transform: translateY(1px);
+}
+
+/* The tool in hand: its disc is the lane's color inside a cream ring. */
 .toolbar-row .tool.active,
 .toolbar-row .tool.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--lettering);
+  font-weight: 700;
+}
+
+.toolbar-row .tool.active .icon {
+  background: var(--accent-bright);
+  box-shadow:
+    inset 0 -2.5px 0 color-mix(in srgb, var(--accent) 60%, transparent),
+    0 0 0 2.5px var(--lettering),
+    0 0 0 4px var(--ink-line);
 }
 
 /* A group of tools that are one idea (Roads, Land, Decor, Nature, Plans) wears a small caret,
@@ -90,53 +160,67 @@
 .tool.group .label {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .tool.group .more {
   width: 0;
   height: 0;
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-bottom: 4px solid currentColor;
-  opacity: 0.45;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-bottom: 4.5px solid currentColor;
+  opacity: 0.75;
 }
 
+/* The kinds of the group in hand: a small enamel sign over the board. */
 .kinds {
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 12px;
+  gap: 3px;
+  padding: 7px 8px;
   animation: panel-in 140ms ease-out;
 }
 
 .kinds button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 8px;
+  gap: 7px;
+  padding: 3px 11px 3px 4px;
   border-color: transparent;
+  border-radius: 20px;
   background: transparent;
   box-shadow: none;
   font-size: var(--text-md);
+  line-height: 1.1;
   white-space: nowrap;
 }
 
+.kinds.enamel button {
+  color: var(--lettering);
+}
+
 .kinds button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--lettering) 14%, transparent);
   transform: none;
 }
 
 .kinds button.active,
 .kinds button.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border-color: var(--ink-line);
+  background: var(--accent);
+  color: var(--paint-white);
+}
+
+.kinds svg {
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
 }
 
 /* In the Decor picker's head the kinds lead the shelf tabs; the row wraps rather than squeezing a
-   tab onto three lines, and the kinds keep their own look (the tabs' filled pill is for shelves). */
+   tab onto three lines, and the kinds keep their own look (the tabs are for shelves). */
 .picker-groups:has(.kinds) {
   flex-wrap: wrap;
   row-gap: 4px;
@@ -150,32 +234,39 @@
   flex: 1 1 140px;
 }
 
-.picker-groups .kinds button,
-.picker-groups .kinds button:hover:not(:disabled) {
-  padding: 4px 10px 4px 8px;
-  border-radius: 10px;
-  border-color: transparent;
-  font-weight: 400;
-  color: var(--ink);
-}
-
-.picker-groups .kinds button.active,
-.picker-groups .kinds button.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-  color: var(--ink);
-}
-
 /* In a picker's head row or a tool's own row, the kinds lead, set off by a hairline. */
 .kinds.inline {
-  padding: 0 8px 0 0;
-  margin-right: 4px;
-  border-right: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  gap: 2px;
+  padding: 0 9px 0 0;
+  margin-right: 5px;
+  border-right: var(--rule);
   border-radius: 0;
   animation: none;
 }
 
-.kinds svg {
-  width: 18px;
-  height: 18px;
+.kinds.inline button,
+.picker-groups .kinds button,
+.picker-groups .kinds button:hover:not(:disabled) {
+  padding: 2px 11px 2px 3px;
+  border-color: transparent;
+  border-radius: 20px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.kinds.inline button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.kinds.inline button.active,
+.picker-groups .kinds button.active,
+.picker-groups .kinds button.active:hover:not(:disabled) {
+  border-color: var(--ink-line);
+  background: var(--accent);
+  color: var(--paint-white);
+}
+
+.kinds.inline svg {
+  width: 27px;
+  height: 27px;
 }

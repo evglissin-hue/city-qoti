@@ -82,7 +82,7 @@ li.plan header {
 li.plan h4 {
   margin: 0;
   flex: 1;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
 }
 
@@ -108,7 +108,7 @@ li.plan h4 {
 
 .plan-summary {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 

@@ -1,32 +1,42 @@
-/* Alerts feed */
+/* The left feed: a small enamel sign that names it, and under it the asks as paper slips pinned one
+   below the other, each with its mark on a colored tab. */
 
-.alerts {
-  padding: 8px 10px 9px;
+.panel.alerts {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   animation: panel-in 200ms ease-out;
 }
 
 .alerts header {
+  --plate: var(--enamel);
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-bottom: 5px;
-  margin-bottom: 5px;
-  border-bottom: 1.5px dashed var(--line);
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 6px 4px 14px;
 }
 
 .alerts h3 {
   flex: 1;
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--lettering);
 }
 
 .alert-count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
+  min-width: 23px;
+  padding: 1px 6px 2px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 12px;
   text-align: center;
-  font-size: var(--text-sm);
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
   font-weight: 700;
-  color: var(--umber-98);
+  line-height: 1.1;
+  color: var(--paint-white);
   background: var(--hearth);
 }
 
@@ -36,121 +46,133 @@
 
 .alerts ul {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 6px 0 0;
+  padding: 0 0 4px;
   display: grid;
   /* Rows are one line each and never push the panel wider. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: 5px;
 }
 
+/* A slip: the mark's tab, the line, and a quiet cross that takes it down. */
 li.alert {
+  --tab: var(--paint-straw);
+  position: relative;
   min-width: 0;
   display: flex;
   align-items: stretch;
-  border-radius: 8px;
-  border-left: 4px solid var(--line);
-  background: color-mix(in srgb, var(--umber-98) 65%, transparent);
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  background: var(--paper);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 40%, transparent);
+  overflow: hidden;
 }
 
 li.alert.tone-warn {
-  border-left-color: var(--warn);
-  background: color-mix(in srgb, var(--gold-87) 35%, transparent);
+  --tab: var(--paint-gold);
 }
 
 li.alert.tone-news {
-  border-left-color: var(--rose);
+  --tab: var(--paint-rose);
 }
 
-.alert-body {
+.alerts .alert.news {
+  --tab: var(--paint-sky);
+}
+
+.alert-body,
+.alert-body:hover:not(:disabled) {
   min-width: 0;
   flex: 1;
   display: flex;
-  gap: 7px;
+  gap: 9px;
   align-items: center;
-  padding: 5px 6px;
+  padding: 0 4px 0 0;
   border: none;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
+  transform: none;
   text-align: left;
+  font-family: var(--font-note);
   font-size: var(--text-md);
   line-height: 1.25;
 }
 
-.alert-body:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--stone-100) 40%, transparent);
-  transform: none;
-  box-shadow: none;
+li.alert:hover {
+  background: var(--paper-light);
+}
+
+li.alert:has(.alert-body:hover) .alert-line {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 .alert-line {
   /* One row, one line: a glyph and at most eight words; the rest is in the tooltip. */
   flex: 1;
   min-width: 0;
+  padding: 5px 0 6px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.alert-body .good-icon {
+.alert-body > .good-icon,
+.alert-body > .glyph {
   flex: none;
-  margin-top: -1px;
-  font-size: 1.05em;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: auto;
+  min-height: 30px;
+  margin: 0;
+  border-right: 1.6px solid var(--ink-line);
+  background: var(--tab);
 }
 
-.alert-body .glyph {
-  margin-top: 1px;
-  color: var(--ink-line);
+.alert-body > .good-icon svg,
+.alert-body > .glyph svg {
+  width: 22px;
+  height: 22px;
+}
+
+li.alert .dismiss,
+li.alert .dismiss:hover:not(:disabled) {
   flex: none;
-}
-
-li.alert .dismiss {
-  padding: 0 7px;
+  width: 25px;
+  padding: 0 0 2px;
   border: none;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink-soft);
-}
-
-.alerts .more {
-  padding-left: 2px;
-}
-
-/* The folded rest of the feed, one quiet line that unfolds it. */
-.alerts .feed-more {
-  padding: 2px 6px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-
-.alerts .feed-more:hover:not(:disabled) {
-  color: var(--ink);
   background: transparent;
   box-shadow: none;
   transform: none;
-}
-
-/* Nothing wanted, and the news under the wants: quieter than the asks. */
-.alerts .alert-none,
-.alerts .feed-news {
-  padding: 2px 6px;
-  font-size: var(--text-md);
+  font-family: var(--font-note);
+  font-size: var(--text-lg);
+  line-height: 1;
   color: var(--ink-soft);
 }
 
-.alerts .feed-news {
-  margin-top: 4px;
-  border-top: 1px dashed var(--line);
-  padding-top: 6px;
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
+li.alert .dismiss:hover:not(:disabled) {
+  color: var(--ink);
 }
 
-.alerts .alert.news .alert-body {
-  opacity: 0.82;
+/* The folded rest of the feed: one small slip that unfolds it. */
+.alerts .feed-more,
+.alerts .alert-none,
+.alerts .feed-news {
+  width: fit-content;
+  padding: 2px 10px 3px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paper);
+  box-shadow: none;
+  font-family: var(--font-note);
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+
+.alerts .feed-more:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paint-gold) 28%, var(--paper-light));
 }

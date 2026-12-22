@@ -3,7 +3,7 @@
   position: fixed;
   z-index: 41;
   width: 250px;
-  padding: 7px 10px 8px;
+  padding: 9px 12px 10px;
   pointer-events: none;
   display: grid;
   gap: 5px;
@@ -21,22 +21,21 @@
 .peek-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
 .peek-head b {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-sign);
   font-size: var(--text-lg);
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
 .peek-head .head-icon {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.55rem;
+  height: 1.55rem;
   flex: none;
-  color: var(--ink-line);
 }
 
 .peek-card .glyph-row {
@@ -49,7 +48,7 @@
 
 .peek-person {
   display: flex;
-  gap: 9px;
+  gap: 10px;
   align-items: center;
 }
 
@@ -62,14 +61,14 @@
 .peek-job {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
 .peek-job .glyph {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 
@@ -91,8 +90,8 @@
 
 .peek-fix {
   font-size: var(--text-md);
-  padding-top: 5px;
-  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  border-top: var(--rule);
 }
 
 .peek-head .sign-badge {
@@ -102,7 +101,7 @@
 
 .peek-signs {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -112,7 +111,7 @@
 .peek-signs li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   line-height: 1.2;
 }
 
@@ -121,7 +120,7 @@
 }
 
 .peek-signs b {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 @media (prefers-reduced-motion: reduce) {

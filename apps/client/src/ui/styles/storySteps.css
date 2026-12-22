@@ -4,7 +4,7 @@ ul.story-parts {
   margin: 6px 0 4px;
   padding: 5px 8px;
   border-radius: 9px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   line-height: 1.25;
   background: linear-gradient(
     170deg,
@@ -78,7 +78,7 @@ ul.envelopes {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 
@@ -141,7 +141,7 @@ ul.thank-notes .glyph {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-xl);
   font-weight: 700;
   background: var(--paper-deep);
@@ -164,7 +164,7 @@ ul.thank-notes .glyph {
 .postmark text {
   fill: color-mix(in srgb, var(--red-43) 75%, transparent);
   stroke: none;
-  font-family: 'Alegreya Sans', sans-serif;
+  font-family: var(--font-note);
   font-size: 7.4px;
   font-weight: 700;
   letter-spacing: 1.2px;
@@ -175,7 +175,7 @@ ul.thank-notes .glyph {
 }
 
 .letter-meta {
-  font-family: 'Alegreya Sans', sans-serif;
+  font-family: var(--font-note);
   font-size: var(--text-sm);
   letter-spacing: 0.06em;
   text-transform: uppercase;

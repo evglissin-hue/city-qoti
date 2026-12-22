@@ -21,7 +21,7 @@
 .charter-title {
   margin: 0 0 2px;
   text-align: center;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
   font-weight: 700;
   font-variant: small-caps;
@@ -44,7 +44,7 @@
   width: 2.3rem;
   height: 2.3rem;
   border-radius: 46% 54% 50% 50%;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-weight: 700;
   font-size: var(--text-lg);
   color: color-mix(in srgb, var(--tan-96) 85%, transparent);
@@ -172,14 +172,6 @@ button.claim.ready {
   animation: claim-glow 2.4s ease-in-out infinite;
 }
 
-@keyframes claim-glow {
-  50% {
-    box-shadow:
-      0 2px 0 color-mix(in srgb, var(--ink-line) 14%, transparent),
-      0 0 0 4px color-mix(in srgb, var(--gold-76) 35%, transparent);
-  }
-}
-
 ul.rank-history {
   list-style: none;
   margin: 10px 0 0;
@@ -209,7 +201,7 @@ ul.rank-history li {
 }
 
 .proclamation {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-lg);
 }

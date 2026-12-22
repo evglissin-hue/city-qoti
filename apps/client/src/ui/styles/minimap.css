@@ -1,24 +1,22 @@
-/* The minimap */
+/* The minimap: the valley as a small painted chart, let into an enamel frame. */
 
 .minimap {
   position: absolute;
   right: 10px;
   /* Over the view corner (View, undo and the camera), never over the bar. */
-  bottom: calc(22px + 48px * var(--ui-scale));
-  padding: 6px;
-  border-radius: 14px;
-  width: calc(148px * var(--ui-scale));
+  bottom: calc(26px + 48px * var(--ui-scale));
+  padding: 8px;
+  width: calc(154px * var(--ui-scale));
   pointer-events: auto;
 }
 
 .minimap-chart {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 9px;
+  border-radius: 5px;
   overflow: hidden;
-  border: 1.5px solid var(--ink-line);
+  border: 1.8px solid var(--ink-line);
   cursor: crosshair;
-  box-shadow: inset 0 0 12px color-mix(in srgb, var(--ink-line) 30%, transparent);
 }
 
 .minimap-chart canvas {
@@ -27,7 +25,6 @@
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
-  filter: sepia(0.18) saturate(0.92);
 }
 
 .minimap-ink {
@@ -39,59 +36,81 @@
 }
 
 .minimap-view {
-  fill: color-mix(in srgb, var(--gold-89) 18%, transparent);
-  stroke: var(--straw-95);
-  stroke-width: 0.9;
+  fill: color-mix(in srgb, var(--paint-gold) 20%, transparent);
+  stroke: var(--paint-white);
+  stroke-width: 1.5;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--tan-18) 90%, transparent));
+  filter: drop-shadow(0 0 0.8px var(--ink-line)) drop-shadow(0 0 0.8px var(--ink-line));
 }
 
 .minimap-partner {
   stroke: var(--ink-line);
-  stroke-width: 0.7;
+  stroke-width: 0.9;
 }
 
 .minimap-compass {
   position: absolute;
   top: 3px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'Alegreya', Georgia, serif;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  font-family: var(--font-sign);
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--ink-line);
-  text-shadow: 0 0 3px var(--umber-98);
+  line-height: 1;
+  color: var(--ink);
   pointer-events: none;
 }
 
 .minimap-close {
   position: absolute;
-  top: -10px;
-  right: -8px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
+  top: -9px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0 0 2px;
   line-height: 1;
   border-radius: 50%;
-  font-size: var(--text-base);
-  border: 1.5px solid var(--ink-line);
-  background: var(--paper-light);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  border: 1.8px solid var(--ink-line);
+  background: var(--roundel);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--roundel-edge);
 }
 
 .minimap-fold {
   position: absolute;
   right: 10px;
-  bottom: calc(22px + 48px * var(--ui-scale));
+  bottom: calc(26px + 48px * var(--ui-scale));
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   padding: 0;
-  border-radius: 50%;
   pointer-events: auto;
 }
 
 .minimap-fold .glyph {
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+}
+
+.minimap-fold:hover:not(:disabled) .glyph {
+  background: color-mix(in srgb, var(--paint-gold) 42%, var(--roundel));
+}
+
+.enamel.minimap-fold:hover:not(:disabled) {
+  background: var(--enamel-light);
 }

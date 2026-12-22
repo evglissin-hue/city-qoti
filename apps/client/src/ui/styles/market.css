@@ -78,7 +78,7 @@ ul.price-list {
 
 .good-card h4 {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 
@@ -97,7 +97,7 @@ ul.price-list {
 }
 
 .price-chart text {
-  font-family: 'Alegreya Sans', sans-serif;
+  font-family: var(--font-note);
   font-size: 9.5px;
   fill: var(--ink-soft);
 }

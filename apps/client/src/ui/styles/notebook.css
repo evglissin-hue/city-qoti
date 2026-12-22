@@ -52,7 +52,7 @@ li.idea.waiting {
 .idea-head h4 {
   margin: 0;
   flex: 1;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
 }
 
@@ -74,7 +74,7 @@ li.idea.unlocked .idea-mark {
 
 .idea-blurb {
   margin: 3px 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-base);
   line-height: 1.25;

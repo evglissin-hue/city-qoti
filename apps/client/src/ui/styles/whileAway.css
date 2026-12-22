@@ -31,7 +31,7 @@
     0 2px 0 color-mix(in srgb, var(--ink-line) 20%, transparent);
   transform: rotate(-0.6deg);
   animation: letter-in 360ms ease-out;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
   line-height: 1.45;
 }
@@ -74,7 +74,7 @@ ul.letter-stats {
   padding: 8px 12px;
   display: grid;
   gap: 2px;
-  font-family: 'Alegreya Sans', sans-serif;
+  font-family: var(--font-note);
   font-size: var(--text-base);
   border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
   border-radius: 8px;

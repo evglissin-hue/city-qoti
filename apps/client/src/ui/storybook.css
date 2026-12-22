@@ -50,7 +50,7 @@
 
 .storybook-town {
   margin: 0 0 4px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.1;
@@ -139,7 +139,7 @@
     --sb-rule: var(--tan-70);
     --sb-red: var(--orange-40);
     color: var(--sb-ink);
-    font-family: 'Alegreya', Georgia, serif;
+    font-family: var(--font-print);
     font-size: var(--print-md);
     line-height: 1.42;
     hyphens: auto;
@@ -181,7 +181,7 @@
 
   .sb-cover-kicker {
     margin-top: 2mm !important;
-    font-family: 'Alegreya Sans', sans-serif;
+    font-family: var(--font-note);
     font-size: var(--print-sm);
     letter-spacing: 0.32em;
     text-transform: uppercase;
@@ -327,7 +327,7 @@
     border-top: 0.3mm solid var(--sb-rule);
     border-bottom: 0.3mm solid var(--sb-rule);
     text-align: center;
-    font-family: 'Alegreya Sans', sans-serif;
+    font-family: var(--font-note);
     font-size: var(--print-xs);
     font-weight: 700;
     letter-spacing: 0.24em;
@@ -352,7 +352,7 @@
 
   .sb-mark {
     margin-right: 2mm;
-    font-family: 'Alegreya Sans', sans-serif;
+    font-family: var(--font-note);
     font-weight: 700;
     font-size: var(--print-xs);
     letter-spacing: 0.14em;
@@ -476,7 +476,7 @@
   }
 
   .sb-page-place {
-    font-family: 'Alegreya Sans', sans-serif;
+    font-family: var(--font-note);
     font-size: var(--print-xs);
     letter-spacing: 0.14em;
     text-transform: uppercase;

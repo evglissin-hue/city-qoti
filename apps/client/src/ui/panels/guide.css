@@ -18,7 +18,7 @@
   border-left: 6px solid var(--hearth);
   border-radius: 6px;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--clay-13) 22%, transparent);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   animation: guide-card-in 320ms ease-out;
 }
 
@@ -476,7 +476,7 @@
   background: var(--umber-98);
   color: var(--ink);
   box-shadow: 0 3px 8px color-mix(in srgb, var(--clay-13) 20%, transparent);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-md);
   white-space: nowrap;
   transform: translate(-50%, -100%);
@@ -557,7 +557,7 @@
   background: var(--umber-98);
   color: var(--ink);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--clay-13) 25%, transparent);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-md);
   white-space: nowrap;
   transform: translate(-50%, -50%);

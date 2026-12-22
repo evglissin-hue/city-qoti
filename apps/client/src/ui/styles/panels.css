@@ -69,7 +69,7 @@ h4.flourish {
   align-items: center;
   gap: 8px;
   margin: 12px 0 6px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-base);
   font-weight: 700;
 }
@@ -96,7 +96,7 @@ h4.flourish > span {
 }
 
 h4.flourish .muted {
-  font-family: 'Alegreya Sans', sans-serif;
+  font-family: var(--font-note);
   font-weight: 400;
   font-size: var(--text-sm);
 }

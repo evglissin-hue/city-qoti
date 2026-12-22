@@ -22,7 +22,7 @@
 }
 .notebook-count {
   margin: 0 0 6px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 .guide-list {
@@ -52,7 +52,7 @@
   border-color: var(--ink-line);
 }
 .guide-name {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-weight: 700;
 }
 .guide-blank {
@@ -62,7 +62,7 @@
   border-radius: 8px;
   border: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
   color: color-mix(in srgb, var(--ink-line) 35%, transparent);
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-2xl);
 }
 .creature-art {
@@ -80,13 +80,13 @@
 }
 .guide-hints h4 {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 .guide-hints ul {
   margin: 2px 0 0;
   padding-left: 18px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -95,7 +95,7 @@
 }
 .species-name {
   margin: 4px 0 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-2xl);
 }
 .species-art {
@@ -108,7 +108,7 @@
   height: 135px;
 }
 .species-flavor {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 .species-facts {

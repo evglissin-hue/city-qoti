@@ -78,7 +78,7 @@ export function Toolbar({ session }: { session: Session }) {
   );
   const slots = barSlots(tools, lens);
   const current = manager.tool(active);
-  const accent = lenses.find((l) => l.id === lens)?.accent ?? '#888';
+  const { accent, bright } = lenses.find((l) => l.id === lens) ?? lenses[0]!;
   const books = shelfFor(session, lens, mode);
   // The group whose tool is out shows its kinds on a small shelf over the bar.
   const openGroup = slots.find(
@@ -97,7 +97,7 @@ export function Toolbar({ session }: { session: Session }) {
 
   return (
     <>
-      <footer class="toolbar" style={{ '--accent': accent }}>
+      <footer class="toolbar" style={{ '--accent': accent, '--accent-bright': bright }}>
         {current?.id === 'building' && lens === 'hearth' && (
           <BuildingPicker session={session} tool={current} />
         )}
@@ -138,7 +138,7 @@ export function Toolbar({ session }: { session: Session }) {
         {current?.id === 'field' && <FieldHint session={session} kinds={kinds} />}
         {current?.id === 'district' && <DistrictShelf session={session} hint={current.hint} />}
         {!inRow && kinds}
-        <div class="toolbar-row panel">
+        <div class="toolbar-row enamel">
           <div class="lenses" role="group" aria-label="Lens" title="Tab switches lens">
             {lenses.map((l) => (
               <button
@@ -151,6 +151,7 @@ export function Toolbar({ session }: { session: Session }) {
                 title={`${l.blurb} (Tab switches lens)`}
                 onClick={() => (session.ui.lens.value = l.id)}
               >
+                <Glyph id={l.id} />
                 {l.label}
               </button>
             ))}
@@ -174,7 +175,7 @@ export function Toolbar({ session }: { session: Session }) {
           {books.length > 0 && <BooksShelf session={session} books={books} />}
         </div>
       </footer>
-      <ViewCorner session={session} options={lensOverlays} shown={shown} accent={accent} />
+      <ViewCorner session={session} options={lensOverlays} shown={shown} accent={accent} bright={bright} />
     </>
   );
 }
@@ -306,7 +307,7 @@ function KindShelf({
   const manager = session.tools!;
   return (
     <div
-      class={`kinds ${inline ? 'inline' : 'panel'}`}
+      class={`kinds ${inline ? 'inline' : 'enamel'}`}
       role="group"
       aria-label={slot.group.label}
       data-testid={`kinds-${slot.group.id}`}
@@ -368,6 +369,7 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
         class={`book-tile ${panel === b.id ? 'active' : ''}`}
         aria-current={panel === b.id}
         data-testid={`book-${b.id}`}
+        data-book={b.id}
         title={BOOK_BLURB[b.id] ?? b.label}
         onClick={() => {
           shut();
@@ -423,15 +425,22 @@ function ViewCorner({
   options,
   shown,
   accent,
+  bright,
 }: {
   session: Session;
   options: OverlayDef[];
   shown: string | null;
   accent: string;
+  bright: string;
 }) {
   const canUndo = session.undo.size.value > 0;
   return (
-    <div class="view-corner panel" role="group" aria-label="View" style={{ '--accent': accent }}>
+    <div
+      class="view-corner enamel"
+      role="group"
+      aria-label="View"
+      style={{ '--accent': accent, '--accent-bright': bright }}
+    >
       {options.length > 0 && (
         <OverlayMenu
           options={options}

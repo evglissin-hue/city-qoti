@@ -9,7 +9,7 @@
 
 .town-book .tb-leaning {
   margin: 0 0 2px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-sm);
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -23,7 +23,7 @@
   border-top: 1px solid color-mix(in srgb, var(--ink-line) 30%, transparent);
   display: grid;
   gap: 2px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-md);
   color: var(--ink-soft);
@@ -62,7 +62,7 @@
 .town-book .tb-frame-name {
   padding: 0 16px;
   text-align: center;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
   font-size: var(--text-xl);
   line-height: 1.2;
@@ -116,7 +116,7 @@
 }
 
 .town-book .tb-callings b {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
 }
 
