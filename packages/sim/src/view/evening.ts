@@ -30,6 +30,7 @@ import { marksEditionLines } from './marks';
 import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } from './gaps';
 import { turnOutEditionLine } from './turnOut';
 import { tradeEditionLines } from './tradePage';
+import { guestsEditionLine } from './tourism';
 import { eveningMood } from './words';
 
 /** "1 coin", "14 coins". */
@@ -196,6 +197,9 @@ export function eveningView(state: WorldState): EveningView | null {
   for (const line of marksEditionLines(state, t.day)) extra.push(line);
   // A good first asked for by name, or the town first known for something, at that day's visit.
   for (const line of tradeEditionLines(state, t.day)) extra.push(line);
+  // The inn's guests on the round tonight, counted apart from the town's own folk.
+  const guests = guestsEditionLine(state);
+  if (guests) extra.push(guests);
   // A business that opened today by a place that called its trade (the Chronicle's line).
   const called = calledToday(state, t.day);
   // Households that kept their doors shut while a raid's signs were out (said after the count).

@@ -227,6 +227,7 @@ describe('story arcs', () => {
       'stonemason',
       'beekeeper',
       'clockmaker',
+      'captain',
     ]);
     for (const a of written) {
       expect(a.steps.length, a.id).toBeGreaterThanOrEqual(4);

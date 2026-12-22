@@ -32,6 +32,8 @@ const NEW = content.wishes.filter(
     ![
       'a-bench-by-the-pond',
       'a-garden-plot',
+      // The Town's own wish (a library for the Bookish), not one of the seasonal repertoire.
+      'a-library-near-home',
       'a-pond-in-sight',
       'a-proper-path',
       'a-second-well',
@@ -418,7 +420,11 @@ describe('no wish for what cannot be done', () => {
     // What the Village Charter unlocks for the Hearth (content/charters.ts).
     const charter = content.charters.find((c) => c.id === 'village') ?? content.charters[0]!;
     for (const id of charter.unlocks) if (content.decorById.has(id)) s.hearth.unlocked.push(id);
-    for (const t of content.wishes) expect(achievable(s, t.target), t.id).toBe(true);
+    // A Town's wish waits for the Town: its building cannot be placed before.
+    const TOWN = ['a-library-near-home'];
+    for (const t of content.wishes) expect(achievable(s, t.target), t.id).toBe(!TOWN.includes(t.id));
+    s.charter.rank = 'town';
+    for (const id of TOWN) expect(achievable(s, wish(id).target), id).toBe(true);
   });
 
   it('asks for a good on a stall only once the town holds it or can make it', () => {

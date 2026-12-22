@@ -34,7 +34,7 @@ const MIN_VISITORS = 6;
 const MAX_VISITORS = 16;
 const PER_RESIDENTS = 5;
 
-interface Route {
+export interface Route {
   /** Tile centers from the gate to the green. */
   tiles: number[];
   /** Ticks walked on reaching each tile (cum[0] = 0 at the gate). */
@@ -62,7 +62,7 @@ function routeFor(state: WorldState, gate: number, green: number, cache: RouteCa
 }
 
 /** Where a walker is after `t` ticks along the route: [x, z, heading]. */
-function along(route: Route, t: number): [number, number, number] {
+export function along(route: Route, t: number): [number, number, number] {
   const { tiles, cum } = route;
   const last = tiles.length - 1;
   if (t >= cum[last]!)
@@ -77,12 +77,12 @@ function along(route: Route, t: number): [number, number, number] {
   return [ax + (bx - ax) * f, az + (bz - az) * f, headingTo(a, b)];
 }
 
-function centerOf(tile: number): [number, number] {
+export function centerOf(tile: number): [number, number] {
   return [(tile % MAP_SIZE) + 0.5, Math.floor(tile / MAP_SIZE) + 0.5];
 }
 
 /** 0 faces +z, increasing clockwise seen from above, to the nearest eighth (as agents.ts). */
-function heading8(dx: number, dz: number): number {
+export function heading8(dx: number, dz: number): number {
   const ax = Math.abs(dx);
   const az = Math.abs(dz);
   if (az <= 0.414 * ax) return dx > 0 ? Math.PI / 2 : -Math.PI / 2;
