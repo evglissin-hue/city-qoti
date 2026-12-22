@@ -1756,8 +1756,9 @@ export function treadwheelCrane(
   const side = Math.abs(tx - x) > Math.abs(tz - z);
   const wx = side ? x : x + 0.13;
   const wz = side ? z + 0.13 : z;
-  for (const o of [0, 0.12]) cartWheel(s, side ? wx : wx + o, 0.42, side ? wz + o : wz, wheelR, !side, pale);
+  cartWheel(s, wx, 0.42, wz, wheelR, !side, pale);
   s.nearOnly(() => {
+    cartWheel(s, side ? wx : wx + 0.12, 0.42, side ? wz + 0.12 : wz, wheelR, !side, pale);
     // The treads between the two rims.
     s.surface(SURFACE.woodGrain);
     for (let i = 0; i < 10; i++) {
