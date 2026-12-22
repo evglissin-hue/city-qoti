@@ -14,6 +14,7 @@ import { townStock } from '../../view/hamlet';
 import { setInside } from '../movement/api';
 import { doorOf, householdOf, isWorkingAge, manhattan } from './places';
 import { winterMark } from '../carrier/api';
+import { brickTeaches } from '../innovations/api';
 import { isResting } from '../levels/resting';
 import { larderWelcomes, seasonNow, woodpileShort } from '../seasons/api';
 import { woodpile } from '../seasons/stores';
@@ -94,6 +95,9 @@ export function shortages(state: WorldState): Shortages {
     const g = content.goodIndex.get(id)!;
     if (stock[g]! < needs[g]! + 20) goods.add(id);
   }
+  // Brick the Steam Engine is learned from, however much of it the stores hold: a Town short of hands
+  // sent none to a Brickworks with twenty on the shelf, and waited more than a year for its engine.
+  if (brickTeaches(state)) goods.add('brick');
   // What the Craftsfolk basket is short of (nothing before the Village).
   for (const id of tierShortages(state, stock)) goods.add(id);
   // From autumn to the thaw, firewood while the woodpile could not see the winter through.

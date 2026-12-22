@@ -122,12 +122,11 @@ function finishCycle(
   method: ProductionMethod,
 ): boolean {
   if (method.kind === 'fell') {
-    // Woods the town has grown into are planted back before any more is felled.
-    if (woodsThin(state, b, def)) {
-      plantSapling(state, ctx, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE), ctx.rng('misc'));
-      return true;
-    }
-    const tile = treeToFell(state, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE));
+    const range = atLevel(b, 'reach', method.range ?? FORESTRY_RANGE);
+    // Woods the town has grown into are planted back before any more is felled, while there is ground
+    // left to plant (with none, the crew fells what stands rather than plant nothing for ever).
+    if (woodsThin(state, b, def) && plantSapling(state, ctx, b, def, range, ctx.rng('misc'))) return true;
+    const tile = treeToFell(state, b, def, range);
     if (tile < 0) {
       rt.status |= BuildingStatus.noTrees;
       return false;
@@ -145,7 +144,7 @@ function finishCycle(
     }
     if (g < 0 || rt.output[g]! + n > outputCap(def)) return false;
     fellTree(state, ctx, tile);
-    plantSapling(state, ctx, b, def, atLevel(b, 'reach', method.range ?? FORESTRY_RANGE), ctx.rng('misc'));
+    plantSapling(state, ctx, b, def, range, ctx.rng('misc'));
     produce(state, ctx, b, g, n);
     return true;
   }

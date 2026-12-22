@@ -8,6 +8,9 @@ export const AGREEMENTS: AgreementTuning = {
   acceptedMax: 2,
   waitDays: 3,
   amountPermille: 400,
+  // Half: the town goes on eating and buying from the same shelves while the cart waits for its mornings,
+  // and a contract for all it could spare was missed four times in five.
+  sparePermille: 500,
   amountMin: 10,
   pricePermille: 1250,
   feePermille: 500,

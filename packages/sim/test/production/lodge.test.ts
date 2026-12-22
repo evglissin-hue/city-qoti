@@ -2,11 +2,13 @@
 // own wood and cuts firewood toward the Fuel mark.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
+import { BuildingStatus, MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
 import type { Building, WorldState } from '../../src/contracts';
 import { TREE_SPECIES, treeStage, treeValue } from '../../src/map/layers';
 import { insertBuilding } from '../../src/state/place';
-import { lodgeYield } from '../../src/systems/production/forestry';
+import { HealthWatch, VAIN_TICKS } from '../../src/view/health';
+import { buildingDetail } from '../../src/view/inspect';
+import { lodgeYield, woodsThin } from '../../src/systems/production/forestry';
 import { woodpile } from '../../src/systems/seasons/stores';
 import { hamletFixture } from '../fixtures/hamlet';
 import { tickAt } from '../fixtures/seasonsPlace';
@@ -113,5 +115,99 @@ describe("the Forester's Lodge", () => {
     expect(lodgeYield(f.state, lodge)[0]).toBe('timber');
     lodge.rt!.producedToday[t] = 8;
     expect(lodgeYield(f.state, lodge)[0]).toBe('firewood');
+  });
+
+  describe('once the town has grown into its woods', () => {
+    const def = content.buildingById.get('foresters-lodge')!;
+
+    /** A lodge at `level` with `n` grown oaks on the ring `from` tiles out, and no other tree near. */
+    function lodgeWithRing(state: WorldState, level: number, from: number, n: number): Building {
+      const b = insertBuilding(state, null, def, 120, 80, 0, 0, { site: false });
+      b.level = level;
+      state.map.tree.fill(0);
+      let left = n;
+      for (let x = b.x - from; x <= b.x + from && left > 0; x++) {
+        const i = (b.z + from + 1) * S + x;
+        if (state.map.occupant[i] || state.map.road[i]) continue;
+        state.map.tree[i] = treeValue(TREE_SPECIES.oak, 3);
+        left--;
+      }
+      expect(left).toBe(0);
+      return b;
+    }
+
+    it('fells in the ground its level reaches, where eight tiles used to be all that counted', () => {
+      const f = hamletFixture();
+      stock(f, 'firewood', 500);
+      stock(f, 'timber', 500);
+      const lodge = lodgeWithRing(f.state, 3, 10, 16);
+      expect(woodsThin(f.state, lodge, def)).toBe(false);
+      lodge.level = 1;
+      expect(woodsThin(f.state, lodge, def)).toBe(true);
+      lodge.level = 3;
+      toWork(f.state, hire(f.state, lodge.id, 1));
+      ticks(f.state, 3 * H);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(4);
+    });
+
+    it('plants a thin wood back until it holds its twelve, says so, and then fells', () => {
+      const f = hamletFixture();
+      stock(f, 'firewood', 500);
+      stock(f, 'timber', 500);
+      const lodge = lodgeWithRing(f.state, 3, 10, 10);
+      const planting = 'Planting its woods back before it fells any more';
+      expect(buildingDetail(f.state, lodge.id)!.status).toContain(planting);
+      toWork(f.state, hire(f.state, lodge.id, 1));
+      ticks(f.state, 6 * H);
+      expect(saplings(f.state)).toBe(2);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(0);
+      expect(woodsThin(f.state, lodge, def)).toBe(false);
+      expect(buildingDetail(f.state, lodge.id)!.status).not.toContain(planting);
+      ticks(f.state, 3 * H);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(4);
+    });
+
+    it('fells what stands when there is no ground left to plant', () => {
+      const f = hamletFixture();
+      stock(f, 'firewood', 500);
+      stock(f, 'timber', 500);
+      const lodge = lodgeWithRing(f.state, 3, 10, 5);
+      // Fields to the last tile.
+      for (let i = 0; i < f.state.map.fieldOwner.length; i++)
+        if (!f.state.map.tree[i]) f.state.map.fieldOwner[i] = 1;
+      expect(woodsThin(f.state, lodge, def)).toBe(true);
+      toWork(f.state, hire(f.state, lodge.id, 1));
+      ticks(f.state, 3 * H);
+      expect(stockOf(lodge, 'output', 'timber')).toBe(4);
+    });
+  });
+
+  it('is caught when its hands work for days, make nothing and say nothing of why', () => {
+    /** Looks hourly at a lodge whose hand is at work, `hours` long; true once it is flagged. */
+    const flagged = (hours: number, set: (lodge: Building, hour: number) => void): boolean => {
+      const f = hamletFixture();
+      const s = f.state;
+      const lodge = lodgeWithGrove(s);
+      hire(s, lodge.id, 1);
+      lodge.rt!.present = 1;
+      const watch = new HealthWatch();
+      let found = false;
+      for (let h = 0; h <= hours; h++) {
+        set(lodge, h);
+        s.tick += H;
+        found ||= watch.check(s).some((i) => i.kind === 'works-in-vain' && i.id === lodge.id);
+      }
+      return found;
+    };
+    const enough = VAIN_TICKS / H;
+    expect(flagged(enough - 1, () => {})).toBe(false);
+    expect(flagged(enough + 1, () => {})).toBe(true);
+    // A crate now and then, or a word on the building, and nobody is fooled.
+    expect(flagged(2 * enough, (l, h) => (l.rt!.producedToday[good('timber')] = h % 24 === 0 ? 4 : 0))).toBe(
+      false,
+    );
+    expect(flagged(2 * enough, (l) => (l.rt!.status |= BuildingStatus.noTrees))).toBe(false);
+    // Nobody at work is another matter.
+    expect(flagged(2 * enough, (l) => (l.rt!.present = 0))).toBe(false);
   });
 });

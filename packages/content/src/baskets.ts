@@ -27,26 +27,28 @@ export const craftsfolk: NeedsBasket = {
 };
 
 /**
- * The Merchants (docs/build/i4-wave-notes.md, Ruling 15). Up after three days running, down after
- * four failing, as built for Craftsfolk. Cover is asked by `near` (a clinic within 16 tiles, a school
- * within 14, standing at all, so a childless household is not failed by the school's children-only
- * cover) and `watched` (the door within 6 tiles of ground watched tonight), not by `services`.
+ * The Merchants (docs/build/i4-wave-notes.md, Rulings 15 and 57). Up after three days running, down after
+ * four failing, as built for Craftsfolk. Cover is asked by `near` (a clinic and a school within 16
+ * tiles, standing at all, so a childless household is not failed by the school's children-only cover)
+ * and `watched` (the door within 6 tiles of ground watched tonight), not by `services`. A town's own
+ * Wares are three kinds in all, and at three of them no household on any bench seed ever moved up, so
+ * they ask for two; the third Treat is a master's good, or tea by the cart.
  */
 export const merchant: NeedsBasket = {
   tier: 'merchant',
   wants: [
     { family: 'food', amount: 1, variety: 5 },
     { family: 'fuel', amount: 1, perHousehold: true, season: 3, variety: 0 },
-    { family: 'wares', amount: 0.4, perHousehold: true, variety: 3 },
+    { family: 'wares', amount: 0.4, perHousehold: true, variety: 2 },
     { family: 'treats', amount: 0.3, variety: 3 },
   ],
   services: [],
   charm: 0,
   evenings: 65,
-  savings: 20,
+  savings: 10,
   near: [
     ['clinic', 16],
-    ['school', 14],
+    ['school', 16],
   ],
   watched: 6,
 };

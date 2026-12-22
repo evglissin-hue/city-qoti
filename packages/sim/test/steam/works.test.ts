@@ -10,6 +10,7 @@ import { canPlaceBuilding } from '../../src/rules/building';
 import { hasInnovation } from '../../src/state/village';
 import { updateInnovations } from '../../src/systems/innovations';
 import { meetsRequires } from '../../src/systems/innovations/api';
+import { shortages } from '../../src/systems/residents/jobs';
 import { printingPressStands } from '../../src/systems/steam/api';
 import { createTickCtx } from '../../src/turn';
 import { reader } from '../helpers';
@@ -71,6 +72,18 @@ describe('the Steam Engine', () => {
     // The pass that brings the count to 20 finds the condition met.
     expect(hasInnovation(w, 'steam-engine')).toBe(true);
     expect(meetsRequires(w, content.buildingById.get('steam-mill')!.requires, 'steam-mill')).toBe(true);
+  });
+
+  it('keeps the Brickworks wanted until it is learned, however full the shelf', () => {
+    const brickShort = (era: 'old' | 'steam', learned = false) => {
+      const { w } = town(era);
+      raise(w, 'storehouse', 50, 60).rt!.store[BRICK] = 60;
+      if (learned) row(w, 'steam-engine').unlockedTick = w.tick;
+      return shortages(w).goods.has('brick');
+    };
+    expect(brickShort('old')).toBe(false);
+    expect(brickShort('steam')).toBe(true);
+    expect(brickShort('steam', true)).toBe(false);
   });
 });
 

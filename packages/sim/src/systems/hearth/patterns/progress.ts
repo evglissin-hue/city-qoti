@@ -16,7 +16,14 @@ import {
 } from '../../../conditions/geo';
 import { TREE_MATURE, treeStage } from '../../../map/layers';
 import { rankAtLeast } from '../../../state/village';
+import { allotmentPlots } from './detectors/allotments';
+import { arcadeRuns } from './detectors/arcadeStreet';
+import { bandstandGreens } from './detectors/bandstandOnGreen';
+import { keptPieces, lawnAround } from './detectors/festivalGround';
 import { hedgedSides, MAX_GAP, straightRuns } from './detectors/hedgerowLane';
+import { groves } from './detectors/oldTreeSanctuary';
+import { quietRuns } from './detectors/quietLane';
+import { riverMeetings } from './detectors/riversideSteps';
 import { gardenAt } from './detectors/kitchenGarden';
 import { treePaths } from './detectors/treePlace';
 import { litStretches } from './detectors/lanternWalk';
@@ -363,13 +370,232 @@ const sittingWall: Explainer = (state, def) => {
   return best(list);
 };
 
-/** Explainers by detector id (the Hamlet pages; later ranks join as they are written). */
+// --- The Town's pages ------------------------------------------------------------------------
+
+const arcadeStreet: Explainer = (state, def) => {
+  const need = param(def, 'buildings', 3);
+  const needLights = param(def, 'lights', 2);
+  const list: Attempt[] = [];
+  for (const run of arcadeRuns(state, param(def, 'gap', 1))) {
+    const n = run.buildings.length;
+    const lights = run.lights.length;
+    const wants: string[] = [];
+    if (n < need)
+      wants.push(
+        `${count(need - n, 'more building')} with an arcade beside ${n === 1 ? 'this one' : 'these'}, facing the same way with fronts in a line, a tile apart at most`,
+      );
+    if (lights < needLights)
+      wants.push(
+        `${count(needLights - lights, 'more lantern or lamp post', 'more lanterns or lamp posts')} by the arcade fronts`,
+      );
+    const b = run.buildings[0]!;
+    list.push({ score: (part(n, need) * 2 + part(lights, needLights)) / 3, x: b.x, z: b.z, wants });
+  }
+  return best(list);
+};
+
+const quietLane: Explainer = (state, def) => {
+  const length = param(def, 'length', 8);
+  const needDoors = param(def, 'doors', 4);
+  const needSeats = param(def, 'seats', 2);
+  const list: Attempt[] = [];
+  for (const run of quietRuns(state, param(def, 'maxNoise', 1))) {
+    const len = run.span;
+    const doors = run.homes.length;
+    const seats = run.seats.length;
+    const wants: string[] = [];
+    if (len < length)
+      wants.push(
+        run.noisyEnds > 0
+          ? `a quiet stretch of ${length} steps (this one is ${len}; noise from a workshop, a busy street or carts cuts it short)`
+          : `a lane or path of ${length} steps (this one runs ${len})`,
+      );
+    if (doors < needDoors)
+      wants.push(`${count(needDoors - doors, 'more front door')} opening onto it (${doors} now)`);
+    if (seats < needSeats) wants.push(`${count(needSeats - seats, 'more seat')} along it`);
+    list.push({
+      score: (part(len, length) + part(doors, needDoors) + part(seats, needSeats)) / 3,
+      x: run.tiles[0]! % S,
+      z: Math.floor(run.tiles[0]! / S),
+      wants,
+    });
+  }
+  return best(list);
+};
+
+const festivalGround: Explainer = (state, def) => {
+  const size = param(def, 'lawn', 6);
+  const needKept = param(def, 'kept', 2);
+  const needSeats = param(def, 'seats', 4);
+  const list: Attempt[] = [];
+  const maxSize = Math.max(size, param(def, 'maxLawn', 10));
+  for (const piece of keptPieces(state)) {
+    const { lawn } = lawnAround(state, piece, size, maxSize, needKept, needSeats);
+    const wants: string[] = [];
+    if (!lawn.rect) {
+      wants.push(
+        `open lawn ${size} steps square around the kept festival piece: nothing built, paved, farmed or wet on it`,
+      );
+      list.push({ score: 0.2, x: lawn.x, z: lawn.z, wants });
+      continue;
+    }
+    const kept = lawn.kept.length;
+    const seats = lawn.seats.length;
+    if (kept < needKept)
+      wants.push(
+        `${count(needKept - kept, 'more kept festival piece')} on the lawn (keep the bunting or the flower arch after a festival)`,
+      );
+    if (seats < needSeats)
+      wants.push(`${count(needSeats - seats, 'more seat')} on the lawn or at its edge (${seats} now)`);
+    list.push({
+      score: (1 + part(kept, needKept) + part(seats, needSeats)) / 3,
+      x: lawn.x,
+      z: lawn.z,
+      wants,
+    });
+  }
+  return best(list);
+};
+
+const allotments: Explainer = (state, def) => {
+  const need = param(def, 'beds', 4);
+  const spread = param(def, 'spread', 6);
+  const needPath = param(def, 'pathBeds', 2);
+  const list: Attempt[] = [];
+  for (const p of allotmentPlots(state, spread, param(def, 'reach', 3))) {
+    const beds = p.beds.length;
+    const wants: string[] = [];
+    if (beds < need)
+      wants.push(
+        `${count(need - beds, 'more garden bed')} within ${spread} steps of the others (${beds} now)`,
+      );
+    if (p.onPath < needPath)
+      wants.push(`a path or lane running beside ${needPath} of the beds (${p.onPath} now)`);
+    const missing: string[] = [];
+    if (!p.racks.length) missing.push('a tool rack');
+    if (!p.barrels.length) missing.push('a rain barrel');
+    if (!p.benches.length) missing.push('a bench');
+    if (missing.length) wants.push(`${listAnd(missing)} within three steps of a bed`);
+    list.push({
+      score: (part(beds, need) * 2 + part(p.onPath, needPath) + (3 - missing.length) / 3) / 4,
+      x: p.beds[0]!.x,
+      z: p.beds[0]!.z,
+      wants,
+    });
+  }
+  return best(list);
+};
+
+const riversideSteps: Explainer = (state, def) => {
+  const stairReach = param(def, 'stairReach', 5);
+  const list: Attempt[] = [];
+  for (const m of riverMeetings(state, stairReach, param(def, 'seatReach', 2))) {
+    const at = m.edge;
+    const wants: string[] = [];
+    if (m.stairs < 0)
+      wants.push(
+        `stairs on the path within ${stairReach} steps of the water (a path climbing a level makes them; on a flat bank, raise the ground beside it first)`,
+      );
+    if (!m.seats.length) wants.push('a seat within two steps of where the path meets the water');
+    if (!m.lights.length) wants.push('a lantern within two steps of where the path meets the water');
+    const have = Number(m.stairs >= 0) + Number(m.seats.length > 0) + Number(m.lights.length > 0);
+    list.push({ score: (1 + have) / 4, x: at % S, z: Math.floor(at / S), wants });
+  }
+  return best(list);
+};
+
+const bandstandOnGreen: Explainer = (state, def) => {
+  const clear = param(def, 'clear', 2);
+  const needSeats = param(def, 'seats', 6);
+  const needTrees = param(def, 'trees', 2);
+  const list: Attempt[] = [];
+  for (const g of bandstandGreens(state, clear, param(def, 'seatReach', 5), param(def, 'treeReach', 6))) {
+    const seats = g.seats.length;
+    const wants: string[] = [];
+    if (g.crowded > 0)
+      wants.push(
+        `open lawn around the bandstand: nothing built, paved or farmed within ${clear} steps of it (${count(g.crowded, 'tile')} in the way)`,
+      );
+    if (seats < needSeats)
+      wants.push(`${count(needSeats - seats, 'more seat')} within five steps of it (${seats} now)`);
+    if (g.trees < needTrees)
+      wants.push(
+        `${count(needTrees - g.trees, 'more grown tree')} within six steps for shade (a planted one counts once it is grown)`,
+      );
+    list.push({
+      score: ((g.crowded ? 0 : 1) + part(seats, needSeats) + part(g.trees, needTrees)) / 3,
+      x: g.bandstand.x,
+      z: g.bandstand.z,
+      wants,
+    });
+  }
+  return best(list);
+};
+
+const oldTreeSanctuary: Explainer = (state, def) => {
+  const spread = param(def, 'spread', 3);
+  const clear = param(def, 'clear', 4);
+  const needTrees = param(def, 'trees', 3);
+  const needSeats = param(def, 'seats', 2);
+  const needFlowers = param(def, 'flowers', 3);
+  const list: Attempt[] = [];
+  for (const g of groves(
+    state,
+    spread,
+    clear,
+    { trees: needTrees, seats: needSeats, flowers: needFlowers },
+    true,
+  )) {
+    const trees = g.trees.length;
+    const wants: string[] = [];
+    if (trees < needTrees)
+      wants.push(
+        `${count(needTrees - trees, 'more grown tree')} within ${spread} steps of the others (${trees} now)`,
+      );
+    if (g.built > 0)
+      wants.push(`nothing built within ${clear} steps of the trees (a building stands too close)`);
+    if (g.seats.length < needSeats)
+      wants.push(`${count(needSeats - g.seats.length, 'more seat')} beneath the trees`);
+    if (g.flowers.length < needFlowers)
+      wants.push(
+        `${count(needFlowers - g.flowers.length, 'more patch', 'more patches')} of wildflowers beneath them`,
+      );
+    list.push({
+      score:
+        (part(trees, needTrees) +
+          (g.built ? 0 : 1) +
+          part(g.seats.length, needSeats) +
+          part(g.flowers.length, needFlowers)) /
+        4,
+      x: g.trees[0]! % S,
+      z: Math.floor(g.trees[0]! / S),
+      wants,
+    });
+  }
+  return best(list);
+};
+
+/** "a, b and c". */
+function listAnd(items: string[]): string {
+  return items.length <= 1
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** Explainers by detector id (the Hamlet pages and the Town's; the Village's join as they are written). */
 const EXPLAINERS = new Map<string, Explainer>([
+  ['allotments', allotments],
+  ['arcadeStreet', arcadeStreet],
+  ['bandstandOnGreen', bandstandOnGreen],
+  ['festivalGround', festivalGround],
   ['hedgerowLane', hedgerowLane],
   ['kitchenGarden', kitchenGarden],
   ['lanternWalk', lanternWalk],
+  ['oldTreeSanctuary', oldTreeSanctuary],
   ['pocketPark', pocketPark],
   ['promenade', promenade],
+  ['quietLane', quietLane],
+  ['riversideSteps', riversideSteps],
   ['sittingWall', sittingWall],
   ['treePlace', treePlace],
   ['wellGathering', wellGathering],

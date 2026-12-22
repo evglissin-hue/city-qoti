@@ -89,8 +89,8 @@ export const PLACES: PlacesTuning = {
   forgetDays: 6,
   // Places and the round (beyond the spec's table)
   afternoonHour: 14,
-  walkPatterns: ['hedgerow-lane', 'lantern-walk', 'promenade-by-the-water'],
-  meetPatterns: ['pocket-park', 'well-gathering-place'],
+  walkPatterns: ['arcade-street', 'hedgerow-lane', 'lantern-walk', 'promenade-by-the-water', 'quiet-lane'],
+  meetPatterns: ['bandstand-on-green', 'festival-ground', 'pocket-park', 'well-gathering-place'],
   viewPieces: ['lookout-bench'],
   iceKinds: ['play', 'view'],
   festivalStanding: 40,
