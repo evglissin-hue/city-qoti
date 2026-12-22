@@ -8,6 +8,7 @@ import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
+import { flowerBank } from './blooms';
 import type { Shell } from './buildings';
 import { eraSet, eraSetOf } from './era';
 import {
@@ -51,6 +52,10 @@ export interface Character {
   shedDormers: boolean;
   /** A turned finial at the peak of each gable. */
   finial: boolean;
+  /** Flowers along the foot of its front wall. */
+  garden: boolean;
+  /** A rose grown round its door. */
+  rose: boolean;
 }
 
 /** A home built to the plain plan: every home of the Age of Steam. */
@@ -65,6 +70,8 @@ export const PLAIN_CHARACTER: Character = {
   gallery: false,
   shedDormers: false,
   finial: false,
+  garden: true,
+  rose: false,
 };
 
 export function characterOf(opts: KitBuildOptions | undefined): Character {
@@ -81,6 +88,8 @@ export function characterOf(opts: KitBuildOptions | undefined): Character {
     gallery: roll() < 0.4,
     shedDormers: roll() < 0.35,
     finial: roll() < 0.5,
+    garden: roll() < 0.8,
+    rose: roll() < 0.34,
   };
 }
 
@@ -600,20 +609,16 @@ export function gallery(
       const a = u0 + 0.05;
       const b = u1 - 0.05;
       faceBox(s, f, a, y + h * 0.42, out, b, y + h * 0.82, out + 0.055, vary(palette.wood, rnd, 1), true);
-      const heads = Math.max(3, Math.round((b - a) / 0.085));
-      for (let i = 0; i < heads; i++) {
-        const u = a + ((b - a) * (i + 0.5)) / heads + (rnd() - 0.5) * 0.02;
-        const leaf = p(u, y + h * (0.86 + 0.12 * rnd()), out + 0.03);
-        const bloom = p(u + (rnd() - 0.5) * 0.03, y + h * (1.02 + 0.2 * rnd()), out + 0.042);
-        const trail = p(u, y + h * 0.5, out + 0.058);
-        s.surface(SURFACE.leaf);
-        s.blob(leaf[0], leaf[1], leaf[2], 0.05, 0.04, 0.045, vary(palette.leaf, rnd, 0.9), 0);
-        if (i % 2 === 0)
-          s.blob(trail[0], trail[1], trail[2], 0.028, 0.05, 0.024, vary(palette.leaf, rnd, 1.2), 0);
-        s.surface(SURFACE.flowers);
-        const hex = flowers.length ? flowers[Math.floor(rnd() * flowers.length)]! : palette.flowerA;
-        s.blob(bloom[0], bloom[1], bloom[2], 0.036, 0.03, 0.036, hex, 0);
-      }
+      const [pa, pb] = [p(a, 0, out + 0.035), p(b, 0, out + 0.035)];
+      flowerBank(s, [pa[0], pa[2]], [pb[0], pb[2]], 0.12, Math.floor(rnd() * 1e5), {
+        y: y + h * 0.55,
+        tall: 0.12,
+        ...(flowers.length === 1 ? { posy: flowers } : {}),
+        leaves: 14,
+        petals: 15,
+        blooms: 1,
+        far: false,
+      });
       s.surface(SURFACE.plain);
     },
     () => {

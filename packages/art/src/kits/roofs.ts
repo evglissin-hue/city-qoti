@@ -289,17 +289,21 @@ function slopeNear(s: ShapeBuilder, lay: Lay, bl: V3, br: V3, tr: V3, tl: V3, n:
       const lit = 1.03 + 0.03 * f0;
       const shaded = thatch ? 0.98 : 0.94;
       const [a, b, c, d] = [low[i]!, low[i + 1]!, high[i + 1]!, high[i]!];
-      const ha = lighten(hex, batch * lit * lowFade[i]!);
-      const hb = lighten(hex, batch * lit * lowFade[i + 1]!);
-      const hc = lighten(hex, batch * shaded * highFade[i + 1]!);
-      const hd = lighten(hex, batch * shaded * highFade[i]!);
-      const a2 = add(a, n, lip);
-      const b2 = add(b, n, lip);
       s.surface(roofSurface);
-      s.triN(a2, b2, c, face, ha, hb, hc);
-      s.triN(a2, c, d, face, ha, hc, hd);
+      s.quadK(
+        add(a, n, lip),
+        add(b, n, lip),
+        c,
+        d,
+        face,
+        hex,
+        batch * lit * lowFade[i]!,
+        batch * lit * lowFade[i + 1]!,
+        batch * shaded * highFade[i + 1]!,
+        batch * shaded * highFade[i]!,
+      );
       // Thatch rows show a sunlit, combed edge; tiles and slates a shadowed lip.
-      if (lip > 0) s.quad(a, b, b2, a2, riser, downhill);
+      if (lip > 0) s.quad(a, b, add(b, n, lip), add(a, n, lip), riser, downhill);
     }
     low = high;
     lowFade = highFade;
@@ -358,10 +362,19 @@ function nose(s: ShapeBuilder, a: V3, b: V3, n: V3, out: V3, t: number, lip: num
   ];
   const pt = (p: V3, i: number): V3 => add(add(p, n, prof[i]![0]), out, prof[i]![1]);
   for (let i = 0; i + 1 < prof.length; i++) {
-    const face: V3 = unit([out[0], 0.55 - i * 0.5, out[2]]);
-    const [h0, h1] = [lighten(hex, prof[i]![2]), lighten(hex, prof[i + 1]![2])];
-    s.triN(pt(a, i), pt(b, i), pt(b, i + 1), face, h0, h0, h1);
-    s.triN(pt(a, i), pt(b, i + 1), pt(a, i + 1), face, h0, h1, h1);
+    const [k0, k1] = [prof[i]![2], prof[i + 1]![2]];
+    s.quadK(
+      pt(a, i),
+      pt(b, i),
+      pt(b, i + 1),
+      pt(a, i + 1),
+      [out[0], 0.55 - i * 0.5, out[2]],
+      hex,
+      k0,
+      k0,
+      k1,
+      k1,
+    );
   }
 }
 
@@ -748,12 +761,23 @@ function ridge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, r = 0.05, fall = 0): voi
     const q = warp(lerp3(a, b, (j + 1) / pieces));
     // Every tile tucks under the next one's lip.
     const [kp, kq] = pieces > 1 ? [1.06, 0.95] : [1, 1];
-    const tint = pieces > 1 ? lighten(hex, 0.93 + 0.14 * hand()) : hex;
+    const tint = pieces > 1 ? 0.93 + 0.14 * hand() : 1;
     for (let i = 0; i < prof.length - 1; i++) {
       const [u0, v0] = prof[i]!;
       const [u1, v1] = prof[i + 1]!;
       const out: V3 = [side[0] * (u0 + u1), v0 + v1 + 0.3, side[2] * (u0 + u1)];
-      s.quad(pt(p, i, kp), pt(q, i, kq), pt(q, i + 1, kq), pt(p, i + 1, kp), tint, out);
+      s.quadK(
+        pt(p, i, kp),
+        pt(q, i, kq),
+        pt(q, i + 1, kq),
+        pt(p, i + 1, kp),
+        out,
+        hex,
+        tint,
+        tint,
+        tint,
+        tint,
+      );
     }
   }
   for (const [base, dir] of [
@@ -801,12 +825,16 @@ function blockRidge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, fall: number, hex: 
       s.triN(c0, c1, e1, n, top, top, mid);
       s.triN(c0, e1, e0, n, top, mid, mid);
       s.triN(e0, e1, em, n, mid, mid, tip);
-      // The cut edge, thick enough to throw a line of shade.
+      // The cut edge, thick enough to throw a line of shade (its own soft one: it is straw, not a slot).
+      const cut = lighten(hex, 0.7);
       for (const [p, q, pu, qu, pd, qd] of [
         [e0, em, u0, um, 0.12, 0.2],
         [em, e1, um, u1, 0.2, 0.12],
-      ] as const)
-        s.quad(p, q, at(qu, qd, 0.004), at(pu, pd, 0.004), lighten(hex, 0.66), [side[0], -0.2, side[2]]);
+      ] as const) {
+        const [lp, lq] = [at(pu, pd, 0.004), at(qu, qd, 0.004)];
+        s.triN(p, q, lq, n, cut, cut, cut, [side[0], -0.2, side[2]]);
+        s.triN(p, lq, lp, n, cut, cut, cut, [side[0], -0.2, side[2]]);
+      }
       s.quad(
         at(u0, 0.074, proud + 0.004),
         at(u1, 0.074, proud + 0.004),

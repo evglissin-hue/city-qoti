@@ -6,6 +6,7 @@ import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
+import { flowerBank } from './blooms';
 import type { GardenEdge } from './district';
 import { faceBox, facePoint, faceQuad, noteOpening, outwardOf, type Face } from './parts';
 import { picket, wattle } from './props';
@@ -298,9 +299,9 @@ export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, numbe
   }
   // Near: a deep core box under a shell of dabs over a chain of flattened ellipsoids. The draws
   // are today's (the box color's two, then per lump the color's two and the blob's six wobble draws).
-  const inset = 0.03;
-  const core = mixHex(vary(0x69994f, rnd, 0.5), 0x2f5f50, 0.25);
-  s.rbox(x0 + inset, 0, z0 + inset, x1 - inset, 0.14, z1 - inset, core, 0.04);
+  const inset = 0.04;
+  const core = mixHex(vary(0x69994f, rnd, 0.5), 0x2f5f50, 0.4);
+  s.rbox(x0 + inset, 0, z0 + inset, x1 - inset, 0.14, z1 - inset, core, 0.03);
   const blobs: DabBlob[] = [];
   let seed = 0;
   for (let i = 0; i < n; i++) {
@@ -320,9 +321,9 @@ export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, numbe
     });
   }
   brushDabs(s, blobs, {
-    count: Math.max(6, Math.round(42 * len)),
-    size: 0.09,
-    tintSpread: 0.25,
+    count: Math.max(10, Math.round(78 * len)),
+    size: 0.078,
+    tintSpread: 0.3,
     skyLighten: 0.6,
     gaps: 0,
     thin: 1,
@@ -655,7 +656,8 @@ function shopfrontNear(
   const riser = 0.16;
   const door = 0.15;
   const ins = o + 0.02;
-  // Pilasters at the ends and either side of the door.
+  // Pilasters at the ends and either side of the door. The whole front is painted joinery.
+  s.surface(SURFACE.timber);
   for (const u of hasDoor ? [u0, u1, doorU - door, doorU + door] : [u0, u1])
     faceBox(s, f, u - 0.03, 0, o, u + 0.03, h, o + 0.05, paint);
   // Stall risers and glass.
@@ -670,7 +672,7 @@ function shopfrontNear(
     faceBox(s, f, a - 0.005, riser, o, b + 0.005, riser + 0.02, o + 0.06, paint);
     s.glow(1).surface(SURFACE.glass);
     faceBox(s, f, a, riser + 0.02, ins, b, h - 0.04, ins + 0.006, palette.windowDay);
-    s.glow(0).surface(SURFACE.plain);
+    s.glow(0).surface(SURFACE.timber);
     // Glazing bars: a grid of small panes.
     const cols = Math.max(2, Math.round((b - a) / 0.11));
     for (let i = 1; i < cols; i++) {
@@ -693,8 +695,10 @@ function shopfrontNear(
   // The door: half glazed.
   if (hasDoor) shopDoor(s, f, doorU, door, h, paint, rnd, o);
   // Fascia and cornice.
+  s.surface(SURFACE.timber);
   faceBox(s, f, u0 - 0.04, h, o, u1 + 0.04, h + 0.15, o + 0.06, paint);
   faceBox(s, f, u0 - 0.06, h + 0.15, o, u1 + 0.06, h + 0.18, o + 0.09, vary(paint, rnd, 0.8));
+  s.surface(SURFACE.plain);
   return { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + 0.062), fasciaW: u1 - u0 - 0.1 };
 }
 
@@ -793,33 +797,20 @@ export function vegRows(
   }
 }
 
-/** A border of flowers along a line (cottage garden), as small bright clumps. */
+/** A border of flowers along a line (a cottage garden's front, a vegetable plot's edge), in drifts. */
 export function flowerBorder(
   s: ShapeBuilder,
   a: [number, number],
   b: [number, number],
   rnd: () => number,
 ): void {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const len = Math.sqrt(dx * dx + dz * dz);
-  const n = Math.max(2, Math.round(len / 0.12));
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const x = a[0] + dx * t + (rnd() - 0.5) * 0.04;
-    const z = a[1] + dz * t + (rnd() - 0.5) * 0.04;
-    s.blob(x, 0.04, z, 0.05, 0.045, 0.05, vary(palette.leaf, rnd, 0.9), 0);
-    s.blob(
-      x + (rnd() - 0.5) * 0.03,
-      0.085,
-      z,
-      0.028,
-      0.022,
-      0.028,
-      FLOWERS[Math.floor(rnd() * FLOWERS.length)]!,
-      0,
-    );
-  }
+  flowerBank(s, a, b, 0.12, Math.floor(rnd() * 1e5), {
+    tall: 0.11,
+    leaves: 13,
+    petals: 14,
+    blooms: 1,
+    far: false,
+  });
 }
 
 /** A hen: a plump body, a tail tuft and a red comb. */

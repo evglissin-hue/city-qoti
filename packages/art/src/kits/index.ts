@@ -60,6 +60,7 @@ export const kits: readonly Kit[] = [
   Gd.birdbath,
   D.bollard,
   Fe.bonfire,
+  N.boulder,
   Lm.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,

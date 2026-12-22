@@ -7,6 +7,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3, PLAIN_BLOB } from '../geom
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { climber } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { clothOf, faded, restOf } from './lamplight';
 import { FLOWERS } from './style';
@@ -415,28 +416,14 @@ export const flowerArch: Kit = {
     s.surface(SURFACE.leaf);
     s.levels(
       () => {
-        for (let i = 0; i <= 9; i++) {
-          const p = at(i / 9);
-          s.blob(p[0], p[1], p[2], 0.06, 0.05, 0.06, leafOf(vary(palette.leaf, rnd, 0.8)), 0, rnd, 0.2);
-        }
-        for (const x of [-0.42, 0.42])
-          for (let i = 0; i < 3; i++)
-            s.blob(x, 0.12 + i * 0.15, 0.0, 0.05, 0.05, 0.05, leafOf(vary(palette.leaf, rnd, 0.8)), 0);
-        s.surface(SURFACE.flowers);
-        for (let i = 0; i <= 12; i++) {
-          const p = at(rnd());
-          s.blob(
-            p[0] + (rnd() - 0.5) * 0.06,
-            p[1] + (rnd() - 0.5) * 0.05,
-            (rnd() - 0.5) * 0.08,
-            0.025,
-            0.022,
-            0.025,
-            clothOf(FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, opts),
-            0,
-            PLAIN_BLOB,
-          );
-        }
+        const flowers = [FLOWERS[0]!, FLOWERS[2 % FLOWERS.length]!].map((hex) => clothOf(hex, opts));
+        climber(
+          s,
+          [[-0.42, 0.06, 0], ...Array.from({ length: 10 }, (_, i) => at(i / 9)), [0.42, 0.06, 0]],
+          0.075,
+          opts?.seed ?? 101,
+          { leaf: leafOf(palette.leaf), posy: flowers, leaves: 56, petals: 40, blooms: 2 },
+        );
       },
       () => {
         for (let i = 0; i < 4; i++) beam(s, at(i / 4), at((i + 1) / 4), 0.06, leafOf(palette.leaf));

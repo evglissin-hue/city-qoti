@@ -14,17 +14,19 @@ const BUILDING_BUDGETS: Record<string, number> = {
   herbalist: 3000,
   'herb-garden': 2800,
   cheesemaker: 3400,
-  cottage: 3500,
+  // Homes carry their character near (curved, laid roofs, gables on brackets, turrets, planted walls):
+  // about a third more than plain boxes, and only within the near distance.
+  cottage: 4700,
   dairy: 3000,
-  farmstead: 4800,
+  farmstead: 5200,
   house: 3800,
   orchard: 3200,
   school: 3900,
-  shop: 4600,
+  shop: 5300,
   storehouse: 4000,
   tavern: 6000,
   'town-hall': 6800,
-  townhouse: 4200,
+  townhouse: 5300,
   weaver: 3200,
   workshop: 3800,
   // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower).
@@ -33,8 +35,8 @@ const BUILDING_BUDGETS: Record<string, number> = {
   inn: 6000,
   library: 5000,
   lighthouse: 5000,
-  // The townhouse at three storeys, with its balcony (the townhouse's 4,200 is at two).
-  'merchant-house': 4200,
+  // The townhouse at three storeys, with its balcony.
+  'merchant-house': 5300,
   'post-office': 5000,
   'printing-press': 5000,
   'steam-mill': 5000,

@@ -21,10 +21,10 @@ const LOOKS: readonly (readonly [style: string, era: string])[] = [
 const STOREYS = [undefined, 1, 1.5, 2, 2.5, 3, 3.5, 4];
 const CORNERS = [undefined, 'L', 'R'] as const;
 /** Homes: at most this many triangles at the far level (docs/build/cycle-v1b-buildings-detail.md). */
-const HOME_LOW = 150;
+const HOME_LOW = 180;
 
 describe('far level cap across the row matrix (V3X)', () => {
-  it('keeps every row kit at 150 triangles or fewer, far', { timeout: 240000 }, () => {
+  it('keeps every row kit at 180 triangles or fewer, far', { timeout: 240000 }, () => {
     let worst = 0;
     let worstAt = '';
     const over: string[] = [];

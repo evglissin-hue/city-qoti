@@ -1,4 +1,5 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export { SHRUB_BLOOMS } from './kits/nature';
 export {
   decodeHomeGlow,
   GLOW_DIAL,

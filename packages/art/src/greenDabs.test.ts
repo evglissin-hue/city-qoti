@@ -198,11 +198,11 @@ describe('V2B grown homes with ivy and a hedge', () => {
       count: far.getAttribute('position').count,
       sum: Math.round(sum * 1000) / 1000,
     }).toEqual(FAR_SNAPSHOT);
-    // The near build still lays the garden hedge in dabs (size 0.09). Its ivy is leaves of its
+    // The near build still lays the garden hedge in dabs (size 0.078). Its ivy is leaves of its
     // own now (`ivyNear`), no longer dabs of size 0.068, so the hedge alone is looked for here.
     dabCalls.length = 0;
     kit.build({ ...opts, lod: 'high' });
-    expect(dabCalls.some((c) => c.size === 0.09)).toBe(true);
+    expect(dabCalls.some((c) => c.size === 0.078)).toBe(true);
     expect(dabCalls.some((c) => c.size === 0.068)).toBe(false);
     dabCalls.length = 0;
   });
@@ -219,4 +219,4 @@ describe('V2B reed bed', () => {
   });
 });
 
-const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 261, sum: 3592.158 };
+const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 261, sum: 3604.708 };

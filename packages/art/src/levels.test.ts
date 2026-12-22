@@ -18,13 +18,17 @@ const LOOKS: readonly (readonly [style: string, era: string])[] = [
   ['stone', 'steam'],
   ['brick', 'steam'],
 ];
-/** Homes: at most this many triangles at the far level (docs/build/cycle-v1b-buildings-detail.md). */
-const HOME_LOW = 150;
+/**
+ * Homes: at most this many triangles at the far level (docs/build/cycle-v1b-buildings-detail.md). 30
+ * more than it was, for a turret or a front gable: they are a home's outline, and an outline reads
+ * from across the valley.
+ */
+const HOME_LOW = 180;
 const HOMES = ['cottage', 'house', 'merchant-house', 'shop', 'townhouse', 'workshop'];
 /** Homes (and farmsteads) at the near level. */
-// 60 more for the icicles along the eaves (two triangles each, at most six an eave, drawn with
-// no length outside a hard frost): the stone shop stood 24 under the old 4,000.
-const HOME_HIGH = 4060;
+// Near, a home carries its character: a roof laid by hand in curved courses, a gable on brackets or a
+// turret, its planted wall. The average home is about 3,000; the grandest merchant's about 4,900.
+const HOME_HIGH = 5300;
 /** A farmstead is a house and a barn on one lot. */
 const FARM_LOW = 220;
 /** Everything else, landmarks included. */

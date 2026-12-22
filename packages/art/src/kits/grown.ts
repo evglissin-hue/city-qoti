@@ -79,6 +79,7 @@ import {
   wallSurface,
   WALL_JITTER,
 } from './parts';
+import { doorRose, shrub, wallGarden } from './blooms';
 import {
   characterOf,
   finials,
@@ -287,6 +288,41 @@ function sideGarden(
   }
 }
 
+function seedOf(opts: KitBuildOptions | undefined): number {
+  return opts?.seed ?? 1;
+}
+
+/**
+ * Shrubs at a home's feet, along its free side walls and at its back corners, so it grows out of its
+ * plot instead of standing on it. `busy` names the sides something else is built against.
+ */
+function cornerShrubs(
+  s: ShapeBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  lotW: number,
+  seed: number,
+  row: Row,
+  busy: string,
+): void {
+  const roll = seeded(seed * 2657 + 13);
+  for (const right of [false, true]) {
+    const wide = 0.075 + 0.035 * roll();
+    const pick = roll();
+    const at = roll();
+    if ((right ? row.r : row.l) || busy.includes(right ? 'r' : 'l')) continue;
+    const gap = right ? lotW - x1 : x0;
+    if (gap < 0.16) continue;
+    // (Clear of the lot's edge, leaves and all.)
+    const r = Math.min(wide, (gap - 0.075) / 2);
+    const x = right ? x1 + 0.02 + r : x0 - 0.02 - r;
+    if (pick < 0.75) shrub(s, x, z0 + 0.16 + 0.2 * at, r, 0.2 + 0.1 * pick, seed + (right ? 3 : 1));
+    if (pick > 0.4) shrub(s, x, z1 - 0.12 - 0.14 * at, r * 0.9, 0.15 + 0.08 * pick, seed + (right ? 7 : 5));
+  }
+}
+
 // --- Cottage ------------------------------------------------------------------------------------
 
 /** A cottage grown in a district: the district's walls and roof, its details, a garden on the lot. */
@@ -381,6 +417,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     if (!row.r) sideGround(true);
     if (!row.l) sideGround(false);
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
+    if (C.rose && !L.porch) doorRose(s, doorU, z1 + clad, 0.14, 0.68, seedOf(opts), doorU < (x0 + x1) / 2);
     // (A gable over the door is porch enough.)
     if (L.porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
       porchPart(
@@ -456,7 +493,24 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     }
     // Doorstep life and the garden.
     flowerPot(s, doorU + 0.26, 0, z1 + 0.1, rnd);
-    if (L.bench) bench(s, doorU - 0.42 > x0 + 0.1 ? doorU - 0.45 : doorU + 0.45, z1 + 0.13, true, rnd);
+    const benchU = doorU - 0.42 > x0 + 0.1 ? doorU - 0.45 : doorU + 0.45;
+    if (C.garden)
+      wallGarden(s, x0, x1, z1 + clad, d >= 3 ? 0.17 : 0.13, doorU, seedOf(opts), [
+        [doorU + 0.2, doorU + 0.32],
+        ...(L.bench ? ([[benchU - 0.23, benchU + 0.23]] as const) : []),
+      ]);
+    cornerShrubs(
+      s,
+      x0,
+      z0,
+      x1,
+      z1,
+      w,
+      seedOf(opts),
+      row,
+      stackOut ? (stackRight ? 'r' : 'l') : lean ? 'lr' : '',
+    );
+    if (L.bench) bench(s, benchU, z1 + 0.13, true, rnd);
     else barrel(s, x1 + 0.08 < w - 0.05 ? x1 + 0.08 : x1 - 0.12, 0, z1 + 0.12, rnd, 0.9);
     steppingStones(s, doorU, z1 + 0.16, d - 0.1, rnd);
     frontGarden(s, L, w, d, z1, doorU, x0, x1, rnd);
@@ -853,7 +907,14 @@ function townhouseOf(
     wallColor: grand ? vary(palette2.stones[1]!, rnd, 0.4) : L.wallColor,
     trim: L.trim,
     ...(floors >= 2
-      ? { upper: { at: 0.72 + rise, wall: L.upper, color: L.upperColor, jetty: timberUpper ? 0.08 : 0.025 } }
+      ? {
+          upper: {
+            at: 0.72 + rise,
+            wall: L.upper,
+            color: L.upperColor,
+            jetty: timberUpper && !turreted ? 0.08 : 0.025,
+          },
+        }
       : {}),
     roof: {
       shape: L.roofShape === 'hip' && gableFront ? 'halfHip' : L.roofShape,
@@ -900,7 +961,14 @@ function townhouseOf(
     const rightRoom = fx1 - doorU;
     const bayU = leftRoom > rightRoom ? (fx0 + doorU - 0.18) / 2 : (doorU + 0.18 + fx1) / 2;
     const bayW = Math.min(0.62, Math.max(leftRoom, rightRoom) - 0.34);
-    if (bayW > 0.36 && look() < 0.75) {
+    const bayed = bayW > 0.36 && look() < 0.75;
+    if (C.garden && z1 + 0.2 < d)
+      wallGarden(s, fx0, fx1, z1 + clad, Math.min(0.13, d - z1 - 0.1), doorU, seedOf(opts), [
+        [doorU - 0.3, doorU + 0.3],
+        ...(bayed ? ([[bayU - bayW / 2 - 0.08, bayU + bayW / 2 + 0.08]] as const) : []),
+      ]);
+    cornerShrubs(s, x0, z0, x1, z1 - (turreted ? 0.4 : 0), w, seedOf(opts), row, '');
+    if (bayed) {
       bayWindow(
         s,
         front,
@@ -1068,13 +1136,13 @@ function townhouseOf(
       );
       const z = Math.min(z1 - 0.1, d - TR - TURRET_BRIM - 0.02);
       const masonry = L.wall === 'stone' || L.wall === 'brick';
-      const y1 = sh.top + 0.3;
+      const y1 = sh.top + 0.42;
       turret(s, {
         x,
         z,
         r: TR,
         y1,
-        peak: y1 + 0.86,
+        peak: y1 + 0.84,
         wall: masonry ? L.wall : 'plaster',
         wallColor: masonry ? L.wallColor : L.upperColor,
         stone: L.style.stone,
@@ -1088,8 +1156,8 @@ function townhouseOf(
         windows: [
           { y: 0.62, dir: turretRight ? 'x+' : 'x-' },
           { y: 0.98 + rise, dir: 'z+' },
-          { y: y1 - 0.24, dir: turretRight ? 'x+' : 'x-' },
-          { y: y1 - 0.24, dir: 'z+' },
+          { y: y1 - 0.23, dir: turretRight ? 'x+' : 'x-' },
+          { y: y1 - 0.23, dir: 'z+' },
         ],
         rnd,
         lights: anchors.lights!,
@@ -1491,7 +1559,6 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     for (const right of [true, false]) {
       if (right ? row.r : row.l) continue;
       const street = right ? row.streetR : row.streetL;
-      if (lv === 1 && !street) continue;
       for (let i = 1; i < floors; i++)
         upper(
           i,

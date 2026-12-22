@@ -3,8 +3,8 @@
 // renderer picks spots from the map with a seeded hash. Centered on the origin, base at y = 0,
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
-import { softCrownInto } from '../crown';
-import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { leafRamp, softCrownInto } from '../crown';
+import { hash4, mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
@@ -33,11 +33,26 @@ const STEM = 0xf1e6cf;
 const PEBBLE_WARM = 0xb9a686;
 const PEBBLE_COOL = 0x9d9b90;
 
+/**
+ * The shrubs that flower out in the open (`params.bloom`), a mass of blossom over the leaves: gorse,
+ * hawthorn and wild rose.
+ */
+export const SHRUB_BLOOMS: readonly number[] = [0xf2ce4a, 0xf8f1e2, 0xeb9db4];
+
+/** A blossom's color at a light level: a little violet in the shade, near white in the sun. */
+function petalRamp(base: number, m: number): number {
+  return m < 0.5
+    ? mixHex(mixHex(base, 0x9a86bc, 0.38), base, m * 2)
+    : mixHex(base, 0xffffff, (m - 0.5) * 0.7);
+}
+
 export const bush: Kit = {
   id: 'bush',
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 3);
+    const bloom = opts?.params?.bloom;
+    const blossom = typeof bloom === 'number' ? SHRUB_BLOOMS[Math.floor(bloom) % SHRUB_BLOOMS.length]! : null;
     const leaf = vary(mixHex(LEAF_DARK, palette.oakLeaf, 0.5), rnd, 1.5);
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
@@ -56,11 +71,27 @@ export const bush: Kit = {
         { c: [0.15, 0.12 * k, 0.06] as V3, r: [0.14 * k, 0.1 * k, 0.14 * k] as V3 },
         { c: [-0.14, 0.12 * k, -0.05] as V3, r: [0.13 * k, 0.1 * k, 0.13 * k] as V3 },
       ];
+      const colors = clumps.map(() => vary(leaf, crnd, 0.8));
+      const petal = clumps.map(() => false);
+      if (blossom !== null && thin > 0.6) {
+        // In flower: clumps of blossom ride over the leaves, the middle one on top.
+        clumps.unshift(
+          { c: [0.03, 0.235 * k, 0.02] as V3, r: [0.16 * k, 0.1 * k, 0.15 * k] as V3 },
+          { c: [0.17, 0.16 * k, 0.08] as V3, r: [0.11 * k, 0.08 * k, 0.11 * k] as V3 },
+        );
+        colors.unshift(blossom, vary(blossom, crnd, 1));
+        petal.unshift(true, true);
+        if (!far) {
+          clumps.push({ c: [-0.15, 0.175 * k, 0.02] as V3, r: [0.1 * k, 0.07 * k, 0.11 * k] as V3 });
+          colors.push(vary(blossom, crnd, 1));
+          petal.push(true);
+        }
+      }
       t.s.surface(SURFACE.leaf);
       t.leafCrown(
         {
-          clumps: far ? clumps.slice(0, 2) : clumps,
-          colors: clumps.map(() => vary(leaf, crnd, 0.8)),
+          clumps: far ? clumps.slice(0, blossom !== null ? 3 : 2) : clumps,
+          colors,
           heart: [0, 0.12, 0],
           radii: [0.26, 0.2, 0.24],
           seed: (opts?.seed ?? 3) * 3 + 5,
@@ -68,13 +99,15 @@ export const bush: Kit = {
           sizeK: far ? 0.7 : 0.5,
           wrap: 1.3,
           lean: 0.5,
+          // Petals keep their color in the shade, where a leaf goes deep and cool.
+          ramp: (i, m) => (petal[i] ? petalRamp(colors[i]!, m) : leafRamp(colors[i]!, m)),
         },
         [0, 0, 0],
         1,
         0.84,
         far ? -1 : 0,
       );
-      if (flowering && thin > 0.6 && !far) {
+      if (flowering && blossom === null && thin > 0.6 && !far) {
         t.s.surface(0);
         for (let i = 0; i < 5; i++) {
           const a = crnd() * Math.PI * 2;
@@ -442,6 +475,89 @@ export const rock: Kit = {
       mixHex(stone, MOSS, 0.55),
     );
     if (detail && rnd() < 0.6) s.blob(0.15, 0.045, 0.06, 0.05, 0.035, 0.045, vary(stone, rnd), 0, rnd, 0.2);
+    return s.build();
+  },
+};
+
+/**
+ * A great stone left standing in a field, split and weathered, moss on its shoulders and grass at its
+ * foot (`params.form`, else by seed): a hump (0), a pair leaning together (1), or one set on end long
+ * before the village came (2).
+ */
+export const boulder: Kit = {
+  id: 'boulder',
+  kind: 'nature',
+  build: (opts) => {
+    const seed = opts?.seed ?? 8;
+    const rnd = seeded(seed * 17 + 3);
+    const s = new ShapeBuilder();
+    const low = opts?.lod === 'low';
+    const form = opts?.params?.form;
+    const kind = typeof form === 'number' ? Math.floor(form) % 3 : Math.floor(rnd() * 3);
+    const base = mixHex(mixHex(palette.rock, palette.stone, rnd()), 0x9c9288, 0.45);
+    // One stone: a rough prism, wider at the foot, its top cut at a slant, seven sides by eye.
+    const stone = (
+      cx: number,
+      cz: number,
+      r: number,
+      h: number,
+      lean: number,
+      turn: number,
+      top: number,
+    ): void => {
+      const n = low ? 5 : 7;
+      const hex = vary(base, rnd, 1.6);
+      const rings = low ? [0, 1] : [0, 0.45, 1];
+      const at = (k: number, t: number): V3 => {
+        const a = turn + (k / n) * Math.PI * 2;
+        const rough = 0.84 + 0.32 * hash4(k % n, Math.round(t * 10), seed, cx * 10);
+        const rr = r * (1 - (1 - top) * t * t) * rough;
+        const slant = t === 1 ? Math.cos(a - turn) * h * 0.16 : 0;
+        return [cx + Math.cos(a) * rr * 1.15 + lean * h * t, h * t + slant, cz + Math.sin(a) * rr * 0.92];
+      };
+      for (let i = 0; i + 1 < rings.length; i++)
+        for (let k = 0; k < n; k++) {
+          const mid = turn + ((k + 0.5) / n) * Math.PI * 2;
+          const shade = mixHex(hex, i === 0 ? 0x6d6a6e : 0xd9cfba, i === 0 ? 0.22 : 0.1 + 0.14 * rnd());
+          const out: V3 = [Math.cos(mid), 0.25, Math.sin(mid)];
+          s.quad(
+            at(k, rings[i]!),
+            at(k + 1, rings[i]!),
+            at(k + 1, rings[i + 1]!),
+            at(k, rings[i + 1]!),
+            shade,
+            out,
+          );
+        }
+      // Its top, mossed over from one side.
+      const crown: V3 = [cx + lean * h, h * 1.05, cz];
+      for (let k = 0; k < n; k++)
+        s.tri(
+          at(k, 1),
+          at(k + 1, 1),
+          crown,
+          mixHex(hex, k * 2 < n + 1 ? MOSS : 0xe2d8c4, k * 2 < n + 1 ? 0.72 : 0.22),
+          [0, 1, 0],
+        );
+    };
+    if (kind === 0) {
+      stone(0, 0, 0.3, 0.3, 0.05, rnd() * 6, 0.62);
+      if (!low) stone(0.33, 0.12, 0.12, 0.12, 0, rnd() * 6, 0.6);
+    } else if (kind === 1) {
+      stone(-0.13, 0, 0.23, 0.42, 0.2, rnd() * 6, 0.55);
+      stone(0.2, 0.06, 0.2, 0.28, -0.18, rnd() * 6, 0.6);
+    } else {
+      stone(0, 0, 0.17, 0.62, 0.08, rnd() * 6, 0.6);
+      if (!low) stone(0.24, -0.1, 0.12, 0.1, 0, rnd() * 6, 0.7);
+    }
+    s.surface(SURFACE.grass);
+    if (!low)
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + rnd() * 0.6;
+        const r = 0.26 + 0.1 * rnd();
+        s.blade(Math.cos(a) * r, Math.sin(a) * r, 0.1 + 0.08 * rnd(), 0.035, 0.05, a, GRASS_FOOT, GRASS_TIP);
+      }
+    s.surface(SURFACE.plain);
     return s.build();
   },
 };
