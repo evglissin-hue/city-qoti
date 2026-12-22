@@ -1,8 +1,8 @@
 // Placeholder decor: small colored primitives. Centered on the origin; linear pieces run along +x
 // and span one tile (-0.5 to 0.5).
 import { flowerDrifts, flowerSpire, POSIES, posyOf } from './blooms';
-import { softCrownInto, type ClumpSpec } from '../crown';
-import { brushDabs, dabTint, type DabBlob } from '../dabs';
+import { farClumpInto, softCrownInto, type CardCrown, type ClumpSpec } from '../crown';
+import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
@@ -102,20 +102,30 @@ export function fruitTree(
         cards: true,
       });
     },
-    () =>
-      void s.blob(
-        0.01,
-        0.7,
-        -0.005,
-        0.4,
-        0.32,
-        0.4,
-        bare ? palette.bark : leaf,
-        1,
-        undefined,
-        0,
-        dabTint(leaf, 0.6, 0.35),
-      ),
+    () => {
+      if (bare) {
+        for (const l of lobes.slice(1))
+          limb(s, [0, 0.42, 0], [l.c[0] * 1.05, l.c[1] + 0.08, l.c[2] * 1.05], 0.03, 0.01, palette.bark, 3);
+        return;
+      }
+      // The near crown's own lobes, each a gem in the crown's light (crown.ts), so a tree keeps its
+      // shape and its three values from across the valley. (One round puff was a ball on a stick.)
+      // Full whatever the season thins the near one to: the layer keeps one far level a look.
+      const crown: CardCrown = {
+        clumps: lobes,
+        colors: lobes.map(() => base),
+        heart: [0, 0.7, 0],
+        radii: [0.34, 0.3, 0.34],
+        seed,
+        perClump: 0,
+        sizeK: 0,
+        ramp: (_i, m) => {
+          const u = Math.min(1, Math.max(0, m * 1.35 - 0.22));
+          return u < 0.5 ? mixHex(deep, base, u * 2) : mixHex(base, top, u * 2 - 1);
+        },
+      };
+      lobes.forEach((_, i) => farClumpInto(s, crown, i, 1.16, seed + i * 1.3, true));
+    },
   );
   // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
   // The cards carry the blossom now, so a tree in blossom has no beads at all (close up they

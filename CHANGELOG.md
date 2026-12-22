@@ -14,6 +14,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - Trees are full from any distance, pines stand in tiers, and thickets of gorse, hawthorn and wild rose flower in the open country among great stones (V7).
 - Flowers are planted in drifts: beds, window boxes, front walls, arches and trellises, with hollyhocks at the back (V7).
 - The fountain, the gazebo, the duck pond, the wishing well, the clipped trees, the arbor seat and the reed bed are remade, and a town's banks are pitched with river stones (V7).
+- Folk wear brighter cloth and stand off the ground they walk on: people, beasts, birds and carts have an ink edge of their own, so a street reads as people from across the square (V7).
 - The interface is enamel signs with painted pictograms, and books of paper in cloth covers, each book its own color (V7).
 - The title is a painted name over the living valley, with a fingerpost for a menu and a gate that opens on the valley you pick (V7).
 - Near homes build in a third less time than they would have: the kits' color sums run on plain numbers (V7).

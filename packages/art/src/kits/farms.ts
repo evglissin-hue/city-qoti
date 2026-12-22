@@ -566,15 +566,12 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
   {
     const [a, b] = lot.xr(0.16, 2.38);
     const [z0, z1] = [zs[0]! - 0.12, zs[nRows - 1]! + 0.12];
-    earthPatch(
-      lot,
-      (a + b) / 2,
-      (z0 + z1) / 2,
-      (Math.abs(b - a) / 2) * 1.2,
-      ((z1 - z0) / 2) * 1.2,
-      season === 3 ? 0xa8957c : 0xb08d62,
-      { points: 11 },
-    );
+    const [rx, rz] = [Math.abs(b - a) / 2, (z1 - z0) / 2];
+    // The heart of the plot, never a floor under the lot: its edges are the meadow's.
+    const k = Math.min(1, Math.sqrt(2.5 / (Math.PI * rx * rz)));
+    earthPatch(lot, (a + b) / 2, (z0 + z1) / 2, rx * k, rz * k, season === 3 ? 0xa8957c : 0xb08d62, {
+      points: 11,
+    });
   }
   const rowsNear = (): void => {
     for (let r = 0; r < nRows; r++) {

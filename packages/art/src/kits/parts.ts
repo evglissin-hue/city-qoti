@@ -257,7 +257,7 @@ function wallsBody(s: ShapeBuilder, spec: WallSpec): void {
  * posts and wall plate, brick and stone their coping band.
  */
 function farTrim(s: ShapeBuilder, w: WallSpec): void {
-  const { x0, z0, x1, z1, y1 } = w;
+  const { x0, z0, x1, z1, y0, y1 } = w;
   const m = w.material;
   if (m === 'log' || m === 'weatherboard') return;
   const o = claddingDepth(m) * 0.6 + 0.004;
@@ -275,11 +275,19 @@ function farTrim(s: ShapeBuilder, w: WallSpec): void {
     for (const { f, u0, u1 } of faces) strip(f, u0, y1 - 0.045, u1, y1, mixHex(w.color, 0xffffff, 0.35));
     return;
   }
-  // Posts are a pixel wide from where the far level shows; the plates and floor beams still read.
   s.surface(SURFACE.timber);
   for (const { f, u0, u1 } of faces) {
     if (!w.capped) strip(f, u0, y1 - 0.055, u1, y1, w.trim);
     if (m === 'timber') for (const y of w.beams ?? []) strip(f, u0, y - 0.03, u1, y + 0.03, w.trim);
+    // The corner posts, half on each face (none against a neighbor's wall).
+    for (const [u, into] of [
+      [u0, 1],
+      [u1, -1],
+    ] as const) {
+      const [x, , z] = facePoint(f, u, 0, 0);
+      if (!partyCorner(w, x, z))
+        strip(f, Math.min(u, u + into * 0.055), y0, Math.max(u, u + into * 0.055), y1, w.trim);
+    }
   }
 }
 
@@ -643,22 +651,31 @@ export function windowPart(
     () => windowNear(s, f, u, y, w, h, style, rnd, o),
     () => {
       if (style.lean) {
+        faceQuad(
+          s,
+          f,
+          u - w / 2 - fw,
+          y - h / 2 - fw,
+          u + w / 2 + fw,
+          y + h / 2 + fw,
+          o + 0.018,
+          style.frame,
+        );
         s.glow(1).surface(SURFACE.glass);
         faceQuad(s, f, u - w / 2, y - h / 2, u + w / 2, y + h / 2, o + 0.026, palette.windowDay);
         s.glow(0).surface(SURFACE.plain);
         return;
       }
       // Layered quads, far enough apart not to fight in depth: the shutters as one board behind the
-      // glass (or the frame, for a window without them), the glass; the flower box in front.
+      // frame, the frame, the glass; the flower box in front.
       if (style.shutter !== null) {
         s.surface(SURFACE.timber);
         const sw = w * 0.42 + fw;
         faceQuad(s, f, u - w / 2 - sw, y - h / 2, u + w / 2 + sw, y + h / 2, o + 0.01, style.shutter);
       }
-      // A frame a pixel wide is lost beside shutters at this distance: only bare windows keep it.
+      // The pale frame is what makes a window of a dark square, however small it is drawn.
       s.surface(SURFACE.plain);
-      if (style.shutter === null)
-        faceQuad(s, f, u - w / 2 - fw, y - h / 2 - fw, u + w / 2 + fw, y + h / 2 + fw, o + 0.02, style.frame);
+      faceQuad(s, f, u - w / 2 - fw, y - h / 2 - fw, u + w / 2 + fw, y + h / 2 + fw, o + 0.018, style.frame);
       // The glass sits exactly where the near level's does: the night glow picks lit windows by
       // where their panes are, so the same windows stay lit across a swap.
       s.glow(1).surface(SURFACE.glass);
@@ -1156,7 +1173,15 @@ export function chimneyPart(
         s.cylinder(px, z, 0.05 * k, 0.05 * k, y1 + 0.14 - dip, y1 + 0.155 - dip, palette.roofTerracotta, 6);
       }
     },
-    () => s.box(x - r, y0, z - rz, x + r, y1 + 0.06, z + rz, hex),
+    () => {
+      // The stack, its pale cap and a dab of terracotta for the pots.
+      s.box(x - r, y0, z - rz, x + r, y1, z + rz, hex, 'tb');
+      s.surface(SURFACE.stone);
+      s.box(x - r - 0.03, y1, z - rz - 0.03, x + r + 0.03, y1 + 0.06, z + rz + 0.03, palette.stone, 'b');
+      s.surface(SURFACE.plain);
+      const px = pots > 1 ? r * 0.6 : 0.042;
+      s.box(x - px, y1 + 0.06, z - 0.042, x + px, y1 + 0.14, z + 0.042, palette.roofTerracotta, 'b');
+    },
   );
   s.surface(SURFACE.plain);
   return [x, y1 + 0.15, z];
@@ -1173,8 +1198,8 @@ export function foundationPart(
   skip = '',
 ): void {
   s.surface(SURFACE.stone).jitter(WALL_JITTER);
-  if (skip || s.low)
-    s.essential(() => s.box(x0, 0, z0, x1, h, z1, palette.foundation, skip + (s.low ? 't' : '')));
+  // (Its top shows all round the walls, a ledge: left out far off, it was a slit of grass.)
+  if (skip || s.low) s.essential(() => s.box(x0, 0, z0, x1, h, z1, palette.foundation, skip));
   else s.rbox(x0, 0, z0, x1, h, z1, palette.foundation, 0.035);
   s.jitter(0).surface(SURFACE.plain);
 }

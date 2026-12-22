@@ -186,7 +186,8 @@ describe('V2B grown homes with ivy and a hedge', () => {
     const names = Object.keys(near.attributes).sort();
     expect(Object.keys(far.attributes).sort()).toEqual(names);
     expect(near.getAttribute('position').count).toBeGreaterThan(far.getAttribute('position').count);
-    // The far level, as recorded before V2B: its size and a checksum of its positions.
+    // The far level as recorded: its size and a checksum of its positions (new with its verge boards,
+    // posts and window frames).
     const pos = far.getAttribute('position').array;
     let sum = 0;
     for (let i = 0; i < pos.length; i++) sum += pos[i]! * ((i % 7) + 1);
@@ -228,4 +229,4 @@ describe('the reed bed', () => {
   });
 });
 
-const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 261, sum: 3604.708 };
+const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 351, sum: 4826.657 };

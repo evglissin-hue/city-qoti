@@ -195,30 +195,29 @@ function slope(s: ShapeBuilder, lay: Lay, bl: V3, br: V3, tr: V3, tl: V3, out: V
   if (s.low) {
     // The far level is the plane itself (half a lip up, the courses' average) and the eave's
     // thickness; the courses run silently so the random draws match the near level. The curve is a
-    // pixel from there: only the eave's height and the ridge's own are kept.
+    // pixel from there: only the eave's height and the ridge's own are kept. Every plane goes straight
+    // up by the same, so two of them still meet along a hip (each lifted along its own normal, they
+    // parted, and a line of grass ran down every hip in the valley).
     s.nearOnly(() => slopeNear(s, lay, bl, br, tr, tl, n, color));
     s.essential(() => {
       const lip = LIP[m] * 0.5;
       const [wl, wr] = [warp(bl), warp(br)];
+      const raised = (v: V3): V3 => [v[0], v[1] + lip, v[2]];
       s.surface(roofSurface).jitter(0.025);
-      s.quad(add(wl, n, lip), add(wr, n, lip), add(tr, n, lip), add(tl, n, lip), color, n);
+      s.quad(raised(wl), raised(wr), raised(tr), raised(tl), color, n);
       s.jitter(0);
       // Only a slope that starts at the eaves shows its thickness (not a half-hip's or gambrel's
-      // upper slope, which starts at the break).
-      if (Math.abs(bl[1] - spec.y0) > 1e-3) {
+      // upper slope, which starts at the break), and the little hip over a half-hip's gable.
+      const littleHip = spec.shape === 'halfHip' && same(tl, tr);
+      if (Math.abs(bl[1] - spec.y0) > 1e-3 && !littleHip) {
         s.surface(SURFACE.plain);
         return;
       }
       const eaveOut: V3 = [bl[0] - tl[0], 0, bl[2] - tl[2]];
       s.surface(m === 'thatch' ? roofSurface : SURFACE.timber);
-      s.quad(
-        add(wl, n, -THICK[m]),
-        add(wr, n, -THICK[m]),
-        add(wr, n, lip),
-        add(wl, n, lip),
-        m === 'thatch' ? color : spec.trim,
-        eaveOut,
-      );
+      // (The little hip's edge hangs straight down, to under the top of the gable behind it.)
+      const under = (v: V3): V3 => (littleHip ? [v[0], v[1] - THICK[m] - 0.08, v[2]] : add(v, n, -THICK[m]));
+      s.quad(under(wl), under(wr), raised(wr), raised(wl), m === 'thatch' ? color : spec.trim, eaveOut);
       s.surface(SURFACE.plain);
     });
     return;
@@ -657,16 +656,14 @@ function roofBody(s: ShapeBuilder, asked: RoofSpec): void {
  * The verge along a slope's gable edge a to b (eave end to top end), facing `out`: the slab's
  * own round edge for thatch, a barge board for tile, slate and shingle. It is cut square to the
  * slope (not vertical), so it reads as the roof's edge, on both slopes of a gable alike, and follows
- * the eaves' curve. Near level only.
+ * the eaves' curve. Far off it is one straight board: without it the gap under the slab's edge showed
+ * the grass behind the house, a green line up every gable.
  */
 function board(s: ShapeBuilder, lay: Lay, a: V3, b: V3, out: V3): void {
   const { spec, warp } = lay;
   const thatch = spec.material === 'thatch';
   // The draw comes before the level check, so the far level keeps the same random stream.
   const hex = thatch ? vary(spec.color, spec.rnd, 1.4) : spec.trim;
-  // The far level draws no verge: an edge a tenth of a tile deep is under a pixel from there, and
-  // its eight triangles a gable took three kits past their far budgets.
-  if (s.low) return;
   const e: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   const u: V3 = [out[0], 0, out[2]];
   let n: V3 = [e[1] * u[2] - e[2] * u[1], e[2] * u[0] - e[0] * u[2], e[0] * u[1] - e[1] * u[0]];
@@ -677,6 +674,13 @@ function board(s: ShapeBuilder, lay: Lay, a: V3, b: V3, out: V3): void {
   const t = THICK[spec.material] + (thatch ? 0.02 : 0.03);
   const lip = spec.plain ? 0.01 : LIP[spec.material] + (thatch ? 0 : 0.01);
   const o: V3 = [u[0] * 0.012, 0, u[2] * 0.012];
+  if (s.low) {
+    const [p, q] = [warp(a), warp(b)];
+    s.surface(thatch ? SURFACE.thatch : SURFACE.timber);
+    s.quad(add(p, n, lip), add(q, n, lip), add(add(q, n, -t), o, 1), add(add(p, n, -t), o, 1), hex, out);
+    s.surface(SURFACE.plain);
+    return;
+  }
   // The curve is all in the lowest part of the slope: the board bends there and runs straight above.
   const cuts = lay.bent && a[1] <= spec.y0 + 1e-3 ? [0, 0.12, 0.26, 0.46, 1] : [0, 1];
   s.surface(thatch ? SURFACE.thatch : SURFACE.timber);
@@ -731,9 +735,12 @@ function ridge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, r = 0.05, fall = 0): voi
     : spec.material === 'shingle'
       ? spec.trim
       : vary(spec.color, spec.rnd, 1.6);
-  // Ridge and hip caps are near-only (drawn after their random draw, so the far level matches).
-  if (s.low) return;
   const len = dist(a, b);
+  // Far off a roof's own ridge is a fold of its tiles or straw over the top, and hips have none.
+  if (s.low) {
+    if (fall > 0 && len > 1e-4) foldedRidge(s, lay, a, b, thatch ? 0.13 : 0.075, fall, hex);
+    return;
+  }
   if (len < 1e-4) return;
   s.surface(ROOF_SURFACE[spec.material]);
   if (thatch && fall > 0 && lay.bent) {
@@ -786,6 +793,22 @@ function ridge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, r = 0.05, fall = 0): voi
   ] as const) {
     for (let i = 1; i < prof.length - 1; i++)
       s.tri(pt(base, 0, 1), pt(base, i, 1), pt(base, i + 1, 1), hex, [f[0] * dir, 0, f[2] * dir]);
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** A ridge from afar: a strip down each slope from the top, `w` across, a little proud of the roof. */
+function foldedRidge(s: ShapeBuilder, lay: Lay, a: V3, b: V3, w: number, fall: number, hex: number): void {
+  const { warp, spec } = lay;
+  const f = unit([b[0] - a[0], 0, b[2] - a[2]]);
+  const [p, q] = [warp(a), warp(b)];
+  const lift = LIP[spec.material] + 0.03;
+  s.surface(ROOF_SURFACE[spec.material]);
+  for (const k of [-1, 1]) {
+    const side: V3 = [f[2] * k, 0, -f[0] * k];
+    const down = (v: V3): V3 => [v[0] + side[0] * w, v[1] - w * fall + lift, v[2] + side[2] * w];
+    const crown = (v: V3): V3 => [v[0], v[1] + lift, v[2]];
+    s.quad(crown(p), crown(q), down(q), down(p), hex, [side[0], 1, side[2]]);
   }
   s.surface(SURFACE.plain);
 }

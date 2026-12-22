@@ -16,11 +16,12 @@ const LEVELS = [1, 2, 3] as const;
 /**
  * Triangles near, by level, and far. A farm is a farmhouse and its working buildings on one lot, and near
  * each is the real thing (a barn with its hood and vents, a byre with a loft gable, ricks on staddles,
- * standing corn, a glasshouse), under laid roofs: about a third more than the plain boxes took. Far, 50
- * more: the vents, the ricks and the gables are what tells one farm from another across the valley.
+ * standing corn, a glasshouse), under laid roofs: about a third more than the plain boxes took. Far, 100
+ * more: the vents, the ricks and the gables are what tells one farm from another across the valley, and
+ * every far building keeps its edges (levels.test.ts).
  */
 const NEAR = [3900, 5300, 5300] as const;
-const FAR = 300;
+const FAR = 380;
 const STYLES = ['brick', 'stone', 'timber', 'plaster'];
 
 function opts(look: string, make: string, level: number, extra: Record<string, unknown> = {}, lod?: 'low') {

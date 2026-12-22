@@ -641,8 +641,17 @@ export function clumpCoreInto(
  * A clump from afar into `s`: a squashed five-sided gem (10 triangles) with a lit crest, its leaves'
  * own color round the middle and its shade underneath, smooth-shaded with the crown's light. A crown
  * of these keeps its pads, its creases and its outline at a distance where a leaf is under a pixel.
+ * `round` gives it a shoulder (20 triangles), for a small crown of a few big clumps, which without it
+ * would come to a point for each.
  */
-export function farClumpInto(s: ShapeBuilder, c: CardCrown, i: number, k: number, turn: number): void {
+export function farClumpInto(
+  s: ShapeBuilder,
+  c: CardCrown,
+  i: number,
+  k: number,
+  turn: number,
+  round = false,
+): void {
   const cl = c.clumps[i]!;
   const lean = c.lean ?? 0.3;
   const at = (dx: number, dy: number, dz: number): { p: V3; n: V3; hex: number } => {
@@ -663,14 +672,21 @@ export function farClumpInto(s: ShapeBuilder, c: CardCrown, i: number, k: number
   };
   const crest = at(0, 0.94, 0);
   const belly = at(0, -0.8, 0);
-  const ring = Array.from({ length: 5 }, (_, j) => {
-    const a = turn + (j / 5) * Math.PI * 2;
-    return at(Math.cos(a), -0.12, Math.sin(a));
-  });
+  const ringAt = (y: number, r: number, off: number): ReturnType<typeof at>[] =>
+    Array.from({ length: 5 }, (_, j) => {
+      const a = turn + ((j + off) / 5) * Math.PI * 2;
+      return at(Math.cos(a) * r, y, Math.sin(a) * r);
+    });
+  const ring = ringAt(-0.12, 1, 0);
+  const shoulder = round ? ringAt(0.55, 0.74, 0.5) : ring;
   ring.forEach((a, j) => {
     const b = ring[(j + 1) % 5]!;
-    s.triNv(a.p, b.p, crest.p, a.n, b.n, crest.n, a.hex, b.hex, crest.hex);
     s.triNv(b.p, a.p, belly.p, b.n, a.n, belly.n, b.hex, a.hex, belly.hex);
+    const [u, v] = [shoulder[j]!, shoulder[(j + 1) % 5]!];
+    s.triNv(u.p, v.p, crest.p, u.n, v.n, crest.n, u.hex, v.hex, crest.hex);
+    if (!round) return;
+    s.triNv(a.p, b.p, u.p, a.n, b.n, u.n, a.hex, b.hex, u.hex);
+    s.triNv(b.p, v.p, u.p, b.n, v.n, u.n, b.hex, v.hex, u.hex);
   });
 }
 

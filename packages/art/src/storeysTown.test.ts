@@ -125,7 +125,7 @@ describe('row kit storeys (V3B)', () => {
       const far = (st: number): number => tris(build(id, opts(id, 'brick', { storeys: st }, 3, 'low')));
       // From the third floor up the far level adds nothing but wall height.
       expect(far(4), id).toBe(far(3));
-      expect(far(4), id).toBeLessThanOrEqual(200);
+      expect(far(4), id).toBeLessThanOrEqual(290);
     }
   });
 
@@ -279,7 +279,7 @@ describe('triangle budget (V3B)', () => {
       const far = tris(build('shop', opts('shop', 'brick', p, 3, 'low')));
       rows.push(`shop corner ${corner} near ${near} far ${far}`);
       expect(near).toBeLessThanOrEqual(5300);
-      expect(far).toBeLessThanOrEqual(200);
+      expect(far).toBeLessThanOrEqual(290);
     }
     console.info(rows.join('\n'));
   });

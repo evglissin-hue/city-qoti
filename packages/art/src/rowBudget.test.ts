@@ -52,12 +52,13 @@ function rowTriangles(joined: boolean, storeys: boolean, lod: 'high' | 'low', st
 }
 
 describe('a row of 24 joined homes (V3B budget)', () => {
-  // (Near: 80,000, up from 70,000, for roofs laid by hand and planted walls.)
-  it('stays within about 3,000 triangles far and 80,000 near', { timeout: 60000 }, () => {
+  // (Near: 80,000, up from 70,000, for roofs laid by hand and planted walls. Far: 3,600, up from 3,000,
+  // for the ridges, the capped stacks and a frame to every window.)
+  it('stays within about 3,600 triangles far and 80,000 near', { timeout: 60000 }, () => {
     const far = rowTriangles(true, true, 'low');
     const near = rowTriangles(true, true, 'high');
     console.info(`[rowBudget] 24 joined homes: far ${far}, near ${near}`);
-    expect(far).toBeLessThanOrEqual(3000);
+    expect(far).toBeLessThanOrEqual(3600);
     expect(near).toBeLessThanOrEqual(80000);
   });
 
@@ -65,7 +66,7 @@ describe('a row of 24 joined homes (V3B budget)', () => {
     const far = rowTriangles(true, true, 'low', true);
     const near = rowTriangles(true, true, 'high', true);
     console.info(`[rowBudget] 24 joined Steam homes: far ${far}, near ${near}`);
-    expect(far).toBeLessThanOrEqual(3000);
+    expect(far).toBeLessThanOrEqual(3600);
     expect(near).toBeLessThanOrEqual(80000);
   });
 

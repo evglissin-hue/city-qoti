@@ -289,7 +289,10 @@ export function shell(s: ShapeBuilder, asked: ShellSpec): Shell {
   gableEnds(s, roof, outer[0], outer[1], outer[2], outer[3], top, gableColor);
   s.jitter(0).surface(SURFACE.plain);
   if (topMaterial === 'timber' && roof.shape !== 'hip')
-    s.nearOnly(() => gableTimbers(s, roof, outer, top, sp.trim));
+    s.levels(
+      () => gableTimbers(s, roof, outer, top, sp.trim),
+      () => gableTimbers(s, roof, outer, top, sp.trim, true),
+    );
   // Shade on the walls under deep eaves.
   if (ov >= 0.15) s.occlude(outer[0], top - 0.12, outer[1], outer[2], top + 0.2, outer[3], 0.1, 0.25);
   s.nearOnly(() => dressings(s, sp, outer, top, roof, skip, set));
@@ -364,6 +367,7 @@ function gableTimbers(
   outer: [number, number, number, number],
   top: number,
   trim: number,
+  far = false,
 ): void {
   const along = roof.ridgeAlongX;
   const [x0, z0, x1, z1] = outer;
@@ -377,9 +381,21 @@ function gableTimbers(
     const o = ae === a0 ? -0.012 : 0.012;
     const P = (c: number, y: number): V3 => (along ? [ae + o, y, c] : [c, y, ae + o]);
     if (roof.shape === 'lean') continue;
-    beam(s, P(cm, top), P(cm, peak), 0.02, trim);
-    beam(s, P(cm, top + 0.04), P(cm - (cm - c0) * 0.5, top + (peak - top) * 0.45), 0.015, trim);
-    beam(s, P(cm, top + 0.04), P(cm + (c1 - cm) * 0.5, top + (peak - top) * 0.45), 0.015, trim);
+    // Far off each is one flat strip on an open gable's face.
+    if (far && roof.flush?.includes(along ? (o < 0 ? 'l' : 'r') : o < 0 ? 'k' : 'f')) continue;
+    const timber = (a: V3, b: V3, r: number): void => {
+      if (!far) return beam(s, a, b, r, trim);
+      const [dc, dy] = [(along ? b[2] - a[2] : b[0] - a[0]) as number, b[1] - a[1]];
+      const k = (r * 1.25) / Math.hypot(dc, dy);
+      const at = (v: V3, e: number): V3 =>
+        along ? [v[0], v[1] + dc * k * e, v[2] - dy * k * e] : [v[0] - dy * k * e, v[1] + dc * k * e, v[2]];
+      s.surface(SURFACE.timber);
+      s.quad(at(a, -1), at(b, -1), at(b, 1), at(a, 1), trim, along ? [o, 0, 0] : [0, 0, o]);
+      s.surface(SURFACE.plain);
+    };
+    timber(P(cm, top), P(cm, peak), 0.02);
+    timber(P(cm, top + 0.04), P(cm - (cm - c0) * 0.5, top + (peak - top) * 0.45), 0.015);
+    timber(P(cm, top + 0.04), P(cm + (c1 - cm) * 0.5, top + (peak - top) * 0.45), 0.015);
   }
 }
 

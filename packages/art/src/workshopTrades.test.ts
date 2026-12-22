@@ -9,11 +9,11 @@ import { WORKSHOP_LOOKS } from './kits/workshops';
 /**
  * Triangles per cell, near by level and far. Near, a workshop is what its trade is known by (a clay oven
  * with a fire in it, a hoist in the peak, a room in the roof, a great tun, a saw as long as the door is
- * wide) under a laid roof: about a third more than the plain boxes took. Far, 50 more, for the gables,
- * the vent and the cloth on its poles.
+ * wide) under a laid roof: about a third more than the plain boxes took. Far, 100 more, for the gables,
+ * the vent and the cloth on its poles, and for the edges every far building keeps (levels.test.ts).
  */
 const NEAR = [3900, 4300, 5400] as const;
-const FAR = 300;
+const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
 const SHOP_NEAR = 5300;
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];

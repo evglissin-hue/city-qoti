@@ -71,3 +71,22 @@ No sim state, no contracts, no save version: `packages/sim`, `packages/content`,
 
 - Gameplay. Ideas for it go to the owner as suggestions, not code.
 - The owner's and Kat's laptops: the GPU numbers are theirs to take (Settings, Measure this laptop).
+
+## As built (2026-12-23)
+
+One master, with the interface and the landmarks built beside it on branches of their own (`cycle/v7-interface`, `cycle/v7-landmarks`) and merged into this one. No sim state, content, message or save changed.
+
+**What the brief did not foresee**
+
+- *The pen needed no normals.* Lines read from depth alone (its second difference) turned out steadier than from depth and normals together: no plane ever draws one, however steep, and a lawn never shimmers. What walks over the still frame draws its own edge in its own material (`patchFigureEdge`), or lines would come and go on people as the camera moved and stopped.
+- *The far level had to change with the near one.* Under the pen a stand-in of three blobs and a real crown are two different drawings. Trees, homes and landmarks now build their far level out of the near one's own masses.
+- *Dawn was gray.* The new curve and the old dawn key met in a flat half hour. Dawn is now the day's strongest, lowest sun over a blue fill.
+- *The town's banks* were a course of ruled stones that the pen turned into a zigzag; they are pitched with river stones.
+- *Color sums were a third of a home's build.* `packages/art/src/colorMath.ts` does them on plain numbers, exactly as before (tested against three's own), so homes with half as many triangles again build in about 3.2 ms near, against 1.6 on `main` and 5 without it.
+
+**Found by the end to end suite and fixed**: the decor tray had grown to cover the middle of a 1280 by 800 screen, where a piece is about to go down (it keeps to the lower half on a laptop's screen now); the sun's glow dipped under its dial at the horizon.
+
+**For whoever looks next**
+
+- The laptops' own numbers (Settings, Measure this laptop, Medium on Kat's) are the ones that decide; the container has no GPU. If the still frame is dear there, the line sheet is the first thing to halve (`pen.ts`).
+- The books are dressed, not redesigned. There are nineteen of them.
