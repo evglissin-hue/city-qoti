@@ -1,17 +1,21 @@
-// A chore the hunt counts: the Watch's stipend, once on, stays on while the treasury holds
-// any coins at all; it was switched off at 50 and on again at 150, twice a winter in a thin town.
-import { PENNIES_PER_COIN } from '@qoti/sim';
+// A chore the hunt counts: the Watch's stipend is a choice made once. The sim pays none out of an empty
+// purse or in lean times, so there is nothing to turn off; switched with the purse, it was turned six and
+// seven times in a Town's seventy days.
+import { LEDGER_CATEGORIES, PENNIES_PER_COIN } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { autoplay } from '../autoplay';
 import { Planner } from '../planner';
 import { watch, WATCH_BUDGET } from './watch';
 
+const SALES = LEDGER_CATEGORIES.findIndex((c) => c.id === 'sales');
+
 describe('the watch advisor', () => {
   it(
-    'keeps the stipend on while the treasury has any coins, and off until it has 150',
+    'sets the stipend once a season pays its way with 150 coins in hand, and leaves it on',
     { timeout: 60_000 },
     () => {
-      const budgetAfter = (on: boolean, coins: number) => {
+      /** The stipend after one visit, with this many coins in the treasury and this season's balance. */
+      const budgetAfter = (on: boolean, coins: number, balance: number) => {
         const h = autoplay('hazel', 8).hamlet;
         const w = h.world;
         w.charter.rank = 'village';
@@ -22,14 +26,17 @@ describe('the watch advisor', () => {
         const site = w.buildings.find((b) => b.stage === 'built')!;
         w.buildings.push({ ...site, id: w.nextId++, def: 'watch-house' });
         const p = new Planner(h);
+        w.economy.season.money[SALES]! += Math.round((balance - p.seasonBalance()) * PENNIES_PER_COIN);
         watch.create(p).visit({ afternoon: false });
         return w.watch.budget / PENNIES_PER_COIN;
       };
-      // On at 40 coins stays on (it went off at 50 before); off at 0 or less.
-      expect(budgetAfter(true, 40)).toBe(WATCH_BUDGET);
-      expect(budgetAfter(true, -5)).toBe(0);
-      // Off stays off below 150, and comes on above it while the season pays its way.
-      expect(budgetAfter(false, 120)).toBe(0);
+      // Off, it waits for the coins and for a season in the black, then comes on.
+      expect(budgetAfter(false, 120, 10)).toBe(0);
+      expect(budgetAfter(false, 200, -10)).toBe(0);
+      expect(budgetAfter(false, 200, 10)).toBe(WATCH_BUDGET);
+      // On, it stays on whatever the purse does: a treasury in debt pays nobody anyway.
+      expect(budgetAfter(true, 40, -10)).toBe(WATCH_BUDGET);
+      expect(budgetAfter(true, -5, -10)).toBe(WATCH_BUDGET);
     },
   );
 });
