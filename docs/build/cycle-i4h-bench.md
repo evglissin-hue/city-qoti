@@ -113,9 +113,39 @@ Every lanes run passes, and no lane alone raises a Craftsfolk household on any s
 
 Every run passes, and no lane alone raises a Craftsfolk household.
 
+### The report on the whole wave
+
+The same 70 days with I4A to I4F in and the new advisors playing:
+
+```
+seed            worst@d mean crf% lean led/hea/ref treats mn/avg/mx/end gard climb         mstr     pg cl lit% all/win debt/res owed/line health
+willow          45%@15   74%  24%    0 118/473/2   2/68.9/127/89           0 6:foresters-l 20/27/27  3  1 90%/100%     18.4 2397/2600     treats-unsold:1
+  as a Town: town 66, trial -, era -, mer% -, eng/coal/smk 0/0/0, qtr/pol/rst 2/2/0, kept/mis 0/0, port s/b 0/0, guest -, tpg 1, feat 2
+willow/newcomer 61%@67   76%   0%    4 159/630/3   0/5.6/30/0              0 4:foresters-l 35/11/11  1  0 41%/47%      19.1 2858/3000     none
+hazel           55%@62   78%   8%    0 113/1087/1  0/28.8/67/9             0 4:foresters-l 38/15/15  2  0 60%/49%      19.1 2542/2660     none
+hazel/newcomer  60%@66   79%  14%    0 116/698/0   0/8.4/20/19             0 5:foresters-l 29/13/13  1  0 27%/37%      18.6 1845/1980     none
+oak             54%@28   71%   5%    0 113/722/2   12/39.0/99/47           0 3:foresters-l 30/16/16  3  0 51%/74%      19.6 2216/2260     treats-unsold:1
+oak/newcomer    64%@22   78%   4%    0 89/426/1    3/15.9/34/11            0 6:foresters-l 19/8/8    2  0 29%/38%      21.4 1175/1100     treats-unsold:1
+birch           63%@52   81%  13%    0 90/795/5    0/21.5/69/0             0 7:fishery:2   23/12/12  3  1 53%/66%      17.7 1624/1840     site-unsupplied:1
+birch/newcomer  51%@67   73%   7%    0 84/636/10   0/9.4/19/18             0 6:foresters-l 30/12/12  1  0 42%/60%      18.3 1319/1440     hands-spiral:1
+```
+
+Beside the baseline: the worst fair evening is level on willow, birch and the newcomers but willow's (58% to 61%), up on oak (44% to 54%) and down on hazel (61% to 55%, above its 48% line). Debt a resident is within 0.6 of a coin of the baseline on every seed, newcomers included: the wave's flows only start at the Town, and willow alone is one by day 70. The health column is the baseline's, flag for flag. Of the newcomer rows, three are the baseline's to the digit and willow's has fewer lean days (7 to 4).
+
+### The bench beside the hub
+
+`npm run bench` on the hub at `51709b71` and on this branch merged with it, one after the other on the same quiet container: both meet every budget. The lines they share are level (town growth 0.645 and 0.667 ms, market 0.749 and 0.785, the evening 0.893 and 0.975, guests' planning 0.085 and 0.083, on an ordinary host). The two new lines, read and then held against the host's calibration (both in `bench-report.json` as `readMs` and `atReferenceMs`):
+
+| Line | read | on an ordinary host | budget |
+|---|---|---|---|
+| town districts night: 15 districts over 378 lots, a restyle in every third | 1.41 ms | 1.262 ms | 2 ms |
+| town patterns: 400 residents, 555 pieces, all 28 patterns | 4.39 ms | 3.928 ms | 6 ms an hour |
+
+The Town fixture's year hashes the same in Node and in a browser worker (`determinism.spec.ts`).
+
 ### What the runs say, for I4X
 
-- **The Town is reached late or not at all, and the goal that holds it is Craftsfolk.** On the whole wave (`npm run road`, 120 days, tuned): rowan claims it on day 41 and willow on day 66; hazel, oak, birch and ash never do. No newcomer pair does. Every other goal comes in by itself: residents by day 90, a pattern or two late, and `wares` last where it is open.
+- **The Town is reached late or not at all, and the goal that holds it is Craftsfolk.** On the whole wave (`npm run road`, 120 days, tuned): rowan claims it on day 41 and willow on day 66; hazel, oak, birch and ash never do. No newcomer pair does. For the tuned towns every other goal comes in by itself: residents between day 60 and 120, a pattern late, and `wares` last where it is open.
 
   | Town Charter, goals open | day 60 | day 90 | day 120 | best Craftsfolk residents |
   |---|---|---|---|---|
@@ -152,5 +182,5 @@ Every run passes, and no lane alone raises a Craftsfolk household.
 - **Hands are the Town's limit.** 65 to 90 jobs stand open, and with the ruling that labor needs no lever there is nothing a Ledger can do but house more folk. Homes come slower than they could, since each needs timber and the cart brings 20 a day at most.
 - **The Steam Engine can be learned with nothing to drive.** Neither Town had a windmill or a sawmill when it came. The Steam Engine's card could say that an engine needs one.
 - **Posting the Watch is not enough alone.** Six at three doors with the bell and the lanterns still lost 40 goods and the trial on willow; with a tower by each door and a turn-out the same town lost 16 and passed.
-- **Town pages hide behind Village ones.** The Pattern Book shows three hints at a time in order, so a Town that skipped the Hedgerow Lane, the Sitting Wall and the Kitchen Garden is never shown a Town page's.
+- **Town pages hid behind Village ones.** The Pattern Book showed three hints at a time in order, so a Town that skipped the Hedgerow Lane, the Sitting Wall and the Kitchen Garden was never shown a Town page's. Mended on the hub: the hints now keep room for a Town's own.
 - **Contracts reward stock, not promise.** Holding the goods one and a half times over at the signing, willow kept one and missed four: the homes buy from the same shelves while the cart waits for its mornings.
