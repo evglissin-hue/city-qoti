@@ -191,6 +191,11 @@ function Board({ session, c }: { session: Session; c: CharterView }) {
               ? 'Early days.'
               : 'The lane tags say who usually gets each one done; nobody is checking.'}
         </p>
+        {def?.keeps && !c.ready && (
+          <p class="muted small" data-testid="charter-keeps">
+            A box once ticked stays ticked, whatever the week after does. The Clerk owns no eraser.
+          </p>
+        )}
         <span class={`wax-seal ${c.ready ? 'ready' : ''}`} aria-hidden="true">
           {m.settings.value.townName.slice(0, 1)}
         </span>

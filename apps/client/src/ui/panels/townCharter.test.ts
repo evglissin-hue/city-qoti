@@ -88,6 +88,21 @@ describe('the bare board', () => {
     expect(line).not.toMatch(/\u2014|!/);
   });
 
+  it('says a line once ticked stays ticked, on the Charter that keeps its goals and on no other', async () => {
+    const { session } = mockVillageSession(0);
+    const c = { ...mockCharter, rank: 'village' as const, next: 'town' as const, charter: 'town' };
+    session.mirror.charter.value = c;
+    view = await mount(h(CharterPanel, { session }));
+    expect(view.get('charter-keeps').textContent).toContain('stays ticked');
+    // With every box ticked there is nothing left to say it about.
+    session.mirror.charter.value = { ...c, ready: true };
+    await settle();
+    expect(view.find('charter-keeps')).toBeNull();
+    session.mirror.charter.value = mockCharter;
+    await settle();
+    expect(view.find('charter-keeps')).toBeNull();
+  });
+
   it('leads to the trial, and keeps the chapter to read again', async () => {
     const session = town('claimed');
     view = await mount(h(CharterPanel, { session }));
