@@ -37,7 +37,7 @@ The V5A paths in the wave notes: in `packages/art/src`, `kits/{parts,roofs,detai
 
 ## Acceptance criteria
 
-- [ ] No `I4 stand-in (V5A)` marker is left.
+- [x] No `I4 stand-in (V5A)` marker is left.
 - [ ] A Steam street reads as the B concept's from the default camera and close up, and an Old Age core inside Steam rings reads as one town grown over time (pictures; the owner's and Kat's eyes at the playtest evening).
 - [ ] Every budget in `22-quality.md` holds on Medium, moving and idle: draws and triangles from `perf.mjs`; a block of 24 joined homes within `packages/art/src/rowBudget.test.ts`'s 3,000 far and 70,000 near, and `rowCap.long.test.ts`'s 150 a far row kit.
 - [ ] Nothing reads the sim; nothing in the sim changes; a year hashes the same in Node and a browser worker; typecheck, lint, both unit tiers, build and e2e pass.
@@ -56,4 +56,37 @@ Lamps, smoke plumes, street furniture, the era moment's grade and fireworks, clo
 
 ## As built
 
-Filled in by the cycle.
+Built on `cycle/v5a-steam-buildings` as the build and review loop: the master built the era set, the two styles, the Merchants' house and the client wiring; three executors each built three of the era's buildings from one brief (the steam works, the town's services, the evening places); the master then reviewed every kit in the gallery near, far and at night, fixed what the checks and the pictures found, and looked at the running game drawn as Steam.
+
+**The era as a parameter set** (`packages/art/src/kits/era.ts`). `kitBuilder(opts)` binds an `EraSet` to the kit's `ShapeBuilder` (a WeakMap, so no part's signature changed); `wallsBody`, `roofPart`, `windowPart`, `doorPart`, the chimneys and the porch read it through `eraWall`, `eraRoof`, `eraWindow` and `eraSet`. No set is bound in the Old Age, so the Old Age draws vertex for vertex as before (`era.test.ts` holds it for every row home in every starter style at both levels, and the art tests that stood before this cycle pass). Looks go through `eraLook` in `kits/district.ts` (`districtLook` and `homeLook`), floors through `eraRise`: `storeyWall`, `storeyLift` and `rowEaves` take the era last, so a kit's walls and what its neighbors are told still come from one sum. `'mansard'` is a roof shape (`kits/roofs.ts`), `steamDormer` and `ironBalcony` are parts (`kits/parts.ts`, `kits/details.ts`).
+
+**The two Steam styles** are `BRICK_TERRACE` and `STUCCO_CRESCENT` in `kits/district.ts`, matched before the four starters. The row homes (`kits/grown.ts`, `kits/buildings.ts`) give them a formal front (the ridge along the street), the crescent a mansard with dormers on the wall head and a balcony across the first floor.
+
+**One new surface**: `stucco` (25). `SURFACE_LAYERS` and `ROOM_LAYER` moved to 26 and the pattern array to 34 layers; `surface.test.ts` and the gallery's `COLOR` record move with it, and `weathering.ts` counts stucco as a wall.
+
+**The era's buildings**: `steam-mill`, `glassworks`, `printing-press` (`kits/steamWorks.ts`), `clinic`, `library`, `post-office` (`kits/townServices.ts`), `theater`, `inn`, `lighthouse` (`kits/eveningPlaces.ts`) and `merchant-house` (`townhouseOf` in `kits/grown.ts`, a row kit), each registered, each with a `MASSING` line for its site, each with tests beside it. The mill's stack and the Glassworks' cone fill `anchors.stacks`; the inn has `anchors.sign`. Content reaches the kits through `art.params.kit`: the steam mill, the Glassworks and the Printing Press already named theirs, and the clinic and the Merchants' house gained the param here. The library, the theater, the post office, the inn and the Lighthouse have kits and no defs yet: the cycles that add the buildings name the kit in `art.params.kit`.
+
+| Kit | Footprint | Near | Far |
+|---|---|---|---|
+| steam-mill | 2x3 | 4,498 | 352 |
+| glassworks | 3x2 | 2,050 | 294 |
+| printing-press | 3x2 | 3,124 | 216 |
+| clinic | 3x3 | 3,906 | 390 |
+| library | 3x3 | 4,291 | 523 |
+| post-office | 2x2 | 2,625 | 197 |
+| theater | 4x3 | 3,349 | 453 |
+| inn | 3x3 | 3,861 | 398 |
+| lighthouse | 2x2 | 3,697 | 460 |
+| merchant-house | 2x2 | 3,174 (4,026 at most joined, in stone) | 134 (148 at most in a row) |
+
+(The most over seeds 1 to 6 in both eras.) A block of 24 joined Steam homes is 40,094 near and 2,078 far; the far row cap of 150 holds for every row kit, look, seed, storeys and corner in both eras (`rowCap.long.test.ts`, the most is 148).
+
+**The client.** `buildingParams` writes `style` and, outside the Old Age, `era`; `rowParams` names a neighbor's eaves by the neighbor's era. A finished restyle changes that building's key and its two row neighbors' party heights (they must step to its new eaves, or it would float), so at most three geometries are rebuilt and the layer invalidates once. The debug switch is `parseKitEraPin` in `render/kitGeometry.ts`: `?debug&era=old|steam|bright`, and with a later era `&style=terrace|crescent|steam`.
+
+**Decided.** Portraits and ghosts (`buildingGeometry(defId)`): a def that lists eras and not the Old Age (the steam mill, the Glassworks, the Printing Press) is drawn in its first era, since it can only be built there; a def every era may build keeps its Old Age portrait, since a portrait is drawn once and kept and the building takes its era when it is built. The Bright Age has no set yet and draws as Steam, never as the Old Age.
+
+**Pictures and numbers** are on the pull request: the before set on the hub, the `steam` scene's seven stills, the gallery's Steam scene and the perf table.
+
+**Edits outside the owned paths**, each small: `packages/art/src/weathering.ts` (stucco in the walls list), `apps/gallery/src/surfaces.ts` (the stucco swatch), `packages/content/src/townBuildings.ts` (`params.kit` for the clinic and the Merchants' house), and pinned numbers or lists in tests: `surface.test.ts` (the layer counts), `kits.test.ts` (near budgets for the ten kits), `levels.test.ts`, `rowCap.long.test.ts` and `rowBudget.test.ts` (the Merchants' house and the Steam looks added to what they walk), `roofs.test.ts` (the mansard), `flameFaces.test.ts` (the Lighthouse's lamp as a named exception at 0.065: a volume, and the light the building is for).
+
+**Left for others.** The Town fixture's pictures wait for I4H's fixture; until then the debug switch draws the grown village as Steam. Plumes from `stacks`, lamps and street furniture are V5B's. One thing seen and not changed, because it is the same in the Old Age on the hub: at the far level a thin line of ground shows between a building's footing and its walls from above (`shell` drops the footing's top face far off).
