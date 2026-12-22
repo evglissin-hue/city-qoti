@@ -2,8 +2,8 @@
 // evening is done, each guest who planned a stop for it is counted on the place's row
 // (`PlaceState.guests`, beside the residents' `visitors` and never in them) and, at the first of their
 // stops an outlet serves, buys the evening's one Treat: after the residents of that hour, from the
-// outlet's own shelf, paid from outside the valley (booked as `visitors`). The room is paid a night at the planning hour, the same
-// way. Money moves with `book()` only, so the money invariant holds.
+// outlet's own shelf, paid from outside the valley (booked as `visitors`). The room is paid a night at
+// the planning hour, the same way. Money moves with `book()` only, so the money invariant holds.
 import { content } from '@qoti/content';
 import type { EntityId, Guest, Place, PlaceState, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
@@ -21,7 +21,7 @@ import { recordThread } from '../threads/api';
 
 const T = content.tourism;
 
-/** One more guest on a place's row tonight; the row's guests are kept an entry an evening, as its visitors are. */
+/** One more guest on a place's row tonight; the row keeps an entry an evening, as for its visitors. */
 function countGuest(row: PlaceState): void {
   const n = row.visitors.length;
   if (n === 0) return;
@@ -57,7 +57,7 @@ export function payRooms(state: WorldState): void {
   t.season.pennies += pennies;
 }
 
-/** The Treat a guest takes at an outlet: the one it has most of to hand (the lower good index of equals), or -1. */
+/** The Treat a guest takes at an outlet: the one it has most of (the lower good index of equals), or -1. */
 function treatAt(state: WorldState, outlet: EntityId): number {
   let best = -1;
   let most = 0;
@@ -71,7 +71,7 @@ function treatAt(state: WorldState, outlet: EntityId): number {
   return best;
 }
 
-/** A guest buys one Treat at a place from the first outlet (by id) serving it; false when nothing was to be had. */
+/** A guest buys one Treat at a place from the first outlet (by id) serving it; false when it had none. */
 function buyTreat(state: WorldState, place: string, outlets: readonly EntityId[]): boolean {
   for (const outlet of outlets) {
     const good = treatAt(state, outlet);

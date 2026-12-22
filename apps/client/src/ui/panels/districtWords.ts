@@ -2,6 +2,7 @@
 // can be read and tested without a screen. Solo valleys never hear of a partner.
 import { content, type Era } from '@qoti/content';
 import type { SeatView } from '@qoti/sim';
+import { eraName, eraReachedBy } from '../era';
 import { goodName } from '../format';
 
 /** The eras in order, the Old Age first (content lists them so). */
@@ -9,20 +10,9 @@ export function eraIds(): Era[] {
   return content.era.eras.map((e) => e.id);
 }
 
-/** An era's rank in that order, so a later era reads higher. */
-function eraRank(era: Era | undefined): number {
-  const i = eraIds().indexOf(era ?? 'old');
-  return i < 0 ? 0 : i;
-}
-
-/** True when the valley (null is the Old Age) has reached the era a style belongs to. */
+/** True when the valley (absent is the Old Age) has reached the era a style belongs to. */
 export function styleReached(styleEra: Era | undefined, valleyEra: Era | undefined): boolean {
-  return eraRank(styleEra) <= eraRank(valleyEra);
-}
-
-/** "The Age of Steam", the era's name from content. */
-export function eraName(era: Era): string {
-  return content.era.eras.find((e) => e.id === era)?.name ?? era;
+  return eraReachedBy(valleyEra, styleEra ?? 'old');
 }
 
 /** "Lamps and benches of the Old Age": what the district's era puts on its streets. */

@@ -45,7 +45,7 @@ import {
   type Planner,
   type Want,
 } from '../planner';
-import { count, countTrade, FOODS, G, growableLots, S } from '../town';
+import { count, countTrade, FOODS, G, growableLots, S, townAhead } from '../town';
 import {
   BAR_ZONES,
   BLOCK_SIDES,
@@ -99,6 +99,8 @@ const HIGH_GROUND = content.buildingById.get('windmill')?.raisedCapacity?.[0] ??
 
 /** Buildings tied to a resource on the ground, looked for further out than the rest. */
 const GROUND = new Set(['foresters-lodge', 'quarry', 'fishery', 'brickworks', 'sawmill']);
+/** Places open at the fisheries that a Town's Ledger fills before it builds another. */
+const SPARE_OARS = 4;
 
 const day = (w: WorldState) => Math.floor(w.tick / TICKS_PER_DAY) + 1;
 
@@ -312,7 +314,8 @@ class Land implements Advisor {
     const w = this.w;
     const today = day(w);
     const left: string[] = [];
-    const town = rankAtLeast(w, 'town');
+    // With the Town Charter on the board the Ledger builds for it as a Town does.
+    const town = townAhead(w);
     const beyond = new Set(town ? farFrontages(w) : []);
     BAR_ZONES.forEach((zone, i) => {
       if (!w.demand.lit[i]) this.litSince.delete(zone);
@@ -586,11 +589,20 @@ class Land implements Advisor {
     const larder = !rankAtLeast(w, 'village') && pop >= 25 && stored < pop * 6 && made < pop * 1.4;
     // The last two days of autumn are too late for a new fishery to pay for its timber.
     const beforeWinter = p.larderShort && !(season === 2 && d >= 5) && made < pop * 1.15;
+    // A pair playing for a Town crews the fisheries it has before it puts up another (hazel had eleven at
+    // a hand or two each); short of food it builds all the same, since then every food job fills first.
+    const crewed =
+      !townAhead(w) ||
+      w.buildings.reduce(
+        (n, b) =>
+          n + (b.def === 'fishery' && b.stage === 'built' && b.rt ? jobsOf(b) - b.rt.workers.length : 0),
+        0,
+      ) < SPARE_OARS;
     const want =
       (short && !rising) ||
-      (made < pop + 4 && fisheries * 8 < pop + 6) ||
+      (crewed && made < pop + 4 && fisheries * 8 < pop + 6) ||
       larder ||
-      (beforeWinter && fisheries < 1 + Math.floor(pop / 8));
+      (crewed && beforeWinter && fisheries < 1 + Math.floor(pop / 8));
     if (!want) return;
     if (
       !this.want('fishery', { urgent: short || larder, pressing: short || larder || beforeWinter, ...turn })
@@ -692,6 +704,9 @@ class Land implements Advisor {
     const d = content.buildingById.get(def)!;
     const store = content.buildingById.get('storehouse')!;
     const town = rankAtLeast(w, 'town');
+    // Building for a Town, the Ledger looks further round for the ground a storehouse stands on: birch's
+    // stone lies across a bend of the river from every spot midway, and it bought stone for ninety days.
+    const wide = townAhead(w) ? 12 : 6;
     const doors = w.buildings
       .filter((b) => b.def === 'storehouse' && b.stage === 'built')
       .map((b) => doorTile(b));
@@ -722,7 +737,7 @@ class Land implements Advisor {
             if (x < 2 || z < 2 || x > S - 4 || z > S - 4 || !fits(x, z)) continue;
             const mx = (fx + x) >> 1;
             const mz = (fz + z) >> 1;
-            for (let k = 0; k <= 6; k++) {
+            for (let k = 0; k <= wide; k++) {
               for (let oz = -k; oz <= k; oz++) {
                 for (let ox = -k; ox <= k; ox++) {
                   if (Math.max(Math.abs(ox), Math.abs(oz)) !== k) continue;
@@ -743,6 +758,29 @@ class Land implements Advisor {
         }
       }
     }
+    // Nowhere for a storehouse on the way: for a Town, the long walk beats buying every stone. Birch's
+    // four sites waited on stone for sixty days with a quarry's ground fourteen tiles from its porters.
+    if (!town && w.charter.charter !== 'town') return;
+    let best: [far: number, x: number, z: number, rot: Rot4] | null = null;
+    for (const from of doors) {
+      const fx = from % S;
+      const fz = Math.floor(from / S);
+      for (let z = Math.max(2, fz - 30); z <= Math.min(S - 4, fz + 30); z++)
+        for (let x = Math.max(2, fx - 30); x <= Math.min(S - 4, fx + 30); x++) {
+          const far = Math.abs(x - fx) + Math.abs(z - fz);
+          if (best && far >= best[0]) continue;
+          for (let rot = 0 as Rot4; rot < 4; rot = (rot + 1) as Rot4) {
+            if (!canPlaceBuilding(reader, d, x, z, rot).ok) continue;
+            if (w.map.water[doorTile({ def, x, z, rot } as Building, d)]) continue;
+            if (def === 'foresters-lodge' && matureTreesNear(w, x, z, 8) < LODGE_TREES) continue;
+            if (!townReachesDoor(w, { def, x, z, rot })) continue;
+            best = [far, x, z, rot];
+            break;
+          }
+        }
+    }
+    if (best && this.p.coins() >= costOf(def).coins)
+      this.p.buildAt(`a ${def} out past the storehouses`, def, best[1], best[2], best[3], true);
   }
 
   /**

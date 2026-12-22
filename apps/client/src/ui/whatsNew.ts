@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-22',
+    lines: [
+      'A sealed Village now finds a Town Charter on the board. It is longer. Each line is ticked once and stays ticked.',
+      'Claim the Town and a gang calls at dusk on day 5. See it off and the Age of Steam begins: brick, gas lamps, smoke.',
+      'A Town can be drawn into districts, each with a policy and a style. The builders restyle what stands, if you ask.',
+      'There is a post office, an inn, a library, a theater and a clinic to build, and the neighbors have begun to write.',
+      'The Pattern Book has seven pages for Towns, and a retired captain has taken to your riverbank with opinions.',
+      "The Forester's Lodge had been planting trees for ever where the town grew into its woods. It fells them again.",
+    ],
+  },
+  {
     date: '2026-12-19',
     lines: [
       'A new valley opens on your town, with my notes standing to one side of it rather than on top of it.',

@@ -7,10 +7,19 @@
 //   books    for a claimed Town, each season's money line by line, and what its upkeep pays for
 //
 // ROAD_DAYS (default 120) and ROAD_JOBS (default 4) as the report's; ROAD_JSON=<file> writes every day.
+// ROAD_THREAT (default standard, the dial the lanes test plays on) sets the threat dial: on `peaceful`,
+// where a valley starts, no raid carries goods off and the Town's trial is a muster.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { content } from '@qoti/content';
-import { charterView, LEDGER_CATEGORIES, PENNIES_PER_COIN, tierProgress, type WorldState } from '@qoti/sim';
+import {
+  charterView,
+  LEDGER_CATEGORIES,
+  PENNIES_PER_COIN,
+  tierProgress,
+  type ValleySettings,
+  type WorldState,
+} from '@qoti/sim';
 import { DAYS_PER_SEASON } from '../../../packages/sim/src/constants';
 import { DEFAULT_SEEDS } from './audit';
 import { autoplay } from './autoplay';
@@ -123,11 +132,17 @@ function upkeepBy(w: WorldState): [string, number][] {
   return [...by].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 }
 
-export function playRoad(seed: string, profile: Profile, days: number): RoadRow {
+export function playRoad(
+  seed: string,
+  profile: Profile,
+  days: number,
+  threat: ValleySettings['threat'] = 'standard',
+): RoadRow {
   const row: RoadRow = { seed, profile, claimDay: 0, goals: [], settlers: [], books: [] };
   const above = new Set<number>();
   autoplay(seed, days, {
     village: true,
+    threat,
     ...profileOptions(profile),
     onDay: (w, line) => {
       const view = charterView(w);
@@ -238,6 +253,7 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv = pro
 if (/townRoad\.(ts|js)$/.test(process.argv[1] ?? '')) {
   if (process.argv[2] === '--one') {
     const days = Number(process.env.ROAD_DAYS ?? 120) || 120;
-    console.log(JSON.stringify(playRoad(process.argv[3]!, process.argv[4] as Profile, days)));
+    const threat = (process.env.ROAD_THREAT || 'standard') as ValleySettings['threat'];
+    console.log(JSON.stringify(playRoad(process.argv[3]!, process.argv[4] as Profile, days, threat)));
   } else void main(process.argv.slice(2)).then((code) => process.exit(code));
 }

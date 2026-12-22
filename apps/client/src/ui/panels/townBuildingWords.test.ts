@@ -284,7 +284,7 @@ describe('the place card words', () => {
 
   it('says tonight show or band night from the draw part', () => {
     const parts = mockPlace({ id: 'host:1' }).parts;
-    const at = (def: string, performance?: number, source: 'host' | 'seats' = 'host') =>
+    const at = (def: string, performance?: number, source: PlaceView['source'] = 'host') =>
       placePerformanceLine({ def, source, parts: { ...parts, performance } });
     expect(at('theater', 15)).toBe('A show is on tonight: it adds 15 to the draw.');
     expect(at('bandstand', content.tourism.bandDraw)).toBe(
@@ -292,6 +292,11 @@ describe('the place card words', () => {
     );
     expect(at('bandstand', content.tourism.bandDraw + content.tourism.bandmasterDraw)).toContain(
       'with the bandmaster up front',
+    );
+    // The page's green keeps the band night its bandstand held alone.
+    expect(content.patternById.has('bandstand-on-green')).toBe(true);
+    expect(at('bandstand-on-green', content.tourism.bandDraw, 'site')).toBe(
+      `Band night tonight: it adds ${content.tourism.bandDraw} to the draw.`,
     );
     expect(at('theater', 0)).toBeNull();
     expect(at('theater', undefined)).toBeNull();

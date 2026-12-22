@@ -360,7 +360,7 @@ export class Planner {
     const reserve =
       want.essential && want.priority === URGENT
         ? 0
-        : MONEY_RESERVE + (want.pressing ? 0 : this.laneReserve + this.winterFood);
+        : MONEY_RESERVE + (want.pressing || want.town ? 0 : this.laneReserve + this.winterFood);
     if (this.coins() < want.cost.coins + reserve) return false;
     // Late in a season the Charter's surplus wants, nothing that can wait may tip it into deficit.
     // Counting the upkeep still to pay this season and a path, and only food or materials
@@ -368,8 +368,9 @@ export class Planner {
     // from a balance two days' upkeep would eat, kept hazel's Hamlet from its rank for a season).
     if (this.keepSurplus && !want.pressing && want.cost.coins + this.seasonCommitted() > this.seasonBalance())
       return false;
-    const line = want.town ? 0.9 : 0.5;
-    if (!want.pressing && !want.essential && loansOwed(w) > creditLimit(w) * line) return false;
+    // A Town always owes most of its line, so what it raises is bought with the coins in hand, whatever it
+    // owes: at nine tenths rowan's Town built no post office, clinic or school in forty days.
+    if (!want.pressing && !want.essential && !want.town && loansOwed(w) > creditLimit(w) * 0.5) return false;
     // While the town owes the bank, what can wait keeps the repayment reserve back (the
     // Village spent every coin over 60 on taverns and wells and never had the 350 to repay; willow's
     // loans sat at the line, paying a fifth a year in interest).

@@ -228,13 +228,18 @@ export function placeGuestsLine(p: Pick<PlaceView, 'guests'>, when: string): str
     : `${when}: ${numberWord(n)} of the inn's guests stopped by.`;
 }
 
-/** Tonight's show or band night at a host, from its draw's performance part; null with none. */
+/** The bandstand, alone or on the green that earned its page: the places that hold band night. */
+const BAND_PLACES: ReadonlySet<string> = new Set(['bandstand', 'bandstand-on-green']);
+
+/**
+ * Tonight's show or band night at a host, or at a pattern's site that holds one, from its draw's
+ * performance part; null with none.
+ */
 export function placePerformanceLine(p: Pick<PlaceView, 'def' | 'source' | 'parts'>): string | null {
   const draw = p.parts.performance ?? 0;
-  if (draw <= 0 || p.source !== 'host') return null;
-  const T = content.tourism;
-  if (p.def === 'bandstand')
-    return draw > T.bandDraw
+  if (draw <= 0 || (p.source !== 'host' && p.source !== 'site')) return null;
+  if (BAND_PLACES.has(p.def))
+    return draw > content.tourism.bandDraw
       ? `Band night tonight, with the bandmaster up front: it adds ${draw} to the draw.`
       : `Band night tonight: it adds ${draw} to the draw.`;
   return `A show is on tonight: it adds ${draw} to the draw.`;
