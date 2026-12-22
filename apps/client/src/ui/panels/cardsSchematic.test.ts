@@ -92,6 +92,10 @@ describe('the schematic parts', () => {
       ['Waiting at the edge of an evening street until 21:00', 'Waiting till 21:00'],
       ['No road at the door. No porters yet.', 'No road at the door'],
       ['Humming along.', 'Humming along'],
+      [
+        'Nearly a Kitchen Garden; a second plot at the door, and a bit of fence or hedge, would do it',
+        'Nearly a Kitchen Garden',
+      ],
     ] as const)
       expect(chipWords(sentence)).toBe(short);
     // Every status the bits can raise reads whole, and no chip runs past its limit.

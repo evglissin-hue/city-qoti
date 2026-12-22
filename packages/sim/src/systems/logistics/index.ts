@@ -1,8 +1,8 @@
 // Porters (docs/spec/13-ledger.md, Logistics). Every PORTER_MATCH_EVERY ticks during work hours,
 // each idle porter in id order takes the best job in reach of its storehouse:
 //
-//   priority construction > food to stalls > production inputs and construction (nearest first,
-//   C4X) > clearing outputs
+//   priority construction and an engine's coal > food to stalls > production inputs and construction
+//   (nearest first, C4X) > clearing outputs
 //
 // with ties going to the nearest source. A job reserves goods at the source (reservedOut) and
 // room at the destination (reservedIn), so nothing is promised twice. Trips walk through the
@@ -47,6 +47,7 @@ import {
 } from './stores';
 import { buildsFirst } from '../construction/first';
 import { deliveryFirst } from '../districts/api';
+import { engineTarget } from '../steam/api';
 import { deliverUpgrade } from '../tiers/api';
 import { deliverModule } from '../modules';
 import { isCartJob, keepCarts, matchCarts, stepCartJob, tickIdleCarts, type CartHooks } from './carts';
@@ -54,8 +55,18 @@ import { available, finishTask, startTask, tickReturning, walkTo } from './tasks
 import { countSold } from '../levels/counters';
 import { INPUT_ONLY } from '../market/balances';
 
-/** Job classes in matching order: lower is more urgent (PorterJob.priority). */
-export const JobClass = { prioritySite: 0, stallFood: 1, input: 2, site: 3, clearing: 4 } as const;
+/**
+ * Job classes in matching order: lower is more urgent (PorterJob.priority). A steam mill's coal is a
+ * trip a day, and without it the engine and its mill's extra room stop, so it goes before the shelves.
+ */
+export const JobClass = {
+  prioritySite: 0,
+  boilerCoal: 0,
+  stallFood: 1,
+  input: 2,
+  site: 3,
+  clearing: 4,
+} as const;
 
 /** Units of each Wares or Treats good a market keeps on its shelf. */
 export const MARKET_GOODS_TARGET = 8;
@@ -79,6 +90,8 @@ interface Need {
   good: number;
   want: number;
   cls: number;
+  /** A steam mill's coal, relayed from storehouse to storehouse ahead of other hauls. */
+  boiler?: true;
 }
 
 export const logistics: System = {
@@ -174,7 +187,7 @@ export function sourceAvail(
   return (rt.output[good] ?? 0) - (rt.reservedOut[good] ?? 0);
 }
 
-function needsOf(spots: readonly Spot[]): Need[] {
+function needsOf(state: WorldState, spots: readonly Spot[]): Need[] {
   const out: Need[] = [];
   // Room is kept for Treats only while some store or maker has a Treat to bring; with none in
   // town the room would only cost a stall its food.
@@ -252,6 +265,7 @@ function needsOf(spots: readonly Spot[]): Need[] {
     // input is kept to a shelf's worth (`treatsRoom`), not two cycles: two ciders poured away by day
     // left the round nothing to sell, and the tavern's nothing-to-sell gap never closed.
     const pours = s.def.tags?.includes('tavern') ?? false;
+    const boiler = !!engineTarget(state, s.b);
     for (const [id, qty] of method.inputs) {
       const g = content.goodIndex.get(id);
       if (g === undefined) continue;
@@ -260,7 +274,9 @@ function needsOf(spots: readonly Spot[]): Need[] {
           ? Math.max(INPUT_TARGET_CYCLES * qty, content.places.treatsRoom ?? 12)
           : INPUT_TARGET_CYCLES * qty;
       const want = target - rt.input[g]! - rt.reservedIn[g]!;
-      if (want > 0) out.push({ dest: s, good: g, want, cls: JobClass.input });
+      if (want <= 0) continue;
+      if (boiler) out.push({ dest: s, good: g, want, cls: JobClass.boilerCoal, boiler });
+      else out.push({ dest: s, good: g, want, cls: JobClass.input });
     }
   }
   return out;
@@ -306,7 +322,7 @@ function matchPorters(state: WorldState): void {
     reaches,
     spots.map((s) => s.door),
   );
-  const needs = needsOf(spots);
+  const needs = needsOf(state, spots);
   // Carts take the long hauls first; porters share what is left (same needs, same reservations).
   if (state.carts.length > 0) matchCarts(state, spots, needs, CART_HOOKS);
   for (const { r, reach } of idle) assign(state, spots, needs, r, reach, reaches);
@@ -369,19 +385,22 @@ function assign(
     }
   }
 
-  if (!bestNeed) {
-    // A relay. A need beyond this storehouse's reach, at a place another storehouse
-    // reaches, gets the goods carried to that storehouse when it holds too few: its own porters
-    // take them on. Without it, goods piled at one end of a long village never reach a site at the
-    // other (a Village autoplay deadlocked with 400 planks in store and three sites waiting).
-    const relay = findRelay(state, spots, needs, reach, reaches, from);
-    if (relay) {
-      bestCls = JobClass.clearing;
-      bestNeed = relay.need;
-      bestSrc = relay.src;
-      bestDest = relay.dest;
-      bestGood = relay.good;
-    }
+  // A relay. A need beyond this storehouse's reach, at a place another storehouse
+  // reaches, gets the goods carried to that storehouse when it holds too few: its own porters
+  // take them on. Without it, goods piled at one end of a long village never reach a site at the
+  // other (a Village autoplay deadlocked with 400 planks in store and three sites waiting).
+  // It waits for a porter with nothing else to do, but for a boiler's coal: a Town down to a porter
+  // a storehouse in spring has none idle, and coal lay nine days in store with the engine cold.
+  const boilers = bestCls > JobClass.boilerCoal ? needs.filter((n) => n.boiler) : [];
+  const relay =
+    (boilers.length > 0 && findRelay(state, spots, boilers, reach, reaches, from)) ||
+    (!bestNeed && findRelay(state, spots, needs, reach, reaches, from));
+  if (relay) {
+    bestCls = relay.need.boiler ? JobClass.boilerCoal : JobClass.clearing;
+    bestNeed = relay.need;
+    bestSrc = relay.src;
+    bestDest = relay.dest;
+    bestGood = relay.good;
   }
 
   if (!bestNeed) {
