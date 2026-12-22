@@ -12,6 +12,7 @@
     "lanes": "tsx src/lanes.ts",
     "newcomer": "tsx src/newcomerRun.ts",
     "outcomes": "tsx src/eveningOutcomes.ts",
+    "road": "tsx src/townRoad.ts",
     "report": "tsx src/benchReport.ts",
     "show": "tsx src/show.ts",
     "targets": "tsx src/targets.ts",

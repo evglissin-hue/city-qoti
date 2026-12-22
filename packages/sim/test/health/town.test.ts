@@ -225,9 +225,8 @@ describe('pattern-unproducible', () => {
     (detectors as Map<string, typeof real>).set(detector, real);
   });
 
-  it('finds every pattern up to a Village’s rank findable', () => {
-    for (const p of content.patterns.filter((x) => x.rank !== 'town'))
-      expect(patternUnproducible(p.id), p.id).toBeNull();
+  it('finds every pattern findable', () => {
+    for (const p of content.patterns) expect(patternUnproducible(p.id), p.id).toBeNull();
   });
 
   it('says when nothing can find a pattern, and when there is no such pattern', () => {
