@@ -411,6 +411,79 @@ export class ShapeBuilder {
   }
 
   /**
+   * A quad in one color under one shading normal, each corner at its own brightness (`k`: 1 is the
+   * color itself, 0.9 a shade down, as a hex scaled channel by channel would be): a wash that fades
+   * across a face. One color is converted whatever the corners, so a roof of hundreds of these costs
+   * what one tint does. The winding turns to face `n`. Jitter does not apply.
+   */
+  quadK(
+    a: V3,
+    b: V3,
+    c: V3,
+    d: V3,
+    n: V3,
+    hex: number,
+    ka: number,
+    kb: number,
+    kc: number,
+    kd: number,
+  ): this {
+    if (this.silent) return this;
+    let rgb = linearCache.get(hex);
+    if (!rgb) {
+      tmpColor.setHex(hex);
+      rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+      linearCache.set(hex, rgb);
+    }
+    const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    const nx = n[0] / l;
+    const ny = n[1] / l;
+    const nz = n[2] / l;
+    this.reserve(6);
+    for (let t = 0; t < 2; t++) {
+      let q = t === 0 ? b : c;
+      let r = t === 0 ? c : d;
+      let kq = t === 0 ? kb : kc;
+      let kr = t === 0 ? kc : kd;
+      const ux = q[0] - a[0];
+      const uy = q[1] - a[1];
+      const uz = q[2] - a[2];
+      const vx = r[0] - a[0];
+      const vy = r[1] - a[1];
+      const vz = r[2] - a[2];
+      const fx = uy * vz - uz * vy;
+      const fy = uz * vx - ux * vz;
+      const fz = ux * vy - uy * vx;
+      if (fx * fx + fy * fy + fz * fz === 0) continue;
+      if (fx * nx + fy * ny + fz * nz < 0) {
+        [q, r] = [r, q];
+        [kq, kr] = [kr, kq];
+      }
+      const v = this.n;
+      for (let i = 0; i < 3; i++) {
+        const p = i === 0 ? a : i === 1 ? q : r;
+        const k = i === 0 ? ka : i === 1 ? kq : kr;
+        // A channel scaled by k in sRGB is scaled by about k to the 2.2 in the linear light we keep.
+        const g = k * k * (0.8 + 0.2 * k);
+        const o = (v + i) * 3;
+        this.positions[o] = p[0];
+        this.positions[o + 1] = p[1];
+        this.positions[o + 2] = p[2];
+        this.normals[o] = nx;
+        this.normals[o + 1] = ny;
+        this.normals[o + 2] = nz;
+        this.colors[o] = Math.min(1, rgb[0] * g);
+        this.colors[o + 1] = Math.min(1, rgb[1] * g);
+        this.colors[o + 2] = Math.min(1, rgb[2] * g);
+        this.glows[v + i] = this.glowValue;
+        this.surfaces[v + i] = this.surfaceValue;
+      }
+      this.n = v + 3;
+    }
+    return this;
+  }
+
+  /**
    * A triangle with a shading normal and a color at each corner (soft crowns: the corner's own
    * normal, so a crown shades smooth across its facets). The winding turns to face `face` (the
    * corners' mean normal when omitted). Jitter does not apply.
