@@ -51,7 +51,8 @@ test('a town still in the first age shows no title card', async ({ page }) => {
 test('two seats each see the title card once, the one who joins later too', async ({ browser }) => {
   test.setTimeout(420_000);
   const card = (p: Page) => p.getByTestId('era-card');
-  const a = await (await browser.newContext({ viewport: { width: 1250, height: 800 } })).newPage();
+  const first = await browser.newContext({ viewport: { width: 1250, height: 800 } });
+  const a = await first.newPage();
   await a.goto(townQuery('sealed', 'stopped'));
   await waitLive(a);
   await expect(card(a)).toBeVisible({ timeout: 30_000 });
@@ -92,4 +93,7 @@ test('two seats each see the title card once, the one who joins later too', asyn
   await expect(card(b)).toBeHidden();
   await a.waitForTimeout(500);
   await expect(card(a)).toBeHidden();
+  // Two live valleys left open would keep drawing under every test after this one.
+  await context.close();
+  await first.close();
 });
