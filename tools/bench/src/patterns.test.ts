@@ -35,7 +35,7 @@ describe('a Kitchen Garden as a player builds it', { timeout: 60_000 }, () => {
     for (let i = 0; i < 48 && w.buildings.some((b) => b.stage === 'construction'); i++)
       runTicks(h, TICKS_PER_HOUR);
     const status = () => (inspect(w, 'building', home.id) as { status: string[] }).status.join(' ');
-    expect(status()).toContain('a bit of fence or hedge along them would make a Kitchen Garden');
+    expect(status()).toContain('a bit of fence or hedge along the plots would do it');
     const zs = spots.map(([, z]) => z);
     const xs = spots.map(([x]) => x);
     const c = (t: number) => t * TILE_FP + TILE_FP / 2;
