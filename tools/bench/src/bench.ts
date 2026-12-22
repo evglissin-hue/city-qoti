@@ -23,6 +23,7 @@ import { residentsBench } from './residents';
 import { hearthBench } from './hearth';
 import { benchEconomy } from './economy';
 import { growthBench, growthNightBench } from './growth';
+import { guestsBench } from './guests.bench';
 import { benchMarket } from './market';
 import { carrierBench } from './carrier.bench';
 import { syntheticValley } from './synthetic';
@@ -235,6 +236,10 @@ failures.push(...thread.failures);
 const levels = levelsBench();
 lines.push(...levels.lines);
 failures.push(...levels.failures);
+// 19. The inn's guests planning their evening at 18:00, a full inn at City scale.
+const guests = guestsBench();
+lines.push(...guests.lines);
+failures.push(...guests.failures);
 // The steam mills' morning settling at City scale (I4B), and the charm its plumes cost.
 const steam = steamBench();
 lines.push(...steam.lines);
@@ -293,6 +298,7 @@ const report = {
   townEvening: townEvening.report,
   thread: thread.report,
   levels: levels.report,
+  guests: guests.report,
   steam: steam.report,
   townSystems: townSystems.report,
   heapMb,

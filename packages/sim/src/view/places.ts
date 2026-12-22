@@ -119,6 +119,7 @@ function viewOf(state: WorldState, place: Place, row: PlaceState | undefined): P
   const resting = placeResting(state, place);
   view.wants = wantsOf(state, place, view, resting);
   if (row?.renamedBy !== undefined) view.renamedBy = row.renamedBy;
+  if (row?.guests) view.guests = [...row.guests];
   if (place.household !== undefined) view.household = place.household;
   if (row?.priority !== undefined) view.priority = row.priority;
   const supplies = placeSupplies(state, place, resting ?? null);

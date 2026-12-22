@@ -10,6 +10,7 @@ import './masters.css';
 /** What a trade's days are called mid-sentence ("34 days at baking"). Anything else falls back to its name. */
 const CRAFT_WORD: Record<string, string> = {
   baker: 'baking',
+  bandstand: 'leading the band',
   carpenter: 'carpentry',
   chandler: 'candle making',
   'cider-maker': 'cider making',

@@ -114,6 +114,14 @@ const CASES: Record<string, Case> = {
   'a-dovecote': piece('dovecote', 1, true),
   'a-hedge': piece('hedge', 2),
   'a-hot-bath': raised('bath-house'),
+  'a-library-near-home': {
+    // Voiced by the Bookish, from Town rank (where a library can be built).
+    setup: (f) => {
+      f.state.charter.rank = 'town';
+      for (const r of f.state.residents) if (r.stage !== 'child') r.traits = ['bookish'];
+    },
+    grant: (f, w) => build(f.state, 'library', homeOf(f.state, w).x, homeOf(f.state, w).z - 8),
+  },
   'a-lamp-at-the-well': {
     // A home out on its own with a well and no light by it (the hamlet's well has its lanterns).
     setup: (f) => {
@@ -317,8 +325,8 @@ const CASES: Record<string, Case> = {
 describe('every template', () => {
   it('has a test case', () => {
     for (const t of content.wishes) expect(CASES[t.id], t.id).toBeDefined();
-    // The twelve I1 wishes, P1's A Second Well, P7G's twenty-six and P8H's three.
-    expect(content.wishes).toHaveLength(42);
+    // The twelve I1 wishes, P1's A Second Well, P7G's twenty-six, P8H's three and the Town's library.
+    expect(content.wishes).toHaveLength(43);
   });
 
   for (const t of content.wishes) {
