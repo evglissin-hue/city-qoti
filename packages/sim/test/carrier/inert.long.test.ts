@@ -6,7 +6,9 @@
 // again for two rules of the Town, the sales unmoved: the Town Charter goes up on a sealed Village's
 // board (this valley's First Winter is weathered), and the stories list gained the captain's arc, so
 // every valley has its story row. With the board bare and that row out before hashing, the six hashes
-// were the old ones.
+// were the old ones. And again for two rules of a sealed Village, the sales unmoved: a finished
+// building's coins are the households' pay (from the first day), and a Lodge counts its woods over
+// the ground its level reaches (from the third). With both undone the six hashes were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

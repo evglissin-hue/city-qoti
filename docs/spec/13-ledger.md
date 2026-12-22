@@ -295,12 +295,12 @@ Homes upgrade in place when a household meets the next tier's wants for three da
 |---|---|---|---|---|
 | Settlers | I1 | Food | Food 1 | water, a home, warmth in winter |
 | Craftsfolk | I2 | Food, Wares, Treats | Food 3, Wares 1, Treats 1 | the herbalist in reach and 12 coins put by (R1X: 20 kept nearly every household back at day 70); until R2 also a tavern in reach and charm 25 at the door, from R2 evenings of 50 in their place |
-| Merchants | I4 | as above | Food 5, Wares 3, Treats 3 | school and clinic, Watch cover, evenings of 65 |
+| Merchants | I4 | as above | Food 5, Wares 2 (3 until I4X), Treats 3 | school and clinic, Watch cover, evenings of 65 |
 | Patrons | I5 | as above | Food 7, Wares 5, Treats 5 | library or theater, a festival attended this season, evenings of 80 |
 
 Every number in this table is *(tune)*. No tier names a single good: any flavors of the family count, so a town with no windmill can reach Craftsfolk on porridge, fish and cheese, and bread only makes it easier.
 
-- The base goods carry a town to Craftsfolk and most of the way to Merchants, whose third Treat is a master's good or comes by trade. Patrons need several flavors that only masters, specialties or far trade bring. So variety beyond the first rungs is the Hearth's to grow (`19-evenings.md`), and never something the Ledger wires.
+- The base goods carry a town to Craftsfolk and most of the way to Merchants, whose third Treat is a master's good or comes by trade (tea). Patrons need several flavors that only masters, specialties or far trade bring. So variety beyond the first rungs is the Hearth's to grow (`19-evenings.md`), and never something the Ledger wires.
 - In a Hamlet households have no purse (the flat tax, free food and free treats of I1, kept); baskets, prices and wages begin with the Village Charter as built.
 - A townhouse upgrade takes 10 brick and 6 timber, brought by porters as built.
 - Jobs keep their tiers for wages as built (residents take a job at their tier or one below). In R1 every hand in a business or a specialized building is a basic job and the school's teachers are skilled, so no business ever waits for a tier that does not exist yet; R1X tunes whether keepers and level 3 crews become skilled jobs.
@@ -308,7 +308,7 @@ Every number in this table is *(tune)*. No tier names a single good: any flavors
 ### As built (I4A)
 
 - A townhouse upgrades into a Merchants' house (12 brick, 6 timber and 4 glass, by porter). A cottage does not skip a step: `homeRoute(cottage, merchant)` is null, so a household in a cottage names "a townhouse to grow into a Merchants' house" until it has one. A household that slides back from Merchants keeps the house and moves up again at once, without new materials.
-- The Merchants' basket's `near` asks for a built clinic and a built school with a door within 16 and 14 tiles of the home's door (a straight line, squared integers). Staffing and capacity are not asked, and a childless household is not failed by a school that stands. `watched` asks for the home's door within 6 tiles of ground watched tonight (`watchedDistance` with `WATCHED_TONIGHT`). Both are checked when aspiring and when staying, so a street that goes dark or a clinic that is pulled down starts the four days toward Craftsfolk.
+- The Merchants' basket's `near` asks for a built clinic and a built school with a door within 16 tiles of the home's door (a straight line, squared integers). Staffing and capacity are not asked, and a childless household is not failed by a school that stands. `watched` asks for the home's door within 6 tiles of ground watched tonight (`watchedDistance` with `WATCHED_TONIGHT`). Both are checked when aspiring and when staying, so a street that goes dark or a clinic that is pulled down starts the four days toward Craftsfolk.
 - Merchants and above take a job of any tier, so no Merchants resident is jobless for want of a fitting job. Settlers and Craftsfolk keep the old rule.
 - The hiring pass's shortages read the largest ask of every tier the valley has opened, not only Craftsfolk's. The clinic is health cover like the herbalist's (120 residents within 16 tiles).
 
