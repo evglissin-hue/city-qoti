@@ -729,7 +729,7 @@ export const ironBench: Kit = {
 
 /**
  * Cast iron railings, drawn as segments like the fence (one tile along x, posts at the ends and
- * the middle so runs join): a low stone kerb, slim uprights with spear heads, two rails and
+ * the middle so runs join): a low stone curb, slim uprights with spear heads, two rails and
  * stouter posts with ball finials, about 0.33 tall. The far level keeps the posts and the rails,
  * with a few broader uprights standing for the rest.
  */

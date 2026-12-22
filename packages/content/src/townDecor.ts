@@ -35,7 +35,7 @@ export const ironBench: DecorDef = {
   cost: { coins: 14, goods: [['stone', 2]] },
 };
 
-// Cast iron railings on a low stone kerb.
+// Cast iron railings on a low stone curb.
 export const ironRailing: DecorDef = {
   id: 'iron-railing',
   name: 'Iron railing',
