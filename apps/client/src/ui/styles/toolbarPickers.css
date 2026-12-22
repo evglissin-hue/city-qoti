@@ -90,3 +90,20 @@
   gap: 1px;
   min-width: 0;
 }
+
+/* On a laptop's screen the tray keeps to the lower half, so the middle of the view, where a piece is
+   about to go down, stays clear: two rows of cards and the top of a third. */
+@media (max-height: 920px) {
+  .picker-cards {
+    gap: 6px 7px;
+    max-height: calc(134px * var(--ui-scale));
+  }
+
+  .picker-head {
+    padding-top: 6px;
+  }
+
+  .picker-groups {
+    padding-top: 5px;
+  }
+}

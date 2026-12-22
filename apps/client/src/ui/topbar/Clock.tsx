@@ -37,6 +37,9 @@ export function bodyAt(b: { x: number; y: number }, r = R): { cx: number; cy: nu
   return { cx: CX - r + 2 * r * b.x, cy: H - r * b.y };
 }
 
+/** The glow round a body at `cy`: full in the open sky, drawn in as it nears the hills, so it stays in the dial. */
+const glowOf = (cy: number, full: number): number => Math.min(full, H + 5 - cy);
+
 function Dial({ sky }: { sky: SkyReading }) {
   const sun = bodyAt(sky.sun, ARC);
   const moon = bodyAt(sky.moon, ARC);
@@ -61,13 +64,13 @@ function Dial({ sky }: { sky: SkyReading }) {
         <path d={track} class="dial-track" />
         {sky.sun.up && (
           <g class="dial-sun" transform={`translate(${sun.cx.toFixed(2)} ${sun.cy.toFixed(2)})`}>
-            <circle r="8" class="sun-glow" />
+            <circle r={glowOf(sun.cy, 8)} class="sun-glow" />
             <circle r="5" class="sun-disc" />
           </g>
         )}
         {sky.moon.up && (
           <g class="dial-moon" transform={`translate(${moon.cx.toFixed(2)} ${moon.cy.toFixed(2)})`}>
-            <circle r="7" class="moon-glow" />
+            <circle r={glowOf(moon.cy, 7)} class="moon-glow" />
             <circle r="5.2" class="moon-disc" />
             <circle r="4.2" cx="2.8" cy="-1.7" class="moon-shade" />
           </g>
