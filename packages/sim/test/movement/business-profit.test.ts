@@ -43,6 +43,22 @@ describe('reachRoadTiles', () => {
     expect([...tiles].sort()).toEqual([...walked].sort());
   });
 
+  it('walks as far as a standing building reaches at its level', () => {
+    const s = flatWorld();
+    const stall = put(s, 'market-stall', 30, 50);
+    const z = Math.floor(doorTile(stall) / S);
+    for (let x = 5; x < 70; x++) s.map.road[z * S + x] = Road.lane;
+    s.networkVersion += 1;
+    const road = (x: number, zz: number) => s.map.road[zz * S + x]! > 0;
+    const young = reachRoadTiles(road, stall);
+    stall.level = 3;
+    s.networkVersion += 1;
+    const grown = reachRoadTiles(road, stall);
+    expect(grown.size).toBeGreaterThan(young.size);
+    expect(Math.max(...grown.values())).toBe(22);
+    expect([...grown].sort()).toEqual([...reachDistances(s, stall)].sort());
+  });
+
   it('is empty with no road in range and for a building with no reach', () => {
     expect(reachRoadTiles(() => false, { def: 'windmill', x: 30, z: 50, rot: 0 }).size).toBe(0);
     expect(reachRoadTiles(() => true, { def: 'cottage', x: 30, z: 50, rot: 0 }).size).toBe(0);

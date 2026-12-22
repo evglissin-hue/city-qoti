@@ -47,6 +47,26 @@ export interface DoingFacts {
   winter?: boolean;
   /** The trade's own blurb, for a business. */
   tradeBlurb?: string;
+  /** A specialized building's level; its store, room and reach grow with it. */
+  level?: number;
+}
+
+/** A def with what its level gives in place of its first level's numbers: its store, room and reach. */
+export function defAtLevel(def: BuildingDef, level = 1): BuildingDef {
+  const { levels } = def;
+  if (!levels || level <= 1) return def;
+  const at = (field: readonly number[] | undefined): number | undefined =>
+    field?.length ? field[Math.min(field.length, level) - 1] : undefined;
+  const reach = at(levels.reach);
+  const grown: BuildingDef = { ...def };
+  grown.storage = at(levels.storage) ?? def.storage;
+  grown.capacity = at(levels.capacity) ?? def.capacity;
+  if (reach !== undefined) {
+    grown.reach = reach;
+    grown.coverage = def.coverage?.map((c) => ({ ...c, radius: reach }));
+    grown.methods = def.methods?.map((m) => ({ ...m, range: reach }));
+  }
+  return grown;
 }
 
 /** "the Thorne family", "the Thorne and Pike families", "the Thorne, Pike and Wren families". */
@@ -163,8 +183,9 @@ const DOING_WORDS: Record<string, (d: BuildingDef) => string> = {
 };
 
 /** The "what it does now" line for a built building. Null only when the data says nothing (tested). */
-export function doingLine(def: BuildingDef | undefined, facts: DoingFacts = {}): string | null {
-  if (!def) return null;
+export function doingLine(base: BuildingDef | undefined, facts: DoingFacts = {}): string | null {
+  if (!base) return null;
+  const def = defAtLevel(base, facts.level);
   if (def.tags?.includes('garden-bed')) return gardenBedLine(def, facts);
   const written = DOING_WORDS[def.id];
   if (written) return written(def);
@@ -179,11 +200,11 @@ export function doingLine(def: BuildingDef | undefined, facts: DoingFacts = {}):
   }
   const defense = defenseLine(def, facts);
   if (defense) return defense;
-  const core = purposeCore(def);
-  if (!core) return null;
   const reach = facts.detail?.reach;
-  if (reach && def.enables?.length) return `${core} ${reach.served} of ${reach.capacity} places taken.`;
-  return core;
+  // A hill, a master or a steam engine gives a mill more room than its level does.
+  if (reach && def.enables?.length)
+    return `${purposeCore({ ...def, capacity: reach.capacity })} ${reach.served} of ${reach.capacity} places taken.`;
+  return purposeCore(def);
 }
 
 /** Words for decor that has no charm, slows or festival role to read one from. Kept explicit. */

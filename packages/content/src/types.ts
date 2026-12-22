@@ -1808,6 +1808,11 @@ export interface PlacesTuning {
   walkPatterns: string[];
   /** Pattern ids where folk gather (kind `meet`: a green, a square, a well). */
   meetPatterns: string[];
+  /**
+   * Pattern ids that are a stretch of town rather than a spot. Their site takes in the pieces along
+   * it, never the buildings: a tavern in the Old Town keeps its own room, a home on the lane its porch.
+   */
+  streetPatterns: string[];
   /** Decor ids that make a place a `view` wherever they stand (a lookout). */
   viewPieces: string[];
   /** What the skating ice offers. */

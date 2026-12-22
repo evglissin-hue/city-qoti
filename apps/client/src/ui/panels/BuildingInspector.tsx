@@ -119,6 +119,7 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
             ? homesBeside(b, m.buildings.values(), m.households.values())
             : undefined,
         tradeBlurb: b.trade ? content.tradeById.get(b.trade)?.blurb : undefined,
+        level: b.level,
       });
   // A standard valley keeps its town hall, so it offers no Remove.
   const hostedPlace = m.placeOf(id);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { copy } from '../../ui/copy';
 import { ago } from '../../ui/format';
 import { RANK_WORD } from '../../ui/village';
@@ -191,8 +191,8 @@ function PasteInvite({ onPaste }: { onPaste: (text: string) => boolean }) {
   const [text, setText] = useState('');
   const [bad, setBad] = useState(false);
   const field = useRef<HTMLInputElement>(null);
-  // The field was just asked for, so it takes focus.
-  useEffect(() => field.current?.focus(), []);
+  // The field was just asked for, so it takes focus with the render that shows it.
+  useLayoutEffect(() => field.current?.focus(), []);
   const go = () => {
     if (!onPaste(text)) setBad(true);
   };

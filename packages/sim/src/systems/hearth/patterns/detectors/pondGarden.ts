@@ -5,8 +5,8 @@
 import { MAP_SIZE } from '../../../../constants';
 import { decorInRect } from '../../../../conditions/geo';
 import type { EntityId } from '../../../../contracts';
-import { Road, Water } from '../../../../map/layers';
-import { components, type Detector, hasTag, param, type SiteCandidate, tileOf } from '../shared';
+import { Road } from '../../../../map/layers';
+import { components, type Detector, hasTag, param, pondTiles, type SiteCandidate, tileOf } from '../shared';
 
 const S = MAP_SIZE;
 
@@ -14,9 +14,7 @@ export const pondGarden: Detector = (state, def) => {
   const needTiles = param(def, 'pondTiles', 2);
   const needPlanting = param(def, 'planting', 2);
   const reach = param(def, 'reach', 2);
-  const water = state.map.water;
-  const ponds: number[] = [];
-  for (let i = 0; i < S * S; i++) if (water[i] === Water.pond) ponds.push(i);
+  const ponds = pondTiles(state);
   if (ponds.length < needTiles) return [];
   const out: SiteCandidate[] = [];
   for (const comp of components(ponds)) {
