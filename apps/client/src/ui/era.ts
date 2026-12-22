@@ -76,5 +76,5 @@ export function eraOpensTo(solo: boolean): string {
   return solo ? 'What it opens to you:' : 'What it opens to you both:';
 }
 
-/** The quiet line at the foot of the card: what waits for dusk. */
+/** The quiet line at the foot of the card, until that evening is over: what waits for dusk. */
 export const ERA_DUSK_LINE = 'The town marks it properly at dusk. Bring a coat.';

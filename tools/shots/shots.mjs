@@ -197,8 +197,15 @@ async function steam(p, daysAgo) {
     },
     [daysAgo, TPH, TPD, START],
   );
-  // The era's title card would stand in front of every picture: it has its own in the town scene.
-  await p.waitForTimeout(800);
+  await eraCardAway(p);
+}
+
+/**
+ * Puts the era's title card away, which would stand in front of every picture (it has its own in the
+ * town scene). It opens with a frame after the turn, and a frame can take seconds without a GPU.
+ */
+async function eraCardAway(p) {
+  await p.waitForFunction(() => window.__qoti.ui().eraCard.value, null, { timeout: 8000 }).catch(() => {});
   await p.evaluate(() => (window.__qoti.ui().eraCard.value = null));
 }
 
@@ -671,6 +678,7 @@ const run = {
     p = await page([1250, 800]);
     await p.goto(`${opts.base}/?debug&clean&quality=${opts.quality}&noguide&fixture=town`);
     await live(p);
+    await eraCardAway(p);
     await p
       .getByTestId('speed-0')
       .click()

@@ -118,6 +118,12 @@ export function eraEveningAt(src: EraSource, tick: number, hour: number): number
   return k * k * (3 - 2 * k);
 }
 
+/** True until the era's evening is over at `tick`: its fireworks are still to come, or going up. */
+export function eraEveningAhead(src: EraSource, tick: number): boolean {
+  const turned = eraTurnTick(src);
+  return turned !== null && tick < tickAtHour(eraMomentDay(turned), ERA_SHOW_HOUR + 1);
+}
+
 /**
  * True while the era's fireworks are due at `tick`: the hour from `ERA_SHOW_HOUR` on the moment's
  * day (a few minutes in, so the together moment's fireworks of the same hour arrive first and the

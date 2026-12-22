@@ -7,8 +7,9 @@ import { TICKS_PER_DAY, type ChronicleEntryView, type EraView, type TrialView } 
 import { h } from 'preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Session } from '../../app/session';
+import { tickAtHour } from '../../render/eraMoment';
 import { charterReadyLine } from '../alerts';
-import { eraKey, eraName, eraOpensTo, eraSeen } from '../era';
+import { ERA_DUSK_LINE, eraKey, eraName, eraOpensTo, eraSeen } from '../era';
 import { mockCharter } from '../mocks/village';
 import { mockVillageSession } from '../mocks/session';
 import { mount, settle, type Mounted } from '../test/dom';
@@ -182,6 +183,23 @@ describe("the era's title card", () => {
     await view.click('era-card-close');
     expect(session.ui.eraCard.value).toBeNull();
     expect(view.find('era-card')).toBeNull();
+  });
+
+  it('promises the evening while it is ahead, and not to a seat that opens the valley a season on', async () => {
+    for (const [day, hour, said] of [
+      [steam.since, 8, true],
+      [steam.since, 21, true],
+      [steam.since, 22, false],
+      [steam.since + 6, 8, false],
+    ] as const) {
+      const session = town('sealed');
+      session.mirror.tick.value = tickAtHour(day, hour);
+      session.ui.eraCard.value = steam;
+      view = await mount(h(EraCardPanel, { session }));
+      expect(view.get('era-card').textContent?.includes(ERA_DUSK_LINE), `day ${day} at ${hour}`).toBe(said);
+      view.unmount();
+      view = null;
+    }
   });
 
   it('leads to the board, and in a solo valley speaks to one', async () => {

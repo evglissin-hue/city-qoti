@@ -1,6 +1,7 @@
 import { content } from '@qoti/content';
 import { useEffect } from 'preact/hooks';
 import type { Session } from '../../app/session';
+import { eraEveningAhead } from '../../render/eraMoment';
 import { eraName, eraOpensTo, eraSince, ERA_DUSK_LINE, markEraSeen } from '../era';
 import { dayDate } from '../format';
 import { Glyph } from '../icons';
@@ -11,7 +12,7 @@ import { LaneTag } from './villageParts';
  * connected screen when the era turns, a moment that takes the middle as the rank-up does. Each seat
  * dismisses its own, and a seat that joins later sees it once (app/eraHook.ts). Calm: a title page,
  * the County's line, and what the age opens in both lanes; the fireworks, the warmer light and the
- * music's turn wait for that dusk.
+ * music's turn wait for that dusk, and the card says so while it is still to come.
  */
 export function EraCardPanel({ session }: { session: Session }) {
   const era = session.ui.eraCard.value;
@@ -31,6 +32,8 @@ export function EraCardPanel({ session }: { session: Session }) {
     ['ledger', era.opens.ledger],
   ];
   const any = lanes.some(([, lines]) => lines.length > 0);
+  // A seat that opens the valley a season on is not promised an evening that has been.
+  const ahead = eraEveningAhead(session.mirror, session.mirror.tick.peek());
   return (
     <div class="modal-backdrop letter-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="era-card" role="dialog" aria-label={name} data-testid="era-card" data-era={era.era}>
@@ -59,7 +62,7 @@ export function EraCardPanel({ session }: { session: Session }) {
             </div>
           </>
         )}
-        <p class="era-dusk small muted">{ERA_DUSK_LINE}</p>
+        {ahead && <p class="era-dusk small muted">{ERA_DUSK_LINE}</p>}
         <div class="actions">
           <button
             type="button"
