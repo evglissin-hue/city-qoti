@@ -111,6 +111,7 @@ ul.people-list {
 
 .people-list .who :is(b, strong) {
   font-family: var(--font-sign);
+  white-space: nowrap;
 }
 
 .people-list .who .muted {

@@ -56,3 +56,22 @@ export function ladderClass(l: BarLadder): string {
     .map(([rung]) => `show-${rung.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`)
     .join(' ');
 }
+
+/**
+ * With the interface turned up on a small laptop the bar has no words left to give up, and whole
+ * chips step out instead, the ones another door also shows: renown (the Chronicle keeps it), the
+ * gaps (the feed's first line), the patterns (their own book). Each stands from this width up.
+ */
+export const CHIPS: readonly [chip: string, from: number][] = [
+  ['renown', 1220],
+  ['gaps', 1140],
+  ['patterns', 1080],
+];
+
+/** The bar's classes for the chips it has no room for: "no-renown no-gaps". */
+export function chipClass(width: number, uiScale = 1): string {
+  const w = width / Math.max(0.5, uiScale || 1);
+  return CHIPS.filter(([, from]) => w < from)
+    .map(([chip]) => `no-${chip}`)
+    .join(' ');
+}

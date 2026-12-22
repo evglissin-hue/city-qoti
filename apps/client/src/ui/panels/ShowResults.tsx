@@ -74,7 +74,14 @@ export function Rosette({ rank, size = 30 }: { rank: number; size?: number }) {
       />
       {pleats(4.6, 'var(--ink-line)')}
       {pleats(3.3, fill)}
-      <circle cx="15" cy="12.6" r="5.6" fill="var(--paint-white)" stroke="var(--ink-line)" stroke-width="1.3" />
+      <circle
+        cx="15"
+        cy="12.6"
+        r="5.6"
+        fill="var(--paint-white)"
+        stroke="var(--ink-line)"
+        stroke-width="1.3"
+      />
       <circle cx="15" cy="12.6" r="2.2" fill={fill} />
     </svg>
   );

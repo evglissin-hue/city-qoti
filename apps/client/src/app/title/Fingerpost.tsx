@@ -29,7 +29,11 @@ export function Post() {
   return (
     <div class="tf-post" aria-hidden="true">
       <svg class="tf-post-cap" viewBox="0 0 48 40" width="48" height="40">
-        <path class="np-red np-pen" d="M24 3a8 8 0 0 1 8 8c0 3-1.6 5.4-4 6.8h-8c-2.4-1.4-4-3.8-4-6.8a8 8 0 0 1 8-8z" stroke-width="2.4" />
+        <path
+          class="np-red np-pen"
+          d="M24 3a8 8 0 0 1 8 8c0 3-1.6 5.4-4 6.8h-8c-2.4-1.4-4-3.8-4-6.8a8 8 0 0 1 8-8z"
+          stroke-width="2.4"
+        />
         <path class="np-pen" d="M19.6 9.4c.5-1.6 1.5-2.6 3-3" stroke-width="1.8" />
         <path class="np-cream np-pen" d="M17 17.8h14v5H17z" stroke-width="2.4" />
         <path class="np-timber np-pen" d="M8 30.6 14 22.8h20l6 7.8v5.6H8z" stroke-width="2.4" />
@@ -73,7 +77,11 @@ export function Hillock() {
       {POPPIES.map(([x, y, s], i) => (
         <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
           <path class="np-pen" d="M0 0C1-9 0-15-1-22" stroke-width="2.2" />
-          <path class="np-red np-pen" d="M-9-23C-10-31-4-34-1-31C3-35 9-31 8-23C5-19-6-19-9-23Z" stroke-width="2.2" />
+          <path
+            class="np-red np-pen"
+            d="M-9-23C-10-31-4-34-1-31C3-35 9-31 8-23C5-19-6-19-9-23Z"
+            stroke-width="2.2"
+          />
           <circle class="np-eye" cx="-.5" cy="-24.5" r="2.2" />
         </g>
       ))}

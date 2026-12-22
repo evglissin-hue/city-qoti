@@ -5,11 +5,6 @@
   max-width: calc(100% - var(--strip-l, 10px) - var(--raid-r));
 }
 
-/* At large interface sizes renown is its ribbon alone. */
-.ui-large .topbar .stat-chip.renown span {
-  display: none;
-}
-
 /* Second-opinion fixes: tabs that wrap in the Trade book, calmer pressure, tidier line ends. */
 .trade .tabs {
   flex-wrap: wrap;

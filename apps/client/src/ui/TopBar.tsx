@@ -7,7 +7,7 @@ import { Clock } from './topbar/Clock';
 import { TopMenu } from './topbar/Menu';
 import { HearthStrip, LedgerStrip } from './topbar/Strips';
 import { RANK_WORD } from './village';
-import { barLadder, ladderClass } from './topbar/ladder';
+import { barLadder, chipClass, ladderClass } from './topbar/ladder';
 import { useEffect, useState } from 'preact/hooks';
 import './topbar/topbar.css';
 
@@ -35,7 +35,8 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
   const lens = session.ui.lens.value;
   // One row. The lens strip sits in the middle, composed; what is read least gives up its
   // words first as the bar narrows (topbar/ladder.ts).
-  const ladder = ladderClass(barLadder(useViewWidth(), uiScale()));
+  const width = useViewWidth();
+  const ladder = `${ladderClass(barLadder(width, uiScale()))} ${chipClass(width, uiScale())}`.trim();
 
   return (
     <header class={`topbar one-row ${ladder}`}>

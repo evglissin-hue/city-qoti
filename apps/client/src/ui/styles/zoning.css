@@ -71,9 +71,10 @@
   font-size: var(--text-md);
   border-style: dashed;
   background:
-    linear-gradient(color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 / 12px 12px,
-    linear-gradient(90deg, color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 / 12px
+    linear-gradient(color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 / 12px
       12px,
+    linear-gradient(90deg, color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 /
+      12px 12px,
     color-mix(in srgb, var(--paint-sky) 30%, var(--paper-light));
 }
 

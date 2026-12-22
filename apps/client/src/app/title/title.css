@@ -335,6 +335,12 @@ button.tf-arm:active:not(:disabled) .tf-board {
   filter: drop-shadow(0 1px 0 var(--ink-line));
 }
 
+/* On the valley itself the focus ring is the enamel's gold, which shows on any meadow. */
+button:is(.tf-arm, .tf-plate, .tf-more):focus-visible {
+  outline: 3px solid var(--focus-on-enamel);
+  outline-offset: 3px;
+}
+
 button.tf-arm:disabled {
   opacity: 1;
 }

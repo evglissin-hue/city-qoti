@@ -121,12 +121,7 @@ export function Menu({
           </section>
         )}
         {!featured && otherCount > 0 && (
-          <button
-            type="button"
-            class="tf-more tf-more-alone"
-            data-testid="more-valleys"
-            onClick={onValleys}
-          >
+          <button type="button" class="tf-more tf-more-alone" data-testid="more-valleys" onClick={onValleys}>
             {copy.title.otherValleys(otherCount)}
           </button>
         )}

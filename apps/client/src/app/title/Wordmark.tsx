@@ -29,8 +29,19 @@ const D = {
 };
 
 const OUTLINED = [
-  D.city, D.oti, D.body, D.roof, D.chimney, D.cap, D.lane,
-  D.lampGlass, D.lampTop, D.lampFoot, D.robin, D.robinTail, D.beak,
+  D.city,
+  D.oti,
+  D.body,
+  D.roof,
+  D.chimney,
+  D.cap,
+  D.lane,
+  D.lampGlass,
+  D.lampTop,
+  D.lampFoot,
+  D.robin,
+  D.robinTail,
+  D.beak,
 ];
 
 /** The name alone, as a picture. */

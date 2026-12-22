@@ -162,18 +162,23 @@ describe('good icons', () => {
     expect(weak).toEqual([]);
   });
 
-  it('keeps the top bar marks readable when a store sits easy and they dim', () => {
-    const { paper } = papers();
-    const rule = /\.balance-chip\.easy \.good-icon \{\s*opacity: ([\d.]+);/.exec(
-      source('./topbar/topbar.css'),
-    );
-    const opacity = Number(rule![1]);
+  it('keeps the top bar readable when a store sits easy: the mark holds and only its figure rests', () => {
+    const css = source('./topbar/topbar.css');
+    const theme = source('./theme.css');
+    const color = (token: string) => rgb(new RegExp(`${token}: (#[0-9a-f]{6});`).exec(theme)![1]!);
+    // A mark stands on its cream roundel at full strength, whatever the store: nothing dims it.
+    expect(css).not.toMatch(/\.balance-chip\.easy \.good-icon/);
     const weak: string[] = [];
-    for (const { id, ink } of colors()) {
-      if (!BAR_MARKS.includes(id)) continue;
-      const seen = contrast(mix(ink, opacity, paper), paper);
-      if (seen < 3) weak.push(`${id}: ${seen.toFixed(2)} to 1 at ${opacity}`);
-    }
+    for (const roundel of ['--roundel', '--roundel-lamp'])
+      for (const { id, ink } of colors()) {
+        if (!BAR_MARKS.includes(id)) continue;
+        const seen = contrast(ink, color(roundel));
+        if (seen < 3) weak.push(`${id}: ${seen.toFixed(2)} to 1 on ${roundel}`);
+      }
     expect(weak).toEqual([]);
+    // Its figure goes to the quiet lettering, which still reads as text on the enamel.
+    const quiet = /\.balance-chip\.easy \.chip-amount \{\s*color: var\((--[a-z-]+)\);/.exec(css)![1]!;
+    expect(contrast(color(quiet), color('--enamel'))).toBeGreaterThan(4.5);
+    expect(contrast(color(`${quiet.replace('-soft', '')}-lamp-soft`), color('--enamel-lamp'))).toBeGreaterThan(4.5);
   });
 });

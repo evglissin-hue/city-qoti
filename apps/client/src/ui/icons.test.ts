@@ -18,22 +18,28 @@ afterEach(() => {
 });
 
 /** Every coordinate-bearing number in a path, and the letters between them. */
-const wellFormed = (d: string) => /^M/.test(d) && !/NaN|undefined|[@#^|]/.test(d) && !/[^\d\s.,\-a-zA-Z]/.test(d);
+const wellFormed = (d: string) =>
+  /^M/.test(d) && !/NaN|undefined|[@#^|]/.test(d) && !/[^\d\s.,\-a-zA-Z]/.test(d);
 
 describe('the pictograms', () => {
   it('all draw, every layer a whole path', async () => {
-    view = await mount(h('div', null, ...iconIds.map((id) => h('p', { id: `icon-${id}` }, h(Glyph, { id })))));
+    view = await mount(
+      h('div', null, ...iconIds.map((id) => h('p', { id: `icon-${id}` }, h(Glyph, { id })))),
+    );
     const wrong: string[] = [];
     for (const id of iconIds) {
       const paths = [...document.querySelectorAll(`#icon-${CSS.escape(id)} path`)];
       if (paths.length === 0) wrong.push(`${id}: nothing drawn`);
-      for (const p of paths) if (!wellFormed(p.getAttribute('d') ?? '')) wrong.push(`${id}: ${p.getAttribute('d')}`);
+      for (const p of paths)
+        if (!wellFormed(p.getAttribute('d') ?? '')) wrong.push(`${id}: ${p.getAttribute('d')}`);
     }
     expect(wrong).toEqual([]);
   });
 
   it('only use the paints the theme mixes, and words the stylesheet knows', async () => {
-    view = await mount(h('div', null, ...iconIds.map((id) => h('p', { id: `icon-${id}` }, h(Glyph, { id })))));
+    view = await mount(
+      h('div', null, ...iconIds.map((id) => h('p', { id: `icon-${id}` }, h(Glyph, { id })))),
+    );
     const wrong = new Set<string>();
     for (const path of document.querySelectorAll('path')) {
       for (const cls of path.classList) {

@@ -88,7 +88,15 @@ export function drawPosterMap(g: Ctx, inp: EndpaperInput, size: number): void {
     high = Math.max(high, h);
   }
   if (high > low) {
-    const land = sinkRim(blur(rimmed(inp.heights, tiles, (h) => h), W, W, 6), W);
+    const land = sinkRim(
+      blur(
+        rimmed(inp.heights, tiles, (h) => h),
+        W,
+        W,
+        6,
+      ),
+      W,
+    );
     HILLS.forEach((color, k) => {
       trace(land, low + ((high - low) * (k + 1)) / (HILLS.length + 1));
       paint(color, HILL_LINE, 1.4);
@@ -96,10 +104,26 @@ export function drawPosterMap(g: Ctx, inp: EndpaperInput, size: number): void {
   }
 
   // The road, then the river over it.
-  const lane = sinkRim(blur(rimmed(inp.roads, tiles, (v) => (v ? 1 : 0)), W, W, 1), W);
+  const lane = sinkRim(
+    blur(
+      rimmed(inp.roads, tiles, (v) => (v ? 1 : 0)),
+      W,
+      W,
+      1,
+    ),
+    W,
+  );
   trace(lane, 0.16);
   paint(ROAD, INK, 1.4);
-  const water = sinkRim(blur(rimmed(inp.water, tiles, (v) => (v ? 1 : 0)), W, W, 3), W);
+  const water = sinkRim(
+    blur(
+      rimmed(inp.water, tiles, (v) => (v ? 1 : 0)),
+      W,
+      W,
+      3,
+    ),
+    W,
+  );
   // Drawn a little wider than it runs, so a brook still reads as water on a card.
   const bank = 0.16;
   trace(water, bank);

@@ -10,7 +10,10 @@
   height: auto;
   margin: 0 0 8px;
   border-radius: var(--radius-block);
-  background: linear-gradient(color-mix(in srgb, var(--paint-sky) 62%, var(--paint-white)) 0 78%, var(--paint-leaf) 78%);
+  background: linear-gradient(
+    color-mix(in srgb, var(--paint-sky) 62%, var(--paint-white)) 0 78%,
+    var(--paint-leaf) 78%
+  );
   border: 1.6px solid var(--ink-line);
   stroke: var(--ink-line);
   stroke-width: 1.5;
