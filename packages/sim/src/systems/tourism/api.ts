@@ -1,7 +1,7 @@
 // Guests and the evening's performances (docs/build/i4-wave-notes.md, Rulings 37 to 41): what other
 // systems ask of tourism. The draw asks `performanceAt` for every place each tick, so it returns at
-// once for anything that is not a host with nights of its own; this file stays a leaf of the place
-// pass (no import from places, residents or the views).
+// once for a place that holds no host; this file stays a leaf of the place pass (no import from
+// places, residents or the views).
 import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, MAP_SIZE, ResidentFlags } from '../../constants';
 import type { Building, Place, WorldState } from '../../contracts';
@@ -78,18 +78,28 @@ export function bandTonight(state: WorldState): boolean {
   return seasonDay(state) === T.bandDay && eraAtLeast(state, 'steam');
 }
 
-/**
- * What tonight's show or band night adds to a host's draw (DrawParts.performance): a pure function
- * of the day, the era and who lives in town, counted from midnight so the afternoon's planners and
- * the evening's see the same place.
- */
-export function performanceAt(state: WorldState, place: Place): number {
-  if (place.source !== 'host') return 0;
-  const nights = nightsOf(place.def);
+/** What a host's own night adds to the draw tonight: a show, a band night, or nothing. */
+function nightDraw(state: WorldState, def: string): number {
+  const nights = nightsOf(def);
   if (nights === Nights.none) return 0;
   if (nights === Nights.show) return showTonight(state) ? T.showDraw : 0;
   if (!bandTonight(state)) return 0;
   return T.bandDraw + (bandmasterInTown(state) ? T.bandmasterDraw : 0);
+}
+
+/**
+ * What tonight's show or band night adds to a place's draw (DrawParts.performance): a pure function
+ * of the day, the era and who lives in town, counted from midnight so the afternoon's planners and
+ * the evening's see the same place. A host keeps its nights when a pattern's site takes it in: the
+ * bandstand on its green holds band night as it did alone. Of two hosts on one site the better night
+ * counts.
+ */
+export function performanceAt(state: WorldState, place: Place): number {
+  const hosts = place.hosts;
+  if (hosts === undefined) return 0;
+  let most = 0;
+  for (const def of hosts) most = Math.max(most, nightDraw(state, def));
+  return most;
 }
 
 /** River water (never a pond or a canal) within `within` tiles of a building's footprint. */

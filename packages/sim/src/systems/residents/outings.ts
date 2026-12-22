@@ -290,12 +290,17 @@ const FAVORED: ReadonlyMap<string, { traits: readonly string[]; bonus: number }>
   content.buildings.flatMap((b) => (b.host?.favoredBy ? [[b.id, b.host.favoredBy] as const] : [])),
 );
 
-/** The taste a host's favoring traits add for this resident: the bonus once, if any trait matches. */
-function favoredBonus(t: Taste, place: Place): number {
-  const f = FAVORED.get(place.def);
-  if (!f) return 0;
-  for (const id of t.traits) if (f.traits.includes(id)) return f.bonus;
-  return 0;
+/**
+ * The taste the hosts at a place add for a resident with a trait that favors one (the library and the
+ * Bookish), whether the host stands alone or in a pattern's site: the best bonus once.
+ */
+function favoredBonus(t: Taste, hosts: readonly string[]): number {
+  let best = 0;
+  for (const def of hosts) {
+    const f = FAVORED.get(def);
+    if (f && f.bonus > best && t.traits.some((id) => f.traits.includes(id))) best = f.bonus;
+  }
+  return best;
 }
 
 /** tasteFor with the resident's taste worked out (tasteOf) and the place's features read (placeFeatures). */
@@ -320,7 +325,7 @@ export function tasteWith(t: Taste, f: number, place: Place): number {
   const bakery = t.bakery;
   if (bakery !== 1 && (f & PlaceFeature.baker || place.kinds.includes('eat')))
     taste += Math.round((bakery - 1) * 3);
-  if (FAVORED.size > 0 && place.source === 'host') taste += favoredBonus(t, place);
+  if (place.hosts !== undefined) taste += favoredBonus(t, place.hosts);
   return taste;
 }
 
