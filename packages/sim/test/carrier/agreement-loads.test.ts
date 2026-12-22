@@ -9,6 +9,7 @@ import type { SimEvent, WorldState } from '../../src/contracts';
 import { carrierDay } from '../../src/systems/carrier';
 import { PASS_EVENT } from '../../src/systems/carrier/api';
 import { familyIndex } from '../../src/state/zones';
+import { SHELF_GOODS } from '../../src/systems/market/balances';
 import { balancesView } from '../../src/view/balances';
 import { agreementViews } from '../../src/view/agreements';
 import { createTickCtx } from '../../src/turn';
@@ -157,6 +158,53 @@ describe("a contract's loads", () => {
       expect(a.delivered, `${inStore}, ${onShelf}, ${madeUnits}, reserve ${reserve}`).toBe(holds);
       if (reserve === 0) expect(holds).toBe(inStore + onShelf + madeUnits);
     }
+  });
+
+  it("count and carry a master's good from the maker's door, and the page never shows less than none", () => {
+    const coats = good('coats');
+    const { state } = stocked(0);
+    const maker = placeAnywhere(state, 'workshop');
+    maker.trade = 'weaver';
+    maker.rt!.output[coats] = 8;
+    state.carrier.families[familyIndex('wares')]!.reserve = 0;
+    const a = accepted(state, { neighbor: 'port-amberly', good: coats, amount: 10 });
+    state.tick = tickAt(0, 0, 2, 10);
+    expect(agreementViews(state)[0]!.holds).toBe(8);
+    const page = visit(state).find((e) => e.e === 'balances.updated');
+    expect(a.delivered).toBe(8);
+    const row = page && 'b' in page ? page.b.trade?.goods.find((g) => g.good === 'coats') : undefined;
+    expect(row?.stock ?? 0).toBe(0);
+  });
+
+  it('take turns within a family, the older contract first, on the page as on the cart', () => {
+    const { state, store } = stocked(40, 40);
+    // Enough of the rest that the cart brings no Food, and leaves no more to spare than it found.
+    for (const id of ['grain', 'vegetables', 'fruit']) store.rt!.store[good(id)] = 10;
+    // What the family has over its reserve, with nothing promised.
+    const lone = accepted(state, { good: cheese, amount: 500, status: 'offered' });
+    state.carrier.families[FOOD]!.reserve = 11;
+    state.tick = tickAt(0, 0, 2, 10);
+    const spare = agreementViews(state)[0]!.holds;
+    expect(spare).toBeGreaterThan(10);
+    expect(spare).toBeLessThan(20);
+    lone.status = 'declined';
+    const first = accepted(state, { good: cheese, amount: 10 });
+    const second = accepted(state, { good: bread, amount: 10 });
+    const offer = accepted(state, { good: bread, amount: 10, status: 'offered' });
+    const holds = () => agreementViews(state).map((v) => v.holds);
+    // The older has all of it to draw on, the younger what the older leaves, an offer what both do.
+    expect(holds()).toEqual([0, spare, spare - 10, 0]);
+    expect(balancesView(state).trade!.contracts!.map((c) => c.holds)).toEqual([spare, spare - 10]);
+    visit(state);
+    expect(SHELF_GOODS[FOOD]!.every((g) => state.carrier.bought.at(-1)![g] === 0)).toBe(true);
+    expect([first.delivered, second.delivered, offer.delivered]).toEqual([10, spare - 10, 0]);
+    // What the town has yet to make for the older keeps nothing from the younger.
+    const short = stocked(4, 16);
+    accepted(short.state, { good: cheese, amount: 10 });
+    const younger = accepted(short.state, { good: bread, amount: 14 });
+    expect(agreementViews(short.state).map((v) => v.holds)).toEqual([4, 16]);
+    visit(short.state);
+    expect(younger.delivered).toBe(14);
   });
 
   it("never take the family's reserve", () => {

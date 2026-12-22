@@ -44,6 +44,13 @@ export function loadable(state: WorldState, good: number): number {
   return n;
 }
 
+/** `loadable` of every good, by index, in one pass over the buildings. */
+export function loadables(state: WorldState): number[] {
+  const out = content.goods.map(() => 0);
+  for (const b of state.buildings) for (let g = 0; g < out.length; g++) out[g]! += freeToLoad(b, g);
+  return out;
+}
+
 /**
  * Units each family keeps from the cart for what places want tonight (`want`, placesWant's), by
  * GOOD_FAMILIES index: only the families the Ledger has the carrier buy for places.

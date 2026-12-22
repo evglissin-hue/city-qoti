@@ -48,7 +48,7 @@ import { SHELF_GOODS } from '../systems/market/balances';
 import { leanGoods } from '../state/lean';
 import { owed, owing } from '../systems/agreements/api';
 import { winterDay } from '../systems/agreements/time';
-import { contractSpare } from './agreements';
+import { contractHolds, spareBook } from './agreements';
 
 /** The day index of the carrier's last visit: today's from ten, yesterday's before. */
 export function lastVisitDay(state: WorldState): number {
@@ -343,7 +343,7 @@ function contractRows(
   uses: readonly number[],
   sitesKnown?: number,
 ): TradeContractView[] {
-  const sites = sitesKnown ?? siteTotal(state);
+  const book = spareBook(state, { stock, uses, sites: sitesKnown });
   return taken.map((a) => ({
     id: a.id,
     neighborName: content.neighborById.get(a.neighbor)?.name ?? a.neighbor,
@@ -354,7 +354,7 @@ function contractRows(
     price: a.price,
     fee: a.fee,
     deadline: a.deadline,
-    holds: contractSpare(state, a.good, stock, uses, sites),
+    holds: contractHolds(state, a, book)[0],
     winter: winterDay(a.deadline),
   }));
 }

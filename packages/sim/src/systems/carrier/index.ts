@@ -575,17 +575,23 @@ function addMakerWant(
  */
 interface MethodInfo {
   outputs: number[];
+  /** What may stand at its door: its outputs, and its master's own good. */
+  door: number[];
   ids: string[];
   inputs: [good: number, qty: number][];
   family: number;
 }
 
-function infoOf(m: ProductionMethod | null | undefined): MethodInfo | null {
+function infoOf(m: ProductionMethod | null | undefined, of: string): MethodInfo | null {
   if (!m) return null;
   const outputs = m.outputs.flatMap(([id]) => content.goodIndex.get(id) ?? []);
+  const masters = content.masters.flatMap((x) =>
+    x.of === of && x.good ? (content.goodIndex.get(x.good) ?? []) : [],
+  );
   const craft = m.kind === 'craft';
   return {
     outputs,
+    door: [...outputs, ...masters.filter((g) => !outputs.includes(g))],
     ids: m.outputs.map(([id]) => id),
     inputs: craft
       ? m.inputs.flatMap(([id, q]): [number, number][] => {
@@ -598,10 +604,10 @@ function infoOf(m: ProductionMethod | null | undefined): MethodInfo | null {
 }
 
 const TRADE_METHODS: ReadonlyMap<string, MethodInfo | null> = new Map(
-  content.trades.map((t) => [t.id, infoOf(t.method)]),
+  content.trades.map((t) => [t.id, infoOf(t.method, t.id)]),
 );
 const DEF_METHODS: ReadonlyMap<string, MethodInfo | null> = new Map(
-  content.buildings.map((d) => [d.id, infoOf(d.methods?.[0])]),
+  content.buildings.map((d) => [d.id, infoOf(d.methods?.[0], d.id)]),
 );
 
 /** A building's method info: its trade's for a business, else its def's (as methodOf has it). */
@@ -699,12 +705,11 @@ function scan(state: WorldState): Scan {
     }
     const mi = b.trade ? (TRADE_METHODS.get(b.trade) ?? null) : info ? info.method : methodInfo(b);
     if (mi) {
-      for (let k = 0; k < mi.outputs.length; k++) {
-        const g = mi.outputs[k]!;
-        out.made[g] = true;
-        if (!info?.storage) out.town[g]! += rt.output[g] ?? 0;
+      for (let k = 0; k < mi.outputs.length; k++) out.made[mi.outputs[k]!] = true;
+      if (!info?.storage) {
+        for (let k = 0; k < mi.door.length; k++) out.town[mi.door[k]!]! += rt.output[mi.door[k]!] ?? 0;
+        out.outputs.push(b);
       }
-      if (!info?.storage) out.outputs.push(b);
     }
     if (info?.storehouse) {
       const def = info.def;

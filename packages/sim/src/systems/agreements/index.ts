@@ -20,9 +20,7 @@ import { cyrb128 } from '../../rng/cyrb128';
 import { isStandard } from '../../state/hamlet';
 import { goodOpen, rankAtLeast } from '../../state/village';
 import { regionalPrice } from '../../view/village';
-import { agreementViews, contractSpare } from '../../view/agreements';
-import { siteTotal } from '../../view/tradePage';
-import { balanceStock, familyUses } from '../market/balances';
+import { agreementViews, contractSpare, spareBook } from '../../view/agreements';
 import { keptReason } from '../carrier/first';
 import { carrierSellPrice, neighborTrades } from '../carrier/terms';
 import { coinsText } from '../economy';
@@ -46,37 +44,42 @@ function closedOn(a: Agreement): number {
     : a.offeredDay + content.agreements.waitDays;
 }
 
-/** The good a neighbor would ask for today (an index), or -1, with its hash for the order of asking. */
+/**
+ * Units of a good a neighbor would ask for: a share of last season's making, and no more than a share
+ * of what the town holds to spare now. 0 when that is too few to be worth a letter.
+ */
+function sizeOf(state: WorldState, good: number, canSend: (good: number) => number): number {
+  const tuning = content.agreements;
+  const amount = Math.min(
+    Math.floor(((state.economy.lastSeason?.produced[good] ?? 0) * tuning.amountPermille) / 1000),
+    Math.floor((canSend(good) * tuning.sparePermille) / 1000),
+  );
+  return amount >= tuning.amountMin ? amount : 0;
+}
+
+/** The good a neighbor would ask for today (an index), or null, with its hash for the order of asking. */
 function askOf(
   state: WorldState,
   day: number,
   neighbor: string,
   taken: readonly number[],
   canSend: (good: number) => number,
-): { good: number; amount: number; order: number } | null {
+): { good: number; order: number } | null {
   const def = content.neighborById.get(neighbor);
-  const made = state.economy.lastSeason?.produced;
-  if (!def || !made) return null;
-  const tuning = content.agreements;
-  const goods: [good: number, amount: number][] = [];
+  if (!def) return null;
+  const goods: number[] = [];
   for (const [id] of def.buys) {
     const g = content.goodIndex.get(id);
     if (g === undefined || taken.includes(g) || !goodOpen(state, g)) continue;
     // The carrier must sell it: wool and coal are inputs, and a family kept back stays kept.
     if (keptReason(state, g) !== null) continue;
-    // A share of last season's making, and no more than a share of what the town holds to spare now.
-    const amount = Math.min(
-      Math.floor(((made[g] ?? 0) * tuning.amountPermille) / 1000),
-      Math.floor((canSend(g) * tuning.sparePermille) / 1000),
-    );
-    if (amount >= tuning.amountMin) goods.push([g, amount]);
+    if (sizeOf(state, g, canSend) > 0) goods.push(g);
   }
   if (goods.length === 0) return null;
   // In goods order, so the hash picks the same good whatever order the neighbor lists them in.
-  goods.sort((a, b) => a[0] - b[0]);
+  goods.sort((a, b) => a - b);
   const h = cyrb128(`${state.seed}:agreement:${day}:${neighbor}`);
-  const [good, amount] = goods[(h[0]! >>> 0) % goods.length]!;
-  return { good, amount, order: h[1]! >>> 0 };
+  return { good: goods[(h[0]! >>> 0) % goods.length]!, order: h[1]! >>> 0 };
 }
 
 /**
@@ -84,13 +87,14 @@ function askOf(
  * it now above the family's reserve and its winter mark, the mark counted even before it stands (most
  * of a contract's days fall from Summer day 4 to the thaw, when the marks hold the stock). So a neighbor
  * never asks a town for the bread it eats, nor for what the cart sold off last week or the homes have
- * in their pantries.
+ * in their pantries. What is promised already, on contracts under way and on offers still unanswered,
+ * is taken off first, the morning's own among them: two neighbors writing at once would else each ask
+ * for half of the same larder.
  */
 export function sendable(state: WorldState): (good: number) => number {
-  const sites = siteTotal(state);
-  const stock = balanceStock(state);
-  const uses = familyUses(state, sites);
-  return (good) => contractSpare(state, good, stock, uses, sites, true);
+  const book = spareBook(state);
+  return (good) =>
+    contractSpare(state, good, book, { markAlways: true, ahead: state.agreements.list.filter(isOpen) });
 }
 
 /** The price a unit a neighbor offers for a good: a share of its regional price, and above the cart's. */
@@ -119,7 +123,7 @@ export function offerAgreements(state: WorldState, ctx: TickCtx): Agreement[] {
   }
   if (slots <= 0) return [];
   const canSend = sendable(state);
-  const asks: { neighbor: string; good: number; amount: number; order: number }[] = [];
+  const asks: { neighbor: string; good: number; order: number }[] = [];
   for (const def of content.neighbors) {
     // A neighbor with a contract open waits for it to close before it writes again.
     if (writing.has(def.id) || !neighborTrades(state, def.id)) continue;
@@ -130,14 +134,16 @@ export function offerAgreements(state: WorldState, ctx: TickCtx): Agreement[] {
   const made: Agreement[] = [];
   for (const ask of asks) {
     if (made.length >= slots) break;
-    if (taken.includes(ask.good)) continue;
+    // Sized again as it is written: an offer made a moment ago may have asked for the same family.
+    const amount = taken.includes(ask.good) ? 0 : sizeOf(state, ask.good, canSend);
+    if (amount === 0) continue;
     taken.push(ask.good);
     const price = offerPrice(state, ask.neighbor, ask.good);
     const a: Agreement = {
       id: state.agreements.next++,
       neighbor: ask.neighbor,
       good: ask.good,
-      amount: ask.amount,
+      amount,
       price,
       fee: Math.max(1, Math.round((price * tuning.feePermille) / 1000)),
       offeredDay: day,

@@ -5,7 +5,7 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_SEASON, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
-import { agreements, lapseOffers, offerAgreements, offerPrice } from '../../src/systems/agreements';
+import { agreements, lapseOffers, offerAgreements, offerPrice, sendable } from '../../src/systems/agreements';
 import { postOfficeStands } from '../../src/systems/agreements/api';
 import { carrierSellPrice } from '../../src/systems/carrier/terms';
 import { createTickCtx } from '../../src/turn';
@@ -105,6 +105,46 @@ describe('contract offers', () => {
     marked.state.seasonPlan.food = 100;
     marked.store.rt!.store[good('cheese')] = 50;
     expect(offersOn(marked.state, 0, 1)).toEqual([]);
+  });
+
+  it("take what the family has promised already off what it can spare, the same morning's offer with it", () => {
+    const town = (cheese: number, fish: number) => {
+      const f = townFixture();
+      madeLastSeason(
+        f.state,
+        [
+          ['cheese', 400],
+          ['fish', 400],
+        ],
+        false,
+      );
+      f.state.carrier.families[0]!.reserve = 0;
+      f.state.seasonPlan.food = 0;
+      f.store.rt!.store[good('cheese')] = cheese;
+      f.store.rt!.store[good('fish')] = fish;
+      f.state.tick = tickAt(0, 1, 1, 9);
+      return f.state;
+    };
+    // Sixty of the one and sixty of the other, and all of it to spare: half, then half of the rest.
+    const both = town(60, 60);
+    const offers = offersOn(both);
+    expect(offers.map((a) => content.goods[a.good]!.id).sort()).toEqual(['cheese', 'fish']);
+    expect(offers.map((a) => a.amount)).toEqual([30, 30]);
+    // Held back to forty between them, they share the forty.
+    const held = town(60, 60);
+    const spare = (s: WorldState) => sendable(s)(good('cheese'));
+    held.carrier.families[0]!.reserve = 8;
+    const before = spare(held);
+    expect(before).toBeGreaterThan(20);
+    expect(before).toBeLessThan(60);
+    const [first, second] = offersOn(held);
+    expect(first!.amount).toBe(Math.floor(before / 2));
+    expect(second?.amount ?? 0).toBeLessThanOrEqual(Math.floor((before - first!.amount) / 2));
+    expect(spare(held)).toBe(before - first!.amount - (second?.amount ?? 0));
+    // And a contract under way counts what it still wants.
+    first!.status = 'accepted';
+    first!.delivered = 5;
+    expect(spare(held)).toBe(before - first!.amount - (second?.amount ?? 0) + 5);
   });
 
   it('skip an amount under the smallest worth offering', () => {
