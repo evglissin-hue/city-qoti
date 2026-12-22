@@ -57,6 +57,38 @@ export function pay(
   return amount;
 }
 
+/**
+ * Pays `pennies` out between the households, evenly to the penny (the first in id order take the odd
+ * ones), and takes the income tax back on each share as on wages. `from` is the treasury (the upkeep, booked
+ * under `category`) or outside (a finished building's coins, which left when it was placed). Nothing moves in
+ * a valley with no households.
+ */
+export function shareOut(
+  state: WorldState,
+  from: 'treasury' | 'outside',
+  pennies: number,
+  category: LedgerCategoryId | null,
+): void {
+  const n = state.households.length;
+  if (n === 0 || pennies <= 0) return;
+  const share = Math.floor(pennies / n);
+  let rest = pennies - share * n;
+  for (const h of state.households) {
+    const extra = rest > 0 ? 1 : 0;
+    rest -= extra;
+    pay(state, from, { household: h.id }, share + extra, category);
+    // The income tax is taken on it as on wages (a Village at the levers' limits lost on the upkeep
+    // it paid out while it was not).
+    pay(
+      state,
+      { household: h.id },
+      'treasury',
+      Math.floor(((share + extra) * state.levers.taxRate) / 100),
+      'taxes',
+    );
+  }
+}
+
 /** Money inside the valley: treasury plus every household's savings, pennies. */
 export function moneyInside(state: WorldState): number {
   let n = state.economy.treasury;

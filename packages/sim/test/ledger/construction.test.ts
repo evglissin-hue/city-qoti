@@ -10,8 +10,11 @@ import type { BuildingView } from '../../src/contracts';
 import { TREE_SPECIES, treeValue } from '../../src/map/layers';
 import { findById } from '../../src/state/entities';
 import { familyIndex } from '../../src/state/zones';
+import { finish } from '../../src/systems/construction';
+import { createTickCtx } from '../../src/turn';
 import { hamletFixture } from '../fixtures/hamlet';
 import { rejection, run, S } from '../helpers';
+import { expectMoneyInvariant, moneySnapshot } from '../money';
 import {
   building,
   costOf,
@@ -221,5 +224,56 @@ describe('building a site', () => {
     everyoneToWork(f.state);
     ticks(f.state, 2 * H);
     expect(bakery.rt!.condition).toBe(100);
+  });
+});
+
+describe("a finished building's coins", () => {
+  /** A Village, sealed or not, that has just paid for a cottage's site. */
+  function siteIn(sealed: boolean) {
+    const s = hamletFixture().state;
+    s.charter.rank = 'village';
+    if (sealed) s.charter.sealed = ['village'];
+    s.levers.taxRate = 10;
+    const before = moneySnapshot(s);
+    run(s, { t: 'build.place', def: 'cottage', x: 52, z: 51, rot: 2 });
+    const site = s.buildings[s.buildings.length - 1]!;
+    const purses = (): number => s.households.reduce((n, h) => n + h.savings, 0);
+    return { s, site, before, purses, paid: site.rt!.construction!.paid };
+  }
+
+  it('are the households’ pay once the Village is sealed, less the income tax', () => {
+    const { s, site, before, purses, paid } = siteIn(true);
+    expect(paid).toBe(costOf('cottage').coins * PENNIES_PER_COIN);
+    const had = purses();
+    const till = s.economy.treasury;
+    finish(s, createTickCtx(s), site);
+    const taxed = s.economy.treasury - till;
+    expect(purses() - had + taxed).toBe(paid);
+    expect(taxed).toBeGreaterThan(0);
+    expect(taxed).toBeLessThanOrEqual(paid / 10);
+    // Every home has its share, to the penny.
+    const shares = s.households.map((h) => h.savings);
+    expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+    expectMoneyInvariant(before, s);
+  });
+
+  it('leave the valley before that, as they always have', () => {
+    const { s, site, before, purses } = siteIn(false);
+    const had = purses();
+    const till = s.economy.treasury;
+    finish(s, createTickCtx(s), site);
+    expect(purses()).toBe(had);
+    expect(s.economy.treasury).toBe(till);
+    expectMoneyInvariant(before, s);
+  });
+
+  it('are refunded, and nobody’s pay, when the site comes down unfinished', () => {
+    const { s, site, before, purses, paid } = siteIn(true);
+    const had = purses();
+    const till = s.economy.treasury;
+    run(s, { t: 'build.remove', ids: [site.id] });
+    expect(s.economy.treasury - till).toBe(paid);
+    expect(purses()).toBe(had);
+    expectMoneyInvariant(before, s);
   });
 });
