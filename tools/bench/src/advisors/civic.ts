@@ -28,8 +28,8 @@ import type { Advisor, AdvisorDef } from './types';
 export const CIVIC: readonly (readonly [def: string, seat: 0 | 1])[] = [
   ['post-office', 0],
   ['clinic', 0],
-  ['inn', 0],
   ['school', 0],
+  ['inn', 0],
   ['library', 1],
   ['theater', 1],
 ];

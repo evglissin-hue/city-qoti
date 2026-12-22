@@ -312,7 +312,8 @@ class Land implements Advisor {
     const w = this.w;
     const today = day(w);
     const left: string[] = [];
-    const town = rankAtLeast(w, 'town');
+    // With the Town Charter on the board the Ledger builds for it as a Town does.
+    const town = rankAtLeast(w, 'town') || w.charter.charter === 'town';
     const beyond = new Set(town ? farFrontages(w) : []);
     BAR_ZONES.forEach((zone, i) => {
       if (!w.demand.lit[i]) this.litSince.delete(zone);
@@ -692,6 +693,9 @@ class Land implements Advisor {
     const d = content.buildingById.get(def)!;
     const store = content.buildingById.get('storehouse')!;
     const town = rankAtLeast(w, 'town');
+    // Building for a Town, the Ledger looks further round for the ground a storehouse stands on: birch's
+    // stone lies across a bend of the river from every spot midway, and it bought stone for ninety days.
+    const wide = town || w.charter.charter === 'town' ? 12 : 6;
     const doors = w.buildings
       .filter((b) => b.def === 'storehouse' && b.stage === 'built')
       .map((b) => doorTile(b));
@@ -722,7 +726,7 @@ class Land implements Advisor {
             if (x < 2 || z < 2 || x > S - 4 || z > S - 4 || !fits(x, z)) continue;
             const mx = (fx + x) >> 1;
             const mz = (fz + z) >> 1;
-            for (let k = 0; k <= 6; k++) {
+            for (let k = 0; k <= wide; k++) {
               for (let oz = -k; oz <= k; oz++) {
                 for (let ox = -k; ox <= k; ox++) {
                   if (Math.max(Math.abs(ox), Math.abs(oz)) !== k) continue;
@@ -743,6 +747,29 @@ class Land implements Advisor {
         }
       }
     }
+    // Nowhere for a storehouse on the way: for a Town, the long walk beats buying every stone. Birch's
+    // four sites waited on stone for sixty days with a quarry's ground fourteen tiles from its porters.
+    if (!town && w.charter.charter !== 'town') return;
+    let best: [far: number, x: number, z: number, rot: Rot4] | null = null;
+    for (const from of doors) {
+      const fx = from % S;
+      const fz = Math.floor(from / S);
+      for (let z = Math.max(2, fz - 30); z <= Math.min(S - 4, fz + 30); z++)
+        for (let x = Math.max(2, fx - 30); x <= Math.min(S - 4, fx + 30); x++) {
+          const far = Math.abs(x - fx) + Math.abs(z - fz);
+          if (best && far >= best[0]) continue;
+          for (let rot = 0 as Rot4; rot < 4; rot = (rot + 1) as Rot4) {
+            if (!canPlaceBuilding(reader, d, x, z, rot).ok) continue;
+            if (w.map.water[doorTile({ def, x, z, rot } as Building, d)]) continue;
+            if (def === 'foresters-lodge' && matureTreesNear(w, x, z, 8) < LODGE_TREES) continue;
+            if (!townReachesDoor(w, { def, x, z, rot })) continue;
+            best = [far, x, z, rot];
+            break;
+          }
+        }
+    }
+    if (best && this.p.coins() >= costOf(def).coins)
+      this.p.buildAt(`a ${def} out past the storehouses`, def, best[1], best[2], best[3], true);
   }
 
   /**

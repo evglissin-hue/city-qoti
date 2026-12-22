@@ -38,6 +38,9 @@ const LINE_BACK = 20;
 /** Days between the purse-driven eases (tax down, wages up), slower than the treasury's moves. */
 const PURSE_DAYS = 6;
 
+/** Coins in hand past which a Ledger playing for a Town pays them out in wages. */
+const TOWN_SPARE = 250;
+
 /** Meals: a food need under this at the morning look is a missed breakfast. */
 const MISSED_MEAL = 60;
 
@@ -128,7 +131,14 @@ class Money implements Advisor {
     // Never out of the coins the plan advisor keeps for the carrier's winter food: easing in
     // autumn on them left hazel's larder at 35 Food for 119 residents in its second winter.
     const thin = purse < craftsSavings() && coins > 150 + p.winterFood && creditRoom(w) >= 300;
-    if (
+    // Playing for a Town, coins the treasury can spare go into purses at once, tax first, then wages: the
+    // Charter's Craftsfolk (and Merchants after them) wait on what their households put by, and hazel's
+    // treasury sat on nine hundred coins over purses of one and a half.
+    const forTown = w.charter.charter === 'town' || rankAtLeast(w, 'town');
+    if (forTown && purse < 2 * craftsSavings() && coins > TOWN_SPARE + p.winterFood && l.wageLevel < 110) {
+      if (l.taxRate > 6) setTax(Math.max(6, l.taxRate - 5), 'ease the income tax for the Town');
+      else setWage(Math.min(110, l.wageLevel + 10), 'raise wages for the Town');
+    } else if (
       spare &&
       ((net < 0 && coins < 300 && basket >= 65) || (coins < 100 && basket >= 75) || (deep && basket >= 60))
     ) {
