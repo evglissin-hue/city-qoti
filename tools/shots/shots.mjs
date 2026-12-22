@@ -704,7 +704,9 @@ const run = {
       const p = await page([1920, 1080]);
       await p.goto(`${opts.base}/?backdrop=live&titleLight=${light}&quality=high`);
       await p.locator('.title-backdrop[data-backdrop="live"]').waitFor({ timeout: 180_000 });
-      await p.addStyleTag({ content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }' });
+      await p.addStyleTag({
+        content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }',
+      });
       await p.waitForTimeout(20_000);
       const png = await p.screenshot({ type: 'png' });
       const webp = await p.evaluate(async (b64) => {
