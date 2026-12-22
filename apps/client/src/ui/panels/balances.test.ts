@@ -49,6 +49,14 @@ describe('the Balances book', () => {
     );
   });
 
+  it('tells what the budget bought from what could not wait', async () => {
+    const { session } = withBalances({ budget: 4000, spentToday: 7800 });
+    view = await mount(h(BalancesPanel, { session }));
+    expect(view.get('carrier-head').textContent).toContain(
+      '40 of 40 coins spent today, and 38 more on what could not wait.',
+    );
+  });
+
   it('says so when snow has closed the pass', async () => {
     const { session } = withBalances({ passClosed: true });
     view = await mount(h(BalancesPanel, { session }));

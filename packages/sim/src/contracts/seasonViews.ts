@@ -211,6 +211,8 @@ export interface WatchView {
   budget: number;
   /** Members x training x morale, as a whole number for the panel. */
   strength: number;
+  /** The last raids its morale counts (three at most), oldest first: true where the town saw them off. Absent before the first. */
+  raids?: boolean[];
 }
 
 /** The live raid, for its few controls. */

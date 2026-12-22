@@ -406,6 +406,8 @@ export const RENOWN_LOG_MAX = 20;
 export const RAID_HISTORY_MAX = 12;
 export const WATCH_TRAINING = [100, 160] as const;
 export const WATCH_POSTURE_MAX = 3;
+/** The last raids the Watch's morale counts, and its board remembers. */
+export const WATCH_MORALE_RAIDS = 3;
 /** Raiders: starting morale and the units each carries (14-challenge.md, Raid resolution). */
 export const RAIDER_MORALE = 10;
 export const RAIDER_CARRY = 8;
