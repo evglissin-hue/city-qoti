@@ -1,7 +1,7 @@
 import type { PatternDef } from './types';
 
-// The Town's seven Town Book pages (docs/build/i4-wave-notes.md, Rulings 42 and 43). Looked for and
-// hinted from Town rank. Their detectors are not registered yet, so the engine finds none of them.
+// The Town's seven Pattern Book pages (docs/build/i4-wave-notes.md, Rulings 42 and 43). Looked for and
+// hinted from Town rank, each a place on the evening round (content places' walk and meet lists).
 // Old Town, the eighth, is in oldTown.ts. Every number tunes.
 
 export const allotments: PatternDef = {
@@ -20,6 +20,16 @@ export const allotments: PatternDef = {
   siteBonus: { charm: 6, radius: 3, category: 'nature' },
   unlocks: ['cold-frame'],
   hintOrder: 24,
+  layout: [
+    { building: 'garden-bed', dx: 0, dz: 0 },
+    { building: 'garden-bed', dx: 3, dz: 0 },
+    { building: 'garden-bed', dx: 0, dz: 3 },
+    { building: 'garden-bed', dx: 3, dz: 3 },
+    { road: 'path', dx: -1, dz: 2, tx: 5, tz: 2 },
+    { decor: 'tool-rack', dx: 6, dz: 1 },
+    { decor: 'rain-barrel', dx: 6, dz: 4 },
+    { decor: 'bench', dx: -2, dz: 1 },
+  ],
 };
 
 export const arcadeStreet: PatternDef = {
@@ -67,6 +77,7 @@ export const festivalGround: PatternDef = {
   detector: 'festivalGround',
   params: [
     ['lawn', 6],
+    ['maxLawn', 10],
     ['kept', 2],
     ['seats', 4],
   ],
@@ -92,6 +103,17 @@ export const oldTreeSanctuary: PatternDef = {
   siteBonus: { charm: 8, radius: 4, category: 'nature' },
   unlocks: ['owl-box'],
   hintOrder: 27,
+  // The trees go in as saplings: the sanctuary is found once they are grown.
+  layout: [
+    { tree: 'oak', dx: 0, dz: 0 },
+    { tree: 'oak', dx: 2, dz: 0 },
+    { tree: 'oak', dx: 1, dz: 2 },
+    { decor: 'wildflowers', dx: -1, dz: 1 },
+    { decor: 'wildflowers', dx: 3, dz: 1 },
+    { decor: 'wildflowers', dx: 1, dz: 4 },
+    { decor: 'bench', dx: 0, dz: 3 },
+    { decor: 'log-seat', dx: 3, dz: 3 },
+  ],
 };
 
 export const quietLane: PatternDef = {
