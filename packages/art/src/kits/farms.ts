@@ -505,6 +505,50 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
 
 // --- Market garden -------------------------------------------------------------------------------
 
+interface Sprout {
+  hex: number;
+  /** How far the leaves reach, how high their tips stand, and the space from plant to plant. */
+  reach: number;
+  tall: number;
+  apart: number;
+}
+
+/** What is set out in spring, a kind to a bed: lettuce, onions, beet, cabbage, carrots. */
+const SPROUTS: readonly Sprout[] = [
+  { hex: 0xb2dc62, reach: 0.085, tall: 0.045, apart: 0.19 },
+  { hex: 0x7fb86a, reach: 0.034, tall: 0.13, apart: 0.12 },
+  { hex: 0xb0485e, reach: 0.066, tall: 0.075, apart: 0.17 },
+  { hex: 0x86c4a4, reach: 0.098, tall: 0.04, apart: 0.22 },
+  { hex: 0x86c94c, reach: 0.055, tall: 0.095, apart: 0.14 },
+];
+
+/** A young plant at (x, z) on its bed: four leaves out of one heart, each folded along its rib. */
+function sprout(s: ShapeBuilder, x: number, y: number, z: number, k: Sprout, rnd: () => number): void {
+  const turn = rnd() * Math.PI;
+  const size = 0.82 + rnd() * 0.36;
+  const [reach, tall] = [k.reach * size, k.tall * size];
+  const leaf = vary(k.hex, rnd, 0.7);
+  const lit = mixHex(leaf, 0xffffff, 0.16);
+  const heart: V3 = [x, y, z];
+  s.surface(SURFACE.leaf);
+  for (let i = 0; i < 4; i++) {
+    const a = turn + (i * Math.PI) / 2;
+    const [dx, dz] = [Math.sin(a), Math.cos(a)];
+    const tip: V3 = [x + dx * reach, y + tall, z + dz * reach];
+    const rib = 0.5;
+    const w = Math.max(0.012, reach * 0.46);
+    const side = (e: number): V3 => [
+      x + dx * reach * rib + dz * w * e,
+      y + tall * 0.72,
+      z + dz * reach * rib - dx * w * e,
+    ];
+    const up: V3 = [dx * 0.35, 1, dz * 0.35];
+    s.tri(heart, side(1), tip, leaf, up);
+    s.tri(heart, tip, side(-1), lit, up);
+  }
+  s.surface(SURFACE.plain);
+}
+
 function marketGarden(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 62, 0x5f9a3e);
   const { s, anchors, rnd, lvl, season, m, own } = lot;
@@ -517,7 +561,21 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
         : [0.28, 0.6, 0.92, 1.24, 1.56, 1.88, 2.2];
   const hasGlass = lvl === 3;
   const crop = [0x8bbf4e, 0x6a9a3e, 0x9c3a4f, 0xb4d46a];
-  const soil = season === 3 ? 0x7a6652 : 0x4a3222;
+  // Tilled earth, a shade under the valley's furrows, on ground trodden pale between the beds.
+  const soil = season === 3 ? 0xa08c74 : 0x966c4c;
+  {
+    const [a, b] = lot.xr(0.16, 2.38);
+    const [z0, z1] = [zs[0]! - 0.12, zs[nRows - 1]! + 0.12];
+    earthPatch(
+      lot,
+      (a + b) / 2,
+      (z0 + z1) / 2,
+      (Math.abs(b - a) / 2) * 1.2,
+      ((z1 - z0) / 2) * 1.2,
+      season === 3 ? 0xa8957c : 0xb08d62,
+      { points: 11 },
+    );
+  }
   const rowsNear = (): void => {
     for (let r = 0; r < nRows; r++) {
       const z = zs[r]!;
@@ -532,8 +590,18 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
       const half = season === 2 ? (r % 2 === 0 ? 0.5 : 1) : 1;
       const xe = x0 + (x1 - x0) * half;
       if (season === 0) {
-        // Seedlings: pale dashes along the bed.
-        s.box(x0 + 0.05, 0.05, z - 0.02, xe - 0.05, 0.075, z + 0.02, 0xb4d46a);
+        // Young plants, a kind to a bed, set out a hand apart.
+        const kind = SPROUTS[r % SPROUTS.length]!;
+        const n = Math.max(2, Math.round((xe - x0 - 0.1) / kind.apart));
+        for (let i = 0; i < n; i++)
+          sprout(
+            s,
+            x0 + 0.05 + ((xe - x0 - 0.1) * (i + 0.5)) / n + (rnd() - 0.5) * 0.02,
+            0.048,
+            z + (rnd() - 0.5) * 0.03,
+            kind,
+            rnd,
+          );
       } else if (season === 1 || season === 2) {
         // A row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
         // one color read as paint), in the row's own hue with only a little light on top.
@@ -580,8 +648,23 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
     s.surface(SURFACE.plain);
     for (let r = 0; r < nRows; r += 2) {
       const [x0, x1] = rowX(zs[r]!);
-      const c = season === 3 ? 0xd9c27a : season === 0 ? 0xb4d46a : crop[r % 4]!;
-      s.box(x0 + 0.04, 0.05, zs[r]! - 0.1, x1 - 0.04, season === 3 ? 0.062 : 0.14, zs[r]! + 0.1, c);
+      // In spring the plants are small and mostly earth shows: a thin run of their color with the soil's.
+      const c =
+        season === 3
+          ? 0xd9c27a
+          : season === 0
+            ? mixHex(SPROUTS[r % SPROUTS.length]!.hex, soil, 0.3)
+            : crop[r % 4]!;
+      const half = season === 0 ? 0.06 : 0.1;
+      s.box(
+        x0 + 0.04,
+        0.05,
+        zs[r]! - half,
+        x1 - 0.04,
+        season === 3 ? 0.062 : season === 0 ? 0.09 : 0.14,
+        zs[r]! + half,
+        c,
+      );
     }
   };
   s.levels(rowsNear, rowsFar);
