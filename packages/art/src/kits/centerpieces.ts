@@ -630,7 +630,7 @@ export const duckPond: Kit = {
         const moss = rnd() < 0.5 ? palette.roofMoss : undefined;
         s.blob(
           Math.cos(a) * d,
-          k * 0.6,
+          k * 0.86,
           Math.sin(a) * d,
           k * 1.2,
           k * 0.75,
