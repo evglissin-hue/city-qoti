@@ -1,7 +1,7 @@
 // The front door. A menu of clear choices first; the form for making a valley is the second
 // step. This file only composes: the pieces live in title/.
 import { randomId } from '@qoti/protocol';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { copy, welcomeLine } from '../ui/copy';
 import { loadProfile, saveProfile, type PlayerProfile } from './profile';
 import { findOldSolo } from './oldValley';
@@ -136,7 +136,10 @@ export function Title({
     setForgetting(null);
     setStep(next);
   };
-  useEffect(() => {
+  // With the render that shows the step, not a frame after it: a plain effect runs after the next
+  // paint, and on a slow frame it took focus back from the player's own next click, so Enter
+  // opened the list of valleys and not the one Continue names.
+  useLayoutEffect(() => {
     const was = shownStep.current;
     shownStep.current = step;
     if (step === 'menu' && was === 'menu') return;
