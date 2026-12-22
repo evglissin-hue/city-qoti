@@ -5,14 +5,18 @@
 .poster-head {
   text-align: center;
 }
+/* The scene across the poster's head, the date pasted along its foot. */
 .poster-head .season-vignette {
-  max-width: 220px;
+  max-width: none;
+  border: 1.6px solid var(--ink-line);
+  border-bottom: 0;
+  border-radius: var(--radius-block) var(--radius-block) 0 0;
 }
 .poster-when {
-  margin: 2px 0 6px;
+  margin: 0 0 8px;
   padding: 7px 12px 9px;
   border: 1.6px solid var(--ink-line);
-  border-radius: var(--radius-block);
+  border-radius: 0 0 var(--radius-block) var(--radius-block);
   background: var(--paint-gold);
   font-family: var(--font-sign);
   font-size: var(--text-lg);

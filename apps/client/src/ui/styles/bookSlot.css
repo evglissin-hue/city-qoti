@@ -52,9 +52,9 @@
 
 .book-tab,
 .book-tab:hover:not(:disabled) {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
   padding: 4px 11px 4px;
   font-size: var(--text-md);
   color: var(--cover-letter, var(--cloth-letter));
@@ -77,10 +77,14 @@
   cursor: default;
 }
 
+/* What is new in a book hangs over its tab's corner, so four tabs still stand in one row. */
 .book-tab .book-mark {
-  align-self: center;
+  position: absolute;
+  top: -7px;
+  right: -4px;
   min-width: 17px;
   padding: 0 4px 1px;
+  border: 1.4px solid var(--ink-line);
   border-radius: 9px;
   background: var(--paint-gold);
   font-size: var(--text-xs);

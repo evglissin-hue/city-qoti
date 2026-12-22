@@ -29,3 +29,8 @@
 .topbar.no-patterns .patterns-chip {
   display: none;
 }
+
+.topbar.no-gaps .bar-sign {
+  gap: 5px;
+  padding-inline: 8px;
+}

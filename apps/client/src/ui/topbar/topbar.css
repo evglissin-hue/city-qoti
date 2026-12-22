@@ -574,6 +574,16 @@ header.topbar:not(.show-demand-words) .demand-word {
   padding: 0 6px;
 }
 
+/* Their labels stand on the same line as the chips' beside them, whatever hangs below. */
+.strip-labeled > .chip-label {
+  margin-top: 3px;
+}
+
+.strip-labeled:has(> .festival-chip) > .chip-label {
+  margin-top: 4px;
+  margin-bottom: -1px;
+}
+
 /* The festival and renown join the even spread rather than huddling at the right. */
 .hearth-strip .strip-end {
   display: contents;

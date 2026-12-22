@@ -86,7 +86,6 @@
 
 .settings label.check input {
   width: auto;
-  accent-color: var(--sage-deep);
 }
 
 .help dl {

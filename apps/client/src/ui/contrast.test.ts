@@ -24,7 +24,9 @@ function contrast(a: string, b: string): number {
 
 /** The pairs that fall short, with how far. */
 const short = (pairs: [ink: string, ground: string][]) =>
-  pairs.filter(([a, b]) => contrast(a, b) < 4.5).map(([a, b]) => `${a} on ${b}: ${contrast(a, b).toFixed(2)}`);
+  pairs
+    .filter(([a, b]) => contrast(a, b) < 4.5)
+    .map(([a, b]) => `${a} on ${b}: ${contrast(a, b).toFixed(2)}`);
 
 const COLORED = ['hearth', 'ledger', 'sage-deep', 'ochre-deep', 'danger'];
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -50,7 +52,9 @@ describe('the contrast of the interface', () => {
     for (const lamp of ['', '-lamp']) {
       const plates = [`enamel${lamp}`, `enamel${lamp}-light`, `enamel${lamp}-deep`];
       expect(short(plates.map((p) => [`lettering${lamp}`, p]))).toEqual([]);
-      expect(short([`enamel${lamp}`, `enamel${lamp}-deep`].map((p) => [`lettering${lamp}-soft`, p]))).toEqual([]);
+      expect(short([`enamel${lamp}`, `enamel${lamp}-deep`].map((p) => [`lettering${lamp}-soft`, p]))).toEqual(
+        [],
+      );
       expect(short([['ink', `roundel${lamp}`]])).toEqual([]);
     }
   });
@@ -62,6 +66,13 @@ describe('the contrast of the interface', () => {
     expect(short(cloths.map((c) => [pale.has(c) ? 'ink' : 'cloth-letter', c]))).toEqual([]);
     const lanes = ['hearth', 'ledger', 'danger'].flatMap((c) => [c, `${c}-lamp`]);
     expect(short(lanes.map((c) => ['paint-white', c]))).toEqual([]);
-    expect(short([['ink', 'paint-gold'], ['ink', 'paint-straw'], ['ink', 'paint-leaf'], ['ink', 'paint-sky']])).toEqual([]);
+    expect(
+      short([
+        ['ink', 'paint-gold'],
+        ['ink', 'paint-straw'],
+        ['ink', 'paint-leaf'],
+        ['ink', 'paint-sky'],
+      ]),
+    ).toEqual([]);
   });
 });

@@ -179,6 +179,8 @@ describe('good icons', () => {
     // Its figure goes to the quiet lettering, which still reads as text on the enamel.
     const quiet = /\.balance-chip\.easy \.chip-amount \{\s*color: var\((--[a-z-]+)\);/.exec(css)![1]!;
     expect(contrast(color(quiet), color('--enamel'))).toBeGreaterThan(4.5);
-    expect(contrast(color(`${quiet.replace('-soft', '')}-lamp-soft`), color('--enamel-lamp'))).toBeGreaterThan(4.5);
+    expect(
+      contrast(color(`${quiet.replace('-soft', '')}-lamp-soft`), color('--enamel-lamp')),
+    ).toBeGreaterThan(4.5);
   });
 });

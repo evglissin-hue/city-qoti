@@ -107,6 +107,7 @@
   font-family: var(--font-note);
   font-size: calc(16px * var(--ui-scale));
   font-variant-numeric: lining-nums tabular-nums;
+  accent-color: var(--enamel-light);
   color: var(--ink);
 
   /* The type scale: every font size in the interface is one of these, and a print scale for the
