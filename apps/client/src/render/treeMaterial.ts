@@ -305,7 +305,7 @@ export function createCrownMaterial(env: WorldEnv, opts: { skirt?: boolean } = {
           // A crown's skirt sits in its own and its neighbors' shade: deeper and cooler low down, so
           // crowns standing close part from one another (pines carry this in their skirts already).
           `    float qSkirt = ${skirt} * (1.0 - smoothstep(0.38, 0.8, vQHigh));`,
-          '    c *= mix(vec3(1.0), vec3(0.6, 0.68, 0.78), qSkirt * (1.0 - 0.6 * vQPine));',
+          '    c *= mix(vec3(1.0), vec3(0.74, 0.86, 0.98), qSkirt * (1.0 - 0.6 * vQPine));',
           '    c *= uSeasonTint;',
           '    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
           '    if (decid > 0.5 && uAutumn > 0.001) {',

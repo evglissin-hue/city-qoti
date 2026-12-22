@@ -81,10 +81,11 @@ export const RIM_TILES = 6;
 /**
  * The level the ground is drawn at on the rim. Drawn as the sim has it, the rim is a straight
  * wall round the valley and a box from far away, with a notch where the river leaves. Instead it is
- * drawn rising one level a tile from the valley's own edge (the tile straight inward from it), never
- * above the sim's level: one-level steps blend into slopes (as everywhere on the surface), so the
- * valley runs up into the horizon's hills with a foot that follows its own ground, and the river
- * leaves through a gorge. Drawing only: the sim's heights, and everything it does with them, are
+ * drawn rising one level a tile from the valley's own ground (the tile straight inward from it), never
+ * above the sim's level, and its foot wanders (`rimFoot`): here the hillside starts six tiles in,
+ * there only two, so no embankment runs along the edge with a ruler. One-level steps blend into slopes
+ * (as everywhere on the surface), so the valley runs up into the horizon's hills, and the river leaves
+ * through a gorge. Drawing only: the sim's heights, and everything it does with them, are
  * untouched.
  */
 export function rimLevel(r: SurfaceReader, tx: number, tz: number): number {
@@ -97,7 +98,7 @@ export function rimLevel(r: SurfaceReader, tx: number, tz: number): number {
   const iz = tz < lo ? lo : tz > hi ? hi : tz;
   // A river tile inward stands for its bank: the bed is drawn below level 0 anyway.
   const inner = r.water(ix, iz) ? 0 : r.height(ix, iz);
-  let level = Math.min(h, inner + (RIM_TILES - edge));
+  let level = Math.min(h, inner + Math.max(0, Math.round(rimFoot(tx, tz) - edge)));
   // Where the river crosses the rim its banks rise a level a tile too, so it leaves through a
   // gorge with sloping sides rather than a slot. The river crosses the rim across it, so look along
   // the rim for the nearest water.
@@ -110,6 +111,19 @@ export function rimLevel(r: SurfaceReader, tx: number, tz: number): number {
     if (wet) level = k;
   }
   return level;
+}
+
+/** How far in from the edge the rim's hillside starts at a tile (2 to `RIM_TILES`), a slow wander. */
+export function rimFoot(tx: number, tz: number): number {
+  const u = tx / 9;
+  const v = tz / 9;
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const a = ease(u - i);
+  const b = ease(v - j);
+  const top = lattice(i + 401, j + 233) + (lattice(i + 402, j + 233) - lattice(i + 401, j + 233)) * a;
+  const bot = lattice(i + 401, j + 234) + (lattice(i + 402, j + 234) - lattice(i + 401, j + 234)) * a;
+  return 2 + (RIM_TILES - 2) * (top + (bot - top) * b);
 }
 
 /** How far along the rim a river's banks slope up from it, in tiles. */

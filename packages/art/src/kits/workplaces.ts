@@ -55,7 +55,7 @@ import { roundStack } from './village';
 import { levelOf } from './business';
 import { derrick, leanTo, logPile, plankStack } from './levelPieces';
 
-const EARTH = 0xb59a6e;
+const EARTH = 0xd0b58c;
 const GRAVEL = 0xa9a49a;
 
 function kit(id: string, make: (o: KitBuildOptions | undefined) => Built): Kit {
@@ -254,12 +254,12 @@ function farmhouse(opts: KitBuildOptions | undefined): Built {
     base: 0.08,
     wallH: 0.72,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0xa8473b, rnd, 0.4),
+    wallColor: c.wall ?? vary(0xc05f4c, rnd, 0.4),
     trim: palette.white,
     roof: {
       shape: 'gambrel',
       material,
-      color: vary(roofColor(c, material, 0x6b625c), rnd, 0.5),
+      color: vary(roofColor(c, material, 0x8a827c), rnd, 0.5),
       rise: 0.95,
       overhang: 0.12,
       ridgeAlongX: false,
@@ -268,11 +268,11 @@ function farmhouse(opts: KitBuildOptions | undefined): Built {
   });
   const front: Face = { dir: 'z+', plane: z1 };
   const mid = w / 2;
-  doorPart(s, front, mid, 0.62, 0.6, c.accent ?? vary(0x8f3a30, rnd, 0.5), palette.white, 'double', 0.02);
+  doorPart(s, front, mid, 0.62, 0.6, c.accent ?? vary(0xa9503f, rnd, 0.5), palette.white, 'double', 0.02);
   // Hayloft door with a hoist beam, a pulley and a rope.
   const loftY = sh.top + 0.18;
   faceBox(s, front, mid - 0.15, loftY - 0.16, 0.01, mid + 0.15, loftY + 0.14, 0.03, palette.white);
-  faceBox(s, front, mid - 0.12, loftY - 0.13, 0.03, mid + 0.12, loftY + 0.11, 0.04, vary(0x6e4a2e, rnd, 0.5));
+  faceBox(s, front, mid - 0.12, loftY - 0.13, 0.03, mid + 0.12, loftY + 0.11, 0.04, vary(0x8a6549, rnd, 0.5));
   beam(
     s,
     facePoint(front, mid, loftY + 0.26, -0.1),
@@ -658,7 +658,7 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
     z1: 2.4,
     y0: roofY - 0.02,
     y1: roofY + 0.48,
-    color: vary(roofColor(c, material, 0x8a6f58), rnd, 0.5),
+    color: vary(roofColor(c, material, 0xa58a72), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: false,
     rnd,
@@ -691,7 +691,7 @@ function sawpit(opts: KitBuildOptions | undefined): Built {
           hi: 1.12,
           high: 'z-',
           material,
-          color: vary(roofColor(c, material, 0x8a6f58), lr, 0.5),
+          color: vary(roofColor(c, material, 0xa58a72), lr, 0.5),
           wall: vary(0xc9a46e, lr, 0.5),
         },
         lr,
@@ -938,7 +938,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0x6b625c), rnd, 0.5),
+      color: vary(roofColor(c, material, 0x8a827c), rnd, 0.5),
       rise: lv >= 3 ? 0.66 : lv >= 2 ? 0.58 : 0.5,
       overhang: 0.15,
       ridgeAlongX: true,
@@ -1092,7 +1092,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     wall: 'stone',
     wallColor: vary(palette.stone, rnd, 0.6),
     trim: palette.timber,
-    upper: { at: 0.62, wall: 'weatherboard', color: c.wall ?? vary(0x9a6b43, rnd, 0.4), jetty: 0.02 },
+    upper: { at: 0.62, wall: 'weatherboard', color: c.wall ?? vary(0xb68c64, rnd, 0.4), jetty: 0.02 },
     roof: {
       shape: 'gable',
       material,
@@ -1105,7 +1105,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
   });
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.62, 0.66, c.accent ?? vary(0x6e8a5a, rnd, 0.4), palette.white, 'double', 0.015);
+  doorPart(s, front, doorU, 0.62, 0.66, c.accent ?? vary(0x86a56c, rnd, 0.4), palette.white, 'double', 0.015);
   // A loading platform in front of the doors.
   s.rbox(doorU - 0.48, 0, z1, doorU + 0.48, 0.1, z1 + 0.28, vary(palette.wood, rnd, 0.5), 0.01);
   // The lucam: a little gabled hoist housing with a beam, a rope and a hanging crate.
@@ -1115,7 +1115,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     doorU,
     sh.top - 0.42,
     0.4,
-    vary(0x9a6b43, rnd, 0.4),
+    vary(0xb68c64, rnd, 0.4),
     sh.roof.color,
     palette.timber,
     rnd,
@@ -1206,7 +1206,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
         high: 'x+',
         material,
         color: vary(roofColor(c, material), lr, 0.5),
-        wall: vary(0x9a6b43, lr, 0.4),
+        wall: vary(0xb68c64, lr, 0.4),
       },
       lr,
     );
@@ -1483,7 +1483,7 @@ function buildersYard(opts: KitBuildOptions | undefined): Built {
   const z1 = 1.0;
   const backH = 1.05;
   const frontH = 0.78;
-  const boardColor = c.wall ?? vary(0x9a6b43, rnd, 0.4);
+  const boardColor = c.wall ?? vary(0xb68c64, rnd, 0.4);
   s.box(x0, 0, z0, x1, backH, z0 + 0.06, boardColor);
   for (let i = 0; i < 12; i++) {
     const x = x0 + ((x1 - x0) * i) / 12;

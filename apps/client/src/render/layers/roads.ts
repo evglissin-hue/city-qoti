@@ -171,20 +171,20 @@ vec3 qStreet(vec2 wp, float e, vec2 st) {
   vec2 q = abs(f) - vec2(0.36, 0.38);
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;
   float stone = 1.0 - smoothstep(-0.02, 0.05, sd);
-  vec3 granite = mix(qSrgb(vec3(0.60, 0.59, 0.56)), qSrgb(vec3(0.71, 0.68, 0.62)), h);
-  granite = mix(granite, qSrgb(vec3(0.66, 0.57, 0.48)), step(0.82, qHash(cell + 5.3)) * 0.7);
-  granite = mix(granite, qSrgb(vec3(0.52, 0.55, 0.56)), step(0.9, qHash(cell + 9.1)) * 0.6);
+  vec3 granite = mix(qSrgb(vec3(0.70, 0.70, 0.71)), qSrgb(vec3(0.83, 0.80, 0.76)), h);
+  granite = mix(granite, qSrgb(vec3(0.80, 0.69, 0.62)), step(0.82, qHash(cell + 5.3)) * 0.7);
+  granite = mix(granite, qSrgb(vec3(0.63, 0.68, 0.74)), step(0.9, qHash(cell + 9.1)) * 0.6);
   // Domed: lighter toward the middle, a little shade toward the sun-away edge.
   granite *= 0.86 + 0.2 * (1.0 - length(f) * 1.3) + 0.06 * (qNoise(wp * 23.0) - 0.5);
-  vec3 joint = qSrgb(vec3(0.34, 0.32, 0.28)) * (0.9 + 0.2 * qNoise(wp * 11.0));
+  vec3 joint = qSrgb(vec3(0.49, 0.46, 0.45)) * (0.9 + 0.2 * qNoise(wp * 11.0));
   // Moss creeps into the joints near the kerbs.
-  joint = mix(joint, qSrgb(vec3(0.36, 0.45, 0.26)), smoothstep(-0.2, -0.08, e) * 0.5);
+  joint = mix(joint, qSrgb(vec3(0.52, 0.63, 0.40)), smoothstep(-0.2, -0.08, e) * 0.5);
   vec3 col = mix(joint, granite, stone);
   // The kerb: long dressed stones along the edge, a highlight on the top, a gutter shadow inside.
   float kerb = smoothstep(-0.105, -0.095, e);
   float ku = st.x * 2.6;
   float kh = qHash(vec2(floor(ku), floor(st.y * 2.0)));
-  vec3 kc = mix(qSrgb(vec3(0.80, 0.77, 0.70)), qSrgb(vec3(0.72, 0.69, 0.63)), kh);
+  vec3 kc = mix(qSrgb(vec3(0.90, 0.87, 0.80)), qSrgb(vec3(0.82, 0.79, 0.74)), kh);
   kc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94));
   kc *= 1.0 + 0.12 * smoothstep(-0.03, -0.012, e);
   col = mix(col, kc, kerb);
@@ -201,11 +201,11 @@ vec3 qFlags(vec2 wp) {
   vec2 cell = vec2(floor(u.x + shift), course);
   vec2 f = vec2(fract(u.x + shift), fract(u.y));
   float h = qHash(cell + 0.7);
-  vec3 slab = mix(qSrgb(vec3(0.78, 0.75, 0.68)), qSrgb(vec3(0.86, 0.82, 0.73)), h);
-  slab = mix(slab, qSrgb(vec3(0.74, 0.70, 0.63)), step(0.85, qHash(cell + 4.2)) * 0.6);
+  vec3 slab = mix(qSrgb(vec3(0.86, 0.83, 0.77)), qSrgb(vec3(0.94, 0.90, 0.82)), h);
+  slab = mix(slab, qSrgb(vec3(0.83, 0.77, 0.72)), step(0.85, qHash(cell + 4.2)) * 0.6);
   slab *= 0.94 + 0.1 * qNoise(wp * 9.0) + 0.04 * (1.0 - length(f - 0.5));
   float joint = smoothstep(0.0, 0.05, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 1.6);
-  return mix(qSrgb(vec3(0.42, 0.40, 0.36)), slab, joint);
+  return mix(qSrgb(vec3(0.56, 0.53, 0.50)), slab, joint);
 }
 
 // A tile's road kind (or door) and its shape bits (BEND_UNIT, JUNCTION_BIT) in one read.
@@ -369,7 +369,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // in it, fading into the meadow and broken where tufts stand up through it.
   float clump = smoothstep(0.58, 0.78, tuftN);
   vec3 trod = col * vec3(1.12, 1.06, 0.78);
-  trod = mix(trod, qSrgb(vec3(0.66, 0.58, 0.41)), 0.12);
+  trod = mix(trod, qSrgb(vec3(0.80, 0.72, 0.54)), 0.12);
   // Wider and stronger where the edge meanders out (the same slow noise), narrower where it comes in.
   float band = 0.09 + 0.06 * slow;
   float verge = (1.0 - smoothstep(-0.02, band, e)) * (1.0 - 0.8 * clump) * (0.65 + 0.35 * slow);
@@ -380,7 +380,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // cart wheels, with two soft ruts and a ragged grass crown; a path (lw 0) is lighter where feet
   // wear its middle. Joins blend lw, so a path running into a lane changes over gradually.
   float lw = clamp(kind - 1.0, 0.0, 1.0);
-  vec3 dirt = qSrgb(vec3(0.77, 0.65, 0.46)) * mix(1.0, 0.9, lw);
+  vec3 dirt = qSrgb(vec3(0.87, 0.76, 0.58)) * mix(1.0, 0.9, lw);
   dirt *= 0.92 + 0.12 * qNoise(wp * 2.7) + 0.07 * (qNoise(wp * 13.0) - 0.5);
   // How near the edge: 0 in the middle, 1 at the edge.
   float rim = smoothstep(-0.16, -0.02, e);
@@ -462,7 +462,7 @@ vec3 qTrailPaint(vec2 wp, vec3 col) {
   if (on <= 0.0) return col;
   // Trampled grass going to bare earth of the same dirt as the paths (never paler than them),
   // broken by tufts, so a shortcut reads as a shortcut and not as a smear beside the road.
-  vec3 trod = mix(col * vec3(0.92, 0.9, 0.78), qSrgb(vec3(0.71, 0.6, 0.43)), 0.25 + 0.55 * s);
+  vec3 trod = mix(col * vec3(0.96, 0.93, 0.83), qSrgb(vec3(0.83, 0.73, 0.55)), 0.25 + 0.55 * s);
   trod *= 0.94 + 0.12 * qNoise(wp * 14.0);
   float tufts = smoothstep(0.5, 0.72, qNoise(wp * 10.0 + 3.0)) * (1.0 - s * 0.6);
   return mix(col, mix(trod, col, tufts), on * (0.5 + 0.4 * s));

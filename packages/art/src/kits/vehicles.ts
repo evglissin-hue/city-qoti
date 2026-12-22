@@ -21,7 +21,7 @@ export const WHEEL_X = 0.27;
 export const CARTER_SEAT: [number, number, number] = [0, 0.3, 0.2];
 export const BED_Y = 0.24;
 
-const PAINTS = [0x3f7f7a, 0xa8473b, 0x34506b, 0x6e8a5a, 0xd6a73e];
+const PAINTS = [0x3f7f7a, 0xc05f4c, 0x34506b, 0x86a56c, 0xd6a73e];
 
 /** The cart's body in one of its paints (variant), without wheels or load. */
 export function cartBodyGeometry(variant = 0): BufferGeometry {

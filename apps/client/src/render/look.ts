@@ -1,74 +1,154 @@
-// What the final image looks like (V1.0 split; V1A's file from here on, while the frame graph in
-// post.ts and the frame loop in renderer.ts are V1D's). The color code of the last passes lives
-// here as GLSL functions and their uniforms: the seasonal grade with the dusk split tone, the
-// vignette, the tilt-shift mask, the bloom mix and tone mapping, plus the values they take from
-// the season, the hour and the camera distance. V1D's one final pass (post.ts) calls them all.
+// What the final image looks like: poster paint in good light. The color code of the last passes lives
+// here as GLSL functions and their uniforms: the tone curve, the split tone and the seasonal grade, the
+// vignette, the tilt-shift mask, the bloom mix, plus the values they take from the season, the hour
+// and the camera distance. The one final pass (post.ts) calls them all; the frame graph and the frame
+// loop are post.ts and renderer.ts.
 //
-// Matched to the Painted Miniature concept stills: Khronos PBR Neutral tone mapping (it keeps
-// the pastel palette's hues where ACES pushed them toward orange and crushed the darks), a gentle
-// S-curve and warmth in the grade per season, the concept's soft oval vignette, a gentler
-// tilt-shift that only starts once the camera is well back, bloom at golden hour and night only,
-// and the dither as a look function (`lookDither`), with the tilt mix (`lookTiltMix`).
-import { Color, NeutralToneMapping, Vector3, Vector4, type ToneMapping } from 'three';
+// The rule the numbers below serve is a painter's: shade is a color, never a darkness. The old curve
+// (Khronos PBR Neutral) takes the smallest channel off every dark color, so a shaded slate went navy,
+// a shaded plum violet and a shaded lawn bottle green, and a whole town of them read as a toy box in
+// the half dark. This one has a soft toe and a long shoulder, lets the channels mix a little as
+// pigments do, lays a violet blue into the darks and cream into the lights, and holds back any color
+// that would shout over its neighbors.
+import { Color, CustomToneMapping, ShaderChunk, Vector3, Vector4, type ToneMapping } from 'three';
 
 export type GradeSeason = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /**
- * The seasonal grade, applied last on display colors: lift (shadows), gamma (mids) and gain
- * (highlights) per channel, saturation and an S-curve (contrast, 0 none). The concept's warm
- * lamp (gain toward amber, a touch of contrast, a little less saturation than the old grade) as
- * the base; spring fresh with cool shadows, summer the warmest and fullest, autumn golden, winter
- * cool, pale and quieter.
+ * The seasonal grade, applied last on display colors. `shade` is the tint laid into the darks (added,
+ * strongest at black), `light` the tint the lights take (multiplied, strongest at white), `mid` a
+ * gamma per channel, then saturation (`saturation` for every color, `vibrance` for the quiet ones
+ * only) and an S-curve (`contrast`, 0 none). Spring is fresh with violet shade, summer the fullest
+ * and warmest, autumn honey over plum, winter pale and blue with a little of everything taken out.
  */
 const GRADES: Record<
   GradeSeason,
-  { lift: number[]; gamma: number[]; gain: number[]; saturation: number; contrast: number }
+  {
+    shade: readonly [number, number, number];
+    mid: readonly [number, number, number];
+    light: readonly [number, number, number];
+    saturation: number;
+    vibrance: number;
+    contrast: number;
+  }
 > = {
   spring: {
-    lift: [0.0, 0.008, 0.024],
-    gamma: [1.0, 1.015, 1.0],
-    gain: [1.03, 1.01, 0.96],
-    saturation: 1.0,
-    contrast: 0.16,
+    shade: [0.028, 0.024, 0.066],
+    mid: [1.0, 1.02, 1.0],
+    light: [1.02, 1.005, 0.965],
+    saturation: 1.06,
+    vibrance: 0.16,
+    contrast: 0.14,
   },
   summer: {
-    lift: [0.008, 0.006, 0.016],
-    gamma: [1.0, 1.0, 0.99],
-    gain: [1.045, 1.01, 0.94],
-    saturation: 1.03,
-    contrast: 0.2,
+    shade: [0.03, 0.024, 0.062],
+    mid: [1.01, 1.01, 0.99],
+    light: [1.035, 1.005, 0.94],
+    saturation: 1.08,
+    vibrance: 0.18,
+    contrast: 0.17,
   },
   autumn: {
-    lift: [0.014, 0.006, 0.01],
-    gamma: [1.01, 1.0, 0.98],
-    gain: [1.06, 1.0, 0.9],
-    saturation: 1.05,
-    contrast: 0.18,
+    shade: [0.042, 0.022, 0.058],
+    mid: [1.02, 1.0, 0.98],
+    light: [1.04, 1.0, 0.915],
+    saturation: 1.08,
+    vibrance: 0.14,
+    contrast: 0.15,
   },
   winter: {
-    lift: [0.0, 0.012, 0.04],
-    gamma: [0.99, 1.0, 1.02],
-    gain: [0.99, 1.0, 1.03],
-    saturation: 0.86,
+    shade: [0.022, 0.034, 0.082],
+    mid: [1.0, 1.01, 1.02],
+    light: [1.0, 1.0, 1.0],
+    saturation: 0.95,
+    vibrance: 0.1,
     contrast: 0.1,
   },
 };
 
 /**
+ * The tone curve, one channel: a soft toe, a straight middle and a long shoulder that never quite
+ * reaches white (the curve Hajime Uchimura published for Gran Turismo, at these constants).
+ */
+export const TONE = { mid: 0.22, length: 0.4, toe: 1.1 } as const;
+/** How much of a color's own luminance is mixed into every channel, as pigments muddy each other. */
+export const PIGMENT_MIX = 0.05;
+
+/** `lookToneMap`'s curve on the CPU (`capture`, tests): one linear channel, after the exposure. */
+export function toneCurve(x: number): number {
+  const { mid: m, length, toe } = TONE;
+  const v = Math.max(0, x);
+  const l0 = (1 - m) * length;
+  const s1 = m + l0;
+  const w0 = 1 - smooth01(v / m);
+  const w2 = v >= m + l0 ? 1 : 0;
+  const w1 = 1 - w0 - w2;
+  const t = m * Math.pow(v / m, toe);
+  const s = 1 - (1 - s1) * Math.exp((-1 / (1 - s1)) * (v - s1));
+  return t * w0 + v * w1 + s * w2;
+}
+
+function smooth01(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+}
+
+/** `lookToneMap` on the CPU: a linear color at an exposure, to a linear display color. */
+export function toneMapColor(c: [number, number, number], exposure: number): [number, number, number] {
+  const r = c[0] * exposure;
+  const g = c[1] * exposure;
+  const b = c[2] * exposure;
+  const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) * PIGMENT_MIX;
+  const k = 1 - PIGMENT_MIX;
+  return [toneCurve(r * k + l), toneCurve(g * k + l), toneCurve(b * k + l)];
+}
+
+/** The curve in GLSL (`toneCurve`'s twin), on a color already exposed. */
+const TONE_GLSL = /* glsl */ `
+vec3 qToneCurve(vec3 v) {
+  const float m = ${TONE.mid.toFixed(4)};
+  const float l0 = ${((1 - TONE.mid) * TONE.length).toFixed(6)};
+  const float s1 = m + l0;
+  v = max(v, vec3(0.0));
+  v = mix(v, vec3(dot(v, vec3(0.2126, 0.7152, 0.0722))), ${PIGMENT_MIX.toFixed(4)});
+  vec3 w0 = 1.0 - smoothstep(vec3(0.0), vec3(m), v);
+  vec3 w2 = step(vec3(s1), v);
+  vec3 w1 = 1.0 - w0 - w2;
+  vec3 t = m * pow(v / m, vec3(${TONE.toe.toFixed(4)}));
+  vec3 s = 1.0 - (1.0 - s1) * exp((v - s1) * ${(-1 / (1 - (TONE.mid + (1 - TONE.mid) * TONE.length))).toFixed(6)});
+  return t * w0 + v * w1 + s * w2;
+}
+`;
+
+/**
  * The tone mapping operator, for anything three draws straight to the canvas (the lean engine's
  * scene passes go to float targets, where three applies none, and the final pass calls
- * `lookToneMap`). Keep it the same operator as `lookToneMap` in LOOK_GLSL.
+ * `lookToneMap`): three's custom slot, filled with the same curve, so both are one operator.
  */
-export const LOOK_TONE_MAPPING: ToneMapping = NeutralToneMapping;
+export const LOOK_TONE_MAPPING: ToneMapping = CustomToneMapping;
+
+/** Fills three's custom tone mapping slot with the look's curve. Idempotent; runs on load. */
+export function installToneMapping(): void {
+  if (ShaderChunk.tonemapping_pars_fragment.includes('qToneCurve')) return;
+  const slot = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+  if (!ShaderChunk.tonemapping_pars_fragment.includes(slot)) throw new Error('tone mapping chunk changed');
+  ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace(
+    slot,
+    `${TONE_GLSL}\nvec3 CustomToneMapping( vec3 color ) { return qToneCurve( color * toneMappingExposure ); }`,
+  );
+}
+
+installToneMapping();
 
 /** The uniforms LOOK_GLSL reads. Share one set between every pass that includes it. */
 export interface LookUniforms {
-  /** Grade: lift, gamma and gain per channel, and saturation. */
+  /** Grade: the darks' tint, gamma and the lights' tint per channel, saturation and vibrance. */
   uLookLift: { value: Vector3 };
   uLookGamma: { value: Vector3 };
   uLookGain: { value: Vector3 };
   uLookSaturation: { value: number };
-  /** Vignette strength: how much the corners darken (0 none, 0.14 the concept's). */
+  uLookVibrance: { value: number };
+  /** Vignette strength: how much the corners deepen (0 none), toward violet, never toward black. */
   uLookVignette: { value: number };
   /** The grade's S-curve, 0 none. */
   uLookContrast: { value: number };
@@ -94,8 +174,9 @@ export function lookUniforms(): LookUniforms {
     uLookGamma: { value: new Vector3(1, 1, 1) },
     uLookGain: { value: new Vector3(1, 1, 1) },
     uLookSaturation: { value: 1 },
-    uLookVignette: { value: 0.14 },
-    uLookContrast: { value: 0.16 },
+    uLookVibrance: { value: 0 },
+    uLookVignette: { value: 0.12 },
+    uLookContrast: { value: 0.14 },
     uLookTiltCenter: { value: 0.5 },
     uLookBloomStrength: { value: 0 },
     uLookBloomThreshold: { value: 0.9 },
@@ -112,12 +193,12 @@ export function lookUniforms(): LookUniforms {
  * The look's GLSL: uniforms and functions, self-contained (it needs none of three's chunks, so it
  * works in a RawShaderMaterial and a ShaderMaterial alike).
  * - `lookGrade(rgb)`: the seasonal grade on display colors (after tone mapping and sRGB).
- * - `lookVignette(uv)`: the vignette factor, a soft oval as in the concept.
+ * - `lookVignette(uv)`: the vignette's color factor, a soft oval deepening toward violet.
  * - `lookTiltMask(uv)`: how far from the sharp band a pixel is (0 in the band), which scales the
  *   tilt-shift blur.
  * - `lookBloomMix(scene, blurred)`: adds the bright part of a blurred image (for V1D's final pass).
  * - `lookTiltMix(uv, k)`: V1A, the tilt-shift's mix weight (the mask through a soft band, times k).
- * - `lookToneMap(rgb)`: exposure and Khronos PBR Neutral, exactly as three's NeutralToneMapping.
+ * - `lookToneMap(rgb)`: exposure and the tone curve (`toneCurve`), as three's custom slot draws it.
  * - `lookSrgb(rgba)`: linear to sRGB, exactly as three's sRGBTransferOETF.
  * - `lookDither(rgb, fragCoord)`: V1A, half a level of noise either way, last.
  * - `lookWeather(rgb, uv)`: C5E, the day's weather on display colors, after the grade: overcast
@@ -130,6 +211,7 @@ uniform vec3 uLookLift;
 uniform vec3 uLookGamma;
 uniform vec3 uLookGain;
 uniform float uLookSaturation;
+uniform float uLookVibrance;
 uniform float uLookContrast;
 uniform float uLookVignette;
 uniform float uLookTiltCenter;
@@ -141,18 +223,28 @@ uniform float uLookOvercast;
 uniform float uLookGlow;
 uniform vec3 uLookFogColor;
 uniform float uLookTime;
-
+${TONE_GLSL}
 vec3 lookGrade(vec3 c) {
-  vec3 x = clamp(c * uLookGain + uLookLift * (1.0 - c), 0.0, 1.0);
-  x = pow(x, 1.0 / uLookGamma);
+  // Shade is a color: the darks take the season's tint (added, so black is never quite black), the
+  // lights lean to cream.
+  float l = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+  float d = 1.0 - l;
+  vec3 x = c * mix(vec3(1.0), uLookGain, smoothstep(0.25, 0.95, l)) + uLookLift * d * d;
+  x = pow(clamp(x, 0.0, 1.0), 1.0 / uLookGamma);
   x = mix(x, x * x * (3.0 - 2.0 * x), uLookContrast);
-  float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
-  return mix(vec3(l), x, uLookSaturation);
+  // Saturation for all, vibrance for the quiet colors, and a hand on the shoulder of any color far
+  // louder than the rest, so a bed of tulips stays a bed of tulips and not a hole in the picture.
+  float y = dot(x, vec3(0.2126, 0.7152, 0.0722));
+  float hi = max(x.r, max(x.g, x.b));
+  float sat = hi > 0.001 ? (hi - min(x.r, min(x.g, x.b))) / hi : 0.0;
+  float k = uLookSaturation * (1.0 + uLookVibrance * (1.0 - smoothstep(0.1, 0.6, sat))) * (1.0 - 0.14 * smoothstep(0.68, 1.0, sat));
+  return max(mix(vec3(y), x, k), 0.0);
 }
 
-float lookVignette(vec2 uv) {
-  float v = smoothstep(0.95, 0.3, length((uv - 0.5) * vec2(1.25, 1.0)));
-  return mix(1.0 - uLookVignette, 1.0, v);
+// The corners deepen toward violet (the sky's own shade), as light falls off across a sheet.
+vec3 lookVignette(vec2 uv) {
+  float v = smoothstep(1.0, 0.32, length((uv - 0.5) * vec2(1.2, 1.0)));
+  return mix(vec3(1.0) - uLookVignette * vec3(1.0, 0.94, 0.62), vec3(1.0), v);
 }
 
 float lookTiltMask(vec2 uv) {
@@ -169,21 +261,9 @@ vec3 lookBloomMix(vec3 scene, vec3 blurred) {
   return scene + max(blurred - vec3(uLookBloomThreshold), 0.0) * uLookBloomStrength;
 }
 
-// Khronos PBR Neutral, exactly as three's NeutralToneMapping, after the exposure.
+// The tone curve (toneCurve's twin), after the exposure.
 vec3 lookToneMap(vec3 color) {
-  const float startCompression = 0.8 - 0.04;
-  const float desaturation = 0.15;
-  color *= uLookExposure;
-  float x = min(color.r, min(color.g, color.b));
-  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
-  color -= offset;
-  float peak = max(color.r, max(color.g, color.b));
-  if (peak < startCompression) return color;
-  float d = 1.0 - startCompression;
-  float newPeak = 1.0 - d * d / (peak + d - startCompression);
-  color *= newPeak / peak;
-  float g = 1.0 - 1.0 / (desaturation * (peak - newPeak) + 1.0);
-  return mix(color, vec3(newPeak), g);
+  return qToneCurve(color * uLookExposure);
 }
 
 vec4 lookSrgb(vec4 value) {
@@ -251,23 +331,23 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   const w = warmth;
   const n = night ?? nights.get(u) ?? 0;
   nights.set(u, n);
-  // Warmth splits the tones, golden in the highlights and a cool blue-green in the shadows, so a
-  // golden hour separates lit from shaded (rose highs over violet lows read as a red wash).
+  // Warmth splits the tones further apart: gold in the lights over a cooler blue in the darks (never a
+  // rose one, which reads as a purple wash), so a golden hour separates lit from shaded. Night deepens the blue and lets the lamps keep
+  // their gold.
   u.uLookLift.value.set(
-    g.lift[0]! + 0.002 * w,
-    g.lift[1]! + 0.008 * w + 0.004 * n,
-    g.lift[2]! + 0.032 * w + 0.018 * n,
+    g.shade[0] - 0.002 * w - 0.014 * n,
+    g.shade[1] + 0.006 * w - 0.004 * n,
+    g.shade[2] + 0.02 * w + 0.016 * n,
   );
-  u.uLookGamma.value.fromArray(g.gamma);
+  u.uLookGamma.value.fromArray(g.mid as unknown as number[]);
   u.uLookGain.value.set(
-    g.gain[0]! * (1 + 0.035 * w),
-    g.gain[1]! * (1 + 0.004 * w),
-    g.gain[2]! * (1 - 0.07 * w),
+    g.light[0] * (1 + 0.03 * w),
+    g.light[1] * (1 + 0.004 * w),
+    g.light[2] * (1 - 0.06 * w),
   );
-  // Night keeps most of its color (the concept's night is a saturated blue with warm windows;
-  // 22% grey at full night made the town read as a dim photo of itself).
-  u.uLookSaturation.value = g.saturation * (1 + 0.06 * w) * (1 - 0.08 * n);
-  u.uLookContrast.value = g.contrast;
+  u.uLookSaturation.value = g.saturation * (1 + 0.05 * w) * (1 + 0.04 * n);
+  u.uLookVibrance.value = g.vibrance * (1 - 0.4 * n);
+  u.uLookContrast.value = g.contrast * (1 + 0.5 * n);
 }
 
 /** How much warmer the grade is at the height of a new era's first evening (in `warmth`'s units). */

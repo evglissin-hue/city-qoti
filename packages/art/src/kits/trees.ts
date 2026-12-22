@@ -56,7 +56,7 @@ export function cardsOf(opts: KitBuildOptions | undefined): boolean {
 }
 
 /** The deep shade of a crown's core, seen through the gaps between the dabs. */
-export const CORE_SHADE = 0x22361f;
+export const CORE_SHADE = 0x2f5f50;
 
 /** The area-weighted mean color of a set of blobs (what a far crown stands in for). */
 export function meanBlobColor(blobs: readonly DabBlob[]): number {
@@ -1160,7 +1160,7 @@ function pineSkirt(
   }
   if (!far) {
     // The underside: dark, closing the skirt so nothing looks through it.
-    const under = mixHex(deep, 0x14231c, 0.5);
+    const under = mixHex(deep, 0x1f4a4c, 0.5);
     const centre: V3 = [cx, y0 + droop * 0.3 + Math.max(0, slope) * 0.04, cz];
     for (let i = 0; i < count; i++)
       s.triNv(
@@ -1193,7 +1193,7 @@ export const pine: Kit = {
     // Three mature shapes: classic, tall and slim, and low and wide.
     const P = PINE_SHAPES[shapeOf(opts?.seed, stage)]!;
     // Deep blue-green below, a little lighter and warmer on the tips.
-    const deepBase = mixHex(green, 0x1f4a4a, 0.3);
+    const deepBase = mixHex(green, 0x2b6a72, 0.34);
     const tiers = low ? 3 : stage === 3 ? P.tiers : stage >= 2 ? 4 : stage === 1 ? 3 : 2;
     t.s.surface(SURFACE.timber);
     if (low) t.stick(0.07, 0.05, 0.36, palette.bark);
@@ -1217,7 +1217,7 @@ export const pine: Kit = {
         low ? 6 : 8,
         0.05 * (1 - f * 0.4),
         rnd,
-        mixHex(col, 0x12302e, 0.4),
+        mixHex(col, 0x1f5560, 0.4),
         mixHex(col, 0xbfd47a, 0.12),
         low,
       );

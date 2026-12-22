@@ -1,0 +1,141 @@
+// The pen on the live picture (docs/spec/17-presentation.md, Poster paint: the pen). The valley is
+// painted, then drawn over in ink, as the plates of an old picture book are: a line where one thing
+// stands in front of another, a fainter one where a surface turns (a ridge, a corner, a door's
+// reveal). The books' pictures have had a pen since they were first drawn (`ink.ts`); this is the
+// same idea on the game itself, made cheap enough for every frame.
+//
+// A line is read from depth alone. The depth buffer is linear in screen space along any plane (it
+// is an affine of 1/z), so its second difference is zero on flat ground, a wall or a roof however
+// steeply it recedes, and what is left is an edge: large where the depth steps, small where a surface
+// folds. Only the nearer side of a step is inked, so a line belongs to the thing in front and never
+// doubles.
+//
+// At rest the lines of the static layers are drawn once a still frame, with the pen's own soft edge
+// (five looks a pixel), into a one-channel sheet the restore pass lays over the picture under the
+// moving layers (`cache.ts`): an idle frame pays one fetch. A moving frame draws them in the final
+// pass from the depth of the frame itself (`post.ts`): five fetches, one look.
+import { MathUtils, Vector2, Vector3, Vector4, type Texture } from 'three';
+
+/** How the pen draws. *(tune)* */
+export const PEN = {
+  /** A step this share of the distance starts a line, and this one draws it in full. */
+  step: [0.0028, 0.0105],
+  /** Close in, a step under this many tiles is texture, not an edge. */
+  least: 0.045,
+  /** A fold (the change of slope across a pixel) that starts a crease, and that draws it in full. */
+  fold: [0.7, 2.0],
+  /** A crease's strength beside a line's. */
+  crease: 0.34,
+  /** The strength of a full line. */
+  strength: 0.78,
+  /** The view distances (tiles) between which creases go, and the lines thin to their far share. */
+  creaseGone: [36, 80],
+  thin: [60, 170],
+  far: 0.4,
+  /** The ink, as what it leaves of the paint under it (linear): a warm aubergine by day. */
+  day: [0.27, 0.19, 0.27],
+  /** And by night, a deep blue. */
+  night: [0.24, 0.24, 0.42],
+  /** The pen's width in CSS pixels, near and far. */
+  width: [1.15, 0.9],
+} as const;
+
+export interface PenUniforms {
+  /** The depth the lines are read from. */
+  tPenDepth: { value: Texture | null };
+  /** One pen width in uv, and the angle it subtends (the change of slope is measured by it). */
+  uPenPx: { value: Vector2 };
+  uPenAngle: { value: number };
+  /** near, far (the camera's planes), the step that starts a line and the one that draws it. */
+  uPenLens: { value: Vector4 };
+  /** The lines' strength, the creases' strength, and the view distance. */
+  uPenWeight: { value: Vector3 };
+  uPenInk: { value: Vector3 };
+}
+
+export function penUniforms(): PenUniforms {
+  return {
+    tPenDepth: { value: null },
+    uPenPx: { value: new Vector2(1 / 1280, 1 / 800) },
+    uPenAngle: { value: 0.001 },
+    uPenLens: { value: new Vector4(0.5, 2000, PEN.step[0], PEN.step[1]) },
+    uPenWeight: { value: new Vector3(0, 0, 60) },
+    uPenInk: { value: new Vector3(...PEN.day) },
+  };
+}
+
+/** What the renderer knows of a frame the pen draws on. */
+export interface PenView {
+  near: number;
+  far: number;
+  /** The camera's distance to what it looks at (tiles) and its vertical field of view (degrees). */
+  distance: number;
+  fov: number;
+  /** The canvas in CSS pixels. */
+  width: number;
+  height: number;
+  /** 0 by day, 1 at full night. */
+  night: number;
+  /** 0 to 1: the player's setting, or 0 with the pen put down. */
+  strength: number;
+}
+
+const ramp = (x: number, a: number, b: number): number => MathUtils.smoothstep(x, a, b);
+
+/** Sets the pen for a view: how wide, how strong, what counts as an edge at this distance. */
+export function setPen(u: PenUniforms, v: PenView): void {
+  const thin = ramp(v.distance, PEN.thin[0], PEN.thin[1]);
+  const w = PEN.width[0] + (PEN.width[1] - PEN.width[0]) * ramp(v.distance, 12, 60);
+  u.uPenPx.value.set(w / Math.max(1, v.width), w / Math.max(1, v.height));
+  u.uPenAngle.value = (2 * Math.tan(MathUtils.degToRad(v.fov / 2)) * w) / Math.max(1, v.height);
+  const from = Math.max(PEN.step[0], PEN.least / Math.max(1, v.distance));
+  u.uPenLens.value.set(v.near, v.far, from, from + (PEN.step[1] - PEN.step[0]));
+  const k = v.strength * PEN.strength;
+  u.uPenWeight.value.set(
+    k * (1 + (PEN.far - 1) * thin),
+    k * PEN.crease * (1 - ramp(v.distance, PEN.creaseGone[0], PEN.creaseGone[1])),
+    v.distance,
+  );
+  const n = Math.min(1, Math.max(0, v.night));
+  u.uPenInk.value.set(
+    PEN.day[0] + (PEN.night[0] - PEN.day[0]) * n,
+    PEN.day[1] + (PEN.night[1] - PEN.day[1]) * n,
+    PEN.day[2] + (PEN.night[2] - PEN.day[2]) * n,
+  );
+}
+
+/**
+ * The pen's GLSL. `qPenAt(uv)` is how much ink a pixel takes (0 to 1) from the depth about it;
+ * `qPenLay(color, ink)` lays it on, thinner on leaves (a crown is a hundred small edges, and drawn
+ * in full it is a scribble).
+ */
+export const PEN_GLSL = /* glsl */ `
+uniform sampler2D tPenDepth;
+uniform vec2 uPenPx;
+uniform float uPenAngle;
+uniform vec4 uPenLens;
+uniform vec3 uPenWeight;
+uniform vec3 uPenInk;
+float qPenAt(vec2 uv) {
+  float d = texture2D(tPenDepth, uv).r;
+  if (d >= 1.0) return 0.0;
+  float dl = texture2D(tPenDepth, uv - vec2(uPenPx.x, 0.0)).r;
+  float dr = texture2D(tPenDepth, uv + vec2(uPenPx.x, 0.0)).r;
+  float du = texture2D(tPenDepth, uv + vec2(0.0, uPenPx.y)).r;
+  float dd = texture2D(tPenDepth, uv - vec2(0.0, uPenPx.y)).r;
+  float range = uPenLens.y - uPenLens.x;
+  float z = uPenLens.x * uPenLens.y / (uPenLens.y - d * range);
+  // The second difference as a share of the distance; positive where this pixel stands in front.
+  float k = z * range / (uPenLens.x * uPenLens.y);
+  float s = max(dl + dr - 2.0 * d, du + dd - 2.0 * d) * k;
+  float line = smoothstep(uPenLens.z, uPenLens.w, s) * uPenWeight.x;
+  float fold = smoothstep(${PEN.fold[0].toFixed(2)}, ${PEN.fold[1].toFixed(2)}, s / uPenAngle) * uPenWeight.y;
+  // Far land keeps its haze: the pen lifts well past what the view looks at.
+  float reach = 1.0 - smoothstep(1.4, 3.4, z / uPenWeight.z);
+  return max(line, fold) * reach;
+}
+vec3 qPenLay(vec3 c, float ink) {
+  float leaf = smoothstep(0.03, 0.16, (c.g - max(c.r * 0.96, c.b)) / max(c.g, 0.02));
+  return c * mix(vec3(1.0), uPenInk, ink * (1.0 - 0.5 * leaf));
+}
+`;

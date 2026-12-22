@@ -26,7 +26,7 @@ import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import type { KitAnchors, KitBuildOptions } from './types';
 
-const YARD = 0xb59a6e;
+const YARD = 0xd0b58c;
 
 /** Everything a farm trade draws against: the shared lot, with x mirrored when the road side flips. */
 interface Lot {
@@ -110,7 +110,7 @@ function shed(
     z1: Math.min(lot.d - 0.04, z1 + oz),
     y0: top - 0.04,
     y1: ridge,
-    color: vary(opts.roof ?? 0x6b625c, rnd, 0.5),
+    color: vary(opts.roof ?? 0x8a827c, rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: alongX,
     rnd,
@@ -345,7 +345,7 @@ function hayrick(s: ShapeBuilder, x: number, z: number, k: number, rnd: () => nu
 }
 
 function grainFarm(opts: KitBuildOptions | undefined): Built {
-  const lot = lotOf(opts, 61, 0x8f3a30);
+  const lot = lotOf(opts, 61, 0xa9503f);
   const { s, anchors, L, rnd, look, lvl, season, m } = lot;
   // The barn: weatherboard in barn red (or the district's stone), a gambrel roof; it widens by level.
   const stoneBarn = L.wall === 'stone' || L.wall === 'brick';
@@ -360,12 +360,12 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: 0.66,
     wall: stoneBarn ? L.wall : 'weatherboard',
-    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.7 ? 0xa8473b : 0x8a6f58, rnd, 0.4),
+    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.7 ? 0xc05f4c : 0xa58a72, rnd, 0.4),
     trim: stoneBarn ? L.trim : palette.white,
     roof: {
       shape: 'gambrel',
       material: L.roofMaterial === 'thatch' ? 'thatch' : 'shingle',
-      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x6b625c, rnd, 0.5),
+      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
       rise: 0.78,
       overhang: 0.12,
       ridgeAlongX: false,
@@ -378,7 +378,7 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
     (bx0 + bx1) / 2,
     0.56,
     0.52,
-    vary(0x8f3a30, rnd, 0.5),
+    vary(0xa9503f, rnd, 0.5),
     palette.white,
     'double',
     0.02,
@@ -435,7 +435,7 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
       for (const sz of [1.0, 1.36]) s.cylinder(sx, sz, 0.045, 0.03, 0, 0.14, palette.stone, 6);
     s.nearOnly(() => s.box(qx0, 0.14, 0.94, qx1, 0.18, 1.42, palette.wood));
     s.box(qx0 + 0.02, 0.14, 0.96, qx1 - 0.02, 0.5, 1.4, vary(0xb08a5e, rnd, 0.4));
-    const roof = vary(0x6b625c, rnd, 0.4);
+    const roof = vary(0x8a827c, rnd, 0.4);
     s.levels(
       () => s.gable(qx0 - 0.04, 0.9, qx1 + 0.04, 1.46, 0.5, 0.7, roof, false),
       () => s.cylinder((qx0 + qx1) / 2, 1.18, 0.42, 0, 0.5, 0.72, roof, 4, Math.PI / 4),
@@ -616,7 +616,7 @@ function orchardTrees(lvl: BusinessLevel): [number, number][] {
 const orchardK = (lvl: BusinessLevel): number => (lvl === 3 ? 0.8 : 0.9);
 
 function orchard(opts: KitBuildOptions | undefined): Built {
-  const lot = lotOf(opts, 63, 0xa8473b);
+  const lot = lotOf(opts, 63, 0xc05f4c);
   const { s, anchors, rnd, lvl, m } = lot;
   const trees = orchardTrees(lvl);
   const k = orchardK(lvl);
@@ -625,7 +625,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
   );
   // The packing shed at the back left, the crates of the harvest, ladders in the trees.
   const sx1 = lvl === 3 ? 0.88 : lvl === 2 ? 1.05 : 1.0;
-  shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.45, wall: 0xa8473b, rise: 0.3 });
+  shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.45, wall: 0xc05f4c, rise: 0.3 });
   s.detail(() => {
     for (let i = 0; i < lvl + 1; i++)
       crateOf(s, 'apples', m(0.3 + i * 0.22), 0, lvl === 1 ? 0.84 : 0.92, rnd);
@@ -659,7 +659,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'gable',
       material: L.roofMaterial === 'thatch' ? 'thatch' : 'slate',
-      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x6b625c, rnd, 0.5),
+      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
       rise: 0.5,
       overhang: 0.14,
       ridgeAlongX: true,
@@ -725,7 +725,7 @@ function dairy(opts: KitBuildOptions | undefined): Built {
 // --- Sheep run -----------------------------------------------------------------------------------
 
 function sheepRun(opts: KitBuildOptions | undefined): Built {
-  const lot = lotOf(opts, 65, 0x6e8a5a);
+  const lot = lotOf(opts, 65, 0x86a56c);
   const { s, anchors, L, rnd, lvl, m } = lot;
   const f0 = lvl === 1 ? 1.9 : lvl === 2 ? 1.65 : 1.4;
   const pz1 = lot.yardZ - 0.08;
@@ -801,7 +801,7 @@ function sheepRun(opts: KitBuildOptions | undefined): Built {
       z1: 1.62,
       y0: 0.48,
       y1: 0.62,
-      color: vary(0x6b625c, rnd, 0.5),
+      color: vary(0x8a827c, rnd, 0.5),
       trim: palette.timber,
       ridgeAlongX: true,
       rnd,

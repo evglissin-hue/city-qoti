@@ -98,7 +98,7 @@ export const villageSignKit: Kit = kitOf('village-sign', [2, 1], [0, 0], (s, _o,
     z1: z + 0.2,
     y0: 1.02,
     y1: 1.2,
-    color: vary(0x8a6f58, rnd, 0.4),
+    color: vary(0xa58a72, rnd, 0.4),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,
@@ -145,7 +145,7 @@ export const greatBarnKit: Kit = kitOf('great-barn', [4, 3], [1, 2], (s, o, rnd)
     roof: {
       shape: 'gambrel',
       material: 'shingle',
-      color: vary(0x6b625c, rnd, 0.4),
+      color: vary(0x8a827c, rnd, 0.4),
       rise: 0.9,
       overhang: 0.14,
       ridgeAlongX: true,
@@ -154,7 +154,7 @@ export const greatBarnKit: Kit = kitOf('great-barn', [4, 3], [1, 2], (s, o, rnd)
   });
   const front: Face = { dir: 'z+', plane: z1 };
   const u = (o.entrance?.[0] ?? 1) + 0.5;
-  doorPart(s, front, u, 0.9, 0.92, vary(0x8f3a30, rnd, 0.3), palette.white, 'double', 0.02);
+  doorPart(s, front, u, 0.9, 0.92, vary(0xa9503f, rnd, 0.3), palette.white, 'double', 0.02);
   s.detail(() => {
     // The hay loft door above the wagon doors, its leaves ajar with hay showing, and a hoist beam.
     const y0 = 1.02;

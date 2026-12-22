@@ -266,7 +266,7 @@ function sideGarden(
   } else {
     // A hen coop and hens pecking about.
     const hx = x0 + 0.18;
-    s.rbox(hx - 0.13, 0.05, z0 + 0.08, hx + 0.13, 0.24, z0 + 0.3, vary(0x9a6b43, rnd, 0.5), 0.01);
+    s.rbox(hx - 0.13, 0.05, z0 + 0.08, hx + 0.13, 0.24, z0 + 0.3, vary(0xb68c64, rnd, 0.5), 0.01);
     s.gable(hx - 0.16, z0 + 0.05, hx + 0.16, z0 + 0.33, 0.24, 0.36, vary(palette.roofTerracotta, rnd), true);
     for (const dx of [-0.1, 0.1])
       beam(s, [hx + dx, 0, z0 + 0.1], [hx + dx, 0.05, z0 + 0.1], 0.01, palette.timber);
@@ -417,7 +417,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
           Math.min(0.32, w - x1 - 0.04),
           0.62,
           0.38,
-          vary(0x9a6b43, rnd, 0.4),
+          vary(0xb68c64, rnd, 0.4),
           vary(L.roofColor, rnd, 0.4),
           L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
           L.trim,
@@ -432,7 +432,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
           Math.min(0.32, x0 - 0.04),
           0.62,
           0.38,
-          vary(0x9a6b43, rnd, 0.4),
+          vary(0xb68c64, rnd, 0.4),
           vary(L.roofColor, rnd, 0.4),
           L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
           L.trim,
@@ -1563,7 +1563,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
   const z1 = d >= 3 ? d - 0.85 : d - 0.3;
   const z0 = 0.2;
   const wall: WallMaterial = L.wall === 'plaster' && look() < 0.5 ? 'weatherboard' : L.wall;
-  const wallColor = wall === L.wall ? L.wallColor : vary(0x8a6f58, rnd, 0.5);
+  const wallColor = wall === L.wall ? L.wallColor : vary(0xa58a72, rnd, 0.5);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -1578,7 +1578,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: L.roofShape === 'hip' ? 'halfHip' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
-      color: L.roofMaterial === 'thatch' ? vary(0x8a6f58, rnd, 0.5) : L.roofColor,
+      color: L.roofMaterial === 'thatch' ? vary(0xa58a72, rnd, 0.5) : L.roofColor,
       rise: 0.62,
       overhang: 0.16,
       ridgeAlongX: false,
@@ -1594,7 +1594,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     du,
     0.56,
     0.62,
-    vary(L.accent === palette.white ? 0x6e8a5a : L.accent, rnd, 0.5),
+    vary(L.accent === palette.white ? 0x86a56c : L.accent, rnd, 0.5),
     L.trim,
     'double',
     clad,
@@ -1648,7 +1648,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     const yx1 = yardRight ? w - 0.08 : x0 - 0.08;
     const yardZ1 = d - 0.08;
     if (yx1 - yx0 > 0.4) {
-      s.rbox(yx0, 0, z0 + 0.1, yx1, 0.008, yardZ1, vary(0xb59a6e, rnd, 0.4), 0.05);
+      s.rbox(yx0, 0, z0 + 0.1, yx1, 0.008, yardZ1, vary(0xd0b58c, rnd, 0.4), 0.05);
       workbench(s, (yx0 + yx1) / 2, z0 + 0.45, true, rnd);
       sawhorse(s, (yx0 + yx1) / 2, z0 + 0.95, false, rnd);
       if (trade)
@@ -1671,7 +1671,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
       crateOf(s, 'planks', (yx0 + yx1) / 2 + 0.22, 0, z0 + 0.95, rnd);
       gardenEdge(s, 'picket', [yx0, yardZ1], [yx1, yardZ1], rnd, undefined, vary(0x9a7a52, rnd, 0.4));
     } else if (d >= 3) {
-      s.rbox(x0, 0, z1 + 0.1, x1, 0.008, d - 0.08, vary(0xb59a6e, rnd, 0.4), 0.05);
+      s.rbox(x0, 0, z1 + 0.1, x1, 0.008, d - 0.08, vary(0xd0b58c, rnd, 0.4), 0.05);
       workbench(s, x0 + 0.4, d - 0.4, true, rnd);
       if (trade) pileOf(s, trade, 2, x1 - 0.4, 0, d - 0.42, rnd);
     }
@@ -1684,7 +1684,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
         0.34,
         0.66,
         0.42,
-        vary(0x9a6b43, rnd, 0.4),
+        vary(0xb68c64, rnd, 0.4),
         vary(sh.roof.color, rnd, 0.3),
         sh.roof.material,
         L.trim,
@@ -1699,7 +1699,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
         0.34,
         0.66,
         0.42,
-        vary(0x9a6b43, rnd, 0.4),
+        vary(0xb68c64, rnd, 0.4),
         vary(sh.roof.color, rnd, 0.3),
         sh.roof.material,
         L.trim,
@@ -1786,12 +1786,12 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: 0.68,
     wall: stoneBarn ? L.wall : 'weatherboard',
-    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.6 ? 0xa8473b : 0x8a6f58, rnd, 0.4),
+    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.6 ? 0xc05f4c : 0xa58a72, rnd, 0.4),
     trim: stoneBarn ? L.trim : palette.white,
     roof: {
       shape: look() < 0.5 ? 'gambrel' : 'gable',
       material: L.roofMaterial === 'thatch' ? 'thatch' : look() < 0.5 ? 'shingle' : 'slate',
-      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x6b625c, rnd, 0.5),
+      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
       rise: 0.78,
       overhang: 0.12,
       ridgeAlongX: false,
@@ -1799,7 +1799,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     rnd,
   });
   const bFront: Face = { dir: 'z+', plane: bz1 };
-  doorPart(s, bFront, (bx0 + bx1) / 2, 0.56, 0.56, vary(0x8f3a30, rnd, 0.5), palette.white, 'double', 0.02);
+  doorPart(s, bFront, (bx0 + bx1) / 2, 0.56, 0.56, vary(0xa9503f, rnd, 0.5), palette.white, 'double', 0.02);
   s.detail(() => {
     weathervane(s, (bx0 + bx1) / 2, barn.ridge + 0.02, (bz0 + bz1) / 2);
     const style = windowsOf(L);
@@ -1843,7 +1843,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     // The yard: packed earth in front of the barn doors, a pump and trough, hens and hay.
     const yx0 = left ? hx1 + 0.06 : 0.1;
     const yx1 = left ? w - 0.1 : hx0 - 0.06;
-    s.rbox(yx0, 0, bz1 + 0.04, yx1, 0.007, d - 0.12, vary(0xb59a6e, rnd, 0.4), 0.06);
+    s.rbox(yx0, 0, bz1 + 0.04, yx1, 0.007, d - 0.12, vary(0xd0b58c, rnd, 0.4), 0.06);
     pump(s, left ? yx1 - 0.14 : yx0 + 0.14, bz1 + 0.3, palette.navy);
     trough(s, left ? yx1 - 0.14 : yx0 + 0.14, bz1 + 0.62, false, true);
     hayBale(s, left ? bx0 + 0.24 : bx1 - 0.24, 0, bz1 + 0.2, true, rnd);

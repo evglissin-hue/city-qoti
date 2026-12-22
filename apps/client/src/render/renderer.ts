@@ -102,10 +102,11 @@ import {
 import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { windAt } from './wind';
-import { eraEveningWarmth, LOOK_TONE_MAPPING } from './look';
+import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
 import { createWorldMaterial } from './material';
 import { pickTileFromRay } from './picking';
+import { setPen } from './pen';
 import { untilDeveloped } from './photoSave';
 import { LeanFrame, type RestLens } from './post';
 import { buildingDetailNow, closeUpNow, pixelRatios, QUALITY_PRESETS, type Quality } from './quality';
@@ -545,6 +546,7 @@ export class Renderer implements RenderApi {
       stillRatio: still,
       msaa: preset.msaa,
       stillDepth: preset.stillCache,
+      movingDepth: true,
     });
     this.stats.pixelRatio = moving;
     this.invalidate();
@@ -1139,6 +1141,32 @@ export class Renderer implements RenderApi {
     };
   }
 
+  /** Sets the pen for the view and the hour (pen.ts), before anything draws with it. */
+  private dipPen(): void {
+    setPen(this.lean.pen, {
+      near: this.camera.near,
+      far: this.camera.far,
+      distance: this.viewDistance,
+      fov: this.camera.fov,
+      width: this.container.clientWidth || 1,
+      height: this.container.clientHeight || 1,
+      night: this.night.value,
+      strength: this.penStrength,
+    });
+  }
+
+  /** The player's pen (Settings), 0 (put down) to 1. */
+  private penStrength = 1;
+
+  /** Takes up the pen or puts it down; the still frame is drawn again. */
+  setPen(strength: number): void {
+    const s = Math.min(1, Math.max(0, strength));
+    if (s === this.penStrength) return;
+    this.penStrength = s;
+    this.still.invalidate();
+    this.invalidate();
+  }
+
   /** The lean engine's frame: a moving, still or idle scene pass, then the blur and final pass. */
   private drawLean(now: number, dirty: boolean, resting: boolean): void {
     const lean = this.lean;
@@ -1168,9 +1196,13 @@ export class Renderer implements RenderApi {
     this.gpuTimer.begin();
     let target: WebGLRenderTarget;
     let mode: RenderStats['mode'];
+    this.dipPen();
     if (!resting) {
       target = lean.target('moving');
+      // The pen reads the frame's depth, so a moving frame resolves it (pen.ts).
+      target.resolveDepthBuffer = lean.pen.uPenWeight.value.x > 0;
       this.scenePass(target, 'all');
+      target.resolveDepthBuffer = false;
       mode = 'moving';
       lean.finish(target);
     } else {
@@ -1843,7 +1875,7 @@ export class Renderer implements RenderApi {
             gg += a > 0 ? px[o + 1]! : sky.g;
             b += a > 0 ? px[o + 2]! : sky.b;
           }
-        const [tr, tg, tb] = neutralToneMap(r / 4, gg / 4, b / 4, exposure);
+        const [tr, tg, tb] = toneMapColor([r / 4, gg / 4, b / 4], exposure);
         const q = (j * w + i) * 4;
         img.data[q] = srgb8(tr);
         img.data[q + 1] = srgb8(tg);
@@ -2019,30 +2051,6 @@ export class Renderer implements RenderApi {
     this.three.domElement.remove();
     this.scene.background = new Color(0);
   }
-}
-
-/** Khronos PBR Neutral, as look.ts `lookToneMap` (for `capture`, on the CPU). */
-function neutralToneMap(r: number, g: number, b: number, exposure: number): [number, number, number] {
-  r *= exposure;
-  g *= exposure;
-  b *= exposure;
-  const start = 0.8 - 0.04;
-  const desat = 0.15;
-  const x = Math.min(r, g, b);
-  const offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
-  r -= offset;
-  g -= offset;
-  b -= offset;
-  const peak = Math.max(r, g, b);
-  if (peak < start) return [r, g, b];
-  const d = 1 - start;
-  const np = 1 - (d * d) / (peak + d - start);
-  const k = np / peak;
-  r *= k;
-  g *= k;
-  b *= k;
-  const t = 1 - 1 / (desat * (peak - np) + 1);
-  return [r + (np - r) * t, g + (np - g) * t, b + (np - b) * t];
 }
 
 /** Linear to an sRGB byte. */

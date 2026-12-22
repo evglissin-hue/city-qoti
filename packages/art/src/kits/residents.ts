@@ -3282,7 +3282,7 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
       return [
         { kind: 'hat:cap', color: palette.teal },
         { kind: 'goggles', color: BRASS },
-        { kind: 'satchel', color: 0x9a6b43 },
+        { kind: 'satchel', color: 0xb68c64 },
       ];
     case 'fox':
       return [
@@ -3294,7 +3294,7 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
       return [
         { kind: 'hat:beret', color: palette.accentRed },
         { kind: 'longscarf', color: 0x7fa7c4 },
-        { kind: 'lute', color: 0x6e8a5a },
+        { kind: 'lute', color: 0x86a56c },
       ];
     case 'otter':
       return [
@@ -3304,13 +3304,13 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
     case 'hedgehog':
       return [
         { kind: 'shawl', color: 0x8fa37a },
-        { kind: 'satchel', color: 0x6e8a5a },
+        { kind: 'satchel', color: 0x86a56c },
       ];
     default:
       return [
         { kind: 'hat:wide', color: 0x6b4f3a },
         { kind: 'longscarf', color: palette.teal },
-        { kind: 'satchel', color: 0x9a6b43 },
+        { kind: 'satchel', color: 0xb68c64 },
       ];
   }
 }

@@ -320,7 +320,7 @@ function clinic(opts: KitBuildOptions | undefined): Built {
   s.surface(SURFACE.stone);
   s.box(x0 - 0.035, 0.89, z0 - 0.035, x1 + 0.035, 0.94, z1 + 0.035, stone);
   s.surface(SURFACE.plain);
-  doorPart(s, front, doorU, 0.32, 0.62, c.accent ?? 0x2f5a46, palette.white, 'panel', o);
+  doorPart(s, front, doorU, 0.32, 0.62, c.accent ?? 0x3f7a62, palette.white, 'panel', o);
   const style: WindowStyle = { frame: palette.white, shutter: null, box: false, flowers: [], sill: stone };
   const bays = [-2, -1, 0, 1, 2].map((k) => cu + k * 0.46);
   for (const u of bays) {

@@ -178,7 +178,7 @@ function school(opts: KitBuildOptions | undefined): Built {
     anchors.smoke!.push(chimneyPart(s, x1 - 0.25, z0 + 0.35, sh.top - 0.1, sh.ridge - 0.1, palette.brick));
   s.detail(() => {
     // The playground: gravel, railings with a gate, hopscotch chalked on the ground, a tree.
-    groundPatch(s, 0.1, z1 + 0.05, w - 0.1, d - 0.1, vary(0xc9b89a, rnd, 0.3), rnd);
+    groundPatch(s, 0.1, z1 + 0.05, w - 0.1, d - 0.1, vary(0xdacaae, rnd, 0.3), rnd);
     railing(s, [0.08, d - 0.08], [doorU - 0.22, d - 0.08]);
     railing(s, [doorU + 0.22, d - 0.08], [w - 0.08, d - 0.08]);
     const hx = doorU < w / 2 ? w - 0.62 : 0.5;
@@ -189,7 +189,7 @@ function school(opts: KitBuildOptions | undefined): Built {
         const x = hx + (two ? (k - 0.5) * 0.1 : 0);
         const z = hz + 0.3 - i * 0.1;
         s.box(x - 0.045, 0.012, z - 0.045, x + 0.045, 0.016, z + 0.045, 0xf7f4ec);
-        s.box(x - 0.035, 0.016, z - 0.035, x + 0.035, 0.018, z + 0.035, 0xc9b89a);
+        s.box(x - 0.035, 0.016, z - 0.035, x + 0.035, 0.018, z + 0.035, 0xdacaae);
       }
     }
     const tx = doorU < w / 2 ? 0.45 : w - 0.45;
@@ -263,7 +263,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: look() < 0.5 ? 'halfHip' : 'gable',
       material,
-      color: vary(roofColor(c, material, material === 'tile' ? 0x9d5a42 : undefined), rnd, 0.5),
+      color: vary(roofColor(c, material, material === 'tile' ? 0xbd7056 : undefined), rnd, 0.5),
       rise: 0.9,
       overhang: 0.18,
       ridgeAlongX: true,
@@ -274,7 +274,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
   const front: Face = { dir: 'z+', plane: z1 };
   const upFront: Face = { dir: 'z+', plane: oz1 };
   const doorU = Math.min(Math.max(ex + 0.5, x0 + 0.5), x1 - 0.5);
-  const accent = c.accent ?? (look() < 0.5 ? palette.accentRed : 0x2f5a46);
+  const accent = c.accent ?? (look() < 0.5 ? palette.accentRed : 0x3f7a62);
   const clad = claddingDepth(lower);
   doorPart(s, front, doorU, 0.32, 0.62, accent, palette.timber, 'plank', clad);
   s.detail(() => {
@@ -351,7 +351,7 @@ function tavern(opts: KitBuildOptions | undefined): Built {
     // The beer garden: tables under festoon lanterns, barrels by the wall, the inn sign on its post.
     const gz0 = z1 + 0.35;
     const gz1 = d - 0.15;
-    groundPatch(s, 0.1, z1 + 0.05, w - 0.1, d - 0.08, vary(0xc2a87e, rnd, 0.3), rnd);
+    groundPatch(s, 0.1, z1 + 0.05, w - 0.1, d - 0.08, vary(0xd8c29c, rnd, 0.3), rnd);
     const tx = doorU < w / 2 ? doorU + 0.75 : doorU - 0.75;
     trestle(s, tx, (gz0 + gz1) / 2, true, rnd);
     if (w >= 3)
@@ -424,7 +424,7 @@ export function herbalist(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: 'halfHip',
       material,
-      color: vary(roofColor(c, material, material === 'thatch' ? 0xb5945a : undefined), rnd, 0.6),
+      color: vary(roofColor(c, material, material === 'thatch' ? 0xcfa96b : undefined), rnd, 0.6),
       rise: 0.82,
       overhang: 0.22,
       ridgeAlongX: true,
@@ -433,7 +433,7 @@ export function herbalist(opts: KitBuildOptions | undefined): Built {
   });
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
-  const accent = c.accent ?? 0x6e8a5a;
+  const accent = c.accent ?? 0x86a56c;
   doorPart(s, front, doorU, 0.26, 0.56, accent, palette.timber, 'dutch', 0.012);
   s.detail(() => {
     // A window of bottles: colored glass catching the light, glowing softly at night.
@@ -456,7 +456,7 @@ export function herbalist(opts: KitBuildOptions | undefined): Built {
       s.glow(1);
       s.cylinder(p[0], p[2], 0.016, 0.016, 0.36, 0.42 + (i % 2) * 0.03, bottles[i]!, 6);
       s.glow(0);
-      s.cylinder(p[0], p[2], 0.006, 0.006, 0.42 + (i % 2) * 0.03, 0.45 + (i % 2) * 0.03, 0x9a6b43, 4);
+      s.cylinder(p[0], p[2], 0.006, 0.006, 0.42 + (i % 2) * 0.03, 0.45 + (i % 2) * 0.03, 0xb68c64, 4);
     }
     faceBox(s, front, wu - 0.17, 0.35, 0.012, wu + 0.17, 0.365, 0.07, palette.white);
     // Bunches of herbs hung under the eaves all along the front.
@@ -497,7 +497,7 @@ export function herbalist(opts: KitBuildOptions | undefined): Built {
         // A mortar and pestle.
         for (const k of [-1, 1]) {
           ss.blob(ctr[0] + k * 0.02, ctr[1] - 0.03, ctr[2], 0.012, 0.035, 0.05, 0xb9b1a3, 0);
-          ss.blob(ctr[0] + k * 0.02, ctr[1] + 0.03, ctr[2] + 0.02, 0.01, 0.05, 0.012, 0x9a6b43, 0);
+          ss.blob(ctr[0] + k * 0.02, ctr[1] + 0.03, ctr[2] + 0.02, 0.01, 0.05, 0.012, 0xb68c64, 0);
         }
       },
     );
@@ -588,7 +588,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
     base: 0.12,
     wallH: 1.2,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(look() < 0.5 ? 0x9a6b43 : 0x7d8fa0, rnd, 0.4),
+    wallColor: c.wall ?? vary(look() < 0.5 ? 0xb68c64 : 0x93a6b6, rnd, 0.4),
     trim: palette.white,
     roof: {
       shape: 'gable',
@@ -613,7 +613,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
     cu + 0.62,
     sh.top + 0.42,
     z1 + 0.08,
-    vary(c.wall ?? 0x9a6b43, rnd, 0.5),
+    vary(c.wall ?? 0xb68c64, rnd, 0.5),
   );
   s.box(cu - 0.66, sh.top + 0.42, z1 + 0.0, cu + 0.66, sh.top + 0.47, z1 + 0.11, palette.white);
   s.box(cu - 0.5, sh.top - 0.02, z1 + 0.08, cu + 0.5, sh.top + 0.32, z1 + 0.09, palette.paper);
@@ -688,7 +688,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
     beam(s, [x0 + 0.1, 0.24, d - 0.12], [doorU - 0.3, 0.24, d - 0.12], 0.014, palette.timber);
     for (const x of [x0 + 0.1, doorU - 0.3])
       beam(s, [x, 0, d - 0.12], [x, 0.26, d - 0.12], 0.016, palette.timber);
-    pennant(s, x0 + 0.02, d - 0.15, 1.35, 0x6e8a5a, palette.mustard, rnd);
+    pennant(s, x0 + 0.02, d - 0.15, 1.35, 0x86a56c, palette.mustard, rnd);
     pennant(s, x1 - 0.02, d - 0.15, 1.35, 0x8f969c, palette.accentRed, rnd);
     for (const u of [doorU - 0.38, doorU + 0.38])
       anchors.lights!.push(wallLantern(s, facePoint(front, u, 0.72, 0.02), [0, 0, 1]));
@@ -713,7 +713,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
         high: 'x+',
         material,
         color: vary(sh.roof.color, lr, 0.3),
-        wall: vary(c.wall ?? 0x9a6b43, lr, 0.5),
+        wall: vary(c.wall ?? 0xb68c64, lr, 0.5),
       },
       lr,
     );
@@ -737,7 +737,7 @@ function tradingPost(opts: KitBuildOptions | undefined): Built {
         base: 0.1,
         wallH: 0.8,
         wall: 'weatherboard',
-        wallColor: vary(0x7d8fa0, lr, 0.4),
+        wallColor: vary(0x93a6b6, lr, 0.4),
         trim: palette.white,
         roof: {
           shape: 'gable',
@@ -778,7 +778,7 @@ function cartShed(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.16;
   const z1 = d - 0.3;
   const material: RoofMaterial = c.roofMaterial ?? (look() < 0.5 ? 'tile' : 'shingle');
-  const wallColor = c.wall ?? vary(look() < 0.5 ? 0xa8473b : 0x8a6f58, rnd, 0.4);
+  const wallColor = c.wall ?? vary(look() < 0.5 ? 0xc05f4c : 0xa58a72, rnd, 0.4);
   const sh = shell(s, {
     x0,
     z0,
@@ -832,10 +832,10 @@ function cartShed(opts: KitBuildOptions | undefined): Built {
     faceBox(s, side, su - 0.18, 0, 0.0, su + 0.18, 0.62, 0.03, palette.white);
     s.surface(SURFACE.plain);
     faceBox(s, side, su - 0.15, 0.32, 0.03, su + 0.15, 0.6, 0.035, 0x2a231d);
-    faceBox(s, side, su - 0.15, 0.02, 0.03, su + 0.15, 0.32, 0.045, vary(0x6e4a2e, rnd, 0.5));
+    faceBox(s, side, su - 0.15, 0.02, 0.03, su + 0.15, 0.32, 0.045, vary(0x8a6549, rnd, 0.5));
     const head = facePoint(side, su, 0.44, 0.08);
     const hd = side.dir === 'x+' ? 1 : -1;
-    const coat = [0x8a5a3a, 0x5a4636, 0xd9c8a8][Math.floor(look() * 3)]!;
+    const coat = [0x8a5a3a, 0x755d4a, 0xd9c8a8][Math.floor(look() * 3)]!;
     s.blob(head[0] - hd * 0.03, head[1] - 0.02, head[2], 0.05, 0.07, 0.045, coat, 0);
     s.blob(head[0] + hd * 0.04, head[1] - 0.04, head[2], 0.06, 0.04, 0.04, coat, 0);
     s.blob(head[0] - hd * 0.02, head[1] + 0.06, head[2], 0.04, 0.03, 0.05, 0x3b3229, 0);

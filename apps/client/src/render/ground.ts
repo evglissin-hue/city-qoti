@@ -21,6 +21,7 @@ import { buildWalk, RainMemory } from './groundPaths';
 import { fieldTone, hayAmount } from './patchwork';
 import { RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
+import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { RIM_TILES, WATER_Y } from './surface';
 
@@ -66,16 +67,16 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
   a[2] + (b[2] - a[2]) * t,
 ];
 
-// The Painted Miniature ground (palette2): a softer, less saturated grass.
-const GRASS = rgb(0x90b063);
-const GRASS_WARM = rgb(0xa9bb66);
-const GRASS_LUSH = rgb(0x789d55);
-/** Playtest round six: thin soil reads dry and straw-pale, rich soil deep and lush. */
-const GRASS_DRY = rgb(0xb5b672);
-const GRASS_RICH = rgb(0x5f8a43);
+// The grass's own greens, before the washes (washes.ts): a fresh sap green, primrose where it is warm.
+const GRASS = rgb(palette2.grass);
+const GRASS_WARM = rgb(0xcbd072);
+const GRASS_LUSH = rgb(0x7bb163);
+/** Thin soil reads dry and straw-pale, rich soil deep and lush. */
+const GRASS_DRY = rgb(0xd6cc88);
+const GRASS_RICH = rgb(0x66a657);
 const MEADOW = rgb(palette2.meadow);
 const FOREST = rgb(palette2.forestFloor);
-const CANOPY = rgb(0x4f6a3c);
+const CANOPY = rgb(0x518762);
 const SAND = rgb(palette.sand);
 const ROCK = rgb(palette.rock);
 /** The rim's mossy hillside (the horizon's woods and near hills, halfway). */
@@ -85,8 +86,8 @@ const HILLSIDE: RGB = [
   ((palette.horizonNear & 255) + (palette.horizonWoods & 255)) / 2,
 ];
 const MOUNTAIN = rgb(palette.mountain);
-const BED = rgb(0x8f8a62);
-const FIELD = rgb(0x8a6a48);
+const BED = rgb(0xaaa67c);
+const FIELD = rgb(0xb18f68);
 /** How far a field's shade moves the grass's brightness, each way. */
 const FIELD_SHADE = 0.1;
 
@@ -371,12 +372,15 @@ export class GroundTextures {
     if (trees > 0 && !water) c = mix(c, CANOPY, Math.min(1, trees / 8) * 0.6);
     // Stony ground around rocky faces, so a cliff reads as an outcrop, not a crack.
     if (cliff && !water) c = mix(c, ROCK, 0.45);
-    // Rock and mountain near the valley's edge are the foot of the wooded hills beyond (the
-    // rim's paint and the horizon take it on): mossy hillside, fading in over 14 tiles, so no gray
-    // band runs straight along the edge. Partial, so rock still reads as rock up close.
+    // Rock and mountain near the valley's edge are the foot of the wooded hills beyond (the rim's
+    // paint and the horizon take it on): green hillside with the rock breaking through in places,
+    // never a gray band that runs along the edge like a road.
     const edge = Math.min(x, z, N - 1 - x, N - 1 - z);
-    if (!water && (terrain === Terrain.rock || terrain === Terrain.mountain) && edge < RIM_TILES + 8)
-      c = mix(c, HILLSIDE, 0.65 * (1 - smoothstep(RIM_TILES, RIM_TILES + 8, edge)));
+    if (!water && (terrain === Terrain.rock || terrain === Terrain.mountain)) {
+      const turf = 0.55 + 0.45 * smoothstep(0.3, 0.62, patch(x, z, 5, 33) * 0.6 + patch(x, z, 11, 57) * 0.4);
+      const near = 1 - smoothstep(RIM_TILES + 6, RIM_TILES + 22, edge);
+      c = mix(c, HILLSIDE, turf * (0.35 + 0.6 * near));
+    }
     // A whisper of per-tile value jitter; the filter turns it into soft blotches, not a grid.
     const k = 0.975 + hash2(x, z, 21) * 0.05;
     if (L.occupant[i] || road) flowers = 0;
@@ -471,15 +475,15 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
   float row = fract(across * 4.0);
   float ridge = 1.0 - abs(row - 0.5) * 2.0;
   float g = crop / 255.0;
-  vec3 soil = mix(qSrgb(vec3(0.33, 0.23, 0.15)), qSrgb(vec3(0.55, 0.40, 0.26)), smoothstep(0.1, 0.8, ridge));
+  vec3 soil = mix(qSrgb(vec3(0.47, 0.34, 0.27)), qSrgb(vec3(0.69, 0.53, 0.38)), smoothstep(0.1, 0.8, ridge));
   soil *= 0.92 + 0.12 * qNoise(wp * 6.0);
   // Plants sit on the ridges; shoots are dots that swell into full green rows, then turn gold.
   float plant = fract(along * 7.0 + floor(across * 4.0) * 0.5);
   float dotR = 0.12 + smoothstep(0.05, 0.55, g) * 0.5;
   float dots = 1.0 - smoothstep(dotR - 0.08, dotR, abs(plant - 0.5) * 2.0 * (1.0 - ridge * 0.3));
   float cover = smoothstep(0.05, 0.25, g) * smoothstep(0.15, 0.55, ridge) * mix(dots, 1.0, smoothstep(0.45, 0.7, g));
-  vec3 green = qSrgb(vec3(0.42, 0.62, 0.24)) * (0.9 + 0.2 * qNoise(wp * 9.0));
-  vec3 gold = qSrgb(vec3(0.88, 0.73, 0.36)) * (0.88 + 0.22 * qNoise(wp * 11.0 + 4.0));
+  vec3 green = qSrgb(vec3(0.53, 0.72, 0.33)) * (0.9 + 0.2 * qNoise(wp * 9.0));
+  vec3 gold = qSrgb(vec3(0.95, 0.81, 0.45)) * (0.88 + 0.22 * qNoise(wp * 11.0 + 4.0));
   vec3 crops = mix(green, gold, smoothstep(0.68, 0.9, g));
   // A tall crop closes over its furrows (the standing blades do, kits/fields.ts), with the
   // rows left as a soft shade between the ridges, so a ripe field is one mass, not stripes on soil.
@@ -538,7 +542,7 @@ vec3 qWalkPaint(vec2 wp, vec3 col, vec4 wk, ivec2 ti) {
   float on = 1.0 - smoothstep(-0.015, 0.04, best);
   if (on <= 0.0) return col;
   float core = 1.0 - smoothstep(-0.06, 0.0, best);
-  vec3 trod = mix(col * vec3(0.94, 0.91, 0.8), qSrgb(vec3(0.74, 0.63, 0.45)), 0.3 + 0.4 * core);
+  vec3 trod = mix(col * vec3(0.98, 0.94, 0.84), qSrgb(vec3(0.85, 0.74, 0.56)), 0.3 + 0.4 * core);
   trod *= 0.95 + 0.1 * qNoise(wp * 14.0);
   float tufts = smoothstep(0.5, 0.72, qNoise(wp * 10.0 + 3.0)) * (0.55 - 0.3 * core);
   float k = on * alpha;
@@ -565,13 +569,13 @@ vec3 qApronPaint(vec2 wp, vec3 col, float rot, float fade) {
   vec2 qq = abs(cf) - vec2(0.33, 0.33);
   float sds = length(max(qq, 0.0)) + min(max(qq.x, qq.y), 0.0) - 0.1;
   float stone = 1.0 - smoothstep(-0.03, 0.05, sds);
-  vec3 cob = mix(qSrgb(vec3(0.64, 0.58, 0.49)), qSrgb(vec3(0.76, 0.69, 0.57)), h);
-  cob = mix(cob, qSrgb(vec3(0.66, 0.57, 0.48)), step(0.84, qHash(cell + 4.1)) * 0.6);
+  vec3 cob = mix(qSrgb(vec3(0.72, 0.68, 0.63)), qSrgb(vec3(0.86, 0.80, 0.71)), h);
+  cob = mix(cob, qSrgb(vec3(0.78, 0.66, 0.60)), step(0.84, qHash(cell + 4.1)) * 0.6);
   // Domed, lit from the upper left; the middle is worn smoother and paler.
   cob *= 0.9 + 0.16 * (1.0 - length(cf) * 1.4) + 0.12 * dot(cf, vec2(-0.6, -0.8));
   float wear = (1.0 - smoothstep(0.0, 0.3, abs(lat))) * (1.0 - smoothstep(0.1, 0.7, out_));
   cob *= 1.0 + 0.1 * wear;
-  vec3 mortar = mix(qSrgb(vec3(0.50, 0.44, 0.35)), qSrgb(vec3(0.66, 0.58, 0.46)), wear * 0.6);
+  vec3 mortar = mix(qSrgb(vec3(0.60, 0.54, 0.47)), qSrgb(vec3(0.75, 0.67, 0.56)), wear * 0.6);
   vec3 ap = mix(mortar, cob, stone);
   // Far off the stones melt into their average.
   ap = mix(mix(mortar, cob, 0.7), ap, fade);
@@ -618,19 +622,27 @@ vec3 qGround(vec3 base) {
   float terrain = qGroundFetch(ti, 1);
   float flags = qGroundFetch(ti, 3);
 
-  // Painterly mottling: broad soft value changes, sunny warm patches and fine grass strokes.
-  float m1 = qFbm(wp * 0.42);
-  float m2 = qNoise(wp * 1.3 + 3.0);
-  col *= 0.9 + 0.17 * m1;
-  col = mix(col, col * vec3(1.06, 1.04, 0.86), smoothstep(0.55, 0.9, m2) * 0.3);
-  float strokes = qNoise(vec2(wp.x * 11.0 + wp.y * 4.0, wp.y * 3.0 - wp.x * 1.5));
-  col *= 0.95 + 0.08 * strokes;
+  // The grass is painted in washes and strokes (washes.ts); other ground only mottles a little.
+  float px = length(fwidth(wp));
+  float m1 = qNoise(wp * 0.9 + 3.0);
+  bool green = terrain < 2.5;
+  if (green) {
+    float calm = texture2D(uGroundDetail, wp / ${N.toFixed(1)}).r;
+    col = qGrassWash(wp, col, calm);
+    col = qGrassStroke(wp, col, px);
+  } else {
+    col *= 0.93 + 0.14 * m1;
+  }
   if (terrain > 3.5 && terrain < 5.5) {
-    float rocky = qNoise(wp * 3.1);
-    col *= 0.85 + 0.3 * rocky;
+    // Scree and turf: stones where the noise stands high, grass strokes between them.
+    float rocky = qNoise(wp * 1.7 + 4.0) * 0.6 + qNoise(wp * 4.3) * 0.4;
+    float stone = smoothstep(0.56, 0.66, rocky);
+    vec3 turf = qGrassStroke(wp, qGrassWash(wp, mix(col, qSrgb(vec3(0.56, 0.69, 0.40)), 0.55), 0.0), px);
+    vec3 rock = mix(col, qSrgb(vec3(0.72, 0.70, 0.67)), 0.6) * (0.86 + 0.28 * qNoise(wp * 5.1 + 7.0));
+    col = mix(turf, rock, stone * 0.8);
   }
 
-  float fade = clamp(1.0 - length(fwidth(wp)) * 3.0, 0.0, 1.0);
+  float fade = clamp(1.0 - px * 3.0, 0.0, 1.0);
   bool water = qBit(flags, 1.0);
   bool built = qBit(flags, 4.0);
   gQWalk = 0.0;
@@ -646,8 +658,8 @@ vec3 qGround(vec3 base) {
   bool grassy = terrain < 2.5;
   if (grassy) {
     col *= qPat(${SURFACE.grass.toFixed(1)}, wp / ${SURFACES[SURFACE.grass]!.scale.toFixed(1)}, ${SURFACES[SURFACE.grass]!.strength.toFixed(2)});
-    // Mown lawn: even, a touch fresher, the mottling calmed.
-    col = mix(col, col * (1.02 - 0.06 * m1) * vec3(0.98, 1.02, 0.96), mown * 0.6);
+    // Mown lawn: even and a touch fresher (its washes are calmer already).
+    col = mix(col, col * vec3(0.97, 1.03, 0.95), mown * 0.6);
     // Meadow: long grass in combed, sunlit strokes with seed heads catching the light.
     float comb = qNoise(vec2(wp.x * 3.0 + wp.y * 7.5, wp.y * 2.0 - wp.x * 1.2));
     col = mix(col, col * vec3(1.1, 1.07, 0.82), meadowK * smoothstep(0.45, 0.85, comb) * 0.55);
@@ -662,7 +674,7 @@ vec3 qGround(vec3 base) {
     col = mix(col, col * mix(vec3(0.93, 1.05, 0.89), vec3(1.08, 1.03, 0.8), v1), meadowK * grow * 0.55);
     col = mix(col, col * vec3(1.04, 1.0, 1.08), meadowK * grow * smoothstep(0.7, 0.9, v2) * 0.25);
     vec3 gold = mix(vec3(1.22, 0.96, 0.54), vec3(1.06, 0.78, 0.48), v2);
-    col = mix(col, col * gold, uAutumn * (0.22 + 0.45 * meadowK) * (0.7 + 0.3 * v1));
+    col = mix(col, col * gold, uAutumn * (0.4 + 0.4 * meadowK) * (0.7 + 0.3 * v1));
     // Soil you can see: clover leaves on rich ground, a little bare earth on thin, both sparse and
     // small; the tile tint (above) carries most of it, so it reads from the default camera too.
     vec2 cell = floor(wp * 4.0);
@@ -679,24 +691,23 @@ vec3 qGround(vec3 base) {
   // Worn earth under benches and seats and in front of doors, ragged at the edge.
   if (worn > 0.02 && !built && !water) {
     float wv = smoothstep(0.3, 0.62, worn + (qNoise(wp * 4.3) - 0.5) * 0.28 + (qNoise(wp * 13.0) - 0.5) * 0.08);
-    vec3 earth = qSrgb(vec3(0.70, 0.59, 0.42)) * (0.9 + 0.14 * qNoise(wp * 9.0));
+    vec3 earth = qSrgb(vec3(0.83, 0.71, 0.54)) * (0.9 + 0.14 * qNoise(wp * 9.0));
     col = mix(col, earth, wv * 0.8);
   }
 
-  // Wildflower speckles, five cells per tile; far away they melt into a soft tint.
+  // Wildflowers in drifts, dabs of a loaded brush close to, a stain of their color from afar.
   float flowers = gc.a;
   if (flowers > 0.01) {
-    vec2 cell = floor(wp * 5.0);
+    float drift = qDrift(wp) * flowers;
+    vec2 cell = floor(wp * 4.2);
     float h = qHash(cell);
-    vec2 c = cell + 0.2 + 0.6 * vec2(qHash(cell + 7.1), qHash(cell + 3.7));
-    float r = length(wp * 5.0 - c);
-    float pick = qHash(cell + 1.3);
-    vec3 fc = pick < 0.3 ? qSrgb(vec3(0.95, 0.62, 0.70)) : pick < 0.55 ? qSrgb(vec3(0.97, 0.86, 0.38))
-      : pick < 0.8 ? qSrgb(vec3(0.68, 0.60, 0.90)) : qSrgb(vec3(0.98, 0.97, 0.92));
-    float clump = smoothstep(0.35, 0.75, qNoise(wp * 0.9 + 11.0));
-    float on = step(h, flowers * clump * 0.55) * (1.0 - smoothstep(0.13, 0.2, r)) * (1.0 - 0.65 * uNight);
-    col = mix(col, fc, on * fade);
-    col = mix(col, col * vec3(1.05, 1.0, 1.04), flowers * clump * 0.25 * (1.0 - fade));
+    vec2 c = cell + 0.25 + 0.5 * vec2(qHash(cell + 7.1), qHash(cell + 3.7));
+    float r = length((wp * 4.2 - c) * vec2(1.0, 1.25));
+    vec3 fc = qDriftColor(wp, qHash(cell + 1.3));
+    float size = 0.13 + 0.12 * qHash(cell + 9.4);
+    float on = step(h, drift * 0.62) * (1.0 - smoothstep(size, size + 0.07, r)) * (1.0 - 0.6 * uNight);
+    col = mix(col, fc, on * fade * 0.92);
+    col = mix(col, qDriftColor(wp, 0.5), drift * (0.12 + 0.24 * (1.0 - fade)) * (1.0 - 0.6 * uNight));
   }
   // Leaf litter and twigs under the trees. P3C follow-up: it was whole cells of a 7-a-tile grid on
   // forest-floor tiles, so at the nearest zoom the floor read as a checkerboard of brown squares.
@@ -770,9 +781,9 @@ vec3 qGround(vec3 base) {
   col = mix(col, sandy, strip * 0.85 * max(shingle, town));
   // The damp band: wet earth at the waterline, its upper edge wandering.
   float damp = (1.0 - smoothstep(0.012, 0.06 + 0.05 * qNoise(wp * 1.9 + 4.0), above)) * (1.0 - town);
-  col = mix(col, qSrgb(vec3(0.33, 0.31, 0.21)) * (0.9 + 0.2 * qNoise(wp * 6.0)), damp * 0.55 * (1.0 - shingle * 0.5));
-  col *= mix(0.72, 1.0, smoothstep(-0.02, 0.07, above));
-  col = mix(col, qSrgb(vec3(0.38, 0.42, 0.30)), smoothstep(0.0, -0.4, above) * 0.6);
+  col = mix(col, qSrgb(vec3(0.52, 0.49, 0.38)) * (0.9 + 0.2 * qNoise(wp * 6.0)), damp * 0.5 * (1.0 - shingle * 0.5));
+  col *= mix(0.84, 1.0, smoothstep(-0.02, 0.07, above));
+  col = mix(col, qSrgb(vec3(0.47, 0.58, 0.50)), smoothstep(0.0, -0.4, above) * 0.6);
 
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
@@ -829,7 +840,10 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
       float e = length(d / vec2(0.15, 0.1));
       // Petals gather under the crowns and against walls (the drift), barely any out on the
       // open grass, and lie a little sunk in it, not as bright specks.
-      float dab = (1.0 - smoothstep(0.7, 1.0, e)) * step(qHash(cell + 9.0), uBlossom * (0.002 + 0.32 * drift * drift) * land) * fade;
+      // In pools, not an even sprinkling (which reads as specks of noise), and only close to.
+      float pool = smoothstep(0.56, 0.78, qNoise(wp * 0.7 + 23.0));
+      float near = 1.0 - smoothstep(0.004, 0.012, length(fwidth(wp)));
+      float dab = (1.0 - smoothstep(0.7, 1.0, e)) * step(qHash(cell + 9.0), uBlossom * 0.3 * drift * drift * pool * land) * near;
       vec3 pc = qHash(cell + 17.0) < 0.6 ? qSrgb(vec3(0.93, 0.79, 0.83)) : qSrgb(vec3(0.94, 0.92, 0.9));
       col = mix(col, pc, dab * 0.75);
     }
@@ -863,7 +877,7 @@ vec3 qGlow() {
   // Every lantern, lit window, oven, fire, festival light and shop front in one read.
   // (The caller's 1.3 times this. 0.8, was 0.65, with V2X's tighter pools: brighter under the
   // lamp, darker between.)
-  return qLamp(vQWorld.xz, 0.0) * (uNight * uNight * 0.8);
+  return qLamp(vQWorld.xz, 0.0) * (uNight * uNight * 1.05);
 #else
   // Before V2A (and with ?debug&lights=loop): the 32 pools nearest the view.
   for (int i = 0; i < ${MAX_GROUND_LIGHTS}; i++) {
@@ -900,13 +914,14 @@ vec3 qRim(vec3 col) {
   // the foot; only the river's gorge keeps its banks (below about level 2).
   float k = (1.0 - smoothstep(reach, reach + 2.5, e)) * smoothstep(0.7, 1.4, vQWorld.y);
   if (k < 0.001) return col;
-  // The valley's own grass (the horizon's near hills start in the same), with ragged woods.
+  // The country's own grass (layers/horizon.ts starts in the same washes), with ragged woods.
   float woods = qRimWoods(wp, -e);
-  vec3 grass = mix(qSrgb(${glslColor(palette.horizonNear)}), qSrgb(${glslColor(0x789d55)}), qNoise(wp * 0.23 + 4.1));
-  vec3 hill = mix(grass, qSrgb(${glslColor(palette.horizonWoods)}), woods);
-  hill *= 0.86 + 0.24 * qNoise(wp * 0.7) + 0.1 * qNoise(wp * 3.1);
-  vec3 fall = qSrgb(vec3(0.66, 0.4, 0.17)) * (0.7 + 0.5 * qNoise(wp * 0.5 + 9.0));
-  hill = mix(hill, fall, uAutumn * woods * 0.6);
+  float px = length(fwidth(wp));
+  vec3 grass = qGrassStroke(wp, qGrassWash(wp, qSrgb(${glslColor(palette.horizonNear)}), 0.0), px);
+  vec3 leaf = qSrgb(${glslColor(palette.horizonWoods)}) * (0.78 + 0.44 * qNoise(wp * 0.9)) * (0.9 + 0.2 * qNoise(wp * 3.1));
+  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), qNoise(wp * 0.23 + 41.0));
+  leaf = mix(leaf, fall, uAutumn * 0.85);
+  vec3 hill = mix(grass, leaf, woods);
   hill = mix(hill, qSrgb(vec3(0.93, 0.94, 0.96)), uSnow * 0.8);
   return mix(col, hill, k);
 }
@@ -981,6 +996,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
           'varying vec3 vQWorld;',
           map ? LIGHT_MAP_GLSL : '',
           NOISE_GLSL,
+          WASH_GLSL,
           GROUND_HELPERS,
           GROUND_AO_GLSL,
           ROAD_GLSL,

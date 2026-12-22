@@ -370,10 +370,10 @@ function carpenter(opts: KitBuildOptions | undefined): Built {
     );
     chairOf(s, t.doorU - side * 0.4, t.z1 + 0.22, vary(0xa67445, rnd, 0.4));
     hangingSign(s, front, t.doorU + side * 0.24, 0.72, vary(palette.paper, rnd, 0.3), (ss, c) => {
-      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] + 0.02, c[1] - 0.09, c[2] + 0.015, c[0] + 0.03, c[1] - 0.05, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] - 0.03, c[1] - 0.09, c[2] + 0.015, c[0] - 0.02, c[1] - 0.05, c[2] + 0.025, 0x6e4a2e);
+      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] + 0.02, c[1] - 0.09, c[2] + 0.015, c[0] + 0.03, c[1] - 0.05, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] - 0.03, c[1] - 0.09, c[2] + 0.015, c[0] - 0.02, c[1] - 0.05, c[2] + 0.025, 0x8a6549);
     });
   });
   groundPatch(s, t.doorU - 0.6, t.z1 + 0.05, t.doorU + 0.6, t.z1 + 0.45, 0xb39a70, rnd);
@@ -491,7 +491,7 @@ function apiary(opts: KitBuildOptions | undefined): Built {
     0.45,
     0.18,
     0.36,
-    vary(0x6e8a5a, rnd, 0.3),
+    vary(0x86a56c, rnd, 0.3),
     palette.timber,
     'plank',
     0.01,

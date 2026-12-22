@@ -685,7 +685,7 @@ const EMBLEMS: Readonly<Record<string, { main: number; draw: (b: Brush) => void 
   candles: {
     main: C.candle,
     draw: (b) => {
-      b.rect(-0.048, -0.05, 0.048, -0.034, 0x6e4a2e);
+      b.rect(-0.048, -0.05, 0.048, -0.034, 0x8a6549);
       for (const [x, h] of [
         [-0.03, 0.03],
         [0, 0.05],
@@ -726,8 +726,8 @@ const EMBLEMS: Readonly<Record<string, { main: number; draw: (b: Brush) => void 
     draw: (b) => {
       b.fan(0, -0.015, 0.036, 0.04, 8, C.jug);
       b.rect(-0.012, 0.02, 0.012, 0.05, C.jug);
-      b.rect(-0.014, 0.05, 0.014, 0.058, 0x6e4a2e);
-      b.fan(0.04, 0.0, 0.016, 0.022, 4, 0x6e4a2e);
+      b.rect(-0.014, 0.05, 0.014, 0.058, 0x8a6549);
+      b.fan(0.04, 0.0, 0.016, 0.022, 4, 0x8a6549);
     },
   },
   cloth: {
@@ -770,7 +770,7 @@ const EMBLEMS: Readonly<Record<string, { main: number; draw: (b: Brush) => void 
     main: C.wicker,
     draw: (b) => {
       b.fan(-0.02, -0.01, 0.03, 0.03, 6, C.wicker);
-      b.rect(-0.04, 0.02, 0.0, 0.032, 0x6e4a2e);
+      b.rect(-0.04, 0.02, 0.0, 0.032, 0x8a6549);
       b.fan(0.04, 0.02, 0.018, 0.018, 5, C.yarnA);
       b.rect(0.032, -0.05, 0.048, 0.0, C.candle);
     },

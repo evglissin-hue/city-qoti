@@ -37,6 +37,7 @@ import {
   type GradeSeason,
   type LookUniforms,
 } from './look';
+import { PEN_GLSL, penUniforms, type PenUniforms } from './pen';
 
 export type { GradeSeason } from './look';
 
@@ -185,11 +186,15 @@ const FINAL_FRAGMENT = /* glsl */ `
   uniform float uBloomGain;
   uniform sampler2D tLens;
   uniform float uLensRamp;
+  uniform float uPenOn;
   ${LOOK_GLSL}
+  ${PEN_GLSL}
   ${ENDPAPER_GLSL}
   varying vec2 vUv;
   void main() {
     vec3 c = texture2D(tScene, vUv).rgb;
+    // A moving frame is inked here, from its own depth; a still one carries its lines already.
+    if (uPenOn > 0.5) c = qPenLay(c, qPenAt(vUv));
     if (uBlurOn > 0.5) {
       vec3 b = texture2D(tBlur, vUv).rgb;
       float m = lookTiltMix(vUv, uTilt);
@@ -281,6 +286,8 @@ export interface FrameLayout {
   msaa: number;
   /** The still target keeps a depth texture (for the still-frame cache). */
   stillDepth: boolean;
+  /** Moving frames keep a depth texture as well (the pen reads it, pen.ts). */
+  movingDepth?: boolean;
 }
 
 /**
@@ -347,8 +354,10 @@ export function restBloomFresh(prev: RestBloomStamp | null, next: RestBloomStamp
 }
 
 export class LeanFrame {
-  /** The look's uniforms, shared by the final pass (V1A sets the values through look.ts). */
+  /** The look's uniforms, shared by the final pass (look.ts sets the values). */
   readonly look: LookUniforms = lookUniforms();
+  /** The pen's uniforms (pen.ts), shared by the final pass and the still frame's sheet of lines. */
+  readonly pen: PenUniforms = penUniforms();
   readonly format: SceneFormat;
   private readonly fsScene = new Scene();
   private readonly fsCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -358,6 +367,7 @@ export class LeanFrame {
   private readonly final: ShaderMaterial;
   private moving: WebGLRenderTarget | null = null;
   private still: WebGLRenderTarget | null = null;
+  private stillHasDepth = false;
   private qa: WebGLRenderTarget | null = null;
   private qb: WebGLRenderTarget | null = null;
   /** The bloom chain's quarter resolution targets. */
@@ -445,6 +455,9 @@ export class LeanFrame {
       uBloomGain: { value: BLOOM_GAIN },
       tLens: { value: null },
       uLensRamp: { value: 0 },
+      uPenOn: { value: 0 },
+      ...this.pen,
+      tPenDepth: { value: null },
       ...this.look,
     });
     this.lensMask = pass('LeanLensMask', LENS_MASK_FRAGMENT, {
@@ -485,16 +498,19 @@ export class LeanFrame {
     const samples = Math.min(l.msaa, this.renderer.capabilities.maxSamples);
     const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
     const sizeSame = p !== null && p.width === l.width && p.height === l.height;
+    const shares = same(l.movingRatio, l.stillRatio);
+    const stillDepth = l.stillDepth || (shares && l.movingDepth === true);
     const stillSame =
-      sizeSame && same(p.stillRatio, l.stillRatio) && p.msaa === l.msaa && p.stillDepth === l.stillDepth;
-    const movingSame = stillSame && same(p.movingRatio, l.movingRatio);
+      sizeSame && same(p.stillRatio, l.stillRatio) && p.msaa === l.msaa && this.stillHasDepth === stillDepth;
+    const movingSame = stillSame && same(p.movingRatio, l.movingRatio) && p.movingDepth === l.movingDepth;
     if (movingSame) return false;
     if (!stillSame) {
       this.disposeMoving();
       this.still?.dispose();
       for (const t of [this.qa, this.qb, this.qc, this.qd]) t?.dispose();
       const [sw, sh] = deviceSize(l.width, l.height, l.stillRatio);
-      this.still = colorTarget(sw, sh, this.format, { samples, depth: true, depthTexture: l.stillDepth });
+      this.still = colorTarget(sw, sh, this.format, { samples, depth: true, depthTexture: stillDepth });
+      this.stillHasDepth = stillDepth;
       const qw = Math.max(2, Math.ceil(sw / 4));
       const qh = Math.max(2, Math.ceil(sh / 4));
       this.qa = colorTarget(qw, qh, this.format);
@@ -513,9 +529,13 @@ export class LeanFrame {
       this.revision++;
     }
     this.disposeMoving();
-    if (!same(l.movingRatio, l.stillRatio)) {
+    if (!shares) {
       const [mw, mh] = deviceSize(l.width, l.height, l.movingRatio);
-      this.moving = colorTarget(mw, mh, this.format, { samples, depth: true });
+      this.moving = colorTarget(mw, mh, this.format, {
+        samples,
+        depth: true,
+        depthTexture: l.movingDepth === true,
+      });
     }
     this.layout = { ...l };
     return true;
@@ -682,6 +702,10 @@ export class LeanFrame {
       f.tLens!.value = this.qm!.texture;
     }
     f.uLensRamp!.value = lens ? Math.min(1, lens.ramp) : 0;
+    // Only a moving frame is inked here: at rest the lines came with the restored picture.
+    const ink = !rest && !covered && src.depthTexture !== null && this.pen.uPenWeight.value.x > 0;
+    f.uPenOn!.value = ink ? 1 : 0;
+    f.tPenDepth!.value = ink ? src.depthTexture : null;
     f.tScene!.value = src.texture;
     f.uBlurOn!.value = blurs ? 1 : 0;
     f.uBloomOn!.value = blooms ? 1 : 0;

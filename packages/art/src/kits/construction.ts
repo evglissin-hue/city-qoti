@@ -279,7 +279,7 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
   const x1 = w - m.inset[2];
   const z1 = d - m.inset[3];
   const stage = Math.max(0, Math.min(3, Math.round(o.stage)));
-  groundPatch(s, 0.05, 0.05, w - 0.05, d - 0.05, 0xb59a6e, rnd);
+  groundPatch(s, 0.05, 0.05, w - 0.05, d - 0.05, 0xd0b58c, rnd);
   if (stage === 0 || m.open) {
     // Stakes at the corners with string lines between, a few pegs and the plan on a board.
     const flag = palette.accentRed;

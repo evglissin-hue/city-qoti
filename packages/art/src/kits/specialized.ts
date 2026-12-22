@@ -261,7 +261,7 @@ function granary(opts: KitBuildOptions | undefined): Built {
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  doorPart(s, front, doorU, 0.5, 0.62, c.accent ?? vary(0x6e8a5a, rnd, 0.4), palette.white, 'double', 0.015);
+  doorPart(s, front, doorU, 0.5, 0.62, c.accent ?? vary(0x86a56c, rnd, 0.4), palette.white, 'double', 0.015);
   // The hoist loft: an upper hatch under the gable, a beam running out of the peak, a rope and a sack.
   faceBox(s, front, doorU - 0.19, 0.98 + rise, 0.004, doorU + 0.19, 1.42 + rise, 0.03, palette.timber);
   faceBox(

@@ -59,102 +59,111 @@ interface Key {
   warmth: number;
 }
 
-// The dawn, day, dusk and night table from docs/spec/17-presentation.md (sun, ambient sky and
-// ground), with a golden hour and a violet twilight in between. Retuned for the Lambert kit
-// material and Khronos Neutral tone mapping, with the Painted Miniature concept's day, golden hour
-// and night as the target (docs/concepts/v0-look, `TIMES`): a warm grey haze by day, honey light
-// and a peach haze at golden hour, and a deep blue night where lit windows carry the warmth. The
-// fill is gentler than before, since Lambert has no specular to lose. Shadows stay cool and
-// blue-violet at dusk so greens never turn to mud; night is never pitch black.
+// The day's light, painted (docs/spec/17-presentation.md, Poster paint). The sun is cream to gold and
+// never white; the sky's fill is strong and blue, and the ground throws its own warm light back up, so
+// shade keeps its color and an eave its glow. Sun to shade is about two to one at noon (it was five to
+// one, and every shadow was a hole), wider when the sun is low. Golden hour is honey on lavender, dusk
+// rose on slate blue, and the night an ultramarine that lamplight can be gold against.
 const NIGHT: Omit<Key, 'hour'> = {
-  sky: 0x2b3a55,
-  skyTop: 0x0f1628,
-  // A clear moonlit night: the moon a cool, gentle key on roofs, treetops and water (a little
-  // more than before), the sky's fill a little less, so lit tops and dark flanks read.
-  sun: 0xa4bde6,
-  sunI: 1.1,
-  hemiSky: 0x3a4b6b,
-  hemiGround: 0x232a3a,
-  hemiI: 1.0,
-  fill: 0x6f86c8,
-  fillI: 0.2,
-  exposure: 1.3,
+  sky: 0x2d4374,
+  skyTop: 0x0f1a3a,
+  // A clear moonlit night: the moon a cool, gentle key on roofs, treetops and water, the sky's fill
+  // under it, so lit tops and dark flanks read.
+  sun: 0xa9c6ff,
+  sunI: 1.15,
+  hemiSky: 0x4a66ac,
+  hemiGround: 0x2a3158,
+  hemiI: 1.25,
+  fill: 0x6f86d8,
+  fillI: 0.16,
+  exposure: 1.22,
   night: 1,
   warmth: 0,
 };
 const DAWN: Omit<Key, 'hour'> = {
-  sky: 0xf0cdb0,
-  skyTop: 0x8ea2d0,
-  sun: 0xf6c28b,
-  sunI: 1.8,
-  hemiSky: 0xe9c9b0,
-  hemiGround: 0x6b5e50,
-  hemiI: 1.0,
-  fill: 0x9aa8e0,
-  fillI: 0.3,
-  exposure: 1.06,
+  sky: 0xf7d9c2,
+  skyTop: 0x93addf,
+  sun: 0xffcf9e,
+  sunI: 2.0,
+  hemiSky: 0xc6c8ee,
+  hemiGround: 0x9c8a86,
+  hemiI: 1.45,
+  fill: 0x98a6ee,
+  fillI: 0.24,
+  exposure: 1.02,
   night: 0.15,
   warmth: 0.6,
 };
+const MORNING: Omit<Key, 'hour'> = {
+  sky: 0xdfeaf0,
+  skyTop: 0x7db6e4,
+  sun: 0xffe6b8,
+  sunI: 2.6,
+  hemiSky: 0xc3d4fb,
+  hemiGround: 0xcbb68c,
+  hemiI: 1.6,
+  fill: 0x9cb8ff,
+  fillI: 0.18,
+  exposure: 0.96,
+  night: 0,
+  warmth: 0.12,
+};
 const DAY: Omit<Key, 'hour'> = {
-  sky: 0xd8e2e3,
-  skyTop: 0x8fbadb,
-  sun: 0xfff4e0,
-  sunI: 2.5,
-  hemiSky: 0xdde8f0,
-  hemiGround: 0x7a8f5a,
-  hemiI: 1.0,
-  fill: 0x9cc4ff,
-  fillI: 0.2,
-  exposure: 0.9,
+  sky: 0xd2e6f3,
+  skyTop: 0x66ade6,
+  sun: 0xfff0d0,
+  sunI: 2.75,
+  hemiSky: 0xc0d6ff,
+  hemiGround: 0xd0bd8c,
+  hemiI: 1.7,
+  fill: 0x9cc0ff,
+  fillI: 0.15,
+  exposure: 0.93,
   night: 0,
   warmth: 0,
 };
 const GOLDEN: Omit<Key, 'hour'> = {
-  sky: 0xeccaa6,
-  skyTop: 0x8fa5c8,
-  // A golden sun over a cooler fill, so lit walls warm while the shade keeps its blue: a warm fill
+  sky: 0xfad4a4,
+  skyTop: 0x8eaadf,
+  // A golden sun over a lavender fill, so lit walls warm while the shade keeps its blue: a warm fill
   // washes both alike and the golden hour loses its separation.
-  sun: 0xf9c070,
-  sunI: 2.8,
-  hemiSky: 0xcfd3dc,
-  hemiGround: 0x6a5a4c,
-  // More sky fill, so the long golden shadows stay warm rather than olive (the concept's
-  // golden ground is bright honey green even in shade).
-  hemiI: 1.3,
-  fill: 0x9aa4e8,
-  fillI: 0.25,
-  // A little over the concept's 1.08; at 1.0 the low sun left the grass olive and dull.
-  exposure: 1.12,
+  sun: 0xffbf68,
+  sunI: 3.1,
+  hemiSky: 0xb7bdf0,
+  hemiGround: 0xcfa07a,
+  hemiI: 1.5,
+  fill: 0x949cf0,
+  fillI: 0.22,
+  exposure: 1.0,
   night: 0.05,
-  warmth: 0.3,
+  warmth: 0.35,
 };
 const DUSK: Omit<Key, 'hour'> = {
-  sky: 0xeaa886,
-  skyTop: 0x7d7cbc,
-  // Amber on the lit sides, lavender in the shade (a rose fill turns the whole town red).
-  sun: 0xf6aa5a,
-  sunI: 1.8,
-  hemiSky: 0xaeb0cf,
-  hemiGround: 0x4e4660,
-  hemiI: 1.05,
-  fill: 0x8a8ef0,
-  fillI: 0.5,
-  exposure: 1.15,
+  sky: 0xf4b294,
+  skyTop: 0x6b80c6,
+  // Rose gold on the lit sides, a slate blue in the shade (a violet one dyes the whole town).
+  sun: 0xffa564,
+  sunI: 2.3,
+  hemiSky: 0xa3b2de,
+  hemiGround: 0x94786e,
+  hemiI: 1.45,
+  fill: 0x8a9ce6,
+  fillI: 0.26,
+  exposure: 1.1,
   night: 0.35,
   warmth: 1,
 };
 const TWILIGHT: Omit<Key, 'hour'> = {
-  sky: 0x6f6a96,
-  skyTop: 0x262c58,
-  sun: 0xc8909c,
-  sunI: 0.8,
-  hemiSky: 0x5e6494,
-  hemiGround: 0x2b2a40,
-  hemiI: 1.15,
-  fill: 0x6f7ad0,
-  fillI: 0.35,
-  exposure: 1.26,
+  sky: 0x7c82b8,
+  skyTop: 0x2a3c79,
+  sun: 0xc896a8,
+  sunI: 0.85,
+  hemiSky: 0x657cc0,
+  hemiGround: 0x3c3c60,
+  hemiI: 1.4,
+  fill: 0x7480dc,
+  fillI: 0.26,
+  exposure: 1.18,
   night: 0.8,
   warmth: 0.45,
 };
@@ -163,8 +172,10 @@ const KEYS: Key[] = [
   { hour: 4.6, ...NIGHT },
   { hour: 5.6, ...TWILIGHT },
   { hour: 6.4, ...DAWN },
-  { hour: 8, ...DAY },
-  { hour: 16.6, ...DAY },
+  { hour: 8, ...MORNING },
+  { hour: 10.5, ...DAY },
+  { hour: 15.2, ...DAY },
+  { hour: 16.8, ...MORNING },
   { hour: 18.2, ...GOLDEN },
   { hour: 19.2, ...DUSK },
   { hour: 20.4, ...TWILIGHT },
@@ -328,7 +339,7 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).
  */
 /** How far the haze reaches when the camera stands in the street looking out. */
-export const HORIZON_HAZE = 200;
+export const HORIZON_HAZE = 430;
 /** At street level by day the haze's color leans this far toward a pale air (renderer.ts). */
 export const STREET_AIR = 0.3;
 
@@ -757,7 +768,13 @@ const FOG_FRAGMENT = /* glsl */ `
       fogFactor += ( 1.0 - fogFactor ) * clamp( qHzRiver + qHzTown, 0.0, 0.6 ) * qHzLow;
     }
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  #ifdef Q_FAR_LAND
+    // The hills beyond the valley never quite dissolve: ridge behind ridge, each paler than the last.
+    fogFactor = min( fogFactor, 0.5 + 0.36 * ( 1.0 - exp( - vFogDepth / 330.0 ) ) );
+  #endif
+  // Air is blue before it is white: the middle distance cools first, then pales into the horizon.
+  vec3 qAirColor = mix( fogColor * vec3( 0.72, 0.89, 1.06 ), fogColor, smoothstep( 0.25, 0.95, fogFactor ) );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, qAirColor, fogFactor );
   ${AIR_FOG}
 #endif
 `;

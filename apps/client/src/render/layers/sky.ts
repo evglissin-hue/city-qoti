@@ -6,14 +6,14 @@ import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * Sky: a dome around the camera with the hour's gradient, a few soft painterly clouds that
- * drift and catch the sun on their edges, and faint stars at night. Below the horizon it fades into
- * the fog color, so the valley's rim melts into haze.
+ * Sky: a dome around the camera with the hour's gradient, banks of painted cumulus standing on the
+ * horizon (flat feet, heaped tops, sunlit shoulders and violet undersides, which is what a street sees
+ * over the hills), thinner puffs overhead, and faint stars at night. Below the horizon it is the fog's
+ * color, so the last ridge pales into it.
  */
 
 /**
- * The lights of the night sky, shared by the dome and the horizon's haze curtain (which stands
- * in for the low sky from the street: `layers/horizon.ts`). `qMoonAt` is the moon for a view
+ * The lights of the night sky. `qMoonAt` is the moon for a view
  * direction: a disc with its phase (the lit limb toward where the sun went down, or will come up),
  * soft seas, a little earthshine on the dark side and a halo; pale by day, amber when it is the
  * harvest moon or just over the hills. `qStarsAt` is the stars: small round points, a few of them
@@ -73,10 +73,25 @@ uniform vec4 uCloud;
 varying vec3 vDir;
 ${NOISE_GLSL}
 ${SKY_LIGHTS_GLSL}
+// A bank of cumulus along the horizon: rgb its paint, a how much of the sky it covers. az and el are
+// the view's bearing and height (radians), foot where the bank stands, tall how high it heaps.
+vec4 qHeap(float az, float el, float foot, float tall, float scale, float seed, float open, vec3 lit, vec3 shade, float sunSide) {
+  float x = az * scale + seed;
+  float mass = smoothstep(open, open + 0.3, qNoise(vec2(x * 0.5, seed)));
+  if (mass <= 0.0 || el > foot + tall * 1.3 || el < foot - 0.02) return vec4(0.0);
+  float lump = 1.0 - abs(2.0 * qNoise(vec2(x * 1.9, seed + 4.0)) - 1.0);
+  float small = qNoise(vec2(x * 5.3, el * scale * 5.3 + seed)) * 0.6 + qNoise(vec2(x * 11.0, el * scale * 11.0)) * 0.4;
+  float top = foot + tall * mass * (0.5 + 0.5 * lump) * (0.8 + 0.42 * small);
+  float soft = 0.06 * tall;
+  float body = (1.0 - smoothstep(top - soft, top, el)) * smoothstep(foot - 0.006, foot + 0.01, el);
+  float h = clamp((el - foot) / max(top - foot, 0.004), 0.0, 1.0);
+  float light = smoothstep(0.2, 0.78, h * 0.8 + (small - 0.5) * 0.75 + sunSide * 0.3);
+  return vec4(mix(shade, lit, light), body * smoothstep(0.0, 0.25, mass));
+}
 void main() {
   vec3 d = normalize(vDir);
   float up = d.y;
-  vec3 col = mix(uSky, uSkyTop, smoothstep(0.0, 0.55, up));
+  vec3 col = mix(uSky, uSkyTop, smoothstep(-0.01, 0.42, up));
   // A warm glow around the sun near the horizon.
   float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
   col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
@@ -103,9 +118,23 @@ void main() {
     // The moon silvers the clouds' edges at night.
     cloud += vec3(0.55, 0.62, 0.75) * rim * nightK * pow(moonAmt, 6.0) * 0.25 * moonGlow;
     col = mix(col, cloud, puff * 0.85);
+    // The banks on the horizon, the far one low and pale, the near one tall.
+    float az = atan(d.x, d.z);
+    float el = asin(clamp(up, 0.0, 1.0));
+    vec3 sd = normalize(uSunDir);
+    float sunSide = clamp(dot(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4))), -1.0, 1.0);
+    vec3 white = mix(vec3(1.0, 0.985, 0.95), uSun, 0.34) * mix(1.0, 0.34, uNight) * (1.0 - 0.3 * cover);
+    vec3 under = mix(mix(uSky, uSkyTop, 0.42), white, 0.28) * vec3(0.97, 0.95, 1.03) * (1.0 - 0.18 * cover);
+    float drift = uCloud.x * 0.8;
+    vec4 far = qHeap(az, el, 0.008, 0.062, 5.1, 3.7 + drift, 0.42 - 0.3 * cover, mix(white, uSky, 0.4), mix(under, uSky, 0.5), sunSide);
+    vec4 near = qHeap(az, el, 0.03, 0.15, 2.6, 11.3 + drift * 1.7, 0.47 - 0.32 * cover, white, under, sunSide);
+    float heaped = far.a;
+    col = mix(col, far.rgb, far.a * 0.8);
+    col = mix(col, near.rgb, near.a * 0.92);
+    heaped = max(heaped, near.a);
     // The moon and the stars (SKY_LIGHTS_GLSL), behind the clouds.
-    col += qMoonAt(d, up, nightK) * (1.0 - puff * 0.9);
-    col += qStarsAt(d, up, cover) * (1.0 - puff);
+    col += qMoonAt(d, up, nightK) * (1.0 - max(puff, heaped) * 0.9);
+    col += qStarsAt(d, up, cover) * (1.0 - max(puff, heaped));
   }
   // Shafts: soft streaks fanning from the sun through the low sky.
   if (uAir.y > 0.0) {

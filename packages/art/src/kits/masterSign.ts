@@ -40,7 +40,7 @@ interface Emblem {
 }
 
 const CREAM = 0xe0cfa0;
-const WOOD = 0x9a6b43;
+const WOOD = 0xb68c64;
 const IRON = 0x4a4640;
 const GREEN = 0x5c8a3a;
 const GOLD = 0xd9b24a;
@@ -211,8 +211,8 @@ const EMBLEMS: Readonly<Record<string, Emblem>> = {
   shop: {
     main: 0xd9b24a,
     draw: (e) => {
-      e.rect(-0.1, -1.2, 0.1, 1.0, 0x6e4a2e);
-      e.rect(-0.65, -1.35, 0.65, -1.15, 0x6e4a2e);
+      e.rect(-0.1, -1.2, 0.1, 1.0, 0x8a6549);
+      e.rect(-0.65, -1.35, 0.65, -1.15, 0x8a6549);
       e.rect(-1.55, 0.85, 1.55, 1.05, IRON);
       e.tri([-1.2, 0.9], [-1.78, -0.35], [-0.62, -0.35], 0xf8efd0);
       e.tri([1.2, 0.9], [0.62, -0.35], [1.78, -0.35], 0xf8efd0);
@@ -235,8 +235,8 @@ const EMBLEMS: Readonly<Record<string, Emblem>> = {
   windmill: {
     main: 0xf7f1e2,
     draw: (e) => {
-      e.rect(-0.06, -1.3, 0.06, 1.3, 0x6e4a2e);
-      e.rect(-1.75, -0.06, 1.75, 0.06, 0x6e4a2e);
+      e.rect(-0.06, -1.3, 0.06, 1.3, 0x8a6549);
+      e.rect(-1.75, -0.06, 1.75, 0.06, 0x8a6549);
       e.rect(0.06, 0.3, 0.55, 1.25, 0xf7f1e2);
       e.rect(0.3, -0.55, 1.65, -0.06, 0xf7f1e2);
       e.rect(-0.55, -1.25, -0.06, -0.3, 0xf7f1e2);

@@ -14,8 +14,8 @@ import { FLOWERS } from './style';
 import { spotHash, washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 
-export const IVY = 0x47703a;
-export const IVY_LIGHT = 0x5f8a45;
+export const IVY = 0x5f9350;
+export const IVY_LIGHT = 0x84b35c;
 
 /** Ivy climbing a wall from the ground: a lumpy band of leaves between u0 and u1, up to `top`. */
 export function ivyPart(
@@ -287,19 +287,19 @@ export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, numbe
   const n = Math.max(1, Math.round(len / 0.14));
   if (s.low) {
     // The far level: today's look exactly.
-    s.rbox(x0, 0, z0, x1, 0.17, z1, vary(0x4f7d3a, rnd, 0.5), 0.04);
+    s.rbox(x0, 0, z0, x1, 0.17, z1, vary(0x69994f, rnd, 0.5), 0.04);
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
       const x = a[0] + (b[0] - a[0]) * t;
       const z = a[1] + (b[1] - a[1]) * t;
-      s.blob(x, 0.17, z, 0.07, 0.035, 0.07, vary(0x5f8c45, rnd, 0.7), 0, rnd, 0.2);
+      s.blob(x, 0.17, z, 0.07, 0.035, 0.07, vary(0x84b35c, rnd, 0.7), 0, rnd, 0.2);
     }
     return;
   }
   // Near: a deep core box under a shell of dabs over a chain of flattened ellipsoids. The draws
   // are today's (the box color's two, then per lump the color's two and the blob's six wobble draws).
   const inset = 0.03;
-  const core = mixHex(vary(0x4f7d3a, rnd, 0.5), 0x22361f, 0.25);
+  const core = mixHex(vary(0x69994f, rnd, 0.5), 0x2f5f50, 0.25);
   s.rbox(x0 + inset, 0, z0 + inset, x1 - inset, 0.14, z1 - inset, core, 0.04);
   const blobs: DabBlob[] = [];
   let seed = 0;
@@ -307,7 +307,7 @@ export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, numbe
     const t = (i + 0.5) / n;
     const x = a[0] + (b[0] - a[0]) * t;
     const z = a[1] + (b[1] - a[1]) * t;
-    const color = vary(0x5f8c45, rnd, 0.7);
+    const color = vary(0x84b35c, rnd, 0.7);
     const wobble: number[] = [];
     for (let k = 0; k < 6; k++) wobble.push(rnd());
     if (i === 0) seed = Math.floor(wobble[0]! * 1e6);
@@ -824,7 +824,7 @@ export function flowerBorder(
 
 /** A hen: a plump body, a tail tuft and a red comb. */
 export function hen(s: ShapeBuilder, x: number, z: number, heading: number, rnd: () => number): void {
-  const c = [palette.white, 0xb8693a, 0x5a4636][Math.floor(rnd() * 3)]!;
+  const c = [palette.white, 0xb8693a, 0x755d4a][Math.floor(rnd() * 3)]!;
   const dx = Math.cos(heading);
   const dz = Math.sin(heading);
   s.blob(x, 0.055, z, 0.045, 0.04, 0.045, c, 0);

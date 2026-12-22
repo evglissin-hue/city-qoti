@@ -70,9 +70,9 @@ export const RIVERSIDE_TIMBER: DistrictStyle = {
     ['tile', 2],
     ['shingle', 1],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0x9d5a42], shingle: [0x8a6f58, 0x7a6a5a] },
-  accents: [palette.teal, palette.navy, palette.accentRed, 0x6e8a5a],
-  trim: 0x3e2e24,
+  roofTints: { tile: [palette.roofTerracotta, 0xbd7056], shingle: [0xa58a72, 0x978676] },
+  accents: [palette.teal, palette.navy, palette.accentRed, 0x86a56c],
+  trim: 0x5c4638,
   frame: palette.white,
   detail: {
     windowBoxes: 0.7,
@@ -105,8 +105,8 @@ export const HILL_STONE: DistrictStyle = {
     ['weatherboard', 1],
   ],
   plasters: [palette.plasterCream, palette.plasterSage, 0xe8e0cc],
-  stone: 0xb5ab98,
-  brick: 0xa86450,
+  stone: 0xc6bcab,
+  brick: 0xc07a62,
   roofs: [
     ['gable', 5],
     ['hip', 2],
@@ -117,8 +117,8 @@ export const HILL_STONE: DistrictStyle = {
     ['thatch', 2],
     ['tile', 1],
   ],
-  roofTints: { slate: [palette.roofSlate, 0x5c6064, 0x707273], tile: [0x9c5c44] },
-  accents: [palette.mustard, palette.accentRed, 0x6e8a5a, palette.navy],
+  roofTints: { slate: [palette.roofSlate, 0x7d8388, 0x929699], tile: [0xbd7056] },
+  accents: [palette.mustard, palette.accentRed, 0x86a56c, palette.navy],
   trim: palette.timber,
   frame: 0xf3ecdc,
   detail: {
@@ -162,8 +162,8 @@ export const MARKET_BRICK: DistrictStyle = {
     ['tile', 5],
     ['slate', 3],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0x9d5a42, 0xb27654], slate: [palette.roofSlate, 0x5e6166] },
-  accents: [palette.navy, palette.teal, palette.accentRed, 0x2f5a46, palette.white],
+  roofTints: { tile: [palette.roofTerracotta, 0xbd7056, 0xd99470], slate: [palette.roofSlate, 0x7d8388] },
+  accents: [palette.navy, palette.teal, palette.accentRed, 0x3f7a62, palette.white],
   trim: palette.timber,
   frame: palette.white,
   detail: {
@@ -214,9 +214,9 @@ export const GARDEN_PLASTER: DistrictStyle = {
     ['thatch', 3],
     ['shingle', 1],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0xb27654, palette.roofPlum], shingle: [0x8a6f58] },
+  roofTints: { tile: [palette.roofTerracotta, 0xd99470, palette.roofPlum], shingle: [0xa58a72] },
   accents: [palette.white, palette.teal, palette.mustard, palette.accentRed, 0x7fa7c4],
-  trim: 0x6b5040,
+  trim: 0x856a58,
   frame: palette.white,
   detail: {
     windowBoxes: 0.9,
@@ -302,7 +302,7 @@ export const BRICK_TERRACE: DistrictStyle = {
   roofs: [['hip', 1]],
   roofMaterials: [['slate', 1]],
   roofTints: { slate: palette2.slates },
-  accents: [0x2f5a46, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a],
+  accents: [0x3f7a62, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a],
   trim: palette2.stones[1]!,
   frame: palette2.frames,
   detail: {
@@ -333,7 +333,7 @@ export const STUCCO_CRESCENT: DistrictStyle = {
   roofs: [['mansard', 1]],
   roofMaterials: [['slate', 1]],
   roofTints: { slate: palette2.slates },
-  accents: [0x2c2e33, 0x33466a, 0x2f5a46, 0x5a3a2a],
+  accents: [0x2c2e33, 0x33466a, 0x3f7a62, 0x5a3a2a],
   trim: palette2.frames,
   frame: palette2.frames,
   detail: {
@@ -426,7 +426,7 @@ function wallTint(st: DistrictStyle, m: WallMaterial, plaster: number, rnd: () =
     case 'brick':
       return vary(st.brick, rnd, 0.6);
     case 'weatherboard':
-      return vary([0x9a6b43, 0x7d9a84, 0x8a6f58, 0x6e8aa0][Math.floor(rnd() * 4)]!, rnd, 0.5);
+      return vary([0xb68c64, 0x93b39a, 0xa58a72, 0x85a4bb][Math.floor(rnd() * 4)]!, rnd, 0.5);
     case 'log':
       return vary(palette.wood, rnd, 0.5);
     default:

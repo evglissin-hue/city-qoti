@@ -46,7 +46,7 @@ const BLOOMS = [0xe86f6a, 0xf2c14e, 0xd77fb4, 0xf4f0e6, 0x8f7fd8, 0xef8a3c] as c
 const POT = 0xb8673f;
 const PUMPKIN = [0xe0782c, 0xd4692a, 0xe8a23a, 0xc9a86a] as const;
 const STRAW = 0xd8b45e;
-const EVERGREEN = 0x3f6b3c;
+const EVERGREEN = 0x528a55;
 const RIBBON = 0xc23a32;
 const TOY_PAINT = [0xc23a32, 0x3f6fa8, 0xe2b33c, 0x5f8f4a] as const;
 
@@ -514,7 +514,7 @@ export type EavesKind = (typeof EAVES_KINDS)[number];
 
 const BLOSSOM = [0xf6c9d4, 0xfbeef0, 0xeea5b8, 0xfff6e8] as const;
 const AUTUMN_LEAVES = [0xc8642a, 0xd89a3a, 0xa8452a, 0xc9a045, 0x8f5a2a] as const;
-const SWAG = [0x2f5a35, 0x3f6b3c, 0x355f3a] as const;
+const SWAG = [0x3f7a50, 0x528a55, 0x467f55] as const;
 /** How far apart the garland's hooks are, tiles: one swag between each pair. */
 const HOOK_SPACING = 0.55;
 /** Where the hanging lanterns' flames sit under the line (tiles below it, and out from the wall). */
@@ -678,7 +678,7 @@ export const yardEavesGarland: Kit = piece(
 
 /** Corn at the door for autumn: a shock of dry stalks tied at the waist, and three ears hung by their husks. */
 export const yardCorn: Kit = piece('yard-corn', 711, ({ s, rnd, seed }) => {
-  const straw = vary(0xcdb06a, rnd, 0.5);
+  const straw = vary(0xdec382, rnd, 0.5);
   const dry = mixHex(straw, 0x8a6a3a, 0.35);
   const stalks = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2 + rnd() * 0.3;

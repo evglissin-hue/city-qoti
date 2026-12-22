@@ -48,7 +48,7 @@ interface Rect {
 type P2 = [number, number];
 
 const PLASTERS = [palette.plasterCream, palette.plasterRose, palette.plasterSage, palette.plasterButter];
-const SHED_PAINTS = [0x8a6f58, 0x8a6f58, 0x7f9a86, 0xa9b9bd, 0xc9b78a];
+const SHED_PAINTS = [0xa58a72, 0xa58a72, 0x7f9a86, 0xa9b9bd, 0xc9b78a];
 const FENCE_PAINTS = [palette.white, 0x9fb7a8, 0xb9c6d0, 0xe4d6b0];
 
 /** The outer wall kind for a district style, by seed. */
@@ -150,7 +150,7 @@ function hedgeTall(s: ShapeBuilder, a: P2, b: P2, rnd: () => number): void {
         0.085,
         0.06,
         0.085,
-        vary(0x5f8c45, rnd, 0.8),
+        vary(0x84b35c, rnd, 0.8),
         0,
       );
     }
@@ -350,7 +350,7 @@ function shed(plan: Plan, cx: number, cz: number, f: P2): Rect {
   const H = 0.32 + rnd() * 0.04;
   s.surface(SURFACE.stone);
   box(-W - 0.012, 0, -D - 0.012, W + 0.012, 0.03, D + 0.012, 0x8f877a);
-  s.surface(paint === 0x8a6f58 ? SURFACE.woodGrain : SURFACE.paintedWood);
+  s.surface(paint === 0xa58a72 ? SURFACE.woodGrain : SURFACE.paintedWood);
   box(-W, 0.03, -D, W, H, D, boards);
   // The door, boarded, with a batten across and a ring handle; a small window beside it.
   s.nearOnly(() => {
@@ -373,7 +373,7 @@ function shed(plan: Plan, cx: number, cz: number, f: P2): Rect {
   // Always a pent roof, sloping to the door (at a shed's size a gable's verge board
   // stood out like a flag). The draw the gable's choice used is kept, so the stream is unchanged.
   rnd();
-  const color = vary(0x7a6a5a, rnd, 0.4);
+  const color = vary(0x978676, rnd, 0.4);
   const p = at(-W - 0.05, -D - 0.03);
   const q = at(W + 0.05, D + 0.06);
   roofPart(s, {

@@ -276,7 +276,7 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
       for (let i = 0; i < 5; i++) {
         const t = 0.1 + i * 0.2 + rnd() * 0.05;
         const [px, pz] = alongX ? [t, 0.5] : [0.5, t];
-        s.blob(px, H + 0.07, pz, 0.08, 0.04, 0.08, vary(i % 2 ? 0x47703a : 0x5f8a45, rnd, 0.6), 0, rnd, 0.2);
+        s.blob(px, H + 0.07, pz, 0.08, 0.04, 0.08, vary(i % 2 ? 0x5f9350 : 0x84b35c, rnd, 0.6), 0, rnd, 0.2);
       }
       s.surface(SURFACE.plain);
     });
@@ -547,7 +547,7 @@ function bellTower(opts: KitBuildOptions | undefined): Built {
   s.jitter(0);
   s.rbox(0.15, 0.98, 0.15, 0.85, 1.05, 0.85, vary(palette.foundation, rnd, 0.5), 0.015);
   const front: Face = { dir: 'z+', plane: 0.82 };
-  doorPart(s, front, 0.5, 0.2, 0.42, vary(0x6e4a2e, rnd, 0.4), palette.stone, 'arched', 0.005);
+  doorPart(s, front, 0.5, 0.2, 0.42, vary(0x8a6549, rnd, 0.4), palette.stone, 'arched', 0.005);
   s.surface(SURFACE.timber);
   const top = 1.55;
   for (const [x, z] of [

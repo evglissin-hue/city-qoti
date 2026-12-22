@@ -22,6 +22,7 @@ import { NEAR_GLSL } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
+import { WASH_GLSL } from '../washes';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
 import { BEND_UNIT } from './roads';
@@ -413,6 +414,7 @@ attribute vec2 aRank;
 varying vec3 vQDisc;
 #endif
 ${NOISE_GLSL}
+${WASH_GLSL}
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
 ${LIGHT_MAP_GLSL}
@@ -674,11 +676,8 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
 
   // Color: the ground's at the root, with its low-frequency looks repeated (ground.ts qGround).
   vec3 c = gc.rgb;
-  float m1 = qFbm(root * 0.42);
-  float m2 = qNoise(root * 1.3 + 3.0);
-  c *= 0.9 + 0.17 * m1;
-  c = mix(c, c * vec3(1.06, 1.04, 0.86), smoothstep(0.55, 0.9, m2) * 0.3);
-  c = mix(c, c * (1.02 - 0.06 * m1) * vec3(0.98, 1.02, 0.96), mown * 0.6);
+  c = qGrassWash(root, c, mown);
+  c = mix(c, c * vec3(0.97, 1.03, 0.95), mown * 0.6);
   float comb = qNoise(vec2(root.x * 3.0 + root.y * 7.5, root.y * 2.0 - root.x * 1.2));
   c = mix(c, c * vec3(1.1, 1.07, 0.82), meadowK * smoothstep(0.45, 0.85, comb) * 0.55);
   c *= 1.0 - meadowK * 0.06 * (1.0 - comb);
@@ -689,7 +688,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   c = mix(c, c * mix(vec3(0.93, 1.05, 0.89), vec3(1.08, 1.03, 0.8), v1), meadowK * grow * 0.55);
   c = mix(c, c * vec3(1.04, 1.0, 1.08), meadowK * grow * smoothstep(0.7, 0.9, v2) * 0.25);
   vec3 gold = mix(vec3(1.22, 0.96, 0.54), vec3(1.06, 0.78, 0.48), v2);
-  c = mix(c, c * gold, uAutumn * (0.22 + 0.45 * meadowK) * (0.7 + 0.3 * v1));
+  c = mix(c, c * gold, uAutumn * (0.4 + 0.4 * meadowK) * (0.7 + 0.3 * v1));
   // The soil showing through (ground.ts qGround): thin ground goes straw-pale in patches, rich
   // ground a touch deeper with its clover.
   float soil = gd.b * 2.0 - 1.0;
@@ -723,13 +722,11 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float bloom = gc.a;
 #ifdef Q_NEAR
   // Among the fine blades fewer carry a head: the flowers there are discs of their own.
-  if (kind < 0.5 && bloom > 0.01 && qHash(root * 91.7) < 0.07 * bloom) {
+  if (kind < 0.5 && bloom > 0.01 && qHash(root * 91.7) < 0.1 * bloom * qDrift(root)) {
 #else
-  if (bloom > 0.01 && qHash(root * 91.7) < 0.3 * bloom) {
+  if (bloom > 0.01 && qHash(root * 91.7) < 0.42 * bloom * qDrift(root)) {
 #endif
-    float pick = qHash(root * 53.1);
-    vec3 fc = pick < 0.3 ? qSrgb(vec3(0.93, 0.66, 0.72)) : pick < 0.55 ? qSrgb(vec3(0.95, 0.85, 0.45))
-      : pick < 0.8 ? qSrgb(vec3(0.72, 0.65, 0.88)) : qSrgb(vec3(0.95, 0.94, 0.9));
+    vec3 fc = qDriftColor(root, qHash(root * 53.1));
     vQHead = vec4(fc, 1.0 - 0.5 * uNight);
   }
 #ifdef Q_NEAR
@@ -759,9 +756,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
     col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
   } else if (kind > 1.5) {
     // A flower in the ground's own flower colors (the lawn's are daisies); half shut by night.
-    float pick = qHash(root * 53.1);
-    vec3 fc = pick < 0.3 ? qSrgb(vec3(0.93, 0.66, 0.72)) : pick < 0.55 ? qSrgb(vec3(0.95, 0.85, 0.45))
-      : pick < 0.8 ? qSrgb(vec3(0.72, 0.65, 0.88)) : qSrgb(vec3(0.95, 0.94, 0.9));
+    vec3 fc = qDriftColor(root, qHash(root * 53.1));
     if (meadowK < 0.5 && gc.a < 0.3) fc = qSrgb(vec3(0.95, 0.94, 0.9));
     col = mix(top, fc * (0.6 + 0.4 * ao), 1.0 - 0.5 * uNight);
     if (snowK > 0.3) col = top;
@@ -774,7 +769,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // the shared curve, qLamp, as ground.ts's qGlow; the 32-light loop only with ?debug&lights=loop).
   if (uNight > 0.01) {
 #ifdef Q_LIGHT_MAP
-    glow = qLamp(root, 0.0) * (uNight * uNight * 0.8);
+    glow = qLamp(root, 0.0) * (uNight * uNight * 1.05);
 #else
     float sum = qGlowSum(pos);
     glow = qSrgb(vec3(1.0, 0.7, 0.4)) * min(sum, 1.2) * uNight * uNight;

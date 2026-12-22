@@ -982,7 +982,7 @@ function shedOf(opts: KitBuildOptions | undefined): Built {
   const x1 = w - 0.14;
   const z0 = 0.18;
   const z1 = d - 0.18;
-  const board = c.wall ?? [0x7d9a84, 0x9a6b43, 0x8a6f58, 0x6e8aa0][Math.floor(look() * 4)]!;
+  const board = c.wall ?? [0x93b39a, 0xb68c64, 0xa58a72, 0x85a4bb][Math.floor(look() * 4)]!;
   const material = c.roofMaterial ?? 'shingle';
   shell(s, {
     x0,

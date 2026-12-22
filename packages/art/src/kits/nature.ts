@@ -10,23 +10,23 @@ import { SURFACE } from '../surface';
 import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
 import type { Kit } from './types';
 
-const LEAF_DARK = 0x4f7a34;
-const GRASS_BLADE = 0x7fa24c;
-const GRASS_TIP = 0xb3c766;
-const GRASS_FOOT = 0x5a8138;
-const MEADOW_FOOT = 0x477332;
-const MEADOW_TIP = 0xc2d072;
+const LEAF_DARK = 0x6a9a48;
+const GRASS_BLADE = 0x97bd5d;
+const GRASS_TIP = 0xcfe07c;
+const GRASS_FOOT = 0x74a050;
+const MEADOW_FOOT = 0x5f9450;
+const MEADOW_TIP = 0xdbe48a;
 const SEED_STEM = 0xb0a860;
 const SEED_HEAD = 0xdcc47e;
-const REED = 0x8b9a52;
+const REED = 0xa4b468;
 const CATTAIL = 0x6b4a2f;
 /** The bank's plants: winter straw, soft rush, sedge, and the flag iris's leaves. */
 const STRAW = 0xb39a62;
-const RUSH = 0x4f6e36;
-const SEDGE = 0x93a64e;
-const IRIS_LEAF = 0x5f8a45;
+const RUSH = 0x6a8f50;
+const SEDGE = 0xafc065;
+const IRIS_LEAF = 0x84b35c;
 const MOSS = 0x7d8f4e;
-const FERN = 0x5e8c3e;
+const FERN = 0x79aa54;
 const CAP_RED = 0xc4533f;
 const CAP_BROWN = 0xa8774a;
 const STEM = 0xf1e6cf;
@@ -129,7 +129,7 @@ export const bush: Kit = {
       })),
       heart: [0, 0.14, 0],
       radii: [0.22, 0.17, 0.21],
-      deep: mixHex(leaf, 0x22361f, 0.38),
+      deep: mixHex(leaf, 0x2f5f50, 0.38),
       base: leaf,
       top,
       seed: (opts?.seed ?? 3) * 3 + 5,
@@ -556,8 +556,8 @@ export const fallenLog: Kit = {
   },
 };
 
-const PAD = 0x5f8a45;
-const PAD_LIGHT = 0x86a95a;
+const PAD = 0x84b35c;
+const PAD_LIGHT = 0x9fc470;
 
 /**
  * Lily pads on still water: a few flat round leaves, each with its notch, and now and then a

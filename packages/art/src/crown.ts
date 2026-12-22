@@ -295,7 +295,7 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
     const brnd = seededLocal(c.seed * 11 + 5);
     // The cores' dark keeps the crown's own hue (a rose-brown under blossom, a green-black under
     // leaves): shade between the sprays, not a dark object inside them.
-    const coreDark = mixHex(c.deep, 0x2a2622, 0.62);
+    const coreDark = c.blossom ? 0x9c6480 : mixHex(c.deep, 0x2c4a48, 0.5);
     const crown: CardCrown = {
       clumps: c.lobes,
       colors: c.lobes.map(() => c.base),
@@ -315,8 +315,8 @@ export function softCrownInto(s: ShapeBuilder, c: SoftCrown): V3[] {
           const petal = b.colors[Math.floor(brnd() * b.colors.length)]!;
           const u = Math.min(1, Math.max(0, m));
           return u < 0.55
-            ? mixHex(petal, 0xb0466e, Math.min(0.7, (0.55 - u) * 1.6))
-            : mixHex(petal, 0xfbf3ee, (u - 0.55) * 0.9);
+            ? mixHex(petal, 0xcf7fa6, Math.min(0.75, (0.55 - u) * 1.7))
+            : mixHex(petal, 0xfff8f1, (u - 0.55) * 1.1);
         }
         return ramp(m * 0.85 + 0.1);
       },
@@ -469,9 +469,9 @@ export interface CardCrown {
   coreAmp?: number;
 }
 
-/** The deep, cool shade inside a crown, and the warm light on top of it. */
-export const LEAF_DEEP = 0x17332b;
-export const LEAF_SUN = 0xc6e274;
+/** The cool shade inside a crown (a blue green that is still a color), and the lemon light on top. */
+export const LEAF_DEEP = 0x2c6a62;
+export const LEAF_SUN = 0xe6ee86;
 
 /** A leaf color at a light level (0 in the crown's shade, 0.5 its own color, 1 full sun). */
 export function leafRamp(base: number, m: number): number {
@@ -479,8 +479,8 @@ export function leafRamp(base: number, m: number): number {
   const u = Math.min(1, Math.max(0, m));
   const t = u * u * (3 - 2 * u);
   return t < 0.5
-    ? mixHex(mixHex(base, LEAF_DEEP, 0.72), base, t * 2)
-    : mixHex(base, mixHex(base, LEAF_SUN, 0.48), (t - 0.5) * 2);
+    ? mixHex(mixHex(base, LEAF_DEEP, 0.66), base, t * 2)
+    : mixHex(base, mixHex(base, LEAF_SUN, 0.52), (t - 0.5) * 2);
 }
 
 function norm3(x: number, y: number, z: number): V3 {

@@ -60,7 +60,7 @@ export const ROOF_MATERIAL_COLORS: Record<RoofMaterial, number> = {
   tile: palette.roofTerracotta,
   slate: palette.roofSlate,
   thatch: palette.roofThatch,
-  shingle: 0x8a6f58,
+  shingle: 0xa58a72,
 };
 
 const COURSE_DEPTH: Record<RoofMaterial, number> = { tile: 0.13, slate: 0.1, thatch: 0.24, shingle: 0.09 };

@@ -103,7 +103,7 @@ function workshopBody(opts: KitBuildOptions | undefined, spec: BodySpec): Body {
     : L.wall === 'plaster' && look() < 0.5
       ? 'weatherboard'
       : L.wall;
-  const wallColor = wall === L.wall ? L.wallColor : vary(0x8a6f58, rnd, 0.5);
+  const wallColor = wall === L.wall ? L.wallColor : vary(0xa58a72, rnd, 0.5);
   const storeys2 = level === 3;
   const sh = shell(s, {
     lot: [w, d],
@@ -122,7 +122,7 @@ function workshopBody(opts: KitBuildOptions | undefined, spec: BodySpec): Body {
     roof: {
       shape: L.roofShape === 'hip' ? 'halfHip' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
-      color: L.roofMaterial === 'thatch' ? vary(0x8a6f58, rnd, 0.5) : L.roofColor,
+      color: L.roofMaterial === 'thatch' ? vary(0xa58a72, rnd, 0.5) : L.roofColor,
       rise: storeys2 ? 0.7 : 0.58,
       overhang: 0.16,
       ridgeAlongX: false,
@@ -269,7 +269,7 @@ function finish(
       clamp(du + half, 0, w - 0.08),
       0.008,
       d - 0.1,
-      vary(0xb59a6e, rnd, 0.4),
+      vary(0xd0b58c, rnd, 0.4),
       0.05,
     );
     if (level === 1) {
@@ -316,7 +316,7 @@ function yardEdge(
   ];
   for (const [u0, u1] of runs) {
     if (kind === 'wall') s.rbox(u0, 0, z - 0.06, u1, 0.17, z + 0.06, vary(palette.stone, rnd, 1.2), 0.02);
-    else if (kind === 'hedge') s.rbox(u0, 0, z - 0.07, u1, 0.17, z + 0.07, vary(0x4f7d3a, rnd, 0.5), 0.05);
+    else if (kind === 'hedge') s.rbox(u0, 0, z - 0.07, u1, 0.17, z + 0.07, vary(0x69994f, rnd, 0.5), 0.05);
     else {
       s.box(u0, 0.2, z - 0.015, u1, 0.225, z + 0.015, palette.ink);
       s.box(u0, 0, z - 0.04, u1, 0.04, z + 0.04, vary(palette.stone, rnd, 0.8));
@@ -328,7 +328,7 @@ function yardEdge(
     }
   }
   for (const x of [gate - 0.17, gate + 0.17])
-    s.box(x - 0.03, 0, z - 0.03, x + 0.03, 0.24, z + 0.03, kind === 'hedge' ? 0x4f7d3a : palette.stone);
+    s.box(x - 0.03, 0, z - 0.03, x + 0.03, 0.24, z + 0.03, kind === 'hedge' ? 0x69994f : palette.stone);
 }
 
 function anchorLantern(b: Body, u: number): void {
@@ -529,8 +529,8 @@ function carpenter(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> 
   return finish(
     b,
     (ss, c) => {
-      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x6e4a2e);
+      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x8a6549);
     },
     opts,
     'windows',

@@ -334,7 +334,7 @@ function clayPit(opts: KitBuildOptions | undefined): Built {
       z1: dz1 + 0.12,
       y0: 0.4,
       y1: 0.6,
-      color: vary(0x8a6f58, rnd, 0.4),
+      color: vary(0xa58a72, rnd, 0.4),
       trim: palette.timber,
       ridgeAlongX: true,
       rnd,
@@ -491,7 +491,7 @@ export function shepherdsHut(
 ): void {
   const L = 0.36;
   const W = 0.2;
-  const body = vary(0x6e8a5a, rnd, 0.5);
+  const body = vary(0x86a56c, rnd, 0.5);
   s.rbox(x - L, 0.12, z - W, x + L, 0.42, z + W, body, 0.015);
   // The curved roof: a few facets over the length.
   const seg = 5;
@@ -541,7 +541,7 @@ function sheepPasture(opts: KitBuildOptions | undefined): Built {
   const sx1 = w - 0.2;
   const sz0 = 0.2;
   const sz1 = 0.85;
-  const board = vary(0x8a6f58, rnd, 0.5);
+  const board = vary(0xa58a72, rnd, 0.5);
   s.box(sx0, 0, sz0, sx1, 0.5, sz0 + 0.05, board);
   s.box(sx0, 0, sz0, sx0 + 0.05, 0.42, sz1, board);
   s.box(sx1 - 0.05, 0, sz0, sx1, 0.42, sz1, board);
@@ -554,7 +554,7 @@ function sheepPasture(opts: KitBuildOptions | undefined): Built {
     z1: sz1 + 0.12,
     y0: 0.4,
     y1: 0.56,
-    color: vary(0x6b625c, rnd, 0.5),
+    color: vary(0x8a827c, rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,
@@ -577,7 +577,7 @@ function sheepPasture(opts: KitBuildOptions | undefined): Built {
 
 /** A spinning wheel: a big drive wheel on a slanted bench with a treadle and a spindle. */
 function spinningWheel(s: ShapeBuilder, x: number, y: number, z: number, rnd: () => number): void {
-  const wood = vary(0x9a6b43, rnd, 0.5);
+  const wood = vary(0xb68c64, rnd, 0.5);
   beam(s, [x - 0.12, y + 0.08, z], [x + 0.12, y + 0.12, z], 0.018, wood);
   for (const [dx, dz] of [
     [-0.1, -0.04],
@@ -672,7 +672,7 @@ function spinner(opts: KitBuildOptions | undefined): Built {
     z1: pz + 0.1,
     y0: 0.72,
     y1: 0.86,
-    color: vary(material === 'thatch' ? 0x8a6f58 : roofColor(c, material), rnd, 0.5),
+    color: vary(material === 'thatch' ? 0xa58a72 : roofColor(c, material), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,
@@ -787,7 +787,7 @@ function weaver(opts: KitBuildOptions | undefined): Built {
     upper: {
       at: 0.66,
       wall: look() < 0.5 ? 'weatherboard' : 'plaster',
-      color: c.wall ?? vary(look() < 0.5 ? 0x7d8fa0 : palette.plasterCream, rnd, 0.4),
+      color: c.wall ?? vary(look() < 0.5 ? 0x93a6b6 : palette.plasterCream, rnd, 0.4),
       jetty: 0.02,
     },
     roof: {
@@ -1132,7 +1132,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
     }
     const sx = w - 0.42;
     const sz = d - 0.45;
-    s.box(sx - 0.22, 0, sz - 0.18, sx + 0.22, 0.38, sz + 0.18, vary(0x8a6f58, rnd, 0.5));
+    s.box(sx - 0.22, 0, sz - 0.18, sx + 0.22, 0.38, sz + 0.18, vary(0xa58a72, rnd, 0.5));
     roofPart(s, {
       shape: 'lean',
       material: 'shingle',
@@ -1142,7 +1142,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
       z1: sz + 0.26,
       y0: 0.36,
       y1: 0.5,
-      color: vary(0x7a6a5a, rnd, 0.4),
+      color: vary(0x978676, rnd, 0.4),
       trim: palette.timber,
       ridgeAlongX: true,
       rnd,
@@ -1242,7 +1242,7 @@ function ciderPress(opts: KitBuildOptions | undefined): Built {
     z1: pz + 0.12,
     y0: 0.64,
     y1: 0.86,
-    color: vary(material === 'thatch' ? 0x8a6f58 : roofColor(c, material), rnd, 0.4),
+    color: vary(material === 'thatch' ? 0xa58a72 : roofColor(c, material), rnd, 0.4),
     trim: palette.timber,
     ridgeAlongX: true,
     rnd,

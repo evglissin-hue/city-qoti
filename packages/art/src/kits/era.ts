@@ -89,7 +89,7 @@ const STEAM_STONES: readonly number[] = [0xc8bfae, 0xb9b09f, 0xd4cab6];
 /** Painted boards on a few riverside fronts. */
 const STEAM_BOARDS: readonly number[] = [0xe9e2d0, 0xbcccc6, 0xd9c9a8];
 /** Front doors of the era: bottle green, navy, oxblood, near black, teal. */
-export const STEAM_DOORS: readonly number[] = [0x2f5a46, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a, 0x5a3a2a];
+export const STEAM_DOORS: readonly number[] = [0x3f7a62, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a, 0x5a3a2a];
 
 function pick<T>(list: readonly T[], h: number): T {
   return list[Math.floor(h * list.length) % list.length]!;
@@ -153,7 +153,7 @@ export function eraSetOf(opts: KitBuildOptions | undefined): EraSet | null {
           ? pick(palette2.tiles, h(5))
           : roofMaterial === 'thatch'
             ? palette.roofThatch
-            : 0x8a6f58,
+            : 0xa58a72,
       h(6),
       0.1,
     );

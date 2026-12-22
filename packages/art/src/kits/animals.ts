@@ -198,7 +198,7 @@ const COW_COATS: [base: number, patch: number, nose: number][] = [
 const PONY_COATS: [coat: number, mane: number][] = [
   [0x8a5a3a, 0x3b2a20],
   [0xd9c8a8, 0x8a7a64],
-  [0x5a4636, 0x2a2420],
+  [0x755d4a, 0x2a2420],
 ];
 
 /** A fleece's lumps at a place on the barrel: along it (0 to 1) and round it, -1 to 1. */
@@ -754,7 +754,7 @@ function pony(variant: number, level: AnimalLevel): AnimalArt {
           ry: 0.1 - Math.abs(z) * 0.06,
         })),
         seg: 10,
-        face: (_i, _j, ang) => (ang < 1.15 || ang > Math.PI * 2 - 1.15 ? hexOf(0xa8473b) : null),
+        face: (_i, _j, ang) => (ang < 1.15 || ang > Math.PI * 2 - 1.15 ? hexOf(0xc05f4c) : null),
       });
     },
     tail: (b, near) => {
