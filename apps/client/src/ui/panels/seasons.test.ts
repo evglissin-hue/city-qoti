@@ -182,7 +182,7 @@ describe('the Ledger books', () => {
       expect(shown.at(-1)).toEqual([b.x, b.z]);
     }
     expect(line).toMatch(
-      /^They want the richest doors: .+ and .+\. Two of the Watch at a door will hold it\.$/,
+      /^They want the richest doors: .+ and .+, as the stores stand\. Two of the Watch at a door will hold it\.$/,
     );
     // Nothing telegraphed, nothing to say.
     session.mirror.threat.value = { ...mockThreat, band: null, side: null, doors: undefined };

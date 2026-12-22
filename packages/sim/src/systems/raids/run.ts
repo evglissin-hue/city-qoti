@@ -51,6 +51,7 @@ import { moveResident } from '../movement/api';
 import { advance, tileTicks } from '../movement';
 import { addRenown } from '../renown/api';
 import { addMoodModifier } from '../residents/api';
+import { comingDoors } from '../projects/turnout';
 import { frontOf, guardedDoor, richestStores, towers, valuables } from '../threats/api';
 import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
 import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
@@ -398,7 +399,9 @@ export function stationOf(state: WorldState, residentId: number): number {
 export function guardTile(state: WorldState, k: number): number {
   const p = state.watch.posture;
   if (p.length > 0) return guardedDoor(state, p[k % p.length]!);
-  const t = raidTargets(state)[0] ?? valuables(state)[0];
+  // Before the raid, the door it would come to with the turn-out's hands at theirs: gathered at that very
+  // door, the Watch was sent across the town to another as the gates shut.
+  const t = (state.raid ? raidTargets(state) : comingDoors(state))[0] ?? valuables(state)[0];
   if (t) return frontOf(t);
   const hall = state.buildings.find((b) => b.def === 'town-hall');
   return hall ? frontOf(hall) : (S >> 1) * S + (S >> 1);

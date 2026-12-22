@@ -46,12 +46,12 @@ import { twistsOffered } from '../systems/festivals/twists';
 import { guideFinished, taskSkipped, taskTicked } from '../systems/guide/tasks';
 import { scoutHook } from '../systems/threats/scoutHook';
 import { placeIndex } from '../systems/places';
+import { comingDoors } from '../systems/projects/turnout';
 import { holdingNow } from '../systems/raids/held';
 import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 import { floodExposed } from './bank';
 import { pressureBand } from './season/threat';
-import { richestStores } from '../systems/threats/api';
 import { raidsPossible } from '../systems/threats/pressure';
 import { windOf } from '../systems/weather/wind';
 
@@ -113,7 +113,7 @@ export function threatView(state: WorldState): ThreatView {
     // The unseen scout's footprints, until the raid comes.
     ...(scoutPath ? { scoutPath } : {}),
     // The doors it would make for, so a player who posts the Watch knows where.
-    ...(shown ? { doors: richestStores(state, 3).map((b) => b.id) } : {}),
+    ...(shown ? { doors: comingDoors(state).map((b) => b.id) } : {}),
   };
 }
 

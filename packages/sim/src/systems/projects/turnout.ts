@@ -182,6 +182,27 @@ export function doorToKeep(state: WorldState): Building | null {
   return richestStores(state, 1, (b) => !posted.includes(frontOf(b)))[0] ?? richestStore(state);
 }
 
+/**
+ * The door the hands of a turn-out called against a raid will be at when the gang comes, as things stand:
+ * the one they keep, or before dusk the one they would. Null with none called.
+ */
+export function doorTheyKeep(state: WorldState): Building | null {
+  const t = state.projects.turnOut.active;
+  if (!t || t.kind !== 'raid') return null;
+  const kept = t.buildings[0];
+  return kept === undefined ? doorToKeep(state) : (findById(state.buildings, kept) ?? null);
+}
+
+/**
+ * The doors a coming gang would make for as things stand: the three richest, less the one a called
+ * turn-out's hands will be at (a kept door is never robbed). A player is told of these, and a Watch with
+ * no guard points gathers at the first.
+ */
+export function comingDoors(state: WorldState): Building[] {
+  const kept = doorTheyKeep(state);
+  return richestStores(state, 3, (b) => b.id !== kept?.id);
+}
+
 /** Who would come for a turn-out on `day`: a raid's door never takes a Watch member, nor a working hour. */
 export function planHands(
   state: WorldState,

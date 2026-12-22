@@ -1,5 +1,5 @@
-// The doors the coming gang would make for (`ThreatView.doors`: the richest stores, as the sim last
-// counted them), each a button that shows it on the map. The Watch board and the trial card both ask for
+// The doors the coming gang would make for (`ThreatView.doors`: the richest stores as they stand, counted
+// again each hour of the raid's day), each a button that shows it on the map. The Watch board and the trial card both ask for
 // the Watch to be posted at a door, and a Town has a dozen of them.
 import { Fragment } from 'preact';
 import type { ThreatView } from '@qoti/sim';
@@ -43,7 +43,7 @@ export function RaidDoors({ session, threat }: { session: Session; threat: Threa
           </button>
         </Fragment>
       ))}
-      . Two of the Watch at a door will hold it.
+      , as the stores stand. Two of the Watch at a door will hold it.
     </p>
   );
 }
