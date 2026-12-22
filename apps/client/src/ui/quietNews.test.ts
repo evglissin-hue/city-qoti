@@ -54,8 +54,10 @@ const change = (over: Record<string, unknown> = {}) =>
   ({ sightings: [], together: [], ...over }) as unknown as MirrorChange;
 
 describe('moments and post', () => {
-  it('only the rank-up and the raid are moments; the rest is post', () => {
-    expect(CARDS.filter((c) => c.kind === 'moment').map((c) => c.panel)).toEqual(['raid', 'rankup']);
+  it('only the era, the rank-up and the raid are moments; the rest is post', () => {
+    // The era's title card joins the two (the wave's ruling 45: it alone takes the middle by itself,
+    // as the rank-up does).
+    expect(CARDS.filter((c) => c.kind === 'moment').map((c) => c.panel)).toEqual(['era', 'raid', 'rankup']);
     expect(CARDS.filter((c) => c.kind === 'post').map((c) => c.panel)).toEqual([
       'away',
       'chapter',
@@ -230,6 +232,7 @@ describe('Esc closes the card on show', () => {
       away: () => (ui.letter.value = { days: 1 } as never),
       chapter: () => (ui.chapter.value = true),
       edition: () => (ui.edition.value = edition()),
+      era: () => (ui.eraCard.value = { era: 'steam', since: 40, opens: { hearth: [], ledger: [] } }),
       'festival-result': () => (ui.festivalCard.value = mockFestivalResult),
       raid: () => (ui.raidCard.value = mockRaidResult),
       rankup: () => (ui.rankUp.value = { rank: 'village', text: '' }),

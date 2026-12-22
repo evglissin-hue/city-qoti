@@ -1,0 +1,39 @@
+/* Trade contracts among the trade page's orders, and in the post office's inspector. */
+.contracts {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.contract {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  background: color-mix(in srgb, var(--umber-98) 70%, transparent);
+}
+.contract p {
+  margin: 2px 0;
+}
+.contract h5 {
+  margin: 0 0 2px;
+  font-size: var(--text-base);
+}
+.contract.result {
+  opacity: 0.8;
+}
+.contract .contract-caution {
+  color: var(--warn, inherit);
+}
+.contract .row-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.post-letters ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}

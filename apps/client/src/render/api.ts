@@ -47,7 +47,11 @@ export type OverlayKind =
   | `habitat:${string}`
   | 'floodplain'
   | 'threat'
-  | 'warmth';
+  | 'warmth'
+  // The Town: each district's tiles in its own tint (while the district brush is out), and smoke by
+  // tile downwind of the works, with the wind's arrow.
+  | 'districts'
+  | 'smoke';
 
 export interface GhostSegment {
   fx: number;

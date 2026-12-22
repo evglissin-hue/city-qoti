@@ -602,6 +602,18 @@ export function startingTown(
   return h;
 }
 
+/** A saved valley to play on: both seats' clocks running, as `startingTown` leaves a new one. */
+export function resumedTown(world: WorldState): Hamlet {
+  world.time.connected = [0];
+  world.time.desired = [1, 1, 1, 1];
+  return {
+    world,
+    ctx: createTickCtx(world),
+    stats: { meals: 0, hungry: 0, shopped: 0 },
+    standIn: false,
+  };
+}
+
 /** Runs ticks at speed 1, the stand-in after each. Returns the ms spent inside the sim. */
 export function runTicks(h: Hamlet, n: number, each?: (h: Hamlet) => void): number {
   let ms = 0;

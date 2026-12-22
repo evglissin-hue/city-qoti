@@ -27,6 +27,7 @@ import {
   TICKS_PER_DAY,
   townStock,
   worldIndex,
+  townReachesDoor,
   type Building,
   type Rot4,
   type WorldState,
@@ -54,6 +55,7 @@ import {
   planHighStreet,
   promoteToVillage,
   farFrontages,
+  standingStreet,
   storehouseSpot,
   towardFarLots,
   unreachedLots,
@@ -67,6 +69,8 @@ import type { Advisor, AdvisorDef, AutoplayOptions, Visit } from './types';
 
 /** Streets the Ledger lays at most, the high street included. */
 const MAX_STREETS = 16;
+/** Streets more a Town lays: it opens far more jobs than its first sixteen streets house hands for. */
+const TOWN_STREETS = 10;
 /** Tiles of frontage that answer a bar for a while (a few lots); less, and a street is laid too. */
 const ENOUGH_FRONTAGE = 24;
 /** Coins a tile of lane costs. */
@@ -274,6 +278,23 @@ class Land implements Advisor {
     p.do('zone the block', zoneBlock(block, shops, nearestSide(block, this.core)));
   }
 
+  /**
+   * Playing on from a save: the high street and the core as they stand, and as many of the Ledger's
+   * streets counted as laid as the town has names for, so a grown town does not start over.
+   */
+  resume(): void {
+    const w = this.w;
+    const street = standingStreet(w);
+    this.p.street = street;
+    if (!street) return;
+    this.streets = Math.max(1, Math.min(MAX_STREETS, w.streets.length));
+    if (rankAtLeast(w, 'village')) {
+      this.villageStreet = true;
+      this.core = street.tiles;
+      this.blocks = 1;
+    }
+  }
+
   /** The Village chapter: another street, with shops and townhouses now they are open. */
   rankUp(): void {
     promoteToVillage(this.p.w);
@@ -291,6 +312,8 @@ class Land implements Advisor {
     const w = this.w;
     const today = day(w);
     const left: string[] = [];
+    const town = rankAtLeast(w, 'town');
+    const beyond = new Set(town ? farFrontages(w) : []);
     BAR_ZONES.forEach((zone, i) => {
       if (!w.demand.lit[i]) this.litSince.delete(zone);
       else if (!this.litSince.has(zone)) this.litSince.set(zone, today);
@@ -298,10 +321,14 @@ class Land implements Advisor {
       const def = content.zoneById.get(zone);
       if (!def || !meetsRequires(w, def.requires)) return;
       const z = def.layerValue;
-      // A garden lot is never an empty lot something could grow on.
+      // A garden lot is never an empty lot something could grow on. Nor, in a Town, is one no porter
+      // reaches: willow and rowan stood at 140 residents with 70 jobs open for the sake of three such lots.
       if (
         growableLots(w).some(
-          (l) => !l.buildingId && (l.zone === z || (i === 0 && l.zone === Zone.homesMedium)),
+          (l) =>
+            !l.buildingId &&
+            !beyond.has(l.frontage) &&
+            (l.zone === z || (i === 0 && l.zone === Zone.homesMedium)),
         )
       )
         return;
@@ -315,7 +342,7 @@ class Land implements Advisor {
     });
     // A lane the treasury cannot pay for yet is saved for (the planner's laneReserve), so a
     // broke Hamlet's lit bar is answered in a day or two instead of never.
-    if (left.length > 0 && this.streets < MAX_STREETS) {
+    if (left.length > 0 && this.streets < MAX_STREETS + (town ? TOWN_STREETS : 0)) {
       // The reserve and a stub only for a bar lit two mornings running: most days the coins come
       // and a full lane follows (stubs every day cost oak eight more decisions than its limit).
       const waited = left.some((z) => today - (this.litSince.get(z) ?? today) >= BAR_WAIT_DAYS);
@@ -382,6 +409,7 @@ class Land implements Advisor {
     o: {
       urgent?: boolean;
       pressing?: boolean;
+      town?: boolean;
       priority?: number;
       budget?: Budget;
       tally?: number[];
@@ -402,6 +430,7 @@ class Land implements Advisor {
       cost: costOf(def, village ? VILLAGE_MARGIN : 0),
       pressing: !!o.pressing || materialsPressing(this.w, def),
       essential: ['foresters-lodge', 'quarry', 'fishery', 'storehouse'].includes(def),
+      town: o.town,
       tally: o.tally,
       budget: o.budget,
       only: o.only,
@@ -468,7 +497,12 @@ class Land implements Advisor {
       this.want('market-square', { budget: vb, pressing: true });
     if (hasInnovation(w, 'water-wheel') && count(w, 'sawmill') === 0) this.want('sawmill', { budget: vb });
     if (hasInnovation(w, 'brick-kiln') && count(w, 'brickworks') < 1 + Math.floor(pop / 80))
-      this.withOutpost('brickworks', { budget: vb, pressing: stock[G('brick')]! < 20 });
+      this.withOutpost('brickworks', {
+        budget: vb,
+        pressing: stock[G('brick')]! < 20,
+        // A Town's Steam Engine waits on bricks fired since the age turned, so the first is a Town's own.
+        town: rankAtLeast(w, 'town') && count(w, 'brickworks') === 0,
+      });
     if (hasInnovation(w, 'carts') && count(w, 'cart-shed') === 0) this.want('cart-shed', { budget: vb });
   }
 
@@ -657,6 +691,7 @@ class Land implements Advisor {
     const reader = worldIndex(w).reader;
     const d = content.buildingById.get(def)!;
     const store = content.buildingById.get('storehouse')!;
+    const town = rankAtLeast(w, 'town');
     const doors = w.buildings
       .filter((b) => b.def === 'storehouse' && b.stage === 'built')
       .map((b) => doorTile(b));
@@ -668,6 +703,9 @@ class Land implements Advisor {
         if (!canPlaceBuilding(reader, d, x, z, r).ok) continue;
         if (w.map.water[doorTile({ def, x, z, rot: r } as Building, d)]) continue;
         if (def === 'foresters-lodge' && matureTreesNear(w, x, z, 8) < LODGE_TREES) continue;
+        // A Town goes out only for ground it can walk to: willow's nearest clay lies over the river, and
+        // its Ledger aimed for it every morning and never built the brickworks its engine waits on.
+        if (town && !townReachesDoor(w, { def, x, z, rot: r })) continue;
         return true;
       }
       return false;

@@ -2,10 +2,13 @@
 // with a slim progress bar, beside the rank pennant in both lenses. It follows the Charter goals,
 // then the trial that seals the Charter, then rests. Hover lists every goal; a click opens the
 // board (or the trial card).
-import { calendar, DAYS_PER_SEASON, type CharterView, type TrialView } from '@qoti/sim';
+import { calendar, DAYS_PER_SEASON, TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
 import type { Session } from '../app/session';
 import { isQuiet, openCard } from './cards';
+import { CHAPTER_CHARTER, chapterName } from './chapter';
 import { Glyph } from './icons';
+import { daysToDusk, duskWords, isMuster } from './panels/trialWords';
+import { whenWord } from './seasons';
 import { RANK_WORD } from './village';
 
 export interface GoalLine {
@@ -24,6 +27,8 @@ export interface GoalLine {
   ready: boolean;
   /** Where a click goes. */
   opens: 'charter' | 'trial' | 'chapter';
+  /** The chapter a click reads again (its Charter), when `opens` is 'chapter'. */
+  chapter?: string;
   tone: 'charter' | 'trial' | 'rest';
 }
 
@@ -54,8 +59,26 @@ export function nextGoal(c: CharterView): CharterView['goals'][number] | null {
   return best;
 }
 
+/** The Town's trial in the pill's few words: when the gang (or the muster) comes. */
+export function raidTrialWords(trial: TrialView, tick: number, peaceful: boolean): string {
+  const muster = isMuster(trial, peaceful);
+  const left = daysToDusk(trial, tick);
+  const what = muster ? 'the muster is' : 'the gang comes';
+  if (trial.status !== 'running' || left === null) {
+    return trial.status === 'running'
+      ? 'the County is counting what is left'
+      : `${muster ? 'a muster' : 'a gang'} at ${duskWords(trial)}`;
+  }
+  return left === 0 ? `${what} this evening` : `${what} ${whenWord(left)}`;
+}
+
 /** What the pill says, from the Charter and the trial. Pure, so it can be tested. */
-export function goalLine(c: CharterView | null, trial: TrialView | null, tick: number): GoalLine | null {
+export function goalLine(
+  c: CharterView | null,
+  trial: TrialView | null,
+  tick: number,
+  peaceful = false,
+): GoalLine | null {
   if (!c) return null;
   if (c.next) {
     const done = c.goals.filter((g) => g.done).length;
@@ -91,17 +114,21 @@ export function goalLine(c: CharterView | null, trial: TrialView | null, tick: n
       tone: 'charter',
     };
   }
-  // Playtest item 13: the First Winter weathered closes the Village chapter; the pill reopens it.
+  // Playtest item 13: a trial weathered closes its chapter (the Village's at the First Winter, the
+  // Town's at its seal); the pill reopens it until the next Charter is on the board.
   if (trial && trial.status === 'passed') {
+    const chapter = chapterName(trial.charter).replace(/^The /, '');
+    const words = `${chapter} complete`;
     return {
-      text: 'Village chapter complete',
+      text: words,
       name: 'Read it again',
-      words: 'Village chapter complete',
+      words,
       count: '',
       progress: 1,
       detail: [`${trial.name} is weathered and the Charter is sealed.`],
       ready: false,
       opens: 'chapter',
+      chapter: trial.charter,
       tone: 'rest',
     };
   }
@@ -109,15 +136,19 @@ export function goalLine(c: CharterView | null, trial: TrialView | null, tick: n
     const cal = calendar(tick);
     const running = trial.status === 'running';
     const day = running && cal.season === trial.season ? Math.min(DAYS_PER_SEASON, cal.day) : 0;
-    const words = running
-      ? `day ${Math.max(1, day)} of ${DAYS_PER_SEASON}, ${TRIAL_KEEP[trial.kind]}`
-      : 'comes with the snow';
+    const raid = trial.kind === 'raid';
+    const words = raid
+      ? raidTrialWords(trial, tick, peaceful)
+      : running
+        ? `day ${Math.max(1, day)} of ${DAYS_PER_SEASON}, ${TRIAL_KEEP[trial.kind]}`
+        : 'comes with the snow';
     return {
       text: `${trial.name}: ${words}`,
       name: trial.name,
       words,
       count: '',
-      progress: running ? day / DAYS_PER_SEASON : 0,
+      // The raid's bar fills toward its dusk; the winter's through its season.
+      progress: running ? (raid ? Math.min(1, day / TRIAL_RAID_DAY) : day / DAYS_PER_SEASON) : 0,
       detail: [trial.blurb],
       ready: false,
       opens: 'trial',
@@ -157,7 +188,7 @@ function joinWords(list: string[]): string {
 
 export function GoalPill({ session }: { session: Session }) {
   const m = session.mirror;
-  const line = goalLine(m.charter.value, m.trial.value, m.tick.value);
+  const line = goalLine(m.charter.value, m.trial.value, m.tick.value, m.settings.value.threat === 'peaceful');
   if (!line) return null;
   const open = line.opens === 'chapter' ? session.ui.chapter.value : session.ui.panel.value === line.opens;
   const callings = m.charter.value?.callings ?? [];
@@ -177,6 +208,7 @@ export function GoalPill({ session }: { session: Session }) {
           // A chapter waiting in the pile opens on this click; an open one closes.
           const waiting = isQuiet(session, 'chapter');
           openCard(session.ui, 'chapter');
+          if (!waiting && !open) session.ui.chapterOf.value = line.chapter ?? CHAPTER_CHARTER;
           session.ui.chapter.value = waiting ? true : !open;
         } else session.ui.panel.value = open ? null : line.opens;
       }}

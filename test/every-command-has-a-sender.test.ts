@@ -29,36 +29,7 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
 export const OWED_SENDERS: Record<
   string,
   { cycle: 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
-> = {
-  'agreement.accept': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'agreement.decline': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'district.paint': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'district.remove': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'district.rename': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'district.setPolicy': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-  'district.setStyle': {
-    cycle: 'I4G',
-    why: 'district and contract buttons arrive with the Districts and Contracts books',
-  },
-};
+> = {};
 
 /**
  * Optional fields on commands the client already sends, owed by a named cycle. Keyed

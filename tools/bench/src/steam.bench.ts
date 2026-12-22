@@ -10,6 +10,8 @@ import { dailyOffset } from '../../../packages/sim/src/systems/economy/time';
 import { recomputeDirty } from '../../../packages/sim/src/systems/hearth/charm';
 import { markChunks } from '../../../packages/sim/src/systems/hearth/charm/dirty';
 import { settleSmoke } from '../../../packages/sim/src/systems/steam';
+import { smokeAt } from '../../../packages/sim/src/systems/steam/api';
+import { held } from './budget';
 import { flatTown } from './residents';
 
 export const STEAM_BUDGET = {
@@ -33,7 +35,6 @@ function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)]!;
 }
-const ok = (pass: boolean) => (pass ? 'ok' : 'OVER BUDGET');
 
 /** True when the 2 by 3 footprint at (x, z) is open ground. */
 function open(world: WorldState, x: number, z: number): boolean {
@@ -121,6 +122,19 @@ function fullCharm(world: WorldState): number {
   return median(samples);
 }
 
+/** `smokeAt` over every tile of the map, as a lens or a desirability pass would ask, in ms (the median of a few). */
+function smokeEverywhere(world: WorldState): number {
+  const samples: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < 9; i++) {
+    const t0 = performance.now();
+    for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) sum += smokeAt(world, x, z);
+    samples.push(performance.now() - t0);
+  }
+  if (sum < 0) throw new Error('bench: smoke below nothing');
+  return median(samples);
+}
+
 export function steamBench(): SteamBenchResult {
   const town = flatTown('bench-steam', 24, 400, 500, 5);
   const world = town.world;
@@ -129,25 +143,27 @@ export function steamBench(): SteamBenchResult {
   const before = fullCharm(world);
   const city = timeSettle(world, addEngines(world, CITY_ENGINES));
   const withCity = fullCharm(world);
+  const asked = smokeEverywhere(world);
   const stress = timeSettle(world, [
     ...world.buildings.filter((b) => b.def === 'steam-mill'),
     ...addEngines(world, Infinity),
   ]);
   const withStress = fullCharm(world);
-  const pass = city.settleMed <= STEAM_BUDGET.settleMs;
+  const settleHeld = held('steam settle city, a day', city.settleMed, STEAM_BUDGET.settleMs);
   return {
     lines: [
       `steam settle    ${city.engines} engines at City scale ${city.settleMed.toFixed(3)} ms/day median, ` +
-        `${city.settleWorst.toFixed(3)} worst (budget ${STEAM_BUDGET.settleMs} ms)  ${ok(pass)}; ` +
-        `charm it marks ${city.charmMed.toFixed(1)} ms/day`,
+        `${city.settleWorst.toFixed(3)} worst (budget ${STEAM_BUDGET.settleMs} ms)  ${settleHeld.verdict}; ` +
+        `charm it marks ${city.charmMed.toFixed(1)} ms/day; smokeAt on all ${S * S} tiles ${asked.toFixed(1)} ms`,
       `steam stress    ${stress.engines} engines ${stress.settleMed.toFixed(3)} ms/day median; ` +
         `charm it marks ${stress.charmMed.toFixed(1)} ms/day; full charm ${before.toFixed(1)} ms without smoke, ` +
         `${withCity.toFixed(1)} with ${city.engines} plumes, ${withStress.toFixed(1)} with ${stress.engines}`,
     ],
-    failures: pass ? [] : [`steam settle ${city.settleMed.toFixed(3)} ms`],
+    failures: settleHeld.pass ? [] : [`steam settle ${city.settleMed.toFixed(3)} ms${settleHeld.at}`],
     report: {
       city,
       stress,
+      smokeAtMapMs: asked,
       fullCharmMs: { none: before, city: withCity, stress: withStress },
       budget: STEAM_BUDGET,
     },

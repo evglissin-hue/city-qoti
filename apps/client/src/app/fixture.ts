@@ -1,7 +1,8 @@
 // Debug only (?debug&fixture=hamlet, =village, =winter or =raid): a solo valley that starts as the sim's
 // hamlet or village fixture, so panels can be tried and tested live before the tracks land.
 // =grown opens a real town the bench's autoplayer grew (about 150 residents at Village rank),
-// a snapshot in fixtures/grown.qoti that `npm run fixture:grown -w @qoti/client` regrows. With
+// a snapshot in fixtures/grown.qoti that `npm run fixture:grown -w @qoti/client` regrows, and =town
+// one it played on into the Age of Steam (`npm run fixture:town`). With
 // &mock, the fixture's missing history (wishes, pages, Chronicle, stocks, budget) is laid over the
 // Mirror from the UI mocks, whose ids match the fixture.
 import { content } from '@qoti/content';
@@ -32,8 +33,8 @@ export const EVENING_MOCK = new URLSearchParams(location.search).has('evening');
 /** With &mock&evening, `&r3` also lays the R3 mocks (Town Book, supplies, priorities, masters). */
 export const R3_MOCK = new URLSearchParams(location.search).has('r3');
 
-export type FixtureKind = 'grown' | 'hamlet' | 'village' | 'winter' | 'raid';
-export const FIXTURE_KINDS: readonly FixtureKind[] = ['grown', 'hamlet', 'village', 'winter', 'raid'];
+export type FixtureKind = 'grown' | 'hamlet' | 'village' | 'winter' | 'raid' | 'town';
+export const FIXTURE_KINDS: readonly FixtureKind[] = ['grown', 'hamlet', 'village', 'winter', 'raid', 'town'];
 
 /** Writes a new solo valley whose first snapshot is one of the sim's fixtures, and remembers it. */
 export async function createFixtureValley(
@@ -41,8 +42,8 @@ export async function createFixtureValley(
   kind: FixtureKind = 'hamlet',
 ): Promise<RecentValley> {
   const state =
-    kind === 'grown'
-      ? await grownState()
+    kind === 'grown' || kind === 'town'
+      ? await grownState(kind)
       : kind === 'winter'
         ? (await import('../../../../packages/sim/test/fixtures/winter')).winterFixture().state
         : kind === 'raid'
@@ -78,6 +79,10 @@ export async function createFixtureValley(
   if (Number.isFinite(simHour)) runToHour(state, simHour);
   state.settings.townName = townName;
   state.settings.valleyName = 'Fixture Vale';
+  // ?town=claimed and the like raise the valley to a point of the Town's story (app/townFixture.ts);
+  // after the name is set, since its Chronicle lines print it.
+  const town = new URLSearchParams(location.search).get('town');
+  if (town) (await import('./townFixture')).townFixture(state, town);
   state.time.connected = [];
   const valleyId = randomId();
   const { token } = await LocalRoom.create(valleyId, { seed: state.seed, settings: state.settings });
@@ -105,13 +110,16 @@ function runToHour(state: WorldState, hour: number): void {
 }
 
 /**
- * The grown village, fetched only when asked for (the file is a Vite asset behind a dynamic
+ * The grown village or the Town, fetched only when asked for (the file is a Vite asset behind a dynamic
  * import, so it never enters the initial JS) and read like a valley file opened from the title.
  */
-async function grownState(): Promise<WorldState> {
-  const url = (await import('./fixtures/grown.qoti?url')).default;
+async function grownState(kind: 'grown' | 'town'): Promise<WorldState> {
+  const url = (
+    kind === 'town' ? await import('./fixtures/town.qoti?url') : await import('./fixtures/grown.qoti?url')
+  ).default;
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`The grown village did not load (${res.status}).`);
+  if (!res.ok)
+    throw new Error(`The ${kind === 'town' ? 'Town' : 'grown village'} did not load (${res.status}).`);
   const file = readValleyFile(new Uint8Array(await res.arrayBuffer()));
   return deserialize(base64ToBytes(file.snapshot.data));
 }

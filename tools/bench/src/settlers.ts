@@ -1,15 +1,15 @@
 // `npx tsx tools/bench/src/settlers.ts <seed> [days]`: why Settler households stay Settlers. Plays one
 // seed with the autoplayer (village: true) and every ten days from day 30 tallies what `tierProgress`
 // says each Settler household still wants, with the purse spread and the day's money lines.
-import { tierProgress, PENNIES_PER_COIN, type WorldState } from '@qoti/sim';
+import { PENNIES_PER_COIN, type WorldState } from '@qoti/sim';
 import { autoplay, type DayLine } from './autoplay';
+import { heldBack } from './heldBack';
 
 const seed = process.argv[2] ?? 'oak';
 const days = Number(process.argv[3] ?? 70);
 const out: string[] = [];
 const onDay = (w: WorldState, line: DayLine) => {
   if (line.day < 30 || line.day % 10 !== 0) return;
-  const tally = new Map<string, number>();
   let settlers = 0;
   let crafts = 0;
   const purses: number[] = [];
@@ -20,16 +20,10 @@ const onDay = (w: WorldState, line: DayLine) => {
     }
     settlers++;
     purses.push(Math.round(h.savings / PENNIES_PER_COIN));
-    const p = tierProgress(w, h);
-    for (const m of p?.missing ?? []) {
-      const key = m.replace(/\d+/g, '#');
-      tally.set(key, (tally.get(key) ?? 0) + 1);
-    }
   }
   purses.sort((a, b) => a - b);
   const q = (f: number) => purses[Math.min(purses.length - 1, Math.floor(f * purses.length))] ?? 0;
-  const top = [...tally]
-    .sort((a, b) => b[1] - a[1])
+  const top = heldBack(w)
     .map(([k, n]) => `${k} ${n}`)
     .join('; ');
   out.push(

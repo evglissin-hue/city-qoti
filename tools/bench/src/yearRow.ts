@@ -153,13 +153,28 @@ function callings(s: WorldState): string {
   return n > 0 ? String(n) : DASH;
 }
 
+/** Engines standing built, or '-' while none. */
+function engines(s: WorldState): string {
+  const n = s.buildings.filter((b) => b.def === 'steam-mill' && b.stage === 'built').length;
+  return n > 0 ? String(n) : DASH;
+}
+
+/** Contracts kept and missed so far, or '-' before any was judged. */
+function contracts(s: WorldState): string {
+  const { kept, short } = s.agreements;
+  return kept + short > 0 ? `${kept}/${short}` : DASH;
+}
+
+const count = (n: number): string => (n > 0 ? String(n) : DASH);
+
 /**
  * Column heads for `yearRow`. R3 adds: lit% (standing lanterns lit tonight), cdl and fw (candles and
  * firewood places drew last night), mst (masters), pgs (Town Book pages), cal (callings), g4 (the
- * fourth-kind gaps open now).
+ * fourth-kind gaps open now). The Town adds: era (old or steam), eng (steam mills), qtr (districts), k/m
+ * (contracts kept and missed), gst (guests tonight).
  */
 export const YEAR_HEAD =
-  'day  yr season    weather  cold stars threat     raid       marks  road   out% eve treats% gaps lit% cdl  fw mst pgs cal  g4';
+  'day  yr season    weather  cold stars threat     raid       marks  road   out% eve treats% gaps lit% cdl  fw mst pgs cal  g4   era eng qtr k/m gst';
 
 /** One day of the year view (call at the day's end). */
 export function yearRow(state: WorldState, day: number): string {
@@ -186,5 +201,10 @@ export function yearRow(state: WorldState, day: number): string {
     pages(state).padStart(3),
     callings(state).padStart(3),
     (r3Gaps(state).open || DASH).toString().padStart(3),
+    state.era.now.padStart(5),
+    engines(state).padStart(3),
+    count(state.districts.list.length).padStart(3),
+    contracts(state).padStart(3),
+    count(state.tourism.guests.length).padStart(3),
   ].join(' ');
 }

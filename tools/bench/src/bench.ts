@@ -35,6 +35,7 @@ import { eveningPlacesBench } from './eveningPlaces.bench';
 import { suppliesBench } from './supplies.bench';
 import { eveningBench } from './evening.bench';
 import { townEveningBench } from './townEvening.bench';
+import { townSystemsBench } from './townSystems.bench';
 import { threadBench } from './thread.bench';
 import { levelsBench } from './levels.bench';
 import { raidsBench } from './raids.bench';
@@ -243,6 +244,11 @@ failures.push(...guests.failures);
 const steam = steamBench();
 lines.push(...steam.lines);
 failures.push(...steam.failures);
+// The Town's systems: the guests' planning, the Pattern Book's pass with a Town's pages, and the
+// night's growth with districts drawn over it.
+const townSystems = townSystemsBench();
+lines.push(...townSystems.lines);
+failures.push(...townSystems.failures);
 
 const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
 lines.push(`memory          ${heapMb.toFixed(0)} MB heap in use`);
@@ -294,6 +300,7 @@ const report = {
   levels: levels.report,
   guests: guests.report,
   steam: steam.report,
+  townSystems: townSystems.report,
   heapMb,
   failures,
 };

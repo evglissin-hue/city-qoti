@@ -35,6 +35,7 @@ const BOOKS = [
   'notebook',
   'patterns',
   'town-book',
+  'districts',
   'chronicle',
   'achievements',
   'field-guide',
@@ -70,6 +71,7 @@ const SCENES = {
   clothes: 'the same folk in the Old Age, on the third day of the Age of Steam and a season on',
   'era-evening': 'the evening the era turns: the warmer dusk, the gas lamps, the fireworks',
   'band-night': "the bandstand's evening set on a band night",
+  town: "the Town's pages on the debug fixture: the board, the trial, the era's title card, districts, a contract, smoke",
   stills: "redraws the title's two stills into apps/client/src/app/title/stills/ (writes into the tree)",
 };
 
@@ -555,6 +557,96 @@ const run = {
       await p.waitForTimeout(1500);
       await save(p, 'card-season');
     }
+    await p.close();
+  },
+
+  async town() {
+    // The Town's story on the debug fixture (apps/client/src/app/townFixture.ts), each page in both
+    // lenses, by day and by lamplight, at the width the game is most often played at.
+    const at = async (spec) => {
+      const p = await page([1250, 800]);
+      await p.goto(
+        `${opts.base}/?debug&clean&quality=${opts.quality}&noguide&fixture=grown&town=${spec},stopped`,
+      );
+      await live(p);
+      await p.waitForTimeout(3000);
+      return p;
+    };
+    const fourWays = async (p, n) => {
+      for (const lens of ['ledger', 'hearth']) {
+        await p.evaluate((l) => window.__qoti.setLens(l), lens);
+        for (const [light, hour] of [
+          ['day', 12],
+          ['lamplight', 21],
+        ]) {
+          await p.evaluate((h) => window.__qoti.setHour(h), hour);
+          await p.waitForTimeout(2500);
+          await save(p, `town-${n}-${lens}-${light}`);
+        }
+      }
+      await p.evaluate(() => window.__qoti.setHour(null));
+    };
+    const panel = (p, id) => p.evaluate((i) => window.__qoti.openPanel(i), id);
+
+    let p = await at('posted');
+    await panel(p, 'charter');
+    await fourWays(p, 'charter-posted');
+    await p.close();
+
+    p = await at('claimed,offer');
+    await panel(p, 'charter');
+    await fourWays(p, 'charter-claimed');
+    await panel(p, 'trial');
+    await fourWays(p, 'trial');
+    await panel(p, 'balances');
+    await p.getByTestId('contracts').scrollIntoViewIfNeeded();
+    await fourWays(p, 'contract-offer');
+    await p.close();
+
+    p = await at('claimed,peaceful');
+    await panel(p, 'trial');
+    await fourWays(p, 'trial-muster');
+    await p.close();
+
+    p = await at('sealed');
+    await p.getByTestId('era-card').waitFor({ timeout: 60_000 });
+    await fourWays(p, 'era-card');
+    await p.getByTestId('era-card-board').click();
+    await fourWays(p, 'charter-sealed');
+    await panel(p, 'chronicle');
+    await fourWays(p, 'chronicle-chapter');
+    await panel(p, null);
+    for (const lens of ['ledger', 'hearth']) {
+      await p.evaluate((l) => window.__qoti.setLens(l), lens);
+      await p.getByTestId('overlays').click();
+      await p.getByTestId('overlay-smoke').click();
+      await p.waitForTimeout(2500);
+      await save(p, `town-smoke-${lens}`);
+    }
+    await p.evaluate(() => (window.__qoti.ui().overlay.value = 'off'));
+
+    // A district drawn beside the Town Hall, then its book.
+    await p.evaluate(() => window.__qoti.setLens('ledger'));
+    await p.getByTestId('tool-district').click();
+    const hall = await p.evaluate(() => {
+      const b = window.__qoti.mirror().buildings.get(window.__qoti.buildingsOf('town-hall')[0]);
+      window.__qoti.focusTile(b.x, b.z, 18);
+      return [b.x, b.z];
+    });
+    await p.waitForTimeout(1500);
+    const spot = (dx, dz) =>
+      p.evaluate(([x, z]) => window.__qoti.screenOf(x, z), [hall[0] + dx, hall[1] + dz]);
+    const a = await spot(-3, -3);
+    const b = await spot(3, 3);
+    await p.mouse.move(a.x, a.y);
+    await p.mouse.down();
+    await p.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await p.mouse.move(b.x, b.y, { steps: 4 });
+    await p.mouse.up();
+    await p.waitForTimeout(1500);
+    await fourWays(p, 'district-brush');
+    await panel(p, 'districts');
+    await fourWays(p, 'districts-book');
     await p.close();
   },
 

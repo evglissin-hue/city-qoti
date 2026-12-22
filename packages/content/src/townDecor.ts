@@ -2,8 +2,8 @@ import type { DecorDef } from './types';
 
 // The Town's pieces: the Age of Steam's three (`eras: ['steam']`, open once the valley's era reaches
 // it) and the seven Town Book pages' unlock pieces (locked until their page unlocks them). Each
-// borrows an existing art kit, named in the comment above it. Prices and charm follow the nearest
-// piece. Every number tunes.
+// has its own art kit (`packages/art/src/kits`). Prices and charm follow the nearest piece. Every
+// number tunes.
 
 // A cast iron gas lamp. Still burns candles: gas light is a look, not a supply.
 export const gasLamp: DecorDef = {

@@ -1,7 +1,7 @@
 import type { DecorDef, PatternDef } from './types';
 
 // Old Town (docs/build/i4-wave-notes.md, Ruling 30): the Town Book's eighth Town page, and the two
-// pieces it unlocks. Its detector is not registered yet, so no town finds it. Every number tunes.
+// pieces it unlocks. Every number tunes.
 
 export const oldTown: PatternDef = {
   id: 'old-town',
