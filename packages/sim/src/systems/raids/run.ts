@@ -362,9 +362,12 @@ export function watchGoal(state: WorldState, residentId: number): number | null 
  * raider who comes within POST_REACH tiles of the point and never walk farther from it, so a raider
  * who reaches the door finds it kept; the members beyond them are the ones who walk out to intercept.
  * (Before this a posted member walked out to meet the gang, was run past, and the door stood open.)
+ * The reach is no more than a guard keeps a door from (`guarded`: on it or beside it). At two tiles the
+ * pairs of two doors four apart met in the gap between them for the same raider, and five of a trial's
+ * seven walked in at both.
  */
 export const POST_HOLDERS = 2;
-export const POST_REACH = 2;
+export const POST_REACH = 1;
 
 /**
  * The guard point a member keeps tonight, or null for one who is free to intercept. The members

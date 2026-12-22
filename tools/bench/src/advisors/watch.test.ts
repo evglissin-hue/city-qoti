@@ -2,6 +2,7 @@
 // the gang wants, a watchtower on order by the richest, and the town turned out for a fourth.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { content } from '@qoti/content';
 import { deserialize, frontOf, richestStores, seasonAt, TICKS_PER_HOUR, TRIAL_RAIDERS } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { base64ToBytes } from '../../../../packages/sim/src/state/base64';
@@ -69,5 +70,21 @@ describe("the watch advisor on the trial's day", () => {
     expect(doors).toHaveLength(3);
     expect(w.watch.posture).toEqual(doors);
     expect(w.projects.turnOut.active?.kind).toBe('raid');
+  });
+
+  it("leaves the turn-out's door to the turn-out, though it has become the richest by the afternoon", () => {
+    const h = trialDay();
+    const w = h.world;
+    const advisor = watch.create(new Planner(h));
+    advisor.visit({ afternoon: false });
+    const posts = [...w.watch.posture];
+    // The neighbors keep the richest door the Watch has not taken. A cartload comes in at it.
+    const fourth = richestStores(w, 4)[3]!;
+    const cloth = content.goodIndex.get('cloth')!;
+    fourth.rt!.store[cloth] = fourth.rt!.store[cloth]! + 400;
+    expect(richestStores(w, 1)[0]!.id).toBe(fourth.id);
+    advisor.visit({ afternoon: true });
+    expect(w.watch.posture).toEqual(posts);
+    expect(w.watch.posture).not.toContain(frontOf(fourth));
   });
 });

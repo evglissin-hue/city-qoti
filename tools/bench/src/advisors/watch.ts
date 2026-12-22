@@ -13,7 +13,7 @@
 // - Captured bandits are offered a home while one stands empty, else sent off.
 // - The Town: a Watch of six once the Town Charter asks for one and the town is nearly big enough to
 //   claim it (on the Peaceful dial too, which has no raids but the same Charter). For the trial's raid
-//   the Watch is posted at the three richest doors that day (a posted pair holds its door), a
+//   the Watch is posted at the three doors the board names that day (a posted pair holds its door), a
 //   watchtower stands by the richest, the town is called to turn out, and the Ledger is there at dusk.
 import { content } from '@qoti/content';
 import {
@@ -152,7 +152,13 @@ class Watch implements Advisor {
     const w = this.w;
     // Two to a guard point: one store with up to three members, the second with four, the third with six.
     const members = w.watch.members.length;
-    const stores = richestStores(w, members >= WATCH_TOWN ? 3 : members >= 4 ? 2 : 1);
+    const points = members >= WATCH_TOWN ? 3 : members >= 4 ? 2 : 1;
+    // On the day of the trial's raid the posts go to the doors the board names (the richest that day, less
+    // the one the turn-out keeps): a posted pair holds its door all night, and a pair at a door the
+    // neighbors keep leaves the third open.
+    const raidDay = trialByRaid(w) && w.threats.scheduled?.day === calendar(w.tick).day;
+    const named = (raidDay && threatView(w).doors) || richestStores(w, 3).map((b) => b.id);
+    const stores = named.slice(0, points).map((id) => w.buildings.find((b) => b.id === id)!);
     const guards = stores.map((b) => {
       const t = frontOf(b);
       return [t % S, Math.floor(t / S)] as [number, number];
@@ -161,9 +167,6 @@ class Watch implements Advisor {
     // A posture stands until the guard count changes or a guard point no longer fronts a
     // store (it followed the richest store before, and moved with every day's stock).
     const fronts = new Set(valuables(w).map((b) => frontOf(b)));
-    // On the day of the trial's raid the posts go to the doors that are the richest that day: a posted
-    // pair holds its door all night, and the gang heads for the three richest it can take.
-    const raidDay = trialByRaid(w) && w.threats.scheduled?.day === calendar(w.tick).day;
     if (raidDay) {
       const at = (t: readonly [number, number][]) => t.map(([x, z]) => z * S + x).join();
       if (at(guards) === at(now.map((t) => [t % S, Math.floor(t / S)]))) return;

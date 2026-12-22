@@ -1,6 +1,6 @@
 // A posted Watch member holds its door (docs/build/i4-wave-notes.md, Ruling 49). A guard point is
 // the player's promise that a door is watched: two members to each point keep it through the raid,
-// meet the raider who comes within two tiles of it and walk no farther, so a raider who reaches the
+// meet the raider who comes to within a tile of it and walk no farther, so a raider who reaches the
 // door finds it kept. The members beyond them intercept as before, and a tower's crew keeps its tower.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
@@ -197,6 +197,34 @@ describe('a posted member holds the door', () => {
         expect(lost(POST_HOLDERS, sides, gap), `two, from ${sides}, ${gap} apart`).toBe(0);
         expect(lost(1, sides, gap), `one, from ${sides}, ${gap} apart`).toBeGreaterThan(0);
       }
+  });
+
+  it('keeps two doors a few tiles apart: a raider between them draws neither pair off its own', () => {
+    /** Goods lost from two stores whose doors stand `apart` tiles from each other, five raiders after them. */
+    const lost = (apart: number, from: number): number => {
+      const { s, watch, door } = raid();
+      const storeA = s.buildings.find((b) => frontOf(b) === door)!;
+      const def = content.buildingById.get(storeA.def)!;
+      const storeB = insertBuilding(s, null, def, storeA.x + apart, storeA.z, storeA.rot, 0, { site: false });
+      storeA.rt!.store.forEach((n, i) => (storeB.rt!.store[i] = n));
+      s.networkVersion++;
+      expect(frontOf(storeB)).toBe(door + apart);
+      s.watch.posture = [door, door + apart];
+      s.raid!.watch.splice(2 * POST_HOLDERS);
+      for (const w of s.raid!.watch) stand(s, w.resident, postOf(s, w.resident)!);
+      expect(new Set(watch.slice(0, 4).map((id) => postOf(s, id))).size).toBe(2);
+      // They come up the lane one behind another, so those for the far door pass the near one.
+      s.raid!.raiders.forEach((r, i) => {
+        put(r, door + (from < 0 ? -10 - 3 * i : apart + 10 + 3 * i));
+        r.target = (i % 2 ? storeB : storeA).id;
+      });
+      const stock = () => [storeA, storeB].reduce((n, b) => n + b.rt!.store.reduce((x, y) => x + y, 0), 0);
+      const before = stock();
+      play(s, 1400);
+      return before - stock();
+    };
+    for (const apart of [3, 4, 5])
+      for (const from of [-1, 1]) expect(lost(apart, from), `${apart} apart, from ${from}`).toBe(0);
   });
 
   it('has the key to a gate the bell shut, and nobody else does', () => {
