@@ -195,6 +195,8 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
     try {
       r = new Renderer(opts.container, mirror, backdropQuality());
       r.setPen(loadSettings().inkLines);
+      // A front cover: the sun is out on it, whatever the weather was when the valley was put away.
+      r.pinWeather('clear');
     } catch (err) {
       opts.onFail?.(err instanceof Error ? err.message : String(err));
       return false;

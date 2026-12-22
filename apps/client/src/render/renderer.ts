@@ -323,7 +323,8 @@ export class Renderer implements RenderApi {
   })();
   /**
    * Debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
-   * `drought`, `frozen`) the weather's, for screenshots and look checks; the sim is untouched.
+   * `drought`, `frozen`) the weather's, for screenshots and look checks; the sim is untouched. (The
+   * title pins its weather here too, `pinWeather`.)
    */
   private readonly lookOverride = ((): { season: number | null; day: number; weather: string | null } => {
     const q = new URLSearchParams(location.search);
@@ -1157,6 +1158,12 @@ export class Renderer implements RenderApi {
 
   /** The player's pen (Settings), 0 (put down) to 1. */
   private penStrength = 1;
+
+  /** Holds the sky at one weather whatever the valley's own is (the title's picture, under a clear one). */
+  pinWeather(weather: string | null): void {
+    this.lookOverride.weather = weather;
+    this.lightHour = -1;
+  }
 
   /** Takes up the pen or puts it down; the still frame is drawn again. */
   setPen(strength: number): void {
