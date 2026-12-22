@@ -94,16 +94,25 @@
 /* On a laptop's screen the tray keeps to the lower half, so the middle of the view, where a piece is
    about to go down, stays clear: two rows of cards and the top of a third. */
 @media (max-height: 920px) {
-  .picker-cards {
-    gap: 6px 7px;
-    max-height: calc(134px * var(--ui-scale));
+  .picker {
+    gap: 5px;
+    padding-bottom: 8px;
   }
 
   .picker-head {
-    padding-top: 6px;
+    padding-top: 5px;
   }
 
   .picker-groups {
-    padding-top: 5px;
+    padding-top: 0;
+  }
+
+  .picker:not(:has(.picker-head)) .picker-groups {
+    padding-top: 6px;
+  }
+
+  .picker-cards {
+    gap: 6px 7px;
+    max-height: calc(128px * var(--ui-scale));
   }
 }
