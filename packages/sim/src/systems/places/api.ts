@@ -3,7 +3,7 @@
 import { townBookSale } from '../townbook/api';
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
-import type { EntityId, Place, PlaceId, Resident, WorldState } from '../../contracts';
+import type { Building, EntityId, Place, PlaceId, Resident, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { treatsOnShelf } from '../market/round';
@@ -70,6 +70,14 @@ function ascending(a: number, b: number): number {
 /** A place by its stable id, or undefined when the pass does not find it now. */
 export function placeById(state: WorldState, id: PlaceId): Place | undefined {
   return placeIndex(state).byId.get(id);
+}
+
+/**
+ * True when a building is one of the place's hosts: at its own place, or at a pattern's site that took
+ * it in. A stretch of town only passes its door, so nothing of the building's comes with it.
+ */
+export function hostsHere(place: Place, b: Pick<Building, 'id' | 'def'>): boolean {
+  return (place.hosts?.includes(b.def) ?? false) && place.members.includes(b.id);
 }
 
 /**

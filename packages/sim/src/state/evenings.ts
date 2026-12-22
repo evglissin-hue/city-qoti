@@ -54,6 +54,23 @@ export const firePlaceId = (decor: EntityId): PlaceId => `fire:${decor}`;
 export const icePlaceId = (tile: number): PlaceId => `ice:${tile}`;
 export const festivalPlaceId = (anchor: number): PlaceId => `festival:${anchor}`;
 
+/** Patterns that are a stretch of town: the buildings along them keep places of their own. */
+export const STREET_PATTERNS: ReadonlySet<string> = new Set(content.places.streetPatterns);
+
+/**
+ * The places that hold a host building: its own, and every pattern site that took it in, as a corner
+ * cafe takes the tavern on its corner (never a stretch of town). A building that has been both has a
+ * saved row for each, so an evening is looked for in all of them.
+ */
+export function placesHosting(state: WorldState, building: EntityId): PlaceId[] {
+  const out = [hostPlaceId(building)];
+  for (const site of state.hearth.sites) {
+    if (!STREET_PATTERNS.has(site.pattern) && site.members.includes(building))
+      out.push(sitePlaceId(site.pattern, site.anchor));
+  }
+  return out;
+}
+
 /** Sorts place rows (or anything with a string id) the way state.places keeps them: `<`, never localeCompare. */
 export function byPlaceId<T extends { id: string }>(a: T, b: T): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

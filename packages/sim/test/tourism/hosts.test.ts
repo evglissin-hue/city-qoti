@@ -4,15 +4,24 @@
 // draw, more with the bandmaster in town.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
+import type { Binding } from '../../src/conditions';
 import { MAP_SIZE, ResidentFlags } from '../../src/constants';
 import type { Place, WorldState } from '../../src/contracts';
+import { newPlaceState } from '../../src/state/evenings';
 import { sellsTreats, treatsOnShelf } from '../../src/systems/market/round';
 import { placeFeatures, placeIndex } from '../../src/systems/places';
 import { placeById } from '../../src/systems/places/api';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { tasteOf, tasteWith } from '../../src/systems/residents/outings';
-import { bandTonight, performanceAt, showTonight } from '../../src/systems/tourism/api';
+import {
+  bandTonight,
+  INN_EVENING_FOLK,
+  innEvening,
+  performanceAt,
+  showTonight,
+} from '../../src/systems/tourism/api';
 import { roomsOfDef } from '../../src/systems/tourism/inns';
+import { dayPlaceFits } from '../../src/systems/townbook/close';
 import { at, build, goodIx, town } from './kit';
 
 const T = content.tourism;
@@ -175,6 +184,45 @@ describe('a host taken in by a pattern site keeps what it brings to the evening'
     s.lastTurn = s.tick;
     siteOf(s, 'arcade-street', [theater.id]);
     expect(host(s, theater.id).parts.performance).toBe(T.showDraw);
+  });
+
+  it("the captain's evening at the inn counts on a corner cafe, and before it was one", () => {
+    const { s, inn } = town();
+    const evening = () => innEvening(s, {} as Binding, [['within', MAP_SIZE]]);
+    /** Six folk stopped at a place last night, and nobody since. */
+    const sixAt = (id: string) => {
+      s.places = [{ ...newPlaceState(id, 'the inn', 0), visitors: [INN_EVENING_FOLK, 0] }];
+    };
+    expect(evening()).toBe(false);
+    sixAt(`host:${inn.id}`);
+    expect(evening()).toBe(true);
+    const cafe = siteOf(s, 'corner-cafe', [inn.id]);
+    expect(placeById(s, `host:${inn.id}`)).toBeUndefined();
+    // The evening it had alone is still an evening it had.
+    expect(evening()).toBe(true);
+    s.places = [];
+    expect(evening()).toBe(false);
+    sixAt(cafe.id);
+    expect(evening()).toBe(true);
+    // A street that runs past its door is not the inn.
+    s.hearth.sites.pop();
+    const street = siteOf(s, 'old-town', [inn.id]);
+    sixAt(street.id);
+    expect(evening()).toBe(false);
+  });
+
+  it('a night at the tavern is kept at the corner cafe it stands on, and not by a street past its door', () => {
+    const { s } = town();
+    const tavern = s.buildings.find((b) => b.def === 'tavern') ?? build(s, 'tavern', 76, 58);
+    const custom = content.customById.get('tavern-night')!;
+    expect(custom.host).toBe('tavern');
+    expect(dayPlaceFits(s, `host:${tavern.id}`, custom)).toBe(true);
+    const cafe = siteOf(s, 'corner-cafe', [tavern.id]);
+    expect(dayPlaceFits(s, cafe.id, custom)).toBe(true);
+    s.hearth.sites.pop();
+    const street = siteOf(s, 'arcade-street', [tavern.id]);
+    expect(dayPlaceFits(s, street.id, custom)).toBe(false);
+    expect(dayPlaceFits(s, `host:${tavern.id}`, custom)).toBe(true);
   });
 
   it('every place that holds a built host says so, and no other does', () => {

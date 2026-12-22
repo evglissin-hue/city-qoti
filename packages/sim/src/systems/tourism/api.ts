@@ -9,7 +9,7 @@ import type { Binding } from '../../conditions';
 import { Water } from '../../map/layers';
 import { footprintSize } from '../../rules/footprint';
 import { findById } from '../../state/entities';
-import { placeState } from '../../state/evenings';
+import { placesHosting, placeState } from '../../state/evenings';
 import { dayIndex } from '../economy/time';
 import { eraAtLeast } from '../era/api';
 import { treatsOnShelf } from '../market/round';
@@ -151,8 +151,9 @@ export function innPours(state: WorldState): boolean {
 }
 
 /**
- * An inn by the river (within `within` tiles) had an evening: `folk` or more stopped under its roof
- * in one of the evenings its place remembers, the town's own folk and guests counted together.
+ * An inn by the river (within `within` tiles) had an evening: `folk` or more stopped at the place it
+ * hosts (its own, or the corner cafe it stands on) in one of the evenings that place remembers, the
+ * town's own folk and guests counted together.
  */
 export function innEvening(
   state: WorldState,
@@ -164,13 +165,15 @@ export function innEvening(
   const folk = param(params, 'folk', INN_EVENING_FOLK);
   for (const b of state.buildings) {
     if (!isInn(b) || !riverWithin(state, b, within)) continue;
-    const row = placeState(state, `host:${b.id}`);
-    if (!row) continue;
-    const guests = row.guests;
-    // The guests' counts end where the visitors' do: the last entry of each is the same evening.
-    const shift = guests ? row.visitors.length - guests.length : 0;
-    for (let k = 0; k < row.visitors.length; k++) {
-      if (row.visitors[k]! + (guests?.[k - shift] ?? 0) >= folk) return true;
+    for (const id of placesHosting(state, b.id)) {
+      const row = placeState(state, id);
+      if (!row) continue;
+      const guests = row.guests;
+      // The guests' counts end where the visitors' do: the last entry of each is the same evening.
+      const shift = guests ? row.visitors.length - guests.length : 0;
+      for (let k = 0; k < row.visitors.length; k++) {
+        if (row.visitors[k]! + (guests?.[k - shift] ?? 0) >= folk) return true;
+      }
     }
   }
   return false;

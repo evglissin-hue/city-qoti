@@ -3,14 +3,15 @@
 // is served and pay for the room, all as money from outside; the residents' tally never sees them.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { LEDGER_CATEGORIES } from '../../src/constants';
+import { LEDGER_CATEGORIES, MAP_SIZE } from '../../src/constants';
 import type { Guest, Place, WorldState } from '../../src/contracts';
 import { placeState, startPlaceEvening } from '../../src/state/evenings';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { priceOf } from '../../src/systems/market/api';
 import { doorTile } from '../../src/systems/movement/api';
 import { placeIndex } from '../../src/systems/places';
-import { placeById, placesNear } from '../../src/systems/places/api';
+import { placeById, placeDraw, placesNear } from '../../src/systems/places/api';
+import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { refreshRows } from '../../src/systems/places/rows';
 import { plannedCounts } from '../../src/systems/residents/round';
 import { tourism } from '../../src/systems/tourism';
@@ -91,6 +92,29 @@ describe('guests plan their evening', () => {
     // No place holds more guests in an hour than it has room.
     for (const p of placeIndex(w.s).places)
       for (let h = first; h <= last; h++) expect(stopsAt(guests, p.id, h)).toBeLessThanOrEqual(room(p));
+  });
+
+  it('go down to their own common room for nothing, on a corner cafe too, but not out along a dull street', () => {
+    /** Where eight guests go of an evening with nothing in reach worth the walk, by place. */
+    const goTo = (pattern?: string): Set<string> => {
+      const w = town({ spots: [], cider: 0 });
+      w.s.map.charm.fill(0);
+      lodge(w.s, w.inn, 8, 1);
+      if (pattern) {
+        const anchor = (w.inn.z + 5) * MAP_SIZE + w.inn.x;
+        w.s.hearth.sites.push({ pattern, anchor, members: [w.inn.id], tiles: [], seats: [0], tick: 0 });
+        bumpPlaceInputs(w.s);
+      }
+      sixOClock(w);
+      const least = content.places.minScore + content.places.whim;
+      for (const p of placeIndex(w.s).places)
+        if (p.members.includes(w.inn.id)) expect(placeDraw(w.s, p), p.id).toBeLessThan(least);
+      planGuests(w.s);
+      return new Set(w.s.tourism.guests.flatMap((g) => g.stops.map(([id]) => id.split(':')[0]!)));
+    };
+    expect(goTo()).toEqual(new Set(['host']));
+    expect(goTo('corner-cafe')).toEqual(new Set(['site']));
+    expect(goTo('old-town')).toEqual(new Set(['host']));
   });
 
   it('takes only the room the residents’ plans leave, and moves no resident’s plan', () => {

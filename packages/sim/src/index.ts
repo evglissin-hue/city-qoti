@@ -475,6 +475,7 @@ export {
   placeSpecialty,
   specialtiesOnRound,
 } from './systems/townbook/api';
+export { dayPlaceFits } from './systems/townbook/close';
 export { placeResting, placeSupplies, suppliesView } from './view/supplies';
 export { recordThread } from './systems/threads/api';
 export { threadView } from './view/threads';

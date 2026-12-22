@@ -17,6 +17,7 @@ import {
   porchPlaceId,
   seatsPlaceId,
   sitePlaceId,
+  STREET_PATTERNS,
 } from '../../state/evenings';
 import { cafeTables } from '../growth/cafes';
 import { sellsTreats } from '../market/round';
@@ -31,7 +32,6 @@ const S = MAP_SIZE;
 const P = content.places;
 const WALKS = new Set(P.walkPatterns);
 const MEETS = new Set(P.meetPatterns);
-const STREETS = new Set(P.streetPatterns);
 const VIEW_PIECES = new Set(P.viewPieces);
 
 /** The draw's fixed parts and what draw.ts needs each hour, kept beside each place (same order). */
@@ -266,7 +266,7 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
     for (const t of site.tiles) d.tiles.push(t);
     d.tiles.push(site.anchor);
     // A stretch of town leaves its buildings their own places (its doors are what folk stroll past).
-    const street = STREETS.has(site.pattern);
+    const street = STREET_PATTERNS.has(site.pattern);
     for (const id of site.members) {
       const piece = findById(state.decor, id);
       if (piece || !street) claimed.add(id);

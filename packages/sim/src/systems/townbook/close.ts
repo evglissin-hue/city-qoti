@@ -6,8 +6,7 @@
 // found. Deterministic: rows in id order, defs in content order, ids from state.nextId.
 import { callingPhrases, content, TOWN_BOOK, townBookPhrases } from '@qoti/content';
 import { DAYS_PER_SEASON, LEANINGS, SUPPLY_KINDS } from '../../constants';
-import type { PlaceState, SeatId, TickCtx, TownBookPage, WorldState } from '../../contracts';
-import { findById } from '../../state/entities';
+import type { PlaceId, PlaceState, SeatId, TickCtx, TownBookPage, WorldState } from '../../contracts';
 import { isMasterGood } from '../../state/masters';
 import { seasonAt } from '../../state/seasons';
 import { townView } from '../../view';
@@ -165,14 +164,17 @@ function customSeats(state: WorldState, row: PlaceState): SeatId[] {
   return seats.length > 0 ? seats : fallbackSeats(state);
 }
 
-/** Does the row's place fit a day custom (its pattern, its host building, or any place)? */
-function dayPlaceFits(state: WorldState, row: PlaceState, def: { pattern?: string; host?: string }): boolean {
-  if (def.pattern !== undefined) return row.id.startsWith(`site:${def.pattern}:`);
-  if (def.host !== undefined) {
-    if (!row.id.startsWith('host:')) return false;
-    const id = Number(row.id.slice('host:'.length));
-    return findById(state.buildings, id)?.def === def.host;
-  }
+/**
+ * Does a place fit a day custom (its pattern, the host building it holds, or any place)? A tavern on a
+ * corner cafe is still the tavern: its night is kept where it stands.
+ */
+export function dayPlaceFits(
+  state: WorldState,
+  place: PlaceId,
+  def: { pattern?: string; host?: string },
+): boolean {
+  if (def.pattern !== undefined) return place.startsWith(`site:${def.pattern}:`);
+  if (def.host !== undefined) return placeById(state, place)?.hosts?.includes(def.host) ?? false;
   return true;
 }
 
@@ -187,7 +189,7 @@ function findCustoms(c: Closing, row: PlaceState, season: number, d: number): vo
     if (c.has(def.id)) continue;
     let dayOfSeason: number;
     if (def.kind === 'day') {
-      if (run < TOWN_BOOK.customSeasons || !dayPlaceFits(state, row, def)) continue;
+      if (run < TOWN_BOOK.customSeasons || !dayPlaceFits(state, row.id, def)) continue;
       dayOfSeason = d + 1;
     } else {
       // Supply customs fall on the first day of each season: the season opens with them.

@@ -17,13 +17,13 @@
 // stream is drawn. Distance is Manhattan, as the residents' plan measures.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
-import type { Guest, Place, PlaceId, WorldState } from '../../contracts';
+import type { Building, Guest, Place, PlaceId, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { dayIndex } from '../economy/time';
 import { mix } from '../growth/desirability';
 import { doorTile } from '../movement/api';
 import { walkGrid } from '../movement/grid';
-import { placeDraw, placesNear } from '../places/api';
+import { hostsHere, placeDraw, placesNear } from '../places/api';
 import { signsOut } from '../residents/evening';
 import { approachTile, eveningWeather } from '../residents/round';
 import { HOUR } from '../residents/time';
@@ -159,8 +159,8 @@ export function roomLeft(state: WorldState): Map<PlaceId, [hour: number, room: n
 interface Candidates {
   /** Every candidate, by place. */
   byPlace: Map<PlaceId, Candidate>;
-  /** By inn with guests: its door and the candidates in reach of it, in id order (null: the inn is gone). */
-  byInn: Map<number, { door: number; list: Candidate[] } | null>;
+  /** By inn with guests: the inn, its door and the candidates in reach of it, in id order (null: it is gone). */
+  byInn: Map<number, { inn: Building; door: number; list: Candidate[] } | null>;
 }
 
 /** The places in reach of each inn with guests, with the room the residents' plans leave of them. */
@@ -190,7 +190,7 @@ function candidates(state: WorldState, rainy: boolean, first: number, last: numb
       }
       list.push(c);
     }
-    byInn.set(g.inn, { door, list });
+    byInn.set(g.inn, { inn: b, door, list });
   }
   if (byPlace.size > 0) residentsPlanned(state, byPlace, first, last);
   return { byPlace, byInn };
@@ -210,23 +210,24 @@ export function planGuests(state: WorldState): void {
   const day = dayIndex(state.tick);
   const least = P.minScore * 100;
   for (const g of guests) {
-    const inn = byInn.get(g.inn);
-    if (!inn || inn.list.length === 0) continue;
+    const home = byInn.get(g.inn);
+    if (!home || home.list.length === 0) continue;
     const want = 1 + (mix(mix(g.id, day), 7) % Math.max(1, T.stopsMax));
     const stops: Guest['stops'] = [];
     const chosen: Candidate[] = [];
-    let from = inn.door;
+    let from = home.door;
     for (let hour = first; hour <= last && stops.length < want; hour++) {
       const k = hour - first;
       let best: Candidate | null = null;
       let bestScore = 0;
-      for (const c of inn.list) {
+      for (const c of home.list) {
         if (c.room[k]! <= 0 || chosen.includes(c)) continue;
         const walk = manhattan(from, c.place.tile);
         if (stops.length > 0 && walk > P.nextStopRadius) continue;
         const score = c.draw - walk * P.distanceHundredths + whim(g, c.place, day);
-        // Their own inn is worth it to its guests whatever it scores, on a pattern's site or not.
-        if (score < least && !c.place.members.includes(g.inn)) continue;
+        // Their own inn is worth it to its guests whatever it scores, on a corner cafe's site or its
+        // own; a street that only runs past its door is one more walk.
+        if (score < least && !hostsHere(c.place, home.inn)) continue;
         // The list is in id order, so of equal scores the lower id stays.
         if (!best || score > bestScore) {
           best = c;

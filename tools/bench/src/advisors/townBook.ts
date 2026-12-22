@@ -15,6 +15,7 @@
 import { content } from '@qoti/content';
 import {
   canPlaceDecor,
+  dayPlaceFits,
   loansOwed,
   placesView,
   rankAtLeast,
@@ -56,17 +57,6 @@ const KIND_PIECES: readonly { def: string; has: (def: string) => boolean }[] = [
 ];
 
 type Pt = [x: number, z: number];
-
-/** Whether a place row id fits a custom's pattern or host. */
-function fitsDef(w: WorldState, id: string, def: { pattern?: string; host?: string }): boolean {
-  if (def.pattern !== undefined) return id.startsWith(`site:${def.pattern}:`);
-  if (def.host !== undefined) {
-    if (!id.startsWith('host:')) return false;
-    const b = w.buildings.find((x) => x.id === Number(id.slice('host:'.length)));
-    return b?.def === def.host;
-  }
-  return true;
-}
 
 class TownBook implements Advisor {
   /** Run day a place's priority was last set. */
@@ -175,7 +165,7 @@ class TownBook implements Advisor {
 
   private dayCustom(def: { id: string; pattern?: string; host?: string }, places: PlaceView[]): boolean {
     const fit = places
-      .filter((pl) => fitsDef(this.w, pl.id, def))
+      .filter((pl) => dayPlaceFits(this.w, pl.id, def))
       .sort((a, b) => (b.visitors[b.visitors.length - 1] ?? 0) - (a.visitors[a.visitors.length - 1] ?? 0));
     const pl = fit[0];
     if (!pl) return false;
