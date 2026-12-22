@@ -1,4 +1,8 @@
-/* Customization */
+/* Customization: the painter's own book, in copper cloth. */
+
+.hamlet-panel.customize {
+  --cloth: var(--cloth-copper);
+}
 
 .house-sketch {
   display: block;
@@ -47,9 +51,9 @@
 
 .swatch-row {
   display: grid;
-  grid-template-columns: 6.6em 1fr;
+  grid-template-columns: 5.6rem 1fr;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: 6px 0;
 }
 
@@ -58,7 +62,7 @@
 }
 
 .swatch-row .swatches {
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
@@ -71,7 +75,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
-  margin: 2px 0 6px 6.9em;
+  margin: 2px 0 8px 5.85rem;
 }
 
 .material-row button {

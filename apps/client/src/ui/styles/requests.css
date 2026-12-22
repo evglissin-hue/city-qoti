@@ -9,9 +9,18 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-bottom: 5px;
-  margin-bottom: 5px;
-  border-bottom: var(--rule);
+  margin: -8px -10px 8px;
+  padding: 4px 8px 5px 12px;
+  border-bottom: 2px solid var(--ink-line);
+  border-radius: 7px 7px 0 0;
+  background: var(--enamel);
+  box-shadow: inset 0 1.5px 0 var(--enamel-light);
+  color: var(--lettering);
+}
+
+.requests > header > .close,
+.notes > header > .close {
+  color: var(--lettering);
 }
 
 .requests h3 {

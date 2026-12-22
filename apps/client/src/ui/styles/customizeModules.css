@@ -20,7 +20,25 @@
 .module-slot {
   display: grid;
   gap: 2px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+}
+/* A module's card names it over its cost, two abreast across the page. */
+.module-slot .material-row {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.module-slot .material-row button {
+  padding: 4px 9px 5px;
+  text-align: left;
+  white-space: normal;
+}
+.module-slot .material-row .small {
+  display: block;
+  line-height: 1.2;
+}
+.material-row button.active .muted {
+  color: var(--lettering-soft);
 }
 .season-lines {
   list-style: none;

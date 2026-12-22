@@ -1272,7 +1272,14 @@ button.tf-valley-card.active:hover:not(:disabled) {
 
 /* ---------- dusk ---------- */
 
-/* The window and the lantern are lit, and the painted boards go down a shade with the light. */
+/* The pages take the lamp's own paper, the window and the lantern are lit, and the painted boards go
+   down a shade with the light. */
+.title-front.lamplight {
+  --paper: var(--autumn-lamp-paper);
+  --paper-light: var(--autumn-lamp-paper-light);
+  --paper-deep: var(--autumn-lamp-paper-deep);
+}
+
 .title-front.lamplight .np-lit {
   filter: drop-shadow(0 0 9px var(--paint-gold));
 }

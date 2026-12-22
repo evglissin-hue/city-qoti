@@ -161,6 +161,17 @@
   border-bottom: var(--rule);
 }
 
+/* The notes pinned about the valley: a small green board over their slip, as the feed's. */
+.notes header {
+  margin: -10px -14px 6px;
+  padding: 3px 7px 4px 13px;
+  border-bottom: 2px solid var(--ink-line);
+  border-radius: 7px 7px 0 0;
+  background: var(--enamel);
+  box-shadow: inset 0 1.5px 0 var(--enamel-light);
+  color: var(--lettering);
+}
+
 .inspector p {
   margin: 6px 0;
 }
@@ -218,6 +229,9 @@
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
+  /* As wide as what is open over it asks, not half the window. */
+  width: max-content;
+  max-width: calc(100vw - 20px);
   /* Over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
      the cards (14 and up). */
   z-index: 13;

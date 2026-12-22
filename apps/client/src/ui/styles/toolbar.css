@@ -219,11 +219,21 @@
   background: var(--roundel);
 }
 
-/* In the Decor picker's head the kinds lead the shelf tabs; the row wraps rather than squeezing a
-   tab onto three lines, and the kinds keep their own look (the tabs are for shelves). */
+/* In the Decor picker's head the kinds and the hint have the first row to themselves, and the shelf
+   tabs stand in one row on the page below; the kinds keep their own look (the tabs are for shelves). */
 .picker-groups:has(.kinds) {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: 6px;
+}
+
+.picker-groups:has(.kinds) > [role='tab'] {
+  order: 2;
+}
+
+.picker-groups:has(.kinds):has([role='tab'])::before {
+  content: '';
+  order: 1;
+  flex-basis: 100%;
 }
 
 .picker-groups button {

@@ -183,10 +183,7 @@ const ICONS: Record<string, () => JSX.Element> = Object.fromEntries(
 // The Cart lane tool's id is "lane"; it wears the cart.
 ICONS.lane = ICONS.cart!;
 
-/**
- * A tool's icon: by its id, else by the icon it names. P1 player's chair: Earthworks (id "terrain",
- * icon "earthworks") showed the word "earthworks" in the Ledger's toolbar.
- */
+/** A tool's icon: by its id, else by the icon it names (Earthworks' id is "terrain"). */
 export function toolIcon(id: string, icon: string): (() => JSX.Element) | null {
   return ICONS[id] ?? ICONS[icon] ?? null;
 }

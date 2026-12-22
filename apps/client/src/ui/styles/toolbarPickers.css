@@ -6,7 +6,8 @@
   gap: 8px;
   padding: 0 12px 12px;
   border-radius: 9px;
-  max-width: min(calc(900px * var(--ui-scale)), calc(100vw - 20px));
+  /* Four cards abreast. */
+  max-width: min(calc(850px * var(--ui-scale)), calc(100vw - 20px));
 }
 
 .picker-head {
@@ -76,7 +77,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  width: 196px;
+  width: 12.25rem;
   padding: 6px 10px 7px 6px;
   text-align: left;
   font-family: var(--font-note);

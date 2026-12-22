@@ -11,20 +11,40 @@
 .ledger-picker .zone-cards {
   flex-wrap: wrap;
   max-height: none;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
 .ledger-picker .card.zone-card {
-  width: 196px;
+  width: 12.25rem;
   min-width: 0;
   padding: 5px 9px 5px 5px;
   align-items: flex-start;
 }
 
+/* A brush's card holds buttons of its own (the brush, its densities), so it is boxed here and not by
+   the page's button. */
 .ledger-picker .card.zone-card.brush {
   display: grid;
   gap: 5px;
   align-items: start;
+  align-content: start;
+  align-self: stretch;
+  padding-bottom: 8px;
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius);
+  background: var(--paper-light);
+  box-shadow: var(--press);
+}
+
+.ledger-picker .card.zone-card.brush:hover:not(.locked, .active) {
+  background: color-mix(in srgb, var(--paint-gold) 24%, var(--paper-light));
+}
+
+.ledger-picker .card.zone-card.brush.active {
+  background: color-mix(in srgb, var(--accent) 20%, var(--paper-light));
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    var(--press);
 }
 
 .brush-main {
@@ -132,7 +152,7 @@
 
 /* Specialized cards: the site rule in the accent's ink, the purpose in two soft lines. */
 .picker .card.site {
-  width: 224px;
+  width: 14rem;
   align-items: flex-start;
 }
 

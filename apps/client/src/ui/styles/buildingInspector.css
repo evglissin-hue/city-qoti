@@ -4,6 +4,14 @@
   --cloth: var(--cloth-brick);
 }
 
+.hamlet-panel.building.is-home {
+  --cloth: var(--cloth-leaf);
+}
+
+.hamlet-panel.building.is-site {
+  --cloth: var(--cloth-timber);
+}
+
 .status-line {
   display: flex;
   align-items: baseline;

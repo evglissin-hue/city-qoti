@@ -12,8 +12,8 @@ import { YouFields } from './You';
 const cardSeed = () => randomId().slice(0, 12);
 
 /**
- * The second step of making a valley: P12H's three valleys to pick from first, then who you are,
- * what the town is called, and the dials.
+ * The second step of making a valley: three valleys to pick from first, then who you are, what the
+ * town is called, and the dials.
  */
 export function NewValley({
   mode,
