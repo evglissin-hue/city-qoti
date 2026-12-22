@@ -1841,14 +1841,15 @@ export function cartWheel(
       s.surface(SURFACE.plain);
     },
     () => {
-      // Far off, six sides: any fewer and a big wheel reads as a board.
+      // Far off, six sides, and dark as the gaps between its spokes: any plainer and it reads as a board.
+      const dim = mixHex(hex, SHADE, 0.38);
       s.surface(SURFACE.woodGrain);
       const third = Math.PI / 3;
       for (const side of [-1, 1]) {
         const n: V3 = axleX ? [side, 0, 0] : [0, 0, side];
         const p = (k: number): V3 => at(k * third, r, side * 0.01);
-        s.quad(p(0), p(1), p(2), p(3), hex, n);
-        s.quad(p(3), p(4), p(5), p(0), hex, n);
+        s.quad(p(0), p(1), p(2), p(3), dim, n);
+        s.quad(p(3), p(4), p(5), p(0), dim, n);
       }
       s.surface(SURFACE.plain);
     },

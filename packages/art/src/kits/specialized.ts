@@ -154,14 +154,38 @@ function brickworks(opts: KitBuildOptions | undefined): Built {
   s.levels(
     () => anchors.smoke!.push(bottleKiln(s, kx, kz, rnd, anchors.lights!)),
     () => {
-      // Far off: the bottle as four plain rings, still the tallest thing on the lot.
-      for (const [r0, r1, y0, y1] of [
-        [0.62, 0.5, 0, 0.8],
-        [0.5, 0.32, 0.8, 1.15],
-        [0.32, 0.19, 1.15, 1.38],
-        [0.19, 0.16, 1.38, 1.8],
-      ] as const)
-        s.cylinder(kx, kz, r0, r1, y0, y1, palette.brick, 8);
+      // Far off: the same bottle on eight sides, its sooty mouth and the glow of its fire.
+      const sides = 8;
+      const at = (k: number, r: number, y: number): V3 => {
+        const a = (k / sides) * Math.PI * 2;
+        return [kx + Math.cos(a) * r, y, kz + Math.sin(a) * r];
+      };
+      const profile = [
+        [0.65, 0],
+        [0.63, 0.32],
+        [0.5, 0.8],
+        [0.275, 1.22],
+        [0.19, 1.46],
+        [0.185, 1.8],
+      ] as const;
+      s.surface(SURFACE.brick);
+      for (let i = 0; i + 1 < profile.length; i++) {
+        const [r0, y0] = profile[i]!;
+        const [r1, y1] = profile[i + 1]!;
+        for (let k = 0; k < sides; k++) {
+          const m = ((k + 0.5) / sides) * Math.PI * 2;
+          s.quad(at(k, r0, y0), at(k + 1, r0, y0), at(k + 1, r1, y1), at(k, r1, y1), palette.brick, [
+            Math.cos(m),
+            0.3,
+            Math.sin(m),
+          ]);
+        }
+      }
+      s.surface(SURFACE.plain);
+      s.quad(at(0, 0.2, 1.81), at(2, 0.2, 1.81), at(4, 0.2, 1.81), at(6, 0.2, 1.81), 0x4a3b38, [0, 1, 0]);
+      s.glow(2);
+      faceQuad(s, { dir: 'z+', plane: kz + 0.63 }, kx - 0.11, 0.02, kx + 0.11, 0.24, 0, 0xffa04a);
+      s.glow(0);
     },
   );
   // The clay pit, dug into the back right corner: ochre banks with turf on top and a wet floor.
