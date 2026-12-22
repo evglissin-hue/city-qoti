@@ -1108,6 +1108,229 @@ export function doorHood(
   );
 }
 
+/** What a masonry gable is told; heights are the world's, `back` how far its roof runs in. */
+export interface WallGable {
+  u: number;
+  w: number;
+  foot: number;
+  plate: number;
+  peak: number;
+  back: number;
+  surface: number;
+  color: number;
+  stone: number;
+  trim: number;
+  roofMaterial: RoofMaterial;
+  roofColor: number;
+}
+
+/**
+ * A gable that stands up through the eaves in the plane of a masonry front: coped in cut stone from its
+ * kneelers to a ball at the peak, its own little roof running back into the big one.
+ */
+export function wallGable(s: ShapeBuilder, f: Face, g: WallGable, rnd: () => number): void {
+  const p = (u: number, y: number, o: number): V3 => facePoint(f, u, y, o);
+  const n = outwardOf(f);
+  const along = alongOf(f);
+  const [x0, x1] = [g.u - g.w / 2, g.u + g.w / 2];
+  const o = 0.035;
+  s.surface(g.surface);
+  faceQuad(s, f, x0, g.foot, x1, g.plate, o, g.color);
+  s.tri(p(x0, g.plate, o), p(x1, g.plate, o), p(g.u, g.peak - 0.03, o), g.color, n);
+  for (const [u, side] of [
+    [x0, -1],
+    [x1, 1],
+  ] as const)
+    s.quad(p(u, g.foot, -0.3), p(u, g.foot, o), p(u, g.plate, o), p(u, g.plate, -0.3), g.color, [
+      along[0] * side,
+      0,
+      along[2] * side,
+    ]);
+  s.nearOnly(() => {
+    s.surface(SURFACE.stone);
+    for (const side of [-1, 1]) {
+      const edge = g.u + side * (g.w / 2);
+      const at = (t: number, lift: number, oo: number): V3 =>
+        p(lerp(edge + side * 0.04, g.u, t), lerp(g.plate - 0.02, g.peak, t) + lift, oo);
+      const up: V3 = [along[0] * side, 1, along[2] * side];
+      const tone = vary(g.stone, rnd, 0.5);
+      s.quad(
+        at(0, 0.055, o + 0.03),
+        at(1, 0.055, o + 0.03),
+        at(1, -0.03, o + 0.03),
+        at(0, -0.03, o + 0.03),
+        tone,
+        n,
+      );
+      s.quad(
+        at(0, 0.055, o + 0.03),
+        at(1, 0.055, o + 0.03),
+        at(1, 0.055, o - 0.09),
+        at(0, 0.055, o - 0.09),
+        tone,
+        up,
+      );
+      s.quad(
+        at(0, 0.055, o - 0.09),
+        at(1, 0.055, o - 0.09),
+        at(1, -0.06, o - 0.09),
+        at(0, -0.06, o - 0.09),
+        tone,
+        [-n[0], 0, -n[2]],
+      );
+      faceBox(
+        s,
+        f,
+        Math.min(edge - side * 0.05, edge + side * 0.06),
+        g.plate - 0.07,
+        -0.05,
+        Math.max(edge - side * 0.05, edge + side * 0.06),
+        g.plate + 0.03,
+        o + 0.045,
+        vary(g.stone, rnd, 0.8),
+      );
+    }
+    const c = p(g.u, 0, o - 0.03);
+    s.cylinder(c[0], c[2], 0.03, 0.045, g.peak + 0.02, g.peak + 0.09, g.stone, 6);
+    s.blob(c[0], g.peak + 0.135, c[2], 0.05, 0.05, 0.05, g.stone, 1);
+  });
+  s.surface(SURFACE.plain);
+  const a = p(x0 - 0.02, 0, o - 0.05);
+  const b = p(x1 + 0.02, 0, -g.back);
+  roofPart(s, {
+    shape: 'gable',
+    material: g.roofMaterial,
+    x0: Math.min(a[0], b[0]),
+    z0: Math.min(a[2], b[2]),
+    x1: Math.max(a[0], b[0]),
+    z1: Math.max(a[2], b[2]),
+    y0: g.plate - 0.03,
+    y1: g.peak,
+    color: g.roofColor,
+    trim: g.trim,
+    ridgeAlongX: f.dir[0] === 'x',
+    rnd,
+    sag: 0,
+    bell: 0,
+    flush: f.dir[0] === 'x' ? 'lr' : 'fk',
+  });
+}
+
+/**
+ * A pigeon loft at (x, z) on a roof ridge, its foot at `y`: an eight-sided box of white boards with two
+ * tiers of round-headed holes, a ledge under each to land on, a pointed hat, and the pigeons.
+ */
+export function pigeonLoft(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  y: number,
+  r: number,
+  hat: number,
+  material: RoofMaterial,
+  rnd: () => number,
+): V3 {
+  const n = 8;
+  const top = y + r * 2.5;
+  const at = (k: number, rad: number, yy: number): V3 => {
+    const a = (k / n) * Math.PI * 2 + Math.PI / n;
+    return [x + Math.cos(a) * rad, yy, z + Math.sin(a) * rad];
+  };
+  const white = vary(palette.plasterCream, rnd, 0.2);
+  s.levels(
+    () => {
+      for (let k = 0; k < n; k++) {
+        const m = ((k + 0.5) / n) * Math.PI * 2 + Math.PI / n;
+        const out: V3 = [Math.cos(m), 0, Math.sin(m)];
+        s.surface(SURFACE.timber);
+        s.quad(
+          at(k, r * 1.12, y),
+          at(k + 1, r * 1.12, y),
+          at(k + 1, r, y + r * 0.7),
+          at(k, r, y + r * 0.7),
+          vary(white, rnd, 0.6),
+          out,
+        );
+        s.quad(
+          at(k, r, y + r * 0.7),
+          at(k + 1, r, y + r * 0.7),
+          at(k + 1, r, top),
+          at(k, r, top),
+          vary(white, rnd, 0.6),
+          out,
+        );
+        const mid = r * Math.cos(Math.PI / n);
+        const side: V3 = [-out[2], 0, out[0]];
+        const p = (a: number, yy: number, o: number): V3 => [
+          x + out[0] * (mid + o) + side[0] * a,
+          yy,
+          z + out[2] * (mid + o) + side[2] * a,
+        ];
+        const hw = r * 0.2;
+        for (const tier of [0.92, 1.72]) {
+          if (tier > 1 && k % 2) continue;
+          const yb = y + r * tier;
+          s.surface(SURFACE.plain);
+          s.quad(
+            p(-hw, yb, 0.004),
+            p(hw, yb, 0.004),
+            p(hw, yb + hw * 1.4, 0.004),
+            p(-hw, yb + hw * 1.4, 0.004),
+            SHADE,
+            out,
+          );
+          s.tri(
+            p(-hw, yb + hw * 1.4, 0.004),
+            p(hw, yb + hw * 1.4, 0.004),
+            p(0, yb + hw * 2.3, 0.004),
+            SHADE,
+            out,
+          );
+          s.surface(SURFACE.timber);
+          s.quad(
+            p(-hw * 1.5, yb - 0.006, 0),
+            p(hw * 1.5, yb - 0.006, 0),
+            p(hw * 1.5, yb - 0.006, 0.05),
+            p(-hw * 1.5, yb - 0.006, 0.05),
+            palette.wood,
+            [0, 1, 0],
+          );
+          s.quad(
+            p(-hw * 1.5, yb - 0.02, 0.05),
+            p(hw * 1.5, yb - 0.02, 0.05),
+            p(hw * 1.5, yb - 0.006, 0.05),
+            p(-hw * 1.5, yb - 0.006, 0.05),
+            palette.wood,
+            out,
+          );
+          // Somebody is home at some of them.
+          if (rnd() < 0.3) {
+            const c = p(0, yb + 0.02, 0.035);
+            s.surface(SURFACE.plain);
+            s.blob(c[0], c[1], c[2], 0.022, 0.018, 0.022, rnd() < 0.6 ? 0xf4f0e6 : 0xa9b0ba, 0);
+            const h = p(0.004, yb + 0.042, 0.048);
+            s.blob(h[0], h[1], h[2], 0.011, 0.011, 0.011, 0xf4f0e6, 0);
+          }
+        }
+      }
+      s.surface(SURFACE.plain);
+    },
+    () => {
+      s.surface(SURFACE.timber);
+      for (let k = 0; k < n; k += 2) {
+        const m = ((k + 1) / n) * Math.PI * 2 + Math.PI / n;
+        s.quad(at(k, r, y), at(k + 2, r, y), at(k + 2, r, top), at(k, r, top), white, [
+          Math.cos(m),
+          0,
+          Math.sin(m),
+        ]);
+      }
+      s.surface(SURFACE.plain);
+    },
+  );
+  return spire(s, x, z, top, r * 1.28, r * 2.3, 8, hat, material, rnd);
+}
+
 /** Steps up to a door from the street: `n` broad treads, each narrower than the one below. */
 export function doorSteps(
   s: ShapeBuilder,

@@ -1,6 +1,6 @@
 // A Town's services (docs/spec/18-eras.md): the clinic behind its herb garden, the library's
 // reading room under a lantern, and the post office with its pillar box.
-import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { beam, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
@@ -15,11 +15,13 @@ import {
   hangingSign,
   kitBuilder,
   outwardOf,
+  wallSurface,
   windowPart,
   type Face,
   type WallMaterial,
   type WindowStyle,
 } from './parts';
+import { cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
 import { bench, groundPatch } from './props';
 import { customOf, roofColor, streams, type Custom } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -284,6 +286,51 @@ function crossBoard(s: ShapeBuilder, f: Face, u: number, y: number, o: number): 
 }
 
 /** The clinic. */
+/** A round window in a ring of cut stone, lit in the evenings. */
+function bullseye(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  o: number,
+  stone: number,
+  anchors: KitAnchors,
+): void {
+  const n = 10;
+  const out = outwardOf(f);
+  const at = (k: number, rad: number, lift: number): V3 => {
+    const a = (k / n) * Math.PI * 2;
+    return facePoint(f, u + Math.cos(a) * rad, y + Math.sin(a) * rad, o + lift);
+  };
+  s.levels(
+    () => {
+      for (let k = 0; k < n; k++) {
+        s.surface(SURFACE.glass).glow(1);
+        s.tri(facePoint(f, u, y, o + 0.006), at(k, r, 0.006), at(k + 1, r, 0.006), palette.windowDay, out);
+        s.surface(SURFACE.stone).glow(0);
+        s.quad(
+          at(k, r, 0.02),
+          at(k + 1, r, 0.02),
+          at(k + 1, r * 1.38, 0.02),
+          at(k, r * 1.38, 0.02),
+          stone,
+          out,
+        );
+      }
+      s.surface(SURFACE.plain);
+      faceQuad(s, f, u - 0.007, y - r, u + 0.007, y + r, o + 0.014, palette.white);
+      faceQuad(s, f, u - r, y - 0.007, u + r, y + 0.007, o + 0.014, palette.white);
+    },
+    () => {
+      s.surface(SURFACE.glass).glow(1);
+      faceQuad(s, f, u - r * 0.8, y - r * 0.8, u + r * 0.8, y + r * 0.8, o + 0.012, palette.windowDay);
+      s.surface(SURFACE.plain).glow(0);
+    },
+  );
+  anchors.lights!.push(facePoint(f, u, y, o + 0.05));
+}
+
 function clinic(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, d - 1];
@@ -308,7 +355,7 @@ function clinic(opts: KitBuildOptions | undefined): Built {
     wall,
     wallColor,
     trim: palette.timber,
-    roof: { shape: 'hip', ...roofOf(c, rnd), rise: 0.68, overhang: 0.12, ridgeAlongX: true },
+    roof: { shape: 'hip', ...roofOf(c, rnd), rise: 0.72, overhang: 0.13, ridgeAlongX: true },
     rnd,
   });
   const stone = palette2.stones[1]!;
@@ -328,6 +375,34 @@ function clinic(opts: KitBuildOptions | undefined): Built {
     if (Math.abs(u - cu) > 0.1) windowPart(s, front, u, 1.28, 0.22, 0.29, style, rnd, anchors.lights, o);
   }
   crossBoard(s, front, cu, 1.28, o);
+  // The matron's gable over the door, with a round window she sees the whole street from, and the bell
+  // for the doctor in a louvered turret behind it.
+  const own = seeded((opts?.seed ?? 1) * 4211 + 181);
+  const half = (sh.roof.z1 - sh.roof.z0) / 2;
+  const peak = sh.top + 0.62;
+  wallGable(
+    s,
+    front,
+    {
+      u: cu,
+      w: 0.86,
+      foot: sh.top - 0.12,
+      plate: sh.top + 0.12,
+      peak,
+      back: half * ((peak - sh.roof.y0) / (sh.roof.y1 - sh.roof.y0)) + 0.06,
+      surface: wallSurface(wall),
+      color: wallColor,
+      stone,
+      trim: palette.timber,
+      roofMaterial: sh.roof.material,
+      roofColor: sh.roof.color,
+    },
+    own,
+  );
+  bullseye(s, front, cu, sh.top + 0.26, 0.105, 0.036, stone, anchors);
+  cupola(s, cu, (z0 + z1) / 2, sh.ridge - 0.06, 0.105, 0.24, palette.white, 0x74a08f, 'slate', own);
+  footFlowers(s, front, x0 + 0.1, doorU - 0.42, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);
+  footFlowers(s, front, doorU + 0.42, x1 - 0.1, [0x9a82c4, 0xf4ecdd, 0xe58fb0], own);
   const zb: Face = { dir: 'z-', plane: z0 };
   for (const u of [cu - 0.8, cu, cu + 0.8])
     for (const [y, h] of [
@@ -881,6 +956,18 @@ function postOffice(opts: KitBuildOptions | undefined): Built {
       chimneyPart(s, x0 + 0.24, (z0 + z1) / 2 - 0.14, sh.top, sh.ridge + 0.06, palette2.chimney, false, 2),
     );
 
+  // The mail that cannot wait for the cart goes by pigeon, from a loft on the ridge.
+  const own = seeded((opts?.seed ?? 1) * 4217 + 183);
+  pigeonLoft(
+    s,
+    (x0 + x1) / 2 + 0.16,
+    (z0 + z1) / 2,
+    sh.ridge - 0.12,
+    0.17,
+    sh.roof.color,
+    sh.roof.material,
+    own,
+  );
   // The hanging sign by the door, an envelope on each side.
   const signU = x1 - 0.06;
   const hung = hangingSign(s, front, signU, 0.89, paint, (sb, center) => {

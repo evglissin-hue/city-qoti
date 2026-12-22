@@ -1,6 +1,6 @@
 // Where a Town spends its evenings (docs/spec/18-eras.md): the theater's lit front and fly tower,
 // the inn with its sign and carriage arch, and the Lighthouse.
-import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { beam, cylX } from '../shapes';
 import { SURFACE } from '../surface';
@@ -21,6 +21,8 @@ import {
   type WallSpec,
   type WindowStyle,
 } from './parts';
+import { cupola, flagpole } from './landmark';
+import { gallery } from './massing';
 import { barrel, bench, flowerPot, groundPatch, wallLantern } from './props';
 import { roofPart } from './roofs';
 import { customOf, streams } from './style';
@@ -225,6 +227,10 @@ function theater(opts: KitBuildOptions | undefined): Built {
     s.box(tx0 - 0.03, 2.5, tz0 - 0.03, tx1 + 0.03, 2.55, tz1 + 0.03, STONE);
     s.surface(SURFACE.plain);
   });
+  // The house flag over the fly tower: up when there is a show, and there is always a show.
+  s.nearOnly(() =>
+    flagpole(s, du, (tz0 + tz1) / 2, base + 2.55 + 0.2, base + 2.55 + 0.86, doorHex, GOLD, 0.44),
+  );
   s.detail(() => {
     s.surface(SURFACE.woodGrain);
     for (const u of [du - 0.45, du + 0.45]) {
@@ -618,9 +624,10 @@ function inn(opts: KitBuildOptions | undefined): Built {
   for (const u of [x0 + 0.82, x1 - 0.82])
     dormerPart(
       s,
-      { dir: 'z+', plane: z1 - (mansard ? 0.02 : 0.1) },
+      // Proud of the slope's foot, which sweeps out over the wall.
+      { dir: 'z+', plane: z1 + (mansard ? 0.05 : 0) },
       u,
-      top + (mansard ? 0.05 : 0.07),
+      top + (mansard ? 0.05 : 0.06),
       0.3,
       palette.white,
       slate,
@@ -629,6 +636,22 @@ function inn(opts: KitBuildOptions | undefined): Built {
       anchors.lights,
     );
 
+  // The coach bell, in a turret on the ridge between the chimneys.
+  const touch = seeded((opts?.seed ?? 1) * 4229 + 192);
+  cupola(
+    s,
+    (x0 + x1) / 2,
+    (z0 + z1) / 2,
+    top + rise - 0.05,
+    0.12,
+    0.26,
+    palette.white,
+    0x74a08f,
+    'slate',
+    touch,
+  );
+  // The gallery the guests take their breakfast on, right across the first floor and hung with flowers.
+  gallery(s, front, x0 + 0.08, x1 - 0.08, 1.1, 0.2, palette.timber, [0xe07a4a, 0xf4ecdd, 0xd85f6a], touch);
   // The regular grid of sashes, two floors of four across.
   const style = sash(palette.white);
   const span = x1 - x0;
