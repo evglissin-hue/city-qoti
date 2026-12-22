@@ -130,11 +130,11 @@ void main() {
   float life = fract(puff.x + uTime / ${PLUME_LIFE.toFixed(1)});
   float thick = stack.w;
   float rise = (1.0 - (1.0 - life) * (1.0 - life)) * ${PLUME_CLIMB.toFixed(2)} * (1.0 - 0.35 * uLean);
-  float out = (life * life * 0.65 + life * 0.35) * ${PLUME_REACH.toFixed(2)} * uLean;
+  float drift = (life * life * 0.65 + life * 0.35) * ${PLUME_REACH.toFixed(2)} * uLean;
   vec2 across = vec2(-uWindDir.y, uWindDir.x);
   // Each billow wanders a little off the column's line, more as it ages.
   float sway = sin(uTime * 0.5 + seed * 31.0) * 0.16 + (seed - 0.5) * 0.3;
-  vec3 c = stack.xyz + vec3(uWindDir.x * out, rise, uWindDir.y * out) + vec3(across.x, 0.0, across.y) * sway * life;
+  vec3 c = stack.xyz + vec3(uWindDir.x * drift, rise, uWindDir.y * drift) + vec3(across.x, 0.0, across.y) * sway * life;
   // A billow leaves the mouth the stack's width and swells as it cools.
   float size = mix(0.14, 0.62 + 0.5 * thick, pow(life, 0.75)) * (0.9 + 0.25 * seed);
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);

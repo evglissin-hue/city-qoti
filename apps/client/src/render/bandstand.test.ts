@@ -38,7 +38,7 @@ import {
   type BandPlan,
 } from './bandstand';
 import { listenerPose, playerPose } from './bandstandPoses';
-import { bandSpots } from './layers/bandstand';
+import { bandLight, bandLit, bandSpots } from './layers/bandstand';
 import { tickAt } from './moments';
 import type { MusicReads } from './musicians';
 import { POSE_ORDER } from './poseProviders';
@@ -365,6 +365,25 @@ describe('band nights', () => {
     const who = new Set([...night.players, ...night.listeners].map((q) => q.who));
     expect(who.size).toBe(night.players.length + night.listeners.length);
     expect(bandDoing(night, mid, night.listeners[0]!.who)).toBe(LISTENING);
+  });
+
+  it('is lit for its evening: lanterns from the turn to the last tune, in the light of its place', () => {
+    const m = nightWorld(6);
+    const afternoon = planBand(m, at(1, 16, 3));
+    expect(bandLit(afternoon, at(1, 16, 3))).toBe(false);
+    const evening = planBand(m, at(1, 20, 3));
+    expect(bandLit(evening, at(1, BAND_NIGHT_TURN, 3))).toBe(true);
+    expect(bandLit(evening, at(1, 21.9, 3))).toBe(true);
+    expect(bandLit(evening, at(1, BAND_NIGHT_HOURS[1], 3))).toBe(false);
+    expect(bandLit(null, at(1, 20, 3))).toBe(false);
+    const candles = bandLight(evening, 'old');
+    const gas = bandLight(evening, 'steam');
+    expect(candles).toHaveLength(1);
+    expect(candles[0]!.x).toBe(evening.x);
+    expect(candles[0]!.z).toBe(evening.z);
+    expect(gas[0]!.color).not.toBe(candles[0]!.color);
+    resetBand();
+    expect(bandLit(planBand(nightWorld(0), at(1, 20, 3)), at(1, 20, 3))).toBe(false);
   });
 
   it("is the sim's to call: rain, winter and a resting program do not send it home, a festival does", () => {

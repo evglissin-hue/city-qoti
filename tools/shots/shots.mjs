@@ -127,15 +127,21 @@ async function live(p) {
   await p.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
 }
 
-/** The grown village, paused, with no guide. */
-async function grown() {
+/** The grown village, paused, with no guide (`more` adds to the address: `&simhour=12`). */
+async function grown(more = '') {
   const p = await page();
-  await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&noguide`);
+  await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&noguide${more}`);
   await live(p);
   await p
     .getByTestId('speed-0')
     .click()
     .catch(() => {});
+  // The click can land before the bar listens: a scene that writes to the Mirror needs the pause.
+  if (await p.evaluate(() => window.__qoti.clock()?.speed !== 0))
+    await p
+      .getByTestId('speed-0')
+      .click()
+      .catch(() => {});
   const start = await p.evaluate(() => {
     const [x0, z0, x1, z1] = window.__qoti.mirror().meta.startArea;
     return [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -147,6 +153,8 @@ async function grown() {
 const TPH = 200;
 const TPD = TPH * 24;
 const START = 6;
+/** Numbers in a row of the agents' frame (packages/sim/src/constants.ts, AGENT_STRIDE). */
+const AGENT_STRIDE = 8;
 
 /**
  * Turns this client's Mirror (never the sim) to the Age of Steam: `daysAgo` days ago at midnight,
@@ -202,8 +210,39 @@ async function openGround(p, w, d) {
   );
 }
 
-const look = (p, x, z, d, turn, tilt) =>
-  p.evaluate(([a, b, dd, t, tl]) => window.__qoti.look(a, b, dd, t, tl), [x, z, d, turn, tilt]);
+/** Gives every showcase lamp of `defs` a candle tonight (in this Mirror only), lit as the town's own are. */
+async function candles(p, defs) {
+  await p.evaluate(
+    ([ids, tph, tpd, start]) => {
+      const m = window.__qoti.mirror();
+      const v = m.supplies.value;
+      if (!v) return;
+      const lit = { reach: v.night * tpd + (18 - start) * tph, out: (v.night + 1) * tpd + (7 - start) * tph };
+      const lamps = [...m.decor.values()]
+        .filter((d) => ids.includes(d.def) && d.id >= 900_000)
+        .filter((d) => !v.lamps.some((l) => l.id === d.id))
+        .map((d) => ({ id: d.id, ...lit }));
+      const all = [...v.lamps, ...lamps].sort((a, b) => a.id - b.id);
+      m.apply({
+        t: m.lastTurn.value,
+        events: [{ e: 'supplies.updated', s: { ...v, lamps: all } }],
+        patches: [],
+      });
+    },
+    [defs, TPH, TPD, START],
+  );
+}
+
+/** Stands the camera at an absolute turn and tilt (`__qoti.look` turns from where it stands). */
+const stood = new WeakMap();
+async function look(p, x, z, d, turn, tilt) {
+  const [t0, l0] = stood.get(p) ?? [0, 0];
+  stood.set(p, [turn, tilt]);
+  await p.evaluate(
+    ([a, b, dd, t, tl]) => window.__qoti.look(a, b, dd, t, tl),
+    [x, z, d, turn - t0, tilt - l0],
+  );
+}
 const hourOf = (p, h) => p.evaluate((hh) => window.__qoti.setHour(hh), h);
 
 /** The pieces drawn by `pieces`, a row to a family. */
@@ -226,13 +265,14 @@ const run = {
       }
     });
     await p.evaluate((ps) => window.__qoti.decorShowcase(ps), pieces);
+    await candles(p, ['gas-lamp', 'old-town-lantern', 'lantern']);
     for (const [n, hour, d, tilt] of [
       ['noon', 11, 11, -0.8],
       ['night', 22, 11, -0.8],
       ['far-noon', 11, 34, -0.8],
     ]) {
       await hourOf(p, hour);
-      await look(p, x, z + 0.4, d, 0, tilt);
+      await look(p, x - 1.2, z + 0.4, d, 0, tilt);
       await p.waitForTimeout(8000);
       await save(p, `pieces-${n}`);
     }
@@ -261,79 +301,71 @@ const run = {
       await p.waitForTimeout(9000);
       await save(p, `gaslight-steam-${n}`);
     }
-    // One district on candles: the street's east half is painted an Old Town.
+    // By district: a row of lamp posts on open ground, the east half of it painted an Old Town.
+    const [gx, gz] = await openGround(p, 14, 4);
+    const row = [];
+    for (let i = 0; i < 6; i++) row.push({ def: 'lamp-post', x: gx - 6 + i * 2.4, z: gz });
+    await p.evaluate((ps) => window.__qoti.decorShowcase(ps), row);
+    await candles(p, ['lamp-post']);
     await p.evaluate(
       ([cx, cz]) => {
         const m = window.__qoti.mirror();
-        const size = Math.round(Math.sqrt(m.layers.district.length));
-        const x0 = Math.round(cx);
-        const x1 = Math.min(size - 1, x0 + 40);
-        const z0 = Math.max(0, Math.round(cz) - 20);
-        const z1 = Math.min(size - 1, Math.round(cz) + 20);
+        const [x0, x1, z0, z1] = [
+          Math.round(cx),
+          Math.round(cx) + 12,
+          Math.round(cz) - 6,
+          Math.round(cz) + 6,
+        ];
         const data = new Uint8Array((x1 - x0 + 1) * (z1 - z0 + 1)).fill(1);
+        const d = {
+          id: 1,
+          name: 'Old Town',
+          drawnBy: 0,
+          policy: 'old-town',
+          style: null,
+          era: 'steam',
+          tiles: data.length,
+        };
         m.apply({
           t: m.lastTurn.value,
-          events: [
-            {
-              e: 'districts.updated',
-              d: [
-                {
-                  id: 1,
-                  name: 'Old Town',
-                  drawnBy: 0,
-                  policy: 'old-town',
-                  style: null,
-                  era: 'steam',
-                  tiles: data.length,
-                },
-              ],
-            },
-          ],
+          events: [{ e: 'districts.updated', d: [d] }],
           patches: [{ layer: 'district', rect: [x0, z0, x1, z1], data }],
         });
       },
-      [sx, sz],
+      [gx, gz],
     );
+    await look(p, gx, gz, 13, 0, -0.75);
     await p.waitForTimeout(9000);
-    await save(p, 'gaslight-steam-street-old-town-east');
+    await save(p, 'gaslight-by-district');
     await p.close();
   },
 
   async plumes() {
     const { p } = await grown();
-    const at = await p.evaluate(() => {
-      const m = window.__qoti.mirror();
-      const works = [...m.buildings.values()].filter((b) => b.stage === 'built' && b.trade).slice(0, 6);
-      const events = works.map((b, i) => ({
-        e: 'building.updated',
-        b: { ...b, smoke: [100, 60, 25][i % 3] },
-      }));
-      m.apply({ t: m.lastTurn.value, events, patches: [] });
-      return works.map((b) => [b.x, b.z]);
-    });
-    if (!at.length) return void (await p.close());
-    await p
-      .getByTestId('speed-1')
-      .click()
-      .catch(() => {});
+    await hourOf(p, 15);
     for (const [n, strength, dir] of [
       ['light-air', 1, 2],
       ['gale', 3, 6],
     ]) {
-      await p.evaluate(
+      // Six works smoke today, thick to thin, in this wind (written again for each picture: a
+      // running sim's next word on a building is the truth again).
+      const at = await p.evaluate(
         ([st, dd]) => {
           const m = window.__qoti.mirror();
+          const works = [...m.buildings.values()].filter((b) => b.stage === 'built' && b.trade).slice(0, 6);
+          const events = works.map((b, i) => ({
+            e: 'building.updated',
+            b: { ...b, smoke: [100, 60, 25][i % 3] },
+          }));
           const w = m.weather.value ?? { today: 'clear', forecast: [], events: [], frozen: false };
-          m.apply({
-            t: m.lastTurn.value,
-            events: [{ e: 'weather.updated', w: { ...w, wind: { dir: dd, strength: st } } }],
-            patches: [],
-          });
+          events.push({ e: 'weather.updated', w: { ...w, wind: { dir: dd, strength: st } } });
+          m.apply({ t: m.lastTurn.value, events, patches: [] });
+          return works.map((b) => [b.x, b.z]);
         },
         [strength, dir],
       );
-      await hourOf(p, 15);
-      await look(p, at[0][0], at[0][1], 30, 0.7, -0.45);
+      if (!at.length) break;
+      await look(p, at[0][0] + 1, at[0][1] + 1, 18, 0.7, -0.5);
       await p.waitForTimeout(12_000);
       await save(p, `plumes-${n}`);
     }
@@ -341,9 +373,23 @@ const run = {
   },
 
   async clothes() {
-    const { p } = await grown();
-    const info = await p.evaluate(() => window.__qoti.grownInfo());
-    const [x, z] = info.street;
+    // The sim runs on to noon first, so the folk are out in the lanes.
+    const { p } = await grown('&simhour=12');
+    // Where the most folk are out of doors now, so the frame is of people.
+    const [x, z] = await p.evaluate((stride) => {
+      const m = window.__qoti.mirror();
+      const rows = m.agents.latest;
+      const at = [];
+      for (let o = 0; o + stride <= rows.length; o += stride)
+        if (m.residents.has(rows[o])) at.push([rows[o + 1], rows[o + 2]]);
+      let best = window.__qoti.grownInfo().street;
+      let most = 0;
+      for (const [ax, az] of at) {
+        const n = at.filter(([bx, bz]) => Math.hypot(ax - bx, az - bz) < 3.5).length;
+        if (n > most) [most, best] = [n, [ax, az]];
+      }
+      return best;
+    }, AGENT_STRIDE);
     await hourOf(p, 12);
     for (const [n, ago] of [
       ['old', -1],
@@ -352,7 +398,7 @@ const run = {
     ]) {
       if (ago >= 0) await steam(p, ago);
       await p.evaluate(() => window.__qoti.mirror().hamletRevision.value++);
-      await look(p, x, z, 9, 0.5, -0.5);
+      await look(p, x, z, 7, 0.5, -0.6);
       await p.waitForTimeout(8000);
       await save(p, `clothes-${n}`);
     }
@@ -386,28 +432,29 @@ const run = {
   },
 
   async 'band-night'() {
-    const p = await page();
-    await p.goto(`${opts.base}/?debug&quality=${opts.quality}&fixture=grown&project=all&noguide`);
-    await live(p);
-    await p
-      .getByTestId('speed-0')
-      .click()
-      .catch(() => {});
-    const stand = await p.evaluate(() => {
-      const m = window.__qoti.mirror();
-      const b = [...m.buildings.values()].find((v) => v.def === 'bandstand' && v.stage === 'built');
-      if (!b) return null;
-      const places = [...m.places.values()];
-      const mine = places.find((v) => v.members.includes(b.id));
-      const night = { ...(mine ?? places[0]), parts: { ...(mine ?? places[0])?.parts, performance: 8 } };
-      if (!mine) Object.assign(night, { id: `host:${b.id}`, def: 'bandstand', members: [b.id] });
-      m.apply({
-        t: m.lastTurn.value,
-        events: [{ e: 'places.updated', p: { places: [...places.filter((v) => v !== mine), night] } }],
-        patches: [],
+    const { p } = await grown('&project=all');
+    // Tonight is a band night (in this Mirror only): the bandstand's place draws for a performance.
+    // Written again before each picture, for the sim's next word on its places is the truth again.
+    const night = () =>
+      p.evaluate(() => {
+        const m = window.__qoti.mirror();
+        const b = [...m.buildings.values()].find((v) => v.def === 'bandstand' && v.stage === 'built');
+        if (!b) return null;
+        const places = [...m.places.values()];
+        const mine = places.find((v) => v.members.includes(b.id)) ?? places[0];
+        const tonight = { ...mine, parts: { ...mine.parts, performance: 8 } };
+        if (!mine.members.includes(b.id))
+          Object.assign(tonight, { id: `host:${b.id}`, def: 'bandstand', members: [b.id] });
+        m.apply({
+          t: m.lastTurn.value,
+          events: [
+            { e: 'places.updated', p: { places: [...places.filter((v) => v.id !== tonight.id), tonight] } },
+          ],
+          patches: [],
+        });
+        return [b.x + 1.5, b.z + 1.5];
       });
-      return [b.x + 1.5, b.z + 1.5];
-    });
+    const stand = await night();
     if (!stand) return void (await p.close());
     await steam(p, 8);
     for (const [n, hour] of [
@@ -415,16 +462,36 @@ const run = {
       ['evening', 20.5],
     ]) {
       await hourOf(p, hour);
-      await look(p, stand[0], stand[1], 13, 0.6, -0.5);
-      await p
-        .getByTestId('speed-1')
-        .click()
-        .catch(() => {});
-      await p.waitForTimeout(14_000);
-      await p
-        .getByTestId('speed-0')
-        .click()
-        .catch(() => {});
+      await night();
+      await p.waitForTimeout(1500);
+      // From the listeners' side of the stand (the plan knows where they stand).
+      const side = await p.evaluate(() => {
+        const b = window.__qoti.band();
+        if (!b?.listeners.length) return null;
+        const mx = b.listeners.reduce((a, l) => a + l.x, 0) / b.listeners.length - b.x;
+        const mz = b.listeners.reduce((a, l) => a + l.z, 0) / b.listeners.length - b.z;
+        return [mx, mz];
+      });
+      for (const flip of [0, Math.PI]) {
+        const yaw = await p.evaluate(
+          ([s, f]) => (s ? Math.atan2(s[0], s[1]) + f : f) - window.__qoti.renderer().rig.look.yaw,
+          [side, flip],
+        );
+        stood.set(p, [0, stood.get(p)?.[1] ?? 0]);
+        const n2 = side ? Math.hypot(side[0], side[1]) || 1 : 1;
+        const toward = side ? [(side[0] / n2) * 2.2, (side[1] / n2) * 2.2] : [0, 0];
+        await look(p, stand[0] + toward[0], stand[1] + toward[1], 9, yaw, -1);
+        const near = await p.evaluate(
+          ([s, c]) => {
+            if (!s) return true;
+            const at = window.__qoti.renderer().camera.position;
+            return (at.x - c[0]) * s[0] + (at.z - c[1]) * s[1] > 0;
+          },
+          [side, stand],
+        );
+        if (near) break;
+      }
+      await p.waitForTimeout(9000);
       await save(p, `band-night-${n}`);
     }
     await p.close();
