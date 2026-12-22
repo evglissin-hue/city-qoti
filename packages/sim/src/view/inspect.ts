@@ -135,7 +135,9 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
     if (missing === 'fence') {
       out.push('Nearly a Kitchen Garden; a bit of fence or hedge along the plots would do it');
     } else if (missing === 'plot') {
-      out.push('Nearly a Kitchen Garden; a second plot at the door, and a bit of fence or hedge, would do it');
+      out.push(
+        'Nearly a Kitchen Garden; a second plot at the door, and a bit of fence or hedge, would do it',
+      );
     }
   }
   if (has(BuildingStatus.noWorkers)) out.push('Nobody works here yet');
