@@ -4,7 +4,7 @@
 // after its own: there the hands go to food work first, and a farm is what the town is short of.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { DEMAND_KINDS } from '../../src/constants';
+import { BuildingStatus, DEMAND_KINDS } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import {
@@ -98,5 +98,16 @@ describe('businesses waiting for hands', () => {
     expect(growthDemand(s).farms).toBe(0);
     writeDemand(s, null);
     expect(bar(s, 'farmland').reasons.at(-1)).toEqual({ code: 'hands' });
+  });
+
+  it('counts no baker without grain among them: it waits for the farm, not for hands', () => {
+    const f = clothShort();
+    const s = f.state;
+    larder(f, 1);
+    emptyBusinesses(s, HANDS_WAITING, 'workshop', 'baker');
+    expect(growthDemand(s).farms).toBe(0);
+    for (const b of s.buildings)
+      if (b.trade === 'baker' && b.rt!.workers.length === 0) b.rt!.status |= BuildingStatus.missingInput;
+    expect(growthDemand(s).farms).toBe(1);
   });
 });

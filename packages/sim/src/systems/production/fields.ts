@@ -406,8 +406,12 @@ export function tendFields(
         continue;
       }
       if (tended >= cap) continue;
-      tended++;
       const c = m.crop[i]!;
+      // Nothing grows in winter: the crew goes to the sheaves, wherever in the field they were left. A short
+      // autumn's crew cuts the first rows and leaves the last, and a hand sent back to them in winter
+      // stood over bare ground with the grain a few steps on.
+      if (!phase.grow && c < HARVEST_MIN) continue;
+      tended++;
       const t = tendTile(
         c,
         phase,

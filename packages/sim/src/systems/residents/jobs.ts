@@ -377,6 +377,11 @@ function jobSeeker(state: WorldState, r: Resident): boolean {
 /** A building that cannot work as things stand (nothing to fell, no fields, no inputs). */
 const STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
 
+/** True when hands would do the building no good as things stand: the jobs pass sends it any last. */
+export function isStuck(b: Building): boolean {
+  return !!b.rt && (b.rt.status & STUCK) !== 0;
+}
+
 /**
  * Where a steam mill's stokers rank (an engine with a mill to drive): both of them, as a food
  * workplace's first hand. One alone cannot raise steam inside a work day, and room for two more
@@ -394,8 +399,7 @@ function standsFull(b: Building): boolean {
 /** Priority of a job at a building: its slot priority, or last when the building is stuck. */
 function jobPriority(state: WorldState, b: Building, def: BuildingDef, k: number, short: Shortages): number {
   // A tavern out of cider or a herbalist out of herbs still serves; it is never stuck.
-  const stuck = def.category !== 'service' && !!b.rt && (b.rt.status & STUCK) !== 0;
-  if (stuck) return 5;
+  if (def.category !== 'service' && isStuck(b)) return 5;
   if (b.def === STEAM_MILL && engineTarget(state, b)) return ENGINE_HANDS;
   // In a hungry town the later hands of a food workplace standing full rank with plain work: another fish
   // on that pile feeds nobody, and at the rank of every food hand they were never spared to carry it off.

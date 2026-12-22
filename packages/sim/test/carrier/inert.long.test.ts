@@ -20,6 +20,8 @@
 // hashes and the sales were the old ones.
 // And for one more of them, the sales unmoved: past sixty folk a few open food jobs no longer put homes
 // before every farm (the sixth day). With that undone the hashes were the old ones.
+// And for two rules of the winter harvest: the hands go to the sheaves wherever in the field they stand, and
+// a farm's crew stays while its full door is cleared. With both undone the hashes and sales were the old ones.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

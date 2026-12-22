@@ -59,7 +59,7 @@ import { doorTile } from '../movement/api';
 import { fieldCap, fieldsOf, fieldTileProblem, isFarm, paintFields } from '../production/fields';
 import { porterIndex, porterServed, type Reach } from '../logistics/range';
 import { isResting } from '../levels/resting';
-import { openJobs } from '../residents/jobs';
+import { isStuck, openJobs } from '../residents/jobs';
 import { defsOf, syncDefs, usable, type Defs } from './defs';
 import { attractiveness } from '../residents/lifecycle';
 import { foodIndexes, pantryFood } from '../residents/needs';
@@ -269,7 +269,8 @@ function census(state: WorldState, known?: Defs, stock?: number[]): Census {
       if (feeds) foodOpen += o;
       if (o > 0 && b.trade && rt.workers.length === 0) {
         handsWaiting++;
-        if (feeds) foodWaiting++;
+        // A baker with no grain waits for the grain a farm would grow, not for hands.
+        if (feeds && !isStuck(b)) foodWaiting++;
       }
     }
     if (!def) continue;

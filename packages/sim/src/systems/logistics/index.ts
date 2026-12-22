@@ -365,7 +365,8 @@ function farFood(round: Round): FarFood {
  * granaries and its Market Square swept bare, while eight hundred loaves and cheeses lay in the granary at
  * the north edge and the porters of the whole town stood idle. Then a porter at either end, with
  * nothing nearer to bring a shelf, carries it across: the shortest way round by the food and the
- * shelf. A granary between, or a cart, still feeds the shelf many times quicker.
+ * shelf. A granary between, or a cart, still feeds the shelf many times quicker. Not while evening
+ * streets are closed: a granary on one reads as no food near by, and is open again in the morning.
  */
 function walkForFood(
   state: WorldState,
@@ -373,6 +374,7 @@ function walkForFood(
   reach: Reach,
   from: number,
 ): { need: Need; src: Spot; dest: Spot; good: number } | null {
+  if (eveningClosed(state)) return null;
   const far = (round.far ??= farFood(round));
   for (;;) {
     let best: { need: Need; src: Spot; dest: Spot; good: number } | null = null;
@@ -393,9 +395,11 @@ function walkForFood(
       }
     }
     if (!best || pathBetween(state, best.src.door, best.dest.door)) return best;
-    // Food across a river with no bridge is nobody's this round.
-    const lost = best.src;
-    far.doors = far.doors.filter((s) => s !== lost);
+    // One of the two lies across a river with no bridge, and is left out of this round: the one the porter
+    // cannot walk to either.
+    const { src, dest } = best;
+    if (pathBetween(state, reach.door, src.door)) far.shelves = far.shelves.filter((n) => n.dest !== dest);
+    else far.doors = far.doors.filter((s) => s !== src);
   }
 }
 
@@ -457,8 +461,12 @@ function assign(state: WorldState, round: Round, r: Resident, reach: Reach, trie
   // a storehouse in spring has none idle, and coal lay nine days in store with the engine cold.
   const boilers = bestCls > JobClass.boilerCoal ? needs.filter((n) => n.boiler) : [];
   const coal = boilers.length > 0 ? findRelay(state, spots, boilers, reach, reaches, from) : null;
-  // Then a shelf nobody can fill from near by, ahead of inputs and sites as a shelf always is.
-  const bread = !coal && bestCls > JobClass.stallFood ? walkForFood(state, round, reach, from) : null;
+  // Then a shelf nobody can fill from near by, ahead of inputs and sites as a shelf always is; but one
+  // porter of each storehouse keeps to the work beside it, and walks only when there is none. The site
+  // left waiting could be the very granary that would end the walk.
+  const stays = !!bestNeed && reach.b.rt!.workers[0] === r.id;
+  const bread =
+    !coal && !stays && bestCls > JobClass.stallFood ? walkForFood(state, round, reach, from) : null;
   const relay = coal ?? bread ?? (bestNeed ? null : findRelay(state, spots, needs, reach, reaches, from));
   if (relay) {
     bestCls = coal ? JobClass.boilerCoal : bread ? JobClass.stallFood : JobClass.clearing;
