@@ -150,25 +150,47 @@ describe('a food outing at the till', () => {
 });
 
 describe('the household pass at 18:00', () => {
-  // Stand-in: R1A/R1B rewrites this. Baskets want families: Fuel a household a day in winter.
   it('buys the Craftsfolk basket, uses it up and records what everyone wanted', () => {
     const f = villageFixture();
     const s = f.state;
     s.tick = tickAt(0, 3, 2, 18);
-    const before = moneySnapshot(s);
     const h = household(s, f.craftsfolk[0]!);
     const basket = content.basketByTier.get('craftsfolk')!;
-    const fw = basketGroups(basket).findIndex((g) => g.id === 'fuel');
-    const savings = h.savings;
+    const wares = basketGroups(basket).findIndex((g) => g.id === 'wares');
+    // Wares: 0.2 a day, so a household owing 0.8 buys one tonight, and the stall has candles.
+    ensureBasket(h);
+    h.owed![wares] = 80;
+    h.basket![wares] = 60;
+    findById(s.buildings, f.b.stalls[0])!.rt!.store[good('candles')] = 5;
+    h.savings = 50 * PENNIES_PER_COIN;
+    const before = moneySnapshot(s);
     shopBaskets(s, createTickCtx(s));
-    // Fuel: one firewood a day per household in winter, and the fixture has plenty.
-    expect(h.basket![fw]).toBe(100);
-    expect(s.economy.today.consumed[good('firewood')]).toBeGreaterThan(0);
-    expect(h.savings).toBeLessThan(savings);
+    expect(h.owed![wares]).toBe(0);
+    expect(h.basket![wares]).toBe(80);
+    expect(['cloth', 'furniture', 'candles'].some((g) => s.economy.today.consumed[good(g)]! > 0)).toBe(true);
+    expect(h.savings).toBeLessThan(50 * PENNIES_PER_COIN);
     // Demand: what households want, even for goods nobody stocks (cider, a Treat).
     expect(s.market.demandToday[good('cider')]).toBeGreaterThan(0);
     expect(s.market.demandToday[good('bread')]).toBeGreaterThan(0);
     expectMoneyInvariant(before, s);
+  });
+
+  it("leaves the winter's firewood to the warmth pass: none bought, none asked for, nothing owed", () => {
+    const f = villageFixture();
+    const s = f.state;
+    s.tick = tickAt(0, 3, 2, 18);
+    const h = household(s, f.craftsfolk[0]!);
+    const fuel = basketGroups(content.basketByTier.get('craftsfolk')!).findIndex((g) => g.id === 'fuel');
+    ensureBasket(h);
+    h.basket![fuel] = 40;
+    findById(s.buildings, f.b.stalls[0])!.rt!.store[good('firewood')] = 50;
+    shopBaskets(s, createTickCtx(s));
+    expect(findById(s.buildings, f.b.stalls[0])!.rt!.store[good('firewood')]).toBe(50);
+    expect(s.economy.today.consumed[good('firewood')]).toBe(0);
+    expect(s.market.demandToday[good('firewood')]).toBe(0);
+    expect(h.owed![fuel]).toBe(0);
+    // How this morning's fire went is the warmth pass's to say.
+    expect(h.basket![fuel]).toBe(40);
   });
 
   // Stand-in: R1A/R1B rewrites this. Wares are a family: any of cloth, furniture or candles.

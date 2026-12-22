@@ -8,10 +8,14 @@
 // asks for flavors on offer (householdVariety against `want.variety`).
 // Households buy the good with the best price for how much they like it: Thrifty households care
 // half as much which loaf it is, comfortable ones (savings in hand) a little more. The food group
-// is bought on the residents' shopping outings through `shopFood`; every other group at the
-// 18:00 household pass, used up at supper; Treats are bought on the evening round
-// (market/round.ts) and settled at 21:30, so the 18:00 pass only records their demand. What a household could not get lowers that group's
-// satisfaction (`household.basket`), and the `goods` need follows the basket's average.
+// is bought on the residents' shopping outings through `shopFood`; Fuel by the warmth pass at 07:30,
+// which burns it, asks the market for it and remembers how it went (`rememberFuel`), so the 18:00
+// pass leaves it alone: buying the day's firewood here as well had every Village home burn two a
+// winter day where the season card, the reserve and the woodpile's mark all reckon one. Treats are
+// bought on the evening round (market/round.ts) and settled at 21:30, so the 18:00 pass only
+// records their demand; every other group is bought at the 18:00 household pass and used up at
+// supper. What a household could not get lowers that group's satisfaction (`household.basket`),
+// and the `goods` need follows the basket's average.
 // Demand for the price rule is what households want, not what they managed to buy: each day the
 // household pass records every group's daily quantity, shared across its goods by preference
 // weight, so an empty shelf still shows up as wanted (and its price climbs).
@@ -39,6 +43,8 @@ import { accrueTreats, doorstepErrand, tradePass } from './trade';
 export const GOODS_NEED = 5;
 /** The food group's id: bought on outings, eaten at breakfast. */
 export const FOOD_GROUP = 'food';
+/** The fuel group's id: bought and burned by the warmth pass at 07:30. */
+export const FUEL_GROUP = 'fuel';
 /** Savings per member, pennies, above which a household is comfortable and buys what it likes. */
 export const COMFORTABLE_SAVINGS = 6 * PENNIES_PER_COIN;
 /** Days of food in town stores below which comfortable households skip the supper treat. */
@@ -173,6 +179,13 @@ export function ensureBasket(h: Household): NeedsBasket | undefined {
 export function satisfy(h: Household, group: number, to: number): void {
   const s = h.basket![group] ?? 100;
   h.basket![group] = Math.round((s + to) / 2);
+}
+
+/** A winter day's firewood, as the warmth pass burned it: `share` percent of what the day asked. */
+export function rememberFuel(h: Household, share: number): void {
+  const basket = ensureBasket(h);
+  const gi = basket ? basketGroups(basket).findIndex((g) => g.id === FUEL_GROUP) : -1;
+  if (gi >= 0) satisfy(h, gi, share);
 }
 
 /**
@@ -450,10 +463,11 @@ function supperTreat(state: WorldState, h: Household, basket: NeedsBasket): void
 }
 
 /**
- * The household pass at 18:00: every group records what it asks for the day as demand; every
- * group but food (bought on outings) accrues it (fractions carry over) and buys the whole units it
- * owes; unmet units are let go, and the group's satisfaction moves halfway to the share it got.
- * The `goods` need of each member follows.
+ * The household pass at 18:00: every group but fuel (the warmth pass's, all of it) records what it
+ * asks for the day as demand; every one of those but food (bought on outings) and Treats (the
+ * evening round's) accrues it (fractions carry over) and buys the whole units it owes; unmet units
+ * are let go, and the group's satisfaction moves halfway to the share it got. The `goods` need of
+ * each member follows.
  */
 export function shopBaskets(state: WorldState, ctx: TickCtx): void {
   const season = calendar(state.tick).season;
@@ -473,6 +487,8 @@ export function shopBaskets(state: WorldState, ctx: TickCtx): void {
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i]!;
       if (g.season !== undefined && g.season !== season) continue;
+      // The day's firewood was bought, burned and asked for at 07:30.
+      if (g.id === FUEL_GROUP) continue;
       want(g, perDayHundredths(g, h), tally, inTown);
       // Food is bought on outings; Treats on the evening round and settled at 21:30.
       if (g.id === FOOD_GROUP || g.id === TREATS_GROUP) continue;

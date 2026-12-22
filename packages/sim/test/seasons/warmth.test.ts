@@ -10,6 +10,7 @@ import { isCold, warmthReport } from '../../src/systems/seasons/api';
 import { closeWinter } from '../../src/systems/seasons';
 import { defOf, isStorage } from '../../src/systems/logistics/stores';
 import { marketOpen } from '../../src/systems/market/api';
+import { basketGroups, shopBaskets } from '../../src/systems/market/baskets';
 import {
   AUTUMN_STOCK,
   BATH_SOFTENS,
@@ -139,6 +140,47 @@ describe('warmth', () => {
     expect(s.economy.treasury).toBeGreaterThan(treasury);
     expect(s.market.demandToday[FIREWOOD]).toBeGreaterThanOrEqual(s.households.length);
     expectMoneyInvariant(before, s);
+  });
+
+  it("is a home's whole fire for the day: one firewood burned, paid for and asked for once", () => {
+    const f = winterFixture();
+    const s = f.state;
+    expect(marketOpen(s)).toBe(true);
+    emptyFirewood(s);
+    stockOutlets(s, 200);
+    for (const h of s.households) h.savings = 50_00;
+    const homes = s.households.length;
+    const inTown = () =>
+      s.buildings.reduce((n, b) => n + (b.rt?.store[FIREWOOD] ?? 0) + (b.rt?.output[FIREWOOD] ?? 0), 0) +
+      s.households.reduce((n, h) => n + (h.pantry[FIREWOOD] ?? 0), 0);
+    const before = inTown();
+    // Half the homes burn what they put by, half buy theirs: the price hears both.
+    const putBy = Math.floor(homes / 2);
+    for (const h of s.households.slice(0, putBy)) h.pantry[FIREWOOD] = 1;
+    s.tick = tickAt(0, 3, 3, 7);
+    burnDay(s, createTickCtx(s));
+    s.tick = tickAt(0, 3, 3, 18);
+    shopBaskets(s, createTickCtx(s));
+    expect(before + putBy - inTown()).toBe(homes * WARMTH_PER_HOUSEHOLD);
+    expect(s.economy.today.consumed[FIREWOOD]).toBe(homes * WARMTH_PER_HOUSEHOLD);
+    expect(s.market.demandToday[FIREWOOD]).toBe(homes * WARMTH_PER_HOUSEHOLD);
+    expect(s.market.boughtToday?.[FIREWOOD]).toBe((homes - putBy) * WARMTH_PER_HOUSEHOLD);
+  });
+
+  it("is the basket's Fuel: a warm morning raises what the household remembers, a cold one lowers it", () => {
+    const f = winterFixture();
+    const s = f.state;
+    emptyFirewood(s);
+    const [warm, cold] = s.households as [Household, Household];
+    const fuel = (h: Household) =>
+      basketGroups(content.basketByTier.get(h.tier)!).findIndex((g) => g.id === 'fuel');
+    const groups = (h: Household) => basketGroups(content.basketByTier.get(h.tier)!).length;
+    warm.basket = new Array<number>(groups(warm)).fill(60);
+    cold.basket = new Array<number>(groups(cold)).fill(60);
+    warm.pantry[FIREWOOD] = 1;
+    burnDay(s, createTickCtx(s));
+    expect(warm.basket[fuel(warm)]).toBe(80);
+    expect(cold.basket[fuel(cold)]).toBe(30);
   });
 
   it('buys from the woodpile at the till price in a Village winter when the shelves are bare (C5X)', () => {
