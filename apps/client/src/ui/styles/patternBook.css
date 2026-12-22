@@ -1,73 +1,72 @@
-/* The Pattern Book */
+/* The Pattern Book, and the Town Book after it: an open book, its boards in cloth, two warm pages
+   meeting at the fold and the sheets under them showing at either edge. */
 
 .pattern-book {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   animation: card-in 260ms ease-out;
 }
 
 .book-spread {
   display: grid;
-  grid-template-columns: 1fr 18px 1fr;
-  padding: 10px;
-  border-radius: 14px;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  padding: 11px 15px 13px;
+  border-radius: 9px;
   background:
-    radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--stone-100) 8%, transparent), transparent 40%),
-    linear-gradient(160deg, var(--leather), var(--leather-deep));
-  border: 2px solid var(--clay-17);
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--paint-white) 9%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink-line) 13%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    var(--cloth);
+  border: 2px solid var(--ink-line);
   box-shadow:
-    0 2px 0 color-mix(in srgb, var(--stone-100) 12%, transparent) inset,
-    0 12px 30px color-mix(in srgb, var(--clay-13) 35%, transparent),
-    0 3px 0 color-mix(in srgb, var(--clay-13) 30%, transparent);
+    inset 0 0 0 3px var(--cloth),
+    inset 0 0 0 4.2px var(--cloth-tooling),
+    0 5px 0 color-mix(in srgb, var(--ink-line) 38%, transparent);
   max-height: calc(100vh - 250px);
 }
 
 .book-page {
   position: relative;
   min-height: 380px;
-  max-height: calc(100vh - 274px);
+  max-height: calc(100vh - 276px);
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 20px 22px 26px;
+  scrollbar-color: color-mix(in srgb, var(--ink-line) 40%, transparent) transparent;
+  padding: 22px 26px 28px;
   color: var(--ink);
-  background:
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 25px,
-      color-mix(in srgb, var(--river) 10%, transparent) 25px 26px
-    ),
-    linear-gradient(90deg, var(--straw-96), var(--tan-97));
+  background: var(--paper);
+  border: 1.6px solid var(--ink-line);
 }
 
+/* The fold: the page's own shade falling in to the middle. */
 .book-page.left {
-  border-radius: 6px 2px 2px 6px;
-  box-shadow: inset -14px 0 18px -14px color-mix(in srgb, var(--clay-13) 45%, transparent);
+  border-right-width: 0.8px;
+  border-radius: 4px 0 0 4px;
+  box-shadow:
+    inset -13px 0 0 -9px var(--paper-deep),
+    -3px 2px 0 -0.5px var(--paper-deep),
+    -3px 2px 0 1px var(--ink-line);
 }
 
 .book-page.right {
-  border-radius: 2px 6px 6px 2px;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      transparent 0 25px,
-      color-mix(in srgb, var(--river) 10%, transparent) 25px 26px
-    ),
-    linear-gradient(270deg, var(--straw-96), var(--tan-97));
-  box-shadow: inset 14px 0 18px -14px color-mix(in srgb, var(--clay-13) 45%, transparent);
+  border-left-width: 0.8px;
+  border-radius: 0 4px 4px 0;
+  box-shadow:
+    inset 13px 0 0 -9px var(--paper-deep),
+    3px 2px 0 -0.5px var(--paper-deep),
+    3px 2px 0 1px var(--ink-line);
 }
 
 .book-spine {
-  background: linear-gradient(
-    90deg,
-    var(--tan-88),
-    var(--tan-77) 45%,
-    var(--tan-69) 50%,
-    var(--tan-77) 55%,
-    var(--tan-88)
-  );
-  box-shadow:
-    inset 0 0 6px color-mix(in srgb, var(--clay-13) 35%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--clay-13) 20%, transparent);
+  display: none;
 }
 
 .book-head {
@@ -77,8 +76,8 @@
 
 .book-head h2 {
   font-size: var(--text-2xl);
-  letter-spacing: 0.02em;
   line-height: 1;
+  color: var(--cloth);
 }
 
 .book-kicker {
@@ -98,10 +97,8 @@
 
 .book-count {
   text-align: center;
-  margin: 6px 0 12px;
-  font-size: var(--text-sm);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin: 6px 0 14px;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
@@ -128,13 +125,12 @@ ol.book-contents button {
 }
 
 ol.book-contents button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ochre) 12%, transparent);
-  transform: none;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--paint-gold) 26%, transparent);
 }
 
 ol.book-contents button:disabled {
-  opacity: 0.45;
+  background: transparent;
+  opacity: 0.6;
 }
 
 ol.book-contents .leader {
@@ -148,7 +144,7 @@ ol.book-contents .leader::after {
   content: '';
   flex: 1;
   margin: 0 4px;
-  border-bottom: 1.5px dotted color-mix(in srgb, var(--ink-line) 45%, transparent);
+  border-bottom: 1.8px dotted color-mix(in srgb, var(--ink-line) 45%, transparent);
   transform: translateY(-3px);
 }
 
@@ -162,7 +158,7 @@ ol.book-contents li.hinted .entry {
 }
 
 ol.book-contents li.here button {
-  background: color-mix(in srgb, var(--ochre) 18%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 34%, transparent);
 }
 
 .folio {
@@ -178,7 +174,7 @@ ol.book-contents li.here button {
 
 .book-entry .unknown-title {
   letter-spacing: 0.3em;
-  color: color-mix(in srgb, var(--ink-line) 40%, transparent);
+  color: color-mix(in srgb, var(--ink-line) 50%, transparent);
 }
 
 .book-entry .flavor,
@@ -197,7 +193,7 @@ ol.book-contents li.here button {
   margin: 4px 5px 0 0;
   font-style: normal;
   font-weight: 700;
-  color: var(--leather);
+  color: var(--cloth);
 }
 
 .vignette {
@@ -208,10 +204,9 @@ ol.book-contents li.here button {
   margin: 6px auto 2px;
   fill: none;
   stroke: var(--ink-line);
-  stroke-width: 1.6;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.85;
 }
 
 dl.book-facts {
@@ -228,11 +223,7 @@ dl.book-facts > div {
 }
 
 dl.book-facts dt {
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--ink-soft);
-  padding-top: 2px;
 }
 
 dl.book-facts dd {
@@ -241,12 +232,12 @@ dl.book-facts dd {
 
 .together {
   margin-left: 4px;
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--umber-98);
-  background: var(--rose);
+  padding: 0 7px 1px;
+  border: 1.3px solid var(--ink-line);
+  border-radius: 4px;
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  background: var(--paint-rose);
 }
 
 .folio-mark {
@@ -269,7 +260,7 @@ dl.book-facts dd {
   width: 70%;
   margin: 8px auto 0;
   fill: none;
-  stroke: var(--leather);
+  stroke: var(--cloth);
   stroke-width: 1.6;
   stroke-linecap: round;
 }
@@ -310,7 +301,7 @@ ul.book-hints li::before {
   top: 0;
   font-weight: 700;
   font-style: normal;
-  color: var(--leather);
+  color: var(--cloth);
 }
 
 ul.book-hints button.link {
@@ -320,7 +311,7 @@ ul.book-hints button.link {
 
 .book-nav {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   justify-content: center;
 }
 

@@ -1,5 +1,4 @@
-/* The Village projects book and its finish card. Paper and ink through the tokens, so the lamp
-   darkens them with the rest. */
+/* The Village projects book and its finish card: a card a project, its stages ticked down the side. */
 
 .projects .proj-lede {
   margin: 0 0 6px;
@@ -15,24 +14,24 @@
 }
 
 .proj-card {
-  padding: 8px 10px 9px;
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius);
+  padding: 10px 12px 12px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
   background: var(--paper-light);
 }
 
 .proj-card.rank,
 .proj-card.waiting {
-  opacity: 0.78;
-  border-style: dashed;
+  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 45%, transparent);
+  background: transparent;
 }
 
 .proj-card.underway {
-  border-color: var(--sage-deep);
+  background: color-mix(in srgb, var(--paint-sky) 24%, var(--paper-light));
 }
 
 .proj-card.done {
-  border-color: var(--ochre-deep);
+  background: color-mix(in srgb, var(--paint-leaf) 22%, var(--paper-light));
 }
 
 .proj-head {
@@ -44,22 +43,27 @@
 
 .proj-head h4 {
   margin: 0;
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  line-height: 1.15;
 }
 
 .proj-badge {
+  flex: none;
+  padding: 0 7px 1px;
+  border: 1.3px solid var(--ink-line);
+  border-radius: 4px;
+  font-family: var(--font-sign);
   font-size: var(--text-sm);
-  font-variant: small-caps;
-  letter-spacing: 0.05em;
-  color: var(--ink-soft);
+  background: var(--paper-deep);
 }
 
 .proj-badge.underway {
-  color: var(--sage-deep);
+  background: var(--paint-sky);
 }
 
 .proj-badge.done {
-  color: var(--ochre-deep);
+  background: var(--paint-leaf);
 }
 
 .proj-blurb {
@@ -75,11 +79,10 @@
   font-size: var(--text-md);
 }
 
-.proj-gives svg {
+.proj-gives .glyph {
   flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
+  width: 20px;
+  height: 20px;
 }
 
 .proj-note {
@@ -103,30 +106,28 @@
 }
 
 .proj-stage.later {
-  opacity: 0.8;
+  color: var(--ink-soft);
 }
 
 .proj-mark {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   margin-top: 2px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--ink-line);
   border-radius: 50%;
+  background: var(--paper-light);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .proj-stage.done .proj-mark {
-  background: var(--sage);
-  border-color: var(--sage-deep);
-  color: var(--paper-light);
+  background: var(--paint-leaf);
 }
 
 .proj-stage.now .proj-mark {
-  border-color: var(--ochre-deep);
-  background: var(--paper-deep);
+  background: var(--paint-gold);
 }
 
 .proj-mark svg {
@@ -151,9 +152,9 @@
 .proj-hearth {
   margin-top: 6px;
   padding: 6px 9px;
-  border-radius: 10px;
-  border: 1.5px solid color-mix(in srgb, var(--sage) 60%, transparent);
-  background: color-mix(in srgb, var(--sage) 12%, var(--paper-light));
+  border-radius: var(--radius-block);
+  border: 1.4px solid var(--ink-line);
+  background: color-mix(in srgb, var(--paint-coral) 22%, var(--paper-light));
 }
 
 .proj-hearth h5 {
@@ -161,6 +162,7 @@
   display: flex;
   gap: 6px;
   align-items: center;
+  font-family: var(--font-sign);
   font-size: var(--text-base);
 }
 
@@ -176,7 +178,6 @@
 
 .project-card h2 {
   margin: 2px 0 6px;
-  font-family: var(--font-print);
 }
 
 .project-card .proj-hands {

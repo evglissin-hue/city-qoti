@@ -42,7 +42,7 @@
   gap: 6px;
   margin: 18px 8px 0;
   padding: 26px 10px;
-  border: 1.5px dashed var(--line);
+  border: var(--rule);
   border-radius: var(--radius-block);
   color: var(--ink-soft);
   font-family: var(--font-print);

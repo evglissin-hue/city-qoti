@@ -8,19 +8,18 @@
 
 .ledger-table th,
 .ledger-table td {
-  padding: 3px 4px;
+  padding: 4px 4px 5px;
   text-align: left;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 16%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 18%, transparent);
   vertical-align: middle;
 }
 
 .ledger-table thead th {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: 400;
   color: var(--ink-soft);
-  border-bottom: 1.5px solid var(--line);
+  vertical-align: bottom;
+  border-bottom: 1.8px solid var(--ink-line);
 }
 
 .ledger-table tbody th {
@@ -77,16 +76,15 @@
 }
 
 .ledger-table tr.clickable:hover {
-  background: color-mix(in srgb, var(--ochre) 10%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 24%, transparent);
 }
 
 .ledger-table tr.group th {
-  padding-top: 8px;
-  font-size: var(--text-xs);
+  padding-top: 13px;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  border-bottom: 1.8px solid var(--ink-line);
 }
 
 .ledger-table tr.total th,
@@ -111,10 +109,10 @@
 }
 
 .seats-dots i {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1.2px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
 }
 
 .seats-dots i.filled {
@@ -123,23 +121,22 @@
 
 .treasury-card {
   display: grid;
-  gap: 2px;
-  margin-bottom: 8px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--ochre) 10%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--ochre) 45%, transparent);
+  gap: 1px;
+  margin-bottom: 11px;
+  padding: 9px 14px 11px;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--paint-gold) 46%, var(--paper-light));
+  border: 1.6px solid var(--ink-line);
 }
 
 .treasury-card strong {
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-size: var(--text-2xl);
   line-height: 1.1;
 }
 
 .treasury-card.lean {
-  background: color-mix(in srgb, var(--gold-63) 16%, transparent);
-  border-color: var(--warn);
+  background: color-mix(in srgb, var(--paint-coral) 46%, var(--paper-light));
 }
 
 .lean-note {
@@ -171,6 +168,6 @@ ul.status-list button {
   display: grid;
   text-align: left;
   gap: 1px;
-  padding: 5px 9px;
-  border-left: 4px solid var(--warn);
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--paint-gold) 30%, var(--paper-light));
 }

@@ -1,39 +1,43 @@
-/* While you were away */
+/* While you were away, and every letter on the desk: a sheet of writing paper, faintly ruled, with a
+   band of the sender's stripes along its head and a stamp in its corner. */
 
 .letter-backdrop {
   z-index: 30;
-  background: color-mix(in srgb, var(--tan-18) 30%, transparent);
+  background: color-mix(in srgb, var(--ink-line) 40%, transparent);
 }
 
 .away-letter {
   position: relative;
-  width: min(500px, 92vw);
+  width: min(510px, 92vw);
   max-height: calc(100vh - 80px);
   overflow-y: auto;
-  padding: 30px 34px 24px;
+  scrollbar-width: thin;
+  padding: 38px 36px 24px;
   color: var(--ink);
   background:
     repeating-linear-gradient(
+        115deg,
+        var(--paint-coral) 0 13px,
+        var(--paint-white) 13px 23px,
+        var(--paint-river) 23px 36px,
+        var(--paint-white) 36px 46px
+      )
+      0 0 / 100% 11px no-repeat,
+    linear-gradient(var(--ink-line), var(--ink-line)) 0 11px / 100% 1.8px no-repeat,
+    repeating-linear-gradient(
       180deg,
       transparent 0 27px,
-      color-mix(in srgb, var(--river) 12%, transparent) 27px 28px
+      color-mix(in srgb, var(--paint-sky) 40%, transparent) 27px 28.2px
     ),
-    radial-gradient(
-      circle at 80% 10%,
-      color-mix(in srgb, var(--stone-100) 60%, transparent),
-      transparent 50%
-    ),
-    linear-gradient(170deg, var(--umber-98), var(--tan-88));
+    var(--paper);
+  border: 2px solid var(--ink-line);
   border-radius: 4px;
-  box-shadow:
-    0 1px 0 color-mix(in srgb, var(--stone-100) 80%, transparent) inset,
-    0 18px 40px color-mix(in srgb, var(--clay-13) 35%, transparent),
-    0 2px 0 color-mix(in srgb, var(--ink-line) 20%, transparent);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--ink-line) 45%, transparent);
   transform: rotate(-0.6deg);
   animation: letter-in 360ms ease-out;
   font-family: var(--font-print);
-  font-size: var(--text-base);
-  line-height: 1.45;
+  font-size: var(--text-lg);
+  line-height: 1.42;
 }
 
 @keyframes letter-in {
@@ -49,15 +53,17 @@
 
 .letter-stamp {
   position: absolute;
-  top: 16px;
+  top: 26px;
   right: 18px;
   width: 46px;
   height: 46px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px dashed color-mix(in srgb, var(--red-43) 55%, transparent);
-  color: color-mix(in srgb, var(--red-43) 70%, transparent);
+  border: 2px solid var(--danger);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--danger);
+  color: var(--danger);
+  font-family: var(--font-sign);
   font-size: var(--text-xl);
   font-weight: 700;
   transform: rotate(12deg);
@@ -76,9 +82,9 @@ ul.letter-stats {
   gap: 2px;
   font-family: var(--font-note);
   font-size: var(--text-base);
-  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  background: var(--paper-light);
 }
 
 ul.letter-stats li {
@@ -117,5 +123,5 @@ ul.letter-notes {
 .signature {
   font-size: var(--text-xl);
   font-weight: 700;
-  color: var(--leather);
+  color: var(--cloth-sky);
 }

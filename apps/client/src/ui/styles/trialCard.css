@@ -7,15 +7,13 @@
   height: 74px;
 }
 .seal .seal-wax {
-  fill: var(--tan-71);
-  opacity: 0.4;
+  fill: var(--paint-stone);
 }
 .seal.pressed .seal-wax {
-  fill: var(--red-43);
-  opacity: 1;
+  fill: var(--paint-red);
 }
 .seal.pressed path:not(.seal-wax) {
-  stroke: var(--tan-92);
+  stroke: var(--paint-white);
 }
 .trial-blurb {
   font-family: var(--font-print);
@@ -33,4 +31,5 @@
 }
 .trial-word {
   font-family: var(--font-print);
+  font-size: var(--text-base);
 }

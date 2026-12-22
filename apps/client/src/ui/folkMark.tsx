@@ -27,7 +27,10 @@ export function MoodFace({ band }: { band: MoodBand }) {
     <span class={`mood-face band-${band}`} aria-hidden="true">
       <svg viewBox="0 0 24 24" class="pictogram">
         <circle class="inked" cx="12" cy="12" r="10.2" />
-        <path class="flat of-ink" d="M8.6 7.9a1.35 1.5 0 1 0 0 3 1.35 1.5 0 0 0 0-3zM15.4 7.9a1.35 1.5 0 1 0 0 3 1.35 1.5 0 0 0 0-3z" />
+        <path
+          class="flat of-ink"
+          d="M8.6 7.9a1.35 1.5 0 1 0 0 3 1.35 1.5 0 0 0 0-3zM15.4 7.9a1.35 1.5 0 1 0 0 3 1.35 1.5 0 0 0 0-3z"
+        />
         <path class={band === 4 ? 'inked of-white' : 'line'} d={MOUTH[band]} />
       </svg>
     </span>

@@ -1,64 +1,56 @@
-/* The Charter board */
+/* The Charter board: a county document on cream stock, ruled round in ink, its seal at the foot. */
 
 .charter-doc {
   position: relative;
-  margin: 2px 0 10px;
-  padding: 10px 12px 12px;
-  border-radius: 4px;
-  background:
-    radial-gradient(
-      circle at 15% 10%,
-      color-mix(in srgb, var(--stone-100) 55%, transparent),
-      transparent 45%
-    ),
-    linear-gradient(175deg, var(--straw-96), var(--tan-91));
-  border: 1.5px solid color-mix(in srgb, var(--ink-line) 35%, transparent);
-  outline: 1.5px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
-  outline-offset: -6px;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
+  margin: 2px 0 20px;
+  padding: 16px 16px 20px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--paint-cream) 70%, var(--paper-light));
+  border: 1.6px solid var(--ink-line);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--paint-cream) 70%, var(--paper-light)),
+    inset 0 0 0 5.2px color-mix(in srgb, var(--ink-line) 60%, transparent),
+    0 2px 0 color-mix(in srgb, var(--ink-line) 30%, transparent);
 }
 
 .charter-title {
   margin: 0 0 2px;
   text-align: center;
-  font-family: var(--font-print);
-  font-size: var(--text-lg);
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
   font-weight: 700;
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
 }
 
 .charter-lede {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   text-align: center;
+  font-family: var(--font-print);
   font-style: italic;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .wax-seal {
   position: absolute;
-  right: 12px;
-  bottom: -14px;
+  right: 18px;
+  bottom: -15px;
   display: grid;
   place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  border: 1.6px solid var(--ink-line);
   border-radius: 46% 54% 50% 50%;
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-weight: 700;
   font-size: var(--text-lg);
-  color: color-mix(in srgb, var(--tan-96) 85%, transparent);
-  background: radial-gradient(circle at 38% 34%, var(--tan-78), var(--tan-58) 70%);
-  box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--stone-100) 15%, transparent),
-    0 2px 3px color-mix(in srgb, var(--tan-18) 35%, transparent);
+  color: var(--ink);
+  background: var(--paint-stone);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--paint-white) 34%, transparent);
   transform: rotate(-8deg);
-  opacity: 0.75;
 }
 
 .wax-seal.ready {
-  background: radial-gradient(circle at 38% 34%, var(--red-55), var(--red-41) 72%);
-  opacity: 1;
+  color: var(--paint-white);
+  background: var(--hearth);
 }
 
 ol.charter-goals {
@@ -92,8 +84,8 @@ li.goal p {
 
 li.goal.done .goal-text {
   text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--sage-deep) 60%, transparent);
-  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--paint-leaf);
+  text-decoration-thickness: 2px;
 }
 
 .goal-check {
@@ -102,16 +94,19 @@ li.goal.done .goal-text {
   width: 1.35rem;
   height: 1.35rem;
   margin-top: 1px;
-  border: 1.8px solid var(--ink-line);
+  border: 1.7px solid var(--ink-line);
   border-radius: 5px;
-  background: var(--umber-98);
+  background: var(--paper-light);
   color: var(--sage-deep);
 }
 
 .goal-check .glyph {
-  width: 1.3rem;
-  height: 1.3rem;
-  stroke-width: 2.4;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+li.goal.done .goal-check {
+  background: color-mix(in srgb, var(--paint-leaf) 50%, var(--paper-light));
 }
 
 .goal-body {
@@ -123,7 +118,7 @@ li.goal.done .goal-text {
 }
 
 .lane-tag.shared {
-  background: var(--together);
+  background: var(--cloth-plum);
 }
 
 .charter-count {
@@ -145,10 +140,10 @@ li.goal.done .goal-text {
 }
 
 .unlock-chip {
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: var(--text-sm);
-  border: 1.2px solid var(--line);
+  padding: 1px 8px 2px;
+  border: 1.3px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  font-size: var(--text-md);
   background: var(--paper-light);
 }
 
@@ -160,12 +155,6 @@ button.claim {
   gap: 6px;
   padding: 8px 12px;
   font-weight: 700;
-}
-
-button.claim:disabled {
-  background: var(--paper-deep);
-  color: var(--ink-soft);
-  text-shadow: none;
 }
 
 button.claim.ready {
@@ -190,7 +179,7 @@ ul.rank-history li {
 .charter-foot {
   margin: 10px 0 0;
   padding-top: 7px;
-  border-top: 1.5px dashed var(--line);
+  border-top: var(--rule);
   text-align: right;
 }
 

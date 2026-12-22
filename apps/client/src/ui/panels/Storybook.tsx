@@ -162,7 +162,7 @@ export function StorybookPanel({ session }: { session: Session }) {
       class="book-panel storybook-panel"
       kicker="The storybook of the valley"
       title={chapter ? chapter.name : 'The storybook'}
-      icon="chronicle"
+      icon="storybook"
       onClose={close}
     >
       {chapter ? (

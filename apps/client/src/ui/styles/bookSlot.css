@@ -2,9 +2,9 @@
 
 .book-slot {
   position: absolute;
-  top: calc(10px + 58px * var(--ui-scale));
+  top: calc(12px + 58px * var(--ui-scale));
   left: 10px;
-  width: calc(372px * var(--ui-scale));
+  width: calc(376px * var(--ui-scale));
   max-height: calc(100% - 92px - 96px * var(--ui-scale));
   display: grid;
   pointer-events: auto;
@@ -13,59 +13,81 @@
 .book-slot.wide {
   left: 50%;
   transform: translateX(-50%);
-  width: min(calc(780px * var(--ui-scale)), calc(100% - 20px));
+  width: min(calc(800px * var(--ui-scale)), calc(100% - 20px));
+}
+
+/* The cloth goes round the spine and down the left of the page. */
+.book-slot > .hamlet-panel {
+  --cloth: inherit;
+  padding-left: 23px;
+  background:
+    linear-gradient(90deg, var(--cloth) 0 7px, var(--ink-line) 7px 8.6px, transparent 8.6px),
+    var(--page, var(--paper));
+}
+
+.book-slot > .hamlet-panel > .panel-head {
+  margin-left: -23px;
 }
 
 .book-panel {
   max-height: calc(100vh - 92px - 96px * var(--ui-scale));
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink-line) 40%, transparent) transparent;
 }
 
-/* Books that share a door: a row of tabs over the open one, the open tab joined to its page. */
+/* Books that share a door: index tabs over the open one, each in its own book's cloth, the open
+   tab joined to its cover. */
 
 .book-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 12px;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 10px;
   margin-bottom: -2px;
   position: relative;
   z-index: 1;
 }
 
-.book-tab {
+.book-tab,
+.book-tab:hover:not(:disabled) {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  padding: 4px 11px 5px;
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  background: var(--paper-deep);
-  border: 1.5px solid var(--line);
-  border-bottom: none;
-  border-radius: 9px 9px 0 0;
+  padding: 4px 11px 4px;
+  font-size: var(--text-md);
+  color: var(--cover-letter, var(--cloth-letter));
+  background: var(--cloth);
+  border: 2px solid var(--ink-line);
+  border-radius: 8px 8px 0 0;
+  box-shadow: inset 0 1.5px 0 color-mix(in srgb, var(--paint-white) 26%, transparent);
+  transform: none;
   cursor: pointer;
 }
 
-.book-tab:hover {
-  color: var(--ink);
+.book-tab:hover:not(:disabled):not([aria-current='true']) {
+  background: color-mix(in srgb, var(--paint-white) 14%, var(--cloth));
 }
 
 .book-tab[aria-current='true'] {
-  color: var(--ink);
-  background: var(--paper-light);
-  border: 2px solid var(--ink-line);
-  border-bottom: none;
-  padding-bottom: 7px;
+  border-bottom: 0;
+  padding: 6px 12px 7px;
+  font-weight: 700;
   cursor: default;
 }
 
 .book-tab .book-mark {
+  align-self: center;
+  min-width: 17px;
+  padding: 0 4px 1px;
+  border-radius: 9px;
+  background: var(--paint-gold);
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--ochre-deep);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--ink);
 }
 
 .book-slot:has(> .book-tabs) .book-panel {
@@ -73,5 +95,10 @@
 }
 
 .book-panel .intro {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+}
+
+/* The post waits beside the open book, never on it. */
+.game-ui:has(> .book-slot:not(.wide)) > .post-pile {
+  left: calc(26px + 376px * var(--ui-scale));
 }

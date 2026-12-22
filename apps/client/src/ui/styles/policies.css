@@ -5,13 +5,12 @@
 }
 
 .policy h4.flourish .glyph {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .policy-word {
-  margin: 0 0 4px;
-  font-style: italic;
+  margin: 0 0 6px;
   font-size: var(--text-md);
 }
 
@@ -34,9 +33,9 @@ ul.wage-tiers b {
   gap: 1px;
   margin: 6px 0;
   padding: 6px 10px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--ochre) 9%, transparent);
-  border: 1.5px solid color-mix(in srgb, var(--ochre) 40%, transparent);
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--paint-gold) 30%, var(--paper-light));
+  border: 1.5px solid var(--ink-line);
   font-size: var(--text-md);
 }
 
@@ -50,9 +49,9 @@ ul.wage-tiers b {
 
 li.loan {
   padding: 6px 9px;
-  border-radius: 10px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--umber-98) 70%, transparent);
+  border-radius: var(--radius-block);
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-light);
 }
 
 .loan-head {

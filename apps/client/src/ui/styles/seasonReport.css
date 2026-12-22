@@ -3,17 +3,17 @@
   width: min(760px, 94vw);
 }
 .report-cross {
-  margin: 6px 0 4px;
-  padding: 8px 16px 10px;
+  margin: 6px 0 14px;
+  padding: 10px 16px 13px;
   text-align: left;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--paper-light) 70%, transparent);
-  border: 1.5px dashed color-mix(in srgb, var(--ink-line) 45%, transparent);
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--cloth-plum) 9%, var(--paper-light));
+  border: 1.6px solid var(--ink-line);
 }
 .report-cross h3 {
-  margin: 0 0 4px;
-  font-family: var(--font-print);
-  color: var(--river);
+  margin: 0 0 5px;
+  font-size: var(--text-lg);
+  color: var(--cloth-plum);
 }
 .report-cross ul {
   list-style: none;

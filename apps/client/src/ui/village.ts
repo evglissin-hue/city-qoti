@@ -32,11 +32,11 @@ export function zoneOpen(rank: RankId | undefined, zoneId: string): boolean {
 
 /** Ink for each zone's palette token (content `ZoneDef.token`), for swatches, outlines and the minimap. */
 export const ZONE_INK: Record<string, string> = {
-  rose: '#d07f6c',
-  plum: '#8a5d78',
-  teal: '#3f7f7a',
-  ochre: '#c48a3f',
-  moss: '#6e7f4e',
+  rose: '#ee8a72',
+  plum: '#a376ae',
+  teal: '#4aa79c',
+  ochre: '#f0b440',
+  moss: '#93b159',
 };
 
 export function zoneInk(zoneId: string): string {

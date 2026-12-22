@@ -1,93 +1,145 @@
-// Small inked illustrations for the season pages: a vignette per season for the almanac
-// headers, weather glyphs for the top bar and forecast, line art per kind of creature for the Field
-// Guide, a compass arrow for a coming raid, wax seals and stars. Plain SVG in the ink of the panels.
+// Small paintings for the season pages: a scene per season for the almanac's headers, the weather for
+// the top bar and the forecast, a drawing per kind of creature for the Field Guide, a compass arrow for a
+// coming raid, wax seals and stars. Plain SVG in the interface's paints and ink.
 import type { RaidSide, WeatherKind } from '@qoti/sim';
 
 const INK = 'var(--ink-line)';
 
-/** A season's header vignette: blossom, sun and lanterns, sheaves, a snowy roof. */
+/** A cottage standing on (x, y): its roof in one of the paints, or under snow. */
+function Cottage({ x, y, scale = 1, roof }: { x: number; y: number; scale?: number; roof: string }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path class="inked of-bark" d="M7-33h6v11H7z" />
+      <path class="inked of-cream" d="M-16 0v-16h32V0z" />
+      <path class={`inked of-${roof}`} d="M-20-14.5-11-29h22l9 14.5z" />
+      <path class="inked of-wood" d="M-3.5 0v-9.5h7V0z" />
+      <path class="inked of-gold" d="M-12-11.5h5.4v5.4H-12zM6.6-11.5H12v5.4H6.6z" />
+    </g>
+  );
+}
+
+/** A round tree on (x, y), its crown in a paint. */
+function RoundTree({ x, y, r, crown }: { x: number; y: number; r: number; crown: string }) {
+  return (
+    <g>
+      <path class="inked of-bark" d={`M${x - 1.6} ${y}v${-r * 1.1}h3.2V${y}z`} />
+      <path
+        class={`inked of-${crown}`}
+        d={`M${x - r} ${y - r * 1.5}a${r * 0.62} ${r * 0.62} 0 0 1 ${r * 0.5}-${r * 0.86}a${r * 0.62} ${r * 0.62} 0 0 1 ${r}-0${r > 9 ? '.4' : ''}a${r * 0.62} ${r * 0.62} 0 0 1 ${r * 0.5} ${r * 0.9}a${r * 0.6} ${r * 0.6} 0 0 1-${r * 0.5} ${r * 0.9}h-${r}a${r * 0.6} ${r * 0.6} 0 0 1-${r * 0.5}-${r * 0.94}z`}
+      />
+    </g>
+  );
+}
+
+/** A sheaf of corn on (x, y). */
+function Sheaf({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path class="inked of-gold" d="M-7 0-3.6-9-8-19q8-5 16 0L3.6-9 7 0z" />
+      <path class="inked of-red" d="M-4.6-11h9.2v3.6h-9.2z" />
+    </g>
+  );
+}
+
+/** The season as a small painted scene, a strip of the valley: the head of its card and its fair's poster. */
 export function SeasonVignette({ season, class: cls }: { season: number; class?: string }) {
   return (
-    <svg class={`season-vignette s${season} ${cls ?? ''}`} viewBox="0 0 220 70" aria-hidden="true">
-      <path d="M0 58 Q55 48 110 56 T220 54 V70 H0Z" class="v-ground" />
+    <svg
+      class={`season-vignette pictogram s${season} ${cls ?? ''}`}
+      viewBox="0 0 330 96"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+    >
+      <path class="v-sky" d="M0 0h330v96H0z" />
+      {season < 3 && (
+        <circle
+          class={`inked ${season === 1 ? 'of-gold' : 'of-straw'}`}
+          cx={season === 2 ? 60 : 268}
+          cy={season === 2 ? 40 : 24}
+          r={season === 1 ? 15 : 12}
+        />
+      )}
+      <path class="v-far" d="M0 62Q46 40 96 58T190 52t86 2 54-6v48H0z" />
+      <path class="v-near" d="M0 78q60-16 128-6t118-2 84-2v28H0z" />
       {season === 0 && (
-        <g>
-          <path d="M40 58 V34" stroke={INK} stroke-width="2" />
-          {[
-            [40, 30],
-            [32, 36],
-            [48, 36],
-            [36, 26],
-            [45, 25],
-          ].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r="6" class="v-blossom" stroke={INK} stroke-width="1" />
-          ))}
-          <path d="M150 58 V40 M150 44 l-8 -6 M150 48 l9 -7" stroke={INK} stroke-width="1.6" fill="none" />
-          <path d="M96 22 q5 -6 10 0 q5 -6 10 0" stroke={INK} stroke-width="1.4" fill="none" />
-          <path d="M178 30 q4 -5 8 0 q4 -5 8 0" stroke={INK} stroke-width="1.2" fill="none" />
-        </g>
+        <>
+          <path class="inked of-white" d="M92 26a8 8 0 0 1 1-15.8 11 11 0 0 1 20.6-2A9 9 0 0 1 116 26z" />
+          <Cottage x={166} y={76} roof="red" />
+          <RoundTree x={118} y={80} r={13} crown="rose" />
+          <RoundTree x={214} y={77} r={15} crown="rose" />
+          <RoundTree x={240} y={82} r={10} crown="leaf" />
+          <RoundTree x={58} y={84} r={11} crown="rose" />
+          <path class="line" d="M30 24q4-5 8 0 4-5 8 0M56 34q3-4 6 0 3-4 6 0" />
+          <path class="line" d="M84 92v-7M94 93v-6M274 90v-7M284 92v-7M296 90v-6" />
+          <path class="inked of-red" d="M81 85v-4l3 2 3-2v4q-3 3-6 0zM271 83v-4l3 2 3-2v4q-3 3-6 0z" />
+          <path class="inked of-gold" d="M91 87v-4l3 2 3-2v4q-3 3-6 0zM293 84v-4l3 2 3-2v4q-3 3-6 0z" />
+          <path class="inked of-plum" d="M281 85v-4l3 2 3-2v4q-3 3-6 0z" />
+        </>
       )}
       {season === 1 && (
-        <g>
-          <circle cx="182" cy="20" r="11" class="v-sun" stroke={INK} stroke-width="1.2" />
-          <path d="M20 26 Q110 44 200 26" stroke={INK} stroke-width="1" fill="none" />
-          {[44, 76, 108, 140, 172].map((x, i) => (
-            <g key={i}>
-              <path d={`M${x} ${30 + (i % 2) * 3} v6`} stroke={INK} stroke-width="1" />
-              <ellipse
-                cx={x}
-                cy={40 + (i % 2) * 3}
-                rx="5"
-                ry="6"
-                class="v-lantern"
-                stroke={INK}
-                stroke-width="1"
+        <>
+          <Cottage x={96} y={78} roof="river" />
+          <RoundTree x={58} y={82} r={14} crown="leaf" />
+          <RoundTree x={300} y={82} r={15} crown="moss" />
+          <path class="inked of-wood" d="M140 84h3V44h-3zM240 84h3V44h-3z" />
+          <path class="line" d="M141.5 46q50 24 100 0" />
+          {[156, 174, 192, 210, 228].map((x, i) => (
+            <g key={x}>
+              <path class="line" d={`M${x} ${[52, 56.5, 58, 56.5, 52][i]}v4`} />
+              <path
+                class={`inked of-${['red', 'gold', 'sky', 'gold', 'red'][i]}`}
+                d={`M${x - 4.4} ${[62, 66.5, 68, 66.5, 62][i]}a4.4 5.4 0 1 0 8.8 0 4.4 5.4 0 1 0-8.8 0z`}
               />
             </g>
           ))}
-        </g>
+          <path class="line" d="M24 26q4-5 8 0 4-5 8 0" />
+        </>
       )}
       {season === 2 && (
-        <g>
-          {[50, 74, 150].map((x, i) => (
-            <g key={i}>
-              <path
-                d={`M${x} 58 L${x - 8} 30 M${x} 58 L${x} 26 M${x} 58 L${x + 8} 30`}
-                stroke={INK}
-                stroke-width="1.6"
-              />
-              <path d={`M${x - 7} 46 h14`} stroke={INK} stroke-width="2.4" class="v-band" />
-            </g>
-          ))}
-          <circle cx="112" cy="50" r="8" class="v-apple" stroke={INK} stroke-width="1.2" />
-          <path d="M112 42 q2 -5 6 -5" stroke={INK} stroke-width="1.2" fill="none" />
-          <path d="M184 22 l4 6 l-6 1z M196 34 l3 5 l-5 0z" class="v-leaf" stroke={INK} stroke-width="0.8" />
-        </g>
+        <>
+          <Cottage x={226} y={76} roof="wood" />
+          <RoundTree x={180} y={80} r={14} crown="coral" />
+          <RoundTree x={270} y={79} r={12} crown="gold" />
+          <RoundTree x={296} y={83} r={9} crown="red" />
+          <Sheaf x={96} y={90} />
+          <Sheaf x={122} y={85} />
+          <Sheaf x={146} y={91} />
+          <path class="line" d="M96 18l6 4 6-4M112 24l6 4 6-4M80 24l6 4 6-4M128 31l6 4 6-4M64 31l6 4 6-4" />
+          <path
+            class="inked of-coral"
+            d="M30 92a6 5.4 0 1 0 12 0 6 5.4 0 1 0-12 0zM44 94a4.6 4.2 0 1 0 9.2 0 4.6 4.2 0 1 0-9.2 0z"
+          />
+        </>
       )}
       {season === 3 && (
-        <g>
-          <path d="M80 58 V38 L110 18 L140 38 V58Z" class="v-house" stroke={INK} stroke-width="1.6" />
-          <path d="M74 40 L110 14 L146 40" class="v-snowroof" stroke={INK} stroke-width="1.6" fill="none" />
-          <rect x="102" y="42" width="12" height="10" class="v-window" stroke={INK} stroke-width="1.2" />
-          <path d="M128 24 v-10 h6 v14" class="v-house" stroke={INK} stroke-width="1.2" />
+        <>
+          <path class="inked of-moss" d="M62 82l9-30 9 30zM250 80l11-36 11 36zM280 84l8-26 8 26z" />
           <path
-            d="M131 10 q-4 -5 1 -9 q4 -3 0 -7"
-            stroke={INK}
-            stroke-width="0.9"
-            fill="none"
-            class="v-smoke"
+            class="v-snow"
+            d="M67 65l4-13 4 13q-4 3-8 0zM256 60l5-16 5 16q-5 4-10 0zM284 70l4-12 4 12q-4 3-8 0z"
           />
+          <Cottage x={166} y={78} scale={1.15} roof="white" />
+          <path class="brush of-stone" d="M178 38q-5-6 1-11t0-11" />
+          <path class="line" d="M116 82V56M116 68l-7-8M116 64l7-9M212 80V60M212 70l6-7" />
+          <path
+            class="inked of-white"
+            d="M92 90a8 8 0 1 0 16 0 8 8 0 1 0-16 0zM95 78a5.4 5.4 0 1 0 10.8 0 5.4 5.4 0 1 0-10.8 0z"
+          />
+          <path class="inked of-red" d="M95 82.4h10.8v2.6H95z" />
           {[
             [24, 18],
-            [46, 30],
-            [176, 16],
-            [196, 34],
-            [160, 44],
-            [30, 44],
-          ].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r="1.8" class="v-flake" />
+            [46, 40],
+            [92, 26],
+            [134, 14],
+            [206, 24],
+            [236, 14],
+            [300, 34],
+            [318, 14],
+            [18, 58],
+          ].map(([x, y]) => (
+            <circle key={x} class="v-flake" cx={x} cy={y} r="2.4" />
           ))}
-        </g>
+        </>
       )}
     </svg>
   );
@@ -101,9 +153,7 @@ export function WeatherGlyph({ kind, class: cls }: { kind: WeatherKind; class?: 
       class={`w-cloud ${dark ? 'dark' : ''}`}
     />
   );
-  const flake = (x: number, y: number) => (
-    <circle key={`${x},${y}`} cx={x} cy={y} r="1.5" class="w-flake" />
-  );
+  const flake = (x: number, y: number) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.5" class="w-flake" />;
   return (
     <svg class={`weather-glyph w-${kind} ${cls ?? ''}`} viewBox="0 0 24 24" aria-hidden="true">
       {kind === 'clear' && (
@@ -133,9 +183,7 @@ export function WeatherGlyph({ kind, class: cls }: { kind: WeatherKind; class?: 
           <path d="M13.4 12.4l-4.6 6h3l-1.4 4.4 5.2-6.4h-3l1.6-4z" class="w-bolt" />
         </>
       )}
-      {kind === 'fog' && (
-        <path d="M5 6.6h12M3 11h18M6 15.4h14M4 19.8h11" class="w-mist" />
-      )}
+      {kind === 'fog' && <path d="M5 6.6h12M3 11h18M6 15.4h14M4 19.8h11" class="w-mist" />}
       {kind === 'snow' && (
         <>
           {cloud()}
@@ -156,11 +204,43 @@ export function WeatherGlyph({ kind, class: cls }: { kind: WeatherKind; class?: 
   );
 }
 
-/** Line art for a Field Guide page by kind of creature (C5C's content names the species). */
-export function CreatureArt({ kind, seed = 0 }: { kind: string; seed?: number }) {
+/** The paint a creature is known by, where its kind's own would be wrong (a mallard is not a robin). */
+const PLUMAGE: Record<string, string> = {
+  'blue-tit': 'river',
+  'common-blue': 'river',
+  'common-toad': 'wood',
+  dragonfly: 'leaf',
+  'elephant-hawk-moth': 'rose',
+  'garden-snail': 'wood',
+  goldfinch: 'gold',
+  'great-spotted-woodpecker': 'red',
+  'grey-heron': 'stone',
+  kingfisher: 'river',
+  ladybird: 'red',
+  mallard: 'moss',
+  'mute-swan': 'white',
+  'peacock-butterfly': 'red',
+  perch: 'leaf',
+  pipistrelle: 'bark',
+  robin: 'red',
+  'smooth-newt': 'moss',
+  'song-thrush': 'wood',
+  'stag-beetle': 'bark',
+  swallow: 'night',
+  'tawny-owl': 'bark',
+};
+
+/** A creature for a Field Guide page, by kind (C5C's content names the species), in its own colors. */
+export function CreatureArt({ kind, species, seed = 0 }: { kind: string; species?: string; seed?: number }) {
   const tilt = (seed % 7) - 3;
+  const paint = PLUMAGE[species ?? ''];
   return (
-    <svg class={`creature-art k-${kind || 'bird'}`} viewBox="0 0 120 90" aria-hidden="true">
+    <svg
+      class={`creature-art k-${kind || 'bird'}`}
+      style={paint ? { '--plumage': `var(--paint-${paint})` } : undefined}
+      viewBox="0 0 120 90"
+      aria-hidden="true"
+    >
       <g
         transform={`rotate(${tilt} 60 45)`}
         fill="none"

@@ -9,18 +9,16 @@
 
 .town-book .tb-leaning {
   margin: 0 0 2px;
-  font-family: var(--font-print);
-  font-size: var(--text-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+  color: var(--cloth);
 }
 
 .town-book ul.tb-tally {
   list-style: none;
   margin: 10px 0 0;
   padding: 8px 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--ink-line) 30%, transparent);
+  border-top: var(--rule);
   display: grid;
   gap: 2px;
   font-family: var(--font-print);
@@ -46,10 +44,10 @@
   overflow: hidden;
   border: 2px solid var(--ink-line);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--straw-96) 50%, transparent);
+  background: var(--paper-deep);
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--straw-96) 90%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--ink-line) 35%, transparent);
+    0 0 0 4px var(--paper-light),
+    0 0 0 5.4px var(--ink-line);
 }
 
 .town-book .tb-picture img {
@@ -82,16 +80,16 @@
 .town-book .tb-hint-leaning {
   display: inline-block;
   margin-left: 6px;
-  padding: 0 7px;
-  border: 1px solid var(--ink-soft);
-  border-radius: 9px;
+  padding: 0 7px 1px;
+  border: 1.3px solid var(--ink-line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paint-plum) 34%, var(--paper-light));
+  font-family: var(--font-sign);
   font-style: normal;
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  text-transform: capitalize;
   white-space: nowrap;
   vertical-align: 1px;
-  color: var(--ink-soft);
 }
 
 .town-book .tb-tally-note {
@@ -112,11 +110,11 @@
   padding: 8px 10px;
   border: 1.5px solid var(--ink-line);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--straw-96) 45%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 26%, var(--paper-light));
 }
 
 .town-book .tb-callings b {
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-size: var(--text-lg);
 }
 

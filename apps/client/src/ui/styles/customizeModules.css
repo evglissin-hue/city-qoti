@@ -9,13 +9,13 @@
   margin: 0 auto 4px;
 }
 .module-preview .slot-dot {
-  fill: color-mix(in srgb, var(--ochre) 30%, transparent);
+  fill: var(--paper-deep);
   stroke: var(--ink-line);
   stroke-width: 1;
   transition: r 120ms ease;
 }
 .module-preview .slot-dot.fitted {
-  fill: var(--sage);
+  fill: var(--paint-leaf);
 }
 .module-slot {
   display: grid;
@@ -31,7 +31,7 @@
   font-size: var(--text-md);
 }
 .season-lines .cold {
-  color: var(--river);
+  color: var(--ledger);
 }
 .season-lines.building p {
   margin: 4px 0;

@@ -1,15 +1,18 @@
-/* Resident inspector */
+/* Resident inspector: a card in teal cloth, the resident's portrait in its window. */
+
+.hamlet-panel.resident {
+  --cloth: var(--cloth-teal);
+}
 
 .resident-top {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 10px;
+  gap: 12px;
   align-items: start;
 }
 
 .portrait {
   display: block;
-  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--ink-line) 15%, transparent));
 }
 
 .resident-facts {
@@ -32,11 +35,12 @@
 }
 
 .trait {
-  padding: 0 8px;
-  font-size: var(--text-sm);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--sage) 16%, transparent);
-  border: 1.2px solid color-mix(in srgb, var(--sage-deep) 45%, transparent);
+  padding: 1px 8px 2px;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  border-radius: var(--radius-label);
+  background: color-mix(in srgb, var(--paint-plum) 30%, var(--paper-light));
+  border: 1.3px solid var(--ink-line);
   cursor: help;
 }
 
@@ -47,7 +51,7 @@
 }
 
 .mood-word b {
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-size: var(--text-base);
 }
 
@@ -61,17 +65,16 @@
 }
 
 .mood-word.band-4 b {
-  color: var(--gold-55);
+  color: var(--ochre-deep);
 }
 
 dl.facts {
   display: grid;
   gap: 3px;
   margin: 10px 0 0;
-  padding: 7px 9px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--umber-98) 60%, transparent);
-  border: 1.2px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
+  padding: 8px 11px 9px;
+  border-radius: var(--radius-block);
+  background: var(--paper-deep);
 }
 
 dl.facts > div {
@@ -93,11 +96,10 @@ dl.facts dd {
 .wish-card {
   position: relative;
   margin: 10px 0 0;
-  padding: 8px 10px 8px 34px;
-  border-radius: 10px;
-  background: linear-gradient(170deg, var(--straw-95), var(--wish));
-  border: 1.5px solid color-mix(in srgb, var(--gold-63) 55%, transparent);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--gold-63) 18%, transparent);
+  padding: 9px 11px 10px 40px;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--paint-straw) 55%, var(--paper-light));
+  border: 1.5px solid var(--ink-line);
 }
 
 .wish-card p {
@@ -111,9 +113,8 @@ dl.facts dd {
   position: absolute;
   left: 9px;
   top: 9px;
-  width: 18px;
-  height: 18px;
-  color: var(--gold-55);
+  width: 23px;
+  height: 23px;
 }
 
 ul.mood-lines {
@@ -130,7 +131,7 @@ ul.mood-lines li {
   gap: 8px;
   font-size: var(--text-md);
   padding: 1px 0;
-  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 22%, transparent);
+  border-bottom: var(--rule);
 }
 
 .plus {
@@ -173,15 +174,15 @@ ul.people li .muted {
 }
 
 .presence {
-  width: 8px;
-  height: 8px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1.2px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
   flex: none;
 }
 
 .presence.in {
-  background: var(--sage);
+  background: var(--paint-leaf);
 }
 
 .presence.out {
@@ -196,7 +197,7 @@ ol.history {
   list-style: none;
   margin: 0;
   padding: 0 0 0 10px;
-  border-left: 1.5px dashed var(--line);
+  border-left: var(--rule);
   display: grid;
   gap: 4px;
 }

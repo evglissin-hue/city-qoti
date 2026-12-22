@@ -4,14 +4,16 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
-.settings fieldset button.active {
-  background: var(--sage);
-  color: var(--umber-98);
-  border-color: var(--ink-line);
+.settings fieldset button.active,
+.settings fieldset button.active:hover:not(:disabled) {
+  background: var(--enamel);
+  color: var(--lettering);
 }
 
 .settings label.scale {
   display: grid;
   gap: 6px;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
   font-weight: 700;
 }

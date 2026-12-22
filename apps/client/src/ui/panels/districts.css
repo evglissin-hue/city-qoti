@@ -9,9 +9,9 @@
 }
 
 .districts .district {
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 9px 11px 11px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius-block);
   background: var(--paper-light);
 }
 
@@ -23,18 +23,21 @@
 
 .districts .district-swatch {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 4px;
-  border: 1px solid var(--ink-line);
+  border: 1.5px solid var(--ink-line);
 }
 
 .districts .district-name {
   flex: 1;
   min-width: 0;
   text-align: left;
+  padding: 2px 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
+  font-size: var(--text-lg);
   font-weight: 700;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -60,7 +63,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: var(--text-sm);
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
 }
 
 .districts .district-options {
@@ -70,15 +74,17 @@
 }
 
 .districts .district-option {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: var(--text-sm);
+  padding: 2px 9px 3px;
+  border-width: 1.4px;
+  border-radius: var(--radius-label);
+  box-shadow: none;
+  font-size: var(--text-md);
 }
 
-.districts .district-option.active {
-  border-color: var(--ochre);
-  background: color-mix(in srgb, var(--ochre) 18%, transparent);
-  font-weight: 700;
+.districts .district-option.active,
+.districts .district-option.active:hover:not(:disabled) {
+  background: var(--cloth-heather);
+  color: var(--cloth-letter);
 }
 
 .districts .district-era-tag {
@@ -100,8 +106,9 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--ink-soft);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   text-decoration: underline;
 }
 
@@ -117,7 +124,8 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--ink-soft);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   text-decoration: underline;
 }

@@ -2,14 +2,14 @@
 
 .story-list {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .story-card {
-  padding: 8px 10px;
-  border-radius: 11px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--umber-98) 75%, transparent);
+  padding: 9px 11px 11px;
+  border-radius: var(--radius-block);
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-light);
 }
 
 .story-card header {
@@ -20,7 +20,7 @@
 
 .story-card h4 {
   margin: 0;
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-size: var(--text-lg);
 }
 
@@ -43,20 +43,19 @@ button.story-face {
 }
 
 .story-pips i {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1.3px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
   background: var(--paper-light);
 }
 
 .story-pips i.done {
-  background: var(--sage);
+  background: var(--paint-leaf);
 }
 
 .story-pips i.now {
-  background: var(--wish);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold-76) 35%, transparent);
+  background: var(--paint-gold);
 }
 
 .story-hint {
@@ -65,14 +64,10 @@ button.story-face {
   align-items: flex-start;
   margin: 6px 0 4px;
   padding: 5px 8px;
-  border-radius: 9px;
+  border-radius: var(--radius-block);
   font-family: var(--font-print);
   font-style: italic;
   line-height: 1.25;
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--straw-95) 75%, transparent),
-    color-mix(in srgb, var(--straw-91) 60%, transparent)
-  );
-  border: 1.5px solid color-mix(in srgb, var(--gold-63) 35%, transparent);
+  background: color-mix(in srgb, var(--paint-straw) 40%, var(--paper-light));
+  border: 1.5px solid var(--ink-line);
 }

@@ -1,6 +1,11 @@
 /* Which cloth each book is bound in. The bookcase's covers, the open book's cover band and the
    index tabs over it all read --cloth, so a book is one color wherever it turns up. Two cloths are
    pale and are lettered in ink. */
+[data-book],
+[data-panel] {
+  --cover-letter: var(--cloth-letter);
+}
+
 [data-book='wishes'],
 [data-panel='wishes'] {
   --cloth: var(--cloth-rose);

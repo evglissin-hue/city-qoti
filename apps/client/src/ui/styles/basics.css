@@ -1,23 +1,23 @@
-/* Shared pieces: the interface's own accents (brass, leather, the wish and the plus and
-   minus), glyphs, small print, screen-reader text and link buttons. */
+/* Shared pieces: the names a few sheets share (brass, the wish, the plus and minus), glyphs, small
+   print, screen-reader text and link buttons. */
 
 :root {
-  --brass: var(--gold-68);
-  --brass-deep: var(--gold-52);
-  --leather: var(--clay-37);
-  --leather-deep: var(--clay-27);
-  --wish: var(--straw-91);
-  --plus: var(--moss-47);
-  --minus: var(--red-43);
-  --warn: var(--gold-63);
+  --brass: var(--paint-gold);
+  --brass-deep: var(--ochre-deep);
+  --leather: var(--cloth-leaf);
+  --leather-deep: var(--cloth-pine);
+  --wish: var(--paint-straw);
+  --plus: var(--sage-deep);
+  --minus: var(--danger);
+  --warn: var(--paint-gold);
 }
 
 .glyph {
   display: inline-grid;
   place-items: center;
-  width: 1.15em;
-  height: 1.15em;
-  vertical-align: -0.2em;
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.28em;
 }
 
 .glyph svg {
@@ -38,29 +38,65 @@
   white-space: nowrap;
 }
 
+/* A link is ink on the page, underlined with a firm stroke in the book's own color. */
 button.link {
   padding: 0;
   border: none;
   background: none;
   box-shadow: none;
+  font-family: inherit;
   color: var(--ink);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ink-line) 35%, transparent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--link-stroke, var(--paint-river));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
   border-radius: 3px;
 }
 
 button.link:hover:not(:disabled) {
   background: none;
-  transform: none;
-  box-shadow: none;
-  text-decoration-color: var(--ink-line);
+  text-decoration-color: var(--ink);
 }
 
+button.link:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+
+/* The small block: the same letterpress, a size down. */
 .small-button {
-  padding: 3px 10px;
+  padding: 3px 10px 4px;
   font-size: var(--text-md);
-  border-radius: 999px;
+  line-height: 1.25;
+}
+
+/* Rows that are buttons read as rows: the page's own type, no block round them. */
+.wish-pick,
+.envelope,
+.business-main,
+.family-head,
+.flavor,
+.price-row,
+.profit-row,
+.notes li button,
+.status-list button,
+.people-list button,
+.guide-entry,
+.good-pick button,
+.request-text,
+.district-generated,
+.district-remove {
+  font-family: var(--font-note);
+}
+
+.wish-pick:active:not(:disabled),
+.business-main:active:not(:disabled),
+.family-head:active:not(:disabled),
+.flavor:active:not(:disabled),
+.price-row:active:not(:disabled),
+.profit-row:active:not(:disabled),
+.notes li button:active:not(:disabled),
+.people-list button:active:not(:disabled) {
+  transform: none;
   box-shadow: none;
 }

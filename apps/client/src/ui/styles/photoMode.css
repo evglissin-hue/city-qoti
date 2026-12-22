@@ -11,13 +11,13 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 7px 14px;
+  padding: 8px 16px 9px;
   flex-wrap: wrap;
   max-width: calc(100% - 20px);
-  opacity: 0.94;
 }
 .photo-title {
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 .photo-slider {
@@ -37,12 +37,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
-  font-family: var(--font-print);
+  padding: 7px 14px 8px;
+  font-family: var(--font-sign);
   max-width: calc(100% - 24px);
 }
 .together-hearts {
-  color: var(--rose);
+  color: var(--paint-red);
   letter-spacing: -2px;
 }
 .together-note .close {

@@ -1,4 +1,4 @@
-/* The Balances book. Paper and ink; the Ledger's ochre for the bars, a warm red under the reserve. */
+/* The Balances book: rows of stores with leaf green bars, red under the reserve. */
 
 .balances .carrier-head {
   margin-bottom: 6px;
@@ -13,14 +13,13 @@
 }
 
 .family-row {
-  border: 1.2px solid var(--line);
-  border-radius: 10px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-block);
   background: var(--paper-light);
 }
 
 .family-row.open {
-  border-color: color-mix(in srgb, var(--ochre) 70%, transparent);
-  background: color-mix(in srgb, var(--ochre) 8%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 16%, var(--paper-light));
 }
 
 .family-head {
@@ -34,7 +33,7 @@
   width: 100%;
   padding: 5px 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-block);
   background: transparent;
   box-shadow: none;
   text-align: left;
@@ -43,7 +42,7 @@
 .family-head:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: color-mix(in srgb, var(--ochre) 9%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 22%, transparent);
 }
 
 .family-head .family-name {
@@ -95,21 +94,25 @@
 .cover-bar {
   position: relative;
   display: block;
-  height: 9px;
-  border-radius: 999px;
-  border: 1.2px solid var(--line);
-  background: var(--umber-98);
+}
+
+.balances .cover-bar {
+  height: 11px;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-deep);
+  box-shadow: none;
 }
 
 .cover-bar .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--sage);
+  border-radius: 2px;
+  background: var(--paint-leaf);
 }
 
 .cover-bar.low .fill {
-  background: var(--danger);
+  background: var(--paint-red);
 }
 
 .cover-bar .tick {
@@ -122,8 +125,12 @@
   border-radius: 1px;
 }
 
-.cover-bar .tick.mark {
-  background: var(--river);
+.balances .cover-bar .tick {
+  background: var(--ink-line);
+}
+
+.balances .cover-bar .tick.mark {
+  background: var(--paint-river);
   top: -4px;
   bottom: -4px;
 }
@@ -170,7 +177,7 @@
   width: 100%;
   padding: 3px 6px;
   border: 1.2px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--radius-block);
   background: transparent;
   box-shadow: none;
   text-align: left;
@@ -179,12 +186,12 @@
 .flavor:hover:not(:disabled) {
   transform: none;
   box-shadow: none;
-  background: color-mix(in srgb, var(--ochre) 9%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 22%, transparent);
 }
 
 .flavor.active {
-  background: color-mix(in srgb, var(--ochre) 14%, transparent);
-  border-color: color-mix(in srgb, var(--ochre) 55%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 40%, transparent);
+  border-color: var(--ink-line);
 }
 
 .flavor .good-icon {
@@ -219,7 +226,7 @@
 }
 
 .terms {
-  border-top: 1.5px dashed var(--line);
+  border-top: var(--rule);
   padding-top: 6px;
 }
 
@@ -258,7 +265,7 @@
 .trade-head {
   display: grid;
   gap: 6px;
-  border-bottom: 1.5px dashed var(--line);
+  border-bottom: var(--rule);
   padding-bottom: 8px;
 }
 
@@ -274,15 +281,14 @@
 }
 
 .trade-facts dt {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
 .trade-facts dd {
   margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -290,14 +296,16 @@
 /* The steward writes by hand: the note reads as a person's, not the page's. */
 .trade-note p {
   margin: 0 0 3px;
+  font-family: var(--font-print);
   font-style: italic;
-  font-size: var(--text-md);
+  font-size: var(--text-base);
+  line-height: 1.3;
 }
 
 .trade-table tr.trade-family th {
   padding-top: 8px;
   font-size: var(--text-sm);
-  border-bottom: 1px dashed color-mix(in srgb, var(--ink-line) 22%, transparent);
+  border-bottom: var(--rule);
 }
 
 .trade-table th.trade-good {
@@ -356,17 +364,15 @@
 .trade-name {
   font-size: 0.75em;
   padding: 1px 6px;
-  border-radius: 8px;
+  border-radius: 4px;
   white-space: nowrap;
-  border: 1.5px solid var(--line);
+  border: 1.3px solid var(--ink-line);
 }
 
 .trade-name.asked {
-  color: var(--ochre-deep);
-  border-color: color-mix(in srgb, var(--ochre-deep) 50%, transparent);
+  background: color-mix(in srgb, var(--paint-gold) 45%, var(--paper-light));
 }
 
 .trade-name.known {
-  color: var(--sage-deep);
-  border-color: var(--sage-deep);
+  background: color-mix(in srgb, var(--paint-leaf) 40%, var(--paper-light));
 }

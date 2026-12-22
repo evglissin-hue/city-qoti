@@ -8,15 +8,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
+  padding: 8px 14px 9px;
   max-width: calc(100% - 20px);
   flex-wrap: wrap;
-  border-color: var(--ochre-deep);
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--tan-97) 96%, transparent),
-    color-mix(in srgb, var(--tan-85) 96%, transparent)
-  );
+  background: color-mix(in srgb, var(--paint-gold) 40%, var(--paper));
 }
 .raid-words {
   display: grid;
@@ -27,19 +22,19 @@
   gap: 3px;
 }
 .raid-progress i {
-  width: 9px;
-  height: 9px;
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
-  border: 1px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
 }
 .raid-progress i.about {
-  background: var(--gold-75);
+  background: var(--paint-coral);
 }
 .raid-progress i.fled {
   background: transparent;
 }
 .raid-progress i.caught {
-  background: var(--sage);
+  background: var(--paint-leaf);
 }
 .gate-pair {
   display: inline-flex;
@@ -67,7 +62,7 @@
   bottom: calc(40px + 74px * var(--ui-scale) + 160px * var(--ui-scale));
   z-index: 14;
   width: min(calc(290px * var(--ui-scale)), calc(100% - 24px));
-  padding: 10px 14px;
+  padding: 11px 15px 13px;
 }
 .captive-card p {
   margin: 4px 0;

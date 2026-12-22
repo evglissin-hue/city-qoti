@@ -39,9 +39,9 @@
 
 .brush-main:focus-visible,
 .density button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2.5px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-label);
 }
 
 .brush-main[aria-disabled='true'] {
@@ -65,44 +65,39 @@
 
 .density button {
   flex: 1;
-  padding: 1px 6px;
-  border-radius: 999px;
+  padding: 1px 6px 2px;
+  border-width: 1.4px;
+  border-radius: var(--radius-label);
   box-shadow: none;
   font-size: var(--text-sm);
-  font-weight: 700;
 }
 
 .density button.active,
 .density button.active:hover:not(:disabled) {
   background: var(--accent);
-  color: var(--umber-98);
-  border-color: var(--ink-line);
+  color: var(--paint-white);
 }
 
-/* The demand bar: soft while quiet, the lens accent and a dot while the town needs land. */
+/* The demand bar: the zone's own paint, quiet until the town needs land; then marigold rings it. */
 .demand-meter {
   position: relative;
   display: block;
   width: 100%;
-  height: 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--zone) 16%, var(--paper-deep));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 14%, transparent);
+  height: 10px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 4px;
+  background: var(--paper-deep);
   overflow: hidden;
 }
 
 .demand-meter .fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--zone) 55%, var(--paper-light));
   transition: width 200ms ease-out;
 }
 
 .demand-meter.lit {
-  box-shadow:
-    inset 0 0 0 1px var(--accent),
-    0 0 6px color-mix(in srgb, var(--accent) 55%, transparent);
   overflow: visible;
 }
 
@@ -112,13 +107,13 @@
 
 .demand-meter .dot {
   position: absolute;
-  right: -3px;
-  top: -2px;
-  width: 11px;
-  height: 11px;
+  right: -5px;
+  top: -4px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--paper-light);
+  border: 1.5px solid var(--ink-line);
+  background: var(--paint-gold);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,11 +125,9 @@
 .picker-label {
   margin: 2px 2px 0;
   padding-top: 5px;
-  border-top: 1px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  border-top: var(--rule);
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
 }
 
 /* Specialized cards: the site rule in the accent's ink, the purpose in two soft lines. */
@@ -146,7 +139,7 @@
 .picker .card .site-rule {
   font-size: var(--text-sm);
   font-weight: 700;
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink-line));
+  color: var(--accent);
 }
 
 .picker .card .purpose {
@@ -226,7 +219,7 @@
 .picker-line {
   margin: 2px 2px 0;
   padding-top: 5px;
-  border-top: 1px dashed color-mix(in srgb, var(--ink-line) 25%, transparent);
+  border-top: var(--rule);
   font-size: var(--text-sm);
   line-height: 1.3;
 }

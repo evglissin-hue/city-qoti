@@ -3,15 +3,11 @@ ul.story-parts {
   list-style: none;
   margin: 6px 0 4px;
   padding: 5px 8px;
-  border-radius: 9px;
+  border-radius: var(--radius-block);
   font-family: var(--font-print);
   line-height: 1.25;
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--straw-95) 75%, transparent),
-    color-mix(in srgb, var(--straw-91) 60%, transparent)
-  );
-  border: 1.5px solid color-mix(in srgb, var(--gold-63) 35%, transparent);
+  background: color-mix(in srgb, var(--paint-straw) 40%, var(--paper-light));
+  border: 1.5px solid var(--ink-line);
 }
 
 ul.story-parts li {
@@ -35,21 +31,20 @@ ul.story-parts b {
   height: 15px;
   margin-top: 2px;
   border-radius: 4px;
-  border: 1.5px solid color-mix(in srgb, var(--gold-41) 55%, transparent);
+  border: 1.5px solid var(--ink-line);
+  background: var(--paper-light);
   font-size: var(--text-sm);
   line-height: 13px;
   text-align: center;
-  color: var(--stone-100);
+  color: var(--ink);
 }
 
 li.done .story-tick {
-  background: var(--moss-59);
-  border-color: var(--moss-51);
+  background: var(--paint-leaf);
 }
 
 .story-hint .glyph {
   flex: none;
-  color: var(--warn);
 }
 
 ul.envelopes {
@@ -60,18 +55,20 @@ ul.envelopes {
   gap: 3px;
 }
 
+/* Letters in a drawer: each an envelope's face, its first line showing. */
 .envelope {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 4px 8px;
+  padding: 5px 9px;
   text-align: left;
-  border-radius: 7px;
+  border-width: 1.4px;
+  border-radius: 4px;
   box-shadow: none;
   font-size: var(--text-md);
-  background: color-mix(in srgb, var(--umber-98) 90%, transparent);
+  background: var(--paper-light);
 }
 
 .envelope-line {
@@ -83,12 +80,7 @@ ul.envelopes {
 }
 
 .envelope.unread {
-  border-color: color-mix(in srgb, var(--red-43) 55%, transparent);
-  background: linear-gradient(170deg, var(--umber-98), var(--tan-92));
-}
-
-.envelope.unread .glyph {
-  color: var(--red-43);
+  background: color-mix(in srgb, var(--paint-rose) 42%, var(--paper-light));
 }
 
 ul.thank-notes {
@@ -108,7 +100,6 @@ ul.thank-notes li {
 
 ul.thank-notes .glyph {
   flex: none;
-  color: var(--rose);
 }
 
 .story-letter {
@@ -123,10 +114,10 @@ ul.thank-notes .glyph {
   place-items: center;
   width: 64px;
   height: 74px;
-  background: var(--umber-98);
-  border: 2px dashed color-mix(in srgb, var(--ink-line) 40%, transparent);
-  outline: 4px solid var(--umber-98);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--clay-13) 20%, transparent);
+  background: var(--paint-white);
+  border: 2px dashed color-mix(in srgb, var(--ink-line) 50%, transparent);
+  outline: 4px solid var(--paint-white);
+  box-shadow: 0 3px 0 4px color-mix(in srgb, var(--ink-line) 26%, transparent);
   transform: rotate(4deg);
 }
 
@@ -141,10 +132,10 @@ ul.thank-notes .glyph {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  font-family: var(--font-print);
+  font-family: var(--font-sign);
   font-size: var(--text-xl);
   font-weight: 700;
-  background: var(--paper-deep);
+  background: var(--paint-straw);
 }
 
 .postmark {
@@ -155,14 +146,14 @@ ul.thank-notes .glyph {
   height: 56px;
   overflow: visible;
   fill: none;
-  stroke: color-mix(in srgb, var(--red-43) 55%, transparent);
+  stroke: color-mix(in srgb, var(--danger) 70%, transparent);
   stroke-width: 1.4;
   transform: rotate(-12deg);
   pointer-events: none;
 }
 
 .postmark text {
-  fill: color-mix(in srgb, var(--red-43) 75%, transparent);
+  fill: var(--danger);
   stroke: none;
   font-family: var(--font-note);
   font-size: 7.4px;
@@ -176,16 +167,14 @@ ul.thank-notes .glyph {
 
 .letter-meta {
   font-family: var(--font-note);
-  font-size: var(--text-sm);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-md);
   color: var(--ink-soft);
 }
 
 .letter-ps {
   margin-top: 6px;
   font-style: italic;
-  color: var(--gold-36-2);
+  color: var(--ink-soft);
 }
 
 .away-letter .actions {

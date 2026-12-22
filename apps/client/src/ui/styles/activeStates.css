@@ -1,14 +1,4 @@
-/* Active states keep their fill under hover, so white labels never land on cream. */
-.lens.active:hover:not(:disabled) {
-  background: var(--lens);
-  border-color: var(--ink-line);
-}
-
-.speed.effective:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
-
+/* Swatches, the ping menu and the emote wheel. */
 .swatches {
   display: flex;
   align-items: center;
@@ -16,8 +6,8 @@
 }
 
 .swatch-label {
-  font-size: var(--text-md);
-  font-weight: 700;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
   margin-right: 4px;
 }
 
@@ -27,8 +17,8 @@
   padding: 0;
   border-radius: 50%;
   background: var(--swatch);
-  border: 2px solid var(--ink-line);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 18%, transparent);
+  border: 1.8px solid var(--ink-line);
+  box-shadow: inset 0 -2.5px 0 color-mix(in srgb, var(--ink-line) 18%, transparent);
 }
 
 .swatch:hover:not(:disabled) {
@@ -37,8 +27,9 @@
 
 .swatch.active {
   box-shadow:
-    0 0 0 3px var(--paper-light),
-    0 0 0 5px var(--ink-line);
+    0 0 0 2.5px var(--paper-light),
+    0 0 0 5px var(--paint-gold),
+    0 0 0 6.4px var(--ink-line);
 }
 
 .ping-menu-backdrop {
@@ -51,8 +42,7 @@
   transform: translate(8px, 8px);
   display: grid;
   gap: 4px;
-  padding: 6px;
-  border-radius: 12px;
+  padding: 7px;
   animation: panel-in 160ms ease-out;
 }
 
@@ -62,15 +52,15 @@
 }
 
 .ping-look {
-  border-left: 4px solid var(--river) !important;
+  border-left: 9px solid var(--paint-river) !important;
 }
 
 .ping-help {
-  border-left: 4px solid var(--rose) !important;
+  border-left: 9px solid var(--paint-red) !important;
 }
 
 .ping-build {
-  border-left: 4px solid var(--sage) !important;
+  border-left: 9px solid var(--paint-leaf) !important;
 }
 
 .emote-backdrop {
@@ -85,9 +75,12 @@
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: var(--grain);
+  background: var(--enamel);
   border: 2px solid var(--ink-line);
-  box-shadow: var(--shadow);
+  box-shadow:
+    inset 0 0 0 4px var(--enamel),
+    inset 0 0 0 5.4px var(--keyline-soft),
+    0 3px 0 color-mix(in srgb, var(--ink-line) 50%, transparent);
   animation: card-in 180ms ease-out;
 }
 
@@ -98,11 +91,13 @@
   height: 46px;
   padding: 0;
   border-radius: 50%;
+  background: var(--roundel);
   font-size: var(--text-xl);
   line-height: 1;
 }
 
-.emote:hover:not(:disabled) {
+.emote:hover:not(:disabled),
+.emote:active:not(:disabled) {
   transform: translate(-50%, -50%) scale(1.12);
 }
 
@@ -118,6 +113,6 @@
 
 .emote-bubble {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-label);
   animation: panel-in 200ms ease-out;
 }
