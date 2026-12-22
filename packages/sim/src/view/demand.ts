@@ -4,6 +4,9 @@ import { content } from '@qoti/content';
 import { DEMAND_KINDS } from '../constants';
 import type { DemandBarView, DemandReason, DemandView, WorldState } from '../contracts';
 import { tradeCalls } from '../systems/growth/calls';
+import { openJobCount } from '../systems/residents/jobs';
+import { ARRIVAL_FOOD_DAYS, arrivalsHeld } from '../systems/residents/lifecycle';
+import { vacantHomes } from '../systems/residents/places';
 import { capitalized } from './gaps';
 import { shareWord } from './words';
 
@@ -44,6 +47,14 @@ export function demandWhy(r: DemandReason): string {
       return (r.value ?? 0) === 0
         ? 'Newcomers ask what there is to do of an evening, and nobody has an answer. Places to go would bring them.'
         : `Newcomers ask what there is to do of an evening. ${capitalized(shareWord(r.value ?? 0))} of the town goes out; places worth the walk would bring more.`;
+    case 'emptyHomes':
+      return `${(r.value ?? 0) === 1 ? 'A home stands' : `${r.value ?? 'Some'} homes stand`} empty, and there is work. ${
+        r.want === 'larder'
+          ? 'Families wait for a larder that could feed one more mouth to the thaw.'
+          : r.want === 'food'
+            ? `Families wait until there are ${ARRIVAL_FOOD_DAYS} days of food in hand for everybody.`
+            : 'Families wait for a more inviting valley: food in store, a kinder mood, a bit of charm.'
+      }`;
     case 'noOutlet':
       return `${r.value ?? 'Some'} households have no shop in reach.`;
     case 'crowded':
@@ -87,12 +98,25 @@ export function demandWhy(r: DemandReason): string {
   }
 }
 
+/**
+ * Why a Homes bar stands at nothing while jobs are open: homes stand empty already, and no family moves
+ * in. Read from the town as it is, so it never enters the saved bars.
+ */
+function emptyHomes(state: WorldState): DemandReason | null {
+  const held = arrivalsHeld(state);
+  if (held === null || openJobCount(state) === 0) return null;
+  const empty = vacantHomes(state).length;
+  return empty > 0 ? { code: 'emptyHomes', value: empty, want: held } : null;
+}
+
 /** `demand.updated`: the four bars as the growth pass left them. */
 export function demandView(state: WorldState): DemandView {
   const d = state.demand;
   const bars: DemandBarView[] = DEMAND_KINDS.map((kind, i) => {
-    const reasons = d.reasons[i] ?? [];
-    return { kind, value: d.bars[i] ?? 0, lit: d.lit[i] ?? false, reasons, why: reasons.map(demandWhy) };
+    const value = d.bars[i] ?? 0;
+    const empty = kind === 'homes' && value === 0 ? emptyHomes(state) : null;
+    const reasons = [...(empty ? [empty] : []), ...(d.reasons[i] ?? [])];
+    return { kind, value, lit: d.lit[i] ?? false, reasons, why: reasons.map(demandWhy) };
   });
   // The places calling a trade the town needs to the free lots near them.
   const calls = tradeCalls(state);

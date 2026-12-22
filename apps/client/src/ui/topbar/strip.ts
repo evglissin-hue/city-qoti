@@ -2,6 +2,7 @@
 // only draw these, so the words and numbers are tested here.
 import { content } from '@qoti/content';
 import type { BalanceLine, BalancesView, DemandBarView, DemandKind, RankId } from '@qoti/sim';
+import { upperFirst } from '../alerts';
 import type { HandsReading } from '../hands';
 import type { SitesReading } from '../sites';
 import { rankAtLeast } from '../village';
@@ -275,6 +276,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export function folkReading(
   hands: Pick<HandsReading, 'folk' | 'working' | 'openJobs'> & { empty: readonly unknown[] },
   households: number,
+  /** Why more Homes would bring nobody now (`emptyHomesWait`), or null. */
+  wait: string | null = null,
 ): FolkReading {
   const { folk, working, openJobs } = hands;
   const nobody = hands.empty.length;
@@ -291,7 +294,7 @@ export function folkReading(
           }.`
         : 'No job stands open.',
     );
-    if (openJobs > 0) parts.push('More Homes bring more folk.');
+    if (openJobs > 0) parts.push(wait ? upperFirst(wait) : 'More Homes bring more folk.');
     title = parts.join(' ');
   }
   return { amount: compact(folk), jobs, warm: nobody > 0, title };

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Household, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
+import { nearestOutletWithFood } from '../../src/systems/economy/outlets';
 import { cheapestFoodPrice, foodReserve, purchase, tillPrice } from '../../src/systems/market/api';
 import { onTheSlate, shopFood } from '../../src/systems/market/baskets';
 import { hourOf } from '../../src/systems/economy/time';
@@ -283,6 +284,24 @@ describe('the meals-missed watch', () => {
     expect(flagged(w, s)).toBe(false);
     stall(s, f.b.stalls[0], [['vegetables', 20]]);
     expect(mealsMissed(s, hungryHouseholds(s))).toMatch(/went without breakfast/);
+  });
+
+  it('is quiet when the shelf holds less than everyone who shops there lacks, hungry this morning or not', () => {
+    const { f, s, h } = hungryTown();
+    for (const bld of s.buildings) if (bld.rt) bld.rt.store.fill(0);
+    const door = (x: Household) => doorTile(findById(s.buildings, x.homeId)!);
+    const at = f.b.stalls[0];
+    stall(s, at, [['vegetables', 1]]);
+    const queue = s.households.filter((x) => nearestOutletWithFood(s, door(x)) === at);
+    expect(queue.length).toBeGreaterThan(1);
+    // The neighbors ate this morning, off the last of their pantries, and shop for tomorrow at the same counter.
+    for (const x of queue) x.pantry.fill(0);
+    const lack = queue.reduce((n, x) => n + x.members.length, 0);
+    expect(lack).toBeGreaterThan(h.members.length);
+    stall(s, at, [['vegetables', lack - 1]]);
+    expect(mealsMissed(s, hungryHouseholds(s))).toBeNull();
+    stall(s, at, [['vegetables', lack]]);
+    expect(mealsMissed(s, hungryHouseholds(s))).toMatch(/^1 household went without breakfast/);
   });
 
   it('needs two mornings running: a gap of a day starts the count again', () => {

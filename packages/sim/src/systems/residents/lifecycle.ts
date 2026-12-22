@@ -43,6 +43,18 @@ export function foodWelcomes(state: WorldState, newcomers: number): boolean {
   return food >= (state.residents.length + newcomers) * ARRIVAL_FOOD_DAYS;
 }
 
+/**
+ * What keeps families from an empty home today, or null when the next wave may bring one: a valley too
+ * little inviting (ARRIVAL_THRESHOLD), a larder that could not see one more to the thaw, or less than
+ * ARRIVAL_FOOD_DAYS of food in hand. The arrivals ask it, and so do the words a player reads of an empty
+ * home and of a Homes bar at nothing.
+ */
+export function arrivalsHeld(state: WorldState): 'pull' | 'larder' | 'food' | null {
+  if (state.stats.attractiveness < ARRIVAL_THRESHOLD) return 'pull';
+  if (!larderWelcomes(state, 1)) return 'larder';
+  return foodWelcomes(state, 1) ? null : 'food';
+}
+
 /** Consecutive low-mood days before a household leaves. */
 export const LOW_MOOD_DAYS = 3;
 
@@ -139,10 +151,9 @@ export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
   if (vac.length === 0) return 0;
   const founding = state.stats.arrivals === 0 && state.residents.length === 0;
   if (founding) state.stats.attractiveness = attractiveness(state, vac);
-  else if (state.stats.attractiveness < ARRIVAL_THRESHOLD) return 0;
   // From autumn to the thaw families wait while the larder could not see one more through
   // the winter (each family below counts its own mouths).
-  if (!founding && (!larderWelcomes(state, 1) || !foodWelcomes(state, 1))) return 0;
+  else if (arrivalsHeld(state) !== null) return 0;
   // A story character ready to move in gets the last home (playtest round five).
   const room = founding || !storyWaiting(state) ? vac.length : vac.length - 1;
   const k = founding

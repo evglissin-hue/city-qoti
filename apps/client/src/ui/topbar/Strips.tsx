@@ -14,6 +14,7 @@ import { festivalChipText } from '../seasons';
 import { FestivalChip, RenownChip } from '../SeasonChips';
 import { zoneInk } from '../village';
 import { FAMILY_ICON } from './families';
+import { emptyHomesWait } from '../alerts';
 import { readHands } from '../hands';
 import { readSites } from '../sites';
 import {
@@ -87,7 +88,7 @@ function FolkChip({
   void m.revision.value; // workplaces fill and empty as buildings change
   const hands = readHands(m);
   const households = m.town.value?.households ?? m.households.size;
-  const r = folkReading(hands, households);
+  const r = folkReading(hands, households, emptyHomesWait(m));
   return (
     <button
       type="button"

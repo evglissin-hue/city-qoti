@@ -384,6 +384,22 @@ describe('hands', () => {
     expect(lines.find((x) => x.key === 'trouble-hands')!.title).toMatch(/somewhere to go of an evening/);
   });
 
+  it('never suggests Homes while homes stand empty: it says what the families wait for', () => {
+    const buildings = [empty(1, 'granary'), empty(2, 'quarry'), empty(3, 'market-stall')];
+    for (const [want, says] of [
+      ['food', /homes stand empty till there is food enough to share\.$/],
+      ['larder', /homes stand empty till the larder could see one more to the thaw\.$/],
+      ['pull', /homes stand empty till the valley is more inviting\.$/],
+    ] as const) {
+      const bars = QUIET_BARS().map((b) =>
+        b.kind === 'homes' ? bar('homes', 0, false, [{ code: 'emptyHomes', value: 3, want }], ['why']) : b,
+      );
+      const line = ledger(world({ bars, buildings })).find((x) => x.key === 'trouble-hands')!;
+      expect(line.title, want).toMatch(says);
+      expect(line.title, want).not.toMatch(/more Homes/i);
+    }
+  });
+
   it('never says "0 jobs are open" beside a workplace with nobody', () => {
     const mock = world({ buildings: [built(1, 'granary', BuildingStatus.noWorkers, 0)] });
     const a = ledger(mock).find((x) => x.key === 'trouble-hands');

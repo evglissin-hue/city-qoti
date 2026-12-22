@@ -59,11 +59,13 @@ import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
 import { available } from '../systems/logistics/tasks';
 import { yieldPermille } from '../systems/production/modifiers';
 import { allowedWork } from '../systems/production/status';
-import { STEAM_MILL } from '../systems/steam/api';
+import { engineTarget, STEAM_MILL } from '../systems/steam/api';
 import { stepAsk } from '../systems/stories/predicates';
 import { supplyGapClosable } from '../systems/supplies/api';
 import { lamplighterJobs } from '../systems/supplies/lamplighter';
 import { LAMPLIGHTER_RANK, shortages, slotPriority } from '../systems/residents/jobs';
+import { pantryFood } from '../systems/residents/needs';
+import { demandView } from './demand';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
 import { TownWatch } from './healthTown';
@@ -198,7 +200,9 @@ export type HealthKind =
    * Meals: households that went without breakfast on two mornings running (a member's food
    * need under MEAL_MISSED_BELOW at the 08:00 look) while an outlet with food stood in reach of their
    * door (`nearestOutletWithFood`): the town has the food and the household does not eat it (a purse
-   * too thin for the shelf's prices, a trip that never comes). Names the households and the shelf.
+   * too thin for the shelf's prices, a trip that never comes). Names the households and the shelf. Not
+   * where the shelf holds less than the homes that shop there lack for tomorrow: somebody goes without
+   * whoever is first at the counter, and the feed names that shortage and what ends it.
    */
   | 'meals-missed'
   /**
@@ -344,29 +348,34 @@ export function hungryHouseholds(state: WorldState): Set<number> {
  */
 export function mealsMissed(state: WorldState, before: ReadonlySet<number>): string | null {
   const now = hungryHouseholds(state);
-  // The households each nearest shelf serves, with their mouths: a shelf holding fewer units than
-  // the households queuing at it have mouths is a shortage (the Ledger's line), not food in reach.
-  const shelves = new Map<number, { households: number; mouths: number }>();
+  // What today asks of each shelf: every household whose pantry does not cover tomorrow's breakfast
+  // shops at the nearest one with food, the ones that ate this morning too. A shelf holding fewer units
+  // than they lack is a shortage (the Ledger's line), not food in reach: in a hungry spring 28 homes
+  // stood at a counter of six units, and five of them had missed two breakfasts.
+  const shelves = new Map<number, { missed: number; lack: number }>();
   for (const h of state.households) {
-    if (!now.has(h.id) || !before.has(h.id)) continue;
+    const missed = now.has(h.id) && before.has(h.id);
+    const mouths = Math.max(1, h.members.length);
+    const lack = missed ? mouths : mouths - pantryFood(h);
+    if (lack <= 0) continue;
     const home = findById(state.buildings, h.homeId);
     if (!home) continue;
     const shelf = nearestOutletWithFood(state, doorTile(home));
     if (!shelf) continue;
-    const at = shelves.get(shelf) ?? { households: 0, mouths: 0 };
-    at.households++;
-    at.mouths += Math.max(1, h.members.length);
+    const at = shelves.get(shelf) ?? { missed: 0, lack: 0 };
+    if (missed) at.missed++;
+    at.lack += lack;
     shelves.set(shelf, at);
   }
   let n = 0;
   let top = 0;
   let topN = 0;
   for (const [id, at] of shelves) {
-    if (outletFood(state, id) < at.mouths) continue;
-    n += at.households;
-    if (at.households > topN) {
+    if (at.missed === 0 || outletFood(state, id) < at.lack) continue;
+    n += at.missed;
+    if (at.missed > topN) {
       top = id;
-      topN = at.households;
+      topN = at.missed;
     }
   }
   if (n === 0) return null;
@@ -413,6 +422,9 @@ export function handsSpiral(state: WorldState): string | null {
     }
     const role = def?.jobs?.role ?? 'worker';
     if (role !== 'worker' || def?.category === 'service') continue;
+    // An engine with a mill to drive keeps both stokers in a hungry season (ENGINE_HANDS): it is how the
+    // mill grinds, and the jobs pass ranks the pair with a food workplace's first hand.
+    if (b.def === STEAM_MILL && engineTarget(state, b)) continue;
     // Past the first hand, and free to move: the jobs pass never moves an apprentice before their
     // season is out (rebalanceJobs), so neither does this check.
     const today = dayIndex(state.tick);
@@ -427,7 +439,7 @@ export function handsSpiral(state: WorldState): string | null {
   const days = Math.floor((food * 10) / pop) / 10;
   if (elsewhere > 0)
     return `${foodOpen} food jobs open with ${days} days of food in hand, while ${elsewhere} hands work past the first at other workplaces`;
-  if (waiting >= SPIRAL_SITES && (state.demand.reasons[0] ?? []).length === 0)
+  if (waiting >= SPIRAL_SITES && demandView(state).bars[0]!.why.length === 0)
     return `${foodOpen} food jobs open with ${days} days of food in hand and ${waiting} sites waiting, and the Homes bar names no lever`;
   return null;
 }

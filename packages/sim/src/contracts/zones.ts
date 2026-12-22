@@ -116,6 +116,11 @@ export type DemandReasonCode =
    * homes come only as fast as recent fair evenings send folk out (`value`: the percent out).
    */
   | 'quietEvenings'
+  /**
+   * Homes, at nothing: `value` homes stand empty with jobs open, and no family moves in (`want`: 'pull',
+   * 'larder' or 'food', what they wait for). Worked out in the view, never saved.
+   */
+  | 'emptyHomes'
   /** Shops: households no outlet reaches (`value` of them). */
   | 'noOutlet'
   /** Shops: more than eight households an outlet. */

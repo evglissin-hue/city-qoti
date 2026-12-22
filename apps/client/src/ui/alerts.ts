@@ -129,9 +129,10 @@ export function computeAlerts(
     const lever =
       foodJobs > 0 && days < FOOD_HANDS_DAYS
         ? ` ${foodJobs === 1 ? 'A food job stands' : `${foodJobs} food jobs stand`} open: ${
-            homesWaitOnEvenings(m)
+            emptyHomesWait(m) ??
+            (homesWaitOnEvenings(m)
               ? "newcomers want somewhere to go of an evening, and the Hearth's places bring them."
-              : 'more Homes bring the hands.'
+              : 'more Homes bring the hands.')
           }`
         : '';
     if (days < FOOD_DAYS_WARN) {
@@ -794,17 +795,14 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
   });
   // "nobody works here yet. 0 jobs are open" read as a contradiction.
   const open = hands.openJobs === 1 ? '1 job is open' : `${hands.openJobs} jobs are open`;
-  // While homes wait on good evenings, more Homes would not help: newcomers want somewhere to go.
+  // While homes stand empty, or wait on good evenings, more Homes would not help.
   const quiet = homesWaitOnEvenings(m);
-  const remedy = quiet
-    ? "Newcomers want somewhere to go of an evening first; the Hearth's places bring them."
-    : 'more Homes bring more folk.';
-  const jobs =
-    hands.openJobs > 0
-      ? `${open}; ${quiet ? lowerFirst(remedy) : remedy}`
-      : quiet
-        ? remedy
-        : 'More Homes bring more folk.';
+  const remedy =
+    emptyHomesWait(m) ??
+    (quiet
+      ? "newcomers want somewhere to go of an evening first; the Hearth's places bring them."
+      : 'more Homes bring more folk.');
+  const jobs = hands.openJobs > 0 ? `${open}; ${remedy}` : upperFirst(remedy);
   const text =
     names.length === 1
       ? `${names[0]}: nobody works here yet. ${jobs}`
@@ -814,7 +812,7 @@ function handsLine(m: Mirror, hands: ReturnType<typeof readHands>): Alert | null
   const title =
     names.length === 1
       ? undefined
-      : `Nobody works at ${list(rest > 0 ? [...shown, `${rest} more`] : shown)} yet. ${hands.openJobs > 0 ? `${open} in town; ${quiet ? lowerFirst(remedy) : remedy}` : quiet ? remedy : 'More Homes bring more folk.'}`;
+      : `Nobody works at ${list(rest > 0 ? [...shown, `${rest} more`] : shown)} yet. ${hands.openJobs > 0 ? `${open} in town; ${remedy}` : upperFirst(remedy)}`;
   // The open nowhere-to-go gap says where folk stay in; the line points at it.
   const gap = quiet ? m.gaps.value?.open.find((g) => g.kind === 'nowhereToGo') : undefined;
   return {
@@ -837,8 +835,22 @@ export function homesWaitOnEvenings(m: Mirror): boolean {
   return last?.code === 'quietEvenings';
 }
 
-function lowerFirst(s: string): string {
-  return s.charAt(0).toLowerCase() + s.slice(1);
+/** What families wait for while homes stand empty, by the Homes bar's `emptyHomes` reason. */
+const EMPTY_WAIT: Record<string, string> = {
+  food: 'homes stand empty till there is food enough to share.',
+  larder: 'homes stand empty till the larder could see one more to the thaw.',
+  pull: 'homes stand empty till the valley is more inviting.',
+};
+
+/** Why more Homes would bring nobody while some stand empty, as the end of a sentence, or null. */
+export function emptyHomesWait(m: Pick<Mirror, 'demand'>): string | null {
+  const homes = m.demand.value?.bars.find((b) => b.kind === 'homes');
+  const empty = homes?.reasons.find((r) => r.code === 'emptyHomes');
+  return empty ? (EMPTY_WAIT[empty.want ?? ''] ?? null) : null;
+}
+
+export function upperFirst(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** The icon of each demand bar's zone. */

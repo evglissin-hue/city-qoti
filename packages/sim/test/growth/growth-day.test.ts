@@ -52,8 +52,12 @@ import {
 import { HOME_ZONES } from '../../src/systems/growth/bars';
 import { defsOf } from '../../src/systems/growth/defs';
 import { SiteCache, siteMeets, unmetWant } from '../../src/systems/growth/site';
+import { arrivalsHeld } from '../../src/systems/residents/lifecycle';
+import { vacantHomes } from '../../src/systems/residents/places';
 import { createTickCtx, runTick } from '../../src/turn';
 import { demandView, demandWhy } from '../../src/view/demand';
+import { buildingDetail } from '../../src/view/inspect';
+import { tickAt } from '../fixtures/seasonsPlace';
 import { villageFixture } from '../fixtures/village';
 import { lotsIn, paintZone, zoneNow } from './helpers';
 import { S } from '../helpers';
@@ -690,6 +694,85 @@ describe('a wanted kind that does not start says why', () => {
   });
 });
 
+describe('a Homes bar at nothing with homes standing empty', () => {
+  /** The village with a home stood empty, jobs open and nothing more wanted: what the bar and the home say. */
+  function empty(set: (s: WorldState) => void) {
+    const { state: s } = villageFixture();
+    const h = s.households[0]!;
+    const home = h.homeId;
+    s.residents = s.residents.filter((r) => r.householdId !== h.id);
+    s.households = s.households.filter((x) => x.id !== h.id);
+    s.stats.attractiveness = 60;
+    s.demand = {
+      bars: [0, 0, 0, 0],
+      lit: [false, false, false, false],
+      reasons: [[], [], [], []],
+      starts: { day: -1, n: 0 },
+    };
+    s.buildings.find((b) => b.def === 'storehouse')!.rt!.store[content.goodIndex.get('bread')!] = 2000;
+    set(s);
+    return {
+      why: demandView(s).bars[0]!.why.join(' '),
+      saved: s.demand.reasons[0]!,
+      card: buildingDetail(s, home)!.status.find((l) => l.startsWith('Empty for now'))!,
+      held: arrivalsHeld(s),
+    };
+  }
+  const noFood = (s: WorldState) => {
+    for (const b of s.buildings) b.rt?.store.fill(0);
+    for (const h of s.households) h.pantry.fill(0);
+  };
+
+  it('says what the families wait for, as the empty home does, and nothing once they would come', () => {
+    const fed = empty(() => {});
+    expect([fed.held, fed.why]).toEqual([null, '']);
+    expect(fed.card).toMatch(/new families walk in/);
+    const hungry = empty(noFood);
+    expect(hungry.held).toBe('food');
+    expect(hungry.why).toMatch(
+      /^2 homes stand empty, and there is work\. Families wait until there are 2 days of food/,
+    );
+    expect(hungry.card).toMatch(/2 days of food in hand for everybody/);
+    // Worked out for the player to read, never written into the saved bars.
+    expect(hungry.saved).toEqual([]);
+    const autumn = empty((s) => {
+      noFood(s);
+      s.tick = tickAt(0, 2, 3, 10);
+    });
+    expect(autumn.held).toBe('larder');
+    expect(autumn.why).toMatch(/to the thaw\.$/);
+    expect(autumn.card).toMatch(/to the thaw/);
+    const dull = empty((s) => (s.stats.attractiveness = 10));
+    expect(dull.held).toBe('pull');
+    expect(dull.why).toMatch(/more inviting valley/);
+    expect(dull.card).toMatch(/more inviting/);
+  });
+
+  it('is silent with no home to fill or no work to fill it for', () => {
+    const says = (set: (s: WorldState) => void): string[] => {
+      const { state: s } = villageFixture();
+      s.demand.bars[0] = 0;
+      s.demand.reasons[0] = [];
+      noFood(s);
+      set(s);
+      return demandView(s).bars[0]!.why;
+    };
+    // The fixture has one home to let.
+    expect(says(() => {})).toHaveLength(1);
+    expect(
+      says((s) => {
+        const empty = vacantHomes(s).map((v) => v.building.id);
+        s.buildings = s.buildings.filter((b) => !empty.includes(b.id));
+      }),
+    ).toEqual([]);
+    expect(
+      says((s) => {
+        for (const b of s.buildings) if (b.rt) b.rt.paused = true;
+      }),
+    ).toEqual([]);
+  });
+});
+
 describe("the bars' words", () => {
   it('has a sentence for every reason code', () => {
     const all: Record<DemandReasonCode, DemandReason> = {
@@ -711,6 +794,7 @@ describe("the bars' words", () => {
       sitesBusy: { code: 'sitesBusy', value: 3 },
       unservedPlaces: { code: 'unservedPlaces', value: 2 },
       quietEvenings: { code: 'quietEvenings', value: 12 },
+      emptyHomes: { code: 'emptyHomes', value: 3, want: 'food' },
     };
     const codes: DemandReasonCode[] = [
       'newcomers',
@@ -731,6 +815,7 @@ describe("the bars' words", () => {
       'sitesBusy',
       'unservedPlaces',
       'quietEvenings',
+      'emptyHomes',
     ];
     for (const code of codes) {
       const r = all[code];
