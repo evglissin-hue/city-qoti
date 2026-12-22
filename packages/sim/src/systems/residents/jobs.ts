@@ -369,16 +369,20 @@ function jobSeeker(state: WorldState, r: Resident): boolean {
 /** A building that cannot work as things stand (nothing to fell, no fields, no inputs). */
 const STUCK = BuildingStatus.noTrees | BuildingStatus.noFields | BuildingStatus.missingInput;
 
-/** Where a steam mill's stokers rank (an engine with a mill to drive). */
-export const ENGINE_HANDS = 1;
+/**
+ * Where a steam mill's stokers rank (an engine with a mill to drive): both of them, as a food
+ * workplace's first hand. One alone cannot raise steam inside a work day, and room for two more
+ * businesses rides on the pair (two more bakers at a windmill, so in a hungry season too). At 1, beside
+ * the vendors, every new farm's first hand came out of the boiler room, and a Town, which always has
+ * more jobs than hands, seldom sent one back.
+ */
+export const ENGINE_HANDS = FIRST_AFTER_CIRCULATION;
 
 /** Priority of a job at a building: its slot priority, or last when the building is stuck. */
 function jobPriority(state: WorldState, b: Building, def: BuildingDef, k: number, short: Shortages): number {
   // A tavern out of cider or a herbalist out of herbs still serves; it is never stuck.
   const stuck = def.category !== 'service' && !!b.rt && (b.rt.status & STUCK) !== 0;
   if (stuck) return 5;
-  // A steam mill's stokers turn a whole mill (room for two more businesses rides on them): they rank
-  // with the vendors and the second builder and porter, behind food while it is short.
   if (b.def === STEAM_MILL && engineTarget(state, b)) return ENGINE_HANDS;
   return slotPriority(def, k, short, methodOf(b));
 }
