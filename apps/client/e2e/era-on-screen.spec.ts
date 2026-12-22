@@ -121,15 +121,19 @@ test('plumes draw, every shader links, and the lamps burn the light of their pla
   expect(unlinked).toEqual([]);
 
   // The lamps: candles in the Old Age, gas once the Age of Steam is a week old, candles again
-  // where an Old Town district is painted over them.
+  // where an Old Town district is painted over them. The showcase's gas lamp (its first piece)
+  // burns gas wherever and whenever it stands.
   const lampEras = () =>
-    page.evaluate(() => [
-      ...new Set(
-        (window.__qoti as unknown as Debug).renderer().layers.find((l) => l.id === 'lights')!
-          .eras!().values(),
-      ),
-    ]);
-  expect(await lampEras()).toEqual(['old']);
+    page.evaluate(() => {
+      const eras = (window.__qoti as unknown as Debug).renderer().layers.find((l) => l.id === 'lights')!
+        .eras!();
+      const GAS_LAMP = 920000;
+      return {
+        gasLamp: eras.get(GAS_LAMP),
+        rest: [...new Set([...eras].filter(([id]) => id !== GAS_LAMP).map(([, era]) => era))],
+      };
+    });
+  expect(await lampEras()).toEqual({ gasLamp: 'steam', rest: ['old'] });
   await page.evaluate(
     ([tph, tpd, start]) => {
       const m = (window.__qoti as unknown as Debug).mirror();
@@ -145,7 +149,7 @@ test('plumes draw, every shader links, and the lamps burn the light of their pla
     },
     [TICKS_PER_HOUR, TICKS_PER_DAY, START_HOUR],
   );
-  await expect.poll(lampEras, { timeout: 60_000 }).toEqual(['steam']);
+  await expect.poll(lampEras, { timeout: 60_000 }).toEqual({ gasLamp: 'steam', rest: ['steam'] });
   const lit = await page.evaluate(() => (window.__qoti as unknown as Debug).stats().drawn);
   await page.waitForFunction((d) => (window.__qoti as unknown as Debug).stats().drawn >= d + 3, lit, {
     timeout: 120_000,
@@ -178,6 +182,6 @@ test('plumes draw, every shader links, and the lamps burn the light of their pla
       ],
     });
   });
-  await expect.poll(lampEras, { timeout: 60_000 }).toEqual(['old']);
+  await expect.poll(lampEras, { timeout: 60_000 }).toEqual({ gasLamp: 'steam', rest: ['old'] });
   expect(unlinked).toEqual([]);
 });
