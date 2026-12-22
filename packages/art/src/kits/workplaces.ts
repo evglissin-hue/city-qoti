@@ -118,17 +118,108 @@ export function bakeOven(
 ): V3 {
   const ox = wallX + dir * 0.22 * k;
   const edge = ox + dir * 0.06;
-  s.rbox(
-    Math.min(wallX, edge),
-    0,
-    oz - 0.3 * k,
-    Math.max(wallX, edge),
-    0.3 * k,
-    oz + 0.3 * k,
-    vary(palette.brick, rnd, 0.4),
-    0.03,
+  const [x0, x1] = [Math.min(wallX, edge), Math.max(wallX, edge)];
+  const [z0, z1] = [oz - 0.3 * k, oz + 0.3 * k];
+  const brick = vary(palette.brick, rnd, 0.4);
+  const clay = vary(mixHex(palette.brick, 0xf0dcc0, 0.42), rnd, 0.6);
+  const cx = ox - dir * 0.06;
+  const bed = 0.3 * k;
+  s.levels(
+    () => {
+      s.surface(SURFACE.brick);
+      s.box(x0, 0, z0, x1, bed - 0.035, z1, brick, 'b');
+      s.surface(SURFACE.stone);
+      s.box(x0, bed - 0.035, z0 - 0.012, x1 + dir * 0.012, bed, z1 + 0.012, vary(palette.stone, rnd, 0.6));
+      // The dome: clay over brick, a little lopsided, as built by somebody in a hurry for breakfast.
+      s.surface(SURFACE.plaster);
+      const n = 10;
+      const rings = 3;
+      const at = (q: number, ring: number): V3 => {
+        const a = (q / n) * Math.PI * 2;
+        const v = (ring / rings) * (Math.PI / 2);
+        return [
+          cx + Math.cos(a) * Math.cos(v) * 0.21 * k,
+          bed + Math.sin(v) * 0.25 * k,
+          oz - 0.03 * k + Math.sin(a) * Math.cos(v) * 0.25 * k,
+        ];
+      };
+      for (let r = 0; r < rings; r++)
+        for (let q = 0; q < n; q++) {
+          const m = ((q + 0.5) / n) * Math.PI * 2;
+          const up = (r + 0.5) / rings;
+          const out: V3 = [Math.cos(m) * (1 - up), up, Math.sin(m) * (1 - up)];
+          const tone = vary(clay, rnd, 0.35 * detail + 0.35);
+          if (r === rings - 1) s.tri(at(q, r), at(q + 1, r), at(q, r + 1), tone, out);
+          else s.quad(at(q, r), at(q + 1, r), at(q + 1, r + 1), at(q, r + 1), tone, out);
+        }
+      // Its mouth to the street: a ring of brick, the fire behind it and an iron door leaned by.
+      const mouth = z1 - 0.015;
+      const [r0, r1] = [0.075 * k, 0.115 * k];
+      const spring = bed + 0.05 * k;
+      const arc = (q: number, rad: number, z: number): V3 => {
+        const a = Math.PI * (q / 5);
+        return [cx - Math.cos(a) * rad, spring + Math.sin(a) * rad, z];
+      };
+      s.surface(SURFACE.brick);
+      for (const side of [-1, 1])
+        s.box(
+          Math.min(cx + side * r0, cx + side * r1),
+          bed,
+          mouth - 0.13 * k,
+          Math.max(cx + side * r0, cx + side * r1),
+          spring,
+          mouth,
+          brick,
+          'b',
+        );
+      for (let q = 0; q < 5; q++) {
+        const m = Math.PI * ((q + 0.5) / 5);
+        const tone = vary(brick, rnd, 1.6);
+        s.quad(
+          arc(q, r0, mouth),
+          arc(q + 1, r0, mouth),
+          arc(q + 1, r1, mouth),
+          arc(q, r1, mouth),
+          tone,
+          [0, 0, 1],
+        );
+        s.quad(
+          arc(q, r1, mouth),
+          arc(q + 1, r1, mouth),
+          arc(q + 1, r1, mouth - 0.13 * k),
+          arc(q, r1, mouth - 0.13 * k),
+          tone,
+          [-Math.cos(m), Math.sin(m), 0],
+        );
+      }
+      s.surface(SURFACE.plain).glow(2);
+      s.quad(
+        [cx - r0, bed, mouth - 0.03],
+        [cx + r0, bed, mouth - 0.03],
+        [cx + r0, spring, mouth - 0.03],
+        [cx - r0, spring, mouth - 0.03],
+        0xf08a3a,
+        [0, 0, 1],
+      );
+      for (let q = 0; q < 5; q++)
+        s.tri(
+          [cx, spring, mouth - 0.03],
+          arc(q, r0, mouth - 0.03),
+          arc(q + 1, r0, mouth - 0.03),
+          0xf4b04e,
+          [0, 0, 1],
+        );
+      s.glow(0);
+    },
+    () => {
+      s.surface(SURFACE.brick);
+      s.box(x0, 0, z0, x1, bed, z1, brick, 'b');
+      s.surface(SURFACE.plaster);
+      s.blob(cx, bed, oz, 0.2 * k, 0.2 * k, 0.26 * k, clay, 0);
+      s.surface(SURFACE.plain);
+    },
   );
-  s.blob(ox - dir * 0.06, 0.3 * k, oz, 0.2 * k, 0.2 * k, 0.26 * k, vary(palette.brick, rnd, 0.6), detail);
+  s.surface(SURFACE.plain);
   return chimneyPart(s, ox - dir * 0.04, oz - 0.12 * k, 0.3 * k, 0.72 * k, palette.brick);
 }
 

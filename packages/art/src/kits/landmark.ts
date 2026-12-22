@@ -1291,6 +1291,49 @@ export function clothPoles(
   });
 }
 
+/** Half a pretzel's rope from its loose end, round one loop and down to the middle of its belly. */
+const PRETZEL: readonly (readonly [number, number])[] = [
+  [-0.36, -0.62],
+  [0, -0.08],
+  [0.28, 0.42],
+  [0.56, 0.62],
+  [0.86, 0.44],
+  [0.92, 0],
+  [0.62, -0.5],
+  [0, -0.76],
+];
+
+/** The baker's gilded pretzel, hung edge-on to the street from an iron bracket. Near only. */
+export function pretzelSign(s: ShapeBuilder, f: Face, u: number, y: number, r: number): void {
+  s.nearOnly(() => {
+    const reach = 0.1 + r;
+    s.surface(SURFACE.wroughtIron);
+    beam(s, facePoint(f, u, y, 0), facePoint(f, u, y, reach + r * 0.7), 0.012, palette.metal);
+    beam(s, facePoint(f, u, y - 0.13, 0), facePoint(f, u, y, reach * 0.8), 0.008, palette.metal);
+    for (const k of [-0.56, 0.56])
+      beam(
+        s,
+        facePoint(f, u, y, reach + k * r),
+        facePoint(f, u, y - 0.05, reach + k * r),
+        0.004,
+        palette.metal,
+      );
+    s.surface(SURFACE.plain);
+    const at = (p: readonly [number, number], side: number, lift: number): V3 =>
+      facePoint(f, u + lift, y - 0.05 - r * 0.62 + p[1] * r, reach + side * p[0] * r);
+    const crust = 0xc58237;
+    for (const side of [1, -1])
+      for (let i = 0; i + 1 < PRETZEL.length; i++)
+        beam(
+          s,
+          at(PRETZEL[i]!, side, i < 2 ? side * r * 0.08 : 0),
+          at(PRETZEL[i + 1]!, side, i < 1 ? side * r * 0.08 : 0),
+          r * (i === 0 ? 0.1 : 0.15),
+          i % 2 ? crust : mixHex(crust, 0xffd890, 0.22),
+        );
+  });
+}
+
 /** A two-man saw hung flat on a wall: a long belly of steel, its teeth, and a handle at each end. */
 export function wallSaw(s: ShapeBuilder, f: Face, u: number, y: number, len: number, o: number): void {
   s.nearOnly(() => {
