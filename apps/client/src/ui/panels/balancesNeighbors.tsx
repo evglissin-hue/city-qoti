@@ -1,18 +1,27 @@
 // The Neighbors tab of the Balances book: who the carrier trades with, the trade log, the River
 // Dock's boats and commissions. What the old Trade book showed that still exists after R1.
-import { content, type Reward } from '@qoti/content';
+import { content, type NeighborDef, type Reward } from '@qoti/content';
 import type { CommissionView, TradeView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { goodName, shortDate } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { Glyph } from '../icons';
 import { inDays, neighborName } from '../seasons';
-import { goodOrder } from '../village';
+import { goodOrder, RANK_WORD } from '../village';
 import { Empty, Meter } from './parts';
 import { Price } from './villageParts';
 
 function localPrice(session: Session, good: string): number | null {
   return session.mirror.market.value?.lines.find((l) => l.good === good)?.price ?? null;
+}
+
+/** A neighbor the cart does not reach yet: when it opens, and what it would bring and take. */
+export function closedNeighborLine(def: NeighborDef): string {
+  const names = (list: [string, number][]) => list.map(([g]) => goodName(g).toLowerCase());
+  const join = (xs: string[]) =>
+    xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : (xs[0] ?? 'nothing');
+  const rank = RANK_WORD[def.rank!];
+  return `The cart does not call at ${def.name} until the town reaches ${rank} rank. Then it sells ${join(names(def.sells))} and buys ${def.buys.length} of the goods you make.`;
 }
 
 export function Neighbors({ session, trade }: { session: Session; trade: TradeView }) {
@@ -31,6 +40,11 @@ export function Neighbors({ session, trade }: { session: Session; trade: TradeVi
               <div>
                 <h4>{n.name}</h4>
                 <p class="small muted">{n.blurb}</p>
+                {content.neighborById.get(n.id)?.rank && (
+                  <p class="small muted" data-testid={`neighbor-reach-${n.id}`}>
+                    The cart reaches it from {RANK_WORD[content.neighborById.get(n.id)!.rank!]} rank.
+                  </p>
+                )}
               </div>
             </header>
             <div class="neighbor-goods">
@@ -72,6 +86,24 @@ export function Neighbors({ session, trade }: { session: Session; trade: TradeVi
           </article>
         );
       })}
+      {content.neighbors
+        .filter((def) => def.rank && !trade.neighbors.some((n) => n.id === def.id))
+        .map((def) => (
+          <article key={def.id} class="neighbor-card closed" data-testid={`neighbor-closed-${def.id}`}>
+            <header>
+              <span class="neighbor-crest" aria-hidden="true">
+                {def.name.slice(0, 1)}
+              </span>
+              <div>
+                <h4>{def.name}</h4>
+                <p class="small muted">{def.blurb}</p>
+                <p class="small" data-testid={`neighbor-opens-${def.id}`}>
+                  {closedNeighborLine(def)}
+                </p>
+              </div>
+            </header>
+          </article>
+        ))}
       <p class="muted small foot">
         You buy at a little over their price and sell at a little under it. The carrier has to eat.
       </p>

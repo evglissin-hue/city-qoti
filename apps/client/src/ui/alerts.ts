@@ -50,6 +50,15 @@ export type AlertAction =
 export interface AlertContext {
   seat: number;
   lettersRead?: ReadonlySet<string>;
+  /** A solo valley: no line names a partner. */
+  solo?: boolean;
+}
+
+/** The feed's line once every Charter goal is met: to the pair, or in a solo valley to the one founder. */
+export function charterReadyLine(solo: boolean): string {
+  return solo
+    ? 'Every goal on the Charter is met. Claim it when you like.'
+    : 'Every goal on the Charter is met. Claim it, ideally together.';
 }
 
 export interface Alert {
@@ -496,7 +505,7 @@ function villageAlerts(m: Mirror, who: AlertContext): Alert[] {
         key: `charter-ready-${c.charter}`,
         tone: 'news',
         icon: 'charter',
-        text: 'Every goal on the Charter is met. Claim it, ideally together.',
+        text: charterReadyLine(!!who.solo),
         action: { kind: 'panel', panel: 'charter' },
       }),
     );

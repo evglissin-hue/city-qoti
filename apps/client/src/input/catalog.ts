@@ -7,11 +7,14 @@ import {
   type BuildingDef,
   type Cost,
   type DecorDef,
+  type Era,
   type ValleyMode,
 } from '@qoti/content';
 import {
   aTrade,
   countsAsBuilt,
+  ERA_ORDER,
+  eraIndex,
   LEVEL_UP_DAYS,
   PENNIES_PER_COIN,
   TRADE_DAY_HOURS,
@@ -145,14 +148,57 @@ export function lostTownHall(m: Pick<Mirror, 'buildings' | 'settings'>): boolean
   return true;
 }
 
+/** The valley's era as the Mirror holds it: no view yet reads the Old Age. */
+export function mirrorEra(m: Pick<Mirror, 'era'>): Era {
+  return m.era.value?.era ?? 'old';
+}
+
+/**
+ * The sim's era gate (`eraOpen`), mirrored: a def that lists `eras` waits for the earliest of them,
+ * one without is open in every era. Older pieces stay: the era only ever moves forward, so a
+ * piece offered in the Old Age is offered in every later one.
+ */
+export function eraReached(era: Era, eras: readonly Era[] | undefined): boolean {
+  if (!eras || eras.length === 0) return true;
+  let first = ERA_ORDER.length;
+  for (const e of eras) first = Math.min(first, eraIndex(e));
+  return eraIndex(era) >= first;
+}
+
+/** The earliest era a def lists, or undefined when it is open in every era. */
+function earliestEra(eras: readonly Era[] | undefined): Era | undefined {
+  if (!eras || eras.length === 0) return undefined;
+  return [...eras].sort((a, b) => eraIndex(a) - eraIndex(b))[0];
+}
+
+/** The little mark on a card of a piece from a later era: the era's short name, and a hover line. */
+export interface EraMark {
+  short: string;
+  title: string;
+}
+
+/** The era mark of a def, or null when it is from the Old Age (or older still): the words come from content. */
+export function eraMark(def: { eras?: Era[] }): EraMark | null {
+  const first = earliestEra(def.eras);
+  if (!first || eraIndex(first) <= 0) return null;
+  const name = content.era.eras.find((e) => e.id === first)?.name ?? first;
+  return {
+    short: name.replace(/^The (Age of )?/, ''),
+    title: `Of ${name.replace(/^The /, 'the ')}`,
+  };
+}
+
 /**
  * Buildings the picker offers: the valley mode's, and in the Hearth lens only the homely ones.
- * `raiseHall` adds the town hall to a standard valley that has lost its own.
+ * `raiseHall` adds the town hall to a standard valley that has lost its own. A standard valley
+ * offers a def that lists `eras` only once its `era` arrives (never greyed, never teased); leave
+ * `era` out and the era does not filter, as in a sandbox valley, where the sim has no era gate.
  */
-export function buildingChoices(mode: ValleyMode, lens: Lens, raiseHall = false): BuildingDef[] {
+export function buildingChoices(mode: ValleyMode, lens: Lens, raiseHall = false, era?: Era): BuildingDef[] {
   return (
     content.buildings
       .filter((d) => !d.modes || d.modes.includes(mode) || (raiseHall && d.id === 'town-hall'))
+      .filter((d) => mode !== 'standard' || era === undefined || eraReached(era, d.eras))
       // Grown-only defs (shops, workshops, farmsteads, townhouses) come up on lots.
       .filter((d) => mode !== 'standard' || !d.grows || !!d.grows.handPlaced)
       .filter((d) =>
@@ -242,9 +288,12 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
   const standard = m.settings.value.mode === 'standard';
   const unlocked = unlockedIds(m);
   const planned = festivalPlanned(m);
+  const era = mirrorEra(m);
   return (
     content.decor
       .filter((d) => !!d.linear === linear)
+      // The era's pieces wait for their era, hidden until then (the sim's lockedReason).
+      .filter((d) => !standard || eraReached(era, d.eras))
       .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
       // A lean's landmark comes with the valley; nobody places one.
       .filter((d) => !d.tags.includes('lean-landmark'))

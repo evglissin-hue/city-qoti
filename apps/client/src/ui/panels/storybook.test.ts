@@ -117,6 +117,31 @@ describe('storybookChapters', () => {
     ]);
   });
 
+  it("gains the Town's chapter at the Town's seal: it runs from the day after the Village's to that seal", () => {
+    const entries = [
+      entry(700, 'trial-passed'), // the Village's seal
+      entry(900, 'wedding'),
+      entry(2400, 'trial-passed'), // the Town's
+      entry(2400, 'era-began'),
+      entry(2600, 'festival'),
+    ];
+    const { m } = sessionWith('passed', entries, 600);
+    const history = [
+      { rank: 'village' as const, tick: 600, seats: [0 as const] },
+      { rank: 'town' as const, tick: 1500, seats: [0 as const] },
+    ];
+    // Claimed, the Town's trial ahead: the Village chapter stays, the Town's is not closed yet.
+    m.trial.value = { ...trial('upcoming'), kind: 'raid', charter: 'town' };
+    m.charter.value = { ...m.charter.value!, rank: 'town', history, sealed: ['village'] };
+    expect(storybookChapters(m).map((c) => c.id)).toEqual(['village']);
+    m.trial.value = { ...trial('passed'), kind: 'raid', charter: 'town' };
+    m.charter.value = { ...m.charter.value!, sealed: ['village', 'town'] };
+    expect(storybookChapters(m)).toEqual([
+      { id: 'village', name: 'The Village chapter', charter: 'village', from: 0, to: 700 },
+      { id: 'town', name: 'The Town chapter', charter: 'town', from: 701, to: 2400 },
+    ]);
+  });
+
   it('ends at the moment it was seen when the Chronicle has no such line', () => {
     const { m } = sessionWith('passed', [entry(50, 'trial-passed')], 600);
     m.tick.value = 4321;

@@ -19,7 +19,9 @@ import { ChapterPanel } from './Chapter';
 import { CharterPanel } from './Charter';
 import { ChroniclePanel } from './Chronicle';
 import { CustomizePanel } from './Customize';
+import { DistrictsPanel } from './Districts';
 import { EditionPanel } from './Edition';
+import { EraCardPanel } from './EraCard';
 import { FestivalPanel, FestivalResultPanel } from './Festival';
 import { FieldGuidePanel } from './FieldGuide';
 import { GuidePanel } from './Guide';
@@ -85,7 +87,9 @@ export const panels: readonly PanelDef[] = [
   { id: 'charter', side: 'book', component: CharterPanel, lens: 'shared', label: 'Charter', icon: 'charter', key: 'h', modes: STANDARD, hidden: true },
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'shared', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 22 },
   { id: 'customize', side: 'right', component: CustomizePanel },
+  { id: 'districts', side: 'book', component: DistrictsPanel, lens: 'shared', label: 'Districts', icon: 'district', key: 'x', order: 24 },
   { id: 'edition', side: 'overlay', component: EditionPanel },
+  { id: 'era', side: 'overlay', component: EraCardPanel, modes: STANDARD },
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },

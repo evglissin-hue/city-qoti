@@ -1,7 +1,7 @@
 // Cards the Build pickers share: a piece's portrait, its cost, and one building as a card.
-import type { BuildingDef } from '@qoti/content';
+import type { BuildingDef, Era } from '@qoti/content';
 import type { Session } from '../app/session';
-import { costBlock, type BuildingLock } from '../input/catalog';
+import { costBlock, eraMark, type BuildingLock } from '../input/catalog';
 import { thumbnail, type ThumbnailKind } from '../render/thumbnails';
 import { goodName, thousands } from './format';
 import { Glyph } from './icons';
@@ -33,6 +33,17 @@ export function CostLine({
           {q} {goodName(g).toLowerCase()}
         </span>
       ))}
+    </span>
+  );
+}
+
+/** A quiet tag after a piece's name when it is of a later era than the Old Age ("Steam"). */
+export function EraTag({ def }: { def: { eras?: Era[] } }) {
+  const mark = eraMark(def);
+  if (!mark) return null;
+  return (
+    <span class="era-mark" title={mark.title} data-testid="era-mark">
+      {mark.short}
     </span>
   );
 }
@@ -79,7 +90,10 @@ export function BuildCard({
     >
       <Thumb kind="building" id={d.id} />
       <span class="card-text">
-        <strong>{d.name}</strong>
+        <strong>
+          {d.name}
+          <EraTag def={d} />
+        </strong>
         {rule && (
           <span class="site-rule" data-testid={`site-${d.id}`}>
             {rule}

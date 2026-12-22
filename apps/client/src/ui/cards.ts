@@ -1,11 +1,13 @@
-// cards. A card is a moment (the rank-up and the raid's result: front and center, one at
-// a time, in the order they arrived) or post (the away letter, the chapter, the evening edition, a
+// cards. A card is a moment (the rank-up, the era's title card and the raid's result: front and
+// center, one at a time, in the order they arrived) or post (the away letter, the chapter, the evening edition, a
 // festival's result, a season's pages, a story letter). Post that arrives by itself never opens by
 // itself: it waits in the corner pile (ui/Post.tsx) until the player clicks it. A card the player asks
 // for (a click on a letter, a season chip) opens at once, as before. A waiting card stays mounted
 // (hidden), so its own effects still run. Also paper by lamplight: dusk to dawn.
 import { signal } from '@preact/signals';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { chapterName } from './chapter';
+import { eraName } from './era';
 import { SEASON_KEY, festivalName } from './seasons';
 import type { UiState } from './state';
 
@@ -40,6 +42,7 @@ export const CARDS: readonly CardKind[] = [
   { panel: 'away', kind: 'post', glyph: 'letter', ref: (s) => s.ui.letter.value },
   { panel: 'chapter', kind: 'post', glyph: 'rank', ref: (s) => s.ui.chapter.value },
   { panel: 'edition', kind: 'post', glyph: 'chronicle', ref: (s) => s.ui.edition.value },
+  { panel: 'era', kind: 'moment', glyph: 'rank', ref: (s) => s.ui.eraCard.value },
   { panel: 'festival-result', kind: 'post', glyph: 'festival', ref: (s) => s.ui.festivalCard.value },
   { panel: 'raid', kind: 'moment', glyph: 'threat', ref: (s) => s.ui.raidCard.value, ownsTurn: true },
   { panel: 'rankup', kind: 'moment', glyph: 'rank', ref: (s) => s.ui.rankUp.value },
@@ -156,9 +159,13 @@ export function cardTitle(ui: UiState, panel: string): string {
     case 'away':
       return 'While you were away';
     case 'chapter':
-      return 'The Village chapter';
+      return chapterName(ui.chapterOf.value);
     case 'edition':
       return 'The evening edition';
+    case 'era': {
+      const e = ui.eraCard.value;
+      return e ? eraName(e.era) : 'A new age';
+    }
     case 'festival-result': {
       const r = ui.festivalCard.value;
       return r ? `Morning after: ${festivalName(r.festival)}` : 'The morning after';

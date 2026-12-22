@@ -3,7 +3,7 @@
 // first checks that the target still looks the way the command left it (CHANGED otherwise); the
 // sim rejects the inverse if anything else moved on.
 import { signal } from '@preact/signals';
-import { content } from '@qoti/content';
+import { content, type DistrictPolicyId } from '@qoti/content';
 import {
   MAP_SIZE,
   PENNIES_PER_COIN,
@@ -13,6 +13,7 @@ import {
   type BuildingView,
   type CarrierRule,
   type Command,
+  type DistrictView,
   type PlacePriority,
   type RejectReason,
   type RoadKind,
@@ -22,6 +23,7 @@ import {
   type Turn,
 } from '@qoti/sim';
 import type { Mirror, MirrorChange } from './mirror';
+import { contractAnswer } from './undoContracts';
 
 export interface UndoEntry {
   /** What undoing does, for the toast ("Undid the cottage"). */
@@ -50,7 +52,13 @@ type Before =
   | { t: 'carrier'; rule: CarrierRule; sell: boolean; reserve: number; budget: number; places: boolean }
   /** A place's priority as it stood (absent reads 'normal'). */
   | { t: 'priority'; value: PlacePriority }
-  | { t: 'plan'; plan: SeasonPlanInput };
+  | { t: 'plan'; plan: SeasonPlanInput }
+  /** Each painted tile's district as it stood, and whether the district had a row at all. */
+  | { t: 'districtTiles'; existed: boolean; olds: number[] }
+  /** A district's policy, style and whether a restyle was under way, as they stood. */
+  | { t: 'districtRow'; policy: DistrictPolicyId | null; style: string | null; restyling: boolean }
+  /** A removed district: its row, its tiles, and the id its tiles take when it comes back. */
+  | { t: 'districtGone'; row: DistrictView; tiles: [number, number][]; backId: number };
 
 interface Pending {
   seq: number;
@@ -86,6 +94,7 @@ function decorName(def: string): string {
 
 /** Commands this stack can undo, and what to remember before each runs. */
 function capture(cmd: Command, m: Mirror): Before | null {
+  if (cmd.t === 'agreement.accept' || cmd.t === 'agreement.decline') return { t: 'none' };
   switch (cmd.t) {
     case 'build.place':
     case 'decor.place':
@@ -184,9 +193,53 @@ function capture(cmd: Command, m: Mirror): Before | null {
       for (const key of PLAN_KEYS) if (key in cmd.plan) old[key] = plan[key];
       return { t: 'plan', plan: old as SeasonPlanInput };
     }
+    case 'district.paint': {
+      const layer = m.layers.district;
+      if (!layer) return null;
+      return {
+        t: 'districtTiles',
+        existed: m.districts.value.some((d) => d.id === cmd.id),
+        olds: cmd.tiles.map(([x, z]) => layer[idx(x, z)]!),
+      };
+    }
+    case 'district.setPolicy':
+    case 'district.setStyle': {
+      const row = m.districts.value.find((d) => d.id === cmd.id);
+      return row
+        ? { t: 'districtRow', policy: row.policy, style: row.style, restyling: row.restyle !== undefined }
+        : null;
+    }
+    case 'district.rename': {
+      // A district that wore its generated name goes back to it with '' (the command's contract:
+      // '' brings back the generated name and forgets who named it), so it follows the town again.
+      const row = m.districts.value.find((d) => d.id === cmd.id);
+      return row ? { t: 'name', value: row.renamedBy === undefined ? '' : row.name } : null;
+    }
+    case 'district.remove': {
+      const row = m.districts.value.find((d) => d.id === cmd.id);
+      const layer = m.layers.district;
+      if (!row || !layer) return null;
+      const tiles: [number, number][] = [];
+      for (let i = 0; i < layer.length; i++) {
+        if (layer[i] === cmd.id) tiles.push([i % MAP_SIZE, Math.floor(i / MAP_SIZE)]);
+      }
+      // Back it comes under the lowest id free once it is gone, which is the id the sim will ask for.
+      let backId = 0;
+      for (let id = 1; id <= content.districts.max && !backId; id++) {
+        if (!m.districts.value.some((d) => d.id === id && d.id !== cmd.id)) backId = id;
+      }
+      return backId ? { t: 'districtGone', row, tiles, backId } : null;
+    }
     default:
       return null;
   }
+}
+
+/** Commands of at most 256 tiles each, for a list of tiles of any length. */
+function chunks<T>(list: T[], size = 256): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }
 
 /** True while a street or place still wears the name the command gave it ('' means the generated one). */
@@ -224,6 +277,7 @@ function groupBy(tiles: [number, number][], values: number[], skip: (v: number) 
 /** Builds the inverse once a command was accepted. `change` is the update that applied it. */
 function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): UndoEntry | null {
   const { cmd, before } = p;
+  if (cmd.t === 'agreement.accept' || cmd.t === 'agreement.decline') return contractAnswer(cmd);
   switch (cmd.t) {
     case 'build.place': {
       const b = [...m.buildings.values()].find(
@@ -559,6 +613,95 @@ function inverseOf(p: Pending, m: Mirror, change: MirrorChange, seat: SeatId): U
         },
       };
     }
+    case 'district.paint': {
+      if (before.t !== 'districtTiles') return null;
+      const target = cmd.id;
+      const changed = cmd.tiles.filter((_, i) => before.olds[i] !== target);
+      const olds = cmd.tiles.map((_, i) => before.olds[i]!).filter((v) => v !== target);
+      if (!changed.length) return null;
+      const inverse: Command[] = [];
+      // A district this command made is removed again, so no empty one lingers; its tiles that
+      // came from other districts then go home. Otherwise every tile goes back to what it was.
+      const made = target !== 0 && !before.existed;
+      if (made) inverse.push({ t: 'district.remove', id: target });
+      for (const [id, tiles] of groupBy(changed, olds, (v) => made && v === 0)) {
+        for (const part of chunks(tiles)) inverse.push({ t: 'district.paint', id, tiles: part });
+      }
+      return {
+        label: made
+          ? 'the new district'
+          : target === 0
+            ? 'taking tiles out of the district'
+            : "the district's edge",
+        inverse,
+        intact: (mm) => changed.every(([x, z]) => mm.layers.district?.[idx(x, z)] === target),
+      };
+    }
+    case 'district.setPolicy': {
+      if (before.t !== 'districtRow') return null;
+      return {
+        label: "the district's policy",
+        inverse: [{ t: 'district.setPolicy', id: cmd.id, policy: before.policy }],
+        intact: (mm) => mm.districts.value.find((d) => d.id === cmd.id)?.policy === cmd.policy,
+      };
+    }
+    case 'district.setStyle': {
+      if (before.t !== 'districtRow') return null;
+      return {
+        label: cmd.restyle ? 'the restyle' : "the district's style",
+        inverse: [
+          {
+            t: 'district.setStyle',
+            id: cmd.id,
+            style: before.style,
+            restyle: before.restyling && before.style !== null,
+          },
+        ],
+        intact: (mm) => {
+          const row = mm.districts.value.find((d) => d.id === cmd.id);
+          if (!row || row.style !== cmd.style) return false;
+          return !cmd.restyle || !row.restyle || row.restyle.style === cmd.style;
+        },
+      };
+    }
+    case 'district.rename': {
+      if (before.t !== 'name') return null;
+      return {
+        label: 'the rename',
+        inverse: [{ t: cmd.t, id: cmd.id, name: before.value }],
+        intact: (mm) => {
+          const row = mm.districts.value.find((d) => d.id === cmd.id);
+          return !!row && row.renamedBy !== undefined && row.name === cmd.name.trim().replace(/\s+/g, ' ');
+        },
+      };
+    }
+    case 'district.remove': {
+      if (before.t !== 'districtGone') return null;
+      const { row, tiles, backId } = before;
+      // An empty district cannot come back: the sim draws one only with tiles.
+      if (!tiles.length) return null;
+      const inverse: Command[] = chunks(tiles).map((part) => ({
+        t: 'district.paint',
+        id: backId,
+        tiles: part,
+      }));
+      if (row.renamedBy !== undefined) inverse.push({ t: 'district.rename', id: backId, name: row.name });
+      if (row.policy) inverse.push({ t: 'district.setPolicy', id: backId, policy: row.policy });
+      if (row.style) {
+        inverse.push({
+          t: 'district.setStyle',
+          id: backId,
+          style: row.restyle?.style ?? row.style,
+          restyle: row.restyle !== undefined,
+        });
+      }
+      return {
+        label: `removing ${row.name}`,
+        inverse,
+        intact: (mm) =>
+          !mm.districts.value.some((d) => d.id === cmd.id) && !mm.layers.district?.some((v) => v === cmd.id),
+      };
+    }
     default:
       return null;
   }
@@ -590,7 +733,18 @@ export class UndoStack {
 
   /** Call just before submitting `cmd`; returns a token for `submitted`, or null when not undoable. */
   prepare(cmd: Command, m: Mirror): Before | null {
-    return capture(cmd, m);
+    const before = capture(cmd, m);
+    // A district drawn in chunks: the chunks after the first find it already made, though the
+    // Mirror has not heard yet, so only the first one's undo removes it.
+    if (cmd.t === 'district.paint' && before?.t === 'districtTiles' && !before.existed) {
+      const made = (p: Pending) =>
+        p.cmd.t === 'district.paint' &&
+        p.cmd.id === cmd.id &&
+        p.before.t === 'districtTiles' &&
+        !p.before.existed;
+      if (this.pending.some(made)) before.existed = true;
+    }
+    return before;
   }
 
   submitted(seq: number, cmd: Command, before: Before, lastTurn: number): void {
@@ -679,6 +833,11 @@ export class UndoStack {
     const seqs = entry.inverse.map((cmd) => submit(cmd));
     for (const s of seqs) if (s >= 0) this.undoSeqs.add(s);
     return { ok: true, label: entry.label, seqs };
+  }
+
+  /** The entry the next undo would take, for a button that offers it. */
+  peek(): UndoEntry | undefined {
+    return this.entries[this.entries.length - 1];
   }
 
   /** Forget everything (a resync starts the world over). */

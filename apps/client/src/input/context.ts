@@ -33,6 +33,10 @@ export interface UiApi {
   focusPlan?(id: number | null): void;
   /** The drafts the map tools fill for a book: the festival site and the Watch's guard points. */
   drafts?(): SeasonDrafts;
+  /** What the district brush paints: a district id, a new district or the eraser. */
+  districtBrush?: Signal<number | 'new' | 'erase'>;
+  /** The next `count` commands are one gesture: one undo takes them all back. */
+  groupNext?(count: number, label: string): void;
 }
 
 /** The festival planner's and the Watch's working copies, shared by books and tools. */
