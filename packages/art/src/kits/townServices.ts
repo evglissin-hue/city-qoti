@@ -22,6 +22,7 @@ import {
   type WindowStyle,
 } from './parts';
 import { bullseye, cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
+import { planting } from './farmyard';
 import { bench, groundPatch } from './props';
 import { customOf, roofColor, streams, type Custom } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -217,25 +218,16 @@ function herbBed(s: ShapeBuilder, x0: number, z0: number, x1: number, z1: number
     palette.soil,
     [0, 1, 0],
   );
-  s.surface(SURFACE.leaf);
-  const rows = 3;
-  const colors = [0x6f9a4a, 0x8f7fbd, 0x86ab58];
-  for (let k = 0; k < rows; k++) {
-    const z = z0 + ((z1 - z0) * (k + 0.5)) / rows;
-    const hex = colors[k]!;
-    const n = Math.max(3, Math.round((x1 - x0) / 0.12));
-    s.levels(
-      () => {
-        for (let i = 0; i < n; i++) {
-          const x = x0 + ((x1 - x0) * (i + 0.5)) / n;
-          const tall = k === 1;
-          s.blob(x, 0.09, z, 0.058, tall ? 0.062 : 0.042, 0.055, vary(hex, rnd, 0.8), 0, rnd, 0.35);
-        }
-      },
-      () => standing(s, x0 + 0.04, 0.04, z - 0.04, x1 - 0.04, 0.09, z + 0.04, hex),
-    );
-  }
   s.surface(SURFACE.plain);
+  // Physic herbs in three stripes: something leafy, lavender, something leafy.
+  const stripes = [0x9cc46a, 0x8f7fbd, 0xc9d98a];
+  stripes.forEach((hex, k) => {
+    const [za, zb] = [k, k + 1].map((q) => z0 + 0.02 + ((z1 - z0 - 0.04) * q) / stripes.length) as [
+      number,
+      number,
+    ];
+    planting(s, x0 + 0.03, za, x1 - 0.03, zb, 0.043, k === 1 ? 0.12 : 0.085, 0x6f9a4a, hex, rnd);
+  });
 }
 
 /** A stretcher on two spoked wheels, with a blanket and pillow, standing along x. */

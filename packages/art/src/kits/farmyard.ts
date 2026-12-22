@@ -6,6 +6,7 @@ import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
+import { flowerDrifts } from './blooms';
 import { faceQuad, type Face } from './parts';
 import { roofPart, type RoofMaterial } from './roofs';
 
@@ -203,6 +204,61 @@ export function stook(s: ShapeBuilder, x: number, z: number, rnd: () => number):
     }
     s.surface(SURFACE.plain);
   });
+}
+
+/**
+ * What grows in a bed from (x0, z0) to (x1, z1) with its soil at `y`: soft clumps of leaf close together
+ * under painted drifts of flower (blooms.ts). Far off it is one low block of the two colors mixed.
+ */
+export function planting(
+  s: ShapeBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  y: number,
+  tall: number,
+  leaf: number,
+  flower: number,
+  rnd: () => number,
+): void {
+  const seed = Math.floor(rnd() * 1e5);
+  s.levels(
+    () => {
+      const nx = Math.max(1, Math.round((x1 - x0) / 0.17));
+      const nz = Math.max(1, Math.round((z1 - z0) / 0.17));
+      const drifts = [];
+      s.surface(SURFACE.leaf);
+      for (let a = 0; a < nx; a++)
+        for (let b = 0; b < nz; b++) {
+          const x = x0 + ((x1 - x0) * (a + 0.5)) / nx + (rnd() - 0.5) * 0.03;
+          const z = z0 + ((z1 - z0) * (b + 0.5)) / nz + (rnd() - 0.5) * 0.03;
+          const h = tall * (0.8 + 0.4 * rnd());
+          const [rx, rz] = [((x1 - x0) / nx) * 0.56, ((z1 - z0) / nz) * 0.56];
+          s.blob(
+            x,
+            y + h * 0.3,
+            z,
+            rx,
+            h * 0.42,
+            rz,
+            vary(leaf, rnd, 0.9),
+            0,
+            rnd,
+            0.15,
+            vary(mixHex(leaf, flower, 0.35), rnd, 0.5),
+          );
+          drifts.push({ x, z, r: Math.min(rx, rz) * 1.05, h, hex: vary(flower, rnd, 0.5) });
+        }
+      s.surface(SURFACE.plain);
+      flowerDrifts(s, drifts, seed, { y: y + 0.012, leaf, leaves: 5, petals: 11, blooms: 1, far: false });
+    },
+    () => {
+      s.surface(SURFACE.leaf);
+      s.box(x0, y, z0, x1, y + tall * 0.8, z1, mixHex(leaf, flower, 0.4), 'b');
+      s.surface(SURFACE.plain);
+    },
+  );
 }
 
 /** Four hazel poles tied at the top with beans up them: leaves, and scarlet flowers in the summer. */

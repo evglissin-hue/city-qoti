@@ -38,6 +38,7 @@ import {
   weathervane,
 } from './props';
 import { buttress, cartWheel, clothPoles, cordwood, cupola, footFlowers, roofDormer, tun } from './landmark';
+import { planting } from './farmyard';
 import { characterOf, finials, turret } from './massing';
 import { roofPart, type RoofMaterial } from './roofs';
 import { softCrownInto } from '../crown';
@@ -1545,35 +1546,14 @@ function herbGarden(opts: KitBuildOptions | undefined): Built {
     beds.push([w - 0.18 - bw, z, w - 0.18, z + bd]);
   }
   beds.forEach(([x0, z0, x1, z1], i) => {
+    // Boards round the bed, dark earth in it, and one herb to a bed, thick as it will grow.
+    s.surface(SURFACE.timber);
     s.rbox(x0, 0, z0, x1, 0.07, z1, vary(palette.wood, rnd, 0.5), 0.01);
+    s.surface(SURFACE.dirt);
     s.box(x0 + 0.02, 0.07, z0 + 0.02, x1 - 0.02, 0.075, z1 - 0.02, palette.soil);
+    s.surface(SURFACE.plain);
     const col = HERB_BEDS[(i + Math.floor(look() * HERB_BEDS.length)) % HERB_BEDS.length]!;
-    const nx = Math.max(2, Math.round((x1 - x0) / 0.12));
-    const nz = Math.max(1, Math.round((z1 - z0) / 0.12));
-    // Clumps in rows: a leafy mound each, flowering on top in the bed's color (one mound far off).
-    s.levels(
-      () => {
-        for (let a = 0; a < nx; a++)
-          for (let b = 0; b < nz; b++) {
-            const px = x0 + ((x1 - x0) * (a + 0.5)) / nx;
-            const pz = z0 + ((z1 - z0) * (b + 0.5)) / nz;
-            s.blob(
-              px,
-              0.115,
-              pz,
-              0.06,
-              0.05,
-              0.06,
-              vary(0x6f9a4a, rnd, 0.8),
-              0,
-              rnd,
-              0.15,
-              vary(col, rnd, 0.4),
-            );
-          }
-      },
-      () => s.box(x0 + 0.03, 0.075, z0 + 0.03, x1 - 0.03, 0.14, z1 - 0.03, mixHex(0x6f9a4a, col, 0.35)),
-    );
+    planting(s, x0 + 0.03, z0 + 0.03, x1 - 0.03, z1 - 0.03, 0.075, 0.1, 0x6f9a4a, col, rnd);
   });
   s.detail(() => {
     // A drying rack of bunches, two skeps by the back fence and a sundial at the crossing.

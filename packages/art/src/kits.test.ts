@@ -49,8 +49,8 @@ const BUILDING_BUDGETS: Record<string, number> = {
   'steam-mill': 5300,
   tailor: 3000,
   // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower, a gable
-  // with the matron's window, a gallery in flower).
-  clinic: 6000,
+  // with the matron's window over a planted physic garden, a gallery in flower).
+  clinic: 6500,
   glassworks: 5000,
   inn: 6300,
   lighthouse: 5000,

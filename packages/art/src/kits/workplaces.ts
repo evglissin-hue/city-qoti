@@ -1616,6 +1616,66 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
 
 const STALL_GOODS = ['bread', 'vegetables', 'fish', 'flour', 'wheat'];
 
+/**
+ * What a stallholder hangs along the front of the awning, at the height of a customer's nose: ropes of
+ * onions, bunches of herbs, a copper pan, links of sausage, and in the middle a lantern for the evening.
+ */
+function hangings(
+  s: ShapeBuilder,
+  x0: number,
+  x1: number,
+  y: number,
+  z: number,
+  rnd: () => number,
+  lights: V3[],
+): void {
+  s.nearOnly(() => {
+    beam(s, [x0 - 0.06, y - 0.03, z], [x1 + 0.06, y - 0.03, z], 0.01, palette.timber);
+    const n = 5;
+    const first = Math.floor(rnd() * 4);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((x1 - x0) * i) / (n - 1);
+      const top = y - 0.04;
+      if (i === 2) {
+        beam(s, [x, top, z], [x, top - 0.05, z], 0.003, palette.metal);
+        s.surface(SURFACE.wroughtIron);
+        s.cylinder(x, z, 0.034, 0.01, top - 0.07, top - 0.045, palette.metal, 6);
+        s.surface(SURFACE.plain).glow(2);
+        s.cylinder(x, z, 0.022, 0.026, top - 0.125, top - 0.07, palette.lantern, 6);
+        s.glow(0);
+        lights.push([x, top - 0.1, z]);
+        continue;
+      }
+      const kind = (first + i) % 4;
+      const drop = 0.05 + 0.03 * rnd();
+      beam(s, [x, top, z], [x, top - drop, z], 0.003, ROPE);
+      if (kind === 0)
+        for (let k = 0; k < 4; k++)
+          s.blob(
+            x + (k % 2 ? 0.014 : -0.014),
+            top - drop - 0.02 - k * 0.032,
+            z,
+            0.021,
+            0.02,
+            0.021,
+            vary(k % 3 ? 0xc98a3e : 0xa8506a, rnd, 0.7),
+            0,
+          );
+      else if (kind === 1) {
+        s.surface(SURFACE.leaf);
+        s.cylinder(x, z, 0.036, 0.01, top - drop - 0.11, top - drop, vary(0x7fa05a, rnd, 1), 6);
+        s.surface(SURFACE.plain);
+      } else if (kind === 2) {
+        const c = 0xc4753a;
+        s.cylinder(x, z, 0.012, 0.012, top - drop - 0.05, top - drop, c, 5);
+        s.cylinder(x, z, 0.03, 0.044, top - drop - 0.09, top - drop - 0.05, c, 8);
+      } else
+        for (let k = 0; k < 3; k++)
+          s.blob(x, top - drop - 0.03 - k * 0.048, z, 0.013, 0.026, 0.013, vary(0x9c4a34, rnd, 0.6), 0);
+    }
+  });
+}
+
 function marketStall(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [1, 2];
   const { rnd, look } = streams(opts, 20);
@@ -1726,7 +1786,9 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   // The counter with a cloth and the goods on show, then crates and a barrel behind.
   const cz0 = z1 - 0.3;
   const cz1 = z1 + 0.02;
+  s.surface(SURFACE.timber);
   s.rbox(x0 + 0.02, 0, cz0, x1 - 0.02, 0.36, cz1, vary(palette.wood, rnd, 0.5), 0.015);
+  s.surface(SURFACE.plain);
   s.box(x0 + 0.01, 0.3, cz1, x1 - 0.01, 0.37, cz1 + 0.012, vary(accent, rnd, 0.5));
   s.surface(SURFACE.cloth);
   s.box(x0, 0.36, cz0 - 0.01, x1, 0.38, cz1 + 0.01, palette.white);
@@ -1753,6 +1815,15 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   });
   crateOf(s, display[0]![0], x0 + 0.2, 0, z0 + 0.2, rnd);
   barrel(s, x1 - 0.16, 0, z0 + 0.22, rnd, 0.9);
+  hangings(
+    s,
+    x0 + 0.08,
+    x1 - 0.08,
+    frontH - 0.02,
+    z1 + 0.06,
+    seeded((opts?.seed ?? 1) * 4447 + 20),
+    anchors.lights!,
+  );
   // A chalkboard at the front corner.
   const bx = x1 + 0.02;
   const bz = z1 + 0.28;
@@ -1794,7 +1865,9 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
     // The counter turns the corner and runs back along the right side into the middle bay, its own
     // baskets of goods on it, with crates and a barrel along the left side.
     const sz0 = zm - 0.12;
+    s.surface(SURFACE.timber);
     s.rbox(x1 - 0.3, 0, sz0, x1 - 0.02, 0.36, cz0 + 0.02, vary(palette.wood, lr, 0.5), 0.015);
+    s.surface(SURFACE.plain);
     s.box(x1 - 0.31, 0.36, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.white);
     s.box(x1 - 0.015, 0.3, sz0, x1 - 0.003, 0.37, cz0 + 0.02, vary(accent, lr, 0.5));
     for (let i = 0; i < 2; i++) {

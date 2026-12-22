@@ -8,9 +8,9 @@ import type { KitBuildOptions } from './types';
 const IDS = ['clinic', 'library', 'post-office'] as const;
 const ERAS: KitBuildOptions[] = [{}, { params: { era: 'steam' } }];
 const FAR_MAX = 600;
-// Near, a fifth more than the plain boxes took: roofs laid in courses, the matron's gable and bell on the
-// clinic, the pigeon loft on the post office.
-const NEAR_MAX = 6000;
+// Near, up to 30 percent more than the plain boxes took: roofs laid in courses, the matron's gable, the
+// bell and the planted physic beds on the clinic, the pigeon loft on the post office.
+const NEAR_MAX = 6500;
 
 function each(fn: (id: (typeof IDS)[number], o: KitBuildOptions, label: string) => void): void {
   for (const id of IDS)
