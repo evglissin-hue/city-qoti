@@ -137,8 +137,10 @@ export interface AgreementView {
   offeredDay: number;
   deadline: number;
   status: AgreementStatus;
-  /** Units the town holds of the good now, above its reserve and winter mark. */
+  /** Units the cart could load of the good now, above its family's reserve and winter mark. */
   holds: number;
+  /** Units more it could load and keeps back: that reserve, that mark, what places want tonight (absent when none). */
+  keeps?: number;
   acceptedBy?: SeatId;
   /** The deadline falls in winter, when snow may shut the pass and stop the cart (absent otherwise). */
   winter?: boolean;

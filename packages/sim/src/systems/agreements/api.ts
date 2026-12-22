@@ -18,6 +18,11 @@ export function postOfficeStands(state: WorldState): boolean {
   return false;
 }
 
+/** True while a contract is on the table or under way. */
+export function isOpen(a: Pick<Agreement, 'status'>): boolean {
+  return a.status === 'offered' || a.status === 'accepted';
+}
+
 /** Units still owed on a contract. */
 export function owed(a: Agreement): number {
   return Math.max(0, a.amount - a.delivered);

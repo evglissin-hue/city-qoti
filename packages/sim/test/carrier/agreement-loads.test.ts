@@ -15,7 +15,7 @@ import { createTickCtx } from '../../src/turn';
 import { tickAt } from '../fixtures/seasonsPlace';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
 import { good } from '../ledger/helpers';
-import { accepted, townFixture } from '../agreements/helpers';
+import { accepted, placeAnywhere, townFixture } from '../agreements/helpers';
 
 const cheese = good('cheese');
 const bread = good('bread');
@@ -83,6 +83,80 @@ describe("a contract's loads", () => {
     expect(a.delivered).toBe(25);
     visit(state, 0, 4);
     expect(a.delivered).toBe(25);
+  });
+
+  it('come off the shelves of the shops and stalls once the storehouses are empty, the fullest first', () => {
+    const { state, store } = stocked(3);
+    const [full, thin] = [placeAnywhere(state, 'corner-shop'), placeAnywhere(state, 'corner-shop')];
+    full.rt!.store[cheese] = 12;
+    thin.rt!.store[cheese] = 5;
+    const a = accepted(state, { good: cheese, amount: 12 });
+    visit(state);
+    expect(a.delivered).toBe(12);
+    expect(store.rt!.store[cheese]).toBe(0);
+    // Nine off the shelves, by turns once they stand level.
+    expect([full.rt!.store[cheese], thin.rt!.store[cheese]].sort()).toEqual([4, 4]);
+  });
+
+  it('leave a shelf what a porter has claimed, and the pantries what is theirs, and never count either', () => {
+    const { state } = stocked(0);
+    const shop = placeAnywhere(state, 'corner-shop');
+    shop.rt!.store[cheese] = 6;
+    shop.rt!.reservedOut[cheese] = 4;
+    for (const h of state.households) h.pantry[cheese] = 9;
+    const a = accepted(state, { good: cheese, amount: 10 });
+    expect(agreementViews(state)[0]!.holds).toBe(2);
+    visit(state);
+    expect(a.delivered).toBe(2);
+    expect(state.households.every((h) => h.pantry[cheese] === 9)).toBe(true);
+    expect(agreementViews(state)[0]!.holds).toBe(0);
+  });
+
+  it('are counted afresh each morning, sent on or not, with what the town keeps back', () => {
+    const { state } = stocked(30);
+    const a = accepted(state, { good: cheese, amount: 40, status: 'offered' });
+    const seen = (events: SimEvent[]) => {
+      const e = events.find((x) => x.e === 'agreements.updated');
+      return e && 'a' in e ? e.a.find((v) => v.id === a.id) : undefined;
+    };
+    // An offer nobody has answered: nothing goes on it, and the cart may sell some of the cheese.
+    const first = seen(visit(state, 0, 2))!;
+    expect(first.holds).toBe(agreementViews(state)[0]!.holds);
+    expect(first.keeps).toBeUndefined();
+    state.carrier.families[FOOD]!.reserve = 1000;
+    const second = seen(visit(state, 0, 3))!;
+    expect(second.holds).toBe(0);
+    expect(second.keeps).toBe(state.buildings.reduce((n, b) => n + (b.rt?.store[cheese] ?? 0), 0));
+    a.status = 'declined';
+    expect(seen(visit(state, 0, 4))).toBeUndefined();
+  });
+
+  it('are what the page says the town holds, wherever it lies and whatever is kept back', () => {
+    const candles = good('candles');
+    const WARES = familyIndex('wares');
+    for (const [inStore, onShelf, madeUnits, reserve] of [
+      [8, 0, 0, 0],
+      [0, 8, 0, 0],
+      [0, 0, 8, 0],
+      [3, 4, 5, 0],
+      [3, 4, 5, 1],
+      [0, 14, 0, 2],
+    ] as const) {
+      const { state, store } = stocked(0);
+      const shop = placeAnywhere(state, 'corner-shop');
+      const maker = placeAnywhere(state, 'workshop');
+      maker.trade = 'chandler';
+      store.rt!.store[candles] = inStore;
+      shop.rt!.store[candles] = onShelf;
+      maker.rt!.output[candles] = madeUnits;
+      state.carrier.families[WARES]!.reserve = reserve;
+      const a = accepted(state, { good: candles, amount: 18 });
+      state.tick = tickAt(0, 0, 2, 10);
+      const { holds } = agreementViews(state)[0]!;
+      visit(state);
+      expect(a.delivered, `${inStore}, ${onShelf}, ${madeUnits}, reserve ${reserve}`).toBe(holds);
+      if (reserve === 0) expect(holds).toBe(inStore + onShelf + madeUnits);
+    }
   });
 
   it("never take the family's reserve", () => {

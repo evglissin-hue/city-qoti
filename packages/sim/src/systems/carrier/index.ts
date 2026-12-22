@@ -37,8 +37,9 @@
 //
 // docs/build/i4-wave-notes.md, Rulings 34 and 35: before anything else goes out, the cart loads the
 // contracts taken on (systems/agreements), oldest first, from stock above each family's reserve and
-// winter mark (not twice the reserve: the town promised them), paid at the contract's price; and
-// from Town rank the cart reaches Port Amberly like any neighbor (never the boat, which is Millhaven's).
+// winter mark (not twice the reserve: the town promised them), the shops' shelves last (loads.ts), paid
+// at the contract's price; and from Town rank the cart reaches Port Amberly like any neighbor (never the
+// boat, which is Millhaven's).
 //
 // docs/build/cycle-p12-one-valley.md, The trade page: goods put first (`carrier.first`) sell
 // before step 5 by the rules that would sell them later, so only the order changes when the room runs
@@ -83,9 +84,10 @@ import { renownEffect } from '../renown/api';
 import { calendar } from '../clock/calendar';
 import { isFrozen } from '../seasons/api';
 import { worksWants } from '../steam/api';
-import { owed, owing } from '../agreements/api';
+import { isOpen, owed, owing } from '../agreements/api';
 import { agreementViews } from '../../view/agreements';
 import { buyerUnits } from './buyer';
+import { buysForPlaces, freeToLoad, isShelf, keptForPlaces, loadable } from './loads';
 import { carryForPlaces, placesFloor } from './places';
 import { knownFor } from './standing';
 import { buyingTowardMarks, marksStand, PASS_EVENT, passClosed, winterMark } from './api';
@@ -865,16 +867,16 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   }
 
   // 4b. Places: buys what places want tonight above their floor, within the budget and coins in hand.
-  const forPlaces = new Array<number>(families.length).fill(0);
-  if (families.some((t) => t.places === true && t.rule !== 'never')) {
+  let forPlaces = new Array<number>(families.length).fill(0);
+  if (ORDER.some((f) => buysForPlaces(state, f))) {
     const want = placesWant(state);
+    forPlaces = keptForPlaces(state, want);
     for (const f of ORDER) {
-      if (f === MATERIALS || families[f]!.places !== true || families[f]!.rule === 'never') continue;
+      if (!buysForPlaces(state, f)) continue;
       let surplus = have(day, f) - placesFloor(state, f);
       for (const g of SHELF_GOODS[f]!) {
         const w = want[g] ?? 0;
         if (w <= 0) continue;
-        forPlaces[f]! += w;
         const can = Math.max(0, Math.min(surplus, day.town[g] ?? 0));
         const short = w - can;
         if (short > 0) {
@@ -896,10 +898,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
   const stands = marksStand(state);
   const sell: SellCtx = { siteTotal, stands, forPlaces, exportKeep: content.mastery.exportKeep ?? 8 };
   // Contracts go first on the cart's room out (the agreements system judges them at 23:54).
-  if (day.cart.room > 0 && state.agreements.list.length > 0) {
-    if (sendAgreements(state, day, sell))
-      ctx.events.push({ e: 'agreements.updated', a: agreementViews(state) });
-  }
+  if (day.cart.room > 0 && state.agreements.list.length > 0) sendAgreements(state, day, sell);
   // Goods put first go before the rest, each by the rule it would sell by later (its family's
   // surplus, and a master's good's own), so only the order changes when the room out runs short.
   // With none put first the visit is exactly as before.
@@ -968,6 +967,9 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     emitMoney(state, ctx);
     ctx.events.push({ e: 'trade.updated', t: tradeView(state, { post: seen.post }) });
   }
+  // Every open contract as the visit leaves it, sent on or not: the page says what is to spare "now".
+  if (state.agreements.list.some(isOpen))
+    ctx.events.push({ e: 'agreements.updated', a: agreementViews(state) });
   const stock = day.town.map((n, g) => n + (day.pantry[g] ?? 0));
   ctx.events.push({
     e: 'balances.updated',
@@ -982,11 +984,12 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
 
 /**
  * Loads the contracts taken on, oldest first: each good's units owed, within the cart's room out and
- * the family's spare above its reserve and winter mark (and what places want tonight). Each unit is
- * paid at the contract's price and counts toward standing. True when anything went.
+ * the family's spare above its reserve and winter mark (and what places want tonight), from wherever
+ * the town keeps the good (loads.ts): the shelves last, the fullest first, so a promise is not missed
+ * over goods the town can see. Each unit is paid at the contract's price and counts toward standing.
  */
-function sendAgreements(state: WorldState, day: Day, sell: SellCtx): boolean {
-  let any = false;
+function sendAgreements(state: WorldState, day: Day, sell: SellCtx): void {
+  const shelves = state.buildings.filter((b) => b.stage === 'built' && isShelf(b));
   for (const a of owing(state)) {
     const g = a.good;
     const f = GOOD_FAMILY[g];
@@ -995,8 +998,8 @@ function sendAgreements(state: WorldState, day: Day, sell: SellCtx): boolean {
     if (!ns) continue;
     let reserve = reserveUnits(state, day, f, sell.siteTotal, false);
     if (sell.stands) reserve = Math.max(reserve, reserveUnits(state, day, f, sell.siteTotal, true));
-    let spare = Math.min(freeUnits(day, g), have(day, f) - reserve - sell.forPlaces[f]!, owed(a));
-    while (spare > 0 && day.cart.room > 0 && takeOne(day, g)) {
+    let spare = Math.min(loadable(state, g), have(day, f) - reserve - sell.forPlaces[f]!, owed(a));
+    while (spare > 0 && day.cart.room > 0 && (takeOne(day, g) || takeShelf(day, shelves, g))) {
       spare--;
       day.cart.room--;
       day.cart.traded = true;
@@ -1007,10 +1010,8 @@ function sendAgreements(state: WorldState, day: Day, sell: SellCtx): boolean {
       day.agreementSold[g]! += 1;
       addDeal(day, ns, g, -1, a.price);
       nudge(ns, g, -IMPACT_PER_UNIT);
-      any = true;
     }
   }
-  return any;
 }
 
 /** Sells a unit of a good from the store holding most of it. False when it cannot. */
@@ -1058,6 +1059,23 @@ function takeOne(day: Day, good: number): boolean {
     from.b.rt!.store[good]! -= 1;
     from.space++;
   }
+  day.town[good]! -= 1;
+  return true;
+}
+
+/** Takes a unit of a good promised on contract from the shelf holding most of it. False when none has any free. */
+function takeShelf(day: Day, shelves: readonly Building[], good: number): boolean {
+  let from: Building | null = null;
+  let most = 0;
+  for (const b of shelves) {
+    const free = freeToLoad(b, good);
+    if (free > most) {
+      most = free;
+      from = b;
+    }
+  }
+  if (!from) return false;
+  from.rt!.store[good]! -= 1;
   day.town[good]! -= 1;
   return true;
 }

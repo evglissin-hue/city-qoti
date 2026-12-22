@@ -25,6 +25,8 @@ const all = (): string[] => {
     offerLine(a),
     holdsLine(a),
     holdsLine(mockAgreement({ holds: 0 })),
+    holdsLine(mockAgreement({ holds: 0, keeps: 9 })),
+    holdsLine(mockAgreement({ holds: 3, keeps: 9 })),
     progressLine(mockAgreement({ delivered: 6 })),
     progressLine(a),
     resultLine(kept),
@@ -59,6 +61,18 @@ describe('contract words', () => {
     expect(holdsLine(mockAgreement({ holds: 12, delivered: 8 }))).toContain('enough for all of it');
     expect(holdsLine(mockAgreement({ holds: 0 }))).toBe(
       'Nothing to spare right now; it would have to be made.',
+    );
+  });
+
+  it('says what the town keeps back only when what is to spare falls short', () => {
+    expect(holdsLine(mockAgreement({ holds: 0, keeps: 24 }))).toBe(
+      'The 24 in town are its own reserve. Make more, or keep less.',
+    );
+    expect(holdsLine(mockAgreement({ holds: 7, keeps: 17 }))).toBe(
+      'The town holds 7 to spare now, and keeps 17 in reserve.',
+    );
+    expect(holdsLine(mockAgreement({ holds: 20, keeps: 17 }))).toBe(
+      'The town holds 20 to spare now, enough for all of it.',
     );
   });
 

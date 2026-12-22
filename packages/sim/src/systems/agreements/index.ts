@@ -30,7 +30,7 @@ import { book } from '../economy/api';
 import { emitMoney } from '../economy/emit';
 import { dayIndex, hourOf } from '../economy/time';
 import { addRenown } from '../renown/api';
-import { owed, postOfficeStands } from './api';
+import { isOpen, owed, postOfficeStands } from './api';
 import { dayText, winterDay } from './time';
 
 /** The hour offers come (before the cart at 10:00) and the hour deadlines are judged. */
@@ -38,8 +38,6 @@ export const OFFER_HOUR = 9;
 export const JUDGE_HOUR = 23;
 /** Days a closed contract stays on the list (for the trade page and the post office). */
 export const CLOSED_KEEP_DAYS = DAYS_PER_SEASON;
-
-const isOpen = (a: Agreement): boolean => a.status === 'offered' || a.status === 'accepted';
 
 /** The day a closed contract closed: its deadline, or the day its offer lapsed or was turned down. */
 function closedOn(a: Agreement): number {
@@ -82,10 +80,11 @@ function askOf(
 }
 
 /**
- * Units of a good the town could send on contract, as the offers read it: what it holds now above
- * the family's reserve and its winter mark, the mark counted even before it stands (most of a
- * contract's days fall from Summer day 4 to the thaw, when the marks hold the stock). So a neighbor
- * never asks a town for the bread it eats, nor for what the cart sold off last week.
+ * Units of a good the town could send on contract, as the offers read it: what the cart could load of
+ * it now above the family's reserve and its winter mark, the mark counted even before it stands (most
+ * of a contract's days fall from Summer day 4 to the thaw, when the marks hold the stock). So a neighbor
+ * never asks a town for the bread it eats, nor for what the cart sold off last week or the homes have
+ * in their pantries.
  */
 export function sendable(state: WorldState): (good: number) => number {
   const sites = siteTotal(state);

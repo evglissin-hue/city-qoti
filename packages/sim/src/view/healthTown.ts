@@ -1,8 +1,8 @@
 // The Town's health checks (docs/build/i4-wave-notes.md): what could leave a Town stuck that a
-// Village never met. A Charter goal nothing can meet, a trade contract whose goods will never come, an
-// engine house cold for want of coal it could have, a district policy with nothing to act on, a restyle
-// waiting on a material nobody brings, a guest with no room or nowhere to go, a pattern hinted at that
-// content cannot produce. `HealthWatch` (health.ts) calls `check` with the rest and says what each kind
+// Village never met. A Charter goal nothing can meet, a trade contract whose goods will never come or
+// that the cart leaves in the shops, an engine house cold for want of coal it could have, a district
+// policy with nothing to act on, a restyle waiting on a material nobody brings, a guest with no room or
+// nowhere to go, a pattern hinted at that content cannot produce. `HealthWatch` (health.ts) calls `check` with the rest and says what each kind
 // means. Read-only, like the watch: what it has seen is kept here, never in state.
 import { content, type CharterDef } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR, Zone } from '../constants';
@@ -21,6 +21,7 @@ import { signsOut } from '../systems/residents/evening';
 import { eveningWeather } from '../systems/residents/round';
 import { STEAM_MILL } from '../systems/steam/api';
 import { doorTile } from '../systems/movement/api';
+import { agreementViews } from './agreements';
 import { goodObtainable, unproducibleContentPages } from './healthContent';
 import type { HealthIssue } from './health';
 import { townStock } from './hamlet';
@@ -28,6 +29,8 @@ import { steamDetail } from './steam';
 
 /** A cold engine, a contract nobody can fill, an idle policy: a day before it counts. */
 export const TOWN_WAIT_TICKS = TICKS_PER_DAY;
+/** Goods promised and in hand may wait this long for the cart: an older contract can fill it a day or two. */
+export const UNSENT_WAIT_TICKS = 3 * TICKS_PER_DAY;
 /** A restyle's material may take this long to come before it counts as never coming. */
 export const RESTYLE_WAIT_TICKS = 3 * TICKS_PER_DAY;
 /** The hour the guests' evening is read: an hour after they plan it. */
@@ -188,6 +191,7 @@ export class TownWatch {
     const live = new Set<string>();
     this.patterns(state, out);
     this.contracts(state, live, out);
+    this.unsent(state, live, out);
     this.engines(state, live, out);
     this.districts(state, live, out);
     this.guests(state, out);
@@ -239,6 +243,20 @@ export class TownWatch {
           kind: 'contract-unmeetable',
           id: a.id,
           text: `the ${a.status} contract #${a.id} wants ${owed} ${good}: ${stock[a.good] ?? 0} in town and nobody makes it`,
+        });
+    }
+  }
+
+  /** The town holds goods to load, by the count the player reads, and the cart leaves them day after day. */
+  private unsent(state: WorldState, live: Set<string>, out: HealthIssue[]): void {
+    if (passClosed(state) || !state.agreements.list.some((a) => a.status === 'accepted')) return;
+    for (const a of agreementViews(state)) {
+      if (a.status !== 'accepted' || a.delivered >= a.amount || a.holds <= 0) continue;
+      if (this.waited(state, live, `unsent:${a.id}:${a.delivered}`, UNSENT_WAIT_TICKS))
+        out.push({
+          kind: 'contract-unsent',
+          id: a.id,
+          text: `contract #${a.id} has ${a.amount - a.delivered} ${a.good} to send, ${a.holds} to spare, and the cart has taken none for three days`,
         });
     }
   }

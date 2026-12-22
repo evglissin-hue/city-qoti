@@ -208,6 +208,11 @@ export type HealthKind =
   | 'goal-unmeetable'
   /** A trade contract offered or taken on whose goods the town neither holds nor makes any more, for a whole day. */
   | 'contract-unmeetable'
+  /**
+   * A contract taken on whose goods the player reads the town could load, with the pass open, and of
+   * which the cart has taken nothing for three days: the count on the page and the cart disagree.
+   */
+  | 'contract-unsent'
   /** A steam mill resting a whole day for coal while the pass is open, the carrier may buy it and the treasury can pay. */
   | 'engine-cold'
   /** A district policy with nothing in its district to act on, for a whole day. */

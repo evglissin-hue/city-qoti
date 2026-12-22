@@ -97,6 +97,27 @@ describe('contract-unmeetable', () => {
   });
 });
 
+describe('contract-unsent', () => {
+  it('flags goods the town holds and the cart leaves for three days, and not once some have gone', () => {
+    const { state: s } = townFixture();
+    const a = accepted(s, { good: good('cloth'), deadline: 40 });
+    madeLastSeason(s, [['cloth', 30]]);
+    const w = new HealthWatch();
+    expect(lookFor(w, s, 'contract-unsent', 3 * DAY - HOUR)).toHaveLength(0);
+    const issues = lookFor(w, s, 'contract-unsent', HOUR);
+    expect(issues.map((i) => i.id)).toEqual([a.id]);
+    expect(issues[0]!.text).toContain('cloth');
+    a.delivered = 5;
+    expect(lookFor(w, s, 'contract-unsent', HOUR)).toHaveLength(0);
+  });
+
+  it('stays quiet while the town has none to spare', () => {
+    const { state: s } = townFixture();
+    accepted(s, { good: good('cloth'), deadline: 40 });
+    expect(lookFor(new HealthWatch(), s, 'contract-unsent', 4 * DAY)).toHaveLength(0);
+  });
+});
+
 describe('engine-cold', () => {
   const cold = () => {
     const f = steamFixture();

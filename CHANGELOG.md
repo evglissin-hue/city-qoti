@@ -20,6 +20,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - A Forester's Lodge in a grown town fells its woods again: it counted eight tiles where its reach had grown to twelve, and planted for ever (I4X).
 - From the Village's seal, what a building costs is paid to the folk who put it up (I4X).
 - A line of the Town Charter once met stays met, and a contract asks for no more than half of what the town can spare (I4X).
+- The cart fills a contract from the shops' shelves too, and the contract says what the town keeps back for itself (I4X).
 - A steam mill keeps its two stokers, and its coal is carried before the shops' shelves are filled (I4X).
 - An Arcade Street, an Old Town or a Quiet Lane leaves the taverns and halls along it their own evenings (I4X).
 - A building's card says what it does at its own level, not its first (I4X).

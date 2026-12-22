@@ -23,11 +23,15 @@ export function offerLine(a: Terms): string {
   return `${a.neighborName} asks for ${a.amount} ${lowerGood(a.good)} by ${dayDate(a.deadline)}, at ${coinWord(a.price)} each. Short, it is ${coinWord(a.fee)} a unit.`;
 }
 
-/** Whether the town holds the goods now, against what is left to send. */
-export function holdsLine(a: Pick<AgreementView, 'amount' | 'delivered' | 'holds'>): string {
-  if (a.holds <= 0) return 'Nothing to spare right now; it would have to be made.';
-  const enough = a.holds >= left(a) ? ', enough for all of it' : '';
-  return `The town holds ${a.holds} to spare now${enough}.`;
+/** Whether the town holds the goods now, against what is left to send, and what it keeps back when that is too little. */
+export function holdsLine(a: Pick<AgreementView, 'amount' | 'delivered' | 'holds' | 'keeps'>): string {
+  const kept = a.keeps ?? 0;
+  if (a.holds <= 0)
+    return kept > 0
+      ? `The ${kept} in town are its own reserve. Make more, or keep less.`
+      : 'Nothing to spare right now; it would have to be made.';
+  if (a.holds >= left(a)) return `The town holds ${a.holds} to spare now, enough for all of it.`;
+  return `The town holds ${a.holds} to spare now${kept > 0 ? `, and keeps ${kept} in reserve` : ''}.`;
 }
 
 /** The caution for a deadline that falls in winter. */
