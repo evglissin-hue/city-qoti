@@ -37,6 +37,8 @@ import {
   wattle,
   weathervane,
 } from './props';
+import { buttress, cartWheel, clothPoles, cordwood, cupola, footFlowers, tun } from './landmark';
+import { characterOf, finials, slopeDormer, turret } from './massing';
 import { roofPart, type RoofMaterial } from './roofs';
 import { softCrownInto } from '../crown';
 import { CORE_SHADE } from './trees';
@@ -357,36 +359,39 @@ function clayPit(opts: KitBuildOptions | undefined): Built {
 /** A bottle kiln: a flared brick hovel narrowing to a chimney neck. Returns the smoke anchor. */
 export function bottleKiln(s: ShapeBuilder, x: number, z: number, rnd: () => number, lights: V3[]): V3 {
   const rings: [number, number][] = [
-    [0, 0.62],
-    [0.35, 0.6],
+    [0.1, 0.62],
+    [0.3, 0.63],
+    [0.55, 0.59],
     [0.8, 0.5],
-    [1.15, 0.32],
-    [1.38, 0.19],
-    [1.75, 0.16],
+    [1.02, 0.385],
+    [1.22, 0.275],
+    [1.42, 0.2],
+    [1.68, 0.17],
+    [1.8, 0.185],
   ];
+  s.surface(SURFACE.stone);
+  s.cylinder(x, z, 0.68, 0.65, 0, 0.1, vary(palette.foundation, rnd, 0.5), 12);
+  s.surface(SURFACE.brick);
   for (let i = 0; i < rings.length - 1; i++) {
     const [y0, r0] = rings[i]!;
     const [y1, r1] = rings[i + 1]!;
-    s.cylinder(x, z, r0, r1, y0, y1, vary(palette.brick, rnd, 0.5), 12);
+    s.cylinder(x, z, r0, r1, y0, y1, vary(palette.brick, rnd, 0.6), 12);
   }
-  // Courses of darker brick every so often, so the bottle reads as built, not poured.
-  for (let i = 1; i < 9; i++) {
-    const y = i * 0.17;
-    let r = 0.6;
-    for (let k = 0; k < rings.length - 1; k++) {
-      const [y0, r0] = rings[k]!;
-      const [y1, r1] = rings[k + 1]!;
-      if (y >= y0 && y <= y1) r = r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
-    }
-    s.cylinder(x, z, r + 0.006, r + 0.006, y, y + 0.025, vary(GOOD_COLORS.brickDark, rnd, 0.4), 12);
-  }
-  // Iron bands round the belly, a soot-dark rim at the top.
-  for (const y of [0.25, 0.55]) {
-    const t = y / 0.8;
-    const r = 0.6 - 0.1 * t + 0.012;
-    s.cylinder(x, z, r, r - 0.005, y, y + 0.03, IRON, 12);
-  }
-  s.cylinder(x, z, 0.19, 0.19, 1.75, 1.8, 0x3b3229, 12);
+  // Rings of header bricks standing proud, and iron bands round the belly to hold it when it is hot.
+  for (const [y, r] of [
+    [0.78, 0.515],
+    [1.2, 0.295],
+    [1.64, 0.185],
+  ] as const)
+    s.cylinder(x, z, r + 0.02, r + 0.014, y, y + 0.045, vary(GOOD_COLORS.brickDark, rnd, 0.5), 12);
+  s.surface(SURFACE.wroughtIron);
+  for (const [y, r] of [
+    [0.4, 0.622],
+    [0.62, 0.575],
+  ] as const)
+    s.cylinder(x, z, r + 0.012, r + 0.006, y, y + 0.03, IRON, 12);
+  s.surface(SURFACE.plain);
+  s.cylinder(x, z, 0.2, 0.2, 1.8, 1.85, 0x4a3b38, 12);
   // The firing mouth: an arched opening with a fire glowing inside.
   const front: Face = { dir: 'z+', plane: z + 0.6 };
   faceBox(s, front, x - 0.16, 0, -0.02, x + 0.16, 0.3, 0.03, vary(GOOD_COLORS.brickDark, rnd, 0.3));
@@ -405,7 +410,30 @@ export function bottleKiln(s: ShapeBuilder, x: number, z: number, rnd: () => num
     );
   }
   lights.push(facePoint(front, x, 0.12, 0.12));
-  return [x, 1.85, z];
+  // A tiled hood keeps the rain off the stoker.
+  s.surface(SURFACE.tile);
+  const hood = vary(palette.roofTerracotta, rnd, 0.6);
+  s.quad(
+    [x - 0.26, 0.5, z + 0.56],
+    [x + 0.26, 0.5, z + 0.56],
+    [x + 0.28, 0.4, z + 0.8],
+    [x - 0.28, 0.4, z + 0.8],
+    hood,
+    [0, 1, 0.5],
+  );
+  s.quad(
+    [x - 0.28, 0.375, z + 0.8],
+    [x + 0.28, 0.375, z + 0.8],
+    [x + 0.28, 0.4, z + 0.8],
+    [x - 0.28, 0.4, z + 0.8],
+    palette.timber,
+    [0, 0, 1],
+  );
+  s.surface(SURFACE.timber);
+  for (const dx of [-0.25, 0.25])
+    beam(s, [x + dx, 0, z + 0.77], [x + dx, 0.39, z + 0.77], 0.016, palette.timber);
+  s.surface(SURFACE.plain);
+  return [x, 1.9, z];
 }
 
 function brickKiln(opts: KitBuildOptions | undefined): Built {
@@ -435,8 +463,8 @@ function brickKiln(opts: KitBuildOptions | undefined): Built {
       z0: hz0 - 0.1,
       x1: hx1 + 0.12,
       z1: hz1 + 0.1,
-      y0: 0.48,
-      y1: 0.76,
+      y0: 0.5,
+      y1: 0.98,
       color: vary(roofColor(c, c.roofMaterial ?? 'tile'), rnd, 0.5),
       trim: palette.timber,
       ridgeAlongX: false,
@@ -649,7 +677,7 @@ function spinner(opts: KitBuildOptions | undefined): Built {
       shape: 'halfHip',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.6,
+      rise: 0.76,
       overhang: 0.16,
       ridgeAlongX: true,
     },
@@ -730,8 +758,24 @@ function spinner(opts: KitBuildOptions | undefined): Built {
     });
     flowerPot(s, doorU + 0.22, 0.05, z1 + 0.1, rnd);
   });
+  // A window in the roof over the wheel, and a chimney up the end wall for the dye kettles.
+  slopeDormer(
+    s,
+    sh,
+    { ...characterOf(opts), shedDormers: true },
+    { trim: palette.timber, frame: palette.white },
+    (x0 + x1) / 2,
+    palette.plasterCream,
+    rnd,
+    anchors.lights!,
+  );
+  s.detail(() =>
+    footFlowers(s, { dir: 'x-', plane: x0 }, z0 + 0.1, z1 - 0.1, [palette.flowerA, palette.flowerC], rnd),
+  );
   if (c.chimney ?? true)
-    anchors.smoke!.push(chimneyPart(s, x1 - 0.3, (z0 + z1) / 2, sh.top - 0.1, sh.ridge + 0.1, palette.brick));
+    anchors.smoke!.push(
+      chimneyPart(s, x1 - 0.3, (z0 + z1) / 2, sh.top - 0.1, sh.ridge + 0.16, palette.brick),
+    );
   pileOf(s, 'yarn', level(opts, 'out:yarn'), 0.45, 0, d - 0.18, rnd);
   if (c.sign) signBoard(s, front, doorU, 0.8, 0.42, 0.012, anchors);
   return { s, anchors };
@@ -794,8 +838,8 @@ function weaver(opts: KitBuildOptions | undefined): Built {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.6,
-      overhang: 0.14,
+      rise: 0.92,
+      overhang: 0.16,
       ridgeAlongX: false,
     },
     rnd,
@@ -841,12 +885,40 @@ function weaver(opts: KitBuildOptions | undefined): Built {
     );
     // Bolts of cloth on the bench by the door, the tenter frame along the front.
     tenterFrame(s, 0.15, w - 0.15, d - 0.2, rnd, [GOOD_COLORS.cloth, GOOD_COLORS.clothB, 0x8fa37a, 0xd6c49a]);
-    hangingSign(s, front, x1 - 0.06, 0.7, vary(palette.paper, rnd, 0.3), (ss, ctr) => {
-      for (const k of [-1, 1])
-        ss.blob(ctr[0] + k * 0.02, ctr[1], ctr[2], 0.012, 0.03, 0.07, GOOD_COLORS.cloth, 0);
-    });
+    // A loft window, and the week's dyeing hung out under the gable on poles.
+    windowPart(
+      s,
+      { dir: 'z+', plane: oz1 },
+      (ox0 + ox1) / 2,
+      sh.top + 0.36,
+      0.24,
+      0.24,
+      { ...style, box: false },
+      rnd,
+      anchors.lights,
+      0.012,
+    );
+    footFlowers(
+      s,
+      { dir: 'x+', plane: x1 },
+      z0 + 0.15,
+      z1 - 0.1,
+      [palette.flowerC, palette.flowerD, palette.flowerA],
+      rnd,
+    );
     anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.24, 0.66, 0.015), [0, 0, 1]));
   });
+  clothPoles(
+    s,
+    { dir: 'z+', plane: oz1 },
+    [ox0 + 0.12, ox0 + 0.56, ox1 - 0.56, ox1 - 0.12],
+    sh.top - 0.02,
+    0.3,
+    0.5,
+    [0xc65b4a, 0xe2b151, 0x4d8c86, 0x7a6fae],
+    rnd,
+  );
+  finials(s, sh.roof, palette.timber);
   pileOf(s, 'cloth', level(opts, 'out:cloth'), x0 + 0.42, 0, z1 + 0.28, rnd);
   pileOf(s, 'yarn', level(opts, 'in:yarn'), x1 - 0.3, 0, z1 + 0.25, rnd);
   if (c.chimney ?? true)
@@ -885,8 +957,8 @@ function dairy(opts: KitBuildOptions | undefined): Built {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.55,
-      overhang: 0.14,
+      rise: 0.78,
+      overhang: 0.16,
       ridgeAlongX: true,
     },
     rnd,
@@ -896,35 +968,47 @@ function dairy(opts: KitBuildOptions | undefined): Built {
   // Stable doors in a row, top halves open.
   const doors = Math.max(2, Math.floor((x1 - x0) / 0.7));
   for (let i = 0; i < doors; i++) {
-    const u = x0 + ((x1 - x0) * (i + 0.5)) / doors;
+    // (Along from the milk room at the left end.)
+    const u = x0 + 0.62 + ((x1 - x0 - 0.62) * (i + 0.5)) / doors;
     doorPart(s, front, u, 0.26, 0.5, accent, palette.white, 'dutch', 0.015);
     faceBox(s, front, u - 0.11, 0.3, 0.04, u + 0.11, 0.48, 0.046, 0x3b3229);
   }
-  // A louvred vent on the ridge.
-  const vx = (x0 + x1) / 2;
+  // A louvered vent on the ridge, and the milk room at the end: a round stone tower, cool all summer.
+  const vx = (x0 + x1) / 2 + 0.3;
   const vz = (z0 + z1) / 2;
-  s.box(vx - 0.14, sh.ridge - 0.05, vz - 0.1, vx + 0.14, sh.ridge + 0.14, vz + 0.1, palette.white);
-  for (let i = 0; i < 3; i++)
-    s.box(
-      vx - 0.145,
-      sh.ridge + 0.0 + i * 0.045,
-      vz - 0.105,
-      vx + 0.145,
-      sh.ridge + 0.02 + i * 0.045,
-      vz + 0.105,
-      vary(palette.wood, rnd, 0.4),
-    );
-  s.gable(
-    vx - 0.18,
-    vz - 0.13,
-    vx + 0.18,
-    vz + 0.13,
-    sh.ridge + 0.14,
-    sh.ridge + 0.26,
+  const tip = cupola(
+    s,
+    vx,
+    vz,
+    sh.ridge - 0.12,
+    0.13,
+    0.25,
+    palette.white,
     vary(sh.roof.color, rnd, 0.3),
-    true,
+    material,
+    rnd,
   );
-  s.detail(() => weathervane(s, vx, sh.ridge + 0.25, vz));
+  s.detail(() => weathervane(s, tip[0], tip[1] + 0.1, tip[2]));
+  turret(s, {
+    x: x0 + 0.3,
+    z: z1 - 0.12,
+    r: 0.31,
+    y1: 1.04,
+    peak: 1.86,
+    wall: 'stone',
+    wallColor: vary(palette.stone, rnd, 0.6),
+    stone: palette.stone,
+    trim: palette.timber,
+    frame: palette.white,
+    roofMaterial: material,
+    roofColor: vary(sh.roof.color, rnd, 0.4),
+    windows: [
+      { y: 0.66, dir: 'z+' },
+      { y: 0.66, dir: 'x-' },
+    ],
+    rnd,
+    lights: anchors.lights!,
+  });
   // The paddock: cows graze between the byre and the lane.
   const gateU = ex + 0.5;
   paddock(s, 0.1, z1 + 0.25, w - 0.1, d - 0.08, gateU, rnd);
@@ -947,8 +1031,8 @@ function dairy(opts: KitBuildOptions | undefined): Built {
       s.cylinder(px, cz, 0.04, 0.022, 0.39, 0.42, 0xb9bdc0, 8);
     }
     milkChurn(s, x1 - 0.1, z1 + 0.12);
-    s.cylinder(x0 + 0.2, z1 + 0.14, 0.06, 0.05, 0, 0.1, vary(palette.wood, rnd, 0.5), 8);
-    hayBale(s, x0 + 0.5, 0, z1 + 0.14, true, rnd);
+    s.cylinder(x0 + 0.72, z1 + 0.12, 0.06, 0.05, 0, 0.1, vary(palette.wood, rnd, 0.5), 8);
+    hayBale(s, x1 - 0.42, 0, z1 + 0.13, true, rnd);
     windowRow(
       s,
       { dir: 'x+', plane: x1 },
@@ -965,8 +1049,8 @@ function dairy(opts: KitBuildOptions | undefined): Built {
     );
   });
   if (c.chimney ?? true)
-    anchors.smoke!.push(chimneyPart(s, x0 + 0.3, vz, sh.top - 0.1, sh.ridge + 0.08, palette.brick));
-  if (c.sign) signBoard(s, front, (x0 + x1) / 2, 0.58, 0.4, 0.015, anchors);
+    anchors.smoke!.push(chimneyPart(s, x1 - 0.3, vz, sh.top - 0.1, sh.ridge + 0.14, palette.brick));
+  if (c.sign) signBoard(s, front, (x0 + x1) / 2 + 0.3, 0.64, 0.4, 0.015, anchors);
   return { s, anchors };
 }
 
@@ -997,8 +1081,8 @@ function cheesemaker(opts: KitBuildOptions | undefined): Built {
       shape: 'hip',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.62,
-      overhang: 0.16,
+      rise: 0.86,
+      overhang: 0.18,
       ridgeAlongX: true,
     },
     rnd,
@@ -1079,13 +1163,42 @@ function cheesemaker(opts: KitBuildOptions | undefined): Built {
     );
     milkChurn(s, doorU - 0.25, z1 + 0.12);
   });
-  // A louvred vent on the hip for the curing air.
-  const vx = (x0 + x1) / 2;
-  const vz = (z0 + z1) / 2;
-  s.box(vx - 0.1, sh.ridge - 0.08, vz - 0.1, vx + 0.1, sh.ridge + 0.08, vz + 0.1, palette.white);
-  s.cylinder(vx, vz, 0.17, 0, sh.ridge + 0.08, sh.ridge + 0.2, vary(sh.roof.color, rnd, 0.4), 4, Math.PI / 4);
+  // A louvered vent on the hip for the curing air, and over the door the biggest wheel he ever made
+  // (it is wood; he has been asked).
+  cupola(
+    s,
+    (x0 + x1) / 2,
+    (z0 + z1) / 2,
+    sh.ridge - 0.14,
+    0.13,
+    0.25,
+    palette.white,
+    vary(sh.roof.color, rnd, 0.4),
+    material,
+    rnd,
+  );
+  s.nearOnly(() => {
+    const cy = 0.88;
+    const seg = 10;
+    s.surface(SURFACE.paintedWood);
+    for (let i = 0; i < seg - 1; i++) {
+      const [a0, a1] = [(i / seg) * 6.283 + 0.9, ((i + 1) / seg) * 6.283 + 0.9];
+      const p = (a: number, r: number, o: number): V3 =>
+        facePoint(front, doorU + Math.cos(a) * r, cy + Math.sin(a) * r, o);
+      s.tri(p(0, 0, 0.07), p(a0, 0.12, 0.07), p(a1, 0.12, 0.07), GOOD_COLORS.cheese, [0, 0, 1]);
+      s.quad(p(a0, 0.12, 0.07), p(a1, 0.12, 0.07), p(a1, 0.12, 0.0), p(a0, 0.12, 0.0), 0xc98f3c, [
+        Math.cos((a0 + a1) / 2),
+        Math.sin((a0 + a1) / 2),
+        0,
+      ]);
+    }
+    s.surface(SURFACE.plain);
+  });
+  s.detail(() =>
+    footFlowers(s, { dir: 'x-', plane: x0 }, z0 + 0.1, z1 - 0.1, [palette.flowerB, palette.flowerD], rnd),
+  );
   pileOf(s, 'cheese', level(opts, 'out:cheese'), w / 2, 0, d - 0.15, rnd);
-  if (c.sign) signBoard(s, front, doorU, 0.82, 0.4, 0.015, anchors);
+  if (c.sign) signBoard(s, front, doorU, 0.82, 0.4, 0.075, anchors);
   return { s, anchors };
 }
 
@@ -1207,7 +1320,7 @@ function ciderPress(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.18;
   const z1 = d - 1.05;
   const material: RoofMaterial = c.roofMaterial ?? (look() < 0.5 ? 'thatch' : 'tile');
-  shell(s, {
+  const sh = shell(s, {
     x0,
     z0,
     x1,
@@ -1221,8 +1334,8 @@ function ciderPress(opts: KitBuildOptions | undefined): Built {
       shape: 'halfHip',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.62,
-      overhang: 0.16,
+      rise: 0.8,
+      overhang: 0.18,
       ridgeAlongX: false,
     },
     rnd,
@@ -1247,8 +1360,24 @@ function ciderPress(opts: KitBuildOptions | undefined): Built {
     ridgeAlongX: true,
     rnd,
   });
+  // The great tun beside the door, with the year's first pressing in it, and a loft for the apples.
+  tun(s, doorU < w / 2 ? x1 - 0.32 : x0 + 0.32, d - 0.62, 0.25, 0.56, rnd);
+  s.detail(() =>
+    windowPart(
+      s,
+      front,
+      (x0 + x1) / 2,
+      sh.top + 0.18,
+      0.2,
+      0.2,
+      windowStyle(c, 0x7f9a52, { box: false, shutters: true }),
+      rnd,
+      anchors.lights,
+      0.015,
+    ),
+  );
   s.detail(() => {
-    screwPress(s, doorU < w / 2 ? x1 - 0.42 : x0 + 0.42, (z1 + pz) / 2, rnd);
+    screwPress(s, doorU < w / 2 ? x1 - 0.42 : x0 + 0.42, (z1 + pz) / 2 - 0.12, rnd);
     appleMill(s, doorU < w / 2 ? x0 + 0.42 : x1 - 0.5, (z1 + pz) / 2 + 0.05, rnd);
     hangingSign(
       s,
@@ -1335,7 +1464,7 @@ function choppingShed(opts: KitBuildOptions | undefined): Built {
     [x0, z1],
     [x1, z1],
   ] as const)
-    beam(s, [x, 0, z], [x, 0.62, z], 0.022, palette.timber);
+    beam(s, [x, 0, z], [x, 0.66, z], 0.028, palette.timber);
   const material: RoofMaterial = c.roofMaterial ?? 'shingle';
   roofPart(s, {
     shape: 'lean',
@@ -1344,8 +1473,8 @@ function choppingShed(opts: KitBuildOptions | undefined): Built {
     z0: z0 - 0.1,
     x1: x1 + 0.1,
     z1: z1 + 0.16,
-    y0: 0.58,
-    y1: 0.8,
+    y0: 0.6,
+    y1: 1.02,
     color: vary(roofColor(c, material), rnd, 0.5),
     trim: palette.timber,
     ridgeAlongX: true,
@@ -1354,26 +1483,8 @@ function choppingShed(opts: KitBuildOptions | undefined): Built {
   // The wall of firewood: a stack whose face shows the split ends in staggered rows.
   const lv = Math.max(1, level(opts, 'out:firewood'));
   const top = Math.min(0.56, 0.22 + lv * 0.09);
-  s.box(x0 + 0.03, 0, z0 + 0.04, x1 - 0.03, top, z0 + 0.3, vary(palette.bark, rnd, 0.5));
-  const rowsN = Math.round(top / 0.055);
-  const face = z0 + 0.302;
-  for (let row = 0; row < rowsN; row++) {
-    const y = row * (top / rowsN);
-    const n = Math.floor((x1 - x0 - 0.08) / 0.06);
-    for (let i = 0; i < n; i++) {
-      const x = x0 + 0.05 + i * 0.06 + (row % 2) * 0.03;
-      if (x > x1 - 0.07) continue;
-      const r = 0.024 + rnd() * 0.006;
-      s.quad(
-        [x, y + 0.006, face],
-        [x + r * 2, y + 0.006, face],
-        [x + r * 2, y + 0.048, face],
-        [x, y + 0.048, face],
-        vary(0xd9b98a, rnd, 0.9),
-        [0, 0, 1],
-      );
-    }
-  }
+  cordwood(s, { dir: 'z+', plane: z0 + 0.04 }, x0 + 0.03, x1 - 0.03, 0, top + 0.06, 0.28, rnd);
+  cordwood(s, { dir: 'x+', plane: x1 - 0.12 }, z0 + 0.36, z1 - 0.02, 0, top - 0.06, 0.16, rnd);
   s.detail(() => {
     // A round stack in the yard, the chopping block, logs waiting and a sawhorse.
     roundStack(s, x1 - 0.32, d - 0.42, 0.26, 0.42, rnd);
@@ -1528,8 +1639,8 @@ function smithy(opts: KitBuildOptions | undefined): Built {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: 0.56,
-      overhang: 0.14,
+      rise: 0.84,
+      overhang: 0.16,
       ridgeAlongX: false,
     },
     rnd,
@@ -1591,8 +1702,8 @@ function smithy(opts: KitBuildOptions | undefined): Built {
       },
     );
     // A wheel waiting for its new tyre, iron bar stock against the wall.
-    cylX(s, x1 + 0.02, x1 + 0.06, 0.17, (z0 + z1) / 2, 0.16, palette.darkWood, 10);
-    cylX(s, x1 + 0.0, x1 + 0.08, 0.17, (z0 + z1) / 2, 0.04, IRON, 6);
+    cartWheel(s, x1 + 0.06, 0.19, (z0 + z1) / 2 - 0.2, 0.19, true, palette.darkWood);
+    cartWheel(s, x1 + 0.1, 0.16, (z0 + z1) / 2 + 0.16, 0.16, true, vary(palette.wood, rnd, 0.8));
     for (let i = 0; i < 4; i++)
       beam(s, [x0 - 0.05, 0, z0 + 0.3 + i * 0.03], [x0 - 0.02, 0.5, z0 + 0.32 + i * 0.03], 0.008, IRON);
     windowRow(
@@ -1610,6 +1721,26 @@ function smithy(opts: KitBuildOptions | undefined): Built {
       0.015,
     );
   });
+  // A smoke louver on the ridge, buttresses where the hammering has loosened the stones, and charcoal
+  // stacked dry against the back wall.
+  const louver = cupola(
+    s,
+    (x0 + x1) / 2,
+    z0 + 0.42,
+    sh.ridge - 0.12,
+    0.12,
+    0.22,
+    vary(palette.darkWood, rnd, 0.5),
+    vary(sh.roof.color, rnd, 0.4),
+    material,
+    rnd,
+  );
+  anchors.smoke!.push([louver[0], louver[1] - 0.2, louver[2]]);
+  for (const f of [
+    { dir: 'x-', plane: x0 },
+    { dir: 'x+', plane: x1 },
+  ] as const)
+    for (const u of [z0 + 0.1, z1 - 0.1]) buttress(s, f, u, 0.12, 0.78, 0.1, palette.stone, rnd);
   pileOf(s, 'tools', level(opts, 'out:tools'), doorU < w / 2 ? x0 + 0.3 : x1 - 0.3, 0, d - 0.15, rnd);
   if (c.sign) signBoard(s, front, (x0 + x1) / 2, 0.72, 0.42, 0.015, anchors);
   return { s, anchors };

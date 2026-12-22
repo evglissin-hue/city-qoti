@@ -1061,6 +1061,156 @@ export function doorSteps(
 
 // --- Small things ---------------------------------------------------------------------------------------
 
+/**
+ * A great cask lying on its cradle, its head to the street: staves bellied to the middle, iron hoops, a
+ * tap and a chalked number. Its middle is at (x, z), its axis along z.
+ */
+export function tun(s: ShapeBuilder, x: number, z: number, r: number, len: number, rnd: () => number): void {
+  const y = r + 0.07;
+  const n = 10;
+  const at = (k: number, rad: number, zz: number): V3 => {
+    const a = (k / n) * Math.PI * 2 + 0.15;
+    return [x + Math.cos(a) * rad, y + Math.sin(a) * rad, zz];
+  };
+  const oak = vary(0xa97a50, rnd, 0.5);
+  s.levels(
+    () => {
+      const cuts: readonly (readonly [number, number])[] = [
+        [-0.5, 0.86],
+        [-0.2, 0.98],
+        [0.2, 0.98],
+        [0.5, 0.86],
+      ];
+      s.surface(SURFACE.woodGrain);
+      for (let k = 0; k < n; k++) {
+        const stave = vary(oak, rnd, 1.6);
+        const m = ((k + 0.5) / n) * Math.PI * 2 + 0.15;
+        for (let i = 0; i + 1 < cuts.length; i++) {
+          const [t0, r0] = cuts[i]!;
+          const [t1, r1] = cuts[i + 1]!;
+          s.quad(
+            at(k, r * r0, z + t0 * len),
+            at(k + 1, r * r0, z + t0 * len),
+            at(k + 1, r * r1, z + t1 * len),
+            at(k, r * r1, z + t1 * len),
+            stave,
+            [Math.cos(m), Math.sin(m), 0],
+          );
+        }
+        for (const side of [-1, 1])
+          s.tri(
+            [x, y, z + side * len * 0.47],
+            at(k, r * 0.8, z + side * len * 0.47),
+            at(k + 1, r * 0.8, z + side * len * 0.47),
+            vary(oak, rnd, k % 2 ? 1.4 : 0.6),
+            [0, 0, side],
+          );
+        s.surface(SURFACE.wroughtIron);
+        for (const t of [-0.42, -0.16, 0.13, 0.39]) {
+          const rr = r * (0.985 - 0.5 * t * t) + 0.008;
+          s.quad(
+            at(k, rr, z + t * len),
+            at(k + 1, rr, z + t * len),
+            at(k + 1, rr, z + (t + 0.045) * len),
+            at(k, rr, z + (t + 0.045) * len),
+            palette.metal,
+            [Math.cos(m), Math.sin(m), 0],
+          );
+        }
+        s.surface(SURFACE.woodGrain);
+      }
+      // Its cradle, and the tap.
+      s.surface(SURFACE.timber);
+      for (const t of [-0.3, 0.3])
+        s.box(x - r * 0.82, 0, z + t * len - 0.03, x + r * 0.82, 0.12, z + t * len + 0.03, palette.timber);
+      s.surface(SURFACE.plain);
+      beam(s, [x, y - r * 0.5, z + len * 0.47], [x, y - r * 0.5, z + len * 0.47 + 0.07], 0.014, 0xd2a548);
+      beam(
+        s,
+        [x, y - r * 0.5 + 0.015, z + len * 0.47 + 0.045],
+        [x, y - r * 0.5 + 0.05, z + len * 0.47 + 0.045],
+        0.008,
+        0xd2a548,
+      );
+    },
+    () => {
+      s.surface(SURFACE.woodGrain);
+      const m = 6;
+      const q = (k: number, zz: number): V3 => [
+        x + Math.cos((k / m) * 6.283) * r * 0.95,
+        y + Math.sin((k / m) * 6.283) * r * 0.95,
+        zz,
+      ];
+      for (let k = 0; k < m; k++) {
+        const a = ((k + 0.5) / m) * 6.283;
+        s.quad(q(k, z - len / 2), q(k + 1, z - len / 2), q(k + 1, z + len / 2), q(k, z + len / 2), oak, [
+          Math.cos(a),
+          Math.sin(a),
+          0,
+        ]);
+        s.tri([x, y, z + len / 2], q(k, z + len / 2), q(k + 1, z + len / 2), oak, [0, 0, 1]);
+      }
+      s.surface(SURFACE.plain);
+    },
+  );
+}
+
+/**
+ * Dyed cloth hung out from a wall on poles, a length to a pole, stirring a little in the air of the
+ * street: how you find the weaver's from the other end of the town.
+ */
+export function clothPoles(
+  s: ShapeBuilder,
+  f: Face,
+  us: readonly number[],
+  y: number,
+  out: number,
+  drop: number,
+  hues: readonly number[],
+  rnd: () => number,
+): void {
+  const along = alongOf(f);
+  const p = (u: number, yy: number, o: number): V3 => facePoint(f, u, yy, o);
+  us.forEach((u, i) => {
+    const hex = hues[i % hues.length]!;
+    const long = drop * (0.8 + 0.35 * rnd());
+    const sway = (rnd() - 0.5) * 0.05;
+    s.levels(
+      () => {
+        s.surface(SURFACE.timber);
+        beam(s, p(u, y, 0), p(u, y + 0.03, out + 0.03), 0.011, palette.timber);
+        beam(s, p(u, y - 0.12, 0), p(u, y + 0.01, out * 0.5), 0.008, palette.timber);
+        s.surface(SURFACE.cloth);
+        const n = 3;
+        for (let k = 0; k < n; k++) {
+          const [t0, t1] = [k / n, (k + 1) / n];
+          const w = (t: number): number => u + Math.sin(t * 3.4 + i) * 0.02 + sway * t;
+          for (const side of [-1, 1])
+            s.quad(
+              p(w(t0) + side * 0.002, y - long * t0 + 0.01, 0.035),
+              p(w(t0) + side * 0.002, y - long * t0 + 0.02, out),
+              p(w(t1) + side * 0.002, y - long * t1 + 0.02, out - 0.01),
+              p(w(t1) + side * 0.002, y - long * t1 + 0.01, 0.045),
+              k % 2 ? hex : mixHex(hex, 0xfff4e0, 0.07),
+              [along[0] * side, 0, along[2] * side],
+            );
+        }
+        s.surface(SURFACE.plain);
+      },
+      () => {
+        s.surface(SURFACE.cloth);
+        for (const side of [-1, 1])
+          s.quad(p(u, y, 0.03), p(u, y, out), p(u, y - drop, out), p(u, y - drop, 0.03), hex, [
+            along[0] * side,
+            0,
+            along[2] * side,
+          ]);
+        s.surface(SURFACE.plain);
+      },
+    );
+  });
+}
+
 /** A two-man saw hung flat on a wall: a long belly of steel, its teeth, and a handle at each end. */
 export function wallSaw(s: ShapeBuilder, f: Face, u: number, y: number, len: number, o: number): void {
   s.nearOnly(() => {
