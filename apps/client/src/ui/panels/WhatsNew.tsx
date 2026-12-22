@@ -1,6 +1,7 @@
 import type { Session } from '../../app/session';
 import { closeCard } from '../../app/seasonsHook';
 import { givenName } from '../letters';
+import { SurveyorStamp } from '../SurveyorStamp';
 import { shortDay } from '../whatsNew';
 
 /**
@@ -20,8 +21,8 @@ export function WhatsNewPanel({ session }: { session: Session }) {
         aria-label="A note from Tobias"
         data-testid="whats-new"
       >
-        <span class="letter-stamp" aria-hidden="true">
-          T
+        <span class="postage guide-postage" aria-hidden="true">
+          <SurveyorStamp />
         </span>
         <p class="letter-salutation">Dear {givenName(me?.name) ?? 'neighbor'},</p>
         <p>

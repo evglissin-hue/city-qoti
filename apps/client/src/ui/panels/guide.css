@@ -351,8 +351,98 @@
 }
 
 /* The note sheet. */
-.guide-postage .postage-initial {
-  background: var(--paper-deep);
+/* Tobias on the County's own stamp (ui/SurveyorStamp.tsx), in the pictograms' paints and a finer pen. */
+.surveyor {
+  width: 52px;
+  height: 58px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  stroke: var(--ink-line);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.surveyor .sky {
+  fill: var(--paint-sky);
+  stroke: none;
+}
+
+.surveyor .sun,
+.surveyor .band {
+  fill: var(--paint-gold);
+}
+
+.surveyor .sun,
+.surveyor .far,
+.surveyor .near,
+.surveyor .cheek {
+  stroke: none;
+}
+
+.surveyor .far {
+  fill: var(--paint-leaf);
+}
+
+.surveyor .near {
+  fill: var(--paint-moss);
+}
+
+.surveyor .coat {
+  fill: var(--paint-wood);
+}
+
+.surveyor .shirt,
+.surveyor .mustache {
+  fill: var(--paint-white);
+}
+
+.surveyor .tie {
+  fill: var(--paint-red);
+}
+
+.surveyor .skin {
+  fill: var(--paint-skin);
+}
+
+.surveyor .hair {
+  fill: var(--paint-stone);
+  stroke: none;
+}
+
+.surveyor .cheek {
+  fill: var(--paint-coral);
+  opacity: 0.6;
+}
+
+.surveyor .brow {
+  fill: none;
+  stroke: var(--paint-slate);
+  stroke-width: 1.8;
+}
+
+.surveyor .glass {
+  fill: color-mix(in srgb, var(--paint-white) 45%, transparent);
+  stroke-width: 1.1;
+}
+
+.surveyor .eye {
+  fill: var(--ink-line);
+  stroke: none;
+}
+
+.surveyor .line,
+.surveyor .light {
+  fill: none;
+}
+
+.surveyor .light {
+  stroke: color-mix(in srgb, var(--paint-cream) 60%, transparent);
+  stroke-width: 1.6;
+}
+
+.surveyor .hat {
+  fill: var(--paint-bark);
 }
 
 .guide-stamp-lane {

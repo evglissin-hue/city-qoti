@@ -29,6 +29,7 @@ import {
   type Rect,
 } from '../guide';
 import { fillLetter, givenName } from '../letters';
+import { SurveyorStamp } from '../SurveyorStamp';
 import './guide.css';
 
 /** How long Show me points, unless its job is done first. */
@@ -460,7 +461,7 @@ function GuideNote({
         data-step={id}
       >
         <span class="postage guide-postage" aria-hidden="true">
-          <span class="postage-initial">T</span>
+          <SurveyorStamp />
           <span class="guide-stamp-lane" style={{ '--lane': LANE_INK[lane] }} />
         </span>
         <p class="letter-meta">
