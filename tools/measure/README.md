@@ -10,6 +10,7 @@ how to run it.
 | `boot.mjs` | Time from navigation to an interactive title menu and to the backdrop's first live frame, from a production build. |
 | `colorblind.py` | A screenshot beside its colorblind simulation (deuteranopia, protanopia, tritanopia). |
 | `lamp-round.mjs` | What each lamp the lamplighter lights costs the still frame. |
+| `lamp-steps.mjs` | Lamps lit one at a time with the sim held, then the era turned under them: redraws, shadow renders and samples a step. |
 | `layer-cost.mjs` | One render layer at a time over the grown village, so a layer's cost reads beside its triangles. |
 | `mill-quarter.ts` | The evening goal and the works' output with every workshop in a mill quarter, beside the same seed as it is (headless, no game running). |
 | `perf.mjs` | The perf table: moving, settling and settled frame times by scene and quality preset. |
