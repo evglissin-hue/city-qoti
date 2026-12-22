@@ -53,6 +53,16 @@ import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitBuildOptions } from './types';
 import { roundStack } from './village';
 import { levelOf } from './business';
+import {
+  buttress,
+  cartWheel,
+  cordwood,
+  cupola,
+  footFlowers,
+  lucam,
+  outsideStair,
+  plankDoors,
+} from './landmark';
 import { derrick, leanTo, logPile, plankStack } from './levelPieces';
 
 const EARTH = 0xd0b58c;
@@ -1068,112 +1078,145 @@ const STORE_CRATES: [good: string, x: number][] = [
   ['wheat', 2.45],
 ];
 
+/** The paints a storehouse's boards have been given: honey, barn red, sage or a weathered blue. */
+const STORE_BOARDS = [0xb98f63, 0xb0664e, 0x94a07c, 0x8fa3a6] as const;
+
+/**
+ * The town's warehouse: a stone undercroft shored up with buttresses, a boarded store over it, and the
+ * lucam (the tall hoist housing on its front) standing over the loading platform, with a louvered vent
+ * on the ridge to keep the grain sweet. A stair climbs its side to the loft, and from level 3 a wing of
+ * heavy goods leans on the other.
+ */
 function storehouse(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, 2];
   const { rnd, look } = streams(opts, 19);
+  const own = streams(opts, 419).look;
   const c = customOf(opts);
   const lv = levelOf(opts);
   const { s, anchors } = start(opts);
   groundPatch(s, 0.08, 1.85, w - 0.08, d - 0.06, EARTH, rnd);
-  const x0 = 0.18;
-  const x1 = w - 0.18;
-  const z0 = 0.15;
-  const z1 = 1.82;
+  const z0 = 0.17;
+  const z1 = 1.8;
+  const doorU = ex + 0.5;
+  // The stair stands on the side the door leaves room on.
+  const x0 = 0.42;
+  const x1 = w - 0.3;
   const material = c.roofMaterial ?? (look() < 0.5 ? 'tile' : 'slate');
+  const boards = c.wall ?? vary(STORE_BOARDS[Math.floor(own() * STORE_BOARDS.length)]!, rnd, 0.4);
+  const stone = vary(palette.stone, rnd, 0.6);
+  const paint = c.accent ?? vary(0x7f9c68, rnd, 0.4);
+  const oak = vary(palette.timber, rnd, 0.4);
+  // A raised wall from level 2 (the lucam rides up with the eaves).
+  const wallH = lv >= 3 ? 1.96 : lv >= 2 ? 1.84 : 1.24;
   const sh = shell(s, {
     x0,
     z0,
     x1,
     z1,
     base: 0.12,
-    // A raised wall from level 2 (the lucam and its hoist beam ride up with the eaves).
-    wallH: lv >= 3 ? 2.0 : lv >= 2 ? 1.9 : 1.3,
+    wallH,
     wall: 'stone',
-    wallColor: vary(palette.stone, rnd, 0.6),
-    trim: palette.timber,
-    upper: { at: 0.62, wall: 'weatherboard', color: c.wall ?? vary(0xb68c64, rnd, 0.4), jetty: 0.02 },
+    wallColor: stone,
+    trim: oak,
+    upper: { at: 0.66, wall: 'weatherboard', color: boards, jetty: 0.05 },
     roof: {
       shape: 'gable',
       material,
       color: vary(roofColor(c, material), rnd, 0.5),
-      rise: lv >= 3 ? 1.08 : lv >= 2 ? 0.98 : 0.78,
-      overhang: 0.16,
+      rise: lv >= 3 ? 1.12 : lv >= 2 ? 1.02 : 0.88,
+      overhang: 0.17,
       ridgeAlongX: true,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  const doorU = ex + 0.5;
-  doorPart(s, front, doorU, 0.62, 0.66, c.accent ?? vary(0x86a56c, rnd, 0.4), palette.white, 'double', 0.015);
-  // A loading platform in front of the doors.
-  s.rbox(doorU - 0.48, 0, z1, doorU + 0.48, 0.1, z1 + 0.28, vary(palette.wood, rnd, 0.5), 0.01);
-  // The lucam: a little gabled hoist housing with a beam, a rope and a hanging crate.
-  dormerPart(
+  const upFront: Face = { dir: 'z+', plane: sh.outer[3] };
+  plankDoors(s, front, doorU, 0.6, 0.42, { paint, frame: oak, o: 0.015, arch: vary(stone, rnd, 0.6) }, rnd);
+  // A loading platform in front of the doors, on short posts, with a ramp for the barrows.
+  s.surface(SURFACE.timber);
+  s.rbox(doorU - 0.5, 0.05, z1 + 0.02, doorU + 0.5, 0.11, z1 + 0.3, vary(palette.wood, rnd, 0.5), 0.01);
+  s.nearOnly(() => {
+    for (const u of [doorU - 0.45, doorU + 0.45])
+      s.box(u - 0.025, 0, z1 + 0.24, u + 0.025, 0.05, z1 + 0.29, oak);
+  });
+  s.surface(SURFACE.plain);
+  // The lucam: from over the doors to near the ridge.
+  const foot = 0.12 + 0.66 + 0.12;
+  const half = (sh.roof.z1 - sh.roof.z0) / 2;
+  const fall = (sh.roof.y1 - sh.roof.y0) / half;
+  const peak = sh.ridge - 0.1;
+  const hook = lucam(
     s,
-    { dir: 'z+', plane: z1 + 0.02 },
-    doorU,
-    sh.top - 0.42,
-    0.4,
-    vary(0xb68c64, rnd, 0.4),
-    sh.roof.color,
-    palette.timber,
+    upFront,
+    {
+      u: doorU,
+      w: 0.56,
+      out: 0.24,
+      foot,
+      plate: sh.top + 0.26,
+      peak,
+      back: half - (sh.roof.z1 - sh.outer[3]) - (sh.ridge - peak) / fall + 0.12,
+      wall: mixHex(boards, 0xfff4e0, 0.12),
+      trim: oak,
+      door: paint,
+      roofMaterial: material,
+      roofColor: sh.roof.color,
+      doors: lv >= 2 ? [foot + 0.12, foot + 0.72] : [foot + 0.12],
+    },
     rnd,
-    anchors.lights,
   );
-  beam(
-    s,
-    facePoint(front, doorU, sh.top + 0.02, 0),
-    facePoint(front, doorU, sh.top + 0.02, 0.45),
-    0.025,
-    palette.timber,
-  );
-  beam(s, facePoint(front, doorU, sh.top, 0.42), facePoint(front, doorU, 0.92, 0.42), 0.004, 0xbfa27a);
-  crateOf(s, 'vegetables', doorU, 0.8, z1 + 0.42, rnd);
-  const style = windowStyle(c, palette.white, { box: false, shutters: true });
+  crateOf(s, 'vegetables', hook[0], hook[1] - 0.13, hook[2], rnd);
+  const style = windowStyle(c, paint, { box: false, shutters: true });
+  const upperY = 1.06;
   windowRow(
     s,
-    { dir: 'z+', plane: sh.outer[3] },
+    upFront,
     x0,
     x1,
-    1.05,
+    upperY,
     style,
     rnd,
     anchors.lights!,
-    [doorU],
-    0.75,
+    [doorU, doorU - 0.2, doorU + 0.2],
+    0.62,
     [0.18, 0.2],
     0.02,
   );
-  windowRow(
-    s,
+  for (const f of [
     { dir: 'x+', plane: sh.outer[2] },
-    z0,
-    z1,
-    1.05,
-    style,
-    rnd,
-    anchors.lights!,
-    [],
-    0.9,
-    [0.18, 0.2],
-    0.02,
-  );
-  windowRow(
-    s,
     { dir: 'x-', plane: sh.outer[0] },
-    z0,
-    z1,
-    1.05,
-    style,
-    rnd,
-    anchors.lights!,
-    [],
-    0.9,
-    [0.18, 0.2],
-    0.02,
+  ] as const)
+    windowRow(s, f, z0, z1, upperY, style, rnd, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
+  // Buttresses at the corners and between the bays of the undercroft.
+  for (const u of [x0 + 0.1, x1 - 0.1]) buttress(s, front, u, 0.13, 0.74, 0.12, stone, rnd);
+  const right: Face = { dir: 'x+', plane: x1 };
+  for (const u of lv >= 3 ? [z0 + 0.12] : [z0 + 0.12, (z0 + z1) / 2, z1 - 0.12])
+    buttress(s, right, u, 0.13, 0.74, 0.12, stone, rnd);
+  // The stair up the left side to a door in the store, and cordwood kept dry under its landing.
+  const left: Face = { dir: 'x-', plane: x0 };
+  const upLeft: Face = { dir: 'x-', plane: sh.outer[0] };
+  outsideStair(s, left, z1 - 0.04, z0 + 0.12, 0.82, 0.3, 0.42, vary(palette.wood, rnd, 0.6), oak, false, rnd);
+  s.detail(() =>
+    plankDoors(s, upLeft, z0 + 0.34, 0.26, 1.3, { paint, frame: oak, o: 0.02, single: true }, rnd),
   );
-  anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.44, 0.8, 0.015), [0, 0, 1]));
+  cordwood(s, left, z0 + 0.14, z0 + 0.54, 0.0, 0.46, 0.22, rnd);
+  // The vent on the ridge, turned a little off the middle as if it had to miss a rafter.
+  const vent = doorU < w / 2 ? x1 - 0.62 : x0 + 0.62;
+  const tip = cupola(
+    s,
+    vent,
+    (z0 + z1) / 2,
+    sh.ridge - 0.12,
+    0.13,
+    0.26,
+    mixHex(boards, 0xfff4e0, 0.35),
+    sh.roof.color,
+    material,
+    rnd,
+  );
+  s.nearOnly(() => weathervane(s, tip[0], tip[1] + 0.12, tip[2]));
+  anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.46, 0.66, 0.015), [0, 0, 1]));
   // The yard: piles that grow with what the town has in store.
   for (const [good, x, z] of STORE_YARD) pileOf(s, good, level(opts, `stock:${good}`), x, 0, z, rnd);
   for (const [good, x] of STORE_CRATES) {
@@ -1181,15 +1224,33 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
     if (lv > 0) crateOf(s, good, x, 0, z1 + 0.14, rnd);
     if (lv > 2) crateOf(s, good, x, 0.12, z1 + 0.14, rnd);
   }
+  s.detail(() => {
+    barrel(s, x1 - 0.34, 0, z1 + 0.16, rnd, 0.95);
+    cartWheel(s, x0 + 0.36, 0.17, z1 + 0.075, 0.17, false, vary(palette.darkWood, rnd, 0.5));
+    footFlowers(s, front, x1 - 0.24, x1 - 0.02, [palette.flowerA, palette.flowerB], rnd);
+  });
   if (lv >= 2) {
     // Level 2: a whole upper storey, a row of loft windows on every side under the raised wall.
     const ur = streams(opts, 119).rnd;
-    windowRow(s, front, x0, x1, 1.6, style, ur, anchors.lights!, [doorU], 0.75, [0.18, 0.2], 0.02);
+    windowRow(
+      s,
+      upFront,
+      x0,
+      x1,
+      1.62,
+      style,
+      ur,
+      anchors.lights!,
+      [doorU, doorU - 0.2, doorU + 0.2],
+      0.62,
+      [0.18, 0.2],
+      0.02,
+    );
     for (const f of [
       { dir: 'x+', plane: sh.outer[2] },
       { dir: 'x-', plane: sh.outer[0] },
     ] as const)
-      windowRow(s, f, z0, z1, 1.6, style, ur, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
+      windowRow(s, f, z0, z1, 1.62, style, ur, anchors.lights!, [], 0.9, [0.18, 0.2], 0.02);
   }
   if (lv >= 3) {
     // Level 3: a side wing in the yard, a lean-to bay with its own roof over the heavy goods.
@@ -1211,7 +1272,7 @@ function storehouse(opts: KitBuildOptions | undefined): Built {
       lr,
     );
   }
-  if (c.sign) signBoard(s, front, doorU, 0.88, 0.5, 0.015, anchors);
+  if (c.sign) signBoard(s, front, doorU, 0.8, 0.5, 0.05, anchors);
   return { s, anchors };
 }
 

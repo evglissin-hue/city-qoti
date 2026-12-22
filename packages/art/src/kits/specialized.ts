@@ -5,13 +5,14 @@
 // canopies); the small things are near-only. Runtime piles follow `stock:<good>`, `out:<good>` and
 // `in:<good>` levels 0 to 4.
 import { SURFACE } from '../surface';
-import { vary, type V3 } from '../geometry';
+import { mixHex, vary, type V3 } from '../geometry';
 import type { ShapeBuilder } from '../geometry';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
-import { doorPart, faceBox, facePoint, kitBuilder, type Face } from './parts';
+import { faceBox, facePoint, faceQuad, kitBuilder, outwardOf, type Face } from './parts';
+import { cartWheel, cupola, grainBin, hayHood, hoist, plankDoors } from './landmark';
 import { barrel, groundPatch } from './props';
 import { roofPart } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
@@ -222,8 +223,52 @@ function sacks(s: ShapeBuilder, x: number, y: number, z: number, lv: number, rnd
   }
 }
 
-const LIFT = 0.34;
+const LIFT = 0.36;
 
+/**
+ * Slatted grain walls: boards set a finger apart between the posts, so the wind blows through and the
+ * mice, on their side of the staddle stones, can only smell it. Near only, over the boarded wall.
+ */
+function slats(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  u1: number,
+  y0: number,
+  y1: number,
+  hex: number,
+  posts: number,
+  rnd: () => number,
+): void {
+  s.nearOnly(() => {
+    s.surface(SURFACE.timber);
+    faceQuad(s, f, u0, y0, u1, y1, 0.021, 0x3d3128);
+    const n = Math.max(3, Math.round((y1 - y0) / 0.082));
+    for (let i = 0; i < n; i++) {
+      const y = y0 + ((y1 - y0) * i) / n;
+      const h = (y1 - y0) / n;
+      const tone = vary(hex, rnd, 1.1);
+      s.quad(
+        facePoint(f, u0, y + h * 0.1, 0.052),
+        facePoint(f, u1, y + h * 0.1, 0.052),
+        facePoint(f, u1, y + h * 0.82, 0.026),
+        facePoint(f, u0, y + h * 0.82, 0.026),
+        tone,
+        [outwardOf(f)[0], 0.5, outwardOf(f)[2]],
+      );
+    }
+    for (let i = 0; i <= posts; i++) {
+      const u = u0 + ((u1 - u0) * i) / posts;
+      faceBox(s, f, u - 0.028, y0 - 0.02, 0.01, u + 0.028, y1 + 0.02, 0.066, palette.timber, true);
+    }
+    s.surface(SURFACE.plain);
+  });
+}
+
+/**
+ * The granary: a tall slatted store standing on mushroom stones, a hoist under the hood of its gable, a
+ * vent on the ridge, and woven bins with hats of thatch waiting in the yard for the harvest.
+ */
 function granary(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [3, 3];
   const [ex] = opts?.entrance ?? [1, 2];
@@ -238,7 +283,10 @@ function granary(opts: KitBuildOptions | undefined): Built {
   const z0 = 0.3;
   const z1 = 1.8;
   const doorU = ex + 0.5;
-  const material = c.roofMaterial ?? 'tile';
+  const material = c.roofMaterial ?? 'shingle';
+  const roofHex = roofColor(c, material, 0x9aa070);
+  const boards = c.wall ?? vary(0xc39c6c, rnd, 0.4);
+  const paint = c.accent ?? vary(0xa8604a, rnd, 0.4);
   // The body is drawn at ground level, then lifted onto its stones below.
   const sh = shell(s, {
     x0,
@@ -246,86 +294,133 @@ function granary(opts: KitBuildOptions | undefined): Built {
     x1,
     z1,
     base: 0.04,
-    wallH: 1.3 + rise,
+    wallH: 1.2 + rise,
     wall: 'weatherboard',
-    wallColor: c.wall ?? vary(0x8f8576, rnd, 0.4),
+    wallColor: boards,
     trim: palette.timber,
     roof: {
       shape: 'gable',
       material,
-      color: vary(roofColor(c, material, 0xa4552f), rnd, 0.4),
-      rise: lv >= 3 ? 1.5 : lv >= 2 ? 1.35 : 1.1,
-      overhang: 0.16,
+      color: vary(roofHex, rnd, 0.4),
+      rise: lv >= 3 ? 1.6 : lv >= 2 ? 1.45 : 1.24,
+      overhang: 0.2,
       ridgeAlongX: false,
     },
     rnd,
   });
   const front: Face = { dir: 'z+', plane: z1 };
-  doorPart(s, front, doorU, 0.5, 0.62, c.accent ?? vary(0x86a56c, rnd, 0.4), palette.white, 'double', 0.015);
-  // The hoist loft: an upper hatch under the gable, a beam running out of the peak, a rope and a sack.
-  faceBox(s, front, doorU - 0.19, 0.98 + rise, 0.004, doorU + 0.19, 1.42 + rise, 0.03, palette.timber);
-  faceBox(
+  const half = (sh.roof.x1 - sh.roof.x0) / 2;
+  const fall = (sh.roof.y1 - sh.roof.y0) / half;
+  // The heavy sill it all stands on.
+  s.surface(SURFACE.timber);
+  s.box(x0 - 0.06, -0.03, z0 - 0.06, x1 + 0.06, 0.07, z1 + 0.06, vary(palette.timber, rnd, 0.4));
+  s.surface(SURFACE.plain);
+  plankDoors(s, front, doorU, 0.48, 0.6, { paint, frame: palette.timber, o: 0.02 }, rnd);
+  // The hoist loft: an upper hatch under the gable, its beam running out beneath the hood.
+  const hatch = 0.92 + rise;
+  plankDoorsUp(s, front, doorU, 0.32, hatch, hatch + 0.36, paint, rnd);
+  hayHood(s, front, doorU, sh.ridge, fall, 0.3, 0.72, vary(roofHex, rnd, 0.5), palette.timber, material);
+  const hook = hoist(s, front, doorU, sh.ridge - 0.17, 0.33, sh.ridge - 0.17 - 0.72, palette.timber);
+  s.blob(hook[0], hook[1] - 0.05, hook[2], 0.07, 0.065, 0.06, GOOD_COLORS.sack, 1);
+  // Slatted sides over a boarded foot, a small window high in each.
+  const sideTop = 0.04 + 1.2 + rise - 0.1;
+  for (const f of [{ dir: 'x+', plane: x1 } as Face, { dir: 'x-', plane: x0 } as Face])
+    slats(s, f, z0 + 0.06, z1 - 0.06, 0.3, sideTop, boards, 3, rnd);
+  slats(s, front, x0 + 0.05, doorU - 0.32, 0.3, 0.86 + rise, boards, 1, rnd);
+  slats(s, front, doorU + 0.32, x1 - 0.05, 0.3, 0.86 + rise, boards, 1, rnd);
+  const style = windowStyle(c, paint, { box: false, shutters: true });
+  windowRow(
     s,
-    front,
-    doorU - 0.15,
-    1.0 + rise,
-    0.03,
-    doorU + 0.15,
-    1.38 + rise,
-    0.045,
-    vary(0x6b4a30, rnd, 0.4),
+    { dir: 'z-', plane: z0 },
+    x0,
+    x1,
+    0.8,
+    style,
+    rnd,
+    anchors.lights!,
+    [],
+    0.9,
+    [0.14, 0.18],
+    0.02,
   );
-  const peak = sh.ridge - 0.12;
-  beam(
-    s,
-    facePoint(front, doorU, peak, 0.0),
-    facePoint(front, doorU, peak + 0.01, 0.5),
-    0.03,
-    palette.timber,
-  );
-  beam(s, facePoint(front, doorU, peak + 0.01, 0.47), facePoint(front, doorU, 0.62, 0.47), 0.005, 0xbfa27a);
-  s.blob(doorU, 0.58, z1 + 0.47, 0.07, 0.06, 0.06, GOOD_COLORS.sack, 1);
-  const style = windowStyle(c, palette.white, { box: false, shutters: true });
-  for (const [f, u0, u1] of [
-    [{ dir: 'x+', plane: x1 } as Face, z0, z1],
-    [{ dir: 'x-', plane: x0 } as Face, z0, z1],
-  ] as const)
-    windowRow(s, f, u0, u1, 0.8, style, rnd, anchors.lights!, [], 0.9, [0.14, 0.18], 0.02);
   if (lv >= 2) {
     const sr = streams(opts, 162).rnd;
-    for (const [f, u0, u1] of [
-      [{ dir: 'x+', plane: x1 } as Face, z0, z1],
-      [{ dir: 'x-', plane: x0 } as Face, z0, z1],
-    ] as const)
-      windowRow(s, f, u0, u1, 1.55, style, sr, anchors.lights!, [], 0.9, [0.14, 0.18], 0.02);
+    windowRow(
+      s,
+      { dir: 'z-', plane: z0 },
+      x0,
+      x1,
+      1.45,
+      style,
+      sr,
+      anchors.lights!,
+      [],
+      0.9,
+      [0.14, 0.18],
+      0.02,
+    );
   }
+  const tip = cupola(
+    s,
+    (x0 + x1) / 2,
+    (z0 + z1) / 2 - 0.22,
+    sh.ridge - 0.13,
+    0.14,
+    0.27,
+    mixHex(boards, 0xfff4e0, 0.35),
+    vary(roofHex, rnd, 0.4),
+    material,
+    rnd,
+  );
+  s.nearOnly(() => {
+    s.surface(SURFACE.wroughtIron);
+    beam(
+      s,
+      [tip[0] - 0.1, tip[1] + 0.13, tip[2]],
+      [tip[0] + 0.1, tip[1] + 0.13, tip[2]],
+      0.006,
+      palette.metal,
+    );
+    s.surface(SURFACE.plain);
+  });
   // The loading platform, its steps and a hand rail, all above ground level once lifted.
   // A plank deck on posts, with its boards' edge in shadow, so it reads light from above.
   const deck = vary(palette.wood, rnd, 0.5);
-  s.rbox(x0 + 0.05, -0.005, z1, x1 + 0.1, 0.04, z1 + 0.56, deck, 0.01);
-  s.box(x0 + 0.05, -0.05, z1 + 0.54, x1 + 0.1, -0.005, z1 + 0.56, palette.darkWood);
+  s.surface(SURFACE.timber);
+  s.rbox(x0 + 0.05, -0.005, z1, x1 + 0.1, 0.04, z1 + 0.5, deck, 0.01);
+  s.box(x0 + 0.05, -0.05, z1 + 0.48, x1 + 0.1, -0.005, z1 + 0.5, palette.darkWood);
   for (const x of [x0 + 0.09, (x0 + x1) / 2, x1 + 0.06])
-    s.box(x - 0.025, -LIFT, z1 + 0.5, x + 0.025, -0.005, z1 + 0.55, palette.timber);
+    s.box(x - 0.025, -LIFT, z1 + 0.44, x + 0.025, -0.005, z1 + 0.49, palette.timber);
   s.detail(() => {
     for (let k = 1; k < 7; k++) {
       const x = x0 + 0.05 + ((x1 + 0.05 - x0) * k) / 7;
-      s.box(x - 0.003, 0.04, z1 + 0.01, x + 0.003, 0.042, z1 + 0.55, palette.darkWood);
+      s.box(x - 0.003, 0.04, z1 + 0.01, x + 0.003, 0.042, z1 + 0.49, palette.darkWood);
+    }
+    // A rail along the platform, either side of the steps.
+    for (const [a, b] of [
+      [x0 + 0.07, doorU - 0.24],
+      [doorU + 0.24, x1 + 0.08],
+    ] as const) {
+      for (const x of [a, b]) s.box(x - 0.014, 0.04, z1 + 0.45, x + 0.014, 0.26, z1 + 0.48, palette.timber);
+      beam(s, [a, 0.25, z1 + 0.465], [b, 0.25, z1 + 0.465], 0.013, palette.timber);
+      beam(s, [a, 0.15, z1 + 0.465], [b, 0.15, z1 + 0.465], 0.009, palette.timber);
     }
   });
   for (const [i, h] of [
-    [0, -0.21],
-    [1, -0.08],
+    [0, -0.12],
+    [1, -0.24],
   ] as const)
     s.rbox(
       doorU - 0.22,
       -LIFT,
-      z1 + 0.56 + i * 0.16,
+      z1 + 0.5 + i * 0.15,
       doorU + 0.22,
       h,
-      z1 + 0.72 + i * 0.16,
+      z1 + 0.65 + i * 0.15,
       vary(palette.wood, rnd, 0.5),
       0.01,
     );
+  s.surface(SURFACE.plain);
   s.detail(() => {
     // The stock: sacks of grain by the door and crates of the rest along the platform.
     const lv = (g: string): number => Math.max(0, Math.min(4, level(opts, `stock:${g}`)));
@@ -335,41 +430,50 @@ function granary(opts: KitBuildOptions | undefined): Built {
       ['vegetables', x0 + 0.46, z1 + 0.14],
       ['fruit', x1 - 0.42, z1 + 0.14],
       ['cheese', x1 - 0.14, z1 + 0.14],
-      ['fish', x0 + 0.3, z1 + 0.42],
-      ['bread', x1 - 0.3, z1 + 0.42],
+      ['fish', x0 + 0.3, z1 + 0.36],
+      ['bread', x1 - 0.3, z1 + 0.36],
     ];
     for (const [g, x, z] of slots) {
       const n = lv(g);
       if (n > 0) crateOf(s, g, x, 0.04, z, rnd);
       if (n > 2) crateOf(s, g, x, 0.16, z, rnd);
     }
-    barrel(s, x0 + 0.1, 0.04, z1 + 0.43, rnd, 0.9);
-    barrel(s, x1 + 0.0, 0.04, z1 + 0.43, rnd, 0.9);
+    barrel(s, x0 + 0.12, 0.04, z1 + 0.36, rnd, 0.9);
+    barrel(s, x1 + 0.0, 0.04, z1 + 0.36, rnd, 0.9);
     // A lantern by the door.
-    anchors.lights!.push(lamp(s, doorU + 0.36, 0.78, z1 + 0.04));
+    anchors.lights!.push(lamp(s, doorU + 0.34, 0.74, z1 + 0.06));
   });
   s.translate(0, LIFT, 0);
   for (const l of anchors.lights!) l[1] += LIFT;
-  groundPatch(s, 0.08, 0.08, w - 0.08, d - 0.08, vary(0xa8946e, rnd, 0.4), rnd);
+  groundPatch(s, 0.08, 0.08, w - 0.08, d - 0.08, vary(0xc2ab80, rnd, 0.4), rnd);
   // Staddle stones under the corners and the middle of each long side.
   s.levels(
     () => {
       for (const x of [x0 + 0.1, x1 - 0.1])
-        for (const z of [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1]) staddle(s, x, z, LIFT, rnd);
+        for (const z of [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1]) staddle(s, x, z, LIFT - 0.02, rnd);
     },
     // Far off: a dark gap and four stone stubs read as a body standing on stones.
     () => {
+      s.surface(SURFACE.stone);
       for (const x of [x0 + 0.1, x1 - 0.1])
         for (const z of [z0 + 0.1, z1 - 0.1])
           s.box(x - 0.1, 0, z - 0.1, x + 0.1, LIFT, z + 0.1, palette.stone);
+      s.surface(SURFACE.plain);
     },
   );
+  // Woven bins either side, until the wings of level 3 want their ground.
+  if (lv < 3) {
+    grainBin(s, 0.38, 0.95, 0.21, 0.62, rnd);
+    grainBin(s, w - 0.36, 0.62, 0.19, 0.5, rnd);
+    grainBin(s, w - 0.38, 1.24, 0.22, 0.66, rnd);
+  }
   s.detail(() => {
     // Mid-span stones and a yard fence either side.
-    staddle(s, (x0 + x1) / 2, z0 + 0.1, LIFT, rnd);
-    postAndRail(s, [0.18, 0.3], [0.18, d - 0.2], rnd);
-    postAndRail(s, [w - 0.18, 0.3], [w - 0.18, d - 0.2], rnd);
+    staddle(s, (x0 + x1) / 2, z0 + 0.1, LIFT - 0.02, rnd);
+    postAndRail(s, [0.12, 0.3], [0.12, d - 0.2], rnd);
+    postAndRail(s, [w - 0.12, 0.3], [w - 0.12, d - 0.2], rnd);
     sacks(s, 0.5, 0, 2.55, 2, rnd);
+    cartWheel(s, x1 + 0.13, 0.17, 1.62, 0.17, true, vary(palette.darkWood, rnd, 0.5));
   });
   if (lv >= 3) {
     // Level 3: a side wing, a lean-to with its own roof, sacks stacked inside.
@@ -385,8 +489,8 @@ function granary(opts: KitBuildOptions | undefined): Built {
         hi: 1.5,
         high: 'x-',
         material,
-        color: vary(roofColor(c, material, 0xa4552f), lr, 0.4),
-        wall: vary(0x8f8576, lr, 0.4),
+        color: vary(roofHex, lr, 0.4),
+        wall: vary(boards, lr, 0.4),
       },
       lr,
     );
@@ -402,18 +506,52 @@ function granary(opts: KitBuildOptions | undefined): Built {
         hi: 1.5,
         high: 'x+',
         material,
-        color: vary(roofColor(c, material, 0xa4552f), lr, 0.4),
-        wall: vary(0x8f8576, lr, 0.4),
+        color: vary(roofHex, lr, 0.4),
+        wall: vary(boards, lr, 0.4),
       },
       lr,
     );
     s.detail(() => {
       sacks(s, x1 + 0.3, 0, 0.7, 3, lr);
       sacks(s, x1 + 0.3, 0, 1.2, 4, lr);
+      grainBin(s, 0.4, 2.3, 0.2, 0.55, lr);
     });
   }
   if (c.sign) signBoard(s, { dir: 'z+', plane: 2.9 }, 1.5, 0.4, 0.4, 0.02, anchors);
   return { s, anchors };
+}
+
+/** A loft hatch: a pair of little doors in a frame, from `y0` up to `y1` on a face. */
+function plankDoorsUp(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  w: number,
+  y0: number,
+  y1: number,
+  paint: number,
+  rnd: () => number,
+): void {
+  s.surface(SURFACE.timber);
+  faceBox(s, f, u - w / 2 - 0.04, y0 - 0.03, 0.004, u + w / 2 + 0.04, y1 + 0.04, 0.034, palette.timber);
+  s.nearOnly(() => {
+    for (const side of [-1, 1]) {
+      const [a, b] = side < 0 ? [u - w / 2, u - 0.004] : [u + 0.004, u + w / 2];
+      faceQuad(s, f, a, y0, b, y1, 0.038, vary(paint, rnd, 0.8));
+      for (const t of [0.2, 0.74])
+        faceQuad(
+          s,
+          f,
+          a + 0.01,
+          y0 + (y1 - y0) * t,
+          b - 0.01,
+          y0 + (y1 - y0) * t + 0.026,
+          0.042,
+          mixHex(paint, 0xfff4e0, 0.22),
+        );
+    }
+  });
+  s.surface(SURFACE.plain);
 }
 
 // --- Market Square ------------------------------------------------------------------------------
