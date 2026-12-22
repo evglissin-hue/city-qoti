@@ -1,6 +1,7 @@
 // A turn-out against an early frost (straw over the ripest wheat; the frost passes the covered
 // tiles by) and against a raid (the hands keep the richest store's door from dusk, as a held spot).
 import { describe, expect, it } from 'vitest';
+import { MAP_SIZE } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { createTickCtx } from '../../src/turn';
@@ -14,7 +15,7 @@ import {
   TURN_OUT_ASK,
   TURN_OUT_STRAW,
 } from '../../src/systems/projects/turnout';
-import { frontOf } from '../../src/systems/threats/api';
+import { frontOf, richestStores } from '../../src/systems/threats/api';
 import { eveningView } from '../../src/view/evening';
 import { rejection, run } from '../helpers';
 import { fairMood, frostTown, raidTown, runTo } from './forecasts';
@@ -80,6 +81,21 @@ function raidCall(state: WorldState, seat: 0 | 1 = 0) {
 }
 
 describe('a turn-out against a raid', () => {
+  it('keeps the richest door the Watch has no guard point at, and the richest once every one is posted', () => {
+    const { state } = raidTown();
+    const offered = () => turnOutView(state).offers.find((o) => o.kind === 'raid')!.buildings[0];
+    const [first, second, ...rest] = richestStores(state, 9);
+    expect(second).toBeDefined();
+    expect(offered()).toBe(first!.id);
+    state.watch.posture = [frontOf(first!)];
+    expect(offered()).toBe(second!.id);
+    // A point set on the building itself is its door too.
+    state.watch.posture = [first!.z * MAP_SIZE + first!.x];
+    expect(offered()).toBe(second!.id);
+    state.watch.posture = [first!, second!, ...rest].map(frontOf);
+    expect(offered()).toBe(first!.id);
+  });
+
   it(
     'keeps the richest store door on the raid evening, and nobody loses a working hour',
     { tags: ['long'] },

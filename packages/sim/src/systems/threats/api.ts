@@ -12,6 +12,7 @@ import {
 } from '../../constants';
 import type { Building, ScheduledRaid, WorldState } from '../../contracts';
 import { decorTileX, decorTileZ } from '../../conditions/geo';
+import { findById } from '../../state/entities';
 import { entranceTiles } from '../../rules/footprint';
 import { isGateDef } from '../../rules/wall';
 import { townStock } from '../../view/hamlet';
@@ -65,9 +66,38 @@ export function frontOf(b: Building): number {
   return front[1] * S + front[0];
 }
 
+/**
+ * The door a guard point stands for: a point set on a building means the tile in front of it, where a
+ * raider has to stand to rob it (a member told to guard the storehouse does not stand in its doorway).
+ */
+export function guardedDoor(state: WorldState, tile: number): number {
+  const id = state.map.occupant[tile] ?? 0;
+  const b = id > 0 ? findById(state.buildings, id) : undefined;
+  return b && b.stage === 'built' ? frontOf(b) : tile;
+}
+
 /** Built stores raiders target, in id order. */
 export function valuables(state: WorldState): Building[] {
   return state.buildings.filter((b) => b.stage === 'built' && isValuable(b.def));
+}
+
+/**
+ * The `n` richest stores raiders would go for, most goods value first, ties by id; one with nothing in
+ * it is worth nobody's night. The one count of them: the raid's targets, the door a turn-out keeps, the
+ * dark door's gap and the doors a player is told of all read it.
+ */
+export function richestStores(
+  state: WorldState,
+  n: number,
+  fits: (b: Building) => boolean = () => true,
+): Building[] {
+  const rich: [b: Building, value: number][] = [];
+  for (const b of valuables(state)) {
+    const v = heldValue(b);
+    if (v > 0 && fits(b)) rich.push([b, v]);
+  }
+  rich.sort((a, b) => b[1] - a[1] || a[0].id - b[0].id);
+  return rich.slice(0, n).map(([b]) => b);
 }
 
 // --- Deterrence ---------------------------------------------------------------------------------

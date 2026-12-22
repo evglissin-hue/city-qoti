@@ -112,7 +112,8 @@ describe('a headless Town meets its trial', () => {
       raidDay(state, events);
       expect(state.raid).not.toBeNull();
       expect(state.raid!.startTick).toBe(raidStartTick(raid));
-      // The gang takes most of the night; the seal comes within the hour it has gone.
+      // The gang finds two of the Watch at every door and is gone before midnight; the seal comes within
+      // the hour, on the raid's own day.
       playTo(state, tickAt(1, 1, 6, 7), events);
       expect(state.raid).toBeNull();
       expect(state.threats.history).toHaveLength(1);
@@ -124,9 +125,9 @@ describe('a headless Town meets its trial', () => {
       expect(state.watch.members).toHaveLength(6);
       expect(state.trial).toMatchObject({ status: 'passed', charter: 'town' });
       expect(state.charter.sealed).toEqual(['village', 'town']);
-      const sealedDay = (tickAt(1, 1, 6, 0) + 6 * 200) / TICKS_PER_DAY;
+      const sealedDay = dayIndex(raidStartTick(raid));
       expect(state.era).toEqual({ now: 'steam', since: sealedDay });
-      expect(dayIndex(state.tick)).toBe(sealedDay);
+      expect(dayIndex(state.tick)).toBe(sealedDay + 1);
       expect(count(events, 'era.changed')).toBe(1);
       expect(state.chronicle.filter((c) => c.kind === 'era-began')).toHaveLength(1);
       expect(state.chronicle.filter((c) => c.kind === 'trial-passed')).toHaveLength(1);

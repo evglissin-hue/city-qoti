@@ -21,8 +21,8 @@ import {
   darkDoorSubject,
   doorLanternSeats,
   doorWatched,
-  richestStores,
 } from './darkDoor';
+import { richestStores } from '../threats/api';
 import { homeStreet, streetsByTile } from './homeStreet';
 import { householdKeptIn } from '../residents/keptIn';
 

@@ -351,6 +351,7 @@ export {
   isRaidActive,
   lanternLit,
   raidStartTick,
+  richestStores,
   valuables,
   watchStrength,
   wealth,
@@ -386,7 +387,6 @@ export { TURN_OUT_PRIORITY } from './systems/projects/override';
 // Homes that stay in while a raid's signs are out, and the dark door.
 export { signsOut, STAY_IN_DISTANCE, STAY_IN_SHARE, stayInTonight } from './systems/residents/evening';
 export { householdKeptIn, KEPT_IN, keptIn } from './systems/residents/keptIn';
-export { richestStores } from './systems/gaps/darkDoor';
 export type { FloodToll } from './systems/weather';
 // Scars and anniversaries.
 export {
@@ -407,7 +407,7 @@ export { markFlood, markRaid, markTrouble, markWolves, settleMemorials } from '.
 export { anniversaryPages, buildingMarkDetail, marksEditionLines, marksView } from './view/marks';
 // The threat schedule, the Watch and raids, for the autoplayer, the tuner and the bench.
 export { raidsPossible, SIGN_IDS, thresholdFor } from './systems/threats/pressure';
-export { TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/trial';
+export { raidTrialNow, TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/trial';
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';

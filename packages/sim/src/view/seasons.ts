@@ -51,6 +51,7 @@ import { placeNameFor } from '../systems/places/names';
 import { weatherCardLines } from './season/weather';
 import { floodExposed } from './bank';
 import { pressureBand } from './season/threat';
+import { richestStores } from '../systems/threats/api';
 import { raidsPossible } from '../systems/threats/pressure';
 import { windOf } from '../systems/weather/wind';
 
@@ -111,6 +112,8 @@ export function threatView(state: WorldState): ThreatView {
     ...(state.threats.captives.length ? { captives: [...state.threats.captives] } : {}),
     // The unseen scout's footprints, until the raid comes.
     ...(scoutPath ? { scoutPath } : {}),
+    // The doors it would make for, so a player who posts the Watch knows where.
+    ...(shown ? { doors: richestStores(state, 3).map((b) => b.id) } : {}),
   };
 }
 

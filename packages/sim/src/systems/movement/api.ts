@@ -10,7 +10,7 @@ import { MAP_SIZE, ResidentFlags } from '../../constants';
 import type { Building, EntityId, MoveReason, Resident, Rot4, WorldState } from '../../contracts';
 import { entranceTiles } from '../../rules/footprint';
 import { findById } from '../../state/entities';
-import { pathFor, type PathMode } from './paths';
+import { modeFor, pathFor } from './paths';
 
 /** 'walking' (a path was found), 'arrived' (already there), 'unreachable' (no path; resident is stuck). */
 export type MoveResult = 'walking' | 'arrived' | 'unreachable';
@@ -30,7 +30,7 @@ export function requestMove(
 /** requestMove for a resident already in hand (the residents system's hot path). */
 export function moveResident(state: WorldState, r: Resident, target: number, reason: MoveReason): MoveResult {
   setInside(state, r, 0);
-  const mode: PathMode = reason === 'round' ? 'round' : 'walk';
+  const mode = modeFor(reason);
   const m = r.move;
   if (m && m.target === target) {
     m.reason = reason;

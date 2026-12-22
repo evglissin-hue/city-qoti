@@ -10,6 +10,7 @@ import { personName } from '../format';
 import { MOOD_WORD } from '../hamlet';
 import { BAND_WORD, moraleWord, SIDE_WORD, signWord, starsText, trainingWord, whenWord } from '../seasons';
 import { Empty, Frame, Meter } from './parts';
+import { RaidDoors } from './RaidDoors';
 
 /** The panel's caps match the commands' (watch.setTarget and watch.setBudget). */
 const TARGET_MAX = 40;
@@ -277,6 +278,7 @@ export function WatchPanel({ session }: { session: Session }) {
             {guards.length} of {WATCH_POSTURE_MAX}
           </span>
         </h4>
+        <RaidDoors session={session} threat={t} />
         {guards.length === 0 ? (
           <p class="small muted">None set: the Watch will mind the storehouses as best it can.</p>
         ) : (

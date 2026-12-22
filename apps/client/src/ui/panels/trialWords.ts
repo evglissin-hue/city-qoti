@@ -78,10 +78,13 @@ export interface TrialHelp {
 export const RAID_HELPS: readonly TrialHelp[] = [
   {
     id: 'posted',
-    text: 'A Watch member posted at a door stays at that door and meets whoever comes to it.',
+    text: 'Two of the Watch posted at a door hold it, so six keep three. One alone is outnumbered.',
     opens: 'watch',
   },
-  { id: 'tower', text: 'A watchtower beside a store wears the gang down before it gets there.' },
+  {
+    id: 'tower',
+    text: 'A watchtower gives a day more warning, and wears the gang down once the doors can spare it a crew.',
+  },
   {
     id: 'lanterns',
     text: 'Lanterns lit: a gang loses heart in the light, and faster with every lamp burning.',
@@ -93,7 +96,7 @@ export const RAID_HELPS: readonly TrialHelp[] = [
   { id: 'held', text: 'Places folk are fond of hold too: neighbors stay out at them, arms folded.' },
   {
     id: 'turn-out',
-    text: 'A turn-out, once the gang is forecast, keeps the richest door with whoever is free.',
+    text: 'A turn-out, once the gang is forecast, keeps the richest door the Watch has not taken.',
     opens: 'turn-out',
   },
 ];

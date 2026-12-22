@@ -34,6 +34,7 @@ import { FieldGuidePanel } from './FieldGuide';
 import { InspectorPanel } from './Inspector';
 import { PhotoStrip, TogetherNote } from './Photo';
 import { RaidPanel } from './Raid';
+import { doorWords } from './RaidDoors';
 import { SeasonCardPanel } from './SeasonCard';
 import { TrialPanel } from './Trial';
 import { WatchPanel } from './Watch';
@@ -164,6 +165,43 @@ describe('the Ledger books', () => {
     await settle();
     await view.click('watch-send-posture');
     expect(last(submitted, 'watch.setPosture')!.guards).toEqual([[50, 50]]);
+  });
+
+  it('Watch: the doors the telegraphed gang wants are named, each a way to it on the map', async () => {
+    const { session } = await mockSeasonsSession('threat', 1);
+    const shown: [number, number][] = [];
+    Object.assign(session, { render: { focus: (x: number, z: number) => void shown.push([x, z]) } });
+    view = await mount(h(WatchPanel, { session }));
+    const doors = mockThreat.doors!;
+    expect(doors.length).toBeGreaterThan(1);
+    const line = view.get('raid-doors').textContent!;
+    for (const id of doors) {
+      const b = session.mirror.buildings.get(id)!;
+      expect(view.find(`raid-door-${id}`)).not.toBeNull();
+      await view.click(`raid-door-${id}`);
+      expect(shown.at(-1)).toEqual([b.x, b.z]);
+    }
+    expect(line).toMatch(
+      /^They want the richest doors: .+ and .+\. Two of the Watch at a door will hold it\.$/,
+    );
+    // Nothing telegraphed, nothing to say.
+    session.mirror.threat.value = { ...mockThreat, band: null, side: null, doors: undefined };
+    await settle();
+    expect(view.find('raid-doors')).toBeNull();
+  });
+
+  it('names doors that share a name one by one', () => {
+    expect(doorWords(['granary'])).toEqual(['the granary']);
+    expect(doorWords(['storehouse', 'granary', 'storehouse'])).toEqual([
+      'one storehouse',
+      'the granary',
+      'another',
+    ]);
+    expect(doorWords(['storehouse', 'storehouse', 'storehouse'])).toEqual([
+      'one storehouse',
+      'another',
+      'a third',
+    ]);
   });
 
   it('River Dock: the boats and the frozen notice', async () => {

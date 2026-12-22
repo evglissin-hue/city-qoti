@@ -21,9 +21,10 @@ import {
   canPaintWall,
   DUTY_EVERY,
   frontOf,
-  heldValue,
   raidsPossible,
+  raidTrialNow,
   rankAtLeast,
+  richestStores,
   handlerFor,
   threatView,
   vacantHomes,
@@ -53,13 +54,6 @@ export const WATCH_BUDGET = 2;
 /** Timber kept back when building a palisade ring (a Forester's Lodge must be rebuildable). */
 const TIMBER_KEPT = 16;
 
-function richest(w: WorldState): Building[] {
-  return valuables(w)
-    .map((b) => ({ b, v: heldValue(b) }))
-    .sort((a, b) => b.v - a.v || a.b.id - b.b.id)
-    .map((x) => x.b);
-}
-
 /** The Watch the Town Charter asks for, once the town is nearly there, and what a Town keeps after. */
 export function townWatch(w: WorldState): boolean {
   if (rankAtLeast(w, 'town')) return true;
@@ -70,13 +64,8 @@ export function townWatch(w: WorldState): boolean {
   );
 }
 
-/** The Town's trial by raid is this season's, and not yet judged. */
-export function trialByRaid(w: WorldState): boolean {
-  const t = w.trial;
-  if (!t || t.kind !== 'raid' || (t.status !== 'upcoming' && t.status !== 'running')) return false;
-  const now = calendar(w.tick);
-  return t.season === now.season && t.year === now.year;
-}
+/** The Town's trial by raid is this season's, and not yet judged (the sim's own reading of it). */
+export const trialByRaid = (w: WorldState): boolean => raidTrialNow(w) !== null;
 
 /** Tiles round a building's footprint at `r` tiles out (its door front inside the ring). */
 function ringRound(b: Building, r: number): [number, number][] {
@@ -163,7 +152,7 @@ class Watch implements Advisor {
     const w = this.w;
     // Two to a guard point: one store with up to three members, the second with four, the third with six.
     const members = w.watch.members.length;
-    const stores = richest(w).slice(0, members >= WATCH_TOWN ? 3 : members >= 4 ? 2 : 1);
+    const stores = richestStores(w, members >= WATCH_TOWN ? 3 : members >= 4 ? 2 : 1);
     const guards = stores.map((b) => {
       const t = frontOf(b);
       return [t % S, Math.floor(t / S)] as [number, number];
@@ -171,7 +160,7 @@ class Watch implements Advisor {
     const now = w.watch.posture;
     // A posture stands until the guard count changes or a guard point no longer fronts a
     // store (it followed the richest store before, and moved with every day's stock).
-    const fronts = new Set(richest(w).map((b) => frontOf(b)));
+    const fronts = new Set(valuables(w).map((b) => frontOf(b)));
     // On the day of the trial's raid the posts go to the doors that are the richest that day: a posted
     // pair holds its door all night, and the gang heads for the three richest it can take.
     const raidDay = trialByRaid(w) && w.threats.scheduled?.day === calendar(w.tick).day;
@@ -187,7 +176,7 @@ class Watch implements Advisor {
   private trial(): void {
     const w = this.w;
     if (!trialByRaid(w)) return;
-    const store = richest(w)[0];
+    const store = richestStores(w, 1)[0];
     if (store && count(w, 'watchtower') === 0) {
       const f = frontOf(store);
       const [fx, fz] = [f % S, Math.floor(f / S)];
@@ -225,7 +214,7 @@ class Watch implements Advisor {
       });
     const start = r.telegraphTick;
     if (this.walledFor === start) return;
-    const store = richest(w)[0];
+    const store = richestStores(w, 1)[0];
     if (!store) return;
     const reader = worldIndex(w).reader;
     const gate = w.meta.valleyGate;

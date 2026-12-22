@@ -2,19 +2,26 @@
 // the player's promise that a door is watched: two members to each point keep it through the raid,
 // meet the raider who comes within two tiles of it and walk no farther, so a raider who reaches the
 // door finds it kept. The members beyond them intercept as before, and a tower's crew keeps its tower.
+import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE } from '../../src/constants';
 import type { Raider, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
+import { insertBuilding } from '../../src/state/place';
+import { movement } from '../../src/systems/movement';
+import { moveResident } from '../../src/systems/movement/api';
+import { pathFor } from '../../src/systems/movement/paths';
 import {
   guardTile,
   POST_HOLDERS,
   POST_REACH,
   postOf,
+  raidTick,
   towerCrews,
   watchGoal,
 } from '../../src/systems/raids/run';
 import { frontOf } from '../../src/systems/threats/api';
+import { createTickCtx } from '../../src/turn';
 import { raidAtDusk, type ThreatFixture } from '../fixtures/threat';
 
 const S = MAP_SIZE;
@@ -44,6 +51,17 @@ function stand(s: WorldState, id: number, tile: number): void {
   r.move = null;
 }
 
+/** Plays the raid and everybody's feet on, `ticks` long (or to its end). */
+function play(s: WorldState, ticks: number, each?: () => void): void {
+  const ctx = createTickCtx(s);
+  for (let t = 0; t < ticks && s.raid; t++) {
+    s.tick++;
+    raidTick(s, ctx);
+    movement.tick(s, ctx);
+    each?.();
+  }
+}
+
 describe('who keeps a post', () => {
   it('two members to each guard point, counted off round the points; the rest are spare', () => {
     const { s, watch, door } = raid();
@@ -62,6 +80,21 @@ describe('who keeps a post', () => {
     // Both points still have a holder from the members left.
     const held = f.watch.map((id) => postOf(s, id)).filter((p) => p !== null);
     expect(new Set(held).size).toBe(s.watch.posture.length);
+  });
+
+  it('a tower has its crew from the members beyond two to a point: building it never empties a door', () => {
+    const f = raidAtDusk();
+    const s = f.state;
+    const crews = () => towerCrews(s).flatMap(([, c]) => c).length;
+    const holders = () => f.watch.filter((id) => postOf(s, id) !== null).length;
+    // Five members and one tower. Two points take four of them, and the fifth climbs the tower.
+    expect([crews(), holders()]).toEqual([1, 4]);
+    // Three points want six: nobody climbs, and every door has somebody.
+    s.watch.posture = [...s.watch.posture, at(20, 20)];
+    expect([crews(), holders()]).toEqual([0, 5]);
+    // With no point set a tower takes its crew as it always did.
+    s.watch.posture = [];
+    expect([crews(), holders()]).toEqual([1, POST_HOLDERS]);
   });
 
   it('a spare member steps up when a holder is shaken', () => {
@@ -121,6 +154,91 @@ describe('a posted member holds the door', () => {
     expect(watchGoal(s, watch[0]!)).toBe(door);
     // And the other point's holders do not leave theirs for it.
     expect(watchGoal(s, watch[1]!)).toBe(at(76, 50));
+  });
+
+  it('turns round at once from a walk begun for a raider who has gone by', () => {
+    const { s, watch, door } = raid();
+    for (const id of watch) stand(s, id, postOf(s, id) ?? door);
+    for (const r of s.raid!.raiders) put(r, door - 40);
+    // The Watch is looked at every ten ticks. On the door at a look, but with an old walk to finish, a
+    // holder used to be left to it till the next, two tiles off.
+    s.tick += 9 - (s.tick % 10);
+    const holder = findById(s.residents, watch[0]!)!;
+    expect(moveResident(s, holder, door - 8, 'watch')).toBe('walking');
+    let farthest = 0;
+    play(s, 40, () => (farthest = Math.max(farthest, Math.abs((holder.tile % S) - (door % S)))));
+    expect(farthest).toBeLessThanOrEqual(1);
+    expect(holder.tile).toBe(door);
+  });
+
+  it('with another holds it against three from either side; one alone does not, so no tower takes the second', () => {
+    /** Goods lost from storehouse A with this many of the Watch at its door and three raiders after it. */
+    const lost = (holders: number, sides: readonly number[], gap: number): number => {
+      const { s, door } = raid();
+      s.watch.posture = [door];
+      s.raid!.watch.splice(holders);
+      for (const w of s.raid!.watch) stand(s, w.resident, door);
+      const storeA = s.buildings.find((b) => frontOf(b) === door)!;
+      s.raid!.raiders.splice(3);
+      s.raid!.raiders.forEach((r, i) => {
+        put(r, door + sides[i]! * (10 + i * gap));
+        r.target = storeA.id;
+      });
+      const stock = () => storeA.rt!.store.reduce((a, b) => a + b, 0);
+      const before = stock();
+      play(s, 1200);
+      return before - stock();
+    };
+    for (const sides of [
+      [-1, -1, -1],
+      [-1, 1, -1],
+    ])
+      for (const gap of [0, 3, 7]) {
+        expect(lost(POST_HOLDERS, sides, gap), `two, from ${sides}, ${gap} apart`).toBe(0);
+        expect(lost(1, sides, gap), `one, from ${sides}, ${gap} apart`).toBeGreaterThan(0);
+      }
+  });
+
+  it('has the key to a gate the bell shut, and nobody else does', () => {
+    const { s, watch, door } = raid();
+    // A closed ring round storehouse A and the tile before its door, with one gate in it.
+    const storeA = s.buildings.find((b) => frontOf(b) === door)!;
+    s.buildings = s.buildings.filter((b) => !['palisade', 'gate'].includes(b.def));
+    s.map.occupant.forEach((id, i) => {
+      if (id && !s.buildings.some((b) => b.id === id)) s.map.occupant[i] = 0;
+    });
+    const [x0, x1, z0, z1] = [storeA.x - 1, storeA.x + 3, storeA.z - 1, Math.floor(door / S) + 1];
+    let gate = 0;
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        if (x > x0 && x < x1 && z > z0 && z < z1) continue;
+        const isGate = z === z1 && x === x0 + 2;
+        const b = insertBuilding(
+          s,
+          null,
+          content.buildingById.get(isGate ? 'gate' : 'palisade')!,
+          x,
+          z,
+          0,
+          0,
+          { site: false },
+        );
+        b.rt!.hp = 100;
+        if (isGate) {
+          b.rt!.open = false;
+          gate = at(x, z);
+        }
+      }
+    s.networkVersion++;
+    const outside = at(x0 + 2, z1 + 4);
+    expect(pathFor(s, outside, door, 'walk')).toBeNull();
+    expect(pathFor(s, outside, door, 'watch')).toContain(gate);
+    // Played: the holder caught outside when the bell rang walks in and keeps the door.
+    for (const r of s.raid!.raiders) put(r, door - 40);
+    for (const id of watch) stand(s, id, outside);
+    play(s, 200);
+    expect(findById(s.residents, watch[0]!)!.tile).toBe(door);
+    expect(s.buildings.find((b) => b.def === 'gate')!.rt!.open).toBe(false);
   });
 
   it('a raider who runs past finds the door kept', () => {

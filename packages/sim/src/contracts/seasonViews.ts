@@ -61,6 +61,11 @@ export interface ThreatView {
    */
   scoutPath?: number[];
   /**
+   * The stores the coming raid would make for, the richest first (three at most), as they stood when
+   * this was sent: a door to post the Watch at. Only while a raid is telegraphed.
+   */
+  doors?: EntityId[];
+  /**
    * The pressure as a band, for both lenses (`band` above is the coming raid's
    * size). Absent while raids cannot come (Peaceful, or before Village rank).
    */

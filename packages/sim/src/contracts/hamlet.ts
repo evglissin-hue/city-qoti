@@ -49,9 +49,10 @@ export type Activity =
 /**
  * Why a resident walks. R2 (additive): 'round' is a walk to or between the stops of an evening
  * round: it takes the evening route grid (pathFor's 'round' mode) and its steps count for the
- * evening footfall layer instead of the day's.
+ * evening footfall layer instead of the day's. 'watch' is a member of the Watch out in a raid, who has
+ * the key to the gates the bell shut (pathFor's 'watch' mode).
  */
-export type MoveReason = 'schedule' | 'task' | 'arrive' | 'leave' | 'shop' | 'leisure' | 'round';
+export type MoveReason = 'schedule' | 'task' | 'arrive' | 'leave' | 'shop' | 'leisure' | 'round' | 'watch';
 
 /** Path progress when walking. Tiles are indexes z * size + x. */
 export interface MoveState {

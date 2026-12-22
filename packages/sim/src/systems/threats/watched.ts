@@ -10,7 +10,7 @@
 //   - `post`: it is within WATCHED_POST_REACH tiles of a Watch member out in a raid (guarding or
 //     heading off a raider), where they stand;
 //   - `tower`: it is in the range of a tower with a crew: the raid's crews during one, and outside a
-//     raid the towers the Watch as it stands would crew (the same count, by its members);
+//     raid the towers the Watch as it stands would crew (the raids' own count);
 //   - `usual`: it is within WATCHED_PLACE_REACH tiles of a place that drew WATCHED_USUAL visitors on
 //     the last closed evening. Nobody is there now: it is what tonight should bring, for a judgment
 //     made before the evening fills (P12B's homes that stay in, the Threat overlay by day).
@@ -18,14 +18,14 @@
 // Reaches are measured as raids measure a tower's (a square, not a diamond).
 import { content } from '@qoti/content';
 import { MAP_SIZE, WATCHED, WATCHED_NOW, WATCHED_TONIGHT } from '../../constants';
-import type { Building, WatchedView, WorldState } from '../../contracts';
+import type { WatchedView, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { hourOf } from '../economy/time';
 import { placeIndex } from '../places';
 import { presentAt } from '../places/occupancy';
 import { towerCrews } from '../raids/run';
-import { litTiles, towerRange, towers } from './api';
+import { litTiles, towerRange } from './api';
 
 const S = MAP_SIZE;
 
@@ -64,13 +64,6 @@ function lastClosed(state: WorldState, visitors: readonly number[]): number {
   return visitors[visitors.length - (underWay ? 2 : 1)] ?? 0;
 }
 
-/** Towers with a crew: the raid's during one, else those the Watch as it stands would crew. */
-function crewedTowers(state: WorldState): Building[] {
-  if (state.raid) return towerCrews(state).map(([tower]) => tower);
-  const tw = towers(state);
-  return tw.slice(0, Math.min(tw.length, Math.floor(state.watch.members.length / 2)));
-}
-
 function compute(state: WorldState, flags: Uint8Array): void {
   flags.fill(0);
   for (const t of litTiles(state)) flags[t]! |= WATCHED.lit;
@@ -84,7 +77,7 @@ function compute(state: WorldState, flags: Uint8Array): void {
       mark(flags, x, (t - x) / S, WATCHED_PLACE_REACH, bit);
     }
   }
-  for (const tower of crewedTowers(state)) mark(flags, tower.x, tower.z, towerRange(tower), WATCHED.tower);
+  for (const [tower] of towerCrews(state)) mark(flags, tower.x, tower.z, towerRange(tower), WATCHED.tower);
   const raid = state.raid;
   if (!raid) return;
   for (const w of raid.watch) {

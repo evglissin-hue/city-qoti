@@ -7,6 +7,7 @@ import { Seal } from '../art';
 import { Glyph } from '../icons';
 import { SEASON_KEY } from '../seasons';
 import { Empty, Frame } from './parts';
+import { RaidDoors } from './RaidDoors';
 import {
   isMuster,
   MUSTER_HELP,
@@ -130,6 +131,7 @@ function RaidTrialBody({ session, trial: t }: { session: Session; trial: TrialVi
           {telegraphLine(t, m.threat.value, tick)}
         </p>
       )}
+      {waiting && !muster && <RaidDoors session={session} threat={m.threat.value} />}
       {t.status === 'running' && (
         <section class="trial-progress" data-testid="trial-progress">
           <h4>How the town is doing</h4>
