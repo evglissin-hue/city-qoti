@@ -131,11 +131,12 @@ for (const { width, height } of SIZES) {
           return hits;
         });
       await expect(page.getByTestId('table-card')).toBeVisible();
-      expect(await covered(), `${width}px ${lens}: face up`).toEqual([]);
+      // The corner takes the toolbar's new width at the next frame, which on a slow host is a while.
+      await expect.poll(covered, { message: `${width}px ${lens}: face up` }).toEqual([]);
       await openFeed(page);
       if (await page.getByTestId('feed-more').isVisible()) await page.getByTestId('feed-more').click();
       await page.waitForTimeout(400);
-      expect(await covered(), `${width}px ${lens}: back up`).toEqual([]);
+      await expect.poll(covered, { message: `${width}px ${lens}: back up` }).toEqual([]);
       await page.getByTestId('feed-fold').click();
       await expect(page.getByTestId('alerts')).toHaveCount(0);
 
