@@ -82,6 +82,8 @@ Local UI state per laptop; Tab toggles (P8). The default comes from the seat pro
 | Ledger | roads, buildings, fields [I1], storehouses [I1], budget and reports [I1], zoning [I2], trade [I2], policies [I2], Watch [I3]. [R1] zones, specialized buildings and streets; the Balances, Purse and Businesses books; the season plan | flows [I1], coverage [I1], status [I1], land value [I2], traffic [I2]; [R1] reach; [R2] Town (the two inks) | shortages, idle buildings, lean times; [R1] a demand bar that needs zoned land, the winter reserve; [R2] gaps |
 | Shared (both) | inspect, erase, notes, plans [I2], requests [I2], Charter board [I2], time | none | threats, Charter progress, partner pings |
 
+*As built (E1A)*: what a lens asks of its player at rest is one card, the same one on both screens (`23-two-at-the-table.md`, 1): a line in the Hearth's ink, a line in the Ledger's and one for both. It does not change with the lens, so each of you sees what the other has on. A click on a line that wants the other lens's tools switches the lens first. The Alerts column above is the back of the card: turned over, it shows the lens's own list as before. "Not tonight" is anybody's to say, for any line, and a stamp wears the color of the seat that did it, or both when it took both. With one of you away the card is dealt as ever and nothing on it waits for an absent partner; a solo valley's third line "wants a bit of each".
+
 ## Together moments [I3]
 
 Some cozy moments happen only when both seats are connected: the festival's closing dance, fireworks at a rank-up, an evening stroll event. They never gate progress (P5).
