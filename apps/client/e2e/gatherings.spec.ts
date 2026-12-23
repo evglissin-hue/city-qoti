@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { content, gatheringById } from '@qoti/content';
 import { rejectText } from '../src/ui/messages';
-import { screenOf, SHOTS_DIR, takeTool, waitLive } from './helpers';
+import { openFeed, screenOf, SHOTS_DIR, takeTool, waitLive } from './helpers';
 
 // A picnic, from the player's chair. In the grown village on a fine morning (11:00), the Hearth's
 // Gather tool shows a three by three ghost; over a building it says why not, over open ground it says
@@ -137,8 +137,7 @@ test('a picnic: set it out, see the neighbors come and sit, and go home happier'
   );
   expect(happy.filter(Boolean).length).toBeGreaterThanOrEqual(2);
   // The Hearth's news has the start and the end.
-  const feed = page.getByTestId('alerts');
-  if ((await feed.locator('ul').count()) === 0) await page.getByTestId('feed-fold').click();
+  const feed = await openFeed(page);
   if (await page.getByTestId('feed-more').isVisible()) await page.getByTestId('feed-more').click();
   await expect(feed).toContainText('The picnic has begun');
   await expect(feed).toContainText('The picnic is packed up');

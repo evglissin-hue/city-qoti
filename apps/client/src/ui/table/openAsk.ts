@@ -5,7 +5,6 @@ import { content, type GoodFamily } from '@qoti/content';
 import { footprintSize, GOOD_FAMILIES, MAP_SIZE, type Lens, type TableLine } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { lensOffering } from '../../input/catalog';
-import { WALL_DEFS } from '../../input/tools/seasons';
 import { setGroundLayer, tilePairs, type GroundArea } from '../groundHighlight';
 import { panels } from '../panels';
 
@@ -82,7 +81,9 @@ export function askSpot(session: Session, line: TableLine): { x: number; z: numb
 
 /** The tool that puts a building down: the building tool, but for walls, which are drawn in a run. */
 function toolOf(tool: string, variant: string | undefined): string {
-  return tool === 'building' && (WALL_DEFS as readonly string[]).includes(variant ?? '') ? 'wall' : tool;
+  if (tool !== 'building' || !variant) return tool;
+  const tags = content.buildingById.get(variant)?.tags ?? [];
+  return tags.includes('wall') && !tags.includes('gate') ? 'wall' : tool;
 }
 
 /** The lens a tool is worked in: a zone's or a road's the Ledger's, a piece the Hearth's, a building's own. */
