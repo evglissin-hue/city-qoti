@@ -3,12 +3,14 @@
 // pair with one of them away, and for a founder on their own.
 import { RIDDLE, riddles } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, TILE_FP } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { Riddle, SeatId, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { moneyBalance } from '../../src/systems/economy/money';
 import { dayIndex } from '../../src/systems/economy/time';
+import { riddle as system } from '../../src/systems/riddle';
 import { close, pick, riddleHour } from '../../src/systems/riddle/course';
+import { PLAN_PIECES, planPiece, planRiddle } from '../../src/systems/riddle/generate';
 import { createTickCtx } from '../../src/turn';
 import { riddleView } from '../../src/view/riddle';
 import {
@@ -39,8 +41,10 @@ describe('the riddle opens', () => {
   it('is picked the evening before its first night, and nobody is told until somebody has done it', () => {
     const s = town();
     const day = pickEvening(s);
-    s.tick = tickOf(day, 21) + 1;
-    riddleHour(s, createTickCtx(s));
+    const nine = tickOf(day, RIDDLE.pickHour);
+    for (s.tick = nine - 100; s.tick < nine; s.tick += system.every!) system.tick(s, createTickCtx(s));
+    expect(s.riddle.now).toBeNull();
+    for (; s.tick < tickOf(day, 24); s.tick += system.every!) system.tick(s, createTickCtx(s));
     const r = s.riddle.now!;
     expect(r).not.toBeNull();
     expect(r.season).toBe(Math.floor((day + 1) / DAYS_PER_SEASON));
@@ -49,6 +53,22 @@ describe('the riddle opens', () => {
     // Nights of it, from tonight, and never past the season's last evening.
     expect(r.nights[0]).toBe(day);
     expect(Math.max(...r.nights)).toBeLessThan((r.season + 1) * DAYS_PER_SEASON - 1);
+  });
+
+  it('is looked for a few people at a time, and comes out as it would all at once', () => {
+    const s = town();
+    const day = pickEvening(s);
+    s.tick = tickOf(day, RIDDLE.pickHour);
+    for (let season = 0; season < 6; season++) {
+      const later = day + season * DAYS_PER_SEASON;
+      const whole = planRiddle(s, later);
+      let found = null;
+      for (let n = 0; n < PLAN_PIECES && !found; n++) found = planPiece(s, later, n);
+      expect(found).toEqual(whole);
+      expect(found).not.toBeNull();
+    }
+    // All of it done well before anybody has to be up.
+    expect(RIDDLE.pickHour * TICKS_PER_HOUR + PLAN_PIECES * 10).toBeLessThanOrEqual(24 * TICKS_PER_HOUR);
   });
 
   it('is not picked before the riddle has opened to the town, nor twice in a season', () => {

@@ -41,13 +41,21 @@ function walksFar(state: WorldState, s: Soul, steps: number): boolean {
   return !!job && Math.abs(job.x - s.home.x) + Math.abs(job.z - s.home.z) >= steps;
 }
 
-/** Who it could be for, best first, or an empty list when a reason needs somebody and there is nobody. */
-export function othersFor(folk: Folk, s: Soul, other: ReasonOther): Resident[] {
+/** The one with the most, the lowest id when level, or null of nobody. */
+function bestOf(list: readonly { o: Resident; rank: number }[]): Resident | null {
+  let best: { o: Resident; rank: number } | null = null;
+  for (const x of list)
+    if (!best || x.rank > best.rank || (x.rank === best.rank && x.o.id < best.o.id)) best = x;
+  return best?.o ?? null;
+}
+
+/** Who it would be for, or null when a reason needs somebody and there is nobody. */
+export function otherFor(folk: Folk, s: Soul, other: ReasonOther): Resident | null {
   const { r } = s;
   if (other.ownChild) {
     const kids = folk.people.filter((o) => o.stage === 'child' && o.householdId === r.householdId);
-    // The youngest, by id when born on one day.
-    return kids.sort((a, b) => b.bornDay - a.bornDay || a.id - b.id);
+    // The youngest.
+    return bestOf(kids.map((o) => ({ o, rank: o.bornDay })));
   }
   // A partner or a friend is known by name; a neighbor or a stranger has to be looked for.
   const known = other.partner ? [r.partner] : other.friend !== undefined ? r.friends.map((f) => f.id) : null;
@@ -67,8 +75,7 @@ export function othersFor(folk: Folk, s: Soul, other: ReasonOther): Resident[] {
     if (other.poorest) rank -= o.h.savings;
     out.push({ o: o.r, rank });
   }
-  out.sort((a, b) => b.rank - a.rank || a.o.id - b.o.id);
-  return out.map((x) => x.o);
+  return bestOf(out);
 }
 
 /** Somebody a riddle could be about, and why. */
@@ -97,7 +104,7 @@ export function whoCould(
       if (out.length >= most) return out;
       if (before.has(`${s.r.given} ${s.r.family}`) !== again || !fitsWho(state, today, s, reason.who))
         continue;
-      const other = reason.other ? (othersFor(folk, s, reason.other)[0] ?? null) : null;
+      const other = reason.other ? otherFor(folk, s, reason.other) : null;
       if (reason.other && !other) continue;
       out.push({ s, reason, other });
     }

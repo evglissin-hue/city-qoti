@@ -67,6 +67,9 @@ import {
   caseOf,
   couldHave,
   fullNameOf,
+  type Plan,
+  PLAN_PIECES,
+  planPiece,
   planRiddle,
   type PlannedClue,
   unfair,
@@ -108,12 +111,25 @@ export function dueSeason(state: WorldState, today: number): number {
   return state.riddle.past.some((p) => p.season === season) ? -1 : season;
 }
 
-/** The season's riddle, picked this evening for the nights from tonight on. */
+/** The season's riddle, picked this evening for the nights from tonight on (`only`: that one, or none). */
 export function pick(state: WorldState, today: number, only?: string): boolean {
   const season = dueSeason(state, today);
-  if (season < 0) return false;
-  const plan = planRiddle(state, today, only);
-  if (!plan) return false;
+  const plan = season < 0 ? null : planRiddle(state, today, only);
+  if (plan) begin(state, today, season, plan);
+  return plan !== null;
+}
+
+/** The evening's search, a piece each time it is called, from the hour a riddle is picked in. */
+export function searchOn(state: WorldState, piece: number): void {
+  if (piece < 0 || piece >= PLAN_PIECES) return;
+  const today = dayIndex(state.tick);
+  const season = dueSeason(state, today);
+  const plan = season < 0 ? null : planPiece(state, today, piece);
+  if (plan) begin(state, today, season, plan);
+}
+
+/** Sets a riddle going: its people, its nights and its words, and nothing anybody can see yet. */
+function begin(state: WorldState, today: number, season: number, plan: Plan): void {
   const { def, behind, site } = plan;
   const { r, h } = behind.s;
   const nights = def.nights.map((n) => today + n).filter((n) => n < lastDayOf(season));
@@ -157,7 +173,6 @@ export function pick(state: WorldState, today: number, only?: string): boolean {
     stage: 'open',
     hands: [],
   };
-  return true;
 }
 
 /** Where somebody works, as it follows "at". */
@@ -748,7 +763,6 @@ export function riddleHour(state: WorldState, ctx: TickCtx): void {
     now.season === seasonIndex(day)
   )
     return close(state, ctx, day);
-  if (hour === RIDDLE.pickHour) pick(state, day);
   if (state.riddle.owed.length > 0 && (hour === PAY_HOUR || hour === DOOR_HOUR))
     payBack(state, ctx, day, hour);
 }

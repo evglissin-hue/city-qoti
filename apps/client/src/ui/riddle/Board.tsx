@@ -5,6 +5,7 @@
 // foot for your hands: tell the town, or keep it between you.
 import {
   calendar,
+  DAYS_PER_SEASON,
   doorTile,
   MAP_SIZE,
   type ResidentView,
@@ -12,7 +13,7 @@ import {
   type RiddleClue,
   type RiddleView,
 } from '@qoti/sim';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { audio } from '../../audio/api';
 import { lookInput } from '../../render/lookInput';
@@ -121,7 +122,7 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
     >
       <div class="cork" aria-hidden={over ? 'true' : undefined}>
         <Grain />
-        <Strings />
+        <Strings faces={riddle.suspects.length} />
         <header class="cork-card" data-testid="riddle-question">
           <i class="pin gold" />
           <h2>{titleOf(view)}</h2>
@@ -193,19 +194,7 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
           )}
         </section>
 
-        <section class="cork-said" aria-label="What they said">
-          {riddle.asked
-            .filter((a) => a.says)
-            .map((a) => {
-              const r = m.residents.get(a.who);
-              return (
-                <blockquote key={`${a.who}`} class="said">
-                  <p>{a.says}</p>
-                  <cite>{r ? r.given : 'Somebody'}</cite>
-                </blockquote>
-              );
-            })}
-        </section>
+        <Said session={session} riddle={riddle} picked={picked} />
       </div>
 
       {over && view.page && <Page session={session} view={view} riddle={riddle} />}
@@ -286,6 +275,42 @@ function edgeWords(q: {
   if (q.mineLeft > 0)
     return `There is something of yours still to be found, out there or in the books.${last}`;
   return `One of the six. You can ask one of them a day.${last}`;
+}
+
+/**
+ * What everybody asked so far has said, in the order they were asked, hung along the bottom: each is a clue
+ * too, so it stays in sight for as long as the board stands.
+ */
+function Said({ session, riddle, picked }: { session: Session; riddle: Riddle; picked: number | null }) {
+  const said = riddle.asked.filter((a) => a.says);
+  if (said.length === 0) return null;
+  const now = today(session);
+  const when = (day: number): string =>
+    day === now ? 'today' : day === now - 1 ? 'yesterday' : `day ${(day % DAYS_PER_SEASON) + 1}`;
+  return (
+    <section
+      class={`cork-said ${said.length > 3 ? 'many' : ''}`}
+      aria-label="What they said"
+      data-testid="riddle-said"
+    >
+      {said.map((a) => {
+        const who = session.mirror.residents.get(a.who);
+        return (
+          <blockquote
+            key={a.who}
+            class={`said ${picked === a.who ? 'picked' : ''}`}
+            style={{ '--tilt': `${(((a.who * 29) % 5) - 2) * 0.35}deg` }}
+          >
+            <i class="pin slate" />
+            <p>{a.says}</p>
+            <cite>
+              {who ? who.given : 'Somebody'}, <span>{when(a.day)}</span>
+            </cite>
+          </blockquote>
+        );
+      })}
+    </section>
+  );
 }
 
 /** A clue as it was pinned up: ruled paper for the books, whatever was in a pocket for the rest. */
@@ -388,13 +413,46 @@ function Grain() {
   );
 }
 
-/** The red string: from the question to the faces, sagging a little between the pins. */
-function Strings() {
+/**
+ * The red string: from the question's pin to the three faces under it, and on behind them to the three
+ * below, sagging a little. It is tied where the pins are, whatever the window does to the board.
+ */
+function Strings({ faces }: { faces: number }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [runs, setRuns] = useState<readonly string[]>([]);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    const cork = svg?.parentElement;
+    if (!svg || !cork) return;
+    const tie = () => {
+      const { x: left, y: top } = svg.getBoundingClientRect();
+      const at = (pin: Element): readonly [number, number] => {
+        const box = pin.getBoundingClientRect();
+        return [box.x + box.width / 2 - left, box.y + box.height / 2 - top];
+      };
+      const from = cork.querySelector('.cork-card > .pin');
+      if (!from) return;
+      const pins = [...cork.querySelectorAll('.cork-faces .face > .pin')].map(at);
+      const next = pins.map(([x, y], i) => {
+        const [fx, fy] = i < 3 ? at(from) : pins[i - 3]!;
+        // It hangs under the straight line between two pins, the more the less upright it runs.
+        const sag = 10 + Math.abs(x - fx) * 0.12;
+        const n = (v: number): string => v.toFixed(1);
+        return `M${n(fx)} ${n(fy)}Q${n((fx + x) / 2)} ${n((fy + y) / 2 + sag)} ${n(x)} ${n(y)}`;
+      });
+      setRuns((was) => (was.join() === next.join() ? was : next));
+    };
+    tie();
+    const watch = new ResizeObserver(tie);
+    for (const el of cork.querySelectorAll('.cork-card, .cork-faces, .cork-said')) watch.observe(el);
+    watch.observe(cork);
+    return () => watch.disconnect();
+  }, [faces]);
   return (
-    <svg class="strings" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M500 96C470 150 372 190 352 226" />
-      <path d="M500 96C500 150 502 190 500 226" />
-      <path d="M500 96C530 150 628 190 648 226" />
+    <svg ref={ref} class="strings" aria-hidden="true">
+      {runs.map((d, i) => (
+        <path key={i} d={d} />
+      ))}
     </svg>
   );
 }

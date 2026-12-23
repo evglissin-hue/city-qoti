@@ -104,29 +104,31 @@ export function arrange(
   const usable = usableKinds(c);
   const [fewest, most] = RIDDLE.clues;
   // Everybody else, in one rolled order; each try starts from somewhere else in it. What each clue says of
-  // each of them is asked once.
+  // each of them is asked once, and kept as a bit a clue: set when it rules them out.
   const others = rollOrder(
     state,
     'riddle-who',
     pool.filter((x) => x.r.id !== c.s.r.id),
     salt,
-  );
+  ).slice(0, RIDDLE.pool);
   if (others.length < RIDDLE.suspects - 1) return null;
-  const says = usable.map((u) => others.map((x) => u.test(x)));
+  const ruledOut = others.map((x) => usable.reduce((bits, u, i) => (u.test(x) ? bits : bits | (1 << i)), 0));
   for (let n = 0; n < RIDDLE.tries; n++) {
     const picked: number[] = [];
     const abouts = new Set<string>();
     const size = (half: number): number => fewest + ((n + half) % (most - fewest + 1));
     const need = { numbers: size(0), sights: size(1) };
+    const bits = { numbers: 0, sights: 0 };
     for (const i of rollOrder(state, 'riddle-clues', [...usable.keys()], salt, n)) {
       const u = usable[i]!;
       if (need[u.half] === 0 || abouts.has(aboutOf(u.kind))) continue;
       need[u.half] -= 1;
+      bits[u.half] |= 1 << i;
       abouts.add(aboutOf(u.kind));
       picked.push(i);
     }
     if (need.numbers > 0 || need.sights > 0) continue;
-    const five = seatThem(picked, usable, says, others.length, n * 13);
+    const five = seatThem(ruledOut, bits.numbers, bits.sights, n * 13);
     if (!five) continue;
     const suspects = [...five.map((i) => others[i]!), c.s].sort((x, y) => x.r.id - y.r.id);
     const clues = picked.map((i) => ({
@@ -140,57 +142,49 @@ export function arrange(
   return null;
 }
 
+/** How many of the five only the numbers rule out, and how many only the sights: one or two of each. */
+const SEATINGS: readonly (readonly [numbers: number, sights: number])[] = [
+  [1, 1],
+  [2, 1],
+  [1, 2],
+  [2, 2],
+];
+
+const twice = (bits: number): boolean => (bits & (bits - 1)) !== 0;
+
 /**
  * Five others (their places in the rolled order), by what the clues say of them: one or two only the numbers
  * rule out, one or two only the sights do, and the rest ruled out by both. Everybody is ruled out twice at
  * the least, so that any one clue may be missed.
  */
 function seatThem(
-  picked: readonly number[],
-  usable: readonly Usable[],
-  says: readonly (readonly boolean[])[],
-  size: number,
+  ruledOut: readonly number[],
+  numbers: number,
+  sights: number,
   from: number,
 ): number[] | null {
   const byNumbers: number[] = [];
   const bySights: number[] = [];
   const byBoth: number[] = [];
   const wanted = RIDDLE.suspects - 1;
-  for (let k = 0; k < size; k++) {
-    const x = (k + from) % size;
-    let numbers = 0;
-    let sights = 0;
-    for (const i of picked) {
-      if (says[i]![x]) continue;
-      if (usable[i]!.half === 'numbers') numbers += 1;
-      else sights += 1;
-    }
-    if (numbers + sights < 2) continue;
-    if (numbers > 0 && sights > 0) byBoth.push(x);
-    else if (numbers > 1) byNumbers.push(x);
-    else if (sights > 1) bySights.push(x);
-    // How many only the numbers rule out, and how many only the sights: one or two of each.
-    for (const [a, b] of [
-      [1, 1],
-      [2, 1],
-      [1, 2],
-      [2, 2],
-    ] as const) {
-      const both = wanted - a - b;
-      if (byNumbers.length >= a && bySights.length >= b && byBoth.length >= both)
-        return [...byNumbers.slice(0, a), ...bySights.slice(0, b), ...byBoth.slice(0, both)];
+  for (let k = 0; k < ruledOut.length; k++) {
+    const x = (k + from) % ruledOut.length;
+    const a = ruledOut[x]! & numbers;
+    const b = ruledOut[x]! & sights;
+    if (a !== 0 && b !== 0) byBoth.push(x);
+    else if (twice(a)) byNumbers.push(x);
+    else if (twice(b)) bySights.push(x);
+    else continue;
+    for (const [some, others] of SEATINGS) {
+      const both = wanted - some - others;
+      if (byNumbers.length >= some && bySights.length >= others && byBoth.length >= both)
+        return [...byNumbers.slice(0, some), ...bySights.slice(0, others), ...byBoth.slice(0, both)];
     }
   }
   return null;
 }
 
 // --- The pick ---------------------------------------------------------------------------------------
-
-/** The steps to a spot from every door, kept for the riddles tried this evening. */
-function withSteps(folk: Folk, field: Int16Array): Folk {
-  const souls = folk.souls.map((s) => ({ ...s, steps: field[s.door]! }));
-  return { ...folk, souls, byId: new Map(souls.map((s) => [s.r.id, s])) };
-}
 
 export function caseOf(
   state: WorldState,
@@ -222,59 +216,123 @@ function fresh<T>(
   return rollOrder(state, name, list, season).sort((a, b) => had(a) - had(b));
 }
 
-/**
- * The season's riddle, chosen on the evening before its first night: the first of the riddles, the ones the
- * town has not had first, that somebody could be behind, for a reason not told yet if there is one, and
- * that comes out fair. None that was had last time.
- */
-export function planRiddle(state: WorldState, today: number, only?: string): Plan | null {
+/** The town as it stands this evening, read once for everything tried in it. */
+interface Look {
+  state: WorldState;
+  today: number;
+  folk: Folk;
+  /** Everybody in it, in the evening's rolled order: the others are drawn from the front. */
+  order: readonly Soul[];
+  /** The steps to each spot tried, from every door near enough. */
+  fields: Map<number, Int16Array>;
+  /** Everybody who has been behind one before, by name. */
+  before: ReadonlySet<string>;
+}
+
+function lookAround(state: WorldState, today: number): Look {
   const folk = readFolk(state, null);
+  return {
+    state,
+    today,
+    folk,
+    order: rollOrder(state, 'riddle-near', folk.souls, today),
+    fields: new Map(),
+    before: new Set(state.riddle.past.flatMap((p) => (p.who ? [p.who] : []))),
+  };
+}
+
+/** What a riddle could be, and why. */
+interface Choice {
+  def: RiddleDef;
+  reason: RiddleReason;
+}
+
+/**
+ * Everything the season's riddle could be, in the order it is tried: the riddles the town has had least
+ * first and none it had last time, each for the reasons it has not been told yet before the others.
+ */
+function choices(state: WorldState, today: number, only?: string): Choice[] {
   const past = state.riddle.past;
   const last = past[past.length - 1]?.id;
-  const before = new Set(past.flatMap((p) => (p.who ? [p.who] : [])));
   const season = seasonIndex(today + 1);
   const defs = only
     ? [riddleById.get(only)].filter((d): d is RiddleDef => !!d)
     : fresh(state, 'riddle', riddles, season, (d) => past.filter((p) => p.id === d.id).length).filter(
         (d) => d.id !== last || riddles.length === 1,
       );
-  const fields = new Map<number, Int16Array>();
-  for (const def of defs) {
+  return defs.flatMap((def) => {
     const told = new Set(past.filter((p) => p.id === def.id).map((p) => p.reason));
-    for (const reason of fresh(state, `riddle-why-${def.id}`, def.reasons, season, (q) =>
-      Number(told.has(q.id)),
-    )) {
-      const plan = planFor(state, folk, fields, def, reason, today, before);
-      if (plan) return plan;
-    }
+    return fresh(state, `riddle-why-${def.id}`, def.reasons, season, (q) => Number(told.has(q.id))).map(
+      (reason) => ({ def, reason }),
+    );
+  });
+}
+
+/**
+ * The season's riddle, chosen on the evening before its first night: the first of what it could be that
+ * somebody could be behind and that comes out fair. All of the search at once; an evening does it a piece at
+ * a time (`planPiece`), in the same order.
+ */
+export function planRiddle(state: WorldState, today: number, only?: string): Plan | null {
+  const look = lookAround(state, today);
+  for (const choice of choices(state, today, only)) {
+    const plan = planFor(look, choice, 0, RIDDLE.people);
+    if (plan) return plan;
   }
   return null;
 }
 
-/** One reason, and the first of the people it is true of that comes out fair. */
-function planFor(
-  state: WorldState,
-  folk: Folk,
-  fields: Map<number, Int16Array>,
-  def: RiddleDef,
-  reason: RiddleReason,
-  today: number,
-  before: ReadonlySet<string>,
-): Plan | null {
-  for (const behind of whoCould(state, folk, reason, today, before, RIDDLE.people)) {
+/** Pieces the search comes in: a few of the people one reason is true of to each. */
+const PIECES_EACH = Math.ceil(RIDDLE.people / RIDDLE.atOnce);
+export const PLAN_PIECES = riddles.reduce((n, d) => n + d.reasons.length, 0) * PIECES_EACH;
+
+/** One piece of the search: the `n`th few people it could be, so that no tick has a whole city to try. */
+export function planPiece(state: WorldState, today: number, n: number): Plan | null {
+  const choice = choices(state, today)[Math.floor(n / PIECES_EACH)];
+  if (!choice) return null;
+  const from = (n % PIECES_EACH) * RIDDLE.atOnce;
+  return planFor(lookAround(state, today), choice, from, Math.min(RIDDLE.people, from + RIDDLE.atOnce));
+}
+
+/** Whoever is near enough to a spot to have walked it, with the steps they would take: as many as are looked over. */
+function nearSpot(look: Look, field: Int16Array): Soul[] {
+  const out: Soul[] = [];
+  for (const s of look.order) {
+    const steps = field[s.door]!;
+    if (steps < 0 || steps > RIDDLE.reach) continue;
+    out.push({ ...s, steps });
+    if (out.length > RIDDLE.pool) break;
+  }
+  return out;
+}
+
+/** One reason, and the first of the people it is true of (from the `from`th to the `to`th) that comes out fair. */
+function planFor(look: Look, { def, reason }: Choice, from: number, to: number): Plan | null {
+  const { state, folk, today } = look;
+  for (const behind of whoCould(state, folk, reason, today, look.before, to).slice(from)) {
     const site = siteFor(state, folk, def, behind.s, behind.other, RIDDLE.reach);
     if (!site) continue;
     const at = site.thing ? findById(state.buildings, site.thing) : undefined;
     if (reason.indoors && !isStorehouse(content.buildingById.get(at?.def ?? ''))) continue;
-    let field = fields.get(site.tile);
-    if (!field) fields.set(site.tile, (field = stepsFrom(state, site.tile, RIDDLE.reach + 12)));
-    const near = withSteps(folk, field);
-    const c = caseOf(state, near, def, behind.s.r.id, site, today);
-    if (!c || c.s.steps < 4 || c.s.steps > (reason.who.within ?? RIDDLE.reach)) continue;
-    const drawn = arrange(state, c, couldHave(near), today * 31 + behind.s.r.id);
+    let field = look.fields.get(site.tile);
+    if (!field) look.fields.set(site.tile, (field = stepsFrom(state, site.tile, RIDDLE.reach + 12)));
+    const s: Soul = { ...behind.s, steps: field[behind.s.door]! };
+    if (s.steps < 4 || s.steps > (reason.who.within ?? RIDDLE.reach)) continue;
+    const c: Case = {
+      state,
+      folk,
+      def,
+      s,
+      tile: site.tile,
+      thing: site.thing,
+      spot: site.spot,
+      first: today,
+      been: null,
+    };
+    const drawn = arrange(state, c, nearSpot(look, field), today * 31 + s.r.id);
     if (!drawn) continue;
-    const theirStreet = behind.other && near.byId.get(behind.other.id)?.streets[0];
-    return { def, behind: { ...behind, s: c.s }, site, ...drawn, ...(theirStreet && { theirStreet }) };
+    const theirStreet = behind.other && folk.byId.get(behind.other.id)?.streets[0];
+    return { def, behind: { ...behind, s }, site, ...drawn, ...(theirStreet && { theirStreet }) };
   }
   return null;
 }

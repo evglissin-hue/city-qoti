@@ -1,5 +1,5 @@
-// The riddle as it lies on the table beside the card (ui/table/objects.ts): a folded note with a string round
-// it. It is there from the morning its question goes up until this seat has seen how it ended.
+// The riddle as it lies on the table beside the card (ui/table/objects.ts): a folded note with twine round
+// it, untied once it is over. It is there from the morning its question goes up until this seat has seen how it ended.
 import type { Session } from '../../app/session';
 import { askedToday, endSeen, isDealt, liveRiddle, myHalves, titleOf, today, unfound } from './riddleState';
 
@@ -45,20 +45,25 @@ export function riddleNews(session: Session): string {
   return `${r.season}:${r.stage}:${dealt}:${theirs}:${r.asked.length}`;
 }
 
-/** The thing itself, 44 by 44: a note folded in three, tied across with string. */
+/** The thing itself, 44 by 44: a note folded over, with what is asked on the front of it and twine round it. */
 export function RiddlePicture({ session }: { session: Session }) {
   const r = liveRiddle(session);
   const over = r?.stage === 'settled' || r?.stage === 'stopped';
   return (
     <svg class="pictogram riddle-note" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-      <path class="flat petition-shade" d="M7 13.5l30-3 2.4 22-30.4 3.6z" />
-      <path class="inked of-cream" d="M4.6 11.6L35 8.2l2.2 21.4L6.8 33.2z" />
-      <path class="fine" d="M5.4 18.2l30.4-3.4M6 24.6l30.6-3.6" />
-      <g class="riddle-string">
-        <path d="M20 9.8l2.4 22.2M4.8 22.4c10-2.2 20-3.2 31.4-3.4" />
-        <path d="M19.4 19.4l3 3M22.2 19.2l-2.6 3.6M21.6 22l3.8 6.6M20.4 22.2l-2.8 6" />
-      </g>
-      {!over && <path class="hi" d="M9 14.6l5-.6" />}
+      <path class="flat petition-shade" d="M9 12.8l28.6-4 3.2 25-29.6 4.4z" />
+      <path class="inked of-white" d="M7.4 8.2l27-3.6 1.4 4.4-27.4 4z" />
+      <path class="inked of-cream" d="M5.4 11.8L35 7.6l3.4 24.8-29.6 4.4z" />
+      <path class="fine" d="M8 14.2l4.6 3.4M33.4 10.6l-3.6 4.4" />
+      <path class="riddle-query" d="M18.2 17.2c-.2-4.6 7.4-5.6 7.6-1.2.1 3-3.5 3.2-3.4 6.4M22.7 25.4v.1" />
+      <path class="cord-ink" d="M8 29.6l29.6-4.3" />
+      <path class="cord of-wood" d="M8 29.6l29.6-4.3" />
+      {!over && (
+        <g class="riddle-twine">
+          <path d="M28.6 26.8c1.6-3.8 6.2-3.6 4.6-.6-1 1.8-3.4 1.6-4.6.6zM28.6 26.8c-2.4-3.2-6.2-1.8-4.4.6 1.2 1.4 3.4.6 4.4-.6z" />
+          <path d="M28.6 27l2.8 5.4M28.4 27l-2.2 5.6" />
+        </g>
+      )}
     </svg>
   );
 }

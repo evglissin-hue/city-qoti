@@ -66,7 +66,8 @@ describe('the card asks about the riddle', () => {
           }
         }
       }
-    for (const row of Object.values(riddleWords.ask))
+    const { find, name, choose } = riddleWords.ask;
+    for (const row of [find, name, choose])
       for (const t of [...row.text, ...row.closes])
         expect(t.length, t).toBeLessThanOrEqual(TABLE.mostCloses + 20);
   });

@@ -139,9 +139,12 @@ export interface RiddleTuning {
   latest: number;
   /** Farthest the spot may be from their door, in steps. */
   reach: number;
-  /** Tries at a fair arrangement for one person, and people tried. */
+  /** Tries at a fair arrangement for one person, and people tried for one reason, so many of them at a time. */
   tries: number;
   people: number;
+  atOnce: number;
+  /** People looked over at the most when the others are drawn. */
+  pool: number;
   /** What the person feels about it: told (a little shy, for a season), kept (a heart). */
   shy: { value: number; days: number };
   heart: number;

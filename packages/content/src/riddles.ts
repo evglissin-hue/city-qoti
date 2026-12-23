@@ -25,6 +25,8 @@ export const RIDDLE: RiddleTuning = {
   reach: 48,
   tries: 80,
   people: 10,
+  atOnce: 5,
+  pool: 160,
   shy: { value: 2, days: 6 },
   heart: 1,
   owed: { from: 2, kindly: 4 },

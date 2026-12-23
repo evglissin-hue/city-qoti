@@ -10,6 +10,7 @@
 //   named, told, kept        the right one asked, and what came of it
 //   asked:<n>                n of the wrong ones asked, on days before
 //   night[:<hour>]           the last night of the days asked for really walked, to that hour of it
+//   stopped                  the clock stopped, so that what was asked for is what is seen
 import { content, riddles } from '@qoti/content';
 import {
   createTickCtx,
@@ -45,6 +46,7 @@ function stockFor(state: WorldState, id: string | undefined): void {
 export function riddleFixture(state: WorldState, spec: string): void {
   const parts = spec.split(/[ +]/);
   const has = (name: string): boolean => parts.some((p) => p === name || p.startsWith(`${name}:`));
+  if (has('stopped')) state.time.desired = [0, 0];
   const arg = (name: string): string | undefined =>
     parts.find((p) => p.startsWith(`${name}:`))?.slice(name.length + 1);
   if (has('pair') || has('away'))

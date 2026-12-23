@@ -15,6 +15,7 @@ import { run } from '../helpers';
 
 export const TOWNS = { ember: v9.save, village: v14.save, willow: v8.save } as const;
 export type TownName = keyof typeof TOWNS;
+export const TOWN_NAMES: readonly TownName[] = ['ember', 'village', 'willow'];
 
 export type Seats = readonly { name: string; lens: Lens; here?: boolean }[];
 export const PAIR: Seats = [

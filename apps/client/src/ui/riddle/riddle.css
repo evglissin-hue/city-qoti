@@ -52,6 +52,7 @@
 
 .cork {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(210px, 1fr) minmax(400px, 1.7fr) minmax(210px, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -80,8 +81,10 @@
     0 20px 34px color-mix(in srgb, var(--ink-line) 45%, transparent);
 }
 
+/* The crumbs are the board's own: under everything pinned to it. */
 .cork-grain {
   position: absolute;
+  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -178,12 +181,24 @@
 
 /* --- The note on the table --- */
 
-.riddle-note .riddle-string path {
+.riddle-note .riddle-query {
   fill: none;
   stroke: var(--paint-red);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 2.3;
+}
+
+.riddle-note .cord-ink {
+  stroke-width: 3.6;
+}
+
+.riddle-note .cord {
+  stroke-width: 1.7;
+}
+
+.riddle-note .riddle-twine path {
+  fill: none;
+  stroke: var(--paint-bark);
+  stroke-width: 1.5;
 }
 
 /* --- The six --- */
@@ -307,7 +322,7 @@ button.face.named {
 /* --- The two halves --- */
 
 .cork-side {
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -454,30 +469,39 @@ button.face.named {
   box-shadow: 0 3px 6px color-mix(in srgb, var(--ink-line) 30%, transparent);
 }
 
-/* --- What somebody said who was not it --- */
+/* --- What they said who were not it --- */
 
 .cork-said {
-  position: relative;
-  z-index: 1;
-  grid-column: 2;
+  grid-column: 1 / -1;
   grid-row: 3;
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 18px;
+  align-items: flex-start;
   justify-content: center;
 }
 
 .said {
-  max-width: 340px;
+  position: relative;
+  flex: 0 1 330px;
+  min-width: 0;
   margin: 0;
-  padding: 8px 14px 9px;
-  border-radius: 14px 14px 14px 4px;
+  padding: 14px 15px 9px;
+  transform: rotate(var(--tilt));
+  border-radius: 13px 13px 13px 3px;
   background: var(--paint-white);
   color: var(--ink);
   font-family: var(--font-print);
-  font-size: var(--text-sm);
-  line-height: 1.35;
-  box-shadow: 0 3px 7px color-mix(in srgb, var(--ink-line) 28%, transparent);
+  font-size: var(--text-md);
+  line-height: 1.36;
+  box-shadow: 0 4px 8px color-mix(in srgb, var(--ink-line) 32%, transparent);
+}
+
+.said.picked {
+  z-index: 3;
+  transform: none;
+  box-shadow:
+    0 0 0 3px var(--paint-gold),
+    0 7px 12px color-mix(in srgb, var(--ink-line) 38%, transparent);
 }
 
 .said p {
@@ -486,11 +510,66 @@ button.face.named {
 
 .said cite {
   display: block;
-  margin-top: 2px;
-  color: var(--ink-soft);
+  margin-top: 3px;
   font-family: var(--font-sign);
+  font-size: var(--text-sm);
   font-style: normal;
   text-align: right;
+}
+
+.said cite span {
+  color: var(--ink-soft);
+  font-family: var(--font-note);
+}
+
+.cork-said.many {
+  gap: 12px;
+}
+
+.cork-said.many .said {
+  padding: 13px 12px 8px;
+  font-size: var(--text-sm);
+  line-height: 1.32;
+}
+
+/* A short window: everything a size down, so that six faces and five answers still hang without touching. */
+@media (max-height: 740px) {
+  .cork {
+    gap: 10px 18px;
+    padding: 20px 24px 16px;
+  }
+
+  .cork-card {
+    padding: 12px 20px 10px;
+  }
+
+  .cork-faces {
+    gap: 13px 14px;
+  }
+
+  button.face {
+    width: 118px;
+    padding: 7px 5px 6px;
+  }
+
+  button.face .portrait {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cork-side {
+    gap: 13px;
+    padding-top: 6px;
+  }
+
+  .note {
+    padding: 12px 13px 9px;
+    font-size: var(--text-sm);
+  }
+
+  .note.numbers {
+    padding-left: 22px;
+  }
 }
 
 /* --- The page somebody tells you --- */
