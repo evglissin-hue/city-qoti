@@ -4,6 +4,18 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-24: V8 Leaf and water
+
+- The river has a course of its own inside its banks: a deep run under the outside of each bend, gravel shoals that shelve out of the water, riffles with a pool below them, and now and then an island (V8B).
+- Its bed can be seen, tea gold over gravel and blue green in the deep, with the sky and the far bank's roofs held in it and the current drawn in long pen strokes that part round every stone and pier (V8B).
+- The banks are planted in drifts: reeds and flag iris, crowfoot flowering on the riffles, lilies in the slack, loosestrife and meadowsweet over the turf's lip, roots and martins' burrows where the current has cut them (V8B).
+- Every kind of road has its own bridge: two bowed logs and a pole to hold for a path, a braced trestle for a lane, stone arches with cutwaters for a street (V8B).
+- Ice grows from the banks and leaves the current a dark lead, leaves ride down in autumn, rain opens rings, and a flood is the river's own water gone brown (V8B).
+- Trees are grown from boughs and rounded lobes of leaf: seven species one can name from across the valley, five shapes and a veteran of each, and no folded plates at any distance (V8A).
+- A wood has an edge and a floor: hazel, hawthorn, bramble, bracken and foxgloves before it, ferns, bluebells, moss, fungi, logs and stumps within, and here and there a dead tree still standing (V8A).
+- Spring and autumn come tree by tree, birches first and oaks last, and winter is boughs and twigs with the snow lying along them (V8A).
+- The country round the town has laid hedges with trees standing in them, gates somebody left open, and old orchards (V8A).
+
 ## 2026-12-23: V7 Poster paint, pen and enamel
 
 - The valley is painted in poster color: a new tone curve and a new light, about two to one from sun to shade at noon, so shade keeps its color where it used to go navy, violet or bottle green (V7).
