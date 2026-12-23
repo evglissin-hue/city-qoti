@@ -275,6 +275,57 @@ function thunder(rand: Rand): Float32Array {
   return out;
 }
 
+// --- The table at the hall ---------------------------------------------------------------------------
+
+/** A palm laid flat on old wood: a low, soft pat with the ring of the board under it. */
+function hand(rand: Rand): Float32Array {
+  const out = buf(0.4);
+  const skin = new Biquad('lowpass', 700, 0.7);
+  const board = [new Partial(128, 0.8, t60Per(0.14)), new Partial(203, 0.3, t60Per(0.09))];
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    let s = 0;
+    for (const b of board) s += b.run();
+    out[i] = s * attack(i, 0.004) + skin.run(noise(rand)) * Math.exp(-t / 0.018) * 0.7;
+  }
+  return out;
+}
+
+/** When the stamp lands, in seconds from its cue: the screen's own stamp comes down on it (meeting.css). */
+export const SEAL_LANDS = 0.42;
+
+/** The hall's stamp: lifted off its brass foot, down on warm wax, and the whole table under it. */
+function seal(rand: Rand): Float32Array {
+  const out = buf(1.7);
+  mixInto(out, knock(540, rand, 0.14), 0, 0.16);
+  const wax = new Biquad('bandpass', 900, 0.9);
+  const table = new Biquad('lowpass', 260, 0.8);
+  const boards = [
+    new Partial(71, 1, t60Per(0.5)),
+    new Partial(118, 0.5, t60Per(0.3)),
+    new Partial(177, 0.22, t60Per(0.2)),
+  ];
+  const from = Math.floor(SEAL_LANDS * RENDER_RATE);
+  let phase = 0;
+  for (let i = 0; from + i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    phase += (2 * Math.PI * (46 + 60 * Math.exp(-t / 0.05))) / RENDER_RATE;
+    let s = 0;
+    for (const b of boards) s += b.run();
+    out[from + i] =
+      out[from + i]! +
+      s * 0.6 * attack(i, 0.002) +
+      Math.sin(phase) * Math.exp(-t / 0.13) * 0.9 +
+      table.run(noise(rand)) * Math.exp(-t / 0.05) * 0.8 +
+      // The wax gives a little after the brass has landed.
+      wax.run(noise(rand)) * Math.min(1, t / 0.05) * Math.exp(-t / 0.09) * 0.16;
+  }
+  // Whatever else was standing on the table.
+  mixInto(out, knock(910, rand, 0.12), SEAL_LANDS + 0.07, 0.1);
+  mixInto(out, knock(760, rand, 0.12), SEAL_LANDS + 0.15, 0.06);
+  return out;
+}
+
 // --- Fireworks: quiet, a little way off ---------------------------------------------------------
 
 /** A rocket's launch: a soft whistle that climbs and thins, over a breath of air. */
@@ -375,6 +426,7 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   'firework-crackle': (r) => fireworkCrackle(r),
   'firework-launch': (r) => fireworkLaunch(r),
   'firework-thump': (r) => fireworkThump(r),
+  hand: (r) => hand(r),
   howl: (r) => howl(r),
   letter: (r) =>
     sum(
@@ -443,6 +495,7 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
       ),
     ),
   remove: (r) => remove(r),
+  seal: (r) => seal(r),
   skates: (r) => skates(r),
   thunder: (r) => thunder(r),
 };

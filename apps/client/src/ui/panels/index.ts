@@ -8,6 +8,7 @@ import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
+import { MeetingPanel } from '../meeting/Meeting';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
 import { AchievementsPanel } from './Achievements';
@@ -98,6 +99,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'inspector', side: 'right', component: InspectorPanel },
   { id: 'letters', side: 'book', component: LettersPanel, lens: 'hearth', label: 'Letters', icon: 'letter', key: 'o', modes: STANDARD, order: 35 },
   { id: 'measure', side: 'overlay', component: MeasurePanel },
+  { id: 'meeting', side: 'overlay', component: MeetingPanel, modes: STANDARD },
   { id: 'minimap', side: 'overlay', component: Minimap },
   { id: 'notebook', side: 'book', component: NotebookPanel, lens: 'ledger', label: 'Notebook', icon: 'notebook', key: 'n', modes: STANDARD, order: 60 },
   { id: 'notes', side: 'left', component: NotesPanel },

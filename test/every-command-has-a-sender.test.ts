@@ -38,7 +38,6 @@ export const OWED_SENDERS: Record<
   'duet.stop': { cycle: 'E1', why: 'things that take two: letting go' },
   'hand.keep': { cycle: 'E1', why: 'the hand of undertakings: the draft' },
   'hand.lay': { cycle: 'E1', why: 'the hand of undertakings: the last card' },
-  'meeting.hand': { cycle: 'E1', why: 'the town meeting: the seal' },
   'riddle.find': { cycle: 'E1', why: "the season's riddle: a clue" },
   'riddle.name': { cycle: 'E1', why: "the season's riddle: asking somebody" },
   'riddle.settle': { cycle: 'E1', why: "the season's riddle: the choice" },

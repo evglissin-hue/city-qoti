@@ -28,7 +28,10 @@ export type SoundCueId =
   | 'achievement'
   | 'rank-up'
   | 'built'
-  | 'emote';
+  | 'emote'
+  // The town meeting: a hand laid on the table, and the hall's stamp coming down
+  | 'hand'
+  | 'seal';
 
 /**
  * The recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).

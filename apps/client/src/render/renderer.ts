@@ -854,9 +854,20 @@ export class Renderer implements RenderApi {
     return true;
   }
 
+  /** Something stands in front of the whole valley: nothing behind it is drawn. */
+  private covered = false;
+
+  cover(on: boolean): void {
+    this.covered = on;
+  }
+
   private readonly loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
+    if (this.covered) {
+      this.last = now;
+      return;
+    }
     const interval = now - this.last;
     const drawnBefore = this.stats.drawn;
     const dt = Math.min(0.1, (now - this.last) / 1000);
