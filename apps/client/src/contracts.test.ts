@@ -467,6 +467,7 @@ describe('I0 contracts', () => {
   it('client interfaces', () => {
     expectTypeOf<keyof RenderApi>().toEqualTypeOf<
       | 'pickTile'
+      | 'pickBoard'
       | 'pickEntity'
       | 'setGhost'
       | 'setOverlay'
@@ -485,6 +486,8 @@ describe('I0 contracts', () => {
       | 'endpaperStill'
       // The sign under a pointer, and the buildings of its group
       | 'pickSign'
+      // Nothing behind the meeting room is drawn (additive)
+      | 'cover'
     >();
     expectTypeOf<Ghost['kind']>().toExtend<string>();
     expectTypeOf<ToWorker['k']>().toEqualTypeOf<

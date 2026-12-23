@@ -82,6 +82,8 @@ const PRESENCE_STEPS = 32;
 /** A pointer that leaves the valley for this long (onto a book, out of the window) is away. */
 const AWAY_MS = 1500;
 const SEASON_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
+/** The kinds of notice that join the Hearth's news; the rest have a card or a toast of their own. */
+const NEWS_KINDS: ReadonlySet<string> = new Set(['bench', 'festival', 'gathering', 'letter', 'meeting']);
 
 const ROOM_ERRORS: Partial<Record<ErrorCode, string>> = {
   BAD_TOKEN: 'That invite does not open this valley.',
@@ -571,9 +573,9 @@ export class Session {
         if (f) this.toast(posterUpText(f, this.mirror.tick.value));
         continue;
       }
-      // The festival's start joins the Hearth's news, with a pin on the site; P9I: so do a gathering's.
-      const news = n.kind === 'letter' || n.kind === 'festival' || n.kind === 'gathering';
-      if (!news || (n.seat !== undefined && n.seat !== this.seat)) continue;
+      // The festival's start joins the Hearth's news, with a pin on the site; so do a gathering's, the
+      // town meeting's, and the bench two people asked it for.
+      if (!NEWS_KINDS.has(n.kind) || (n.seat !== undefined && n.seat !== this.seat)) continue;
       const letter = { key: this.nextLetter++, kind: n.kind, text: n.text, tick: this.mirror.tick.value };
       this.ui.letters.value = [...this.ui.letters.value.slice(-19), n.at ? { ...letter, at: n.at } : letter];
     }

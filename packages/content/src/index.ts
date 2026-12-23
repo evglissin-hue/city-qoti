@@ -43,6 +43,7 @@ import * as ND from './natureDecor';
 import * as OT from './oldTown';
 import * as P from './patterns';
 import * as Pj from './projects';
+import * as Pe from './petitions';
 import { PLACES } from './places';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
@@ -134,8 +135,32 @@ export {
   type TownEffect,
   type TownEffectKey,
 } from './effects';
+export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
+export {
+  BETWEEN,
+  customById,
+  MEETING,
+  meetingMemory,
+  meetingWords,
+  petitionById,
+  petitions,
+  TEMPERS,
+  type BetweenId,
+} from './petitions';
+export { PETITION_WORDS, READINGS, SPOT_WORDS, type ReadingId } from './petitionReadings';
+export type {
+  Bringer,
+  CustomEffect,
+  MeetingTuning,
+  PetitionDef,
+  PetitionFact,
+  PetitionNeed,
+  PetitionSide,
+  Sayings,
+  Temper,
+} from './petitionTypes';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';
 export { showBar, showDefend, showNotes, showWords } from './show';
@@ -517,12 +542,14 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.banditHome,
   Th.banditSent,
   Pj.barnDance,
+  Pe.benchAskedFor,
   L.birth,
   C.businessGrew,
   Cl.calling,
   SC.circus,
   SC.coldSnap,
   FC.commissionDone,
+  Pe.customSettled,
   eraBegan,
   FC.festival,
   FC.firstBoat,
@@ -542,6 +569,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Ma.masterMade,
   Ma.masterStory,
   C.patternDiscovered,
+  Pe.petitionPutOff,
   Pj.projectCancelled,
   Pj.projectDone,
   Pj.projectStarted,

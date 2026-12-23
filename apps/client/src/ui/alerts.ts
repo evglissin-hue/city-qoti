@@ -313,11 +313,17 @@ export function computeAlerts(
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
         : l.kind === 'festival' || l.kind === 'gathering'
           ? 'festival'
-          : l.kind === 'shelf'
+          : l.kind === 'shelf' || l.kind === 'bench'
             ? 'decor'
-            : 'letter',
+            : l.kind === 'meeting'
+              ? 'notes'
+              : 'letter',
       text: l.text,
       ...(l.at ? { action: { kind: 'place' as const, x: l.at[0], z: l.at[1] } } : {}),
+      // What the hall says opens the meeting, for as long as there is a petition to look at.
+      ...(l.kind === 'meeting' && m.meeting.value?.now
+        ? { action: { kind: 'panel' as const, panel: 'meeting' } }
+        : {}),
       // A new piece on the decor shelf: the line picks it up.
       ...(l.piece ? { action: { kind: 'tool' as const, tool: 'decor', variant: l.piece } } : {}),
     });

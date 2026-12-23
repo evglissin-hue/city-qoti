@@ -495,4 +495,5 @@ export { remember } from './systems/keepsakes/api';
 export { askSources } from './systems/table/asks';
 export { hasOpened, openedOn } from './systems/table/features';
 export { alone, otherHand, otherSeat } from './systems/table/standIn';
-export { duetsView, handView, meetingView, riddleView, tableView, walkView, wildsView } from './view/table';
+export { meetingView } from './view/meeting';
+export { duetsView, handView, riddleView, tableView, walkView, wildsView } from './view/table';

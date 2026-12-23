@@ -79,6 +79,10 @@ describe('the Chronicle', () => {
     'trial-failed': ['trial'],
     'trial-passed': ['trial', 'charter'],
     'commission-done': ['commission', 'from'],
+    // The town meeting.
+    'bench-asked-for': ['where', 'who', 'other'],
+    'custom-settled': ['custom', 'who', 'other'],
+    'petition-put-off': ['title', 'season'],
     festival: ['festival', 'stars', 'guests', 'place'],
     'first-boat': ['neighbor'],
     // The first picnic and the first tea party.

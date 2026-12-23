@@ -167,6 +167,8 @@ const MODIFIER_TEXT: readonly [kind: string, text: string][] = [
   ['lean-times', 'Lean times'],
   ['lost', 'Got lost'],
   ['gathering', 'A lovely afternoon out'],
+  ['meeting-lost', 'The meeting went the other way'],
+  ['meeting-won', 'It went their way at the meeting'],
 ];
 
 /**

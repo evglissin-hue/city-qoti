@@ -124,6 +124,10 @@ export interface RenderApi {
    * building of the group when the sign stands for several (the lead first; just the one otherwise).
    */
   pickSign?(clientX: number, clientY: number): { building: number; group: number[] } | null;
+  /** Whether the board outside the town hall is under a pointer (render/customs.ts). */
+  pickBoard?(clientX: number, clientY: number): boolean;
+  /** Something stands in front of the whole valley (the meeting room): draw nothing until it is gone. */
+  cover?(on: boolean): void;
 }
 
 /**

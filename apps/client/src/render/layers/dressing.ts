@@ -41,6 +41,7 @@ import {
 import { MAP_SIZE, START_HOUR, storageOf, TICKS_PER_DAY, TICKS_PER_HOUR, type BuildingView } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
+import { customIn } from '../../state/settled';
 import { fpToWorld } from '../coords';
 import { drawDef } from '../defs';
 import { DressingBatch } from '../dressingBatch';
@@ -1064,7 +1065,8 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       updateView();
       syncLamps();
       // Shutters and washing by the hour and the weather (render/homes.ts), on the day shown.
-      if (env && setHomeShares(env, absoluteDay(ctx.mirror), env.shown.season)) changed = true;
+      const atNine = customIn(ctx.mirror, 'shutters-at-nine') !== undefined;
+      if (env && setHomeShares(env, absoluteDay(ctx.mirror), env.shown.season, atNine)) changed = true;
       if (fed) {
         fed = false;
         changed = true;

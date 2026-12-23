@@ -80,6 +80,8 @@ describe('static and moving layers (V1.0)', () => {
       // Flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
+      // Hens about the lanes, or behind their wattle, once the town meeting has settled which.
+      'hens',
       // Petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
       // The carolers' lantern glows (hidden and frameless unless they are out by night).

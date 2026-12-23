@@ -5,6 +5,13 @@
 import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
 import { cardQueue } from '../cards';
+import {
+  PetitionPicture,
+  petitionNews,
+  petitionTitle,
+  petitionUp,
+  takePetition,
+} from '../meeting/onTheTable';
 import { FileAll, PostPicture, postWaiting } from './post';
 
 export interface TableObject {
@@ -34,6 +41,7 @@ const postTitles = (s: Session) =>
 
 // prettier-ignore
 export const tableObjects: readonly TableObject[] = [
+  { id: 'meeting', title: petitionTitle, shown: petitionUp, open: takePetition, news: petitionNews, Picture: PetitionPicture },
   // The post steps back while a letter is open: one thing at a time.
   { id: 'post', title: postTitles, shown: (s) => cardQueue(s).length === 0 && postWaiting(s).length > 0, open: (s) => postWaiting(s)[0]?.open(), Picture: PostPicture, Slip: FileAll },
 ];
