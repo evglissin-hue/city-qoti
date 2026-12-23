@@ -472,6 +472,17 @@ function Page({ session, view, riddle }: { session: Session; view: RiddleView; r
     void session.submit({ t: 'riddle.settle', answer: mine === answer ? null : answer });
   };
   const handOn = (answer: 'tell' | 'keep') => riddle.hands.filter(([, a]) => a === answer).map(([s]) => s);
+  /** What it takes, and what happens if nobody says: a secret nobody tells is one that is kept. */
+  const handsSay = (): string => {
+    const split = handOn('tell').length > 0 && handOn('keep').length > 0;
+    const takes =
+      seats.length < 2
+        ? 'It takes your hand.'
+        : split
+          ? 'A hand on each. Talk it over.'
+          : 'It takes both your hands on the same one.';
+    return `${takes} If the season ends first, it is kept.`;
+  };
   return (
     <div class="page-sheet" data-testid="riddle-page">
       <header class="page-head">
@@ -520,12 +531,8 @@ function Page({ session, view, riddle }: { session: Session; view: RiddleView; r
               </button>
             );
           })}
-          <p class="choice-status">
-            {seats.length > 1
-              ? view.lender
-                ? `${view.lender.name} will lay the other hand on yours.`
-                : 'It takes both your hands on the same one.'
-              : 'It takes your hand.'}
+          <p class="choice-status" role="status">
+            {view.lender ? `${view.lender.name} will lay the other hand on yours.` : handsSay()}
           </p>
         </div>
       )}
