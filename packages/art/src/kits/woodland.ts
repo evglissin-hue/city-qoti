@@ -55,7 +55,7 @@ function kit(id: string, seed: number, draw: Draw): Kit {
 }
 
 /** A shrub's leaf: lobes given as x, y, z, reach and half height, lit by where they sit in it. */
-function leafy(
+export function leafy(
   t: TreeBuilder,
   at: readonly (readonly [number, number, number, number, number])[],
   leaf: number,
@@ -203,8 +203,10 @@ export const hazel: Kit = kit('hazel', 54, (t, rnd, far, seed) => {
     const tip: V3 = [Math.cos(a) * out, h, Math.sin(a) * out];
     tips.push(tip);
     const foot: V3 = [Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07];
-    const mid: V3 = [Math.cos(a) * (0.07 + out * 0.42), h * 0.56, Math.sin(a) * (0.07 + out * 0.42)];
-    t.ribbon([foot, mid, tip], [0.02, 0.015, 0.007], vary(HAZEL_ROD, rnd, 0.9), { top: 0xa58c68 });
+    // (A hazel rod starts out upright and bends away under its leaves.)
+    const bow = 0.07 + out * (0.24 + rnd() * 0.16);
+    const mid: V3 = [Math.cos(a) * bow, h * 0.56, Math.sin(a) * bow];
+    t.ribbon([foot, mid, tip], [0.015, 0.012, 0.005], vary(HAZEL_ROD, rnd, 1.2), { top: 0xa58c68 });
   }
   const lobes: [number, number, number, number, number][] = [[0.02, 0.84, 0, 0.19, 0.15]];
   for (let i = 0; i < 5; i++) {
@@ -323,25 +325,15 @@ export const foxglove: Kit = kit('foxglove', 56, (t, rnd, far) => {
   }
 });
 
-/** Bluebells: a clump of nodding stems over strap leaves, and the blue of the ones behind on the ground. */
+/** Bluebells: a spread of nodding stems over strap leaves, close enough to run into one blue. */
 export const bluebells: Kit = kit('bluebells', 57, (t, rnd) => {
   t.s.surface(SURFACE.leaf);
   const blue = rnd() < 0.5 ? 0x5a5cd6 : 0x6c5ad2;
-  t.card({
-    p: [0, 0.03, 0],
-    n: [0, 1, 0],
-    hex: mixHex(blue, 0x4b6a6a, 0.3),
-    w: 0.36,
-    h: 0.36,
-    place: PLACE.moss,
-    grows: GROWS.spring,
-    level: 0.5,
-  });
   const turn = rnd() * TAU;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const a = turn + i * 2.4;
-    const d = 0.08 + 0.28 * Math.sqrt(i / 5);
-    const h = 0.12 + rnd() * 0.04;
+    const d = 0.06 + 0.32 * Math.sqrt(i / 6);
+    const h = 0.12 + rnd() * 0.045;
     t.card({
       p: [Math.cos(a) * d, h * 0.94, Math.sin(a) * d],
       n: [0, 1, 0],
@@ -489,7 +481,7 @@ export const woodFungi: Kit = kit('wood-fungi', 60, (t, rnd, _far, seed) => {
   }
 });
 
-/** A disc of cut or torn wood closing a limb's end, its rings showing. */
+/** A disc of cut or torn wood closing a limb's end (over its rim by a hair), its rings showing. */
 function endGrain(t: TreeBuilder, at: V3, along: V3, r: number, hex: number, seg = 7, rings = true): void {
   const side: V3 = Math.abs(along[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0];
   const d = side[0] * along[0] + side[1] * along[1] + side[2] * along[2];
@@ -503,7 +495,11 @@ function endGrain(t: TreeBuilder, at: V3, along: V3, r: number, hex: number, seg
   ];
   const p = (a: number, w: number): V3 => {
     const [c, s] = [Math.cos(a) * w, Math.sin(a) * w];
-    return [at[0] + u[0] * c + v[0] * s, at[1] + u[1] * c + v[1] * s, at[2] + u[2] * c + v[2] * s];
+    return [
+      at[0] + u[0] * c + v[0] * s,
+      Math.max(0, at[1] + u[1] * c + v[1] * s),
+      at[2] + u[2] * c + v[2] * s,
+    ];
   };
   t.part(GROWS.wood, 0, (s) => {
     for (let i = 0; i < seg; i++) {
@@ -550,8 +546,8 @@ export const mossyLog: Kit = kit('mossy-log', 61, (t, rnd, far) => {
     return;
   }
   t.limb(pts, [r, r * 0.96, r * 0.88, r * 0.74], 7, bark, { moss: 1.6 });
-  endGrain(t, pts[0]!, [-1, 0, 0], r * 0.98, 0xcdaa7c);
-  endGrain(t, pts[3]!, [1, 0, 0], r * 0.72, 0xb89468, 6, false);
+  endGrain(t, pts[0]!, [-1, 0, 0], r * 1.03, 0xcdaa7c);
+  endGrain(t, pts[3]!, [1, 0, 0], r * 0.77, 0xb89468, 6, false);
   // A bough's stub, and brackets below it.
   const s = rnd() < 0.5 ? 1 : -1;
   const x = -half * 0.2 + rnd() * half * 0.5;
@@ -610,10 +606,11 @@ export const woodStump: Kit = kit('wood-stump', 62, (t, rnd, far, seed) => {
   const bark = vary(0x8a7562, rnd, 0.9);
   t.s.surface(SURFACE.timber);
   if (far) {
+    // (Its splinters are a third of a torn one's height.)
     t.ribbon(
       [
         [0, 0, 0],
-        [0, h, 0],
+        [0, torn ? h * 1.3 : h, 0],
       ],
       [r * 1.25, r * 0.94],
       bark,
@@ -633,9 +630,9 @@ export const woodStump: Kit = kit('wood-stump', 62, (t, rnd, far, seed) => {
     { top: bark, moss: 1.2, flare: { n: 5, turn: rnd() * TAU, k: 0.55 } },
   );
   if (torn) {
-    endGrain(t, [0, h * 0.86, 0], [0, 1, 0], r * 0.92, 0xa98358);
-    drawMark(t, { kind: 'snapped', at: [0, h * 0.94, 0], out: [0, 1, 0], size: r * 0.96 }, bark, false, rnd);
-  } else endGrain(t, [0, h, 0], [0, 1, 0], r * 0.96, 0xd2b285);
+    endGrain(t, [0, h, 0], [0, 1, 0], r * 0.96, 0xa98358, 9);
+    drawMark(t, { kind: 'snapped', at: [0, h * 0.98, 0], out: [0, 1, 0], size: r * 0.97 }, bark, false, rnd);
+  } else endGrain(t, [0, h, 0], [0, 1, 0], r * 0.96, 0xd2b285, 9);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + rnd() * 0.8;
     const run = r * (2 + rnd() * 0.9);
@@ -679,12 +676,12 @@ export const rootBoulder: Kit = kit('root-boulder', 63, (t, rnd, far, seed) => {
   const mesh = far ? ico(0) : ico(1);
   const p = mesh.verts.map((v, i): V3 => {
     const k = lumpRadius(v, seed * 31 + i, 0.16);
-    return [c[0] + v[0] * r[0] * k, c[1] + v[1] * r[1] * k, c[2] + v[2] * r[2] * k];
+    return [c[0] + v[0] * r[0] * k, Math.max(0, c[1] + v[1] * r[1] * k), c[2] + v[2] * r[2] * k];
   });
   t.part(GROWS.wood, 0, (s) => {
     for (const [a, b, d] of mesh.faces) {
       const [q, w, e] = [p[a]!, p[b]!, p[d]!];
-      if (Math.max(q[1], w[1], e[1]) < 0) continue;
+      if (Math.max(q[1], w[1], e[1]) <= 0) continue;
       const n: V3 = [0, 1, 2].map((k) => mesh.verts[a]![k]! + mesh.verts[b]![k]! + mesh.verts[d]![k]!) as V3;
       const up = n[1] / 3 + (rnd() - 0.5) * 0.3;
       const stone = vary(STONE, rnd, 0.6);
@@ -709,7 +706,7 @@ export const rootBoulder: Kit = kit('root-boulder', 63, (t, rnd, far, seed) => {
         over(cx * 0.2, cz * 0.2 + wander * 0.4, 0.025),
         over(cx * 0.4, cz * 0.36 + wander, 0.018),
         over(cx * 0.6, cz * 0.5 + wander, 0.01),
-        [cx * 0.8, -0.02, cz * 0.62 + wander],
+        [cx * 0.8, 0, cz * 0.62 + wander],
       ],
       [0.045, 0.036, 0.028, 0.02, 0.01],
       4,
@@ -771,10 +768,12 @@ export const snag: Kit = kit('snag', 64, (t, rnd, far) => {
     ];
     const line: V3[] = [from, at(0.5, len * 0.12, 0), at(0.86, len * 0.42, 0.16), at(1, len * 0.7, 0.1)];
     const w = r * (0.42 - 0.16 * (i / boughs));
+    // (Drawn from the dice either way, so its far level is the same tree.)
+    const forked = rnd() < 0.8;
     if (far) t.ribbon([line[0]!, line[2]!, line[3]!], [w, w * 0.6, w * 0.24], wood, { top: pale });
     else {
       t.limb(line, [w, w * 0.8, w * 0.55, w * 0.2], 4, wood, { top: pale });
-      if (rnd() < 0.8)
+      if (forked)
         t.ribbon(
           [line[1]!, at(0.8, len * 0.02, -0.34), at(1.06, len * 0.2, -0.5)],
           [w * 0.5, w * 0.34, w * 0.1],

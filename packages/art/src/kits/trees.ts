@@ -334,7 +334,12 @@ export class TreeBuilder {
           const ridge = Math.max(0, Math.cos((Math.atan2(n[2], n[0]) - o.flare.turn) * o.flare.n));
           rr *= 1 + o.flare.k * (i === 0 ? 0.55 + 0.9 * ridge : 0.1 + 0.3 * ridge);
         }
-        ring.push({ p: [p[0] + n[0] * rr, p[1] + n[1] * rr, p[2] + n[2] * rr], n, u: w * r[0]! });
+        // (Nothing goes into the ground: what lies on it has a flat side.)
+        ring.push({
+          p: [p[0] + n[0] * rr, Math.max(0, p[1] + n[1] * rr), p[2] + n[2] * rr],
+          n,
+          u: w * r[0]!,
+        });
       }
       rings.push(ring);
     });
@@ -937,6 +942,8 @@ function draw(
   year: number,
 ): void {
   const rnd = seeded(seed * 13 + 5);
+  // The leaves have dice of their own: near and far draw different wood and must paint the same crown.
+  const hue = seeded(seed * 13 + 6);
   const pine = form.fans.length > 0;
   t.s.surface(SURFACE.timber);
   let stems = 0;
@@ -1000,28 +1007,31 @@ function draw(
     if (far && twig) t.ribbon([b.pts[0]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[3]!], S.limb, { grows });
     else if (far) t.ribbon([b.pts[0]!, b.pts[2]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[2]!, b.r[3]!], S.limb);
     else if (twig) t.ribbon(b.pts, b.r, S.limb, { grows });
-    else t.limb(b.pts, b.r, 5, S.limb, { moss: S.moss * 0.4 });
+    else t.limb(b.pts, b.r, b.r[0]! < 0.034 ? 3 : 5, S.limb, { moss: S.moss * 0.4 });
   }
   for (const m of form.marks) drawMark(t, m, S.bark, far, rnd);
   t.s.surface(SURFACE.leaf);
   const light = mixHex(leaf, 0xb9d080, 0.3);
   form.fans.forEach((f) => {
     const up = Math.min(1, Math.max(0, f.from[1] / 1.7));
-    const hex = vary(leaf, rnd, 0.8);
-    const level = 0.24 + 0.5 * up + 0.16 * rnd();
-    const lit = mixHex(hex, light, 0.75 + 0.25 * rnd());
+    const hex = vary(leaf, hue, 0.8);
+    const level = 0.24 + 0.5 * up + 0.16 * hue();
+    const lit = mixHex(hex, light, 0.75 + 0.25 * hue());
     fan(t, f, hex, lit, level, far);
   });
   const own = form.lobes.filter((l) => !l.guest);
   const guests = form.lobes.filter((l) => l.guest);
   if (own.length) {
-    const crown = paint(form, own, S, leaf, seed * 7 + 3, rnd);
+    const crown = paint(form, own, S, leaf, seed * 7 + 3, hue);
     if (pine || year & TREE_YEAR.leaf) t.crown(crown, far);
     if (!pine && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
     fruit(t, crown, S, far, year, rnd);
   }
-  if (guests.length) t.crown({ ...paint(form, guests, S, leaf, seed * 5 + 1, rnd), grows: GROWS.guest }, far);
-  curtains(t, form.whips, leaf, far, rnd);
+  if (guests.length) t.crown({ ...paint(form, guests, S, leaf, seed * 5 + 1, hue), grows: GROWS.guest }, far);
+  if (year & TREE_YEAR.leaf) curtains(t, form.whips, mixHex(leaf, 0xd9e08a, 0.12), GROWS.leaf, far, rnd);
+  // A bare willow is still a fountain, a gold one.
+  if (S.twig !== undefined && form.whips.length > 8 && year & TREE_YEAR.bare)
+    curtains(t, form.whips, mixHex(S.twig, 0xe2b04e, 0.4), GROWS.twig, far, rnd);
   if (S.cones && !far && stage === 3)
     for (let i = 0; i < 6 && form.fans.length; i++) {
       const f = form.fans[Math.floor(rnd() * form.fans.length * 0.7)]!;
@@ -1115,7 +1125,8 @@ export function fruit(
 function curtains(
   t: TreeBuilder,
   whips: readonly Whip[],
-  leaf: number,
+  hex: number,
+  grows: number,
   far: boolean,
   rnd: () => number,
 ): void {
@@ -1125,11 +1136,11 @@ function curtains(
     t.card({
       p: [w.p[0], w.p[1] - w.drop * 0.46, w.p[2]],
       n: unit(w.out),
-      hex: vary(mixHex(leaf, 0xd9e08a, 0.12), rnd, 0.9),
+      hex: vary(hex, rnd, 0.9),
       w: wide,
       h: w.drop * 0.56,
       place: PLACE.strand,
-      grows: GROWS.leaf,
+      grows,
       level: 0.3 + 0.4 * rnd(),
     });
   });
@@ -1213,7 +1224,7 @@ export const hedgerow: Kit = {
     }
     const k = 0.75 + 0.25 * thin;
     const lobes = parts.map(({ x, h, hex }) => ({
-      c: [x, (h * 0.55 + 0.02) * k, 0] as V3,
+      c: [x, (h * 0.62 + 0.03) * k, 0] as V3,
       r: [0.25, h * 0.62 * k, 0.17 * k] as V3,
       color: hex,
       level: 0.62,

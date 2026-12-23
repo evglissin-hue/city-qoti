@@ -869,7 +869,7 @@ const poplar: FormFn = (shape, rnd) => {
       plume([0, 0, 0], [-0.1, 2.24, 0.02], 0.08, 0.46, 12, flame(0.13), 0.15);
       plume([0.02, 0.3, 0], [0.22, 1.72, -0.02], 0.05, 0.74, 8, flame(0.1), 0.135);
       break;
-    default:
+    default: {
       // Old, wide, its top out, and full of mistletoe.
       plume(
         [0, 0, 0],
@@ -881,13 +881,13 @@ const poplar: FormFn = (shape, rnd) => {
         0.185,
       );
       g.form.marks.push({ kind: 'snapped', at: [0.06, 1.86, 0.02], out: [0, 1, 0.2], size: 0.05 });
-      for (const [x, y, z, r] of [
-        [0.3, 1.18, 0.12, 0.115],
-        [-0.26, 1.42, 0.14, 0.1],
-        [0.12, 1.66, -0.24, 0.09],
-        [-0.22, 0.98, -0.2, 0.085],
-      ] as const)
-        g.lobe([x, y, z], r, r, { guest: 'mistletoe' });
+      // Mistletoe in a ball on the end of a bough here and there.
+      const ends = g.form.boughs.filter((b) => b.rank === 1).map((b) => b.pts[b.pts.length - 1]!);
+      [0.115, 0.1, 0.09, 0.085].forEach((r, i) => {
+        const p = ends[(i * 3 + 1) % ends.length]!;
+        g.lobe([p[0] * 1.12, p[1] - 0.02, p[2] * 1.12], r, r, { guest: 'mistletoe' });
+      });
+    }
   }
   return g.form;
 };

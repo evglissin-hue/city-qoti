@@ -105,7 +105,12 @@ float qCardSize(float place, float rank) {
   float what = floor(dab + 0.001);
   float size = 1.0;
   if (what < 0.5) size = clamp((qOn * 1.15 - fract(rank * 7.77)) * 6.7, 0.0, 1.0) * (place > 2.5 ? 0.72 + 0.28 * qOn : 1.0);
-  else if (what < 1.5) size = tkind < 0.5 ? 1.0 : uBlossom * (qIs(tkind, 2.0) > 0.5 ? step(qSeed, 0.14) : 1.0);
+  else if (what < 1.5) {
+#ifdef QOTI_LEAF_FALL
+    // (One birch in seven is a wild cherry, near enough.)
+    size = uBlossom * (qIs(tkind, 2.0) > 0.5 ? step(qSeed, 0.14) : 1.0);
+#endif
+  }
   else if (what < 2.5) size = uBerry;
   else if (what < 3.5) size = clamp((1.0 - qOn) * 1.7, 0.0, 1.0);
   else if (what > 5.5) {
@@ -554,6 +559,11 @@ const PAINT = (skirt: string): string => /* glsl */ `
       // (A bramble's berries are black, and shine blue.)
       sun = mix(c, vec3(1.0, 0.42, 0.22), 0.45);
       if (c.r < 0.1) sun = mix(c, vec3(0.3, 0.26, 0.5), 0.4);
+      // (And old man's beard is white all through.)
+      if (c.g > 0.5) {
+        deep = c * vec3(0.62, 0.62, 0.72);
+        sun = mix(c, vec3(1.0), 0.6);
+      }
     } else if (what > 5.5 && what < 7.5) {
       deep = mix(c, c * vec3(0.5, 0.36, 0.74), 0.8);
       sun = mix(c, vec3(1.0, 0.94, 1.0), 0.2);

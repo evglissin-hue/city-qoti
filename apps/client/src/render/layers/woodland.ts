@@ -1,25 +1,11 @@
-import { kitById } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
-import { BufferGeometry, PerspectiveCamera, type Material } from 'three';
+import { PerspectiveCamera } from 'three';
 import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
-import {
-  addInstance,
-  emptyScatterChunk,
-  ScatterField,
-  type PoolLevel,
-  type ScatterChunk,
-  type ScatterKind,
-} from '../scatter';
-import { ShapePool } from '../shapePool';
+import { PlantField, plantId, plantsOf, type Plant, type PlantSpec } from '../plants';
+import { addInstance, emptyScatterChunk, type ScatterChunk, type ScatterField } from '../scatter';
 import { SurfaceTiles, surfaceY } from '../surface';
-import {
-  createCrownDepthMaterial,
-  createCrownMaterial,
-  FERN_KIND,
-  markKind,
-  WOOD_STEP,
-} from '../treeMaterial';
+import { FERN_KIND, WOOD_STEP } from '../treeMaterial';
 import { TREES } from '../treeTable';
 import { FEEL, standing, woodlandAt, type WoodLayers } from '../woods';
 import { decorClear } from './nearGround';
@@ -33,21 +19,9 @@ import type { LayerContext, RenderLayer } from './types';
  * casts no shadow and is gone a little past the default view's near half. The thicket is the shrubs of
  * the edge, the foxgloves, the fungi, the logs and stumps: it casts shadows, and its shrubs have a far
  * level, for a wood's edge is seen from the default view. Each level of each field is one draw, however
- * many kinds are in it (`shapePool.ts`). Static, like the trees; what comes and goes with the season is
- * the crown material's business.
+ * many kinds are in it (`plants.ts`). Static, like the trees; what comes and goes with the season is the
+ * crown material's business.
  */
-
-interface PlantSpec {
-  kit: string;
-  /** Shapes it is drawn in, and the first one's seed. */
-  variants: number;
-  seed: number;
-  /** Its kind for the crown material: its leaf, its day to turn and its color when it does. */
-  shade: number;
-  /** Camera distance (at Medium) where it has shrunk away, and where its far level starts. */
-  max: number;
-  lod?: number;
-}
 
 /** What is a card or three. */
 const FLOOR: readonly PlantSpec[] = [
@@ -56,8 +30,9 @@ const FLOOR: readonly PlantSpec[] = [
   { kit: 'wood-fern', variants: 4, seed: 53, shade: FERN_KIND, max: 58 },
   { kit: 'wood-moss', variants: 3, seed: 58, shade: 0, max: 44 },
 ];
-/** Litter is a kind for each kind of tree, for its color. */
-const LITTER = { variants: 2, seed: 59, max: 48 };
+/** Litter is a plant for each kind of tree (`litter:<kind>`), for its color. */
+const LITTER = { kit: 'litter', variants: 2, seed: 59, max: 48 } as const;
+const litterKit = (shade: number): string => `litter:${shade}`;
 
 /** What stands up. */
 const THICKET: readonly PlantSpec[] = [
@@ -73,49 +48,17 @@ const THICKET: readonly PlantSpec[] = [
 ];
 
 /** Vertices the largest of each has (`woodland.test.ts` holds them to it). */
-export const WOODLAND_ROOM = { floor: 36, near: 540, far: 132 } as const;
-
-/** A pooled kind needs no geometry of its own. */
-const NONE = new BufferGeometry();
-
-interface Plant {
-  id: string;
-  spec: Pick<PlantSpec, 'max' | 'lod'>;
-  make: (lod: 'high' | 'low') => BufferGeometry;
-}
-
-const plantId = (kit: string, variant: number, shade?: number): string =>
-  shade === undefined ? `${kit}:${variant}` : `${kit}:${shade}:${variant}`;
-
-function plantsOf(specs: readonly PlantSpec[]): Plant[] {
-  return specs.flatMap((spec) =>
-    Array.from({ length: spec.variants }, (_, v) => ({
-      id: plantId(spec.kit, v),
-      spec,
-      make: (lod: 'high' | 'low') => {
-        const g = kitById.get(spec.kit)!.build({ seed: spec.seed + v * 13, lod });
-        markKind(g, spec.shade);
-        return g;
-      },
-    })),
-  );
-}
+export const WOODLAND_ROOM = { floor: { high: 36 }, thicket: { high: 540, low: 132 } } as const;
 
 /** The floor's kinds: its plants, and the litter of every kind of tree. */
 export function floorPlants(): Plant[] {
   const shades = [...new Set(TREES.map((t) => t.shade))].sort((a, b) => a - b);
-  const litter = shades.flatMap((shade) =>
-    Array.from({ length: LITTER.variants }, (_, v) => ({
-      id: plantId('litter', v, shade),
-      spec: LITTER,
-      make: () => {
-        const g = kitById.get('litter')!.build({ seed: LITTER.seed + v * 13 });
-        markKind(g, shade);
-        return g;
-      },
-    })),
-  );
-  return [...plantsOf(FLOOR), ...litter];
+  return [
+    ...plantsOf(FLOOR),
+    ...shades.flatMap((shade) =>
+      plantsOf([{ ...LITTER, shade }]).map((p, v) => ({ ...p, id: plantId(litterKit(shade), v) })),
+    ),
+  ];
 }
 
 /** The thicket's kinds. */
@@ -124,15 +67,6 @@ export function thicketPlants(): Plant[] {
 }
 
 const VARIANTS = new Map([...FLOOR, ...THICKET].map((s) => [s.kit, s.variants]));
-
-const kindsOf = (plants: readonly Plant[], shadows: boolean): ScatterKind[] =>
-  plants.map((p) => ({
-    id: p.id,
-    high: NONE,
-    maxDistance: p.spec.max,
-    ...(p.spec.lod !== undefined ? { lodDistance: p.spec.lod } : {}),
-    shadows,
-  }));
 
 /** The two fields' instances for one chunk of the map. */
 export function buildWoodlandChunk(
@@ -160,9 +94,11 @@ export function buildWoodlandChunk(
       // Moss takes the deep wood's logs and stumps as it does its trees.
       const deep = WOOD_STEP * Math.round(standing(L.tree, x, z).deep * 3);
       for (const t of things) {
-        const lot = (t.yaw * 7.31) % 1;
-        const n = t.kit === 'litter' ? LITTER.variants : VARIANTS.get(t.kit)!;
-        const id = plantId(t.kit, t.variant ?? Math.floor(lot * n), t.shade);
+        // A lot of its own from the way it is turned (which can be a negative angle).
+        const lot = (((t.yaw * 7.31) % 1) + 1) % 1;
+        const n = VARIANTS.get(t.kit) ?? LITTER.variants;
+        const kit = t.shade === undefined ? t.kit : litterKit(t.shade);
+        const id = plantId(kit, t.variant ?? Math.floor(lot * n));
         const low = floor.kindIndex(id);
         const kind = low >= 0 ? low : thicket.kindIndex(id);
         if (kind < 0) continue;
@@ -197,41 +133,24 @@ export function woodlandLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;
-  let fields: { floor: ScatterField; thicket: ScatterField } | null = null;
-  let owned: { dispose(): void }[] = [];
+  let floor: PlantField | null = null;
+  let thicket: PlantField | null = null;
   let decor = new Set<number>();
   const dirt = new ChunkDirt();
 
-  /** One pooled level of a field, with materials of its own over its pool. */
-  function level(
-    world: WorldEnv,
-    plants: readonly Plant[],
-    lod: 'high' | 'low',
-    room: number,
-    shadows: boolean,
-  ): PoolLevel {
-    const shapes = new ShapePool(plants.length, (k) => plants[k]!.make(lod), room);
-    const pool = shapes.texture;
-    const material: Material = createCrownMaterial(world, { skirt: false, leafFall: true, pool });
-    const depthMaterial = shadows ? createCrownDepthMaterial(world, { leafFall: true, pool }) : undefined;
-    owned.push(shapes, material);
-    if (depthMaterial) owned.push(depthMaterial);
-    return { shapes, material, shadows, ...(depthMaterial ? { depthMaterial } : {}) };
-  }
-
   function rebuild(i: number): void {
-    if (!ctx || !fields || !tiles) return;
+    if (!ctx || !floor || !thicket || !tiles) return;
     const built = buildWoodlandChunk(
-      fields.floor,
-      fields.thicket,
+      floor.field,
+      thicket.field,
       tiles,
       ctx.mirror.layers,
       i % CHUNKS_PER_SIDE,
       Math.floor(i / CHUNKS_PER_SIDE),
       decor,
     );
-    fields.floor.setChunk(i, built.floor);
-    fields.thicket.setChunk(i, built.thicket);
+    floor.field.setChunk(i, built.floor);
+    thicket.field.setChunk(i, built.thicket);
   }
 
   return {
@@ -239,18 +158,8 @@ export function woodlandLayer(): RenderLayer {
     init(c) {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
-      const ground = floorPlants();
-      const stands = thicketPlants();
-      const high = level(env, ground, 'high', WOODLAND_ROOM.floor, false);
-      const near = level(env, stands, 'high', WOODLAND_ROOM.near, true);
-      const low = level(env, stands, 'low', WOODLAND_ROOM.far, true);
-      fields = {
-        floor: new ScatterField(c.scene, high.material, kindsOf(ground, false), env, undefined, { high }),
-        thicket: new ScatterField(c.scene, near.material, kindsOf(stands, true), env, undefined, {
-          high: near,
-          low,
-        }),
-      };
+      floor = new PlantField(c.scene, env, floorPlants(), WOODLAND_ROOM.floor, false);
+      thicket = new PlantField(c.scene, env, thicketPlants(), WOODLAND_ROOM.thicket, true);
       tiles = new SurfaceTiles(c.mirror);
       decor = decorClear(c.mirror.decor.values());
       dirt.markAll();
@@ -273,21 +182,18 @@ export function woodlandLayer(): RenderLayer {
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, FEEL + 1);
     },
     frame() {
-      if (!fields || !env || !ctx) return false;
+      if (!floor || !thicket || !env || !ctx) return false;
       for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuild(i);
       let drew = false;
-      for (const field of [fields.floor, fields.thicket]) {
+      for (const { field } of [floor, thicket]) {
         field.lodScale = env.detailDistance / 80;
         drew = field.update(env.camera) || drew;
       }
       return drew;
     },
     dispose() {
-      fields?.floor.dispose();
-      fields?.thicket.dispose();
-      for (const o of owned) o.dispose();
-      owned = [];
-      fields = null;
+      floor?.dispose();
+      thicket?.dispose();
     },
   };
 }

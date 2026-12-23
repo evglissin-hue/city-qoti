@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// The river's edge (reed beds, shingle on a bend's outside) and the lawn's ferns: where
-// the nature layer puts them, from the map alone.
+// The river's edge (reed beds, shingle on a bend's outside) and the fields' hedges: where the nature layer
+// puts them, from the map alone. (The woods' ferns and shrubs are `woods.test.ts`.)
 import { CHUNK_SIZE, MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { MeshBasicMaterial, PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -208,25 +208,6 @@ describe('a field hedge', () => {
     expect(cornerGaps / corners).toBeGreaterThan(CORNER_GAP - 0.15);
     expect(runGaps / runs).toBeGreaterThan(0.08);
     expect(runGaps / runs).toBeLessThan(0.5);
-  });
-});
-
-describe('ferns', () => {
-  it('grow at a wood edge in the country and not on a mown lawn by a home', () => {
-    const count = (homes: boolean): number => {
-      const m = new Mirror();
-      const L = m.layers;
-      for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) L.terrain[i] = Terrain.grass;
-      // Rows of trees with open grass between them: every open tile has tree neighbors.
-      for (let z = 16; z < 32; z += 2) for (let x = 16; x < 32; x++) L.tree[at(x, z)] = 1;
-      if (homes) for (let z = 17; z < 32; z += 2) for (let x = 16; x < 32; x += 4) L.occupant[at(x, z)] = 3;
-      const f = field();
-      const chunk = buildNatureChunk(f, new SurfaceTiles(m), m, 1, 1, new Set(), 30);
-      // Under the trees themselves ferns stay (the forest floor); count the open tiles only.
-      return placed(f, chunk, 'fern').filter(([x, , z]) => !L.tree[at(Math.floor(x), Math.floor(z))]).length;
-    };
-    expect(count(false)).toBeGreaterThan(10);
-    expect(count(true)).toBe(0);
   });
 });
 
