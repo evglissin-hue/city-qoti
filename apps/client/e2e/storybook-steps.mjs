@@ -21,10 +21,19 @@ export async function openStorybook(page, base, file, before = async () => {}) {
         ui[k].value = k === 'letter' ? null : typeof ui[k].value === 'boolean' ? false : null;
     }
   });
-  // The chapter arrives as post, in the pile above the toolbar; a player opens it from there.
-  // (No short timeout: a software-drawn village takes seconds a frame, and a click waits for two.)
-  await page.getByTestId('pile-item-chapter').click();
-  await page.getByTestId('chapter').waitFor({ state: 'visible', timeout: 10_000 });
+  // The chapter arrives as post, in the stack beside the card on the table, and what folk wrote lies on top
+  // of it: a player picks one up at a time, and puts it down again until the chapter comes to hand.
+  // (No short timeout on the click: a software-drawn village takes seconds a frame, and it waits for two.)
+  const chapter = page.getByTestId('chapter');
+  for (let i = 0; i < 6 && !(await chapter.isVisible()); i++) {
+    await page.getByTestId('table-object-post').click();
+    const mine = await chapter.waitFor({ state: 'visible', timeout: 5_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!mine) await page.keyboard.press('Escape');
+  }
+  await chapter.waitFor({ state: 'visible', timeout: 10_000 });
   await before();
   await page.getByTestId('chapter-storybook').click();
   await page.getByTestId('storybook').waitFor();

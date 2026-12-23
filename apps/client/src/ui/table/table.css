@@ -496,6 +496,17 @@
   right: 5px;
 }
 
+/* Six lines lie close: a smaller stamp, so that two of them do not run together. */
+.card-lines.many .card-stamp {
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+}
+
+.card-lines.many .card-line.done .card-ask {
+  padding-right: 48px;
+}
+
 .card-stamp.plain {
   --seat-ink: var(--ink-soft);
 }
