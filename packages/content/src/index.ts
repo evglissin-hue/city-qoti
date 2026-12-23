@@ -45,6 +45,7 @@ import * as P from './patterns';
 import * as Pj from './projects';
 import * as Pe from './petitions';
 import { PLACES } from './places';
+import * as Ri from './riddles';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
 import * as SB from './seasonsBuildings';
@@ -190,6 +191,19 @@ export {
   type UndertakingDef,
 } from './undertakings';
 export { handMemories, handWords } from './undertakingsChronicle';
+export { reasonOf, RIDDLE, riddleById, riddleMemory, riddles, riddleWords } from './riddles';
+export { POSY_WORDS, riddleClueById, riddleClues, SCARF_WORDS, TRAIT_TRACES } from './riddleClues';
+export type {
+  ReasonOther,
+  ReasonWho,
+  RiddleClueWords,
+  RiddleDeed,
+  RiddleDef,
+  RiddleNeed,
+  RiddleReason,
+  RiddleTold,
+  RiddleTuning,
+} from './riddleTypes';
 export * from './types';
 export * from './dressingRules';
 
@@ -595,6 +609,10 @@ export const chronicle: readonly ChronicleTemplate[] = [
   L.rankUp,
   FC.renownLevel,
   L.seaside,
+  Ri.riddleKept,
+  Ri.riddlePaid,
+  Ri.riddleStopped,
+  Ri.riddleTold,
   UC.seasonNamed,
   C.seasonSummary,
   FC.shopOpened,

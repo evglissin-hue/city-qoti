@@ -1,12 +1,23 @@
-// The season's riddle (docs/spec/23-two-at-the-table.md, 4): opens it, sends the one behind it out at night, deals the clues.
+// The season's riddle (docs/spec/23-two-at-the-table.md, 4): picks it on the evening before its first night
+// (course.ts), sends the one behind it out in the small hours (errand.ts), puts its question up and deals its
+// clues in the mornings, and stops it when its season is out. With nothing on, a tick is one look at the state.
 import type { System } from '../../contracts';
+import { TICKS_PER_HOUR } from '../../constants';
+import { isStandard } from '../../state/hamlet';
+import { riddleHour } from './course';
+import { errandTick } from './errand';
+
+const EVERY = 10;
 
 export const riddle: System = {
   id: 'riddle',
   order: 51,
-  every: 10,
+  every: EVERY,
   offset: 0,
-  tick() {
-    // Nothing of it yet.
+  tick(state, ctx) {
+    if (!isStandard(state)) return;
+    errandTick(state, ctx);
+    // The clock has moved on a tick by the time this runs: the first pass of the hour is the one.
+    if (state.tick % TICKS_PER_HOUR < EVERY) riddleHour(state, ctx);
   },
 };
