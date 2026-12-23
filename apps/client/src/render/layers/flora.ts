@@ -20,6 +20,7 @@ import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, type WorldEnv } from '../env';
 import { floraOf, grown, herbIndex, yearDay, type Flora, type Plant } from '../flora';
 import { MOWN } from '../ground';
+import { viewDisc } from '../nearDetail';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { swardOf } from '../sward';
@@ -37,10 +38,14 @@ import type { LayerContext, RenderLayer } from './types';
  * the grass is: a resting view stays on its still frame.
  */
 
-/** How far from the view's focus plants stand (tiles, at the Medium preset's detail distance). */
-const REACH = 66;
-/** Past this camera distance from the focus none are drawn (the ground's stain is all there is of them). */
-const HIDE_DISTANCE = 150;
+/**
+ * How far from the eye the tallest plants stand (tiles, at the Medium preset's detail distance); a small one
+ * is gone at two thirds of it. Past that a drift is one mass of paint on the ground (ground.ts), which by then
+ * is all the eye makes of it.
+ */
+const REACH = 42;
+/** The ground that can carry any, before the camera's feet (`viewDisc`). */
+const DISC = { ahead: 0.52, radius: 0.6 } as const;
 /** Chunks looked at again in a frame. */
 const CHUNKS_PER_FRAME = 2;
 /** Plants of the sheet painted in a frame, until it is done. */
@@ -156,7 +161,6 @@ function herbTexture(painter: HerbPainter): DataTexture {
 const VERTEX_PARS = /* glsl */ `
 attribute vec4 aAt;
 attribute vec4 aLook;
-uniform vec3 uFocus;
 uniform float uReach;
 uniform float uTime;
 uniform float uSnow;
@@ -174,8 +178,8 @@ const PLACE = /* glsl */ `
 vec3 transformed;
 {
   vec2 corner = position.xy;
-  float size = aAt.w * (1.0 - smoothstep(0.8 * uReach, uReach, distance(aAt.xz, uFocus.xz)));
-  size *= 1.0 - smoothstep(110.0, 145.0, distance(cameraPosition, uFocus));
+  float gone = uReach * mix(0.64, 1.0, smoothstep(0.2, 0.55, aAt.w));
+  float size = aAt.w * (1.0 - smoothstep(0.68 * gone, gone, distance(aAt.xyz, cameraPosition)));
   // Snow lies on what is low and leaves the tall standing in it.
   size *= 1.0 - uSnow * 0.75 * (1.0 - smoothstep(0.2, 0.42, aAt.w));
   // Turned to the eye, and leaning back from it as it looks down, so a head shows its face.
@@ -204,7 +208,6 @@ export function createFloraMaterial(
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uHerbs: { value: sheet },
-      uFocus: { value: env.focus },
       uReach: reach,
       uTime: env.staticTime,
       uSnow: env.snow,
@@ -295,6 +298,7 @@ export function floraLayer(): RenderLayer {
   let decor = new Set<number>();
   let day = -1;
   let pending = false;
+  const disc = { x: 0, z: 0, r: 0 };
   const reach = { value: 0 };
   const chunks = new Map<number, Float32Array>();
   const dirt = new ChunkDirt();
@@ -359,9 +363,12 @@ export function floraLayer(): RenderLayer {
     },
     frame() {
       if (!ctx || !env || !tiles || !flora) return false;
-      const R = (REACH * env.detailDistance) / 80;
-      const f = env.focus;
-      const want = env.camera.position.distanceTo(f) < HIDE_DISTANCE && !env.skipScene;
+      const eye = (REACH * env.detailDistance) / 80;
+      const c = env.camera.position;
+      viewDisc(c.x, c.y, c.z, env.focus.x, env.focus.y, env.focus.z, eye, DISC.ahead, DISC.radius, disc);
+      const f = disc;
+      const R = Math.ceil(disc.r * 2) / 2;
+      const want = R > 0 && !env.skipScene;
       if (!want) {
         rule.due(f.x, f.z, 0);
         rule.reset();
@@ -400,6 +407,7 @@ export function floraLayer(): RenderLayer {
         pending = false;
         refill = true;
       }
+      reach.value = eye;
       const now = yearDay(env.shown);
       if (now !== day) {
         day = now;
@@ -409,7 +417,6 @@ export function floraLayer(): RenderLayer {
       if (refill) {
         fill(f.x, f.z, rule.radius(R));
         rule.filled(f.x, f.z, R);
-        reach.value = R;
         changed = true;
       }
       return changed;

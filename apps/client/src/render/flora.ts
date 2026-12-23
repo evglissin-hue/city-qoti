@@ -70,20 +70,20 @@ export function yearDay(shown: { season: number; day: number; hour: number }): n
 
 /** Plants of a kind on a tile in the heart of its drift. */
 const THICK: Partial<Record<HerbId, number>> = {
-  'cow-parsley': 2.2,
-  meadowsweet: 2.4,
-  foxglove: 1.5,
+  'cow-parsley': 3,
+  meadowsweet: 3,
+  foxglove: 1.7,
   thistle: 1.4,
   harebell: 3.4,
   daisy: 5,
   clover: 4.2,
   primrose: 3,
   cowslip: 3,
-  buttercup: 3.6,
-  'ox-eye': 4,
-  poppy: 3.6,
-  cornflower: 3,
-  knapweed: 2.8,
+  buttercup: 4.4,
+  'ox-eye': 5.2,
+  poppy: 4.8,
+  cornflower: 4,
+  knapweed: 3.4,
   scabious: 2.8,
   yarrow: 2.8,
 };
@@ -93,12 +93,12 @@ type Sown = readonly (HerbId | null)[];
 type Mix = readonly (readonly [number, Sown])[];
 
 const HAY: Mix = [
-  [0.3, ['cowslip', 'ox-eye', 'knapweed']],
-  [0.2, [null, 'buttercup', 'knapweed']],
-  [0.16, ['cowslip', 'buttercup', 'scabious']],
-  [0.14, [null, 'ox-eye', 'scabious']],
-  [0.1, [null, 'clover', 'yarrow']],
-  [0.1, ['cowslip', 'poppy', 'knapweed']],
+  [0.24, ['cowslip', 'ox-eye', 'knapweed']],
+  [0.24, [null, 'poppy', 'scabious']],
+  [0.18, ['cowslip', 'cow-parsley', 'knapweed']],
+  [0.16, [null, 'buttercup', 'knapweed']],
+  [0.1, ['cowslip', 'ox-eye', 'scabious']],
+  [0.08, [null, 'cornflower', 'yarrow']],
 ];
 const PASTURE: Mix = [
   [0.28, ['daisy', 'clover', 'yarrow']],
@@ -154,8 +154,12 @@ export interface FloraLayers {
   lot?: ArrayLike<number>;
 }
 
-/** At most one drift starts in each square this wide. */
-const DRIFT_CELL = 6.4;
+/**
+ * At most one drift starts in each square this wide. A few large ones with calm grass between: about a third of
+ * the meadow is in flower, and an even sprinkle of small ones reads as pepper from any distance.
+ */
+const DRIFT_CELL = 11;
+const DRIFTED = 0.66;
 const CELLS = Math.ceil(N / DRIFT_CELL);
 /** The farthest a drift reaches from its middle, in cells. */
 const DRIFT_FELT = 1;
@@ -196,7 +200,7 @@ export class Flora {
     const h = (salt: number): number => hash2(cx, cz, salt);
     const x = (cx + 0.12 + 0.76 * h(901)) * DRIFT_CELL;
     const z = (cz + 0.12 + 0.76 * h(902)) * DRIFT_CELL;
-    if (x >= N || z >= N || h(903) > 0.74) return null;
+    if (x >= N || z >= N || h(903) > DRIFTED) return null;
     const { terrain, tree, water } = this.L;
     const [tx, tz] = [Math.floor(x), Math.floor(z)];
     const i = tz * N + tx;
@@ -228,22 +232,24 @@ export class Flora {
     return {
       x,
       z,
-      r: 1.5 + 2.3 * h(904) * (mix === HAY ? 1.25 : 1),
-      long: 1 + 0.7 * h(905),
+      r: 2.3 + 3.1 * h(904) * (mix === HAY ? 1.1 : 0.9),
+      long: 1 + 0.5 * h(905),
       c: Math.cos(turn),
       s: Math.sin(turn),
       sown: pick(mix, h(907)),
     };
   }
 
-  /** How thick a drift stands at a point (0 to 1): its heart, thinning to a ragged rim. */
+  /** How thick a drift stands at a point (0 to 1): a dense heart, thinning for a long way to a ragged rim. */
   private thick(d: Drift, x: number, z: number): number {
     const dx = x - d.x;
     const dz = z - d.z;
     const u = (dx * d.c + dz * d.s) / d.long;
     const v = dz * d.c - dx * d.s;
     const away = Math.sqrt(u * u + v * v) / d.r;
-    return away >= 1.25 ? 0 : 1 - smoothstep(0.3, 1.15, away + 0.5 * (patch(x, z, 1.7, 911) - 0.5));
+    if (away >= 1.3) return 0;
+    const ragged = (patch(x, z, 2.1, 911) - 0.5) * 0.55 + (patch(x, z, 4.7, 912) - 0.5) * 0.4;
+    return 1 - smoothstep(0.1, 1.05, away + ragged);
   }
 
   private near(x: number, z: number, each: (d: Drift) => void): void {
@@ -272,7 +278,7 @@ export class Flora {
     const sum = new Float32Array(N * N * 4);
     for (const d of this.drifts) {
       if (!d) continue;
-      const reach = Math.ceil(d.r * d.long * 1.25) + 1;
+      const reach = Math.ceil(d.r * d.long * 1.3) + 1;
       for (const id of d.sown) {
         const up = id ? grown(id, day) : 0;
         if (!id || up <= 0.02) continue;
@@ -344,7 +350,7 @@ export class Flora {
         shape: Math.floor(h(salt) * HERB_SHAPES),
         x: px,
         z: pz,
-        size: size * (0.8 + 0.4 * h(salt + 1)),
+        size: size * (0.74 + 0.5 * h(salt + 1)),
         tone: 0.9 + 0.2 * h(salt + 2),
         flip: h(salt + 3) < 0.5,
         before,
@@ -371,11 +377,13 @@ export class Flora {
           // On a lawn only what a scythe goes over; in the corn a few along the edge.
           const low = id === 'daisy' || id === 'clover';
           const share = field ? 0.3 : low ? 1 : Math.max(0, 1 - mown * 1.6);
-          const want = this.thick(d, x + 0.5, z + 0.5) * (THICK[id] ?? 2) * share * room;
+          // Crowded and tall in its heart, few and small out at the rim.
+          const heart = this.thick(d, x + 0.5, z + 0.5);
+          const want = heart * heart * (THICK[id] ?? 2) * share * room;
           for (let n = 0; n < Math.ceil(want); n++) {
             const salt = 1000 + k * 61 + phase * 401 + n * 7;
             if (h(salt) >= want - n) continue;
-            put(id, ...spot(salt + 1), salt + 3, 1);
+            put(id, ...spot(salt + 1), salt + 3, 0.62 + 0.5 * heart);
           }
         });
       });
@@ -408,14 +416,14 @@ export class Flora {
       smoothstep(0.12, 0.8, tall + (clump - 0.5) * 0.7) *
       wildness *
       (1 - hill) *
-      smoothstep(0.3, 0.75, clump * 0.6 + patch(x, z, 6.5, 940) * 0.4) *
-      1.8;
+      smoothstep(0.56, 0.86, clump * 0.35 + patch(x, z, 9, 940) * 0.65) *
+      1.7;
     for (let n = 0; n < 3; n++) {
       if (h(942 + n * 9) >= grass - n) continue;
       const which = patch(x, z, 7, 947) + (h(944 + n * 9) - 0.5) * 0.4;
       put(which < 0.5 ? 'plumes' : 'spikes', ...spot(945 + n * 9), 948 + n * 9, 1);
     }
-    if (h(971) < tall * 0.16 * wildness) put('skeleton', ...spot(972), 974, 1);
+    if (h(971) < tall * 0.09 * wildness) put('skeleton', ...spot(972), 974, 1);
     // Rushes where it is wet, a bed here and a bare place there.
     const bed = smoothstep(0.42, 0.85, damp * 0.7 + (patch(x, z, 3.4, 951) - 0.5) * 1.1) * 2.4;
     for (let n = 0; n < 3; n++)
@@ -423,7 +431,7 @@ export class Flora {
     // The hill: tussocks and heather by turns, a fern in the lee of a rock.
     if (hill > 0.12) {
       const ling = smoothstep(0.4, 0.7, patch(x, z, 4.5, 961) * 0.7 + clump * 0.3);
-      const want = hill * room * 2.6;
+      const want = hill * room * (0.5 + 3.4 * smoothstep(0.42, 0.75, patch(x, z, 6, 959)));
       for (let n = 0; n < 3; n++) {
         if (h(962 + n * 11) >= want - n) continue;
         const heathy = h(963 + n * 11) < ling * smoothstep(0.3, 0.75, hill);

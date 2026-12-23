@@ -297,8 +297,9 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
     const r1 = 1 - Math.abs(2 * vnoise(x, z, 118, seed + 61) - 1);
     const r2 = 1 - Math.abs(2 * vnoise(x, z, 52, seed + 67) - 1);
     const h = mix(soft, 0.62 * r1 * r1 + 0.26 * r2 + 0.12 * soft, smooth((d - 70) / 110));
-    // The crest: hills right outside the rim, 1.5 to 6.5 above its edge, rising within 3 tiles.
-    const crest = smooth(d / 3) * (1 - smooth((d - 9) / 18)) * (1.5 + 5 * vnoise(x, z, 11, seed + 51));
+    // The crest: hills outside the rim, 1.5 to 6.5 above its edge, rising over nine tiles (over three they
+    // stood as a wall round the valley).
+    const crest = smooth(d / 9) * (1 - smooth((d - 14) / 22)) * (1.5 + 5 * vnoise(x, z, 14, seed + 51));
     let y = mix(rim[i]!, base, smooth(d / 40)) + ampAt(d) * h * 1.25 + crest;
     y = mix(y, TROUGH_Y, troughAt(x, z) * smooth(d / 14));
     return y;
@@ -392,6 +393,39 @@ float qRimWoods(vec2 wp, float d) {
 `;
 
 /**
+ * A wood as paint: round crowns, each lit on the sun's side and dark at its foot, whole trees standing out
+ * at its edge. The rim of the ground (`qRim`) and the country beyond lay the same one. Needs `NOISE_GLSL`.
+ */
+export const CROWNS_GLSL = /* glsl */ `
+// Where a crown stands on a slope: the map's own place, drawn out up a steep one so a crown there is round
+// too and not a scale as tall as the hill. n is the ground's normal, y its height.
+vec2 qCrownAt(vec2 wp, float y, vec3 n) { return wp - n.xz * (y - 5.0) / (1.0 + max(n.y, 0.0)); }
+// w is how thick the wood stands (0 to 1), px a pixel in tiles. rgb its color, a how much of the place is crown.
+vec4 qCrowns(vec2 at, float w, vec3 leaf, vec3 deep, vec2 sun, float px) {
+  if (w < 0.02) return vec4(leaf, 0.0);
+  vec2 g = at * 0.52;
+  vec2 b = floor(g);
+  float best = 9.0;
+  vec2 off = vec2(0.0);
+  float id = 0.0;
+  for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) {
+      vec2 c = b + vec2(float(i), float(j));
+      vec2 o = g - c - 0.5 - (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.7;
+      float r = dot(o, o) * (0.8 + 0.5 * qHash(c + 1.9));
+      if (r < best) { best = r; off = o; id = qHash(c + 5.3); }
+    }
+  float lit = clamp(0.5 + dot(off, normalize(sun + vec2(1e-4))) * 1.1 - best * 0.9, 0.0, 1.0);
+  vec3 col = mix(deep, leaf, smoothstep(0.12, 0.62, lit));
+  col = mix(col, leaf * vec3(1.18, 1.12, 0.86), smoothstep(0.62, 0.92, lit) * 0.7);
+  col *= 0.86 + 0.28 * id;
+  float melt = smoothstep(0.5, 1.6, px);
+  float there = smoothstep(0.0, 0.07, w + (id - 0.5) * 0.4 - best * 1.15 - 0.12);
+  return vec4(mix(col, mix(deep, leaf, 0.58), melt), mix(there, smoothstep(0.3, 0.7, w), melt));
+}
+`;
+
+/**
  * The country's paint, from the world point: grass washes, hedged fields, woods. `d` is tiles out from
  * the valley, `woods` the mesh's own weight, `px` a pixel in tiles (patterns melt before they alias).
  */
@@ -404,27 +438,7 @@ uniform float uBare;
 varying vec3 vHzMeta;
 varying vec3 vHzWorld;
 varying float vHzUp;
-// A wood from above: round crowns, each lit on the sun's side and dark at its foot.
-vec3 qCrowns(vec2 wp, vec3 leaf, vec3 deep, float px) {
-  vec2 g = wp * 0.5;
-  vec2 b = floor(g);
-  float best = 9.0;
-  vec2 off = vec2(0.0);
-  float id = 0.0;
-  for (int j = -1; j <= 1; j++)
-    for (int i = -1; i <= 1; i++) {
-      vec2 c = b + vec2(float(i), float(j));
-      vec2 o = g - c - 0.5 - (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.7;
-      float r = dot(o, o) * (0.8 + 0.5 * qHash(c + 1.9));
-      if (r < best) { best = r; off = o; id = qHash(c + 5.3); }
-    }
-  vec2 s = normalize(uHzSun.xz + vec2(1e-4));
-  float lit = clamp(0.5 + dot(off, s) * 1.1 - best * 0.9, 0.0, 1.0);
-  vec3 col = mix(deep, leaf, smoothstep(0.12, 0.62, lit));
-  col = mix(col, leaf * vec3(1.18, 1.12, 0.86), smoothstep(0.62, 0.92, lit) * 0.7);
-  col *= 0.88 + 0.24 * id;
-  return mix(col, mix(deep, leaf, 0.58), smoothstep(0.5, 1.6, px));
-}
+varying vec3 vHzNormal;
 vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   // Grass in the valley's own washes; farther out the washes are all that is left of it.
   QTurf t = qReadTurf(wp, dFdx(wp), dFdy(wp));
@@ -455,7 +469,8 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   leaf = mix(leaf * uSeasonTint, fall, uAutumn * 0.85);
   leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
   vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
-  land = mix(land * mix(vec3(1.0), uSeasonTint, 0.6), qCrowns(wp, leaf, deep, px), woods);
+  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, deep, uHzSun.xz, px);
+  land = mix(land * mix(vec3(1.0), uSeasonTint, 0.6), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
   land = mix(land, col * mix(1.0, 0.74, woods), smoothstep(120.0, 250.0, d));
   vec3 snow = qSrgb(vec3(0.94, 0.95, 0.98));
@@ -480,16 +495,16 @@ function landMaterial(env: WorldEnv): MeshLambertMaterial {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec3 aMeta;\nvarying vec3 vHzMeta;\nvarying vec3 vHzWorld;\nvarying float vHzUp;',
+        '#include <common>\nattribute vec3 aMeta;\nvarying vec3 vHzMeta;\nvarying vec3 vHzWorld;\nvarying float vHzUp;\nvarying vec3 vHzNormal;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvHzMeta = aMeta;\nvHzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvHzUp = normalize(mat3(modelMatrix) * objectNormal).y;',
+        '#include <project_vertex>\nvHzMeta = aMeta;\nvHzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvHzNormal = normalize(mat3(modelMatrix) * objectNormal);\nvHzUp = vHzNormal.y;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        ['#include <common>', NOISE_GLSL, RIM_WOODS_GLSL, WASH_GLSL, LAND_GLSL].join('\n'),
+        ['#include <common>', NOISE_GLSL, RIM_WOODS_GLSL, CROWNS_GLSL, WASH_GLSL, LAND_GLSL].join('\n'),
       )
       .replace(
         '#include <color_fragment>',

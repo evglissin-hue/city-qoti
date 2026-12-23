@@ -19,7 +19,7 @@ import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
 import { groundTexturesFor } from '../groundRead';
 import { meadowPaint } from '../meadowPaint';
-import { NEAR_GLSL } from '../nearDetail';
+import { NEAR_GLSL, viewDisc } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { GROUND_FELT, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
@@ -50,8 +50,14 @@ export const BLADES_PER_TUFT = 5;
 export const FLOATS_PER_TILE = 8;
 /** The instance buffer holds the tiles within this many times the reach of the fill center. */
 export const FILL_MARGIN = 1.25;
-/** Past this camera distance from the focus the carpet is hidden (the zoom fade ends at 150). */
-export const HIDE_DISTANCE = 150;
+/**
+ * How far from the eye a blade stands, for each tile of the preset's reach (`env.meadowCarpet`): 40 tiles on
+ * Medium. From farther off grass is paint (ground.ts, the dabs): a blade there is a pixel, and a meadow of
+ * them a hatching that costs more than the ground under it.
+ */
+export const EYE_REACH = 4 / 3;
+/** The ground that can carry blades, before the camera's feet (`viewDisc`). */
+const DISC = { ahead: 0.52, radius: 0.6 } as const;
 /** Frames the focus must hold still before the view counts as at rest. */
 export const REST_FRAMES = 12;
 /** Chunk rebuilds a frame. */
@@ -400,7 +406,6 @@ uniform sampler2D uGroundColor;
 uniform sampler2D uGroundData;
 uniform sampler2D uGroundDetail;
 uniform highp sampler2DArray uMaps;
-uniform vec3 uFocus;
 uniform float uReach;
 uniform float uTime;
 uniform float uNight;
@@ -608,10 +613,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (mod(floor(bits / 4.0), 2.0) >= 1.0) e = min(e, uv.y);
   if (mod(floor(bits / 8.0), 2.0) >= 1.0) e = min(e, 1.0 - uv.y);
   h *= smoothstep(0.0, 0.5, e) * verge;
-  float d = distance(root, uFocus.xz);
-  h *= 1.0 - smoothstep(0.55 * uReach, uReach, d);
-  float eye = distance(cameraPosition, uFocus);
-  h *= 1.0 - smoothstep(110.0, 150.0, eye);
+  h *= 1.0 - smoothstep(0.62 * uReach, uReach, distance(cameraPosition, vec3(root.x, gy, root.y)));
 
   // Snow: the ground's cover estimate at the root (qGroundSeason), shrinking and whitening blades.
   float snowK = 0.0;
@@ -813,7 +815,6 @@ export function createMeadowMaterial(
       ...turfUniforms(env),
       uGroundAo: groundAoFor(env),
       ...meadowPaint(),
-      uFocus: { value: env.focus },
       uReach: reach,
       uTime: env.staticTime,
       uNight: env.night,
@@ -975,6 +976,7 @@ export function meadowLayer(): RenderLayer {
   const fineRule = new FillRule();
   const nearU = nearUniforms();
   const near = nearView();
+  const disc = { x: 0, z: 0, r: 0 };
   let refill = false;
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
@@ -998,7 +1000,7 @@ export function meadowLayer(): RenderLayer {
   const chunks = new Map<number, MeadowChunk>();
   const dirt = new ChunkDirt();
   const rule = new FillRule();
-  /** The carpet's reach as the shader reads it (`uReach`). */
+  /** How far from the eye the blades stand (`uReach`). */
   const reachU = { value: 0 };
 
   function build(tex: GroundTextures): void {
@@ -1138,11 +1140,14 @@ export function meadowLayer(): RenderLayer {
     },
     frame() {
       if (!ctx || !env || !tiles) return false;
-      const reach = env.meadowCarpet;
-      const f = env.focus;
+      const eye = env.meadowCarpet * EYE_REACH;
+      const c = env.camera.position;
+      viewDisc(c.x, c.y, c.z, env.focus.x, env.focus.y, env.focus.z, eye, DISC.ahead, DISC.radius, disc);
+      const f = disc;
+      // In half tiles, so a slow zoom does not refill every frame.
+      const reach = Math.ceil(disc.r * 2) / 2;
       let changed = false;
-      const far = env.camera.position.distanceTo(f) > HIDE_DISTANCE;
-      const want = reach > 0 && !far;
+      const want = eye > 0 && disc.r > 0;
       if (!want) {
         if (mesh && shown) {
           mesh.visible = false;
@@ -1180,10 +1185,10 @@ export function meadowLayer(): RenderLayer {
       }
       // At rest a trim waits for the streaming to finish, so a rest costs the carpet one refill.
       if (rule.due(f.x, f.z, reach) && !(pending && rule.resting)) refill = true;
+      reachU.value = eye;
       let refilled = false;
       if (refill) {
         doFill(f.x, f.z, reach);
-        reachU.value = reach;
         refill = false;
         refilled = true;
         changed = true;

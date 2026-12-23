@@ -43,7 +43,7 @@ uniform float uAutumn;
 uniform float uBare;
 // What grows at a place, each 0 to 1 with its edge broken into clumps: how much of it is long grass, heath,
 // wet, a mown lawn, and how short the sheep keep it.
-struct QSward { float tall; float heath; float wet; float mown; float grazed; };
+struct QSward { float tall; float hay; float heath; float wet; float mown; float grazed; };
 QSward qSwardAt(QTurf t, vec4 detail, vec4 cover) {
   QSward s;
   float clump = t.blot.b * 0.62 + t.blot.a * 0.38;
@@ -54,6 +54,8 @@ QSward qSwardAt(QTurf t, vec4 detail, vec4 cover) {
   s.heath = smoothstep(0.34, 0.66, cover.r + (t.blot.r - 0.5) * 0.5 + (clump - 0.5) * 0.5);
   s.wet = smoothstep(0.3, 0.7, cover.b + (t.blot.g - 0.5) * 0.4 + (clump - 0.5) * 0.3) * (1.0 - s.mown);
   s.tall *= 1.0 - 0.8 * s.heath;
+  // (The hay country as a whole, clumps or no.)
+  s.hay = smoothstep(0.05, 0.7, detail.a) * (1.0 - s.heath);
   return s;
 }
 // The turf's color there: c is the tile's own green (its soil, its field).
@@ -70,6 +72,8 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   vec3 haze = mix(${lin(0xc6c78a)}, ${lin(0xbba594)}, smoothstep(0.42, 0.8, t.blot.g * 0.6 + t.broad.a * 0.4));
   c = mix(c, c * vec3(0.88, 0.97, 0.76), s.tall * 0.6);
   c = mix(c, haze, s.tall * uSward.x * uSward.x * (0.05 + 0.24 * t.blot.a) * (1.0 - s.wet));
+  // And a broad warm gold over the hay country, a town wide and with no edge anywhere.
+  c = mix(c, ${lin(0xd6c25e)}, s.hay * uSward.x * 0.62 * smoothstep(0.34, 0.86, t.broad.r * 0.55 + t.broad.g * 0.45 + (t.blot.r - 0.5) * 0.2));
   // Straw by August, the long grass first.
   vec3 straw = mix(${lin(0xdcc27c)}, ${lin(0xcaa766)}, t.blot.b);
   c = mix(c, straw, uSward.y * (0.2 + 0.52 * s.tall) * (1.0 - 0.75 * s.mown) * (1.0 - 0.6 * s.wet));

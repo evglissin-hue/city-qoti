@@ -21,7 +21,7 @@ import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
 import { fieldTone } from './patchwork';
-import { RIM_WOODS_GLSL } from './layers/horizon';
+import { CROWNS_GLSL, RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
@@ -765,11 +765,15 @@ vec3 qGround(vec3 base) {
     col = qDabsOf(turf.fine, turf.laid, col, 1.0 - 0.35 * s.mown);
     col *= 1.0 + (turf.fine.b - 0.5) * vec3(0.95, 0.85, 0.6) * s.tall;
     col *= 1.0 + (turf.fine.a - 0.5) * (0.4 + 0.5 * s.heath) * (1.0 - s.tall);
-    // Flowers in drifts, a stain of their color from afar and dabs of it close to.
+    // Flowers in drifts. From afar a drift is one mass of its color, laid on in dabs, solid at its heart and
+    // breaking up toward its rim; close to, the flowers themselves stand there (layers/flora.ts) and only a
+    // stain of it is left under them.
     vec4 bloom = texture(uMaps, vec3(mapUv, ${FLOWER_LAYER.toFixed(1)}));
     if (bloom.a > 0.01) {
-      float thick = bloom.a * smoothstep(0.3, 0.75, turf.blot.b * 0.5 + turf.blot.a * 0.5 + bloom.a * 0.25);
-      col = mix(col, bloom.rgb * bloom.rgb, thick * (0.5 - 0.26 * fade) * (1.0 - 0.5 * uNight));
+      float mass = smoothstep(0.2, 0.62, bloom.a + (turf.blot.b * 0.5 + turf.blot.a * 0.5 - 0.5) * 0.55);
+      float dabs = smoothstep(0.42, 0.66, turf.fine.r * 0.5 + turf.fine.a * 0.5 + (bloom.a - 0.5) * 0.3);
+      float afar = smoothstep(17.0, 30.0, distance(cameraPosition, vQWorld));
+      col = mix(col, bloom.rgb * bloom.rgb * (0.86 + 0.28 * turf.fine.r), mass * mix(0.2, 0.34 + 0.5 * dabs, afar) * (1.0 - 0.5 * uNight));
     }
     // The hill's rock, slab by slab, a pen's line of shade where the turf laps over it.
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
@@ -990,6 +994,8 @@ vec3 qPudSheen(vec3 n, vec3 view, vec3 glow) {
 // so the valley runs on into the hills with no box. Only the raised rim: the river's notch keeps its
 // banks. Snow settles on it and its woods warm in autumn, as the horizon's do.
 ${RIM_WOODS_GLSL}
+${CROWNS_GLSL}
+uniform vec3 uSunDir;
 vec3 qRim(vec3 col) {
   vec2 wp = vQWorld.xz;
   float e = min(min(wp.x, wp.y), min(${N.toFixed(1)} - wp.x, ${N.toFixed(1)} - wp.y));
@@ -1004,10 +1010,16 @@ vec3 qRim(vec3 col) {
   float woods = qRimWoods(wp, -e);
   QTurf t = qReadTurf(wp, gQDx.xz, gQDy.xz);
   vec3 grass = qDabsOf(t.fine, t.laid, qWashOf(t.blot, t.broad, qSrgb(${glslColor(palette.horizonNear)}), 0.0), 1.0);
-  vec3 leaf = qSrgb(${glslColor(palette.horizonWoods)}) * (0.78 + 0.44 * qNoise(wp * 0.9)) * (0.9 + 0.2 * qNoise(wp * 3.1));
-  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), qNoise(wp * 0.23 + 41.0));
+  vec3 leaf = qSrgb(${glslColor(palette.horizonWoods)});
+  leaf = mix(leaf, leaf * vec3(1.16, 1.06, 0.8), smoothstep(0.45, 0.6, t.blot.r) * 0.6);
+  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
   leaf = mix(leaf, fall, uAutumn * 0.85);
-  vec3 hill = mix(grass, leaf, woods);
+  leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
+  vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
+  vec3 up = normalize(cross(gQDy, gQDx));
+  up *= sign(up.y);
+  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, deep, uSunDir.xz, length(gQDx) + length(gQDy));
+  vec3 hill = mix(grass, crowns.rgb, crowns.a);
   hill = mix(hill, qSrgb(vec3(0.93, 0.94, 0.96)), uSnow * 0.8);
   return mix(col, hill, k);
 }
@@ -1043,6 +1055,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
       uBed: { value: riverSheets().bed },
       uRipple: { value: riverSheets().ripple },
       uSnow: snow,
+      uSunDir: env.sunDir,
       uWet: env.wet,
       uDry: env.dry,
       uTime: env.staticTime,
