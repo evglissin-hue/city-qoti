@@ -3,7 +3,7 @@
 // where they stood and not only that they did.
 import { TABLE } from '@qoti/content';
 import { RoundFlags } from '../../../constants';
-import type { Ask, WorldState } from '../../../contracts';
+import type { Ask, Place, WorldState } from '../../../contracts';
 import { placeState, shownName } from '../../../state/evenings';
 import { placeById } from '../../places/api';
 import { ask } from '../ask';
@@ -11,7 +11,6 @@ import { laidSince, pieceNear, roomFor, tilesRect } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
-import { countWord } from '../words';
 
 /** How near a place a new seat takes its people in. */
 const REACH = 2;
@@ -33,6 +32,13 @@ function pieces(n: number): number {
   return Math.max(1, Math.min(MOST, Math.ceil(n / 6)));
 }
 
+/** Where the seats go, by what the place is: in it, round it, or by its door. */
+function leverFor(place: Place, want: number): string {
+  if (place.sheltered) return 'seats-door';
+  const by = place.source === 'host';
+  return `${by ? 'seats-by' : 'seats'}${want === 1 ? '-one' : ''}`;
+}
+
 export const seatAsks: AskSource = {
   id: 'seats',
   asks(state) {
@@ -52,11 +58,11 @@ export const seatAsks: AskSource = {
           lane: 'hearth',
           weight: TABLE.weight.seats + Math.min(TABLE.weight.seatsMost, n - TABLE.stood),
           words: 'seats',
-          lever: place.sheltered ? 'seats-door' : want === 1 ? 'seats-one' : 'seats',
+          lever: leverFor(place, want),
           fills: [
             ['place', shownName(row)],
-            ['n', countWord(n)],
-            ['more', countWord(want)],
+            ['n', n],
+            ['more', want],
           ],
           ref: { kind: 'place', id },
           about: 'seats',

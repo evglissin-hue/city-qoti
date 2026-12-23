@@ -10,7 +10,7 @@ import { dayIndex } from '../../economy/time';
 import { ask } from '../ask';
 import { lineOf } from '../lines';
 import { type AskSource, subjectOf } from '../source';
-import { countWord, type Fills } from '../words';
+import { type Fills } from '../words';
 
 /** When a contract falls due (it is judged near midnight): "tonight", "tomorrow night", "Autumn 3". */
 function when(day: number, today: number): string {
@@ -70,7 +70,7 @@ export const contractAsks: AskSource = {
             lane: 'ledger',
             weight: TABLE.weight.contractDue - 4 * Math.max(0, a.deadline - today),
             words: 'contract-due',
-            fills: [...fills(a, today), ['spare', holds === 0 ? 'none' : countWord(holds)]],
+            fills: [...fills(a, today), ['spare', holds === 0 ? 'none' : holds]],
             ref: { kind: 'panel', panel: 'balances', page: 'trade' },
             about: 'trade',
             value: a.delivered,

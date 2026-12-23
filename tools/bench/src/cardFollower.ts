@@ -123,7 +123,25 @@ export class Follower {
     const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) =>
       inside(gap(Math.floor(fx / TILE_FP), Math.floor(fz / TILE_FP), r), n),
     );
-    return !!spot && this.do({ t: 'decor.place', def, fx: spot[0], fz: spot[1], rot: 0 }, seat);
+    if (spot && this.do({ t: 'decor.place', def, fx: spot[0], fz: spot[1], rot: 0 }, seat)) return true;
+    // The planner keeps pieces off plots; somebody asked for one here puts it where it will go.
+    for (let tz = r[1] - n; tz <= r[3] + n; tz++)
+      for (let tx = r[0] - n; tx <= r[2] + n; tx++) {
+        if (!inside(gap(tx, tz, r), n)) continue;
+        const fx = tx * TILE_FP + TILE_FP / 2;
+        const fz = tz * TILE_FP + TILE_FP / 2;
+        if (this.do({ t: 'decor.place', def, fx, fz, rot: 0 }, seat)) return true;
+      }
+    return false;
+  }
+
+  /** A piece on every tile round a rect that will take one. */
+  private ring(def: string, r: Rect): boolean {
+    let any = false;
+    for (let z = r[1] - 1; z <= r[3] + 1; z++)
+      for (let x = r[0] - 1; x <= r[2] + 1; x++)
+        if (gap(x, z, r) > 0) any = this.lay(def, [x, z, x, z], 0) || any;
+    return any;
   }
 
   /** The first piece of a tag that the town has and that will go there. */
@@ -157,6 +175,23 @@ export class Follower {
               return true;
           }
         }
+    return false;
+  }
+
+  /** A building within three steps of open water, as near the middle of town as one will go. */
+  private raiseByRiver(def: string): boolean {
+    const near = (x: number, z: number, w: number, d: number): boolean => {
+      for (let tz = z - 3; tz < z + d + 3; tz++)
+        for (let tx = x - 3; tx < x + w + 3; tx++) if (this.w.map.water[tz * S + tx]) return true;
+      return false;
+    };
+    const spot = findSpot(this.w, def, 60, near);
+    if (spot) return !!this.p.buildAt(`card: ${def}`, def, spot[0], spot[1], spot[2], true);
+    const [w, d] = content.buildingById.get(def)!.size;
+    for (let z = 1; z < S - 1; z++)
+      for (let x = 1; x < S - 1; x++)
+        if (near(x, z, w, d) && this.ok({ t: 'build.place', def, x, z, rot: 0 }, 0))
+          return !!this.p.buildAt(`card: ${def}`, def, x, z, 0, true);
     return false;
   }
 
@@ -228,8 +263,10 @@ export class Follower {
     }
     if ('charm' in cond && home) {
       const r = this.rectOf(home);
-      if (cond.charm.layer === 'noise') return [0, 1, 2].map(() => this.layTag('hedge', r, 2)).some(Boolean);
-      return [0, 1, 2, 3].map(() => this.lay('planter', r, 3)).some(Boolean);
+      if (cond.charm.layer === 'noise') return this.ring('hedge', r);
+      return ['planter', 'apple-tree', 'lantern', 'bench', 'flower-bed', 'planter', 'cherry-tree']
+        .map((d) => this.lay(d, r, 2))
+        .some(Boolean);
     }
     if ('count' in cond) {
       const { what, ref } = cond.count;
@@ -359,7 +396,7 @@ export class Follower {
     switch (id) {
       case 'charter':
         if (rest.endsWith('.ready')) return done('signs it', this.do({ t: 'charter.claim' }, 0));
-        if (rest.endsWith('.watch'))
+        if (rest.endsWith('.watch') && ref?.kind === 'panel')
           return done('asks for a Watch', this.do({ t: 'watch.setTarget', size: line.target ?? 6 }, 0));
         if (rest.endsWith('.surplus')) return done('trims the wages', this.trim());
         if (ref?.kind === 'tool') return this.tool(ref.tool, ref.variant, line);
@@ -391,6 +428,11 @@ export class Follower {
         }
         return done('calls a turn-out', this.do({ t: 'turnOut.call', kind }, 0));
       }
+      case 'deal':
+        return done(
+          'shakes on one',
+          this.do({ t: 'season.setPlan', plan: { deal: w.carrier.offers[0]?.id ?? null } }, 0),
+        );
       case 'evenings': {
         const seat = this.newSeat();
         if (!seat) return null;
@@ -414,12 +456,15 @@ export class Follower {
           return done('a store by it', this.raise('granary', r, 20) || this.raise('storehouse', r, 20));
         return ref?.kind === 'panel' ? done('sends the carrier', this.carrier(ref.page!)) : null;
       }
+      case 'civic':
       case 'land':
       case 'larder':
       case 'notebook':
       case 'outing':
+      case 'work':
+      case 'works':
         if (ref?.kind === 'tool') return this.tool(ref.tool, ref.variant, line);
-        if (ref?.kind === 'panel') return done('sends the carrier', this.carrier(ref.page!));
+        if (ref?.kind === 'panel') return done('sees the carrier', this.carrier(ref.page!));
         if (ref?.kind === 'building') {
           const b = findById(w.buildings, ref.id);
           return done('a granary by it', !!b && this.raise('granary', this.rectOf(b), 20));
@@ -432,12 +477,20 @@ export class Follower {
         );
       case 'pattern': {
         if (ref?.kind !== 'tile') return null;
-        const piece = PIECES.find(([re]) => re.test(line.closes))?.[1];
-        const n = Number(/\b(two|three|four|five|six)\b/i.exec(line.closes) ? 3 : 1);
         const [x, z] = at(ref.tile);
-        let any = false;
-        for (let k = 0; piece && k < n; k++) any = this.lay(piece, [x, z, x, z], 3) || any;
-        return done(`lays ${piece ?? 'nothing'} there`, any);
+        const laid: string[] = [];
+        // Each thing it names, where the ground lights up: from the corner in, then further round.
+        for (const part of line.closes.split(', and ')) {
+          if (/plot|garden bed/i.test(part) && this.raise('garden-bed', [x, z, x + 1, z + 1], 4))
+            laid.push('plot');
+          const piece = PIECES.find(([re]) => re.test(part))?.[1];
+          const n = /\b(two|three|four|five|six)\b/i.test(part) ? 3 : 1;
+          for (let k = 0; piece && k < n; k++) {
+            const inner = [0, 1, 2].some((d) => this.lay(piece, [x + d, z + d, x + d, z + d], 0));
+            if (inner || this.lay(piece, [x, z, x, z], 3)) laid.push(piece);
+          }
+        }
+        return done(`lays ${laid.join(', ')} there`, laid.length > 0);
       }
       case 'project': {
         if (rest.startsWith('day.')) return done('calls a work day', this.do({ t: 'project.workDay' }, 0));
@@ -445,6 +498,16 @@ export class Follower {
         return done('starts one', this.project());
       }
       case 'purse':
+        if (rest === 'loan') {
+          const loan = w.loans.loans[0];
+          const coins = Math.floor(this.p.coins()) - 60;
+          return done('pays some back', !!loan && this.do({ t: 'loan.repay', id: loan.id, coins }, 0));
+        }
+        if (rest === 'wages')
+          return done(
+            'puts the wages back',
+            this.do({ t: 'ledger.setWageLevel', percent: w.levers.wageLevel + 10 }, 0),
+          );
         return done('pulls a lever', this.trim());
       case 'seats': {
         const place = placeById(w, rest);
@@ -462,7 +525,29 @@ export class Follower {
         const r = s && findById(w.residents, s.residentId);
         const goal = content.storyById.get(arc)?.steps[Number(step)]?.goal;
         const [home, work] = this.placesOf(r?.id ?? 0);
+        // Some letters come down to a building, or to a plot beside one.
+        if (ref?.kind === 'tool' && ref.tool === 'building')
+          return /of the river/.test(line.closes)
+            ? done('builds it by the river', this.raiseByRiver(ref.variant!))
+            : this.tool(ref.tool, ref.variant, line);
+        const mill =
+          ref?.kind === 'building' && /zoned within reach/.test(line.closes)
+            ? findById(w.buildings, ref.id)
+            : null;
+        if (mill) return done('zones by it', this.zoneNear('crafts', this.rectOf(mill), 8));
         return done('sees to the letter', !!goal && this.grant(goal, home, work));
+      }
+      case 'surplus': {
+        const terms = w.carrier.families[['food', 'fuel', 'materials', 'wares', 'treats'].indexOf(rest)];
+        return done(
+          'lets it sell',
+          !!terms &&
+            this.do({ t: 'carrier.setRule', family: rest as 'food', rule: terms.rule, sell: true }, 0),
+        );
+      }
+      case 'water': {
+        const b = ref?.kind === 'building' ? findById(w.buildings, ref.id) : undefined;
+        return done('digs a well', !!b && this.raise('well', this.rectOf(b), 8));
       }
       case 'street': {
         if (rest.startsWith('dark') && ref?.kind === 'tile') {

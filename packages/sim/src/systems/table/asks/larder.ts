@@ -16,7 +16,7 @@ import { seasonNow, warmthReport, winterDaysAhead, woodpileShort } from '../../s
 import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
-import { canBuild, zonedTiles, zoneOpen } from '../means';
+import { canBuild, canRaise, zonedTiles, zoneOpen } from '../means';
 import type { AskLook, AskSource } from '../source';
 import { countWord, daysWord, type Fills } from '../words';
 
@@ -46,7 +46,7 @@ function foodLever(state: WorldState): Lever | null {
   if (state.carrier.families[FOOD]!.rule === 'never') {
     return { id: 'food-want-carrier', ref: { kind: 'panel', panel: 'balances', page: 'food' } };
   }
-  if (canBuild(state, 'fishery')) {
+  if (canRaise(state, 'fishery')) {
     return { id: 'food-want-river', ref: { kind: 'tool', tool: 'building', variant: 'fishery' } };
   }
   if (zoneOpen(state, 'farms')) {
@@ -103,7 +103,7 @@ function fuelAsk(state: WorldState): Ask | null {
   const short = woodpileShort(state);
   if (cold === 0 && !short) return null;
   const carrier = state.carrier.families[FUEL]!.rule === 'never';
-  const lodge = canBuild(state, 'foresters-lodge');
+  const lodge = canRaise(state, 'foresters-lodge');
   if (!carrier && !lodge) return null;
   const pressing = season === 3 && cover < TABLE.fuelDays;
   // In winter with days of it left, and none cold, the woodpile is only a number.
@@ -119,7 +119,7 @@ function fuelAsk(state: WorldState): Ask | null {
     fills: [
       ['days', daysWord(cover)],
       ['left', `${countWord(Math.max(1, winterDaysAhead(state)))} days`],
-      ['n', countWord(cold)],
+      ['n', cold],
       ['s', cold === 1 ? '' : 's'],
       ['them', cold === 1 ? 'it' : 'them'],
     ],

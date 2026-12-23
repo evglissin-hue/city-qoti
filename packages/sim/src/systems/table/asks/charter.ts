@@ -14,9 +14,9 @@ import { seasonNow } from '../../seasons/api';
 import { ask, type Want } from '../ask';
 import { piecesOpen, raisedSince } from '../credit';
 import { lineOf } from '../lines';
-import { canBuild, canSpend, PIECE_COINS, zonedTiles, zoneOpen } from '../means';
+import { canBuild, canRaise, canSpend, PIECE_COINS, zonedTiles, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
-import { countWord, daysWord, type Fills } from '../words';
+import { coinsWord, countWord, daysWord, type Fills } from '../words';
 
 const W = TABLE.weight;
 
@@ -84,11 +84,12 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
     }
     case 'foodDays': {
       const kinds = flavorsOnOffer(state, 0);
-      const more = canBuild(state, 'fishery') || zoneOpen(state, 'farms');
+      const bank = canRaise(state, 'fishery');
+      const more = bank || zoneOpen(state, 'farms');
       if (!more) return null;
       const land: Step = {
         words: 'charter-food',
-        ref: canBuild(state, 'fishery')
+        ref: bank
           ? { kind: 'tool', tool: 'building', variant: 'fishery' }
           : { kind: 'tool', tool: 'zone', variant: 'farms' },
         about: 'food',
@@ -101,8 +102,8 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
           ...land,
           words: 'charter-flavors',
           fills: [
-            ['value', countWord(kinds)],
-            ['target', countWord(flavors)],
+            ['value', kinds],
+            ['target', flavors],
             ['vs', kinds === 1 ? '' : 's'],
           ],
         };
@@ -124,11 +125,12 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
       const { day } = seasonNow(state);
       const net = seasonNet(state);
       const left = DAYS_PER_SEASON - day;
-      if (day < 4 || net >= 0 || -net > (left + 1) * 60 * PENNIES_PER_COIN) return null;
+      if (day < 4 || -net < TABLE.surplusCoins[0] * PENNIES_PER_COIN) return null;
+      if (-net > (left + 1) * TABLE.surplusCoins[1] * PENNIES_PER_COIN) return null;
       return {
         words: 'charter-surplus',
         fills: [
-          ['coins', Math.ceil(-net / PENNIES_PER_COIN)],
+          ['coins', coinsWord(Math.ceil(-net / PENNIES_PER_COIN))],
           ['days', left === 0 ? 'the rest of the day' : left === 1 ? 'a day' : `${countWord(left)} days`],
         ],
         ref: { kind: 'panel', panel: 'purse' },
@@ -145,6 +147,17 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
         base: zonedTiles(state, 'homes-medium') + zonedTiles(state, 'crafts'),
       };
     case 'watchMembers':
+      // Volunteers sign on at a Watch House, and nowhere else.
+      if (!state.buildings.some((b) => b.def === 'watch-house')) {
+        if (!canBuild(state, 'watch-house')) return null;
+        return {
+          words: 'charter-watch',
+          lever: 'charter-want-watch-house',
+          ref: { kind: 'tool', tool: 'building', variant: 'watch-house' },
+          about: 'watch',
+          base: value,
+        };
+      }
       if (state.watch.target >= goal.target) return null;
       return { words: 'charter-watch', ref: { kind: 'panel', panel: 'watch' }, about: 'watch', base: value };
     default:
@@ -176,9 +189,9 @@ function wantFor(
     ...(step.lever !== undefined && { lever: step.lever }),
     fills: [
       ...(step.fills ?? []),
-      ['value', value === 0 ? 'none' : countWord(value)],
-      ['target', countWord(goal.target)],
-      ['more', countWord(more)],
+      ['value', value === 0 ? 'none' : value],
+      ['target', goal.target],
+      ['more', more],
       ['s', more === 1 ? '' : 's'],
       ['es', more === 1 ? '' : 'es'],
       ['vs', value === 1 ? '' : 's'],
@@ -292,8 +305,11 @@ export const charterAsks: AskSource = {
         return seasonNet(state) >= 0 ? { standing: 'done', ...count, by: [] } : done(false);
       case 'tierResidents':
         return done(zonedTiles(state, 'homes-medium') + zonedTiles(state, 'crafts') >= base + 4);
-      case 'watchMembers':
-        return done(state.watch.target >= goal.target);
+      case 'watchMembers': {
+        const raised = raisedSince(state, from, (b) => b.def === 'watch-house');
+        if (raised.n > 0) return { standing: 'done', ...count, by: raised.by };
+        return done(state.watch.target >= goal.target && line.ref?.kind === 'panel');
+      }
       default:
         return done(now > base);
     }

@@ -9,6 +9,7 @@ import { buildingRect, decorTileX, decorTileZ, rectGap2, tileGap2, within } from
 import { canPlaceDecor } from '../../rules/decor';
 import { isStandard } from '../../state/hamlet';
 import { worldIndex } from '../../state/worldIndex';
+import { decorBlocked } from '../economy/decorCost';
 import { buildingCredit } from '../gaps/credit';
 
 const S = MAP_SIZE;
@@ -109,23 +110,32 @@ function tagged(tag: string): DecorDef[] {
   return list;
 }
 
-/** The pieces with a tag that the town can put down now. */
+/** The pieces with a tag that the town can put down now, and can pay for. */
 export function piecesOpen(state: WorldState, tag: string): DecorDef[] {
   const open = !isStandard(state);
-  return tagged(tag).filter((d) => open || !d.locked || state.hearth.unlocked.includes(d.id));
+  return tagged(tag).filter(
+    (d) => (open || !d.locked || state.hearth.unlocked.includes(d.id)) && decorBlocked(state, d) === null,
+  );
 }
 
 /**
  * True when a piece with this tag that the town has would stand on some tile within `n` steps of the
  * rect. Nothing is asked for on the card that there is no room for.
  */
-export function roomFor(state: WorldState, tag: string, r: Rect, n: number): boolean {
+export function roomFor(
+  state: WorldState,
+  tag: string,
+  r: Rect,
+  n: number,
+  /** Only on a tile this accepts (by the water, say). */
+  only?: (x: number, z: number) => boolean,
+): boolean {
   const defs = piecesOpen(state, tag);
   if (defs.length === 0) return false;
   const reader = worldIndex(state).reader;
   for (let z = Math.max(0, r[1] - n); z <= Math.min(S - 1, r[3] + n); z++) {
     for (let x = Math.max(0, r[0] - n); x <= Math.min(S - 1, r[2] + n); x++) {
-      if (!within(tileGap2(x, z, r), n)) continue;
+      if (!within(tileGap2(x, z, r), n) || (only && !only(x, z))) continue;
       for (const def of defs)
         if (canPlaceDecor(reader, def, x * TILE_FP + TILE_FP / 2, z * TILE_FP + TILE_FP / 2, 0).ok)
           return true;

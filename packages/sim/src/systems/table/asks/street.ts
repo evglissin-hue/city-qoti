@@ -13,7 +13,6 @@ import { laidSince, pieceNear, piecesOpen, roomFor, tileRect, tilesRect } from '
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
-import { countWord } from '../words';
 
 const S = MAP_SIZE;
 /** How near a street a piece stands to be of it. */
@@ -119,7 +118,7 @@ export const streetAsks: AskSource = {
           words: 'street-dark',
           fills: [
             ['street', shownName(dark.street)],
-            ['n', countWord(dark.n)],
+            ['n', dark.n],
           ],
           ref: { kind: 'tile', tile: dark.tile, radius: dark.radius },
           about: 'light',
@@ -137,8 +136,8 @@ export const streetAsks: AskSource = {
           words: 'street-bare',
           fills: [
             ['street', shownName(bare.street)],
-            ['n', countWord(bare.n)],
-            ['pieces', countWord(TABLE.barePieces)],
+            ['n', bare.n],
+            ['pieces', TABLE.barePieces],
           ],
           ref: { kind: 'street', id: bare.street.id },
           about: 'charm',

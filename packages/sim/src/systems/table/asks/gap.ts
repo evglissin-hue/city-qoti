@@ -18,9 +18,18 @@ import { placeById } from '../../places/api';
 import { streetDistance } from '../../places/streets';
 import { shortGapWords } from '../../supplies/gapChecks';
 import { ask } from '../ask';
-import { buildingNear, type Doing, laidSince, raisedSince, roomFor, stepsFrom, tileRect } from '../credit';
+import {
+  buildingNear,
+  type Doing,
+  laidSince,
+  pieceNear,
+  raisedSince,
+  roomFor,
+  stepsFrom,
+  tileRect,
+} from '../credit';
 import { lineOf } from '../lines';
-import { canBuild, canSpend, PIECE_COINS, zonedNear, zoneOpen } from '../means';
+import { canSpend, fitsNear, PIECE_COINS, plotNear, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
 import { countWord, type Fills } from '../words';
 
@@ -92,7 +101,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
       const ref: AskRef = { kind: 'place', id: place.id };
       const fills: Fills = [
         ['place', named(state, gap)],
-        ['n', countWord(gap.n)],
+        ['n', gap.n],
       ];
       const bare = place.outlets
         .map((id) => findById(state.buildings, id))
@@ -107,8 +116,10 @@ function read(state: WorldState, gap: Gap): Reading | null {
           ref: { kind: 'panel', panel: 'balances', page: 'treats' },
         };
       }
-      const shops = zoneOpen(state, 'shops');
-      if (!shops && !canBuild(state, 'market-stall')) return null;
+      // Somewhere within three steps for one or the other, or there is nothing to be done here.
+      const at = tileRect(place.tile);
+      const shops = zoneOpen(state, 'shops') && plotNear(state, at, content.places.serveRadius);
+      if (!shops && !fitsNear(state, 'market-stall', at, content.places.serveRadius)) return null;
       if (outletsFor(state, place, gap.id).n > 0) return null;
       return {
         words: 'gap-nothing',
@@ -143,7 +154,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
         about: 'seats',
         fills: [
           ['street', shownName(street)],
-          ['n', countWord(gap.n)],
+          ['n', gap.n],
         ],
         ref: { kind: 'street', id: street.id },
       };
@@ -166,7 +177,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
         about: 'supplies',
         fills: [
           ['place', named(state, gap)],
-          ['n', countWord(gap.n)],
+          ['n', gap.n],
           ['good', gap.n === 1 && words.good.endsWith('s') ? words.good.slice(0, -1) : words.good],
           ['when', words.when],
         ],
@@ -224,7 +235,12 @@ function deed(state: WorldState, gap: Gap, key: string): AskLook | null {
       const store = darkDoorStore(state, gap.subject);
       if (!store) return { standing: 'gone' };
       const front = darkDoorFront(store);
-      return doorWatched(state, front) ? { standing: 'done', by: doorLanternSeats(state, front) } : null;
+      if (doorWatched(state, front)) return { standing: 'done', by: doorLanternSeats(state, front) };
+      // Hung by day, it lights at dusk: the hanging is the deed.
+      const near = tileRect(front);
+      return done(
+        laidSince(state, line.from, (d, def) => def.tags.includes('lantern') && pieceNear(d, near, 1)),
+      );
     }
     default:
       return null;

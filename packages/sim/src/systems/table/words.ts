@@ -24,10 +24,23 @@ const WORDS =
   'no one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(
     ' ',
   );
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 
 /** A count as the card writes it: in words up to twenty ("fourteen"), in figures past it. */
 export function countWord(n: number): string {
   return WORDS[n] ?? String(n);
+}
+
+/** A count at the head of a sentence, where a figure looks like a mistake: in words up to ninety-nine. */
+function headWord(n: number): string {
+  if (n <= 20 || n > 99) return countWord(n);
+  const tens = TENS[Math.floor(n / 10) - 2]!;
+  return n % 10 === 0 ? tens : `${tens}-${WORDS[n % 10]!}`;
+}
+
+/** Money as the card says it: "one coin", "twelve coins", "128 coins". */
+export function coinsWord(n: number): string {
+  return `${countWord(n)} ${n === 1 ? 'coin' : 'coins'}`;
 }
 
 /** Days in hand, from hundredths of a day: "hardly a day", "a day", "a day and a half", "two days". */
@@ -51,7 +64,7 @@ function capital(s: string): string {
 
 /**
  * A sentence with its names in. A name that opens a sentence starts with a capital whatever it is, and
- * so does one asked for with a capital.
+ * so does one asked for with a capital; a number is written in words where a letter would be.
  */
 export function fillAsk(text: string, fills: Fills): string {
   let out = '';
@@ -65,8 +78,10 @@ export function fillAsk(text: string, fills: Fills): string {
     const name = text.slice(open + 1, close);
     const lower = name.length > 0 ? name[0]!.toLowerCase() + name.slice(1) : name;
     const row = fills.find(([k]) => k === name) ?? fills.find(([k]) => k === lower);
-    const value = row === undefined ? '' : String(row[1]);
-    out += name !== lower || out === '' || /[.?:] $/.test(out) ? capital(value) : value;
+    const head = name !== lower || out === '' || /[.?] $/.test(out);
+    const raw = row === undefined ? '' : row[1];
+    const value = typeof raw === 'string' ? raw : head ? headWord(raw) : countWord(raw);
+    out += head ? capital(value) : value;
     at = close + 1;
   }
   return out + text.slice(at);

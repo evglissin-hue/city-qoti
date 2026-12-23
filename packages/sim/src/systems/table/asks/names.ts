@@ -7,7 +7,6 @@ import { dayIndex } from '../../economy/time';
 import { placeById } from '../../places/api';
 import { ask } from '../ask';
 import { type AskSource, subjectOf } from '../source';
-import { countWord } from '../words';
 
 export const nameAsks: AskSource = {
   id: 'name',
@@ -33,7 +32,7 @@ export const nameAsks: AskSource = {
         words: 'name-place',
         fills: [
           ['place', best.name],
-          ['n', countWord(best.n)],
+          ['n', best.n],
         ],
         ref: { kind: 'place', id: best.id },
       }),

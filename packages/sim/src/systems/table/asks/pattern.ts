@@ -6,6 +6,7 @@ import { MAP_SIZE } from '../../../constants';
 import { patternProgress } from '../../hearth/patterns/progress';
 import { ask } from '../ask';
 import { charterCounts } from '../lines';
+import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
 import { countWord } from '../words';
 
@@ -19,18 +20,31 @@ export function plainWant(want: string): string {
   return cut.length > 0 ? cut[0]!.toUpperCase() + cut.slice(1) : cut;
 }
 
+/** Wants a Hearth cannot see to of an evening: other people's walls, trees that have still to grow. */
+const NOT_TONIGHT =
+  /building|\bhomes?\b|front door|noise|nothing built|grown tree|festival piece|arcade|quiet/;
+
+/** Everything a page still wants in one sentence, or null when it is more than an evening's laying. */
+function wantOf(wants: readonly string[]): string | null {
+  if (wants.length > 2 || wants.some((w) => NOT_TONIGHT.test(w))) return null;
+  const said = wants.map(plainWant);
+  const all =
+    said.length === 1 ? said[0]! : `${said[0]!}, and ${said[1]![0]!.toLowerCase()}${said[1]!.slice(1)}`;
+  return all.length + 1 <= TABLE.most ? all : null;
+}
+
 export const patternAsks: AskSource = {
   id: 'pattern',
   asks(state) {
     const hints = state.hearth.hints;
     if (hints.length === 0) return [];
-    let best: { pattern: string; x: number; z: number; wants: string[]; progress: number } | null = null;
+    let best: { pattern: string; x: number; z: number; want: string; progress: number } | null = null;
     for (const p of patternProgress(state)) {
       if (!hints.includes(p.pattern) || p.progress < TABLE.patternNear) continue;
-      if (plainWant(p.wants[0]!).length + 1 > TABLE.most) continue;
-      if (!best || p.progress > best.progress) best = p;
+      const want = wantOf(p.wants);
+      if (want !== null && (!best || p.progress > best.progress)) best = { ...p, want };
     }
-    if (!best) return [];
+    if (!best || !canSpend(state, PIECE_COINS)) return [];
     const W = TABLE.weight;
     const near = TABLE.patternNear;
     const hint = content.patternById.get(best.pattern)?.hint ?? '';
@@ -47,7 +61,7 @@ export const patternAsks: AskSource = {
         lever: 'pattern',
         fills: [
           ['hint', hint],
-          ['want', plainWant(best.wants[0]!)],
+          ['want', best.want],
         ],
         ref: { kind: 'tile', tile: best.z * MAP_SIZE + best.x, radius: 4 },
         about: 'pattern',

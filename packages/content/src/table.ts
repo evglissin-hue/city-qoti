@@ -66,6 +66,34 @@ export const TABLE = {
   outingPeople: 8,
   /** Coins in the red before the card brings it up, short of the credit line. */
   redCoins: 60,
+  /** A season this many coins short of a surplus is worth a push, and at most so many for each day left. */
+  surplusCoins: [15, 60],
+  /** Households with no well in reach, together, before the card asks for one. */
+  dryHouseholds: 3,
+  /** People with nothing to do, over and above the jobs going begging. */
+  idleHands: 4,
+  /** Units over twice the reserve before the card asks why nobody is selling them. */
+  surplusUnits: 40,
+  /** Coins in hand at which a loan could be paid down, or wages put back. */
+  spareCoins: 220,
+  /** Days of a season in which its deals are still worth a handshake. */
+  dealDays: 3,
+  /** Room left in the stores, in percent, at which another is wanted. */
+  storeLeft: 8,
+  /** Heads (grown-ups for the tavern, children for the school) at which a town misses each of these. */
+  civic: {
+    tavern: 22,
+    school: 7,
+    post: 34,
+    watch: 40,
+    herbalist: 45,
+    bath: 50,
+    square: 60,
+    library: 120,
+    inn: 125,
+    postOffice: 130,
+    theater: 150,
+  },
 
   // --- What each weighs ---
   weight: {
@@ -141,6 +169,25 @@ export const TABLE = {
     commissionBuild: 42,
     /** An idea in the notebook that wants something to try it with. */
     notebook: 35,
+    /** A tavern, a school: what a town of this size has begun to miss; more the more it has to spend. */
+    civic: 40,
+    civicRich: 14,
+    /** Households that carry their water too far, and up to this much more for how many. */
+    water: 40,
+    waterMost: 12,
+    /** People with nothing to do, and up to this much more for how many. */
+    work: 40,
+    workMost: 12,
+    /** Goods over, and nobody selling them. */
+    surplus: 37,
+    /** Coins to spare: a loan to pay down, wages to put back. */
+    purseLoan: 38,
+    purseWages: 36,
+    /** The season's deals, and nobody has shaken on one. */
+    deal: 45,
+    /** Works the town is ready for; and how much more a full storehouse matters. */
+    works: 39,
+    worksStore: 14,
   },
 } as const;
 
@@ -211,8 +258,8 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   }],
   ['charter-surplus', {
     text: [
-      'The season stands {coins} coins short of a surplus, and the County reads the last page first.',
-      '{Coins} coins would put the season in the black, with {days} left of it.',
+      'The season stands {coins} short of a surplus, and the County reads the last page first.',
+      'It would take {coins} to end the season in the black, and there is {days} left of it.',
     ],
     closes: ['Hold the next building till the season turns, or trim the wages: the Purse book.'],
   }],
@@ -224,6 +271,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [],
     closes: ['Homes zoned along a street, with a well not too far off.', 'A few more plots for Homes, where folk would like to wake up.'],
   }],
+  ['charter-want-watch-house', { text: [], closes: ['A Watch House first, and volunteers will sign on.'] }],
   ['charter-wares', {
     text: [
       'The Charter wants {target} kinds of wares on the shelves, and the shops can muster {value}.',
@@ -238,11 +286,73 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['Ask for {target} in the Watch book, and see who puts a hand up.'],
   }],
+  // What a town of this size has begun to miss. {n} (heads), {town}.
+  ['civic-bath-house', {
+    text: [
+      'Nobody in {town} has been properly warm since the leaves fell.',
+      'There are {n} people in {town} sharing the idea of a hot bath, and no bath.',
+    ],
+    closes: ['A Bath House, within a walk of the homes.'],
+  }],
+  ['civic-herbalist', {
+    text: [
+      'There are {n} people in {town}, and nobody to ask about a cough.',
+      'The best advice in {town} for a bad back is a neighbor saying mm.',
+    ],
+    closes: ['A herbalist, near the middle of the homes.'],
+  }],
+  ['civic-inn', {
+    text: ['Visitors to {town} say they had a lovely day, and ask where the inn is.'],
+    closes: ['An inn, where the road comes in or the river goes by.'],
+  }],
+  ['civic-library', {
+    text: ['There are {n} people in {town}, and between them they have read the almanac to pieces.'],
+    closes: ['A library, somewhere quiet that folk pass in the evening.'],
+  }],
+  ['civic-market-square', {
+    text: ['The stalls of {town} have run out of elbow room, with {n} people to feed.'],
+    closes: ['A Market Square, on a lane or a street.'],
+  }],
+  ['civic-post-office', {
+    text: ['Letters for {n} people are sorted in {town} on the Town Hall stairs.'],
+    closes: ['A post office, on a street with the carrier in mind.'],
+  }],
+  ['civic-school', {
+    text: [
+      '{Town} has {n} children and no school, and you can hear it.',
+      'There are {n} children in {town} learning whatever they like all day long.',
+    ],
+    closes: ['A school, within twelve steps of most of them.'],
+  }],
+  ['civic-tavern', {
+    text: [
+      'There are {n} grown-ups in {town}, and no tavern for them to disagree in.',
+      'When it rains of an evening in {town}, there is nowhere to go and be dry together.',
+    ],
+    closes: ['A tavern, on a street within a short walk of the homes.'],
+  }],
+  ['civic-theater', {
+    text: ['There are {n} people in {town}, and at least four of them can do voices.'],
+    closes: ['A theater, on a street wide enough for the arguments afterward.'],
+  }],
+  ['civic-trading-post', {
+    text: [
+      'The carrier does all the business of {town} off the back of one cart.',
+      'There are {n} people in {town}, and one cart a day to supply them.',
+    ],
+    closes: ['A Trading Post, where the road comes in.'],
+  }],
+  ['civic-watch-house', {
+    text: ['If anybody came over the hill tonight, {town} would have to ask them to wait.'],
+    closes: ['A Watch House, and volunteers will sign on.'],
+  }],
   // Asks from away. {from} ("Stonecross"), {ask} ("cloth for the Stonecross quarrymen"), {n}, {building}.
   ['commission', {
     text: [
       'There is an ask from {from} on the desk: {ask}.',
       '{from} would like {ask}, and is waiting to hear.',
+      'A letter from {from} asks after {ask}, and the carrier is waiting to take an answer.',
+      '{from} has asked for {ask}, with a please and a number.',
     ],
     closes: ['Take it on or turn it down, with the neighbors in the Balances book.'],
   }],
@@ -265,6 +375,22 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       '{neighbor} asks for {n} {good} by {day}, politely, and will not ask for long.',
     ],
     closes: ['Take it on or turn it down, on the trade page of the Balances.'],
+  }],
+  // The season's deals. {neighbor}, {family} ("food"), {percent}.
+  ['deal', { text: [], closes: ['Shake on one of the deals of the season, in the Balances book.'] }],
+  ['deal-buy', {
+    text: [
+      '{neighbor} will let us have {family} at {percent} percent all season, for a handshake.',
+      'There is a deal from {neighbor} on the table: {family} at {percent} percent, till the season turns.',
+    ],
+    closes: [],
+  }],
+  ['deal-sell', {
+    text: [
+      '{neighbor} will pay {percent} percent for our {family} all season, for a handshake.',
+      '{neighbor} wants our {family} at {percent} percent, and only this season.',
+    ],
+    closes: [],
   }],
   // Homes that wait on evenings. {share} ("about a third"), {town}.
   ['evenings', {
@@ -602,16 +728,30 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   // The purse. {coins}.
   ['purse', {
     text: [
-      'The treasury is {coins} coins below nothing, and nothing new can be built till it is not.',
-      'The books are {coins} coins in the red, and the builders have put their hats on to go.',
+      'The treasury is {coins} below nothing, and nothing new can be built till it is not.',
+      'The books are {coins} in the red, and the builders have put their hats on to go.',
     ],
     closes: ['A lower wage, a firmer tax or a small loan, all in the Purse book.'],
   }],
   ['purse-hamlet', { text: [], closes: ['A lower wage or a firmer tax, in the Purse book.'] }],
+  ['purse-loan', {
+    text: [
+      'There is {coins} in the treasury, and the bank would like some of the {owed} it is owed.',
+      'The town owes the bank {owed}, and for once has something to pay it with.',
+    ],
+    closes: ['Pay some of the loan back, in the Purse book.'],
+  }],
+  ['purse-wages', {
+    text: [
+      'Wages in {town} are still at {percent} percent, and the treasury has stopped needing the rest.',
+      'Folk are working for {percent} percent of a fair wage, and have started to do the sum.',
+    ],
+    closes: ['A fairer wage, in the Purse book.'],
+  }],
   ['purse-red', {
     text: [
-      'The treasury owes the County {coins} coins, and the County charges for waiting.',
-      'There are {coins} coins of red ink in the books, and red ink gathers interest.',
+      'The treasury owes the County {coins}, and the County charges for waiting.',
+      'There are {coins} of red ink in the books, and red ink gathers interest.',
     ],
     closes: [],
   }],
@@ -649,6 +789,8 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['{More} more benches, or seats of any kind, anywhere in it.'],
   }],
+  ['seats-by', { text: [], closes: ['{More} more benches, or seats of any kind, close round it.'] }],
+  ['seats-by-one', { text: [], closes: ['A bench, or a seat of any kind, within two steps of it.'] }],
   ['seats-door', { text: [], closes: ['A seat or two just outside its door.'] }],
   ['seats-one', { text: [], closes: ['One more bench, or a seat of any kind, anywhere in it.'] }],
   // Somebody's story. {name}, {hint}.
@@ -661,6 +803,10 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['{hint}'],
   }],
+  // What a letter comes to when it asks for a trade: the two things that bring one.
+  ['story-want-charm', { text: [], closes: ["Flowers, a tree, a light and a seat close round {name}'s home, till it is worth coming home to."] }],
+  ['story-want-land', { text: [], closes: ['Workshops zoned within reach of {thing}, and a {trade} will take it from there.'] }],
+  ['story-want-reach', { text: [], closes: ['{A} {building} first, since a {trade} will not open without one in reach.'] }],
   // Streets. {street}, {n}, {pieces}.
   ['street-bare', {
     text: [
@@ -677,6 +823,23 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'You can hear {street} after dark, with {n} people a night saying sorry to each other.',
     ],
     closes: ['A lantern anywhere on the dark of it.', 'One lantern, about the middle.'],
+  }],
+  // More than the town will use. {n} {good}, {family} ("Materials"), {town}.
+  ['surplus', {
+    text: [
+      'There are {n} {good} in store that {town} will never use, and nobody is selling them.',
+      'The storehouse is keeping {n} {good} for no reason it can remember.',
+    ],
+    closes: ['Let the carrier sell what is over: the {Family} page of the Balances has the switch.'],
+  }],
+  // Water. {n} (households), {family}, {steps}, {town}.
+  ['water', {
+    text: [
+      'There are {n} households in {town} who carry their water farther than anybody likes.',
+      'The {family} family has the longest walk to a well in {town}, and has mentioned it.',
+      'It is a long way to the well from the {family} door, and longer back with a bucket.',
+    ],
+    closes: ['A well within {steps} steps of the {family} door.'],
   }],
   // Wishes: the wish speaks for itself where its words fit the card, and these say what would do it.
   // {name}, {home} ("Hazel's door"), {steps}, {piece}, {n}, {thing} ("the well"), {work}, {tiles}.
@@ -697,9 +860,43 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['wish-neighbor', { text: [], closes: ['A home or two zoned within {steps} steps of {home}.'] }],
   ['wish-path', { text: [], closes: ['A path all the way from {work} to {home}, {tiles} of it still grass.'] }],
   ['wish-pond', { text: [], closes: ['A pond of {tiles} tiles or more, within {steps} steps of {home}.'] }],
-  ['wish-quiet', { text: [], closes: ['A hedge or a few trees between {home} and the noise.'] }],
   ['wish-water', { text: [], closes: ["{A} {piece} at the water's edge, within {steps} steps of {home}."] }],
   ['wish-well', { text: [], closes: ['A well within {steps} steps of {home}.'] }],
+  // People with nothing to do. {n}, {town}.
+  ['work', {
+    text: [
+      'There are {n} people in {town} with nothing to do all day but give advice.',
+      '{N} pairs of hands in {town} are in {n} pairs of pockets.',
+    ],
+    closes: ['Workshops zoned along a street, or anything else that hires.'],
+  }],
+  // Works the town is ready for. {n} (sacks of room), {town}.
+  ['works-brickworks', {
+    text: ['The notebook knows how to fire brick, and nobody in {town} has lit the first fire.'],
+    closes: ['A Brickworks, where there is clay in the ground.'],
+  }],
+  ['works-cart-shed', {
+    text: ['The cart in the notebook is worked out to the last spoke, and has nowhere to live.'],
+    closes: ['A Cart Shed, on a lane or a street.'],
+  }],
+  ['works-sawmill', {
+    text: ['The notebook has worked out how to let the river do the sawing, and nobody has let it.'],
+    closes: ['A sawmill, on the bank.'],
+  }],
+  ['works-storehouse', {
+    text: [
+      'There is room for {n} more sacks in the stores of {town}, and after that it is the stairs.',
+      'The stores are full to the rafters, and the porters have started stacking on the porters.',
+    ],
+    closes: ['Another storehouse, handy for the makers.'],
+  }],
+  ['works-windmill', {
+    text: [
+      'There is grain in {town}, and nobody to make it into anything but porridge.',
+      'The fields of {town} are full of bread that has not been introduced to a mill.',
+    ],
+    closes: ['A windmill on open ground, and a baker will follow it.'],
+  }],
 ]);
 
 /** What a piece is called on the card, by the tag a wish asks for it by: one, and several. */

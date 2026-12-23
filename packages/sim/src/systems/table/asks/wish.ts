@@ -2,11 +2,20 @@
 // wish's own lane, and in its own words where they fit the card: what this adds is the plainest way to do
 // it. A wish whose answer is weeks of growing is left to the Wishes book.
 import { content, pieceWords, TABLE, type Condition, type Target, type WishTemplate } from '@qoti/content';
-import { TICKS_PER_DAY } from '../../../constants';
+import { MAP_SIZE, TICKS_PER_DAY } from '../../../constants';
 import type { Ask, Building, Rect, Wish, WorldState } from '../../../contracts';
 import { countNear, evaluate, placeRect, type Binding } from '../../../conditions';
-import { buildingRect, rectGap2, within } from '../../../conditions/geo';
+import {
+  buildingRect,
+  decorInRect,
+  decorTileX,
+  decorTileZ,
+  expandRect,
+  rectGap2,
+  within,
+} from '../../../conditions/geo';
 import { findRoute } from '../../../conditions/route';
+import { Water } from '../../../map/layers';
 import { findById } from '../../../state/entities';
 import { hasTag } from '../../../state/zones';
 import { wishView } from '../../../view/hamlet';
@@ -14,11 +23,13 @@ import { achievable } from '../../hearth/wishes/achievable';
 import { liveBinding } from '../../hearth/wishes';
 import { doorTileOf } from '../../movement/api';
 import { ask } from '../ask';
-import { buildingNear, piecesOpen, raisedSince, roomFor } from '../credit';
+import { buildingNear, raisedSince, roomFor, tilesRect } from '../credit';
 import { charterCounts, lineOf } from '../lines';
 import { canBuild, canSpend, PIECE_COINS, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
 import { article, countWord, type Fills } from '../words';
+
+const S = MAP_SIZE;
 
 /** What would grant a wish, as the card says it. */
 interface Way {
@@ -69,6 +80,33 @@ function standing(state: WorldState, t: Target, near: Rect, n: number): Building
   return best;
 }
 
+/** A tile with open water (or only a pond) within `n` steps of it. */
+function byWater(state: WorldState, n: number, only = 0): (x: number, z: number) => boolean {
+  return (x, z) => {
+    for (let dz = -n; dz <= n; dz++)
+      for (let dx = -n; dx <= n; dx++) {
+        const tx = x + dx;
+        const tz = z + dz;
+        if (tx < 0 || tz < 0 || tx >= S || tz >= S || !within(dx * dx + dz * dz, n)) continue;
+        const w = state.map.water[tz * S + tx]!;
+        if (w && (only === 0 || w === only)) return true;
+      }
+    return false;
+  };
+}
+
+/** Steps of a walk with a lantern's light on them, whether or not it is lit at this hour. */
+function litSteps(state: WorldState, walk: readonly number[]): number {
+  const lit = new Set<number>();
+  const box = tilesRect(walk);
+  for (const d of decorInRect(state, expandRect(box, 1))) {
+    if (!content.decorById.get(d.def)?.tags.includes('lantern')) continue;
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) lit.add((decorTileZ(d) + dz) * S + decorTileX(d) + dx);
+  }
+  return walk.filter((i) => lit.has(i)).length;
+}
+
 function nearWay(
   state: WorldState,
   cond: Extract<Condition, { near: unknown }>,
@@ -82,7 +120,7 @@ function nearWay(
   if (where === null) return null;
   const steps: Fills = [
     ['home', where],
-    ['steps', countWord(n.within)],
+    ['steps', n.within],
   ];
   if ('home' in n) {
     if (!zoneOpen(state, 'homes-low')) return null;
@@ -93,7 +131,8 @@ function nearWay(
     const side = n.also.target;
     if ('water' in side) {
       const piece = word(n, 1);
-      if (!piece || !('tag' in n) || !roomFor(state, n.tag, place, n.within)) return null;
+      if (!piece || !('tag' in n) || !roomFor(state, n.tag, place, n.within, byWater(state, n.also.within)))
+        return null;
       return { lever: 'wish-water', fills: [...steps, ['a', article(piece)], ['piece', piece]] };
     }
     const host = standing(state, n, place, n.within);
@@ -106,7 +145,7 @@ function nearWay(
       fills: [
         ['a', article(piece)],
         ['piece', piece],
-        ['steps', countWord(n.also.within)],
+        ['steps', n.also.within],
         ['thing', `the ${name}`],
       ],
     };
@@ -121,7 +160,7 @@ function nearWay(
       ...steps,
       ['a', article(piece)],
       ['piece', piece],
-      ['n', countWord(left)],
+      ['n', left],
       ['pieces', word(n, left) ?? piece],
     ];
     if (need === 1) return { lever: 'wish-near', fills };
@@ -152,20 +191,23 @@ function codeWay(
       return {
         lever: 'wish-pond',
         fills: [
-          ['tiles', countWord(get('size', 1))],
-          ['steps', countWord(get('within', 6))],
+          ['tiles', get('size', 1)],
+          ['steps', get('within', 6)],
           ['home', home],
         ],
       };
-    case 'benchByPond':
-      return { lever: 'wish-bench-pond', fills: [['steps', countWord(get('by', 2))]] };
+    case 'benchByPond': {
+      const by = get('by', 2);
+      if (!roomFor(state, 'bench', place, get('within', 10), byWater(state, by, Water.pond))) return null;
+      return { lever: 'wish-bench-pond', fills: [['steps', by]] };
+    }
     case 'waterServed': {
       if (!canBuild(state, 'well')) return null;
       const radius = content.buildingById.get('well')?.coverage?.find((c) => c.kind === 'water')?.radius ?? 8;
       return {
         lever: 'wish-well',
         fills: [
-          ['steps', countWord(radius)],
+          ['steps', radius],
           ['home', home],
         ],
         raises: { fits: (b) => hasTag(b, 'well'), near: place, within: radius },
@@ -180,15 +222,28 @@ function codeWay(
       const work = findById(state.buildings, bind.work);
       if (!walk || !work) return null;
       const job = `the ${(content.buildingById.get(work.def)?.name ?? 'work').toLowerCase()}`;
-      const grass = walk.filter((i) => !state.map.road[i]).length;
+      if (cond.code === 'pathRoute') {
+        const grass = walk.filter((i) => !state.map.road[i]).length;
+        return {
+          lever: 'wish-path',
+          fills: [
+            ['work', job],
+            ['home', home],
+            ['tiles', `${countWord(grass)} ${grass === 1 ? 'step' : 'steps'}`],
+          ],
+          value: walk.length - grass,
+          target: walk.length,
+        };
+      }
+      const share = get('share', 50);
       return {
-        lever: cond.code === 'pathRoute' ? 'wish-path' : 'wish-lanterns',
+        lever: 'wish-lanterns',
         fills: [
           ['work', job],
           ['home', home],
-          ['tiles', `${countWord(grass)} ${grass === 1 ? 'step' : 'steps'}`],
-          ['is', grass === 1 ? 'is' : 'are'],
         ],
+        value: litSteps(state, walk),
+        target: Math.ceil((walk.length * share) / 100),
       };
     }
     default:
@@ -196,7 +251,10 @@ function codeWay(
   }
 }
 
-/** The plainest way to grant a wish, or null when it is not a day's work or cannot be done now. */
+/**
+ * The plainest way to grant a wish, or null when it is not a day's work or cannot be done now. A wish for
+ * quiet is one of those: what a hedge takes off a workshop's noise nobody can promise.
+ */
 function wayOf(state: WorldState, cond: Condition, bind: Binding, home: string): Way | null {
   if (!achievable(state, cond)) return null;
   if ('any' in cond) {
@@ -208,20 +266,26 @@ function wayOf(state: WorldState, cond: Condition, bind: Binding, home: string):
   }
   if ('near' in cond) return nearWay(state, cond, bind, home);
   if ('code' in cond) return codeWay(state, cond, bind, home);
-  if ('charm' in cond && cond.charm.layer === 'noise' && piecesOpen(state, 'hedge').length > 0) {
-    const place = placeRect(state, cond.charm.of, bind);
-    if (!place || !roomFor(state, 'hedge', place, 2)) return null;
-    return { lever: 'wish-quiet', fills: [['home', home]] };
-  }
   return null;
 }
 
-/** The wish in its own words when they fit the card, or the first sentence of them when that says it. */
-function ownWords(state: WorldState, w: Wish, given: string): string | null {
-  const said = wishView(state, w).text;
-  if (said.length <= TABLE.most) return said;
-  const first = said.slice(0, said.search(/[.?]\s/) + 1);
-  return first.length > 0 && first.length <= TABLE.most && first.includes(given) ? first : null;
+/**
+ * The wish in its own words: as it was voiced when that fits the card, else in another of the ways it
+ * might have been, else the first sentence of it when that much says it.
+ */
+function ownWords(state: WorldState, w: Wish, t: WishTemplate, given: string): string | null {
+  const whole: string[] = [];
+  let first: string | null = null;
+  for (let k = 0; k < t.text.length; k++) {
+    const said = wishView(state, { ...w, variant: w.variant + k }).text;
+    if (said.length <= TABLE.most) {
+      whole.push(said);
+      break;
+    }
+    const one = said.slice(0, said.search(/[.?]\s/) + 1);
+    if (first === null && one.length > 0 && one.length <= TABLE.most && one.includes(given)) first = one;
+  }
+  return whole[0] ?? first;
 }
 
 function read(state: WorldState, id: number): { w: Wish; t: WishTemplate; bind: Binding } | null {
@@ -262,7 +326,7 @@ export const wishAsks: AskSource = {
         ...(way.target !== undefined && { target: way.target }),
         ...(way.base !== undefined && { base: way.base }),
       });
-      const own = ownWords(state, w, r.given);
+      const own = ownWords(state, w, one.t, r.given);
       out.push(own ? { ...asked, text: own } : asked);
     }
     return out;

@@ -1,9 +1,11 @@
 // The sources of the card's asks: one line each, in alphabetical order (docs/spec/23-two-at-the-table.md, 1).
 import type { AskSource } from '../source';
 import { charterAsks } from './charter';
+import { civicAsks } from './civic';
 import { commissionAsks } from './commission';
 import { contractAsks } from './contract';
 import { dangerAsks } from './danger';
+import { dealAsks } from './deal';
 import { duetAsks } from './duets';
 import { eveningAsks } from './evenings';
 import { festivalAsks } from './festival';
@@ -23,16 +25,22 @@ import { riddleAsks } from './riddle';
 import { seatAsks } from './seats';
 import { storyAsks } from './story';
 import { streetAsks } from './street';
+import { surplusAsks } from './surplus';
 import { walkAsks } from './walk';
+import { waterAsks } from './water';
 import { wildsAsks } from './wilds';
 import { wishAsks } from './wish';
+import { workAsks } from './work';
+import { worksAsks } from './works';
 
 // prettier-ignore
 export const askSources: readonly AskSource[] = [
   charterAsks,
+  civicAsks,
   commissionAsks,
   contractAsks,
   dangerAsks,
+  dealAsks,
   duetAsks,
   eveningAsks,
   festivalAsks,
@@ -52,9 +60,13 @@ export const askSources: readonly AskSource[] = [
   seatAsks,
   storyAsks,
   streetAsks,
+  surplusAsks,
   walkAsks,
+  waterAsks,
   wildsAsks,
   wishAsks,
+  workAsks,
+  worksAsks,
 ];
 
 const byId = new Map<string, AskSource>(askSources.map((s) => [s.id, s]));

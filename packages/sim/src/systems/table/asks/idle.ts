@@ -2,16 +2,19 @@
 // Ledger's. It reads the same status bits the building's card does; short of hands is not here, since what
 // mends that is a home, and the land has its own source.
 import { content, TABLE } from '@qoti/content';
-import { BuildingStatus, GOOD_FAMILIES } from '../../../constants';
+import { BuildingStatus, GOOD_FAMILIES, MAP_SIZE } from '../../../constants';
 import type { Ask, AskRef, Building, WorldState } from '../../../contracts';
 import { buildingRect } from '../../../conditions/geo';
+import { canPaintRoad } from '../../../rules/road';
 import { findById } from '../../../state/entities';
+import { worldIndex } from '../../../state/worldIndex';
 import { hasTag, isFood, methodOf } from '../../../state/zones';
 import { outletName } from '../../../view/gaps';
 import { carrierCovers, makerFamily, rawInputs } from '../../carrier/api';
 import { storeInRange, storehouseReach, type Reach } from '../../logistics/range';
 import { doorTile } from '../../movement/api';
 import { fullOutput } from '../../production/status';
+import { frontOf } from '../../threats/api';
 import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
@@ -30,6 +33,12 @@ interface Trouble {
   base?: number;
 }
 
+/** A path would go on the tile before a door: nobody is asked to lay one over a rock or a bench. */
+function pathFits(state: WorldState, front: number): boolean {
+  const x = front % MAP_SIZE;
+  return canPaintRoad(worldIndex(state).reader, 'path', [[x, (front - x) / MAP_SIZE]]).ok;
+}
+
 /** What a building waits for that the two of you could see to, or null. */
 function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Trouble | null {
   const rt = b.rt;
@@ -37,7 +46,7 @@ function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Troubl
   if (!rt || !def || b.stage !== 'built' || rt.paused || def.housing) return null;
   const shop: Fills = [['shop', outletName(state, b)]];
   const here: AskRef = { kind: 'building', id: b.id };
-  if (rt.status & BuildingStatus.noRoad && canSpend(state, 4)) {
+  if (rt.status & BuildingStatus.noRoad && canSpend(state, 4) && pathFits(state, frontOf(b))) {
     return { kind: 'road', words: 'idle-road', fills: shop, ref: here, about: 'roads' };
   }
   if (rt.status & BuildingStatus.noFields) {
@@ -121,7 +130,7 @@ export const idleAsks: AskSource = {
     const from = line?.from ?? state.nextId;
     switch (kind) {
       case 'road':
-        return { standing: rt.status & BuildingStatus.noRoad ? 'open' : 'done' };
+        return { standing: state.map.road[frontOf(b)] ? 'done' : 'open' };
       case 'fields': {
         if (!(rt.status & BuildingStatus.noFields)) return { standing: 'done' };
         const zoned = zonedNear(state, 'farms', buildingRect(b, def), 6);

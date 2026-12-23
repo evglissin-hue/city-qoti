@@ -11,7 +11,6 @@ import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
 import type { AskSource } from '../source';
-import { countWord } from '../words';
 
 /** The first and smallest of them, which the card may suggest by name. */
 const SIGN = 'village-sign';
@@ -80,9 +79,9 @@ export const projectAsks: AskSource = {
           words: 'project-goods',
           fills: [
             ['project', pieceName(p.def)],
-            ['n', countWord(short.n)],
+            ['n', short.n],
             ['good', content.goods[short.good]!.label],
-            ['have', short.have === 0 ? 'none' : countWord(short.have)],
+            ['have', short.have === 0 ? 'none' : short.have],
           ],
           ref: { kind: 'panel', panel: 'balances', page: family },
           about: 'materials',

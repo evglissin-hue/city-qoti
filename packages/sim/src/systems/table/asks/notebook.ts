@@ -8,7 +8,7 @@ import { lodgeNearRiver } from '../../innovations/measures';
 import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
-import { canBuild } from '../means';
+import { canRaise } from '../means';
 import { type AskSource, subjectOf } from '../source';
 
 /** Steps from the river within which a lodge turns a wheel. */
@@ -27,6 +27,8 @@ const IDEAS: readonly {
   id: string;
   words: string;
   building: string;
+  /** Steps from open water it has to stand within. */
+  water?: number;
   wanted: (state: WorldState) => boolean;
 }[] = [
   {
@@ -39,6 +41,7 @@ const IDEAS: readonly {
     id: 'water-wheel',
     words: 'notebook-wheel',
     building: 'foresters-lodge',
+    water: RIVER,
     wanted: (s) => standing(s, 'foresters-lodge') < LODGES && !lodgeNearRiver(s, RIVER),
   },
   {
@@ -55,7 +58,7 @@ export const notebookAsks: AskSource = {
     for (const idea of IDEAS) {
       const def = content.innovationById.get(idea.id);
       if (!def || hasInnovation(state, idea.id) || !rankAtLeast(state, def.rank)) continue;
-      if (!idea.wanted(state) || !canBuild(state, idea.building)) continue;
+      if (!idea.wanted(state) || !canRaise(state, idea.building, idea.water)) continue;
       return [
         ask(state, {
           source: 'notebook',

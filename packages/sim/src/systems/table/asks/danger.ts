@@ -105,7 +105,7 @@ function floodAsk(state: WorldState, day: number): Ask | null {
     fills: [
       ['day', when(day, today)],
       ['shop', wet[0]!.name],
-      ['n', countWord(wet.length)],
+      ['n', wet.length],
       ['s', wet.length === 1 ? '' : 's'],
       ['stand', wet.length === 1 ? 'stands' : 'stand'],
     ],

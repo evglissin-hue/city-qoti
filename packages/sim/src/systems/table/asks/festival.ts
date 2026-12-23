@@ -50,9 +50,9 @@ export const festivalAsks: AskSource = {
                 : 'festival-days',
         fills: [
           ['festival', name],
-          ['days', countWord(left)],
+          ['days', left],
           ['when', left === 1 ? 'tomorrow' : `in ${countWord(left)} days`],
-          ['stars', countWord(stars)],
+          ['stars', stars],
         ],
         ref: { kind: 'panel', panel: 'festival' },
       }),

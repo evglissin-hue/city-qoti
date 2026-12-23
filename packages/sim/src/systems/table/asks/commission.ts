@@ -24,7 +24,8 @@ export const commissionAsks: AskSource = {
       const def = content.commissionById.get(c.def);
       if (!def || (c.status !== 'offered' && c.status !== 'accepted')) continue;
       const fills = [
-        ['from', askerName(def)],
+        // "Wren Ashdown, minstrel" signs in full and is spoken of by name.
+        ['from', askerName(def).replace(/,.*$/, '')],
         ['ask', lower(def.name)],
       ] as const;
       if (c.status === 'offered') {
