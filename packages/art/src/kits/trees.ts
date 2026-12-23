@@ -76,8 +76,16 @@ export const GROWS = {
   twig: 3,
   /** Stem and boughs, always there. */
   wood: 4,
-  /** Somebody else's leaf that stays all winter: ivy, mistletoe. */
+  /** Somebody else's leaf that stays all winter: ivy, mistletoe, moss. */
   guest: 5,
+  /** A flower of the woods in spring, before the leaves close over it: bluebells. */
+  spring: 6,
+  /** A flower of early summer: foxgloves, the bramble's. */
+  summer: 7,
+  /** What fell: last year's leaves, thin on the ground, and this year's over them from late autumn. */
+  fallen: 8,
+  /** Fungi: up through autumn. */
+  fungus: 9,
 } as const;
 
 /** What a card is, the size of its corner's place (`card.zw`), as the crown material reads it. */
@@ -98,6 +106,11 @@ export const PLACE = {
   frond: 6,
   /** A pine's bough: a card along the bough's own line, turning about it to face the eye. */
   bough: 7,
+  /** A foxglove's spike and a clump of bluebells, turning about their own stems. */
+  spike: 8,
+  bell: 9,
+  /** Lying flat, a soft mass: a carpet of moss. */
+  moss: 2.25,
 } as const;
 
 /** How much wider than its lobe a puff is drawn: its leafy rim stands out of the lobe a little. */
@@ -149,6 +162,8 @@ export interface CardSpec {
   p: V3;
   n: V3;
   hex: number;
+  /** The color of its two upper corners, where that is another. */
+  top?: number;
   /** Half its width and half its height. */
   w: number;
   h: number;
@@ -198,7 +213,9 @@ export class TreeBuilder {
 
   card(c: CardSpec): this {
     const from = this.s.triangles * 3;
-    this.placed.push({ at: this.s.points(c.p, c.n, c.hex, 6), c });
+    if (c.top === undefined) this.s.points(c.p, c.n, c.hex, 6);
+    else for (const [, v] of CARD_CORNERS) this.s.points(c.p, c.n, v > 0 ? c.top : c.hex, 1);
+    this.placed.push({ at: from, c });
     this.mark(from, c.grows + Math.min(0.99, Math.max(0, c.level)), [
       c.lobe?.c ?? c.p,
       c.lobe?.r ?? (c.w + c.h) / 2,
@@ -505,7 +522,7 @@ function paintedOf(c: CardCrown): PaintedCrown {
 }
 
 /** The light a place in a crown gets: by its height, and a little for standing out from the heart. */
-function lightOf(p: V3, heart: V3, radii: V3): number {
+export function lightOf(p: V3, heart: V3, radii: V3): number {
   const up = Math.min(1, Math.max(0, (p[1] - (heart[1] - radii[1])) / (2 * radii[1])));
   const out = Math.min(1, Math.hypot((p[0] - heart[0]) / radii[0], (p[2] - heart[2]) / radii[2]));
   return Math.min(1, Math.max(0, 0.06 + 0.72 * up + 0.2 * out));
@@ -588,8 +605,8 @@ export function trunkInto(
 }
 
 /** Wood that died standing: silver, the bark long gone. */
-const DEAD_WOOD = 0xbfb7aa;
-const SPLIT_WOOD = 0xe3c79a;
+export const DEAD_WOOD = 0xbfb7aa;
+export const SPLIT_WOOD = 0xe3c79a;
 const HOLLOW = 0x2c1e1c;
 const IVY = 0x3f6b3c;
 const MISTLETOE = 0xa9b95c;
@@ -611,7 +628,7 @@ interface Species {
   size: number;
   /** How green the north side of its foot goes. */
   moss: number;
-  berries?: boolean;
+  berries?: number;
   blossom?: number;
   cones?: boolean;
 }
@@ -651,7 +668,7 @@ const SPECIES: Readonly<Record<string, Species>> = {
     leaf: palette.pine,
     bark: 0x866e5e,
     limb: 0xb77a54,
-    style: { per: 14, size: 0.56, wrap: 1.5 },
+    style: { per: 19, size: 0.42, wrap: 1.5 },
     size: 1,
     moss: 0.5,
     cones: true,
@@ -673,7 +690,7 @@ const SPECIES: Readonly<Record<string, Species>> = {
     style: { per: 12, size: 0.62, wrap: 1.8, loose: 0.34 },
     size: 0.82,
     moss: 0.6,
-    berries: true,
+    berries: palette.rowanBerry,
     blossom: 0xfbf4dd,
   },
   willow: {
@@ -762,7 +779,7 @@ function fan(t: TreeBuilder, f: Fan, hex: number, light: number, level: number, 
 }
 
 /** What only one tree has: its hollow, its fungus, its scar, its broken top. */
-function drawMark(t: TreeBuilder, m: Mark, bark: number, far: boolean, rnd: () => number): void {
+export function drawMark(t: TreeBuilder, m: Mark, bark: number, far: boolean, rnd: () => number): void {
   const out = unit(m.out);
   const side = unit(cross([0, 1, 0], Math.abs(out[1]) > 0.95 ? [1, 0, 0] : out));
   const up = cross(out, side);
@@ -906,7 +923,7 @@ function drawMark(t: TreeBuilder, m: Mark, bark: number, far: boolean, rnd: () =
  * level of a whole wood is built with only what today can show.
  */
 export const TREE_YEAR = { leaf: 1, bare: 2, petal: 4, berry: 8 } as const;
-const WHOLE_YEAR = TREE_YEAR.leaf | TREE_YEAR.bare | TREE_YEAR.petal | TREE_YEAR.berry;
+export const WHOLE_YEAR = TREE_YEAR.leaf | TREE_YEAR.bare | TREE_YEAR.petal | TREE_YEAR.berry;
 
 /** Draws a form: wood, then leaf. */
 function draw(
@@ -1012,7 +1029,7 @@ function draw(
       t.part(
         GROWS.wood,
         0,
-        (s) => void s.blob(p[0], p[1] - 0.05, p[2], 0.017, 0.032, 0.017, 0x9a6d48, 0, undefined, 0, 0xb98a5c),
+        (s) => void s.blob(p[0], p[1] - 0.03, p[2], 0.012, 0.024, 0.012, 0x84603f, 0, undefined, 0, 0xa37a50),
       );
     }
 }
@@ -1046,14 +1063,16 @@ function winterTwigs(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, 
 }
 
 /** Berries under a crown's lobes and blossom on top of them, each shown in its own days. */
-function fruit(
+export function fruit(
   t: TreeBuilder,
   c: PaintedCrown,
-  S: Species,
+  o: { berries?: number; blossom?: number; bunches?: number; size?: number },
   far: boolean,
   year: number,
   rnd: () => number,
 ): void {
+  const n = far ? 1 : (o.bunches ?? 3);
+  const k = (o.size ?? 1) * (far ? 1.72 : 1);
   const bunch = (l: Lobe, a: number, up: number, size: number, hex: number, grows: number): void => {
     const ring = Math.sqrt(Math.max(0, 1 - up * up));
     const p: V3 = [
@@ -1077,26 +1096,12 @@ function fruit(
   const lobes =
     far && c.lobes.length > 8 ? [...c.lobes].sort((a, b) => b.c[1] - a.c[1]).slice(0, 8) : c.lobes;
   for (const l of lobes) {
-    if (S.berries && year & TREE_YEAR.berry)
-      for (let i = 0; i < (far ? 1 : 3); i++)
-        bunch(
-          l,
-          rnd() * 6.28,
-          -0.1 - rnd() * 0.5,
-          (far ? 0.085 : 0.05) + rnd() * 0.02,
-          palette.rowanBerry,
-          GROWS.berry,
-        );
-    if (S.blossom !== undefined && year & TREE_YEAR.petal)
-      for (let i = 0; i < (far ? 1 : 3); i++)
-        bunch(
-          l,
-          rnd() * 6.28,
-          0.35 + rnd() * 0.55,
-          (far ? 0.13 : 0.075) + rnd() * 0.03,
-          S.blossom,
-          GROWS.petal,
-        );
+    if (o.berries !== undefined && year & TREE_YEAR.berry)
+      for (let i = 0; i < n; i++)
+        bunch(l, rnd() * 6.28, -0.1 - rnd() * 0.5, (0.05 + rnd() * 0.02) * k, o.berries, GROWS.berry);
+    if (o.blossom !== undefined && year & TREE_YEAR.petal)
+      for (let i = 0; i < n; i++)
+        bunch(l, rnd() * 6.28, 0.35 + rnd() * 0.55, (0.075 + rnd() * 0.03) * k, o.blossom, GROWS.petal);
   }
 }
 
@@ -1238,58 +1243,6 @@ export const hedgerow: Kit = {
           mixHex(l.color, 0xc8e070, 0.16),
         );
     });
-    return t.build(1);
-  },
-};
-
-/**
- * The forest floor under one tree: fallen-leaf litter (three or four leaf cards lying flat, in
- * the browns and olives of last year's leaves; the crown material turns them gold with the tree's
- * own autumn and snows them over) and two or three small sprays of understory standing in it. All
- * leaf cards, so it needs the crown material; the forest floor layer scatters it under the canopy.
- */
-export const forestFloor: Kit = {
-  id: 'forest-floor',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 23);
-    const t = new TreeBuilder();
-    t.bake = false;
-    t.s.surface(SURFACE.leaf);
-    const litter = [0x3b4d26, 0x435027, 0x374b28, 0x46502a];
-    const n = 3 + Math.floor(rnd() * 2);
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = 0.12 + rnd() * 0.34;
-      const size = 0.2 + rnd() * 0.16;
-      t.card({
-        p: [Math.cos(a) * d, 0.02 + i * 0.002, Math.sin(a) * d],
-        n: [0, 1, 0],
-        hex: vary(litter[Math.floor(rnd() * litter.length)]!, rnd, 0.6),
-        w: size,
-        h: size,
-        place: PLACE.flat,
-        grows: GROWS.leaf,
-        level: 0.4,
-      });
-    }
-    if (opts?.lod === 'low') return t.build(1);
-    const shoots = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < shoots; i++) {
-      const a = rnd() * Math.PI * 2;
-      const d = 0.2 + rnd() * 0.3;
-      const size = 0.07 + rnd() * 0.05;
-      t.card({
-        p: [Math.cos(a) * d, size * 0.75, Math.sin(a) * d],
-        n: [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3],
-        hex: vary(mixHex(palette.oakLeaf, 0x7da04a, rnd() * 0.6), rnd, 0.8),
-        w: size,
-        h: size,
-        place: PLACE.spray,
-        grows: GROWS.leaf,
-        level: 0.4,
-      });
-    }
     return t.build(1);
   },
 };

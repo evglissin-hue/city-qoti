@@ -1,4 +1,4 @@
-import { GROWN_SHAPES, kitById, SHAPE, TREE_YEAR, type TreeShape } from '@qoti/art';
+import { kitById, SHAPE, TREE_YEAR } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeSpecies, treeStage } from '@qoti/sim';
 import {
   PerspectiveCamera,
@@ -21,6 +21,7 @@ import { ShapePool } from '../shapePool';
 import { createCrownDepthMaterial, createCrownMaterial, markKind, WOOD_STEP } from '../treeMaterial';
 import { treeDefOf, TREES } from '../treeTable';
 import { SurfaceTiles, surfaceY } from '../surface';
+import { FEEL, shapeAt, snagAt, standing, TREE_SHAPES, trunkAt, type WoodLayers } from '../woods';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -33,15 +34,13 @@ import type { LayerContext, RenderLayer } from './types';
  * so both seats see one valley.
  */
 
-/** Grown shapes a species is drawn in: its five, and its veteran. */
-const SHAPES = GROWN_SHAPES + 1;
-/** One grown tree in this many is a veteran. */
-export const VETERAN_ONE_IN = 30;
 /**
  * Camera distance (world units, at Medium) beyond which trees use their far level: a little past where
  * the near one has turned into the same drawing (`SPRAY_REACH`, treeMaterial.ts).
  */
 export const TREE_LOD_DISTANCE = 30;
+/** Shapes a dead tree still standing is drawn in. */
+const SNAGS = 3;
 /** A crown this near a building (tiles) keeps to a size that stays off its roof. */
 const HOUSE_REACH = 2;
 
@@ -63,9 +62,9 @@ class TreeKinds {
     for (const def of TREES) {
       const kit = kitById.get(def.art.kit)!;
       for (let stage = 0; stage <= 3; stage++)
-        for (let shape = 0; shape < (stage === 3 ? SHAPES : 1); shape++) {
+        for (let shape = 0; shape < (stage === 3 ? TREE_SHAPES : 1); shape++) {
           const seed = 17 + shape * 31 + def.species * 7;
-          this.makes.push((lod) => {
+          this.add(kindId(def.species, stage, shape), (lod) => {
             // (A near tree carries its whole year.)
             const g = kit.build({
               stage,
@@ -76,20 +75,27 @@ class TreeKinds {
             markKind(g, def.shade);
             return g;
           });
-          const k = this.near.push(null) - 1;
-          const near = (): BufferGeometry => (this.near[k] ??= this.makes[k]!('high'));
-          this.kinds.push({
-            id: kindId(def.species, stage, shape),
-            get high() {
-              return near();
-            },
-            lodDistance: TREE_LOD_DISTANCE,
-            shadows: true,
-          });
         }
     }
+    // The dead ones still standing.
+    const dead = kitById.get('snag')!;
+    for (let v = 0; v < SNAGS; v++) this.add(`snag:${v}`, (lod) => dead.build({ seed: 64 + v * 13, lod }));
     this.year = this.today();
     this.far = new ShapePool(this.kinds.length, (k) => this.makes[k]!('low'));
+  }
+
+  private add(id: string, make: (lod: 'high' | 'low') => BufferGeometry): void {
+    this.makes.push(make);
+    const k = this.near.push(null) - 1;
+    const near = (): BufferGeometry => (this.near[k] ??= make('high'));
+    this.kinds.push({
+      id,
+      get high() {
+        return near();
+      },
+      lodDistance: TREE_LOD_DISTANCE,
+      shadows: true,
+    });
   }
 
   /** What of their year the woods show today (`TREE_YEAR`): leaves, bare boughs, or both while it turns. */
@@ -118,61 +124,6 @@ class TreeKinds {
   }
 }
 
-/** The crown material's `tkind` (the tree table's `shade`; it lives in treeMaterial.ts). */
-export { markKind };
-
-/** Where a tree stands among the others. */
-export interface Standing {
-  /** How deep in a wood: 0 alone or at the very rim to 1 in the heart of one. */
-  deep: number;
-  /** How much at an edge it is (0 to 1), and the way out of the wood from there (unit, or zero). */
-  edge: number;
-  ox: number;
-  oz: number;
-}
-
-/** How far a tree feels its neighbors, in tiles. */
-const FEEL = 3;
-
-/** Where a tile stands among the trees, from the tree layer alone. */
-export function standing(tree: ArrayLike<number>, x: number, z: number): Standing {
-  let n = 0;
-  let sx = 0;
-  let sz = 0;
-  for (let dz = -FEEL; dz <= FEEL; dz++)
-    for (let dx = -FEEL; dx <= FEEL; dx++) {
-      if (!dx && !dz) continue;
-      const nx = x + dx;
-      const nz = z + dz;
-      if (nx < 0 || nz < 0 || nx >= MAP_SIZE || nz >= MAP_SIZE || !tree[nz * MAP_SIZE + nx]) continue;
-      n++;
-      sx += dx;
-      sz += dz;
-    }
-  if (n < 4) return { deep: 0, edge: 0, ox: 0, oz: 0 };
-  // Its neighbors' middle lies to one side of a tree at an edge, and round a tree in the wood.
-  const off = Math.hypot(sx, sz) / n;
-  const edge = Math.min(1, Math.max(0, (off - 0.35) / 0.9));
-  const share = n / ((FEEL * 2 + 1) ** 2 - 1);
-  return {
-    deep: Math.min(1, Math.max(0, (share - 0.3) / 0.38)) * (1 - 0.7 * edge),
-    edge,
-    ox: off > 0.05 ? -sx / n / off : 0,
-    oz: off > 0.05 ? -sz / n / off : 0,
-  };
-}
-
-/** The shape a grown tree has for where it stands (`SHAPE`), and now and then a veteran's. */
-export function shapeAt(at: Standing, x: number, z: number): TreeShape {
-  if (hash2(x, z, 71) < 1 / VETERAN_ONE_IN) return SHAPE.veteran;
-  const h = hash2(x, z, 7);
-  if (at.edge > 0.45)
-    return h < 0.62 ? SHAPE.edge : h < 0.78 ? SHAPE.round : h < 0.9 ? SHAPE.open : SHAPE.odd;
-  if (at.deep < 0.12) return h < 0.58 ? SHAPE.open : h < 0.86 ? SHAPE.round : SHAPE.odd;
-  const tall = 0.18 + 0.5 * at.deep;
-  return h < tall ? SHAPE.tall : h < tall + 0.24 ? SHAPE.round : h < tall + 0.38 ? SHAPE.odd : SHAPE.open;
-}
-
 /** Tints: warm, cool and plain, a little brighter or darker; and in broad patches a mood they share. */
 function tint(x: number, z: number): [number, number, number] {
   const warm = hash2(x, z, 51);
@@ -185,11 +136,10 @@ function tint(x: number, z: number): [number, number, number] {
 export function buildTreeChunk(
   field: ScatterField,
   tiles: SurfaceTiles,
-  tree: ArrayLike<number>,
+  L: WoodLayers,
   stageOf: (x: number, z: number, v: number) => number,
   cx: number,
   cz: number,
-  occupant?: ArrayLike<number>,
 ): ScatterChunk {
   const chunk = emptyScatterChunk(field.kinds.length);
   const x0 = cx * CHUNK_SIZE;
@@ -197,24 +147,30 @@ export function buildTreeChunk(
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
-      const v = tree[z * MAP_SIZE + x]!;
-      if (!v) continue;
+      const v = L.tree[z * MAP_SIZE + x]!;
+      if (!v && !snagAt(L, x, z)) continue;
+      const at = standing(L.tree, x, z);
+      const [px, pz] = trunkAt(at, x, z);
+      if (!v) {
+        const kind = field.kindIndex(`snag:${Math.floor(hash2(x, z, 82) * SNAGS)}`);
+        const [size, turn] = [0.9 + hash2(x, z, 83) * 0.35, hash2(x, z, 84) * Math.PI * 2];
+        const r = WOOD_STEP * Math.round(at.deep * 3) + 1;
+        addInstance(chunk, kind, px, surfaceY(tiles, px, pz) - 0.02, pz, turn, size, 0.03, 0.02, r, 1, 1, 2);
+        continue;
+      }
       const species = treeSpecies(v);
       const stage = Math.max(0, Math.min(3, Math.round(stageOf(x, z, v))));
-      const at = standing(tree, x, z);
       const shape = stage === 3 ? shapeAt(at, x, z) : 0;
       const kind = field.kindIndex(kindId(species, stage, shape));
       if (kind < 0) continue;
       const [ox, oz] = [at.ox, at.oz];
-      const px = x + 0.5 + (hash2(x, z, 1) - 0.5) * 0.56 - ox * at.edge * 0.1;
-      const pz = z + 0.5 + (hash2(x, z, 2) - 0.5) * 0.56 - oz * at.edge * 0.1;
       // Groves of the old and thickets of the young, and the roof of a wood higher than its rim.
       const grove = 0.86 + patch(x, z, 7, 61) * 0.34;
       let scale = (0.8 + hash2(x, z, 3) * 0.26) * grove * (1 + at.deep * 0.22);
       // A great tree here and there, head and shoulders out of the roof.
       if (at.deep > 0.5 && stage === 3 && hash2(x, z, 73) < 0.07) scale *= 1.22;
       if (at.deep < 0.05 && at.edge < 0.2) scale *= 1.08;
-      if (occupant && nearHouse(occupant, x, z)) scale = Math.min(scale, 1);
+      if (nearHouse(L.occupant, x, z)) scale = Math.min(scale, 1);
       // An edge tree turns its low boughs out of the wood and leans after them a little; the rest stand
       // any way round and all but straight.
       const outward = shape === SHAPE.edge && at.edge > 0;
@@ -273,11 +229,10 @@ export function treesLayer(): RenderLayer {
       buildTreeChunk(
         field,
         tiles,
-        ctx.mirror.layers.tree,
+        ctx.mirror.layers,
         stageOf,
         i % CHUNKS_PER_SIDE,
         Math.floor(i / CHUNKS_PER_SIDE),
-        ctx.mirror.layers.occupant,
       ),
     );
   }
@@ -291,13 +246,13 @@ export function treesLayer(): RenderLayer {
       const pool = trees.far.texture;
       const material = createCrownMaterial(env);
       const depthMaterial = createCrownDepthMaterial(env, { leafFall: true });
-      const far = {
+      const low = {
         shapes: trees.far,
         material: createCrownMaterial(env, { pool }),
         depthMaterial: createCrownDepthMaterial(env, { leafFall: true, pool }),
       };
-      materials = [material, depthMaterial, far.material, far.depthMaterial];
-      field = new ScatterField(c.scene, material, trees.kinds, env, depthMaterial, far);
+      materials = [material, depthMaterial, low.material, low.depthMaterial];
+      field = new ScatterField(c.scene, material, trees.kinds, env, depthMaterial, { low });
       tiles = new SurfaceTiles(c.mirror);
       dirt.markAll();
       // Trees near the start are there for the first frame; the rest stream in nearest first.
@@ -307,7 +262,7 @@ export function treesLayer(): RenderLayer {
     update(change) {
       if (change.full) dirt.markAll();
       for (const rect of change.rects.get('tree') ?? []) dirt.markRect(rect, FEEL);
-      for (const layer of ['height', 'water', 'occupant'] as const)
+      for (const layer of ['height', 'water', 'occupant', 'road', 'lot'] as const)
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 2);
     },
     frame() {

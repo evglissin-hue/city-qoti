@@ -30,9 +30,9 @@ import type { LayerContext, RenderLayer } from './types';
 
 /**
  * Nature: the small life between things, scattered from the map with a seeded hash (never
- * sim state, the same on both laptops): grass tufts and wildflowers on open ground, bushes and ferns
- * at the forest's edge and under its trees, mushrooms and the odd fallen log in the woods, reeds at
- * the water line, rocks on stony ground. Nothing grows on roads, under buildings or around decor.
+ * sim state, the same on both laptops): grass tufts and wildflowers on open ground, thickets of
+ * flowering shrubs out in it, reeds at the water line, rocks on stony ground. Nothing grows on roads,
+ * under buildings or around decor. What grows in the woods and at their edge is `layers/woodland.ts`.
  * Small props fade out with the quality preset's detail distance.
  */
 
@@ -54,14 +54,11 @@ const STANDING_STONE = 4;
 const PROPS: readonly PropSpec[] = [
   { kit: 'boulder', variants: STANDING_STONE + 1, max: 220, lod: 70, shadows: true },
   { kit: 'bush', variants: GREEN_BUSHES + SHRUB_BLOOMS.length, max: 140, lod: 60, shadows: true },
-  { kit: 'fallen-log', variants: 2, max: 90, shadows: true },
-  { kit: 'fern', variants: 2, max: 72, shadows: false },
   { kit: 'grass-tuft', variants: 2, max: 72, lod: 40, shadows: false },
   { kit: 'hedgerow', variants: 3, max: 200, lod: 60, shadows: true },
   { kit: 'lily-pads', variants: 3, max: 90, lod: 45, shadows: false },
   { kit: 'marsh-flower', variants: 1, max: 60, shadows: false },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
-  { kit: 'mushrooms', variants: 2, max: 40, shadows: false },
   { kit: 'pebbles', variants: 3, max: 60, lod: 30, shadows: false },
   { kit: 'reeds', variants: 2, max: 80, shadows: false },
   { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
@@ -357,20 +354,12 @@ export function buildNatureChunk(
           yaw: (dx !== 0 ? Math.PI / 2 : 0) + (hh(167) - 0.5) * 0.3,
         });
       }
-      let trees = 0;
       let wet = 0;
       let roadSide = 0;
-      let tx = 0;
-      let tz = 0;
       for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
           if (!(dx || dz) || !inMap(x + dx, z + dz)) continue;
           const j = at(x + dx, z + dz);
-          if (L.tree[j]) {
-            trees++;
-            tx += dx;
-            tz += dz;
-          }
           if (L.water[j]) wet++;
           if (L.road[j] || L.occupant[j]) roadSide++;
         }
@@ -382,7 +371,6 @@ export function buildNatureChunk(
       ];
       const greenBush = (px: number, pz: number, salt: number, scale: number): void =>
         place.put('bush', px, pz, salt, scale, 0, [1, 1, 1], undefined, h(salt + 1000) < 0.5 ? 0 : 1);
-      const forest = L.tree[i]! > 0;
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
 
@@ -395,25 +383,8 @@ export function buildNatureChunk(
         if (mownAmount(homeDistance(L.occupant, x, z)) <= 0.3) bankLife(place, tiles, L.water, x, z);
       }
 
-      if (forest) {
-        // Under the trees: ferns, the odd bush, mushrooms and now and then a fallen log.
-        if (h(60) < 0.4) place.put('fern', ...spot(61), 62, 0.8 + h(63) * 0.5);
-        if (h(64) < 0.08) greenBush(...spot(65), 66, 0.7 + h(67) * 0.4);
-        if (h(68) < 0.07) place.put('mushrooms', ...spot(69), 70, 0.9 + h(71) * 0.5);
-        if (h(72) < 0.02 && trees >= 4) place.put('fallen-log', ...spot(73), 74, 0.9 + h(75) * 0.3);
-        continue;
-      }
-
-      if (trees >= 2 && terrain !== Terrain.mountain) {
-        // The forest's edge: bushes leaning in towards the trees, ferns in their shade.
-        const len = Math.hypot(tx, tz) || 1;
-        const bx = x + 0.5 + (tx / len) * 0.3 + (h(80) - 0.5) * 0.3;
-        const bz = z + 0.5 + (tz / len) * 0.3 + (h(81) - 0.5) * 0.3;
-        if (h(82) < 0.55) greenBush(bx, bz, 83, 0.75 + h(84) * 0.5);
-        // No ferns on a mown lawn (a lone bright fern by an orchard tree read as litter).
-        if (h(85) < 0.3 && mownAmount(homeDistance(L.occupant, x, z)) < 0.3)
-          place.put('fern', ...spot(86), 87, 0.8 + h(88) * 0.4);
-      }
+      // A wood's floor and the shrubs of its edge are the woodland layer's (render/woods.ts).
+      if (L.tree[i]) continue;
 
       switch (terrain) {
         case Terrain.rock:

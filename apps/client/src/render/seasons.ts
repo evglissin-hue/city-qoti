@@ -29,6 +29,13 @@ export interface SeasonBlend {
   leafOut?: number;
   leafDown?: number;
   turned?: number;
+  /**
+   * What is up on the woods' floor, 0 to 1 each: bluebells before the leaves close over them, foxgloves
+   * in early summer, fungi through autumn.
+   */
+  bells?: number;
+  foxgloves?: number;
+  fungi?: number;
 }
 
 const ORDER = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -73,6 +80,9 @@ export function seasonBlendAt(
   let leafOut = 1;
   let leafDown = 0;
   let turned = 0;
+  let bells = 0;
+  let foxgloves = 0;
+  let fungi = 0;
   const days = day - 1 + hour / 24;
   switch (name) {
     case 'spring':
@@ -89,11 +99,15 @@ export function seasonBlendAt(
       blossom = smooth(through * 4) * (1 - smooth((through - 0.5) * 3.2));
       // The first green, tree by tree, from the first morning to the end of the third day.
       leafOut = firstYear ? 0.8 + days * 0.16 : (days - 0.33) / 2.5;
+      bells = smooth(days - 0.6) * (1 - smooth((days - 4.4) / 1.4));
+      foxgloves = smooth(days - 5);
       break;
     case 'summer':
       // The last of the blossom drops on the first morning.
       blossom = day === 1 ? 0.15 * (1 - smooth(hour / 12)) : 0;
       berry = smooth((through - 0.5) * 2.5);
+      foxgloves = 1 - smooth((days - 3.4) / 2);
+      fungi = 0.4 * smooth(days - 5);
       break;
     case 'autumn':
       // Color builds over the first two days; branches thin from day 4.
@@ -102,6 +116,7 @@ export function seasonBlendAt(
       berry = 1;
       turned = days / 4;
       leafDown = (days - 3.3) / 2.7;
+      fungi = 0.4 + 0.6 * smooth(days);
       break;
     case 'winter':
       // The first snow settles through the first day (patchy at noon, deep by evening).
@@ -111,6 +126,7 @@ export function seasonBlendAt(
       berry = day === 1 ? 1 - smooth(hour / 10) : 0;
       turned = 1.4;
       leafDown = day === 1 ? 1 + 0.3 * smooth(hour / 10) : 1.3;
+      fungi = day === 1 ? 1 - smooth(hour / 10) : 0;
       break;
   }
   return {
@@ -123,6 +139,9 @@ export function seasonBlendAt(
     leafOut: Math.max(0, Math.min(1, leafOut)),
     leafDown: Math.max(0, leafDown),
     turned: Math.max(0, turned),
+    bells,
+    foxgloves,
+    fungi,
   };
 }
 

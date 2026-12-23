@@ -18,7 +18,7 @@ import {
 
 /** Texels a vertex takes, and what is in them (`POOL_GLSL` reads them back). */
 const TEXELS = 5;
-/** Vertices a row has room for. */
+/** Vertices a row has room for, unless the pool is made with another. */
 export const POOL_ROOM = 480;
 
 /** The attributes a pooled geometry must have, texel by texel: a vector and the number beside it. */
@@ -43,13 +43,14 @@ export class ShapePool {
     readonly rows: number,
     /** A kind's geometry (disposed once it is copied). */
     private readonly make: (row: number) => BufferGeometry,
+    readonly room = POOL_ROOM,
   ) {
-    this.data = new Float32Array(POOL_ROOM * TEXELS * rows * 4);
-    this.texture = new DataTexture(this.data, POOL_ROOM * TEXELS, rows, RGBAFormat, FloatType);
+    this.data = new Float32Array(room * TEXELS * rows * 4);
+    this.texture = new DataTexture(this.data, room * TEXELS, rows, RGBAFormat, FloatType);
     this.texture.minFilter = NearestFilter;
     this.texture.magFilter = NearestFilter;
     // Three wants the two to be there (it shades flat without a normal); the shader reads neither.
-    const none = new Float32BufferAttribute(new Float32Array(POOL_ROOM * 3), 3);
+    const none = new Float32BufferAttribute(new Float32Array(room * 3), 3);
     this.geometry.setAttribute('position', none);
     this.geometry.setAttribute('normal', none);
     this.geometry.setDrawRange(0, 0);
@@ -83,9 +84,9 @@ export class ShapePool {
   private write(kind: number): void {
     const g = this.make(kind);
     const n = g.getAttribute('position').count;
-    if (n > POOL_ROOM) throw new Error(`a pooled shape has ${n} vertices, more than ${POOL_ROOM}`);
-    const start = kind * POOL_ROOM * TEXELS * 4;
-    this.data.fill(0, start, start + POOL_ROOM * TEXELS * 4);
+    if (n > this.room) throw new Error(`a pooled shape has ${n} vertices, more than ${this.room}`);
+    const start = kind * this.room * TEXELS * 4;
+    this.data.fill(0, start, start + this.room * TEXELS * 4);
     const one = (name: string, v: number, k: number): number => {
       const a = g.getAttribute(name);
       return a ? a.getComponent(v, k) : 0;

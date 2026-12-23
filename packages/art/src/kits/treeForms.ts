@@ -519,22 +519,22 @@ const pine: FormFn = (shape, rnd) => {
         [bx, h * 0.68, bz],
         [bx * 1.1, h, bz * 1.1],
       ],
-      [r, r * 0.8, r * 0.52, r * 0.14],
+      [r, r * 0.8, r * 0.46, r * 0.12],
     );
   };
   switch (shape) {
     case SHAPE.open:
-      mast(1.5, 0.085, 0.03);
+      mast(1.37, 0.085, 0.03);
       whorls(0.26, 1.34, 8, 0.68, 0.3, 0.06);
       leader(1.36, 0.22);
       break;
     case SHAPE.round:
-      mast(1.68, 0.08, 0.04);
+      mast(1.54, 0.08, 0.04);
       whorls(0.5, 1.5, 8, 0.54, 0.34, 0.1);
       leader(1.53, 0.22);
       break;
     case SHAPE.tall:
-      mast(2.12, 0.078, 0.05);
+      mast(1.98, 0.078, 0.05);
       whorls(0.94, 1.94, 8, 0.45, 0.36, 0.14);
       leader(1.97, 0.22);
       // Stubs of the whorls the shade took.
@@ -545,7 +545,7 @@ const pine: FormFn = (shape, rnd) => {
       }
       break;
     case SHAPE.edge:
-      mast(1.6, 0.082, 0.03);
+      mast(1.46, 0.082, 0.03);
       whorls(0.34, 1.42, 8, 0.56, 0.34, 0.08, 0.34);
       leader(1.45, 0.22);
       break;

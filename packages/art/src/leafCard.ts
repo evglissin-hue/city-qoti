@@ -44,7 +44,9 @@ export function cardOfSurface(id: number): { corner: number; size: number } | nu
  * What a card may be cut to, a row of the atlas each: near sprays of broad leaves, of needles and of
  * small leaves; a whole lobe of a crown as it looks from across a field, close (`puff`) and airy
  * (`lace`); a willow's hanging whips; a spray of bare twigs; a fern; and a pine's bough, from the stem
- * (the foot of the card) to its tip.
+ * (the foot of the card) to its tip. The last rows are shared by two kinds each, half the cuts to
+ * either: a foxglove's spike of bells and a clump of bluebells; fallen leaves and fallen needles, as they
+ * lie on the ground seen from above.
  */
 export const LEAF_KIND = {
   broad: 0,
@@ -56,13 +58,25 @@ export const LEAF_KIND = {
   twig: 6,
   frond: 7,
   bough: 8,
+  spike: 9,
+  bell: 9.5,
+  fallen: 10,
+  needles: 10.5,
 } as const;
 export type LeafKind = (typeof LEAF_KIND)[keyof typeof LEAF_KIND];
 
 /** The mask atlas: `LEAF_VARIANTS` cuts of a kind across, the kinds (`LEAF_KIND`) down. */
 export const LEAF_VARIANTS = 16;
 export const LEAF_CELL = 64;
-export const LEAF_ROWS = 9;
+export const LEAF_ROWS = 11;
+/** The first row that two kinds share. */
+const LEAF_SHARED = 9;
+/** The cuts a kind has, and the first of them in its row. */
+export function leafCuts(kind: LeafKind): { first: number; count: number } {
+  return kind < LEAF_SHARED
+    ? { first: 0, count: LEAF_VARIANTS }
+    : { first: kind % 1 ? LEAF_VARIANTS / 2 : 0, count: LEAF_VARIANTS / 2 };
+}
 /** How the atlas stores a distance: 0.5 at the outline, `LEAF_GAIN` a unit (R). */
 const LEAF_GAIN = 2;
 
@@ -147,23 +161,31 @@ export class LeafCell {
 
   /** A pointed leaf, its tip lighter than its root and a darker line round it; or a gap cut the same shape. */
   leaf(l: Leaf, gap = false): void {
-    const reach = l.len + 0.08;
-    const [x0, x1] = [texel(l.x - reach), texel(l.x + reach)];
-    const [y0, y1] = [texel(l.y - reach), texel(l.y + reach)];
-    for (let py = y0; py <= y1; py++)
+    // (The box round the leaf itself and a texel or two for its edge: this loop is most of the bake.)
+    const { inside, lit } = this;
+    const [ax, ay] = [Math.abs(l.dx), Math.abs(l.dy)];
+    const rx = ax * l.len + ay * l.wide + 0.06;
+    const ry = ay * l.len + ax * l.wide + 0.06;
+    const [x0, x1] = [texel(l.x - rx), texel(l.x + rx)];
+    const [y0, y1] = [texel(l.y - ry), texel(l.y + ry)];
+    const [ux, uy] = [l.dx / l.len, l.dy / l.len];
+    const rim = 1 / (l.wide * 0.35);
+    for (let py = y0; py <= y1; py++) {
+      const v = (py + 0.5) / HALF - 1 - l.y;
       for (let px = x0; px <= x1; px++) {
         const u = (px + 0.5) / HALF - 1 - l.x;
-        const v = (py + 0.5) / HALF - 1 - l.y;
-        const along = (u * l.dx + v * l.dy) / l.len;
-        const m = l.wide * (1 - along * along) - Math.abs(v * l.dx - u * l.dy);
+        const along = u * ux + v * uy;
+        const off = v * l.dx - u * l.dy;
+        const m = l.wide * (1 - along * along) - (off < 0 ? -off : off);
         const i = py * LEAF_CELL + px;
         if (gap) {
-          if (-m < this.inside[i]!) this.inside[i] = -m;
+          if (-m < inside[i]!) inside[i] = -m;
           continue;
         }
-        if (m > this.inside[i]!) this.inside[i] = m;
-        if (m > 0) this.lit[i] = l.lit + 0.12 * along - 0.2 * Math.max(0, 1 - m / (l.wide * 0.35));
+        if (m > inside[i]!) inside[i] = m;
+        if (m > 0) lit[i] = l.lit + 0.12 * along - (m * rim < 1 ? 0.2 * (1 - m * rim) : 0);
       }
+    }
   }
 
   /** A tapering twig, its upper side lighter (that is where the snow lies). */
@@ -435,6 +457,118 @@ function bough(cell: LeafCell, rnd: () => number): void {
   finger(mid(0.9), 0.36, Math.PI / 2 - lean, 0.54, 0.085, 0.58);
 }
 
+/** A foxglove's spike: bells hanging down both sides of the stem, wide at the foot, buds at the top. */
+function spike(cell: LeafCell, rnd: () => number): void {
+  const lean = (rnd() - 0.5) * 0.2;
+  const at = (t: number): number => lean * t * t;
+  cell.twig(0, -0.92, at(1), 0.9, 0.05, 0.02, 0.34);
+  cell.close(0, -0.8, at(0.9), 0.72, 0.42, 0.1);
+  const n = 13;
+  // From the top down: each bell hangs over the one below it.
+  for (let i = n - 1; i >= 0; i--) {
+    const t = i / (n - 1);
+    const y = -0.68 + t * 1.46;
+    const size = 1 - 0.72 * t;
+    const side = i % 2 ? 1 : -1;
+    const way = -Math.PI / 2 + side * (0.86 - 0.2 * t + (rnd() - 0.5) * 0.3);
+    const len = 0.1 + 0.36 * size;
+    const [dx, dy] = [Math.cos(way), Math.sin(way)];
+    const x = at(t);
+    cell.twig(
+      x,
+      y,
+      x + dx * len,
+      y + dy * len,
+      0.045 + 0.03 * size,
+      0.035 + 0.12 * size,
+      0.42 + 0.36 * rnd(),
+    );
+    // The dark throat of an open bell.
+    if (t < 0.7)
+      cell.leaf({
+        x: x + dx * len * 1.12,
+        y: y + dy * len * 1.12,
+        dx: -dy,
+        dy: dx,
+        len: 0.11 * size,
+        wide: 0.045 * size,
+        lit: 0.1,
+      });
+  }
+}
+
+/** Bluebells: strap leaves at the foot, and over them stems that nod, a row of bells down each. */
+function bells(cell: LeafCell, rnd: () => number): void {
+  for (let i = 0; i < 9; i++) {
+    const x = (i / 8 - 0.5) * 0.9 + (rnd() - 0.5) * 0.1;
+    const way = Math.PI / 2 - x * 0.9 + (rnd() - 0.5) * 0.4;
+    const len = 0.34 + rnd() * 0.2;
+    const [dx, dy] = [Math.cos(way), Math.sin(way)];
+    cell.leaf({ x: x + dx * len, y: -0.9 + dy * len, dx, dy, len, wide: 0.055, lit: 0.3 + 0.3 * rnd() });
+  }
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const foot = (i / (n - 1) - 0.5) * 0.7;
+    const side = rnd() < 0.5 ? -1 : 1;
+    const top = 0.28 + rnd() * 0.5;
+    const lit = 0.4 + 0.4 * rnd();
+    let [x0, y0] = [foot, -0.9];
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      const x = foot * (1 + 0.5 * t) + side * 0.34 * Math.max(0, t - 0.45) ** 1.5 * 2;
+      const y = -0.9 + (top + 0.9) * (t - 0.3 * Math.max(0, t - 0.72) ** 2 * 6);
+      cell.twig(x0, y0, x, y, 0.022, 0.018, lit - 0.1);
+      if (k > 3) {
+        const drop = 0.12 + 0.05 * (1 - t);
+        cell.twig(x, y, x + side * 0.05, y - drop, 0.03, 0.065, lit + (rnd() - 0.5) * 0.3);
+      }
+      [x0, y0] = [x, y];
+    }
+    cell.close(foot, -0.8, foot * 1.3 + side * 0.1, top - 0.1, 0.16, 0.15);
+  }
+}
+
+/** Leaves lying where they fell, every way round, thinning out to the edge of the drift. */
+function fallen(cell: LeafCell, rnd: () => number): void {
+  const leaves: Leaf[] = [];
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.399963;
+    const d = Math.sqrt((i + 0.5) / 46) * 0.84 * (0.86 + rnd() * 0.2);
+    const way = rnd() * TAU;
+    const k = 0.75 + rnd() * 0.5;
+    leaves.push({
+      x: Math.cos(a) * d + (rnd() - 0.5) * 0.12,
+      y: Math.sin(a) * d + (rnd() - 0.5) * 0.12,
+      dx: Math.cos(way),
+      dy: Math.sin(way),
+      len: 0.125 * k,
+      wide: 0.066 * k,
+      lit: 0.2 + 0.66 * rnd(),
+    });
+  }
+  layDown(cell, leaves);
+}
+
+/** Needles and the odd scrap of twig, a loose felt of them. */
+function needles(cell: LeafCell, rnd: () => number): void {
+  const leaves: Leaf[] = [];
+  for (let i = 0; i < 96; i++) {
+    const a = rnd() * TAU;
+    const d = Math.sqrt(rnd()) * 0.86;
+    const way = rnd() * TAU;
+    leaves.push({
+      x: Math.cos(a) * d,
+      y: Math.sin(a) * d,
+      dx: Math.cos(way),
+      dy: Math.sin(way),
+      len: 0.1 + rnd() * 0.07,
+      wide: 0.026,
+      lit: 0.2 + 0.66 * rnd(),
+    });
+  }
+  layDown(cell, leaves);
+}
+
 /** One cut of a kind (`variant` 0 to `LEAF_VARIANTS` - 1), the same every time. */
 export function leafCut(kind: LeafKind, variant: number): LeafCell {
   const cell = new LeafCell();
@@ -447,6 +581,10 @@ export function leafCut(kind: LeafKind, variant: number): LeafCell {
   else if (kind === LEAF_KIND.strand) strand(cell, rnd);
   else if (kind === LEAF_KIND.twig) twigs(cell, rnd);
   else if (kind === LEAF_KIND.bough) bough(cell, rnd);
+  else if (kind === LEAF_KIND.spike) spike(cell, rnd);
+  else if (kind === LEAF_KIND.bell) bells(cell, rnd);
+  else if (kind === LEAF_KIND.fallen) fallen(cell, rnd);
+  else if (kind === LEAF_KIND.needles) needles(cell, rnd);
   else fronds(cell, rnd);
   // Nothing reaches the card's edge: the atlas's cells end outside the outline, so no mip blends one cut
   // into its neighbor.
@@ -471,19 +609,22 @@ export function leafMaskData(): { data: Uint8Array; width: number; height: numbe
   const height = LEAF_ROWS * LEAF_CELL;
   const data = new Uint8Array(width * height * 4);
   const byte = (x: number): number => Math.min(255, Math.max(0, Math.round(x * 255)));
-  for (const kind of Object.values(LEAF_KIND))
-    for (let variant = 0; variant < LEAF_VARIANTS; variant++) {
+  for (const kind of Object.values(LEAF_KIND)) {
+    const { first, count } = leafCuts(kind);
+    const row = Math.floor(kind);
+    for (let variant = first; variant < first + count; variant++) {
       const cell = leafCut(kind, variant);
       for (let py = 0; py < LEAF_CELL; py++)
         for (let px = 0; px < LEAF_CELL; px++) {
           const i = py * LEAF_CELL + px;
-          const o = ((kind * LEAF_CELL + py) * width + variant * LEAF_CELL + px) * 4;
+          const o = ((row * LEAF_CELL + py) * width + variant * LEAF_CELL + px) * 4;
           data[o] = byte(0.5 + cell.inside[i]! * LEAF_GAIN);
           data[o + 1] = byte(cell.lit[i]!);
           data[o + 2] = byte(0.5 + (cell.mass ?? cell.inside)[i]! * LEAF_GAIN);
           data[o + 3] = 255;
         }
     }
+  }
   return { data, width, height };
 }
 
@@ -515,10 +656,12 @@ export function leafMaskAtlas(): DataTexture {
 export const LEAF_MASK_GLSL = /* glsl */ `
 uniform sampler2D uLeafAtlas;
 vec3 qLeafCut(vec2 uv, float id, float kind) {
-  float variant = floor(fract(id * 7.31) * ${LEAF_VARIANTS}.0);
+  float row = floor(kind + 0.1);
+  float shared = step(${LEAF_SHARED}.0, row);
+  float variant = floor(fract(id * 7.31) * (1.0 - 0.5 * shared) * ${LEAF_VARIANTS}.0) + ${LEAF_VARIANTS / 2}.0 * step(0.25, kind - row);
   vec2 c = uv * 0.5 + 0.5;
   c.x = fract(id * 13.7) < 0.5 ? c.x : 1.0 - c.x;
-  vec3 s = texture2D(uLeafAtlas, (vec2(variant, floor(kind + 0.5)) + c) / vec2(${LEAF_VARIANTS}.0, ${LEAF_ROWS}.0)).rgb - 0.5;
+  vec3 s = texture2D(uLeafAtlas, (vec2(variant, row) + c) / vec2(${LEAF_VARIANTS}.0, ${LEAF_ROWS}.0)).rgb - 0.5;
   return vec3(s.r / ${LEAF_GAIN}.0, s.g, s.b / ${LEAF_GAIN}.0);
 }
 vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
