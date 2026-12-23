@@ -644,24 +644,30 @@ vec3 qStones(vec2 uv, vec2 gx, vec2 gy, out float body) {
   return mix(sand, stone * 1.12, b.b) * (b.r * 2.0);
 }
 
+// How the world point and the place at the water (sh) change across a pixel, worked out once before
+// anything branches: a texture read inside a branch has no slopes of its own on some GPUs.
+vec3 gQDx, gQDy;
+vec2 gQSx, gQSy;
+
 // The bed under \`d\` of water. Clean gravel on shoals and riffles, sand in the runs, silt where the
 // water is slack; weed combed out along the current, thickest in the runs. Then the water over it.
 vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
-  vec2 dx = dFdx(wp);
-  vec2 dy = dFdy(wp);
+  vec2 dx = gQDx.xz;
+  vec2 dy = gQDy.xz;
   float body;
   vec3 stones = qStones(wp * 0.5, dx * 0.5, dy * 0.5, body);
-  vec4 soft = texture2D(uBed, wp * 0.11 + 0.3);
+  vec4 soft = textureGrad(uBed, wp * 0.11 + 0.3, dx * 0.11, dy * 0.11);
   float kind = sh.z + (soft.a - 0.5) * 0.9;
   vec3 sand = qSrgb(vec3(0.84, 0.76, 0.58)) * (0.84 + 0.34 * soft.a);
   vec3 silt = qSrgb(vec3(0.52, 0.50, 0.36)) * (0.8 + 0.4 * soft.a);
   vec3 col = mix(silt, sand, smoothstep(-0.75, -0.25, kind));
   col = mix(col, stones, smoothstep(-0.3, 0.15, kind) * mix(0.45 + 0.55 * body, 1.0, smoothstep(0.1, 0.6, kind)));
-  if (!pond) {
+  if (!pond && d > 0.05 && sh.z < 0.8) {
     // Weed: long strands of deep green, each a stroke that swells and tapers, in beds of their own.
-    vec2 st = vec2(sh.x * 0.115, sh.y * 0.42);
-    float strand = texture2D(uRipple, st).b;
-    float bed = texture2D(uRipple, vec2(sh.x * 0.028, sh.y * 0.1) + 0.37).a;
+    const vec2 LIE = vec2(0.115, 0.42);
+    const vec2 BEDS = vec2(0.028, 0.1);
+    float strand = textureGrad(uRipple, sh.xy * LIE, gQSx * LIE, gQSy * LIE).b;
+    float bed = textureGrad(uRipple, sh.xy * BEDS + 0.37, gQSx * BEDS, gQSy * BEDS).a;
     float weed = smoothstep(0.6, 0.68, strand + (bed - 0.5) * 0.6) * smoothstep(0.05, 0.13, d) * (1.0 - smoothstep(0.35, 0.8, sh.z));
     vec3 green = mix(qSrgb(vec3(0.27, 0.42, 0.20)), qSrgb(vec3(0.50, 0.62, 0.28)), smoothstep(0.66, 0.9, strand));
     col = mix(col, green, weed * 0.85);
@@ -673,10 +679,10 @@ vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
 // a beach of gravel on a shoal, and a wet margin at the waterline. \`town\`: dressed stone instead.
 vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
   float up = clamp(vQUp, 0.0, 1.0);
-  vec2 dx = dFdx(wp);
-  vec2 dy = dFdy(wp);
-  vec3 dw = dFdx(vQWorld);
-  vec3 dh = dFdy(vQWorld);
+  // High and flat enough, it is the meadow as it was painted.
+  if (above > 0.5 && up > 0.79) return turf;
+  vec3 dw = gQDx;
+  vec3 dh = gQDy;
   float n = qNoise(wp * 4.1 + 7.0);
   float n2 = qNoise(wp * 1.3 + 2.0);
   vec3 col = turf;
@@ -724,7 +730,7 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
   beach *= 1.0 - isle * smoothstep(0.02, 0.08, above) * smoothstep(0.52, 0.66, n2 * 0.6 + n * 0.4);
   if (beach > 0.0) {
     float body;
-    vec3 stones = qStones(wp * 0.5, dx * 0.5, dy * 0.5, body);
+    vec3 stones = qStones(wp * 0.5, dw.xz * 0.5, dh.xz * 0.5, body);
     col = mix(col, stones * 1.04, beach);
   }
   // The wet margin: whatever is there a shade deeper and richer, its upper edge wandering.
@@ -736,21 +742,23 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
 
 vec3 qGround(vec3 base) {
   vec2 wp = vQWorld.xz;
+  gQDx = dFdx(vQWorld);
+  gQDy = dFdy(vQWorld);
+  gQSx = dFdx(base.xy);
+  gQSy = dFdy(base.xy);
   if (vQSurf < 0.5) {
     // Cliff faces: rock striations and a mossy top edge from the vertex colors.
     float strata = qNoise(vec2((wp.x + wp.y) * 2.3, vQWorld.y * 7.0));
     return base * (0.82 + 0.3 * strata);
   }
   float above = vQWorld.y - ${WATER_Y.toFixed(3)};
+  float ao = qGroundAo(wp);
   // At the water the vertex color says where the ground lies there (layers/terrain.ts, shoreData).
   bool shore = vQSurf > 1.5;
   gQWalk = 0.0;
   gQPud = 0.0;
-  if (shore && above < 0.0) {
-    // Under the water nothing of the meadow's is painted: the bed alone.
-    float bedAo = qGroundAo(wp);
-    return qBed(wp, base, -above, vQSurf > 2.5) * (0.35 + 0.65 * bedAo);
-  }
+  // Under the water nothing of the meadow's is painted: the bed alone.
+  if (shore && above < 0.0) return qBed(wp, base, -above, vQSurf > 2.5) * (0.35 + 0.65 * ao);
   vec4 gc = texture2D(uGroundColor, wp / ${N.toFixed(1)});
   vec3 col = gc.rgb;
   ivec2 ti = ivec2(floor(wp));
@@ -761,9 +769,10 @@ vec3 qGround(vec3 base) {
   float px = length(fwidth(wp));
   float m1 = qNoise(wp * 0.9 + 3.0);
   bool green = terrain < 2.5;
+  // The detail texture: how mown, worn, rich and long the ground is here.
+  vec4 gd = texture2D(uGroundDetail, wp / ${N.toFixed(1)});
   if (green) {
-    float calm = texture2D(uGroundDetail, wp / ${N.toFixed(1)}).r;
-    col = qGrassWash(wp, col, calm);
+    col = qGrassWash(wp, col, gd.r);
     col = qGrassStroke(wp, col, px);
   } else {
     col *= 0.93 + 0.14 * m1;
@@ -783,7 +792,6 @@ vec3 qGround(vec3 base) {
   vec4 wk = qWalkAt(ti);
 
   // Lawn, meadow, soil and wear (the detail texture), and the pattern array's grass grain.
-  vec4 gd = texture2D(uGroundDetail, wp / ${N.toFixed(1)});
   float mown = gd.r;
   float worn = gd.g;
   float soil = gd.b * 2.0 - 1.0;
@@ -849,7 +857,7 @@ vec3 qGround(vec3 base) {
   // town), lies in soft patches of two sizes, and its leaves are dabs of their own size, turn and
   // hue inside their cells, so no cell or tile edge shows.
   if (grassy) {
-    float under = clamp((1.0 - qGroundAo(wp)) * 4.0 - 0.3, 0.0, 1.0) * (1.0 - mown);
+    float under = clamp((1.0 - ao) * 4.0 - 0.3, 0.0, 1.0) * (1.0 - mown);
     if (under > 0.001) {
       float lp = qNoise(wp * 1.1 + 13.0) * 0.65 + qNoise(wp * 3.3 + 5.0) * 0.35;
       float litterK = under * (0.3 + 0.7 * smoothstep(0.38, 0.72, lp));
@@ -892,41 +900,41 @@ vec3 qGround(vec3 base) {
   if (!water && !built && wk.b > 0.5) col = qApronPaint(wp, col, wk.b, fade);
   road = max(road, gQWalk * 0.6);
 
-  // Banks: P8F, grass down to the water with a damp dark band at the waterline, and a sandy strip
-  // only where the bank is shingle (a bend's outside, SHINGLE_BIT, blended between tile middles);
-  // the bed below it.
-  float shingle = above < 0.3 ? qShingle(wp) : 0.0;
-  float strip = 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1);
-  vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
-  // Where the town reaches the water (its lawns) somebody has pitched the bank with river stones, laid
-  // close and rounded, moss in their joints; out in the country it stays earth and sand.
+  // Banks: grass down to the water, and a sandy strip at the waterline only where the bank is shingle
+  // (a bend's outside, SHINGLE_BIT, blended between tile middles). Where the town reaches the water
+  // (its lawns) somebody has pitched the bank with river stones, laid close and rounded, moss in their
+  // joints; out in the country it stays earth and sand.
   float town = smoothstep(0.35, 0.8, mown);
-  if (town > 0.01 && strip > 0.0) {
-    vec2 bg = wp * 4.4;
-    vec2 bb = floor(bg);
-    float b1 = 9.0;
-    float b2 = 9.0;
-    vec2 cell = bb;
-    vec2 lean = vec2(0.0);
-    for (int j = -1; j <= 1; j++)
-      for (int i = -1; i <= 1; i++) {
-        vec2 c = bb + vec2(float(i), float(j));
-        vec2 o = bg - c - 0.5 - (vec2(qHash(c + 1.7), qHash(c + 6.1)) - 0.5) * 0.66;
-        float d2 = dot(o, o);
-        if (d2 < b1) { b2 = b1; b1 = d2; cell = c; lean = o; } else b2 = min(b2, d2);
-      }
-    // The joints melt before they are a pixel wide.
-    float joint = mix(smoothstep(0.02, 0.13, sqrt(b2) - sqrt(b1)), 0.85, smoothstep(0.04, 0.14, length(fwidth(wp))));
-    vec3 stone = mix(qSrgb(vec3(0.68, 0.66, 0.63)), qSrgb(vec3(0.89, 0.84, 0.73)), qHash(cell + 3.3));
-    stone *= 0.92 + 0.2 * clamp(0.5 - dot(lean, vec2(0.6, 0.7)), 0.0, 1.0);
-    sandy = mix(sandy, mix(qSrgb(vec3(0.56, 0.57, 0.44)), stone, joint), town);
+  float strip = above < 0.28 ? 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1) : 0.0;
+  float edged = strip > 0.0 ? max(qShingle(wp), town) : 0.0;
+  if (edged > 0.0) {
+    vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
+    if (town > 0.01) {
+      vec2 bg = wp * 4.4;
+      vec2 bb = floor(bg);
+      float b1 = 9.0;
+      float b2 = 9.0;
+      vec2 cell = bb;
+      vec2 lean = vec2(0.0);
+      for (int j = -1; j <= 1; j++)
+        for (int i = -1; i <= 1; i++) {
+          vec2 c = bb + vec2(float(i), float(j));
+          vec2 o = bg - c - 0.5 - (vec2(qHash(c + 1.7), qHash(c + 6.1)) - 0.5) * 0.66;
+          float d2 = dot(o, o);
+          if (d2 < b1) { b2 = b1; b1 = d2; cell = c; lean = o; } else b2 = min(b2, d2);
+        }
+      // The joints melt before they are a pixel wide.
+      float joint = mix(smoothstep(0.02, 0.13, sqrt(b2) - sqrt(b1)), 0.85, smoothstep(0.04, 0.14, px));
+      vec3 stone = mix(qSrgb(vec3(0.68, 0.66, 0.63)), qSrgb(vec3(0.89, 0.84, 0.73)), qHash(cell + 3.3));
+      stone *= 0.92 + 0.2 * clamp(0.5 - dot(lean, vec2(0.6, 0.7)), 0.0, 1.0);
+      sandy = mix(sandy, mix(qSrgb(vec3(0.56, 0.57, 0.44)), stone, joint), town);
+    }
+    col = mix(col, sandy, strip * 0.85 * edged);
   }
-  col = mix(col, sandy, strip * 0.85 * max(shingle, town));
   if (shore) col = qBank(wp, col, base, above, town, vQSurf > 2.5);
 
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
-  float ao = qGroundAo(wp);
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
     col = qPuddles(col, wp, ao, road, worn, fade);
   col *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
