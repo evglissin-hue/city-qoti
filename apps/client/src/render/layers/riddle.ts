@@ -160,9 +160,9 @@ export function riddleLayer(): RenderLayer {
   let hourSeen = -1;
   let lit: { x: number; z: number } | null = null;
 
-  /** The lantern's pool, wherever whoever is out has got to; true when it moved. */
-  function lantern(): boolean {
-    if (!ctx?.env) return false;
+  /** The lantern's pool, wherever whoever is out has got to: the light map draws itself again when it moves. */
+  function lantern(): void {
+    if (!ctx?.env) return;
     const scene = ctx.mirror.riddle.peek()?.scene;
     const rows = ctx.mirror.agents.latest;
     let at: { x: number; z: number } | null = null;
@@ -173,19 +173,19 @@ export function riddleLayer(): RenderLayer {
           break;
         }
     if (!at) {
-      if (!lit) return false;
+      if (!lit) return;
       lit = null;
       ctx.env.lightWriter.clear('riddle');
-      return true;
+      return;
     }
-    if (lit && Math.hypot(lit.x - at.x, lit.z - at.z) < 0.25) return false;
+    if (lit && Math.hypot(lit.x - at.x, lit.z - at.z) < 0.25) return;
     lit = at;
     ctx.env.lightWriter.set('riddle', [{ ...LANTERN, ...at }]);
-    return true;
   }
   return {
     id: 'riddle',
-    motion: 'moving',
+    // What is left on the ground stands still; the one who left it is the agents' to draw.
+    motion: 'static',
     init(c) {
       ctx = c;
       rebuild();
@@ -198,17 +198,17 @@ export function riddleLayer(): RenderLayer {
       // Twice a day at the most something is left or cleared away: look when it was, and on the hour.
       const view = ctx.mirror.riddle.peek();
       const hour = Math.floor(ctx.mirror.tick.peek() / TICKS_PER_HOUR);
-      const moved = lantern();
-      if (view === seen && hour === hourSeen) return moved;
+      lantern();
+      if (view === seen && hour === hourSeen) return false;
       if (view !== seen) ring(view?.scene);
       seen = view;
       hourSeen = hour;
-      const before = key;
       rebuild();
-      return moved || key !== before;
+      return false;
     },
     dispose() {
       clear();
+      ctx?.env?.lightWriter.clear('riddle');
     },
   };
 }
