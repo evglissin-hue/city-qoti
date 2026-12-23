@@ -3,6 +3,7 @@
 // written, so the briefs hold this village's own numbers. Parts of a spec are joined with a plus:
 //   up                       a petition on the board, the hall not open yet
 //   open                     the hall open, at three in the afternoon
+//   on:<day>, at:<hour>      played on to the morning of that day first, and to that hour last
 //   pair                     with a partner who has sat here before, in the Ledger's lens, and is away
 //   is:<petition>            that petition, rather than the season's own choice
 //   settled:<custom>,...     these customs settled already ("settled:0" every petition's first side, "settled:1"
@@ -68,15 +69,22 @@ export function meetingFixture(state: WorldState, spec: string): void {
     ] as const)
       if (!state.seats.some((s) => s.seat === seat))
         state.seats.push({ seat, name, color, lens, lastSeenTick: state.tick });
+  const on = arg('on');
+  if (on) runTo(state, Number(on), START_HOUR);
   const settled = arg('settled');
   if (settled === '0' || settled === '1')
     for (const p of petitions) settle(state, p.sides[Number(settled) as 0 | 1].custom);
   else for (const id of settled?.split(',') ?? []) settle(state, id);
-  if (!parts.includes('up') && !parts.includes('open')) return;
+  const at = arg('at');
+  if (!parts.includes('up') && !parts.includes('open')) {
+    if (at) runTo(state, dayOf(state), Number(at));
+    return;
+  }
   const only = arg('is');
   if (only) state.meeting.heard = petitions.map((p) => p.id).filter((id) => id !== only);
   state.table.opened = [['meeting', 0]];
   const day = dayOf(state) + 1;
   runTo(state, day, parts.includes('open') ? 15 : 8);
   if (only) state.meeting.heard = state.meeting.settled.map((s) => s.petition).sort();
+  if (at) runTo(state, day, Number(at));
 }
