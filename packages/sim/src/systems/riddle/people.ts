@@ -1,11 +1,16 @@
 // The town as a riddle's clues see it: everybody grown who sleeps here, with what could be noticed about
 // them, and how far each door is from the spot. Read when a riddle is picked and on the mornings its
-// clues are dealt; nothing here is saved.
+// clues are dealt; nothing here is saved. A city of two thousand is read in a tick, so it is read once
+// through, and nothing is looked up twice.
+import { content } from '@qoti/content';
 import { MAP_SIZE, PENNIES_PER_COIN, ResidentFlags } from '../../constants';
-import type { Building, Household, Resident, WorldState } from '../../contracts';
-import { findById } from '../../state/entities';
-import { readTown, type Home, type Town } from '../meeting/town';
+import type { Building, EntityId, Household, Resident, WorldState } from '../../contracts';
+import { isHomeDef } from '../../conditions/geo';
+import { shownName } from '../../state/evenings';
 import { walkGrid } from '../movement/grid';
+import { streetTiles } from '../places/streets';
+import { doorOf } from '../residents/places';
+import { townHallOf } from '../supplies/crate';
 
 const S = MAP_SIZE;
 
@@ -25,10 +30,15 @@ export interface Soul {
 }
 
 export interface Folk {
-  t: Town;
+  /** Everybody who lives here and is not on their way in or out, children too, by id. */
+  people: Resident[];
   /** Everybody it could be, by id. */
   souls: Soul[];
-  byId: ReadonlyMap<number, Soul>;
+  byId: ReadonlyMap<EntityId, Soul>;
+  /** Where each of them goes home to: a door (a tile). */
+  doorOf: ReadonlyMap<EntityId, number>;
+  streets: readonly { name: string; tiles: readonly number[] }[];
+  hall: Building | undefined;
 }
 
 /** Whether somebody could be up and about at night: grown, housed, and not on their way out of town. */
@@ -42,35 +52,76 @@ export function sleepsHere(r: Resident): boolean {
   );
 }
 
-/** Everybody a riddle at `spot` could be about. `field` is `stepsFrom(state, spot)`. */
-export function readFolk(state: WorldState, field: Int16Array | null, t: Town = readTown(state)): Folk {
-  const streetsOf = new Map<number, string[]>();
-  for (const s of t.streets)
-    for (const home of s.homes) {
-      const list = streetsOf.get(home.building.id) ?? [];
-      if (!list.includes(s.name)) list.push(s.name);
-      streetsOf.set(home.building.id, list);
+const isHere = (r: Resident): boolean => r.activity.kind !== 'arrive' && r.activity.kind !== 'leave';
+
+/** A door is on a street when it stands on its tiles or a step off them. */
+const DOORSTEPS: readonly number[] = [0, 1, -1, S, -S];
+
+/** The names of the streets under each tile. */
+function streetIndex(streets: Folk['streets']): Map<number, string[]> {
+  const at = new Map<number, string[]>();
+  for (const { name, tiles } of streets)
+    for (const t of tiles) {
+      const list = at.get(t);
+      if (!list) at.set(t, [name]);
+      else if (!list.includes(name)) list.push(name);
     }
+  return at;
+}
+
+function streetsAt(index: ReadonlyMap<number, readonly string[]>, door: number): string[] {
+  const out: string[] = [];
+  for (const step of DOORSTEPS)
+    for (const name of index.get(door + step) ?? []) if (!out.includes(name)) out.push(name);
+  return out;
+}
+
+/** Everybody a riddle at the spot could be about. `field` is `stepsFrom(state, spot)`. */
+export function readFolk(state: WorldState, field: Int16Array | null): Folk {
+  const households = new Map(state.households.map((h) => [h.id, h]));
+  const homes = new Map<EntityId, Building>();
+  for (const b of state.buildings)
+    if (b.stage === 'built' && isHomeDef(content.buildingById.get(b.def))) homes.set(b.id, b);
+  const kids = new Set<EntityId>();
+  const people = state.residents.filter(isHere);
+  for (const r of people) if (r.stage === 'child') kids.add(r.householdId);
+  const streets = state.streets.map((street) => ({
+    name: shownName(street),
+    tiles: streetTiles(state, street),
+  }));
+  const index = streetIndex(streets);
+  const near = new Map<EntityId, string[]>();
   const souls: Soul[] = [];
-  for (const home of t.homes) {
-    const kids = home.people.some((r) => r.stage === 'child');
-    for (const r of home.people) {
-      const h = findById(state.households, r.householdId);
-      if (!h || !sleepsHere(r)) continue;
-      souls.push({
-        r,
-        h,
-        home: home.building,
-        door: home.door,
-        steps: field ? field[home.door]! : -1,
-        streets: streetsOf.get(home.building.id) ?? [],
-        size: h.members.length,
-        kids,
-      });
-    }
+  const doors = new Map<EntityId, number>();
+  for (const r of people) {
+    const h = households.get(r.householdId);
+    const home = h && homes.get(h.homeId);
+    if (!h || !home) continue;
+    const door = doorOf(state, home.id);
+    if (door < 0) continue;
+    doors.set(r.id, door);
+    if (!sleepsHere(r)) continue;
+    let names = near.get(home.id);
+    if (!names) near.set(home.id, (names = streetsAt(index, door)));
+    souls.push({
+      r,
+      h,
+      home,
+      door,
+      steps: field ? field[door]! : -1,
+      streets: names,
+      size: h.members.length,
+      kids: kids.has(h.id),
+    });
   }
-  souls.sort((a, b) => a.r.id - b.r.id);
-  return { t, souls, byId: new Map(souls.map((s) => [s.r.id, s])) };
+  return {
+    people,
+    souls,
+    byId: new Map(souls.map((s) => [s.r.id, s])),
+    doorOf: doors,
+    streets,
+    hall: townHallOf(state),
+  };
 }
 
 /** Coins a home has put by. */
@@ -79,9 +130,21 @@ export function coinsAt(s: Pick<Soul, 'h'>): number {
 }
 
 /** Homes nobody lives in: built, with room in them, and no household. */
-export function emptyHomes(t: Town): Home[] {
-  const taken = new Set(t.state.households.map((h) => h.homeId));
-  return t.homes.filter((h) => h.people.length === 0 && h.room > 0 && !taken.has(h.building.id));
+export function emptyHomes(state: WorldState): { building: Building; door: number }[] {
+  const taken = new Set(state.households.map((h) => h.homeId));
+  const out: { building: Building; door: number }[] = [];
+  for (const b of state.buildings) {
+    const def = content.buildingById.get(b.def);
+    if (b.stage !== 'built' || taken.has(b.id) || !isHomeDef(def) || (def?.housing?.residents ?? 0) === 0)
+      continue;
+    out.push({ building: b, door: doorOf(state, b.id) });
+  }
+  return out;
+}
+
+/** Whether a home stands empty. */
+export function isEmpty(state: WorldState, id: EntityId): boolean {
+  return !state.households.some((h) => h.homeId === id);
 }
 
 // --- Steps ------------------------------------------------------------------------------------------

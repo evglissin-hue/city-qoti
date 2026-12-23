@@ -162,7 +162,7 @@ function Mark({
   const ref = clue.ref!;
   if (open && clue.found)
     return (
-      <div class={`ground-note ${clue.half}`} role="status" data-testid={`ground-note-${clue.id}`}>
+      <div class={`riddle-found ${clue.half}`} role="status" data-testid={`riddle-found-${clue.id}`}>
         <p>{clue.text}</p>
         <button type="button" onClick={() => onOpen(false)}>
           Pinned up

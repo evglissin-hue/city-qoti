@@ -101,7 +101,7 @@ function onTheWay(c: Case, along: number): number {
 /** A tile on their street, not at their door. */
 function onTheirStreet(c: Case, along: number): number {
   const name = c.s.streets[0];
-  const row = c.folk.t.streets.find((s) => s.name === name);
+  const row = c.folk.streets.find((s) => s.name === name);
   if (!row) return c.tile;
   const near = [...row.tiles].sort((a, b) => manhattan(a, c.s.door) - manhattan(b, c.s.door) || a - b);
   return near[Math.min(near.length - 1, along)] ?? c.tile;
@@ -179,7 +179,7 @@ const kinds: readonly ClueKind[] = [
     test: (c) => byStreet(c.s.streets[0]),
     where: (c) => {
       const book = c.state.buildings.find((b) => b.def === 'watch-house' && b.stage === 'built');
-      const hall = c.folk.t.hall;
+      const hall = c.folk.hall;
       return book ? building(book.id) : hall ? building(hall.id) : tileAt(c.tile);
     },
     fills: (c) => [
@@ -227,7 +227,7 @@ const kinds: readonly ClueKind[] = [
       const e = eveningPlace(c)!;
       return [
         ['place', shownName(e.row)],
-        ['n', c.folk.t.people.filter((p) => sawThem(p, e.place.id, c.first)).length],
+        ['n', c.folk.people.filter((p) => sawThem(p, e.place.id, c.first)).length],
       ];
     },
   },
@@ -308,7 +308,7 @@ const kinds: readonly ClueKind[] = [
     where: (c) => tileAt(c.tile),
     fills: (c) => [
       ['color', SCARF_WORDS[c.s.r.species]!],
-      ['n', c.folk.t.people.filter((r) => r.species === c.s.r.species).length],
+      ['n', c.folk.people.filter((r) => r.species === c.s.r.species).length],
     ],
   },
   {

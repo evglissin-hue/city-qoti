@@ -261,7 +261,7 @@ function planFor(
   today: number,
   before: ReadonlySet<string>,
 ): Plan | null {
-  for (const behind of whoCould(state, folk, reason, today, before).slice(0, RIDDLE.people)) {
+  for (const behind of whoCould(state, folk, reason, today, before, RIDDLE.people)) {
     const site = siteFor(state, folk, def, behind.s, behind.other, RIDDLE.reach);
     if (!site) continue;
     const at = site.thing ? findById(state.buildings, site.thing) : undefined;

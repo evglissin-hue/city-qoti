@@ -50,7 +50,7 @@ button.riddle-mark:focus-visible {
   }
 }
 
-.ground-note {
+.riddle-found {
   position: absolute;
   left: 0;
   bottom: 8px;
@@ -68,7 +68,7 @@ button.riddle-mark:focus-visible {
   pointer-events: auto;
 }
 
-.ground-note.numbers {
+.riddle-found.numbers {
   background:
     repeating-linear-gradient(
       transparent 0 20px,
@@ -77,11 +77,11 @@ button.riddle-mark:focus-visible {
     var(--paper-light);
 }
 
-.ground-note p {
+.riddle-found p {
   margin: 0 0 8px;
 }
 
-.ground-note button {
+.riddle-found button {
   display: block;
   margin-left: auto;
 }

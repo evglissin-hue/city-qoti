@@ -16,7 +16,7 @@ import { walkGrid } from '../movement/grid';
 import { streetDistance } from '../places/streets';
 import { manhattan, wellsOf } from '../residents/places';
 import { townHallOf } from '../supplies/crate';
-import { emptyHomes, type Folk, type Soul } from './people';
+import { emptyHomes, type Folk, isEmpty, type Soul } from './people';
 
 const S = MAP_SIZE;
 
@@ -155,7 +155,7 @@ function findSite(
   const byDoor = (b: Building): number => manhattan(doorTile(b), s.door);
   switch (def.deed) {
     case 'posy': {
-      const beside = other ? (folk.t.homeOf.get(other.id)?.door ?? s.door) : s.door;
+      const beside = other ? (folk.doorOf.get(other.id) ?? s.door) : s.door;
       const well = nearest(
         wellsOf(state).filter((b) => b.stage === 'built' && byDoor(b) <= reach),
         reach * 2,
@@ -201,7 +201,7 @@ function findSite(
           reach,
           byDoor,
         ) ?? nearest(holding, reach, byDoor);
-      const to = folk.t.homeOf.get(other.id)?.door ?? -1;
+      const to = folk.doorOf.get(other.id) ?? -1;
       if (!from || to < 0) return null;
       const tile = doorTile(from);
       return {
@@ -267,7 +267,7 @@ function findSite(
       return { tile, thing: till.id, ...stopsFor(state, def, s.door, tile, -1), spot: 'the till', words: [] };
     }
     case 'light': {
-      const near = emptyHomes(folk.t)
+      const near = emptyHomes(state)
         .map((h) => ({ h, d: manhattan(h.door, s.door) }))
         .filter((x) => x.d <= reach && x.h.building.id !== s.home.id)
         .sort((a, b) => a.d - b.d || a.h.building.id - b.h.building.id)[0]?.h;
@@ -379,12 +379,12 @@ export function tonight(
     } else {
       const thing = findById(state.buildings, r.thing);
       if (!thing || thing.stage !== 'built') return null;
-      if (def.deed === 'light' && !emptyHomes(folk.t).some((h) => h.building.id === r.thing)) return null;
+      if (def.deed === 'light' && !isEmpty(state, r.thing)) return null;
       if (def.deed === 'candle' && heldIn(thing, CANDLES) < 1) return null;
       if (def.deed === 'loaf' && heldIn(thing, BREAD) < 1) return null;
     }
   }
-  const to = r.other ? (folk.t.homeOf.get(r.other)?.door ?? -1) : -1;
+  const to = r.other ? (folk.doorOf.get(r.other) ?? -1) : -1;
   if (def.deed === 'loaf' && to < 0) return null;
   return stopsFor(state, def, s.door, r.tile, to);
 }

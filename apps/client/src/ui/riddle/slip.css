@@ -36,10 +36,13 @@ button.clue-slip.folded:hover {
   transform: translateY(-1px) rotate(-0.4deg);
 }
 
-button.clue-slip.open {
+/* Read, it is a thing to read and no longer a button to press, so it keeps all of its ink. */
+button.clue-slip.open:disabled {
   display: block;
   cursor: default;
   opacity: 1;
+  color: var(--ink);
+  filter: none;
   animation: slip-open 320ms ease-out;
 }
 

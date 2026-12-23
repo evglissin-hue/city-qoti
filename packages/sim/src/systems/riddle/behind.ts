@@ -42,35 +42,30 @@ function walksFar(state: WorldState, s: Soul, steps: number): boolean {
 }
 
 /** Who it could be for, best first, or an empty list when a reason needs somebody and there is nobody. */
-export function othersFor(state: WorldState, folk: Folk, s: Soul, other: ReasonOther): Resident[] {
+export function othersFor(folk: Folk, s: Soul, other: ReasonOther): Resident[] {
   const { r } = s;
-  const apart = (o: Resident): number => {
-    const door = folk.t.homeOf.get(o.id)?.door;
-    return door === undefined ? Infinity : manhattan(door, s.door);
-  };
   if (other.ownChild) {
-    const kids = folk.t.people.filter((o) => o.stage === 'child' && o.householdId === r.householdId);
+    const kids = folk.people.filter((o) => o.stage === 'child' && o.householdId === r.householdId);
     // The youngest, by id when born on one day.
     return kids.sort((a, b) => b.bornDay - a.bornDay || a.id - b.id);
   }
-  const pool = folk.t.people.filter((o) => o.stage !== 'child' && folk.byId.has(o.id));
+  // A partner or a friend is known by name; a neighbor or a stranger has to be looked for.
+  const known = other.partner ? [r.partner] : other.friend !== undefined ? r.friends.map((f) => f.id) : null;
+  const pool = known ? known.flatMap((id) => (id ? (folk.byId.get(id) ?? []) : [])) : folk.souls;
   const out: { o: Resident; rank: number }[] = [];
   for (const o of pool) {
-    if (o.id === r.id) continue;
-    const together = o.householdId === r.householdId;
-    if (other.partner) {
-      if (r.partner !== o.id) continue;
-    } else if (together) continue;
-    if (other.friend !== undefined && friendLevel(r, o.id) < other.friend) continue;
-    if (other.single && o.partner) continue;
-    const steps = apart(o);
-    if (other.neighbor !== undefined && steps > other.neighbor) continue;
-    if (other.far !== undefined && steps < other.far) continue;
-    let rank = 0;
-    if (other.friend !== undefined) rank += friendLevel(r, o.id) * 100;
-    if (other.neighbor !== undefined) rank -= Number.isFinite(steps) ? steps : 999;
-    if (other.poorest) rank -= findById(state.households, o.householdId)?.savings ?? 0;
-    out.push({ o, rank });
+    if (o.r.id === r.id) continue;
+    if (!other.partner && o.r.householdId === r.householdId) continue;
+    const level = other.friend !== undefined ? friendLevel(r, o.r.id) : 0;
+    if (other.friend !== undefined && level < other.friend) continue;
+    if (other.single && o.r.partner) continue;
+    const apart = manhattan(o.door, s.door);
+    if (other.neighbor !== undefined && apart > other.neighbor) continue;
+    if (other.far !== undefined && apart < other.far) continue;
+    let rank = level * 100;
+    if (other.neighbor !== undefined) rank -= apart;
+    if (other.poorest) rank -= o.h.savings;
+    out.push({ o: o.r, rank });
   }
   out.sort((a, b) => b.rank - a.rank || a.o.id - b.o.id);
   return out.map((x) => x.o);
@@ -84,8 +79,8 @@ export interface Behind {
 }
 
 /**
- * Everybody one reason is true of, in a rolled order, with whoever it is for. Anybody who has been behind a
- * riddle before comes last.
+ * The first `most` people one reason is true of, in a rolled order, with whoever it is for. Anybody who has
+ * been behind a riddle before comes last.
  */
 export function whoCould(
   state: WorldState,
@@ -93,17 +88,18 @@ export function whoCould(
   reason: RiddleReason,
   today: number,
   before: ReadonlySet<string>,
+  most: number,
 ): Behind[] {
   const out: Behind[] = [];
-  for (const s of rollOrder(state, `riddle-${reason.id}`, folk.souls, today)) {
-    if (!fitsWho(state, today, s, reason.who)) continue;
-    const other = reason.other ? (othersFor(state, folk, s, reason.other)[0] ?? null) : null;
-    if (reason.other && !other) continue;
-    out.push({ s, reason, other });
-  }
-  return out.sort((a, b) => Number(before.has(nameOf(a))) - Number(before.has(nameOf(b))));
-}
-
-function nameOf(b: Behind): string {
-  return `${b.s.r.given} ${b.s.r.family}`;
+  const rolled = rollOrder(state, `riddle-${reason.id}`, folk.souls, today);
+  for (const again of [false, true])
+    for (const s of rolled) {
+      if (out.length >= most) return out;
+      if (before.has(`${s.r.given} ${s.r.family}`) !== again || !fitsWho(state, today, s, reason.who))
+        continue;
+      const other = reason.other ? (othersFor(folk, s, reason.other)[0] ?? null) : null;
+      if (reason.other && !other) continue;
+      out.push({ s, reason, other });
+    }
+  return out;
 }
