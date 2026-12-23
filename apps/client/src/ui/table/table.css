@@ -341,23 +341,17 @@
   height: 3px;
 }
 
-/* The row of an open book that a line of the card is about (openAsk.ts): the pen has just been put by it. */
-[data-ask].asked {
-  animation: asked 2.4s ease both;
+/* The row of an open book that a line of the card is about (openAsk.ts): the pen has just been put by it.
+   The mark is there while the class is, and fades with it. */
+[data-ask] {
+  border-radius: 6px;
+  transition: box-shadow 500ms ease;
 }
 
-@keyframes asked {
-  0%,
-  60% {
-    box-shadow:
-      0 0 0 5px color-mix(in srgb, var(--paint-gold) 30%, transparent),
-      0 0 0 1.5px var(--paint-gold);
-  }
-  100% {
-    box-shadow:
-      0 0 0 5px transparent,
-      0 0 0 1.5px transparent;
-  }
+[data-ask].asked {
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--paint-gold) 34%, transparent),
+    0 0 0 2px var(--paint-gold);
 }
 
 /* The corner to fold down, at the card's own edge beside the line: a dog's ear under the pointer. */
@@ -466,24 +460,14 @@
   min-height: 0;
 }
 
-/* Done: the print steps back on one row and leaves the margin to its stamp. Under the pointer the
-   sentence comes back whole, beside the stamp and not under it. */
+/* Done: the print steps back and leaves the margin to its stamp. Under the pointer the sentence comes back
+   whole, beside the stamp and not under it. The line is as tall as it was, so nothing moves when it lands. */
 .card-line.done .card-ask {
-  align-items: center;
-  min-height: 40px;
   padding-right: 58px;
-}
-
-.card-line.done .card-words {
-  min-height: 0;
 }
 
 .card-line.done :is(.card-mark, .card-text) {
   opacity: 0.6;
-}
-
-.card-line.done .card-text {
-  -webkit-line-clamp: 1;
 }
 
 .card-line.done:is(:hover, :focus-within) .card-text {
@@ -497,10 +481,10 @@
   --seat-ink: color-mix(in srgb, var(--seat, var(--ink-soft)) 72%, var(--ink));
   position: absolute;
   top: 50%;
-  right: -1px;
-  width: 54px;
-  height: 54px;
-  margin-top: -27px;
+  right: 0;
+  width: 50px;
+  height: 50px;
+  margin-top: -25px;
   color: var(--seat-ink);
   mix-blend-mode: multiply;
   transform: rotate(var(--tilt, -8deg));
@@ -698,6 +682,11 @@
   min-height: 0;
 }
 
+/* Done while its tool is out: the words make room, so the stamp comes down beside them. */
+.table-corner .table-card .card-in-hand.done {
+  padding-right: 58px;
+}
+
 .card-in-hand .card-text {
   -webkit-line-clamp: 1;
   font-size: var(--text-sm);
@@ -862,10 +851,6 @@
 }
 
 .reduced-motion .card-sheet,
-.reduced-motion [data-ask].asked {
-  animation-timing-function: steps(1, end);
-}
-
 .reduced-motion .card-more {
   transition: none;
 }
