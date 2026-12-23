@@ -13,7 +13,7 @@ export function ClueSlips({ session, at }: { session: Session; at: readonly stri
   const here = riddle.clues.filter(
     (c) =>
       at.includes(refKey(c.ref)) &&
-      (justOpened(riddle, c) || unfound(session, riddle).some((u) => u.id === c.id)),
+      (justOpened(session, riddle, c) || unfound(session, riddle).some((u) => u.id === c.id)),
   );
   if (here.length === 0) return null;
   return (

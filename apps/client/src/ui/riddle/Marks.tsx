@@ -61,7 +61,8 @@ export function RiddleMarks({ session }: { session: Session }) {
     ? riddle.clues.filter(
         (c) =>
           markSpot(m, c) &&
-          (unfound(session, riddle).some((u) => u.id === c.id) || (read === c.id && justOpened(riddle, c))),
+          (unfound(session, riddle).some((u) => u.id === c.id) ||
+            (read === c.id && justOpened(session, riddle, c))),
       )
     : [];
   const live = shown.length > 0;

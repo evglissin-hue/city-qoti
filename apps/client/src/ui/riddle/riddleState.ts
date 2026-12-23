@@ -78,15 +78,16 @@ export function tileSpot(tile: number): { x: number; z: number } {
 /** What this screen has just unfolded in a book or on the ground, so it can be read where it was found. */
 const opened = signal<ReadonlySet<string>>(new Set());
 
-const openKey = (r: Riddle, c: RiddleClue): string => `${r.season}.${c.id}`;
+const openKey = (session: Session, r: Riddle, c: RiddleClue): string =>
+  `${session.target.valleyId}.${session.seat}.${r.season}.${c.id}`;
 
-export function justOpened(r: Riddle, c: RiddleClue): boolean {
-  return opened.value.has(openKey(r, c));
+export function justOpened(session: Session, r: Riddle, c: RiddleClue): boolean {
+  return opened.value.has(openKey(session, r, c));
 }
 
 /** Picks up a clue: it is pinned to the board, and read where it was found. */
 export function findClue(session: Session, r: Riddle, c: RiddleClue): void {
-  opened.value = new Set([...opened.value, openKey(r, c)]);
+  opened.value = new Set([...opened.value, openKey(session, r, c)]);
   audio().cue('pin');
   void session.submit({ t: 'riddle.find', clue: c.id });
 }

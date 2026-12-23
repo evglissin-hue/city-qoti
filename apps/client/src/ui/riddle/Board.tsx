@@ -120,8 +120,7 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
       data-testid="riddle"
     >
       <div class="cork" aria-hidden={over ? 'true' : undefined}>
-        <span class="cork-rail top" />
-        <span class="cork-rail bottom" />
+        <Grain />
         <Strings />
         <header class="cork-card" data-testid="riddle-question">
           <i class="pin gold" />
@@ -321,7 +320,12 @@ function Stack({ name, color, have, left }: { name: string; color: string; have:
     <div class="stack" style={{ '--seat': color }} data-testid="riddle-stack">
       {Array.from({ length: shown }, (_, i) => (
         <span key={i} class="stack-back" style={{ '--i': i }}>
-          {i === shown - 1 && <i class="pin gold" />}
+          {i === shown - 1 && (
+            <>
+              <span class="stack-name">{name}</span>
+              <i class="pin gold" />
+            </>
+          )}
         </span>
       ))}
       <p class="stack-words">
@@ -345,6 +349,41 @@ function Pencil({ color, flip }: { color: string; flip: boolean }) {
     >
       <path d="M12 16C30 34 58 62 88 86" />
       <path d="M86 12C66 36 40 60 14 88" />
+    </svg>
+  );
+}
+
+/** What cork is made of: dark crumbs and pale ones, pressed. Drawn once, by the browser, from two noises. */
+function Grain() {
+  return (
+    <svg class="cork-grain" aria-hidden="true">
+      {(
+        [
+          ['dark', '0.46 0.5', 3, '-3.1 1.72'],
+          ['pale', '0.8 0.74', 2, '-4.2 1.9'],
+        ] as const
+      ).map(([name, frequency, seed, alpha]) => (
+        <g key={name}>
+          <filter id={`cork-${name}`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency={frequency}
+              numOctaves={3}
+              seed={seed}
+              result="noise"
+            />
+            <feColorMatrix
+              in="noise"
+              type="matrix"
+              values={`0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${alpha}`}
+              result="crumbs"
+            />
+            <feFlood class={`crumb-${name}`} result="paint" />
+            <feComposite in="paint" in2="crumbs" operator="in" />
+          </filter>
+          <rect width="100%" height="100%" filter={`url(#cork-${name})`} />
+        </g>
+      ))}
     </svg>
   );
 }

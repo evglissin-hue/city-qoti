@@ -56,7 +56,7 @@ export function RiddlePicture({ session }: { session: Session }) {
       <path class="fine" d="M5.4 18.2l30.4-3.4M6 24.6l30.6-3.6" />
       <g class="riddle-string">
         <path d="M20 9.8l2.4 22.2M4.8 22.4c10-2.2 20-3.2 31.4-3.4" />
-        <path d="M20.8 21c-3.6-3-7.6-3.4-7.8-.6-.2 2.4 4 2 7.8.6 3.6 1.8 8 2.6 8.2.2.2-2.6-4-2.4-8.2-.2M20.8 21l-3.4 6M20.8 21l4.2 5.4" />
+        <path d="M19.4 19.4l3 3M22.2 19.2l-2.6 3.6M21.6 22l3.8 6.6M20.4 22.2l-2.8 6" />
       </g>
       {!over && <path class="hi" d="M9 14.6l5-.6" />}
     </svg>
