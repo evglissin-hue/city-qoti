@@ -73,7 +73,7 @@ const THICKET: readonly PlantSpec[] = [
 ];
 
 /** Vertices the largest of each has (`woodland.test.ts` holds them to it). */
-export const WOODLAND_ROOM = { floor: 36, near: 540, far: 120 } as const;
+export const WOODLAND_ROOM = { floor: 36, near: 540, far: 132 } as const;
 
 /** A pooled kind needs no geometry of its own. */
 const NONE = new BufferGeometry();

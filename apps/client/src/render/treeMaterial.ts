@@ -113,7 +113,7 @@ float qCardSize(float place, float rank) {
     float lot = fract(rank * 7.77);
     if (what < 6.5) size = clamp((uFloor.x * 1.4 - lot * 0.4) * 1.6, 0.0, 1.0);
     else if (what < 7.5) size = clamp((uFloor.y * 1.4 - lot * 0.4) * 1.6, 0.0, 1.0);
-    else size = lot < 0.4 ? 1.0 : clamp((max(uLeaf.y, uLeaf.z * 0.5) * 1.5 - lot) * 4.0, 0.0, 1.0);
+    else size = (lot < 0.4 ? 1.0 : clamp((max(uLeaf.y, uLeaf.z * 0.5) * 1.5 - lot) * 4.0, 0.0, 1.0)) * (1.0 - 0.9 * smoothstep(1.0, 1.25, uLeaf.y));
   }
   if (place < 1.5) size *= 1.0 - smoothstep(rank * 0.86, rank * 0.86 + 0.14, qFar);
   else if (fract(place) > 0.1) size *= mix(0.84, 1.0, qFar);
@@ -368,6 +368,7 @@ export function createCrownMaterial(
         '#include <common>',
         [
           '#include <common>',
+          leafFall ? '#define QOTI_LEAF_FALL' : '',
           'uniform float uSnow;',
           'uniform vec3 uSeasonTint;',
           'uniform float uAutumn;',
@@ -465,9 +466,10 @@ vec3 qAutumn(float k, float s) {
   c = mix(c, mix(vec3(0.56, 0.24, 0.06), vec3(0.74, 0.42, 0.1), a), qIs(k, 7.0));
   return c;
 }
-// When each kind turns (0 the first day of autumn, 1 the fourth).
+// When each kind turns (0 the first morning of autumn, 1 the end of its fourth day): the ferns and the
+// birches first, the willows and the oaks last, half of them still green when the birches are bright.
 float qTurnDay(float k) {
-  return 0.34 - 0.34 * qIs(k, 2.0) + 0.18 * qIs(k, 3.0) - 0.24 * qIs(k, 4.0) - 0.14 * qIs(k, 5.0) - 0.2 * qIs(k, 6.0) - 0.34 * qIs(k, 7.0);
+  return 0.52 - 0.5 * qIs(k, 2.0) + 0.06 * qIs(k, 3.0) - 0.36 * qIs(k, 4.0) - 0.24 * qIs(k, 5.0) - 0.36 * qIs(k, 6.0) - 0.52 * qIs(k, 7.0);
 }
 `;
 
@@ -521,15 +523,17 @@ const PAINT = (skirt: string): string => /* glsl */ `
       sun = mix(c, vec3(0.5, 0.66, 0.3), 0.34);
     }
     if (what < 0.5) {
-      c *= uSeasonTint;
-      sun *= uSeasonTint;
+      // (An evergreen hardly minds the season.)
+      vec3 tint = mix(uSeasonTint, vec3(1.0), 0.85 * qIs(kind, 1.0));
+      c *= tint;
+      sun *= tint;
 #ifdef QOTI_LEAF_FALL
       float turned = 0.0;
       if (kind < 0.5 || kind > 1.5) {
         // New leaves are thin and yellow and the light comes through them.
         c = mix(c, c * vec3(1.22, 1.12, 0.7) + vec3(0.03, 0.035, 0.0), uBlossom * 0.8);
-        float day = qTurnDay(kind) + 0.3 * fract(seed * 7.31);
-        turned = smoothstep(day, day + 0.26, uLeaf.z + 0.12 * (level - 0.5) + 0.1 * relief);
+        float day = qTurnDay(kind) + 0.42 * fract(seed * 7.31);
+        turned = smoothstep(day, day + 0.26, uLeaf.z + 0.16 * (level - 0.5) + 0.12 * relief);
       }
 #else
       float turned = uAutumn * smoothstep(0.1, 0.6, uAutumn + 0.3 * (fract(seed * 7.31) - 0.5));
@@ -538,7 +542,8 @@ const PAINT = (skirt: string): string => /* glsl */ `
         vec3 au = qAutumn(kind, seed) * (0.92 + 0.3 * relief);
         c = mix(c, au, turned * 0.95);
         deep = mix(deep, au * vec3(0.36, 0.24, 0.3) + vec3(0.03, 0.008, 0.03), turned);
-        sun = mix(sun, mix(au, vec3(1.0, 0.82, 0.3), 0.42), turned);
+        // An oak's sun is copper, everyone else's gold.
+        sun = mix(sun, mix(au, mix(vec3(1.0, 0.82, 0.3), vec3(0.84, 0.46, 0.16), qIs(kind, 0.0)), 0.42), turned);
       }
     } else if (what < 1.5) {
       // Blossom: violet in its own shade, white in the sun.
@@ -551,7 +556,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
       if (c.r < 0.1) sun = mix(c, vec3(0.3, 0.26, 0.5), 0.4);
     } else if (what > 5.5 && what < 7.5) {
       deep = mix(c, c * vec3(0.5, 0.36, 0.74), 0.8);
-      sun = mix(c, vec3(1.0, 0.94, 1.0), 0.34);
+      sun = mix(c, vec3(1.0, 0.94, 1.0), 0.2);
     } else if (what > 7.5) {
       // Fallen leaves: last year's are all one brown; this year's lie in their tree's own colors.
       float lately = kind > 0.5 && kind < 1.5 ? 0.0 : smoothstep(0.25, 1.0, uLeaf.z) * step(uLeaf.y, 1.2);
@@ -569,15 +574,19 @@ const PAINT = (skirt: string): string => /* glsl */ `
     qGlow = mix(c, vec3(0.78, 0.92, 0.28), what > 0.5 && what < 2.5 ? 0.0 : 0.45) * 0.9;
     if (uSnow > 0.001) {
       // Snow lies on the upper face of a bough, thick there, and leaves its underside and its hollows green.
-      float lie = smoothstep(0.42, 0.72, up * 0.8 + relief * 0.8 + 0.2 * (level - 0.5) + (onCard ? 0.0 : 0.6 * (qNoise(vQWorld.xz * 8.0 + vQWorld.y * 5.0) - 0.5)));
+      // (A pine's boughs hold it in the crook of each finger, and stay green between.)
+      bool bough = vQMade.z > 7.5 && vQMade.z < 8.5;
+      float lie = bough
+        ? smoothstep(0.5, 0.78, up * 0.62 + relief * 1.1 + 0.34 * (level - 0.5))
+        : smoothstep(0.42, 0.72, up * 0.8 + relief * 0.8 + 0.2 * (level - 0.5) + (onCard ? 0.0 : 0.6 * (qNoise(vQWorld.xz * 8.0 + vQWorld.y * 5.0) - 0.5)));
       c = mix(c, mix(vec3(0.62, 0.72, 0.9), vec3(0.9, 0.93, 0.98), smoothstep(0.1, 0.8, up)), lie * smoothstep(0.1, 0.7, uSnow) * 0.94);
     }
   } else if (onCard) {
     // A haze of bare twigs, paler where they thin out against the sky; the snow lies on the upper side of
     // each, and from afar along the top of the whole crown.
     c *= 0.86 + 0.24 * level + 0.2 * up + 0.6 * relief;
-    float lie = smoothstep(0.04, 0.26, relief + 0.1 * up + 0.12 * qFine * up);
-    c = mix(c, vec3(0.86, 0.9, 0.97), lie * smoothstep(0.2, 0.9, uSnow) * (0.5 + 0.3 * max(up, 0.0)));
+    float lie = smoothstep(0.02, 0.24, relief + 0.12 * up + 0.14 * qFine * up);
+    c = mix(c, vec3(0.86, 0.9, 0.97), lie * smoothstep(0.2, 0.9, uSnow) * (0.56 + 0.36 * max(up, 0.0)));
     qWrap = 0.5;
   } else {
     // Wood. Bark runs along the limb.

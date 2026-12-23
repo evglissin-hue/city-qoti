@@ -20,6 +20,7 @@ import {
   SPLIT_WOOD,
   TreeBuilder,
   WHOLE_YEAR,
+  winterTwigs,
   type PaintedCrown,
 } from './trees';
 import type { Kit } from './types';
@@ -32,8 +33,7 @@ const HAZEL_ROD = 0x93805f;
 const HAWTHORN_LEAF = 0x5f8f48;
 const HAWTHORN_BARK = 0x7d6d60;
 const FERN_GREEN = 0x74b052;
-const BRACKEN_GREEN = 0x95b850;
-const BRACKEN_DEAD = 0xa06a3c;
+const BRACKEN_GREEN = 0x86ab4a;
 const MOSS_LIGHT = 0x8fb046;
 const MOSS_DEEP = 0x66903e;
 const STONE = 0xa9a69c;
@@ -147,7 +147,7 @@ export const bramble: Kit = kit('bramble', 51, (t, rnd, far, seed) => {
   }
 });
 
-/** Bracken: great fronds waist high on a resident's father, russet in autumn, fallen flat by winter. */
+/** Bracken: great fronds, waist high on a grown resident, russet in autumn and down before the snow. */
 export const bracken: Kit = kit('bracken', 52, (t, rnd, far) => {
   t.s.surface(SURFACE.leaf);
   const n = far ? 2 : 4;
@@ -164,20 +164,9 @@ export const bracken: Kit = kit('bracken', 52, (t, rnd, far) => {
       h,
       place: PLACE.frond,
       grows: GROWS.leaf,
-      level: 0.42 + 0.3 * rnd(),
+      level: 0.26 + 0.26 * rnd(),
     });
   }
-  for (let i = 0; i < (far ? 1 : 2); i++)
-    t.card({
-      p: [(rnd() - 0.5) * 0.16, 0.12, (rnd() - 0.5) * 0.16],
-      n: [0, 1, 0],
-      hex: vary(BRACKEN_DEAD, rnd, 0.8),
-      w: 0.32,
-      h: 0.14,
-      place: PLACE.frond,
-      grows: GROWS.twig,
-      level: 0.5,
-    });
 });
 
 /** A fern in the wood's shade: a shuttlecock of fronds, and a small one beside it. */
@@ -196,7 +185,7 @@ export const woodFern: Kit = kit('wood-fern', 53, (t, rnd, far) => {
       h,
       place: PLACE.frond,
       grows: GROWS.leaf,
-      level: 0.36 + 0.3 * rnd(),
+      level: 0.24 + 0.26 * rnd(),
     });
   });
 });
@@ -223,7 +212,14 @@ export const hazel: Kit = kit('hazel', 54, (t, rnd, far, seed) => {
     const d = 0.23 + rnd() * 0.05;
     lobes.push([Math.cos(a) * d, 0.52 + rnd() * 0.16, Math.sin(a) * d, 0.17 + rnd() * 0.04, 0.14]);
   }
-  leafy(t, lobes, HAZEL_LEAF, { per: 7, size: 0.66, wrap: 1.7, loose: 0.3 }, seed, far, rnd);
+  const crown = leafy(t, lobes, HAZEL_LEAF, { per: 7, size: 0.66, wrap: 1.7, loose: 0.3 }, seed, far, rnd);
+  winterTwigs(
+    t,
+    far ? { ...crown, lobes: crown.lobes.slice(0, 4) } : crown,
+    { twig: 0xa8896a, sprays: 1 },
+    far,
+    rnd,
+  );
   if (far) return;
   for (let i = 0; i < 5; i++) {
     const p = tips[(i * 3) % tips.length]!;
@@ -265,18 +261,19 @@ export const hawthorn: Kit = kit('hawthorn', 55, (t, rnd, far, seed) => {
   }
   for (let i = 1; i < (far ? 3 : lobes.length); i++) {
     const l = lobes[i]!;
-    t.ribbon([fork, [l[0] * 0.8, l[1] - 0.04, l[2] * 0.8]], [0.022, 0.009], HAWTHORN_BARK);
+    t.ribbon([fork, [l[0] * 0.8, l[1] - 0.04, l[2] * 0.8]], [0.022, 0.005], HAWTHORN_BARK);
   }
   const head = leafy(t, lobes, HAWTHORN_LEAF, { per: 6, size: 0.64, wrap: 1.5, loose: 0.14 }, seed, far, rnd);
-  fruit(
+  // (From afar its upper side says it all.)
+  const upper = far ? { ...head, lobes: head.lobes.slice(0, 4) } : head;
+  winterTwigs(
     t,
-    // (From afar its upper side says it all.)
-    far ? { ...head, lobes: head.lobes.slice(0, 4) } : head,
-    { berries: 0xa82c30, blossom: 0xfcf6ee, bunches: 2, size: 1 },
+    far ? { ...head, lobes: head.lobes.slice(0, 3) } : head,
+    { twig: 0x8d7268, sprays: 1 },
     far,
-    WHOLE_YEAR,
     rnd,
   );
+  fruit(t, upper, { berries: 0xa82c30, blossom: 0xfcf6ee, bunches: 2, size: 1 }, far, WHOLE_YEAR, rnd);
 });
 
 /** Foxgloves: a rosette of soft leaves, and in early summer two or three spikes over it. */
@@ -290,12 +287,12 @@ export const foxglove: Kit = kit('foxglove', 56, (t, rnd, far) => {
     const h = (i ? 0.42 : 0.56) + rnd() * 0.1;
     const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
     t.card({
-      p: [x, h * 0.6, z],
+      p: [x, h * 0.52, z],
       n: [0, 1, 0],
       hex: vary(pink, rnd, 0.7),
       top: mixHex(pink, 0xc4d18a, 0.75),
       w: 0.085,
-      h: h * 0.44,
+      h: h * 0.5,
       place: PLACE.spike,
       grows: GROWS.summer,
       level: 0.6 + 0.2 * rnd(),
@@ -329,7 +326,7 @@ export const foxglove: Kit = kit('foxglove', 56, (t, rnd, far) => {
 /** Bluebells: a clump of nodding stems over strap leaves, and the blue of the ones behind on the ground. */
 export const bluebells: Kit = kit('bluebells', 57, (t, rnd) => {
   t.s.surface(SURFACE.leaf);
-  const blue = rnd() < 0.5 ? 0x6a6be0 : 0x7a68dc;
+  const blue = rnd() < 0.5 ? 0x5a5cd6 : 0x6c5ad2;
   t.card({
     p: [0, 0.03, 0],
     n: [0, 1, 0],

@@ -1035,12 +1035,18 @@ function draw(
 }
 
 /** The fine twigs that fill each lobe of a bare crown, over the boughs and branches that lead to it. */
-function winterTwigs(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, rnd: () => number): void {
+export function winterTwigs(
+  t: TreeBuilder,
+  c: PaintedCrown,
+  o: { twig?: number; sprays?: number },
+  far: boolean,
+  rnd: () => number,
+): void {
   for (const l of c.lobes) {
     const r = (l.r[0] + l.r[1]) / 2;
     // Each spray stands on the end of its bough (its foot is the card's), and a second a little way back
     // along it, so none hangs in the air.
-    for (let i = 0; i < (far ? 1 : 2); i++) {
+    for (let i = 0; i < (far ? 1 : (o.sprays ?? 2)); i++) {
       const k = (0.92 + rnd() * 0.2) * (i ? 0.86 : 1);
       const back = 0.42 * i;
       const p: V3 = [
@@ -1051,7 +1057,7 @@ function winterTwigs(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, 
       t.card({
         p,
         n: crownNormal(p, l, c.heart, c.radii, 0.8),
-        hex: vary(S.twig ?? TWIG_HAZE, rnd, 0.8),
+        hex: vary(o.twig ?? TWIG_HAZE, rnd, 0.8),
         w: r * k,
         h: r * k,
         place: PLACE.twigs,
