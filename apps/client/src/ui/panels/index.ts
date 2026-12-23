@@ -8,6 +8,7 @@ import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
+import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
@@ -95,6 +96,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
   { id: 'gap-tags', side: 'world', component: GapTags },
   { id: 'guide', side: 'overlay', component: GuidePanel, modes: STANDARD },
+  { id: 'hand', side: 'overlay', component: HandPanel, modes: STANDARD },
   { id: 'inspector', side: 'right', component: InspectorPanel },
   { id: 'letters', side: 'book', component: LettersPanel, lens: 'hearth', label: 'Letters', icon: 'letter', key: 'o', modes: STANDARD, order: 35 },
   { id: 'measure', side: 'overlay', component: MeasurePanel },

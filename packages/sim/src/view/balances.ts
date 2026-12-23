@@ -21,7 +21,7 @@ import type { BalanceLine, BalancesView, Building, WorldState } from '../contrac
 import { methodOf } from '../state/zones';
 import { goodOpen } from '../state/village';
 import { tradePageView } from './tradePage';
-import { passClosed, winterMark } from '../systems/carrier/api';
+import { passBarred, passClosed, winterMark } from '../systems/carrier/api';
 import {
   balanceStock,
   familyCover,
@@ -115,6 +115,7 @@ export function balancesView(
     tab: c.tab,
     tabCap: TAB_PER_RESIDENT * PENNIES_PER_COIN * state.residents.length,
     passClosed: passClosed(state),
+    ...(passBarred(state) && { passBarred: true as const }),
     plan: { ...state.seasonPlan },
     offers: c.offers.map((o) => ({ ...o })),
     // The trade page, the book's first tab.

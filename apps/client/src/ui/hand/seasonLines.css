@@ -1,0 +1,154 @@
+/* The season's undertakings in the almanac and the Chronicle: small paintings in ink frames, the name the
+   season was given in the sign painter's hand. */
+.given-name {
+  margin: -6px 0 12px;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-xl);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.almanac-hand p {
+  margin: 0 0 4px;
+}
+
+.almanac-hand .almanac-hand-rows,
+.almanac-hand .almanac-hand-rows:is(:hover, :active):not(:disabled) {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+.almanac-hand-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.almanac-hand-row .painting,
+.so-far-cards .painting {
+  overflow: hidden;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 5px;
+}
+
+.almanac-hand-row > .painting {
+  width: 84px;
+  height: 56px;
+}
+
+.almanac-hand-row > span {
+  display: grid;
+  gap: 2px;
+}
+
+.almanac-hand-row b {
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+  line-height: 1.15;
+}
+
+.almanac-hand-row small {
+  font-size: var(--text-md);
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.almanac-hand-row .hand-slip-rule,
+.almanac-hand-row .hand-slip-notches i {
+  height: 8px;
+}
+
+.almanac-hand-row > i {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-family: var(--font-sign);
+  font-style: normal;
+  font-size: var(--text-sm);
+  color: var(--sage-deep);
+}
+
+.almanac-hand-row > i.lost {
+  color: var(--ink-soft);
+}
+
+.almanac-hand-rows:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--paint-river);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* --- The Chronicle --- */
+
+.seasons-so-far {
+  margin: 0 0 14px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  background: var(--paper-light);
+}
+
+.seasons-so-far summary {
+  padding: 6px 12px 7px;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.seasons-so-far ol {
+  margin: 0;
+  padding: 2px 12px 8px;
+  list-style: none;
+}
+
+.seasons-so-far li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.so-far-when {
+  grid-column: 1;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.seasons-so-far b {
+  grid-column: 1;
+  font-family: var(--font-print);
+  font-size: var(--text-base);
+  line-height: 1.2;
+}
+
+.so-far-cards {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 5px;
+}
+
+.so-far-cards .painting {
+  width: 45px;
+  height: 30px;
+}
+
+/* One that was not brought off keeps its picture, and loses its color. */
+.so-far-cards .missed .painting {
+  filter: saturate(0.15);
+  opacity: 0.7;
+}

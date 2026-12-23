@@ -17,6 +17,7 @@ import { removeFriend } from './friends';
 import { createHousehold, pickMakeup, pickSpecies, stageForAge, stagesFor } from './generate';
 import { assignJobs, openJobCount, release } from './jobs';
 import { foodIndexes, pantryFood } from './needs';
+import { seasonTerm } from '../hand/api';
 import { doorOf, tileX, tileZ, vacantHomes, type Vacancy } from './places';
 import { announceHousehold, announceResident, announceTown, forgetResident, pushHistory } from './records';
 import { dayIndex } from './time';
@@ -148,6 +149,8 @@ export function storyWaiting(state: WorldState): boolean {
 
 /** Each arrival wave: households walk in from the valley gate and claim homes in order of desirability. */
 export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
+  // Nobody comes up a road with a bar across it.
+  if (seasonTerm(state, 'pass-shut')) return 0;
   const vac = vacantHomes(state);
   if (vac.length === 0) return 0;
   const founding = state.stats.arrivals === 0 && state.residents.length === 0;

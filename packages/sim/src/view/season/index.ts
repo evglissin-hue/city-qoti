@@ -4,6 +4,7 @@ import type { SeasonIndex, SeasonReportView, WorldState } from '../../contracts'
 import { seasonAt } from '../../state/seasons';
 import { eveningSeasonLines } from './evening';
 import { festivalLines } from './festival';
+import { handLines } from './hand';
 import { natureLines } from './nature';
 import { tableSeasonLines } from './table';
 import { threatLines } from './threat';
@@ -20,6 +21,7 @@ const BUILDERS = [
 // The cross-lane lines (the joint spread's): absent from the report when empty.
 // prettier-ignore
 const TOGETHER = [
+  handLines,
   eveningSeasonLines,
   tableSeasonLines,
 ];
@@ -35,5 +37,6 @@ export function seasonReportView(state: WorldState): SeasonReportView {
   const together: SeasonReportView['together'] = [];
   for (const build of TOGETHER) together.push(...build(state));
   if (together.length > 0) out.together = together;
+  if (state.hand.season) out.name = state.hand.season.name;
   return out;
 }

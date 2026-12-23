@@ -33,7 +33,13 @@ export type SoundCueId =
   | 'stamp'
   // The town meeting: a hand laid on the table, and the hall's stamp coming down
   | 'hand'
-  | 'seal';
+  | 'seal'
+  // The card table: one up out of the hand, one put down, two piles across, a deal, the turn-over
+  | 'card-deal'
+  | 'card-down'
+  | 'card-lift'
+  | 'card-pass'
+  | 'card-turn';
 
 /** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
 export const SEAL_LANDS = 0.42;

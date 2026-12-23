@@ -22,6 +22,7 @@ import {
   tileDistance,
 } from './stores';
 import { countSold } from '../levels/counters';
+import { seasonTerm } from '../hand/api';
 
 /** A cart does not roll for less than this. */
 export const CART_MIN_LOAD = 8;
@@ -123,7 +124,8 @@ export function matchCarts(
   needs: CartNeed[],
   hooks: CartHooks,
 ): void {
-  if (state.carts.length === 0) return;
+  // A season with no wheels in it: they stay in their sheds, and the porters have it all to carry.
+  if (state.carts.length === 0 || seasonTerm(state, 'no-wheels')) return;
   const road = (s: CartSpot) => cartTile(state, s.door);
   for (const c of state.carts) {
     if (!idle(state, c)) continue;

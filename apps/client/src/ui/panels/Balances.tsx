@@ -162,7 +162,9 @@ function CarrierHead({ session, view }: { session: Session; view: BalancesView |
   return (
     <p class="intro muted small carrier-head" data-testid="carrier-head">
       {view.passClosed
-        ? 'Snow has closed the pass: no carrier today.'
+        ? view.passBarred
+          ? 'The bar is across the pass, by choice: no carrier till spring.'
+          : 'Snow has closed the pass: no carrier today.'
         : `The carrier ${hour < 10 ? 'comes' : 'came'} at ten. ${spent - over} of ${budget} coins spent today${
             over > 0 ? `, and ${over} more on what could not wait` : ''
           }.`}

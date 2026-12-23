@@ -18,6 +18,7 @@ import {
 } from '../projects/override';
 import { FESTIVAL_PRIORITY, festivalGuest } from '../festivals/override';
 import { GATHERING_PRIORITY, gatheringGuest } from '../gatherings/override';
+import { LIE_IN_PRIORITY, lieIn } from '../hand/lieIn';
 import { skating } from '../seasons/river';
 import { MUSTER_PRIORITY, watchMuster } from '../trials/muster';
 import { bellIndoors, watchDuty, watchTurnOut } from '../watch/overrides';
@@ -25,7 +26,7 @@ import { rainIndoors, stormIndoors } from '../weather/effects';
 
 export interface ScheduleOverride {
   id: string;
-  /** Higher wins. Proposed: bell 100, Watch turn-out 90, a turn-out's hands 85, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35, gathering 30, skating 20. */
+  /** Higher wins. Proposed: bell 100, Watch turn-out 90, a turn-out's hands 85, storm 80, lamplighter 60, festival 50, Watch duty 40, barn dance 38 and project 35, gathering 30, skating 20, a lie-in 10. */
   priority: number;
   /** Activity kinds acted on: home and sleep go home, work goes in at `at`, leisure walks to `tile`. */
   pick: (state: WorldState, r: Resident, hour: number) => Activity | null;
@@ -39,6 +40,7 @@ export const scheduleOverrides: readonly ScheduleOverride[] = [
   { id: 'festival', priority: FESTIVAL_PRIORITY, pick: festivalGuest },
   { id: 'gathering', priority: GATHERING_PRIORITY, pick: gatheringGuest },
   { id: 'lamplighter', priority: 60, pick: lamplighterRound },
+  { id: 'lie-in', priority: LIE_IN_PRIORITY, pick: lieIn },
   { id: 'muster', priority: MUSTER_PRIORITY, pick: watchMuster },
   { id: 'project', priority: PROJECT_PRIORITY, pick: volunteerAtSite },
   { id: 'rain', priority: 15, pick: rainIndoors },

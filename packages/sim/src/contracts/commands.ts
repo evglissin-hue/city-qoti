@@ -230,6 +230,10 @@ export type Command =
   | { t: 'hand.keep'; card: string }
   /** Lays one of the three kept face down; both laid, they are turned over together. */
   | { t: 'hand.lay'; card: string }
+  /** Asks the resident with the most hearts to the empty chair, rather than wait for whoever's it is. */
+  | { t: 'hand.sit' }
+  /** Gives toward an undertaking from its card: coins for the strongbox, food for the neighbors. */
+  | { t: 'hand.give'; card: string; n: number }
   /** Takes a rope of something that takes two; `helper` asks a resident to take the other. */
   | { t: 'duet.begin'; act: string; helper?: boolean }
   /** Takes the other rope. */

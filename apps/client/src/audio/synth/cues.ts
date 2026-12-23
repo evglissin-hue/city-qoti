@@ -32,6 +32,7 @@ import type { Rand } from '../rng';
 export const TUNED_CUES: ReadonlySet<SoundCueId> = new Set([
   'achievement',
   'built',
+  'card-turn',
   'emote',
   'letter',
   'pattern',
@@ -324,6 +325,99 @@ function seal(rand: Rand): Float32Array {
   return out;
 }
 
+// --- The card table -----------------------------------------------------------------------------------
+
+/** Card on cloth, sliding: a breath of a hush whose pitch runs from `from` to `to`, loudest at `peak` of it. */
+function slide(rand: Rand, seconds: number, from: number, to: number, peak = 0.4): Float32Array {
+  const out = buf(seconds);
+  const bp = new Biquad('bandpass', from, 0.9);
+  const lp = new Biquad('lowpass', 5200, 0.7);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / out.length;
+    if (i % 48 === 0) bp.set(from + (to - from) * t, 0.9);
+    const env = t < peak ? t / peak : (1 - t) / (1 - peak);
+    out[i] = lp.run(bp.run(noise(rand))) * env * env;
+  }
+  return out;
+}
+
+/** The tick of one stiff card coming off another. */
+function flick(rand: Rand, hz = 2300): Float32Array {
+  const out = buf(0.09);
+  const bp = new Biquad('bandpass', hz, 1.3);
+  const stock = new Partial(hz * 0.19, 0.5, t60Per(0.025));
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    out[i] = bp.run(noise(rand)) * Math.exp(-t / 0.008) + stock.run() * attack(i, 0.0008) * 0.5;
+  }
+  return out;
+}
+
+/** A card put down on a cloth with a table under it: a flat pat, and hardly any wood. */
+function cardDown(rand: Rand): Float32Array {
+  const out = buf(0.3);
+  const cloth = new Biquad('lowpass', 520, 0.8);
+  const wood = new Partial(142, 0.35, t60Per(0.09));
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    out[i] = cloth.run(noise(rand)) * Math.exp(-t / 0.028) * 1.1 + wood.run() * attack(i, 0.003);
+  }
+  mixInto(out, flick(rand, 1700), 0, 0.35);
+  return out;
+}
+
+/** Eight cards, two at a time, round the table. */
+function cardDeal(rand: Rand): Float32Array {
+  const out = buf(0.95);
+  for (let i = 0; i < 8; i++) {
+    const at = 0.04 + i * 0.072;
+    mixInto(out, slide(rand, 0.11, 1500 + (i % 2) * 500, 2600, 0.5), at, 0.7);
+    mixInto(out, flick(rand, 1900 + (i % 3) * 260), at + 0.075, 0.5);
+  }
+  return out;
+}
+
+/** Two small piles crossing in the middle of a cloth, and squared up at the other end. */
+function cardPass(rand: Rand): Float32Array {
+  const out = buf(0.85);
+  mixInto(out, slide(rand, 0.5, 900, 2300), 0, 0.9);
+  mixInto(out, slide(rand, 0.52, 2000, 1000, 0.6), 0.08, 0.75);
+  mixInto(out, flick(rand, 1800), 0.53, 0.5);
+  mixInto(out, flick(rand, 2200), 0.6, 0.55);
+  return out;
+}
+
+/** Both of them turned over at once, and a chord for what they come to. */
+function cardTurn(rand: Rand): Float32Array {
+  const turn = buf(0.4);
+  mixInto(turn, slide(rand, 0.2, 1200, 3000, 0.7), 0, 0.7);
+  mixInto(turn, slide(rand, 0.2, 1400, 3300, 0.7), 0.05, 0.6);
+  mixInto(turn, cardDown(rand), 0.22, 0.8);
+  mixInto(turn, cardDown(rand), 0.27, 0.6);
+  return sum(
+    turn,
+    play(
+      'marimba',
+      [
+        [48, 0.34, 0.5],
+        [55, 0.34, 0.4],
+      ],
+      1.6,
+    ),
+    play(
+      'kalimba',
+      [
+        [67, 0.42, 0.5],
+        [72, 0.54, 0.5],
+        [76, 0.66, 0.5],
+        [79, 0.8, 0.55],
+        [84, 0.96, 0.6],
+      ],
+      2,
+    ),
+  );
+}
+
 // --- Fireworks: quiet, a little way off ---------------------------------------------------------
 
 /** A rocket's launch: a soft whistle that climbs and thins, over a breath of air. */
@@ -438,6 +532,11 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
       ],
       1.6,
     ),
+  'card-deal': (r) => cardDeal(r),
+  'card-down': (r) => cardDown(r),
+  'card-lift': (r) => flick(r),
+  'card-pass': (r) => cardPass(r),
+  'card-turn': (r) => cardTurn(r),
   coins: (r) => coins(r),
   emote: () =>
     play(
@@ -533,6 +632,7 @@ export const CUE_IDS: readonly SoundCueId[] = Object.keys(RENDER) as SoundCueId[
 const CHIMES: ReadonlySet<SoundCueId> = new Set([
   'achievement',
   'built',
+  'card-turn',
   'coins',
   'emote',
   'letter',

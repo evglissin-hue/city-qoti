@@ -27,7 +27,7 @@ export function migrate14to15(save: SaveObject): SaveObject {
     keepsakes: save.keepsakes ?? { orphans: [], written: 0, lost: 0 },
     riddle: save.riddle ?? { now: null, past: [], owed: [] },
     meeting: save.meeting ?? { now: null, settled: [], heard: [], back: null },
-    hand: save.hand ?? { draft: null, season: null, past: [] },
+    hand: save.hand ?? { draft: null, season: null, past: [], seen: [] },
     wilds: save.wilds ?? { regard: [0, 0, 0], deeds: [], moves: [], past: [] },
     duets: save.duets ?? { now: null, ready: [], done: [] },
   };

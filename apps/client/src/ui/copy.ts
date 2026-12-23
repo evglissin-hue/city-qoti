@@ -206,6 +206,8 @@ export const copy = {
     partner: 'Your partner',
     goToPartner: 'Go to partner',
     goToPartnerHint: 'Glide over to wherever your partner is pottering',
+    /** What a cursor's label says of somebody at the card table (ui/hand). */
+    atCards: 'at the card table',
   },
   help: {
     heading: 'How the valley works',
@@ -227,6 +229,7 @@ export const copy = {
       ['K', 'The townsfolk'],
       ['T', 'Take up the card on the table, and again to turn it over'],
       ['V', 'Emote wheel'],
+      ['1 to 4, arrows, Enter', 'At the card table: lift a card, keep it'],
       ['?', 'This card'],
     ],
   },

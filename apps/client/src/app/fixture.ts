@@ -73,6 +73,9 @@ export async function createFixtureValley(
   // ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
   const gathering = new URLSearchParams(location.search).get('gathering');
   if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
+  // ?hand=season:2+pair and the like put a hand of undertakings on the table (app/handFixture.ts).
+  const hand = new URLSearchParams(location.search).get('hand');
+  if (hand !== null) (await import('./handFixture')).handFixture(state, hand);
   // ?meeting=open and the like sit the town down to a petition (app/meetingFixture.ts).
   const meeting = new URLSearchParams(location.search).get('meeting');
   if (meeting) (await import('./meetingFixture')).meetingFixture(state, meeting);

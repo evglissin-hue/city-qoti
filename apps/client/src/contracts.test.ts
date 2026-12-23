@@ -186,8 +186,10 @@ describe('I0 contracts', () => {
       | 'riddle.name'
       | 'riddle.settle'
       | 'meeting.hand'
+      | 'hand.give'
       | 'hand.keep'
       | 'hand.lay'
+      | 'hand.sit'
       | 'duet.begin'
       | 'duet.join'
       | 'duet.act'
@@ -483,6 +485,7 @@ describe('I0 contracts', () => {
       | 'setBubbles'
       | 'highlight'
       // The endpaper map as a still for the printed storybook
+      | 'cover'
       | 'endpaperStill'
       // The sign under a pointer, and the buildings of its group
       | 'pickSign'

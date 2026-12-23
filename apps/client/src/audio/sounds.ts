@@ -34,9 +34,19 @@ export const FIREWORK_GAIN: Partial<Record<SoundCueId, number>> = {
   'firework-thump': 0.3,
 };
 
+/** How loud the card table is: paper on cloth, under whatever is playing, and a chord for the turn-over. */
+const CARD_GAIN: Partial<Record<SoundCueId, number>> = {
+  'card-deal': 0.16,
+  'card-down': 0.2,
+  'card-lift': 0.09,
+  'card-pass': 0.18,
+  'card-turn': 0.34,
+};
+
 /** The engine's gain for a cue: what `cue()` and `cueAt()` play it at, before distance. */
 export function shotGain(id: SoundCueId): number {
   if (FIREWORK_GAIN[id] !== undefined) return FIREWORK_GAIN[id]!;
+  if (CARD_GAIN[id] !== undefined) return CARD_GAIN[id]!;
   return id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
 }
 
