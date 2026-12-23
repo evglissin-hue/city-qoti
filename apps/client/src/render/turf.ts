@@ -73,7 +73,7 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = mix(c, c * vec3(0.88, 0.97, 0.76), s.tall * 0.6);
   c = mix(c, haze, s.tall * uSward.x * uSward.x * (0.05 + 0.24 * t.blot.a) * (1.0 - s.wet));
   // And a broad warm gold over the hay country, a town wide and with no edge anywhere.
-  c = mix(c, ${lin(0xd6c25e)}, s.hay * uSward.x * 0.62 * smoothstep(0.34, 0.86, t.broad.r * 0.55 + t.broad.g * 0.45 + (t.blot.r - 0.5) * 0.2));
+  c = mix(c, ${lin(0xdcbf50)}, s.hay * uSward.x * 0.72 * smoothstep(0.3, 0.8, t.broad.r * 0.55 + t.broad.g * 0.45 + (t.blot.r - 0.5) * 0.2));
   // Straw by August, the long grass first.
   vec3 straw = mix(${lin(0xdcc27c)}, ${lin(0xcaa766)}, t.blot.b);
   c = mix(c, straw, uSward.y * (0.2 + 0.52 * s.tall) * (1.0 - 0.75 * s.mown) * (1.0 - 0.6 * s.wet));
@@ -107,7 +107,7 @@ export const LAID_BACK_GLSL = /* glsl */ `
 float qLaidBack(vec4 clip, vec3 p, vec3 root, vec3 up) {
   vec3 ray = p - cameraPosition;
   float away = length(ray);
-  float back = 0.88 * smoothstep(9.0, 19.0, away);
+  float back = 0.9 * smoothstep(5.5, 12.0, away);
   if (back <= 0.0) return clip.z;
   float down = dot(up, ray);
   float most = 1.0 + 1.6 / away;

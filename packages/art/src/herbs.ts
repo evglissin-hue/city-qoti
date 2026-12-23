@@ -513,7 +513,7 @@ function harebell(e: Easel, r: Rnd, v: number): void {
 function heather(e: Easel, r: Rnd, v: number): void {
   // A low cushion of upright sprigs, twiggy at the foot.
   for (let k = 0; k < 26; k++) {
-    const x = ((k * 0.618) % 1) * 0.76 - 0.38;
+    const x = ((k * 0.618) % 1) * 0.68 - 0.34;
     const h = (0.62 - 1.3 * x * x) * (0.72 + 0.42 * r());
     const lean = x * 0.3 + sway(r, 0.05);
     e.line(
@@ -852,9 +852,9 @@ function seeding(
   tip: number,
 ): Paint {
   return (e, r, v) => {
-    blades(e, r, 13, 0.62, 0.34, 0x5b8248, 0xb3c46c, 0.024);
+    blades(e, r, 13, 0.62, 0.3, 0x5b8248, 0xb3c46c, 0.024);
     for (let k = 0; k < stalks; k++) {
-      const x = ((k + 0.5) / stalks - 0.5) * 0.62 + sway(r, 0.05);
+      const x = ((k + 0.5) / stalks - 0.5) * 0.54 + sway(r, 0.04);
       const y = 0.74 + r() * 0.2 - Math.abs(x) * 0.25 + (v ? 0.02 : 0);
       e.line(
         [
@@ -1070,13 +1070,13 @@ function fern(e: Easel, r: Rnd, v: number): void {
  * end.)
  */
 export const HERBS = [
-  { id: 'ox-eye', tall: 0.36, tint: 0xf6f3e6, paint: oxeye },
-  { id: 'poppy', tall: 0.34, tint: 0xe4553c, paint: poppy },
+  { id: 'ox-eye', tall: 0.36, tint: 0xf3f1e4, paint: oxeye },
+  { id: 'poppy', tall: 0.34, tint: 0xd63a24, paint: poppy },
   { id: 'cornflower', tall: 0.36, tint: 0x6a89dc, paint: cornflower },
-  { id: 'buttercup', tall: 0.28, tint: 0xf4cf3e, paint: buttercup },
-  { id: 'cow-parsley', tall: 0.52, tint: 0xf0f0de, paint: cowParsley },
+  { id: 'buttercup', tall: 0.28, tint: 0xf0c832, paint: buttercup },
+  { id: 'cow-parsley', tall: 0.52, tint: 0xe9edd6, paint: cowParsley },
   { id: 'meadowsweet', tall: 0.5, tint: 0xefe3bb, paint: meadowsweet },
-  { id: 'foxglove', tall: 0.62, tint: 0xd384b9, paint: foxglove },
+  { id: 'foxglove', tall: 0.62, tint: 0xc96fae, paint: foxglove },
   { id: 'thistle', tall: 0.46, tint: 0xb47fc0, paint: thistle },
   { id: 'harebell', tall: 0.26, tint: 0xa3b3f0, paint: harebell },
   { id: 'heather', tall: 0.3, tint: 0xb987b2, paint: heather },
@@ -1084,7 +1084,7 @@ export const HERBS = [
   { id: 'cowslip', tall: 0.24, tint: 0xf0d35c, paint: cowslip },
   { id: 'scabious', tall: 0.38, tint: 0xb4abe0, paint: scabious },
   { id: 'yarrow', tall: 0.32, tint: 0xefeadb, paint: yarrow },
-  { id: 'clover', tall: 0.16, tint: 0xd188aa, paint: clover },
+  { id: 'clover', tall: 0.16, tint: 0xc4759b, paint: clover },
   { id: 'knapweed', tall: 0.38, tint: 0xb469ac, paint: knapweed },
   { id: 'daisy', tall: 0.11, tint: 0xf7f2ea, paint: daisy },
   { id: 'skeleton', tall: 0.46, tint: 0x9a7a58, paint: skeleton },

@@ -601,7 +601,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float roll = qHash(root * 37.1 + 0.7);
   if (roll > max(0.5 + 0.55 * clump, max(s.tall, s.mown)) * (1.0 - 0.25 * s.heath)) return;
   // One leaf in a tall tuft is a stalk with its head on: in one triangle, narrow at the foot and wide at the top.
-  bool seedy = abs(aBlade.w) < 0.1 && r3 < s.tall * smoothstep(0.62, 0.95, uSward.x) * 0.85;
+  bool seedy = abs(aBlade.w) < 0.1 && r3 < s.tall * smoothstep(0.62, 0.95, uSward.x) * 0.45;
   if (seedy) h *= 1.32;
 #endif
   float h0 = h;
@@ -652,7 +652,9 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   vec2 dir = vec2(cos(ang), sin(ang));
   pos.xz += vec2(-dir.y, dir.x) * aBlade.w * 0.02;
   float lean = mix(0.3, 0.6, r1) * h * mix(0.8 + 0.5 * abs(aBlade.w), 1.15, s.tall);
-  float width = mix(mix(0.05, 0.07, r1), mix(0.045, 0.07, r1), longK) * (1.0 - 0.45 * s.heath) * (1.0 - 0.2 * s.mown);
+  // Broader from farther off, where a tuft is one stroke of the brush and not five hairs.
+  float width = mix(0.05, 0.075, r1) * (1.0 - 0.45 * s.heath) * (1.0 - 0.2 * s.mown);
+  width *= 1.0 + 0.75 * smoothstep(9.0, 18.0, distance(cameraPosition, vec3(root.x, gy, root.y)));
   // Short grass most of all: its broad blades are teeth from close to.
   width *= 1.0 - mix(0.6, 0.42, longK) * nearK;
 #endif
@@ -722,7 +724,12 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   // The blade's own gradient: feet deep in the pile, the tip lighter and a touch warmer. Long grass keeps a
   // deep pile; short grass and a mown lawn even out to the painted ground's own value (a blade's area leans
   // to its foot, so foot and tip average a touch under 1).
+#ifdef Q_NEAR
   vec3 foot = c * mix(mix(0.84, 0.66, longK), 0.8, s.mown);
+#else
+  // (The broad blades rise out of the paint they stand on: a dark foot to each is a field of slashes.)
+  vec3 foot = c * mix(mix(0.94, 0.86, longK), 0.86, s.mown);
+#endif
   vec3 top = c * mix(mix(1.12, 1.2, longK) + 0.1 * r1, 1.13, s.mown) * vec3(1.03, 1.01, 0.94);
   // A gust's crest bends the blades over to their paler side: a soft brightening wave.
   // The underside is paler and a touch silvery, so the band reads as light, not as a lighter green.

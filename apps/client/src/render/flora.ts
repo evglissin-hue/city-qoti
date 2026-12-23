@@ -8,6 +8,7 @@
 import { HERB_SHAPES, HERBS, type HerbId } from '@qoti/art';
 import { DAYS_PER_SEASON, MAP_SIZE, Terrain } from '@qoti/sim';
 import { hash2 } from './coords';
+import { haymakingOf, type Haymaking } from './haymaking';
 import { EdgeKind, edgePieces, type EdgePiece } from './patchwork';
 import { RIM_TILES } from './surface';
 import { homeDistance, mownAmount, patch, type Sward } from './sward';
@@ -175,6 +176,8 @@ export interface Plant {
   flip: boolean;
   /** It stands right before a hedge, a wall or a tree. */
   before: boolean;
+  /** The day of the year it is cut with the hay round it (0 never). */
+  until: number;
 }
 
 const INDEX = new Map<HerbId, number>(HERBS.map((h, i) => [h.id, i]));
@@ -187,6 +190,7 @@ export class Flora {
   constructor(
     private readonly L: FloraLayers,
     private readonly sward: Sward,
+    readonly hay: Haymaking,
   ) {
     this.refresh();
   }
@@ -290,7 +294,8 @@ export class Flora {
             x <= Math.min(N - 1, Math.floor(d.x) + reach);
             x++
           ) {
-            const k = this.wild(x, z) ? this.thick(d, x + 0.5, z + 0.5) * cover : 0;
+            const cut = this.hay.day[z * N + x]!;
+            const k = this.wild(x, z) && !(cut && day >= cut) ? this.thick(d, x + 0.5, z + 0.5) * cover : 0;
             if (k <= 0) continue;
             const o = (z * N + x) * 4;
             sum[o] = sum[o]! + ((tint >> 16) & 255) * k;
@@ -341,6 +346,7 @@ export class Flora {
     const i = z * N + x;
     const h = (salt: number): number => hash2(x, z, salt);
     let before = false;
+    const cutOn = this.hay.day[i]!;
     for (let dz = -1; dz <= 1 && !before; dz++)
       for (let dx = -1; dx <= 1 && !before; dx++) before = L.tree[i + dz * N + dx]! > 0;
     const put = (id: HerbId, px: number, pz: number, salt: number, size: number): void => {
@@ -354,6 +360,7 @@ export class Flora {
         tone: 0.9 + 0.2 * h(salt + 2),
         flip: h(salt + 3) < 0.5,
         before,
+        until: cutOn,
       });
     };
     const spot = (salt: number): [number, number] => [
@@ -460,7 +467,7 @@ const kept = new WeakMap<object, Flora>();
 export function floraOf(layers: FloraLayers, sward: Sward): Flora {
   let f = kept.get(layers.terrain as object);
   if (!f) {
-    f = new Flora(layers, sward);
+    f = new Flora(layers, sward, haymakingOf(layers, sward));
     kept.set(layers.terrain as object, f);
   }
   return f;

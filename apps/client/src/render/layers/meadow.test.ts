@@ -26,6 +26,7 @@ import {
   REST_FRAMES,
   selectFill,
   type MeadowChunk,
+  EYE_REACH,
 } from './meadow';
 
 const at = (x: number, z: number): number => z * MAP_SIZE + x;
@@ -71,8 +72,9 @@ describe('which tiles the carpet keeps', () => {
     set(11, Terrain.grass);
     L.road[at(11, 5)] = 4;
     const kept = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((x) => keepsTile(L, at(x, 5)));
-    // A sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not.
-    expect(kept).toEqual([0, 1, 7, 9, 10]);
+    // A sandy bank is painted as grass, so it keeps the carpet (tile 7); shingle does not. The hill's rock is
+    // turf with the rock coming up through it, and the shader keeps blades off the bare of it (tile 8).
+    expect(kept).toEqual([0, 1, 7, 8, 9, 10]);
   });
 
   it('keeps a grassy bank and leaves its shingle clear (P8F)', () => {
@@ -299,7 +301,7 @@ describe('when the carpet refills', () => {
 });
 
 describe('the blade patch', () => {
-  it('is 50 triangles of 3 vertices, roots inside the tile, corners 0 1 2', () => {
+  it('is 50 triangles of 3 vertices in ten tufts of five, roots inside the tile, corners 0 1 2', () => {
     const g = bladePatchGeometry();
     expect(BLADES_PER_TILE).toBe(50);
     const pos = g.getAttribute('position');
@@ -352,7 +354,7 @@ describe('the layer', () => {
     const env = createWorldEnv(camera);
     env.meadowCarpet = 30;
     env.focus.set(24, 0, 24);
-    camera.position.set(24, 40, 64);
+    camera.position.set(24, 20, 44);
     groundTexturesFor(env).value = new GroundTextures(m);
     const layer = meadowLayer();
     layer.init({ scene, mirror: m, material: undefined as never, invalidate: () => {}, camera, env });
@@ -364,6 +366,28 @@ describe('the layer', () => {
     layer.dispose();
   });
 
+  it('stands blades before the eye only: from over the default view grass is paint, and none are drawn', () => {
+    const m = mixed();
+    const scene = new Scene();
+    const camera = new PerspectiveCamera();
+    const env = createWorldEnv(camera);
+    env.meadowCarpet = 30;
+    env.focus.set(24, 0, 24);
+    camera.position.set(24, 20, 44);
+    groundTexturesFor(env).value = new GroundTextures(m);
+    const layer = meadowLayer();
+    layer.init({ scene, mirror: m, material: undefined as never, invalidate: () => {}, camera, env });
+    for (let f = 0; f < 40; f++) layer.frame?.(0.016);
+    const mesh = scene.children.find((o) => o.name === 'meadow')!;
+    expect(mesh.visible).toBe(true);
+    camera.position.set(24, 30 * EYE_REACH + 1, 44);
+    // Going is a change of the picture, once.
+    expect(layer.frame?.(0.016)).toBe(true);
+    expect(mesh.visible).toBe(false);
+    expect(layer.frame?.(0.016)).toBe(false);
+    layer.dispose();
+  });
+
   it('V2X: is shadowless and reads the light map as the ground does (the shared curve)', () => {
     expect(meadowLayer().shadowless).toBe(true);
     const m = mixed();
@@ -372,7 +396,7 @@ describe('the layer', () => {
     const env = createWorldEnv(camera);
     env.meadowCarpet = 30;
     env.focus.set(24, 0, 24);
-    camera.position.set(24, 40, 64);
+    camera.position.set(24, 20, 44);
     groundTexturesFor(env).value = new GroundTextures(m);
     const layer = meadowLayer();
     layer.init({ scene, mirror: m, material: undefined as never, invalidate: () => {}, camera, env });
@@ -400,7 +424,7 @@ describe('streaming the carpet in', () => {
     const env = createWorldEnv(camera);
     env.meadowCarpet = 30;
     env.focus.set(24, 0, 24);
-    camera.position.set(24, 40, 64);
+    camera.position.set(24, 20, 44);
     groundTexturesFor(env).value = new GroundTextures(m);
     const layer = meadowLayer();
     layer.init({ scene, mirror: m, material: undefined as never, invalidate: () => {}, camera, env });

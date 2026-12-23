@@ -4,11 +4,15 @@
 //
 // They carry shape, a tone and what they are made of (`tkind`, `LAND`); their paint, the lichen, the turf on
 // their backs and the snow, is their material's (render/landMaterial.ts), which lays the ground's own colors
-// where the turf runs on over them. So y = 0 is the ground's line and what is to be sunk lies below it. A
-// piece of rock lies along +x, the way its beds run, and falls away along +z.
+// where the turf runs on over them. The lowest point is at y = 0 like every kit's, and the ground's line lies
+// `LAND_LINE` over it: a boulder is set that deep. A piece of rock lies along +x, the way its beds run, and falls away along +z.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
+import { SURFACE } from '../surface';
 import type { Kit } from './types';
+
+/** How high over a piece's lowest point the ground meets it. */
+export const LAND_LINE = 0.05;
 
 /** What a face is made of, for the material. */
 export const LAND = { rock: 1, turf: 2, hay: 3 } as const;
@@ -55,18 +59,29 @@ class Carver {
 
   build(): BufferGeometry {
     const g = new BufferGeometry();
+    // (Shapes are carved with the ground at 0; whatever goes deeper than the line is cut off flat there.)
+    for (let i = 1; i < this.pos.length; i += 3) this.pos[i] = Math.max(0, this.pos[i]! + LAND_LINE);
+    const n = this.kind.length;
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3));
     g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nor), 3));
     g.setAttribute('color', new BufferAttribute(new Float32Array(this.col), 3));
     g.setAttribute('tkind', new BufferAttribute(new Float32Array(this.kind), 1));
+    const surface = this.kind.map((k) => (k === LAND.rock ? SURFACE.stone : SURFACE.grass));
+    g.setAttribute('surface', new BufferAttribute(new Float32Array(surface), 1));
+    g.setAttribute('glow', new BufferAttribute(new Float32Array(n), 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
   }
 }
 
-/** How a stone's corners lie on the faces of a cube round it: close to the edges, so its planes stay plane. */
-const STEPS: Record<'near' | 'far', readonly number[]> = { near: [-1, -0.62, 0.62, 1], far: [-1, 0, 1] };
+/**
+ * How a stone's corners lie on the faces of a cube round it: close to the edges, so its planes stay plane;
+ * from afar a side is cut across once and not up at all.
+ */
+const NEAR = [-1, -0.62, 0.62, 1] as const;
+const FAR = [-1, 0, 1] as const;
+const FAR_UP = [-1, 1] as const;
 
 /**
  * A stone cut by planes, its edges rounded over (`round`: 6 a cobble, 20 fresh broken). Every point of it is
@@ -82,7 +97,6 @@ function stone(
   hex: (p: V3, n: V3) => number,
   o: { far: boolean; turn?: number; tilt?: number; shade?: (y: number) => number },
 ): void {
-  const steps = STEPS[o.far ? 'far' : 'near'];
   const [ct, st] = [Math.cos(o.turn ?? 0), Math.sin(o.turn ?? 0)];
   const [ck, sk] = [Math.cos(o.tilt ?? 0), Math.sin(o.tilt ?? 0)];
   // Tilted about its length (its beds dip along +z), then turned about the upright.
@@ -110,8 +124,10 @@ function stone(
     const sign = face & 1 ? 1 : -1;
     // (Its under side lies on the ground or on the bed below it.)
     if (axis === 1 && sign < 0) continue;
-    const grid = steps.map((b) =>
-      steps.map((a) => {
+    const steps = (along: number): readonly number[] => (!o.far ? NEAR : along === 1 ? FAR_UP : FAR);
+    const [us, vs] = [steps((axis + 1) % 3), steps((axis + 2) % 3)];
+    const grid = vs.map((b) =>
+      us.map((a) => {
         const v: V3 = [0, 0, 0];
         v[axis] = sign;
         v[(axis + 1) % 3] = a * sign;
@@ -123,8 +139,8 @@ function stone(
         return { p: w, n: m, hex: hex(w, m), light: o.shade ? o.shade(w[1]) : 1 };
       }),
     );
-    for (let j = 0; j + 1 < steps.length; j++)
-      for (let i = 0; i + 1 < steps.length; i++) {
+    for (let j = 0; j + 1 < vs.length; j++)
+      for (let i = 0; i + 1 < us.length; i++) {
         const [a, b, c, d] = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
         // Each quad split along its shorter diagonal, so a face bends where the stone does.
         const far2 = (p: V3, q: V3): number => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
@@ -203,46 +219,45 @@ const sunk =
     floor + (1 - floor) * Math.min(1, Math.max(0, y / height + 0.15));
 
 /**
- * The hill's own rock come up through the turf: three to five beds, one on another, each drawn back from the
- * one under it on the steep side and dipping away into the hill on the other, where the turf runs up over them.
+ * The hill's own rock come up through the turf: three or four long beds, one on another, broken off along the
+ * front in steps and running back level under the hill, where the turf comes down over them. Long and low, a
+ * ledge to sit along; a pile of blocks as high as it is long is a wall somebody built.
  */
 export const outcrop: Kit = kit('outcrop', 71, (s, r, far) => {
-  const beds = 3 + Math.floor(r() * 1.6);
-  // Blocks a bed may yet be broken into: a pile of rubble is no bed.
-  let spare = 2;
-  const long = 0.75 + r() * 0.4;
-  const tilt = 0.16 + r() * 0.12;
+  const beds = 3 + Math.floor(r() * 1.7);
+  const tilt = 0.05 + r() * 0.08;
   const base = mixHex(WARM, COOL, r());
-  let y = -0.07;
-  let z = 0;
-  let half = long;
+  // Blocks a bed may yet be broken into: a pile of rubble is no bed.
+  let spare = 6 - beds;
+  let y = -0.06;
+  let front = -0.5;
+  let [x0, x1] = [-(1.05 + r() * 0.35), 1.05 + r() * 0.35];
   for (let b = 0; b < beds; b++) {
-    const thick = (0.06 + r() * 0.055) * (b ? 1 : 1.3);
-    const deep = 0.42 - b * 0.055 + r() * 0.06;
-    const hex = vary(mixHex(base, b % 2 ? PALE : DARK, 0.18 + r() * 0.3), r, 1);
-    // A bed is broken across once or twice, each block slipped a little.
-    const blocks = far || spare <= 0 ? 1 : 1 + Math.floor(r() * 1.9);
+    const thick = 0.042 + r() * 0.034;
+    const back = 0.52 - b * 0.03;
+    const deep = (back - front) / 2;
+    const hex = vary(mixHex(base, b % 2 ? PALE : DARK, 0.12 + r() * 0.28), r, 1);
+    const blocks = far || spare <= 0 ? 1 : 1 + Math.floor(r() * 1.95);
     spare -= blocks - 1;
-    let x = -half;
+    let x = x0;
     for (let k = 0; k < blocks; k++) {
-      const share = ((2 * half) / blocks) * (0.86 + r() * 0.28);
-      const w = Math.min(share, half - x + 0.04);
-      if (w < 0.12) break;
-      const slip = (r() - 0.5) * 0.09;
+      const w = blocks === 1 ? x1 - x0 : k === 0 ? (x1 - x0) * (0.34 + r() * 0.32) : x1 - x;
+      const slip = (r() - 0.5) * 0.1;
       stone(
         s,
-        [x + w / 2, y + thick, z + slip],
-        [w / 2 - 0.006, thick, deep],
+        [x + w / 2, y + thick, front + deep + slip],
+        [w / 2 - 0.008, thick, deep],
         slabCuts(r),
-        far ? 9 : 15,
-        () => vary(hex, r, 0.25),
-        { far, turn: (r() - 0.5) * 0.1, tilt, shade: sunk(0.3) },
+        far ? 10 : 18,
+        () => vary(hex, r, 0.22),
+        { far, turn: (r() - 0.5) * 0.09, tilt, shade: sunk(0.22, 0.7) },
       );
       x += w;
     }
-    y += thick * 1.92;
-    z += 0.05 + r() * 0.07;
-    half *= 0.76 + r() * 0.18;
+    y += thick * 1.96;
+    front += 0.07 + r() * 0.13;
+    x0 += 0.08 + r() * 0.42;
+    x1 -= 0.08 + r() * 0.42;
   }
 });
 
@@ -311,7 +326,7 @@ export const standingStone: Kit = kit('standing-stone', 91, (s, r, far) => {
 
 /** Broken stone that has come down off a step and lies where it stopped, the big pieces farthest. */
 export const scree: Kit = kit('scree', 101, (s, r, far) => {
-  const n = far ? 5 : 13;
+  const n = far ? 3 : 13;
   const hex = mixHex(WARM, COOL, r());
   for (let k = 0; k < n; k++) {
     const t = (k + r()) / n;
@@ -358,7 +373,7 @@ function dome(
       (t < 1 ? wander[k % sides]! : 1);
     return [
       (o.x ?? 0) + Math.cos(a) * w * o.wide,
-      t * o.tall - 0.015,
+      t > 0 ? t * o.tall : -LAND_LINE,
       (o.z ?? 0) + Math.sin(a) * w * (o.deep ?? o.wide),
     ];
   };
@@ -454,7 +469,7 @@ export const swath: Kit = kit('swath', 131, (s, r, far) => {
     const q = shape[i]!;
     const u = (k / (rows - 1)) * 2 - 1;
     return {
-      p: [(i / n - 0.5) * 1.02, q.h * (1 - u * u) - 0.008, q.z + u * q.w],
+      p: [(i / n - 0.5) * 1.02, Math.abs(u) < 1 ? q.h * (1 - u * u) : -LAND_LINE, q.z + u * q.w],
       n: unit([0, 0.7, u * 1.1]),
       hex: mixHex(HAY_SHADE, HAY, 1 - u * u * 0.8),
     };

@@ -53,9 +53,11 @@ const PAINTED_PER_FRAME = 3;
 
 /**
  * Floats a kept plant takes: x, y, z, size (tiles, full grown), kind, shape, tone, and which way it faces (its
- * sign; 2 where it stands before a hedge, a wall or a tree and must keep its own depth).
+ * sign; 2 where it stands before a hedge, a wall or a tree and must keep its own depth), and the day it is cut.
  */
-export const PLANT_FLOATS = 8;
+export const PLANT_FLOATS = 9;
+/** And an instance: root and height, cell, tone and facing. */
+const CARD_FLOATS = 8;
 
 /** A chunk's plants of the whole year. */
 export function buildFloraChunk(
@@ -84,6 +86,7 @@ export function buildFloraChunk(
           p.shape,
           p.tone,
           (p.flip ? -1 : 1) * (p.before ? 2 : 1),
+          p.until,
         );
     }
   tiles.uncache();
@@ -120,11 +123,12 @@ export function selectPlants(
     if (!chunkNear(key, fx, fz, radius)) continue;
     for (let o = 0; o < data.length; o += PLANT_FLOATS) {
       const herb = data[o + 4]!;
-      const k = up[herb]!;
+      const cut = data[o + 8]!;
+      const k = cut && day >= cut ? 0 : up[herb]!;
       const dx = data[o]! - fx;
       const dz = data[o + 2]! - fz;
       if (k <= 0.05 || dx * dx + dz * dz > r2) continue;
-      if (n + PLANT_FLOATS > out.length) return -1;
+      if (n + CARD_FLOATS > out.length) return -1;
       const cell = cellOf(herb, data[o + 5]!, day);
       out[n] = data[o]!;
       out[n + 1] = data[o + 1]!;
@@ -134,10 +138,10 @@ export function selectPlants(
       out[n + 5] = Math.floor(cell / HERB_GRID[0]);
       out[n + 6] = data[o + 6]!;
       out[n + 7] = data[o + 7]!;
-      n += PLANT_FLOATS;
+      n += CARD_FLOATS;
     }
   }
-  return n / PLANT_FLOATS;
+  return n / CARD_FLOATS;
 }
 
 function herbTexture(painter: HerbPainter): DataTexture {
@@ -297,6 +301,7 @@ export function floraLayer(): RenderLayer {
   let buffer: InstancedInterleavedBuffer | null = null;
   let decor = new Set<number>();
   let day = -1;
+  let hayRevision = 0;
   let pending = false;
   const disc = { x: 0, z: 0, r: 0 };
   const reach = { value: 0 };
@@ -308,7 +313,7 @@ export function floraLayer(): RenderLayer {
     if (!geometry || (buffer && buffer.count >= count)) return;
     let cap = 1024;
     while (cap < count) cap *= 2;
-    buffer = new InstancedInterleavedBuffer(new Float32Array(cap * PLANT_FLOATS), PLANT_FLOATS, 1);
+    buffer = new InstancedInterleavedBuffer(new Float32Array(cap * CARD_FLOATS), CARD_FLOATS, 1);
     buffer.setUsage(35048); // DynamicDrawUsage
     geometry.setAttribute('aAt', new InterleavedBufferAttribute(buffer, 4, 0));
     geometry.setAttribute('aLook', new InterleavedBufferAttribute(buffer, 4, 4));
@@ -325,7 +330,7 @@ export function floraLayer(): RenderLayer {
       n = selectPlants(chunks, fx, fz, radius, day, buffer!.array as Float32Array);
     }
     buffer!.clearUpdateRanges();
-    buffer!.addUpdateRange(0, Math.max(1, n * PLANT_FLOATS));
+    buffer!.addUpdateRange(0, Math.max(1, n * CARD_FLOATS));
     buffer!.needsUpdate = true;
     geometry.instanceCount = n;
   }
@@ -395,6 +400,18 @@ export function floraLayer(): RenderLayer {
       }
       let changed = false;
       if (!mesh!.visible) mesh!.visible = changed = true;
+      const now = yearDay(env.shown);
+      let refill = false;
+      if (now !== day) {
+        day = now;
+        refill = true;
+        // Other fields are to be cut this year than were: every plant is asked again when its hour is.
+        flora.hay.turnTo(now);
+        if (flora.hay.revision !== hayRevision) {
+          hayRevision = flora.hay.revision;
+          dirt.markAll();
+        }
+      }
       const taken = dirt.take(CHUNKS_PER_FRAME, { x: f.x, z: f.z }, R * 1.25 + CHUNK_SIZE * 0.75);
       for (const i of taken)
         chunks.set(
@@ -402,17 +419,11 @@ export function floraLayer(): RenderLayer {
           buildFloraChunk(flora, tiles, i % CHUNKS_PER_SIDE, Math.floor(i / CHUNKS_PER_SIDE), decor),
         );
       if (taken.length) pending = true;
-      let refill = false;
       if (pending && taken.length < CHUNKS_PER_FRAME) {
         pending = false;
         refill = true;
       }
       reach.value = eye;
-      const now = yearDay(env.shown);
-      if (now !== day) {
-        day = now;
-        refill = true;
-      }
       if (rule.due(f.x, f.z, R) && !(pending && rule.resting)) refill = true;
       if (refill) {
         fill(f.x, f.z, rule.radius(R));

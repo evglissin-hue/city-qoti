@@ -21,7 +21,7 @@ export interface LandLayers {
 }
 
 export interface LandPiece {
-  kit: 'anthill' | 'field-stone' | 'outcrop' | 'scree' | 'standing-stone';
+  kit: 'anthill' | 'field-stone' | 'haycock' | 'outcrop' | 'scree' | 'standing-stone' | 'swath';
   x: number;
   z: number;
   yaw: number;
@@ -53,8 +53,8 @@ export function landAt(
   const h = (salt: number): number => hash2(x, z, salt);
   const stone = sward.stone[i]!;
   // Most tiles have nothing: ask the dice before the neighbors.
-  const bed = stone > 0.3 && h(1101) < 0.05 + 0.17 * stone;
-  const boulder = h(1102) < 0.0028 + 0.05 * stone * stone;
+  const bed = stone > 0.3 && h(1101) < 0.02 + 0.075 * stone;
+  const boulder = h(1102) < 0.0028 + 0.034 * stone * stone;
   const old = !bed && !boulder && stone < 0.2 && h(1103) < 0.16 * smoothstep(0.62, 0.8, patch(x, z, 8, 1104));
   if (!bed && !boulder && !old) return out;
   for (let dz = -CLEAR; dz <= CLEAR; dz++)
@@ -72,7 +72,7 @@ export function landAt(
       x: px,
       z: pz,
       yaw: STRIKE_YAW + (h(1107) - 0.5) * 0.24,
-      scale: 0.72 + 0.6 * h(1108) * (0.5 + 0.5 * stone),
+      scale: 0.8 + 0.75 * h(1108) * (0.45 + 0.55 * stone),
       lot: h(1109),
     });
     // What has come off it lies below.

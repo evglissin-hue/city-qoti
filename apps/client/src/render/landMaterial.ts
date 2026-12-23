@@ -2,7 +2,7 @@
 // own turf running up over the backs of its beds and lapping at the foot of every stone, so it comes up out of
 // the hill and does not lie on it; anthills, which are that turf in a dome; hay. All of them are pooled shapes
 // (shapePool.ts), one draw a level.
-import { LAND } from '@qoti/art';
+import { LAND, LAND_LINE } from '@qoti/art';
 import { MAP_SIZE } from '@qoti/sim';
 import { MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, type DataTexture } from 'three';
 import { NOISE_GLSL, type WorldEnv } from './env';
@@ -126,7 +126,7 @@ export function createLandMaterial(env: WorldEnv, pool: DataTexture): MeshLamber
           '  vQAt = (qM * vec4(transformed, 1.0)).xyz;',
           '  vQUpward = mat3(qM) * objectNormal;',
           '  vQStuff = tkind;',
-          '  vQOver = transformed.y * length(qM[1].xyz);',
+          `  vQOver = (transformed.y - ${LAND_LINE.toFixed(3)}) * length(qM[1].xyz);`,
           '}',
         ].join('\n'),
       );

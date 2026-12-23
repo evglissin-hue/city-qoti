@@ -400,28 +400,33 @@ export const CROWNS_GLSL = /* glsl */ `
 // Where a crown stands on a slope: the map's own place, drawn out up a steep one so a crown there is round
 // too and not a scale as tall as the hill. n is the ground's normal, y its height.
 vec2 qCrownAt(vec2 wp, float y, vec3 n) { return wp - n.xz * (y - 5.0) / (1.0 + max(n.y, 0.0)); }
-// w is how thick the wood stands (0 to 1), px a pixel in tiles. rgb its color, a how much of the place is crown.
-vec4 qCrowns(vec2 at, float w, vec3 leaf, vec3 deep, vec2 sun, float px) {
+// w is how thick the wood stands (0 to 1), px a pixel in tiles, fine the small brush's dabs there (washes.ts).
+// rgb its color, a how much of the place is crown.
+vec4 qCrowns(vec2 at, float w, vec3 leaf, vec3 deep, vec2 sun, float px, vec4 fine) {
   if (w < 0.02) return vec4(leaf, 0.0);
-  vec2 g = at * 0.52;
+  // The dabs ruffle every edge: a crown is leaves, not a ball.
+  vec2 g = at * 0.86 + (fine.ra - 0.5) * 0.34;
   vec2 b = floor(g);
   float best = 9.0;
+  float next = 9.0;
   vec2 off = vec2(0.0);
   float id = 0.0;
   for (int j = -1; j <= 1; j++)
     for (int i = -1; i <= 1; i++) {
       vec2 c = b + vec2(float(i), float(j));
-      vec2 o = g - c - 0.5 - (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.7;
-      float r = dot(o, o) * (0.8 + 0.5 * qHash(c + 1.9));
-      if (r < best) { best = r; off = o; id = qHash(c + 5.3); }
+      vec2 o = g - c - 0.5 - (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.8;
+      float r = dot(o, o) * (0.7 + 0.75 * qHash(c + 1.9));
+      if (r < best) { next = best; best = r; off = o; id = qHash(c + 5.3); } else next = min(next, r);
     }
-  float lit = clamp(0.5 + dot(off, normalize(sun + vec2(1e-4))) * 1.1 - best * 0.9, 0.0, 1.0);
-  vec3 col = mix(deep, leaf, smoothstep(0.12, 0.62, lit));
-  col = mix(col, leaf * vec3(1.18, 1.12, 0.86), smoothstep(0.62, 0.92, lit) * 0.7);
-  col *= 0.86 + 0.28 * id;
-  float melt = smoothstep(0.5, 1.6, px);
-  float there = smoothstep(0.0, 0.07, w + (id - 0.5) * 0.4 - best * 1.15 - 0.12);
-  return vec4(mix(col, mix(deep, leaf, 0.58), melt), mix(there, smoothstep(0.3, 0.7, w), melt));
+  // Three tones, as the trees have: the sun's side, the body, and the dark between one crown and the next.
+  float lit = 0.55 + dot(off, normalize(sun + vec2(1e-4))) * 1.0 - best * 0.5 + (fine.a - 0.5) * 0.9;
+  vec3 body = leaf * mix(vec3(0.74, 0.86, 0.94), vec3(1.16, 1.08, 0.82), id);
+  vec3 col = mix(mix(deep, body, 0.45), body, smoothstep(0.3, 0.46, lit));
+  col = mix(col, body * vec3(1.34, 1.24, 0.86), smoothstep(0.7, 0.86, lit) * 0.8);
+  col = mix(deep, col, smoothstep(0.0, 0.2, next - best));
+  float melt = smoothstep(0.35, 1.2, px);
+  float there = smoothstep(0.0, 0.08, w + (id - 0.5) * 0.5 - best * 1.1 - 0.12);
+  return vec4(mix(col, mix(deep, leaf, 0.72), melt), mix(there, smoothstep(0.3, 0.7, w), melt));
 }
 `;
 
@@ -469,7 +474,7 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   leaf = mix(leaf * uSeasonTint, fall, uAutumn * 0.85);
   leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
   vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
-  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, deep, uHzSun.xz, px);
+  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, deep, uHzSun.xz, px, t.fine);
   land = mix(land * mix(vec3(1.0), uSeasonTint, 0.6), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
   land = mix(land, col * mix(1.0, 0.74, woods), smoothstep(120.0, 250.0, d));

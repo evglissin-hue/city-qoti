@@ -22,6 +22,8 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { yearDay } from '../flora';
+import { haymakingOf } from '../haymaking';
 import { buildLandChunk, LandField } from '../landField';
 import { GROUND_FELT, SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
@@ -306,6 +308,14 @@ export function buildNatureChunk(
   return chunk;
 }
 
+const chunkOf = (tile: number): number =>
+  Math.floor(Math.floor(tile / MAP_SIZE) / CHUNK_SIZE) * CHUNKS_PER_SIDE +
+  Math.floor((tile % MAP_SIZE) / CHUNK_SIZE);
+const chunkRect = (i: number): [number, number, number, number] => {
+  const [x, z] = [(i % CHUNKS_PER_SIDE) * CHUNK_SIZE, Math.floor(i / CHUNKS_PER_SIDE) * CHUNK_SIZE];
+  return [x, z, x + CHUNK_SIZE - 1, z + CHUNK_SIZE - 1];
+};
+
 export function natureLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
@@ -323,6 +333,8 @@ export function natureLayer(): RenderLayer {
   let owned: BufferGeometry[] = [];
   let onScreen = 1;
   let carpet = 0;
+  /** The day of the year the hay lies as it was on (`yearDay`). */
+  let day = 0;
 
   /** Decor fingerprints by chunk, and the tiles decor keeps clear (on it and around it). */
   function decorByChunk(): Map<number, string> {
@@ -371,6 +383,8 @@ export function natureLayer(): RenderLayer {
         i % CHUNKS_PER_SIDE,
         Math.floor(i / CHUNKS_PER_SIDE),
         decorTiles,
+        haymakingOf(ctx.mirror.layers, swardOf(ctx.mirror.layers)),
+        day,
       ),
     );
   }
@@ -381,6 +395,7 @@ export function natureLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       material = createFoliageMaterial(env);
+      day = yearDay(env.shown);
       // The renderer sets `env.shown` on its first frame; until then the Mirror's calendar is the
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
@@ -426,6 +441,15 @@ export function natureLayer(): RenderLayer {
       if (env.meadowCarpet !== carpet) {
         carpet = env.meadowCarpet;
         dirt.markAll();
+      }
+      const now = yearDay(env.shown);
+      if (ctx && now !== day) {
+        // The hay is cut, raked and carted: the chunks that have any are set out again.
+        const haymaking = haymakingOf(ctx.mirror.layers, swardOf(ctx.mirror.layers));
+        haymaking.turnTo(now);
+        if (haymaking.turned(day, now))
+          for (const i of new Set(haymaking.tiles.map(chunkOf))) dirt.markRect(chunkRect(i), 0);
+        day = now;
       }
       if (ctx) for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;

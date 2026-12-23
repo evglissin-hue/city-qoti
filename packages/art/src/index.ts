@@ -9,7 +9,7 @@ export {
   type Herb,
   type HerbId,
 } from './herbs';
-export { LAND } from './kits/land';
+export { LAND, LAND_LINE } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
 export { TREE_YEAR } from './kits/trees';

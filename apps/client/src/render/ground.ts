@@ -17,6 +17,7 @@ import { MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { drawDef } from './defs';
 import { floraOf, type Flora } from './flora';
+import { haymakingOf, hayState, type Haymaking } from './haymaking';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
@@ -78,6 +79,9 @@ const GRASS_LUSH = rgb(0x7bb163);
 /** Thin soil reads dry and straw-pale, rich soil deep and lush. */
 const GRASS_DRY = rgb(0xcdc985);
 const GRASS_RICH = rgb(0x66a657);
+/** A hayfield's stubble, and the grass that comes after. */
+const STUBBLE = rgb(0xd2cc8c);
+const AFTERMATH = rgb(0x85c057);
 /** Hill turf: thin, wiry, paler and grayer than the valley's. */
 const GRASS_HILL = rgb(0xafb573);
 const MEADOW = rgb(palette2.meadow);
@@ -118,7 +122,9 @@ export class GroundTextures {
   readonly maps: DataArrayTexture = groundMaps();
   readonly sward: Sward;
   readonly flora: Flora;
+  readonly haymaking: Haymaking;
   private day = -1;
+  private hayRevision = 0;
   /** Worn paths and cobble aprons (groundPaths.ts), exact, one texel a tile. */
   readonly walk: DataTexture;
   /** Puddles left by yesterday's rain, 0 to 1 (the weather's own wetness covers the rain itself). */
@@ -153,6 +159,7 @@ export class GroundTextures {
     this.seats = this.readSeats();
     this.sward = swardOf(mirror.layers);
     this.flora = floraOf(mirror.layers, this.sward);
+    this.haymaking = haymakingOf(mirror.layers, this.sward);
     buildWalk(mirror, this.walkBytes);
     this.walk.needsUpdate = true;
     this.refresh([0, 0, N - 1, N - 1]);
@@ -173,6 +180,7 @@ export class GroundTextures {
     ) {
       this.sward.refresh();
       this.flora.refresh();
+      this.haymaking.refresh();
       this.refresh([0, 0, N - 1, N - 1], 0);
       this.bloom(this.day, true);
     }
@@ -181,10 +189,21 @@ export class GroundTextures {
     if (stale) this.syncWalk();
   }
 
-  /** Lays the flowers of a day of the year (`yearDay`) on the ground; true when it changed. */
+  /** Turns the open ground to a day of the year (`yearDay`): its flowers, its hay. True when it changed. */
   bloom(day: number, again = false): boolean {
     if ((day === this.day && !again) || day < 0) return false;
+    const before = this.day;
     this.day = day;
+    this.haymaking.turnTo(day);
+    // The fields that are cut, stubble or green again by now; all of it when others are to be cut.
+    if (this.haymaking.revision !== this.hayRevision) {
+      this.hayRevision = this.haymaking.revision;
+      this.refresh([0, 0, N - 1, N - 1], 0);
+    } else if (this.haymaking.turned(Math.max(0, before), day)) {
+      for (const i of this.haymaking.tiles) this.tile(i % N, Math.floor(i / N));
+      this.color.needsUpdate = true;
+      this.detail.needsUpdate = true;
+    }
     const maps = this.maps.image.data as Uint8Array;
     this.flora.stain(day, maps.subarray(FLOWER_LAYER * N * N * 4, (FLOWER_LAYER + 1) * N * N * 4));
     this.maps.needsUpdate = true;
@@ -299,7 +318,8 @@ export class GroundTextures {
     // Lawns near homes are mown short and even; the long grass, the heath and the hill's rock give way to them.
     const mown = mownAmount(homeDist);
     const at = own < 0 ? i : own;
-    const hay = this.sward.hay[at]! * (1 - mown);
+    const field = hayState(this.haymaking.day[at]!, this.day);
+    const hay = this.sward.hay[at]! * (1 - mown) * (1 - field.cut);
     const heath = this.sward.heath[at]! * (1 - 0.9 * mown);
     let stone = this.sward.stone[at]! * (1 - mown);
     // Stony ground by a rocky face, so a cliff reads as an outcrop, not a crack.
@@ -326,6 +346,11 @@ export class GroundTextures {
         c = mix(c, GRASS_LUSH, Math.max(0, lush - 0.55) * 0.5);
         c = mix(c, MEADOW, hay * 0.5);
         c = mix(c, GRASS_HILL, heath * 0.6);
+        // A field whose hay is down: pale with stubble, then greener than anything round it.
+        if (field.cut) {
+          const all = Math.min(1, this.sward.hay[at]! * 1.6) * (1 - mown);
+          c = mix(mix(c, STUBBLE, 0.62 * field.stubble * all), AFTERMATH, 0.6 * field.aftermath * all);
+        }
         // Each old field a shade of its own (value only; the soil below owns the hue).
         {
           const k = 1 + fieldTone(x, z) * FIELD_SHADE * (1 - heath);
@@ -770,10 +795,16 @@ vec3 qGround(vec3 base) {
     // stain of it is left under them.
     vec4 bloom = texture(uMaps, vec3(mapUv, ${FLOWER_LAYER.toFixed(1)}));
     if (bloom.a > 0.01) {
-      float mass = smoothstep(0.2, 0.62, bloom.a + (turf.blot.b * 0.5 + turf.blot.a * 0.5 - 0.5) * 0.55);
-      float dabs = smoothstep(0.42, 0.66, turf.fine.r * 0.5 + turf.fine.a * 0.5 + (bloom.a - 0.5) * 0.3);
-      float afar = smoothstep(17.0, 30.0, distance(cameraPosition, vQWorld));
-      col = mix(col, bloom.rgb * bloom.rgb * (0.86 + 0.28 * turf.fine.r), mass * mix(0.2, 0.34 + 0.5 * dabs, afar) * (1.0 - 0.5 * uNight));
+      // Dabs no bigger than a tuft, crowded at the heart and few at the rim, the grass showing between them; far
+      // off, where a pixel holds many, as much of its color as they would come to.
+      float crowd = bloom.a * bloom.a;
+      float tuft = turf.fine.a * 0.42 + turf.blot.a * 0.34 + turf.fine.r * 0.24;
+      float dabs = smoothstep(-0.05, 0.05, tuft - mix(0.74, 0.44, bloom.a));
+      float melt = smoothstep(0.03, 0.09, px);
+      float afar = smoothstep(16.0, 28.0, distance(cameraPosition, vQWorld));
+      float there = mix(dabs * 0.82, crowd * 0.62, melt) + 0.16 * crowd * (1.0 - melt);
+      vec3 petal = bloom.rgb * bloom.rgb * (0.78 + 0.44 * turf.fine.r);
+      col = mix(col, petal, there * mix(0.16, 1.0, afar) * (1.0 - 0.5 * uNight));
     }
     // The hill's rock, slab by slab, a pen's line of shade where the turf laps over it.
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
@@ -1018,7 +1049,7 @@ vec3 qRim(vec3 col) {
   vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
   vec3 up = normalize(cross(gQDy, gQDx));
   up *= sign(up.y);
-  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, deep, uSunDir.xz, length(gQDx) + length(gQDy));
+  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, deep, uSunDir.xz, length(gQDx) + length(gQDy), t.fine);
   vec3 hill = mix(grass, crowns.rgb, crowns.a);
   hill = mix(hill, qSrgb(vec3(0.93, 0.94, 0.96)), uSnow * 0.8);
   return mix(col, hill, k);

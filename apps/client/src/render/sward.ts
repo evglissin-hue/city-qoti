@@ -196,7 +196,7 @@ export class Sward {
     soften(broad, 9);
     soften(hay, 2);
     soften(stone, SWARD_REACH - 1);
-    soften(wet, 4);
+    soften(wet, 7);
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
         const i = z * N + x;
@@ -210,7 +210,7 @@ export class Sward {
         const low = 1 - smoothstep(1.6, 3.4, round);
         heath[i] = Math.min(1, smoothstep(0.02, 0.62, near) + high);
         stone[i] = smoothstep(0.26, 0.95, near);
-        wet[i] = Math.min(1, smoothstep(0.08, 0.36, wet[i]!) * low + hollow * 0.8);
+        wet[i] = Math.min(1, smoothstep(0.06, 0.26, wet[i]!) * low + hollow * 0.8);
         hay[i] = hay[i]! * (1 - 0.85 * smoothstep(0.1, 0.5, near));
       }
   }
