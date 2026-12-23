@@ -22,12 +22,13 @@ Status: v1, accepted 2026-10-25. Built in iterations I0 to I5, with visual overh
 | `20-architecture.md` | Monorepo, boundaries, simulation design, determinism, I0 contracts, client, rendering, content pipeline. |
 | `21-networking-and-saves.md` | Lockstep protocol, rooms, join and catch-up, desync, persistence, migrations, hosting, security. |
 | `22-quality.md` | Tests, performance budgets, CI, definition of done, playtests. |
+| `23-two-at-the-table.md` | What a pair does with an evening [E1]: the card on the table, places that remember, the evening walk, things that take two, the riddle, the town meeting, the hand of undertakings, the valley's turn. |
 | `30-roadmap.md` | Iterations with scope and acceptance criteria: I0 to I3 and V1 as built, the redesign (R1 to R3, V2 to V4), then I4 and I5 with V5 to V7. |
 | `31-parallel-development.md` | Waves, tracks, ownership, contracts policy, branching, integration, how to run a cycle. |
 
 Conventions in these docs:
 
-- **[I1]** marks the iteration a feature lands in. Untagged means it applies from I0. **[R1]** to **[R3]** and **[V2]** to **[V7]** are the redesign's and the look's iterations.
+- **[I1]** marks the iteration a feature lands in. Untagged means it applies from I0. **[E1]** is the evenings' wave between I4's two. **[R1]** to **[R3]** and **[V2]** to **[V7]** are the redesign's and the look's iterations.
 - *(tune)* marks a starting value for balancing. Change freely, record the new value here.
 - "Must" is an acceptance criterion. "Should" is the default unless there is a good reason.
 - Agents read only the docs their cycle brief lists.
