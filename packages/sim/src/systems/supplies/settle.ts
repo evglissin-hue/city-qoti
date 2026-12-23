@@ -21,7 +21,9 @@ import { pieceRests } from './api';
 import { takeFromCrate } from './crate';
 import { walkLamps, type LitLantern, type Walker } from './lamplighter';
 import {
+  candlesFor,
   Kind,
+  lanternsFor,
   pieceRanks,
   placePieces,
   Rank,
@@ -189,15 +191,19 @@ export function settle(state: WorldState, ctx: TickCtx): void {
       // The County's crate at the Town Hall lights the first lanterns, before any stock is touched.
       const crated =
         good === content.goodIndex.get('candles')
-          ? takeFromCrate(state, Math.ceil(eligible.length / per))
+          ? takeFromCrate(state, candlesFor(state, eligible.length, per))
           : 0;
-      let lit = Math.min(eligible.length, per * crated);
+      let lit = Math.min(eligible.length, lanternsFor(state, crated, per));
       const more = Math.min(
         eligible.length - lit,
-        per * Math.max(0, Math.min(purse.free[good] ?? 0, purse.surplus[familyOf(good)] ?? 0)),
+        lanternsFor(
+          state,
+          Math.max(0, Math.min(purse.free[good] ?? 0, purse.surplus[familyOf(good)] ?? 0)),
+          per,
+        ),
       );
-      const taken = drawForPlaces(state, purse, good, Math.ceil(more / per), start);
-      lit += Math.min(more, per * taken);
+      const taken = drawForPlaces(state, purse, good, candlesFor(state, more, per), start);
+      lit += Math.min(more, lanternsFor(state, taken, per));
       addDrawn(state, good, taken);
       const order: LitLantern[] = eligible.slice(0, lit).map((i) => ({
         id: ix.list[i]!.id,

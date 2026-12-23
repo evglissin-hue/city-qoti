@@ -9,6 +9,7 @@
 import { content, type BuildingDef, type ProductionMethod } from '@qoti/content';
 import type { Activity, Building, Resident, WorldState } from '../../contracts';
 import { dayIndex } from '../economy/time';
+import { bend } from '../effects/api';
 
 /** Today's weather effect `name`, permille (1000 when it has none). */
 export function weatherEffect(state: WorldState, name: string): number {
@@ -58,9 +59,13 @@ export function farmWeather(
   return p;
 }
 
-/** Walk hook: snow makes every tile slower (permille of tile ticks). */
+/**
+ * Walk hook: snow makes every tile slower (permille of tile ticks), by as much of it as the town leaves
+ * lying.
+ */
 export function snowWalk(state: WorldState): number {
-  return weatherEffect(state, 'walk');
+  const p = weatherEffect(state, 'walk');
+  return p <= 1000 ? p : 1000 + bend(state, 'snow', p - 1000);
 }
 
 /** Heat: share of each well's capacity, permille. */

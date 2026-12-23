@@ -12,15 +12,15 @@ export type TownEffectKey =
   // Percent
   /** Newcomers: how many families come up the valley road. */
   | 'arrivals'
-  /** The pace of every builder. */
+  /** The pace of every builder, on a site or on a worn roof (it goes by twentieths: 5, 10, 15). */
   | 'building'
   /** Candles a night burns for every lantern. */
   | 'candles'
-  /** The pace of carts and barrows. */
+  /** The pace of carts, and of porters with their barrows. */
   | 'carting'
   /** How fast every crop comes on. */
   | 'crops'
-  /** Firewood burned in homes. */
+  /** Firewood burned in homes, and what the woodpile's marks and the carrier reckon they will burn. */
   | 'firewood'
   /** Points toward a friendship, whenever two meet. */
   | 'friendship'
@@ -28,6 +28,10 @@ export type TownEffectKey =
   | 'guests'
   /** What a workday makes in every workshop. */
   | 'making'
+  /** How far prices stray from what a thing usually costs, as it runs short or piles up. */
+  | 'prices'
+  /** How much lying snow slows everybody, on foot and on wheels. */
+  | 'snow'
   /** How fast threat gathers over the hills. */
   | 'threat'
   /** Treats a household wants of an evening. */
@@ -78,12 +82,17 @@ export const PERCENT_EFFECTS: readonly TownEffectKey[] = [
   'friendship',
   'guests',
   'making',
+  'prices',
+  'snow',
   'threat',
   'treats',
   'trees',
   'upkeep',
   'wildlife',
 ];
+
+/** The keys in points: the rest. */
+export const POINT_EFFECTS: readonly TownEffectKey[] = ['draw', 'festival', 'mood', 'noise'];
 
 /** How far a stack of effects may go, whatever is in force. */
 export const EFFECTS = { percentMost: 50, pointsMost: 15 } as const;

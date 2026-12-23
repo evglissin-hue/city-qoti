@@ -11,6 +11,7 @@ import { treeStage, TREE_MATURE } from '../map/layers';
 import { modifierValue } from '../systems/residents/api';
 import { describeHome } from '../systems/residents/desirability';
 import { cheerfulFriendBonus, needPoints } from '../systems/residents/needs';
+import { townEffect } from '../systems/effects/api';
 import { marketOpen } from '../systems/market/api';
 import { serviceNeedWords, weightsOf } from '../systems/services/weights';
 import { tierProgress } from '../systems/tiers/api';
@@ -316,6 +317,8 @@ export function residentDetail(state: WorldState, id: EntityId): ResidentDetail 
   }
   const cheer = cheerfulFriendBonus(state, r);
   if (cheer) moodLines.push({ label: 'A cheerful friend', value: cheer });
+  const ways = townEffect(state, 'mood');
+  if (ways) moodLines.push({ label: 'How things are done here', value: ways });
   for (const m of r.modifiers) {
     const value = modifierValue(m, state.tick);
     if (value) moodLines.push({ label: modifierText(m.kind), value });

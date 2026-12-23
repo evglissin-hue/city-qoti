@@ -17,6 +17,7 @@ import { chronicle } from '../chronicle/api';
 import { creditText, placeName } from '../chronicle/text';
 import { hourOf } from '../economy/time';
 import { isFrozen } from '../seasons/api';
+import { bend } from '../effects/api';
 import { habitatMet, isHive } from './effects';
 import { buildingChunk, buildingHabitats, CHUNKS, chunkOfFp, chunkOfTile, decorHabitats } from './habitats';
 
@@ -133,7 +134,7 @@ export function rollSightings(state: WorldState, ctx: TickCtx): void {
     const chunks = suitableChunks(state, def, watched);
     if (chunks.length === 0) continue;
     const rng = ctx.rng('nature');
-    if (rng.int(1000) >= sightingChance(def, chunks.length)) continue;
+    if (rng.int(1000) >= bend(state, 'wildlife', sightingChance(def, chunks.length))) continue;
     sight(state, ctx, def, chunks[rng.int(chunks.length)]!);
   }
 }

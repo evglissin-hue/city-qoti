@@ -9,7 +9,7 @@ import { FOOTFALL_HALVE_HOUR, FOOTFALL_MAX, ResidentFlags, TICKS_PER_HOUR } from
 import type { Resident, System, TickCtx, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
 import { wearStep } from '../traffic/wear';
-import { walkPermille } from './factors';
+import { haulTicks, walkPermille, wheelsBarrow } from './factors';
 import { walkGrid } from './grid';
 import { tickOfDay } from '../residents/time';
 import { modeFor, pathFor } from './paths';
@@ -37,9 +37,14 @@ export function walkFactor(r: Resident): number {
   return pct;
 }
 
+/** Ticks to cross a tile for its walking ticks and a resident's walk factor, before rounding. */
+function exactTicks(ticks: number, pct: number): number {
+  return ((ticks > 0 ? ticks : 10) * pct) / 100;
+}
+
 /** Ticks to cross a tile for its walking ticks and a resident's walk factor (at least 1). */
 export function tileTicks(ticks: number, pct: number): number {
-  return Math.max(1, Math.round(((ticks > 0 ? ticks : 10) * pct) / 100));
+  return Math.max(1, Math.round(exactTicks(ticks, pct)));
 }
 
 /**
@@ -90,7 +95,11 @@ export const movement: System = {
       // Snow and the like slow the step through the walk hook.
       const p = walkPermille(state, { kind: 'resident', id: r.id }, next);
       const pct = p === 1000 ? walkFactor(r) : (walkFactor(r) * p) / 1000;
-      m.progress = advance(m.progress, tileTicks(grid.ticks[next]!, pct));
+      const ticks = grid.ticks[next]!;
+      const T = wheelsBarrow(r)
+        ? haulTicks(state, r.id, next, exactTicks(ticks, pct))
+        : tileTicks(ticks, pct);
+      m.progress = advance(m.progress, T);
       if (m.progress < 256) continue;
       r.tile = next;
       wearStep(state, ctx, next);

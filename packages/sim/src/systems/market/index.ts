@@ -17,6 +17,7 @@ import { marketOpen } from './api';
 import { familyIndex } from '../../state/zones';
 import { passClosed } from '../carrier/api';
 import { bestNeighbor } from '../carrier/terms';
+import { bend } from '../effects/api';
 import { clampPrice, coverOf, stepPrice, targetPrice } from './prices';
 
 /** A good's price stays within this percent of what the carrier would pay for it. */
@@ -34,13 +35,14 @@ export function effectiveDemand(state: WorldState, good: number): number {
 export function updatePrices(state: WorldState): void {
   const m = state.market;
   const stock = townStock(state);
+  const swing = bend(state, 'prices', 100);
   for (let g = 0; g < content.goods.length; g++) {
     const base = content.goods[g]!.basePrice;
     const d = effectiveDemand(state, g);
     const s = stock[g] ?? 0;
     const price = m.prices[g] ?? base;
     m.cover[g] = d === 0 && s === 0 ? 0 : coverOf(s, d);
-    const target = d === 0 && s === 0 ? base : targetPrice(base, m.cover[g]!);
+    const target = d === 0 && s === 0 ? base : targetPrice(base, m.cover[g]!, swing);
     m.prices[g] = carrierCap(state, g, stepPrice(base, price, target));
   }
 }

@@ -17,7 +17,14 @@ import { findById } from '../state/entities';
 import { dayIndex } from '../systems/economy/time';
 import { candleHomes, pieceRests } from '../systems/supplies/api';
 import { lamplighterJobs } from '../systems/supplies/lamplighter';
-import { Kind, placePieces, seasonOfDay, suppliedIndex, suppliesDraw } from '../systems/supplies/pieces';
+import {
+  candlesFor,
+  Kind,
+  placePieces,
+  seasonOfDay,
+  suppliedIndex,
+  suppliesDraw,
+} from '../systems/supplies/pieces';
 import { tickAt } from '../systems/supplies/time';
 import { residentName } from './hamlet';
 
@@ -100,7 +107,7 @@ export function placeSupplies(
       if (known === undefined ? pieceRests(state, d) : restIds?.has(d.id)) resting += 1;
     }
     if (n === 0) continue;
-    if (k === Kind.nightly) wants = Math.ceil(n / per);
+    if (k === Kind.nightly) wants = candlesFor(state, n, per);
     const row: PlaceSupplyView = { kind: SUPPLY_KINDS[k] as SupplyKind, pieces: n, wants, resting };
     if (good !== undefined) row.good = good;
     rows.push(row);
