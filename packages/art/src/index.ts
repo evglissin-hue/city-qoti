@@ -1,6 +1,7 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
+export { TREE_YEAR } from './kits/trees';
 export {
   decodeHomeGlow,
   GLOW_DIAL,

@@ -103,6 +103,8 @@ const PUFF = 1.16;
 
 /** `card.z` of wood's vertices, whose `card` holds the coordinates its bark is painted by (`TreeBuilder.limb`). */
 const WOOD_MARK = 0.12;
+/** `card.z` of fine wood drawn as a line of its own thickness, whichever way it is seen (`TreeBuilder.ribbon`). */
+const RIBBON_MARK = 0.3;
 
 /** A card's two triangles, counterclockwise as the camera sees them. */
 const CARD_CORNERS: readonly [number, number][] = [
@@ -112,6 +114,16 @@ const CARD_CORNERS: readonly [number, number][] = [
   [-1, -1],
   [1, 1],
   [-1, 1],
+];
+
+/** The same of one length of a ribbon: which end, and which side of the line. */
+const RIBBON_CORNERS: readonly [number, number][] = [
+  [0, -1],
+  [0, 1],
+  [1, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
 ];
 
 function unit(v: V3): V3 {
@@ -173,6 +185,8 @@ export class TreeBuilder {
   private readonly placed: { at: number; c: CardSpec }[] = [];
   /** Wood's vertices: bark coordinates (round the limb, along it), moss, and the limb's own middle there. */
   private readonly bark: { at: number; u: number; v: number; moss: number; mid: V3 }[] = [];
+  /** Ribbons' vertices: which side of the middle line each goes to, and how far. */
+  private readonly lines: { at: number; half: number }[] = [];
 
   private mark(from: number, dab: number, lobe: [V3, number] | null = null): void {
     this.runs.push({ from, to: this.s.triangles * 3, dab, lobe });
@@ -355,6 +369,29 @@ export class TreeBuilder {
     return this;
   }
 
+  /**
+   * A limb too fine (or too far away) for sides of its own: its middle line, which the crown material
+   * widens across the view and shades round. Two triangles a length, where a limb of three sides takes six.
+   */
+  ribbon(
+    pts: readonly V3[],
+    r: readonly number[],
+    hex: number,
+    o: { top?: number; grows?: number } = {},
+  ): this {
+    const from = this.s.triangles * 3;
+    const last = pts.length - 1;
+    const way = pts.map((_, i) => unit(sub(pts[Math.min(last, i + 1)]!, pts[Math.max(0, i - 1)]!)));
+    const tint = pts.map((_, i) => mixHex(hex, o.top ?? hex, i / last));
+    for (let i = 0; i < last; i++)
+      for (const [end, side] of RIBBON_CORNERS) {
+        const k = i + end;
+        this.lines.push({ at: this.s.points(pts[k]!, way[k]!, tint[k]!, 1), half: side * r[k]! });
+      }
+    this.mark(from, o.grows ?? GROWS.wood);
+    return this;
+  }
+
   /** Faces drawn straight into the builder, as wood or leaf of a kind. */
   part(grows: number, level: number, draw: (s: ShapeBuilder) => void, lobe?: [V3, number]): this {
     const from = this.s.triangles * 3;
@@ -384,6 +421,7 @@ export class TreeBuilder {
       // Its own middle line, so fine wood can shrink out of sight while the leaves are on.
       lobe.set([b.mid[0] * scale, b.mid[1] * scale, b.mid[2] * scale, 0], b.at * 4);
     }
+    for (const { at, half } of this.lines) card.set([0, 0, RIBBON_MARK, half * scale], at * 4);
     for (const { at, c } of this.placed)
       for (let i = 0; i < 6; i++) {
         const [u, v] = CARD_CORNERS[i]!;
@@ -919,6 +957,14 @@ function drawMark(t: TreeBuilder, m: Mark, bark: number, far: boolean, rnd: () =
   }
 }
 
+/**
+ * What of its year a tree is built with (`params.year`, these added up; everything when it is not asked).
+ * A leaf that is off and a twig hidden by leaves draw nothing but still cost their vertices, so the far
+ * level of a whole wood is built with only what today can show.
+ */
+export const TREE_YEAR = { leaf: 1, bare: 2, petal: 4, berry: 8 } as const;
+const WHOLE_YEAR = TREE_YEAR.leaf | TREE_YEAR.bare | TREE_YEAR.petal | TREE_YEAR.berry;
+
 /** Draws a form: wood, then leaf. */
 function draw(
   t: TreeBuilder,
@@ -928,6 +974,7 @@ function draw(
   seed: number,
   stage: number,
   far: boolean,
+  year: number,
 ): void {
   const rnd = seeded(seed * 13 + 5);
   const pine = form.fans.length > 0;
@@ -936,7 +983,9 @@ function draw(
   for (const b of form.boughs) {
     if (far && b.rank === 2) continue;
     if (b.dead) {
-      t.limb(b.pts, b.r, far ? 3 : 4, DEAD_WOOD, { top: mixHex(DEAD_WOOD, 0xffffff, 0.3) });
+      const top = mixHex(DEAD_WOOD, 0xffffff, 0.3);
+      if (far) t.ribbon(b.pts, b.r, DEAD_WOOD, { top });
+      else t.limb(b.pts, b.r, 4, DEAD_WOOD, { top });
       continue;
     }
     if (b.rank === 0) {
@@ -951,17 +1000,10 @@ function draw(
       const last = line.length - 1;
       // From afar a stem stops short of the crest: nothing there but a dark spike for the pen to find.
       if (far && b.pts.length > 3) line[last] = lerp3(line[last - 1]!, line[last]!, 0.35);
-      t.limb(
-        line,
-        use.map((i) => r[i]!),
-        far ? 4 : stage >= 2 ? 8 : 5,
-        foot,
-        {
-          top: pine || stems ? S.limb : mixHex(S.bark, S.limb, 0.5),
-          moss: S.moss,
-          ...(flare ? { flare } : {}),
-        },
-      );
+      const thick = use.map((i) => r[i]!);
+      const top = pine || stems ? S.limb : mixHex(S.bark, S.limb, 0.5);
+      if (far) t.ribbon(line, thick, foot, { top });
+      else t.limb(line, thick, stage >= 2 ? 8 : 5, foot, { top, moss: S.moss, ...(flare ? { flare } : {}) });
       if (stage >= 2 && !far && stems === 0)
         for (let i = 0; i < form.roots; i++) {
           const a = (i / form.roots) * Math.PI * 2 + (rnd() - 0.5) * 0.5;
@@ -983,33 +1025,35 @@ function draw(
       stems++;
       continue;
     }
-    const twig = b.rank === 2;
-    t.limb(
-      far ? [b.pts[0]!, b.pts[2]!, b.pts[3]!] : b.pts,
-      far ? [b.r[0]! * 1.1, b.r[2]!, b.r[3]!] : b.r,
-      twig ? 3 : far ? 3 : 5,
-      S.limb,
-      {
-        moss: twig ? 0 : S.moss * 0.4,
-        ...(twig ? { grows: GROWS.twig } : {}),
-      },
-    );
+    // From afar the finer boughs show only in winter too: over the leaves they are scratches.
+    const twig = b.rank === 2 || (far && b.r[0]! < 0.04);
+    if (twig && !(year & TREE_YEAR.bare)) continue;
+    const grows = twig ? GROWS.twig : GROWS.wood;
+    if (far && twig) t.ribbon([b.pts[0]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[3]!], S.limb, { grows });
+    else if (far) t.ribbon([b.pts[0]!, b.pts[2]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[2]!, b.r[3]!], S.limb);
+    else if (twig) t.ribbon(b.pts, b.r, S.limb, { grows });
+    else t.limb(b.pts, b.r, 5, S.limb, { moss: S.moss * 0.4 });
   }
   for (const m of form.marks) drawMark(t, m, S.bark, far, rnd);
   t.s.surface(SURFACE.leaf);
   const light = mixHex(leaf, 0xb9d080, 0.3);
-  for (const f of form.fans) {
+  // From afar two boughs in three, a little wider, are the same tree.
+  const fewer = far && form.fans.length > 28;
+  form.fans.forEach((f, i) => {
     const up = Math.min(1, Math.max(0, f.from[1] / 1.7));
     const hex = vary(leaf, rnd, 0.8);
-    fan(t, f, hex, mixHex(hex, light, 0.75 + 0.25 * rnd()), 0.24 + 0.5 * up + 0.16 * rnd(), far, rnd);
-  }
+    const level = 0.24 + 0.5 * up + 0.16 * rnd();
+    const lit = mixHex(hex, light, 0.75 + 0.25 * rnd());
+    if (fewer && i % 3 === 1) return;
+    fan(t, fewer ? { ...f, wide: f.wide * 1.2 } : f, hex, lit, level, far, rnd);
+  });
   const own = form.lobes.filter((l) => !l.guest);
   const guests = form.lobes.filter((l) => l.guest);
   if (own.length) {
     const crown = paint(form, own, S, leaf, seed * 7 + 3, rnd);
-    t.crown(crown, far);
-    if (!pine && leaf !== palette.pine) winterTwigs(t, crown, S, far, rnd);
-    fruit(t, crown, S, far, rnd);
+    if (pine || year & TREE_YEAR.leaf) t.crown(crown, far);
+    if (!pine && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
+    fruit(t, crown, S, far, year, rnd);
   }
   if (guests.length) t.crown({ ...paint(form, guests, S, leaf, seed * 5 + 1, rnd), grows: GROWS.guest }, far);
   curtains(t, form.whips, leaf, far, rnd);
@@ -1054,7 +1098,14 @@ function winterTwigs(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, 
 }
 
 /** Berries under a crown's lobes and blossom on top of them, each shown in its own days. */
-function fruit(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, rnd: () => number): void {
+function fruit(
+  t: TreeBuilder,
+  c: PaintedCrown,
+  S: Species,
+  far: boolean,
+  year: number,
+  rnd: () => number,
+): void {
   const bunch = (l: Lobe, a: number, up: number, size: number, hex: number, grows: number): void => {
     const ring = Math.sqrt(Math.max(0, 1 - up * up));
     const p: V3 = [
@@ -1074,8 +1125,11 @@ function fruit(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, rnd: (
       lobe: { c: p, r: size },
     });
   };
-  for (const l of c.lobes) {
-    if (S.berries)
+  // From afar the upper lobes carry it for the rest.
+  const lobes =
+    far && c.lobes.length > 8 ? [...c.lobes].sort((a, b) => b.c[1] - a.c[1]).slice(0, 8) : c.lobes;
+  for (const l of lobes) {
+    if (S.berries && year & TREE_YEAR.berry)
       for (let i = 0; i < (far ? 1 : 3); i++)
         bunch(
           l,
@@ -1085,7 +1139,7 @@ function fruit(t: TreeBuilder, c: PaintedCrown, S: Species, far: boolean, rnd: (
           palette.rowanBerry,
           GROWS.berry,
         );
-    if (S.blossom !== undefined)
+    if (S.blossom !== undefined && year & TREE_YEAR.petal)
       for (let i = 0; i < (far ? 1 : 3); i++)
         bunch(
           l,
@@ -1135,7 +1189,17 @@ function tree(id: string): Kit {
       const form = stage === 3 ? FORMS[id]!(shapeFor(opts), rnd) : youngForm(id, stage, seeded(S.seed));
       const t = new TreeBuilder();
       t.bake = false;
-      draw(t, form, S, leaf, stage === 3 ? seed : S.seed, stage, opts?.lod === 'low');
+      const year = opts?.params?.['year'];
+      draw(
+        t,
+        form,
+        S,
+        leaf,
+        stage === 3 ? seed : S.seed,
+        stage,
+        opts?.lod === 'low',
+        typeof year === 'number' ? year : WHOLE_YEAR,
+      );
       return t.build(STAGE_SCALE[stage]! * S.size);
     },
   };

@@ -1,4 +1,4 @@
-import { GROWN_SHAPES, kitById, SHAPE, type TreeShape } from '@qoti/art';
+import { GROWN_SHAPES, kitById, SHAPE, TREE_YEAR, type TreeShape } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeSpecies, treeStage } from '@qoti/sim';
 import {
   PerspectiveCamera,
@@ -17,6 +17,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { ShapePool } from '../shapePool';
 import { createCrownDepthMaterial, createCrownMaterial, markKind, WOOD_STEP } from '../treeMaterial';
 import { treeDefOf, TREES } from '../treeTable';
 import { SurfaceTiles, surfaceY } from '../surface';
@@ -46,38 +47,75 @@ const HOUSE_REACH = 2;
 
 const kindId = (species: number, stage: number, shape: number): string => `${species}:${stage}:${shape}`;
 
-/** Every tree the map can hold as a kind of its own: a species' three young stages and its grown shapes. */
-function treeKinds(): { kinds: ScatterKind[]; owned: BufferGeometry[] } {
-  const kinds: ScatterKind[] = [];
-  const owned: BufferGeometry[] = [];
-  for (const def of TREES) {
-    const kit = kitById.get(def.art.kit)!;
-    for (let stage = 0; stage <= 3; stage++)
-      for (let shape = 0; shape < (stage === 3 ? SHAPES : 1); shape++) {
-        const seed = 17 + shape * 31 + def.species * 7;
-        const make = (lod: 'high' | 'low'): BufferGeometry => {
-          const g = kit.build({ stage, seed, lod, params: { shape } });
-          markKind(g, def.shade);
-          owned.push(g);
-          return g;
-        };
-        // Built when the first of its kind comes into view: a valley has no use for most of them at once.
-        let high: BufferGeometry | null = null;
-        let low: BufferGeometry | null = null;
-        kinds.push({
-          id: kindId(def.species, stage, shape),
-          get high() {
-            return (high ??= make('high'));
-          },
-          get low() {
-            return (low ??= make('low'));
-          },
-          lodDistance: TREE_LOD_DISTANCE,
-          shadows: true,
-        });
-      }
+/**
+ * Every tree the map can hold as a kind of its own (a species' three young stages and its grown shapes),
+ * near, and the pool all of them are drawn from in one mesh when they are far. Each is built when the
+ * first of its kind comes into view: a valley has no use for most of them at once.
+ */
+class TreeKinds {
+  readonly kinds: ScatterKind[] = [];
+  readonly far: ShapePool;
+  private readonly near: (BufferGeometry | null)[] = [];
+  private readonly makes: ((lod: 'high' | 'low') => BufferGeometry)[] = [];
+  private year = 0;
+
+  constructor(private readonly env: WorldEnv) {
+    for (const def of TREES) {
+      const kit = kitById.get(def.art.kit)!;
+      for (let stage = 0; stage <= 3; stage++)
+        for (let shape = 0; shape < (stage === 3 ? SHAPES : 1); shape++) {
+          const seed = 17 + shape * 31 + def.species * 7;
+          this.makes.push((lod) => {
+            // (A near tree carries its whole year.)
+            const g = kit.build({
+              stage,
+              seed,
+              lod,
+              params: { shape, ...(lod === 'low' ? { year: this.year } : {}) },
+            });
+            markKind(g, def.shade);
+            return g;
+          });
+          const k = this.near.push(null) - 1;
+          const near = (): BufferGeometry => (this.near[k] ??= this.makes[k]!('high'));
+          this.kinds.push({
+            id: kindId(def.species, stage, shape),
+            get high() {
+              return near();
+            },
+            lodDistance: TREE_LOD_DISTANCE,
+            shadows: true,
+          });
+        }
+    }
+    this.year = this.today();
+    this.far = new ShapePool(this.kinds.length, (k) => this.makes[k]!('low'));
   }
-  return { kinds, owned };
+
+  /** What of their year the woods show today (`TREE_YEAR`): leaves, bare boughs, or both while it turns. */
+  private today(): number {
+    const { x: out, y: down } = this.env.leaf.value;
+    return (
+      (out > 0 && down < 1 ? TREE_YEAR.leaf : 0) |
+      (out < 1 || down > 0 ? TREE_YEAR.bare : 0) |
+      (this.env.blossom.value > 0 ? TREE_YEAR.petal : 0) |
+      (this.env.berry.value > 0 ? TREE_YEAR.berry : 0)
+    );
+  }
+
+  /** Builds the far trees again when the year has turned to something they do not have. */
+  turn(): boolean {
+    const year = this.today();
+    if (year === this.year) return false;
+    this.year = year;
+    this.far.refresh();
+    return true;
+  }
+
+  dispose(): void {
+    for (const g of this.near) g?.dispose();
+    this.far.dispose();
+  }
 }
 
 /** The crown material's `tkind` (the tree table's `shade`; it lives in treeMaterial.ts). */
@@ -172,9 +210,9 @@ export function buildTreeChunk(
       const pz = z + 0.5 + (hash2(x, z, 2) - 0.5) * 0.56 - oz * at.edge * 0.1;
       // Groves of the old and thickets of the young, and the roof of a wood higher than its rim.
       const grove = 0.86 + patch(x, z, 7, 61) * 0.34;
-      let scale = (0.86 + hash2(x, z, 3) * 0.28) * grove * (1 + at.deep * 0.32);
+      let scale = (0.8 + hash2(x, z, 3) * 0.26) * grove * (1 + at.deep * 0.22);
       // A great tree here and there, head and shoulders out of the roof.
-      if (at.deep > 0.5 && stage === 3 && hash2(x, z, 73) < 0.07) scale *= 1.28;
+      if (at.deep > 0.5 && stage === 3 && hash2(x, z, 73) < 0.07) scale *= 1.22;
       if (at.deep < 0.05 && at.edge < 0.2) scale *= 1.08;
       if (occupant && nearHouse(occupant, x, z)) scale = Math.min(scale, 1);
       // An edge tree turns its low boughs out of the wood and leans after them a little; the rest stand
@@ -220,12 +258,11 @@ function nearHouse(occupant: ArrayLike<number>, x: number, z: number): boolean {
 export function treesLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
-  let material: MeshLambertMaterial | null = null;
-  let depthMaterial: MeshDepthMaterial | null = null;
+  let trees: TreeKinds | null = null;
+  let materials: (MeshLambertMaterial | MeshDepthMaterial)[] = [];
   let env: WorldEnv | null = null;
   let tiles: SurfaceTiles | null = null;
   const dirt = new ChunkDirt();
-  let owned: BufferGeometry[] = [];
 
   function rebuildChunk(i: number): void {
     if (!ctx || !field || !tiles) return;
@@ -250,11 +287,17 @@ export function treesLayer(): RenderLayer {
     init(c) {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
-      material = createCrownMaterial(env);
-      depthMaterial = createCrownDepthMaterial(env, { leafFall: true });
-      const made = treeKinds();
-      owned = made.owned;
-      field = new ScatterField(c.scene, material, made.kinds, env, depthMaterial);
+      trees = new TreeKinds(env);
+      const pool = trees.far.texture;
+      const material = createCrownMaterial(env);
+      const depthMaterial = createCrownDepthMaterial(env, { leafFall: true });
+      const far = {
+        shapes: trees.far,
+        material: createCrownMaterial(env, { pool }),
+        depthMaterial: createCrownDepthMaterial(env, { leafFall: true, pool }),
+      };
+      materials = [material, depthMaterial, far.material, far.depthMaterial];
+      field = new ScatterField(c.scene, material, trees.kinds, env, depthMaterial, far);
       tiles = new SurfaceTiles(c.mirror);
       dirt.markAll();
       // Trees near the start are there for the first frame; the rest stream in nearest first.
@@ -271,13 +314,13 @@ export function treesLayer(): RenderLayer {
       if (!field || !env) return false;
       if (ctx) for (const i of dirt.take(4, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;
-      return field.update(env.camera);
+      const turned = trees?.turn() ?? false;
+      return field.update(env.camera) || turned;
     },
     dispose() {
-      for (const g of owned) g.dispose();
       field?.dispose();
-      material?.dispose();
-      depthMaterial?.dispose();
+      trees?.dispose();
+      for (const m of materials) m.dispose();
     },
   };
 }

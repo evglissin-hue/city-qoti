@@ -6,10 +6,12 @@ import {
   ShaderChunk,
   Vector2,
   type BufferGeometry,
+  type Texture,
 } from 'three';
 import { LEAF_KIND, LEAF_MASK_GLSL, leafMaskAtlas } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
+import { POOL_GLSL } from './shapePool';
 import { WIND_GLSL, windUniforms } from './wind';
 
 /**
@@ -59,11 +61,15 @@ float qRow(float k, float place) {
  * it and each tree its own hour, so a wood greens and thins tree by tree: the birch first, the oak last.
  */
 const GROWTH_GLSL = /* glsl */ `
+#ifdef QOTI_POOL
+${POOL_GLSL}
+#else
 attribute vec4 card;
 attribute vec4 lobe;
 attribute float surface;
 attribute float tkind;
 attribute float dab;
+#endif
 varying vec3 vQCard;
 uniform vec3 uLeaf;
 uniform float uBlossom;
@@ -147,6 +153,15 @@ if (qPlace > 0.5) {
     vec4 qAtDepth = projectionMatrix * vec4(0.0, 0.0, min(qStand + (mvPosition.z - qMid.z), -0.55), 1.0);
     gl_Position.z = qAtDepth.z / qAtDepth.w * gl_Position.w;
   }
+} else if (card.z > 0.25) {
+  // A ribbon: the middle line of a bough, widened across the view, its shading turned round it.
+  vec3 qEye = isPerspectiveMatrix(projectionMatrix) ? normalize(-mvPosition.xyz) : vec3(0.0, 0.0, 1.0);
+  vec3 qAcross = cross((viewMatrix * qModel * vec4(normal, 0.0)).xyz, qEye);
+  qAcross /= max(length(qAcross), 0.0001);
+  float qHalfWide = card.w * qCardScale * (dab < 4.0 ? clamp((1.0 - qOn) * 1.7, 0.0, 1.0) : 1.0);
+  mvPosition.xyz += qAcross * qHalfWide * QOTI_CARD_FLIP;
+  gl_Position = projectionMatrix * mvPosition;
+  QOTI_RIBBON_LIGHT
 }
 `;
 
@@ -167,14 +182,16 @@ if (qPlace > 0.5) {
  *
  * Sway follows the one wind (`wind.ts`). Everything is static between steps (`env.staticTime`), so the
  * still frame holds. `skirt` is for trees (their low leaves stand in each other's shade), and so is
- * `leafFall`; bushes, hedges and the floor thin by their geometry.
+ * `leafFall`; bushes, hedges and the floor thin by their geometry. With a `pool` (shapePool.ts) it draws
+ * instances whose vertices are read from the pool's texture.
  */
 export function createCrownMaterial(
   env: WorldEnv,
-  opts: { skirt?: boolean; leafFall?: boolean } = {},
+  opts: { skirt?: boolean; leafFall?: boolean; pool?: Texture } = {},
 ): MeshLambertMaterial {
   const skirt = opts.skirt !== false ? '1.0' : '0.0';
   const leafFall = opts.leafFall ?? opts.skirt !== false;
+  const pool = opts.pool;
   // Lambert: leaves are all but matte, and a crown's cards are drawn several deep, so each fragment counts.
   const m = new MeshLambertMaterial({ vertexColors: true });
   const reach = new Vector2();
@@ -199,13 +216,16 @@ export function createCrownMaterial(
       ...lightMapUniforms(env),
       ...windUniforms(env),
       uLeafAtlas: { value: leafMaskAtlas() },
+      ...(pool ? { uPool: { value: pool } } : {}),
     });
     shader.vertexShader = shader.vertexShader
+      .replace('#include <uv_vertex>', pool ? 'qPull();\n#include <uv_vertex>' : '#include <uv_vertex>')
       .replace(
         '#include <common>',
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          pool ? '#define QOTI_POOL' : '',
           '#define QOTI_CARD_FLIP 1.0',
           '#ifdef USE_INSTANCING',
           '#define QOTI_CARD_TURN(n) (mat3(instanceMatrix) * (n))',
@@ -215,6 +235,7 @@ export function createCrownMaterial(
           // The way out of the lobe at this corner, in lobes, and how much the card itself bulges; and where
           // the sun's shadow is read: a lobe takes it a little toward the sun, clear of its own.
           '#define QOTI_LOBE_LIGHT vQLobe = qPlace < 1.5 ? vec4((mvPosition.xyz - qLc) / qR, 0.3) : vec4(qAt, 0.0, 1.0); vNormal *= mix(0.4, 1.15, qFar); if (qPlace > 2.5) qShadeAt = (vec4(mvPosition.xyz - qMid, 0.0) * viewMatrix).xyz * 0.8 + uSunWay * qR * 0.75;',
+          '#define QOTI_RIBBON_LIGHT vNormal = normalize(qEye * 0.55 + qAcross * sign(card.w)); vQUp = (vec4(vNormal, 0.0) * viewMatrix).xyz;',
           'uniform float uTime;',
           'uniform float uStorm;',
           'uniform vec2 uReach;',
@@ -369,7 +390,7 @@ export function createCrownMaterial(
           // The crown keeps a share of the sky's light back, so the shade under its lit tops holds its depth.
           .replace(
             'reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
-            'reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) * 0.88;',
+            'reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor ) * 0.82;',
           ),
       )
       .replace('#include <color_fragment>', ['#include <color_fragment>', PAINT(skirt)].join('\n'))
@@ -386,7 +407,7 @@ export function createCrownMaterial(
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-${skirt}-${leafFall ? 1 : 0}`;
+  m.customProgramCacheKey = () => `qoti-crown-${skirt}-${leafFall ? 1 : 0}-${pool ? 1 : 0}`;
   return m;
 }
 
@@ -444,7 +465,9 @@ const PAINT = (skirt: string): string => /* glsl */ `
   if (leafy) {
     // The light comes down out of the sky and round from the sun's side.
     float lit = up * 0.72 + dot(onCard ? qN : nGiven, normalize((viewMatrix * vec4(uSunWay, 0.0)).xyz)) * 0.42;
-    float m = 0.0 + 0.48 * level + 0.54 * (lit * 0.5 + 0.5);
+    // (From afar the dark between the sprays has closed up, so the whole crown carries it.)
+    float away = onCard ? clamp((length(vNormal) - 0.4) * 1.333, 0.0, 1.0) : 0.0;
+    float m = 0.5 * level + 0.56 * (lit * 0.5 + 0.5) - 0.06 - 0.12 * away;
     if (onCard) m += 0.46 * relief;
     else {
       // A pine's bough: laid on in dabs.
@@ -454,7 +477,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
     // Low leaves stand in each other's shade, the more the deeper in a wood.
     m -= ${skirt} * (0.05 + 0.3 * vQMade.w) * (1.0 - smoothstep(0.34, 1.0, vQTree.z));
     m += 0.05 * vQTree.w;
-    vec3 deep = mix(c, vec3(0.018, 0.118, 0.11), 0.72);
+    vec3 deep = mix(c, vec3(0.012, 0.094, 0.1), 0.78);
     vec3 sun = mix(c, vec3(0.7, 0.8, 0.22), 0.36);
     if (kind > 0.5 && kind < 1.5) {
       deep = mix(c, vec3(0.012, 0.07, 0.095), 0.7);
@@ -540,12 +563,13 @@ const PAINT = (skirt: string): string => /* glsl */ `
  * The crown's depth material for the sun's shadow map: each lobe as one puff turned to the light, cut to
  * the same leaves, so a crown's shadow has a leafy edge and daylight in it. Set it as the mesh's
  * `customDepthMaterial`. (The shadow pass draws back faces, hence the flip.) Give it the `env` and
- * `leafFall` where the crown material sheds its leaves by the day.
+ * `leafFall` where the crown material sheds its leaves by the day, and its `pool`.
  */
 export function createCrownDepthMaterial(
   env?: WorldEnv,
-  opts: { leafFall?: boolean } = {},
+  opts: { leafFall?: boolean; pool?: Texture } = {},
 ): MeshDepthMaterial {
+  const pool = opts.pool;
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   const leafFall = env !== undefined && opts.leafFall === true;
   m.onBeforeCompile = (shader) => {
@@ -554,16 +578,20 @@ export function createCrownDepthMaterial(
       uLeaf: env?.leaf ?? { value: [1, 0, 0] },
       uBlossom: env?.blossom ?? { value: 0 },
       uBerry: env?.berry ?? { value: 0 },
+      ...(pool ? { uPool: { value: pool } } : {}),
     });
     shader.vertexShader = shader.vertexShader
+      .replace('#include <uv_vertex>', pool ? 'qPull();\n#include <uv_vertex>' : '#include <uv_vertex>')
       .replace(
         '#include <common>',
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          pool ? '#define QOTI_POOL' : '',
           '#define QOTI_CARD_FLIP -1.0',
           '#define QOTI_CARD_TURN(n) (n)',
           '#define QOTI_LOBE_LIGHT',
+          '#define QOTI_RIBBON_LIGHT',
           'varying float vQRow;',
           GROWTH_GLSL,
         ].join('\n'),
@@ -601,6 +629,6 @@ export function createCrownDepthMaterial(
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-depth-${leafFall ? 1 : 0}`;
+  m.customProgramCacheKey = () => `qoti-crown-depth-${leafFall ? 1 : 0}-${pool ? 1 : 0}`;
   return m;
 }
