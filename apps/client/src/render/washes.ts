@@ -64,6 +64,12 @@ vec3 qDabsOf(vec4 fine, vec4 laid, vec3 c, float amount) {
   c *= 1.0 + ((laid.r - 0.5) * vec3(0.44, 0.33, 0.1) + (laid.g - 0.5) * 0.2) * amount;
   return c * (1.0 + ((fine.r - 0.5) * vec3(0.36, 0.27, 0.09) + (fine.g - 0.5) * 0.26) * amount);
 }
+// Everything the moon shows of a meadow is one green: by night its yellows and its lush greens draw together,
+// or the grade (look.ts) turns the one gray violet and leaves the other a garish stripe.
+vec3 qMoonlit(vec3 c, float night) {
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  return mix(c, vec3(0.74, 1.1, 0.78) * l, 0.62 * night);
+}
 vec3 qGrassWash(vec2 wp, vec3 c, float calm) {
   return qWashOf(qBlots(wp, vec2(0.0), vec2(0.0)), qBlotsBroad(wp, vec2(0.0), vec2(0.0)), c, calm);
 }

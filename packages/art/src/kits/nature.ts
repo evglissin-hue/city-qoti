@@ -130,22 +130,23 @@ export const bush: Kit = {
     const thin = thinOf(opts);
     const crnd = seeded((opts?.seed ?? 3) * 7 + 1);
     if (thin <= 0) {
-      // Bare (winter): a spray of stems with a fork each.
+      // Bare (winter): a low dome of twigs, with here and there a flat of them for the snow to lie on.
+      const twig = mixHex(palette.bark, 0xc0a593, 0.6);
       for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + crnd() * 0.5;
-        const len = 0.2 + crnd() * 0.1;
-        const tip: V3 = [Math.cos(a) * len * 0.8, 0.04 + len, Math.sin(a) * len * 0.8];
-        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], tip, 0.012, 0.006, palette.bark, 3);
-        const b = a + (crnd() - 0.5) * 1.2;
-        limb(
-          s,
-          tip,
-          [tip[0] + Math.cos(b) * 0.07, tip[1] + 0.07, tip[2] + Math.sin(b) * 0.07],
-          0.006,
-          0.003,
-          palette.bark,
-          3,
-        );
+        const a = (i / 7) * Math.PI * 2 + crnd() * 0.6;
+        const out = 0.09 + crnd() * 0.08;
+        const knee: V3 = [Math.cos(a) * out, 0.1 + crnd() * 0.08, Math.sin(a) * out];
+        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], knee, 0.012, 0.007, twig, 3);
+        for (const turn of [-0.7, 0.6]) {
+          const b = a + turn + (crnd() - 0.5) * 0.6;
+          const tip: V3 = [
+            knee[0] + Math.cos(b) * 0.08,
+            knee[1] + 0.04 + crnd() * 0.06,
+            knee[2] + Math.sin(b) * 0.08,
+          ];
+          limb(s, knee, tip, 0.007, 0.004, twig, 3);
+          if (turn < 0 && i % 2 === 0) s.blob(tip[0], tip[1], tip[2], 0.055, 0.016, 0.05, twig, 0);
+        }
       }
       return s.build();
     }

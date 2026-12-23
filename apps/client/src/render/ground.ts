@@ -22,7 +22,7 @@ import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
 import { fieldTone } from './patchwork';
-import { CROWNS_GLSL, RIM_WOODS_GLSL } from './layers/horizon';
+import { CROWNS_GLSL, LAND_SNOW, RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
@@ -1038,10 +1038,9 @@ vec3 qRim(vec3 col) {
   up *= sign(up.y);
   vec3 ray = cameraPosition - vQWorld;
   float px = length(gQDx) + length(gQDy);
-  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine);
-  vec3 hill = mix(grass, crowns.rgb, crowns.a);
-  hill = mix(hill, qSrgb(vec3(0.93, 0.94, 0.96)), uSnow * 0.8);
-  return mix(col, hill, k);
+  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine, uSnow);
+  vec3 hill = mix(mix(grass, ${LAND_SNOW}, uSnow * 0.92), crowns.rgb, crowns.a);
+  return mix(col, qMoonlit(hill, uNight * (1.0 - uSnow)), k);
 }
 `;
 

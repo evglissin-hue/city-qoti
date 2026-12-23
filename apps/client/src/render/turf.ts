@@ -74,7 +74,7 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = mix(c, c * vec3(0.88, 0.97, 0.76), s.tall * 0.6);
   c = mix(c, haze, s.tall * uSward.x * uSward.x * (0.05 + 0.24 * t.blot.a) * (1.0 - s.wet));
   // And a broad warm gold over the hay country, a town wide and with no edge anywhere.
-  c = mix(c, ${lin(0xdcbf50)}, s.hay * uSward.x * 0.72 * smoothstep(0.3, 0.8, t.broad.r * 0.55 + t.broad.g * 0.45 + (t.blot.r - 0.5) * 0.2));
+  c = mix(c, ${lin(0xdcbf50)}, s.hay * uSward.x * uSward.x * (1.0 - 0.5 * uSward.z) * 0.72 * smoothstep(0.3, 0.8, t.broad.r * 0.55 + t.broad.g * 0.45 + (t.blot.r - 0.5) * 0.2));
   // Straw by August, the long grass first.
   vec3 straw = mix(${lin(0xdcc27c)}, ${lin(0xcaa766)}, t.blot.b);
   c = mix(c, straw, uSward.y * (0.2 + 0.52 * s.tall) * (1.0 - 0.75 * s.mown) * (1.0 - 0.6 * s.wet));
@@ -83,7 +83,7 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = mix(c, c * gold, uAutumn * (0.35 + 0.35 * s.tall) * (0.7 + 0.3 * t.broad.a));
   // The heath: cushions of heather over moss, pale wiry grass between, all of it purple for a few weeks.
   float cushion = t.blot.a * 0.68 + t.blot.b * 0.32;
-  vec3 ling = mix(${lin(0x98a85a)}, ${lin(0x8b7660)}, smoothstep(0.4, 0.74, cushion));
+  vec3 ling = mix(${lin(0x98a85a)}, ${lin(0x827857)}, smoothstep(0.4, 0.74, cushion));
   ling = mix(ling, ${lin(0xb884ae)}, uSward.w * smoothstep(0.36, 0.66, cushion) * 0.85);
   ling = mix(ling, mix(${lin(0xc2bb77)}, ${lin(0xd8c38a)}, uSward.y), smoothstep(0.56, 0.84, t.blot.r * 0.7 + t.broad.b * 0.3) * 0.7);
   c = mix(c, ling, s.heath * 0.9);
@@ -105,14 +105,8 @@ vec3 qInFlower(vec3 c, vec4 bloom, QTurf t, vec2 wp, vec2 dx, vec2 dy, float awa
   cover = mix(cover, 0.42 * k * k, smoothstep(0.12, 0.34, px));
   vec3 petal = bloom.rgb * bloom.rgb;
   // Half and half; white and yellow, which a little of shows far, rather less of them.
-  cover *= mix(0.56, 0.36, smoothstep(40.0, 130.0, away)) * (1.0 - 0.3 * petal.g);
+  cover *= mix(0.56, 0.36, smoothstep(40.0, 130.0, away)) * (1.0 - 0.42 * petal.g);
   return mix(c, petal * (0.84 + 0.32 * dab.g), mix(0.1 * k * k, cover, smoothstep(16.0, 28.0, away)));
-}
-// Everything the moon shows of a meadow is one green: by night its yellows and its lush greens draw together,
-// or the grade (look.ts) turns the one gray violet and leaves the other a garish stripe.
-vec3 qMoonlit(vec3 c, float night) {
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  return mix(c, vec3(0.74, 1.1, 0.78) * l, 0.62 * night);
 }
 `;
 
@@ -149,6 +143,7 @@ vec4 qBareRock(vec2 wp, vec2 dx, vec2 dy, QTurf t, float stone) {
   bare = smoothstep(0.56, 0.62, bare);
   vec3 c = mix(${lin(0x8d8a86)}, ${lin(0xdcd1bc)}, clamp(slab.r * 0.95 + (t.broad.r - 0.5) * 0.3, 0.0, 1.0));
   c *= 1.0 + (slab.g - 0.5) * 1.3;
+  c *= 1.0 + (t.fine.g - 0.5) * 0.7 + (t.fine.r - 0.5) * 0.3;
   c = mix(c, ${lin(0xc8c489)}, smoothstep(0.7, 0.86, t.blot.a) * 0.5);
   c = mix(c, ${lin(0x7f8f52)}, smoothstep(0.62, 0.8, t.blot.b) * 0.3);
   return vec4(c, bare);

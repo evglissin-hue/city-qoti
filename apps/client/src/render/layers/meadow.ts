@@ -22,7 +22,7 @@ import { meadowPaint } from '../meadowPaint';
 import { NEAR_GLSL, viewDisc } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
-import { GROUND_FELT, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
+import { GROUND_FELT, RIM_TILES, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { LAID_BACK_GLSL, lin, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUniforms } from '../turf';
 import { LIES, WASH_GLSL } from '../washes';
 import { WIND_GLSL, windUniforms } from '../wind';
@@ -265,6 +265,8 @@ export function buildMeadowChunk(
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+      // (The rim is painted as the hills beyond, woods and all: layers/horizon.ts.)
+      if (Math.min(x, z, MAP_SIZE - 1 - x, MAP_SIZE - 1 - z) < RIM_TILES) continue;
       if (!keepsTile(L, z * MAP_SIZE + x, floor)) continue;
       const o = n * FLOATS_PER_TILE;
       out[o] = x;

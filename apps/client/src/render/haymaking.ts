@@ -22,6 +22,9 @@ const CARTED = 3;
 const GREEN_UNTIL = 17.25;
 /** Tiles between two swathes, a scythe's reach either way; every so many of them, and so far along, a haycock. */
 export const SWATH = 1.25;
+/** How far a mower's line bends from straight (tiles), and how soon it bends back (radians a tile). */
+const BEND = 0.35;
+const TURNS = 0.31;
 const COCK_ROWS = 3;
 const COCK_ALONG = 4;
 
@@ -158,7 +161,8 @@ export class Haymaking {
         const lot = hash2(row * 7 + r.field, step, 723);
         if (!swathed && (row % COCK_ROWS || step % COCK_ALONG)) continue;
         // A mower's line is his own: it bends a little with the ground, and the next man follows it.
-        const bend = 0.35 * Math.sin(step * 0.31 + (r.field % 7)) + (swathed ? 0 : (lot - 0.5) * 0.9);
+        const bent = step * TURNS + (r.field % 7);
+        const bend = BEND * Math.sin(bent) + (swathed ? 0 : (lot - 0.5) * 0.9);
         const slide = swathed ? 0 : (hash2(row, step + r.field, 724) - 0.5) * 1.2;
         const across = row * SWATH + bend - r.across;
         const along = step + slide - r.along;
@@ -170,7 +174,7 @@ export class Haymaking {
           kit: swathed ? 'swath' : 'haycock',
           x: px,
           z: pz,
-          yaw: swathed ? Math.atan2(-r.uz, r.ux) - 0.11 * Math.cos(step * 0.31 + (r.field % 7)) : lot * 6.28,
+          yaw: swathed ? Math.atan2(-r.uz, r.ux) + BEND * TURNS * Math.cos(bent) : lot * 6.28,
           lot,
         });
       }

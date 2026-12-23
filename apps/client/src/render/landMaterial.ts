@@ -88,7 +88,7 @@ vec3 qLandPaint(vec3 base) {
     float a = atan(vQUpward.z, vQUpward.x);
     vec4 straw = texture2D(uStrokes, vec2(vQAt.y * 0.32 + t.blot.a * 0.02, a * 0.16));
     c *= 1.0 + (straw.b - 0.5) * vec3(0.9, 0.86, 0.7) + (straw.r - 0.5) * 0.3;
-    c = mix(turf, c, smoothstep(0.0, 0.02, vQOver + (t.fine.b - 0.5) * 0.03));
+    c = mix(turf, c, smoothstep(0.002, 0.022, vQOver + (t.fine.b - 0.5) * 0.045));
   }
   float cap = smoothstep(0.45, 0.8, up + (t.blot.a - 0.5) * 0.35);
   c = mix(c, ${lin(0xf0f0ee)}, cap * uSnow * 0.92);

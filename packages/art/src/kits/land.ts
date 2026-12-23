@@ -24,6 +24,9 @@ const DARK = 0x77706c;
 const TURF = 0xffffff;
 const HAY = 0xdcc27a;
 const HAY_SHADE = 0xb08f52;
+/** Hay the morning it is cut, still half green. */
+const FRESH = 0xdcd99a;
+const FRESH_SHADE = 0xa9ad66;
 
 type Rnd = () => number;
 
@@ -223,23 +226,20 @@ export const LEDGE_HALF = 1.2;
 /** The kind of a corner of rock the turf has run over (the whole kind is bare rock, `LAND.rock`). */
 const GROWN_OVER = 0.45;
 
-/** A four-sided plane of rock, drawn to be seen from the side `toward` points. `light` is its first two corners' and its last two's. */
-function plane(
-  s: Carver,
-  p: readonly [V3, V3, V3, V3],
-  toward: V3,
-  hex: number,
-  light: readonly [number, number],
-): void {
-  const [u, v] = [
-    [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]],
-    [p[3][0] - p[1][0], p[3][1] - p[1][1], p[3][2] - p[1][2]],
-  ] as const;
+/**
+ * A plane of rock with three corners or four, drawn to be seen from the side `toward` points. `light` is its
+ * first two corners' and the others'.
+ */
+function plane(s: Carver, p: readonly V3[], toward: V3, hex: number, light: readonly [number, number]): void {
+  const [o, q] = [p[1]!, p[p.length - 1]!];
+  const u: V3 = [p[2]![0] - p[0]![0], p[2]![1] - p[0]![1], p[2]![2] - p[0]![2]];
+  const v: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
   const n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
   const seen = n[0] * toward[0] + n[1] * toward[1] + n[2] * toward[2] >= 0;
   const out = unit(seen ? n : [-n[0], -n[1], -n[2]]);
-  for (const k of seen ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2])
-    s.corner(p[k]!, out, hex, LAND.rock, light[k < 2 ? 0 : 1]);
+  for (let k = 1; k + 1 < p.length; k++)
+    for (const c of seen ? [0, k, k + 1] : [0, k + 1, k])
+      s.corner(p[c]!, out, hex, LAND.rock, light[c < 2 ? 0 : 1]);
 }
 
 /** One block of a ledge: from where to where along it, its front (left, middle, right), and its courses' tops. */
@@ -247,8 +247,9 @@ interface Block {
   x: readonly [number, number, number];
   z: readonly [number, number, number];
   tops: number[];
-  /** How far its upper course stands back from the lower (or out over it). */
+  /** How far its upper course stands back from the lower (or out over it), and how deep it is before the turf. */
   back: number;
+  deep: number;
   hue: number;
 }
 
@@ -283,6 +284,7 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
       z: [front + w * 0.12 * r(), front - w * 0.1 * r(), front + w * 0.12 * r()],
       tops: stands > 0.55 ? [joint, tall * (0.84 + 0.26 * r())] : [joint * (0.75 + 0.6 * r())],
       back: r() < 0.22 ? -0.03 : 0.03 + 0.1 * r(),
+      deep: 0.08 + 0.12 * r(),
       hue: r(),
     });
     x = x1;
@@ -291,7 +293,7 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
   // Over it the turf, in one skin: it comes to the lip of every block, whatever its height, and goes down
   // behind to the level of the hill, so gently that nobody sees where it ends.
   const rows = far ? [0, 2] : [0, 1, 2];
-  const skinZ = [0.2, 0.75, 1.4];
+  const skinZ = [0.36, 0.85, 1.45];
   const skinY = [1, 0.5, 0];
   const shown = blocks.map((b, k) => (k ? (top(b) + top(blocks[k - 1]!)) / 2 : top(b) * 0.8));
   shown.push(top(blocks[blocks.length - 1]!) * 0.8);
@@ -333,25 +335,34 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
       z = [z[0]! + lean, z[1]! + lean, z[2]! + lean];
       if (!far) {
         // Its two sides, which show where a neighbor stands lower or farther back; and the seat of the bed below.
-        // (The upper bed's come up to the turf behind and no higher.)
+        const last = j + 1 === b.tops.length;
+        const back = last ? Math.max(...z) + b.deep : 0.3;
         for (const [k, side] of [
           [0, -1],
           [2, 1],
         ] as const) {
-          const behind = grid[i + (side < 0 ? 1 : 2)]![0]!;
-          const last = j + 1 === b.tops.length;
+          const [bx, bz] = [b.x[k], z[k]!];
           plane(
             s,
             [
-              [b.x[k], y0, z[k]!],
-              [b.x[k], y0, behind[2]],
-              [b.x[k], last ? behind[1] : y1, behind[2]],
-              [b.x[k], y1, z[k]!],
+              [bx, y0, bz],
+              [bx, y0, back],
+              [bx, y1, back],
+              [bx, y1, bz],
             ],
             [side, 0, 0],
             hex,
             light,
           );
+          // (And on from there to where the turf comes up to it.)
+          if (last)
+            plane(
+              s,
+              [[bx, y0, back], grid[i + (side < 0 ? 1 : 2)]![0]!, [bx, y1, back]],
+              [side, 0, 0],
+              hex,
+              light,
+            );
         }
         if (j + 1 < b.tops.length)
           for (const k of [0, 1] as const)
@@ -370,7 +381,17 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
       }
       y0 = y1;
     }
-    return z;
+    // Its own flat top, a seat of bare rock along the lip.
+    if (far) return z;
+    const back = Math.max(...z) + b.deep;
+    const [lip, behind] = [
+      ([0, 1, 2] as const).map((k): V3 => [b.x[k], y0, z[k]!]),
+      ([0, 2] as const).map((k): V3 => [b.x[k], y0, back]),
+    ];
+    const hex = mixHex(base, PALE, 0.5 + 0.3 * b.hue);
+    plane(s, [lip[0]!, lip[1]!, behind[0]!], [0, 1, 0], hex, [1, 0.86]);
+    plane(s, [lip[1]!, lip[2]!, behind[1]!, behind[0]!], [0, 1, 0], hex, [1, 0.86]);
+    return [back, back, back];
   });
   const normal = (i: number, j: number): V3 => {
     const [a, b] = [grid[Math.max(0, i - 1)]![j]!, grid[Math.min(grid.length - 1, i + 1)]![j]!];
@@ -394,17 +415,17 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
     const z = lips[k]!;
     const [p, q] = [grid[k + 1]![0]!, grid[k + 2]![0]!];
     const [m, n] = [normal(k + 1, 0), normal(k + 2, 0)];
-    const lip = ([0, 1, 2] as const).map((i): V3 => [b.x[i], top(b), z[i]]);
+    const lip = ([0, 1, 2] as const).map((i): V3 => [b.x[i], top(b), z[i]!]);
     for (const [w, nw, over] of [
-      [lip[0]!, up, 0],
+      [lip[0]!, up, 0.55],
       [p, m, 1],
-      [lip[1]!, up, 0],
-      [lip[1]!, up, 0],
+      [lip[1]!, up, 0.55],
+      [lip[1]!, up, 0.55],
       [p, m, 1],
       [q, n, 1],
-      [lip[1]!, up, 0],
+      [lip[1]!, up, 0.55],
       [q, n, 1],
-      [lip[2]!, up, 0],
+      [lip[2]!, up, 0.55],
     ] as [V3, V3, number][])
       turf(w, nw, over);
   });
@@ -414,7 +435,7 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
     [blocks.length - 1, grid.length - 1, 1],
   ] as const) {
     const [b, z] = [blocks[k]!, lips[k]!];
-    const lip: V3 = [side < 0 ? b.x[0] : b.x[2], top(b), side < 0 ? z[0] : z[2]];
+    const lip: V3 = [side < 0 ? b.x[0] : b.x[2], top(b), side < 0 ? z[0]! : z[2]!];
     const [near, out] = [grid[i - side]![0]!, grid[i]![0]!];
     const foot: V3 = [side * tip * 0.97, -DEEP, lip[2] + 0.06];
     const n = unit([side * 0.55, 0.8, -0.2]);
@@ -637,9 +658,9 @@ export const swath: Kit = kit('swath', 131, (s, r, far) => {
   const n = far ? 2 : 6;
   const rows = 5;
   const shape = Array.from({ length: n + 1 }, () => ({
-    z: (r() - 0.5) * 0.06,
-    w: 0.12 + r() * 0.05,
-    h: 0.05 + r() * 0.03,
+    z: (r() - 0.5) * 0.05,
+    w: 0.15 + r() * 0.06,
+    h: 0.03 + r() * 0.018,
   }));
   shape[n] = shape[0]!;
   const at = (i: number, k: number): { p: V3; n: V3; hex: number } => {
@@ -648,7 +669,7 @@ export const swath: Kit = kit('swath', 131, (s, r, far) => {
     return {
       p: [(i / n - 0.5) * 1.02, Math.abs(u) < 1 ? q.h * (1 - u * u) : -LAND_LINE, q.z + u * q.w],
       n: unit([0, 0.7, u * 1.1]),
-      hex: mixHex(HAY_SHADE, HAY, 1 - u * u * 0.8),
+      hex: mixHex(FRESH_SHADE, FRESH, 1 - u * u * 0.8),
     };
   };
   for (let i = 0; i < n; i++)
