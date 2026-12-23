@@ -593,6 +593,73 @@ export function wadingSpot(
   return best!;
 }
 
+/** How much water a duck needs under it, and how wide it keeps of a stone (tiles). */
+const AFLOAT = 0.05;
+const BERTH = 0.1;
+/** The farthest it paddles from the middle of its water, and the step its room is felt out in. */
+const PADDLE = 1.5;
+const FEEL = 0.15;
+const ROUND: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+/**
+ * Room for a duck about a water tile: the middle of the open water there, and how far it may paddle from
+ * it along x and along z (tiles). Null where a shoal, an island, a stone or a bridge leaves it none.
+ */
+export function swimRoom(
+  tiles: SurfaceTiles,
+  x: number,
+  z: number,
+): { x: number; z: number; rx: number; rz: number } | null {
+  let cx = x + 0.5;
+  let cz = z + 0.5;
+  const near = (tiles.river()?.stones ?? []).filter(
+    (s) => Math.abs(s.x - cx) < 2 * PADDLE + 1 && Math.abs(s.z - cz) < 2 * PADDLE + 1,
+  );
+  const open = (px: number, pz: number): boolean =>
+    surfaceY(tiles, px, pz) < WATER_Y - AFLOAT &&
+    !tiles.road(Math.floor(px), Math.floor(pz)) &&
+    near.every((s) => {
+      const r = s.r + BERTH;
+      return (s.x - px) * (s.x - px) + (s.z - pz) * (s.z - pz) > r * r;
+    });
+  if (!open(cx, cz)) return null;
+  const reach = (dx: number, dz: number): number => {
+    let t = 0;
+    while (t < PADDLE && open(cx + dx * (t + FEEL), cz + dz * (t + FEEL))) t += FEEL;
+    return t;
+  };
+  const [west, east] = [reach(-1, 0), reach(1, 0)];
+  cx += (east - west) / 2;
+  let rx = (west + east) / 2;
+  const [north, south] = [reach(0, -1), reach(0, 1)];
+  cz += (south - north) / 2;
+  let rz = (north + south) / 2;
+  // Whether a stone keeps clear of the box about the middle.
+  const clear = (s: { x: number; z: number; r: number }): boolean => {
+    const dx = Math.max(0, Math.abs(s.x - cx) - rx);
+    const dz = Math.max(0, Math.abs(s.z - cz) - rz);
+    const r = s.r + BERTH;
+    return dx * dx + dz * dz > r * r;
+  };
+  // It goes round and round in this box, so the box is drawn in until all of it is open water.
+  for (let k = 0; k < 8 && rx > 0.15 && rz > 0.15; k++) {
+    if (near.every(clear) && ROUND.every(([i, j]) => open(cx + i * rx, cz + j * rz)))
+      return { x: cx, z: cz, rx, rz };
+    rx *= 0.8;
+    rz *= 0.8;
+  }
+  return null;
+}
+
 const SIDES: readonly (readonly [number, number])[] = [
   [1, 0],
   [-1, 0],

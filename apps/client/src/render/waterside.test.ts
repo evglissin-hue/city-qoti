@@ -15,6 +15,7 @@ import { surfaceY, SurfaceTiles, WATER_Y } from './surface';
 import {
   STEP_TALL,
   STONE_TALL,
+  swimRoom,
   wadeY,
   wadingSpot,
   waterline,
@@ -238,5 +239,41 @@ describe('a wading bird', () => {
       }
     // It has its favorites.
     expect(stones).toBeGreaterThan(5);
+  });
+});
+
+describe('a duck', () => {
+  it('has room to paddle on most of the river, none of it over a shoal, an island or a stone', () => {
+    const m = valley('willow-3');
+    const R = riverOf(m)!;
+    const tiles = new SurfaceTiles(m);
+    let wet = 0;
+    let roomy = 0;
+    for (let a = 4; a < N - 4; a += 3)
+      for (let c = R.lo[a]!; c <= R.hi[a]!; c++) {
+        wet++;
+        const [x, z] = R.ns ? [c, a] : [a, c];
+        const room = swimRoom(tiles, x, z);
+        if (!room) continue;
+        roomy++;
+        // Round its loop, as the shader swims it (layers/critters.ts).
+        for (let k = 0; k < 40; k++) {
+          const px = room.x + Math.sin(k * 0.7) * room.rx;
+          const pz = room.z + Math.cos(k * 0.56) * room.rz;
+          expect(surfaceY(tiles, px, pz), `${px},${pz}`).toBeLessThan(WATER_Y - 0.02);
+          for (const s of R.stones) expect(Math.hypot(s.x - px, s.z - pz)).toBeGreaterThan(s.r);
+        }
+      }
+    expect(roomy / wet).toBeGreaterThan(0.35);
+  });
+
+  it('has a pond to itself, and keeps out from under a road', () => {
+    const m = meadow();
+    dig(m, 20, 20, 23, 23, Water.pond);
+    const room = swimRoom(new SurfaceTiles(m), 21, 21)!;
+    expect(room.rx).toBeGreaterThan(0.9);
+    expect(room.rz).toBeGreaterThan(0.9);
+    m.layers.road[at(21, 21)] = 1;
+    expect(swimRoom(new SurfaceTiles(m), 21, 21)).toBeNull();
   });
 });
