@@ -140,7 +140,7 @@
   height: 58px;
 }
 
-.slack {
+.on-a-line .slack {
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
@@ -148,19 +148,19 @@
   fill: none;
 }
 
-.slack-ink {
+.on-a-line .slack-ink {
   stroke: var(--ink-line);
   stroke-width: 3.6;
   vector-effect: non-scaling-stroke;
 }
 
-.slack-cord {
+.on-a-line .slack-cord {
   stroke: var(--paint-straw);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
 }
 
-.pegged {
+.on-a-line .pegged {
   position: absolute;
   top: 12px;
   left: var(--at);
@@ -226,7 +226,7 @@
   font-weight: 400;
 }
 
-.turn-over {
+.happened .turn-over {
   display: inline-flex;
   gap: 5px;
   align-items: center;
@@ -238,16 +238,16 @@
   box-shadow: none;
 }
 
-.turn-over:hover {
+.happened .turn-over:hover {
   color: var(--ink);
 }
 
-.turn-over .glyph {
+.happened .turn-over .glyph {
   width: 14px;
   height: 14px;
 }
 
-.cord {
+.happened .cord {
   position: relative;
   display: grid;
   gap: 16px;
@@ -257,7 +257,7 @@
 }
 
 /* The cord: two strands laid round each other, down the middle of the keepsakes. */
-.cord::before {
+.happened .cord::before {
   position: absolute;
   top: 0;
   bottom: 14px;
@@ -275,13 +275,13 @@
   border-radius: 3px;
 }
 
-.year-tag {
+.happened .year-tag {
   position: relative;
   z-index: 1;
   margin: 0 0 -6px;
 }
 
-.year-tag span {
+.happened .year-tag span {
   display: inline-block;
   padding: 1px 12px 2px 24px;
   margin-left: 22px;
@@ -294,7 +294,7 @@
   transform-origin: 0 50%;
 }
 
-.year-tag span::before {
+.happened .year-tag span::before {
   position: absolute;
   top: 50%;
   left: 6px;
@@ -307,7 +307,7 @@
   border-radius: 50%;
 }
 
-.hung {
+.happened .hung {
   position: relative;
   display: grid;
   grid-template-columns: 64px 1fr;
@@ -327,7 +327,7 @@
   --season-ink: color-mix(in srgb, var(--ledger) 74%, var(--ink));
 }
 
-.keep {
+.happened .keep {
   position: relative;
   z-index: 1;
   width: 64px;
@@ -337,20 +337,20 @@
   transition: transform 0.6s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 
-.hung:nth-child(odd) .keep {
+.happened .hung:nth-child(odd) .keep {
   transform: rotate(-3deg);
 }
 
-.hung:nth-child(even) .keep {
+.happened .hung:nth-child(even) .keep {
   transform: rotate(2.5deg);
 }
 
-.hung:hover .keep {
+.happened .hung:hover .keep {
   transform: rotate(5deg);
 }
 
 /* The knot it hangs by. */
-.keep::before {
+.happened .keep::before {
   position: absolute;
   top: -4px;
   left: 50%;
@@ -363,18 +363,18 @@
   border-radius: 50%;
 }
 
-.entry {
+.happened .entry {
   min-width: 0;
 }
 
-.entry .when {
+.happened .entry .when {
   margin: 0;
   font-family: var(--font-sign);
   font-size: var(--text-sm);
   color: var(--season-ink);
 }
 
-.entry .hand {
+.happened .entry .hand {
   margin: 0;
   font-family: var(--font-print);
   font-size: var(--text-base);
@@ -384,7 +384,7 @@
   text-wrap: pretty;
 }
 
-.said {
+.happened .said {
   display: grid;
   grid-template-columns: 42px 1fr;
   gap: 9px;
@@ -392,7 +392,7 @@
   margin-top: 7px;
 }
 
-.teller {
+.happened .teller {
   display: block;
   width: 42px;
   height: 42px;
@@ -403,7 +403,7 @@
   box-shadow: none;
 }
 
-.said .line {
+.happened .said .line {
   position: relative;
   margin: 0;
   padding: 5px 9px 6px;
@@ -414,7 +414,7 @@
   border-radius: 9px;
 }
 
-.said .line::before {
+.happened .said .line::before {
   position: absolute;
   top: 50%;
   left: -6px;
@@ -428,11 +428,11 @@
   transform: rotate(45deg);
 }
 
-.said q {
+.happened .said q {
   quotes: none;
 }
 
-.said cite {
+.happened .said cite {
   display: block;
   margin-top: 1px;
   font-size: var(--text-xs);
@@ -440,13 +440,13 @@
   color: var(--ink-soft);
 }
 
-.entry .nobody {
+.happened .entry .nobody {
   margin: 6px 0 0;
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
 
-.loose-end {
+.happened .loose-end {
   position: relative;
   padding: 0 0 2px 76px;
   font-size: var(--text-sm);
@@ -454,7 +454,7 @@
 }
 
 /* The frayed end. */
-.loose-end::before {
+.happened .loose-end::before {
   position: absolute;
   bottom: 0;
   left: 26px;
@@ -644,8 +644,8 @@ button.overheard:focus-visible .slip::after {
     animation: none;
   }
 
-  .pegged,
-  .keep {
+  .on-a-line .pegged,
+  .happened .keep {
     transition: none;
   }
 }
