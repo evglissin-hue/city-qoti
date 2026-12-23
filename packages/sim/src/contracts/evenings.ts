@@ -391,6 +391,14 @@ export interface PlaceView {
   memories?: PlaceMemory[];
   /** Its regulars, the most faithful first, at most `KEEPSAKES.regularsShown` (absent with none). */
   regulars?: EntityId[];
+  /** Who tells each of `memories`, in the same order (null: nobody who comes here now can). */
+  told?: (MemoryTeller | null)[];
+}
+
+/** Somebody who tells what happened at a place: they were in it, they saw it, or it was before their time. */
+export interface MemoryTeller {
+  by: EntityId;
+  as: 'mine' | 'saw' | 'heard';
 }
 
 /** `places.updated`: every place, sorted by id. */

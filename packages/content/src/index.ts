@@ -140,7 +140,7 @@ export {
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
-export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, temperOf } from './keepsakes';
+export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';
 export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
 export { memorableWishes, type MemorableWish } from './memoriesOfFolk';
 export {

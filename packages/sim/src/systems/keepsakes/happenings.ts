@@ -31,6 +31,7 @@ import { placeIndex } from '../places/index';
 import { stopNow } from '../places/occupancy';
 import { dayIndex } from '../residents/time';
 import { remember } from './api';
+import { cameOn } from './regulars';
 import { apart, fromPlace, lasts } from './spots';
 import { resting } from './write';
 
@@ -275,6 +276,8 @@ function newcomers(state: WorldState, ctx: TickCtx, seated: ReadonlyMap<EntityId
   for (const h of state.households) {
     if (h.arrivedDay < today - 1 || !h.homeId) continue;
     const family = h.members.map((id) => findById(state.residents, id)).filter((r) => r !== undefined);
+    // A pair who set up home together today are a new household and nobody's newcomers.
+    if (family.some((r) => cameOn(state, r) < today - 1)) continue;
     if (family.some((r) => r.evening && r.evening.day < today && r.evening.score > stayedIn)) continue;
     const out = family.find((r) => r.stage !== 'child' && seated.has(r.id));
     if (!out) continue;
@@ -295,8 +298,7 @@ function firstFriends(state: WorldState, ctx: TickCtx, seated: ReadonlyMap<Entit
     const o = friends[0]!.id;
     if (seated.get(o)?.place !== stop.place || dayOf(r, 'friend', o) !== today) continue;
     if (r.history.some((h) => h.kind === 'friend' && h.ref !== o)) continue;
-    const arrived = findById(state.households, r.householdId)?.arrivedDay ?? today;
-    const n = today - arrived;
+    const n = today - cameOn(state, r);
     if (n < LONELY_DAYS) continue;
     if (remember(state, ctx, stop.place, 'first-friend', [r.id, o], { n }, stop)) return;
   }

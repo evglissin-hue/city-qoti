@@ -66,6 +66,26 @@ export const memoryWords = {
     'the twelfth year',
   ],
   yearN: 'year {n}',
+  /** Told by a regular who came to town after it: they have it from somebody. */
+  heard: [
+    {
+      gruff: 'Before my time. I am told it was colder then.',
+      warm: 'I was not here yet. I have heard it so often that I tell it as if I had been.',
+      quiet: 'It was before I came. I asked, once, and was told all of it.',
+    },
+    {
+      gruff: 'I only know what I am told, and I am told it a good deal.',
+      warm: 'Everybody tells this one differently. I like it best with the hat in it.',
+      quiet: 'I was still a long way off then. I like to know who sat here first.',
+    },
+    {
+      gruff: 'I missed it. People have been very sorry for me about that.',
+      warm: 'Before my day, and I have never quite forgiven anybody.',
+      quiet: 'Nobody told me. It is written down, and I can read.',
+    },
+  ],
+  /** Where nobody who comes there now could tell it. */
+  nobody: 'Nobody who was there comes here now. That is what writing it down is for.',
 } as const;
 
 /** What a season's undertaking left there, and how it is told: the rest of each row is the hand's own. */
@@ -190,6 +210,19 @@ export const memoryKinds: readonly MemoryKindDef[] = [
 export const memoryKindById: ReadonlyMap<string, MemoryKindDef> = new Map(
   memoryKinds.map((m) => [m.kind, m]),
 );
+
+/** What somebody says about a memory: as theirs, as they saw it, or as it was told to them. */
+export function tellingOf(
+  kind: string,
+  as: 'mine' | 'saw' | 'heard',
+  temper: Temper,
+  /** Any number that stays the same for one teller and one memory. */
+  turn: number,
+): string {
+  const def = memoryKindById.get(kind);
+  if (!def || as === 'heard') return memoryWords.heard[turn % memoryWords.heard.length]![temper];
+  return as === 'mine' && def.mine ? def.mine[temper] : def.tells[temper];
+}
 
 /** How somebody with these traits talks: the first of `TEMPERS` they have, else warm. */
 export function temperOf(traits: readonly string[]): Temper {

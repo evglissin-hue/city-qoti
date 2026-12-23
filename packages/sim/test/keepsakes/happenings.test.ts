@@ -114,7 +114,10 @@ describe('two people', () => {
         [b, a],
       ] as const) {
         r.friends = [{ id: o.id, level: 1, points: 10, lastMet: DAY }];
-        r.history = [{ day: DAY, kind: 'friend', ref: o.id }];
+        r.history = [
+          { day: home.arrivedDay, kind: 'arrived' },
+          { day: DAY, kind: 'friend', ref: o.id },
+        ];
       }
       b.friends.push({ id: s.residents[9]!.id, level: 2, points: 40, lastMet: DAY });
     };
@@ -123,6 +126,7 @@ describe('two people', () => {
     evening(s, DAY, 18, id, [a, b]);
     expect(kinds(s, id)).toEqual([]);
     home.arrivedDay = DAY - 11;
+    meet();
     evening(s, DAY, 19, id, [a, b]);
     expect(kinds(s, id)).toEqual(['first-friend']);
   });
@@ -135,6 +139,12 @@ describe('one of them', () => {
     evening(s, DAY, 18, id, [a]);
     expect(kinds(s, id)).toEqual([]);
     home.arrivedDay = DAY - 1;
+    // A pair who only just set up home together have lived here for years.
+    for (const m of home.members) s.residents.find((r) => r.id === m)!.history = [{ day: 3, kind: 'job' }];
+    evening(s, DAY, 18, id, [a]);
+    expect(kinds(s, id)).toEqual([]);
+    for (const m of home.members)
+      s.residents.find((r) => r.id === m)!.history = [{ day: DAY - 1, kind: 'arrived' }];
     const member = s.residents.find((r) => r.id === home.members.find((m) => m !== a.id)) ?? a;
     member.evening = { score: 64, day: DAY - 1, good: 1, season: 6 };
     evening(s, DAY, 19, id, [a]);

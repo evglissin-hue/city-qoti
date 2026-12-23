@@ -7,7 +7,15 @@
 // who comes least. At the year's turn everyone's count is halved, so last year's faces make room.
 import { KEEPSAKES } from '@qoti/content';
 import { RoundFlags } from '../../constants';
-import type { EntityId, PlaceState, Resident, TickCtx, WorldState } from '../../contracts';
+import type {
+  EntityId,
+  MemoryTeller,
+  PlaceMemory,
+  PlaceState,
+  Resident,
+  TickCtx,
+  WorldState,
+} from '../../contracts';
 import { roll } from '../../rng/roll';
 import { findById } from '../../state/entities';
 import { hourOf } from '../economy/time';
@@ -54,6 +62,50 @@ export function regularsShown(state: WorldState, row: Pick<PlaceState, 'regulars
     .map(([id]) => id);
 }
 
+/** The day somebody came to live here, or was born here. */
+export function cameOn(state: WorldState, r: Resident): number {
+  if (r.parents) return r.bornDay;
+  for (let i = r.history.length - 1; i >= 0; i--)
+    if (r.history[i]!.kind === 'arrived') return r.history[i]!.day;
+  // So much has happened to them since that it has scrolled away.
+  const home = findById(state.households, r.householdId)?.arrivedDay ?? 0;
+  return Math.min(home, r.history[0]?.day ?? home);
+}
+
+/** How somebody can tell a memory: as theirs, as something they saw, or as it was told to them. */
+export function tells(state: WorldState, r: Resident, m: PlaceMemory): MemoryTeller {
+  const as = m.who.includes(r.id) ? 'mine' : cameOn(state, r) <= m.day ? 'saw' : 'heard';
+  return { by: r.id, as };
+}
+
+const RANK = { mine: 0, saw: 1, heard: 2 } as const;
+
+/**
+ * Who tells each of a place's memories: a regular who was in it, or else the regulars in turn, those who
+ * saw it before those who only heard. Where nobody comes yet, somebody it happened to.
+ */
+export function tellersOf(state: WorldState, row: PlaceState): (MemoryTeller | null)[] {
+  const grown = (ids: readonly EntityId[]) =>
+    ids.map((id) => findById(state.residents, id)).filter((r) => r !== undefined && r.stage !== 'child');
+  const regulars = grown(regularsShown(state, row)) as Resident[];
+  const turns = new Map<EntityId, number>();
+  return (row.memories ?? []).map((m) => {
+    const pool = regulars.length > 0 ? regulars : (grown(m.who) as Resident[]);
+    const ways = pool
+      .map((r) => tells(state, r, m))
+      .sort(
+        (a, b) =>
+          Number(b.as === 'mine') - Number(a.as === 'mine') ||
+          (turns.get(a.by) ?? 0) - (turns.get(b.by) ?? 0) ||
+          RANK[a.as] - RANK[b.as],
+      );
+    const first = ways[0];
+    if (!first) return null;
+    turns.set(first.by, (turns.get(first.by) ?? 0) + 1);
+    return first;
+  });
+}
+
 function friends(a: Resident, id: EntityId): boolean {
   return a.friends.some((f) => f.id === id && f.level >= 1);
 }
@@ -90,7 +142,7 @@ export function tellMemories(state: WorldState, ctx: TickCtx): void {
     ctx.events.push({
       e: 'memory.told',
       place: row.id,
-      teller: teller.id,
+      teller: tells(state, teller, memory),
       listener: listener.id,
       kind: memory.kind,
       day: memory.day,

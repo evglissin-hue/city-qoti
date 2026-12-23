@@ -88,6 +88,33 @@ describe('the regulars', () => {
   });
 });
 
+describe('who tells what', () => {
+  it('is whoever was in it, then who saw it, in turn, and who only heard of it says so', () => {
+    const { s, id } = loved();
+    const [a, b, c] = strangers(s, 3);
+    happened(s, id, 'proposal', [b!.id, c!.id], {});
+    happened(s, id, 'raid-turned', [c!.id], { n: 5, other: 'Bo' });
+    for (const r of [a, b]) r!.history = [{ day: 2, kind: 'arrived' }];
+    expect(placeView(s, placeById(s, id)!).told).toEqual([
+      null,
+      { by: b!.id, as: 'mine' },
+      { by: c!.id, as: 'mine' },
+    ]);
+    rowOf(s, id).regulars = [
+      [a!.id, 5],
+      [b!.id, 2],
+    ];
+    expect(placeView(s, placeById(s, id)!).told).toEqual([
+      { by: a!.id, as: 'saw' },
+      { by: b!.id, as: 'mine' },
+      { by: a!.id, as: 'saw' },
+    ]);
+    // Somebody who came since has it from the others.
+    a!.history = [{ day: DAY + 3, kind: 'arrived' }];
+    expect(placeView(s, placeById(s, id)!).told![2]).toEqual({ by: a!.id, as: 'heard' });
+  });
+});
+
 describe('of an evening', () => {
   it('a regular tells one to somebody beside them they do not know, once, as if they had met twice', () => {
     const { s, id } = loved();
@@ -103,7 +130,14 @@ describe('of an evening', () => {
     b!.friends = [{ id: a!.id, level: 1, points: 12, lastMet: DAY }];
     const told = hourPass(s).events.filter((e) => e.e === 'memory.told');
     expect(told).toEqual([
-      { e: 'memory.told', place: id, teller: a!.id, listener: c!.id, kind: 'picnic', day: DAY },
+      {
+        e: 'memory.told',
+        place: id,
+        teller: { by: a!.id, as: 'saw' },
+        listener: c!.id,
+        kind: 'picnic',
+        day: DAY,
+      },
     ]);
     expect(a!.friends.find((f) => f.id === c!.id)!.points).toBe(pairPoints(a!, c!) * 2);
     expect(c!.friends.find((f) => f.id === a!.id)!.points).toBe(pairPoints(a!, c!) * 2);
