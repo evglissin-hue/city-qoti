@@ -14,6 +14,9 @@ import { runPatterns } from '../hearth/patterns/engine';
 import { placeIndex, recheckPlaces } from '../places/index';
 import { settleMemories } from './spots';
 
+/** In every browser, worker and Node; the sim's types name only the language, which it is not part of. */
+declare function structuredClone<T>(value: T): T;
+
 /** What one place would lose. */
 export interface MemoriesAtStake {
   place: PlaceId;
