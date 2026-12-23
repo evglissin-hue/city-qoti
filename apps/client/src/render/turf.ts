@@ -33,8 +33,9 @@ export const lin = (hex: number): string => {
   return `vec3(${c((hex >> 16) & 255)}, ${c((hex >> 8) & 255)}, ${c(hex & 255)})`;
 };
 
-/** Tiles of ground the strokes' sheet covers where its dabs are the slabs of the hill's rock. */
+/** Tiles of ground the strokes' sheet covers where its dabs are the slabs of the hill's rock, and where flowers. */
 const SLAB_SPAN = 46;
+const FLOWER_SPAN = 6.5;
 const beds = [STRIKE[0], -STRIKE[1], STRIKE[1], STRIKE[0]].map((v) => (v / SLAB_SPAN).toFixed(5)).join(', ');
 
 export const TURF_GLSL = /* glsl */ `
@@ -87,6 +88,25 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   ling = mix(ling, mix(${lin(0xc2bb77)}, ${lin(0xd8c38a)}, uSward.y), smoothstep(0.56, 0.84, t.blot.r * 0.7 + t.broad.b * 0.3) * 0.7);
   c = mix(c, ling, s.heath * 0.9);
   return c;
+}
+// The day's flowers from farther off than they are drawn one by one (layers/flora.ts). bloom: their color, and
+// how thick they stand. Small dabs of it laid as the grass lies, half grass themselves, crowded toward the
+// heart of a drift and few at its rim: a tint that thickens and thins and never a filled shape. Farther still,
+// where a pixel holds many dabs, as much of the color as they come to and rather less: a warmth in the green,
+// so that from across the valley it is the roofs that shine. dx and dy are a pixel's, away the eye's distance.
+vec3 qInFlower(vec3 c, vec4 bloom, QTurf t, vec2 wp, vec2 dx, vec2 dy, float away) {
+  float k = bloom.a;
+  mat2 lie = qLieTurn(t.blot, t.broad) * ${(1 / FLOWER_SPAN).toFixed(5)};
+  vec4 dab = textureGrad(uStrokes, lie * wp + 0.4, lie * dx, lie * dy);
+  float px = length(dx) + length(dy);
+  // (With distance the sheet's dabs melt toward the middle, and the line between flower and none goes with them.)
+  float line = mix(mix(0.9, 0.74, smoothstep(0.03, 0.12, px)), 0.51, k);
+  float cover = smoothstep(line - 0.09, line + 0.09, dab.r * 0.86 + t.blot.a * 0.14);
+  cover = mix(cover, 0.42 * k * k, smoothstep(0.12, 0.34, px));
+  vec3 petal = bloom.rgb * bloom.rgb;
+  // Half and half; white and yellow, which a little of shows far, rather less of them.
+  cover *= mix(0.56, 0.36, smoothstep(40.0, 130.0, away)) * (1.0 - 0.3 * petal.g);
+  return mix(c, petal * (0.84 + 0.32 * dab.g), mix(0.1 * k * k, cover, smoothstep(16.0, 28.0, away)));
 }
 // Everything the moon shows of a meadow is one green: by night its yellows and its lush greens draw together,
 // or the grade (look.ts) turns the one gray violet and leaves the other a garish stripe.

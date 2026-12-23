@@ -1,11 +1,11 @@
-// What stands on the open land that is not a plant: the hill's rock where it comes up in beds, boulders sunk
+// What stands on the open land that is not a plant: the hill's rock where it breaks the turf, boulders sunk
 // to their shoulders, the scree under a step, anthills in old turf, haycocks and the swathes they are raked
 // from. The renderer sets them out from the map (render/land.ts), never players and never sim state.
 //
 // They carry shape, a tone and what they are made of (`tkind`, `LAND`); their paint, the lichen, the turf on
 // their backs and the snow, is their material's (render/landMaterial.ts), which lays the ground's own colors
 // where the turf runs on over them. The lowest point is at y = 0 like every kit's, and the ground's line lies
-// `LAND_LINE` over it: a boulder is set that deep. A piece of rock lies along +x, the way its beds run, and falls away along +z.
+// `LAND_LINE` over it: a boulder is set that deep. A ledge lies along x with its face to -z.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { SURFACE } from '../surface';
@@ -218,46 +218,223 @@ const sunk =
   (y: number): number =>
     floor + (1 - floor) * Math.min(1, Math.max(0, y / height + 0.15));
 
+/** Half the length of a ledge, for who lays several end to end (render/ledges.ts). */
+export const LEDGE_HALF = 1.2;
+/** The kind of a corner of rock the turf has run over (the whole kind is bare rock, `LAND.rock`). */
+const GROWN_OVER = 0.45;
+
+/** A four-sided plane of rock, drawn to be seen from the side `toward` points. `light` is its first two corners' and its last two's. */
+function plane(
+  s: Carver,
+  p: readonly [V3, V3, V3, V3],
+  toward: V3,
+  hex: number,
+  light: readonly [number, number],
+): void {
+  const [u, v] = [
+    [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]],
+    [p[3][0] - p[1][0], p[3][1] - p[1][1], p[3][2] - p[1][2]],
+  ] as const;
+  const n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const seen = n[0] * toward[0] + n[1] * toward[1] + n[2] * toward[2] >= 0;
+  const out = unit(seen ? n : [-n[0], -n[1], -n[2]]);
+  for (const k of seen ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2])
+    s.corner(p[k]!, out, hex, LAND.rock, light[k < 2 ? 0 : 1]);
+}
+
+/** One block of a ledge: from where to where along it, its front (left, middle, right), and its courses' tops. */
+interface Block {
+  x: readonly [number, number, number];
+  z: readonly [number, number, number];
+  tops: number[];
+  /** How far its upper course stands back from the lower (or out over it). */
+  back: number;
+  hue: number;
+}
+
 /**
- * The hill's own rock come up through the turf: three or four long beds, one on another, broken off along the
- * front in steps and running back level under the hill, where the turf comes down over them. Long and low, a
- * ledge to sit along; a pile of blocks as high as it is long is a wall somebody built.
+ * A step of the hill's own rock: a low broken face along x, looking out down the hill (-z), a bed or two of it,
+ * parted by its joints into a handful of blocks that have each settled their own way; and the turf, which runs
+ * on over it from the hill behind to within a hand of the lip. Its ends go down into the turf, so several laid
+ * end to end are one long step with a few stones gone.
  */
-export const outcrop: Kit = kit('outcrop', 71, (s, r, far) => {
-  const beds = 3 + Math.floor(r() * 1.7);
-  const tilt = 0.05 + r() * 0.08;
-  const base = mixHex(WARM, COOL, r());
-  // Blocks a bed may yet be broken into: a pile of rubble is no bed.
-  let spare = 6 - beds;
-  let y = -0.06;
-  let front = -0.5;
-  let [x0, x1] = [-(1.05 + r() * 0.35), 1.05 + r() * 0.35];
-  for (let b = 0; b < beds; b++) {
-    const thick = 0.042 + r() * 0.034;
-    const back = 0.52 - b * 0.03;
-    const deep = (back - front) / 2;
-    const hex = vary(mixHex(base, b % 2 ? PALE : DARK, 0.12 + r() * 0.28), r, 1);
-    const blocks = far || spare <= 0 ? 1 : 1 + Math.floor(r() * 1.95);
-    spare -= blocks - 1;
-    let x = x0;
-    for (let k = 0; k < blocks; k++) {
-      const w = blocks === 1 ? x1 - x0 : k === 0 ? (x1 - x0) * (0.34 + r() * 0.32) : x1 - x;
-      const slip = (r() - 0.5) * 0.1;
-      stone(
-        s,
-        [x + w / 2, y + thick, front + deep + slip],
-        [w / 2 - 0.008, thick, deep],
-        slabCuts(r),
-        far ? 10 : 18,
-        () => vary(hex, r, 0.22),
-        { far, turn: (r() - 0.5) * 0.09, tilt, shade: sunk(0.22, 0.7) },
+export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
+  const base = mixHex(mixHex(WARM, COOL, 0.25 + 0.6 * r()), PALE, 0.4);
+  // Its two beds run through every block.
+  const joint = 0.15 + r() * 0.07;
+  const tall = 0.35 + r() * 0.12;
+  const peak = (r() - 0.5) * 1.2;
+  const sway = r() * 6;
+  const DEEP = 0.045;
+  const end = LEDGE_HALF - 0.12;
+  const blocks: Block[] = [];
+  let x = -end;
+  while (x < end - 0.05) {
+    const x1 = end - x < 0.75 ? end : x + 0.34 + r() * 0.44;
+    const mid = (x + x1) / 2;
+    const stands = 1.25 - Math.pow(Math.abs(mid - peak) / LEDGE_HALF, 1.5) * 1.1 + (r() - 0.5) * 0.5;
+    const last = blocks[blocks.length - 1];
+    let front = -0.15 + 0.08 * Math.sin(mid * 2.3 + sway) + (r() - 0.5) * 0.14;
+    // No two neighbors stand quite level, so the joint between them shows.
+    if (last && Math.abs(front - last.z[2]) < 0.05) front = last.z[2] + (r() < 0.5 ? -0.07 : 0.07);
+    const w = x1 - x;
+    blocks.push({
+      x: [x, x + w * (0.35 + 0.3 * r()), x1],
+      z: [front + w * 0.12 * r(), front - w * 0.1 * r(), front + w * 0.12 * r()],
+      tops: stands > 0.55 ? [joint, tall * (0.84 + 0.26 * r())] : [joint * (0.75 + 0.6 * r())],
+      back: r() < 0.22 ? -0.03 : 0.03 + 0.1 * r(),
+      hue: r(),
+    });
+    x = x1;
+  }
+  const top = (b: Block): number => b.tops[b.tops.length - 1]!;
+  // Over it the turf, in one skin: it comes to the lip of every block, whatever its height, and goes down
+  // behind to the level of the hill, so gently that nobody sees where it ends.
+  const rows = far ? [0, 2] : [0, 1, 2];
+  const skinZ = [0.2, 0.75, 1.4];
+  const skinY = [1, 0.5, 0];
+  const shown = blocks.map((b, k) => (k ? (top(b) + top(blocks[k - 1]!)) / 2 : top(b) * 0.8));
+  shown.push(top(blocks[blocks.length - 1]!) * 0.8);
+  const columns = [...blocks.map((b) => b.x[0]), end];
+  const grid: V3[][] = columns.map((cx, i) =>
+    rows.map((j): V3 => [
+      cx,
+      shown[i]! * skinY[j]! - (j === 2 ? DEEP : 0),
+      skinZ[j]! + 0.08 * Math.sin(cx * 3.1 + sway + j),
+    ]),
+  );
+  const tip = LEDGE_HALF + 0.22;
+  grid.unshift(rows.map((j): V3 => [-tip, -DEEP, skinZ[j]! * 0.8]));
+  grid.push(rows.map((j): V3 => [tip, -DEEP, skinZ[j]! * 0.8]));
+  const lips = blocks.map((b, i) => {
+    let [y0, z] = [-DEEP, b.z];
+    for (const [j, y1] of b.tops.entries()) {
+      const hex = vary(
+        mixHex(mixHex(base, j ? PALE : DARK, 0.1 + 0.16 * b.hue), b.hue < 0.5 ? WARM : COOL, 0.3 * b.hue),
+        r,
+        1,
       );
-      x += w;
+      if (j) z = [b.z[0] + b.back, b.z[1] + b.back + 0.02 * r(), b.z[2] + b.back];
+      const lean = 0.05 * (y1 - y0);
+      const light = [j ? 0.8 : 0.56, 1] as const;
+      for (const k of [0, 1] as const)
+        plane(
+          s,
+          [
+            [b.x[k], y0, z[k]!],
+            [b.x[k + 1]!, y0, z[k + 1]!],
+            [b.x[k + 1]!, y1, z[k + 1]! + lean],
+            [b.x[k], y1, z[k]! + lean],
+          ],
+          [0, 0, -1],
+          hex,
+          light,
+        );
+      z = [z[0]! + lean, z[1]! + lean, z[2]! + lean];
+      if (!far) {
+        // Its two sides, which show where a neighbor stands lower or farther back; and the seat of the bed below.
+        // (The upper bed's come up to the turf behind and no higher.)
+        for (const [k, side] of [
+          [0, -1],
+          [2, 1],
+        ] as const) {
+          const behind = grid[i + (side < 0 ? 1 : 2)]![0]!;
+          const last = j + 1 === b.tops.length;
+          plane(
+            s,
+            [
+              [b.x[k], y0, z[k]!],
+              [b.x[k], y0, behind[2]],
+              [b.x[k], last ? behind[1] : y1, behind[2]],
+              [b.x[k], y1, z[k]!],
+            ],
+            [side, 0, 0],
+            hex,
+            light,
+          );
+        }
+        if (j + 1 < b.tops.length)
+          for (const k of [0, 1] as const)
+            plane(
+              s,
+              [
+                [b.x[k], y1, z[k]!],
+                [b.x[k + 1]!, y1, z[k + 1]!],
+                [b.x[k + 1]!, y1, z[k + 1]! + b.back + 0.05],
+                [b.x[k], y1, z[k]! + b.back + 0.05],
+              ],
+              [0, 1, 0],
+              mixHex(hex, PALE, 0.4),
+              [1, 0.7],
+            );
+      }
+      y0 = y1;
     }
-    y += thick * 1.96;
-    front += 0.07 + r() * 0.13;
-    x0 += 0.08 + r() * 0.42;
-    x1 -= 0.08 + r() * 0.42;
+    return z;
+  });
+  const normal = (i: number, j: number): V3 => {
+    const [a, b] = [grid[Math.max(0, i - 1)]![j]!, grid[Math.min(grid.length - 1, i + 1)]![j]!];
+    const [c, d] = [grid[i]![Math.max(0, j - 1)]!, grid[i]![Math.min(rows.length - 1, j + 1)]!];
+    return unit([-(b[1] - a[1]) / (b[0] - a[0]), 1, -(d[1] - c[1]) / (d[2] - c[2])]);
+  };
+  const up: V3 = [0, 1, 0];
+  const turf = (p: V3, n: V3, over: number): void => s.corner(p, n, base, LAND.rock + GROWN_OVER * over);
+  for (let i = 0; i + 1 < grid.length; i++)
+    for (let j = 0; j + 1 < rows.length; j++)
+      for (const [a, b] of [
+        [i, j],
+        [i, j + 1],
+        [i + 1, j + 1],
+        [i, j],
+        [i + 1, j + 1],
+        [i + 1, j],
+      ] as const)
+        turf(grid[a]![b]!, normal(a, b), 1);
+  blocks.forEach((b, k) => {
+    const z = lips[k]!;
+    const [p, q] = [grid[k + 1]![0]!, grid[k + 2]![0]!];
+    const [m, n] = [normal(k + 1, 0), normal(k + 2, 0)];
+    const lip = ([0, 1, 2] as const).map((i): V3 => [b.x[i], top(b), z[i]]);
+    for (const [w, nw, over] of [
+      [lip[0]!, up, 0],
+      [p, m, 1],
+      [lip[1]!, up, 0],
+      [lip[1]!, up, 0],
+      [p, m, 1],
+      [q, n, 1],
+      [lip[1]!, up, 0],
+      [q, n, 1],
+      [lip[2]!, up, 0],
+    ] as [V3, V3, number][])
+      turf(w, nw, over);
+  });
+  // Where it goes under at either end, the turf comes round to the front.
+  for (const [k, i, side] of [
+    [0, 0, -1],
+    [blocks.length - 1, grid.length - 1, 1],
+  ] as const) {
+    const [b, z] = [blocks[k]!, lips[k]!];
+    const lip: V3 = [side < 0 ? b.x[0] : b.x[2], top(b), side < 0 ? z[0] : z[2]];
+    const [near, out] = [grid[i - side]![0]!, grid[i]![0]!];
+    const foot: V3 = [side * tip * 0.97, -DEEP, lip[2] + 0.06];
+    const n = unit([side * 0.55, 0.8, -0.2]);
+    for (const p of side < 0 ? [lip, foot, out, lip, out, near] : [lip, out, foot, lip, near, out])
+      turf(p, p === near ? normal(i - side, 0) : n, p === lip ? 0.4 : 1);
+  }
+  if (far) return;
+  // A block or two that has come off it and lies at its foot.
+  const gone = Math.floor(r() * 2.7);
+  for (let k = 0; k < gone; k++) {
+    const q = 0.07 + r() * 0.07;
+    stone(
+      s,
+      [(r() - 0.5) * 1.7, q * 0.25, -0.36 - r() * 0.24],
+      [q * (1.1 + r() * 0.6), q * 0.6, q],
+      slabCuts(r),
+      14,
+      () => vary(base, r, 0.8),
+      { far: true, turn: r() * 3, tilt: (r() - 0.5) * 0.7, shade: sunk(0.1) },
+    );
   }
 });
 

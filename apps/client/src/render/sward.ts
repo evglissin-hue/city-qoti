@@ -7,6 +7,7 @@
 // breaks its edge up with a clump of its own. A pure function of the map, never sim state.
 import { MAP_SIZE, Terrain } from '@qoti/sim';
 import { hash2 } from './coords';
+import { ledgesOf, type Ledge } from './ledges';
 import { hayAmount } from './patchwork';
 import { RIM_TILES } from './surface';
 
@@ -141,15 +142,24 @@ export class Sward {
   readonly stone = new Float32Array(TILES);
   /** Wet ground, where rushes and meadowsweet grow: by the water, and in the hollows of the hill. */
   readonly wet = new Float32Array(TILES);
+  /** The height the hill's steps are lines of (ledges.ts), where the ground is stony at all. */
+  private readonly rise = new Float32Array(TILES);
+  private steps: Map<number, Ledge[]> | null = null;
 
   constructor(private readonly layers: SwardLayers) {
     this.refresh();
   }
 
+  /** The hill's rock where it breaks the turf in long steps, by tile. */
+  get ledges(): ReadonlyMap<number, readonly Ledge[]> {
+    return (this.steps ??= ledgesOf(this.rise, this.stone));
+  }
+
   /** Works it all out again: the land itself has changed (a field laid out, a pond dug, a bank raised). */
   refresh(): void {
     const { terrain, water, height } = this.layers;
-    const { hay, heath, stone, wet } = this;
+    const { hay, heath, stone, wet, rise } = this;
+    this.steps = null;
     // (`stone` holds how near the rock is, and `heath` the height of the ground round, until the last pass.)
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
@@ -202,6 +212,9 @@ export class Sward {
         const i = z * N + x;
         const near = stone[i]!;
         const round = heath[i]!;
+        // The hill as it lies with a slow swell over it, so its flat top has its steps too.
+        if (near > 0.1) rise[i] = round + 2.1 * patch(x, z, 12, 1141) + 0.9 * patch(x, z, 5.6, 1142);
+        else rise[i] = round;
         const hollow = water[i]
           ? 0
           : smoothstep(0.2, 0.55, broad[i]! - round + 0.3 * (patch(x, z, 9, 87) - 0.6)) *

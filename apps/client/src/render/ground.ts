@@ -790,24 +790,11 @@ vec3 qGround(vec3 base) {
     col = qDabsOf(turf.fine, turf.laid, col, 1.0 - 0.35 * s.mown);
     col *= 1.0 + (turf.fine.b - 0.5) * vec3(0.95, 0.85, 0.6) * s.tall;
     col *= 1.0 + (turf.fine.a - 0.5) * (0.4 + 0.5 * s.heath) * (1.0 - s.tall);
-    // Flowers in drifts. From afar a drift is one mass of its color, laid on in dabs, solid at its heart and
-    // breaking up toward its rim; close to, the flowers themselves stand there (layers/flora.ts) and only a
-    // stain of it is left under them.
+    // Flowers in drifts: the paint of them, where they are too far to stand there themselves. (Not where the
+    // town mows: a lawn has its daisies, one by one.)
     vec4 bloom = texture(uMaps, vec3(mapUv, ${FLOWER_LAYER.toFixed(1)}));
-    // (Not where the town mows: a lawn has its daisies, one by one.)
-    bloom.a *= 1.0 - smoothstep(0.08, 0.45, s.mown);
-    if (bloom.a > 0.01) {
-      // Dabs no bigger than a tuft, crowded at the heart and few at the rim, the grass showing between them; far
-      // off, where a pixel holds many, as much of its color as they would come to.
-      float crowd = bloom.a * bloom.a;
-      float tuft = turf.fine.a * 0.42 + turf.blot.a * 0.34 + turf.fine.r * 0.24;
-      float dabs = smoothstep(-0.05, 0.05, tuft - mix(0.74, 0.44, bloom.a));
-      float melt = smoothstep(0.03, 0.09, px);
-      float afar = smoothstep(16.0, 28.0, distance(cameraPosition, vQWorld));
-      float there = mix(dabs * 0.82, crowd * 0.62, melt) + 0.16 * crowd * (1.0 - melt);
-      vec3 petal = bloom.rgb * bloom.rgb * (0.78 + 0.44 * turf.fine.r);
-      col = mix(col, petal, there * mix(0.16, 1.0, afar) * (1.0 - 0.5 * uNight));
-    }
+    bloom.a *= (1.0 - smoothstep(0.08, 0.45, s.mown)) * (1.0 - 0.5 * uNight);
+    if (bloom.a > 0.01) col = qInFlower(col, bloom, turf, wp, gQDx.xz, gQDy.xz, distance(cameraPosition, vQWorld));
     // The hill's rock, slab by slab, a pen's line of shade where the turf laps over it.
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
     bare = rock.a;
@@ -1043,15 +1030,15 @@ vec3 qRim(vec3 col) {
   float woods = qRimWoods(wp, -e);
   QTurf t = qReadTurf(wp, gQDx.xz, gQDy.xz);
   vec3 grass = qDabsOf(t.fine, t.laid, qWashOf(t.blot, t.broad, qSrgb(${glslColor(palette.horizonNear)}), 0.0), 1.0);
-  vec3 leaf = qSrgb(${glslColor(palette.horizonWoods)});
-  leaf = mix(leaf, leaf * vec3(1.16, 1.06, 0.8), smoothstep(0.45, 0.6, t.blot.r) * 0.6);
+  vec3 leaf = qGrove(qSrgb(${glslColor(palette.horizonWoods)}), t.blot, t.broad);
   vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
   leaf = mix(leaf, fall, uAutumn * 0.85);
   leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
-  vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
   vec3 up = normalize(cross(gQDy, gQDx));
   up *= sign(up.y);
-  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, deep, uSunDir.xz, length(gQDx) + length(gQDy), t.fine);
+  vec3 ray = cameraPosition - vQWorld;
+  float px = length(gQDx) + length(gQDy);
+  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine);
   vec3 hill = mix(grass, crowns.rgb, crowns.a);
   hill = mix(hill, qSrgb(vec3(0.93, 0.94, 0.96)), uSnow * 0.8);
   return mix(col, hill, k);

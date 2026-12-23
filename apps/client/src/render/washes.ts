@@ -36,13 +36,14 @@ vec4 qBlotsBroad(vec2 wp, vec2 dx, vec2 dy) {
   const mat2 T = mat2(${f(0.8 / WASH_SPAN_BROAD)}, ${f(-0.6 / WASH_SPAN_BROAD)}, ${f(0.6 / WASH_SPAN_BROAD)}, ${f(0.8 / WASH_SPAN_BROAD)});
   return textureGrad(uWashes, T * wp + 0.37, T * dx, T * dy);
 }
-// Which way the grass lies here (0 or 1, LIES), its edge ragged.
+// Which way the grass lies here (0 or 1, LIES), its edge ragged; and the turn that brings strokes along it.
 float qLieOf(vec4 blot, vec4 broad) { return step(0.5, broad.b + (blot.a - 0.5) * 0.24); }
+mat2 qLieTurn(vec4 blot, vec4 broad) { return qLieOf(blot, broad) < 0.5 ? ${turn(LIES[0])} : ${turn(LIES[1])}; }
 QTurf qReadTurf(vec2 wp, vec2 dx, vec2 dy) {
   QTurf t;
   t.blot = qBlots(wp, dx, dy);
   t.broad = qBlotsBroad(wp, dx, dy);
-  mat2 lie = qLieOf(t.blot, t.broad) < 0.5 ? ${turn(LIES[0])} : ${turn(LIES[1])};
+  mat2 lie = qLieTurn(t.blot, t.broad);
   vec2 q = lie * wp;
   vec2 qx = lie * dx;
   vec2 qy = lie * dy;

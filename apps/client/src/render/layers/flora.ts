@@ -1,4 +1,4 @@
-import { HERB_GRID, HERB_SHAPES, HerbPainter, HERBS, type HerbId } from '@qoti/art';
+import { HERB_FRAME, HERB_GRID, HERB_SHAPES, HerbPainter, HERBS, type HerbId } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
 import {
   BufferAttribute,
@@ -40,10 +40,10 @@ import type { LayerContext, RenderLayer } from './types';
 
 /**
  * How far from the eye the tallest plants stand (tiles, at the Medium preset's detail distance); a small one
- * is gone at two thirds of it. Past that a drift is one mass of paint on the ground (ground.ts), which by then
+ * is gone at four fifths of it. Past that a drift is paint on the ground (`qInFlower`, turf.ts), which by then
  * is all the eye makes of it.
  */
-const REACH = 42;
+const REACH = 34;
 /** The ground that can carry any, before the camera's feet (`viewDisc`). */
 const DISC = { ahead: 0.52, radius: 0.6 } as const;
 /** Chunks looked at again in a frame. */
@@ -182,8 +182,8 @@ const PLACE = /* glsl */ `
 vec3 transformed;
 {
   vec2 corner = position.xy;
-  float gone = uReach * mix(0.64, 1.0, smoothstep(0.2, 0.55, aAt.w));
-  float size = aAt.w * (1.0 - smoothstep(0.68 * gone, gone, distance(aAt.xyz, cameraPosition)));
+  float gone = uReach * mix(0.79, 1.0, smoothstep(0.2, 0.55, aAt.w));
+  float size = aAt.w * (1.0 - smoothstep(0.64 * gone, gone, distance(aAt.xyz, cameraPosition)));
   // Snow lies on what is low and leaves the tall standing in it.
   size *= 1.0 - uSnow * 0.75 * (1.0 - smoothstep(0.2, 0.42, aAt.w));
   // Turned to the eye, and leaning back from it as it looks down, so a head shows its face.
@@ -193,7 +193,8 @@ vec3 transformed;
   float phase = aAt.x * 1.7 + aAt.z * 2.9;
   float shiver = (0.25 + 0.75 * uWindGust) * sin(uTime * 2.0 + phase);
   vec2 lean = (uWindDir * (0.2 * uWindGust + 1.2 * gust) + 0.16 * shiver) * (1.0 + uStorm * 0.7);
-  transformed = aAt.xyz + right * (corner.x * size * sign(aLook.w)) + up * (corner.y * size - 0.012);
+  vec2 stands = corner * ${HERB_FRAME.grow.toFixed(4)} - vec2(0.0, ${HERB_FRAME.foot.toFixed(4)});
+  transformed = aAt.xyz + right * (stands.x * size * sign(aLook.w)) + up * (stands.y * size - 0.012);
   float bend = corner.y * corner.y * size * 0.34;
   transformed += vec3(lean.x * bend, -0.3 * dot(lean, lean) * bend, lean.y * bend);
   vQCell = (aLook.xy + vec2(corner.x + 0.5, corner.y)) / vec2(${HERB_GRID[0].toFixed(1)}, ${HERB_GRID[1].toFixed(1)});

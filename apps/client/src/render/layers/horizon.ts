@@ -259,19 +259,23 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
   // The rim's surface at each outline point, the lowest of three samples along the edge so the
   // inner edge stays a hair under the terrain; and the mean as the hills' base level.
   const rim: number[] = [];
+  /** How steeply the ground comes up to its edge at each point (a rise of one a tile at most). */
+  const steep: number[] = [];
   let mean = 0;
+  const clamp = (v: number) => Math.min(size - 1e-3, Math.max(1e-3, v));
   for (let i = 0; i < n; i++) {
     const o = outline[i]!;
     // Samples along the edge (its tangent is the normal turned a quarter), a hair inside.
     const tx = -o.nz;
     const tz = o.nx;
-    const clamp = (v: number) => Math.min(size - 1e-3, Math.max(1e-3, v));
     let y = Infinity;
     for (const k of o.exact === undefined ? [-4, 0, 4] : [o.exact]) {
       y = Math.min(y, input.edgeY(clamp(o.bx + tx * k - o.nx * 0.002), clamp(o.bz + tz * k - o.nz * 0.002)));
     }
     rim.push(y - SINK);
     mean += y;
+    const inside = input.edgeY(clamp(o.bx - o.nx * 1.5), clamp(o.bz - o.nz * 1.5));
+    steep.push(o.exact === undefined ? Math.min(1, Math.max(0, (y - inside) / 1.5)) : 0);
   }
   mean /= n;
   const base = Math.max(mean, 1);
@@ -299,7 +303,11 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
     const h = mix(soft, 0.62 * r1 * r1 + 0.26 * r2 + 0.12 * soft, smooth((d - 70) / 110));
     // The crest: hills outside the rim, 1.5 to 6.5 above its edge, rising over nine tiles (over three they
     // stood as a wall round the valley).
-    const crest = smooth(d / 9) * (1 - smooth((d - 14) / 22)) * (1.5 + 5 * vnoise(x, z, 14, seed + 51));
+    // They go on up from the edge as steeply as the ground comes to it: a shelf there would hide behind the
+    // edge, and the pen would draw the whole of it as a line across the woods.
+    const on = steep[i]!;
+    const swell = smooth(d / 9) * (1.5 + 5 * vnoise(x, z, 14, seed + 51)) * (1 - 0.55 * on);
+    const crest = (swell + (on * d) / (1 + d / 6)) * (1 - smooth((d - 14) / 22));
     let y = mix(rim[i]!, base, smooth(d / 40)) + ampAt(d) * h * 1.25 + crest;
     y = mix(y, TROUGH_Y, troughAt(x, z) * smooth(d / 14));
     return y;
@@ -393,40 +401,59 @@ float qRimWoods(vec2 wp, float d) {
 `;
 
 /**
- * A wood as paint: round crowns, each lit on the sun's side and dark at its foot, whole trees standing out
- * at its edge. The rim of the ground (`qRim`) and the country beyond lay the same one. Needs `NOISE_GLSL`.
+ * A wood as paint: small crowns, lit on top and cool at the foot, the nearer standing before the farther, in
+ * greens that go by groves; thinning at its edge to single trees out on the grass. The rim of the ground
+ * (`qRim`) and the country beyond lay the same one. Needs `NOISE_GLSL`.
  */
 export const CROWNS_GLSL = /* glsl */ `
 // Where a crown stands on a slope: the map's own place, drawn out up a steep one so a crown there is round
 // too and not a scale as tall as the hill. n is the ground's normal, y its height.
 vec2 qCrownAt(vec2 wp, float y, vec3 n) { return wp - n.xz * (y - 5.0) / (1.0 + max(n.y, 0.0)); }
-// w is how thick the wood stands (0 to 1), px a pixel in tiles, fine the small brush's dabs there (washes.ts).
-// rgb its color, a how much of the place is crown.
-vec4 qCrowns(vec2 at, float w, vec3 leaf, vec3 deep, vec2 sun, float px, vec4 fine) {
+// Oaks; ash and birch, lighter and yellower; here and there a stand that is dark and cool.
+vec3 qGrove(vec3 oak, vec4 blot, vec4 broad) {
+  float g = blot.r * 0.62 + broad.b * 0.38;
+  vec3 c = mix(oak, oak * vec3(1.75, 1.3, 0.74), smoothstep(0.55, 0.64, g));
+  return mix(c, oak * vec3(0.7, 0.84, 1.02), smoothstep(0.42, 0.33, g));
+}
+// w is how thick the wood stands (0 to 1), eye and sun the ways to them over the ground, px a pixel in tiles,
+// away the eye's distance, fine the small brush's dabs there (washes.ts). rgb its color, a how much of the
+// place it takes.
+vec4 qCrowns(vec2 at, float w, vec3 leaf, vec2 eye, vec2 sun, float px, float away, vec4 fine) {
   if (w < 0.02) return vec4(leaf, 0.0);
+  const float CROWNS = 1.65;
   // The dabs ruffle every edge: a crown is leaves, not a ball.
-  vec2 g = at * 0.86 + (fine.ra - 0.5) * 0.34;
+  vec2 g = at * CROWNS + (fine.ra - 0.5) * vec2(0.5, 1.0);
   vec2 b = floor(g);
-  float best = 9.0;
-  float next = 9.0;
+  float front = -1e6;
+  float gap = 9.0;
   vec2 off = vec2(0.0);
-  float id = 0.0;
+  float id = 0.5;
   for (int j = -1; j <= 1; j++)
     for (int i = -1; i <= 1; i++) {
       vec2 c = b + vec2(float(i), float(j));
-      vec2 o = g - c - 0.5 - (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.8;
-      float r = dot(o, o) * (0.7 + 0.75 * qHash(c + 1.9));
-      if (r < best) { next = best; best = r; off = o; id = qHash(c + 5.3); } else next = min(next, r);
+      float h = qHash(c + 5.3);
+      // A tree stands or it does not, so a wood's edge is trees and not a line.
+      if (w + (h - 0.5) * 0.9 < 0.5) continue;
+      vec2 m = c + 0.5 + (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.7;
+      vec2 o = (g - m) / (0.46 + 0.4 * qHash(c + 1.9));
+      float d = dot(o, o);
+      gap = min(gap, d);
+      float nearer = dot(m, eye);
+      if (d < 1.0 && nearer > front) { front = nearer; off = o; id = h; }
     }
-  // Three tones, as the trees have: the sun's side, the body, and the dark between one crown and the next.
-  float lit = 0.55 + dot(off, normalize(sun + vec2(1e-4))) * 1.0 - best * 0.5 + (fine.a - 0.5) * 0.9;
-  vec3 body = leaf * mix(vec3(0.74, 0.86, 0.94), vec3(1.16, 1.08, 0.82), id);
-  vec3 col = mix(mix(deep, body, 0.45), body, smoothstep(0.3, 0.46, lit));
-  col = mix(col, body * vec3(1.34, 1.24, 0.86), smoothstep(0.7, 0.86, lit) * 0.8);
-  col = mix(deep, col, smoothstep(0.0, 0.2, next - best));
-  float melt = smoothstep(0.35, 1.2, px);
-  float there = smoothstep(0.0, 0.08, w + (id - 0.5) * 0.5 - best * 1.1 - 0.12);
-  return vec4(mix(col, mix(deep, leaf, 0.72), melt), mix(there, smoothstep(0.3, 0.7, w), melt));
+  bool on = front > -1e5;
+  vec3 body = leaf * (0.84 + 0.36 * fract(id * 7.31));
+  float lit = dot(off, normalize(sun + 1e-4)) * 0.3 - dot(off, eye) * 0.6 + (fine.a - 0.5) * 1.6 + (fine.r - 0.5) * 0.4;
+  vec3 col = mix(body * vec3(0.5, 0.66, 0.78), body, smoothstep(-0.7, 0.05, lit));
+  col = mix(col, body * vec3(1.55, 1.36, 0.92), smoothstep(0.1, 0.75, lit) * 0.85);
+  // Between them it is dim in the thick of the wood, and out at its edge there is grass with their shade on it.
+  if (!on) col = leaf * vec3(0.46, 0.64, 0.76);
+  float there = on ? 1.0 : max(smoothstep(0.55, 0.85, w), 0.45 * (1.0 - smoothstep(1.0, 2.2, gap)));
+  float melt = smoothstep(0.16, 0.5, px);
+  col = mix(col, leaf * vec3(0.94, 0.98, 0.94), melt);
+  // The farther off, the more of it is air.
+  col = mix(col, qSrgb(${glslHex(palette.horizonFar)}), 0.5 * smoothstep(30.0, 200.0, away));
+  return vec4(col, mix(there, smoothstep(0.3, 0.7, w), melt));
 }
 `;
 
@@ -469,12 +496,11 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   float woods = smoothstep(0.38, 0.62, woodsV + (qNoise(wp * 0.33 + 5.0) - 0.5) * 0.55 + (qNoise(wp * 0.9) - 0.5) * 0.2);
   float edgeD = max(max(-wp.x, -wp.y), max(wp.x - ${MAP_SIZE.toFixed(1)}, wp.y - ${MAP_SIZE.toFixed(1)}));
   woods = max(woods, qRimWoods(wp, edgeD));
-  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), qNoise(wp * 0.23 + 41.0));
-  leaf = mix(leaf, leaf * vec3(1.16, 1.06, 0.8), smoothstep(0.45, 0.6, qNoise(wp * 0.07 + 3.0)) * 0.6);
-  leaf = mix(leaf * uSeasonTint, fall, uAutumn * 0.85);
+  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
+  leaf = mix(qGrove(leaf, t.blot, t.broad) * uSeasonTint, fall, uAutumn * 0.85);
   leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
-  vec3 deep = mix(leaf * vec3(0.42, 0.6, 0.72), leaf * vec3(0.55, 0.5, 0.6), uAutumn);
-  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, deep, uHzSun.xz, px, t.fine);
+  vec3 ray = cameraPosition - vHzWorld;
+  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, normalize(ray.xz), uHzSun.xz, px, length(ray), t.fine);
   land = mix(land * mix(vec3(1.0), uSeasonTint, 0.6), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
   land = mix(land, col * mix(1.0, 0.74, woods), smoothstep(120.0, 250.0, d));

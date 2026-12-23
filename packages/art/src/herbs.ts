@@ -958,29 +958,42 @@ function rush(e: Easel, r: Rnd, v: number): void {
 
 /** Nettles, where people have been: toothed leaves in pairs hanging off upright stems. */
 function nettle(e: Easel, r: Rnd, v: number): void {
-  const stems = v ? [-0.24, -0.02, 0.2, 0.34] : [-0.3, -0.12, 0.1, 0.28];
-  stems.forEach((x, i) => {
-    const h = 0.66 + 0.26 * ((i * 0.618) % 1) + r() * 0.06;
-    stem(e, r, x * 0.75, x, h, 0.018, 0x3c5f3c, 0x7a9a54);
-    for (let k = 0; k < 7; k++) {
-      const t = 0.2 + k * 0.125;
-      const l = 0.17 * (1.12 - 0.6 * t);
+  const stems: [number, number][] = v
+    ? [
+        [-0.26, 0.58],
+        [0.02, 0.92],
+        [0.24, 0.72],
+      ]
+    : [
+        [-0.28, 0.74],
+        [-0.06, 0.52],
+        [0.1, 0.9],
+        [0.32, 0.56],
+      ];
+  for (const [x, tall] of stems) {
+    const h = tall + r() * 0.05;
+    stem(e, r, x * 0.6, x, h, 0.018, 0x4a7146, 0x8caa5c);
+    // Pairs of toothed leaves hung from it, the low ones long and drooping, the top ones a small star.
+    for (let k = 0; k < 5; k++) {
+      const t = 0.26 + k * 0.17;
+      const l = 0.23 * (1.15 - 0.72 * t);
       for (const side of [-1, 1]) {
+        const droop = -0.62 + 1.05 * t + (r() - 0.5) * 0.24;
         e.leaf(
-          x * (0.75 + 0.25 * t * t),
+          x * (0.6 + 0.4 * t * t),
           h * t,
-          side > 0 ? -0.32 + 0.6 * t : Math.PI + 0.32 - 0.6 * t,
+          side > 0 ? droop : Math.PI - droop,
           l,
-          l * 0.52,
-          0x33593c,
-          vary(0x6f9d4a, r, 0.9),
+          l * 0.5,
+          0x4b7c45,
+          vary(0x95bb5c, r, 0.9),
           0.36,
         );
-        if (k > 2 && k < 6)
+        if (k > 1 && k < 4)
           e.line(
             [
               [x + side * 0.015, h * t - 0.01],
-              [x + side * 0.05, h * t - 0.055],
+              [x + side * 0.05, h * t - 0.06],
             ],
             0.01,
             0.006,
@@ -989,7 +1002,7 @@ function nettle(e: Easel, r: Rnd, v: number): void {
           );
       }
     }
-  });
+  }
 }
 
 /** Dock: broad leaves, and a rusty spire of seed over them. */
@@ -1092,7 +1105,7 @@ export const HERBS = [
   { id: 'spikes', tall: 0.42, tint: 0xcfc88e, paint: spikes },
   { id: 'tussock', tall: 0.3, tint: 0xc3bb80, paint: tussock },
   { id: 'rush', tall: 0.36, tint: 0x6b8f5c, paint: rush },
-  { id: 'nettle', tall: 0.44, tint: 0x55803f, paint: nettle },
+  { id: 'nettle', tall: 0.4, tint: 0x6f9a4c, paint: nettle },
   { id: 'dock', tall: 0.42, tint: 0xa8633f, paint: dock },
   { id: 'fern', tall: 0.26, tint: 0x6b9a4c, paint: fern },
 ] as const satisfies readonly Herb[];
@@ -1102,6 +1115,16 @@ export type HerbId = (typeof HERBS)[number]['id'];
 /** Cells a plant is painted in, each a different one of its kind. */
 export const HERB_SHAPES = 3;
 export const HERB_CELL = 96;
+/**
+ * Texels left clear all round a cell, or at the smaller sizes the foot of one plant is drawn as a line over the
+ * head of the plant in the cell below. (A card shows the whole cell: `HERB_FRAME`.)
+ */
+const GUTTER = 4;
+/** What a card is to the plant on it: how much larger, and how far under the plant's foot it begins. */
+export const HERB_FRAME = {
+  grow: HERB_CELL / (HERB_CELL - 2 * GUTTER),
+  foot: GUTTER / (HERB_CELL - 2 * GUTTER),
+} as const;
 const COLUMNS = 10;
 const CELLS = HERBS.length * HERB_SHAPES;
 export const HERB_GRID = [COLUMNS, Math.ceil(CELLS / COLUMNS)] as const;
@@ -1130,7 +1153,7 @@ export class HerbPainter {
         const at = k * HERB_SHAPES + v;
         const [x, y] = [(at % COLUMNS) * HERB_CELL, Math.floor(at / COLUMNS) * HERB_CELL];
         HERBS[k]!.paint(
-          new Easel(top.data, top.marks, top.width, x, y, HERB_CELL),
+          new Easel(top.data, top.marks, top.width, x + GUTTER, y + GUTTER, HERB_CELL - 2 * GUTTER),
           seeded(k * 97 + v * 31 + 5),
           v,
         );

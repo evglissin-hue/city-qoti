@@ -66,14 +66,17 @@ vec3 qLandPaint(vec3 base) {
     // Lichen where the sun gets at it, rosettes of gray green and a few of orange; moss where it does not.
     float sunny = clamp(dot(normalize(vQUpward), normalize(vec3(uSunDir.x, 0.35, uSunDir.z))), 0.0, 1.0);
     float spots = t.blot.a * 0.6 + stroke.a * 0.4;
-    c = mix(c, ${lin(0xd2d0a2)}, smoothstep(0.52, 0.66, spots) * (0.15 + 0.5 * sunny));
+    c = mix(c, ${lin(0xd2d0a2)}, smoothstep(0.58, 0.7, spots) * (0.1 + 0.4 * sunny));
     c = mix(c, ${lin(0xd9a24e)}, smoothstep(0.72, 0.78, spots) * sunny * 0.55);
     c = mix(c, ${lin(0x7f9450)}, smoothstep(0.5, 0.75, t.blot.b) * (1.0 - sunny) * 0.45);
-    // The turf: over the backs of the beds where they are level enough to hold it, and up round the foot.
+    // The turf: where it has grown over (a ledge's back, kits/land.ts), on a boulder's top where that is level
+    // enough to hold it, and up round the foot. Its edge is tufts.
     float ragged = (stroke.b - 0.5) * 0.7 + (t.blot.a - 0.5) * 0.5;
-    float back = smoothstep(0.86, 0.95, up + ragged * 0.12) * smoothstep(0.35, 0.6, t.blot.b + ragged * 0.4);
+    float over = clamp((vQStuff - ${LAND.rock.toFixed(1)}) / 0.45, 0.0, 1.0);
+    float back = 0.7 * smoothstep(0.86, 0.95, up + ragged * 0.12) * smoothstep(0.45, 0.7, t.blot.b + ragged * 0.4);
+    back = max(back, smoothstep(0.34, 0.5, over + ragged * 0.55));
     float foot = 1.0 - smoothstep(0.01, 0.05, vQOver + ragged * 0.05);
-    lies = 1.0 - max(back * 0.9, foot);
+    lies = 1.0 - max(back, foot);
     c = mix(turf, c, lies);
     c = mix(c, c * vec3(0.62, 0.62, 0.66), uWet * 0.7 * lies);
   } else if (${stuff(LAND.turf)}) {

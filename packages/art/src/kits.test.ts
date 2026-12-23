@@ -71,7 +71,6 @@ const NATURE_BUDGETS: Record<string, number> = {
   hawthorn: 180,
   'mossy-log': 180,
   'old-apple': 220,
-  outcrop: 570,
   scree: 540,
   snag: 300,
 };

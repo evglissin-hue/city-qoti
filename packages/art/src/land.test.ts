@@ -9,7 +9,7 @@ const BUDGET = {
   anthill: [140, 20],
   'field-stone': [320, 50],
   haycock: [160, 40],
-  outcrop: [570, 110],
+  ledge: [330, 70],
   scree: [540, 110],
   'standing-stone': [100, 26],
   swath: [60, 20],
@@ -62,7 +62,7 @@ describe('the pieces of the open land', () => {
   });
 
   it('faces outward: from over it and all round, a face is seen before any back', () => {
-    for (const id of ['outcrop', 'field-stone', 'standing-stone', 'haycock'] as const)
+    for (const id of ['ledge', 'field-stone', 'standing-stone', 'haycock'] as const)
       for (const seed of [71, 84, 97]) {
         const g = build(id, seed, 'high');
         const n = g.getAttribute('position').count;
@@ -104,7 +104,7 @@ describe('the pieces of the open land', () => {
 
   it('says what it is made of', () => {
     const stuff = (id: string): number => build(id, 71, 'high').getAttribute('tkind').getX(0);
-    expect(stuff('outcrop')).toBe(LAND.rock);
+    expect(stuff('ledge')).toBe(LAND.rock);
     expect(stuff('anthill')).toBe(LAND.turf);
     expect(stuff('haycock')).toBe(LAND.hay);
   });

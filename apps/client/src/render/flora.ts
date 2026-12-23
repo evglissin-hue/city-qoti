@@ -9,9 +9,9 @@ import { HERB_SHAPES, HERBS, type HerbId } from '@qoti/art';
 import { DAYS_PER_SEASON, MAP_SIZE, Terrain } from '@qoti/sim';
 import { hash2 } from './coords';
 import { haymakingOf, type Haymaking } from './haymaking';
-import { EdgeKind, edgePieces, type EdgePiece } from './patchwork';
+import { EdgeKind, edgePieces, fieldRows, type EdgePiece } from './patchwork';
 import { RIM_TILES } from './surface';
-import { homeDistance, mownAmount, patch, type Sward } from './sward';
+import { homeDistance, mownAmount, patch, STRIKE, type Sward } from './sward';
 
 const N = MAP_SIZE;
 
@@ -93,13 +93,15 @@ const THICK: Partial<Record<HerbId, number>> = {
 type Sown = readonly (HerbId | null)[];
 type Mix = readonly (readonly [number, Sown])[];
 
+// (The strong colors, scarlet and blue, are the rare ones: one or two in a view.)
 const HAY: Mix = [
-  [0.24, ['cowslip', 'ox-eye', 'knapweed']],
-  [0.24, [null, 'poppy', 'scabious']],
-  [0.18, ['cowslip', 'cow-parsley', 'knapweed']],
-  [0.16, [null, 'buttercup', 'knapweed']],
-  [0.1, ['cowslip', 'ox-eye', 'scabious']],
-  [0.08, [null, 'cornflower', 'yarrow']],
+  [0.27, ['cowslip', 'ox-eye', 'knapweed']],
+  [0.24, [null, 'buttercup', 'scabious']],
+  [0.17, ['cowslip', 'cow-parsley', 'knapweed']],
+  [0.12, ['daisy', 'clover', 'knapweed']],
+  [0.1, [null, 'poppy', 'yarrow']],
+  [0.06, ['cowslip', 'ox-eye', 'scabious']],
+  [0.04, [null, 'cornflower', 'yarrow']],
 ];
 const PASTURE: Mix = [
   [0.28, ['daisy', 'clover', 'yarrow']],
@@ -118,9 +120,9 @@ const HILL: Mix = [
   [0.2, ['cowslip', 'thistle', 'harebell']],
 ];
 const MARGIN: Mix = [
-  [0.55, [null, 'poppy', 'yarrow']],
-  [0.3, [null, 'cornflower', 'yarrow']],
-  [0.15, [null, 'ox-eye', 'thistle']],
+  [0.45, [null, 'poppy', 'yarrow']],
+  [0.2, [null, 'cornflower', 'yarrow']],
+  [0.35, [null, 'ox-eye', 'thistle']],
 ];
 const SHADE: Mix = [
   [0.6, ['primrose', 'cow-parsley', null]],
@@ -134,16 +136,24 @@ function pick(mix: Mix, roll: number): Sown {
   return mix[mix.length - 1]![1];
 }
 
-/** One patch of flowers. */
-export interface Drift {
+/** One streak of flowers, laid along the land. */
+interface Streak {
   x: number;
   z: number;
-  /** How far it reaches (tiles), longer along the lie of the land by `long`, turned by its cosine and sine. */
+  /** Half its width (tiles), how many times as long as wide it is, and its turn's cosine and sine. */
   r: number;
   long: number;
   c: number;
   s: number;
+}
+
+/** A drift: a few streaks near each other, all sown alike. */
+interface Drift {
+  streaks: readonly Streak[];
   sown: Sown;
+  /** The tiles it is felt on (inclusive), and how thick it stands on each (0 to 1), once asked. */
+  box: readonly [number, number, number, number];
+  thick: Float32Array | null;
 }
 
 export interface FloraLayers {
@@ -156,18 +166,21 @@ export interface FloraLayers {
 }
 
 /**
- * At most one drift starts in each square this wide. A few large ones with calm grass between: about a third of
- * the meadow is in flower, and an even sprinkle of small ones reads as pepper from any distance.
+ * At most one drift starts in each square this wide. Seen from across the valley a field of flowers is a tint
+ * that thickens and thins along the lie of the land and never a shape: so a drift is three to five streaks
+ * near each other, each two or three times as long as it is wide, laid as the old furrows ran, with calm
+ * grass between them and more of it between one drift and the next.
  */
 const DRIFT_CELL = 11;
-const DRIFTED = 0.78;
+const DRIFTED = 0.8;
 const CELLS = Math.ceil(N / DRIFT_CELL);
-/** How far the ground pulls a drift's outline about, in tiles. */
-const WARP = 5;
-/** The longest a drift is from its middle (tiles), so none is felt past the next square but one's edge. */
-const LONGEST = 7.3;
-/** The farthest a drift reaches from its middle, in cells. */
-const DRIFT_FELT = 1;
+/** How far from a drift's middle its streaks start, along the furrows and across them (tiles each way). */
+const SPREAD = [4.6, 3.4] as const;
+/** How far past a streak's own width it thins to nothing, and how far the ground pulls its outline about. */
+const RIM = 1.5;
+const WARP = 1.7;
+/** The farthest a drift is felt from its middle, in tiles: never past the next square but one's edge. */
+const DRIFT_REACH = 12;
 
 /** One plant: its kind and the draw of its shape, where it stands, how big it is, its tone, and which way it faces. */
 export interface Plant {
@@ -225,50 +238,94 @@ export class Flora {
       }
     const { hay, heath, wet, stone } = this.sward;
     if (stone[i]! > 0.6) return null;
+    const hilly = heath[i]! > 0.4;
     const mix = field
       ? MARGIN
       : wet[i]! > 0.4
         ? WET
         : trees >= 3
           ? SHADE
-          : heath[i]! > 0.4
+          : hilly
             ? HILL
             : hay[i]! > 0.35
               ? HAY
               : PASTURE;
-    const turn = h(906) * Math.PI;
-    const r = 2.1 + 4.1 * h(904) * h(904) + 0.9 * h(908);
-    return {
-      x,
-      z,
-      // Of every size: here a patch to step over, there half a field.
-      r,
-      long: Math.min(1 + 0.6 * h(905), LONGEST / r),
-      c: Math.cos(turn),
-      s: Math.sin(turn),
-      sown: pick(mix, h(907)),
-    };
+    // Along the furrows, where there ever were any; on the hill the way its rock lies.
+    const { ux, uz } = fieldRows(x, z);
+    const [lx, lz] = hilly ? STRIKE : [ux, uz];
+    let [x0, z0, x1, z1] = [N, N, -1, -1];
+    const streaks = Array.from({ length: 3 + Math.floor(h(904) * 3) }, (_, k): Streak => {
+      const g = (salt: number): number => hash2(cx * 8 + k, cz, salt);
+      const along = k ? (g(905) - 0.5) * 2 * SPREAD[0] : 0;
+      const across = k ? (g(906) - 0.5) * 2 * SPREAD[1] : 0;
+      // Of every size: one that carries the drift, and others down to a stride wide.
+      const r = k ? 0.45 + 0.95 * g(907) * g(907) : 1 + 0.75 * g(907);
+      const turn = (g(909) - 0.5) * 0.7;
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      const streak: Streak = {
+        x: x + lx * along - lz * across,
+        z: z + lz * along + lx * across,
+        r,
+        long: 1.9 + 1.1 * g(908),
+        c: lx * c - lz * s,
+        s: lz * c + lx * s,
+      };
+      const reach = (r + RIM) * streak.long + WARP;
+      x0 = Math.min(x0, streak.x - Math.abs(streak.c) * reach - r - RIM - WARP);
+      x1 = Math.max(x1, streak.x + Math.abs(streak.c) * reach + r + RIM + WARP);
+      z0 = Math.min(z0, streak.z - Math.abs(streak.s) * reach - r - RIM - WARP);
+      z1 = Math.max(z1, streak.z + Math.abs(streak.s) * reach + r + RIM + WARP);
+      return streak;
+    });
+    const box = [
+      Math.max(0, Math.floor(Math.max(x0, x - DRIFT_REACH))),
+      Math.max(0, Math.floor(Math.max(z0, z - DRIFT_REACH))),
+      Math.min(N - 1, Math.floor(Math.min(x1, x + DRIFT_REACH))),
+      Math.min(N - 1, Math.floor(Math.min(z1, z + DRIFT_REACH))),
+    ] as const;
+    return { streaks, sown: pick(mix, h(907)), box, thick: null };
   }
 
-  /** How thick a drift stands at a point (0 to 1): a dense heart, thinning for a long way to a ragged rim. */
-  private thick(d: Drift, x: number, z: number): number {
-    // Pulled about by the ground, so it has bays and tongues and is nowhere an oval.
-    const dx = x - d.x + (patch(x, z, 6.3, 913) - 0.5) * WARP;
-    const dz = z - d.z + (patch(x, z, 5.7, 914) - 0.5) * WARP;
-    const u = (dx * d.c + dz * d.s) / d.long;
-    const v = dz * d.c - dx * d.s;
-    const away = Math.sqrt(u * u + v * v) / d.r;
-    if (away >= 1.3) return 0;
-    return 1 - smoothstep(0.05, 1.05, away + (patch(x, z, 2.1, 911) - 0.5) * 0.5);
+  /** How thick a drift stands on each tile of its box: dense at the heart of a streak, thinning to a ragged rim. */
+  private thicknessOf(d: Drift): Float32Array {
+    if (d.thick) return d.thick;
+    const [x0, z0, x1, z1] = d.box;
+    const w = x1 - x0 + 1;
+    const out = new Float32Array(w * (z1 - z0 + 1));
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        // Pulled about by the ground, so it has bays and tongues and is nowhere an oval.
+        const px = x + 0.5 + (patch(x, z, 3.7, 913) - 0.5) * 2 * WARP;
+        const pz = z + 0.5 + (patch(x, z, 3.3, 914) - 0.5) * 2 * WARP;
+        let most = 0;
+        for (const s of d.streaks) {
+          const dx = px - s.x;
+          const dz = pz - s.z;
+          const u = (dx * s.c + dz * s.s) / s.long;
+          const v = dz * s.c - dx * s.s;
+          const away = Math.sqrt(u * u + v * v);
+          most = Math.max(most, 1 - smoothstep(s.r * 0.15, s.r + RIM, away));
+        }
+        if (most > 0)
+          out[(z - z0) * w + x - x0] = Math.max(
+            0,
+            Math.min(1, most + (patch(x, z, 2.1, 911) - 0.5) * 0.7 * (1 - most)),
+          );
+      }
+    return (d.thick = out);
   }
 
-  private near(x: number, z: number, each: (d: Drift) => void): void {
+  /** The drifts felt on a tile, each with how thick it stands there. */
+  private near(x: number, z: number, each: (d: Drift, thick: number) => void): void {
     const cx = Math.floor(x / DRIFT_CELL);
     const cz = Math.floor(z / DRIFT_CELL);
-    for (let j = Math.max(0, cz - DRIFT_FELT); j <= Math.min(CELLS - 1, cz + DRIFT_FELT); j++)
-      for (let i = Math.max(0, cx - DRIFT_FELT); i <= Math.min(CELLS - 1, cx + DRIFT_FELT); i++) {
+    for (let j = Math.max(0, cz - 1); j <= Math.min(CELLS - 1, cz + 1); j++)
+      for (let i = Math.max(0, cx - 1); i <= Math.min(CELLS - 1, cx + 1); i++) {
         const d = this.drifts[j * CELLS + i];
-        if (d) each(d);
+        if (!d) continue;
+        const [x0, z0, x1, z1] = d.box;
+        if (x < x0 || z < z0 || x > x1 || z > z1) continue;
+        each(d, this.thicknessOf(d)[(z - z0) * (x1 - x0 + 1) + x - x0]!);
       }
   }
 
@@ -288,21 +345,19 @@ export class Flora {
     const sum = new Float32Array(N * N * 4);
     for (const d of this.drifts) {
       if (!d) continue;
-      const reach = Math.ceil(d.r * d.long * 1.3 + WARP / 2) + 1;
+      const [x0, z0, x1, z1] = d.box;
       for (const id of d.sown) {
         const up = id ? grown(id, day) : 0;
         if (!id || up <= 0.02) continue;
+        const thick = this.thicknessOf(d);
         const tint = HERBS[INDEX.get(id)!]!.tint;
         const cover = up * Math.min(1, 0.45 + (THICK[id] ?? 2) * 0.12);
-        for (let z = Math.max(0, Math.floor(d.z) - reach); z <= Math.min(N - 1, Math.floor(d.z) + reach); z++)
-          for (
-            let x = Math.max(0, Math.floor(d.x) - reach);
-            x <= Math.min(N - 1, Math.floor(d.x) + reach);
-            x++
-          ) {
-            const cut = this.hay.day[z * N + x]!;
-            const k = this.wild(x, z) && !(cut && day >= cut) ? this.thick(d, x + 0.5, z + 0.5) * cover : 0;
+        for (let z = z0; z <= z1; z++)
+          for (let x = x0; x <= x1; x++) {
+            const k = thick[(z - z0) * (x1 - x0 + 1) + x - x0]! * cover;
             if (k <= 0) continue;
+            const cut = this.hay.day[z * N + x]!;
+            if (!this.wild(x, z) || (cut && day >= cut)) continue;
             const o = (z * N + x) * 4;
             sum[o] = sum[o]! + ((tint >> 16) & 255) * k;
             sum[o + 1] = sum[o + 1]! + ((tint >> 8) & 255) * k;
@@ -383,7 +438,7 @@ export class Flora {
     // The drifts.
     if (!tree && t !== Terrain.forestFloor) {
       let k = 0;
-      this.near(x + 0.5, z + 0.5, (d) => {
+      this.near(x, z, (d, heart) => {
         d.sown.forEach((id, phase) => {
           if (!id) return;
           k++;
@@ -391,7 +446,6 @@ export class Flora {
           const low = id === 'daisy' || id === 'clover';
           const share = field ? 0.3 : low ? 1 : Math.max(0, 1 - mown * 1.6);
           // Crowded and tall in its heart, few and small out at the rim.
-          const heart = this.thick(d, x + 0.5, z + 0.5);
           const want = heart * heart * (THICK[id] ?? 2) * share * room;
           for (let n = 0; n < Math.ceil(want); n++) {
             const salt = 1000 + k * 61 + phase * 401 + n * 7;
