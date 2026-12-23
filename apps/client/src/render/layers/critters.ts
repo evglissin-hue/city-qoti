@@ -14,6 +14,7 @@ import { hash2 } from '../coords';
 import type { WorldEnv } from '../env';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
+import { swimRoom } from '../waterside';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -179,9 +180,9 @@ void main() {
   float s = cseed.y;
   float swan = step(5.5, cseed.x);
   float t = uTime * 0.07 + s * 40.0;
-  float r = 0.6 + fract(s * 3.7) * 0.9;
-  vec3 p = anchor + vec3(sin(t) * r, 0.0, cos(t * 0.8) * r * 0.7);
-  vec2 vel = vec2(cos(t) * r, -sin(t * 0.8) * r * 0.56);
+  // Round and round in its own water (cseed.zw: how far it has room along x and z).
+  vec3 p = anchor + vec3(sin(t) * cseed.z, 0.0, cos(t * 0.8) * cseed.w);
+  vec2 vel = vec2(cos(t) * cseed.z, -sin(t * 0.8) * 0.8 * cseed.w);
   float yaw = atan(vel.x, vel.y);
   vec3 v = position * mix(1.0, 1.7, swan);
   vec3 n = normal;
@@ -450,22 +451,26 @@ export function crittersLayer(): RenderLayer {
           if (at >= herdOf.cap) break;
           // A seeded tile in the chunk that suits it: open water for swimmers, dry land for flyers.
           let placed = false;
-          for (let tries = 0; tries < 6 && !placed; tries++) {
+          for (let tries = 0; tries < (swim ? 9 : 6) && !placed; tries++) {
             const x = cx * CHUNK_SIZE + Math.floor(hash2(cx * 31 + i, cz * 17 + tries, 101 + k) * CHUNK_SIZE);
             const z = cz * CHUNK_SIZE + Math.floor(hash2(cz * 29 + tries, cx * 13 + i, 211 + k) * CHUNK_SIZE);
             const wet = m.water(x, z) > 0;
             if (swim !== wet || m.occupant(x, z)) continue;
-            const y = swim ? WATER_Y : surfaceY(tiles, x + 0.5, z + 0.5);
-            herdOf.anchors.set([x + 0.5, y, z + 0.5], at * 3);
-            herdOf.seeds.set([k, hash2(x, z, 7 + i), 0, 0], at * 4);
+            // (No duck swims over the gravel of a shoal or through a stone.)
+            const room = swim ? swimRoom(tiles, x, z) : null;
+            if (swim && !room) continue;
+            const px = room ? room.x : x + 0.5;
+            const pz = room ? room.z : z + 0.5;
+            const seed = hash2(x, z, 7 + i);
+            const reach = 0.6 + ((seed * 3.7) % 1) * 0.9;
+            herdOf.anchors.set([px, room ? WATER_Y : surfaceY(tiles, px, pz), pz], at * 3);
+            herdOf.seeds.set(
+              [k, seed, Math.min(room?.rx ?? 0, reach), Math.min(room?.rz ?? 0, reach * 0.8)],
+              at * 4,
+            );
             placed = true;
             if (swim && i === 0)
-              nextRafts.push({
-                kind: kind as Raft['kind'],
-                key: `${kind}:${cx}:${cz}`,
-                x: x + 0.5,
-                z: z + 0.5,
-              });
+              nextRafts.push({ kind: kind as Raft['kind'], key: `${kind}:${cx}:${cz}`, x: px, z: pz });
             if (kind === 'songbird' && (x - f.x) ** 2 + (z - f.z) ** 2 < 144) {
               birds++;
               bx += x + 0.5;

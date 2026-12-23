@@ -61,7 +61,9 @@ import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildWaterside, WATERSIDE_KITS } from './waterside';
 import { buildYards } from './yards';
+import { runWoods } from './woods';
 
 const q = new URLSearchParams(location.search);
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -930,6 +932,26 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(5);
   state.spin = false;
   info.textContent = note;
+} else if (sceneName === 'waterside') {
+  // What grows and lies at the water: three seeds of each piece and its far level.
+  const {
+    group,
+    size,
+    info: counts,
+  } = buildWaterside(
+    q.get('kits')?.split(',') ?? WATERSIDE_KITS,
+    Number(q.get('s') ?? 1),
+    Number(q.get('kind') ?? 0),
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.7 + size[1] * 0.9);
+  const yaw = Number(q.get('yaw') ?? 0.15);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.5), Math.cos(yaw) * dist);
+  controls.target.set(0, Number(q.get('ty') ?? 0.12), 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = `waterside (three seeds near / far, triangles): ${counts}`;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);
@@ -1015,6 +1037,9 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = motionPage.text;
   document.body.dataset.text = motionPage.text;
+} else if (sceneName === 'woods') {
+  // Nothing but trees, drawn by the game's own renderer (see woods.ts).
+  runWoods(q);
 } else rebuild();
 applyLight();
 
@@ -1034,7 +1059,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (sceneName === 'swap') return;
+  if (sceneName === 'swap' || sceneName === 'woods') return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';
