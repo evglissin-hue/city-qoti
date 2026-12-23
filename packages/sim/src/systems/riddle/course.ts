@@ -138,6 +138,7 @@ function begin(state: WorldState, today: number, season: number, plan: Plan): vo
     ['who', r.given],
     ['whole', fullNameOf(r)],
     ['spot', site.spot],
+    ['step', site.step],
     ['arrived', `the ${SEASON_NAMES[at % 4]!.toLowerCase()} of year ${Math.floor(at / 4) + 1}`],
     ['street', behind.s.streets[0] ?? 'the lane'],
     ['work', workOf(state, r) ?? 'work'],
@@ -199,8 +200,10 @@ function caseNow(state: WorldState, r: Riddle, first: number): Case | null {
   const def = defOf(r);
   if (!def) return null;
   const folk = readFolk(state, stepsFrom(state, r.tile, RIDDLE.reach + 12));
-  const spot = r.words.find(([k]) => k === 'spot')?.[1] ?? def.spot;
-  const c = caseOf(state, folk, def, r.culprit, { tile: r.tile, thing: r.thing, spot }, first);
+  const word = (name: string): string | undefined => r.words.find(([k]) => k === name)?.[1];
+  const spot = word('spot') ?? def.spot;
+  const site = { tile: r.tile, thing: r.thing, spot, step: word('step') ?? spot };
+  const c = caseOf(state, folk, def, r.culprit, site, first);
   if (!c) return null;
   let been = null;
   for (const b of r.been) if (b.did >= 0) been = b;
@@ -416,8 +419,25 @@ export function bringIn(state: WorldState, now: Riddle, day: number): void {
 
 // --- Asking -----------------------------------------------------------------------------------------
 
+/** One of these by a roll, and not one that somebody has said already while there is another. */
+function unsaid(
+  state: WorldState,
+  lines: readonly string[],
+  now: Riddle,
+  who: EntityId,
+  night: number,
+): string {
+  const said = (line: string): boolean => {
+    const [head, tail] = line.split('{place}');
+    return now.asked.some((a) => a.says.startsWith(head!) && a.says.includes(tail ?? ''));
+  };
+  const left = lines.filter((line) => !said(line));
+  const from = left.length > 0 ? left : lines;
+  return from[roll(state, 'riddle-alibi', from.length, who, night)]!;
+}
+
 /** Where somebody was the evening before the last night it happened, in their own words. */
-function alibi(state: WorldState, who: Resident, night: number): string {
+function alibi(state: WorldState, now: Riddle, who: Resident, night: number): string {
   const temper: Temper = temperOf(who);
   const A = riddleWords.alibi;
   if (who.roundDay === night && who.round) {
@@ -425,14 +445,10 @@ function alibi(state: WorldState, who: Resident, night: number): string {
       const stop = who.round[i]!;
       const row = placeState(state, stop.place);
       if (stop.arrived < 0 || !row) continue;
-      const lines = A.place[temper];
-      return fillWords(lines[roll(state, 'riddle-alibi', lines.length, who.id, night)]!, [
-        ['place', shownName(row)],
-      ]);
+      return fillWords(unsaid(state, A.place[temper], now, who.id, night), [['place', shownName(row)]]);
     }
   }
-  const lines = A.home[temper];
-  return lines[roll(state, 'riddle-alibi', lines.length, who.id, night)]!;
+  return unsaid(state, A.home[temper], now, who.id, night);
 }
 
 /** Asks somebody. Right, and they tell it (the page); wrong, and they say where they were, and what they saw. */
@@ -448,7 +464,7 @@ export function nameThem(state: WorldState, ctx: TickCtx, seat: SeatId, who: Ent
   const r = findById(state.residents, who);
   let last = -1;
   for (const b of now.been) if (b.did >= 0) last = b.night;
-  let says = r ? alibi(state, r, last) : '';
+  let says = r ? alibi(state, now, r, last) : '';
   let leaves = now.suspects.filter((id) => id !== who);
   const c = r ? caseNow(state, now, firstDone(now)) : null;
   if (c) {

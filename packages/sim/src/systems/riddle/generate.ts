@@ -103,14 +103,17 @@ export function arrange(
 ): { suspects: EntityId[]; clues: PlannedClue[] } | null {
   const usable = usableKinds(c);
   const [fewest, most] = RIDDLE.clues;
-  // Everybody else, in one rolled order; each try starts from somewhere else in it. What each clue says of
-  // each of them is asked once, and kept as a bit a clue: set when it rules them out.
-  const others = rollOrder(
-    state,
-    'riddle-who',
-    pool.filter((x) => x.r.id !== c.s.r.id),
-    salt,
-  ).slice(0, RIDDLE.pool);
+  // Everybody else, in one rolled order; each try starts from somewhere else in it. One of each name, and
+  // nobody with the culprit's: "Ask Sage" must be a question to one person. What each clue says of each of
+  // them is asked once, and kept as a bit a clue: set when it rules them out.
+  const names = new Set([c.s.r.given]);
+  const others: Soul[] = [];
+  for (const x of rollOrder(state, 'riddle-who', pool, salt)) {
+    if (others.length >= RIDDLE.pool) break;
+    if (names.has(x.r.given)) continue;
+    names.add(x.r.given);
+    others.push(x);
+  }
   if (others.length < RIDDLE.suspects - 1) return null;
   const ruledOut = others.map((x) => usable.reduce((bits, u, i) => (u.test(x) ? bits : bits | (1 << i)), 0));
   for (let n = 0; n < RIDDLE.tries; n++) {
@@ -191,12 +194,23 @@ export function caseOf(
   folk: Folk,
   def: RiddleDef,
   culprit: EntityId,
-  site: Pick<Site, 'tile' | 'thing' | 'spot'>,
+  site: Pick<Site, 'tile' | 'thing' | 'spot' | 'step'>,
   first: number,
 ): Case | null {
   const s = folk.byId.get(culprit);
   return s
-    ? { state, folk, def, s, tile: site.tile, thing: site.thing, spot: site.spot, first, been: null }
+    ? {
+        state,
+        folk,
+        def,
+        s,
+        tile: site.tile,
+        thing: site.thing,
+        spot: site.spot,
+        step: site.step,
+        first,
+        been: null,
+      }
     : null;
 }
 
@@ -326,6 +340,7 @@ function planFor(look: Look, { def, reason }: Choice, from: number, to: number):
       tile: site.tile,
       thing: site.thing,
       spot: site.spot,
+      step: site.step,
       first: today,
       been: null,
     };

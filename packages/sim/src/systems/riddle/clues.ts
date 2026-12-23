@@ -28,6 +28,7 @@ export interface Case {
   tile: number;
   thing: number;
   spot: string;
+  step: string;
   /** The day index of the first evening of it, whose round the visitors' clue counts. */
   first: number;
   /** The last night it was done, or null while the first is still ahead (when it is being planned). */
@@ -269,7 +270,7 @@ const kinds: readonly ClueKind[] = [
     half: 'numbers',
     test: (c) => ((c.s.h.candle ?? 0) <= 0 ? (x) => (x.h.candle ?? 0) <= 0 : null),
     where: () => panel('balances', 'wares'),
-    fills: (c) => [['n', c.state.households.filter((h) => (h.candle ?? 0) > 0).length]],
+    fills: (c) => [['n', c.state.households.filter((h) => (h.candle ?? 0) > 0).length || 'none']],
   },
   // --- Sights
   {
@@ -407,6 +408,7 @@ export function wordClue(c: Case, kind: string, how: 'says' | 'aside', salt: num
   const line = lines[roll(c.state, `riddle-${how}-${kind}`, lines.length, c.first, salt)]!;
   return fillWords(line, k.fills(c), [
     ['spot', c.spot],
+    ['step', c.step],
     ['thing', c.def.thing],
     ['town', c.state.settings.townName],
   ]);

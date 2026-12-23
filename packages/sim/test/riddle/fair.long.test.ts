@@ -47,6 +47,9 @@ describe('every riddle is fair before it opens', () => {
         // The culprit is a person who could have walked it, and so is everybody else.
         for (const id of plan.suspects)
           expect(s.residents.some((r) => r.id === id && r.stage !== 'child')).toBe(true);
+        // Six names, so that asking one of them by name is asking one of them.
+        const given = plan.suspects.map((id) => s.residents.find((r) => r.id === id)!.given);
+        expect(new Set(given).size).toBe(6);
         for (const c of clues) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1);
       }
       // Most towns have somebody for most of them, and a riddle uses more than a couple of kinds of clue.

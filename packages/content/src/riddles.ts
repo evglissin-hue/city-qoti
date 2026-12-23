@@ -96,28 +96,37 @@ export const riddleWords = {
       gruff: [
         'I was at {place} until they started putting the chairs on the tables. Then I was in bed. I have witnesses for the first part.',
         'No. I was at {place}, and then at home. You could have asked me that when I was at {place}.',
+        'At {place}, and then home by the short way. If I had been out at four, somebody would have had to carry me.',
       ],
       warm: [
         'Me? I wish it had been. I was at {place}, and then I was asleep, and I dreamed about {place}.',
         'Oh, no, not me. I was at {place} until late, and then I fell asleep with one boot on. There is a boot by the bed. You may look at it.',
+        'No, no. I was at {place}, and I stayed for one more, and then for the one after. Four in the morning and I have never met.',
       ],
       quiet: [
         'No. I was at {place}. I left when it got loud. After that I was asleep, which is a hard thing to prove.',
         'It was not me. I was at {place}, listening. After that I went home and went on listening, but there was less to hear.',
+        'No. I was at {place}, by the door. I went home when they shut it. It is how I tell the time.',
       ],
     },
     home: {
       gruff: [
         'I was at home. I was at home the night before as well. I am going to be at home tonight, if you need to know where to find me.',
         'No. Early supper, early bed. I do not get up at four for anybody. I barely get up at eight.',
+        'In bed. It is where I keep myself at that hour. You should try it.',
+        'If I had been up at four in the morning, you would know, because I would have been complaining about it.',
       ],
       warm: [
         'I was at home with my feet in a bowl. You can ask anybody who lives with me. You can ask the bowl.',
         'Oh, bless you, no. I was asleep by ten. I was asleep by ten so thoroughly that I missed the whole of it, and I am a little sorry.',
+        'Me? I would have told everybody by now. I cannot keep a thing like that. I told three people about the kettle.',
+        'No, but do sit down. I was at home, and then I was asleep, and there is no more to it than that. There is a bun.',
       ],
       quiet: [
         'I was at home. I would have liked it to be me. It sounds nice.',
         'No. I was at home, reading. The lamp went out before I did.',
+        'It was not me. I was at home. I like it there at night. It is the same, but with less in it.',
+        'No. I was asleep. I am told that I do it very quietly.',
       ],
     },
   },

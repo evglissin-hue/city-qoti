@@ -70,7 +70,7 @@ export const fourInTheMorning: RiddleDef = {
       other: { friend: 1, far: 16 },
       page: [
         '"It is for {other}," says {who}. "It is not a secret. It is only that nobody asked."',
-        '{Who} and {other} live a long way apart, for {town}. You can walk it, but you would have to want to. When they first found that they were friends, {other} said, how will I know that you are all right, over there. And {who} said, I suppose if I am all right I will not do anything. And {other} said that that was not good enough.',
+        '{Who} and {other} live a long way apart, for {town}. You can walk it, but you would have to want to. When they first found that they were friends, {other} said, how will I know that you are all right, over there. And {who} said, I suppose if I am all right I will not do anything. And {other} said that nothing was not good enough.',
         'So they made an arrangement. One ring at four means that all is well. Two means come over.',
         '"And what does {other} do," you ask.',
         '"{Other} lights a lamp," says {who}. "If {other} is awake. {Other} is never awake. {Other} has never once heard it."',

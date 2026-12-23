@@ -6,6 +6,7 @@
 //   is:<riddle>              that riddle, rather than the season's own choice
 //   why:<reason>             somebody that reason is true of
 //   pair, away               with a partner in the Ledger's lens, here or not
+//   books                    the other way about: the Ledger's lens, and its half of the clues, are yours
 //   found[:<n>]              the clues dealt so far picked up (the first n of each half)
 //   named, told, kept        the right one asked, and what came of it
 //   asked:<n>                n of the wrong ones asked, on days before
@@ -51,8 +52,8 @@ export function riddleFixture(state: WorldState, spec: string): void {
     parts.find((p) => p.startsWith(`${name}:`))?.slice(name.length + 1);
   if (has('pair') || has('away'))
     for (const [seat, name, color, lens] of [
-      [0, 'Ada', 0xd9822b, 'hearth'],
-      [1, 'Bo', 0x3f7fb5, 'ledger'],
+      [0, 'Ada', 0xd9822b, has('books') ? 'ledger' : 'hearth'],
+      [1, 'Bo', 0x3f7fb5, has('books') ? 'hearth' : 'ledger'],
     ] as const)
       if (!state.seats.some((s) => s.seat === seat))
         state.seats.push({ seat, name, color, lens, lastSeenTick: state.tick });

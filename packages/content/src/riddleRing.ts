@@ -43,7 +43,7 @@ export const aRingInTheGrass: RiddleDef = {
         '{Other} can dance. {Other} dances the way that other people breathe. {Who} can walk, quite well, and count to four. At the last dance everybody told {who} just to follow {other}, and {who} followed {other}, and stood on {other}, and {other} said not to worry, there was another one.',
         '"So I am learning," says {who}. "I have got as far as the turn. After the turn I fall over."',
         'And who teaches you, you ask.',
-        '"I hum," says {who}. And then, because you have not said anything: "It is harder by yourself. You have to leave a space. I leave a very good space. I have been told that that is most of it."',
+        '"I hum," says {who}. And then, because you have not said anything: "It is harder by yourself. You have to leave a space. I leave a very good space. I have been told that the space is most of it."',
         'You ask to see. {Who} dances it for you, humming, with one arm out round nobody. After the turn {who} falls over. It is a very good space.',
       ],
       told: 'It was {who}, learning to dance so as not to stand on {other}. {Other} was told at supper, and has asked for it to be kept up. There is a maypole in the middle of the ring now, and the ring has been left as it was, since it is the only one in town that is the right size for two.',

@@ -1,9 +1,10 @@
 // What there is to find about a riddle (docs/spec/23-two-at-the-table.md, 4), a kind a row. Numbers are
 // found in the books and on the walls where the books are kept; sights are found on the ground and in
 // people. Every one of them is true: the sim words it on the morning it is dealt, about the person it is
-// (systems/riddle/clues.ts says what each is a test of). `{spot}`, `{thing}`, `{street}`, `{work}`,
-// `{place}`, `{dir}`, `{flower}`, `{color}`, `{n}`, `{out}`, `{home}` and `{season}` are filled from the
-// town; a capital (`{Spot}`) opens a sentence.
+// (systems/riddle/clues.ts says what each is a test of). `{spot}` is where it was done and `{step}` the
+// same from outside, where what was dropped lies (the bell, and the hall door); those, `{thing}`,
+// `{street}`, `{work}`, `{place}`, `{dir}`, `{flower}`, `{color}`, `{n}`, `{out}`, `{home}` and `{season}`
+// are filled from the town; a capital (`{Spot}`) opens a sentence.
 import type { RiddleClueWords } from './riddleTypes';
 
 /** Flowers by the piece they are picked from, for the posy's clue. A piece not here says "flowers". */
@@ -32,36 +33,36 @@ export const SCARF_WORDS: Readonly<Record<string, string>> = {
 /** What each trait leaves behind at the spot. */
 export const TRAIT_TRACES: Readonly<Record<string, readonly string[]>> = {
   artistic: [
-    'There is a thumbprint in paint on {spot}. Blue, and then, as though somebody had thought about it, a bit of yellow.',
-    '{Spot} has a little paint on it this morning. It is a good color. It was not asked for.',
+    'There is a thumbprint in paint on {step}. Blue, and then, as though somebody had thought about it, a bit of yellow.',
+    '{Step} has a little paint on it this morning. It is a good color. It was not asked for.',
   ],
   bookish: [
-    'Somebody has left a bookmark by {spot}. It is at page forty-one. They will be wanting it back.',
-    "By {spot}: a page of somebody's book, turned down at the corner. It is the page where it gets good.",
+    'Somebody has left a book by {step}, with the marker at page forty-one. They will be wanting it back.',
+    "By {step}: a page of somebody's book, turned down at the corner. It is the page where it gets good.",
   ],
   cheerful: [
-    'Somebody hummed the whole way to {spot}. There are people on that street who have the tune now and cannot get rid of it.',
+    'Somebody hummed the whole way to {step}. There are people on that street who have the tune now and cannot get rid of it.',
     'Whoever it was whistled. Not well, and not quietly, and at four in the morning.',
   ],
   curious: [
-    'The prints go all the way round {spot} twice before anything happens. Whoever it was likes to look at a thing from every side first.',
-    'Somebody stopped at every single thing on the way to {spot}, by the prints. A gate. A cat. A gate again.',
+    'The prints go all the way round twice before anything happens. Whoever it was likes to look at a thing from every side first.',
+    'Somebody stopped at every single thing on the way to {step}, by the prints. A gate. A cat. A gate again.',
   ],
   'early-bird': [
     'Nothing was dropped and nothing was knocked over, and the bolt was put back. Whoever it was is good at this hour. Most of us could not find the bolt.',
-    '{Spot} was left very tidy, in the dark, at four. That is not somebody who got up for it. That is somebody who was up.',
+    '{Step} was left very tidy, in the dark, at four. That is not somebody who got up for it. That is somebody who was up.',
   ],
   generous: [
-    'There was half a biscuit on the edge of {spot}, for whoever came next. It has been eaten, by whoever came next.',
-    'Whoever it was left the {spot} better than they found it, and a biscuit.',
+    'There was half a biscuit by {step}, left for whoever came next. It has been eaten, by whoever came next.',
+    'Whoever it was left {step} better than they found it, and a biscuit.',
   ],
   'green-fingered': [
-    'There is soil on {spot}, the good black sort. There is also a worm, which somebody moved out of the way first.',
-    'The soil under {spot} has been firmed down with a boot, the way you do round a plant. There is no plant. It is just how they are.',
+    'There is soil on {step}, the good black sort. There is also a worm, which somebody moved out of the way first.',
+    'The soil by {step} has been firmed down with a boot, the way you do round a plant. There is no plant. It is just how they are.',
   ],
   grumpy: [
-    '{Thing} was put down hard. Somebody had an opinion, and nobody to give it to.',
-    'There is a boot print on {spot}, sideways. Somebody has kicked it. It looks as though {spot} started it.',
+    'A gate was shut hard, at four in the morning. Somebody had an opinion, and nobody to give it to.',
+    'There is a boot print on {step}, sideways. Somebody has kicked it. It looks as though {step} started it.',
   ],
   homebody: [
     'They came straight here and went straight home again. The prints are slippers.',
@@ -76,8 +77,8 @@ export const TRAIT_TRACES: Readonly<Record<string, readonly string[]>> = {
     'There is a knot in it that comes undone when you want it to and not before. Somebody practical tied that.',
   ],
   romantic: [
-    'Somebody had written on {spot} in the dew with a finger, and then rubbed it out. It began with a heart, which is not how most sentences begin.',
-    'There is a small heart in the dew on {spot}. Then it has been turned into an apple. It does not make a very good apple.',
+    'Somebody had written on {step} in the dew with a finger, and then rubbed it out. It began with a heart, which is not how most sentences begin.',
+    'There is a small heart in the dew on {step}. Then it has been turned into an apple. It does not make a very good apple.',
   ],
   shy: [
     'The prints go the long way round, behind the houses, to keep off the road. Somebody would rather have gone pink than been seen.',
@@ -88,11 +89,11 @@ export const TRAIT_TRACES: Readonly<Record<string, readonly string[]>> = {
     'Somebody went over the wall rather than round it. There is a wall-shaped scuff to say so.',
   ],
   'sweet-tooth': [
-    'There is a trail of crumbs from {spot}. Seed cake. A good one.',
-    'By {spot}: a paper bag, empty, with sugar in the corners. Whoever it was needed something for the walk.',
+    'There is a trail of crumbs from {step}. Seed cake. A good one.',
+    'By {step}: a paper bag, empty, with sugar in the corners. Whoever it was needed something for the walk.',
   ],
   thrifty: [
-    'The string on {thing} has been used before, for something else, twice.',
+    'There is a candle end by {step}, burned down well past where most people would have given up on it.',
     'Whoever it was put their lantern out before they were quite home, to save the end of it.',
   ],
 };
@@ -106,7 +107,7 @@ export const riddleClues: readonly RiddleClueWords[] = [
     about: 'distance',
     says: [
       'The surveyor has paced it out, because the surveyor paces everything out. Whoever it was came {n} steps to get here, and went {n} steps home.',
-      '{N} steps there and {n} steps back. Somebody has written it on {spot} in chalk, which was not strictly needed.',
+      '{N} steps there, and the same back. Somebody has worked it out in chalk on the nearest wall, which was not strictly needed.',
       'There are {n} prints going and {n} coming home. Somebody with a shorter walk would have left fewer. Somebody with a longer one would have had the sense to stay in bed.',
     ],
     aside: [
@@ -133,7 +134,7 @@ export const riddleClues: readonly RiddleClueWords[] = [
     half: 'numbers',
     about: 'work',
     says: [
-      '{N} names on the roll at {work} this morning, all present. One of them was present at four as well.',
+      '{N} names on the roll at {work} this morning, and nobody missing. One of them was up at four as well.',
       'At {work} they count heads at eight. There were {n}, and one of them was propped up by a mug.',
       'The time sheet at {work} is in order: {n} in at eight. One of them has written the four as well, and then crossed it out.',
     ],
@@ -159,7 +160,7 @@ export const riddleClues: readonly RiddleClueWords[] = [
     half: 'numbers',
     about: 'evening',
     says: [
-      '{Place}, the evening before it first happened: {n} people. Whoever it was was one of them.',
+      '{Place}, the evening before it first happened: {n} people, and whoever it was is one of the {n}.',
       'There were {n} cups at {place} that evening, and whoever it was drank one of them.',
       '{N} people were at {place} the evening it began. One of them had somewhere else to be later on.',
     ],
@@ -213,7 +214,7 @@ export const riddleClues: readonly RiddleClueWords[] = [
     about: 'candles',
     says: [
       'The shop has a list of who bought candles this week. Whoever it was is not on it. They got theirs somewhere else.',
-      "By the shop's book, {n} houses bought candles this week. The house it was is one of the ones that did not.",
+      "Houses that bought candles this week, by the shop's book: {n}. Whoever it was lives in one of the others.",
     ],
     aside: ['We buy ours. A good many do not. I expect whoever it was is one of the ones that do not.'],
   },
@@ -223,7 +224,7 @@ export const riddleClues: readonly RiddleClueWords[] = [
     half: 'sights',
     about: 'direction',
     says: [
-      'The prints go off {dir} from {spot}, and then there is gravel, and the gravel is not saying.',
+      'The prints go off {dir} from {step}, and then there is gravel, and the gravel is not saying.',
       '{Dir}. The wet grass says {dir}, all the way to where it stops being grass.',
       'Somebody went {dir} with cold feet. You can tell that they were cold by how they were put down.',
     ],
@@ -247,9 +248,9 @@ export const riddleClues: readonly RiddleClueWords[] = [
     half: 'sights',
     about: 'folk',
     says: [
-      'There is a thread of {color} wool caught on {spot}. Only one sort of scarf sheds like that.',
-      'A thread, {color}, on {spot}. It matches a scarf. It matches {n} scarves, in this town.',
-      'Somebody has left a bit of themselves on {spot}: a wisp of {color} wool, where they leaned.',
+      'There is a thread of {color} wool caught on {step}. Only one sort of scarf sheds like that.',
+      'A thread, {color}, on {step}. It matches a scarf. It matches {n} scarves, in this town.',
+      'Somebody has left a bit of themselves on {step}: a wisp of {color} wool, where they leaned.',
     ],
     aside: [
       'They had a {color} scarf. I saw it go round the corner, and then I saw that it was only a scarf, and then I saw that there was somebody in it.',
@@ -349,8 +350,8 @@ export const riddleClues: readonly RiddleClueWords[] = [
     half: 'sights',
     about: 'children',
     says: [
-      "There is a wooden duck by {spot}, with a chewed beak. It fell out of somebody's pocket. Somebody small will be wanting it.",
-      'Somebody has left a very small mitten on {spot}. It would not fit anybody who did this. It would fit somebody who lives with them.',
+      "There is a wooden duck by {step}, with a chewed beak. It fell out of somebody's pocket. Somebody small will be wanting it.",
+      'Somebody has left a very small mitten on {step}. It would not fit anybody who did this. It would fit somebody who lives with them.',
     ],
     aside: [
       'They had something in their pocket that rattled. I would say a wooden animal. They have children.',

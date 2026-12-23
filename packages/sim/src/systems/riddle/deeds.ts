@@ -27,8 +27,9 @@ export interface Site {
   /** The stops of the walk before the way home, [tile, ticks they stay], and the one it is done at. */
   stops: [tile: number, stay: number][];
   at: number;
-  /** What it is called in a clue, and the words that come with it. */
+  /** What it is called in a clue, there and from outside it, and the words that come with it. */
   spot: string;
+  step: string;
   words: [name: string, value: string][];
   /** Where that is, as folk would say it: "on Mill Lane", "by the well". */
   where: string;
@@ -130,6 +131,9 @@ function nearest(list: readonly Building[], from: number, near: (b: Building) =>
 const CANDLES = content.goodIndex.get('candles') ?? -1;
 const BREAD = content.goodIndex.get('bread') ?? -1;
 
+/** What is done in the hall is found out about at its door. */
+const HALL_DOOR = 'the hall door';
+
 /** Where a deed would be done by somebody, and for whom, or null when the town has nothing for it. */
 export function siteFor(
   state: WorldState,
@@ -140,7 +144,13 @@ export function siteFor(
   reach: number,
 ): Site | null {
   const site = findSite(state, folk, def, s, other, reach);
-  return site && { ...site, where: whereabouts(state, site.tile, def.deed === 'dance' ? 'by' : 'on') };
+  return (
+    site && {
+      ...site,
+      step: site.step ?? site.spot,
+      where: whereabouts(state, site.tile, def.deed === 'dance' ? 'by' : 'on'),
+    }
+  );
 }
 
 function findSite(
@@ -150,7 +160,7 @@ function findSite(
   s: Pick<Soul, 'door' | 'home'>,
   other: Resident | null,
   reach: number,
-): Omit<Site, 'where'> | null {
+): (Omit<Site, 'where' | 'step'> & { step?: string }) | null {
   const built = state.buildings.filter((b) => b.stage === 'built' && b.rt);
   const byDoor = (b: Building): number => manhattan(doorTile(b), s.door);
   switch (def.deed) {
@@ -216,12 +226,26 @@ function findSite(
       const hall = townHallOf(state);
       if (!hall || byDoor(hall) > reach) return null;
       const tile = doorTile(hall);
-      return { tile, thing: hall.id, ...stopsFor(state, def, s.door, tile, -1), spot: 'the bell', words: [] };
+      return {
+        tile,
+        thing: hall.id,
+        ...stopsFor(state, def, s.door, tile, -1),
+        spot: 'the bell',
+        step: HALL_DOOR,
+        words: [],
+      };
     }
     case 'dance': {
       const tile = dancingGround(state, s.door);
       if (tile < 0) return null;
-      return { tile, thing: 0, ...stopsFor(state, def, s.door, tile, -1), spot: 'the grass', words: [] };
+      return {
+        tile,
+        thing: 0,
+        ...stopsFor(state, def, s.door, tile, -1),
+        spot: 'the grass',
+        step: 'the edge of the grass',
+        words: [],
+      };
     }
     case 'mend': {
       const piece = fenceNear(state, s.door, reach);
@@ -264,7 +288,14 @@ function findSite(
             );
       if (!till) return null;
       const tile = doorTile(till);
-      return { tile, thing: till.id, ...stopsFor(state, def, s.door, tile, -1), spot: 'the till', words: [] };
+      return {
+        tile,
+        thing: till.id,
+        ...stopsFor(state, def, s.door, tile, -1),
+        spot: 'the till',
+        step: till === hall ? HALL_DOOR : 'the market stall',
+        words: [],
+      };
     }
     case 'light': {
       const near = emptyHomes(state)

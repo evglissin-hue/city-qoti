@@ -33,6 +33,7 @@ const OWN = new Set([
   'otherwhole',
   'theirstreet',
   'spot',
+  'step',
   'arrived',
   'street',
   'work',
