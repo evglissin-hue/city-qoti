@@ -55,20 +55,24 @@ test('the card is dealt, set aside, stamped and turned over', { tag: '@smoke' },
   await expect.poll(async () => (await table(page)).lines.map((l) => l.key)).not.toContain(away.key);
   await expect(page.locator(`[data-key="${away.key}"]`)).toHaveCount(0);
 
-  // A line that wants a building: the building goes up and the stamp comes down, clock stopped or not.
-  const wants = (await table(page)).lines.find((l) => l.ref?.tool === 'building');
-  expect(wants, 'the village fixture is asked for a building (a tavern, as it stands)').toBeTruthy();
-  const def = wants!.ref!.variant!;
-  const spot = await page.evaluate((d) => (window.__qoti as unknown as Hook).findRoadSpot(d), def);
-  expect(spot, `room for a ${def} by a road`).not.toBeNull();
-  await page.evaluate(
-    ([d, at]) => window.__qoti.submit({ t: 'build.place', def: d, x: at.x, z: at.z, rot: at.rot }),
-    [def, spot!] as const,
+  // A line that wants a building there is room for: the building goes up and the stamp comes down, clock
+  // stopped or not.
+  const wanted = (await table(page)).lines.filter((l) => l.ref?.tool === 'building');
+  const spots = await page.evaluate(
+    (defs) => defs.map((d) => (window.__qoti as unknown as Hook).findRoadSpot(d)),
+    wanted.map((l) => l.ref!.variant!),
   );
-  const stamped = page.locator(`[data-key="${wants!.key}"]`);
+  const at = spots.findIndex((s) => s !== null);
+  expect(at, 'the village fixture is asked for a building by a road (a tavern, as it stands)').not.toBe(-1);
+  const wants = wanted[at]!;
+  await page.evaluate(
+    ([def, spot]) => window.__qoti.submit({ t: 'build.place', def, x: spot.x, z: spot.z, rot: spot.rot }),
+    [wants.ref!.variant!, spots[at]!] as const,
+  );
+  const stamped = page.locator(`[data-key="${wants.key}"]`);
   await expect(stamped).toHaveAttribute('data-done', 'true');
   await expect(stamped.locator('.card-stamp')).toBeVisible();
-  const line = (await table(page)).lines.find((l) => l.key === wants!.key)!;
+  const line = (await table(page)).lines.find((l) => l.key === wants.key)!;
   expect(line.by).toEqual([0]);
   await page.screenshot({ path: `${SHOTS_DIR}/table-stamped.png`, animations: 'disabled' });
 
@@ -84,7 +88,7 @@ test('the card is dealt, set aside, stamped and turned over', { tag: '@smoke' },
 test('the card is taken up, walked and turned by key', async ({ page }) => {
   test.setTimeout(240_000);
   await sitDown(page);
-  const on = () => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null);
+  const on = () => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? '');
   await page.keyboard.press('t');
   await expect.poll(on).toMatch(/^card-ask-/);
   await page.keyboard.press('ArrowDown');

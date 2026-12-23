@@ -214,6 +214,21 @@ describe('the stamp', () => {
   });
 });
 
+describe('a pair with one of them away', () => {
+  it('is dealt the same card, and the one at the table can clear it alone', () => {
+    const w = morning();
+    w.time.connected = [0];
+    three();
+    strike(w, 0, 6);
+    expect(keys(w)).toEqual(['wish:1', 'land:homes', 'festival:0.0']);
+    // The line for both too: nothing on the card waits for somebody who is asleep.
+    for (const k of keys(w)) v.look(k, { standing: 'done' });
+    afterCommand(w, createTickCtx(w), 0);
+    expect(w.table.lines.map((l) => l.by)).toEqual([[0], [0], [0]]);
+    expect(w.table.clear).toBe(1);
+  });
+});
+
 describe('what cannot wait', () => {
   it('turns an open line out in the middle of a day', () => {
     const w = morning();
