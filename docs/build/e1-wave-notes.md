@@ -28,6 +28,19 @@ The owner, 2026-12-23: "love the new style, and ALL gameplay suggestions. Pls bu
 - **`systems/table/features.ts`**: `hasOpened(state, 'hand' | 'meeting' | 'riddle')`. E1A opens them on their days; until it lands, E1E, E1F and E1G open their own in their tests by pushing to `state.table.opened`.
 - **`rng/roll.ts`**: `roll`, `rollBits`, `rollOrder`, fixed by the seed, a name and numbers. Use these. No track adds an RNG stream or draws from one: another system's dice must not move.
 
+## What has landed (the card, the meeting, the hand)
+
+Use these; do not write your own.
+
+- **An ask for the card**: put it together with `ask(state, { source, subject, lane, weight, words, fills, ref, take, about })` (`systems/table/ask.ts`), its words as rows of `askWords` in `content/table.ts` (what is wanted under `TABLE.most` characters, what would do it under `TABLE.mostCloses`, several of each, and `solo` wordings where they speak to two). Read one that works first: `asks/meeting.ts`, `asks/story.ts`. `test/table/words.test.ts` fills every wording.
+- **The object on the table**: your line in `ui/table/objects.ts` beside `hand` and `meeting`; the row, its mark for what is new and its keys are built (`ui/table/Things.tsx`). Four lie there at most.
+- **A room of your own**: `session.renderer`'s `cover(true)` stops the valley being drawn while something stands in front of all of it (the meeting and the card table do). Give your panel `side: 'overlay'` in `ui/panels/index.ts`.
+- **When you open**: `systems/table/features.ts` opens the hand, the meeting and the riddle; ask `hasOpened(state, 'riddle')`.
+- **What the town has settled** is asked in the client through `state/settled.ts`; a rule of the season's own in the sim through `seasonTerm(state, term)` (`systems/hand/api.ts`).
+- **A debug town for your pictures**: `?debug&fixture=grown&meeting=open`, `&hand=season:2+pair` (`app/meetingFixture.ts`, `app/handFixture.ts`): write one like them.
+- **Sounds**: `audio/synth/cues.ts` has a section a feature; `sounds.test.ts` counts the untuned ones.
+- **Who stands in**: `otherHand(state)` gives the same person to everybody who asks on one day.
+
 ## Rules of the wave
 
 - **Nothing happens to a valley that ignores you.** A town where nobody lays a hand, walks or drafts plays as before, but for what the spec says happens by itself (memories, the riddle's errand, the valley's turn). The bench's autoplayer does none of it: its tables may move by a tenth at most, and you say by how much.
