@@ -29,6 +29,6 @@ export function emptyTableSlices(): TableSlices {
     meeting: { now: null, settled: [], heard: [], back: null },
     hand: { draft: null, season: null, past: [], seen: [] },
     wilds: { regard: [0, 0, 0], deeds: [], moves: [], past: [] },
-    duets: { now: null, ready: [], done: [] },
+    duets: { now: null, over: null, ready: [], done: [], came: 0 },
   };
 }

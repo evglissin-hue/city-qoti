@@ -297,6 +297,8 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
       .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
       // A lean's landmark comes with the valley; nobody places one.
       .filter((d) => !d.tags.includes('lean-landmark'))
+      // Nor a plate for something the two of you did: the town puts it up.
+      .filter((d) => !d.tags.includes('plaque'))
       .map((def): DecorChoice => {
         // The sim's rule (commands/decor.ts lockedReason): festival pieces are open while this
         // season's festival is planned.

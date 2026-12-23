@@ -18,6 +18,7 @@ import * as D from './decor';
 import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
+import * as Du from './duets';
 import { ERA, eraBegan } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
@@ -137,6 +138,19 @@ export {
   type TownEffectKey,
 } from './effects';
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
+export {
+  duetById,
+  duetMemories,
+  duets,
+  DUETS,
+  duetWords,
+  FRAME,
+  FRAME_RAISING,
+  frameCalls,
+  frameSays,
+  type DuetCall,
+  type DuetDef,
+} from './duets';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export {
@@ -321,6 +335,7 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Du.plaqueFrame,
   Sh.prizeMarrow,
   CD.pumpkinPile,
   FD.rainBarrel,
@@ -566,6 +581,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.coldSnap,
   FC.commissionDone,
   Pe.customSettled,
+  Du.duetFrame,
   eraBegan,
   FC.festival,
   FC.firstBoat,

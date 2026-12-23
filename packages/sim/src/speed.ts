@@ -17,9 +17,14 @@ export function effectiveSpeed(state: WorldState): Speed {
   const connected = state.time.connected;
   if (connected.length === 0) return 0;
   if (state.settings.togetherOnly && connected.length < 2) return 0;
-  let speed = 3;
+  let speed = handsOn(state) ? 1 : 3;
   for (const seat of connected) speed = Math.min(speed, state.time.desired[seat] ?? DEFAULT_SPEED);
   return speed as Speed;
+}
+
+/** Two hands are on something that takes two (systems/duets): whoever asks, the clock goes no faster than 1x. */
+function handsOn(state: WorldState): boolean {
+  return (state.duets.now?.count ?? -1) >= 0;
 }
 
 /** The hour of the day (0 to 23) at a tick. */
@@ -53,7 +58,7 @@ export function isLingeringDusk(state: WorldState): boolean {
 export function ticksThisTurn(state: WorldState): number {
   const speed = effectiveSpeed(state);
   if (!hurry) return speed;
-  if (isHurriedNight(state.tick)) return speed * NIGHT_HURRY;
+  if (isHurriedNight(state.tick)) return handsOn(state) ? speed : speed * NIGHT_HURRY;
   if (isLingeringDusk(state)) {
     const hundredths = speed * content.places.lingerPercent;
     return state.lastTurn % 2 === 1 ? Math.floor(hundredths / 100) : Math.ceil(hundredths / 100);

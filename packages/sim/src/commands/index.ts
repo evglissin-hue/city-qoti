@@ -161,6 +161,7 @@ export function handlerFor(cmd: Command): AnyHandler | undefined {
 
 /** Commands still accepted in a together-only valley while a seat is alone. */
 export const ALLOWED_WHEN_APART: ReadonlySet<CommandType> = new Set<CommandType>([
+  'duet.stop',
   'gathering.host',
   'guide.setHidden',
   'hand.keep',
