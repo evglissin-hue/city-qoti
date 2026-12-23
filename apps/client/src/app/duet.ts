@@ -9,11 +9,14 @@ import type { Duet, DuetDone, DuetsView, SeatId } from '@qoti/sim';
 import { audio } from '../audio/api';
 import { isTyping } from '../input/typing';
 import { duetClock } from '../render/duets/clock';
-import { callFrom, FRAME_DATA, frameShot, frameUpShot } from '../render/duets/frameScene';
 import { forget, mine } from '../render/duets/mine';
-import { onStage, stage, type StageNews } from '../render/duets/stage';
-import { plateAt } from '../render/layers/duetMarks';
+import type { StageNews } from '../render/duets/scene';
+import { onStage, stage } from '../render/duets/stage';
+import { markSpot } from '../render/layers/duetMarks';
+import { plateAt } from '../render/duets/seeOff';
 import type { StageShot } from '../input/camera';
+import { HANDS } from './duetHands';
+import type { Hands } from './duetHands/types';
 import type { Session } from './session';
 import { stopWalk } from './walk';
 
@@ -38,13 +41,17 @@ export function handOf(d: Duet | null | undefined, seat: SeatId): 0 | 1 | null {
   return !d ? null : d.hands[0] === seat ? 0 : d.hands[1] === seat ? 1 : null;
 }
 
-/** Seconds from the sim's word that it is done to the plate, and how long the plate is read before it goes home. */
+/**
+ * Seconds from the sim's word that it is done to the plate, and how long the plate is read before it goes
+ * home by itself: together less than an act lingers on the stage (`LINGERS`), which is what ends it.
+ */
 const LOOK_FIRST = 0.9;
-const READ_FOR = 14;
+const READ_FOR = 15;
 
 class DuetHost {
   private readonly cleanup: (() => void)[] = [];
   private readonly keys: (() => void)[] = [];
+  private hands: Hands | null = null;
   private doneFor = 0;
   private seen = 0;
 
@@ -102,7 +109,10 @@ class DuetHost {
     mine.did = null;
     this.doneFor = 0;
     duetStage.value = { act: d.act, hand, phase: 'on', done: null };
+    this.hands?.dispose?.();
+    this.hands = this.handsOf(d.act);
     this.listen();
+    s.renderer?.setSignsQuiet('duet', true);
     audio().duck(true, 'card');
   }
 
@@ -111,23 +121,46 @@ class DuetHost {
     if (!duetStage.value) return;
     duetStage.value = null;
     this.leftAt = Date.now();
+    this.hands?.dispose?.();
+    this.hands = null;
     forget();
     this.unlisten();
     this.session.renderer?.rig.stage(null);
+    this.session.renderer?.setSignsQuiet('duet', false);
     audio().duck(false, 'card');
   }
 
-  /** This seat's own hand: a pull, on the count this screen stands at. */
-  act(value = 1): void {
-    const d = this.session.mirror.duets.value?.now;
-    const at = duetStage.value;
-    if (!d || !at || at.phase !== 'on' || d.beat >= d.beats || d.call < 0) return;
-    const made = d.data[FRAME_DATA.made]!;
-    const count = duetClock.read(this.session.mirror, performance.now());
-    // One pull a call, and none before there is one to answer.
-    if (mine.did?.call === made || d.said[at.hand] || count < callFrom(d) + 1) return;
-    mine.did = { call: made, at: count, value };
-    this.session.submit({ t: 'duet.act', n: value, at: Math.round(count) }, false);
+  /** The act's own hands, and what they can reach of this. */
+  private handsOf(act: string): Hands | null {
+    const { session } = this;
+    const duet = (): Duet | null => {
+      const d = session.mirror.duets.value?.now;
+      return d && duetStage.value?.phase === 'on' && d.count >= 0 && d.beat < d.beats ? d : null;
+    };
+    return (
+      HANDS[act]?.({
+        session,
+        get hand() {
+          return duetStage.value?.hand ?? 0;
+        },
+        duet,
+        scene: () => stage.scene,
+        count: () => duetClock.read(session.mirror, performance.now()),
+        send: (n, at) => {
+          if (duet())
+            session.submit({ t: 'duet.act', n, ...(at !== undefined && { at: Math.round(at) }) }, false);
+        },
+      }) ?? null
+    );
+  }
+
+  /** The pointer over the stage, and a button of the act's own on it. */
+  pointer(what: 'down' | 'move' | 'up', x: number, y: number): void {
+    this.hands?.pointer?.(what, x, y);
+  }
+
+  press(n: number): void {
+    this.hands?.press?.(n);
   }
 
   /** Lets go, or, once it is done, goes home. */
@@ -150,10 +183,8 @@ class DuetHost {
     }
     const shot = this.shot(at);
     if (shot) rig.stage(shot);
-    for (const n of news)
-      if (n === 'rise' || n === 'true') rig.jolt(0.012);
-      else if (n === 'slip') rig.jolt(0.03);
-      else if (n === 'up') rig.jolt(0.05);
+    this.hands?.step?.(dt);
+    for (const n of news) this.hands?.hear(n);
   }
 
   private shot(at: DuetStageUi): StageShot | null {
@@ -161,17 +192,16 @@ class DuetHost {
       const p = plateAt(this.session.mirror, at.done.plaque, at.act);
       if (p)
         return {
-          eye: [p.at[0] + p.out[0] * 1.2, p.at[1] + 0.42, p.at[2] + p.out[1] * 1.2],
-          look: [p.at[0], p.at[1] - 0.01, p.at[2]],
-          ease: 0.9,
+          eye: [p.at[0] + p.out[0] * 1.22, p.at[1] + 0.28, p.at[2] + p.out[1] * 1.22],
+          look: [p.at[0], p.at[1] - 0.005, p.at[2]],
+          ease: 1,
         };
     }
-    const f = stage.frame;
-    if (!f) return null;
-    return f.motion.up > 0.9 ? frameUpShot(f.layout, at.hand) : frameShot(f.layout, at.hand, f.motion.beat);
+    const { scene, duet } = stage;
+    return scene && duet ? scene.shot(duet, at.hand) : null;
   }
 
-  /** The keys are the rope's while the stage is this seat's: nothing else in the valley hears one. */
+  /** The keys are the act's while the stage is this seat's: nothing else in the valley hears one. */
   private listen(): void {
     if (this.keys.length) return;
     const down = (e: KeyboardEvent): void => {
@@ -183,11 +213,19 @@ class DuetHost {
       if (e.key === 'Escape') this.letGo();
       else if (duetStage.value?.done) {
         if (e.key === ' ' || e.key === 'Enter') this.leave();
-      } else if (e.key === ' ' || e.key === 'Enter' || e.key.length === 1 || e.key.startsWith('Arrow'))
-        this.act();
+      } else this.hands?.key?.(e, true);
+    };
+    const up = (e: KeyboardEvent): void => {
+      if (isTyping(e)) return;
+      e.stopPropagation();
+      this.hands?.key?.(e, false);
     };
     addEventListener('keydown', down, { capture: true });
-    this.keys.push(() => removeEventListener('keydown', down, { capture: true }));
+    addEventListener('keyup', up, { capture: true });
+    this.keys.push(() => {
+      removeEventListener('keydown', down, { capture: true });
+      removeEventListener('keyup', up, { capture: true });
+    });
   }
 
   private unlisten(): void {
@@ -208,9 +246,14 @@ export function startDuets(session: Session): void {
   if (!hosts.has(session)) hosts.set(session, new DuetHost(session));
 }
 
-/** This seat's hand does what the act asks of it (the pull of a rope). */
-export function duetAct(session: Session, value = 1): void {
-  hosts.get(session)?.act(value);
+/** The pointer over the stage of an act, in the window's pixels. */
+export function duetPointer(session: Session, what: 'down' | 'move' | 'up', x: number, y: number): void {
+  hosts.get(session)?.pointer(what, x, y);
+}
+
+/** A button of the act's own on the stage. */
+export function duetPress(session: Session, n = 1): void {
+  hosts.get(session)?.press(n);
 }
 
 export function duetLetGo(session: Session): void {
@@ -226,7 +269,13 @@ export function takeOther(session: Session): void {
   session.submit({ t: 'duet.join' }, false);
 }
 
-/** Opens the tag of a waiting act, and brings its spot into view. */
+/** Where the mark of a waiting act stands. */
+export function duetSpot(session: Session, act: string | undefined): { x: number; z: number } | null {
+  const row = session.mirror.duets.value?.ready.find((r) => r[0] === act);
+  return row ? markSpot(session.mirror, row) : null;
+}
+
+/** Opens the tag of a waiting act; the tag brings its spot into view. */
 export function readTag(session: Session, act: string): void {
   const row = session.mirror.duets.value?.ready.find((r) => r[0] === act);
   if (!row || !duetById.has(act)) return;

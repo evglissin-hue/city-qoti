@@ -1,13 +1,12 @@
 // Something that takes two, on the interface's side (docs/spec/23-two-at-the-table.md, 8). Before: a paper tag
 // tied to the rope, that says what is lying there and who would take the other end; for the one who has not
 // got hold of it, a rope's end let down from the top of the window with a word from the one who has. During:
-// nothing but the act. The foreman's words hang over the foreman's head, the last of them comes down on the
-// beat, eight holes in a peg-board fill as it rises, and the whole window is the rope.
+// nothing but the act, which has a face of its own (./acts) and the whole window for a handle.
 import type { Duet } from '@qoti/sim';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
-  duetAct,
   duetLetGo,
+  duetPointer,
   duetStage,
   duetTag,
   type DuetStageUi,
@@ -17,12 +16,12 @@ import {
 } from '../../app/duet';
 import type { Session } from '../../app/session';
 import { duetClock } from '../../render/duets/clock';
-import { toWorld } from '../../render/duets/frameScene';
 import { stage } from '../../render/duets/stage';
 import { markSpot } from '../../render/layers/duetMarks';
 import { groundY } from '../../render/surface';
 import { plateDate, plateNames } from '../../render/duets/plate';
-import { alone, callWords, inviteWords, nameOf, remark, tagWords } from './duetWords';
+import { ACT_UI } from './acts';
+import { alone, inviteWords, nameOf, tagWords } from './duetWords';
 import './duet.css';
 
 const hex = (n: number): string => `#${(n & 0xffffff).toString(16).padStart(6, '0')}`;
@@ -112,63 +111,104 @@ function Marks({ session }: { session: Session }) {
 function RopeKnot() {
   return (
     <svg class="pictogram" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-      <path class="cord-ink" d="M3 17c5 4 9-9 14-6 4.6 2.8 0 8.6-4.4 5.6C8 13.6 12 5 23 8.6" />
-      <path class="cord of-straw-cord" d="M3 17c5 4 9-9 14-6 4.6 2.8 0 8.6-4.4 5.6C8 13.6 12 5 23 8.6" />
+      <path class="cord-ink laid" d="M3 17c5 4 9-9 14-6 4.6 2.8 0 8.6-4.4 5.6C8 13.6 12 5 23 8.6" />
+      <path class="cord laid of-straw" d="M3 17c5 4 9-9 14-6 4.6 2.8 0 8.6-4.4 5.6C8 13.6 12 5 23 8.6" />
     </svg>
   );
 }
 
+/** How far from its rope a tag hangs, and how near the edges of the window it may come (pixels). */
+const HANGS = 44;
+const EDGE = { side: 16, top: 84, foot: 116 } as const;
+
+/** The tag of a waiting act: tied to the rope itself, on whichever side of it there is room. */
 function Tag({ session, act }: { session: Session; act: string }) {
   const v = session.mirror.duets.value!;
   const row = v.ready.find((r) => r[0] === act)!;
   const w = tagWords(session.mirror, v, row, session.seat);
+  const tag = useRef<HTMLElement>(null);
+  const string = useRef<SVGPathElement>(null);
+  const key = row.join('.');
   useEffect(() => {
     const s = markSpot(session.mirror, row);
     session.render?.focus(s.x, s.z, Math.min(18, session.renderer?.rig.look.distance ?? 18));
-  }, [act]);
+    let frame = 0;
+    const step = () => {
+      frame = requestAnimationFrame(step);
+      const el = tag.current;
+      const at = session.renderer?.project(s.x, groundY(session.mirror, s.x, s.z) + 0.52, s.z);
+      if (!el || !at) return;
+      const [tw, th] = [el.offsetWidth, el.offsetHeight];
+      const left = at.x + HANGS + tw > innerWidth - EDGE.side && at.x - HANGS - tw > EDGE.side;
+      const x = left ? at.x - HANGS - tw : at.x + HANGS;
+      const px = Math.max(EDGE.side, Math.min(innerWidth - tw - EDGE.side, x));
+      const py = Math.max(EDGE.top, Math.min(innerHeight - th - EDGE.foot, at.y - th * 0.42));
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) rotate(-0.7deg)`;
+      el.dataset.side = left ? 'left' : 'right';
+      // From the knot to the hole in the tag, with the slack a string has.
+      const hx = left ? px + tw - 17 : px + 17;
+      const hy = py + 24;
+      const kx = at.x + (left ? -14 : 14);
+      const ky = at.y - 22;
+      string.current?.setAttribute('d', `M${kx} ${ky}Q${(kx + hx) / 2} ${Math.max(ky, hy) + 14} ${hx} ${hy}`);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [key]);
   if (!w) return null;
   const { partner, helper } = w;
   const solo = partner === null;
   const close = () => (duetTag.value = null);
   return (
-    <section class="duet-tag" role="dialog" aria-label={w.title} data-testid="duet-tag">
-      <span class="tag-hole" aria-hidden="true" />
-      <h2>{w.title}</h2>
-      <p>{w.here}</p>
-      <p class="tag-how">{w.how}</p>
-      <div class="tag-hands">
-        {!solo && partner.here && (
-          <button
-            type="button"
-            class="primary"
-            data-testid="duet-take"
-            onClick={() => takeHold(session, act, false)}
-          >
-            {w.def.take}
+    <>
+      <svg class="duet-string pictogram" aria-hidden="true">
+        <path ref={string} class="line" />
+      </svg>
+      <section ref={tag} class="duet-tag" role="dialog" aria-label={w.title} data-testid="duet-tag">
+        <span class="tag-hole" aria-hidden="true" />
+        <h2>{w.title}</h2>
+        <p>{w.here}</p>
+        <p class="tag-how">{w.open ? w.how : w.def.notNow}</p>
+        <div class="tag-hands">
+          {w.open && !solo && partner.here && (
+            <button
+              type="button"
+              class="primary"
+              data-testid="duet-take"
+              onClick={() => takeHold(session, act, false)}
+            >
+              {w.def.take}
+            </button>
+          )}
+          {w.open && helper && (
+            <button
+              type="button"
+              class={solo || !partner.here ? 'primary' : ''}
+              data-testid="duet-take-helped"
+              onClick={() => takeHold(session, act, true)}
+            >
+              {solo || !partner.here ? w.def.take : `Ask ${helper} instead`}
+            </button>
+          )}
+          <button type="button" class="quiet" data-testid="duet-later" onClick={close}>
+            Another day
           </button>
-        )}
-        {helper && (
-          <button
-            type="button"
-            class={solo || !partner.here ? 'primary' : ''}
-            data-testid="duet-take-helped"
-            onClick={() => takeHold(session, act, true)}
-          >
-            {solo || !partner.here ? `${w.def.take}, with ${helper} on the other` : `Ask ${helper} instead`}
-          </button>
-        )}
-        <button type="button" class="quiet" data-testid="duet-later" onClick={close}>
-          Another day
-        </button>
-      </div>
-      <p class="tag-foot">
-        {solo
-          ? 'It keeps.'
-          : partner.here
-            ? `${partner.name} will be told there is another end to it.`
-            : `It keeps, if you would rather wait for ${partner.name}.`}
-      </p>
-    </section>
+        </div>
+        <p class="tag-foot">
+          {!w.open
+            ? 'It keeps.'
+            : solo
+              ? helper
+                ? `${helper} will take the other end.`
+                : 'It wants somebody for the other end. It keeps.'
+              : partner.here
+                ? `${partner.name} will be told there is another end to it.`
+                : helper
+                  ? `${helper} will take the other end. Or it keeps till ${partner.name} is back.`
+                  : `It keeps till ${partner.name} is back.`}
+        </p>
+      </section>
+    </>
   );
 }
 
@@ -276,45 +316,32 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
   if (!d) return null;
   if (at.phase === 'plate' && at.done) return <Plate session={session} at={at} />;
   const closing = d.beats > 0 && d.beat >= d.beats;
-  const words = closing || at.done ? [] : callWords(d, count);
   const stopped = m.clock.value.speed === 0 && !at.done;
-  const other = at.hand === 0 ? 1 : 0;
-  const calling = words.length > 0;
+  const Act = ACT_UI[at.act];
+  const pointer = (what: 'down' | 'move' | 'up') => (e: PointerEvent) => {
+    if (what === 'down') {
+      if ((e.target as HTMLElement).closest('button')) return;
+      e.preventDefault();
+    }
+    duetPointer(session, what, e.clientX, e.clientY);
+  };
   return (
     <div
       ref={root}
-      class={`duet-stage ${closing ? 'is-up' : ''}`}
+      class={`duet-stage act-${at.act} ${closing ? 'is-up' : ''}`}
       tabIndex={-1}
       data-testid="duet-stage"
       data-act={at.act}
       data-beat={d.beat}
       data-hand={at.hand}
-      onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return;
-        e.preventDefault();
-        duetAct(session);
-      }}
+      onPointerDown={pointer('down')}
+      onPointerMove={pointer('move')}
+      onPointerUp={pointer('up')}
+      onPointerCancel={pointer('up')}
     >
       <div class="duet-shade" aria-hidden="true" />
-      <p class="foreman-says" data-place="foreman" aria-live="polite">
-        {calling ? (
-          words.map((w, i) => (
-            <span
-              key={`${d.data[1]}:${i}`}
-              class={`word ${w.beat ? 'beat' : ''} ${w.coming ? 'coming' : ''}`}
-            >
-              {w.text}
-            </span>
-          ))
-        ) : (
-          <span key={`r${d.data[1]}:${d.beat}`} class="remark" data-testid="duet-remark">
-            {d.slack > 0
-              ? `${nameOf(m, d, d.hands[0] !== null && d.hands[0] !== -1 && !m.seats.value.find((s) => s.seat === d.hands[0])?.connected ? 0 : 1)} has gone quiet. Hold on.`
-              : remark(m, d)}
-          </span>
-        )}
-      </p>
       {([0, 1] as const).map((i) => {
+        if (closing) return null;
         const h = d.hands[i];
         const color = h === null || h === -1 ? null : m.seats.value.find((s) => s.seat === h)?.color;
         return (
@@ -328,19 +355,7 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
           </span>
         );
       })}
-      <div class={`peg-board side-${at.hand}`} role="img" aria-label={`${d.beat} of ${d.beats}`}>
-        {Array.from({ length: d.beats }, (_, i) => (
-          <i key={i} class={i < d.beat ? 'in' : ''} />
-        ))}
-      </div>
-      {!closing && !at.done && (
-        <div class={`rope-end side-${at.hand}`}>
-          <button type="button" class="toggle" data-testid="duet-pull" onPointerDown={() => duetAct(session)}>
-            Pull
-          </button>
-          <kbd>Space</kbd>
-        </div>
-      )}
+      {Act && !stopped && <Act session={session} at={at} d={d} count={count} closing={closing} />}
       <button type="button" class="let-go quiet" data-testid="duet-stop" onClick={() => duetLetGo(session)}>
         {at.done ? 'Back to it' : 'Let go'} <kbd>Esc</kbd>
       </button>
@@ -352,35 +367,29 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
           </button>
         </div>
       )}
-      <span hidden>{nameOf(m, d, other)}</span>
     </div>
   );
 }
 
-/** Keeps the words over the foreman and the names over their owners, as the camera moves. */
+/** Keeps the words and the names over whoever they belong to, as the camera moves. */
 function usePlaces(session: Session, root: { current: HTMLElement | null }): void {
   useEffect(() => {
     let frame = 0;
     const step = () => {
       frame = requestAnimationFrame(step);
-      const el = root.current;
-      const l = stage.frame?.layout;
+      const spots = root.current && stage.scene?.spots();
       const project = session.renderer?.project.bind(session.renderer);
-      if (!el || !l || !project) return;
-      const put = (name: string, x: number, y: number, z: number): void => {
-        const node = el.querySelector<HTMLElement>(`[data-place='${name}']`);
-        if (!node) return;
-        const [wx, wz] = toWorld(l, x, z);
-        const p = project(wx, l.y + y, wz);
-        if (!p) return;
+      if (!spots || !project) return;
+      for (const node of root.current!.querySelectorAll<HTMLElement>('[data-place]')) {
+        const at = spots[node.dataset.place!];
+        const p = at && project(...at);
+        node.style.visibility = p ? 'visible' : 'hidden';
+        if (!p) continue;
         const half = node.offsetWidth / 2 + 14;
-        const px = Math.max(half, Math.min(innerWidth - half, p.x));
-        const py = Math.max(node.offsetHeight + 16, p.y);
-        node.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
-      };
-      put('foreman', l.foreman[0], 0.62, l.foreman[1]);
-      put('hand-0', l.haul[0][0], 0.6, l.haul[0][1]);
-      put('hand-1', l.haul[1][0], 0.6, l.haul[1][1]);
+        const x = Math.max(half, Math.min(innerWidth - half, p.x));
+        const y = Math.max(node.offsetHeight + 16, p.y);
+        node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);

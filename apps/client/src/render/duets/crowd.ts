@@ -1,10 +1,13 @@
 // Who comes to watch a thing that takes two: a dozen of the town at the most, the nearest first, stood about
 // in two loose groups where they can see and are in nobody's way. Worked out from the shared Mirror alone, so
 // both screens have the same faces in the same places.
+import { MOTION } from '@qoti/art';
+import { AgentAnim } from '@qoti/sim';
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { dayOf, isBaby, walkable, type MomentReads } from '../moments';
-import { toWorld, type Ground } from './frameScene';
+import { toWorld, type Ground } from './ground';
+import type { Player } from './scene';
 
 export interface Watcher {
   id: number;
@@ -54,4 +57,22 @@ export function crowd(
     out.push({ id: who.id, x, z, heading: Math.atan2(lx - x, lz - z), own: hash2(who.id, 7, 79) });
   }
   return out;
+}
+
+/** A watcher as one of an act's people: they stand and look, and clap (or wave) while `claps` says so. */
+export function watcher(w: Watcher, claps: (own: number) => boolean): Player {
+  const { id, x, z, heading, own } = w;
+  return {
+    id,
+    x,
+    z,
+    heading,
+    pose: () => ({
+      x,
+      z,
+      heading,
+      motion: claps(own) ? (own > 0.82 ? MOTION.waveStill : MOTION.clap) : AgentAnim.idle,
+      phase: 0,
+    }),
+  };
 }

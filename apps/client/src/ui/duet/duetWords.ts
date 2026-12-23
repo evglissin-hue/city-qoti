@@ -4,7 +4,7 @@ import { duetById, type DuetDef, frameCalls, frameSays } from '@qoti/content';
 import type { Duet, DuetReady, DuetsView, SeatView } from '@qoti/sim';
 import { content } from '@qoti/content';
 import type { Mirror } from '../../state/mirror';
-import { callFrom, FRAME_DATA } from '../../render/duets/frameScene';
+import { callFrom, FRAME_DATA } from '../../render/duets/frame/scene';
 
 export const upper = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
@@ -45,9 +45,17 @@ export interface TagWords {
   title: string;
   here: string;
   how: string;
+  /** It can be done now; at any other hour or season `def.notNow` says when. */
+  open: boolean;
   /** Who would take the other end, if it came to that. */
   helper: string | null;
   partner: { name: string; here: boolean } | null;
+}
+
+/** Whether an act can be begun at the hour and in the season it is (the sim's own rule: systems/duets/act.ts). */
+export function isOpen(m: Pick<Mirror, 'clock'>, def: DuetDef): boolean {
+  const { hour, season } = m.clock.value;
+  return hour >= def.hours[0] && hour < def.hours[1] && (def.seasons?.includes(season) ?? true);
 }
 
 const pick = (list: readonly string[], n: number): string => list[n % list.length] ?? '';
@@ -65,6 +73,7 @@ export function tagWords(m: Mirror, v: DuetsView, row: DuetReady, seat: number):
     title: def.name,
     here: fill(pick(def.here, row[2]), words),
     how: def.how,
+    open: isOpen(m, def),
     helper: v.lender?.name ?? null,
     partner: partnerOf(m, seat),
   };
@@ -76,6 +85,14 @@ export function inviteWords(m: Mirror, d: Duet): string {
   return def
     ? fill(pick(def.invite, d.tile), { who: nameOf(m, d, by), thing: thingOf(m, d.act, d.subject) })
     : '';
+}
+
+/** The name of whoever has dropped with a hand on it. */
+export function quietName(m: Mirror, d: Duet): string {
+  const i = d.hands.findIndex(
+    (h) => h !== null && h !== -1 && !m.seats.value.find((s) => s.seat === h)?.connected,
+  );
+  return nameOf(m, d, i === 1 ? 1 : 0);
 }
 
 // --- The foreman ---------------------------------------------------------------------------------------------

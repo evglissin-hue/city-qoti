@@ -4,34 +4,30 @@
 // (clock.ts), so a rope and the hands on it are never a frame apart.
 import type { Duet, DuetsView } from '@qoti/sim';
 import type { Mirror } from '../../state/mirror';
+import { ACTS } from './acts';
 import { duetClock } from './clock';
-import {
-  frameLayout,
-  type FrameLayout,
-  type FrameMotion,
-  type FrameNews,
-  newFrameMotion,
-  stepFrame,
-} from './frameScene';
-
-export type StageNews = FrameNews;
+import type { Scene, StageNews } from './scene';
 
 /** How long after its last beat an act is still drawn as it ended (seconds): everybody has to get home. */
-export const LINGERS = 14;
+export const LINGERS = 20;
 
 export interface Stage {
   /** The act under way, or the one that has just ended; null with nothing to show. */
   duet: Duet | null;
+  scene: Scene | null;
+  /** What has happened since the last frame. */
+  news: readonly StageNews[];
   /** It is over: this is how it was left. */
   over: boolean;
   /** Its clock (`clock.ts`), or -1 while a hand is wanted or it is over. */
   count: number;
   /** Seconds since it ended (0 while it is on). */
   after: number;
-  frame: { layout: FrameLayout; motion: FrameMotion } | null;
 }
 
-export const stage: Stage = { duet: null, over: false, count: -1, after: 0, frame: null };
+const EMPTY: Readonly<Stage> = { duet: null, scene: null, news: [], over: false, count: -1, after: 0 };
+
+export const stage: Stage = { ...EMPTY };
 
 type Listener = (news: readonly StageNews[], dt: number) => void;
 const listeners = new Set<Listener>();
@@ -57,7 +53,7 @@ function shown(v: DuetsView | null): { d: Duet; over: boolean } | null {
 
 const keyOf = (d: Duet): string => `${d.act}:${d.tile}:${d.subject}:${d.things.join()}`;
 
-/** Takes the step for this frame unless it has been taken; `mine` says who asks (the poses go first). */
+/** Takes the step for this frame unless it has been taken; `first` is the poses, which are asked before the layer. */
 export function stepStage(m: Mirror, first: boolean): Stage {
   if (!first && stepped) {
     stepped = false;
@@ -70,32 +66,31 @@ export function stepStage(m: Mirror, first: boolean): Stage {
   const count = duetClock.read(m, now);
   const show = shown(m.duets.value);
   if (!show) {
-    if (stage.duet) Object.assign(stage, { duet: null, over: false, count: -1, after: 0, frame: null });
+    if (stage.duet) Object.assign(stage, EMPTY);
     key = '';
     return stage;
   }
   const { d, over } = show;
   const k = keyOf(d);
-  if (k !== key || (stage.frame && revision !== m.revision.value)) {
-    // A new act, or the ground it stands on has changed under it.
-    if (k !== key) stage.frame = null;
+  if (k !== key || revision !== m.revision.value) {
+    // A new act, or the ground it stands on has changed under it: what is moving goes on moving.
+    const before = k === key ? stage.scene : null;
     key = k;
     revision = m.revision.value;
-    const layout = d.act === 'frame' ? frameLayout(m, d.subject) : null;
-    stage.frame = layout && { layout, motion: stage.frame?.motion ?? newFrameMotion() };
+    stage.scene = ACTS[d.act]?.open(m, d, before) ?? null;
   }
   stage.duet = d;
   stage.after = over ? stage.after + dt : 0;
   stage.over = over;
   stage.count = count;
-  const news = stage.frame ? stepFrame(stage.frame.motion, d, count, dt) : [];
-  for (const fn of listeners) fn(news, dt);
+  stage.news = stage.scene ? stage.scene.step(d, count, dt) : [];
+  for (const fn of listeners) fn(stage.news, dt);
   return stage;
 }
 
 /** Tests and the debug hook: forget everything. */
 export function resetStage(): void {
-  Object.assign(stage, { duet: null, over: false, count: -1, after: 0, frame: null });
+  Object.assign(stage, EMPTY);
   key = '';
   stepped = false;
 }

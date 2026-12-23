@@ -10,11 +10,15 @@ import { content, FRAME_RAISING } from '@qoti/content';
 import {
   applyTurn,
   createTickCtx,
+  facing,
+  footprintSize,
+  MAP_SIZE,
   runTick,
   START_HOUR,
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   type Command,
+  type Rot4,
   type WorldState,
 } from '@qoti/sim';
 import { lookForMoments } from '../../../../packages/sim/src/systems/duets/index';
@@ -46,37 +50,46 @@ function runTo(state: WorldState, day: number, hour: number): void {
   }
 }
 
-/** A project started where there is room for it round the hall, with its frame's timber all on the ground. */
+/** The tiles a raising wants: the site itself, and the ground its haulers and their public stand on. */
+function* stage(x: number, z: number, w: number, d: number, rot: Rot4): Generator<number> {
+  const [dx, dz] = facing(rot);
+  for (let k = -1; k < 6; k++)
+    for (let i = -2; i < w + 2; i++) {
+      // Along the front, and away from it.
+      const fx = dx > 0 ? x + w - 1 + k : dx < 0 ? x - k : x + i;
+      const fz = dz > 0 ? z + d - 1 + k : dz < 0 ? z - k : z + i;
+      yield fz * MAP_SIZE + fx;
+    }
+}
+
+/** Tiles round the hall a site is looked for in. */
+const ROUND = 44;
+
+/** A project started as near the hall as there is room for it, with its frame's timber all on the ground. */
 function frameOnTheGround(state: WorldState, def: string): void {
   if (def !== 'village-sign' && !state.projects.done.some((d) => d.def === 'village-sign'))
     state.projects.done.push({ def: 'village-sign', siteId: 0, tick: 0 });
   const hall = state.buildings.find((b) => b.def === 'town-hall') ?? state.buildings[0]!;
-  let open: { x: number; z: number; rot: 0 | 1 | 2 | 3 } | null = null;
-  // The nearest site with elbow room in front of it.
-  for (let r = 6; r < 26 && !open; r++)
-    for (let k = 0; k < r * 8 && !open; k++) {
-      const side = Math.floor(k / (r * 2));
-      const i = (k % (r * 2)) - r;
-      const [x, z] = [
-        [hall.x + i, hall.z - r],
-        [hall.x + r, hall.z + i],
-        [hall.x - i, hall.z + r],
-        [hall.x - r, hall.z - i],
-      ][side] as [number, number];
-      let clear = true;
-      for (let dz = -3; dz < 7 && clear; dz++)
-        for (let dx = -3; dx < 7 && clear; dx++) {
-          const t = (z + dz) * 192 + x + dx;
-          clear = state.map.occupant[t] === 0 && state.map.water[t] === 0 && state.map.tree[t] === 0;
-        }
-      if (!clear) continue;
-      for (const rot of [0, 1, 2, 3] as const)
-        if (send(state, { t: 'project.start', def, x, z, rot }) === undefined) {
-          open = { x, z, rot };
-          break;
-        }
-    }
+  const building = content.buildingById.get(content.projectById.get(def)!.building)!;
+  const tries: { x: number; z: number; rot: Rot4; far: number }[] = [];
+  for (let z = hall.z - ROUND; z < hall.z + ROUND; z++)
+    for (let x = hall.x - ROUND; x < hall.x + ROUND; x++)
+      for (const rot of [0, 1, 2, 3] as const) {
+        const [w, d] = footprintSize(building, rot);
+        // A road across the front of it is as good to stand on as any grass.
+        const free = [...stage(x, z, w, d, rot)].every(
+          (t) => state.map.occupant[t] === 0 && state.map.water[t] === 0,
+        );
+        if (free) tries.push({ x, z, rot, far: Math.hypot(x - hall.x, z - hall.z) });
+      }
+  tries.sort((a, b) => a.far - b.far);
+  const open = tries.find(
+    ({ x, z, rot }) => send(state, { t: 'project.start', def, x, z, rot }) === undefined,
+  );
   if (!open) throw new Error(`No room for ${def}`);
+  // Nobody raises a frame with a birch in the way.
+  const [w, d] = footprintSize(building, open.rot);
+  for (const t of stage(open.x, open.z, w, d, open.rot)) state.map.tree[t] = 0;
   const p = state.projects.active!;
   p.stage = FRAME_RAISING.find(([id]) => id === def)![1];
   const site = state.buildings.find((b) => b.id === p.siteId)!;

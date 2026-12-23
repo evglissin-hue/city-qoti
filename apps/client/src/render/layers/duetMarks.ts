@@ -5,11 +5,11 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  Vector3,
   type BufferGeometry,
   type CanvasTexture,
 } from 'three';
-import { frameLayout, toWorld } from '../duets/frameScene';
+import { frameLayout } from '../duets/frame/scene';
+import { toWorld } from '../duets/ground';
 import { plateLines, plateTexture, type Cut } from '../duets/plate';
 import { decorMatrix } from '../kitGeometry';
 import { groundY, type SurfaceReader } from '../surface';
@@ -53,7 +53,6 @@ const WOOD: Cut = {
 };
 
 const place = new Matrix4();
-const at = new Vector3();
 
 export function duetMarksLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
@@ -175,19 +174,4 @@ export function duetMarksLayer(): RenderLayer {
       ctx = null;
     },
   };
-}
-
-/** A plate's middle in the world and the way it faces, for a camera that wants to read it. */
-export function plateAt(
-  m: LayerContext['mirror'],
-  id: number,
-  act: string,
-): { at: [number, number, number]; out: [number, number] } | null {
-  const d = m.decor.get(id);
-  const face = PLAQUE_FACES[`plaque-${act}`];
-  if (!d || !face) return null;
-  decorMatrix(m, d.fx, d.fz, d.rot, place, d.def);
-  at.set(...face.at).applyMatrix4(place);
-  const out = new Vector3(0, 0, 1).transformDirection(place);
-  return { at: [at.x, at.y, at.z], out: [out.x, out.z] };
 }

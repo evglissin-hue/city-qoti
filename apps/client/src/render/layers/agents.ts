@@ -95,6 +95,7 @@ import { groundY } from '../surface';
 import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { doingFreeProps } from '../doingPoses';
+import { founderFigure } from '../duets/founders';
 import { lookInput, type LookResident, type LookSource } from '../lookInput';
 import {
   ACT_AFTER,
@@ -919,6 +920,13 @@ export function agentsLayer(): AgentsLayer {
           ? UMBRELLAS[Math.floor(hash2(id, 43, 13) * UMBRELLAS.length)]!
           : null,
     };
+    // One of the two founders, out of doors as a person: their own coat, hat and scarf (duets/founders.ts).
+    const founder = founderFigure(ctx?.mirror, id, winter);
+    if (founder)
+      Object.assign(l, founder, {
+        head: pool(`head:${founder.hairStyle}`, () => headGeometry(founder.hairStyle)),
+        umbrella: null,
+      });
     l.extraPools = l.extras.map((x) => pool(`extra:${x.kind}`, () => extraGeometry(x.kind)));
     l.extras.forEach((x, k) => {
       if (x.kind.startsWith('hat:') || SIMPLE_EXTRAS.has(x.kind))

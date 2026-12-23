@@ -35,12 +35,12 @@ export function DuetPicture() {
   return (
     <svg class="pictogram" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
       <ellipse class="flat rope-shade" cx="23" cy="34.5" rx="17" ry="4.6" />
-      <path class="cord-ink" d="M31 24c6 2.6 10.6 6 8.6 9.4-1.4 2.4-5 2.2-7.4 1" />
-      <path class="cord of-straw-cord" d="M31 24c6 2.6 10.6 6 8.6 9.4-1.4 2.4-5 2.2-7.4 1" />
+      <path class="cord-ink laid" d="M31 24c6 2.6 10.6 6 8.6 9.4-1.4 2.4-5 2.2-7.4 1" />
+      <path class="cord laid of-straw" d="M31 24c6 2.6 10.6 6 8.6 9.4-1.4 2.4-5 2.2-7.4 1" />
       {[0, 1, 2].map((i) => (
         <g key={i} transform={`translate(0 ${-i * 5})`}>
-          <ellipse class="cord-ink" cx="20.5" cy="30" rx={14.4 - i * 0.8} ry="6" />
-          <ellipse class="cord of-straw-cord" cx="20.5" cy="30" rx={14.4 - i * 0.8} ry="6" />
+          <ellipse class="cord-ink laid" cx="20.5" cy="30" rx={14.4 - i * 0.8} ry="6" />
+          <ellipse class="cord laid of-straw" cx="20.5" cy="30" rx={14.4 - i * 0.8} ry="6" />
           <path class="fine" d={`M9 ${33}l2.4-2.6M16 35.4l2-3M23.6 35.6l1.4-3.2M30.4 33.6l.6-3`} />
         </g>
       ))}
