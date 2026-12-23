@@ -18,7 +18,7 @@ export const players: UndertakingDef = {
   snag: 'Six more mouths, and no sleep before eleven within {near} steps of the stage.',
   ask: 'Two full houses: {folk} folk at the show, and a seat for every one of them.',
   count: '{value} of {n} full houses',
-  how: 'They play where most folk went the night before: {place}, with {seats}. Beds found: {beds} of {players}.',
+  how: 'They play wherever most folk went last: {place}, {seats}. Beds found for them: {beds} of {players}.',
   left: ['One of them stays', 'They leave you their striped pole', 'Forty coins, out of the hat'],
   leaves: [{ kind: 'stays' }, { kind: 'piece', ids: ['festival-pole'] }, { kind: 'coins', n: 40 }],
   renown: 3,

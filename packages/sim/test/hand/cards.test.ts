@@ -9,7 +9,15 @@ import { treeValue, Water } from '../../src/map/layers';
 import { worldIndex } from '../../src/state/worldIndex';
 import { findById } from '../../src/state/entities';
 import { underTheStars } from '../../src/systems/hand/api';
-import { homeDoor, manhattan, openPlaces, pieceTile, tagged } from '../../src/systems/hand/measure';
+import {
+  homeDoor,
+  manhattan,
+  openPlaces,
+  pieceTile,
+  placeOf,
+  seatsRound,
+  tagged,
+} from '../../src/systems/hand/measure';
 import { warmPlaces, wetPlaces } from '../../src/systems/hand/rules/crowd';
 import { longestAvenue } from '../../src/systems/hand/rules/big-plant';
 import { paintedRow } from '../../src/systems/hand/rules/wet-paint';
@@ -68,6 +76,14 @@ function visited(s: WorldState, r: Resident, place: string, flags: number): void
   r.roundDay = dayIndex(s.tick);
   r.roundEvening = 0;
   r.round = [stop];
+}
+
+/** Benches round the card's place, until so many can sit there. */
+function seatAll({ s, u }: Under, n: number): void {
+  const at = placeOf(s, u.place)!.tile;
+  for (const by of [1, -1, S, -S, 2, -2, 2 * S, -2 * S, S + 1, S - 1, 1 - S, -S - 1])
+    if (seatsRound(s, placeOf(s, u.place)) < n) lend(s, 'bench', at + by);
+  expect(seatsRound(s, placeOf(s, u.place))).toBeGreaterThanOrEqual(n);
 }
 
 const CARDS: Readonly<Record<string, Card>> = {
@@ -584,11 +600,16 @@ const CARDS: Readonly<Record<string, Card>> = {
       const { u } = under;
       for (const k of [2, 3]) {
         atHour(under, 6, day(under, k));
+        seatAll(under, asksFor(under));
         crowds(under, k, [[u.place!, asksFor(under)]]);
       }
     },
-    // A full house before they have come.
-    not: (under) => crowds(under, 1, [[under.u.place!, 60]]),
+    // A full house before they have come, and one with half of it standing once they have.
+    not: (under) => {
+      crowds(under, 1, [[under.u.place!, 60]]);
+      expect(seatsRound(under.s, placeOf(under.s, under.u.place))).toBeLessThan(asksFor(under));
+      crowds(under, 2, [[under.u.place!, 60]]);
+    },
   },
   'raise-the-roof': {
     season: 0,
