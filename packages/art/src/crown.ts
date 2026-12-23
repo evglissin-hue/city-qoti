@@ -126,110 +126,6 @@ export interface ClumpSpec {
   r: V3;
 }
 
-/**
- * Places `n` clumps over the shell of an ellipsoid crown (center `c`, radii `R`), golden-angle
- * round it from the bottom to the top, so they overlap and cover it. `size` is each clump's
- * radii at the middle of the shell; `shell` (0 to 1) is how far out their centers sit (low: a
- * packed crown, high: an airy ring); `top` puts the last clump on the crown's crest.
- */
-export function scatterClumps(
-  rnd: () => number,
-  c: V3,
-  R: V3,
-  n: number,
-  size: V3,
-  shell: [number, number],
-  top = true,
-  low = 0.1,
-): ClumpSpec[] {
-  const out: ClumpSpec[] = [];
-  const golden = 2.399963;
-  const turn = rnd() * Math.PI * 2;
-  const count = top ? n - 1 : n;
-  for (let i = 0; i < count; i++) {
-    // From `low` to nearly the top of the crown, the rings narrowing with height.
-    const f = count === 1 ? 0.5 : i / (count - 1);
-    const h = low + (0.88 - low) * f + (rnd() - 0.5) * 0.12;
-    const ring = Math.sqrt(Math.max(0, 1 - (h * 2 - 1) ** 2));
-    const a = turn + i * golden + (rnd() - 0.5) * 0.5;
-    const s = shell[0] + (shell[1] - shell[0]) * rnd();
-    const k = (0.82 + rnd() * 0.36) * (0.8 + 0.2 * ring);
-    out.push({
-      c: [
-        c[0] + Math.cos(a) * R[0] * ring * s,
-        c[1] - R[1] + h * 2 * R[1],
-        c[2] + Math.sin(a) * R[2] * ring * s,
-      ],
-      r: [size[0] * k, size[1] * k, size[2] * k],
-    });
-  }
-  if (top)
-    out.push({ c: [c[0], c[1] + R[1] * 0.62, c[2]], r: [size[0] * 0.95, size[1] * 0.95, size[2] * 0.95] });
-  return out;
-}
-
-export interface Shell {
-  /** One point per `ico(detail)` vertex, on the crown's single lobed surface. */
-  pts: V3[];
-  /** The surface's own normal at each (from the blended field's gradient). */
-  normals: V3[];
-}
-
-/**
- * One continuous crown surface. The crown is the smooth union of its lobes (ellipsoids): the
- * field is the soft minimum of each lobe's distance (`blend`: higher is sharper creases), and each
- * vertex of a unit icosphere (`ico(detail)`) from the crown's center `c` is pushed out to where
- * that field crosses zero, plus a little noise (`amp`). Lobes merge with rounded creases: a lumpy,
- * billowy outline on one smooth surface, with no shells passing through each other.
- */
-export function lobedShell(
-  lobes: readonly ClumpSpec[],
-  c: V3,
-  seed: number,
-  detail: number,
-  blend = 16,
-  amp = 0.04,
-): Shell {
-  const field = (x: number, y: number, z: number): number => {
-    let sum = 0;
-    for (const l of lobes) {
-      const k = Math.min(l.r[0], l.r[1], l.r[2]);
-      const d = (Math.hypot((x - l.c[0]) / l.r[0], (y - l.c[1]) / l.r[1], (z - l.c[2]) / l.r[2]) - 1) * k;
-      sum += Math.exp(-blend * d);
-    }
-    return -Math.log(sum + 1e-12) / blend;
-  };
-  let reach = 0.1;
-  for (const l of lobes)
-    reach = Math.max(reach, Math.hypot(l.c[0] - c[0], l.c[1] - c[1], l.c[2] - c[2]) + Math.max(...l.r));
-  const mesh = ico(detail);
-  const pts: V3[] = [];
-  const normals: V3[] = [];
-  for (const d of mesh.verts) {
-    let hi = reach * 1.1;
-    let t = hi;
-    const step = reach / 48;
-    while (t > 0.02 && field(c[0] + d[0] * t, c[1] + d[1] * t, c[2] + d[2] * t) > 0) t -= step;
-    hi = t + step;
-    let lo = t;
-    for (let i = 0; i < 9; i++) {
-      const m = (lo + hi) / 2;
-      if (field(c[0] + d[0] * m, c[1] + d[1] * m, c[2] + d[2] * m) > 0) hi = m;
-      else lo = m;
-    }
-    const r = ((lo + hi) / 2) * (1 + amp * lumpNoise(d, seed));
-    const p: V3 = [c[0] + d[0] * r, c[1] + d[1] * r, c[2] + d[2] * r];
-    pts.push(p);
-    const e = 0.012;
-    const gx = field(p[0] + e, p[1], p[2]) - field(p[0] - e, p[1], p[2]);
-    const gy = field(p[0], p[1] + e, p[2]) - field(p[0], p[1] - e, p[2]);
-    const gz = field(p[0], p[1], p[2] + e) - field(p[0], p[1], p[2] - e);
-    const gl = Math.hypot(gx, gy, gz) || 1;
-    normals.push([gx / gl, gy / gl, gz / gl]);
-  }
-  return { pts, normals };
-}
-
 export interface SoftCrown {
   /** Lobes of the crown (ellipsoids) and the crown's heart and radii (where its normals point from). */
   lobes: readonly ClumpSpec[];
@@ -593,24 +489,15 @@ export function leafCards(c: CardCrown): LeafCard[] {
  * A clump's dark core into `s`: a lumpy icosphere (`detail` 0: 20 triangles; -1: an
  * octahedron, 8, for the far level, where the cards hide its corners) at `k` of the
  * clump's size, in the shade of its leaf color, a little lighter on top, smooth-shaded with the
- * crown's light. `lit` takes the color each vertex has in that light with no leaves over it, which the
- * crown material brings up as a crown sheds its cards with distance.
+ * crown's light.
  */
-export function clumpCoreInto(
-  s: ShapeBuilder,
-  c: CardCrown,
-  i: number,
-  k: number,
-  detail: number,
-  lit?: number[],
-): void {
+export function clumpCoreInto(s: ShapeBuilder, c: CardCrown, i: number, k: number, detail: number): void {
   const cl = c.clumps[i]!;
   const mesh = detail < 0 ? OCTA : ico(detail);
   const lean = c.lean ?? 0.3;
   const pts: V3[] = [];
   const nrm: V3[] = [];
   const col: number[] = [];
-  const sun: number[] = [];
   for (const d of mesh.verts) {
     const m = lumpRadius(d, c.seed * 3 + i * 17, c.coreAmp ?? 0.12) * k;
     const p: V3 = [cl.c[0] + d[0] * cl.r[0] * m, cl.c[1] + d[1] * cl.r[1] * m, cl.c[2] + d[2] * cl.r[2] * m];
@@ -629,16 +516,12 @@ export function clumpCoreInto(
       ),
     );
     // The core is the shade between the leaves: about a third down the ramp from the cards over it.
-    const full = crownLight(c, p, own[1]);
-    const lv = full * 0.42 - 0.1;
+    const lv = crownLight(c, p, own[1]) * 0.42 - 0.1;
     const coreRamp = c.coreRamp ?? c.ramp;
     col.push(coreRamp ? coreRamp(i, lv) : leafRamp(c.colors[i]!, lv));
-    if (lit) sun.push(c.ramp ? c.ramp(i, full * 1.05 - 0.12) : leafRamp(c.colors[i]!, full * 1.05 - 0.12));
   }
-  for (const [a, b, d] of mesh.faces) {
+  for (const [a, b, d] of mesh.faces)
     s.triNv(pts[a]!, pts[b]!, pts[d]!, nrm[a]!, nrm[b]!, nrm[d]!, col[a]!, col[b]!, col[d]!);
-    lit?.push(sun[a]!, sun[b]!, sun[d]!);
-  }
 }
 
 /**

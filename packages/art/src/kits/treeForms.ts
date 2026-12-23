@@ -183,11 +183,10 @@ export class Grower {
       const a = turn + share * slice * TAU + (this.jog() * 0.34 * slice) / Math.max(1, R.n / 5);
       const side = 1 + (R.heavy ?? 0) * Math.cos(a);
       const from = this.on(R.from * (0.94 + this.rnd() * 0.12), stem);
-      const foot = this.on(0.01, stem);
       const reach = R.reach * side * (0.9 + this.rnd() * 0.2);
       const big = Math.sqrt(side) * (0.9 + this.rnd() * 0.2);
       const c: V3 = [
-        foot[0] * 0 + this.on(R.y, stem)[0] + Math.cos(a) * reach,
+        this.on(R.y, stem)[0] + Math.cos(a) * reach,
         R.y + this.jog() * R.h * 0.3,
         this.on(R.y, stem)[2] + Math.sin(a) * reach,
       ];
@@ -221,7 +220,7 @@ export class Grower {
 // big lobes with daylight under them.
 const oak: FormFn = (shape, rnd) => {
   const g = new Grower(rnd).roots(5, 2.3);
-  const { jog } = { jog: () => g.jog() };
+  const jog = (): number => g.jog();
   switch (shape) {
     case SHAPE.open:
       g.stem(
