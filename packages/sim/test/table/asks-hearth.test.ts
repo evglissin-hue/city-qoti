@@ -2,7 +2,7 @@
 // a thing there is no room for, or no coin for, or no hope of; and done when it is laid.
 import { content, TABLE } from '@qoti/content';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PENNIES_PER_COIN, RoundFlags } from '../../src/constants';
+import { PENNIES_PER_COIN, RoundFlags, TICKS_PER_DAY } from '../../src/constants';
 import type { Gap, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { newPlaceState } from '../../src/state/evenings';
@@ -222,6 +222,27 @@ describe('a wish', () => {
     lie(w, a);
     lay(w, 'flower-bed', 43, 46);
     expect(wishAsks.look(w, key)).toMatchObject({ standing: 'open', value: 1, target: 3 });
+  });
+
+  it('that will be let go before tomorrow is left alone, and one with a day to run is pressed', () => {
+    const key = wish('somewhere-to-sit');
+    const it = w.wishes.find((x) => x.id === Number(key.slice(5).split('.')[0]))!;
+    const usual = only(w, wishAsks).weight;
+    it.expiresTick = w.tick + TICKS_PER_DAY + 10;
+    expect(only(w, wishAsks).weight).toBe(usual + TABLE.weight.wishLast);
+    it.expiresTick = w.tick + TICKS_PER_DAY - 10;
+    expect(asked(w, wishAsks)).toEqual([]);
+  });
+
+  it('for several wants room for them all, and is taken up when the ground is built on', () => {
+    const key = wish('flowers-on-the-lane');
+    lie(w, only(w, wishAsks));
+    expect(wishAsks.look(w, key).standing).toBe('open');
+    // Two tiles left by the door, and three flower beds wanted.
+    const open = [43, 44].map((x) => 46 * S + x);
+    for (let i = 0; i < w.map.occupant.length; i++) if (!open.includes(i)) w.map.occupant[i] = 1;
+    expect(asked(w, wishAsks)).toEqual([]);
+    expect(wishAsks.look(w, key).standing).toBe('gone');
   });
 
   it('nobody can promise is left to the Wishes book', () => {

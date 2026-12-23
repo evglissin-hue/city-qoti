@@ -132,27 +132,41 @@ export function pieceToTake(state: WorldState, tag: string): AskTool | null {
 }
 
 /**
- * True when a piece with this tag that the town has would stand on some tile within `n` steps of the
- * rect. Nothing is asked for on the card that there is no room for.
+ * How many tiles within `n` steps of the rect would take a piece with this tag that the town has, counted
+ * up to `most`. Nothing is asked for on the card that there is no room for.
  */
+export function tilesFor(
+  state: WorldState,
+  tag: string,
+  r: Rect,
+  n: number,
+  most: number,
+  /** Only on a tile this accepts (by the water, say). */
+  only?: (x: number, z: number) => boolean,
+): number {
+  const defs = piecesOpen(state, tag);
+  if (defs.length === 0) return 0;
+  const reader = worldIndex(state).reader;
+  let found = 0;
+  for (let z = Math.max(0, r[1] - n); z <= Math.min(S - 1, r[3] + n); z++) {
+    for (let x = Math.max(0, r[0] - n); x <= Math.min(S - 1, r[2] + n); x++) {
+      if (!within(tileGap2(x, z, r), n) || (only && !only(x, z))) continue;
+      const mid = TILE_FP / 2;
+      if (!defs.some((def) => canPlaceDecor(reader, def, x * TILE_FP + mid, z * TILE_FP + mid, 0).ok))
+        continue;
+      if (++found >= most) return found;
+    }
+  }
+  return found;
+}
+
+/** True when there is a tile for one more of them. */
 export function roomFor(
   state: WorldState,
   tag: string,
   r: Rect,
   n: number,
-  /** Only on a tile this accepts (by the water, say). */
   only?: (x: number, z: number) => boolean,
 ): boolean {
-  const defs = piecesOpen(state, tag);
-  if (defs.length === 0) return false;
-  const reader = worldIndex(state).reader;
-  for (let z = Math.max(0, r[1] - n); z <= Math.min(S - 1, r[3] + n); z++) {
-    for (let x = Math.max(0, r[0] - n); x <= Math.min(S - 1, r[2] + n); x++) {
-      if (!within(tileGap2(x, z, r), n) || (only && !only(x, z))) continue;
-      for (const def of defs)
-        if (canPlaceDecor(reader, def, x * TILE_FP + TILE_FP / 2, z * TILE_FP + TILE_FP / 2, 0).ok)
-          return true;
-    }
-  }
-  return false;
+  return tilesFor(state, tag, r, n, 1, only) > 0;
 }

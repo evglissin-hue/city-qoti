@@ -10,7 +10,7 @@ import { findById } from '../../../state/entities';
 import { placeState, shownName } from '../../../state/evenings';
 import { placeById } from '../../places/api';
 import { ask } from '../ask';
-import { laidSince, pieceToTake, roomFor, tileRect, tilesRect } from '../credit';
+import { laidSince, pieceToTake, tileRect, tilesFor, tilesRect } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
@@ -45,17 +45,18 @@ function pieces(n: number): number {
 function room(state: WorldState, place: Place): { most: number; lever: string } | null {
   if (place.source === 'site') {
     const lever = SEATED.get(place.def);
-    return lever && roomFor(state, 'bench', tilesRect(place.tiles), 0) ? { most: MOST, lever } : null;
+    const most = lever ? tilesFor(state, 'bench', tilesRect(place.tiles), 0, MOST) : 0;
+    return lever && most > 0 ? { most, lever } : null;
   }
   if (place.source !== 'seats') return null;
   // A sitting spot is up to four seats a few steps from the first of them, the short way round.
-  const most = content.places.spotMaxPieces - place.members.length;
+  const left = content.places.spotMaxPieces - place.members.length;
   const reach = content.places.spotRadius;
   const x0 = place.tile % MAP_SIZE;
   const z0 = (place.tile - x0) / MAP_SIZE;
   const by = (x: number, z: number): boolean => Math.abs(x - x0) + Math.abs(z - z0) <= reach;
-  if (most <= 0 || !roomFor(state, 'seat', tileRect(place.tile), reach, by)) return null;
-  return { most, lever: 'seats-spot' };
+  const most = left > 0 ? tilesFor(state, 'seat', tileRect(place.tile), reach, left, by) : 0;
+  return most > 0 ? { most, lever: 'seats-spot' } : null;
 }
 
 /** Under this subject the line is about the town's first seat, and not about a place. */

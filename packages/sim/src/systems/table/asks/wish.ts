@@ -23,7 +23,7 @@ import { achievable } from '../../hearth/wishes/achievable';
 import { liveBinding } from '../../hearth/wishes';
 import { doorTileOf } from '../../movement/api';
 import { ask } from '../ask';
-import { buildingNear, raisedSince, roomFor, tilesRect, pieceToTake } from '../credit';
+import { buildingNear, raisedSince, roomFor, tilesRect, pieceToTake, tilesFor } from '../credit';
 import { charterCounts, lineOf } from '../lines';
 import { canBuild, canSpend, fitsNear, PIECE_COINS, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
@@ -171,9 +171,9 @@ function nearWay(
   const need = n.atLeast ?? 1;
   const piece = word(n, 1);
   if (piece) {
-    if ('tag' in n && !roomFor(state, n.tag, place, n.within)) return null;
     const have = countNear(state, n, place, n.within, need);
     const left = Math.max(1, need - have);
+    if ('tag' in n && tilesFor(state, n.tag, place, n.within, left) < left) return null;
     const fills: Fills = [
       ...steps,
       ['a', article(piece)],
@@ -337,7 +337,10 @@ export const wishAsks: AskSource = {
       const way = wayOf(state, one.t.target, one.bind, `${r.given}'s door`);
       if (!way) continue;
       if (way.raises && !fitsNear(state, way.raises.id, way.raises.near, way.raises.within)) continue;
-      const last = w.expiresTick - state.tick < 2 * TICKS_PER_DAY;
+      // One that will be let go before tomorrow is no evening's work: it would be gone from under the hand.
+      const left = w.expiresTick - state.tick;
+      if (left < TICKS_PER_DAY) continue;
+      const last = left < 2 * TICKS_PER_DAY;
       const asked = ask(state, {
         source: 'wish',
         subject: `${w.id}.${w.residentId}.${w.template}`,
@@ -374,14 +377,16 @@ export const wishAsks: AskSource = {
     const r = findById(state.residents, one.w.residentId);
     if (evaluate(state, one.t.target, one.bind)) return { standing: 'done', ...count(line) };
     const way = wayOf(state, one.t.target, one.bind, `${r?.given ?? ''}'s door`);
-    if (way?.raises && line) {
+    // The room for it has been built on, or the ground has frozen: the wish waits in its book.
+    if (!way) return { standing: 'gone' };
+    if (way.raises && line) {
       const { fits, near, within: n } = way.raises;
       const raised = raisedSince(state, line.from, (b, def) => fits(b) && buildingNear(b, def, near, n));
       if (raised.n > 0) return { standing: 'done', by: raised.by };
     }
-    if (way?.lever === 'wish-neighbor' && line?.base !== undefined && (way.base ?? 0) > line.base)
+    if (way.lever === 'wish-neighbor' && line?.base !== undefined && (way.base ?? 0) > line.base)
       return { standing: 'done' };
-    return way?.target !== undefined
+    return way.target !== undefined
       ? { standing: 'open', value: way.value ?? 0, target: way.target }
       : { standing: 'open' };
   },
