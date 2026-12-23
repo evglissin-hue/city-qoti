@@ -246,6 +246,18 @@ export {
 export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
+export {
+  BATHING_STEPS,
+  type BoardPapers,
+  CUSTOM_PIECES,
+  customPiece,
+  type CustomPiece,
+  INN_LAMP,
+  stallSheet,
+  streetLine,
+  TOLL_LAMP,
+  WATTLE_RUN,
+} from './kits/customs';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';
 export {
