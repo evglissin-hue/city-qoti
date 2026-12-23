@@ -23,7 +23,7 @@ import {
   type Gait,
 } from '@qoti/art';
 import { WALK } from '@qoti/content';
-import type { SeatId } from '@qoti/sim';
+import type { LifeStage, SeatId } from '@qoti/sim';
 import type { Vector2 } from 'three';
 import {
   AdditiveBlending,
@@ -51,6 +51,7 @@ import {
   newGaitState,
   poseBody,
   SEAT_DROP,
+  type ActOptions,
   type GaitInput,
   type GaitState,
   type RigMotion,
@@ -61,6 +62,7 @@ import { kitUniforms } from '../material';
 import { SIGHT_HEIGHT, StrollScene, type Stroller } from '../strollScene';
 import { groundY } from '../surface';
 import { dressFor, FIGURE_SCALE, Pool, type WalkersOut } from './agents';
+import type { DogCompany } from './pets';
 import type { LayerContext, RenderLayer } from './types';
 
 /** A lantern's pool of light: warm, and wide enough for two people to walk in. */
@@ -70,7 +72,7 @@ const LIGHT_STEP = 0.02;
 /** How bright it is in the hand by day and by night. */
 const DAY_SHARE = 0.25;
 
-export interface StrollersLayer extends RenderLayer, WalkersOut {
+export interface StrollersLayer extends RenderLayer, WalkersOut, DogCompany {
   readonly walk: StrollScene;
   /** The seat whose eyes these are, or null while nobody on this screen is out: its own figure is always drawn. */
   setOwn(seat: SeatId | null): void;
@@ -80,12 +82,31 @@ export interface StrollersLayer extends RenderLayer, WalkersOut {
 
 interface Body {
   key: string;
+  /** Known by: a resident's id, or a number of their own for the two of you. */
+  id: number;
+  stage: LifeStage;
   look: FigureLook;
   g: GaitState;
   seen: number;
-  own: boolean;
+  /** Holds a lantern, and one whose light lies on the street. */
+  lit: boolean;
+  bright: boolean;
   /** Where the lantern hangs, this frame. */
   lamp: Vector3;
+}
+
+/** Where a figure is this frame and what it is about. */
+interface Standing {
+  x: number;
+  z: number;
+  heading: number;
+  walking: boolean;
+  sit: number;
+  seatY: number;
+  shown: number;
+  running?: boolean;
+  /** 0 to 1 through a wave, or -1. */
+  wave?: number;
 }
 
 function glowTexture(): CanvasTexture {
@@ -186,8 +207,15 @@ function tagGeometry(
   return s.build();
 }
 
-const MOST = 4;
+/** Figures at once: the two of you, two children, and a street that has come to its doors. */
+const MOST = 20;
+/** Lanterns with a glow of their own, and those of a street whose light lies on the ground. */
+const GLOWS = 14;
+const DOOR_LIGHTS = 8;
+const DOOR_RADIUS = 1.7;
 const GLINTS = 5;
+/** Somebody with nothing in their hands, who may wave. */
+const HANDS_FREE: ActOptions = { hands: true, hat: false, fidget: 1, dull: false };
 /** Hearts from which somebody raises a hand to you in the street, and how near you have to come (tiles). */
 const GREET_HEARTS = 1;
 const GREET_REACH = 1.9;
@@ -249,6 +277,17 @@ export function strollersLayer(): StrollersLayer {
   const p = new Vector3();
   const s = new Vector3();
   const discs: LightDisc[] = [];
+  const at: Standing = {
+    x: 0,
+    z: 0,
+    heading: 0,
+    walking: false,
+    sit: 0,
+    seatY: 0,
+    shown: 1,
+    running: false,
+    wave: -1,
+  };
   const room: { x: number; z: number; heading: number }[] = [];
   /** Who has said good evening on this walk already. */
   const greeted = new Set<number>();
@@ -263,14 +302,14 @@ export function strollersLayer(): StrollersLayer {
     return pl;
   }
 
-  /** Whoever came along, as they look about town, with a lantern in the hand. */
-  function residentFigure(id: number, winter: boolean, raining: boolean): FigureLook | null {
+  /** Somebody of the town, as they look about it, with a lantern in the hand or without. */
+  function residentFigure(id: number, winter: boolean, raining: boolean, lit: boolean): FigureLook | null {
     const r = ctx!.mirror.residents.get(id);
     if (!r) return null;
     const look = residentLook(lookInput(ctx!.mirror, r));
     dressFor(look, id, 0, winter, raining);
     look.extras = look.extras.filter((x) => x.kind !== 'lantern' && x.kind !== 'staff');
-    look.extras.push({ kind: 'lantern', color: 0x3b3229 });
+    if (lit) look.extras.push({ kind: 'lantern', color: 0x3b3229 });
     const [beard, mustache, crown] = headSwitches(look.beard, look.bald);
     return {
       cloth: new Color(look.cloth),
@@ -290,51 +329,68 @@ export function strollersLayer(): StrollersLayer {
     };
   }
 
-  function bodyOf(f: Stroller): Body | null {
-    const mirror = ctx!.mirror;
-    const winter = (ctx!.env?.snow.value ?? 0) > 0.4;
-    const today = mirror.weather.value?.today;
-    const raining = today === 'rain' || today === 'storm';
-    let key: string;
-    let make: () => FigureLook | null;
-    if ('seat' in f.who) {
-      const seat = f.who.seat;
-      const row = mirror.seats.value.find((x) => x.seat === seat);
-      const name = row?.name ?? '';
-      const color = row?.color ?? 0xd9822b;
-      key = `seat:${seat}:${name}:${color}:${winter}:${raining}`;
-      make = () => founderLook(seat, name, color, winter, raining);
-    } else {
-      const id = f.who.resident;
-      key = `resident:${id}:${winter}:${raining}`;
-      make = () => residentFigure(id, winter, raining);
-    }
-    let b = bodies.get(key);
-    if (!b) {
-      const look = make();
-      if (!look) return null;
-      b = {
-        key,
-        look,
-        g: newGaitState(f.x, f.z, f.heading),
-        seen: -9,
-        own: false,
-        lamp: new Vector3(),
-      };
-      bodies.set(key, b);
-    }
-    b.own = own !== null && 'seat' in f.who && f.who.seat === own;
+  /** The body kept for somebody, made as they come on. */
+  function bodyFor(
+    key: string,
+    id: number,
+    stage: Body['stage'],
+    f: Standing,
+    make: () => FigureLook | null,
+  ): Body | null {
+    const known = bodies.get(key);
+    if (known) return known;
+    const look = make();
+    if (!look) return null;
+    const b: Body = {
+      key,
+      id,
+      stage,
+      look,
+      g: newGaitState(f.x, f.z, f.heading),
+      seen: -9,
+      lit: look.extras.some((x) => x.kind === 'lantern'),
+      bright: true,
+      lamp: new Vector3(),
+    };
+    bodies.set(key, b);
     return b;
   }
 
-  function drawFigure(f: Stroller, b: Body, dt: number, i: number): void {
+  function weatherNow(): { winter: boolean; raining: boolean } {
+    const today = ctx!.mirror.weather.value?.today;
+    return {
+      winter: (ctx!.env?.snow.value ?? 0) > 0.4,
+      raining: today === 'rain' || today === 'storm',
+    };
+  }
+
+  function bodyOf(f: Stroller): Body | null {
+    const { winter, raining } = weatherNow();
+    if ('resident' in f.who) return residentBody(f.who.resident, f, true);
+    const seat = f.who.seat;
+    const row = ctx!.mirror.seats.value.find((x) => x.seat === seat);
+    const name = row?.name ?? '';
+    const color = row?.color ?? 0xd9822b;
+    return bodyFor(`seat:${seat}:${name}:${color}:${winter}:${raining}`, 900_001 + seat, 'adult', f, () =>
+      founderLook(seat, name, color, winter, raining),
+    );
+  }
+
+  function residentBody(id: number, f: Standing, lit: boolean): Body | null {
+    const { winter, raining } = weatherNow();
+    const stage = ctx!.mirror.residents.get(id)?.stage ?? 'adult';
+    return bodyFor(`resident:${id}:${winter}:${raining}:${lit}`, id, stage, f, () =>
+      residentFigure(id, winter, raining, lit),
+    );
+  }
+
+  function drawFigure(f: Standing, b: Body, dt: number, i: number): void {
     const { look } = b;
     const k = FIGURE_SCALE * (0.6 + 0.4 * f.shown);
     const kx = look.scale[0] * k;
     const ky = look.scale[1] * k;
     const kz = look.scale[2] * k;
-    const id = 'seat' in f.who ? 900_001 + f.who.seat : f.who.resident;
-    gin.id = id;
+    gin.id = b.id;
     gin.x = f.x;
     gin.z = f.z;
     gin.fresh = b.seen < serial - 1;
@@ -344,7 +400,10 @@ export function strollersLayer(): StrollersLayer {
     gin.lookHeading = f.heading;
     gin.scaleY = ky;
     gin.scaleZ = kz;
-    gin.traits = traitsOf(id);
+    gin.traits = traitsOf(b.id, b.stage);
+    gin.running = f.running === true;
+    gin.waveU = f.wave ?? -1;
+    gin.act = f.wave === undefined ? null : HANDS_FREE;
     gin.clock = clock;
     gaitStep(b.g, gin, dt, gf);
     b.seen = serial;
@@ -354,7 +413,7 @@ export function strollersLayer(): StrollersLayer {
     let kind: number;
     let gait: Readonly<Gait> = gf.gait;
     if (gin.free) {
-      gaitMotion(gf, false, false, false, WALK_HELD.right, rig);
+      gaitMotion(gf, false, false, false, b.lit ? WALK_HELD.right : 0, rig);
       motion = rig.motion;
       phase = rig.phase;
       kind = rig.kind;
@@ -423,9 +482,9 @@ export function strollersLayer(): StrollersLayer {
   }
 
   const traits = new Map<number, GaitInput['traits']>();
-  function traitsOf(id: number): GaitInput['traits'] {
+  function traitsOf(id: number, stage: Body['stage']): GaitInput['traits'] {
     let t = traits.get(id);
-    if (!t) traits.set(id, (t = gaitTraits(id, 'adult')));
+    if (!t) traits.set(id, (t = gaitTraits(id, stage)));
     return t;
   }
 
@@ -437,32 +496,36 @@ export function strollersLayer(): StrollersLayer {
   function lampLight(night: number): void {
     const k = Math.round((DAY_SHARE + (1 - DAY_SHARE) * night) * 24) / 24;
     let i = 0;
+    let g = 0;
+    let doors = 0;
     for (const b of bodies.values()) {
-      if (b.seen !== serial) continue;
-      const was = discs[i];
-      if (
-        !was ||
-        Math.hypot(was.x - b.lamp.x, was.z - b.lamp.z) > LIGHT_STEP ||
-        was.intensity !== LIGHT.intensity * k
-      )
-        discs[i] = {
-          x: b.lamp.x,
-          z: b.lamp.z,
-          radius: LIGHT.radius,
-          color: LIGHT.color,
-          intensity: LIGHT.intensity * k,
-        };
-      const g = glow[i++];
-      if (!g) continue;
+      if (b.seen !== serial || !b.lit) continue;
+      // A street at its doors: the nearest of them light the ground they stand on, all of them glow.
+      if (b.bright || doors++ < DOOR_LIGHTS) {
+        const was = discs[i];
+        const radius = b.bright ? LIGHT.radius : DOOR_RADIUS;
+        const intensity = LIGHT.intensity * k * (b.bright ? 1 : 0.7);
+        if (
+          !was ||
+          Math.hypot(was.x - b.lamp.x, was.z - b.lamp.z) > LIGHT_STEP ||
+          was.intensity !== intensity ||
+          was.radius !== radius
+        )
+          discs[i] = { x: b.lamp.x, z: b.lamp.z, radius, color: LIGHT.color, intensity };
+        i++;
+      }
+      const halo = glow[g];
+      if (!halo) continue;
+      g++;
       const flicker =
         1 + Math.sin(clock * 7.3 + b.look.seed) * 0.03 + Math.sin(clock * 12.7 + b.look.seed * 3) * 0.025;
-      g.visible = true;
-      g.position.copy(b.lamp);
-      g.quaternion.copy((ctx!.camera as PerspectiveCamera).quaternion);
-      g.scale.setScalar((0.34 + 0.3 * night) * flicker);
+      halo.visible = true;
+      halo.position.copy(b.lamp);
+      halo.quaternion.copy((ctx!.camera as PerspectiveCamera).quaternion);
+      halo.scale.setScalar((0.34 + 0.3 * night) * flicker);
     }
     discs.length = i;
-    for (; i < glow.length; i++) glow[i]!.visible = false;
+    for (; g < glow.length; g++) glow[g]!.visible = false;
     if (glowMaterial) glowMaterial.opacity = 0.35 + 0.5 * night;
     ctx!.env?.lightWriter.set('strollers', discs);
   }
@@ -548,6 +611,7 @@ export function strollersLayer(): StrollersLayer {
       return room;
     },
     kept: () => scene?.kept ?? [],
+    dogWith: (household) => scene?.dogWith(household) ?? null,
     greeting(id, x, z) {
       const folk = scene?.folk;
       if (!folk?.length || greeted.has(id)) return null;
@@ -631,7 +695,7 @@ export function strollersLayer(): StrollersLayer {
         c.scene.add(g);
         return g;
       });
-      glow = Array.from({ length: MOST }, () => {
+      glow = Array.from({ length: GLOWS }, () => {
         const g = new Mesh(quad, glowMaterial!);
         g.visible = false;
         g.frustumCulled = false;
@@ -668,6 +732,20 @@ export function strollersLayer(): StrollersLayer {
       for (const f of folk) {
         const b = bodyOf(f);
         if (b) drawFigure(f, b, dt, i++);
+      }
+      for (const c of scene.company) {
+        if (i >= MOST) break;
+        at.x = c.x;
+        at.z = c.z;
+        at.heading = c.heading;
+        at.walking = c.walking;
+        at.running = c.running;
+        at.wave = c.wave;
+        at.shown = c.shown;
+        const b = residentBody(c.id, at, c.lit);
+        if (!b) continue;
+        b.bright = false;
+        drawFigure(at, b, dt, i++);
       }
       for (const pl of pools.values()) pl.finish();
       if (shadows) {

@@ -1,7 +1,9 @@
 // The evening walk as it is drawn (docs/spec/23-two-at-the-table.md, 3): who is out, where each of them is
 // this frame and how they stand there, from the Mirror's walk and the tick alone. The layer that draws the
 // figures and the camera behind them both ask here, so they never disagree.
+import { WALK } from '@qoti/content';
 import {
+  AGENT_STRIDE,
   DECOR_ROTATIONS,
   MAP_SIZE,
   TILE_FP,
@@ -14,6 +16,17 @@ import {
 } from '@qoti/sim';
 import type { Tall } from '../input/stroll';
 import type { Mirror } from '../state/mirror';
+import { hourOfTick } from './doingPoses';
+import {
+  dogWith,
+  NOBODY,
+  outOfDoors,
+  placeCompany,
+  planCompany,
+  without,
+  type Company,
+  type CompanyPlan,
+} from './strollCompany';
 import { sideOf, StrollPath, type OnPath } from './strollPath';
 import { standsBy } from './strollGround';
 import { groundY } from './surface';
@@ -112,6 +125,11 @@ export class StrollScene {
   /** What stands by the way as tall as an eye (posts, trees), for the camera to look past. */
   talls: readonly Tall[] = [];
   readonly folk: Stroller[] = [];
+  /** Who else is about: children who have fallen in, and a street that has come out for you. */
+  readonly company: Company[] = [];
+  private plan: CompanyPlan = NOBODY;
+  private planOf = '';
+  private looked = -1;
   private readonly spot: OnPath = { x: 0, z: 0, heading: 0 };
 
   constructor(private readonly mirror: Mirror) {}
@@ -142,10 +160,12 @@ export class StrollScene {
     if (w && this.pin !== null)
       this.tick = w.since + (this.pin * (walkArrives(w) - w.since)) / Math.max(1, w.way.length - 1);
     this.folk.length = 0;
+    this.company.length = 0;
     if (!w) {
       this.path = null;
       this.pathOf = null;
-      this.wayKey = '';
+      this.wayKey = this.planOf = '';
+      this.plan = NOBODY;
       return;
     }
     if (w.way !== this.pathOf || m.decorRevision !== this.decorAt || m.layerRevision !== this.layersAt) {
@@ -161,6 +181,34 @@ export class StrollScene {
       }
     }
     this.place(w);
+    this.withYou(w);
+  }
+
+  /** The children and the open doors: planned once a way, less whoever the sim has sent out of doors since. */
+  private withYou(w: Walk): void {
+    const m = this.mirror;
+    const path = this.path!;
+    const key = `${this.wayKey}|${w.since}|${w.lap ?? ''}`;
+    if (key !== this.planOf) {
+      this.planOf = key;
+      this.looked = m.agents.t;
+      const out = outOfDoors(m.agents.latest, AGENT_STRIDE);
+      if (w.companion !== undefined) out.add(w.companion);
+      this.plan = planCompany(m, w, path, out, (step) => hourOfTick(w.since + step * WALK.pace));
+    } else if (m.agents.t - this.looked >= 10) {
+      this.looked = m.agents.t;
+      this.plan = without(this.plan, outOfDoors(m.agents.latest, AGENT_STRIDE));
+    }
+    const step = walkStep(w, this.tick);
+    placeCompany(this.plan, path, step, this.tick >= w.since && step < path.end, this.company);
+  }
+
+  /** Where a household's dog is to keep while it goes along with you, or null while it is about its own day. */
+  dogWith(household: number): (OnPath & { walking: boolean }) | null {
+    const w = this.walk;
+    if (!w || !this.path || !this.plan.dog) return null;
+    const at = dogWith(this.plan, this.path, this.step, household);
+    return at && { ...at, walking: this.tick >= w.since && this.step < this.path.end };
   }
 
   private place(w: Walk): void {

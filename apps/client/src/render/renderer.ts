@@ -455,6 +455,7 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setWalkers(this.layer<StrollersLayer>('strollers'));
     // Dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
+    this.layer<PetsLayer>('pets').setWalkers(this.layer<StrollersLayer>('strollers'));
     // The camera keeps clear of roofs as drawn (the ground and trees it reads itself).
     const buildings = this.layer<BuildingsLayer>('buildings');
     if (buildings?.topOf)

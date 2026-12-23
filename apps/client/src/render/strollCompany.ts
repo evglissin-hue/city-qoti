@@ -1,0 +1,270 @@
+// Who else is about on an evening walk (docs/spec/23-two-at-the-table.md, 3): children who come out as you
+// pass their gate and run along for a while, a dog that does the same, and on a lap of honor a whole street
+// at its doors with a light. For the eye alone: they are real people of the town, but only ones the sim has
+// indoors just then, and it never hears of it. Where they are comes of the way, the day and the step the
+// walk is at, so both screens see the same children.
+import type { Walk } from '@qoti/sim';
+import type { Mirror } from '../state/mirror';
+import { hash2 } from './coords';
+import { homeDoors, standable, type HomeDoor } from './doingPoses';
+import { dogOf } from './layers/pets';
+import { BABY_DAYS } from './moments';
+import type { OnPath, StrollPath } from './strollPath';
+
+/** Somebody to be drawn this frame. */
+export interface Company {
+  /** A resident. */
+  id: number;
+  x: number;
+  z: number;
+  heading: number;
+  walking: boolean;
+  running: boolean;
+  /** 0 to 1 through a wave, or -1. */
+  wave: number;
+  /** How much of them is there. */
+  shown: number;
+  /** Holding a light. */
+  lit: boolean;
+}
+
+interface Child {
+  id: number;
+  door: { x: number; z: number };
+  from: number;
+  to: number;
+  /** Where they keep to: off the middle of the way and ahead of the two of you (tiles). */
+  side: number;
+  lead: number;
+}
+
+export interface CompanyPlan {
+  children: Child[];
+  dog: { household: number; from: number; to: number; side: number } | null;
+  /** On a lap of honor: who stands at which door, and the step that is nearest to it. */
+  doors: { id: number; at: number; x: number; z: number; heading: number }[];
+}
+
+export const NOBODY: CompanyPlan = { children: [], dog: null, doors: [] };
+
+/** How near the way a door is for its children to hear you, and for its people to come out to you (tiles). */
+const GATE = 4.5;
+const DOORWAY = 5.5;
+/** Steps that children run along for, and a dog. */
+const ALONG = 15;
+const TROT = 24;
+/** Nobody joins you in the first steps, nor near the end: that is for the two of you. */
+const FIRST = 5;
+const LAST = 6;
+/** Children are called in at this hour. */
+const BEDTIME = 20;
+/** Steps it takes them to catch you up from the gate. */
+const CATCH_UP = 3;
+/** People in a street at the most. */
+const DOORS = 40;
+
+const spot: OnPath = { x: 0, z: 0, heading: 0 };
+
+/** The step of a way that is nearest to a door, and how far off it is. */
+function nearest(path: StrollPath, x: number, z: number): { at: number; off: number } {
+  let at = 0;
+  let off = Infinity;
+  for (let i = 0; i <= path.end; i++) {
+    const p = path.at(i, spot);
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d < off) {
+      off = d;
+      at = i;
+    }
+  }
+  return { at, off };
+}
+
+/** Whether somebody could go along `side` tiles off the middle for a stretch without walking through a wall. */
+function clear(m: Mirror, path: StrollPath, from: number, to: number, side: number): boolean {
+  for (let s = from; s <= to; s += 0.5) {
+    const p = path.beside(s, side, spot);
+    if (!standable(m, p.x, p.z)) return false;
+  }
+  return true;
+}
+
+/**
+ * Who will be about on a walk. `outdoors` are the residents the sim has out of doors; `hourAt` gives the hour
+ * the walk is at a step.
+ */
+export function planCompany(
+  m: Mirror,
+  w: Pick<Walk, 'day' | 'lap'>,
+  path: StrollPath,
+  outdoors: ReadonlySet<number>,
+  hourAt: (step: number) => number,
+): CompanyPlan {
+  const plan: CompanyPlan = { children: [], dog: null, doors: [] };
+  const homes = homeDoors(m)
+    .map((h) => ({ h, ...nearest(path, h.x, h.z) }))
+    .filter((h) => h.off <= DOORWAY);
+  const wet = m.weather.value?.today === 'rain' || m.weather.value?.today === 'storm';
+  const members = (h: HomeDoor) =>
+    [...(m.households.get(h.household)?.members ?? [])]
+      .sort((a, b) => a - b)
+      .flatMap((id) => m.residents.get(id) ?? [])
+      .filter((r) => !outdoors.has(r.id));
+
+  // One lot of children, from one door: the first in the evening's own order that has any.
+  const gates = homes
+    .filter(
+      (h) => h.off <= GATE && h.at >= FIRST && h.at + ALONG <= path.end - LAST && hourAt(h.at) < BEDTIME,
+    )
+    .sort((a, b) => hash2(a.h.household, w.day, 91) - hash2(b.h.household, w.day, 91));
+  for (const g of gates) {
+    const kids = members(g.h).filter(
+      (r) => r.stage === 'child' && (r.bornDay === undefined || w.day - r.bornDay >= BABY_DAYS),
+    );
+    if (kids.length === 0) continue;
+    const from = Math.max(0, g.at - 2);
+    const to = from + ALONG;
+    const own = hash2(g.h.household, w.day, 17) < 0.5 ? -1 : 1;
+    const side = [own * 0.58, own * -0.58, own * 0.3].find((s) => clear(m, path, from + CATCH_UP, to + 2, s));
+    if (side === undefined) continue;
+    const door = { x: g.h.x + g.h.fx * 0.35, z: g.h.z + g.h.fz * 0.35 };
+    for (const [i, r] of kids.slice(0, 2).entries())
+      plan.children.push({
+        id: r.id,
+        door,
+        from: from + i * 0.5,
+        to: to + i * 0.4,
+        side: i === 0 ? side : side * 0.42,
+        lead: i === 0 ? 0.7 : 1.3,
+      });
+    break;
+  }
+
+  // A dog, which does not care for the rain.
+  if (!wet) {
+    const kept = homes
+      .filter(
+        (h) => h.off <= GATE && h.at >= FIRST - 2 && h.at + 8 <= path.end && dogOf(h.h.household) !== null,
+      )
+      .sort((a, b) => hash2(a.h.household, w.day, 37) - hash2(b.h.household, w.day, 37))[0];
+    if (kept) {
+      const from = Math.max(0, kept.at - 1.5);
+      plan.dog = {
+        household: kept.h.household,
+        from,
+        to: Math.min(path.end - 2, from + TROT),
+        side: hash2(kept.h.household, w.day, 5) < 0.5 ? -1 : 1,
+      };
+    }
+  }
+
+  if (w.lap)
+    for (const h of homes.slice(0, DOORS)) {
+      const who = members(h.h).find((r) => r.stage !== 'child');
+      if (!who) continue;
+      // A step out from the door, towards where you will pass.
+      const x = h.h.x + h.h.fx * 0.42 + h.h.fz * 0.16;
+      const z = h.h.z + h.h.fz * 0.42 - h.h.fx * 0.16;
+      if (!standable(m, x, z)) continue;
+      const p = path.at(h.at, spot);
+      plan.doors.push({ id: who.id, at: h.at, x, z, heading: Math.atan2(p.x - x, p.z - z) });
+    }
+  return plan;
+}
+
+const ease = (u: number): number => {
+  const k = Math.min(1, Math.max(0, u));
+  return k * k * (3 - 2 * k);
+};
+
+/** Steps ahead at which people on their doorsteps can be seen, and after which nobody looks back. */
+const SEEN = 15;
+const GONE = 5;
+/** Steps a wave takes. */
+const WAVE = 1.7;
+
+/** Everybody of a plan, where they are at a step of the walk. `going` is false while it stands still. */
+export function placeCompany(
+  plan: CompanyPlan,
+  path: StrollPath,
+  step: number,
+  going: boolean,
+  out: Company[] = [],
+): Company[] {
+  out.length = 0;
+  for (const c of plan.children) {
+    if (step < c.from || step > c.to + GONE) continue;
+    const at = (s: number): OnPath =>
+      path.beside(
+        s + c.lead + 0.2 * Math.sin(s * 0.8 + c.id),
+        c.side + 0.06 * Math.sin(s * 1.25 + c.id * 2),
+        { x: 0, z: 0, heading: 0 },
+      );
+    const near = at(Math.min(step, c.to));
+    const u = (step - c.from) / CATCH_UP;
+    const k = ease(u);
+    const x = c.door.x + (near.x - c.door.x) * k;
+    const z = c.door.z + (near.z - c.door.z) * k;
+    const over = step - c.to;
+    let heading = near.heading;
+    if (u < 1 && going) heading = Math.atan2(near.x - c.door.x, near.z - c.door.z);
+    else if (over > 0) {
+      // They have come as far as they are let: they turn round and see you off.
+      const you = path.at(step, spot);
+      heading = Math.atan2(you.x - x, you.z - z);
+    }
+    out.push({
+      id: c.id,
+      x,
+      z,
+      heading,
+      walking: going && over <= 0,
+      running: u < 1.2,
+      wave: over > 0.2 && over < 0.2 + WAVE ? (over - 0.2) / WAVE : -1,
+      shown: Math.min(1, (step - c.from) * 3 + 0.2, (c.to + GONE - step) * 2),
+      lit: false,
+    });
+  }
+  for (const d of plan.doors) {
+    const off = d.at - step;
+    if (off > SEEN || off < -GONE) continue;
+    // A wave as you come up and another as you go by, each house in its own time.
+    const t = step - d.at + 3.4 + hash2(d.id, 3, 7) * 1.2;
+    const again = t - WAVE - 1.1;
+    out.push({
+      id: d.id,
+      x: d.x,
+      z: d.z,
+      heading: d.heading,
+      walking: false,
+      running: false,
+      wave: t > 0 && t < WAVE ? t / WAVE : again > 0 && again < WAVE ? again / WAVE : -1,
+      shown: Math.min(1, (SEEN - off) * 1.5, (GONE + off) * 1.5),
+      lit: true,
+    });
+  }
+  return out;
+}
+
+/** Where a dog that has fallen in is to keep: by your knee and a little ahead, or null when it is at home. */
+export function dogWith(plan: CompanyPlan, path: StrollPath, step: number, household: number): OnPath | null {
+  const d = plan.dog;
+  if (!d || d.household !== household || step < d.from || step > d.to) return null;
+  return path.beside(step + 0.95, d.side * 0.5, { x: 0, z: 0, heading: 0 });
+}
+
+/** The residents out of doors in a frame of the sim's (`AGENT_STRIDE` numbers a row, the id first). */
+export function outOfDoors(rows: Float32Array, stride: number): Set<number> {
+  const out = new Set<number>();
+  for (let o = 0; o + stride <= rows.length; o += stride) out.add(rows[o]!);
+  return out;
+}
+
+/** A plan without somebody who has gone out by themselves since. */
+export function without(plan: CompanyPlan, outdoors: ReadonlySet<number>): CompanyPlan {
+  const children = plan.children.filter((c) => !outdoors.has(c.id));
+  const doors = plan.doors.filter((d) => !outdoors.has(d.id));
+  return children.length === plan.children.length && doors.length === plan.doors.length
+    ? plan
+    : { ...plan, children, doors };
+}
