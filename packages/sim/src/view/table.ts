@@ -4,7 +4,6 @@
 import type {
   DuetsView,
   HandView,
-  MeetingView,
   RiddleView,
   TableView,
   WalkView,
@@ -42,10 +41,6 @@ export function walkView(state: WorldState): WalkView {
 
 export function riddleView(state: WorldState): RiddleView {
   return { now: copy(state.riddle.now), past: copy(state.riddle.past) };
-}
-
-export function meetingView(state: WorldState): MeetingView {
-  return { now: copy(state.meeting.now), settled: copy(state.meeting.settled), open: false };
 }
 
 export function handView(state: WorldState): HandView {
