@@ -7,12 +7,13 @@ import {
   InterleavedBufferAttribute,
   NoColorSpace,
   PerspectiveCamera,
-  type MeshStandardMaterial,
+  type MeshLambertMaterial,
 } from 'three';
 import { ChunkedMeshes } from '../chunks';
 import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
 import { BankDecor } from '../bankDecor';
+import { yearDay } from '../flora';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
@@ -511,7 +512,7 @@ export function terrainLayer(): TerrainLayer {
   let chunks: ChunkedMeshes | null = null;
   let ground: GroundTextures | null = null;
   let ao: GroundAo | null = null;
-  let material: MeshStandardMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let tiles: SurfaceTiles | null = null;
   let banks: BankDecor | null = null;
   let env: WorldEnv | undefined;
@@ -595,7 +596,8 @@ export function terrainLayer(): TerrainLayer {
       const aoChanged = ao ? ao.update() : false;
       // A backlog (a fresh valley streaming in) gets bigger batches, about 7 ms a frame.
       const rebuilt = chunks ? chunks.rebuild(chunks.pending > 12 ? 6 : 3, nearOf(env, start)) : false;
-      return rebuilt || aoChanged;
+      const bloomed = ground && env ? ground.bloom(yearDay(env.shown)) : false;
+      return rebuilt || aoChanged || bloomed;
     },
     dispose() {
       chunks?.dispose();

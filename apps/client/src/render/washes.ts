@@ -1,66 +1,69 @@
-// How the meadow is painted (docs/spec/17-presentation.md, Poster paint: the ground). The grass is laid
-// in washes, as poster paint is: broad overlapping lays of a sunny primrose green and a cool blue green
-// over the ground's own, each with the thin darker rim a wet brush leaves where it stops, then short
-// strokes that follow the lie of the land. Wildflowers come up in drifts of one color with a few
-// strangers among them, never as an even scatter of every color (which from any distance is noise).
+// How the meadow is painted (docs/spec/17-presentation.md, Poster paint: the ground; Leaf and water: the
+// meadow). The grass is laid in washes, as poster paint is: broad overlapping lays of a sunny primrose
+// green and a cool blue green over the ground's own, then dabs of a flat brush along the lie of the grass,
+// broad ones that hold from across the valley and fine ones that melt into them with distance.
 //
-// The painted ground (ground.ts) and the blades that stand on it (layers/meadow.ts) both read these, at
-// the same world point, so a blade is always the color of the wash it grows out of. Needs NOISE_GLSL.
+// The painted ground (ground.ts), the blades that stand on it (layers/meadow.ts), the bank's turf
+// (watersideMaterial.ts) and the country beyond (layers/horizon.ts) all read these at the same world point,
+// so a blade is always the color of the wash it grows out of. The blots and the dabs are two small sheets
+// (meadowPaint.ts): bind `meadowPaint()` in every material that takes this in.
+import { STROKE_SPAN, STROKE_SPAN_BROAD, WASH_SPAN, WASH_SPAN_BROAD } from './meadowPaint';
 
-/** How far a wash moves the grass's color, sunny and cool. *(tune)* */
-export const WASH = { sunny: 0.8, cool: 0.62, rim: 0.055, stroke: 0.17 } as const;
+const f = (v: number): string => v.toFixed(5);
+
+/**
+ * The two ways the grass lies, as unit vectors along it (x and z). Each stretch of country takes one or the
+ * other: strokes that turned slowly from place to place would wind into rings.
+ */
+export const LIES = [
+  [0.92, 0.39],
+  [0.89, -0.456],
+] as const;
+
+const turn = ([c, s]: readonly [number, number]): string => `mat2(${f(c)}, ${f(-s)}, ${f(s)}, ${f(c)})`;
 
 export const WASH_GLSL = /* glsl */ `
-vec3 qGrassWash(vec2 wp, vec3 c, float calm) {
-  float a = qNoise(wp * 0.083 + 2.7) * 0.68 + qNoise(wp * 0.24 + 11.9) * 0.32;
-  float b = qNoise(wp * 0.125 + 31.3) * 0.66 + qNoise(wp * 0.37 + 5.3) * 0.34;
-  float sunny = smoothstep(0.505, 0.575, a);
-  float cool = smoothstep(0.545, 0.62, b);
+uniform sampler2D uWashes;
+uniform sampler2D uStrokes;
+// Everything the brushes say of a place. blot and broad: the washes near and at a town's scale (R and G two
+// lays, B clumps, A grain, each even over 0 to 1). fine and laid: the dabs of a small brush and of a broad
+// one (R tone, G ridge, B long grass, A short turf, each about 0.5).
+struct QTurf { vec4 blot; vec4 broad; vec4 fine; vec4 laid; };
+vec4 qBlots(vec2 wp, vec2 dx, vec2 dy) {
+  return textureGrad(uWashes, wp * ${f(1 / WASH_SPAN)}, dx * ${f(1 / WASH_SPAN)}, dy * ${f(1 / WASH_SPAN)});
+}
+vec4 qBlotsBroad(vec2 wp, vec2 dx, vec2 dy) {
+  const mat2 T = mat2(${f(0.8 / WASH_SPAN_BROAD)}, ${f(-0.6 / WASH_SPAN_BROAD)}, ${f(0.6 / WASH_SPAN_BROAD)}, ${f(0.8 / WASH_SPAN_BROAD)});
+  return textureGrad(uWashes, T * wp + 0.37, T * dx, T * dy);
+}
+// Which way the grass lies here (0 or 1, LIES), its edge ragged.
+float qLieOf(vec4 blot, vec4 broad) { return step(0.5, broad.b + (blot.a - 0.5) * 0.24); }
+QTurf qReadTurf(vec2 wp, vec2 dx, vec2 dy) {
+  QTurf t;
+  t.blot = qBlots(wp, dx, dy);
+  t.broad = qBlotsBroad(wp, dx, dy);
+  mat2 lie = qLieOf(t.blot, t.broad) < 0.5 ? ${turn(LIES[0])} : ${turn(LIES[1])};
+  vec2 q = lie * wp;
+  vec2 qx = lie * dx;
+  vec2 qy = lie * dy;
+  t.fine = textureGrad(uStrokes, q * ${f(1 / STROKE_SPAN)}, qx * ${f(1 / STROKE_SPAN)}, qy * ${f(1 / STROKE_SPAN)});
+  t.laid = textureGrad(uStrokes, q * ${f(1 / STROKE_SPAN_BROAD)} + 0.21, qx * ${f(1 / STROKE_SPAN_BROAD)}, qy * ${f(1 / STROKE_SPAN_BROAD)});
+  return t;
+}
+// The washes: a sunny lay and a cool one over the grass's own green. calm: a mown lawn's are quieter.
+vec3 qWashOf(vec4 blot, vec4 broad, vec3 c, float calm) {
   float k = 1.0 - 0.45 * calm;
-  c = mix(c, c * vec3(1.2, 1.075, 0.78), sunny * ${WASH.sunny.toFixed(2)} * k);
-  c = mix(c, c * vec3(0.76, 0.94, 1.06), cool * ${WASH.cool.toFixed(2)} * k);
-  float rim = max(sunny * (1.0 - sunny), cool * (1.0 - cool)) * 4.0;
-  return c * (1.0 - ${WASH.rim.toFixed(3)} * rim * k);
+  float sunny = smoothstep(0.5, 0.74, blot.r * 0.52 + broad.g * 0.48);
+  float cool = smoothstep(0.54, 0.78, blot.g * 0.5 + broad.r * 0.5);
+  c = mix(c, c * vec3(1.13, 1.06, 0.8), sunny * 0.66 * k);
+  return mix(c, c * vec3(0.7, 0.92, 0.98), cool * 0.7 * k);
 }
-// Short strokes along the lie of the grass; px is a pixel in tiles, and the
-// strokes melt into the wash once they are thinner than one.
-vec3 qGrassStroke(vec2 wp, vec3 c, float px) {
-  float fine = 1.0 - smoothstep(0.05, 0.22, px);
-  if (fine <= 0.0) return c;
-  // Along one lie of the land, bent this way and that by a slow warp (a turn by the place itself would
-  // wind the strokes into rings).
-  vec2 bend = (vec2(qNoise(wp * 0.13 + 71.0), qNoise(wp * 0.13 + 19.0)) - 0.5) * 7.0;
-  vec2 q = vec2(0.92 * wp.x + 0.39 * wp.y, 0.92 * wp.y - 0.39 * wp.x) + bend;
-  float s = qNoise(vec2(q.x * 1.7, q.y * 6.8)) * 0.6 + qNoise(vec2(q.x * 3.6 + 9.0, q.y * 15.0)) * 0.4;
-  float lit = smoothstep(0.52, 0.66, s);
-  float deep = 1.0 - smoothstep(0.34, 0.46, s);
-  c = mix(c, c * vec3(1.16, 1.1, 0.88), lit * ${(WASH.stroke * 3.2).toFixed(3)} * fine);
-  return mix(c, c * vec3(0.8, 0.92, 0.94), deep * ${(WASH.stroke * 3.0).toFixed(3)} * fine);
+// The dabs, a lit one warmer and a deep one cooler, each with the ridge a loaded brush leaves.
+vec3 qDabsOf(vec4 fine, vec4 laid, vec3 c, float amount) {
+  c *= 1.0 + ((laid.r - 0.5) * vec3(0.44, 0.33, 0.1) + (laid.g - 0.5) * 0.2) * amount;
+  return c * (1.0 + ((fine.r - 0.5) * vec3(0.36, 0.27, 0.09) + (fine.g - 0.5) * 0.26) * amount);
 }
-// The color of the flowers at a place: a drift is mostly one kind (buttercups, daisies, campion,
-// bluebells), and pick (0 to 1) lets a few of its neighbors' in.
-float qDriftKind(vec2 wp) {
-  return qNoise(wp * 0.11 + 57.0) * 0.75 + qNoise(wp * 0.29 + 13.0) * 0.25;
-}
-vec3 qDriftPick(float kind, float pick) {
-  float h = kind + (pick - 0.5) * 0.24;
-  return h < 0.41 ? qSrgb(vec3(0.99, 0.86, 0.32))
-    : h < 0.51 ? qSrgb(vec3(1.0, 0.98, 0.93))
-    : h < 0.61 ? qSrgb(vec3(0.95, 0.56, 0.66))
-    : qSrgb(vec3(0.58, 0.55, 0.91));
-}
-vec3 qDriftColor(vec2 wp, float pick) {
-  return qDriftPick(qDriftKind(wp), pick);
-}
-// The same drift from afar, a stain on the grass: each kind runs into the next, as the strangers among
-// them would mix (a line where one stopped and the next began cut the meadow into crescents).
-vec3 qDriftStain(float h) {
-  vec3 c = mix(qSrgb(vec3(0.99, 0.86, 0.32)), qSrgb(vec3(1.0, 0.98, 0.93)), smoothstep(0.35, 0.47, h));
-  c = mix(c, qSrgb(vec3(0.95, 0.56, 0.66)), smoothstep(0.46, 0.57, h));
-  return mix(c, qSrgb(vec3(0.58, 0.55, 0.91)), smoothstep(0.56, 0.67, h));
-}
-// Where flowers stand thick (0 to 1): the heart of a drift, with bare grass between drifts.
-float qDrift(vec2 wp) {
-  return smoothstep(0.46, 0.7, qNoise(wp * 0.34 + 11.0) * 0.7 + qNoise(wp * 1.05 + 3.0) * 0.3);
+vec3 qGrassWash(vec2 wp, vec3 c, float calm) {
+  return qWashOf(qBlots(wp, vec2(0.0), vec2(0.0)), qBlotsBroad(wp, vec2(0.0), vec2(0.0)), c, calm);
 }
 `;

@@ -16,6 +16,7 @@ import { endpaperLayer } from './endpaper';
 import { festivalLayer } from './festival';
 import { festivalFxLayer } from './festivalFx';
 import { fieldsLayer } from './fields';
+import { floraLayer } from './flora';
 import { floodLayer } from './flood';
 import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
@@ -69,6 +70,7 @@ export const layerFactories: readonly LayerFactory[] = [
   festivalLayer,
   festivalFxLayer,
   fieldsLayer,
+  floraLayer,
   floodLayer,
   gatheringsLayer,
   ghostsLayer,

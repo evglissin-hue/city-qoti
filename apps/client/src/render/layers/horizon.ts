@@ -12,6 +12,7 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
+import { meadowPaint } from '../meadowPaint';
 import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { WASH_GLSL } from '../washes';
 import type { LayerContext, RenderLayer } from './types';
@@ -426,8 +427,8 @@ vec3 qCrowns(vec2 wp, vec3 leaf, vec3 deep, float px) {
 }
 vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   // Grass in the valley's own washes; farther out the washes are all that is left of it.
-  vec3 grass = qGrassWash(wp, col, 0.0);
-  grass = qGrassStroke(wp, grass, px);
+  QTurf t = qReadTurf(wp, dFdx(wp), dFdy(wp));
+  vec3 grass = qDabsOf(t.fine, t.laid, qWashOf(t.blot, t.broad, col, 0.0), 1.0);
   // Fields on the gentle ground, in parcels of a few sizes, their hedges between them.
   vec2 fp = vec2(0.94 * wp.x + 0.34 * wp.y, 0.94 * wp.y - 0.34 * wp.x) + (vec2(qNoise(wp * 0.03), qNoise(wp * 0.03 + 9.0)) - 0.5) * 9.0;
   float rowF = floor(fp.y / 12.5);
@@ -469,6 +470,7 @@ function landMaterial(env: WorldEnv): MeshLambertMaterial {
   m.defines = { ...m.defines, Q_FAR_LAND: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
+      ...meadowPaint(),
       uSeasonTint: env.seasonTint,
       uHzSun: env.sunDir,
       uSnow: env.snow,

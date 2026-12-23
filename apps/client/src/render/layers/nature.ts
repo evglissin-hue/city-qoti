@@ -11,9 +11,9 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
-import { driftHue, flowerDrift } from '../drifts';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
-import { homeDistance, meadowAmount, mownAmount, MOWN, patch } from '../ground';
+import { homeDistance, mownAmount, MOWN, patch } from '../ground';
+import { swardOf } from '../sward';
 import {
   addInstance,
   createFoliageMaterial,
@@ -58,7 +58,6 @@ const PROPS: readonly PropSpec[] = [
   { kit: 'hedgerow', variants: 3, max: 200, lod: 60, shadows: true },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
   { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
-  { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
 ];
 
 /** How thick the noise must be for a thicket of flowering shrubs to stand in open country. */
@@ -137,9 +136,7 @@ export function propKinds(
       const cache = DECIDUOUS_PROPS.has(p.kit)
         ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
         : null;
-      // Each wildflower variant is one drift color (`driftHue`).
-      const own = p.kit === 'wildflowers' ? { ...cards, hue: v } : cards;
-      const high = cache ? cache.get(thin) : kit.build({ seed, params: own });
+      const high = cache ? cache.get(thin) : kit.build({ seed, params: cards });
       if (!cache) owned.push(high);
       const low = p.lod !== undefined ? kit.build({ seed, lod: 'low', params: cards }) : undefined;
       if (low) owned.push(low);
@@ -285,15 +282,14 @@ export function buildNatureChunk(
           break;
         }
         default: {
-          // Open grass and meadow: tufts clump with a soft noise, flowers bloom in patches.
-          const meadow = terrain === Terrain.meadow;
+          // Open grass and meadow: tufts clump with a soft noise (its flowers are layers/flora.ts).
           const clump = patch(x, z, 4, 120);
           // About 5 tufts on a meadow tile and 2 to 3 on plain grass, clumped by the noise; lawns
           // near homes a touch sparser and neat. Tall fluffy tufts stand where the ground paints
           // long grass (the same weight as the ground shader), a few among wild grass; short ones
           // elsewhere.
           const mown = mownAmount(homeDistance(L.occupant, x, z));
-          const long = meadowAmount(terrain, x, z, mown);
+          const long = swardOf(L).hay[i]! * (1 - mown);
           const tall = long + (1 - mown) * (1 - long) * 0.5;
           const want = (2.5 + long * 2.5) * (0.75 + clump * 0.5) * (1 - mown * 0.2) + (roadSide ? 0.6 : 0);
           for (let k = 0; k < (carpet > 0 ? 0 : TUFT_TRIES); k++) {
@@ -305,33 +301,6 @@ export function buildNatureChunk(
               place.put('meadow-tuft', px, pz, 204 + k * 6, 0.9 + h(205 + k * 6) * 0.6, 0, grassTint);
             else place.put('grass-tuft', px, pz, 204 + k * 6, 0.8 + h(205 + k * 6) * 0.6, 0, grassTint);
           }
-          const bloom = patch(x, z, 7, 9);
-          // Flowers grow in drifts (the ground's painted dots take the same mask), a drift all
-          // one color with the odd stray.
-          const flowers = (meadow ? 0.25 + bloom * 0.4 : Math.max(0, bloom - 0.6) * 0.8) * flowerDrift(x, z);
-          const bloomHue = (salt: number) => (h(salt) < 0.85 ? driftHue(x, z) : Math.floor(h(salt + 1) * 5));
-          if (h(131) < flowers)
-            place.put(
-              'wildflowers',
-              ...spot(132),
-              133,
-              0.9 + h(134) * 0.4,
-              0,
-              [1, 1, 1],
-              undefined,
-              bloomHue(147),
-            );
-          if (meadow && h(135) < flowers * 0.6)
-            place.put(
-              'wildflowers',
-              ...spot(136),
-              137,
-              0.8 + h(138) * 0.4,
-              0,
-              [1, 1, 1],
-              undefined,
-              bloomHue(149),
-            );
           if (h(139) < 0.015) greenBush(...spot(140), 141, 0.6 + h(142) * 0.4);
           if (h(143) < 0.01) place.put('rock', ...spot(144), 145, 0.5 + h(146) * 0.5, 0.25);
           // Out in the open, clear of the village: thickets of gorse, hawthorn or wild rose, each
