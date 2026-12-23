@@ -197,7 +197,8 @@ export function ringer(
         rung = 0;
         from = seen.count;
       }
-      if (now === BELL_NOW.peal) return seen.count % 3 === h ? 1 + (seen.count % 3) : null;
+      if (now === BELL_NOW.peal)
+        return seen.beat < seen.beats && seen.count % 3 === h ? 1 + ((seen.count >> 2) % 3) : null;
       if (seen.count < from + 4 + rung * 4) return null;
       const lead = data[BELLS_AT.lead] === h;
       const want = data[BELLS_AT.want]!;
