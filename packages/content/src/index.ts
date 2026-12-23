@@ -71,6 +71,7 @@ import * as Th from './threats';
 import * as Tr from './traits';
 import * as Td from './trades';
 import * as TD from './tradeDecor';
+import * as UC from './undertakingsChronicle';
 import * as VB from './villageBuildings';
 import * as VD from './villageDecor';
 import * as VP from './villagePatterns';
@@ -148,6 +149,21 @@ export { familyNames, valleyNamePrefixes, valleyNameSuffixes } from './names';
 export { villagePhrases } from './villageText';
 export { charterPosted } from './charters';
 export { raidTrial } from './seasonsChronicle';
+export {
+  HAND,
+  laws,
+  suitById,
+  suits,
+  undertakingById,
+  undertakings,
+  type Law,
+  type Leaving,
+  type SeasonTerm,
+  type Suit,
+  type SuitDef,
+  type UndertakingDef,
+} from './undertakings';
+export { handMemories, handWords } from './undertakingsChronicle';
 export * from './types';
 export * from './dressingRules';
 
@@ -550,6 +566,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   L.rankUp,
   FC.renownLevel,
   L.seaside,
+  UC.seasonNamed,
   C.seasonSummary,
   FC.shopOpened,
   Sh.showChronicle,
@@ -564,7 +581,9 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Td.tradeCalled,
   SC.trialFailed,
   SC.trialPassed,
+  UC.undertaking,
   L.wedding,
+  UC.writersChapter,
   C.wishesDigest,
   Th.wolves,
   Th.wolvesHowl,
