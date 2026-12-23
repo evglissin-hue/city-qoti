@@ -121,6 +121,7 @@ describe('streets', () => {
     expect(a.text).toMatch(/Mill Lane/);
     expect(a.text).toMatch(/fourteen/);
     expect(a.ref).toMatchObject({ kind: 'tile' });
+    expect(a.take).toEqual({ tool: 'decor', variant: 'lantern' });
     lie(w, a);
     // One away from the street is not of it.
     lay(w, 'lantern', 50, 58);
@@ -184,6 +185,7 @@ describe('a wish', () => {
     wish('market-nearer-home');
     const a = only(w, wishAsks);
     expect(a.closes).toMatch(/^A market stall within fourteen steps of/);
+    expect(a.take).toEqual({ tool: 'building', variant: 'market-stall' });
     // Every tile for a long way round built up: a wish nobody could grant today is not on the card.
     w.map.occupant.fill(1);
     expect(asked(w, wishAsks)).toEqual([]);

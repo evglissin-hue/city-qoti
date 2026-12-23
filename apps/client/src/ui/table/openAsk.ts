@@ -1,8 +1,9 @@
-// Where a line on the card leads: a click goes to the thing on the ground, or takes out the tool, or
-// opens the book on its page; the pointer resting on it lights what it is about. One case a kind of ref
-// (`AskRef`, packages/sim/src/contracts/table.ts), so a new source needs nothing here.
+// Where a line on the card leads: a click goes to the thing on the ground with the tool that would do it in
+// hand, or takes out the tool alone, or opens the book on its page; the pointer resting on it lights what it
+// is about, and so does having it in hand. One case a kind of ref (`AskRef`,
+// packages/sim/src/contracts/table.ts), so a new source needs nothing here.
 import { content, type GoodFamily } from '@qoti/content';
-import { footprintSize, GOOD_FAMILIES, MAP_SIZE, type Lens, type TableLine } from '@qoti/sim';
+import { footprintSize, GOOD_FAMILIES, MAP_SIZE, type AskTool, type Lens, type TableLine } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { lensOffering } from '../../input/catalog';
 import { setGroundLayer, tilePairs, type GroundArea } from '../groundHighlight';
@@ -79,8 +80,9 @@ export function askSpot(session: Session, line: TableLine): { x: number; z: numb
   return { x: best[0] + 0.5, z: best[1] + 0.5 };
 }
 
-/** The tool that puts a building down: the building tool, but for walls, which are drawn in a run. */
+/** The tool as the hand knows it: walls and hedges are a building and a piece to the sim, and drawn in a run. */
 function toolOf(tool: string, variant: string | undefined): string {
+  if (tool === 'decor' && variant && content.decorById.get(variant)?.linear) return 'fence';
   if (tool !== 'building' || !variant) return tool;
   const tags = content.buildingById.get(variant)?.tags ?? [];
   return tags.includes('wall') && !tags.includes('gate') ? 'wall' : tool;
@@ -109,16 +111,57 @@ function openBook(session: Session, id: string, page: string | undefined): void 
     }
   }
   if (id === 'patterns') ui.bookPage.value = page ?? null;
+  if (id === 'purse' && (page === 'budget' || page === 'taxes' || page === 'loans')) ui.purseTab.value = page;
   ui.panel.value = id;
 }
 
-/** Does what a click on a line does: goes there, takes out the tool, or opens the book on its page. */
+/** Frames to wait for a book to draw the row a line is about, and how long the row is marked. */
+const ROW_FRAMES = 12;
+const ROW_MS = 2600;
+
+/**
+ * Brings the row of an open book that a line is about into view, and marks it for a moment. A book says
+ * which row that is with `data-ask`: the line's source, and the number of the thing when there are several
+ * ("commission:1552", "deal").
+ */
+function showRow(key: string): void {
+  const [source = '', subject = ''] = key.split(':');
+  const id = subject.split('.').pop() ?? '';
+  let frames = 0;
+  const look = (): void => {
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ask]')];
+    const row = rows.find((r) => r.dataset.ask === source || r.dataset.ask === `${source}:${id}`);
+    if (row) {
+      row.scrollIntoView?.({ block: 'center' });
+      row.classList.add('asked');
+      setTimeout(() => row.classList.remove('asked'), ROW_MS);
+    } else if (++frames < ROW_FRAMES) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
+/** Takes a tool out, in the lens it is worked in. */
+function takeOut(session: Session, { tool, variant }: AskTool): void {
+  const id = toolOf(tool, variant);
+  const lens = toolLens(session, id, variant);
+  if (lens) session.ui.lens.value = lens;
+  session.tools?.select(id, variant);
+}
+
+/**
+ * Does what a click on a line does: goes there with the tool in hand, takes out the tool, or opens the book
+ * on its page.
+ */
 export function openAsk(session: Session, line: TableLine): void {
   const ref = line.ref;
   if (!ref) return;
   const ui = session.ui;
   const spot = askSpot(session, line);
   if (spot) session.render?.focus(spot.x, spot.z);
+  if (line.take && spot) {
+    takeOut(session, line.take);
+    return;
+  }
   switch (ref.kind) {
     case 'building':
       if (session.mirror.buildings.has(ref.id)) ui.selection.value = { kind: 'building', id: ref.id };
@@ -135,14 +178,11 @@ export function openAsk(session: Session, line: TableLine): void {
       break;
     case 'panel':
       openBook(session, ref.panel, ref.page);
+      showRow(line.key);
       break;
-    case 'tool': {
-      const tool = toolOf(ref.tool, ref.variant);
-      const lens = toolLens(session, tool, ref.variant);
-      if (lens) ui.lens.value = lens;
-      session.tools?.select(tool, ref.variant);
+    case 'tool':
+      takeOut(session, ref);
       break;
-    }
     // A tile and a street are looked at: the light on the ground says the rest.
     case 'tile':
     case 'street':
@@ -150,8 +190,22 @@ export function openAsk(session: Session, line: TableLine): void {
   }
 }
 
-/** Lights a line on the ground while the pointer or the keyboard rests on it (null puts it out). */
-export function lightAsk(session: Session, line: TableLine | null): void {
+/** The line whose light stays on when nothing is pointed at: the one in hand. */
+const inHand = new WeakMap<Session, TableLine>();
+
+function shine(session: Session, line: TableLine | null): void {
   const area = line && askArea(session, line);
   setGroundLayer(session, 'card', area && { ...area, lit: true });
+}
+
+/** Lights a line on the ground while the pointer or the keyboard rests on it; null goes back to the one in hand. */
+export function lightAsk(session: Session, line: TableLine | null): void {
+  shine(session, line ?? inHand.get(session) ?? null);
+}
+
+/** Keeps a line lit while it is in hand (null when it is put down). */
+export function holdAsk(session: Session, line: TableLine | null): void {
+  if (line) inHand.set(session, line);
+  else inHand.delete(session);
+  shine(session, line);
 }

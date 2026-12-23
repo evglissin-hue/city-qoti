@@ -4,7 +4,7 @@
 // deed, whatever the figure says that evening.
 import { TABLE } from '@qoti/content';
 import { PENNIES_PER_COIN } from '../../../constants';
-import type { Ask, WorldState } from '../../../contracts';
+import type { Ask, AskRef, WorldState } from '../../../contracts';
 import { rankAtLeast } from '../../../state/village';
 import { loansOwed } from '../../../view/village';
 import { isLean, overdraftLimit } from '../../loans/credit';
@@ -14,7 +14,8 @@ import { type AskSource, subjectOf } from '../source';
 import { coinsWord } from '../words';
 
 const W = TABLE.weight;
-const ref = { kind: 'panel', panel: 'purse' } as const;
+/** The Purse book, on the page the lever is on. */
+const purse = (page: 'loans' | 'taxes'): AskRef => ({ kind: 'panel', panel: 'purse', page });
 
 /** The Ledger's levers as one number, so a line can tell that one was pulled since. */
 function levers(state: WorldState): number {
@@ -36,7 +37,7 @@ function redAsk(state: WorldState): Ask | null {
     words: lean ? 'purse' : 'purse-red',
     lever: rankAtLeast(state, 'village') ? 'purse' : 'purse-hamlet',
     fills: [['coins', coinsWord(Math.max(1, Math.ceil(short / PENNIES_PER_COIN)))]],
-    ref,
+    ref: purse('taxes'),
     about: 'purse',
     base: levers(state),
   });
@@ -59,7 +60,7 @@ function spareAsk(state: WorldState): Ask | null {
         ['coins', coinsWord(Math.floor(have / PENNIES_PER_COIN))],
         ['owed', coinsWord(Math.ceil(owed / PENNIES_PER_COIN))],
       ],
-      ref,
+      ref: purse('loans'),
       about: 'purse',
       base: owed,
     });
@@ -73,7 +74,7 @@ function spareAsk(state: WorldState): Ask | null {
     weight: W.purseWages,
     words: 'purse-wages',
     fills: [['percent', String(wage)]],
-    ref,
+    ref: purse('taxes'),
     about: 'purse',
     base: wage,
   });

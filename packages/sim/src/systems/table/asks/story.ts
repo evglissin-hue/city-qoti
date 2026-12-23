@@ -5,7 +5,7 @@
 // waited for.
 import { content, TABLE, type Condition, type StoryStep } from '@qoti/content';
 import { TICKS_PER_DAY } from '../../../constants';
-import type { Ask, AskRef, Resident, StoryState, TableLane, WorldState } from '../../../contracts';
+import type { Ask, AskRef, AskTool, Resident, StoryState, TableLane, WorldState } from '../../../contracts';
 import {
   charmAt,
   countNear,
@@ -23,7 +23,7 @@ import { achievable } from '../../hearth/wishes/achievable';
 import { storyBinding } from '../../stories';
 import { stepAsk } from '../../stories/predicates';
 import { ask } from '../ask';
-import { raisedSince } from '../credit';
+import { pieceToTake, raisedSince } from '../credit';
 import { lineOf } from '../lines';
 import { canBuild, canRaise, canSpend, PIECE_COINS, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
@@ -39,6 +39,7 @@ const BY_WATER = 3;
 interface Task {
   lane: TableLane;
   ref?: AskRef;
+  take?: AskTool | null;
   /** A row of the card's words that says what would do it, when the letter's own hint does not say enough. */
   lever?: string;
   fills?: Fills;
@@ -59,7 +60,12 @@ function taskFor(state: WorldState, goal: Condition, bind: Binding): Task | null
     if (!at || !achievable(state, goal) || !canSpend(state, PIECE_COINS)) return null;
     const home = placeBuildingId(n.of, bind);
     const task: Task = { lane: 'hearth', ref: { kind: 'building', id: home } };
-    if ('building' in n) task.raises = n.building;
+    const piece = n.also ? n.also.target : n;
+    if ('tag' in piece) task.take = pieceToTake(state, piece.tag);
+    if ('building' in n) {
+      task.raises = n.building;
+      task.take = { tool: 'building', variant: n.building };
+    }
     const need = n.atLeast ?? 1;
     if (need > 1 && !n.also) {
       task.value = countNear(state, n, at, n.within, need);
@@ -109,7 +115,7 @@ function codeTask(state: WorldState, goal: Extract<Condition, { code: string }>)
     case 'dressedWall':
       return { lane: 'hearth' };
     case 'bridgeBuilt':
-      return { lane: 'ledger', ref: { kind: 'tool', tool: 'street' } };
+      return { lane: 'ledger', ref: { kind: 'tool', tool: 'lane' } };
     case 'watchPosted':
       return { lane: 'ledger', ref: { kind: 'panel', panel: 'watch' } };
     case 'innByRiver':
@@ -160,6 +166,7 @@ function tradeTask(state: WorldState, id: string): Task | null {
       ['thing', `the ${(content.buildingById.get(mill.def)?.name ?? 'mill').toLowerCase()}`],
       ['trade', name],
     ],
+    take: { tool: 'zone', variant: trade.zone },
     plot: { id: mill.id, zone: trade.zone },
   };
 }
@@ -237,6 +244,7 @@ export const storyAsks: AskSource = {
           ...(task.lever !== undefined && { lever: task.lever }),
           fills: [['name', called(r)], ['hint', one.hint], ...(task.fills ?? [])],
           ref: task.ref ?? { kind: 'resident', id: r.id },
+          ...(task.take && { take: task.take }),
           ...(task.target !== undefined && { value: task.value ?? 0, target: task.target }),
           ...(plot && { base: zonedNear(state, task.plot!.zone, buildingRect(plot), PLOT_NEAR) }),
         }),

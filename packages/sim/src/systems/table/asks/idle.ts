@@ -3,7 +3,7 @@
 // mends that is a home, and the land has its own source.
 import { content, TABLE } from '@qoti/content';
 import { BuildingStatus, GOOD_FAMILIES, MAP_SIZE } from '../../../constants';
-import type { Ask, AskRef, Building, WorldState } from '../../../contracts';
+import type { Ask, AskRef, AskTool, Building, WorldState } from '../../../contracts';
 import { buildingRect } from '../../../conditions/geo';
 import { canPaintRoad } from '../../../rules/road';
 import { findById } from '../../../state/entities';
@@ -29,6 +29,7 @@ interface Trouble {
   words: string;
   fills: Fills;
   ref: AskRef;
+  take?: AskTool;
   about: string;
   base?: number;
 }
@@ -47,7 +48,14 @@ function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Troubl
   const shop: Fills = [['shop', outletName(state, b)]];
   const here: AskRef = { kind: 'building', id: b.id };
   if (rt.status & BuildingStatus.noRoad && canSpend(state, 4) && pathFits(state, frontOf(b))) {
-    return { kind: 'road', words: 'idle-road', fills: shop, ref: here, about: 'roads' };
+    return {
+      kind: 'road',
+      words: 'idle-road',
+      fills: shop,
+      ref: here,
+      take: { tool: 'lane' },
+      about: 'roads',
+    };
   }
   if (rt.status & BuildingStatus.noFields) {
     return {
@@ -55,6 +63,7 @@ function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Troubl
       words: 'idle-fields',
       fills: shop,
       ref: here,
+      take: { tool: 'zone', variant: 'farms' },
       about: 'land',
       base: zonedNear(state, 'farms', buildingRect(b, def), 6),
     };
@@ -72,6 +81,7 @@ function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Troubl
       words: 'idle-full',
       fills: [...shop, ['good', content.goods[good]!.label], ['store', store], ['a', 'a']],
       ref: here,
+      take: { tool: 'building', variant: store },
       about: food ? 'food' : 'stores',
     };
   }
@@ -115,6 +125,7 @@ export const idleAsks: AskSource = {
       words: t.words,
       fills: t.fills,
       ref: t.ref,
+      ...(t.take && { take: t.take }),
       about: t.about,
       ...(t.base !== undefined && { base: t.base }),
     });

@@ -1,5 +1,5 @@
 // How a source puts an ask together: the key, the words, and nothing it does not say.
-import type { Ask, AskRef, TableLane, WorldState } from '../../contracts';
+import type { Ask, AskRef, AskTool, TableLane, WorldState } from '../../contracts';
 import { type Fills, say } from './words';
 
 export interface Want {
@@ -14,6 +14,8 @@ export interface Want {
   lever?: string;
   fills?: Fills;
   ref?: AskRef;
+  /** The tool that would do it, when `ref` is a place (nothing when the town has none that would). */
+  take?: AskTool | null;
   about?: string;
   value?: number;
   target?: number;
@@ -33,6 +35,7 @@ export function ask(state: WorldState, w: Want): Ask {
     out.target = w.target;
   }
   if (w.ref) out.ref = w.ref;
+  if (w.take) out.take = w.take;
   if (w.about !== undefined) out.about = w.about;
   if (w.base !== undefined) out.base = w.base;
   return out;

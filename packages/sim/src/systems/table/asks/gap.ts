@@ -4,7 +4,7 @@
 // standing there waits for its evening and is not asked about again.
 import { content, TABLE } from '@qoti/content';
 import { GOOD_FAMILIES } from '../../../constants';
-import type { Ask, AskRef, EntityId, Gap, Place, WorldState } from '../../../contracts';
+import type { Ask, AskRef, AskTool, EntityId, Gap, Place, WorldState } from '../../../contracts';
 import { decorTileX, decorTileZ } from '../../../conditions/geo';
 import { findById } from '../../../state/entities';
 import { placeState, shownName } from '../../../state/evenings';
@@ -27,6 +27,7 @@ import {
   roomFor,
   stepsFrom,
   tileRect,
+  pieceToTake,
 } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, fitsNear, PIECE_COINS, plotNear, zonedNear, zoneOpen } from '../means';
@@ -42,6 +43,7 @@ interface Reading {
   about: string;
   fills: Fills;
   ref: AskRef;
+  take?: AskTool | null;
   base?: number;
 }
 
@@ -127,6 +129,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
         about: 'selling',
         fills,
         ref,
+        take: shops ? { tool: 'zone', variant: 'shops' } : { tool: 'building', variant: 'market-stall' },
         base: zonedNear(state, 'shops', tileRect(place.tile), content.places.serveRadius),
       };
     }
@@ -143,6 +146,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
           ['folk', gap.n <= 0 ? 'nobody' : gap.n === 1 ? 'one soul' : `${countWord(gap.n)} people`],
         ],
         ref: { kind: 'building', id: b.id },
+        take: pieceToTake(state, 'seat'),
       };
     }
     case 'nowhereToGo': {
@@ -157,6 +161,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
           ['n', gap.n],
         ],
         ref: { kind: 'street', id: street.id },
+        take: pieceToTake(state, 'seat'),
       };
     }
     case 'shortOfSupplies': {
@@ -193,6 +198,7 @@ function read(state: WorldState, gap: Gap): Reading | null {
         about: 'light',
         fills: [['shop', outletName(state, store)]],
         ref: { kind: 'building', id: store.id },
+        take: pieceToTake(state, 'lantern'),
       };
     }
     default:
@@ -273,6 +279,7 @@ export const gapAsks: AskSource = {
           ...(r.lever !== undefined && { lever: r.lever }),
           fills: r.fills,
           ref: r.ref,
+          ...(r.take && { take: r.take }),
           about: r.about,
           ...(r.base !== undefined && { base: r.base }),
         }),

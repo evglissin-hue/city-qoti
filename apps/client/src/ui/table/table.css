@@ -302,6 +302,7 @@
 }
 
 .card-line:hover .card-text,
+.card-line.held .card-text,
 .card-line:focus-within .card-text {
   -webkit-line-clamp: none;
 }
@@ -322,6 +323,7 @@
 }
 
 .card-line:hover .card-more,
+.card-line.held .card-more,
 .card-line:focus-within .card-more {
   grid-template-rows: 1fr;
   opacity: 1;
@@ -337,6 +339,25 @@
   content: '';
   display: block;
   height: 3px;
+}
+
+/* The row of an open book that a line of the card is about (openAsk.ts): the pen has just been put by it. */
+[data-ask].asked {
+  animation: asked 2.4s ease both;
+}
+
+@keyframes asked {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--paint-gold) 30%, transparent),
+      0 0 0 1.5px var(--paint-gold);
+  }
+  100% {
+    box-shadow:
+      0 0 0 5px transparent,
+      0 0 0 1.5px transparent;
+  }
 }
 
 /* The corner to fold down, at the card's own edge beside the line: a dog's ear under the pointer. */
@@ -841,6 +862,10 @@
 }
 
 .reduced-motion .card-sheet,
+.reduced-motion [data-ask].asked {
+  animation-timing-function: steps(1, end);
+}
+
 .reduced-motion .card-more {
   transition: none;
 }

@@ -4,7 +4,7 @@
 // Ledger lens, as the gaps find their closers (systems/gaps/credit.ts).
 import { content, type BuildingDef, type DecorDef } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../constants';
-import type { Building, Decor, EntityId, Rect, SeatId, WorldState } from '../../contracts';
+import type { AskTool, Building, Decor, EntityId, Rect, SeatId, WorldState } from '../../contracts';
 import { buildingRect, decorTileX, decorTileZ, rectGap2, tileGap2, within } from '../../conditions/geo';
 import { canPlaceDecor } from '../../rules/decor';
 import { isStandard } from '../../state/hamlet';
@@ -116,6 +116,19 @@ export function piecesOpen(state: WorldState, tag: string): DecorDef[] {
   return tagged(tag).filter(
     (d) => (open || !d.locked || state.hearth.unlocked.includes(d.id)) && decorBlocked(state, d) === null,
   );
+}
+
+/** The piece a sentence means by a tag, where it is not the one of that name. */
+const PLAIN = new Map([
+  ['flower', 'flower-bed'],
+  ['seat', 'bench'],
+]);
+
+/** The plainest piece with a tag that the town has, to have in hand (`Ask.take`). */
+export function pieceToTake(state: WorldState, tag: string): AskTool | null {
+  const open = piecesOpen(state, tag);
+  const def = open.find((d) => d.id === (PLAIN.get(tag) ?? tag)) ?? open[0];
+  return def ? { tool: 'decor', variant: def.id } : null;
 }
 
 /**

@@ -2,6 +2,7 @@
 // The card as a player meets it: three lines, a light on the ground, a stamp, a corner to fold, a back
 // to turn to, and out of the way when the corner is needed.
 import type { TableLane, TableLine, TableView } from '@qoti/sim';
+import { signal } from '@preact/signals';
 import { h } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -263,6 +264,35 @@ describe('out of the way', () => {
     await settle();
     expect(face()).toBe('asks');
     expect(mock.session.ui.tableInHand.value).toBeNull();
+  });
+
+  it('keeps the ground lit under the line in hand until its tool is put down or it is done', async () => {
+    const mock = sitDown();
+    const active = signal('inspect');
+    (mock.session as unknown as { tools: unknown }).tools = {
+      active,
+      tool: () => ({ lane: 'hearth' }),
+      select: (id: string) => (active.value = id),
+    };
+    const lit = () => mock.calls.filter((c) => c.method === 'highlight').at(-1)?.args[0] ?? null;
+    const line = { ...mockCard.lines[0]!, take: { tool: 'decor', variant: 'lantern' } };
+    mock.session.mirror.table.value = { ...mockCard, lines: [line, ...mockCard.lines.slice(1)] };
+    await show(mock.session);
+    await view!.click('card-ask-hearth');
+    expect(active.value).toBe('decor');
+    expect(view!.get('card-line-hearth').classList.contains('held')).toBe(true);
+    expect(lit()).toMatchObject({ lit: true, tone: 'hearth' });
+    active.value = 'inspect';
+    await settle();
+    expect(lit()).toBeNull();
+    expect(view!.get('card-line-hearth').classList.contains('held')).toBe(false);
+    // Done while the tool is still out: the light goes, whatever else is in hand.
+    await view!.click('card-ask-hearth');
+    expect(lit()).toMatchObject({ lit: true });
+    const done = { ...line, done: line.since + 10, by: [0 as const] };
+    mock.session.mirror.table.value = { ...mockCard, lines: [done, ...mockCard.lines.slice(1)] };
+    await settle();
+    expect(lit()).toBeNull();
   });
 
   it('folds down when asked, stays so on this browser, and unfolds again', async () => {

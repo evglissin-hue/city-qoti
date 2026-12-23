@@ -162,6 +162,7 @@ function freshen(line: TableLine, a: Ask): void {
   line.closes = a.closes;
   line.weight = a.weight;
   if (a.ref) line.ref = a.ref;
+  if (a.take) line.take = a.take;
   if (a.about !== undefined) line.about = a.about;
 }
 

@@ -23,6 +23,12 @@ export type AskRef =
   /** A tool to pick up, by its id, on a variant of it. */
   | { kind: 'tool'; tool: string; variant?: string };
 
+/** A tool to have in hand, by its id, on a variant of it. */
+export interface AskTool {
+  tool: string;
+  variant?: string;
+}
+
 /** Something the town could do with: an ask a source offers, before the deal. */
 export interface Ask {
   /** Stable while the situation lasts: `<source id>:<subject>`. */
@@ -38,6 +44,11 @@ export interface Ask {
   value?: number;
   target?: number;
   ref?: AskRef;
+  /**
+   * What to have in hand when one gets there, where `ref` says where and one tool would do it (a lantern
+   * for a dark street): a click on the line goes there with it.
+   */
+  take?: AskTool;
   /**
    * What it is really about ('food', 'evenings', 'light'), when another source could ask for the same
    * thing in other words: no two lines of a card are about one thing. Absent, it is its source's own.

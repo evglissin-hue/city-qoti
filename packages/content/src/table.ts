@@ -212,12 +212,14 @@ export interface AskWords {
 /** The card's words by ask, in alphabetical order. */
 // prettier-ignore
 export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>([
-  // The Charter. {value}, {target} and {more} of what it counts, {charter} ("Village Charter").
+  // The Charter. {value}, {target} and {more} of what it counts, {charter} ("Village Charter"). The count
+  // under the picture moves through the day and the words do not, so what may change before evening is left
+  // to the count.
   ['charter-craftsfolk', {
     text: [
       'The Charter wants {target} Craftsfolk, and they go where the wares are.',
-      'The County has asked for {target} Craftsfolk and counted {value}, twice.',
-      '{More} more Craftsfolk, and the County ticks that line off.',
+      'The County has asked for {target} Craftsfolk, and counts them twice when it visits.',
+      'There is a line in the {charter} about Craftsfolk, and it says {target}.',
     ],
     closes: ['Townhouses for them to move into, and a second kind of wares on the shelves.'],
   }],
@@ -235,16 +237,16 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['charter-flavors', {
     text: [
       'The Charter wants {target} kinds of food on the shelves, and porridge only counts once.',
-      'The County would like supper to come in {target} kinds, and so far it comes in {value}.',
+      'The County would like supper to come in {target} kinds, and has been counting.',
       'Supper in {town} could do with a surprise, and the Charter agrees.',
     ],
     closes: ['Something new to eat: a fishery, Farmland for another crop, or the carrier.'],
   }],
   ['charter-food', {
     text: [
-      'The Charter asks for {target} days of food put by, and the larder has {days}.',
+      'The Charter has {target} days of food in mind, and the larder has not got there yet.',
       'The County likes to see {target} days of food in store, and does look.',
-      'There is food for {days} in {town}, and the Charter has a larger number in mind.',
+      'The Charter asks for {target} days of food put by, and has asked before.',
     ],
     closes: ['Another fishery, or Farmland on good soil.', 'More land under the plow, or another boat out on the river.'],
   }],
@@ -259,9 +261,9 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   }],
   ['charter-residents', {
     text: [
-      '{Value} people live in {town}, and the {charter} wants {target}.',
-      'The {charter} is {more} {neighbors} away.',
-      '{More} more {neighbors}, and the County calls this place something grander.',
+      'The {charter} wants {target} people, and {town} is some doors short of that.',
+      'The County has counted the heads in {town}, and would like there to be {target}.',
+      'At {target} people the County will call this place something grander.',
     ],
     closes: [],
   }],
@@ -279,12 +281,16 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   }],
   ['charter-want-homes', {
     text: [],
-    closes: ['Homes zoned along a street, with a well not too far off.', 'A few more plots for Homes, where folk would like to wake up.'],
+    closes: [
+      'Homes zoned along a street, with a well not too far off.',
+      'A few more plots for Homes, where folk would like to wake up.',
+      'Homes zoned somewhere with a tree in the window, if there is such a place left.',
+    ],
   }],
   ['charter-want-watch-house', { text: [], closes: ['A Watch House first, and volunteers will sign on.'] }],
   ['charter-wares', {
     text: [
-      'The Charter wants {target} kinds of wares on the shelves, and the shops can muster {value}.',
+      'The Charter wants {target} kinds of wares on the shelves, and the shops have not.',
       'The County would like to buy something here besides what it bought last time.',
     ],
     closes: ['Workshops zoned near the goods they work with, or let the carrier bring some.'],
@@ -733,6 +739,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'Everything for {project} is on the ground, and nobody has been asked to lift it.',
       'The goods for {project} are all in, and the town is pretending not to have noticed.',
+      'The goods for {project} are all in, and want only a date and some elbows.',
     ],
     closes: ['Call a work day, in the Projects book.'],
   }],
@@ -805,12 +812,12 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['raid-want-guard', { text: [], closes: ['A guard point at that door, in the Watch book.'] }],
   ['raid-want-light', { text: [], closes: ['A lantern within a step of that door.'] }],
   ['raid-want-turnout', { text: [], closes: ['Call a turn-out, and the town will keep that door itself.'] }],
-  // The winter's store. {days}, {mark}.
+  // The winter's store. {mark}: what it holds is the count's to say, since breakfast changes it.
   ['reserve', {
     text: [
-      'The larder holds {days} of food, and the winter plan says {mark}.',
-      'Winter will want {mark} of food, and so far there is enough for {days}.',
-      'There is food put by for {days}, and a plan on the wall that says {mark}.',
+      'The winter plan says {mark} of food, and the larder has some way to go.',
+      'Winter will want {mark} of food, and is not a season to go shopping in.',
+      'There is a plan on the wall that says {mark} of food, and a larder that does not.',
     ],
     closes: [],
   }],
@@ -859,7 +866,11 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       '{street} is a very good way of getting somewhere else.',
       'Nobody has planted a thing on {street}, and the {n} who walk it every day have noticed.',
     ],
-    closes: ['{Pieces} small things along it: a pot by a door, a bench, a bit of hedge.'],
+    closes: [
+      '{Pieces} small things along it: a pot by a door, a bench, a bit of hedge.',
+      '{Pieces} things worth a second look: some flowers, a seat, a lamp.',
+      'Flowers, a tub, a bench: any {pieces} things along it that somebody chose.',
+    ],
   }],
   ['street-dark', {
     text: [

@@ -36,7 +36,7 @@ const LONG: readonly [string, string | number][] = [
   ['piece', 'fruit tree'],
   ['pieces', 'lengths of hedge'],
   ['place', 'the Lantern Walk by the Bellflower cottage'],
-  ['project', 'the bandstand'],
+  ['project', 'the village sign'],
   ['s', 's'],
   ['es', 'es'],
   ['share', 'about three quarters'],

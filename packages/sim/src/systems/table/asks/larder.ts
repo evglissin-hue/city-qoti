@@ -4,7 +4,7 @@
 // a carrier told not to buy, or simply not enough of anybody making it.
 import { TABLE } from '@qoti/content';
 import { SEASONS_PER_YEAR } from '../../../constants';
-import type { Ask, AskRef, SeatId, WorldState } from '../../../contracts';
+import type { Ask, AskRef, AskTool, SeatId, WorldState } from '../../../contracts';
 import { findById } from '../../../state/entities';
 import { hasTag, isFood, methodOf } from '../../../state/zones';
 import { content } from '@qoti/content';
@@ -29,6 +29,7 @@ const FIELD_TILES = 6;
 interface Lever {
   id: string;
   ref: AskRef;
+  take?: AskTool;
   fills?: Fills;
 }
 
@@ -40,6 +41,7 @@ function foodLever(state: WorldState): Lever | null {
     return {
       id: 'food-want-granary',
       ref: { kind: 'building', id: stuck },
+      take: { tool: 'building', variant: 'granary' },
       fills: [['shop', outletName(state, b)]],
     };
   }
@@ -89,6 +91,7 @@ function foodAsk(state: WorldState): Ask | null {
     lever: lever.id,
     fills: [['days', daysWord(cover)], ['mouths', state.residents.length], ...(lever.fills ?? [])],
     ref: lever.ref,
+    ...(lever.take && { take: lever.take }),
     about: 'food',
     base: zonedTiles(state, 'farms'),
   });
@@ -165,6 +168,7 @@ function reserveAsk(state: WorldState): Ask | null {
     lever: lever.id,
     fills: [['days', daysWord(cover)], ['mark', `${countWord(mark)} days`], ...(lever.fills ?? [])],
     ref: lever.ref,
+    ...(lever.take && { take: lever.take }),
     about: 'food',
     value: Math.floor(cover / 100),
     target: mark,

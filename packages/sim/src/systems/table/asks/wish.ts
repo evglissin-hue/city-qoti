@@ -3,7 +3,7 @@
 // it. A wish whose answer is weeks of growing is left to the Wishes book.
 import { content, pieceWords, TABLE, type Condition, type Target, type WishTemplate } from '@qoti/content';
 import { MAP_SIZE, TICKS_PER_DAY } from '../../../constants';
-import type { Ask, Building, Rect, Wish, WorldState } from '../../../contracts';
+import type { Ask, AskTool, Building, Rect, Wish, WorldState } from '../../../contracts';
 import { countNear, evaluate, placeRect, type Binding } from '../../../conditions';
 import {
   buildingRect,
@@ -23,7 +23,7 @@ import { achievable } from '../../hearth/wishes/achievable';
 import { liveBinding } from '../../hearth/wishes';
 import { doorTileOf } from '../../movement/api';
 import { ask } from '../ask';
-import { buildingNear, raisedSince, roomFor, tilesRect } from '../credit';
+import { buildingNear, raisedSince, roomFor, tilesRect, pieceToTake } from '../credit';
 import { charterCounts, lineOf } from '../lines';
 import { canBuild, canSpend, fitsNear, PIECE_COINS, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
@@ -35,6 +35,8 @@ const S = MAP_SIZE;
 interface Way {
   lever: string;
   fills: Fills;
+  /** What to have in hand for it. */
+  take?: AskTool | null;
   /** It wants something raised, which is done when the site is marked out and granted when it stands. */
   raises?: { id: string; fits: (b: Building) => boolean; near: Rect; within: number };
   /** A count to watch, when it wants several. */
@@ -130,7 +132,12 @@ function nearWay(
   ];
   if ('home' in n) {
     if (!zoneOpen(state, 'homes-low')) return null;
-    return { lever: 'wish-neighbor', fills: steps, base: zonedNear(state, 'homes-low', place, n.within) };
+    return {
+      lever: 'wish-neighbor',
+      fills: steps,
+      take: { tool: 'zone', variant: 'homes-low' },
+      base: zonedNear(state, 'homes-low', place, n.within),
+    };
   }
   if (n.also) {
     // Something beside something: a lamp at the well, a bench by the river.
@@ -139,7 +146,11 @@ function nearWay(
       const piece = word(n, 1);
       if (!piece || !('tag' in n) || !roomFor(state, n.tag, place, n.within, byWater(state, n.also.within)))
         return null;
-      return { lever: 'wish-water', fills: [...steps, ['a', article(piece)], ['piece', piece]] };
+      return {
+        lever: 'wish-water',
+        fills: [...steps, ['a', article(piece)], ['piece', piece]],
+        take: pieceToTake(state, n.tag),
+      };
     }
     const host = standing(state, n, place, n.within);
     const piece = word(side, 1);
@@ -154,6 +165,7 @@ function nearWay(
         ['steps', n.also.within],
         ['thing', `the ${name}`],
       ],
+      take: pieceToTake(state, side.tag),
     };
   }
   const need = n.atLeast ?? 1;
@@ -169,8 +181,14 @@ function nearWay(
       ['n', left],
       ['pieces', word(n, left) ?? piece],
     ];
-    if (need === 1) return { lever: 'wish-near', fills };
-    return { lever: have > 0 ? 'wish-near-more' : 'wish-near-some', fills, value: have, target: need };
+    const take: AskTool | null =
+      'tag' in n
+        ? pieceToTake(state, n.tag)
+        : 'decor' in n
+          ? { tool: 'decor', variant: n.decor }
+          : { tool: 'tree' };
+    if (need === 1) return { lever: 'wish-near', fills, take };
+    return { lever: have > 0 ? 'wish-near-more' : 'wish-near-some', fills, take, value: have, target: need };
   }
   const id = buildingFor(state, n);
   if (id === null) return null;
@@ -179,6 +197,7 @@ function nearWay(
   return {
     lever: 'wish-near',
     fills: [...steps, ['a', article(name)], ['piece', name]],
+    take: { tool: 'building', variant: id },
     raises: { id, fits: (b) => hasTag(b, key), near: place, within: n.within },
   };
 }
@@ -201,11 +220,12 @@ function codeWay(
           ['steps', get('within', 6)],
           ['home', home],
         ],
+        take: { tool: 'pond' },
       };
     case 'benchByPond': {
       const by = get('by', 2);
       if (!roomFor(state, 'bench', place, get('within', 10), byWater(state, by, Water.pond))) return null;
-      return { lever: 'wish-bench-pond', fills: [['steps', by]] };
+      return { lever: 'wish-bench-pond', fills: [['steps', by]], take: pieceToTake(state, 'bench') };
     }
     case 'waterServed': {
       if (!canBuild(state, 'well')) return null;
@@ -216,6 +236,7 @@ function codeWay(
           ['steps', radius],
           ['home', home],
         ],
+        take: { tool: 'building', variant: 'well' },
         raises: { id: 'well', fits: (b) => hasTag(b, 'well'), near: place, within: radius },
       };
     }
@@ -237,6 +258,7 @@ function codeWay(
             ['home', home],
             ['tiles', `${countWord(grass)} ${grass === 1 ? 'step' : 'steps'}`],
           ],
+          take: { tool: 'path' },
           value: walk.length - grass,
           target: walk.length,
         };
@@ -248,6 +270,7 @@ function codeWay(
           ['work', job],
           ['home', home],
         ],
+        take: pieceToTake(state, 'lantern'),
         value: litSteps(state, walk),
         target: Math.ceil((walk.length * share) / 100),
       };
@@ -329,6 +352,7 @@ export const wishAsks: AskSource = {
         lever: way.lever,
         fills: [['name', r.given], ...way.fills],
         ref: { kind: 'wish', id: w.id },
+        ...(way.take && { take: way.take }),
         ...(way.value !== undefined && { value: way.value }),
         ...(way.target !== undefined && { target: way.target }),
         ...(way.base !== undefined && { base: way.base }),

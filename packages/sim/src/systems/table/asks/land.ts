@@ -49,7 +49,7 @@ function mend(state: WorldState, kind: Kind, r: DemandReason): Mend | null {
         ? { words: 'land-stall', ref: { kind: 'tool', tool: 'building', variant: 'market-stall' } }
         : null;
     case 'noRoad':
-      return { words: 'land-road', ref: { kind: 'tool', tool: 'street' }, fills: [['zone', name]] };
+      return { words: 'land-road', ref: { kind: 'tool', tool: 'lane' }, fills: [['zone', name]] };
     case 'outOfReach':
       return canBuild(state, 'storehouse')
         ? {

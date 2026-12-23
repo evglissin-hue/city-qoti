@@ -14,7 +14,7 @@ import { goalLine } from '../GoalPill';
 import { Glyph } from '../icons';
 import { panels } from '../panels';
 import { AlertsPanel } from '../panels/Alerts';
-import { lightAsk, openAsk } from './openAsk';
+import { holdAsk, lightAsk, openAsk } from './openAsk';
 import {
   askGlyph,
   behindWords,
@@ -40,6 +40,8 @@ import './table.css';
 const LAND_MS = 900;
 const DEAL_MS = 700;
 const LAST_LOOK_MS = 1900;
+/** How long the ground stays lit under a place one has only been taken to look at. */
+const LOOK_MS = 4000;
 
 /**
  * The corner of the table: the things that lie there, and the card over their lower edges. `bare` leaves
@@ -224,6 +226,39 @@ function useCleared(clear: boolean, landing: boolean): boolean {
   return clear && shown;
 }
 
+/**
+ * The line in hand stays lit on the ground until it is done, and is put down with the tool or the book it was
+ * taken up for. One that is only a place to look at is in hand for as long as a look takes.
+ */
+function useInHand(session: Session, line: TableLine | undefined, tucked: boolean): void {
+  const busy = tucked || (session.tools?.active.value ?? 'inspect') !== 'inspect';
+  const id = line && lineId(line);
+  const open = !!line && isOpen(line);
+  const used = useRef(false);
+  useEffect(() => {
+    const putDown = (): void => void (session.ui.tableInHand.value = null);
+    if (!id) used.current = false;
+    else if (busy) {
+      used.current = true;
+      if (open) holdAsk(session, line!);
+      return () => holdAsk(session, null);
+    } else if (used.current || !open) {
+      used.current = false;
+      putDown();
+    } else {
+      holdAsk(session, line!);
+      const t = setTimeout(putDown, LOOK_MS);
+      return () => {
+        clearTimeout(t);
+        holdAsk(session, null);
+      };
+    }
+    return undefined;
+  }, [id, open, busy]);
+  // Whatever else was lit goes out with the card.
+  useEffect(() => () => holdAsk(session, null), []);
+}
+
 /** The first days guide is still out on the partner's table, and this seat has put it away. */
 function partnerGuided(session: Session): boolean {
   const g = session.mirror.guide.value;
@@ -245,23 +280,18 @@ export function TableCard({ session }: { session: Session }) {
   const hidden = !standard || (guide && (strip || !back)) || (tucked && room.narrow);
   const { landing, dealt } = useArrivals(session, view, !hidden && (strip || !back));
   const cleared = useCleared(view?.clear ?? false, landing.size > 0);
-  // The line in hand is put down with the book or the tool it was taken up for.
-  useEffect(() => {
-    if (!tucked) ui.tableInHand.value = null;
-  }, [tucked]);
-  // Whatever was lit goes out with the card.
-  useEffect(() => () => lightAsk(session, null), []);
+  const lines = view?.lines ?? [];
+  const inHand = lines.find((l) => lineId(l) === ui.tableInHand.value);
+  useInHand(session, inHand, tucked);
   if (hidden) return null;
 
-  const lines = view?.lines ?? [];
   const day = view?.day ?? -1;
   const look = { session, solo, landing };
   if (strip) {
-    const inHand = tucked ? lines.find((l) => lineId(l) === ui.tableInHand.value) : undefined;
     return (
       <TableCorner session={session} room={room} bare={tucked}>
         <CardStock session={session} face="strip" dealt={dealt}>
-          {inHand ? (
+          {inHand && tucked ? (
             <InHand {...look} line={inHand} />
           ) : (
             <>
@@ -327,7 +357,7 @@ export function TableCard({ session }: { session: Session }) {
         {face === 'asks' && (
           <ol class={`card-lines ${lines.length > 3 ? 'many' : ''}`}>
             {lines.map((l) => (
-              <AskLine key={lineId(l)} {...look} line={l} />
+              <AskLine key={lineId(l)} {...look} line={l} held={l === inHand} />
             ))}
           </ol>
         )}
@@ -356,7 +386,6 @@ interface Look {
 
 /** Takes a line up: does what a click on it does, and keeps it in hand while its book or tool is out. */
 function takeUp(session: Session, line: TableLine): void {
-  lightAsk(session, null);
   openAsk(session, line);
   session.ui.tableInHand.value = lineId(line);
 }
@@ -392,7 +421,7 @@ function Count({ line }: { line: TableLine }) {
 }
 
 /** One ask: its picture and its sentence, and under them, while it is looked at, what would do it. */
-function AskLine({ session, line, solo, landing }: Look) {
+function AskLine({ session, line, solo, landing, held }: Look & { held: boolean }) {
   const id = lineId(line);
   const open = isOpen(line);
   const stamp = open ? null : stampWords(line, session.mirror.seats.value, solo);
@@ -405,7 +434,7 @@ function AskLine({ session, line, solo, landing }: Look) {
   };
   return (
     <li
-      class={`card-line lane-${line.lane} ${open ? '' : 'done'} ${landing.has(id) ? 'landing' : ''} ${folding ? 'folding' : ''}`}
+      class={`card-line lane-${line.lane} ${open ? '' : 'done'} ${landing.has(id) ? 'landing' : ''} ${folding ? 'folding' : ''} ${held && open ? 'held' : ''}`}
       data-testid={`card-line-${line.lane}`}
       data-key={line.key}
       data-done={!open}

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // Where a line leads: one case a kind of ref, the lens it is worked in, and what lights on the ground.
 import { MAP_SIZE, type AskRef, type TableLane } from '@qoti/sim';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mockSession, type MockSession } from '../mocks/session';
 import { mockLine } from '../mocks/table';
-import { askArea, askSpot, lightAsk, openAsk } from './openAsk';
+import { askArea, askSpot, holdAsk, lightAsk, openAsk } from './openAsk';
 
 interface Bench extends MockSession {
   picked: [string, string | undefined][];
@@ -115,6 +115,46 @@ describe('a click on a line', () => {
     ]);
   });
 
+  it('goes to a place with the tool that would do it already in hand, and opens nothing over it', () => {
+    const b = bench();
+    const line = (ref: AskRef, take: { tool: string; variant?: string }) =>
+      openAsk(b.session, { ...ask(ref), take });
+    line({ kind: 'tile', tile: 60 * MAP_SIZE + 20, radius: 4 }, { tool: 'decor', variant: 'lantern' });
+    line({ kind: 'building', id: 10 }, { tool: 'building', variant: 'well' });
+    // A hedge is a piece to the sim and drawn in a run by the hand.
+    line({ kind: 'building', id: 10 }, { tool: 'decor', variant: 'hedge' });
+    expect(b.picked).toEqual([
+      ['decor', 'lantern'],
+      ['building', 'well'],
+      ['fence', 'hedge'],
+    ]);
+    expect(focused(b)).toHaveLength(3);
+    expect(b.session.ui.selection.value).toBeNull();
+    // The place has gone: the tool stays on its shelf.
+    line({ kind: 'place', id: 'seats:99999' }, { tool: 'decor', variant: 'bench' });
+    expect(b.picked).toHaveLength(3);
+  });
+
+  it('opens the Purse on the page of the lever', () => {
+    const b = bench();
+    openAsk(b.session, ask({ kind: 'panel', panel: 'purse', page: 'loans' }, 'ledger'));
+    expect([b.session.ui.panel.value, b.session.ui.purseTab.value]).toEqual(['purse', 'loans']);
+  });
+
+  it('brings the row a line is about into view, and marks it for a moment', async () => {
+    const b = bench();
+    const page = document.createElement('div');
+    page.innerHTML = '<p data-ask="commission:7"></p><p data-ask="commission:8"></p><p data-ask="deal"></p>';
+    document.body.append(page);
+    const marked = () => [...page.children].map((e) => e.classList.contains('asked'));
+    const at = { kind: 'panel', panel: 'balances', page: 'neighbors' } as const;
+    openAsk(b.session, mockLine({ key: 'commission:offer.8', lane: 'both', ref: at }));
+    await vi.waitFor(() => expect(marked()).toEqual([false, true, false]));
+    openAsk(b.session, mockLine({ key: 'deal:0.2', lane: 'ledger', ref: at }));
+    await vi.waitFor(() => expect(marked()).toEqual([false, true, true]));
+    page.remove();
+  });
+
   it('does nothing about what has gone since, and never throws', () => {
     const b = bench();
     for (const ref of [
@@ -148,6 +188,20 @@ describe('the light on the ground', () => {
         [43, 50],
       ],
     });
+    lightAsk(b.session, null);
+    expect(lit(b)).toBeNull();
+  });
+
+  it('stays on under the line in hand when the pointer has looked at another', () => {
+    const b = bench();
+    const mine = ask({ kind: 'tile', tile: 60 * MAP_SIZE + 20, radius: 4 });
+    holdAsk(b.session, mine);
+    lightAsk(b.session, ask({ kind: 'street', id: 3 }));
+    expect(lit(b)).toHaveProperty('tiles');
+    lightAsk(b.session, null);
+    expect(lit(b)).toMatchObject({ x: 20, z: 60 });
+    holdAsk(b.session, null);
+    expect(lit(b)).toBeNull();
     lightAsk(b.session, null);
     expect(lit(b)).toBeNull();
   });

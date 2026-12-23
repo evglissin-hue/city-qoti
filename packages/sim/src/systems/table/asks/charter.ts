@@ -138,7 +138,7 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
           ['coins', coinsWord(Math.ceil(-net / PENNIES_PER_COIN))],
           ['days', left === 0 ? 'the rest of the day' : left === 1 ? 'a day' : `${countWord(left)} days`],
         ],
-        ref: { kind: 'panel', panel: 'purse' },
+        ref: { kind: 'panel', panel: 'purse', page: 'taxes' },
         about: 'purse',
         base: state.levers.wageLevel * 1000 + state.levers.taxRate,
       };

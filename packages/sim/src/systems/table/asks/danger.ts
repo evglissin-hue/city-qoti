@@ -11,7 +11,7 @@ import { findById } from '../../../state/entities';
 import { activeTurnOut, comingDoors, frostRanking, troubles, turnOutBlocked } from '../../projects/turnout';
 import { frontOf, guardedDoor, lanternLit, raidDay } from '../../threats/api';
 import { ask } from '../ask';
-import { laidSince, piecesOpen, roomFor, stepsFrom, tileRect } from '../credit';
+import { laidSince, piecesOpen, roomFor, stepsFrom, tileRect, pieceToTake } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
@@ -72,6 +72,8 @@ function raidAsk(state: WorldState, day: number): Ask | null {
       ['shop', outletName(state, at.b)],
     ],
     ref: guard || light ? { kind: 'building', id: at.b.id } : { kind: 'panel', panel: 'turn-out' },
+    // A guard point is put down with a tool of its own (the Watch book's), and before any lantern.
+    ...(guard ? { take: { tool: 'guard' } } : light && { take: pieceToTake(state, 'lantern') }),
     about: 'raid',
     // Which door it was about, so that a turn-out moving the gang's mind does not undo the line.
     base: at.b.id,
@@ -110,6 +112,7 @@ function floodAsk(state: WorldState, day: number): Ask | null {
       ['stand', wet.length === 1 ? 'stands' : 'stand'],
     ],
     ref,
+    ...(!turnOut && { take: pieceToTake(state, 'reeds') }),
     about: 'flood',
     base: wet.length,
   });

@@ -7,7 +7,7 @@ import type { Ask, Place, WorldState } from '../../../contracts';
 import { placeState, shownName } from '../../../state/evenings';
 import { placeById } from '../../places/api';
 import { ask } from '../ask';
-import { laidSince, pieceNear, roomFor, tilesRect } from '../credit';
+import { laidSince, pieceNear, pieceToTake, roomFor, tilesRect } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
@@ -77,6 +77,7 @@ export const seatAsks: AskSource = {
             ['more', want],
           ],
           ref: { kind: 'place', id },
+          take: pieceToTake(state, 'seat'),
           about: 'seats',
           value: 0,
           target: want,

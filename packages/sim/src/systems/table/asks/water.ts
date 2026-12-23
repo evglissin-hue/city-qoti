@@ -58,6 +58,7 @@ export const waterAsks: AskSource = {
           ['steps', reach()],
         ],
         ref: { kind: 'building', id: dry.home.id },
+        take: { tool: 'building', variant: 'well' },
       }),
     ];
   },

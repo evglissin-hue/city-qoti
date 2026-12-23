@@ -9,7 +9,7 @@ import { shownName } from '../../../state/evenings';
 import { streetTiles } from '../../places/streets';
 import { litTiles } from '../../threats/api';
 import { ask } from '../ask';
-import { laidSince, pieceNear, piecesOpen, roomFor, tileRect, tilesRect } from '../credit';
+import { laidSince, pieceNear, piecesOpen, roomFor, tileRect, tilesRect, pieceToTake } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
@@ -121,6 +121,7 @@ export const streetAsks: AskSource = {
             ['n', dark.n],
           ],
           ref: { kind: 'tile', tile: dark.tile, radius: dark.radius },
+          take: pieceToTake(state, 'lantern'),
           about: 'light',
         }),
       );
@@ -140,6 +141,7 @@ export const streetAsks: AskSource = {
             ['pieces', TABLE.barePieces],
           ],
           ref: { kind: 'street', id: bare.street.id },
+          take: pieceToTake(state, 'flower'),
           about: 'charm',
           value: 0,
           target: TABLE.barePieces,
