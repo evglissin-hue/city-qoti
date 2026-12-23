@@ -1,5 +1,6 @@
 import { CHUNK_SIZE, MAP_SIZE, type LayerName, type Rect } from '@qoti/sim';
 import {
+  BufferAttribute,
   BufferGeometry,
   Color,
   InterleavedBuffer,
@@ -39,13 +40,25 @@ const EDGE_BOTTOM = -1.6;
 /** A seam taller than this is a rocky face; smaller seams are plain earth. */
 const ROCKY = 0.3;
 
-/** Accumulates terrain triangles: smooth-shaded tops and flat-shaded faces. */
+/** Accumulates terrain triangles: smooth-shaded tops, which share their corners, and flat-shaded faces. */
 class TerrainBuilder {
   // Shared, growable scratch buffers: chunk builds reuse them and copy out only what they wrote.
   private static buf = new Float32Array(4096 * 10);
+  private static corners = new Uint32Array(4096 * 3);
   private n = 0;
+  private m = 0;
 
-  vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: Color, surf: number): void {
+  /** Adds a vertex and returns its number, for `tri`. */
+  vertex(
+    x: number,
+    y: number,
+    z: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    c: Color,
+    surf: number,
+  ): number {
     let b = TerrainBuilder.buf;
     const o = this.n * 10;
     if (o + 10 > b.length) {
@@ -63,7 +76,19 @@ class TerrainBuilder {
     b[o + 7] = c.g;
     b[o + 8] = c.b;
     b[o + 9] = surf;
-    this.n++;
+    return this.n++;
+  }
+
+  tri(a: number, b: number, c: number): void {
+    let i = TerrainBuilder.corners;
+    if (this.m + 3 > i.length) {
+      const grown = new Uint32Array(i.length * 2);
+      grown.set(i);
+      TerrainBuilder.corners = i = grown;
+    }
+    i[this.m++] = a;
+    i[this.m++] = b;
+    i[this.m++] = c;
   }
 
   /** A flat-shaded triangle facing `out` (winding is fixed up to match). */
@@ -89,9 +114,11 @@ class TerrainBuilder {
       ny = -ny;
       nz = -nz;
     }
-    this.vertex(a[0]!, a[1]!, a[2]!, nx, ny, nz, ca, 0);
-    this.vertex(b[0]!, b[1]!, b[2]!, nx, ny, nz, cb, 0);
-    this.vertex(c[0]!, c[1]!, c[2]!, nx, ny, nz, cc, 0);
+    this.tri(
+      this.vertex(a[0]!, a[1]!, a[2]!, nx, ny, nz, ca, 0),
+      this.vertex(b[0]!, b[1]!, b[2]!, nx, ny, nz, cb, 0),
+      this.vertex(c[0]!, c[1]!, c[2]!, nx, ny, nz, cc, 0),
+    );
   }
 
   build(): BufferGeometry | null {
@@ -104,6 +131,8 @@ class TerrainBuilder {
     g.setAttribute('normal', new InterleavedBufferAttribute(ib, 3, 3));
     g.setAttribute('color', new InterleavedBufferAttribute(ib, 3, 6));
     g.setAttribute('gsurf', new InterleavedBufferAttribute(ib, 1, 9));
+    const corners = TerrainBuilder.corners.subarray(0, this.m);
+    g.setIndex(new BufferAttribute(this.n > 65535 ? corners.slice() : Uint16Array.from(corners), 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -179,12 +208,12 @@ export function buildTerrainChunk(tiles: SurfaceTiles, cx: number, cz: number): 
 }
 
 function top(b: TerrainBuilder, y: number, x: number, z: number): void {
-  b.vertex(x, y, z, 0, 1, 0, WHITE, 1);
-  b.vertex(x, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x, y, z, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z, 0, 1, 0, WHITE, 1);
+  const first = b.vertex(x, y, z, 0, 1, 0, WHITE, TOP);
+  b.vertex(x, y, z + 1, 0, 1, 0, WHITE, TOP);
+  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, TOP);
+  b.vertex(x + 1, y, z, 0, 1, 0, WHITE, TOP);
+  b.tri(first, first + 1, first + 2);
+  b.tri(first, first + 2, first + 3);
 }
 
 /**
@@ -305,37 +334,32 @@ function slope(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number): 
       if (fine) shoreData(tiles, river, px, pz, shores, k * 3);
     }
   }
-  const put = (i: number, j: number) => {
-    const k = j * (grid + 1) + i;
+  let first = -1;
+  for (let k = 0; k < (grid + 1) * (grid + 1); k++) {
     if (fine) shore.setRGB(shores[k * 3]!, shores[k * 3 + 1]!, shores[k * 3 + 2]!, NoColorSpace);
-    b.vertex(
-      tx + i * step,
+    const id = b.vertex(
+      tx + (k % (grid + 1)) * step,
       heights[k]!,
-      tz + j * step,
+      tz + Math.floor(k / (grid + 1)) * step,
       normals[k * 3]!,
       normals[k * 3 + 1]!,
       normals[k * 3 + 2]!,
       fine ? shore : WHITE,
       surf,
     );
-  };
+    if (first < 0) first = id;
+  }
   for (let j = 0; j < grid; j++) {
     for (let i = 0; i < grid; i++) {
+      const at = first + j * (grid + 1) + i;
+      const down = at + grid + 1;
       // Alternate the diagonal so slopes do not show a grain (surfaceY follows the same split).
       if ((i + j) % 2 === 0) {
-        put(i, j);
-        put(i, j + 1);
-        put(i + 1, j + 1);
-        put(i, j);
-        put(i + 1, j + 1);
-        put(i + 1, j);
+        b.tri(at, down, down + 1);
+        b.tri(at, down + 1, at + 1);
       } else {
-        put(i, j);
-        put(i, j + 1);
-        put(i + 1, j);
-        put(i + 1, j);
-        put(i, j + 1);
-        put(i + 1, j + 1);
+        b.tri(at, down, at + 1);
+        b.tri(at + 1, down, down + 1);
       }
     }
   }
