@@ -151,6 +151,13 @@ export function crowdRound(state: WorldState, place: Place | undefined): number 
   return n;
 }
 
+/** The grown-up seats at a place and round it. */
+export function seatsRound(state: WorldState, place: Place | undefined): number {
+  let n = 0;
+  if (place) for (const p of withSeats(state, place)) n += p.seats - p.childSeats;
+  return n;
+}
+
 /** Somewhere with folk at it, as anybody walking through town would count it: a place and the seats by it. */
 export interface Company {
   place: Place;

@@ -33,6 +33,11 @@ export function passClosed(state: WorldState): boolean {
   return false;
 }
 
+/** True while it is shut by choice: nobody can blame the snow for it. */
+export function passBarred(state: WorldState): boolean {
+  return seasonTerm(state, 'pass-shut');
+}
+
 /** True from Summer day 4 to the thaw (the end of winter): the winter marks stand. */
 export function marksStand(state: WorldState): boolean {
   const { season, day } = seasonAt(state.tick);

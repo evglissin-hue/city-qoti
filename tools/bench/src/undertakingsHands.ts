@@ -472,7 +472,7 @@ const HELP: Readonly<Record<string, Help>> = {
       ['treats', 1],
     ] as const) {
       h.send({ t: 'carrier.setReserve', family, reserve });
-      h.send({ t: 'carrier.setRule', family, rule: family === 'food' ? 'essentials' : 'never', sell: true });
+      h.send({ t: 'carrier.setRule', family, rule: 'essentials', sell: true });
     }
   },
   'two-ends': (h, u, _day, afternoon) => {

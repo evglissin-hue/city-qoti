@@ -298,8 +298,7 @@ export function makeWish(
     work: bind.work ?? 0,
     market: bind.market ?? 0,
     createdTick: state.tick,
-    expiresTick:
-      state.tick + (wishTerms(state)?.days ?? t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
+    expiresTick: state.tick + (wishTerms(state)?.days ?? t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
   };
   // A seasonal wish lasts no longer than its season, and the card counts down to that.
   const end = seasonEndDay(t, state.tick);

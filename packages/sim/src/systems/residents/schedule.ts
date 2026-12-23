@@ -75,7 +75,9 @@ const TOOLS_DOWN = at(16);
 
 function hasWork(state: WorldState, r: Resident): boolean {
   if (r.jobId === 0 || !isWorkingAge(r) || doorOf(state, r.jobId) < 0) return false;
-  return !seasonTerm(state, 'day-off') && !(tickOfDay(state.tick) >= TOOLS_DOWN && seasonTerm(state, 'tools-down'));
+  return (
+    !seasonTerm(state, 'day-off') && !(tickOfDay(state.tick) >= TOOLS_DOWN && seasonTerm(state, 'tools-down'))
+  );
 }
 
 const LONG_DAY_END = at(BUILD_HOURS[1]);

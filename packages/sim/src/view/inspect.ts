@@ -18,7 +18,7 @@ import { findById } from '../state/entities';
 import { atLevel, methodOf } from '../state/zones';
 import { seasonAt } from '../state/seasons';
 import { townReachesDoor } from '../state/reach';
-import { passClosed } from '../systems/carrier/api';
+import { passBarred, passClosed } from '../systems/carrier/api';
 import { isBuildTime } from '../systems/economy/time';
 import { ARRIVAL_FOOD_DAYS, arrivalsHeld } from '../systems/residents/lifecycle';
 import { meetsRequires } from '../systems/innovations/api';
@@ -108,7 +108,9 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
       const carrier = !buys
         ? ''
         : passClosed(state)
-          ? '; the carrier cannot come while snow closes the pass'
+          ? passBarred(state)
+            ? '; the carrier cannot come while the bar is across the pass'
+            : '; the carrier cannot come while snow closes the pass'
           : state.economy.treasury <= 0
             ? '; the carrier buys none while the treasury is empty'
             : '; the carrier brings some at ten';

@@ -9,7 +9,7 @@ import { fillText } from '../../../view/hamlet';
 import { chronicle } from '../../chronicle/api';
 import { listJoin } from '../../chronicle/text';
 import { dayIndex } from '../../economy/time';
-import { crowdRound, modestPlaces, placeName, placeOf, seasonNow, withSeats } from '../measure';
+import { crowdRound, modestPlaces, placeName, placeOf, seasonNow, seatsRound, withSeats } from '../measure';
 import { dayText } from '../words';
 import { EVENING_OVER } from './crowd';
 import type { CardRule } from './rule';
@@ -40,13 +40,11 @@ export function found(state: WorldState, place: Place, folk: number): number {
     for (const s of r.round) if (ids.has(s.place) && s.flags & RoundFlags.turnedAway) sentOn++;
   }
   const n = crowdRound(state, place);
-  let seats = 0;
-  for (const p of here) seats += p.seats - p.childSeats;
   let sold = 0;
   for (const p of here) sold += placeState(state, p.id)?.sold.at(-1) ?? 0;
   return (
     // A seat does for two of them, one early and one late.
-    (n > 0 && sentOn === 0 && seats * 2 >= n ? SEAT : 0) |
+    (n > 0 && sentOn === 0 && seatsRound(state, place) * 2 >= n ? SEAT : 0) |
     (here.some((p) => p.parts.lit > 0 || p.sheltered) ? LIGHT : 0) |
     (sold > 0 ? TREAT : 0) |
     (n >= folk ? TALK : 0)
