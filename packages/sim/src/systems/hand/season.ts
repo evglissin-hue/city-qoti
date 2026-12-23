@@ -11,7 +11,7 @@ import { chronicle } from '../chronicle/api';
 import { effectsChanged } from '../effects/api';
 import { addRenown } from '../renown/api';
 import { leaveBehind } from './leave';
-import { seasonNow } from './measure';
+import { openPlaces, placeOf, seasonNow } from './measure';
 import { pairingOf, seasonName } from './names';
 import { ruleOf } from './rules';
 import type { CardRule } from './rules/rule';
@@ -110,12 +110,38 @@ export function undertake(state: WorldState, ctx: TickCtx, ids: readonly string[
 
 // --- In force ------------------------------------------------------------------------------------
 
+/**
+ * A card keeps its place when that becomes part of something bigger. Whoever lays seats and a lantern by the
+ * well the card is about may have made a Well Gathering Place of it, and it is still that well.
+ */
+function keepPlace(state: WorldState, u: Undertaken): void {
+  const id = u.place;
+  if (id === undefined) {
+    delete u.spot;
+    return;
+  }
+  const here = placeOf(state, id);
+  if (here) {
+    if (u.spot?.[0] !== id) u.spot = [id, here.tile];
+    return;
+  }
+  if (u.spot?.[0] !== id) return;
+  const tile = u.spot[1];
+  const now = openPlaces(state).find((p) => p.tiles.includes(tile));
+  if (!now) return;
+  if (u.places) u.places = u.places.map((x) => (x === id ? now.id : x));
+  u.place = now.id;
+  u.spot = [now.id, tile];
+}
+
 /** Counts both undertakings as the town stands and puts in force what they bend now. */
 export function recount(state: WorldState, onlyLive = false): void {
   const season = state.hand.season;
   if (!season) return;
   for (const { u, def, rule } of inHand(season)) {
-    if (u.kept !== undefined || !rule.count || (onlyLive && !rule.live)) continue;
+    if (u.kept !== undefined) continue;
+    keepPlace(state, u);
+    if (!rule.count || (onlyLive && !rule.live)) continue;
     u.value = rule.count(state, u, def);
   }
   putInForce(state, season);
@@ -148,7 +174,10 @@ export function seasonHour(state: WorldState, ctx: TickCtx, hour: number): void 
   const season = state.hand.season;
   if (!season) return;
   if (season.cards.every((u) => u.kept !== undefined)) return;
-  for (const { u, def, rule } of inHand(season)) rule.hour?.(state, ctx, u, def, hour);
+  for (const { u, def, rule } of inHand(season)) {
+    keepPlace(state, u);
+    rule.hour?.(state, ctx, u, def, hour);
+  }
   recount(state);
   if (seasonNow(state).day === LAST_DAY && hour >= HAND.judgeHour) judge(state, ctx, season);
 }

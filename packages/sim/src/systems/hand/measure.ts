@@ -7,6 +7,7 @@ import { DAYS_PER_SEASON, MAP_SIZE, PLACE_EVENINGS, TILE_FP } from '../../consta
 import type { Building, Decor, Place, PlaceId, Resident, WorldState } from '../../contracts';
 import { decorTileX, decorTileZ, isHomeDef } from '../../conditions/geo';
 import { TREE_MATURE, treeStage } from '../../map/layers';
+import { canPlaceDecor } from '../../rules/decor';
 import { placeState, shownName } from '../../state/evenings';
 import { findById } from '../../state/entities';
 import { worldIndex } from '../../state/worldIndex';
@@ -186,19 +187,34 @@ export function homesWithin(state: WorldState, tile: number, reach: number): num
   return n;
 }
 
+/** What an evening brings to a place and the seats round it, as the last few have gone. */
+export function usualCrowd(state: WorldState, place: Place): number {
+  let n = 0;
+  for (const p of withSeats(state, place)) n += crowdsLately(state, p.id);
+  return n / PLACE_EVENINGS;
+}
+
+/** Steps from a place that a seat more would still be by it. */
+const HANDY = 3;
+
 /**
- * Where something that wanders may turn up: open places with room for a few, near enough to `homes`
- * homes, neither the busiest third of last evening nor `not` (busiest first; ties by id).
+ * Where something that wanders may turn up: nowhere grand (no more than `most` folk of a usual evening),
+ * with `homes` homes within a walk and room by it for a seat more, so that a day's work could fill it.
  */
-export function modestPlaces(state: WorldState, homes: number, not: readonly PlaceId[] = []): Place[] {
-  const list = openPlaces(state)
-    .filter((p) => !p.id.startsWith('ice:') && p.seats - p.childSeats + p.standing >= 3)
-    .filter((p) => homesWithin(state, p.tile, content.places.radius) >= homes)
-    .map((p) => ({ p, n: lastCrowd(state, p.id) }))
-    .sort((a, b) => b.n - a.n || (a.p.id < b.p.id ? -1 : 1))
-    .map((x) => x.p);
-  const rest = list.slice(Math.floor(list.length / 3)).filter((p) => !not.includes(p.id));
-  return rest.length > 0 ? rest : list.filter((p) => !not.includes(p.id));
+export function modestPlaces(
+  state: WorldState,
+  homes: number,
+  most: number,
+  not: readonly PlaceId[] = [],
+): Place[] {
+  return openPlaces(state).filter(
+    (p) =>
+      !p.id.startsWith('ice:') &&
+      !not.includes(p.id) &&
+      homesWithin(state, p.tile, content.places.radius) >= homes &&
+      usualCrowd(state, p) <= most &&
+      roomWithin(state, 'bench', p.tile, HANDY),
+  );
 }
 
 // --- The ground ----------------------------------------------------------------------------------
@@ -231,15 +247,23 @@ export function openGround(state: WorldState, tile: number): boolean {
   return !m.occupant[tile] && !m.road[tile] && !m.water[tile] && !m.tree[tile];
 }
 
-/** Whether there is any of it within so many steps of a tile. */
-export function groundWithin(state: WorldState, tile: number, steps: number): boolean {
+/** Whether a piece could be put down on a tile as things stand. */
+export function roomFor(state: WorldState, def: string, tile: number): boolean {
+  const piece = content.decorById.get(def);
+  if (!piece || !openGround(state, tile)) return false;
+  const at = (v: number): number => v * TILE_FP + (TILE_FP >> 1);
+  return canPlaceDecor(worldIndex(state).reader, piece, at(tile % S), at(Math.floor(tile / S)), 0).ok;
+}
+
+/** Whether there is room for it within so many steps of a tile. */
+export function roomWithin(state: WorldState, def: string, tile: number, steps: number): boolean {
   const x = tile % S;
   const z = (tile - x) / S;
   for (let dz = -steps; dz <= steps; dz++) {
     const w = steps - Math.abs(dz);
     for (let dx = -w; dx <= w; dx++) {
       const [tx, tz] = [x + dx, z + dz];
-      if (tx >= 0 && tz >= 0 && tx < S && tz < S && openGround(state, tz * S + tx)) return true;
+      if (tx >= 0 && tz >= 0 && tx < S && tz < S && roomFor(state, def, tz * S + tx)) return true;
     }
   }
   return false;

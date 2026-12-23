@@ -129,15 +129,15 @@ describe('the season report', () => {
 
 describe('a save in the middle of a season', () => {
   it('goes on exactly as it would have', () => {
-    const s = turnTo(grown(), 1);
+    const s = turnTo(grown(), 1, 1, 16);
     const ctx = createTickCtx(s);
     expect(undertakeBoth(s, ctx, ['goose', 'marrow'])).toBe(true);
-    s.time.desired = [1, 1, 1, 1];
-    for (let k = 0; k < 400; k++) runTick(s, ctx);
+    for (let k = 0; k < 150; k++) runTick(s, ctx);
     const again = deserialize(serialize(s));
     expect(handView(again)).toEqual(handView(s));
     const ctx2 = createTickCtx(again);
-    for (let k = 0; k < 4800; k++) {
+    // An evening of it, to past the hour both of them count.
+    for (let k = 0; k < 1300; k++) {
       runTick(s, ctx);
       runTick(again, ctx2);
     }

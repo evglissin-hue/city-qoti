@@ -8,6 +8,7 @@ import type { Place, Resident, RoundStop, WorldState } from '../../src/contracts
 import { treeValue, Water } from '../../src/map/layers';
 import { worldIndex } from '../../src/state/worldIndex';
 import { findById } from '../../src/state/entities';
+import { underTheStars } from '../../src/systems/hand/api';
 import { homeDoor, manhattan, openPlaces, pieceTile, tagged } from '../../src/systems/hand/measure';
 import { warmPlaces, wetPlaces } from '../../src/systems/hand/rules/crowd';
 import { longestAvenue } from '../../src/systems/hand/rules/big-plant';
@@ -296,12 +297,17 @@ const CARDS: Readonly<Record<string, Card>> = {
     season: 1,
     way: (under) => {
       const { s } = under;
+      const dark = farOut(s);
       atHour(under, 12, day(under, 2));
       expect(s.hand.season!.terms).toEqual([]);
+      expect(underTheStars(s)).toEqual([]);
       atHour(under, 12, day(under, 3));
-      expect(s.hand.season!.terms).toEqual(['no-lamps']);
-      expect(s.hand.season!.force).toContainEqual({ key: 'draw', n: under.def.n.draw });
-      crowds(under, 4, [[farOut(s), under.u.target]]);
+      expect(s.hand.season!.terms).toEqual(['no-lamps', 'star-gazing']);
+      // Out past the last house, and nowhere else.
+      expect(underTheStars(s)).toContain(dark);
+      expect(underTheStars(s).length).toBeLessThan(openPlaces(s).length / 4);
+      crowds(under, 4, [[dark, under.u.target]]);
+      expect(under.u.place).toBe(dark);
       atHour(under, 12, day(under, 6));
       expect(s.hand.season!.terms).toEqual([]);
     },

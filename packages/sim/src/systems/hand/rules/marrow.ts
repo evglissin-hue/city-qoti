@@ -1,11 +1,12 @@
 // The Marrow: it grows by night, and goes by how its gardener is, who came to look at it and whether there
 // was any noise. Folk like to see how it is getting on.
 import { handWords } from '@qoti/content';
-import type { EntityId, Place, Resident, WorldState } from '../../../contracts';
+import type { Place, Resident, WorldState } from '../../../contracts';
+import { PLACE_EVENINGS } from '../../../constants';
 import { roll } from '../../../rng/roll';
 import { findById } from '../../../state/entities';
 import { doorOf } from '../../residents/places';
-import { groundWithin, homeDoor, manhattan, openPlaces, seasonNow } from '../measure';
+import { crowdsLately, homeDoor, manhattan, openPlaces, roomWithin, seasonNow } from '../measure';
 import { drawAt, EVENING_OVER, visitsTo } from './crowd';
 import type { CardRule } from './rule';
 
@@ -17,37 +18,46 @@ const REASONS = ['well', 'loud', 'cross', 'alone'] as const;
 const NEIGHBORS = 4;
 const SIGHT = 9;
 
+/** Places near enough to the garden to be somewhere to look at it from. */
+function around(state: WorldState, door: number, near: number): Place[] {
+  return door < 0 ? [] : openPlaces(state).filter((p) => manhattan(p.tile, door) <= near);
+}
+
+/** Visits of an evening to anywhere near enough to look at it from, as the last few have gone. */
+function passing(state: WorldState, door: number, near: number): number {
+  let n = 0;
+  for (const p of around(state, door, near)) n += crowdsLately(state, p.id);
+  return n / PLACE_EVENINGS;
+}
+
 /** Steps from the door that seats would be handy. */
 const HANDY = 3;
 
 /**
- * Somebody with neighbors, somewhere quiet, with ground by the door for a seat or two: green-fingered if
- * there is one such, else as the seed has it.
+ * Somebody with neighbors, somewhere quiet that few folk pass of an evening, with ground by the door for a
+ * seat or two: green-fingered if there is one such, else as the seed has it.
  */
-function gardener(state: WorldState, noise: number, not?: EntityId): Resident | undefined {
+function gardener(state: WorldState, n: Readonly<Record<string, number>>): Resident | undefined {
   const doors = state.households.map((h) => doorOf(state, h.homeId));
   const { index } = seasonNow(state);
   let best: Resident | undefined;
   let most = -1;
   for (const r of state.residents) {
-    if (r.id === not || r.stage === 'child' || r.activity.kind === 'arrive') continue;
+    if (r.stage === 'child' || r.activity.kind === 'arrive') continue;
     const door = homeDoor(state, r);
-    if (door < 0 || (state.map.charmNoise[door] ?? 0) >= noise || !groundWithin(state, door, HANDY)) continue;
+    if (door < 0 || (state.map.charmNoise[door] ?? 0) >= n.noise! || passing(state, door, n.near!) > n.few!)
+      continue;
+    if (!roomWithin(state, 'bench', door, HANDY)) continue;
     let near = 0;
     for (const d of doors) if (d >= 0 && d !== door && manhattan(d, door) <= SIGHT) near++;
     if (near < NEIGHBORS) continue;
-    const n = roll(state, 'marrow', 1000, index, r.id) + (r.traits.includes('green-fingered') ? 2000 : 0);
-    if (n > most) {
-      most = n;
+    const lot = roll(state, 'marrow', 1000, index, r.id) + (r.traits.includes('green-fingered') ? 2000 : 0);
+    if (lot > most) {
+      most = lot;
       best = r;
     }
   }
   return best;
-}
-
-/** Places near enough to the garden to be somewhere to look at it from. */
-function around(state: WorldState, door: number, near: number): Place[] {
-  return door < 0 ? [] : openPlaces(state).filter((p) => manhattan(p.tile, door) <= near);
 }
 
 /** What it put on last night and why no more, or that it has not had a night yet. */
@@ -60,7 +70,7 @@ function lastNight(gain: number, why: number, grown: boolean): string {
 
 export const marrow: CardRule = {
   ask(state, def) {
-    const who = gardener(state, def.n.noise!);
+    const who = gardener(state, def.n);
     return who ? { target: def.n.pounds!, data: [0, 0], who: [who.id] } : null;
   },
   begin(_state, _ctx, u, def) {
@@ -69,7 +79,7 @@ export const marrow: CardRule = {
   hour(state, _ctx, u, def, hour) {
     const n = def.n;
     if (!findById(state.residents, u.who?.[0] ?? 0)) {
-      const next = gardener(state, n.noise!);
+      const next = gardener(state, n);
       if (next) u.who = [next.id];
     }
     if (hour !== EVENING_OVER) return;

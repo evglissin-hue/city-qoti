@@ -20,11 +20,12 @@ const SEAT = 1;
 const LIGHT = 2;
 const TREAT = 4;
 const TALK = 8;
-/** Homes near a place the Writer would hear of. */
-const HOMES = 5;
+/** Homes near a place the Writer would hear of, and folk there of an evening for it to be nothing out of the way. */
+const HOMES = 10;
+const FEW = 4;
 
 function pickPlace(state: WorldState, been: readonly PlaceId[], salt: number): PlaceId | undefined {
-  const list = modestPlaces(state, HOMES, been).filter((p) => !p.id.startsWith('site:') || p.seats > 0);
+  const list = modestPlaces(state, HOMES, FEW, been);
   return list[roll(state, 'writer', list.length, dayIndex(state.tick), salt)]?.id;
 }
 
@@ -87,7 +88,7 @@ function capital(s: string): string {
 
 export const writer: CardRule = {
   ask(state, def) {
-    if (modestPlaces(state, HOMES).length < 5) return null;
+    if (modestPlaces(state, HOMES, FEW).length < 5) return null;
     const place = pickPlace(state, [], 0);
     if (!place) return null;
     const { today, day } = seasonNow(state);

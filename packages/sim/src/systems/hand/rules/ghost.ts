@@ -2,21 +2,35 @@
 // with whatever it is. If the place is taken down, it moves to the next most lonely.
 import type { Place, PlaceId, WorldState } from '../../../contracts';
 import { content } from '@qoti/content';
-import { placeState } from '../../../state/evenings';
-import { crowdOf, crowdRound, homesWithin, openPlaces, placeName, placeOf, withSeats } from '../measure';
+import {
+  crowdOf,
+  crowdRound,
+  homesWithin,
+  openPlaces,
+  placeName,
+  placeOf,
+  roomWithin,
+  usualCrowd,
+  withSeats,
+} from '../measure';
 import { bestEvening, drawAt } from './crowd';
 import type { CardRule } from './rule';
 
-/** The place with the fewest visitors over the last few evenings, near enough to homes that it need not be. */
+/** Steps from it that a seat would still be by it. */
+const HANDY = 3;
+
+/**
+ * The place with the fewest visitors over the last few evenings, near enough to homes that it need not be, and
+ * with room by it for something to be done about it.
+ */
 function lonely(state: WorldState, homes: number, not?: PlaceId): Place | undefined {
   let best: Place | undefined;
   let least = Infinity;
   for (const p of openPlaces(state)) {
     if (p.id === not || p.id.startsWith('ice:') || p.seats - p.childSeats < 1) continue;
     if (homesWithin(state, p.tile, content.places.radius) < homes) continue;
-    let n = 0;
-    for (const by of withSeats(state, p)) for (const v of placeState(state, by.id)?.visitors ?? []) n += v;
-    if (n < least) {
+    const n = usualCrowd(state, p);
+    if (n < least && roomWithin(state, 'bench', p.tile, HANDY)) {
       least = n;
       best = p;
     }

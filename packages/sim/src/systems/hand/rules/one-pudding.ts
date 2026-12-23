@@ -12,8 +12,8 @@ import type { CardRule } from './rule';
 const MOVES = 6;
 
 /** Where it goes next: in the warm if there is anywhere it has not been. */
-function next(state: WorldState, homes: number, been: readonly PlaceId[]): PlaceId | undefined {
-  const all = modestPlaces(state, homes);
+function next(state: WorldState, homes: number, few: number, been: readonly PlaceId[]): PlaceId | undefined {
+  const all = modestPlaces(state, homes, few);
   const fresh = all.filter((p) => !been.includes(p.id));
   const list = fresh.length > 0 ? fresh : all;
   const warm = list.filter((p) => p.warm || p.sheltered);
@@ -21,8 +21,8 @@ function next(state: WorldState, homes: number, been: readonly PlaceId[]): Place
   return from[roll(state, 'pudding', from.length, dayIndex(state.tick))]?.id;
 }
 
-function carry(state: WorldState, u: Undertaken, homes: number): void {
-  const place = next(state, homes, u.places ?? []);
+function carry(state: WorldState, u: Undertaken, homes: number, few: number): void {
+  const place = next(state, homes, few, u.places ?? []);
   if (!place) return;
   u.place = place;
   u.places = [...(u.places ?? []), place];
@@ -42,8 +42,8 @@ function stirred(state: WorldState, place: Place): EntityId[] {
 
 export const onePudding: CardRule = {
   ask(state, def) {
-    if (modestPlaces(state, def.n.homes!).length < 4) return null;
-    const place = next(state, def.n.homes!, []);
+    if (modestPlaces(state, def.n.homes!, def.n.few!).length < 4) return null;
+    const place = next(state, def.n.homes!, def.n.few!, []);
     if (!place) return null;
     return {
       target: shareOf(goers(state).length, def.n.percent!, def.n.least!),
@@ -54,7 +54,7 @@ export const onePudding: CardRule = {
     };
   },
   hour(state, _ctx, u, def, hour) {
-    if (hour === MOVES || !placeOf(state, u.place)) carry(state, u, def.n.homes!);
+    if (hour === MOVES || !placeOf(state, u.place)) carry(state, u, def.n.homes!, def.n.few!);
     const place = placeOf(state, u.place);
     if (!place || !eveningIsOn(state)) return;
     const who = new Set(u.who);

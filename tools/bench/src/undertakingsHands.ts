@@ -25,6 +25,7 @@ import {
   piecesNear,
   pieceTile,
   placeOf,
+  roomFor,
   tagged,
   withSeats,
 } from '../../../packages/sim/src/systems/hand/measure';
@@ -341,11 +342,13 @@ const HELP: Readonly<Record<string, Help>> = {
   },
   'lanterns-out': (h, _u, day) => {
     if (day > 4) return;
-    const spot = handiest(h.w, 18, (t) => none(t, 5, (i) => h.w.map.occupant[i] !== 0));
-    const there = openPlaces(h.w).find((p) => p.source === 'seats' && manhattan(p.tile, spot) <= 4);
+    // The handiest meadow with nothing built near it and room for a few rows of seats.
+    const built = (i: number): boolean => h.w.map.occupant[i] !== 0;
+    const spot = handiest(h.w, 24, (t) => none(t, 5, built) && none(t, 1, (i) => !openGround(h.w, i)));
     if (spot < 0) return;
-    if (!there) h.lay('bench', spot, 8, 1);
-    for (const p of openPlaces(h.w).filter((x) => manhattan(x.tile, spot) <= 4)) h.dress(p, 8);
+    const there = (p: Place): boolean => p.source === 'seats' && manhattan(p.tile, spot) <= 4;
+    if (!openPlaces(h.w).some(there)) h.lay('bench', spot, 10, 2);
+    for (const p of openPlaces(h.w).filter(there)) h.dress(p, 8);
   },
   'last-apples': (h) => {
     h.send({ t: 'carrier.setFirst', good: 'fruit', on: true });
@@ -401,13 +404,13 @@ const HELP: Readonly<Record<string, Help>> = {
         .filter((d) => d >= 0 && !play.some((t) => manhattan(t, d) <= 8));
       const spots = new Map<number, number>();
       for (const d of wanting)
-        for (let dz = -7; dz <= 7; dz++)
-          for (let dx = -7; dx <= 7; dx++) {
+        for (let dz = -8; dz <= 8; dz++)
+          for (let dx = -8; dx <= 8; dx++) {
             const t = d + dz * MAP_SIZE + dx;
-            if (manhattan(t, d) <= 7 && openGround(h.w, t)) spots.set(t, (spots.get(t) ?? 0) + 1);
+            if (manhattan(t, d) <= 8 && openGround(h.w, t)) spots.set(t, (spots.get(t) ?? 0) + 1);
           }
-      const best = [...spots].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 12);
-      if (!best.some(([t]) => h.lay('swing', t, 1, 0) > 0)) return;
+      const best = [...spots].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      if (!best.some(([t]) => roomFor(h.w, 'swing', t) && h.lay('swing', t, 1, 0) > 0)) return;
     }
   },
   'pass-closed': feast,

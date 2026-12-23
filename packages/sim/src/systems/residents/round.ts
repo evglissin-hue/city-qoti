@@ -22,7 +22,7 @@ import type {
 } from '../../contracts';
 import { findById } from '../../state/entities';
 import { emptyTally, startPlaceEvening } from '../../state/evenings';
-import { seasonTerm } from '../hand/api';
+import { seasonTerm, underTheStars } from '../hand/api';
 import { walkGrid } from '../movement/grid';
 import { fixRouteGrid } from '../movement/routes';
 import { placeFeatures, placeIndex } from '../places';
@@ -227,6 +227,9 @@ function stepCost(state: WorldState): number {
   return seasonTerm(state, 'star-gazing') ? 0 : P.distanceHundredths;
 }
 
+/** What the dark is worth on those nights, over anywhere in town, in points of draw. */
+const DARK = undertakingById.get('lanterns-out')!.n.dark!;
+
 function manhattan(a: number, b: number): number {
   const S = MAP_SIZE;
   const ax = a % S;
@@ -322,6 +325,7 @@ function liking(
   const taste = tasteWith(who.taste, features, place);
   score += Math.max(P.tasteMin, Math.min(P.tasteMax, taste)) * 100;
   if (who.friends.has(place.id)) score += P.friendBonus * 100;
+  if (underTheStars(state).includes(place.id)) score += DARK * 100;
   score -= manhattan(from, place.tile) * stepCost(state);
   score += (rng.int(2 * P.whim + 1) - P.whim) * 100;
   return score;

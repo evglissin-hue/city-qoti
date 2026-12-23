@@ -3,7 +3,7 @@
 import { type Law, laws, type TownEffect } from '@qoti/content';
 import type { EntityId, Resident, WorldState } from '../../../contracts';
 import { rollOrder } from '../../../rng/roll';
-import { groundWithin, homeDoor, manhattan, pieceTile, seasonNow, tagged } from '../measure';
+import { homeDoor, manhattan, pieceTile, roomWithin, seasonNow, tagged } from '../measure';
 import { someNames } from '../words';
 import type { CardRule } from './rule';
 
@@ -33,7 +33,9 @@ export const parliament: CardRule = {
     const all = children(state);
     const none = new Set(without(state, all, def.n.steps!));
     // Some live in the thick of the houses, where nothing more will go: nobody is asked for a swing there.
-    const could = all.filter((r) => !none.has(r.id) || groundWithin(state, homeDoor(state, r), def.n.steps!));
+    const could = all.filter(
+      (r) => !none.has(r.id) || roomWithin(state, 'swing', homeDoor(state, r), def.n.steps!),
+    );
     const target = Math.round((could.length * def.n.percent!) / 100);
     if (all.length < def.n.children! || target - (all.length - none.size) < def.n.wanting!) return null;
     return { target, data: [] };

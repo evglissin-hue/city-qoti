@@ -3,12 +3,19 @@
 // force (content `SeasonTerm`) and the system whose rule that is asks here, in one place. Nothing here
 // imports a system, so any of them may.
 import type { SeasonTerm } from '@qoti/content';
-import type { Undertaken, WorldState } from '../../contracts';
+import type { PlaceId, Undertaken, WorldState } from '../../contracts';
 
 /** Whether a rule of the season's own is in force now. */
 export function seasonTerm(state: WorldState, term: SeasonTerm): boolean {
   const season = state.hand.season;
   return season !== null && season.terms.includes(term);
+}
+
+const NOWHERE: readonly PlaceId[] = [];
+
+/** The places out past the last house, on a night when the sky has something on; none on any other. */
+export function underTheStars(state: WorldState): readonly PlaceId[] {
+  return seasonTerm(state, 'star-gazing') ? (undertaking(state, 'lanterns-out')?.places ?? NOWHERE) : NOWHERE;
 }
 
 /** The season's undertaking of this card, or undefined when it is not one of the two. */

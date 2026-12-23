@@ -3,6 +3,7 @@
 import { content, undertakingById } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../src/contracts';
+import { MAP_SIZE } from '../../src/constants';
 import { findById } from '../../src/state/entities';
 import { undertaking } from '../../src/systems/hand/api';
 import { foodInStore } from '../../src/systems/hand/larder';
@@ -10,12 +11,14 @@ import {
   companies,
   crowdOf,
   crowdRound,
-  groundWithin,
   homes,
   openPlaces,
   record,
+  roomWithin,
   withSeats,
 } from '../../src/systems/hand/measure';
+import { recount } from '../../src/systems/hand/season';
+import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { rejection } from '../helpers';
 import { evening, grown, lend, play, turnTo, undertake } from './kit';
 
@@ -54,13 +57,44 @@ describe('a place and the seats round it', () => {
   });
 });
 
-describe('ground for something more', () => {
-  it('is not found in the thick of the houses, and is on the edge of town', () => {
+describe('room for something more', () => {
+  it('is what a player would find there: some by most doors, none in the thick of the houses', () => {
     const s = turnTo(grown(), 1);
     const doors = homes(s).map((h) => h.door);
-    expect(doors.some((d) => groundWithin(s, d, 8))).toBe(true);
+    expect(doors.filter((d) => roomWithin(s, 'swing', d, 8)).length).toBeGreaterThan(doors.length / 2);
     s.map.occupant.fill(1);
-    expect(doors.some((d) => groundWithin(s, d, 8))).toBe(false);
+    expect(doors.some((d) => roomWithin(s, 'swing', d, 8))).toBe(false);
+  });
+});
+
+describe('a card about one place', () => {
+  it('stays with it when seats and a lantern have made something bigger of it', () => {
+    const s = turnTo(grown(), 1);
+    const well = openPlaces(s).find((p) => p.id.startsWith('host:') && p.hosts?.includes('well'))!;
+    const under = undertake(s, 'ghost', { target: 5, data: [], place: well.id });
+    recount(s);
+    expect(under.u.spot).toEqual([well.id, well.tile]);
+    // What the town would call it once the pattern is found: the well is a member, and its door is inside.
+    const [x, z] = [well.tile % MAP_SIZE, Math.floor(well.tile / MAP_SIZE)];
+    s.hearth.sites.push({
+      pattern: 'well-gathering-place',
+      anchor: well.tile + 1,
+      tiles: [well.tile, well.tile + 1],
+      members: [...well.members],
+      since: s.tick,
+    } as unknown as (typeof s.hearth.sites)[number]);
+    bumpPlaceInputs(s);
+    expect(
+      openPlaces(s).some((p) => p.id === well.id),
+      `${x}, ${z}`,
+    ).toBe(false);
+    recount(s);
+    expect(under.u.place).toBe(`site:well-gathering-place:${well.tile + 1}`);
+    // And back again, if somebody lifts the seats.
+    s.hearth.sites.pop();
+    bumpPlaceInputs(s);
+    recount(s);
+    expect(under.u.place).toBe(well.id);
   });
 });
 

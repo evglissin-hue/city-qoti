@@ -104,7 +104,7 @@ export const wager: UndertakingDef = {
   snag: '{stake} coins on the table today. They come back double, or not at all.',
   ask: 'Theirs will be {theirs}. Make yours {n}.',
   count: 'Yours: {value}. Theirs: {theirs}.',
-  how: 'A site with some charm, four kinds of festival piece, a full menu, music and a twist that holds.',
+  how: 'A site with charm, four kinds of festival piece, a full menu, music and a twist that holds.',
   left: ['{double} coins, and the hat off their mayor'],
   leaves: [{ kind: 'coins', n: 120 }],
   renown: 2,
@@ -313,7 +313,7 @@ export const raiseTheRoof: UndertakingDef = {
   snag: 'Half the workshops are out holding planks: a tenth less made, and louder.',
   ask: 'See {n} stages of a village project done by the last evening.',
   count: '{value} of {n} stages done',
-  how: 'Choose one in the Projects book, get its goods on the ground, and call the work day the moment they are.',
+  how: 'Choose one in the Projects book and get its goods on the ground. Then call the work day.',
   left: ['A heart from everybody who came to pull', 'Forty coins, left over from the nails'],
   leaves: [
     { kind: 'hearts', most: 10 },
@@ -474,7 +474,7 @@ export const nightMarket: UndertakingDef = {
   snag: 'A third more candles, and it is louder by every door.',
   ask: 'Take {n} coins at the counters in a single evening.',
   count: 'Best evening yet: {value} of {n} coins',
-  how: 'A counter with treats on it within three steps of every crowd, and enough made to last till nine.',
+  how: 'A counter with treats on it within three steps of every crowd. Enough of them to last till nine.',
   left: [
     'A hanging lantern, off the last barrow',
     'A candle stand, off the last barrow',

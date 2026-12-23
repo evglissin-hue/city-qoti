@@ -12,22 +12,22 @@ const HELD = 1;
 /** The hour it gets up and goes and sits somewhere else. */
 const MOVES = 6;
 
-/** Where it sits down on a morning: nowhere grand, and not where it was. */
-function sits(state: WorldState, homes: number, not: string | undefined): string | undefined {
-  const list = modestPlaces(state, homes, not ? [not] : []);
+/** Where it sits down on a morning: nowhere half so many go by themselves, and not where it was. */
+function sits(state: WorldState, homes: number, folk: number, not?: string): string | undefined {
+  const list = modestPlaces(state, homes, folk / 2, not ? [not] : []);
   return list[roll(state, 'goose', list.length, dayIndex(state.tick))]?.id;
 }
 
 export const goose: CardRule = {
   ask(state, def) {
-    if (modestPlaces(state, def.n.homes!).length < 4) return null;
     const folk = crowdOf(state, def.n.percent!, def.n.least!, def.n.most!);
-    const place = sits(state, def.n.homes!, undefined);
+    if (modestPlaces(state, def.n.homes!, folk / 2).length < 4) return null;
+    const place = sits(state, def.n.homes!, folk);
     return place ? { target: def.n.audiences!, data: [folk, -1], place } : null;
   },
   hour(state, _ctx, u, def, hour) {
     if (hour === MOVES || !placeOf(state, u.place)) {
-      const next = sits(state, def.n.homes!, u.place);
+      const next = sits(state, def.n.homes!, u.data[FOLK]!, u.place);
       if (next) u.place = next;
     }
     countEvening(state, u, HELD, crowdRound(state, placeOf(state, u.place)) >= u.data[FOLK]!);

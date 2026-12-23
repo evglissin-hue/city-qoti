@@ -22,6 +22,8 @@ export interface Asked {
   place?: PlaceId;
   places?: PlaceId[];
   who?: EntityId[];
+  /** `place` as it was chosen, and the tile it stood on: seats laid by a well may make another place of it by noon. */
+  spot?: [place: PlaceId, tile: number];
 }
 
 /** A card on the table, as it is printed for this town. */
