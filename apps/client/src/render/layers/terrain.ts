@@ -4,6 +4,7 @@ import {
   Color,
   InterleavedBuffer,
   InterleavedBufferAttribute,
+  NoColorSpace,
   PerspectiveCamera,
   type MeshStandardMaterial,
 } from 'three';
@@ -13,7 +14,8 @@ import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../en
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
-import { PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
+import { riverPoint, riverPointOf } from '../river';
+import { BANK_GRID, gridSurfaceY, PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -22,8 +24,16 @@ import type { LayerContext, RenderLayer } from './types';
  * valley's edge. Tops are painted by the ground shader; faces carry vertex colors.
  */
 
-/** Grid cells per tile side on sloped tiles (flat tiles are a single quad). */
+/** Grid cells per tile side on sloped tiles (flat tiles are a single quad; at the water, `BANK_GRID`). */
 const GRID = SURFACE_GRID;
+/**
+ * What a top's `gsurf` says of it: the painted ground, and near the river or a pond the ground whose
+ * vertex color is not a color but where it lies at the water: the distance downstream, the distance
+ * off the middle, and what the bed is there (-1 silt to 1 clean gravel; see `shoreData`).
+ */
+const TOP = 1;
+export const RIVER_TOP = 2;
+export const POND_TOP = 3;
 const EDGE_BOTTOM = -1.6;
 /** A seam taller than this is a rocky face; smaller seams are plain earth. */
 const ROCKY = 0.3;
@@ -100,6 +110,8 @@ class TerrainBuilder {
 }
 
 const WHITE = new Color(1, 1, 1);
+const shore = new Color();
+const lies = riverPointOf();
 const ROCK = new Color().setHex(0x9a978c);
 const ROCK_DARK = new Color().setHex(0x6f6c66);
 const MOSS = new Color().setHex(0x76875a);
@@ -107,8 +119,9 @@ const EARTH = new Color().setHex(0x7d6247);
 const EARTH_DARK = new Color().setHex(0x5a4634);
 
 const flatMap = new Uint8Array((CHUNK_SIZE + 1) * (CHUNK_SIZE + 1));
-const heights = new Float32Array((GRID + 1) * (GRID + 1));
-const normals = new Float32Array((GRID + 1) * (GRID + 1) * 3);
+const heights = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1));
+const normals = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1) * 3);
+const shores = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1) * 3);
 /** Columns along a seam: the face is finer than the top grid, for its bulges. */
 const COLS = 4;
 const rowA = new Float32Array(COLS + 1);
@@ -130,7 +143,8 @@ export function buildTerrainChunk(tiles: SurfaceTiles, cx: number, cz: number): 
       const tx = x0 + x;
       const tz = z0 + z;
       const y = tiles.y(tx, tz);
-      let f = 1;
+      // (At the water nothing is flat: the bed has a shape of its own.)
+      let f = tiles.fine(tx, tz) ? 0 : 1;
       // Near a pad the ground eases over up to PIN_SPAN tiles, so look that far for a different height.
       const r = tiles.pinsNear(tx, tz) ? PIN_SPAN : 1;
       for (let dz = -r; dz <= r && f; dz++)
@@ -175,15 +189,16 @@ function top(b: TerrainBuilder, y: number, x: number, z: number): void {
 /**
  * Heights of the grid points around the chunk being built, as their own tile draws them (points on
  * an edge belong to the east or south tile), filled on demand: normals look one grid step across.
+ * Kept at the finer grid, which holds the plain one's points.
  */
-const GRID_SPAN = (CHUNK_SIZE + 2) * SURFACE_GRID + 1;
+const GRID_SPAN = (CHUNK_SIZE + 2) * BANK_GRID + 1;
 const gridCache = new Float32Array(GRID_SPAN * GRID_SPAN);
 let gridX0 = 0;
 let gridZ0 = 0;
 
 function gridY(tiles: SurfaceTiles, px: number, pz: number): number {
-  const gx = Math.round((px - gridX0) * SURFACE_GRID);
-  const gz = Math.round((pz - gridZ0) * SURFACE_GRID);
+  const gx = Math.round((px - gridX0) * BANK_GRID);
+  const gz = Math.round((pz - gridZ0) * BANK_GRID);
   const inside = gx >= 0 && gz >= 0 && gx < GRID_SPAN && gz < GRID_SPAN;
   if (inside) {
     const v = gridCache[gz * GRID_SPAN + gx]!;
@@ -202,45 +217,95 @@ function gridY(tiles: SurfaceTiles, px: number, pz: number): number {
   return y;
 }
 
-/** One side of a central difference, unless it steps over a rocky face. */
-function slopeAcross(y: number, before: number, after: number): number {
+/** One side of a central difference over `step`, unless it steps over a rocky face. */
+function slopeAcross(y: number, before: number, after: number, step: number, cliff: number): number {
   const a = y - before;
   const b = after - y;
-  const okA = Math.abs(a) < CLIFF_STEP;
-  const okB = Math.abs(b) < CLIFF_STEP;
-  if (okA && okB) return (a + b) / (2 * STEP);
-  if (okA) return a / STEP;
-  if (okB) return b / STEP;
+  const okA = Math.abs(a) < cliff;
+  const okB = Math.abs(b) < cliff;
+  if (okA && okB) return (a + b) / (2 * step);
+  if (okA) return a / step;
+  if (okB) return b / step;
   return 0;
 }
 
 const STEP = 1 / SURFACE_GRID;
-/** A rise this big between neighboring grid points is a face, not a slope. */
+const BANK_STEP = 1 / BANK_GRID;
+/** A rise this big between neighboring grid points is a face, not a slope (a river bank never is). */
 const CLIFF_STEP = 0.4;
+const BANK_CLIFF = 1.2;
+
+/**
+ * Where a point lies at the water, for the ground's paint: into `out` go the distance downstream, the
+ * distance off the middle (tiles; along a pond, its own x and z) and the bed's kind, from silt (-1:
+ * slack water, reeds, a pond) to clean gravel (1: a shoal, a riffle).
+ */
+function shoreData(
+  tiles: SurfaceTiles,
+  river: boolean,
+  px: number,
+  pz: number,
+  out: Float32Array,
+  o: number,
+): void {
+  const R = tiles.river();
+  if (!river || !R) {
+    out[o] = px;
+    out[o + 1] = pz;
+    out[o + 2] = -0.7;
+    return;
+  }
+  riverPoint(R, px, pz, lies);
+  const stones = Math.max(lies.shoal, lies.riffle) * 1.25 - 0.25;
+  out[o] = lies.s;
+  out[o + 1] = lies.n;
+  out[o + 2] = Math.max(-1, Math.min(1, stones - lies.reed * 0.9 - lies.slack * 0.25));
+}
+
+/** Whether the river (its course's own water) lies on a tile or beside it. */
+function riverNear(tiles: SurfaceTiles, tx: number, tz: number): boolean {
+  for (let k = 0; k < 9; k++) if (tiles.kind(tx - 1 + (k % 3), tz - 1 + ((k / 3) | 0)) === 1) return true;
+  return false;
+}
 
 /**
  * A sloped tile: a small grid on the surface. Normals average the slopes on both sides of each
  * vertex (across tile edges too), so the hills shade soft and round even though the grid is coarse.
  */
 function slope(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number): void {
-  const step = 1 / GRID;
-  for (let j = 0; j <= GRID; j++) {
-    for (let i = 0; i <= GRID; i++) {
+  const fine = tiles.fine(tx, tz);
+  const grid = fine ? BANK_GRID : GRID;
+  const step = 1 / grid;
+  const river = fine && riverNear(tiles, tx, tz);
+  const surf = !fine ? TOP : river ? RIVER_TOP : POND_TOP;
+  for (let j = 0; j <= grid; j++) {
+    for (let i = 0; i <= grid; i++) {
       const px = tx + i * step;
       const pz = tz + j * step;
-      const k = j * (GRID + 1) + i;
-      const y = tileSurfaceY(tiles, tx, tz, px, pz);
+      const k = j * (grid + 1) + i;
+      const y = gridSurfaceY(tiles, tx, tz, i, j, grid);
       heights[k] = y;
-      const dx = slopeAcross(y, gridY(tiles, px - STEP, pz), gridY(tiles, px + STEP, pz));
-      const dz = slopeAcross(y, gridY(tiles, px, pz - STEP), gridY(tiles, px, pz + STEP));
+      // At an edge with a plain tile both take the plain tile's step, so the shade runs on across it.
+      const plain =
+        !fine ||
+        (i === 0 && !tiles.fine(tx - 1, tz)) ||
+        (i === grid && !tiles.fine(tx + 1, tz)) ||
+        (j === 0 && !tiles.fine(tx, tz - 1)) ||
+        (j === grid && !tiles.fine(tx, tz + 1));
+      const d = plain ? STEP : BANK_STEP;
+      const cliff = fine ? BANK_CLIFF : CLIFF_STEP;
+      const dx = slopeAcross(y, gridY(tiles, px - d, pz), gridY(tiles, px + d, pz), d, cliff);
+      const dz = slopeAcross(y, gridY(tiles, px, pz - d), gridY(tiles, px, pz + d), d, cliff);
       const len = Math.hypot(dx, 1, dz);
       normals[k * 3] = -dx / len;
       normals[k * 3 + 1] = 1 / len;
       normals[k * 3 + 2] = -dz / len;
+      if (fine) shoreData(tiles, river, px, pz, shores, k * 3);
     }
   }
   const put = (i: number, j: number) => {
-    const k = j * (GRID + 1) + i;
+    const k = j * (grid + 1) + i;
+    if (fine) shore.setRGB(shores[k * 3]!, shores[k * 3 + 1]!, shores[k * 3 + 2]!, NoColorSpace);
     b.vertex(
       tx + i * step,
       heights[k]!,
@@ -248,12 +313,12 @@ function slope(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number): 
       normals[k * 3]!,
       normals[k * 3 + 1]!,
       normals[k * 3 + 2]!,
-      WHITE,
-      1,
+      fine ? shore : WHITE,
+      surf,
     );
   };
-  for (let j = 0; j < GRID; j++) {
-    for (let i = 0; i < GRID; i++) {
+  for (let j = 0; j < grid; j++) {
+    for (let i = 0; i < grid; i++) {
       // Alternate the diagonal so slopes do not show a grain (surfaceY follows the same split).
       if ((i + j) % 2 === 0) {
         put(i, j);

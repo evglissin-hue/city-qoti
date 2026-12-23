@@ -1,10 +1,10 @@
 import { palette } from '@qoti/art';
-import { CHUNK_SIZE, MAP_SIZE, Water, type Rect } from '@qoti/sim';
+import { CHUNK_SIZE, MAP_SIZE, Water, type BuildingView, type Rect } from '@qoti/sim';
 import {
   BufferGeometry,
   Color,
   Float32BufferAttribute,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PerspectiveCamera,
   Vector2,
 } from 'three';
@@ -12,19 +12,26 @@ import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
 import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lampQuality, lightMapUniforms } from '../lightMap';
+import { riverPoint, riverPointOf, type RiverStone } from '../river';
+import { riverSheets } from '../riverPaint';
 import { STAND_GLSL, StandMap } from '../standMap';
-import { surfaceY, SurfaceTiles, WATER_Y } from '../surface';
+import { standTint } from '../standTint';
+import { BANK_GRID, gridSurfaceY, surfaceY, SurfaceTiles, WATER_Y } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * Water: one surface at the water line over river tiles and the banks around them. The
- * terrain's sloping banks cut the shoreline, so it follows the ground, not the tile grid. Each vertex
- * knows the water depth below it; the shader turns that into a shallow-to-deep gradient, see-through
- * shallows over the sand, soft foam where the water meets the bank, gentle moving ripples with sun
- * sparkle, and the sky's color reflected at grazing angles (warm at dusk).
+ * Water: one thin sheet at the water line over the river's tiles and the banks around them; the
+ * ground (`surface.ts`, `river.ts`) cuts the shoreline. What water does to the color of its bed is
+ * painted on the bed itself (`riverPaint.ts`, `DROWN_GLSL`), once a still frame; the sheet lays over it
+ * what belongs to the surface and moves: the sky and the banks held in it (`standMap.ts`), the
+ * current's long strokes, the broken white of a riffle, a V behind each stone, a lace of foam at the
+ * edge, and the sun's glints.
+ *
+ * The current is drawn in the river's own coordinates (how far downstream, how far off the middle), so
+ * every stroke follows both banks round every bend.
  */
 
-const GRID = 4;
+const GRID = BANK_GRID;
 /**
  * The standing map's catch-up (milliseconds): a whole paint follows a change to the ground or the
  * water by `STAND_DELAY`, never sooner than `STAND_ALL_EVERY` after the last; a partial repaint
@@ -198,19 +205,33 @@ export function courseAt(line: CourseLine, x: number, z: number, out: number[]):
 const STILL_FROM = 1.5;
 const STILL_BY = 3.5;
 
+/** How far a stone's wake runs downstream, in its own radii, and the steps it is laid in. */
+const WAKE_LONG = 8;
+const WAKE_STEPS = 5;
+
 /**
- * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the local flow
- * direction, unit length or less) and `wfoam` (0 to 1, foam around bridge tiles and trailing
+ * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the current's
+ * direction, none on still water) and `wfoam` (0 to 1, foam around bridge tiles and trailing
  * downstream of them). `dir` is the valley's flow axis in x, z; `road` finds the bridges.
  * Per vertex too, `wcourse`: the distance downstream along the course, the distance off its middle, and
- * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river).
- * Still water has no flow. `course` is the river's line (found from the reader when left out).
+ * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river);
+ * `wstir`: how broken a riffle leaves it, and how slack it lies along a bank; and `wwake`: on the slips
+ * of water laid behind each stone, where a point lies from it (in its radii, downstream and across) and
+ * how strong the wake is there (0 everywhere else).
+ * Still water has no flow. `course` is the line of a river with no shape of its own (found from the
+ * reader when left out).
  */
 export function waterGeometry(
   tiles: SurfaceTiles,
   cx: number,
   cz: number,
-  opts: { dir?: Vector2; road?: BridgeReader; course?: CourseLine | null } = {},
+  opts: {
+    dir?: Vector2;
+    road?: BridgeReader;
+    course?: CourseLine | null;
+    /** Stones besides the river's own that part the current (a bridge's piers). */
+    piers?: readonly RiverStone[];
+  } = {},
 ): BufferGeometry | null {
   const m = tiles.reader;
   // The Mirror carries both: its flow axis and its road layer.
@@ -221,53 +242,27 @@ export function waterGeometry(
   const x0 = cx * CHUNK_SIZE;
   const z0 = cz * CHUNK_SIZE;
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
+  const river = tiles.river();
   const pos: number[] = [];
   const depth: number[] = [];
   const flowOut: number[] = [];
   const foamOut: number[] = [];
   const courseOut: number[] = [];
-  const line =
-    opts.course !== undefined
+  const stirOut: number[] = [];
+  const wakeOut: number[] = [];
+  const index: number[] = [];
+  const P = GRID + 1;
+  const d = new Float32Array(P * P);
+  const ids = new Int32Array(P * P);
+  const lies = riverPointOf();
+  const drift = new Vector2();
+  const old = [0, 0, 0];
+  // A river with no shape of its own (water that is not one run a row) keeps the plain course line.
+  const line = river
+    ? null
+    : opts.course !== undefined
       ? opts.course
       : courseLine(m, mirror.meta?.flow === 'we' ? 'we' : mirror.meta?.flow === 'ns' ? 'ns' : undefined);
-  const d = new Float32Array((GRID + 1) * (GRID + 1));
-  // Flow on the chunk's tile corners (computed once, on demand), blended across each tile.
-  const L = CHUNK_SIZE + 1;
-  let lattice: Float32Array | null = null;
-  const latticeAt = (): Float32Array => {
-    if (lattice) return lattice;
-    const out = new Float32Array(L * L * 2);
-    const v = new Vector2();
-    for (let j = 0; j < L; j++)
-      for (let i = 0; i < L; i++) {
-        flowAt(m, x0 + i, z0 + j, dir, v);
-        out[(j * L + i) * 2] = v.x;
-        out[(j * L + i) * 2 + 1] = v.y;
-      }
-    lattice = out;
-    return out;
-  };
-  // The course coordinates on the same corners (s, n, still).
-  let courseLat: Float32Array | null = null;
-  const courseLatAt = (): Float32Array => {
-    if (courseLat) return courseLat;
-    const out = new Float32Array(L * L * 3);
-    const c = [0, 0, 0];
-    for (let j = 0; j < L; j++)
-      for (let i = 0; i < L; i++) {
-        const o = (j * L + i) * 3;
-        if (!line) {
-          out[o + 2] = 1;
-          continue;
-        }
-        courseAt(line, x0 + i, z0 + j, c);
-        out[o] = c[0]!;
-        out[o + 1] = c[1]!;
-        out[o + 2] = smooth(STILL_FROM, STILL_BY, c[2]!);
-      }
-    courseLat = out;
-    return out;
-  };
   // Ponds and canals lie still: a tile is still water when it, or the water it borders, is.
   const stillTile = (tx: number, tz: number): number => {
     const own = m.water(tx, tz);
@@ -281,7 +276,6 @@ export function waterGeometry(
       }
     return still;
   };
-  let tileStill = 0;
   // Bridges near the chunk (a road tile over water), as tile corners.
   const bridges: number[] = [];
   if (road) {
@@ -289,39 +283,7 @@ export function waterGeometry(
       for (let x = Math.max(0, x0 - 3); x < Math.min(MAP_SIZE, x0 + CHUNK_SIZE + 3); x++)
         if (road.road(x, z) && m.water(x, z)) bridges.push(x, z);
   }
-  const put = (tx: number, tz: number, i: number, j: number) => {
-    const wx = tx + i / GRID;
-    const wz = tz + j / GRID;
-    pos.push(wx, WATER_Y, wz);
-    depth.push(d[j * (GRID + 1) + i]!);
-    const lat = latticeAt();
-    const u = i / GRID;
-    const w = j / GRID;
-    const clat = courseLatAt();
-    let fx = 0;
-    let fz = 0;
-    let cs = 0;
-    let cn = 0;
-    let still = 0;
-    for (let c = 0; c < 4; c++) {
-      const ox = c & 1;
-      const oz = c >> 1;
-      const wgt = (ox ? u : 1 - u) * (oz ? w : 1 - w);
-      const at = (tz - z0 + oz) * L + (tx - x0) + ox;
-      fx += lat[at * 2]! * wgt;
-      fz += lat[at * 2 + 1]! * wgt;
-      cs += clat[at * 3]! * wgt;
-      cn += clat[at * 3 + 1]! * wgt;
-      still += clat[at * 3 + 2]! * wgt;
-    }
-    still = Math.max(still, tileStill);
-    fx *= 1 - still;
-    fz *= 1 - still;
-    flowOut.push(fx, fz);
-    courseOut.push(cs, cn, still);
-    const fl = Math.sqrt(fx * fx + fz * fz);
-    const ux = fl > 1e-4 ? fx / fl : dir.x;
-    const uz = fl > 1e-4 ? fz / fl : dir.y;
+  const foamAt = (wx: number, wz: number, ux: number, uz: number): number => {
     let foam = 0;
     for (let b = 0; b < bridges.length; b += 2) {
       const bx = bridges[b]!;
@@ -335,48 +297,109 @@ export function waterGeometry(
       const f = down ? 1 - smooth(0.1, FOAM_TRAIL, dist) : 1 - smooth(0.05, FOAM_AROUND, dist);
       if (f > foam) foam = f;
     }
-    foamOut.push(foam);
+    return foam;
+  };
+  const vertex = (wx: number, wz: number, deep: number, still: number): number => {
+    const id = pos.length / 3;
+    pos.push(wx, WATER_Y, wz);
+    depth.push(deep);
+    wakeOut.push(0, 0, 0);
+    if (still) {
+      flowOut.push(0, 0);
+      foamOut.push(0);
+      courseOut.push(wx, wz, 1);
+      stirOut.push(0, 1);
+      return id;
+    }
+    if (river) {
+      riverPoint(river, wx, wz, lies);
+      flowOut.push(lies.dx, lies.dz);
+      foamOut.push(bridges.length ? foamAt(wx, wz, lies.dx, lies.dz) : 0);
+      courseOut.push(lies.s, lies.n, 0);
+      stirOut.push(lies.riffle, lies.slack);
+      return id;
+    }
+    flowAt(m, wx, wz, dir, drift);
+    let calm = 1;
+    if (line) {
+      courseAt(line, wx, wz, old);
+      calm = smooth(STILL_FROM, STILL_BY, old[2]!);
+    }
+    flowOut.push(drift.x * (1 - calm), drift.y * (1 - calm));
+    foamOut.push(foamAt(wx, wz, drift.x, drift.y));
+    courseOut.push(old[0]!, old[1]!, calm);
+    stirOut.push(0, 0);
+    return id;
   };
   for (let tz = z0; tz < z0 + CHUNK_SIZE; tz++) {
     for (let tx = x0; tx < x0 + CHUNK_SIZE; tx++) {
-      let near = false;
-      for (let dz = -1; dz <= 1 && !near; dz++)
-        for (let dx = -1; dx <= 1 && !near; dx++) {
-          const nx = tx + dx;
-          const nz = tz + dz;
-          if (nx >= 0 && nz >= 0 && nx < MAP_SIZE && nz < MAP_SIZE && m.water(nx, nz)) near = true;
-        }
-      if (!near) continue;
+      if (!tiles.fine(tx, tz)) continue;
       let wet = false;
       for (let j = 0; j <= GRID; j++) {
         for (let i = 0; i <= GRID; i++) {
-          const v = WATER_Y - surfaceY(tiles, tx + i / GRID, tz + j / GRID);
-          d[j * (GRID + 1) + i] = v;
+          // On the ground's own grid, so the depth runs out exactly where the ground comes through.
+          const v = WATER_Y - gridSurfaceY(tiles, tx, tz, i, j, GRID);
+          d[j * P + i] = v;
           if (v > -0.01) wet = true;
         }
       }
       if (!wet) continue;
-      tileStill = stillTile(tx, tz);
+      const still = stillTile(tx, tz);
+      ids.fill(-1);
+      const at = (i: number, j: number): number => {
+        const k = j * P + i;
+        if (ids[k]! < 0) ids[k] = vertex(tx + i / GRID, tz + j / GRID, d[k]!, still);
+        return ids[k]!;
+      };
       for (let j = 0; j < GRID; j++) {
         for (let i = 0; i < GRID; i++) {
           // Skip cells that are entirely under the bank.
-          const a = d[j * (GRID + 1) + i]!;
-          const b = d[j * (GRID + 1) + i + 1]!;
-          const c = d[(j + 1) * (GRID + 1) + i]!;
-          const e = d[(j + 1) * (GRID + 1) + i + 1]!;
-          if (Math.max(a, b, c, e) < -0.01) continue;
-          put(tx, tz, i, j);
-          put(tx, tz, i, j + 1);
-          put(tx, tz, i + 1, j + 1);
-          put(tx, tz, i, j);
-          put(tx, tz, i + 1, j + 1);
-          put(tx, tz, i + 1, j);
+          const k = j * P + i;
+          if (Math.max(d[k]!, d[k + 1]!, d[k + P]!, d[k + P + 1]!) < -0.01) continue;
+          const a = at(i, j);
+          const b = at(i + 1, j);
+          const c = at(i, j + 1);
+          const e = at(i + 1, j + 1);
+          if ((i + j) % 2 === 0) index.push(a, c, e, a, e, b);
+          else index.push(a, c, b, b, c, e);
         }
       }
     }
   }
+  // Behind each stone the current parts: a slip of water from just over it down its own streamline.
+  if (river)
+    for (const s of [...river.stones, ...(opts.piers ?? [])]) {
+      if (s.x < x0 || s.z < z0 || s.x >= x0 + CHUNK_SIZE || s.z >= z0 + CHUNK_SIZE) continue;
+      if (surfaceY(tiles, s.x, s.z) > WATER_Y - 0.02) continue;
+      let px = s.x;
+      let pz = s.z;
+      let last = -1;
+      for (let k = 0; k <= WAKE_STEPS; k++) {
+        const a = -1.7 + ((WAKE_LONG + 1.7) * k) / WAKE_STEPS;
+        riverPoint(river, px, pz, lies);
+        const x = k === 0 ? s.x + lies.dx * a * s.r : px;
+        const z = k === 0 ? s.z + lies.dz * a * s.r : pz;
+        const half = (1.9 + Math.max(0, a) * 0.32) * s.r;
+        const strength = 0.55 + 0.45 * lies.riffle - 0.4 * lies.slack;
+        for (const side of [-1, 1]) {
+          pos.push(x - lies.dz * half * side, WATER_Y + 0.002, z + lies.dx * half * side);
+          depth.push(0.1);
+          flowOut.push(lies.dx, lies.dz);
+          foamOut.push(0);
+          courseOut.push(lies.s, lies.n, 0);
+          stirOut.push(lies.riffle, lies.slack);
+          wakeOut.push(a, (half / s.r) * side, strength);
+        }
+        const id = pos.length / 3 - 2;
+        if (last >= 0) index.push(last, last + 1, id + 1, last, id + 1, id);
+        last = id;
+        const step = ((WAKE_LONG + 1.7) / WAKE_STEPS) * s.r;
+        px = x + lies.dx * step;
+        pz = z + lies.dz * step;
+      }
+    }
   tiles.uncache();
-  if (pos.length === 0) return null;
+  if (index.length === 0) return null;
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3));
   const normals = new Float32Array(pos.length);
@@ -386,6 +409,9 @@ export function waterGeometry(
   g.setAttribute('wflow', new Float32BufferAttribute(flowOut, 2));
   g.setAttribute('wfoam', new Float32BufferAttribute(foamOut, 1));
   g.setAttribute('wcourse', new Float32BufferAttribute(courseOut, 3));
+  g.setAttribute('wstir', new Float32BufferAttribute(stirOut, 2));
+  g.setAttribute('wwake', new Float32BufferAttribute(wakeOut, 3));
+  g.setIndex(index);
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
@@ -505,7 +531,7 @@ export function riverCourse(reader: WaterReader, flow?: 'ns' | 'we'): RiverCours
 }
 
 const WATER_GLSL = /* glsl */ `
-// ice. Cracks are the edges of a jittered cell pattern; skate marks are long, gently curving
+// Ice. Cracks are the edges of a jittered cell pattern; skate marks are long, gently curving
 // scratches along the river; snow lies in drifts toward the banks.
 float qIceCracks(vec2 p) {
   vec2 i = floor(p);
@@ -539,80 +565,162 @@ vec3 qIce(vec2 wp, vec3 waterCol, float depth, float snow, float fine) {
   return mix(ice, vec3(0.93, 0.95, 0.98), drift * snow * 0.85);
 }
 
-// Ripple height and its two neighbors for the normal, at one phase of the flow. The noise is
-// advected along the river's local course dir; two phases half a cycle apart cross-fade so the
-// reset of each is never seen. Low draws one octave (QWATER_RICH false).
-vec3 qWaterH(vec2 p, vec2 dir, float ph) {
-  vec2 q1 = p - dir * (ph * 2.4);
-  vec2 q2 = p - dir * (ph * 3.4);
-  float e = 0.06;
-  vec3 h = vec3(0.0);
-  for (int k = 0; k < 3; k++) {
-    vec2 o = k == 1 ? vec2(e, 0.0) : (k == 2 ? vec2(0.0, e) : vec2(0.0));
-    float v = qNoise((q1 + o) * 1.7) * (QWATER_RICH ? 0.6 : 0.8);
-    if (QWATER_RICH) v += qNoise((q2 + o) * 3.9 + 3.0) * 0.4;
-    h[k] = v;
-  }
-  return h;
-}
-vec3 qWaterNormal(vec2 p, vec2 dir) {
-  float t = uTime * 0.075;
-  float pa = fract(t);
-  float pb = fract(t + 0.5);
-  float wa = 1.0 - abs(2.0 * pa - 1.0);
-  vec3 h = qWaterH(p, dir, pa) * wa + qWaterH(p, dir, pb) * (1.0 - wa);
-  float e = 0.06;
-  return normalize(vec3(-(h.y - h.x) / e * 0.09, 1.0, -(h.z - h.x) / e * 0.09));
+// The surface is laid on in coats over whatever is seen through it: each coat is paint the day lights
+// (lit) and light of its own (shine), at a cover. The sheet's own color and alpha come out of the sum.
+vec3 qLit = vec3(0.0);
+vec3 qShine = vec3(0.0);
+float qCover = 0.0;
+void qLay(vec3 lit, vec3 shine, float a) {
+  qLit = lit * a + qLit * (1.0 - a);
+  qShine = shine * a + qShine * (1.0 - a);
+  qCover = a + qCover * (1.0 - a);
 }
 `;
 
 /**
  * Lamplight trembling on the river. Light reflected toward the viewer comes from lamps beyond
- * the point, so the map is read a little farther from the camera, shaken by the ripples' normal
- * (it moves with them), stronger at grazing angles, by night squared; less on ice. One fetch, none
- * by day or on Low (`uLampWater`).
+ * the point, so the map is read a little farther from the camera, shaken by the ripples' lean
+ * (it moves with them), stronger at grazing angles, by night squared; less on ice. None by day or on
+ * Low (`uLampWater`).
  */
 const WATER_LAMP_GLSL = /* glsl */ `
 if (uLampWater > 0.5 && uNight > 0.01) {
   // Three reaches, each shaken a little more, so a lamp lays a long trembling streak.
-  vec3 qLampL = qLightMap(wp + qAway * 0.5 + wn.xz * 3.0) * 0.45
-    + qLightMap(wp + qAway * 1.3 + wn.xz * 6.0) * 0.35
-    + qLightMap(wp + qAway * 2.4 + wn.xz * 9.0) * 0.3;
-  totalEmissiveRadiance += qLampL * (0.35 + 0.9 * fres) * (uNight * uNight) * (1.0 - uFrozen * 0.7) * 1.5;
+  vec3 qLampL = qLightMap(wp + qAway * 0.5 + lean * 3.0) * 0.45
+    + qLightMap(wp + qAway * 1.3 + lean * 6.0) * 0.35
+    + qLightMap(wp + qAway * 2.4 + lean * 9.0) * 0.3;
+  qGlints += qLampL * (0.35 + 0.9 * fres) * (uNight * uNight) * (1.0 - uFrozen * 0.7) * 1.5;
 }
 `;
 
 /**
  * What the water mirrors. The sky's gradient by the mirrored ray's climb (the horizon's color
  * far off, the zenith's close by), and over it the standing map's painted reflection of the banks,
- * trees and buildings, dark and soft, in the season's tones. None of the map on Low or on ice.
+ * trees and buildings in their own colors. None of the map on Low or on ice. A bank in the water is
+ * dark against the sky in it, so it is laid on thicker.
  */
 export const WATER_MIRROR_GLSL = /* glsl */ `
-vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y));
-float qMirror = mix(0.19, 0.3, still) + fres * 0.55;
+vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y)) * (1.0 - uNight * 0.6);
+float qMirror = mix(0.2, 0.34, still) + fres * 0.6;
+float qHold = mix(0.12 + fres * 0.55, qMirror, open);
 if (QWATER_RICH && open > 0.01) {
   float slope = viewDir.y / max(length(viewDir.xz), 0.05);
-  vec3 met = qStandReflect(wp, qAway, slope, wn.xz * mix(1.3, 0.4, still)) * open;
-  vec3 leaf = mix(vec3(0.1, 0.19, 0.07), vec3(0.32, 0.17, 0.05), uAutumn);
-  leaf = mix(leaf, vec3(0.34, 0.38, 0.42), uSnow * 0.7);
-  vec3 land = mix(vec3(0.2, 0.25, 0.09), vec3(0.42, 0.47, 0.55), uSnow);
-  vec3 tone = (leaf * met.r + vec3(0.21, 0.16, 0.13) * met.g + land * met.b) * (1.0 - 0.85 * uNight);
-  float cover = met.r + met.g + met.b;
-  qSkyR = qSkyR * (1.0 - cover * 0.92) + tone * mix(vec3(1.0), uSun, 0.3) * 1.6;
-  // What is mirrored hides the bed: the water's own color steps back under a reflection.
-  diffuseColor.rgb *= 1.0 - cover * 0.42;
+  vec4 met = qStandReflect(wp, qAway, slope, lean * mix(3.4, 1.6, still), r2.a) * open;
+  vec3 land = met.rgb * mix(vec3(1.0), uSun, 0.35) * (1.0 - 0.86 * uNight);
+  qSkyR = qSkyR * (1.0 - met.a) + land * 0.8;
+  qHold = mix(qHold, min(0.84, qHold + 0.4), met.a);
 }
-totalEmissiveRadiance += qSkyR * mix(0.12 + fres * 0.55, qMirror, open) * (1.0 - uNight * 0.6);
+// Over the shallows the bed shows through whatever lies in the water.
+qHold *= mix(0.3, 1.0, smoothstep(0.0, 0.17, vDepth));
+qLay(vec3(0.0), qSkyR, qHold * (1.0 - riff * 0.35));
 `;
 
-function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({
-    color: 0xffffff,
-    transparent: true,
-    roughness: 0.42,
-    metalness: 0,
-    depthWrite: false,
-  });
+/** The surface, coat by coat (runs in the color step, so the light finds the finished paint). */
+const WATER_COATS_GLSL = /* glsl */ `
+#include <color_fragment>
+vec2 wp = vQWorld.xz;
+float still = clamp(vCourse.z, 0.0, 1.0);
+float open = 1.0 - uFrozen;
+float riff = vStir.x * open;
+float slack = max(vStir.y, still);
+float qPx = length(fwidth(wp));
+// The local course (unit length; the valley's axis where the river has none).
+float flowLen = length(vFlow);
+vec2 fdir = flowLen > 0.02 ? vFlow / flowLen : normalize(uFlow);
+vec2 fside = vec2(-fdir.y, fdir.x);
+vec3 viewDir = normalize(cameraPosition - vQWorld);
+vec2 qAway = -viewDir.xz * inversesqrt(max(dot(viewDir.xz, viewDir.xz), 1e-4));
+
+// Two reads of the ripples in the river's own coordinates, a slow broad one and a quicker, finer one.
+// Ponds only breathe.
+vec2 c1 = mix(vec2(vCourse.x * 0.15 - uClock * 0.055, vCourse.y * 0.29), wp * 0.17 + uClock * vec2(0.005, -0.004), still);
+vec2 c2 = mix(vec2(vCourse.x * 0.34 - uClock * 0.15, vCourse.y * 0.57 + 0.37), wp * 0.41 - uClock * vec2(0.007, 0.009), still);
+vec4 r1 = texture2D(uRipple, c1);
+vec4 r2 = QWATER_RICH ? texture2D(uRipple, c2) : r1.grab;
+float aa1 = fwidth(r1.b) + 0.015;
+float aa2 = fwidth(r2.b) + 0.02;
+// The surface's lean: calm in the pools, choppy on a riffle, next to none in slack water.
+vec2 qRip = (r1.rg - 0.5) * mix(0.3, 0.09, slack) + (r2.rg - 0.5) * (mix(0.2, 0.05, slack) + 0.62 * riff);
+vec2 lean = (fdir * qRip.x + fside * qRip.y) * open;
+vec3 qGlints = vec3(0.0);
+
+if (vWake.z > 0.001) {
+  // Behind a stone: two arms of a V, broken as they go, and a collar of white where the water piles up.
+  float a = vWake.x;
+  float b = abs(vWake.y);
+  float arm = abs(b - 1.05 - max(a, 0.0) * 0.23 + (r2.a - 0.5) * 0.5);
+  float w = 0.13 + 0.03 * max(a, 0.0);
+  float v = (1.0 - smoothstep(w * 0.45, w, arm)) * smoothstep(-1.1, -0.3, a) * (1.0 - smoothstep(2.0, 7.4, a));
+  float ring = length(vWake.xy);
+  float collar = smoothstep(0.86, 1.0, ring) * (1.0 - smoothstep(1.14, 1.4, ring)) * (a < 0.2 ? 1.0 : 0.55);
+  float white = max(v * 0.75, collar) * smoothstep(0.32, 0.46, r2.b + r2.a * 0.35) * vWake.z * open * clamp(1.0 - qPx * 9.0, 0.0, 1.0);
+  if (white < 0.02) discard;
+  qLay(uFoam, vec3(0.0), white * 0.85);
+} else {
+  if (vDepth < 0.0) discard;
+  // A breath of the water's own body, more of it with depth (its color is on the bed, qDrown).
+  vec3 body = mix(uShallow, uMid, smoothstep(0.02, 0.2, vDepth));
+  body = mix(body, uDeep, smoothstep(0.16, 0.42, vDepth)) * (1.0 - 0.3 * uNight);
+  qLay(body, vec3(0.0), mix(0.05, 0.3, smoothstep(0.0, 0.4, vDepth)));
+
+  vec3 wn = normalize(vec3(-lean.x, 1.0, -lean.y));
+  float fres = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);
+  vec3 refl = reflect(-viewDir, wn);
+  ${WATER_MIRROR_GLSL}
+
+  // The current, drawn: long pale strokes that swell and taper, sliding downstream in the runs and the
+  // pools, and between them darker ones where the surface dips. None in slack water.
+  float live = (1.0 - slack) * open * smoothstep(0.03, 0.12, vDepth);
+  float near = clamp(1.25 - qPx * 6.0, 0.0, 1.0);
+  float pale = smoothstep(0.615, 0.615 + aa1 * 1.6, r1.b + (r2.a - 0.5) * 0.1) * live;
+  float dim = (1.0 - smoothstep(0.35 - aa1 * 1.6, 0.35, r1.b + (r2.a - 0.5) * 0.08)) * live;
+  qLay(uDeep * 0.7, vec3(0.0), dim * 0.2 * near);
+  qLay(mix(uFoam, uMid, 0.25), uSky * 0.1, pale * (0.36 - 0.12 * uNight) * near);
+
+  // White water: on a riffle the short strokes break; at a bridge's piers; a lace at the edge.
+  float broken = r2.b * 0.62 + r2.a * 0.38;
+  float churn = riff * (1.0 - smoothstep(0.16, 0.3, vDepth));
+  float white = smoothstep(0.0, aa2 + 0.03, broken - mix(0.86, 0.5, churn)) * step(0.04, churn);
+  float fall = vFoam * open * smoothstep(0.0, 0.05, vDepth);
+  white = max(white, smoothstep(0.0, aa2 + 0.04, broken - mix(0.95, 0.52, fall)) * step(0.04, fall) * 0.8);
+  float breathe = 0.5 + 0.5 * sin(uClock * 0.7 + r1.a * 14.0);
+  float rim = 0.006 + 0.014 * r2.a + 0.008 * breathe;
+  float lace = (1.0 - smoothstep(rim, rim + 0.012, vDepth)) * smoothstep(0.3, 0.45, r2.a + 0.3 * riff) * open;
+  white = max(white, lace * mix(0.75, 0.3, still));
+  qLay(uFoam, vec3(0.0), white * 0.88 * (1.0 - 0.35 * uNight));
+
+  // Frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
+  if (uFrozen > 0.001) {
+    float fine = clamp(1.0 - qPx * 5.0, 0.0, 1.0);
+    qLay(qIce(wp, body, vDepth, uSnow, fine), vec3(0.0), 0.96 * uFrozen);
+    float glaze = 0.12 + fres * 0.55;
+    qLay(vec3(0.0), mix(uSky, uSkyTop, 0.4) * (1.0 - uNight * 0.6), glaze * uFrozen * 0.6);
+  }
+
+  // The sun on the water. A low sun lays a broad warm path toward the viewer; in it, and under a high
+  // sun too, small dashes flash where a ripple tips its light at the eye.
+  vec3 sunD = normalize(uSunDir);
+  float day = (1.0 - uNight) * (1.0 - uFrozen * 0.8);
+  float pdot = max(dot(reflect(-viewDir, normalize(vec3(-lean.x * 0.4, 1.0, -lean.y * 0.4))), sunD), 0.0);
+  qGlints += uSun * pow(pdot, 7.0) * 0.3 * (1.0 - smoothstep(0.12, 0.5, sunD.y)) * day * open;
+  if (QWATER_RICH) {
+    // Dashes lie level across the view, as light on water does.
+    vec2 g = vec2(dot(wp, vec2(-qAway.y, qAway.x)) * 0.62, dot(wp, qAway) * 1.9);
+    vec2 tip = (texture2D(uRipple, g + vec2(uClock * 0.021, -uClock * 0.034)).rg - 0.5) * (0.62 + 0.5 * riff) * (1.0 - 0.6 * still);
+    vec3 gn = normalize(vec3(-lean.x - tip.x, 1.0, -lean.y - tip.y));
+    float flash = max(dot(reflect(-viewDir, gn), sunD), 0.0);
+    float spark = smoothstep(0.955, 0.985, flash) * clamp(1.0 - qPx * 11.0, 0.0, 1.0);
+    // By night the moon's dashes are fewer and fainter, but there.
+    qGlints += uSun * spark * 1.5 * (1.0 - 0.6 * uNight) * (1.0 - uFrozen * 0.8);
+  }
+  QOTI_LAMPS
+}
+float qA = clamp(qCover, 0.01, 1.0);
+diffuseColor = vec4(qLit / qA, qA);
+`;
+
+function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): MeshLambertMaterial {
+  const m = new MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const shallow = new Color(palette.riverShallow);
   const mid = new Color(palette.riverMid);
   const deep = new Color(palette.riverDeep);
@@ -622,14 +730,13 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
   m.onBeforeCompile = (shader) => {
     if (map) Object.assign(shader.uniforms, lightMapUniforms(env), lampQuality(env));
     Object.assign(shader.uniforms, {
-      // The ripples run on the static clock, so they rest when the camera does.
-      uTime: env.staticTime,
       // The river flows on the running clock, at rest too (it is a moving layer: an idle frame
       // draws it over the kept picture anyway).
       uClock: env.time,
       uSkyTop: env.skyTop,
       uAutumn: env.autumn,
       ...stand.uniforms,
+      uRipple: { value: riverSheets().ripple },
       uNight: env.night,
       uSky: env.sky,
       uSun: env.sunColor,
@@ -645,22 +752,45 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float wdepth;\nattribute vec2 wflow;\nattribute float wfoam;\nattribute vec3 wcourse;\nvarying vec3 vCourse;\nvarying float vDepth;\nvarying vec2 vFlow;\nvarying float vFoam;\nvarying vec3 vQWorld;',
+        [
+          '#include <common>',
+          'attribute float wdepth;',
+          'attribute vec2 wflow;',
+          'attribute float wfoam;',
+          'attribute vec3 wcourse;',
+          'attribute vec2 wstir;',
+          'attribute vec3 wwake;',
+          'varying vec3 vCourse;',
+          'varying float vDepth;',
+          'varying vec2 vFlow;',
+          'varying float vFoam;',
+          'varying vec2 vStir;',
+          'varying vec3 vWake;',
+          'varying vec3 vQWorld;',
+        ].join('\n'),
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDepth = wdepth;\nvFlow = wflow;\nvFoam = wfoam;\nvCourse = wcourse;',
+        [
+          '#include <project_vertex>',
+          'vQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+          'vDepth = wdepth;',
+          'vFlow = wflow;',
+          'vFoam = wfoam;',
+          'vCourse = wcourse;',
+          'vStir = wstir;',
+          'vWake = wwake;',
+        ].join('\n'),
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         [
           '#include <common>',
-          'uniform float uTime;',
           'uniform float uClock;',
           'uniform vec3 uSkyTop;',
           'uniform float uAutumn;',
-          'varying vec3 vCourse;',
+          'uniform sampler2D uRipple;',
           'uniform float uNight;',
           'uniform vec3 uSky;',
           'uniform vec3 uSun;',
@@ -672,12 +802,15 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'uniform vec3 uMid;',
           'uniform vec3 uDeep;',
           'uniform vec3 uFoam;',
+          'varying vec3 vCourse;',
           'varying float vDepth;',
           'varying vec2 vFlow;',
           'varying float vFoam;',
+          'varying vec2 vStir;',
+          'varying vec3 vWake;',
           'varying vec3 vQWorld;',
           map ? `${LIGHT_MAP_GLSL}\nuniform float uLampWater;` : '',
-          // Low (no lamp water) draws one ripple octave.
+          // Low (no lamp water) reads the ripples once, mirrors the sky alone and flashes no dashes.
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
           STAND_GLSL,
@@ -686,111 +819,20 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       )
       .replace(
         '#include <color_fragment>',
-        [
-          '#include <color_fragment>',
-          'vec2 wp = vQWorld.xz;',
-          // The edge draws back into the shallows by a wandering few hundredths of depth (a
-          // tenth of a tile or so), so the waterline is never the mesh's straight facet; the bank's
-          // damp paint shows where it has drawn back.
-          'float qEdge = 0.045 * smoothstep(0.3, 0.75, qNoise(wp * 1.7 + 3.1)) + 0.018 * qNoise(wp * 5.3 + 1.7);',
-          'if (vDepth < qEdge - 0.004) discard;',
-          // The local course (unit length; the valley's axis where the river has none).
-          'float flowLen = length(vFlow);',
-          'vec2 fdir = flowLen > 0.02 ? vFlow / flowLen : normalize(uFlow);',
-          // Ponds lie still (a slow breath, a faint ripple); the river is live unless frozen.
-          'float still = clamp(vCourse.z, 0.0, 1.0);',
-          'float live = (1.0 - still) * (1.0 - uFrozen);',
-          'float qPx = length(fwidth(wp));',
-          'vec3 wn = qWaterNormal(wp + still * 0.12 * vec2(sin(uClock * 0.31), cos(uClock * 0.37)), vFlow);',
-          // Far away the ripples are finer than a pixel: flatten them instead of letting them shimmer.
-          'wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), max(clamp(qPx * 6.0 - 0.2, 0.0, 0.85), still * 0.72)));',
-          // Sand-gold shallows, green-blue middle, deep pools.
-          // The bed (about 0.36 deep) reads as one deep green-blue, so a tile's pool never beads the
-          // course; the deepest pools darken a little more. The river darkens with the night.
-          'vec3 waterCol = mix(uShallow, uMid, smoothstep(0.015, 0.14, vDepth));',
-          'waterCol = mix(waterCol, uDeep, smoothstep(0.12, 0.33, vDepth));',
-          'waterCol = mix(waterCol, uDeep * 0.8, smoothstep(0.4, 0.6, vDepth)) * (1.0 - 0.3 * uNight);',
-          // A pond's middle is a deeper green-blue than the river's (never a swimming pool).
-          'waterCol = mix(waterCol, vec3(0.055, 0.2, 0.17) * (1.0 - 0.3 * uNight), still * smoothstep(0.05, 0.22, vDepth) * 0.85);',
-          'waterCol *= 0.94 + 0.1 * qNoise(wp * 0.8 - vFlow * uClock * 0.05);',
-          // The flow, drawn in the course's own coordinates (downstream, off the middle): long
-          // pale streaks sliding downstream and a faster, finer set beside them. (Specks of foam riding
-          // along were tried and cut: at any size that showed, they read as litter.)
-          'float streak = 0.0;',
-          'if (live > 0.01) {',
-          '  float room = live * smoothstep(0.07, 0.2, vDepth) * clamp(1.0 - qPx * 7.0, 0.0, 1.0);',
-          '  streak = smoothstep(0.56, 0.8, qNoise(vec2((vCourse.x - uClock * 0.5) * 0.3, vCourse.y * 6.0)));',
-          '  if (QWATER_RICH) {',
-          '    streak = streak * 0.6 + 0.5 * smoothstep(0.6, 0.82, qNoise(vec2((vCourse.x - uClock * 0.75) * 0.22 + 7.3, vCourse.y * 9.0 + 3.1)));',
-          '  }',
-          '  streak *= room;',
-          '}',
-          'waterCol += streak * vec3(0.07, 0.09, 0.095) * (1.0 - 0.6 * uNight);',
-          // Foam: a soft band at the bank with a slow, broken pulse.
-          'float pulse = 0.5 + 0.5 * sin(uClock * 0.9 + qNoise(wp * 2.0) * 6.2831);',
-          'float band = 1.0 - smoothstep(qEdge, qEdge + 0.035 + 0.025 * pulse, vDepth);',
-          'float broken = smoothstep(0.35, 0.6, qNoise(wp * 7.0 + vFlow * uClock * 0.3));',
-          'float foam = band * mix(0.55, 1.0, broken);',
-          // White water trailing downstream of bridge piers; P6D: in fine lines along the course.
-          'if (vFoam > 0.01) {',
-          '  float lines = smoothstep(0.45, 0.72, qNoise(vec2(vCourse.x * 0.9 - uClock * 0.6, vCourse.y * 7.0)));',
-          '  foam = max(foam, vFoam * mix(0.08, 0.45, lines) * smoothstep(0.0, 0.05, vDepth) * (1.0 - uFrozen));',
-          '}',
-          'diffuseColor.rgb = mix(waterCol, uFoam, foam * 0.85);',
-          // See-through shallows over the sand; deep water nearly opaque.
-          // A pond closes over its bed sooner (a mirror, not a window).
-          'diffuseColor.a = mix(0.35, 0.9 + 0.07 * still, smoothstep(0.0, 0.35 - 0.13 * still, vDepth)) + foam * 0.4;',
-          // Frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
-          'if (uFrozen > 0.001) {',
-          '  float fine = clamp(1.0 - length(fwidth(wp)) * 5.0, 0.0, 1.0);',
-          '  diffuseColor.rgb = mix(diffuseColor.rgb, qIce(wp, waterCol, vDepth, uSnow, fine), uFrozen);',
-          '  diffuseColor.a = mix(diffuseColor.a, 0.96, uFrozen);',
-          '  wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), uFrozen));',
-          '}',
-        ].join('\n'),
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);',
+        WATER_COATS_GLSL.replace('QOTI_LAMPS', map ? WATER_LAMP_GLSL : ''),
       )
       .replace(
         '#include <emissivemap_fragment>',
-        [
-          '#include <emissivemap_fragment>',
-          'vec3 viewDir = normalize(cameraPosition - vQWorld);',
-          'float fres = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);',
-          'vec3 refl = reflect(-viewDir, wn);',
-          'vec2 qAway = -viewDir.xz * inversesqrt(max(dot(viewDir.xz, viewDir.xz), 1e-4));',
-          'float open = 1.0 - uFrozen;',
-          WATER_MIRROR_GLSL,
-          // The sun on the water. A low sun lays a broad warm path toward the viewer; in it,
-          // and under a high sun too, small sparks wink on and off where the ripples catch it.
-          'vec3 sunD = normalize(uSunDir);',
-          'float sdot = max(dot(refl, sunD), 0.0);',
-          // The path is laid on a calmer surface than the ripples: a sheet of light, gently broken.
-          'float pdot = max(dot(reflect(-viewDir, normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.7))), sunD), 0.0);',
-          'float day = (1.0 - uNight) * (1.0 - uFrozen * 0.8);',
-          'totalEmissiveRadiance += uSun * pow(pdot, 7.0) * 0.3 * (1.0 - smoothstep(0.12, 0.5, sunD.y)) * day * open;',
-          'vec2 sg = wp * 11.0;',
-          'vec2 cell = floor(sg);',
-          'float sh = qHash(cell);',
-          'float wink = step(0.72, fract(sh + floor(uClock * 2.0 + sh * 7.0) * 0.618));',
-          'float sd = length(fract(sg) - 0.5 - (vec2(qHash(cell + 3.1), qHash(cell + 7.7)) - 0.5) * 0.5);',
-          // Far away a spark is smaller than a pixel: let it go rather than shimmer.
-          'float spark = (1.0 - smoothstep(0.05, 0.2, sd)) * wink * pow(sdot, 10.0) * clamp(1.0 - qPx * 14.0, 0.0, 1.0);',
-          // By night the moon's sparks are fewer and fainter, but there.
-          'totalEmissiveRadiance += uSun * spark * 3.2 * (1.0 - 0.6 * uNight) * (1.0 - uFrozen * 0.8);',
-          map ? WATER_LAMP_GLSL : '',
-        ].join('\n'),
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (qShine + qGlints) / qA;',
       );
   };
-  m.customProgramCacheKey = () => (map ? 'qoti-water-lightmap-p6d' : 'qoti-water-p6d');
+  m.customProgramCacheKey = () => (map ? 'qoti-water-lightmap' : 'qoti-water');
   return m;
 }
 
 export function waterLayer(): RenderLayer {
   let chunks: ChunkedMeshes | null = null;
-  let material: MeshStandardMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let env: WorldEnv | null = null;
   let start: readonly number[] = [0, 0, 0, 0];
   let mirror: LayerContext['mirror'] | null = null;
@@ -830,7 +872,8 @@ export function waterLayer(): RenderLayer {
       mirror = ctx.mirror;
       setRiverHaze(env.haze, riverNearness(mirror));
       const flow = ctx.mirror.meta.flow === 'ns' ? new Vector2(0, 0.35) : new Vector2(0.35, 0);
-      stand = new StandMap();
+      // (Every building in the Mirror is a whole view; the map only asks for the few by the water.)
+      stand = new StandMap((b) => standTint(b as BuildingView));
       standTiles = new SurfaceTiles(ctx.mirror);
       standAll = true;
       paintStand();

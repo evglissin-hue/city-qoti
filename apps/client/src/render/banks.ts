@@ -1,5 +1,6 @@
 import { MAP_SIZE, Water } from '@qoti/sim';
 import { hash2 } from './coords';
+import { riverOfLayer } from './river';
 
 /**
  * The character of a bank, from the map alone (the same on both seats, no state): where a
@@ -160,9 +161,11 @@ function shingleBank(water: ArrayLike<number>, x: number, z: number): boolean {
 
 /**
  * Whether a tile shows shingle at its waterline: a shingle bank, or river water beside one (so the
- * ground's paint, sampled between tile middles, runs the strip across the waterline). Ponds never.
+ * ground's paint, sampled between tile middles, runs the strip across the waterline). Ponds never, and
+ * never a river on its course: that has shoals of its own shape (`river.ts`).
  */
-export function shingleAt(water: ArrayLike<number>, x: number, z: number): boolean {
+export function shingleAt(water: ArrayLike<number> & object, x: number, z: number): boolean {
+  if (riverOfLayer(water)) return false;
   const own = wet(water, x, z);
   if (!own) return shingleBank(water, x, z);
   if (own !== Water.river && own !== Water.riverDeep) return false;

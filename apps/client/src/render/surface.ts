@@ -1,5 +1,7 @@
-import { MAP_SIZE, Water } from '@qoti/sim';
+import { content } from '@qoti/content';
+import { MAP_SIZE, TILE_FP, Water } from '@qoti/sim';
 import { levelY } from './coords';
+import { DRY, onCourse, riverOf, riverY, softNoise, WATER_Y, type River } from './river';
 
 /**
  * The ground surface, shared by terrain, water, roads, trees, props and picking.
@@ -11,15 +13,15 @@ import { levelY } from './coords';
  * not blend: each keeps its own level up to the shared edge and the terrain draws a rocky face
  * between them. Tiles under buildings are pinned flat at their building's pad (its door's level, so
  * a footprint across two levels is cut into the hill or banked up as one terrace), with a little
- * flat apron round them and the slopes easing away beyond it. River banks follow a softened water
- * mask, so shorelines curve.
+ * flat apron round them and the slopes easing away beyond it. The river's bed and banks are its own
+ * (`river.ts`): the banks' ground is carried across its tiles and the river is cut into it, so no bank
+ * is ever a cliff. A pond's shore follows a softened mask of its tiles.
  */
 
-/** Water surface height (world units). */
-export const WATER_Y = -0.06;
-/** River bed under shallow and deep water (world units). */
+export { WATER_Y } from './river';
+/** The bed under a water tile's middle, as a level surface takes it (world units), and a pond's depth. */
 const BED_Y = -0.42;
-const DEEP_Y = -0.66;
+const POND_DEPTH = 0.4;
 /** Flat ground right round a pinned (built-on) tile, for doorsteps, benches and barrels, in tiles. */
 const PIN_APRON = 0.2;
 /**
@@ -32,20 +34,26 @@ const PIN_REACH_MIN = 0.7;
 const PIN_REACH_MAX = 1.3;
 /** How many tiles round a pinned tile the surface may be eased (a pin within this many tiles). */
 export const PIN_SPAN = 2;
-/** Shoreline shaping: half-width of the band around the mask's middle line, and its slope. */
-const SHORE_BAND = 0.3;
-const SHORE_SLOPE = 1.6;
 /**
  * Grid cells per tile side where the ground is not flat. The grid's vertices are the tile centers,
  * edge middles and corners, and its diagonals run from the tile center to the corners, so it holds
  * the cell triangles exactly.
  */
 export const SURFACE_GRID = 2;
+/** And where a tile is water or has water beside it: banks, shoals and beds need the finer grain. */
+export const BANK_GRID = 6;
+/** How far past a built-on tile's edge a river bank stays at the pad's level, and eases over (tiles). */
+const QUAY = 0.05;
+const QUAY_EASE = 0.3;
 
 export interface SurfaceReader {
   height(x: number, z: number): number;
   water(x: number, z: number): number;
   occupant(x: number, z: number): number;
+  /** The road on a tile (a bank carries its road level to the water); none if absent. */
+  road?(x: number, z: number): number;
+  /** Decor within `r` of a point (fixed point): what is set on a bank keeps the water off. */
+  decorNear?(fx: number, fz: number, r: number): Iterable<{ def: string; fx: number; fz: number }>;
   /** The level a built-on tile's ground is drawn at (its building's pad); the tile's level if absent. */
   padLevel?(x: number, z: number): number;
 }
@@ -57,9 +65,13 @@ const WET_W = [1, 4, 6, 4, 1] as const;
  * an island) has under half water round it, so the shoreline pulled its middle up to the waterline
  * and it drew pale and shallow; held here, its middle stays well under the water.
  */
-export const WATER_MASK_MIN = 0.66;
-/** How far the shoreline wanders off the mask's line (a share of the mask), so no reach runs ruler straight. */
-const SHORE_WOBBLE = 0.07;
+export const WATER_MASK_MIN = 0.7;
+/** How far a pond's shore wanders off the mask's line (a share of the mask), so no pond is a tile's square. */
+const SHORE_WANDER = 0.13;
+/** What a tile is to the shore: land, the river on its course, or other water (a pond, a canal). */
+const LAND = 0;
+const RIVER = 1;
+const STILL = 2;
 /**
  * The level a pond is drawn at, for blending with its banks. A pond is dug to level 0 and may
  * lie beside level 2 ground, which drew as a rocky face (a dark wall up-slope of a new pond); drawn
@@ -162,18 +174,9 @@ export function pinReach(px: number, pz: number): number {
   return PIN_REACH_MIN + (PIN_REACH_MAX - PIN_REACH_MIN) * (top + (bot - top) * b);
 }
 
-/** Smooth noise (0 to 1) on a lattice a little over a tile, for the shoreline's wander. */
-function shoreWobble(px: number, pz: number): number {
-  const u = px / 1.3;
-  const v = pz / 1.3;
-  const i = Math.floor(u);
-  const j = Math.floor(v);
-  const a = ease(u - i);
-  const b = ease(v - j);
-  const top = lattice(i + 911, j + 577) + (lattice(i + 912, j + 577) - lattice(i + 911, j + 577)) * a;
-  const bot = lattice(i + 911, j + 578) + (lattice(i + 912, j + 578) - lattice(i + 911, j + 578)) * a;
-  return top + (bot - top) * b;
-}
+/** A disc of ground something stands on (world units). */
+type Disc = readonly [x: number, z: number, r: number];
+const NO_DISCS: readonly Disc[] = [];
 
 /**
  * Tile facts for the surface (level, base height, pinned), read from the map on demand or cached
@@ -187,17 +190,34 @@ export class SurfaceTiles {
   private lv = new Int8Array(0);
   private ys = new Float32Array(0);
   private pins = new Uint8Array(0);
+  /** What each tile is to the shore (LAND, RIVER, STILL), whether water is near, whether it is a road. */
+  private kinds = new Uint8Array(0);
+  private fines = new Uint8Array(0);
+  private roads = new Uint8Array(0);
   /** 1 when a pinned tile lies within PIN_SPAN tiles of the tile (cached regions only). */
   private nearPins = new Uint8Array(0);
   /** The pins of the cached block and a PIN_SPAN ring round it (scratch for `nearPins`). */
   private ringPins = new Uint8Array(0);
-  /** Share of water round each tile (5 x 5, binomial weights: the shoreline's smooth mask). */
+  /** Share of water round each tile (5 x 5, binomial weights: a pond's smooth mask), and of still water. */
   private wets = new Float32Array(0);
+  private stills = new Float32Array(0);
+  /** What stands on the cached block's bank tiles, filled as asked. */
+  private readonly discs = new Map<number, readonly Disc[]>();
+  /** The map's river (as of the cached block, or the last uncached look). */
+  private course: River | null = null;
 
   constructor(readonly reader: SurfaceReader) {}
 
+  /** The river these tiles are cut by, or null. */
+  river(): River | null {
+    if (this.cw === 0) this.course = riverOf(this.reader);
+    return this.course;
+  }
+
   /** Caches the tiles of [x0, x1] x [z0, z1] (inclusive) until `uncache`. */
   cache(x0: number, z0: number, x1: number, z1: number): void {
+    this.uncache();
+    this.course = riverOf(this.reader);
     this.cx0 = x0;
     this.cz0 = z0;
     this.cw = x1 - x0 + 1;
@@ -207,9 +227,15 @@ export class SurfaceTiles {
       this.lv = new Int8Array(n);
       this.ys = new Float32Array(n);
       this.pins = new Uint8Array(n);
+      this.kinds = new Uint8Array(n);
+      this.fines = new Uint8Array(n);
+      this.roads = new Uint8Array(n);
       this.nearPins = new Uint8Array(n);
       this.wets = new Float32Array(n);
+      this.stills = new Float32Array(n);
     }
+    let wet = false;
+    let still = false;
     for (let z = 0; z < this.ch; z++) {
       for (let x = 0; x < this.cw; x++) {
         const i = z * this.cw + x;
@@ -218,11 +244,37 @@ export class SurfaceTiles {
         this.lv[i] = this.readLevel(tx, tz);
         this.ys[i] = this.readY(tx, tz);
         this.pins[i] = this.reader.occupant(tx, tz) ? 1 : 0;
+        const kind = this.readKind(tx, tz);
+        this.kinds[i] = kind;
+        if (kind !== LAND) wet = true;
+        if (kind === STILL) still = true;
+        this.roads[i] = this.reader.road?.(tx, tz) ? 1 : 0;
       }
     }
+    // A pond's mask reaches two tiles past the pond: with no still water in the block or a two tile
+    // ring round it, none of its tiles has any.
+    for (let z = -2; z < this.ch + 2 && !still; z++)
+      for (let x = -2; x < this.cw + 2 && !still; x++) {
+        if (x >= 0 && z >= 0 && x < this.cw && z < this.ch) continue;
+        if (this.readKind(clampTile(x0 + x), clampTile(z0 + z)) === STILL) still = true;
+      }
     for (let z = 0; z < this.ch; z++) {
-      for (let x = 0; x < this.cw; x++) this.wets[z * this.cw + x] = this.readWet(x0 + x, z0 + z);
+      for (let x = 0; x < this.cw; x++) {
+        const i = z * this.cw + x;
+        this.wets[i] = still ? this.readWet(x0 + x, z0 + z) : 0;
+        this.stills[i] = still ? this.readStill(x0 + x, z0 + z) : 0;
+      }
     }
+    for (let z = 0; z < this.ch; z++)
+      for (let x = 0; x < this.cw; x++) {
+        const edge = x === 0 || z === 0 || x === this.cw - 1 || z === this.ch - 1;
+        let near = 0;
+        if (edge) near = this.readFine(clampTile(x0 + x), clampTile(z0 + z)) ? 1 : 0;
+        else if (wet)
+          for (let k = 0; k < 9 && !near; k++)
+            if (this.kinds[(z - 1 + ((k / 3) | 0)) * this.cw + x - 1 + (k % 3)] !== LAND) near = 1;
+        this.fines[z * this.cw + x] = near;
+      }
     // Whether a pin lies within PIN_SPAN tiles, exact for every cached tile: the pins of a
     // PIN_SPAN ring round the block are read too, so the block's own margin (where slope normals
     // sample) keeps the fast path in open ground instead of assuming a pin past the block's edge.
@@ -258,37 +310,112 @@ export class SurfaceTiles {
   uncache(): void {
     this.cw = 0;
     this.ch = 0;
+    this.discs.clear();
+  }
+
+  private readKind(tx: number, tz: number): number {
+    const w = this.reader.water(tx, tz);
+    if (!w) return LAND;
+    const onRiver = w === Water.river || w === Water.riverDeep;
+    return onRiver && this.course && onCourse(this.course, tx, tz) ? RIVER : STILL;
   }
 
   private readLevel(tx: number, tz: number): number {
     const r = this.reader;
     const w = r.water(tx, tz);
     if (r.padLevel && r.occupant(tx, tz) && !w) return r.padLevel(tx, tz);
+    if (w && this.readKind(tx, tz) === RIVER) return this.bankLevel(tx, tz);
     if (w === Water.pond) return Math.max(POND_LEVEL, rimLevel(r, tx, tz));
     return rimLevel(r, tx, tz);
   }
 
+  /**
+   * The level a river tile's banks stand at: the ground of the nearer bank carried out over the
+   * water (halfway between the two from the middle), which the river is then cut into. So a bank two or
+   * more levels over the water is a steep slope of earth, never a cliff face.
+   */
+  private bankLevel(tx: number, tz: number): number {
+    const R = this.course!;
+    const a = R.ns ? tz : tx;
+    const c = R.ns ? tx : tz;
+    const lo = R.lo[a]!;
+    const hi = R.hi[a]!;
+    const at = (across: number): number => {
+      const v = clampTile(across);
+      const x = R.ns ? v : a;
+      const z = R.ns ? a : v;
+      return this.readKind(x, z) === RIVER ? 0 : this.readLevel(x, z);
+    };
+    const near = c - lo - (hi - c);
+    if (near < 0) return at(lo - 1);
+    if (near > 0) return at(hi + 1);
+    return Math.round((at(lo - 1) + at(hi + 1)) / 2);
+  }
+
   private readY(tx: number, tz: number): number {
-    const w = this.reader.water(tx, tz);
-    if (w) return w === 2 ? DEEP_Y : BED_Y;
+    if (this.reader.water(tx, tz)) return BED_Y;
     return levelY(this.readLevel(tx, tz));
   }
 
   private readWet(x: number, z: number): number {
-    // A 5 x 5 binomial weighting (1 4 6 4 1 each way) rather than a 3 x 3 box, so a river that
-    // steps across the tile grid has a mask that runs smoothly along it, not one that jogs per tile.
+    // A 5 x 5 binomial weighting (1 4 6 4 1 each way), so the shore of a pond that steps across the
+    // tile grid runs smoothly round it and does not jog per tile.
     let n = 0;
     for (let dz = -2; dz <= 2; dz++)
       for (let dx = -2; dx <= 2; dx++)
         if (this.reader.water(clampTile(x + dx), clampTile(z + dz))) n += WET_W[dx + 2]! * WET_W[dz + 2]!;
     // A water tile whose own middle the mask would leave dry (a thin pond) is held under.
-    return n < 128 && this.reader.water(clampTile(x), clampTile(z)) ? WATER_MASK_MIN : n / 256;
+    return n < 256 * WATER_MASK_MIN && this.reader.water(clampTile(x), clampTile(z))
+      ? WATER_MASK_MIN
+      : n / 256;
+  }
+
+  private readStill(x: number, z: number): number {
+    let n = 0;
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++)
+        if (this.readKind(clampTile(x + dx), clampTile(z + dz)) === STILL)
+          n += WET_W[dx + 2]! * WET_W[dz + 2]!;
+    return n / 256;
+  }
+
+  private readFine(tx: number, tz: number): boolean {
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++)
+        if (this.reader.water(clampTile(tx + dx), clampTile(tz + dz))) return true;
+    return false;
+  }
+
+  /** What stands on a land tile that must keep dry feet: its decor (not a piece that belongs in water). */
+  standing(x: number, z: number): readonly Disc[] {
+    const near = this.reader.decorNear;
+    if (!near) return NO_DISCS;
+    const key = z * MAP_SIZE + x;
+    if (this.cw > 0) {
+      const hit = this.discs.get(key);
+      if (hit) return hit;
+    }
+    let out: Disc[] | null = null;
+    for (const d of near.call(this.reader, (x + 0.5) * TILE_FP, (z + 0.5) * TILE_FP, TILE_FP)) {
+      const def = content.decorById.get(d.def);
+      if (!def || def.onWater) continue;
+      (out ??= []).push([d.fx / TILE_FP, d.fz / TILE_FP, def.radius / TILE_FP]);
+    }
+    const list = out ?? NO_DISCS;
+    if (this.cw > 0) this.discs.set(key, list);
+    return list;
   }
 
   /** Share of water around a tile (the 5 x 5 binomial weighting of `readWet`). */
   wet(x: number, z: number): number {
     const i = this.slot(x, z);
     return i >= 0 ? this.wets[i]! : this.readWet(x, z);
+  }
+
+  /** Share of still water around a tile (0 two tiles or more from any). */
+  still(x: number, z: number): number {
+    const i = this.slot(x, z);
+    return i >= 0 ? this.stills[i]! : this.readStill(x, z);
   }
 
   private slot(x: number, z: number): number {
@@ -299,13 +426,36 @@ export class SurfaceTiles {
 
   level(x: number, z: number): number {
     const i = this.slot(x, z);
-    return i >= 0 ? this.lv[i]! : this.readLevel(clampTile(x), clampTile(z));
+    if (i >= 0) return this.lv[i]!;
+    this.river();
+    return this.readLevel(clampTile(x), clampTile(z));
   }
 
   /** Height of the tile's center: its level on land, the river bed under water. */
   y(x: number, z: number): number {
     const i = this.slot(x, z);
-    return i >= 0 ? this.ys[i]! : this.readY(clampTile(x), clampTile(z));
+    if (i >= 0) return this.ys[i]!;
+    this.river();
+    return this.readY(clampTile(x), clampTile(z));
+  }
+
+  /** What a tile is to the shore: 0 land, 1 the river on its course, 2 other water. */
+  kind(x: number, z: number): number {
+    const i = this.slot(x, z);
+    if (i >= 0) return this.kinds[i]!;
+    this.river();
+    return this.readKind(clampTile(x), clampTile(z));
+  }
+
+  /** Whether a tile is water or has water beside it: it is drawn on the finer grid (`BANK_GRID`). */
+  fine(x: number, z: number): boolean {
+    const i = this.slot(x, z);
+    return i >= 0 ? this.fines[i] === 1 : this.readFine(clampTile(x), clampTile(z));
+  }
+
+  road(x: number, z: number): boolean {
+    const i = this.slot(x, z);
+    return i >= 0 ? this.roads[i] === 1 : !!this.reader.road?.(clampTile(x), clampTile(z));
   }
 
   /** False only when no tile within PIN_SPAN tiles of (x, z) is pinned. */
@@ -323,6 +473,7 @@ export class SurfaceTiles {
 const L = [0, 0, 0, 0];
 const Y = [0, 0, 0, 0];
 const S = [0, 0, 0, 0];
+const K = [0, 0, 0, 0];
 const IN = [false, false, false, false];
 // Edge neighbors of each corner of a dual cell (0 top left, 1 top right, 2 bottom left, 3 bottom right).
 const NB: readonly (readonly [number, number])[] = [
@@ -338,8 +489,9 @@ const NB: readonly (readonly [number, number])[] = [
  * pinned tile meets a different level, or similar; the terrain closes such seams with a face.
  */
 export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number, pz: number): number {
-  const ownY = t.y(tx, tz);
-  if (t.pinned(tx, tz)) return ownY;
+  // (A building over the river, a mill or a dock, stands on piles: the bank runs on under it.)
+  if (t.pinned(tx, tz) && t.kind(tx, tz) !== RIVER) return t.y(tx, tz);
+  const river = t.river();
   // The dual cell between the four tile centers around the point.
   const i0 = px >= tx + 0.5 ? tx : tx - 1;
   const j0 = pz >= tz + 0.5 ? tz : tz - 1;
@@ -349,8 +501,11 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
   for (let k = 0; k < 4; k++) {
     const x = i0 + (k & 1);
     const z = j0 + (k >> 1);
+    const kind = t.kind(x, z);
+    K[k] = kind;
     L[k] = t.level(x, z);
-    Y[k] = t.y(x, z);
+    // Water tiles take their banks' level here; the bed is cut into that below.
+    Y[k] = kind === LAND ? t.y(x, z) : levelY(L[k]!);
     IN[k] = k === own;
   }
   // Cells corners blend when edge neighbors differ by less than two levels.
@@ -364,6 +519,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
     if (e02 && (IN[0] || IN[2])) IN[0] = IN[2] = true;
     if (e13 && (IN[1] || IN[3])) IN[1] = IN[3] = true;
   }
+  const landY = levelY(t.level(tx, tz));
   for (let k = 0; k < 4; k++) {
     if (IN[k]) {
       S[k] = Y[k]!;
@@ -374,7 +530,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
     if (IN[a] && IN[b]) S[k] = (Y[a]! + Y[b]!) / 2;
     else if (IN[a]) S[k] = Y[a]!;
     else if (IN[b]) S[k] = Y[b]!;
-    else S[k] = ownY;
+    else S[k] = landY;
   }
   // Two triangles, split along the diagonal whose ends differ least (ties: the higher one, so
   // saddles keep a ridge). Cell edges stay linear between their tile centers either way, so
@@ -392,29 +548,54 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
     y = u >= v ? s0 + (s1 - s0) * u + (s3 - s1) * v : s0 + (s2 - s0) * v + (s3 - s2) * u;
   }
 
-  // Shorelines follow a softened water mask instead of the tile grid: close to the mask's middle
-  // line the ground is pulled through the water line, so river banks curve. Only where the water
-  // and this tile share the slope (not under a cliff that drops into the river).
-  let wetCell = false;
-  for (let k = 0; k < 4; k++) if (IN[k] && Y[k]! < 0) wetCell = true;
-  if (wetCell) {
-    // Plain bilinear between the tile centers. The eased weights it had held the mask flat at
-    // each tile center, so the shoreline bulged once a tile wherever the river crossed the grid.
-    const eu = u;
-    const ev = v;
-    const w0 = t.wet(i0, j0);
-    const w1 = t.wet(i0 + 1, j0);
-    const w2 = t.wet(i0, j0 + 1);
-    const w3 = t.wet(i0 + 1, j0 + 1);
-    const wt = w0 + (w1 - w0) * eu;
-    const wb = w2 + (w3 - w2) * eu;
-    const sd = 0.5 - (wt + (wb - wt) * ev) + (shoreWobble(px, pz) - 0.5) * 2 * SHORE_WOBBLE;
-    const k = ease(Math.abs(sd) / SHORE_BAND);
-    if (k < 1) y = WATER_Y + sd * SHORE_SLOPE + (y - WATER_Y - sd * SHORE_SLOPE) * k;
-  }
-
+  const wetCell = K[0]! + K[1]! + K[2]! + K[3]! > 0;
   // Built-on neighbors pull the ground level with themselves near their edges.
-  if (!t.pinsNear(tx, tz)) return y;
+  if (t.pinsNear(tx, tz)) y = nearPads(t, tx, tz, px, pz, y);
+  if (!wetCell) return y;
+  const land = y;
+  y = pondY(t, i0, j0, u, v, px, pz, y);
+  if (river && (K[0] === RIVER || K[1] === RIVER || K[2] === RIVER || K[3] === RIVER))
+    y = riverY(river, px, pz, y);
+  if (y >= land) return y;
+
+  // What the water may not have: a pad's edge and a road stay at the bank's height, a tile's own middle
+  // and the ground under anything set on the bank stay dry.
+  for (let k = 0; k < 4; k++) {
+    if (K[k] !== LAND) continue;
+    const x = i0 + (k & 1);
+    const z = j0 + (k >> 1);
+    const pinned = t.pinned(x, z);
+    if (pinned || t.road(x, z)) {
+      const out = pinned ? QUAY : -QUAY;
+      const ddx = Math.max(x - px, px - x - 1);
+      const ddz = Math.max(z - pz, pz - z - 1);
+      const d = Math.max(ddx, ddz) - out;
+      if (d < QUAY_EASE) {
+        const hold = 1 - ease(d / QUAY_EASE);
+        y += ((pinned && Math.abs(t.level(x, z) - L[own]!) < 2 ? t.y(x, z) : land) - y) * hold;
+      }
+    }
+    const cx = px - x - 0.5;
+    const cz = pz - z - 0.5;
+    y = Math.max(y, dryFloor(Math.sqrt(cx * cx + cz * cz) - DRY));
+    if (y < WATER_Y + DRY_LIFT)
+      for (const [dx, dz, r] of t.standing(x, z)) {
+        const ex = px - dx;
+        const ez = pz - dz;
+        y = Math.max(y, dryFloor(Math.sqrt(ex * ex + ez * ez) - r - 0.05));
+      }
+  }
+  return y;
+}
+
+/** How far over the water the ground is held where it must be dry, falling away past it. */
+const DRY_LIFT = 0.03;
+function dryFloor(d: number): number {
+  return d <= 0 ? WATER_Y + DRY_LIFT : WATER_Y + DRY_LIFT - d * 0.9;
+}
+
+/** The ground eased to the pads of the built-on tiles near a point. */
+function nearPads(t: SurfaceTiles, tx: number, tz: number, px: number, pz: number, y: number): number {
   let maxW = 0;
   let sumW = 0;
   let sumY = 0;
@@ -425,7 +606,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
       if (dx === 0 && dz === 0) continue;
       const nx = tx + dx;
       const nz = tz + dz;
-      if (!t.pinned(nx, nz) || Math.abs(t.level(nx, nz) - ownL) >= 2) continue;
+      if (!t.pinned(nx, nz) || t.kind(nx, nz) !== LAND || Math.abs(t.level(nx, nz) - ownL) >= 2) continue;
       const ddx = px < nx ? nx - px : px > nx + 1 ? px - nx - 1 : 0;
       const ddz = pz < nz ? nz - pz : pz > nz + 1 ? pz - nz - 1 : 0;
       const d = Math.sqrt(ddx * ddx + ddz * ddz);
@@ -436,8 +617,70 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
       if (w > maxW) maxW = w;
     }
   }
-  if (sumW > 0) y += (sumY / sumW - y) * maxW;
-  return y;
+  return sumW > 0 ? y + (sumY / sumW - y) * maxW : y;
+}
+
+/**
+ * The ground with a pond dug in it: the shore follows a softened mask of the water's tiles, wandering
+ * off it by two sizes of noise, rises from it in a short bank and shelves down from it to the bed.
+ * `land` as it is where no still water is near.
+ */
+function pondY(
+  t: SurfaceTiles,
+  i0: number,
+  j0: number,
+  u: number,
+  v: number,
+  px: number,
+  pz: number,
+  land: number,
+): number {
+  const mix = (a: number, b: number, c: number, d: number): number =>
+    (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+  const still = mix(t.still(i0, j0), t.still(i0 + 1, j0), t.still(i0, j0 + 1), t.still(i0 + 1, j0 + 1));
+  if (still <= 0) return land;
+  const mask = mix(t.wet(i0, j0), t.wet(i0 + 1, j0), t.wet(i0, j0 + 1), t.wet(i0 + 1, j0 + 1));
+  const wander = softNoise(px, pz, 1.9, 451) + softNoise(px, pz, 0.7, 452) * 0.5 - 0.75;
+  // Above 0 dry, below 0 under water.
+  const sd = 0.5 - mask + wander * SHORE_WANDER * 1.33;
+  let y: number;
+  if (sd >= 0) {
+    const w = Math.min(1, sd / 0.24);
+    const s = 1 - (1 - w) * (1 - w);
+    y = WATER_Y + Math.max(0, land - WATER_Y) * (0.5 * s + 0.5 * ease(w));
+  } else y = WATER_Y - POND_DEPTH * ease(-sd / 0.22);
+  // A pond beside the river opens into it: away from still water the ground is the river's again.
+  return land + (y - land) * ease(still / 0.1);
+}
+
+/** The height of a grid vertex of a tile as the terrain draws it: vertex (i, j) of `g` cells a side. */
+export function gridSurfaceY(
+  t: SurfaceTiles,
+  tx: number,
+  tz: number,
+  i: number,
+  j: number,
+  g: number,
+): number {
+  const at = (a: number, b: number): number => tileSurfaceY(t, tx, tz, tx + a, tz + b);
+  if (g !== SURFACE_GRID) {
+    // Along an edge with a plain tile the finer grid keeps to the plain one's straight lines, so the
+    // two never part.
+    const alongZ = (i === 0 && !t.fine(tx - 1, tz)) || (i === g && !t.fine(tx + 1, tz));
+    const alongX = (j === 0 && !t.fine(tx, tz - 1)) || (j === g && !t.fine(tx, tz + 1));
+    const k = g / SURFACE_GRID;
+    if (alongZ && j % k !== 0) {
+      const c = Math.floor(j / k) * k;
+      const f = (j - c) / k;
+      return at(i / g, c / g) * (1 - f) + at(i / g, (c + k) / g) * f;
+    }
+    if (alongX && i % k !== 0) {
+      const c = Math.floor(i / k) * k;
+      const f = (i - c) / k;
+      return at(c / g, j / g) * (1 - f) + at((c + k) / g, j / g) * f;
+    }
+  }
+  return at(i / g, j / g);
 }
 
 /**
@@ -450,14 +693,14 @@ export function surfaceY(t: SurfaceTiles, px: number, pz: number): number {
   const z = Math.min(MAP_SIZE - 1e-6, Math.max(0, pz));
   const tx = Math.floor(x);
   const tz = Math.floor(z);
-  const fx = (x - tx) * SURFACE_GRID;
-  const fz = (z - tz) * SURFACE_GRID;
-  const i = Math.min(SURFACE_GRID - 1, Math.floor(fx));
-  const j = Math.min(SURFACE_GRID - 1, Math.floor(fz));
+  const n = t.fine(tx, tz) ? BANK_GRID : SURFACE_GRID;
+  const fx = (x - tx) * n;
+  const fz = (z - tz) * n;
+  const i = Math.min(n - 1, Math.floor(fx));
+  const j = Math.min(n - 1, Math.floor(fz));
   const a = fx - i;
   const b = fz - j;
-  const g = 1 / SURFACE_GRID;
-  const at = (di: number, dj: number) => tileSurfaceY(t, tx, tz, tx + (i + di) * g, tz + (j + dj) * g);
+  const at = (di: number, dj: number) => gridSurfaceY(t, tx, tz, i + di, j + dj, n);
   const y00 = at(0, 0);
   const y11 = at(1, 1);
   // Triangles follow the mesh: diagonals alternate between neighboring cells.

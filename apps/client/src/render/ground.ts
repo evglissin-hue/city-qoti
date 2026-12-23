@@ -23,6 +23,7 @@ import { RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
+import { DROWN_GLSL, riverSheets } from './riverPaint';
 import { RIM_TILES, WATER_Y } from './surface';
 
 /**
@@ -86,7 +87,6 @@ const HILLSIDE: RGB = [
   ((palette.horizonNear & 255) + (palette.horizonWoods & 255)) / 2,
 ];
 const MOUNTAIN = rgb(palette.mountain);
-const BED = rgb(0xaaa67c);
 const FIELD = rgb(0xb18f68);
 /** How far a field's shade moves the grass's brightness, each way. */
 const FIELD_SHADE = 0.1;
@@ -269,10 +269,17 @@ export class GroundTextures {
     const i = z * N + x;
     const water = L.water[i]!;
     const road = L.road[i]!;
+    // The banks come down inside the water's own tiles (surface.ts), so those are painted as the ground
+    // beside them; what lies under the waterline is the shader's (qBed).
+    const own = water ? this.landBeside(x, z) : i;
     // A river's sandy bank is grass down to the water; where it is shingle the shader lays a
     // strip of it at the waterline (SHINGLE_BIT), never a sandy tile color that blurs up the bank.
     const shingle = !road && !L.occupant[i] && shingleAt(L.water, x, z);
-    const terrain = L.terrain[i] === Terrain.sand ? Terrain.grass : L.terrain[i]!;
+    const lies = own < 0 ? Terrain.grass : L.terrain[own]!;
+    const terrain =
+      lies === Terrain.sand || (water && (lies === Terrain.field || lies === Terrain.water))
+        ? Terrain.grass
+        : lies;
     let flags = shingle ? SHINGLE_BIT : 0;
     if (water) flags |= GroundFlag.water;
     if (L.occupant[i]) flags |= GroundFlag.built;
@@ -328,9 +335,6 @@ export class GroundTextures {
       case Terrain.mountain:
         c = mix(MOUNTAIN, ROCK, warm * 0.4);
         break;
-      case Terrain.water:
-        c = BED;
-        break;
       case Terrain.field:
         c = FIELD;
         break;
@@ -359,7 +363,7 @@ export class GroundTextures {
     // Playtest round six: the soil shows in the grass, so rich and thin ground look different
     // before a plot or farm is chosen. Rich ground also flowers a little more. V1C makes it
     // plainer (the shader adds clover on rich soil and bare specks on thin).
-    const fertility = L.fertility[i] ?? 50;
+    const fertility = own < 0 ? 60 : (L.fertility[own] ?? 50);
     if (terrain === Terrain.grass || terrain === Terrain.meadow || terrain === Terrain.forestFloor) {
       const soil = (fertility - 50) / 50;
       if (soil > 0) {
@@ -383,7 +387,7 @@ export class GroundTextures {
     }
     // A whisper of per-tile value jitter; the filter turns it into soft blotches, not a grid.
     const k = 0.975 + hash2(x, z, 21) * 0.05;
-    if (L.occupant[i] || road) flowers = 0;
+    if (L.occupant[i] || road || water) flowers = 0;
 
     const o = i * 4;
     this.colorBytes[o] = Math.min(255, c[0] * k);
@@ -407,6 +411,23 @@ export class GroundTextures {
     this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : (L.wear?.[i] ?? 0);
     // The road's shape (a bend's corner, a junction) rides in the flags' high bits.
     this.dataBytes[o + 3] = flags | (road ? roadShape(L, x, z) : 0);
+  }
+
+  /** The nearest land tile within three tiles of a water tile (its index), or -1. */
+  private landBeside(x: number, z: number): number {
+    const W = this.mirror.layers.water;
+    let best = -1;
+    let bestD = 99;
+    for (let dz = -3; dz <= 3; dz++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const nx = x + dx;
+        const nz = z + dz;
+        const d = dx * dx + dz * dz;
+        if (d >= bestD || nx < 0 || nz < 0 || nx >= N || nz >= N || W[nz * N + nx]) continue;
+        best = nz * N + nx;
+        bestD = d;
+      }
+    return best;
   }
 
   /** Wear in front of a door that opens onto this tile (the doorstep fans out into the grass). */
@@ -609,12 +630,109 @@ vec3 qPuddles(vec3 col, vec2 wp, float ao, float road, float worn, float fade) {
   return mix(col, col * vec3(0.52, 0.54, 0.58), m);
 }
 
+${DROWN_GLSL}
+uniform sampler2D uBed;
+uniform sampler2D uRipple;
+
+// The stones of a river: a bank's shoal, a bed. \`uv\` in the current's own coordinates or a face's.
+vec3 qStones(vec2 uv, vec2 gx, vec2 gy, out float body) {
+  vec4 b = textureGrad(uBed, uv, gx, gy);
+  body = b.b;
+  vec3 stone = mix(qSrgb(vec3(0.68, 0.70, 0.71)), qSrgb(vec3(0.90, 0.80, 0.66)), b.g);
+  // Between the stones, sand and grit.
+  vec3 sand = qSrgb(vec3(0.83, 0.75, 0.58)) * (0.86 + 0.3 * b.a);
+  return mix(sand, stone * 1.12, b.b) * (b.r * 2.0);
+}
+
+// The bed under \`d\` of water. Clean gravel on shoals and riffles, sand in the runs, silt where the
+// water is slack; weed combed out along the current, thickest in the runs. Then the water over it.
+vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
+  vec2 dx = dFdx(wp);
+  vec2 dy = dFdy(wp);
+  float body;
+  vec3 stones = qStones(wp * 0.5, dx * 0.5, dy * 0.5, body);
+  vec4 soft = texture2D(uBed, wp * 0.11 + 0.3);
+  float kind = sh.z + (soft.a - 0.5) * 0.9;
+  vec3 sand = qSrgb(vec3(0.84, 0.76, 0.58)) * (0.84 + 0.34 * soft.a);
+  vec3 silt = qSrgb(vec3(0.52, 0.50, 0.36)) * (0.8 + 0.4 * soft.a);
+  vec3 col = mix(silt, sand, smoothstep(-0.75, -0.25, kind));
+  col = mix(col, stones, smoothstep(-0.3, 0.15, kind) * mix(0.45 + 0.55 * body, 1.0, smoothstep(0.1, 0.6, kind)));
+  if (!pond) {
+    // Weed: long strands of deep green, each a stroke that swells and tapers, in beds of their own.
+    vec2 st = vec2(sh.x * 0.115, sh.y * 0.42);
+    float strand = texture2D(uRipple, st).b;
+    float bed = texture2D(uRipple, vec2(sh.x * 0.028, sh.y * 0.1) + 0.37).a;
+    float weed = smoothstep(0.52, 0.6, strand + (bed - 0.5) * 0.55) * smoothstep(0.05, 0.13, d) * (1.0 - smoothstep(0.35, 0.8, sh.z));
+    vec3 green = mix(qSrgb(vec3(0.27, 0.42, 0.20)), qSrgb(vec3(0.50, 0.62, 0.28)), smoothstep(0.56, 0.74, strand));
+    col = mix(col, green, weed * 0.85);
+  }
+  return qDrown(col, d);
+}
+
+// A bank: turf grown lush toward the water, bare earth and stones where it is too steep to hold any,
+// a beach of gravel on a shoal, and a wet margin at the waterline. \`town\`: dressed stone instead.
+vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town) {
+  float up = clamp(vQUp, 0.0, 1.0);
+  vec2 dx = dFdx(wp);
+  vec2 dy = dFdy(wp);
+  vec3 dw = dFdx(vQWorld);
+  vec3 dh = dFdy(vQWorld);
+  float n = qNoise(wp * 4.1 + 7.0);
+  float n2 = qNoise(wp * 1.3 + 2.0);
+  vec3 col = turf;
+  float lush = 1.0 - smoothstep(0.05, 0.3 + 0.2 * n2, above);
+  col = mix(col, col * vec3(0.72, 0.9, 0.66), lush * 0.75);
+  float wild = 1.0 - town;
+
+  // Too steep for turf: the cut face of a bank, in courses of earth and stones, darker toward its foot,
+  // grass hanging over its top in tongues.
+  float face = smoothstep(0.32, 0.5, (1.0 - up) + (n - 0.5) * 0.22) * wild;
+  if (face > 0.0) {
+    vec2 fv = vec2(sh.x, vQWorld.y * 1.35);
+    float body;
+    vec3 stones = qStones(fv * 0.62, vec2(dw.x + dw.z, dw.y) * 0.62, vec2(dh.x + dh.z, dh.y) * 0.62, body);
+    float band = qNoise(vec2(sh.x * 0.8, vQWorld.y * 9.0 + n2 * 1.6));
+    vec3 earth = mix(qSrgb(vec3(0.47, 0.34, 0.24)), qSrgb(vec3(0.75, 0.58, 0.40)), smoothstep(0.25, 0.75, band));
+    earth *= 0.86 + 0.24 * n;
+    float stony = smoothstep(0.52, 0.72, qNoise(vec2(sh.x * 0.45, vQWorld.y * 1.7) + 5.0) + smoothstep(0.7, 1.4, vQWorld.y) * 0.3);
+    earth = mix(earth, stones * vec3(0.92, 0.88, 0.84), stony * body * 0.9);
+    // Roots, thin and dark, reaching down out of the turf.
+    float root = 1.0 - smoothstep(0.03, 0.09, abs(qNoise(vec2(sh.x * 5.0, vQWorld.y * 1.2)) - 0.5));
+    earth *= 1.0 - 0.4 * root * smoothstep(0.1, 0.4, above);
+    // Moss on what shelter it has.
+    earth = mix(earth, qSrgb(vec3(0.47, 0.56, 0.27)), smoothstep(0.55, 0.8, qNoise(vec2(sh.x * 1.7, vQWorld.y * 4.0) + 9.0)) * 0.55);
+    col = mix(col, earth, face);
+  }
+  // The beach.
+  float beach = smoothstep(0.02, 0.3, sh.z + (n2 - 0.5) * 0.3) * (1.0 - smoothstep(0.1, 0.17, above + (n - 0.5) * 0.09)) * wild;
+  if (beach > 0.0) {
+    float body;
+    vec3 stones = qStones(wp * 0.5, dx * 0.5, dy * 0.5, body);
+    col = mix(col, stones * 1.04, beach);
+  }
+  // The wet margin: whatever is there a shade deeper and richer, its upper edge wandering.
+  float wet = 1.0 - smoothstep(0.012, 0.035 + 0.05 * n2, above);
+  vec3 soaked = mix(qSrgb(vec3(0.44, 0.38, 0.27)), col, 0.45 + 0.55 * max(beach, town));
+  col = mix(col, soaked * vec3(0.66, 0.68, 0.7), wet);
+  return col;
+}
+
 vec3 qGround(vec3 base) {
   vec2 wp = vQWorld.xz;
   if (vQSurf < 0.5) {
     // Cliff faces: rock striations and a mossy top edge from the vertex colors.
     float strata = qNoise(vec2((wp.x + wp.y) * 2.3, vQWorld.y * 7.0));
     return base * (0.82 + 0.3 * strata);
+  }
+  float above = vQWorld.y - ${WATER_Y.toFixed(3)};
+  // At the water the vertex color says where the ground lies there (layers/terrain.ts, shoreData).
+  bool shore = vQSurf > 1.5;
+  gQWalk = 0.0;
+  gQPud = 0.0;
+  if (shore && above < 0.0) {
+    // Under the water nothing of the meadow's is painted: the bed alone.
+    float bedAo = qGroundAo(wp);
+    return qBed(wp, base, -above, vQSurf > 2.5) * (0.35 + 0.65 * bedAo);
   }
   vec4 gc = texture2D(uGroundColor, wp / ${N.toFixed(1)});
   vec3 col = gc.rgb;
@@ -645,8 +763,6 @@ vec3 qGround(vec3 base) {
   float fade = clamp(1.0 - px * 3.0, 0.0, 1.0);
   bool water = qBit(flags, 1.0);
   bool built = qBit(flags, 4.0);
-  gQWalk = 0.0;
-  gQPud = 0.0;
   vec4 wk = qWalkAt(ti);
 
   // Lawn, meadow, soil and wear (the detail texture), and the pattern array's grass grain.
@@ -762,7 +878,6 @@ vec3 qGround(vec3 base) {
   // Banks: P8F, grass down to the water with a damp dark band at the waterline, and a sandy strip
   // only where the bank is shingle (a bend's outside, SHINGLE_BIT, blended between tile middles);
   // the bed below it.
-  float above = vQWorld.y - ${WATER_Y.toFixed(3)};
   float shingle = above < 0.3 ? qShingle(wp) : 0.0;
   float strip = 1.0 - smoothstep(0.1, 0.22, above + (qNoise(wp * 2.3) - 0.5) * 0.1);
   vec3 sandy = qSrgb(vec3(0.89, 0.82, 0.63)) * (0.94 + 0.1 * qNoise(wp * 5.0));
@@ -790,11 +905,7 @@ vec3 qGround(vec3 base) {
     sandy = mix(sandy, mix(qSrgb(vec3(0.56, 0.57, 0.44)), stone, joint), town);
   }
   col = mix(col, sandy, strip * 0.85 * max(shingle, town));
-  // The damp band: wet earth at the waterline, its upper edge wandering.
-  float damp = (1.0 - smoothstep(0.012, 0.06 + 0.05 * qNoise(wp * 1.9 + 4.0), above)) * (1.0 - town);
-  col = mix(col, qSrgb(vec3(0.52, 0.49, 0.38)) * (0.9 + 0.2 * qNoise(wp * 6.0)), damp * 0.5 * (1.0 - shingle * 0.5));
-  col *= mix(0.84, 1.0, smoothstep(-0.02, 0.07, above));
-  col = mix(col, qSrgb(vec3(0.47, 0.58, 0.50)), smoothstep(0.0, -0.4, above) * 0.6);
+  if (shore) col = qBank(wp, col, base, above, town);
 
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
@@ -962,6 +1073,8 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
       uBlossom: env.blossom,
       uGroundAo: groundAoFor(env),
       uPatterns: env.patterns,
+      uBed: { value: riverSheets().bed },
+      uRipple: { value: riverSheets().ripple },
       uSnow: snow,
       uWet: env.wet,
       uDry: env.dry,
@@ -975,11 +1088,11 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float gsurf;\nvarying float vQSurf;\nvarying vec3 vQWorld;',
+        '#include <common>\nattribute float gsurf;\nvarying float vQSurf;\nvarying float vQUp;\nvarying vec3 vQWorld;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvQSurf = gsurf;',
+        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvQSurf = gsurf;\nvQUp = normal.y;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -1004,6 +1117,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshSt
           `uniform vec4 uLights[${MAX_GROUND_LIGHTS}];`,
           'uniform int uLightCount;',
           'varying float vQSurf;',
+          'varying float vQUp;',
           'varying vec3 vQWorld;',
           map ? LIGHT_MAP_GLSL : '',
           NOISE_GLSL,
