@@ -12,8 +12,10 @@ import {
   type Sight,
   type Walk,
 } from '@qoti/sim';
+import type { Tall } from '../input/stroll';
 import type { Mirror } from '../state/mirror';
 import { sideOf, StrollPath, type OnPath } from './strollPath';
+import { standsBy } from './strollGround';
 import { groundY } from './surface';
 import { TickPlayback } from './tickPlayback';
 
@@ -92,6 +94,10 @@ export class StrollScene {
   private path: StrollPath | null = null;
   private pathOf: readonly number[] | null = null;
   private wayKey = '';
+  private decorAt = -1;
+  private layersAt = -1;
+  /** What stands by the way as tall as an eye (posts, trees), for the camera to look past. */
+  talls: readonly Tall[] = [];
   readonly folk: Stroller[] = [];
   private readonly spot: OnPath = { x: 0, z: 0, heading: 0 };
 
@@ -129,12 +135,16 @@ export class StrollScene {
       this.wayKey = '';
       return;
     }
-    if (w.way !== this.pathOf) {
+    if (w.way !== this.pathOf || m.decorRevision !== this.decorAt || m.layerRevision !== this.layersAt) {
       this.pathOf = w.way;
-      const key = w.way.join(',');
+      this.decorAt = m.decorRevision;
+      this.layersAt = m.layerRevision;
+      const by = standsBy(m, w.way);
+      const key = `${w.way.join(',')}|${by.key}`;
       if (key !== this.wayKey) {
         this.wayKey = key;
-        this.path = new StrollPath(w.way);
+        this.path = new StrollPath(w.way, by.round);
+        this.talls = by.talls;
       }
     }
     this.place(w);

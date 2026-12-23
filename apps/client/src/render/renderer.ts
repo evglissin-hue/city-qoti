@@ -221,6 +221,13 @@ const STROLL_UP = 1.8;
 /** The near plane at the height of a hat, and how far ahead on the street a walk's picture is about (tiles). */
 const STROLL_NEAR = 0.07;
 const STROLL_FOCUS = 5;
+/** Where the room about the camera is felt for on a walk (tiles off its spot). */
+const ELBOWS: readonly (readonly [number, number])[] = [
+  [0.14, 0],
+  [-0.14, 0],
+  [0, 0.14],
+  [0, -0.14],
+];
 
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
@@ -944,6 +951,8 @@ export class Renderer implements RenderApi {
         step: scene.step,
         side: me.side,
         ground: (x: number, z: number) => groundY(this.mirror, x, z),
+        talls: scene.talls,
+        walled: (x: number, z: number) => this.walled(x, z),
         ...(me.sit > 0 && { seat: { x: me.x, z: me.z, heading: me.heading, share: me.sit } }),
       };
       this.strollPose = this.strollCamera.step(at, dt);
@@ -978,6 +987,16 @@ export class Renderer implements RenderApi {
     this.setLens(FOV + (pose.fov - FOV) * k, near);
     cam.updateMatrixWorld();
     return true;
+  }
+
+  /** Inside a building's own tiles, or so near them that an eave would be in the lens. */
+  private walled(x: number, z: number): boolean {
+    for (const [ox, oz] of ELBOWS) {
+      const tx = Math.floor(x + ox);
+      const tz = Math.floor(z + oz);
+      if (tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE && this.mirror.occupant(tx, tz)) return true;
+    }
+    return false;
   }
 
   private setLens(fov: number, near = this.camera.near): void {

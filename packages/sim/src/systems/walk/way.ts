@@ -41,9 +41,26 @@ function strollLayer(state: WorldState): Uint8Array {
   return layer;
 }
 
-/** The tiles from one to another as a walk would go, without the first; null when nobody could. */
-export function strollPath(state: WorldState, from: number, to: number): number[] | null {
-  return findPath(walkGrid(state), state.map.height, from, to, undefined, strollLayer(state), ROAD_COST);
+/** What a step on a tile already walked costs, times over: a walk goes round rather than back, where it can. */
+const AGAIN = 3;
+
+/**
+ * The tiles from one to another as a walk would go, without the first; null when nobody could. `walked` are
+ * the tiles it has been over already.
+ */
+export function strollPath(
+  state: WorldState,
+  from: number,
+  to: number,
+  walked: readonly number[] = [],
+): number[] | null {
+  let layer = strollLayer(state);
+  if (walked.length > 1) {
+    layer = layer.slice();
+    const seen = new Set(walked);
+    for (const t of seen) layer[t] = Math.min(255, layer[t]! * AGAIN);
+  }
+  return findPath(walkGrid(state), state.map.height, from, to, undefined, layer, ROAD_COST);
 }
 
 /** The nearest tile to (x, z) one can stand on, a road's before any other; -1 when there is none by. */
@@ -148,7 +165,7 @@ export function layWay(state: WorldState, points: readonly number[]): Way | null
   const stops = end && end.tile !== points[points.length - 1] ? [...points, end.tile] : points;
   const way = [stops[0]!];
   for (let i = 1; i < stops.length; i++) {
-    const leg = strollPath(state, stops[i - 1]!, stops[i]!);
+    const leg = strollPath(state, stops[i - 1]!, stops[i]!, way);
     if (!leg) {
       // The seat may stand where nobody can get to it: the way then ends at its last point.
       if (i === points.length) return { points: [...points], way };
@@ -269,13 +286,37 @@ export function proposedWay(state: WorldState): number[] {
   if (from < 0) return [];
   const out = roadSteps(state, from, PROPOSE.most);
   const straight = back[from]!;
-  const by = mostWorth(state, back, (t, d) => {
-    const o = out[t]!;
-    // A way round, and not a dead end walked twice: some steps off the straight way, and within the length.
-    return o >= 8 && d >= 8 && o + d <= PROPOSE.most && o + d >= straight + 4;
-  });
   const last = seat ? seat.tile : goal;
-  return by >= 0 ? [from, by, last] : [from, last];
+  // The way round by whatever is most worth passing, as long as it is a way round: some steps off the
+  // straight way, within the length, and not down a dead end and back.
+  const tried = new Set<number>();
+  for (let i = 0; i < TRIES; i++) {
+    const by = mostWorth(state, back, (t, d) => {
+      const o = out[t]!;
+      if (o < 8 || d < 8 || o + d > PROPOSE.most || o + d < straight + 4) return false;
+      for (const x of tried) if (stepsApart(x, t) < 5) return false;
+      return true;
+    });
+    if (by < 0) break;
+    const way = layWay(state, [from, by, last]);
+    if (way && twice(way.way) <= 2) return [from, by, last];
+    tried.add(by);
+  }
+  return [from, last];
+}
+
+/** How many waypoints are looked at before the straight way is taken. */
+const TRIES = 6;
+
+function stepsApart(a: number, b: number): number {
+  const ax = a % S;
+  const bx = b % S;
+  return Math.abs(ax - bx) + Math.abs((a - ax) / S - (b - bx) / S);
+}
+
+/** Tiles of a way that are walked more than once. */
+function twice(way: readonly number[]): number {
+  return way.length - new Set(way).size;
 }
 
 function busiest(state: WorldState): number {
