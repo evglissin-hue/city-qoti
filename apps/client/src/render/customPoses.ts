@@ -42,6 +42,13 @@ export interface Part {
   home?: true;
 }
 
+/** Where a petitioner may stand by their end of the board, best first: how far along it, and out from it. */
+const ENDS: readonly (readonly [along: number, out: number])[] = [
+  [0.72, 0.22],
+  [0.5, 0.4],
+  [0.32, 0.55],
+];
+
 /** What each scene is, in the words of a resident's own card. */
 const DOING: Readonly<Record<Part['scene'], string>> = {
   hall: 'Outside the hall, with an opinion',
@@ -62,21 +69,25 @@ function hallParts(m: CustomReads, view: MeetingView, day: number): Part[] {
   const from = Math.max(tickAt(now.opens, 14), tickAt(day, 9));
   const to = tickAt(day, 20.5);
   const out: Part[] = [];
-  // The two who brought it, one at each end of the board, facing whoever has come.
+  // The two who brought it, one at each end of the board, facing whoever has come; or as near their end as
+  // the wall beside it lets them.
   for (const i of [0, 1] as const) {
-    const s = i === 0 ? -0.72 : 0.72;
-    const x = b.x + dz * s + dx * 0.22;
-    const z = b.z - dx * s + dz * 0.22;
-    if (walkable(m, x, z))
+    const side = i === 0 ? -1 : 1;
+    for (const [along, out1] of ENDS) {
+      const x = b.x + dz * side * along + dx * out1;
+      const z = b.z - dx * side * along + dz * out1;
+      if (!walkable(m, x, z)) continue;
       out.push({
         key: `hall:by:${i}`,
         scene: 'hall',
-        spot: { x, z, heading: b.heading + (i === 0 ? 0.35 : -0.35) },
+        spot: { x, z, heading: b.heading - side * 0.35 },
         from,
         to,
         who: now.sides[i].by,
         n: i,
       });
+      break;
+    }
   }
   const front: Spot = { x: b.x + dx * 0.2, z: b.z + dz * 0.2, heading: b.heading };
   crowdSpots(m, front, dx, dz, 9).forEach((spot, i) =>

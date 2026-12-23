@@ -238,8 +238,3 @@ export function choosePetition(t: Town): Choice | null {
   }
   return spare;
 }
-
-/** One of several, by a roll of the seed on the season and what it is for. */
-export function pickLine(t: Town, name: string, list: readonly string[]): string {
-  return list[roll(t.state, `meeting-${name}`, list.length, t.today)]!;
-}

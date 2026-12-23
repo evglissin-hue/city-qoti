@@ -517,6 +517,21 @@ function wallFrom(m: CustomReads, x: number, z: number, dx: number, dz: number):
   return null;
 }
 
+/** The end of a line with no window to go to: the trunk of a tree, or a post of its own, or nowhere. */
+function farEnd(
+  m: CustomReads,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+): { at: [number, number]; post: boolean } | null {
+  const tx = x + dx;
+  const tz = z + dz;
+  if ((m.layers.tree?.[tz * S + tx] ?? 0) !== 0) return { at: [tx + 0.5, tz + 0.5], post: false };
+  if (!propTile(m, tx + 0.5, tz + 0.5)) return null;
+  return { at: [x + 0.5 + dx * 0.95, z + 0.5 + dz * 0.95], post: true };
+}
+
 const washingAcross: Show = (m, c, out) => {
   if (c.tile === undefined) return;
   const { along, tiles } = streetThrough(m, c.tile);
@@ -526,26 +541,23 @@ const washingAcross: Show = (m, c, out) => {
     if (out.lines.length >= 9 || i - last < 2) continue;
     const a = wallFrom(m, x, z, -dx, -dz);
     const b = wallFrom(m, x, z, dx, dz);
-    // From window to window, or from a window to a post across the way.
+    // From window to window, or from a window to whatever stands across the way.
     if (!a && !b) continue;
-    const post = (s: number): [number, number] => [x + 0.5 + dx * 0.95 * s, z + 0.5 + dz * 0.95 * s];
-    const from = a ?? post(-1);
-    const to = b ?? post(1);
+    const over = a ? (b ? null : farEnd(m, x, z, dx, dz)) : farEnd(m, x, z, -dx, -dz);
+    const from = a ?? over?.at;
+    const to = b ?? over?.at;
+    if (!from || !to) continue;
     const ground = groundY(m as unknown as SurfaceReader, x + 0.5, z + 0.5);
     out.lines.push({ a: from, b: to, y: ground + 0.86, seed: x * 31 + z });
-    for (const [end, isWall] of [
-      [from, a],
-      [to, b],
-    ] as const)
-      if (!isWall)
-        out.placed.push({
-          piece: 'linePost',
-          x: end[0],
-          z: end[1],
-          heading: 0,
-          seed: 1,
-          when: 'always',
-        });
+    if (over?.post)
+      out.placed.push({
+        piece: 'linePost',
+        x: over.at[0],
+        z: over.at[1],
+        heading: 0,
+        seed: 1,
+        when: 'always',
+      });
     last = i;
   }
 };
