@@ -33,6 +33,7 @@ export const TUNED_CUES: ReadonlySet<SoundCueId> = new Set([
   'achievement',
   'built',
   'card-turn',
+  'duet-heave',
   'emote',
   'letter',
   'pattern',
@@ -498,6 +499,167 @@ function stamp(rand: Rand): Float32Array {
   return out;
 }
 
+// --- Things that take two: the raising -----------------------------------------------------------------
+
+/** Something dry that sticks and slips under load: a train of small clicks from `from` to `to` a second. */
+function creak(
+  rand: Rand,
+  seconds: number,
+  from: number,
+  to: number,
+  bands: readonly (readonly [hz: number, q: number, gain: number])[],
+): Float32Array {
+  const out = buf(seconds);
+  const filters = bands.map(([f, q]) => new Biquad('bandpass', f, q));
+  let next = 0;
+  let hit = 0;
+  for (let i = 0; i < out.length; i++) {
+    const u = i / out.length;
+    if (i >= next) {
+      hit = 0.6 + rand() * 0.8;
+      const rate = from + (to - from) * u;
+      next = i + (RENDER_RATE / rate) * (0.72 + rand() * 0.56);
+    }
+    const x = hit * (0.55 + 0.45 * noise(rand));
+    hit *= 0.86;
+    let s = 0;
+    filters.forEach((f, k) => (s += f.run(x) * bands[k]![2]));
+    out[i] = s * Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.3);
+  }
+  return normalize(out, 1);
+}
+
+/** A thud in the ground: a low note that falls, and the dull air it moves. */
+function thud(rand: Rand, seconds: number, hz: number, weight = 1): Float32Array {
+  const out = buf(seconds);
+  const air = new Biquad('lowpass', 320, 0.7);
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    phase += (2 * Math.PI * (hz + hz * 0.9 * Math.exp(-t / 0.035))) / RENDER_RATE;
+    const dies = 1 - i / out.length;
+    out[i] =
+      Math.sin(phase) * attack(i, 0.003) * Math.exp(-t / (0.12 * weight)) * dies +
+      air.run(noise(rand)) * Math.exp(-t / 0.06) * 0.9 * dies;
+  }
+  return out;
+}
+
+/** A rope come tight through a block: it stretches, complains, and the wheel ticks round once. */
+function duetRope(rand: Rand): Float32Array {
+  const out = buf(0.46);
+  mixInto(
+    out,
+    creak(rand, 0.34, 52, 128, [
+      [620, 5, 1],
+      [1240, 6, 0.7],
+      [2350, 4, 0.35],
+    ]),
+    0,
+    0.7,
+  );
+  mixInto(out, knock(310, rand, 0.12), 0.02, 0.28);
+  mixInto(out, knock(720, rand, 0.09), 0.29, 0.2);
+  return out;
+}
+
+/** A frame coming up a notch: a groan all along the timber, and the joints taking the weight again. */
+function duetTimber(rand: Rand): Float32Array {
+  const out = buf(1.05);
+  mixInto(
+    out,
+    creak(rand, 0.62, 17, 39, [
+      [188, 7, 1.5],
+      [342, 8, 1.1],
+      [705, 6, 0.6],
+      [1320, 5, 0.25],
+    ]),
+    0.02,
+    0.9,
+  );
+  mixInto(out, thud(rand, 0.42, 66), 0.5, 0.42);
+  mixInto(out, knock(172, rand, 0.3), 0.52, 0.55);
+  mixInto(out, knock(236, rand, 0.2), 0.62, 0.25);
+  return out;
+}
+
+/** Rope running back through the blocks, the timber down after it, and everything on it that was loose. */
+function duetSlip(rand: Rand): Float32Array {
+  const out = buf(1.3);
+  const run = buf(0.3);
+  const bp = new Biquad('bandpass', 1500, 1.6);
+  for (let i = 0; i < run.length; i++) {
+    const u = i / run.length;
+    if (i % 48 === 0) bp.set(900 + 2100 * u, 1.6);
+    // The strands go through the wheel one after another.
+    run[i] = bp.run(noise(rand)) * (0.55 + 0.45 * Math.sin(u * u * 190)) * Math.min(1, u / 0.1) * (0.3 + u);
+  }
+  mixInto(out, run, 0, 0.7);
+  mixInto(out, thud(rand, 0.6, 49, 1.5), 0.28, 1.3);
+  mixInto(out, knock(118, rand, 0.4), 0.28, 0.9);
+  for (const [at, hz, g] of [
+    [0.36, 260, 0.32],
+    [0.44, 390, 0.2],
+    [0.55, 310, 0.14],
+    [0.63, 450, 0.09],
+  ] as const)
+    mixInto(out, knock(hz, rand, 0.16), at, g);
+  return out;
+}
+
+/** What a heave is worth: a low wooden note, tuned to whatever is playing (the caller raises it a step a heave). */
+function duetHeave(rand: Rand): Float32Array {
+  return sum(
+    knock(98, rand, 0.3),
+    play(
+      'marimba',
+      [
+        [48, 0, 0.62],
+        [60, 0.012, 0.5],
+        [67, 0.03, 0.22],
+      ],
+      1.5,
+    ),
+  );
+}
+
+/** Everybody pulling, or watching somebody pull, says the same word: breath through a round vowel. */
+function duetHo(rand: Rand): Float32Array {
+  const out = buf(0.62);
+  for (let v = 0; v < 9; v++) {
+    const deep = 0.86 + rand() * 0.34;
+    const f1 = new Biquad('bandpass', 430 * deep, 3.4);
+    const f2 = new Biquad('bandpass', 820 * deep, 3.2);
+    const pitch = 96 * deep + rand() * 46;
+    const start = rand() * 0.05;
+    let phase = rand();
+    for (let i = 0; i < out.length; i++) {
+      const t = i / RENDER_RATE - start;
+      if (t < 0) continue;
+      phase += (pitch * (1.06 - t * 0.35)) / RENDER_RATE;
+      // Half throat, half breath: nobody is singing.
+      const x = ((phase % 1) - 0.5) * 0.9 + noise(rand) * 0.8;
+      const env = Math.min(1, t / 0.035) * Math.exp(-Math.max(0, t - 0.1) / 0.11);
+      out[i] = out[i]! + (f1.run(x) + f2.run(x) * 0.5) * env * 0.3;
+    }
+  }
+  return out;
+}
+
+/** Pegs going home, a mallet on each: every knock a little higher, as wood sounds when it has nowhere left to go. */
+function duetPegs(rand: Rand): Float32Array {
+  const out = buf(2.2);
+  const peg = (from: number, at: number): void => {
+    for (let k = 0; k < 4; k++) {
+      mixInto(out, knock(from * (1 + k * 0.13), rand, 0.16), at + k * 0.2, 0.55 + k * 0.12);
+      mixInto(out, thud(rand, 0.16, 90), at + k * 0.2, 0.22);
+    }
+  };
+  peg(330, 0);
+  peg(292, 0.98);
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -538,6 +700,12 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   'card-pass': (r) => cardPass(r),
   'card-turn': (r) => cardTurn(r),
   coins: (r) => coins(r),
+  'duet-heave': (r) => duetHeave(r),
+  'duet-ho': (r) => duetHo(r),
+  'duet-pegs': (r) => duetPegs(r),
+  'duet-rope': (r) => duetRope(r),
+  'duet-slip': (r) => duetSlip(r),
+  'duet-timber': (r) => duetTimber(r),
   emote: () =>
     play(
       'marimba',

@@ -43,10 +43,21 @@ const CARD_GAIN: Partial<Record<SoundCueId, number>> = {
   'card-turn': 0.34,
 };
 
+/** How loud the things that take two are, close to: one stands beside them. */
+export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
+  'duet-heave': 0.34,
+  'duet-ho': 0.3,
+  'duet-pegs': 0.42,
+  'duet-rope': 0.3,
+  'duet-slip': 0.62,
+  'duet-timber': 0.52,
+};
+
 /** The engine's gain for a cue: what `cue()` and `cueAt()` play it at, before distance. */
 export function shotGain(id: SoundCueId): number {
   if (FIREWORK_GAIN[id] !== undefined) return FIREWORK_GAIN[id]!;
   if (CARD_GAIN[id] !== undefined) return CARD_GAIN[id]!;
+  if (DUET_GAIN[id] !== undefined) return DUET_GAIN[id]!;
   return id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
 }
 

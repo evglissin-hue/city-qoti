@@ -39,7 +39,15 @@ export type SoundCueId =
   | 'card-down'
   | 'card-lift'
   | 'card-pass'
-  | 'card-turn';
+  | 'card-turn'
+  // Things that take two. The raising: a rope come tight, the timber up a notch, the timber down again,
+  // the note a heave is worth, everybody saying the word, the pegs going in
+  | 'duet-heave'
+  | 'duet-ho'
+  | 'duet-pegs'
+  | 'duet-rope'
+  | 'duet-slip'
+  | 'duet-timber';
 
 /** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
 export const SEAL_LANDS = 0.42;
@@ -58,8 +66,11 @@ export type StingerId = 'charter' | 'master' | 'pattern' | 'project' | 'rosette'
 export type DuckReason = 'card' | 'letter' | 'live' | 'raid' | 'rank-up' | 'stinger';
 
 export interface AudioApi {
-  /** Plays a cue once (rate-limited by the engine). */
-  cue(id: SoundCueId): void;
+  /**
+   * Plays a cue once (rate-limited by the engine), `up` semitones higher than it is written: a run of the
+   * same note that climbs.
+   */
+  cue(id: SoundCueId, up?: number): void;
   /** Where the camera looks (tiles) and how far out (zoom distance), for ambience. */
   setFocus(x: number, z: number, zoom: number): void;
   /**

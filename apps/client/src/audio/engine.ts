@@ -24,7 +24,16 @@ import { Sampler } from './sampler';
 import { sampleScene } from './scene';
 import { SpotPlayer } from './spots';
 import { STINGER_CUES, STINGER_TAIL, StingerQueue, stingerWay } from './stingers';
-import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, stingerFor, isUntuned } from './sounds';
+import {
+  BedPlayer,
+  DUET_GAIN,
+  FIREWORK_GAIN,
+  SoundLoader,
+  shotGain,
+  soundFor,
+  stingerFor,
+  isUntuned,
+} from './sounds';
 import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
 import { playSeconds, type Era, type Track } from './tracks';
 import { TRACKS } from './tracks.data';
@@ -319,7 +328,7 @@ export class AudioEngine implements AudioApi {
 
   // --- AudioApi ---------------------------------------------------------------------------------
 
-  cue(id: SoundCueId): void {
+  cue(id: SoundCueId, up = 0): void {
     if (this.ctx.state !== 'running') return;
     // A recording stands in for the synth once it is decoded (at the synth's loudness, so the gains
     // below are the same), and the synth plays until then.
@@ -330,7 +339,8 @@ export class AudioEngine implements AudioApi {
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     // Musical cues are written in C major and play in the music's key and mode, so a chime never clashes.
-    if (TUNED_CUES.has(id)) src.playbackRate.value = Math.pow(2, keyShift(this.music.key) / 12);
+    const shift = (TUNED_CUES.has(id) ? keyShift(this.music.key) : 0) + up;
+    if (shift !== 0) src.playbackRate.value = Math.pow(2, shift / 12);
     const g = this.ctx.createGain();
     g.gain.value = shotGain(id);
     src.connect(g).connect(this.buses.effects);
@@ -390,7 +400,7 @@ export class AudioEngine implements AudioApi {
     const d = Math.hypot(dx, dz);
     // Quieter with distance (gone past about 70 tiles), panned to its side of the camera.
     const near = 1 / (1 + (d / 14) * (d / 14));
-    const gain = FIREWORK_GAIN[id] ?? 0.3;
+    const gain = FIREWORK_GAIN[id] ?? DUET_GAIN[id] ?? 0.3;
     const level = gain * near * Math.max(0, Math.min(1, 1.6 - d / 45));
     if (level < 0.004) return;
     const src = this.ctx.createBufferSource();
