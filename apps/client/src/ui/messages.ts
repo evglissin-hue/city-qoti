@@ -48,6 +48,10 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
   // The Age of Steam's works
   NEEDS_MILL: 'An engine wants a mill to drive. Set it close beside a windmill or a sawmill.',
+  NOT_YET: 'Not yet. It has its hour.',
+  HAD_YOURS: 'You have had your share of these.',
+  ASKED_TODAY: 'One question a day. Folk talk.',
+  NO_WAY: 'There is no way to walk between those.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {

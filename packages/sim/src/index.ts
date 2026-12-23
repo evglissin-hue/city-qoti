@@ -487,3 +487,12 @@ export { arrivalsToday } from './systems/tourism/arrivals';
 export { guestsAt, guestsOpen, innsStanding, roomsStanding } from './systems/tourism/inns';
 export { planGuests } from './systems/tourism/plan';
 export { GUEST_ID_BASE, GUEST_ID_SPAN, guestsEditionLine, tourismView } from './view/tourism';
+// Two at the table (docs/spec/23-two-at-the-table.md).
+export { roll, rollBits, rollOrder } from './rng/roll';
+export { emptyTableSlices } from './state/table';
+export { bend, placeEffect, townEffect } from './systems/effects/api';
+export { remember } from './systems/keepsakes/api';
+export { askSources } from './systems/table/asks';
+export { hasOpened, openedOn } from './systems/table/features';
+export { alone, otherHand, otherSeat } from './systems/table/standIn';
+export { duetsView, handView, meetingView, riddleView, tableView, walkView, wildsView } from './view/table';

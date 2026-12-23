@@ -28,8 +28,29 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
  */
 export const OWED_SENDERS: Record<
   string,
-  { cycle: 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
-> = {};
+  { cycle: 'E1' | 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
+> = {
+  // Two at the table (docs/build/e1-wave-notes.md): each feature's track takes its own off as it builds
+  // the button.
+  'duet.act': { cycle: 'E1', why: 'things that take two: the beat' },
+  'duet.begin': { cycle: 'E1', why: 'things that take two: the first hand' },
+  'duet.join': { cycle: 'E1', why: 'things that take two: the other hand' },
+  'duet.stop': { cycle: 'E1', why: 'things that take two: letting go' },
+  'hand.keep': { cycle: 'E1', why: 'the hand of undertakings: the draft' },
+  'hand.lay': { cycle: 'E1', why: 'the hand of undertakings: the last card' },
+  'meeting.hand': { cycle: 'E1', why: 'the town meeting: the seal' },
+  'riddle.find': { cycle: 'E1', why: "the season's riddle: a clue" },
+  'riddle.name': { cycle: 'E1', why: "the season's riddle: asking somebody" },
+  'riddle.settle': { cycle: 'E1', why: "the season's riddle: the choice" },
+  'table.setAside': { cycle: 'E1', why: 'the card on the table: not tonight' },
+  'walk.join': { cycle: 'E1', why: 'the evening walk: coming along' },
+  'walk.leave': { cycle: 'E1', why: 'the evening walk: going home' },
+  'walk.notice': { cycle: 'E1', why: 'the evening walk: a sight' },
+  'walk.point': { cycle: 'E1', why: 'the evening walk: laying the way' },
+  'walk.setOff': { cycle: 'E1', why: 'the evening walk: setting off' },
+  'walk.unpoint': { cycle: 'E1', why: 'the evening walk: a point taken back' },
+  'walk.usual': { cycle: 'E1', why: 'the evening walk: the usual way' },
+};
 
 /**
  * Optional fields on commands the client already sends, owed by a named cycle. Keyed
@@ -81,12 +102,12 @@ describe('every command has a sender', () => {
     expect(missing, 'commands no client code sends (add a sender or allowlist with a reason)').toEqual([]);
   });
 
-  it('keeps the owed list honest: real commands, not sent yet, owed by I4G, R1C, R1D, R2D, R3D or P7I', () => {
+  it('keeps the owed list honest: real commands, not sent yet, owed by E1, I4G, R1C, R1D, R2D, R3D or P7I', () => {
     for (const [t, owed] of Object.entries(OWED_SENDERS)) {
       expect(types, `${t} is not a command`).toContain(t);
       expect(sent(t), `${t} is sent now: take it off OWED_SENDERS`).toBe(false);
       expect(
-        ['I4G', 'R1C', 'R1D', 'R2D', 'R3D', 'P7I'],
+        ['E1', 'I4G', 'R1C', 'R1D', 'R2D', 'R3D', 'P7I'],
         `${t} must name the cycle that owes its sender`,
       ).toContain(owed.cycle);
       expect(owed.why.length, `${t} needs a reason`).toBeGreaterThan(10);

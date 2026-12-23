@@ -5,6 +5,7 @@
 // content (`PLACES`, `GAPS`, `NeedsBasket.evenings`), never here.
 import type { GapKind, PlaceKind } from '@qoti/content';
 import type { EntityId, SeatId } from './ids';
+import type { PlaceMemory } from './keepsakes';
 import type { PlaceSupplyView, RestingView } from './masters';
 
 export type { GapKind, PlaceKind };
@@ -45,6 +46,10 @@ export interface DrawParts {
   custom?: number;
   /** Tonight's show or band night at this host (`performanceAt`). Absent reads 0. */
   performance?: number;
+  /** What it remembers (`KEEPSAKES.draw` a memory). Absent reads 0. */
+  memories?: number;
+  /** What the town's customs, the season's undertakings and the valley bend here (`placeEffect`). Absent reads 0. */
+  bent?: number;
 }
 
 /**
@@ -156,6 +161,13 @@ export interface PlaceState {
    * watched ground, the gaps and the buyer's cart read). Absent until a guest stops there.
    */
   guests?: number[];
+  // Places that remember (docs/spec/23-two-at-the-table.md, 2), absent until something happens there.
+  /** What happened here, oldest first, at most `KEEPSAKES.most`. */
+  memories?: PlaceMemory[];
+  /** The spot its memories belong to (its anchor tile when the first was written). */
+  spot?: number;
+  /** Who comes most: [resident, visits counted this year], the most first, a few more than are shown. */
+  regulars?: [id: EntityId, visits: number][];
 }
 
 // --- The round -----------------------------------------------------------------------------------
@@ -375,6 +387,10 @@ export interface PlaceView {
   pages?: EntityId[];
   /** Guests who stopped there, the last PLACE_EVENINGS evenings, oldest first (absent with none). */
   guests?: number[];
+  /** What happened here, oldest first (absent with nothing). */
+  memories?: PlaceMemory[];
+  /** Its regulars, the most faithful first, at most `KEEPSAKES.regularsShown` (absent with none). */
+  regulars?: EntityId[];
 }
 
 /** `places.updated`: every place, sorted by id. */

@@ -93,6 +93,13 @@ import {
   type ValleySettings,
   type ViewSnapshot,
   type WorldMeta,
+  type DuetsView,
+  type HandView,
+  type MeetingView,
+  type RiddleView,
+  type TableView,
+  type WalkView,
+  type WildsView,
 } from '@qoti/sim';
 import type { WorkerUpdate } from '../worker/host';
 import { padLevel } from './pads';
@@ -267,6 +274,15 @@ export class Mirror implements MapReader {
   readonly districts = signal<DistrictView[]>([]);
   readonly agreements = signal<AgreementView[]>([]);
   readonly tourism = signal<TourismView | null>(null);
+  // Two at the table: the card, the walk, the riddle, the meeting, the hand of undertakings, what the
+  // river, the wood and the hill mean to do, and the things that take two. Each is replaced whole.
+  readonly table = signal<TableView | null>(null);
+  readonly walk = signal<WalkView | null>(null);
+  readonly riddle = signal<RiddleView | null>(null);
+  readonly meeting = signal<MeetingView | null>(null);
+  readonly hand = signal<HandView | null>(null);
+  readonly wilds = signal<WildsView | null>(null);
+  readonly duets = signal<DuetsView | null>(null);
   readonly lots = new Map<EntityId, LotView>();
   readonly innovations = new Map<string, InnovationView>();
   readonly plans = new Map<EntityId, PlanView>();
@@ -412,6 +428,13 @@ export class Mirror implements MapReader {
     this.districts.value = view.districts ?? [];
     this.agreements.value = view.agreements ?? [];
     this.tourism.value = view.tourism ?? null;
+    this.table.value = view.table ?? null;
+    this.walk.value = view.walk ?? null;
+    this.riddle.value = view.riddle ?? null;
+    this.meeting.value = view.meeting ?? null;
+    this.hand.value = view.hand ?? null;
+    this.wilds.value = view.wilds ?? null;
+    this.duets.value = view.duets ?? null;
     this.lots.clear();
     this.innovations.clear();
     this.plans.clear();
@@ -644,6 +667,27 @@ export class Mirror implements MapReader {
           break;
         case 'tourism.updated':
           this.tourism.value = e.t;
+          break;
+        case 'table.updated':
+          this.table.value = e.t;
+          break;
+        case 'walk.updated':
+          this.walk.value = e.w;
+          break;
+        case 'riddle.updated':
+          this.riddle.value = e.r;
+          break;
+        case 'meeting.updated':
+          this.meeting.value = e.m;
+          break;
+        case 'hand.updated':
+          this.hand.value = e.h;
+          break;
+        case 'wilds.updated':
+          this.wilds.value = e.w;
+          break;
+        case 'duets.updated':
+          this.duets.value = e.d;
           break;
         case 'project.done':
           this.projectsDone.value = [...this.projectsDone.value, e.d];

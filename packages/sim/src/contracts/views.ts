@@ -3,7 +3,14 @@ import type { Era } from '@qoti/content';
 import type { HistoryItem, LifeStage, MoodBand, TierId } from './hamlet';
 import type { EntityId, LayerName, Lens, Rot4, SeatId, Speed } from './ids';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
+import type { DuetsView } from './duets';
 import type { GatheringView } from './gatherings';
+import type { HandView } from './hand';
+import type { MeetingView } from './meeting';
+import type { RiddleView } from './riddle';
+import type { TableView } from './table';
+import type { WalkView } from './walk';
+import type { WildsView } from './wilds';
 import type { AgreementView, DistrictView, EraView, TourismView } from './town';
 import type { ValleySettings } from './settings';
 import type { WorldState } from './state';
@@ -207,6 +214,14 @@ export interface ViewSnapshot {
   agreements?: AgreementView[];
   /** Guests at the inns. */
   tourism?: TourismView;
+  // Two at the table (docs/spec/23-two-at-the-table.md).
+  table?: TableView;
+  walk?: WalkView;
+  riddle?: RiddleView;
+  meeting?: MeetingView;
+  hand?: HandView;
+  wilds?: WildsView;
+  duets?: DuetsView;
 }
 
 // ---------------------------------------------------------------------------------------------

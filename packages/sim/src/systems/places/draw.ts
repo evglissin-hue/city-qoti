@@ -15,6 +15,7 @@ import { decorLit, pieceRests } from '../supplies/api';
 import { customToday, placeSpecialty } from '../townbook/api';
 import { anniversaryDraws } from '../marks/api';
 import { performanceAt } from '../tourism/api';
+import { placeEffect } from '../effects/api';
 
 const P = content.places;
 const WINTER = 3;
@@ -93,6 +94,9 @@ export function refreshDraws(
     // Tonight's show or band night at a host (absent until the first one).
     const performance = performanceAt(state, p);
     if (performance !== 0 || parts.performance !== undefined) parts.performance = performance;
+    // What the town's customs, the season's undertakings and the valley bend here (absent until the first).
+    const bent = placeEffect(state, p);
+    if (bent !== 0 || parts.bent !== undefined) parts.bent = bent;
     const total =
       parts.charm +
       parts.site +
@@ -102,7 +106,8 @@ export function refreshDraws(
       parts.winter +
       parts.specialty +
       parts.custom +
-      performance;
+      performance +
+      bent;
     p.draw = Math.max(0, Math.min(100, total));
   }
 }

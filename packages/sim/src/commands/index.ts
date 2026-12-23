@@ -9,13 +9,16 @@ import * as commission from './commission';
 import * as customize from './customize';
 import * as decor from './decor';
 import * as district from './district';
+import * as duet from './duet';
 import * as festival from './festival';
 import * as field from './field';
 import * as gathering from './gathering';
 import * as guide from './guide';
+import * as hand from './hand';
 import * as levers from './levers';
 import * as loan from './loan';
 import * as marketDays from './marketDays';
+import * as meeting from './meeting';
 import * as module from './module';
 import * as move from './move';
 import * as note from './note';
@@ -25,17 +28,20 @@ import * as pond from './pond';
 import * as projects from './projects';
 import * as recipe from './recipe';
 import * as request from './request';
+import * as riddle from './riddle';
 import * as road from './road';
 import * as runtime from './runtime';
 import * as season from './season';
 import * as seat from './seat';
 import * as sys from './sys';
+import * as table from './table';
 import * as terrain from './terrain';
 import * as time from './time';
 import * as tree from './tree';
 import * as turnOut from './turnOut';
 import type { AnyHandler } from './util';
 import * as valley from './valley';
+import * as walk from './walk';
 import * as wall from './wall';
 import * as watch from './watch';
 import * as zone from './zone';
@@ -70,6 +76,10 @@ export const commandHandlers: readonly AnyHandler[] = [
   district.rename,
   district.setPolicy,
   district.setStyle,
+  duet.act,
+  duet.begin,
+  duet.join,
+  duet.stop,
   festival.keepPiece,
   festival.plan,
   field.paint,
@@ -77,6 +87,8 @@ export const commandHandlers: readonly AnyHandler[] = [
   wall.setGate,
   gathering.host,
   guide.setHidden,
+  hand.keep,
+  hand.lay,
   marketDays.setMarketDay,
   levers.setPriceCap,
   marketDays.setQuietHours,
@@ -84,6 +96,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   levers.setWageLevel,
   loan.repay,
   loan.take,
+  meeting.hand,
   note.pin,
   note.remove,
   place.rename,
@@ -99,6 +112,9 @@ export const commandHandlers: readonly AnyHandler[] = [
   projects.workDay,
   request.add,
   request.resolve,
+  riddle.find,
+  riddle.name,
+  riddle.settle,
   road.paint,
   road.remove,
   road.rename,
@@ -107,6 +123,7 @@ export const commandHandlers: readonly AnyHandler[] = [
   seat.setProfile,
   sys.seatJoined,
   sys.seatLeft,
+  table.setAside,
   pond.fill,
   terrain.lower,
   pond.pond,
@@ -116,6 +133,13 @@ export const commandHandlers: readonly AnyHandler[] = [
   tree.remove,
   turnOut.call,
   valley.setSettings,
+  walk.join,
+  walk.leave,
+  walk.notice,
+  walk.point,
+  walk.setOff,
+  walk.unpoint,
+  walk.usual,
   wall.paint,
   wall.remove,
   watch.lightLanterns,
@@ -137,16 +161,24 @@ export function handlerFor(cmd: Command): AnyHandler | undefined {
 export const ALLOWED_WHEN_APART: ReadonlySet<CommandType> = new Set<CommandType>([
   'gathering.host',
   'guide.setHidden',
+  'hand.keep',
+  'hand.lay',
+  'meeting.hand',
   'note.pin',
   'note.remove',
   'plan.comment',
   'plan.seen',
   'request.add',
+  'riddle.find',
   'seat.setProfile',
   'sys.seatJoined',
   'sys.seatLeft',
+  'table.setAside',
   'time.setSpeed',
   'valley.setSettings',
+  'walk.point',
+  'walk.unpoint',
+  'walk.usual',
 ]);
 
 export { ensureSeat } from './seat';

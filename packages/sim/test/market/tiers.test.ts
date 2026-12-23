@@ -1,4 +1,4 @@
-// E1: tiers read amount and variety; no tier names a single good
+// Tiers read amount and variety; no tier names a single good
 // (docs/spec/13-ledger.md, Population tiers).
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';

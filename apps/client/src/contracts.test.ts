@@ -174,6 +174,24 @@ describe('I0 contracts', () => {
       | 'agreement.accept'
       | 'agreement.decline'
       | 'agreement.reopen'
+      | 'table.setAside'
+      | 'walk.point'
+      | 'walk.unpoint'
+      | 'walk.usual'
+      | 'walk.setOff'
+      | 'walk.join'
+      | 'walk.leave'
+      | 'walk.notice'
+      | 'riddle.find'
+      | 'riddle.name'
+      | 'riddle.settle'
+      | 'meeting.hand'
+      | 'hand.keep'
+      | 'hand.lay'
+      | 'duet.begin'
+      | 'duet.join'
+      | 'duet.act'
+      | 'duet.stop'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();
@@ -218,6 +236,10 @@ describe('I0 contracts', () => {
       | 'SEASON_SPENT'
       | 'NOTHING_TO_SPARE'
       | 'NEEDS_MILL'
+      | 'NOT_YET'
+      | 'HAD_YOURS'
+      | 'ASKED_TODAY'
+      | 'NO_WAY'
     >();
   });
 
@@ -292,6 +314,13 @@ describe('I0 contracts', () => {
       | 'districts'
       | 'agreements'
       | 'tourism'
+      | 'table'
+      | 'walk'
+      | 'riddle'
+      | 'meeting'
+      | 'hand'
+      | 'wilds'
+      | 'duets'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -401,6 +430,13 @@ describe('I0 contracts', () => {
       | 'districts.updated'
       | 'agreements.updated'
       | 'tourism.updated'
+      | 'table.updated'
+      | 'walk.updated'
+      | 'riddle.updated'
+      | 'meeting.updated'
+      | 'hand.updated'
+      | 'wilds.updated'
+      | 'duets.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });
