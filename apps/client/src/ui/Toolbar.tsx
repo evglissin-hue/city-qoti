@@ -28,6 +28,7 @@ import { TreePicker } from './TreePicker';
 import { BuildCard, CostLine, EraTag, Thumb } from './pickerCards';
 import { lenses, overlays, toolsForLens, type OverlayDef } from './lenses';
 import { doorMark, markBookSeen } from './bookMarks';
+import { doorsOnCard } from './table/reading';
 import { DistrictShelf } from './DistrictShelf';
 import { BOOK_BLURB, markBookOpened, shelfFor } from './shelf';
 import { booksFor, toggleBook, type PanelDef } from './panels';
@@ -336,7 +337,9 @@ function KindShelf({
 /**
  * One named Books button. Its shelf is a small grid of doors, the lens's own books first and the
  * town's shared ones in a row of their own; a book turns up once it has something in it, and books
- * that are one idea share a door (shelf.ts, `BOOK_GROUPS`). The dot counts only what is new.
+ * that are one idea share a door (shelf.ts, `BOOK_GROUPS`). A book with something in it that is on the
+ * card today stands a little out of the row, on the shelf and on the button; nothing here counts or
+ * calls: what is new in a book is said beside its name once the shelf is open.
  */
 function BooksShelf({ session, books }: { session: Session; books: PanelDef[] }) {
   const [open, setOpen] = useState(false);
@@ -356,7 +359,8 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
     markBookSeen(session, panel);
   }, [panel, revision]);
   const marks = new Map(books.map((b) => [b.id, doorMark(session, b.id)] as const));
-  const waiting = [...marks.values()].reduce((n, x) => n + (x?.count ?? 0), 0);
+  const asked = doorsOnCard(session.mirror.table.value);
+  const out = books.some((b) => asked.has(b.id));
   const own = books.filter((b) => b.lens !== 'shared');
   const town = books.filter((b) => b.lens === 'shared');
   const tile = (b: PanelDef) => {
@@ -366,11 +370,11 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
         key={b.id}
         type="button"
         role="menuitem"
-        class={`book-tile ${panel === b.id ? 'active' : ''}`}
+        class={`book-tile ${panel === b.id ? 'active' : ''} ${asked.has(b.id) ? 'on-card' : ''}`}
         aria-current={panel === b.id}
         data-testid={`book-${b.id}`}
         data-book={b.id}
-        title={BOOK_BLURB[b.id] ?? b.label}
+        title={`${BOOK_BLURB[b.id] ?? b.label}${asked.has(b.id) ? '\nSomething in it is on the card today.' : ''}`}
         onClick={() => {
           shut();
           toggleBook(session, b.id);
@@ -400,7 +404,7 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
       )}
       <button
         type="button"
-        class={`books-button ${reading ? 'active' : ''}`}
+        class={`books-button ${reading ? 'active' : ''} ${out ? 'on-card' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="books"
@@ -409,11 +413,6 @@ function BooksShelf({ session, books }: { session: Session; books: PanelDef[] })
       >
         <Glyph id="books" />
         <span>{reading ? reading.label : 'Books'}</span>
-        {waiting > 0 && !reading && (
-          <b class="books-dot" aria-label={`${waiting} new or waiting`}>
-            {waiting}
-          </b>
-        )}
       </button>
     </div>
   );

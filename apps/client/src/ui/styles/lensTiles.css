@@ -55,6 +55,29 @@
   outline-offset: 2px;
 }
 
+/* Something in this one is on the card today: it stands a little out of the row, with a slip of the
+   card's own stock between its pages. */
+.books-list .book-tile.on-card,
+.books-list .book-tile.on-card:hover:not(:disabled) {
+  transform: translateY(-7px);
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in srgb, var(--paint-white) 26%, transparent),
+    0 9px 0 -1px color-mix(in srgb, var(--ink-line) 46%, transparent);
+}
+
+.books-list .book-tile.on-card::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 30px;
+  z-index: -1;
+  width: 17px;
+  height: 14px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--paint-cream) 44%, var(--paper-light));
+}
+
 /* The mark is pasted on as a cream label. */
 .books-list .book-tile > .glyph {
   width: 44px;

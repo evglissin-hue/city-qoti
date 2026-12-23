@@ -39,7 +39,7 @@ describe('the top bar ladder', () => {
   it('lets go of whole chips only when the interface is turned up on a small laptop', () => {
     for (const w of [1250, 1366, 1440, 1920]) expect(chipClass(w)).toBe('');
     expect(chipClass(1440, 1.25)).toBe('no-renown');
-    expect(chipClass(1280, 1.25)).toBe('no-renown no-gaps no-patterns');
+    expect(chipClass(1280, 1.25)).toBe('no-renown no-patterns');
     expect(chipClass(1000).split(' ')).toHaveLength(CHIPS.length);
   });
 

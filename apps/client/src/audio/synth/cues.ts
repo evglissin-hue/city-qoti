@@ -327,6 +327,34 @@ function fireworkCrackle(rand: Rand): Float32Array {
   return out;
 }
 
+/**
+ * A rubber stamp on a card on a wooden table: the pad's dull slap, the table's knock under it, and a
+ * moment later the small sticky sound of it letting go of the ink.
+ */
+function stamp(rand: Rand): Float32Array {
+  const out = buf(0.42);
+  const wood = [
+    new Partial(118, 0.75, t60Per(0.13)),
+    new Partial(203, 0.4, t60Per(0.08)),
+    new Partial(431, 0.12, t60Per(0.04)),
+  ];
+  const slap = new Biquad('bandpass', 620, 0.8);
+  const peel = new Biquad('bandpass', 1500, 1.4);
+  const lifts = Math.floor(0.145 * RENDER_RATE);
+  const lift = Math.floor(0.035 * RENDER_RATE);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    let s = 0;
+    for (const m of wood) s += m.run();
+    s *= attack(i, 0.0015);
+    s += slap.run(noise(rand)) * Math.exp(-t / 0.013) * 0.9;
+    const u = (i - lifts) / lift;
+    if (u >= 0 && u < 1) s += peel.run(noise(rand)) * Math.sin(Math.PI * u) * 0.09;
+    out[i] = s;
+  }
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -444,6 +472,7 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
     ),
   remove: (r) => remove(r),
   skates: (r) => skates(r),
+  stamp: (r) => stamp(r),
   thunder: (r) => thunder(r),
 };
 

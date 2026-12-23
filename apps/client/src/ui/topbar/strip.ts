@@ -379,14 +379,3 @@ export function eveningReading(
       `(${Math.round(e.average)} out of 100). ${EVENING_ASKS} Click for the Chronicle.`,
   };
 }
-
-/** The gaps chip, or null with none open. */
-export function gapsReading(
-  open: readonly { text: string }[] | undefined,
-): { label: string; title: string } | null {
-  if (!open?.length) return null;
-  return {
-    label: `${open.length} ${open.length === 1 ? 'gap' : 'gaps'} open`,
-    title: `${open.map((g) => g.text).join('\n')}\nClick to see the first.`,
-  };
-}

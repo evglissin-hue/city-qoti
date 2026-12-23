@@ -30,6 +30,7 @@ import {
 } from '../guide';
 import { fillLetter, givenName } from '../letters';
 import { SurveyorStamp } from '../SurveyorStamp';
+import { CardFoot, CardStock, TableCorner, useCorner } from '../table/TableCard';
 import './guide.css';
 
 /** How long Show me points, unless its job is done first. */
@@ -129,14 +130,14 @@ export function GuidePanel({ session }: { session: Session }) {
   const task = showing ? g.tasks?.find((t) => t.id === showing.id) : undefined;
   return (
     <>
-      {!sheet && (
+      {!sheet && !g.over && (
         <GuideCard
+          session={session}
           g={g}
           lens={lens}
           ticked={ticked}
           onNote={openNote}
           onShow={(id) => setShowing({ id, n: (showing?.n ?? 0) + 1 })}
-          onFarewell={() => setSheet({ pages: ['farewell'], at: 0 })}
         />
       )}
       {sheet && (
@@ -157,39 +158,36 @@ export function GuidePanel({ session }: { session: Session }) {
   );
 }
 
-/** The list card: the seat's own list, the partner's in a line under it, or folded to a pill. */
+/**
+ * The seat's own list, with the partner's in a line under it, or folded to a pill. While the first days
+ * run this is the card on the table: it lies where the card lies, on the same stock, and turns over to
+ * the same back (ui/table/TableCard.tsx).
+ */
 function GuideCard({
+  session,
   g,
   lens,
   ticked,
   onNote,
   onShow,
-  onFarewell,
 }: {
+  session: Session;
   g: GuideView;
   lens: Lens;
   ticked: string[];
   onNote: (list: GuideTaskView[], id: string) => void;
   onShow: (id: string) => void;
-  onFarewell: () => void;
 }) {
   const [folded, setFolded] = useState(readFolded);
   const [picked, setPicked] = useState<string | null>(null);
   const [partnerOpen, setPartnerOpen] = useState(false);
+  const { room, tucked } = useCorner(session);
   const fold = (on: boolean) => {
     setFolded(on);
     saveFolded(on);
   };
-  if (g.id === 'farewell') {
-    return (
-      <section class="guide-card lane-both" data-testid="guide-card" data-step="farewell">
-        <button type="button" class="guide-farewell" data-testid="guide-open" onClick={onFarewell}>
-          <span class="guide-heading">{guideCopy.heading}</span>
-          <span class="guide-farewell-line">{guideCopy.farewell}</span>
-        </button>
-      </section>
-    );
-  }
+  // Its back is up, or there is no room for so much as its pill.
+  if (session.ui.tableBack.value ? !tucked : tucked && room.narrow) return null;
   const mine = guideList(g, lens);
   const count = listCount(mine);
   const other = otherLens(lens);
@@ -197,25 +195,30 @@ function GuideCard({
   const theirCount = listCount(theirs);
   const solo = soloGuide(g);
   const style = { '--lane': LANE_INK[lens] };
-  if (folded) {
+  if (folded || tucked) {
     return (
-      <section
-        class={`guide-card folded lane-${lens}`}
-        data-testid="guide-card"
-        data-step={g.id}
-        style={style}
-      >
-        <button
-          type="button"
-          class="guide-pill"
-          data-testid="guide-fold"
-          aria-expanded="false"
-          aria-label={guideCopy.unfold}
-          onClick={() => fold(false)}
-        >
-          {guideCopy.pill(count.done, count.of)}
-        </button>
-      </section>
+      <TableCorner session={session} room={room}>
+        <CardStock session={session} face="strip">
+          <div
+            class={`guide-card folded lane-${lens}`}
+            data-testid="guide-card"
+            data-step={g.id}
+            style={style}
+          >
+            <button
+              type="button"
+              class="guide-pill"
+              data-testid="guide-fold"
+              aria-expanded="false"
+              aria-label={guideCopy.unfold}
+              disabled={tucked && !folded}
+              onClick={() => fold(false)}
+            >
+              {guideCopy.pill(count.done, count.of)}
+            </button>
+          </div>
+        </CardStock>
+      </TableCorner>
     );
   }
   const next = mine.find((t) => !t.done);
@@ -223,124 +226,133 @@ function GuideCard({
   const open = pickedTask && !(pickedTask.done && ticked.includes(pickedTask.id)) ? pickedTask : next;
   const titles = (g.tasks ?? []).filter((t) => ticked.includes(t.id)).map((t) => t.title);
   return (
-    <section
-      class={`guide-card lane-${lens}`}
-      data-testid="guide-card"
-      data-step={g.id}
-      data-lens={lens}
-      style={style}
-      aria-label={guideCopy.heading}
-    >
-      <header class="guide-head">
-        <h2 class="guide-heading">{guideCopy.heading}</h2>
-        <span class="guide-lane-tag">{guideCopy.lane[lens]}</span>
-        <span class="guide-count" data-testid="guide-count">
-          {guideCopy.count(count.done, count.of)}
-        </span>
-        <button
-          type="button"
-          class="guide-fold"
-          data-testid="guide-fold"
-          aria-expanded="true"
-          aria-label={guideCopy.fold}
-          title={guideCopy.fold}
-          onClick={() => fold(true)}
+    <TableCorner session={session} room={room}>
+      <CardStock session={session} face="guide">
+        <div
+          class={`guide-card lane-${lens}`}
+          data-testid="guide-card"
+          data-step={g.id}
+          data-lens={lens}
+          style={style}
+          role="group"
+          aria-label={guideCopy.heading}
         >
-          <span aria-hidden="true">&#8211;</span>
-        </button>
-      </header>
-      <ul class="guide-tasks">
-        {mine.map((t) => (
-          <li key={t.id} class={`guide-task${t.done ? ' done' : ''}${ticked.includes(t.id) ? ' fresh' : ''}`}>
+          <header class="guide-head">
+            <h2 class="guide-heading">{guideCopy.heading}</h2>
+            <span class="guide-lane-tag">{guideCopy.lane[lens]}</span>
+            <span class="guide-count" data-testid="guide-count">
+              {guideCopy.count(count.done, count.of)}
+            </span>
             <button
               type="button"
-              class={`guide-row${t === open ? ' open' : ''}`}
-              data-testid={`guide-task-${t.id}`}
-              data-done={t.done ? 'true' : 'false'}
-              aria-expanded={t === open}
-              onClick={() => setPicked(t.id)}
+              class="guide-fold"
+              data-testid="guide-fold"
+              aria-expanded="true"
+              aria-label={guideCopy.fold}
+              title={guideCopy.fold}
+              onClick={() => fold(true)}
             >
-              <span class="guide-tick" aria-hidden="true" />
-              <span class="guide-title">
-                {t.title}
-                {t.done && <span class="sr-only"> (ticked off)</span>}
-              </span>
-              {t === next && <span class="guide-next">{guideCopy.next}</span>}
+              <span aria-hidden="true">&#8211;</span>
             </button>
-            {t === open && (
-              <div class="guide-more">
-                <p class="guide-hint" data-testid="guide-hint">
-                  {t.hint}
-                </p>
-                <div class="guide-buttons">
-                  {!t.done && t.point && (
-                    <button
-                      type="button"
-                      class="guide-button show"
-                      data-testid="guide-show"
-                      onClick={() => onShow(t.id)}
-                    >
-                      {guideCopy.showMe}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    class="guide-button"
-                    data-testid="guide-why"
-                    onClick={() => onNote(mine, t.id)}
-                  >
-                    {guideCopy.why}
-                  </button>
-                </div>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      {titles.length > 0 && (
-        <p class="guide-ticked" role="status" data-testid="guide-ticked">
-          {guideCopy.ticked(titles)}
-        </p>
-      )}
-      {theirs.length > 0 && (
-        <div class={`guide-partner lane-${other}`} style={{ '--lane': LANE_INK[other] }}>
-          <button
-            type="button"
-            class="guide-partner-line"
-            data-testid="guide-partner"
-            aria-expanded={partnerOpen}
-            onClick={() => setPartnerOpen(!partnerOpen)}
-          >
-            <span class="guide-caret" aria-hidden="true" />
-            {guideCopy.partner(other, theirCount.done, theirCount.of, solo)}
-          </button>
-          {partnerOpen && (
-            <ul class="guide-tasks partner">
-              {theirs.map((t) => (
-                <li
-                  key={t.id}
-                  class={`guide-task${t.done ? ' done' : ''}${ticked.includes(t.id) ? ' fresh' : ''}`}
+          </header>
+          <ul class="guide-tasks">
+            {mine.map((t) => (
+              <li
+                key={t.id}
+                class={`guide-task${t.done ? ' done' : ''}${ticked.includes(t.id) ? ' fresh' : ''}`}
+              >
+                <button
+                  type="button"
+                  class={`guide-row${t === open ? ' open' : ''}`}
+                  data-testid={`guide-task-${t.id}`}
+                  data-done={t.done ? 'true' : 'false'}
+                  aria-expanded={t === open}
+                  onClick={() => setPicked(t.id)}
                 >
-                  <button
-                    type="button"
-                    class="guide-row"
-                    data-testid={t.lens === 'both' ? undefined : `guide-task-${t.id}`}
-                    data-done={t.done ? 'true' : 'false'}
-                    onClick={() => onNote(theirs, t.id)}
-                  >
-                    <span class="guide-tick" aria-hidden="true" />
-                    <span class="guide-title">
-                      {t.title}
-                      {t.done && <span class="sr-only"> (ticked off)</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                  <span class="guide-tick" aria-hidden="true" />
+                  <span class="guide-title">
+                    {t.title}
+                    {t.done && <span class="sr-only"> (ticked off)</span>}
+                  </span>
+                  {t === next && <span class="guide-next">{guideCopy.next}</span>}
+                </button>
+                {t === open && (
+                  <div class="guide-more">
+                    <p class="guide-hint" data-testid="guide-hint">
+                      {t.hint}
+                    </p>
+                    <div class="guide-buttons">
+                      {!t.done && t.point && (
+                        <button
+                          type="button"
+                          class="guide-button show"
+                          data-testid="guide-show"
+                          onClick={() => onShow(t.id)}
+                        >
+                          {guideCopy.showMe}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        class="guide-button"
+                        data-testid="guide-why"
+                        onClick={() => onNote(mine, t.id)}
+                      >
+                        {guideCopy.why}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {titles.length > 0 && (
+            <p class="guide-ticked" role="status" data-testid="guide-ticked">
+              {guideCopy.ticked(titles)}
+            </p>
+          )}
+          {theirs.length > 0 && (
+            <div class={`guide-partner lane-${other}`} style={{ '--lane': LANE_INK[other] }}>
+              <button
+                type="button"
+                class="guide-partner-line"
+                data-testid="guide-partner"
+                aria-expanded={partnerOpen}
+                onClick={() => setPartnerOpen(!partnerOpen)}
+              >
+                <span class="guide-caret" aria-hidden="true" />
+                {guideCopy.partner(other, theirCount.done, theirCount.of, solo)}
+              </button>
+              {partnerOpen && (
+                <ul class="guide-tasks partner">
+                  {theirs.map((t) => (
+                    <li
+                      key={t.id}
+                      class={`guide-task${t.done ? ' done' : ''}${ticked.includes(t.id) ? ' fresh' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        class="guide-row"
+                        data-testid={t.lens === 'both' ? undefined : `guide-task-${t.id}`}
+                        data-done={t.done ? 'true' : 'false'}
+                        onClick={() => onNote(theirs, t.id)}
+                      >
+                        <span class="guide-tick" aria-hidden="true" />
+                        <span class="guide-title">
+                          {t.title}
+                          {t.done && <span class="sr-only"> (ticked off)</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
-      )}
-    </section>
+        <CardFoot session={session} />
+      </CardStock>
+    </TableCorner>
   );
 }
 
@@ -642,12 +654,12 @@ function GuidePointer({
 }
 
 const PAD = 6;
-/** Where the chip may never sit: the toolbar, the minimap, the corner buttons, the card, the feed. */
+/** Where the chip may never sit: the toolbar, the minimap, the corner buttons, the card and the columns. */
 const BLOCKERS = [
   '.toolbar',
   '[data-testid="minimap"]',
   '.view-corner',
-  '[data-testid="guide-card"]',
+  '.table-corner',
   '.side.left > *',
   '.side.right > *',
   '.debug-overlay',

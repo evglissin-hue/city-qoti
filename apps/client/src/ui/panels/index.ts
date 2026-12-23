@@ -10,8 +10,8 @@ import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { TableCard } from '../table/TableCard';
 import { AchievementsPanel } from './Achievements';
-import { AlertsPanel } from './Alerts';
 import { AwayLetterPanel } from './AwayLetter';
 import { BalancesPanel } from './Balances';
 import { BusinessesPanel } from './Businesses';
@@ -77,7 +77,6 @@ const STANDARD = ['standard'] as const;
 // prettier-ignore
 export const panels: readonly PanelDef[] = [
   { id: 'achievements', side: 'book', component: AchievementsPanel, lens: 'shared', label: 'Plaques', icon: 'achievements', modes: STANDARD, order: 40 },
-  { id: 'alerts', side: 'left', component: AlertsPanel },
   { id: 'away', side: 'overlay', component: AwayLetterPanel },
   { id: 'balances', side: 'book', component: BalancesPanel, lens: 'ledger', label: 'Balances', icon: 'chart', key: 'm', modes: STANDARD, order: 10 },
   { id: 'blueprints', side: 'world', component: Blueprints },
@@ -115,6 +114,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
   { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'storybook', modes: STANDARD, order: 30, wide: true },
+  { id: 'table', side: 'overlay', component: TableCard, modes: STANDARD },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },

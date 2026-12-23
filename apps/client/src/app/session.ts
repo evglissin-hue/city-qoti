@@ -42,6 +42,7 @@ import { rejectText, rejectTextFor, undoText } from '../ui/messages';
 import { panels, toggleBook } from '../ui/panels';
 import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
+import { tableKey } from '../ui/table/turn';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
 import { buildingChoices, buildingLock, mirrorEra, shelfNews } from '../input/catalog';
@@ -724,6 +725,9 @@ export class Session {
       case 'V':
         this.ui.emoteOpen.value = !this.ui.emoteOpen.value;
         return true;
+      case 't':
+      case 'T':
+        return tableKey(this);
       case '?':
         this.ui.helpOpen.value = !this.ui.helpOpen.value;
         return true;

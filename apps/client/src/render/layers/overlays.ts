@@ -66,11 +66,11 @@ import { levelY } from '../coords';
 import type { LayerContext, RenderLayer } from './types';
 
 export type HighlightArea =
-  | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' }
+  | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both' }
   /** `outline` inks the tiles' edge with the faintest wash inside, in place of a filled block. */
   | {
       tiles: [number, number][];
-      tone?: 'hearth' | 'ledger';
+      tone?: 'hearth' | 'ledger' | 'both';
       outline?: boolean;
       /**
        * The tiles are a route in walking order (a Thread's, door to door): drawn as the town
@@ -154,7 +154,12 @@ const HOVER_DWELL = 0.3;
 const pickMid = new Vector3();
 const pickEdge = new Vector3();
 
-const TONES = { hearth: new Color(palette.hearth), ledger: new Color(palette.ledger) };
+const TONES = {
+  hearth: new Color(palette.hearth),
+  ledger: new Color(palette.ledger),
+  /** What is for both lanes, in the plum the card on the table prints it in. */
+  both: new Color(0x9a5c90),
+};
 
 /** Zone overlay tints by the zone def's token (docs/spec/13-ledger.md, Zoning and growth). */
 const ZONE_TOKENS: Record<string, number> = {
