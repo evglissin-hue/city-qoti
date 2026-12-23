@@ -9,7 +9,7 @@ import { defOf, isStorehouse, storageSpace } from '../../logistics/stores';
 import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
-import { canBuild, hasGoodsFor, hasSpot } from '../means';
+import { canBuild, hasGoodsFor, hasSpot, inHand } from '../means';
 import { type AskSource, subjectOf } from '../source';
 import type { Fills } from '../words';
 
@@ -54,7 +54,7 @@ export const worksAsks: AskSource = {
   asks(state) {
     let stock: number[] | null = null;
     for (const { id, wanted } of WORKS) {
-      if (!canBuild(state, id)) continue;
+      if (!canBuild(state, id) || !inHand(state, id)) continue;
       const fills = wanted(state);
       if (!fills || !hasSpot(state, id) || !hasGoodsFor(id, (stock ??= townStock(state)))) continue;
       return [

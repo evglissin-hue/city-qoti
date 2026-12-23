@@ -73,7 +73,7 @@ export const TABLE = {
   /** People with nothing to do, over and above the jobs going begging. */
   idleHands: 4,
   /** Units over twice the reserve before the card asks why nobody is selling them. */
-  surplusUnits: 40,
+  surplusUnits: 120,
   /** Coins in hand at which a loan could be paid down, or wages put back. */
   spareCoins: 220,
   /** Days of a season in which its deals are still worth a handshake. */
@@ -165,12 +165,12 @@ export const TABLE = {
     /** Good weather and food to spare: a picnic, or tea. */
     outing: 32,
     /** Somebody from away has asked for something and waits to hear; something of theirs to build. */
-    commission: 51,
+    commission: 47,
     commissionBuild: 42,
     /** An idea in the notebook that wants something to try it with. */
     notebook: 35,
     /** A tavern, a school: what a town of this size has begun to miss; more the more it has to spend. */
-    civic: 40,
+    civic: 45,
     civicRich: 14,
     /** Households that carry their water too far, and up to this much more for how many. */
     water: 40,
@@ -306,7 +306,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['An inn, where the road comes in or the river goes by.'],
   }],
   ['civic-library', {
-    text: ['There are {n} people in {town}, and between them they have read the almanac to pieces.'],
+    text: ['There are {n} people in {town}, and they have read the almanac to pieces.'],
     closes: ['A library, somewhere quiet that folk pass in the evening.'],
   }],
   ['civic-market-square', {
@@ -357,7 +357,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['Take it on or turn it down, with the neighbors in the Balances book.'],
   }],
   ['commission-build', {
-    text: ['We told {from} yes to {ask}, and there is nothing to show yet.'],
+    text: ['We told {from} yes to {ask}, and have nothing to show.', 'We promised {from} {ask}.'],
     closes: ['{A} {building}, wherever one will stand.'],
   }],
   // Trade contracts. {neighbor}, {n} {good} still owed, {day} ("tonight", "Autumn 3"), {spare}.
@@ -376,19 +376,19 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['Take it on or turn it down, on the trade page of the Balances.'],
   }],
-  // The season's deals. {neighbor}, {family} ("food"), {percent}.
+  // The season's deals. {neighbor}, {family} ("food").
   ['deal', { text: [], closes: ['Shake on one of the deals of the season, in the Balances book.'] }],
   ['deal-buy', {
     text: [
-      '{neighbor} will let us have {family} at {percent} percent all season, for a handshake.',
-      'There is a deal from {neighbor} on the table: {family} at {percent} percent, till the season turns.',
+      '{neighbor} will let us have {family} cheap all season, for a handshake.',
+      'There is a deal from {neighbor} on the table: cheap {family}, till the season turns.',
     ],
     closes: [],
   }],
   ['deal-sell', {
     text: [
-      '{neighbor} will pay {percent} percent for our {family} all season, for a handshake.',
-      '{neighbor} wants our {family} at {percent} percent, and only this season.',
+      '{neighbor} will pay nearly full price for our {family} all season, for a handshake.',
+      '{neighbor} wants our {family} this season, and is not haggling much.',
     ],
     closes: [],
   }],
@@ -468,7 +468,10 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['food-want-carrier', { text: [], closes: ['Let the carrier bring Food again: its rule is in the Balances book.'] }],
   ['food-want-granary', {
     text: [],
-    closes: ["A granary within a porter's walk of {shop}, where food stands stuck at the door."],
+    closes: [
+      "A granary within a porter's walk of {shop}, where food stands stuck at the door.",
+      'A granary near {shop}, where food is stuck at the door.',
+    ],
   }],
   ['food-want-land', { text: [], closes: ['Farmland on good soil, along a lane.'] }],
   ['food-want-river', {
@@ -512,6 +515,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{place} drew {n} people, and {shop} had an empty shelf to show them.',
       'There were {n} people at {place} last night, and nothing on the shelf at {shop}.',
+      '{place} drew {n} people to an empty shelf.',
     ],
     closes: ['Let the carrier bring Treats: its rule is in the Balances book.'],
   }],
@@ -527,6 +531,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       '{place} drew {n} people last night, and had nothing to sell them.',
       'Last night {n} people took their coins to {place}, and took them all home again.',
       'There were {n} people at {place} last night, and not a bun between them.',
+      '{place} drew {n} people, and sold them nothing.',
     ],
     closes: ['Shops zoned within three steps of it, or a market stall.'],
   }],
@@ -542,6 +547,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{place} wants {n} {good} {when}, and is going without.',
       '{place} is short of {good}, and too polite to say so in front of guests.',
+      '{place} is going short of {good}.',
     ],
     closes: ['Let the carrier buy for places too, or keep this one first, on its card.'],
   }],
@@ -557,6 +563,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} has stopped work, with {good} stacked to the lintel and nowhere to send it.',
       'There is so much {good} at the door of {shop} that nobody can get in to make more.',
+      '{shop} is full to the lintel with {good}.',
     ],
     closes: ["A {store} within a porter's walk of it."],
   }],
@@ -786,6 +793,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'Last night {n} people stood at {place} for want of a seat.',
       '{place} was so well liked last night that {n} of its guests had to stand.',
       'Last night {n} people leaned on things at {place}, and were very good about it.',
+      'Last night {n} people stood all evening at {place}.',
     ],
     closes: ['{More} more benches, or seats of any kind, anywhere in it.'],
   }],
@@ -804,7 +812,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['{hint}'],
   }],
   // What a letter comes to when it asks for a trade: the two things that bring one.
-  ['story-want-charm', { text: [], closes: ["Flowers, a tree, a light and a seat close round {name}'s home, till it is worth coming home to."] }],
+  ['story-want-charm', { text: [], closes: ["Flowers, a tree, a light and a seat, all close round {name}'s home."] }],
   ['story-want-land', { text: [], closes: ['Workshops zoned within reach of {thing}, and a {trade} will take it from there.'] }],
   ['story-want-reach', { text: [], closes: ['{A} {building} first, since a {trade} will not open without one in reach.'] }],
   // Streets. {street}, {n}, {pieces}.

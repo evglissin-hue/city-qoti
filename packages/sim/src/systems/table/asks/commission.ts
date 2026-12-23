@@ -23,10 +23,11 @@ export const commissionAsks: AskSource = {
     for (const c of state.commissions.list) {
       const def = content.commissionById.get(c.def);
       if (!def || (c.status !== 'offered' && c.status !== 'accepted')) continue;
+      // "Wren Ashdown, minstrel" signs in full and is spoken of by name; what is for them needs no saying.
+      const from = askerName(def).replace(/,.*$/, '');
       const fills = [
-        // "Wren Ashdown, minstrel" signs in full and is spoken of by name.
-        ['from', askerName(def).replace(/,.*$/, '')],
-        ['ask', lower(def.name)],
+        ['from', from],
+        ['ask', lower(def.name).replace(` for ${from}`, '')],
       ] as const;
       if (c.status === 'offered') {
         out.push(

@@ -36,7 +36,6 @@ export const dealAsks: AskSource = {
         fills: [
           ['neighbor', content.neighborById.get(o.neighbor)?.name ?? o.neighbor],
           ['family', o.family],
-          ['percent', String(o.percent)],
         ],
         ref: { kind: 'panel', panel: 'balances', page: 'families' },
         about: 'trade',

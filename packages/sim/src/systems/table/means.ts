@@ -99,6 +99,12 @@ export function hasGoodsFor(id: string, stock: readonly number[]): boolean {
   return true;
 }
 
+/** The treasury holds what a building costs, with no leaning on the bank: for what a town could do without. */
+export function inHand(state: WorldState, id: string): boolean {
+  const coins = content.buildingById.get(id)?.cost?.coins ?? 0;
+  return state.economy.treasury >= coins * PENNIES_PER_COIN;
+}
+
 /** A zone the town may paint at its rank. */
 export function zoneOpen(state: WorldState, id: string): boolean {
   const z = content.zoneById.get(id);

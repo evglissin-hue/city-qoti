@@ -12,7 +12,7 @@ import { raidsPossible } from '../../threats/pressure';
 import { ask } from '../ask';
 import { raisedSince } from '../credit';
 import { lineOf } from '../lines';
-import { canBuild, hasGoodsFor } from '../means';
+import { canBuild, hasGoodsFor, inHand } from '../means';
 import { type AskSource, subjectOf } from '../source';
 import type { Fills } from '../words';
 
@@ -85,7 +85,7 @@ export const civicAsks: AskSource = {
   asks(state) {
     let stock: number[] | null = null;
     for (const { id, missed } of WANTS) {
-      if (!canBuild(state, id) || standing(state, id)) continue;
+      if (!canBuild(state, id) || !inHand(state, id) || standing(state, id)) continue;
       const fills = missed(state);
       if (!fills || !hasGoodsFor(id, (stock ??= townStock(state)))) continue;
       return [
