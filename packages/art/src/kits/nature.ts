@@ -4,7 +4,7 @@
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
 import { leafRamp, softCrownInto, type CardCrown } from '../crown';
-import { hash4, mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
@@ -250,34 +250,6 @@ export const meadowTuft: Kit = {
   },
 };
 
-export const wildflowers: Kit = {
-  id: 'wildflowers',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 9);
-    const s = new ShapeBuilder();
-    const colors = [0xf2a1b4, 0xf3d35b, 0xa996e6, 0xf7f4ec, 0xe9707a];
-    // `params.hue` (0 to 4) fixes the head color (the draw is made either way, so the rest holds).
-    const picked = colors[Math.floor(rnd() * colors.length)]!;
-    const hue = opts?.params?.hue;
-    const head = typeof hue === 'number' ? colors[Math.min(4, Math.max(0, Math.floor(hue)))]! : picked;
-    for (let i = 0; i < 4; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r = 0.02 + rnd() * 0.05;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const h = 0.07 + rnd() * 0.06;
-      const lean = 0.01 + rnd() * 0.015;
-      s.surface(SURFACE.grass);
-      s.grassBlade(x, z, h, 0.014, lean, a, GRASS_FOOT, GRASS_BLADE, 1);
-      const c = rnd() < 0.8 ? head : colors[Math.floor(rnd() * colors.length)]!;
-      s.surface(SURFACE.plain);
-      s.blob(x + Math.cos(a) * lean, h, z + Math.sin(a) * lean, 0.022, 0.014, 0.022, c, 0);
-    }
-    return s.build(false);
-  },
-};
-
 /**
  * Reeds: P8F, a clump of tall, narrow blades standing almost upright, a cattail above about half
  * of them (they read as reeds in a bed, where the V2B tussock of leafy dabs read as a fern). They follow
@@ -442,118 +414,6 @@ export const marshFlower: Kit = {
       } else s.blob(x, h - 0.01, z, 0.012, 0.024, 0.012, mixHex(IRIS_LEAF, 0x8a7a3a, 0.4), 0);
     }
     return s.build(false);
-  },
-};
-
-export const rock: Kit = {
-  id: 'rock',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 8);
-    const stone = vary(mixHex(palette.rock, palette.stone, rnd()), rnd, 1.6);
-    const s = new ShapeBuilder();
-    const detail = opts?.lod === 'low' ? 0 : 1;
-    // A squat boulder with a mossy top and, sometimes, a pebble beside it.
-    // The renderer sinks rocks a little into the ground.
-    const ry = 0.09 + rnd() * 0.04;
-    s.blob(
-      0,
-      ry * 1.25,
-      0,
-      0.13 + rnd() * 0.05,
-      ry,
-      0.11 + rnd() * 0.04,
-      stone,
-      detail,
-      rnd,
-      0.22,
-      mixHex(stone, MOSS, 0.55),
-    );
-    if (detail && rnd() < 0.6) s.blob(0.15, 0.045, 0.06, 0.05, 0.035, 0.045, vary(stone, rnd), 0, rnd, 0.2);
-    return s.build();
-  },
-};
-
-/**
- * A great stone left standing in a field, split and weathered, moss on its shoulders and grass at its
- * foot (`params.form`, else by seed): a hump (0), a pair leaning together (1), or one set on end long
- * before the village came (2).
- */
-export const boulder: Kit = {
-  id: 'boulder',
-  kind: 'nature',
-  build: (opts) => {
-    const seed = opts?.seed ?? 8;
-    const rnd = seeded(seed * 17 + 3);
-    const s = new ShapeBuilder();
-    const low = opts?.lod === 'low';
-    const form = opts?.params?.form;
-    const kind = typeof form === 'number' ? Math.floor(form) % 3 : Math.floor(rnd() * 3);
-    const base = mixHex(mixHex(palette.rock, palette.stone, rnd()), 0x9c9288, 0.45);
-    // One stone: a rough prism, wider at the foot, its top cut at a slant, seven sides by eye.
-    const stone = (
-      cx: number,
-      cz: number,
-      r: number,
-      h: number,
-      lean: number,
-      turn: number,
-      top: number,
-    ): void => {
-      const n = low ? 5 : 7;
-      const hex = vary(base, rnd, 1.6);
-      const rings = low ? [0, 1] : [0, 0.45, 1];
-      const at = (k: number, t: number): V3 => {
-        const a = turn + (k / n) * Math.PI * 2;
-        const rough = 0.84 + 0.32 * hash4(k % n, Math.round(t * 10), seed, cx * 10);
-        const rr = r * (1 - (1 - top) * t * t) * rough;
-        const slant = t === 1 ? Math.cos(a - turn) * h * 0.16 : 0;
-        return [cx + Math.cos(a) * rr * 1.15 + lean * h * t, h * t + slant, cz + Math.sin(a) * rr * 0.92];
-      };
-      for (let i = 0; i + 1 < rings.length; i++)
-        for (let k = 0; k < n; k++) {
-          const mid = turn + ((k + 0.5) / n) * Math.PI * 2;
-          const shade = mixHex(hex, i === 0 ? 0x6d6a6e : 0xd9cfba, i === 0 ? 0.22 : 0.1 + 0.14 * rnd());
-          const out: V3 = [Math.cos(mid), 0.25, Math.sin(mid)];
-          s.quad(
-            at(k, rings[i]!),
-            at(k + 1, rings[i]!),
-            at(k + 1, rings[i + 1]!),
-            at(k, rings[i + 1]!),
-            shade,
-            out,
-          );
-        }
-      // Its top, mossed over from one side.
-      const crown: V3 = [cx + lean * h, h * 1.05, cz];
-      for (let k = 0; k < n; k++)
-        s.tri(
-          at(k, 1),
-          at(k + 1, 1),
-          crown,
-          mixHex(hex, k * 2 < n + 1 ? MOSS : 0xe2d8c4, k * 2 < n + 1 ? 0.72 : 0.22),
-          [0, 1, 0],
-        );
-    };
-    if (kind === 0) {
-      stone(0, 0, 0.3, 0.3, 0.05, rnd() * 6, 0.62);
-      if (!low) stone(0.33, 0.12, 0.12, 0.12, 0, rnd() * 6, 0.6);
-    } else if (kind === 1) {
-      stone(-0.13, 0, 0.23, 0.42, 0.2, rnd() * 6, 0.55);
-      stone(0.2, 0.06, 0.2, 0.28, -0.18, rnd() * 6, 0.6);
-    } else {
-      stone(0, 0, 0.17, 0.62, 0.08, rnd() * 6, 0.6);
-      if (!low) stone(0.24, -0.1, 0.12, 0.1, 0, rnd() * 6, 0.7);
-    }
-    s.surface(SURFACE.grass);
-    if (!low)
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + rnd() * 0.6;
-        const r = 0.26 + 0.1 * rnd();
-        s.blade(Math.cos(a) * r, Math.sin(a) * r, 0.1 + 0.08 * rnd(), 0.035, 0.05, a, GRASS_FOOT, GRASS_TIP);
-      }
-    s.surface(SURFACE.plain);
-    return s.build();
   },
 };
 

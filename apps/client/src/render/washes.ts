@@ -55,7 +55,7 @@ vec3 qWashOf(vec4 blot, vec4 broad, vec3 c, float calm) {
   float k = 1.0 - 0.45 * calm;
   float sunny = smoothstep(0.5, 0.74, blot.r * 0.52 + broad.g * 0.48);
   float cool = smoothstep(0.54, 0.78, blot.g * 0.5 + broad.r * 0.5);
-  c = mix(c, c * vec3(1.13, 1.06, 0.8), sunny * 0.66 * k);
+  c = mix(c, c * vec3(1.1, 1.06, 0.82), sunny * 0.62 * k);
   return mix(c, c * vec3(0.7, 0.92, 0.98), cool * 0.7 * k);
 }
 // The dabs, a lit one warmer and a deep one cooler, each with the ridge a loaded brush leaves.

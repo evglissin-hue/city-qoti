@@ -946,8 +946,8 @@ function rush(e: Easel, r: Rnd, v: number): void {
       ],
       0.018,
       0.006,
-      vary(0x3d6a4a, r, 1),
-      vary(0x86a860, r, 1.2),
+      vary(0x4f7f52, r, 1),
+      vary(0x9dbb68, r, 1.2),
     );
     if (k % 3 === (v ? 1 : 0)) {
       const [px, py] = [x + lean * 0.78 + 0.012, h * 0.82];
@@ -1091,7 +1091,7 @@ export const HERBS = [
   { id: 'plumes', tall: 0.46, tint: 0xc0a893, paint: plumes },
   { id: 'spikes', tall: 0.42, tint: 0xcfc88e, paint: spikes },
   { id: 'tussock', tall: 0.3, tint: 0xc3bb80, paint: tussock },
-  { id: 'rush', tall: 0.42, tint: 0x6b8f5c, paint: rush },
+  { id: 'rush', tall: 0.36, tint: 0x6b8f5c, paint: rush },
   { id: 'nettle', tall: 0.44, tint: 0x55803f, paint: nettle },
   { id: 'dock', tall: 0.42, tint: 0xa8633f, paint: dock },
   { id: 'fern', tall: 0.26, tint: 0x6b9a4c, paint: fern },

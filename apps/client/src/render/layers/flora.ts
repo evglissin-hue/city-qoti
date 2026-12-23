@@ -23,6 +23,7 @@ import { MOWN } from '../ground';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { swardOf } from '../sward';
+import { LAID_BACK_GLSL } from '../turf';
 import { WIND_GLSL, windUniforms } from '../wind';
 import { chunkNear, FillRule } from './meadow';
 import { decorClear } from './nearGround';
@@ -45,7 +46,10 @@ const CHUNKS_PER_FRAME = 2;
 /** Plants of the sheet painted in a frame, until it is done. */
 const PAINTED_PER_FRAME = 3;
 
-/** Floats a kept plant takes: x, y, z, size (tiles, full grown), kind, shape, tone, which way it faces. */
+/**
+ * Floats a kept plant takes: x, y, z, size (tiles, full grown), kind, shape, tone, and which way it faces (its
+ * sign; 2 where it stands before a hedge, a wall or a tree and must keep its own depth).
+ */
 export const PLANT_FLOATS = 8;
 
 /** A chunk's plants of the whole year. */
@@ -74,7 +78,7 @@ export function buildFloraChunk(
           p.herb,
           p.shape,
           p.tone,
-          p.flip ? -1 : 1,
+          (p.flip ? -1 : 1) * (p.before ? 2 : 1),
         );
     }
   tiles.uncache();
@@ -163,6 +167,7 @@ varying vec3 vQLook;
 varying vec3 vQGlow;
 ${LIGHT_MAP_GLSL}
 ${WIND_GLSL}
+${LAID_BACK_GLSL}
 `;
 
 const PLACE = /* glsl */ `
@@ -180,7 +185,7 @@ vec3 transformed;
   float phase = aAt.x * 1.7 + aAt.z * 2.9;
   float shiver = (0.25 + 0.75 * uWindGust) * sin(uTime * 2.0 + phase);
   vec2 lean = (uWindDir * (0.2 * uWindGust + 1.2 * gust) + 0.16 * shiver) * (1.0 + uStorm * 0.7);
-  transformed = aAt.xyz + right * (corner.x * size * aLook.w) + up * (corner.y * size - 0.012);
+  transformed = aAt.xyz + right * (corner.x * size * sign(aLook.w)) + up * (corner.y * size - 0.012);
   float bend = corner.y * corner.y * size * 0.34;
   transformed += vec3(lean.x * bend, -0.3 * dot(lean, lean) * bend, lean.y * bend);
   vQCell = (aLook.xy + vec2(corner.x + 0.5, corner.y)) / vec2(${HERB_GRID[0].toFixed(1)}, ${HERB_GRID[1].toFixed(1)});
@@ -212,7 +217,11 @@ export function createFloraMaterial(
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
-      .replace('#include <begin_vertex>', PLACE);
+      .replace('#include <begin_vertex>', PLACE)
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nif (abs(aLook.w) < 1.5) gl_Position.z = qLaidBack(gl_Position, transformed, aAt.xyz, vec3(0.0, 1.0, 0.0));',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',

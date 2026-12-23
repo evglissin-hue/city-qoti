@@ -9,6 +9,7 @@ import { HERB_SHAPES, HERBS, type HerbId } from '@qoti/art';
 import { DAYS_PER_SEASON, MAP_SIZE, Terrain } from '@qoti/sim';
 import { hash2 } from './coords';
 import { EdgeKind, edgePieces, type EdgePiece } from './patchwork';
+import { RIM_TILES } from './surface';
 import { homeDistance, mownAmount, patch, type Sward } from './sward';
 
 const N = MAP_SIZE;
@@ -168,6 +169,8 @@ export interface Plant {
   size: number;
   tone: number;
   flip: boolean;
+  /** It stands right before a hedge, a wall or a tree. */
+  before: boolean;
 }
 
 const INDEX = new Map<HerbId, number>(HERBS.map((h, i) => [h.id, i]));
@@ -326,10 +329,14 @@ export class Flora {
   /** Everything that grows on a tile over the year, each plant with its place on it. */
   plantsAt(x: number, z: number, out: Plant[] = []): Plant[] {
     out.length = 0;
-    if (!this.wild(x, z)) return out;
+    // (On the rim the ground is painted as the hills beyond, layers/horizon.ts.)
+    if (!this.wild(x, z) || Math.min(x, z, N - 1 - x, N - 1 - z) < RIM_TILES + 3) return out;
     const L = this.L;
     const i = z * N + x;
     const h = (salt: number): number => hash2(x, z, salt);
+    let before = false;
+    for (let dz = -1; dz <= 1 && !before; dz++)
+      for (let dx = -1; dx <= 1 && !before; dx++) before = L.tree[i + dz * N + dx]! > 0;
     const put = (id: HerbId, px: number, pz: number, salt: number, size: number): void => {
       if (Math.floor(px) !== x || Math.floor(pz) !== z) return;
       out.push({
@@ -340,6 +347,7 @@ export class Flora {
         size: size * (0.8 + 0.4 * h(salt + 1)),
         tone: 0.9 + 0.2 * h(salt + 2),
         flip: h(salt + 3) < 0.5,
+        before,
       });
     };
     const spot = (salt: number): [number, number] => [
@@ -377,6 +385,7 @@ export class Flora {
     // What stands along an old hedge or wall: its own shade and what the plow and the scythe miss.
     if (wildness > 0.85 && !tree)
       for (const p of edgePieces(x, z, this.pieces)) {
+        before = true;
         const wall = p.kind === EdgeKind.wall;
         for (const side of [-1, 1]) {
           const g = (salt: number): number => hash2(x * 2 + (side > 0 ? 1 : 0), z * 2, salt + p.k * 13);
@@ -396,7 +405,11 @@ export class Flora {
     // The grasses that stand out of the hay, in clumps, and out ahead of its edge.
     const clump = patch(x, z, 2.6, 941);
     const grass =
-      smoothstep(0.12, 0.8, tall + (clump - 0.5) * 0.7) * wildness * (1 - hill) * (0.5 + clump) * 1.7;
+      smoothstep(0.12, 0.8, tall + (clump - 0.5) * 0.7) *
+      wildness *
+      (1 - hill) *
+      smoothstep(0.3, 0.75, clump * 0.6 + patch(x, z, 6.5, 940) * 0.4) *
+      1.8;
     for (let n = 0; n < 3; n++) {
       if (h(942 + n * 9) >= grass - n) continue;
       const which = patch(x, z, 7, 947) + (h(944 + n * 9) - 0.5) * 0.4;
@@ -404,7 +417,7 @@ export class Flora {
     }
     if (h(971) < tall * 0.16 * wildness) put('skeleton', ...spot(972), 974, 1);
     // Rushes where it is wet, a bed here and a bare place there.
-    const bed = smoothstep(0.35, 0.8, damp * 0.8 + (patch(x, z, 3.1, 951) - 0.5) * 0.8) * 2.6;
+    const bed = smoothstep(0.42, 0.85, damp * 0.7 + (patch(x, z, 3.4, 951) - 0.5) * 1.1) * 2.4;
     for (let n = 0; n < 3; n++)
       if (h(952 + n * 5) < bed - n) put('rush', ...spot(953 + n * 5), 955 + n * 5, 1);
     // The hill: tussocks and heather by turns, a fern in the lee of a rock.

@@ -68,8 +68,8 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = mix(c, c * vec3(1.08, 1.12, 0.62), uSward.z * (0.75 - 0.35 * s.tall));
   // Long grass: deeper at the foot, and over it the haze of its seed heads, buff here and mauve there.
   vec3 haze = mix(${lin(0xc6c78a)}, ${lin(0xbba594)}, smoothstep(0.42, 0.8, t.blot.g * 0.6 + t.broad.a * 0.4));
-  c = mix(c, c * vec3(0.96, 0.96, 0.8), s.tall * 0.6);
-  c = mix(c, haze, s.tall * uSward.x * uSward.x * (0.1 + 0.26 * t.blot.a) * (1.0 - s.wet));
+  c = mix(c, c * vec3(0.88, 0.97, 0.76), s.tall * 0.6);
+  c = mix(c, haze, s.tall * uSward.x * uSward.x * (0.05 + 0.24 * t.blot.a) * (1.0 - s.wet));
   // Straw by August, the long grass first.
   vec3 straw = mix(${lin(0xdcc27c)}, ${lin(0xcaa766)}, t.blot.b);
   c = mix(c, straw, uSward.y * (0.2 + 0.52 * s.tall) * (1.0 - 0.75 * s.mown) * (1.0 - 0.6 * s.wet));
@@ -89,6 +89,27 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
 vec3 qMoonlit(vec3 c, float night) {
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   return mix(c, vec3(0.74, 1.1, 0.78) * l, 0.62 * night);
+}
+`;
+
+/**
+ * How the meadow keeps clear of the pen (pen.ts), which inks wherever one thing stands before another: drawn
+ * round every blade and every stem it is a scribble. From a little way off a plant is given the depth of the
+ * ground behind it, a hair nearer the higher up it is, so grass still stands before grass and there is no edge
+ * between a meadow and itself. Close to it keeps its own depth: there it hides a rabbit's feet, and a line
+ * round a poppy is welcome.
+ */
+export const LAID_BACK_GLSL = /* glsl */ `
+float qLaidBack(vec4 clip, vec3 p, vec3 root, vec3 up) {
+  vec3 ray = p - cameraPosition;
+  float away = length(ray);
+  float back = 0.88 * smoothstep(9.0, 19.0, away);
+  if (back <= 0.0) return clip.z;
+  float down = dot(up, ray);
+  float most = 1.0 + 1.6 / away;
+  float t = down < -1e-3 ? clamp(dot(up, root - cameraPosition) / down, 1.0, most) : most;
+  vec4 g = projectionMatrix * viewMatrix * vec4(cameraPosition + ray * (1.0 + (t - 1.0) * back), 1.0);
+  return g.z / g.w * clip.w;
 }
 `;
 

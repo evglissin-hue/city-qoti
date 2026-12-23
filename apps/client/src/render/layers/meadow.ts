@@ -23,7 +23,7 @@ import { NEAR_GLSL } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { GROUND_FELT, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
-import { lin, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUniforms } from '../turf';
+import { LAID_BACK_GLSL, lin, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUniforms } from '../turf';
 import { LIES, WASH_GLSL } from '../washes';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
@@ -425,6 +425,10 @@ ${NOISE_GLSL}
 ${WASH_GLSL}
 ${TURF_GLSL}
 ${STONE_GLSL}
+${LAID_BACK_GLSL}
+// How far over its root a vertex is, and the ground's own way up there.
+float qRise = 0.0;
+vec3 qGroundUp = vec3(0.0, 1.0, 0.0);
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
 ${LIGHT_MAP_GLSL}
@@ -692,12 +696,13 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (seedy) {
     // The head is the wide end, over the tops of the rest.
     vQTip = aCorner > 1.5 ? 0.0 : 1.0;
-    if (aCorner > 1.5) pos.y -= 0.0;
-    else pos += vec3(tip.x, h, tip.y) + vec3(perp.x, 0.0, perp.y) * (aCorner < 0.5 ? -0.5 : 0.5) * width * 0.8;
+    if (aCorner < 1.5) pos += vec3(tip.x, h, tip.y) + vec3(perp.x, 0.0, perp.y) * (aCorner < 0.5 ? -0.5 : 0.5) * width * 0.72 * (1.0 - nearK);
   } else if (aCorner < 0.5) pos.xz -= perp * (0.5 * width);
   else if (aCorner < 1.5) pos.xz += perp * (0.5 * width);
   else pos += vec3(tip.x, h, tip.y);
 #endif
+  qRise = pos.y - gy;
+  qGroundUp = nrm;
   // A tuft's leaves catch the light each on its own side of it.
   nrm = normalize(nrm + vec3(dir.x, 0.0, dir.y) * 0.3 * (1.0 - s.mown));
 
@@ -833,7 +838,14 @@ export function createMeadowMaterial(
           'objectNormal = qNrm;',
         ].join('\n'),
       )
-      .replace('#include <begin_vertex>', 'vec3 transformed = qPos;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = qPos;')
+      .replace(
+        '#include <project_vertex>',
+        [
+          '#include <project_vertex>',
+          'gl_Position.z = qLaidBack(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp);',
+        ].join('\n'),
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_PARS}`)
       .replace(

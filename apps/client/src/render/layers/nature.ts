@@ -22,6 +22,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { buildLandChunk, LandField } from '../landField';
 import { GROUND_FELT, SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
@@ -29,8 +30,9 @@ import type { LayerContext, RenderLayer } from './types';
 
 /**
  * Nature: the small life between things, scattered from the map with a seeded hash (never
- * sim state, the same on both laptops): grass tufts and wildflowers on open ground, thickets of
- * flowering shrubs out in it, rocks on stony ground. What grows in the woods and at their edge is
+ * sim state, the same on both laptops): thickets of flowering shrubs out in the open, the hill's rock and
+ * its boulders and anthills (`land.ts`), and on Low, which has no carpet of grass, tufts of it. The flowers
+ * and tall grasses are `layers/flora.ts`; what grows in the woods and at their edge is
  * `layers/woodland.ts`, what grows at the water `layers/waterside.ts`. Nothing grows on roads, under
  * buildings or around decor.
  * Small props fade out with the quality preset's detail distance.
@@ -48,16 +50,11 @@ interface PropSpec {
 /** The green bushes, and after them one variant for each shrub that flowers (`SHRUB_BLOOMS`). */
 const GREEN_BUSHES = 2;
 
-/** The boulder set on end: rare, or a field of them stops being a wonder. */
-const STANDING_STONE = 4;
-
 const PROPS: readonly PropSpec[] = [
-  { kit: 'boulder', variants: STANDING_STONE + 1, max: 220, lod: 70, shadows: true },
   { kit: 'bush', variants: GREEN_BUSHES + SHRUB_BLOOMS.length, max: 140, lod: 60, shadows: true },
   { kit: 'grass-tuft', variants: 2, max: 72, lod: 40, shadows: false },
   { kit: 'hedgerow', variants: 3, max: 200, lod: 60, shadows: true },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
-  { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
 ];
 
 /** How thick the noise must be for a thicket of flowering shrubs to stand in open country. */
@@ -131,7 +128,6 @@ export function propKinds(
       const cards: Record<string, number> = {
         ...(carded ? { cards: 1 } : {}),
         ...(p.kit === 'bush' && v >= GREEN_BUSHES ? { bloom: v - GREEN_BUSHES } : {}),
-        ...(p.kit === 'boulder' ? { form: v === STANDING_STONE ? 2 : v % 2 } : {}),
       };
       const cache = DECIDUOUS_PROPS.has(p.kit)
         ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
@@ -246,31 +242,14 @@ export function buildNatureChunk(
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
 
-      // A stone or two by the water; what grows there is the waterside's (layers/waterside.ts).
-      if (wet && h(50) < 0.08) place.put('rock', ...spot(51), 52, 0.5 + h(53) * 0.4, 0.2);
-
       // A wood's floor and the shrubs of its edge are the woodland layer's (render/woods.ts).
       if (L.tree[i]) continue;
 
       switch (terrain) {
         case Terrain.rock:
-          if (h(90) < 0.7) place.put('rock', ...spot(91), 92, 0.8 + h(93) * 0.9, 0.25);
-          if (h(94) < 0.3) place.put('rock', ...spot(95), 96, 0.5 + h(97) * 0.5, 0.25);
-          if (h(98) < 0.35) place.put('grass-tuft', ...spot(99), 100, 0.9, 0, grassTint);
-          if (h(183) < 0.07)
-            place.put(
-              'boulder',
-              ...spot(184),
-              185,
-              0.9 + h(186) * 0.9,
-              0.06,
-              [1, 1, 1],
-              undefined,
-              Math.floor(h(189) * STANDING_STONE),
-            );
+          if (carpet === 0 && h(98) < 0.35) place.put('grass-tuft', ...spot(99), 100, 0.9, 0, grassTint);
           break;
         case Terrain.mountain:
-          if (h(90) < 0.35) place.put('rock', ...spot(91), 92, 1 + h(93) * 1.2, 0.3);
           break;
         case Terrain.sand: {
           // The river's sandy bank is drawn as grass down to the water (shingle only on a
@@ -278,7 +257,6 @@ export function buildNatureChunk(
           const [px, pz] = spot(111);
           if (h(110) < 0.45 && surfaceY(tiles, px, pz) > WATER_Y + 0.03)
             place.put('grass-tuft', px, pz, 112, 0.85 + h(117) * 0.3, 0, grassTint, undefined, 1);
-          if (h(113) < 0.04) place.put('rock', ...spot(114), 115, 0.5 + h(116) * 0.4, 0.25);
           break;
         }
         default: {
@@ -302,9 +280,8 @@ export function buildNatureChunk(
             else place.put('grass-tuft', px, pz, 204 + k * 6, 0.8 + h(205 + k * 6) * 0.6, 0, grassTint);
           }
           if (h(139) < 0.015) greenBush(...spot(140), 141, 0.6 + h(142) * 0.4);
-          if (h(143) < 0.01) place.put('rock', ...spot(144), 145, 0.5 + h(146) * 0.5, 0.25);
           // Out in the open, clear of the village: thickets of gorse, hawthorn or wild rose, each
-          // thicket one kind, and now and then a great stone that no one has ever moved.
+          // thicket one kind.
           if (mown < 0.1 && !roadSide && !wet) {
             const thicket = patch(x, z, 6, 171);
             if (thicket > THICKET && h(172) < 0.42) {
@@ -320,17 +297,6 @@ export function buildNatureChunk(
                 h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES),
               );
             }
-            if (h(179) < 0.0026)
-              place.put(
-                'boulder',
-                ...spot(180),
-                181,
-                0.9 + h(182) * 0.8,
-                0.05,
-                [1, 1, 1],
-                undefined,
-                h(187) < 0.12 ? STANDING_STONE : Math.floor(h(188) * STANDING_STONE),
-              );
           }
         }
       }
@@ -343,6 +309,7 @@ export function buildNatureChunk(
 export function natureLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
+  let land: LandField | null = null;
   let material: MeshStandardMaterial | null = null;
   let crownMaterial: MeshLambertMaterial | null = null;
   let crownDepth: MeshDepthMaterial | null = null;
@@ -394,6 +361,18 @@ export function natureLayer(): RenderLayer {
         carpet,
       ),
     );
+    land?.field.setChunk(
+      i,
+      buildLandChunk(
+        land.field,
+        tiles,
+        ctx.mirror.layers,
+        swardOf(ctx.mirror.layers),
+        i % CHUNKS_PER_SIDE,
+        Math.floor(i / CHUNKS_PER_SIDE),
+        decorTiles,
+      ),
+    );
   }
 
   return {
@@ -413,6 +392,7 @@ export function natureLayer(): RenderLayer {
       owned = made.owned;
       carpet = env.meadowCarpet;
       field = new ScatterField(c.scene, material, made.kinds, env);
+      land = new LandField(c.scene, env);
       tiles = new SurfaceTiles(c.mirror);
       decorKeys = decorByChunk();
       dirt.markAll();
@@ -468,12 +448,14 @@ export function natureLayer(): RenderLayer {
         if (logSwaps) console.info(`[v2b] nature thinning ${step}: ${built} built, ${reused} reused`);
       }
       const redrew = field.update(env.camera);
-      return swapped || redrew;
+      if (land) land.field.lodScale = env.detailDistance / 80;
+      return (land?.field.update(env.camera) ?? false) || swapped || redrew;
     },
     dispose() {
       for (const cache of caches) if (cache) for (const g of cache.values()) g.dispose();
       for (const g of owned) g.dispose();
       field?.dispose();
+      land?.dispose();
       material?.dispose();
       crownMaterial?.dispose();
       crownDepth?.dispose();

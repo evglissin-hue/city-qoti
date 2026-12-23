@@ -1,0 +1,467 @@
+// What stands on the open land that is not a plant: the hill's rock where it comes up in beds, boulders sunk
+// to their shoulders, the scree under a step, anthills in old turf, haycocks and the swathes they are raked
+// from. The renderer sets them out from the map (render/land.ts), never players and never sim state.
+//
+// They carry shape, a tone and what they are made of (`tkind`, `LAND`); their paint, the lichen, the turf on
+// their backs and the snow, is their material's (render/landMaterial.ts), which lays the ground's own colors
+// where the turf runs on over them. So y = 0 is the ground's line and what is to be sunk lies below it. A
+// piece of rock lies along +x, the way its beds run, and falls away along +z.
+import { BufferAttribute, BufferGeometry } from 'three';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
+import type { Kit } from './types';
+
+/** What a face is made of, for the material. */
+export const LAND = { rock: 1, turf: 2, hay: 3 } as const;
+
+const PALE = 0xcfc4b1;
+const WARM = 0xb8a892;
+const COOL = 0x9d9b99;
+const DARK = 0x77706c;
+const TURF = 0xffffff;
+const HAY = 0xdcc27a;
+const HAY_SHADE = 0xb08f52;
+
+type Rnd = () => number;
+
+/** A plane a stone is cut by: which way it faces and how far off the stone's middle it lies. */
+interface Cut {
+  n: V3;
+  d: number;
+}
+
+const unit = (v: V3): V3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+/** Collects smooth-shaded triangles with a color and a stuff to each corner. */
+class Carver {
+  private readonly pos: number[] = [];
+  private readonly nor: number[] = [];
+  private readonly col: number[] = [];
+  private readonly kind: number[] = [];
+
+  corner(p: V3, n: V3, hex: number, stuff: number, light = 1): void {
+    this.pos.push(p[0], p[1], p[2]);
+    this.nor.push(n[0], n[1], n[2]);
+    const c = (v: number): number => Math.pow(v / 255, 2.2) * light;
+    this.col.push(c((hex >> 16) & 255), c((hex >> 8) & 255), c(hex & 255));
+    this.kind.push(stuff);
+  }
+
+  get triangles(): number {
+    return this.pos.length / 9;
+  }
+
+  build(): BufferGeometry {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nor), 3));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(this.col), 3));
+    g.setAttribute('tkind', new BufferAttribute(new Float32Array(this.kind), 1));
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    return g;
+  }
+}
+
+/** How a stone's corners lie on the faces of a cube round it: close to the edges, so its planes stay plane. */
+const STEPS: Record<'near' | 'far', readonly number[]> = { near: [-1, -0.62, 0.62, 1], far: [-1, 0, 1] };
+
+/**
+ * A stone cut by planes, its edges rounded over (`round`: 6 a cobble, 20 fresh broken). Every point of it is
+ * found along a ray from its middle, so it is whole from any side, and its normal is the mean of the planes
+ * that meet there: flat on a face, turning only over an edge.
+ */
+function stone(
+  s: Carver,
+  at: V3,
+  size: V3,
+  cuts: readonly Cut[],
+  round: number,
+  hex: (p: V3, n: V3) => number,
+  o: { far: boolean; turn?: number; tilt?: number; shade?: (y: number) => number },
+): void {
+  const steps = STEPS[o.far ? 'far' : 'near'];
+  const [ct, st] = [Math.cos(o.turn ?? 0), Math.sin(o.turn ?? 0)];
+  const [ck, sk] = [Math.cos(o.tilt ?? 0), Math.sin(o.tilt ?? 0)];
+  // Tilted about its length (its beds dip along +z), then turned about the upright.
+  const place = (v: V3): V3 => {
+    const y = v[1] * ck - v[2] * sk;
+    const z = v[1] * sk + v[2] * ck;
+    return [v[0] * ct + z * st, y, z * ct - v[0] * st];
+  };
+  const surface = (u: V3): { p: V3; n: V3 } => {
+    let sum = 0;
+    const n: V3 = [0, 0, 0];
+    for (const c of cuts) {
+      const k = (c.n[0] * u[0] + c.n[1] * u[1] + c.n[2] * u[2]) / c.d;
+      if (k <= 0) continue;
+      const w = Math.pow(k, round - 1);
+      sum += w * k;
+      for (let i = 0; i < 3; i++) n[i] = n[i]! + (w * c.n[i]!) / c.d;
+    }
+    const r = Math.pow(sum, -1 / round);
+    const p: V3 = [u[0] * r * size[0], u[1] * r * size[1], u[2] * r * size[2]];
+    return { p, n: unit([n[0] / size[0], n[1] / size[1], n[2] / size[2]]) };
+  };
+  for (let face = 0; face < 6; face++) {
+    const axis = face >> 1;
+    const sign = face & 1 ? 1 : -1;
+    // (Its under side lies on the ground or on the bed below it.)
+    if (axis === 1 && sign < 0) continue;
+    const grid = steps.map((b) =>
+      steps.map((a) => {
+        const v: V3 = [0, 0, 0];
+        v[axis] = sign;
+        v[(axis + 1) % 3] = a * sign;
+        v[(axis + 2) % 3] = b;
+        const { p, n } = surface(unit([v[0] * 1, v[1] * 1, v[2] * 1]));
+        const q = place(p);
+        const m = place(n);
+        const w: V3 = [q[0] + at[0], q[1] + at[1], q[2] + at[2]];
+        return { p: w, n: m, hex: hex(w, m), light: o.shade ? o.shade(w[1]) : 1 };
+      }),
+    );
+    for (let j = 0; j + 1 < steps.length; j++)
+      for (let i = 0; i + 1 < steps.length; i++) {
+        const [a, b, c, d] = [grid[j]![i]!, grid[j]![i + 1]!, grid[j + 1]![i + 1]!, grid[j + 1]![i]!];
+        // Each quad split along its shorter diagonal, so a face bends where the stone does.
+        const far2 = (p: V3, q: V3): number => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+        const tris = far2(a.p, c.p) <= far2(b.p, d.p) ? [a, b, c, a, c, d] : [a, b, d, b, c, d];
+        // What lies wholly under the ground is not drawn.
+        for (let k = 0; k < 6; k += 3) {
+          const t = tris.slice(k, k + 3);
+          if (t.every((q) => q.p[1] < -0.05)) continue;
+          for (const q of t) s.corner(q.p, q.n, q.hex, LAND.rock, q.light);
+        }
+      }
+  }
+}
+
+/** A slab of a bed: flat above and below, its ends and sides broken off square with a corner or two gone. */
+function slabCuts(r: Rnd): Cut[] {
+  const cuts: Cut[] = [
+    { n: [0, 1, 0], d: 1 },
+    { n: [0, -1, 0], d: 1 },
+  ];
+  for (const [x, z] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const) {
+    const skew = (r() - 0.5) * 0.5;
+    cuts.push({
+      n: unit([x + (z ? skew : 0), (r() - 0.35) * 0.3, z + (x ? skew : 0)]),
+      d: 0.86 + r() * 0.12,
+    });
+  }
+  for (let k = 0; k < 3; k++) {
+    const a = Math.PI / 4 + (Math.floor(r() * 4) * Math.PI) / 2 + (r() - 0.5) * 0.5;
+    cuts.push({ n: unit([Math.cos(a), (r() - 0.4) * 0.5, Math.sin(a)]), d: 0.98 + r() * 0.2 });
+  }
+  return cuts;
+}
+
+/** A field stone: cut every way, flatter on top. */
+function boulderCuts(r: Rnd, n: number): Cut[] {
+  const cuts: Cut[] = [
+    { n: unit([(r() - 0.5) * 0.5, 1, (r() - 0.5) * 0.5]), d: 0.8 },
+    { n: [0, -1, 0], d: 0.9 },
+  ];
+  const turn = r() * Math.PI * 2;
+  for (let k = 0; k < n; k++) {
+    const a = turn + ((k + (r() - 0.5) * 0.6) / n) * Math.PI * 2;
+    cuts.push({ n: unit([Math.cos(a), 0.08 + r() * 0.4, Math.sin(a)]), d: 0.82 + r() * 0.2 });
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = turn + 0.4 + ((k + (r() - 0.5) * 0.7) / 4) * Math.PI * 2;
+    cuts.push({ n: unit([Math.cos(a), 0.9 + r() * 0.5, Math.sin(a)]), d: 0.84 + r() * 0.14 });
+  }
+  return cuts;
+}
+
+type Draw = (s: Carver, r: Rnd, far: boolean, v: number) => void;
+function kit(id: string, seed: number, draw: Draw): Kit {
+  return {
+    id,
+    kind: 'nature',
+    build: (opts) => {
+      const at = opts?.seed ?? seed;
+      const s = new Carver();
+      draw(s, seeded(at * 7 + 3), opts?.lod === 'low', at);
+      return s.build();
+    },
+  };
+}
+
+/** Darker toward the ground, where the light does not get in under it. */
+const sunk =
+  (height: number, floor = 0.62) =>
+  (y: number): number =>
+    floor + (1 - floor) * Math.min(1, Math.max(0, y / height + 0.15));
+
+/**
+ * The hill's own rock come up through the turf: three to five beds, one on another, each drawn back from the
+ * one under it on the steep side and dipping away into the hill on the other, where the turf runs up over them.
+ */
+export const outcrop: Kit = kit('outcrop', 71, (s, r, far) => {
+  const beds = 3 + Math.floor(r() * 1.6);
+  // Blocks a bed may yet be broken into: a pile of rubble is no bed.
+  let spare = 2;
+  const long = 0.75 + r() * 0.4;
+  const tilt = 0.16 + r() * 0.12;
+  const base = mixHex(WARM, COOL, r());
+  let y = -0.07;
+  let z = 0;
+  let half = long;
+  for (let b = 0; b < beds; b++) {
+    const thick = (0.06 + r() * 0.055) * (b ? 1 : 1.3);
+    const deep = 0.42 - b * 0.055 + r() * 0.06;
+    const hex = vary(mixHex(base, b % 2 ? PALE : DARK, 0.18 + r() * 0.3), r, 1);
+    // A bed is broken across once or twice, each block slipped a little.
+    const blocks = far || spare <= 0 ? 1 : 1 + Math.floor(r() * 1.9);
+    spare -= blocks - 1;
+    let x = -half;
+    for (let k = 0; k < blocks; k++) {
+      const share = ((2 * half) / blocks) * (0.86 + r() * 0.28);
+      const w = Math.min(share, half - x + 0.04);
+      if (w < 0.12) break;
+      const slip = (r() - 0.5) * 0.09;
+      stone(
+        s,
+        [x + w / 2, y + thick, z + slip],
+        [w / 2 - 0.006, thick, deep],
+        slabCuts(r),
+        far ? 9 : 15,
+        () => vary(hex, r, 0.25),
+        { far, turn: (r() - 0.5) * 0.1, tilt, shade: sunk(0.3) },
+      );
+      x += w;
+    }
+    y += thick * 1.92;
+    z += 0.05 + r() * 0.07;
+    half *= 0.76 + r() * 0.18;
+  }
+});
+
+/** A boulder nobody has moved, up to its shoulders in the turf, now and then split in two by frost. */
+export const fieldStone: Kit = kit('field-stone', 81, (s, r, far, seed) => {
+  const hex = vary(mixHex(mixHex(WARM, COOL, r()), PALE, r() * 0.4), r, 1.2);
+  const wide = 0.24 + r() * 0.12;
+  const tall = 0.17 + r() * 0.1;
+  const split = seed % 3 === 2;
+  const turn = r() * Math.PI;
+  const one = (x: number, z: number, w: number, h: number, d: number, lean: number): void =>
+    stone(s, [x, h * 0.42, z], [w, h, d], boulderCuts(r, 6), far ? 7 : 11, () => vary(hex, r, 0.3), {
+      far,
+      turn,
+      tilt: lean,
+      shade: sunk(0.24),
+    });
+  if (split) {
+    one(
+      -wide * 0.55 * Math.cos(turn),
+      wide * 0.55 * Math.sin(turn),
+      wide * 0.55,
+      tall * 1.1,
+      wide * 0.8,
+      0.12,
+    );
+    one(
+      wide * 0.62 * Math.cos(turn),
+      -wide * 0.62 * Math.sin(turn),
+      wide * 0.5,
+      tall * 0.86,
+      wide * 0.74,
+      -0.1,
+    );
+  } else one(0, 0, wide, tall, wide * (0.72 + r() * 0.2), (r() - 0.5) * 0.3);
+  if (far) return;
+  const n = 1 + Math.floor(r() * 3);
+  for (let k = 0; k < n; k++) {
+    const a = r() * Math.PI * 2;
+    const q = 0.045 + r() * 0.045;
+    stone(
+      s,
+      [Math.cos(a) * (wide + q), q * 0.3, Math.sin(a) * (wide + q)],
+      [q, q * 0.72, q * 0.8],
+      boulderCuts(r, 5),
+      8,
+      () => vary(hex, r, 1),
+      { far: true, turn: a, shade: sunk(0.1) },
+    );
+  }
+});
+
+/** One set on end long before the village came, a head taller than a grown villager. */
+export const standingStone: Kit = kit('standing-stone', 91, (s, r, far) => {
+  const hex = vary(mixHex(COOL, PALE, 0.35), r, 1);
+  const cuts = slabCuts(r);
+  cuts[0] = { n: unit([0.34, 1, 0.1]), d: 0.96 };
+  cuts.push({ n: unit([-0.8, 0.9, 0]), d: 1.02 });
+  stone(s, [0, 0.26, 0], [0.13, 0.4, 0.085], cuts, far ? 8 : 12, () => vary(hex, r, 0.4), {
+    far,
+    tilt: 0.06 + r() * 0.08,
+    turn: (r() - 0.5) * 0.4,
+    shade: sunk(0.3),
+  });
+});
+
+/** Broken stone that has come down off a step and lies where it stopped, the big pieces farthest. */
+export const scree: Kit = kit('scree', 101, (s, r, far) => {
+  const n = far ? 5 : 13;
+  const hex = mixHex(WARM, COOL, r());
+  for (let k = 0; k < n; k++) {
+    const t = (k + r()) / n;
+    const x = (r() - 0.5) * 1.05;
+    const q = 0.028 + 0.05 * t * (0.5 + r()) + (far ? 0.03 : 0);
+    stone(
+      s,
+      [x, q * 0.28, -0.4 + 0.85 * t],
+      [q * (1 + r() * 0.5), q * 0.62, q],
+      boulderCuts(r, 5),
+      13,
+      () => vary(mixHex(hex, PALE, r() * 0.5), r, 0.8),
+      { far: true, turn: r() * 3, tilt: (r() - 0.5) * 0.6, shade: sunk(0.09) },
+    );
+  }
+});
+
+/** A low dome of turf or hay: rings of corners up a rounded side, wandering a little. */
+function dome(
+  s: Carver,
+  r: Rnd,
+  o: {
+    x?: number;
+    z?: number;
+    wide: number;
+    deep?: number;
+    tall: number;
+    sides: number;
+    rings: number;
+    bulge: number;
+    stuff: number;
+    foot: number;
+    top: number;
+  },
+): void {
+  const { sides, rings } = o;
+  const wander = Array.from({ length: sides }, () => 0.9 + r() * 0.2);
+  const at = (k: number, t: number): V3 => {
+    const a = ((k % sides) / sides) * Math.PI * 2;
+    // Steep at the foot and round over the top (`bulge`: 1 a cone, 2 a dome).
+    const w =
+      Math.pow(1 - Math.pow(t, o.bulge), 1 / o.bulge) *
+      (1 + 0.04 * Math.sin(k * 2.4 + t * 5)) *
+      (t < 1 ? wander[k % sides]! : 1);
+    return [
+      (o.x ?? 0) + Math.cos(a) * w * o.wide,
+      t * o.tall - 0.015,
+      (o.z ?? 0) + Math.sin(a) * w * (o.deep ?? o.wide),
+    ];
+  };
+  const normal = (k: number, t: number): V3 => {
+    const a = ((k % sides) / sides) * Math.PI * 2;
+    const up = 0.35 + 1.5 * Math.pow(t, 1.4);
+    return unit([Math.cos(a) / o.wide, (up * 0.55) / o.tall, Math.sin(a) / (o.deep ?? o.wide)]);
+  };
+  for (let j = 0; j < rings; j++) {
+    const [t0, t1] = [j / rings, (j + 1) / rings];
+    for (let k = 0; k < sides; k++) {
+      const quad = [
+        [k, t0],
+        [k + 1, t0],
+        [k + 1, t1],
+        [k, t1],
+      ] as const;
+      const order = t1 >= 1 ? [0, 2, 1] : [0, 2, 1, 0, 3, 2];
+      for (const q of order) {
+        const [kk, t] = quad[q]!;
+        s.corner(at(kk, t), t >= 1 ? [0, 1, 0] : normal(kk, t), mixHex(o.foot, o.top, t), o.stuff);
+      }
+    }
+  }
+}
+
+/** An anthill in old turf: a grown-over dome, as many as there are years the plow has not been by. */
+export const anthill: Kit = kit('anthill', 111, (s, r, far) => {
+  const hills = far ? 1 : 1 + Math.floor(r() * 2.5);
+  for (let k = 0; k < hills; k++) {
+    const a = r() * Math.PI * 2;
+    const w = (k ? 0.09 : 0.15) + r() * 0.05;
+    dome(s, r, {
+      x: k ? Math.cos(a) * 0.3 : 0,
+      z: k ? Math.sin(a) * 0.3 : 0,
+      wide: w,
+      tall: w * (0.72 + r() * 0.2),
+      sides: far ? 6 : 9,
+      rings: far ? 2 : 3,
+      bulge: 1.9,
+      stuff: LAND.turf,
+      foot: TURF,
+      top: TURF,
+    });
+  }
+});
+
+/** A haycock: a man's fork loads heaped and combed down to shed the rain, a wisp out at the top. */
+export const haycock: Kit = kit('haycock', 121, (s, r, far) => {
+  const tall = 0.4 + r() * 0.1;
+  const wide = 0.24 + r() * 0.04;
+  dome(s, r, {
+    wide,
+    deep: wide * (0.9 + r() * 0.15),
+    tall,
+    sides: far ? 6 : 11,
+    rings: far ? 3 : 5,
+    bulge: 1.45,
+    stuff: LAND.hay,
+    foot: HAY_SHADE,
+    top: HAY,
+  });
+  if (far) return;
+  // Loose hay about its foot.
+  for (let k = 0; k < 4; k++) {
+    const a = r() * Math.PI * 2;
+    dome(s, r, {
+      x: Math.cos(a) * wide * 1.05,
+      z: Math.sin(a) * wide * 1.05,
+      wide: 0.07 + r() * 0.05,
+      tall: 0.035 + r() * 0.02,
+      sides: 5,
+      rings: 1,
+      bulge: 1.4,
+      stuff: LAND.hay,
+      foot: HAY_SHADE,
+      top: HAY,
+    });
+  }
+});
+
+/** A swath: the cut grass as the scythe laid it, a low ragged bank a tile long that runs on into the next. */
+export const swath: Kit = kit('swath', 131, (s, r, far) => {
+  const n = far ? 2 : 6;
+  const rows = 5;
+  const shape = Array.from({ length: n + 1 }, () => ({
+    z: (r() - 0.5) * 0.06,
+    w: 0.12 + r() * 0.05,
+    h: 0.05 + r() * 0.03,
+  }));
+  shape[n] = shape[0]!;
+  const at = (i: number, k: number): { p: V3; n: V3; hex: number } => {
+    const q = shape[i]!;
+    const u = (k / (rows - 1)) * 2 - 1;
+    return {
+      p: [(i / n - 0.5) * 1.02, q.h * (1 - u * u) - 0.008, q.z + u * q.w],
+      n: unit([0, 0.7, u * 1.1]),
+      hex: mixHex(HAY_SHADE, HAY, 1 - u * u * 0.8),
+    };
+  };
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k + 1 < rows; k++) {
+      const [a, b, c, d] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
+      for (const q of [a, b, c, a, c, d]) s.corner(q.p, q.n, q.hex, LAND.hay);
+    }
+});

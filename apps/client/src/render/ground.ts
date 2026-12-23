@@ -73,10 +73,10 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
 
 // The grass's own greens, before the washes (washes.ts): a fresh sap green, primrose where it is warm.
 const GRASS = rgb(palette2.grass);
-const GRASS_WARM = rgb(0xcbd072);
+const GRASS_WARM = rgb(0xbccd6e);
 const GRASS_LUSH = rgb(0x7bb163);
 /** Thin soil reads dry and straw-pale, rich soil deep and lush. */
-const GRASS_DRY = rgb(0xd6cc88);
+const GRASS_DRY = rgb(0xcdc985);
 const GRASS_RICH = rgb(0x66a657);
 /** Hill turf: thin, wiry, paler and grayer than the valley's. */
 const GRASS_HILL = rgb(0xafb573);
