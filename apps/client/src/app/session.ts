@@ -678,11 +678,29 @@ export class Session {
     this.queuePresence(`${x},${z},${tool}`);
   }
 
+  /** What this seat has in hand when that is no tool on the ground (a card at the card table), or null. */
+  private attending: string | null = null;
+
+  /**
+   * Tells the other seat what this one has its hands on away from the ground, in the tool's place, with
+   * the cursor where it last was. Null when it is done there.
+   */
+  attend(what: string | null): void {
+    if (what === this.attending) return;
+    this.attending = what;
+    if (what === null) return this.pointerLeft();
+    if (this.presence.away) clearTimeout(this.presence.away);
+    this.presence.away = 0;
+    const look = this.renderer?.rig.look;
+    const [x, z] = this.presence.key ? this.presence.key.split(',') : [look?.x ?? 0, look?.z ?? 0];
+    this.queuePresence(`${x},${z},${what}`);
+  }
+
   /** The pointer left the valley: after a moment, tell the other seat my cursor is away. */
   private pointerLeft(): void {
     this.hoverSpot.value = null;
     this.renderer?.setHover(null);
-    if (this.presence.away || !this.connection) return;
+    if (this.presence.away || !this.connection || this.attending !== null) return;
     this.presence.away = setTimeout(() => {
       this.presence.away = 0;
       this.queuePresence('');

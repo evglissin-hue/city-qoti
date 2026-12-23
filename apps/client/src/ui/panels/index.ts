@@ -8,8 +8,10 @@ import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
+import { HandPanel } from '../hand/CardTable';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { TableThings } from '../table/Things';
 import { AchievementsPanel } from './Achievements';
 import { AlertsPanel } from './Alerts';
 import { AwayLetterPanel } from './AwayLetter';
@@ -95,6 +97,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
   { id: 'gap-tags', side: 'world', component: GapTags },
   { id: 'guide', side: 'overlay', component: GuidePanel, modes: STANDARD },
+  { id: 'hand', side: 'overlay', component: HandPanel, modes: STANDARD },
   { id: 'inspector', side: 'right', component: InspectorPanel },
   { id: 'letters', side: 'book', component: LettersPanel, lens: 'hearth', label: 'Letters', icon: 'letter', key: 'o', modes: STANDARD, order: 35 },
   { id: 'measure', side: 'overlay', component: MeasurePanel },
@@ -115,6 +118,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
   { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'storybook', modes: STANDARD, order: 30, wide: true },
+  { id: 'table', side: 'overlay', component: TableThings, modes: STANDARD },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },

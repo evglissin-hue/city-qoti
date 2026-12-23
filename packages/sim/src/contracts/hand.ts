@@ -121,8 +121,8 @@ export interface DraftView {
   lent: SeatId[];
   /** Every card dealt, printed, sorted by id. */
   faces: CardFace[];
-  /** The resident at the table or who would sit down at it: who they are, and what they last said. */
-  helper?: { id: EntityId; name: string; says?: string };
+  /** The resident at the table or who would sit down at it: who they are, what they last said, and of which card. */
+  helper?: { id: EntityId; name: string; says?: string; about?: string };
   /** The tick a helper takes an empty chair, and the tick everything still unchosen is chosen. */
   sitsIn: number;
   closes: number;

@@ -144,13 +144,13 @@ const DRAWN: Record<string, string> = {
 };
 
 /** @cx,cy,r and #x,y,w,h,r written out as path data. */
-function outline(d: string): string {
+export function outline(d: string): string {
   return d
-    .replace(/@([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, rx, ry = rx) => {
+    .replace(/@(-?[\d.]+),(-?[\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, rx, ry = rx) => {
       const wide = 2 * Number(rx);
       return `M${Number(x) - Number(rx)} ${y}a${rx} ${ry} 0 1 0 ${wide} 0a${rx} ${ry} 0 1 0-${wide} 0z`;
     })
-    .replace(/#([\d.]+),([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, w, h, r = '0') => {
+    .replace(/#(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, w, h, r = '0') => {
       const n = Number(r);
       const [across, down] = [Number(w) - 2 * n, Number(h) - 2 * n];
       const turn = (dx: number, dy: number) => (n ? `a${n} ${n} 0 0 1 ${dx} ${dy}` : '');
@@ -159,7 +159,7 @@ function outline(d: string): string {
 }
 
 /** What a layer's first word draws: the classes of styles/pictograms.css, back to front. */
-function classes(word: string): string[] {
+export function classes(word: string): string[] {
   const paint = word.slice(1);
   if (word[0] === '~') return [`flat of-${paint}`];
   if (word[0] === '=') return [`brush of-${paint}`];
@@ -168,7 +168,8 @@ function classes(word: string): string[] {
   return [`inked of-${word}`];
 }
 
-function draw(layers: string): JSX.Element {
+/** A pictogram from its line of layers, on the 24 by 24 sheet they are all drawn on. */
+export function draw(layers: string): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" class="pictogram" aria-hidden="true">
       {layers.split(' | ').flatMap((layer, i) => {

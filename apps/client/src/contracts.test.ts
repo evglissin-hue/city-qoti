@@ -484,6 +484,7 @@ describe('I0 contracts', () => {
       | 'setBubbles'
       | 'highlight'
       // The endpaper map as a still for the printed storybook
+      | 'cover'
       | 'endpaperStill'
       // The sign under a pointer, and the buildings of its group
       | 'pickSign'

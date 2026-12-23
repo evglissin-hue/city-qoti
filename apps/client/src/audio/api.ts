@@ -28,7 +28,13 @@ export type SoundCueId =
   | 'achievement'
   | 'rank-up'
   | 'built'
-  | 'emote';
+  | 'emote'
+  // The card table: one up out of the hand, one put down, two piles across, a deal, the turn-over
+  | 'card-deal'
+  | 'card-down'
+  | 'card-lift'
+  | 'card-pass'
+  | 'card-turn';
 
 /**
  * The recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).

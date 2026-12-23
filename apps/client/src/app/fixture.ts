@@ -73,6 +73,9 @@ export async function createFixtureValley(
   // ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
   const gathering = new URLSearchParams(location.search).get('gathering');
   if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
+  // ?hand=season:2+pair and the like put a hand of undertakings on the table (app/handFixture.ts).
+  const hand = new URLSearchParams(location.search).get('hand');
+  if (hand !== null) (await import('./handFixture')).handFixture(state, hand);
   // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);

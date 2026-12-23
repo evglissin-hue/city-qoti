@@ -71,7 +71,7 @@ function draftView(state: WorldState, d: Draft): DraftView {
         id: helper.id,
         name: fullName(helper),
         // Two ways of saying it, one a season, so the same card passed again is not the same remark.
-        ...(said && { says: said.passed[d.season % 2]! }),
+        ...(said && { says: said.passed[d.season % 2]!, about: said.id }),
       },
     }),
     sitsIn: sitsInAt(d),

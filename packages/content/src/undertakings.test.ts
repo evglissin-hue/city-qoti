@@ -125,10 +125,11 @@ describe('the deck of undertakings', () => {
       ['lead', 28],
       ['tail', 34],
       ['thing', 28],
-      ['says', 100],
-      ['edge', 112],
-      ['snag', 112],
-      ['ask', 104],
+      // Two or three lines each at the width of a card (apps/client/src/ui/hand/hand.css).
+      ['says', 80],
+      ['edge', 90],
+      ['snag', 82],
+      ['ask', 76],
       ['count', 72],
       ['how', 124],
       ['laid', 124],
@@ -137,7 +138,7 @@ describe('the deck of undertakings', () => {
     for (const u of undertakings) {
       for (const [field, n] of most)
         if ((u[field] as string).length > n) over.push(`${u.id}.${field} ${(u[field] as string).length}`);
-      for (const l of u.left) if (l.length > 66) over.push(`${u.id}.left ${l.length}`);
+      for (const l of u.left) if (l.length > 48) over.push(`${u.id}.left ${l.length}`);
       for (const l of [...u.kept, ...u.missed]) if (l.length > 200) over.push(`${u.id}.page ${l.length}`);
       for (const l of u.passed) if (l.length > 124) over.push(`${u.id}.passed ${l.length}`);
     }
