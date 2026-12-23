@@ -50,6 +50,7 @@ export type SoundCueId =
   | 'duet-timber'
   // The walk lit from both ends: a wick taking, the note a lamp is, a gust coming down the street, and a
   // flame it has had
+  | 'duet-bell'
   | 'duet-flame'
   | 'duet-lamp'
   | 'duet-out'
@@ -93,9 +94,10 @@ export interface AudioApi {
   stinger?(id: StingerId): number;
   /**
    * Plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
-   * panned to its side, `delay` seconds from now. Fireworks use it; the rate limit does not apply.
+   * panned to its side, `delay` seconds from now and `up` semitones higher than it is written. Fireworks use
+   * it; the rate limit does not apply.
    */
-  cueAt?(id: SoundCueId, x: number, z: number, delay?: number): void;
+  cueAt?(id: SoundCueId, x: number, z: number, delay?: number, up?: number): void;
 }
 
 /** The engine the client starts with until C5G lands: does nothing, quietly. */

@@ -91,7 +91,7 @@ export const bellTunes: Readonly<
 
 /** What whoever keeps the tower says. {who} the one with the ropes, {n} how many notes, in words. */
 export const bellsSays = {
-  first: ['Three bells. You make a tune of them, and the other end gives it back.'],
+  first: ['Three bells. One end makes a tune of them, and the other end gives it back.'],
   /** To the one who begins a phrase, and to the one who listens. */
   yours: ['Any {n} you like.', '{n}, this time. Whatever comes.', '{n} notes. Make it a good one.'],
   theirs: ['{who} has it. Listen.', 'Hush. This is {who}.'],

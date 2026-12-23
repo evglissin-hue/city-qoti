@@ -64,6 +64,9 @@ export function clearShot(
   return best;
 }
 
+/** Half of what a lens sees, across, for each tile out from it. */
+const LENS = 0.47;
+
 /** How much of a shot has a post in it: one close to the eye, between it and what it looks at. */
 function posted(shot: StageShot, { posts }: InTheWay): number {
   const [ex, , ez] = shot.eye;
@@ -75,9 +78,9 @@ function posted(shot: StageShot, { posts }: InTheWay): number {
     const along = ((px - ex) * dx + (pz - ez) * dz) / far;
     if (along < -0.25 || along > Math.min(1.7, far - 0.35)) continue;
     const aside = Math.abs((px - ex) * dz - (pz - ez) * dx) / far;
-    // The nearer it is, the more of the picture it fills.
-    const wide = 0.16 + 0.24 * Math.max(0, 1 - along);
-    if (aside < wide) worst = Math.max(worst, 0.55 * (1 - along / 2.2));
+    // The nearer it is, the more of the picture it fills; and right against the lens, wherever in it.
+    if (aside < 0.16 + 0.24 * Math.max(0, 1 - along)) worst = Math.max(worst, 0.55 * (1 - along / 2.2));
+    if (along < 1 && aside < Math.max(0, along) * LENS + 0.13) worst = Math.max(worst, 0.8 * (1 - along / 1.2));
   }
   return worst;
 }

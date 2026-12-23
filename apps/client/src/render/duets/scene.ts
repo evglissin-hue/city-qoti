@@ -14,6 +14,8 @@ export interface StageNews {
   what: string;
   /** Whose hand it was, where it was one's. */
   hand?: 0 | 1;
+  /** Which of several things it was done to, from 1. */
+  n?: number;
 }
 
 /** Somebody in it: where they stand to begin with, and how they are posed each frame. */

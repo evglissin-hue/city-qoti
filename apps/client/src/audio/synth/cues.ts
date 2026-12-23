@@ -33,6 +33,7 @@ export const TUNED_CUES: ReadonlySet<SoundCueId> = new Set([
   'achievement',
   'built',
   'card-turn',
+  'duet-bell',
   'duet-heave',
   'duet-lamp',
   'emote',
@@ -698,6 +699,40 @@ function duetLamp(): Float32Array {
   );
 }
 
+/**
+ * The big one of three bells hung low on the grass, from beside it: the clapper's knock, the note, and the
+ * hum of it going on. Cast to a tune, so what a bell has of a minor third is only a color; the other two are
+ * the same bell played higher.
+ */
+function duetBell(rand: Rand): Float32Array {
+  const f = midiToHz(72);
+  const out = buf(3.4);
+  const partials: [ratio: number, loud: number, rings: number][] = [
+    [0.5, 0.34, 3.2],
+    [1, 0.62, 2.4],
+    [1.19, 0.13, 1.3],
+    [1.5, 0.2, 1.4],
+    [2, 0.5, 1.5],
+    [2.51, 0.12, 0.7],
+    [3.01, 0.17, 0.6],
+    [4.1, 0.14, 0.36],
+    [5.4, 0.08, 0.2],
+    [6.9, 0.05, 0.12],
+  ];
+  const parts = partials.flatMap(([r, a, t]) => [
+    new Partial(f * r, a * 0.62, t60Per(t), rand() * 6),
+    new Partial(f * r * 1.0021, a * 0.38, t60Per(t * 0.92), rand() * 6),
+  ]);
+  const knock = new Biquad('bandpass', 2600, 0.8);
+  for (let i = 0; i < out.length; i++) {
+    let s = 0;
+    for (const p of parts) s += p.run();
+    const t = i / RENDER_RATE;
+    out[i] = s * attack(i, 0.0014) + knock.run(noise(rand)) * Math.exp(-t / 0.006) * 0.5;
+  }
+  return out;
+}
+
 /** A gust round the corner, down the street and gone: what it does to the leaves comes first. */
 function duetWind(rand: Rand): Float32Array {
   const out = buf(3.1);
@@ -781,6 +816,7 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   'card-pass': (r) => cardPass(r),
   'card-turn': (r) => cardTurn(r),
   coins: (r) => coins(r),
+  'duet-bell': (r) => duetBell(r),
   'duet-flame': (r) => duetFlame(r),
   'duet-heave': (r) => duetHeave(r),
   'duet-ho': (r) => duetHo(r),

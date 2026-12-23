@@ -45,6 +45,7 @@ const CARD_GAIN: Partial<Record<SoundCueId, number>> = {
 
 /** How loud the things that take two are, close to: one stands beside them. */
 export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
+  'duet-bell': 0.36,
   'duet-flame': 0.34,
   'duet-heave': 0.34,
   'duet-ho': 0.3,

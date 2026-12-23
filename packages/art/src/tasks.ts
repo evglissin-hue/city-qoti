@@ -50,6 +50,8 @@ export const TASK = {
   taper: 16,
   /** The same taper drawn in, and the other hand round its flame. */
   shelter: 17,
+  /** A bell rope: both fists on its wool as high as they go, and straight down past the chin with a bob of the knees. */
+  ring: 18,
 } as const;
 export type TaskKind = (typeof TASK)[keyof typeof TASK];
 
@@ -307,6 +309,18 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.02, 0.14],
     knee: [0.08, 0.2],
     head: [0.05, 0.34],
+    turn: [0, 0],
+  },
+  [TASK.ring]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(-2.543, 0.408, -0.128, 0), pose(-0.661, 0.414, 0.066, 0.425)],
+    left: [pose(-2.16, -0.439, 0.093, 0.369), pose(-0.709, -0.386, -0.082, 0.031)],
+    lean: [-0.03, 0.13],
+    knee: [0.02, 0.34],
+    head: [-0.34, 0.1],
     turn: [0, 0],
   },
 };

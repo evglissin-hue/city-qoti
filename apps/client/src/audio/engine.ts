@@ -387,10 +387,10 @@ export class AudioEngine implements AudioApi {
     return this.bank.get(this.bank.want({ kind: 'cue', id }));
   }
 
-  cueAt(id: SoundCueId, x: number, z: number, delay = 0): void {
+  cueAt(id: SoundCueId, x: number, z: number, delay = 0, up = 0): void {
     if (this.ctx.state !== 'running') return;
     const rec = this.shot(id);
-    const buffer = rec?.buffer ?? this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const buffer = rec?.buffer ?? this.cueBuffer(id);
     const look = this.source?.look() ?? null;
     const f =
       look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
@@ -405,6 +405,8 @@ export class AudioEngine implements AudioApi {
     if (level < 0.004) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
+    const shift = (TUNED_CUES.has(id) ? keyShift(this.music.key) : 0) + up;
+    if (shift !== 0) src.playbackRate.value = Math.pow(2, shift / 12);
     const g = this.ctx.createGain();
     g.gain.value = level;
     const pan = this.ctx.createStereoPanner();

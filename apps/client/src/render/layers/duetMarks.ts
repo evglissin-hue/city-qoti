@@ -17,6 +17,8 @@ import {
   type BufferGeometry,
   type CanvasTexture,
 } from 'three';
+import { bellsAtRest } from '../duets/bells/rest';
+import { bellsGround } from '../duets/bells/scene';
 import { frameLayout } from '../duets/frame/scene';
 import { toWorld } from '../duets/ground';
 import { holdLamps } from '../duets/lamps/hold';
@@ -41,6 +43,7 @@ export interface MarkSpot {
 }
 
 const MARKS: Readonly<Record<string, () => BufferGeometry>> = {
+  bells: bellsAtRest,
   frame: () => ropePeg(1),
   lamps: () => taperCrock(1),
 };
@@ -76,6 +79,10 @@ export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: Duet
     const ends = markSpots(m, [act, 0, tile, subject]);
     if (ends.length > 1) return ends[0]!;
   }
+  if (act === 'bells') {
+    const g = bellsGround(m, tile, subject);
+    return { act, x: g.x, z: g.z, heading: g.heading };
+  }
   return { act, x: (tile % MAP_SIZE) + 0.5, z: Math.floor(tile / MAP_SIZE) + 0.5, heading: 0 };
 }
 
@@ -84,8 +91,9 @@ const FACES = {
   print: 'Alegreya, Georgia, serif',
 } as const;
 
-/** How the words are on each act's plate: cut in timber, or painted in cream on enamel. */
+/** How the words are on each act's plate: cast in bronze, cut in timber, painted in cream on enamel. */
 const CUTS: Readonly<Record<string, Cut>> = {
+  bells: { dark: 'rgba(61, 41, 12, 0.92)', light: 'rgba(255, 236, 176, 0.55)', ...FACES },
   frame: { dark: 'rgba(58, 33, 16, 0.94)', light: 'rgba(255, 236, 196, 0.5)', ...FACES },
   lamps: { dark: 'rgba(250, 238, 206, 0.97)', light: 'rgba(8, 26, 22, 0.55)', ...FACES },
 };

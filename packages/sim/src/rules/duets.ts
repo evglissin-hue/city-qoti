@@ -62,7 +62,10 @@ export const BELLS_AT = {
   round: 2,
   lead: 3,
   want: 4,
-  /** Notes rung of it so far, by whoever has the turn, and times it has been got wrong. */
+  /**
+   * Notes rung of it so far, by whoever has the turn (while it is rung again: those that were right before
+   * the one that was not), and times it has been got wrong.
+   */
   got: 5,
   tries: 6,
   /** The count of the last stroke, or of whatever began since. */

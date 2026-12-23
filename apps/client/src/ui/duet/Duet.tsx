@@ -388,7 +388,8 @@ function usePlaces(session: Session, root: { current: HTMLElement | null }): voi
         if (!p) continue;
         const half = node.offsetWidth / 2 + 14;
         const x = Math.max(half, Math.min(innerWidth - half, p.x));
-        const y = Math.max(node.offsetHeight + 16, p.y);
+        // Under the top edge, and over whatever is along the foot.
+        const y = Math.max(node.offsetHeight + 16, Math.min(innerHeight - 118, p.y));
         node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       }
     };

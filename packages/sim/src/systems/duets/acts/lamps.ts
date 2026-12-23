@@ -383,8 +383,8 @@ export const lamps: DuetAct = {
       thing: streetName(state, d.tile),
       plaque:
         axis === 0
-          ? { x: x + 0.55, z: z + side * 0.2, rot: side < 0 ? 0 : 32 }
-          : { x: x + side * 0.2, z: z + 0.55, rot: side < 0 ? 48 : 16 },
+          ? { x: x + 0.75, z: z + side * 0.2, rot: side < 0 ? 0 : 32 }
+          : { x: x + side * 0.2, z: z + 0.75, rot: side < 0 ? 48 : 16 },
       picture: { focus: [x, z], radius: 6 },
       words: [['n', String(d.beats)]],
       refs: d.things[0] ? [d.things[0]] : [],

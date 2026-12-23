@@ -13,6 +13,7 @@ export const CUE_GAP: Record<SoundCueId, number> = {
   'card-pass': 0.6,
   'card-turn': 2,
   coins: 12,
+  'duet-bell': 0.04,
   'duet-flame': 0.08,
   'duet-heave': 0.4,
   'duet-ho': 0.5,

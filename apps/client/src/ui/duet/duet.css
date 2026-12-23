@@ -437,6 +437,102 @@ button.duet-pin:focus-visible {
   animation: peg-in 300ms cubic-bezier(0.2, 1.8, 0.5, 1);
 }
 
+/* The slate a phrase is chalked on, in the frame a school slate has. */
+.slate {
+  --slate: color-mix(in srgb, var(--cloth-slate) 52%, var(--ink-line));
+  display: block;
+  padding: 3px 4px;
+  border: 5px solid var(--paint-wood);
+  border-radius: 5px;
+  outline: 2px solid var(--ink-line);
+  background:
+    radial-gradient(
+      ellipse at 30% 20%,
+      color-mix(in srgb, var(--paint-white) 9%, transparent),
+      transparent 62%
+    ),
+    var(--slate);
+  box-shadow: var(--shadow);
+}
+
+.slate svg {
+  display: block;
+}
+
+.slate path,
+.slate circle {
+  stroke: var(--paint-white);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.chalk-bell path:first-child {
+  fill: color-mix(in srgb, var(--wool) 78%, var(--slate));
+  stroke: var(--wool);
+  stroke-width: 2.3;
+}
+
+.chalk-bell circle {
+  fill: var(--wool);
+  stroke: none;
+}
+
+/* The color of its rope's wool: red for the big one, white, and blue for the small. */
+.wool-1 {
+  --wool: var(--paint-coral);
+}
+
+.wool-2 {
+  --wool: var(--paint-cream);
+}
+
+.wool-3 {
+  --wool: var(--paint-sky);
+}
+
+.chalk-bell.note {
+  animation: chalk-on 170ms ease-out;
+}
+
+@keyframes chalk-on {
+  from {
+    opacity: 0;
+  }
+}
+
+.chalk-bell.ghost {
+  opacity: 0.32;
+}
+
+.slate .chalk-dash {
+  opacity: 0.42;
+}
+
+.slate .chalk-strike {
+  stroke-width: 3.2;
+}
+
+.slate .chalk-line {
+  stroke-width: 2.6;
+  stroke-dasharray: 260;
+  animation: chalk-under 420ms ease-out;
+}
+
+@keyframes chalk-under {
+  from {
+    stroke-dashoffset: 260;
+  }
+}
+
+/* A number over the block each of one's ropes comes down from. */
+.duet-stage button.own-plate.rope-plate {
+  justify-content: center;
+  min-width: 27px;
+  padding: 2px 7px 3px;
+}
+
 /* The pointer is a flame: a ring to say where, and nothing that points. */
 .duet-stage.act-lamps:not(.is-up) {
   cursor:
@@ -547,6 +643,8 @@ button.duet-pin:focus-visible {
   .duet-invite,
   .duet-shade,
   .spoken *,
+  .slate *,
+  .lamp-row i.lit,
   .peg-board i.in {
     animation: none;
   }

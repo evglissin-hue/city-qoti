@@ -570,6 +570,8 @@ export class Session {
     for (const r of change.rejections) {
       if (r.seat !== this.seat) continue;
       const type = this.sentTypes.get(r.seq);
+      // A hand that was a tenth of a second late on a rope is told so by the rope.
+      if (type === 'duet.act') continue;
       this.toast(
         this.undo.undoSeqs.has(r.seq) ? undoText.refused(r.reason, type) : rejectTextFor(type, r.reason),
       );

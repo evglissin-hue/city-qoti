@@ -483,9 +483,11 @@ export class LampsScene implements Scene {
     const side = lamp.aside < 0 ? -1 : 1;
     const last = h.taper.lit >= ownLamps(l.lamps.length);
     if (last) return this.across(i, -side * 0.72, 1.35);
+    // On down the road; and at whoever has their back to the wind, for as long as they do.
+    const c = h.close;
     return {
       eye: at(along - s * 1.5, aside * 0.45 - side * 0.34, h.y + 0.68),
-      look: at(along + s * 1.5, aside * 0.35 + side * 0.1, h.y + 0.43),
+      look: at(along + s * (1.5 - 0.9 * c), aside * (0.35 + 0.5 * c) + side * 0.1 * (1 - c), h.y + 0.43),
       ease: 0.5,
     };
   }
@@ -514,8 +516,10 @@ export class LampsScene implements Scene {
       from,
       or: [
         this.behind(i, 0, 1.5, 0.72),
+        this.behind(i, -side * 0.5, 1.2, 0.8),
         this.behind(i, side * 0.3, 1.45, 0.7),
         this.behind(i, -side * 0.1, 1, 0.95),
+        this.behind(i, side * 0.6, 1.9, 1),
       ],
     };
   }

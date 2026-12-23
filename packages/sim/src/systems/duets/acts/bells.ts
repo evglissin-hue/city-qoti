@@ -60,7 +60,6 @@ function ring(state: WorldState, d: Duet, hand: HandIndex, bell: number, at: num
   if (data[BELLS_AT.notes + k * 2] !== bell) {
     d.missed++;
     data[BELLS_AT.tries]!++;
-    data[BELLS_AT.got] = 0;
     d.struck = { count: d.count, why: 'late', hand, off: [null, null] };
     // Whoever made it up rings it again, in the time they rang it in.
     phase(d, BELL_NOW.again, d.count + BELLS.again);
@@ -166,6 +165,7 @@ export const bells: DuetAct = {
       const notes = phraseOf(d);
       if (d.count < next + notes[notes.length - 1]![1] - notes[0]![1] + 6) return news;
       data[BELLS_AT.last] = d.count;
+      data[BELLS_AT.got] = 0;
       phase(d, BELL_NOW.answer, d.count);
       return true;
     }
