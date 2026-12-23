@@ -1,0 +1,209 @@
+// Nobody is ever the worse for a move (docs/spec/23-two-at-the-table.md, 7). Before one is so much as
+// foretold, and again on the night, the ground it wants is asked: is any of it the town's, does the map
+// still hold together once it has gone, and can everybody still walk everywhere they could. What a move may
+// never do is here, once, for all fifteen; `test/wilds/safety.ts` asks the same questions its own way.
+import { WILDS } from '@qoti/content';
+import { MAP_SIZE, MAX_HEIGHT } from '../../constants';
+import type { WorldState } from '../../contracts';
+import { Road, Terrain, Water } from '../../map/layers';
+import { decorClosed } from '../../rules/reach';
+import type { TileEdit } from './change';
+import { beside, isRiver, tileAt } from './land';
+
+const S = MAP_SIZE;
+
+/** Rows of the river's bank may step this far from one to the next, and it is never narrower than this. */
+export const RIVER_STEP = 2;
+export const RIVER_LEAST = 3;
+/** Tiles round a change within which every way through must still be a way through. */
+const DETOUR = 14;
+
+/** What walking and the river read of the map, with a change made to a copy of it. */
+interface Ground {
+  height: Uint8Array;
+  water: Uint8Array;
+  road: Uint8Array;
+}
+
+function groundAfter(state: WorldState, edits: readonly TileEdit[]): Ground {
+  const m = state.map;
+  const height = m.height.slice();
+  const water = m.water.slice();
+  const road = m.road.slice();
+  for (const e of edits) {
+    if (e.height !== undefined) height[e.tile] = e.height;
+    if (e.water !== undefined) water[e.tile] = e.water;
+    if (e.road !== undefined) road[e.tile] = e.road;
+  }
+  return { height, water, road };
+}
+
+/** Whether any of it is somebody's: a building, a door, a bridge, a road that is more than a path, a field or a plot. */
+export function isTaken(state: WorldState, e: TileEdit): boolean {
+  const m = state.map;
+  const i = e.tile;
+  if (i < 0 || i >= S * S || m.occupant[i] || m.lot[i]) return true;
+  if (m.terrain[i] === Terrain.mountain) return true;
+  if (m.road[i]! >= Road.lane) return true;
+  if (m.road[i] && (m.water[i] || e.road !== Road.none)) return true;
+  return !!m.fieldOwner[i] && !e.unsown && (e.terrain !== undefined || !!e.tree || !!e.water);
+}
+
+/**
+ * Whether the map holds together afterward: water lies at its level with nothing on it, land beside it is
+ * no cliff, no step of two levels where there was none, and the river is still one run of water from end
+ * to end, never pinched and never jumping sideways.
+ */
+export function holdsTogether(state: WorldState, edits: readonly TileEdit[]): boolean {
+  const m = state.map;
+  const g = groundAfter(state, edits);
+  let river = false;
+  for (const e of edits) {
+    const i = e.tile;
+    if (isRiver(m.water[i]!) !== isRiver(g.water[i]!)) river = true;
+    if (g.water[i]) {
+      if (g.height[i] !== 0) return false;
+      if ((e.tree ?? m.tree[i]) || g.road[i]) return false;
+    }
+    if (g.height[i]! > MAX_HEIGHT - 1) return false;
+    for (const n of beside(i)) {
+      const step = Math.abs(g.height[i]! - g.height[n]!);
+      if (step < 2) continue;
+      if (step > Math.abs(m.height[i]! - m.height[n]!)) return false;
+    }
+  }
+  return !river || flows(state, g.water);
+}
+
+/** The river from end to end: one run a row (an island may part it), wide enough, and no sudden step aside. */
+function flows(state: WorldState, water: Uint8Array): boolean {
+  const rows = { ns: state.meta.flow === 'ns' };
+  let lo0 = -1;
+  let hi0 = -1;
+  for (let a = 0; a < S; a++) {
+    let lo = -1;
+    let hi = -1;
+    let n = 0;
+    let runs = 0;
+    for (let c = 0; c < S; c++) {
+      if (!isRiver(water[tileAt(rows, a, c)]!)) continue;
+      if (lo < 0) lo = c;
+      if (hi !== c - 1) runs++;
+      hi = c;
+      n++;
+    }
+    if (n < RIVER_LEAST || runs > 2) return false;
+    if (lo0 >= 0 && (Math.abs(lo - lo0) > RIVER_STEP || Math.abs(hi - hi0) > RIVER_STEP)) return false;
+    lo0 = lo;
+    hi0 = hi;
+  }
+  return true;
+}
+
+/** Whether a tile can be stood on in a reading of the ground, buildings and closed pieces aside. */
+function open(
+  state: WorldState,
+  g: Pick<Ground, 'water' | 'road'>,
+  closed: ReadonlySet<number>,
+  i: number,
+): boolean {
+  return !state.map.occupant[i] && !closed.has(i) && (g.road[i]! > 0 || g.water[i] === Water.none);
+}
+
+/**
+ * Whether anybody would be cut off, or sent the long way round: whether any two pieces of ground beside the
+ * change that were joined within a few steps of it would not be, afterward. Whoever crossed what is gone
+ * came onto it and left it by such ground, so while all of that still holds together near by, so does the
+ * rest of the valley, and nobody's walk is longer by more than a few steps.
+ */
+export function cutsOff(state: WorldState, edits: readonly TileEdit[]): boolean {
+  const g = groundAfter(state, edits);
+  const gone = new Set<number>();
+  for (const e of edits) if (g.water[e.tile]) gone.add(e.tile);
+  return parts(state, edits, g, decorClosed(state.decor), gone);
+}
+
+/** Whether ground that was joined near the change is in pieces after it. */
+function parts(
+  state: WorldState,
+  edits: readonly TileEdit[],
+  g: Ground,
+  closed: ReadonlySet<number>,
+  gone: ReadonlySet<number>,
+): boolean {
+  let x0 = S;
+  let z0 = S;
+  let x1 = 0;
+  let z1 = 0;
+  for (const e of edits) {
+    const x = e.tile % S;
+    const z = (e.tile - x) / S;
+    x0 = Math.min(x0, x);
+    z0 = Math.min(z0, z);
+    x1 = Math.max(x1, x);
+    z1 = Math.max(z1, z);
+  }
+  x0 = Math.max(0, x0 - DETOUR);
+  z0 = Math.max(0, z0 - DETOUR);
+  x1 = Math.min(S - 1, x1 + DETOUR);
+  z1 = Math.min(S - 1, z1 + DETOUR);
+  const inside = (i: number): boolean => {
+    const x = i % S;
+    const z = (i - x) / S;
+    return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+  };
+  const m = state.map;
+  // The ground round the change, which somebody might cross it to reach.
+  const rim: number[] = [];
+  const edge = (n: number): void => {
+    if (!gone.has(n) && !rim.includes(n) && inside(n) && open(state, m, closed, n)) rim.push(n);
+  };
+  for (const e of edits) {
+    edge(e.tile);
+    for (const n of beside(e.tile)) edge(n);
+  }
+  if (rim.length < 2) return false;
+  const before = pieces(state, m, m.height, closed, rim, inside);
+  const after = pieces(state, g, g.height, closed, rim, inside);
+  for (let i = 1; i < rim.length; i++)
+    for (let j = 0; j < i; j++)
+      if (before.get(rim[i]!) === before.get(rim[j]!) && after.get(rim[i]!) !== after.get(rim[j]!))
+        return true;
+  return false;
+}
+
+/** Which piece of the ground each of `from` is in, walking no farther than the window. */
+function pieces(
+  state: WorldState,
+  g: Pick<Ground, 'water' | 'road'>,
+  height: Uint8Array,
+  closed: ReadonlySet<number>,
+  from: readonly number[],
+  inside: (i: number) => boolean,
+): Map<number, number> {
+  const of = new Map<number, number>();
+  let piece = 0;
+  for (const start of from) {
+    if (of.has(start)) continue;
+    piece++;
+    const queue = [start];
+    of.set(start, piece);
+    for (let h = 0; h < queue.length; h++) {
+      const i = queue[h]!;
+      for (const n of beside(i)) {
+        if (of.has(n) || !inside(n) || !open(state, g, closed, n)) continue;
+        if (Math.abs(height[n]! - height[i]!) >= 2) continue;
+        of.set(n, piece);
+        queue.push(n);
+      }
+    }
+  }
+  return of;
+}
+
+/** Whether a move may be made as it stands: small enough, nobody's ground, the map whole, everybody still home. */
+export function isSafe(state: WorldState, tiles: readonly number[], edits: readonly TileEdit[]): boolean {
+  if (tiles.length === 0 || tiles.length > WILDS.mostTiles) return false;
+  for (const e of edits) if (isTaken(state, e)) return false;
+  return holdsTogether(state, edits) && !cutsOff(state, edits);
+}

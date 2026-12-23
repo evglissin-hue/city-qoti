@@ -28,7 +28,7 @@ export function emptyTableSlices(): TableSlices {
     riddle: { now: null, past: [], owed: [] },
     meeting: { now: null, settled: [], heard: [], back: null },
     hand: { draft: null, season: null, past: [], seen: [] },
-    wilds: { regard: [0, 0, 0], deeds: [], moves: [], past: [] },
+    wilds: { regard: [0, 0, 0], pending: [0, 0, 0], deeds: [], moves: [], past: [], bed: [], laidBy: [] },
     duets: { now: null, ready: [], done: [] },
   };
 }

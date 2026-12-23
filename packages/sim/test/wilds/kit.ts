@@ -1,0 +1,62 @@
+// Grown towns for the valley to take its turn in, and the hours of its year: three saved valleys and the
+// client's village on the river, none of them made for it.
+import { DAYS_PER_YEAR, MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
+import type { SeatId, WorldState } from '../../src/contracts';
+import { base64ToBytes } from '../../src/state/base64';
+import { deserialize } from '../../src/state/serialize';
+import { dayIndex } from '../../src/systems/economy/time';
+import { createTickCtx, runTick, type SimCtx } from '../../src/turn';
+import v13 from '../golden/v13-willow-day60.json';
+import v14 from '../golden/v14-grown-village.json';
+import v8 from '../golden/v8-willow-day70.json';
+import v9 from '../golden/v9-ember-day84.json';
+
+export const S = MAP_SIZE;
+
+export const TOWNS = { ember: v9.save, oldWillow: v8.save, village: v14.save, willow: v13.save } as const;
+export type Town = keyof typeof TOWNS;
+export const TOWN_NAMES: readonly Town[] = ['ember', 'oldWillow', 'village', 'willow'];
+
+/** A saved town with these seats at the table. */
+export function town(name: Town, seats: readonly SeatId[] = [0, 1]): WorldState {
+  const s = deserialize(base64ToBytes(TOWNS[name]));
+  s.seats = seats.map((seat) => ({
+    seat,
+    name: seat === 0 ? 'Ada' : 'Bo',
+    color: 0xd9822b,
+    lens: seat === 0 ? ('hearth' as const) : ('ledger' as const),
+    lastSeenTick: s.tick,
+  }));
+  s.time.connected = [...seats];
+  return s;
+}
+
+/** The tick an hour of a day index begins at. */
+export function tickOf(day: number, hour = 0): number {
+  return day * TICKS_PER_DAY + (hour - START_HOUR) * TICKS_PER_HOUR;
+}
+
+/** The first day index of a season (0 spring to 3 winter) that is still to come. */
+export function comingDay(s: WorldState, season: number, day: number): number {
+  const year = Math.floor(dayIndex(s.tick) / DAYS_PER_YEAR);
+  const at = year * DAYS_PER_YEAR + season * 6 + day - 1;
+  return at > dayIndex(s.tick) ? at : at + DAYS_PER_YEAR;
+}
+
+/** Runs the town to an hour of a day, whole ticks, with nothing left out. */
+export function playTo(s: WorldState, ctx: SimCtx, day: number, hour: number, each?: () => void): void {
+  const to = tickOf(day, hour);
+  while (s.tick < to) {
+    runTick(s, ctx);
+    each?.();
+    ctx.events.length = 0;
+  }
+}
+
+export function ctxOf(s: WorldState): SimCtx {
+  return createTickCtx(s);
+}
+
+export function at(tile: number): [number, number] {
+  return [tile % S, Math.floor(tile / S)];
+}

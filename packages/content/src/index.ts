@@ -76,6 +76,7 @@ import * as UC from './undertakingsChronicle';
 import * as VB from './villageBuildings';
 import * as VD from './villageDecor';
 import * as VP from './villagePatterns';
+import * as Wi from './wilds';
 import * as W from './wishes';
 import * as Z from './zones';
 import type {
@@ -138,6 +139,26 @@ export {
 } from './effects';
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
+export {
+  MONTHS,
+  WILD_PARTS,
+  WILD_POWERS,
+  wildCalled,
+  wildDeedById,
+  wildDeeds,
+  wildEffects,
+  wildLetter,
+  wildMoods,
+  wildNothing,
+  wildReasonNames,
+  WILDS,
+  wildTurnById,
+  wildTurns,
+  type WildDeedDef,
+  type WildMood,
+  type WildPowerId,
+  type WildTurnDef,
+} from './wilds';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export {
   BETWEEN,
@@ -611,6 +632,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.trialFailed,
   SC.trialPassed,
   UC.undertaking,
+  Wi.valleyTurn,
   L.wedding,
   UC.writersChapter,
   C.wishesDigest,
