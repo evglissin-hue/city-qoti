@@ -406,6 +406,7 @@
   margin: 0;
   font-size: var(--text-md);
   line-height: 1.26;
+  text-wrap: pretty;
 }
 
 .petition-terms ul {
@@ -443,6 +444,7 @@
   border-top: 1.5px dashed var(--line);
   font-size: var(--text-md);
   line-height: 1.26;
+  text-wrap: pretty;
 }
 
 /* --- The table --- */
@@ -621,7 +623,8 @@
 
 .arm.at-rest {
   --x: calc(var(--spread) * 58px);
-  --y: 146px;
+  /* The fingers over the near edge, however deep the table is. */
+  --y: calc(var(--table-h) - 90px);
   --turn: calc(var(--spread) * -7deg);
 }
 

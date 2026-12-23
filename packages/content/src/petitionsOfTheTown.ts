@@ -183,7 +183,7 @@ export const gate: PetitionDef = {
         { key: 'guests', n: 6 },
         { key: 'upkeep', n: 8 },
       ],
-      seen: 'The gate hooked back, with a pot of geraniums in front of it.',
+      seen: 'The gate hooked back, with a pot of geraniums in front.',
       book: 'The gate at {town} is hooked back, and there is a pot of geraniums in front of it, so that nobody shuts it by accident.',
       won: 'I will see to the hinges. They have never had to do nothing before.',
       lost: {
