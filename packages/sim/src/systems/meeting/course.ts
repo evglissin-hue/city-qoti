@@ -85,6 +85,7 @@ export function post(state: WorldState, ctx: TickCtx, t: Town, c: Choice): void 
   m.dealt = deals(state, m);
   state.meeting.now = m;
   state.meeting.back = null;
+  delete state.meeting.last;
   const fresh = state.meeting.heard.length === 0 && !back;
   if (fresh) introduce(state, ctx, opens === day);
   const list = back ? meetingWords.postedAgain : meetingWords.posted;
@@ -178,6 +179,7 @@ export function seal(state: WorldState, ctx: TickCtx, m: Meeting, side: 0 | 1): 
   if (m.tile !== undefined) row.tile = m.tile;
   state.meeting.settled.push(row);
   state.meeting.heard = [...state.meeting.heard, m.petition].sort();
+  state.meeting.last = m;
   state.meeting.now = null;
   effectsChanged(state, customById.get(won.custom)?.def.effects);
   if (won.custom === 'lane-widened' && m.tile !== undefined) fellLaneTree(state, ctx, m.tile);

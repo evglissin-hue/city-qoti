@@ -5,8 +5,9 @@ import { deals, isOpen, lender } from '../systems/meeting/rules';
 import { residentName } from './hamlet';
 
 export function meetingView(state: WorldState): MeetingView {
-  const { now, settled } = JSON.parse(JSON.stringify(state.meeting)) as WorldState['meeting'];
+  const { now, settled, last } = JSON.parse(JSON.stringify(state.meeting)) as WorldState['meeting'];
   const view: MeetingView = { now, settled, open: isOpen(state) };
+  if (last) view.last = last;
   if (now) {
     now.dealt = deals(state, now);
     const lends = lender(state);

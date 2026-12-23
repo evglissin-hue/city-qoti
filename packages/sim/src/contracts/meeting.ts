@@ -84,12 +84,19 @@ export interface MeetingState {
   heard: string[];
   /** The one that was put off last season, first in line for this one. */
   back: PetitionBack | null;
+  /**
+   * The last one settled, as it lay when the hands met: both sheets, both briefs and the hands. Kept until
+   * the next one goes up, so that whoever was away can come in and see the seal. Absent before the first.
+   */
+  last?: Meeting;
 }
 
 /** `meeting.updated` and the snapshot's meeting. */
 export interface MeetingView {
   now: Meeting | null;
   settled: SettledCustom[];
+  /** The last one settled, as it lay when the hands met, until the next goes up. */
+  last?: Meeting;
   /** It can be settled now: its hour has come and its last day has not gone. */
   open: boolean;
   /** The other seat has been gone since the petition first went up: who lends the second hand. */

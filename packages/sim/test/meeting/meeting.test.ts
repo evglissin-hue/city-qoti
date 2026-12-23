@@ -172,6 +172,26 @@ describe('two hands and a seal', () => {
     expect(page && page.e === 'chronicle.added' && page.c.text).not.toMatch(/[{}]/);
   });
 
+  it('stays on the table for whoever was away to see, both hands on it, until the next goes up', () => {
+    const state = openHall();
+    const m = structuredClone(state.meeting.now!);
+    expect(meetingView(state).last).toBeUndefined();
+    lay(state, 0, 1);
+    lay(state, 1, 1);
+    expect(meetingView(state).last).toEqual({
+      ...m,
+      hands: [
+        [0, 1],
+        [1, 1],
+      ],
+    });
+    passTo(state, FIRST + 5, 20);
+    expect(meetingView(state).last?.petition).toBe(m.petition);
+    passTo(state, FIRST + DAYS_PER_SEASON, 7);
+    expect(state.meeting.now).not.toBeNull();
+    expect(meetingView(state).last).toBeUndefined();
+  });
+
   it('puts the custom in force from that tick', () => {
     const state = openHall();
     expect(townEffect(state, 'friendship')).toBe(0);
