@@ -126,8 +126,24 @@ describe('a memory', () => {
     const id = benchPlace(bench(s, 50, 58));
     const ctx = createTickCtx(s);
     remember(s, ctx, id, 'picnic', [], { n: 12 });
-    const said = ctx.events.find((e) => e.e === 'notify');
+    const said = ctx.events.find((e) => e.e === 'notify' && e.kind === 'memory');
     expect(said).toMatchObject({ kind: 'memory', at: [50, 58] });
     expect(ctx.events.some((e) => e.e === 'places.updated')).toBe(true);
+  });
+
+  it('comes with a letter the first time in a valley’s life, signed by somebody, and never again', () => {
+    const s = rememberingVillage(['Ada']);
+    const id = benchPlace(bench(s, 50, 58));
+    const letters = (kind: string) => {
+      const ctx = createTickCtx(s);
+      remember(s, ctx, id, kind, [], { n: 12 });
+      return ctx.events.flatMap((e) => (e.e === 'notify' && e.kind === 'letter' ? [e.text] : []));
+    };
+    const [letter] = letters('picnic');
+    expect(letter).toContain('the bench at the edge of town');
+    expect(letter).not.toMatch(/[{}—!]/);
+    const from = letter!.split('\n').at(-1)!;
+    expect(s.residents.some((r) => residentName(r) === from)).toBe(true);
+    expect(letters('tea')).toEqual([]);
   });
 });

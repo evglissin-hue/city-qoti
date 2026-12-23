@@ -15,6 +15,7 @@ import { chronicle } from '../chronicle/api';
 import { numberWord } from '../chronicle/text';
 import { placeIndex } from '../places/index';
 import { dayIndex } from '../residents/time';
+import { otherHand } from '../table/standIn';
 import type { MemoryWords } from './api';
 import { memoriesChanged } from './draws';
 import { apart, lasts, nearestPlace, rowFor } from './spots';
@@ -179,6 +180,16 @@ export function write(
     text: `At ${shownName(row)}: ${memory.text}`,
     at: [memory.tile % S, Math.floor(memory.tile / S)],
   });
+  if (k.written === 1) introduce(state, ctx, shownName(row));
   ctx.events.push({ e: 'places.updated', p: placesView(state) });
   return true;
+}
+
+/** The first thing a town ever remembers comes with a letter, from whoever has begun to write them down. */
+function introduce(state: WorldState, ctx: TickCtx, place: string): void {
+  const who = otherHand(state);
+  const text = memoryWords.letter
+    .replace('{place}', place)
+    .replace('{name}', who ? residentName(who) : memoryWords.clerk);
+  ctx.events.push({ e: 'notify', kind: 'letter', text });
 }

@@ -84,6 +84,11 @@ export const memoryWords = {
       quiet: 'Nobody told me. It is written down, and I can read.',
     },
   ],
+  /** The letter that comes with the first thing a town ever remembers, from whoever has begun to write them down. */
+  letter:
+    'I have started writing things down. When something happens where people sit, it goes in the back of my book, and by the morning somebody has always left a bit of ribbon there, or a cork. The first is from {place}. Turn over the card of any place that has a string of them and you can read what they are for. I ask only one thing. Before you run a road through a bench, look who was on it.\n{name}',
+  /** Who signs it while nobody grown up lives here. */
+  clerk: 'The clerk at the Town Hall',
   /** Where nobody who comes there now could tell it. */
   nobody: 'Nobody who was there comes here now. That is what writing it down is for.',
 } as const;
