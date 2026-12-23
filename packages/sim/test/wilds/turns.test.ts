@@ -11,7 +11,7 @@ import { makeMove } from '../../src/systems/wilds/night';
 import { turnOf, turns } from '../../src/systems/wilds/turns';
 import { dayIndex } from '../../src/systems/economy/time';
 import { ctxOf, town, TOWN_NAMES } from './kit';
-import { expectUnhurt, standing } from './safety';
+import { hurts, standing } from './safety';
 
 /** A move of one kind on the best ground for it, or null where a town has none. */
 export function foretold(s: WorldState, id: string): WildMove | null {
@@ -54,7 +54,7 @@ describe('the moves', () => {
         expect(move.standing, `${name} ${id}`).toBe('made');
         expect(move.name, `${name} ${id}`).toBeTruthy();
         expect(move.was?.length).toBe(move.tiles.length);
-        expectUnhurt(before, s, [move], `${name} ${id}`);
+        expect(hurts(before, s, [move], `${name} ${id}`)).toEqual([]);
       }
       expect(made, `towns with ground for ${id}`).toBeGreaterThan(1);
     });

@@ -13,7 +13,7 @@ import { dueOn, toldOn, yearOf } from '../../src/systems/wilds/foretell';
 import { because, moodOf, turnOfMonth } from '../../src/systems/wilds/regard';
 import { wildsView } from '../../src/view/wilds';
 import { comingDay, ctxOf, tickOf, town } from './kit';
-import { expectUnhurt, standing } from './safety';
+import { hurts, standing } from './safety';
 
 /** The wilds' own hours from one day to another, and every event they sent. */
 function live(s: WorldState, from: number, to: number, hourTo = 23): ReturnType<typeof ctxOf>['events'] {
@@ -115,7 +115,7 @@ describe('the valley’s year', () => {
     live(s, due - 1, due - 1, 23);
     live(s, due, due, 8);
     expect(moves.every((m) => m.standing === 'made')).toBe(true);
-    expectUnhurt(before, s, moves, 'the night');
+    expect(hurts(before, s, moves, 'the night')).toEqual([]);
     const pages = s.chronicle.filter((c) => c.kind === 'valley-turn');
     expect(pages).toHaveLength(moves.length);
     for (const m of moves) expect(pages.some((p) => p.text.includes(m.name!))).toBe(true);

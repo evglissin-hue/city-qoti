@@ -3,6 +3,7 @@
 // as it lay before a move, tile for tile, which is how the morning after has a before and an after. Pure
 // functions of the map, so they can be tested without a screen.
 import { MAP_SIZE, Terrain, type TileWas, type WildMove } from '@qoti/sim';
+import { contour } from '../../render/contour';
 
 const S = MAP_SIZE;
 
@@ -93,113 +94,26 @@ export function sheetOf(m: SheetReader, move: Pick<WildMove, 'tiles' | 'was'>, b
   return { x0, z0, tiles };
 }
 
-/** How finely an edge is drawn (steps a tile), and how far past the sheet it is drawn before it turns back. */
-const FINE = 3;
+/** How far past the sheet an edge is drawn before it turns back, in tiles. */
 const PAST = 2;
 
 /**
- * The outline of every tile that is `inside`, as one SVG path in tiles, its corners rounded off the way a
- * pen goes round them: the tiles are softened into a slope and the line drawn where it crosses the middle.
- * What runs off the sheet is carried on past it and closed there, out of sight.
+ * The outline of every tile that is `inside`, as one SVG path in tiles. What runs off the sheet is carried on
+ * past it and closed there, out of sight.
  */
 export function outline(sheet: Sheet, inside: (t: SheetTile) => boolean, level = 0.5): string {
-  const on = sheet.tiles.map((t) => (inside(t) ? 1 : 0));
-  const at = (x: number, z: number): number => {
-    if (x < -PAST || z < -PAST || x >= SHEET_W + PAST || z >= SHEET_H + PAST) return 0;
-    return on[Math.max(0, Math.min(SHEET_H - 1, z)) * SHEET_W + Math.max(0, Math.min(SHEET_W - 1, x))]!;
-  };
-  const from = -(PAST + 1);
-  const W = (SHEET_W - from * 2) * FINE + 1;
-  const H = (SHEET_H - from * 2) * FINE + 1;
-  // Each corner of the fine grid: the tiles about it, weighed by how near their middles are.
-  const v = new Float32Array(W * H);
-  for (let j = 0; j < H; j++)
-    for (let i = 0; i < W; i++) {
-      const px = from + i / FINE - 0.5;
-      const pz = from + j / FINE - 0.5;
-      const ix = Math.floor(px);
-      const iz = Math.floor(pz);
-      const u = px - ix;
-      const w = pz - iz;
-      v[j * W + i] =
-        at(ix, iz) * (1 - u) * (1 - w) +
-        at(ix + 1, iz) * u * (1 - w) +
-        at(ix, iz + 1) * (1 - u) * w +
-        at(ix + 1, iz + 1) * u * w;
-    }
-  // The line's pieces, cell by cell, each from the edge it comes in by to the one it leaves by. (An edge has
-  // a number of its own, so that two pieces that meet on it meet exactly.)
-  const next = new Map<number, number>();
-  const where = new Map<number, readonly [number, number]>();
-  const cut = (i: number, j: number, down: 0 | 1): number => {
-    const id = (j * W + i) * 2 + down;
-    if (!where.has(id)) {
-      const a = v[j * W + i]!;
-      const b = v[(j + down) * W + i + 1 - down]!;
-      const f = (level - a) / (b - a);
-      where.set(id, [from + (i + (down ? 0 : f)) / FINE, from + (j + (down ? f : 0)) / FINE]);
-    }
-    return id;
-  };
-  for (let j = 0; j < H - 1; j++)
-    for (let i = 0; i < W - 1; i++) {
-      const c =
-        (v[j * W + i]! > level ? 1 : 0) |
-        (v[j * W + i + 1]! > level ? 2 : 0) |
-        (v[(j + 1) * W + i + 1]! > level ? 4 : 0) |
-        (v[(j + 1) * W + i]! > level ? 8 : 0);
-      if (c === 0 || c === 15) continue;
-      const side = [
-        () => cut(i, j, 0),
-        () => cut(i + 1, j, 1),
-        () => cut(i, j + 1, 0),
-        () => cut(i, j, 1),
-      ] as const;
-      for (const [a, b] of PIECES[c]!) next.set(side[a](), side[b]());
-    }
-  let out = '';
-  for (const start of [...next.keys()]) {
-    if (!next.has(start)) continue;
-    let mark = 'M';
-    for (let k = start; next.has(k);) {
-      const [x, z] = where.get(k)!;
-      out += `${mark}${x.toFixed(2)} ${z.toFixed(2)}`;
-      mark = 'L';
-      const to = next.get(k)!;
-      next.delete(k);
-      k = to;
-    }
-    out += 'Z';
-  }
-  return out;
+  const on = sheet.tiles.map(inside);
+  const hold = (v: number, size: number): number => Math.max(0, Math.min(size - 1, v));
+  const loops = contour(
+    (x, z) => on[hold(z, SHEET_H) * SHEET_W + hold(x, SHEET_W)]!,
+    [-PAST, -PAST, SHEET_W + PAST - 1, SHEET_H + PAST - 1],
+    3,
+    level,
+  );
+  return loops
+    .map((loop) => `M${loop.map(([x, z]) => `${x.toFixed(2)} ${z.toFixed(2)}`).join('L')}Z`)
+    .join('');
 }
-
-/**
- * How the line crosses a cell, by which of its corners are inside (1 top left, 2 top right, 4 bottom right, 8
- * bottom left): from one side to another (0 top, 1 right, 2 bottom, 3 left), the inside always on the same hand.
- */
-const PIECES: Record<number, readonly (readonly [0 | 1 | 2 | 3, 0 | 1 | 2 | 3])[]> = {
-  1: [[0, 3]],
-  2: [[1, 0]],
-  3: [[1, 3]],
-  4: [[2, 1]],
-  5: [
-    [0, 3],
-    [2, 1],
-  ],
-  6: [[2, 0]],
-  7: [[2, 3]],
-  8: [[3, 2]],
-  9: [[0, 2]],
-  10: [
-    [1, 0],
-    [3, 2],
-  ],
-  11: [[1, 2]],
-  12: [[3, 1]],
-  13: [[0, 1]],
-  14: [[3, 0]],
-};
 
 /** The buildings on a sheet, as the rectangles they stand on (in tiles). */
 export function roofs(sheet: Sheet): { id: number; x: number; z: number; w: number; d: number }[] {

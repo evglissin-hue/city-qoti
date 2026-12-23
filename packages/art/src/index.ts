@@ -273,6 +273,7 @@ export {
 export { hen } from './kits/details';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { PIECE_LINE } from './kits/waterside';
+export { lightStake } from './kits/wilds';
 export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,

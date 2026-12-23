@@ -1,8 +1,8 @@
 // What a town must still have on the morning after, whatever the river, the wood or the hill did in the
 // night: asked here of the map and the town themselves, with nothing of the rules the moves are chosen by
-// (systems/wilds/safety.ts), so that the one checks the other.
+// (systems/wilds/safety.ts), so that the one checks the other. It answers in words, a line for each thing
+// that is wrong, so a test can hold it to none and the bench can print it.
 import { content } from '@qoti/content';
-import { expect } from 'vitest';
 import { MAP_SIZE, TILE_FP } from '../../src/constants';
 import type { WildMove, WorldState } from '../../src/contracts';
 import { Road, Terrain, Water } from '../../src/map/layers';
@@ -105,56 +105,52 @@ export function changed(before: Standing, state: WorldState): number[] {
   return out;
 }
 
-/** Asserts that nobody and nothing is the worse for these moves. `label` says whose night it was. */
-export function expectUnhurt(
+/** Everything that is the worse for these moves, a line each: none, or somebody was hurt. `label` says whose night it was. */
+export function hurts(
   before: Standing,
   state: WorldState,
   moves: readonly WildMove[],
   label: string,
-): void {
+): string[] {
   const m = state.map;
-  const say = (what: string): string => `${label}: ${what}`;
+  const out: string[] = [];
+  const say = (ok: boolean, what: string): void => {
+    if (!ok) out.push(`${label}: ${what}`);
+  };
   const made = moves.filter((x) => x.standing === 'made');
   const theirs = new Set(made.flatMap((x) => x.tiles));
 
   // A dozen tiles at the most each, and not one that was not marked out.
-  for (const x of made) expect(x.tiles.length, say(`${x.turn} tiles`)).toBeLessThanOrEqual(12);
+  for (const x of made)
+    say(x.tiles.length > 0 && x.tiles.length <= 12, `${x.turn} changes ${x.tiles.length} tiles`);
   const moved = changed(before, state);
-  expect(
-    moved.filter((i) => !theirs.has(i)),
-    say('tiles nobody foretold'),
-  ).toEqual([]);
+  for (const i of moved) say(theirs.has(i), `tile ${i} changed, and nobody foretold it`);
 
   // No building, and nothing of a building's: not its ground, its door or the way to it.
-  expect(
-    state.buildings.map((b) => `${b.id} ${b.def} ${b.x},${b.z} ${b.rot} ${b.stage}`),
-    say('buildings'),
-  ).toEqual(before.buildings);
+  const stand = state.buildings.map((b) => `${b.id} ${b.def} ${b.x},${b.z} ${b.rot} ${b.stage}`);
+  say(stand.join() === before.buildings.join(), 'the buildings are not what they were');
   for (const i of theirs) {
-    expect(before.layers.occupant[i], say(`occupied tile ${i}`)).toBe(0);
-    expect(before.layers.lot[i], say(`a lot's tile ${i}`)).toBe(0);
-    expect(before.layers.road[i], say(`a road at ${i}`)).toBeLessThan(Road.lane);
-    if (before.layers.road[i]) expect(before.layers.water[i], say(`a bridge at ${i}`)).toBe(0);
+    say(!before.layers.occupant[i], `a building stood on ${i}`);
+    say(!before.layers.lot[i], `a lot's tile went, ${i}`);
+    say(before.layers.road[i]! < Road.lane, `a road went at ${i}`);
+    say(!before.layers.road[i] || !before.layers.water[i], `a bridge went at ${i}`);
   }
   const reader = worldIndex(state).reader;
   const reach = reachNow(state);
   for (const b of state.buildings)
     if (before.doors.includes(b.id))
-      expect(doorReached(reach, reader, b), say(`the door of ${b.def} ${b.id}`)).toBe(true);
-  const cut: number[] = [];
+      say(doorReached(reach, reader, b), `nobody can walk to the door of ${b.def} ${b.id}`);
   for (let i = 0; i < S * S; i++)
-    if (before.reach[i] && !reach[i] && !(theirs.has(i) && m.water[i])) cut.push(i);
-  expect(cut, say('ground nobody can walk to any more')).toEqual([]);
+    if (before.reach[i] && !reach[i] && !(theirs.has(i) && m.water[i]))
+      say(false, `nobody can walk to ${i} any more`);
 
   // Every place is where it was, can be walked to, and remembers what it remembered.
   const places = placeIndex(state);
   for (const p of before.places) {
-    const now = places.byId.get(p.id);
-    expect(now?.tiles, say(`the place ${p.id}`)).toEqual(p.tiles);
-    if (p.reached) expect(nearReach(reach, p.tiles), say(`the way to ${p.id}`)).toBe(true);
-    expect(state.places.find((r) => r.id === p.id)?.memories?.length ?? 0, say(`memories of ${p.id}`)).toBe(
-      p.memories,
-    );
+    say(places.byId.get(p.id)?.tiles.join() === p.tiles.join(), `the place ${p.id} moved or went`);
+    if (p.reached) say(nearReach(reach, p.tiles), `the way to ${p.id} went`);
+    const left = state.places.find((r) => r.id === p.id)?.memories?.length ?? 0;
+    say(left === p.memories, `${p.id} had ${p.memories} memories and has ${left}`);
   }
 
   // No farm without its field.
@@ -165,34 +161,31 @@ export function expectUnhurt(
   }
   for (const [farm, n] of before.fields) {
     const left = fields.get(farm) ?? 0;
-    expect(left * 4, say(`farm ${farm} had ${n} and has ${left}`)).toBeGreaterThanOrEqual(n * 3);
-    expect(left, say(`farm ${farm}`)).toBeGreaterThan(0);
+    say(left * 4 >= n * 3 && left > 0, `farm ${farm} had ${n} tiles of field and has ${left}`);
   }
 
   // The map is still a map.
   for (const i of moved) {
     const wet = m.water[i]! > 0;
-    expect(m.terrain[i] === Terrain.water, say(`terrain at ${i}`)).toBe(wet);
+    say((m.terrain[i] === Terrain.water) === wet, `terrain ${m.terrain[i]} and water ${m.water[i]} at ${i}`);
     if (wet) {
-      expect(m.height[i], say(`water level at ${i}`)).toBe(0);
-      expect(m.tree[i], say(`a tree in the water at ${i}`)).toBe(0);
-      expect(m.road[i], say(`a road in the water at ${i}`)).toBe(0);
-      expect(m.zone[i], say(`a zone in the water at ${i}`)).toBe(0);
+      say(m.height[i] === 0, `water at level ${m.height[i]} at ${i}`);
+      say(!m.tree[i] && !m.road[i] && !m.zone[i], `something in the water at ${i}`);
     }
     for (const j of [i - 1, i + 1, i - S, i + S]) {
       const now = Math.abs(m.height[i]! - m.height[j]!);
       const then = Math.abs(before.layers.height[i]! - before.layers.height[j]!);
-      if (now >= 2) expect(now, say(`a cliff at ${i}`)).toBeLessThanOrEqual(then);
+      say(now < 2 || now <= then, `a new cliff at ${i}`);
     }
   }
-  expectRiver(state, label);
+  out.push(...riverFaults(state, label));
 
   // Every piece either stands where it stood, on dry ground, or is laid by.
   const now = new Map(state.decor.map((d) => [d.id, d]));
   let gone = 0;
   for (const [id, def] of before.decor) if (now.get(id)?.def !== def) gone++;
-  const laid = state.wilds.laidBy.reduce((n, [, k]) => n + k, 0);
-  expect(laid - before.laidBy, say('pieces laid by')).toBe(gone);
+  const laid = state.wilds.laidBy.reduce((n, [, k]) => n + k, 0) - before.laidBy;
+  say(laid === gone, `${gone} pieces went and ${laid} are laid by`);
   for (const d of state.decor) {
     const def = content.decorById.get(d.def)!;
     if (def.onWater) continue;
@@ -202,15 +195,13 @@ export function expectUnhurt(
       for (let dx = -1; dx <= 1; dx++) {
         const j = (z + dz) * S + x + dx;
         if (!theirs.has(j) || !m.water[j]) continue;
-        expect(circleHitsTile(d.fx, d.fz, def.radius, x + dx, z + dz), say(`${d.def} in the water`)).toBe(
-          false,
-        );
+        say(!circleHitsTile(d.fx, d.fz, def.radius, x + dx, z + dz), `${d.def} ${d.id} stands in the water`);
       }
   }
 
   // Nobody is standing in it.
   for (const r of state.residents)
-    if (!r.inside && theirs.has(r.tile)) expect(m.water[r.tile], say(`${r.given} ${r.family}`)).toBe(0);
+    if (!r.inside && theirs.has(r.tile)) say(!m.water[r.tile], `${r.given} ${r.family} is in the water`);
 
   // And whatever was taken, something was left.
   for (const x of made) {
@@ -220,26 +211,30 @@ export function expectUnhurt(
     const stones = x.tiles.filter((i) => !before.layers.deposit[i] && m.deposit[i]).length;
     const soil = x.tiles.filter((i) => m.fertility[i]! > before.layers.fertility[i]!).length;
     const pieces = state.decor.filter((d) => !before.decor.has(d.id)).length;
-    expect(dry + trees + stones + soil + pieces, say(`what ${x.turn} left`)).toBeGreaterThan(0);
+    say(dry + trees + stones + soil + pieces > 0, `${x.turn} took and left nothing`);
   }
+  return out;
 }
 
-/** The river runs from one end of the map to the other, in one run (or two round an island), three wide at the least. */
-export function expectRiver(state: WorldState, label: string): void {
+/** What is wrong with the river: it runs from one end of the map to the other, in one run (or two round an island), three wide at the least. */
+export function riverFaults(state: WorldState, label: string): string[] {
   const ns = state.meta.flow === 'ns';
+  const out: string[] = [];
   let last: [number, number] | null = null;
   for (let a = 0; a < S; a++) {
     const wet: number[] = [];
     for (let c = 0; c < S; c++) if (river(state.map.water[ns ? a * S + c : c * S + a]!)) wet.push(c);
-    expect(wet.length, `${label}: the river at row ${a}`).toBeGreaterThanOrEqual(3);
+    if (wet.length < 3) {
+      out.push(`${label}: the river is ${wet.length} wide at row ${a}`);
+      continue;
+    }
     const lo = wet[0]!;
     const hi = wet[wet.length - 1]!;
     const breaks = wet.filter((c, k) => k > 0 && c !== wet[k - 1]! + 1).length;
-    expect(breaks, `${label}: islands at row ${a}`).toBeLessThanOrEqual(1);
-    if (last) {
-      expect(Math.abs(lo - last[0]), `${label}: a step in the bank at row ${a}`).toBeLessThanOrEqual(2);
-      expect(Math.abs(hi - last[1]), `${label}: a step in the bank at row ${a}`).toBeLessThanOrEqual(2);
-    }
+    if (breaks > 1) out.push(`${label}: ${breaks} islands across row ${a}`);
+    if (last && (Math.abs(lo - last[0]) > 2 || Math.abs(hi - last[1]) > 2))
+      out.push(`${label}: the bank steps aside at row ${a}`);
     last = [lo, hi];
   }
+  return out;
 }
