@@ -99,28 +99,36 @@ export function arrange(
 ): { suspects: EntityId[]; clues: PlannedClue[] } | null {
   const usable = usableKinds(c);
   const [fewest, most] = RIDDLE.clues;
-  const others = pool.filter((x) => x.r.id !== c.s.r.id);
-  const wanted = RIDDLE.suspects - 1;
-  if (others.length < wanted) return null;
+  // Everybody else, in one rolled order; each try starts from somewhere else in it. What each clue says of
+  // each of them is asked once.
+  const others = rollOrder(
+    state,
+    'riddle-who',
+    pool.filter((x) => x.r.id !== c.s.r.id),
+    salt,
+  );
+  if (others.length < RIDDLE.suspects - 1) return null;
+  const says = usable.map((u) => others.map((x) => u.test(x)));
   for (let n = 0; n < RIDDLE.tries; n++) {
-    const picked: Usable[] = [];
+    const picked: number[] = [];
     const abouts = new Set<string>();
-    const order = rollOrder(state, 'riddle-clues', usable, salt, n);
     const size = (half: number): number => fewest + ((n + half) % (most - fewest + 1));
     const need = { numbers: size(0), sights: size(1) };
-    for (const u of order) {
+    for (const i of rollOrder(state, 'riddle-clues', [...usable.keys()], salt, n)) {
+      const u = usable[i]!;
       if (need[u.half] === 0 || abouts.has(aboutOf(u.kind))) continue;
       need[u.half] -= 1;
       abouts.add(aboutOf(u.kind));
-      picked.push(u);
+      picked.push(i);
     }
     if (need.numbers > 0 || need.sights > 0) continue;
-    const suspects = seatThem(state, picked, others, c.s, salt, n);
-    if (!suspects) continue;
-    const clues = picked.map(({ kind, half, test }) => ({
-      kind,
-      half,
-      leaves: suspects.filter((x) => test(x)).map((x) => x.r.id),
+    const five = seatThem(picked, usable, says, others.length, n * 13);
+    if (!five) continue;
+    const suspects = [...five.map((i) => others[i]!), c.s].sort((x, y) => x.r.id - y.r.id);
+    const clues = picked.map((i) => ({
+      kind: usable[i]!.kind,
+      half: usable[i]!.half,
+      leaves: suspects.filter((x) => usable[i]!.test(x)).map((x) => x.r.id),
     }));
     const ids = suspects.map((x) => x.r.id);
     if (unfair(ids, c.s.r.id, clues) === null) return { suspects: ids, clues };
@@ -129,46 +137,45 @@ export function arrange(
 }
 
 /**
- * Five others, by what the clues say of them: one or two only the numbers rule out, one or two only the
- * sights do, and the rest ruled out by both. Everybody is ruled out twice at the least, so that any one
- * clue may be missed.
+ * Five others (their places in the rolled order), by what the clues say of them: one or two only the numbers
+ * rule out, one or two only the sights do, and the rest ruled out by both. Everybody is ruled out twice at
+ * the least, so that any one clue may be missed.
  */
 function seatThem(
-  state: WorldState,
-  picked: readonly Usable[],
-  others: readonly Soul[],
-  s: Soul,
-  salt: number,
-  n: number,
-): Soul[] | null {
-  const byNumbers: Soul[] = [];
-  const bySights: Soul[] = [];
-  const byBoth: Soul[] = [];
-  for (const x of rollOrder(state, 'riddle-who', others, salt, n)) {
+  picked: readonly number[],
+  usable: readonly Usable[],
+  says: readonly (readonly boolean[])[],
+  size: number,
+  from: number,
+): number[] | null {
+  const byNumbers: number[] = [];
+  const bySights: number[] = [];
+  const byBoth: number[] = [];
+  const wanted = RIDDLE.suspects - 1;
+  for (let k = 0; k < size; k++) {
+    const x = (k + from) % size;
     let numbers = 0;
     let sights = 0;
-    for (const u of picked) {
-      if (u.test(x)) continue;
-      if (u.half === 'numbers') numbers += 1;
+    for (const i of picked) {
+      if (says[i]![x]) continue;
+      if (usable[i]!.half === 'numbers') numbers += 1;
       else sights += 1;
     }
     if (numbers + sights < 2) continue;
     if (numbers > 0 && sights > 0) byBoth.push(x);
     else if (numbers > 1) byNumbers.push(x);
     else if (sights > 1) bySights.push(x);
-  }
-  const wanted = RIDDLE.suspects - 1;
-  // How many only the numbers rule out, and how many only the sights: one or two of each.
-  for (const [a, b] of [
-    [1, 1],
-    [2, 1],
-    [1, 2],
-    [2, 2],
-  ] as const) {
-    const both = wanted - a - b;
-    if (byNumbers.length < a || bySights.length < b || byBoth.length < both) continue;
-    const five = [...byNumbers.slice(0, a), ...bySights.slice(0, b), ...byBoth.slice(0, both)];
-    return [...five, s].sort((x, y) => x.r.id - y.r.id);
+    // How many only the numbers rule out, and how many only the sights: one or two of each.
+    for (const [a, b] of [
+      [1, 1],
+      [2, 1],
+      [1, 2],
+      [2, 2],
+    ] as const) {
+      const both = wanted - a - b;
+      if (byNumbers.length >= a && bySights.length >= b && byBoth.length >= both)
+        return [...byNumbers.slice(0, a), ...bySights.slice(0, b), ...byBoth.slice(0, both)];
+    }
   }
   return null;
 }

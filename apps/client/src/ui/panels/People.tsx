@@ -5,6 +5,7 @@ import type { Session } from '../../app/session';
 import { folkAndTier, MOOD_WORD } from '../hamlet';
 import { lookInput } from '../../render/lookInput';
 import { Portrait } from '../Portrait';
+import { ClueSlips } from '../riddle/ClueSlip';
 import { Empty, Frame } from './parts';
 
 type Filter = 'all' | 'working' | 'looking' | 'unhappy' | 'children' | 'elders';
@@ -80,6 +81,7 @@ export function PeoplePanel({ session }: { session: Session }) {
       title="The townsfolk"
       onClose={() => (session.ui.panel.value = null)}
     >
+      <ClueSlips session={session} at={['panel:people']} />
       {all.length === 0 ? (
         <Empty>Nobody yet. The first family is on the road, probably arguing about the map.</Empty>
       ) : (

@@ -83,7 +83,14 @@ const PRESENCE_STEPS = 32;
 const AWAY_MS = 1500;
 const SEASON_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
 /** The kinds of notice that join the Hearth's news; the rest have a card or a toast of their own. */
-const NEWS_KINDS: ReadonlySet<string> = new Set(['bench', 'festival', 'gathering', 'letter', 'meeting']);
+const NEWS_KINDS: ReadonlySet<string> = new Set([
+  'bench',
+  'festival',
+  'gathering',
+  'letter',
+  'meeting',
+  'riddle',
+]);
 
 const ROOM_ERRORS: Partial<Record<ErrorCode, string>> = {
   BAD_TOKEN: 'That invite does not open this valley.',

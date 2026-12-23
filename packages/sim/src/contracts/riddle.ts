@@ -164,4 +164,8 @@ export interface RiddleView {
   question?: string;
   /** The page of the one just named, or of the last one settled until the next opens. */
   page?: RiddlePage;
+  /** How it ended: what the town did about it, what only the two of you know, or that it stopped. */
+  end?: string;
+  /** Who lends the second hand while the other seat is away (and its owner has not laid one). */
+  lender?: { id: EntityId; name: string };
 }

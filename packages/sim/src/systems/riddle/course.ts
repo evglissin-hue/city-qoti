@@ -447,7 +447,8 @@ export function layAnswer(state: WorldState, ctx: TickCtx, seat: SeatId, answer:
   now.hands = now.hands.filter(([s]) => s !== seat);
   if (answer) now.hands.push([seat, answer]);
   now.hands.sort((a, b) => a[0] - b[0]);
-  const helper = alone(state) ? otherHand(state) : null;
+  // A founder's hand is enough; a partner who is away has somebody of the town's lay theirs.
+  const helper = !soloValley(state) && alone(state) ? otherHand(state) : null;
   const agreed =
     answer !== null &&
     (helper !== null ||

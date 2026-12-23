@@ -2,8 +2,11 @@
 // question is up, what is asked in town, the page somebody told, and what there is of it on the ground. Both
 // Mirrors hold all of it, the other seat's half too: hiding that is the board's part.
 import { reasonOf, riddleById } from '@qoti/content';
-import type { RiddlePage, RiddleRecord, RiddleScene, RiddleView, WorldState } from '../contracts';
+import type { Riddle, RiddlePage, RiddleRecord, RiddleScene, RiddleView, WorldState } from '../contracts';
+import { soloValley } from '../systems/guide/tasks';
 import { fillWords, type Words } from '../systems/meeting/words';
+import { alone, otherHand } from '../systems/table/standIn';
+import { residentName } from './hamlet';
 
 /** A deep copy of plain JSON values, so a view never shares state. */
 function copy<T>(v: T): T {
@@ -38,8 +41,23 @@ export function riddleView(state: WorldState): RiddleView {
     const again = now.been.filter((b) => b.did >= 0).length > 1;
     if (def) view.question = fillWords(def.question[again ? 1 : 0], townWords(state, now.words));
     if (now.stage === 'named' || now.stage === 'settled') view.page = pageOf(state, now);
+    const end = endOf(state, now);
+    if (end) view.end = end;
+    if (now.stage === 'named' && !soloValley(state) && alone(state)) {
+      const helper = otherHand(state);
+      if (helper) view.lender = { id: helper.id, name: residentName(helper) };
+    }
   }
   return view;
+}
+
+/** How a riddle ended, in the words of its own reason, filled. */
+export function endOf(state: WorldState, r: Pick<Riddle, 'id' | 'reason' | 'words' | 'stage' | 'answer'>): string {
+  const def = riddleById.get(r.id);
+  const reason = reasonOf(def, r.reason);
+  if (!def || r.stage === 'open' || r.stage === 'named') return '';
+  const line = r.stage === 'stopped' ? def.stopped : r.answer === 'tell' ? reason?.told : reason?.kept;
+  return line ? fillWords(line, townWords(state, r.words)) : '';
 }
 
 /** What there is to see of the season's riddle, once it has been done at least once or is being done now. */
