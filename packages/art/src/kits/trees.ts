@@ -11,7 +11,8 @@
 //
 // Nothing here follows the calendar. A tree carries its whole year at once (leaves, blossom, berries,
 // bare twigs) and the crown material shows what belongs to the day, tree by tree. What each vertex is,
-// is written in its `dab` attribute (`GROWS`).
+// is written in its `dab` attribute (`GROWS`). (`params.solid` 1 builds a crown of plain lumps instead of
+// cards, for a material that knows none of this: a ghost.)
 import { Float32BufferAttribute, type BufferGeometry } from 'three';
 import {
   crownNormal,
@@ -260,6 +261,25 @@ export class TreeBuilder {
         level: l.level,
       });
     }
+    return this;
+  }
+
+  /**
+   * A crown as plain solid lumps, a lobe each: for a material that spreads no cards (the ghost of a tree that
+   * is not planted yet).
+   */
+  lumps(c: PaintedCrown): this {
+    const mesh = ico(1);
+    c.lobes.forEach((l, k) =>
+      this.part(c.grows ?? GROWS.leaf, l.level, (s) => {
+        const p = mesh.verts.map((v, i): V3 => {
+          const r = lumpRadius(v, c.seed * 31 + k * 7 + i, 0.12);
+          return [l.c[0] + v[0] * l.r[0] * r, l.c[1] + v[1] * l.r[1] * r, l.c[2] + v[2] * l.r[2] * r];
+        });
+        for (const [a, b, d] of mesh.faces)
+          s.triNv(p[a]!, p[b]!, p[d]!, mesh.verts[a]!, mesh.verts[b]!, mesh.verts[d]!, l.color);
+      }),
+    );
     return this;
   }
 
@@ -783,6 +803,17 @@ function fan(t: TreeBuilder, f: Fan, hex: number, light: number, level: number, 
   );
 }
 
+/** A pine's bough as two plain faces, where no material turns it to the eye (`TreeBuilder.lumps`). */
+function slat(s: ShapeBuilder, f: Fan, hex: number): void {
+  const d = sub(f.tip, f.from);
+  const side = unit([-d[2], 0, d[0]]);
+  const mid = lerp3(f.from, f.tip, 0.6);
+  const edge = (k: number): V3 => [mid[0] + side[0] * f.wide * k, mid[1], mid[2] + side[2] * f.wide * k];
+  const up: V3 = [0, 1, 0];
+  s.tri(f.from, edge(1), f.tip, hex, up);
+  s.tri(f.from, f.tip, edge(-1), hex, up);
+}
+
 /** What only one tree has: its hollow, its fungus, its scar, its broken top. */
 export function drawMark(t: TreeBuilder, m: Mark, bark: number, far: boolean, rnd: () => number): void {
   const out = unit(m.out);
@@ -940,6 +971,7 @@ function draw(
   stage: number,
   far: boolean,
   year: number,
+  solid: boolean,
 ): void {
   const rnd = seeded(seed * 13 + 5);
   // The leaves have dice of their own: near and far draw different wood and must paint the same crown.
@@ -1002,7 +1034,7 @@ function draw(
     }
     // From afar the finer boughs show only in winter too: over the leaves they are scratches.
     const twig = b.rank === 2 || (far && b.r[0]! < 0.04);
-    if (twig && !(year & TREE_YEAR.bare)) continue;
+    if (twig && (solid || !(year & TREE_YEAR.bare))) continue;
     const grows = twig ? GROWS.twig : GROWS.wood;
     if (far && twig) t.ribbon([b.pts[0]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[3]!], S.limb, { grows });
     else if (far) t.ribbon([b.pts[0]!, b.pts[2]!, b.pts[3]!], [b.r[0]! * 1.1, b.r[2]!, b.r[3]!], S.limb);
@@ -1017,12 +1049,17 @@ function draw(
     const hex = vary(leaf, hue, 0.8);
     const level = 0.24 + 0.5 * up + 0.16 * hue();
     const lit = mixHex(hex, light, 0.75 + 0.25 * hue());
-    fan(t, f, hex, lit, level, far);
+    if (solid) t.part(GROWS.leaf, level, (s) => slat(s, f, hex));
+    else fan(t, f, hex, lit, level, far);
   });
   const own = form.lobes.filter((l) => !l.guest);
   const guests = form.lobes.filter((l) => l.guest);
   if (own.length) {
     const crown = paint(form, own, S, leaf, seed * 7 + 3, hue);
+    if (solid) {
+      t.lumps(crown);
+      return;
+    }
     if (pine || year & TREE_YEAR.leaf) t.crown(crown, far);
     if (!pine && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
     fruit(t, crown, S, far, year, rnd);
@@ -1169,6 +1206,7 @@ function tree(id: string): Kit {
         stage,
         opts?.lod === 'low',
         typeof year === 'number' ? year : WHOLE_YEAR,
+        opts?.params?.['solid'] === 1,
       );
       return t.build(STAGE_SCALE[stage]! * S.size);
     },
