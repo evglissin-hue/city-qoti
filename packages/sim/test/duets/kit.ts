@@ -5,14 +5,14 @@
 import { MAP_SIZE, SEASON_NAMES, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { Command, Duet, SeatId, SimEvent, WorldState } from '../../src/contracts';
 import { lookForMoments } from '../../src/systems/duets';
-import { callLength, FRAME_AT } from '../../src/systems/duets/acts/frame';
-import { DOES, LAMP_WORD, LAMPS_AT } from '../../src/systems/duets/acts/lamps';
+import { FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT } from '../../src/rules/duets';
+import { callLength } from '../../src/systems/duets/acts/frame';
 import { applyTurn, createTickCtx, type SimCtx } from '../../src/turn';
 import { LAMPS } from '@qoti/content';
 import { run } from '../helpers';
 import { runUntil, SIGN_AT, stockedVillage } from '../projects/sign';
 
-export { callLength, DOES, FRAME_AT, LAMP_WORD, LAMPS_AT, SEASON_NAMES };
+export { callLength, FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT, SEASON_NAMES };
 
 /** The tick of `hour`:00 on a day index. */
 export const at = (day: number, hour: number): number => day * TICKS_PER_DAY + (hour - 6) * TICKS_PER_HOUR;
@@ -150,7 +150,9 @@ export function lighter(who: SeatId, wire: number, off: (k: number) => number | 
       const does = data[LAMPS_AT.does + h]!;
       // Nobody says a thing twice: they look at their own hands, which know what they have just done.
       if (word !== 0 && seen.count < asked + 2 * Math.ceil(wire / 100) + 3) {
-        const done = { 1: DOES.wick, 3: DOES.shelter, 4: DOES.nothing, 5: DOES.back }[word];
+        const done = { 1: LAMP_DOES.wick, 3: LAMP_DOES.shelter, 4: LAMP_DOES.nothing, 5: LAMP_DOES.back }[
+          word
+        ];
         if (does !== done) return null;
       }
       const say = (n: number): number => {
@@ -159,17 +161,17 @@ export function lighter(who: SeatId, wire: number, off: (k: number) => number | 
         return n;
       };
       if (data[LAMPS_AT.flame + h] === 0)
-        return does === DOES.nothing && seen.count > data[LAMPS_AT.since + h]! + 4
+        return does === LAMP_DOES.nothing && seen.count > data[LAMPS_AT.since + h]! + 4
           ? say(LAMP_WORD.back)
           : null;
       const gust = data[LAMPS_AT.gust]!;
       const by = gust < 0 ? null : off(data[LAMPS_AT.gusts]!);
-      if (does === DOES.shelter)
+      if (does === LAMP_DOES.shelter)
         return gust < 0 || seen.count >= gust + LAMPS.gust.lasts + 1 ? say(LAMP_WORD.open) : null;
       if (by !== null && seen.count >= gust + by && seen.count < gust + LAMPS.gust.lasts)
         return say(LAMP_WORD.shelter);
       const calm = gust < 0 || by === null || gust + by - seen.count > LAMPS.takes + 1;
-      if (does === DOES.nothing && calm && seen.count >= data[LAMPS_AT.there + h]! + 2)
+      if (does === LAMP_DOES.nothing && calm && seen.count >= data[LAMPS_AT.there + h]! + 2)
         return say(LAMP_WORD.toWick);
       return null;
     },

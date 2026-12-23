@@ -19,7 +19,7 @@ import {
   type BentKind,
 } from '@qoti/art';
 import { FRAME, frameCalls } from '@qoti/content';
-import { AgentAnim, type Duet, type Rot4 } from '@qoti/sim';
+import { AgentAnim, FRAME_AT, type Duet, type Rot4 } from '@qoti/sim';
 import { Matrix4, Vector3, type BufferGeometry } from 'three';
 import type { StageShot } from '../../../input/camera';
 import type { Mirror } from '../../../state/mirror';
@@ -33,9 +33,6 @@ import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
 import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
-
-/** What the sim keeps in the act's `data` (systems/duets/acts/frame.ts, FRAME_AT). */
-export const FRAME_DATA = { call: 0, made: 1, next: 2, says: 3 } as const;
 
 export interface FrameLayout extends Ground {
   kind: BentKind;
@@ -200,7 +197,7 @@ const HELD = 0.5;
 
 /** The count the present call's first word was said on. */
 export function callFrom(d: Duet): number {
-  const { say } = frameCalls[d.data[FRAME_DATA.call]!] ?? frameCalls[0]!;
+  const { say } = frameCalls[d.data[FRAME_AT.call]!] ?? frameCalls[0]!;
   return d.call - say[say.length - 1]![1];
 }
 
@@ -225,7 +222,7 @@ export function stepFrame(m: FrameMotion, d: Duet, count: number, dt: number): S
     m.since[i] = 0;
     news.push({ what: 'pull', hand: i });
   };
-  if (mine.hand !== null && mine.did && mine.did.call === d.data[FRAME_DATA.made] && d.call >= 0)
+  if (mine.hand !== null && mine.did && mine.did.call === d.data[FRAME_AT.made] && d.call >= 0)
     haul(mine.hand);
   for (const i of [0, 1] as const) if (d.said[i]) haul(i);
   if (s && s.count !== m.stroke) {

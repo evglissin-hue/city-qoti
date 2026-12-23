@@ -2,7 +2,7 @@
 // beat; under it a length of the timber itself with a hole bored in it for every heave; and by this seat's own
 // hands, till they have the way of it, a small plate that says what they do. The rope is the thing to hold.
 import { duetPress } from '../../../app/duet';
-import { FRAME_DATA } from '../../../render/duets/frame/scene';
+import { FRAME_AT } from '@qoti/sim';
 import { callWords, quietName, remark } from '../duetWords';
 import type { ActProps } from './types';
 
@@ -12,7 +12,7 @@ const KNOWS = 2;
 export function FrameUi({ session, at, d, count, closing }: ActProps) {
   const m = session.mirror;
   const words = closing || at.done || d.slack > 0 ? [] : callWords(d, count);
-  const made = d.data[FRAME_DATA.made];
+  const made = d.data[FRAME_AT.made];
   const knows = d.beat >= KNOWS && d.struck !== null && d.struck.off[at.hand] !== null;
   return (
     <>

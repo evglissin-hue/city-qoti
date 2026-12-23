@@ -80,7 +80,7 @@ describe('two flames', () => {
     begun(s, 'lamps');
     const seen: Duet[] = [];
     const events = playOn(s, [lighter(0, 0, (k) => (k === 0 ? null : 0)), lighter(1, 0)], 1200, () => {
-      if (s.duets.now) seen.push(structuredClone(s.duets.now));
+      if (s.duets.now) seen.push(JSON.parse(JSON.stringify(s.duets.now)) as Duet);
       return [];
     });
     expect(refused(events)).toEqual([]);
@@ -101,6 +101,27 @@ describe('two flames', () => {
       playOn(s, [lighter(0, 250, (k) => (k === 0 ? by : 0)), lighter(1, 0)]);
       expect(blown(s), `${by} counts late`).toBe(out);
     }
+  });
+
+  it('are known to be out as soon as the screen that lost one says so, and not without a wind', () => {
+    const s = litVillage();
+    const d = begun(s, 'lamps');
+    playOn(s, [], 40);
+    expect(does(s, { t: 'duet.act', n: LAMP_WORD.out })).toBe('NOT_READY');
+    const gust = d.data[LAMPS_AT.gust]!;
+    // The other hand is round its flame in time; this one is not.
+    playOn(s, [], gust - s.duets.now!.count - 1);
+    expect(does(s, { t: 'duet.act', n: LAMP_WORD.shelter }, 1)).toBeNull();
+    playOn(s, [], DUETS.window);
+    expect(does(s, { t: 'duet.act', n: LAMP_WORD.out }, 1)).toBe('NOT_READY');
+    expect(does(s, { t: 'duet.act', n: LAMP_WORD.out }, 0)).toBeNull();
+    expect(s.duets.now).toMatchObject({ missed: 1, struck: { why: 'late', hand: 0 } });
+    // And it can go back for a light at once, before the wind has been judged for the other.
+    expect(does(s, { t: 'duet.act', n: LAMP_WORD.back }, 0)).toBeNull();
+    playOn(s, [], LAMPS.again + 1);
+    expect(s.duets.now!.data[LAMPS_AT.flame]).toBe(1);
+    playOn(s, [], 30);
+    expect(s.duets.now!.missed).toBe(1);
   });
 
   it('are wanted both at once by the last lamp', () => {

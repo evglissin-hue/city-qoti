@@ -1,10 +1,9 @@
 // The beat over a real wire: two screens of one valley, each with its own clock, up to a quarter of a second
 // from the relay and with turns that do not arrive evenly. Whoever pulls as the word lands on their own
 // screen is on the beat, however far away they are.
-import { applyTurn, createTickCtx, type Command, type SeatId, type WorldState } from '@qoti/sim';
+import { applyTurn, createTickCtx, FRAME_AT, type Command, type SeatId, type WorldState } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { DuetClock, type DuetReads } from './clock';
-import { FRAME_DATA } from './frame/scene';
 import { playOnScreens, village, type Watcher } from './kit';
 
 function send(state: WorldState, seat: SeatId, cmd: Command): void {
@@ -21,7 +20,7 @@ function pulls(seat: SeatId, wire: number): Watcher {
     seat,
     wire,
     hand(d, count) {
-      const made = d.data[FRAME_DATA.made]!;
+      const made = d.data[FRAME_AT.made]!;
       if (d.call < 0 || made === done || count < d.call + ((made * (seat + 3)) % 3) - 1) return null;
       done = made;
       return 1;

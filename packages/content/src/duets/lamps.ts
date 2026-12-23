@@ -22,10 +22,10 @@ export const LAMPS = {
   pace: 5,
   walk: [9, 24],
   /**
-   * The wind: the count its first gust comes, how many between one and the next, how long one blows, and how
-   * long before it anybody would know.
+   * The wind: the count its first gust comes, how many between one and the next, how long one blows, how long
+   * before it anybody would know, and how long before the end of it a hand may come away.
    */
-  gust: { first: 62, every: [44, 74], lasts: 11, warned: 13 },
+  gust: { first: 62, every: [44, 74], lasts: 11, warned: 13, early: 3 },
   /** Counts in which nobody lights anything before everybody goes home. */
   idle: 450,
 } as const;

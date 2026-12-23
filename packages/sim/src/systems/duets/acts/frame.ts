@@ -5,6 +5,7 @@
 import { DUETS, FRAME, FRAME_RAISING, frameCalls } from '@qoti/content';
 import type { Building, Duet, Rot4, WorldState } from '../../../contracts';
 import { roll, rollOrder } from '../../../rng/roll';
+import { FRAME_AT } from '../../../rules/duets';
 import { facing, footprintSize } from '../../../rules/footprint';
 import { findById } from '../../../state/entities';
 import { residentName } from '../../../view/hamlet';
@@ -17,9 +18,6 @@ import type { DuetAct } from '../act';
 import { closeCall, judge, landed, residentsHand } from '../beat';
 import { closing, HANDS, seatsOn } from '../hands';
 import { foremanOf } from '../people';
-
-/** What `data` holds: which call it is, how many there have been, the count the next begins, what was said of the last. */
-export const FRAME_AT = { call: 0, made: 1, next: 2, says: 3 } as const;
 
 /** The count a call's beat falls on after its first word. */
 export function callLength(call: number): number {

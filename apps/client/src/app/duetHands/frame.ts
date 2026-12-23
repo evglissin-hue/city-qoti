@@ -1,8 +1,9 @@
 // A rope of the raising: the whole window and any key is the haul. What it is worth is heard: the rope comes
 // tight on its own side, the timber groans, and each heave that lands is a step up a scale.
+import { FRAME_AT } from '@qoti/sim';
 import { audio } from '../../audio/api';
 import { mine } from '../../render/duets/mine';
-import { callFrom, FRAME_DATA, FrameScene } from '../../render/duets/frame/scene';
+import { callFrom, FrameScene } from '../../render/duets/frame/scene';
 import { toWorld } from '../../render/duets/ground';
 import { anyKey, type HandsMaker } from './types';
 
@@ -16,7 +17,7 @@ export const frameHands: HandsMaker = (host) => {
   function pull(): void {
     const d = host.duet();
     if (!d || d.call < 0) return;
-    const made = d.data[FRAME_DATA.made]!;
+    const made = d.data[FRAME_AT.made]!;
     const count = host.count();
     // One pull a call, and none before there is one to answer.
     if (mine.did?.call === made || d.said[host.hand] || count < callFrom(d) + 1) return;

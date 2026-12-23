@@ -1,10 +1,10 @@
 // What the interface says of the things that take two (docs/spec/23-two-at-the-table.md, 8): content's own
 // lines, filled with who is on the ropes and what it is they are raising. Pure, for the tests.
 import { duetById, type DuetDef, frameCalls, frameSays } from '@qoti/content';
-import type { Duet, DuetReady, DuetsView, SeatView } from '@qoti/sim';
+import { FRAME_AT, type Duet, type DuetReady, type DuetsView, type SeatView } from '@qoti/sim';
 import { content } from '@qoti/content';
 import type { Mirror } from '../../state/mirror';
-import { callFrom, FRAME_DATA } from '../../render/duets/frame/scene';
+import { callFrom } from '../../render/duets/frame/scene';
 
 export const upper = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
@@ -113,7 +113,7 @@ const BREATH = 5;
 /** The present call at `count`, word by word in order; nothing between two. */
 export function callWords(d: Duet, count: number): Said[] {
   if (d.call < 0) return [];
-  const { say } = frameCalls[d.data[FRAME_DATA.call]!] ?? frameCalls[0]!;
+  const { say } = frameCalls[d.data[FRAME_AT.call]!] ?? frameCalls[0]!;
   const from = callFrom(d);
   return say.map(([text, at], i) => {
     const beat = i === say.length - 1;
@@ -129,7 +129,7 @@ export function remark(m: Mirror, d: Duet): string {
     who: d.struck?.hand === 0 || d.struck?.hand === 1 ? nameOf(m, d, d.struck.hand) : '',
     helper: helper ? helper.given : '',
   };
-  const n = d.data[FRAME_DATA.says] ?? 0;
+  const n = d.data[FRAME_AT.says] ?? 0;
   if (d.beats > 0 && d.beat >= d.beats) return fill(pick(frameSays.up, n), words);
   const s = d.struck;
   if (!s) return fill(pick(d.helper ? frameSays.firstSolo : frameSays.first, 0), words);

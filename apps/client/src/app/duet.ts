@@ -192,7 +192,7 @@ class DuetHost {
       const p = plateAt(this.session.mirror, at.done.plaque, at.act);
       if (p)
         return {
-          eye: [p.at[0] + p.out[0] * 1.22, p.at[1] + 0.28, p.at[2] + p.out[1] * 1.22],
+          eye: [p.at[0] + p.out[0] * 1.32, p.at[1] + 0.28, p.at[2] + p.out[1] * 1.32],
           look: [p.at[0], p.at[1] - 0.005, p.at[2]],
           ease: 1,
         };

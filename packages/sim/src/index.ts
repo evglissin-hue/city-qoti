@@ -412,6 +412,8 @@ export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
 export { openDraft } from './systems/hand/draft';
+export { FRAME_AT, LAMP_DOES, LAMP_WORD, lampFrom, LAMPS_AT, lampWalk, ownLamps } from './rules/duets';
+export { alongOf, asideOf, lampRow, type LampPiece, type LampRow } from './rules/lampRow';
 export { coldHomes, hungryHomes } from './systems/hand/rules/pass-closed';
 export { isMet, undertake } from './systems/hand/season';
 export { larderDays } from './systems/hand/rules/nothing-bought-in';
