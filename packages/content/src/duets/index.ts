@@ -7,9 +7,11 @@
 // sign"), {foreman} who calls it, {town}, {n} a number. A line that would speak of two founders to a
 // founder alone has a `solo` wording. Nobody's kind is named, and nobody shouts.
 import { frameDuet, frameMemory } from './frame';
+import { lampsDuet, lampsMemory } from './lamps';
 import type { DuetDef, DuetMemory } from './types';
 
 export * from './frame';
+export * from './lamps';
 export type { DuetDef, DuetMemory } from './types';
 
 export const DUETS = {
@@ -42,6 +44,7 @@ export const DUETS = {
 // prettier-ignore
 export const duets: readonly DuetDef[] = [
   frameDuet,
+  lampsDuet,
 ];
 
 export const duetById: ReadonlyMap<string, DuetDef> = new Map(duets.map((d) => [d.id, d]));
@@ -65,4 +68,4 @@ export const duetWords = {
 } as const;
 
 /** What a place remembers of them, a kind each (docs/spec/23-two-at-the-table.md, 2). */
-export const duetMemories: readonly DuetMemory[] = [frameMemory];
+export const duetMemories: readonly DuetMemory[] = [frameMemory, lampsMemory];

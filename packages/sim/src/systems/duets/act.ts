@@ -24,6 +24,8 @@ export interface Left {
   words?: [string, string][];
   /** People in it beside the two (the foreman). */
   refs?: EntityId[];
+  /** Which tile remembers it, where that is not the one it was begun at. */
+  at?: number;
 }
 
 export interface DuetAct {

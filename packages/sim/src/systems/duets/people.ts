@@ -1,4 +1,4 @@
-// Who else is in it (docs/spec/23-two-at-the-table.md, 8): somebody to say when.
+// Who else is in it (docs/spec/23-two-at-the-table.md, 8): somebody to say when, or to say nothing.
 import type { Duet, Resident, WorldState } from '../../contracts';
 import { ResidentFlags } from '../../constants';
 import { rollBits } from '../../rng/roll';
@@ -27,4 +27,13 @@ export function foremanOf(state: WorldState, d: Pick<Duet, 'helper'>): Resident 
     }
   }
   return best;
+}
+
+/** Whose lamps they are: the lamplighter with the evening off, or whoever would do for one. */
+export function lamplighterOf(state: WorldState, d: Pick<Duet, 'helper'>): Resident | null {
+  for (const id of state.supplies.lamplighters) {
+    const r = id === d.helper ? undefined : findById(state.residents, id);
+    if (r && about(r)) return r;
+  }
+  return foremanOf(state, d);
 }

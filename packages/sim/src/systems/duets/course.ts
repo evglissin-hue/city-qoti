@@ -220,7 +220,7 @@ export function finish(state: WorldState, ctx: TickCtx, d: Duet): void {
     variant: roll(state, 'chronicle-duet', 97, row.day),
     snapshot: { focus: [fx, fz], radius: left.picture.radius },
   });
-  remember(state, ctx, d.tile, `duet-${d.act}`, helper ? [helper.id] : [], {
+  remember(state, ctx, left.at ?? d.tile, `duet-${d.act}`, helper ? [helper.id] : [], {
     who: names[0]!,
     other: names[1]!,
     ...(left.thing && { thing: left.thing }),

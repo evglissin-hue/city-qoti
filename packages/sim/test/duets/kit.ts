@@ -2,15 +2,17 @@
 // somebody from the town) playing it over a wire. The wire is the relay as it is: what a player sees is the
 // sim as it stood `wire` milliseconds ago, and what they do lands in the first turn that leaves the relay
 // after as long again.
-import { SEASON_NAMES, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
+import { MAP_SIZE, SEASON_NAMES, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { Command, Duet, SeatId, SimEvent, WorldState } from '../../src/contracts';
 import { lookForMoments } from '../../src/systems/duets';
 import { callLength, FRAME_AT } from '../../src/systems/duets/acts/frame';
+import { DOES, LAMP_WORD, LAMPS_AT } from '../../src/systems/duets/acts/lamps';
 import { applyTurn, createTickCtx, type SimCtx } from '../../src/turn';
+import { LAMPS } from '@qoti/content';
 import { run } from '../helpers';
 import { runUntil, SIGN_AT, stockedVillage } from '../projects/sign';
 
-export { callLength, FRAME_AT, SEASON_NAMES };
+export { callLength, DOES, FRAME_AT, LAMP_WORD, LAMPS_AT, SEASON_NAMES };
 
 /** The tick of `hour`:00 on a day index. */
 export const at = (day: number, hour: number): number => day * TICKS_PER_DAY + (hour - 6) * TICKS_PER_HOUR;
@@ -57,6 +59,44 @@ export function does(state: WorldState, cmd: Command, who: SeatId = 0): string |
   return no?.e === 'command.rejected' ? no.reason : null;
 }
 
+/**
+ * A village with a straight road of lamps through it, `count` of them three tiles apart on alternate sides,
+ * at seven in the evening: a Lantern Walk by any reckoning.
+ */
+export function litVillage(names: readonly string[] = ['Ada', 'Bo'], count = 9): WorldState {
+  const state = stockedVillage();
+  seat(state, names);
+  state.guide.over = true;
+  state.projects.active = null;
+  const [x0, z] = [44, 70];
+  const long = (count - 1) * 3 + 2;
+  const tiles: number[] = [];
+  for (let x = x0; x < x0 + long; x++) {
+    const t = z * MAP_SIZE + x;
+    for (let dz = -1; dz <= 1; dz++) {
+      state.map.tree[t + dz * MAP_SIZE] = 0;
+      state.map.water[t + dz * MAP_SIZE] = 0;
+      state.map.occupant[t + dz * MAP_SIZE] = 0;
+    }
+    state.map.road[t] = 1;
+    tiles.push(t);
+  }
+  const members: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const id = state.nextId++;
+    const fx = (x0 + 0.5 + k * 3) * TILE_FP;
+    const fz = (z + 0.5 + (k % 2 ? 0.8 : -0.8)) * TILE_FP;
+    state.decor.push({ id, def: 'lantern', fx, fz, rot: 0, builtBy: 0 });
+    members.push(id);
+  }
+  state.hearth.sites = [
+    { pattern: 'lantern-walk', anchor: tiles[0]!, members, tiles, seats: [0], tick: state.tick },
+  ];
+  for (const r of state.residents) r.bond = r.id % 5;
+  state.tick = at(1, 19);
+  return state;
+}
+
 export function begun(state: WorldState, act: string): Duet {
   look(state);
   const first = does(state, { t: 'duet.begin', act });
@@ -90,6 +130,48 @@ export function puller(who: SeatId, wire: number, off: (k: number) => number | n
       if (by === null || seen.count < seen.call + by) return null;
       pulled = made;
       return 1;
+    },
+  };
+}
+
+/**
+ * Somebody with a taper: goes up to each lamp as they get to it, and puts a hand round the flame `off(k)`
+ * counts from the k-th gust (null: they were looking at something else).
+ */
+export function lighter(who: SeatId, wire: number, off: (k: number) => number | null = () => 0): Player {
+  let word = 0;
+  let asked = 0;
+  return {
+    seat: who,
+    wire,
+    hand(seen) {
+      const h = seen.hands[0] === who ? 0 : 1;
+      const { data } = seen;
+      const does = data[LAMPS_AT.does + h]!;
+      // Nobody says a thing twice: they look at their own hands, which know what they have just done.
+      if (word !== 0 && seen.count < asked + 2 * Math.ceil(wire / 100) + 3) {
+        const done = { 1: DOES.wick, 3: DOES.shelter, 4: DOES.nothing, 5: DOES.back }[word];
+        if (does !== done) return null;
+      }
+      const say = (n: number): number => {
+        word = n;
+        asked = seen.count;
+        return n;
+      };
+      if (data[LAMPS_AT.flame + h] === 0)
+        return does === DOES.nothing && seen.count > data[LAMPS_AT.since + h]! + 4
+          ? say(LAMP_WORD.back)
+          : null;
+      const gust = data[LAMPS_AT.gust]!;
+      const by = gust < 0 ? null : off(data[LAMPS_AT.gusts]!);
+      if (does === DOES.shelter)
+        return gust < 0 || seen.count >= gust + LAMPS.gust.lasts + 1 ? say(LAMP_WORD.open) : null;
+      if (by !== null && seen.count >= gust + by && seen.count < gust + LAMPS.gust.lasts)
+        return say(LAMP_WORD.shelter);
+      const calm = gust < 0 || by === null || gust + by - seen.count > LAMPS.takes + 1;
+      if (does === DOES.nothing && calm && seen.count >= data[LAMPS_AT.there + h]! + 2)
+        return say(LAMP_WORD.toWick);
+      return null;
     },
   };
 }
