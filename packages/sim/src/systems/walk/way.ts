@@ -174,7 +174,7 @@ export function canWalk(state: WorldState, way: readonly number[], from = 0): bo
 // --- The usual way -------------------------------------------------------------------------------------
 
 /** How long a way the town proposes, in tiles, and how far from its end it may begin. */
-const PROPOSE = { most: 84, from: [26, 56] } as const;
+const PROPOSE = { most: 84, from: [38, 60] } as const;
 
 /** Steps to every road tile from one of them along the roads, up to `most`; -1 where none. */
 function roadSteps(state: WorldState, from: number, most: number): Int16Array {
@@ -257,7 +257,7 @@ export function proposedWay(state: WorldState): number[] {
   if (goal < 0) return [];
   const back = roadSteps(state, goal, PROPOSE.most);
   let from = mostWorth(state, back, (_t, d) => d >= PROPOSE.from[0] && d <= PROPOSE.from[1]);
-  // A town with one short street: from its far end.
+  // A small place: from the far end of what there is.
   if (from < 0) {
     let far = 0;
     for (let t = 0; t < back.length; t++) {

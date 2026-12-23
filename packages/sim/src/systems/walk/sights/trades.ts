@@ -92,7 +92,7 @@ export const idle: SightRule = {
         ...(t && { words: t.kind }),
         who: hand(state, b),
         ref: t?.ref ?? { kind: 'building', id: b.id },
-        ...(t?.take && { take: t.take }),
+        ...(t?.take && { take: () => t.take }),
       });
     }
     return out;

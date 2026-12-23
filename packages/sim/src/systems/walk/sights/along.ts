@@ -47,7 +47,8 @@ export interface Found {
   who: EntityId;
   n?: number;
   ref: AskRef;
-  take?: AskTool | null;
+  /** The tool that would do it, asked for only of what is chosen. */
+  take?: () => AskTool | null | undefined;
 }
 
 /**

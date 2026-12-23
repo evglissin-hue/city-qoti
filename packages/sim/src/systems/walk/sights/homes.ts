@@ -86,6 +86,17 @@ export const empty: SightRule = {
   gone: (state, s) => !homeOf(state, s.subject),
 };
 
+/** How far the din of each kind of building carries: a store's barrows are not what one lies awake to. */
+const DIN: ReadonlyMap<string, number> = new Map(
+  content.buildings.flatMap((b, i) => {
+    let reach = 0;
+    for (const s of BUILDING_SOURCES[i]!)
+      if (s.cat === CAT.noise && s.value < 0) reach = Math.max(reach, s.radius);
+    const store = b.tags?.some((t) => t === 'storehouse' || t === 'granary');
+    return reach > 0 && !store && !b.housing ? [[b.id, reach] as const] : [];
+  }),
+);
+
 /** The built building that makes the noise heard at a tile: the nearest whose din reaches it. */
 function dinAt(state: WorldState, tile: number): Building | null {
   const x = tile % S;
@@ -93,15 +104,9 @@ function dinAt(state: WorldState, tile: number): Building | null {
   let best: Building | null = null;
   let far = Infinity;
   for (const b of state.buildings) {
-    if (b.stage !== 'built' || b.rt?.paused) continue;
-    const def = content.buildingById.get(b.def);
-    const i = def ? content.buildings.indexOf(def) : -1;
-    if (i < 0) continue;
-    let reach = 0;
-    for (const s of BUILDING_SOURCES[i]!)
-      if (s.cat === CAT.noise && s.value < 0) reach = Math.max(reach, s.radius);
-    if (reach === 0) continue;
-    const gap = tileGap2(x, z, buildingRect(b, def));
+    const reach = DIN.get(b.def);
+    if (reach === undefined || b.stage !== 'built' || b.rt?.paused) continue;
+    const gap = tileGap2(x, z, buildingRect(b));
     if (!within(gap, reach) || gap >= far) continue;
     far = gap;
     best = b;
@@ -132,7 +137,7 @@ export const loud: SightRule = {
         who: grownUp(state, h.members)?.id ?? 0,
         n: noise[door]!,
         ref: { kind: 'tile', tile: door, radius: 3 },
-        take: pieceToTake(state, 'hedge'),
+        take: () => pieceToTake(state, 'hedge'),
       });
     }
     return out;
@@ -178,7 +183,7 @@ export const alone: SightRule = {
         ],
         who: r.id,
         ref: { kind: 'tile', tile: door, radius: 3 },
-        take: pieceToTake(state, 'seat'),
+        take: () => pieceToTake(state, 'seat'),
       });
     }
     return out;

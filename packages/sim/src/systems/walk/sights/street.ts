@@ -64,7 +64,7 @@ export const dark: SightRule = {
         who: neighborOf(state, tile),
         n,
         ref: { kind: 'tile', tile, radius: 3 },
-        take: pieceToTake(state, 'lantern'),
+        take: () => pieceToTake(state, 'lantern'),
       });
     }
     return out;
@@ -97,7 +97,7 @@ export const bare: SightRule = {
         who: neighborOf(state, tile),
         n,
         ref: { kind: 'tile', tile, radius: 3 },
-        take: pieceToTake(state, 'flower'),
+        take: () => pieceToTake(state, 'flower'),
       });
     }
     return out;
@@ -152,16 +152,13 @@ export const shortcut: SightRule = {
         line.map((t) => Math.floor(t / S)),
         line.map((_, i) => i),
       );
-      let tile = -1;
-      let far = Infinity;
-      for (const t of line) {
+      const off = (t: number): number => {
         const x = t % S;
         const z = (t - x) / S;
-        const d = (x - cx) * (x - cx) + (z - cz) * (z - cz);
-        if (d >= far || !canPaintRoad(reader, 'path', [[x, z]]).ok) continue;
-        far = d;
-        tile = t;
-      }
+        return (x - cx) * (x - cx) + (z - cz) * (z - cz);
+      };
+      line.sort((p, q) => off(p) - off(q) || p - q);
+      const tile = line.find((t) => canPaintRoad(reader, 'path', [[t % S, Math.floor(t / S)]]).ok) ?? -1;
       if (tile < 0) continue;
       out.push({
         kind: 'shortcut',
@@ -173,7 +170,7 @@ export const shortcut: SightRule = {
         who: neighborOf(state, tile),
         n: line.length,
         ref: { kind: 'tile', tile, radius: 2 },
-        take: { tool: 'path' },
+        take: () => ({ tool: 'path' }),
       });
     }
     return out;

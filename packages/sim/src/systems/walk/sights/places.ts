@@ -84,7 +84,7 @@ export const stood: SightRule = {
         who: pair[0].id,
         n: standing.get(p.id)!.length,
         ref: { kind: 'place', id: p.id },
-        take: pieceToTake(state, 'seat'),
+        take: () => pieceToTake(state, 'seat'),
       });
     }
     return out;
@@ -131,7 +131,7 @@ export const quiet: SightRule = {
         who: neighborOf(state, p.tile),
         n: placeDraw(state, p),
         ref: { kind: 'place', id: p.id },
-        take: pieceToTake(state, lit ? 'flower' : 'lantern'),
+        take: () => pieceToTake(state, lit ? 'flower' : 'lantern'),
       });
     }
     return out;
@@ -198,7 +198,7 @@ export const view: SightRule = {
         fills: [['water', best.name]],
         who: neighborOf(state, best.tile),
         ref: { kind: 'tile', tile: best.tile, radius: 3 },
-        take: pieceToTake(state, 'seat'),
+        take: () => pieceToTake(state, 'seat'),
       },
     ];
   },
