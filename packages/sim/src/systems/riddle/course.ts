@@ -11,7 +11,16 @@ import {
   riddleWords,
   type Temper,
 } from '@qoti/content';
-import { DAYS_PER_SEASON, DECOR_CAP, MAP_SIZE, SEASON_NAMES, TICKS_PER_DAY, TILE_FP } from '../../constants';
+import {
+  DAYS_PER_SEASON,
+  DECOR_CAP,
+  MAP_SIZE,
+  PENNIES_PER_COIN,
+  SEASON_NAMES,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+  TILE_FP,
+} from '../../constants';
 import type {
   Decor,
   EntityId,
@@ -32,6 +41,8 @@ import { placeState, shownName } from '../../state/evenings';
 import { worldIndex } from '../../state/worldIndex';
 import { decorView } from '../../view';
 import { chronicle } from '../chronicle/api';
+import { emitMoney } from '../economy/emit';
+import { pay } from '../economy/money';
 import { dayIndex, hourOf } from '../economy/time';
 import { soloValley } from '../guide/tasks';
 import { markCharmDirty, markCharmSoon } from '../hearth/charm/dirty';
@@ -40,9 +51,12 @@ import { temperOf } from '../meeting/choose';
 import { dayOfSeason, seasonIndex } from '../meeting/rules';
 import { workName } from '../meeting/town';
 import { countWord, fillWords, type Words } from '../meeting/words';
+import { doorTile } from '../movement/api';
 import { bumpPlaceInputs } from '../places/inputs';
 import { addBond, addMoodModifier } from '../residents/api';
 import { befriend } from '../residents/friends';
+import { doorOf, manhattan } from '../residents/places';
+import { townHallOf } from '../supplies/crate';
 import { hasOpened } from '../table/features';
 import { alone, otherHand } from '../table/standIn';
 import { type Case, clueKinds, wordClue } from './clues';
@@ -612,6 +626,110 @@ export function close(state: WorldState, ctx: TickCtx, day: number): void {
   emitRiddle(state, ctx);
 }
 
+// --- Secrets paid back ------------------------------------------------------------------------------
+
+/** What a day asks of somebody who owes the town a kindness: a thin purse, a storm, or only a day like any. */
+type Kindness = 'purse' | 'door' | 'cake';
+
+/** The kindness a secret kept comes back as today, or null when today is not the day. */
+function kindnessFor(
+  state: WorldState,
+  who: Resident,
+  from: number,
+  day: number,
+  hour: number,
+): Kindness | null {
+  const h = findById(state.households, who.householdId);
+  if (!h) return null;
+  if (hour === DOOR_HOUR) return state.weather.today === 'storm' ? 'door' : null;
+  const { lean, least } = RIDDLE.purse;
+  if (state.economy.treasury < lean * PENNIES_PER_COIN && h.savings >= least * PENNIES_PER_COIN)
+    return 'purse';
+  const kindly = from + (RIDDLE.owed.kindly - RIDDLE.owed.from) * DAYS_PER_SEASON;
+  return day >= kindly ? 'cake' : null;
+}
+
+const PAY_HOUR = 10;
+const DOOR_HOUR = 18;
+
+/** One secret a day at the most is paid back, by whoever has owed it longest and can. */
+export function payBack(state: WorldState, ctx: TickCtx, day: number, hour: number): void {
+  const owed = state.riddle.owed;
+  // Somebody who has gone to live by the sea took it with them.
+  state.riddle.owed = owed.filter((o) => findById(state.residents, o.who) !== undefined);
+  for (const o of [...state.riddle.owed].sort((a, b) => a.from - b.from || a.who - b.who)) {
+    if (o.from > day) continue;
+    const who = findById(state.residents, o.who)!;
+    const kind = kindnessFor(state, who, o.from, day, hour);
+    if (!kind) continue;
+    const n = doKindness(state, ctx, who, kind);
+    state.riddle.owed = state.riddle.owed.filter((x) => x !== o);
+    const def = riddleById.get(o.riddle);
+    const list = riddleWords.paid[kind];
+    const text = fillWords(list[roll(state, 'riddle-paid', list.length, day, who.id)]!, [
+      ['who', fullNameOf(who)],
+      ['n', n],
+      ['thing', def?.thanks ?? 'it'],
+    ]);
+    chronicle(state, ctx, 'riddle-paid', { lines: [text], text: [], refs: [who.id], seats: [] });
+    ctx.events.push({ e: 'notify', kind: 'riddle', text });
+    return emitRiddle(state, ctx);
+  }
+}
+
+/** Does it, and answers with the number its line has in it (coins given, people let in). */
+function doKindness(state: WorldState, ctx: TickCtx, who: Resident, kind: Kindness): number {
+  const home = findById(state.households, who.householdId);
+  if (kind === 'purse') {
+    const { least, most } = RIDDLE.purse;
+    const coins = Math.max(least, Math.min(most, Math.floor((home?.savings ?? 0) / PENNIES_PER_COIN / 2)));
+    const paid = pay(state, { household: who.householdId }, 'treasury', coins * PENNIES_PER_COIN, null);
+    emitMoney(state, ctx);
+    return Math.round(paid / PENNIES_PER_COIN);
+  }
+  if (kind === 'door') {
+    const door = doorOf(state, home?.homeId ?? 0);
+    const wet = state.residents.filter(
+      (r) =>
+        r.householdId !== who.householdId &&
+        r.inside === 0 &&
+        r.activity.kind !== 'arrive' &&
+        manhattan(r.tile, door) <= RIDDLE.cake.radius,
+    );
+    // If nobody happened to be out by the door, the neighbors came in anyway, for the company.
+    const dry = wet.length > 0 ? wet : nearestNeighbors(state, who, door, 4);
+    for (const r of dry) {
+      addMoodModifier(state, r.id, { kind: 'door-held', value: RIDDLE.cake.value, ticks: TICKS_PER_DAY });
+      if (r.stage !== 'child') befriend(state, who, r, 20);
+    }
+    return dry.length;
+  }
+  const hall = townHallOf(state);
+  const at = hall ? doorTile(hall) : -1;
+  for (const r of state.residents) {
+    if (at >= 0 && manhattan(r.tile, at) > RIDDLE.cake.radius * 2) continue;
+    addMoodModifier(state, r.id, {
+      kind: 'cake',
+      value: RIDDLE.cake.value,
+      ticks: RIDDLE.cake.hours * TICKS_PER_HOUR,
+    });
+  }
+  return 1;
+}
+
+/** Grown-ups of other homes, the nearest first. */
+function nearestNeighbors(state: WorldState, who: Resident, door: number, most: number): Resident[] {
+  return state.residents
+    .filter((r) => r.householdId !== who.householdId && r.stage !== 'child')
+    .map((r) => ({
+      r,
+      d: manhattan(doorOf(state, findById(state.households, r.householdId)?.homeId ?? 0), door),
+    }))
+    .sort((a, b) => a.d - b.d || a.r.id - b.r.id)
+    .slice(0, most)
+    .map((x) => x.r);
+}
+
 /** The hour of the day things about a riddle happen in, on the hour. */
 export function riddleHour(state: WorldState, ctx: TickCtx): void {
   const hour = hourOf(state.tick);
@@ -631,4 +749,6 @@ export function riddleHour(state: WorldState, ctx: TickCtx): void {
   )
     return close(state, ctx, day);
   if (hour === RIDDLE.pickHour) pick(state, day);
+  if (state.riddle.owed.length > 0 && (hour === PAY_HOUR || hour === DOOR_HOUR))
+    payBack(state, ctx, day, hour);
 }

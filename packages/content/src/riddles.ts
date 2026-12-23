@@ -121,11 +121,24 @@ export const riddleWords = {
   },
   /** Before what else they know, when there is something. */
   butI: ['I will tell you this, though.', 'But I will say this.', 'If it helps.', 'Though.'],
+  /** What somebody out on the errand is doing, on their card. */
+  doing: ['Out, at this hour, and not saying why', 'Up and about at four in the morning, for reasons'],
+  /** What a riddle leaves in a mood: `[modifier, words]`. */
+  moods: [
+    ['riddle-told', 'A little shy about it'],
+    ['riddle-kept', 'Somebody kept a secret'],
+    ['door-held', 'Somebody held the door for them'],
+    ['cake', 'There was cake'],
+  ],
   /** What a kept secret is when it comes back (`{who}` paid it back; `{thing}` is what it was about). */
   paid: {
     purse: [
       'In a thin week, an envelope turned up in the town\'s till, with {n} coins in it and a note: "For {thing}. {who}."',
       'Somebody has put {n} coins in the till, and signed for them, which is unusual in a secret. "For {thing}. {who}."',
+    ],
+    door: [
+      "In the storm {who}'s door stood open, with a lamp in it, until {n} people from the street were in, and dry, and given soup. Asked why, {who} said that it was for {thing}.",
+      "{N} people came in out of the storm at {who}'s, and stayed until it had finished. There was a note on the table in the morning. It said that it was for {thing}.",
     ],
     cake: [
       'There was a cake on the hall step this morning, with a note under it: "For {thing}. {who}." It was a very good cake. Nobody else was told what for.',
