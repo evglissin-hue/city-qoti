@@ -258,8 +258,11 @@ export class Follower {
         return any;
       }
       const id = 'building' in n ? n.building : 'buildingTag' in n ? n.buildingTag : '';
-      const def = content.buildings.find((d) => d.id === id || d.tags?.includes(id));
-      return !!def && this.raise(def.id, r, n.within);
+      // The cheapest that would do, as the card has it: a wish for a stall wants no market square.
+      return content.buildings
+        .filter((d) => d.id === id || d.tags?.includes(id))
+        .sort((a, b) => (a.cost?.coins ?? 0) - (b.cost?.coins ?? 0))
+        .some((d) => this.raise(d.id, r, n.within));
     }
     if ('charm' in cond && home) {
       const r = this.rectOf(home);
@@ -510,6 +513,7 @@ export class Follower {
           );
         return done('pulls a lever', this.trim());
       case 'seats': {
+        if (rest === 'first') return done('the first seat in town', this.newSeat() !== null);
         const place = placeById(w, rest);
         if (!place) return null;
         const xs = place.tiles.map((t) => t % S);

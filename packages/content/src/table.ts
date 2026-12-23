@@ -15,6 +15,8 @@
 export const TABLE = {
   /** The card is dealt at this hour, and lies until the same hour tomorrow. */
   dealHour: 6,
+  /** A lane with nothing in it that morning is looked at once more at this hour. */
+  lookAgain: 12,
   /** An ask this heavy cannot wait: it turns a line out in the middle of a day, whatever was dealt. */
   urgent: 90,
   /** How much less an ask weighs whose source filled the same lane one day ago, two days ago, three. */
@@ -49,6 +51,8 @@ export const TABLE = {
   festivalFrom: 4,
   /** People who stood for want of a seat at one place before it is worth a line. */
   stood: 3,
+  /** People in town before the card counts its evenings for the Charter. */
+  eveningPeople: 6,
   /** Folk an evening on a stretch with no light before the street is dark enough to mention. */
   darkSteps: 4,
   /** Tiles of such a stretch, at the least. */
@@ -126,9 +130,10 @@ export const TABLE = {
     charterNear: 16,
     /** The goal furthest behind, for both. */
     charterFar: 44,
-    /** Somebody stood: and a point for each, up to the second number. */
+    /** Somebody stood: and a point for each, up to the second number. A town with no seat in it at all. */
     seats: 46,
     seatsMost: 14,
+    seatsFirst: 50,
     /** Zoned land wanted, and a street to cut it into lots. */
     land: 56,
     /** Homes held back by quiet evenings. */
@@ -823,6 +828,15 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['seats-by', { text: [], closes: ['{More} more benches, or seats of any kind, close round it.'] }],
   ['seats-by-one', { text: [], closes: ['A bench, or a seat of any kind, within two steps of it.'] }],
   ['seats-door', { text: [], closes: ['A seat or two just outside its door.'] }],
+  // A town with nothing in it to sit on.
+  ['seats-first', {
+    text: [
+      'There is nowhere in {town} to sit down and be pleased with it.',
+      'You can walk clean through {town} and never once be asked to sit down.',
+      'There are doorsteps in {town}, and that is all there is to sit on.',
+    ],
+    closes: ['A bench, somewhere with something to look at.'],
+  }],
   ['seats-one', { text: [], closes: ['One more bench, or a seat of any kind, anywhere in it.'] }],
   // Somebody's story. {name}, {hint}.
   ['story', {

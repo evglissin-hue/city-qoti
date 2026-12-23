@@ -7,6 +7,7 @@ import type { WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { newPlaceState } from '../../src/state/evenings';
 import { insertBuilding } from '../../src/state/place';
+import { flavorsOnOffer } from '../../src/systems/market/balances';
 import { charterAsks } from '../../src/systems/table/asks/charter';
 import { civicAsks } from '../../src/systems/table/asks/civic';
 import { commissionAsks } from '../../src/systems/table/asks/commission';
@@ -103,6 +104,35 @@ describe('the Charter', () => {
     lie(w, ask);
     does(w, { t: 'watch.setTarget', size: 6 });
     expect(charterAsks.look(w, ask.key).standing).toBe('done');
+  });
+});
+
+describe("the Village's Charter in a hamlet", () => {
+  const goals = content.charterById.get('village')!.goals;
+  const open = (...ids: string[]): void => {
+    w.charter.charter = 'village';
+    w.charter.progress = goals.map((g) => (ids.includes(g.id) ? 0 : g.target));
+    w.charter.ready = false;
+  };
+
+  it('counts the kinds of supper while it is kinds that are wanted, in the words and in the number', () => {
+    open('food');
+    const kinds = flavorsOnOffer(w, 0);
+    expect(kinds).toBeLessThan(3);
+    const a = only(w, charterAsks);
+    expect(a).toMatchObject({ key: 'charter:village.food', lane: 'ledger', value: kinds, target: 3 });
+    lie(w, a);
+    expect(charterAsks.look(w, a.key)).toEqual({ standing: 'open', value: kinds, target: 3 });
+    const tiles = [48, 49, 50].flatMap((x) => [51, 52, 53].map((z): [number, number] => [x, z]));
+    does(w, { t: 'zone.paint', zone: 'farms', tiles });
+    expect(charterAsks.look(w, a.key)).toMatchObject({ standing: 'done', target: 3 });
+  });
+
+  it('says nothing of its evenings while there is hardly anybody to go out', () => {
+    open('evenings');
+    expect(asked(w, charterAsks)).toEqual(['charter:village.evenings']);
+    w.residents = w.residents.slice(0, TABLE.eveningPeople - 1);
+    expect(asked(w, charterAsks)).toEqual([]);
   });
 });
 

@@ -10,6 +10,7 @@ import type { Ask, SeatId, TableLane, TableLine, TickCtx, WorldState } from '../
 import { cyrb128 } from '../../rng/cyrb128';
 import { rollBits } from '../../rng/roll';
 import { tableView } from '../../view/table';
+import { hourOf } from '../economy/time';
 import { askSourceOf, askSources } from './asks';
 import { walkAsks } from './asks/walk';
 import { openFeatures } from './features';
@@ -112,15 +113,28 @@ function lay(state: WorldState, a: Ask, day: number): boolean {
   return true;
 }
 
-/** Fills the lanes that lie empty, the heaviest first. */
-function fill(state: WorldState, day: number, but?: Ask): void {
+/**
+ * Fills the lanes that lie empty, the heaviest first. A lane that would have nothing takes a second line of
+ * a kind the card has already, so long as it is about another thing: a hamlet's first days are the Charter's.
+ * Whether anything was laid.
+ */
+function fill(state: WorldState, day: number, but?: Ask): boolean {
   const lines = state.table.lines;
-  if (TABLE_LANES.every((lane) => lines.some((l) => l.lane === lane))) return;
-  for (const { ask } of gather(state, day)) {
-    if (lines.some((l) => l.lane === ask.lane || alike(l, ask))) continue;
-    if (but && alike(but, ask)) continue;
-    lay(state, ask, day);
+  const empty = (): boolean => TABLE_LANES.some((lane) => !lines.some((l) => l.lane === lane));
+  if (!empty()) return false;
+  const before = lines.length;
+  const all = gather(state, day);
+  for (const second of [false, true]) {
+    if (!empty()) break;
+    for (const { ask } of all) {
+      if (lines.some((l) => l.lane === ask.lane)) continue;
+      if (but && alike(but, ask)) continue;
+      const kin = lines.filter((l) => alike(l, ask));
+      if (second ? kin.length > 1 || kin.some((l) => topicOf(l) === topicOf(ask)) : kin.length > 0) continue;
+      lay(state, ask, day);
+    }
   }
+  return lines.length > before;
 }
 
 function take(state: WorldState, line: TableLine): void {
@@ -188,10 +202,15 @@ export function readLines(state: WorldState, actor: SeatId | null): { changed: b
   return { changed, gone };
 }
 
+/** Everything on the card is stamped, and there was something on it. */
+function stampedAll(state: WorldState): boolean {
+  return state.table.lines.length > 0 && state.table.lines.every((l) => l.done !== undefined);
+}
+
 /** The last open line was stamped: a clear table, counted once a day. */
 function countClear(state: WorldState): void {
   const t = state.table;
-  if (t.cleared === t.day || t.lines.length === 0 || t.lines.some((l) => l.done === undefined)) return;
+  if (t.cleared === t.day || !stampedAll(state)) return;
   t.cleared = t.day;
   t.clear += 1;
   const season = tableSeason(t.day);
@@ -273,9 +292,13 @@ export function hour(state: WorldState, ctx: TickCtx): void {
     if (lay(state, ask, day)) turned = true;
     else for (const l of lying) put(state, l);
   }
-  // A line that went for reasons of its own leaves room for another; one that was done does not.
-  if (gone && !turned && t.lines.every((l) => sourceId(l.key) !== walkAsks.id)) fill(state, day);
-  if (changed || turned) tell(state, ctx);
+  // A line that went for reasons of its own leaves room for another, and a lane that had nothing in the
+  // morning is looked at once more at noon. One that was done does not: a clear table stays clear.
+  const again = hourOf(state.tick) === TABLE.lookAgain && !stampedAll(state);
+  let filled = false;
+  if ((gone || again) && !turned && t.lines.every((l) => sourceId(l.key) !== walkAsks.id))
+    filled = fill(state, day);
+  if (changed || turned || filled) tell(state, ctx);
 }
 
 /** After a seat's command: what it did may be what a line was waiting for. */

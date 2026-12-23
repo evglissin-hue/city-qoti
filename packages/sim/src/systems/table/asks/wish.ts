@@ -25,7 +25,7 @@ import { doorTileOf } from '../../movement/api';
 import { ask } from '../ask';
 import { buildingNear, raisedSince, roomFor, tilesRect } from '../credit';
 import { charterCounts, lineOf } from '../lines';
-import { canBuild, canSpend, PIECE_COINS, zonedNear, zoneOpen } from '../means';
+import { canBuild, canSpend, fitsNear, PIECE_COINS, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
 import { article, countWord, type Fills } from '../words';
 
@@ -36,7 +36,7 @@ interface Way {
   lever: string;
   fills: Fills;
   /** It wants something raised, which is done when the site is marked out and granted when it stands. */
-  raises?: { fits: (b: Building) => boolean; near: Rect; within: number };
+  raises?: { id: string; fits: (b: Building) => boolean; near: Rect; within: number };
   /** A count to watch, when it wants several. */
   value?: number;
   target?: number;
@@ -53,14 +53,20 @@ function word(t: Target, n: number): string | null {
   return null;
 }
 
+/** The cheapest building that answers to a target and may be put down today: a wish for a stall wants no square. */
 function buildingFor(state: WorldState, t: Target): string | null {
   if (!('building' in t || 'buildingTag' in t)) return null;
   const id = 'building' in t ? t.building : t.buildingTag;
+  let best: string | null = null;
+  let least = Infinity;
   for (const def of content.buildings) {
     if (def.id !== id && !def.tags?.includes(id)) continue;
-    if (canBuild(state, def.id)) return def.id;
+    const coins = def.cost?.coins ?? 0;
+    if (coins >= least || !canBuild(state, def.id)) continue;
+    best = def.id;
+    least = coins;
   }
-  return null;
+  return best;
 }
 
 /** The nearest standing building that answers to a target, within reach of a rect. */
@@ -173,7 +179,7 @@ function nearWay(
   return {
     lever: 'wish-near',
     fills: [...steps, ['a', article(name)], ['piece', name]],
-    raises: { fits: (b) => hasTag(b, key), near: place, within: n.within },
+    raises: { id, fits: (b) => hasTag(b, key), near: place, within: n.within },
   };
 }
 
@@ -210,7 +216,7 @@ function codeWay(
           ['steps', radius],
           ['home', home],
         ],
-        raises: { fits: (b) => hasTag(b, 'well'), near: place, within: radius },
+        raises: { id: 'well', fits: (b) => hasTag(b, 'well'), near: place, within: radius },
       };
     }
     case 'pathRoute':
@@ -307,6 +313,7 @@ export const wishAsks: AskSource = {
       if (!one || !r) continue;
       const way = wayOf(state, one.t.target, one.bind, `${r.given}'s door`);
       if (!way) continue;
+      if (way.raises && !fitsNear(state, way.raises.id, way.raises.near, way.raises.within)) continue;
       const last = w.expiresTick - state.tick < 2 * TICKS_PER_DAY;
       const asked = ask(state, {
         source: 'wish',

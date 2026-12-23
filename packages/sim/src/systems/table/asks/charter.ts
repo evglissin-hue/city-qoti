@@ -28,6 +28,8 @@ interface Step {
   ref: AskRef;
   about: string;
   base?: number;
+  /** What to watch, when the step has a count of its own and the goal's would not match the words. */
+  count?: readonly [value: number, target: number];
 }
 
 /** The season's books so far, in pennies: what came in less what went out. */
@@ -74,6 +76,8 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
     case 'residents':
       return newcomers(state);
     case 'eveningsHalfOut': {
+      // Half of nobody is nobody: the first families are still on the road.
+      if (state.residents.length < TABLE.eveningPeople) return null;
       if (!canSpend(state, PIECE_COINS) || piecesOpen(state, 'seat').length === 0) return null;
       return {
         words: 'charter-evenings',
@@ -102,10 +106,11 @@ function stepFor(state: WorldState, goal: CharterGoal, value: number): Step | nu
           ...land,
           words: 'charter-flavors',
           fills: [
-            ['value', kinds],
+            ['value', kinds === 0 ? 'none' : kinds],
             ['target', flavors],
             ['vs', kinds === 1 ? '' : 's'],
           ],
+          count: [kinds, flavors],
         };
       }
       return familyCover(state, 0) >= goal.target * 100 ? null : land;
@@ -202,8 +207,8 @@ function wantFor(
     ],
     ref: step.ref,
     about: step.about,
-    value: Math.min(value, goal.target),
-    target: goal.target,
+    value: step.count?.[0] ?? Math.min(value, goal.target),
+    target: step.count?.[1] ?? goal.target,
     ...(step.base !== undefined && { base: step.base }),
   };
 }
@@ -290,9 +295,14 @@ export const charterAsks: AskSource = {
         return done(seat || now > base);
       }
       case 'foodDays': {
+        // Dealt as so many kinds of supper, it counts the kinds; as a larder to fill, the days.
+        const of = goal.measure.flavors;
+        const kinds = of !== undefined && line.target === of ? flavorsOnOffer(state, 0) : null;
+        const seen = kinds === null ? count : { value: Math.min(kinds, of!), target: of! };
         const raised = raisedSince(state, from, (_b, d) => !!d.methods && makesFood(d.methods));
-        if (raised.n > 0) return { standing: 'done', ...count, by: raised.by };
-        return done(zonedTiles(state, 'farms') >= base + 6);
+        if (raised.n > 0) return { standing: 'done', ...seen, by: raised.by };
+        const enough = seen.value >= seen.target || zonedTiles(state, 'farms') >= base + 6;
+        return { standing: enough ? 'done' : 'open', ...seen };
       }
       case 'foodFlavors': {
         const wares = goal.measure.ref === 'wares';

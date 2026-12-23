@@ -45,6 +45,51 @@ describe('the deal', () => {
     expect(keys(w)).toEqual(['gap:1', 'land:shops', 'name:x']);
   });
 
+  it('lays a second of a kind only where a lane would lie empty, about another thing, and never a third', () => {
+    const w = morning();
+    v.offer({ key: 'charter:a', lane: 'hearth', weight: 40, about: 'seats' });
+    v.offer({ key: 'charter:b', lane: 'ledger', weight: 38, about: 'food' });
+    v.offer({ key: 'charter:c', lane: 'both', weight: 44, about: 'land' });
+    v.offer({ key: 'wish:1', lane: 'both', weight: 10, about: 'seats' });
+    strike(w, 0, 6);
+    // The heaviest has its lane, the next of its kind fills one more, and the last lane is left alone.
+    expect(keys(w)).toEqual(['charter:a', 'charter:c']);
+    v.offer({ key: 'land:homes', lane: 'ledger', weight: 5, about: 'homes' });
+    strike(w, 1, 6);
+    expect(keys(w)).toEqual(['charter:a', 'land:homes', 'charter:c']);
+  });
+
+  it('never fills a lane with a second line about the same thing', () => {
+    const w = morning();
+    v.offer({ key: 'charter:a', lane: 'hearth', weight: 40, about: 'seats' });
+    v.offer({ key: 'charter:c', lane: 'both', weight: 30, about: 'seats' });
+    strike(w, 0, 6);
+    expect(keys(w)).toEqual(['charter:a']);
+  });
+
+  it('looks once more at noon for a lane that had nothing in the morning, unless the table is clear', () => {
+    const w = morning();
+    v.offer({ key: 'wish:1', lane: 'hearth', weight: 40 });
+    strike(w, 0, 6);
+    v.offer({ key: 'land:homes', lane: 'ledger', weight: 50 });
+    strike(w, 0, TABLE.lookAgain - 1);
+    expect(keys(w)).toEqual(['wish:1']);
+    const ctx = strike(w, 0, TABLE.lookAgain);
+    expect(keys(w)).toEqual(['wish:1', 'land:homes']);
+    expect(sent(ctx)).toHaveLength(1);
+    // A morning of one line, and that one stamped by noon: the day is done, whatever has come up.
+    const x = morning();
+    v.asks.clear();
+    v.offer({ key: 'wish:1', lane: 'hearth', weight: 40 });
+    strike(x, 0, 6);
+    v.look('wish:1', { standing: 'done', by: [0] });
+    strike(x, 0, 9);
+    v.offer({ key: 'land:homes', lane: 'ledger', weight: 50 });
+    strike(x, 0, TABLE.lookAgain);
+    expect(keys(x)).toEqual(['wish:1']);
+    expect(x.table.clear).toBe(1);
+  });
+
   it('leaves out an ask that a look says is done or gone already', () => {
     const w = morning();
     v.offer({ key: 'wish:1', weight: 60 });

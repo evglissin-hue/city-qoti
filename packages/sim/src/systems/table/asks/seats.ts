@@ -1,7 +1,7 @@
 // People who stood last evening for want of a seat (docs/spec/23-two-at-the-table.md, 1). The Hearth's.
 // Counted from the rounds themselves, which are kept until the next is planned at five, so the card knows
-// where they stood and not only that they did.
-import { TABLE } from '@qoti/content';
+// where they stood and not only that they did. A town with nothing to sit on at all is asked for its first.
+import { content, TABLE, type DecorDef } from '@qoti/content';
 import { RoundFlags } from '../../../constants';
 import type { Ask, Place, WorldState } from '../../../contracts';
 import { placeState, shownName } from '../../../state/evenings';
@@ -39,6 +39,18 @@ function leverFor(place: Place, want: number): string {
   return `${by ? 'seats-by' : 'seats'}${want === 1 ? '-one' : ''}`;
 }
 
+/** Under this subject the line is about the town's first seat, and not about a place. */
+const FIRST = 'first';
+
+const sits = (def: DecorDef): boolean => (def.seats ?? 0) > 0;
+
+function anySeat(state: WorldState): boolean {
+  return state.decor.some((d) => {
+    const def = content.decorById.get(d.def);
+    return !!def && sits(def);
+  });
+}
+
 export const seatAsks: AskSource = {
   id: 'seats',
   asks(state) {
@@ -71,10 +83,25 @@ export const seatAsks: AskSource = {
         }),
       );
     }
-    return out;
+    if (out.length > 0 || anySeat(state)) return out;
+    return [
+      ask(state, {
+        source: 'seats',
+        subject: FIRST,
+        lane: 'hearth',
+        weight: TABLE.weight.seatsFirst,
+        words: 'seats-first',
+        ref: { kind: 'tool', tool: 'decor', variant: 'bench' },
+        about: 'seats',
+      }),
+    ];
   },
   look(state, key) {
     const line = lineOf(state, key);
+    if (subjectOf(key) === FIRST) {
+      const laid = laidSince(state, line?.from ?? state.nextId, (_d, def) => sits(def));
+      return laid.n > 0 ? { standing: 'done', by: laid.by } : { standing: 'open' };
+    }
     const place = placeById(state, subjectOf(key));
     // Taken down, or made part of a bigger one: nobody is standing there any more.
     if (!place) return { standing: 'gone' };
@@ -83,7 +110,7 @@ export const seatAsks: AskSource = {
     const laid = laidSince(
       state,
       line?.from ?? state.nextId,
-      (d, def) => (def.seats ?? 0) > 0 && pieceNear(d, at, REACH),
+      (d, def) => sits(def) && pieceNear(d, at, REACH),
     );
     const value = Math.min(target, laid.n);
     return value >= target

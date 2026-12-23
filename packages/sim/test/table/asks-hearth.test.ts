@@ -56,6 +56,7 @@ describe('people who stood', () => {
   }
 
   it('want seats where they stood, as many as would have served them, counted as they are laid', () => {
+    lay(w, 'bench', 50, 58);
     stood(TABLE.stood - 1);
     expect(asked(w, seatAsks)).toEqual([]);
     const id = stood(9);
@@ -76,6 +77,31 @@ describe('people who stood', () => {
     expect(asked(w, seatAsks)).toEqual([]);
     does(w, { t: 'build.remove', ids: [f.b.wells[0]] });
     expect(seatAsks.look(w, `seats:${id}`).standing).toBe('gone');
+  });
+});
+
+describe('a town with nothing to sit on', () => {
+  const seatless = (): void => {
+    w.decor = w.decor.filter((d) => !content.decorById.get(d.def)?.seats);
+  };
+
+  it('asks for its first seat, wherever it goes, and never again once there is one', () => {
+    seatless();
+    const a = only(w, seatAsks);
+    expect(a).toMatchObject({ key: 'seats:first', lane: 'hearth', ref: { kind: 'tool', tool: 'decor' } });
+    expect(a.text).toContain(w.settings.townName);
+    lie(w, a);
+    lay(w, 'lantern', 45, 52);
+    expect(seatAsks.look(w, a.key).standing).toBe('open');
+    lay(w, 'bench', 47, 52, 0);
+    expect(seatAsks.look(w, a.key)).toEqual({ standing: 'done', by: [0] });
+    expect(asked(w, seatAsks)).toEqual([]);
+  });
+
+  it('is not told so while it cannot buy a bench', () => {
+    seatless();
+    broke();
+    expect(asked(w, seatAsks)).toEqual([]);
   });
 });
 
@@ -151,6 +177,16 @@ describe('a wish', () => {
     lie(w, a);
     does(w, { t: 'build.place', def: 'well', x: 48, z: 52, rot: 2 });
     expect(wishAsks.look(w, key)).toEqual({ standing: 'done', by: [0] });
+  });
+
+  it('for a stall asks for the stall and not for a square, and only where one would stand', () => {
+    w.buildings = w.buildings.filter((b) => !content.buildingById.get(b.def)?.tags?.includes('market'));
+    wish('market-nearer-home');
+    const a = only(w, wishAsks);
+    expect(a.closes).toMatch(/^A market stall within fourteen steps of/);
+    // Every tile for a long way round built up: a wish nobody could grant today is not on the card.
+    w.map.occupant.fill(1);
+    expect(asked(w, wishAsks)).toEqual([]);
   });
 
   it('that needs several is counted', () => {
