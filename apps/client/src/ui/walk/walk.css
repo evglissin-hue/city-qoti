@@ -112,6 +112,68 @@
   will-change: transform, opacity;
 }
 
+/* Sat down at the end: tomorrow, on a leaf out of somebody's notebook. */
+.stroll-morrow {
+  bottom: 96px;
+  width: min(330px, 44vw);
+  padding: 12px 16px 10px;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 1.6px solid var(--ink-line);
+  border-radius: 3px 9px 4px 8px;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 45%, transparent);
+  transform: rotate(-0.7deg);
+  animation: stroll-fade 1.4s ease-out var(--after) both;
+}
+.stroll-morrow[data-side='left'] {
+  left: 24px;
+}
+.stroll-morrow[data-side='right'] {
+  right: 24px;
+}
+.stroll-morrow-head {
+  margin: 0;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-weight: 500;
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+.stroll-morrow ul {
+  display: grid;
+  gap: 7px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stroll-morrow li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 9px;
+  align-items: start;
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+.stroll-morrow li i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--seat, var(--paint-straw));
+  background: var(--paper);
+}
+.stroll-morrow li i svg {
+  width: 17px;
+  height: 17px;
+}
+.stroll-morrow-foot {
+  margin: 9px 0 0;
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
 /* The foot of the picture: your tags, where you are, the other's tags, and the way home. */
 .stroll-foot {
   left: 0;
@@ -227,6 +289,7 @@
   }
 }
 .reduced-motion .stroll-slip,
+.reduced-motion .stroll-morrow,
 .reduced-motion .stroll-voice,
 .reduced-motion .stroll-tag.on {
   animation: none;
@@ -450,4 +513,103 @@
   .walk-door {
     bottom: 150px;
   }
+}
+
+/* --- In the evening paper ------------------------------------------------------------------------------- */
+
+/* A map as a paper prints one: ink lines on the page's own paper, and the walkers' steps in color. */
+.walk-page {
+  position: relative;
+  margin: 2px 0 9px;
+  border-bottom: 1.4px solid var(--ink-line);
+  overflow: hidden;
+}
+.walk-page svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.walk-page > svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.walk-page > svg .walk-page-water {
+  fill: color-mix(in srgb, var(--paint-sky) 44%, var(--paper));
+}
+.walk-page > svg .walk-page-road {
+  stroke: color-mix(in srgb, var(--ink-line) 17%, var(--paper));
+}
+.walk-page > svg .walk-page-tree {
+  stroke: color-mix(in srgb, var(--ink-line) 34%, var(--paper));
+  stroke-width: 0.9;
+}
+.walk-page > svg .walk-page-home {
+  fill: var(--paper-light);
+  stroke: color-mix(in srgb, var(--ink-line) 66%, var(--paper));
+  stroke-width: 1.1;
+}
+.walk-page > svg .walk-page-ridge {
+  stroke: color-mix(in srgb, var(--ink-line) 36%, var(--paper));
+  stroke-width: 0.8;
+}
+.walk-page > svg .walk-page-steps {
+  stroke: var(--paint-straw);
+  stroke-width: 3.4;
+  stroke-dasharray: 0.1 6.4;
+}
+.walk-page > svg .walk-page-steps.under {
+  stroke: var(--ink-line);
+  stroke-width: 4.8;
+}
+.walk-page-start {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-line);
+  background: var(--paper-light);
+}
+.walk-page-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -27px 0 0 -12px;
+  border-radius: 50% 50% 50% 4px;
+  border: 2px solid var(--seat, var(--paint-straw));
+  background: var(--paper-light);
+}
+.walk-page-mark svg {
+  width: 16px;
+  height: 16px;
+}
+.walk-page-end {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -12px 0 0 -11px;
+  padding: 1px 8px 1px 2px;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 1.4px solid var(--ink-line);
+  border-radius: 12px;
+}
+.walk-page-end.left {
+  flex-direction: row-reverse;
+  margin-left: 11px;
+  padding: 1px 2px 1px 8px;
+  transform: translateX(-100%);
+}
+.walk-page-end svg {
+  width: 19px;
+  height: 19px;
 }

@@ -10,7 +10,7 @@ import type { Session } from '../../app/session';
 import { goHome, isNoticed, myWalk, noticedTonight, noticeNow, strollUi } from '../../app/stroll';
 import { levelY } from '../../render/coords';
 import { Glyph } from '../icons';
-import { hex, seatOf, sightGlyph, whereNow } from './words';
+import { hex, seatOf, sightGlyph, tomorrowWords, whereNow } from './words';
 import { StrollVoices } from './Voices';
 import './walk.css';
 
@@ -26,7 +26,62 @@ export function StrollView({ session }: { session: Session }) {
       {looked && !isNoticed(session, looked) && (
         <Looking key={ui.looking} session={session} w={w} at={ui.looking} />
       )}
+      {w.stage === 'sat' && <Tomorrow session={session} w={w} />}
       <Foot session={session} w={w} />
+    </div>
+  );
+}
+
+/** Seconds of only sitting, before anybody brings up tomorrow. */
+const SIT_FIRST = 2.2;
+
+/**
+ * Sat down at the end: what the two of you noticed, as it will lie on the table in the morning. It keeps to
+ * the side of the picture that the two of you are not on.
+ */
+function Tomorrow({ session, w }: { session: Session; w: Walk }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const look = (): void => {
+      const r = session.renderer;
+      const at = r?.strollScene.bench;
+      const p =
+        at && r.project(at.x, levelY(session.mirror.height(Math.floor(at.x), Math.floor(at.z))), at.z);
+      if (el.current && p) el.current.dataset.side = p.x > innerWidth * 0.48 ? 'left' : 'right';
+    };
+    const first = setTimeout(look, SIT_FIRST * 900);
+    const again = setInterval(look, 2500);
+    return () => {
+      clearTimeout(first);
+      clearInterval(again);
+    };
+  }, []);
+  const list = (session.mirror.walk.value?.noticed ?? []).filter((n) => n.day === w.day);
+  return (
+    <div
+      ref={el}
+      class="stroll-morrow"
+      data-side="left"
+      data-testid="stroll-tomorrow"
+      style={{ '--after': `${SIT_FIRST}s` }}
+    >
+      <p class="stroll-morrow-head">{tomorrowWords(list.length, w.lap === true)}</p>
+      {list.length > 0 && (
+        <ul>
+          {list.map((n) => {
+            const seat = n.by === -1 ? undefined : seatOf(session, n.by);
+            return (
+              <li key={n.id} style={seat ? { '--seat': hex(seat.color) } : undefined}>
+                <i aria-hidden="true">
+                  <Glyph id={sightGlyph(n.kind)} />
+                </i>
+                <span>{n.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p class="stroll-morrow-foot">Nobody minds how long you sit here. At nine it is home.</p>
     </div>
   );
 }

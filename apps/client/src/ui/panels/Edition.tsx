@@ -6,6 +6,7 @@ import { cardQueue } from '../cards';
 import { dayDate } from '../format';
 import { Glyph } from '../icons';
 import { editionTarget, eveningWeatherWords, tallyLine } from '../eveningFeed';
+import { WalkPage } from '../walk/WalkPage';
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -77,6 +78,7 @@ export function EditionPanel({ session }: { session: Session }) {
             {dayDate(v.tally.day)}. {eveningWeatherWords(v.tally.weather)}.
           </p>
         </header>
+        <WalkPage session={session} day={v.tally.day} />
         <ul class="edition-lines">
           {v.lines.map((l, i) => {
             const clickable = l.refs.some((r) => editionTarget(session.mirror, r));

@@ -72,6 +72,14 @@ export function whereNow(session: Session, w: Walk): string {
   return best ? capital(shortPlace(best)) : clockWords(session.mirror.tick.value);
 }
 
+/** What is said once the two of you have sat down, by how much was noticed on the way. */
+export function tomorrowWords(noticed: number, lap: boolean): string {
+  if (noticed > 0) return noticed === 1 ? 'That is tomorrow, then. Just the one.' : 'That is tomorrow, then.';
+  return lap
+    ? 'All of it put right, and the street knows it. Tomorrow can look after itself.'
+    : 'You could find nothing to put right. The street takes it as a compliment.';
+}
+
 /** How long a way takes at a stroll, as somebody would say it: "an hour and a half". */
 export function longWords(tiles: number): string {
   const quarters = Math.max(1, Math.round((tiles * WALK.pace) / 50));
