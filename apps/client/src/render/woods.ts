@@ -113,18 +113,6 @@ export function snagAt(L: WoodLayers, x: number, z: number, at?: Standing): bool
   return true;
 }
 
-/**
- * Whether light comes down on this tile through a hole in the wood's roof, as a shaft when the sun is low
- * (`woodShafts.ts`): a bare tile well inside a wood, with trees standing round it.
- */
-export function shaftAt(L: WoodLayers, x: number, z: number): boolean {
-  if (!inMap(x, z) || L.tree[z * MAP_SIZE + x] || L.water[z * MAP_SIZE + x] || L.occupant[z * MAP_SIZE + x])
-    return false;
-  if (hash2(x, z, 91) >= 0.3) return false;
-  const at = standing(L.tree, x, z);
-  return at.deep > 0.22 && at.trees > 12;
-}
-
 /** One thing on the wood's ground. */
 export interface WoodThing {
   /** Its art kit, and for litter the kind of tree it fell from (`tkind`, treeMaterial.ts). */

@@ -493,8 +493,9 @@ const PAINT = (skirt: string): string => /* glsl */ `
   vec3 nGiven = normalize(vNormal);
   if (onCard) {
     vec2 cell = fwidth(vQCard.xy);
-    // Whips, twigs and ferns close up into one mass before they are finer than the pen's own line.
-    qFine = smoothstep(0.035, 0.11, max(cell.x, cell.y));
+    // Whips, twigs and ferns close up into one mass before they are finer than the pen's own line; a fern,
+    // whose leaflets are the finest, first, and then it is its fronds.
+    qFine = smoothstep(0.035, 0.11, max(cell.x, cell.y) * (1.0 + 1.2 * qIs(vQMade.z, ${LEAF_KIND.frond}.0)));
     vec2 cut = vQMade.z > 4.5
       ? qLeafMass(vQCard.xy, id, qFine, vQMade.z)
       : qLeafMask(vQCard.xy, id, smoothstep(0.16, 0.5, length(cell)), vQMade.z);

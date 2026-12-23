@@ -392,8 +392,8 @@ function fronds(cell: LeafCell, rnd: () => number): void {
   for (const f of [0, 4, 1, 3, 2]) {
     const lean = (f - 2) * 0.5 + (rnd() - 0.5) * 0.16;
     const tall = 1.6 - Math.abs(lean) * 0.5 + rnd() * 0.12;
-    const lit = 0.3 + 0.36 * rnd();
-    const steps = 11;
+    const lit = 0.24 + 0.36 * rnd();
+    const steps = 9;
     let [x0, y0] = [0, -0.88];
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
@@ -401,12 +401,12 @@ function fronds(cell: LeafCell, rnd: () => number): void {
       const y = -0.88 + Math.cos(lean * 0.8) * tall * (t - 0.22 * t * t * (1 + Math.abs(lean)));
       const way = Math.atan2(y - y0, x - x0);
       cell.twig(x0, y0, x, y, 0.017, 0.012, lit - 0.1);
-      const len = 0.15 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.92)) + 0.015;
-      cell.close(x0, y0, x, y, len * 1.1, len * 0.9);
+      const len = 0.16 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.92)) + 0.015;
+      cell.close(x0, y0, x, y, len * 1.05, len * 0.8);
       for (const side of [-1, 1]) {
-        const w = way + side * 0.95;
+        const w = way + side * 0.88;
         const [dx, dy] = [Math.cos(w), Math.sin(w)];
-        cell.leaf({ x: x + dx * len, y: y + dy * len, dx, dy, len, wide: 0.03, lit: lit + 0.24 * t });
+        cell.leaf({ x: x + dx * len, y: y + dy * len, dx, dy, len, wide: 0.043, lit: lit + 0.3 * t });
       }
       [x0, y0] = [x, y];
     }

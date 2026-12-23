@@ -33,7 +33,7 @@ const HAZEL_ROD = 0x93805f;
 const HAWTHORN_LEAF = 0x5f8f48;
 const HAWTHORN_BARK = 0x7d6d60;
 const FERN_GREEN = 0x74b052;
-const BRACKEN_GREEN = 0x86ab4a;
+const BRACKEN_GREEN = 0x7ea346;
 const MOSS_LIGHT = 0x8fb046;
 const MOSS_DEEP = 0x66903e;
 const STONE = 0xa9a69c;
@@ -164,7 +164,7 @@ export const bracken: Kit = kit('bracken', 52, (t, rnd, far) => {
       h,
       place: PLACE.frond,
       grows: GROWS.leaf,
-      level: 0.26 + 0.26 * rnd(),
+      level: 0.14 + 0.26 * rnd(),
     });
   }
 });

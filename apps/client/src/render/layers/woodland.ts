@@ -1,15 +1,13 @@
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
 import { PerspectiveCamera } from 'three';
 import { ChunkDirt } from '../chunkDirt';
-import { hash2 } from '../coords';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { PlantField, plantId, plantsOf, type Plant, type PlantSpec } from '../plants';
 import { addInstance, emptyScatterChunk, type ScatterChunk, type ScatterField } from '../scatter';
 import { SurfaceTiles, surfaceY } from '../surface';
 import { FERN_KIND, WOOD_STEP } from '../treeMaterial';
 import { TREES } from '../treeTable';
-import { WoodShafts } from '../woodShafts';
-import { FEEL, shaftAt, standing, woodlandAt, type WoodLayers } from '../woods';
+import { FEEL, standing, woodlandAt, type WoodLayers } from '../woods';
 import { decorClear } from './nearGround';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -22,7 +20,7 @@ import type { LayerContext, RenderLayer } from './types';
  * the edge, the foxgloves, the fungi, the logs and stumps: it casts shadows, and its shrubs have a far
  * level, for a wood's edge is seen from the default view. Each level of each field is one draw, however
  * many kinds are in it (`plants.ts`). Static, like the trees; what comes and goes with the season is the
- * crown material's business. And at the golden hour, light falling into the clearings (`woodShafts.ts`).
+ * crown material's business.
  */
 
 /** What is a card or three. */
@@ -70,7 +68,7 @@ export function thicketPlants(): Plant[] {
 
 const VARIANTS = new Map([...FLOOR, ...THICKET].map((s) => [s.kit, s.variants]));
 
-/** The two fields' instances for one chunk of the map, and where its shafts of light fall. */
+/** The two fields' instances for one chunk of the map. */
 export function buildWoodlandChunk(
   floor: ScatterField,
   thicket: ScatterField,
@@ -80,11 +78,10 @@ export function buildWoodlandChunk(
   cz: number,
   /** Tiles with decor on or next to them (nothing grows there). */
   decor: ReadonlySet<number>,
-): { floor: ScatterChunk; thicket: ScatterChunk; shafts: number[] } {
+): { floor: ScatterChunk; thicket: ScatterChunk } {
   const out = {
     floor: emptyScatterChunk(floor.kinds.length),
     thicket: emptyScatterChunk(thicket.kinds.length),
-    shafts: [] as number[],
   };
   const x0 = cx * CHUNK_SIZE;
   const z0 = cz * CHUNK_SIZE;
@@ -92,10 +89,6 @@ export function buildWoodlandChunk(
   for (let z = z0; z < z0 + CHUNK_SIZE; z++)
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
       if (decor.has(z * MAP_SIZE + x)) continue;
-      if (shaftAt(L, x, z)) {
-        const [sx, sz] = [x + 0.2 + hash2(x, z, 92) * 0.6, z + 0.2 + hash2(x, z, 93) * 0.6];
-        out.shafts.push(sx, surfaceY(tiles, sx, sz), sz, hash2(x, z, 94));
-      }
       const things = woodlandAt(L, x, z);
       if (!things.length) continue;
       // Moss takes the deep wood's logs and stumps as it does its trees.
@@ -142,12 +135,11 @@ export function woodlandLayer(): RenderLayer {
   let tiles: SurfaceTiles | null = null;
   let floor: PlantField | null = null;
   let thicket: PlantField | null = null;
-  let shafts: WoodShafts | null = null;
   let decor = new Set<number>();
   const dirt = new ChunkDirt();
 
   function rebuild(i: number): void {
-    if (!ctx || !floor || !thicket || !shafts || !tiles) return;
+    if (!ctx || !floor || !thicket || !tiles) return;
     const built = buildWoodlandChunk(
       floor.field,
       thicket.field,
@@ -159,7 +151,6 @@ export function woodlandLayer(): RenderLayer {
     );
     floor.field.setChunk(i, built.floor);
     thicket.field.setChunk(i, built.thicket);
-    shafts.setChunk(i, built.shafts);
   }
 
   return {
@@ -169,7 +160,6 @@ export function woodlandLayer(): RenderLayer {
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       floor = new PlantField(c.scene, env, floorPlants(), WOODLAND_ROOM.floor, false);
       thicket = new PlantField(c.scene, env, thicketPlants(), WOODLAND_ROOM.thicket, true);
-      shafts = new WoodShafts(c.scene, env);
       tiles = new SurfaceTiles(c.mirror);
       decor = decorClear(c.mirror.decor.values());
       dirt.markAll();
@@ -192,9 +182,9 @@ export function woodlandLayer(): RenderLayer {
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, FEEL + 1);
     },
     frame() {
-      if (!floor || !thicket || !shafts || !env || !ctx) return false;
+      if (!floor || !thicket || !env || !ctx) return false;
       for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuild(i);
-      let drew = shafts.update(env.camera);
+      let drew = false;
       for (const { field } of [floor, thicket]) {
         field.lodScale = env.detailDistance / 80;
         drew = field.update(env.camera) || drew;
@@ -204,7 +194,6 @@ export function woodlandLayer(): RenderLayer {
     dispose() {
       floor?.dispose();
       thicket?.dispose();
-      shafts?.dispose();
     },
   };
 }
