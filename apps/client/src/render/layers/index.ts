@@ -9,6 +9,7 @@ import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
 import { countrysideLayer } from './countryside';
 import { crittersLayer } from './critters';
+import { customsLayer } from './customs';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
 import { effectsLayer } from './effects';
@@ -20,6 +21,7 @@ import { floodLayer } from './flood';
 import { forestFloorLayer } from './forestFloor';
 import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
+import { hensLayer } from './hens';
 import { horizonLayer } from './horizon';
 import { lightsLayer } from './lights';
 import { meadowLayer } from './meadow';
@@ -61,6 +63,7 @@ export const layerFactories: readonly LayerFactory[] = [
   cartsLayer,
   countrysideLayer,
   crittersLayer,
+  customsLayer,
   decorLayer,
   dressingLayer,
   effectsLayer,
@@ -72,6 +75,7 @@ export const layerFactories: readonly LayerFactory[] = [
   forestFloorLayer,
   gatheringsLayer,
   ghostsLayer,
+  hensLayer,
   horizonLayer,
   lightsLayer,
   meadowLayer,
@@ -106,6 +110,7 @@ export type { AgentsLayer } from './agents';
 export type { AnimalsLayer } from './animals';
 export type { BuildingsLayer } from './buildings';
 export type { CartsLayer } from './carts';
+export type { CustomsLayer } from './customs';
 export type { DressingLayer } from './dressing';
 export type { EffectsLayer } from './effects';
 export type { FestivalFxLayer } from './festivalFx';

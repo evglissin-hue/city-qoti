@@ -61,6 +61,7 @@ import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
 import { fpToWorld, levelY } from './coords';
+import { groundY } from './surface';
 import { applySeasonBlend, createWorldEnv, SEASONS, setPatternAnisotropy, type WorldEnv } from './env';
 import { disposeLightMap, drawLightMap, lampQuality, resizeLightMap } from './lightMap';
 import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, type WeatherLook } from './seasons';
@@ -69,6 +70,7 @@ import {
   type AgentsLayer,
   type BuildingsLayer,
   type CartsLayer,
+  type CustomsLayer,
   type EffectsLayer,
   type GhostLayer,
   type HighlightArea,
@@ -1383,6 +1385,23 @@ export class Renderer implements RenderApi {
     for (const n of m.notes.values()) if (n.x === tile.x && n.z === tile.z) return { kind: 'note', id: n.id };
     if (m.tree(tile.x, tile.z)) return { kind: 'tree', id: tile.z * MAP_SIZE + tile.x };
     return null;
+  }
+
+  /** Whether the board outside the hall is under a pointer: it stands upright, so it is met as a wall is. */
+  pickBoard(clientX: number, clientY: number): boolean {
+    const b = this.layer<CustomsLayer>('customs').board();
+    if (!b || !this.ray(clientX, clientY)) return false;
+    const { origin: o, direction: d } = this.raycaster.ray;
+    const nx = Math.sin(b.heading);
+    const nz = Math.cos(b.heading);
+    const into = d.x * nx + d.z * nz;
+    if (Math.abs(into) < 1e-4) return false;
+    const t = ((b.x - o.x) * nx + (b.z - o.z) * nz) / into;
+    if (t <= 0) return false;
+    const x = o.x + d.x * t;
+    const z = o.z + d.z * t;
+    const up = o.y + d.y * t - groundY(this.mirror, b.x, b.z);
+    return Math.abs((x - b.x) * nz - (z - b.z) * nx) < 0.62 && up > 0 && up < 1.35;
   }
 
   /** The sign under a pointer and the buildings it stands for (a merged group's every one). */

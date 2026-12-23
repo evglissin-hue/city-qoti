@@ -7,7 +7,7 @@ import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, type V3, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
-import { WASHING_LINE_MAX, washingGlow } from '../homeCodes';
+import { washingGlow } from '../homeCodes';
 import { hen } from './details';
 
 type Rnd = () => number;
@@ -248,18 +248,18 @@ const slate: Draw = (s, rnd) => {
 
 // --- Washing across the street -------------------------------------------------------------------------
 
-/** How high the cloths' line is told to the wind (render/homes.ts): the piece hangs from its own height. */
-const LINE_TOP = 0.56;
+/** How high the pegs are over the piece's own foot, which is what the wind reads (render/homes.ts). */
+export const STREET_LINE_TOP = 0.56;
 
 /**
  * A line across a street, `span` long from the origin along +x at the height of its pegs, sagging, with
- * the whole house's week on it. It stands at `LINE_TOP` over its own origin, so lift the piece.
+ * the whole house's week on it. Its pegs are `STREET_LINE_TOP` over its origin, so lift the piece.
  */
 export function streetLine(span: number, seed: number): BufferGeometry {
   const rnd = seeded(seed);
   const s = new ShapeBuilder();
   const n = 10;
-  const at = (t: number): V3 => [span * t, LINE_TOP - 4 * t * (1 - t) * 0.09, 0];
+  const at = (t: number): V3 => [span * t, STREET_LINE_TOP - 4 * t * (1 - t) * 0.09, 0];
   for (let i = 0; i < n; i++) beam(s, at(i / n), at((i + 1) / n), 0.006, ROPE);
   for (const t of [0.012, 0.988]) {
     const p = at(t);
@@ -274,7 +274,7 @@ export function streetLine(span: number, seed: number): BufferGeometry {
     0xd98b7a,
     0xf5efe0,
   ];
-  s.glow(washingGlow(Math.floor(rnd() * 4), LINE_TOP / WASHING_LINE_MAX > 1 ? WASHING_LINE_MAX : LINE_TOP));
+  s.glow(washingGlow(Math.floor(rnd() * 4), STREET_LINE_TOP));
   let t = 0.07 + rnd() * 0.03;
   let k = Math.floor(rnd() * cloths.length);
   while (t < 0.9) {
@@ -325,6 +325,13 @@ export function streetLine(span: number, seed: number): BufferGeometry {
   s.glow(0);
   return s.build();
 }
+
+/** A post for a line that has no window to go to. */
+const linePost: Draw = (s) => {
+  s.cylinder(0, 0, 0.034, 0.026, 0, 0.94, palette.timber, 6);
+  beam(s, [-0.09, 0.88, 0], [0.09, 0.88, 0], 0.014, palette.timber);
+  s.blob(0, 0.95, 0, 0.03, 0.022, 0.03, palette.darkWood, 0);
+};
 
 /** A window box under a sill, spilling over: where a line used to end. */
 const windowBox: Draw = (s, rnd) => {
@@ -831,6 +838,7 @@ const PIECES = {
   geraniums,
   innLamp,
   ladder,
+  linePost,
   priceBoard,
   shovel,
   slate,

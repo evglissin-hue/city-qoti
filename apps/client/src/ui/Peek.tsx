@@ -9,6 +9,7 @@ import { content } from '@qoti/content';
 import { storageOf, type BuildingDetail } from '@qoti/sim';
 import { useEffect, useRef } from 'preact/hooks';
 import { STATUS_ICONS } from '../render/icons';
+import { stagedCustomDoing } from '../render/customPoses';
 import { stagedLeisureDoing } from '../render/leisurePoses';
 import type { Session } from '../app/session';
 import { Glyph } from './icons';
@@ -270,7 +271,7 @@ function ResidentPeek({ session, id }: { session: Session; id: number }) {
   const job = r.jobId ? m.buildings.get(r.jobId) : undefined;
   const band = r.moodBand;
   // What anyone can see them doing (fishing, the ducks, the field by the season).
-  const doing = stagedLeisureDoing(m, id);
+  const doing = stagedCustomDoing(id) ?? stagedLeisureDoing(m, id);
   return (
     <div class="peek-person">
       <Portrait who={lookInput(m, r)} size={40} mood={band} />

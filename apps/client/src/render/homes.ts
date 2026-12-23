@@ -58,6 +58,16 @@ export const SEAM_GLOW = 0.55;
 export const NIGHT_SHUT = 0.85;
 
 /**
+ * The share shut in a town that has settled on nine o'clock: every last one, one house after another, in
+ * the minutes after the hour, and as they please in the morning.
+ */
+export function nineOClockShare(hour: number, usual: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 12) return Math.max(usual, smooth(20.95, 21.4, h));
+  return Math.max(usual, 1 - smooth(5.5, 7, h));
+}
+
+/**
  * The share of shuttered windows shut at an hour: open by 8:00 and through the lamplit evening,
  * closing as each household goes to bed (22:00 to midnight), shut at night but for a few, opening
  * from 5:30. A storm shuts every one, whatever the hour;
@@ -106,12 +116,14 @@ export function washDay(day: number): number {
 
 /**
  * Sets the shares on the env's uniforms; true when either stepped (the caller drops the still
- * frame). Shares are kept to sixtieths so a held hour never redraws.
+ * frame). Shares are kept to sixtieths so a held hour never redraws. `atNine`: the town has settled that
+ * the shutters close at nine.
  */
-export function setHomeShares(env: WorldEnv, day: number, season: number): boolean {
+export function setHomeShares(env: WorldEnv, day: number, season: number, atNine = false): boolean {
   const u = homeUniforms(env);
   const hour = env.shown.hour;
-  const shut = Math.round(shutterShare(hour, env.storm.value, env.dry.value) * 60) / 60;
+  const usual = shutterShare(hour, env.storm.value, env.dry.value);
+  const shut = Math.round((atNine ? nineOClockShare(hour, usual) : usual) * 60) / 60;
   const weather: WashWeather = {
     wet: env.wet.value,
     storm: env.storm.value,

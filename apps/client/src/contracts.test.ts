@@ -467,6 +467,7 @@ describe('I0 contracts', () => {
   it('client interfaces', () => {
     expectTypeOf<keyof RenderApi>().toEqualTypeOf<
       | 'pickTile'
+      | 'pickBoard'
       | 'pickEntity'
       | 'setGhost'
       | 'setOverlay'

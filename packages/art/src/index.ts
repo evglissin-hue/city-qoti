@@ -254,10 +254,12 @@ export {
   type CustomPiece,
   INN_LAMP,
   stallSheet,
+  STREET_LINE_TOP,
   streetLine,
   TOLL_LAMP,
   WATTLE_RUN,
 } from './kits/customs';
+export { hen } from './kits/details';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';
 export {

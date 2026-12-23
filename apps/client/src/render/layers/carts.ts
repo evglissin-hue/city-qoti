@@ -29,6 +29,7 @@ import { content } from '@qoti/content';
 import { AGENT_STRIDE, AgentAnim } from '@qoti/sim';
 import { footstepSpots } from '../../audio/footsteps';
 import { spotRange, wetDamp } from '../../audio/street';
+import { customIn } from '../../state/settled';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import {
   Euler,
@@ -53,6 +54,8 @@ const VARIANTS = 3;
 /** How quickly a cart's drawn position follows the frames (per second), and its fastest turn. */
 const FOLLOW = 5;
 const TURN_RATE = 2.4;
+/** How far off the middle of the lane a cart keeps where it has been asked to (tiles). */
+const VERGE = 0.21;
 const CARTERS = ['badger', 'otter', 'rabbit'];
 
 /** Carts heard at once, most (the nearest rolling ones). */
@@ -230,6 +233,7 @@ export function cartsLayer(): CartsLayer {
     wheels.begin();
     drawn = 0;
     const follow = 1 - Math.exp(-dt * FOLLOW);
+    const verge = customIn(mirror, 'carts-keep-to-the-edge') ? VERGE : 0;
 
     for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
       if (L[o + 5] !== AgentAnim.cart) continue;
@@ -278,14 +282,17 @@ export function cartsLayer(): CartsLayer {
       const h = t.heading;
       const fx = Math.sin(h);
       const fz = Math.cos(h);
-      const cy = groundY(mirror, t.x, t.z);
-      const ponyX = t.x + fx * PONY_OFFSET[2];
-      const ponyZ = t.z + fz * PONY_OFFSET[2];
+      // Where the town has settled that wheels keep to the edge, each keeps to its right.
+      const cx = t.x - fz * verge;
+      const cz = t.z + fx * verge;
+      const cy = groundY(mirror, cx, cz);
+      const ponyX = cx + fx * PONY_OFFSET[2];
+      const ponyZ = cz + fz * PONY_OFFSET[2];
       const py = groundY(mirror, ponyX, ponyZ);
       const pitch = -Math.atan2(py - cy, PONY_OFFSET[2]);
 
       const v = t.variant;
-      const close = animalNear(t.x - camPos.x, t.z - camPos.z, camPos.y, near);
+      const close = animalNear(cx - camPos.x, cz - camPos.z, camPos.y, near);
       const pony = close ? nearPony(v) : ponyParts[v]!;
       const art = pony.art;
       const legs = art.quad!.legs;
@@ -324,7 +331,7 @@ export function cartsLayer(): CartsLayer {
       // The cart: body, wheels, load and the carter on the board.
       e.set(pitch, h, 0);
       q.setFromEuler(e);
-      p.set(t.x, cy + bob * 0.3, t.z);
+      p.set(cx, cy + bob * 0.3, cz);
       base.compose(p, q, one);
       bodies[v]!.push(base);
       for (const wx of [-WHEEL_X, WHEEL_X]) wheels.push(at(base, wx, WHEEL_RADIUS, 0, t.wheel, m));
@@ -359,9 +366,9 @@ export function cartsLayer(): CartsLayer {
       );
       // One long soft blob under the cart and its pony (render/layers/blobs.ts).
       blobs?.push(
-        (t.x + ponyX) / 2,
+        (cx + ponyX) / 2,
         (cy + py) / 2,
-        (t.z + ponyZ) / 2,
+        (cz + ponyZ) / 2,
         0.26,
         0.2 + Math.abs(PONY_OFFSET[2]) * 0.55,
         h,
