@@ -454,27 +454,29 @@ export const waterCrowfoot: Kit = {
     const dry = dryOf(opts);
     const season = seasonOf(opts);
     s.surface(SURFACE.water);
-    const n = dry > 0.8 ? 4 : far ? 4 : 8;
+    const n = dry > 0.8 ? 4 : far ? 4 : 7;
     for (let i = 0; i < n; i++) {
-      const z0 = (rnd() - 0.5) * 0.14;
-      const z1 = z0 * 1.6 + (rnd() - 0.5) * 0.24;
-      const x0 = -0.36 + rnd() * 0.26;
-      const len = 0.42 + rnd() * 0.32;
-      const c = vary(mixHex(WEED, WEED_LIT, rnd() * 0.7), rnd, 1);
-      const bow = (rnd() - 0.5) * 0.08;
-      ribbon(
-        s,
-        [
-          [x0, 0.003, z0],
-          [x0 + len * 0.5, 0.004, (z0 + z1) / 2 + bow],
-          [x0 + len, 0.003, z1],
-        ],
-        far ? 0.08 : 0.055,
-        0.35,
-        mixHex(c, LUSH_FOOT, 0.4),
-        c,
-        [0, 0, 1],
-      );
+      const z0 = (rnd() - 0.5) * 0.12;
+      const z1 = z0 * 1.7 + (rnd() - 0.5) * 0.26;
+      const x0 = -0.38 + rnd() * 0.24;
+      const len = 0.44 + rnd() * 0.34;
+      const c = vary(mixHex(WEED, WEED_LIT, rnd() * 0.8), rnd, 1);
+      const bow = (rnd() - 0.5) * 0.1;
+      // One long tress of it: drawn out from its root, fullest past the middle, trailing off to nothing.
+      const steps = far ? 2 : 3;
+      const wide = far ? 0.075 : 0.05 + rnd() * 0.016;
+      const at = (t: number, side: number): V3 => {
+        const w = wide * (t === 0 ? 0.25 : t === 1 ? 0 : 1 - 0.25 * t) * 0.5 * side;
+        const z = z0 + (z1 - z0) * t + bow * Math.sin(t * 4.4);
+        return [x0 + len * t, 0.0035 + 0.001 * i * 0.3, z + w];
+      };
+      const up: V3 = [0, 1, 0];
+      const deep = mixHex(c, LUSH_FOOT, 0.35);
+      for (let k = 0; k < steps; k++) {
+        const [t0, t1] = [k / steps, (k + 1) / steps];
+        s.triC(at(t0, -1), at(t0, 1), at(t1, 1), deep, c, c, up);
+        if (k < steps - 1) s.triC(at(t0, -1), at(t1, 1), at(t1, -1), deep, c, deep, up);
+      }
     }
     if (season < 2 && dry < 0.6) {
       const flowers = far ? 7 : 14;

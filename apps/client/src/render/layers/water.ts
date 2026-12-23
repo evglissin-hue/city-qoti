@@ -217,7 +217,8 @@ const WAKE_STEPS = 5;
  * valley's flow axis in x, z; `road` finds the bridges.
  * Per vertex too, `wcourse`: the distance downstream along the course, the distance off its middle, and
  * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river);
- * `wstir`: how broken a riffle leaves it, and how slack it lies along a bank; and `wwake`: on the slips
+ * `wstir`: how broken a riffle leaves it, how slack it lies along a bank, and how far it is off the
+ * deepest line, where the current runs; and `wwake`: on the slips
  * of water laid behind each stone, where a point lies from it (in its radii, downstream and across) and
  * how strong the wake is there (0 everywhere else).
  * Still water has no flow. `course` is the line of a river with no shape of its own (found from the
@@ -319,7 +320,7 @@ export function waterGeometry(
       flowOut.push(0, 0);
       foamOut.push(0);
       courseOut.push(wx, wz, 1);
-      stirOut.push(0, 1);
+      stirOut.push(0, 1, 9);
       return id;
     }
     if (river) {
@@ -327,7 +328,7 @@ export function waterGeometry(
       flowOut.push(lies.dx, lies.dz);
       foamOut.push(piers.length ? foamAt(wx, wz, lies.dx, lies.dz) : 0);
       courseOut.push(lies.s, lies.n, 0);
-      stirOut.push(lies.riffle, lies.slack);
+      stirOut.push(lies.riffle, lies.slack, lies.off);
       return id;
     }
     flowAt(m, wx, wz, dir, drift);
@@ -339,7 +340,7 @@ export function waterGeometry(
     flowOut.push(drift.x * (1 - calm), drift.y * (1 - calm));
     foamOut.push(foamAt(wx, wz, drift.x, drift.y));
     courseOut.push(old[0]!, old[1]!, calm);
-    stirOut.push(0, 0);
+    stirOut.push(0, 0, calm > 0.5 ? 9 : old[1]!);
     return id;
   };
   for (let tz = z0; tz < z0 + CHUNK_SIZE; tz++) {
@@ -400,7 +401,7 @@ export function waterGeometry(
           flowOut.push(lies.dx, lies.dz);
           foamOut.push(0);
           courseOut.push(lies.s, lies.n, 0);
-          stirOut.push(lies.riffle, lies.slack);
+          stirOut.push(lies.riffle, lies.slack, lies.off);
           shadeOut.push(0);
           wakeOut.push(a, (half / s.r) * side, strength);
         }
@@ -423,7 +424,7 @@ export function waterGeometry(
   g.setAttribute('wflow', new Float32BufferAttribute(flowOut, 2));
   g.setAttribute('wfoam', new Float32BufferAttribute(foamOut, 1));
   g.setAttribute('wcourse', new Float32BufferAttribute(courseOut, 3));
-  g.setAttribute('wstir', new Float32BufferAttribute(stirOut, 2));
+  g.setAttribute('wstir', new Float32BufferAttribute(stirOut, 3));
   g.setAttribute('wwake', new Float32BufferAttribute(wakeOut, 3));
   g.setAttribute('wshade', new Float32BufferAttribute(shadeOut, 1));
   g.setIndex(index);
@@ -562,22 +563,68 @@ float qIceCracks(vec2 p) {
     }
   return 1.0 - smoothstep(0.0, 0.05, d2 - d1);
 }
-vec3 qIce(vec2 wp, vec3 waterCol, float depth, float snow, float fine) {
-  vec2 along = uFlow.x != 0.0 ? wp : wp.yx;
-  vec3 ice = vec3(0.72, 0.83, 0.88) * (0.94 + 0.08 * qNoise(wp * 1.3));
-  // Clear black ice over the deep middle, milky at the edges.
-  ice = mix(ice, mix(waterCol, vec3(0.5, 0.64, 0.7), 0.55), smoothstep(0.15, 0.5, depth) * 0.45 * qNoise(wp * 0.6 + 3.0));
-  float crack = qIceCracks(wp * 1.4) * fine;
-  ice = mix(ice, ice * vec3(0.72, 0.8, 0.86), crack * 0.55);
+// \`at\` in the river's own coordinates (or a pond's), \`soft\` a still read of the blotches there, \`lip\` how
+// far from the lead the current keeps open.
+vec3 qIce(vec2 at, vec4 soft, float depth, float snow, float fine, float lip) {
+  // Milk white where it is thick over the shallows, clear and dark over the deep, the river showing through.
+  float clear = smoothstep(0.1, 0.4, depth) * smoothstep(0.3, 0.62, soft.a + 0.12);
+  vec3 ice = mix(vec3(0.76, 0.84, 0.87), mix(vec3(0.13, 0.27, 0.33), vec3(0.3, 0.45, 0.51), soft.a), clear * 0.8);
+  // It has cracked and healed white, over and over.
+  ice = mix(ice, vec3(0.88, 0.94, 0.96), qIceCracks(at * vec2(0.8, 1.2)) * (0.25 + 0.45 * clear) * fine);
+  // Where folk have been round and round on it.
   float lanes = 0.0;
   for (int k = 0; k < 3; k++) {
     float fk = float(k);
-    float y = along.y + sin(along.x * (0.35 + fk * 0.11) + fk * 2.1) * 0.6;
+    float y = at.y + sin(at.x * (0.35 + fk * 0.11) + fk * 2.1) * 0.6;
     lanes += 1.0 - smoothstep(0.0, 0.03, abs(fract(y * 0.8 + fk * 0.31) - 0.5));
   }
-  ice = mix(ice, vec3(0.92, 0.95, 0.97), clamp(lanes, 0.0, 1.0) * 0.35 * fine);
-  float drift = smoothstep(0.35, 0.75, qNoise(wp * 0.9) + (1.0 - smoothstep(0.0, 0.25, depth)) * 0.5);
-  return mix(ice, vec3(0.93, 0.95, 0.98), drift * snow * 0.85);
+  ice = mix(ice, vec3(0.92, 0.95, 0.97), clamp(lanes, 0.0, 1.0) * 0.3 * fine);
+  float drift = smoothstep(0.42, 0.66, soft.a * 0.62 + (1.0 - smoothstep(0.02, 0.3, depth)) * 0.42);
+  ice = mix(ice, vec3(0.93, 0.95, 0.98), drift * snow * 0.9);
+  // Its edge over the current, thin and white.
+  return mix(ice, vec3(0.95, 0.98, 1.0), (1.0 - smoothstep(0.0, 0.07, lip)) * 0.85);
+}
+
+// Rain on the water: rings that open from a drop and are gone. Two sets, a big and a small.
+float qRings(vec2 wp, float rain, float px) {
+  float white = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float fk = float(k);
+    float per = 1.9 + 1.3 * fk;
+    vec2 q = wp * per + fk * 17.3;
+    vec2 cell = floor(q);
+    float h = qHash(cell + 3.1 * fk);
+    if (h > rain * 0.95) continue;
+    float t = fract(uClock * (0.5 + 0.35 * qHash(cell + 6.4)) + h * 13.0);
+    vec2 o = fract(q) - 0.5 - 0.4 * (vec2(qHash(cell + 5.2), qHash(cell + 9.7)) - 0.5);
+    float d = length(o) / per;
+    float r = t * 0.17;
+    float line = 1.0 - smoothstep(px * 0.5, px * 1.4 + 0.004, abs(d - r));
+    float inner = 1.0 - smoothstep(px * 0.5, px * 1.4 + 0.004, abs(d - r * 0.55));
+    white = max(white, max(line, inner * 0.6) * (1.0 - t) * (1.0 - t * 0.4));
+  }
+  return white;
+}
+
+// Leaves going down in autumn, one here and there on the current, more of them in the slack, turning as
+// they go. Returns the leaf's color and how much of it covers this pixel.
+vec4 qLeaves(vec2 at, float many, float px) {
+  const vec2 PER = vec2(1.5, 2.1);
+  vec2 q = at * PER;
+  vec2 cell = floor(q);
+  float h = qHash(cell + 2.7);
+  if (h > many) return vec4(0.0);
+  float h2 = qHash(cell + 7.9);
+  float turn = h2 * 40.0 + uClock * (h2 - 0.5) * 0.8;
+  vec2 o = (fract(q) - 0.5 - 0.5 * (vec2(qHash(cell + 11.3), h2) - 0.5)) / PER;
+  vec2 d = vec2(o.x * cos(turn) + o.y * sin(turn), o.y * cos(turn) - o.x * sin(turn)) / (0.8 + 0.5 * h2);
+  // Pointed at both ends, with a darker rib.
+  float side = 0.021 * (1.0 - (d.x * d.x) / 0.0018);
+  float leaf = 1.0 - smoothstep(side - px * 0.5, side + px * 0.6, abs(d.y));
+  leaf *= step(abs(d.x), 0.043);
+  float kind = fract(h2 * 7.3);
+  vec3 c = kind < 0.45 ? vec3(0.83, 0.52, 0.08) : kind < 0.75 ? vec3(0.62, 0.2, 0.05) : vec3(0.42, 0.24, 0.1);
+  return vec4(c * (0.8 + 0.4 * step(0.004, abs(d.y))), leaf);
 }
 
 // The surface is laid on in coats over whatever is seen through it: each coat is paint the day lights
@@ -604,7 +651,7 @@ if (uLampWater > 0.5 && uNight > 0.01) {
   vec3 qLampL = qLightMap(wp + qAway * 0.5 + lean * 3.0) * 0.45
     + qLightMap(wp + qAway * 1.3 + lean * 6.0) * 0.35
     + qLightMap(wp + qAway * 2.4 + lean * 9.0) * 0.3;
-  qGlints += qLampL * (0.35 + 0.9 * fres) * (uNight * uNight) * (1.0 - uFrozen * 0.7) * 1.5;
+  qGlints += qLampL * (0.35 + 0.9 * fres) * (uNight * uNight) * (1.0 - qIced * 0.7) * 1.5;
 }
 `;
 
@@ -635,7 +682,20 @@ const WATER_COATS_GLSL = /* glsl */ `
 #include <color_fragment>
 vec2 wp = vQWorld.xz;
 float still = clamp(vCourse.z, 0.0, 1.0);
-float open = 1.0 - uFrozen;
+// The river freezes from its banks inward, and the current keeps a dark lead open down its deepest line,
+// wider over a riffle. Folk skate by the bank (the sim's skatingSpots), well clear of it.
+float qIced = 0.0;
+float qLip = 1.0;
+vec4 qSoft = vec4(0.5);
+if (uFrozen > 0.001) {
+  qSoft = texture2D(uRipple, mix(vec2(vCourse.x * 0.085, vCourse.y * 0.17), wp * 0.11, still));
+  float off = abs(vStir.z + (qSoft.a - 0.5) * 1.5);
+  float lead = 0.03 + 0.12 * smoothstep(0.3, 0.7, qSoft.r) + 0.3 * vStir.x;
+  qLip = off - lead;
+  float grown = smoothstep(0.0, 0.25, uFrozen * 1.25 - 1.0 + clamp(abs(vStir.z) / 1.3, 0.0, 1.0));
+  qIced = grown * mix(smoothstep(0.0, 0.02, qLip), 1.0, still);
+}
+float open = 1.0 - qIced;
 float riff = vStir.x * open;
 float slack = max(vStir.y, still);
 float qPx = length(fwidth(wp));
@@ -723,18 +783,27 @@ if (vWake.z > 0.001) {
   white = max(white, lace * mix(0.7, 0.2, still));
   qLay(uFoam, vec3(0.0), white * 0.9 * (1.0 - 0.35 * uNight));
 
-  // Frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
-  if (uFrozen > 0.001) {
+  // What rides on it: leaves in autumn, the rain's rings.
+  if (uAutumn > 0.02) {
+    vec4 leaf = qLeaves(mix(vec2(vCourse.x - uClock * 0.4, vCourse.y), wp, still), uAutumn * (0.22 + 0.4 * slack), qPx);
+    qLay(leaf.rgb * (1.0 - 0.4 * uNight), vec3(0.0), leaf.a * open * clamp(1.5 - qPx * 16.0, 0.0, 1.0));
+  }
+  if (uRain > 0.01)
+    qLay(uFoam, uSky * 0.1, qRings(wp, uRain, qPx) * 0.55 * open * clamp(1.4 - qPx * 14.0, 0.0, 1.0));
+
+  // Frozen: ice over the water, and the sky on the ice.
+  if (qIced > 0.001) {
     float fine = clamp(1.0 - qPx * 5.0, 0.0, 1.0);
-    qLay(qIce(wp, body, vDepth, uSnow, fine), vec3(0.0), 0.96 * uFrozen);
-    float glaze = 0.12 + fres * 0.55;
-    qLay(vec3(0.0), mix(uSky, uSkyTop, 0.4) * (1.0 - uNight * 0.6), glaze * uFrozen * 0.6);
+    vec2 at = mix(vCourse.xy, wp, still);
+    qLay(qIce(at, qSoft, vDepth, uSnow, fine, mix(qLip, 1.0, still)) * (1.0 - 0.25 * uNight), vec3(0.0), 0.97 * qIced);
+    float glaze = 0.06 + fres * 0.5;
+    qLay(vec3(0.0), mix(uSky, uSkyTop, 0.4) * (1.0 - uNight * 0.6), glaze * qIced * 0.6);
   }
 
   // The sun on the water. A low sun lays a broad warm path toward the viewer; in it, and under a high
   // sun too, small dashes flash where a ripple tips its light at the eye.
   vec3 sunD = normalize(uSunDir);
-  float day = (1.0 - uNight) * (1.0 - uFrozen * 0.8);
+  float day = (1.0 - uNight) * (1.0 - qIced * 0.8);
   float pdot = max(dot(reflect(-viewDir, normalize(vec3(-lean.x * 0.4, 1.0, -lean.y * 0.4))), sunD), 0.0);
   qGlints += uSun * pow(pdot, 7.0) * 0.3 * (1.0 - smoothstep(0.12, 0.5, sunD.y)) * day * open;
   if (QWATER_RICH) {
@@ -745,7 +814,7 @@ if (vWake.z > 0.001) {
     float flash = max(dot(reflect(-viewDir, gn), sunD), 0.0);
     float spark = smoothstep(0.955, 0.985, flash) * clamp(1.0 - qPx * 11.0, 0.0, 1.0);
     // By night the moon's dashes are fewer and fainter, but there.
-    qGlints += uSun * spark * 1.5 * (1.0 - 0.6 * uNight) * (1.0 - uFrozen * 0.8);
+    qGlints += uSun * spark * 1.5 * (1.0 - 0.6 * uNight) * (1.0 - qIced * 0.8);
   }
   QOTI_LAMPS
 }
@@ -770,6 +839,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       uClock: env.time,
       uSkyTop: env.skyTop,
       uAutumn: env.autumn,
+      uRain: env.rainfall,
       ...stand.uniforms,
       uRipple: { value: riverSheets().ripple },
       uNight: env.night,
@@ -793,7 +863,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'attribute vec2 wflow;',
           'attribute float wfoam;',
           'attribute vec3 wcourse;',
-          'attribute vec2 wstir;',
+          'attribute vec3 wstir;',
           'attribute vec3 wwake;',
           'attribute float wshade;',
           'varying float vShade;',
@@ -801,7 +871,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying float vDepth;',
           'varying vec2 vFlow;',
           'varying float vFoam;',
-          'varying vec2 vStir;',
+          'varying vec3 vStir;',
           'varying vec3 vWake;',
           'varying vec3 vQWorld;',
         ].join('\n'),
@@ -828,6 +898,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'uniform float uClock;',
           'uniform vec3 uSkyTop;',
           'uniform float uAutumn;',
+          'uniform float uRain;',
           'uniform sampler2D uRipple;',
           'uniform float uNight;',
           'uniform vec3 uSky;',
@@ -844,7 +915,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying float vDepth;',
           'varying vec2 vFlow;',
           'varying float vFoam;',
-          'varying vec2 vStir;',
+          'varying vec3 vStir;',
           'varying vec3 vWake;',
           'varying float vShade;',
           'varying vec3 vQWorld;',

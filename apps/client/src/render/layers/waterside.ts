@@ -71,7 +71,7 @@ class Batch {
   constructor(
     material: Material,
     private readonly thin: number,
-    private readonly season: number,
+    readonly season: number,
   ) {
     this.mesh = new BatchedMesh(2048, this.vertices, 1, material);
     this.mesh.sortObjects = false;
@@ -194,7 +194,8 @@ export function watersideLayer(): RenderLayer {
   function fill(chunk: number): void {
     const by = new Map<number, WatersidePiece[]>();
     for (const p of pieces.get(chunk) ?? []) {
-      if (!fine && WATERSIDE_SORTS[p.sort]!.fine) continue;
+      const sort = WATERSIDE_SORTS[p.sort]!;
+      if ((!fine && sort.fine) || (batch!.season === 3 && sort.tender)) continue;
       const key = Math.floor(p.z / CELL) * CELLS + Math.floor(p.x / CELL);
       const list = by.get(key);
       if (list) list.push(p);

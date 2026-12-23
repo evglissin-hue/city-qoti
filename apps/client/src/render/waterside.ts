@@ -34,19 +34,21 @@ export interface WatersideSort {
   reach: 'small' | 'plant' | 'stone';
   /** Left out on Low. */
   fine?: boolean;
+  /** Dies back under the ice: not there in winter. */
+  tender?: boolean;
 }
 
 export const WATERSIDE_SORTS: readonly WatersideSort[] = [
   { id: 'bank-fern', kit: 'bank-fern', seeds: 2, reach: 'small' },
   { id: 'bank-grass', kit: 'bank-grass', seeds: 4, reach: 'small' },
   { id: 'bank-turf', kit: 'bank-turf', seeds: 3, reach: 'small' },
-  { id: 'cress', kit: 'cress-raft', seeds: 2, reach: 'small', fine: true },
-  { id: 'crowfoot', kit: 'water-crowfoot', seeds: 3, reach: 'plant' },
+  { id: 'cress', kit: 'cress-raft', seeds: 2, reach: 'small', fine: true, tender: true },
+  { id: 'crowfoot', kit: 'water-crowfoot', seeds: 3, reach: 'plant', tender: true },
   { id: 'drift-log', kit: 'drift-log', seeds: 2, reach: 'stone' },
   { id: 'flag-iris', kit: 'flag-iris', seeds: 3, reach: 'plant' },
   { id: 'forget-me-not', kit: 'edge-flowers', seeds: 2, reach: 'small', fine: true },
   { id: 'kingcup', kit: 'edge-flowers', params: { kind: 1 }, seeds: 2, reach: 'small', fine: true },
-  { id: 'lily', kit: 'lily-raft', seeds: 4, reach: 'plant' },
+  { id: 'lily', kit: 'lily-raft', seeds: 4, reach: 'plant', tender: true },
   { id: 'loosestrife', kit: 'bank-spires', seeds: 6, reach: 'plant' },
   { id: 'meadowsweet', kit: 'meadowsweet', seeds: 3, reach: 'plant' },
   { id: 'mooring-piles', kit: 'mooring-piles', seeds: 2, reach: 'stone' },

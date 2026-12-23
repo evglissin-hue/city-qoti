@@ -238,7 +238,7 @@ const BANK_CLIFF = 1.2;
 /**
  * Where a point lies at the water, for the ground's paint: into `out` go the distance downstream, the
  * distance off the middle (tiles; along a pond, its own x and z) and the bed's kind, from silt (-1:
- * slack water, reeds, a pond) to clean gravel (1: a shoal, a riffle).
+ * slack water, reeds, a pond) to clean gravel (1: a shoal, a riffle; up to 2 on an island of it).
  */
 function shoreData(
   tiles: SurfaceTiles,
@@ -259,7 +259,8 @@ function shoreData(
   const stones = Math.max(lies.shoal, lies.riffle) * 1.25 - 0.25;
   out[o] = lies.s;
   out[o + 1] = lies.n;
-  out[o + 2] = Math.max(-1, Math.min(1, stones - lies.reed * 0.9 - lies.slack * 0.25));
+  const kind = Math.max(-1, Math.min(1, stones - lies.reed * 0.9 - lies.slack * 0.25));
+  out[o + 2] = kind + (2 - kind) * lies.isle;
 }
 
 /** Whether the river (its course's own water) lies on a tile or beside it. */

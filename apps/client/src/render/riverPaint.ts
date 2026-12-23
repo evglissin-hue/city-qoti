@@ -178,7 +178,7 @@ function strokes(): Float32Array {
       long *= 0.35 + 0.6 * r();
     }
     // A few flicks off by themselves.
-    for (let k = 0; k < 3; k++) draw(r(), r(), 0.03 + 0.09 * r() * r(), 0.0032 + 0.003 * r(), bow, phase);
+    for (let k = 0; k < 2; k++) draw(r(), r(), 0.04 + 0.09 * r() * r(), 0.0032 + 0.003 * r(), bow, phase);
   }
   for (let i = 0; i < out.length; i++) out[i] = 0.75 + out[i]! * 0.25;
   return out;

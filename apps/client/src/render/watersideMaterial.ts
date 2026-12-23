@@ -95,6 +95,7 @@ attribute float surface;
 attribute vec3 aGive;
 uniform float uTime;
 uniform vec4 uGone;
+uniform float uSnow;
 varying vec3 vQWp;
 varying vec3 vQNw;
 varying float vQKind;
@@ -154,7 +155,7 @@ vec3 qWaterside(vec3 c) {
     c = vQTurf * (0.6 + 0.86 * c.r) * mix(vec3(1.0), vec3(1.14, 0.9, 0.52), uAutumn * 0.5);
   }
   if (uSnow > 0.001 && above > 0.012) {
-    float cover = stone || wood ? smoothstep(0.32, 0.62, up + (blot - 0.5) * 0.7) : 0.12 + 0.5 * vQTip;
+    float cover = stone || wood ? smoothstep(0.32, 0.62, up + (blot - 0.5) * 0.7) : qIs(${SURFACE.field}.0) ? 0.86 : 0.3 + 0.42 * vQTip;
     c = mix(c, vec3(0.9, 0.92, 0.95), cover * uSnow * smoothstep(0.012, 0.05, above));
   }
   // Wet to a wandering line a hand over the water; all over in the rain.
@@ -225,6 +226,8 @@ export function createWatersideMaterial(env: WorldEnv): MeshLambertMaterial {
           '    vQTurf = mix(vQTurf, vQTurf * vec3(0.72, 0.9, 0.66), lush * 0.75);',
           '  }',
           '  vQTip = clamp(aGive.x * 22.0, 0.0, 1.0);',
+          // The snow presses the turf down.
+          `  if (abs(surface - ${SURFACE.field}.0) < 0.5) transformed.y *= 1.0 - 0.72 * uSnow;`,
           '  if (aGive.x > 0.0) {',
           // The one wind (render/wind.ts): a gust presses the stems over, and they shiver on their own.
           '    float g = qGust(qAt.xz, uTime);',
@@ -259,7 +262,12 @@ export function createWatersideMaterial(env: WorldEnv): MeshLambertMaterial {
       .replace(
         '#include <normal_fragment_begin>',
         // Both sides of a leaf take the bank's light: undo the flip.
-        '#include <normal_fragment_begin>\nnormal = normalize(vNormal);',
+        // Under the water a stone takes the bed's soft light, not its own: seen through the river it is part of it.
+        [
+          '#include <normal_fragment_begin>',
+          `float qSunk = smoothstep(0.0, 0.06, ${WATER_Y.toFixed(3)} - vQWp.y);`,
+          'normal = normalize(mix(normalize(vNormal), (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, qSunk * 0.9));',
+        ].join('\n'),
       )
       .replace(
         '#include <color_fragment>',

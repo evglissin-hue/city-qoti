@@ -22,11 +22,12 @@ const green = (hex: number): boolean => ((hex >> 8) & 255) > hex >> 16 && ((hex 
 
 describe('the standing map', () => {
   // A river along x 90 to 96 (the ground under the water line there), a mature oak at (88, 40), a
-  // sapling birch at (98, 40), a cottage at (97, 50), a bridge at (92, 60); an oak a field away at (60, 40).
+  // sapling birch at (98, 40), a cottage at (97, 50), a street's bridge at (92, 60) and a path's at (92, 64);
+  // an oak a field away at (60, 40).
   const reader: StandReader = {
     tree: (x, z) => (z === 40 ? (x === 88 || x === 60 ? 11 : x === 98 ? 16 : 0) : 0),
     buildings: new Map([[1, { id: 1, def: 'cottage', x: 97, z: 50, rot: 0, stage: 'built' }]]),
-    road: (x, z) => (x === 92 && z === 60 ? 1 : 0),
+    road: (x, z) => (x !== 92 ? 0 : z === 60 ? 3 : z === 64 ? 1 : 0),
     water: (x) => (x >= 90 && x < 96 ? 1 : 0),
   };
   const ground = (x: number) => (x >= 90 && x <= 96 ? -0.3 : 0.4);
@@ -65,10 +66,11 @@ describe('the standing map', () => {
     expect(roof.up).toBeGreaterThan(wall.up);
   });
 
-  it('stands a bridge over the water as timber, not foliage', () => {
+  it('stands a stone bridge over the water as stone, not foliage, and lets the light under a timber one', () => {
     const b = at(map, 92.5, 60.5);
     expect(b.up).toBeGreaterThan(0);
     expect(green(b.hex)).toBe(false);
+    expect(at(map, 92.5, 64.5).up).toBe(0);
   });
 
   it('paints the same map from the same valley', { tags: ['long'] }, () => {

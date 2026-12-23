@@ -717,7 +717,10 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town) {
     col = mix(col, earth, face);
   }
   // The beach.
-  float beach = smoothstep(0.02, 0.3, sh.z + (n2 - 0.5) * 0.3) * (1.0 - smoothstep(0.1, 0.17, above + (n - 0.5) * 0.09)) * wild;
+  float isle = clamp(sh.z - 1.0, 0.0, 1.0);
+  float beach = smoothstep(0.02, 0.3, sh.z + (n2 - 0.5) * 0.3) * (1.0 - smoothstep(0.1, 0.17, above - 0.2 * isle + (n - 0.5) * 0.09)) * wild;
+  // An island is gravel all over, green only where grass has got a hold.
+  beach *= 1.0 - isle * smoothstep(0.02, 0.08, above) * smoothstep(0.52, 0.66, n2 * 0.6 + n * 0.4);
   if (beach > 0.0) {
     float body;
     vec3 stones = qStones(wp * 0.5, dx * 0.5, dy * 0.5, body);

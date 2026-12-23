@@ -109,12 +109,16 @@ export interface RiverPoint {
   /** Which bank is nearer (0 low, 1 high), and how far its waterline is (above 0 on the water). */
   side: 0 | 1;
   in: number;
+  /** How far off the deepest line, where the current runs (tiles, either side). */
+  off: number;
   /** 0 to 1 each, at this point. */
   riffle: number;
   slack: number;
   shoal: number;
   cut: number;
   reed: number;
+  /** On an island of gravel, 0 at its waterline to 1. */
+  isle: number;
 }
 
 export function riverPointOf(): RiverPoint {
@@ -126,11 +130,13 @@ export function riverPointOf(): RiverPoint {
     dz: 1,
     side: 0,
     in: 0,
+    off: 0,
     riffle: 0,
     slack: 0,
     shoal: 0,
     cut: 0,
     reed: 0,
+    isle: 0,
   };
 }
 
@@ -670,11 +676,18 @@ export function riverPoint(R: River, px: number, pz: number, out: RiverPoint): R
   const b = q < 0.5 ? 0 : 1;
   out.side = b;
   out.in = b === 0 ? c - wl : wr - c;
+  out.off = c - at(R.deepAt);
   out.riffle = at(R.riffle);
   out.shoal = at(R.shoal[b]);
   out.cut = at(R.cut[b]);
   out.reed = at(R.reed[b]);
   // Slack water lies along the banks, widest inside a bend and among reeds, hardly any under a cut.
+  out.isle = 0;
+  for (const e of R.eyots) {
+    const da = (a - e.a) / e.la;
+    const dc = (c - at(R.mid) - e.c) / e.lc;
+    out.isle = Math.max(out.isle, smooth(-0.25, 0.25, 1 - da * da - dc * dc));
+  }
   const lazy = 0.24 + 0.34 * Math.max(out.shoal, out.reed) - 0.18 * out.cut;
   out.slack = (1 - smooth(lazy * 0.4, lazy, out.in)) * (1 - out.riffle * 0.8);
   return out;
