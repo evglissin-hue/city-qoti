@@ -2,10 +2,12 @@
 // question is up, what is asked in town, the page somebody told, and what there is of it on the ground. Both
 // Mirrors hold all of it, the other seat's half too: hiding that is the board's part.
 import { reasonOf, riddleById } from '@qoti/content';
+import { stillRun } from '../systems/riddle/override';
 import type { Riddle, RiddlePage, RiddleRecord, RiddleScene, RiddleView, WorldState } from '../contracts';
 import { soloValley } from '../systems/guide/tasks';
 import { fillWords, type Words } from '../systems/meeting/words';
 import { alone, otherHand } from '../systems/table/standIn';
+import { doorTile } from '../systems/movement/api';
 import { residentName } from './hamlet';
 
 /** A deep copy of plain JSON values, so a view never shares state. */
@@ -52,7 +54,10 @@ export function riddleView(state: WorldState): RiddleView {
 }
 
 /** How a riddle ended, in the words of its own reason, filled. */
-export function endOf(state: WorldState, r: Pick<Riddle, 'id' | 'reason' | 'words' | 'stage' | 'answer'>): string {
+export function endOf(
+  state: WorldState,
+  r: Pick<Riddle, 'id' | 'reason' | 'words' | 'stage' | 'answer'>,
+): string {
   const def = riddleById.get(r.id);
   const reason = reasonOf(def, r.reason);
   if (!def || r.stage === 'open' || r.stage === 'named') return '';
@@ -78,12 +83,21 @@ function sceneOf(state: WorldState): RiddleScene | undefined {
     tile: now.tile,
     thing: now.thing,
     did,
+    nights: stillRun(now) ? now.nights.filter((n) => !now.been.some((b) => b.night === n && b.did >= 0)) : [],
     home,
     out,
     back: e ? -1 : (last?.home ?? -1),
     who: e && e.leg >= 0 ? now.culprit : 0,
     there: !!e && e.leg === e.at && e.since >= 0,
   };
+  if (def.deed === 'loaf' && now.other) {
+    const step = state.residents.find((r) => r.id === now.other);
+    const h = step && state.households.find((x) => x.id === step.householdId);
+    const b = h && state.buildings.find((x) => x.id === h.homeId);
+    if (b) scene.to = doorTile(b);
+    const left = now.been.flatMap((n) => (n.left === undefined ? [] : [n.left])).pop();
+    if (left !== undefined) scene.left = left;
+  }
   if (now.stage === 'settled' && now.answer === 'tell') scene.told = true;
   return scene;
 }

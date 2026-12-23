@@ -41,6 +41,8 @@ export interface RiddleNight {
   out: number;
   did: number;
   home: number;
+  /** When a loaf was put down on the step it was for, on the way back. */
+  left?: number;
   skipped?: RiddleSkip;
 }
 
@@ -140,12 +142,16 @@ export interface RiddleScene {
   deed: string;
   tile: number;
   thing: EntityId;
-  /** The ticks of the nights it was done, oldest first. */
+  /** The ticks of the nights it was done, oldest first; and the nights (day indexes) it is still to be. */
   did: number[];
+  nights: number[];
   /** The home whose window is lit before the errand and after it, and when they set out and came in (-1 still out). */
   home: EntityId;
   out: number;
   back: number;
+  /** The step a loaf goes to (a tile), and the last time one was put down there. */
+  to?: number;
+  left?: number;
   /** Who is on the errand now (0 with nobody), and whether they stand at the spot. */
   who: EntityId;
   there: boolean;

@@ -23,6 +23,7 @@ import { pathBetween } from '../movement/paths';
 import { doorOf } from '../residents/places';
 import { raidDay } from '../threats/api';
 import { deliverLoaf, perform, tonight } from './deeds';
+import { stillRun } from './override';
 import { readFolk, sleepsHere } from './people';
 
 /** The errand is worked out from this hour of the night, and nobody sets out after this one. */
@@ -42,11 +43,6 @@ function smallHours(night: number, hour: number, minute: number): number {
 
 export function emitRiddle(state: WorldState, ctx: TickCtx): void {
   ctx.events.push({ e: 'riddle.updated', r: riddleView(state) });
-}
-
-/** Whether the errand is still run: until somebody tells the town, or the season is out. */
-function stillRun(r: Riddle): boolean {
-  return r.stage === 'open' || r.stage === 'named' || (r.stage === 'settled' && r.answer === 'keep');
 }
 
 /** Why a night will not do, or null when it will. */
@@ -160,6 +156,7 @@ function step(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, e: R
     e.since = state.tick;
     // The empty house is gone into: the light in it is theirs.
     if (doing && def.deed === 'light') setInside(state, r, now.thing);
+    if (doing) emitRiddle(state, ctx);
     return;
   }
   const [hour, minute] = def.at;
@@ -175,7 +172,11 @@ function step(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, e: R
     }
     emitRiddle(state, ctx);
   }
-  if (def.deed === 'loaf' && e.leg === e.legs.length - 1 && night.did >= 0) deliverLoaf(state, now);
+  if (def.deed === 'loaf' && e.leg === e.legs.length - 1 && night.did >= 0) {
+    deliverLoaf(state, now);
+    night.left = state.tick;
+    emitRiddle(state, ctx);
+  }
   e.leg += 1;
   e.since = -1;
 }
