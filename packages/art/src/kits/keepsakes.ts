@@ -456,8 +456,10 @@ export interface Perch {
 const RAIL = { depth: 0.035, length: 0.22, high: 0.5 } as const;
 /** Along the rail, from the ends in: the first two are what one sees of a bench from down the street. */
 const ALONG = [0.1, 0.9, 0.5, 0.3, 0.7] as const;
+/** A rail this long has room for five; on a shorter one three hang, and the rest stand at its ends. */
+const LONG_RAIL = 0.6;
 
-/** Five places to hang things on a piece: along its top rail, or on stakes round its front. */
+/** Five places to hang things on a piece: along its top rail, or on stakes at its ends or round its front. */
 export function perchesOn(geo: BufferGeometry): Perch[] {
   const p = geo.getAttribute('position');
   let top = -Infinity;
@@ -483,8 +485,12 @@ export function perchesOn(geo: BufferGeometry): Perch[] {
         return true;
     return false;
   };
-  if (top <= RAIL.high && x1 - x0 >= RAIL.length && at(x0) && at(x1))
-    return ALONG.map((t) => ({ x: x0 + (x1 - x0) * t, y: top, z: z0, stake: false }));
+  if (top <= RAIL.high && x1 - x0 >= RAIL.length && at(x0) && at(x1)) {
+    const along = ALONG.map((t) => ({ x: x0 + (x1 - x0) * t, y: top, z: z0, stake: false }));
+    if (x1 - x0 >= LONG_RAIL) return along;
+    const ends = [box[0] - 0.06, box[1] + 0.06].map((x) => ({ x, y: 0, z: z0, stake: true }));
+    return [...along.slice(0, 3), ...ends];
+  }
   const [cx, front] = [(box[0] + box[1]) / 2, box[2] - 0.05];
   const half = (box[1] - box[0]) / 2 + 0.05;
   return [

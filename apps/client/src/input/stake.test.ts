@@ -104,7 +104,7 @@ describe('the gate', () => {
     expect(asked.length).toBe(1);
     const ask = removalRequest.value!;
     expect(ask.title).toBe('This bench keeps two things that happened here.');
-    expect(ask.body).toMatch(/^Take it down and they are gone\./);
+    expect(ask.body).toMatch(/^Take it down and they are gone by morning\./);
     expect(ask.stake).toEqual([bench]);
     expect([ask.cancel, ask.ok, ask.placeholder]).toEqual(['Leave it be', 'Take it down anyway', null]);
     ask.resolve(null);

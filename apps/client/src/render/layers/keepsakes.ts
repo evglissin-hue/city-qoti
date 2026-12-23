@@ -5,7 +5,7 @@
 import { content, memoryKindById, type KeepsakeShape } from '@qoti/content';
 import { keepsakeKitId, kitById, mergeFlat, perchesOn, STAKE, type Perch } from '@qoti/art';
 import { MAP_SIZE, TILE_FP, type DecorView, type PlaceView } from '@qoti/sim';
-import { Matrix4, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Matrix4, Mesh, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { decorGeometry, decorMatrix } from '../kitGeometry';
 import { groundY } from '../surface';
@@ -123,23 +123,6 @@ function keyOf(list: readonly StandingKeepsake[]): string {
   return list.map((k) => `${k.shape}@${k.matrix.elements.map((e) => e.toFixed(2)).join()}`).join('|');
 }
 
-/** Where each stands now, for whoever points at one (ui/Tips.tsx reads it through `keepsakeNear`). */
-let standing: { at: Vector3; place: string; index: number }[] = [];
-
-/** The memory whose keepsake is nearest a point on the ground, within `reach` tiles of it, if any. */
-export function keepsakeNear(x: number, z: number, reach = 0.3): { place: string; index: number } | null {
-  let best: (typeof standing)[number] | null = null;
-  let bestD = reach;
-  for (const s of standing) {
-    const d = Math.hypot(s.at.x - x, s.at.z - z);
-    if (d < bestD) {
-      best = s;
-      bestD = d;
-    }
-  }
-  return best && { place: best.place, index: best.index };
-}
-
 export function keepsakesLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let mesh: Mesh | null = null;
@@ -152,11 +135,6 @@ export function keepsakesLayer(): RenderLayer {
     const k = keyOf(list);
     if (k === key && !force) return;
     key = k;
-    standing = list.map((s) => ({
-      at: new Vector3().setFromMatrixPosition(s.matrix),
-      place: s.place,
-      index: s.index,
-    }));
     if (mesh) {
       ctx.scene.remove(mesh);
       mesh.geometry.dispose();
@@ -203,7 +181,6 @@ export function keepsakesLayer(): RenderLayer {
       if (mesh && ctx) ctx.scene.remove(mesh);
       mesh?.geometry.dispose();
       mesh = null;
-      standing = [];
       ctx = null;
     },
   };

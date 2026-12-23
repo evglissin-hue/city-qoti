@@ -4,11 +4,14 @@
 import { memoryKinds, memoryWords } from '@qoti/content';
 import { MAP_SIZE, TILE_FP, type PlaceMemory, type PlaceView } from '@qoti/sim';
 import { h } from 'preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { removalRequest } from '../../input/removal';
 import { mockSession } from '../mocks/session';
 import { InspectorPanel } from '../panels/Inspector';
 import { PlaceCard } from '../panels/PlaceCard';
 import { mount, type Mounted } from '../test/dom';
+import { heardFrom, HEARD_MS, overhear, overheard, type Told } from './hearsay';
+import { Overheard } from './Overheard';
 import { keptBy } from './Remembered';
 import { dated, toldAt } from './telling';
 import { roomWords } from './WhatHappened';
@@ -182,5 +185,104 @@ describe('the hover on the ground', () => {
     expect(keptBy(m, 701).map((x) => x.text)).toEqual(['C', 'A']);
     expect(keptBy(m, 702).map((x) => x.text)).toEqual(['B']);
     expect(keptBy(m, 703)).toEqual([]);
+  });
+});
+
+describe('a piece’s own card', () => {
+  function piece(builtBy: 0 | 1) {
+    const t = town();
+    const m = t.session.mirror;
+    m.decor.set(701, { id: 701, def: 'bench', fx: 40.5 * TILE_FP, fz: 40.5 * TILE_FP, rot: 0, builtBy });
+    t.put(
+      t.place({
+        id: 'seats:701',
+        members: [701],
+        memories: [memory('tea', 9, [], 'Tea was had here.', 40 * MAP_SIZE + 40)],
+      }),
+    );
+    t.session.ui.selection.value = { kind: 'decor', id: 701 };
+    return t;
+  }
+  const remove = (view: Mounted) =>
+    view.click([...view.root.querySelectorAll('button')].find((b) => b.textContent === 'Remove')!);
+
+  it('says what happened at it, and opens the page of the place it belongs to', async () => {
+    const { session } = piece(0);
+    const view = await show(h(InspectorPanel, { session }));
+    expect(view.text()).toContain('Tea was had here.');
+    await view.click('piece-happened');
+    expect(session.ui.selection.value).toEqual({ kind: 'place', id: 'seats:701', turned: true });
+  });
+
+  it('asks before it removes a partner’s piece, as the clearing tool does, and not before your own', async () => {
+    const mine = piece(0);
+    await remove(await show(h(InspectorPanel, { session: mine.session })));
+    expect(mine.submitted).toEqual([{ t: 'decor.remove', ids: [701] }]);
+    open?.unmount();
+    const theirs = piece(1);
+    await remove(await show(h(InspectorPanel, { session: theirs.session })));
+    expect(theirs.submitted).toEqual([]);
+    expect(removalRequest.value?.title).toMatch(/bench/);
+    removalRequest.value?.resolve(null);
+    expect(theirs.submitted).toEqual([]);
+  });
+});
+
+describe('a telling overheard', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    overheard.value = null;
+  });
+
+  function bench() {
+    const t = town();
+    const [ada, ben] = t.folk.filter((r) => r.stage !== 'child');
+    t.put(t.place({ memories: [memory('first-friend', 5, [ada!.id, ben!.id], 'Ada and Ben met here.')] }));
+    const told: Told = {
+      place: 'seats:7',
+      teller: { by: ada!.id, as: 'mine' },
+      listener: ben!.id,
+      kind: 'first-friend',
+      day: 5,
+    };
+    return { ...t, ada: ada!, ben: ben!, told };
+  }
+
+  it('is what the regular says of it, to whom, over the very bench', () => {
+    const { session, ada, ben, told } = bench();
+    const heard = heardFrom(session.mirror, told)!;
+    expect(heard.line).toMatch(/seat|stayed in|gone home/);
+    expect(heard.teller).toBe(`${ada.given} ${ada.family}`);
+    expect(heard.listener).toBe(ben.given);
+    expect(heard.shape).toBe('braid');
+    expect(heard.tile).toEqual([100 % MAP_SIZE, Math.floor(100 / MAP_SIZE)]);
+    // The bench has gone since, or whoever was telling it has.
+    expect(heardFrom(session.mirror, { ...told, place: 'seats:8' })).toBeNull();
+    expect(heardFrom(session.mirror, { ...told, teller: { by: 9999, as: 'saw' } })).toBeNull();
+  });
+
+  it('is heard within earshot only, one at a time, and is over soon after', () => {
+    vi.useFakeTimers();
+    const { session, told } = bench();
+    overhear(session.mirror, [told], () => false);
+    expect(overheard.value).toBeNull();
+    overhear(session.mirror, [told], () => true);
+    const first = overheard.value;
+    expect(first).not.toBeNull();
+    overhear(session.mirror, [told], () => true);
+    expect(overheard.value).toBe(first);
+    vi.advanceTimersByTime(HEARD_MS + 10);
+    expect(overheard.value).toBeNull();
+  });
+
+  it('opens the place on its page when somebody wants to hear the rest', async () => {
+    const { session, told } = bench();
+    overhear(session.mirror, [told], () => true);
+    const view = await show(h(Overheard, { session }));
+    expect(view.text()).toContain(', to ');
+    await view.click('overheard');
+    expect(session.ui.selection.value).toEqual({ kind: 'place', id: 'seats:7', turned: true });
+    expect(overheard.value).toBeNull();
+    expect(view.find('overheard')).toBeNull();
   });
 });

@@ -22,12 +22,23 @@ describe('the keepsakes', () => {
     }
   });
 
-  it('hang along the back of a bench from its ends in, clear of each other', () => {
+  it('hang three along the back of a bench from its ends in, and stand at its ends after that', () => {
     const bench = content.decorById.get('bench')!.art;
     const list = perchesOn(kitById.get(bench.kit)!.build({ seed: 1 }));
-    expect(list.length).toBe(5);
-    expect(list.every((p) => !p.stake && p.y > 0.2)).toBe(true);
+    expect(list.map((p) => p.stake)).toEqual([false, false, false, true, true]);
+    expect(list.slice(0, 3).every((p) => p.y > 0.2)).toBe(true);
     expect(Math.abs(list[0]!.x - list[1]!.x)).toBeGreaterThan(0.24);
+    // Clear of each other.
+    const xs = list.map((p) => p.x).sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(0.08);
+  });
+
+  it('hang all five along a rail with the room', () => {
+    const wall = content.decorById.get('low-wall')!.art;
+    const list = perchesOn(
+      kitById.get(wall.kit)!.build({ seed: 1, ...(wall.params && { params: wall.params }) }),
+    );
+    expect(list.every((p) => !p.stake)).toBe(true);
   });
 
   it('have a stake each beside a thing with no rail to it', () => {

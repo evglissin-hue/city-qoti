@@ -46,12 +46,13 @@ export function stakeQuestion(
   const { deed, ok } = undoing ? { deed: 'Undo it', ok: 'Undo it anyway' } : deedOf(cmds);
   const n = stake.reduce((sum, p) => sum + p.memories.length, 0);
   const one = stake.length === 1 ? stake[0]! : null;
-  const gone = n === 1 ? 'it is gone' : 'they are gone';
+  // What is put up near the spot before morning takes them on (`settleMemories`), so it is not gone yet.
+  const gone = n === 1 ? 'it is gone by morning' : 'they are gone by morning';
   return {
     title: one
       ? `${pointed(one)} keeps ${thingsWord(n)} that happened here.`
       : `${thingsWord(n).charAt(0).toUpperCase()}${thingsWord(n).slice(1)} happened here.`,
-    body: `${deed} and ${gone}. Somewhere to sit within two tiles of the spot would keep ${n === 1 ? 'it' : 'them'}.`,
+    body: `${deed} and ${gone}. Somewhere to sit within two tiles of the spot, before then, would keep ${n === 1 ? 'it' : 'them'}.`,
     placeholder: null,
     ok,
     cancel: 'Leave it be',

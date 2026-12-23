@@ -65,6 +65,8 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { earshot } from '../ui/memories/Overheard';
+import { overhear } from '../ui/memories/hearsay';
 import { carryChaptersSeen } from '../ui/chapter';
 import { carryErasSeen } from '../ui/era';
 import { markNewsRead, readSeen, unreadNews, WHATS_NEW } from '../ui/whatsNew';
@@ -647,6 +649,7 @@ export class Session {
     seasonsAfterUpdate(this, change);
     stingersAfterUpdate(this, change);
     projectsAfterUpdate(this, change);
+    if (change.told) overhear(this.mirror, change.told, (tile) => earshot(this, tile) !== null);
     eraAfterUpdate(this, change);
     showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);

@@ -1,7 +1,9 @@
 import { content } from '@qoti/content';
-import { MAP_SIZE, treeStage, type PlaceView, type SeatId, type StreetView } from '@qoti/sim';
+import { MAP_SIZE, TILE_FP, treeStage, type PlaceView, type SeatId, type StreetView } from '@qoti/sim';
 import { treeDefAt } from '../../render/treeTable';
 import type { Session } from '../../app/session';
+import { removeWithCare } from '../../input/removal';
+import { keptBy, Remembered } from '../memories/Remembered';
 import { BuildingInspector } from './BuildingInspector';
 import { decorLine } from './buildingWords';
 import { PlaceCard, StreetLines } from './PlaceCard';
@@ -49,7 +51,10 @@ export function InspectorPanel({ session }: { session: Session }) {
     const does = decorLine(content.decorById.get(d.def));
     if (does) lines.push(does);
     lines.push(`Placed by hand by ${seatName(session, d.builtBy)}.`);
-    remove = () => session.submit({ t: 'decor.remove', ids: [d.id] });
+    // Your partner's piece is asked about here as the clearing tool asks.
+    const piece = { builtBy: d.builtBy, handmade: true, thing: title.toLowerCase() };
+    const at = { x: Math.floor(d.fx / TILE_FP), z: Math.floor(d.fz / TILE_FP) };
+    remove = () => void removeWithCare(session, { ...piece, ...at }, { t: 'decor.remove', ids: [d.id] });
     // A piece keeps its own card; the place it belongs to is a link on it, never a switch.
     tilePlace = m.placeOf(d.id);
   } else if (sel.kind === 'note') {
@@ -101,6 +106,19 @@ export function InspectorPanel({ session }: { session: Session }) {
       ))}
       {street && sel.kind === 'tile' && (
         <StreetLines session={session} street={street} evening={m.eveningStreet(sel.x, sel.z)} />
+      )}
+      {sel.kind === 'decor' && <Remembered session={session} id={sel.id} />}
+      {tilePlace && sel.kind === 'decor' && keptBy(m, sel.id).length > 0 && (
+        <p class="place-link">
+          <button
+            type="button"
+            class="link"
+            data-testid="piece-happened"
+            onClick={() => (session.ui.selection.value = { kind: 'place', id: tilePlace!.id, turned: true })}
+          >
+            What happened here
+          </button>
+        </p>
       )}
       {tilePlace && (
         <p class="place-link">
