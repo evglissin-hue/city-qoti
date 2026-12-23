@@ -160,8 +160,12 @@ export interface FloraLayers {
  * the meadow is in flower, and an even sprinkle of small ones reads as pepper from any distance.
  */
 const DRIFT_CELL = 11;
-const DRIFTED = 0.66;
+const DRIFTED = 0.78;
 const CELLS = Math.ceil(N / DRIFT_CELL);
+/** How far the ground pulls a drift's outline about, in tiles. */
+const WARP = 5;
+/** The longest a drift is from its middle (tiles), so none is felt past the next square but one's edge. */
+const LONGEST = 7.3;
 /** The farthest a drift reaches from its middle, in cells. */
 const DRIFT_FELT = 1;
 
@@ -233,11 +237,13 @@ export class Flora {
               ? HAY
               : PASTURE;
     const turn = h(906) * Math.PI;
+    const r = 2.1 + 4.1 * h(904) * h(904) + 0.9 * h(908);
     return {
       x,
       z,
-      r: 2.3 + 3.1 * h(904) * (mix === HAY ? 1.1 : 0.9),
-      long: 1 + 0.5 * h(905),
+      // Of every size: here a patch to step over, there half a field.
+      r,
+      long: Math.min(1 + 0.6 * h(905), LONGEST / r),
       c: Math.cos(turn),
       s: Math.sin(turn),
       sown: pick(mix, h(907)),
@@ -246,14 +252,14 @@ export class Flora {
 
   /** How thick a drift stands at a point (0 to 1): a dense heart, thinning for a long way to a ragged rim. */
   private thick(d: Drift, x: number, z: number): number {
-    const dx = x - d.x;
-    const dz = z - d.z;
+    // Pulled about by the ground, so it has bays and tongues and is nowhere an oval.
+    const dx = x - d.x + (patch(x, z, 6.3, 913) - 0.5) * WARP;
+    const dz = z - d.z + (patch(x, z, 5.7, 914) - 0.5) * WARP;
     const u = (dx * d.c + dz * d.s) / d.long;
     const v = dz * d.c - dx * d.s;
     const away = Math.sqrt(u * u + v * v) / d.r;
     if (away >= 1.3) return 0;
-    const ragged = (patch(x, z, 2.1, 911) - 0.5) * 0.55 + (patch(x, z, 4.7, 912) - 0.5) * 0.4;
-    return 1 - smoothstep(0.1, 1.05, away + ragged);
+    return 1 - smoothstep(0.05, 1.05, away + (patch(x, z, 2.1, 911) - 0.5) * 0.5);
   }
 
   private near(x: number, z: number, each: (d: Drift) => void): void {
@@ -282,7 +288,7 @@ export class Flora {
     const sum = new Float32Array(N * N * 4);
     for (const d of this.drifts) {
       if (!d) continue;
-      const reach = Math.ceil(d.r * d.long * 1.3) + 1;
+      const reach = Math.ceil(d.r * d.long * 1.3 + WARP / 2) + 1;
       for (const id of d.sown) {
         const up = id ? grown(id, day) : 0;
         if (!id || up <= 0.02) continue;

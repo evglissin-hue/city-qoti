@@ -794,6 +794,8 @@ vec3 qGround(vec3 base) {
     // breaking up toward its rim; close to, the flowers themselves stand there (layers/flora.ts) and only a
     // stain of it is left under them.
     vec4 bloom = texture(uMaps, vec3(mapUv, ${FLOWER_LAYER.toFixed(1)}));
+    // (Not where the town mows: a lawn has its daisies, one by one.)
+    bloom.a *= 1.0 - smoothstep(0.08, 0.45, s.mown);
     if (bloom.a > 0.01) {
       // Dabs no bigger than a tuft, crowded at the heart and few at the rim, the grass showing between them; far
       // off, where a pixel holds many, as much of its color as they would come to.
