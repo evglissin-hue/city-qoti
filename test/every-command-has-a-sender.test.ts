@@ -39,13 +39,6 @@ export const OWED_SENDERS: Record<
   'riddle.find': { cycle: 'E1', why: "the season's riddle: a clue" },
   'riddle.name': { cycle: 'E1', why: "the season's riddle: asking somebody" },
   'riddle.settle': { cycle: 'E1', why: "the season's riddle: the choice" },
-  'walk.join': { cycle: 'E1', why: 'the evening walk: coming along' },
-  'walk.leave': { cycle: 'E1', why: 'the evening walk: going home' },
-  'walk.notice': { cycle: 'E1', why: 'the evening walk: a sight' },
-  'walk.point': { cycle: 'E1', why: 'the evening walk: laying the way' },
-  'walk.setOff': { cycle: 'E1', why: 'the evening walk: setting off' },
-  'walk.unpoint': { cycle: 'E1', why: 'the evening walk: a point taken back' },
-  'walk.usual': { cycle: 'E1', why: 'the evening walk: the usual way' },
 };
 
 /**
