@@ -21,7 +21,7 @@ import { groundTexturesFor } from '../groundRead';
 import { NEAR_GLSL } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
-import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
+import { GROUND_FELT, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { WASH_GLSL } from '../washes';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
@@ -1137,7 +1137,8 @@ export function meadowLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       if (change.full || change.decor) refloor();
       for (const layer of ['terrain', 'road', 'water', 'occupant', 'height'] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 1);
+        for (const rect of change.rects.get(layer) ?? [])
+          dirt.markRect(rect, layer === 'height' || layer === 'water' ? GROUND_FELT : 1);
     },
     frame() {
       if (!ctx || !env || !tiles) return false;

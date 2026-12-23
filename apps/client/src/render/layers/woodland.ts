@@ -4,7 +4,7 @@ import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { PlantField, plantId, plantsOf, type Plant, type PlantSpec } from '../plants';
 import { addInstance, emptyScatterChunk, type ScatterChunk, type ScatterField } from '../scatter';
-import { SurfaceTiles, surfaceY } from '../surface';
+import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { FERN_KIND, WOOD_STEP } from '../treeMaterial';
 import { TREES } from '../treeTable';
 import { FEEL, standing, woodlandAt, type WoodLayers } from '../woods';
@@ -179,7 +179,8 @@ export function woodlandLayer(): RenderLayer {
         decor = next;
       }
       for (const layer of ['tree', 'height', 'water', 'terrain', 'road', 'lot', 'occupant'] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, FEEL + 1);
+        for (const rect of change.rects.get(layer) ?? [])
+          dirt.markRect(rect, Math.max(FEEL + 1, GROUND_FELT));
     },
     frame() {
       if (!floor || !thicket || !env || !ctx) return false;

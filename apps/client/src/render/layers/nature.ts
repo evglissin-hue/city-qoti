@@ -22,7 +22,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
-import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { GROUND_FELT, SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import type { LayerContext, RenderLayer } from './types';
@@ -454,7 +454,10 @@ export function natureLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       for (const layer of ['tree', 'height', 'water', 'occupant', 'road', 'terrain'] as const) {
         for (const rect of change.rects.get(layer) ?? [])
-          dirt.markRect(rect, layer === 'occupant' ? MOWN : 1);
+          dirt.markRect(
+            rect,
+            layer === 'occupant' ? MOWN : layer === 'height' || layer === 'water' ? GROUND_FELT : 1,
+          );
       }
       if (change.decor || change.full) {
         // Decor clears the ground under it: rebuild the chunks (and their neighbors) that changed.
