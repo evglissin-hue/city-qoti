@@ -177,6 +177,16 @@
   line-height: 1.35;
 }
 
+/* --- The note on the table --- */
+
+.riddle-note .riddle-string path {
+  fill: none;
+  stroke: var(--paint-red);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* --- The six --- */
 
 .cork-faces {
@@ -274,10 +284,10 @@ button.face.asked svg:not(.pencil) {
 
 .face-not {
   position: absolute;
-  left: 50%;
-  bottom: 26px;
+  top: 64px;
+  right: -8px;
   padding: 1px 9px;
-  transform: translateX(-50%) rotate(-7deg);
+  transform: rotate(-9deg);
   border: 2px solid var(--paint-red);
   border-radius: 3px;
   background: color-mix(in srgb, var(--paper-light) 80%, transparent);
@@ -481,9 +491,9 @@ button.face.named {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(700px, calc(100% - 60px));
-  max-height: calc(100% - var(--edge-h) - 26px);
-  padding: 26px 40px 20px;
+  width: min(800px, calc(100% - 60px));
+  max-height: calc(100% - var(--edge-h) - 18px);
+  padding: 20px 44px 16px;
   transform: translate(-50%, calc(-50% - var(--edge-h) / 2)) rotate(-0.4deg);
   border: 1px solid color-mix(in srgb, var(--ink-line) 45%, transparent);
   background:
@@ -526,12 +536,12 @@ button.face.named {
   overflow-y: auto;
   padding-right: 6px;
   font-family: var(--font-print);
-  font-size: var(--text-lg);
-  line-height: 1.52;
+  font-size: var(--text-base);
+  line-height: 1.5;
 }
 
 .page-text p {
-  margin: 0 0 0.7em;
+  margin: 0 0 0.6em;
 }
 
 .page-end {
@@ -561,8 +571,8 @@ button.choice-place {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 2px 10px;
-  min-height: 112px;
-  padding: 12px 14px;
+  min-height: 96px;
+  padding: 10px 14px;
   overflow: clip;
   border: 1.5px solid var(--ink-line);
   border-radius: 6px;

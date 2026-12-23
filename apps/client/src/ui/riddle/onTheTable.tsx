@@ -54,12 +54,10 @@ export function RiddlePicture({ session }: { session: Session }) {
       <path class="flat petition-shade" d="M7 13.5l30-3 2.4 22-30.4 3.6z" />
       <path class="inked of-cream" d="M4.6 11.6L35 8.2l2.2 21.4L6.8 33.2z" />
       <path class="fine" d="M5.4 18.2l30.4-3.4M6 24.6l30.6-3.6" />
-      <path class="cord" d="M20 9.8l2.4 22.2" />
-      <path class="cord" d="M4.8 22.4c10-2.2 20-3.2 31.4-3.4" />
-      <path
-        class="cord-ink"
-        d="M20.6 20.8c-3.6-2.2-6.4-2-6.6.2-.2 2 3.4 2.2 6.8 0 3.2 2.2 6.8 2.6 7 .6.2-2.2-3.4-2.6-7.2-.8z"
-      />
+      <g class="riddle-string">
+        <path d="M20 9.8l2.4 22.2M4.8 22.4c10-2.2 20-3.2 31.4-3.4" />
+        <path d="M20.8 21c-3.6-3-7.6-3.4-7.8-.6-.2 2.4 4 2 7.8.6 3.6 1.8 8 2.6 8.2.2.2-2.6-4-2.4-8.2-.2M20.8 21l-3.4 6M20.8 21l4.2 5.4" />
+      </g>
       {!over && <path class="hi" d="M9 14.6l5-.6" />}
     </svg>
   );
