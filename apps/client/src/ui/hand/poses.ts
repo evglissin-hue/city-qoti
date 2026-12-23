@@ -45,15 +45,16 @@ export interface Stage {
   column: boolean;
 }
 
-/** The narrowest table, in rem, with room for a column beside four cards. */
+/** The narrowest table, in rem, with room for a column beside four cards, and with room for a broad one. */
 const COLUMN_FROM = 74;
+const BROAD_FROM = 98;
 
 export function stageFor(w: number, h: number, rem: number): Stage {
   const cw = CARD.w * rem;
   const ch = CARD.h * rem;
   const column = w >= COLUMN_FROM * rem;
   const gap = 0.8 * rem;
-  const beside = column ? 11.5 * rem : 0;
+  const beside = w >= BROAD_FROM * rem ? 15.5 * rem : column ? 11.5 * rem : 0;
   const far = Math.max(11 * rem, Math.min(16.5 * rem, h * 0.31));
   const across = (w - beside - 2.6 * rem - 3 * gap) / (4 * cw);
   const down = (h - far - 0.7 * rem) / ch;
@@ -74,7 +75,7 @@ export function lean(card: string, most = 2.4): number {
 
 /** What I keep lies in a column by my right hand, each over the one before. */
 function keptPose(s: Stage, card: string, i: number): Pose {
-  const size = s.column ? 0.6 : 0.36;
+  const size = s.w >= BROAD_FROM * s.rem ? 0.84 : s.column ? 0.6 : 0.36;
   const w = s.cw * size;
   const h = s.ch * size;
   const x = s.column ? s.w - w / 2 - 1.5 * s.rem : s.w - w / 2 - 1.2 * s.rem - (2 - i) * w * 0.86;
@@ -97,12 +98,15 @@ function pilePose(x: number, y: number, size: number, card: string, i: number): 
   };
 }
 
-/** The two that are laid, side by side in the middle: the same way round on both screens. */
-export function laidPose(s: Stage, side: 0 | 1, card: string): Pose {
-  const size = (s.far * 0.78) / s.ch;
+/**
+ * A card laid down, face down: before whoever laid it while the other is still choosing, and then both of
+ * them side by side in the middle of the table, the same way round on both screens, about to be turned.
+ */
+export function laidPose(s: Stage, side: 0 | 1, card: string, both = true, near = true): Pose {
+  const size = both ? 0.66 * s.hand : near ? 0.52 * s.hand : (s.far * 0.72) / s.ch;
   return {
-    x: s.w / 2 + (side === 0 ? -1 : 1) * (s.cw * size * 0.5 + 0.55 * s.rem),
-    y: s.far * 0.56,
+    x: s.w / 2 + (both ? (side === 0 ? -1 : 1) * (s.cw * size * 0.5 + 0.8 * s.rem) : 0),
+    y: both ? s.h * 0.47 : near ? s.far + (s.h - s.far) * 0.34 : s.far * 0.46,
     turn: lean(card, 3),
     size,
     up: false,
@@ -163,7 +167,7 @@ export function draftPoses(
   if (t.mine.picked !== null) {
     out.set(
       t.mine.picked,
-      laying ? laidPose(s, side, t.mine.picked) : keptPose(s, t.mine.picked, t.mine.kept.length),
+      laying ? laidPose(s, side, t.mine.picked, over, true) : keptPose(s, t.mine.picked, t.mine.kept.length),
     );
     going.forEach((c, i) => {
       if (over) return;
@@ -212,7 +216,7 @@ export function draftPoses(
     out.set(
       t.theirs.picked,
       laying
-        ? laidPose(s, side === 0 ? 1 : 0, t.theirs.picked)
+        ? laidPose(s, side === 0 ? 1 : 0, t.theirs.picked, over, false)
         : aside(t.theirs.picked, t.theirs.kept.length),
     );
     toPass(t.theirs).forEach((c, i) => {

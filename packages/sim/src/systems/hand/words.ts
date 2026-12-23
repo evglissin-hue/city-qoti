@@ -56,10 +56,11 @@ export function someNames(state: WorldState, ids: readonly number[], most = 3): 
   return `${names.slice(0, most).join(', ')} and ${numberWord(names.length - most)} more`;
 }
 
-/** "Summer 3": a day of the season by its day index. */
+const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
+
+/** A day index as the season counts it: "the fourth day". */
 export function dayText(today: number): string {
-  const s = seasonOn(today);
-  return `${SEASON_NAMES[s.season]} ${s.day}`;
+  return `the ${ORDINAL[seasonOn(today).day - 1] ?? 'last'} day`;
 }
 
 /** "one star", "four stars". */

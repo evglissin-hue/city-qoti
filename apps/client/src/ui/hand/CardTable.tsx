@@ -89,7 +89,7 @@ function CardTable({ session, view }: { session: Session; view: HandView }) {
   return (
     <div
       ref={root}
-      class={`hand-room cloth-${cal.season} ${lamplit(tick) ? 'by-lamp' : ''}`}
+      class={`hand-room cloth-${cal.season} ${lamplit(tick) ? 'by-lamp' : ''} ${stage.column ? 'broad' : ''}`}
       role="dialog"
       aria-label="The card table"
       data-testid="hand"
@@ -279,7 +279,10 @@ function Draft({
         session={session}
         lifting={theirLift !== null && theirLift !== undefined}
       />
-      <RoundSlip round={draft.round} x={laying ? stage.w / 2 : stage.handX} stage={stage} />
+      {/* Once one is down there is nothing left to say about it. */}
+      {(!laying || (table.mine.picked === null && table.theirs.picked === null)) && (
+        <RoundSlip round={draft.round} x={laying ? stage.w / 2 : stage.handX} stage={stage} />
+      )}
       {!laying &&
         keptPlaces(stage).map(
           (p, i) =>

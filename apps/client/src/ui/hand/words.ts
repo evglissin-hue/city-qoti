@@ -94,7 +94,8 @@ export function edgeWords(d: DraftView, seat: SeatId, other: Other, tick: number
     const todo = TO_DO[t.round];
     if (d.lent.includes(seat))
       return `${standIn(d)} has been keeping your chair warm, and gets up when you choose. ${todo}`;
-    if (t.theirs.picked !== null && other.kind === 'founder') return `${todo} ${other.short} has chosen.`;
+    if (t.theirs.picked !== null && other.kind === 'founder')
+      return `${todo} ${other.short} has ${t.round === 4 ? 'laid one down' : 'chosen'}.`;
     return todo;
   }
   if (t.theirs.picked !== null) return t.round === 4 ? 'Both are down. Over they go.' : BOTH[t.round - 1]!;

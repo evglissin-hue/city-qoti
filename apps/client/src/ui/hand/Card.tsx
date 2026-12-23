@@ -8,11 +8,40 @@ import { outline } from '../icons';
 import { Painting } from './Painting';
 import { Pip } from './pips';
 
+/** How many lines a text takes on a card with room for `across` letters in one, broken between words. */
+function linesOf(text: string, across: number): number {
+  let lines = 1;
+  let at = 0;
+  for (const word of text.split(' ')) {
+    if (at > 0 && at + 1 + word.length > across) {
+      lines++;
+      at = 0;
+    }
+    at += (at > 0 ? 1 : 0) + word.length;
+  }
+  return lines;
+}
+
+/** What there is under the painting for the words, and what each kind of line takes of it, in px at size 1. */
+const ROOM = 284;
+
+/**
+ * Whether a card's words fit it in the print they are meant for. A long name of a place can be a line too
+ * many, and then the card is set a size down, as a printer would, rather than cut. The letters to a line
+ * are measured from the fonts, and err on the wordy side.
+ */
+export function fits(face: CardFace, name: string): boolean {
+  const head = 20 * linesOf(name, 21) + 16.9 * linesOf(face.says, 37) + 17;
+  const terms = 17.3 * (linesOf(face.edge, 32) + linesOf(face.snag, 32)) + 18;
+  const foot = 15.8 * (linesOf(face.ask, 38) + linesOf(face.left, 35)) + 18.4;
+  return head + terms + foot <= ROOM;
+}
+
 export function CardFront({ face }: { face: CardFace }): JSX.Element {
   const def = undertakingById.get(face.card);
   if (!def) return <CardBack />;
   return (
-    <div class={`hand-front lane-${def.lane}`}>
+    <div class={`hand-front lane-${def.lane} ${fits(face, def.name) ? '' : 'tight'}`}>
       <div class="hand-paper">
         <div class="hand-picture">
           <Painting card={def.id} />

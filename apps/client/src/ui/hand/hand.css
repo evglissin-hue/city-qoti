@@ -73,21 +73,22 @@
     );
 }
 
-/* By lamplight the cloth goes down with the sun, and the lamp over the table does the rest. */
+/* By lamplight the cloth goes down with the sun, and the lamp over the table picks its own round out of it. */
 .hand-room.by-lamp {
   --cloth-ground: color-mix(
     in srgb,
-    color-mix(in srgb, var(--cloth) 34%, var(--paint-night)) 62%,
+    color-mix(in srgb, var(--cloth) 46%, var(--paint-bark)) 58%,
     var(--ink-line)
   );
-  --cloth-band: color-mix(in srgb, var(--cloth) 26%, transparent);
+  --cloth-band: color-mix(in srgb, var(--cloth) 30%, transparent);
 }
 
 .by-lamp .hand-cloth::before {
   background: radial-gradient(
-    ellipse 58% 76% at 50% 44%,
-    color-mix(in srgb, var(--paint-gold) 40%, transparent),
-    transparent 76%
+    ellipse 62% 84% at 50% 46%,
+    color-mix(in srgb, color-mix(in srgb, var(--cloth) 52%, var(--paint-straw)) 78%, transparent),
+    color-mix(in srgb, var(--cloth) 30%, transparent) 52%,
+    transparent 82%
   );
 }
 
@@ -96,6 +97,11 @@
   right: max(18px, calc(50% - 620px));
   top: 6px;
   width: clamp(120px, 14vw, 186px);
+}
+
+/* Where what one keeps lies along the far side, there is no room for it. */
+.hand-room:not(.broad) .hand-centerpiece {
+  display: none;
 }
 
 /* --- A painting, wherever it hangs --- */
@@ -318,10 +324,17 @@
   flex: 1;
   display: grid;
   align-content: center;
-  gap: 5px;
+  gap: 7px;
   margin: 0 10px;
   padding: 5px 0;
   border-top: 1px dashed color-mix(in srgb, var(--ink-line) 40%, transparent);
+  font-size: var(--text-md);
+}
+
+/* A card with a line too many: its terms are set a size down. */
+.tight .hand-terms {
+  gap: 4px;
+  font-size: var(--text-sm);
 }
 
 .hand-terms p {
