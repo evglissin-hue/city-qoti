@@ -395,8 +395,8 @@ export const swimming: PetitionDef = {
       costs:
         'The kingfisher was also fond of the bank. And on a warm afternoon people are not where you left them.',
       effects: [
-        { key: 'draw', n: 5, where: { by: 'water' } },
-        { key: 'mood', n: 3, season: 1 },
+        { key: 'draw', n: 6, where: { by: 'water' } },
+        { key: 'mood', n: 4, season: 1 },
         { key: 'wildlife', n: -12 },
         { key: 'making', n: -6, season: 1 },
       ],
@@ -478,8 +478,8 @@ export const swimming: PetitionDef = {
         'The rest of the river goes back to whoever lives in it, and the steps are a thing visitors write home about.',
       costs: 'One place to swim, and everybody in it.',
       effects: [
-        { key: 'wildlife', n: 15 },
-        { key: 'guests', n: 8 },
+        { key: 'wildlife', n: 12 },
+        { key: 'guests', n: 6 },
         { key: 'draw', n: -3, where: { by: 'water' } },
         { key: 'mood', n: -2, season: 1 },
       ],

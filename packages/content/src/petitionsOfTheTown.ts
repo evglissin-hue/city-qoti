@@ -21,8 +21,8 @@ export const bread: PetitionDef = {
       costs: 'Nobody bakes extra for a hungry week when it pays the same as any other.',
       effects: [
         { key: 'prices', n: -35 },
-        { key: 'mood', n: 2 },
-        { key: 'making', n: -5 },
+        { key: 'mood', n: 1 },
+        { key: 'making', n: -6 },
       ],
       seen: "The same number painted over every baker's door.",
       book: 'A loaf in {town} costs what a loaf costs. It is painted over the door, so that nobody has to ask and nobody has to be told.',
@@ -95,9 +95,9 @@ export const bread: PetitionDef = {
       gives: 'Workshops that put their backs into it when a thing is wanted.',
       costs: 'Prices that wander, and thin purses that notice first.',
       effects: [
-        { key: 'making', n: 6 },
+        { key: 'making', n: 8 },
         { key: 'prices', n: 25 },
-        { key: 'mood', n: -2 },
+        { key: 'mood', n: -1 },
       ],
       seen: "A slate by every baker's door, rubbed out and chalked again each morning.",
       book: 'The price of bread is chalked up fresh each morning, and read aloud to anybody who has forgotten their glasses. It is never the same, and neither is the bread.',
@@ -263,7 +263,7 @@ export const gate: PetitionDef = {
       effects: [
         { key: 'upkeep', n: -10 },
         { key: 'threat', n: -8 },
-        { key: 'arrivals', n: -8 },
+        { key: 'arrivals', n: -10 },
       ],
       seen: 'A stool by the gate, a lantern, and a tin with a slot in it.',
       book: 'It is a penny at the gate. The tin has a slot in it, and somebody sits beside it who remembers every face, and has only once been wrong.',
@@ -362,6 +362,7 @@ export const sixthDay: PetitionDef = {
       effects: [
         { key: 'friendship', n: 40, day: 6 },
         { key: 'festival', n: 4 },
+        { key: 'mood', n: 1 },
         { key: 'making', n: -50, day: 6 },
       ],
       seen: 'On the sixth day the stalls are sheeted over, and there is a sign by every shop door.',

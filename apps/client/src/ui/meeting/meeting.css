@@ -1304,6 +1304,12 @@ button.brief.open:hover:not(:disabled) {
   }
 }
 
+@media (max-height: 859px) {
+  .meeting-room {
+    --table-h: 214px;
+  }
+}
+
 @media (max-height: 779px) {
   .meeting-room {
     --table-h: 204px;
@@ -1348,8 +1354,13 @@ button.brief.open:hover:not(:disabled) {
   }
 
   .meeting-board {
-    max-height: calc(100% - 12px);
-    padding: 31px 20px 14px;
+    max-height: calc(100% - 14px);
+    padding: 29px 20px 13px;
+  }
+
+  .board-plate {
+    top: -6px;
+    padding: 5px 24px 7px;
   }
 
   .petition-paper {

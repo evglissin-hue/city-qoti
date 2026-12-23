@@ -26,8 +26,8 @@ export const bell: PetitionDef = {
       gives: 'Nobody is chased about by a clock, and when it does ring, everybody comes.',
       costs: 'Nobody is quite sure when anything starts.',
       effects: [
-        { key: 'mood', n: 2 },
-        { key: 'festival', n: 3 },
+        { key: 'festival', n: 4 },
+        { key: 'mood', n: 1 },
         { key: 'making', n: -4 },
       ],
       seen: 'The bell rope tied up in a red ribbon, and a quiet roof.',
@@ -108,8 +108,8 @@ export const bell: PetitionDef = {
       costs: "The same eight o'clock for everybody, including everybody who had other plans.",
       effects: [
         { key: 'making', n: 5 },
-        { key: 'carting', n: 3 },
-        { key: 'mood', n: -2 },
+        { key: 'carting', n: 4 },
+        { key: 'mood', n: -1 },
       ],
       seen: 'The hall bell strikes every hour from eight in the morning till nine at night.',
       book: 'The bell strikes every hour. People set their kettles by it. A few set their watches, and those are the ones who are late.',
@@ -369,7 +369,7 @@ export const lateTavern: PetitionDef = {
       effects: [
         { key: 'draw', n: 8, where: { host: 'tavern' } },
         { key: 'friendship', n: 8 },
-        { key: 'making', n: -5 },
+        { key: 'making', n: -6 },
       ],
       seen: 'A fiddle by the tavern door until eleven, and people walking home under the lamps.',
       book: 'The tavern door stays open till eleven. There is always one last song, and most nights there are four of them.',
@@ -458,7 +458,7 @@ export const lateTavern: PetitionDef = {
       gives: 'A rested town. More is done by noon, and fewer candles are burned at the other end.',
       costs: 'The tavern is sent home while the night is young, and some of the people are, too.',
       effects: [
-        { key: 'making', n: 5 },
+        { key: 'making', n: 6 },
         { key: 'candles', n: -15 },
         { key: 'draw', n: -8, where: { host: 'tavern' } },
         { key: 'friendship', n: -5 },
@@ -560,7 +560,7 @@ export const nightCall: PetitionDef = {
       effects: [
         { key: 'mood', n: 2 },
         { key: 'making', n: 3 },
-        { key: 'threat', n: 15 },
+        { key: 'threat', n: 18 },
       ],
       seen: 'The watchman still goes his round, in felt slippers, and says nothing.',
       book: 'The watchman goes his round in felt slippers now. He still knows what time it is. He has been asked to keep it to himself.',
@@ -644,11 +644,12 @@ export const nightCall: PetitionDef = {
         warm: 'I like to wake at two and hear that it is two and nothing is the matter. I go straight back. It is the nicest part of the night.',
         quiet: 'If he stopped calling I would have to get up and look.',
       },
-      gives: 'Anybody on the hill can hear that somebody down here is up.',
+      gives:
+        'Anybody on the hill can hear that somebody down here is up, and whoever cannot sleep has company.',
       costs: 'So can everybody who was asleep.',
       effects: [
         { key: 'threat', n: -15 },
-        { key: 'friendship', n: 2 },
+        { key: 'friendship', n: 3 },
         { key: 'mood', n: -2 },
       ],
       seen: 'The watchman calls every hour from ten till three, with a bigger lantern.',
