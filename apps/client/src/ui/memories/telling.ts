@@ -51,7 +51,7 @@ export function lineOf(
 
 function lettersOf(m: Pick<Mirror, 'residents'>, memory: PlaceMemory): string | undefined {
   const [a, b] = memory.who.map((id) => m.residents.get(id));
-  return a && b ? `${a.given.charAt(0)} & ${b.given.charAt(0)}` : undefined;
+  return a && b ? `${a.given.charAt(0)} ${b.given.charAt(0)}` : undefined;
 }
 
 /** A place's memories as its page tells them, oldest first. */

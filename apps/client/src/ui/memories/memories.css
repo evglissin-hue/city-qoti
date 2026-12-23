@@ -29,14 +29,14 @@
 }
 
 .keepsake-art .cut {
-  stroke: var(--paint-bark);
-  stroke-width: 3.4;
+  stroke: color-mix(in srgb, var(--paint-bark) 80%, var(--ink-line));
+  stroke-width: 2.8;
 }
 
 .keepsake-art .cut-letters {
   fill: color-mix(in srgb, var(--paint-bark) 80%, var(--ink-line));
   font-family: var(--font-sign);
-  font-size: var(--text-md);
+  font-size: var(--text-xl);
   font-weight: 700;
   text-anchor: middle;
 }
@@ -50,6 +50,10 @@
   stroke-width: 9;
 }
 
+.keepsake-art .rim.thin {
+  stroke-width: 4.4;
+}
+
 .keepsake-art .strand {
   stroke: var(--paint);
   stroke-width: 4;
@@ -57,6 +61,10 @@
 
 .keepsake-art .strand.thick {
   stroke-width: 5.8;
+}
+
+.keepsake-art .strand.thin {
+  stroke-width: 2;
 }
 
 .keepsake-art .strand.plait {
@@ -307,16 +315,16 @@
 }
 
 .in-season-0 {
-  --season-ink: var(--sage-deep);
+  --season-ink: color-mix(in srgb, var(--sage-deep) 74%, var(--ink));
 }
 .in-season-1 {
-  --season-ink: var(--hearth);
+  --season-ink: color-mix(in srgb, var(--hearth) 74%, var(--ink));
 }
 .in-season-2 {
-  --season-ink: var(--ochre-deep);
+  --season-ink: color-mix(in srgb, var(--ochre-deep) 74%, var(--ink));
 }
 .in-season-3 {
-  --season-ink: var(--ledger);
+  --season-ink: color-mix(in srgb, var(--ledger) 74%, var(--ink));
 }
 
 .keep {
@@ -369,9 +377,9 @@
 .entry .hand {
   margin: 0;
   font-family: var(--font-print);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-style: italic;
-  line-height: 1.28;
+  line-height: 1.3;
   color: var(--season-ink);
   text-wrap: pretty;
 }
@@ -469,10 +477,41 @@
 
 .memory-lines {
   display: grid;
-  gap: 10px;
-  margin: 4px 0 12px;
-  padding: 0;
+  gap: 12px;
+  max-height: 46vh;
+  margin: 2px 0 14px;
+  padding: 2px 4px 2px 0;
+  overflow: auto;
   list-style: none;
+}
+
+.memory-lines h4 {
+  margin: 4px 0 -4px;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  font-weight: 400;
+}
+
+.memory-lines .kept {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.memory-lines .keepsake-art {
+  height: 44px;
+  margin-top: 1px;
+}
+
+.memory-lines .kept p {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-base);
+  font-style: italic;
+  line-height: 1.28;
+  color: var(--season-ink);
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {

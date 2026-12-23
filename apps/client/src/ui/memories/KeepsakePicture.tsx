@@ -5,8 +5,9 @@
 import type { KeepsakeShape } from '@qoti/content';
 import type { JSX } from 'preact';
 
-/** Two letters cut in the wood, or a heart alone when nobody of them lives here now. */
+/** Two letters cut in the wood with a heart between, or a heart alone when they do not both live here now. */
 function Initials({ letters }: { letters?: string }) {
+  const [a, b] = letters?.split(' ') ?? [];
   return (
     <g transform="rotate(-3 32 32)">
       <path class="fine" d="M20 15 32 3l12 12" />
@@ -17,14 +18,24 @@ function Initials({ letters }: { letters?: string }) {
       />
       <circle class="flat of-bark" cx="10.6" cy="19" r="1.3" />
       <circle class="flat of-bark" cx="53.4" cy="45" r="1.3" />
-      <path
-        class="cut"
-        d="M32 46.4C22.6 40 15.6 34.4 16.4 27.4 17 22 25 20.4 32 27c7-6.6 15-5 15.6.4.8 7-6.2 12.6-15.6 19z"
-      />
-      {letters && (
-        <text class="cut-letters" x="32" y="37.4">
-          {letters}
-        </text>
+      {a && b ? (
+        <>
+          <text class="cut-letters" x="17.4" y="39.6">
+            {a}
+          </text>
+          <path
+            class="cut"
+            d="M32 38.6c-4.4-3-7.2-5.6-6.8-8.6.4-2.6 4-3 6.8.2 2.8-3.2 6.4-2.8 6.8-.2.4 3-2.4 5.6-6.8 8.6z"
+          />
+          <text class="cut-letters" x="46.6" y="39.6">
+            {b}
+          </text>
+        </>
+      ) : (
+        <path
+          class="cut"
+          d="M32 45C23.6 39.4 17.4 34 18 28c.6-5 7.8-6.2 14-.2 6.2-6 13.4-4.8 14 .2.6 6-5.6 11.4-14 17z"
+        />
       )}
     </g>
   );
@@ -78,8 +89,8 @@ const SHAPES: Record<Exclude<KeepsakeShape, 'initials'>, JSX.Element> = {
   ),
   cork: (
     <>
-      <path class="rim" d="M32 2c1.6 8-1.6 12 0 20" />
-      <path class="strand of-cream" d="M32 2c1.6 8-1.6 12 0 20" />
+      <path class="rim thin" d="M32 2c1.6 8-1.6 12 0 20" />
+      <path class="strand thin of-cream" d="M32 2c1.6 8-1.6 12 0 20" />
       <path class="inked of-wood" d="M19 24c0-5 26-5 26 0l-2.6 31c-1 3.6-19.8 3.6-20.8 0z" />
       <path class="flat of-straw" d="M22.4 28.6c-.2-1 4-1 4.2.2l1.8 25.6c-2.4-.2-4.2-.8-4.4-1.8z" />
       <ellipse class="inked of-straw" cx="32" cy="24.2" rx="13" ry="4.2" />
@@ -102,9 +113,9 @@ const SHAPES: Record<Exclude<KeepsakeShape, 'initials'>, JSX.Element> = {
       <path class="line" d="M31.6 8.6c.6 20 .4 36 1.2 53" />
       <path
         class="fine"
-        d="M32 22l8.6-3.4M32 29l10.6-3.6M32.2 36l10.6-3.8M32.4 43l8.8-3.4M31.8 25l-7.8-3M32 32l-9.4-3M32.2 39l-8.6-2.6"
+        d="M32 21.6l6-2.6M32 28.6l8.2-3.2M32.2 35.6l5-1.8M32.4 42.6l6.8-2.6M31.8 25l-5.6-2.6M32 32l-6.6-2.6M32.2 39l-6-2.2"
       />
-      <path class="notch" d="M43.8 36.4 38 37.6l5 1.6" />
+      <path class="notch" d="M43.4 35 37.4 37.4l5 1.8" />
     </g>
   ),
   flower: (
@@ -135,7 +146,7 @@ const SHAPES: Record<Exclude<KeepsakeShape, 'initials'>, JSX.Element> = {
   ),
   horseshoe: (
     <>
-      <path class="line" d="M32 2v5" />
+      <path class="fine" d="M32 2 16 13M32 2l16 11" />
       <path
         class="inked of-slate"
         d="M11.4 10.6 21 8.4c-3.6 13-3.8 24 2.4 30.4 4.6 4.6 12.6 4.6 17.2 0 6.2-6.4 6-17.4 2.4-30.4l9.6 2.2c5.4 17.4 3.6 32.6-4.4 40.2-9 8.6-23.4 8.6-32.4 0C7.8 43.2 6 28 11.4 10.6z"
@@ -256,10 +267,7 @@ const SHAPES: Record<Exclude<KeepsakeShape, 'initials'>, JSX.Element> = {
         class="flat of-straw"
         d="M32 9.8V34L25.8 24.6zM55 25.8 32 34l10-9.2zM46.2 52.2 32 34l10 3zM17.8 52.2 32 34v9.6zM9 25.8 32 34l-10 2.4z"
       />
-      <path
-        class="fine"
-        d="M32 8v26.4M56 25.4 32 34.4M47 53.6 32 34.4 17 53.6M8 25.4l24 9M38.6 24 25 40.8M25.4 24 39 41M42.8 36.6H21.2"
-      />
+      <path class="fine" d="M32 10v24.2M53.6 26.2 32 34.2M45.6 51.4 32 34.2 18.4 51.4M10.4 26.2 32 34.2" />
     </>
   ),
 };
@@ -270,7 +278,7 @@ export function KeepsakePicture({
   title,
 }: {
   shape: KeepsakeShape;
-  /** For the initials: the two of them, "H & M". */
+  /** For the initials: the two of them, "H M". */
   letters?: string;
   title?: string;
 }) {
