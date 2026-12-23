@@ -75,10 +75,10 @@ function foodDeed(state: WorldState, key: string): AskLook | null {
   return null;
 }
 
-function foodAsk(state: WorldState): Ask | null {
+function foodAsk(state: WorldState, pressing: boolean): Ask | null {
   const cover = familyCover(state, FOOD);
   const [gone, low, thin] = TABLE.foodDays;
-  if (state.residents.length === 0 || cover >= thin!) return null;
+  if (state.residents.length === 0 || cover >= (pressing ? low! : thin!)) return null;
   const lever = foodLever(state);
   if (!lever) return null;
   const worst = cover < gone!;
@@ -98,20 +98,21 @@ function foodAsk(state: WorldState): Ask | null {
 }
 
 /** Homes that woke up cold, or a woodpile that will not last to the thaw. */
-function fuelAsk(state: WorldState): Ask | null {
+function fuelAsk(state: WorldState, pressing: boolean): Ask | null {
   const { season, day } = seasonNow(state);
   if (season !== 2 && season !== 3) return null;
   const cold = season === 3 ? warmthReport(state).cold : 0;
+  if (pressing && cold === 0) return null;
   const cover = familyCover(state, FUEL);
   const short = woodpileShort(state);
   if (cold === 0 && !short) return null;
   const carrier = state.carrier.families[FUEL]!.rule === 'never';
   const lodge = canRaise(state, 'foresters-lodge');
   if (!carrier && !lodge) return null;
-  const pressing = season === 3 && cover < TABLE.fuelDays;
+  const low = season === 3 && cover < TABLE.fuelDays;
   // In winter with days of it left, and none cold, the woodpile is only a number.
-  if (season === 3 && cold === 0 && !pressing) return null;
-  const weight = cold > 0 ? W.fuel[0] : pressing ? W.fuel[1] : day >= 4 ? W.fuel[3] : W.fuel[2];
+  if (season === 3 && cold === 0 && !low) return null;
+  const weight = cold > 0 ? W.fuel[0] : low ? W.fuel[1] : day >= 4 ? W.fuel[3] : W.fuel[2];
   return ask(state, {
     source: 'larder',
     subject: cold > 0 ? 'cold' : 'fuel',
@@ -182,8 +183,9 @@ const NOBODY: SeatId[] = [];
 export const larderAsks: AskSource = {
   id: 'larder',
   urgent: true,
-  asks(state) {
-    return [foodAsk(state), fuelAsk(state), reserveAsk(state)].filter((a): a is Ask => a !== null);
+  asks(state, pressing = false) {
+    const all = [foodAsk(state, pressing), fuelAsk(state, pressing), pressing ? null : reserveAsk(state)];
+    return all.filter((a): a is Ask => a !== null);
   },
   look(state, key) {
     if (key === 'larder:cold' || key === 'larder:fuel') return fuelLook(state, key);

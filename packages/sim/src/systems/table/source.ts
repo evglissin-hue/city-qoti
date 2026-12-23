@@ -21,8 +21,11 @@ export interface AskSource {
   urgent?: true;
   /** Days one of its asks stays away once it was done, put away or let go, when not the card's own few. */
   rest?: number;
-  /** What it would put on the card today, in any order. */
-  asks(state: WorldState): Ask[];
+  /**
+   * What it would put on the card today, in any order. On the hour, when only what cannot wait is wanted
+   * (`pressing`, an `urgent` source only), it may leave out whatever weighs less than 90.
+   */
+  asks(state: WorldState, pressing?: boolean): Ask[];
   /** How the line dealt under `key` stands (asked every hour, and after a seat's command). */
   look(state: WorldState, key: string): AskLook;
 }

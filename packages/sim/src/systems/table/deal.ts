@@ -68,7 +68,7 @@ function gather(state: WorldState, day: number, urgent = false): { ask: Ask; hef
   const out: { ask: Ask; heft: number; roll: number }[] = [];
   for (const source of askSources) {
     if (urgent && !source.urgent) continue;
-    for (const ask of source.asks(state)) {
+    for (const ask of source.asks(state, urgent)) {
       if (resting(state, ask.key)) continue;
       out.push({
         ask,

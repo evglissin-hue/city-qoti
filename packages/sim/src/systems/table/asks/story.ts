@@ -108,9 +108,12 @@ function codeTask(state: WorldState, goal: Extract<Condition, { code: string }>)
   switch (goal.code) {
     case 'decorBy':
     case 'fitted': {
-      const host = goal.ref?.split(':')[1] ?? '';
+      const [piece = '', host = ''] = goal.ref?.split(':') ?? [];
       const b = state.buildings.find((x) => x.stage === 'built' && hasTag(x, host));
-      return b ? { lane: 'hearth', ref: { kind: 'building', id: b.id } } : null;
+      if (!b) return null;
+      const known = goal.code === 'decorBy' && content.decorById.has(piece);
+      const take = known ? { tool: 'decor', variant: piece } : pieceToTake(state, piece);
+      return { lane: 'hearth', ref: { kind: 'building', id: b.id }, take };
     }
     case 'dressedWall':
       return { lane: 'hearth' };
