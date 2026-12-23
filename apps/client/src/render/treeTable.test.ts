@@ -37,6 +37,15 @@ describe('P9G: every tree in the table is drawn, named and plantable', () => {
       expect(g.getAttribute('position').count, `${t.id} ghost`).toBeGreaterThan(36);
       expect(g.getAttribute('tkind').getX(0)).toBe(t.shade);
       expect(SHADER_KINDS).toContain(t.shade);
+      // The ghost has a body a plain material can draw: no cards, and leaf where the crown is.
+      const ghost = treeGeometry(t.species, 3, true);
+      const [card, dab] = [ghost.getAttribute('card'), ghost.getAttribute('dab')];
+      let leaf = 0;
+      for (let i = 0; i < card.count; i++) {
+        expect(Math.abs(card.getZ(i)), `${t.id} ghost card`).toBeLessThan(0.5);
+        if (dab.getX(i) < 1) leaf++;
+      }
+      expect(leaf, `${t.id} ghost leaf`).toBeGreaterThan(150);
       // The paper map: a shape it draws, inks it has, a row in the atlas.
       expect(GLYPH_SHAPES).toContain(t.glyph.shape);
       const inks = endpaperInk as Readonly<Record<string, number>>;
