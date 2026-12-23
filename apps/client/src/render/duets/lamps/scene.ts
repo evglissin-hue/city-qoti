@@ -59,9 +59,9 @@ const v3 = new Vector3();
 /** How far before its lamp somebody stands, how far out in the road from it, and where the jar is. */
 const SHORT = 0.17;
 const OUT = 0.27;
-const JAR = 1.35;
-/** The crock stands a step on from there, at the side of the road, and its flame this high. */
-const CROCK = { along: 0.98, aside: 0.42, flame: 0.41 } as const;
+const JAR = [1.35, 1.1, 0.85, 0.6, 0.4] as const;
+/** The crock stands a step before the first lamp, at the other side of the road, and its flame this high. */
+const CROCK = { along: 0.55, aside: 0.45, flame: 0.41 } as const;
 
 /** A point of the road: `along` it, and `aside` of its middle. */
 export function onRoad(l: Pick<LampsLayout, 'axis' | 'row'>, along: number, aside: number): [number, number] {
@@ -99,7 +99,14 @@ export function lampsLayout(m: Mirror, d: Pick<Duet, 'things' | 'tile'>): LampsL
   const stands = ([0, 1] as const).map((hand) => {
     const s = way(hand);
     const at = (k: number): LampSpot => lamps[hand === 0 ? k : lamps.length - 1 - k]!;
-    const out = [{ along: at(0).along - s * JAR, aside: hand === 0 ? 0.12 : -0.12 }];
+    // As far back down the road from the first of them as there is road, or anything else to stand on.
+    const back = JAR.find((j) => {
+      const [bx, bz] = onRoad({ axis, row }, at(0).along - s * j, 0);
+      return m.occupant(Math.floor(bx), Math.floor(bz)) === 0;
+    });
+    const out = [
+      { along: at(0).along - s * (back ?? JAR[JAR.length - 1]!), aside: at(0).aside < 0 ? 0.12 : -0.12 },
+    ];
     for (let k = 0; k <= own; k++) {
       const p = at(k);
       const side = p.aside < 0 ? -1 : 1;
@@ -474,6 +481,12 @@ export class LampsScene implements Scene {
     };
   }
 
+  over(hand: 0 | 1 | null): V3 | null {
+    if (this.up > 0.9) return [this.ground.x, this.ground.y + 0.6, this.ground.z];
+    const h = this.holders[hand ?? 0];
+    return [h.x, h.y + 0.45, h.z];
+  }
+
   people(m: Mirror, d: Duet): Player[] {
     const l = this.ground;
     const out: Player[] = [];
@@ -528,6 +541,9 @@ export class LampsScene implements Scene {
       for (const [da, ds] of [
         [0.75, -s * 1.3],
         [-0.7, s * 1.42],
+        [0.2, -s * 0.98],
+        [1.1, s * 1.05],
+        [-1.2, -s * 1.1],
       ] as const)
         spots.push({ at: [l.axis === 0 ? -ds : ds, p.along + da - mid.along], j });
     });
@@ -538,6 +554,7 @@ export class LampsScene implements Scene {
       spots.map((s) => s.at),
       [0, 0],
       busy,
+      14,
     );
     for (const w of seen) {
       // Each looks at the road in front of them, and claps when the lamp by them comes on.

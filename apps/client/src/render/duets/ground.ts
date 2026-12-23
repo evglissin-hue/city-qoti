@@ -30,6 +30,39 @@ export function shotOn(
   return { eye: [ex, g.y + eye[1], ez], look: [lx, g.y + look[1], lz], ease };
 }
 
+/** How far short of a wall a camera stops, and how much it rises for each tile it had to come in. */
+const SHORT = 0.16;
+const RISES = 0.42;
+
+/**
+ * A shot whose eye would be in a house or up a tree, brought in along its own line until it is not: from
+ * `over`, whoever's shoulder it looks across, out toward where it would like to stand. `top` is the height of
+ * whatever stands on a tile, null for open ground.
+ */
+export function clearShot(
+  shot: StageShot,
+  over: readonly [number, number, number],
+  top: (x: number, z: number) => number | null,
+): StageShot {
+  const [ex, ey, ez] = shot.eye;
+  const [dx, dy, dz] = [ex - over[0], ey - over[1], ez - over[2]];
+  const far = Math.hypot(dx, dz);
+  const steps = Math.ceil(far / 0.08);
+  for (let i = 1; i <= steps; i++) {
+    const u = i / steps;
+    // A little further on than the eye itself, for the walls it would be touching.
+    const v = u + SHORT / Math.max(far, 0.01);
+    const h = top(Math.floor(over[0] + dx * v), Math.floor(over[2] + dz * v));
+    if (h === null || h < over[1] + dy * u) continue;
+    const at = Math.max(0.12, (i - 1) / steps);
+    return {
+      ...shot,
+      eye: [over[0] + dx * at, over[1] + dy * at + (1 - at) * far * RISES, over[2] + dz * at],
+    };
+  }
+  return shot;
+}
+
 /** A value on its way to another, `tau` seconds a stride. */
 export const toward = (v: number, to: number, tau: number, dt: number): number =>
   to + (v - to) * Math.exp(-dt / Math.max(0.001, tau));

@@ -31,6 +31,11 @@ export interface Scene {
   step(d: Duet, count: number, dt: number): StageNews[];
   /** The camera for a hand's own side (null: only looking on). */
   shot(d: Duet, hand: 0 | 1 | null): StageShot;
+  /**
+   * Whose shoulder it looks across, where it goes among houses: the host brings it in along that line when
+   * there is one in the way. Absent, the act is done on open ground.
+   */
+  over?(hand: 0 | 1 | null): readonly [x: number, y: number, z: number] | null;
   /** Everybody in it and watching it. Asked again when `d.hands` changes hands. */
   people(m: Mirror, d: Duet): Player[];
   /** Points of it the interface hangs words and names on, by name, in the world. */

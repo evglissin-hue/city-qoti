@@ -11,6 +11,7 @@ import { isTyping } from '../input/typing';
 import { duetClock } from '../render/duets/clock';
 import { forget, mine } from '../render/duets/mine';
 import type { StageNews } from '../render/duets/scene';
+import { clearShot } from '../render/duets/ground';
 import { onStage, stage } from '../render/duets/stage';
 import { markSpot } from '../render/layers/duetMarks';
 import { plateAt } from '../render/duets/seeOff';
@@ -198,7 +199,14 @@ class DuetHost {
         };
     }
     const { scene, duet } = stage;
-    return scene && duet ? scene.shot(duet, at.hand) : null;
+    if (!scene || !duet) return null;
+    const shot = scene.shot(duet, at.hand);
+    const over = scene.over?.(at.hand);
+    const { mirror, renderer } = this.session;
+    const roof = renderer?.rig.obstacleTop;
+    if (!over || !roof) return shot;
+    // A tree is as bad as a house to have a camera in.
+    return clearShot(shot, over, (x, z) => roof(x, z) ?? (mirror.tree(x, z) ? over[1] + 2 : null));
   }
 
   /** The keys are the act's while the stage is this seat's: nothing else in the valley hears one. */

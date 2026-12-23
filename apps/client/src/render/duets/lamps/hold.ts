@@ -3,7 +3,7 @@
 // lights layer asks here before it lights anything.
 
 /** The hours of an evening they are kept dark for: after that somebody goes round and lights them after all. */
-const KEPT = [17, 22] as const;
+const KEPT = [17, 23] as const;
 
 const dark = new Set<number>();
 const lit = new Set<number>();
