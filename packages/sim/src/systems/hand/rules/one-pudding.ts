@@ -1,10 +1,10 @@
 // One Pudding Between Us: it stands somewhere new every evening, and whoever stops there has a stir of it.
 // How many different people have is the count.
 import { RoundFlags } from '../../../constants';
-import type { EntityId, PlaceId, Undertaken, WorldState } from '../../../contracts';
+import type { EntityId, Place, PlaceId, Undertaken, WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
 import { dayIndex } from '../../economy/time';
-import { eveningIsOn, goers, modestPlaces, placeName, placeOf, shareOf } from '../measure';
+import { eveningIsOn, goers, modestPlaces, placeName, placeOf, shareOf, withSeats } from '../measure';
 import { drawAt } from './crowd';
 import type { CardRule } from './rule';
 
@@ -28,13 +28,14 @@ function carry(state: WorldState, u: Undertaken, homes: number): void {
   u.places = [...(u.places ?? []), place];
 }
 
-/** Everybody who has stopped where it stands this evening. */
-function stirred(state: WorldState, place: PlaceId): EntityId[] {
+/** Everybody who has stopped where it stands this evening, or on a seat by it. */
+function stirred(state: WorldState, place: Place): EntityId[] {
   const today = dayIndex(state.tick);
+  const here = new Set(withSeats(state, place).map((p) => p.id));
   const out: EntityId[] = [];
   for (const r of state.residents) {
     if (r.roundDay !== today || !r.round) continue;
-    if (r.round.some((s) => s.place === place && s.flags & RoundFlags.arrived)) out.push(r.id);
+    if (r.round.some((s) => here.has(s.place) && s.flags & RoundFlags.arrived)) out.push(r.id);
   }
   return out;
 }
@@ -54,15 +55,16 @@ export const onePudding: CardRule = {
   },
   hour(state, _ctx, u, def, hour) {
     if (hour === MOVES || !placeOf(state, u.place)) carry(state, u, def.n.homes!);
-    if (!u.place || !eveningIsOn(state)) return;
+    const place = placeOf(state, u.place);
+    if (!place || !eveningIsOn(state)) return;
     const who = new Set(u.who);
-    for (const id of stirred(state, u.place)) who.add(id);
+    for (const id of stirred(state, place)) who.add(id);
     u.who = [...who].sort((a, b) => a - b);
     u.value = u.who.length;
   },
   bends(state, u, def) {
     const place = placeOf(state, u.place);
-    return place ? drawAt([place], def.n.draw!) : [];
+    return place ? drawAt(withSeats(state, place), def.n.draw!) : [];
   },
   words: (state, u) => [['place', placeName(state, u.place)]],
 };

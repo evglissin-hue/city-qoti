@@ -6,9 +6,7 @@ import { TICKS_PER_DAY } from '../../../constants';
 import type { Place, WorldState } from '../../../contracts';
 import { rngFromSeed } from '../../../rng/streams';
 import { findById } from '../../../state/entities';
-import { FOOD_GOODS } from '../../../state/zones';
 import { fillText, residentName } from '../../../view/hamlet';
-import { availableInTown, takeFromTown } from '../../festivals/api';
 import { moveResident } from '../../movement/api';
 import { addMoodModifier } from '../../residents/api';
 import { createHousehold } from '../../residents/generate';
@@ -16,16 +14,18 @@ import { gateTile } from '../../residents/lifecycle';
 import { doorOf, vacantHomes } from '../../residents/places';
 import { announceHousehold, announceResident, announceTown } from '../../residents/records';
 import { guestsAt, innsStanding, roomsOfDef } from '../../tourism/inns';
+import { takeFood } from '../larder';
 import {
-  crowdAt,
+  companies,
+  crowdRound,
   homeDoor,
   lastCrowd,
   manhattan,
-  openPlaces,
   placeName,
   placeOf,
   record,
   seasonNow,
+  withSeats,
 } from '../measure';
 import { countEvening, drawAt } from './crowd';
 import type { CardRule } from './rule';
@@ -68,30 +68,16 @@ function playing(state: WorldState, n: Readonly<Record<string, number>>): boolea
 function stage(state: WorldState): Place | undefined {
   let best: Place | undefined;
   let most = -1;
-  for (const p of openPlaces(state)) {
-    if (p.id.startsWith('ice:')) continue;
-    const n = lastCrowd(state, p.id);
+  for (const c of companies(state)) {
+    if (c.place.id.startsWith('ice:')) continue;
+    let n = 0;
+    for (const p of c.all) n += lastCrowd(state, p.id);
     if (n > most) {
       most = n;
-      best = p;
+      best = c.place;
     }
   }
   return best;
-}
-
-/** Breakfast for so many out of the stores, the most plentiful food first. */
-function feed(state: WorldState, mouths: number): void {
-  let left = mouths;
-  const goods = [...FOOD_GOODS].sort(
-    (a, b) => availableInTown(state, b) - availableInTown(state, a) || a - b,
-  );
-  for (const g of goods) {
-    if (left <= 0) return;
-    const got = takeFromTown(state, g, left);
-    state.economy.today.consumed[g]! += got;
-    state.economy.season.consumed[g]! += got;
-    left -= got;
-  }
 }
 
 export const players: CardRule = {
@@ -118,10 +104,10 @@ export const players: CardRule = {
       if (at) u.place = at.id;
       u.data[BEDS] = Math.min(n.players!, spareBeds(state));
     }
-    if (hour === EATS) feed(state, n.food!);
+    if (hour === EATS) takeFood(state, n.food!);
     const at = placeOf(state, u.place);
     if (!at) return;
-    countEvening(state, u, HELD, crowdAt(state, at.id) >= u.data[FOLK]!);
+    countEvening(state, u, HELD, crowdRound(state, at) >= u.data[FOLK]!);
     if (hour !== OVER) return;
     for (const r of state.residents) {
       const door = homeDoor(state, r);
@@ -131,7 +117,7 @@ export const players: CardRule = {
   },
   bends(state, u, def) {
     const at = playing(state, def.n) ? placeOf(state, u.place) : undefined;
-    return at && u.data[BEDS]! > 0 ? drawAt([at], def.n.bed! * u.data[BEDS]!) : [];
+    return at && u.data[BEDS]! > 0 ? drawAt(withSeats(state, at), def.n.bed! * u.data[BEDS]!) : [];
   },
   words: (state, u, def) => [
     ['folk', String(u.data[FOLK])],

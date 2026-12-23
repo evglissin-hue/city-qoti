@@ -1,9 +1,13 @@
-// Nothing Bought In: the carrier buys nothing for the town (the term lapses with the card, the morning the
-// larder is down to a day, so nobody goes hungry for a principle).
+// Nothing Bought In: the carrier buys nothing for the town, and on the last evening it has so many days of
+// everything it uses put by, by the measure the Balances book keeps. The neighbors pay more for all of it
+// meanwhile, which is the trouble. The term lapses with the card, the morning the larder is down to a day,
+// so nobody goes hungry for a principle.
 import { content } from '@qoti/content';
-import { CARRIER_HOUR } from '../../../constants';
+import { CARRIER_HOUR, GOOD_FAMILIES } from '../../../constants';
 import type { WorldState } from '../../../contracts';
 import { carrierBrought } from '../../carrier/api';
+import { listJoin } from '../../chronicle/text';
+import { familyCover, familyUse } from '../../market/balances';
 import { larder } from '../../seasons/stores';
 import type { CardRule } from './rule';
 
@@ -21,19 +25,29 @@ function broughtLately(state: WorldState): number {
   return n;
 }
 
+/** The families with less than so many days of them in store (one the town has no use for is never thin). */
+function thin(state: WorldState, days: number): string[] {
+  return GOOD_FAMILIES.filter((_, f) => familyUse(state, f) > 0 && familyCover(state, f) < days * 100);
+}
+
 export const nothingBoughtIn: CardRule = {
   ask(state, def) {
     // A town that buys nothing anyway undertakes nothing; one with a bare larder should not.
     if (broughtLately(state) < def.n.bought! || larderDays(state) < def.n.start!) return null;
-    return { target: def.n.days!, data: [] };
+    return thin(state, def.n.days!).length > 0 ? { target: GOOD_FAMILIES.length, data: [] } : null;
   },
   hour(state, _ctx, u, def, hour) {
-    if (u.broken) return;
     // An hour before the cart comes, so that it comes with something on it.
     if (hour === CARRIER_HOUR - 1 && larderDays(state) < def.n.larder!) u.broken = true;
-    else if (hour === CARRIER_HOUR) u.value += 1;
   },
-  words: (state) => [['larder', daysText(larderDays(state))]],
+  count: (state, _u, def) => GOOD_FAMILIES.length - thin(state, def.n.days!).length,
+  words(state, _u, def) {
+    const short = thin(state, def.n.days!);
+    return [
+      ['days', String(def.n.days)],
+      ['thin', short.length > 0 ? listJoin(short) : 'none'],
+    ];
+  },
 };
 
 /** "two and a half": days in hundredths, to the nearest half, in words. */

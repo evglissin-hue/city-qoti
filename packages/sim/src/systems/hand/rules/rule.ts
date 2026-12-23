@@ -37,7 +37,7 @@ export interface CardRule {
   judged?(state: WorldState, ctx: TickCtx, u: Undertaken, def: UndertakingDef): void;
   /** What can be given toward it from the card, and how it is given. */
   give?: {
-    what: 'coins' | 'food';
+    what: 'coins' | 'food' | 'basket';
     /** The most that can be given now, in whole steps. */
     most(state: WorldState, u: Undertaken, def: UndertakingDef): number;
     take(state: WorldState, ctx: TickCtx, u: Undertaken, def: UndertakingDef, n: number): void;

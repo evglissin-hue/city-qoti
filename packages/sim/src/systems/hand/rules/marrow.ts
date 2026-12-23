@@ -5,7 +5,7 @@ import type { EntityId, Place, Resident, WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
 import { findById } from '../../../state/entities';
 import { doorOf } from '../../residents/places';
-import { homeDoor, manhattan, openPlaces, seasonNow } from '../measure';
+import { groundWithin, homeDoor, manhattan, openPlaces, seasonNow } from '../measure';
 import { drawAt, EVENING_OVER, visitsTo } from './crowd';
 import type { CardRule } from './rule';
 
@@ -17,8 +17,14 @@ const REASONS = ['well', 'loud', 'cross', 'alone'] as const;
 const NEIGHBORS = 4;
 const SIGHT = 9;
 
-/** Somebody with a garden and neighbors: green-fingered if there is one such, else as the seed has it. */
-function gardener(state: WorldState, not?: EntityId): Resident | undefined {
+/** Steps from the door that seats would be handy. */
+const HANDY = 3;
+
+/**
+ * Somebody with neighbors, somewhere quiet, with ground by the door for a seat or two: green-fingered if
+ * there is one such, else as the seed has it.
+ */
+function gardener(state: WorldState, noise: number, not?: EntityId): Resident | undefined {
   const doors = state.households.map((h) => doorOf(state, h.homeId));
   const { index } = seasonNow(state);
   let best: Resident | undefined;
@@ -26,7 +32,7 @@ function gardener(state: WorldState, not?: EntityId): Resident | undefined {
   for (const r of state.residents) {
     if (r.id === not || r.stage === 'child' || r.activity.kind === 'arrive') continue;
     const door = homeDoor(state, r);
-    if (door < 0) continue;
+    if (door < 0 || (state.map.charmNoise[door] ?? 0) >= noise || !groundWithin(state, door, HANDY)) continue;
     let near = 0;
     for (const d of doors) if (d >= 0 && d !== door && manhattan(d, door) <= SIGHT) near++;
     if (near < NEIGHBORS) continue;
@@ -44,9 +50,17 @@ function around(state: WorldState, door: number, near: number): Place[] {
   return door < 0 ? [] : openPlaces(state).filter((p) => manhattan(p.tile, door) <= near);
 }
 
+/** What it put on last night and why no more, or that it has not had a night yet. */
+function lastNight(gain: number, why: number, grown: boolean): string {
+  if (!grown && gain === 0) return handWords.marrow.first;
+  return handWords.marrow.night
+    .replace('{gain}', gain > 0 ? String(gain) : 'nothing')
+    .replace('{lack}', handWords.marrow[REASONS[why]!]);
+}
+
 export const marrow: CardRule = {
   ask(state, def) {
-    const who = gardener(state);
+    const who = gardener(state, def.n.noise!);
     return who ? { target: def.n.pounds!, data: [0, 0], who: [who.id] } : null;
   },
   begin(_state, _ctx, u, def) {
@@ -55,7 +69,7 @@ export const marrow: CardRule = {
   hour(state, _ctx, u, def, hour) {
     const n = def.n;
     if (!findById(state.residents, u.who?.[0] ?? 0)) {
-      const next = gardener(state);
+      const next = gardener(state, n.noise!);
       if (next) u.who = [next.id];
     }
     if (hour !== EVENING_OVER) return;
@@ -80,8 +94,7 @@ export const marrow: CardRule = {
     return [
       ['family', who?.family ?? 'back'],
       ['near', String(def.n.near)],
-      ['gain', u.data[GAIN] ? String(u.data[GAIN]) : 'nothing yet'],
-      ['lack', handWords.marrow[REASONS[u.data[WHY] ?? 0]!]],
+      ['night', lastNight(u.data[GAIN] ?? 0, u.data[WHY] ?? 0, (u.value ?? 0) > def.n.start!)],
     ];
   },
 };

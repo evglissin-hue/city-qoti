@@ -111,8 +111,10 @@ describe('the line at the table’s edge', () => {
       seasonWords({ ...s, cards: s.cards.map((u) => ({ ...u, kept: true })) }, s.judged),
       giveWords('coins', 10),
       giveWords('food', 10),
+      giveWords('basket', 5),
       nothingToGive('coins'),
       nothingToGive('food'),
+      nothingToGive('basket'),
     ];
     for (const line of all) {
       expect(line).not.toMatch(/[!—–]/);

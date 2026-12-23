@@ -1,8 +1,8 @@
 // A Good Strong Wind: a seat in the open is a poor thing unless there is something to put your back to.
 // The card's own effect takes the draw off everywhere; here it is given back wherever the wind goes round.
 import type { Place, WorldState } from '../../../contracts';
-import { crowdAt, crowdOf, openPlaces, piecesNear, tagged } from '../measure';
-import { bestEvening, bestFull, drawAt } from './crowd';
+import { companies, type Company, crowdOf, openPlaces, piecesNear, tagged } from '../measure';
+import { bestEvening, bestFull, drawAt, full } from './crowd';
 import type { CardRule } from './rule';
 
 const FOLK = 0;
@@ -20,22 +20,21 @@ function breaksAt(state: WorldState, p: Place, near: number): number {
   return n;
 }
 
+/** Every company in town, as much of it as is out of the wind. */
+function snug(state: WorldState, pieces: number, near: number): Company[] {
+  const out = new Set(sheltered(state, pieces, near).map((p) => p.id));
+  return companies(state).map((c) => ({ place: c.place, all: c.all.filter((p) => out.has(p.id)) }));
+}
+
 export const strongWind: CardRule = {
   ask(state, def) {
     const folk = crowdOf(state, def.n.percent!, def.n.least!, def.n.most!);
-    const out = sheltered(state, def.n.pieces!, def.n.near!);
-    const has = bestFull(state, out, folk);
+    const has = bestFull(state, snug(state, def.n.pieces!, def.n.near!), folk);
     if (openPlaces(state).length < def.n.places! + 1) return null;
     return { target: Math.max(def.n.places!, has + 1), data: [folk] };
   },
   count: (state, u, def) =>
-    bestEvening(
-      state,
-      u,
-      () =>
-        sheltered(state, def.n.pieces!, def.n.near!).filter((p) => crowdAt(state, p.id) >= u.data[FOLK]!)
-          .length,
-    ),
+    bestEvening(state, u, () => full(state, snug(state, def.n.pieces!, def.n.near!), u.data[FOLK]!)),
   live: true,
   bends: (state, _u, def) => drawAt(sheltered(state, def.n.pieces!, def.n.near!), def.n.shelter!),
   words: (state, u, def) => [

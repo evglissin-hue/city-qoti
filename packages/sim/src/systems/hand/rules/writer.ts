@@ -4,11 +4,12 @@ import { handWords } from '@qoti/content';
 import { RoundFlags } from '../../../constants';
 import type { Asked, Place, PlaceId, WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
+import { placeState } from '../../../state/evenings';
 import { fillText } from '../../../view/hamlet';
 import { chronicle } from '../../chronicle/api';
 import { listJoin } from '../../chronicle/text';
 import { dayIndex } from '../../economy/time';
-import { crowdAt, modestPlaces, placeName, placeOf, seasonNow } from '../measure';
+import { crowdRound, modestPlaces, placeName, placeOf, seasonNow, withSeats } from '../measure';
 import { dayText } from '../words';
 import { EVENING_OVER } from './crowd';
 import type { CardRule } from './rule';
@@ -27,21 +28,25 @@ function pickPlace(state: WorldState, been: readonly PlaceId[], salt: number): P
   return list[roll(state, 'writer', list.length, dayIndex(state.tick), salt)]?.id;
 }
 
-/** What there was to like at a place this evening. */
+/** What there was to like at a place this evening, and on the seats round it. */
 export function found(state: WorldState, place: Place, folk: number): number {
   const today = dayIndex(state.tick);
-  let stood = 0;
+  const here = withSeats(state, place);
+  const ids = new Set(here.map((p) => p.id));
+  let sentOn = 0;
   for (const r of state.residents) {
     if (r.roundDay !== today || !r.round) continue;
-    for (const s of r.round)
-      if (s.place === place.id && s.flags & (RoundFlags.standing | RoundFlags.turnedAway)) stood++;
+    for (const s of r.round) if (ids.has(s.place) && s.flags & RoundFlags.turnedAway) sentOn++;
   }
-  const n = crowdAt(state, place.id);
-  const row = state.places.find((p) => p.id === place.id);
-  const sold = row?.sold[row.sold.length - 1] ?? 0;
+  const n = crowdRound(state, place);
+  let seats = 0;
+  for (const p of here) seats += p.seats - p.childSeats;
+  let sold = 0;
+  for (const p of here) sold += placeState(state, p.id)?.sold.at(-1) ?? 0;
   return (
-    (n > 0 && stood === 0 && place.seats > 0 ? SEAT : 0) |
-    (place.parts.lit > 0 || place.sheltered ? LIGHT : 0) |
+    // A seat does for two of them, one early and one late.
+    (n > 0 && sentOn === 0 && seats * 2 >= n ? SEAT : 0) |
+    (here.some((p) => p.parts.lit > 0 || p.sheltered) ? LIGHT : 0) |
     (sold > 0 ? TREAT : 0) |
     (n >= folk ? TALK : 0)
   );

@@ -4,6 +4,7 @@ import type { Session } from '../../app/session';
 import { chroniclePictures } from '../chroniclePictures';
 import { eraChapter, pastOldAge } from '../era';
 import { formatDate } from '../format';
+import { SeasonsSoFar } from '../hand/SeasonLines';
 import { dayOfTick } from '../storybook';
 import { Empty, Frame } from './parts';
 
@@ -15,6 +16,7 @@ const KIND_MARK: Record<string, string> = {
   'pattern-discovered': 'The Pattern Book',
   achievement: 'Plaques',
   'wishes-digest': 'Wishes',
+  'season-named': 'The season',
   'season-summary': 'The season',
   festival: 'Festivities',
   raid: 'The Watch',
@@ -31,6 +33,7 @@ const KIND_MARK: Record<string, string> = {
   'first-winter': 'Winter',
   'settings-threat': 'Notices',
   'era-began': 'A new age',
+  undertaking: 'Undertaken',
 };
 
 /**
@@ -93,6 +96,7 @@ export function ChroniclePanel({ session }: { session: Session }) {
           {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
       </p>
+      <SeasonsSoFar session={session} />
       {days.length === 0 ? (
         <Empty>Nothing has happened yet. Give it a morning.</Empty>
       ) : (

@@ -1,8 +1,9 @@
-// Lanterns Out: three evenings with no lamp lit and the sky for a show, and folk out past the last house.
+// Lanterns Out: three evenings with no lamp lit and the sky for a show. Nobody counts the steps on them
+// (systems/residents/round.ts), the dark is the place to be, and folk are wanted out past the last house.
 import { MAP_SIZE } from '../../../constants';
 import type { Place, WorldState } from '../../../contracts';
 import { crowdAt, goers, openPlaces, seasonNow, shareOf } from '../measure';
-import { bestEvening, bestVisits, visitsTo } from './crowd';
+import { bestEvening, bestVisits, drawAt, visitsTo } from './crowd';
 import type { CardRule } from './rule';
 
 /** Places with nothing built within `clear` steps any way of them. */
@@ -46,12 +47,9 @@ export const lanternsOut: CardRule = {
       : u.value,
   bends: (state, _u, def) =>
     darkTonight(state, def.n)
-      ? [
-          { key: 'draw', n: def.n.draw! },
-          { key: 'threat', n: def.n.threat! },
-        ]
+      ? [...drawAt(pastTheLastHouse(state, def.n.clear!), def.n.draw!), { key: 'threat', n: def.n.threat! }]
       : [],
-  terms: (state, _u, def) => (darkTonight(state, def.n) ? ['no-lamps'] : []),
+  terms: (state, _u, def) => (darkTonight(state, def.n) ? ['no-lamps', 'star-gazing'] : []),
   words: (_state, _u, def) => [['clear', String(def.n.clear)]],
   spots: (_state, u) => u.places ?? [],
 };

@@ -1,9 +1,9 @@
 // The Goose Is Mayor: every morning it sits down somewhere of its own choosing, and holds an audience
-// there that evening if enough folk come.
+// there that evening if enough folk come, there or to the seats round it.
 import type { WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
 import { dayIndex } from '../../economy/time';
-import { crowdAt, crowdOf, modestPlaces, placeName, placeOf } from '../measure';
+import { crowdOf, crowdRound, modestPlaces, placeName, placeOf, withSeats } from '../measure';
 import { countEvening, drawAt } from './crowd';
 import type { CardRule } from './rule';
 
@@ -30,11 +30,11 @@ export const goose: CardRule = {
       const next = sits(state, def.n.homes!, u.place);
       if (next) u.place = next;
     }
-    if (u.place) countEvening(state, u, HELD, crowdAt(state, u.place) >= u.data[FOLK]!);
+    countEvening(state, u, HELD, crowdRound(state, placeOf(state, u.place)) >= u.data[FOLK]!);
   },
   bends(state, u, def) {
     const place = placeOf(state, u.place);
-    return place ? drawAt([place], def.n.draw!) : [];
+    return place ? drawAt(withSeats(state, place), def.n.draw!) : [];
   },
   words: (state, u) => [
     ['folk', String(u.data[FOLK])],

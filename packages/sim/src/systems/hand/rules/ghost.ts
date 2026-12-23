@@ -3,7 +3,7 @@
 import type { Place, PlaceId, WorldState } from '../../../contracts';
 import { content } from '@qoti/content';
 import { placeState } from '../../../state/evenings';
-import { crowdAt, crowdOf, homesWithin, openPlaces, placeName, placeOf } from '../measure';
+import { crowdOf, crowdRound, homesWithin, openPlaces, placeName, placeOf, withSeats } from '../measure';
 import { bestEvening, drawAt } from './crowd';
 import type { CardRule } from './rule';
 
@@ -15,7 +15,7 @@ function lonely(state: WorldState, homes: number, not?: PlaceId): Place | undefi
     if (p.id === not || p.id.startsWith('ice:') || p.seats - p.childSeats < 1) continue;
     if (homesWithin(state, p.tile, content.places.radius) < homes) continue;
     let n = 0;
-    for (const v of placeState(state, p.id)?.visitors ?? []) n += v;
+    for (const by of withSeats(state, p)) for (const v of placeState(state, by.id)?.visitors ?? []) n += v;
     if (n < least) {
       least = n;
       best = p;
@@ -35,12 +35,12 @@ export const ghost: CardRule = {
     const next = lonely(state, def.n.homes!, u.place);
     if (next) u.place = next.id;
   },
-  count: (state, u) => bestEvening(state, u, () => (u.place ? crowdAt(state, u.place) : 0)),
+  count: (state, u) => bestEvening(state, u, () => crowdRound(state, placeOf(state, u.place))),
   live: true,
   // Nobody is afraid of it once it has been sat with.
   bends(state, u, def) {
     const place = u.value >= u.target ? undefined : placeOf(state, u.place);
-    return place ? drawAt([place], def.n.shun!) : [];
+    return place ? drawAt(withSeats(state, place), def.n.shun!) : [];
   },
   words: (state, u) => [['place', placeName(state, u.place)]],
   spots: (_state, u) => (u.place ? [u.place] : []),

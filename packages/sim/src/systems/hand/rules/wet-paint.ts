@@ -27,54 +27,71 @@ function wall(b: Building): string | undefined {
   return typeof w === 'string' ? w : undefined;
 }
 
-/** The longest run of painted homes side by side, no two neighbors alike, the gaps no wider than `gap`. */
-export function paintedRow(state: WorldState, gap: number): number {
+/**
+ * The longest run of homes side by side, first to last, of those that will do and with neighbors that may
+ * stand together: the same way round, fronts in line, and no more than `gap` between them.
+ */
+function longest(
+  state: WorldState,
+  gap: number,
+  does: (b: Building) => boolean,
+  together: (a: Building, b: Building) => boolean,
+): Building[] {
   const all = homes(state)
+    .filter(({ b }) => does(b))
     .map(({ b }) => frontOf(b))
-    .filter((f) => wall(f.b) !== undefined)
     .sort((a, b) => a.rot - b.rot || a.from - b.from || a.b.id - b.b.id);
-  let best = 0;
   // The run that ends at each home: one more than the longest that ends at a neighbor before it.
   const runs = new Array<number>(all.length).fill(1);
+  const before = new Array<number>(all.length).fill(-1);
+  let end = -1;
   for (let i = 0; i < all.length; i++) {
     const f = all[i]!;
     for (let j = 0; j < i; j++) {
       const e = all[j]!;
-      if (e.rot !== f.rot || Math.abs(e.front - f.front) > 1) continue;
+      if (e.rot !== f.rot || Math.abs(e.front - f.front) > 1 || runs[j]! < runs[i]!) continue;
       const between = f.from - e.to - 1;
-      if (between < 0 || between > gap || wall(e.b) === wall(f.b)) continue;
-      runs[i] = Math.max(runs[i]!, runs[j]! + 1);
+      if (between < 0 || between > gap || !together(e.b, f.b)) continue;
+      runs[i] = runs[j]! + 1;
+      before[i] = j;
     }
-    best = Math.max(best, runs[i]!);
+    if (end < 0 || runs[i]! > runs[end]!) end = i;
   }
-  return best;
+  const out: Building[] = [];
+  for (let i = end; i >= 0; i = before[i]!) out.unshift(all[i]!.b);
+  return out;
+}
+
+/** The longest run of painted homes, no two neighbors alike. */
+export function paintedRow(state: WorldState, gap: number): Building[] {
+  return longest(
+    state,
+    gap,
+    (b) => wall(b) !== undefined,
+    (a, b) => wall(a) !== wall(b),
+  );
 }
 
 /** The longest row there could be here, whatever its colors. */
-function longestRow(state: WorldState, gap: number): number {
-  const all = homes(state)
-    .map(({ b }) => frontOf(b))
-    .sort((a, b) => a.rot - b.rot || a.from - b.from || a.b.id - b.b.id);
-  let best = 0;
-  const runs = new Array<number>(all.length).fill(1);
-  for (let i = 0; i < all.length; i++) {
-    const f = all[i]!;
-    for (let j = 0; j < i; j++) {
-      const e = all[j]!;
-      if (e.rot !== f.rot || Math.abs(e.front - f.front) > 1) continue;
-      const between = f.from - e.to - 1;
-      if (between >= 0 && between <= gap) runs[i] = Math.max(runs[i]!, runs[j]! + 1);
-    }
-    best = Math.max(best, runs[i]!);
-  }
-  return best;
+export function longestRow(state: WorldState, gap: number): Building[] {
+  return longest(
+    state,
+    gap,
+    () => true,
+    () => true,
+  );
 }
 
 export const wetPaint: CardRule = {
   ask(state, def) {
-    const target = Math.max(def.n.homes!, paintedRow(state, def.n.gap!) + 2);
-    return longestRow(state, def.n.gap!) < target ? null : { target, data: [] };
+    const target = Math.max(def.n.homes!, paintedRow(state, def.n.gap!).length + 2);
+    const row = longestRow(state, def.n.gap!);
+    if (row.length < target) return null;
+    // Somebody who lives in the middle of the likeliest street, for whoever asks to be shown it.
+    const middle = row[row.length >> 1]!.id;
+    const home = state.households.find((h) => h.homeId === middle && h.members.length > 0);
+    return { target, data: [], ...(home && { who: [home.members[0]!] }) };
   },
-  count: (state, _u, def) => paintedRow(state, def.n.gap!),
+  count: (state, _u, def) => paintedRow(state, def.n.gap!).length,
   live: true,
 };

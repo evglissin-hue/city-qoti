@@ -2,11 +2,10 @@
 // folk arrive, and is held once the evening is over: "the best evening yet" never falls, and an evening
 // that does what is asked is counted once, the hour it does.
 import type { TownEffect } from '@qoti/content';
-import type { Place, PlaceId, Undertaken, WorldState } from '../../../contracts';
+import type { Place, Undertaken, WorldState } from '../../../contracts';
 import { PLACE_EVENINGS } from '../../../constants';
-import { placeState } from '../../../state/evenings';
 import { dayIndex } from '../../economy/time';
-import { crowdAt, eveningIsOn, openPlaces } from '../measure';
+import { type Company, crowdAt, eveningIsOn, openPlaces, visitsBack } from '../measure';
 
 /** The hour an evening is over for good: folk are home, on a festival night too. */
 export const EVENING_OVER = 22;
@@ -16,10 +15,10 @@ export function bestEvening(state: WorldState, u: Undertaken, now: () => number)
   return eveningIsOn(state) ? Math.max(u.value, now()) : u.value;
 }
 
-/** Of these places, how many have had `folk` visitors this evening. */
-export function fullPlaces(state: WorldState, places: readonly Place[], folk: number): number {
+/** Of these companies, how many are `folk` strong this evening. */
+export function full(state: WorldState, list: readonly Company[], folk: number): number {
   let n = 0;
-  for (const p of places) if (crowdAt(state, p.id) >= folk) n++;
+  for (const c of list) if (visitsTo(state, c.all) >= folk) n++;
   return n;
 }
 
@@ -41,21 +40,15 @@ export function bestVisits(state: WorldState, places: readonly Place[]): number 
   return best;
 }
 
-/** The most of these places that had `folk` visitors on one of the last few evenings. */
-export function bestFull(state: WorldState, places: readonly Place[], folk: number): number {
+/** The most of these companies that were `folk` strong on one of the last few evenings. */
+export function bestFull(state: WorldState, list: readonly Company[], folk: number): number {
   let best = 0;
   for (let back = 1; back <= PLACE_EVENINGS; back++) {
     let n = 0;
-    for (const p of places) if (visitsBack(state, p.id, back) >= folk) n++;
+    for (const c of list) if (c.all.reduce((sum, p) => sum + visitsBack(state, p.id, back), 0) >= folk) n++;
     if (n > best) best = n;
   }
   return best;
-}
-
-/** A place's visitors `back` evenings ago: 1 is the last one it has counted. */
-function visitsBack(state: WorldState, id: PlaceId, back: number): number {
-  const row = placeState(state, id);
-  return row ? (row.visitors[row.visitors.length - back] ?? 0) : 0;
 }
 
 /**

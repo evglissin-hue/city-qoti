@@ -1,9 +1,9 @@
 // The Children's Parliament: a law a morning, never the same twice in a season, and somewhere to play near
-// every child's door.
+// most of the children's doors: most of those who live where there is ground for it.
 import { type Law, laws, type TownEffect } from '@qoti/content';
 import type { EntityId, Resident, WorldState } from '../../../contracts';
 import { rollOrder } from '../../../rng/roll';
-import { homeDoor, manhattan, pieceTile, seasonNow, tagged } from '../measure';
+import { groundWithin, homeDoor, manhattan, pieceTile, seasonNow, tagged } from '../measure';
 import { someNames } from '../words';
 import type { CardRule } from './rule';
 
@@ -31,13 +31,12 @@ function children(state: WorldState): Resident[] {
 export const parliament: CardRule = {
   ask(state, def) {
     const all = children(state);
-    if (all.length < def.n.children! || without(state, all, def.n.steps!).length < def.n.wanting!)
-      return null;
-    return { target: all.length, data: [] };
-  },
-  // A child born this season wants a swing as well.
-  hour(state, _ctx, u) {
-    u.target = children(state).length;
+    const none = new Set(without(state, all, def.n.steps!));
+    // Some live in the thick of the houses, where nothing more will go: nobody is asked for a swing there.
+    const could = all.filter((r) => !none.has(r.id) || groundWithin(state, homeDoor(state, r), def.n.steps!));
+    const target = Math.round((could.length * def.n.percent!) / 100);
+    if (all.length < def.n.children! || target - (all.length - none.size) < def.n.wanting!) return null;
+    return { target, data: [] };
   },
   count(state, _u, def) {
     const all = children(state);

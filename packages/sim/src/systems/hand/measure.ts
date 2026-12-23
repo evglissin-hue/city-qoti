@@ -3,7 +3,7 @@
 // how big a crowd a card asks for goes by what this town has shown it can do, so the same card is a
 // season's work in a village of sixty and in a town of three hundred.
 import { content } from '@qoti/content';
-import { DAYS_PER_SEASON, MAP_SIZE, TILE_FP } from '../../constants';
+import { DAYS_PER_SEASON, MAP_SIZE, PLACE_EVENINGS, TILE_FP } from '../../constants';
 import type { Building, Decor, Place, PlaceId, Resident, WorldState } from '../../contracts';
 import { decorTileX, decorTileZ, isHomeDef } from '../../conditions/geo';
 import { TREE_MATURE, treeStage } from '../../map/layers';
@@ -71,13 +71,28 @@ export function lastCrowd(state: WorldState, id: PlaceId): number {
   return row ? (row.visitors[row.visitors.length - 1] ?? 0) : 0;
 }
 
-/** The most visitors one open place has had on an evening of the last six, festivals aside. */
+/** Every visitor a place has had on the evenings it remembers. */
+export function crowdsLately(state: WorldState, id: PlaceId): number {
+  let n = 0;
+  for (const x of placeState(state, id)?.visitors ?? []) n += x;
+  return n;
+}
+
+/** A place's visitors `back` evenings ago: 1 is the last one it has counted. */
+export function visitsBack(state: WorldState, id: PlaceId, back: number): number {
+  const row = placeState(state, id);
+  return row ? (row.visitors[row.visitors.length - back] ?? 0) : 0;
+}
+
+/** The biggest company there has been anywhere on an evening of the last six, festivals aside. */
 export function record(state: WorldState): number {
   let best = 0;
-  for (const place of openPlaces(state)) {
-    const row = placeState(state, place.id);
-    if (row) for (const n of row.visitors) if (n > best) best = n;
-  }
+  for (const c of companies(state))
+    for (let back = 1; back <= PLACE_EVENINGS; back++) {
+      let n = 0;
+      for (const p of c.all) n += visitsBack(state, p.id, back);
+      if (n > best) best = n;
+    }
   return best;
 }
 
@@ -106,6 +121,59 @@ export function placeName(state: WorldState, id: PlaceId | undefined): string {
 
 export function placeOf(state: WorldState, id: PlaceId | undefined): Place | undefined {
   return id === undefined ? undefined : placeIndex(state).byId.get(id);
+}
+
+/** Steps from somewhere that a seat is still by it. */
+const BESIDE = 3;
+
+/** Seats somebody put down, and fires: they belong to whatever they stand by. */
+function loose(p: Place): boolean {
+  return p.source === 'seats' || p.id.startsWith('fire:');
+}
+
+function beside(p: Place, seat: Place): boolean {
+  return manhattan(seat.tile, p.tile) <= BESIDE || p.tiles.some((t) => manhattan(seat.tile, t) < BESIDE);
+}
+
+/**
+ * A place and the seats laid round it. To the evening a bench by the well is a place of its own; to
+ * whoever is asked to keep the well company it is the well, and so it is to a card.
+ */
+export function withSeats(state: WorldState, place: Place): Place[] {
+  return openPlaces(state).filter((p) => p.id === place.id || (loose(p) && beside(place, p)));
+}
+
+/** The visitors this evening at a place and at the seats round it. */
+export function crowdRound(state: WorldState, place: Place | undefined): number {
+  let n = 0;
+  if (place) for (const p of withSeats(state, place)) n += crowdAt(state, p.id);
+  return n;
+}
+
+/** Somewhere with folk at it, as anybody walking through town would count it: a place and the seats by it. */
+export interface Company {
+  place: Place;
+  all: Place[];
+}
+
+/** The town's open places, each with the seats round it and every seat in one of them only. */
+export function companies(state: WorldState): Company[] {
+  const open = openPlaces(state);
+  const seats = open.filter(loose);
+  const taken = new Set<PlaceId>();
+  const out: Company[] = [];
+  for (const place of [...open.filter((p) => !loose(p)), ...seats]) {
+    if (taken.has(place.id)) continue;
+    taken.add(place.id);
+    const all = [place];
+    for (const p of seats)
+      if (!taken.has(p.id) && beside(place, p)) {
+        taken.add(p.id);
+        all.push(p);
+      }
+    out.push({ place, all });
+  }
+  return out;
 }
 
 /** Homes with somebody in them whose door is within `reach` steps of a tile. */
@@ -155,6 +223,26 @@ export function pieceTile(d: Pick<Decor, 'fx' | 'fz'>): number {
 /** True when a piece's def has the tag. */
 export function tagged(def: string, tag: string): boolean {
   return content.decorById.get(def)?.tags.includes(tag) ?? false;
+}
+
+/** Ground somebody could still put something on: nothing built, no road, no water, no tree. */
+export function openGround(state: WorldState, tile: number): boolean {
+  const m = state.map;
+  return !m.occupant[tile] && !m.road[tile] && !m.water[tile] && !m.tree[tile];
+}
+
+/** Whether there is any of it within so many steps of a tile. */
+export function groundWithin(state: WorldState, tile: number, steps: number): boolean {
+  const x = tile % S;
+  const z = (tile - x) / S;
+  for (let dz = -steps; dz <= steps; dz++) {
+    const w = steps - Math.abs(dz);
+    for (let dx = -w; dx <= w; dx++) {
+      const [tx, tz] = [x + dx, z + dz];
+      if (tx >= 0 && tz >= 0 && tx < S && tz < S && openGround(state, tz * S + tx)) return true;
+    }
+  }
+  return false;
 }
 
 /** Tiles that hold a tree: the map's own (any stage: a sapling counts) and the trees among the pieces. */

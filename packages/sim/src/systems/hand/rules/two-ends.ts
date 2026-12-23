@@ -1,11 +1,12 @@
-// The Top End and the Bottom End: every evening's visits counted for the end of town they were at, and the
-// thinner end in a mood about it all the next day. Nobody should win.
-import { MAP_SIZE, TICKS_PER_DAY } from '../../../constants';
-import type { Place, Undertaken, WorldState } from '../../../contracts';
+// The Top End and the Bottom End: every evening's visits counted for the end of town they were at, the end
+// that is ahead drawing all the more for it, and the other in a mood about it all the next day. Nobody
+// should win, and nothing succeeds like success.
+import { MAP_SIZE, PLACE_EVENINGS, TICKS_PER_DAY } from '../../../constants';
+import type { Asked, Place, Undertaken, WorldState } from '../../../contracts';
 import { addMoodModifier } from '../../residents/api';
-import { homeDoor, lastCrowd, openPlaces, seasonNow } from '../measure';
+import { crowdsLately, homeDoor, lastCrowd, openPlaces, seasonNow } from '../measure';
 import { doorOf } from '../../residents/places';
-import { EVENING_OVER } from './crowd';
+import { drawAt, EVENING_OVER } from './crowd';
 import type { CardRule } from './rule';
 
 /** What `data` holds: the line between them (0 a line of x, 1 of z; and where), and the visits of each so far. */
@@ -18,33 +19,32 @@ function along(tile: number, axis: number): number {
   return axis === 0 ? tile % MAP_SIZE : Math.floor(tile / MAP_SIZE);
 }
 
-/** The line down the middle of the homes, across the way the town is longest. */
-function line(state: WorldState): [axis: number, at: number] {
-  const doors = state.households.map((h) => doorOf(state, h.homeId)).filter((t) => t >= 0);
-  let best: [number, number] = [0, 0];
-  let widest = -1;
-  for (const axis of [0, 1]) {
-    const at = doors.map((t) => along(t, axis)).sort((a, b) => a - b);
-    const spread = (at[at.length - 1] ?? 0) - (at[0] ?? 0);
-    if (spread > widest) {
-      widest = spread;
-      best = [axis, at[Math.floor(at.length / 2)] ?? 0];
-    }
-  }
-  return best;
+/** The line down the middle of the homes, across one way or the other. */
+function middle(state: WorldState, axis: number): number {
+  const at = state.households
+    .map((h) => doorOf(state, h.homeId))
+    .filter((t) => t >= 0)
+    .map((t) => along(t, axis))
+    .sort((a, b) => a - b);
+  return at[Math.floor(at.length / 2)] ?? 0;
 }
 
 function isTop(tile: number, data: readonly number[]): boolean {
   return along(tile, data[AXIS]!) < data[LINE]!;
 }
 
-/** Last evening's visits (or this one's), top and bottom. */
-function visits(state: WorldState, places: readonly Place[], data: readonly number[]): [number, number] {
+/** The visits of an evening, top and bottom: this one's (or the last that is over), or all those remembered. */
+function visits(
+  state: WorldState,
+  places: readonly Place[],
+  data: readonly number[],
+  of: (state: WorldState, id: string) => number = lastCrowd,
+): [number, number] {
   let top = 0;
   let bottom = 0;
   for (const p of places) {
-    if (isTop(p.tile, data)) top += lastCrowd(state, p.id);
-    else bottom += lastCrowd(state, p.id);
+    if (isTop(p.tile, data)) top += of(state, p.id);
+    else bottom += of(state, p.id);
   }
   return [top, bottom];
 }
@@ -56,13 +56,22 @@ export function endBehind(u: Pick<Undertaken, 'data'>): string {
 
 export const twoEnds: CardRule = {
   ask(state, def) {
-    const [axis, at] = line(state);
-    const data = [axis, at, 0, 0];
-    const [top, bottom] = visits(state, openPlaces(state), data);
-    if (Math.min(top, bottom) < 5) return null;
-    // Within a few evenings of what the two do anyway, less than they would come apart by if let alone.
-    const target = Math.max(def.n.least!, Math.round(((top + bottom) * def.n.percent!) / 100));
-    return { target, data };
+    // The town is cut across the way its two halves are least alike: what is asked for is a draw, and a
+    // town that comes out level by itself has no top end and no bottom end.
+    let best: Asked | null = null;
+    let apart = 0;
+    for (const axis of [0, 1]) {
+      const data = [axis, middle(state, axis), 0, 0];
+      const [top, bottom] = visits(state, openPlaces(state), data, crowdsLately);
+      if (Math.min(top, bottom) < 5 * PLACE_EVENINGS) continue;
+      const evening = (top + bottom) / PLACE_EVENINGS;
+      const target = Math.max(def.n.least!, Math.round((evening * def.n.percent!) / 100));
+      const by = Math.abs(top - bottom);
+      if (by < target * def.n.apart! || by <= apart) continue;
+      apart = by;
+      best = { target, data };
+    }
+    return best;
   },
   hour(state, _ctx, u, def, hour) {
     if (hour !== EVENING_OVER) return;
@@ -77,6 +86,14 @@ export const twoEnds: CardRule = {
     }
   },
   count: (_state, u) => Math.abs(u.data[TOP]! - u.data[BOTTOM]!),
+  bends(state, u, def) {
+    const [top, bottom] = [u.data[TOP]!, u.data[BOTTOM]!];
+    if (top === bottom) return [];
+    return drawAt(
+      openPlaces(state).filter((p) => isTop(p.tile, u.data) === top > bottom),
+      def.n.ahead!,
+    );
+  },
   // A draw at the end of it, not before it has begun.
   met: (state, u) => u.value <= u.target && u.data[TOP]! + u.data[BOTTOM]! > 0 && seasonNow(state).day > 1,
   words: (_state, u) => [

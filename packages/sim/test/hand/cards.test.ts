@@ -3,8 +3,8 @@
 // card over a season is the bench's to say (tools/bench/src/undertakings.ts).
 import { content, undertakings } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { MAP_SIZE, PENNIES_PER_COIN, RoundFlags, TILE_FP } from '../../src/constants';
-import type { Decor, Place, Resident, RoundStop, WorldState } from '../../src/contracts';
+import { MAP_SIZE, PENNIES_PER_COIN, RoundFlags } from '../../src/constants';
+import type { Place, Resident, RoundStop, WorldState } from '../../src/contracts';
 import { treeValue, Water } from '../../src/map/layers';
 import { worldIndex } from '../../src/state/worldIndex';
 import { findById } from '../../src/state/entities';
@@ -16,7 +16,7 @@ import { grantWish, makeWish } from '../../src/systems/hearth/wishes';
 import { placeIndex } from '../../src/systems/places';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { doorOf } from '../../src/systems/residents/places';
-import { atHour, evening, grown, hourOn, judged, rowOf, turnTo, type Under, undertake } from './kit';
+import { atHour, evening, grown, hourOn, judged, lend, rowOf, turnTo, type Under, undertake } from './kit';
 import { dayIndex } from '../../src/systems/economy/time';
 
 const S = MAP_SIZE;
@@ -33,6 +33,20 @@ interface Card {
   way: Way;
   /** What goes on instead, when it is not brought off (nothing at all, if absent). */
   not?: Way;
+}
+
+/** Puts so many of a good in the first store there is. */
+function putBy(s: WorldState, good: string, n: number): void {
+  const store = s.buildings.find((b) => b.def === 'storehouse' && b.stage === 'built' && b.rt)!;
+  store.rt!.store[content.goodIndex.get(good)!]! += n;
+}
+
+/** The cart goes out at ten with so many of something on it. */
+function sell(under: Under, n: number, units: number): void {
+  const today = new Array<number>(content.goods.length).fill(0);
+  today[3] = units;
+  under.s.carrier.sold.push(today);
+  atHour(under, 10, day(under, n));
 }
 
 /** Days of the season under way, by day index: 1 is the day it was laid. */
@@ -189,9 +203,15 @@ const CARDS: Readonly<Record<string, Card>> = {
   hedges: {
     season: 1,
     way: ({ s, u }) => {
+      for (const i of u.data.slice(0, u.target))
+        s.nature.guide.push({ species: content.wildlife[i]!.id, firstTick: s.tick, seats: [0], count: 1 });
+    },
+    // Whoever had somewhere to live here already turns up by themselves, and does not count.
+    not: ({ s, u }) => {
       const known = new Set(s.nature.guide.map((e) => e.species));
-      for (const w of content.wildlife.filter((x) => !known.has(x.id)).slice(0, u.target))
-        s.nature.guide.push({ species: w.id, firstTick: s.tick, seats: [0], count: 1 });
+      for (const [i, w] of content.wildlife.entries())
+        if (!known.has(w.id) && !u.data.includes(i))
+          s.nature.guide.push({ species: w.id, firstTick: s.tick, seats: [0], count: 1 });
     },
   },
   'hill-fair': {
@@ -414,9 +434,17 @@ const CARDS: Readonly<Record<string, Card>> = {
       const g = content.goodIndex.get('grain')!;
       s.carrier.bought = [new Array<number>(content.goods.length).fill(0)];
       s.carrier.bought[0]![g] = 40;
+      // Not a treat in town.
+      for (const b of s.buildings)
+        content.goods.forEach((x, i) => {
+          if (b.rt && x.family === 'treats') b.rt.store[i] = b.rt.output[i] = b.rt.input[i] = 0;
+        });
     },
     way: (under) => {
       expect(under.s.hand.season!.terms).toEqual(['empty-cart']);
+      expect(under.u.value).toBeLessThan(under.u.target);
+      // A shelf of each family filled.
+      for (const good of ['grain', 'firewood', 'timber', 'candles', 'honey']) putBy(under.s, good, 4000);
       for (let k = 2; k <= 6; k++) for (const hour of [9, 10]) atHour(under, hour, day(under, k));
     },
     // A bare larder at nine in the morning, and the cart comes at ten with something on it.
@@ -488,16 +516,20 @@ const CARDS: Readonly<Record<string, Card>> = {
   'open-doors': {
     season: 0,
     way: ({ s, u }) => {
-      const met = s.residents.find((r) => r.stage !== 'child' && !u.who!.includes(r.id))!;
+      const met = s.residents.filter((r) => r.stage !== 'child' && !u.who!.includes(r.id)).slice(0, 2);
       for (const id of u.who!.slice(0, u.target)) {
         const r = findById(s.residents, id)!;
-        r.friends = [...r.friends.filter((f) => f.level >= 1), { ...FRIEND, id: met.id }];
+        r.friends = [...r.friends.filter((f) => f.level >= 1), ...met.map((m) => ({ ...FRIEND, id: m.id }))];
       }
     },
     not: ({ s, u }) => {
-      // Somebody they wave to is not a friend yet.
-      const met = s.residents.find((r) => r.stage !== 'child' && !u.who!.includes(r.id))!;
-      for (const id of u.who!) findById(s.residents, id)!.friends.push({ ...FRIEND, id: met.id, level: 0 });
+      // One friend is what an open door does by itself, and somebody they wave to is not one yet.
+      const met = s.residents.filter((r) => r.stage !== 'child' && !u.who!.includes(r.id));
+      for (const id of u.who!)
+        findById(s.residents, id)!.friends.push(
+          { ...FRIEND, id: met[0]!.id },
+          { ...FRIEND, id: met[1]!.id, level: 0 },
+        );
     },
   },
   parliament: {
@@ -591,21 +623,10 @@ const CARDS: Readonly<Record<string, Card>> = {
   'sledge-road': {
     season: 3,
     way: (under) => {
-      for (let k = 1; k <= under.u.target; k++) {
-        const today = new Array<number>(content.goods.length).fill(0);
-        today[3] = 5;
-        under.s.carrier.sold.push(today);
-        atHour(under, 10, day(under, k));
-      }
+      for (let k = 1; k <= 5; k++) sell(under, k, Math.ceil(under.u.target / 5));
     },
-    not: (under) => {
-      for (let k = 1; k <= 6; k++) {
-        const today = new Array<number>(content.goods.length).fill(0);
-        if (k < under.u.target) today[3] = 5;
-        under.s.carrier.sold.push(today);
-        atHour(under, 10, day(under, k));
-      }
-    },
+    // One short of it.
+    not: (under) => sell(under, 2, under.u.target - 1),
   },
   soup: {
     season: 2,
@@ -689,7 +710,7 @@ const CARDS: Readonly<Record<string, Card>> = {
     season: 0,
     way: (under) => {
       const m = under.s.economy.season.money;
-      m[7]! += 40 * PENNIES_PER_COIN;
+      m[7]! += (under.u.target + 10) * PENNIES_PER_COIN;
       m[2]! += 10 * PENNIES_PER_COIN;
     },
     // Borrowed money is not earned.
@@ -754,11 +775,11 @@ const CARDS: Readonly<Record<string, Card>> = {
     season: 0,
     way: ({ s, u, def }) => {
       paint(s, u.target, (i) => (i % 2 === 0 ? 'butter' : 'sky'));
-      expect(paintedRow(s, def.n.gap!)).toBeGreaterThanOrEqual(u.target);
+      expect(paintedRow(s, def.n.gap!).length).toBeGreaterThanOrEqual(u.target);
     },
     not: ({ s, u, def }) => {
       paint(s, u.target, () => 'butter');
-      expect(paintedRow(s, def.n.gap!)).toBe(1);
+      expect(paintedRow(s, def.n.gap!)).toHaveLength(1);
     },
   },
   writer: {
@@ -818,17 +839,6 @@ function stock(s: WorldState, n: number): void {
     b.rt.input.fill(n);
     b.rt.reservedOut.fill(0);
   }
-}
-
-/** A piece put on a tile by nobody's rules, by id. */
-function lend(s: WorldState, def: string, tile: number): number {
-  const id = s.nextId++;
-  const at = (v: number): number => v * TILE_FP + (TILE_FP >> 1);
-  const d = { id, def, fx: at(tile % S), fz: at(Math.floor(tile / S)), rot: 0, builtBy: 0 } as Decor;
-  s.decor.push(d);
-  worldIndex(s).decorGrid.add(d);
-  bumpPlaceInputs(s);
-  return id;
 }
 
 /** A tile `n` steps from one toward another. */

@@ -72,6 +72,8 @@ export const handWords = {
   /** The Player who did not go with the others. */
   stayed:
     '{name} was the storm in the second act, and has not gone on with the others. There was an empty house, and somebody in the lane said good morning.',
+  /** A basket out of the larder, and who took it round. */
+  basket: '{from} took a basket round to {to}, and stayed to eat some of it.',
   /** What is on somebody's mind this season, by the mood it leaves. */
   moods: [
     ['honest-pound', 'Paid half again at the counter'],
@@ -79,12 +81,14 @@ export const handWords = {
     ['sulk', "Somebody's wish was let go"],
     ['two-ends', 'Their end had the thinner evening'],
   ],
-  /** The marrow's own complaints, first that applies. */
+  /** The marrow's own complaints, first that applies, and how they are put (`first` before its first night). */
   marrow: {
     loud: 'it does not care for the noise',
     cross: 'its gardener has something on their mind',
     alone: 'nobody came to look at it',
     well: 'it wants for nothing',
+    night: 'Last night it put on {gain}: {lack}.',
+    first: 'Tonight is its first night in the open.',
   },
 } as const;
 

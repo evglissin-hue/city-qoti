@@ -122,6 +122,8 @@ export type SeasonTerm =
   | 'pass-open'
   /** Nobody works at all today. */
   | 'day-off'
+  /** The sky has something on: folk walk half as far again, and nobody counts the steps. */
+  | 'star-gazing'
   /** Work stops at four for everybody. */
   | 'tools-down'
   /** Couples come sooner, and every wedding waits for the festival. */

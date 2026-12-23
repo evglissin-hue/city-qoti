@@ -153,12 +153,16 @@ export function standingWords(u: UndertakenView): string | null {
 }
 
 /** What a gift toward it is called on its button. */
-export function giveWords(what: 'coins' | 'food', n: number): string {
+export function giveWords(what: Gift, n: number): string {
+  if (what === 'basket') return 'Send a basket round';
   return what === 'coins' ? `Put in ${n} coins` : `Send ${n} of food`;
 }
 
+type Gift = NonNullable<UndertakenView['give']>['what'];
+
 /** Why there is nothing to give. */
-export function nothingToGive(what: 'coins' | 'food'): string {
+export function nothingToGive(what: Gift): string {
+  if (what === 'basket') return 'No more baskets today.';
   return what === 'coins' ? 'The purse has nothing to spare.' : 'The larder has nothing to spare.';
 }
 

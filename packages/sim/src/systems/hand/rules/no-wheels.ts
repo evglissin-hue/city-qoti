@@ -1,6 +1,7 @@
 // No Wheels in the Old Streets: the carts stay in, and at six of an evening every counter has supper on it
 // and something sweet beside it.
 import type { Building, WorldState } from '../../../contracts';
+import { hasTag } from '../../../state/zones';
 import { outletFood } from '../../economy/outlets';
 import { sellsTreats, treatsOnShelf } from '../../market/round';
 import { countEvening } from './crowd';
@@ -8,15 +9,13 @@ import type { CardRule } from './rule';
 
 const HELD = 0;
 
-/** Counters that sell treats of an evening (the ones a crowd looks for): each wants supper too where it sells it. */
+/** The counters that sell suppers (a tavern pours, and is not one). */
 function counters(state: WorldState): Building[] {
-  return state.buildings.filter((b) => sellsTreats(state, b));
+  return state.buildings.filter((b) => sellsTreats(state, b) && !hasTag(b, 'tavern'));
 }
 
 function stocked(state: WorldState, b: Building): boolean {
-  if (!treatsOnShelf(state, b)) return false;
-  // A tavern pours and does not sell suppers.
-  return b.def === 'tavern' || outletFood(state, b.id) > 0;
+  return treatsOnShelf(state, b) && outletFood(state, b.id) > 0;
 }
 
 export const noWheels: CardRule = {

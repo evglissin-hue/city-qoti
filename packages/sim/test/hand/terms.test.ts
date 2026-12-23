@@ -22,7 +22,7 @@ import { arrivals } from '../../src/systems/residents/lifecycle';
 import { eatBreakfast, foodIndexes } from '../../src/systems/residents/needs';
 import { arriveAt, homeTick, planRound } from '../../src/systems/residents/round';
 import { goalFor } from '../../src/systems/residents/schedule';
-import { doorOf } from '../../src/systems/residents/places';
+import { doorOf, manhattan } from '../../src/systems/residents/places';
 import { Block } from '../../src/systems/residents/time';
 import { settle } from '../../src/systems/supplies/settle';
 import { weatherDay } from '../../src/systems/weather';
@@ -345,6 +345,28 @@ const READ: Record<SeasonTerm, Reading> = {
       expect(Math.floor(is / 1000) % 1000).toBe(100);
       expect(is % 1000).toBeGreaterThanOrEqual(150);
       expect(is % 1000).toBeLessThanOrEqual(156);
+    },
+  },
+  'star-gazing': {
+    // The farthest any of the town would go from their own door to sit down first.
+    read: (s) => {
+      hourOn(s, 17);
+      const ctx = createTickCtx(s);
+      let most = 0;
+      for (const r of grownUps(s)) {
+        if (r.traits.includes('curious')) continue;
+        const h = findById(s.households, r.householdId)!;
+        const door = doorOf(s, h.homeId);
+        const first = door < 0 ? undefined : planRound(s, ctx, r, h, door, 'evening').stops[0];
+        if (first && first.kind !== 'shop' && first.kind !== 'visit')
+          most = Math.max(most, manhattan(first.tile, door));
+      }
+      return most;
+    },
+    // A step or two over: they stand beside the place they went to.
+    want: (was, is) => {
+      expect(was).toBeLessThanOrEqual(content.places.radius + 2);
+      expect(is).toBeGreaterThan(content.places.radius + 2);
     },
   },
   'tools-down': {

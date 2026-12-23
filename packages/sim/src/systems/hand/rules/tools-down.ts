@@ -1,16 +1,18 @@
 // Tools Down at Four: how the season's books stand, everything the town took and everything it paid, loans
-// and what is paid back on them aside.
+// and what is paid back on them aside. What is asked goes by how many there are to earn it, and by what
+// the season before was worth.
 import { LEDGER_CATEGORIES, PENNIES_PER_COIN } from '../../../constants';
-import type { WorldState } from '../../../contracts';
+import { shareOf } from '../measure';
 import type { CardRule } from './rule';
 
 const BEFORE = 0;
 /** What does not count: money that was lent, or paid back. */
 const NOT_EARNED = ['loans', 'repayments'];
+/** A sum is asked for in tens. */
+const TENS = 10;
 
-/** Coins the town is up (or down) since the season began. */
-function seasonNet(state: WorldState): number {
-  const money = state.economy.season.money;
+/** Coins the town was up (or down) by a season's books: the one that is on, or the one before it. */
+function netOf(money: readonly number[]): number {
   let pennies = 0;
   LEDGER_CATEGORIES.forEach((c, i) => {
     if (NOT_EARNED.includes(c.id)) return;
@@ -20,9 +22,20 @@ function seasonNet(state: WorldState): number {
 }
 
 export const toolsDown: CardRule = {
-  ask: (_state, def) => ({ target: def.n.coins!, data: [0] }),
-  begin(state, _ctx, u) {
-    u.data[BEFORE] = seasonNet(state);
+  ask(state, def) {
+    const last = state.economy.lastSeason ? netOf(state.economy.lastSeason.money) : 0;
+    const each = shareOf(state.residents.length, def.n.perHead!, def.n.least!);
+    const more = Math.max(each, Math.round((last * def.n.more!) / 100));
+    return { target: Math.round(more / TENS) * TENS, data: [0] };
   },
-  count: (state, u) => seasonNet(state) - u.data[BEFORE]!,
+  begin(state, _ctx, u) {
+    u.data[BEFORE] = netOf(state.economy.season.money);
+  },
+  count: (state, u) => netOf(state.economy.season.money) - u.data[BEFORE]!,
+  words: (_state, u) => [['stands', upOrDown(u.value ?? 0)]],
 };
+
+/** "36 down", "40 up", "level". */
+function upOrDown(coins: number): string {
+  return coins === 0 ? 'level' : `${Math.abs(coins)} ${coins < 0 ? 'down' : 'up'}`;
+}

@@ -1,15 +1,24 @@
 // A grown village to play the hand in, and the little a test of it needs: the first morning of a season,
 // two seats at the table (or one), one undertaking in force, and an evening's crowds written by hand.
 import { type UndertakingDef, undertakingById } from '@qoti/content';
-import { DAYS_PER_SEASON, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
-import type { Asked, Command, PlaceState, SeatId, Undertaken, WorldState } from '../../src/contracts';
+import {
+  DAYS_PER_SEASON,
+  MAP_SIZE,
+  START_HOUR,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+  TILE_FP,
+} from '../../src/constants';
+import type { Asked, Command, Decor, PlaceState, SeatId, Undertaken, WorldState } from '../../src/contracts';
 import { base64ToBytes } from '../../src/state/base64';
 import { byPlaceId, emptyTally, newPlaceState, placeState } from '../../src/state/evenings';
 import { deserialize } from '../../src/state/serialize';
+import { worldIndex } from '../../src/state/worldIndex';
 import { dayIndex } from '../../src/systems/economy/time';
 import { ruleOf } from '../../src/systems/hand/rules';
 import type { CardRule } from '../../src/systems/hand/rules/rule';
 import { recount, seasonHour } from '../../src/systems/hand/season';
+import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { createTickCtx, type SimCtx } from '../../src/turn';
 import v14 from '../golden/v14-grown-village.json';
 import { run } from '../helpers';
@@ -53,6 +62,24 @@ export function hourOn(s: WorldState, hour: number, day = dayIndex(s.tick)): voi
 
 export function play(s: WorldState, seat: SeatId, cmd: Command): SimCtx {
   return run(s, cmd, seat);
+}
+
+/** A piece put on a tile by nobody's rules, by id. */
+export function lend(s: WorldState, def: string, tile: number): number {
+  const id = s.nextId++;
+  const at = (v: number): number => v * TILE_FP + (TILE_FP >> 1);
+  const d = {
+    id,
+    def,
+    fx: at(tile % MAP_SIZE),
+    fz: at(Math.floor(tile / MAP_SIZE)),
+    rot: 0,
+    builtBy: 0,
+  } as Decor;
+  s.decor.push(d);
+  worldIndex(s).decorGrid.add(d);
+  bumpPlaceInputs(s);
+  return id;
 }
 
 // --- One undertaking in force -------------------------------------------------------------------------

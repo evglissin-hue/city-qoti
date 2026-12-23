@@ -5,7 +5,10 @@
 // A row each: how the card stood at the end and whether it was brought off by itself, and what the season
 // was worth against the one with no card: coins, mood, evenings out and how good they were, friendships,
 // residents, the larder, hungry breakfasts, cold homes. UNDERTAKINGS_JSON=<file> appends each row as a line
-// of JSON, UNDERTAKINGS_PAIR=1 plays the cards given together as one season.
+// of JSON, UNDERTAKINGS_PAIR=1 plays the cards given together as one season, and UNDERTAKINGS_HELP=1 gives
+// each card a plain pair of hands (undertakingsHands.ts) that has read it and does what it says.
+// UNDERTAKINGS_PURSE=<coins> starts every season with at least so many in the treasury (an autoplayer's
+// village has usually spent the lot, and nobody can lay a bench on credit).
 import { appendFileSync, readFileSync } from 'node:fs';
 import { undertakingById, undertakings } from '@qoti/content';
 import {
@@ -24,9 +27,13 @@ import {
   undertake,
   type WorldState,
 } from '@qoti/sim';
+import { resumedTown } from './hamlet';
+import { Hands } from './undertakingsHands';
 
 const START_HOUR = 6;
 const DAYS = 6;
+/** The hours somebody who is helping looks in. */
+const VISITS = [7, 15];
 
 const dayOf = (tick: number): number => Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
 const hourOf = (tick: number): number =>
@@ -73,11 +80,18 @@ export function firstMorning(bytes: Uint8Array): WorldState {
   return s;
 }
 
-/** Plays the season through with nobody touching it. */
-export function playSeason(village: string, morning: Uint8Array, cards: readonly string[]): SeasonRow | null {
-  const s = deserialize(morning);
+/** Plays the season through, with nobody touching it or with somebody who does what the cards say. */
+export function playSeason(
+  village: string,
+  morning: Uint8Array,
+  cards: readonly string[],
+  helped = false,
+): SeasonRow | null {
+  const h = resumedTown(deserialize(morning));
+  const s = h.world;
+  const ctx = h.ctx;
   s.time.connected = [0, 1];
-  const ctx = createTickCtx(s);
+  const hands = helped ? new Hands(h) : null;
   const books = moneyBalance(s);
   const before = { coins: s.economy.treasury, folk: new Set(s.residents.map((r) => r.id)) };
   if (cards.length > 0 && !undertake(s, ctx, cards)) return null;
@@ -88,6 +102,9 @@ export function playSeason(village: string, morning: Uint8Array, cards: readonly
     runTick(s, ctx);
     ctx.events.length = 0;
     if (hourOf(s.tick) === hour) continue;
+    if (hands && VISITS.includes(hourOf(s.tick)))
+      for (const u of s.hand.season?.cards ?? [])
+        hands.help(u, (dayOf(s.tick) % DAYS) + 1, hourOf(s.tick) > 12);
     if (hourOf(s.tick) === 8) {
       hungry += hungryHomes(s);
       cold += coldHomes(s);
@@ -156,6 +173,10 @@ if (process.argv[1]?.endsWith('undertakings.ts')) {
   const [file, ...asked] = process.argv.slice(2);
   if (!file) throw new Error('which village? A .qoti file, the season before the one to play');
   const start = firstMorning(readFileSync(file));
+  start.economy.treasury = Math.max(
+    start.economy.treasury,
+    Number(process.env.UNDERTAKINGS_PURSE ?? 0) * PENNIES_PER_COIN || -Infinity,
+  );
   const season = Math.floor(dayOf(start.tick) / DAYS) % 4;
   const morning = serialize(start);
   const village = file.split('/').pop()!.replace('.qoti', '');
@@ -168,11 +189,12 @@ if (process.argv[1]?.endsWith('undertakings.ts')) {
     `${village}, season ${season}, ${start.residents.length} residents, ${none.coins} coins a season\n${HEAD}\n${line(none)}`,
   );
   save(none);
+  const helped = !!process.env.UNDERTAKINGS_HELP;
   const list = asked.length > 0 ? asked : undertakings.map((u) => u.id);
   const seasons = process.env.UNDERTAKINGS_PAIR ? [list] : list.map((id) => [id]);
   for (const cards of seasons) {
     if (cards.some((id) => !undertakingById.get(id)?.seasons.includes(season as 0 | 1 | 2 | 3))) continue;
-    const row = playSeason(village, morning, cards);
+    const row = playSeason(village, morning, cards, helped);
     console.log(row ? line(row, none) : `${cards.join('+').padEnd(23)} not for this town`);
     if (row) save(row);
   }

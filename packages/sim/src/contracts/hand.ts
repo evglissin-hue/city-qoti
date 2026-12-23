@@ -143,7 +143,7 @@ export interface UndertakenView extends CardFace {
   broken?: true;
   kept?: boolean;
   /** What can be given toward it from the card: the good's family or 'coins', by how much at a time, and what is left to give. */
-  give?: { what: 'coins' | 'food'; step: number; most: number };
+  give?: { what: 'coins' | 'food' | 'basket'; step: number; most: number };
 }
 
 export interface SeasonHandView {

@@ -210,10 +210,21 @@ function countPlan(map: Map<PlaceId, Int32Array>, s: RoundStop): void {
   a[stopHour(s)]! += 1;
 }
 
-function leisureRadius(r: Resident): number {
-  if (hasTrait(r, 'curious')) return P.curiousRadius;
-  if (hasTrait(r, 'homebody')) return P.homebodyRadius;
-  return P.radius;
+function leisureRadius(state: WorldState, r: Resident): number {
+  const steps = hasTrait(r, 'curious')
+    ? P.curiousRadius
+    : hasTrait(r, 'homebody')
+      ? P.homebodyRadius
+      : P.radius;
+  return seasonTerm(state, 'star-gazing') ? Math.floor((steps * STARS) / 100) : steps;
+}
+
+/** How far folk walk with the sky for a show, in percent of how far they would. */
+const STARS = 100 + undertakingById.get('lanterns-out')!.n.farther!;
+
+/** What a step is worth against a place's draw, in hundredths: nothing, while nobody counts them. */
+function stepCost(state: WorldState): number {
+  return seasonTerm(state, 'star-gazing') ? 0 : P.distanceHundredths;
 }
 
 function manhattan(a: number, b: number): number {
@@ -311,7 +322,7 @@ function liking(
   const taste = tasteWith(who.taste, features, place);
   score += Math.max(P.tasteMin, Math.min(P.tasteMax, taste)) * 100;
   if (who.friends.has(place.id)) score += P.friendBonus * 100;
-  score -= manhattan(from, place.tile) * P.distanceHundredths;
+  score -= manhattan(from, place.tile) * stepCost(state);
   score += (rng.int(2 * P.whim + 1) - P.whim) * 100;
   return score;
 }
@@ -464,7 +475,7 @@ export function planRound(
   const who: Planner = { r, taste: tasteOf(r), friends: friendsGoing(state, r) };
   if (fromHour <= lastHour) {
     const cost = walkGrid(state).cost;
-    for (const place of placesNear(state, homeDoor, leisureRadius(r))) {
+    for (const place of placesNear(state, homeDoor, leisureRadius(state, r))) {
       if (!eligible(state, r, place, rainy)) continue;
       const tile = approachTile(state, place, cost);
       if (tile < 0) continue;
