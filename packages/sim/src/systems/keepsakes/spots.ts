@@ -40,6 +40,11 @@ export function apart(a: number, b: number): number {
   return Math.max(Math.abs(ax - bx), Math.abs((a - ax) / S - (b - bx) / S));
 }
 
+/** True for a building that is a place of its own as soon as it stands open. */
+function willHost(b: Building): boolean {
+  return content.buildingById.get(b.def)?.host !== undefined;
+}
+
 /** Tiles from a building to a tile: its door's step, or any of its own ground. */
 function fromBuilding(b: Building, tile: number): number {
   const [x0, z0, x1, z1] = buildingRect(b);
@@ -49,19 +54,26 @@ function fromBuilding(b: Building, tile: number): number {
   return Math.min(gap, apart(doorTile(b), tile));
 }
 
-/** Tiles from what stands at a place (its pieces, its building, a pattern's own ground) to a tile. */
+/**
+ * Tiles from what people sit at or gather round at a place to a tile: its pieces, its building, a
+ * pattern's own ground. The homes that make a green a green are members of it and no part of this, nor
+ * is the shop whose tables stand by a bench.
+ */
 export function fromPlace(state: WorldState, place: Place, tile: number): number {
   let best = FAR;
-  if (place.source === 'site') for (const t of place.tiles) best = Math.min(best, apart(t, tile));
+  if (place.source === 'site') {
+    const site = state.hearth.sites.find((s) => s.pattern === place.def && s.anchor === place.tile);
+    for (const t of site?.tiles ?? []) best = Math.min(best, apart(t, tile));
+  }
   for (const id of place.members) {
     const d = findById(state.decor, id);
     if (d) {
       best = Math.min(best, apart(decorTileZ(d) * S + decorTileX(d), tile));
       continue;
     }
-    // A cafe's tables make its shop a member of the bench beside it; the shop does not hold the bench's spot.
-    const b = place.source === 'seats' ? undefined : findById(state.buildings, id);
-    if (b) best = Math.min(best, fromBuilding(b, tile));
+    if (place.source === 'seats') continue;
+    const b = findById(state.buildings, id);
+    if (b && (place.source === 'porch' || willHost(b))) best = Math.min(best, fromBuilding(b, tile));
   }
   return best;
 }
@@ -93,11 +105,6 @@ export function nearestPlace(state: WorldState, tile: number, reach: number): Pl
     }
   }
   return best;
-}
-
-/** True for a building that is a place of its own as soon as it stands open. */
-function willHost(b: Building): boolean {
-  return content.buildingById.get(b.def)?.host !== undefined;
 }
 
 function hasPorch(b: Building): boolean {

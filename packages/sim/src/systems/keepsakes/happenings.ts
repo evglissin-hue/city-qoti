@@ -41,7 +41,7 @@ const LONELY_DAYS = 6;
 /** A pair not seen out together for this long after becoming one has been, and nobody noticed. */
 const NEW_PAIR_DAYS = 12;
 /** One evening hour in this many that a pair sits together, once it has had a first evening, somebody asks. */
-const ASKS_ONE_IN = 4;
+const ASKS_ONE_IN = 2;
 /** Fewer than this many at a picnic is a picnic nobody tells of. */
 const PICNIC_CAME = 6;
 /** A festival this good. */
@@ -138,19 +138,24 @@ export function rememberWish(
   if (best) remember(state, ctx, best, 'wish', [r.id], { thing: wished.thing });
 }
 
-/** The first of its kind anybody saw, in chunk `c`: somebody has to have been sitting there to see it. */
+/**
+ * The first of its kind anybody saw, in chunk `c`: somebody has to have been about to see it, and it is
+ * told at the nearest place to where they stood.
+ */
 export function rememberSighting(state: WorldState, ctx: TickCtx, def: WildlifeDef, c: number): void {
   if (resting(state, 'first-sighting')) return;
   const side = S / CHUNK_SIZE;
-  for (const r of state.residents) {
-    const stop = stopNow(state, r);
-    if (!stop || stop.place.startsWith('porch:')) continue;
-    const cx = Math.floor((stop.tile % S) / CHUNK_SIZE);
-    const cz = Math.floor(Math.floor(stop.tile / S) / CHUNK_SIZE);
-    if (cz * side + cx !== c) continue;
-    const thing = def.name.charAt(0).toLowerCase() + def.name.slice(1);
-    if (remember(state, ctx, stop.place, 'first-sighting', [r.id], { thing }, stop)) return;
-  }
+  const [x, z] = [((c % side) + 0.5) * CHUNK_SIZE, (Math.floor(c / side) + 0.5) * CHUNK_SIZE];
+  const thing = def.name.charAt(0).toLowerCase() + def.name.slice(1);
+  const about = state.residents
+    .filter((r) => !r.inside && r.stage !== 'child')
+    .map((r): [number, Resident] => [
+      Math.max(Math.abs((r.tile % S) - x), Math.abs(Math.floor(r.tile / S) - z)),
+      r,
+    ])
+    .filter(([d]) => d <= CHUNK_SIZE)
+    .sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
+  for (const [, r] of about) if (remember(state, ctx, r.tile, 'first-sighting', [r.id], { thing })) return;
 }
 
 /** The river is over its banks: the best loved place it reached, and whoever lives nearest it, with a chalk. */

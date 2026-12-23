@@ -92,7 +92,7 @@ export const weddingTables: MemoryKindDef = {
 export const firstFriend: MemoryKindDef = {
   kind: 'first-friend',
   weight: 3,
-  rest: 18,
+  rest: 12,
   keepsake: 'braid',
   leaves: 'a plaited cord, tied round the arm of a seat',
   says: [
@@ -117,7 +117,7 @@ export const firstFriend: MemoryKindDef = {
 export const newcomers: MemoryKindDef = {
   kind: 'newcomers',
   weight: 2,
-  rest: 15,
+  rest: 9,
   keepsake: 'pebble',
   leaves: 'a painted pebble, from wherever they were before',
   says: [
@@ -167,7 +167,7 @@ export const lastDayOfWork: MemoryKindDef = {
 export const wishGranted: MemoryKindDef = {
   kind: 'wish',
   weight: 3,
-  rest: 12,
+  rest: 9,
   keepsake: 'paper',
   leaves: 'a letter of thanks, folded very small',
   says: [

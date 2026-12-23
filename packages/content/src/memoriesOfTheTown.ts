@@ -155,8 +155,8 @@ export const firstSighting: MemoryKindDef = {
   leaves: 'a feather in a crack, to mark the place',
   says: [
     "The valley's first {thing} was seen from here, in {when}, by {who}, who had been told there were none.",
-    "{who} sat very still here in {when}, and so did the valley's first {thing}. One of the two has told everybody since.",
-    "In {when} {who} stood up here and pointed, and that was the last of the valley's first {thing} until everybody had gone in.",
+    "{who} stopped dead here in {when}, and so did the valley's first {thing}. One of the two has told everybody since.",
+    "In {when} {who} stood here and pointed, and that was the last of the valley's first {thing} until everybody had gone in.",
   ],
   tells: {
     gruff: 'I was looking the other way. I have been looking this way ever since.',
