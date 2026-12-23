@@ -630,6 +630,7 @@
 /* The line in hand, while its book or its tool is out. */
 .table-corner .table-card .card-in-hand {
   position: relative;
+  margin: 0;
   display: grid;
   grid-template-columns: 1.7rem minmax(0, 1fr);
   gap: 6px;

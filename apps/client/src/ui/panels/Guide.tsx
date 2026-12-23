@@ -195,6 +195,9 @@ function GuideCard({
   const theirCount = listCount(theirs);
   const solo = soloGuide(g);
   const style = { '--lane': LANE_INK[lens] };
+  const next = mine.find((t) => !t.done);
+  const pickedTask = picked ? mine.find((t) => t.id === picked) : undefined;
+  const open = pickedTask && !(pickedTask.done && ticked.includes(pickedTask.id)) ? pickedTask : next;
   if (folded || tucked) {
     return (
       <TableCorner session={session} room={room} bare={tucked}>
@@ -203,27 +206,36 @@ function GuideCard({
             class={`guide-card folded lane-${lens}`}
             data-testid="guide-card"
             data-step={g.id}
+            data-lens={lens}
             style={style}
           >
-            <button
-              type="button"
-              class="guide-pill"
-              data-testid="guide-fold"
-              aria-expanded="false"
-              aria-label={guideCopy.unfold}
-              disabled={tucked && !folded}
-              onClick={() => fold(false)}
-            >
-              {guideCopy.pill(count.done, count.of)}
-            </button>
+            {tucked && open ? (
+              <p class="card-in-hand guide-in-hand" data-testid="guide-in-hand">
+                <span class="card-side">
+                  <span class="guide-tick" aria-hidden="true" />
+                </span>
+                <span class="card-words">
+                  <span class="card-text">{open.title}</span>
+                  <span class="card-closes">{open.hint}</span>
+                </span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                class="guide-pill"
+                data-testid="guide-fold"
+                aria-expanded="false"
+                aria-label={guideCopy.unfold}
+                onClick={() => fold(false)}
+              >
+                {guideCopy.pill(count.done, count.of)}
+              </button>
+            )}
           </div>
         </CardStock>
       </TableCorner>
     );
   }
-  const next = mine.find((t) => !t.done);
-  const pickedTask = picked ? mine.find((t) => t.id === picked) : undefined;
-  const open = pickedTask && !(pickedTask.done && ticked.includes(pickedTask.id)) ? pickedTask : next;
   const titles = (g.tasks ?? []).filter((t) => ticked.includes(t.id)).map((t) => t.title);
   return (
     <TableCorner session={session} room={room}>

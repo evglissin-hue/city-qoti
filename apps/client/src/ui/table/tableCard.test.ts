@@ -297,7 +297,9 @@ describe('while the first days run', () => {
     mock.session.ui.panel.value = 'chronicle';
     await settle();
     expect(face()).toBe('strip');
-    expect(view.get('guide-fold').textContent).toMatch(/^First days/);
+    // Under the book it keeps the job in hand: its name, and how it is done.
+    const task = mockGuide.tasks!.find((t) => t.lens === 'hearth' && !t.done)!;
+    expect(view.get('guide-in-hand').textContent).toBe(`${task.title}${task.hint}`);
   });
 
   it('tells a seat that put its list away why there is no card yet', async () => {

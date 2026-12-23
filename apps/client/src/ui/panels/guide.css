@@ -33,6 +33,15 @@
   color: var(--lane-ink);
 }
 
+/* The job in hand, while its tool or its book is out: its box, its name and how it is done. */
+.guide-in-hand {
+  color: var(--lane-ink);
+}
+
+.guide-in-hand .guide-tick {
+  margin-top: 1px;
+}
+
 .guide-pill::before {
   content: '';
   width: 11px;
@@ -623,20 +632,11 @@
   }
 }
 
-/* Only one thing talks at a time, as the left feed does. While a book or a
-   picker is open the card steps aside (it covered the festival poster's music and the decor
-   picker's first piece); Show me still points the way, and it is back when they close. */
-.game-ui:has(.book-slot) .guide-card,
-.game-ui:has(.picker.panel) .guide-card {
-  display: none;
-}
-
 :root.reduced-motion .guide-outline,
 :root.reduced-motion .guide-ring,
 :root.reduced-motion .guide-pin,
 :root.reduced-motion .guide-task.fresh .guide-tick,
-:root.reduced-motion .guide-task.fresh .guide-row,
-:root.reduced-motion .guide-card {
+:root.reduced-motion .guide-task.fresh .guide-row {
   animation: none;
 }
 
@@ -645,14 +645,7 @@
   .guide-ring,
   .guide-pin,
   .guide-task.fresh .guide-tick,
-  .guide-task.fresh .guide-row,
-  .guide-card {
+  .guide-task.fresh .guide-row {
     animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .guide-card {
-    bottom: 132px;
   }
 }
