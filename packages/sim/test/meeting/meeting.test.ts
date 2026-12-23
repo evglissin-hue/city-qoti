@@ -3,7 +3,7 @@
 import { customById, MEETING, petitionById, petitions } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../src/constants';
-import type { WorldState } from '../../src/contracts';
+import type { Meeting, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
@@ -174,7 +174,7 @@ describe('two hands and a seal', () => {
 
   it('stays on the table for whoever was away to see, both hands on it, until the next goes up', () => {
     const state = openHall();
-    const m = structuredClone(state.meeting.now!);
+    const m = JSON.parse(JSON.stringify(state.meeting.now!)) as Meeting;
     expect(meetingView(state).last).toBeUndefined();
     lay(state, 0, 1);
     lay(state, 1, 1);

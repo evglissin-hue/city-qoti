@@ -463,7 +463,7 @@ export const lateTavern: PetitionDef = {
         { key: 'draw', n: -8, where: { host: 'tavern' } },
         { key: 'friendship', n: -5 },
       ],
-      seen: 'At nine every shutter in town closes, one street after another.',
+      seen: 'At nine every shutter in town goes to, one house after another.',
       book: 'At nine the shutters go to, all down the street, like a hand of cards being put away. After that the town belongs to the watchman and a few cats.',
       won: 'Thank you. I would shake your hand, but it is nearly nine.',
       lost: {

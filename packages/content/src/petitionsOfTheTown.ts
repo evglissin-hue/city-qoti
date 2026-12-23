@@ -364,7 +364,7 @@ export const sixthDay: PetitionDef = {
         { key: 'festival', n: 4 },
         { key: 'making', n: -50, day: 6 },
       ],
-      seen: 'On the sixth day the stalls are sheeted over, and there is a sign on every shop door.',
+      seen: 'On the sixth day the stalls are sheeted over, and there is a sign by every shop door.',
       book: 'On the sixth day nobody in {town} makes anything but lunch.',
       won: 'I have already decided what I am going to do with it. Nothing. I have a list.',
       lost: {

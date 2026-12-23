@@ -115,4 +115,6 @@ export interface MeetingTuning {
   putDays: number;
   pleased: number;
   pleasedDays: number;
+  /** The bench of the season, where two people ask: the morning it goes up, and the farthest from half way. */
+  bench: { day: number; hour: number; within: number };
 }

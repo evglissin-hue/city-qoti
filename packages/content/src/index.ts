@@ -541,6 +541,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.banditHome,
   Th.banditSent,
   Pj.barnDance,
+  Pe.benchAskedFor,
   L.birth,
   C.businessGrew,
   Cl.calling,

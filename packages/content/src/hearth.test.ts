@@ -80,6 +80,7 @@ describe('the Chronicle', () => {
     'trial-passed': ['trial', 'charter'],
     'commission-done': ['commission', 'from'],
     // The town meeting.
+    'bench-asked-for': ['where', 'who', 'other'],
     'custom-settled': ['custom', 'who', 'other'],
     'petition-put-off': ['title', 'season'],
     festival: ['festival', 'stars', 'guests', 'place'],

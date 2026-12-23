@@ -293,7 +293,7 @@ export const carts: PetitionDef = {
         { key: 'building', n: 5 },
         { key: 'noise', n: 2 },
       ],
-      seen: 'Two clean ruts down the middle of every lane, and people walking along the side.',
+      seen: 'Two clean ruts down the middle of every lane, and a polish on the stones of every street.',
       book: 'Carts have the middle of the lane in {town}. They are sorry about the noise. They are three streets away by the time they have said so.',
       won: 'I will be so quick you will hardly know I was annoying.',
       lost: {
@@ -379,7 +379,7 @@ export const oakOrLane: PetitionDef = {
           'There are four kinds of moss on the north side. I have told you because you looked as if you could keep it.',
       },
       gives:
-        'Shade that people stop for, here and under every old tree in town, and something for the birds to live in.',
+        'Shade that people stop for, here and under every old tree in town, and somewhere for the birds.',
       costs: 'Every barrow in town goes round it, for ever.',
       effects: [
         { key: 'draw', n: 4, where: { by: 'tree' } },
@@ -479,7 +479,7 @@ export const oakOrLane: PetitionDef = {
         { key: 'draw', n: -3, where: { by: 'tree' } },
         { key: 'wildlife', n: -8 },
       ],
-      seen: 'A sanded stump at the edge of the lane, and room for two barrows where there was room for one.',
+      seen: 'A sanded stump at the edge of the lane, and two barrows stopped side by side, because they can.',
       book: 'Two barrows can pass on {street} now. They generally stop, so as to say so. The stump has been sanded, and is used for putting things down on.',
       won: 'I am sorry about it. I want that written down. Now mind your feet.',
       lost: {

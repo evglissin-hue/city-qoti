@@ -9,6 +9,7 @@ import { dayIndex, hourOf } from '../economy/time';
 import { hasOpened } from '../table/features';
 import { choosePetition } from './choose';
 import { changed, dealHands, post, putOff, sayOf } from './course';
+import { benchOfTheSeason } from './benches';
 import { dayOfSeason, hasMet } from './rules';
 import { readTown } from './town';
 
@@ -24,6 +25,7 @@ export const meeting: System = {
     const m = state.meeting.now;
     const day = dayIndex(state.tick);
     const hour = hourOf(state.tick);
+    if (hour === MEETING.bench.hour) benchOfTheSeason(state, ctx, day);
     if (m) {
       if (day > m.closes) return putOff(state, ctx, m);
       if (day === m.opens && hour === MEETING.openHour) {

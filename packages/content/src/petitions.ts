@@ -29,6 +29,7 @@ export const MEETING: MeetingTuning = {
   putDays: 3,
   pleased: 5,
   pleasedDays: 2,
+  bench: { day: 2, hour: 8, within: 8 },
 };
 
 /** How each trait talks. Two traits that pull different ways: the first has it. */
@@ -117,6 +118,12 @@ export const meetingWords = {
     'Nobody settled it. The papers have been taken in out of the damp, and will go up again on the first day of {season}.',
     'The hall has shut with both papers still on the board. They will be back in {season}. The nails have been left in.',
   ],
+  /** The bench of the season, in a town where one goes up wherever two people ask. */
+  bench: [
+    '{Who} and {other} asked for a bench {where}. It is there. So are they.',
+    'A new bench {where}. {Who} asked for it, and {other} is already keeping the other end warm.',
+    'There was a bench {where} this morning, and {who} and {other} on it, looking as if there always had been.',
+  ],
   /**
    * On the card (docs/spec/23-two-at-the-table.md, 1): the morning it will be heard, while it is, and on
    * its last day; what would do it, for a pair and for one. Each under a card's ninety-five characters.
@@ -149,6 +156,15 @@ export const customSettled: ChronicleTemplate = {
     'The papers came down off the board and the seal went on one of them: {custom}. {who} has had it framed. {other} kept the nail.',
   ],
   notable: true,
+};
+
+export const benchAskedFor: ChronicleTemplate = {
+  kind: 'bench-asked-for',
+  text: [
+    'A bench went up {where}, because {who} and {other} asked for one. They were on it before the paint was dry, and have the stripes to show for it.',
+    '{who} and {other} wanted somewhere to sit {where}. There it is. Nobody has seen either of them standing since.',
+    'There is a bench {where} this season. {who} says it was {other} who asked for it. {other} says it was {who}.',
+  ],
 };
 
 export const petitionPutOff: ChronicleTemplate = {
