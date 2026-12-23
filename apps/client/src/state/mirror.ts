@@ -976,6 +976,11 @@ export class Mirror implements MapReader {
     return this.clock.value.speed;
   }
 
+  /** Where the river has moved since the valley began (render/river.ts draws it from its first course). */
+  get riverBed(): readonly (readonly [tile: number, water: number])[] {
+    return this.wilds.peek()?.bed ?? [];
+  }
+
   treeCount(): number {
     let n = 0;
     for (const v of this.layers.tree) if (v) n++;

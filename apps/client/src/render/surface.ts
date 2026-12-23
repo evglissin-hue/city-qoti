@@ -365,6 +365,8 @@ export class SurfaceTiles {
       const z = R.ns ? a : v;
       return this.readKind(x, z) === RIVER ? 0 : this.readLevel(x, z);
     };
+    // Beside an island the river left, the ground carried over the water is the island's.
+    for (const [ia, ic] of R.isles) if (Math.abs(ia - a) <= 1 && Math.abs(ic - c) <= 1) return at(ic);
     const near = c - lo - (hi - c);
     if (near < 0) return at(lo - 1);
     if (near > 0) return at(hi + 1);

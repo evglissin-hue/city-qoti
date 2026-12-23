@@ -1,6 +1,7 @@
 // The river takes a bite of an empty bank and leaves a shoal of gravel across from it. It moves over, as
 // rivers do: into the outside of its own bend, two tiles deep in the middle, never narrower than it was;
-// and what it drops on the other side is a beach, dry and nobody's, with a heap of good stone on it.
+// and what it drops on the other side is a beach at the water's own level, dry and nobody's, with a heap of
+// good stone on it.
 import { WILD_PARTS } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../../constants';
 import type { WorldState } from '../../../contracts';
@@ -121,7 +122,7 @@ export const bank: WildTurn = {
     const out: TileEdit[] = move.tiles.map((tile, k) =>
       move.parts[k] === WILD_PARTS.river
         ? { tile, water: Water.river, terrain: Terrain.water, height: 0, tree: 0 }
-        : { tile, water: Water.none, terrain: Terrain.sand, height: LOW },
+        : { tile, water: Water.none, terrain: Terrain.sand, height: 0 },
     );
     return withBed(state, out);
   },

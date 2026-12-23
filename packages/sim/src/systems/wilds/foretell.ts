@@ -79,7 +79,8 @@ export function groundFor(
   return null;
 }
 
-function moveOf(state: WorldState, def: WildTurnDef, g: Ground, told: number, due: number): WildMove {
+/** A move on its ground, foretold. */
+export function moveOf(state: WorldState, def: WildTurnDef, g: Ground, told: number, due: number): WildMove {
   const move: WildMove = {
     power: def.power,
     turn: def.id,
