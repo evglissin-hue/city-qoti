@@ -40,6 +40,31 @@ The sim's river is a run of water tiles three wide at height 0 (`map.water`: 1 r
 
 The sim's water, floods' rules, fishing, boats and the dock's own model (round two), worldgen.
 
-## As built
+## As built (2026-12-23)
 
-(to be written by the cycle)
+The map did not change, nor did a rule: all of it is drawn from the map's water tiles by integer hashes and splines, so both laptops draw one river. What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]"; what follows is where things are and what the brief did not foresee.
+
+**Where things are**
+
+- `render/river.ts`: the course and everything along it. `riverPoint` answers at a point (how far downstream, how far off the middle, how broken, how slack), `bankAt` at a row of a bank. `riverPaint.ts`: the two small painted sheets and what depth does to a color.
+- `render/surface.ts`, `layers/terrain.ts`, `ground.ts`: the bed and banks cut into the ground, on a finer grid at the water, and painted by the ground's own shader.
+- `layers/water.ts`: the moving sheet. `layers/flood.ts`: the flood.
+- `render/waterside.ts` (where each piece goes), `layers/waterside.ts` (one batch, one draw), `watersideMaterial.ts`, `packages/art/src/kits/waterside.ts` (seventeen kits). About 5,450 pieces in a valley. See them at `?scene=waterside&kits=reed-stand,flag-iris` in the gallery.
+- `render/bridges.ts` and `bridgeGeometry.ts`, hung in `layers/roads.ts`: a path's two logs, a lane's trestle, a street's arches.
+
+**What the brief did not foresee**
+
+- *The bed is the water's color.* With the depth painted on the bed once a still frame, the moving sheet has little left to do, and the river's idle frame costs less than the old one's.
+- *A stroke is a distance, not a color.* The current's lines read as smears while the sheet held paint. It holds how far a point is from a stroke's edge now, so the edge is cut where the shader wants it: crisp close by, broader from far off.
+- *Bridges in the reflection.* The standing map painted every bridge as a solid wall, and a footbridge laid a brown stain on the water. Only stone ones stand in it.
+- *The meadow stopped a tile short* of the water, because the old bank was bare. It runs to the river's own tiles, and the bank carries turf of its own from there.
+- *Who stood on the old shoreline.* The heron waded in what is now midstream, and ducks would have swum over gravel. The heron picks a stone or the shallows (`wadingSpot`), ducks the open water (`swimRoom`).
+- *Roads, buildings and decor set on a bank* hold the river off, or a bench by the water would have had wet feet (`bankDecor.ts`).
+
+**Numbers**: in the hub's brief (`cycle-v8-leaf-and-water.md`, As built), old and new in turns.
+
+**What I would do next**
+
+- If the river view has to be cheaper, bring the pieces' near level in first (`NEAR` in `layers/waterside.ts`, 34 tiles from the eye), then the cut bank's face, whose noise could come from the bed's sheet.
+- The dock and the fisher's stage are the old models on a new bank (round two).
+- A weir and a race for the mill: the riffle's white and the pool under it are there to be used.

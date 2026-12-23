@@ -4,7 +4,17 @@
 import { MAP_SIZE, Terrain, Water } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';
-import { bankKind, bendAt, CLUMP_MAX, CLUMP_MIN, reedBed, reedClump, shingleAt } from './banks';
+import {
+  bankKind,
+  bendAt,
+  CLUMP_MAX,
+  CLUMP_MIN,
+  duckweedAt,
+  pondBox,
+  reedBed,
+  reedClump,
+  shingleAt,
+} from './banks';
 import { GroundTextures, SHINGLE_BIT } from './ground';
 import { surfaceY, SurfaceTiles, WATER_Y } from './surface';
 
@@ -204,5 +214,24 @@ describe('a pond', () => {
     }
     // A cliff would jump most of a level within one short step.
     expect(steepest).toBeLessThan(0.15);
+  });
+});
+
+describe("a pond's duckweed", () => {
+  it('closes over one end of a pond, the same one from every tile of it, and leaves the other open', () => {
+    const water = new Uint8Array(MAP_SIZE * MAP_SIZE);
+    const tiles: [number, number][] = [];
+    for (let z = 40; z < 44; z++) for (let x = 60; x < 67; x++) if (x + z > 100) tiles.push([x, z]);
+    for (const [x, z] of tiles) water[z * MAP_SIZE + x] = Water.pond;
+    const box = pondBox(water, ...tiles[0]!)!;
+    expect(box).toMatchObject({ x0: 60, z0: 40, x1: 66, z1: 43 });
+    for (const [x, z] of tiles) expect(pondBox(water, x, z)).toEqual(box);
+    expect(pondBox(water, 20, 20)).toBeNull();
+    // Longer than it is wide: the weed lies at its left or its right.
+    expect(box.end).toBeLessThan(2);
+    const at = (x: number): number => duckweedAt(box, x, 42);
+    const [near, far] = box.end === 0 ? [60.4, 66.4] : [66.4, 60.4];
+    expect(at(near)).toBeGreaterThan(0.8);
+    expect(at(far)).toBe(0);
   });
 });

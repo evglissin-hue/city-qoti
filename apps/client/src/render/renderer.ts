@@ -568,7 +568,8 @@ export class Renderer implements RenderApi {
     this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
     // The valley's very first day (no look override) has no winter behind it.
     const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
-    this.applySeason(SEASONS[season]!, season, day, quarter, founding);
+    const firstYear = this.lookOverride.season === null && cal.year === 1;
+    this.applySeason(SEASONS[season]!, season, day, quarter, founding, firstYear);
     // The founding morning opens in daylight. A valley starts at 06:00 and the welcome letter
     // holds the clock there, so a new player's first look was the valley in the half dark; its
     // light now waits at FIRST_LIGHT until the clock catches up (two game hours, well under a minute).
@@ -682,11 +683,18 @@ export class Renderer implements RenderApi {
    * The season's look (snow, foliage tint, the grade); drops the still frame on a change.
    * Blended through the day (render/seasons.ts), stepping at most once a quarter hour.
    */
-  private applySeason(name: Season, season: number, day: number, hour: number, founding: boolean): void {
-    const key = `${season}|${day}|${hour}|${founding ? 1 : 0}`;
+  private applySeason(
+    name: Season,
+    season: number,
+    day: number,
+    hour: number,
+    founding: boolean,
+    firstYear: boolean,
+  ): void {
+    const key = `${season}|${day}|${hour}|${founding ? 1 : 0}${firstYear ? 1 : 0}`;
     if (key === this.seasonKey) return;
     this.seasonKey = key;
-    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour, founding));
+    let changed = applySeasonBlend(this.env, seasonBlendAt(season, day, hour, founding, firstYear));
     if (name !== this.season) {
       this.season = name;
       this.lean.setSeason(name);
