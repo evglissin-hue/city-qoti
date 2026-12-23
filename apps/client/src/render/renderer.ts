@@ -449,6 +449,8 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
     this.setFigureNear(QUALITY_PRESETS[quality].figureNear);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
+    // And make room for the two of you on an evening walk.
+    this.layer<AgentsLayer>('agents').setWalkers(this.layer<StrollersLayer>('strollers'));
     // Dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
     // The camera keeps clear of roofs as drawn (the ground and trees it reads itself).
@@ -915,6 +917,11 @@ export class Renderer implements RenderApi {
   /** The walk as this screen draws it: who is where, and how far along. */
   get strollScene(): StrollScene {
     return this.layer<StrollersLayer>('strollers').walk;
+  }
+
+  /** Which of the walk's sights is looked at, or -1: it catches the light. */
+  strollLooked(i: number): void {
+    this.layer<StrollersLayer>('strollers').setLooked(i);
   }
 
   /** Turns the head on a walk; `holding` while a hand is on it. */

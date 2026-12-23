@@ -64,8 +64,15 @@ const ANY_SEAT = {
   ],
 } as const;
 
-/** How high over the ground a thing to notice is looked at. */
-export const SIGHT_HEIGHT = 0.34;
+/** How high over the ground a thing to notice is looked at, and how far off the middle of a road. */
+export const SIGHT_HEIGHT = 0.32;
+const EDGE = 0.4;
+const SIDES = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const;
 
 /** The middle of a tile, in the world. */
 export function tileMiddle(tile: number): { x: number; z: number } {
@@ -211,13 +218,37 @@ export class StrollScene {
     })) as [Seated, Seated];
   }
 
-  /** Where a thing to notice is in the picture (pixels), a little over the ground; null when it is behind. */
+  /**
+   * Where a thing to notice catches the light, and where its tag stands after: at the edge of the road when it
+   * is on one, on the side that is not road, a little over the ground.
+   */
+  sightPoint(s: Pick<Sight, 'tile'>): { x: number; y: number; z: number } {
+    const m = this.mirror;
+    let { x, z } = tileMiddle(s.tile);
+    const road = (dx: number, dz: number): boolean =>
+      (m.layers.road[s.tile + dz * MAP_SIZE + dx] ?? 0) !== 0 ||
+      m.occupant(Math.floor(x) + dx, Math.floor(z) + dz) !== 0;
+    if (road(0, 0)) {
+      const side = SIDES.find(([dx, dz]) => !road(dx, dz)) ?? SIDES[(s.tile * 7) % 4]!;
+      x += side[0] * EDGE;
+      z += side[1] * EDGE;
+    }
+    return { x, y: groundY(m, x, z) + SIGHT_HEIGHT, z };
+  }
+
+  /** The places the two of you are about to sit down on, or sit on: nobody else takes them. */
+  get kept(): readonly { x: number; z: number }[] {
+    const w = this.walk;
+    return w && this.path && this.step > this.path.end - 5 ? (this.seats(w) ?? []) : [];
+  }
+
+  /** Where a thing to notice is in the picture (pixels); null when it is behind. */
   sightOnScreen(
-    s: Pick<Sight, 'tile' | 'kind'>,
+    s: Pick<Sight, 'tile'>,
     view: { project(x: number, y: number, z: number): { x: number; y: number; onScreen: boolean } | null },
   ): { x: number; y: number } | null {
-    const { x, z } = tileMiddle(s.tile);
-    const p = view.project(x, groundY(this.mirror, x, z) + SIGHT_HEIGHT, z);
+    const at = this.sightPoint(s);
+    const p = view.project(at.x, at.y, at.z);
     return p && p.onScreen ? { x: p.x, y: p.y } : null;
   }
 

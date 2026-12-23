@@ -4,6 +4,7 @@
 // the resident they are, so the pair keeps step. Where everybody is comes of the way and the tick
 // (render/strollScene.ts); nothing here is sent or kept.
 import {
+  ShapeBuilder,
   bindResidentMaterial,
   bodyGeometry,
   createResidentMaterial,
@@ -21,6 +22,7 @@ import {
   WALK_HELD,
   type Gait,
 } from '@qoti/art';
+import { WALK } from '@qoti/content';
 import type { SeatId } from '@qoti/sim';
 import type { Vector2 } from 'three';
 import {
@@ -56,9 +58,9 @@ import {
 import { kitLamp, type LightDisc } from '../lightMap';
 import { lookInput } from '../lookInput';
 import { kitUniforms } from '../material';
-import { StrollScene, type Stroller } from '../strollScene';
+import { SIGHT_HEIGHT, StrollScene, type Stroller } from '../strollScene';
 import { groundY } from '../surface';
-import { dressFor, FIGURE_SCALE, Pool } from './agents';
+import { dressFor, FIGURE_SCALE, Pool, type WalkersOut } from './agents';
 import type { LayerContext, RenderLayer } from './types';
 
 /** A lantern's pool of light: warm, and wide enough for two people to walk in. */
@@ -68,10 +70,12 @@ const LIGHT_STEP = 0.02;
 /** How bright it is in the hand by day and by night. */
 const DAY_SHARE = 0.25;
 
-export interface StrollersLayer extends RenderLayer {
+export interface StrollersLayer extends RenderLayer, WalkersOut {
   readonly walk: StrollScene;
   /** The seat whose eyes these are, or null while nobody on this screen is out: its own figure is always drawn. */
   setOwn(seat: SeatId | null): void;
+  /** Which of the walk's sights this seat is looking at, or -1. */
+  setLooked(i: number): void;
 }
 
 interface Body {
@@ -115,7 +119,78 @@ function blobTexture(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
+/** A catch of light at something there is to notice: a small star that comes and goes. */
+function starTexture(): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (g) {
+    const soft = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    soft.addColorStop(0, 'rgba(255,252,240,1)');
+    soft.addColorStop(0.16, 'rgba(255,244,210,0.55)');
+    soft.addColorStop(0.5, 'rgba(255,224,160,0.12)');
+    soft.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = soft;
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle = 'rgba(255,250,232,0.95)';
+    for (const [w, h] of [
+      [30, 1.7],
+      [1.7, 30],
+      [11, 1.3],
+      [1.3, 11],
+    ] as const) {
+      g.beginPath();
+      g.ellipse(32, 32, w, h, w === h ? 0 : 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  return new CanvasTexture(c);
+}
+
+/** The tags of whoever came along: plain brown paper. */
+const COMPANY = 0xb99a6a;
+const WOOD = 0x8a6a48;
+const PAPER = 0xf6ecd6;
+const STRING = 0xd8c9a8;
+
+/** The tags of what was noticed, each on a peg by the thing itself, in its seat's color; all in one piece. */
+function tagGeometry(
+  tags: readonly { x: number; y: number; z: number; color: number; lean: number }[],
+): BufferGeometry {
+  const s = new ShapeBuilder();
+  for (const t of tags) {
+    const y = t.y - SIGHT_HEIGHT;
+    s.cylinder(t.x, t.z, 0.011, 0.008, y, y + 0.34, WOOD, 5);
+    // The string's loop, and the tag it holds: colored paper with a cream edge and a hole.
+    s.box(t.x - 0.004, y + 0.27, t.z - 0.004, t.x + 0.004, y + 0.33, t.z + 0.004, STRING);
+    const w = 0.052;
+    const dx = Math.cos(t.lean) * w;
+    const dz = Math.sin(t.lean) * w;
+    const e = 0.004;
+    for (const [k, color, h0, h1] of [
+      [1, PAPER, 0.135, 0.285],
+      [0.82, t.color, 0.148, 0.272],
+    ] as const) {
+      const g = k === 1 ? e : e * 1.7;
+      s.box(
+        t.x - Math.abs(dx) * k - g * Math.abs(Math.sin(t.lean)),
+        y + h0,
+        t.z - Math.abs(dz) * k - g * Math.abs(Math.cos(t.lean)),
+        t.x + Math.abs(dx) * k + g * Math.abs(Math.sin(t.lean)),
+        y + h1,
+        t.z + Math.abs(dz) * k + g * Math.abs(Math.cos(t.lean)),
+        color,
+      );
+    }
+  }
+  return s.build();
+}
+
 const MOST = 4;
+const GLINTS = 5;
+/** Hearts from which somebody raises a hand to you in the street, and how near you have to come (tiles). */
+const GREET_HEARTS = 1;
+const GREET_REACH = 1.9;
 
 export function strollersLayer(): StrollersLayer {
   let ctx: LayerContext | null = null;
@@ -134,6 +209,11 @@ export function strollersLayer(): StrollersLayer {
   let shadows: InstancedMesh | null = null;
   let glow: Mesh[] = [];
   let glowMaterial: MeshBasicMaterial | null = null;
+  let glints: Mesh[] = [];
+  let tags: Mesh | null = null;
+  let tagKey = '';
+  /** Which of the walk's sights is looked at (layers draw it brighter), or -1. */
+  let looked = -1;
   const textures: CanvasTexture[] = [];
 
   const gf = newGaitFrame();
@@ -169,6 +249,9 @@ export function strollersLayer(): StrollersLayer {
   const p = new Vector3();
   const s = new Vector3();
   const discs: LightDisc[] = [];
+  const room: { x: number; z: number; heading: number }[] = [];
+  /** Who has said good evening on this walk already. */
+  const greeted = new Set<number>();
 
   function pool(key: string, make: () => BufferGeometry): Pool {
     let pl = pools.get(key);
@@ -384,14 +467,108 @@ export function strollersLayer(): StrollersLayer {
     ctx!.env?.lightWriter.set('strollers', discs);
   }
 
+  /** The catches of light ahead, each at the thing itself, brightening as you come to it. */
+  function shine(): void {
+    const w = scene!.walk;
+    const step = scene!.step;
+    const noticed = ctx!.mirror.walk.value?.noticed ?? [];
+    let i = 0;
+    if (w && own !== null)
+      for (const [k, s] of w.sights.entries()) {
+        const off = Math.abs(s.at - step);
+        if (i >= glints.length || off > WALK.notice) continue;
+        if (noticed.some((n) => !n.done && n.kind === s.kind && n.subject === s.subject)) continue;
+        const g = glints[i++]!;
+        const at = scene!.sightPoint(s);
+        const near = 1 - Math.max(0, off - 2) / (WALK.notice - 2);
+        const beat = 0.5 + 0.5 * Math.sin(clock * 2.1 + s.tile * 1.7);
+        const on = k === looked ? 1 : 0.35 + 0.65 * beat * beat;
+        g.visible = true;
+        g.position.set(at.x, at.y + 0.04, at.z);
+        g.quaternion.copy((ctx!.camera as PerspectiveCamera).quaternion);
+        g.rotateZ(clock * 0.15 + s.tile);
+        g.scale.setScalar((k === looked ? 0.42 : 0.2 + 0.16 * beat) * (0.5 + 0.5 * near));
+        (g.material as MeshBasicMaterial).opacity = on * near;
+      }
+    for (; i < glints.length; i++) glints[i]!.visible = false;
+  }
+
+  /** Puts a tag by everything noticed that still waits, and takes them up as it is put right. */
+  function setTags(): boolean {
+    const v = ctx!.mirror.walk.value;
+    const waiting = v?.noticed.filter((n) => !n.done) ?? [];
+    const key = waiting.map((n) => `${n.id}:${n.tile}:${n.by}`).join(',');
+    if (key === tagKey) return false;
+    tagKey = key;
+    if (tags) {
+      ctx!.scene.remove(tags);
+      tags.geometry.dispose();
+      tags = null;
+    }
+    if (waiting.length === 0) return true;
+    const seats = ctx!.mirror.seats.value;
+    tags = new Mesh(
+      tagGeometry(
+        waiting.map((n) => ({
+          ...scene!.sightPoint(n),
+          color: n.by === -1 ? COMPANY : (seats.find((s) => s.seat === n.by)?.color ?? COMPANY),
+          lean: ((n.tile * 37) % 60) / 100 - 0.3,
+        })),
+      ),
+      ctx!.material,
+    );
+    tags.castShadow = false;
+    tags.userData.noCast = true;
+    ctx!.scene.add(tags);
+    return true;
+  }
+
   return {
     id: 'strollers',
     motion: 'moving',
     get walk() {
       return scene!;
     },
+    get companion() {
+      return scene?.walk?.companion ?? 0;
+    },
+    room() {
+      room.length = 0;
+      const folk = scene?.folk;
+      const line = scene?.line;
+      if (!folk?.length || !line) return room;
+      const mid = line.at(scene!.step);
+      room.push({ x: mid.x, z: mid.z, heading: mid.heading });
+      // And whoever looks over your shoulder: nobody stands in front of the lens.
+      if (own !== null) {
+        const c = (ctx!.camera as PerspectiveCamera).position;
+        const near = Math.hypot(c.x - mid.x, c.z - mid.z);
+        if (near < 4) room.push({ x: c.x, z: c.z, heading: Math.atan2(mid.x - c.x, mid.z - c.z) });
+      }
+      return room;
+    },
+    kept: () => scene?.kept ?? [],
+    greeting(id, x, z) {
+      const folk = scene?.folk;
+      if (!folk?.length || greeted.has(id)) return null;
+      const r = ctx!.mirror.residents.get(id);
+      if (!r || r.bond < GREET_HEARTS) return null;
+      let best = GREET_REACH;
+      let to: number | null = null;
+      for (const f of folk) {
+        const d = Math.hypot(f.x - x, f.z - z);
+        if (d >= best) continue;
+        best = d;
+        to = Math.atan2(f.x - x, f.z - z);
+      }
+      if (to !== null) greeted.add(id);
+      return to;
+    },
     setOwn(seat) {
       own = seat;
+    },
+    setLooked(i) {
+      looked = i;
     },
     init(c) {
       ctx = c;
@@ -434,6 +611,26 @@ export function strollersLayer(): StrollersLayer {
         fog: false,
       });
       const quad = new PlaneGeometry(1, 1);
+      const star = starTexture();
+      textures.push(star);
+      glints = Array.from({ length: GLINTS }, () => {
+        const g = new Mesh(
+          quad,
+          new MeshBasicMaterial({
+            map: star,
+            transparent: true,
+            depthWrite: false,
+            blending: AdditiveBlending,
+            fog: false,
+          }),
+        );
+        g.visible = false;
+        g.frustumCulled = false;
+        g.renderOrder = 7;
+        g.userData.noCast = true;
+        c.scene.add(g);
+        return g;
+      });
       glow = Array.from({ length: MOST }, () => {
         const g = new Mesh(quad, glowMaterial!);
         g.visible = false;
@@ -452,14 +649,17 @@ export function strollersLayer(): StrollersLayer {
       nearTime.value = clock;
       serial++;
       const folk = scene.folk;
+      const tagged = setTags();
       for (const pl of pools.values()) pl.n = 0;
       if (folk.length === 0) {
-        if (!shown) return false;
+        if (!shown) return tagged;
         shown = false;
         for (const pl of pools.values()) pl.finish();
         if (shadows) shadows.count = 0;
         for (const g of glow) g.visible = false;
+        for (const g of glints) g.visible = false;
         bodies.clear();
+        greeted.clear();
         ctx.env?.lightWriter.clear('strollers');
         return true;
       }
@@ -475,6 +675,7 @@ export function strollersLayer(): StrollersLayer {
         shadows.instanceMatrix.needsUpdate = true;
       }
       lampLight(ctx.env?.night.value ?? 0);
+      shine();
       return true;
     },
     glowing: () => shown && (ctx?.env?.night.value ?? 0) > 0.2,
@@ -487,9 +688,16 @@ export function strollersLayer(): StrollersLayer {
         (shadows.material as MeshBasicMaterial).dispose();
         shadows.dispose();
       }
-      for (const g of glow) ctx?.scene.remove(g);
+      for (const g of [...glow, ...glints]) ctx?.scene.remove(g);
+      for (const g of glints) (g.material as MeshBasicMaterial).dispose();
       glow[0]?.geometry.dispose();
       glow = [];
+      glints = [];
+      if (tags) {
+        ctx?.scene.remove(tags);
+        tags.geometry.dispose();
+        tags = null;
+      }
       glowMaterial?.dispose();
       for (const t of textures) t.dispose();
       ctx?.env?.lightWriter.clear('strollers');

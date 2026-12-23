@@ -227,7 +227,9 @@ class StrollHost {
         looking = i;
       }
     }
-    if (looking !== ui.looking) strollUi.value = { ...ui, looking };
+    if (looking === ui.looking) return;
+    strollUi.value = { ...ui, looking };
+    r.strollLooked(looking);
   }
 
   /** Notices what is looked at, if there is anything. */
