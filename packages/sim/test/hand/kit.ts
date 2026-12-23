@@ -2,9 +2,9 @@
 // two seats at the table (or one), one undertaking in force, and an evening's crowds written by hand.
 import { type UndertakingDef, undertakingById } from '@qoti/content';
 import { DAYS_PER_SEASON, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
-import type { Asked, Command, SeatId, Undertaken, WorldState } from '../../src/contracts';
+import type { Asked, Command, PlaceState, SeatId, Undertaken, WorldState } from '../../src/contracts';
 import { base64ToBytes } from '../../src/state/base64';
-import { emptyTally, placeState } from '../../src/state/evenings';
+import { byPlaceId, emptyTally, newPlaceState, placeState } from '../../src/state/evenings';
 import { deserialize } from '../../src/state/serialize';
 import { dayIndex } from '../../src/systems/economy/time';
 import { ruleOf } from '../../src/systems/hand/rules';
@@ -43,6 +43,7 @@ export function turnTo(s: WorldState, season: number, day = 1, hour = 6): WorldS
   let index = Math.floor(dayIndex(s.tick) / DAYS_PER_SEASON);
   while (index % 4 !== season) index++;
   s.tick = tickOf(index * DAYS_PER_SEASON + day - 1, hour);
+  s.weather.today = 'clear';
   return s;
 }
 
@@ -111,7 +112,28 @@ export function evening(
     }
   }
   for (const [id, n] of crowds) {
-    const row = placeState(s, id)!;
+    const row = rowOf(s, id);
     row.visitors[row.visitors.length - 1] = n;
   }
+}
+
+/** A place's saved row, made if the pass has not been round since the place was. */
+export function rowOf(s: WorldState, id: string): PlaceState {
+  const row = placeState(s, id);
+  if (row) return row;
+  const made = newPlaceState(id, `the ${id.split(':')[0]}`, dayIndex(s.tick));
+  s.places.push(made);
+  s.places.sort(byPlaceId);
+  return made;
+}
+
+/** The last day of the season, as a day index. */
+export function lastDay(s: WorldState): number {
+  return s.hand.season!.season * DAYS_PER_SEASON + DAYS_PER_SEASON - 1;
+}
+
+/** Eleven o'clock on the last evening: judged. */
+export function judged(under: Under): Undertaken {
+  atHour(under, 23, lastDay(under.s));
+  return under.u;
 }

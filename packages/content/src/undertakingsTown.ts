@@ -699,7 +699,7 @@ export const passClosed: UndertakingDef = {
     { key: 'threat', n: -50 },
     { key: 'friendship', n: 50 },
   ],
-  terms: ['pass-shut'],
+  terms: [],
   rough: true,
   n: { parts: 6, stars: 3, larder: 220, wood: 220, cold: 3, hungry: 3, bare: 50 },
   kept: [

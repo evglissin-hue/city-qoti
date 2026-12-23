@@ -411,6 +411,10 @@ export { raidTrialNow, TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/t
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
+export { openDraft } from './systems/hand/draft';
+export { coldHomes, hungryHomes } from './systems/hand/rules/pass-closed';
+export { isMet, undertake } from './systems/hand/season';
+export { larderDays } from './systems/hand/rules/nothing-bought-in';
 export { vacantHomes } from './systems/residents/places';
 // The winter stores, for the autoplayer and the tuner.
 export { larder, woodpile } from './systems/seasons/stores';

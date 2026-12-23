@@ -317,8 +317,11 @@ export const raiseTheRoof: UndertakingDef = {
   ask: 'See {n} stages of a village project done, between now and the last evening.',
   count: '{value} of {n} stages done',
   how: 'Choose one in the Projects book, get its goods on the ground, and call the work day the moment they are.',
-  left: ['A heart from everybody who came to pull'],
-  leaves: [{ kind: 'hearts', most: 10 }],
+  left: ['A heart from everybody who came to pull', 'Forty coins, left over from the nails'],
+  leaves: [
+    { kind: 'hearts', most: 10 },
+    { kind: 'coins', n: 40 },
+  ],
   renown: 2,
   effects: [
     { key: 'building', n: 40 },

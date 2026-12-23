@@ -18,12 +18,16 @@ const MOVES = 6;
 /** How far round a flower the others count toward how thick they are there. */
 const THICK = 2;
 
-/** Where bees are wanted: an apiary, or an orchard, nearest first to nothing in particular (by id). */
-function bee(b: Building): boolean {
+/** Where bees are wanted: at the hives, and in an orchard. */
+function wantsBees(b: Building): boolean {
   if (b.stage !== 'built') return false;
-  const def = content.buildingById.get(b.def);
-  if (def?.tags?.some((t) => t === 'apiary' || t === 'hive' || t === 'orchard')) return true;
   return methodOf(b)?.outputs.some(([g]) => g === 'honey' || g === 'fruit') ?? false;
+}
+
+/** "the orchard", "the hives": what it is, rather than what it was built as. */
+function calledBy(b: Building | undefined): string {
+  const name = b && (content.tradeById.get(b.trade ?? '')?.name ?? content.buildingById.get(b.def)?.name);
+  return `the ${(name ?? 'orchard').toLowerCase()}`;
 }
 
 function flowers(state: WorldState): number[] {
@@ -70,7 +74,7 @@ function whereabouts(state: WorldState, tile: number): string {
 export const swarm: CardRule = {
   ask(state, def) {
     const all = flowers(state);
-    const homes = state.buildings.filter(bee).map((b) => doorOf(state, b.id));
+    const homes = state.buildings.filter(wantsBees).map((b) => doorOf(state, b.id));
     const { index } = seasonNow(state);
     let best: { at: number; home: number } | undefined;
     let most = -1;
@@ -104,13 +108,13 @@ export const swarm: CardRule = {
     );
   },
   words(state, u, def) {
-    const home = state.buildings.find((b) => bee(b) && doorOf(state, b.id) === u.data[HOME]);
+    const home = state.buildings.find((b) => wantsBees(b) && doorOf(state, b.id) === u.data[HOME]);
     const next = nextFlowers(flowers(state), u.data[AT]!, def.n.reach!, def.n.drift!);
     return [
       ['place', whereabouts(state, u.data[AT]!)],
       ['near', String(def.n.near)],
       ['reach', String(def.n.reach)],
-      ['home', `the ${(content.buildingById.get(home?.def ?? '')?.name ?? 'orchard').toLowerCase()}`],
+      ['home', calledBy(home)],
       ['next', String(manhattan(next, u.data[HOME]!))],
     ];
   },

@@ -3,6 +3,7 @@
 // when the festival is over, and put away at midnight. What the two bend is one list, made again only when
 // it changes, so the town's effects stand while it does not.
 import { HAND, type SeasonTerm, type TownEffect, type UndertakingDef, undertakingById } from '@qoti/content';
+import { SEASON_NAMES } from '../../constants';
 import type { Draft, SeasonHand, TickCtx, Undertaken, WorldState } from '../../contracts';
 import { roll } from '../../rng/roll';
 import { findById } from '../../state/entities';
@@ -51,33 +52,60 @@ export function layDown(state: WorldState, ctx: TickCtx, d: Draft): void {
       value: 0,
     };
   });
-  const [a, b] = cards.map((u) => undertakingById.get(u.card)!) as [UndertakingDef, UndertakingDef];
-  const now = seasonNow(state);
-  const season: SeasonHand = {
-    season: d.season,
-    laid: now.today,
-    name: seasonName(state, d.season, a, b),
-    cards,
-    force: [],
-    terms: [],
-  };
-  const pairing = pairingOf(a, b);
-  if (pairing) season.pairing = pairing;
-  if (cards.some((u) => u.by === -1)) season.helper = fullName(findById(state.residents, d.helper));
-  state.hand.season = season;
+  const helper = cards.some((u) => u.by === -1) ? fullName(findById(state.residents, d.helper)) : undefined;
   state.hand.draft = null;
-  for (const { u, def, rule } of inHand(season)) rule.begin?.(state, ctx, u, def);
-  recount(state);
+  const season = turnOver(state, ctx, cards, helper);
+  const [a, b] = cards.map((u) => undertakingById.get(u.card)!) as [UndertakingDef, UndertakingDef];
   chronicle(state, ctx, 'season-named', {
     text: [
       ['a', a.name],
       ['b', b.name],
       ['name', season.name],
-      ['season', wordsOf(state, cards[0]!, a).find(([k]) => k === 'season')![1]],
+      ['season', SEASON_NAMES[d.season % 4]!.toLowerCase()],
     ],
     seats: state.seats.map((s) => s.seat),
     variant: roll(state, 'hand-page', 3, d.season),
   });
+}
+
+/** These are the season from now on: they begin, are counted, and what they bend is in force. */
+function turnOver(state: WorldState, ctx: TickCtx, cards: Undertaken[], helper?: string): SeasonHand {
+  const [a, b] = cards.map((u) => undertakingById.get(u.card)!);
+  const now = seasonNow(state);
+  const season: SeasonHand = {
+    season: now.index,
+    laid: now.today,
+    name: seasonName(state, now.index, a!, b ?? a!),
+    cards,
+    force: [],
+    terms: [],
+  };
+  const pairing = b ? pairingOf(a!, b) : null;
+  if (pairing) season.pairing = pairing;
+  if (helper) season.helper = helper;
+  state.hand.season = season;
+  for (const { u, def, rule } of inHand(season)) rule.begin?.(state, ctx, u, def);
+  recount(state);
+  return season;
+}
+
+/**
+ * Puts these cards in force without a draft, as this town can be asked for them now (a bench trying each
+ * alone, a page set up for a picture). False, and nothing done, when it cannot be asked for one of them.
+ */
+export function undertake(state: WorldState, ctx: TickCtx, ids: readonly string[]): boolean {
+  const cards: Undertaken[] = [];
+  for (const card of ids) {
+    const def = undertakingById.get(card);
+    const asked = def && ruleOf(card)?.ask(state, def);
+    if (!asked) return false;
+    cards.push({ card, by: state.seats[cards.length]?.seat ?? -1, value: 0, ...asked });
+  }
+  if (cards.length === 0) return false;
+  if (state.hand.season) putAway(state, ctx);
+  state.hand.draft = null;
+  turnOver(state, ctx, cards);
+  return true;
 }
 
 // --- In force ------------------------------------------------------------------------------------
