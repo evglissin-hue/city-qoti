@@ -70,7 +70,7 @@ export const riddleWords = {
       text: [
         'There is something new about {about}.',
         'Something about {about} was different this morning.',
-        'Somebody has noticed something about {about}. They will not say what.',
+        'Something has been noticed about {about}. Nobody will say what.',
       ],
       closes: ['It is out there, or in the books. It goes on the board once you have found it.'],
       solo: ['It is out there, or in the books. It goes on the board once you have found it.'],
