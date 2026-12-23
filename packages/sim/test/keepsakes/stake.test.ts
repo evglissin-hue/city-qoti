@@ -2,11 +2,12 @@
 // nothing and takes a memory with it, and one that warns of a loss that never comes, are as bad as each
 // other. So each answer here is held against what the same command then really does.
 import { describe, expect, it } from 'vitest';
+import { commandHandlers } from '../../src/commands';
 import { MAP_SIZE } from '../../src/constants';
 import type { Command, WorldState } from '../../src/contracts';
 import { hostPlaceId } from '../../src/state/evenings';
 import { hashState } from '../../src/state/hash';
-import { memoriesAtStake } from '../../src/systems/keepsakes/stake';
+import { COSTLY_COMMANDS, memoriesAtStake } from '../../src/systems/keepsakes/stake';
 import { placeIndex } from '../../src/systems/places';
 import { run } from '../helpers';
 import { bench, benchPlace, everywhere, fp, happened, hourPass, put, rememberingVillage } from './kit';
@@ -41,6 +42,62 @@ const move = (id: number, x: number, z: number): Command => ({
   fx: fp(x),
   fz: fp(z),
   rot: 0,
+});
+
+/** Commands that move nothing, take down nothing and build on nothing. */
+const HARMLESS = [
+  'agreement.',
+  'bandit.decide',
+  'build.customize',
+  'build.pinRecipe',
+  'build.setPaused',
+  'build.setPriority',
+  'carrier.',
+  'charter.',
+  'commission.',
+  'decor.place',
+  'decor.placeRun',
+  'district.',
+  'duet.',
+  'festival.',
+  'gate.set',
+  'gathering.host',
+  'guide.',
+  'hand.',
+  'ledger.',
+  'loan.',
+  'meeting.',
+  'note.',
+  'place.',
+  'plan.add',
+  'plan.comment',
+  'plan.edit',
+  'plan.remove',
+  'plan.seen',
+  'project.workDay',
+  'request.',
+  'riddle.',
+  'road.rename',
+  'road.setEvening',
+  'season.',
+  'seat.',
+  'sys.',
+  'table.',
+  'time.',
+  'turnOut.call',
+  'valley.',
+  'walk.',
+  'watch.',
+  'zone.',
+];
+
+describe('the commands a guard asks about', () => {
+  it('are every one that can take away what holds a spot, and no others', () => {
+    for (const { type } of commandHandlers) {
+      const harmless = HARMLESS.some((h) => (h.endsWith('.') ? type.startsWith(h) : type === h));
+      expect([type, COSTLY_COMMANDS.has(type)]).toEqual([type, !harmless]);
+    }
+  });
 });
 
 describe('what a command would cost', () => {

@@ -495,10 +495,18 @@ describe('I0 contracts', () => {
     >();
     expectTypeOf<Ghost['kind']>().toExtend<string>();
     expectTypeOf<ToWorker['k']>().toEqualTypeOf<
-      'init' | 'turns' | 'snapshot' | 'hash' | 'inspect' | 'thread' | 'debugCorrupt' | 'debugThreads'
+      | 'init'
+      | 'turns'
+      | 'snapshot'
+      | 'hash'
+      | 'inspect'
+      | 'stake'
+      | 'thread'
+      | 'debugCorrupt'
+      | 'debugThreads'
     >();
     expectTypeOf<FromWorker['k']>().toEqualTypeOf<
-      'ready' | 'update' | 'agents' | 'hash' | 'snapshot' | 'error' | 'inspected' | 'threaded'
+      'ready' | 'update' | 'agents' | 'hash' | 'snapshot' | 'error' | 'inspected' | 'staked' | 'threaded'
     >();
     expectTypeOf<RoomConnection>().toHaveProperty('submit');
     expectTypeOf<RoomConnection>().toHaveProperty('status');

@@ -1,4 +1,4 @@
-import type { Command, Lens, SeatId } from '@qoti/sim';
+import type { Command, Lens, MemoriesAtStake, SeatId } from '@qoti/sim';
 import type { Signal } from '@preact/signals';
 import type { RenderApi } from '../render/api';
 import type { FestivalDraft } from '../ui/state';
@@ -52,5 +52,8 @@ export interface ToolContext {
   camera: CameraController;
   seat: SeatId;
   submit(cmd: Command): number;
+  /** What commands would cost the places that remember, and sending one that has been asked about already. */
+  stakes?(cmds: Command[]): Promise<MemoriesAtStake[]>;
+  submitSure?(cmd: Command): number;
   ui: UiApi;
 }
