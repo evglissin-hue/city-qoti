@@ -147,6 +147,12 @@
   --pin: var(--paint-red);
 }
 
+/* The pin the string is tied to, at the foot of the card. */
+.pin.knot {
+  top: auto;
+  bottom: -7px;
+}
+
 /* --- What is asked in town --- */
 
 .cork-card {
@@ -557,14 +563,19 @@ button.face.named {
     height: 56px;
   }
 
+  .face-not {
+    top: 42px;
+  }
+
   .cork-side {
     gap: 13px;
     padding-top: 6px;
   }
 
   .note {
-    padding: 12px 13px 9px;
+    padding: 11px 13px 8px;
     font-size: var(--text-sm);
+    line-height: 1.32;
   }
 
   .note.numbers {

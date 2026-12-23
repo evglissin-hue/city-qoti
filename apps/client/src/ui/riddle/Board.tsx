@@ -127,6 +127,7 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
           <i class="pin gold" />
           <h2>{titleOf(view)}</h2>
           <p>{view.question}</p>
+          <i class="pin red knot" />
         </header>
 
         <section class="cork-side left" aria-label={showsBoth ? 'From the books' : 'What you have'}>
@@ -414,8 +415,8 @@ function Grain() {
 }
 
 /**
- * The red string: from the question's pin to the three faces under it, and on behind them to the three
- * below, sagging a little. It is tied where the pins are, whatever the window does to the board.
+ * The red string: from the pin at the foot of the question to the three faces under it, and on behind them
+ * to the three below, sagging a little. It is tied where the pins are, whatever the window does to the board.
  */
 function Strings({ faces }: { faces: number }) {
   const ref = useRef<SVGSVGElement>(null);
@@ -430,7 +431,7 @@ function Strings({ faces }: { faces: number }) {
         const box = pin.getBoundingClientRect();
         return [box.x + box.width / 2 - left, box.y + box.height / 2 - top];
       };
-      const from = cork.querySelector('.cork-card > .pin');
+      const from = cork.querySelector('.cork-card > .knot');
       if (!from) return;
       const pins = [...cork.querySelectorAll('.cork-faces .face > .pin')].map(at);
       const next = pins.map(([x, y], i) => {

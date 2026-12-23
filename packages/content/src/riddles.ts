@@ -122,7 +122,7 @@ export const riddleWords = {
     },
   },
   /** Before what else they know, when there is something. */
-  butI: ['I will tell you this, though.', 'But I will say this.', 'If it helps.', 'Though.'],
+  butI: ['I will tell you this, though.', 'But I will say this.', 'If it helps.', 'One thing, though.'],
   /** What somebody out on the errand is doing, on their card. */
   doing: ['Out, at this hour, and not saying why', 'Up and about at four in the morning, for reasons'],
   /** What a riddle leaves in a mood: `[modifier, words]`. */
