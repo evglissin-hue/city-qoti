@@ -10,6 +10,7 @@ import { moneyBalance } from '../../src/systems/economy/money';
 import { pick } from '../../src/systems/riddle/course';
 import { heldIn } from '../../src/systems/riddle/deeds';
 import { createTickCtx, runTick } from '../../src/turn';
+import { riddleView } from '../../src/view/riddle';
 import { pickEvening, PAIR, stock, tickOf, town } from './kit';
 
 const CANDLES = content.goodIndex.get('candles')!;
@@ -39,6 +40,9 @@ describe('the errand, through a night', () => {
       let did = -1;
       /** Where they were when the errand was over. */
       let inAt = -1;
+      /** The night as the valley shows it, and how long they were seen with something in hand. */
+      let scene = riddleView(s).scene;
+      let carried = 0;
       while (s.tick < tickOf(day + 1, 7)) {
         const balance = moneyBalance(s);
         const before = {
@@ -51,8 +55,10 @@ describe('the errand, through a night', () => {
           pantry: other?.pantry[BREAD] ?? 0,
         };
         runTick(s, ctx);
+        for (const e of ctx.events) if (e.e === 'riddle.updated') scene = e.r.scene;
         ctx.events.length = 0;
         const who = findById(s.residents, r.culprit)!;
+        if (scene?.has) carried += 1;
         const now = s.riddle.now?.been[0];
         const night = s.tick > tickOf(day + 1, 1) && s.tick < tickOf(day + 1, 6);
         if (night && who.inside === 0) outdoors += 1;
@@ -81,6 +87,12 @@ describe('the errand, through a night', () => {
       if (def.deed === 'light') expect(inThing).toBeGreaterThan(60);
       else expect(atSpot).toBeGreaterThan(5);
       expect(inAt).toBe(home);
+      // Flowers and a loaf are seen in somebody's hands on the way, and not after; nothing else is.
+      if (def.deed === 'posy' || def.deed === 'loaf') {
+        expect(carried).toBeGreaterThan(5);
+        expect(carried).toBeLessThan(outdoors);
+      } else expect(carried).toBe(0);
+      expect(scene?.has).toBeUndefined();
       expect(night.home).toBeLessThan(tickOf(day + 1, 6.5));
       // What was done to the town, exactly.
       expect(at.balance).toBe(0);

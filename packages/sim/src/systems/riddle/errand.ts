@@ -179,4 +179,6 @@ function step(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, e: R
   }
   e.leg += 1;
   e.since = -1;
+  // On from a stop on the way there with something in hand.
+  if (!doing && e.leg <= e.at) emitRiddle(state, ctx);
 }

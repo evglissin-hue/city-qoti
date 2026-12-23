@@ -98,6 +98,12 @@ function sceneOf(state: WorldState): RiddleScene | undefined {
     const left = now.been.flatMap((n) => (n.left === undefined ? [] : [n.left])).pop();
     if (left !== undefined) scene.left = left;
   }
+  // The flowers are in hand from the bed they were picked in to the spot; a loaf from the shelf to the step.
+  if (e && e.leg >= 0 && e.leg < e.legs.length) {
+    const tonight = did[did.length - 1] ?? -1;
+    if (def.deed === 'posy' ? e.leg === e.at && tonight < e.start : def.deed === 'loaf' && e.leg > e.at)
+      scene.has = true;
+  }
   if (now.stage === 'settled' && now.answer === 'tell') scene.told = true;
   return scene;
 }

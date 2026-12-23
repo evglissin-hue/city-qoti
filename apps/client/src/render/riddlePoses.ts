@@ -6,30 +6,29 @@ import { MOTION, TASK, type PropKind } from '@qoti/art';
 import { AGENT_STRIDE, AgentAnim, AgentField, type RiddleScene } from '@qoti/sim';
 import type { PoseFrame, PoseProvider, StagedPose } from './poses';
 
-/** What is carried there, and what is carried on or home. */
-const CARRIES: Readonly<Record<string, readonly [there: PropKind, after: PropKind]>> = {
-  posy: ['flowers', 'lantern'],
-  loaf: ['lantern', 'crust'],
-  mend: ['hammer', 'hammer'],
-};
+/** What goes somewhere, in hand once they have it (`RiddleScene.has`), and a tool that goes there and back. */
+const HAS: Readonly<Record<string, PropKind>> = { posy: 'flowers', loaf: 'crust' };
+const TOOL: Readonly<Record<string, PropKind>> = { mend: 'hammer' };
 
-/** Whether tonight's is done already. */
-export const doneTonight = (scene: RiddleScene): boolean => {
-  const last = scene.did[scene.did.length - 1];
-  return last !== undefined && last >= scene.out;
-};
+/** What is in their hand on the street: that, or the lantern. */
+export const inHand = (scene: RiddleScene): PropKind =>
+  (scene.has && HAS[scene.deed]) || TOOL[scene.deed] || 'lantern';
 
-/** What they do at the spot, or null for standing there. */
-export function atTheSpot(
-  deed: string,
-  now: number,
-  x: number,
-  z: number,
-  heading: number,
-): StagedPose | null {
+/** Bent to the ground: to a flower bed, a jam jar, somebody's step. */
+const bent = (x: number, z: number, heading: number): StagedPose => ({
+  x,
+  z,
+  heading,
+  motion: MOTION.task,
+  kind: TASK.bind,
+  phase: 0,
+});
+
+/** What they do at the spot. */
+export function atTheSpot(deed: string, now: number, x: number, z: number, heading: number): StagedPose {
   switch (deed) {
     case 'posy':
-      return { x, z, heading, motion: MOTION.task, kind: TASK.bind, phase: 0 };
+      return bent(x, z, heading);
     case 'bell':
       return { x, z, heading, motion: MOTION.task, kind: TASK.draw, phase: 0, prop: 'rope' };
     case 'mend':
@@ -47,11 +46,22 @@ export function atTheSpot(
     }
     case 'coin':
     case 'candle':
+    case 'loaf':
       return { x, z, heading, motion: MOTION.reach, phase: 0 };
     default:
-      return null;
+      return standing(x, z, heading);
   }
 }
+
+/** Standing, with the lantern: nobody out at this hour sits down on a bench or stops for a chat. */
+const standing = (x: number, z: number, heading: number): StagedPose => ({
+  x,
+  z,
+  heading,
+  motion: AgentAnim.idle,
+  phase: 0,
+  prop: 'lantern',
+});
 
 let scene: RiddleScene | undefined;
 
@@ -66,17 +76,16 @@ export const riddlePoses: PoseProvider = {
   pose(id, x, z, f) {
     if (!scene || scene.who !== id) return null;
     const rows = f.mirror.agents.latest;
-    let anim: number = AgentAnim.idle;
-    let heading = 0;
-    for (let o = 0; o + AGENT_STRIDE <= rows.length; o += AGENT_STRIDE) {
-      if (rows[o + AgentField.id] !== id) continue;
-      anim = rows[o + AgentField.anim]!;
-      heading = rows[o + AgentField.heading]!;
-      break;
-    }
-    if (scene.there && anim !== AgentAnim.walk) return atTheSpot(scene.deed, f.now, x, z, heading);
-    if (anim !== AgentAnim.walk) return null;
-    const held = CARRIES[scene.deed] ?? (['lantern', 'lantern'] as const);
-    return { x, z, heading, motion: AgentAnim.walk, phase: 0, prop: held[doneTonight(scene) ? 1 : 0] };
+    let o = 0;
+    while (o + AGENT_STRIDE <= rows.length && rows[o + AgentField.id] !== id) o += AGENT_STRIDE;
+    if (o + AGENT_STRIDE > rows.length) return null;
+    const heading = rows[o + AgentField.heading]!;
+    if (rows[o + AgentField.anim] === AgentAnim.walk)
+      return { x, z, heading, motion: AgentAnim.walk, phase: 0, prop: inHand(scene) };
+    // Stopped: where the sim has them, whatever bench is near.
+    const sx = rows[o + AgentField.x]!;
+    const sz = rows[o + AgentField.z]!;
+    if (scene.there) return atTheSpot(scene.deed, f.now, sx, sz, heading);
+    return HAS[scene.deed] ? bent(sx, sz, heading) : standing(sx, sz, heading);
   },
 };

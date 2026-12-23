@@ -155,6 +155,8 @@ export interface RiddleScene {
   /** Who is on the errand now (0 with nobody), and whether they stand at the spot. */
   who: EntityId;
   there: boolean;
+  /** Whether they have in their hands what goes somewhere tonight: the flowers, the loaf. */
+  has?: true;
   /** Told: the piece it left is up, and nothing more is drawn. */
   told?: true;
 }
