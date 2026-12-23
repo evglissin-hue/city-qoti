@@ -82,7 +82,9 @@ test('the card is dealt, set aside, stamped and turned over', { tag: '@smoke' },
   await page.screenshot({ path: `${SHOTS_DIR}/table-back.png`, animations: 'disabled' });
   await page.getByTestId('feed-fold').click();
   await expect(feed).toHaveCount(0);
-  await expect(stamped).toBeVisible();
+  // (A tavern is also work for idle hands: when that stamps the last line there is, the card has cleared.)
+  const clear = (await table(page)).clear;
+  await expect(clear ? page.locator('[data-testid="table-card"][data-face="clear"]') : stamped).toBeVisible();
 });
 
 test('the card is taken up, walked and turned by key', async ({ page }) => {
