@@ -23,6 +23,7 @@ import { mockTally, overlayEveningMocks } from './mocks/evening';
 import { mockFestivalResult, mockRaidResult, mockSeasonCard, mockSeasonReport } from './mocks/seasons';
 import { mockSession, mockVillageSession } from './mocks/session';
 import { mockShowResult } from './mocks/show';
+import { mockTable } from './mocks/table';
 import { mockLetters } from './mocks/village';
 import { AwayLetterPanel } from './panels/AwayLetter';
 import { EditionPanel } from './panels/Edition';
@@ -361,6 +362,8 @@ describe('gap pins', () => {
     overlayEveningMocks(mock.session);
     const open = mock.session.mirror.gaps.value!.open;
     expect(open.length).toBeGreaterThan(0);
+    // Every gap has its pin while the back of the card is up.
+    mock.session.ui.tableBack.value = true;
     view = await mount(h(GapTags, { session: mock.session }));
     const pins = [...view.root.querySelectorAll<HTMLElement>('.gap-pin')];
     expect(pins).toHaveLength(open.length);
@@ -376,8 +379,28 @@ describe('gap pins', () => {
   it('centers the camera on its tile when clicked', async () => {
     const mock = mockSession();
     overlayEveningMocks(mock.session);
+    mock.session.ui.tableBack.value = true;
     view = await mount(h(GapTags, { session: mock.session }));
     await view.click(view.root.querySelector('.gap-pin')!);
     expect(mock.calls.some((c) => c.method === 'focus')).toBe(true);
+  });
+
+  it('stand only for what the card asks while it lies face up, and go with its stamp', async () => {
+    const mock = mockSession();
+    overlayEveningMocks(mock.session);
+    const m = mock.session.mirror;
+    const gap = m.gaps.value!.open[0]!;
+    view = await mount(h(GapTags, { session: mock.session }));
+    expect(view.root.querySelectorAll('.gap-pin')).toHaveLength(0);
+    m.table.value = mockTable([
+      { key: `gap:${gap.id}`, lane: 'hearth' },
+      { key: 'purse:red', lane: 'ledger' },
+    ]);
+    await settle();
+    const ids = () => [...view!.root.querySelectorAll('.gap-pin')].map((p) => p.getAttribute('data-testid'));
+    expect(ids()).toEqual([`gap-tag-${gap.id}`]);
+    m.table.value = mockTable([{ key: `gap:${gap.id}`, lane: 'hearth', done: 4000 }]);
+    await settle();
+    expect(ids()).toEqual([]);
   });
 });

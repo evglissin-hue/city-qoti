@@ -50,6 +50,7 @@ import { smokeArrows, smokeWash, smokingWorks } from '../overlaySmokeDraw';
 import { watchedWash } from '../overlayThreatDraw';
 import { chunkOfTile, floodTint, shelterShares } from '../overlayFloodDraw';
 import { drapeGrid, drapeOutline, drapeRing, drapeTiles, groundY, mergeDrapes, type Rgba } from '../drape';
+import { litGround } from '../litGround';
 import { COUNT_ICONS, countIcon, iconAtlas, IconSprites, STATUS_ICONS } from '../icons';
 import { calmMarks, type CalmMark } from '../calm';
 import { buildingGeometry, standLevel } from '../kitGeometry';
@@ -66,7 +67,7 @@ import { levelY } from '../coords';
 import type { LayerContext, RenderLayer } from './types';
 
 export type HighlightArea =
-  | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both' }
+  | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both'; lit?: boolean }
   /** `outline` inks the tiles' edge with the faintest wash inside, in place of a filled block. */
   | {
       tiles: [number, number][];
@@ -78,6 +79,8 @@ export type HighlightArea =
        * between tiles that are not neighbors (the start of the next leg) is not drawn.
        */
       path?: boolean;
+      /** A pool of light with a chalk line round it, seen through the houses too (litGround.ts). */
+      lit?: boolean;
     }
   | null;
 
@@ -294,6 +297,10 @@ export function overlaysLayer(): OverlaysLayer {
   const glintMaterial = sheet.clone();
   glintMaterial.opacity = 0.8;
   const hlMaterial = sheet.clone();
+  // The line of a lit place, once more where a house hides it: faint, so it reads as behind the wall.
+  const behindMaterial = sheet.clone();
+  behindMaterial.depthTest = false;
+  behindMaterial.opacity = 0.32;
   let status: IconSprites | null = null;
   let signs: IconSprites | null = null;
   /** The counts on a group's mark, drawn over its sign's shoulder. */
@@ -1254,6 +1261,19 @@ export function overlaysLayer(): OverlaysLayer {
     }
     const area = highlightArea;
     if (!area) return;
+    if (area.lit) {
+      const lit = litGround(ctx.mirror, area);
+      if (!lit) return;
+      hlMaterial.opacity = 1;
+      const g = new Group();
+      add(lit.pool, hlMaterial, g);
+      add(lit.line, hlMaterial, g);
+      add(lit.line.clone(), behindMaterial, g).renderOrder = 6;
+      ctx.scene.add(g);
+      highlightGroup = g;
+      ctx.invalidate();
+      return;
+    }
     const tone = TONES[area.tone ?? 'hearth'];
     // A place's outline is a quiet line; the other highlights hold a steady, middling strength.
     hlMaterial.opacity = 'tiles' in area && area.outline ? 1 : 0.62;
@@ -1530,6 +1550,7 @@ export function overlaysLayer(): OverlaysLayer {
       counts?.dispose();
       sheet.dispose();
       hlMaterial.dispose();
+      behindMaterial.dispose();
       flowMaterial.dispose();
       glintMaterial.dispose();
     },

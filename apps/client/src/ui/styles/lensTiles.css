@@ -62,7 +62,8 @@
   transform: translateY(-7px);
   box-shadow:
     inset 0 1.5px 0 color-mix(in srgb, var(--paint-white) 26%, transparent),
-    0 9px 0 -1px color-mix(in srgb, var(--ink-line) 46%, transparent);
+    0 3px 0 var(--ink-line),
+    0 9px 5px -1px color-mix(in srgb, var(--ink-line) 34%, transparent);
 }
 
 .books-list .book-tile.on-card::before {
@@ -95,16 +96,17 @@
   color: var(--accent);
 }
 
-/* What is new hangs from the cover as a paper ticket. */
+/* What is new hangs from the cover as a paper ticket: plain paper, since it asks for nothing. */
 .books-list .book-tile .book-mark {
   position: absolute;
   top: -6px;
   right: -5px;
   padding: 1px 6px 2px;
-  border: 1.5px solid var(--ink-line);
+  border: 1.3px solid color-mix(in srgb, var(--ink-line) 70%, transparent);
   border-radius: var(--radius-label);
-  background: var(--paint-gold);
-  color: var(--ink);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-weight: 400;
   line-height: 1.2;
 }
 

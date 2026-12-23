@@ -5,7 +5,7 @@
 // for (a click on a letter, a season chip) opens at once, as before. A waiting card stays mounted
 // (hidden), so its own effects still run. Also paper by lamplight: dusk to dawn.
 import { signal } from '@preact/signals';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { calendar } from '@qoti/sim';
 import { chapterName } from './chapter';
 import { eraName } from './era';
 import { SEASON_KEY, festivalName } from './seasons';
@@ -205,5 +205,7 @@ export const lampOverride = signal<boolean | null>(null);
 
 export function lamplit(tick: number): boolean {
   if (lampOverride.value !== null) return lampOverride.value;
-  return lamplitHour((((tick % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY) / TICKS_PER_HOUR);
+  // The clock's own hour: tick 0 is six in the morning, not midnight.
+  const { hour, minute } = calendar(tick);
+  return lamplitHour(hour + minute / 60);
 }

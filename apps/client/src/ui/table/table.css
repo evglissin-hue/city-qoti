@@ -24,7 +24,11 @@
   width: 100%;
   perspective: 900px;
   pointer-events: auto;
-  animation: card-dealt 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* Six in the morning: a new one is laid down over the last. */
+.table-card.dealt {
+  animation: card-dealt 620ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .lamplight .table-card {
@@ -339,19 +343,22 @@
   }
 }
 
+/* The flap is the card's own back, lying over the print; past the crease the table shows through. */
 .card-corner i {
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 12px;
-  height: 12px;
+  top: 0;
+  right: 5px;
+  width: 14px;
+  height: 14px;
   background: linear-gradient(
     45deg,
-    var(--stock-edge) 0 44%,
-    color-mix(in srgb, var(--ink-line) 70%, transparent) 44% 54%,
-    transparent 54%
+    var(--paper-light) 0 46%,
+    color-mix(in srgb, var(--ink-line) 78%, transparent) 46% 54%,
+    color-mix(in srgb, var(--ink-line) 22%, transparent) 54%
   );
-  border-radius: 0 0 0 2px;
+  border: solid color-mix(in srgb, var(--ink-line) 78%, transparent);
+  border-width: 0 0 1.2px 1.2px;
+  border-radius: 0 0 0 3px;
   transition:
     width 130ms ease,
     height 130ms ease;
@@ -359,8 +366,8 @@
 
 .card-corner:hover i,
 .card-corner:focus-visible i {
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
 }
 
 /* Folded away: the line goes over with its corner. */
@@ -547,8 +554,8 @@
 .card-stamps {
   display: flex;
   justify-content: center;
-  gap: 16px;
-  padding: 7px 0 4px;
+  gap: 14px;
+  padding: 6px 0 2px;
 }
 
 .table-corner .table-card .card-token {
@@ -560,12 +567,16 @@
   color: var(--ink-of);
 }
 
+.table-corner .table-card .card-stamps .card-token {
+  width: 60px;
+  height: 58px;
+}
+
 .card-token.done .card-mark {
   opacity: 0.5;
 }
 
 .card-token .card-stamp {
-  top: 50%;
   left: 50%;
   right: auto;
   width: 40px;
@@ -573,15 +584,10 @@
   margin: -20px 0 0 -20px;
 }
 
-.card-stamps .card-token {
-  width: 52px;
-  height: 54px;
-}
-
 .card-stamps .card-token .card-stamp {
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
 }
 
 /* The strip: as wide as its marks, low enough to lie under an open book. */
@@ -734,20 +740,19 @@
   background: var(--paper-light);
 }
 
-/* The post: envelopes on top of one another, the newest one's mark on the top one. */
+/* The post: letters on top of one another, face up, the newest on top. */
 .post-stack {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: block;
   width: 42px;
-  height: 32px;
+  height: 31px;
 }
 
 .post-sheet {
   position: absolute;
-  inset: 1px;
+  inset: 0;
   border: 1.5px solid var(--ink-line);
-  border-radius: 3px;
+  border-radius: 2.5px;
   background: var(--paper-light);
 }
 
@@ -761,10 +766,33 @@
   transform: rotate(9deg);
 }
 
-.post-stack .glyph {
-  position: relative;
-  width: 21px;
-  height: 21px;
+.post-address {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-line) 62%, transparent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* What the letter is about, for a postage stamp. */
+.post-postage {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 19px;
+  border: 1.2px dotted color-mix(in srgb, var(--ink-line) 80%, transparent);
+  background: var(--paint-cream);
+}
+
+.post-postage .glyph {
+  width: 14px;
+  height: 14px;
 }
 
 /* --- Calm motion ---------------------------------------------------------------------------------- */

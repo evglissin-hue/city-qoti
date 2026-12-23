@@ -151,5 +151,6 @@ export function openAsk(session: Session, line: TableLine): void {
 
 /** Lights a line on the ground while the pointer or the keyboard rests on it (null puts it out). */
 export function lightAsk(session: Session, line: TableLine | null): void {
-  setGroundLayer(session, 'card', line ? askArea(session, line) : null);
+  const area = line && askArea(session, line);
+  setGroundLayer(session, 'card', area && { ...area, lit: true });
 }

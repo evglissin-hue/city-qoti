@@ -3,8 +3,7 @@
 // table view (docs/spec/23-two-at-the-table.md, 1), so they can be tested without a screen.
 import { clearTable } from '@qoti/content';
 import {
-  TICKS_PER_DAY,
-  TICKS_PER_HOUR,
+  calendar,
   type GapView,
   type SeatId,
   type SeatView,
@@ -145,11 +144,9 @@ export function laneWords(lane: TableLane, solo: boolean): string {
   return solo ? 'for the whole town' : 'for the two of you';
 }
 
-/** The hour on a stamp: "14:20". */
+/** The hour on a stamp, by the town's clock: "14:20". */
 export function stampHour(tick: number): string {
-  const day = ((tick % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY;
-  const hour = Math.floor(day / TICKS_PER_HOUR);
-  const minute = Math.floor(((day % TICKS_PER_HOUR) * 60) / TICKS_PER_HOUR);
+  const { hour, minute } = calendar(tick);
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 

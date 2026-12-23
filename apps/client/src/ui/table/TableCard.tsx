@@ -33,18 +33,25 @@ import { TableThings } from './Things';
 import { foldCard, readFold, tableArrows, turnCard } from './turn';
 import './table.css';
 
-/** How long a stamp takes to land and settle, and how long the last one is looked at before the card clears. */
+/** How long a stamp takes to land and settle, how long a new card takes to be laid down, and how long the
+ * last stamp is looked at before the card clears. */
 const LAND_MS = 900;
+const DEAL_MS = 700;
 const LAST_LOOK_MS = 1900;
 
-/** The corner of the table: the things that lie there, and the card under them. */
+/**
+ * The corner of the table: the things that lie there, and the card over their lower edges. `bare` leaves
+ * the things out, while a book or a tray needs the corner.
+ */
 export function TableCorner({
   session,
   room,
+  bare = false,
   children,
 }: {
   session: Session;
   room: Room;
+  bare?: boolean;
   children: ComponentChildren;
 }) {
   return (
@@ -54,7 +61,7 @@ export function TableCorner({
       style={{ '--card-width': `${room.width}px`, left: `${CORNER.left}px`, bottom: `${room.bottom}px` }}
       onKeyDown={tableArrows}
     >
-      <TableThings session={session} />
+      {!bare && <TableThings session={session} />}
       {children}
     </div>
   );
@@ -64,16 +71,19 @@ export function TableCorner({
 export function CardStock({
   session,
   face,
+  dealt = false,
   children,
 }: {
   session: Session;
   face: 'asks' | 'back' | 'clear' | 'guide' | 'strip' | 'waiting';
+  /** It is being laid on the table this moment. */
+  dealt?: boolean;
   children: ComponentChildren;
 }) {
   const turning = session.ui.tableTurning.value;
   return (
     <section
-      class={`table-card face-${face} ${turning ? `turning-${turning}` : ''}`}
+      class={`table-card face-${face} ${turning ? `turning-${turning}` : ''} ${dealt ? 'dealt' : ''}`}
       data-testid="table-card"
       data-face={face}
       aria-label={face === 'back' ? 'The back of the card' : 'The card on the table'}
@@ -141,36 +151,60 @@ export function CardFoot({ session, clear = false }: { session: Session; clear?:
   );
 }
 
-/** The stamps already seen to land, by session: each lands once, whenever this seat first sees it. */
-const landed = new WeakMap<Session, Set<string>>();
+/** What this seat has seen on the table already: the stamps that landed, and the day of the card. */
+interface Seen {
+  stamps: Set<string>;
+  day: number;
+}
 
-/** The lines whose stamp comes down now, with its thump. `up` is whether the card's face is in view. */
-function useLanding(session: Session, view: TableView | null, up: boolean): ReadonlySet<string> {
-  const done = (view?.lines ?? []).filter((l) => !isOpen(l)).map(lineId);
-  let book = landed.get(session);
-  if (!book && view) {
-    // What was stamped before this seat sat down is dry already.
-    book = new Set(done);
-    landed.set(session, book);
+const seenTables = new WeakMap<Session, Seen>();
+
+/** What was seen, or, the first time the seat sits down, what lies there now: it is dry already. */
+function seenOf(session: Session, view: TableView): Seen {
+  let seen = seenTables.get(session);
+  if (!seen) {
+    seen = { stamps: new Set(view.lines.filter((l) => !isOpen(l)).map(lineId)), day: view.day };
+    seenTables.set(session, seen);
   }
-  const fresh = up && book ? done.filter((id) => !book.has(id)) : [];
-  const [landing, setLanding] = useState<ReadonlySet<string>>(NONE);
-  const alive = useRef(true);
-  useEffect(() => () => void (alive.current = false), []);
-  const key = fresh.join('|');
-  useEffect(() => {
-    if (!key) return;
-    for (const id of fresh) book!.add(id);
-    audio().cue('stamp');
-    setLanding(new Set(fresh));
-    setTimeout(() => {
-      if (alive.current) setLanding(NONE);
-    }, LAND_MS);
-  }, [key]);
-  return fresh.length > 0 ? new Set([...fresh, ...landing]) : landing;
+  return seen;
 }
 
 const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * What happens on the table while this seat looks on: the stamps that come down now, each once and with
+ * its thump whenever the seat first sees it, and whether the card itself was dealt just now. `up` is
+ * whether the card's face is in view.
+ */
+function useArrivals(
+  session: Session,
+  view: TableView | null,
+  up: boolean,
+): { landing: ReadonlySet<string>; dealt: boolean } {
+  const seen = view && up ? seenOf(session, view) : null;
+  const fresh = seen ? view!.lines.filter((l) => !isOpen(l) && !seen.stamps.has(lineId(l))).map(lineId) : [];
+  const newDay = !!seen && view!.day !== seen.day;
+  const [landing, setLanding] = useState<ReadonlySet<string>>(NONE);
+  const [dealt, setDealt] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+  const later = (ms: number, then: () => void) => setTimeout(() => alive.current && then(), ms);
+  const key = fresh.join('|');
+  useEffect(() => {
+    if (!key) return;
+    for (const id of fresh) seen!.stamps.add(id);
+    audio().cue('stamp');
+    setLanding(new Set(fresh));
+    later(LAND_MS, () => setLanding(NONE));
+  }, [key]);
+  useEffect(() => {
+    if (!newDay) return;
+    seen!.day = view!.day;
+    setDealt(true);
+    later(DEAL_MS, () => setDealt(false));
+  }, [newDay]);
+  return { landing: key ? new Set([...fresh, ...landing]) : landing, dealt: dealt || newDay };
+}
 
 /** Whether the card shows itself cleared: a moment after the last stamp has landed, so it can be looked at. */
 function useCleared(clear: boolean, landing: boolean): boolean {
@@ -207,7 +241,7 @@ export function TableCard({ session }: { session: Session }) {
   // The guide's list folds by itself (ui/panels/Guide.tsx); only its back is drawn here.
   const strip = tucked || (folded && !guide);
   const hidden = !standard || (guide && (strip || !back)) || (tucked && room.narrow);
-  const landing = useLanding(session, view, !hidden && (strip || !back));
+  const { landing, dealt } = useArrivals(session, view, !hidden && (strip || !back));
   const cleared = useCleared(view?.clear ?? false, landing.size > 0);
   // The line in hand is put down with the book or the tool it was taken up for.
   useEffect(() => {
@@ -223,8 +257,8 @@ export function TableCard({ session }: { session: Session }) {
   if (strip) {
     const inHand = tucked ? lines.find((l) => lineId(l) === ui.tableInHand.value) : undefined;
     return (
-      <TableCorner session={session} room={room}>
-        <CardStock session={session} face="strip">
+      <TableCorner session={session} room={room} bare={tucked}>
+        <CardStock session={session} face="strip" dealt={dealt}>
           {inHand ? (
             <InHand {...look} line={inHand} />
           ) : (
@@ -263,7 +297,7 @@ export function TableCard({ session }: { session: Session }) {
   const face = cleared ? 'clear' : lines.length > 0 ? 'asks' : 'waiting';
   return (
     <TableCorner session={session} room={room}>
-      <CardStock key={`${day}`} session={session} face={face}>
+      <CardStock session={session} face={face} dealt={dealt}>
         <header class="card-head">
           <button
             type="button"

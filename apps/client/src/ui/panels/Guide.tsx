@@ -197,7 +197,7 @@ function GuideCard({
   const style = { '--lane': LANE_INK[lens] };
   if (folded || tucked) {
     return (
-      <TableCorner session={session} room={room}>
+      <TableCorner session={session} room={room} bare={tucked}>
         <CardStock session={session} face="strip">
           <div
             class={`guide-card folded lane-${lens}`}

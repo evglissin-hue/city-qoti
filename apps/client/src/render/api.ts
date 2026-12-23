@@ -98,16 +98,19 @@ export interface RenderApi {
   setBubbles?(on: boolean): void;
   /**
    * A soft highlight of an area (a wish's target area, a pattern site, a farm's reach),
-   * drawn on the ground. null clears it.
+   * drawn on the ground. null clears it. `lit` makes it a pool of the lane's light with a chalk line
+   * round it, to be found from across the valley and through the houses (a line of the card on the
+   * table under the pointer).
    */
   highlight?(
     area:
-      | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both' }
+      | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both'; lit?: boolean }
       | {
           tiles: [number, number][];
           tone?: 'hearth' | 'ledger' | 'both';
           outline?: boolean;
           path?: boolean;
+          lit?: boolean;
         }
       | null,
   ): void;

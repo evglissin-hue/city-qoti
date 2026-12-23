@@ -298,7 +298,8 @@ describe('Hearth strip', () => {
     view = await mount(h(HearthStrip, { session }));
     expect(runTogether(view.get('hearth-strip'))).toEqual([]);
     expect(view.get('hearth-evenings').textContent).toContain('27 of 40 out, fair');
-    expect(view.get('hearth-gaps').textContent).toContain('2 gaps open');
+    // The gaps are the card's to say, and its back's (ui/table), not the bar's as well.
+    expect(view.get('hearth-strip').textContent).not.toMatch(/gaps?/i);
     expect(view.get('hearth-wishes').textContent).toContain('1 waiting');
   });
 

@@ -6,6 +6,7 @@ import { fileAll } from '../../app/seasonsHook';
 import { pileEntries } from '../cards';
 import { Glyph } from '../icons';
 
+/** A letter as it lies face up: the address in three strokes, and what it is about for a postage stamp. */
 export function PostPicture({ session }: { session: Session }) {
   const pile = pileEntries(session);
   const top = pile[pile.length - 1];
@@ -15,7 +16,14 @@ export function PostPicture({ session }: { session: Session }) {
       {under > 1 && <i class="post-sheet third" />}
       {under > 0 && <i class="post-sheet second" />}
       <i class="post-sheet" />
-      {top && <Glyph id={top.glyph} />}
+      <svg class="post-address" viewBox="0 0 42 31" aria-hidden="true">
+        <path d="M6 14.5h12M6 19h15M6 23.5h9" />
+      </svg>
+      {top && (
+        <span class="post-postage">
+          <Glyph id={top.glyph} />
+        </span>
+      )}
     </span>
   );
 }
