@@ -148,11 +148,15 @@ The redesign added a second pass on the look (`17-presentation.md`, Visual direc
 | V5 Age of Steam | the Steam kit (was V3) | I4 |
 | V6 Bright Age and grand landmarks | the Bright Age kit (was V4) | I5 |
 | V7 Poster paint, pen and enamel | a new tone curve, light and palette, ink lines, the ground and the country beyond, every home, landmark, workplace, tree and centerpiece remade, and the whole interface and title redrawn | built after I4 wave one (it takes the next free number; V6 keeps its own) |
+| V8 Leaf and water | the river's course, bed, banks and bridges; seven kinds of tree, the wood's edge and floor; meadow, flowers, rock and hill | after V7, beside E1 |
+| V9 Stone, boat and beast | what people make and plant out in the open, boats and carts, beasts and birds, weather and hour, the lane at arm's length | after V8, beside E1 |
 
 A V wave owns render and art paths and touches no sim state, so it runs beside a gameplay wave that owns sim, content, bench and UI paths, as V1 ran beside I3. V2 to V4 are specified with the redesign below. V5 and V6 are as planned before:
 
 - **V5 Age of Steam (with I4 Town)**: the Age of Steam kit (brick, slate, mansards, ironwork, gas lamps, canal locks, barges, works with stacks and smoke), the era moment at the sealed Town Charter, restyling across eras, the Old Town pattern (`18-eras.md`). Lamps of the era color the light map.
 - **V7 Poster paint, pen and enamel** *(built 2026-12-23, `docs/build/cycle-v7-poster-paint.md`)*: the owner's call for a fundamental change of look, between the two waves of I4. `17-presentation.md`, Visual direction, third pass, is its spec; V6's kits start from its materials, its homes' characters and its landmark parts.
+- **V8 Leaf and water** *(built 2026-12-23, `docs/build/cycle-v8-leaf-and-water.md`)*: the owner asked for "even more visual improvements" to nature, trees and water, "another buf round or even two". `17-presentation.md`, Leaf and water, is its spec.
+- **V9 Stone, boat and beast** *(`docs/build/cycle-v9-stone-boat-and-beast.md`)*: the second of those rounds: everything that is neither a house nor the land itself.
 - **V6 Bright Age and grand landmarks (with I5)**: the Bright Age kit (stucco, art deco touches, electric lamps, tram wires, the station), grand landmarks.
 
 ## P1 Quality audit and polish (before I4)

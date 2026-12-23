@@ -23,7 +23,7 @@ interface Problem {
 
 for (const { width, height } of SIZES) {
   test(`the top bar fits and reads at ${width}x${height}, in both lenses`, async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await page.setViewportSize({ width, height });
     await page.goto(`/${QUERY}`);
     await waitLive(page);

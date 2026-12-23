@@ -14,6 +14,16 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-24',
+    lines: [
+      'I have walked the river from end to end. It bends. I had it down as straight, and nobody said a word.',
+      'You can see the bottom of it now: gravel, weed, a deep green run under the far bank, and the sky lying on top.',
+      'Every road has a bridge of its own. The footpath gets two logs and a pole to hold. I held it.',
+      'There are seven kinds of tree and at last I can tell which is which. One in thirty is very old and will not be hurried.',
+      'The woods have an edge to them: bramble, foxgloves, bluebells in spring. In autumn the birches go first and the oaks last.',
+    ],
+  },
+  {
     date: '2026-12-23',
     lines: [
       'The County sent a painter. She has done the whole valley over in poster color and drawn round it in ink.',

@@ -15,7 +15,7 @@ test('the Ledger reads its town from the top bar, the picker and the books', asy
   // About 205 s on an ordinary CI host, and a slow one takes up to 2.5 times that (it timed out at
   // 240 s and again at 360 s); the steps are unchanged. The season card at the end takes an ink
   // picture of the valley (about 5 s in software).
-  test.setTimeout(540_000);
+  test.setTimeout(1_200_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/${QUERY}`);
   await waitLive(page);

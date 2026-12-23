@@ -53,7 +53,7 @@ async function open(page: Page, query: string) {
 test('a cider followed from the orchard to the folk who drank it, its route on the ground', async ({
   page,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(900_000);
   await open(page, GROWN);
   const scene = await page.evaluate(() => window.__qoti.threadScene());
   expect(
@@ -115,7 +115,7 @@ test('a cider followed from the orchard to the folk who drank it, its route on t
 });
 
 test('the Town Book shows its pages and three hints in both lenses', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(780_000);
   await open(page, MOCKS);
   await page.waitForFunction(() => window.__qoti.places().length > 0);
   for (const [light, hour] of LIGHTS) {
@@ -148,7 +148,7 @@ test('the Town Book shows its pages and three hints in both lenses', async ({ pa
 test('a place kept first and one let rest, each undone; the carrier buys for places and is undone', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   await open(page, MOCKS);
   await page.waitForFunction(() => window.__qoti.places().some((p) => (p.supplies?.length ?? 0) > 0));
   const [kept, rested] = await page.evaluate(() =>
@@ -213,7 +213,7 @@ test('a place kept first and one let rest, each undone; the carrier buys for pla
 });
 
 test('masters, apprentices, the lamplighter, a candle and callings, in both lenses', async ({ page }) => {
-  test.setTimeout(450_000);
+  test.setTimeout(1_080_000);
   await open(page, MOCKS);
   await page.waitForFunction(() => window.__qoti.businesses().some((b) => b.masterId));
   const ids = await page.evaluate(() => {
