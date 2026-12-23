@@ -1,3 +1,4 @@
+import { MAP_SIZE } from '@qoti/sim';
 import { content, type GoodFamily } from '@qoti/content';
 import type { Session } from '../../app/session';
 import { useState } from 'preact/hooks';
@@ -154,6 +155,16 @@ export function act(session: Session, a: Alert): void {
     case 'place':
       session.render?.focus(action.x, action.z);
       break;
+    case 'memory': {
+      session.render?.focus(action.x, action.z);
+      const tile = action.z * MAP_SIZE + action.x;
+      for (const p of m.places.values())
+        if (p.memories?.some((x) => x.tile === tile)) {
+          session.ui.selection.value = { kind: 'place', id: p.id, turned: true };
+          break;
+        }
+      break;
+    }
     case 'letter': {
       const letter = m.letters.value.find((l) => l.arc === action.arc && l.step === action.step);
       if (letter) openLetter(session, letter);

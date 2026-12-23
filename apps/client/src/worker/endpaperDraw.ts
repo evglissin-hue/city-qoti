@@ -1097,6 +1097,55 @@ function labels(c: Cx): void {
   }
 }
 
+/**
+ * A small red bow, tied on the map where something happened: whoever drew it knew the place. One a place,
+ * its loops filled, clear of the lettering's own weight.
+ */
+function bows(c: Cx): void {
+  const { g, P, sc } = c;
+  const at = c.inp.remembers;
+  if (!at) return;
+  const r = Math.max(3.6, sc * 0.62);
+  g.lineJoin = 'round';
+  for (let i = 0; i + 1 < at.length; i += 2) {
+    P.at(at[i]!, at[i + 1]!);
+    const { x, y } = P;
+    const loop = (side: number): void => {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + side * r * 0.7, y - r * 1.25, x + side * r * 1.35, y - r * 0.55);
+      g.quadraticCurveTo(x + side * r * 1.45, y + r * 0.35, x, y);
+    };
+    const tails = (): void => {
+      g.beginPath();
+      g.moveTo(x - r * 0.75, y + r * 1.35);
+      g.quadraticCurveTo(x - r * 0.35, y + r * 0.5, x, y);
+      g.quadraticCurveTo(x + r * 0.35, y + r * 0.5, x + r * 0.8, y + r * 1.2);
+    };
+    ink(g, 'stroke', K.halo, 0.95);
+    g.lineWidth = r * 0.95;
+    for (const side of [-1, 1]) {
+      loop(side);
+      g.stroke();
+    }
+    tails();
+    g.stroke();
+    ink(g, 'stroke', K.berry, 1);
+    g.lineWidth = r * 0.36;
+    tails();
+    g.stroke();
+    ink(g, 'fill', K.berry, 1);
+    for (const side of [-1, 1]) {
+      loop(side);
+      g.fill();
+    }
+    ink(g, 'fill', K.roofInk, 1);
+    g.beginPath();
+    g.arc(x, y, r * 0.3, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 // 11. Border, compass, scale -------------------------------------------------------------------
 
 function border(c: Cx): void {
@@ -1275,6 +1324,7 @@ export function drawMap(g: Ctx, inp: EndpaperInput, size: number, opts: DrawOpts
   run('roofs', roofs);
   run('plans', plans);
   run('inks', (cx) => inkLayer(cx, cx.inp.inks.goods, 5));
+  run('bows', bows);
   run('labels', labels);
   run('border', border);
 }

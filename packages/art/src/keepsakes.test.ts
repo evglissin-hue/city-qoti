@@ -1,0 +1,44 @@
+// The small things a memory leaves: every shape can be made, is worth a few triangles and no more, and
+// hangs from where it says it does; and a piece knows where it can hold them.
+import { content } from '@qoti/content';
+import { describe, expect, it } from 'vitest';
+import { KEEPSAKE_SHAPES, keepsakeKitId, kitById, perchesOn } from './index';
+
+const make = (id: string) => kitById.get(id)!.build({ seed: 4 });
+
+describe('the keepsakes', () => {
+  it('are fourteen shapes, a kit each, small and hung by their top', () => {
+    expect(KEEPSAKE_SHAPES.length).toBe(14);
+    for (const shape of KEEPSAKE_SHAPES) {
+      const g = make(keepsakeKitId(shape));
+      const tris = g.getAttribute('position').count / 3;
+      expect(tris, shape).toBeGreaterThan(20);
+      expect(tris, shape).toBeLessThan(420);
+      g.computeBoundingBox();
+      const b = g.boundingBox!;
+      expect(b.max.x - b.min.x, shape).toBeLessThan(0.16);
+      expect(b.min.y, shape).toBeGreaterThan(-0.15);
+      expect(b.max.y, shape).toBeLessThan(0.14);
+    }
+  });
+
+  it('hang along the back of a bench from its ends in, clear of each other', () => {
+    const bench = content.decorById.get('bench')!.art;
+    const list = perchesOn(kitById.get(bench.kit)!.build({ seed: 1 }));
+    expect(list.length).toBe(5);
+    expect(list.every((p) => !p.stake && p.y > 0.2)).toBe(true);
+    expect(Math.abs(list[0]!.x - list[1]!.x)).toBeGreaterThan(0.24);
+  });
+
+  it('have a stake each beside a thing with no rail to it', () => {
+    for (const id of ['brazier', 'gazebo', 'ring-bench']) {
+      const art = content.decorById.get(id)!.art;
+      const g = kitById.get(art.kit)!.build({ seed: 1, ...(art.params && { params: art.params }) });
+      const list = perchesOn(g);
+      expect(
+        list.every((p) => p.stake && p.y === 0),
+        id,
+      ).toBe(true);
+    }
+  });
+});

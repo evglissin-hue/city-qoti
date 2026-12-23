@@ -175,7 +175,8 @@ export function write(
   ctx.events.push({
     e: 'notify',
     kind: 'memory',
-    text: memory.text,
+    // Told away from the spot, so it says where "here" is.
+    text: `At ${shownName(row)}: ${memory.text}`,
     at: [memory.tile % S, Math.floor(memory.tile / S)],
   });
   ctx.events.push({ e: 'places.updated', p: placesView(state) });

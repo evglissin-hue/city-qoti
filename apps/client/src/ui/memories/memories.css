@@ -473,6 +473,37 @@
   border-top: var(--rule);
 }
 
+/* --- The hover on the ground ----------------------------------------------------------------------------- */
+
+.peek-memory {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 2px 9px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: var(--rule);
+}
+
+.peek-memory .keepsake-art {
+  height: 34px;
+}
+
+.peek-memory p {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--season-ink);
+  text-wrap: pretty;
+}
+
+.peek-memory-more {
+  grid-column: 2;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
 /* --- The question ---------------------------------------------------------------------------------------- */
 
 .memory-lines {

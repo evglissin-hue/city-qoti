@@ -404,7 +404,8 @@ const kit = (shape: KeepsakeShape): Kit => ({
   build: (opts) => {
     const s = new ShapeBuilder('high');
     SHAPES[shape](s, seeded(opts?.seed ?? 701));
-    return s.build();
+    // No shade baked by height: what hangs below its own origin is not in the ground's shadow.
+    return s.build(false);
   },
 });
 

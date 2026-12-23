@@ -33,7 +33,8 @@ export function InspectorPanel({ session }: { session: Session }) {
   const m = session.mirror;
   void m.placesRevision.value;
   void m.streetsRevision.value;
-  if (sel.kind === 'place') return <PlaceCard key={sel.id} session={session} id={sel.id} />;
+  if (sel.kind === 'place')
+    return <PlaceCard key={sel.id} session={session} id={sel.id} turned={sel.turned} />;
   let title = '';
   const lines: string[] = [];
   let remove: (() => void) | null = null;
