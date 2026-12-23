@@ -17,6 +17,8 @@ const EYE_TO = 0.86;
 /** How near the way a piece must be to matter to the feet, and to the eye (tiles). */
 const BY_FEET = 0.95;
 const BY_EYE = 3;
+/** And round the seat at the end, where the camera looks about for a view of it. */
+const BY_SEAT = 6;
 
 interface Size {
   /** Half its width at the foot and at the height of an eye; 0 where there is nothing of it there. */
@@ -56,8 +58,8 @@ export function standsBy(
   way: readonly number[],
 ): { round: InTheWay[]; talls: Tall[]; key: string } {
   const near = new Map<number, number>();
-  const R = Math.ceil(BY_EYE);
-  for (const t of way) {
+  for (const [i, t] of way.entries()) {
+    const R = i === way.length - 1 ? BY_SEAT : BY_EYE;
     const x = t % MAP_SIZE;
     const z = (t - x) / MAP_SIZE;
     for (let dz = -R; dz <= R; dz++)

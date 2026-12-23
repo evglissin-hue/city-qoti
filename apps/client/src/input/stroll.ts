@@ -79,6 +79,19 @@ export interface Tall {
 const STANDS = [1, 0.5, 0, -0.5, -1] as const;
 /** And how far back, as shares of `back`. */
 const BACKS = [1, 0.72] as const;
+/**
+ * Where it may stand round the two of you when you sit (radians, from straight behind you), the one it likes
+ * best first: behind a shoulder and looking where you look; then from the side; then, on a seat with its
+ * back to a wall or a hedge, from in front, with the two of you in the picture and the house behind you.
+ */
+const SEAT_VIEWS = [0.32, -0.32, 0.72, -0.72, 1.25, -1.25, 2.5, -2.5, 2.05, -2.05] as const;
+const SEAT_BACKS = [1, 0.76] as const;
+/** Past this angle it looks at you and not at what you look at. */
+const BEFORE = 1.6;
+/** What each place further down that list costs, one inside a wall, and what stands between it and you. */
+const LESS_LIKED_VIEW = 0.05;
+const IN_WALL = 20;
+const BETWEEN = 1.5;
 /** What a stand costs that is not the one it likes, and what a new one must save before it is taken. */
 const LESS_LIKED = 0.05;
 const KEEP = 0.06;
@@ -125,7 +138,7 @@ export interface StrollWhere {
   step: number;
   /** Which side of the way you walk (tiles, right is positive), and whether somebody is beside you. */
   side: number;
-  /** Seated: where, and the way the seat faces, and how far into sitting down (0 to 1). */
+  /** Seated: the middle of the two of you, the way you look from there, and how far into sitting down (0 to 1). */
   seat?: { x: number; z: number; heading: number; share: number };
   /** The ground's height at a point. */
   ground(x: number, z: number): number;
@@ -133,6 +146,39 @@ export interface StrollWhere {
   talls?: readonly Tall[];
   /** Whether a point is inside somebody's wall. */
   walled?(x: number, z: number): boolean;
+}
+
+type Seat = NonNullable<StrollWhere['seat']>;
+
+/** Where a camera stands to look at a seat, and what it looks at. */
+function seatPose(
+  seat: Pick<Seat, 'x' | 'z' | 'heading'>,
+  angle: number,
+  back: number,
+): { x: number; z: number; tx: number; tz: number; gaze: number } {
+  const h = seat.heading + angle;
+  const x = seat.x - Math.sin(h) * STROLL.satBack * back;
+  const z = seat.z - Math.cos(h) * STROLL.satBack * back;
+  if (Math.abs(angle) > BEFORE)
+    return { x, z, tx: seat.x - Math.sin(h + 0.5) * 0.12, tz: seat.z - Math.cos(h + 0.5) * 0.12, gaze: 0.36 };
+  // From the side it looks past you, not away from you.
+  const on = 5 * Math.cos(angle) + 0.4;
+  return {
+    x,
+    z,
+    tx: seat.x + Math.sin(seat.heading) * on,
+    tz: seat.z + Math.cos(seat.heading) * on,
+    gaze: 0.5,
+  };
+}
+
+/** How much of a tall thing stands in the line from a camera to a seat (0 to 1). */
+function between(from: { x: number; z: number }, to: { x: number; z: number }, t: Tall): number {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const u = MathUtils.clamp(((t.x - from.x) * dx + (t.z - from.z) * dz) / (dx * dx + dz * dz), 0, 0.92);
+  const off = Math.hypot(t.x - from.x - dx * u, t.z - from.z - dz * u);
+  return MathUtils.clamp((t.r + 0.24 - off) / 0.3, 0, 1);
 }
 
 export class StrollCamera {
@@ -154,6 +200,8 @@ export class StrollCamera {
   private readonly va = { v: 0 };
   private readonly vb = { v: 0 };
   private sinceLook = Infinity;
+  /** How it looks at the seat at the end, once it has looked about there. */
+  private viewed: { key: string; angle: number; back: number } | null = null;
 
   /** Reduced motion: it cuts to each new framing and never glides. */
   reduced = false;
@@ -196,16 +244,15 @@ export class StrollCamera {
     let gaze: number = STROLL.gaze;
     const seat = w.seat;
     if (seat && seat.share > 0) {
-      // Behind the seat and a little to one side, looking where they look.
       const k = seat.share * seat.share * (3 - 2 * seat.share);
-      const sx = seat.x - Math.sin(seat.heading + 0.32) * STROLL.satBack;
-      const sz = seat.z - Math.cos(seat.heading + 0.32) * STROLL.satBack;
-      x += (sx - x) * k;
-      z += (sz - z) * k;
-      tx += (seat.x + Math.sin(seat.heading) * 5 - tx) * k;
-      tz += (seat.z + Math.cos(seat.heading) * 5 - tz) * k;
+      const v = this.seatView(w, seat);
+      const s = seatPose(seat, v.angle, v.back);
+      x += (s.x - x) * k;
+      z += (s.z - z) * k;
+      tx += (s.tx - tx) * k;
+      tz += (s.tz - tz) * k;
       up += (STROLL.satHeight - up) * k;
-      gaze += (0.5 - gaze) * k;
+      gaze += (s.gaze - gaze) * k;
     }
     const me = path.beside(step, w.side, this.a);
     // Where you have just turned round there is no room behind you: it goes up and over instead.
@@ -235,6 +282,28 @@ export class StrollCamera {
       pitch: Math.min(most, Math.atan2(ty - y, far)),
       fov: STROLL.fov,
     };
+  }
+
+  /** The clearest view of the two of you sitting, chosen once for a seat. */
+  private seatView(w: StrollWhere, seat: Seat): { angle: number; back: number } {
+    const key = `${seat.x.toFixed(2)},${seat.z.toFixed(2)},${seat.heading.toFixed(2)}`;
+    if (this.viewed?.key === key) return this.viewed;
+    let best = { angle: SEAT_VIEWS[0] as number, back: SEAT_BACKS[0] as number };
+    let least = Infinity;
+    for (const [j, back] of SEAT_BACKS.entries())
+      for (const [i, angle] of SEAT_VIEWS.entries()) {
+        const s = seatPose(seat, angle, back);
+        let cost = (i + j * 3) * LESS_LIKED_VIEW;
+        cost += inTheView(s.x, s.z, Math.atan2(s.tx - s.x, s.tz - s.z), w.talls ?? []);
+        for (const t of w.talls ?? []) cost += BETWEEN * between(s, seat, t);
+        for (let u = 0; u < 0.8; u += 0.2)
+          if (w.walled?.(s.x + (seat.x - s.x) * u, s.z + (seat.z - s.z) * u)) cost += u === 0 ? IN_WALL : 2;
+        if (cost >= least) continue;
+        least = cost;
+        best = { angle, back };
+      }
+    this.viewed = { key, ...best };
+    return best;
   }
 
   /** The ground under a camera that stands `aside` and `back` (shares of the framing's own). */

@@ -43,7 +43,8 @@ describe('children', () => {
       for (const c of plan.children) {
         any++;
         expect(m.residents.get(c.id)!.stage).toBe('child');
-        for (let s = c.from + 3; s < c.to; s += 0.5) {
+        const met = c.gate === undefined ? 3 : 6;
+        for (let s = c.from + met; s < c.to; s += 0.5) {
           const [at] = placeCompany({ ...plan, children: [c] }, path, s, true);
           expect(standable(m, at!.x, at!.z)).toBe(true);
           // Where a camera behind the two of you has them in the picture.
@@ -56,30 +57,36 @@ describe('children', () => {
     expect(any).toBeGreaterThan(0);
   });
 
-  it('start at the gate, run to catch up, and at the end stand and wave you off', () => {
-    const day = [...Array(20).keys()].find(
-      (d) => planCompany(m, walk(d), path, none, early).children.length,
-    )!;
-    const plan = planCompany(m, walk(day), path, none, early);
-    const c = plan.children[0]!;
-    const at = (s: number) => placeCompany({ ...plan, children: [c] }, path, s, true)[0];
-    expect(at(c.from - 0.1)).toBeUndefined();
-    const first = at(c.from + 0.01)!;
-    expect(Math.hypot(first.x - c.door.x, first.z - c.door.z)).toBeLessThan(0.05);
-    expect(first).toMatchObject({ running: true, walking: true, wave: -1, lit: false });
-    expect(at(c.from + 8)).toMatchObject({ running: false, walking: true });
-    const last = at(c.to + 1)!;
-    expect(last.walking).toBe(false);
-    expect(last.wave).toBeGreaterThan(0);
-    expect(at(c.to + 2)!.x).toBeCloseTo(last.x, 5);
-    expect(at(c.to + 6)).toBeUndefined();
-    // Nobody jumps: from one tenth of a step to the next they go no further than somebody running could.
-    let was = first;
-    for (let s = c.from + 0.1; s < c.to + 4; s += 0.1) {
-      const now = at(s)!;
-      expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(0.35);
-      was = now;
+  it('start at the gate, run to be with you, and at the end stand and wave you off', () => {
+    const kinds = new Set<boolean>();
+    for (let day = 0; day < 40; day++) {
+      const plan = planCompany(m, walk(day), path, none, early);
+      const c = plan.children[0];
+      if (!c) continue;
+      const meets = c.gate !== undefined;
+      kinds.add(meets);
+      const at = (s: number) => placeCompany({ ...plan, children: [c] }, path, s, true)[0];
+      expect(at(c.from - 0.1)).toBeUndefined();
+      const first = at(c.from + 0.01)!;
+      expect(Math.hypot(first.x - c.door.x, first.z - c.door.z)).toBeLessThan(0.06);
+      expect(first).toMatchObject({ running: true, walking: true, wave: -1, lit: false });
+      expect(at(c.to - 1)).toMatchObject({ running: false, walking: true });
+      const last = at(c.to + 2.4)!;
+      expect(last.walking).toBe(false);
+      expect(at(c.to + (meets ? 2.4 : 1))!.wave).toBeGreaterThan(0);
+      expect(at(c.to + 3)!.x).toBeCloseTo(last.x, 5);
+      if (meets) expect(Math.hypot(last.x - c.door.x, last.z - c.door.z)).toBeLessThan(0.02);
+      expect(at(c.to + 6)).toBeUndefined();
+      // Nobody jumps: from one tenth of a step to the next they go no further than somebody running could.
+      let was = first;
+      for (let s = c.from + 0.1; s < c.to + 4; s += 0.1) {
+        const now = at(s)!;
+        expect(Math.hypot(now.x - was.x, now.z - was.z)).toBeLessThan(0.42);
+        was = now;
+      }
     }
+    // Some come out as you go by, some have seen you coming.
+    expect(kinds).toEqual(new Set([true, false]));
   });
 
   it('are called in at eight, and are not there twice when they are out by themselves', () => {

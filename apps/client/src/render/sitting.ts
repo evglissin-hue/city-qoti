@@ -35,12 +35,14 @@ export const SEAT_PIECES: ReadonlyMap<string, { top: number; places: readonly Pl
   ['festival-table', { top: 0.12, places: [...along([-0.2, 0, 0.2], -0.17, 1), ...along([-0.2, 0, 0.2], 0.17, -1)] }],
   ['iron-bench', { top: 0.12, places: along([-0.085, 0.085], -0.012, -1) }],
   ['log-seat', { top: 0.15, places: along([-0.09, 0.09], 0, -1) }],
+  ['lookout-bench', { top: 0.12, places: along([-0.085, 0.085], -0.012, -1) }],
   ['low-wall', { top: 0.19, places: along([0], 0, -1) }],
   ['millstone-bench', { top: 0.16, places: along([-0.1, 0.1], 0.03, -1) }],
   ['moon-bench', { top: 0.13, places: along([-0.09, 0.09], -0.01, -1) }],
   ['picnic-blanket', { top: 0.01, places: [[-0.13, 0.16, 0, -1], [0.16, -0.03, 0, -1], [0.03, -0.2, 0, -1]] }],
   ['reading-nook', { top: 0.19, places: along([-0.18, 0.02], 0.05, -1) }],
   ['ring-bench', { top: 0.13, places: arc(0.3, 0, [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2], 1) }],
+  ['settle', { top: 0.12, places: along([-0.085, 0.085], -0.01, -1) }],
   ['swing-seat', { top: 0.24, places: along([-0.11, 0.11], 0, -1) }],
 ]);
 

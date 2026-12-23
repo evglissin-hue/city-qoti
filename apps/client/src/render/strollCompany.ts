@@ -31,8 +31,14 @@ export interface Company {
 interface Child {
   id: number;
   door: { x: number; z: number };
+  /** The steps of the walk they come out at and are left behind at. */
   from: number;
   to: number;
+  /**
+   * They have seen you coming, and run down the street from this step of it (their own gate) to meet you,
+   * and are home when you come to it. Else they come out as you go by, and go some of the way with you.
+   */
+  gate?: number;
   /** Where they keep to: off the middle of the way and ahead of the two of you (tiles). */
   side: number;
   lead: number;
@@ -48,14 +54,17 @@ export interface CompanyPlan {
 export const NOBODY: CompanyPlan = { children: [], dog: null, doors: [] };
 
 /** How near the way a door is for its children to hear you, and for its people to come out to you (tiles). */
-const GATE = 4.5;
+const GATE = 6.5;
 const DOORWAY = 5.5;
-/** Steps that children run along for, and a dog. */
+/** Steps that children run along for at the most and the least, and a dog. */
 const ALONG = 15;
+const LEAST = 8;
 const TROT = 24;
-/** Nobody joins you in the first steps, nor near the end: that is for the two of you. */
-const FIRST = 5;
-const LAST = 6;
+/** Nobody joins you near the end: that is for the two of you. */
+const LAST = 3;
+/** Steps before you are at their gate that children see you coming, and how many they run to your one. */
+const SIGHT = 15;
+const RUN = 2.3;
 /** Children are called in at this hour. */
 const BEDTIME = 20;
 /** Steps it takes them to catch you up from the gate. */
@@ -113,27 +122,33 @@ export function planCompany(
 
   // One lot of children, from one door: the first in the evening's own order that has any.
   const gates = homes
-    .filter(
-      (h) => h.off <= GATE && h.at >= FIRST && h.at + ALONG <= path.end - LAST && hourAt(h.at) < BEDTIME,
-    )
+    .filter((h) => h.off <= GATE && hourAt(h.at) < BEDTIME)
     .sort((a, b) => hash2(a.h.household, w.day, 91) - hash2(b.h.household, w.day, 91));
   for (const g of gates) {
     const kids = members(g.h).filter(
       (r) => r.stage === 'child' && (r.bornDay === undefined || w.day - r.bornDay >= BABY_DAYS),
     );
     if (kids.length === 0) continue;
-    const from = Math.max(0, g.at - 2);
-    const to = from + ALONG;
+    // Out as you go by, where there is street enough left; else down the street to meet you.
+    const off = Math.max(0, g.at - 2);
+    const along = Math.min(off + ALONG, path.end - LAST);
+    const meets = along - off < LEAST || (g.at >= SIGHT && hash2(g.h.household, w.day, 7) < 0.5);
+    if (meets && g.at < LEAST) continue;
+    const from = meets ? Math.max(0, g.at - SIGHT) : off;
+    const to = meets ? g.at - 1 : along;
     const own = hash2(g.h.household, w.day, 17) < 0.5 ? -1 : 1;
-    const side = [own * 0.58, own * -0.58, own * 0.3].find((s) => clear(m, path, from + CATCH_UP, to + 2, s));
+    const first = meets ? from + 4 : from + CATCH_UP;
+    const last = meets ? g.at : to + 2;
+    const side = [own * 0.58, own * -0.58, own * 0.3].find((x) => clear(m, path, first, last, x));
     if (side === undefined) continue;
     const door = { x: g.h.x + g.h.fx * 0.35, z: g.h.z + g.h.fz * 0.35 };
     for (const [i, r] of kids.slice(0, 2).entries())
       plan.children.push({
         id: r.id,
-        door,
+        door: { x: door.x + i * 0.22 * g.h.fz, z: door.z - i * 0.22 * g.h.fx },
         from: from + i * 0.5,
         to: to + i * 0.4,
+        ...(meets && { gate: g.at }),
         side: i === 0 ? side : side * 0.42,
         lead: i === 0 ? 0.7 : 1.3,
       });
@@ -143,9 +158,7 @@ export function planCompany(
   // A dog, which does not care for the rain.
   if (!wet) {
     const kept = homes
-      .filter(
-        (h) => h.off <= GATE && h.at >= FIRST - 2 && h.at + 8 <= path.end && dogOf(h.h.household) !== null,
-      )
+      .filter((h) => h.off <= GATE && h.at + LEAST <= path.end && dogOf(h.h.household) !== null)
       .sort((a, b) => hash2(a.h.household, w.day, 37) - hash2(b.h.household, w.day, 37))[0];
     if (kept) {
       const from = Math.max(0, kept.at - 1.5);
@@ -183,6 +196,65 @@ const GONE = 5;
 /** Steps a wave takes. */
 const WAVE = 1.7;
 
+/** Where a child is while they keep you company: ahead of you and to one side, never for long in one place. */
+function beside(c: Child, path: StrollPath, step: number, ahead?: number): OnPath {
+  return path.beside(
+    ahead ?? step + c.lead + 0.2 * Math.sin(step * 0.8 + c.id),
+    c.side + 0.06 * Math.sin(step * 1.25 + c.id * 2),
+    { x: 0, z: 0, heading: 0 },
+  );
+}
+
+function childAt(c: Child, path: StrollPath, step: number, going: boolean): Company {
+  const near = beside(c, path, Math.min(step, c.to));
+  const since = step - c.from;
+  const over = step - c.to;
+  let { x, z, heading } = near;
+  let running = false;
+  let walking = going && over <= 0;
+  // Down the street to meet you: they are where they have run to, till that is where you are.
+  const run = c.gate === undefined ? -Infinity : c.gate - RUN * since;
+  if (run > step + c.lead + 0.2 * Math.sin(step * 0.8 + c.id)) {
+    const on = beside(c, path, step, run);
+    const k = ease(since / 1.4);
+    x = c.door.x + (on.x - c.door.x) * k;
+    z = c.door.z + (on.z - c.door.z) * k;
+    heading = k < 0.6 ? Math.atan2(on.x - c.door.x, on.z - c.door.z) : on.heading + Math.PI;
+    running = true;
+  } else if (c.gate === undefined && since < CATCH_UP) {
+    const k = ease(since / CATCH_UP);
+    x = c.door.x + (near.x - c.door.x) * k;
+    z = c.door.z + (near.z - c.door.z) * k;
+    if (going) heading = Math.atan2(near.x - c.door.x, near.z - c.door.z);
+    running = true;
+  } else if (over > 0) {
+    // As far as they are let: they turn round, on their own step if it is by, and see you off.
+    if (c.gate !== undefined) {
+      const k = ease(over / 1.6);
+      x += (c.door.x - x) * k;
+      z += (c.door.z - z) * k;
+      walking = going && k < 1;
+      if (walking) heading = Math.atan2(c.door.x - near.x, c.door.z - near.z);
+    }
+    if (!walking) {
+      const you = path.at(step, spot);
+      heading = Math.atan2(you.x - x, you.z - z);
+    }
+  }
+  const t = over - (c.gate === undefined ? 0.2 : 1.7);
+  return {
+    id: c.id,
+    x,
+    z,
+    heading,
+    walking,
+    running,
+    wave: t > 0 && t < WAVE ? t / WAVE : -1,
+    shown: Math.min(1, since * 3 + 0.2, (c.to + GONE - step) * 2),
+    lit: false,
+  };
+}
+
 /** Everybody of a plan, where they are at a step of the walk. `going` is false while it stands still. */
 export function placeCompany(
   plan: CompanyPlan,
@@ -192,39 +264,8 @@ export function placeCompany(
   out: Company[] = [],
 ): Company[] {
   out.length = 0;
-  for (const c of plan.children) {
-    if (step < c.from || step > c.to + GONE) continue;
-    const at = (s: number): OnPath =>
-      path.beside(
-        s + c.lead + 0.2 * Math.sin(s * 0.8 + c.id),
-        c.side + 0.06 * Math.sin(s * 1.25 + c.id * 2),
-        { x: 0, z: 0, heading: 0 },
-      );
-    const near = at(Math.min(step, c.to));
-    const u = (step - c.from) / CATCH_UP;
-    const k = ease(u);
-    const x = c.door.x + (near.x - c.door.x) * k;
-    const z = c.door.z + (near.z - c.door.z) * k;
-    const over = step - c.to;
-    let heading = near.heading;
-    if (u < 1 && going) heading = Math.atan2(near.x - c.door.x, near.z - c.door.z);
-    else if (over > 0) {
-      // They have come as far as they are let: they turn round and see you off.
-      const you = path.at(step, spot);
-      heading = Math.atan2(you.x - x, you.z - z);
-    }
-    out.push({
-      id: c.id,
-      x,
-      z,
-      heading,
-      walking: going && over <= 0,
-      running: u < 1.2,
-      wave: over > 0.2 && over < 0.2 + WAVE ? (over - 0.2) / WAVE : -1,
-      shown: Math.min(1, (step - c.from) * 3 + 0.2, (c.to + GONE - step) * 2),
-      lit: false,
-    });
-  }
+  for (const c of plan.children)
+    if (step >= c.from && step <= c.to + GONE) out.push(childAt(c, path, step, going));
   for (const d of plan.doors) {
     const off = d.at - step;
     if (off > SEEN || off < -GONE) continue;

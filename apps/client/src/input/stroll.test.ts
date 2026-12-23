@@ -136,3 +136,36 @@ describe('the camera of a walk', () => {
     expect(still).toBeGreaterThan(50);
   });
 });
+
+describe('the seat at the end', () => {
+  const path = new StrollPath(Array.from({ length: 12 }, (_, i) => at(12, i)));
+  /** Facing on from the end of the street. */
+  const seat = { x: 12.5, z: 11.2, heading: 0, share: 1 };
+  const flat = { path, step: 11, side: -0.19, seat, ground: () => 0 };
+  /** How far off the middle of the picture the two of you are (radians), and how far away. */
+  const seen = (p: { x: number; z: number; yaw: number }) => ({
+    off: Math.abs(turnTo(p.yaw, Math.atan2(seat.x - p.x, seat.z - p.z))),
+    far: Math.hypot(seat.x - p.x, seat.z - p.z),
+  });
+
+  it('is looked at from behind a shoulder, along the way you look', () => {
+    const p = new StrollCamera().goal(flat);
+    expect(p.z).toBeLessThan(seat.z - 1);
+    expect(Math.abs(turnTo(p.yaw, seat.heading))).toBeLessThan(0.4);
+    expect(seen(p).off).toBeLessThan(0.5);
+  });
+
+  it('is looked at from where there is nothing in the way', () => {
+    const bush = { x: seat.x - 0.6, z: seat.z - 1.7, r: 1 };
+    const p = new StrollCamera().goal({ ...flat, talls: [bush] });
+    expect(Math.hypot(p.x - bush.x, p.z - bush.z)).toBeGreaterThan(bush.r + 0.2);
+    expect(seen(p).off).toBeLessThan(0.6);
+  });
+
+  it('is looked at from in front when it stands against a wall', () => {
+    const p = new StrollCamera().goal({ ...flat, walled: (_x, z) => z < seat.z - 0.3 });
+    expect(p.z).toBeGreaterThan(seat.z);
+    expect(seen(p).off).toBeLessThan(0.15);
+    expect(seen(p).far).toBeGreaterThan(1.2);
+  });
+});

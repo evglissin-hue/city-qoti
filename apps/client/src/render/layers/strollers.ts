@@ -550,7 +550,7 @@ export function strollersLayer(): StrollersLayer {
         g.position.set(at.x, at.y + 0.04, at.z);
         g.quaternion.copy((ctx!.camera as PerspectiveCamera).quaternion);
         g.rotateZ(clock * 0.15 + s.tile);
-        g.scale.setScalar((k === looked ? 0.42 : 0.2 + 0.16 * beat) * (0.5 + 0.5 * near));
+        g.scale.setScalar((k === looked ? 0.3 : 0.15 + 0.12 * beat) * (0.5 + 0.5 * near));
         (g.material as MeshBasicMaterial).opacity = on * near;
       }
     for (; i < glints.length; i++) glints[i]!.visible = false;

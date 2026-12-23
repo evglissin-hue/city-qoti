@@ -986,7 +986,7 @@ export class Renderer implements RenderApi {
         ground: (x: number, z: number) => groundY(this.mirror, x, z),
         talls: scene.talls,
         walled: (x: number, z: number) => this.walled(x, z),
-        ...(me.sit > 0 && { seat: { x: me.x, z: me.z, heading: me.heading, share: me.sit } }),
+        ...(me.sit > 0 && scene.bench && { seat: { ...scene.bench, share: me.sit } }),
       };
       this.strollPose = this.strollCamera.step(at, dt);
     }

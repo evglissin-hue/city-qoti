@@ -14,7 +14,7 @@ import {
   type Sight,
   type Walk,
 } from '@qoti/sim';
-import type { Tall } from '../input/stroll';
+import { turnTo, type Tall } from '../input/stroll';
 import type { Mirror } from '../state/mirror';
 import { hourOfTick } from './doingPoses';
 import {
@@ -27,6 +27,7 @@ import {
   type Company,
   type CompanyPlan,
 } from './strollCompany';
+import { SEAT_PIECES } from './sitting';
 import { sideOf, StrollPath, type OnPath } from './strollPath';
 import { standsBy } from './strollGround';
 import { groundY } from './surface';
@@ -50,33 +51,6 @@ export interface Stroller {
   shown: number;
 }
 
-/** The pieces two can sit on, with where they sit (kit space: they face -z) and how high. */
-// prettier-ignore
-const SEATS: ReadonlyMap<string, { top: number; at: readonly [readonly [number, number], readonly [number, number]] }> = new Map([
-  ['arbor-seat', { top: 0.13, at: [[-0.1, 0.02], [0.1, 0.02]] }],
-  ['bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
-  ['curved-bench', { top: 0.12, at: [[-0.12, 0.0], [0.12, 0.0]] }],
-  ['deck-chairs', { top: 0.1, at: [[-0.11, 0.01], [0.11, 0.01]] }],
-  ['iron-bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
-  ['log-seat', { top: 0.15, at: [[-0.09, 0], [0.09, 0]] }],
-  ['lookout-bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
-  ['millstone-bench', { top: 0.12, at: [[-0.09, 0], [0.09, 0]] }],
-  ['moon-bench', { top: 0.13, at: [[-0.09, -0.01], [0.09, -0.01]] }],
-  ['picnic-blanket', { top: 0.01, at: [[-0.13, 0.05], [0.13, 0.05]] }],
-  ['reading-nook', { top: 0.19, at: [[-0.18, 0.05], [0.02, 0.05]] }],
-  ['settle', { top: 0.12, at: [[-0.085, -0.01], [0.085, -0.01]] }],
-  ['swing-seat', { top: 0.24, at: [[-0.11, 0], [0.11, 0]] }],
-]);
-
-/** A seat piece whose kit has no places of its own written down here: on its edge, side by side. */
-const ANY_SEAT = {
-  top: 0.12,
-  at: [
-    [-0.09, 0],
-    [0.09, 0],
-  ],
-} as const;
-
 /** How high over the ground a thing to notice is looked at, and how far off the middle of a road. */
 export const SIGHT_HEIGHT = 0.32;
 const EDGE = 0.4;
@@ -84,6 +58,9 @@ const EDGE = 0.4;
 const LATCH = 0.46;
 const TO_DOOR = 0.32;
 const OFF_WALL = 0.66;
+/** And a thing about a place on the side of it that the street is, since its middle may be a tree. */
+const OFF_PLACE = 0.7;
+const STREET_NEAR = 6;
 /** And how far off, by the way the crow flies (tiles). */
 const SEES = 7;
 const SIDES = [
@@ -108,6 +85,13 @@ interface Seated {
   x: number;
   z: number;
   y: number;
+  heading: number;
+}
+
+/** Where the two of you sit, as one thing to look at: its middle, and the way you look from it. */
+export interface Bench {
+  x: number;
+  z: number;
   heading: number;
 }
 
@@ -252,24 +236,44 @@ export class StrollScene {
     if (w.companion !== undefined) add({ resident: w.companion }, 1, 0);
   }
 
-  /** The two places on the seat at the end of the way, in the world; null without one. */
+  /**
+   * The two places on the seat at the end of the way, in the world, the first of them for whoever walks on
+   * the left, so that nobody crosses over. Null without a seat, or with one nobody has yet found out how to
+   * sit on: then you stand by it.
+   */
   seats(w: Walk): [Seated, Seated] | null {
     const d = w.seat === undefined ? undefined : this.mirror.decor.get(w.seat);
-    if (!d) return null;
-    const kit = SEATS.get(d.def) ?? ANY_SEAT;
+    const kit = d && SEAT_PIECES.get(d.def);
+    if (!d || !kit || kit.places.length < 2) return null;
     const angle = (-d.rot * 2 * Math.PI) / DECOR_ROTATIONS;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const x = d.fx / TILE_FP;
     const z = d.fz / TILE_FP;
-    // They face out from its back, so the first place is on the left of the way they look: whoever walks on
-    // the left sits on the left, and nobody crosses over.
-    return kit.at.map(([lx, lz]) => ({
+    const [a, b] = kit.places.slice(0, 2).map(([lx, lz, fx, fz]) => ({
       x: x + lx * c + lz * s,
       z: z - lx * s + lz * c,
       y: kit.top,
-      heading: Math.atan2(-s, -c),
+      heading: Math.atan2(fx * c + fz * s, -fx * s + fz * c),
     })) as [Seated, Seated];
+    const path = this.path;
+    if (!path) return [a, b];
+    const left = path.beside(path.end, sideOf(0, false), { x: 0, z: 0, heading: 0 });
+    return Math.hypot(a.x - left.x, a.z - left.z) <= Math.hypot(b.x - left.x, b.z - left.z) ? [a, b] : [b, a];
+  }
+
+  /** The seat as the camera looks at it: at the two of you, along the way you look (or across a table). */
+  get bench(): Bench | null {
+    const w = this.walk;
+    const places = w && this.seats(w);
+    if (!w || !places) return null;
+    const [a, b] = places;
+    if (w.walkers.length + (w.companion !== undefined ? 1 : 0) < 2) return a;
+    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    const off = turnTo(a.heading, b.heading);
+    return Math.abs(off) < Math.PI / 2
+      ? { ...mid, heading: a.heading + off / 2 }
+      : { ...mid, heading: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2 };
   }
 
   /**
@@ -291,6 +295,14 @@ export class StrollScene {
         return { x, y: groundY(m, x, z) + LATCH, z };
       }
     }
+    if (/^(site|seats):/.test(s.subject)) {
+      const way = this.toStreet(s.tile);
+      if (way) {
+        x += way.x * OFF_PLACE;
+        z += way.z * OFF_PLACE;
+        return { x, y: groundY(m, x, z) + SIGHT_HEIGHT, z };
+      }
+    }
     const road = (dx: number, dz: number): boolean =>
       (m.layers.road[s.tile + dz * MAP_SIZE + dx] ?? 0) !== 0 || by(dx, dz) !== 0;
     if (road(0, 0)) {
@@ -299,6 +311,21 @@ export class StrollScene {
       z += side[1] * EDGE;
     }
     return { x, y: groundY(m, x, z) + SIGHT_HEIGHT, z };
+  }
+
+  /** The way from a tile to the nearest road, one long; null with none near. */
+  private toStreet(tile: number): { x: number; z: number } | null {
+    const road = this.mirror.layers.road;
+    let best: { x: number; z: number } | null = null;
+    let near = STREET_NEAR + 1;
+    for (let dz = -STREET_NEAR; dz <= STREET_NEAR; dz++)
+      for (let dx = -STREET_NEAR; dx <= STREET_NEAR; dx++) {
+        const d = Math.hypot(dx, dz);
+        if (d === 0 || d >= near || !road[tile + dz * MAP_SIZE + dx]) continue;
+        near = d;
+        best = { x: dx / d, z: dz / d };
+      }
+    return best;
   }
 
   /** Whether a thing can be seen from where the walk is: near enough, and with no house in between. */
@@ -347,6 +374,3 @@ function turn(a: number, b: number, k: number): number {
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * k;
 }
-
-/** The seats' own reach: used by a test that every piece a way may end on has its places written down. */
-export const SEAT_PIECES: ReadonlySet<string> = new Set(SEATS.keys());
