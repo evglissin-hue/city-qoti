@@ -43,6 +43,11 @@ export interface Ask {
    * thing in other words: no two lines of a card are about one thing. Absent, it is its source's own.
    */
   about?: string;
+  /**
+   * What the source counted when it asked (tiles zoned, pages found), so `look` can tell a change since.
+   * The deal keeps the first one while the line lies.
+   */
+  base?: number;
 }
 
 /** How a dealt line stands: still wanted, done, or gone for reasons of its own. */
@@ -78,16 +83,18 @@ export interface TableState {
    */
   aside: [key: string, until: number][];
   /**
-   * The sources that filled each lane over the last few days, oldest first, so a day does not repeat
-   * the last: [lane, source id, day index].
+   * What lay in each lane over the last few days, oldest first, so a day does not repeat the last:
+   * [lane, a source's id or what its line was about, day index].
    */
-  lately: [lane: TableLane, source: string, day: number][];
+  lately: [lane: TableLane, kind: string, day: number][];
   /** The day index each feature first opened, sorted by feature: one opens at a time. */
   opened: [feature: TableFeature, day: number][];
   /** Lines stamped, ever; days on which every line dealt was stamped, ever and this season. */
   stamped: number;
   clear: number;
   clearSeason: { season: number; days: number };
+  /** Day index of the last clear table, -1 before the first: a day is counted once. */
+  cleared: number;
 }
 
 /** `table.updated` and the snapshot's table: the card as both screens show it. */

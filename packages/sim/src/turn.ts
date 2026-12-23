@@ -16,6 +16,7 @@ import { canPaintRoad } from './rules/road';
 import { effectiveSpeed, ticksThisTurn } from './speed';
 import { worldIndex } from './state/worldIndex';
 import { isSkipped, pipeline } from './systems';
+import { tableAfter } from './systems/table';
 import { clockView } from './view';
 
 export { effectiveSpeed, isLingeringDusk } from './speed';
@@ -99,7 +100,8 @@ export function runTick(state: WorldState, ctx: TickCtx): void {
 export function applyTurn(state: WorldState, turn: Turn, ctx: TickCtx): void {
   if (turn.t !== state.lastTurn + 1) throw new Error(`Turn ${turn.t} cannot follow turn ${state.lastTurn}`);
   const before = effectiveSpeed(state);
-  for (const sc of turn.cmds) executeCommand(state, sc, ctx);
+  // The card on the table looks at what each one did (systems/table), so its stamp lands with the deed.
+  for (const sc of turn.cmds) if (executeCommand(state, sc, ctx)) tableAfter(state, ctx, sc);
   state.lastTurn = turn.t;
   const speed = effectiveSpeed(state);
   if (speed !== before) ctx.events.push({ e: 'clock', c: clockView(state) });

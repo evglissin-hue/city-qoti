@@ -21,6 +21,7 @@ export function emptyTableSlices(): TableSlices {
       stamped: 0,
       clear: 0,
       clearSeason: { season: 0, days: 0 },
+      cleared: -1,
     },
     walk: { now: null, last: null, noticed: [], next: 1, walks: 0, putRight: 0 },
     keepsakes: { orphans: [], written: 0, lost: 0 },

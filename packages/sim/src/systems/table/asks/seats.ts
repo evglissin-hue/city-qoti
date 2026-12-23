@@ -1,0 +1,87 @@
+// People who stood last evening for want of a seat (docs/spec/23-two-at-the-table.md, 1). The Hearth's.
+// Counted from the rounds themselves, which are kept until the next is planned at five, so the card knows
+// where they stood and not only that they did.
+import { TABLE } from '@qoti/content';
+import { RoundFlags } from '../../../constants';
+import type { Ask, WorldState } from '../../../contracts';
+import { placeState, shownName } from '../../../state/evenings';
+import { placeById } from '../../places/api';
+import { ask } from '../ask';
+import { laidSince, pieceNear, roomFor, tilesRect } from '../credit';
+import { lineOf } from '../lines';
+import { canSpend, PIECE_COINS } from '../means';
+import { type AskSource, subjectOf } from '../source';
+import { countWord } from '../words';
+
+/** How near a place a new seat takes its people in. */
+const REACH = 2;
+/** Most seats one line asks for. */
+const MOST = 3;
+
+/** People who stood at each place last evening, the most first (of equals, by the place's id). */
+function stood(state: WorldState): [place: string, n: number][] {
+  const n = new Map<string, number>();
+  for (const r of state.residents)
+    for (const stop of r.round ?? [])
+      if (stop.flags & (RoundFlags.standing | RoundFlags.turnedAway))
+        n.set(stop.place, (n.get(stop.place) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+}
+
+/** Pieces wanted for so many: a bench seats two, and serves three or four of an evening each. */
+function pieces(n: number): number {
+  return Math.max(1, Math.min(MOST, Math.ceil(n / 6)));
+}
+
+export const seatAsks: AskSource = {
+  id: 'seats',
+  asks(state) {
+    if (!canSpend(state, PIECE_COINS)) return [];
+    const out: Ask[] = [];
+    for (const [id, n] of stood(state)) {
+      if (n < TABLE.stood || out.length >= 2) break;
+      const place = placeById(state, id);
+      const row = placeState(state, id);
+      if (!place || !row || place.source === 'porch' || id.startsWith('festival:')) continue;
+      if (!roomFor(state, 'seat', tilesRect(place.tiles), REACH)) continue;
+      const want = pieces(n);
+      out.push(
+        ask(state, {
+          source: 'seats',
+          subject: id,
+          lane: 'hearth',
+          weight: TABLE.weight.seats + Math.min(TABLE.weight.seatsMost, n - TABLE.stood),
+          words: 'seats',
+          lever: place.sheltered ? 'seats-door' : want === 1 ? 'seats-one' : 'seats',
+          fills: [
+            ['place', shownName(row)],
+            ['n', countWord(n)],
+            ['more', countWord(want)],
+          ],
+          ref: { kind: 'place', id },
+          about: 'seats',
+          value: 0,
+          target: want,
+        }),
+      );
+    }
+    return out;
+  },
+  look(state, key) {
+    const line = lineOf(state, key);
+    const place = placeById(state, subjectOf(key));
+    // Taken down, or made part of a bigger one: nobody is standing there any more.
+    if (!place) return { standing: 'gone' };
+    const at = tilesRect(place.tiles);
+    const target = line?.target ?? 1;
+    const laid = laidSince(
+      state,
+      line?.from ?? state.nextId,
+      (d, def) => (def.seats ?? 0) > 0 && pieceNear(d, at, REACH),
+    );
+    const value = Math.min(target, laid.n);
+    return value >= target
+      ? { standing: 'done', value, target, by: laid.by }
+      : { standing: 'open', value, target };
+  },
+};

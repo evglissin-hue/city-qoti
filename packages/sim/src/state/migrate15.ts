@@ -21,6 +21,7 @@ export function migrate14to15(save: SaveObject): SaveObject {
       stamped: 0,
       clear: 0,
       clearSeason: { season: 0, days: 0 },
+      cleared: -1,
     },
     walk: save.walk ?? { now: null, last: null, noticed: [], next: 1, walks: 0, putRight: 0 },
     keepsakes: save.keepsakes ?? { orphans: [], written: 0, lost: 0 },
