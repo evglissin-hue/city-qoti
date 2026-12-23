@@ -404,8 +404,11 @@ export class FrameScene implements Scene {
       const [wx, wz] = toWorld(l, x, z);
       return [wx, l.y + y, wz];
     };
+    // One's own plate hangs by one's own hands, on the side away from everybody.
+    const side = mine.hand === 1 ? 1 : -1;
+    const [hx, hz] = l.haul[mine.hand ?? 0];
     return {
-      caller: at(l.foreman[0], 0.62, l.foreman[1]),
+      own: at(hx + side * 0.36, 0.4, hz),
       'hand-0': at(l.haul[0][0], 0.6, l.haul[0][1]),
       'hand-1': at(l.haul[1][0], 0.6, l.haul[1][1]),
     };

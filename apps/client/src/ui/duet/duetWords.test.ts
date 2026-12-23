@@ -69,14 +69,18 @@ describe("the foreman's words", () => {
   const { say } = frameCalls[3]!;
   const from = 60 - say.at(-1)![1];
 
-  it('come one by one, and the last on the beat', () => {
-    expect(callWords(duet(), from - 1)).toEqual([]);
-    expect(callWords(duet(), from).map((w) => w.text)).toEqual([say[0]![0]]);
-    const near = callWords(duet(), 57);
-    expect(near.at(-1)).toMatchObject({ beat: true, coming: true });
-    const now = callWords(duet(), 60);
-    expect(now.map((w) => w.text)).toEqual(say.map(([t]) => t));
-    expect(now.at(-1)).toMatchObject({ beat: true, coming: false });
+  it('have their places in the line from the start, and are said one by one, the last on the beat', () => {
+    expect(callWords(duet(), from - 1).map((w) => w.text)).toEqual(say.map(([t]) => t));
+    const said = (count: number): string[] =>
+      callWords(duet(), count)
+        .filter((w) => w.said)
+        .map((w) => w.text);
+    expect(said(from - 1)).toEqual([]);
+    expect(said(from)).toEqual([say[0]![0]]);
+    expect(said(59)).toEqual(say.slice(0, -1).map(([t]) => t));
+    expect(callWords(duet(), 57).at(-1)).toMatchObject({ beat: true, coming: true, said: false });
+    expect(said(60)).toEqual(say.map(([t]) => t));
+    expect(callWords(duet(), 60).at(-1)).toMatchObject({ beat: true, coming: false });
     expect(callWords(duet({ call: -1 }), 60)).toEqual([]);
   });
 

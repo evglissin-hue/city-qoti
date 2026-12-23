@@ -273,75 +273,80 @@ button.duet-pin:focus-visible {
   }
 }
 
-.caller-says {
+/* The foot of the picture: what is said, and under it how far along it is. */
+.duet-foot {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: max-content;
-  max-width: min(720px, 90vw);
-  margin: 0;
-  translate: -50% -100%;
-  text-align: center;
-  font-family: var(--font-sign);
-  color: var(--paint-white);
-  -webkit-text-stroke: 7px var(--ink-line);
-  paint-order: stroke fill;
+  left: 50%;
+  bottom: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(860px, 94vw);
+  transform: translateX(-50%);
   pointer-events: none;
-  will-change: transform;
 }
 
-.caller-says .word {
+.duet-foot .spoken {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  line-height: 1.15;
+  color: var(--paint-white);
+  -webkit-text-stroke: 6px var(--ink-line);
+  paint-order: stroke fill;
+}
+
+/* Every word has its place from the start, so the line stands still while it is spoken. */
+.spoken .word {
   display: inline-block;
-  margin: 0 0.18em;
-  font-size: var(--text-2xl);
-  line-height: 1.1;
+  margin: 0 0.17em;
+  opacity: 0;
+}
+
+.spoken .word.said {
+  opacity: 1;
   animation: word-in 130ms ease-out;
 }
 
 @keyframes word-in {
   from {
     opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(6px);
   }
 }
 
 /* The word it all hangs on: a breath of it first, and then it comes down. */
-.caller-says .beat {
-  display: block;
-  font-size: calc(var(--text-display) * 1.5);
+.spoken .beat {
+  font-size: 1.55em;
   font-weight: 700;
-  line-height: 1;
   color: var(--paint-gold);
+  transform-origin: 50% 80%;
+}
+
+.spoken .beat.coming {
+  opacity: 0.35;
+  transform: translateY(-9px);
+  transition:
+    opacity 300ms ease-in,
+    transform 300ms ease-in;
+}
+
+.spoken .beat.said {
   animation: beat-lands 190ms cubic-bezier(0.2, 1.9, 0.5, 1);
-}
-
-.caller-says .beat.coming {
-  opacity: 0.32;
-  transform: translateY(-16px) scale(1.12);
-  animation: beat-coming 380ms ease-in;
-}
-
-@keyframes beat-coming {
-  from {
-    opacity: 0;
-    transform: translateY(-34px) scale(1.24);
-  }
 }
 
 @keyframes beat-lands {
   from {
-    transform: translateY(-14px) scale(1.42);
+    transform: translateY(-9px) scale(1.3);
   }
 }
 
-.caller-says .remark {
+.spoken .remark {
   display: block;
   font-family: var(--font-print);
   font-style: italic;
   font-weight: 500;
-  font-size: var(--text-2xl);
-  line-height: 1.2;
-  -webkit-text-stroke-width: 6px;
   animation: word-in 200ms ease-out;
 }
 
@@ -363,13 +368,9 @@ button.duet-pin:focus-visible {
 
 /* A length of the timber itself, with a hole bored in it for every heave. */
 .peg-board {
-  position: absolute;
-  left: 50%;
-  bottom: 26px;
   display: flex;
-  gap: 13px;
-  padding: 9px 20px;
-  transform: translateX(-50%);
+  gap: 11px;
+  padding: 7px 17px;
   border: 2px solid var(--ink-line);
   border-radius: 4px;
   background:
@@ -383,8 +384,8 @@ button.duet-pin:focus-visible {
 }
 
 .peg-board i {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   border: 2px solid var(--ink-line);
   border-radius: 50%;
   background: var(--paint-bark);
@@ -403,48 +404,45 @@ button.duet-pin:focus-visible {
   }
 }
 
-.own-end {
+/* What one's own hands do, by one's own hands: a small sign, gone once they know. */
+.duet-stage button.own-plate {
   position: absolute;
-  bottom: 82px;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-  transform: translateX(-50%);
-  color: var(--paint-white);
-}
-
-.own-end.side-0 {
-  left: 24%;
-}
-
-.own-end.side-1 {
-  left: 76%;
-}
-
-button.toggle {
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
   display: inline-flex;
-  justify-content: center;
-  min-width: 156px;
-  padding: 11px 26px 13px;
-  border: 2.4px solid var(--ink-line);
-  border-radius: 22px;
-  background:
-    repeating-linear-gradient(
-      3deg,
-      transparent 0 7px,
-      color-mix(in srgb, var(--paint-bark) 24%, transparent) 7px 8px
-    ),
-    var(--paint-gold);
-  box-shadow: 0 5px 0 var(--ink-line);
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  padding: 5px 8px 6px 13px;
   font-family: var(--font-sign);
-  font-size: var(--text-xl);
-  font-weight: 700;
+  font-size: var(--text-lg);
+  transition: opacity 500ms ease;
+  will-change: transform;
 }
 
-button.toggle:active {
-  transform: translateY(5px);
-  box-shadow: 0 0 0 var(--ink-line);
+.duet-stage button.own-plate:active {
+  background: var(--enamel-deep);
+}
+
+.duet-stage button.own-plate.knows {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.duet-stage button.own-plate kbd {
+  margin: 0;
+}
+
+/* Nothing to press but the window itself. */
+@media (hover: none) and (pointer: coarse) {
+  .duet-stage button.own-plate {
+    padding-right: 13px;
+  }
+
+  .duet-stage button.own-plate kbd {
+    display: none;
+  }
 }
 
 .duet-stage button.let-go {
@@ -499,7 +497,7 @@ button.toggle:active {
 @media (prefers-reduced-motion: reduce) {
   .duet-invite,
   .duet-shade,
-  .caller-says *,
+  .spoken *,
   .peg-board i.in {
     animation: none;
   }

@@ -97,11 +97,12 @@ export function quietName(m: Mirror, d: Duet): string {
 
 // --- The foreman ---------------------------------------------------------------------------------------------
 
-/** A word of the call as it hangs in the air. */
+/** A word of the call: every one has its place in the line from the start, said or not. */
 export interface Said {
   text: string;
   /** The beat's own word: it lands. */
   beat: boolean;
+  said: boolean;
   /** Not said yet, but on its way: the breath before it. */
   coming: boolean;
 }
@@ -109,19 +110,16 @@ export interface Said {
 /** Counts before its time that the beat's word begins to show. */
 const BREATH = 5;
 
-/** What has been said of the present call at `count`, in order. */
+/** The present call at `count`, word by word in order; nothing between two. */
 export function callWords(d: Duet, count: number): Said[] {
   if (d.call < 0) return [];
   const { say } = frameCalls[d.data[FRAME_DATA.call]!] ?? frameCalls[0]!;
   const from = callFrom(d);
-  const out: Said[] = [];
-  say.forEach(([text, at], i) => {
+  return say.map(([text, at], i) => {
     const beat = i === say.length - 1;
-    const due = from + at;
-    if (count >= due) out.push({ text, beat, coming: false });
-    else if (beat && count >= due - BREATH) out.push({ text, beat, coming: true });
+    const said = count >= from + at;
+    return { text, beat, said, coming: beat && !said && count >= from + at - BREATH };
   });
-  return out;
 }
 
 /** What the foreman has to say about the last heave, or before the first. */

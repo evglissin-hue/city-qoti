@@ -341,17 +341,18 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
     >
       <div class="duet-shade" aria-hidden="true" />
       {([0, 1] as const).map((i) => {
-        if (closing) return null;
+        // One's own hands need no name on them, and nobody does once it is up.
+        if (closing || i === at.hand) return null;
         const h = d.hands[i];
         const color = h === null || h === -1 ? null : m.seats.value.find((s) => s.seat === h)?.color;
         return (
           <span
             key={i}
-            class={`hand-name ${i === at.hand ? 'mine' : ''}`}
+            class="hand-name"
             data-place={`hand-${i}`}
             style={color === null || color === undefined ? undefined : { '--seat': hex(color) }}
           >
-            {i === at.hand ? 'You' : nameOf(m, d, i)}
+            {nameOf(m, d, i)}
           </span>
         );
       })}
