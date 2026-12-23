@@ -45,7 +45,7 @@ float qRow(float k, float place) {
   float small = qIs(k, 2.0) + qIs(k, 3.0) + qIs(k, 5.0) + qIs(k, 6.0);
   if (place < 2.5) return ${LEAF_KIND.needle}.0 * qIs(k, 1.0) + ${LEAF_KIND.small}.0 * small;
   if (place < 3.5) return ${LEAF_KIND.puff}.0 + (${LEAF_KIND.lace}.0 - ${LEAF_KIND.puff}.0) * (qIs(k, 2.0) + qIs(k, 6.0));
-  return place < 4.5 ? ${LEAF_KIND.strand}.0 : place < 5.5 ? ${LEAF_KIND.twig}.0 : ${LEAF_KIND.frond}.0;
+  return place < 4.5 ? ${LEAF_KIND.strand}.0 : place < 5.5 ? ${LEAF_KIND.twig}.0 : place < 6.5 ? ${LEAF_KIND.frond}.0 : ${LEAF_KIND.bough}.0;
 }
 `;
 
@@ -120,7 +120,8 @@ const CARD_VERTEX = /* glsl */ `
 float qPlace = abs(card.z);
 if (qPlace > 0.5) {
   vec2 qAt = card.zw / qPlace;
-  float qRank = qCardHash(position);
+  // (A bough's corners lie along its line, so its lot is drawn by its lobe.)
+  float qRank = qCardHash(qPlace > 6.5 ? lobe.xyz : position);
   float qSize = qCardSize(qPlace, qRank) * qCardScale;
   bool qPersp = isPerspectiveMatrix(projectionMatrix);
   vec3 qUpV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
@@ -128,6 +129,13 @@ if (qPlace > 0.5) {
   float qStand = qMid.z;
   if (qPlace > 1.5 && qPlace < 2.5) {
     mvPosition.xyz += (viewMatrix * vec4(card.x, 0.0, -card.y, 0.0)).xyz * qSize;
+  } else if (qPlace > 6.5) {
+    vec3 qEye = qPersp ? normalize(-qMid) : vec3(0.0, 0.0, 1.0);
+    vec3 qAlong = normalize((viewMatrix * qModel * vec4(normal, 0.0)).xyz);
+    vec3 qAcross = cross(qAlong, qEye);
+    qAcross /= max(length(qAcross), 0.0001);
+    mvPosition.xyz += qAcross * card.x * qSize * QOTI_CARD_FLIP;
+    QOTI_BOUGH_LIGHT
   } else if ((qPlace > 3.9 && qPlace < 4.5) || qPlace > 5.5) {
     vec3 qSide = normalize(cross(qUpV, qPersp ? -qMid : vec3(0.0, 0.0, 1.0)));
     mvPosition.xyz += (qSide * card.x * QOTI_CARD_FLIP + qUpV * card.y) * qSize;
@@ -235,6 +243,9 @@ export function createCrownMaterial(
           // The way out of the lobe at this corner, in lobes, and how much the card itself bulges; and where
           // the sun's shadow is read: a lobe takes it a little toward the sun, clear of its own.
           '#define QOTI_LOBE_LIGHT vQLobe = qPlace < 1.5 ? vec4((mvPosition.xyz - qLc) / qR, 0.3) : vec4(qAt, 0.0, 1.0); vNormal *= mix(0.4, 1.15, qFar); if (qPlace > 2.5) qShadeAt = (vec4(mvPosition.xyz - qMid, 0.0) * viewMatrix).xyz * 0.8 + uSunWay * qR * 0.75;',
+          // A bough's upper face looks up out of its own line; the side of it that is lower on the picture
+          // turns down.
+          '#define QOTI_BOUGH_LIGHT vNormal = normalize(normalize(qUpV * 1.04 - qAlong * dot(qUpV, qAlong)) + qAcross * sign(card.x) * 0.7 + qEye * 0.2); vQLobe = vec4(vNormal, 0.0); vNormal *= mix(0.4, 1.15, qFar); qShadeAt = uSunWay * 0.14;',
           '#define QOTI_RIBBON_LIGHT vNormal = normalize(qEye * 0.55 + qAcross * sign(card.w)); vQUp = (vec4(vNormal, 0.0) * viewMatrix).xyz;',
           'uniform float uTime;',
           'uniform float uStorm;',
@@ -591,6 +602,7 @@ export function createCrownDepthMaterial(
           '#define QOTI_CARD_FLIP -1.0',
           '#define QOTI_CARD_TURN(n) (n)',
           '#define QOTI_LOBE_LIGHT',
+          '#define QOTI_BOUGH_LIGHT',
           '#define QOTI_RIBBON_LIGHT',
           'varying float vQRow;',
           GROWTH_GLSL,

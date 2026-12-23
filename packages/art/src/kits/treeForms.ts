@@ -472,9 +472,9 @@ const pine: FormFn = (shape, rnd) => {
   ): void => {
     for (let k = 0; k < n; k++) {
       const t = k / Math.max(1, n - 1);
-      const y = low + (top - low) * (t * 0.94) + jog() * 0.02;
+      const y = low + (top - low) * (1 - Math.pow(1 - t, 1.14)) * 0.97 + jog() * 0.02;
       const R = wide * (1 - Math.pow(t, 0.92) * 0.8) * (0.92 + rnd() * 0.16);
-      const count = Math.round(7 - t * 2.4);
+      const count = Math.round(7 - t * 2);
       const turn = rnd() * TAU;
       for (let i = 0; i < count; i++) {
         // A bough lost here and there, so the sky shows through and no two sides match.
@@ -491,20 +491,22 @@ const pine: FormFn = (shape, rnd) => {
             y - droop * reach * (0.7 + rnd() * 0.6) + t * 0.05,
             at[2] + Math.sin(a) * reach,
           ],
-          wide: reach * (0.34 + rnd() * 0.07) + 0.02,
+          wide: reach * (0.32 + rnd() * 0.07) + 0.035,
         });
       }
     }
   };
-  /** The leader standing out of the last whorl. */
+  /** The leader standing out of the last whorl, and this year's shoots round its foot. */
   const leader = (top: number, h: number): void => {
     const at = g.on(top);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU + rnd();
+    g.form.fans.push({ from: [at[0], top - 0.06, at[2]], tip: [at[0], top + h, at[2]], wide: h * 0.36 });
+    const turn = rnd() * TAU;
+    for (let i = 0; i < 4; i++) {
+      const a = turn + (i / 4) * TAU;
       g.form.fans.push({
-        from: [at[0], top + h, at[2]],
-        tip: [at[0] + Math.cos(a) * h * 0.3, top - 0.01, at[2] + Math.sin(a) * h * 0.3],
-        wide: h * 0.16,
+        from: [at[0], top - 0.02, at[2]],
+        tip: [at[0] + Math.cos(a) * h * 0.62, top + h * 0.16, at[2] + Math.sin(a) * h * 0.62],
+        wide: h * 0.3,
       });
     }
   };
@@ -523,17 +525,17 @@ const pine: FormFn = (shape, rnd) => {
   switch (shape) {
     case SHAPE.open:
       mast(1.5, 0.085, 0.03);
-      whorls(0.26, 1.34, 7, 0.68, 0.3, 0.06);
+      whorls(0.26, 1.34, 8, 0.68, 0.3, 0.06);
       leader(1.36, 0.22);
       break;
     case SHAPE.round:
       mast(1.68, 0.08, 0.04);
-      whorls(0.5, 1.5, 7, 0.54, 0.34, 0.1);
+      whorls(0.5, 1.5, 8, 0.54, 0.34, 0.1);
       leader(1.53, 0.22);
       break;
     case SHAPE.tall:
       mast(2.12, 0.078, 0.05);
-      whorls(0.94, 1.94, 7, 0.45, 0.36, 0.14);
+      whorls(0.94, 1.94, 8, 0.45, 0.36, 0.14);
       leader(1.97, 0.22);
       // Stubs of the whorls the shade took.
       for (let i = 0; i < 4; i++) {
@@ -544,7 +546,7 @@ const pine: FormFn = (shape, rnd) => {
       break;
     case SHAPE.edge:
       mast(1.6, 0.082, 0.03);
-      whorls(0.34, 1.42, 7, 0.56, 0.34, 0.08, 0.34);
+      whorls(0.34, 1.42, 8, 0.56, 0.34, 0.08, 0.34);
       leader(1.45, 0.22);
       break;
     case SHAPE.odd: {
@@ -992,14 +994,7 @@ export function youngForm(id: string, stage: number, rnd: () => number): TreeFor
         });
       }
     }
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU;
-      g.form.fans.push({
-        from: [0, 1.42, 0],
-        tip: [Math.cos(a) * 0.1, 1.12, Math.sin(a) * 0.1],
-        wide: 0.05,
-      });
-    }
+    g.form.fans.push({ from: [0, 1.06, 0], tip: [0, 1.42, 0], wide: 0.13 });
     return g.form;
   }
   if (id === 'poplar') {

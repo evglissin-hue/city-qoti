@@ -3,10 +3,15 @@
 // in the tree table (its three young stages, then grown trees standing alone); a wood of each species by
 // itself; and one great mixed wood with the glades, the ragged rim and the scattered outliers the world
 // generator gives a valley's, a pond with willows round it and an avenue of poplars.
+import { GROWN_SHAPES, kitById } from '@qoti/art';
 import { MAP_SIZE, Terrain, treeValue, Water } from '@qoti/sim';
+import { Group, Mesh } from 'three';
 import { Mirror } from '../state/mirror';
 import { hash2 } from './coords';
+import type { WorldEnv } from './env';
 import { patch } from './ground';
+import { SurfaceTiles, surfaceY } from './surface';
+import { createCrownDepthMaterial, createCrownMaterial, markKind } from './treeMaterial';
 import { TREES } from './treeTable';
 
 /** Grown trees in a species' row, after its three young stages. */
@@ -102,8 +107,39 @@ export function woodsValley(): Mirror {
   return m;
 }
 
+/** The sheet of one species' trees: where its near row starts, the step along it, and its far row behind. */
+const SHEET = { x: 132, z: 20, step: 3, far: 40 };
+
+/**
+ * Every tree a species has, side by side in the valley's empty north-east: its three young stages, its
+ * grown shapes and its veteran, the near level in one row and the far level in another.
+ */
+export function treeSheet(mirror: Mirror, env: WorldEnv, id: string): Group {
+  const group = new Group();
+  const tiles = new SurfaceTiles(mirror);
+  const material = createCrownMaterial(env);
+  const depth = createCrownDepthMaterial(env, { leafFall: true });
+  const def = TREES.find((t) => t.id === id)!;
+  const kit = kitById.get(def.art.kit)!;
+  for (let k = 0; k < 3 + GROWN_SHAPES + 1; k++)
+    for (const lod of ['high', 'low'] as const) {
+      const [stage, shape] = k < 3 ? [k, 0] : [3, k - 3];
+      const g = kit.build({ stage, seed: 17 + shape * 31 + def.species * 7, lod, params: { shape } });
+      markKind(g, def.shade);
+      const mesh = new Mesh(g, material);
+      mesh.customDepthMaterial = depth;
+      mesh.castShadow = mesh.receiveShadow = true;
+      const x = SHEET.x + k * SHEET.step + 0.5;
+      const z = (lod === 'high' ? SHEET.z : SHEET.far) + 0.5;
+      mesh.position.set(x, surfaceY(tiles, x, z), z);
+      group.add(mesh);
+    }
+  return group;
+}
+
 /** Where things stand in it, for a script or a slider to aim at. */
 export const WOODS_PLACES = {
+  sheet: SHEET,
   rows: TREES.map((t, i) => ({
     id: t.id,
     x: ROW_X + 0.5,

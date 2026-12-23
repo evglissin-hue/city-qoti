@@ -96,6 +96,8 @@ export const PLACE = {
   twigs: 5,
   /** A fern or a bramble spray, turning about its own stem only. */
   frond: 6,
+  /** A pine's bough: a card along the bough's own line, turning about it to face the eye. */
+  bough: 7,
 } as const;
 
 /** How much wider than its lobe a puff is drawn: its leafy rim stands out of the lobe a little. */
@@ -187,6 +189,8 @@ export class TreeBuilder {
   private readonly bark: { at: number; u: number; v: number; moss: number; mid: V3 }[] = [];
   /** Ribbons' vertices: which side of the middle line each goes to, and how far. */
   private readonly lines: { at: number; half: number }[] = [];
+  /** Pine boughs' vertices: the same, and their place on the card. */
+  private readonly slats: { at: number; half: number; side: number; along: number }[] = [];
 
   private mark(from: number, dab: number, lobe: [V3, number] | null = null): void {
     this.runs.push({ from, to: this.s.triangles * 3, dab, lobe });
@@ -392,6 +396,28 @@ export class TreeBuilder {
     return this;
   }
 
+  /**
+   * A pine's bough along its middle line, as one card that turns about that line: `wide` to either side,
+   * a color a point, its light from the stem to the tip.
+   */
+  bough(pts: readonly V3[], wide: number, hexes: readonly number[], level: readonly [number, number]): this {
+    const last = pts.length - 1;
+    const mid = lerp3(pts[0]!, pts[last]!, 0.6);
+    for (let i = 0; i < last; i++)
+      for (const [end, side] of RIBBON_CORNERS) {
+        const k = i + end;
+        const from = this.s.triangles * 3;
+        const way = unit(sub(pts[Math.min(last, k + 1)]!, pts[Math.max(0, k - 1)]!));
+        const at = this.s.points(pts[k]!, way, hexes[k]!, 1);
+        this.slats.push({ at, half: side * wide, side, along: (k / last) * 2 - 1 });
+        this.mark(from, GROWS.leaf + Math.min(0.99, level[0] + ((level[1] - level[0]) * k) / last), [
+          mid,
+          wide,
+        ]);
+      }
+    return this;
+  }
+
   /** Faces drawn straight into the builder, as wood or leaf of a kind. */
   part(grows: number, level: number, draw: (s: ShapeBuilder) => void, lobe?: [V3, number]): this {
     const from = this.s.triangles * 3;
@@ -422,6 +448,8 @@ export class TreeBuilder {
       lobe.set([b.mid[0] * scale, b.mid[1] * scale, b.mid[2] * scale, 0], b.at * 4);
     }
     for (const { at, half } of this.lines) card.set([0, 0, RIBBON_MARK, half * scale], at * 4);
+    for (const { at, half, side, along } of this.slats)
+      card.set([half * scale, 0, side * PLACE.bough, along * PLACE.bough], at * 4);
     for (const { at, c } of this.placed)
       for (let i = 0; i < 6; i++) {
         const [u, v] = CARD_CORNERS[i]!;
@@ -719,103 +747,18 @@ function paint(
   };
 }
 
-/** One bough of a pine: a flat spray, ridged along its middle, its edges folded down into the shade. */
-function fan(
-  t: TreeBuilder,
-  f: Fan,
-  hex: number,
-  light: number,
-  level: number,
-  far: boolean,
-  rnd: () => number,
-): void {
-  const d = sub(f.tip, f.from);
-  const len = Math.hypot(...d);
-  const side = unit([-d[2], 0, d[0]]);
-  const at = (k: number, across: number, up: number): V3 => {
-    const p = lerp3(f.from, f.tip, k);
-    return [p[0] + side[0] * across, p[1] + up, p[2] + side[2] * across];
-  };
-  const w = f.wide;
-  const top: V3 = unit([d[0] * 0.35, len * 0.9, d[2] * 0.35]);
-  const lean = (s: number): V3 =>
-    unit([d[0] * 0.4 + side[0] * s * len * 0.75, len * 0.42, d[2] * 0.4 + side[2] * s * len * 0.75]);
-  const deep = mixHex(hex, 0x1d4c50, 0.42);
-  const under = mixHex(hex, 0x1b4348, 0.62);
-  const down: V3 = [0, -1, 0];
-  const tip = at(1, 0, len * 0.05);
-  const mid: [V3, number] = [at(0.55, 0, 0), w * 1.3];
-  if (far) {
-    t.part(
-      GROWS.leaf,
-      level,
-      (s) => {
-        for (const q of [-1, 1])
-          s.triNv(
-            f.from,
-            at(0.62, w * 1.05 * q, -w * 0.36),
-            tip,
-            top,
-            lean(q),
-            top,
-            mixHex(hex, deep, 0.4),
-            deep,
-            light,
-          );
-        s.triNv(
-          at(0.62, -w * 1.05, -w * 0.36),
-          at(0.62, w * 1.05, -w * 0.36),
-          f.from,
-          down,
-          down,
-          down,
-          under,
-          under,
-          under,
-          down,
-        );
-      },
-      mid,
-    );
-    return;
-  }
-  const ridge = at(0.5, 0, len * 0.03);
-  t.part(
-    GROWS.leaf,
-    level,
-    (s) => {
-      for (const q of [-1, 1]) {
-        const e1 = at(0.36, w * (0.72 + rnd() * 0.16) * q, -w * 0.24);
-        const e2 = at(0.7, w * (0.94 + rnd() * 0.2) * q, -w * 0.42);
-        s.triNv(f.from, e1, ridge, top, lean(q), top, deep, deep, hex);
-        s.triNv(e1, e2, ridge, lean(q), lean(q), top, deep, deep, hex);
-        s.triNv(e2, tip, ridge, lean(q), top, top, deep, light, hex);
-        s.triNv(e1, e2, f.from, down, down, down, under, under, under, down);
-        s.triNv(e2, tip, f.from, down, down, down, under, under, under, down);
-      }
-    },
-    mid,
+/** One bough of a pine: it leaves the stem in the dark, arches a little and comes out into the light. */
+function fan(t: TreeBuilder, f: Fan, hex: number, light: number, level: number, far: boolean): void {
+  const len = Math.hypot(...sub(f.tip, f.from));
+  const arch = lerp3(f.from, f.tip, 0.55);
+  arch[1] += len * 0.07;
+  const deep = mixHex(hex, 0x1d4c50, 0.4);
+  t.bough(
+    far ? [f.from, f.tip] : [f.from, arch, f.tip],
+    f.wide * 1.3,
+    far ? [deep, light] : [deep, hex, light],
+    [Math.max(0, level - 0.26), Math.min(0.95, level + 0.16)],
   );
-  // Needles: a tuft at the tip and one either side, and one lying along the ridge for the snow.
-  const size = 0.055 + w * 0.42;
-  const tufts: [V3, V3, number, number][] = [
-    [at(0.98, 0, len * 0.04), top, 1, light],
-    [at(0.66, w * 0.86, -w * 0.26), lean(1), 0.92, hex],
-    [at(0.66, -w * 0.86, -w * 0.26), lean(-1), 0.92, hex],
-    [at(0.44, 0, len * 0.05), top, 0.86, mixHex(hex, light, 0.5)],
-  ];
-  for (const [p, n, k, c] of tufts)
-    t.card({
-      p,
-      n,
-      hex: c,
-      w: size * k * (0.9 + rnd() * 0.25),
-      h: size * k * (0.9 + rnd() * 0.25),
-      place: PLACE.spray,
-      grows: GROWS.leaf,
-      level: Math.min(1, level + 0.06),
-      lobe: { c: mid[0], r: mid[1] },
-    });
 }
 
 /** What only one tree has: its hollow, its fungus, its scar, its broken top. */
@@ -1001,7 +944,15 @@ function draw(
       // From afar a stem stops short of the crest: nothing there but a dark spike for the pen to find.
       if (far && b.pts.length > 3) line[last] = lerp3(line[last - 1]!, line[last]!, 0.35);
       const thick = use.map((i) => r[i]!);
-      const top = pine || stems ? S.limb : mixHex(S.bark, S.limb, 0.5);
+      // (A pine's stem stands in its boughs' dark, unless they are gone and it has weathered silver.)
+      const bare = form.marks.some((m) => m.kind === 'scar');
+      const top = bare
+        ? mixHex(S.bark, DEAD_WOOD, 0.85)
+        : pine
+          ? mixHex(S.bark, 0x1c3a38, 0.8)
+          : stems
+            ? S.limb
+            : mixHex(S.bark, S.limb, 0.5);
       if (far) t.ribbon(line, thick, foot, { top });
       else t.limb(line, thick, stage >= 2 ? 8 : 5, foot, { top, moss: S.moss, ...(flare ? { flare } : {}) });
       if (stage >= 2 && !far && stems === 0)
@@ -1037,15 +988,12 @@ function draw(
   for (const m of form.marks) drawMark(t, m, S.bark, far, rnd);
   t.s.surface(SURFACE.leaf);
   const light = mixHex(leaf, 0xb9d080, 0.3);
-  // From afar two boughs in three, a little wider, are the same tree.
-  const fewer = far && form.fans.length > 28;
-  form.fans.forEach((f, i) => {
+  form.fans.forEach((f) => {
     const up = Math.min(1, Math.max(0, f.from[1] / 1.7));
     const hex = vary(leaf, rnd, 0.8);
     const level = 0.24 + 0.5 * up + 0.16 * rnd();
     const lit = mixHex(hex, light, 0.75 + 0.25 * rnd());
-    if (fewer && i % 3 === 1) return;
-    fan(t, fewer ? { ...f, wide: f.wide * 1.2 } : f, hex, lit, level, far, rnd);
+    fan(t, f, hex, lit, level, far);
   });
   const own = form.lobes.filter((l) => !l.guest);
   const guests = form.lobes.filter((l) => l.guest);

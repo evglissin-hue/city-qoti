@@ -43,7 +43,8 @@ export function cardOfSurface(id: number): { corner: number; size: number } | nu
 /**
  * What a card may be cut to, a row of the atlas each: near sprays of broad leaves, of needles and of
  * small leaves; a whole lobe of a crown as it looks from across a field, close (`puff`) and airy
- * (`lace`); a willow's hanging whips; a spray of bare twigs; and a fern.
+ * (`lace`); a willow's hanging whips; a spray of bare twigs; a fern; and a pine's bough, from the stem
+ * (the foot of the card) to its tip.
  */
 export const LEAF_KIND = {
   broad: 0,
@@ -54,13 +55,14 @@ export const LEAF_KIND = {
   strand: 5,
   twig: 6,
   frond: 7,
+  bough: 8,
 } as const;
 export type LeafKind = (typeof LEAF_KIND)[keyof typeof LEAF_KIND];
 
 /** The mask atlas: `LEAF_VARIANTS` cuts of a kind across, the kinds (`LEAF_KIND`) down. */
 export const LEAF_VARIANTS = 16;
 export const LEAF_CELL = 64;
-export const LEAF_ROWS = 8;
+export const LEAF_ROWS = 9;
 /** How the atlas stores a distance: 0.5 at the outline, `LEAF_GAIN` a unit (R). */
 const LEAF_GAIN = 2;
 
@@ -389,6 +391,50 @@ function fronds(cell: LeafCell, rnd: () => number): void {
   }
 }
 
+/**
+ * A pine's bough seen flat: fingers of needles raked forward off a middle line, long near the stem and
+ * short at the tip, their edges ragged with needles, the dark showing between them.
+ */
+function bough(cell: LeafCell, rnd: () => number): void {
+  const finger = (x: number, y: number, way: number, len: number, wide: number, lit: number): void => {
+    const [dx, dy] = [Math.cos(way), Math.sin(way)];
+    cell.leaf({ x: x + dx * len * 0.5, y: y + dy * len * 0.5, dx, dy, len: len * 0.6, wide, lit });
+    cell.close(x, y, x + dx * len * 0.86, y + dy * len * 0.86, wide * 1.25, wide * 0.7);
+    const n = Math.max(3, Math.round(len / 0.085));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      for (const side of [-1, 1]) {
+        const w = way + side * (0.62 - 0.3 * t) + (rnd() - 0.5) * 0.2;
+        const long = 0.15 * (1 - 0.35 * t) * (0.85 + rnd() * 0.4);
+        const [ex, ey] = [Math.cos(w), Math.sin(w)];
+        cell.leaf({
+          x: x + dx * len * t * 0.94 + ex * long * 0.6,
+          y: y + dy * len * t * 0.94 + ey * long * 0.6,
+          dx: ex,
+          dy: ey,
+          len: long,
+          wide: 0.034,
+          lit: lit + 0.1 + 0.16 * t + (rnd() - 0.5) * 0.24,
+        });
+      }
+    }
+  };
+  const n = 6;
+  const lean = (rnd() - 0.5) * 0.16;
+  const mid = (t: number): number => lean * Math.sin(Math.PI * t);
+  // From the stem outward, so each pair lies over the feet of the pair before it.
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const y = -0.92 + t * 1.36;
+    for (const side of rnd() < 0.5 ? [-1, 1] : [1, -1]) {
+      const way = Math.PI / 2 - side * (1.02 - 0.46 * t + (rnd() - 0.5) * 0.18);
+      const len = (0.84 - 0.42 * t) * (i === 0 ? 0.72 : 1) * (0.84 + rnd() * 0.24);
+      finger(mid(t), y + rnd() * 0.06, way, len, 0.1 - 0.03 * t, 0.26 + 0.2 * t + (rnd() - 0.5) * 0.12);
+    }
+  }
+  finger(mid(0.9), 0.36, Math.PI / 2 - lean, 0.54, 0.085, 0.58);
+}
+
 /** One cut of a kind (`variant` 0 to `LEAF_VARIANTS` - 1), the same every time. */
 export function leafCut(kind: LeafKind, variant: number): LeafCell {
   const cell = new LeafCell();
@@ -400,6 +446,7 @@ export function leafCut(kind: LeafKind, variant: number): LeafCell {
   else if (kind === LEAF_KIND.lace) puff(cell, rnd, true);
   else if (kind === LEAF_KIND.strand) strand(cell, rnd);
   else if (kind === LEAF_KIND.twig) twigs(cell, rnd);
+  else if (kind === LEAF_KIND.bough) bough(cell, rnd);
   else fronds(cell, rnd);
   // Nothing reaches the card's edge: the atlas's cells end outside the outline, so no mip blends one cut
   // into its neighbor.
@@ -462,7 +509,7 @@ export function leafMaskAtlas(): DataTexture {
  * 1 far) relaxes the outline to an uneven lump as the card shrinks toward a few pixels (an off-center
  * round, its place and size from the id: never a centered disc, a crown of coins is a pattern again),
  * and a card that small skips the fetch. Cells end outside the outline, so the mips never bleed one cut
- * into the next. `qLeafMass` is the same for the fine kinds (whips, twigs, ferns): `shut` (0 to 1)
+ * into the next. `qLeafMass` is the same for the fine kinds (whips, twigs, ferns, pine boughs): `shut` (0 to 1)
  * closes them up into one mass, before their parts get too thin to draw.
  */
 export const LEAF_MASK_GLSL = /* glsl */ `
