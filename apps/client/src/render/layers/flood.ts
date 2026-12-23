@@ -105,14 +105,14 @@ const FLOOD_COLOR = /* glsl */ `
   // The sky lies on it where it stands.
   vec3 v = normalize(cameraPosition - vQW);
   float fres = pow(1.0 - max(v.y, 0.0), 3.0);
-  col = mix(col, uSky * (1.0 - 0.6 * uNight), (0.07 + 0.5 * fres) * (1.0 - 0.5 * run));
+  col = mix(col, uSky * (1.0 - 0.6 * uNight), (0.05 + 0.13 * (1.0 - run) + 0.5 * fres) * (1.0 - 0.5 * run));
   // A scummy line where it laps at the grass, and the meadow showing through its thin edge.
   float shore = vDeep / max(fwidth(vDeep), 1e-5) * px;
   float lap = 0.02 + 0.03 * c.a + 0.012 * sin(uClock * 0.8 + c.r * 12.0);
   float scum = (1.0 - smoothstep(lap, lap + max(px, 0.008), shore)) * smoothstep(0.38, 0.5, b.a);
   col = mix(col, vec3(0.8, 0.74, 0.6), scum * 0.7);
   // Over the meadow it is a hand deep, and the grass lies combed under it.
-  diffuseColor = vec4(col, max(mix(0.34, 0.94, smoothstep(0.0, 0.3, vDeep)), scum * 0.8));
+  diffuseColor = vec4(col, max(mix(0.42, 0.94, smoothstep(0.0, 0.3, vDeep)), scum * 0.8));
 }
 `;
 

@@ -1029,16 +1029,17 @@ export const riverStone: Kit = {
     const flat = opts?.params?.flat === 1;
     const hex = vary(mixHex(STONE_WARM, STONE_COOL, rnd()), rnd, 1.4);
     const sides = far ? 7 : 11;
-    // Rings from the foot up: how wide and how high.
+    // Rings from the foot up: how wide and how high. The foot spreads, as gravel banks up round a stone,
+    // so under the water it runs into the bed and has no edge of its own there.
     const rings: readonly [number, number][] = far
       ? [
-          [1.02, -0.6],
-          [1, 0.02],
+          [1.5, -0.6],
+          [1.02, 0],
           [0.62, flat ? 0.3 : 0.44],
         ]
       : [
-          [0.95, -0.6],
-          [1.06, -0.18],
+          [1.6, -0.6],
+          [1.12, -0.16],
           [1.02, 0.1],
           [flat ? 0.92 : 0.84, flat ? 0.28 : 0.36],
           [flat ? 0.6 : 0.48, flat ? 0.31 : 0.54],
