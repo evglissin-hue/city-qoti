@@ -9,7 +9,12 @@ export type Selection =
   | { kind: 'building' | 'decor' | 'note' | 'resident'; id: number }
   | { kind: 'tree' | 'tile'; x: number; z: number }
   /** A place by its string id (`seats:12`, `host:40`). */
-  | { kind: 'place'; id: string };
+  | {
+      kind: 'place';
+      id: string;
+      /** The card's other side: what happened there. */
+      turned?: boolean;
+    };
 
 /** What tools need from the UI: messages, questions and the inspector selection. */
 export interface UiApi {
