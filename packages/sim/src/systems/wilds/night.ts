@@ -8,7 +8,7 @@ import { wildsView } from '../../view/wilds';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
 import { changeGround } from './change';
-import { stands, yearOf } from './foretell';
+import { recountAnswers, stands, yearOf } from './foretell';
 import { nameFor } from './names';
 import { spend } from './regard';
 import { turnOf } from './turns';
@@ -19,6 +19,11 @@ const S = MAP_SIZE;
 /** Tells both lenses how the three stand. */
 export function wildsChanged(state: WorldState, ctx: TickCtx): void {
   ctx.events.push({ e: 'wilds.updated', w: wildsView(state) });
+}
+
+/** After a seat's command: a tree planted on a bank counts at once, and while the clock is stopped too. */
+export function answersAfter(state: WorldState, ctx: TickCtx): void {
+  if (state.wilds.moves.length > 0 && recountAnswers(state)) wildsChanged(state, ctx);
 }
 
 /** The hour of the night a move is made in, by its place among the year's. */

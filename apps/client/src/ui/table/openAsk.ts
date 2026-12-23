@@ -111,6 +111,7 @@ function openBook(session: Session, id: string, page: string | undefined): void 
     }
   }
   if (id === 'patterns') ui.bookPage.value = page ?? null;
+  if (id === 'field-guide') ui.guidePage.value = page ?? null;
   if (id === 'purse' && (page === 'budget' || page === 'taxes' || page === 'loans')) ui.purseTab.value = page;
   ui.panel.value = id;
 }

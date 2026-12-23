@@ -152,6 +152,21 @@ export function stands(state: WorldState, move: WildMove): boolean {
   return !!turn && isSafe(state, move.tiles, turn.edits(state, move));
 }
 
+/** How far each answer has come by now. Answers whether any of it moved. */
+export function recountAnswers(state: WorldState): boolean {
+  let moved = false;
+  for (const m of state.wilds.moves) {
+    if (m.standing !== 'foretold') continue;
+    const now = turnOf(m.turn)?.count(state, m) ?? m.count[1];
+    const answered = now - m.count[0] >= m.count[2];
+    if (now === m.count[1] && answered === m.answered) continue;
+    m.count[1] = now;
+    m.answered = answered;
+    moved = true;
+  }
+  return moved;
+}
+
 /**
  * Every morning till midwinter: how far each answer has come, and whether the ground is still there. Ground
  * that somebody has built on in the meantime is let go, and the same thing is meant for the next best
@@ -173,13 +188,7 @@ export function lookAgain(state: WorldState): boolean {
       if (next) moves[k] = next;
       else m.standing = 'stayed';
       moved = true;
-      continue;
     }
-    const now = turnOf(m.turn)!.count(state, m);
-    const answered = now - m.count[0] >= m.count[2];
-    if (now !== m.count[1] || answered !== m.answered) moved = true;
-    m.count[1] = now;
-    m.answered = answered;
   }
-  return moved;
+  return recountAnswers(state) || moved;
 }

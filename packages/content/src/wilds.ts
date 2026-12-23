@@ -8,6 +8,7 @@
 // two of you would know it by, {want} how much more it asks. The three are spoken of, never to: nobody in
 // town claims to know what a river thinks, but everybody has a view.
 import type { TownEffect } from './effects';
+import type { AskWords } from './table';
 import type { ChronicleTemplate } from './types';
 
 export type WildPowerId = 'river' | 'wood' | 'hill';
@@ -45,6 +46,8 @@ export const WILDS = {
   contentUnder: 25,
   /** Tiles within which the two of you would have to be looking: a move is made nearer the town than this. */
   near: 34,
+  /** What a move weighs on the day's card: one that takes, one that gives, and more in the last days before it. */
+  card: { takes: 54, gives: 34, last: 16, lastDays: 3 },
   /** Years before one of them comes back to the same ground, and the tiles that count as the same. */
   sameYears: 2,
   sameGround: 7,
@@ -483,6 +486,10 @@ export interface WildTurnDef {
   stayed: readonly string[];
   /** What the place is called from then on. {who} is a family that lives near it, {n} a count. */
   names: readonly string[];
+  /** Its line on the day's card while it is still to come: what is meant, and what would answer it ({n} more). */
+  card: AskWords;
+  /** What to have in hand to answer it. */
+  tool?: { tool: string; variant?: string };
 }
 
 export const wildTurns: readonly WildTurnDef[] = [
@@ -515,6 +522,17 @@ export const wildTurns: readonly WildTurnDef[] = [
       'It was going to have the bank {where}. It has been talked out of it, by trees.',
     ],
     names: ["{Who}'s Elbow", 'The {who} Bite', "{Who}'s Corner", 'New Elbow', 'The Long Bite'],
+    card: {
+      text: [
+        'The river means to have a corner of the bank at midwinter.',
+        'There is a corner of the bank the river has its eye on.',
+      ],
+      closes: [
+        '{N} more trees or beds of reeds along it, and the river will go round.',
+        'Roots would hold it: {n} more trees or beds of reeds where it is marked.',
+      ],
+    },
+    tool: { tool: 'tree', variant: 'willow' },
   },
   {
     id: 'saplings',
@@ -541,6 +559,14 @@ export const wildTurns: readonly WildTurnDef[] = [
     ],
     stayed: ['The seed came down {where} and found somebody there before it. It is not offended.'],
     names: ['The Nursery', "{Who}'s Saplings", 'The New Trees', 'Little Wood', 'The {who} Dozen'],
+    card: {
+      text: [
+        'The wood is sending saplings out into the grass at midwinter.',
+        'The wood would like to know if its saplings will have company.',
+      ],
+      closes: ['{N} trees of your own set among them, and it will send its tallest.'],
+    },
+    tool: { tool: 'tree', variant: 'birch' },
   },
 ];
 

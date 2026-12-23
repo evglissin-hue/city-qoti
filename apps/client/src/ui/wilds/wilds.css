@@ -1,0 +1,628 @@
+/* The valley's turn: three portraits hung in the back of the Field Guide, and what each has to say. */
+
+.wild-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* The light a mood sits in, and what it does to the greens and the water. */
+  --sky: color-mix(in srgb, var(--paint-sky) 74%, var(--paint-white));
+  --far: color-mix(in srgb, var(--paint-moss) 46%, var(--paint-sky));
+  --grass: color-mix(in srgb, var(--paint-leaf) 84%, var(--paint-straw));
+  --near: var(--paint-leaf);
+  --leaf-dark: var(--paint-moss);
+  --leaf-lit: var(--paint-leaf);
+  --water: var(--paint-river);
+  --water-deep: color-mix(in srgb, var(--paint-river) 72%, var(--paint-night));
+}
+.wild-portrait.face-black {
+  --sky: color-mix(in srgb, var(--paint-night) 62%, var(--paint-slate));
+  --far: color-mix(in srgb, var(--paint-night) 60%, var(--paint-moss));
+  --grass: color-mix(in srgb, var(--paint-moss) 60%, var(--paint-night));
+  --near: color-mix(in srgb, var(--paint-moss) 50%, var(--paint-night));
+  --leaf-dark: color-mix(in srgb, var(--paint-moss) 42%, var(--paint-night));
+  --leaf-lit: color-mix(in srgb, var(--paint-moss) 76%, var(--paint-slate));
+  --water: color-mix(in srgb, var(--paint-river) 42%, var(--paint-night));
+  --water-deep: color-mix(in srgb, var(--paint-night) 82%, var(--ink));
+}
+.wild-portrait.face-sulking {
+  --sky: color-mix(in srgb, var(--paint-slate) 46%, var(--paint-stone));
+  --far: color-mix(in srgb, var(--paint-slate) 60%, var(--paint-moss));
+  --grass: color-mix(in srgb, var(--paint-moss) 70%, var(--paint-stone));
+  --near: color-mix(in srgb, var(--paint-moss) 78%, var(--paint-slate));
+  --leaf-dark: color-mix(in srgb, var(--paint-moss) 70%, var(--paint-night));
+  --leaf-lit: color-mix(in srgb, var(--paint-moss) 80%, var(--paint-stone));
+  --water: color-mix(in srgb, var(--paint-river) 62%, var(--paint-slate));
+  --water-deep: color-mix(in srgb, var(--paint-river) 42%, var(--paint-night));
+}
+.wild-portrait.face-cool {
+  --sky: color-mix(in srgb, var(--paint-stone) 52%, var(--paint-white));
+  --grass: color-mix(in srgb, var(--paint-leaf) 66%, var(--paint-stone));
+  --near: color-mix(in srgb, var(--paint-leaf) 74%, var(--paint-moss));
+  --water: color-mix(in srgb, var(--paint-river) 80%, var(--paint-stone));
+}
+.wild-portrait.face-easy {
+  --sky: color-mix(in srgb, var(--paint-sky) 66%, var(--paint-cream));
+}
+.wild-portrait.face-fond {
+  --sky: color-mix(in srgb, var(--paint-straw) 48%, var(--paint-sky));
+  --grass: color-mix(in srgb, var(--paint-leaf) 66%, var(--paint-straw));
+  --leaf-lit: color-mix(in srgb, var(--paint-leaf) 72%, var(--paint-straw));
+}
+.wild-portrait.face-glad {
+  --sky: color-mix(in srgb, var(--paint-gold) 38%, var(--paint-cream));
+  --far: color-mix(in srgb, var(--paint-moss) 40%, var(--paint-coral));
+  --grass: color-mix(in srgb, var(--paint-leaf) 54%, var(--paint-gold));
+  --near: color-mix(in srgb, var(--paint-leaf) 80%, var(--paint-gold));
+  --leaf-lit: color-mix(in srgb, var(--paint-leaf) 56%, var(--paint-gold));
+  --water: color-mix(in srgb, var(--paint-river) 84%, var(--paint-sky));
+}
+.w-sky {
+  fill: var(--sky);
+}
+.w-glow {
+  fill: color-mix(in srgb, var(--paint-straw) 54%, transparent);
+}
+.w-sun {
+  fill: var(--paint-straw);
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+.w-cloud {
+  fill: var(--paint-white);
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+.w-storm {
+  fill: color-mix(in srgb, var(--paint-slate) 70%, var(--paint-night));
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+.w-rain {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-sky) 60%, transparent);
+  stroke-width: 1.2;
+}
+.w-far {
+  fill: var(--far);
+}
+.w-mid {
+  fill: var(--grass);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-near {
+  fill: var(--near);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-water {
+  fill: var(--water);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-deep {
+  fill: var(--water-deep);
+}
+.w-eddy {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-white) 88%, var(--water));
+  stroke-width: 1.9;
+}
+.w-lid {
+  fill: var(--water-deep);
+}
+.w-stroke {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-white) 90%, var(--water));
+  stroke-width: 2.1;
+}
+.of-the-hill .w-stroke,
+.of-the-wood .w-stroke {
+  stroke: var(--ink-line);
+  stroke-width: 1.7;
+}
+.of-the-wood .w-stroke.mouth {
+  stroke: color-mix(in srgb, var(--paint-bark) 70%, var(--ink-line));
+  stroke-width: 2.4;
+}
+.w-fleck {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-white) 62%, var(--water));
+  stroke-width: 1.4;
+}
+.w-foam {
+  fill: none;
+  stroke: var(--paint-white);
+  stroke-width: 2.4;
+}
+.w-spark {
+  fill: none;
+  stroke: var(--paint-straw);
+  stroke-width: 1.7;
+}
+.w-reed {
+  fill: none;
+  stroke: var(--paint-moss);
+  stroke-width: 2;
+}
+.w-reedhead {
+  fill: none;
+  stroke: var(--paint-bark);
+  stroke-width: 3.6;
+}
+.w-trunk {
+  fill: none;
+  stroke: var(--paint-bark);
+  stroke-width: 3.4;
+}
+.w-willow {
+  fill: var(--leaf-lit);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-kingfisher {
+  fill: var(--paint-river);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+.w-breast {
+  fill: var(--paint-coral);
+}
+.w-pad {
+  fill: var(--paint-leaf);
+  stroke: var(--ink-line);
+  stroke-width: 0.9;
+}
+.w-lily {
+  fill: var(--paint-white);
+  stroke: var(--ink-line);
+  stroke-width: 0.9;
+}
+.w-inside {
+  fill: color-mix(in srgb, var(--leaf-dark) 40%, var(--ink));
+}
+.w-gap {
+  fill: var(--paint-straw);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.face-black .w-gap {
+  fill: color-mix(in srgb, var(--paint-coral) 70%, var(--paint-gold));
+}
+.face-sulking .w-gap {
+  fill: color-mix(in srgb, var(--paint-straw) 60%, var(--paint-stone));
+}
+.w-pupil {
+  fill: var(--ink-line);
+}
+.w-glint {
+  fill: var(--paint-white);
+}
+.w-bough {
+  fill: none;
+  stroke: var(--paint-bark);
+  stroke-width: 4.6;
+}
+.w-trunks {
+  fill: var(--paint-bark);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-way {
+  fill: color-mix(in srgb, var(--paint-cream) 60%, var(--paint-wood));
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-crown {
+  fill: var(--leaf-dark);
+  stroke: var(--ink-line);
+  stroke-width: 1.4;
+}
+.w-leafed {
+  fill: none;
+  stroke: var(--leaf-lit);
+  stroke-width: 3.6;
+}
+.w-fern {
+  fill: none;
+  stroke: var(--leaf-lit);
+  stroke-width: 1.8;
+}
+.w-thorn {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-bark) 60%, var(--ink-line));
+  stroke-width: 2;
+}
+.w-pigeons {
+  fill: none;
+  stroke: var(--ink-line);
+  stroke-width: 1.3;
+}
+.w-foxgloves path {
+  fill: none;
+  stroke: var(--paint-moss);
+  stroke-width: 1.6;
+}
+.w-foxgloves .w-bell {
+  fill: var(--paint-rose);
+  stroke: var(--paint-plum);
+  stroke-width: 0.8;
+}
+.w-body {
+  fill: color-mix(in srgb, var(--grass) 84%, var(--leaf-dark));
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
+}
+.w-pines {
+  fill: var(--leaf-dark);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+.w-fold {
+  fill: none;
+  stroke: color-mix(in srgb, var(--leaf-dark) 70%, transparent);
+  stroke-width: 1.3;
+}
+.w-blush {
+  fill: color-mix(in srgb, var(--paint-coral) 46%, transparent);
+}
+.w-wool {
+  fill: var(--paint-white);
+  stroke: var(--ink-line);
+  stroke-width: 0.9;
+}
+.w-legs {
+  fill: none;
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+.w-face {
+  fill: var(--ink-line);
+}
+.w-pennon {
+  fill: var(--paint-red);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+.w-scar {
+  fill: var(--paint-stone);
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+.w-stones {
+  fill: var(--paint-slate);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+
+/* --- The page ---------------------------------------------------------------------------------- */
+
+.turn-lead {
+  margin: 0 0 10px;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-lg);
+}
+.turn-one {
+  margin: 0 0 18px;
+}
+.turn-sitter {
+  position: relative;
+  margin: 0;
+}
+.turn-sitter .wild-portrait {
+  border: 1.5px solid var(--ink-line);
+  border-radius: 4px;
+  box-shadow: 1px 3px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
+}
+.turn-sitter figcaption {
+  margin: 7px 0 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  line-height: 1.16;
+}
+.turn-sitter figcaption em {
+  font-style: normal;
+  color: var(--turn);
+}
+.turn-one.of-river {
+  --turn: var(--cloth-sky);
+}
+.turn-one.of-wood {
+  --turn: var(--sage-deep);
+}
+.turn-one.of-hill {
+  --turn: var(--ochre-deep);
+}
+.turn-says {
+  margin: 2px 0 6px;
+  font-family: var(--font-print);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.turn-why {
+  margin: 0;
+  padding: 0 0 0 16px;
+  font-family: var(--font-print);
+}
+.turn-why li + li {
+  margin-top: 2px;
+}
+/* What it means to do is on a sheet of its own, tipped in under its portrait. */
+.turn-move {
+  position: relative;
+  margin: 12px 0 0;
+  padding: 10px 12px 12px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  background: var(--paper-light);
+  box-shadow: 1px 3px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
+}
+.turn-move h4 {
+  margin: 0 0 2px;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  color: var(--turn);
+}
+.turn-move > p {
+  margin: 0;
+  font-family: var(--font-print);
+}
+.turn-answer {
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  border-top: 1.5px dashed var(--line);
+}
+.turn-answer h5 {
+  margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.turn-answer p {
+  margin: 1px 0 0;
+  font-family: var(--font-print);
+}
+.turn-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 5px 0 0;
+}
+.turn-tally i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 50%;
+}
+.turn-tally i.got {
+  background: var(--turn);
+}
+.turn-go {
+  margin: 10px 0 0;
+}
+.turn-past h4 {
+  margin: 0 0 2px;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+}
+.turn-past ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.turn-past li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* --- The sketch map ----------------------------------------------------------------------------- */
+
+.turn-sheet {
+  position: relative;
+  margin: 9px 0 0;
+}
+.turn-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--paper);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.turn-sheet.two .turn-over {
+  position: absolute;
+  inset: 0 0 auto;
+  clip-path: inset(0 0 0 var(--at));
+}
+.turn-sheet.two input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - 1.5em);
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+}
+.turn-sheet.two input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+.turn-sheet.two input::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-light);
+  box-shadow:
+    0 0 0 1.5px var(--ink-line),
+    3px 0 6px color-mix(in srgb, var(--ink-line) 40%, transparent);
+}
+.turn-sheet.two input::-moz-range-thumb {
+  width: 5px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-light);
+  box-shadow: 0 0 0 1.5px var(--ink-line);
+}
+.turn-sheet figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.m-grass {
+  fill: color-mix(in srgb, var(--paint-leaf) 34%, var(--paper));
+}
+.m-meadow {
+  fill: color-mix(in srgb, var(--paint-straw) 46%, var(--paper));
+}
+.m-wood {
+  fill: color-mix(in srgb, var(--paint-moss) 36%, var(--paper));
+}
+.m-field {
+  fill: color-mix(in srgb, var(--paint-gold) 44%, var(--paper));
+  stroke: var(--ink-line);
+  stroke-width: 0.06;
+}
+.m-furrow {
+  stroke: color-mix(in srgb, var(--paint-bark) 60%, transparent);
+  stroke-width: 0.07;
+}
+.m-rock {
+  fill: color-mix(in srgb, var(--paint-stone) 60%, var(--paper));
+}
+.m-sand {
+  fill: var(--paint-cream);
+  stroke: color-mix(in srgb, var(--paint-bark) 40%, transparent);
+  stroke-width: 0.06;
+}
+.m-water {
+  fill: color-mix(in srgb, var(--paint-river) 62%, var(--paper));
+  stroke: var(--ink-line);
+  stroke-width: 0.11;
+}
+.m-current {
+  stroke: color-mix(in srgb, var(--paint-white) 84%, transparent);
+  stroke-width: 0.09;
+}
+.m-lane-ink {
+  stroke: color-mix(in srgb, var(--ink-line) 70%, transparent);
+  stroke-width: 0.66;
+}
+.m-lane {
+  stroke: var(--paint-cream);
+  stroke-width: 0.5;
+}
+.m-path {
+  stroke: color-mix(in srgb, var(--paint-bark) 74%, transparent);
+  stroke-width: 0.13;
+  stroke-dasharray: 0.3 0.26;
+}
+.m-tree {
+  fill: color-mix(in srgb, var(--paint-moss) 74%, var(--paper));
+  stroke: var(--ink-line);
+  stroke-width: 0.07;
+}
+.m-lit {
+  stroke: color-mix(in srgb, var(--paint-leaf) 76%, var(--paper));
+  stroke-width: 0.1;
+}
+.m-roof {
+  fill: color-mix(in srgb, var(--paint-coral) 74%, var(--paper));
+  stroke: var(--ink-line);
+  stroke-width: 0.09;
+}
+.m-ridge {
+  stroke: color-mix(in srgb, var(--ink-line) 60%, transparent);
+  stroke-width: 0.07;
+}
+.m-ring {
+  stroke: var(--ink-line);
+  stroke-width: 0.17;
+  stroke-dasharray: 0.34 0.3;
+}
+.m-ring.takes {
+  fill: color-mix(in srgb, var(--paint-sky) 40%, transparent);
+}
+.m-ring.gift {
+  fill: color-mix(in srgb, var(--paint-gold) 34%, transparent);
+}
+.m-ring.made {
+  stroke: color-mix(in srgb, var(--ink-line) 60%, transparent);
+  stroke-width: 0.09;
+}
+.m-stem {
+  stroke: var(--ink-line);
+  stroke-width: 0.14;
+}
+.m-head {
+  fill: var(--pin);
+  stroke: var(--ink-line);
+  stroke-width: 0.1;
+}
+.m-pin.of-river {
+  --pin: var(--paint-river);
+}
+.m-pin.of-wood {
+  --pin: var(--paint-leaf);
+}
+.m-pin.of-hill {
+  --pin: var(--paint-gold);
+}
+
+/* --- The way in, and the thing on the table -------------------------------------------------------- */
+
+.turn-link {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 6px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  background: var(--paper-light);
+  box-shadow: 1px 2.5px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
+  text-align: left;
+}
+.turn-link:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paint-straw) 46%, var(--paper-light));
+}
+.turn-link-three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.turn-link-three .wild-portrait {
+  border: 1.2px solid var(--ink-line);
+  border-radius: 2px;
+}
+.turn-link-words {
+  display: grid;
+  padding: 5px 2px 1px;
+  font-family: var(--font-print);
+  font-style: italic;
+}
+.turn-link-words b {
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  font-style: normal;
+  font-weight: 400;
+}
+.pictogram .twig {
+  stroke: var(--paint-wood);
+  stroke-width: 2.8;
+}
