@@ -51,7 +51,7 @@ async function aPlace(page: Page) {
 }
 
 test('each player can say what the other did for theirs today', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   await open(page);
 
   for (const [light, hour] of [

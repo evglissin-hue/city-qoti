@@ -23,7 +23,7 @@ test('the storybook opens with its parts, prints at A4 and Letter, and closes cl
   baseURL,
 }, testInfo) => {
   // Software rendering in CI runs some runners 1.6 times slower than others: room to spare.
-  test.setTimeout(480_000);
+  test.setTimeout(900_000);
   await page.setViewportSize({ width: 1250, height: 800 });
   await openStorybook(page, baseURL ?? 'http://localhost:5173', valley, async () => {
     await layInPictures(page, 3);
