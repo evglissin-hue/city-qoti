@@ -1,6 +1,7 @@
 // Where the card on the table fits. It lies beside the toolbar in the lower left corner; on a narrow
-// window it lies over the toolbar instead, and while a tool's tray or an open book needs the corner it
-// folds down to its marks. The toolbar is measured when it changes size, never on a frame.
+// window it lies over the toolbar instead, and over the map too where the two would meet; and while a
+// tool's tray or an open book needs the corner it folds down to its marks. The toolbar is measured when
+// it changes size, never on a frame.
 import { useLayoutEffect, useState } from 'preact/hooks';
 
 /** The corner's margins, the gap the card keeps from the toolbar, and the widths it can take, in px at size 1. */
@@ -22,16 +23,17 @@ export interface Room {
   narrow: boolean;
 }
 
-/** What there is to go by: the window, the toolbar's row, the tray over it, and the interface's size. */
+/** What there is to go by: the window, the toolbar's row, the tray over it, the map, and the interface's size. */
 export interface Measured {
   w: number;
   h: number;
   row: Rect | null;
   tray: Rect | null;
+  map?: Rect | null;
   scale: number;
 }
 
-export function roomFor({ w, h, row, tray, scale }: Measured): Room {
+export function roomFor({ w, h, row, tray, map, scale }: Measured): Room {
   const most = CORNER.most * scale;
   // Nothing laid out (a test's window): all the room there is.
   if (!row || (row.left === 0 && row.top === 0))
@@ -39,7 +41,9 @@ export function roomFor({ w, h, row, tray, scale }: Measured): Room {
   const beside = row.left - CORNER.left - CORNER.gap;
   const narrow = beside < CORNER.least * scale;
   const width = Math.round(narrow ? Math.min(most, w - CORNER.left * 2) : Math.min(most, beside));
-  const bottom = Math.round(narrow ? h - row.top + CORNER.gap - 3 : CORNER.bottom);
+  // Over the toolbar, or over whichever of the map and the toolbar stands higher where they would meet.
+  const under = map && map.left < CORNER.left + width + 6 ? Math.min(row.top, map.top) : row.top;
+  const bottom = Math.round(narrow ? h - under + CORNER.gap - 3 : CORNER.bottom);
   const covered = !!tray && (narrow || tray.left < CORNER.left + width + 6);
   return { width, bottom, covered, narrow };
 }
@@ -60,6 +64,7 @@ function measure(bar: HTMLElement | null): Measured {
     h: innerHeight,
     row: rect(row),
     tray: rect(tray),
+    map: rect(document.querySelector('[data-testid="minimap"]')),
     scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
   };
 }

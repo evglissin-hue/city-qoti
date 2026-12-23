@@ -241,8 +241,8 @@
 
 .table-corner .table-card .card-ask {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 7px;
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 6px;
   width: 100%;
   padding: 5px 0 5px 0;
   font-family: var(--font-print);
@@ -267,8 +267,8 @@
 }
 
 .card-mark .glyph {
-  width: 22px;
-  height: 22px;
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 .card-count {
@@ -321,13 +321,13 @@
   height: 3px;
 }
 
-/* The corner to fold down: a crease at rest, a dog's ear under the pointer. */
+/* The corner to fold down, at the card's own edge beside the line: a dog's ear under the pointer. */
 .table-corner .table-card .card-corner {
   position: absolute;
-  top: 3px;
-  right: -7px;
-  width: 22px;
-  height: 22px;
+  top: 1px;
+  right: -13px;
+  width: 24px;
+  height: 26px;
   opacity: 0;
   transition: opacity 140ms ease;
 }
@@ -346,10 +346,10 @@
 /* The flap is the card's own back, lying over the print; past the crease the table shows through. */
 .card-corner i {
   position: absolute;
-  top: 0;
-  right: 5px;
-  width: 14px;
-  height: 14px;
+  top: 1px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
   background: linear-gradient(
     45deg,
     var(--paper-light) 0 46%,
@@ -366,8 +366,8 @@
 
 .card-corner:hover i,
 .card-corner:focus-visible i {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
 }
 
 /* Folded away: the line goes over with its corner. */
@@ -385,8 +385,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: calc(100% - 33px);
-  margin: 0 0 0 33px;
+  width: calc(100% - 1.7rem - 6px);
+  margin: 0 0 0 calc(1.7rem + 6px);
   padding: 0 0 6px;
   font-family: var(--font-print);
   font-size: var(--text-sm);
@@ -572,8 +572,9 @@
   height: 58px;
 }
 
+/* Under a stamp the picture is only a shade, so the hour reads. */
 .card-token.done .card-mark {
-  opacity: 0.5;
+  opacity: 0.2;
 }
 
 .card-token .card-stamp {
@@ -630,8 +631,8 @@
 .table-corner .table-card .card-in-hand {
   position: relative;
   display: grid;
-  grid-template-columns: 31px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 6px;
   font-family: var(--font-print);
   font-size: var(--text-md);
   line-height: 1.19;

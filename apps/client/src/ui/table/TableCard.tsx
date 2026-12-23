@@ -427,7 +427,7 @@ function AskLine({ session, line, solo, landing }: Look) {
           <i aria-hidden="true" />
         </button>
       )}
-      {line.lane === 'both' && open && <Toward session={session} />}
+      {line.lane === 'both' && open && !isWalkMorning([line]) && <Toward session={session} />}
       {stamp && <Stamp id={id} words={stamp} landing={landing.has(id)} />}
     </li>
   );

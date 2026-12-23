@@ -601,7 +601,8 @@ header.topbar:not(.show-demand-words) .demand-word {
   color: inherit;
   font-family: var(--font-sign);
   font-size: var(--text-lg);
-  line-height: 1.15;
+  font-weight: 700;
+  line-height: 1.05;
   white-space: nowrap;
 }
 

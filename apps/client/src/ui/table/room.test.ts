@@ -37,6 +37,17 @@ describe('the room for the card', () => {
     );
   });
 
+  it('stands clear of the map as well where a narrow window brings them together', () => {
+    const phone = { w: 390, h: 780, row: { left: 10, top: 680 } };
+    const r = at({ ...phone, map: { left: 226, top: 552 } });
+    expect(780 - r.bottom).toBeLessThan(552);
+    // Beside a map that is out of its way it keeps its place.
+    expect(at({ w: 1000, h: 700, row: { left: 196, top: 609 }, map: { left: 836, top: 472 } }).bottom).toBe(
+      101,
+    );
+    expect(at({ map: { left: 1116, top: 492 } }).bottom).toBe(CORNER.bottom);
+  });
+
   it('takes all the room there is where nothing is laid out', () => {
     expect(at({ row: null })).toEqual({ width: 300, bottom: 12, covered: false, narrow: false });
     expect(at({ row: { left: 0, top: 0 } }).covered).toBe(false);
