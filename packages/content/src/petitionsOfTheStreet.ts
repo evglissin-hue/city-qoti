@@ -653,7 +653,7 @@ export const snow: PetitionDef = {
       gives: 'Every lane clear by eight, for feet and for wheels.',
       costs: 'Shovels, sand and wages, all year round, for six days of snow.',
       effects: [
-        { key: 'snow', n: -60 },
+        { key: 'snow', n: -50 },
         { key: 'upkeep', n: 8 },
       ],
       seen: 'After snow the lanes are swept bare, with the snow banked along the sides.',
