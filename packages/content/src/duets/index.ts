@@ -6,10 +6,12 @@
 // resident who lent one), {helper} that resident's whole name, {thing} what it is done to ("the village
 // sign"), {foreman} who calls it, {town}, {n} a number. A line that would speak of two founders to a
 // founder alone has a `solo` wording. Nobody's kind is named, and nobody shouts.
+import { bellsDuet, bellsMemory } from './bells';
 import { frameDuet, frameMemory } from './frame';
 import { lampsDuet, lampsMemory } from './lamps';
 import type { DuetDef, DuetMemory } from './types';
 
+export * from './bells';
 export * from './frame';
 export * from './lamps';
 export type { DuetDef, DuetMemory } from './types';
@@ -43,6 +45,7 @@ export const DUETS = {
 
 // prettier-ignore
 export const duets: readonly DuetDef[] = [
+  bellsDuet,
   frameDuet,
   lampsDuet,
 ];
@@ -68,4 +71,4 @@ export const duetWords = {
 } as const;
 
 /** What a place remembers of them, a kind each (docs/spec/23-two-at-the-table.md, 2). */
-export const duetMemories: readonly DuetMemory[] = [frameMemory, lampsMemory];
+export const duetMemories: readonly DuetMemory[] = [bellsMemory, frameMemory, lampsMemory];

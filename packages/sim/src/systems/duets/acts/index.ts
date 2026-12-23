@@ -1,10 +1,12 @@
 // The acts, one line each in alphabetical order by id.
 import type { DuetAct } from '../act';
+import { bells } from './bells';
 import { frame } from './frame';
 import { lamps } from './lamps';
 
 // prettier-ignore
 export const acts: readonly DuetAct[] = [
+  bells,
   frame,
   lamps,
 ];

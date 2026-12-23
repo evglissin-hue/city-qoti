@@ -139,6 +139,10 @@ export {
 } from './effects';
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
 export {
+  bellCounts,
+  BELLS,
+  bellsSays,
+  bellTunes,
   duetById,
   duetMemories,
   duets,
@@ -337,6 +341,7 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Du.plaqueBells,
   Du.plaqueFrame,
   Du.plaqueLamps,
   Sh.prizeMarrow,
@@ -584,6 +589,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.coldSnap,
   FC.commissionDone,
   Pe.customSettled,
+  Du.duetBells,
   Du.duetFrame,
   Du.duetLamps,
   eraBegan,

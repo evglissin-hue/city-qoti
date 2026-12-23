@@ -48,3 +48,43 @@ export const ownLamps = (lamps: number): number => (lamps - 1) / 2;
 /** The k-th lamp from a hand's own end, as it stands in `things` (whose first is the lamplighter). */
 export const lampFrom = (d: Pick<Duet, 'things'>, hand: 0 | 1, k: number): EntityId =>
   d.things[hand === 0 ? 1 + k : d.things.length - 1 - k]!;
+
+// --- Ring them in ---------------------------------------------------------------------------------------------
+
+/** Strokes the log holds, the latest over the oldest: enough for two people ringing everything at once. */
+export const STROKES = 8;
+
+export const BELLS_AT = {
+  /** What is going on (`BELL_NOW`), and the count it goes by: when a rest ends, when the rest of it began. */
+  now: 0,
+  next: 1,
+  /** Phrases given back so far, the hand that makes this one up, and how many notes it has. */
+  round: 2,
+  lead: 3,
+  want: 4,
+  /** Notes rung of it so far, by whoever has the turn, and times it has been got wrong. */
+  got: 5,
+  tries: 6,
+  /** The count of the last stroke, or of whatever began since. */
+  last: 7,
+  /** Which of its lines the keeper of the tower says next. */
+  says: 8,
+  /** Strokes there have ever been; the log below is written round and round by it. */
+  strokes: 9,
+  /** The phrase, a pair a note: the bell (1 the big one) and the count it was rung on. Five at the most. */
+  notes: 10,
+  /** The last strokes, a pair each: ten times the hand and the bell, and the count it was rung on. */
+  log: 20,
+} as const;
+
+export const BELL_NOW = { rest: 0, lead: 1, answer: 2, again: 3, peal: 4 } as const;
+
+/** The phrase as it was made up, as far as it has been. */
+export function phraseOf(d: Pick<Duet, 'data'>): (readonly [bell: number, at: number])[] {
+  const { data } = d;
+  const n = data[BELLS_AT.now] === BELL_NOW.lead ? data[BELLS_AT.got]! : data[BELLS_AT.want]!;
+  return Array.from({ length: n }, (_, i) => [
+    data[BELLS_AT.notes + i * 2]!,
+    data[BELLS_AT.notes + i * 2 + 1]!,
+  ]);
+}

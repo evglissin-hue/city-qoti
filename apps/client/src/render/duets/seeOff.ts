@@ -3,6 +3,7 @@
 import { MOTION, PLAQUE_FACES } from '@qoti/art';
 import { AgentAnim, type Duet } from '@qoti/sim';
 import { Matrix4, Vector3 } from 'three';
+import type { StageShot } from '../../input/camera';
 import type { Mirror } from '../../state/mirror';
 import { decorMatrix } from '../kitGeometry';
 import type { StagedPose } from '../poses';
@@ -25,6 +26,23 @@ export function plateAt(m: Mirror, id: number, act: string): PlateSpot | null {
   const at: PlateSpot['at'] = [v.x, v.y, v.z];
   v.set(0, 0, 1).transformDirection(place);
   return { at, out: [v.x, v.z] };
+}
+
+/** Ways of reading a plate with whoever is beside it: square on, or from a little to one side of whatever is there. */
+export function plateShots(p: PlateSpot): StageShot[] {
+  const out: StageShot[] = [];
+  for (const far of [1.32, 1.05])
+    for (const turn of [0, 0.4, -0.4, 0.75, -0.75]) {
+      const c = Math.cos(turn);
+      const s = Math.sin(turn);
+      const [ox, oz] = [p.out[0] * c + p.out[1] * s, p.out[1] * c - p.out[0] * s];
+      out.push({
+        eye: [p.at[0] + ox * far, p.at[1] + 0.28, p.at[2] + oz * far],
+        look: [p.at[0], p.at[1] - 0.005, p.at[2]],
+        ease: 1,
+      });
+    }
+  return out;
 }
 
 /** The plate of the act that has just been done, once it stands. */

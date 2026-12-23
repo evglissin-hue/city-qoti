@@ -366,7 +366,9 @@ export class LampsScene implements Scene {
     const from = l.stands[i][k]!;
     const to = l.stands[i][k + 1]!;
     // Along the road at an even pace and across it in a curve; back the same way to fetch a light.
-    const u = t.burns ? clamp01(1 - (t.there - count) / this.walkOf(i, k)) : 0;
+    // Nobody walks with both hands round a flame.
+    const now = t.does === LAMP_DOES.shelter ? Math.min(count, Math.max(t.since, 0)) : count;
+    const u = t.burns ? clamp01(1 - (t.there - now) / this.walkOf(i, k)) : 0;
     const across = smooth(u);
     const [gx, gz] = onRoad(
       l,
@@ -480,12 +482,7 @@ export class LampsScene implements Scene {
     const lamp = this.lampFor(i);
     const side = lamp.aside < 0 ? -1 : 1;
     const last = h.taper.lit >= ownLamps(l.lamps.length);
-    if (last)
-      return {
-        eye: at(along - s * 1.35, aside - side * 0.72, h.y + 0.62),
-        look: at(mid.along + s * 0.16, mid.aside * 0.55, h.y + 0.44),
-        ease: 0.8,
-      };
+    if (last) return this.across(i, -side * 0.72, 1.35);
     return {
       eye: at(along - s * 1.5, aside * 0.45 - side * 0.34, h.y + 0.68),
       look: at(along + s * 1.5, aside * 0.35 + side * 0.1, h.y + 0.43),
@@ -499,14 +496,41 @@ export class LampsScene implements Scene {
     if (this.up > 0.9) return { from: [l.x, l.y + 0.6, l.z], or: [this.behind(i, 0, 3.4, 2.4)] };
     const h = this.holders[i];
     const side = this.lampFor(i).aside < 0 ? -1 : 1;
+    const from: V3 = [h.x, h.y + 0.45, h.z];
+    if (h.taper.lit >= ownLamps(l.lamps.length))
+      // The last of them from either side, and nearer or farther off, whichever has no lamp in the lens.
+      return {
+        from,
+        or: [
+          [0.72, 1.35],
+          [-0.3, 1.2],
+          [1, 1],
+          [-0.72, 1.1],
+          [0.5, 0.95],
+          [-0.5, 0.8],
+        ].map(([a, b]) => this.across(i, a! * side, b!)),
+      };
     return {
-      from: [h.x, h.y + 0.45, h.z],
+      from,
       or: [
         this.behind(i, 0, 1.5, 0.72),
         this.behind(i, side * 0.3, 1.45, 0.7),
         this.behind(i, -side * 0.1, 1, 0.95),
       ],
     };
+  }
+
+  /** Over one's shoulder at the lamp in the middle and the other face behind it. */
+  private across(i: 0 | 1, aside: number, back: number): StageShot {
+    const l = this.ground;
+    const h = this.holders[i];
+    const s = way(i);
+    const mid = l.lamps[(l.lamps.length - 1) / 2]!;
+    const along = l.axis === 0 ? h.x : h.z;
+    const own = (l.axis === 0 ? h.z : h.x) - l.row - 0.5;
+    const [ex, ez] = onRoad(l, along - s * back, own + aside);
+    const [lx, lz] = onRoad(l, mid.along + s * 0.16, mid.aside * 0.55);
+    return { eye: [ex, h.y + 0.62, ez], look: [lx, h.y + 0.44, lz], ease: 0.8 };
   }
 
   /** From `back` tiles behind one of them and `aside` of the road's middle, looking on down the road. */

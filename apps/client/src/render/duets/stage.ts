@@ -6,28 +6,13 @@ import type { Duet, DuetsView } from '@qoti/sim';
 import type { Mirror } from '../../state/mirror';
 import { ACTS } from './acts';
 import { duetClock } from './clock';
-import type { Scene, StageNews } from './scene';
+import { NOTHING, stage, type Stage } from './onNow';
+import type { StageNews } from './scene';
 
 /** How long after its last beat an act is still drawn as it ended (seconds): everybody has to get home. */
 export const LINGERS = 20;
 
-export interface Stage {
-  /** The act under way, or the one that has just ended; null with nothing to show. */
-  duet: Duet | null;
-  scene: Scene | null;
-  /** What has happened since the last frame. */
-  news: readonly StageNews[];
-  /** It is over: this is how it was left. */
-  over: boolean;
-  /** Its clock (`clock.ts`), or -1 while a hand is wanted or it is over. */
-  count: number;
-  /** Seconds since it ended (0 while it is on). */
-  after: number;
-}
-
-const EMPTY: Readonly<Stage> = { duet: null, scene: null, news: [], over: false, count: -1, after: 0 };
-
-export const stage: Stage = { ...EMPTY };
+export { stage } from './onNow';
 
 type Listener = (news: readonly StageNews[], dt: number) => void;
 const listeners = new Set<Listener>();
@@ -66,7 +51,7 @@ export function stepStage(m: Mirror, first: boolean): Stage {
   const count = duetClock.read(m, now);
   const show = shown(m.duets.value);
   if (!show) {
-    if (stage.duet) Object.assign(stage, EMPTY);
+    if (stage.duet) Object.assign(stage, NOTHING);
     key = '';
     return stage;
   }
@@ -90,7 +75,7 @@ export function stepStage(m: Mirror, first: boolean): Stage {
 
 /** Tests and the debug hook: forget everything. */
 export function resetStage(): void {
-  Object.assign(stage, EMPTY);
+  Object.assign(stage, NOTHING);
   key = '';
   stepped = false;
 }

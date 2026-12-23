@@ -287,6 +287,15 @@ export {
   type Bent,
   type BentKind,
 } from './kits/duets';
+export {
+  BELL_PIVOT,
+  BELL_ROPES,
+  bellFrame,
+  bellGeometry,
+  BELLS3,
+  clapperGeometry,
+  sallyGeometry,
+} from './kits/duetBells';
 export { taperCrock, taperGeometry } from './kits/duetLamps';
 export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';

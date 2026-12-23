@@ -34,8 +34,12 @@ export function shotOn(
 const SHORT = 0.16;
 const RISES = 0.42;
 
-/** The height of whatever stands on a tile, null for open ground. */
-type Roofs = (x: number, z: number) => number | null;
+/** What a camera has to mind: whether a point is in something (a house, a crown), and the posts about. */
+export interface InTheWay {
+  blocks(x: number, y: number, z: number): boolean;
+  /** Lamps and the like: thin, but not with one's nose against them. */
+  posts: readonly (readonly [x: number, z: number])[];
+}
 
 /**
  * The first of these shots that nothing stands in the way of, or the one with the least in its way, brought
@@ -45,25 +49,44 @@ type Roofs = (x: number, z: number) => number | null;
 export function clearShot(
   shots: readonly StageShot[],
   over: readonly [number, number, number],
-  top: Roofs,
+  way: InTheWay,
 ): StageShot {
   let best = shots[0]!;
-  let most = -1;
+  let most = -Infinity;
   for (const shot of shots) {
-    const [far, clear] = brought(shot, over, top);
-    if (far <= most + 0.02) continue;
-    most = far;
+    const [far, clear] = brought(shot, over, way);
+    const worth = far - posted(clear, way);
+    if (worth <= most + 0.02) continue;
+    most = worth;
     best = clear;
-    if (far >= 1) break;
+    if (worth >= 1) break;
   }
   return best;
+}
+
+/** How much of a shot has a post in it: one close to the eye, between it and what it looks at. */
+function posted(shot: StageShot, { posts }: InTheWay): number {
+  const [ex, , ez] = shot.eye;
+  const dx = shot.look[0] - ex;
+  const dz = shot.look[2] - ez;
+  const far = Math.hypot(dx, dz) || 1;
+  let worst = 0;
+  for (const [px, pz] of posts) {
+    const along = ((px - ex) * dx + (pz - ez) * dz) / far;
+    if (along < -0.25 || along > Math.min(1.7, far - 0.35)) continue;
+    const aside = Math.abs((px - ex) * dz - (pz - ez) * dx) / far;
+    // The nearer it is, the more of the picture it fills.
+    const wide = 0.16 + 0.24 * Math.max(0, 1 - along);
+    if (aside < wide) worst = Math.max(worst, 0.55 * (1 - along / 2.2));
+  }
+  return worst;
 }
 
 /** How far out along its line a shot gets (1: all the way), and the shot from there. */
 function brought(
   shot: StageShot,
   over: readonly [number, number, number],
-  top: Roofs,
+  { blocks }: InTheWay,
 ): [far: number, shot: StageShot] {
   const [ex, ey, ez] = shot.eye;
   const [dx, dy, dz] = [ex - over[0], ey - over[1], ez - over[2]];
@@ -73,8 +96,7 @@ function brought(
     const u = i / steps;
     // A little further on than the eye itself, for the walls it would be touching.
     const v = u + SHORT / Math.max(far, 0.01);
-    const h = top(Math.floor(over[0] + dx * v), Math.floor(over[2] + dz * v));
-    if (h === null || h < over[1] + dy * u) continue;
+    if (!blocks(over[0] + dx * v, over[1] + dy * u, over[2] + dz * v)) continue;
     const at = Math.max(0.12, (i - 1) / steps);
     return [
       at,

@@ -96,6 +96,7 @@ import { BUBBLE_ICONS, iconAtlas, IconSprites } from '../icons';
 import { AgentPlayback } from '../agentPlayback';
 import { doingFreeProps } from '../doingPoses';
 import { founderFigure } from '../duets/founders';
+import { stage } from '../duets/onNow';
 import { lookInput, type LookResident, type LookSource } from '../lookInput';
 import {
   ACT_AFTER,
@@ -206,6 +207,8 @@ const SEAT_KITS: ReadonlyMap<string, { top: number; places: readonly [number, nu
 ]);
 /** How far below the seat's top a sitting figure's origin is (figure units). The human body's (gait.ts). */
 const SIT_DROP = SEAT_DROP;
+/** How near a set piece's camera nobody but its own people is drawn (tiles, squared). */
+const LENS2 = 1.3 * 1.3;
 /** A bench place within this of a staged sitter (tiles) is theirs. */
 const STAGED_SEAT = 0.22;
 
@@ -1660,6 +1663,8 @@ export function agentsLayer(): AgentsLayer {
       gaitStep(g, gin, dt, gf);
 
       if (d2 > dotD2) continue;
+      // Somebody walking by with their umbrella in the lens of a set piece is not there for the moment.
+      if (d2 < LENS2 && staged === null && stage.scene !== null) continue;
       sphere.center.copy(p);
       if (!frustum.intersectsSphere(sphere)) continue;
       const level = residentLevel(d2, near, detail);

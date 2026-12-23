@@ -4,15 +4,24 @@
 // after as long again.
 import { MAP_SIZE, SEASON_NAMES, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { Command, Duet, SeatId, SimEvent, WorldState } from '../../src/contracts';
+import { insertBuilding } from '../../src/state/place';
 import { lookForMoments } from '../../src/systems/duets';
-import { FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT } from '../../src/rules/duets';
+import {
+  BELL_NOW,
+  BELLS_AT,
+  FRAME_AT,
+  LAMP_DOES,
+  LAMP_WORD,
+  LAMPS_AT,
+  phraseOf,
+} from '../../src/rules/duets';
 import { callLength } from '../../src/systems/duets/acts/frame';
 import { applyTurn, createTickCtx, type SimCtx } from '../../src/turn';
-import { LAMPS } from '@qoti/content';
+import { content, LAMPS } from '@qoti/content';
 import { run } from '../helpers';
 import { runUntil, SIGN_AT, stockedVillage } from '../projects/sign';
 
-export { callLength, FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT, SEASON_NAMES };
+export { BELL_NOW, BELLS_AT, callLength, FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT, phraseOf, SEASON_NAMES };
 
 /** The tick of `hour`:00 on a day index. */
 export const at = (day: number, hour: number): number => day * TICKS_PER_DAY + (hour - 6) * TICKS_PER_HOUR;
@@ -130,6 +139,78 @@ export function puller(who: SeatId, wire: number, off: (k: number) => number | n
       if (by === null || seen.count < seen.call + by) return null;
       pulled = made;
       return 1;
+    },
+  };
+}
+
+/**
+ * A village with a bell tower built and grass enough beside it for three bells in a frame, at seven in the
+ * evening.
+ */
+export function bellVillage(names: readonly string[] = ['Ada', 'Bo']): WorldState {
+  const state = stockedVillage();
+  seat(state, names);
+  state.guide.over = true;
+  state.projects.active = null;
+  const [x0, z0] = [60, 74];
+  for (let z = z0 - 2; z < z0 + 14; z++)
+    for (let x = x0 - 6; x < x0 + 12; x++) {
+      const t = z * MAP_SIZE + x;
+      state.map.tree[t] = state.map.water[t] = state.map.occupant[t] = state.map.road[t] = 0;
+      state.map.lot[t] = 0;
+      state.map.fieldOwner[t] = 0;
+      state.map.height[t] = state.map.height[z0 * MAP_SIZE + x0]!;
+    }
+  const ctx = createTickCtx(state);
+  const def = content.buildingById.get('bell-tower')!;
+  const b = insertBuilding(state, ctx, def, x0, z0, 0, 0);
+  b.stage = 'built';
+  for (const r of state.residents) r.bond = r.id % 5;
+  state.tick = at(1, 19);
+  return state;
+}
+
+/**
+ * Somebody at a set of ropes: makes up `mine` when it is their turn to, and gives back what they were given,
+ * but for the k-th phrase they answer if `slips(k)` says so.
+ */
+export function ringer(
+  who: SeatId,
+  wire: number,
+  mine: readonly number[] = [2, 3, 1, 3, 2],
+  slips: (k: number) => boolean = () => false,
+): Player {
+  let rung = 0;
+  let phase = '';
+  let from = 0;
+  let wrong = 0;
+  return {
+    seat: who,
+    wire,
+    hand(seen) {
+      const h = seen.hands[0] === who ? 0 : 1;
+      const { data } = seen;
+      const now = data[BELLS_AT.now]!;
+      const key = `${now}:${data[BELLS_AT.round]}:${data[BELLS_AT.tries]}`;
+      if (key !== phase) {
+        phase = key;
+        rung = 0;
+        from = seen.count;
+      }
+      if (now === BELL_NOW.peal) return seen.count % 3 === h ? 1 + (seen.count % 3) : null;
+      if (seen.count < from + 4 + rung * 4) return null;
+      const lead = data[BELLS_AT.lead] === h;
+      const want = data[BELLS_AT.want]!;
+      if (rung >= want) return null;
+      if (now === BELL_NOW.lead && lead) return mine[rung++]!;
+      if (now !== BELL_NOW.answer || lead) return null;
+      const k = rung++;
+      const [bell] = phraseOf(seen)[k]!;
+      if (k === 1 && data[BELLS_AT.tries] === 0 && slips(wrong++)) {
+        rung = want;
+        return (bell % 3) + 1;
+      }
+      return bell;
     },
   };
 }

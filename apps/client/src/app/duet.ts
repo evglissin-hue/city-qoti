@@ -8,13 +8,14 @@ import { duetById } from '@qoti/content';
 import type { Duet, DuetDone, DuetsView, SeatId } from '@qoti/sim';
 import { audio } from '../audio/api';
 import { isTyping } from '../input/typing';
+import { inLeaf, lampsNear } from '../render/duets/canopies';
 import { duetClock } from '../render/duets/clock';
 import { forget, mine } from '../render/duets/mine';
 import type { StageNews } from '../render/duets/scene';
 import { clearShot } from '../render/duets/ground';
 import { onStage, stage } from '../render/duets/stage';
 import { markSpot } from '../render/layers/duetMarks';
-import { plateAt } from '../render/duets/seeOff';
+import { plateAt, plateShots } from '../render/duets/seeOff';
 import type { StageShot } from '../input/camera';
 import { HANDS } from './duetHands';
 import type { Hands } from './duetHands/types';
@@ -189,28 +190,29 @@ class DuetHost {
   }
 
   private shot(at: DuetStageUi): StageShot | null {
+    const { mirror } = this.session;
     if (at.phase === 'plate' && at.done?.plaque) {
-      const p = plateAt(this.session.mirror, at.done.plaque, at.act);
-      if (p)
-        return {
-          eye: [p.at[0] + p.out[0] * 1.32, p.at[1] + 0.28, p.at[2] + p.out[1] * 1.32],
-          look: [p.at[0], p.at[1] - 0.005, p.at[2]],
-          ease: 1,
-        };
+      const p = plateAt(mirror, at.done.plaque, at.act);
+      if (p) return this.clear(plateShots(p), [p.at[0], p.at[1] + 0.12, p.at[2]]);
     }
     const { scene, duet } = stage;
     if (!scene || !duet) return null;
     const shot = scene.shot(duet, at.hand);
     const over = scene.over?.(at.hand);
+    return over ? this.clear([shot, ...over.or], over.from) : shot;
+  }
+
+  /** The likeliest of a few shots, brought in from whatever is in the way of it. */
+  private clear(shots: readonly StageShot[], from: readonly [number, number, number]): StageShot {
     const { mirror, renderer } = this.session;
     const roof = renderer?.rig.obstacleTop;
-    if (!over || !roof) return shot;
-    // A tree is as bad as a house to have a camera in.
-    return clearShot(
-      [shot, ...over.or],
-      over.from,
-      (x, z) => roof(x, z) ?? (mirror.tree(x, z) ? over.from[1] + 2 : null),
-    );
+    return clearShot(shots, from, {
+      blocks: (x, y, z) => {
+        const top = roof?.(Math.floor(x), Math.floor(z)) ?? null;
+        return (top !== null && top > y) || inLeaf(mirror, x, z, y - from[1] + 0.45);
+      },
+      posts: lampsNear(mirror, from[0], from[2], 3),
+    });
   }
 
   /** The keys are the act's while the stage is this seat's: nothing else in the valley hears one. */

@@ -75,6 +75,7 @@ export function say(d: Duet, word: TaperWord, count: number): boolean {
       return !t.burns && nothing && to(LAMP_DOES.back);
     case 'open': {
       if (t.does !== LAMP_DOES.shelter) return false;
+      if (t.there > t.since) t.there += count - t.since;
       const gust = d.data[LAMPS_AT.gust]!;
       if (gust >= 0 && t.since <= gust + DUETS.window && count >= gust + LAMPS.gust.lasts - LAMPS.gust.early)
         mine.past = gust;

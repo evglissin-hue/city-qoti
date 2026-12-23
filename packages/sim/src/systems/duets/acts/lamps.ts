@@ -6,7 +6,7 @@
 //
 // What a hand does is stamped with the count of its own screen, so a flame held to a wick on a screen a
 // quarter of a second away takes when that screen saw it take, and a hand closed in time was closed in time.
-import { DUETS, LAMPS } from '@qoti/content';
+import { content, DUETS, LAMPS } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../../constants';
 import type { Decor, Duet, EntityId, WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
@@ -47,15 +47,31 @@ function straights(tiles: readonly number[], axis: 0 | 1): { row: number; from: 
   return out;
 }
 
+/** Tiles with a planted tree on them, whose crown is as much in the way as a wild one's. */
+function planted(state: WorldState): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (const d of state.decor)
+    if (content.decorById.get(d.def)?.tags.includes('tree'))
+      out.add(Math.floor(d.fz / TILE_FP) * MAP_SIZE + Math.floor(d.fx / TILE_FP));
+  return out;
+}
+
 /** Tiles of open ground past a lamp, going `way` along its road, up to three: room to start from. */
-function roomPast(state: WorldState, d: Decor, axis: 0 | 1, row: number, way: 1 | -1): number {
+function roomPast(
+  state: WorldState,
+  trees: ReadonlySet<number>,
+  d: Decor,
+  axis: 0 | 1,
+  row: number,
+  way: 1 | -1,
+): number {
   const { occupant, tree, water } = state.map;
   const from = Math.floor(alongOf(d, axis));
   for (let n = 1; n <= 3; n++) {
     const u = from + n * way;
     if (u < 0 || u >= MAP_SIZE) return n - 1;
     const t = axis === 0 ? row * MAP_SIZE + u : u * MAP_SIZE + row;
-    if (occupant[t] !== 0 || tree[t] !== 0 || water[t] !== 0) return n - 1;
+    if (occupant[t] !== 0 || tree[t] !== 0 || water[t] !== 0 || trees.has(t)) return n - 1;
   }
   return 3;
 }
@@ -66,6 +82,7 @@ function roomPast(state: WorldState, d: Decor, axis: 0 | 1, row: number, way: 1 
  */
 function pick(
   state: WorldState,
+  trees: ReadonlySet<number>,
   lamps: readonly Decor[],
   axis: 0 | 1,
   row: number,
@@ -73,8 +90,8 @@ function pick(
   const one = lampsApart(lamps, axis, row);
   let best: Decor[] = [];
   let most = 0;
-  const before = one.map((d) => roomPast(state, d, axis, row, -1));
-  const after = one.map((d) => roomPast(state, d, axis, row, 1));
+  const before = one.map((d) => roomPast(state, trees, d, axis, row, -1));
+  const after = one.map((d) => roomPast(state, trees, d, axis, row, 1));
   for (let i = 0; i < one.length; i++) {
     let j = i;
     for (let n = 1; n <= LAMPS.most && j < one.length; n++, j++) {
@@ -93,6 +110,7 @@ function pick(
 export function rowOf(state: WorldState): LampRow<Decor> | null {
   let best: LampRow<Decor> | null = null;
   let most = 0;
+  const trees = planted(state);
   for (const site of state.hearth.sites) {
     if (site.pattern !== 'lantern-walk') continue;
     const lamps = site.members
@@ -108,7 +126,7 @@ export function rowOf(state: WorldState): LampRow<Decor> | null {
             return Math.abs(asideOf(d, axis, row)) <= LAMPS.beside && u >= from - 0.6 && u <= to + 1.6;
           })
           .sort((a, b) => alongOf(a, axis) - alongOf(b, axis) || a.id - b.id);
-        const run = pick(state, beside, axis, row);
+        const run = pick(state, trees, beside, axis, row);
         if (run.score <= most) continue;
         most = run.score;
         best = { lamps: run.lamps, axis, row };
@@ -144,10 +162,14 @@ function shelter(d: Duet, hand: HandIndex, at: number): void {
   set(d, hand, LAMP_DOES.shelter, at);
 }
 
-/** Takes it away again: if it was there as the gust came and stayed while it blew, that one is past. */
+/**
+ * Takes it away again: if it was there as the gust came and stayed while it blew, that one is past. Nobody
+ * walks with both hands round a flame, so however long it was is that much later to the next lamp.
+ */
 function open(d: Duet, hand: HandIndex, at: number): void {
   const gust = d.data[LAMPS_AT.gust]!;
   const closed = d.data[LAMPS_AT.since + hand]!;
+  if (d.data[LAMPS_AT.there + hand]! > closed) d.data[LAMPS_AT.there + hand]! += Math.max(0, at - closed);
   if (gust >= 0 && closed <= gust + DUETS.window && at >= gust + LAMPS.gust.lasts - LAMPS.gust.early)
     d.data[LAMPS_AT.past + hand] = gust;
   set(d, hand, LAMP_DOES.nothing, at);
