@@ -130,7 +130,7 @@ export const shortcut: SightRule = {
       a.step[t]! >= 0 && wear[t]! >= DESIRE_PATH_WEAR && road[t] === 0 && occupant[t] === 0;
     const seen = new Set<number>();
     const out: Found[] = [];
-    for (let t0 = 0; t0 < wear.length; t0++) {
+    for (const t0 of a.tiles) {
       if (!trodden(t0) || seen.has(t0)) continue;
       const line = [t0];
       seen.add(t0);

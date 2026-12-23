@@ -221,9 +221,24 @@ describe('the lap of honor', () => {
     go(state, { t: 'walk.leave' });
     expect(who.bond).toBe(3);
     expect(state.walk.last!.lap).toBe(true);
-    expect(state.walk.noticed.filter((n) => n.day === DAY)).toEqual([]);
+    // Kept till morning, since the edition has yet to say who did it; but the lap is not walked twice.
+    expect(state.walk.noticed.filter((n) => n.day === DAY)).toHaveLength(1);
     go(state, { t: 'walk.setOff' });
     expect(now(state).lap).toBeUndefined();
+    morning(state, 2);
+    expect(state.walk.noticed.filter((n) => n.day === DAY)).toEqual([]);
+  });
+
+  it('is not walked by looking out of the door', () => {
+    const state = allRight();
+    const who = findById(state.residents, state.walk.noticed[0]!.who)!;
+    who.bond = 2;
+    go(state, { t: 'walk.setOff' });
+    pass(state, WALK.coats + WALK.pace);
+    go(state, { t: 'walk.leave' });
+    expect(who.bond).toBe(2);
+    go(state, { t: 'walk.setOff' });
+    expect(now(state).lap).toBe(true);
   });
 
   it('is not given while something is left, nor when it was let go', () => {

@@ -26,6 +26,8 @@ export interface Along {
   way: readonly number[];
   /** The nearest step of the way that each tile within `WALK.reach` can be seen from, -1 elsewhere. */
   step: Int16Array;
+  /** Those tiles, in the map's order. */
+  tiles: readonly number[];
   /** The street each road tile is of. */
   streets: ReadonlyMap<number, EntityId>;
 }
@@ -76,7 +78,9 @@ export interface SightRule {
  */
 export function readAlong(state: WorldState, way: readonly number[]): Along {
   const step = new Int16Array(S * S).fill(-1);
+  // How far off it is from there, squared, so that a door is nearest from right before it.
   const near = new Uint8Array(S * S).fill(255);
+  const tiles: number[] = [];
   const R = WALK.reach;
   for (let i = 0; i < way.length; i++) {
     const t = way[i]!;
@@ -87,15 +91,44 @@ export function readAlong(state: WorldState, way: readonly number[]): Along {
       if (tz < 0 || tz >= S) continue;
       for (let dx = -R; dx <= R; dx++) {
         const tx = x + dx;
-        const d = Math.max(Math.abs(dx), Math.abs(dz));
+        const d = dx * dx + dz * dz;
         if (tx < 0 || tx >= S || d >= near[tz * S + tx]!) continue;
         if (!inSight(state.map.occupant, x, z, dx, dz)) continue;
+        if (step[tz * S + tx]! < 0) tiles.push(tz * S + tx);
         near[tz * S + tx] = d;
         step[tz * S + tx] = i;
       }
     }
   }
-  return { way, step, streets: streetsByTile(state) };
+  return { way, step, tiles: tiles.sort((p, q) => p - q), streets: streetsByTile(state) };
+}
+
+/** The first step is stood on for a while, with a coat half on: it counts for this many. */
+const START = 3;
+
+/**
+ * The steps on the way up to `at` from which somebody looking where they are going has a tile before them,
+ * with nothing in between.
+ */
+export function inFront(state: WorldState, way: readonly number[], tile: number, at: number): number {
+  const tx = tile % S;
+  const tz = (tile - tx) / S;
+  let n = 0;
+  for (let i = Math.max(0, at - WALK.notice); i <= at; i++) {
+    const here = way[i]!;
+    const on = way[Math.min(way.length - 1, i + 2)]!;
+    const x = here % S;
+    const z = (here - x) / S;
+    const hx = (on % S) - x;
+    const hz = Math.floor(on / S) - z;
+    const dx = tx - x;
+    const dz = tz - z;
+    const dot = hx * dx + hz * dz;
+    // Within some forty degrees of straight on.
+    if (dot <= 0 || dot * dot * 100 < 60 * (hx * hx + hz * hz) * (dx * dx + dz * dz)) continue;
+    if (inSight(state.map.occupant, x, z, dx, dz)) n += i === 0 ? START : 1;
+  }
+  return n;
 }
 
 /** Nothing is built between a tile of the way and the one that lies (dx, dz) from it. */

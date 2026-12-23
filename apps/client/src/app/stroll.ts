@@ -55,8 +55,9 @@ const DRAG = 0.0042;
 const KEY_TURN = 1.5;
 /** A press that moves less than this many pixels is a press and not a look round. */
 const CLICK_PX = 6;
-/** How near the pointer (or the middle of the picture) has to be to a thing to be looking at it (pixels). */
-const LOOK_PX = 130;
+/** How near the pointer, or the middle of the picture, has to be to a thing to be looking at it (picture heights). */
+const LOOK_AT = 0.17;
+const LOOK_AHEAD = 0.34;
 /** Seconds after the pointer last moved before the middle of the picture is what is looked at. */
 const POINTER_RESTS = 4;
 
@@ -217,7 +218,7 @@ class StrollHost {
       const pointed = ui.pointer !== null && now - this.pointerAt < POINTER_RESTS * 1000;
       const cx = pointed ? ui.pointer!.x : rect.clientWidth / 2;
       const cy = pointed ? ui.pointer!.y : rect.clientHeight * 0.52;
-      let near = pointed ? LOOK_PX : LOOK_PX * 1.9;
+      let near = rect.clientHeight * (pointed ? LOOK_AT : LOOK_AHEAD);
       for (const i of sightsNear(w, r.strollScene.tick)) {
         const p = r.strollScene.sightOnScreen(w.sights[i]!, r);
         if (!p || !r.strollScene.canSee(w.sights[i]!)) continue;

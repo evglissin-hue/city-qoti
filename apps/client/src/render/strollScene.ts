@@ -67,6 +67,10 @@ const ANY_SEAT = {
 /** How high over the ground a thing to notice is looked at, and how far off the middle of a road. */
 export const SIGHT_HEIGHT = 0.32;
 const EDGE = 0.4;
+/** A thing about a house is looked at by its door or its wall, at the height of a latch. */
+const LATCH = 0.46;
+const TO_DOOR = 0.32;
+const OFF_WALL = 0.66;
 /** And how far off, by the way the crow flies (tiles). */
 const SEES = 7;
 const SIDES = [
@@ -221,15 +225,26 @@ export class StrollScene {
   }
 
   /**
-   * Where a thing to notice catches the light, and where its tag stands after: at the edge of the road when it
-   * is on one, on the side that is not road, a little over the ground.
+   * Where a thing to notice catches the light, and where its tag stands after: by the door when it is about a
+   * house, else at the edge of the road when it is on one, on the side that is not road, a little over the
+   * ground.
    */
-  sightPoint(s: Pick<Sight, 'tile'>): { x: number; y: number; z: number } {
+  sightPoint(s: Pick<Sight, 'tile' | 'subject'>): { x: number; y: number; z: number } {
     const m = this.mirror;
     let { x, z } = tileMiddle(s.tile);
+    const by = (dx: number, dz: number): number => m.occupant(Math.floor(x) + dx, Math.floor(z) + dz);
+    if (s.subject.startsWith('building:')) {
+      const id = Number.parseInt(s.subject.slice('building:'.length), 10);
+      const inside = by(0, 0) === id;
+      const side = SIDES.find(([dx, dz]) => (inside ? by(dx, dz) === 0 : by(dx, dz) === id));
+      if (side) {
+        x += side[0] * (inside ? OFF_WALL : TO_DOOR);
+        z += side[1] * (inside ? OFF_WALL : TO_DOOR);
+        return { x, y: groundY(m, x, z) + LATCH, z };
+      }
+    }
     const road = (dx: number, dz: number): boolean =>
-      (m.layers.road[s.tile + dz * MAP_SIZE + dx] ?? 0) !== 0 ||
-      m.occupant(Math.floor(x) + dx, Math.floor(z) + dz) !== 0;
+      (m.layers.road[s.tile + dz * MAP_SIZE + dx] ?? 0) !== 0 || by(dx, dz) !== 0;
     if (road(0, 0)) {
       const side = SIDES.find(([dx, dz]) => !road(dx, dz)) ?? SIDES[(s.tile * 7) % 4]!;
       x += side[0] * EDGE;
@@ -239,7 +254,7 @@ export class StrollScene {
   }
 
   /** Whether a thing can be seen from where the walk is: near enough, and with no house in between. */
-  canSee(s: Pick<Sight, 'tile'>): boolean {
+  canSee(s: Pick<Sight, 'tile' | 'subject'>): boolean {
     if (!this.path) return false;
     const from = this.path.at(this.step, this.spot);
     const to = this.sightPoint(s);
@@ -264,7 +279,7 @@ export class StrollScene {
 
   /** Where a thing to notice is in the picture (pixels); null when it is behind. */
   sightOnScreen(
-    s: Pick<Sight, 'tile'>,
+    s: Pick<Sight, 'tile' | 'subject'>,
     view: { project(x: number, y: number, z: number): { x: number; y: number; onScreen: boolean } | null },
   ): { x: number; y: number } | null {
     const at = this.sightPoint(s);

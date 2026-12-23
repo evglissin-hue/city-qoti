@@ -143,6 +143,7 @@ export {
   sights,
   WALK,
   walkLetter,
+  walkPage,
   walkWords,
   type SightDef,
   type SightKind,

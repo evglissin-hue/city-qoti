@@ -27,9 +27,8 @@ export const shut: SightRule = {
     const eve = state.map.footfallEve;
     const out: Found[] = [];
     for (const b of state.buildings) {
-      if (!sellsTreats(state, b) || !b.rt || b.rt.paused || treatsOnShelf(state, b)) continue;
-      const where = buildingAt(a, b);
-      if (!where) continue;
+      const where = b.rt && !b.rt.paused ? buildingAt(a, b) : null;
+      if (!where || !sellsTreats(state, b) || treatsOnShelf(state, b)) continue;
       const n = Math.round(eve[doorTile(b)]! / 2);
       out.push({
         kind: 'shut',

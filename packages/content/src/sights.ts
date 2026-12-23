@@ -41,13 +41,15 @@ export const WALK = {
 
   // --- What there is to notice ---
   /** How far off the way a thing may be, in tiles, and from how many steps away it can be noticed. */
-  reach: 4,
+  reach: 5,
   notice: 7,
+  /** Steps it must lie before you on the way up to it: what is only seen over a shoulder is nobody's to notice. */
+  seen: 2,
   /** Sights each of you may notice of an evening, and whoever comes along. */
   each: 3,
   /** Sights along a way at the most, the fewest steps between two, and the most of one kind. */
   sights: 9,
-  apart: 6,
+  apart: 5,
   ofAKind: 2,
   /** Every so many ticks what lies more than `ahead` steps on is looked at again. */
   refresh: 40,
@@ -116,6 +118,8 @@ export interface SightDef {
   lane: 'hearth' | 'ledger';
   /** How much it says, 0 to 100, before what the reader counted is added. */
   weight: number;
+  /** What there is once it is put right, as the edition has it: "Ada saw to {mended}". */
+  mended: string;
   words: SightWords;
   /** The same sight for other causes, by the reader's word for them (a building idle for want of a road, a field). */
   other?: ReadonlyMap<string, Pick<SightWords, 'text' | 'closes'>>;
@@ -125,6 +129,7 @@ export interface SightDef {
 export const sights: readonly SightDef[] = [
   {
     id: 'alone', lane: 'hearth', weight: 62,
+    mended: 'company for somebody who had none',
     // {name} of whoever it is, {n} days in town.
     words: {
       text: [
@@ -146,6 +151,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'bare', lane: 'hearth', weight: 44,
+    mended: 'something to look at where there was nothing',
     // {street} by name, {n} people a day.
     words: {
       text: [
@@ -167,6 +173,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'cold', lane: 'ledger', weight: 82,
+    mended: 'a fire in a cold house',
     // {family} by name.
     words: {
       text: [
@@ -187,6 +194,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'dark', lane: 'hearth', weight: 58,
+    mended: 'a light on a dark stretch',
     // {street} by name, {n} people an evening.
     words: {
       text: [
@@ -209,6 +217,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'empty', lane: 'ledger', weight: 40,
+    mended: 'somebody home in an empty house',
     // {street} by name.
     words: {
       text: [
@@ -229,6 +238,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'idle', lane: 'ledger', weight: 66,
+    mended: 'work going on again where it had stopped',
     // {shop} by name; {good} and {store} where the cause has them.
     words: {
       text: [
@@ -261,8 +271,8 @@ export const sights: readonly SightDef[] = [
       }],
       ['full', {
         text: [
-          '{shop} is full of {good} to the rafters, and has stopped for want of room.',
-          'They have {good} on the stairs at {shop}, and are thinking about the bath.',
+          '{shop} is full to the rafters with {good}, and has had to stop.',
+          'They have {good} on the stairs at {shop}, and an eye on the bath.',
         ],
         closes: ["A {store} within a porter's walk of it."],
       }],
@@ -277,6 +287,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'loud', lane: 'ledger', weight: 54,
+    mended: 'a quiet supper where there was none',
     // {shop} that makes the noise, the {family} that lives by it.
     words: {
       text: [
@@ -297,6 +308,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'quiet', lane: 'hearth', weight: 50,
+    mended: 'a reason to sit where nobody sat',
     // {place} by name.
     words: {
       text: [
@@ -317,6 +329,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'shortcut', lane: 'ledger', weight: 46,
+    mended: 'a path where folk were walking anyway',
     // {n} steps of it.
     words: {
       text: [
@@ -337,6 +350,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'shut', lane: 'ledger', weight: 60,
+    mended: 'something to buy off a bare shelf',
     // {shop} by name, {n} people who pass its door of an evening.
     words: {
       text: [
@@ -357,6 +371,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'stood', lane: 'hearth', weight: 70,
+    mended: 'a seat for two who were standing',
     // {name} and {other} who are standing there, {place} by name.
     words: {
       text: [
@@ -377,6 +392,7 @@ export const sights: readonly SightDef[] = [
   },
   {
     id: 'view', lane: 'hearth', weight: 48,
+    mended: 'somewhere to look at the water from',
     // {water}: the river, the lake, the pond.
     words: {
       text: [
@@ -402,7 +418,7 @@ export const sightById: ReadonlyMap<string, SightDef> = new Map(sights.map((s) =
 /** The letter that brings the walk up, once, from whoever in town thinks best of you. */
 export const walkLetter = {
   pair: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, the pair of you, take a lantern each and come and see the place from where the rest of us do. Look at whatever wants looking at: three things each is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
-  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. I will walk with you if you want somebody to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
+  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. You will not go alone: there is always one of us who wants the air, and likes to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
   /** Who signs it while nobody grown up lives here. */
   nobody: 'The clerk at the Town Hall',
 } as const;
@@ -418,4 +434,29 @@ export const walkWords = {
   ],
   /** Let go after its three days. */
   letGo: ['What was left over from the walk has been let go. It will still be there on the next one.'],
+} as const;
+
+/**
+ * What the evening edition says of a walk, put together by `view/walk.ts`: who went (`{who}` by name, `{friend}`
+ * for company), where (down `{from}`, a street, as far as `{end}`, where they sat down), and what they saw.
+ */
+export const walkPage = {
+  two: '{who} went out with a lantern each',
+  friend: '{who} went out with a lantern, {friend} for company',
+  one: '{who} went out with a lantern',
+  way: {
+    both: ', down {from} as far as {end}',
+    from: ', down {from} and home again',
+    end: ', as far as {end}',
+  },
+  saw: ', and noticed {n}.',
+  nothing: ', and could find nothing to put right. The street takes it as a compliment.',
+  /** The lap of honor, and what has been put right since the walk before: whoever did it, then what. */
+  lap: 'The street came out for {who} tonight{way}: everything noticed last time has been put right.',
+  first: '{who} saw to {what}',
+  next: ', {who} to {what}',
+  last: ', and {who} to {what}',
+  town: 'the town',
+  more: 'and {n} more besides',
+  end: ', as noticed on the walk.',
 } as const;

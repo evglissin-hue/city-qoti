@@ -10,7 +10,8 @@ import { isStandard } from '../../state/hamlet';
 import { dayIndex } from '../economy/time';
 import { keepBeside } from './companion';
 import { changed, lastTick, mendWay, over, sitDown } from './course';
-import { badNight, hourToSetOff } from './hours';
+import { badNight, hourToSetOff, tickAt } from './hours';
+import { introduceWalk } from './letter';
 import { mindNoticed, pointOut } from './noticed';
 import { walkArrives, walkStep } from './pace';
 import { sightsAlong } from './sights';
@@ -52,6 +53,8 @@ export const walk: System = {
   tick(state, ctx) {
     // The clock has moved on by one already when this comes round.
     let moved = state.tick % MIND < EVERY && mindNoticed(state, ctx);
+    const four = state.tick - tickAt(dayIndex(state.tick), WALK.layHour);
+    if (four >= 0 && four < EVERY && isStandard(state)) introduceWalk(state, ctx);
     const w = state.walk.now;
     if (w?.stage === 'way') {
       // The evening went by without it: the way is taken up, and nobody minds.

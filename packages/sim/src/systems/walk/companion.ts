@@ -28,8 +28,13 @@ function free(state: WorldState, r: Resident): boolean {
   );
 }
 
-/** Who would come: the one who lends a hand today, or whoever thinks best of you and is free. */
+/**
+ * Who would come: whoever wrote to say they would, the first time; else the one who lends a hand today, or
+ * whoever thinks best of you and is free.
+ */
 export function companionFor(state: WorldState): Resident | null {
+  const wrote = state.walk.walks === 0 ? findById(state.residents, state.walk.told) : undefined;
+  if (wrote && free(state, wrote)) return wrote;
   const first = otherHand(state);
   if (first && free(state, first)) return first;
   let best: Resident | null = null;

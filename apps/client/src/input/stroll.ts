@@ -165,7 +165,7 @@ export class StrollCamera {
     for (const v of Object.values(this.v)) v.v = 0;
   }
 
-  /** Turns the head (radians); `holding` while a button or a key is down. */
+  /** Turns the head (radians, to the left and up); `holding` while a button or a key is down. */
   look(yaw: number, pitch: number, holding = false): void {
     this.lookYaw = MathUtils.clamp(this.lookYaw + yaw, -LOOK_YAW, LOOK_YAW);
     this.lookPitch = MathUtils.clamp(this.lookPitch + pitch, -LOOK_DOWN, LOOK_UP);
@@ -340,6 +340,6 @@ export class StrollCamera {
       if (this.near(p, g)) this.pose = g;
     }
     const at = this.pose!;
-    return { ...at, yaw: at.yaw - this.lookYaw, pitch: at.pitch + this.lookPitch };
+    return { ...at, yaw: at.yaw + this.lookYaw, pitch: at.pitch + this.lookPitch };
   }
 }

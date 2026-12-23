@@ -6,7 +6,7 @@ import type { Noticed, Sight, WorldState } from '../../../contracts';
 import { roll } from '../../../rng/roll';
 import { dayIndex } from '../../economy/time';
 import { fillAsk, type Fills } from '../../table/words';
-import { readAlong, type Along, type Found, type SightRule } from './along';
+import { inFront, readAlong, type Along, type Found, type SightRule } from './along';
 import { alone, cold, empty, loud } from './homes';
 import { quiet, stood, view } from './places';
 import { bare, dark, shortcut } from './street';
@@ -128,6 +128,7 @@ export function sightsAlong(
     const def = sightById.get(rule.id)!;
     for (const f of rule.find(state, a)) {
       if (f.at < from || known.has(sightKey(f))) continue;
+      if (inFront(state, way, f.tile, f.at) < WALK.seen) continue;
       const whim = roll(state, 'sight-heft', 10, f.tile, dayIndex(state.tick));
       found.push({ f, def, heft: def.weight + f.more + whim });
     }

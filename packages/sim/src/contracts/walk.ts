@@ -119,6 +119,8 @@ export interface WalkState {
   /** Walks taken and sights put right, ever. */
   walks: number;
   putRight: number;
+  /** Who wrote to the two of you about it (a resident, or 0: the clerk, or no need of a letter); -1 before. */
+  told: EntityId;
 }
 
 /** A place the way goes by, by name, at the step that is nearest to it. */

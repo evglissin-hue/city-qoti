@@ -107,6 +107,10 @@ export function mindNoticed(state: WorldState, ctx: TickCtx): boolean {
   const today = tableDay(state.tick);
   let moved = false;
   for (const n of [...list]) {
+    if (n.done && lapped(state, n) && today > state.walk.last!.day) {
+      list.splice(list.indexOf(n), 1);
+      moved = true;
+    }
     if (n.done) continue;
     if (sightRule(n.kind)?.gone?.(state, n)) {
       list.splice(list.indexOf(n), 1);
@@ -139,9 +143,15 @@ function tell(state: WorldState, ctx: TickCtx, list: readonly string[], n: numbe
 
 // --- The lap of honor -------------------------------------------------------------------------------------
 
+/** Put right, and walked past on a lap of honor since: it is kept till morning, for the edition. */
+function lapped(state: WorldState, n: Noticed): boolean {
+  const last = state.walk.last;
+  return n.done !== undefined && last?.lap === true && n.day < last.day;
+}
+
 /** Everything noticed has been put right since: the next walk is the town's to give. */
 export function lapDue(state: WorldState): boolean {
-  const list = state.walk.noticed;
+  const list = state.walk.noticed.filter((n) => !lapped(state, n));
   return list.length > 0 && list.every((n) => n.done !== undefined);
 }
 
@@ -152,5 +162,4 @@ export function finishLap(state: WorldState, ctx: TickCtx, w: Walk): void {
     .sort((a, b) => a - b);
   for (const id of helped) addBond(state, id, 1, 'other');
   if (w.end !== undefined && w.sat >= 0) remember(state, ctx, w.end, 'walk', helped, { n: helped.length });
-  state.walk.noticed = state.walk.noticed.filter((n) => !n.done || n.day === w.day);
 }

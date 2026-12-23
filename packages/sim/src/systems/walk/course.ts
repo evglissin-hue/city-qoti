@@ -4,8 +4,6 @@
 import { WALK } from '@qoti/content';
 import type { SeatId, TickCtx, Walk, WalkEnd, WalkPoint, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
-import { placeState, shownName } from '../../state/evenings';
-import { residentName } from '../../view/hamlet';
 import { walkView } from '../../view/walk';
 import { dayIndex } from '../economy/time';
 import { alone } from '../table/standIn';
@@ -13,6 +11,7 @@ import { companionFor, keepBeside, thankCompanion } from './companion';
 import { stepsLeft, tickAt } from './hours';
 import { finishLap, lapDue } from './noticed';
 import { walkArrives, walkStep } from './pace';
+import { recordOf } from './record';
 import { sightsAlong } from './sights';
 import { canWalk, layWay, seatBy, standBy, usualWay, wayLength, type Way } from './way';
 
@@ -229,26 +228,13 @@ const A_WALK = 6;
 /** The walk is over: what it was is written down, and whoever came along has had their evening. */
 export function over(state: WorldState, ctx: TickCtx, why: WalkEnd): void {
   const w = state.walk.now!;
-  const got = Math.floor(walkStep(w, state.tick));
-  const friend = w.companion === undefined ? undefined : findById(state.residents, w.companion);
-  const row = w.end === undefined || w.sat < 0 ? undefined : placeState(state, w.end);
+  const record = recordOf(state, w, why);
   thankCompanion(state, w);
-  if (got >= A_WALK) {
+  if (record.got >= A_WALK) {
     state.walk.walks += 1;
-    state.walk.last = {
-      day: w.day,
-      points: w.points.map((p) => p.tile),
-      way: w.way,
-      got,
-      walkers: w.went,
-      ...(friend && { companion: residentName(friend) }),
-      noticed: state.walk.noticed.filter((n) => n.day === w.day).length,
-      ...(row && { end: shownName(row) }),
-      why,
-      ...(w.lap && { lap: true }),
-    };
+    state.walk.last = record;
+    if (w.lap) finishLap(state, ctx, w);
   }
-  if (w.lap) finishLap(state, ctx, w);
   state.walk.now = null;
   changed(state, ctx);
 }
