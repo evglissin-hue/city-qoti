@@ -62,7 +62,9 @@ import { dressFor, FIGURE_SCALE, Pool } from './agents';
 import type { LayerContext, RenderLayer } from './types';
 
 /** A lantern's pool of light: warm, and wide enough for two people to walk in. */
-const LIGHT = { radius: 3.1, color: 0xffc46e } as const;
+const LIGHT = { radius: 3.1, color: 0xffc46e, intensity: 0.95 } as const;
+/** How far a lantern goes before its light is drawn again (tiles). */
+const LIGHT_STEP = 0.02;
 /** How bright it is in the hand by day and by night. */
 const DAY_SHARE = 0.25;
 
@@ -344,28 +346,39 @@ export function strollersLayer(): StrollersLayer {
     return t;
   }
 
+  /**
+   * The lanterns' light on the street, and a glow round each. The street's is drawn again only as a lantern
+   * has gone a little way: a flame may tremble, but a street that trembles is never at rest, and the picture
+   * would not settle while the two of you stand and look.
+   */
   function lampLight(night: number): void {
-    discs.length = 0;
-    const k = DAY_SHARE + (1 - DAY_SHARE) * night;
+    const k = Math.round((DAY_SHARE + (1 - DAY_SHARE) * night) * 24) / 24;
     let i = 0;
     for (const b of bodies.values()) {
       if (b.seen !== serial) continue;
-      const flicker =
-        1 + Math.sin(clock * 7.3 + b.look.seed) * 0.025 + Math.sin(clock * 12.7 + b.look.seed * 3) * 0.02;
-      discs.push({
-        x: b.lamp.x,
-        z: b.lamp.z,
-        radius: LIGHT.radius,
-        color: LIGHT.color,
-        intensity: 0.95 * k * flicker,
-      });
+      const was = discs[i];
+      if (
+        !was ||
+        Math.hypot(was.x - b.lamp.x, was.z - b.lamp.z) > LIGHT_STEP ||
+        was.intensity !== LIGHT.intensity * k
+      )
+        discs[i] = {
+          x: b.lamp.x,
+          z: b.lamp.z,
+          radius: LIGHT.radius,
+          color: LIGHT.color,
+          intensity: LIGHT.intensity * k,
+        };
       const g = glow[i++];
       if (!g) continue;
+      const flicker =
+        1 + Math.sin(clock * 7.3 + b.look.seed) * 0.03 + Math.sin(clock * 12.7 + b.look.seed * 3) * 0.025;
       g.visible = true;
       g.position.copy(b.lamp);
       g.quaternion.copy((ctx!.camera as PerspectiveCamera).quaternion);
       g.scale.setScalar((0.34 + 0.3 * night) * flicker);
     }
+    discs.length = i;
     for (; i < glow.length; i++) glow[i]!.visible = false;
     if (glowMaterial) glowMaterial.opacity = 0.35 + 0.5 * night;
     ctx!.env?.lightWriter.set('strollers', discs);

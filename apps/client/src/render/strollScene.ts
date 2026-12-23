@@ -5,6 +5,7 @@ import {
   DECOR_ROTATIONS,
   MAP_SIZE,
   TILE_FP,
+  walkArrives,
   walkerSince,
   walkStep,
   type SeatId,
@@ -84,6 +85,8 @@ interface Seated {
 
 export class StrollScene {
   private readonly playback = new TickPlayback();
+  /** Debug only: holds the walk at a step of its way, wherever the clock is, for pictures. */
+  pin: number | null = null;
   /** The tick on the picture, with its fraction. */
   tick = Number.NaN;
   private path: StrollPath | null = null;
@@ -117,6 +120,8 @@ export class StrollScene {
     this.tick = this.playback.advance(dt);
     if (!Number.isFinite(this.tick)) this.tick = m.tick.value;
     const w = this.walk;
+    if (w && this.pin !== null)
+      this.tick = w.since + (this.pin * (walkArrives(w) - w.since)) / Math.max(1, w.way.length - 1);
     this.folk.length = 0;
     if (!w) {
       this.path = null;

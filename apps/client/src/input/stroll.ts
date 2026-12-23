@@ -7,7 +7,7 @@ import { smoothDamp } from './camera';
 import type { OnPath, StrollPath } from '../render/strollPath';
 
 /** How the walk is framed. All tiles, but for the lens and the angles. */
-export const STROLL = {
+export const STROLL: StrollFraming = {
   /** The lens: wider than the valley's, as an eye is. Degrees, top to bottom. */
   fov: 44,
   /** Behind you, and off to the side the other of you is on, so that you stand at the edge of the picture. */
@@ -21,7 +21,18 @@ export const STROLL = {
   /** Seated: further back and round to the side, to have the two of you and what you are looking at. */
   satBack: 2.1,
   satHeight: 0.72,
-} as const;
+};
+
+export interface StrollFraming {
+  fov: number;
+  back: number;
+  aside: number;
+  height: number;
+  ahead: number;
+  gaze: number;
+  satBack: number;
+  satHeight: number;
+}
 
 /** How far a head turns, and how long it stays turned before it drifts back (radians, seconds). */
 const LOOK_YAW = 2.4;
@@ -144,6 +155,17 @@ export class StrollCamera {
     };
   }
 
+  /** So nearly there that the rest would only keep the picture from settling. */
+  private near(p: StrollPose, g: StrollPose): boolean {
+    const off = Math.abs(p.x - g.x) + Math.abs(p.y - g.y) + Math.abs(p.z - g.z);
+    const turn =
+      Math.abs(turnTo(p.yaw, g.yaw)) + Math.abs(p.pitch - g.pitch) + Math.abs(p.fov - g.fov) * 0.02;
+    const going = Object.values(this.v).reduce((sum, v) => sum + Math.abs(v.v), 0);
+    if (off > 2e-3 || turn > 2e-3 || going > 4e-3) return false;
+    for (const v of Object.values(this.v)) v.v = 0;
+    return true;
+  }
+
   /** Moves on by `dt` seconds. */
   step(w: StrollWhere, dt: number): StrollPose {
     const g = this.goal(w);
@@ -151,8 +173,8 @@ export class StrollCamera {
       this.still += dt;
       if (this.still > LOOK_STAYS) {
         const k = 1 - Math.exp(-dt / LOOK_BACK);
-        this.lookYaw -= this.lookYaw * k;
-        this.lookPitch -= this.lookPitch * k;
+        this.lookYaw = Math.abs(this.lookYaw) < 1e-3 ? 0 : this.lookYaw * (1 - k);
+        this.lookPitch = Math.abs(this.lookPitch) < 1e-3 ? 0 : this.lookPitch * (1 - k);
       }
     }
     const p = this.pose;
@@ -166,6 +188,7 @@ export class StrollCamera {
       p.yaw = smoothDamp(p.yaw, p.yaw + turnTo(p.yaw, g.yaw), this.v.yaw, SMOOTH_YAW, d);
       p.pitch = smoothDamp(p.pitch, g.pitch, this.v.pitch, SMOOTH_YAW, d);
       p.fov += (g.fov - p.fov) * (1 - Math.exp(-d / 0.8));
+      if (this.near(p, g)) this.pose = g;
     }
     const at = this.pose!;
     return { ...at, yaw: at.yaw - this.lookYaw, pitch: at.pitch + this.lookPitch };

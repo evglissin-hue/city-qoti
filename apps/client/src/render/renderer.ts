@@ -49,7 +49,7 @@ import {
   streetShare,
   type CameraView,
 } from '../input/camera';
-import { StrollCamera, type StrollPose } from '../input/stroll';
+import { STROLL, StrollCamera, type StrollFraming, type StrollPose } from '../input/stroll';
 import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
 
 /** The agent frame's gaits that count as on the move, for the walk. */
@@ -369,6 +369,9 @@ export class Renderer implements RenderApi {
     this.env.staticTime = { value: 0 };
     // Debug only: the env for shot scripts (stepping the sway's clock between frames).
     if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
+    // And a walk's framing, to try a lens or a height from the console.
+    if (location.search.includes('debug'))
+      (globalThis as { __qotiStroll?: StrollFraming }).__qotiStroll = STROLL;
     pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
     this.figures = createFigureMaterial(this.env);
