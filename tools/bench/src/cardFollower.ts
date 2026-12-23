@@ -467,7 +467,7 @@ export class Follower {
       }
       case 'meeting': {
         // Whoever asked first: what they argue about is for the two of you, and this one has no opinions.
-        const seats = w.seats.map((s) => s.seat as Seat);
+        const seats: Seat[] = this.seats();
         return done(
           'lays a hand on one side',
           seats.map((s) => this.do({ t: 'meeting.hand', side: 0 }, s)).some((x) => x),
@@ -608,11 +608,17 @@ export class Follower {
     }
   }
 
+  /** Whoever founded it; a valley the bench has made by itself has nobody in it, and is played from the first chair. */
+  private seats(): Seat[] {
+    const all = this.w.seats.map((s) => s.seat as Seat);
+    return all.length > 0 ? all : [0];
+  }
+
   /** The first card of each hand is kept, three times round, and the first of the three is laid. */
   private playHand(): boolean {
     let any = false;
     for (let turn = 0; turn < 4; turn++)
-      for (const { seat } of this.w.seats) {
+      for (const seat of this.seats()) {
         const d = this.w.hand.draft;
         const side = d?.sits.indexOf(seat) ?? -1;
         if (!d || side < 0) continue;
