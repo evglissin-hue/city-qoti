@@ -7,11 +7,13 @@ import { MAP_SIZE, PENNIES_PER_COIN, TILE_FP } from '../../constants';
 import type { Building, Decor, EntityId, Resident, Riddle, TickCtx, WorldState } from '../../contracts';
 import { Terrain } from '../../map/layers';
 import { findById } from '../../state/entities';
+import { shownName } from '../../state/evenings';
 import { emitMoney } from '../economy/emit';
 import { pay } from '../economy/money';
 import { isMarket, isStorehouse } from '../logistics/stores';
 import { doorTile } from '../movement/api';
 import { walkGrid } from '../movement/grid';
+import { streetDistance } from '../places/streets';
 import { manhattan, wellsOf } from '../residents/places';
 import { townHallOf } from '../supplies/crate';
 import { emptyHomes, type Folk, type Soul } from './people';
@@ -28,6 +30,8 @@ export interface Site {
   /** What it is called in a clue, and the words that come with it. */
   spot: string;
   words: [name: string, value: string][];
+  /** Where that is, as folk would say it: "on Mill Lane", "by the well". */
+  where: string;
 }
 
 // --- Finding it -------------------------------------------------------------------------------------
@@ -75,6 +79,30 @@ export function flowersNear(state: WorldState, door: number, reach: number): Dec
 
 export const FLOWER_REACH = 14;
 
+/** Where a tile is: the street it is on (or by), else what it is by. */
+export function whereabouts(state: WorldState, tile: number, how: 'on' | 'by'): string {
+  const x = tile % S;
+  const z = Math.floor(tile / S);
+  let best: string | null = null;
+  let least = 5;
+  for (const street of state.streets) {
+    const d = streetDistance(state, street, x, z);
+    if (d < least) {
+      least = d;
+      best = shownName(street);
+    }
+  }
+  if (best) return `${how} ${best}`;
+  let near: { d: number; name: string } | null = null;
+  for (const b of state.buildings) {
+    if (b.stage !== 'built') continue;
+    const d = Math.abs(b.x - x) + Math.abs(b.z - z);
+    if (!near || d < near.d)
+      near = { d, name: content.buildingById.get(b.def)?.name.toLowerCase() ?? 'house' };
+  }
+  return near ? `by the ${near.name}` : 'at the edge of town';
+}
+
 /** The name of a building as folk say it: its custom name, or what it is ("the well"). */
 export function sayBuilding(b: Building): string {
   const def = content.buildingById.get(b.def);
@@ -111,6 +139,18 @@ export function siteFor(
   other: Resident | null,
   reach: number,
 ): Site | null {
+  const site = findSite(state, folk, def, s, other, reach);
+  return site && { ...site, where: whereabouts(state, site.tile, def.deed === 'dance' ? 'by' : 'on') };
+}
+
+function findSite(
+  state: WorldState,
+  folk: Folk,
+  def: RiddleDef,
+  s: Pick<Soul, 'door' | 'home'>,
+  other: Resident | null,
+  reach: number,
+): Omit<Site, 'where'> | null {
   const built = state.buildings.filter((b) => b.stage === 'built' && b.rt);
   const byDoor = (b: Building): number => manhattan(doorTile(b), s.door);
   switch (def.deed) {
@@ -133,13 +173,14 @@ export function siteFor(
       };
     }
     case 'candle': {
-      const store = nearest(
-        built.filter(
-          (b) => isStorehouse(content.buildingById.get(b.def)) && (b.rt!.store[CANDLES] ?? 0) >= 3,
-        ),
-        reach,
-        byDoor,
-      );
+      // The storehouse for choice; a market, a candle maker's shelf or the hall's own crate will do.
+      const holding = built.filter((b) => heldIn(b, CANDLES) >= 2 && byDoor(b) <= reach);
+      const store =
+        nearest(
+          holding.filter((b) => isStorehouse(content.buildingById.get(b.def))),
+          reach,
+          byDoor,
+        ) ?? nearest(holding, reach, byDoor);
       if (!store) return null;
       const tile = doorTile(store);
       return {
@@ -152,17 +193,14 @@ export function siteFor(
     }
     case 'loaf': {
       if (!other) return null;
-      const from = nearest(
-        built.filter(
-          (b) =>
-            (isStorehouse(content.buildingById.get(b.def)) ||
-              isMarket(content.buildingById.get(b.def)) ||
-              b.trade === 'baker') &&
-            heldIn(b, BREAD) >= 2,
-        ),
-        reach,
-        byDoor,
-      );
+      // The baker's own shelf for choice, then wherever there is bread to spare.
+      const holding = built.filter((b) => heldIn(b, BREAD) >= 2 && byDoor(b) <= reach);
+      const from =
+        nearest(
+          holding.filter((b) => b.trade === 'baker'),
+          reach,
+          byDoor,
+        ) ?? nearest(holding, reach, byDoor);
       const to = folk.t.homeOf.get(other.id)?.door ?? -1;
       if (!from || to < 0) return null;
       const tile = doorTile(from);
@@ -187,12 +225,28 @@ export function siteFor(
     }
     case 'mend': {
       const piece = fenceNear(state, s.door, reach);
-      if (!piece) return null;
-      const tile = standingAt(state, pieceAt(piece));
-      if (tile < 0) return null;
+      if (piece) {
+        const tile = standingAt(state, pieceAt(piece));
+        if (tile < 0) return null;
+        return {
+          tile,
+          thing: piece.id,
+          ...stopsFor(state, def, s.door, tile, -1),
+          spot: 'the fence',
+          words: [],
+        };
+      }
+      // No fence set down by hand: a farm has one round its beds, and rails that come off it.
+      const farm = nearest(
+        built.filter((b) => b.trade && content.tradeById.get(b.trade)?.zone === 'farms'),
+        reach,
+        byDoor,
+      );
+      if (!farm) return null;
+      const tile = doorTile(farm);
       return {
         tile,
-        thing: piece.id,
+        thing: farm.id,
         ...stopsFor(state, def, s.door, tile, -1),
         spot: 'the fence',
         words: [],
@@ -320,7 +374,7 @@ export function tonight(
   const s = folk.byId.get(r.culprit);
   if (!s) return null;
   if (r.thing) {
-    if (def.deed === 'mend') {
+    if (def.deed === 'mend' && !findById(state.buildings, r.thing)) {
       if (!findById(state.decor, r.thing)) return null;
     } else {
       const thing = findById(state.buildings, r.thing);

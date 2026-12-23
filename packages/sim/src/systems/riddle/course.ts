@@ -38,7 +38,8 @@ import { markCharmDirty, markCharmSoon } from '../hearth/charm/dirty';
 import { remember } from '../keepsakes/api';
 import { temperOf } from '../meeting/choose';
 import { dayOfSeason, seasonIndex } from '../meeting/rules';
-import { fillWords, type Words } from '../meeting/words';
+import { workName } from '../meeting/town';
+import { countWord, fillWords, type Words } from '../meeting/words';
 import { bumpPlaceInputs } from '../places/inputs';
 import { addBond, addMoodModifier } from '../residents/api';
 import { befriend } from '../residents/friends';
@@ -108,10 +109,19 @@ export function pick(state: WorldState, today: number, only?: string): boolean {
     ['whole', fullNameOf(r)],
     ['spot', site.spot],
     ['arrived', `the ${SEASON_NAMES[at % 4]!.toLowerCase()} of year ${Math.floor(at / 4) + 1}`],
-    ['street', behind.s.streets[0] ?? 'their street'],
+    ['street', behind.s.streets[0] ?? 'the lane'],
+    ['work', workOf(state, r) ?? 'work'],
+    ['size', countWord(h.members.length)],
+    ['steps', countWord(behind.s.steps)],
+    ['where', site.where],
     ...site.words,
   ];
-  if (behind.other) words.push(['other', behind.other.given], ['otherWhole', fullNameOf(behind.other)]);
+  if (behind.other)
+    words.push(
+      ['other', behind.other.given],
+      ['otherWhole', fullNameOf(behind.other)],
+      ['theirStreet', plan.theirStreet ?? 'the lane'],
+    );
   state.riddle.now = {
     id: def.id,
     reason: behind.reason.id,
@@ -134,6 +144,12 @@ export function pick(state: WorldState, today: number, only?: string): boolean {
     hands: [],
   };
   return true;
+}
+
+/** Where somebody works, as it follows "at". */
+function workOf(state: WorldState, r: Resident): string | undefined {
+  const b = r.jobId ? findById(state.buildings, r.jobId) : undefined;
+  return b && workName(b);
 }
 
 /** The planned clues as the riddle holds them: the vaguest of each half first, numbered through. */

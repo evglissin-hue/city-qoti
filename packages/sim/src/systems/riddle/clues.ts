@@ -1,14 +1,7 @@
 // A riddle's clues (docs/spec/23-two-at-the-table.md, 4; content/riddleClues.ts has their words). Each kind
 // is a test of people that is true of whoever it is, found somewhere such a thing would be found, and worded
 // on the morning it is dealt from what is so that morning.
-import {
-  content,
-  POSY_WORDS,
-  riddleClueById,
-  type RiddleDef,
-  SCARF_WORDS,
-  TRAIT_TRACES,
-} from '@qoti/content';
+import { POSY_WORDS, riddleClueById, type RiddleDef, SCARF_WORDS, TRAIT_TRACES } from '@qoti/content';
 import { MAP_SIZE, SEASON_NAMES, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../constants';
 import type { AskRef, Resident, RiddleHalf, RiddleNight, WorldState } from '../../contracts';
 import { roll } from '../../rng/roll';
@@ -19,9 +12,8 @@ import { seasonIndex } from '../meeting/rules';
 import { workName } from '../meeting/town';
 import { pathBetween } from '../movement/paths';
 import { placeById } from '../places/api';
-import { streetDistance } from '../places/streets';
 import { manhattan } from '../residents/places';
-import { FLOWER_REACH, flowersNear, pieceAt } from './deeds';
+import { FLOWER_REACH, flowersNear, pieceAt, whereabouts } from './deeds';
 import { coinsAt, type Folk, type Soul } from './people';
 
 const S = MAP_SIZE;
@@ -113,30 +105,6 @@ function onTheirStreet(c: Case, along: number): number {
   if (!row) return c.tile;
   const near = [...row.tiles].sort((a, b) => manhattan(a, c.s.door) - manhattan(b, c.s.door) || a - b);
   return near[Math.min(near.length - 1, along)] ?? c.tile;
-}
-
-/** The street a patch of flowers is on, or what it is by. */
-function whereabouts(c: Case, tile: number): string {
-  const x = tile % S;
-  const z = Math.floor(tile / S);
-  let best: string | null = null;
-  let least = 4;
-  for (const street of c.state.streets) {
-    const d = streetDistance(c.state, street, x, z);
-    if (d < least) {
-      least = d;
-      best = shownName(street);
-    }
-  }
-  if (best) return `on ${best}`;
-  let near: { d: number; name: string } | null = null;
-  for (const b of c.state.buildings) {
-    if (b.stage !== 'built') continue;
-    const d = Math.abs(b.x - x) + Math.abs(b.z - z);
-    if (!near || d < near.d)
-      near = { d, name: content.buildingById.get(b.def)?.name.toLowerCase() ?? 'house' };
-  }
-  return near ? `by the ${near.name}` : 'at the edge of town';
 }
 
 const POSIES = new Map(POSY_WORDS);
@@ -329,7 +297,7 @@ const kinds: readonly ClueKind[] = [
       const patch = patchOf(c)!;
       return [
         ['flower', POSIES.get(patch.def) ?? 'flowers'],
-        ['where', whereabouts(c, pieceAt(patch))],
+        ['where', whereabouts(c.state, pieceAt(patch), 'on')],
       ];
     },
   },

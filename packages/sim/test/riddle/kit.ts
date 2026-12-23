@@ -1,5 +1,6 @@
 // Grown towns to be puzzled in, and what a test of the riddle needs of them: seats at the table (or one, or one
 // away), the riddle opened, and the clock played on hour by hour.
+import { content } from '@qoti/content';
 import { DAYS_PER_SEASON, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
 import type { Command, Lens, Riddle, SeatId, WorldState } from '../../src/contracts';
 import { base64ToBytes } from '../../src/state/base64';
@@ -107,4 +108,10 @@ export function standing(r: Riddle): number[] {
       r.clues.every((c) => c.text === '' || c.leaves.includes(id)) &&
       r.asked.every((a) => a.leaves.includes(id)),
   );
+}
+
+/** Candles and bread in the first storehouse, for a town saved with none. */
+export function stock(s: WorldState): void {
+  const at = s.buildings.find((b) => b.def === 'storehouse' && b.stage === 'built' && b.rt)!;
+  for (const good of ['candles', 'bread']) at.rt!.store[content.goodIndex.get(good)!] = 12;
 }

@@ -7,7 +7,7 @@ import type { WorldState } from '../../src/contracts';
 import { rollOrder } from '../../src/rng/roll';
 import { dayIndex } from '../../src/systems/economy/time';
 import { unfair, planRiddle, type PlannedClue } from '../../src/systems/riddle/generate';
-import { type TownName, town, TOWNS } from './kit';
+import { stock, type TownName, town, TOWNS } from './kit';
 
 /** Moves a few people's work, homes and habits about, so that a town is not the same town twice. */
 function shuffle(s: WorldState, n: number): void {
@@ -32,6 +32,7 @@ describe('every riddle is fair before it opens', () => {
   for (const name of Object.keys(TOWNS) as TownName[]) {
     it(`over ${PER_TOWN} of them in ${name}`, { timeout: 600_000 }, () => {
       const s = town(name);
+      stock(s);
       const kinds = new Map<string, number>();
       let made = 0;
       for (let n = 0; n < PER_TOWN; n++) {

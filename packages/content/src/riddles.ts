@@ -2,7 +2,14 @@
 // and the riddles themselves, a file each (riddleTypes.ts says how one is written; riddleClues.ts what
 // there is to find). Every number is a starting value (tune).
 import type { ChronicleTemplate } from './types';
+import { fourInTheMorning } from './riddleBell';
+import { everyThirdNight } from './riddleCandles';
+import { aCoinTooMany } from './riddleCoin';
 import { flowersAtTheWell } from './riddleFlowers';
+import { aLightInTheEmptyHouse } from './riddleLight';
+import { theLoafThatWalks } from './riddleLoaf';
+import { mendedByMorning } from './riddleMended';
+import { aRingInTheGrass } from './riddleRing';
 import type { RiddleDef, RiddleReason, RiddleTuning } from './riddleTypes';
 
 export const RIDDLE: RiddleTuning = {
@@ -17,7 +24,7 @@ export const RIDDLE: RiddleTuning = {
   latest: 2,
   reach: 48,
   tries: 80,
-  people: 16,
+  people: 10,
   shy: { value: 2, days: 6 },
   heart: 1,
   owed: { from: 2, kindly: 4 },
@@ -27,7 +34,14 @@ export const RIDDLE: RiddleTuning = {
 
 // prettier-ignore
 export const riddles: readonly RiddleDef[] = [
+  aCoinTooMany,
+  aLightInTheEmptyHouse,
+  aRingInTheGrass,
+  everyThirdNight,
   flowersAtTheWell,
+  fourInTheMorning,
+  mendedByMorning,
+  theLoafThatWalks,
 ];
 
 export const riddleById: ReadonlyMap<string, RiddleDef> = new Map(riddles.map((r) => [r.id, r]));

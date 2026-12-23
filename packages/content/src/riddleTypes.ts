@@ -52,19 +52,21 @@ export interface ReasonOther {
   far?: number;
   /** Of those it could be, the one whose home has least put by. */
   poorest?: true;
-  /** Children count too (a page about a child); grown-ups only when absent. */
-  child?: true;
+  /** The youngest child of their own house. */
+  ownChild?: true;
 }
 
 export interface RiddleReason {
   id: string;
   who: ReasonWho;
   other?: ReasonOther;
+  /** Only where the spot is a storehouse: somewhere with a roof and a door, and sacks to sit on. */
+  indoors?: true;
   /** What they tell you, a page of it: paragraphs. The first says how they take being asked. */
   page: readonly string[];
   /** Told: what the town did about it, for good. One or two sentences, for the Chronicle and the Storybook. */
   told: string;
-  /** Kept: what the two of you know and nobody else does. */
+  /** Kept: what you know and nobody else does (read by one founder or by two: never "you both"). */
   kept: string;
 }
 

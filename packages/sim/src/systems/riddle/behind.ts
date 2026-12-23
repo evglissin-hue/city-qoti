@@ -10,7 +10,7 @@ import { coinsAt, type Folk, type Soul } from './people';
 
 const friendLevel = (r: Resident, id: EntityId): number => r.friends.find((f) => f.id === id)?.level ?? 0;
 
-/** Whether a reason's `who` is true of somebody. */
+/** Whether a reason's `who` is true of somebody (but for how near the spot they live, which the pick asks). */
 export function fitsWho(state: WorldState, today: number, s: Soul, who: ReasonWho): boolean {
   const { r, h } = s;
   if (who.traits && !who.traits.some((t) => r.traits.includes(t))) return false;
@@ -27,7 +27,6 @@ export function fitsWho(state: WorldState, today: number, s: Soul, who: ReasonWh
   if (who.single && r.partner) return false;
   if (who.apart && !livesApart(state, r)) return false;
   if (who.savings !== undefined && coinsAt(s) < who.savings) return false;
-  if (who.within !== undefined && (s.steps < 0 || s.steps > who.within)) return false;
   if (who.commute !== undefined && !walksFar(state, s, who.commute)) return false;
   return true;
 }
@@ -49,9 +48,12 @@ export function othersFor(state: WorldState, folk: Folk, s: Soul, other: ReasonO
     const door = folk.t.homeOf.get(o.id)?.door;
     return door === undefined ? Infinity : manhattan(door, s.door);
   };
-  const pool = other.child
-    ? folk.t.people
-    : folk.t.people.filter((o) => o.stage !== 'child' && folk.byId.has(o.id));
+  if (other.ownChild) {
+    const kids = folk.t.people.filter((o) => o.stage === 'child' && o.householdId === r.householdId);
+    // The youngest, by id when born on one day.
+    return kids.sort((a, b) => b.bornDay - a.bornDay || a.id - b.id);
+  }
+  const pool = folk.t.people.filter((o) => o.stage !== 'child' && folk.byId.has(o.id));
   const out: { o: Resident; rank: number }[] = [];
   for (const o of pool) {
     if (o.id === r.id) continue;
@@ -82,30 +84,22 @@ export interface Behind {
 }
 
 /**
- * Everybody a riddle's reasons are true of, in a rolled order: each person once, with one of the reasons that
- * fits them. A person who has been behind a riddle before is last.
+ * Everybody one reason is true of, in a rolled order, with whoever it is for. Anybody who has been behind a
+ * riddle before comes last.
  */
 export function whoCould(
   state: WorldState,
   folk: Folk,
-  reasons: readonly RiddleReason[],
+  reason: RiddleReason,
   today: number,
-  salt: string,
   before: ReadonlySet<string>,
 ): Behind[] {
   const out: Behind[] = [];
-  const order = rollOrder(state, `${salt}-who`, folk.souls, today);
-  for (const s of order) {
-    const fits = reasons.filter((q) => fitsWho(state, today, s, q.who));
-    for (const reason of rollOrder(state, `${salt}-why`, fits, today, s.r.id)) {
-      let other: Resident | null = null;
-      if (reason.other) {
-        other = othersFor(state, folk, s, reason.other)[0] ?? null;
-        if (!other) continue;
-      }
-      out.push({ s, reason, other });
-      break;
-    }
+  for (const s of rollOrder(state, `riddle-${reason.id}`, folk.souls, today)) {
+    if (!fitsWho(state, today, s, reason.who)) continue;
+    const other = reason.other ? (othersFor(state, folk, s, reason.other)[0] ?? null) : null;
+    if (reason.other && !other) continue;
+    out.push({ s, reason, other });
   }
   return out.sort((a, b) => Number(before.has(nameOf(a))) - Number(before.has(nameOf(b))));
 }

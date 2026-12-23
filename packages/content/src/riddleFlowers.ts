@@ -45,10 +45,10 @@ export const flowersAtTheWell: RiddleDef = {
         '"No," says {who}. "That is what I have been finding out."',
         'It started with something {other} said. {Other} was filling the bucket, and said, to nobody in particular, that the well could do with something. {Who} was the nobody in particular. {Who} has not been able to look at a bucket in the ordinary way since. The first time it was one daisy, before anybody had noticed anything, and it was so small that {other} stepped over it. After that {who} found a jam jar.',
         '"I would tell {other} myself," {who} says. "I have practiced it. But then {other} would know."',
-        'There is a pause while the two of you consider that this is, on the whole, the point of telling people things. {Who} has considered it before you. {Who} has considered it at four in the morning, every night this week, with wet feet, holding flowers.',
+        'There is a pause while everybody considers that this is, on the whole, the point of telling people things. {Who} has considered it before you. {Who} has considered it at four in the morning, every night this week, with wet feet, holding flowers.',
       ],
       told: 'It turned out to be {who}, and it turned out to be for {other}. {Other} went and stood by the well for a while on their own account, and has been very busy there with the bucket ever since, at seven, and at eight, and at half past.',
-      kept: 'Only the two of you know that the flowers were for {other}. {Other} still says it is nice that somebody does it.',
+      kept: 'Nobody else knows that the flowers were for {other}. {Other} still says it is nice that somebody does it.',
     },
     {
       id: 'newcomer',
@@ -63,7 +63,7 @@ export const flowersAtTheWell: RiddleDef = {
         '"That is worse," says {who}, and laughs, and then the laugh turns into something else, and {who} has to go and see to the kettle.',
       ],
       told: "It was {who}, who comes from a place where flowers by the well mean that you are staying. By the evening there were eleven pies on {who}'s step. {Who} has eaten one of them, and has gone round to thank everybody for the rest, and has not been in since.",
-      kept: "{Who} still puts flowers by the well, and only the two of you know what they are for. On the first morning after you said nothing, there was a pie on {who}'s step. Nobody signed it.",
+      kept: "{Who} still puts flowers by the well, and nobody else knows what they are for. On the first morning after you said nothing, there was a pie on {who}'s step. Nobody signed it.",
     },
     {
       id: 'rival',
@@ -78,7 +78,7 @@ export const flowersAtTheWell: RiddleDef = {
         "Tomorrow's, you are told, will be the best yet. You are asked whether you might happen to walk {other} past them.",
       ],
       told: 'It was {who}, and it was a point of honor. {Other} said that they had known all along, which was not true, and that they had liked them very much, which was. There are two sorts of flowers by the well now, one from each side of the gate, and nobody is to say which is better.',
-      kept: '{Other} has told {who} that whoever does the well is a genius. {Who} has asked you to say nothing about it for as long as you both live, and is going to find it very hard.',
+      kept: '{Other} has told {who} that whoever does the well is a genius. {Who} has asked you never to say a word about it, and is going to find it very hard not to.',
     },
   ],
   told: {

@@ -3,9 +3,11 @@
 // clues to a half, such that either half leaves two or three of the six, both together leave one, and any
 // one clue can be missed and the rest still do it. What cannot be arranged so is not a riddle: another
 // person is tried, then another riddle, and if nothing in town will do, the season has none.
-import { RIDDLE, riddleById, riddles, type RiddleDef } from '@qoti/content';
+import { content, RIDDLE, riddleById, riddles, type RiddleDef, type RiddleReason } from '@qoti/content';
 import type { EntityId, Resident, RiddleHalf, WorldState } from '../../contracts';
 import { rollOrder } from '../../rng/roll';
+import { findById } from '../../state/entities';
+import { isStorehouse } from '../logistics/stores';
 import { seasonIndex } from '../meeting/rules';
 import { type Behind, whoCould } from './behind';
 import { aboutOf, type Case, clueKinds, type Test } from './clues';
@@ -23,6 +25,8 @@ export interface Plan {
   def: RiddleDef;
   behind: Behind;
   site: Site;
+  /** The street whoever it is for lives on, when it is for somebody. */
+  theirStreet?: string;
   suspects: EntityId[];
   clues: PlannedClue[];
 }
@@ -207,34 +211,70 @@ export function couldHave(folk: Folk): Soul[] {
   return folk.souls.filter((s) => s.steps >= 0 && s.steps <= RIDDLE.reach);
 }
 
+/** In a rolled order, the least often had before first. */
+function fresh<T>(
+  state: WorldState,
+  name: string,
+  list: readonly T[],
+  season: number,
+  had: (x: T) => number,
+): T[] {
+  return rollOrder(state, name, list, season).sort((a, b) => had(a) - had(b));
+}
+
 /**
- * The season's riddle, chosen on the evening before its first night: the first of the riddles, in a rolled
- * order, that somebody in town could be behind and that comes out fair. None that was had last time.
+ * The season's riddle, chosen on the evening before its first night: the first of the riddles, the ones the
+ * town has not had first, that somebody could be behind, for a reason not told yet if there is one, and
+ * that comes out fair. None that was had last time.
  */
 export function planRiddle(state: WorldState, today: number, only?: string): Plan | null {
   const folk = readFolk(state, null);
   const past = state.riddle.past;
   const last = past[past.length - 1]?.id;
   const before = new Set(past.flatMap((p) => (p.who ? [p.who] : [])));
-  const season = seasonIndex(today);
+  const season = seasonIndex(today + 1);
   const defs = only
     ? [riddleById.get(only)].filter((d): d is RiddleDef => !!d)
-    : rollOrder(state, 'riddle', riddles, season).filter((d) => d.id !== last || riddles.length === 1);
+    : fresh(state, 'riddle', riddles, season, (d) => past.filter((p) => p.id === d.id).length).filter(
+        (d) => d.id !== last || riddles.length === 1,
+      );
   const fields = new Map<number, Int16Array>();
   for (const def of defs) {
-    const could = whoCould(state, folk, def.reasons, today, def.id, before);
-    for (const behind of could.slice(0, RIDDLE.people)) {
-      const site = siteFor(state, folk, def, behind.s, behind.other, RIDDLE.reach);
-      if (!site) continue;
-      let field = fields.get(site.tile);
-      if (!field) fields.set(site.tile, (field = stepsFrom(state, site.tile, RIDDLE.reach + 12)));
-      const near = withSteps(folk, field);
-      const c = caseOf(state, near, def, behind.s.r.id, site, today);
-      if (!c || c.s.steps < 4 || c.s.steps > RIDDLE.reach) continue;
-      const drawn = arrange(state, c, couldHave(near), today * 31 + behind.s.r.id);
-      if (!drawn) continue;
-      return { def, behind: { ...behind, s: c.s }, site, ...drawn };
+    const told = new Set(past.filter((p) => p.id === def.id).map((p) => p.reason));
+    for (const reason of fresh(state, `riddle-why-${def.id}`, def.reasons, season, (q) =>
+      Number(told.has(q.id)),
+    )) {
+      const plan = planFor(state, folk, fields, def, reason, today, before);
+      if (plan) return plan;
     }
+  }
+  return null;
+}
+
+/** One reason, and the first of the people it is true of that comes out fair. */
+function planFor(
+  state: WorldState,
+  folk: Folk,
+  fields: Map<number, Int16Array>,
+  def: RiddleDef,
+  reason: RiddleReason,
+  today: number,
+  before: ReadonlySet<string>,
+): Plan | null {
+  for (const behind of whoCould(state, folk, reason, today, before).slice(0, RIDDLE.people)) {
+    const site = siteFor(state, folk, def, behind.s, behind.other, RIDDLE.reach);
+    if (!site) continue;
+    const at = site.thing ? findById(state.buildings, site.thing) : undefined;
+    if (reason.indoors && !isStorehouse(content.buildingById.get(at?.def ?? ''))) continue;
+    let field = fields.get(site.tile);
+    if (!field) fields.set(site.tile, (field = stepsFrom(state, site.tile, RIDDLE.reach + 12)));
+    const near = withSteps(folk, field);
+    const c = caseOf(state, near, def, behind.s.r.id, site, today);
+    if (!c || c.s.steps < 4 || c.s.steps > (reason.who.within ?? RIDDLE.reach)) continue;
+    const drawn = arrange(state, c, couldHave(near), today * 31 + behind.s.r.id);
+    if (!drawn) continue;
+    const theirStreet = behind.other && near.byId.get(behind.other.id)?.streets[0];
+    return { def, behind: { ...behind, s: c.s }, site, ...drawn, ...(theirStreet && { theirStreet }) };
   }
   return null;
 }
