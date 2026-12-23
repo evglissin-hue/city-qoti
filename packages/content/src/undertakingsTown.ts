@@ -35,6 +35,7 @@ export const players: UndertakingDef = {
     to: 5,
     percent: 115,
     more: 2,
+    seats: 4,
     least: 12,
     most: 40,
   },

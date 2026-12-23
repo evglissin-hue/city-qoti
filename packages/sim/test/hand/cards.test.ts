@@ -15,11 +15,12 @@ import {
   openPlaces,
   pieceTile,
   placeOf,
-  seatsRound,
+  seatsAt,
   tagged,
 } from '../../src/systems/hand/measure';
 import { warmPlaces, wetPlaces } from '../../src/systems/hand/rules/crowd';
 import { longestAvenue } from '../../src/systems/hand/rules/big-plant';
+import { house } from '../../src/systems/hand/rules/players';
 import { paintedRow } from '../../src/systems/hand/rules/wet-paint';
 import { grantWish, makeWish } from '../../src/systems/hearth/wishes';
 import { placeIndex } from '../../src/systems/places';
@@ -81,9 +82,10 @@ function visited(s: WorldState, r: Resident, place: string, flags: number): void
 /** Benches round the card's place, until so many can sit there. */
 function seatAll({ s, u }: Under, n: number): void {
   const at = placeOf(s, u.place)!.tile;
+  const seats = (): number => seatsAt(house(s, placeOf(s, u.place)));
   for (const by of [1, -1, S, -S, 2, -2, 2 * S, -2 * S, S + 1, S - 1, 1 - S, -S - 1])
-    if (seatsRound(s, placeOf(s, u.place)) < n) lend(s, 'bench', at + by);
-  expect(seatsRound(s, placeOf(s, u.place))).toBeGreaterThanOrEqual(n);
+    if (seats() < n) lend(s, 'bench', at + by);
+  expect(seats()).toBeGreaterThanOrEqual(n);
 }
 
 const CARDS: Readonly<Record<string, Card>> = {
@@ -607,7 +609,7 @@ const CARDS: Readonly<Record<string, Card>> = {
     // A full house before they have come, and one with half of it standing once they have.
     not: (under) => {
       crowds(under, 1, [[under.u.place!, 60]]);
-      expect(seatsRound(under.s, placeOf(under.s, under.u.place))).toBeLessThan(asksFor(under));
+      expect(seatsAt(house(under.s, placeOf(under.s, under.u.place)))).toBeLessThan(asksFor(under));
       crowds(under, 2, [[under.u.place!, 60]]);
     },
   },
