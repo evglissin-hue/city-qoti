@@ -137,6 +137,17 @@ export {
   type TownEffectKey,
 } from './effects';
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
+export {
+  SIGHT_KINDS,
+  sightById,
+  sights,
+  WALK,
+  walkLetter,
+  walkWords,
+  type SightDef,
+  type SightKind,
+  type SightWords,
+} from './sights';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export {
