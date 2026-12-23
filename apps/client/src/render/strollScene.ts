@@ -1,0 +1,223 @@
+// The evening walk as it is drawn (docs/spec/23-two-at-the-table.md, 3): who is out, where each of them is
+// this frame and how they stand there, from the Mirror's walk and the tick alone. The layer that draws the
+// figures and the camera behind them both ask here, so they never disagree.
+import {
+  DECOR_ROTATIONS,
+  MAP_SIZE,
+  TILE_FP,
+  walkerSince,
+  walkStep,
+  type SeatId,
+  type Sight,
+  type Walk,
+} from '@qoti/sim';
+import type { Mirror } from '../state/mirror';
+import { sideOf, StrollPath, type OnPath } from './strollPath';
+import { groundY } from './surface';
+import { TickPlayback } from './tickPlayback';
+
+/** One of the people out on the walk. */
+export interface Stroller {
+  /** A seat, or the resident who came along. */
+  who: { seat: SeatId } | { resident: number };
+  /** Which side of the way they walk (tiles, right is positive). */
+  side: number;
+  x: number;
+  z: number;
+  heading: number;
+  /** On their feet and going; else standing or sitting. */
+  walking: boolean;
+  /** How far into sitting down (0 to 1), and the seat's top. */
+  sit: number;
+  seatY: number;
+  /** How much of them is there: they come and go in a moment. */
+  shown: number;
+}
+
+/** The pieces two can sit on, with where they sit (kit space: they face -z) and how high. */
+// prettier-ignore
+const SEATS: ReadonlyMap<string, { top: number; at: readonly [readonly [number, number], readonly [number, number]] }> = new Map([
+  ['arbor-seat', { top: 0.13, at: [[-0.1, 0.02], [0.1, 0.02]] }],
+  ['bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
+  ['curved-bench', { top: 0.12, at: [[-0.12, 0.0], [0.12, 0.0]] }],
+  ['deck-chairs', { top: 0.1, at: [[-0.11, 0.01], [0.11, 0.01]] }],
+  ['iron-bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
+  ['log-seat', { top: 0.15, at: [[-0.09, 0], [0.09, 0]] }],
+  ['lookout-bench', { top: 0.12, at: [[-0.085, -0.012], [0.085, -0.012]] }],
+  ['millstone-bench', { top: 0.12, at: [[-0.09, 0], [0.09, 0]] }],
+  ['moon-bench', { top: 0.13, at: [[-0.09, -0.01], [0.09, -0.01]] }],
+  ['picnic-blanket', { top: 0.01, at: [[-0.13, 0.05], [0.13, 0.05]] }],
+  ['reading-nook', { top: 0.19, at: [[-0.18, 0.05], [0.02, 0.05]] }],
+  ['settle', { top: 0.12, at: [[-0.085, -0.01], [0.085, -0.01]] }],
+  ['swing-seat', { top: 0.24, at: [[-0.11, 0], [0.11, 0]] }],
+]);
+
+/** A seat piece whose kit has no places of its own written down here: on its edge, side by side. */
+const ANY_SEAT = {
+  top: 0.12,
+  at: [
+    [-0.09, 0],
+    [0.09, 0],
+  ],
+} as const;
+
+/** How high over the ground a thing to notice is looked at. */
+export const SIGHT_HEIGHT = 0.34;
+
+/** The middle of a tile, in the world. */
+export function tileMiddle(tile: number): { x: number; z: number } {
+  return { x: (tile % MAP_SIZE) + 0.5, z: Math.floor(tile / MAP_SIZE) + 0.5 };
+}
+
+/** Ticks it takes to sit down once they are there. */
+const SIT_TICKS = 5;
+/** Ticks somebody who joins half way takes to catch up, from this many steps behind. */
+const CATCH_UP = 12;
+const BEHIND = 3;
+
+interface Seated {
+  x: number;
+  z: number;
+  y: number;
+  heading: number;
+}
+
+export class StrollScene {
+  private readonly playback = new TickPlayback();
+  /** The tick on the picture, with its fraction. */
+  tick = Number.NaN;
+  private path: StrollPath | null = null;
+  private pathOf: readonly number[] | null = null;
+  private wayKey = '';
+  readonly folk: Stroller[] = [];
+  private readonly spot: OnPath = { x: 0, z: 0, heading: 0 };
+
+  constructor(private readonly mirror: Mirror) {}
+
+  /** The walk that is out, or null (one still being laid is not out). */
+  get walk(): Walk | null {
+    const w = this.mirror.walk.value?.now ?? null;
+    return w && w.stage !== 'way' ? w : null;
+  }
+
+  /** The step of the way it is at. */
+  get step(): number {
+    const w = this.walk;
+    return w && Number.isFinite(this.tick) ? walkStep(w, this.tick) : 0;
+  }
+
+  get line(): StrollPath | null {
+    return this.path;
+  }
+
+  /** Once a frame, before the camera and the figures: moves the clock on and puts everybody where they are. */
+  advance(dt: number): void {
+    const m = this.mirror;
+    this.playback.push(m.agents.t, m.tick.value);
+    this.tick = this.playback.advance(dt);
+    if (!Number.isFinite(this.tick)) this.tick = m.tick.value;
+    const w = this.walk;
+    this.folk.length = 0;
+    if (!w) {
+      this.path = null;
+      this.pathOf = null;
+      this.wayKey = '';
+      return;
+    }
+    if (w.way !== this.pathOf) {
+      this.pathOf = w.way;
+      const key = w.way.join(',');
+      if (key !== this.wayKey) {
+        this.wayKey = key;
+        this.path = new StrollPath(w.way);
+      }
+    }
+    this.place(w);
+  }
+
+  private place(w: Walk): void {
+    const path = this.path!;
+    const step = walkStep(w, this.tick);
+    const two = w.walkers.length + (w.companion !== undefined ? 1 : 0) > 1;
+    const going = this.tick >= w.since && step < path.end;
+    const places = this.seats(w);
+    const add = (who: Stroller['who'], slot: 0 | 1, from: number): void => {
+      const side = sideOf(slot, !two);
+      // Whoever joins half way comes up from behind, a little quicker than the rest.
+      const since = from > 0 ? walkerSince(w, from, this.tick) : CATCH_UP;
+      const late = Math.max(0, 1 - since / CATCH_UP);
+      const at = path.beside(step - late * BEHIND, side, this.spot);
+      const s: Stroller = {
+        who,
+        side,
+        x: at.x,
+        z: at.z,
+        heading: at.heading,
+        walking: going || late > 0,
+        sit: 0,
+        seatY: 0,
+        shown: Math.min(1, from > 0 ? since / 3 : 1),
+      };
+      const seat = places?.[two ? slot : 0];
+      if (seat && w.sat >= 0) {
+        const u = Math.min(1, Math.max(0, (this.tick - w.sat) / SIT_TICKS));
+        const k = u * u * (3 - 2 * u);
+        s.x += (seat.x - s.x) * k;
+        s.z += (seat.z - s.z) * k;
+        s.heading = turn(s.heading, seat.heading, k);
+        s.sit = k;
+        s.seatY = seat.y;
+        s.walking = u < 0.4;
+      }
+      this.folk.push(s);
+    };
+    const first = w.walkers[0];
+    for (const x of w.walkers) add({ seat: x.seat }, w.walkers.length > 1 && x !== first ? 1 : 0, x.from);
+    if (w.companion !== undefined) add({ resident: w.companion }, 1, 0);
+  }
+
+  /** The two places on the seat at the end of the way, in the world; null without one. */
+  seats(w: Walk): [Seated, Seated] | null {
+    const d = w.seat === undefined ? undefined : this.mirror.decor.get(w.seat);
+    if (!d) return null;
+    const kit = SEATS.get(d.def) ?? ANY_SEAT;
+    const angle = (-d.rot * 2 * Math.PI) / DECOR_ROTATIONS;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const x = d.fx / TILE_FP;
+    const z = d.fz / TILE_FP;
+    // They face out from its back, so the first place is on the left of the way they look: whoever walks on
+    // the left sits on the left, and nobody crosses over.
+    return kit.at.map(([lx, lz]) => ({
+      x: x + lx * c + lz * s,
+      z: z - lx * s + lz * c,
+      y: kit.top,
+      heading: Math.atan2(-s, -c),
+    })) as [Seated, Seated];
+  }
+
+  /** Where a thing to notice is in the picture (pixels), a little over the ground; null when it is behind. */
+  sightOnScreen(
+    s: Pick<Sight, 'tile' | 'kind'>,
+    view: { project(x: number, y: number, z: number): { x: number; y: number; onScreen: boolean } | null },
+  ): { x: number; y: number } | null {
+    const { x, z } = tileMiddle(s.tile);
+    const p = view.project(x, groundY(this.mirror, x, z) + SIGHT_HEIGHT, z);
+    return p && p.onScreen ? { x: p.x, y: p.y } : null;
+  }
+
+  /** Where a seat is this frame, or undefined while it is not out. */
+  of(seat: SeatId): Stroller | undefined {
+    return this.folk.find((f) => 'seat' in f.who && f.who.seat === seat);
+  }
+}
+
+function turn(a: number, b: number, k: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * k;
+}
+
+/** The seats' own reach: used by a test that every piece a way may end on has its places written down. */
+export const SEAT_PIECES: ReadonlySet<string> = new Set(SEATS.keys());

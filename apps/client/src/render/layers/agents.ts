@@ -790,6 +790,8 @@ export function agentsLayer(): AgentsLayer {
   }
   const playback = new AgentPlayback();
   let lastLatest: Float32Array | null = null;
+  /** The tick the last frame was of: a turn no tick ran in moves nobody. */
+  let pushedTick = -1;
   let serial = 0;
   let clock = 0;
   const drawn = { full: 0, simple: 0, dot: 0, near: 0 };
@@ -1268,7 +1270,9 @@ export function agentsLayer(): AgentsLayer {
     const ag = mirror.agents;
     if (ag.latest !== lastLatest) {
       lastLatest = ag.latest;
-      playback.push(ag.t, ag.latest);
+      const tick = mirror.tick.value;
+      playback.push(ag.t, ag.latest, tick !== pushedTick);
+      pushedTick = tick;
     }
     playback.advance(dt);
     serial++;

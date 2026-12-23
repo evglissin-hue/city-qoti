@@ -79,6 +79,9 @@ export async function createFixtureValley(
   // ?meeting=open and the like sit the town down to a petition (app/meetingFixture.ts).
   const meeting = new URLSearchParams(location.search).get('meeting');
   if (meeting) (await import('./meetingFixture')).meetingFixture(state, meeting);
+  // ?walk=at:18.5+steps:20 and the like set the two of you out on an evening walk (app/walkFixture.ts).
+  const walk = new URLSearchParams(location.search).get('walk');
+  if (walk !== null) (await import('./walkFixture')).walkFixture(state, walk);
   // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);

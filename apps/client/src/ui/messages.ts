@@ -52,6 +52,8 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   HAD_YOURS: 'You have had your share of these.',
   ASKED_TODAY: 'One question a day. Folk talk.',
   NO_WAY: 'There is no way to walk between those.',
+  TOO_FAR: 'That is further than one evening goes.',
+  NOT_TONIGHT: 'Not tonight. It is no night to be out in.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {

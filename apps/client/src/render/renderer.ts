@@ -14,6 +14,7 @@ import {
   DirectionalLight,
   DepthTexture,
   DoubleSide,
+  Euler,
   FloatType,
   Fog,
   HalfFloatType,
@@ -43,10 +44,12 @@ import {
   FOV,
   GAZE_LIFT,
   setFreeCamera,
+  STREET_AT,
   STREET_DETAIL_CUT,
   streetShare,
   type CameraView,
 } from '../input/camera';
+import { StrollCamera, type StrollPose } from '../input/stroll';
 import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
 
 /** The agent frame's gaits that count as on the move, for the walk. */
@@ -78,7 +81,9 @@ import {
   type PetsLayer,
   type PresenceLayer,
   type RenderLayer,
+  type StrollersLayer,
 } from './layers';
+import type { StrollScene } from './strollScene';
 import {
   StillCache,
   stillChange,
@@ -209,6 +214,13 @@ const PALE_AIR = new Color(0xeef2f4);
 
 /** The earliest light a valley's founding day shows (the hour of the lighting table). */
 export const FIRST_LIGHT = 7.5;
+
+/** Seconds the view takes down to the street when a walk sets off, and up again at the end of it. */
+const STROLL_DOWN = 2.8;
+const STROLL_UP = 1.8;
+/** The near plane at the height of a hat, and how far ahead on the street a walk's picture is about (tiles). */
+const STROLL_NEAR = 0.07;
+const STROLL_FOCUS = 5;
 
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
@@ -760,6 +772,12 @@ export class Renderer implements RenderApi {
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
+    const out = this.inStreet ? this.strollPose : null;
+    if (out) {
+      const x = out.x + Math.sin(out.yaw) * STROLL_FOCUS;
+      const z = out.z + Math.cos(out.yaw) * STROLL_FOCUS;
+      return this.target.set(x, groundY(this.mirror, x, z), z);
+    }
     // Close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
     // turns about, where the player looks.
     const f = this.rig.focusPoint;
@@ -785,7 +803,8 @@ export class Renderer implements RenderApi {
   private applyStreetDetail(force = false): void {
     // The preset is first applied before the camera exists.
     const rig = this.rig as CameraController | undefined;
-    const step = Math.round(streetShare(rig ? rig.look.distance : Infinity) * 4) / 4;
+    const far = this.inStreet ? STREET_AT : rig ? rig.look.distance : Infinity;
+    const step = Math.round(streetShare(far) * 4) / 4;
     if (!force && step === this.streetStep) return;
     this.streetStep = step;
     const k = 1 - STREET_DETAIL_CUT * step;
@@ -800,7 +819,8 @@ export class Renderer implements RenderApi {
     this.viewDistance = dist;
     // The close-up ratio follows the camera's distance (with hysteresis) and following;
     // targets are resized only when it flips. Dynamic resolution off (fixedres) keeps the preset's.
-    const close = this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null);
+    const close =
+      this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null || this.inStreet);
     if (close !== this.closeUp) {
       this.closeUp = close;
       this.applyLayout();
@@ -812,7 +832,7 @@ export class Renderer implements RenderApi {
     this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
     this.applyStreetDetail();
     // Fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    const horizon = this.rig.focusPoint.lift / GAZE_LIFT;
+    const horizon = this.inStreet ? 1 : this.rig.focusPoint.lift / GAZE_LIFT;
     Object.assign(fog, hazeFor(dist, this.env.fog.value, horizon));
     // From the street the far land hazes toward a paler sky (aerial perspective), not the
     // horizon's own color at full strength, which read as a murky lid over the lane by day.
@@ -856,6 +876,120 @@ export class Renderer implements RenderApi {
     return true;
   }
 
+  // --- Out on an evening walk (input/stroll.ts, render/strollScene.ts). --------------------------
+
+  private strollSeat: SeatId | null = null;
+  private readonly strollCamera = new StrollCamera();
+  /** How far the view has come down to the street: 0 is the player's own, 1 the walk's. */
+  private strollShare = 0;
+  private strollPose: StrollPose | null = null;
+  private readonly strollAt = new Vector3();
+  private readonly strollQuat = new Quaternion();
+  private readonly strollEuler = new Euler(0, 0, 0, 'YXZ');
+
+  /**
+   * Goes out as a seat: the view comes down to the street behind that seat's own shoulder, for as long as
+   * the walk has it. null goes home: it goes back up to where the player left it, which nothing has touched.
+   */
+  stroll(seat: SeatId | null): void {
+    if (seat !== null && this.strollSeat === null) this.strollCamera.from(null);
+    this.strollSeat = seat;
+    this.rig.asleep = seat !== null;
+    this.layer<StrollersLayer>('strollers').setOwn(seat);
+    if (seat !== null) {
+      if (this.walk) this.walkWith(null);
+      this.followId = null;
+    }
+  }
+
+  /** The walk as this screen draws it: who is where, and how far along. */
+  get strollScene(): StrollScene {
+    return this.layer<StrollersLayer>('strollers').walk;
+  }
+
+  /** Turns the head on a walk; `holding` while a hand is on it. */
+  strollLook(yaw: number, pitch: number, holding = false): void {
+    this.strollCamera.look(yaw, pitch, holding);
+  }
+
+  strollRelease(): void {
+    this.strollCamera.release();
+  }
+
+  /** How far the view is down in the street (0 to 1), for what gives way to it. */
+  get strolling(): number {
+    return this.strollShare;
+  }
+
+  /** Moves the walk on and, while this seat is out on it, has the camera. True while it does. */
+  private strollStep(dt: number): boolean {
+    const scene = this.strollScene;
+    scene.advance(dt);
+    const me = this.strollSeat === null ? undefined : scene.of(this.strollSeat);
+    const path = scene.line;
+    const reduced = this.rig.reducedMotion;
+    const to = me && path ? 1 : 0;
+    if (this.strollShare === 0 && to === 0) return false;
+    const seconds = to === 1 ? STROLL_DOWN : STROLL_UP;
+    this.strollShare = reduced
+      ? to
+      : MathUtils.clamp(this.strollShare + (to === 1 ? dt : -dt) / seconds, 0, 1);
+    if (me && path) {
+      this.strollCamera.reduced = reduced;
+      const at = {
+        path,
+        step: scene.step,
+        side: me.side,
+        ground: (x: number, z: number) => groundY(this.mirror, x, z),
+        ...(me.sit > 0 && { seat: { x: me.x, z: me.z, heading: me.heading, share: me.sit } }),
+      };
+      this.strollPose = this.strollCamera.step(at, dt);
+    }
+    const cam = this.camera;
+    this.rig.settle();
+    const pose = this.strollPose;
+    if (this.strollShare === 0 || !pose) {
+      this.strollPose = null;
+      this.setLens(FOV);
+      return true;
+    }
+    const k = this.strollShare * this.strollShare * (3 - 2 * this.strollShare);
+    // Down (and up again) by equal parts of the height, not equal steps: quick from afar, gentle at the end.
+    const y = Math.exp(
+      Math.log(Math.max(0.1, cam.position.y)) * (1 - k) + Math.log(Math.max(0.1, pose.y)) * k,
+    );
+    this.strollAt.set(
+      cam.position.x + (pose.x - cam.position.x) * k,
+      y,
+      cam.position.z + (pose.z - cam.position.z) * k,
+    );
+    if (k < 0.97) {
+      const top = this.rig.obstacleTop?.(Math.floor(this.strollAt.x), Math.floor(this.strollAt.z)) ?? null;
+      if (top !== null) this.strollAt.y = Math.max(this.strollAt.y, top + 0.4);
+    }
+    this.strollEuler.set(pose.pitch, pose.yaw + Math.PI, 0);
+    this.strollQuat.setFromEuler(this.strollEuler);
+    cam.position.copy(this.strollAt);
+    cam.quaternion.slerp(this.strollQuat, k);
+    const near = cam.near + (STROLL_NEAR - cam.near) * k;
+    this.setLens(FOV + (pose.fov - FOV) * k, near);
+    cam.updateMatrixWorld();
+    return true;
+  }
+
+  private setLens(fov: number, near = this.camera.near): void {
+    const cam = this.camera;
+    if (Math.abs(cam.fov - fov) < 0.01 && Math.abs(cam.near - near) < 0.002) return;
+    cam.fov = fov;
+    cam.near = near;
+    cam.updateProjectionMatrix();
+  }
+
+  /** The view is the street's: what is drawn about it goes by where the walk is, not by the player's own view. */
+  private get inStreet(): boolean {
+    return this.strollShare > 0.5 && this.strollPose !== null;
+  }
+
   /** Something stands in front of the whole valley: nothing behind it is drawn. */
   private covered = false;
 
@@ -878,6 +1012,7 @@ export class Renderer implements RenderApi {
     // Any change to the camera counts, including jumps made outside the controller's glide
     // (a snap, a focus from the interface), or the still-frame cache would show the old view.
     const glided = this.rig.update(dt);
+    this.strollStep(dt);
     const moved = this.cameraChanged() || glided;
     if (moved) {
       this.env.viewRevision++;
@@ -1438,7 +1573,7 @@ export class Renderer implements RenderApi {
   }
 
   /** Photo mode and a tea break hide the signs over buildings. */
-  setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
+  setSignsQuiet(reason: 'photo' | 'stroll' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
   }
 

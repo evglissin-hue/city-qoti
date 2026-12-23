@@ -242,6 +242,8 @@ describe('I0 contracts', () => {
       | 'HAD_YOURS'
       | 'ASKED_TODAY'
       | 'NO_WAY'
+      | 'TOO_FAR'
+      | 'NOT_TONIGHT'
     >();
   });
 

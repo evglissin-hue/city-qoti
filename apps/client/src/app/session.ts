@@ -19,6 +19,7 @@ import {
 } from '@qoti/sim';
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
+import { startStroll } from './stroll';
 import { startTeaBreak } from './teaBreakHost';
 import { reportCrash } from './crash';
 import { FrameSampler } from './frameSampler';
@@ -112,6 +113,7 @@ export class Session {
   renderer: Renderer | null = null;
   /** Tears down the audio engine when leaving the valley. */
   private stopAudio: (() => void) | null = null;
+  private stopStroll: (() => void) | null = null;
   tools: ToolManager | null = null;
   /** For the debug hook and tests: hashes by turn, first sight of entities, submit times. */
   readonly debug = {
@@ -369,6 +371,7 @@ export class Session {
     // The signs over buildings step back in photo mode (above) and in a tea break.
     this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
+    this.stopStroll = startStroll(this);
   }
 
   /** Send an emote over the existing emote message and show it here too. */
@@ -943,6 +946,8 @@ export class Session {
     this.tools?.dispose();
     setPingSender(null);
     setNoteAsker(null);
+    this.stopStroll?.();
+    this.stopStroll = null;
     this.stopAudio?.();
     this.renderer?.dispose();
     this.host.terminate();

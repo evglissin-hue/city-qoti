@@ -1,0 +1,82 @@
+// The two of you as people (docs/spec/23-two-at-the-table.md, 3): made of the residents' own kit, in a long
+// coat, boots and a hat, with a scarf in your seat's color and a lantern each. Hair and skin come of the
+// name you gave yourself, so you look the same every evening and on both screens; nothing else is guessed
+// from it.
+import {
+  HAIR_COLORS,
+  headMatrix,
+  headSwitches,
+  hatMatrix,
+  packFur,
+  packScale,
+  residentLook,
+  ridesHead,
+  SKIN_TONES,
+  type ExtraKind,
+  type HairStyle,
+} from '@qoti/art';
+import type { Matrix4 } from 'three';
+import { Color } from 'three';
+
+/** A dressed figure, packed once for drawing. */
+export interface FigureLook {
+  cloth: Color;
+  bodySkin: number;
+  bodyLegs: number;
+  skinTint: number;
+  hairTint: number;
+  headColor: Color;
+  headAt: Matrix4;
+  hatAt: Matrix4;
+  headPack: number;
+  hatPack: number;
+  hairStyle: HairStyle;
+  scale: [number, number, number];
+  extras: { kind: ExtraKind; color: Color; head: boolean }[];
+  seed: number;
+}
+
+/** Coats two people would wear for the evening air: a warm one and a cool one, by seat. */
+const COATS = [0x8d4f3c, 0x35566b] as const;
+const HATS: readonly ExtraKind[] = ['hat:felt', 'hat:knit'];
+const HAT_COLORS = [0x5a4630, 0xcfc2a4] as const;
+const TROUSERS = [0x4a4038, 0x3c3a3f] as const;
+const STYLES: readonly HairStyle[] = ['bob', 'curls', 'crop', 'part'];
+
+function hashOf(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** How a seat looks out of doors: its coat and hat by which of the two it is, its scarf in its own color. */
+export function founderLook(seat: number, name: string, color: number, winter: boolean): FigureLook {
+  const n = hashOf(`${name.toLowerCase()}:${seat}`);
+  const which = seat % 2;
+  const look = residentLook({ species: 'rabbit', look: (n % 9973) + 1, stage: 'adult', id: (n % 997) + 1 });
+  const skin = SKIN_TONES[n % SKIN_TONES.length]!;
+  const hair = HAIR_COLORS[(n >>> 5) % HAIR_COLORS.length]!;
+  const [beard, mustache, crown] = headSwitches('none', false);
+  const extras: { kind: ExtraKind; color: number }[] = [
+    { kind: 'coat', color: COATS[which]! },
+    { kind: 'longscarf', color },
+    { kind: winter ? 'hat:knit' : HATS[which]!, color: HAT_COLORS[which]! },
+    { kind: 'lantern', color: 0x3b3229 },
+  ];
+  return {
+    cloth: new Color(COATS[which]!),
+    bodySkin: packFur(new Color(skin), true),
+    bodyLegs: packFur(new Color(TROUSERS[which]!), false),
+    skinTint: packFur(new Color(skin)),
+    hairTint: packFur(new Color(hair)),
+    headColor: new Color(beard, mustache, crown),
+    headAt: headMatrix(look),
+    hatAt: hatMatrix(look),
+    headPack: packScale(look.headScale),
+    hatPack: packScale(look.hatScale),
+    hairStyle: STYLES[(n >>> 9) % STYLES.length]!,
+    scale: look.scale,
+    extras: extras.map((x) => ({ kind: x.kind, color: new Color(x.color), head: ridesHead(x.kind) })),
+    seed: (n % 400) / 10,
+  };
+}
