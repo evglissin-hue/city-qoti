@@ -405,6 +405,21 @@ function alongBank(bed: Bed, R: River, r: number, side: 0 | 1, by: Bankside): vo
     }
   }
 
+  // Old mooring piles where the town comes down to a bank with some water under it.
+  if (by.town > 0.05 && mid.shoal < 0.4 && mid.riffle < 0.3 && h(160) < 0.09) {
+    const size = 0.9 + 0.35 * h(161);
+    set(
+      'mooring-piles',
+      162,
+      mid,
+      r + 0.5,
+      -0.3 - 0.12 * h(164),
+      size,
+      WATER_Y - PIECE_LINE.piles * size,
+      0.3,
+    );
+  }
+
   // In the water. The town leaves the reeds alone, but thins them.
   const keep = by.taken ? 0.35 : 1 - 0.6 * by.town;
   if (mid.reed > 0.25) {
@@ -578,7 +593,7 @@ function stillWater(
         // Lilies crowd in families, never at the far side of the pond from each other by chance.
         const pads = softNoise(x, z, 2.6, 631);
         for (let k = 0; k < 2; k++) {
-          if (h(1 + k) > ramp(0.36, 0.62, pads) * 0.9) continue;
+          if (h(1 + k) > ramp(0.3, 0.55, pads) * 0.9) continue;
           const px = x + 0.12 + h(4 + k) * 0.76;
           const pz = z + 0.12 + h(7 + k) * 0.76;
           if (bed.ground(px, pz) > WATER_Y - 0.09) continue;
@@ -612,8 +627,13 @@ function stillWater(
           const put = (id: string, m: number, d: number, size: number, y?: number): void => {
             const [px, pz] = at(d);
             const w = h(n + m + 1) - 0.5;
-            bed.put(id, h(n + m), px, pz, dx - dz * w, dz + dx * w, size, y);
+            const fall = LIES.has(id) ? bed.fall(px, pz, dx, dz) : 0;
+            bed.put(id, h(n + m), px, pz, dx - dz * w, dz + dx * w, size, y, fall);
           };
+          for (let j = 0; j < 2; j++) {
+            const d = 0.17 + j * 0.27 + h(n + 33 + j) * 0.08;
+            if (d < line + 0.1) put('bank-turf', 35 + j * 2, d, 0.85 + h(n + 39 + j) * 0.35);
+          }
           if (reeds) {
             const mace = hash2(x >> 3, z >> 3, 662) < 0.4;
             for (let j = 0; j < 2; j++) {

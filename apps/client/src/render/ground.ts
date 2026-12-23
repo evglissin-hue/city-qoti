@@ -671,7 +671,7 @@ vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
 
 // A bank: turf grown lush toward the water, bare earth and stones where it is too steep to hold any,
 // a beach of gravel on a shoal, and a wet margin at the waterline. \`town\`: dressed stone instead.
-vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town) {
+vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
   float up = clamp(vQUp, 0.0, 1.0);
   vec2 dx = dFdx(wp);
   vec2 dy = dFdy(wp);
@@ -686,7 +686,8 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town) {
 
   // Too steep for turf: the cut face of a bank, in courses of earth and stones, darker toward its foot,
   // grass hanging over its top in tongues.
-  float face = smoothstep(0.32, 0.5, (1.0 - up) + (n - 0.5) * 0.22) * wild;
+  // A pond was dug, not cut: its sides have long grassed over.
+  float face = pond ? 0.0 : smoothstep(0.32, 0.5, (1.0 - up) + (n - 0.5) * 0.22) * wild;
   if (face > 0.0) {
     vec2 fv = vec2(sh.x, vQWorld.y * 1.35);
     float body;
@@ -921,7 +922,7 @@ vec3 qGround(vec3 base) {
     sandy = mix(sandy, mix(qSrgb(vec3(0.56, 0.57, 0.44)), stone, joint), town);
   }
   col = mix(col, sandy, strip * 0.85 * max(shingle, town));
-  if (shore) col = qBank(wp, col, base, above, town);
+  if (shore) col = qBank(wp, col, base, above, town, vQSurf > 2.5);
 
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).

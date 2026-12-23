@@ -8,6 +8,7 @@ import {
   PerspectiveCamera,
   Vector2,
 } from 'three';
+import { duckweedAt, pondBox, type PondBox } from '../banks';
 import { bridgesIn, pierStones, shadeUnder } from '../bridges';
 import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
@@ -213,7 +214,7 @@ const WAKE_STEPS = 5;
 /**
  * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the current's
  * direction, none on still water), `wfoam` (0 to 1, foam around a bridge's piers and trailing
- * downstream of them) and `wshade` (0 to 1, how dark the water lies under a bridge). `dir` is the
+ * downstream of them; on still water, how thick its duckweed lies) and `wshade` (0 to 1, how dark the water lies under a bridge). `dir` is the
  * valley's flow axis in x, z; `road` finds the bridges.
  * Per vertex too, `wcourse`: the distance downstream along the course, the distance off its middle, and
  * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river);
@@ -310,7 +311,25 @@ export function waterGeometry(
     }
     return foam;
   };
-  const vertex = (wx: number, wz: number, deep: number, still: number): number => {
+  // The pond each still tile belongs to, found once a pond.
+  const ponds = new Map<number, PondBox | null>();
+  const pondNear = (tx: number, tz: number): PondBox | null => {
+    const key = tz * MAP_SIZE + tx;
+    let p = ponds.get(key);
+    if (p === undefined) {
+      const own = m as unknown as { layers?: { water?: ArrayLike<number> } };
+      p = null;
+      for (let k = 0; k < 9 && !p && own.layers?.water; k++)
+        p = pondBox(
+          own.layers.water,
+          clampTile(tx + (((k + 4) % 9) % 3) - 1),
+          clampTile(tz + Math.floor(((k + 4) % 9) / 3) - 1),
+        );
+      ponds.set(key, p);
+    }
+    return p;
+  };
+  const vertex = (wx: number, wz: number, deep: number, still: number, pond: PondBox | null): number => {
     const id = pos.length / 3;
     pos.push(wx, WATER_Y, wz);
     depth.push(deep);
@@ -318,7 +337,7 @@ export function waterGeometry(
     shadeOut.push(spans.length ? shadeUnder(spans, wx, wz) : 0);
     if (still) {
       flowOut.push(0, 0);
-      foamOut.push(0);
+      foamOut.push(pond ? duckweedAt(pond, wx, wz) : 0);
       courseOut.push(wx, wz, 1);
       stirOut.push(0, 1, 9);
       return id;
@@ -357,10 +376,11 @@ export function waterGeometry(
       }
       if (!wet) continue;
       const still = stillTile(tx, tz);
+      const pond = still ? pondNear(tx, tz) : null;
       ids.fill(-1);
       const at = (i: number, j: number): number => {
         const k = j * P + i;
-        if (ids[k]! < 0) ids[k] = vertex(tx + i / GRID, tz + j / GRID, d[k]!, still);
+        if (ids[k]! < 0) ids[k] = vertex(tx + i / GRID, tz + j / GRID, d[k]!, still, pond);
         return ids[k]!;
       };
       for (let j = 0; j < GRID; j++) {
@@ -663,7 +683,7 @@ if (uLampWater > 0.5 && uNight > 0.01) {
  */
 export const WATER_MIRROR_GLSL = /* glsl */ `
 vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y)) * (1.0 - uNight * 0.6);
-float qMirror = mix(0.11, 0.24, still) + fres * 0.68;
+float qMirror = mix(0.11, 0.3, still) + fres * 0.68;
 float qHold = mix(0.12 + fres * 0.55, qMirror, open);
 if (QWATER_RICH && open > 0.01) {
   float slope = viewDir.y / max(length(viewDir.xz), 0.05);
@@ -775,13 +795,22 @@ if (vWake.z > 0.001) {
   float aa3 = fwidth(broken) * 0.8 + 0.006;
   float churn = riff * (1.0 - smoothstep(0.16, 0.3, vDepth));
   float white = smoothstep(-aa3, aa3, broken - mix(0.9, 0.715, churn)) * step(0.04, churn);
-  float fall = vFoam * open * smoothstep(0.0, 0.05, vDepth);
+  float fall = vFoam * open * smoothstep(0.0, 0.05, vDepth) * (1.0 - still);
   white = max(white, smoothstep(-aa3, aa3, broken - mix(0.92, 0.68, fall)) * step(0.04, fall) * 0.9);
   float breathe = 0.5 + 0.5 * sin(uClock * 0.7 + r1.a * 14.0);
   float rim = (0.012 + 0.03 * r2.a * r2.a + 0.012 * breathe) * (1.0 + 1.6 * riff);
   float lace = (1.0 - smoothstep(rim, rim + max(qPx, 0.006), qShore)) * smoothstep(0.4, 0.52, r2.a + 0.25 * riff) * open;
   white = max(white, lace * mix(0.7, 0.2, still));
   qLay(uFoam, vec3(0.0), white * 0.9 * (1.0 - 0.35 * uNight));
+
+  // Duckweed, a green skin of small round leaves closed over a pond's one end and coming apart at its edge.
+  if (still > 0.5 && vFoam > 0.01) {
+    vec4 leaf = texture2D(uBed, wp * 0.93 + 0.3);
+    float skin = smoothstep(0.0, 0.12, vFoam * 1.25 + leaf.b * 0.5 + (r2.a - 0.5) * 0.7 - 0.85) * open;
+    vec3 green = mix(vec3(0.1, 0.24, 0.04), vec3(0.4, 0.58, 0.12), leaf.r * (0.45 + 0.55 * leaf.b));
+    green = mix(green, green * vec3(1.15, 0.8, 0.5), uAutumn * 0.6);
+    qLay(green * (0.85 + 0.3 * r1.a), vec3(0.0), skin * 0.96 * smoothstep(0.0, 0.03, vDepth));
+  }
 
   // What rides on it: leaves in autumn, the rain's rings.
   if (uAutumn > 0.02) {
@@ -842,6 +871,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       uRain: env.rainfall,
       ...stand.uniforms,
       uRipple: { value: riverSheets().ripple },
+      uBed: { value: riverSheets().bed },
       uNight: env.night,
       uSky: env.sky,
       uSun: env.sunColor,
@@ -900,6 +930,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'uniform float uAutumn;',
           'uniform float uRain;',
           'uniform sampler2D uRipple;',
+          'uniform sampler2D uBed;',
           'uniform float uNight;',
           'uniform vec3 uSky;',
           'uniform vec3 uSun;',
