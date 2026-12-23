@@ -51,10 +51,7 @@ describe('migration 14 to 15 (two at the table)', () => {
   it('adds the eight slices, as empty as a fresh valley has them, and changes nothing else', () => {
     const raw = parse14();
     const migrated = migrate14to15(JSON.parse(JSON.stringify(raw)) as SaveObject);
-    expect(migrated.saveVersion).toBe(15);
-    const fresh = emptyTableSlices();
-    for (const k of SLICES) expect(migrated[k], k).toEqual(fresh[k]);
-    for (const k of Object.keys(raw)) if (k !== 'saveVersion') expect(migrated[k], k).toEqual(raw[k]);
+    expect(migrated).toEqual({ ...raw, saveVersion: 15, ...emptyTableSlices() });
   });
 
   it('is idempotent: a slice already there is left alone', () => {
