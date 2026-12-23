@@ -14,6 +14,7 @@ import { seasonAt } from '../../state/seasons';
 import { rankAtLeast } from '../../state/village';
 import { fieldGuideEntryView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
+import { rememberSighting } from '../keepsakes/happenings';
 import { creditText, placeName } from '../chronicle/text';
 import { hourOf } from '../economy/time';
 import { isFrozen } from '../seasons/api';
@@ -197,6 +198,7 @@ export function sight(state: WorldState, ctx: TickCtx, def: WildlifeDef, c: numb
     seats: entry.seats,
     snapshot: { focus: [tile % S, Math.floor(tile / S)], radius: CHUNK_SIZE / 2 },
   });
+  rememberSighting(state, ctx, def, c);
   return entry;
 }
 

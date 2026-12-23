@@ -94,7 +94,7 @@ export const picnic: MemoryKindDef = {
 
 /** A tea party that people came to. {n} came */
 export const teaParty: MemoryKindDef = {
-  kind: 'tea-party',
+  kind: 'tea',
   weight: 3,
   rest: 9,
   keepsake: 'spoon',
@@ -108,6 +108,23 @@ export const teaParty: MemoryKindDef = {
     gruff: 'I do not hold with cake that small.',
     warm: 'One of the cups has a chip in it now. I would not mend it for anything.',
     quiet: 'Nobody asked me a single question. I had two slices.',
+  },
+};
+
+/** The circus put up its ring on the green. {n} live in town */
+export const circusCame: MemoryKindDef = {
+  kind: 'circus',
+  weight: 5,
+  keepsake: 'ribbon',
+  leaves: 'a ribbon, off a pony',
+  says: [
+    'The circus put up its ring here for one evening in {when}. {n} people laughed at the same thing at the same time.',
+    'In {when} there was a circus on this spot, with a pony that could count. It counted {n} of us, and it was right.',
+  ],
+  tells: {
+    gruff: 'I have seen better. I have not seen it lately.',
+    warm: 'Somebody stood on somebody, and somebody stood on them. I have been trying to describe it ever since.',
+    quiet: 'The grass was yellow in a ring for a month. I used to walk round it.',
   },
 };
 

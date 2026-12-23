@@ -13,6 +13,7 @@ import {
 } from './memoriesOfFolk';
 import {
   captiveTaken,
+  circusCame,
   firstSighting,
   gangStopped,
   goodFestival,
@@ -167,6 +168,7 @@ const ofTheHand: readonly MemoryKindDef[] = handMemories.flatMap((m) => {
 /** Every kind of thing a place can remember, by kind. */
 export const memoryKinds: readonly MemoryKindDef[] = [
   captiveTaken,
+  circusCame,
   firstEvening,
   firstFriend,
   firstSighting,

@@ -142,7 +142,7 @@ export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } fr
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, temperOf } from './keepsakes';
 export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
-export { memorableWishes } from './memoriesOfFolk';
+export { memorableWishes, type MemorableWish } from './memoriesOfFolk';
 export {
   BETWEEN,
   customById,

@@ -49,7 +49,9 @@ import { placeName } from '../chronicle/text';
 import { footprintSize } from '../../rules/footprint';
 import { siltFields } from './silt';
 import { sparedBy } from './spared';
+import { rememberCircus, rememberFlood } from '../keepsakes/happenings';
 import { markFlood } from '../marks/write';
+import { sitePlaceId } from '../../state/evenings';
 
 const WEATHER_EXTRA = 4;
 export const WEATHER_OFFSET = dailyOffset(0, WEATHER_EXTRA);
@@ -309,6 +311,7 @@ export function flood(state: WorldState, ctx: TickCtx, v: WeatherEvent): FloodTo
     snapshot: { focus: at, radius: 10 },
   });
   markFlood(state, ctx, toll);
+  rememberFlood(state, ctx);
   return toll;
 }
 
@@ -325,6 +328,7 @@ function circus(state: WorldState, ctx: TickCtx): void {
     text: [['place', placeName(state, ctx, site.anchor)]],
     snapshot: { focus: at, radius: 8 },
   });
+  rememberCircus(state, ctx, sitePlaceId(site.pattern, site.anchor));
 }
 
 /** A storm catches one roof in STORM_ONE_IN. */

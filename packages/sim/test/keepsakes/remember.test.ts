@@ -69,7 +69,7 @@ describe('a memory', () => {
     happened(s, tileAt(52, 58));
     expect(kinds(s, near)).toEqual(['picnic']);
     const ctx = createTickCtx(s);
-    expect(remember(s, ctx, tileAt(50, 58 - KEEPSAKES.reach - 20), 'tea-party', [], { n: 5 })).toBe(false);
+    expect(remember(s, ctx, tileAt(50, 58 - KEEPSAKES.reach - 20), 'tea', [], { n: 5 })).toBe(false);
     expect(s.keepsakes.written).toBe(1);
   });
 
@@ -94,13 +94,13 @@ describe('a memory', () => {
     const s = rememberingVillage();
     const id = benchPlace(bench(s, 50, 58));
     const words = { who: 'Ada', other: 'Bo', thing: 'Blossom Fair', n: 6 };
-    for (const kind of ['picnic', 'tea-party', 'festival', 'high-water', 'raid-turned'])
+    for (const kind of ['picnic', 'tea', 'festival', 'high-water', 'raid-turned'])
       happened(s, id, kind, [], words);
     const ctx = createTickCtx(s);
     expect(remember(s, ctx, id, 'newcomers', [], words)).toBe(false);
-    expect(kinds(s, id)).toEqual(['picnic', 'tea-party', 'festival', 'high-water', 'raid-turned']);
+    expect(kinds(s, id)).toEqual(['picnic', 'tea', 'festival', 'high-water', 'raid-turned']);
     happened(s, id, 'proposal', [], words);
-    expect(kinds(s, id)).toEqual(['tea-party', 'festival', 'high-water', 'raid-turned', 'proposal']);
+    expect(kinds(s, id)).toEqual(['tea', 'festival', 'high-water', 'raid-turned', 'proposal']);
     expect(KEEPSAKES.most).toBe(5);
   });
 
@@ -110,11 +110,11 @@ describe('a memory', () => {
     const before = placeDraw(s, placeById(s, id)!);
     expect(placeById(s, id)!.parts.memories).toBeUndefined();
     happened(s, id);
-    happened(s, id, 'tea-party');
+    happened(s, id, 'tea');
     expect(placeDraw(s, placeById(s, id)!)).toBe(before + 2 * KEEPSAKES.draw);
     const v = placeView(s, placeById(s, id)!);
     expect(v.parts.memories).toBe(2 * KEEPSAKES.draw);
-    expect(v.memories!.map((m) => m.kind)).toEqual(['picnic', 'tea-party']);
+    expect(v.memories!.map((m) => m.kind)).toEqual(['picnic', 'tea']);
     // A valley just loaded reads the same.
     const copy = deserialize(serialize(s));
     expect(hashState(copy)).toBe(hashState(s));

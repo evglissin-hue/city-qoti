@@ -8,7 +8,7 @@
 // be looked up. Then come the voices: a regular who saw it, and somebody who was in it, in the three
 // tempers people have. Ids are in saves and never change.
 import type { MemoryKindDef } from './keepsakeTypes';
-import type { ChronicleTemplate } from './types';
+import type { ChronicleTemplate, PlaceKind } from './types';
 
 /** The first evening two people came out as a pair. {who} {other} */
 export const firstEvening: MemoryKindDef = {
@@ -188,19 +188,22 @@ export const wishGranted: MemoryKindDef = {
   },
 };
 
-/**
- * The wishes that are granted by something at a place, and what each of them asked for, as a memory puts
- * it. A wish for bread or for quiet leaves nothing to sit on, and is not here.
- */
-export const memorableWishes: readonly (readonly [wish: string, thing: string])[] = [
-  ['a-bench-by-the-pond', 'a bench by the pond'],
-  ['a-lamp-at-the-well', 'a lamp at the well'],
-  ['a-pond-in-sight', 'a pond to look at'],
-  ['a-seat-at-the-tavern', 'a seat outside the tavern'],
-  ['a-swing', 'a swing'],
-  ['a-winter-fire', 'a fire to stand at in winter'],
-  ['river-bench', 'a bench by the river'],
-  ['somewhere-to-sit', 'somewhere to sit'],
+/** A wish that somewhere to be can grant, what a memory calls it, and what that place has to have. */
+export interface MemorableWish {
+  wish: string;
+  thing: string;
+  kind?: PlaceKind;
+  water?: true;
+  warm?: true;
+}
+
+/** A wish for bread or for quiet leaves nothing to sit on, and is not here. */
+export const memorableWishes: readonly MemorableWish[] = [
+  { wish: 'a-bench-by-the-pond', thing: 'a bench by the pond', kind: 'sit', water: true },
+  { wish: 'a-swing', thing: 'a swing', kind: 'play' },
+  { wish: 'a-winter-fire', thing: 'a fire to stand at in winter', warm: true },
+  { wish: 'river-bench', thing: 'a bench by the river', kind: 'sit', water: true },
+  { wish: 'somewhere-to-sit', thing: 'somewhere to sit', kind: 'sit' },
 ];
 
 /** The Chronicle's line for a memory that gets one: `{what}` is the memory as it was written. */

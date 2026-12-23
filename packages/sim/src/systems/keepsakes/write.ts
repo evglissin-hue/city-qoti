@@ -82,6 +82,7 @@ function givenOf(state: WorldState, id: EntityId | undefined, full: string): str
 function sentence(
   state: WorldState,
   def: MemoryKindDef,
+  day: number,
   times: number,
   who: readonly EntityId[],
   words: MemoryWords,
@@ -95,7 +96,7 @@ function sentence(
     other: words.other ?? nameOf(who[1]),
     thing: words.thing ?? '',
     n: words.n === undefined ? '' : numberWord(words.n),
-    ...whenWords(dayIndex(state.tick)),
+    ...whenWords(day),
   };
   const short: Record<string, string> = {
     who: givenOf(state, who[0], full.who!),
@@ -112,6 +113,14 @@ function sentence(
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** True while a kind that comes to everybody has been kept somewhere in town too lately to be kept again. */
+export function resting(state: WorldState, kind: string): boolean {
+  const rest = memoryKindById.get(kind)?.rest;
+  if (rest === undefined) return false;
+  const last = state.keepsakes.lately.find((l) => l[0] === kind);
+  return last !== undefined && dayIndex(state.tick) - last[1] < rest;
+}
+
 /** Something of `kind` happened at a place: see `remember` in api.ts, whose body this is. */
 export function write(
   state: WorldState,
@@ -120,19 +129,18 @@ export function write(
   kind: string,
   who: readonly EntityId[],
   words: MemoryWords,
-  at: number | undefined,
+  exactly: { tile?: number; day?: number },
 ): boolean {
   const def = memoryKindById.get(kind);
-  if (!def || !isStandard(state)) return false;
+  if (!def || !isStandard(state) || resting(state, kind)) return false;
   const k = state.keepsakes;
-  const today = dayIndex(state.tick);
+  const day = exactly.day ?? dayIndex(state.tick);
   const last = k.lately.find((l) => l[0] === kind);
-  if (last && def.rest !== undefined && today - last[1] < def.rest) return false;
   const place = whereItHappened(state, where);
   if (!place) return false;
   const row = rowFor(state, place);
   let kept = row.memories ?? [];
-  if (kept.some((m) => m.kind === kind && seasonOf(m.day) === seasonOf(today))) return false;
+  if (kept.some((m) => m.kind === kind && seasonOf(m.day) === seasonOf(day))) return false;
   if (kept.length >= KEEPSAKES.most) {
     const out = lightest(kept);
     if ((memoryKindById.get(out.kind)?.weight ?? 0) > def.weight) return false;
@@ -140,18 +148,18 @@ export function write(
   }
   const memory: PlaceMemory = {
     kind,
-    day: today,
+    day,
     who: [...new Set(who)].sort((a, b) => a - b),
-    text: sentence(state, def, last?.[2] ?? 0, who, words),
-    tile: spotOf(state, place, at ?? (typeof where === 'number' ? where : undefined), kept),
+    text: sentence(state, def, day, last?.[2] ?? 0, who, words),
+    tile: spotOf(state, place, exactly.tile ?? (typeof where === 'number' ? where : undefined), kept),
   };
   row.memories = [...kept, memory];
   k.written += 1;
   if (last) {
-    last[1] = today;
+    last[1] = day;
     last[2] += 1;
   } else {
-    k.lately.push([kind, today, 1]);
+    k.lately.push([kind, day, 1]);
     k.lately.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   }
   memoriesChanged(state);

@@ -19,8 +19,8 @@ export interface MemoryWords {
  * Something of `kind` (a content memory kind) happened at a place, to `who`, the one it is mostly about
  * first: the place remembers it if it weighs enough. `where` is a place's id, or a tile (the nearest
  * place within `KEEPSAKES.reach`, never a family's porch). The ice and a festival's ground hand it to
- * the nearest place that will still be there tomorrow. `at`, with an id: the tile of it where it happened.
- * Returns whether it was written.
+ * the nearest place that will still be there tomorrow. `exactly`: the tile of the place it happened on,
+ * and the day, if it was not today. Returns whether it was written.
  */
 export function remember(
   state: WorldState,
@@ -29,7 +29,7 @@ export function remember(
   kind: string,
   who: readonly EntityId[],
   words: MemoryWords = {},
-  at?: number,
+  exactly: { tile?: number; day?: number } = {},
 ): boolean {
-  return write(state, ctx, where, kind, who, words, at);
+  return write(state, ctx, where, kind, who, words, exactly);
 }
