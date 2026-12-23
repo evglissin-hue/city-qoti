@@ -369,8 +369,10 @@ function retired(state: WorldState, ctx: TickCtx): void {
   }
 }
 
-/** "the sawmill", "the bakery": a workplace as people say it. */
+/** "the sawmill", "the orchard", "the baker's": a workplace as people say it. */
 function workWords(b: Building): string {
   const trade = b.trade ? content.tradeById.get(b.trade)?.name : undefined;
-  return `the ${(trade ?? content.buildingById.get(b.def)?.name ?? b.def).toLowerCase()}`;
+  const name = (trade ?? content.buildingById.get(b.def)?.name ?? b.def).toLowerCase();
+  // A workshop goes by whoever is in it, a farm by what it is.
+  return `the ${name}${trade && b.def === 'workshop' ? "'s" : ''}`;
 }

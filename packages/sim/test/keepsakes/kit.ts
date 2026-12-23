@@ -1,13 +1,14 @@
 // Helpers for the tests of places that remember: a village in its second year with benches of its own on
 // open ground, and its clock. The hours go by with the place pass and the keepsakes' own pass alone, so a
 // day costs what the rules cost and nothing else moves.
-import { TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
+import { RoundFlags, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { EntityId, Lens, PlaceState, SeatId, WorldState } from '../../src/contracts';
 import { placeState } from '../../src/state/evenings';
 import { patterns, PATTERNS_OFFSET } from '../../src/systems/hearth/patterns';
 import { keepsakes } from '../../src/systems/keepsakes';
 import { remember, type MemoryWords } from '../../src/systems/keepsakes/api';
 import { placeIndex, places } from '../../src/systems/places';
+import { dayIndex } from '../../src/systems/residents/time';
 import { createTickCtx, type SimCtx } from '../../src/turn';
 import { villageFixture } from '../fixtures/village';
 import { run } from '../helpers';
@@ -112,3 +113,22 @@ export function everywhere(state: WorldState): { kept: string[]; waiting: string
 export function placeIds(state: WorldState): string[] {
   return placeIndex(state).places.map((p) => p.id);
 }
+
+/** Sits people down at a place now, as an evening's round would. */
+export function sit(state: WorldState, placeId: string, ids: readonly EntityId[]): void {
+  const place = placeIndex(state).byId.get(placeId)!;
+  for (const id of ids) {
+    const r = state.residents.find((x) => x.id === id)!;
+    r.roundDay = dayIndex(state.tick);
+    r.roundEvening = 0;
+    r.round = [
+      { place: placeId, kind: 'sit', tile: place.tile, draw: 50, flags: SEATED, arrived: state.tick - 10 },
+    ];
+    r.activity = { kind: 'leisure', tile: place.tile };
+    r.tile = place.tile;
+    r.move = null;
+    r.inside = 0;
+  }
+}
+
+const SEATED = RoundFlags.seated | RoundFlags.arrived;
