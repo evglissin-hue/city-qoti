@@ -200,7 +200,7 @@ function openStep(state: WorldState, step: StoryStep, bind: Binding): Open | nul
   const all = sentence(left.map((x) => x.p.text).join(', and '));
   return {
     task: { lane: 'both', value: 0, target: left.length, ...(task!.ref && { ref: task!.ref }) },
-    hint: all.length <= TABLE.most ? all : sentence(p.text),
+    hint: all.length <= TABLE.mostCloses ? all : sentence(p.text),
     goals: left.map((x) => x.p.goal),
   };
 }
@@ -223,7 +223,7 @@ export const storyAsks: AskSource = {
       const r = s.residentId ? findById(state.residents, s.residentId) : undefined;
       const step = s.step >= 0 ? stepOf(s) : undefined;
       const one = r && step && openStep(state, step, storyBinding(state, r));
-      if (!r || !one || one.hint.length > TABLE.most) continue;
+      if (!r || !one || one.hint.length > TABLE.mostCloses) continue;
       const { task } = one;
       const waited = Math.floor((state.tick - s.stepTick) / TICKS_PER_DAY);
       const plot = task.plot && findById(state.buildings, task.plot.id);

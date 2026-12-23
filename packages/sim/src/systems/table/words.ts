@@ -87,13 +87,13 @@ export function fillAsk(text: string, fills: Fills): string {
   return out + text.slice(at);
 }
 
-/** One of the sentences that fit the card, filled; the shortest when none does. */
-function choose(list: readonly string[], fills: Fills, pick: (n: number) => number): string {
+/** One of the sentences that fit within `most` characters, filled; the shortest when none does. */
+function choose(list: readonly string[], fills: Fills, most: number, pick: (n: number) => number): string {
   let shortest = '';
   const fit: string[] = [];
   for (const raw of list) {
     const said = fillAsk(raw, fills);
-    if (said.length <= TABLE.most) fit.push(said);
+    if (said.length <= most) fit.push(said);
     if (shortest === '' || said.length < shortest.length) shortest = said;
   }
   return fit.length > 0 ? fit[pick(fit.length)]! : shortest;
@@ -113,7 +113,7 @@ export function say(state: WorldState, id: string, key: string, own: Fills, leve
   const wanted = solo ? (words?.solo?.text ?? words?.text) : words?.text;
   const doing = solo ? (wants?.solo?.closes ?? wants?.closes) : wants?.closes;
   return {
-    text: choose(wanted ?? [], fills, (n) => roll(state, 'card-text', n, hash, day)),
-    closes: choose(doing ?? [], fills, (n) => roll(state, 'card-closes', n, hash, day)),
+    text: choose(wanted ?? [], fills, TABLE.most, (n) => roll(state, 'card-text', n, hash, day)),
+    closes: choose(doing ?? [], fills, TABLE.mostCloses, (n) => roll(state, 'card-closes', n, hash, day)),
   };
 }

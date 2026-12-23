@@ -20,6 +20,17 @@ export function plainWant(want: string): string {
   return cut.length > 0 ? cut[0]!.toUpperCase() + cut.slice(1) : cut;
 }
 
+/** A page's hint as far as the card has room for it: whole, or up to the last comma that fits. */
+function hintOf(pattern: string): string | null {
+  const hint = content.patternById.get(pattern)?.hint ?? '';
+  if (hint.length <= TABLE.most) return hint.length > 0 ? hint : null;
+  const comma = hint.lastIndexOf(',', TABLE.most - 1);
+  return comma >= HINT_LEAST ? `${hint.slice(0, comma)}.` : null;
+}
+
+/** A hint cut shorter than this has lost its point, and the plain words do better. */
+const HINT_LEAST = 40;
+
 /** Wants a Hearth cannot see to of an evening: other people's walls, trees that have still to grow. */
 const NOT_TONIGHT =
   /building|\bhomes?\b|front door|noise|nothing built|grown tree|festival piece|arcade|quiet/;
@@ -30,7 +41,7 @@ function wantOf(wants: readonly string[]): string | null {
   const said = wants.map(plainWant);
   const all =
     said.length === 1 ? said[0]! : `${said[0]!}, and ${said[1]![0]!.toLowerCase()}${said[1]!.slice(1)}`;
-  return all.length + 1 <= TABLE.most ? all : null;
+  return all.length + 1 <= TABLE.mostCloses ? all : null;
 }
 
 export const patternAsks: AskSource = {
@@ -47,7 +58,7 @@ export const patternAsks: AskSource = {
     if (!best || !canSpend(state, PIECE_COINS)) return [];
     const W = TABLE.weight;
     const near = TABLE.patternNear;
-    const hint = content.patternById.get(best.pattern)?.hint ?? '';
+    const hint = hintOf(best.pattern);
     return [
       ask(state, {
         source: 'pattern',
@@ -57,10 +68,10 @@ export const patternAsks: AskSource = {
           W.pattern +
           Math.floor(((best.progress - near) * W.patternNear) / (100 - near)) +
           (charterCounts(state, 'patternsDiscovered') ? W.patternCharter : 0),
-        words: hint.length > 0 && hint.length <= TABLE.most ? 'pattern' : 'pattern-plain',
+        words: hint === null ? 'pattern-plain' : 'pattern',
         lever: 'pattern',
         fills: [
-          ['hint', hint],
+          ['hint', hint ?? ''],
           ['want', best.want],
         ],
         ref: { kind: 'tile', tile: best.z * MAP_SIZE + best.x, radius: 4 },

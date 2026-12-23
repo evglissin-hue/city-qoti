@@ -51,7 +51,7 @@
 
 .card-sheet {
   position: relative;
-  padding: 7px 12px 6px;
+  padding: 7px 10px 6px;
   border: 1.5px solid var(--ink-line);
   border-radius: 6px;
   background: var(--stock);
@@ -241,8 +241,8 @@
 
 .table-corner .table-card .card-ask {
   display: grid;
-  grid-template-columns: 1.7rem minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 5px;
   width: 100%;
   padding: 5px 0 5px 0;
   font-family: var(--font-print);
@@ -279,13 +279,31 @@
   white-space: nowrap;
 }
 
+/* What is wanted has two rows, whatever its length: the card is one size all day. A long sentence is
+   set a size down on the same leading. */
 .card-words {
+  --row: 1.07rem;
+  display: grid;
+  align-content: center;
   min-width: 0;
+  min-height: calc(2 * var(--row));
 }
 
 .card-text {
-  display: block;
-  text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: var(--row);
+}
+
+.card-text.long {
+  font-size: var(--text-sm);
+}
+
+.card-line:hover .card-text,
+.card-line:focus-within .card-text {
+  -webkit-line-clamp: none;
 }
 
 /* What would do it, under the line that is looked at. */
@@ -325,8 +343,8 @@
 .table-corner .table-card .card-corner {
   position: absolute;
   top: 1px;
-  right: -13px;
-  width: 24px;
+  right: -11px;
+  width: 22px;
   height: 26px;
   opacity: 0;
   transition: opacity 140ms ease;
@@ -385,8 +403,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: calc(100% - 1.7rem - 6px);
-  margin: 0 0 0 calc(1.7rem + 6px);
+  width: calc(100% - 1.6rem - 5px);
+  margin: 0 0 0 calc(1.6rem + 5px);
   padding: 0 0 6px;
   font-family: var(--font-print);
   font-size: var(--text-sm);
@@ -416,27 +434,40 @@
   background: currentColor;
 }
 
-/* The morning after a walk can bring six: a size down, so they lie on the same card. */
+/* The morning after a walk can bring six: a size down and close set, so they lie on the same card. */
 .card-lines.many .card-ask {
   padding-block: 4px;
   font-size: var(--text-sm);
 }
 
-/* Done: the print steps back under its stamp, on one row. */
+.card-lines.many .card-words {
+  --row: 0.98rem;
+  min-height: 0;
+}
+
+/* Done: the print steps back on one row and leaves the margin to its stamp. Under the pointer the
+   sentence comes back whole, beside the stamp and not under it. */
 .card-line.done .card-ask {
-  min-height: 38px;
   align-items: center;
+  min-height: 40px;
+  padding-right: 58px;
+}
+
+.card-line.done .card-words {
+  min-height: 0;
 }
 
 .card-line.done :is(.card-mark, .card-text) {
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
-.card-line.done:not(.landing, :hover, :focus-within) .card-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding-right: 46px;
+.card-line.done .card-text {
+  -webkit-line-clamp: 1;
+}
+
+.card-line.done:is(:hover, :focus-within) .card-text {
+  -webkit-line-clamp: none;
+  opacity: 1;
 }
 
 /* --- The stamp ------------------------------------------------------------------------------------ */
@@ -445,7 +476,7 @@
   --seat-ink: color-mix(in srgb, var(--seat, var(--ink-soft)) 72%, var(--ink));
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: -1px;
   width: 54px;
   height: 54px;
   margin-top: -27px;
@@ -455,8 +486,9 @@
   pointer-events: none;
 }
 
+/* Nobody stamps a column quite straight. */
 .card-line:nth-child(even) .card-stamp {
-  right: 34px;
+  right: 5px;
 }
 
 .card-stamp.plain {
@@ -632,8 +664,8 @@
   position: relative;
   margin: 0;
   display: grid;
-  grid-template-columns: 1.7rem minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 5px;
   font-family: var(--font-print);
   font-size: var(--text-md);
   line-height: 1.19;
@@ -641,10 +673,12 @@
   color: var(--ink-of);
 }
 
+.card-in-hand .card-words {
+  min-height: 0;
+}
+
 .card-in-hand .card-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-line-clamp: 1;
   font-size: var(--text-sm);
   opacity: 0.8;
 }

@@ -137,6 +137,24 @@ export function countWords(line: Pick<TableLine, 'value' | 'target'>): string | 
   return `${Math.max(0, Math.min(value, target))} of ${target}`;
 }
 
+/** The most characters that print under a line's picture. */
+const COUNT_MOST = 6;
+
+/** The count as it is printed under the picture: "2 of 5", "22/30" where that is wider, or not at all. */
+export function countMark(line: Pick<TableLine, 'value' | 'target'>): string | null {
+  const said = countWords(line);
+  if (said === null || said.length <= COUNT_MOST) return said;
+  const short = said.replace(' of ', '/');
+  return short.length <= COUNT_MOST ? short : null;
+}
+
+/**
+ * A sentence longer than this is set a size down. What a line wants has two rows of the card and no more,
+ * so the card is one size all day: up to here it fits them in the card's own type, and from here to the
+ * longest there is (`TABLE.most`) in the smaller (measured on the card at 1280 by 720, with long names in).
+ */
+export const FULL_SIZE_MOST = 70;
+
 /** Whose work a line is, for the hover and for anybody who does not see the inks. */
 export function laneWords(lane: TableLane, solo: boolean): string {
   if (lane === 'hearth') return 'for the Hearth';

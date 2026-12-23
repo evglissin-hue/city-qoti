@@ -12,6 +12,7 @@ import {
   behindWords,
   bookOf,
   clearWords,
+  countMark,
   countWords,
   doorsOnCard,
   gapsOnCard,
@@ -77,6 +78,14 @@ describe('words', () => {
     expect(countWords({ value: 9, target: 5 })).toBe('5 of 5');
     expect(countWords({ value: 0, target: 1 })).toBeNull();
     expect(countWords({})).toBeNull();
+  });
+
+  it('prints a count only as wide as the picture over it', () => {
+    expect(countMark({ value: 2, target: 5 })).toBe('2 of 5');
+    expect(countMark({ value: 22, target: 30 })).toBe('22/30');
+    expect(countMark({ value: 97, target: 120 })).toBe('97/120');
+    expect(countMark({ value: 350, target: 1200 })).toBeNull();
+    expect(countMark({ value: 0, target: 1 })).toBeNull();
   });
 
   it("puts the hour of the town's own clock on a stamp", () => {

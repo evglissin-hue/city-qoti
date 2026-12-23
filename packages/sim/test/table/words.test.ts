@@ -82,10 +82,15 @@ describe("the card's words", () => {
   it('fit the card, in one of their ways at least, with the longest names the town has', () => {
     const over: string[] = [];
     for (const [id, w] of askWords)
-      for (const list of [w.text, w.closes, w.solo?.text ?? [], w.solo?.closes ?? []]) {
+      for (const [list, most] of [
+        [w.text, TABLE.most],
+        [w.solo?.text ?? [], TABLE.most],
+        [w.closes, TABLE.mostCloses],
+        [w.solo?.closes ?? [], TABLE.mostCloses],
+      ] as const) {
         if (list.length === 0) continue;
         const best = Math.min(...list.map((s) => fillAsk(s, LONG).length));
-        if (best > TABLE.most) over.push(`${id}: ${best}`);
+        if (best > most) over.push(`${id}: ${best}`);
       }
     expect(over).toEqual([]);
   });

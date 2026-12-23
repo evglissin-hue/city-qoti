@@ -19,7 +19,9 @@ import {
   askGlyph,
   behindWords,
   clearWords,
+  countMark,
   countWords,
+  FULL_SIZE_MOST,
   guideOnTable,
   isOpen,
   laneWords,
@@ -375,11 +377,24 @@ function Mark({ session, line }: { session: Session; line: TableLine }) {
   );
 }
 
+/** How far along an open line is, under its picture; in full for a reader of the text. */
+function Count({ line }: { line: TableLine }) {
+  const said = isOpen(line) ? countWords(line) : null;
+  if (!said) return null;
+  return (
+    <>
+      <span class="card-count" aria-hidden="true">
+        {countMark(line)}
+      </span>
+      <span class="sr-only">{said}. </span>
+    </>
+  );
+}
+
 /** One ask: its picture and its sentence, and under them, while it is looked at, what would do it. */
 function AskLine({ session, line, solo, landing }: Look) {
   const id = lineId(line);
   const open = isOpen(line);
-  const count = open ? countWords(line) : null;
   const stamp = open ? null : stampWords(line, session.mirror.seats.value, solo);
   const [folding, setFolding] = useState(false);
   const setAside = () => {
@@ -404,10 +419,10 @@ function AskLine({ session, line, solo, landing }: Look) {
       >
         <span class="card-side">
           <Mark session={session} line={line} />
-          {count && <span class="card-count">{count}</span>}
+          <Count line={line} />
         </span>
         <span class="card-words">
-          <span class="card-text">{line.text}</span>
+          <span class={`card-text ${line.text.length > FULL_SIZE_MOST ? 'long' : ''}`}>{line.text}</span>
           <span class="card-more">
             <span class="card-closes">{stamp ? `${stamp.label}.` : line.closes}</span>
           </span>
@@ -489,7 +504,6 @@ function Token({ session, line, solo, landing }: Look) {
 function InHand({ session, line, solo, landing }: Look) {
   const id = lineId(line);
   const open = isOpen(line);
-  const count = open ? countWords(line) : null;
   const stamp = open ? null : stampWords(line, session.mirror.seats.value, solo);
   return (
     <button
@@ -502,7 +516,7 @@ function InHand({ session, line, solo, landing }: Look) {
     >
       <span class="card-side">
         <Mark session={session} line={line} />
-        {count && <span class="card-count">{count}</span>}
+        <Count line={line} />
       </span>
       <span class="card-words">
         <span class="card-text">{line.text}</span>

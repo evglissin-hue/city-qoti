@@ -75,9 +75,12 @@ describe('sixty days of the card', () => {
 
   it('says it all in words that fit, about this town, and to one founder', () => {
     for (const l of days.flatMap((d) => d.lines)) {
-      for (const s of [l.text, l.closes]) {
+      for (const [s, most] of [
+        [l.text, TABLE.most],
+        [l.closes, TABLE.mostCloses],
+      ] as const) {
         expect(s.length, s).toBeGreaterThan(8);
-        expect(s.length, s).toBeLessThanOrEqual(TABLE.most);
+        expect(s.length, s).toBeLessThanOrEqual(most);
         expect(s).toMatch(/^[A-Z0-9].*[.?]$/);
         expect(s).not.toMatch(/[{}\u2013\u2014!]|undefined|NaN|both of you|one of you|between you/);
       }

@@ -254,7 +254,9 @@ describe('the Pattern Book', () => {
     w.hearth.hints = ['well-gathering-place'];
     const a = only(w, patternAsks);
     const def = content.patternById.get('well-gathering-place')!;
-    expect(a.text).toBe(def.hint);
+    // The hint, as far as its last comma that fits two rows of the card.
+    expect(a.text).toBe('Where people fetch water they might linger, given a couple of seats.');
+    expect(def.hint.startsWith(a.text.slice(0, -1))).toBe(true);
     expect(words(a)).not.toContain(def.name);
     expect(a.closes).toBe('One more bench beside the well.');
     lie(w, a);

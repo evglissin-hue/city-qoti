@@ -3,8 +3,8 @@
 // (systems/table/asks) read the state and fill these in; nothing about an ask is worded or weighed
 // anywhere else, so the card is tuned here.
 //
-// A line is two sentences, each under `TABLE.most` characters once its names are in: what is wanted, and
-// what would do it. Several of each, so a second season does not repeat the first. They are about this
+// A line is two sentences, the first under `TABLE.most` characters once its names are in and the second
+// under `TABLE.mostCloses`: what is wanted, and what would do it. Several of each, so a second season does not repeat the first. They are about this
 // town (a street, a name, a number) and say only what is so; nobody is hurried, nobody's kind is named,
 // and the ones that speak to two people have words of their own for one (`solo`).
 //
@@ -31,8 +31,12 @@ export const TABLE = {
   letGoDays: 6,
   /** Most lines on the morning after a walk. */
   walkLines: 6,
-  /** Longest sentence on the card, in characters, with its names in. */
-  most: 95,
+  /**
+   * Longest sentence on the card, in characters, with its names in. What is wanted lies there all day, so
+   * it has two rows of print and no more; what would do it shows only while a line is looked at.
+   */
+  most: 84,
+  mostCloses: 95,
   /** Days between one feature opening and the next, at the least. */
   openApart: 2,
 
@@ -260,6 +264,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'The season stands {coins} short of a surplus, and the County reads the last page first.',
       'It would take {coins} to end the season in the black, and there is {days} left of it.',
+      'The County wants a season in the black, and this one is {coins} off.',
     ],
     closes: ['Hold the next building till the season turns, or trim the wages: the Purse book.'],
   }],
@@ -306,11 +311,17 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['An inn, where the road comes in or the river goes by.'],
   }],
   ['civic-library', {
-    text: ['There are {n} people in {town}, and they have read the almanac to pieces.'],
+    text: [
+      'There are {n} people in {town}, and they have read the almanac to pieces.',
+      '{N} people in {town} have read the same almanac to pieces.',
+    ],
     closes: ['A library, somewhere quiet that folk pass in the evening.'],
   }],
   ['civic-market-square', {
-    text: ['The stalls of {town} have run out of elbow room, with {n} people to feed.'],
+    text: [
+      'The stalls of {town} have run out of elbow room, with {n} people to feed.',
+      'The stalls of {town} have {n} people to feed and no elbow room.',
+    ],
     closes: ['A Market Square, on a lane or a street.'],
   }],
   ['civic-post-office', {
@@ -328,6 +339,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'There are {n} grown-ups in {town}, and no tavern for them to disagree in.',
       'When it rains of an evening in {town}, there is nowhere to go and be dry together.',
+      '{N} grown-ups in {town}, and no tavern to disagree in.',
     ],
     closes: ['A tavern, on a street within a short walk of the homes.'],
   }],
@@ -365,6 +377,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{neighbor} is still owed {n} {good} by {day}, and the stores can spare {spare}.',
       'There are {n} {good} promised to {neighbor} by {day}, and the storehouse has gone quiet.',
+      '{neighbor} is owed {n} {good} by {day}, and we can spare {spare}.',
     ],
     closes: ['Put {good} first on the cart, or keep less of it back: the trade page.'],
   }],
@@ -428,6 +441,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'The {festival} is {when}, and the Charter would like {stars} stars of it.',
       'The County is coming to the {festival} {when}, and it counts stars.',
+      'The Charter wants {stars} stars of the {festival}, {when}.',
     ],
     closes: ['The prettiest site in town, four things to eat and music: the Festival book.'],
   }],
@@ -508,6 +522,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} is worth robbing, and its door spends the night in the dark.',
       'After dark nobody can see the door of {shop}, and somebody has noticed.',
+      '{shop} keeps good things behind a dark door.',
     ],
     closes: ['A lantern within a step of the door.'],
   }],
@@ -523,6 +538,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} had treats out all evening, and {folk} came by for one.',
       '{shop} has a full shelf and an empty doorstep, since the evening walks elsewhere.',
+      '{shop} had treats out, and not a soul came by.',
     ],
     closes: ['A seat or two within three steps of the door.', 'Somewhere to sit, close enough to smell the shelf.'],
   }],
@@ -532,6 +548,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'Last night {n} people took their coins to {place}, and took them all home again.',
       'There were {n} people at {place} last night, and not a bun between them.',
       '{place} drew {n} people, and sold them nothing.',
+      '{place} drew {n} people, and not one bun.',
     ],
     closes: ['Shops zoned within three steps of it, or a market stall.'],
   }],
@@ -556,6 +573,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} has hands, tools and opinions about barley, and no field.',
       '{shop} is a farm in name only, with nothing behind it to farm.',
+      '{shop} has a plow, opinions, and no field.',
     ],
     closes: ['Farmland zoned on the open ground behind it.'],
   }],
@@ -571,6 +589,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} is waiting for {good}, and nobody in town makes any.',
       'There is no {good} at {shop}, where the kettle has never been so busy.',
+      '{shop} is waiting for {good}, and the kettle is busy.',
     ],
     closes: ['Let the carrier buy for {Family} again, or find {good} a maker.'],
   }],
@@ -578,6 +597,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       '{shop} has no road to its door, and takes its deliveries by shouting.',
       'Nobody has laid a way to {shop}, and the boots inside show it.',
+      '{shop} has no road to its door, and shouts for deliveries.',
     ],
     closes: ['A lane or a path to its door.'],
   }],
@@ -666,13 +686,14 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'There is a page on bricks in the notebook, and no stone in {town} to try it with.',
       'Somebody has drawn a kiln in the notebook, very neatly, and has nothing to build it of.',
+      'There is a page on bricks in the notebook, and no stone to try it with.',
     ],
     closes: ['A quarry, where the stone comes up through the grass.'],
   }],
   ['notebook-wheel', {
     text: [
       'There is a water wheel in the notebook, and nobody works near enough the river to try it.',
-      'Somebody has drawn a wheel in the notebook, and is waiting for a river to put it in.',
+      'Somebody has drawn a wheel in the notebook, and wants a river to put it in.',
     ],
     closes: ["A forester's lodge within twelve steps of the river."],
   }],
@@ -767,6 +788,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     text: [
       'A gang is coming from {side} {day}, and {shop} is the door they will want.',
       'Strangers from {side} have been counting our storehouses, and mean to call {day}.',
+      'Strangers from {side} mean to call {day}, and not for tea.',
     ],
     closes: [],
   }],
@@ -794,6 +816,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       '{place} was so well liked last night that {n} of its guests had to stand.',
       'Last night {n} people leaned on things at {place}, and were very good about it.',
       'Last night {n} people stood all evening at {place}.',
+      '{N} people stood all evening at {place}.',
     ],
     closes: ['{More} more benches, or seats of any kind, anywhere in it.'],
   }],
@@ -846,6 +869,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'There are {n} households in {town} who carry their water farther than anybody likes.',
       'The {family} family has the longest walk to a well in {town}, and has mentioned it.',
       'It is a long way to the well from the {family} door, and longer back with a bucket.',
+      '{N} households in {town} carry their water too far.',
     ],
     closes: ['A well within {steps} steps of the {family} door.'],
   }],
@@ -854,7 +878,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['wish', {
     text: [
       '{name} has a wish, and has stopped hinting.',
-      '{name} has been wishing for something small, and it would take an afternoon.',
+      '{name} is wishing for something small, and it would take an afternoon.',
       '{name} wished for something very politely, and is still being polite about it.',
     ],
     closes: [],
@@ -880,7 +904,10 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   }],
   // Works the town is ready for. {n} (sacks of room), {town}.
   ['works-brickworks', {
-    text: ['The notebook knows how to fire brick, and nobody in {town} has lit the first fire.'],
+    text: [
+      'The notebook knows how to fire brick, and nobody in {town} has lit the first fire.',
+      'The notebook knows how to fire brick, and nobody has lit the first fire.',
+    ],
     closes: ['A Brickworks, where there is clay in the ground.'],
   }],
   ['works-cart-shed', {
@@ -888,13 +915,17 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['A Cart Shed, on a lane or a street.'],
   }],
   ['works-sawmill', {
-    text: ['The notebook has worked out how to let the river do the sawing, and nobody has let it.'],
+    text: [
+      'The notebook has worked out how to let the river do the sawing, and nobody has let it.',
+      'The notebook would let the river do the sawing, and nobody has let it.',
+    ],
     closes: ['A sawmill, on the bank.'],
   }],
   ['works-storehouse', {
     text: [
       'There is room for {n} more sacks in the stores of {town}, and after that it is the stairs.',
       'The stores are full to the rafters, and the porters have started stacking on the porters.',
+      'The stores are full, and the porters have started stacking on the porters.',
     ],
     closes: ['Another storehouse, handy for the makers.'],
   }],

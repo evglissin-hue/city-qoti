@@ -65,7 +65,9 @@ describe('the face of the card', () => {
       expect(li.querySelector('.card-closes')!.textContent).toBe(l.closes);
       expect(li.querySelector('.card-mark svg')).toBeTruthy();
     }
-    expect(view!.get('card-line-both').querySelector('.card-count')!.textContent).toBe('22 of 30');
+    // Printed as wide as its picture, and read out in full.
+    expect(view!.get('card-line-both').querySelector('.card-count')!.textContent).toBe('22/30');
+    expect(view!.get('card-ask-both').textContent).toContain('22 of 30.');
     expect(view!.get('card-line-hearth').querySelector('.card-count')).toBeNull();
     expect(view!.get('card-turn').textContent).toMatch(/behind it/);
   });
