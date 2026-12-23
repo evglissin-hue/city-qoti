@@ -19,7 +19,8 @@
   z-index: 56;
   display: grid;
   grid-template-rows: minmax(0, 1fr) var(--table-h) var(--edge-h);
-  overflow: hidden;
+  /* Not hidden, which a focused button could still scroll: a room stays where it is. */
+  overflow: clip;
   background:
     linear-gradient(var(--ink-line), var(--ink-line)) 0 calc(100% - var(--table-h) - var(--edge-h) - 92px) /
       100% 2px no-repeat,
@@ -142,7 +143,7 @@
   align-self: center;
   justify-self: center;
   width: min(976px, calc(100% - 28px));
-  max-height: calc(100% - 20px);
+  max-height: calc(100% - 28px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   /* A long paper in large type is read by scrolling the paper, with the board still on its wall. */
@@ -1035,24 +1036,67 @@ button.brief.open:hover:not(:disabled) {
 
 /* --- When they lie together --- */
 
+/* The beats of it, from the moment the hands meet; Meeting.tsx keeps the same time for what is said. */
+.meeting-room {
+  --stamp-from: 620ms;
+  --stamp-for: 1620ms;
+  /* The stamp is down at 58% of that. */
+  --stamp-down: 1560ms;
+}
+
 .meeting-room.sealing .law-line {
-  animation: write 340ms ease-in both;
+  animation: write 460ms ease-in 240ms both;
 }
 
 .meeting-room.sealing .stamp {
-  animation: stamp 1080ms cubic-bezier(0.4, 0, 0.4, 1) both;
-}
-
-.meeting-room.sealing :is(.law, .petition) .wax {
-  animation: wax-in 200ms ease-out 420ms both;
-}
-
-.meeting-room.sealing .petition .wax {
-  animation-delay: 760ms;
+  z-index: 4;
+  animation: stamp var(--stamp-for) linear var(--stamp-from) both;
 }
 
 .meeting-room.sealing .meeting-table {
-  animation: thump 260ms linear 420ms both;
+  animation: thump 340ms linear var(--stamp-down) both;
+}
+
+/* What hangs on the wall feels it too. */
+.meeting-room.sealing .meeting-board,
+.meeting-room.sealing .meeting-wall {
+  animation: shiver 420ms linear var(--stamp-down) both;
+}
+
+/* The wax is under the brass until the brass lifts. */
+.meeting-room.sealing .law .wax {
+  animation: wax-in 260ms ease-out calc(var(--stamp-down) + 150ms) both;
+}
+
+.meeting-room.sealing .petition .wax {
+  animation: wax-in 240ms ease-out 260ms both;
+}
+
+.puff {
+  position: absolute;
+  left: 50%;
+  top: 138px;
+  width: 190px;
+  height: 58px;
+  margin: -29px 0 0 -95px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 54%,
+    color-mix(in srgb, var(--paint-cream) 82%, transparent) 72%,
+    transparent 96%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.meeting-room.sealing .puff {
+  animation: puff 520ms ease-out var(--stamp-down) forwards;
+}
+
+/* What each of them says to it is said, not found there. */
+.meeting-room.sealing .petition:is(.won, .lost) .petition-asks {
+  animation: say 620ms ease-out 220ms both;
 }
 
 .petition.lost {
@@ -1068,7 +1112,7 @@ button.brief.open:hover:not(:disabled) {
 }
 
 .meeting-room.sealing .petition.lost {
-  animation: hang 1300ms ease-out 440ms both;
+  animation: hang 1400ms ease-out both;
 }
 
 .meeting-room.sealing .petition-0.lost {
@@ -1101,22 +1145,34 @@ button.brief.open:hover:not(:disabled) {
   }
 }
 
+/* Lifted off its place, held over the page while everybody looks at it, and down. */
 @keyframes stamp {
   0% {
     transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
-  24% {
-    transform: translate(-71px, -26px) rotate(-5deg);
+  30% {
+    transform: translate(-71px, -44px) rotate(-7deg);
+    animation-timing-function: ease-in-out;
   }
-  33% {
-    transform: translate(-71px, -30px);
+  50% {
+    transform: translate(-71px, -54px) rotate(-1deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
   }
-  39%,
-  52% {
-    transform: translate(-71px, 112px);
+  58% {
+    transform: translate(-71px, 108px);
+    animation-timing-function: linear;
   }
-  74% {
-    transform: translate(-60px, 20px) rotate(4deg);
+  62% {
+    transform: translate(-71px, 112px) rotate(1.6deg);
+  }
+  71% {
+    transform: translate(-71px, 112px) rotate(-1.4deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  86% {
+    transform: translate(-58px, 6px) rotate(5deg);
+    animation-timing-function: ease-in-out;
   }
   100% {
     transform: none;
@@ -1126,7 +1182,11 @@ button.brief.open:hover:not(:disabled) {
 @keyframes wax-in {
   from {
     opacity: 0;
-    transform: scale(1.5);
+    scale: 1.45;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
   }
 }
 
@@ -1134,17 +1194,63 @@ button.brief.open:hover:not(:disabled) {
   0% {
     transform: translateY(0);
   }
-  18% {
-    transform: translateY(6px);
+  14% {
+    transform: translateY(11px);
   }
-  46% {
-    transform: translateY(-3px);
+  36% {
+    transform: translateY(-6px);
   }
-  72% {
-    transform: translateY(1.5px);
+  58% {
+    transform: translateY(3px);
+  }
+  78% {
+    transform: translateY(-1.5px);
   }
   100% {
     transform: translateY(0);
+  }
+}
+
+@keyframes shiver {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  14% {
+    translate: 0 3px;
+  }
+  32% {
+    translate: -1.5px -2px;
+  }
+  52% {
+    translate: 1.5px 1px;
+  }
+  74% {
+    translate: -0.5px 0;
+  }
+}
+
+@keyframes puff {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% -6px 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 -6px 0);
   }
 }
 
@@ -1232,6 +1338,36 @@ button.brief.open:hover:not(:disabled) {
   .brief.at-right .brief-outside {
     padding-top: 17px;
     padding-bottom: 14px;
+  }
+}
+
+@media (max-height: 739px) {
+  .meeting-room {
+    --table-h: 188px;
+    --edge-h: 42px;
+  }
+
+  .meeting-board {
+    max-height: calc(100% - 12px);
+    padding: 31px 20px 14px;
+  }
+
+  .petition-paper {
+    gap: 5px;
+    padding: 12px 15px 8px;
+  }
+
+  .petition-face {
+    width: 54px;
+    height: 54px;
+  }
+
+  .petition-terms {
+    padding-top: 6px;
+  }
+
+  .brief {
+    bottom: 18px;
   }
 }
 

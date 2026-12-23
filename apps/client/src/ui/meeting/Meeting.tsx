@@ -8,7 +8,8 @@ import { signal } from '@preact/signals';
 import { calendar, type Meeting, type MeetingView } from '@qoti/sim';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
-import { audio } from '../../audio/api';
+import { audio, SEAL_LANDS } from '../../audio/api';
+import { ringChime } from '../../audio/bells';
 import { lamplitHour } from '../cards';
 import { Brief, PartnersBrief } from './Brief';
 import {
@@ -52,22 +53,54 @@ export function MeetingPanel({ session }: { session: Session }) {
 }
 
 /**
- * What the table sounds like: a hand laid on it, anybody's, and the stamp. True while the stamp is
- * falling, which each screen sees once, the first time it is in the room after the hands met.
+ * How far a sealing has got: 0 the hands have met and the name is being written, 1 the stamp is down and
+ * the one who asked has it, 2 the other paper has let go of a nail, 3 it has all been said.
  */
-function useTable(session: Session, meeting: Meeting, down: boolean): boolean {
+type Beat = 0 | 1 | 2 | 3;
+
+/** When each beat comes, in milliseconds from the hands' meeting; the stylesheet's own beats keep to them. */
+const STAMP_DOWN = 1560;
+const PAPER_FALLS = 2700;
+const ALL_SAID = 3700;
+
+/**
+ * What the table sounds like, a hand laid on it and the stamp, and how far the sealing has got, which each
+ * screen watches once, the first time it is in the room after the hands met; from then on it is all said.
+ */
+function useTable(session: Session, meeting: Meeting, down: boolean): { falling: boolean; beat: Beat } {
   const hands = meeting.hands.length;
   const was = useRef(hands);
   const fresh = useRef(false);
+  const [beat, setBeat] = useState<Beat>(down && stampSeen(session) ? 3 : 0);
   if (down && !stampSeen(session)) fresh.current = true;
   useEffect(() => {
-    if (down && fresh.current) {
-      audio().cue('seal');
-      markStampSeen(session, meeting);
-    } else if (!down && hands > was.current) audio().cue('hand');
-    was.current = hands;
+    if (!down) {
+      if (hands > was.current) audio().cue('hand');
+      was.current = hands;
+      return;
+    }
+    if (!fresh.current) return setBeat(3);
+    audio().cue('hand');
+    markStampSeen(session, meeting);
+    const later = [
+      setTimeout(() => audio().cue('seal'), STAMP_DOWN - SEAL_LANDS * 1000),
+      setTimeout(() => setBeat(1), STAMP_DOWN),
+      // And outside, the hall bell, whatever the town has settled about bells: this is when it matters.
+      setTimeout(() => ringChime(), PAPER_FALLS - 500),
+      setTimeout(() => setBeat(2), PAPER_FALLS),
+      setTimeout(() => setBeat(3), ALL_SAID),
+    ];
+    return () => later.forEach(clearTimeout);
   }, [hands, down]);
-  return down && fresh.current;
+  return { falling: down && fresh.current, beat };
+}
+
+/** The line at the table's edge between the hands' meeting and the stamp. */
+function metWords(sealed: NonNullable<ReturnType<typeof sealedAt>>, name: string): string {
+  if (sealed.row.lent) return `Your hand and ${sealed.row.lent.split(' ')[0]}'s, on ${name}.`;
+  return sealed.row.seats.length > 1
+    ? `Both hands on ${name}.`
+    : `Your hand is on ${name}. That is that, then.`;
 }
 
 function Room({
@@ -99,7 +132,7 @@ function Room({
   const ready = open && (!alone || heard.length === 2);
   const [lifted, setLifted] = useState<0 | 1 | null>(null);
   const down = sealed !== null;
-  const falling = useTable(session, meeting, down);
+  const { falling, beat } = useTable(session, meeting, down);
   useEffect(() => {
     if (down) setLifted(null);
   }, [down]);
@@ -124,7 +157,9 @@ function Room({
   const reading = lifted === null ? '' : (alone ? lifted === 1 : at > 0) ? 'reading-right' : 'reading-left';
   const letter = town.trim().charAt(0).toUpperCase() || 'Q';
   const edge = sealed
-    ? `Settled. ${meeting.sides[sealed.side].name} asked for it, and it is how it is done in ${town} from now on.`
+    ? beat === 0
+      ? metWords(sealed, names[sealed.side])
+      : `Settled. ${meeting.sides[sealed.side].name} asked for it, and it is how it is done in ${town} from now on.`
     : edgeWords({
         meeting,
         open,
@@ -134,12 +169,15 @@ function Room({
         heard: heard.length === 2,
         lender: view?.lender?.name,
       });
+  // The one who asked has it with the stamp; the other hears a beat later.
+  const fateOf = (i: 0 | 1) =>
+    !sealed || beat === 0 ? null : sealed.side === i ? 'won' : beat > 1 ? 'lost' : null;
   const posted = countedWords(meeting);
   const notes = [betweenWords(meeting), againWords(meeting)].filter((n) => n !== '');
 
   return (
     <div
-      class={`meeting-room ${night ? 'by-lamp' : ''} ${falling ? 'sealing' : ''} ${reading}`}
+      class={`meeting-room ${night ? 'by-lamp' : ''} ${falling ? 'sealing' : ''} ${down ? 'sealed' : ''} ${reading}`}
       role="dialog"
       aria-label="The town meeting"
       data-testid="meeting"
@@ -163,9 +201,9 @@ function Room({
             side={meeting.sides[i]}
             words={words[i]}
             which={i}
-            fate={sealed ? (sealed.side === i ? 'won' : 'lost') : null}
+            fate={fateOf(i)}
             letter={letter}
-            argued={seats.find((s) => s.argues === i) ?? null}
+            argued={sealed ? null : (seats.find((s) => s.argues === i) ?? null)}
             sameHand={i === 1 && meeting.sides[0].temper === meeting.sides[1].temper}
           />
         ))}
@@ -247,6 +285,7 @@ function Room({
             <p class={`law-line ${sealed ? 'written' : ''}`}>{sealed ? names[sealed.side] : ''}</p>
             {sealed && <Wax letter={letter} />}
           </div>
+          <span class="puff" aria-hidden="true" />
           <div class="stamp" aria-hidden="true">
             <Stamp />
           </div>
@@ -261,7 +300,7 @@ function Room({
           {edge}
           {!sealed && open && <span class="edge-until"> {untilWords(meeting, tick)}</span>}
         </p>
-        {sealed && (
+        {sealed && beat > 1 && (
           <button
             type="button"
             data-testid="meeting-book"
@@ -273,7 +312,12 @@ function Room({
             Read it in the Town Book
           </button>
         )}
-        <button type="button" class={sealed ? 'primary' : ''} data-testid="meeting-leave" onClick={leave}>
+        <button
+          type="button"
+          class={sealed && beat > 1 ? 'primary' : ''}
+          data-testid="meeting-leave"
+          onClick={leave}
+        >
           Leave the table
         </button>
       </footer>

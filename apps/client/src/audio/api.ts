@@ -33,6 +33,9 @@ export type SoundCueId =
   | 'hand'
   | 'seal';
 
+/** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
+export const SEAL_LANDS = 0.42;
+
 /**
  * The recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).
  * Add new ids in alphabetical order.

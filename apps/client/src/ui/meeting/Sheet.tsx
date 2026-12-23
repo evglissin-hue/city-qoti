@@ -35,7 +35,7 @@ export function Sheet({
   which: 0 | 1;
   fate: 'won' | 'lost' | null;
   letter: string;
-  /** The seat that has been dealt this side to argue for, and wears its ribbon. */
+  /** The seat that has been dealt this side to argue for, and wears its ribbon; null once it is settled. */
   argued: Chair | null;
   /** The other paper is in a hand of the same kind, so this one leans the other way. */
   sameHand: boolean;
@@ -56,7 +56,7 @@ export function Sheet({
       data-testid={`meeting-sheet-${which}`}
       aria-label={`${words.name}, asked for by ${side.name}`}
     >
-      {argued && !fate && (
+      {argued && (
         <span class="petition-tab" style={{ '--seat': `#${argued.color.toString(16).padStart(6, '0')}` }}>
           {argued.mine ? 'Yours to argue' : `${argued.name} argues this`}
         </span>

@@ -7,6 +7,7 @@
 // renders them in the mode of what is playing: the third, sixth and seventh fall a semitone in
 // a minor key and the seventh in a mixolydian one, so a chime never clashes with the tune.
 import type { SoundCueId } from '../api';
+import { SEAL_LANDS } from '../api';
 import {
   Biquad,
   Brown,
@@ -290,9 +291,6 @@ function hand(rand: Rand): Float32Array {
   }
   return out;
 }
-
-/** When the stamp lands, in seconds from its cue: the screen's own stamp comes down on it (meeting.css). */
-export const SEAL_LANDS = 0.42;
 
 /** The hall's stamp: lifted off its brass foot, down on warm wax, and the whole table under it. */
 function seal(rand: Rand): Float32Array {
