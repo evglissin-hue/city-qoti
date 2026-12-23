@@ -67,6 +67,8 @@ const ANY_SEAT = {
 /** How high over the ground a thing to notice is looked at, and how far off the middle of a road. */
 export const SIGHT_HEIGHT = 0.32;
 const EDGE = 0.4;
+/** And how far off, by the way the crow flies (tiles). */
+const SEES = 7;
 const SIDES = [
   [1, 0],
   [0, 1],
@@ -234,6 +236,24 @@ export class StrollScene {
       z += side[1] * EDGE;
     }
     return { x, y: groundY(m, x, z) + SIGHT_HEIGHT, z };
+  }
+
+  /** Whether a thing can be seen from where the walk is: near enough, and with no house in between. */
+  canSee(s: Pick<Sight, 'tile'>): boolean {
+    if (!this.path) return false;
+    const from = this.path.at(this.step, this.spot);
+    const to = this.sightPoint(s);
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const n = Math.ceil(Math.hypot(dx, dz) * 4);
+    if (n > SEES * 4) return false;
+    const own = s.tile;
+    for (let i = 1; i < n; i++) {
+      const tx = Math.floor(from.x + (dx * i) / n);
+      const tz = Math.floor(from.z + (dz * i) / n);
+      if (tz * MAP_SIZE + tx !== own && this.mirror.occupant(tx, tz)) return false;
+    }
+    return true;
   }
 
   /** The places the two of you are about to sit down on, or sit on: nobody else takes them. */

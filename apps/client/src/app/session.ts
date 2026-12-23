@@ -45,6 +45,7 @@ import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
 import { introduceCard } from '../ui/table/introduction';
 import { tableKey } from '../ui/table/turn';
+import { walkKey } from '../ui/walk/evening';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
 import { buildingChoices, buildingLock, mirrorEra, shelfNews } from '../input/catalog';
@@ -753,6 +754,9 @@ export class Session {
       case 't':
       case 'T':
         return tableKey(this);
+      case 'y':
+      case 'Y':
+        return walkKey(this);
       case '?':
         this.ui.helpOpen.value = !this.ui.helpOpen.value;
         return true;

@@ -49,6 +49,7 @@ import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
 import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
+import { wayRibbonLayer } from './wayRibbon';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
 import { windToysLayer } from './windToys';
@@ -103,6 +104,7 @@ export const layerFactories: readonly LayerFactory[] = [
   treesLayer,
   watchmanLayer,
   waterLayer,
+  wayRibbonLayer,
   weatherLayer,
   wildlifeLayer,
   windToysLayer,

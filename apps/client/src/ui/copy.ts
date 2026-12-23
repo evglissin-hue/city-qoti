@@ -229,6 +229,8 @@ export const copy = {
       ['K', 'The townsfolk'],
       ['T', 'Take up the card on the table, and again to turn it over'],
       ['V', 'Emote wheel'],
+      ['Y', 'Go out for the evening walk, and home again'],
+      ['E, arrows', 'On the walk: notice what you are looking at, turn your head'],
       ['1 to 4, arrows, Enter', 'At the card table: lift a card, keep it'],
       ['?', 'This card'],
     ],

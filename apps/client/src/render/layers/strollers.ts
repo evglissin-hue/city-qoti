@@ -476,7 +476,7 @@ export function strollersLayer(): StrollersLayer {
     if (w && own !== null)
       for (const [k, s] of w.sights.entries()) {
         const off = Math.abs(s.at - step);
-        if (i >= glints.length || off > WALK.notice) continue;
+        if (i >= glints.length || off > WALK.notice || !scene!.canSee(s)) continue;
         if (noticed.some((n) => !n.done && n.kind === s.kind && n.subject === s.subject)) continue;
         const g = glints[i++]!;
         const at = scene!.sightPoint(s);

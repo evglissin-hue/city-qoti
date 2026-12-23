@@ -77,6 +77,13 @@ const FAMILY_REJECT_TEXT: Record<string, Partial<Record<RejectReason, string>>> 
     NOT_FOUND: 'That offer is no longer on the table. The post does not wait.',
     TOO_MANY: 'The town has all the contracts it can carry. See one through first.',
   },
+  walk: {
+    NOT_YET: 'The light is better later. A way is laid from four, and walked from five.',
+    NOT_FOUND: 'It has gone from there. Something else will turn up.',
+    TOO_LATE: 'It is late to set off now. Tomorrow, at five.',
+    TOO_MANY: 'Eight lanterns make a way. Any more and it is an expedition.',
+    HAD_YOURS: 'You have noticed your three. The rest will keep.',
+  },
 };
 
 /** `rejectText`, worded for the command that was refused (its type, like 'district.paint'). */

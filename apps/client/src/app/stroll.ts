@@ -220,7 +220,7 @@ class StrollHost {
       let near = pointed ? LOOK_PX : LOOK_PX * 1.9;
       for (const i of sightsNear(w, r.strollScene.tick)) {
         const p = r.strollScene.sightOnScreen(w.sights[i]!, r);
-        if (!p) continue;
+        if (!p || !r.strollScene.canSee(w.sights[i]!)) continue;
         const d = Math.hypot(p.x - cx, p.y - cy);
         if (d >= near || isNoticed(s, w.sights[i]!)) continue;
         near = d;

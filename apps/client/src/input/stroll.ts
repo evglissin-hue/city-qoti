@@ -6,6 +6,9 @@ import { MathUtils } from 'three';
 import { smoothDamp } from './camera';
 import type { OnPath, StrollPath } from '../render/strollPath';
 
+/** The tool that lays a way (input/tools/way.ts), taken out by the lantern on the table. */
+export const WAY_TOOL = 'way';
+
 /** How the walk is framed. All tiles, but for the lens and the angles. */
 export const STROLL: StrollFraming = {
   /** The lens: wider than the valley's, as an eye is. Degrees, top to bottom. */

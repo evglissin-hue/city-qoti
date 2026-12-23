@@ -26,7 +26,7 @@ export interface Along {
   way: readonly number[];
   /** The first step that still lies ahead. */
   from: number;
-  /** The nearest step of the way to each tile within `WALK.reach` of it, -1 elsewhere. */
+  /** The nearest step of the way that each tile within `WALK.reach` can be seen from, -1 elsewhere. */
   step: Int16Array;
   /** The street each road tile is of. */
   streets: ReadonlyMap<number, EntityId>;
@@ -87,12 +87,31 @@ export function readAlong(state: WorldState, way: readonly number[], from: numbe
         const tx = x + dx;
         const d = Math.max(Math.abs(dx), Math.abs(dz));
         if (tx < 0 || tx >= S || d >= near[tz * S + tx]!) continue;
+        if (!inSight(state.map.occupant, x, z, dx, dz)) continue;
         near[tz * S + tx] = d;
         step[tz * S + tx] = i;
       }
     }
   }
   return { way, from: Math.max(0, from), step, streets: streetsByTile(state) };
+}
+
+/** Nothing is built between a tile of the way and the one that lies (dx, dz) from it. */
+function inSight(
+  occupant: { readonly [i: number]: number },
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+): boolean {
+  const n = Math.max(Math.abs(dx), Math.abs(dz)) * 2;
+  for (let i = 1; i < n; i++) {
+    const tx = Math.round(x + (dx * i) / n);
+    const tz = Math.round(z + (dz * i) / n);
+    if (tx === x + dx && tz === z + dz) break;
+    if (occupant[tz * S + tx]) return false;
+  }
+  return true;
 }
 
 /** The step nearest to any tile of a building, and that tile; null when it stands too far off. */
