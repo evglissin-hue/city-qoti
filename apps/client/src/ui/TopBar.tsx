@@ -1,7 +1,7 @@
 import type { Speed } from '@qoti/sim';
 import type { Session } from '../app/session';
 import { coinCount, coins, speedNote } from './format';
-import { GoalPill, goalHover, goalLine } from './GoalPill';
+import { GoalPill, goalHover, useGoalLine } from './GoalPill';
 import { Glyph } from './icons';
 import { Clock } from './topbar/Clock';
 import { TopMenu } from './topbar/Menu';
@@ -129,8 +129,8 @@ function RankChip({ session }: { session: Session }) {
   const town = m.town.value;
   const c = m.charter.value;
   const rank = c?.rank ?? town?.rank;
+  const line = useGoalLine(session);
   if (!rank) return null;
-  const line = goalLine(c, m.trial.value, m.tick.value, m.settings.value.threat === 'peaceful');
   const open = session.ui.panel.value === 'charter';
   return (
     <button

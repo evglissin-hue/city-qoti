@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { audio } from '../../audio/api';
 import { alertsForLens, computeAlerts } from '../alerts';
-import { goalLine } from '../GoalPill';
+import { useGoalLine } from '../GoalPill';
 import { Glyph } from '../icons';
 import { panels } from '../panels';
 import { AlertsPanel } from '../panels/Alerts';
@@ -479,8 +479,7 @@ function AskLine({ session, line, solo, landing, held }: Look & { held: boolean 
 
 /** Under the line for both: how far along the Charter is, which is what the two lanes are for. */
 function Toward({ session }: { session: Session }) {
-  const m = session.mirror;
-  const g = goalLine(m.charter.value, m.trial.value, m.tick.peek(), m.settings.value.threat === 'peaceful');
+  const g = useGoalLine(session);
   if (!g || g.opens !== 'charter' || !g.count) return null;
   const [met, of] = g.count.split('/').map(Number) as [number, number];
   return (

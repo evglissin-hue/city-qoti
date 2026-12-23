@@ -2,7 +2,15 @@
 // card on the table carries the goal of the day and how far along the Charter is (ui/table), and the
 // rank's hover lists the lot, so the pill itself stands in the top bar only for the one thing worth a
 // sign of its own: a Charter with every goal met, ready to sign.
-import { calendar, DAYS_PER_SEASON, TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
+import { useComputed } from '@preact/signals';
+import {
+  calendar,
+  DAYS_PER_SEASON,
+  TICKS_PER_HOUR,
+  TRIAL_RAID_DAY,
+  type CharterView,
+  type TrialView,
+} from '@qoti/sim';
 import type { Session } from '../app/session';
 import { chapterName } from './chapter';
 import { Glyph } from './icons';
@@ -194,10 +202,17 @@ export function goalHover(line: GoalLine, callings: readonly { name: string }[] 
   ].join('\n');
 }
 
+/** What the County asks next, for a piece of the bar: read when the Charter or the trial moves, and on the hour. */
+export function useGoalLine(session: Session): GoalLine | null {
+  const m = session.mirror;
+  void useComputed(() => Math.floor(m.tick.value / TICKS_PER_HOUR)).value;
+  return goalLine(m.charter.value, m.trial.value, m.tick.peek(), m.settings.value.threat === 'peaceful');
+}
+
 /** The sign that goes up when every goal of the Charter is met. */
 export function GoalPill({ session }: { session: Session }) {
   const m = session.mirror;
-  const line = goalLine(m.charter.value, m.trial.value, m.tick.value, m.settings.value.threat === 'peaceful');
+  const line = useGoalLine(session);
   if (!line?.ready) return null;
   const open = session.ui.panel.value === 'charter';
   return (
