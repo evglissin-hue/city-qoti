@@ -84,6 +84,11 @@ export interface WorldEnv {
   blossom: { value: number };
   /** Berries on the rowans, 0 to 1 (late summer through autumn; `seasonBlendAt`). */
   berry: { value: number };
+  /**
+   * The woods' year (`seasonBlendAt`): x how far spring's leaves are out, y how far autumn's are down and
+   * z how far they have turned. The crown material reads each tree's own day in it, by kind and seed.
+   */
+  leaf: { value: Vector3 };
   wet: { value: number };
   snowfall: { value: number };
   fog: { value: number };
@@ -176,7 +181,10 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
     env.autumn.value === b.autumn &&
     env.bare.value === b.bare &&
     env.blossom.value === b.blossom &&
-    env.berry.value === (b.berry ?? 0)
+    env.berry.value === (b.berry ?? 0) &&
+    env.leaf.value.x === (b.leafOut ?? 1) &&
+    env.leaf.value.y === (b.leafDown ?? 0) &&
+    env.leaf.value.z === (b.turned ?? 0)
   )
     return false;
   env.snow.value = b.snow;
@@ -185,6 +193,7 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
   env.bare.value = b.bare;
   env.blossom.value = b.blossom;
   env.berry.value = b.berry ?? 0;
+  env.leaf.value.set(b.leafOut ?? 1, b.leafDown ?? 0, b.turned ?? 0);
   return true;
 }
 
@@ -242,6 +251,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     bare: { value: 0 },
     blossom: { value: 0 },
     berry: { value: 0 },
+    leaf: { value: new Vector3(1, 0, 0) },
     wet: { value: 0 },
     snowfall: { value: 0 },
     fog: { value: 0 },

@@ -62,6 +62,7 @@ import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
 import { buildYards } from './yards';
+import { runWoods } from './woods';
 
 const q = new URLSearchParams(location.search);
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -1015,6 +1016,9 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = motionPage.text;
   document.body.dataset.text = motionPage.text;
+} else if (sceneName === 'woods') {
+  // Nothing but trees, drawn by the game's own renderer (see woods.ts).
+  runWoods(q);
 } else rebuild();
 applyLight();
 
@@ -1034,7 +1038,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (sceneName === 'swap') return;
+  if (sceneName === 'swap' || sceneName === 'woods') return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';

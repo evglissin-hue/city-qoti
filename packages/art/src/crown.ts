@@ -1,10 +1,12 @@
-// Crowns of soft clumps. A crown is a handful of overlapping lumps (a subdivided icosahedron
-// each, gently pushed in and out by a smooth noise of its direction so no two are round), and the
-// tree kit gives every crown vertex a normal that leans from its own lump toward the whole crown's
-// center, so the crown takes the light as one soft ball while its outline stays lumpy. Pure
-// geometry helpers: no three, no randomness beyond the seeded streams handed in.
-// The forest's crowns are clump foliage of leaf cards now (below, `leafCards`); the lobed shell
-// stays for the hedgerow's fallback.
+// Crowns. A crown is a handful of lobes on its boughs, each a rounded mass of leaf (`Lobe`), and it is
+// the lobes a player sees: from a doorstep as sprays of leaves hung over them (`leafSprays`), from across
+// a field as one painted puff each (`kits/trees.ts`, TreeBuilder.crown). The crown material takes a
+// leaf's light from the lobe it hangs on, so sprays melt into masses and only the outline is leafy, and
+// near and far are the same lobes in the same paint.
+//
+// Fruit and orchard trees draw in the kit material, which knows no lobes: theirs are leaf cards with a
+// value of their own each over dark cores (`softCrownInto`, `leafCards`) and gems from afar
+// (`farClumpInto`). Pure geometry helpers: no three, no randomness beyond the seeded streams handed in.
 import { mixHex, type ShapeBuilder, type V3 } from './geometry';
 
 export interface IcoMesh {
@@ -451,6 +453,8 @@ export interface CardCrown {
   clumps: readonly ClumpSpec[];
   /** Each clump's own leaf color. */
   colors: readonly number[];
+  /** Which clumps are blossom (the crown material paints petals by their own rule). */
+  petals?: readonly boolean[];
   /** The crown's heart and radii (the light it shares). */
   heart: V3;
   radii: V3;
@@ -688,6 +692,98 @@ export function farClumpInto(
     s.triNv(a.p, b.p, u.p, a.n, b.n, u.n, a.hex, b.hex, u.hex);
     s.triNv(b.p, v.p, u.p, b.n, v.n, u.n, b.hex, v.hex, u.hex);
   });
+}
+
+/**
+ * One lobe of a crown in the crown material: a rounded mass of leaf at `c` with radii `r`, its place in
+ * the crown's light and its leaves' own color.
+ */
+export interface Lobe extends ClumpSpec {
+  /** How much light its place gives it: 0 low and deep inside, 1 on the crest. */
+  level: number;
+  color: number;
+  /** A mass of blossom over the leaves: its shade goes violet and its light white. */
+  petal?: boolean;
+}
+
+/** A spray of leaves on a lobe: its middle, the way out of the crown there, and its half width. */
+export interface LeafSpray {
+  p: V3;
+  n: V3;
+  size: number;
+  lobe: number;
+}
+
+export interface SprayStyle {
+  /** Sprays on a lobe of the crown's mean size, and a spray's half width as a share of its lobe's radius. */
+  per: number;
+  size: number;
+  /** How far down a lobe they grow: 1 its upper half alone, 2 all the way round. */
+  wrap?: number;
+  /** How far off the lobe's surface they stand (a share of its radius), at most. */
+  loose?: number;
+}
+
+/** The way out of a crown at a point: `lean` of the way from its lobe's own surface to the whole crown's. */
+export function crownNormal(p: V3, lobe: ClumpSpec, heart: V3, radii: V3, lean: number): V3 {
+  const own = norm3(
+    (p[0] - lobe.c[0]) / (lobe.r[0] * lobe.r[0]),
+    (p[1] - lobe.c[1]) / (lobe.r[1] * lobe.r[1]),
+    (p[2] - lobe.c[2]) / (lobe.r[2] * lobe.r[2]),
+  );
+  const whole = norm3(
+    (p[0] - heart[0]) / (radii[0] * radii[0]),
+    (p[1] - heart[1]) / (radii[1] * radii[1]),
+    (p[2] - heart[2]) / (radii[2] * radii[2]),
+  );
+  return norm3(
+    own[0] * (1 - lean) + whole[0] * lean,
+    own[1] * (1 - lean) + whole[1] * lean,
+    own[2] * (1 - lean) + whole[2] * lean,
+  );
+}
+
+/** The sprays of leaves hung over a crown's lobes, golden-angle round each from its crest down. */
+export function leafSprays(
+  lobes: readonly ClumpSpec[],
+  heart: V3,
+  radii: V3,
+  seed: number,
+  style: SprayStyle,
+): LeafSpray[] {
+  const rnd = seededLocal(seed);
+  const wrap = style.wrap ?? 1.7;
+  const loose = style.loose ?? 0.2;
+  const size = (l: ClumpSpec): number => (l.r[0] + l.r[1] + l.r[2]) / 3;
+  let mean = 0;
+  for (const l of lobes) mean += size(l) / Math.max(1, lobes.length);
+  const out: LeafSpray[] = [];
+  lobes.forEach((l, i) => {
+    const rad = size(l);
+    const n = Math.max(5, Math.round(style.per * Math.pow(rad / mean, 1.7)));
+    const turn = rnd() * 6.283;
+    for (let j = 0; j < n; j++) {
+      const y = 1 - ((j + 0.5) / n) * wrap + (rnd() - 0.5) * 0.1;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const a = turn + j * 2.399963 + (rnd() - 0.5) * 0.4;
+      const push = 0.86 + rnd() * loose;
+      const k = 0.84 + rnd() * 0.34;
+      const p: V3 = [
+        l.c[0] + Math.cos(a) * ring * l.r[0] * push,
+        l.c[1] + y * l.r[1] * push,
+        l.c[2] + Math.sin(a) * ring * l.r[2] * push,
+      ];
+      // One buried in a neighbor is never seen (left out after its rolls, so the rest stay put).
+      const buried = lobes.some(
+        (o, q) =>
+          q !== i &&
+          Math.hypot((p[0] - o.c[0]) / o.r[0], (p[1] - o.c[1]) / o.r[1], (p[2] - o.c[2]) / o.r[2]) < 0.74,
+      );
+      if (buried) continue;
+      out.push({ p, n: crownNormal(p, l, heart, radii, 0.35), size: style.size * rad * k, lobe: i });
+    }
+  });
+  return out;
 }
 
 /** An octahedron: the far level's clump core. */

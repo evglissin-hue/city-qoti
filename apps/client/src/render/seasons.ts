@@ -21,6 +21,14 @@ export interface SeasonBlend {
   blossom: number;
   /** Berries on the rowans, 0 to 1: they redden through the second half of summer and hold through autumn. */
   berry?: number;
+  /**
+   * The woods' year, which each tree keeps in its own time (treeMaterial.ts, `qLeafOn`): how far spring's
+   * leaves are out (0 bare to 1 every tree in full leaf), how far autumn's are down (0 to 1, past it in
+   * winter) and how far they have turned (0 to 1 over autumn's first four days).
+   */
+  leafOut?: number;
+  leafDown?: number;
+  turned?: number;
 }
 
 const ORDER = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -37,9 +45,16 @@ function smooth(x: number): number {
 /**
  * The look for a season index (0 spring to 3 winter), day (1 to DAYS_PER_SEASON) and hour (with
  * its fraction, quantized to quarter hours by the caller). Pure: both seats see the same picture.
- * `founding` is the valley's very first day, which has no season before it to blend from.
+ * `founding` is the valley's very first day, which has no season before it to blend from; `firstYear`
+ * its whole first spring, which opens with most of the woods in leaf already.
  */
-export function seasonBlendAt(season: number, day: number, hour: number, founding = false): SeasonBlend {
+export function seasonBlendAt(
+  season: number,
+  day: number,
+  hour: number,
+  founding = false,
+  firstYear = founding,
+): SeasonBlend {
   const name = ORDER[season] ?? 'spring';
   const prev = ORDER[(season + 3) % 4]!;
   // How far through the season, 0 at its first midnight to 1 at its last.
@@ -55,6 +70,10 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
   let bare = 0;
   let blossom = 0;
   let berry = 0;
+  let leafOut = 1;
+  let leafDown = 0;
+  let turned = 0;
+  const days = day - 1 + hour / 24;
   switch (name) {
     case 'spring':
       // The thaw: patchy by noon on the first day, gone by evening. Blossom opens on day 1 and
@@ -68,6 +87,8 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
             ? 0.3 - smooth(hour / 24) * 0.3
             : 0;
       blossom = smooth(through * 4) * (1 - smooth((through - 0.5) * 3.2));
+      // The first green, tree by tree, from the first morning to the end of the third day.
+      leafOut = firstYear ? 0.8 + days * 0.16 : (days - 0.33) / 2.5;
       break;
     case 'summer':
       // The last of the blossom drops on the first morning.
@@ -79,6 +100,8 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
       autumn = smooth(through * 3);
       bare = smooth((through - 0.5) * 2.2) * 0.55;
       berry = 1;
+      turned = days / 4;
+      leafDown = (days - 3.3) / 2.7;
       break;
     case 'winter':
       // The first snow settles through the first day (patchy at noon, deep by evening).
@@ -86,9 +109,21 @@ export function seasonBlendAt(season: number, day: number, hour: number, foundin
       autumn = day === 1 ? 1 - smooth(hour / 10) : 0;
       bare = day === 1 ? 0.55 + 0.45 * smooth(hour / 10) : 1;
       berry = day === 1 ? 1 - smooth(hour / 10) : 0;
+      turned = 1.4;
+      leafDown = day === 1 ? 1 + 0.3 * smooth(hour / 10) : 1.3;
       break;
   }
-  return { snow: Math.max(0, Math.min(1, snow)), tint, autumn, bare, blossom, berry };
+  return {
+    snow: Math.max(0, Math.min(1, snow)),
+    tint,
+    autumn,
+    bare,
+    blossom,
+    berry,
+    leafOut: Math.max(0, Math.min(1, leafOut)),
+    leafDown: Math.max(0, leafDown),
+    turned: Math.max(0, turned),
+  };
 }
 
 /**
