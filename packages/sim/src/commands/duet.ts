@@ -5,7 +5,7 @@ import { DUETS } from '@qoti/content';
 import type { WorldState } from '../contracts';
 import { isInt } from '../rules/geometry';
 import { actById } from '../systems/duets/acts';
-import { doneRow } from '../systems/duets/act';
+import { doneRow, isOpen } from '../systems/duets/act';
 import { begin as takeHold, changed, join as takeOther, letGo } from '../systems/duets/course';
 import { closing, handOf } from '../systems/duets/hands';
 import { soloValley } from '../systems/guide/tasks';
@@ -44,7 +44,7 @@ export const begin: HandlerFor<'duet.begin'> = {
     const d = state.duets.now;
     if (d && (d.act !== cmd.act || d.count >= 0)) return 'TOO_MANY';
     if (!state.duets.ready.some((r) => r[0] === cmd.act)) return 'NOT_FOUND';
-    if (!actById.get(cmd.act)!.open(state)) return 'NOT_YET';
+    if (!isOpen(state, actById.get(cmd.act)!)) return 'NOT_YET';
     // Asking somebody to take the other end: the seat that waits may, and there has to be somebody.
     if (d && cmd.helper && handOf(d, seat) === null) return 'NOT_ALLOWED';
     if (d && !cmd.helper && handOf(d, seat) !== null) return 'ALREADY_SET';
@@ -66,7 +66,7 @@ export const join: HandlerFor<'duet.join'> = {
     if (!d) return 'NOT_FOUND';
     if (handOf(d, seat) !== null) return 'ALREADY_SET';
     if (d.count >= 0 && closing(d)) return 'TOO_LATE';
-    if (waiting(state) && !actById.get(d.act)!.open(state)) return 'NOT_YET';
+    if (waiting(state) && !isOpen(state, actById.get(d.act)!)) return 'NOT_YET';
     return d.hands.some((h) => h === null || h === -1) ? null : 'TOO_MANY';
   },
   apply(state, seat, _cmd, ctx) {

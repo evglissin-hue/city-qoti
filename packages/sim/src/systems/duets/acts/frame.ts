@@ -8,7 +8,7 @@ import { roll, rollOrder } from '../../../rng/roll';
 import { facing, footprintSize } from '../../../rules/footprint';
 import { findById } from '../../../state/entities';
 import { residentName } from '../../../view/hamlet';
-import { dayIndex, hourOf } from '../../economy/time';
+import { dayIndex } from '../../economy/time';
 import { defOf } from '../../logistics/stores';
 import { doorTile } from '../../movement/api';
 import { activeSite, materialsIn } from '../../projects/api';
@@ -20,9 +20,6 @@ import { foremanOf } from '../people';
 
 /** What `data` holds: which call it is, how many there have been, the count the next begins, what was said of the last. */
 export const FRAME_AT = { call: 0, made: 1, next: 2, says: 3 } as const;
-
-/** The day's hours for it: it is a morning's work, or an afternoon's. */
-const HOURS = [7, 20] as const;
 
 /** The count a call's beat falls on after its first word. */
 export function callLength(call: number): number {
@@ -53,11 +50,6 @@ export const frame: DuetAct = {
   moment(state) {
     const site = raisingSite(state);
     return site && { tile: doorTile(site), subject: site.id };
-  },
-
-  open(state) {
-    const h = hourOf(state.tick);
-    return h >= HOURS[0] && h < HOURS[1];
   },
 
   thing(state) {

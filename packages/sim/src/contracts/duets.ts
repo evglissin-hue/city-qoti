@@ -70,8 +70,9 @@ export interface DuetDone {
   seats: SeatId[];
   /** The resident who lent the other hand, by name. */
   helper?: string;
-  /** Where, and what it was done to in words ("the village sign"). */
+  /** Where, the building it was done to (0 with none), and what that is in words ("the village sign"). */
   tile: number;
+  subject: EntityId;
   thing?: string;
   missed: number;
   /** Tenths of a second it took. */

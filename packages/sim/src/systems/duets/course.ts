@@ -193,6 +193,7 @@ export function finish(state: WorldState, ctx: TickCtx, d: Duet): void {
     day: dayIndex(state.tick),
     seats,
     tile: d.tile,
+    subject: d.subject,
     missed: d.missed,
     took: d.count,
   };
