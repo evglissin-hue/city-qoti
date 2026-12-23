@@ -92,8 +92,6 @@ export const suits: readonly SuitDef[] = [
 export type SeasonTerm =
   /** The lodges fell nothing: they plant. */
   | 'axes-hung-up'
-  /** The river freezes on the season's first evening. */
-  | 'early-ice'
   /** The carrier buys nothing for the town. */
   | 'empty-cart'
   /** A gale every day of it. */
@@ -187,6 +185,8 @@ export interface UndertakingDef {
   terms: readonly SeasonTerm[];
   /** Fewer is better: brought off while the count is at or under what it takes. */
   fewer?: true;
+  /** Hard on a town whose people are not looking: whoever plays an empty chair never lays it. */
+  rough?: true;
   /** Its own numbers, by name (tune). */
   n: Readonly<Record<string, number>>;
   /** The Chronicle, when it was brought off and when it was not. */
@@ -210,10 +210,8 @@ export const HAND = {
   waitHour: 6,
   /** And the hour of that day everything still unchosen is chosen. */
   lastHour: 12,
-  /** Seasons before a card may be dealt again. */
+  /** Seasons a card that was played stays in the drawer. */
   rest: 4,
-  /** Pairs that share a suit among the eight, at the least. */
-  matches: 2,
   /** What a pairing makes of what both leave behind, in percent. */
   pairing: 150,
   /** The hour of the last day it is judged, after the festival. */

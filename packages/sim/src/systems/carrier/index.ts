@@ -77,6 +77,8 @@ import { emitMoney } from '../economy/emit';
 import { dailyOffset, dayIndex } from '../economy/time';
 import { overdraftLimit } from '../loans/credit';
 import { isStorehouse, storageSpace, takes, tileDistance } from '../logistics/stores';
+import { seasonTerm } from '../hand/api';
+import { roadPercent } from '../hand/road';
 import { familyUses, flavorsOnOffer, onOfferGoods, SHELF_GOODS, wantedVariety } from '../market/balances';
 import { doorTile } from '../movement/api';
 import { renownEffect } from '../renown/api';
@@ -208,6 +210,8 @@ interface Day {
   shortOfCredit: boolean;
   /** Bumped when a store fills or a vehicle runs out of room. */
   changes: number;
+  /** What the season's undertakings make of what the road pays, percent by good; null with none that do. */
+  road: number[] | null;
   /** The scratch offers buyOffer and sellOffer fill. */
   buyScratch: Offer;
   sellScratch: Offer;
@@ -265,7 +269,8 @@ function paid(day: Day, q: Quote, good: number, pct: number): number {
 
 /** What the carrier is paid at a percent (carrierSellPrice's formula). */
 function taken(day: Day, q: Quote, good: number, pct: number): number {
-  return Math.round((regional(q, good) * pct * (100 + day.renown)) / 10000);
+  const pennies = Math.round((regional(q, good) * pct * (100 + day.renown)) / 10000);
+  return day.road ? Math.round((pennies * day.road[good]!) / 100) : pennies;
 }
 
 /** A neighbor's standing terms for one good (content is fixed, so worked out once). */
@@ -412,6 +417,8 @@ function settle(state: WorldState, day: Day, price: number, pay: Pay): boolean {
 
 /** Buys up to `n` units of a good. Returns the units bought. */
 function buy(state: WorldState, day: Day, good: number, n: number, pay: Pay): number {
+  // The cart comes up empty in a season that undertook to buy nothing in.
+  if (seasonTerm(state, 'empty-cart')) return 0;
   let got = 0;
   let o = buyOffer(day, good);
   while (got < n) {
@@ -792,6 +799,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     dealCells: [],
     shortOfCredit: false,
     changes: 0,
+    road: roadPercent(state),
     buyScratch: { v: cartVehicle, n: state.trade.neighbors[0]!, price: 0 },
     sellScratch: { v: cartVehicle, n: state.trade.neighbors[0]!, price: 0 },
     next: Infinity,

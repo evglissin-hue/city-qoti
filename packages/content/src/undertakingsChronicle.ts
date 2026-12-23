@@ -57,6 +57,16 @@ export const handWords = {
     'I should like to go back to {place}: {found}. I did not want for anything I noticed.',
     'And then there was {place}. {found}. I shall not say where it is. You would only go.',
   ],
+  /** The Player who did not go with the others. */
+  stayed:
+    '{name} was the storm in the second act, and has not gone on with the others. There was an empty house, and somebody in the lane said good morning.',
+  /** What is on somebody's mind this season, by the mood it leaves. */
+  moods: [
+    ['honest-pound', 'Paid half again at the counter'],
+    ['players', 'Kept up by the Players'],
+    ['sulk', "Somebody's wish was let go"],
+    ['two-ends', 'Their end had the thinner evening'],
+  ],
   /** The marrow's own complaints, first that applies. */
   marrow: {
     loud: 'it does not care for the noise',

@@ -204,6 +204,7 @@ export const strongWind: UndertakingDef = {
     { key: 'draw', n: -10 },
   ],
   terms: ['gale'],
+  rough: true,
   n: { places: 3, shelter: 10, pieces: 4, near: 2, percent: 60, least: 7, most: 14, strength: 3 },
   kept: [
     'It blew all season, and in {value} places in {town} you would hardly have known. Hats were worn, and stayed on.',
@@ -233,9 +234,9 @@ export const bigPlant: UndertakingDef = {
   says: 'Everyone has a spade and nobody has a plan. That is where you come in.',
   edge: 'Whatever you plant comes up half as fast again, and there is nothing better for the spirits: mood up 3.',
   snag: 'Every barrow in town is full of earth: goods move a quarter slower.',
-  ask: 'An avenue: {n} steps of road with trees down both sides, and no gaps.',
+  ask: 'An avenue: {n} steps of road with trees taller than you down both sides, and no gaps.',
   count: 'The longest so far is {value} of {n} steps',
-  how: 'Plant within {near} steps of the road, on both sides of it. A sapling counts the day it goes in.',
+  how: 'Plant within {near} steps of the road, on both sides. A sapling is taller than you on its third day.',
   left: [
     'A pear tree, to finish it with',
     'An ornamental tree, to finish it with',
@@ -530,7 +531,7 @@ export const parliament: UndertakingDef = {
   renown: 2,
   effects: [{ key: 'mood', n: 3 }],
   terms: [],
-  n: { steps: 6, children: 6 },
+  n: { steps: 6, children: 6, wanting: 4 },
   kept: [
     "The Children's Parliament has risen for the holidays. It has somewhere to play outside every door, and has left the grown-ups a list.",
     'Every child in {town} can be on a swing before breakfast. The Parliament considers the matter closed and has moved on to dragons.',
@@ -574,6 +575,7 @@ export const lamplightersHoliday: UndertakingDef = {
   renown: 2,
   effects: [{ key: 'candles', n: -50 }],
   terms: ['own-lamps'],
+  rough: true,
   n: { places: 4, near: 3, percent: 60, least: 7, most: 14 },
   kept: [
     'The lamplighter came home brown, and found {value} places lit and full. There was a short, wounded silence, and then a present for everybody.',
@@ -657,7 +659,8 @@ export const oneRoof: UndertakingDef = {
     { key: 'mood', n: -4 },
   ],
   terms: [],
-  n: { evenings: 3, draw: 12, percent: 45, least: 16 },
+  rough: true,
+  n: { evenings: 3, draw: 12, percent: 45, least: 16, gain: 125 },
   kept: [
     "{town} spent the winter in each other's pockets, and on {value} evenings there was hardly room to put a cup down. The woodpile has never looked better.",
     'One roof did for most of {town} this winter. There were words about the window. There were also a good many songs.',
@@ -697,7 +700,8 @@ export const passClosed: UndertakingDef = {
     { key: 'friendship', n: 50 },
   ],
   terms: ['pass-shut'],
-  n: { parts: 6, stars: 3, from: 1, larder: 220, wood: 220, cold: 3, hungry: 3 },
+  rough: true,
+  n: { parts: 6, stars: 3, larder: 220, wood: 220, cold: 3, hungry: 3, bare: 50 },
   kept: [
     'The bar comes off the pass in the morning, and nobody is in a hurry to be first through it. {town} was fed and warm all winter, on its own, on purpose.',
     'A whole winter with the road shut, and a feast at the end of it. {town} has learned everything there is to know about itself, including the songs.',

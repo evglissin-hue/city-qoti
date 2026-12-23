@@ -34,6 +34,7 @@ export const noWheels: UndertakingDef = {
     { key: 'carting', n: -40 },
   ],
   terms: ['no-wheels'],
+  rough: true,
   n: { evenings: 4, hour: 18 },
   kept: [
     'On {value} evenings of a season with no wheels in it, every counter in {town} had supper on it by six. The porters would like it known that they have arms.',
@@ -71,7 +72,8 @@ export const nothingBoughtIn: UndertakingDef = {
   renown: 3,
   effects: [],
   terms: ['empty-cart'],
-  n: { days: 5, pay: 20, larder: 100, bought: 6 },
+  rough: true,
+  n: { days: 5, pay: 20, larder: 100, bought: 6, start: 150 },
   kept: [
     '{town} went a whole season without sending for a thing. The carrier has taken it personally, and says so.',
     'Nothing came up the valley road but the carrier, who sat in the cart, looked at the hills and went home again with it full.',
@@ -108,6 +110,7 @@ export const wager: UndertakingDef = {
   renown: 2,
   effects: [{ key: 'festival', n: 8 }],
   terms: [],
+  rough: true,
   n: { stake: 60, floor: 90, least: 2, most: 4 },
   kept: [
     'Millhaven has paid up. {town} had the better festival, by general agreement and by {stars} to {theirs}, and the hat is on the pump.',
@@ -188,7 +191,7 @@ export const honestPound: UndertakingDef = {
   renown: 3,
   effects: [{ key: 'prices', n: -50 }],
   terms: ['pay-by-purse'],
-  n: { coins: 3, light: 200, heavy: 800, cross: -8, percent: 78 },
+  n: { coins: 3, light: 200, heavy: 800, cross: -8, percent: 78, floor: 25 },
   kept: [
     '{value} households in {town} end the season with something in the jar. The jar has been moved to a better shelf.',
     'Everybody paid what they could and nobody had to say how much that was. {town} is a little prouder of itself than it lets on.',
@@ -234,7 +237,8 @@ export const oldDebt: UndertakingDef = {
     { key: 'making', n: 10 },
   ],
   terms: [],
-  n: { perHead: 60, least: 50, most: 160, daily: 6, step: 10 },
+  rough: true,
+  n: { perHead: 60, least: 50, most: 160, daily: 6, step: 10, hand: 40 },
   kept: [
     'The old debt is paid. Thornbury sent a receipt, a cheese, and a small apology for having brought it up.',
     '{town} does not owe anybody anything tonight. People keep going to look at the piece of paper.',
@@ -265,7 +269,7 @@ export const hillFair: UndertakingDef = {
   snag: 'Everybody goes to look: workshops make an eighth less, and prices at home jump about.',
   ask: 'Send {n} different things up the road to it.',
   count: '{value} of {n} different things sold up the road',
-  how: 'A good put first on the trade page goes before the rest. Anything the town makes will do, once.',
+  how: 'On the trade page, put a new sort first, and lower its reserve until there is some to spare.',
   left: [
     'An awning, bought off the last stall',
     'A cafe table, bought off the last stall',
@@ -359,6 +363,7 @@ export const soup: UndertakingDef = {
   renown: 4,
   effects: [{ key: 'mood', n: -5 }],
   terms: ['one-pot'],
+  rough: true,
   n: { oneIn: 4, percent: 30, least: 30, most: 80, step: 10, keep: 150 },
   kept: [
     "Saltmarsh will eat this winter. {town} sent {value} of food down the river in other people's baskets, and has had soup every day to do it.",
@@ -397,7 +402,7 @@ export const lastApples: UndertakingDef = {
   effects: [],
   terms: ['windfall'],
   fewer: true,
-  n: { double: 100, waste: 25, percent: 45 },
+  n: { waste: 25, percent: 45, enough: 12 },
   kept: [
     'The last apple in {town} was picked up, looked at, and eaten on the spot. The wasps have been told there is nothing for them here.',
     'Hardly an apple went to waste this autumn. There is cider under several beds.',

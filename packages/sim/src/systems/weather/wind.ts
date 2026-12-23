@@ -6,6 +6,7 @@
 import type { WeatherKind, WindView, WorldState } from '../../contracts';
 import { cyrb128 } from '../../rng/cyrb128';
 import { dayIndex } from '../economy/time';
+import { seasonTerm } from '../hand/api';
 
 /** The way the wind blows toward with no seed to lean it: east. */
 const DRIFT = 2;
@@ -57,5 +58,7 @@ export function windOf(state: WorldState): WindView {
   const base = STRENGTH.get(state.weather.today) ?? 1;
   // A gusty day on open weather: one stronger, never past a gale, never on a still day.
   const gust = base > 0 && base < 3 && ((h >>> 3) & 3) === 0 ? 1 : 0;
-  return { dir: windDirOn(state, dayIndex(state.tick)), strength: base + gust };
+  // A season can blow all the way through (the 'gale' term), whatever the sky is doing.
+  const strength = seasonTerm(state, 'gale') ? 3 : base + gust;
+  return { dir: windDirOn(state, dayIndex(state.tick)), strength };
 }

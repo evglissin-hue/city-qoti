@@ -13,6 +13,7 @@ import { balancesView } from '../../view/balances';
 import { suppliesView } from '../../view/supplies';
 import { dayIndex } from '../economy/time';
 import { markCharmDirty } from '../hearth/charm/dirty';
+import { lampStaysDark } from '../hand/lamps';
 import { isStorehouse } from '../logistics/stores';
 import { doorTile } from '../movement/api';
 import { placeIndex } from '../places';
@@ -150,14 +151,17 @@ export function settle(state: WorldState, ctx: TickCtx): void {
     return r;
   };
 
+  const dark = lampStaysDark(state);
   const lanterns: number[] = [];
   const cloths: number[] = [];
   const fires: number[] = [];
   const others: number[] = [];
   for (let i = 0; i < ix.list.length; i++) {
     const k = ix.kind[i]!;
-    if (k === Kind.nightly) lanterns.push(i);
-    else if (k === Kind.season) cloths.push(i);
+    if (k === Kind.nightly) {
+      // In a season without its lamplighter, or on a night kept dark, some are nobody's to light.
+      if (!dark(ix.tile[i]!)) lanterns.push(i);
+    } else if (k === Kind.season) cloths.push(i);
     else if (k === Kind.evening) fires.push(i);
     else others.push(i);
   }

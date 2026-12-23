@@ -1,0 +1,172 @@
+// The Players Are Coming: six of them, on the second day. They play four evenings wherever most folk went
+// the night before; whoever of them had a bed plays the better for it; and they eat, and keep the houses
+// round the stage awake.
+import { content, handWords } from '@qoti/content';
+import { TICKS_PER_DAY } from '../../../constants';
+import type { Place, WorldState } from '../../../contracts';
+import { rngFromSeed } from '../../../rng/streams';
+import { findById } from '../../../state/entities';
+import { FOOD_GOODS } from '../../../state/zones';
+import { fillText, residentName } from '../../../view/hamlet';
+import { availableInTown, takeFromTown } from '../../festivals/api';
+import { moveResident } from '../../movement/api';
+import { addMoodModifier } from '../../residents/api';
+import { createHousehold } from '../../residents/generate';
+import { gateTile } from '../../residents/lifecycle';
+import { doorOf, vacantHomes } from '../../residents/places';
+import { announceHousehold, announceResident, announceTown } from '../../residents/records';
+import { guestsAt, innsStanding, roomsOfDef } from '../../tourism/inns';
+import {
+  crowdAt,
+  homeDoor,
+  lastCrowd,
+  manhattan,
+  openPlaces,
+  placeName,
+  placeOf,
+  record,
+  seasonNow,
+} from '../measure';
+import { countEvening, drawAt } from './crowd';
+import type { CardRule } from './rule';
+
+/** `data`: how big a full house is, the day one was last counted, and how many had a bed last night. */
+const FOLK = 0;
+const HELD = 1;
+const BEDS = 2;
+/** The hour they set up, and the hour they sit down to breakfast. */
+const SETS_UP = 6;
+const EATS = 7;
+/** The hour it is over and the street has not slept. */
+const OVER = 23;
+
+/** A home puts one of them up when it has a bed to spare and is glad of the company. */
+const GLAD = 72;
+
+/** Beds in town for somebody passing through: an empty home, a room at an inn, a spare bed in a glad house. */
+export function spareBeds(state: WorldState): number {
+  let n = 0;
+  for (const v of vacantHomes(state)) n += v.residents;
+  for (const inn of innsStanding(state)) n += Math.max(0, roomsOfDef(inn.def) - guestsAt(state, inn.id));
+  for (const h of state.households) {
+    const home = findById(state.buildings, h.homeId);
+    const room = home ? (content.buildingById.get(home.def)?.housing?.residents ?? 0) : 0;
+    if (h.members.length >= room || h.members.length === 0) continue;
+    let mood = 0;
+    for (const id of h.members) mood += findById(state.residents, id)?.mood ?? 0;
+    if (mood / h.members.length >= GLAD) n++;
+  }
+  return n;
+}
+
+function playing(state: WorldState, n: Readonly<Record<string, number>>): boolean {
+  const { day, today } = seasonNow(state);
+  return day >= n.from! && day <= n.to! && today > (state.hand.season?.laid ?? today);
+}
+
+/** Where most folk went on the last evening. */
+function stage(state: WorldState): Place | undefined {
+  let best: Place | undefined;
+  let most = -1;
+  for (const p of openPlaces(state)) {
+    if (p.id.startsWith('ice:')) continue;
+    const n = lastCrowd(state, p.id);
+    if (n > most) {
+      most = n;
+      best = p;
+    }
+  }
+  return best;
+}
+
+/** Breakfast for so many out of the stores, the most plentiful food first. */
+function feed(state: WorldState, mouths: number): void {
+  let left = mouths;
+  const goods = [...FOOD_GOODS].sort(
+    (a, b) => availableInTown(state, b) - availableInTown(state, a) || a - b,
+  );
+  for (const g of goods) {
+    if (left <= 0) return;
+    const got = takeFromTown(state, g, left);
+    state.economy.today.consumed[g]! += got;
+    state.economy.season.consumed[g]! += got;
+    left -= got;
+  }
+}
+
+export const players: CardRule = {
+  ask(state, def) {
+    const best = record(state);
+    const at = stage(state);
+    if (!at || best < 6) return null;
+    const folk = Math.max(best + def.n.more!, Math.round((best * def.n.percent!) / 100));
+    return {
+      target: def.n.shows!,
+      data: [Math.max(def.n.least!, Math.min(def.n.most!, folk)), -1, 0],
+      place: at.id,
+    };
+  },
+  hour(state, _ctx, u, def, hour) {
+    const n = def.n;
+    if (!playing(state, n)) {
+      // Before they come, the card says where they would play if it were tonight.
+      if (hour === SETS_UP && seasonNow(state).day < n.from!) u.place = stage(state)?.id ?? u.place!;
+      return;
+    }
+    if (hour === SETS_UP || !placeOf(state, u.place)) {
+      const at = stage(state);
+      if (at) u.place = at.id;
+      u.data[BEDS] = Math.min(n.players!, spareBeds(state));
+    }
+    if (hour === EATS) feed(state, n.food!);
+    const at = placeOf(state, u.place);
+    if (!at) return;
+    countEvening(state, u, HELD, crowdAt(state, at.id) >= u.data[FOLK]!);
+    if (hour !== OVER) return;
+    for (const r of state.residents) {
+      const door = homeDoor(state, r);
+      if (door >= 0 && manhattan(door, at.tile) <= n.near!)
+        addMoodModifier(state, r.id, { kind: 'players', value: n.cross!, ticks: TICKS_PER_DAY });
+    }
+  },
+  bends(state, u, def) {
+    const at = playing(state, def.n) ? placeOf(state, u.place) : undefined;
+    return at && u.data[BEDS]! > 0 ? drawAt([at], def.n.bed! * u.data[BEDS]!) : [];
+  },
+  words: (state, u, def) => [
+    ['folk', String(u.data[FOLK])],
+    ['near', String(def.n.near)],
+    ['place', placeName(state, u.place)],
+    ['beds', String(Math.min(def.n.players!, playing(state, def.n) ? u.data[BEDS]! : spareBeds(state)))],
+    ['players', String(def.n.players)],
+  ],
+  // One of them stays, when there is a home standing empty.
+  stays(state, ctx, u) {
+    const home = vacantHomes(state)[0]?.building;
+    if (!home) return false;
+    // A generator of its own, seeded as an arrival wave's is, so nobody else's dice move.
+    const rng = rngFromSeed(`${state.seed}@${state.tick}`, 'players');
+    const { household, members } = createHousehold(state, rng, {
+      species: content.species[rng.int(content.species.length)]!.id,
+      stages: ['adult'],
+      homeId: home.id,
+      tile: gateTile(state),
+      inside: 0,
+      activity: { kind: 'arrive' },
+    });
+    const r = members[0]!;
+    if (!r.traits.includes('artistic')) r.traits = [r.traits[0]!, 'artistic'];
+    r.bond = 1;
+    u.who = [r.id];
+    moveResident(state, r, doorOf(state, home.id), 'arrive');
+    announceResident(state, ctx, r);
+    announceHousehold(state, ctx, household.id, true);
+    announceTown(state, ctx);
+    ctx.events.push({
+      e: 'notify',
+      kind: 'letter',
+      text: fillText(handWords.stayed, [['name', residentName(r)]]),
+    });
+    return true;
+  },
+};

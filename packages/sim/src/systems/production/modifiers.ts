@@ -15,6 +15,7 @@ import { frozenRiver } from '../seasons/river';
 import { farmWeather } from '../weather/effects';
 import { soilYield } from './soil';
 import { scaredAnimals } from '../raids/wolves';
+import { glut } from '../hand/glut';
 
 export type YieldModifier = (
   state: WorldState,
@@ -29,6 +30,7 @@ export const yieldModifiers: readonly [id: string, modifier: YieldModifier][] = 
   ['broad-water', broadWater],
   ['crops', cropPace],
   ['frozen-river', frozenRiver],
+  ['glut', glut],
   ['making', workshopPace],
   ['pests', pests],
   ['pollinators', pollinators],

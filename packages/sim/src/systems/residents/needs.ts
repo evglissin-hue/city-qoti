@@ -19,10 +19,14 @@ import { marketOpen } from '../market/api';
 import { announceHousehold } from './records';
 import { hasTrait, traitSum } from './traits';
 import { townEffect } from '../effects/api';
+import { fromThePot } from '../hand/pot';
 
 export const Need = { food: 0, water: 1, shelter: 2, belonging: 3, beauty: 4 } as const;
 /** Charm at which a settler home counts as beautiful (tune). */
 export const BEAUTY_THRESHOLD = { settler: 25, craftsfolk: 35, merchant: 45, patron: 55 } as const;
+
+/** What a bowl out of the pot fills: a plain breakfast, with nothing in it for variety. */
+const SOUP_FEEDS = 80;
 
 let foodGoods: number[] | null = null;
 /** Indexes of food goods, in goods order. */
@@ -49,6 +53,11 @@ export function eatBreakfast(state: WorldState, ctx: TickCtx): void {
     for (const id of h.members) {
       const r = findById(state.residents, id);
       if (!r || r.activity.kind === 'arrive' || r.activity.kind === 'leave') continue;
+      // A season of soup feeds some of them out of the one pot, whatever is in the pantry.
+      if (fromThePot(state, r)) {
+        r.needs[Need.food] = Math.max(r.needs[Need.food]!, SOUP_FEEDS);
+        continue;
+      }
       let pick = -1;
       let pickSeen = Infinity;
       for (const g of foods) {

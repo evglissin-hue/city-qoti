@@ -2,7 +2,7 @@
 // needs, friends, family, a short bio and their history. View code: nothing here feeds back.
 import { residentMastery } from './masters';
 import { hasTag } from '../state/zones';
-import { content } from '@qoti/content';
+import { content, handWords } from '@qoti/content';
 import { DAYS_PER_YEAR, MAP_SIZE, NEED_IDS, TILE_FP } from '../constants';
 import type { Building, EntityId, HistoryItem, Resident, ResidentDetail, WorldState } from '../contracts';
 import { findById } from '../state/entities';
@@ -160,13 +160,14 @@ const NEED_WORDS: readonly (readonly [min: number, text: string])[][] = [
 
 const SHELTER = (NEED_IDS as readonly string[]).indexOf('shelter');
 
-const MODIFIER_TEXT: readonly [kind: string, text: string][] = [
+const MODIFIER_TEXT: readonly (readonly [kind: string, text: string])[] = [
   ['wish-granted', 'Wish granted'],
   ['new-friend', 'Made a new friend'],
   ['fresh-start', 'New in town'],
   ['lean-times', 'Lean times'],
   ['lost', 'Got lost'],
   ['gathering', 'A lovely afternoon out'],
+  ...handWords.moods,
 ];
 
 /**

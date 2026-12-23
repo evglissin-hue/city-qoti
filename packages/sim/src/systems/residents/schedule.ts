@@ -10,6 +10,7 @@ import type { Activity, Household, Resident, Rng, TickCtx, WorldState } from '..
 import { findById } from '../../state/entities';
 import { hourOf } from '../economy/time';
 import { atFestival } from '../festivals/override';
+import { seasonTerm } from '../hand/api';
 import { moveResident, setInside } from '../movement/api';
 import { STOP_TICKS, stopNow } from '../places/occupancy';
 import { addMoodModifier } from './api';
@@ -69,8 +70,12 @@ function rambles(r: Resident, clock: number, tick: number): boolean {
   return (r.look + dayIndex(tick)) % 3 !== 0;
 }
 
+/** Work stops for everybody at this hour in a season of early suppers (the 'tools-down' term). */
+const TOOLS_DOWN = at(16);
+
 function hasWork(state: WorldState, r: Resident): boolean {
-  return r.jobId !== 0 && isWorkingAge(r) && doorOf(state, r.jobId) >= 0;
+  if (r.jobId === 0 || !isWorkingAge(r) || doorOf(state, r.jobId) < 0) return false;
+  return !seasonTerm(state, 'day-off') && !(tickOfDay(state.tick) >= TOOLS_DOWN && seasonTerm(state, 'tools-down'));
 }
 
 const LONG_DAY_END = at(BUILD_HOURS[1]);

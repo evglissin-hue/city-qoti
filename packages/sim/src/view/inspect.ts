@@ -23,6 +23,7 @@ import { isBuildTime } from '../systems/economy/time';
 import { ARRIVAL_FOOD_DAYS, arrivalsHeld } from '../systems/residents/lifecycle';
 import { meetsRequires } from '../systems/innovations/api';
 import { woodsThin } from '../systems/production/forestry';
+import { seasonTerm } from '../systems/hand/api';
 import { allowedWork } from '../systems/production/status';
 import { kitchenGardenMissing } from '../systems/hearth/patterns/detectors/kitchenGarden';
 import { patternProgress } from '../systems/hearth/patterns/progress';
@@ -161,6 +162,8 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
       out.push(
         thin ? `Too few trees ${within} to fell, and no ground to plant more` : `No mature trees ${within}`,
       );
+    else if (seasonTerm(state, 'axes-hung-up'))
+      out.push('The axes are hung up for the season: it plants, and fells nothing');
     else if (thin) out.push('Planting its woods back before it fells any more');
   }
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');

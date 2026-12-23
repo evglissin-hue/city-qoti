@@ -1,9 +1,8 @@
-// The views of docs/spec/23-two-at-the-table.md that are their slice, copied as it stands: the riddle, the
-// hand, the things that take two; and the card, the walk, the meeting and the wilds, which add what is
-// worked out from the rest of the state.
+// The views of docs/spec/23-two-at-the-table.md that are their slice, copied as it stands: the riddle and
+// the things that take two; and the card, the walk, the meeting and the wilds, which add what is worked
+// out from the rest of the state. The hand's has a file of its own (./hand.ts).
 import type {
   DuetsView,
-  HandView,
   MeetingView,
   RiddleView,
   TableView,
@@ -48,9 +47,7 @@ export function meetingView(state: WorldState): MeetingView {
   return { now: copy(state.meeting.now), settled: copy(state.meeting.settled), open: false };
 }
 
-export function handView(state: WorldState): HandView {
-  return copy(state.hand);
-}
+export { handView } from './hand';
 
 export function wildsView(state: WorldState): WildsView {
   return { powers: [], moves: [], past: copy(state.wilds.past) };

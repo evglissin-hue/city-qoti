@@ -111,7 +111,8 @@ export const lanternsOut: UndertakingDef = {
   renown: 2,
   effects: [],
   terms: [],
-  n: { from: 3, to: 5, draw: 10, threat: 40, clear: 4, percent: 12, least: 8, most: 22 },
+  rough: true,
+  n: { from: 3, to: 5, draw: 10, threat: 40, clear: 4, percent: 12, least: 8, most: 22, gain: 150 },
   kept: [
     '{value} of {town} lay on their backs past the last house and counted the stars that fell. Nobody agrees on the number.',
     'The lamps were out for three nights and {value} folk walked out into the dark to look up. Several of them made wishes, and are not saying.',
@@ -238,6 +239,7 @@ export const nobodyStands: UndertakingDef = {
   effects: [{ key: 'friendship', n: 35 }],
   terms: ['no-standing'],
   fewer: true,
+  rough: true,
   n: { sent: 2, out: 50, none: 99 },
   kept: [
     'For one whole evening nobody in {town} was on their feet who did not want to be. Several people used the word civilization.',
@@ -275,7 +277,7 @@ export const askNicely: UndertakingDef = {
   renown: 2,
   effects: [],
   terms: ['many-wishes'],
-  n: { wishes: 7, morning: 4, days: 2, sulk: -6, sulkDays: 2 },
+  n: { wishes: 7, morning: 4, days: 2, sulk: -6, sulkDays: 2, street: 6 },
   kept: [
     '{value} wishes were granted in {town} in one season. There is now a small queue, and it has brought a stool.',
     'Folk asked nicely and {town} said yes {value} times. It will be hard to go back to saying perhaps.',
@@ -353,7 +355,7 @@ export const swarm: UndertakingDef = {
   effects: [{ key: 'crops', n: 20 }],
   terms: [],
   fewer: true,
-  n: { near: 4, sting: -15, reach: 9, moves: 3, close: 5, start: 22, drift: 3, honey: 20 },
+  n: { near: 4, sting: -15, reach: 9, close: 5, start: 22, drift: 3, honey: 20, far: 40 },
   kept: [
     'The swarm has been led out of {town}, flower by flower, to {home}. It took all season, and nobody was stung who did not deserve it.',
     'Eleven thousand bees left {town} by the pretty way and are now living by {home}, where they are said to be very busy.',
@@ -483,8 +485,8 @@ export const earlyIce: UndertakingDef = {
     { key: 'making', n: -10 },
     { key: 'friendship', n: 15 },
   ],
-  terms: ['early-ice'],
-  n: { draw: 14, percent: 22, least: 12, most: 40 },
+  terms: [],
+  n: { draw: 14, percent: 22, least: 12, most: 40, homes: 4 },
   kept: [
     '{value} turns on the ice in one evening. The herbalist has run out of bandages and is not sorry.',
     'Half of {town} went round and round on the river tonight, and the other half held the coats.',

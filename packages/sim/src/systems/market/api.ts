@@ -14,6 +14,7 @@ import { isFood } from '../../state/zones';
 import { rankAtLeast } from '../../state/village';
 import { pay } from '../economy/money';
 import { takeFromOutlet } from '../economy/outlets';
+import { byPurse } from '../hand/purse';
 import { shelfOf } from './round';
 
 /**
@@ -100,7 +101,7 @@ export function purchase(
 ): number {
   if (qty <= 0) return 0;
   if (record) state.market.demandToday[good] = (state.market.demandToday[good] ?? 0) + qty;
-  const price = tillPrice(state, good);
+  const price = byPurse(state, h, tillPrice(state, good));
   // Meals: what a household owes its own breakfast is not spent on anything but food.
   const purse = isFood(good) || !marketOpen(state) ? h.savings : h.savings - foodReserve(state, h);
   const affordable = price > 0 ? Math.floor(Math.max(0, purse) / price) : qty;
@@ -121,7 +122,7 @@ export function purchase(
   m.boughtToday ??= new Array<number>(content.goods.length).fill(0);
   m.boughtToday[good] = (m.boughtToday[good] ?? 0) + got;
   pay(state, { household: h.id }, 'treasury', price * got, 'sales');
-  const full = priceOf(state, good) * got;
+  const full = byPurse(state, h, priceOf(state, good)) * got;
   if (full > price * got) {
     note(state, 'sales', full - price * got);
     note(state, 'subsidies', full - price * got);

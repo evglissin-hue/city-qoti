@@ -42,6 +42,7 @@ import { weatherEventView, weatherView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { book } from '../economy/api';
 import { dailyOffset, dayIndex } from '../economy/time';
+import { seasonTerm } from '../hand/api';
 import { frostFields, HARVEST_MIN } from '../production/fields';
 import { addMoodModifier } from '../residents/api';
 import { placeName } from '../chronicle/text';
@@ -101,6 +102,23 @@ export function rollWeather(rng: Rng, season: number): WeatherKind {
   return 'clear';
 }
 
+/**
+ * The day's weather as the season's undertakings leave it: in a season with no rain in it (the 'no-rain'
+ * term) a wet day comes out fine, up to its last. Every roll is still made, so nothing after it moves.
+ */
+function fairWeather(state: WorldState, day: number, kind: WeatherKind): WeatherKind {
+  if ((kind !== 'rain' && kind !== 'storm') || !seasonTerm(state, 'no-rain')) return kind;
+  return Math.floor(day / DAYS_PER_SEASON) === state.hand.season!.season ? 'clear' : kind;
+}
+
+/** The rain goes out of what is forecast, and out of today, the morning such a season is begun. */
+export function keepDry(state: WorldState, ctx: TickCtx): void {
+  const w = state.weather;
+  w.today = fairWeather(state, dayIndex(state.tick), w.today);
+  w.forecast = w.forecast.map((d) => ({ ...d, kind: fairWeather(state, d.day, d.kind) }));
+  ctx.events.push({ e: 'weather.updated', w: weatherView(state) });
+}
+
 /** 00:04: the day's weather, the forecast, and the events. */
 export function weatherDay(state: WorldState, ctx: TickCtx): void {
   const rng = ctx.rng('weather');
@@ -109,10 +127,10 @@ export function weatherDay(state: WorldState, ctx: TickCtx): void {
   // Today: the front of the forecast when it was for today, else a fresh roll.
   const ahead = w.forecast.filter((d) => d.day > today);
   const known = w.forecast.find((d) => d.day === today);
-  w.today = known ? known.kind : rollWeather(rng, seasonOfDay(today));
+  w.today = fairWeather(state, today, known ? known.kind : rollWeather(rng, seasonOfDay(today)));
   const forecast: WeatherDay[] = ahead.slice(0, forecastDays(state));
   for (let d = today + 1 + forecast.length; forecast.length < forecastDays(state); d++) {
-    forecast.push({ day: d, kind: rollWeather(rng, seasonOfDay(d)) });
+    forecast.push({ day: d, kind: fairWeather(state, d, rollWeather(rng, seasonOfDay(d))) });
   }
   w.forecast = forecast;
   const { day } = seasonAt(state.tick);

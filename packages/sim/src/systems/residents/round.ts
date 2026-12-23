@@ -7,7 +7,7 @@
 // Determinism: the plan reads places (a pure function of saved state), live shelves through placeDraw,
 // other residents' saved rounds, and the `round` RNG stream for the whim, one draw per candidate in id
 // order. Distance is Manhattan, as chooseLeisure measures; no route is searched to choose.
-import { content } from '@qoti/content';
+import { content, undertakingById } from '@qoti/content';
 import { MAP_SIZE, PLACE_EVENINGS, RoundFlags } from '../../constants';
 import type {
   Household,
@@ -22,6 +22,7 @@ import type {
 } from '../../contracts';
 import { findById } from '../../state/entities';
 import { emptyTally, startPlaceEvening } from '../../state/evenings';
+import { seasonTerm } from '../hand/api';
 import { walkGrid } from '../movement/grid';
 import { fixRouteGrid } from '../movement/routes';
 import { placeFeatures, placeIndex } from '../places';
@@ -68,9 +69,31 @@ export function eveningWeather(state: WorldState): 'fair' | 'rain' | 'storm' {
 
 // --- Who plans when ---------------------------------------------------------------------------------
 
-/** Folk set off home at this tick of day (later on a festival night). */
+/** Folk set off home at this tick of day (later on a festival night, and in a season of late ones). */
 export function homeTick(state: WorldState): number {
-  return (state.festival.live ? P.festivalHomeHour : P.homeHour) * HOUR;
+  return (state.festival.live || seasonTerm(state, 'late-nights') ? P.festivalHomeHour : P.homeHour) * HOUR;
+}
+
+/** The hour an ordinary evening ends, by a resident's own clock: an hour on in a season of late ones. */
+function bedHour(state: WorldState): number {
+  return P.homeHour + (seasonTerm(state, 'late-nights') ? 1 : 0);
+}
+
+/** Stops in a round: one more with an hour more to make it in. */
+function mostStops(state: WorldState): number {
+  return P.maxStops + (seasonTerm(state, 'late-nights') ? 1 : 0);
+}
+
+/** What an evening at a friend's is worth against a place: as good as a good one while nobody latches a door. */
+function visitDraw(state: WorldState): number {
+  return P.visitDraw + (seasonTerm(state, 'latch-up') ? LATCH_UP : 0);
+}
+
+const LATCH_UP = undertakingById.get('open-doors')!.n.draw!;
+
+/** Room to stand at a place: none anywhere, in a season when nobody does. */
+function standingRoom(state: WorldState, place: Place): number {
+  return seasonTerm(state, 'no-standing') ? 0 : place.standing;
 }
 
 /** A resident's own minute within the planning half hour, from their id (no RNG). */
@@ -230,8 +253,8 @@ export function approachTile(
 }
 
 /** Room for grown-ups: grown-up seats and standing room. */
-function grownUpRoom(place: Place): number {
-  return place.seats - place.childSeats + place.standing;
+function grownUpRoom(state: WorldState, place: Place): number {
+  return place.seats - place.childSeats + standingRoom(state, place);
 }
 
 function kindOf(place: Place): RoundStopKind {
@@ -294,9 +317,9 @@ function liking(
 }
 
 /** Off the score for the crowd beyond a place's room at an hour (planned visitors and this one), from its planned counts by hour. */
-function crowdAt(place: Place, byHour: Int32Array | undefined, hour: number): number {
+function crowdAt(state: WorldState, place: Place, byHour: Int32Array | undefined, hour: number): number {
   const planned = byHour?.[hour] ?? 0;
-  const beyond = planned + 1 - grownUpRoom(place);
+  const beyond = planned + 1 - grownUpRoom(state, place);
   return beyond > 0 ? beyond * P.crowdPenalty * 100 : 0;
 }
 
@@ -324,6 +347,7 @@ let bestScoreOut = 0;
  * in any hour, now, less the crowd.
  */
 function bestHour(
+  state: WorldState,
   place: Place,
   features: number,
   byHour: Int32Array | undefined,
@@ -335,7 +359,7 @@ function bestHour(
   let bestHourAt = -1;
   let bestScore = 0;
   for (let hour = from; hour <= last; hour++) {
-    if (crowdAt(place, byHour, hour) > 0) continue;
+    if (crowdAt(state, place, byHour, hour) > 0) continue;
     const score = base + (hour < P.litHour ? 0 : lit) - (hour - from) * P.waitPerHour * 100;
     if (bestHourAt < 0 || score > bestScore) {
       bestHourAt = hour;
@@ -346,7 +370,7 @@ function bestHour(
     bestScoreOut = bestScore;
     return bestHourAt;
   }
-  bestScoreOut = base + (from < P.litHour ? 0 : lit) - crowdAt(place, byHour, from);
+  bestScoreOut = base + (from < P.litHour ? 0 : lit) - crowdAt(state, place, byHour, from);
   return from;
 }
 
@@ -358,10 +382,10 @@ function rainShy(state: WorldState, r: Resident): boolean {
 }
 
 /** Places a resident may go to: their own porch only, room for grown-ups, shelter in the rain. */
-function eligible(r: Resident, place: Place, rainy: boolean): boolean {
+function eligible(state: WorldState, r: Resident, place: Place, rainy: boolean): boolean {
   if (place.household !== undefined && place.household !== r.householdId) return false;
   if (place.id.startsWith('festival:')) return false;
-  if (grownUpRoom(place) <= 0) return false;
+  if (grownUpRoom(state, place) <= 0) return false;
   if (rainy && !place.sheltered) return false;
   return true;
 }
@@ -421,7 +445,7 @@ export function planRound(
     // Their own evening: a Night Owl is free later, an Early Bird home earlier (the schedule clock).
     const clock = scheduleClock(r, state.tick);
     if (clock < P.eveningHour * HOUR) fromTick = now + (P.eveningHour * HOUR - clock);
-    endTick = Math.min(endTick, now + Math.max(0, P.homeHour * HOUR - clock));
+    endTick = Math.min(endTick, now + Math.max(0, bedHour(state) * HOUR - clock));
   }
   const endHour = Math.floor(endTick / HOUR);
   let fromHour = Math.floor(fromTick / HOUR);
@@ -441,13 +465,13 @@ export function planRound(
   if (fromHour <= lastHour) {
     const cost = walkGrid(state).cost;
     for (const place of placesNear(state, homeDoor, leisureRadius(r))) {
-      if (!eligible(r, place, rainy)) continue;
+      if (!eligible(state, r, place, rainy)) continue;
       const tile = approachTile(state, place, cost);
       if (tile < 0) continue;
       const features = placeFeatures(state, place);
       const byHour = counts.get(place.id);
       const base = liking(state, rng, who, place, features, homeDoor);
-      const hour = bestHour(place, features, byHour, base, fromHour, lastHour);
+      const hour = bestHour(state, place, features, byHour, base, fromHour, lastHour);
       const score = bestScoreOut;
       if (score >= P.minScore * 100) candidates.push({ place, tile, hour, score, features, byHour });
     }
@@ -460,7 +484,7 @@ export function planRound(
   if (friend && friendDoor >= 0 && fromHour <= lastHour) {
     const fh = householdOf(state, findById(state.residents, friend)!);
     const score =
-      P.visitDraw * 100 -
+      visitDraw(state) * 100 -
       manhattan(homeDoor, friendDoor) * P.distanceHundredths +
       (rng.int(2 * P.whim + 1) - P.whim) * 100;
     if (fh && score >= P.minScore * 100) visit = { score, household: fh.id, door: friendDoor };
@@ -481,7 +505,7 @@ export function planRound(
   const kinds = new Set(first.place.kinds);
   let last = first.place.tile;
   let hour = first.hour;
-  while (chosen.length < P.maxStops && hour + 1 <= lastHour) {
+  while (chosen.length < mostStops(state) && hour + 1 <= lastHour) {
     hour += 1;
     let best: Candidate | null = null;
     for (const c of candidates) {
@@ -491,7 +515,7 @@ export function planRound(
       const score =
         liking(state, rng, who, c.place, c.features, last) +
         lightsAhead(c.place, c.features, hour) -
-        crowdAt(c.place, c.byHour, hour);
+        crowdAt(state, c.place, c.byHour, hour);
       if (score < P.minScore * 100) continue;
       if (!best || score > best.score) best = { ...c, hour, score };
     }
@@ -626,7 +650,7 @@ export function arriveAt(state: WorldState, r: Resident, k: number, window: Roun
   if (s.kind === 'visit') {
     s.flags |= RoundFlags.arrived;
     s.arrived = state.tick;
-    s.draw = P.visitDraw;
+    s.draw = visitDraw(state);
     return true;
   }
   const place = placeById(state, s.place);
@@ -636,7 +660,7 @@ export function arriveAt(state: WorldState, r: Resident, k: number, window: Roun
   }
   const o = occupancy(state, place.id);
   const seat = place.seats - place.childSeats - o.seated > 0;
-  if (!seat && place.standing - o.standing <= 0) {
+  if (!seat && standingRoom(state, place) - o.standing <= 0) {
     s.flags |= RoundFlags.turnedAway;
     return false;
   }

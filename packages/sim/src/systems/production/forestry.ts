@@ -12,6 +12,7 @@ import { worldIndex } from '../../state/worldIndex';
 import { atLevel } from '../../state/zones';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { doorTile } from '../movement/api';
+import { seasonTerm } from '../hand/api';
 import { tileDistance } from '../logistics/stores';
 import { winterMark } from '../carrier/api';
 import { firewoodADay, woodpile } from '../seasons/stores';
@@ -30,6 +31,8 @@ export const FORESTRY_RANGE = 8;
 export function woodsThin(state: WorldState, b: Building, def: BuildingDef): boolean {
   const rule = def.placement?.find((r) => r.kind === 'woods');
   if (!rule || rule.kind !== 'woods') return false;
+  // The axes hang up for a season in the hedges: planting is all a lodge does, as in a thin wood.
+  if (seasonTerm(state, 'axes-hung-up')) return true;
   const [x0, z0, x1, z1] = reachRect(b, def, atLevel(b, 'reach', rule.within));
   const tree = state.map.tree;
   let n = 0;

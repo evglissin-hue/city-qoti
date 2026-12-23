@@ -43,6 +43,7 @@ import { fill, pick } from '../../chronicle/text';
 import { addBond, addMoodModifier } from '../../residents/api';
 import { hintOrderFor } from '../patterns/engine';
 import { achievable } from './achievable';
+import { letGo, wishTerms } from '../../hand/wishes';
 
 export const WISH_HOUR = 7;
 /** New wishes per morning at most (tune). */
@@ -231,7 +232,11 @@ export function generateWishes(
   ctx: TickCtx,
   templates: readonly WishTemplate[] = content.wishes,
 ): number {
-  const slots = Math.min(WISHES_PER_DAY, wishCap(state.residents.length) - state.wishes.length);
+  const terms = wishTerms(state);
+  const slots = Math.min(
+    terms?.morning ?? WISHES_PER_DAY,
+    wishCap(state.residents.length) - state.wishes.length,
+  );
   if (slots <= 0) return 0;
   const rng = ctx.rng('wishes');
   const pool = state.residents.filter(
@@ -293,7 +298,8 @@ export function makeWish(
     work: bind.work ?? 0,
     market: bind.market ?? 0,
     createdTick: state.tick,
-    expiresTick: state.tick + (t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
+    expiresTick:
+      state.tick + (wishTerms(state)?.days ?? t.expiryDays ?? WISH_EXPIRY_DAYS) * TICKS_PER_DAY,
   };
   // A seasonal wish lasts no longer than its season, and the card counts down to that.
   const end = seasonEndDay(t, state.tick);
@@ -342,6 +348,7 @@ export function checkWishes(state: WorldState, ctx: TickCtx): [number, number] {
       rest(state, t);
       state.stats.digestGone.push([r.id, w.template]);
     } else if (state.tick >= w.expiresTick) {
+      letGo(state, r);
       endWish(state, ctx, w, r);
       rest(state, t);
       expired++;
@@ -370,7 +377,7 @@ export function grantWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident,
   removeById(state.wishes, w.id);
   rest(state, t);
   addMoodModifier(state, r.id, { kind: 'wish-granted', value: t.reward.mood, ticks: WISH_MOOD_TICKS });
-  addBond(state, r.id, t.reward.bond);
+  addBond(state, r.id, t.reward.bond + (wishTerms(state)?.heart ?? 0));
   if (t.reward.unlock && !state.hearth.unlocked.includes(t.reward.unlock)) {
     state.hearth.unlocked.push(t.reward.unlock);
   }
