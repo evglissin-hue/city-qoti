@@ -14,7 +14,7 @@ import { markCharmDirty } from '../hearth/charm/dirty';
 import { doorTile } from '../movement/api';
 import { tileDistance } from '../logistics/stores';
 import { winterMark } from '../carrier/api';
-import { woodpile } from '../seasons/stores';
+import { firewoodADay, woodpile } from '../seasons/stores';
 import { townStock } from '../../view/hamlet';
 import { content } from '@qoti/content';
 
@@ -268,7 +268,7 @@ export const FIREWOOD_PER_TREE = 6;
 /** Units of firewood the town should hold: the season plan's Fuel mark, else the carrier's reserve. */
 export function fuelTarget(state: WorldState): number {
   const days = winterMark(state, 1) ?? state.carrier.families[1]?.reserve ?? 0;
-  return days * Math.max(1, state.households.length);
+  return days * Math.max(1, firewoodADay(state));
 }
 
 /** Timber is short when the town holds less than the open sites still need plus 20 (as the job rule reads it). */

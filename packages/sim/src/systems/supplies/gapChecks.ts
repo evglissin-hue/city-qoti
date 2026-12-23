@@ -11,7 +11,7 @@ import { placeableNow, tradeAvailable } from '../hearth/wishes/achievable';
 import { placeById } from '../places/api';
 import { pieceRests } from './api';
 import { gapHook } from './gapHook';
-import { drawsGoods, Kind, placePieces, suppliedIndex } from './pieces';
+import { candlesFor, drawsGoods, Kind, placePieces, suppliedIndex } from './pieces';
 
 const KIND_KEYS = ['nightly', 'evening', 'season'] as const;
 
@@ -62,7 +62,7 @@ export function placeShortage(state: WorldState, place: Place): Shortage | null 
   const supply = content.decorById.get(ix.list[pick]!.def)!.supply!;
   let count = 0;
   for (const i of pieces) if (ix.kind[i] === kind && goodOf(state, i) === good) count++;
-  const n = kind === Kind.nightly ? Math.ceil(count / (supply.per ?? 1)) : (supply.qty ?? 1) * count;
+  const n = kind === Kind.nightly ? candlesFor(state, count, supply.per ?? 1) : (supply.qty ?? 1) * count;
   return { kind, good, n, resting };
 }
 

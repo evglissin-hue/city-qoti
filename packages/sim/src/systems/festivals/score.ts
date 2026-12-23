@@ -11,6 +11,7 @@ import { placeById } from '../places/api';
 import { festivalTuningNow, hasBandstand, specialtyDishes } from './api';
 import { patternSiteOf, pieceVariety, siteCharm } from './site';
 import { anniversaryKeptIn } from '../marks/api';
+import { townEffect } from '../effects/api';
 
 const clamp100 = (v: number): number => Math.max(0, Math.min(100, Math.round(v)));
 
@@ -129,7 +130,7 @@ export function scoreFestival(
   };
   const turnout = invited > 0 ? Math.min(1, guests / invited) : 0;
   const factor = (t.turnoutFloor + (1000 - t.turnoutFloor) * turnout) / 1000;
-  const score = clamp100(joyOf(joy) * factor);
+  const score = clamp100(joyOf(joy) * factor + townEffect(state, 'festival'));
   return { attendance: guests, joy, stars: starsFor(score), invited, score };
 }
 

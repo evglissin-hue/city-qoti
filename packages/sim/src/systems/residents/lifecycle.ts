@@ -22,6 +22,7 @@ import { announceHousehold, announceResident, announceTown, forgetResident, push
 import { dayIndex } from './time';
 import { renownEffect } from '../renown/api';
 import { bumpPlaceInputs } from '../places/inputs';
+import { bendSmall } from '../effects/api';
 
 /** Attractiveness needed for arrivals (tune). */
 export const ARRIVAL_THRESHOLD = 40;
@@ -158,7 +159,16 @@ export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
   const room = founding || !storyWaiting(state) ? vac.length : vac.length - 1;
   const k = founding
     ? Math.min(MAX_ARRIVALS_PER_DAY, vac.length)
-    : Math.min(MAX_ARRIVALS_PER_DAY, 1 + Math.floor(vac.length / 4), room);
+    : // A family more or a family fewer in some waves, as the town is talked of down the road.
+      Math.min(
+        room,
+        bendSmall(
+          state,
+          'arrivals',
+          Math.min(MAX_ARRIVALS_PER_DAY, 1 + Math.floor(vac.length / 4), room),
+          state.tick,
+        ),
+      );
   if (k <= 0) return 0;
   const gate = gateTile(state);
   const present = new Set(state.residents.map((r) => r.species));

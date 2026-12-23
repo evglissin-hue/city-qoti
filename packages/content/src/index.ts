@@ -126,7 +126,14 @@ export { MASTERY, masterWords } from './masters';
 export { markPhrases, markWords, type MarkWords } from './marks';
 export { festivalTuning } from './festivals';
 export { floodShelter } from './nature';
-export { EFFECTS, PERCENT_EFFECTS, type EffectWhere, type TownEffect, type TownEffectKey } from './effects';
+export {
+  EFFECTS,
+  PERCENT_EFFECTS,
+  POINT_EFFECTS,
+  type EffectWhere,
+  type TownEffect,
+  type TownEffectKey,
+} from './effects';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';

@@ -4,7 +4,7 @@
 // their workplace. Each hour one worker may move from a less important job to a more important
 // open one, so a new farm or fishery gets hands even when everyone is already employed.
 import { content, type BuildingDef, type ProductionMethod } from '@qoti/content';
-import { BuildingStatus, WARMTH_PER_HOUSEHOLD } from '../../constants';
+import { BuildingStatus } from '../../constants';
 import type { Building, Resident, TickCtx, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { TOWN_HALL } from '../../state/hamlet';
@@ -17,7 +17,7 @@ import { winterMark } from '../carrier/api';
 import { brickTeaches } from '../innovations/api';
 import { isResting } from '../levels/resting';
 import { larderWelcomes, seasonNow, woodpileShort } from '../seasons/api';
-import { woodpile } from '../seasons/stores';
+import { firewoodADay, woodpile } from '../seasons/stores';
 import { engineTarget, STEAM_MILL } from '../steam/api';
 import { jobFits, tierShortages } from '../tiers/api';
 import { lamplighterJobs } from '../supplies/lamplighter';
@@ -107,7 +107,7 @@ export function shortages(state: WorldState): Shortages {
   if (woodpileShort(state)) goods.add('firewood');
   // From Summer day 4, firewood toward the season plan's Fuel mark (days times households).
   const fuel = winterMark(state, 1);
-  if (fuel !== null && woodpile(state) < fuel * state.households.length * WARMTH_PER_HOUSEHOLD) {
+  if (fuel !== null && woodpile(state) < fuel * firewoodADay(state)) {
     goods.add('firewood');
   }
   // A site waiting on materials the stores already hold waits for porters, not goods (willow's

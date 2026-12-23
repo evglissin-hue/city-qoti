@@ -34,7 +34,7 @@ import { dailyOffset, dayIndex, tickOfDay } from '../economy/time';
 import { foodIndexes, pantryFood } from '../residents/needs';
 import { announceHousehold } from '../residents/records';
 import { countCustomer, countSold } from '../levels/counters';
-import { householdVariety, markSeen, SHELF_GOODS } from './balances';
+import { householdVariety, markSeen, SHELF_GOODS, treatsWanted } from './balances';
 import { inStock, marketOpen, outletFree, purchase, tillPrice } from './api';
 import { ROUND_EVERY, TREATS_GROUP } from './round';
 import { accrueTreats, doorstepErrand, tradePass } from './trade';
@@ -342,8 +342,9 @@ function canWork(state: WorldState, h: Household): boolean {
 }
 
 /** Units a group asks of a household per day, in hundredths. */
-export function perDayHundredths(g: NeedGroup, h: Household): number {
-  return Math.round(g.perDay * 100) * (g.perHousehold ? 1 : Math.max(1, h.members.length));
+export function perDayHundredths(state: WorldState, g: NeedGroup, h: Household): number {
+  const n = Math.round(g.perDay * 100) * (g.perHousehold ? 1 : Math.max(1, h.members.length));
+  return g.id === TREATS_GROUP ? treatsWanted(state, n) : n;
 }
 
 /**
@@ -489,10 +490,10 @@ export function shopBaskets(state: WorldState, ctx: TickCtx): void {
       if (g.season !== undefined && g.season !== season) continue;
       // The day's firewood was bought, burned and asked for at 07:30.
       if (g.id === FUEL_GROUP) continue;
-      want(g, perDayHundredths(g, h), tally, inTown);
+      want(g, perDayHundredths(state, g, h), tally, inTown);
       // Food is bought on outings; Treats on the evening round and settled at 21:30.
       if (g.id === FOOD_GROUP || g.id === TREATS_GROUP) continue;
-      h.owed![i]! += perDayHundredths(g, h);
+      h.owed![i]! += perDayHundredths(state, g, h);
       const units = Math.floor(h.owed![i]! / 100);
       if (units <= 0) continue;
       const got = buyGroup(state, h, g, units, taste, likes);

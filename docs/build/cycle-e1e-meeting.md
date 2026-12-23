@@ -26,3 +26,34 @@ Read first: `systems/stories/` and `systems/marks/` (how something is posted, ho
 - A pair, a pair with one away, and solo, each tested through commands.
 - Pictures of the board, the brief, the seal, the Town Book page, four customs seen in the street.
 - Spec 23 (5 and Shared machinery) and `12-hearth.md` (the Town Book) say what is built.
+
+## As built
+
+### What bends the rules
+
+Twenty keys (the eighteen, and two the petitions need: `prices`, how far prices stray from what a thing usually costs, and `snow`, how much lying snow slows everybody). Each is read in one place; with nothing in force every number is what it was (the golden year replays to the same hash, `7d057b3ae2429df1`, before and after).
+
+| Key | Read in | What it moves |
+|---|---|---|
+| arrivals | `residents/lifecycle.ts` `arrivals` | families in a wave (never past the homes standing empty; never the founders) |
+| building | `construction/index.ts` `workUnits`, `repair` | a builder's work a tick, by twentieths |
+| candles | `supplies/pieces.ts` `candlesFor`, `lanternsFor` | the settling, the carrier's shopping, a place's card, the gaps' words |
+| carting | `movement/factors.ts` `haulTicks` | carts, and porters on a task with their barrows |
+| crops | `production/crops.ts` `cropPace` (gardens, orchards, hives), `grows` (a field, tile by tile) | a grain farm's crew tends every tile it has, so its power would ripen nothing sooner: the growth is bent itself |
+| draw | `places/draw.ts` through `placeEffect` | everywhere, or where the effect says |
+| festival | `festivals/score.ts` | points on the score |
+| firewood | `warmth/index.ts` `fireAsks`; `seasons/stores.ts` `firewoodADay` for the marks, the lodge, the job rule and the carrier | a log more or less in some homes; a home asked for none is not cold |
+| friendship | `residents/friends.ts` `befriend` | every meeting in town comes through it |
+| guests | `tourism/arrivals.ts` `arrivalsToday` | |
+| making | `production/crops.ts` `workshopPace` | craft methods, a master's lane too |
+| mood | `residents/needs.ts` `computeMood` | a line in the inspector ("How things are done here") |
+| noise | `hearth/charm/compute.ts` | points where a workshop, a street or a cart is heard at all; a meadow stays quiet |
+| prices | `market/index.ts` `updatePrices` | how far the price curve swings |
+| snow | `weather/effects.ts` `snowWalk` | |
+| threat | `threats/pressure.ts` `dailyGain` | |
+| treats | `market/balances.ts` `treatsWanted` | a household's want and the town's use |
+| trees | `trees/index.ts` | some saplings two stages a step, or none |
+| upkeep | `economy/dial.ts` `upkeepPennies` | |
+| wildlife | `nature/wildlife.ts` `rollSightings` | |
+
+For whoever fills a source next: answer the same list object while nothing has changed (the sum is then a comparison a tick), and call `effectsChanged(state, moved)` from the command or the system that changes what is in force, with the effects that came or went. `withEffects(list, fn)` puts effects in force for a test. `test/effects/readers.test.ts` holds every key to its amount, both ways and stacked; a new key without a reading there does not compile.

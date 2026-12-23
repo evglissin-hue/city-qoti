@@ -18,6 +18,7 @@ import { doorOf, tileX, tileZ, wellsOf } from './places';
 import { marketOpen } from '../market/api';
 import { announceHousehold } from './records';
 import { hasTrait, traitSum } from './traits';
+import { townEffect } from '../effects/api';
 
 export const Need = { food: 0, water: 1, shelter: 2, belonging: 3, beauty: 4 } as const;
 /** Charm at which a settler home counts as beautiful (tune). */
@@ -265,7 +266,7 @@ export function computeMood(state: WorldState, r: Resident): number {
   let mood = 0;
   const market = marketOpen(state);
   for (let i = 0; i < NEED_IDS.length; i++) mood += needPoints(r, i, market);
-  mood += traitSum(r, 'mood') + cheerfulFriendBonus(state, r);
+  mood += traitSum(r, 'mood') + cheerfulFriendBonus(state, r) + townEffect(state, 'mood');
   const t = state.tick;
   for (const m of r.modifiers) mood += modifierValue(m, t);
   return Math.max(0, Math.min(100, Math.round(mood)));

@@ -11,6 +11,7 @@ import { worldIndex } from '../../state/worldIndex';
 import { rankAtLeast } from '../../state/village';
 import { placeState } from '../../state/evenings';
 import { placeIndex } from '../places';
+import { townEffect } from '../effects/api';
 
 /** SUPPLY_KINDS indexes (constants.ts), by name. */
 export const Kind = { nightly: 0, evening: 1, season: 2, outlet: 3, well: 4 } as const;
@@ -62,6 +63,19 @@ export function seasonOfDay(day: number): number {
 /** Pieces draw on the town's goods (SUPPLIES.fromRank, the Village); below it every piece is supplied for nothing. */
 export function suppliesDraw(state: WorldState): boolean {
   return rankAtLeast(state, content.supplies.fromRank);
+}
+
+/**
+ * Candles a night for so many lanterns, one for every `per`, as the town's rules bend how much light it
+ * burns. The settling, the carrier's shopping, a place's card and the gaps' words all ask here.
+ */
+export function candlesFor(state: WorldState, lanterns: number, per: number): number {
+  return Math.ceil((lanterns * (100 + townEffect(state, 'candles'))) / (100 * per));
+}
+
+/** Lanterns so many candles light for a night (`candlesFor` turned round). */
+export function lanternsFor(state: WorldState, candles: number, per: number): number {
+  return Math.floor((candles * per * 100) / (100 + townEffect(state, 'candles')));
 }
 
 /** The supplied pieces in town, by id, with their kind and tile, and the pieces on each tile. */

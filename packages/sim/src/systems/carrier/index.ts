@@ -61,7 +61,6 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   TIERS,
-  WARMTH_PER_HOUSEHOLD,
 } from '../../constants';
 import type { Building, DealOffer, NeighborState, System, TickCtx, WorldState } from '../../contracts';
 import { isStandard } from '../../state/hamlet';
@@ -83,6 +82,7 @@ import { doorTile } from '../movement/api';
 import { renownEffect } from '../renown/api';
 import { calendar } from '../clock/calendar';
 import { isFrozen } from '../seasons/api';
+import { firewoodADay } from '../seasons/stores';
 import { worksWants } from '../steam/api';
 import { isOpen, owed, owing } from '../agreements/api';
 import { agreementViews } from '../../view/agreements';
@@ -810,7 +810,7 @@ export function carrierDay(state: WorldState, ctx: TickCtx): void {
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FOOD]!, want, 'tab');
   }
   if (families[FUEL]!.rule !== 'never' && seasonAt(state.tick).season === 3) {
-    const want = WARMTH_PER_HOUSEHOLD * state.households.length - have(day, FUEL);
+    const want = firewoodADay(state) - have(day, FUEL);
     if (want > 0) buyCheapest(state, day, SHELF_GOODS[FUEL]!, want, 'tab');
   }
   // The works' fuel (a steam mill's coal), from coins in hand: a mill never runs on the tab. A few
