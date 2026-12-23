@@ -14,6 +14,7 @@ import { laidSince, pieceToTake, tileRect, tilesFor, tilesRect } from '../credit
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
+import { placeWord } from '../words';
 
 /** Most seats one line asks for. */
 const MOST = 3;
@@ -92,7 +93,7 @@ export const seatAsks: AskSource = {
           words: 'seats',
           lever: takes.lever,
           fills: [
-            ['place', shownName(row)],
+            ['place', placeWord(shownName(row))],
             ['n', n],
             ['more', want],
             ['es', want === 1 ? '' : 'es'],

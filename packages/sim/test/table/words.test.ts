@@ -2,7 +2,7 @@
 // in, none that raises its voice, and none that speaks to two people in a valley of one.
 import { askWords, cardLetter, clearTable, TABLE } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { countWord, daysWord, fillAsk, say } from '../../src/systems/table/words';
+import { countWord, daysWord, fillAsk, placeWord, say } from '../../src/systems/table/words';
 import { morning } from './harness';
 
 /** Names as long as the game makes them, and numbers in the middle of their range. */
@@ -35,7 +35,7 @@ const LONG: readonly [string, string | number][] = [
   ['percent', '90'],
   ['piece', 'fruit tree'],
   ['pieces', 'lengths of hedge'],
-  ['place', 'the Lantern Walk by the Bellflower cottage'],
+  ['place', 'the second Promenade by the Water'],
   ['project', 'the village sign'],
   ['s', 's'],
   ['es', 'es'],
@@ -93,6 +93,18 @@ describe("the card's words", () => {
         if (best > most) over.push(`${id}: ${best}`);
       }
     expect(over).toEqual([]);
+  });
+
+  it('leave the landmark off a long name, and say the whole of it only where it is the point', () => {
+    expect(placeWord('the Well Gathering Place by the Crabtree cottage')).toBe('the Well Gathering Place');
+    expect(placeWord('the second Promenade by the Water by the Reed townhouse')).toBe(
+      'the second Promenade by the Water',
+    );
+    expect(placeWord('the bench by the Reed cottage')).toBe('the bench by the Reed cottage');
+    expect(placeWord('Where We Sat That Night In The Rain')).toBe('Where We Sat That Night In The Rain');
+    const whole = [['place', 'the second Well Gathering Place by the Mistlethwaite townhouse']] as const;
+    const said = askWords.get('name-place')!.text.map((t) => fillAsk(t, [...whole, ['n', 12]]).length);
+    expect(Math.min(...said)).toBeLessThanOrEqual(TABLE.most);
   });
 
   it('are kept in order, so two branches that add to them do not meet', () => {

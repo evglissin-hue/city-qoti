@@ -32,7 +32,7 @@ import {
 import { lineOf } from '../lines';
 import { canSpend, fitsNear, PIECE_COINS, plotNear, zonedNear, zoneOpen } from '../means';
 import { type AskLook, type AskSource, subjectOf } from '../source';
-import { countWord, type Fills } from '../words';
+import { countWord, type Fills, placeWord } from '../words';
 
 const TREATS = GOOD_FAMILIES.indexOf('treats');
 
@@ -57,7 +57,7 @@ function streetOf(state: WorldState, gap: Gap) {
 
 function named(state: WorldState, gap: Gap): string {
   const row = placeState(state, gap.subject);
-  return row ? shownName(row) : 'that corner';
+  return row ? placeWord(shownName(row)) : 'that corner';
 }
 
 /** Seats laid since `from` within the evening's reach of whatever the gap is about. */

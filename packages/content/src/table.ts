@@ -560,6 +560,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'There were {n} people at {place} last night, and not a bun between them.',
       '{place} drew {n} people, and sold them nothing.',
       '{place} drew {n} people, and not one bun.',
+      'Nobody sells a thing at {place}.',
     ],
     closes: ['Shops zoned within three steps of it, or a market stall.'],
   }],
@@ -679,7 +680,8 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['name-place', {
     text: [
       '{place} had {n} people last night, and no name of its own.',
-      'Folk have started meeting at {place}, which is a mouthful to shout across a street.',
+      'Folk run out of breath saying {place}.',
+      '{place} is a mouthful.',
       '{place} has earned a proper name by now.',
     ],
     closes: ['Think of one between you, and write it on its card.'],
