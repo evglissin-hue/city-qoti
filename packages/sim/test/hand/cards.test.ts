@@ -79,13 +79,14 @@ function visited(s: WorldState, r: Resident, place: string, flags: number): void
   r.round = [stop];
 }
 
-/** Benches round the card's place, until so many can sit there. */
-function seatAll({ s, u }: Under, n: number): void {
+/** Benches in front of the Players' stage, until so many more can sit there. */
+function seatsOut({ s, u }: Under, n: number): void {
   const at = placeOf(s, u.place)!.tile;
   const seats = (): number => seatsAt(house(s, placeOf(s, u.place)));
+  const were = seats();
   for (const by of [1, -1, S, -S, 2, -2, 2 * S, -2 * S, S + 1, S - 1, 1 - S, -S - 1])
-    if (seats() < n) lend(s, 'bench', at + by);
-  expect(seats()).toBeGreaterThanOrEqual(n);
+    if (seats() < were + n) lend(s, 'bench', at + by);
+  expect(seats()).toBeGreaterThanOrEqual(were + n);
 }
 
 const CARDS: Readonly<Record<string, Card>> = {
@@ -602,14 +603,17 @@ const CARDS: Readonly<Record<string, Card>> = {
       const { u } = under;
       for (const k of [2, 3]) {
         atHour(under, 6, day(under, k));
-        seatAll(under, asksFor(under));
+        if (k === 2) seatsOut(under, under.def.n.seats!);
+        // Where they are asked for again, what was put out for them still stands.
         crowds(under, k, [[u.place!, asksFor(under)]]);
       }
     },
-    // A full house before they have come, and one with half of it standing once they have.
+    // A full house before they have come, and one that nobody put a bench out for once they have.
     not: (under) => {
+      seatsOut(under, under.def.n.seats!);
       crowds(under, 1, [[under.u.place!, 60]]);
-      expect(seatsAt(house(under.s, placeOf(under.s, under.u.place)))).toBeLessThan(asksFor(under));
+      under.s.decor.pop();
+      bumpPlaceInputs(under.s);
       crowds(under, 2, [[under.u.place!, 60]]);
     },
   },

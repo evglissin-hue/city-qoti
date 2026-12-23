@@ -418,12 +418,15 @@ const HELP: Readonly<Record<string, Help>> = {
     }
   },
   'pass-closed': feast,
-  players: (h, u, day) => {
+  players: (h, u, day, afternoon) => {
     if (day > 5) return;
     const at = placeOf(h.w, u.place) ?? busiest(h.w, openPlaces(h.w))[0];
-    h.dress(at, u.data[0]! + 2);
-    // And a second row, where the first has filled the ground in front.
-    if (at) h.lay('bench', at.tile, Math.ceil(Math.max(0, u.data[0]! - h.seatsBy(at)) / 2), 4);
+    if (!at) return;
+    // Seats for four more than there were, a second row where the first has filled the ground in front.
+    const want = h.seatsBy(at) + 4;
+    if (afternoon) return;
+    h.dress(at, want);
+    h.lay('bench', at.tile, Math.ceil(Math.max(0, want - h.seatsBy(at)) / 2), 4);
   },
   'raise-the-roof': (h, _u, _day, afternoon) => h.ask('projects', afternoon),
   'rivers-turn': (h, _u, day) => {
