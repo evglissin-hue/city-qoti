@@ -39,6 +39,14 @@ import type { LayerContext, RenderLayer } from './types';
  * the near one has turned into the same drawing (`SPRAY_REACH`, treeMaterial.ts).
  */
 export const TREE_LOD_DISTANCE = 30;
+/**
+ * And beyond which only what still shows of one is drawn: from here a bough is thinner than a pixel, and a
+ * view across the valley has thousands of trees in it.
+ */
+export const TREE_AFAR_DISTANCE = 74;
+/** The most vertices a tree has over there (the pool's rows are that long). */
+const AFAR_ROOM = 264;
+type TreeLevel = 'high' | 'low' | 'afar';
 /** Shapes a dead tree still standing is drawn in. */
 const SNAGS = 3;
 /** A crown this near a building (tiles) keeps to a size that stays off its roof. */
@@ -54,8 +62,9 @@ const kindId = (species: number, stage: number, shape: number): string => `${spe
 class TreeKinds {
   readonly kinds: ScatterKind[] = [];
   readonly far: ShapePool;
+  readonly afar: ShapePool;
   private readonly near: (BufferGeometry | null)[] = [];
-  private readonly makes: ((lod: 'high' | 'low') => BufferGeometry)[] = [];
+  private readonly makes: ((lod: TreeLevel) => BufferGeometry)[] = [];
   private year = 0;
 
   constructor(private readonly env: WorldEnv) {
@@ -69,8 +78,12 @@ class TreeKinds {
             const g = kit.build({
               stage,
               seed,
-              lod,
-              params: { shape, ...(lod === 'low' ? { year: this.year } : {}) },
+              lod: lod === 'high' ? 'high' : 'low',
+              params: {
+                shape,
+                ...(lod === 'high' ? {} : { year: this.year }),
+                ...(lod === 'afar' ? { afar: 1 } : {}),
+              },
             });
             markKind(g, def.shade);
             return g;
@@ -79,12 +92,14 @@ class TreeKinds {
     }
     // The dead ones still standing.
     const dead = kitById.get('snag')!;
-    for (let v = 0; v < SNAGS; v++) this.add(`snag:${v}`, (lod) => dead.build({ seed: 64 + v * 13, lod }));
+    for (let v = 0; v < SNAGS; v++)
+      this.add(`snag:${v}`, (lod) => dead.build({ seed: 64 + v * 13, lod: lod === 'high' ? 'high' : 'low' }));
     this.year = this.today();
     this.far = new ShapePool(this.kinds.length, (k) => this.makes[k]!('low'));
+    this.afar = new ShapePool(this.kinds.length, (k) => this.makes[k]!('afar'), AFAR_ROOM);
   }
 
-  private add(id: string, make: (lod: 'high' | 'low') => BufferGeometry): void {
+  private add(id: string, make: (lod: TreeLevel) => BufferGeometry): void {
     this.makes.push(make);
     const k = this.near.push(null) - 1;
     const near = (): BufferGeometry => (this.near[k] ??= make('high'));
@@ -115,12 +130,14 @@ class TreeKinds {
     if (year === this.year) return false;
     this.year = year;
     this.far.refresh();
+    this.afar.refresh();
     return true;
   }
 
   dispose(): void {
     for (const g of this.near) g?.dispose();
     this.far.dispose();
+    this.afar.dispose();
   }
 }
 
@@ -243,16 +260,18 @@ export function treesLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       trees = new TreeKinds(env);
-      const pool = trees.far.texture;
-      const material = createCrownMaterial(env);
+      const [forEnv, material] = [env, createCrownMaterial(env)];
       const depthMaterial = createCrownDepthMaterial(env, { leafFall: true });
-      const low = {
-        shapes: trees.far,
-        material: createCrownMaterial(env, { pool }),
-        depthMaterial: createCrownDepthMaterial(env, { leafFall: true, pool }),
-      };
-      materials = [material, depthMaterial, low.material, low.depthMaterial];
-      field = new ScatterField(c.scene, material, trees.kinds, env, depthMaterial, { low });
+      const pooled = (shapes: ShapePool) => ({
+        shapes,
+        material: createCrownMaterial(forEnv, { pool: shapes.texture }),
+        depthMaterial: createCrownDepthMaterial(forEnv, { leafFall: true, pool: shapes.texture }),
+      });
+      const [low, afar] = [pooled(trees.far), { ...pooled(trees.afar), from: TREE_AFAR_DISTANCE }];
+      materials = [material, depthMaterial, low, afar].flatMap((m) =>
+        'shapes' in m ? [m.material, m.depthMaterial] : [m],
+      );
+      field = new ScatterField(c.scene, material, trees.kinds, env, depthMaterial, { low, afar });
       tiles = new SurfaceTiles(c.mirror);
       dirt.markAll();
       // Trees near the start are there for the first frame; the rest stream in nearest first.

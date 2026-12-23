@@ -55,11 +55,16 @@ export interface PoolLevel {
   shadows?: boolean;
 }
 
-/** The levels of a field that are drawn from pools; a pooled level's kinds need no geometry of their own. */
+/**
+ * The levels of a field that are drawn from pools; a pooled level's kinds need no geometry of their own.
+ * `afar` takes over from a pooled `low` past `from` (world units, scaled as the kinds' own distances are).
+ */
 export interface Pools {
   high?: PoolLevel;
   low?: PoolLevel;
+  afar?: PoolLevel & { from: number };
 }
+type PoolId = keyof Pools;
 
 /** A pool's one mesh, its instances' rows, and how many are filled in so far. */
 interface PoolMesh {
@@ -77,7 +82,7 @@ export interface ScatterChunk {
    * `forestLow` is on (forest trees beyond the town, on Low and Medium). Absent means none.
    */
   farOnly?: number[][];
-  /** Each instance's level at the last fill (0 none yet, 1 high, 2 low), for hysteresis. */
+  /** Each instance's level at the last fill (0 none yet, 1 high, 2 low, 3 afar), for hysteresis. */
   levels?: Uint8Array[];
   /** Height range of the chunk's instances, for culling. */
   minY: number;
@@ -186,8 +191,8 @@ export class ScatterField {
    * `forestLow` is on, so a forest is low from any usual camera but full when you stand in it.
    */
   static readonly FOREST_SHARE = 0.4;
-  /** Instances drawn at the last fill, by kind id (for stats and tests). */
-  readonly drawn = new Map<string, { high: number; low: number }>();
+  /** Instances drawn at the last fill, by kind id (for stats and tests); `low` holds those `afar` too. */
+  readonly drawn = new Map<string, { high: number; low: number; afar: number }>();
 
   constructor(
     private readonly scene: Scene,
@@ -315,10 +320,10 @@ export class ScatterField {
     return true;
   }
 
-  private readonly pooled: { high: PoolMesh | null; low: PoolMesh | null } = { high: null, low: null };
+  private readonly pooled: Record<PoolId, PoolMesh | null> = { high: null, low: null, afar: null };
 
   /** The mesh of a pooled level with room for `need` instances, emptied; null for a level that has none. */
-  private ensurePool(which: 'high' | 'low', need: number): PoolMesh | null {
+  private ensurePool(which: PoolId, need: number): PoolMesh | null {
     const pool = this.pools[which];
     if (!pool) return null;
     let at = this.pooled[which];
@@ -423,6 +428,9 @@ export class ScatterField {
       });
     const poolHigh = this.ensurePool('high', all);
     const poolLow = this.ensurePool('low', all);
+    const poolAfar = poolLow && this.ensurePool('afar', all);
+    const from = (this.pools.afar?.from ?? Infinity) * this.lod;
+    const fromBand = from * ScatterField.HYSTERESIS;
     for (let k = 0; k < this.kinds.length; k++) {
       const kind = this.kinds[k]!;
       const max = (kind.maxDistance ?? Infinity) * this.lod;
@@ -436,7 +444,7 @@ export class ScatterField {
       if (need === 0) {
         if (lv.high.mesh) lv.high.mesh.count = 0;
         if (lv.low.mesh) lv.low.mesh.count = 0;
-        this.drawn.set(kind.id, { high: 0, low: 0 });
+        this.drawn.set(kind.id, { high: 0, low: 0, afar: 0 });
         continue;
       }
       // A near level only where something can be near: from afar a pooled wood never builds it.
@@ -458,14 +466,19 @@ export class ScatterField {
           : null;
       const rowHigh = high && poolHigh ? this.pools.high!.shapes.row(k) : 0;
       const rowLow = poolLow && lod < Infinity ? this.pools.low!.shapes.row(k) : 0;
+      const rowAfar = poolAfar && lod < Infinity ? this.pools.afar!.shapes.row(k) : 0;
       const hm = high ? (high.instanceMatrix.array as Float32Array) : null;
       const hc = high ? (high.instanceColor!.array as Float32Array) : null;
       const lm = low ? (low.instanceMatrix.array as Float32Array) : null;
       const lc = low ? (low.instanceColor!.array as Float32Array) : null;
       const h0 = high && poolHigh ? poolHigh.count : 0;
       const l0 = poolLow ? poolLow.count : 0;
+      const a0 = poolAfar ? poolAfar.count : 0;
+      const am = poolAfar ? (poolAfar.mesh.instanceMatrix.array as Float32Array) : null;
+      const ac = poolAfar ? (poolAfar.mesh.instanceColor!.array as Float32Array) : null;
       let nh = h0;
       let nl = l0;
+      let na = a0;
       for (let c = 0; c < visible.length; c++) {
         if (dists[c]! >= max) continue;
         const chunk = visible[c]!;
@@ -489,18 +502,22 @@ export class ScatterField {
           // Keep the level within the band either side of the swap distance, so trees near it do
           // not flicker between levels as the camera breathes in and out.
           let useLow = false;
+          let useAfar = false;
           if (lm !== null && lv) {
             const prev = lv[i]!;
             const at = far?.[i] ? lod * ScatterField.FOREST_SHARE : lod;
             const b = far?.[i] ? band * ScatterField.FOREST_SHARE : band;
-            useLow = prev === 2 ? d > at - b : prev === 1 ? d > at + b : d > at;
-            lv[i] = useLow ? 2 : 1;
+            useLow = prev >= 2 ? d > at - b : prev === 1 ? d > at + b : d > at;
+            if (useLow && am)
+              useAfar = d > (prev === 3 ? from - fromBand : prev === 2 ? from + fromBand : from);
+            lv[i] = useAfar ? 3 : useLow ? 2 : 1;
           }
           if (!hm) useLow = true;
-          const outM = useLow ? lm! : hm!;
-          const outC = useLow ? lc! : hc!;
-          const at = useLow ? nl++ : nh++;
-          if (useLow) {
+          const outM = useAfar ? am! : useLow ? lm! : hm!;
+          const outC = useAfar ? ac! : useLow ? lc! : hc!;
+          const at = useAfar ? na++ : useLow ? nl++ : nh++;
+          if (useAfar) poolAfar!.rows.array[at] = rowAfar;
+          else if (useLow) {
             if (poolLow) poolLow.rows.array[at] = rowLow;
           } else if (poolHigh) poolHigh.rows.array[at] = rowHigh;
           const shrink = d > fadeFrom ? 1 - (d - fadeFrom) / (max - fadeFrom) : 1;
@@ -518,9 +535,10 @@ export class ScatterField {
       if (low && !poolLow) settle(low, nl);
       if (high && poolHigh) poolHigh.count = nh;
       if (poolLow) poolLow.count = nl;
-      this.drawn.set(kind.id, { high: nh - h0, low: nl - l0 });
+      if (poolAfar) poolAfar.count = na;
+      this.drawn.set(kind.id, { high: nh - h0, low: nl - l0 + na - a0, afar: na - a0 });
     }
-    for (const pool of [poolHigh, poolLow]) {
+    for (const pool of [poolHigh, poolLow, poolAfar]) {
       if (!pool) continue;
       settle(pool.mesh, pool.count);
       pool.rows.needsUpdate = true;
@@ -528,12 +546,12 @@ export class ScatterField {
   }
 
   dispose(): void {
-    for (const at of [this.pooled.high, this.pooled.low]) {
+    for (const at of [this.pooled.high, this.pooled.low, this.pooled.afar]) {
       if (!at) continue;
       this.scene.remove(at.mesh);
       at.mesh.dispose();
     }
-    this.pooled.high = this.pooled.low = null;
+    this.pooled.high = this.pooled.low = this.pooled.afar = null;
     for (const lv of this.levels) {
       for (const m of [lv.high.mesh, lv.low.mesh]) {
         if (!m) continue;

@@ -251,6 +251,32 @@ describe('what the levels are made of', () => {
       }
   });
 
+  it('from across the valley a tree is what still shows of it: a third of the triangles, as tall and as wide', () => {
+    const afar = (id: string, s: TreeShape, year: number): BufferGeometry =>
+      kitById.get(id)!.build({
+        stage: 3,
+        seed: seedOf(id, s),
+        lod: 'low',
+        params: { shape: s, year, afar: 1 },
+      });
+    let [all, far] = [0, 0];
+    for (const id of SPECIES)
+      for (const s of SHAPES) {
+        const [g, was] = [afar(id, s, TREE_YEAR.leaf), grown(id, s, 'low', TREE_YEAR.leaf)];
+        all += tris(was);
+        far += tris(g);
+        expect(tris(g), `${id} ${s} in leaf`).toBeLessThanOrEqual(64);
+        // While the leaves turn it has its leaves and its boughs, and that is the most there ever is.
+        expect(tris(afar(id, s, TREE_YEAR.leaf | TREE_YEAR.bare)), `${id} ${s} turning`).toBeLessThanOrEqual(
+          88,
+        );
+        const [a, b] = [outline(was), outline(g)];
+        expect(Math.abs(b.top - a.top), `${id} ${s} top`).toBeLessThan(0.18);
+        expect(Math.abs(b.reach - a.reach), `${id} ${s} reach`).toBeLessThan(0.24);
+      }
+    expect(far / all).toBeLessThan(0.5);
+  });
+
   it('sprays face out of their crown, no two of them in one place', () => {
     for (const id of DECIDUOUS)
       for (const s of SHAPES) {
