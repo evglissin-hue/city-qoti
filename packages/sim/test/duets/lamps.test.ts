@@ -25,13 +25,21 @@ describe('where the walk is', () => {
     expect(subject).toBe(w.lamps[8]!.id);
   });
 
-  it('has an odd number of lamps, from the middle of what there is, and never fewer than five', () => {
+  it('has an odd number of lamps, and never fewer than five', () => {
     expect(rowOf(litVillage(['Ada'], 8))!.lamps).toHaveLength(7);
     expect(rowOf(litVillage(['Ada'], 5))!.lamps).toHaveLength(5);
     expect(rowOf(litVillage(['Ada'], 4))).toBeNull();
-    const long = litVillage(['Ada'], 17);
-    expect(rowOf(long)!.lamps).toHaveLength(LAMPS.most);
-    expect(rowOf(long)!.lamps[0]!.id).toBe(long.hearth.sites[0]!.members[3]);
+    expect(rowOf(litVillage(['Ada'], 17))!.lamps).toHaveLength(LAMPS.most);
+  });
+
+  it('would sooner leave two of them out than start anybody with their back against a house', () => {
+    const s = litVillage();
+    const before = rowOf(s)!;
+    const first = Math.floor(before.lamps[0]!.fx / 256);
+    s.map.occupant[before.row * MAP_SIZE + first - 1] = 999;
+    const row = rowOf(s)!;
+    expect(row.lamps).toHaveLength(7);
+    expect(row.lamps[0]!.fx).toBeGreaterThan(before.lamps[0]!.fx);
   });
 
   it('takes two lamps side by side for one, and stops at a dark stretch', () => {

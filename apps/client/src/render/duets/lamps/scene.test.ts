@@ -13,6 +13,7 @@ import {
   type WorldState,
 } from '@qoti/sim';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { walkable, type MomentReads } from '../../moments';
 import { groundY, type SurfaceReader } from '../../surface';
 import { mirrorOf, playOnScreens, village } from '../kit';
 import { mine as hands } from '../mine';
@@ -144,7 +145,8 @@ describe('the road', () => {
     const people = scene.people(mirror, d);
     expect(new Set(people.map((p) => p.id)).size).toBe(people.length);
     expect(people.length).toBeGreaterThan(6);
-    for (const p of people) expect(mirror.occupant(Math.floor(p.x), Math.floor(p.z))).toBe(0);
+    for (const p of people)
+      expect(walkable(mirror as unknown as MomentReads, p.x, p.z), `${p.id}`).toBe(true);
   });
 
   it('is looked down from behind each of them, from their own ends', () => {

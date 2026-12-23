@@ -345,6 +345,17 @@ export class LampsScene implements Scene {
     return news;
   }
 
+  /**
+   * Which way somebody turns with a flame to keep: their back to the wind, and so round to whoever is
+   * following them, or as far round as shows what they have in their hands.
+   */
+  private lee(i: 0 | 1, lamp: LampSpot): number {
+    const s = way(i);
+    const turned = this.blows === -s ? 2.55 : 1.95;
+    const [a, b] = [Math.cos(turned) * s, Math.sin(turned) * (lamp.aside < 0 ? 1 : -1)];
+    return this.ground.axis === 0 ? Math.atan2(a, b) : Math.atan2(b, a);
+  }
+
   /** Puts one of the two where they are at a count, and their flame where it is. */
   private stand(i: 0 | 1, count: number, dt: number): void {
     const h = this.holders[i];
@@ -374,9 +385,11 @@ export class LampsScene implements Scene {
     h.walked += moved;
     const lamp = this.lampFor(i);
     const behind = k > 0 ? l.lamps[this.index(i, k - 1)]!.glass : l.crocks[i];
+    const shut = t.does === LAMP_DOES.shelter;
     const mineToo = i === hands.hand && mine.aim !== null;
-    const face =
-      h.pace > 0.25 && far > 0.02
+    const face = shut
+      ? this.lee(i, lamp)
+      : h.pace > 0.25 && far > 0.02
         ? Math.atan2(gx - h.x, gz - h.z)
         : mineToo && t.burns
           ? Math.atan2(mine.aim![0] - nx, mine.aim![2] - nz)
@@ -390,7 +403,6 @@ export class LampsScene implements Scene {
 
     const wick = t.does === LAMP_DOES.wick;
     const back = t.does === LAMP_DOES.back;
-    const shut = t.does === LAMP_DOES.shelter;
     const aim = mineToo && !shut ? mine.aim! : null;
     const reach = (p: V3): number =>
       clamp01(1.25 - Math.hypot(p[0] - lamp.glass[0], p[1] - lamp.glass[1], p[2] - lamp.glass[2]) / 0.42);
@@ -481,10 +493,32 @@ export class LampsScene implements Scene {
     };
   }
 
-  over(hand: 0 | 1 | null): V3 | null {
-    if (this.up > 0.9) return [this.ground.x, this.ground.y + 0.6, this.ground.z];
-    const h = this.holders[hand ?? 0];
-    return [h.x, h.y + 0.45, h.z];
+  over(hand: 0 | 1 | null): { from: V3; or: StageShot[] } {
+    const l = this.ground;
+    const i = hand ?? 0;
+    if (this.up > 0.9) return { from: [l.x, l.y + 0.6, l.z], or: [this.behind(i, 0, 3.4, 2.4)] };
+    const h = this.holders[i];
+    const side = this.lampFor(i).aside < 0 ? -1 : 1;
+    return {
+      from: [h.x, h.y + 0.45, h.z],
+      or: [
+        this.behind(i, 0, 1.5, 0.72),
+        this.behind(i, side * 0.3, 1.45, 0.7),
+        this.behind(i, -side * 0.1, 1, 0.95),
+      ],
+    };
+  }
+
+  /** From `back` tiles behind one of them and `aside` of the road's middle, looking on down the road. */
+  private behind(i: 0 | 1, aside: number, back: number, high: number): StageShot {
+    const l = this.ground;
+    const h = this.holders[i];
+    const s = way(i);
+    const along = this.up > 0.9 ? l.lamps[(l.lamps.length - 1) / 2]!.along : l.axis === 0 ? h.x : h.z;
+    const y = this.up > 0.9 ? l.y : h.y;
+    const [ex, ez] = onRoad(l, along - s * back, aside);
+    const [lx, lz] = onRoad(l, along + s * 1.5, aside * 0.3);
+    return { eye: [ex, y + high, ez], look: [lx, y + 0.42, lz], ease: this.up > 0.9 ? 2.1 : 0.5 };
   }
 
   people(m: Mirror, d: Duet): Player[] {

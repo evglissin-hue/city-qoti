@@ -206,7 +206,11 @@ class DuetHost {
     const roof = renderer?.rig.obstacleTop;
     if (!over || !roof) return shot;
     // A tree is as bad as a house to have a camera in.
-    return clearShot(shot, over, (x, z) => roof(x, z) ?? (mirror.tree(x, z) ? over[1] + 2 : null));
+    return clearShot(
+      [shot, ...over.or],
+      over.from,
+      (x, z) => roof(x, z) ?? (mirror.tree(x, z) ? over.from[1] + 2 : null),
+    );
   }
 
   /** The keys are the act's while the stage is this seat's: nothing else in the valley hears one. */

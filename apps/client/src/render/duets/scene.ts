@@ -32,10 +32,11 @@ export interface Scene {
   /** The camera for a hand's own side (null: only looking on). */
   shot(d: Duet, hand: 0 | 1 | null): StageShot;
   /**
-   * Whose shoulder it looks across, where it goes among houses: the host brings it in along that line when
-   * there is one in the way. Absent, the act is done on open ground.
+   * Whose shoulder it looks across, where it goes among houses, and other ways of taking the same picture, the
+   * likeliest first: the host takes the first with nothing in the way of it, and brings the camera in where
+   * there is none. Absent, the act is done on open ground.
    */
-  over?(hand: 0 | 1 | null): readonly [x: number, y: number, z: number] | null;
+  over?(hand: 0 | 1 | null): { from: readonly [x: number, y: number, z: number]; or: readonly StageShot[] };
   /** Everybody in it and watching it. Asked again when `d.hands` changes hands. */
   people(m: Mirror, d: Duet): Player[];
   /** Points of it the interface hangs words and names on, by name, in the world. */

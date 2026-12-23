@@ -47,27 +47,52 @@ function straights(tiles: readonly number[], axis: 0 | 1): { row: number; from: 
   return out;
 }
 
-/** The longest odd run of lamps, each a fair walk from the last, taken from the middle of what there is. */
-function pick(lamps: readonly Decor[], axis: 0 | 1, row: number): Decor[] {
+/** Tiles of open ground past a lamp, going `way` along its road, up to three: room to start from. */
+function roomPast(state: WorldState, d: Decor, axis: 0 | 1, row: number, way: 1 | -1): number {
+  const { occupant, tree, water } = state.map;
+  const from = Math.floor(alongOf(d, axis));
+  for (let n = 1; n <= 3; n++) {
+    const u = from + n * way;
+    if (u < 0 || u >= MAP_SIZE) return n - 1;
+    const t = axis === 0 ? row * MAP_SIZE + u : u * MAP_SIZE + row;
+    if (occupant[t] !== 0 || tree[t] !== 0 || water[t] !== 0) return n - 1;
+  }
+  return 3;
+}
+
+/**
+ * The best odd run of lamps, each a fair walk from the last: as many as there are, but rather two fewer than
+ * have somebody begin with their back against a house. `score` tells one road's from another's.
+ */
+function pick(
+  state: WorldState,
+  lamps: readonly Decor[],
+  axis: 0 | 1,
+  row: number,
+): { lamps: Decor[]; score: number } {
   const one = lampsApart(lamps, axis, row);
   let best: Decor[] = [];
-  for (let i = 0; i < one.length;) {
+  let most = 0;
+  const before = one.map((d) => roomPast(state, d, axis, row, -1));
+  const after = one.map((d) => roomPast(state, d, axis, row, 1));
+  for (let i = 0; i < one.length; i++) {
     let j = i;
-    while (j + 1 < one.length && alongOf(one[j + 1]!, axis) - alongOf(one[j]!, axis) <= LAMPS.farthest) j++;
-    const n = Math.min(LAMPS.most, j - i + 1);
-    const odd = n % 2 === 0 ? n - 1 : n;
-    if (odd > best.length) {
-      const from = i + Math.floor((j - i + 1 - odd) / 2);
-      best = one.slice(from, from + odd);
+    for (let n = 1; n <= LAMPS.most && j < one.length; n++, j++) {
+      if (n > 1 && alongOf(one[j]!, axis) - alongOf(one[j - 1]!, axis) > LAMPS.farthest) break;
+      if (n < LAMPS.least || n % 2 === 0) continue;
+      const score = n * 10 + (before[i]! + after[j]!) * 11;
+      if (score <= most) continue;
+      most = score;
+      best = one.slice(i, j + 1);
     }
-    i = j + 1;
   }
-  return best;
+  return { lamps: best, score: most };
 }
 
 /** The road of a Lantern Walk with the most lamps in a row, or null while none has enough. */
 export function rowOf(state: WorldState): LampRow<Decor> | null {
   let best: LampRow<Decor> | null = null;
+  let most = 0;
   for (const site of state.hearth.sites) {
     if (site.pattern !== 'lantern-walk') continue;
     const lamps = site.members
@@ -83,9 +108,10 @@ export function rowOf(state: WorldState): LampRow<Decor> | null {
             return Math.abs(asideOf(d, axis, row)) <= LAMPS.beside && u >= from - 0.6 && u <= to + 1.6;
           })
           .sort((a, b) => alongOf(a, axis) - alongOf(b, axis) || a.id - b.id);
-        const row2 = pick(beside, axis, row);
-        if (row2.length >= LAMPS.least && row2.length > (best?.lamps.length ?? 0))
-          best = { lamps: row2, axis, row };
+        const run = pick(state, beside, axis, row);
+        if (run.score <= most) continue;
+        most = run.score;
+        best = { lamps: run.lamps, axis, row };
       }
   }
   return best;
