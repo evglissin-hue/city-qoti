@@ -111,6 +111,9 @@ const OUTCROP_CELL = 19;
 const OUTCROP_FROM = 4.5;
 const OUTCROP_FULL = 9;
 
+/** How far over the ground round it the top of a hill stands to be all crown (levels). */
+const CROWN = 0.4;
+
 /** An outcrop: where its middle is, how far it reaches (tiles) and how bare it is (0 to 1). */
 export interface Outcrop {
   x: number;
@@ -142,6 +145,8 @@ export class Sward {
   readonly stone = new Float32Array(TILES);
   /** Wet ground, where rushes and meadowsweet grow: by the water, and in the hollows of the hill. */
   readonly wet = new Float32Array(TILES);
+  /** How it lies: 1 on a crown, -1 in a hollow, 0 on the level and on an even slope. */
+  readonly lies = new Float32Array(TILES);
   /** The height the hill's steps are lines of (ledges.ts), where the ground is stony at all. */
   private readonly rise = new Float32Array(TILES);
   private steps: Map<number, Ledge[]> | null = null;
@@ -158,7 +163,7 @@ export class Sward {
   /** Works it all out again: the land itself has changed (a field laid out, a pond dug, a bank raised). */
   refresh(): void {
     const { terrain, water, height } = this.layers;
-    const { hay, heath, stone, wet, rise } = this;
+    const { hay, heath, stone, wet, lies, rise } = this;
     this.steps = null;
     // (`stone` holds how near the rock is, and `heath` the height of the ground round, until the last pass.)
     for (let z = 0; z < N; z++)
@@ -215,6 +220,7 @@ export class Sward {
         // The hill as it lies with a slow swell over it, so its flat top has its steps too.
         if (near > 0.1) rise[i] = round + 2.1 * patch(x, z, 12, 1141) + 0.9 * patch(x, z, 5.6, 1142);
         else rise[i] = round;
+        lies[i] = water[i] ? 0 : Math.max(-1, Math.min(1, (round - broad[i]!) / CROWN));
         const hollow = water[i]
           ? 0
           : smoothstep(0.2, 0.55, broad[i]! - round + 0.3 * (patch(x, z, 9, 87) - 0.6)) *

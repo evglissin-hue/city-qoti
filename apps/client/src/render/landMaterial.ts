@@ -10,6 +10,7 @@ import { groundTexturesFor } from './groundRead';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { meadowPaint } from './meadowPaint';
 import { SOLID_POOL_GLSL } from './shapePool';
+import { SNOW_GLSL } from './snowfield';
 import { STRIKE } from './sward';
 import { lin, SWARD_LAYER, TURF_GLSL, turfUniforms } from './turf';
 import { WASH_GLSL } from './washes';
@@ -31,6 +32,7 @@ uniform vec3 uSunDir;
 ${LIGHT_MAP_GLSL}
 ${NOISE_GLSL}
 ${WASH_GLSL}
+${SNOW_GLSL}
 ${TURF_GLSL}
 // The ground's paint at a point, as ground.ts lays it.
 vec3 qTurfHere(vec2 wp, vec2 dx, vec2 dy, out QTurf t) {
@@ -83,6 +85,7 @@ vec3 qLandPaint(vec3 base) {
     // Warmer and drier than the turf round it, its south side most.
     c = turf * base * vec3(1.08, 1.03, 0.86);
     c = mix(turf, c, smoothstep(0.0, 0.05, vQOver));
+    lies = 0.2;
   } else {
     // Hay: combed strokes down its sides, and the stubble showing at its foot.
     float a = atan(vQUpward.z, vQUpward.x);
@@ -90,8 +93,9 @@ vec3 qLandPaint(vec3 base) {
     c *= 1.0 + (straw.b - 0.5) * vec3(0.9, 0.86, 0.7) + (straw.r - 0.5) * 0.3;
     c = mix(turf, c, smoothstep(0.002, 0.022, vQOver + (t.fine.b - 0.5) * 0.045));
   }
-  float cap = smoothstep(0.45, 0.8, up + (t.blot.a - 0.5) * 0.35);
-  c = mix(c, ${lin(0xf0f0ee)}, cap * uSnow * 0.92);
+  // Snow lies on what is level, and is heaped wherever the ground's turf comes up to a stone.
+  float cap = max(smoothstep(0.45, 0.8, up + (t.blot.a - 0.5) * 0.35), 1.0 - lies);
+  c = mix(c, qSnowOn(normalize(vQUpward), uSunDir.xz, t), cap * uSnow * 0.95);
   return mix(c, mix(c, vec3(0.74, 1.02, 0.9) * dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.55), uNight * (1.0 - 0.6 * lies));
 }
 `;

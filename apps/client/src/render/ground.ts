@@ -22,8 +22,9 @@ import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
 import { fieldTone } from './patchwork';
-import { CROWNS_GLSL, LAND_SNOW, RIM_WOODS_GLSL } from './layers/horizon';
+import { CROWNS_GLSL, RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
+import { SNOW_GLSL, SNOWFIELD_GLSL } from './snowfield';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { DROWN_GLSL, riverSheets } from './riverPaint';
@@ -39,7 +40,7 @@ import { FLOWER_LAYER, groundMaps, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUnifo
  *   and flags, for roads, doorsteps, field furrows, crops and desire paths.
  * - detail (filtered, V1C): R mown grass (lawns within a few tiles of buildings), G worn earth (under
  *   benches and seats, in front of doors), B soil fertility (0 thin to 255 rich), A long grass.
- * - maps (filtered): what covers the open ground (`sward.ts`: heath, stone, wet, grazed), and the flowers.
+ * - maps (filtered): what covers the open ground (`sward.ts`: heath, stone, wet, and how it lies), and the flowers.
  * The ground shader adds the detail on top: the turf's washes and dabs (washes.ts, turf.ts), the hill's
  * rock, flowers, worn earth, the soil showing through, furrows, roads with ruts, wet banks, the ground AO
  * texture (groundAo.ts), drifting cloud shade, lantern glow pools at night and mist at the valley's rim.
@@ -388,7 +389,7 @@ export class GroundTextures {
     cover[o] = Math.round(heath * 255);
     cover[o + 1] = Math.round((open || own < 0 ? stone : stone * 0.5) * 255);
     cover[o + 2] = Math.round(this.sward.wet[at]! * (1 - mown) * 255);
-    cover[o + 3] = 0;
+    cover[o + 3] = Math.round((0.5 + 0.5 * this.sward.lies[at]!) * 255);
 
     if (terrain === Terrain.field) {
       if (fieldRowsAlongX(L.terrain, x, z)) flags |= GroundFlag.rowsAlongX;
@@ -488,7 +489,7 @@ float qShingle(vec2 wp) {
 `;
 
 const GROUND_FRAGMENT = /* glsl */ `
-vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float grassy, float fade);
+vec3 qGroundSeason(vec3 col, vec2 wp, QTurf turf, float road, float above, float ao, float grassy, float fade);
 vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
   bool alongX = qBit(flags, 2.0);
   float across = alongX ? wp.y : wp.x;
@@ -648,6 +649,8 @@ vec3 qStones(vec2 uv, vec2 gx, vec2 gy, out float body) {
 // anything branches: a texture read inside a branch has no slopes of its own on some GPUs.
 vec3 gQDx, gQDy;
 vec2 gQSx, gQSy;
+${SNOW_GLSL}
+${SNOWFIELD_GLSL}
 
 // The bed under \`d\` of water. Clean gravel on shoals and riffles, sand in the runs, silt where the
 // water is slack; weed combed out along the current, thickest in the runs. Then the water over it.
@@ -678,7 +681,7 @@ vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
 // A bank: turf grown lush toward the water, bare earth and stones where it is too steep to hold any,
 // a beach of gravel on a shoal, and a wet margin at the waterline. \`town\`: dressed stone instead.
 vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
-  float up = clamp(vQUp, 0.0, 1.0);
+  float up = clamp(vQNormal.y, 0.0, 1.0);
   // High and flat enough, it is the meadow as it was painted.
   if (above > 0.5 && up > 0.79) return turf;
   vec3 dw = gQDx;
@@ -782,6 +785,7 @@ vec3 qGround(vec3 base) {
   if (grassy) {
     vec4 cover = texture(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}));
     QSward s = qSwardAt(turf, gd, cover);
+    gQLies = vec3(cover.a * 2.0 - 1.0, smoothstep(0.05, 0.35, gd.a) * (1.0 - s.heath), max(s.heath, s.tall * 0.7));
     // Soil you can see: clover on rich ground, a little bare earth on thin; the tile's tint carries most of it.
     col = mix(col, col * vec3(0.8, 0.93, 0.76), clamp(soil * 1.6 - 0.35, 0.0, 1.0) * 0.5 * smoothstep(0.62, 0.8, turf.blot.a));
     col = mix(col, col * vec3(1.12, 0.98, 0.78), clamp(-soil * 1.6 - 0.35, 0.0, 1.0) * 0.6 * smoothstep(0.5, 0.8, turf.blot.b));
@@ -799,7 +803,7 @@ vec3 qGround(vec3 base) {
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
     bare = rock.a;
     col = mix(col * (1.0 - 1.3 * bare * (1.0 - bare)), rock.rgb, bare);
-    col = qMoonlit(col, uNight * (1.0 - bare));
+    col = qByMoon(col, uNight * (1.0 - bare));
   } else {
     col = qDabsOf(turf.fine, turf.laid, col, 0.4);
   }
@@ -900,15 +904,13 @@ vec3 qGround(vec3 base) {
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
     col = qPuddles(col, wp, ao, road, worn, fade);
   col *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
-  return qGroundSeason(col, wp, road, above, ao, grassy ? 1.0 - bare : 0.0, fade);
+  return qGroundSeason(col, wp, turf, road, above, ao, grassy ? 1.0 - bare : 0.0, fade);
 }
 
-// The season and the weather on the ground. Snow (uSnow, the world env's) settles first in
-// the hollows and against walls (the ground AO), patchy where it is thin, with a hint of what is
-// under it (furrows, kerbs); roads and paths keep trodden snow with darker wheel and boot lines;
-// none on the water or the wet margin. Rain darkens the ground a little, roads more; heat and
-// drought turn the grass to straw.
-vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float grassy, float fade) {
+// The season and the weather on the ground. Snow (uSnow, the world env's) is snowfield.ts's; none on the
+// water or the wet margin. Rain darkens the ground a little, roads more; heat and drought turn the grass
+// to straw.
+vec3 qGroundSeason(vec3 col, vec2 wp, QTurf turf, float road, float above, float ao, float grassy, float fade) {
   if (uDry > 0.001 && grassy > 0.5) {
     float patchy = 0.6 + 0.4 * qNoise(wp * 0.6 + 4.0);
     col = mix(col, col * vec3(1.12, 1.0, 0.68), uDry * 0.55 * patchy);
@@ -957,26 +959,7 @@ vec3 qGroundSeason(vec3 col, vec2 wp, float road, float above, float ao, float g
       col = mix(col, pc, dab * 0.75);
     }
   }
-  if (uSnow < 0.001) return col;
-  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  // Drifts: deeper where the AO is (walls, hedges, crowns), thinner on open ground as it starts.
-  float n = qNoise(wp * 0.7) * 0.65 + qNoise(wp * 2.9 + 9.0) * 0.35;
-  float cover = smoothstep(0.25, 0.65, n * 0.8 + uSnow * 0.75 + shelter * 0.35 * uSnow - 0.2);
-  cover *= smoothstep(0.0, 0.08, above);
-  // Windswept patches on open ground where the old grass shows, and tufts poking through.
-  float swept = smoothstep(0.58, 0.85, qNoise(wp * 0.23 + 31.0)) * (1.0 - shelter) * grassy;
-  cover *= 1.0 - 0.18 * swept;
-  float tuft = smoothstep(0.62, 0.8, qNoise(wp * 4.3 + 3.0) + swept * 0.15) * fade * (1.0 - shelter);
-  cover *= 1.0 - 0.22 * tuft * grassy;
-  // What lies under it shows a little (furrows, darker kerbs), more where it is thin.
-  cover *= mix(1.0, 0.7 + 0.6 * clamp(lum * 2.5, 0.0, 1.0), 0.45 * (1.0 - shelter));
-  // Trodden roads: thinner, in lines along the way, so the streets still read.
-  float tread = qNoise(vec2(wp.x * 5.0, wp.y * 0.7)) * qNoise(vec2(wp.x * 0.7, wp.y * 5.0));
-  cover = mix(cover, cover * (0.3 + 0.28 * smoothstep(0.15, 0.45, tread)), road);
-  // Warm in the sun, a soft lavender blue in the sheltered hollows where the drift is deepest.
-  vec3 white = qSrgb(vec3(0.95, 0.94, 0.91)) * (0.96 + 0.05 * qNoise(wp * 6.0) * fade);
-  white = mix(white, white * vec3(0.88, 0.9, 1.0), shelter * 0.55);
-  return mix(col, white, clamp(cover * uSnow, 0.0, 0.94));
+  return uSnow < 0.001 ? col : qSnowfield(col, wp, turf, road, above, ao, grassy);
 }
 
 vec3 qGlow() {
@@ -1015,7 +998,6 @@ vec3 qPudSheen(vec3 n, vec3 view, vec3 glow) {
 // banks. Snow settles on it and its woods warm in autumn, as the horizon's do.
 ${RIM_WOODS_GLSL}
 ${CROWNS_GLSL}
-uniform vec3 uSunDir;
 vec3 qRim(vec3 col) {
   vec2 wp = vQWorld.xz;
   float e = min(min(wp.x, wp.y), min(${N.toFixed(1)} - wp.x, ${N.toFixed(1)} - wp.y));
@@ -1033,14 +1015,15 @@ vec3 qRim(vec3 col) {
   vec3 leaf = qGrove(qSrgb(${glslColor(palette.horizonWoods)}), t.blot, t.broad);
   vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
   leaf = mix(leaf, fall, uAutumn * 0.85);
-  leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
+  leaf = mix(leaf, qSrgb(vec3(0.55, 0.46, 0.45)), uBare * 0.95);
   vec3 up = normalize(cross(gQDy, gQDx));
   up *= sign(up.y);
+  vec3 white = qSnowOn(up, uSunDir.xz, t);
   vec3 ray = cameraPosition - vQWorld;
   float px = length(gQDx) + length(gQDy);
-  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine, uSnow);
-  vec3 hill = mix(mix(grass, ${LAND_SNOW}, uSnow * 0.92), crowns.rgb, crowns.a);
-  return mix(col, qMoonlit(hill, uNight * (1.0 - uSnow)), k);
+  vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine, white, uSnow, uBare);
+  vec3 hill = mix(mix(grass, white, uSnow * 0.95), crowns.rgb, crowns.a);
+  return mix(col, qByMoon(hill, uNight * (1.0 - uSnow)), k);
 }
 `;
 
@@ -1085,11 +1068,11 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute float gsurf;\nvarying float vQSurf;\nvarying float vQUp;\nvarying vec3 vQWorld;',
+        '#include <common>\nattribute float gsurf;\nvarying float vQSurf;\nvarying vec3 vQNormal;\nvarying vec3 vQWorld;',
       )
       .replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvQSurf = gsurf;\nvQUp = normal.y;',
+        '#include <project_vertex>\nvQWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvQSurf = gsurf;\nvQNormal = normal;',
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -1105,6 +1088,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           'precision highp sampler2DArray;',
           'uniform sampler2DArray uMaps;',
           'uniform float uSnow;',
+          'uniform vec3 uSunDir;',
           'uniform float uWet;',
           'uniform float uDry;',
           'uniform float uTime;',
@@ -1112,7 +1096,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           `uniform vec4 uLights[${MAX_GROUND_LIGHTS}];`,
           'uniform int uLightCount;',
           'varying float vQSurf;',
-          'varying float vQUp;',
+          'varying vec3 vQNormal;',
           'varying vec3 vQWorld;',
           map ? LIGHT_MAP_GLSL : '',
           NOISE_GLSL,

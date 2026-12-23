@@ -570,7 +570,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   float h = mix(0.075 + 0.075 * clump, 0.2 + 0.17 * clump, s.tall);
   h = mix(h, 0.1 + 0.12 * turf.blot.a, s.heath);
   h *= 1.0 + 0.3 * s.wet;
-  h = mix(h, 0.062, s.mown) * (1.0 - 0.55 * s.grazed);
+  h = mix(h, 0.062, s.mown);
   h *= mix(0.6 + 0.4 * uSward.x, uSward.x, s.tall) * (0.72 + 0.56 * r1);
   float longK = smoothstep(0.12, 0.26, h);
 #ifdef Q_NEAR
@@ -721,7 +721,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (uDry > 0.001) c = mix(c, c * vec3(1.12, 1.0, 0.68), uDry * 0.55 * (0.6 + 0.4 * turf.blot.r));
   c *= mix(vec3(0.88, 0.95, 0.98), vec3(1.13, 1.07, 0.92), mix(r2, 0.5, 0.6 * s.mown));
   c *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
-  c = qMoonlit(c, uNight);
+  c = qByMoon(c, uNight);
 
   // The blade's own gradient: feet deep in the pile, the tip lighter and a touch warmer. Long grass keeps a
   // deep pile; short grass and a mown lawn even out to the painted ground's own value (a blade's area leans
@@ -755,7 +755,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   }
 #else
   if (seedy) {
-    ripe = qMoonlit(ripe, uNight) * (0.92 + 0.2 * r1) * (0.6 + 0.4 * ao);
+    ripe = qByMoon(ripe, uNight) * (0.92 + 0.2 * r1) * (0.6 + 0.4 * ao);
     vQHead = vec4(ripe, 0.8);
   }
 #endif

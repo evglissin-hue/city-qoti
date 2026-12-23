@@ -7,7 +7,7 @@ import { leafRamp, softCrownInto, type CardCrown } from '../crown';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
+import { cardsOf, GROWS, limb, PLACE, thinOf, TreeBuilder } from './trees';
 import type { Kit } from './types';
 
 const LEAF_DARK = 0x6a9a48;
@@ -46,6 +46,34 @@ function petalRamp(base: number, m: number): number {
     : mixHex(base, 0xffffff, (m - 0.5) * 0.7);
 }
 
+/** Bare twigs from close by: brown with a little plum in it. */
+const TWIGS = 0x9c7f70;
+
+/**
+ * A bush with its leaves off: fine twigs forking up and out all round from one foot, wider than it is tall,
+ * a haze of brown for the snow to be caught in.
+ */
+function bareBush(t: TreeBuilder, seed: number): void {
+  const rnd = seeded(seed * 7 + 5);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4 + rnd() * 0.8;
+    const out = i ? 0.08 + rnd() * 0.08 : 0.01;
+    const w = (i ? 0.15 : 0.2) + rnd() * 0.04;
+    const h = w * (0.6 + rnd() * 0.16);
+    t.card({
+      p: [Math.cos(a) * out, h * 0.94, Math.sin(a) * out],
+      n: [Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45],
+      hex: vary(TWIGS, rnd, 1),
+      w,
+      h,
+      place: PLACE.twigs,
+      // (The bush itself is built anew as the season thins it: these are always there.)
+      grows: GROWS.wood,
+      level: i ? 0.35 + 0.4 * rnd() : 0.85,
+    });
+  }
+}
+
 export const bush: Kit = {
   id: 'bush',
   kind: 'nature',
@@ -56,7 +84,13 @@ export const bush: Kit = {
     const leaf = vary(mixHex(LEAF_DARK, palette.oakLeaf, 0.5), rnd, 1.5);
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
-    if (cardsOf(opts) && thinOf(opts) > 0) {
+    if (cardsOf(opts) && thinOf(opts) <= 0) {
+      const t = new TreeBuilder();
+      t.bake = false;
+      bareBush(t, opts?.seed ?? 3);
+      return t.build(1);
+    }
+    if (cardsOf(opts)) {
       // Leaf cards over three low cores (the nature layer draws it with the crown material).
       const t = new TreeBuilder();
       t.bake = false;

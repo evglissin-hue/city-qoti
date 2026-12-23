@@ -11,7 +11,7 @@ import { STRIKE } from './sward';
 export const SWARD_LAYER = 0;
 export const FLOWER_LAYER = 1;
 
-/** The maps of the open ground, a texel a tile: R heath, G stone, B wet, A grazed; and the flowers' colors. */
+/** The maps of the open ground, a texel a tile: R heath, G stone, B wet, A how it lies; and the flowers' colors. */
 export function groundMaps(): DataArrayTexture {
   const t = new DataArrayTexture(new Uint8Array(MAP_SIZE * MAP_SIZE * 4 * 2), MAP_SIZE, MAP_SIZE, 2);
   t.format = RGBAFormat;
@@ -43,13 +43,12 @@ uniform vec4 uSward;
 uniform float uAutumn;
 uniform float uBare;
 // What grows at a place, each 0 to 1 with its edge broken into clumps: how much of it is long grass, heath,
-// wet, a mown lawn, and how short the sheep keep it.
-struct QSward { float tall; float hay; float heath; float wet; float mown; float grazed; };
+// wet, a mown lawn.
+struct QSward { float tall; float hay; float heath; float wet; float mown; };
 QSward qSwardAt(QTurf t, vec4 detail, vec4 cover) {
   QSward s;
   float clump = t.blot.b * 0.62 + t.blot.a * 0.38;
   s.mown = detail.r;
-  s.grazed = cover.a;
   // Clumps of long grass stand out ahead of the rest, and bays of short run in between them.
   s.tall = smoothstep(0.3, 0.64, detail.a + (clump - 0.5) * 0.66);
   s.heath = smoothstep(0.34, 0.66, cover.r + (t.blot.r - 0.5) * 0.5 + (clump - 0.5) * 0.5);
@@ -63,8 +62,8 @@ QSward qSwardAt(QTurf t, vec4 detail, vec4 cover) {
 vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   c = qWashOf(t.blot, t.broad, c, s.mown);
   float wild = 1.0 - s.mown;
-  // A mown lawn is even and a touch fresher; so is what sheep have had.
-  c = mix(c, c * vec3(0.94, 1.04, 0.9), max(s.mown, s.grazed) * 0.6);
+  // A mown lawn is even and a touch fresher.
+  c = mix(c, c * vec3(0.94, 1.04, 0.9), s.mown * 0.6);
   // Wet ground lies darker and bluer.
   c = mix(c, c * vec3(0.6, 0.84, 0.76), s.wet * 0.7);
   // Lamb's green in spring.

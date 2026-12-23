@@ -14,6 +14,7 @@ import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
 import { meadowPaint } from '../meadowPaint';
 import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { SNOW_GLSL } from '../snowfield';
 import { WASH_GLSL } from '../washes';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -410,9 +411,6 @@ float qRimWoods(vec2 wp, float d) {
 }
 `;
 
-/** Snow as it lies on the rim and the hills beyond, the ground's own (`qGroundSeason`, ground.ts). */
-export const LAND_SNOW = 'qSrgb(vec3(0.945, 0.937, 0.915))';
-
 /**
  * A wood as paint: small crowns, lit on top and cool at the foot, the nearer standing before the farther, in
  * greens that go by groves; thinning at its edge to single trees out on the grass. The rim of the ground
@@ -429,9 +427,9 @@ vec3 qGrove(vec3 oak, vec4 blot, vec4 broad) {
   return mix(c, oak * vec3(0.7, 0.84, 1.02), smoothstep(0.42, 0.33, g));
 }
 // w is how thick the wood stands (0 to 1), eye and sun the ways to them over the ground, px a pixel in tiles,
-// away the eye's distance, fine the small brush's dabs there (washes.ts), snow how much of it lies. rgb its
-// color, a how much of the place it takes.
-vec4 qCrowns(vec2 at, float w, vec3 leaf, vec2 eye, vec2 sun, float px, float away, vec4 fine, float snow) {
+// away the eye's distance, fine the small brush's dabs there (washes.ts), white and snow the snow there and how
+// much of it lies, bare how far its leaves are down. rgb its color, a how much of the place it takes.
+vec4 qCrowns(vec2 at, float w, vec3 leaf, vec2 eye, vec2 sun, float px, float away, vec4 fine, vec3 white, float snow, float bare) {
   if (w < 0.02) return vec4(leaf, 0.0);
   const float CROWNS = 1.65;
   // The dabs ruffle every edge: a crown is leaves, not a ball.
@@ -457,15 +455,19 @@ vec4 qCrowns(vec2 at, float w, vec3 leaf, vec2 eye, vec2 sun, float px, float aw
   bool on = front > -1e5;
   vec3 body = leaf * (0.84 + 0.36 * fract(id * 7.31));
   float lit = dot(off, normalize(sun + 1e-4)) * 0.3 - dot(off, eye) * 0.6 + (fine.a - 0.5) * 1.6 + (fine.r - 0.5) * 0.4;
-  vec3 col = mix(body * vec3(0.5, 0.66, 0.78), body, smoothstep(-0.7, 0.05, lit));
+  // (Shade is blue in a leaf and only dim among twigs.)
+  vec3 dim = mix(vec3(0.46, 0.64, 0.76), vec3(0.74, 0.7, 0.76), bare);
+  vec3 col = mix(body * (dim + 0.03), body, smoothstep(-0.7, 0.05, lit));
   col = mix(col, body * vec3(1.55, 1.36, 0.92), smoothstep(0.1, 0.75, lit) * 0.85);
   // Snow lies on the tops of them.
-  col = mix(col, ${LAND_SNOW}, snow * smoothstep(-0.1, 0.45, lit) * 0.85);
+  col = mix(col, white, snow * smoothstep(-0.5, 0.9, lit + (fine.g - 0.5) * 0.9) * 0.62);
   // Between them it is dim in the thick of the wood, and out at its edge there is grass with their shade on it.
-  if (!on) col = leaf * vec3(0.46, 0.64, 0.76);
+  if (!on) col = leaf * dim;
   float there = on ? 1.0 : max(smoothstep(0.55, 0.85, w), 0.45 * (1.0 - smoothstep(1.0, 2.2, gap)));
   float melt = smoothstep(0.16, 0.5, px);
-  col = mix(col, mix(leaf * vec3(0.94, 0.98, 0.94), ${LAND_SNOW}, snow * 0.45), melt);
+  // (A bare wood is a haze of twigs, and no crown in it stands out from the next.)
+  vec3 haze = mix(leaf * vec3(0.94, 0.98, 0.94), white, snow * 0.42) * (1.0 + (fine.r - 0.5) * 0.55 * bare);
+  col = mix(col, haze, max(melt, 0.72 * bare));
   // The farther off, the more of it is air.
   col = mix(col, qSrgb(${glslHex(palette.horizonFar)}), 0.5 * smoothstep(30.0, 200.0, away));
   return vec4(col, mix(there, smoothstep(0.3, 0.7, w), melt));
@@ -514,16 +516,19 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   woods = max(woods, qRimWoods(wp, edgeD));
   vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
   leaf = mix(qGrove(leaf, t.blot, t.broad) * uSeasonTint, fall, uAutumn * 0.85);
-  leaf = mix(leaf, qSrgb(vec3(0.56, 0.48, 0.46)), uBare * 0.7);
+  leaf = mix(leaf, qSrgb(vec3(0.55, 0.46, 0.45)), uBare * 0.95);
   vec3 ray = cameraPosition - vHzWorld;
-  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, normalize(ray.xz), uHzSun.xz, px, length(ray), t.fine, uSnow);
+  vec3 white = qSnowOn(normalize(vHzNormal), uHzSun.xz, t);
+  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, normalize(ray.xz), uHzSun.xz, px, length(ray), t.fine, white, uSnow, uBare);
   land *= mix(vec3(1.0), uSeasonTint, 0.6);
+  // Winter's grass is old straw, and the snow lies on all of it but the steepest, which it leaves in streaks.
   // (Right behind the valley's edge the mesh stands steep, out of sight: that is no cliff.)
-  float lies = uSnow * smoothstep(0.55, 0.9, max(vHzUp, 1.0 - d * 0.12)) * 0.92;
-  land = mix(mix(land, ${LAND_SNOW}, lies), crowns.rgb, crowns.a);
+  land = mix(land, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), t.blot.b) * (0.8 + 0.4 * t.laid.r), uBare * 0.8);
+  float lies = uSnow * smoothstep(0.34, 0.56, max(vHzUp, 1.0 - d * 0.12) + (t.laid.r - 0.5) * 0.5 + (t.blot.b - 0.5) * 0.2) * 0.95;
+  land = mix(mix(land, white, lies), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
   vec3 ridge = mix(col * mix(1.0, 0.74, woods), qSrgb(vec3(0.94, 0.95, 0.98)), lies * (1.0 - 0.45 * woods));
-  return qMoonlit(mix(land, ridge, smoothstep(120.0, 250.0, d)), uNight * (1.0 - uSnow));
+  return qByMoon(mix(land, ridge, smoothstep(120.0, 250.0, d)), uNight * (1.0 - uSnow));
 }
 `;
 
@@ -554,7 +559,9 @@ function landMaterial(env: WorldEnv): MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        ['#include <common>', NOISE_GLSL, RIM_WOODS_GLSL, CROWNS_GLSL, WASH_GLSL, LAND_GLSL].join('\n'),
+        ['#include <common>', NOISE_GLSL, RIM_WOODS_GLSL, CROWNS_GLSL, WASH_GLSL, SNOW_GLSL, LAND_GLSL].join(
+          '\n',
+        ),
       )
       .replace(
         '#include <color_fragment>',

@@ -977,6 +977,8 @@ function draw(
   // The leaves have dice of their own: near and far draw different wood and must paint the same crown.
   const hue = seeded(seed * 13 + 6);
   const pine = form.fans.length > 0;
+  // (The old pine of the hilltops has tables of needles in place of boughs, and keeps them all year too.)
+  const evergreen = pine || S.cones === true;
   t.s.surface(SURFACE.timber);
   let stems = 0;
   for (const b of form.boughs) {
@@ -1060,8 +1062,8 @@ function draw(
       t.lumps(crown);
       return;
     }
-    if (pine || year & TREE_YEAR.leaf) t.crown(crown, far);
-    if (!pine && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
+    if (evergreen || year & TREE_YEAR.leaf) t.crown(crown, far);
+    if (!evergreen && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
     fruit(t, crown, S, far, year, rnd);
   }
   if (guests.length) t.crown({ ...paint(form, guests, S, leaf, seed * 5 + 1, hue), grows: GROWS.guest }, far);
