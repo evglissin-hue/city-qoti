@@ -32,7 +32,7 @@ import { stopNow } from '../places/occupancy';
 import { dayIndex } from '../residents/time';
 import { remember } from './api';
 import { cameOn } from './regulars';
-import { apart, fromPlace, lasts } from './spots';
+import { apart, holds, lasts } from './spots';
 import { resting } from './write';
 
 const S = MAP_SIZE;
@@ -346,7 +346,7 @@ function festivalSite(state: WorldState, s: RoundStop): PlaceId {
   let bestD = 8;
   for (const p of here) {
     if (apart(p.tile, anchor) > 24) continue;
-    const d = fromPlace(state, p, anchor);
+    const d = holds(state, p, anchor).tiles;
     if (d < bestD) {
       best = p.id;
       bestD = d;

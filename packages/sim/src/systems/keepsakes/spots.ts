@@ -1,9 +1,9 @@
 // Where a memory stands (docs/spec/23-two-at-the-table.md, 2: Where it stands is what it is). A memory
 // belongs to a tile, not to four planks: whatever people can sit at or gather round within
 // `KEEPSAKES.hold` tiles of it holds it, and nudging a bench along, a green coming apart into its benches
-// or a square growing up round a well moves it from one place's row to another's and loses nothing. Take
-// away the last thing that holds a spot and its memories wait there for `KEEPSAKES.goneHour`, for whatever
-// is put there next.
+// or a square growing up round a well moves it from one place's row to another's and loses nothing. A
+// lamp, a planter or a lane that goes by holds nothing that happened on a bench. Take away the last thing
+// that holds a spot and its memories wait there for `KEEPSAKES.goneHour`, for whatever is put there next.
 //
 // `settleMemories` is the only thing that moves one. It runs after every turn with a command in it, so a
 // bench taken up and put back says so while the clock stands still, and after the hourly place pass, which
@@ -54,28 +54,33 @@ function fromBuilding(b: Building, tile: number): number {
   return Math.min(gap, apart(doorTile(b), tile));
 }
 
+/** The pieces people sit at or gather round: seats and fires. */
+const SEATS = new Set(content.decor.filter((d) => (d.seats ?? 0) + (d.standing ?? 0) > 0).map((d) => d.id));
+
 /**
- * Tiles from what people sit at or gather round at a place to a tile: its pieces, its building, a
- * pattern's own ground. The homes that make a green a green are members of it and no part of this, nor
- * is the shop whose tables stand by a bench.
+ * Tiles from what holds a spot at a place to a tile: its seats and fires, its open door. A walk with
+ * nothing to sit at along it has only its own ground and pieces, and `bare` is true. The homes that make
+ * a green a green are members of it and no part of this, nor is the shop whose tables stand by a bench.
  */
-export function fromPlace(state: WorldState, place: Place, tile: number): number {
+export function holds(state: WorldState, place: Place, tile: number): { tiles: number; bare: boolean } {
   let best = FAR;
-  if (place.source === 'site') {
-    const site = state.hearth.sites.find((s) => s.pattern === place.def && s.anchor === place.tile);
-    for (const t of site?.tiles ?? []) best = Math.min(best, apart(t, tile));
-  }
+  let rest = FAR;
   for (const id of place.members) {
     const d = findById(state.decor, id);
     if (d) {
-      best = Math.min(best, apart(decorTileZ(d) * S + decorTileX(d), tile));
+      const tiles = apart(decorTileZ(d) * S + decorTileX(d), tile);
+      if (SEATS.has(d.def)) best = Math.min(best, tiles);
+      else rest = Math.min(rest, tiles);
       continue;
     }
     if (place.source === 'seats') continue;
     const b = findById(state.buildings, id);
     if (b && (place.source === 'porch' || willHost(b))) best = Math.min(best, fromBuilding(b, tile));
   }
-  return best;
+  if (best < FAR || place.source !== 'site') return { tiles: Math.min(best, rest), bare: false };
+  const site = state.hearth.sites.find((s) => s.pattern === place.def && s.anchor === place.tile);
+  for (const t of site?.tiles ?? []) rest = Math.min(rest, apart(t, tile));
+  return { tiles: rest, bare: true };
 }
 
 /** False for what is gone by itself: the ice, a festival's ground, tables that come down in the morning. */
@@ -90,15 +95,26 @@ export function lasts(state: WorldState, place: Place): boolean {
   );
 }
 
-/** The nearest place that lasts within `reach` tiles of a tile (of equals the lower id), a household's own porch never. */
-export function nearestPlace(state: WorldState, tile: number, reach: number): Place | undefined {
+/**
+ * The nearest place that lasts within `reach` tiles of a tile, a household's own porch never. One with
+ * something to sit at comes before a walk that goes by, however near, and of equals the lower id. `walks`
+ * says which of those will do at all.
+ */
+export function nearestPlace(
+  state: WorldState,
+  tile: number,
+  reach: number,
+  walks: (p: Place) => boolean = () => true,
+): Place | undefined {
   let best: Place | undefined;
-  let bestD = reach + 1;
+  let bestD = 2 * reach + 2;
   for (const p of placeIndex(state).places) {
     // Far off by its anchor alone: a place's own ground is rarely more than a dozen tiles from it.
     if (p.source !== 'site' && apart(p.tile, tile) > reach + 12) continue;
     if (p.household !== undefined || !lasts(state, p)) continue;
-    const d = fromPlace(state, p, tile);
+    const { tiles, bare } = holds(state, p, tile);
+    if (tiles > reach || (bare && !walks(p))) continue;
+    const d = tiles + (bare ? reach + 1 : 0);
     if (d < bestD) {
       best = p;
       bestD = d;
@@ -168,16 +184,25 @@ function rowForSite(state: WorldState, b: Building): PlaceState {
   });
 }
 
-/** Whoever takes a spot on: the nearest place, then a host still going up, then a family's porch. */
-function taker(state: WorldState, tile: number): PlaceState | undefined {
-  const near = nearestPlace(state, tile, KEEPSAKES.hold);
+/**
+ * Whoever takes a spot on: the place that had it, if it is back; the nearest with something to sit at, or a
+ * walk where it was a walk that kept it; a host still going up; the porch it happened on.
+ */
+function taker(state: WorldState, { tile, from }: OrphanMemories): PlaceState | undefined {
+  const back = placeIndex(state).byId.get(from);
+  if (back && holds(state, back, tile).tiles <= KEEPSAKES.hold) return rowFor(state, back);
+  const walk = from.split(':')[1];
+  const near = nearestPlace(state, tile, KEEPSAKES.hold, (p) => p.def === walk);
   if (near) return rowFor(state, near);
   for (const b of state.buildings) {
     if (b.stage !== 'built' && willHost(b) && fromBuilding(b, tile) <= KEEPSAKES.hold)
       return rowForSite(state, b);
   }
+  // A family's porch is their own: it takes up what happened on another that stood there, and never what a
+  // bench outside kept.
+  if (!from.startsWith('porch:')) return undefined;
   for (const p of placeIndex(state).places) {
-    if (p.household !== undefined && fromPlace(state, p, tile) <= KEEPSAKES.hold) return rowFor(state, p);
+    if (p.household !== undefined && holds(state, p, tile).tiles <= KEEPSAKES.hold) return rowFor(state, p);
   }
   return undefined;
 }
@@ -233,7 +258,7 @@ export function settleMemories(state: WorldState): boolean {
     const place = index.byId.get(row.id);
     const loose = row.memories.filter((m) =>
       place
-        ? fromPlace(state, place, m.tile) > KEEPSAKES.hold
+        ? holds(state, place, m.tile).tiles > KEEPSAKES.hold
         : !sleeps(state, row.id, m.tile) || heldBySite(state, row.id),
     );
     if (loose.length === 0) continue;
@@ -250,6 +275,7 @@ export function settleMemories(state: WorldState): boolean {
       };
       waiting.set(m.tile, {
         ...o,
+        from: row.id,
         memories: [...o.memories, m].sort(byDay),
         regulars: mergeRegulars(o.regulars, row.regulars ?? []),
       });
@@ -257,7 +283,7 @@ export function settleMemories(state: WorldState): boolean {
     if (!row.memories) delete row.regulars;
   }
   for (const [tile, o] of waiting) {
-    const row = taker(state, tile);
+    const row = taker(state, o);
     if (!row) continue;
     giveTo(row, o.memories, o.regulars);
     waiting.delete(tile);

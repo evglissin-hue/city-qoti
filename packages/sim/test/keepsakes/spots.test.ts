@@ -8,7 +8,7 @@ import { findById } from '../../src/state/entities';
 import { hostPlaceId, porchPlaceId, sitePlaceId } from '../../src/state/evenings';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
-import { invalidatePlaces } from '../../src/systems/places';
+import { invalidatePlaces, placeIndex } from '../../src/systems/places';
 import { finishUpgrade } from '../../src/systems/tiers/api';
 import { createTickCtx } from '../../src/turn';
 import { place } from '../village/helpers';
@@ -125,6 +125,32 @@ describe('a bench where something happened', () => {
     expect(kinds(s, benchPlace(beside))).toEqual(['picnic', 'tea']);
     expect(kinds(s, benchPlace(far))).toEqual(['raid-turned']);
     expect(s.keepsakes.orphans).toEqual([]);
+  });
+
+  it('is not a lamp’s to keep, nor a family’s porch’s, nor a walk’s that goes by', () => {
+    const s = rememberingVillage();
+    // A walk of lanterns down the street, and a bench on its own ground with something to remember.
+    for (const z of [55, 58, 61, 64, 67]) put(s, 'lantern', 65, z);
+    const id = bench(s, 66, 61);
+    const walk = placeIndex(s).places.find((p) => p.def === 'lantern-walk')!;
+    expect(walk.tiles).toContain(61 * MAP_SIZE + 65);
+    happened(s, benchPlace(id));
+    send(s, { t: 'decor.remove', ids: [id] });
+    expect(kinds(s, walk.id)).toEqual([]);
+    expect(everywhere(s)).toEqual({ kept: [], waiting: [`${61 * MAP_SIZE + 66} picnic`] });
+    // Outside somebody's own door it is no different.
+    const t = rememberingVillage();
+    const home = t.buildings.find((b) => b.def === 'cottage' && b.stage === 'built')!;
+    home.rt = { ...home.rt, modules: [['front', 'porch']] } as Building['rt'];
+    invalidatePlaces(t);
+    hourPass(t);
+    const porch = porchPlaceId(home.id);
+    const spot = rowOf(t, porch) && placeIndex(t).byId.get(porch)!.tile;
+    const by = bench(t, (spot % MAP_SIZE) + 1, Math.floor(spot / MAP_SIZE) + 1);
+    happened(t, benchPlace(by));
+    send(t, { t: 'decor.remove', ids: [by] });
+    expect(everywhere(t).kept).toEqual([]);
+    expect(everywhere(t).waiting.length).toBe(1);
   });
 
   it('waits in a save like anything else', () => {
@@ -280,6 +306,33 @@ describe('a pattern where something happened', () => {
     put(s, 'bench', 62, 54);
     hourPass(s);
     expect(kinds(s, id).sort()).toEqual(['picnic', 'tea']);
+    expect(s.keepsakes.lost).toBe(0);
+  });
+
+  it('is a walk’s own while there is a walk, and its again when its lamp is put back', () => {
+    const s = rememberingVillage();
+    const lamps = [55, 58, 61, 64, 67].map((z) => put(s, 'lantern', 65, z));
+    hourPass(s);
+    const walk = placeIndex(s).places.find((p) => p.def === 'lantern-walk')!;
+    happened(s, walk.id);
+    const [memory] = rowOf(s, walk.id).memories!;
+    // A bench beside it does not take it either, while the walk is there to keep it.
+    bench(s, 66, Math.floor(memory!.tile / MAP_SIZE));
+    expect(kinds(s, walk.id)).toEqual(['picnic']);
+    const gone = s.decor.find((d) => d.id === lamps[2])!;
+    const { fx, fz } = gone;
+    s.decor.splice(
+      s.decor.findIndex((d) => d.def === 'bench' && d.fx === fp(66)),
+      1,
+    );
+    invalidatePlaces(s);
+    send(s, { t: 'decor.remove', ids: [lamps[2]!] });
+    hourPass(s);
+    expect(everywhere(s).waiting.length).toBe(1);
+    send(s, { t: 'decor.place', def: 'lantern', fx, fz, rot: 0 });
+    hourPass(s);
+    const again = placeIndex(s).places.find((p) => p.def === 'lantern-walk')!;
+    expect(kinds(s, again.id)).toEqual(['picnic']);
     expect(s.keepsakes.lost).toBe(0);
   });
 

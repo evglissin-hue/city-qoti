@@ -26,6 +26,8 @@ export interface PlaceMemory {
 export interface OrphanMemories {
   /** The spot (a tile): the memories' own. */
   tile: number;
+  /** The place they were last kept at, whose they are again as soon as it stands there again. */
+  from: string;
   /** Day index they go at 06:00 of, unless a place takes them on. */
   until: number;
   /** Oldest first. */
