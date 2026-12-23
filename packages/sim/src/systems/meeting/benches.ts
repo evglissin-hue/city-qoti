@@ -154,7 +154,7 @@ function standBench(
   const list = meetingWords.bench;
   ctx.events.push({
     e: 'notify',
-    kind: 'meeting',
+    kind: 'bench',
     text: fillWords(list[roll(state, 'bench-says', list.length, season)]!, words),
     at: [x, z],
   });

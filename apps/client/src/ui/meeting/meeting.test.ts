@@ -7,6 +7,7 @@ import { h } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '../../app/session';
+import { computeAlerts } from '../alerts';
 import { mockSession } from '../mocks/session';
 import { TownBookPanel } from '../panels/TownBook';
 import { onShelf } from '../shelf';
@@ -320,5 +321,18 @@ describe('what is said at the table', () => {
     );
     expect(againWords(meeting({ again: { times: 2, since: 2 } }))).toContain('Put off twice since spring');
     expect(againWords(meeting({ again: { times: 3, since: 2 } }))).toContain('three times');
+  });
+});
+
+describe("the hall's word in the town's news", () => {
+  it('opens the meeting while there is a petition to look at, and shows the way to the hall after', () => {
+    const { session } = table();
+    const letters = [
+      { key: 1, kind: 'meeting', text: 'The hall is open.', tick: TICK, at: [4, 5] as [number, number] },
+    ];
+    const line = () => computeAlerts(session.mirror, letters).find((a) => a.key === 'letter-1')!;
+    expect(line().action).toEqual({ kind: 'panel', panel: 'meeting' });
+    session.mirror.meeting.value = { now: null, settled: [], open: false };
+    expect(line().action).toEqual({ kind: 'place', x: 4, z: 5 });
   });
 });

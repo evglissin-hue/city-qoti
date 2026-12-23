@@ -8,7 +8,7 @@ import { TICKS_PER_HOUR } from '../../constants';
 import { dayIndex, hourOf } from '../economy/time';
 import { hasOpened } from '../table/features';
 import { choosePetition } from './choose';
-import { changed, dealHands, post, putOff, sayOf } from './course';
+import { changed, dealHands, post, putOff, sayOf, tell } from './course';
 import { benchOfTheSeason } from './benches';
 import { dayOfSeason, hasMet } from './rules';
 import { readTown } from './town';
@@ -29,7 +29,7 @@ export const meeting: System = {
     if (m) {
       if (day > m.closes) return putOff(state, ctx, m);
       if (day === m.opens && hour === MEETING.openHour) {
-        ctx.events.push({ e: 'notify', kind: 'meeting', text: sayOf(state, m, meetingWords.open, 'open') });
+        tell(state, ctx, sayOf(state, m, meetingWords.open, 'open'));
         dealHands(state, m);
         return changed(state, ctx);
       }

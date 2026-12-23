@@ -138,7 +138,7 @@ describe('a bench where two people ask', () => {
     );
     // The town hears of it, and both names are in the Chronicle.
     const said = ctx.events
-      .flatMap((e) => (e.e === 'notify' && e.kind === 'meeting' ? [e.text] : []))
+      .flatMap((e) => (e.e === 'notify' && e.kind === 'bench' ? [e.text] : []))
       .join(' ');
     expect(said).toContain(a.given);
     expect(said).toContain(b.given);

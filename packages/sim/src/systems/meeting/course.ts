@@ -33,7 +33,8 @@ export function changed(state: WorldState, ctx: TickCtx): void {
   ctx.events.push({ e: 'meeting.updated', m: meetingView(state) });
 }
 
-function tell(state: WorldState, ctx: TickCtx, text: string, kind = 'meeting'): void {
+/** Says it in the town's news, from the hall. */
+export function tell(state: WorldState, ctx: TickCtx, text: string, kind = 'meeting'): void {
   const at = hallAt(state);
   ctx.events.push(at ? { e: 'notify', kind, text, at } : { e: 'notify', kind, text });
 }
