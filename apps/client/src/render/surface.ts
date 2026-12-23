@@ -1,5 +1,6 @@
 import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP, Water } from '@qoti/sim';
+import { deckAt, type BridgeReader } from './bridges';
 import { levelY } from './coords';
 import { DRY, onCourse, riverOf, riverY, softNoise, WATER_Y, type River } from './river';
 
@@ -746,7 +747,8 @@ export function surfaceOf(reader: SurfaceReader): SurfaceTiles {
   return t;
 }
 
-/** Ground height at a world point straight from a map reader. */
+/** Where a thing stands at a world point, straight from a map reader: the ground, or a bridge's deck. */
 export function groundY(reader: SurfaceReader, px: number, pz: number): number {
-  return surfaceY(surfaceOf(reader), px, pz);
+  const deck = reader.road ? deckAt(reader as BridgeReader, px, pz) : null;
+  return deck ?? surfaceY(surfaceOf(reader), px, pz);
 }

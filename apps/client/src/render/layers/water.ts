@@ -8,11 +8,12 @@ import {
   PerspectiveCamera,
   Vector2,
 } from 'three';
+import { bridgesIn, pierStones, shadeUnder } from '../bridges';
 import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
 import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lampQuality, lightMapUniforms } from '../lightMap';
-import { riverPoint, riverPointOf, type RiverStone } from '../river';
+import { riverPoint, riverPointOf } from '../river';
 import { riverSheets, STROKE_EDGE } from '../riverPaint';
 import { STAND_GLSL, StandMap } from '../standMap';
 import { standTint } from '../standTint';
@@ -46,16 +47,16 @@ export interface WaterReader {
   water(x: number, z: number): number;
 }
 
-/** Roads over water are bridges: foam gathers at their piers and trails downstream. */
+/** Roads over water are bridges (`bridges.ts`): foam gathers at their piers and trails downstream. */
 export interface BridgeReader {
   road(x: number, z: number): number;
 }
 
 /** How far (tiles) the flow direction looks around a point to find the river's course. */
 const FLOW_REACH = 9;
-/** Foam trails this far (tiles) downstream of a bridge tile, and this far around it. */
-const FOAM_TRAIL = 1.4;
-const FOAM_AROUND = 0.5;
+/** Foam trails this far (tiles) downstream of a bridge's pier, and this far around it. */
+const FOAM_TRAIL = 1.7;
+const FOAM_AROUND = 0.4;
 
 function clampTile(v: number): number {
   return v < 0 ? 0 : v >= MAP_SIZE ? MAP_SIZE - 1 : v;
@@ -211,8 +212,9 @@ const WAKE_STEPS = 5;
 
 /**
  * One chunk of river surface. Per vertex: `wdepth` (water depth below it), `wflow` (the current's
- * direction, none on still water) and `wfoam` (0 to 1, foam around bridge tiles and trailing
- * downstream of them). `dir` is the valley's flow axis in x, z; `road` finds the bridges.
+ * direction, none on still water), `wfoam` (0 to 1, foam around a bridge's piers and trailing
+ * downstream of them) and `wshade` (0 to 1, how dark the water lies under a bridge). `dir` is the
+ * valley's flow axis in x, z; `road` finds the bridges.
  * Per vertex too, `wcourse`: the distance downstream along the course, the distance off its middle, and
  * how still the water is there (1 a pond, a canal or water well away from the river; 0 the river);
  * `wstir`: how broken a riffle leaves it, and how slack it lies along a bank; and `wwake`: on the slips
@@ -229,8 +231,6 @@ export function waterGeometry(
     dir?: Vector2;
     road?: BridgeReader;
     course?: CourseLine | null;
-    /** Stones besides the river's own that part the current (a bridge's piers). */
-    piers?: readonly RiverStone[];
   } = {},
 ): BufferGeometry | null {
   const m = tiles.reader;
@@ -250,6 +250,7 @@ export function waterGeometry(
   const courseOut: number[] = [];
   const stirOut: number[] = [];
   const wakeOut: number[] = [];
+  const shadeOut: number[] = [];
   const index: number[] = [];
   const P = GRID + 1;
   const d = new Float32Array(P * P);
@@ -276,26 +277,35 @@ export function waterGeometry(
       }
     return still;
   };
-  // Bridges near the chunk (a road tile over water), as tile corners.
-  const bridges: number[] = [];
-  if (road) {
-    for (let z = Math.max(0, z0 - 3); z < Math.min(MAP_SIZE, z0 + CHUNK_SIZE + 3); z++)
-      for (let x = Math.max(0, x0 - 3); x < Math.min(MAP_SIZE, x0 + CHUNK_SIZE + 3); x++)
-        if (road.road(x, z) && m.water(x, z)) bridges.push(x, z);
-  }
+  // Bridges near the chunk, and what of them stands in the stream.
+  const spans = road
+    ? bridgesIn(
+        {
+          road: (x, z) => road.road(x, z),
+          water: (x, z) => m.water(x, z),
+          height: (x, z) => m.height(x, z),
+        },
+        x0 - 3,
+        z0 - 3,
+        x0 + CHUNK_SIZE + 2,
+        z0 + CHUNK_SIZE + 2,
+      )
+    : [];
+  const piers = spans.flatMap(pierStones);
   const foamAt = (wx: number, wz: number, ux: number, uz: number): number => {
     let foam = 0;
-    for (let b = 0; b < bridges.length; b += 2) {
-      const bx = bridges[b]!;
-      const bz = bridges[b + 1]!;
-      const qx = wx < bx ? bx : wx > bx + 1 ? bx + 1 : wx;
-      const qz = wz < bz ? bz : wz > bz + 1 ? bz + 1 : wz;
-      const ex = wx - qx;
-      const ez = wz - qz;
-      const dist = Math.sqrt(ex * ex + ez * ez);
-      const down = ex * ux + ez * uz > 1e-6;
-      const f = down ? 1 - smooth(0.1, FOAM_TRAIL, dist) : 1 - smooth(0.05, FOAM_AROUND, dist);
-      if (f > foam) foam = f;
+    for (const p of piers) {
+      const ex = wx - p.x;
+      const ez = wz - p.z;
+      const down = ex * ux + ez * uz;
+      const off = Math.abs(ex * uz - ez * ux);
+      const near = 1 - smooth(p.r, p.r + FOAM_AROUND, Math.sqrt(ex * ex + ez * ez));
+      // Behind it a tail that widens and thins as it goes.
+      const tail =
+        down > 0
+          ? (1 - smooth(0.2, FOAM_TRAIL, down)) * (1 - smooth(p.r + 0.05, p.r + 0.2 + down * 0.2, off))
+          : 0;
+      foam = Math.max(foam, down > -p.r - 0.12 ? near : 0, tail);
     }
     return foam;
   };
@@ -304,6 +314,7 @@ export function waterGeometry(
     pos.push(wx, WATER_Y, wz);
     depth.push(deep);
     wakeOut.push(0, 0, 0);
+    shadeOut.push(spans.length ? shadeUnder(spans, wx, wz) : 0);
     if (still) {
       flowOut.push(0, 0);
       foamOut.push(0);
@@ -314,7 +325,7 @@ export function waterGeometry(
     if (river) {
       riverPoint(river, wx, wz, lies);
       flowOut.push(lies.dx, lies.dz);
-      foamOut.push(bridges.length ? foamAt(wx, wz, lies.dx, lies.dz) : 0);
+      foamOut.push(piers.length ? foamAt(wx, wz, lies.dx, lies.dz) : 0);
       courseOut.push(lies.s, lies.n, 0);
       stirOut.push(lies.riffle, lies.slack);
       return id;
@@ -368,9 +379,11 @@ export function waterGeometry(
   }
   // Behind each stone the current parts: a slip of water from just over it down its own streamline.
   if (river)
-    for (const s of [...river.stones, ...(opts.piers ?? [])]) {
+    for (const s of [...river.stones, ...piers]) {
       if (s.x < x0 || s.z < z0 || s.x >= x0 + CHUNK_SIZE || s.z >= z0 + CHUNK_SIZE) continue;
       if (surfaceY(tiles, s.x, s.z) > WATER_Y - 0.02) continue;
+      // (A stone where a bridge was built is under it, and out of the way.)
+      if (s.up < 0.3 && road?.road(Math.floor(s.x), Math.floor(s.z))) continue;
       let px = s.x;
       let pz = s.z;
       let last = -1;
@@ -388,6 +401,7 @@ export function waterGeometry(
           foamOut.push(0);
           courseOut.push(lies.s, lies.n, 0);
           stirOut.push(lies.riffle, lies.slack);
+          shadeOut.push(0);
           wakeOut.push(a, (half / s.r) * side, strength);
         }
         const id = pos.length / 3 - 2;
@@ -411,6 +425,7 @@ export function waterGeometry(
   g.setAttribute('wcourse', new Float32BufferAttribute(courseOut, 3));
   g.setAttribute('wstir', new Float32BufferAttribute(stirOut, 2));
   g.setAttribute('wwake', new Float32BufferAttribute(wakeOut, 3));
+  g.setAttribute('wshade', new Float32BufferAttribute(shadeOut, 1));
   g.setIndex(index);
   g.computeBoundingBox();
   g.computeBoundingSphere();
@@ -612,7 +627,7 @@ if (QWATER_RICH && open > 0.01) {
 }
 // Over the shallows the bed shows through whatever lies in the water.
 qHold *= mix(0.3, 1.0, smoothstep(0.0, 0.17, vDepth));
-qLay(vec3(0.0), qSkyR, qHold * (1.0 - riff * 0.35));
+qLay(vec3(0.0), qSkyR, qHold * (1.0 - riff * 0.35) * (1.0 - 0.8 * vShade));
 `;
 
 /** The surface, coat by coat (runs in the color step, so the light finds the finished paint). */
@@ -663,6 +678,8 @@ if (vWake.z > 0.001) {
   vec3 body = mix(uShallow, uMid, smoothstep(0.02, 0.2, vDepth));
   body = mix(body, uDeep, smoothstep(0.16, 0.42, vDepth)) * (1.0 - 0.3 * uNight);
   qLay(body, vec3(0.0), mix(0.05, 0.3, smoothstep(0.0, 0.4, vDepth)));
+  // Under a bridge it lies dark: the vault's own shade, and the vault in it.
+  qLay(vec3(0.02, 0.035, 0.035), vec3(0.0), vShade * 0.62 * open);
 
   vec3 wn = normalize(vec3(-lean.x, 1.0, -lean.y));
   float fres = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);
@@ -730,6 +747,7 @@ if (vWake.z > 0.001) {
   }
   QOTI_LAMPS
 }
+qGlints *= 1.0 - 0.85 * vShade;
 float qA = clamp(qCover, 0.01, 1.0);
 diffuseColor = vec4(qLit / qA, qA);
 `;
@@ -775,6 +793,8 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'attribute vec3 wcourse;',
           'attribute vec2 wstir;',
           'attribute vec3 wwake;',
+          'attribute float wshade;',
+          'varying float vShade;',
           'varying vec3 vCourse;',
           'varying float vDepth;',
           'varying vec2 vFlow;',
@@ -795,6 +815,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'vCourse = wcourse;',
           'vStir = wstir;',
           'vWake = wwake;',
+          'vShade = wshade;',
         ].join('\n'),
       );
     shader.fragmentShader = shader.fragmentShader
@@ -823,6 +844,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying float vFoam;',
           'varying vec2 vStir;',
           'varying vec3 vWake;',
+          'varying float vShade;',
           'varying vec3 vQWorld;',
           map ? `${LIGHT_MAP_GLSL}\nuniform float uLampWater;` : '',
           // Low (no lamp water) reads the ripples twice, mirrors the sky alone and flashes no dashes.

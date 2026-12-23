@@ -233,7 +233,8 @@ function alongRiver(
     midstream(bed, R, r, p);
   }
   for (const s of R.stones) {
-    if (!bed.owns(s.x, s.z)) continue;
+    // (Where a bridge was built the stones under it are out of its way.)
+    if (!bed.owns(s.x, s.z) || map.road[Math.floor(s.z) * N + Math.floor(s.x)]) continue;
     const h = (n: number): number => hash2(Math.floor(s.x * 16), Math.floor(s.z * 16), n);
     // Its foot is in the bed and its top where the river's plan has it, whatever the depth.
     const foot = Math.min(bed.ground(s.x, s.z), WATER_Y - 0.05) - 0.05;

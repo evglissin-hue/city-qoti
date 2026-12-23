@@ -1,7 +1,9 @@
 import { palette } from '@qoti/art';
 import { MAP_SIZE, treeSpecies } from '@qoti/sim';
 import { Color, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector4 } from 'three';
+import { bridgeAt, deckY, type BridgeReader } from './bridges';
 import { drawDef } from './defs';
+import { WATER_Y } from './river';
 
 /**
  * The standing map, what the water reflects. A top-down painting of everything that stands beside
@@ -42,9 +44,10 @@ export interface StandReader {
   /** The tree layer's byte: species times eight and the growth stage in the low three bits, 0 no tree. */
   tree(x: number, z: number): number;
   buildings: { values(): Iterable<StandBuilding> };
-  /** With both, a road over water stands as a bridge. */
+  /** With both, a road over water stands as its bridge (between banks at `height`, else at level 0). */
   road?(x: number, z: number): number;
   water?(x: number, z: number): number;
+  height?(x: number, z: number): number;
 }
 
 /** A building's colors; the layer reads them off its model (`standTint.ts`), a test makes them up. */
@@ -57,8 +60,9 @@ const TREE_RADIUS = [0.22, 0.34, 0.46, 0.56];
 const EAVES = 0.95;
 const RIDGE = 1.6;
 const SITE_HEIGHT = 0.7;
-/** A bridge's deck and rails over the water. */
-const BRIDGE_HEIGHT = 0.5;
+/** How far a bridge's rail or parapet stands over its deck, and its color by the road it carries. */
+const BRIDGE_RAIL = 0.14;
+const BRIDGE = [palette.wood, palette.wood, palette.darkWood, 0xb5a78e];
 
 /** A crown's color by species (oak, birch, pine, willow, maple, poplar, rowan), its shaded side. */
 const CROWN: readonly number[] = [
@@ -201,13 +205,24 @@ export function paintStandRect(
         else put(px, pz, foot + Math.min(RIDGE, EAVES + (e - 1) * 0.22), c.roof);
       }
   }
+  const spans: BridgeReader | null =
+    reader.road && reader.water
+      ? {
+          road: (x, z) => reader.road!(x, z),
+          water: (x, z) => reader.water!(x, z),
+          height: (x, z) => reader.height?.(x, z) ?? 0,
+        }
+      : null;
   // A crown spills into the next tile: read the trees a tile out.
   for (let tz = Math.max(0, tz0 - 1); tz <= Math.min(N - 1, tz1 + 1); tz++) {
     for (let tx = Math.max(0, tx0 - 1); tx <= Math.min(N - 1, tx1 + 1); tx++) {
-      if (reader.road?.(tx, tz) && reader.water?.(tx, tz)) {
+      const bridge = spans && reader.road!(tx, tz) && reader.water!(tx, tz) ? bridgeAt(spans, tx, tz) : null;
+      if (bridge)
         for (let pz = tz * T; pz < (tz + 1) * T; pz++)
-          for (let px = tx * T; px < (tx + 1) * T; px++) put(px, pz, BRIDGE_HEIGHT, palette.darkWood);
-      }
+          for (let px = tx * T; px < (tx + 1) * T; px++) {
+            const deck = deckY(bridge, ((bridge.alongX ? px : pz) + 0.5) / T);
+            put(px, pz, deck - WATER_Y + BRIDGE_RAIL, BRIDGE[bridge.kind]!);
+          }
       const t = reader.tree(tx, tz);
       if (!t) continue;
       const stage = Math.min(3, t & 7);
