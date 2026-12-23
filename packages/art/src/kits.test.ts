@@ -69,6 +69,7 @@ const BUILDING_BUDGETS: Record<string, number> = {
 const NATURE_BUDGETS: Record<string, number> = {
   'field-stone': 320,
   hawthorn: 180,
+  ledge: 330,
   'mossy-log': 180,
   'old-apple': 220,
   scree: 540,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HERB_CELL, HERB_GRID, HERB_SHAPES, HerbPainter, HERBS, herbSheets } from './herbs';
+import { HERB_CELL, HERB_FRAME, HERB_GRID, HERB_SHAPES, HerbPainter, HERBS, herbSheets } from './herbs';
 
 const sheets = herbSheets();
 const CUT = 0.42 * 255;
@@ -34,6 +34,8 @@ describe('the plants of the meadow', () => {
   });
 
   it('stand on the ground each in its own cell, and run into no neighbor', () => {
+    const gutter = Math.round((HERB_FRAME.foot / HERB_FRAME.grow) * HERB_CELL);
+    expect(gutter).toBeGreaterThan(2);
     HERBS.forEach((h, k) => {
       for (let v = 0; v < HERB_SHAPES; v++) {
         const c = cellAt(0, k, v);
@@ -43,8 +45,10 @@ describe('the plants of the meadow', () => {
           for (let x = 0; x < c.size; x++) {
             const a = c.at(x, y)[3]!;
             if (a > CUT) covered++;
-            if (a > CUT && y < 3) foot++;
-            if (x === 0 || x === c.size - 1) expect(a, `${h.id} at its cell's side`).toBeLessThan(CUT);
+            if (a > CUT && y < gutter + 3) foot++;
+            // (Clear all round, or its foot is drawn as a line over the head of the plant below it.)
+            if (Math.min(x, y, c.size - 1 - x, c.size - 1 - y) < gutter)
+              expect(a, `${h.id} in its cell's gutter`).toBe(0);
           }
         expect(covered / c.size ** 2, h.id).toBeGreaterThan(0.03);
         expect(covered / c.size ** 2, h.id).toBeLessThan(0.62);

@@ -319,13 +319,19 @@ export const ledge: Kit = kit('ledge', 71, (s, r, far) => {
       if (j) z = [b.z[0] + b.back, b.z[1] + b.back + 0.02 * r(), b.z[2] + b.back];
       const lean = 0.05 * (y1 - y0);
       const light = [j ? 0.8 : 0.56, 1] as const;
-      for (const k of [0, 1] as const)
+      // (Its face is broken across the middle; from afar that is one plane.)
+      for (const [k, m] of far
+        ? ([[0, 2]] as const)
+        : ([
+            [0, 1],
+            [1, 2],
+          ] as const))
         plane(
           s,
           [
             [b.x[k], y0, z[k]!],
-            [b.x[k + 1]!, y0, z[k + 1]!],
-            [b.x[k + 1]!, y1, z[k + 1]! + lean],
+            [b.x[m], y0, z[m]!],
+            [b.x[m], y1, z[m]! + lean],
             [b.x[k], y1, z[k]! + lean],
           ],
           [0, 0, -1],
