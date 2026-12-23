@@ -90,16 +90,21 @@ function alike(a: Ask, b: Ask): boolean {
   return sourceId(a.key) === sourceId(b.key) || topicOf(a) === topicOf(b);
 }
 
-/** Lays an ask down as a line. False when a look at it says there is nothing to do after all. */
-function lay(state: WorldState, a: Ask, day: number): boolean {
+/** Puts a line among the others, in the lanes' order. */
+function put(state: WorldState, line: TableLine): void {
   const lines = state.table.lines;
-  const line: TableLine = { ...a, day, since: state.tick, from: state.nextId };
   let i = 0;
   while (i < lines.length && laneIndex(lines[i]!.lane) <= laneIndex(line.lane)) i++;
   lines.splice(i, 0, line);
+}
+
+/** Lays an ask down as a line. False when a look at it says there is nothing to do after all. */
+function lay(state: WorldState, a: Ask, day: number): boolean {
+  const line: TableLine = { ...a, day, since: state.tick, from: state.nextId };
+  put(state, line);
   const seen = askSourceOf(a.key)?.look(state, a.key);
   if (seen?.standing !== 'open') {
-    lines.splice(lines.indexOf(line), 1);
+    take(state, line);
     return false;
   }
   recount(line, seen);
@@ -131,10 +136,7 @@ function layWalk(state: WorldState, asks: readonly Ask[], day: number): void {
     if (!was) lay(state, a, day);
     else {
       freshen(was, a);
-      let i = 0;
-      while (i < state.table.lines.length && laneIndex(state.table.lines[i]!.lane) <= laneIndex(was.lane))
-        i++;
-      state.table.lines.splice(i, 0, was);
+      put(state, was);
       note(state, was, day);
     }
   }
@@ -269,7 +271,7 @@ export function hour(state: WorldState, ctx: TickCtx): void {
     if (lying.some((l) => l.done !== undefined || l.weight >= TABLE.urgent)) continue;
     for (const l of lying) take(state, l);
     if (lay(state, ask, day)) turned = true;
-    else for (const l of lying) t.lines.push(l);
+    else for (const l of lying) put(state, l);
   }
   // A line that went for reasons of its own leaves room for another; one that was done does not.
   if (gone && !turned && t.lines.every((l) => sourceId(l.key) !== walkAsks.id)) fill(state, day);

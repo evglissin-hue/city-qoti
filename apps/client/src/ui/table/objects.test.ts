@@ -2,14 +2,17 @@
 // The things beside the card, with fakes for the features to come: how many lie there, what is new
 // about them, and that they can be picked up without a mouse.
 import { signal } from '@preact/signals';
+import { TICKS_PER_DAY } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Session } from '../../app/session';
+import { signedLetter } from '../letters';
 import { mockSession } from '../mocks/session';
 import { mockCard } from '../mocks/table';
 import { panels } from '../panels';
 import { mount, settle, type Mounted } from '../test/dom';
 import { isNews, markPickedUp, MOST_OBJECTS, objectsShown, tableObjects, type TableObject } from './objects';
+import { postWaiting } from './post';
 import { TableCard } from './TableCard';
 import { TableThings } from './Things';
 
@@ -115,10 +118,71 @@ describe('the mark on something new', () => {
   });
 });
 
+describe('the post', () => {
+  const words = 'So at six each morning I shall put one card on the table.\nWren Alder';
+
+  it('holds what folk wrote and what was printed, and opens the letter first', async () => {
+    const { session } = mockSession();
+    session.ui.edition.value = { tally: {}, lines: [], places: [] } as never;
+    session.ui.quiet.value = new Map([['edition', session.ui.edition.value]]);
+    const letter = signedLetter(words, session.mirror.tick.value, session.mirror.residents.values())!;
+    session.ui.postLetters.value = [letter];
+    await row(session, tableObjects);
+    const post = view!.get('table-object-post');
+    expect(post.title.split('\n')).toEqual(['A letter from Wren Alder', 'The evening edition']);
+    await view!.click(post);
+    expect(session.ui.storyLetter.value).toBe(letter);
+    // One thing at a time: the stack steps back while a letter is open, and holds one less after.
+    expect(view!.find('table-object-post')).toBeNull();
+    session.ui.storyLetter.value = null;
+    await settle();
+    expect(view!.get('table-object-post').title).toBe('The evening edition');
+  });
+
+  it('keeps a story letter for two days while its seal is whole', async () => {
+    const { session } = mockSession();
+    const now = session.mirror.tick.value;
+    const story = { arc: 'some-arc', from: 'Pippa Lark', residentId: 0, text: 'Dear friend,', step: 1 };
+    session.mirror.letters.value = [
+      { ...story, tick: now - 3 * TICKS_PER_DAY, step: 0 },
+      { ...story, tick: now - 100 },
+    ];
+    expect(postWaiting(session).map((w) => w.title)).toEqual(['A letter from Pippa Lark']);
+    postWaiting(session)[0]!.open();
+    expect(session.ui.storyLetter.value?.step).toBe(1);
+    expect(postWaiting(session)).toEqual([]);
+  });
+
+  it('can be put away unread, all of it', async () => {
+    const { session } = mockSession();
+    session.ui.edition.value = { tally: {}, lines: [], places: [] } as never;
+    session.ui.quiet.value = new Map([['edition', session.ui.edition.value]]);
+    session.ui.postLetters.value = [
+      signedLetter(words, session.mirror.tick.value, session.mirror.residents.values())!,
+    ];
+    session.mirror.letters.value = [
+      {
+        arc: 'some-arc',
+        from: 'Pippa Lark',
+        residentId: 0,
+        text: 'Dear,',
+        step: 1,
+        tick: session.mirror.tick.value,
+      },
+    ];
+    await row(session, tableObjects);
+    expect(postWaiting(session)).toHaveLength(3);
+    await view!.click(view!.get('post-file-all'));
+    expect(postWaiting(session)).toEqual([]);
+    expect(view!.find('table-things')).toBeNull();
+  });
+});
+
 describe('beside the card', () => {
   it('lies over its upper edge, and is put by while a book is open', async () => {
     const { session } = mockSession();
     session.mirror.table.value = mockCard;
+    session.mirror.letters.value = [];
     session.ui.edition.value = { tally: {}, lines: [], places: [] } as never;
     session.ui.quiet.value = new Map([['edition', session.ui.edition.value]]);
     view = await mount(h(TableCard, { session }));

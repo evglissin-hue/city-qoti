@@ -120,6 +120,8 @@ export function createUiState() {
     balancesFamily: signal<GoodFamily | null>(null),
     /** The story letter on the desk, while it is open. */
     storyLetter: signal<LetterView | null>(null),
+    /** Letters with no story behind them that wait on the table, oldest first (something new introducing itself). */
+    postLetters: signal<readonly LetterView[]>([]),
     /** What is new since this browser last played (ui/whatsNew.ts), while it waits or is open. */
     whatsNew: signal<readonly NewsEntry[] | null>(null),
     /** Story letters already opened this visit (arc and step), so the feed stops waving them. */

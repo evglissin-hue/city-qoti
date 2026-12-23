@@ -3,10 +3,10 @@
 // (systems/table/asks) read the state and fill these in; nothing about an ask is worded or weighed
 // anywhere else, so the card is tuned here.
 //
-// A line is two sentences, the first under `TABLE.most` characters once its names are in and the second
-// under `TABLE.mostCloses`: what is wanted, and what would do it. Several of each, so a second season does not repeat the first. They are about this
-// town (a street, a name, a number) and say only what is so; nobody is hurried, nobody's kind is named,
-// and the ones that speak to two people have words of their own for one (`solo`).
+// A line is two sentences: what is wanted, under `TABLE.most` characters once its names are in, and what
+// would do it, under `TABLE.mostCloses`. There are several of each, so a second season does not repeat the
+// first. They are about this town (a street, a name, a number) and say only what is so; nobody is hurried,
+// nobody's kind is named, and the ones that speak to two people have words of their own for one (`solo`).
 //
 // Placeholders are filled by the source that owns the words (`{place}`, `{n}`); a capital asks for one
 // (`{N}`), and a name that opens the sentence gets it anyway. `test/table/words.test.ts` fills every one.

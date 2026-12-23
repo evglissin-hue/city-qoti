@@ -80,3 +80,24 @@ export function stepWord(step: number, steps: number): string {
   if (steps > 0 && step >= steps) return 'The last letter';
   return `Step ${step + 1} of ${steps}`;
 }
+
+/**
+ * A notice that somebody signed is a letter: its last line is a name. Returns it as the card for a letter
+ * takes it, from the resident of that name when there is one, or null for a notice that is only a line.
+ */
+export function signedLetter(
+  text: string,
+  tick: number,
+  residents: Iterable<{ id: number; given: string; family: string }>,
+  arc = 'notice',
+): LetterView | null {
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const from = lines[lines.length - 1];
+  if (lines.length < 2 || !from || from.length > 40 || /[.,!?]$/.test(from)) return null;
+  let residentId = 0;
+  for (const r of residents) if (`${r.given} ${r.family}` === from || r.given === from) residentId = r.id;
+  return { arc, from, residentId, text, tick, step: -1 };
+}

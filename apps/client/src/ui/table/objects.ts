@@ -4,8 +4,8 @@
 // alphabetical by id; the row (Things.tsx) lays itself out, marks what is new and takes the keyboard.
 import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
-import { cardTitle, cardQueue, openCard, pileEntries } from '../cards';
-import { FileAll, PostPicture } from './post';
+import { cardQueue } from '../cards';
+import { FileAll, PostPicture, postWaiting } from './post';
 
 export interface TableObject {
   id: string;
@@ -26,20 +26,16 @@ export interface TableObject {
   Slip?: FunctionComponent<{ session: Session }>;
 }
 
-/** The newest piece of post waiting, which is the one a click opens. */
-const newest = (s: Session) => pileEntries(s).at(-1);
-
-/** The post waiting to be read, newest first, a line a piece. */
+/** The post waiting to be read, a line a piece, the one a click opens first. */
 const postTitles = (s: Session) =>
-  [...pileEntries(s)]
-    .reverse()
-    .map((e) => cardTitle(s.ui, e.panel))
+  postWaiting(s)
+    .map((w) => w.title)
     .join('\n');
 
 // prettier-ignore
 export const tableObjects: readonly TableObject[] = [
   // The post steps back while a letter is open: one thing at a time.
-  { id: 'post', title: postTitles, shown: (s) => pileEntries(s).length > 0 && cardQueue(s).length === 0, open: (s) => { const e = newest(s); if (e) openCard(s.ui, e.panel); }, Picture: PostPicture, Slip: FileAll },
+  { id: 'post', title: postTitles, shown: (s) => cardQueue(s).length === 0 && postWaiting(s).length > 0, open: (s) => postWaiting(s)[0]?.open(), Picture: PostPicture, Slip: FileAll },
 ];
 
 /** The most that lie beside the card: past four the corner would be a shelf again. */
