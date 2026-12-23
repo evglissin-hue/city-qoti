@@ -1178,7 +1178,7 @@ function curtains(
       h: w.drop * 0.56,
       place: PLACE.strand,
       grows,
-      level: 0.3 + 0.4 * rnd(),
+      level: 0.2 + 0.34 * rnd(),
     });
   });
 }

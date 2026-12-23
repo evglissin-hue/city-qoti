@@ -651,7 +651,8 @@ export function leafMaskAtlas(): DataTexture {
  * round, its place and size from the id: never a centered disc, a crown of coins is a pattern again),
  * and a card that small skips the fetch. Cells end outside the outline, so the mips never bleed one cut
  * into the next. `qLeafMass` is the same for the fine kinds (whips, twigs, ferns, pine boughs): `shut` (0 to 1)
- * closes them up into one mass, before their parts get too thin to draw.
+ * closes them up into one mass, before their parts get too thin to draw, and what were gaps between them
+ * stay as shade.
  */
 export const LEAF_MASK_GLSL = /* glsl */ `
 uniform sampler2D uLeafAtlas;
@@ -673,7 +674,7 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
 }
 vec2 qLeafMass(vec2 uv, float id, float shut, float kind) {
   vec3 s = qLeafCut(uv, id, kind);
-  return vec2(mix(s.x, s.z, shut), s.y);
+  return vec2(mix(s.x, s.z, shut), s.y - 0.34 * shut * (1.0 - smoothstep(-0.1, 0.0, s.x)));
 }
 `;
 

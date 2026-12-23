@@ -271,8 +271,9 @@ export function createCrownMaterial(
           // The way out of the lobe at this corner, in lobes, and how much the card itself bulges; and where
           // the sun's shadow is read: a lobe takes it a little toward the sun, clear of its own.
           '#define QOTI_LOBE_LIGHT vQLobe = qPlace < 1.5 ? vec4((mvPosition.xyz - qLc) / qR, 0.3) : vec4(qAt, 0.0, 1.0); vNormal *= mix(0.4, 1.15, qFar); if (qPlace > 2.5) qShadeAt = (vec4(mvPosition.xyz - qMid, 0.0) * viewMatrix).xyz * 0.8 + uSunWay * qR * 0.75;',
-          // What stands on a stem (whips, ferns, spikes) takes the light from above, and most at its top.
-          '#define QOTI_STEM_LIGHT vNormal = normalize(qUpV * 0.8 + qEye * 0.4 + qSide * qAt.x * 0.5); vQLobe = vec4(vNormal, 0.0); vNormal *= mix(0.4, 1.15, qFar); vQMade.y = clamp(vQMade.y + qAt.y * 0.2, 0.0, 1.0); qShadeAt = uSunWay * 0.12;',
+          // What stands on a stem (ferns, spikes) takes the light from above, and most at its top; a curtain
+          // of whips hangs, and takes it from the side.
+          '#define QOTI_STEM_LIGHT vNormal = normalize(qUpV * (qPlace < 4.5 ? 0.12 : 0.8) + qEye * 0.4 + qSide * qAt.x * 0.5); vQLobe = vec4(vNormal, 0.0); vNormal *= mix(0.4, 1.15, qFar); vQMade.y = clamp(vQMade.y + qAt.y * 0.2, 0.0, 1.0); qShadeAt = uSunWay * 0.12;',
           // A bough's upper face looks up out of its own line; the side of it that is lower on the picture
           // turns down.
           '#define QOTI_BOUGH_LIGHT vNormal = normalize(normalize(qUpV * 1.04 - qAlong * dot(qUpV, qAlong)) + qAcross * sign(card.x) * 0.7 + qEye * 0.2); vQLobe = vec4(vNormal, 0.0); vNormal *= mix(0.4, 1.15, qFar); qShadeAt = uSunWay * 0.14;',
