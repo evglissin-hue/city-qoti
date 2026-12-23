@@ -4,7 +4,8 @@
 // one clue can be missed and the rest still do it. What cannot be arranged so is not a riddle: another
 // person is tried, then another riddle, and if nothing in town will do, the season has none.
 import { content, RIDDLE, riddleById, riddles, type RiddleDef, type RiddleReason } from '@qoti/content';
-import type { EntityId, Resident, RiddleHalf, WorldState } from '../../contracts';
+import { DAYS_PER_SEASON } from '../../constants';
+import type { EntityId, Resident, Riddle, RiddleClue, RiddleHalf, WorldState } from '../../contracts';
 import { rollOrder } from '../../rng/roll';
 import { findById } from '../../state/entities';
 import { isStorehouse } from '../logistics/stores';
@@ -69,6 +70,26 @@ export function unfair(
   }
   return null;
 }
+
+/**
+ * Why the riddle on the board can no longer be answered, or null while it can: for the hunt for dead ends
+ * (view/health.ts). Every clue it has counts, found or not, and so does asking whoever is left, one a day.
+ */
+export function unsolvable(now: Riddle, today: number): string | null {
+  if (now.opened < 0 || now.stage !== 'open') return null;
+  if (!now.suspects.includes(now.culprit)) return 'whoever did it is not among the faces on the board';
+  const left = standing(now.suspects, planned(now.clues)).filter(
+    (id) => !now.asked.some((a) => a.who === id),
+  );
+  const asks = (now.season + 1) * DAYS_PER_SEASON - today;
+  return left.length > asks
+    ? `its clues leave ${left.length} of the faces and there are ${asks} days to ask in`
+    : null;
+}
+
+/** Clues on the board as they were planned: what each is, and who it leaves. */
+export const planned = (clues: readonly RiddleClue[]): PlannedClue[] =>
+  clues.map((c) => ({ kind: c.kind, half: c.half, leaves: c.leaves }));
 
 // --- Arranging --------------------------------------------------------------------------------------
 

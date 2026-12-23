@@ -10,8 +10,9 @@ import { moneyBalance } from '../../src/systems/economy/money';
 import { dayIndex } from '../../src/systems/economy/time';
 import { riddle as system } from '../../src/systems/riddle';
 import { close, pick, riddleHour } from '../../src/systems/riddle/course';
-import { PLAN_PIECES, planPiece, planRiddle } from '../../src/systems/riddle/generate';
+import { PLAN_PIECES, planPiece, planRiddle, unsolvable } from '../../src/systems/riddle/generate';
 import { createTickCtx } from '../../src/turn';
+import { HealthWatch } from '../../src/view/health';
 import { riddleView } from '../../src/view/riddle';
 import {
   act,
@@ -94,6 +95,39 @@ describe('the riddle opens', () => {
       [0, 'sights'],
       [1, 'numbers'],
     ]);
+  });
+});
+
+describe('a riddle that cannot be answered', () => {
+  it('stops the morning after whoever it was has left town, and says so', () => {
+    const s = town();
+    const r = riddleOn(s);
+    s.residents = s.residents.filter((x) => x.id !== r.culprit);
+    s.tick = tickOf(r.opened + 1, 6);
+    const ctx = createTickCtx(s);
+    riddleHour(s, ctx);
+    expect(r.stage).toBe('stopped');
+    expect(s.riddle.past).toHaveLength(1);
+    expect(ctx.events.some((e) => e.e === 'notify' && e.kind === 'riddle')).toBe(true);
+    expect(riddleView(s).scene).toBeUndefined();
+  });
+
+  it('is flagged by the health watcher, once, and one that can is not', () => {
+    const s = town();
+    const r = riddleOn(s);
+    const at = (day: number, watch: HealthWatch) => {
+      s.tick = tickOf(day, 9);
+      return watch.check(s).filter((x) => x.kind === 'riddle-unsolvable');
+    };
+    expect(at(r.opened, new HealthWatch())).toEqual([]);
+    expect(unsolvable(r, r.opened)).toBeNull();
+    const watch = new HealthWatch();
+    // Every clue worn down to saying nothing, with two days left for six people.
+    for (const c of r.clues) c.leaves = [...r.suspects];
+    expect(at(r.opened + 4, watch)).toHaveLength(1);
+    expect(at(r.opened + 5, watch)).toEqual([]);
+    r.suspects = wrong(r);
+    expect(unsolvable(r, r.opened)).toMatch(/not among/);
   });
 });
 

@@ -69,6 +69,7 @@ import {
   fullNameOf,
   type Plan,
   PLAN_PIECES,
+  planned,
   planPiece,
   planRiddle,
   type PlannedClue,
@@ -183,15 +184,12 @@ function workOf(state: WorldState, r: Resident): string | undefined {
 }
 
 /** The planned clues as the riddle holds them: the vaguest of each half first, numbered through. */
-function clueList(planned: readonly PlannedClue[]): RiddleClue[] {
+function clueList(plan: readonly PlannedClue[]): RiddleClue[] {
   const rows = (['numbers', 'sights'] as const).flatMap((half) =>
-    planned.filter((c) => c.half === half).sort((a, b) => b.leaves.length - a.leaves.length),
+    plan.filter((c) => c.half === half).sort((a, b) => b.leaves.length - a.leaves.length),
   );
   return rows.map((c, i) => ({ id: i + 1, half: c.half, kind: c.kind, from: 0, text: '', leaves: c.leaves }));
 }
-
-const planOf = (clues: readonly RiddleClue[]): PlannedClue[] =>
-  clues.map((c) => ({ kind: c.kind, half: c.half, leaves: c.leaves }));
 
 // --- Opening ----------------------------------------------------------------------------------------
 
@@ -224,7 +222,7 @@ export function open(state: WorldState, ctx: TickCtx, day: number): void {
   }
   // The first night was seen: what the clues say is read again against the morning after it.
   let clues = reread(c, now.suspects, now.clues);
-  if (unfair(now.suspects, now.culprit, planOf(clues))) {
+  if (unfair(now.suspects, now.culprit, planned(clues))) {
     const again = arrange(state, c, couldHave(c.folk), first * 31 + now.culprit);
     if (!again) {
       state.riddle.now = null;
@@ -350,6 +348,8 @@ export function deal(state: WorldState, ctx: TickCtx, day: number): void {
   if (!now || now.opened < 0 || now.stage !== 'open') return;
   dealHalves(state, now);
   drop(state, now);
+  // Whoever it was has gone to live by the sea: it has stopped, and that is all anybody will know.
+  if (!now.suspects.includes(now.culprit)) return close(state, ctx, day);
   const c = caseNow(state, now, firstDone(now));
   if (!c) return;
   const due = now.clues.filter((clue) => clue.from <= day && !isDealt(clue, day));
