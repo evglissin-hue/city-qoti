@@ -256,6 +256,7 @@ export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
+export { PIECE_LINE } from './kits/waterside';
 export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,

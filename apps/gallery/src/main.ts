@@ -61,6 +61,7 @@ import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildWaterside, WATERSIDE_KITS } from './waterside';
 import { buildYards } from './yards';
 import { runWoods } from './woods';
 
@@ -931,6 +932,26 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(5);
   state.spin = false;
   info.textContent = note;
+} else if (sceneName === 'waterside') {
+  // What grows and lies at the water: three seeds of each piece and its far level.
+  const {
+    group,
+    size,
+    info: counts,
+  } = buildWaterside(
+    q.get('kits')?.split(',') ?? WATERSIDE_KITS,
+    Number(q.get('s') ?? 1),
+    Number(q.get('kind') ?? 0),
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.7 + size[1] * 0.9);
+  const yaw = Number(q.get('yaw') ?? 0.15);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.5), Math.cos(yaw) * dist);
+  controls.target.set(0, Number(q.get('ty') ?? 0.12), 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = `waterside (three seeds near / far, triangles): ${counts}`;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);
