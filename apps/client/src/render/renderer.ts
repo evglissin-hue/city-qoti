@@ -221,6 +221,8 @@ const STROLL_UP = 1.8;
 /** The near plane at the height of a hat, and how far ahead on the street a walk's picture is about (tiles). */
 const STROLL_NEAR = 0.07;
 const STROLL_FOCUS = 5;
+/** Over a grown-up's hat, where a word of theirs hangs (tiles). */
+const HEAD_ROOM = 0.56;
 /** Where the room about the camera is felt for on a walk (tiles off its spot). */
 const ELBOWS: readonly (readonly [number, number])[] = [
   [0.14, 0],
@@ -917,6 +919,29 @@ export class Renderer implements RenderApi {
   /** The walk as this screen draws it: who is where, and how far along. */
   get strollScene(): StrollScene {
     return this.layer<StrollersLayer>('strollers').walk;
+  }
+
+  /** A little over somebody's head, wherever they are drawn; null while they are not out of doors. */
+  headOf(id: number): { x: number; y: number; z: number } | null {
+    const f = this.strollScene.folk.find((x) => 'resident' in x.who && x.who.resident === id);
+    const p = f
+      ? { x: f.x, y: groundY(this.mirror, f.x, f.z), z: f.z }
+      : this.layer<AgentsLayer>('agents').positionOf(id);
+    return p && { x: p.x, y: p.y + HEAD_ROOM, z: p.z };
+  }
+
+  /** Residents out of doors within `reach` tiles of the walk, the nearest first. */
+  nearWalk(reach: number): number[] {
+    const line = this.strollScene.line;
+    if (!line) return [];
+    const at = line.at(this.strollScene.step);
+    const L = this.mirror.agents.latest;
+    const near: [number, number][] = [];
+    for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+      const d = Math.hypot(L[o + AgentField.x]! - at.x, L[o + AgentField.z]! - at.z);
+      if (d <= reach) near.push([L[o + AgentField.id]!, d]);
+    }
+    return near.sort((a, b) => a[1] - b[1]).map(([id]) => id);
   }
 
   /** Which of the walk's sights is looked at, or -1: it catches the light. */

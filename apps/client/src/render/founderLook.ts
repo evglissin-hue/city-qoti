@@ -40,6 +40,8 @@ export interface FigureLook {
 const COATS = [0x8d4f3c, 0x35566b] as const;
 const HATS: readonly ExtraKind[] = ['hat:felt', 'hat:knit'];
 const HAT_COLORS = [0x5a4630, 0xcfc2a4] as const;
+/** In the rain, a yellow oilskin hat for the one whose own is wool. */
+const OILSKIN = 0xd9a83a;
 const TROUSERS = [0x4a4038, 0x3c3a3f] as const;
 const STYLES: readonly HairStyle[] = ['bob', 'curls', 'crop', 'part'];
 
@@ -50,7 +52,13 @@ function hashOf(s: string): number {
 }
 
 /** How a seat looks out of doors: its coat and hat by which of the two it is, its scarf in its own color. */
-export function founderLook(seat: number, name: string, color: number, winter: boolean): FigureLook {
+export function founderLook(
+  seat: number,
+  name: string,
+  color: number,
+  winter: boolean,
+  raining = false,
+): FigureLook {
   const n = hashOf(`${name.toLowerCase()}:${seat}`);
   const which = seat % 2;
   const look = residentLook({ species: 'rabbit', look: (n % 9973) + 1, stage: 'adult', id: (n % 997) + 1 });
@@ -60,7 +68,11 @@ export function founderLook(seat: number, name: string, color: number, winter: b
   const extras: { kind: ExtraKind; color: number }[] = [
     { kind: 'coat', color: COATS[which]! },
     { kind: 'longscarf', color },
-    { kind: winter ? 'hat:knit' : HATS[which]!, color: HAT_COLORS[which]! },
+    winter
+      ? { kind: 'hat:knit', color: HAT_COLORS[which]! }
+      : raining && which === 1
+        ? { kind: 'hat:souwester', color: OILSKIN }
+        : { kind: HATS[which]!, color: HAT_COLORS[which]! },
     { kind: 'lantern', color: 0x3b3229 },
   ];
   return {

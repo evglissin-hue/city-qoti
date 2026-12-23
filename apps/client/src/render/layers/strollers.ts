@@ -302,8 +302,8 @@ export function strollersLayer(): StrollersLayer {
       const row = mirror.seats.value.find((x) => x.seat === seat);
       const name = row?.name ?? '';
       const color = row?.color ?? 0xd9822b;
-      key = `seat:${seat}:${name}:${color}:${winter}`;
-      make = () => founderLook(seat, name, color, winter);
+      key = `seat:${seat}:${name}:${color}:${winter}:${raining}`;
+      make = () => founderLook(seat, name, color, winter, raining);
     } else {
       const id = f.who.resident;
       key = `resident:${id}:${winter}:${raining}`;
