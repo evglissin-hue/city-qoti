@@ -22,6 +22,8 @@ export interface DuetStroke {
   why: DuetWhy;
   /** Whose it was when it did not land: a hand, or 2 for both. */
   hand?: 0 | 1 | 2;
+  /** How far from the beat each hand was, in counts (before it, less than nothing); null for one that never spoke. */
+  off: [number | null, number | null];
 }
 
 export interface Duet {

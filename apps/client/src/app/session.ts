@@ -19,6 +19,7 @@ import {
 } from '@qoti/sim';
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
+import { startDuets } from './duet';
 import { startTeaBreak } from './teaBreakHost';
 import { reportCrash } from './crash';
 import { FrameSampler } from './frameSampler';
@@ -83,7 +84,14 @@ const PRESENCE_STEPS = 32;
 const AWAY_MS = 1500;
 const SEASON_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
 /** The kinds of notice that join the Hearth's news; the rest have a card or a toast of their own. */
-const NEWS_KINDS: ReadonlySet<string> = new Set(['bench', 'festival', 'gathering', 'letter', 'meeting']);
+const NEWS_KINDS: ReadonlySet<string> = new Set([
+  'bench',
+  'duet',
+  'festival',
+  'gathering',
+  'letter',
+  'meeting',
+]);
 
 const ROOM_ERRORS: Partial<Record<ErrorCode, string>> = {
   BAD_TOKEN: 'That invite does not open this valley.',
@@ -369,6 +377,7 @@ export class Session {
     // The signs over buildings step back in photo mode (above) and in a tea break.
     this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
+    startDuets(this);
   }
 
   /** Send an emote over the existing emote message and show it here too. */

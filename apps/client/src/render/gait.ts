@@ -877,7 +877,7 @@ export function poseBody(
     // A task's bow at the hips and its turn (the scythe's sweep) from the table the rig reads
     // (`TASKS` in @qoti/art), by the same clock and seed.
     // The hips' share of the bow and of the turn; the rig's spine does the rest.
-    const w = taskBody(kind, clock, seed);
+    const w = taskBody(kind, clock, seed, phase);
     out.lean = w.lean * BOW_HIPS;
     out.turn = w.turn * TURN_HIPS;
   } else if (motion === MOTION.sleep) {

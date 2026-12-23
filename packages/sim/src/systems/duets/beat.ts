@@ -18,21 +18,22 @@ export function judge(d: Duet, window: number = DUETS.window): DuetStroke | null
   if (d.call < 0) return null;
   const at = d.count;
   const e: [number | null, number | null] = [off(d, 0), off(d, 1)];
+  const stroke = (why: DuetWhy, hands: readonly HandIndex[] = []): DuetStroke => ({
+    count: at,
+    why,
+    ...(hands.length > 0 && { hand: hands.length > 1 ? 2 : hands[0]! }),
+    off: e,
+  });
   const early = HANDS.filter((i) => e[i] !== null && e[i]! < -window);
-  if (early.length > 0) return stroke(at, 'early', early);
+  if (early.length > 0) return stroke('early', early);
   if (e[0] !== null && e[1] !== null) {
     const late = HANDS.filter((i) => e[i]! > window);
-    if (late.length > 0) return stroke(at, 'late', late);
-    const near = Math.max(Math.abs(e[0]), Math.abs(e[1]));
-    return { count: at, why: near <= DUETS.true ? 'true' : 'good' };
+    if (late.length > 0) return stroke('late', late);
+    return stroke(Math.max(Math.abs(e[0]), Math.abs(e[1])) <= DUETS.true ? 'true' : 'good');
   }
   if (at <= d.call + window + DUETS.lag) return null;
   const silent = HANDS.filter((i) => e[i] === null || e[i]! > window);
-  return e[0] === null && e[1] === null ? { count: at, why: 'none' } : stroke(at, 'late', silent);
-}
-
-function stroke(count: number, why: DuetWhy, hands: readonly HandIndex[]): DuetStroke {
-  return { count, why, hand: hands.length > 1 ? 2 : hands[0]! };
+  return e[0] === null && e[1] === null ? stroke('none') : stroke('late', silent);
 }
 
 /** The call is answered (or was not): nothing is due until the next. */

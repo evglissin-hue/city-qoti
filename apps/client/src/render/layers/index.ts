@@ -12,6 +12,8 @@ import { crittersLayer } from './critters';
 import { customsLayer } from './customs';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
+import { duetMarksLayer } from './duetMarks';
+import { duetsLayer } from './duets';
 import { effectsLayer } from './effects';
 import { endpaperLayer } from './endpaper';
 import { festivalLayer } from './festival';
@@ -66,6 +68,8 @@ export const layerFactories: readonly LayerFactory[] = [
   customsLayer,
   decorLayer,
   dressingLayer,
+  duetMarksLayer,
+  duetsLayer,
   effectsLayer,
   endpaperLayer,
   festivalLayer,

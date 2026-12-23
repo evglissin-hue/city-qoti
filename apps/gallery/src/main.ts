@@ -61,6 +61,7 @@ import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildDuets } from './duets';
 import { buildYards } from './yards';
 
 const q = new URLSearchParams(location.search);
@@ -949,6 +950,17 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(2);
   state.spin = false;
   info.textContent = `yards, near/far triangles: ${counts.join(', ')}`;
+} else if (sceneName === 'duets') {
+  // What the things that take two are done with: the marks, the frames and their tackle, the plates.
+  const { group, wide } = buildDuets(q, material, state.seed);
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? wide * 0.8 + 1);
+  const yaw = Number(q.get('yaw') ?? 0.3);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.35), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.25), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(2);
+  state.spin = false;
+  info.textContent = 'duets';
 } else if (sceneName === 'animals') {
   buildAnimals();
   camera.position.set(0.1, 1.3, 3.4);

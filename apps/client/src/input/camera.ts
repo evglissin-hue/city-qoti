@@ -147,6 +147,10 @@ const SIGHT_BAND = 0.25;
 /** At most this share of the distance in raise (the view tips to about 60 degrees at most). */
 const SIGHT_RAISE_MAX = 1.3;
 
+/** A set piece's near plane, and the glide home from one, in seconds. */
+const STAGE_NEAR = 0.15;
+const STAGE_HOME = 0.7;
+
 type Field = 'x' | 'z' | 'yaw' | 'pitch' | 'distance';
 const FIELDS: readonly Field[] = ['x', 'z', 'yaw', 'pitch', 'distance'];
 
@@ -191,6 +195,16 @@ interface View {
  * and any input restores it): the ground point looked at, yaw and pitch in radians, the distance.
  */
 export type CameraView = View;
+
+/**
+ * A set piece's camera (the things that take two): where it stands and what it looks at, in tiles and world
+ * heights, clear of the play clamp, the street's curve and the roofs. `ease` is the glide's time in seconds.
+ */
+export interface StageShot {
+  eye: readonly [x: number, y: number, z: number];
+  look: readonly [x: number, y: number, z: number];
+  ease: number;
+}
 
 /** What tea-break mode's camera circles: a ground point, at a distance, once a while. */
 export interface CameraOrbit {
@@ -244,6 +258,10 @@ export class CameraController {
   private readonly raiseVel = { v: 0 };
   /** The top of whatever stands on a tile (a building's roof), absent none; the renderer sets it. */
   obstacleTop: ((x: number, z: number) => number | null) | null = null;
+  /** A set piece has the camera (`stage`): where it is now and how fast it is moving, eye then look. */
+  private staged: { shot: StageShot | null; at: number[]; vel: { v: number }[] } | null = null;
+  private shake = 0;
+  private shakeAt = 0;
   private drag: { mode: 'rotate' | 'pan'; x: number; y: number; id: number } | null = null;
   private readonly keys = new Set<string>();
   private readonly cleanup: (() => void)[] = [];
@@ -327,12 +345,20 @@ export class CameraController {
   /** The ground point the camera turns about (with the gaze lifted it no longer looks at it). */
   get focusPoint(): { x: number; y: number; z: number; lift: number } {
     const v = this.view;
+    if (this.staged) {
+      const [, , , x, y, z] = this.staged.at as [number, number, number, number, number, number];
+      return { x, y, z, lift: GAZE_LIFT };
+    }
     return { x: v.x, y: this.groundY, z: v.z, lift: gazeLift(v.distance) };
   }
 
   /** Where the camera looks, for the ambience: ground focus, yaw and distance. */
   get look(): { x: number; z: number; yaw: number; distance: number } {
     const v = this.view;
+    if (this.staged) {
+      const [ex, ey, ez, x, y, z] = this.staged.at as [number, number, number, number, number, number];
+      return { x, z, yaw: Math.atan2(ex - x, ez - z), distance: Math.hypot(ex - x, ey - y, ez - z) };
+    }
     return { x: v.x, z: v.z, yaw: v.yaw, distance: v.distance };
   }
 
@@ -544,6 +570,96 @@ export class CameraController {
     return need;
   }
 
+  /**
+   * Hands the camera to a set piece, or takes it back with null: it glides from wherever it is to the shot,
+   * and from the shot back to the player's own view, which it kept. With reduced motion it cuts.
+   */
+  stage(shot: StageShot | null): void {
+    if (!this.staged) {
+      if (!shot) return;
+      const p = this.camera.position;
+      const d = this.camera.getWorldDirection(new Vector3());
+      // What it looks at now, taken as far off as what it is about to look at.
+      const far = Math.hypot(p.x - shot.look[0], p.y - shot.look[1], p.z - shot.look[2]);
+      const at = [p.x, p.y, p.z, p.x + d.x * far, p.y + d.y * far, p.z + d.z * far];
+      this.staged = { shot, at, vel: at.map(() => ({ v: 0 })) };
+    }
+    this.staged.shot = shot;
+    if (this.reducedMotion) {
+      if (shot) this.applyStage((this.staged.at = [...shot.eye, ...shot.look]));
+      else {
+        this.staged = null;
+        this.apply();
+      }
+    }
+  }
+
+  /** Something heavy came down near a set piece's camera: it is felt, `size` tiles of it, and dies away. */
+  jolt(size: number): void {
+    if (this.reducedMotion) return;
+    this.shake = Math.max(this.shake, size);
+    this.shakeAt = 0;
+  }
+
+  /** Whether a set piece has the camera (or is still handing it back). */
+  get onStage(): boolean {
+    return this.staged !== null;
+  }
+
+  private applyStage(at: readonly number[]): void {
+    const jolt = this.shake * Math.cos(this.shakeAt * 46) * Math.exp(-this.shakeAt * 7);
+    this.camera.position.set(at[0]!, at[1]! + jolt, at[2]!);
+    this.camera.lookAt(at[3]!, at[4]! + jolt * 0.4, at[5]!);
+    if (this.camera.near !== STAGE_NEAR) {
+      this.camera.near = STAGE_NEAR;
+      this.camera.updateProjectionMatrix();
+    }
+    this.camera.updateMatrixWorld();
+  }
+
+  /** A step of a set piece's glide; true while it moves. */
+  private stageStep(dt: number): boolean {
+    const s = this.staged!;
+    let to: readonly number[];
+    let ease = STAGE_HOME;
+    if (s.shot) {
+      to = [...s.shot.eye, ...s.shot.look];
+      ease = s.shot.ease;
+    } else {
+      // Home: to where the player's own view stands now, looking where it looks.
+      this.apply();
+      const p = this.camera.position;
+      const d = this.camera.getWorldDirection(new Vector3());
+      const far = Math.max(1, this.view.distance);
+      to = [p.x, p.y, p.z, p.x + d.x * far, p.y + d.y * far, p.z + d.z * far];
+    }
+    let left = 0;
+    const step = Math.min(dt, 0.1);
+    if (this.shake > 0) {
+      this.shakeAt += step;
+      if (this.shakeAt > 0.8) this.shake = 0;
+      left += 1;
+    }
+    for (let i = 0; i < 6; i++) {
+      s.at[i] = smoothDamp(s.at[i]!, to[i]!, s.vel[i]!, ease, step);
+      left += Math.abs(to[i]! - s.at[i]!) + Math.abs(s.vel[i]!.v);
+    }
+    if (left < 0.004) {
+      if (!s.shot) {
+        this.staged = null;
+        this.apply();
+        return true;
+      }
+      const still = s.vel.every((v) => v.v === 0);
+      for (const v of s.vel) v.v = 0;
+      for (let i = 0; i < 6; i++) s.at[i] = to[i]!;
+      this.applyStage(s.at);
+      return !still;
+    }
+    this.applyStage(s.at);
+    return true;
+  }
+
   /** Whether a tea break's circle is turning. */
   get orbiting(): boolean {
     return this.around !== null;
@@ -581,6 +697,7 @@ export class CameraController {
 
   /** Advances held keys and damping. Returns true while the camera is still moving. */
   update(dt: number): boolean {
+    if (this.staged) return this.stageStep(dt);
     const k = this.keys;
     const pan = this.view.distance * 0.9 * dt;
     const px = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);

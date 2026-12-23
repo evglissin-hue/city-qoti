@@ -262,6 +262,22 @@ export {
   WATTLE_RUN,
 } from './kits/customs';
 export { hen } from './kits/details';
+export { hang, ROPE_HEX, ROPE_SIDES, ropeHex, ropeRun, ropeTube, turnOf } from './rope';
+export {
+  bentBed,
+  bentGeometry,
+  bentKind,
+  bentOf,
+  boughGeometry,
+  PLAQUE_FACES,
+  ropeCoil,
+  ropePeg,
+  shears,
+  shearsGeometry,
+  type Bent,
+  type BentKind,
+  type PlaqueFace,
+} from './kits/duets';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';
 export {
@@ -347,6 +363,7 @@ export {
   RIG,
   RIG_PIVOTS,
   RigBuilder,
+  SPINE_PIVOT,
   jointRing,
   type Channel,
   type Joint,
@@ -408,6 +425,7 @@ export {
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
 export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
 export {
+  type ArmPose,
   legBack,
   legCycle,
   legReach,
