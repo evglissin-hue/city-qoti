@@ -662,8 +662,8 @@ vec3 qBed(vec2 wp, vec3 sh, float d, bool pond) {
     vec2 st = vec2(sh.x * 0.115, sh.y * 0.42);
     float strand = texture2D(uRipple, st).b;
     float bed = texture2D(uRipple, vec2(sh.x * 0.028, sh.y * 0.1) + 0.37).a;
-    float weed = smoothstep(0.52, 0.6, strand + (bed - 0.5) * 0.55) * smoothstep(0.05, 0.13, d) * (1.0 - smoothstep(0.35, 0.8, sh.z));
-    vec3 green = mix(qSrgb(vec3(0.27, 0.42, 0.20)), qSrgb(vec3(0.50, 0.62, 0.28)), smoothstep(0.56, 0.74, strand));
+    float weed = smoothstep(0.6, 0.68, strand + (bed - 0.5) * 0.6) * smoothstep(0.05, 0.13, d) * (1.0 - smoothstep(0.35, 0.8, sh.z));
+    vec3 green = mix(qSrgb(vec3(0.27, 0.42, 0.20)), qSrgb(vec3(0.50, 0.62, 0.28)), smoothstep(0.66, 0.9, strand));
     col = mix(col, green, weed * 0.85);
   }
   return qDrown(col, d);

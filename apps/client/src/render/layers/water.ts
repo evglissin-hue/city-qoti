@@ -13,7 +13,7 @@ import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv }
 import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
 import { LIGHT_LOOP, LIGHT_MAP_GLSL, lampQuality, lightMapUniforms } from '../lightMap';
 import { riverPoint, riverPointOf, type RiverStone } from '../river';
-import { riverSheets } from '../riverPaint';
+import { riverSheets, STROKE_EDGE } from '../riverPaint';
 import { STAND_GLSL, StandMap } from '../standMap';
 import { standTint } from '../standTint';
 import { BANK_GRID, gridSurfaceY, surfaceY, SurfaceTiles, WATER_Y } from '../surface';
@@ -601,7 +601,7 @@ if (uLampWater > 0.5 && uNight > 0.01) {
  */
 export const WATER_MIRROR_GLSL = /* glsl */ `
 vec3 qSkyR = mix(uSky, uSkyTop, smoothstep(0.05, 0.8, refl.y)) * (1.0 - uNight * 0.6);
-float qMirror = mix(0.2, 0.34, still) + fres * 0.6;
+float qMirror = mix(0.11, 0.24, still) + fres * 0.68;
 float qHold = mix(0.12 + fres * 0.55, qMirror, open);
 if (QWATER_RICH && open > 0.01) {
   float slope = viewDir.y / max(length(viewDir.xz), 0.05);
@@ -631,14 +631,15 @@ vec2 fside = vec2(-fdir.y, fdir.x);
 vec3 viewDir = normalize(cameraPosition - vQWorld);
 vec2 qAway = -viewDir.xz * inversesqrt(max(dot(viewDir.xz, viewDir.xz), 1e-4));
 
-// Two reads of the ripples in the river's own coordinates, a slow broad one and a quicker, finer one.
-// Ponds only breathe.
+// Reads of the ripples in the river's own coordinates: a slow broad one, a quicker, finer one, and a
+// small one for broken water. Ponds only breathe.
 vec2 c1 = mix(vec2(vCourse.x * 0.15 - uClock * 0.055, vCourse.y * 0.29), wp * 0.17 + uClock * vec2(0.005, -0.004), still);
 vec2 c2 = mix(vec2(vCourse.x * 0.34 - uClock * 0.15, vCourse.y * 0.57 + 0.37), wp * 0.41 - uClock * vec2(0.007, 0.009), still);
 vec4 r1 = texture2D(uRipple, c1);
-vec4 r2 = QWATER_RICH ? texture2D(uRipple, c2) : r1.grab;
-float aa1 = fwidth(r1.b) + 0.015;
-float aa2 = fwidth(r2.b) + 0.02;
+vec4 r2 = QWATER_RICH ? texture2D(uRipple, c2) : vec4(r1.gr, 0.5, r1.a);
+vec4 r3 = texture2D(uRipple, mix(vec2(vCourse.x * 0.8 - uClock * 0.42, vCourse.y * 1.25 + 0.2), wp * 0.9, still));
+// How far a point is from the waterline (tiles), however the bed shelves.
+float qShore = vDepth / max(fwidth(vDepth), 1e-5) * qPx;
 // The surface's lean: calm in the pools, choppy on a riffle, next to none in slack water.
 vec2 qRip = (r1.rg - 0.5) * mix(0.3, 0.09, slack) + (r2.rg - 0.5) * (mix(0.2, 0.05, slack) + 0.62 * riff);
 vec2 lean = (fdir * qRip.x + fside * qRip.y) * open;
@@ -653,7 +654,7 @@ if (vWake.z > 0.001) {
   float v = (1.0 - smoothstep(w * 0.45, w, arm)) * smoothstep(-1.1, -0.3, a) * (1.0 - smoothstep(2.0, 7.4, a));
   float ring = length(vWake.xy);
   float collar = smoothstep(0.86, 1.0, ring) * (1.0 - smoothstep(1.14, 1.4, ring)) * (a < 0.2 ? 1.0 : 0.55);
-  float white = max(v * 0.75, collar) * smoothstep(0.32, 0.46, r2.b + r2.a * 0.35) * vWake.z * open * clamp(1.0 - qPx * 9.0, 0.0, 1.0);
+  float white = max(v * 0.75, collar) * smoothstep(0.56, 0.68, r3.b * 0.5 + r2.a * 0.6) * vWake.z * open * clamp(1.0 - qPx * 9.0, 0.0, 1.0);
   if (white < 0.02) discard;
   qLay(uFoam, vec3(0.0), white * 0.85);
 } else {
@@ -668,26 +669,40 @@ if (vWake.z > 0.001) {
   vec3 refl = reflect(-viewDir, wn);
   ${WATER_MIRROR_GLSL}
 
-  // The current, drawn: long pale strokes that swell and taper, sliding downstream in the runs and the
-  // pools, and between them darker ones where the surface dips. None in slack water.
-  float live = (1.0 - slack) * open * smoothstep(0.03, 0.12, vDepth);
-  float near = clamp(1.25 - qPx * 6.0, 0.0, 1.0);
-  float pale = smoothstep(0.615, 0.615 + aa1 * 1.6, r1.b + (r2.a - 0.5) * 0.1) * live;
-  float dim = (1.0 - smoothstep(0.35 - aa1 * 1.6, 0.35, r1.b + (r2.a - 0.5) * 0.08)) * live;
-  qLay(uDeep * 0.7, vec3(0.0), dim * 0.2 * near);
-  qLay(mix(uFoam, uMid, 0.25), uSky * 0.1, pale * (0.36 - 0.12 * uNight) * near);
+  // Sun in the shallows: a net of light on the stones, sliding and closing.
+  if (QWATER_RICH) {
+    float web = 1.0 - abs((r1.r - 0.5) * 2.6 + (r2.g - 0.5) * 2.6 + (r3.r - 0.5) * 0.7);
+    web = smoothstep(0.8, 1.0, web) * smoothstep(0.0, 0.05, vDepth) * (1.0 - smoothstep(0.1, 0.3, vDepth));
+    qLay(vec3(0.0), uSun * vec3(1.0, 0.95, 0.74), web * 0.16 * smoothstep(0.1, 0.5, uSunDir.y) * (1.0 - uNight) * open * clamp(1.2 - qPx * 14.0, 0.0, 1.0));
+  }
 
-  // White water: on a riffle the short strokes break; at a bridge's piers; a lace at the edge.
-  float broken = r2.b * 0.62 + r2.a * 0.38;
+  // The current, drawn as a pen would draw it: families of long lines that follow the banks and slide
+  // downstream, pressed and lifted, pale where the surface catches the sky, dark in the dip beside. From
+  // farther off they are laid broader, or they would be lost. None in slack water.
+  float live = (1.0 - slack) * open * smoothstep(0.02, 0.1, vDepth);
+  float near = clamp(1.25 - qPx * 6.0, 0.0, 1.0);
+  float fat = smoothstep(0.012, 0.045, qPx) * 0.075;
+  float press = (r2.a + r1.a * 0.7 - 0.85) * 0.16;
+  float aa1 = fwidth(r1.b) * 0.8 + 0.004;
+  float aa2 = fwidth(r2.b) * 0.8 + 0.004;
+  float pale = smoothstep(-aa1, aa1, r1.b + press + fat - ${(STROKE_EDGE + 0.03).toFixed(2)});
+  float dark = smoothstep(-aa2, aa2, r2.b + press * 0.6 + fat * 0.5 - ${STROKE_EDGE.toFixed(2)}) * (1.0 - pale);
+  qLay(uDeep * 0.6, vec3(0.0), dark * 0.34 * near * live);
+  qLay(mix(uFoam, uMid, 0.25), uSky * 0.1, pale * 0.48 * (1.0 - 0.33 * uNight) * near * live);
+
+  // White water: on a riffle the current breaks into short dashes; at a bridge's piers; and a thin
+  // lace where the water meets the bank, there and gone.
+  float broken = max(r3.b, r2.b - 0.03) + (r3.a - 0.5) * 0.2;
+  float aa3 = fwidth(broken) * 0.8 + 0.006;
   float churn = riff * (1.0 - smoothstep(0.16, 0.3, vDepth));
-  float white = smoothstep(0.0, aa2 + 0.03, broken - mix(0.86, 0.5, churn)) * step(0.04, churn);
+  float white = smoothstep(-aa3, aa3, broken - mix(0.9, 0.715, churn)) * step(0.04, churn);
   float fall = vFoam * open * smoothstep(0.0, 0.05, vDepth);
-  white = max(white, smoothstep(0.0, aa2 + 0.04, broken - mix(0.95, 0.52, fall)) * step(0.04, fall) * 0.8);
+  white = max(white, smoothstep(-aa3, aa3, broken - mix(0.92, 0.68, fall)) * step(0.04, fall) * 0.9);
   float breathe = 0.5 + 0.5 * sin(uClock * 0.7 + r1.a * 14.0);
-  float rim = 0.006 + 0.014 * r2.a + 0.008 * breathe;
-  float lace = (1.0 - smoothstep(rim, rim + 0.012, vDepth)) * smoothstep(0.3, 0.45, r2.a + 0.3 * riff) * open;
-  white = max(white, lace * mix(0.75, 0.3, still));
-  qLay(uFoam, vec3(0.0), white * 0.88 * (1.0 - 0.35 * uNight));
+  float rim = (0.012 + 0.03 * r2.a * r2.a + 0.012 * breathe) * (1.0 + 1.6 * riff);
+  float lace = (1.0 - smoothstep(rim, rim + max(qPx, 0.006), qShore)) * smoothstep(0.4, 0.52, r2.a + 0.25 * riff) * open;
+  white = max(white, lace * mix(0.7, 0.2, still));
+  qLay(uFoam, vec3(0.0), white * 0.9 * (1.0 - 0.35 * uNight));
 
   // Frozen, the river is still and nearly opaque: ice, cracks, skate marks, snow.
   if (uFrozen > 0.001) {
@@ -810,7 +825,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying vec3 vWake;',
           'varying vec3 vQWorld;',
           map ? `${LIGHT_MAP_GLSL}\nuniform float uLampWater;` : '',
-          // Low (no lamp water) reads the ripples once, mirrors the sky alone and flashes no dashes.
+          // Low (no lamp water) reads the ripples twice, mirrors the sky alone and flashes no dashes.
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
           STAND_GLSL,

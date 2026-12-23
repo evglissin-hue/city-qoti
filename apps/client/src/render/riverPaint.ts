@@ -13,8 +13,8 @@ import {
  * the shader for two reasons: one fetch costs what a tenth of the noise did, and its mipmaps melt the
  * fine strokes with distance where noise would shimmer.
  *
- * - The ripples (`uRipple`), laid along the current (u downstream, v across): RG the surface's lean,
- *   B long tapering strokes, A soft blotches.
+ * - The ripples (`uRipple`), laid along the current (u downstream, v across): RG the surface's lean, B the
+ *   pen's strokes (`STROKE_EDGE`), A soft blotches.
  * - The bed (`uBed`): water-worn stones, R how light a stone is (128 is 1), G how warm, B how far from
  *   its joints (0 in a joint), A sand between and over them.
  */
@@ -119,13 +119,73 @@ function waves(count: number, seed: number, lean: Float32Array, leanV: Float32Ar
   }
 }
 
+/**
+ * How the strokes are kept in the ripples' B: as distances, so a stroke's edge is crisp however near the
+ * eye is and can be drawn thicker or thinner by moving the threshold. It is this at a stroke's edge, rises
+ * to 1 inside and falls to a half where no stroke is near.
+ */
+export const STROKE_EDGE = 0.75;
+/** How far from its edge a stroke is felt (a share of the sheet). */
+const STROKE_REACH = 0.03;
+
+/**
+ * The water's lines as a pen draws them: families of long strokes lying side by side, each swelling and
+ * drawn out to a point, bent a little the same way, and short dashes between them.
+ */
+function strokes(): Float32Array {
+  const r = rng(21);
+  const out = new Float32Array(SIZE * SIZE).fill(-1);
+  const draw = (u0: number, v0: number, long: number, wide: number, bow: number, phase: number): void => {
+    const half = long / 2;
+    const cols = Math.max(2, Math.round(half * SIZE));
+    const reach = Math.ceil((wide + STROKE_REACH) * SIZE);
+    const past = Math.ceil(STROKE_REACH * SIZE);
+    for (let i = -cols - past; i <= cols + past; i++) {
+      const t = i / cols;
+      // Thickest a third of the way along, as the hand presses and lets go.
+      const w = wide * Math.pow(Math.max(0, 1 - t * t), 0.8) * (1 - 0.35 * t);
+      // (A short one bends as little as the piece of a long one it might be.)
+      const mid = (v0 + bow * long * (Math.sin(t * 2.2 + phase) - Math.sin(phase))) * SIZE;
+      const over = Math.max(0, Math.abs(t) - 1) * half;
+      const x = (((Math.round(u0 * SIZE) + i) % SIZE) + SIZE) % SIZE;
+      for (let j = Math.floor(mid) - reach; j <= Math.ceil(mid) + reach; j++) {
+        const dv = (j + 0.5 - mid) / SIZE;
+        const d = (Math.sqrt(dv * dv + over * over) - w) / STROKE_REACH;
+        // 0 on the edge, up to 1 inside, down to -1 where it is no longer felt.
+        const k = Math.max(-1, Math.min(1, -d));
+        const at = (((j % SIZE) + SIZE) % SIZE) * SIZE + x;
+        if (k > out[at]!) out[at] = k;
+      }
+    }
+  };
+  const FAMILIES = 13;
+  for (let f = 0; f < FAMILIES; f++) {
+    // Spread down the sheet's side, so every part of the river's width has its lines.
+    let v = (f + 0.1 + 0.6 * r()) / FAMILIES;
+    let u = r();
+    const n = 1 + Math.floor(r() * 3);
+    const bow = (r() - 0.5) * 0.09;
+    const phase = r() * 3;
+    let long = 0.22 + 0.4 * r();
+    for (let k = 0; k < n; k++) {
+      draw(u, v, long, 0.0042 + 0.0044 * r(), bow, phase);
+      v += 0.02 + 0.012 * r();
+      u += (r() - 0.5) * 0.2;
+      long *= 0.5 + 0.35 * r();
+    }
+    // A dash or two off by themselves.
+    for (let k = 0; k < 2; k++) draw(r(), r(), 0.05 + 0.08 * r(), 0.004 + 0.003 * r(), bow, phase);
+  }
+  for (let i = 0; i < out.length; i++) out[i] = 0.75 + out[i]! * 0.25;
+  return out;
+}
+
 /** The ripples' texels. */
 export function rippleTexels(): Uint8Array {
   const lean = new Float32Array(SIZE * SIZE);
   const leanV = new Float32Array(SIZE * SIZE);
   waves(34, 5, lean, leanV);
-  const c = field(4, 23, 3);
-  const d = field(7, 37, 4);
+  const pen = strokes();
   const e = field(6, 6, 5);
   const f = field(15, 15, 6);
   const out = new Uint8Array(SIZE * SIZE * 4);
@@ -133,8 +193,7 @@ export function rippleTexels(): Uint8Array {
     const o = i * 4;
     out[o] = byte(0.5 + lean[i]! * 0.3);
     out[o + 1] = byte(0.5 + leanV[i]! * 0.3);
-    // A stroke is thick where two long fields agree, so it swells and tapers as a brush does.
-    out[o + 2] = byte(c[i]! * 0.6 + d[i]! * 0.4);
+    out[o + 2] = byte(pen[i]!);
     out[o + 3] = byte(e[i]! * 0.6 + f[i]! * 0.4);
   }
   return out;
