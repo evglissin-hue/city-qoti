@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { SHOTS_DIR, waitLive } from './helpers';
+import { openFeed, SHOTS_DIR, waitLive } from './helpers';
 
 // The top bar reads at laptop widths. For every element inside the bar: its text does not
 // overflow its own box (the Charter's name may ellipsize, by design), it stays inside the bar and
-// inside its own pill or chip, and the goal's words are whole.
+// inside its own pill or chip. The goal is on the card on the table and in the rank's hover; the bar
+// has a sign for it only when the Charter is ready to sign, and then its words are whole. The card's
+// corner stands clear of the bar, of the toolbar and of the map.
 const SHOTS = SHOTS_DIR;
 const QUERY = '?debug&quality=low&fixture=hamlet';
 const SIZES = [
@@ -25,7 +27,8 @@ for (const { width, height } of SIZES) {
     await page.setViewportSize({ width, height });
     await page.goto(`/${QUERY}`);
     await waitLive(page);
-    await expect(page.getByTestId('goal-pill')).toBeVisible();
+    await expect(page.getByTestId('rank')).toBeVisible();
+    await expect(page.getByTestId('goal-pill')).toHaveCount(0);
 
     for (const lens of ['ledger', 'hearth'] as const) {
       await page.getByTestId(`lens-${lens}`).click();
@@ -104,38 +107,37 @@ for (const { width, height } of SIZES) {
       expect(row.sun, 'the dial shows the sun or the moon').toBe(true);
       await expect(page.getByTestId('weather')).toBeVisible();
 
-      // The goal's words are whole: no ellipsis, nothing clipped.
-      const words = page.locator('[data-testid="goal-pill"] .goal-words');
-      const goalShown = await page.locator('.topbar.show-goal-words').count();
-      if (goalShown) await expect(words).toBeVisible();
-      else await expect(words).toBeHidden();
-      if (goalShown) {
-        const fit = await words.evaluate((el) => ({
-          text: el.textContent ?? '',
-          clipped: el.scrollWidth > el.clientWidth + 1,
-          cut: getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth,
-        }));
-        expect(fit.text.length).toBeGreaterThan(0);
-        expect(fit.clipped || fit.cut, `the goal "${fit.text}" is cut at ${width}px`).toBe(false);
-      }
+      // The goal is in the rank's hover, whole, with every goal under it.
+      await expect(page.getByTestId('rank')).toHaveAttribute('title', /Charter: .+\n[✓○] /);
 
-      // Nothing else on screen sits under the bar: the left feed, the right side, a book and the
-      // minimap all start below it, whichever lens made it taller.
-      const covered = await page.evaluate((): string[] => {
-        const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-        if (!bar) return ['no top bar'];
-        const hits: string[] = [];
-        const others = document.querySelectorAll('.side.left > *, .side.right > *, .book-slot, .minimap');
-        for (const el of others) {
-          const r = el.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0) continue;
-          const overlaps =
-            r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top;
-          if (overlaps) hits.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
-        }
-        return hits;
-      });
-      expect(covered, `${width}px ${lens}: the top bar overlaps ${covered.join(', ')}`).toEqual([]);
+      // Nothing else on screen sits under the bar: the left column, the right side, a book, the map and
+      // the card on the table all start below it, whichever lens made it taller; and the card's back,
+      // the tallest thing in its corner, keeps clear of the toolbar and the map as well.
+      const covered = () =>
+        page.evaluate((): string[] => {
+          const box = (el: Element) => el.getBoundingClientRect();
+          const name = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`;
+          const meet = (a: DOMRect, b: DOMRect) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          const drawn = (q: string) =>
+            [...document.querySelectorAll(q)].filter((el) => box(el).width > 0 && box(el).height > 0);
+          const hits: string[] = [];
+          for (const [q, others] of [
+            ['.topbar', '.side.left > *, .side.right > *, .book-slot, .minimap, .table-corner'],
+            ['.table-corner', '.toolbar-row, .minimap, .view-corner'],
+          ] as const)
+            for (const a of drawn(q))
+              for (const b of drawn(others)) if (meet(box(a), box(b))) hits.push(`${name(b)} on ${name(a)}`);
+          return hits;
+        });
+      await expect(page.getByTestId('table-card')).toBeVisible();
+      expect(await covered(), `${width}px ${lens}: face up`).toEqual([]);
+      await openFeed(page);
+      if (await page.getByTestId('feed-more').isVisible()) await page.getByTestId('feed-more').click();
+      await page.waitForTimeout(400);
+      expect(await covered(), `${width}px ${lens}: back up`).toEqual([]);
+      await page.getByTestId('feed-fold').click();
+      await expect(page.getByTestId('alerts')).toHaveCount(0);
 
       if (lens === 'ledger') {
         // Amounts first: every chip shows its name and a figure, Folk leads, and the strip shares the
@@ -177,11 +179,11 @@ for (const { width, height } of SIZES) {
           return {
             bar: rect('.topbar'),
             strip: rect('[data-testid="ledger-strip"]'),
-            goal: rect('[data-testid="goal-pill"]'),
+            rank: rect('[data-testid="rank"]'),
           };
         });
-        // The strip sits on the goal pill's row, right of it, inside the bar.
-        expect(rows.strip && rows.goal && rows.strip.left >= rows.goal.right - 1).toBe(true);
+        // The strip sits on the rank's row, right of it, inside the bar.
+        expect(rows.strip && rows.rank && rows.strip.left >= rows.rank.right - 1).toBe(true);
         expect(
           rows.bar && rows.strip && rows.strip.left >= rows.bar.left && rows.strip.right <= rows.bar.right,
         ).toBe(true);

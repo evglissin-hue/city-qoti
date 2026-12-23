@@ -7,7 +7,6 @@ import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
 import { minimapShown } from './Minimap';
 import { panels } from './panels';
-import { PostPile } from './Post';
 import { PresenceLabels } from './Presence';
 import { RemovalConfirm } from './RemovalConfirm';
 import { HelpOverlay, SettingsPanel } from './SettingsPanel';
@@ -56,7 +55,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
         ))}
       <PresenceLabels session={session} />
       <TopBar session={session} onLeave={onLeave} />
-      {/* The left feed steps aside while a book is open, so only one thing talks at a time. */}
+      {/* The left column steps aside while a book is open, so only one thing talks at a time. */}
       {!book && (
         <aside class="side left">
           {panels
@@ -109,7 +108,6 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
           <span>{waitingWords(queue.length - 1)}</span>
         </div>
       )}
-      <PostPile session={session} />
       <Tips />
       {DEBUG && !CLEAN && <DebugOverlay session={session} />}
     </div>

@@ -25,12 +25,11 @@
 /* On the smallest laptops with the interface turned up, whole chips step out (topbar/ladder.ts,
    CHIPS), so the town keeps its name. */
 .topbar.no-renown .strip-labeled:has(> .renown),
-.topbar.no-gaps .gaps-chip,
 .topbar.no-patterns .patterns-chip {
   display: none;
 }
 
-.topbar.no-gaps .bar-sign {
+.topbar.no-patterns .bar-sign {
   gap: 5px;
   padding-inline: 8px;
 }

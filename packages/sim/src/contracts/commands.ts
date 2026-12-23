@@ -198,8 +198,12 @@ export type Command =
    */
   | { t: 'agreement.reopen'; id: number }
   // Two at the table. docs/spec/23-two-at-the-table.md; either seat, unless a line says whose.
-  /** Puts the open line of a lane away for `TABLE.asideDays` and deals the next ("not tonight"). */
-  | { t: 'table.setAside'; lane: TableLane }
+  /**
+   * Puts the open line of a lane away for `TABLE.asideDays` and deals the next ("not tonight"). `key`
+   * names the line meant: the morning after a walk a lane may hold several, and two seats that fold the
+   * same corner at once must not put away two. Absent, it is the lane's first open one.
+   */
+  | { t: 'table.setAside'; lane: TableLane; key?: string }
   /** Puts down a point of the evening's way (the first begins it); the sim finds the way between them. */
   | { t: 'walk.point'; x: number; z: number }
   /** Takes back the last point put down (the last one takes the way up). */

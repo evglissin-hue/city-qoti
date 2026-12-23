@@ -23,6 +23,12 @@ export type AskRef =
   /** A tool to pick up, by its id, on a variant of it. */
   | { kind: 'tool'; tool: string; variant?: string };
 
+/** A tool to have in hand, by its id, on a variant of it. */
+export interface AskTool {
+  tool: string;
+  variant?: string;
+}
+
 /** Something the town could do with: an ask a source offers, before the deal. */
 export interface Ask {
   /** Stable while the situation lasts: `<source id>:<subject>`. */
@@ -38,6 +44,21 @@ export interface Ask {
   value?: number;
   target?: number;
   ref?: AskRef;
+  /**
+   * What to have in hand when one gets there, where `ref` says where and one tool would do it (a lantern
+   * for a dark street): a click on the line goes there with it.
+   */
+  take?: AskTool;
+  /**
+   * What it is really about ('food', 'evenings', 'light'), when another source could ask for the same
+   * thing in other words: no two lines of a card are about one thing. Absent, it is its source's own.
+   */
+  about?: string;
+  /**
+   * What the source counted when it asked (tiles zoned, pages found), so `look` can tell a change since.
+   * The deal keeps the first one while the line lies.
+   */
+  base?: number;
 }
 
 /** How a dealt line stands: still wanted, done, or gone for reasons of its own. */
@@ -47,6 +68,12 @@ export type AskStanding = 'open' | 'done' | 'gone';
 export interface TableLine extends Ask {
   /** Day index it was dealt. */
   day: number;
+  /**
+   * The tick it was dealt, and the next entity id as it was: a piece or a building with that id or a
+   * later one was put down since, which is how a line knows whose doing its end was.
+   */
+  since: number;
+  from: EntityId;
   /** The tick it was stamped. Absent while it is open. */
   done?: number;
   /** The seats whose doing it was (none when the town did it by itself). */
@@ -61,16 +88,24 @@ export interface TableState {
    * walk, when it is everything that was noticed.
    */
   lines: TableLine[];
-  /** Asks put away with "not tonight": [key, the day index they may come back], sorted by key. */
+  /**
+   * Asks that rest: put away with "not tonight", stamped, or left lying longer than the card will nag:
+   * [key, the day index they may come back], sorted by key.
+   */
   aside: [key: string, until: number][];
-  /** The source that filled each lane the day before, so a day does not repeat the last: [lane, source id]. */
-  lately: [lane: TableLane, source: string][];
+  /**
+   * What lay in each lane over the last few days, oldest first, so a day does not repeat the last:
+   * [lane, a source's id or what its line was about, day index].
+   */
+  lately: [lane: TableLane, kind: string, day: number][];
   /** The day index each feature first opened, sorted by feature: one opens at a time. */
   opened: [feature: TableFeature, day: number][];
   /** Lines stamped, ever; days on which every line dealt was stamped, ever and this season. */
   stamped: number;
   clear: number;
   clearSeason: { season: number; days: number };
+  /** Day index of the last clear table, -1 before the first: a day is counted once. */
+  cleared: number;
 }
 
 /** `table.updated` and the snapshot's table: the card as both screens show it. */

@@ -22,6 +22,7 @@ export const CUE_GAP: Record<SoundCueId, number> = {
   'rank-up': 5,
   remove: 0.25,
   skates: 3,
+  stamp: 0.4,
   thunder: 6,
 };
 

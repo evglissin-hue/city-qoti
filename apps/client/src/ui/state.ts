@@ -104,7 +104,14 @@ export function createUiState() {
     letters: signal<Letter[]>([]),
     /** Alert keys the player waved away. */
     dismissed: signal<ReadonlySet<string>>(new Set()),
-    alertsOpen: signal(true),
+    /** The card on the table lies back up: the feed is on its back (ui/table/TableCard.tsx). */
+    tableBack: signal(false),
+    /** The card on its way over: the face in view turning away, then the other one coming round. */
+    tableTurning: signal<'out' | 'in' | null>(null),
+    /** The line of the card the player last took up (`lineId`), until its book or tool is put away. */
+    tableInHand: signal<string | null>(null),
+    /** The card folded down to its marks by this player, or null to go by the room there is. */
+    tableFolded: signal<boolean | null>(null),
     /** The good whose price history the Balances book draws large. */
     marketGood: signal<string | null>(null),
     balancesTab: signal<BalancesTab>('trade'),
@@ -113,6 +120,8 @@ export function createUiState() {
     balancesFamily: signal<GoodFamily | null>(null),
     /** The story letter on the desk, while it is open. */
     storyLetter: signal<LetterView | null>(null),
+    /** Letters with no story behind them that wait on the table, oldest first (something new introducing itself). */
+    postLetters: signal<readonly LetterView[]>([]),
     /** What is new since this browser last played (ui/whatsNew.ts), while it waits or is open. */
     whatsNew: signal<readonly NewsEntry[] | null>(null),
     /** Story letters already opened this visit (arc and step), so the feed stops waving them. */

@@ -28,7 +28,9 @@ export type SoundCueId =
   | 'achievement'
   | 'rank-up'
   | 'built'
-  | 'emote';
+  | 'emote'
+  // The stamp on the card on the table (ui/table)
+  | 'stamp';
 
 /**
  * The recorded fanfares, one for each big moment (docs/build/cycle-p7b-big-moments.md).

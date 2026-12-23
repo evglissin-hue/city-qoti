@@ -7,6 +7,7 @@
   "scripts": {
     "bench": "tsx src/bench.ts",
     "audit": "tsx src/audit.ts",
+    "card": "tsx src/card.ts",
     "golden:year": "tsx src/goldenYear.ts",
     "hands": "tsx src/hands.ts",
     "lanes": "tsx src/lanes.ts",

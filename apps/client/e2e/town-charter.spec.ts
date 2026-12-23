@@ -43,7 +43,8 @@ test('a claimed Town reads its trial: the gang at dusk, a season ahead', async (
   await expect(when).toBeVisible();
   await expect(when).toContainText(/day 5/i);
   await expect(page.getByTestId('trial-helps')).toBeVisible();
-  await expect(page.getByTestId('goal-pill')).toBeVisible();
+  // The rank says what the County is waiting for, and is the door to it.
+  await expect(page.getByTestId('rank')).toHaveAttribute('title', /gang/i);
   await dayAndLamplight(page, 'trial-raid');
 });
 

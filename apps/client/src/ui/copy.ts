@@ -225,6 +225,7 @@ export const copy = {
       ['M, P, L, N', 'Balances, Purse, Businesses, the Notebook'],
       ['H', 'The Charter board'],
       ['K', 'The townsfolk'],
+      ['T', 'Take up the card on the table, and again to turn it over'],
       ['V', 'Emote wheel'],
       ['?', 'This card'],
     ],

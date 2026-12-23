@@ -396,7 +396,7 @@ function offerText(o: DealOffer): string {
 
 function Deals({ session, view }: { session: Session; view: BalancesView }) {
   return (
-    <section class="deals" data-testid="deals">
+    <section class="deals" data-testid="deals" data-ask="deal">
       <Heading>Deals this season</Heading>
       {view.offers.length === 0 ? (
         <p class="small muted">No offers this season.</p>

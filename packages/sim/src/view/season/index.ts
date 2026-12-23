@@ -5,6 +5,7 @@ import { seasonAt } from '../../state/seasons';
 import { eveningSeasonLines } from './evening';
 import { festivalLines } from './festival';
 import { natureLines } from './nature';
+import { tableSeasonLines } from './table';
 import { threatLines } from './threat';
 import { weatherLines } from './weather';
 
@@ -20,6 +21,7 @@ const BUILDERS = [
 // prettier-ignore
 const TOGETHER = [
   eveningSeasonLines,
+  tableSeasonLines,
 ];
 
 export function seasonReportView(state: WorldState): SeasonReportView {

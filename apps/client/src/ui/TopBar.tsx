@@ -1,7 +1,7 @@
 import type { Speed } from '@qoti/sim';
 import type { Session } from '../app/session';
 import { coinCount, coins, speedNote } from './format';
-import { GoalPill } from './GoalPill';
+import { GoalPill, goalHover, useGoalLine } from './GoalPill';
 import { Glyph } from './icons';
 import { Clock } from './topbar/Clock';
 import { TopMenu } from './topbar/Menu';
@@ -85,7 +85,7 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
   );
 }
 
-/** Coins, the rank pennant and the goal pill, standard valleys only. Lean times show gently. */
+/** Coins and the rank, and the sign of a Charter ready to be signed: standard valleys only. Lean times show gently. */
 function TownStats({ session }: { session: Session }) {
   const m = session.mirror;
   const town = m.town.value;
@@ -121,34 +121,26 @@ function TownStats({ session }: { session: Session }) {
 }
 
 /**
- * The town's rank and how far along the next Charter is, as a little pennant with a pip
- * per goal. Opens the Charter board; glows warmly when the claim is open.
+ * The town's rank, and in its hover what the County asks next: the Charter's goals, or the trial that
+ * seals it. Opens the Charter board, which has the trial and the chapters behind it.
  */
 function RankChip({ session }: { session: Session }) {
   const m = session.mirror;
   const town = m.town.value;
   const c = m.charter.value;
   const rank = c?.rank ?? town?.rank;
+  const line = useGoalLine(session);
   if (!rank) return null;
-  const goals = c?.goals ?? [];
-  const done = c ? goals.filter((g) => g.done).length : (town?.charter?.done ?? 0);
-  const total = c ? goals.length : (town?.charter?.total ?? 0);
-  const ready = c?.ready ?? town?.charter?.ready ?? false;
-  const next = c?.next;
   const open = session.ui.panel.value === 'charter';
   return (
     <button
       type="button"
-      class={`stat-chip rank ${ready ? 'ready' : ''} ${open ? 'open' : ''}`}
+      class={`stat-chip rank ${open ? 'open' : ''}`}
       data-testid="rank"
-      title={
-        next
-          ? `${RANK_WORD[rank]}. ${done} of ${total} goals toward ${RANK_WORD[next]}${ready ? ': ready to claim!' : '.'}\nOpens the Charter board (H)`
-          : `${RANK_WORD[rank]}.\nOpens the Charter board (H)`
-      }
+      title={`${RANK_WORD[rank]}.${line ? `\n${goalHover(line, c?.callings)}` : ''}\nOpens the Charter board (H)`}
       onClick={() => (session.ui.panel.value = open ? null : 'charter')}
     >
-      <Glyph id="rank" />
+      <Glyph id={line?.tone === 'trial' ? 'trial' : 'rank'} />
       <span class="rank-word">{RANK_WORD[rank]}</span>
     </button>
   );

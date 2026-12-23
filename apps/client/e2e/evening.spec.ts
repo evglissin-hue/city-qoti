@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SHOTS_DIR, takeTool, waitLive } from './helpers';
+import { openFeed, SHOTS_DIR, takeTool, waitLive } from './helpers';
 
 // A Village evening with places, read from the screen alone. The evening round's sim is still
 // stand-ins, so `&evening` lays the mock evening over the village fixture: places at the
@@ -60,16 +60,18 @@ test('each player can say what the other did for theirs today', async ({ page })
   ] as const) {
     await page.evaluate((h) => window.__qoti.setHour(h), hour);
 
-    // The Hearth: its strip says how evenings are going, the feed carries the gaps and a closed one.
+    // The Hearth: its strip says how evenings are going; the back of the card carries the gaps and a
+    // closed one, and while it is up every open gap has its pin on the ground.
     await page.getByTestId('lens-hearth').click();
     await expect(page.getByTestId('hearth-strip')).toBeVisible();
     await expect(page.getByTestId('hearth-evenings')).toContainText('27 of 40 out');
-    await expect(page.getByTestId('hearth-gaps')).toContainText('2 gaps open');
+    const feed = await openFeed(page);
+    await expect(feed).toContainText('2 gaps this evening');
     // A closed gap is news, not a want: it waits under the wants, one click down.
     const more = page.getByTestId('feed-more');
     if ((await more.isVisible()) && (await more.getAttribute('aria-expanded')) === 'false')
       await more.click();
-    await expect(page.getByTestId('alerts')).toContainText('Closed by Bo');
+    await expect(feed).toContainText('Closed by Bo');
     await expect(page.getByTestId('gap-tags')).toBeVisible();
     await shot(page, `hearth-${light}`);
 

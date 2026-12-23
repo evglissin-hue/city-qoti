@@ -26,3 +26,29 @@ The two of you sit down, and one card says what tonight is about: a line for the
 - e2e: update the specs that read the feed (`alerts`, `feed-*` test ids stay on the back of the card), add one that deals, stamps, sets aside and turns over.
 - Pictures: a hamlet's card, a village's, the morning after a walk (mock it), a clear table, the back, in each lens, by day and lamplight, solo and pair.
 - Spec 23 (1), `16-coop.md` (Lenses) and `17-presentation.md` (the feed, the pill) say what is built.
+
+## As built
+
+What the card does and looks like is in the spec (`docs/spec/23-two-at-the-table.md`, 1); what it took off the screen is in `17-presentation.md` (The redesign's interface, the last bullet of E1A). This is the rest: how it was judged, where it departs from the plan, and what the tracks that fill it need to know.
+
+**A player who follows the card and only the card.** `tools/bench/src/cardFollower.ts` does each line the plainest way a hand could, twice a day, and nothing else; `npm run card -w @qoti/bench -- <seed> <first day> <days>` prints what the card said each morning, who stamped it and what the town was like. That is how it was tuned: read as a player would, sentence by sentence, on oak, birch and willow, from a Hamlet nobody had touched to a Village of 180. As it stands: birch 48 clear tables in 52 days, a Village of 180 at mood 87; willow, left alone till autumn with eight people in it, 27 clear in 29 days and its Village Charter ready to sign after 28; nobody left either. `cardFollower.long.test.ts` holds sixty days of oak to the acceptance.
+
+**Departures from the spec's first text** (all written into it):
+- *A line gives way in the morning to something that weighs 25 more.* As first written a line stayed whatever came, and a picnic lay for three days on top of an emptying larder.
+- *A line nobody gets to is let go after three mornings* and rests for six days. The spec had no such end, and the same nag for a week was the thing to avoid.
+- *No two lines from one source, or about one thing*, but a second of a kind in a lane that would lie empty. *A second look at noon* for a lane with nothing in it.
+- *More sources than the spec's first list*: the purse, unsold goods, deals, water, streets, page of the Pattern Book, letters, commissions, works and civic buildings, notebook, names, picnics. Without them the Ledger's lane in a Village was land and larder by turns.
+- *`look` runs after every command* and not only on the hour, so a stamp lands with the deed, with the clock stopped too (`tableAfter` in `turn.ts`).
+
+**Contracts** (additive, in `contracts/table.ts`): `Ask.about`, `Ask.base`, `Ask.take`, `TableLine.since`, `.from`; `table.setAside` takes an optional `key`. Save version 15 as the wave set it.
+
+**For the tracks that fill the empty sources** (`asks/{walk,hand,meeting,riddle,wilds,duets}.ts`): an `AskSource` is `asks(state)` and `look(state, key)`, with `urgent` for one that may ask at 90 or more in the middle of a day and `rest` for one that should stay away longer than three days. Words go in `content/table.ts` (`askWords`, one row an ask, three wordings and more, under 84 characters with the longest names in; `test/table/words.test.ts` fills every one), weights in `TABLE.weight`. Give a place in `ref` and the tool in `take`, and the click, the light on the ground and the line in hand come by themselves. The morning the walk source offers anything the card is only that.
+
+**For anything that wants to lie beside the card**: a line in `apps/client/src/ui/table/objects.ts`. Its `title` is what the hover says; when that ticks (a countdown), give `news` too, or it will look new every hour.
+
+**Cost.** The hour's look is some 0.1 ms in a Village and a morning's deal 5 to 8; the larder's look for ground took up to 1.7 seconds when there was none to find, was found through a test that timed out, and is bounded now (`hasSpot` in `means.ts`: the town and forty tiles round it, by counting, a hundred and twenty tries). Nothing runs on a frame.
+
+**Found on the way**: paper by lamplight was six hours out (`ui/cards.ts`, tick 0 is six in the morning): warm from half past one to noon. Fixed.
+
+**Tests that changed their mind**: the feed no longer folds itself, so its fold test is now the turn of the card; at rest it is eight rows and not three (`FEED_AT_REST`); the strip's gaps chip and the pill's goal are gone, and their tests moved to the rank's hover.
+

@@ -134,6 +134,7 @@ export {
   type TownEffect,
   type TownEffectKey,
 } from './effects';
+export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';

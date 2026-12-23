@@ -42,6 +42,8 @@ import { rejectText, rejectTextFor, undoText } from '../ui/messages';
 import { panels, toggleBook } from '../ui/panels';
 import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
+import { introduceCard } from '../ui/table/introduction';
+import { tableKey } from '../ui/table/turn';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
 import { buildingChoices, buildingLock, mirrorEra, shelfNews } from '../input/catalog';
@@ -562,7 +564,8 @@ export class Session {
       );
     }
     this.undo.observe(change, this.mirror);
-    for (const n of change.notices) {
+    // A letter somebody signed is post; the rest are lines of news.
+    for (const n of introduceCard(this, change.notices)) {
       if (n.kind === 'festival.planned') {
         const f = this.mirror.festival.value;
         if (f) this.toast(posterUpText(f, this.mirror.tick.value));
@@ -724,6 +727,9 @@ export class Session {
       case 'V':
         this.ui.emoteOpen.value = !this.ui.emoteOpen.value;
         return true;
+      case 't':
+      case 'T':
+        return tableKey(this);
       case '?':
         this.ui.helpOpen.value = !this.ui.helpOpen.value;
         return true;
