@@ -795,6 +795,7 @@ button.sky-dial-button {
   font-family: var(--font-note);
   font-size: var(--text-md);
   font-weight: 400;
+  white-space: nowrap;
   color: var(--lettering-soft);
 }
 
