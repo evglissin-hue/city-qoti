@@ -11,7 +11,7 @@ import { overheard } from './hearsay';
 import './memories.css';
 
 /** Clear of the heads of those who are talking, in tiles. */
-const OVER_HEADS = 1.05;
+const OVER_HEADS = 0.6;
 
 /** Where on the screen a tile's voice hangs, or null out of earshot. */
 export function earshot(

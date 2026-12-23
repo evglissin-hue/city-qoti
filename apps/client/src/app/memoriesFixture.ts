@@ -3,10 +3,10 @@
 // people, on days gone by. Parts of a spec are joined with a plus:
 //   town          what a village has after two years: a dozen places, most of them with one thing
 //   full          the best loved place with five, and with regulars to tell them
-//   each          every kind of keepsake there is, a place to each
+//   each          every kind of memory there is, a place to each while there are places
 //   bench         two things at the first bench that stands alone, and nothing anywhere else
 //   at:<hour>     played on to that hour first
-import { memoryKinds } from '@qoti/content';
+import { KEEPSAKES, memoryKinds } from '@qoti/content';
 import {
   createTickCtx,
   remember,
@@ -19,7 +19,7 @@ import {
   type Resident,
   type WorldState,
 } from '@qoti/sim';
-import { lasts } from '../../../../packages/sim/src/systems/keepsakes/spots';
+import { holds, lasts } from '../../../../packages/sim/src/systems/keepsakes/spots';
 import { placeIndex } from '../../../../packages/sim/src/systems/places';
 
 const dayOf = (s: WorldState): number => Math.floor((s.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -88,9 +88,16 @@ export function memoriesFixture(state: WorldState, spec: string): void {
   };
   if (parts.includes('town')) for (const [i, [kind, p]] of TOWN.entries()) write(kind, loved[p]!, 44 - 2 * i);
   if (parts.includes('full')) for (const [i, kind] of FULL.entries()) write(kind, loved[0]!, 34 - 7 * i);
-  if (parts.includes('each')) for (const [i, k] of memoryKinds.entries()) write(k.kind, loved[i]!, 3 + i);
+  if (parts.includes('each'))
+    for (const [i, k] of memoryKinds.entries()) write(k.kind, loved[i % loved.length]!, 3 + i);
   if (parts.includes('bench')) {
-    const bench = loved.filter((p) => p.source === 'seats' && p.def === 'bench' && p.members.length === 1)[0];
+    // One that nothing else to sit at stands near enough to take it on.
+    const others = (p: Place) =>
+      placeIndex(state).places.some((q) => {
+        const { tiles, bare } = holds(state, q, p.tile);
+        return q.id !== p.id && q.household === undefined && !bare && tiles <= KEEPSAKES.hold;
+      });
+    const bench = loved.find((p) => p.source === 'seats' && p.def === 'bench' && !others(p));
     if (bench) for (const kind of ['first-evening', 'picnic']) write(kind, bench, 9);
   }
 }
