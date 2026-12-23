@@ -11,6 +11,7 @@ import { GapTags } from '../GapTags';
 import { MeetingPanel } from '../meeting/Meeting';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { TableThings } from '../table/Things';
 import { AchievementsPanel } from './Achievements';
 import { AlertsPanel } from './Alerts';
 import { AwayLetterPanel } from './AwayLetter';
@@ -117,6 +118,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
   { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'storybook', modes: STANDARD, order: 30, wide: true },
+  { id: 'table', side: 'overlay', component: TableThings, modes: STANDARD },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },

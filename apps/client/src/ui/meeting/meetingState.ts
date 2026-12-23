@@ -1,14 +1,13 @@
 // The table as it stands (docs/spec/23-two-at-the-table.md, 5), read from the Mirror: whether the hall is
-// open, whose hands lie where, what the line at the table's edge says, and the seal that came down while
-// this screen was looking. The sim keeps no meeting once it is settled, so what was on the table is kept
-// here, for the rest of the season, so that a seat who comes back finds how it went.
+// open, whose hands lie where, what the line at the table's edge says, and the seal, once it has come
+// down. The sim keeps the petition it settled until the next one goes up, so a seat who was away finds it
+// on the table with both hands on it; which seals this browser has watched come down is remembered here.
 import { signal } from '@preact/signals';
 import { BETWEEN, content, customById, petitionById } from '@qoti/content';
 import {
   DAYS_PER_SEASON,
   type Meeting,
   type MeetingSide,
-  type MeetingView,
   type SeatView,
   type SettledCustom,
   TICKS_PER_DAY,
@@ -16,53 +15,69 @@ import {
 } from '@qoti/sim';
 import type { Session } from '../../app/session';
 
-/** What happened at the table while this browser watched: the petition as it lay, and what it became. */
+/** How this season's petition was settled: as it lay on the table, and what it became. */
 export interface Sealed {
   meeting: Meeting;
   row: SettledCustom;
   side: 0 | 1;
 }
 
-/** The last petition on this table and, once it is settled, how; by valley, so two valleys never mix. */
-const kept = signal<{ valley: string; meeting: Meeting | null; sealed: Sealed | null }>({
-  valley: '',
-  meeting: null,
-  sealed: null,
-});
-
-/**
- * Notes what the Mirror says of the meeting (the panel calls it whenever that changes): the petition on
- * the table, and the row it left when it was settled.
- */
-export function watchTable(valley: string, view: MeetingView | null): void {
-  const was = kept.peek().valley === valley ? kept.peek() : { valley, meeting: null, sealed: null };
-  const now = view?.now ?? null;
-  if (now) {
-    kept.value = { valley, meeting: now, sealed: null };
-    return;
-  }
-  const { meeting } = was;
-  const row = view?.settled[view.settled.length - 1];
-  if (!meeting || was.sealed || !row || row.petition !== meeting.petition) {
-    if (was !== kept.peek()) kept.value = was;
-    return;
-  }
-  const side = meeting.sides[0].custom === row.id ? 0 : 1;
-  // The hand that brought them together never reached this screen as a hand: it is on the seal.
-  const hands = row.seats.map((seat): [typeof seat, 0 | 1] => [seat, side]);
-  kept.value = { valley, meeting: null, sealed: { meeting: { ...meeting, hands }, row, side } };
-}
-
 /** What was sealed at this table this season, or null. */
 export function sealedAt(session: Session): Sealed | null {
-  const { valley, sealed } = kept.value;
-  if (valley !== session.target.valleyId || !sealed) return null;
-  return seasonOf(session.mirror.tick.value) === sealed.meeting.season ? sealed : null;
+  const view = session.mirror.meeting.value;
+  const last = view?.last;
+  if (!last || view.now || seasonOf(session.mirror.tick.value) !== last.season) return null;
+  const row = view.settled.find((r) => r.petition === last.petition);
+  return row ? { meeting: last, row, side: last.sides[0].custom === row.id ? 0 : 1 } : null;
 }
+
+// --- The seals this browser has watched come down --------------------------------------------------
+
+const KEY = 'qoti.meeting.seen';
+
+const seen = signal<ReadonlySet<string> | null>(null);
+
+function seals(): ReadonlySet<string> {
+  if (seen.value) return seen.value;
+  let kept: unknown = null;
+  try {
+    kept = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+  } catch {
+    // Optional storage: the stamp may come down again next visit.
+  }
+  return new Set(Array.isArray(kept) ? kept.filter((k): k is string => typeof k === 'string') : []);
+}
+
+/** One seat's look at one petition's seal. */
+const sealKey = (session: Session, m: Meeting): string =>
+  `${session.target.valleyId}.${session.seat}.${m.season}`;
+
+/** Whether this seat has watched the stamp come down on what was sealed this season. */
+export function stampSeen(session: Session): boolean {
+  const sealed = sealedAt(session);
+  return !!sealed && seals().has(sealKey(session, sealed.meeting));
+}
+
+export function markStampSeen(session: Session, m: Meeting): void {
+  const had = seals();
+  if (had.has(sealKey(session, m))) return;
+  // The last few are plenty: a seal is news for a season.
+  const now = [...had, sealKey(session, m)].slice(-24);
+  seen.value = new Set(now);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(now));
+  } catch {
+    // Optional storage.
+  }
+}
+
+/** The custom the Town Book opens at next, when it is opened from the table. */
+export const bookOpensAt = signal<string | null>(null);
 
 /** A test's, and a debug page's, way to start over. */
 export function clearTable(): void {
-  kept.value = { valley: '', meeting: null, sealed: null };
+  seen.value = new Set();
+  bookOpensAt.value = null;
 }
 
 const OFFSET = 6 * TICKS_PER_HOUR;
@@ -71,6 +86,7 @@ const seasonOf = (tick: number): number => Math.floor(dayOf(tick) / DAYS_PER_SEA
 
 /** One seat at the table. */
 export interface Chair {
+  /** -1 for somebody of the town's, lending a hand in a partner's place. */
   seat: number;
   name: string;
   color: number;
@@ -84,9 +100,15 @@ export interface Chair {
   argues: 0 | 1 | null;
 }
 
-/** The seats, lowest first, as they sit: the same way round on both screens. */
-export function chairs(m: Meeting, seats: readonly SeatView[], me: number): Chair[] {
-  return [...seats]
+/** The color of a sleeve that is no seat's. */
+const HOMESPUN = 0x8c8468;
+
+/**
+ * The seats, lowest first, as they sit: the same way round on both screens. Once it is settled, whoever
+ * lent a hand sits where the one who was away would have.
+ */
+export function chairs(m: Meeting, seats: readonly SeatView[], me: number, lent?: string): Chair[] {
+  const at = [...seats]
     .sort((a, b) => a.seat - b.seat)
     .map((s) => ({
       seat: s.seat,
@@ -97,6 +119,13 @@ export function chairs(m: Meeting, seats: readonly SeatView[], me: number): Chai
       hand: m.hands.find(([seat]) => seat === s.seat)?.[1] ?? null,
       argues: m.dealt.find(([seat]) => seat === s.seat)?.[1] ?? null,
     }));
+  if (!lent) return at;
+  const side = m.hands[0]?.[1] ?? null;
+  return at.map((c) =>
+    c.hand === null
+      ? { ...c, seat: -1, name: lent.split(' ')[0]!, color: HOMESPUN, mine: false, here: true, hand: side }
+      : c,
+  );
 }
 
 /** A sentence of the petition's with its words in ("the old oak" on "Mill Lane"). */
@@ -137,7 +166,7 @@ export function titleOf(m: Pick<Meeting, 'petition' | 'words'>, town: string): s
 }
 
 /** "today", "tomorrow", "in two days": a day of the season from another. */
-function dayWord(day: number, today: number): string {
+export function whenWords(day: number, today: number): string {
   const n = day - today;
   return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n === 2 ? 'two' : n === 3 ? 'three' : n} days`;
 }
@@ -164,7 +193,7 @@ export function edgeWords(o: {
   const me = seats.find((s) => s.mine);
   const them = seats.find((s) => !s.mine);
   if (!o.open) {
-    const when = dayWord(m.opens, dayOf(o.tick));
+    const when = whenWords(m.opens, dayOf(o.tick));
     return them
       ? `The hall opens at two ${when}. Read your brief, and think of something to say.`
       : `The hall opens at two ${when}. They will both be here.`;

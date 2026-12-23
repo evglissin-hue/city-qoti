@@ -31,7 +31,7 @@ export const shelfRules: ReadonlyMap<string, ShelfRule> = new Map<string, ShelfR
   ['letters', (s) => s.mirror.letters.value.some((l) => l.tick >= 0) || s.ui.letters.value.length > 0],
   ['projects', (s) => rankAtLeast(s.mirror.town.value?.rank, 'village')],
   ['storybook', (s) => storybookChapters(s.mirror).length > 0],
-  ['town-book', (s) => { const b = s.mirror.townBook.value; return !!b && (b.pages.length > 0 || b.hints.length > 0); }],
+  ['town-book', (s) => { const b = s.mirror.townBook.value; return (!!b && (b.pages.length > 0 || b.hints.length > 0)) || (s.mirror.meeting.value?.settled.length ?? 0) > 0; }],
   ['watch', (s) => rankAtLeast(s.mirror.town.value?.rank, 'village')],
 ]);
 

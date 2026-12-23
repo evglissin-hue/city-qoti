@@ -6,7 +6,7 @@
 // kept back here, since the two of you are friends.
 import { signal } from '@preact/signals';
 import { calendar, type Meeting, type MeetingView } from '@qoti/sim';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { audio } from '../../audio/api';
 import { lamplitHour } from '../cards';
@@ -17,13 +17,15 @@ import {
   type Chair,
   chairs,
   countedWords,
+  bookOpensAt,
   edgeWords,
+  markStampSeen,
   sealedAt,
   sideWords,
   type SideWords,
+  stampSeen,
   titleOf,
   untilWords,
-  watchTable,
 } from './meetingState';
 import { Hand, HandPlace, HallClock, Pegs, Stamp, Wax, Window } from './props';
 import { Sheet } from './Sheet';
@@ -37,37 +39,32 @@ const heardBy = signal<ReadonlyMap<string, readonly (0 | 1)[]>>(new Map());
 export function MeetingPanel({ session }: { session: Session }) {
   const m = session.mirror;
   const view = m.meeting.value;
-  const valley = session.target.valleyId;
-  // Whether the room is open or not: a partner's hand may bring the stamp down while this seat is away.
-  useLayoutEffect(() => watchTable(valley, view), [valley, view]);
   const open = session.ui.panel.value === 'meeting';
   const sealed = sealedAt(session);
   const meeting = view?.now ?? sealed?.meeting ?? null;
   const bare = open && !meeting;
   useEffect(() => {
-    // Nothing on the board (and not because the stamp has just come down): what this town has settled
-    // before is in the Town Book.
-    if (bare && !sealedAt(session))
-      session.ui.panel.value = view && view.settled.length > 0 ? 'town-book' : null;
+    // Nothing on the board this season: what this town has settled before is in the Town Book.
+    if (bare) session.ui.panel.value = view && view.settled.length > 0 ? 'town-book' : null;
   }, [bare]);
   if (!open || !meeting) return null;
   return <Room session={session} view={view} meeting={meeting} sealed={sealed} />;
 }
 
-/** Seals this browser has watched come down: each comes down once, for whoever was away when it did too. */
-const seen = new Set<string>();
-
-/** What the table sounds like: a hand laid on it, anybody's, and the stamp. True while the stamp is falling. */
-function useTable(key: string, hands: number, down: boolean): boolean {
+/**
+ * What the table sounds like: a hand laid on it, anybody's, and the stamp. True while the stamp is
+ * falling, which each screen sees once, the first time it is in the room after the hands met.
+ */
+function useTable(session: Session, meeting: Meeting, down: boolean): boolean {
+  const hands = meeting.hands.length;
   const was = useRef(hands);
   const fresh = useRef(false);
-  if (down && !seen.has(key)) {
-    seen.add(key);
-    fresh.current = true;
-  }
+  if (down && !stampSeen(session)) fresh.current = true;
   useEffect(() => {
-    if (down && fresh.current) audio().cue('seal');
-    else if (!down && hands > was.current) audio().cue('hand');
+    if (down && fresh.current) {
+      audio().cue('seal');
+      markStampSeen(session, meeting);
+    } else if (!down && hands > was.current) audio().cue('hand');
     was.current = hands;
   }, [hands, down]);
   return down && fresh.current;
@@ -89,18 +86,20 @@ function Room({
   const cal = calendar(tick);
   const town = m.settings.value.townName;
   const seats = chairs(meeting, m.seats.value, session.seat);
+  // The hands on the table, which may be one of the town's in the place of a partner long away.
+  const sat = chairs(meeting, m.seats.value, session.seat, sealed?.row.lent);
   const alone = meeting.dealt.length === 0;
   const at = seats.findIndex((s) => s.mine);
   const me = seats[at];
   const words = meeting.sides.map((s) => sideWords(s, meeting.words, town)) as [SideWords, SideWords];
   const names: [string, string] = [words[0].name, words[1].name];
-  const key = `${session.target.valleyId}:${meeting.petition}:${meeting.season}`;
+  const key = `${session.target.valleyId}.${meeting.season}`;
   const heard = heardBy.value.get(key) ?? [];
   const open = !!view?.open && !sealed;
   const ready = open && (!alone || heard.length === 2);
   const [lifted, setLifted] = useState<0 | 1 | null>(null);
   const down = sealed !== null;
-  const falling = useTable(key, seats.filter((s) => s.hand !== null).length, down);
+  const falling = useTable(session, meeting, down);
   useEffect(() => {
     if (down) setLifted(null);
   }, [down]);
@@ -125,7 +124,7 @@ function Room({
   const reading = lifted === null ? '' : (alone ? lifted === 1 : at > 0) ? 'reading-right' : 'reading-left';
   const letter = town.trim().charAt(0).toUpperCase() || 'Q';
   const edge = sealed
-    ? `Settled. ${meeting.sides[sealed.side].name} asked for it, and it is how it is done in ${town} from today.`
+    ? `Settled. ${meeting.sides[sealed.side].name} asked for it, and it is how it is done in ${town} from now on.`
     : edgeWords({
         meeting,
         open,
@@ -149,7 +148,7 @@ function Room({
         <Window sky={sky} season={cal.season} snow={m.weather.value?.today === 'snow'} />
         <div class="wall-right">
           <HallClock hour={cal.hour} minute={cal.minute} />
-          <Pegs coats={seats.map((s) => ({ color: hex(s.color), here: s.here || s.mine }))} />
+          <Pegs coats={sat.map((s) => ({ color: hex(s.color), here: s.here || s.mine }))} />
         </div>
       </div>
 
@@ -251,8 +250,8 @@ function Room({
           <div class="stamp" aria-hidden="true">
             <Stamp />
           </div>
-          {seats.map((s, i) => (
-            <Arm key={s.seat} seat={s} index={i} of={seats.length} />
+          {sat.map((s, i) => (
+            <Arm key={s.seat} seat={s} index={i} of={sat.length} />
           ))}
         </div>
       </div>
@@ -266,7 +265,10 @@ function Room({
           <button
             type="button"
             data-testid="meeting-book"
-            onClick={() => (session.ui.panel.value = 'town-book')}
+            onClick={() => {
+              bookOpensAt.value = sealed.row.id;
+              session.ui.panel.value = 'town-book';
+            }}
           >
             Read it in the Town Book
           </button>
