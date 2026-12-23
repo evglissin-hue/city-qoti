@@ -47,7 +47,7 @@ export const WATERSIDE_SORTS: readonly WatersideSort[] = [
   { id: 'forget-me-not', kit: 'edge-flowers', seeds: 2, reach: 'small', fine: true },
   { id: 'kingcup', kit: 'edge-flowers', params: { kind: 1 }, seeds: 2, reach: 'small', fine: true },
   { id: 'lily', kit: 'lily-raft', seeds: 4, reach: 'plant' },
-  { id: 'loosestrife', kit: 'bank-spires', seeds: 3, reach: 'plant' },
+  { id: 'loosestrife', kit: 'bank-spires', seeds: 6, reach: 'plant' },
   { id: 'meadowsweet', kit: 'meadowsweet', seeds: 3, reach: 'plant' },
   { id: 'mooring-piles', kit: 'mooring-piles', seeds: 2, reach: 'stone' },
   { id: 'reed', kit: 'reed-stand', seeds: 4, reach: 'plant' },
@@ -56,7 +56,7 @@ export const WATERSIDE_SORTS: readonly WatersideSort[] = [
   { id: 'shingle', kit: 'shingle', seeds: 3, reach: 'small', fine: true },
   { id: 'step-stone', kit: 'river-stone', params: { flat: 1 }, seeds: 3, reach: 'stone' },
   { id: 'turf-lip', kit: 'turf-lip', seeds: 3, reach: 'plant' },
-  { id: 'willowherb', kit: 'bank-spires', params: { kind: 1 }, seeds: 3, reach: 'plant' },
+  { id: 'willowherb', kit: 'bank-spires', params: { kind: 1 }, seeds: 5, reach: 'plant' },
 ];
 
 const SORT_INDEX = new Map(WATERSIDE_SORTS.map((s, i) => [s.id, i]));
@@ -163,9 +163,9 @@ export const STEP_TALL = PIECE_LINE.stone + 0.31;
 /** The sorts that lie along the ground they stand on, however steep. */
 const LIES = new Set(['bank-grass', 'bank-turf', 'shingle']);
 
-/** A drift of one flower along a bank: 0 in the bare stretches, 1 in its middle. */
-const drift = (s: number, bank: number, scale: number, salt: number, from: number): number =>
-  ramp(from, from + 0.14, softNoise(s, bank * 53 + 0.5, scale, salt));
+/** A drift of one flower along a bank: 0 in the bare stretches, rising from its thin ends to 1 in its middle. */
+const drift = (s: number, bank: number, scale: number, salt: number, from: number, wide = 0.14): number =>
+  ramp(from, from + wide, softNoise(s, bank * 53 + 0.5, scale, salt));
 
 /** Whether a tree stands within two tiles of a tile (its shade is a fern's). */
 function shaded(tree: ArrayLike<number>, x: number, z: number): boolean {
@@ -319,13 +319,17 @@ function alongBank(bed: Bed, R: River, r: number, side: 0 | 1, by: Bankside): vo
       const d = b.cut > 0.45 ? 0.2 + h(28 + k) * 0.12 : 0.02 + h(28 + k) * h(32 + k) * 0.26 + b.shoal * 0.25;
       set('bank-grass', 36 + k * 2, b, a, d, 0.75 + h(44 + k) * 0.6);
     }
-    // The meadow's own turf from where its carpet ends down to the long grass.
-    const shore = Math.abs(mid.c - (side === 0 ? R.lo[r]! : R.hi[r]! + 1));
-    for (let k = 0; k < 8; k++) {
+    // The meadow's own turf down the bank to the long grass: its carpet ends at the river's tiles, and
+    // lies too flat for a bank that rounds over before them.
+    const shore = Math.max(
+      Math.abs(mid.c - (side === 0 ? R.lo[r]! : R.hi[r]! + 1)) + 0.15,
+      Math.abs(mid.top - mid.c),
+    );
+    for (let k = 0; k < 10; k++) {
       const a = r + ((k & 1) + 0.12 + h(300 + k) * 0.76) / 2;
       const b = bankAt(R, a, side);
-      const d = 0.16 + (k >> 1) * 0.27 + (h(310 + k) - 0.5) * 0.12;
-      if (d > shore + 0.15 || (b.cut > 0.45 && d < 0.3)) continue;
+      const d = 0.16 + (k >> 1) * 0.25 + (h(310 + k) - 0.5) * 0.12;
+      if (d > shore || (b.cut > 0.45 && d < 0.3)) continue;
       const [x, z] = at(b, a, d);
       if (!bed.owns(x, z)) continue;
       const up = bed.ground(x, z) - WATER_Y;
@@ -337,9 +341,9 @@ function alongBank(bed: Bed, R: River, r: number, side: 0 | 1, by: Bankside): vo
       const a = r + (k + 0.1 + h(50 + k) * 0.8) / 4;
       const b = bankAt(R, a, side);
       const roll = h(54 + k) / Math.max(0.2, wild);
-      const loose = drift(b.s, side, 4.6, 621, 0.56) * (1 - b.shoal);
-      const sweet = drift(b.s, side, 5.4, 622, 0.55) * (1 - b.shoal * 0.6);
-      const herb = drift(b.s, side, 4.2, 623, 0.5) * Math.max(b.shoal, b.cut * 0.6);
+      const loose = drift(b.s, side, 4.6, 621, 0.5, 0.3) * (1 - b.shoal);
+      const sweet = drift(b.s, side, 5.4, 622, 0.5, 0.28) * (1 - b.shoal * 0.6);
+      const herb = drift(b.s, side, 4.2, 623, 0.44, 0.3) * Math.max(b.shoal, b.cut * 0.6);
       const n = 60 + k * 6;
       if (roll < loose * 0.8) set('loosestrife', n, b, a, 0.06 + h(n + 2) * 0.18, 0.8 + h(n + 3) * 0.45);
       else if (roll < herb * 0.7) set('willowherb', n, b, a, 0.34 + h(n + 2) * 0.26, 0.85 + h(n + 3) * 0.45);

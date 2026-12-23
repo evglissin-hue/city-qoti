@@ -679,7 +679,7 @@ if (vWake.z > 0.001) {
   body = mix(body, uDeep, smoothstep(0.16, 0.42, vDepth)) * (1.0 - 0.3 * uNight);
   qLay(body, vec3(0.0), mix(0.05, 0.3, smoothstep(0.0, 0.4, vDepth)));
   // Under a bridge it lies dark: the vault's own shade, and the vault in it.
-  qLay(vec3(0.02, 0.035, 0.035), vec3(0.0), vShade * 0.62 * open);
+  qLay(vec3(0.02, 0.05, 0.05), vec3(0.0), vShade * 0.42 * open);
 
   vec3 wn = normalize(vec3(-lean.x, 1.0, -lean.y));
   float fres = pow(1.0 - max(dot(wn, viewDir), 0.0), 3.0);
@@ -699,13 +699,15 @@ if (vWake.z > 0.001) {
   float live = (1.0 - slack) * open * smoothstep(0.02, 0.1, vDepth);
   float near = clamp(1.25 - qPx * 6.0, 0.0, 1.0);
   float fat = smoothstep(0.012, 0.045, qPx) * 0.075;
-  float press = (r2.a + r1.a * 0.7 - 0.85) * 0.16;
+  float press = (r2.a + r1.a * 0.7 - 0.85) * 0.2;
+  // The paint thins and pools along a stroke, and a stroke is softer on its lee side than a cut edge.
+  float ink = 0.3 + 0.7 * smoothstep(0.36, 0.64, r1.a * 0.55 + r2.a * 0.45);
   float aa1 = fwidth(r1.b) * 0.8 + 0.004;
   float aa2 = fwidth(r2.b) * 0.8 + 0.004;
-  float pale = smoothstep(-aa1, aa1, r1.b + press + fat - ${(STROKE_EDGE + 0.03).toFixed(2)});
-  float dark = smoothstep(-aa2, aa2, r2.b + press * 0.6 + fat * 0.5 - ${STROKE_EDGE.toFixed(2)}) * (1.0 - pale);
+  float pale = smoothstep(-aa1, aa1 + 0.03, r1.b + press + fat - ${(STROKE_EDGE + 0.015).toFixed(3)}) * ink;
+  float dark = smoothstep(-aa2, aa2 + 0.03, r2.b + press * 0.6 + fat * 0.5 - ${STROKE_EDGE.toFixed(2)}) * (1.0 - pale);
   qLay(uDeep * 0.6, vec3(0.0), dark * 0.34 * near * live);
-  qLay(mix(uFoam, uMid, 0.25), uSky * 0.1, pale * 0.48 * (1.0 - 0.33 * uNight) * near * live);
+  qLay(mix(uFoam, uMid, 0.25), uSky * 0.1, pale * 0.62 * (1.0 - 0.33 * uNight) * near * live);
 
   // White water: on a riffle the current breaks into short dashes; at a bridge's piers; and a thin
   // lace where the water meets the bank, there and gone.

@@ -18,7 +18,7 @@ const STRAW_DARK = 0x8c7148;
 const REED_FOOT = 0x5d7d47;
 const REED_BLADE = 0x9dba62;
 const REED_TIP = 0xd2d98a;
-const PLUME = 0x9a7a78;
+const PLUME = 0xa98c84;
 const PLUME_DRY = 0xd9c49a;
 const MACE = 0x6d4630;
 const MACE_LIT = 0x9a6a46;
@@ -239,20 +239,21 @@ export const reedStand: Kit = {
         );
       }
       if (plumed && i % 5 < 3) {
+        // A loose feather of a plume, nodding downwind.
         const top: [number, number] = [x + Math.cos(dir) * lean * 0.9, z + Math.sin(dir) * lean * 0.9];
-        for (let k = 0; k < 2; k++)
+        for (let k = 0; k < 4; k++)
           slip(
             s,
             top[0],
             top[1],
-            0.1 + rnd() * 0.03,
-            0.036,
-            0.03 + 0.025 * k,
-            dir + (k - 0.5) * 0.9,
-            mixHex(plume, 0x6d5058, 0.2),
-            mixHex(plume, PLUME_DRY, 0.45),
+            0.1 - k * 0.014 + rnd() * 0.02,
+            0.02,
+            0.02 + 0.022 * k,
+            wind + (k % 2 ? 0.7 : -0.5) * k * 0.6,
+            mixHex(plume, 0x7d6468, 0.15),
+            mixHex(plume, PLUME_DRY, 0.55),
             1,
-            h - 0.035,
+            h - 0.05 - k * 0.012,
           );
       }
     }
@@ -586,14 +587,16 @@ export const bankSpires: Kit = {
     const deep = rosebay ? 0xb4457f : 0x7c2f7e;
     const leaf = mixHex(SPIRE_LEAF, rosebay ? 0xa5b06a : 0x8a5a58, 0.14);
     const seedy = rosebay ? 0xe9dccb : 0x7d4f45;
-    const n = far ? 4 : 6;
+    // Three to six stems, no two of a height: one leads, the last are only coming up.
+    const stems = 3 + Math.floor(rnd() * 3.99);
+    const n = far ? Math.min(4, stems) : stems;
+    const spread = 0.09 + 0.02 * stems;
     for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + rnd() * 0.5;
-      const r = 0.03 + 0.15 * Math.sqrt(i / n);
-      const x = Math.cos(a) * r * 1.2;
+      const a = i * 2.4 + rnd() * 0.8;
+      const r = 0.02 + spread * Math.sqrt(i / n);
+      const x = Math.cos(a) * r * 1.3;
       const z = Math.sin(a) * r;
-      const h =
-        (rosebay ? 0.44 : 0.38) * (1.02 - 0.3 * Math.sqrt(i / n) + rnd() * 0.16) * (season === 0 ? 0.6 : 1);
+      const h = (rosebay ? 0.47 : 0.41) * (i === 0 ? 1.05 : 0.5 + rnd() * 0.5) * (season === 0 ? 0.6 : 1);
       const lean = 0.015 + rnd() * 0.03;
       const dir = a + (rnd() - 0.5);
       const at = (t: number): V3 => [
@@ -1008,10 +1011,10 @@ export const cressRaft: Kit = {
 };
 
 /**
- * A water-worn stone one tile in radius about its middle, 1.15 tall (the layer scales it and sets it in
- * the river): smooth, pale on top, dark below, moss on its dry side.
- * No two alike in plan; some are domes, some have a long back and a steep nose. `params.flat` 1 is a
- * stepping stone, planed off level at 0.9.
+ * A stone one tile in radius about its middle, 1.15 tall (the layer scales it and sets it in the river):
+ * broken off some crag upstream and only half worn round since, so it still shows the planes it split
+ * along; pale on top, dark below, moss on its dry side. `params.flat` 1 is a stepping stone, split level
+ * at 0.9.
  */
 export const riverStone: Kit = {
   id: 'river-stone',
@@ -1023,49 +1026,61 @@ export const riverStone: Kit = {
     const far = opts?.lod === 'low';
     const flat = opts?.params?.flat === 1;
     const hex = vary(mixHex(STONE_WARM, STONE_COOL, rnd()), rnd, 1.4);
-    const sides = far ? 7 : 12;
-    // Rings from the foot up: how wide, how high, and how far the back lies behind the nose.
-    const rings: readonly [number, number, number][] = far
+    const sides = far ? 7 : 11;
+    // Rings from the foot up: how wide and how high.
+    const rings: readonly [number, number][] = far
       ? [
-          [1, -0.6, 0],
-          [0.98, 0.02, 0],
-          [0.6, flat ? 0.3 : 0.42, 0.7],
+          [1.02, -0.6],
+          [1, 0.02],
+          [0.62, flat ? 0.3 : 0.44],
         ]
       : [
-          [0.92, -0.6, 0],
-          [1.02, -0.2, 0],
-          [0.98, 0.06, 0.1],
-          [flat ? 0.88 : 0.79, flat ? 0.25 : 0.31, 0.45],
-          [flat ? 0.6 : 0.46, flat ? 0.3 : 0.49, 0.9],
+          [0.95, -0.6],
+          [1.06, -0.18],
+          [1.02, 0.1],
+          [flat ? 0.92 : 0.84, flat ? 0.28 : 0.36],
+          [flat ? 0.6 : 0.48, flat ? 0.31 : 0.54],
         ];
-    const long = 1.04 + rnd() * 0.26;
-    const wide = 0.98 - rnd() * 0.24;
-    const phase = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
-    const nose = rnd() * TAU;
-    const back = flat ? 0.05 : 0.08 + rnd() * 0.2;
+    const long = 1.06 + rnd() * 0.3;
+    const wide = 1 - rnd() * 0.28;
+    const turn = rnd() * TAU;
+    // The planes it split along: each shaves off whatever stands past it.
+    const planes: [V3, number][] = [];
+    for (let k = 0; k < 4; k++) {
+      const a = turn + k * 1.9 + rnd() * 0.9;
+      const up = k === 0 ? 0.9 + rnd() * 0.5 : 0.15 + rnd() * 0.75;
+      const l = Math.sqrt(1 + up * up);
+      planes.push([
+        [Math.cos(a) / l, up / l, Math.sin(a) / l],
+        k === 0 ? 0.42 + rnd() * 0.1 : 0.66 + rnd() * 0.2,
+      ]);
+    }
     const mossy = rnd() * TAU;
     const moss = rnd() < 0.75 ? 0.5 + rnd() * 0.5 : 0.1;
-    const at = (i: number, k: number): V3 => {
-      const a = (k / sides) * TAU;
-      const lump =
-        1 +
-        0.1 * Math.cos(2 * a + phase[0]!) +
-        0.07 * Math.cos(3 * a + phase[1]!) +
-        0.035 * Math.cos(5 * a + phase[2]!);
-      const [w, y, b] = rings[i]!;
-      return [
-        Math.cos(a) * w * lump * long + Math.cos(nose) * back * b,
-        y * (y > 0 ? 1 + 0.16 * Math.cos(a - nose) : 1),
-        Math.sin(a) * w * lump * wide + Math.sin(nose) * back * b,
-      ];
-    };
-    const nor = (p: V3): V3 => [p[0] * 0.95, (p[1] + 0.2) * 1.45, p[2] * 0.95];
-    const tone = (p: V3): number => {
+    const grid = rings.map(([w, y], i) =>
+      Array.from({ length: sides }, (_, k): V3 => {
+        const a = (k / sides) * TAU + (i % 2) * 0.12;
+        const rough = 0.9 + 0.2 * rnd();
+        const p: V3 = [
+          Math.cos(a) * w * rough * long,
+          i === 0 ? y : y + (rnd() - 0.5) * (flat ? 0.02 : 0.08),
+          Math.sin(a) * w * rough * wide,
+        ];
+        if (i > 0 && !flat)
+          for (const [n, d] of planes) {
+            const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d;
+            if (over > 0) for (let q = 0; q < 3; q++) p[q]! -= n[q]! * over;
+          }
+        return p;
+      }),
+    );
+    const head: V3 = [0.03, flat ? 0.31 : Math.min(0.55, planes[0]![1] / planes[0]![0][1]), -0.02];
+    const tone = (p: V3, k: number): number => {
       const up = Math.max(0, Math.min(1, (p[1] + 0.35) / 0.8));
       const base = mixHex(
         mixHex(STONE_FOOT, hex, Math.min(1, up * 1.6)),
         0xfff3dc,
-        Math.max(0, up - 0.6) * 0.7,
+        Math.max(0, up - 0.6) * 0.6 + k,
       );
       // Moss gathers on one shoulder and over the top, never down where the river runs.
       const shade = 0.5 + 0.5 * Math.cos(Math.atan2(p[2], p[0]) - mossy);
@@ -1074,24 +1089,37 @@ export const riverStone: Kit = {
     };
     s.surface(SURFACE.stone);
     const face = (a: V3, b: V3, c: V3): void => {
-      s.triNv(a, b, c, nor(a), nor(b), nor(c), tone(a), tone(b), tone(c));
+      const u: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const v: V3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+      if (l < 1e-9) return;
+      const mid: V3 = [a[0] + b[0] + c[0], a[1] + b[1] + c[1] + 0.6, a[2] + b[2] + c[2]];
+      const out = n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] < 0 ? -1 : 1;
+      n = [(n[0] * out) / l, (n[1] * out) / l, (n[2] * out) / l];
+      // Mostly the plane's own light, a little of the round stone's: an edge worn, not cut.
+      const nor = (p: V3): V3 => [n[0] + p[0] * 0.4, n[1] + (p[1] + 0.2) * 0.4, n[2] + p[2] * 0.4];
+      const k = (rnd() - 0.5) * 0.1 + 0.05;
+      s.triNv(a, b, c, nor(a), nor(b), nor(c), tone(a, k), tone(b, k), tone(c, k), n);
     };
     for (let i = 0; i + 1 < rings.length; i++)
       for (let k = 0; k < sides; k++) {
-        const a = at(i, k);
-        const b = at(i, (k + 1) % sides);
-        const c = at(i + 1, (k + 1) % sides);
-        const d = at(i + 1, k);
+        const [a, b, c, d] = [
+          grid[i]![k]!,
+          grid[i]![(k + 1) % sides]!,
+          grid[i + 1]![(k + 1) % sides]!,
+          grid[i + 1]![k]!,
+        ];
         face(a, b, c);
         face(a, c, d);
       }
-    const top: V3 = [Math.cos(nose) * back, flat ? 0.31 : 0.55, Math.sin(nose) * back];
-    for (let k = 0; k < sides; k++) face(at(rings.length - 1, k), at(rings.length - 1, (k + 1) % sides), top);
+    const last = grid[rings.length - 1]!;
+    for (let k = 0; k < sides; k++) face(last[k]!, last[(k + 1) % sides]!, head);
     return s.translate(0, PIECE_LINE.stone, 0).build(false);
   },
 };
 
-/** Shingle: a scatter of small worn stones where a shoal comes up out of the water. */
+/** Shingle: a few worn stones, flat as loaves, lying half sunk where a shoal comes up out of the water. */
 export const shingle: Kit = {
   id: 'shingle',
   kind: 'nature',
@@ -1100,25 +1128,44 @@ export const shingle: Kit = {
     const s = new ShapeBuilder();
     const far = opts?.lod === 'low';
     s.surface(SURFACE.stone);
-    const n = far ? 4 : 15;
+    const n = far ? 4 : 8;
+    const sides = far ? 4 : 6;
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + rnd() * 0.6;
-      const r = 0.3 * Math.sqrt((i + 0.4) / n);
-      const size = i < 4 ? 0.05 + rnd() * 0.03 : 0.02 + rnd() * 0.02;
+      const r = 0.31 * Math.sqrt((i + 0.3) / n);
+      const cx = Math.cos(a) * r * 1.25;
+      const cz = Math.sin(a) * r * 0.75;
+      const size = i < 3 ? 0.05 + rnd() * 0.034 : 0.022 + rnd() * 0.022;
+      const tall = size * (0.5 + rnd() * 0.3);
       const c = vary(mixHex(STONE_WARM, STONE_COOL, rnd()), rnd, 1.8);
-      s.blob(
-        Math.cos(a) * r * 1.2,
-        size * 0.22,
-        Math.sin(a) * r * 0.7,
-        size * (1.1 + rnd() * 0.4),
-        size * 0.5,
-        size,
-        mixHex(c, STONE_FOOT, 0.12),
-        0,
-        rnd,
-        0.16,
-        mixHex(c, 0xfff3dc, 0.25),
-      );
+      const turn = rnd() * TAU;
+      const [long, wide] = [1.05 + rnd() * 0.4, 0.95 - rnd() * 0.2];
+      const tilt = (rnd() - 0.5) * 0.3;
+      const rim = Array.from({ length: sides }, (_, k): [number, number] => {
+        const b = (k / sides) * TAU;
+        const rough = size * (0.86 + rnd() * 0.28);
+        const [u, v] = [Math.cos(b) * rough * long, Math.sin(b) * rough * wide];
+        return [u * Math.cos(turn) - v * Math.sin(turn), u * Math.sin(turn) + v * Math.cos(turn)];
+      });
+      // Its waist sunk in the sand, its back worn over from a shoulder.
+      const at = (k: number, w: number, y: number): V3 => {
+        const [u, v] = rim[k % sides]!;
+        return [cx + u * w, y + (u * tilt * w * y) / Math.max(1e-3, tall), cz + v * w];
+      };
+      const nor = (p: V3): V3 => [(p[0] - cx) * 9, 0.7, (p[2] - cz) * 9];
+      const [foot, back] = [mixHex(c, STONE_FOOT, 0.4), mixHex(c, 0xfff3dc, 0.22)];
+      const crown: V3 = [cx, tall * 1.06, cz];
+      for (let k = 0; k < sides; k++) {
+        const [p, q, t, u] = [
+          at(k, 1, -0.012),
+          at(k + 1, 1, -0.012),
+          at(k + 1, 0.66, tall * 0.84),
+          at(k, 0.66, tall * 0.84),
+        ];
+        s.triNv(p, q, t, nor(p), nor(q), nor(t), foot, foot, back);
+        s.triNv(p, t, u, nor(p), nor(t), nor(u), foot, back, back);
+        s.triNv(u, t, crown, [0, 1, 0], [0, 1, 0], [0, 1, 0], back, back, mixHex(back, 0xffffff, 0.12));
+      }
     }
     return s.translate(0, PIECE_LINE.shingle, 0).build(false);
   },

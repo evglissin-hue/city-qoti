@@ -136,14 +136,16 @@ function strokes(): Float32Array {
   const r = rng(21);
   const out = new Float32Array(SIZE * SIZE).fill(-1);
   const draw = (u0: number, v0: number, long: number, wide: number, bow: number, phase: number): void => {
+    const gap = r() < 0.4 ? (r() - 0.5) * 1.1 : 0;
     const half = long / 2;
     const cols = Math.max(2, Math.round(half * SIZE));
     const reach = Math.ceil((wide + STROKE_REACH) * SIZE);
     const past = Math.ceil(STROKE_REACH * SIZE);
     for (let i = -cols - past; i <= cols + past; i++) {
       const t = i / cols;
-      // Thickest a third of the way along, as the hand presses and lets go.
-      const w = wide * Math.pow(Math.max(0, 1 - t * t), 0.8) * (1 - 0.35 * t);
+      // Thickest a third of the way along, as the hand presses and lets go; some lift off and land again.
+      const skip = gap === 0 ? 0 : Math.max(0, 1 - Math.abs(t - gap) * long * 9);
+      const w = wide * Math.pow(Math.max(0, 1 - t * t), 0.8) * (1 - 0.35 * t) - skip * wide * 1.5;
       // (A short one bends as little as the piece of a long one it might be.)
       const mid = (v0 + bow * long * (Math.sin(t * 2.2 + phase) - Math.sin(phase))) * SIZE;
       const over = Math.max(0, Math.abs(t) - 1) * half;
@@ -166,15 +168,17 @@ function strokes(): Float32Array {
     const n = 1 + Math.floor(r() * 3);
     const bow = (r() - 0.5) * 0.09;
     const phase = r() * 3;
-    let long = 0.22 + 0.4 * r();
+    // Few run long; most are a stroke of the wrist.
+    const reach = r();
+    let long = 0.12 + 0.56 * reach * reach;
     for (let k = 0; k < n; k++) {
-      draw(u, v, long, 0.0042 + 0.0044 * r(), bow, phase);
+      draw(u, v, long, 0.0034 + 0.0034 * r() + 0.004 * long, bow, phase);
       v += 0.02 + 0.012 * r();
       u += (r() - 0.5) * 0.2;
-      long *= 0.5 + 0.35 * r();
+      long *= 0.35 + 0.6 * r();
     }
-    // A dash or two off by themselves.
-    for (let k = 0; k < 2; k++) draw(r(), r(), 0.05 + 0.08 * r(), 0.004 + 0.003 * r(), bow, phase);
+    // A few flicks off by themselves.
+    for (let k = 0; k < 3; k++) draw(r(), r(), 0.03 + 0.09 * r() * r(), 0.0032 + 0.003 * r(), bow, phase);
   }
   for (let i = 0; i < out.length; i++) out[i] = 0.75 + out[i]! * 0.25;
   return out;
