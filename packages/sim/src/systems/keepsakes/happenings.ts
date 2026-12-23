@@ -14,6 +14,7 @@ import type {
   Gathering,
   LiveRaid,
   PlaceId,
+  PlaceMemory,
   Raider,
   Resident,
   RoundStop,
@@ -37,9 +38,9 @@ const S = MAP_SIZE;
 
 /** Days somebody has lived here friendless before the first friend is worth telling. */
 const LONELY_DAYS = 6;
-/** A pair counts as new this long, for its first evening out. */
-const NEW_PAIR_DAYS = 2;
-/** One evening hour in this many that a pair sits together, somebody asks. */
+/** A pair not seen out together for this long after becoming one has been, and nobody noticed. */
+const NEW_PAIR_DAYS = 12;
+/** One evening hour in this many that a pair sits together, once it has had a first evening, somebody asks. */
 const ASKS_ONE_IN = 4;
 /** Fewer than this many at a picnic is a picnic nobody tells of. */
 const PICNIC_CAME = 6;
@@ -229,33 +230,35 @@ function dayOf(r: Resident, kind: string, ref?: EntityId): number {
   return -1;
 }
 
-/** True when a place already tells this of these two. */
+/** True when this is told of these two somewhere already, or waiting for somewhere to be told. */
 function toldOf(state: WorldState, kind: string, a: EntityId, b: EntityId): boolean {
-  return state.places.some((p) =>
-    p.memories?.some((m) => m.kind === kind && m.who.includes(a) && m.who.includes(b)),
+  const ofThem = (m: PlaceMemory) => m.kind === kind && m.who.includes(a) && m.who.includes(b);
+  return (
+    state.places.some((p) => p.memories?.some(ofThem)) ||
+    state.keepsakes.orphans.some((o) => o.memories.some(ofThem))
   );
 }
 
+/**
+ * Looked at every hour, so the first time the two of them are seen in one place since the morning they
+ * became a pair is the first there was. A pair is never told it has had one for want of a line about it.
+ */
 function pairs(state: WorldState, ctx: TickCtx, seated: ReadonlyMap<EntityId, RoundStop>): void {
   const today = dayIndex(state.tick);
   for (const r of state.residents) {
     if (!r.partner || r.marriedDay || r.id > r.partner) continue;
     const here = seated.get(r.id);
-    const there = seated.get(r.partner);
-    if (!here || here.place !== there?.place) continue;
-    const since = dayOf(r, 'couple');
-    if (since < 0) continue;
+    if (!here || here.place !== seated.get(r.partner)?.place) continue;
     const pair = [r.id, r.partner];
-    if (today - since < NEW_PAIR_DAYS) {
-      if (!toldOf(state, 'first-evening', r.id, r.partner))
-        remember(state, ctx, here.place, 'first-evening', pair, {}, here);
-    } else if (
-      roll(state, 'asks', ASKS_ONE_IN, r.id, state.tick) === 0 &&
-      !toldOf(state, 'proposal', r.id, r.partner)
-    ) {
-      if (roll(state, 'who-asks', 2, r.id, r.partner) === 1) pair.reverse();
-      remember(state, ctx, here.place, 'proposal', pair, {}, here);
+    const since = dayOf(r, 'couple');
+    if (since >= 0 && today - since <= NEW_PAIR_DAYS && !toldOf(state, 'first-evening', r.id, r.partner)) {
+      remember(state, ctx, here.place, 'first-evening', pair, {}, here);
+      continue;
     }
+    if (today === since || roll(state, 'asks', ASKS_ONE_IN, r.id, state.tick) !== 0) continue;
+    if (toldOf(state, 'proposal', r.id, r.partner)) continue;
+    if (roll(state, 'who-asks', 2, r.id, r.partner) === 1) pair.reverse();
+    remember(state, ctx, here.place, 'proposal', pair, {}, here);
   }
 }
 

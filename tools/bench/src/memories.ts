@@ -44,7 +44,12 @@ for (const seed of seeds.split(',')) {
       `${w.keepsakes.written} written, ${w.keepsakes.lost} lost, ${w.keepsakes.orphans.length} waiting. ` +
       `${w.village.couples} couples, ${w.village.weddings} weddings.`,
   );
-  console.log([...kinds].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '));
+  console.log(
+    [...kinds]
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', '),
+  );
   for (const p of keeping)
     if (p.regulars)
       console.log(

@@ -14,7 +14,7 @@ import type { ChronicleTemplate, PlaceKind } from './types';
 export const firstEvening: MemoryKindDef = {
   kind: 'first-evening',
   weight: 5,
-  rest: 9,
+  rest: 3,
   keepsake: 'initials',
   leaves: 'two initials, cut in the wood',
   says: [
@@ -40,7 +40,7 @@ export const firstEvening: MemoryKindDef = {
 export const proposal: MemoryKindDef = {
   kind: 'proposal',
   weight: 7,
-  rest: 9,
+  rest: 3,
   keepsake: 'flower',
   leaves: 'a flower, pressed behind glass',
   chronicle: true,
@@ -67,7 +67,7 @@ export const proposal: MemoryKindDef = {
 export const weddingTables: MemoryKindDef = {
   kind: 'wedding',
   weight: 7,
-  rest: 6,
+  rest: 3,
   keepsake: 'ribbon',
   leaves: 'a ribbon, tied in a bow',
   says: [
