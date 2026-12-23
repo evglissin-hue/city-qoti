@@ -15,6 +15,8 @@ import { surfaceY, SurfaceTiles, WATER_Y } from './surface';
 import {
   STEP_TALL,
   STONE_TALL,
+  wadeY,
+  wadingSpot,
   waterline,
   WATERSIDE_SORTS,
   watersidePieces,
@@ -214,5 +216,27 @@ describe('a pond', () => {
     expect(all(m).length).toBeGreaterThan(20);
     dig(m, 22, 22, 25, 25, Water.none);
     expect(all(m)).toHaveLength(0);
+  });
+});
+
+describe('a wading bird', () => {
+  it('has a stone to stand on or the bed under its feet, never the deep', () => {
+    const m = valley('willow-3');
+    const R = riverOf(m)!;
+    let stones = 0;
+    for (let a = 12; a < N - 12; a += 5)
+      for (const side of [0, 1] as const) {
+        const c = side === 0 ? R.lo[a]! : R.hi[a]!;
+        const [x, z] = R.ns ? [c, a] : [a, c];
+        const toward = side === 0 ? -1 : 1;
+        const [px, pz] = wadingSpot(m, x, z, R.ns ? toward : 0, R.ns ? 0 : toward);
+        const feet = wadeY(m, px, pz);
+        const bed = surfaceY(new SurfaceTiles(m), px, pz);
+        if (feet > WATER_Y + 0.02) stones++;
+        else expect(feet - bed, `${px},${pz}`).toBeLessThan(0.09);
+        expect(Math.hypot(px - x - 0.5, pz - z - 0.5)).toBeLessThan(2.3);
+      }
+    // It has its favorites.
+    expect(stones).toBeGreaterThan(5);
   });
 });

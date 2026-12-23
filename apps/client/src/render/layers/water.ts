@@ -8,6 +8,7 @@ import {
   PerspectiveCamera,
   Vector2,
 } from 'three';
+import { BankDecor } from '../bankDecor';
 import { duckweedAt, pondBox, type PondBox } from '../banks';
 import { bridgesIn, pierStones, shadeUnder } from '../bridges';
 import { ChunkedMeshes } from '../chunks';
@@ -977,6 +978,7 @@ export function waterLayer(): RenderLayer {
   let env: WorldEnv | null = null;
   let start: readonly number[] = [0, 0, 0, 0];
   let mirror: LayerContext['mirror'] | null = null;
+  let banks: BankDecor | null = null;
   // The river's line (found again when the water changes) and what the water mirrors.
   let course: CourseLine | null | undefined;
   let stand: StandMap | null = null;
@@ -1011,6 +1013,7 @@ export function waterLayer(): RenderLayer {
     init(ctx: LayerContext) {
       env = ctx.env ?? createWorldEnv(new PerspectiveCamera());
       mirror = ctx.mirror;
+      banks = new BankDecor(mirror);
       setRiverHaze(env.haze, riverNearness(mirror));
       const flow = ctx.mirror.meta.flow === 'ns' ? new Vector2(0, 0.35) : new Vector2(0.35, 0);
       // (Every building in the Mirror is a whole view; the map only asks for the few by the water.)
@@ -1056,6 +1059,7 @@ export function waterLayer(): RenderLayer {
           : now + STAND_PART_DELAY;
         if (!standDue || (standAll && due > standDue)) standDue = due;
       }
+      if (change.decor) for (const rect of banks?.changed() ?? []) chunks.markRect(rect, 2);
       for (const layer of ['water', 'height', 'occupant', 'road'] as const) {
         // The flow reads the water a few tiles out, and foam reaches a bridge's neighbors.
         const pad = layer === 'water' ? 6 : 2;

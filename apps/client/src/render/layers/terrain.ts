@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, MAP_SIZE, type LayerName } from '@qoti/sim';
+import { CHUNK_SIZE, MAP_SIZE, type LayerName, type Rect } from '@qoti/sim';
 import {
   BufferGeometry,
   Color,
@@ -11,6 +11,7 @@ import {
 import { ChunkedMeshes } from '../chunks';
 import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
+import { BankDecor } from '../bankDecor';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
@@ -456,6 +457,13 @@ function skirt(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number, d
   face(b, rowA, rowB, ex, ez, alongZ, [dx, 0, dz], false);
 }
 
+/** Whether a tile of a rect has water in it or beside it. */
+function nearWater(tiles: SurfaceTiles, rect: Rect): boolean {
+  for (let z = rect[1]; z <= rect[3]; z++)
+    for (let x = rect[0]; x <= rect[2]; x++) if (tiles.fine(x, z)) return true;
+  return false;
+}
+
 /** Stats from the terrain layer, for the overlay and tests. */
 export interface TerrainLayer extends RenderLayer {
   /** The ground AO texture (null before init). */
@@ -472,6 +480,7 @@ export function terrainLayer(): TerrainLayer {
   let ao: GroundAo | null = null;
   let material: MeshStandardMaterial | null = null;
   let tiles: SurfaceTiles | null = null;
+  let banks: BankDecor | null = null;
   let env: WorldEnv | undefined;
   let start: readonly number[] = [0, 0, 0, 0];
 
@@ -482,6 +491,7 @@ export function terrainLayer(): TerrainLayer {
     },
     init(ctx: LayerContext) {
       tiles = new SurfaceTiles(ctx.mirror);
+      banks = new BankDecor(ctx.mirror);
       ground = new GroundTextures(ctx.mirror);
       const worldEnv = ctx.env ?? createWorldEnv(new PerspectiveCamera());
       ao = new GroundAo(ctx.mirror);
@@ -514,7 +524,11 @@ export function terrainLayer(): TerrainLayer {
       if (change.decor) {
         ao?.syncDecor();
         ground.syncDecor();
+        for (const rect of banks?.changed() ?? []) chunks.markRect(rect, 2);
       }
+      // A road keeps the water off its bank too (surface.ts).
+      for (const rect of change.rects.get('road') ?? [])
+        if (tiles && nearWater(tiles, rect)) chunks.markRect(rect, 2);
       // A height change can move a whole building's pad (its door's level), and the ground eases
       // to a pad within a tile, so heights reach as far as the largest footprint and one more.
       for (const layer of ['height', 'water', 'occupant'] as const) {

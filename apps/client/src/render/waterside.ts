@@ -4,7 +4,7 @@ import { reedBed } from './banks';
 import { hash2 } from './coords';
 import { homeDistance, mownAmount } from './ground';
 import { bankAt, riverPoint, riverPointOf, softNoise, type BankLine, type River } from './river';
-import { surfaceY, WATER_Y, type SurfaceTiles } from './surface';
+import { surfaceOf, surfaceY, WATER_Y, type SurfaceReader, type SurfaceTiles } from './surface';
 
 /**
  * What grows and lies at the water, and where: a pure function of the map (integer hashes and the
@@ -539,6 +539,58 @@ function island(bed: Bed, R: River, e: River['eyots'][number]): void {
     const size = 0.8 + 0.3 * h(193);
     bed.put('drift-log', h(192), x, z, fx, fz, size, bed.ground(x, z) - PIECE_LINE.log * size);
   }
+}
+
+/** How deep a wading bird goes in (tiles under the surface). */
+const WADE = 0.07;
+
+/** Where a wading bird's feet are at a point of the river: on a stone, on the bed where it is shallow, else as deep as it goes. */
+export function wadeY(reader: SurfaceReader, x: number, z: number): number {
+  const tiles = surfaceOf(reader);
+  let y = Math.max(WATER_Y - WADE, surfaceY(tiles, x, z));
+  for (const s of tiles.river()?.stones ?? []) {
+    const d2 = (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z);
+    if (d2 < s.r * s.r * 0.5) y = Math.max(y, WATER_Y + s.up * (1 - d2 / (s.r * s.r)));
+  }
+  return y;
+}
+
+/**
+ * A wading bird's place by a river tile: a stone it likes, if one stands near, else the shallows between
+ * the tile's middle and its bank, which lies toward (bx, bz).
+ */
+export function wadingSpot(
+  reader: SurfaceReader,
+  x: number,
+  z: number,
+  bx: number,
+  bz: number,
+): [number, number] {
+  const mx = x + 0.5;
+  const mz = z + 0.5;
+  // (A map with no heights to it, in a test, has no bed to look for.)
+  const tiles = (reader as Partial<SurfaceReader>).height ? surfaceOf(reader) : null;
+  const R = tiles?.river();
+  if (!tiles || !R) return [mx + bx * 0.2, mz + bz * 0.2];
+  let best: [number, number] | null = null;
+  let near = 2.2 * 2.2;
+  for (const s of R.stones) {
+    const d2 = (s.x - mx) * (s.x - mx) + (s.z - mz) * (s.z - mz);
+    if (s.step || s.r < 0.2 || d2 > near) continue;
+    near = d2;
+    best = [s.x, s.z];
+  }
+  if (best) return best;
+  // Where the bed lies nearest to wading depth on the way to the bank.
+  let off = Infinity;
+  for (let t = -0.5; t <= 1.3; t += 0.06) {
+    const [px, pz] = [mx + bx * t, mz + bz * t];
+    const d = Math.abs(WATER_Y - surfaceY(tiles, px, pz) - WADE * 0.8);
+    if (d >= off) continue;
+    off = d;
+    best = [px, pz];
+  }
+  return best!;
 }
 
 const SIDES: readonly (readonly [number, number])[] = [
