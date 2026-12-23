@@ -57,6 +57,18 @@ export const handWords = {
     'I should like to go back to {place}: {found}. I did not want for anything I noticed.',
     'And then there was {place}. {found}. I shall not say where it is. You would only go.',
   ],
+  /** The card on the table's lines about it: the cards lying there, to two and to one, and what would do it. */
+  asks: {
+    draft: 'The cards are on the table, four each, and the season wants a shape.',
+    draftSolo: 'The cards are out, and {helper} has pulled up a chair.',
+    draftCloses: 'Keep one, pass the rest, three times round. Then lay one down.',
+    under: '{card}. {count}.',
+  },
+  /** The season report's lines: brought off, and not. */
+  report: {
+    kept: '{card}: brought off. {left}.',
+    missed: '{card}: not this time. {count}.',
+  },
   /** The Player who did not go with the others. */
   stayed:
     '{name} was the storm in the second act, and has not gone on with the others. There was an empty house, and somebody in the lane said good morning.',

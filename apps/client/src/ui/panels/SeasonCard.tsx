@@ -29,6 +29,7 @@ const TRACK_MARK: Record<SeasonReportLine['track'], string> = {
   nature: 'Nature',
   threat: 'The Watch',
   evening: 'Evenings',
+  hand: 'Undertaken',
 };
 
 export function SeasonCardPanel({ session }: { session: Session }) {

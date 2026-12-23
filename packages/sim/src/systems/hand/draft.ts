@@ -166,13 +166,23 @@ function helperOf(state: WorldState, d: Draft): Resident | undefined {
   return d.helper ? findById(state.residents, d.helper) : undefined;
 }
 
-/** The helper chooses at whichever side is theirs to play. */
+/**
+ * The helper chooses at whichever side is theirs to play. In somebody else's chair they play gently, and
+ * on both sides of a table nobody has come to.
+ */
 function helperPlays(state: WorldState, d: Draft): void {
   const r = helperOf(state, d);
   for (const side of SIDES) {
     if (d.picked[side] !== null || !helped(d, side)) continue;
     const cards = d.round === 4 ? d.kept[side] : d.hands[side];
-    d.picked[side] = prefers(state, r, cards, d.kept[side], d.season * 4 + d.round, d.sits[side] !== -1);
+    d.picked[side] = prefers(
+      state,
+      r,
+      cards,
+      d.kept[side],
+      d.season * 4 + d.round,
+      d.sits[side] !== -1 || d.lent.length > 0,
+    );
   }
 }
 

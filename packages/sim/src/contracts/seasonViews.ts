@@ -87,8 +87,8 @@ export interface SeasonCardView {
 
 /** One line of the season report, from one track's builder in view/season/. */
 export interface SeasonReportLine {
-  /** 'evening', the evenings and gaps, on the cross-lane page. */
-  track: 'weather' | 'festival' | 'nature' | 'threat' | 'evening';
+  /** 'evening', the evenings and gaps, and 'hand', the season's undertakings, on the cross-lane page. */
+  track: 'weather' | 'festival' | 'nature' | 'threat' | 'evening' | 'hand';
   text: string;
   /** A number worth showing beside the line (stars, species, units lost). */
   value?: number;
@@ -100,6 +100,8 @@ export interface SeasonReportLine {
 export interface SeasonReportView {
   season: SeasonIndex;
   year: number;
+  /** What the season was called for its two undertakings ("The Dry Summer of the Traveling Players"). */
+  name?: string;
   hearth: SeasonReportLine[];
   ledger: SeasonReportLine[];
   /**
