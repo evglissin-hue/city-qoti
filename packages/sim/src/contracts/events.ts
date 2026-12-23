@@ -2,6 +2,7 @@
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
 import type { DuetsView } from './duets';
+import type { PlaceId } from './evenings';
 import type { GatheringView } from './gatherings';
 import type { HandView } from './hand';
 import type { MeetingView } from './meeting';
@@ -173,6 +174,8 @@ export type SimEvent =
   // The evening round's views (docs/spec/20-architecture.md, R2 contracts).
   /** Places found, changed or gone (the place pass, when something changed), and their counts at 21:00. */
   | { e: 'places.updated'; p: PlacesView }
+  /** Of an evening a regular told somebody beside them one of the things that happened there. */
+  | { e: 'memory.told'; place: PlaceId; teller: EntityId; listener: EntityId; kind: string; day: number }
   /** The evening's tally and the edition's lines, at 21:00. */
   | { e: 'evening.closed'; v: EveningView }
   /** Gaps opened, refreshed or closed. */

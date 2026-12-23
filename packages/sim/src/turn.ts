@@ -15,6 +15,7 @@ import { StreamRng, streamIndex } from './rng/streams';
 import { canPaintRoad } from './rules/road';
 import { effectiveSpeed, ticksThisTurn } from './speed';
 import { recountAfter } from './systems/hand/recount';
+import { keepsakesAfter } from './systems/keepsakes';
 import { worldIndex } from './state/worldIndex';
 import { isSkipped, pipeline } from './systems';
 import { tableAfter } from './systems/table';
@@ -104,8 +105,12 @@ export function applyTurn(state: WorldState, turn: Turn, ctx: TickCtx): void {
   // The card on the table looks at what each one did (systems/table), so its stamp lands with the deed.
   for (const sc of turn.cmds) if (executeCommand(state, sc, ctx)) tableAfter(state, ctx, sc);
   state.lastTurn = turn.t;
-  // What was just built may be what the season undertook: its counts move while the clock is stopped too.
-  if (turn.cmds.length > 0) recountAfter(state, ctx);
+  if (turn.cmds.length > 0) {
+    // What was just built may be what the season undertook: its counts move while the clock is stopped too.
+    recountAfter(state, ctx);
+    // And what was just taken up or put back may be where something once happened.
+    keepsakesAfter(state, ctx);
+  }
   const speed = effectiveSpeed(state);
   if (speed !== before) ctx.events.push({ e: 'clock', c: clockView(state) });
   const ticks = ticksThisTurn(state);

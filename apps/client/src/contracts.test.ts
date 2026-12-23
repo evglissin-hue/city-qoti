@@ -436,6 +436,7 @@ describe('I0 contracts', () => {
       | 'walk.updated'
       | 'riddle.updated'
       | 'meeting.updated'
+      | 'memory.told'
       | 'hand.updated'
       | 'wilds.updated'
       | 'duets.updated'
