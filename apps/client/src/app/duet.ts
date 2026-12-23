@@ -155,8 +155,8 @@ class DuetHost {
   }
 
   /** The pointer over the stage, and a button of the act's own on it. */
-  pointer(what: 'down' | 'move' | 'up', x: number, y: number): void {
-    this.hands?.pointer?.(what, x, y);
+  pointer(what: 'down' | 'move' | 'up', x: number, y: number, touch: boolean): void {
+    this.hands?.pointer?.(what, x, y, touch);
   }
 
   press(n: number): void {
@@ -247,8 +247,14 @@ export function startDuets(session: Session): void {
 }
 
 /** The pointer over the stage of an act, in the window's pixels. */
-export function duetPointer(session: Session, what: 'down' | 'move' | 'up', x: number, y: number): void {
-  hosts.get(session)?.pointer(what, x, y);
+export function duetPointer(
+  session: Session,
+  what: 'down' | 'move' | 'up',
+  x: number,
+  y: number,
+  touch = false,
+): void {
+  hosts.get(session)?.pointer(what, x, y, touch);
 }
 
 /** A button of the act's own on the stage. */

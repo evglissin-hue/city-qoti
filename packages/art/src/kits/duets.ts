@@ -9,6 +9,7 @@ import { palette } from '../palette';
 import { hang, ropeRun, turnOf } from '../rope';
 import { beam, cylX, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
+import { PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 type Rnd = () => number;
@@ -392,19 +393,7 @@ export function boughGeometry(seed = 1): BufferGeometry {
   return s.build();
 }
 
-// --- The plates ------------------------------------------------------------------------------------------
-
-/** Where a plate's words are cut: the middle of its face, its size, and how far it leans back (radians). */
-export interface PlaqueFace {
-  at: V3;
-  w: number;
-  h: number;
-  lean: number;
-}
-
-export const PLAQUE_FACES: Readonly<Record<string, PlaqueFace>> = {
-  'plaque-frame': { at: [0, 0.262, 0.05], w: 0.4, h: 0.238, lean: 0.26 },
-};
+// --- The plate ------------------------------------------------------------------------------------------
 
 /** How far from the middle the two posts of the raising's board stand. */
 const FOOT = 0.165;
@@ -420,33 +409,14 @@ export const plaqueFrame: Kit = {
     // Two short posts, the tops cut to a slope to shed the rain.
     for (const x of [-FOOT, FOOT])
       s.rbox(x - 0.028, 0, -0.03, x + 0.028, 0.326, 0.028, vary(OAK, rnd, 0.4), 0.008);
-    // The board leans back a little, thick as the timber it was cut from.
-    const face = PLAQUE_FACES['plaque-frame']!;
-    const c = Math.cos(face.lean);
-    const n = Math.sin(face.lean);
-    const hw = face.w / 2 + 0.035;
-    const hh = face.h / 2 + 0.03;
-    const p = (x: number, v: number, o: number): V3 => [
-      x,
-      face.at[1] + v * c + o * n,
-      face.at[2] - 0.0035 - v * n + o * c,
-    ];
-    const slab = (x0: number, v0: number, x1: number, v1: number, o0: number, o1: number, hex: number) => {
-      const q = (x: number, v: number, o: number) => p(x, v, o);
-      s.quad(q(x0, v0, o1), q(x1, v0, o1), q(x1, v1, o1), q(x0, v1, o1), hex, [0, n, c]);
-      s.quad(q(x0, v0, o0), q(x1, v0, o0), q(x1, v1, o0), q(x0, v1, o0), hex, [0, -n, -c]);
-      s.quad(q(x0, v1, o0), q(x1, v1, o0), q(x1, v1, o1), q(x0, v1, o1), hex, [0, c, -n]);
-      s.quad(q(x0, v0, o0), q(x1, v0, o0), q(x1, v0, o1), q(x0, v0, o1), hex, [0, -c, n]);
-      s.quad(q(x0, v0, o0), q(x0, v1, o0), q(x0, v1, o1), q(x0, v0, o1), FRESH_END, [-1, 0, 0]);
-      s.quad(q(x1, v0, o0), q(x1, v1, o0), q(x1, v1, o1), q(x1, v0, o1), FRESH_END, [1, 0, 0]);
-    };
-    slab(-hw, -hh, hw, hh, -0.05, 0, 0xddb67f);
-    // A dark line run round the edge with a hot iron.
-    s.surface(SURFACE.plain);
-    for (const v of [-hh + 0.014, hh - 0.014])
-      slab(-hw + 0.014, v - 0.0025, hw - 0.014, v + 0.0025, 0, 0.0012, 0x6b4527);
-    for (const x of [-hw + 0.014, hw - 0.014])
-      slab(x - 0.0025, -hh + 0.014, x + 0.0025, hh - 0.014, 0, 0.0012, 0x6b4527);
+    // The board leans back a little, thick as the timber it was cut from, a dark line run round it with a hot iron.
+    plateBoard(s, PLAQUE_FACES['plaque-frame']!, {
+      board: 0xddb67f,
+      edge: FRESH_END,
+      line: 0x6b4527,
+      thick: 0.05,
+      surface: SURFACE.woodGrain,
+    });
     // What is left of one of the ropes, a turn round the post and its end tucked in.
     s.surface(SURFACE.cloth);
     wound(s, [-FOOT, 0.035, 0], 0.044, 0.0098, 'y', 4, 0.019);

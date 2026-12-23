@@ -280,15 +280,15 @@ export {
   bentKind,
   bentOf,
   boughGeometry,
-  PLAQUE_FACES,
   ropeCoil,
   ropePeg,
   shears,
   shearsGeometry,
   type Bent,
   type BentKind,
-  type PlaqueFace,
 } from './kits/duets';
+export { taperCrock, taperGeometry } from './kits/duetLamps';
+export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';
 export {

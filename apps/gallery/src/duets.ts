@@ -12,6 +12,8 @@ import {
   ropeCoil,
   ropePeg,
   shearsGeometry,
+  taperCrock,
+  taperGeometry,
 } from '@qoti/art';
 import { type BufferGeometry, Group, Mesh, type Material } from 'three';
 
@@ -52,7 +54,7 @@ export function buildDuets(
   const pieces =
     row === 'plates'
       ? Object.keys(PLAQUE_FACES).map((id) => kitById.get(id)!.build({ seed }))
-      : [ropePeg(seed), ropeCoil(4, seed)];
-  pieces.forEach((g, i) => put(g, (i - (pieces.length - 1) / 2) * 0.8));
-  return { group, wide: pieces.length * 0.8 };
+      : [ropePeg(seed), ropeCoil(4, seed), taperCrock(seed), taperGeometry(0.15).translate(0, 0.05, 0)];
+  pieces.forEach((g, i) => put(g, (i - (pieces.length - 1) / 2) * 0.6));
+  return { group, wide: pieces.length * 0.6 };
 }

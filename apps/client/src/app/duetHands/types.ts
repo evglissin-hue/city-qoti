@@ -22,8 +22,8 @@ export interface HandsHost {
 export interface Hands {
   /** A key goes down (never a repeat) or comes up. Escape and Tab are the host's. */
   key?(e: KeyboardEvent, down: boolean): void;
-  /** The pointer, in the window's pixels. */
-  pointer?(what: 'down' | 'move' | 'up', x: number, y: number): void;
+  /** The pointer, in the window's pixels; `touch` for a finger, which is only there while it is down. */
+  pointer?(what: 'down' | 'move' | 'up', x: number, y: number, touch: boolean): void;
   /** A button of the act's own on the screen. */
   press?(n: number): void;
   /** Once a drawn frame. */

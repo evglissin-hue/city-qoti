@@ -14,6 +14,7 @@ import {
 } from '@qoti/sim';
 import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3, type BufferGeometry } from 'three';
 import { customIn } from '../../state/settled';
+import { heldKey, heldLamps } from '../duets/lamps/hold';
 import { heartOf, type CustomReads } from '../customs';
 import { drawDef } from '../defs';
 import { createWorldEnv, MAX_GROUND_LIGHTS, type WorldEnv } from '../env';
@@ -607,11 +608,13 @@ export function lightsLayer(): LightsLayer {
   function supplies(tick: number): boolean {
     if (suppliesDirty || !clock) rebuildClock(tick);
     const c = clock!;
-    const key = clockKey(c, edges, tick);
+    // The ones two people are lighting by hand are dark until they have (duets/lamps).
+    const hour = env!.shown.hour;
+    const key = clockKey(c, edges, tick) + heldKey(hour);
     if (key === lastKey) return false;
     lastKey = key;
     // Lamps reached since the last frame, in one tick or several, change the map once.
-    const lit = litLamps(c, tick).filter((id) => lamps.has(id));
+    const lit = heldLamps(litLamps(c, tick), hour).filter((id) => lamps.has(id));
     const burn = candlesBurn(c, tick);
     let changed = false;
     if (refeed || lit.length !== litNow.length || lit.some((id, i) => id !== litNow[i])) {

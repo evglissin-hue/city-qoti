@@ -323,7 +323,7 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
       if ((e.target as HTMLElement).closest('button')) return;
       e.preventDefault();
     }
-    duetPointer(session, what, e.clientX, e.clientY);
+    duetPointer(session, what, e.clientX, e.clientY, e.pointerType === 'touch');
   };
   return (
     <div

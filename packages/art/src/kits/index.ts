@@ -10,6 +10,7 @@ import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
 import * as Du from './duets';
+import * as DuL from './duetLamps';
 import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
@@ -191,6 +192,7 @@ export const kits: readonly Kit[] = [
   D.planter,
   Gd.planterWall,
   Du.plaqueFrame,
+  DuL.plaqueLamps,
   An.ponyKit,
   T.poplar,
   Ts.postOfficeKit,

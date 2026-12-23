@@ -34,6 +34,7 @@ export const TUNED_CUES: ReadonlySet<SoundCueId> = new Set([
   'built',
   'card-turn',
   'duet-heave',
+  'duet-lamp',
   'emote',
   'letter',
   'pattern',
@@ -660,6 +661,86 @@ function duetPegs(rand: Rand): Float32Array {
   return out;
 }
 
+// --- Things that take two: the lamps --------------------------------------------------------------------
+
+/** A wick taking behind glass: a soft breath in, and the little ring of the pane as the heat gets to it. */
+function duetFlame(rand: Rand): Float32Array {
+  const out = buf(0.7);
+  const breath = new Biquad('lowpass', 620, 0.8);
+  const hiss = new Biquad('bandpass', 2600, 0.7);
+  const pane = [new Partial(2637, 0.05, t60Per(0.32)), new Partial(4310, 0.026, t60Per(0.2))];
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    if (i % 64 === 0) breath.set(300 + 640 * Math.exp(-t / 0.09), 0.8);
+    const x = noise(rand);
+    let s = 0;
+    for (const p of pane) s += p.run();
+    out[i] =
+      breath.run(x) * Math.min(1, t / 0.03) * Math.exp(-t / 0.13) * 1.5 +
+      hiss.run(x) * Math.exp(-t / 0.035) * 0.22 +
+      s * Math.min(1, t / 0.05) * 1.4;
+  }
+  return out;
+}
+
+/** The note a lamp is: a tine and the wood under it, tuned to whatever is playing (the caller raises it a lamp). */
+function duetLamp(): Float32Array {
+  return sum(
+    play(
+      'kalimba',
+      [
+        [72, 0.05, 0.6],
+        [84, 0.055, 0.16],
+      ],
+      2.2,
+    ),
+    play('marimba', [[60, 0.05, 0.26, 0]], 1.4),
+  );
+}
+
+/** A gust round the corner, down the street and gone: what it does to the leaves comes first. */
+function duetWind(rand: Rand): Float32Array {
+  const out = buf(3.1);
+  const low = new Biquad('bandpass', 260, 0.8);
+  const mid = new Biquad('bandpass', 620, 1.2);
+  const dry = new Biquad('bandpass', 3600, 0.9);
+  const pink = new Pink(rand);
+  let rustle = 0;
+  let to = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    // It is on the street from 1.3 to 2.4 seconds in; before that it is only on its way.
+    const blow = Math.min(1, Math.max(0, (t - 0.15) / 1.2)) * Math.min(1, Math.max(0, (3.05 - t) / 0.8));
+    if (i % 64 === 0) {
+      const f = 1 + 0.55 * blow + 0.08 * Math.sin(t * 9);
+      low.set(230 * f, 0.8);
+      mid.set(520 * f, 1.3);
+    }
+    if (i % 260 === 0) to = rand() < 0.55 ? rand() : 0.06;
+    rustle += (to - rustle) * 0.03;
+    const p = pink.run();
+    const leaves = Math.min(1, t / 0.25) * Math.min(1, Math.max(0, (2.7 - t) / 1.1));
+    out[i] = (low.run(p) * 1.5 + mid.run(p) * 1.1) * blow + dry.run(noise(rand)) * rustle * leaves * 0.26;
+  }
+  return out;
+}
+
+/** A flame gone: a puff, and the wick after it. */
+function duetOut(rand: Rand): Float32Array {
+  const out = buf(0.6);
+  const puff = new Biquad('bandpass', 900, 0.7);
+  const wick = new Biquad('highpass', 3800, 0.7);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    if (i % 64 === 0) puff.set(420 + 900 * Math.exp(-t / 0.05), 0.7);
+    const x = noise(rand);
+    out[i] =
+      puff.run(x) * Math.min(1, t / 0.008) * Math.exp(-t / 0.06) * 1.3 +
+      wick.run(x) * Math.min(1, t / 0.06) * Math.exp(-t / 0.16) * 0.12;
+  }
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -700,12 +781,16 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   'card-pass': (r) => cardPass(r),
   'card-turn': (r) => cardTurn(r),
   coins: (r) => coins(r),
+  'duet-flame': (r) => duetFlame(r),
   'duet-heave': (r) => duetHeave(r),
   'duet-ho': (r) => duetHo(r),
+  'duet-lamp': () => duetLamp(),
+  'duet-out': (r) => duetOut(r),
   'duet-pegs': (r) => duetPegs(r),
   'duet-rope': (r) => duetRope(r),
   'duet-slip': (r) => duetSlip(r),
   'duet-timber': (r) => duetTimber(r),
+  'duet-wind': (r) => duetWind(r),
   emote: () =>
     play(
       'marimba',

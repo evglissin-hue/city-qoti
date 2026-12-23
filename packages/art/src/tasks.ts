@@ -46,6 +46,10 @@ export const TASK = {
   steady: 14,
   /** One arm going up as a word is held, and down with it; the other hand cupped to the mouth. */
   call: 15,
+  /** A lit taper carried before the chest, and the arm up with it to a wick over the head. */
+  taper: 16,
+  /** The same taper drawn in, and the other hand round its flame. */
+  shelter: 17,
 } as const;
 export type TaskKind = (typeof TASK)[keyof typeof TASK];
 
@@ -279,6 +283,30 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [0.14, -0.05],
     knee: [0.18, 0.04],
     head: [0.05, -0.2],
+    turn: [0, 0],
+  },
+  [TASK.taper]: {
+    rate: 0,
+    duty: 1,
+    rise: 0.5,
+    lag: 0,
+    right: [pose(-0.568, 0.092, 0.106, 0.968), pose(-2.323, 0.008, -0.028, 0.383)],
+    left: still(pose(-0.1, 0.006, 0.123, 0.2)),
+    lean: [0.02, -0.03],
+    knee: [0.08, 0.02],
+    head: [0.05, -0.4],
+    turn: [0, 0],
+  },
+  [TASK.shelter]: {
+    rate: 0,
+    duty: 1,
+    rise: 0.5,
+    lag: 0,
+    right: [pose(-0.568, 0.092, 0.106, 0.968), pose(-0.569, 0.319, 0.044, 0.682)],
+    left: [pose(-0.1, 0.006, 0.123, 0.2), pose(-1.011, -0.276, -0.003, 0.908)],
+    lean: [0.02, 0.14],
+    knee: [0.08, 0.2],
+    head: [0.05, 0.34],
     turn: [0, 0],
   },
 };

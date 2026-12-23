@@ -3,10 +3,11 @@
 // Parts of a spec are joined with a plus:
 //   frame                    a project's frame on the ground, two ropes on a peg beside it
 //   sign, barn, bandstand, beacon   which project it is (the sign when none is named)
-//   at:<hour>                at that hour of the day after (ten when none is named)
+//   lamps                    a lantern walk left dark, with a crock of tapers at each end of it
+//   at:<hour>                at that hour of the day after (one the act is open at, when none is named)
 //   pair                     with a partner who has sat here before and is away
 //   done                     and done: its plate is up
-import { content, FRAME_RAISING } from '@qoti/content';
+import { content, DUETS, duets, FRAME_RAISING } from '@qoti/content';
 import {
   applyTurn,
   createTickCtx,
@@ -111,12 +112,19 @@ export function duetFixture(state: WorldState, spec: string): void {
     if (!state.seats.some((s) => s.seat === seat))
       state.seats.push({ seat, name, color, lens, lastSeenTick: state.tick });
   state.guide.over = true;
-  const hour = Number(arg('at') ?? 10);
+  const act = duets.find((d) => parts.includes(d.id));
+  const hour = Number(arg('at') ?? (act ? Math.min(act.hours[0] + 2, act.hours[1] - 1) : 10));
   runTo(state, dayOf(state) + 1, Math.floor(hour));
   if (parts.includes('frame'))
     frameOnTheGround(state, PROJECTS[parts.find((p) => PROJECTS[p])!] ?? 'village-sign');
   const ctx = createTickCtx(state);
-  lookForMoments(state, ctx);
+  // Whatever else the town is ready for can wait: this is a picture of one of them.
+  state.duets.ready = [];
+  for (let i = 0; i < duets.length && !state.duets.ready.some((r) => r[0] === act?.id); i++) {
+    lookForMoments(state, ctx);
+    for (const r of state.duets.ready) if (r[0] !== act?.id) r[1] -= DUETS.apart;
+  }
+  state.duets.ready = state.duets.ready.filter((r) => r[0] === act?.id);
   if (!parts.includes('done')) return;
   for (const [act] of [...state.duets.ready]) {
     state.time.connected = state.seats.map((s) => s.seat);

@@ -45,12 +45,16 @@ const CARD_GAIN: Partial<Record<SoundCueId, number>> = {
 
 /** How loud the things that take two are, close to: one stands beside them. */
 export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
+  'duet-flame': 0.34,
   'duet-heave': 0.34,
   'duet-ho': 0.3,
+  'duet-lamp': 0.3,
+  'duet-out': 0.4,
   'duet-pegs': 0.42,
   'duet-rope': 0.3,
   'duet-slip': 0.62,
   'duet-timber': 0.52,
+  'duet-wind': 0.5,
 };
 
 /** The engine's gain for a cue: what `cue()` and `cueAt()` play it at, before distance. */

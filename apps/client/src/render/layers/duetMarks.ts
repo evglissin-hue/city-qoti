@@ -1,5 +1,14 @@
-import { kitById, PLAQUE_FACES, ropePeg, type PlaqueFace } from '@qoti/art';
-import { MAP_SIZE, type DuetDone, type DuetReady } from '@qoti/sim';
+import { kitById, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
+import {
+  alongOf,
+  asideOf,
+  lampRow,
+  MAP_SIZE,
+  type DecorView,
+  type DuetDone,
+  type DuetReady,
+  type LampRow,
+} from '@qoti/sim';
 import {
   Matrix4,
   Mesh,
@@ -10,6 +19,8 @@ import {
 } from 'three';
 import { frameLayout } from '../duets/frame/scene';
 import { toWorld } from '../duets/ground';
+import { holdLamps } from '../duets/lamps/hold';
+import { crockAt } from '../duets/lamps/scene';
 import { plateLines, plateTexture, type Cut } from '../duets/plate';
 import { decorMatrix } from '../kitGeometry';
 import { groundY, type SurfaceReader } from '../surface';
@@ -31,7 +42,26 @@ export interface MarkSpot {
 
 const MARKS: Readonly<Record<string, () => BufferGeometry>> = {
   frame: () => ropePeg(1),
+  lamps: () => taperCrock(1),
 };
+
+/** The road of a waiting walk, with the lamps on it that have been left dark. */
+function walkRow(m: LayerContext['mirror'], [, , tile, last]: DuetReady): LampRow<DecorView> | null {
+  return lampRow(m.decor.values(), tile, last);
+}
+
+/** Every place an act's mark stands: a walk has two ends, and one of these at each. */
+export function markSpots(m: LayerContext['mirror'], ready: DuetReady): MarkSpot[] {
+  const [act] = ready;
+  const walk = act === 'lamps' ? walkRow(m, ready) : null;
+  if (!walk) return [markSpot(m, ready)];
+  return ([0, 1] as const).map((hand) => {
+    const p = walk.lamps[hand === 0 ? 0 : walk.lamps.length - 1]!;
+    const first = { along: alongOf(p, walk.axis), aside: asideOf(p, walk.axis, walk.row) };
+    const [x, , z] = crockAt(walk, first, hand);
+    return { act, x, z, heading: hand * 1.3 + 0.3 };
+  });
+}
 
 /** Where the mark of a waiting act stands: beside what it is to be done to, out of the way of doing it. */
 export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: DuetReady): MarkSpot {
@@ -42,14 +72,22 @@ export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: Duet
       return { act, x, z, heading: l.heading + 0.35 };
     }
   }
+  if (act === 'lamps') {
+    const ends = markSpots(m, [act, 0, tile, subject]);
+    if (ends.length > 1) return ends[0]!;
+  }
   return { act, x: (tile % MAP_SIZE) + 0.5, z: Math.floor(tile / MAP_SIZE) + 0.5, heading: 0 };
 }
 
-const WOOD: Cut = {
-  dark: 'rgba(58, 33, 16, 0.94)',
-  light: 'rgba(255, 236, 196, 0.5)',
+const FACES = {
   sign: "Sansita, 'Alegreya Sans', sans-serif",
   print: 'Alegreya, Georgia, serif',
+} as const;
+
+/** How the words are on each act's plate: cut in timber, or painted in cream on enamel. */
+const CUTS: Readonly<Record<string, Cut>> = {
+  frame: { dark: 'rgba(58, 33, 16, 0.94)', light: 'rgba(255, 236, 196, 0.5)', ...FACES },
+  lamps: { dark: 'rgba(250, 238, 206, 0.97)', light: 'rgba(8, 26, 22, 0.55)', ...FACES },
 };
 
 const place = new Matrix4();
@@ -79,15 +117,22 @@ export function duetMarksLayer(): RenderLayer {
     const v = c.mirror.duets.value;
     const now = v?.now && v.now.count >= 0 ? v.now.act : null;
     const ready = (v?.ready ?? []).filter(([act]) => act !== now && MARKS[act]);
-    const k = ready.map((r) => `${r.join('.')}@${c.mirror.revision.value}`).join(';');
+    const k = `${now ?? ''};${ready.map((r) => `${r.join('.')}@${c.mirror.revision.value}`).join(';')}`;
     if (k === key) return false;
     key = k;
     for (const m of marks) {
       m.removeFromParent();
       m.geometry.dispose();
     }
-    marks = ready.map((r) => {
-      const s = markSpot(c.mirror, r);
+    // The lamps of a walk that waits are left dark of an evening, until somebody has been along it.
+    const walk = ready.find((r) => r[0] === 'lamps');
+    if (now !== 'lamps' && v?.over?.act !== 'lamps')
+      holdLamps((walk && walkRow(c.mirror, walk)?.lamps.map((p) => p.id)) ?? []);
+    const spots = ready.flatMap((r) => markSpots(c.mirror, r));
+    // The crocks stay where they are while the tapers out of them are carried off.
+    if (now === 'lamps' && v?.now)
+      spots.push(...markSpots(c.mirror, ['lamps', 0, v.now.tile, v.now.subject]));
+    marks = spots.map((s) => {
       const mesh = new Mesh(MARKS[s.act]!(), c.material);
       mesh.position.set(s.x, groundY(c.mirror as unknown as SurfaceReader, s.x, s.z), s.z);
       mesh.rotation.y = s.heading;
@@ -116,7 +161,7 @@ export function duetMarksLayer(): RenderLayer {
       const k = `${lines.join('|')}|${d.fx},${d.fz},${d.rot}|${fonts}`;
       if (plates.get(id)?.key === k) continue;
       dropPlate(id);
-      const map = plateTexture(lines, face.w, face.h, WOOD);
+      const map = plateTexture(lines, face.w, face.h, CUTS[row.act] ?? CUTS.frame!);
       const material = new MeshBasicMaterial({
         map,
         transparent: true,

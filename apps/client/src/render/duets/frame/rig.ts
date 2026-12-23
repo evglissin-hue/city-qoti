@@ -1,23 +1,15 @@
 // The tackle a frame is raised with (docs/spec/23-two-at-the-table.md, 8): the frame on its hinge, the sheer
 // legs, two ropes and the coils they came off, and the dust. Where everything is comes of the scene
-// (scene.ts); the haulers' fists are worked out here as the residents' rig draws them, so hands and rope meet.
+// (scene.ts), and where the haulers' fists are of the figures' own rig (fists.ts), so hands and rope meet.
 import {
-  armPoint,
   bentBed,
   bentGeometry,
   boughGeometry,
-  BOW_HIPS,
   mergeFlat,
-  RIG_PIVOTS,
-  RIG,
   ropeCoil,
   shears,
   shearsGeometry,
-  SPINE_PIVOT,
-  spineTurn,
   TASK,
-  TASKS,
-  type ArmPose,
   type V3,
 } from '@qoti/art';
 import type { Duet } from '@qoti/sim';
@@ -25,39 +17,10 @@ import { Group, Mesh, type BufferGeometry } from 'three';
 import { FIGURE_SCALE } from '../../layers/agents';
 import type { LayerContext } from '../../layers/types';
 import { Dust } from '../dust';
+import { fistsAt } from '../fists';
 import { RopeMesh } from '../ropeMesh';
 import type { Rig, StageNews } from '../scene';
 import { frameSeed, type FrameLayout, type FrameScene } from './scene';
-
-/** The middle of the two fists on a rope, in the figure's own frame, `u` of the way through a haul. */
-export function fists(u: number): V3 {
-  const def = TASKS[TASK.haul];
-  const mix = (a: number, b: number): number => a + (b - a) * u;
-  const blend = ([a, b]: readonly [ArmPose, ArmPose]): ArmPose => ({
-    ax: mix(a.ax, b.ax),
-    ay: mix(a.ay, b.ay),
-    az: mix(a.az, b.az),
-    elbow: mix(a.elbow, b.elbow),
-  });
-  const lean = mix(def.lean[0], def.lean[1]);
-  const hips = lean * BOW_HIPS;
-  const hip = RIG_PIVOTS[RIG.legL][1];
-  const out: V3 = [0, 0, 0];
-  for (const [side, pose] of [
-    [1, blend(def.left)],
-    [-1, blend(def.right)],
-  ] as const) {
-    const hand = armPoint(side, pose, [side * 0.0365, 0.1225, 0.0015]);
-    // As the rig draws it: the spine's share of the bow, then the hips' (tasks.test.ts, `drawn`).
-    const p = spineTurn(hand, [lean * (1 - BOW_HIPS), 0, 0], SPINE_PIVOT);
-    const y = p[1] + (Math.cos(hips) - 1) * hip;
-    const z = p[2] - Math.sin(hips) * hip;
-    out[0] += p[0] / 2;
-    out[1] += (y * Math.cos(hips) - z * Math.sin(hips)) / 2;
-    out[2] += (y * Math.sin(hips) + z * Math.cos(hips)) / 2;
-  }
-  return out;
-}
 
 const ROPE_R = 0.0135;
 /** Tiles of rope from a hauler's fists down to the coil it comes off. */
@@ -154,7 +117,7 @@ export class FrameRig implements Rig {
       const pull = m.pull[k];
       const [hx, hz] = layout.haul[k];
       const face = Math.atan2(block[0] - hx, block[2] - hz);
-      const f = fists(pull);
+      const f = fistsAt(TASK.haul, pull);
       const hand: V3 = [
         hx + (f[0] * Math.cos(face) + f[2] * Math.sin(face)) * FIGURE_SCALE,
         f[1] * FIGURE_SCALE,
