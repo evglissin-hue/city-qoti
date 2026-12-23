@@ -112,8 +112,8 @@ export const GUIDE_QUERY = '?debug&quality=low';
 
 export async function waitLive(page: Page): Promise<void> {
   // A joiner catching up beside a partner's page, both drawing in software on a 2-core CI
-  // runner, can take over a minute.
-  await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 120_000 });
+  // runner, can take two minutes.
+  await page.waitForFunction(() => window.__qoti?.status() === 'live', null, { timeout: 240_000 });
 }
 
 export async function counts(page: Page) {

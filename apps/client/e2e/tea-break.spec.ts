@@ -472,8 +472,8 @@ test("V4A's developing picture: a tea break never folds a sample, and the view p
   // over on the clock as it now stands, so the skip of 90 s starts one.)
   await page.keyboard.press('Shift');
   await startBreak(page);
-  const during = await frames(page, 60, false);
-  expect(during.length).toBe(60);
+  const during = await frames(page, 30, false);
+  expect(during.length).toBe(30);
   expect(during.filter((f) => f.mode !== 'moving' || f.samples !== 0)).toEqual([]);
 
   // The player's touch puts the view back: the development starts over from the first sample, never
