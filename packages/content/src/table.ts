@@ -298,7 +298,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
   ['charter-watch', {
     text: [
       'The County would sleep better with a Watch of {target}.',
-      'The Charter wants a Watch of {target}, and nobody has been asked yet.',
+      'The Charter wants a Watch of {target}, and volunteers do not ask themselves.',
     ],
     closes: ['Ask for {target} in the Watch book, and see who puts a hand up.'],
   }],
@@ -821,7 +821,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: [],
   }],
-  // People who stood. {place}, {n}, {more}.
+  // People who stood. {place}, {n}, {more}. A seat has to stand where the place would count it as its own.
   ['seats', {
     text: [
       'Last night {n} people stood at {place} for want of a seat.',
@@ -830,11 +830,9 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'Last night {n} people stood all evening at {place}.',
       '{N} people stood all evening at {place}.',
     ],
-    closes: ['{More} more benches, or seats of any kind, anywhere in it.'],
+    closes: [],
   }],
-  ['seats-by', { text: [], closes: ['{More} more benches, or seats of any kind, close round it.'] }],
-  ['seats-by-one', { text: [], closes: ['A bench, or a seat of any kind, within two steps of it.'] }],
-  ['seats-door', { text: [], closes: ['A seat or two just outside its door.'] }],
+  ['seats-along', { text: [], closes: ['{More} more bench{es} along it, by the water.'] }],
   // A town with nothing in it to sit on.
   ['seats-first', {
     text: [
@@ -844,7 +842,10 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['A bench, somewhere with something to look at.'],
   }],
-  ['seats-one', { text: [], closes: ['One more bench, or a seat of any kind, anywhere in it.'] }],
+  ['seats-park', { text: [], closes: ['{More} more bench{es}, inside it, out of the way of the flowers.'] }],
+  ['seats-spot', { text: [], closes: ['{More} more bench{es}, or seats of any kind, close beside what is there.'] }],
+  ['seats-tree', { text: [], closes: ['{More} more bench{es} in its shade, within two steps of the trunk.'] }],
+  ['seats-well', { text: [], closes: ['{More} more bench{es} within three steps of the well.'] }],
   // Somebody's story. {name}, {hint}.
   ['story', {
     text: [

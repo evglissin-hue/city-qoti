@@ -32,11 +32,10 @@ function broke(): void {
 }
 
 describe('people who stood', () => {
-  /** `n` people stood at the well last evening. */
-  function stood(n: number): string {
-    const id = `host:${f.b.wells[0]}`;
+  /** `n` people stood at a place last evening. */
+  function stood(id: string, n: number): void {
     expect(placeIndex(w).byId.has(id)).toBe(true);
-    if (!w.places.some((p) => p.id === id)) w.places.push(newPlaceState(id, 'the well', 0));
+    if (!w.places.some((p) => p.id === id)) w.places.push(newPlaceState(id, 'the bench by the lane', 0));
     w.residents.forEach((r, i) => {
       r.round =
         i < n
@@ -52,30 +51,55 @@ describe('people who stood', () => {
             ]
           : [];
     });
-    return id;
   }
 
-  it('want seats where they stood, as many as would have served them, counted as they are laid', () => {
+  /** A bench on open ground, and the sitting spot it makes. */
+  function spot(): string {
     lay(w, 'bench', 50, 58);
-    stood(TABLE.stood - 1);
+    return `seats:${w.decor[w.decor.length - 1]!.id}`;
+  }
+
+  it('want seats where they stood, counted only when the place counts them as its own', () => {
+    const id = spot();
+    stood(id, TABLE.stood - 1);
     expect(asked(w, seatAsks)).toEqual([]);
-    const id = stood(9);
+    stood(id, 9);
     const a = only(w, seatAsks);
     expect(a).toMatchObject({ key: `seats:${id}`, lane: 'hearth', about: 'seats', value: 0, target: 2 });
     expect(a.text).toMatch(/nine/i);
+    expect(a.closes).toMatch(/^Two more benches/);
+    expect(a.take).toEqual({ tool: 'decor', variant: 'bench' });
     lie(w, a);
-    const well = findById(w.buildings, f.b.wells[0])!;
-    lay(w, 'bench', well.x + 3, well.z);
+    // One across the meadow is a place of its own, and takes nobody in here.
+    lay(w, 'bench', 50, 64);
+    expect(seatAsks.look(w, a.key)).toMatchObject({ standing: 'open', value: 0, target: 2 });
+    lay(w, 'bench', 52, 58);
     expect(seatAsks.look(w, a.key)).toMatchObject({ standing: 'open', value: 1, target: 2 });
-    lay(w, 'bench', well.x + 3, well.z + 1, 0);
+    lay(w, 'bench', 50, 60, 0);
     expect(seatAsks.look(w, a.key)).toEqual({ standing: 'done', value: 2, target: 2, by: [0, 1] });
   });
 
+  it('at a well, a stall or a spot that is full are left on their feet: no bench would be theirs', () => {
+    lay(w, 'bench', 50, 58);
+    stood(`host:${f.b.wells[0]}`, 9);
+    expect(asked(w, seatAsks)).toEqual([]);
+    const id = `seats:${w.decor[w.decor.length - 1]!.id}`;
+    for (const [x, z] of [
+      [51, 58],
+      [52, 58],
+      [50, 59],
+    ] as const)
+      lay(w, 'bench', x, z);
+    stood(id, 9);
+    expect(asked(w, seatAsks)).toEqual([]);
+  });
+
   it('are not mentioned to a town that cannot buy a bench, nor when their place has gone', () => {
-    const id = stood(9);
+    const id = spot();
+    stood(id, 9);
     broke();
     expect(asked(w, seatAsks)).toEqual([]);
-    does(w, { t: 'build.remove', ids: [f.b.wells[0]] });
+    does(w, { t: 'decor.remove', ids: [Number(id.slice(6))] }, 1);
     expect(seatAsks.look(w, `seats:${id}`).standing).toBe('gone');
   });
 });

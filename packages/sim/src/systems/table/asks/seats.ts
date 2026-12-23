@@ -1,21 +1,30 @@
 // People who stood last evening for want of a seat (docs/spec/23-two-at-the-table.md, 1). The Hearth's.
 // Counted from the rounds themselves, which are kept until the next is planned at five, so the card knows
-// where they stood and not only that they did. A town with nothing to sit on at all is asked for its first.
+// where they stood and not only that they did. Only a place that would take another seat for its own is
+// asked about: folk at a stall, round a fire or along a lantern walk are on their feet because of what it
+// is, and a bench beside it is another place. A town with nothing to sit on at all is asked for its first.
 import { content, TABLE, type DecorDef } from '@qoti/content';
-import { RoundFlags } from '../../../constants';
+import { MAP_SIZE, RoundFlags } from '../../../constants';
 import type { Ask, Place, WorldState } from '../../../contracts';
+import { findById } from '../../../state/entities';
 import { placeState, shownName } from '../../../state/evenings';
 import { placeById } from '../../places/api';
 import { ask } from '../ask';
-import { laidSince, pieceNear, pieceToTake, roomFor, tilesRect } from '../credit';
+import { laidSince, pieceToTake, roomFor, tileRect, tilesRect } from '../credit';
 import { lineOf } from '../lines';
 import { canSpend, PIECE_COINS } from '../means';
 import { type AskSource, subjectOf } from '../source';
 
-/** How near a place a new seat takes its people in. */
-const REACH = 2;
 /** Most seats one line asks for. */
 const MOST = 3;
+
+/** The patterns that count benches, each with the row of words that says where another one is theirs. */
+const SEATED = new Map([
+  ['pocket-park', 'seats-park'],
+  ['promenade-by-the-water', 'seats-along'],
+  ['tree-place', 'seats-tree'],
+  ['well-gathering-place', 'seats-well'],
+]);
 
 /** People who stood at each place last evening, the most first (of equals, by the place's id). */
 function stood(state: WorldState): [place: string, n: number][] {
@@ -32,11 +41,21 @@ function pieces(n: number): number {
   return Math.max(1, Math.min(MOST, Math.ceil(n / 6)));
 }
 
-/** Where the seats go, by what the place is: in it, round it, or by its door. */
-function leverFor(place: Place, want: number): string {
-  if (place.sheltered) return 'seats-door';
-  const by = place.source === 'host';
-  return `${by ? 'seats-by' : 'seats'}${want === 1 ? '-one' : ''}`;
+/** How many more seats a place would take for its own, as things stand, and the words for where; or null. */
+function room(state: WorldState, place: Place): { most: number; lever: string } | null {
+  if (place.source === 'site') {
+    const lever = SEATED.get(place.def);
+    return lever && roomFor(state, 'bench', tilesRect(place.tiles), 0) ? { most: MOST, lever } : null;
+  }
+  if (place.source !== 'seats') return null;
+  // A sitting spot is up to four seats a few steps from the first of them, the short way round.
+  const most = content.places.spotMaxPieces - place.members.length;
+  const reach = content.places.spotRadius;
+  const x0 = place.tile % MAP_SIZE;
+  const z0 = (place.tile - x0) / MAP_SIZE;
+  const by = (x: number, z: number): boolean => Math.abs(x - x0) + Math.abs(z - z0) <= reach;
+  if (most <= 0 || !roomFor(state, 'seat', tileRect(place.tile), reach, by)) return null;
+  return { most, lever: 'seats-spot' };
 }
 
 /** Under this subject the line is about the town's first seat, and not about a place. */
@@ -60,9 +79,9 @@ export const seatAsks: AskSource = {
       if (n < TABLE.stood || out.length >= 2) break;
       const place = placeById(state, id);
       const row = placeState(state, id);
-      if (!place || !row || place.source === 'porch' || id.startsWith('festival:')) continue;
-      if (!roomFor(state, 'seat', tilesRect(place.tiles), REACH)) continue;
-      const want = pieces(n);
+      const takes = place && room(state, place);
+      if (!row || !takes) continue;
+      const want = Math.min(takes.most, pieces(n));
       out.push(
         ask(state, {
           source: 'seats',
@@ -70,11 +89,12 @@ export const seatAsks: AskSource = {
           lane: 'hearth',
           weight: TABLE.weight.seats + Math.min(TABLE.weight.seatsMost, n - TABLE.stood),
           words: 'seats',
-          lever: leverFor(place, want),
+          lever: takes.lever,
           fills: [
             ['place', shownName(row)],
             ['n', n],
             ['more', want],
+            ['es', want === 1 ? '' : 'es'],
           ],
           ref: { kind: 'place', id },
           take: pieceToTake(state, 'seat'),
@@ -99,20 +119,18 @@ export const seatAsks: AskSource = {
   },
   look(state, key) {
     const line = lineOf(state, key);
-    if (subjectOf(key) === FIRST) {
-      const laid = laidSince(state, line?.from ?? state.nextId, (_d, def) => sits(def));
-      return laid.n > 0 ? { standing: 'done', by: laid.by } : { standing: 'open' };
+    const from = line?.from ?? state.nextId;
+    const id = subjectOf(key);
+    const anywhere = laidSince(state, from, (_d, def) => sits(def));
+    if (id === FIRST) return anywhere.n > 0 ? { standing: 'done', by: anywhere.by } : { standing: 'open' };
+    const place = placeById(state, id);
+    if (!place) {
+      // The seat that made a pattern of the lot: the spot is part of something better, and the deed is done.
+      const seed = id.startsWith('seats:') && findById(state.decor, Number(id.slice('seats:'.length)));
+      return seed && anywhere.n > 0 ? { standing: 'done', by: anywhere.by } : { standing: 'gone' };
     }
-    const place = placeById(state, subjectOf(key));
-    // Taken down, or made part of a bigger one: nobody is standing there any more.
-    if (!place) return { standing: 'gone' };
-    const at = tilesRect(place.tiles);
     const target = line?.target ?? 1;
-    const laid = laidSince(
-      state,
-      line?.from ?? state.nextId,
-      (d, def) => sits(def) && pieceNear(d, at, REACH),
-    );
+    const laid = laidSince(state, from, (d, def) => sits(def) && place.members.includes(d.id));
     const value = Math.min(target, laid.n);
     return value >= target
       ? { standing: 'done', value, target, by: laid.by }

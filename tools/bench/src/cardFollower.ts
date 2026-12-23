@@ -78,6 +78,14 @@ const gap = (x: number, z: number, r: Rect): number => {
   return dx * dx + dz * dz;
 };
 const inside = (g2: number, n: number): boolean => g2 <= n * n + n;
+/** The tiles within `n` steps of one, the short way round, the nearest first. */
+const roundOf = (x: number, z: number, n: number): [number, number][] => {
+  const out: [number, number][] = [];
+  for (let d = 1; d <= n; d++)
+    for (let dz = -d; dz <= d; dz++)
+      for (const dx of new Set([d - Math.abs(dz), Math.abs(dz) - d])) out.push([x + dx, z + dz]);
+  return out;
+};
 
 /** The piece a sentence of the card names, by the words it uses. */
 const PIECES: readonly (readonly [RegExp, string])[] = [
@@ -516,11 +524,12 @@ export class Follower {
         if (rest === 'first') return done('the first seat in town', this.newSeat() !== null);
         const place = placeById(w, rest);
         if (!place) return null;
-        const xs = place.tiles.map((t) => t % S);
-        const zs = place.tiles.map((t) => Math.floor(t / S));
-        const r: Rect = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+        // On a tile the place counts as its own: any of a site's, or a few steps from a spot's first seat.
+        const [sx, sz] = at(place.tile);
+        const own = place.source === 'site' ? place.tiles.map(at) : roundOf(sx, sz, 3);
         let any = false;
-        for (let k = line.value ?? 0; k < (line.target ?? 1); k++) any = this.lay('bench', r, 2) || any;
+        for (let k = line.value ?? 0; k < (line.target ?? 1); k++)
+          any = own.some(([x, z]) => this.lay('bench', [x, z, x, z], 0)) || any;
         return done('more seats', any);
       }
       case 'story': {
