@@ -17,9 +17,36 @@ const cross = (a: V3, b: V3): V3 => [
   a[0] * b[1] - a[1] * b[0],
 ];
 
-/** The strand a face of the tube belongs to: the lay goes once round in `ROPE_SIDES` rings. */
-export const ropeHex = (ring: number, side: number): number =>
-  (ring + side) % 3 === 0 ? ROPE_DARK : ROPE_HEX;
+/** How far on the next ring of the lay is, in the rope's own radius: a strand is about as long as it is wide. */
+export const ROPE_LAY = 1.15;
+/** How deep the groove between two strands is, as a share of the radius. */
+const GROOVE = 0.16;
+
+/** Three strands, going once round in `ROPE_SIDES` rings: whether a point of the tube is in a groove. */
+const groove = (ring: number, side: number): boolean => (ring + side) % 3 === 0;
+
+/** The color of a point of the tube, and how far out it lies (in radii). */
+export const ropeHex = (ring: number, side: number): number => (groove(ring, side) ? ROPE_DARK : ROPE_HEX);
+export const ropeOut = (ring: number, side: number): number => (groove(ring, side) ? 1 - GROOVE : 1);
+
+/** A line eased through its points and cut to even lengths of `step`, for the lay to run along. */
+export function ropeLine(line: readonly V3[], step: number): V3[] {
+  const at = (i: number): V3 => line[Math.max(0, Math.min(line.length - 1, i))]!;
+  const out: V3[] = [];
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const n = Math.max(1, Math.round(Math.hypot(...sub(c, b)) / step));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      const f = (x: number, y: number, z: number, w: number): number =>
+        0.5 *
+        (2 * y + (z - x) * t + (2 * x - 5 * y + 4 * z - w) * t * t + (3 * y - x - 3 * z + w) * t * t * t);
+      out.push([f(a[0], b[0], c[0], d[0]), f(a[1], b[1], c[1], d[1]), f(a[2], b[2], c[2], d[2])]);
+    }
+  }
+  out.push(line[line.length - 1]!);
+  return out;
+}
 
 /** The rings of a tube along `line`: each ring's normals (the points are the line's plus these times `r`). */
 export function ropeTube(line: readonly V3[], sides = ROPE_SIDES): V3[][] {
@@ -44,24 +71,27 @@ export function ropeTube(line: readonly V3[], sides = ROPE_SIDES): V3[][] {
 }
 
 /** A length of rope along a line of points. */
-export function ropeRun(s: ShapeBuilder, line: readonly V3[], r: number, sides = ROPE_SIDES): void {
+export function ropeRun(s: ShapeBuilder, points: readonly V3[], r: number, sides = ROPE_SIDES): void {
+  const line = ropeLine(points, r * ROPE_LAY);
   const rings = ropeTube(line, sides);
   const at = (i: number, k: number): V3 => {
     const n = rings[i]![k % sides]!;
     const p = line[i]!;
-    return [p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r];
+    const out = r * ropeOut(i, k);
+    return [p[0] + n[0] * out, p[1] + n[1] * out, p[2] + n[2] * out];
   };
   for (let i = 0; i + 1 < line.length; i++)
     for (let k = 0; k < sides; k++) {
-      const hex = ropeHex(i, k);
       const [na, nb, nc, nd] = [
         rings[i]![k]!,
         rings[i]![(k + 1) % sides]!,
         rings[i + 1]![(k + 1) % sides]!,
         rings[i + 1]![k]!,
       ];
-      s.triNv(at(i, k), at(i, k + 1), at(i + 1, k + 1), na, nb, nc, hex);
-      s.triNv(at(i, k), at(i + 1, k + 1), at(i + 1, k), na, nc, nd, hex);
+      const [ha, hb, hc, hd] = [ropeHex(i, k), ropeHex(i, k + 1), ropeHex(i + 1, k + 1), ropeHex(i + 1, k)];
+      // Cut along the lay, so a groove runs on from ring to ring.
+      s.triNv(at(i, k), at(i, k + 1), at(i + 1, k), na, nb, nd, ha, hb, hd);
+      s.triNv(at(i, k + 1), at(i + 1, k + 1), at(i + 1, k), nb, nc, nd, hb, hc, hd);
     }
 }
 

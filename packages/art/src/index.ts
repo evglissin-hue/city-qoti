@@ -262,7 +262,18 @@ export {
   WATTLE_RUN,
 } from './kits/customs';
 export { hen } from './kits/details';
-export { hang, ROPE_HEX, ROPE_SIDES, ropeHex, ropeRun, ropeTube, turnOf } from './rope';
+export {
+  hang,
+  ROPE_HEX,
+  ROPE_LAY,
+  ROPE_SIDES,
+  ropeHex,
+  ropeLine,
+  ropeOut,
+  ropeRun,
+  ropeTube,
+  turnOf,
+} from './rope';
 export {
   bentBed,
   bentGeometry,

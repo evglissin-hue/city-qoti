@@ -51,24 +51,6 @@ export function ropeCoil(turns = 4, seed = 1): BufferGeometry {
   return s.build();
 }
 
-/** A line through these points with its corners eased. */
-function smooth(points: readonly V3[], per = 5): V3[] {
-  const at = (i: number): V3 => points[Math.max(0, Math.min(points.length - 1, i))]!;
-  const out: V3[] = [];
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    for (let k = 0; k < per; k++) {
-      const t = k / per;
-      const f = (x: number, y: number, z: number, w: number): number =>
-        0.5 *
-        (2 * y + (z - x) * t + (2 * x - 5 * y + 4 * z - w) * t * t + (3 * y - x - 3 * z + w) * t * t * t);
-      out.push([f(a[0], b[0], c[0], d[0]), f(a[1], b[1], c[1], d[1]), f(a[2], b[2], c[2], d[2])]);
-    }
-  }
-  out.push(points[points.length - 1]!);
-  return out;
-}
-
 // --- The ready mark of the frame: a peg with a rope on either side -------------------------------------------
 
 /** Two ropes coiled over one oak peg, a loose end each, and a mallet somebody has not taken home. */
@@ -107,7 +89,7 @@ export function ropePeg(seed = 1): BufferGeometry {
       [x + side * 0.17, 0.011, 0.085],
       [x + side * 0.2, 0.011, 0.14],
     ];
-    ropeRun(s, smooth(end), 0.0115);
+    ropeRun(s, end, 0.0115);
   }
   // The mallet, leaning where it was left.
   s.surface(SURFACE.woodGrain);
@@ -330,7 +312,7 @@ export function bentBed(kind: BentKind, seed = 1): BufferGeometry {
 
 /** How high the sheer legs stand for a frame, and how far in front of its feet their head is. */
 export function shears(kind: BentKind): { top: number; z: number; blocks: [V3, V3] } {
-  const top = Math.max(1.22, BENTS[kind].h * 0.76);
+  const top = Math.max(1.02, BENTS[kind].h * 0.76);
   const z = 0.44;
   return {
     top,
@@ -421,8 +403,11 @@ export interface PlaqueFace {
 }
 
 export const PLAQUE_FACES: Readonly<Record<string, PlaqueFace>> = {
-  'plaque-frame': { at: [0, 0.32, 0.0535], w: 0.5, h: 0.3, lean: 0.26 },
+  'plaque-frame': { at: [0, 0.262, 0.05], w: 0.4, h: 0.238, lean: 0.26 },
 };
+
+/** How far from the middle the two posts of the raising's board stand. */
+const FOOT = 0.165;
 
 /** The raising's: an offcut of the frame itself, planed on one side, on a post with a turn of rope left on it. */
 export const plaqueFrame: Kit = {
@@ -433,9 +418,8 @@ export const plaqueFrame: Kit = {
     const s = new ShapeBuilder();
     s.surface(SURFACE.woodGrain);
     // Two short posts, the tops cut to a slope to shed the rain.
-    for (const x of [-0.2, 0.2]) {
-      s.rbox(x - 0.032, 0, -0.032, x + 0.032, 0.4, 0.03, vary(OAK, rnd, 0.4), 0.008);
-    }
+    for (const x of [-FOOT, FOOT])
+      s.rbox(x - 0.028, 0, -0.03, x + 0.028, 0.326, 0.028, vary(OAK, rnd, 0.4), 0.008);
     // The board leans back a little, thick as the timber it was cut from.
     const face = PLAQUE_FACES['plaque-frame']!;
     const c = Math.cos(face.lean);
@@ -465,21 +449,21 @@ export const plaqueFrame: Kit = {
       slab(x - 0.0025, -hh + 0.014, x + 0.0025, hh - 0.014, 0, 0.0012, 0x6b4527);
     // What is left of one of the ropes, a turn round the post and its end tucked in.
     s.surface(SURFACE.cloth);
-    wound(s, [-0.2, 0.05, 0], 0.05, 0.0108, 'y', 4, 0.021);
+    wound(s, [-FOOT, 0.035, 0], 0.044, 0.0098, 'y', 4, 0.019);
     ropeRun(
       s,
-      smooth([
-        [-0.15, 0.052, 0],
-        [-0.14, 0.03, 0.05],
-        [-0.1, 0.012, 0.085],
-        [-0.03, 0.012, 0.08],
-      ]),
-      0.0105,
+      [
+        [0.044 - FOOT, 0.036, 0],
+        [0.054 - FOOT, 0.02, 0.05],
+        [0.09 - FOOT, 0.011, 0.08],
+        [0.15 - FOOT, 0.011, 0.075],
+      ],
+      0.0098,
     );
     // Grass has come up round the feet.
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 9; i++) {
-      const x = (i < 5 ? -0.2 : 0.2) + (rnd() - 0.5) * 0.12;
+      const x = (i < 5 ? -FOOT : FOOT) + (rnd() - 0.5) * 0.12;
       const z = (rnd() - 0.35) * 0.12;
       beam(
         s,
