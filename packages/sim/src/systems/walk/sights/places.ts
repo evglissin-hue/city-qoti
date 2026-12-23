@@ -178,7 +178,7 @@ export const view: SightRule = {
     if (!canSpend(state, PIECE_COINS)) return [];
     const seats = state.decor.filter(sits);
     let best: { at: number; tile: number; n: number; name: string } | null = null;
-    for (let i = a.from; i < a.way.length; i += 2) {
+    for (let i = 0; i < a.way.length; i += 2) {
       const tile = a.way[i]!;
       if (state.map.water[tile]) continue; // On the bridge itself nobody puts a bench.
       const w = waterBy(state, tile);

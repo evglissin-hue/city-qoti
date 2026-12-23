@@ -15,7 +15,8 @@ import { mindNoticed, pointOut } from './noticed';
 import { walkArrives, walkStep } from './pace';
 import { sightsAlong } from './sights';
 
-/** Every so many ticks what was noticed is looked in on. */
+/** Ticks between the system's looks, and between those at what was noticed. */
+const EVERY = 10;
 const MIND = TICKS_PER_HOUR / 4;
 
 /** Seats that have been gone too long to be on it still. */
@@ -46,10 +47,11 @@ function lookAhead(state: WorldState, w: Walk): boolean {
 export const walk: System = {
   id: 'walk',
   order: 53,
-  every: 10,
+  every: EVERY,
   offset: 0,
   tick(state, ctx) {
-    let moved = state.tick % MIND === 0 && mindNoticed(state, ctx);
+    // The clock has moved on by one already when this comes round.
+    let moved = state.tick % MIND < EVERY && mindNoticed(state, ctx);
     const w = state.walk.now;
     if (w?.stage === 'way') {
       // The evening went by without it: the way is taken up, and nobody minds.
@@ -72,7 +74,7 @@ export const walk: System = {
       }
       keepBeside(state, w);
       if (pointOut(state, w)) moved = true;
-      if (w.stage === 'out' && (state.tick - w.since) % WALK.refresh < 10 && lookAhead(state, w))
+      if (w.stage === 'out' && (state.tick - w.since) % WALK.refresh < EVERY && lookAhead(state, w))
         moved = true;
     }
     if (moved) changed(state, ctx);

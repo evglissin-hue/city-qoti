@@ -45,10 +45,19 @@ export function clockWords(tick: number): string {
 
 const capital = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 
+/** Longest a place's name may be beside a line or along the foot of a picture. */
+const PLACE_CHARS = 26;
+
+/** A place's name without the "by the Crabtree cottage" that tells it from its like, where that makes it long. */
+export function shortPlace(name: string): string {
+  const by = name.lastIndexOf(' by the ');
+  return name.length > PLACE_CHARS && by > 0 ? name.slice(0, by) : name;
+}
+
 /** Where the walk is: the place it goes by, or where it has sat down. */
 export function whereNow(session: Session, w: Walk): string {
   const v = session.mirror.walk.value;
-  if (w.stage === 'sat') return w.end && v?.endName ? capital(v.endName) : 'The end of the way';
+  if (w.stage === 'sat') return w.end && v?.endName ? capital(shortPlace(v.endName)) : 'The end of the way';
   const step = walkStep(w, session.mirror.tick.value);
   if (session.mirror.tick.value < w.since)
     return w.walkers.length > 1 || w.companion !== undefined ? 'Off we go' : 'Out on the step';
@@ -60,7 +69,7 @@ export function whereNow(session: Session, w: Walk): string {
     near = d;
     best = p.name;
   }
-  return best ? capital(best) : clockWords(session.mirror.tick.value);
+  return best ? capital(shortPlace(best)) : clockWords(session.mirror.tick.value);
 }
 
 /** How long a way takes at a stroll, as somebody would say it: "an hour and a half". */

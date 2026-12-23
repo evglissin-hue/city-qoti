@@ -8,7 +8,6 @@ import { cursorHint } from '../hint';
 import { WAY_TOOL } from '../stroll';
 import type { Tool } from '../tool';
 
-
 /** Nothing walkable within this many tiles of the pointer, and a click would find no street. */
 export function streetNear(
   road: (x: number, z: number) => number,

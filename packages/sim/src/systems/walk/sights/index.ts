@@ -121,7 +121,7 @@ export function sightsAlong(
 ): Sight[] {
   const out = [...kept];
   if (way.length < 2) return out;
-  const a = readAlong(state, way, from);
+  const a = readAlong(state, way);
   const known = new Set<string>([...kept.map(sightKey), ...waiting.filter((n) => !n.done).map(sightKey)]);
   const found: { f: Found; def: SightDef; heft: number }[] = [];
   for (const rule of sightRules) {

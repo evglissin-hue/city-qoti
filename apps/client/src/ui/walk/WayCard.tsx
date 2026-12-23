@@ -5,16 +5,19 @@ import { WALK } from '@qoti/content';
 import type { WalkView } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { closeWay, eveningHour, layingWay, walkKey } from './evening';
-import { endsAt, hex, longWords, seatOf } from './words';
+import { endsAt, hex, longWords, seatOf, shortPlace } from './words';
 
 /** The most stops named: the first few, and the last. */
-const NAMED = 5;
+const NAMED = 4;
 
 /** The places on the line, thinned so that they can be read, with who put each point down left out. */
 export function stopsOf(v: Pick<WalkView, 'passes' | 'now'>): string[] {
   const end = v.now?.end;
   const names: string[] = [];
-  for (const p of v.passes) if (p.id !== end && names.at(-1) !== p.name) names.push(p.name);
+  for (const p of v.passes) {
+    const name = shortPlace(p.name);
+    if (p.id !== end && !names.includes(name)) names.push(name);
+  }
   if (names.length <= NAMED) return names;
   // Evenly along it, so that a long way does not name only the first of its street.
   return Array.from({ length: NAMED }, (_, i) => names[Math.round((i * (names.length - 1)) / (NAMED - 1))]!);
@@ -56,7 +59,9 @@ export function WayCard({ session }: { session: Session }) {
               <li key={`${i}:${name}`}>{capital(name)}</li>
             ))}
             <li class={`way-end ${w.seat !== undefined ? 'seated' : ''}`}>
-              {w.seat !== undefined && v?.endName ? capital(v.endName) : 'And there it ends, on its feet'}
+              {w.seat !== undefined && v?.endName
+                ? capital(shortPlace(v.endName))
+                : 'And there it ends, on its feet'}
             </li>
           </ol>
           <p class="way-long" data-testid="way-long">

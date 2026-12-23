@@ -26,7 +26,7 @@ beforeEach(() => {
 
 /** What a reader finds along the lane. */
 function find(kind: string) {
-  return sightRule(kind)!.find(s, readAlong(s, way, 0));
+  return sightRule(kind)!.find(s, readAlong(s, way));
 }
 
 /** The first of them, noticed this evening. */

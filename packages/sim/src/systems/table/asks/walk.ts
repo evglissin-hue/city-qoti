@@ -23,9 +23,10 @@ function askOf(state: WorldState, n: Noticed): Ask {
   };
 }
 
-/** Still waiting this morning, and not for the last of its mornings. */
+/** Waiting this morning: not on the evening it was noticed itself, and not once its mornings are up. */
 function waits(state: WorldState, n: Noticed): boolean {
-  return !n.done && tableDay(state.tick) < letGoDay(n) && !sightRule(n.kind)?.gone?.(state, n);
+  const day = tableDay(state.tick);
+  return !n.done && day > n.day && day < letGoDay(n) && !sightRule(n.kind)?.gone?.(state, n);
 }
 
 export const walkAsks: AskSource = {

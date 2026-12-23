@@ -24,8 +24,6 @@ const S = MAP_SIZE;
 
 export interface Along {
   way: readonly number[];
-  /** The first step that still lies ahead. */
-  from: number;
   /** The nearest step of the way that each tile within `WALK.reach` can be seen from, -1 elsewhere. */
   step: Int16Array;
   /** The street each road tile is of. */
@@ -72,11 +70,15 @@ export interface SightRule {
   gone?(state: WorldState, s: Noticed): boolean;
 }
 
-export function readAlong(state: WorldState, way: readonly number[], from: number): Along {
+/**
+ * The whole way is read each time, what has been walked too: what a stretch has to show must not move on
+ * down the street ahead of whoever is walking towards it.
+ */
+export function readAlong(state: WorldState, way: readonly number[]): Along {
   const step = new Int16Array(S * S).fill(-1);
   const near = new Uint8Array(S * S).fill(255);
   const R = WALK.reach;
-  for (let i = Math.max(0, from); i < way.length; i++) {
+  for (let i = 0; i < way.length; i++) {
     const t = way[i]!;
     const x = t % S;
     const z = (t - x) / S;
@@ -93,7 +95,7 @@ export function readAlong(state: WorldState, way: readonly number[], from: numbe
       }
     }
   }
-  return { way, from: Math.max(0, from), step, streets: streetsByTile(state) };
+  return { way, step, streets: streetsByTile(state) };
 }
 
 /** Nothing is built between a tile of the way and the one that lies (dx, dz) from it. */
@@ -170,7 +172,7 @@ export function grownUp(state: WorldState, members: readonly EntityId[]): Reside
 export function runs(a: Along, least: number, fits: (tile: number) => boolean): [number, number][] {
   const out: [number, number][] = [];
   let from = -1;
-  for (let i = a.from; i <= a.way.length; i++) {
+  for (let i = 0; i <= a.way.length; i++) {
     const ok = i < a.way.length && fits(a.way[i]!);
     if (ok && from < 0) from = i;
     if (!ok && from >= 0) {
