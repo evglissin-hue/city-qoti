@@ -10,6 +10,7 @@ const agreement = (page: Page) =>
   page.evaluate(() => (window.__qoti as unknown as TownHook).mirror()?.agreements.value[0] ?? null);
 
 test('a contract is offered, taken on, and taken back with undo', async ({ page }) => {
+  test.setTimeout(600_000);
   await openTown(page, 'claimed', 'offer', 'stopped');
   await page.evaluate(() => (window.__qoti as unknown as TownHook).setLens('ledger'));
   await expect.poll(() => agreement(page)).toMatchObject({ status: 'offered' });

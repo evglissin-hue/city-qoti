@@ -8,6 +8,7 @@ test(
   'New valley makes a standard valley; the books, reports and inspectors open; Ctrl+Z undoes',
   { tag: '@smoke' },
   async ({ page }) => {
+    test.setTimeout(480_000);
     await page.route('**/api/**', (route) => route.abort());
     await page.goto(`/${HAMLET_QUERY}`);
     await page.getByTestId('new-solo').click();

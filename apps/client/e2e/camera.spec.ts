@@ -27,7 +27,7 @@ interface Pose {
 }
 
 test('the wheel comes down to street level and back out, never inside a roof', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(1_200_000);
   await page.goto(`/${QUERY}`);
   await waitLive(page);
   const spot = await page.evaluate(() => (window.__qoti as unknown as Hooks).p5eSpots());

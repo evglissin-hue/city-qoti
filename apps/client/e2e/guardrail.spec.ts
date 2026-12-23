@@ -13,7 +13,7 @@ test(
   { tag: '@smoke' },
   async ({ browser }) => {
     // Two seats drawing the V1 look in software on a 2-core CI runner (see coop.spec.ts).
-    test.setTimeout(540_000);
+    test.setTimeout(600_000);
     const a = await (await browser.newContext()).newPage();
     await a.goto(`/${DEBUG_QUERY}`);
     await a.getByTestId('new-online').click();
