@@ -8,7 +8,7 @@ import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { wilds } from '../../src/systems/wilds';
-import { deed, treeDeed } from '../../src/systems/wilds/deeds';
+import { deed, plantedDeed } from '../../src/systems/wilds/deeds';
 import { dueOn, toldOn, yearOf } from '../../src/systems/wilds/foretell';
 import { because, moodOf, turnOfMonth } from '../../src/systems/wilds/regard';
 import { wildsView } from '../../src/view/wilds';
@@ -58,7 +58,7 @@ describe('regard', () => {
     const dry = 100 * 192 + 60;
     for (let k = 0; k < 11; k++) deed(s, 'felled');
     expect(because(s, 'wood')[0]).toBe('Eleven trees felled since July, and not one put back.');
-    for (let k = 0; k < 4; k++) treeDeed(s, dry, true);
+    for (let k = 0; k < 4; k++) plantedDeed(s, dry);
     expect(because(s, 'wood')[0]).toBe('Eleven trees felled since July, and only four put back.');
     for (let k = 0; k < 20; k++) deed(s, 'planted');
     expect(because(s, 'wood')[0]).toMatch(/^Twenty-four trees planted since July, to eleven felled/);

@@ -2,9 +2,10 @@
 // does it. A deed is a content row (`wildDeeds`); it says whose it is and what one of them is worth. The
 // points wait in `pending` until the month turns (./regard.ts), and the count is kept for the year, to be
 // told back to the two of you.
-import { WILD_POWERS, wildDeedById, type WildDeedDef } from '@qoti/content';
+import { content, WILD_POWERS, wildDeedById, type WildDeedDef } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { WildDeed, WorldState } from '../../contracts';
+import { Road, treeStage } from '../../map/layers';
 import { isStandard } from '../../state/hamlet';
 import { dayIndex } from '../economy/time';
 import { isRiver } from './land';
@@ -47,6 +48,22 @@ export function deed(state: WorldState, id: string, n = 1): void {
   row.points = now;
 }
 
+/**
+ * One of this year's is taken back: a hedge dug up again the way it went in, a sapling pulled out, a sum
+ * done over. Nobody is thanked for it and nobody is blamed. False when there was none to take back.
+ */
+export function takeBack(state: WorldState, id: string, n = 1): boolean {
+  const def = wildDeedById.get(id);
+  const row = state.wilds.deeds.find((d) => d.id === id);
+  if (!def || !row || row.n < n) return false;
+  row.n -= n;
+  const now = worth(def, row.n);
+  state.wilds.pending[WILD_POWERS.indexOf(def.power)]! += now - row.points;
+  row.points = now;
+  if (row.n === 0) state.wilds.deeds.splice(state.wilds.deeds.indexOf(row), 1);
+  return true;
+}
+
 /** River water within `by` tiles of a tile. */
 export function riverNear(state: WorldState, tile: number, by: number): boolean {
   const x = tile % S;
@@ -60,24 +77,83 @@ export function riverNear(state: WorldState, tile: number, by: number): boolean 
   return false;
 }
 
-/** A tree came down, or went into the ground: the wood's, and the river's or the hill's where it stood. */
-export function treeDeed(state: WorldState, tile: number, planted: boolean): void {
-  deed(state, planted ? 'planted' : 'felled');
-  if (riverNear(state, tile, OWN_TREES)) deed(state, planted ? 'bank-planted' : 'bank-bared');
-  else if (state.map.height[tile]! >= UPHILL) deed(state, planted ? 'slope-planted' : 'slope-bared');
+/** A tree goes into the ground: the wood's, and the river's or the hill's by where it stands. */
+export function plantedDeed(state: WorldState, tile: number): void {
+  deed(state, 'planted');
+  if (riverNear(state, tile, OWN_TREES)) deed(state, 'bank-planted');
+  else if (state.map.height[tile]! >= UPHILL) deed(state, 'slope-planted');
 }
 
-/** Something was put up over these tiles: what stood there is felled, and the bank may be built on. */
-export function builtDeed(state: WorldState, tiles: readonly number[], trees: number): void {
-  if (trees > 0) deed(state, 'felled', trees);
-  if (tiles.some((t) => riverNear(state, t, ON_THE_BANK))) deed(state, 'bank-built');
+/** The tree on a tile is about to come down. A sapling is only a planting taken back, where there was one. */
+export function felledDeed(state: WorldState, tile: number): void {
+  const v = state.map.tree[tile]!;
+  if (!v) return;
+  const bank = riverNear(state, tile, OWN_TREES);
+  const slope = !bank && state.map.height[tile]! >= UPHILL;
+  if (treeStage(v) === 0 && takeBack(state, 'planted')) {
+    if (bank) takeBack(state, 'bank-planted');
+    if (slope) takeBack(state, 'slope-planted');
+    return;
+  }
+  deed(state, 'felled');
+  if (bank) deed(state, 'bank-bared');
+  if (slope) deed(state, 'slope-bared');
 }
 
-/** Road laid where there was none: hard along the river's edge, or through the wood. */
+/** Something is going up over these tiles: what stands there is felled, and the bank may be built on. */
+export function builtDeed(state: WorldState, tiles: readonly (readonly [number, number])[]): void {
+  let bank = false;
+  for (const [x, z] of tiles) {
+    const i = z * S + x;
+    felledDeed(state, i);
+    bank ||= riverNear(state, i, ON_THE_BANK);
+  }
+  if (bank) deed(state, 'bank-built');
+}
+
+/** Something that stood on these tiles is gone again. */
+export function clearedDeed(state: WorldState, tiles: readonly (readonly [number, number])[]): void {
+  if (tiles.some(([x, z]) => riverNear(state, z * S + x, ON_THE_BANK))) takeBack(state, 'bank-built');
+}
+
+/** Road going down where there was none: over a tree, hard along the river's edge, or through the wood. */
 export function roadDeed(state: WorldState, tile: number, hard: boolean): void {
+  if (state.map.road[tile]) return;
+  felledDeed(state, tile);
   if (state.map.water[tile]) return;
   if (hard && riverNear(state, tile, ON_THE_BANK)) deed(state, 'bank-paved');
   else if (inTheWood(state, tile)) deed(state, 'cut-through');
+}
+
+/** The road on a tile is about to come up. */
+export function roadGoneDeed(state: WorldState, tile: number): void {
+  const road = state.map.road[tile]!;
+  if (!road || state.map.water[tile]) return;
+  if (road >= Road.lane && riverNear(state, tile, ON_THE_BANK)) takeBack(state, 'bank-paved');
+  else if (inTheWood(state, tile)) takeBack(state, 'cut-through');
+}
+
+/** A piece put down or taken up: hedges are the wood's, reeds the river's, and a seat with a view the hill's. */
+export function pieceDeed(state: WorldState, def: string, tile: number, placed: boolean): void {
+  const tags = content.decorById.get(def)?.tags ?? [];
+  const hedge = tags.includes('hedge');
+  const reeds = tags.includes('reeds');
+  const high = tags.includes('seat') && state.map.height[tile]! >= UPHILL;
+  if (placed) {
+    if (hedge) deed(state, 'hedge-laid');
+    if (reeds) deed(state, 'reeds');
+    if (high) deed(state, 'high-seat');
+    return;
+  }
+  if (hedge && !takeBack(state, 'hedge-laid')) deed(state, 'hedge-grubbed');
+  if (reeds) takeBack(state, 'reeds');
+  if (high) takeBack(state, 'high-seat');
+}
+
+/** Ground raised or lowered. */
+export function groundDeed(state: WorldState, tiles: readonly number[]): void {
+  for (const i of tiles) felledDeed(state, i);
+  deed(state, 'leveled', tiles.length);
 }
 
 /** Trees on both sides of a tile, near enough that a way over it goes through and not round. */

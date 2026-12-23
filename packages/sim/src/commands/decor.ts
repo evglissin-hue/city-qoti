@@ -1,5 +1,5 @@
 import { content, type DecorDef } from '@qoti/content';
-import { DECOR_CAP, MAX_RUN_SEGMENTS, TILE_FP } from '../constants';
+import { DECOR_CAP, MAP_SIZE, MAX_RUN_SEGMENTS, TILE_FP } from '../constants';
 import type { Decor, RejectReason, SeatId, TickCtx, WorldState } from '../contracts';
 import { decorShutsDoor, type ReachDecor } from '../rules/doorShut';
 import { isStandard } from '../state/hamlet';
@@ -16,12 +16,17 @@ import { checkIds, type HandlerFor, takeId, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
 import { settleMemorials } from '../systems/marks/write';
 import { eraOpen } from '../systems/era/api';
+import { pieceDeed } from '../systems/wilds/deeds';
 
 /** Rect of tiles around a decor center, for charm and walkability. */
 function decorRect(fx: number, fz: number): [number, number, number, number] {
   const x = Math.floor(fx / TILE_FP);
   const z = Math.floor(fz / TILE_FP);
   return [x - 1, z - 1, x + 1, z + 1];
+}
+
+function tileAt(fx: number, fz: number): number {
+  return Math.floor(fz / TILE_FP) * MAP_SIZE + Math.floor(fx / TILE_FP);
 }
 
 /**
@@ -80,6 +85,7 @@ function addDecor(
     state.festival.pieces.push(d.id);
   }
   state.decor.push(d);
+  pieceDeed(state, def, tileAt(fx, fz), true);
   bumpPlaceInputs(state);
   worldIndex(state).decorGrid.add(d);
   ctx.events.push({ e: 'decor.added', d: decorView(d) });
@@ -186,6 +192,7 @@ export const remove: HandlerFor<'decor.remove'> = {
     for (const id of cmd.ids) {
       const d = removeById(state.decor, id);
       if (!d) continue;
+      pieceDeed(state, d.def, tileAt(d.fx, d.fz), false);
       bumpPlaceInputs(state);
       // A piece that cost something comes back in full (festival pieces never cost anything).
       const def = content.decorById.get(d.def);

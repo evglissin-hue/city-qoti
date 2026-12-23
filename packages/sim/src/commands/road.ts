@@ -9,6 +9,7 @@ import { chargeRoad, roadBlocked } from '../systems/economy/api';
 import { afterRoadChange, chargeRoadGoods, roadPaintBlocked } from '../systems/traffic/streets';
 import { markCharmDirty } from '../systems/hearth/charm/dirty';
 import { noteEveningChange } from '../systems/traffic/evening';
+import { roadDeed, roadGoneDeed } from '../systems/wilds/deeds';
 import { checkTiles, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 
 export const paint: HandlerFor<'road.paint'> = {
@@ -27,6 +28,7 @@ export const paint: HandlerFor<'road.paint'> = {
     const value = content.roadById.get(cmd.kind)!.layerValue;
     const { road, tree } = state.map;
     for (const [x, z] of cmd.tiles) {
+      roadDeed(state, z * MAP_SIZE + x, cmd.kind !== 'path');
       road[z * MAP_SIZE + x] = value;
       // Sandbox clears trees under new roads.
       tree[z * MAP_SIZE + x] = 0;
@@ -48,6 +50,7 @@ export const remove: HandlerFor<'road.remove'> = {
     const { road, flags } = state.map;
     for (const [x, z] of cmd.tiles) {
       const i = z * MAP_SIZE + x;
+      roadGoneDeed(state, i);
       road[i] = 0;
       // A road painted here later starts plain.
       flags[i] = flags[i]! & ~Flags.evening;

@@ -24,8 +24,9 @@ const SHAPES: readonly { take: readonly number[]; leave: readonly number[] }[] =
 const LOW = 1;
 /** Rows from a new bite to the last island. */
 const ISLE_ROOM = 3;
-/** Roots hold a bank this near the bite. */
+/** Roots hold a bank this near the bite; there must be room for more of them than the answer asks. */
 const ROOTS = 2;
+const ROOM = 9;
 
 /** How the river bends at a row: above 0 the outside of the bend is the high bank. */
 function bendAt(rows: RiverRows, a: number): number {
@@ -88,6 +89,7 @@ function bite(
     if (k < n && h1 - l1 + 1 < RIVER_LEAST) return null;
   }
   const bites = parts.filter(([, p]) => p === WILD_PARTS.river);
+  if (roomForRoots(land, bites) < ROOM) return null;
   const mid = bites[Math.floor(bites.length / 2)]![0];
   if (near === 0) return null;
   const out = bendAt(rows, a0 + (n >> 1)) * dir;
@@ -171,15 +173,32 @@ function rowOf(rows: Pick<RiverRows, 'ns'>, tile: number): number {
   return rows.ns ? Math.floor(tile / S) : tile % S;
 }
 
+/** Tiles a tree could be planted on along a bite, tiles of the bite's own among them. */
+function roomForRoots(land: Land, bites: readonly (readonly [number, number])[]): number {
+  const m = land.state.map;
+  let n = 0;
+  for (const i of around(
+    bites.map(([t]) => t),
+    ROOTS,
+  ))
+    if (isFree(land, i) && !m.tree[i] && (m.terrain[i] === Terrain.grass || m.terrain[i] === Terrain.meadow))
+      n++;
+  return n;
+}
+
+/** Every tile within `by` of any of these, sorted. */
+function around(tiles: readonly number[], by: number): number[] {
+  const seen = new Set<number>();
+  for (const t of tiles)
+    for (let dz = -by; dz <= by; dz++) for (let dx = -by; dx <= by; dx++) seen.add(t + dz * S + dx);
+  return [...seen].sort((a, b) => a - b);
+}
+
 /** Roots along a bank: trees and beds of reeds within a step or two of what the river has marked out. */
 export function rootsAt(state: WorldState, move: Marked): number {
   const bank = move.tiles.filter((_, k) => move.parts[k] === WILD_PARTS.river);
-  const seen = new Set<number>();
-  for (const t of bank)
-    for (let dz = -ROOTS; dz <= ROOTS; dz++)
-      for (let dx = -ROOTS; dx <= ROOTS; dx++) seen.add(t + dz * S + dx);
   let n = 0;
-  for (const i of [...seen].sort((a, b) => a - b)) if (state.map.tree[i]) n++;
+  for (const i of around(bank, ROOTS)) if (state.map.tree[i]) n++;
   for (const d of state.decor) {
     if (!content.decorById.get(d.def)?.tags.includes('reeds')) continue;
     const t = Math.floor(d.fz / TILE_FP) * S + Math.floor(d.fx / TILE_FP);
