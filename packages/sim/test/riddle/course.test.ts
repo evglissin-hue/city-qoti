@@ -1,9 +1,9 @@
 // A riddle from its question to the choice, by commands: its clues found by the seat whose half they are,
 // faces crossed out, one person asked a day, the right one's page, and both ends of it; for a pair, for a
 // pair with one of them away, and for a founder on their own.
-import { RIDDLE } from '@qoti/content';
+import { RIDDLE, riddles } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../src/constants';
+import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, TILE_FP } from '../../src/constants';
 import type { Riddle, SeatId, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
 import { moneyBalance } from '../../src/systems/economy/money';
@@ -20,6 +20,7 @@ import {
   riddleOn,
   type Seats,
   SOLO,
+  stock,
   standing,
   tickOf,
   town,
@@ -252,4 +253,40 @@ describe('a partner who is away', () => {
     expect(r.clues.every((c) => !c.found)).toBe(true);
     for (const c of r.clues) expect(rejects(s, 0, { t: 'riddle.find', clue: c.id })).toBeUndefined();
   });
+});
+
+describe('each of the eight, from its question to both its ends', () => {
+  for (const def of riddles)
+    for (const answer of ['tell', 'keep'] as const)
+      it(`${def.title}: ${answer === 'tell' ? 'told' : 'kept'}`, () => {
+        const s = town('village', PAIR);
+        stock(s);
+        const r = riddleOn(s, def.id);
+        expect(riddleView(s).question).not.toMatch(/[{}]/);
+        // One wrong one on the way, on the day before.
+        act(s, 0, { t: 'riddle.name', who: wrong(r)[0]! });
+        expect(r.asked[0]!.says).not.toMatch(/[{}]/);
+        morningOf(s, r.opened + 1);
+        for (const c of r.clues) if (c.text) expect(c.text, c.kind).not.toMatch(/[{}]|undefined/);
+        act(s, 1, { t: 'riddle.name', who: r.culprit });
+        const page = riddleView(s).page!;
+        for (const p of page.paragraphs) expect(p, page.title).not.toMatch(/[{}]|undefined/);
+        const before = moneyBalance(s);
+        act(s, 0, { t: 'riddle.settle', answer });
+        act(s, 1, { t: 'riddle.settle', answer });
+        expect(r.stage).toBe('settled');
+        expect(moneyBalance(s)).toBe(before);
+        const wrote = s.chronicle[s.chronicle.length - 1]!;
+        expect(wrote.text, wrote.kind).not.toMatch(/[{}]/);
+        expect(riddleView(s).end).not.toMatch(/[{}]|undefined/);
+        if (answer === 'tell') {
+          const piece = s.decor[s.decor.length - 1]!;
+          expect(piece.def).toBe(def.told.piece);
+          // By the spot, where what was found out was found out.
+          const near =
+            Math.abs(Math.floor(piece.fx / TILE_FP) - (r.tile % MAP_SIZE)) +
+            Math.abs(Math.floor(piece.fz / TILE_FP) - Math.floor(r.tile / MAP_SIZE));
+          expect(near).toBeLessThanOrEqual(8);
+        } else expect(s.riddle.owed).toHaveLength(1);
+      });
 });
