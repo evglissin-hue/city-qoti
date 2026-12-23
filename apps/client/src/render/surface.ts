@@ -203,6 +203,8 @@ export class SurfaceTiles {
   private stills = new Float32Array(0);
   /** What stands on the cached block's bank tiles, filled as asked. */
   private readonly discs = new Map<number, readonly Disc[]>();
+  /** The grid heights of the cached block's tiles, vertex by vertex as asked (many things stand on a bank). */
+  private readonly grids = new Map<number, Float32Array>();
   /** The map's river (as of the cached block, or the last uncached look). */
   private course: River | null = null;
 
@@ -311,6 +313,22 @@ export class SurfaceTiles {
     this.cw = 0;
     this.ch = 0;
     this.discs.clear();
+    this.grids.clear();
+  }
+
+  /** `gridSurfaceY`, kept while a block is cached. */
+  vertexY(tx: number, tz: number, i: number, j: number, g: number): number {
+    if (this.cw === 0) return gridSurfaceY(this, tx, tz, i, j, g);
+    const key = tz * MAP_SIZE + tx;
+    let grid = this.grids.get(key);
+    if (!grid) {
+      grid = new Float32Array((g + 1) * (g + 1)).fill(NaN);
+      this.grids.set(key, grid);
+    }
+    const k = j * (g + 1) + i;
+    const y = grid[k]!;
+    if (!Number.isNaN(y)) return y;
+    return (grid[k] = gridSurfaceY(this, tx, tz, i, j, g));
   }
 
   private readKind(tx: number, tz: number): number {
@@ -700,7 +718,7 @@ export function surfaceY(t: SurfaceTiles, px: number, pz: number): number {
   const j = Math.min(n - 1, Math.floor(fz));
   const a = fx - i;
   const b = fz - j;
-  const at = (di: number, dj: number) => gridSurfaceY(t, tx, tz, i + di, j + dj, n);
+  const at = (di: number, dj: number) => t.vertexY(tx, tz, i + di, j + dj, n);
   const y00 = at(0, 0);
   const y11 = at(1, 1);
   // Triangles follow the mesh: diagonals alternate between neighboring cells.

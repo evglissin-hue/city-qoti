@@ -701,6 +701,19 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town) {
     earth *= 1.0 - 0.4 * root * smoothstep(0.1, 0.4, above);
     // Moss on what shelter it has.
     earth = mix(earth, qSrgb(vec3(0.47, 0.56, 0.27)), smoothstep(0.55, 0.8, qNoise(vec2(sh.x * 1.7, vQWorld.y * 4.0) + 9.0)) * 0.55);
+    // Sand martins' burrows, in towns of their own high in the face: a dark round mouth, its sill worn pale.
+    float martins = smoothstep(0.6, 0.66, qNoise(vec2(sh.x * 0.21, 3.3)));
+    if (martins > 0.0) {
+      vec2 hv = vec2(sh.x * 5.6, (above - 0.24) * 9.0);
+      hv.x += 0.5 * mod(floor(hv.y), 2.0);
+      vec2 cell = floor(hv);
+      vec2 hf = fract(hv) - 0.5 - 0.22 * (vec2(qHash(cell + 1.7), qHash(cell + 8.3)) - 0.5);
+      float there = step(0.38, qHash(cell + 4.1)) * step(0.0, hv.y) * step(hv.y, 2.0) * martins;
+      float mouth = length(hf * vec2(1.0, 1.25));
+      float sill = (1.0 - smoothstep(0.1, 0.3, length((hf + vec2(0.0, 0.34)) * vec2(1.0, 0.7)))) * there;
+      earth = mix(earth, qSrgb(vec3(0.83, 0.71, 0.52)), sill * 0.7);
+      earth = mix(earth, qSrgb(vec3(0.17, 0.12, 0.10)), (1.0 - smoothstep(0.24, 0.31, mouth)) * there);
+    }
     col = mix(col, earth, face);
   }
   // The beach.

@@ -680,20 +680,40 @@ export function riverPoint(R: River, px: number, pz: number, out: RiverPoint): R
   return out;
 }
 
-/** A row's waterlines across, and the distance downstream there, for things set along a bank. */
-export function bankAt(
-  R: River,
-  a: number,
-  side: 0 | 1,
-): { c: number; top: number; s: number; lean: number } {
+/** A bank at a point along the course, for things set along it. */
+export interface BankLine {
+  /** Where the waterline lies across (the line `riverY` cuts, its small wander and all). */
+  c: number;
+  /** Where the bank is at its full height. */
+  top: number;
+  /** The distance downstream, and how far the line shifts across for each tile along. */
+  s: number;
+  lean: number;
+  cut: number;
+  shoal: number;
+  reed: number;
+  riffle: number;
+}
+
+/** The bank on one side (0 the low, 1 the high) at `a` along the flow axis. */
+export function bankAt(R: River, a: number, side: 0 | 1): BankLine {
   const r = clamp(Math.floor(a), 0, N - 1);
   const f = clamp(a - r, 0, 1);
   const i = r + PAD;
   const e = R.edge[side];
+  const cut = spline(R.cut[side], i, f);
+  const shoal = spline(R.shoal[side], i, f);
+  const line = spline(e, i, f);
+  const amp = 0.1 + 0.12 * shoal - 0.04 * cut;
+  const out = Math.max(0, wanderAt(R.ns ? line : a, R.ns ? a : line) + 0.35) * amp;
   return {
-    c: spline(e, i, f),
+    c: line + (side === 0 ? out : -out),
     top: spline(R.top[side], i, f),
     s: spline(R.along, i, f),
     lean: e[i]! - e[i - 1]! + (e[i + 1]! - 2 * e[i]! + e[i - 1]!) * f,
+    cut,
+    shoal,
+    reed: spline(R.reed[side], i, f),
+    riffle: spline(R.riffle, i, f),
   };
 }

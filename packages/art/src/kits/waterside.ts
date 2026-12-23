@@ -3,9 +3,9 @@
 // with moss on their dry side, shingle, a stranded log, the turf's lip with its roots. Placed by the
 // client's waterside layer from the river's shape, never by players and never sim state.
 //
-// Centered on the origin. Plants and stones on the bank have their foot at y = 0; whatever floats or
-// stands in the river has y = 0 at the water line and its foot below. Pieces that lie along the
-// current or the bank run along +x (downstream), and face the water along +z. `params.thin` follows the
+// Centered on the origin, the lowest point at y = 0 like every kit. The layer sinks what stands in the
+// river (`PIECE_LINE`: how high each has its waterline, or the turf it hangs from). Pieces that lie along
+// the current or the bank run along +x (downstream), and face the water along +z. `params.thin` follows the
 // season as the forest's does (1 in leaf, 0 in winter); `params.season` (0 spring to 3 winter) says what is
 // in flower. The far level keeps each piece's mass and color in a few triangles.
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
@@ -63,9 +63,14 @@ const IRON = 0x5a5f69;
 const EARTH = 0x7a5a40;
 const EARTH_DARK = 0x4e3a2c;
 const ROOT = 0x9b7a58;
-const HOLE = 0x33261f;
 
 const TAU = Math.PI * 2;
+
+/**
+ * How high over its lowest point a piece meets what it is set by: the bank's turf for the lip, the water
+ * for the piles, the ground for a log or shingle half sunk in it, a stone's own middle.
+ */
+export const PIECE_LINE = { lip: 0.45, piles: 0.5, log: 0.045, shingle: 0.03, stone: 0.6 } as const;
 
 /** How dry a plant is this season (0 in full leaf, 1 in winter). */
 const dryOf = (opts?: KitBuildOptions): number => 1 - thinOf(opts);
@@ -76,10 +81,47 @@ function seasonOf(opts?: KitBuildOptions): number {
 }
 
 /**
- * A slip of leaf or root through `path`, `w` wide at its start and `end` of that at its tip, seen from both
- * sides, its colors running from foot to tip. `flat` lays it flat (weed on the water, a root on a face:
- * its width runs along `across`).
+ * One leaf or stem from (x, y0, z), arching toward `dir` by `bend` and drawn out to a point, in one or
+ * more steps, its color running from foot to tip. A single sheet: the client's waterside material draws
+ * both its sides, which halves what a bank full of them costs.
  */
+function slip(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  height: number,
+  width: number,
+  bend: number,
+  dir: number,
+  foot: number,
+  tip: number,
+  steps = 1,
+  y0 = 0,
+): void {
+  const dx = Math.cos(dir);
+  const dz = Math.sin(dir);
+  // The point and the half width a share `t` of the way up: rising steadily, bowing outward more and
+  // more, sagging a little at the end.
+  const at = (t: number, side: number): V3 => {
+    const w = (width * Math.pow(1 - t, 0.75) * side) / 2;
+    return [
+      x + dx * bend * t * t - dz * w,
+      y0 + (height * (t - 0.14 * t * t)) / 0.86,
+      z + dz * bend * t * t + dx * w,
+    ];
+  };
+  const face: V3 = [-dz, 0.2, dx];
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps;
+    const t1 = (i + 1) / steps;
+    const c0 = mixHex(foot, tip, t0);
+    const c1 = mixHex(foot, tip, t1);
+    s.triC(at(t0, -1), at(t0, 1), at(t1, 1), c0, c0, c1, face);
+    if (i < steps - 1) s.triC(at(t0, -1), at(t1, 1), at(t1, -1), c0, c1, c1, face);
+  }
+}
+
+/** A slip of leaf or root through `path`, `w` wide at its start and `end` of that at its tip, its width lying along `across`. */
 function ribbon(
   s: ShapeBuilder,
   path: readonly V3[],
@@ -88,27 +130,21 @@ function ribbon(
   foot: number,
   tip: number,
   across: V3,
-  both = true,
 ): void {
   const n = path.length - 1;
   for (let i = 0; i < n; i++) {
-    const t0 = i / n;
-    const t1 = (i + 1) / n;
-    const w0 = (w * (1 + (end - 1) * t0)) / 2;
-    const w1 = (w * (1 + (end - 1) * t1)) / 2;
+    const w0 = (w * (1 + ((end - 1) * i) / n)) / 2;
+    const w1 = (w * (1 + ((end - 1) * (i + 1)) / n)) / 2;
     const p = path[i]!;
     const q = path[i + 1]!;
     const a: V3 = [p[0] - across[0] * w0, p[1] - across[1] * w0, p[2] - across[2] * w0];
     const b: V3 = [p[0] + across[0] * w0, p[1] + across[1] * w0, p[2] + across[2] * w0];
     const c: V3 = [q[0] + across[0] * w1, q[1] + across[1] * w1, q[2] + across[2] * w1];
     const d: V3 = [q[0] - across[0] * w1, q[1] - across[1] * w1, q[2] - across[2] * w1];
-    const c0 = mixHex(foot, tip, t0);
-    const c1 = mixHex(foot, tip, t1);
+    const c0 = mixHex(foot, tip, i / n);
+    const c1 = mixHex(foot, tip, (i + 1) / n);
     s.triC(a, b, c, c0, c0, c1);
-    if (w1 > 1e-4) s.triC(a, c, d, c0, c1, c1);
-    if (!both) continue;
-    s.triC(c, b, a, c1, c0, c0);
-    if (w1 > 1e-4) s.triC(d, c, a, c1, c1, c0);
+    s.triC(a, c, d, c0, c1, c1);
   }
 }
 
@@ -138,7 +174,7 @@ function pad(
   }
 }
 
-/** Common reed: slim stems leaning together, narrow leaves off them, and from midsummer a soft plume. */
+/** Common reed: upright stems leaning together, broad leaves arching off them, and from midsummer a soft plume. */
 export const reedStand: Kit = {
   id: 'reed-stand',
   kind: 'nature',
@@ -149,69 +185,74 @@ export const reedStand: Kit = {
     const far = opts?.lod === 'low';
     const plumed = seasonOf(opts) > 0;
     s.surface(SURFACE.grass);
-    const n = far ? 8 : 17;
+    const n = far ? 6 : 12;
     const wind = rnd() * TAU;
     for (let i = 0; i < n; i++) {
-      const a = rnd() * TAU;
-      const r = Math.sqrt(rnd());
-      const x = Math.cos(a) * r * 0.27;
-      const z = Math.sin(a) * r * 0.15;
+      const a = i * 2.4 + rnd() * 0.6;
+      const r = Math.sqrt((i + 0.4) / n);
+      const x = Math.cos(a) * r * 0.24;
+      const z = Math.sin(a) * r * 0.13;
       // Tallest in the middle of the stand, its edge a hand lower.
-      const h = (0.5 - 0.13 * r + rnd() * 0.12) * (1 - 0.1 * dry);
+      const h = (0.56 - 0.17 * r + rnd() * 0.1) * (1 - 0.1 * dry);
       const foot = vary(mixHex(REED_FOOT, STRAW_DARK, dry), rnd, 1);
-      const blade = vary(mixHex(REED_BLADE, STRAW, dry), rnd, 1.6);
-      const dir = wind + (rnd() - 0.5) * 1.3;
-      const lean = 0.05 + rnd() * 0.07;
+      const blade = vary(mixHex(REED_BLADE, STRAW, dry), rnd, 1.4);
+      const tip = mixHex(blade, mixHex(REED_TIP, STRAW, dry), 0.6);
+      // Every way round, so a stand shows its leaves from any side.
+      const dir = wind + i * 1.9 + (rnd() - 0.5) * 1.2;
+      const lean = 0.02 + rnd() * 0.05;
+      const plume = vary(mixHex(PLUME, PLUME_DRY, Math.max(dry, 0.25)), rnd, 1);
       if (far) {
-        s.grassBlade(x, z, h, 0.05, lean, dir, foot, mixHex(blade, REED_TIP, 0.4), 1);
+        slip(s, x, z, h, 0.075, lean, dir, foot, tip, 1);
         if (plumed && i % 2 === 0)
-          s.grassBlade(
-            x + Math.cos(dir) * lean,
-            z + Math.sin(dir) * lean,
-            0.09,
-            0.045,
+          slip(
+            s,
+            x + Math.cos(dir) * lean * 0.8,
+            z + Math.sin(dir) * lean * 0.8,
+            0.12,
+            0.05,
             0.04,
             dir,
-            mixHex(PLUME, PLUME_DRY, dry),
+            plume,
             PLUME_DRY,
             1,
-            h - 0.03,
+            h - 0.06,
           );
         continue;
       }
-      s.grassBlade(x, z, h, 0.017, lean, dir, foot, blade, 2);
-      const leaves = dry > 0.8 ? 1 : 3;
+      slip(s, x, z, h, 0.024, lean, dir, foot, blade, 2);
+      const leaves = dry > 0.8 ? 1 : 2 + (i % 2);
       for (let k = 0; k < leaves; k++) {
-        const t = 0.32 + 0.2 * k + rnd() * 0.1;
-        const side = dir + (k % 2 ? 1.5 : -1.5) + (rnd() - 0.5) * 0.9;
-        s.grassBlade(
+        const t = 0.3 + 0.19 * k + rnd() * 0.08;
+        const side = dir + (k % 2 ? 1.6 : -1.6) + (rnd() - 0.5) * 1.1;
+        slip(
+          s,
           x + Math.cos(dir) * lean * t * t,
           z + Math.sin(dir) * lean * t * t,
-          0.1 + rnd() * 0.05,
-          0.026,
-          0.1 + rnd() * 0.06,
+          0.13 + rnd() * 0.06,
+          0.036,
+          0.07 + rnd() * 0.07,
           side,
-          blade,
-          mixHex(blade, mixHex(REED_TIP, STRAW, dry), 0.7),
-          1,
+          mixHex(foot, blade, 0.5 + 0.2 * k),
+          tip,
+          2,
           h * t,
         );
       }
-      if (plumed && rnd() < 0.62) {
-        const top: [number, number] = [x + Math.cos(dir) * lean, z + Math.sin(dir) * lean];
-        const c = vary(mixHex(PLUME, PLUME_DRY, Math.max(dry, 0.25)), rnd, 1);
-        for (let k = 0; k < 3; k++)
-          s.grassBlade(
+      if (plumed && i % 5 < 3) {
+        const top: [number, number] = [x + Math.cos(dir) * lean * 0.9, z + Math.sin(dir) * lean * 0.9];
+        for (let k = 0; k < 2; k++)
+          slip(
+            s,
             top[0],
             top[1],
-            0.075 + rnd() * 0.03,
-            0.022,
-            0.03 + 0.02 * k,
-            dir + (k - 1) * 0.7,
-            c,
-            mixHex(c, PLUME_DRY, 0.5),
+            0.1 + rnd() * 0.03,
+            0.036,
+            0.03 + 0.025 * k,
+            dir + (k - 0.5) * 0.9,
+            mixHex(plume, 0x6d5058, 0.2),
+            mixHex(plume, PLUME_DRY, 0.45),
             1,
-            h - 0.02,
+            h - 0.035,
           );
       }
     }
@@ -219,7 +260,7 @@ export const reedStand: Kit = {
   },
 };
 
-/** Reedmace: broad straps of leaf and the brown maces standing over them on their stalks. */
+/** Reedmace: broad straps of leaf and the brown maces standing among them on their stalks. */
 export const reedmace: Kit = {
   id: 'reedmace',
   kind: 'nature',
@@ -230,53 +271,62 @@ export const reedmace: Kit = {
     const far = opts?.lod === 'low';
     const headed = seasonOf(opts) > 0;
     s.surface(SURFACE.grass);
-    const n = far ? 6 : 12;
+    const n = far ? 6 : 13;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + rnd() * 0.8;
-      const r = 0.02 + rnd() * 0.12;
-      const h = (0.32 + rnd() * 0.17) * (1 - 0.16 * dry);
+      const a = i * 2.4 + rnd() * 0.8;
+      const r = 0.15 * Math.sqrt((i + 0.3) / n);
+      const h = (0.36 + rnd() * 0.18) * (1 - 0.16 * dry);
       const c = vary(mixHex(MACE_LEAF, STRAW, dry), rnd, 1.4);
-      s.grassBlade(
+      slip(
+        s,
         Math.cos(a) * r,
         Math.sin(a) * r * 0.8,
         h,
-        far ? 0.05 : 0.034,
-        0.04 + rnd() * 0.1 + dry * 0.07,
+        far ? 0.06 : 0.036,
+        0.02 + rnd() * 0.08 + dry * 0.07,
         a + (rnd() - 0.5),
         mixHex(c, mixHex(REED_FOOT, STRAW_DARK, dry), 0.55),
-        mixHex(c, mixHex(REED_TIP, STRAW, dry), 0.5),
-        far ? 1 : 3,
+        mixHex(c, mixHex(REED_TIP, STRAW, dry), 0.45),
+        far ? 1 : 2,
       );
     }
-    const maces = far ? 3 : 4 + Math.floor(rnd() * 2);
+    const maces = far ? 3 : 4 + Math.floor(rnd() * 3);
     for (let i = 0; i < maces && headed; i++) {
-      const a = rnd() * TAU;
-      const r = 0.02 + rnd() * 0.1;
+      const a = i * 2.4 + rnd();
+      const r = 0.03 + 0.1 * Math.sqrt(i / maces);
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      const h = 0.38 + rnd() * 0.12;
+      const h = 0.36 + rnd() * 0.13;
       const lean = (rnd() - 0.5) * 0.05;
       s.surface(SURFACE.grass);
-      s.grassBlade(
-        x,
-        z,
-        h + 0.02,
-        0.012,
-        Math.abs(lean),
-        lean < 0 ? Math.PI : 0,
-        mixHex(REED_FOOT, STRAW_DARK, dry),
-        mixHex(REED_BLADE, STRAW, dry),
-        1,
-      );
+      if (!far)
+        slip(
+          s,
+          x,
+          z,
+          h + 0.03,
+          0.012,
+          Math.abs(lean),
+          lean < 0 ? Math.PI : 0,
+          mixHex(REED_FOOT, STRAW_DARK, dry),
+          mixHex(REED_BLADE, STRAW, dry),
+          1,
+        );
       s.surface(SURFACE.plain);
       const [hx, hz] = [x + lean, z];
       const mace = vary(mixHex(MACE, 0xb39a78, dry * 0.35), rnd, 1);
-      s.cylinder(hx, hz, 0.019, 0.019, h - 0.012, h + 0.082, mace, far ? 3 : 6, rnd() * 3);
-      if (!far) {
-        // The lit side of the velvet, and the spike it wears on top.
-        s.cylinder(hx - 0.004, hz - 0.004, 0.0165, 0.0165, h - 0.006, h + 0.086, MACE_LIT, 5, rnd() * 3);
-        s.grassBlade(hx, hz, 0.055, 0.008, 0.004, a, STRAW, STRAW, 1, h + 0.08);
-      }
+      s.cylinder(
+        hx,
+        hz,
+        far ? 0.018 : 0.0135,
+        far ? 0.016 : 0.012,
+        h - 0.01,
+        h + 0.078,
+        mixHex(mace, MACE_LIT, 0.25),
+        far ? 3 : 4,
+        rnd() * 3,
+      );
+      if (!far) slip(s, hx, hz, 0.05, 0.008, 0.004, a, STRAW, STRAW, 1, h + 0.074);
     }
     return s.build(false);
   },
@@ -303,7 +353,8 @@ export const flagIris: Kit = {
       for (let i = 0; i < n; i++) {
         const c = vary(mixHex(IRIS_LEAF, STRAW, dry * 0.9), rnd, 1.2);
         const k = i - (n - 1) / 2;
-        s.grassBlade(
+        slip(
+          s,
           fx + Math.cos(turn) * k * 0.012,
           fz + Math.sin(turn) * k * 0.012,
           (0.31 - Math.abs(k) * 0.05 + rnd() * 0.05) * (1 - 0.45 * dry),
@@ -337,7 +388,7 @@ export const flagIris: Kit = {
         continue;
       }
       s.surface(SURFACE.grass);
-      s.grassBlade(x, z, h, 0.01, 0.004, a, IRIS_LEAF, IRIS_LEAF, 1);
+      slip(s, x, z, h, 0.01, 0.004, a, IRIS_LEAF, IRIS_LEAF, 1);
       s.surface(SURFACE.flowers);
       const t = rnd() * TAU;
       for (let k = 0; k < 3; k++) {
@@ -402,9 +453,9 @@ export const waterCrowfoot: Kit = {
     const dry = dryOf(opts);
     const season = seasonOf(opts);
     s.surface(SURFACE.water);
-    const n = dry > 0.8 ? 5 : far ? 5 : 13;
+    const n = dry > 0.8 ? 4 : far ? 4 : 8;
     for (let i = 0; i < n; i++) {
-      const z0 = (rnd() - 0.5) * 0.12;
+      const z0 = (rnd() - 0.5) * 0.14;
       const z1 = z0 * 1.6 + (rnd() - 0.5) * 0.24;
       const x0 = -0.36 + rnd() * 0.26;
       const len = 0.42 + rnd() * 0.32;
@@ -417,16 +468,15 @@ export const waterCrowfoot: Kit = {
           [x0 + len * 0.5, 0.004, (z0 + z1) / 2 + bow],
           [x0 + len, 0.003, z1],
         ],
-        far ? 0.07 : 0.034,
-        0.3,
+        far ? 0.08 : 0.055,
+        0.35,
         mixHex(c, LUSH_FOOT, 0.4),
         c,
         [0, 0, 1],
-        false,
       );
     }
     if (season < 2 && dry < 0.6) {
-      const flowers = far ? 7 : 19;
+      const flowers = far ? 7 : 14;
       s.surface(SURFACE.flowers);
       for (let i = 0; i < flowers; i++) {
         const x = -0.22 + rnd() * 0.56;
@@ -533,16 +583,18 @@ export const bankSpires: Kit = {
     const season = seasonOf(opts);
     const inFlower = season === 1 && dry < 0.5;
     const bloom = rosebay ? WILLOWHERB : LOOSESTRIFE;
-    const leaf = mixHex(SPIRE_LEAF, rosebay ? 0xa5b06a : 0x8a5a58, 0.16);
+    const deep = rosebay ? 0xb4457f : 0x7c2f7e;
+    const leaf = mixHex(SPIRE_LEAF, rosebay ? 0xa5b06a : 0x8a5a58, 0.14);
     const seedy = rosebay ? 0xe9dccb : 0x7d4f45;
-    const n = far ? 5 : 8;
+    const n = far ? 4 : 6;
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + rnd() * 0.5;
-      const r = 0.035 + 0.14 * Math.sqrt(i / n);
+      const r = 0.03 + 0.15 * Math.sqrt(i / n);
       const x = Math.cos(a) * r * 1.2;
       const z = Math.sin(a) * r;
-      const h = (rosebay ? 0.4 : 0.34) * (0.72 + rnd() * 0.42) * (season === 0 ? 0.62 : 1);
-      const lean = 0.02 + rnd() * 0.03;
+      const h =
+        (rosebay ? 0.44 : 0.38) * (1.02 - 0.3 * Math.sqrt(i / n) + rnd() * 0.16) * (season === 0 ? 0.6 : 1);
+      const lean = 0.015 + rnd() * 0.03;
       const dir = a + (rnd() - 0.5);
       const at = (t: number): V3 => [
         x + Math.cos(dir) * lean * t * t,
@@ -551,74 +603,87 @@ export const bankSpires: Kit = {
       ];
       const green = vary(mixHex(leaf, STRAW, dry), rnd, 1.3);
       s.surface(SURFACE.grass);
-      if (far) {
-        s.grassBlade(x, z, h * 0.75, 0.09, lean, dir, mixHex(green, LUSH_FOOT, 0.3), green, 1);
-      } else {
-        s.grassBlade(x, z, h, 0.012, lean, dir, mixHex(green, SWEET_STEM, 0.4), green, 1);
-        const pairs = dry > 0.8 ? 1 : 5;
+      if (far) slip(s, x, z, h * 0.8, 0.11, lean, dir, mixHex(green, LUSH_FOOT, 0.3), green, 1);
+      else {
+        slip(s, x, z, h, 0.012, lean, dir, mixHex(green, SWEET_STEM, 0.4), green, 1);
+        // Leaves in pairs up the stem, each pair a quarter turn on from the last, smaller as they climb.
+        const pairs = dry > 0.8 ? 1 : 2;
         for (let k = 0; k < pairs; k++) {
-          const p = at(0.12 + k * 0.1);
-          const b = k * 1.57 + rnd() * 0.4;
+          const p = at(0.1 + k * 0.17);
+          const b = k * 1.57 + i;
           for (const o of [0, Math.PI])
-            s.grassBlade(
+            slip(
+              s,
               p[0],
               p[2],
-              0.035,
-              0.024,
-              0.06 - k * 0.004,
+              0.05 - k * 0.006,
+              0.034 - k * 0.004,
+              0.075 - k * 0.008,
               b + o,
-              green,
-              mixHex(green, LUSH_TIP, 0.35),
+              mixHex(green, LUSH_FOOT, 0.25),
+              mixHex(green, LUSH_TIP, 0.3),
               1,
               p[1],
             );
         }
       }
       if (season === 0) continue;
-      const from = rosebay ? 0.5 : 0.46;
-      const c = inFlower ? vary(bloom, rnd, 1.2) : mixHex(seedy, STRAW_DARK, dry * 0.5);
-      s.surface(inFlower ? SURFACE.flowers : SURFACE.plain);
-      if (far) {
-        const p = at(from);
-        const q = at(1);
-        // A slim spindle of the flowers' color.
-        for (let k = 0; k < 3; k++) {
-          const b0 = (k / 3) * TAU;
-          const b1 = ((k + 1) / 3) * TAU;
-          const w = 0.036;
-          const m: V3 = [(p[0] + q[0]) / 2, h * (from + 0.18), (p[2] + q[2]) / 2];
-          const e0: V3 = [m[0] + Math.cos(b0) * w, m[1], m[2] + Math.sin(b0) * w];
-          const e1: V3 = [m[0] + Math.cos(b1) * w, m[1], m[2] + Math.sin(b1) * w];
-          const o: V3 = [Math.cos((b0 + b1) / 2), 0.2, Math.sin((b0 + b1) / 2)];
-          s.tri(e0, e1, [q[0], q[1] + 0.02, q[2]], c, o);
-          s.tri(e1, e0, p, mixHex(c, 0x5a2a56, 0.2), o);
+      // The spike: rings of flower that swell and close, each turned half a step from the one below, dark
+      // in the hollows and pale on the shoulders. Willowherb is broad below and draws out to its buds.
+      const from = rosebay ? 0.46 : 0.42;
+      const c = inFlower ? vary(bloom, rnd, 1.1) : mixHex(seedy, STRAW_DARK, dry * 0.5);
+      const dark = inFlower ? mixHex(c, deep, 0.75) : mixHex(c, EARTH, 0.3);
+      const pale = mixHex(c, 0xffffff, inFlower ? 0.26 : 0.12);
+      s.surface(SURFACE.flowers);
+      const rings: readonly [number, number][] = far
+        ? [
+            [0, 0.2],
+            [0.3, 1],
+            [1, 0],
+          ]
+        : rosebay
+          ? [
+              [0, 0.4],
+              [0.14, 1],
+              [0.42, 0.74],
+              [0.7, 0.32],
+              [1, 0],
+            ]
+          : [
+              [0, 0.45],
+              [0.16, 0.95],
+              [0.5, 0.86],
+              [0.8, 0.52],
+              [1, 0],
+            ];
+      const girth =
+        (rosebay ? 0.036 : 0.025) * (far ? 1.25 : 1) * (0.85 + rnd() * 0.3) * (inFlower ? 1 : 0.6);
+      const sides = 3;
+      const ring = (k: number, j: number): V3 => {
+        const [t, w] = rings[k]!;
+        const p = at(from + (1 - from) * t);
+        const b = ((j + (k % 2) * 0.5) / sides) * TAU + i;
+        const out = girth * w * (1 + 0.25 * Math.sin(b * 3 + k * 2.1));
+        return [p[0] + Math.cos(b) * out, p[1], p[2] + Math.sin(b) * out];
+      };
+      for (let k = 0; k + 1 < rings.length; k++)
+        for (let j = 0; j < sides; j++) {
+          const p0 = ring(k, j);
+          const p1 = ring(k, j + 1);
+          const shift = k % 2;
+          const q0 = ring(k + 1, j + shift);
+          const o = (v: V3): V3 => {
+            const m = at(from + (1 - from) * rings[k]![0]);
+            return [v[0] - m[0], 0.02, v[2] - m[2]];
+          };
+          s.triNv(p0, p1, q0, o(p0), o(p1), o(q0), dark, c, pale);
+          if (rings[k + 1]![1] > 0) {
+            const q1 = ring(k + 1, j + shift + (shift ? 1 : -1));
+            const [l, m] = shift ? [p1, q1] : [q1, p0];
+            if (shift) s.triNv(l, m, q0, o(l), o(m), o(q0), c, pale, dark);
+            else s.triNv(l, m, q0, o(l), o(m), o(q0), pale, c, dark);
+          }
         }
-        continue;
-      }
-      const florets = rosebay ? 12 : 15;
-      for (let k = 0; k < florets; k++) {
-        const t = from + ((1 - from) * (k + 0.5)) / florets;
-        const p = at(t);
-        const b = k * 2.4 + rnd() * 0.5;
-        const w = (rosebay ? 0.03 : 0.024) * (1.12 - 0.85 * ((t - from) / (1 - from)));
-        const [c0, s0] = [Math.cos(b), Math.sin(b)];
-        const o: V3 = [p[0] + c0 * w * 0.75, p[1], p[2] + s0 * w * 0.75];
-        const tone = mixHex(mixHex(c, 0xffffff, 0.22 * t), 0x55204e, k % 3 === 0 ? 0.16 : 0);
-        s.tri(
-          [o[0] - s0 * w, o[1] + w * 0.25, o[2] + c0 * w],
-          [o[0], o[1] - w * 0.8, o[2]],
-          [o[0] + s0 * w, o[1] + w * 0.25, o[2] - c0 * w],
-          tone,
-          [c0, 0.4, s0],
-        );
-        s.tri(
-          [o[0] - s0 * w, o[1] + w * 0.25, o[2] + c0 * w],
-          [o[0] + s0 * w, o[1] + w * 0.25, o[2] - c0 * w],
-          [o[0] + c0 * w * 0.2, o[1] + w * 1.05, o[2] + s0 * w * 0.2],
-          mixHex(tone, 0xffffff, 0.16),
-          [c0, 0.7, s0],
-        );
-      }
     }
     return s.build(false);
   },
@@ -636,20 +701,21 @@ export const meadowsweet: Kit = {
     const season = seasonOf(opts);
     const leaf = mixHex(SWEET_LEAF, STRAW_DARK, dry * 0.8);
     s.surface(SURFACE.grass);
-    const leaves = far ? 5 : 13;
+    const leaves = far ? 5 : 11;
     for (let i = 0; i < leaves; i++) {
-      const a = (i / leaves) * TAU + rnd() * 0.6;
+      const a = i * 2.4 + rnd() * 0.5;
       const c = vary(leaf, rnd, 1.4);
-      const r = 0.02 + rnd() * 0.05;
-      s.grassBlade(
+      const r = 0.09 * Math.sqrt(i / leaves);
+      slip(
+        s,
         Math.cos(a) * r,
         Math.sin(a) * r,
         0.13 + rnd() * 0.08,
-        far ? 0.1 : 0.056,
-        0.1 + rnd() * 0.05,
+        far ? 0.1 : 0.06,
+        0.08 + rnd() * 0.06,
         a,
-        mixHex(c, 0x2c5f3a, 0.3),
-        mixHex(c, LUSH, 0.4),
+        mixHex(c, 0x2c5f3a, 0.35),
+        mixHex(c, LUSH, 0.45),
         far ? 1 : 2,
       );
     }
@@ -657,38 +723,37 @@ export const meadowsweet: Kit = {
     const heads = far ? 4 : 6;
     for (let i = 0; i < heads; i++) {
       const a = i * 2.4 + rnd() * 0.6;
-      const r = 0.03 + 0.11 * Math.sqrt(i / heads);
+      const r = 0.02 + 0.13 * Math.sqrt(i / heads);
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      const h = 0.25 + rnd() * 0.1;
-      const c = season === 1 ? vary(CREAM, rnd, 0.7) : mixHex(0xb98f62, STRAW_DARK, dry * 0.6);
+      const h = 0.27 + rnd() * 0.1 - r * 0.25;
+      const c = season === 1 ? vary(CREAM, rnd, 0.6) : mixHex(0xb98f62, STRAW_DARK, dry * 0.6);
+      const shade = mixHex(c, season === 1 ? CREAM_SHADE : EARTH, 0.55);
       if (!far) {
         s.surface(SURFACE.grass);
-        s.grassBlade(x * 0.6, z * 0.6, h, 0.011, r * 0.4, a, SWEET_STEM, mixHex(SWEET_STEM, leaf, 0.4), 1);
+        slip(s, x * 0.5, z * 0.5, h, 0.012, r * 0.5, a, SWEET_STEM, mixHex(SWEET_STEM, leaf, 0.4), 1);
       }
-      s.surface(SURFACE.plain);
-      if (far) {
-        s.blob(x, h, z, 0.06, 0.032, 0.055, c, 0, rnd, 0.12, mixHex(c, 0xffffff, 0.3));
-        continue;
-      }
-      // A head of froth: a few loose tufts on their own small stalks, no two alike.
-      for (let k = 0; k < 4; k++) {
-        const b = rnd() * TAU;
-        const d = k === 0 ? 0 : 0.026 + rnd() * 0.02;
-        const size = (k === 0 ? 0.03 : 0.02) * (0.85 + rnd() * 0.4);
-        s.blob(
-          x + Math.cos(b) * d,
-          h + (k === 0 ? 0.012 : (rnd() - 0.4) * 0.03),
-          z + Math.sin(b) * d,
-          size,
-          size * 0.72,
-          size,
-          mixHex(c, CREAM_SHADE, 0.3 * rnd()),
-          0,
-          rnd,
-          0.24,
-          mixHex(c, 0xffffff, 0.35),
-        );
+      // A head of froth: loose dabs of cream piled on a small dome, its edge ragged and its foot in shade.
+      s.surface(SURFACE.flowers);
+      const dabs = far ? 2 : 9;
+      const turn = rnd() * TAU;
+      for (let k = 0; k < dabs; k++) {
+        const b = turn + k * 2.4;
+        const d = (far ? 0.02 : 0.044) * Math.sqrt((k + 0.2) / dabs) * (0.9 + rnd() * 0.4);
+        const w = (far ? 0.046 : 0.0165) * (0.8 + rnd() * 0.5);
+        const y = h + 0.03 * (1 - (d * d) / 0.0024) + (rnd() - 0.5) * 0.012;
+        const t = rnd() * TAU;
+        const p = (q: number, m: number): V3 => {
+          const e = t + (q * TAU) / 4;
+          const px = x + Math.cos(b) * d + Math.cos(e) * w * m;
+          const pz = z + Math.sin(b) * d + Math.sin(e) * w * m;
+          // Each dab leans outward from its head's crown.
+          return [px, y - ((px - x) * Math.cos(b) + (pz - z) * Math.sin(b)) * 0.5, pz];
+        };
+        const o: V3 = [Math.cos(b) * 0.5, 1, Math.sin(b) * 0.5];
+        const low = d > 0.03 ? shade : c;
+        s.triN(p(0, 1), p(1, 0.8), p(2, 1.1), o, low, c, mixHex(c, 0xffffff, 0.3));
+        s.triN(p(0, 1), p(2, 1.1), p(3, 0.7), o, low, mixHex(c, 0xffffff, 0.3), c);
       }
     }
     return s.build(false);
@@ -706,35 +771,63 @@ export const edgeFlowers: Kit = {
     const far = opts?.lod === 'low';
     const dry = dryOf(opts);
     const season = seasonOf(opts);
-    const open = gold ? season === 0 : season <= 1;
+    const open = (gold ? season === 0 : season <= 1) && dry < 0.5;
     s.surface(SURFACE.grass);
-    const n = far ? 4 : gold ? 9 : 8;
+    const n = far ? 6 : gold ? 9 : 17;
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + rnd() * 0.5;
-      const r = 0.13 * Math.sqrt(i / n);
-      const x = Math.cos(a) * r * 1.3;
+      const r = 0.15 * Math.sqrt((i + 0.3) / n);
+      const x = Math.cos(a) * r * 1.35;
       const z = Math.sin(a) * r;
-      const c = vary(mixHex(gold ? KINGCUP_LEAF : LUSH, STRAW_DARK, dry * 0.8), rnd, 1.3);
-      if (gold && !far) pad(s, x, 0.03 + rnd() * 0.035, z, 0.034 + rnd() * 0.012, rnd() * TAU, c, 6);
-      else s.blob(x, 0.022, z, 0.055, 0.03, 0.045, c, 0, rnd, 0.2, mixHex(c, LUSH_TIP, 0.35));
+      const c = vary(
+        mixHex(gold ? KINGCUP_LEAF : mixHex(LUSH, LUSH_FOOT, 0.3), STRAW_DARK, dry * 0.8),
+        rnd,
+        1.3,
+      );
+      if (gold && !far) pad(s, x, 0.03 + rnd() * 0.035, z, 0.036 + rnd() * 0.012, rnd() * TAU, c, 6);
+      else
+        slip(
+          s,
+          x,
+          z,
+          0.055 + rnd() * 0.035,
+          far ? 0.07 : 0.03,
+          0.04 + rnd() * 0.04,
+          a + rnd(),
+          mixHex(c, LUSH_FOOT, 0.4),
+          mixHex(c, LUSH_TIP, 0.4),
+          1,
+        );
     }
-    if (!open || dry > 0.5) return s.build(false);
-    const flowers = far ? 7 : gold ? 8 : 30;
+    if (!open) return s.build(false);
     s.surface(SURFACE.flowers);
+    const flowers = far ? 7 : gold ? 8 : 8;
     for (let i = 0; i < flowers; i++) {
-      const a = rnd() * TAU;
-      const r = Math.sqrt(rnd()) * 0.15;
-      const x = Math.cos(a) * r * 1.3;
+      const a = i * 2.4 + rnd() * 0.7;
+      const r = 0.14 * Math.sqrt((i + 0.3) / flowers);
+      const x = Math.cos(a) * r * 1.35;
       const z = Math.sin(a) * r;
-      const y = (gold ? 0.075 : 0.052) + rnd() * 0.022;
-      if (gold && !far) s.bloom(x, y, z, 0.022, 0.012, KINGCUP);
-      else {
-        const w = far ? 0.026 : 0.011;
-        const c = gold ? KINGCUP : vary(MYOSOTIS, rnd, 1);
+      const y = (gold ? 0.078 : 0.075) + rnd() * 0.025;
+      if (gold && !far) {
+        s.bloom(x, y, z, 0.022, 0.012, KINGCUP);
+        continue;
+      }
+      const c = gold ? KINGCUP : vary(MYOSOTIS, rnd, 1);
+      // A small spray of them on one stalk, blue with a pale eye.
+      const spray = far ? 1 : 5;
+      for (let k = 0; k < spray; k++) {
+        const b = a + k * 2.1;
+        const d = k === 0 ? 0 : 0.017 + rnd() * 0.008;
+        const w = far ? 0.03 : 0.0105;
+        const [fx, fz, fy] = [x + Math.cos(b) * d, z + Math.sin(b) * d, y + (rnd() - 0.5) * 0.014];
         const t = rnd() * 1.5;
-        const at = (k: number): V3 => [x + Math.cos(t + k * 1.571) * w, y, z + Math.sin(t + k * 1.571) * w];
-        s.triN(at(0), at(1), at(2), [0, 1, 0], c, mixHex(c, 0xffffff, 0.3), c);
-        s.triN(at(0), at(2), at(3), [0, 1, 0], c, c, mixHex(c, 0xffffff, 0.12));
+        const at = (q: number): V3 => [
+          fx + Math.cos(t + q * 1.571) * w,
+          fy,
+          fz + Math.sin(t + q * 1.571) * w,
+        ];
+        s.triN(at(0), at(1), at(2), [0, 1, 0], c, mixHex(c, 0xffffff, 0.4), c);
+        s.triN(at(0), at(2), at(3), [0, 1, 0], c, c, mixHex(c, 0xffffff, 0.15));
       }
     }
     return s.build(false);
@@ -742,8 +835,8 @@ export const edgeFlowers: Kit = {
 };
 
 /**
- * The bank's own grass, grown long where no scythe goes: a tuft that arches out over the edge and hangs
- * toward the water (+z), with a seed head here and there.
+ * The bank's own grass, grown long where no scythe goes: a thick tuft that arches out over the edge and
+ * hangs toward the water (+z), with a seed head here and there.
  */
 export const bankGrass: Kit = {
   id: 'bank-grass',
@@ -754,44 +847,85 @@ export const bankGrass: Kit = {
     const far = opts?.lod === 'low';
     const dry = dryOf(opts);
     s.surface(SURFACE.grass);
-    const n = far ? 7 : 21;
+    const n = far ? 8 : 34;
     for (let i = 0; i < n; i++) {
-      const x = (rnd() - 0.5) * 0.34;
-      const z = (rnd() - 0.5) * 0.12;
+      const x = ((i + rnd()) / n - 0.5) * 0.44;
+      const z = (rnd() - 0.6) * 0.16;
       // Most lean out to the water, a few every way.
-      const dir = Math.PI / 2 + (rnd() + rnd() - 1) * 1.7;
-      const c = vary(mixHex(mixHex(LUSH, LUSH_FOOT, rnd() * 0.5), STRAW, dry * 0.85), rnd, 1.3);
-      s.grassBlade(
+      const dir = Math.PI / 2 + (rnd() + rnd() - 1) * 1.5 - x * 1.6;
+      const c = vary(mixHex(mixHex(LUSH, LUSH_FOOT, rnd() * 0.5), STRAW, dry * 0.85), rnd, 1.2);
+      const h = 0.1 + rnd() * 0.13;
+      slip(
+        s,
         x,
         z,
-        0.1 + rnd() * 0.13,
-        far ? 0.055 : 0.026,
-        0.1 + rnd() * 0.13,
+        h,
+        far ? 0.075 : 0.034,
+        h * (0.7 + rnd() * 0.75),
         dir,
-        mixHex(c, mixHex(LUSH_FOOT, STRAW_DARK, dry), 0.6),
-        mixHex(c, mixHex(LUSH_TIP, STRAW, dry), 0.55),
-        far ? 1 : i % 3 === 0 ? 3 : 2,
+        mixHex(c, mixHex(LUSH_FOOT, STRAW_DARK, dry), 0.7),
+        mixHex(c, mixHex(LUSH_TIP, STRAW, dry), 0.5),
+        far ? 1 : 2,
       );
     }
-    if (!far && rnd() < 0.6)
+    if (!far && rnd() < 0.5)
       for (let i = 0; i < 3; i++) {
-        const x = (rnd() - 0.5) * 0.24;
+        const x = (rnd() - 0.5) * 0.26;
         const dir = Math.PI / 2 + (rnd() - 0.5) * 2;
         const h = 0.24 + rnd() * 0.07;
-        s.grassBlade(x, 0, h, 0.01, 0.06, dir, LUSH, STRAW, 1);
-        s.grassBlade(
-          x + Math.cos(dir) * 0.06,
-          Math.sin(dir) * 0.06,
-          0.05,
-          0.022,
+        slip(s, x, 0, h, 0.012, 0.06, dir, LUSH, STRAW, 1);
+        slip(
+          s,
+          x + Math.cos(dir) * 0.055,
+          Math.sin(dir) * 0.055,
+          0.06,
+          0.026,
           0.03,
           dir,
           0xb9a26a,
           0xe0cd92,
           1,
-          h - 0.01,
+          h - 0.015,
         );
       }
+    return s.build(false);
+  },
+};
+
+/**
+ * A square of the bank's turf, half a tile a side: the meadow's own blades carried down to the water,
+ * where its carpet stops. Drawn in greys on the field's surface: the ground they stand in gives them its
+ * color (the client's waterside material).
+ */
+export const bankTurf: Kit = {
+  id: 'bank-turf',
+  kind: 'nature',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 58);
+    const s = new ShapeBuilder();
+    const far = opts?.lod === 'low';
+    const dry = dryOf(opts);
+    s.surface(SURFACE.field);
+    const side = far ? 3 : 7;
+    const comb = rnd() * TAU;
+    for (let i = 0; i < side * side; i++) {
+      const x = (((i % side) + 0.1 + rnd() * 0.8) / side - 0.5) * 0.56;
+      const z = ((Math.floor(i / side) + 0.1 + rnd() * 0.8) / side - 0.5) * 0.56;
+      const h = (0.1 + rnd() * 0.12) * (1 - 0.25 * dry);
+      const lit = 0xd2 + Math.floor(rnd() * 0x2c);
+      slip(
+        s,
+        x,
+        z,
+        h,
+        far ? 0.1 : 0.045 + rnd() * 0.02,
+        h * (0.35 + rnd() * 0.35),
+        comb + (rnd() - 0.5) * 1.2,
+        0x8a8a8a,
+        (lit << 16) | (lit << 8) | lit,
+        1,
+      );
+    }
     return s.build(false);
   },
 };
@@ -813,7 +947,7 @@ export const bankFern: Kit = {
       const c = vary(mixHex(FERN, 0xb97f3e, dry * 0.9), rnd, 1.3);
       const deep = mixHex(FERN_DEEP, 0x7a4f2c, dry * 0.9);
       if (far) {
-        s.grassBlade(0, 0, 0.14, 0.09, long, a, deep, c, 1);
+        slip(s, 0, 0, 0.14, 0.09, long, a, deep, c, 1);
         continue;
       }
       const [c0, s0] = [Math.cos(a), Math.sin(a)];
@@ -832,7 +966,6 @@ export const bankFern: Kit = {
         for (const side of [-1, 1]) {
           const e: V3 = [q[0] - s0 * w * side + c0 * 0.006, q[1] - 0.012, q[2] + c0 * w * side + s0 * 0.006];
           s.triC(p, q, e, f, f, mixHex(f, LUSH_TIP, 0.25), [0, 1, 0]);
-          s.triC(q, p, e, deep, deep, f, [0, -1, 0]);
         }
       }
     }
@@ -850,14 +983,14 @@ export const cressRaft: Kit = {
     const far = opts?.lod === 'low';
     const dry = dryOf(opts);
     s.surface(SURFACE.water);
-    const n = Math.round((far ? 8 : 34) * (1 - dry * 0.7));
+    const n = Math.round((far ? 8 : 20) * (1 - dry * 0.7));
     for (let i = 0; i < n; i++) {
       const a = i * 2.4;
       const r = Math.sqrt((i + 0.5) / n);
       const x = Math.cos(a) * r * 0.26 + (rnd() - 0.5) * 0.04;
       const z = Math.sin(a) * r * 0.12 + (rnd() - 0.5) * 0.03;
       const c = vary(mixHex(CRESS, LUSH_FOOT, rnd() * 0.45), rnd, 1.4);
-      const w = (far ? 0.06 : 0.026) * (0.8 + rnd() * 0.5);
+      const w = (far ? 0.06 : 0.036) * (0.8 + rnd() * 0.5);
       const y = 0.004 + rnd() * 0.014;
       const sides = far ? 4 : 5;
       const turn = rnd() * TAU;
@@ -875,9 +1008,10 @@ export const cressRaft: Kit = {
 };
 
 /**
- * A water-worn stone one tile in radius about its middle, its foot at y -0.6 and its shoulder at 0.55
- * (the layer scales it and sets it in the river): smooth, pale on top, dark below, moss on its dry side.
- * `params.flat` 1 is a stepping stone, planed off level at y 0.3.
+ * A water-worn stone one tile in radius about its middle, 1.15 tall (the layer scales it and sets it in
+ * the river): smooth, pale on top, dark below, moss on its dry side.
+ * No two alike in plan; some are domes, some have a long back and a steep nose. `params.flat` 1 is a
+ * stepping stone, planed off level at 0.9.
  */
 export const riverStone: Kit = {
   id: 'river-stone',
@@ -889,38 +1023,43 @@ export const riverStone: Kit = {
     const far = opts?.lod === 'low';
     const flat = opts?.params?.flat === 1;
     const hex = vary(mixHex(STONE_WARM, STONE_COOL, rnd()), rnd, 1.4);
-    const sides = far ? 7 : 11;
-    // Rings from the foot up: how wide and how high.
-    const rings: [number, number][] = far
+    const sides = far ? 7 : 12;
+    // Rings from the foot up: how wide, how high, and how far the back lies behind the nose.
+    const rings: readonly [number, number, number][] = far
       ? [
-          [1, -0.6],
-          [0.98, 0.05],
-          [0.62, flat ? 0.3 : 0.44],
+          [1, -0.6, 0],
+          [0.98, 0.02, 0],
+          [0.6, flat ? 0.3 : 0.42, 0.7],
         ]
       : [
-          [0.94, -0.6],
-          [1.03, -0.22],
-          [0.99, 0.08],
-          [0.82, flat ? 0.26 : 0.32],
-          [0.5, flat ? 0.3 : 0.5],
+          [0.92, -0.6, 0],
+          [1.02, -0.2, 0],
+          [0.98, 0.06, 0.1],
+          [flat ? 0.88 : 0.79, flat ? 0.25 : 0.31, 0.45],
+          [flat ? 0.6 : 0.46, flat ? 0.3 : 0.49, 0.9],
         ];
-    const long = 1.02 + rnd() * 0.24;
-    const wide = 0.98 - rnd() * 0.2;
-    const lobes = [rnd() * TAU, rnd() * TAU];
-    const tilt = (rnd() - 0.5) * 0.2;
+    const long = 1.04 + rnd() * 0.26;
+    const wide = 0.98 - rnd() * 0.24;
+    const phase = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
+    const nose = rnd() * TAU;
+    const back = flat ? 0.05 : 0.08 + rnd() * 0.2;
     const mossy = rnd() * TAU;
     const moss = rnd() < 0.75 ? 0.5 + rnd() * 0.5 : 0.1;
     const at = (i: number, k: number): V3 => {
       const a = (k / sides) * TAU;
-      const lump = 1 + 0.1 * Math.cos(2 * a + lobes[0]!) + 0.06 * Math.cos(3 * a + lobes[1]!);
-      const [w, y] = rings[i]!;
+      const lump =
+        1 +
+        0.1 * Math.cos(2 * a + phase[0]!) +
+        0.07 * Math.cos(3 * a + phase[1]!) +
+        0.035 * Math.cos(5 * a + phase[2]!);
+      const [w, y, b] = rings[i]!;
       return [
-        Math.cos(a) * w * lump * long,
-        y + (y > 0 ? Math.cos(a - lobes[0]!) * tilt : 0),
-        Math.sin(a) * w * lump * wide,
+        Math.cos(a) * w * lump * long + Math.cos(nose) * back * b,
+        y * (y > 0 ? 1 + 0.16 * Math.cos(a - nose) : 1),
+        Math.sin(a) * w * lump * wide + Math.sin(nose) * back * b,
       ];
     };
-    const nor = (p: V3): V3 => [p[0] * 0.9, (p[1] + 0.18) * 1.5, p[2] * 0.9];
+    const nor = (p: V3): V3 => [p[0] * 0.95, (p[1] + 0.2) * 1.45, p[2] * 0.95];
     const tone = (p: V3): number => {
       const up = Math.max(0, Math.min(1, (p[1] + 0.35) / 0.8));
       const base = mixHex(
@@ -946,9 +1085,9 @@ export const riverStone: Kit = {
         face(a, b, c);
         face(a, c, d);
       }
-    const top: V3 = [0.02, (flat ? 0.31 : 0.56) + tilt * 0.1, 0.02];
+    const top: V3 = [Math.cos(nose) * back, flat ? 0.31 : 0.55, Math.sin(nose) * back];
     for (let k = 0; k < sides; k++) face(at(rings.length - 1, k), at(rings.length - 1, (k + 1) % sides), top);
-    return s.build(false);
+    return s.translate(0, PIECE_LINE.stone, 0).build(false);
   },
 };
 
@@ -981,7 +1120,7 @@ export const shingle: Kit = {
         mixHex(c, 0xfff3dc, 0.25),
       );
     }
-    return s.build(false);
+    return s.translate(0, PIECE_LINE.shingle, 0).build(false);
   },
 };
 
@@ -997,14 +1136,14 @@ export const driftLog: Kit = {
     const r = 0.07 + rnd() * 0.025;
     const sides = far ? 5 : 8;
     const cuts = far ? 2 : 5;
-    const bow = (rnd() - 0.5) * 0.16;
+    const bow = (rnd() - 0.5) * 0.1;
     const bark = vary(BARK, rnd, 1);
     const spine = (t: number): V3 => [
       (t - 0.5) * len,
-      r * 0.75 + 0.03 * Math.sin(t * 3 + bow * 20),
+      r * 0.75 + 0.014 * Math.sin(t * 3 + bow * 20),
       bow * Math.sin(t * Math.PI),
     ];
-    const girth = (t: number): number => r * (1.12 - 0.42 * t);
+    const girth = (t: number): number => r * (1.1 - 0.34 * t);
     const at = (i: number, k: number): V3 => {
       const t = i / cuts;
       const c = spine(t);
@@ -1067,11 +1206,11 @@ export const driftLog: Kit = {
         }
       }
     }
-    return s.build(false);
+    return s.translate(0, PIECE_LINE.log, 0).build(false);
   },
 };
 
-/** Old mooring piles: three posts driven in long ago, leaning, one broken short, an iron ring left on one. y 0 is the water. */
+/** Old mooring piles: three posts driven in long ago, leaning, one broken short, an iron ring left on one. */
 export const mooringPiles: Kit = {
   id: 'mooring-piles',
   kind: 'nature',
@@ -1139,14 +1278,13 @@ export const mooringPiles: Kit = {
         }
       }
     }
-    return s.build(false);
+    return s.translate(0, PIECE_LINE.piles, 0).build(false);
   },
 };
 
 /**
  * The turf's lip on a bank the river has cut under: a ragged edge of sod standing out over the water,
- * grass hanging from it, roots let down the bare earth below. Runs along x, faces the water along +z, its
- * turf at y 0.
+ * grass hanging from it, roots let down the bare earth below. Runs along x, faces the water along +z.
  */
 export const turfLip: Kit = {
   id: 'turf-lip',
@@ -1157,7 +1295,7 @@ export const turfLip: Kit = {
     const far = opts?.lod === 'low';
     const dry = dryOf(opts);
     const half = 0.5;
-    const n = far ? 3 : 8;
+    const n = far ? 3 : 7;
     const out: number[] = [];
     const drop: number[] = [];
     for (let i = 0; i <= n; i++) {
@@ -1206,7 +1344,7 @@ export const turfLip: Kit = {
       );
     }
     s.surface(SURFACE.grass);
-    const blades = far ? 6 : 20;
+    const blades = far ? 6 : 16;
     for (let i = 0; i < blades; i++) {
       const u = -0.46 + (0.92 * (i + rnd())) / blades;
       const c = vary(mixHex(mixHex(LUSH, LUSH_TIP, rnd() * 0.4), STRAW, dry * 0.8), rnd, 1.3);
@@ -1252,40 +1390,6 @@ export const turfLip: Kit = {
         );
       }
     }
-    return s.build(false);
-  },
-};
-
-/** Sand martins' holes in a high cut bank: a row or two of dark burrows with sand spilled under each. Faces +z, its middle at y 0. */
-export const martinHoles: Kit = {
-  id: 'martin-holes',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 57);
-    const s = new ShapeBuilder();
-    const far = opts?.lod === 'low';
-    const n = 6 + Math.floor(rnd() * 3);
-    for (let i = 0; i < n; i++) {
-      const x = -0.34 + (0.68 * (i + 0.2 + rnd() * 0.6)) / n;
-      const y = (i % 2 ? 0.05 : -0.04) + (rnd() - 0.5) * 0.05;
-      const w = 0.026 + rnd() * 0.008;
-      const h = w * 0.8;
-      const sides = far ? 4 : 7;
-      const p = (k: number, m: number): V3 => {
-        const a = (k / sides) * TAU;
-        return [x + Math.cos(a) * w * m, y + Math.sin(a) * h * m, 0.012];
-      };
-      for (let k = 0; k < sides; k++) s.tri([x, y, 0.004], p(k, 1), p(k + 1, 1), HOLE, [0, 0, 1]);
-      if (far) continue;
-      // The sill, worn pale by small feet, and a tongue of sand below it.
-      s.tri(
-        [x - w, y - h * 0.55, 0.013],
-        [x + w, y - h * 0.55, 0.013],
-        [x + (rnd() - 0.5) * 0.02, y - h * 2.6, 0.016],
-        0xc9a878,
-        [0, 0.2, 1],
-      );
-    }
-    return s.build(false);
+    return s.translate(0, PIECE_LINE.lip, 0).build(false);
   },
 };

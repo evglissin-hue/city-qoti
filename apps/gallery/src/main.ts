@@ -941,7 +941,6 @@ if (sceneName === 'lineup') {
     q.get('kits')?.split(',') ?? WATERSIDE_KITS,
     Number(q.get('s') ?? 1),
     Number(q.get('kind') ?? 0),
-    material,
   );
   holder.add(group);
   const dist = Number(q.get('dist') ?? size[0] * 0.7 + size[1] * 0.9);
