@@ -515,51 +515,56 @@ const swimmer: Draw = (s, rnd) => {
   }
 };
 
-/** How far the steps reach out over the water, and how wide they are. */
-export const BATHING_STEPS: readonly [reach: number, width: number] = [0.95, 0.5];
+/** How deep one of the bathing steps is, and how far down to the next (tiles). */
+export const BATHING_TREAD: readonly [deep: number, down: number] = [0.16, 0.085];
 
-/** Wooden steps from the bank down into the river, a rail, and six pegs for your things. */
-const bathingSteps: Draw = (s, rnd) => {
-  const [reach, width] = BATHING_STEPS;
-  const w = width / 2;
-  const n = 5;
-  for (let i = 0; i < n; i++) {
-    const z0 = -0.1 + (reach / n) * i;
-    const y = 0.1 - i * 0.055;
-    s.rbox(-w, y - 0.03, z0, w, y, z0 + reach / n + 0.02, vary(palette.wood, rnd, 0.8), 0.006);
+/** How many steps it takes to get down a bank `drop` high, the last of them under water. */
+export const bathingTreads = (drop: number): number => Math.max(3, Math.ceil(drop / BATHING_TREAD[1]));
+
+/**
+ * Wooden steps from the top of the bank, at the origin, down `drop` into the river, with a rail that goes
+ * in with you and six pegs on the bank for your things.
+ */
+export function bathingSteps(drop: number, seed = 5): BufferGeometry {
+  const rnd = seeded(seed);
+  const s = new ShapeBuilder();
+  const [deep, down] = BATHING_TREAD;
+  const n = bathingTreads(drop);
+  const w = 0.27;
+  for (let i = 0; i <= n; i++) {
+    const z0 = -0.04 + deep * i;
+    const y = 0.035 - i * down;
+    s.rbox(-w, y - 0.032, z0, w, y, z0 + deep + 0.02, vary(palette.wood, rnd, 0.8), 0.006);
     for (const x of [-w + 0.03, w - 0.03])
-      s.box(x - 0.015, y - 0.34, z0 + 0.05, x + 0.015, y - 0.03, z0 + 0.08, palette.darkWood);
+      s.box(x - 0.016, y - 0.36, z0 + 0.06, x + 0.016, y - 0.03, z0 + 0.092, palette.darkWood);
   }
-  // The rail goes in with you.
-  const rail: V3[] = [
-    [w + 0.03, 0.42, -0.08],
-    [w + 0.03, 0.4, 0.3],
-    [w + 0.03, 0.16, reach + 0.02],
-  ];
-  for (const [i, p] of rail.entries()) {
-    beam(s, [p[0], p[1] - 0.42, p[2]], p, 0.016, palette.timber);
-    const q = rail[i + 1];
-    if (q) beam(s, p, q, 0.014, palette.timber);
+  // The rail, on its posts, and the end of it well out where it is wanted.
+  const rail = (i: number): V3 => [w + 0.035, 0.42 - i * down, 0.04 + deep * i];
+  for (let i = 0; i <= n; i += 2) {
+    const p = rail(i);
+    beam(s, [p[0], p[1] - 0.46, p[2]], p, 0.015, palette.timber);
   }
+  beam(s, rail(0), rail(n + 0.4), 0.017, palette.timber);
   // Six pegs on a board on the bank, and three of them spoken for.
-  s.box(-w - 0.34, 0, -0.2, -w - 0.31, 0.42, -0.17, palette.timber);
-  s.box(-w - 0.02, 0, -0.2, -w + 0.01, 0.42, -0.17, palette.timber);
-  s.box(-w - 0.36, 0.34, -0.205, -w + 0.03, 0.4, -0.165, palette.wood);
+  const x0 = -w - 0.52;
+  for (const x of [x0, x0 + 0.4]) s.box(x - 0.016, -0.05, -0.2, x + 0.016, 0.42, -0.168, palette.timber);
+  s.box(x0 - 0.03, 0.34, -0.205, x0 + 0.43, 0.4, -0.163, palette.wood);
   const towels = [0x7fa7c4, 0xe9b949, 0xd98b7a];
   for (let i = 0; i < 6; i++) {
-    const x = -w - 0.32 + i * 0.062;
-    beam(s, [x, 0.37, -0.165], [x, 0.385, -0.13], 0.007, BRASS);
+    const x = x0 + 0.02 + i * 0.072;
+    beam(s, [x, 0.37, -0.163], [x, 0.385, -0.128], 0.007, BRASS);
     if (i % 2 === 0)
       panel(
         s,
-        [x - 0.026, 0.375, -0.138],
-        [x + 0.026, 0.375, -0.138],
-        [x + 0.03, 0.2 + rnd() * 0.03, -0.13],
-        [x - 0.03, 0.2 + rnd() * 0.03, -0.13],
+        [x - 0.03, 0.375, -0.136],
+        [x + 0.03, 0.375, -0.136],
+        [x + 0.034, 0.18 + rnd() * 0.04, -0.128],
+        [x - 0.034, 0.18 + rnd() * 0.04, -0.128],
         towels[i / 2]!,
       );
   }
-};
+  return s.build();
+}
 
 // --- Lanes ----------------------------------------------------------------------------------------------
 
@@ -824,7 +829,6 @@ const toll: Draw = (s) => {
 /** The pieces that come in one size, by name. */
 const PIECES = {
   baskets,
-  bathingSteps,
   bellRibbon,
   boardNone: board('none'),
   boardUp: board('up'),

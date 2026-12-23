@@ -7,6 +7,8 @@
 import {
   anchorsFor,
   artKitId,
+  BATHING_TREAD,
+  bathingTreads,
   type AnchorPoint,
   type BoardPapers,
   type CustomPiece,
@@ -24,6 +26,7 @@ import {
   footprintSize,
   MAP_SIZE,
   Road,
+  TILE_FP,
   type BuildingView,
   type DecorView,
   type MeetingView,
@@ -37,7 +40,7 @@ import { drawDef } from './defs';
 import { openTile } from './festivalGround';
 import { buildingMatrix, standLevel } from './kitGeometry';
 import { dayOf, doorstepTiles, propTile, type MomentReads, type Spot } from './moments';
-import { groundY, type SurfaceReader } from './surface';
+import { groundY, WATER_Y, type SurfaceReader } from './surface';
 
 const S = MAP_SIZE;
 
@@ -67,9 +70,9 @@ export interface Placed {
   size?: number;
 }
 
-/** A run laid along the ground: a wheel rut, a lane swept bare, the snow banked at its side. */
+/** A run laid along the ground: a wheel rut, stones worn smooth, a lane swept bare, snow banked at its side. */
 export interface Strip {
-  look: 'rut' | 'swept' | 'bank';
+  look: 'rut' | 'worn' | 'swept' | 'sweptStone' | 'bank';
   a: [x: number, z: number];
   b: [x: number, z: number];
   half: number;
@@ -83,6 +86,15 @@ export interface StreetLine {
   /** The height of its pegs in the world. */
   y: number;
   seed: number;
+}
+
+/** The bathing steps: where the top one is, the way down from it, and how far down the river lies. */
+export interface Steps {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  drop: number;
 }
 
 /** A cloth tied over a stall. */
@@ -117,6 +129,7 @@ export interface CustomsPlan {
   strips: Strip[];
   lines: StreetLine[];
   cloths: StallCloth[];
+  steps: Steps[];
   glows: Glow[];
   hens: HenYard[];
 }
@@ -399,7 +412,7 @@ const laneWidened: Show = (m, c, out) => {
 };
 
 /** A free tile beside a building for something about a tile wide, nearest its door but not before it. */
-function besideOf(m: CustomReads, b: BuildingView): Spot | null {
+function besideOf(m: CustomReads, b: BuildingView, taken: ReadonlySet<number>): Spot | null {
   const def = content.buildingById.get(b.def);
   const front = frontOf(b);
   if (!def || !front) return null;
@@ -412,7 +425,7 @@ function besideOf(m: CustomReads, b: BuildingView): Spot | null {
       const ox = x < b.x ? -1 : x >= b.x + w ? 1 : 0;
       const oz = z < b.z ? -1 : z >= b.z + d ? 1 : 0;
       if ((ox === 0) === (oz === 0)) continue;
-      if (x === front[0] && z === front[1]) continue;
+      if ((x === front[0] && z === front[1]) || taken.has(z * S + x)) continue;
       if (!propTile(m, x + 0.5, z + 0.5) || (lots?.[z * S + x] ?? 0) !== 0) continue;
       const k = Math.abs(x - front[0]) + Math.abs(z - front[1]) + hash2(x, z, 61) * 0.5;
       if (k >= bestK) continue;
@@ -451,9 +464,11 @@ function yardOver(along: 1 | 2, tiles: readonly [number, number][]): HenYard['re
 }
 
 const hensKept: Show = (m, _c, out) => {
+  const taken = new Set<number>();
   for (const f of farms(m, 10)) {
-    const at = besideOf(m, f);
+    const at = besideOf(m, f, taken);
     if (!at) continue;
+    taken.add(Math.floor(at.z) * S + Math.floor(at.x));
     out.placed.push({ piece: 'wattleRun', ...at, seed: f.id, when: 'always' });
     const turned = Math.abs(Math.sin(at.heading)) > 0.5;
     const hx = (turned ? WATTLE_RUN[1] : WATTLE_RUN[0]) - 0.09;
@@ -613,19 +628,39 @@ export function stepsAt(m: CustomReads): Bank | null {
   return straight ?? banks[0] ?? null;
 }
 
+/**
+ * How a flight of steps lies best on a bank: starting `back` from the middle of its tile (going the way
+ * the water is), from as high as the ground is there, with the last step but one at the water's edge and
+ * as little of it as can be under the turf.
+ */
+export function layOn(
+  ground: (d: number) => number,
+  water: number,
+): { back: number; top: number; drop: number } {
+  const [deep, down] = BATHING_TREAD;
+  let shore = 0;
+  while (shore < 2 && ground(shore) > water) shore += 0.05;
+  let best = { back: 0, top: ground(0), drop: ground(0) - water };
+  let least = Infinity;
+  for (let back = shore - 0.2; back > shore - 1.7; back -= 0.05) {
+    const top = ground(back);
+    const n = bathingTreads(top - water);
+    let cost = Math.abs(back + (n - 1) * deep - shore) * 1.5;
+    for (let k = 1; k < n; k++) cost += Math.max(0, ground(back + deep * (k + 0.5)) - (top - k * down)) * 2;
+    if (cost >= least) continue;
+    least = cost;
+    best = { back, top, drop: top - water };
+  }
+  return best;
+}
+
 const bathingFromSteps: Show = (m, _c, out) => {
   const b = stepsAt(m);
   if (!b) return;
-  out.placed.push({
-    piece: 'bathingSteps',
-    x: b.x + 0.5 + b.dx * 0.28,
-    z: b.z + 0.5 + b.dz * 0.28,
-    y: groundY(m as unknown as SurfaceReader, b.x + 0.5, b.z + 0.5) + 0.03,
-    heading: Math.atan2(b.dx, b.dz),
-    seed: 5,
-    when: 'always',
-    size: 1.1,
-  });
+  const at = (d: number): [number, number] => [b.x + 0.5 + b.dx * d, b.z + 0.5 + b.dz * d];
+  const { back, top, drop } = layOn((d) => groundY(m as unknown as SurfaceReader, ...at(d)), WATER_Y);
+  const [x, z] = at(back);
+  out.steps.push({ x, z, y: top, heading: Math.atan2(b.dx, b.dz), drop });
 };
 
 const cartsAtTheEdge: Show = (m, _c, out) => {
@@ -651,10 +686,11 @@ const cartsInTheMiddle: Show = (m, _c, out) => {
     if (along === 0) continue;
     for (const o of [-0.13, 0.13])
       out.strips.push({
-        look: 'rut',
         a: along === 1 ? [x, z + 0.5 + o] : [x + 0.5 + o, z],
         b: along === 1 ? [x + 1, z + 0.5 + o] : [x + 0.5 + o, z + 1],
-        half: 0.032,
+        // Worn into the dust of a lane, and only polished into the stones of a street.
+        half: m.road(x, z) > Road.lane ? 0.02 : 0.03,
+        look: m.road(x, z) > Road.lane ? 'worn' : 'rut',
         when: 'always',
       });
   }
@@ -802,6 +838,8 @@ const snowSwept: Show = (m, _c, out) => {
   for (const [x, z] of lanesNear(m, 30, 700)) {
     const along = runsAlong(m, x, z);
     const mid: [number, number] = [x + 0.5, z + 0.5];
+    // What it is swept down to: the dust of a lane, or the stones of a street.
+    const look = m.road(x, z) > Road.lane ? 'sweptStone' : 'swept';
     if (along === 0) {
       // A crossing or a corner: bare towards every way it goes.
       for (const [dx, dz] of [
@@ -812,7 +850,7 @@ const snowSwept: Show = (m, _c, out) => {
       ] as const)
         if (roadAt(m, x + dx, z + dz) > 0)
           out.strips.push({
-            look: 'swept',
+            look,
             a: mid,
             b: [mid[0] + dx * 0.5, mid[1] + dz * 0.5],
             half: 0.3,
@@ -822,7 +860,7 @@ const snowSwept: Show = (m, _c, out) => {
     }
     const a: [number, number] = along === 1 ? [x, z + 0.5] : [x + 0.5, z];
     const b: [number, number] = along === 1 ? [x + 1, z + 0.5] : [x + 0.5, z + 1];
-    out.strips.push({ look: 'swept', a, b, half: 0.3, when: 'snow' });
+    out.strips.push({ look, a, b, half: 0.3, when: 'snow' });
     // Banked along both sides, but never against anybody's door.
     if (doors.has(z * S + x)) continue;
     for (const o of [-0.43, 0.43])
@@ -870,10 +908,16 @@ const lampsAllNight: Show = (m, _c, out) => {
   });
 };
 
-const gates = (m: CustomReads): Frame[] =>
-  built(m, (b) => b.def === 'gate')
+/** The town's gates, each once: two leaves side by side across a street are one gate, and its first keeps it. */
+const gates = (m: CustomReads): Frame[] => {
+  const all = built(m, (b) => b.def === 'gate');
+  const beside = (a: BuildingView, b: BuildingView): boolean =>
+    Math.abs(a.x - b.x) + Math.abs(a.z - b.z) === 1;
+  return all
+    .filter((g, i) => !all.slice(0, i).some((o) => beside(o, g)))
     .map((b) => frameOf(m, b))
     .filter((f) => f !== null);
+};
 
 const gateOpen: Show = (m, _c, out) => {
   for (const f of gates(m))
@@ -925,7 +969,7 @@ export const SHOWS: Readonly<Record<string, Show>> = {
 };
 
 export function planCustoms(m: CustomReads, only?: readonly string[]): CustomsPlan {
-  const out: CustomsPlan = { placed: [], strips: [], lines: [], cloths: [], glows: [], hens: [] };
+  const out: CustomsPlan = { placed: [], strips: [], lines: [], cloths: [], steps: [], glows: [], hens: [] };
   for (const c of m.meeting.value?.settled ?? []) if (!only || only.includes(c.id)) SHOWS[c.id]?.(m, c, out);
   return out;
 }
@@ -999,7 +1043,10 @@ export function boardSpot(m: CustomReads): Spot | null {
       if (!clear && !openTile(m, x, z)) continue;
       // Off the road if there is anywhere off it; near the door; and with somewhere to stand before it.
       const room = openTile(m, x + dx, z + dz) ? 0 : 6;
-      const k = out * 1.2 + Math.abs(side) + (clear ? 0 : 8) + room + (side < 0 ? 0.1 : 0);
+      // Nothing between it and whoever is reading: a lamp post, a planter.
+      const hidden =
+        m.decorNear?.((x + dx * 0.8) * TILE_FP, (z + dz * 0.8) * TILE_FP, 0.75 * TILE_FP).length ?? 0;
+      const k = out * 1.2 + Math.abs(side) + (clear ? 0 : 8) + room + hidden * 3 + (side < 0 ? 0.1 : 0);
       if (k >= bestK) continue;
       bestK = k;
       best = { x, z, heading: Math.atan2(dx, dz) };

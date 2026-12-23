@@ -247,7 +247,9 @@ export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
 export {
-  BATHING_STEPS,
+  BATHING_TREAD,
+  bathingSteps,
+  bathingTreads,
   type BoardPapers,
   CUSTOM_PIECES,
   customPiece,

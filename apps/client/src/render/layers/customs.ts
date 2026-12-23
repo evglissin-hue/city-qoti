@@ -1,7 +1,9 @@
 import {
+  bathingSteps,
   customPiece,
   kitById,
   mergeFlat,
+  mixHex,
   ShapeBuilder,
   stallSheet,
   STREET_LINE_TOP,
@@ -9,7 +11,16 @@ import {
   type CustomPiece,
   type V3,
 } from '@qoti/art';
-import { Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry } from 'three';
+import {
+  Matrix4,
+  Mesh,
+  MeshLambertMaterial,
+  Quaternion,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+} from 'three';
+import { hash2 } from '../coords';
 import {
   boardAt,
   type Board,
@@ -39,9 +50,14 @@ const LIGHTS = 'customs';
 const LOOK = 0.5;
 const UP = new Vector3(0, 1, 0);
 
-const RUT = 0xa98a62;
-const SWEPT = 0xc7ab84;
-const SNOW = 0xf1f4f8;
+/** What a strip along the ground is made of: its color, and how far it lies over the ground (tiles). */
+const LOOKS: Readonly<Record<Strip['look'], readonly [hex: number, lift: number]>> = {
+  bank: [0xf1f4f8, 0.004],
+  rut: [0x94754f, 0.014],
+  swept: [0xb99d77, 0.012],
+  sweptStone: [0x7e7a78, 0.012],
+  worn: [0x8f8c92, 0.014],
+};
 
 export interface CustomsLayer extends RenderLayer {
   /** The board as it stands, or null: a click on it opens the meeting. */
@@ -69,8 +85,7 @@ export function layStrip(s: ShapeBuilder, ground: (x: number, z: number) => numb
   const n = Math.max(1, Math.ceil(len / 0.25));
   const px = (-dz / len) * t.half;
   const pz = (dx / len) * t.half;
-  const lift = t.look === 'swept' ? 0.012 : t.look === 'rut' ? 0.016 : 0.004;
-  const hex = t.look === 'rut' ? RUT : t.look === 'swept' ? SWEPT : SNOW;
+  const [hex, lift] = LOOKS[t.look];
   const p = (i: number, side: number, up = 0): V3 => {
     const x = t.a[0] + (dx * i) / n + px * side;
     const z = t.a[1] + (dz * i) / n + pz * side;
@@ -79,6 +94,7 @@ export function layStrip(s: ShapeBuilder, ground: (x: number, z: number) => numb
   for (let i = 0; i < n; i++) {
     if (t.look !== 'bank') {
       s.quad(p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1), hex, [0, 1, 0]);
+      if (t.look === 'sweptStone') setts(s, p, i, t);
       continue;
     }
     // A ridge with a bit of a wander in it, as a shovel leaves one.
@@ -88,6 +104,31 @@ export function layStrip(s: ShapeBuilder, ground: (x: number, z: number) => numb
   }
 }
 
+/** The stones of a street swept clear, a course of them over one length of its mortar. */
+function setts(s: ShapeBuilder, p: (i: number, side: number, up?: number) => V3, i: number, t: Strip): void {
+  const across = 5;
+  for (let k = 0; k < across; k++) {
+    // Every other course is half a stone over, and no two stones are quite the same gray.
+    const shift = i % 2 === 0 ? 0 : 1 / across;
+    const from = Math.max(-1, -1 + (2 * k) / across - shift + 0.04);
+    const to = Math.min(1, -1 + (2 * (k + 1)) / across - shift - 0.04);
+    if (to - from < 0.1) continue;
+    const gray = hash2(Math.round((t.a[0] + t.b[0]) * 8) + i, Math.round((t.a[1] + t.b[1]) * 8) + k * 7, 149);
+    const hex = mixHex(0x9c9aa0, 0xc2b9ab, gray);
+    s.quad(
+      p(i + 0.06, from, 0.003),
+      p(i + 0.06, to, 0.003),
+      p(i + 0.94, to, 0.003),
+      p(i + 0.94, from, 0.003),
+      hex,
+      [0, 1, 0],
+    );
+  }
+}
+
+/** What no snow settles on, or not for long: the shared material would have it white again. */
+const isBare = (look: Strip['look']): boolean => look !== 'bank';
+
 export function customsLayer(): CustomsLayer {
   let ctx: LayerContext | null = null;
   let plan: CustomsPlan | null = null;
@@ -96,6 +137,8 @@ export function customsLayer(): CustomsLayer {
   let boardKey = '';
   const groups = new Map<When, Mesh[]>();
   let lines: Mesh[] = [];
+  /** The material of what is swept or worn bare (`isBare`). */
+  let bare: MeshLambertMaterial | null = null;
   let seen: unknown;
   let dirty = true;
   let wait = 0;
@@ -103,8 +146,8 @@ export function customsLayer(): CustomsLayer {
   const reads = (): CustomReads => ctx!.mirror as unknown as CustomReads;
   const ground = (x: number, z: number): number => groundY(ctx!.mirror as unknown as SurfaceReader, x, z);
 
-  function add(g: BufferGeometry, casts = true): Mesh {
-    const mesh = new Mesh(g, ctx!.material);
+  function add(g: BufferGeometry, casts = true, material: Material = ctx!.material): Mesh {
+    const mesh = new Mesh(g, material);
     mesh.castShadow = casts;
     mesh.receiveShadow = true;
     ctx!.scene.add(mesh);
@@ -146,18 +189,30 @@ export function customsLayer(): CustomsLayer {
     for (const q of p.placed)
       put(q.when, setDown(make(q), q.x, q.y ?? ground(q.x, q.z), q.z, q.heading, q.size));
     for (const c of p.cloths) put('sixth', cloth(c));
+    for (const t of p.steps) {
+      const g = bathingSteps(t.drop);
+      put('always', setDown(g, t.x, t.y, t.z, t.heading));
+      g.dispose();
+    }
     for (const [when, list] of parts) {
       groups.set(when, [add(mergeFlat(list))]);
       for (const g of list) g.dispose();
     }
     for (const g of kinds.values()) g.dispose();
-    const flat = new Map<When, ShapeBuilder>();
-    for (const t of p.strips) {
-      let s = flat.get(t.when);
-      if (!s) flat.set(t.when, (s = new ShapeBuilder()));
-      layStrip(s, ground, t);
+    for (const bared of [false, true]) {
+      const flat = new Map<When, ShapeBuilder>();
+      for (const t of p.strips) {
+        if (isBare(t.look) !== bared) continue;
+        let s = flat.get(t.when);
+        if (!s) flat.set(t.when, (s = new ShapeBuilder()));
+        layStrip(s, ground, t);
+      }
+      for (const [when, s] of flat) {
+        if (bared) bare ??= new MeshLambertMaterial({ vertexColors: true });
+        const mesh = add(s.build(), false, bared ? bare! : ctx!.material);
+        groups.set(when, [...(groups.get(when) ?? []), mesh]);
+      }
     }
-    for (const [when, s] of flat) groups.set(when, [...(groups.get(when) ?? []), add(s.build(), false)]);
     lines = p.lines.map(line);
   }
 
@@ -274,6 +329,8 @@ export function customsLayer(): CustomsLayer {
       clear();
       if (boardMesh) drop(boardMesh);
       boardMesh = null;
+      bare?.dispose();
+      bare = null;
       ctx?.env?.lightWriter.clear(LIGHTS);
       ctx = null;
     },
