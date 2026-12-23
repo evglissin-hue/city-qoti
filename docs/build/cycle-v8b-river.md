@@ -61,9 +61,7 @@ The map did not change, nor did a rule: all of it is drawn from the map's water 
 - *Who stood on the old shoreline.* The heron waded in what is now midstream, and ducks would have swum over gravel. The heron picks a stone or the shallows (`wadingSpot`), ducks the open water (`swimRoom`).
 - *Roads, buildings and decor set on a bank* hold the river off, or a bench by the water would have had wet feet (`bankDecor.ts`).
 
-**Numbers** (software renderer, Medium, 1280 by 800, old and new in turns, summer noon)
-
-NUMBERS
+**Numbers**: in the hub's brief (`cycle-v8-leaf-and-water.md`, As built), old and new in turns.
 
 **What I would do next**
 
