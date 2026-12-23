@@ -211,7 +211,7 @@ Some pieces draw on the town's goods to be at their best, from Village rank on (
 
 ## The Town Book: specialties and customs [R3]
 
-A shared book in both lenses, kept like the Pattern Book: found pages, and hints for three not yet found.
+A shared book in both lenses, kept like the Pattern Book: found pages, and hints for three not yet found. (The customs a town settles at its meetings have pages in it too, outside its count: `12-hearth.md`, Settled at the meeting. The customs below are habits it falls into.)
 
 - **A specialty** is a flavor the town is known for at one place: sold there to at least one customer on three evenings of a season *(tuned by R3X from 10+ on four, then 4+ on three: a Village sells one to three Treats an evening in all, and no Treat reached four customers at one place on more than one evening of a season; with about sixteen places and two flavors, a spot where the same Treat keeps selling is the habit)*, it gets a name and a page ("Orchard Walk Cider": cider at an Orchard Path). About 20 pairs of pattern and good in R3 *(content)*. A specialty counts as one more flavor for households whose round passes the place, sells to neighbors at their full price, can go on a festival menu as a dish of its own, and adds 5 to the place's draw.
 - **A custom** is a habit the town falls into: the same place drawing 12+ folk on the same day of the season three seasons running *(tuned by R3X from 20+: a bench Village's busiest place drew 10 to 19 on its best evening)* (a day lost to weather holds the run), or a supply kept every night of a season ("the Lantern Round"). On its day the place draws 15 more, and a custom can be a festival's twist.

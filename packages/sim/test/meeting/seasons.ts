@@ -36,8 +36,8 @@ export interface SeasonLook {
   people: number;
   /** Who left in it. */
   left: number;
-  /** The most of the homes that went without breakfast on any morning of it, 0 to 1. */
-  hungry: number;
+  /** Mornings of it on which a third of the homes or more went without breakfast. */
+  thin: number;
   mood: number;
 }
 
@@ -45,6 +45,8 @@ export interface SeasonLook {
 export type Pick = (petition: string, season: number) => 0 | 1;
 
 const DAWN = 9;
+/** The share of homes without breakfast that makes a morning a thin one. */
+const THIN = 1 / 3;
 
 /** Plays `seasons` of a town, settling whatever is on the board on the fourth day of each. */
 export function playSeasons(state: WorldState, seasons: number, pick: Pick): SeasonLook[] {
@@ -53,12 +55,12 @@ export function playSeasons(state: WorldState, seasons: number, pick: Pick): Sea
   const day = (): number => Math.floor((state.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
   const last = Math.floor(day() / 6) + seasons;
   let left = state.stats.departures;
-  let hungry = 0;
+  let thin = 0;
   for (;;) {
     runTick(state, ctx);
     ctx.events.length = 0;
     const hour = ((state.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY) / TICKS_PER_HOUR;
-    if (hour === DAWN) hungry = Math.max(hungry, hungryHouseholds(state).size / state.households.length);
+    if (hour === DAWN && hungryHouseholds(state).size >= state.households.length * THIN) thin++;
     const m = state.meeting.now;
     if (hour === 15 && m && day() % 6 === 3) {
       const side = pick(m.petition, m.season);
@@ -69,11 +71,11 @@ export function playSeasons(state: WorldState, seasons: number, pick: Pick): Sea
     out.push({
       people: state.residents.length,
       left: state.stats.departures - left,
-      hungry,
+      thin,
       mood: state.residents.reduce((t, r) => t + r.mood, 0) / Math.max(1, state.residents.length),
     });
     left = state.stats.departures;
-    hungry = 0;
+    thin = 0;
     if (day() / 6 >= last) return out;
   }
 }
