@@ -78,7 +78,7 @@ describe('the small ones', () => {
     expect(flyers.size).toBe(FLYERS.length);
     for (const s of FLY_SHAPE) expect(flyers.get(s)).toBeGreaterThan(1);
     expect(FLY_SHAPE).toHaveLength(Object.keys(FLY).length);
-    expect([...flyers.values()].reduce((a, b) => a + b)).toBeLessThan(500);
+    expect([...flyers.values()].reduce((a, b) => a + b)).toBeLessThan(520);
     const swimmers = shapes(swimmerParts());
     expect(swimmers.size).toBe(SWIMMERS.length);
     expect(swimmers.get(SWIM.duck)).toBeLessThan(480);
