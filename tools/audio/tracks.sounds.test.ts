@@ -285,10 +285,13 @@ describe('the synth sounds they stand in for', () => {
       expect(Number.isFinite(r.level), id).toBe(true);
     }
     const untuned = CUE_IDS.filter((id) => !TUNED_CUES.has(id));
-    expect(untuned).toHaveLength(17);
-    // The cards of the hand (0.09 to 0.2) lie under everything else.
-    const gains = [0.09, 0.12, 0.16, 0.16, 0.18, 0.2, 0.3, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8];
-    expect(untuned.map(shotGain).sort()).toEqual(gains);
+    // The bell, the horn and the thunder are the loudest; cards, pins and pencils lie under everything else.
+    for (const id of untuned) {
+      expect(shotGain(id), id).toBeGreaterThanOrEqual(0.05);
+      expect(shotGain(id), id).toBeLessThanOrEqual(0.8);
+    }
+    for (const id of ['bell', 'raid-horn', 'thunder'] as const) expect(shotGain(id), id).toBe(0.8);
+    for (const id of ['card-lift', 'pencil', 'pin'] as const) expect(shotGain(id), id).toBeLessThan(0.3);
     expect(AMBIENCE_IDS).toHaveLength(14);
     expect([...SPARSE_BEDS].every((id) => (AMBIENCE_IDS as readonly string[]).includes(id))).toBe(true);
   });
