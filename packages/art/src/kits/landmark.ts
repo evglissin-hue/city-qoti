@@ -23,6 +23,7 @@ import {
   type WallMaterial,
 } from './parts';
 import { ROOF_SURFACE, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
+import { wheel, wheelFar } from './wheels';
 import type { KitBuildOptions } from './types';
 
 /** Rope, and the pale end of a cut log. */
@@ -1786,7 +1787,7 @@ export function treadwheelCrane(
   s.surface(SURFACE.plain);
 }
 
-/** A spoked cart wheel standing at (x, y, z), its axle along x or along z. */
+/** A cart wheel standing at (x, y, z), its axle along x or along z (wheels.ts). */
 export function cartWheel(
   s: ShapeBuilder,
   x: number,
@@ -1796,64 +1797,11 @@ export function cartWheel(
   axleX: boolean,
   hex: number,
 ): void {
-  const at = (a: number, rad: number, o: number): V3 =>
-    axleX
-      ? [x + o, y + Math.sin(a) * rad, z + Math.cos(a) * rad]
-      : [x + Math.cos(a) * rad, y + Math.sin(a) * rad, z + o];
+  const axle: V3 = axleX ? [1, 0, 0] : [0, 0, 1];
   s.levels(
-    () => {
-      s.surface(SURFACE.woodGrain);
-      const n = 10;
-      const t = 0.02;
-      for (let i = 0; i < n; i++) {
-        const [a0, a1] = [(i / n) * 6.283, ((i + 1) / n) * 6.283];
-        const m = (a0 + a1) / 2;
-        const outward: V3 = axleX ? [0, Math.sin(m), Math.cos(m)] : [Math.cos(m), Math.sin(m), 0];
-        for (const side of [-1, 1])
-          s.quad(
-            at(a0, r, side * t),
-            at(a1, r, side * t),
-            at(a1, r * 0.82, side * t),
-            at(a0, r * 0.82, side * t),
-            hex,
-            axleX ? [side, 0, 0] : [0, 0, side],
-          );
-        s.surface(SURFACE.wroughtIron);
-        s.quad(at(a0, r, -t), at(a1, r, -t), at(a1, r, t), at(a0, r, t), palette.metal, outward);
-        s.surface(SURFACE.woodGrain);
-      }
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI + 0.2;
-        beam(s, at(a, -r * 0.86, 0), at(a, r * 0.86, 0), 0.01, hex);
-      }
-      for (const side of [-1, 1]) {
-        const c = at(0, 0, side * (t + 0.008));
-        s.blob(
-          c[0],
-          c[1],
-          c[2],
-          axleX ? 0.02 : r * 0.2,
-          r * 0.2,
-          axleX ? r * 0.2 : 0.02,
-          mixHex(hex, SHADE, 0.25),
-          0,
-        );
-      }
-      s.surface(SURFACE.plain);
-    },
-    () => {
-      // Far off, six sides, and dark as the gaps between its spokes: any plainer and it reads as a board.
-      const dim = mixHex(hex, SHADE, 0.38);
-      s.surface(SURFACE.woodGrain);
-      const third = Math.PI / 3;
-      for (const side of [-1, 1]) {
-        const n: V3 = axleX ? [side, 0, 0] : [0, 0, side];
-        const p = (k: number): V3 => at(k * third, r, side * 0.01);
-        s.quad(p(0), p(1), p(2), p(3), dim, n);
-        s.quad(p(3), p(4), p(5), p(0), dim, n);
-      }
-      s.surface(SURFACE.plain);
-    },
+    () => wheel(s, [x, y, z], r, axle, hex, { spokes: r > 0.3 ? 12 : 10, wide: Math.min(0.044, r * 0.2) }),
+    // Far off, dark as the gaps between its spokes: any plainer and it reads as a board.
+    () => wheelFar(s, [x, y, z], r, axle, mixHex(hex, SHADE, 0.3), 0.04),
   );
 }
 

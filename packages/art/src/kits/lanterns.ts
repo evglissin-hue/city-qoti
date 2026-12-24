@@ -816,9 +816,16 @@ export const streetLamp: Kit = {
 
 /**
  * A small lantern in as few faces as it can be made in, for what stands on walls, sills and doorsteps:
- * tray, four irons, a hat, a candle, and its light at night. `ring` gives it something to hang by.
+ * tray, four irons, a hat, a candle, and its light at night. `ring` gives it something to hang by. One that
+ * rides on something that moves is `carried`: its flame alone is lit, for the figures' paint has no glass.
  */
-export function smallLantern(s: ShapeBuilder, box: FlameBox, iron: number, ring = false): void {
+export function smallLantern(
+  s: ShapeBuilder,
+  box: FlameBox,
+  iron: number,
+  ring = false,
+  carried = false,
+): void {
   const [cx, , cz] = box.center;
   const w = box.half[0];
   const w0 = w * GLASS_TAPER;
@@ -886,7 +893,22 @@ export function smallLantern(s: ShapeBuilder, box: FlameBox, iron: number, ring 
     4,
     { x: cx, z: cz },
   );
-  litGlass(s, box, 2, 'old', 'small');
+  if (carried) {
+    const [y, h] = [y0 + 0.8 * box.half[1], box.half[1]];
+    s.glow(2);
+    lathe(
+      s,
+      [
+        [0, y, palette.lantern],
+        [0.42 * w, y + 0.24 * h, palette.lantern],
+        [0.3 * w, y + 0.6 * h, palette.lantern],
+        [0, y + 1.1 * h, palette.lantern],
+      ],
+      5,
+      { x: cx, z: cz },
+    );
+    s.glow(0);
+  } else litGlass(s, box, 2, 'old', 'small');
 }
 
 /** What a wall lantern takes near (its bracket too), for the budgets of what it hangs on. */
