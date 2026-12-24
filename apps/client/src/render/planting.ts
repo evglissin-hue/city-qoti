@@ -13,7 +13,7 @@ import {
   type Planting,
   type Sown,
 } from '@qoti/art';
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
+import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 import { placeHash } from '../state/placeHash';
 import { grown, herbIndex } from './flora';
 import { GARDEN, type GardenKind } from './gardenYear';
@@ -145,6 +145,21 @@ export function portraitPlants(planting: Planting): { geometry: BufferGeometry; 
     const geometry = plantGeometry(p.id, p.shape ?? 0);
     return geometry ? [{ geometry, matrix: plantMatrix(p) }] : [];
   });
+}
+
+/** The room the flowers that are up on a day take, in the kit's space (empty when none is). */
+export function sownBounds(sown: readonly Sown[], day: number): Box3 {
+  const box = new Box3();
+  const at = new Vector3();
+  for (const p of sown) {
+    const herb = HERBS[herbIndex(p.herb as HerbId)];
+    const high = herb ? herb.tall * p.size * grown(herb.id, day) : 0;
+    if (high < 0.02) continue;
+    // (A card is as wide as it is high, and the plant on it a good deal less.)
+    box.expandByPoint(at.set(p.at[0] - high * 0.3, p.at[1], p.at[2] - high * 0.3));
+    box.expandByPoint(at.set(p.at[0] + high * 0.3, p.at[1] + high * 0.9, p.at[2] + high * 0.3));
+  }
+  return box;
 }
 
 /** The flowers of a high summer's day as a spindle each, in the color they leave from afar. */

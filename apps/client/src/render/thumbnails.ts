@@ -31,7 +31,7 @@ import { lightingAt } from './lighting';
 import { LOOK_TONE_MAPPING } from './look';
 import { herbTexture } from './herbSheet';
 import { createFloraMaterial, sownCards } from './layers/flora';
-import { portraitDay, portraitPlants } from './planting';
+import { portraitDay, portraitPlants, sownBounds } from './planting';
 import { createCrownMaterial } from './treeMaterial';
 import { shaderChecks } from './shaderChecks';
 import { cellPixels, cellRect, type SheetShape } from './thumbSheet';
@@ -173,6 +173,7 @@ function draw(kind: ThumbnailKind, id: string, index: number): boolean {
     p.geometry.computeBoundingBox();
     box.union(p.geometry.boundingBox!.clone().applyMatrix4(p.matrix).expandByScalar(0.05));
   }
+  if (garden) box.union(sownBounds(planting.sown, garden.env.year.value));
   if (box.isEmpty()) box.set(new Vector3(), new Vector3(1, 1, 1));
   // (A plant's roots go nowhere: it stands on the patch.)
   if (plants.length) box.min.y = Math.max(0, box.min.y);

@@ -5,7 +5,15 @@ import { content } from '@qoti/content';
 import { Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { decorGeometry } from './kitGeometry';
-import { ghostPlants, PLANT_POOLS, poolPlants, portraitDay, portraitPlants, shapeOf } from './planting';
+import {
+  ghostPlants,
+  PLANT_POOLS,
+  poolPlants,
+  portraitDay,
+  portraitPlants,
+  shapeOf,
+  sownBounds,
+} from './planting';
 import { chunkOf, PlantingBoard } from './plantingBoard';
 
 const planted = (id: string, seed = 5) => ({
@@ -62,6 +70,11 @@ describe('the plants the client knows', () => {
     // A drift of wildflowers is all flowers: its ghost is a spindle for each that is up in June.
     const drift = ghostPlants(plantingOf(decorGeometry('wildflowers')))!;
     expect(drift.getAttribute('position').count).toBeGreaterThan(100);
+    // And its portrait is framed by what is up: about its own middle, as high as a poppy.
+    const room = sownBounds(plantingOf(decorGeometry('wildflowers')).sown, 8.5);
+    expect(Math.abs(room.min.x + room.max.x)).toBeLessThan(0.3);
+    expect(room.max.y).toBeGreaterThan(0.2);
+    expect(sownBounds([], 8.5).isEmpty()).toBe(true);
     // Every piece of decor still has something to show for itself.
     for (const d of content.decor) {
       const g = decorGeometry(d.id);
