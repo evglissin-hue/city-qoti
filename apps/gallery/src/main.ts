@@ -56,6 +56,7 @@ import { lightingAt } from '../../client/src/render/lighting';
 import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildFronts } from './fronts';
 import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
@@ -93,8 +94,10 @@ const kitUniforms = kitSurfaceUniforms(createPatternArray());
 kitUniforms.uPat.value.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const material = new MeshLambertMaterial({ vertexColors: true });
 material.userData.kitUniforms = kitUniforms;
+// The little rooms behind the glass, as in the game (the fronts page turns them on).
+const rooms = { value: 0 };
 material.onBeforeCompile = (shader) => {
-  patchKitShader(shader, kitUniforms);
+  patchKitShader(shader, kitUniforms, undefined, rooms);
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
     .replace(
@@ -112,7 +115,7 @@ material.onBeforeCompile = (shader) => {
     )
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5)) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5) * qRoomTint) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
     );
 };
 material.customProgramCacheKey = () => 'gallery-lean-kit';
@@ -952,6 +955,22 @@ if (sceneName === 'lineup') {
   camera.updateProjectionMatrix();
   state.spin = false;
   info.textContent = `waterside (three seeds near / far, triangles): ${counts}`;
+} else if (sceneName === 'fronts') {
+  // House fronts from the lane (see fronts.ts for the parameters).
+  const { group, text } = buildFronts(q, material, state.seed);
+  holder.add(group);
+  rooms.value = 1;
+  const dist = Number(q.get('dist') ?? 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  const tx = Number(q.get('x') ?? 0);
+  const ty = Number(q.get('ty') ?? 0.55);
+  camera.position.set(tx + Math.sin(yaw) * dist, Number(q.get('eye') ?? 0.4), Math.cos(yaw) * dist);
+  controls.target.set(tx, ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = text;
+  document.body.dataset.text = text;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);
