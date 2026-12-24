@@ -62,7 +62,8 @@ function bareBush(t: TreeBuilder, seed: number): void {
     const h = w * (0.6 + rnd() * 0.16);
     t.card({
       p: [Math.cos(a) * out, h * 0.94, Math.sin(a) * out],
-      n: [Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45],
+      // (Out more than up: the snow lies on what faces up, and a bush is still brown under it.)
+      n: [Math.cos(a) * 0.9, 0.42, Math.sin(a) * 0.9],
       hex: vary(TWIGS, rnd, 1),
       w,
       h,

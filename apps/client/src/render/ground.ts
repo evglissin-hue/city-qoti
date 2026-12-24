@@ -785,7 +785,7 @@ vec3 qGround(vec3 base) {
   if (grassy) {
     vec4 cover = texture(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}));
     QSward s = qSwardAt(turf, gd, cover);
-    gQLies = vec3(cover.a * 2.0 - 1.0, smoothstep(0.05, 0.35, gd.a) * (1.0 - s.heath), max(s.heath, s.tall * 0.7));
+    gQLies = vec3(cover.a * 2.0 - 1.0, (1.0 - s.heath) * (1.0 - s.mown), max(s.heath, s.tall * 0.7));
     // Soil you can see: clover on rich ground, a little bare earth on thin; the tile's tint carries most of it.
     col = mix(col, col * vec3(0.8, 0.93, 0.76), clamp(soil * 1.6 - 0.35, 0.0, 1.0) * 0.5 * smoothstep(0.62, 0.8, turf.blot.a));
     col = mix(col, col * vec3(1.12, 0.98, 0.78), clamp(-soil * 1.6 - 0.35, 0.0, 1.0) * 0.6 * smoothstep(0.5, 0.8, turf.blot.b));

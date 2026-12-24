@@ -80,6 +80,8 @@ vec3 qSwardColor(QTurf t, QSward s, vec3 c) {
   // October: gold where it was sunny, rust where it was not.
   vec3 gold = mix(vec3(1.2, 0.95, 0.54), vec3(1.04, 0.74, 0.46), t.blot.g);
   c = mix(c, c * gold, uAutumn * (0.35 + 0.35 * s.tall) * (0.7 + 0.3 * t.broad.a));
+  // Winter, before the snow and after it: what green is left is dull, and half of it dead.
+  c = mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.22, 1.0, 0.56), uBare * (0.4 + 0.3 * t.blot.b) * (1.0 - 0.5 * s.mown));
   // The heath: cushions of heather over moss, pale wiry grass between, all of it purple for a few weeks.
   float cushion = t.blot.a * 0.68 + t.blot.b * 0.32;
   vec3 ling = mix(${lin(0x98a85a)}, ${lin(0x827857)}, smoothstep(0.4, 0.74, cushion));

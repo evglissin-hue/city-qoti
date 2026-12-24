@@ -34,8 +34,8 @@ vec3 qSnowOn(vec3 n, vec2 sun, QTurf t) {
  * (`vQNormal`), a pixel's reach (`gQDx`, `gQDy`), the sun (`uSunDir`) and `uSnow`.
  */
 export const SNOWFIELD_GLSL = /* glsl */ `
-// How the open ground lies, set where its sward is read: a crown or a hollow (1 to -1), how much of an old
-// field it is, and how much on it stands up through snow (heath, long grass).
+// How the open ground lies, set where its sward is read: a crown or a hollow (1 to -1), whether it was ever
+// plowed (not the heath, nor a lawn), and how much on it stands up through snow (heath, long grass).
 vec3 gQLies = vec3(0.0);
 vec3 qSnowfield(vec3 col, vec2 wp, QTurf t, float road, float above, float ao, float grassy) {
   vec2 dx = gQDx.xz;
@@ -58,7 +58,7 @@ vec3 qSnowfield(vec3 col, vec2 wp, QTurf t, float road, float above, float ao, f
   float furrow = sin(line) * gQLies.y * smoothstep(0.35, 0.7, t.blot.b) * (1.0 - smoothstep(0.14, 0.4, length(dx) + length(dy)));
   float facing = clamp(dot(n.xz, normalize(uSunDir.xz + 1e-4)) * 4.0, -1.0, 1.0);
   // (The sun only whitens a slope so far, or no drift would show on it.)
-  float s = 0.1 + (facing > 0.0 ? 0.16 : 0.6) * facing + gQLies.x * 0.5 + ridge * 0.5 * open + heap * 0.6 + furrow * 0.2;
+  float s = 0.1 + (facing > 0.0 ? 0.16 : 0.6) * facing + gQLies.x * 0.5 + ridge * 0.5 * open + heap * 0.6 + furrow * 0.24;
   vec3 white = qSnowTone(s - shelter * 0.45);
   // The meadow's own washes, a breath of them, and the hand that laid them.
   white = mix(white, qWashOf(t.blot, t.broad, white, 0.0), 0.16);
