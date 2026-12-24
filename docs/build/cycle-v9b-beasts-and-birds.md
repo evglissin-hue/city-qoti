@@ -70,6 +70,6 @@ The rig, the bones, the gaits and every name the kits export stay. What changes 
 
 **Snow.** What is painted with `Hide` is marked warm (`WARM_SURFACE`, surface.ts): the kit material lets only a few flakes lie on it, where before a beast in winter was white from the ears back.
 
-**Cost.** Not measured here. What should cost most: the swimmers' batch, where every bird on the water runs all 5,700 corners of the batch to show its own 1,200 (26 of them on Medium, 64 on High); then a set of parts for each guise in a pasture (ewe, ram, lamb), where there was one for all. Turn down first: `CRITTER_CAP` in `layers/critters.ts` (it was 48 and 10 on Medium, and is 56 and 26), then `ROOKS` in `layers/birds.ts`.
+**Cost.** Not measured here. What should cost most: the swimmers' batch, where every bird on the water runs all 5,700 corners of the batch to show its own 1,200 (26 of them on Medium, 64 on High); then what is new when it is about, a set of parts for each kind of bird and wild one in view (nothing is drawn for who is not). A pen takes about as many sets as it did: one for each guise in it, where it was one for each of three coats. Turn down first: `CRITTER_CAP` in `layers/critters.ts` (it was 48 and 10 on Medium, and is 56 and 26), then `ROOKS` in `layers/birds.ts`.
 
 **Next.** Voices for the rooks, the owl and the kestrel; the still hens in farmhouse yards and gardens (`hen` in `kits/details.ts`) are the old ones; a look at the habits in a farmyard, which `grown` has none of; the wolves on a raid night.
