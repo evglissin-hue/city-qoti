@@ -106,16 +106,21 @@ export const coldFrame: Kit = {
       palette.soil,
       [0, 1, 0],
     );
-    // Seedlings in the open middle bay: three rows of little leaf pairs.
+    // Lettuces in the open middle bay, three rows of them, some further on than others.
     s.surface(SURFACE.leaf);
+    for (let r = 0; r < 3; r++)
+      for (let i = 0; i < 2; i++)
+        s.sow(
+          'cabbage',
+          (r + i) % 3 === 1 ? 1 : 2,
+          [-0.035 + i * 0.07 + (rnd() - 0.5) * 0.01, 0.068, -0.11 + r * 0.105],
+          r * 7 + i,
+          0.42 + 0.16 * rnd(),
+        );
     s.levels(
+      () => undefined,
       () => {
-        for (let r = 0; r < 3; r++)
-          for (let i = 0; i < 3; i++)
-            bud(s, -0.055 + i * 0.055 + (rnd() - 0.5) * 0.008, 0.095, -0.11 + r * 0.105, 0.024, sprout);
-      },
-      () => {
-        for (const z of [-0.11, 0, 0.1]) farBox(s, -0.075, 0.07, z, 0.075, 0.1, z + 0.035, sprout);
+        for (const z of [-0.11, 0, 0.1]) farBox(s, -0.075, 0.07, z, 0.075, 0.09, z + 0.035, sprout);
       },
     );
     const bay = (2 * X - 0.03) / 3;
@@ -342,36 +347,198 @@ export const scarecrow: Kit = {
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 529);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A scarecrow on a crossed pole: a patched coat, straw at the cuffs, a sacking head with a
-    // stitched smile under a wide straw hat, and a crow on one arm, entirely unconcerned.
+    // Somebody's old coat on a crossed pole, cut for a bigger man: its tails hang to the knee it has not got,
+    // the hem has gone, straw stands out of the cuffs. A sacking head with a stitched smile under a hat that
+    // was good once, and a crow on one arm, entirely unconcerned.
     s.surface(SURFACE.timber);
     beam(s, [0, 0, 0], [0, 0.62, 0], 0.016, palette.darkWood);
-    beam(s, [-0.22, 0.44, 0], [0.22, 0.44, 0], 0.012, palette.darkWood);
-    s.surface(SURFACE.cloth);
+    beam(s, [-0.24, 0.45, 0], [0.24, 0.435, 0], 0.012, palette.darkWood);
     const coat = vary(pick([0x6a7f9a, 0x8a5a3a, 0x5f7a4a], rnd), rnd, 0.2);
-    s.rbox(-0.08, 0.24, -0.05, 0.08, 0.47, 0.05, coat, 0.02);
-    beam(s, [-0.07, 0.44, 0], [-0.19, 0.43, 0], 0.03, coat);
-    beam(s, [0.07, 0.44, 0], [0.19, 0.43, 0], 0.03, coat);
-    s.nearOnly(() => {
-      s.box(-0.05, 0.3, 0.05, 0.0, 0.35, 0.056, palette.mustard);
-      s.box(0.02, 0.38, 0.05, 0.06, 0.42, 0.056, palette.accentRed);
-    });
-    s.surface(SURFACE.thatch);
+    const worn = mixHex(coat, 0xd8cdb4, 0.24);
+    const lining = mixHex(coat, 0x2c2430, 0.45);
     const straw = vary(palette.roofThatch, rnd, 0.2);
-    for (const x of [-0.22, 0.22]) s.blob(x, 0.43, 0, 0.025, 0.03, 0.025, straw, 0);
-    s.blob(0, 0.23, 0, 0.06, 0.03, 0.04, straw, 0);
     s.surface(SURFACE.cloth);
-    s.blob(0, 0.54, 0, 0.06, 0.065, 0.055, 0xd8c08a, 1);
+    // The shirt, and the coat hung open over it: a front to either side and a back, flared, the hem ragged.
+    s.box(-0.05, 0.2, -0.03, 0.05, 0.47, 0.034, 0xe9dcc0, 'tb');
+    const hem = (): number => 0.12 + 0.05 * rnd();
+    const both = (a: V3, b: V3, c: V3, d: V3, hex: number, out: V3): void => {
+      s.quad(a, b, c, d, hex, out);
+      s.quad(a, b, c, d, lining, [-out[0], -out[1], -out[2]]);
+    };
+    for (const k of [-1, 1]) {
+      const [low, mid] = [hem(), hem()];
+      both(
+        [k * 0.13, low, 0.03],
+        [k * 0.045, mid, 0.092],
+        [k * 0.02, 0.47, 0.05],
+        [k * 0.088, 0.48, 0.01],
+        coat,
+        [k * 0.5, 0.1, 1],
+      );
+      both(
+        [k * 0.13, low, 0.03],
+        [k * 0.12, hem(), -0.075],
+        [k * 0.08, 0.48, -0.04],
+        [k * 0.088, 0.48, 0.01],
+        worn,
+        [k, 0.1, -0.2],
+      );
+      both(
+        [k * 0.12, hem(), -0.075],
+        [0, hem() + 0.02, -0.1],
+        [0, 0.485, -0.05],
+        [k * 0.08, 0.48, -0.04],
+        coat,
+        [k * 0.2, 0.1, -1],
+      );
+      // A sleeve, wider at the cuff, hanging off the pole a little.
+      const at = (u: number): V3 => [k * (0.07 + 0.145 * u), 0.462 - 0.022 * u, 0];
+      const girth = (u: number): number => 0.034 + 0.016 * u;
+      const [p, q] = [at(0), at(1)];
+      for (const [y, z] of [
+        [0.5, 0.86],
+        [0.5, -0.86],
+        [-1, 0.7],
+        [-1, -0.7],
+      ] as const) {
+        const drop = y < 0 ? 1.5 : 0.7;
+        const e = (c: V3, u: number, yy: number, zz: number): V3 => [
+          c[0],
+          c[1] + yy * girth(u) * drop,
+          c[2] + zz * girth(u),
+        ];
+        s.quad(
+          e(p, 0, y, z),
+          e(q, 1, y, z),
+          e(q, 1, y > 0 ? 1 : -1, 0),
+          e(p, 0, y > 0 ? 1 : -1, 0),
+          y > 0 ? worn : coat,
+          [0, y, z],
+        );
+        s.quad(e(p, 0, y, z), e(q, 1, y, z), e(q, 1, 0, z), e(p, 0, 0, z), coat, [0, 0, z]);
+      }
+    }
     s.nearOnly(() => {
-      for (const x of [-0.022, 0.022]) s.blob(x, 0.56, 0.05, 0.008, 0.008, 0.006, palette.ink, 0);
-      s.box(-0.025, 0.52, 0.052, 0.025, 0.526, 0.056, palette.ink);
+      // Two buttons left of five, a patch in somebody's good red, the collar still turned up, and a scarf.
+      for (const y of [0.3, 0.36])
+        s.box(0.036, y, 0.078 - 0.12 * (y - 0.28), 0.048, y + 0.012, 0.088 - 0.12 * (y - 0.28), 0xe8c65a);
+      s.quad(
+        [-0.1, 0.25, 0.079],
+        [-0.052, 0.255, 0.087],
+        [-0.054, 0.31, 0.078],
+        [-0.096, 0.305, 0.066],
+        palette.accentRed,
+        [-0.4, 0, 1],
+      );
+      for (const k of [-1, 1])
+        both(
+          [k * 0.02, 0.462, 0.056],
+          [k * 0.082, 0.475, 0.0],
+          [k * 0.076, 0.525, -0.012],
+          [k * 0.04, 0.505, 0.05],
+          worn,
+          [k * 0.6, 0, 0.8],
+        );
+      s.box(-0.045, 0.478, -0.045, 0.045, 0.503, 0.052, palette.mustard);
+      s.box(0.012, 0.36, 0.052, 0.036, 0.485, 0.064, palette.mustard);
     });
+    // Straw at the cuffs, the neck and below the coat.
     s.surface(SURFACE.thatch);
-    s.cylinder(0, 0, 0.13, 0.12, 0.585, 0.6, straw, 10);
-    s.cylinder(0, 0, 0.06, 0.035, 0.6, 0.67, straw, 8);
+    const tuft = (at: V3, way: V3, n: number, l: number): void => {
+      for (let i = 0; i < n; i++) {
+        const j = (): number => (rnd() - 0.5) * 0.9;
+        const end: V3 = [
+          at[0] + (way[0] + j() * 0.6) * l,
+          at[1] + (way[1] + j() * 0.7) * l,
+          at[2] + (way[2] + j() * 0.7) * l,
+        ];
+        const w = 0.011;
+        for (const f of [1, -1])
+          s.tri([at[0], at[1] + w, at[2]], [at[0], at[1] - w, at[2] + w], end, i % 2 ? straw : 0xf0d488, [
+            0,
+            0.3 * f,
+            f,
+          ]);
+      }
+    };
+    s.nearOnly(() => {
+      tuft([-0.215, 0.44, 0], [-1, -0.25, 0], 6, 0.07);
+      tuft([0.215, 0.44, 0], [1, -0.25, 0], 6, 0.07);
+      tuft([0, 0.17, 0], [0, -1, 0], 6, 0.08);
+      tuft([0, 0.5, 0.03], [0, -0.2, 0.7], 4, 0.05);
+    });
+    s.surface(SURFACE.cloth);
+    s.blob(0, 0.55, 0, 0.056, 0.063, 0.053, 0xd8c08a, 1);
+    s.nearOnly(() => {
+      for (const x of [-0.021, 0.021])
+        s.blob(x, 0.565, 0.049, 0.009, 0.009, 0.006, x < 0 ? palette.ink : 0x5a4636, 0);
+      for (let i = 0; i < 4; i++) {
+        const x = -0.024 + i * 0.016;
+        s.box(
+          x - 0.0065,
+          0.528 + 0.4 * x * x * 20,
+          0.05,
+          x + 0.0065,
+          0.533 + 0.4 * x * x * 20,
+          0.056,
+          palette.ink,
+        );
+      }
+    });
+    // The hat, sat down hard on one side, a poppy in its band.
+    s.surface(SURFACE.thatch);
+    const brim = (y: number, x: number): V3 => [x, y - x * 0.16, 0];
+    const rim = s.low ? 7 : 10;
+    for (let i = 0; i < rim; i++) {
+      const [a, b] = [(i / rim) * Math.PI * 2, ((i + 1) / rim) * Math.PI * 2];
+      const r = (t: number): number => 0.122 * (1 + 0.07 * Math.sin(t * 3 + 1));
+      const out = (t: number): V3 => [
+        Math.cos(t) * r(t),
+        brim(0.588, Math.cos(t) * r(t))[1],
+        Math.sin(t) * r(t),
+      ];
+      const up = (t: number): V3 => [Math.cos(t) * 0.058, 0.604 - Math.cos(t) * 0.009, Math.sin(t) * 0.058];
+      const crown = (t: number): V3 => [
+        Math.cos(t) * 0.036 + 0.006,
+        0.67 - Math.cos(t) * 0.006,
+        Math.sin(t) * 0.036,
+      ];
+      const m = (a + b) / 2;
+      s.quad(out(a), out(b), up(b), up(a), vary(straw, rnd, 0.5), [Math.cos(m) * 0.2, 1, Math.sin(m) * 0.2]);
+      s.tri(out(a), out(b), [0, 0.584, 0], mixHex(straw, 0x6a4a28, 0.3), [0, -1, 0]);
+      s.quad(up(a), up(b), crown(b), crown(a), straw, [Math.cos(m), 0.4, Math.sin(m)]);
+      s.tri(crown(a), crown(b), [0.006, 0.676, 0], vary(straw, rnd, 0.4), [0, 1, 0]);
+    }
     s.surface(SURFACE.plain);
-    s.box(-0.062, 0.6, -0.062, 0.062, 0.62, 0.062, palette.accentRed, 'tb');
-    s.nearOnly(() => bird(s, 0.17, 0.465, 0, 0x2a2a30, 1.3, 0x4a4a50));
+    s.nearOnly(() => {
+      turnedBand(s, 0.6, 0.0585, palette.accentRed);
+      s.blob(0.048, 0.622, 0.038, 0.016, 0.014, 0.012, 0xe2503f, 0);
+      bird(s, 0.165, 0.468, 0, 0x2a2a30, 1.3, 0x4a4a50);
+    });
+    // What it is there to look after, a little of it: poppies round its foot whatever anybody sowed.
+    for (let i = 0; i < 4; i++) {
+      const a = 0.5 + i * 1.7;
+      s.sow('poppy', i % 3, [Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1], 40 + i, 0.62);
+    }
     return s.build();
   },
 };
+
+/** A band of ribbon round a hat, tipped with it. */
+function turnedBand(s: ShapeBuilder, y: number, r: number, hex: number): void {
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
+    const at = (t: number, up: number, k: number): V3 => [
+      Math.cos(t) * k,
+      y + up - Math.cos(t) * 0.009,
+      Math.sin(t) * k,
+    ];
+    const m = (a + b) / 2;
+    s.quad(at(a, 0.004, r), at(b, 0.004, r), at(b, 0.02, r * 0.93), at(a, 0.02, r * 0.93), hex, [
+      Math.cos(m),
+      0.2,
+      Math.sin(m),
+    ]);
+  }
+}

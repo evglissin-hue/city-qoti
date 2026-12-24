@@ -28,7 +28,7 @@ export type Crop =
 const CROPS: Readonly<Record<Crop, { sorts: readonly Sort[]; apart: number }>> = {
   beans: {
     sorts: [sort('runner-bean', 0), sort('runner-bean', 1), sort('runner-bean', 2)],
-    apart: 0.13,
+    apart: 0.17,
   },
   cabbage: { sorts: [sort('cabbage', 0)], apart: 0.135 },
   carrots: { sorts: [sort('roots', 1)], apart: 0.13 },
