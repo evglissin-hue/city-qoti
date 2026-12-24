@@ -47,7 +47,8 @@ import {
 import { spotRange, wetDamp } from '../../audio/street';
 import { hash2 } from '../coords';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
-import { groundY, WATER_Y } from '../surface';
+import { groundY, type SurfaceReader } from '../surface';
+import { wadeY, wadingSpot } from '../waterside';
 import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -294,11 +295,12 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         // The shallows: a river tile by the bank, standing a little in from it.
         const bank = pull(x, z, 1, (a, b) => inMap(a, b) && !m.water(a, b));
         if (!bank) continue;
+        const [hx, hz] = wadingSpot(m as unknown as SurfaceReader, x, z, bank[0], bank[1]);
         out.push({
           kind: 'heron',
           seed: Math.floor(h(33) * 1e6),
-          x: x + 0.5 + bank[0] * 0.2,
-          z: z + 0.5 + bank[1] * 0.2,
+          x: hx,
+          z: hz,
           cx: x + 0.5 - bank[0] * 12,
           cz: z + 0.5 - bank[1] * 12,
           scale: 1,
@@ -1026,7 +1028,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
    */
   function drawHeron(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
     if (!ctx) return false;
-    const stand = WATER_Y - 0.07;
+    const m = ctx.mirror;
     const s = w.scale;
     if (fl) {
       const t = clock - fl.at;
@@ -1034,7 +1036,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       if (run >= fl.dist) return false;
       const x = fl.x + fl.dx * run;
       const z = fl.z + fl.dz * run;
-      const y = stand + Math.min(3, Math.max(0, t - 0.15) * 0.9);
+      const y = wadeY(m, fl.x, fl.z) + Math.min(3, Math.max(0, t - 0.15) * 0.9);
       place(x, y, z, Math.atan2(fl.dx, fl.dz), -0.12 * Math.min(1, t), s);
       poseHeron(art, heronFly(t, heron), base, frame, t > 0.2);
       return true;
@@ -1045,8 +1047,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     const k = Math.floor(tt / cyc);
     const ph = tt / cyc - k;
     const spot = (i: number): [number, number] => [
-      w.x + (rnd(w.seed, i, 37) - 0.5) * 0.5,
-      w.z + (rnd(w.seed, i, 39) - 0.5) * 0.5,
+      w.x + (rnd(w.seed, i, 37) - 0.5) * 0.3,
+      w.z + (rnd(w.seed, i, 39) - 0.5) * 0.3,
     ];
     const [ax, az] = spot(k);
     const [bx, bz] = spot(k + 1);
@@ -1077,7 +1079,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       if (u < 1) heronStrike(u, heron);
       else heronStand(rnd(w.seed, k, 43) < 0.5 ? 0 : 1, clock, w.seed, heron);
     }
-    place(x, stand, z, heading, 0, s);
+    // (On its stone, or with its feet on the bed.)
+    place(x, wadeY(m, x, z), z, heading, 0, s);
     poseHeron(art, heron, base, frame);
     return true;
   }

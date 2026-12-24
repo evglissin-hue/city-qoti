@@ -3,7 +3,7 @@
 // round the stage awake.
 import { content, handWords } from '@qoti/content';
 import { TICKS_PER_DAY } from '../../../constants';
-import type { Place, WorldState } from '../../../contracts';
+import type { Place, Undertaken, WorldState } from '../../../contracts';
 import { rngFromSeed } from '../../../rng/streams';
 import { findById } from '../../../state/entities';
 import { fillText, residentName } from '../../../view/hamlet';
@@ -17,24 +17,29 @@ import { guestsAt, innsStanding, roomsOfDef } from '../../tourism/inns';
 import { takeFood } from '../larder';
 import {
   companies,
-  crowdRound,
   homeDoor,
   lastCrowd,
   manhattan,
+  openPlaces,
   placeName,
   placeOf,
   record,
   seasonNow,
-  seatsRound,
+  seatsAt,
+  visitorsAt,
   withSeats,
 } from '../measure';
 import { countEvening, drawAt } from './crowd';
 import type { CardRule } from './rule';
 
-/** `data`: how big a full house is, the day one was last counted, and how many had a bed last night. */
+/**
+ * `data`: how big a full house is, the day one was last counted, how many had a bed last night, and the
+ * seats within earshot of the stage on the morning it was first set up there.
+ */
 const FOLK = 0;
 const HELD = 1;
 const BEDS = 2;
+const SEATS = 3;
 /** The hour they set up, and the hour they sit down to breakfast. */
 const SETS_UP = 6;
 const EATS = 7;
@@ -81,9 +86,28 @@ function stage(state: WorldState): Place | undefined {
   return best;
 }
 
-/** "no seats", "one seat", "14 seats": what stands before the stage. */
-function seatWords(n: number): string {
-  return n === 1 ? 'one seat' : `${n === 0 ? 'no' : n} seats`;
+/** Steps from the stage that the words still carry. */
+const EARSHOT = 4;
+
+/** The house: everywhere within earshot, whoever's bench it is. */
+export function house(state: WorldState, stage: Place | undefined): Place[] {
+  if (!stage) return [];
+  return openPlaces(state).filter(
+    (p) => p.id === stage.id || [p.tile, ...p.tiles].some((t) => manhattan(t, stage.tile) <= EARSHOT),
+  );
+}
+
+/** Sets the stage where most folk went last, and counts what there is to sit on. */
+function setUp(state: WorldState, u: Undertaken): void {
+  const at = stage(state);
+  if (!at || at.id === u.place) return;
+  u.place = at.id;
+  u.data[SEATS] = seatsAt(house(state, at));
+}
+
+/** Seats put out for them since. */
+function putOut(state: WorldState, u: Pick<Undertaken, 'data' | 'place'>): number {
+  return Math.max(0, seatsAt(house(state, placeOf(state, u.place))) - (u.data[SEATS] ?? 0));
 }
 
 export const players: CardRule = {
@@ -94,7 +118,7 @@ export const players: CardRule = {
     const folk = Math.max(best + def.n.more!, Math.round((best * def.n.percent!) / 100));
     return {
       target: def.n.shows!,
-      data: [Math.max(def.n.least!, Math.min(def.n.most!, folk)), -1, 0],
+      data: [Math.max(def.n.least!, Math.min(def.n.most!, folk)), -1, 0, seatsAt(house(state, at))],
       place: at.id,
     };
   },
@@ -102,20 +126,18 @@ export const players: CardRule = {
     const n = def.n;
     if (!playing(state, n)) {
       // Before they come, the card says where they would play if it were tonight.
-      if (hour === SETS_UP && seasonNow(state).day < n.from!) u.place = stage(state)?.id ?? u.place!;
+      if (hour === SETS_UP && seasonNow(state).day < n.from!) setUp(state, u);
       return;
     }
     if (hour === SETS_UP || !placeOf(state, u.place)) {
-      const at = stage(state);
-      if (at) u.place = at.id;
+      setUp(state, u);
       u.data[BEDS] = Math.min(n.players!, spareBeds(state));
     }
     if (hour === EATS) takeFood(state, n.food!);
     const at = placeOf(state, u.place);
     if (!at) return;
-    // A full house has a seat for every one of them.
-    const folk = u.data[FOLK]!;
-    countEvening(state, u, HELD, crowdRound(state, at) >= folk && seatsRound(state, at) >= folk);
+    const full = visitorsAt(state, house(state, at)) >= u.data[FOLK]!;
+    countEvening(state, u, HELD, full && putOut(state, u) >= n.seats!);
     if (hour !== OVER) return;
     for (const r of state.residents) {
       const door = homeDoor(state, r);
@@ -131,7 +153,8 @@ export const players: CardRule = {
     ['folk', String(u.data[FOLK])],
     ['near', String(def.n.near)],
     ['place', placeName(state, u.place)],
-    ['seats', seatWords(seatsRound(state, placeOf(state, u.place)))],
+    ['out', String(Math.min(def.n.seats!, putOut(state, u)))],
+    ['seats', String(def.n.seats)],
     ['beds', String(Math.min(def.n.players!, playing(state, def.n) ? u.data[BEDS]! : spareBeds(state)))],
     ['players', String(def.n.players)],
   ],

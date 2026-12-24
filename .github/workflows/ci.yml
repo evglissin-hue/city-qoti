@@ -2,7 +2,7 @@
 #   check: install, typecheck, lint, the unit tests' fast tier (npm test), build and bench. The
 #   bench fails on sim and worldgen budgets.
 #   long: the unit tests' long tier (npm run test:long), the ones that play days, seasons and years.
-#   e2e (n of 5): the end-to-end suite (Chromium) in five parallel shards.
+#   e2e (n of 8): the end-to-end suite (Chromium) in eight parallel shards.
 # A pull request is green when check, long and all five e2e jobs pass.
 name: CI
 
@@ -83,20 +83,21 @@ jobs:
         run: npm run test:long
 
   e2e:
-    name: e2e (${{ matrix.shard }} of 5)
+    name: e2e (${{ matrix.shard }} of 8)
     runs-on: ubuntu-24.04
     # A slow runner takes up to 2.5 times an ordinary one's time over the same tests, and the job's
     # limit, like a test's (tools/measure/timeLimitRoom.ts), is there to end a run that hangs, so it
     # needs that room. In three shards the middle one took 55 to 57 minutes on an ordinary runner
     # (54 of the suite's 106) and a runner a third slower was cut off at 75, three runs in five on
-    # 2026-12-21. Playwright splits by test count in file order, and in five shards the longest
-    # takes 26 minutes on an ordinary runner (six would make it 30). When the longest passes 35,
-    # add a shard.
+    # 2026-12-21. Playwright splits by test count in file order, and in five shards the longest took
+    # 26 minutes on an ordinary runner, then 59 and 64 on 2026-12-22 and 23, and was cut off at 90 on
+    # a slow one. In eight it is about 40. When the longest passes 35 on an ordinary runner, add a
+    # shard.
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -114,7 +115,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End to end
-        run: npm run e2e -- --shard=${{ matrix.shard }}/5
+        run: npm run e2e -- --shard=${{ matrix.shard }}/8
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

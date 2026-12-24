@@ -43,7 +43,10 @@ describe('the almanac', () => {
       expect(row.querySelector('svg.painting')).toBeTruthy();
       expect(row.textContent).toContain(season.cards[i]!.count);
     }
-    expect(rows[0]!.querySelector('i')?.textContent).not.toBe(rows[1]!.querySelector('i')?.textContent);
+    // (The gauge under a count is made of the same element, with nothing in it.)
+    const standing = (row: Element): string => row.querySelector(':scope > i')?.textContent ?? '';
+    expect(standing(rows[0]!)).not.toBe('');
+    expect(standing(rows[0]!)).not.toBe(standing(rows[1]!));
     // They lie on the table, and the page is a way to them.
     await view!.click('card-hand-open');
     expect(session.ui.panel.value).toBe('hand');

@@ -148,11 +148,15 @@ The redesign added a second pass on the look (`17-presentation.md`, Visual direc
 | V5 Age of Steam | the Steam kit (was V3) | I4 |
 | V6 Bright Age and grand landmarks | the Bright Age kit (was V4) | I5 |
 | V7 Poster paint, pen and enamel | a new tone curve, light and palette, ink lines, the ground and the country beyond, every home, landmark, workplace, tree and centerpiece remade, and the whole interface and title redrawn | built after I4 wave one (it takes the next free number; V6 keeps its own) |
+| V8 Leaf and water | the river's course, bed, banks and bridges; seven kinds of tree, the wood's edge and floor; meadow, flowers, rock and hill | after V7, beside E1 |
+| V9 Stone, boat and beast | what people make and plant out in the open, boats and carts, beasts and birds, weather and hour, the lane at arm's length | after V8, beside E1 |
 
 A V wave owns render and art paths and touches no sim state, so it runs beside a gameplay wave that owns sim, content, bench and UI paths, as V1 ran beside I3. V2 to V4 are specified with the redesign below. V5 and V6 are as planned before:
 
 - **V5 Age of Steam (with I4 Town)**: the Age of Steam kit (brick, slate, mansards, ironwork, gas lamps, canal locks, barges, works with stacks and smoke), the era moment at the sealed Town Charter, restyling across eras, the Old Town pattern (`18-eras.md`). Lamps of the era color the light map.
 - **V7 Poster paint, pen and enamel** *(built 2026-12-23, `docs/build/cycle-v7-poster-paint.md`)*: the owner's call for a fundamental change of look, between the two waves of I4. `17-presentation.md`, Visual direction, third pass, is its spec; V6's kits start from its materials, its homes' characters and its landmark parts.
+- **V8 Leaf and water** *(built 2026-12-23, `docs/build/cycle-v8-leaf-and-water.md`)*: the owner asked for "even more visual improvements" to nature, trees and water, "another buf round or even two". `17-presentation.md`, Leaf and water, is its spec.
+- **V9 Stone, boat and beast** *(`docs/build/cycle-v9-stone-boat-and-beast.md`)*: the second of those rounds: everything that is neither a house nor the land itself.
 - **V6 Bright Age and grand landmarks (with I5)**: the Bright Age kit (stucco, art deco touches, electric lamps, tram wires, the station), grand landmarks.
 
 ## P1 Quality audit and polish (before I4)
@@ -280,6 +284,21 @@ The owner's playtest of 2026-12-08 said two things: the first hour does not tell
 ## P10 Village kinds (design only so far)
 
 The owner, 2026-12-08: "separate kinds of villages: one of them heavier on production or industry, another on tourism, and early on, pilgrimage ... we start including that in the next quality round." The design is `15-progression.md`, "Village kinds: three ways to make a living": Pilgrims' Rest, Garden Village and Mill Town, each a way to pay for what the town imports, each with its own guests or buyers, its own early tasks and its own changes to the land. A kind is still earned, never picked from a menu; the valley's seed leans it. The first slice is pilgrims at Hamlet walking from the gate to the Old Shrine. P9 waits on the owner's answers to that section's three questions, and on whether "the next quality round" meant P8 or the one after: P8 took it as the one after and wrote the design.
+
+## E1 Two at the table (the evenings, between I4's waves)
+
+The owner's call (2026-12-23), after V7: eight ideas for what a pair does with an evening, "ALL gameplay suggestions. Pls build all". The spec is `23-two-at-the-table.md`; the wave's rules, what is there to use and the order are in `docs/build/e1-wave-notes.md`. It owns the sim, the content and the interface while V8 and V9 own the picture. Save version 15 carries all eight.
+
+- **One card for tonight** (E1A): one ask a lane and one for both, chosen from what the town is short of, with the lists it replaces folded behind it.
+- **Places that remember** (E1B): what happened at a bench stays at that bench, as a small object and a line, and is told there of an evening.
+- **The evening walk** (E1C): lay a way through your own streets and walk it, the two of you, at the height of a shoulder.
+- **Things that take two** (E1D): seven or eight moments in a valley's life that no one seat can do alone.
+- **The town meeting** (E1E): two petitions a season, one seal, and a custom that bends the town from then on.
+- **A hand of undertakings** (E1F): a two minute card game on a season's first morning, which gives the season its name, its edge and its trouble.
+- **The season's riddle** (E1G): who has been leaving flowers at the well, with half the clues in each lens.
+- **The valley takes a turn** (E1H): the river, the wood and the hill say in autumn what they mean to do, and do it at midwinter.
+
+**Accepted when**: a pair, a pair with one of them away and a solo founder can each play every one of them on five seeds for three years with nobody stuck and nobody hurt (E1T); a valley that ignores all of it plays as it did; none of it makes the town richer.
 
 ## I4 Town
 

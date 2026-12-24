@@ -5,6 +5,7 @@ import { MAP_SIZE } from '@qoti/sim';
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { RIVER_HAZE_SIZE } from '../lighting';
+import { bridgesIn, pierStones } from '../bridges';
 import { SurfaceTiles, type SurfaceReader } from '../surface';
 import {
   courseAt,
@@ -110,8 +111,8 @@ describe('river course for the map', () => {
 });
 
 describe('river chunks', () => {
-  const bridgeTile = 42 * MAP_SIZE + 92;
-  const roads = new Set([bridgeTile]);
+  /** A street over the river at z 42, bank to bank. */
+  const roads = new Set(Array.from({ length: 8 }, (_, i) => 42 * MAP_SIZE + 89 + i));
 
   it('flow runs downstream along a straight river', () => {
     const v = new Vector2();
@@ -140,27 +141,42 @@ describe('river chunks', () => {
     for (let i = 0; i < hf.count; i++) expect(hf.getX(i)).toBeGreaterThan(0.8);
   });
 
-  it('puts foam at a bridge, trailing downstream, and none far away or upstream', () => {
-    const tiles = new SurfaceTiles(valley(straight, roads));
+  it('puts foam at the piers of a bridge, trailing downstream, and none far away or upstream', () => {
+    const reader = valley(straight, roads);
+    const street = { ...reader, road: (x: number, z: number) => (reader.road(x, z) ? 3 : 0) };
+    const tiles = new SurfaceTiles(street);
     const g = waterGeometry(tiles, 5, 2)!;
     const p = g.getAttribute('position');
     const foam = g.getAttribute('wfoam');
-    let under = 0;
+    const shade = g.getAttribute('wshade');
+    const piers = bridgesIn(street, 80, 32, 95, 47).flatMap(pierStones);
+    expect(piers.length).toBeGreaterThan(1);
+    // The pier's nose on the downstream side, somewhere in this chunk.
+    const nose = piers.filter((s) => s.z > 42.5 && s.x < 95.5)[0]!;
+    let at = 0;
     let down = 0;
     let up = 0;
     let far = 0;
+    let under = 0;
+    let clear = 0;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i);
       const z = p.getZ(i);
-      if (x >= 92 && x <= 93 && z >= 42 && z <= 43) under = Math.max(under, foam.getX(i));
-      if (x >= 92 && x <= 93 && z >= 43.5 && z <= 44) down = Math.max(down, foam.getX(i));
-      if (x >= 92 && x <= 93 && z >= 41 && z <= 41.5) up = Math.max(up, foam.getX(i));
+      const near = Math.abs(x - nose.x) < 0.2;
+      if (near && Math.abs(z - nose.z) < 0.2) at = Math.max(at, foam.getX(i));
+      if (near && z > nose.z + 0.6 && z < nose.z + 1) down = Math.max(down, foam.getX(i));
+      if (z > 40.5 && z < 41.4) up = Math.max(up, foam.getX(i));
       if (z < 38) far = Math.max(far, foam.getX(i));
+      if (z > 42.3 && z < 42.7) under = Math.max(under, shade.getX(i));
+      if (z < 41.7 || z > 43.3) clear = Math.max(clear, shade.getX(i));
     }
-    expect(under).toBeGreaterThan(0.95);
+    expect(at).toBeGreaterThan(0.9);
     expect(down).toBeGreaterThan(0.3);
     expect(up).toBeLessThan(0.05);
     expect(far).toBe(0);
+    // It lies dark under the deck, and nowhere else.
+    expect(under).toBeGreaterThan(0.95);
+    expect(clear).toBe(0);
   });
 
   it('has no foam without a bridge', () => {
