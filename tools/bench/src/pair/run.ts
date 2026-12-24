@@ -1,14 +1,18 @@
 // `npm run pair -w @qoti/bench -- [seed or save.qoti] [days] [company]`: two people at the table of a bench
 // valley, from its founding or from a save of one: how the town did by season, what they met, what was left
 // undone, and every flag. The last line is all of it again as JSON (`ROW {...}`), for the tables.
-// The company `none` leaves the table bare: the autoplayer alone, as its own tables have it.
+// The company `none` leaves the table bare: the autoplayer alone, as its own tables have it. PAIR_SET turns
+// numbers for the run (`numbers.ts`), and PAIR_QUIET=1 prints the last line alone.
 import { readFileSync } from 'node:fs';
 import { DAYS_PER_SEASON, deserialize, hashState } from '@qoti/sim';
 import { autoplay } from '../autoplay';
 import { Pair, type CompanyId } from './index';
+import { setNumbers } from './numbers';
 import { townDay, townSeasons, type TownDay } from './townLine';
 
 const [seed = 'oak', days = '12', company = 'both'] = process.argv.slice(2);
+const turned = setNumbers(process.env.PAIR_SET ?? '');
+const say = process.env.PAIR_QUIET ? () => undefined : console.log;
 const pair = company === 'none' ? undefined : new Pair(company as CompanyId);
 const from = seed.endsWith('.qoti') ? deserialize(readFileSync(seed)) : undefined;
 const town: TownDay[] = [];
@@ -23,12 +27,13 @@ const r = autoplay(seed, Number(days), {
 const took = Math.round((performance.now() - t0) / 1000);
 const w = r.hamlet.world;
 const name = seed.split('/').pop()!.replace('.qoti', '');
-console.log(`${name}, ${days} days, ${company}: ${w.residents.length} people, ${w.charter.rank}, ${took} s`);
+say(`${name}, ${days} days, ${company}: ${w.residents.length} people, ${w.charter.rank}, ${took} s`);
 
+for (const t of turned) say(`turned ${t}`);
 const seasons = townSeasons(town);
 const heads = Object.keys(seasons[0] ?? {});
-console.log(heads.map((h) => h.padStart(8)).join(''));
-for (const s of seasons) console.log(heads.map((h) => String(s[h]).padStart(8)).join(''));
+say(heads.map((h) => h.padStart(8)).join(''));
+for (const s of seasons) say(heads.map((h) => String(s[h]).padStart(8)).join(''));
 
 const kinds: Record<string, number[]> = {};
 const tallies: Record<string, [string, number][]> = {};
@@ -43,24 +48,27 @@ if (pair) {
       .slice(0, 14)
       .map(([what, x]) => (what ? `${what} ${x}` : String(x)))
       .join(', ');
-    console.log(`${k.padEnd(18)} ${kinds[k].join(' ').padEnd(26)} ${rows}`);
+    say(`${k.padEnd(18)} ${kinds[k].join(' ').padEnd(26)} ${rows}`);
   }
-  for (const l of pair.card.left()) if (l.tried) console.log(`left: day ${l.day} ${l.key} (${l.tried})`);
-  for (const act of pair.duetting.never()) console.log(`never: ${act}`);
-  for (const f of pair.table.flags) console.log(`FLAG ${f.kind} day ${f.day}: ${f.detail}`);
+  say(`marks: ${[...pair.marks].map(([k, d]) => `${k} ${d}`).join(', ')}`);
+  for (const l of pair.card.left()) if (l.tried) say(`left: day ${l.day} ${l.key} (${l.tried})`);
+  for (const act of pair.duetting.never()) say(`never: ${act}`);
+  for (const f of pair.table.flags) say(`FLAG ${f.kind} day ${f.day}: ${f.detail}`);
 }
-for (const i of r.health) console.log(`HEALTH ${i.kind} ${i.id}: ${i.text}`);
+for (const i of r.health) say(`HEALTH ${i.kind} ${i.id}: ${i.text}`);
 console.log(
   `ROW ${JSON.stringify({
     seed: name,
     days: Number(days),
     company,
+    ...(turned.length > 0 && { turned }),
     took,
     hash: hashState(w),
     seasons,
     kinds,
     tallies,
     never: pair?.duetting.never() ?? [],
+    marks: Object.fromEntries(pair?.marks ?? []),
     flags: pair?.table.flags ?? [],
     health: r.health.map((i) => `${i.kind} ${i.text}`),
   })}`,

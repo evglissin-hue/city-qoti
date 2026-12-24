@@ -21,6 +21,8 @@ export class Walking {
   private plan = { day: -1, going: false, at: 0, late: -1, home: -1 };
   /** Sights this seat has looked at and let be, on this walk. */
   private readonly passed = new Set<string>();
+  /** What was noticed and still waits, by its id: the kind of it. */
+  private readonly waits = new Map<number, string>();
   /** The walk under way as the pair last saw it. */
   private out: { day: number; steps: number; shown: Set<string>; sat: boolean } | null = null;
 
@@ -28,8 +30,25 @@ export class Walking {
 
   hour(): void {
     const { day, hour } = this.t.now;
+    this.became();
     if (hour === WALK.layHour) this.lay(day);
     if (hour >= WALK.fromHour && this.plan.day === day && this.plan.going) this.setOff(hour);
+  }
+
+  /** What has become of what they noticed: put right, by whom, or let go, or over by itself. */
+  private became(): void {
+    const t = this.t;
+    const now = new Map(t.w.walk.noticed.map((n) => [n.id, n]));
+    for (const n of now.values()) {
+      if (!n.done && !this.waits.has(n.id)) this.waits.set(n.id, n.kind);
+      if (n.done && this.waits.delete(n.id))
+        t.note(n.done.by.length > 0 ? 'walk.right' : 'walk.right-by-itself', n.kind);
+    }
+    for (const [id, kind] of [...this.waits])
+      if (!now.has(id)) {
+        this.waits.delete(id);
+        t.note('walk.let-go', kind);
+      }
   }
 
   /** After every turn: what there is to see, who comes after, and what became of it. */
@@ -53,6 +72,8 @@ export class Walking {
 
   private lay(day: number): void {
     const t = this.t;
+    // Nobody goes out with a lantern before anybody has said that one does.
+    if (t.w.walk.told < 0) return;
     const who = t.players();
     // Four evenings in five they go, and never on a night to stay in (which nobody can see coming at four).
     const going = who.length > 0 && t.roll('walk', 5) > 0;

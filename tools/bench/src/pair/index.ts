@@ -28,6 +28,8 @@ export class Pair implements PairHooks {
   arguing!: Arguing;
   riddling!: Riddling;
   duetting!: Duetting;
+  /** The day index each thing first came: the end of the first days guide, a rank, a feature. */
+  readonly marks = new Map<string, number>();
   private hour = -1;
 
   constructor(readonly id: CompanyId) {}
@@ -61,6 +63,7 @@ export class Pair implements PairHooks {
     if (hour !== this.hour) {
       this.hour = hour;
       if (hour === COMES) this.comeAndGo();
+      this.mark();
       this.card.hour();
       this.drafting.hour();
       this.arguing.hour();
@@ -70,6 +73,20 @@ export class Pair implements PairHooks {
     }
     this.walking.turn();
     this.duetting.turn();
+  }
+
+  private mark(): void {
+    const w = this.table.w;
+    const { day } = this.table.now;
+    const first = (what: string, is: boolean, on = day): void => {
+      if (is && !this.marks.has(what)) this.marks.set(what, on);
+    };
+    first('guide over', w.guide.over);
+    first('first card', w.table.day >= 0);
+    first('walk letter', w.walk.told >= 0);
+    first('village', w.charter.rank !== 'hamlet');
+    first('town', w.charter.rank === 'town');
+    for (const [f, on] of w.table.opened) first(f, true, on);
   }
 
   /** Whoever is due in this morning comes in, and whoever is not goes. */
