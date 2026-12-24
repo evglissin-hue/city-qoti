@@ -120,6 +120,43 @@ export class Hands {
     this.lay('flower-bed', place.tile, 2, 2);
   }
 
+  /**
+   * Another good place within a step or two of going on from this one: the one there is that needs it most,
+   * else a few seats and a light on the nearest open ground that is nobody's yet.
+   */
+  another(place: Place, folk: number): void {
+    const step = content.places.nextStopRadius;
+    const open = openPlaces(this.w);
+    const next = open.filter((p) => p.id !== place.id && manhattan(p.tile, place.tile) <= step);
+    if (next.some((p) => lastCrowd(this.w, p.id) >= folk)) return;
+    if (next.length > 0) return this.dress(busiest(this.w, next)[0], folk);
+    const taken = new Set(open.flatMap((p) => p.tiles));
+    const free = (t: number): boolean => openGround(this.w, t) && !taken.has(t);
+    const [x, z] = [place.tile % MAP_SIZE, Math.floor(place.tile / MAP_SIZE)];
+    for (let r = 5; r <= step; r++)
+      for (let dx = -r; dx <= r; dx++)
+        for (const dz of [r - Math.abs(dx), Math.abs(dx) - r]) {
+          const t = at(x + dx, z + dz);
+          if (!none(t, 1, (i) => !free(i))) continue;
+          this.lay('lantern', t, 1, 0);
+          this.lay('bench', t, Math.ceil(folk / 2), 1);
+          return;
+        }
+  }
+
+  /** A market stall by each of these with no counter in reach, up to `n` of them. */
+  stalls(places: readonly Place[], n: number): void {
+    const reach = content.places.serveRadius;
+    const far = (x: number, z: number, p: Place): number =>
+      Math.max(Math.abs(x - (p.tile % MAP_SIZE)), Math.abs(z - Math.floor(p.tile / MAP_SIZE)));
+    let left = n;
+    for (const p of places) {
+      if (left === 0 || this.w.economy.treasury < 1500) return;
+      if (this.w.buildings.some((b) => b.def === 'market-stall' && far(b.x, b.z, p) <= reach + 1)) continue;
+      if (this.planner.build('market-stall', (x, z) => far(x, z, p) <= reach - 1)) left--;
+    }
+  }
+
   /** The seats at a place and round it, as they stand. */
   seatsBy(place: Place): number {
     return withSeats(this.w, place).reduce((n, p) => n + p.seats - p.childSeats, 0);
@@ -334,8 +371,9 @@ const HELP: Readonly<Record<string, Help>> = {
   },
   'home-at-ten': (h, u) => {
     const folk = u.data[0]!;
-    const near = busiest(h.w, openPlaces(h.w)).filter((p) => lastCrowd(h.w, p.id) < folk);
-    for (const p of near.slice(0, 5)) h.dress(p, 8);
+    const all = busiest(h.w, openPlaces(h.w));
+    for (const p of all.filter((x) => lastCrowd(h.w, x.id) >= folk).slice(0, 4)) h.another(p, folk);
+    for (const p of all.filter((x) => lastCrowd(h.w, x.id) < folk).slice(0, 3)) h.dress(p, 8);
   },
   'honest-pound': (h, _u, day) => {
     if (day > 1) return;
@@ -345,8 +383,16 @@ const HELP: Readonly<Record<string, Help>> = {
   'lamplighters-holiday': (h, u) => {
     const folk = u.data[0]!;
     for (const p of busiest(h.w, openPlaces(h.w)).slice(0, 10)) {
-      const close = homes(h.w).filter((x) => manhattan(x.door, p.tile) <= 4)[0];
-      if (close && p.parts.lit === 0) h.lay('lantern', p.tile, 2, 2);
+      // A lamp by the place that is by somebody's door as well: one that nobody lives by stays dark.
+      if (p.parts.lit === 0) {
+        const [px, pz] = [p.tile % MAP_SIZE, Math.floor(p.tile / MAP_SIZE)];
+        const spots: number[] = [];
+        for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) spots.push(at(px + dx, pz + dz));
+        const doors = homes(h.w).map((x) => x.door);
+        const by = spots.filter((t) => doors.some((d) => manhattan(d, t) <= 3) && openGround(h.w, t));
+        by.sort((a, b) => manhattan(a, p.tile) - manhattan(b, p.tile) || a - b);
+        if (by.length > 0) h.lay('lantern', by[0]!, 1, 0);
+      }
       if (lastCrowd(h.w, p.id) < folk) h.dress(p, 6);
     }
   },
@@ -380,7 +426,9 @@ const HELP: Readonly<Record<string, Help>> = {
     h.send({ t: 'carrier.setReserve', family: 'treats', reserve: 4 });
     h.send({ t: 'carrier.setRule', family: 'treats', rule: 'always', sell: false, places: true });
     h.send({ t: 'carrier.setBudget', coins: 60 });
-    if (day <= 2) for (const p of busiest(h.w, openPlaces(h.w)).slice(0, 8)) h.dress(p, 6);
+    const crowds = busiest(h.w, openPlaces(h.w)).slice(0, 8);
+    if (day <= 3) h.stalls(crowds, 2);
+    if (day <= 2) for (const p of crowds) h.dress(p, 6);
   },
   'no-wheels': (h) => {
     h.send({ t: 'carrier.setReserve', family: 'treats', reserve: 4 });
