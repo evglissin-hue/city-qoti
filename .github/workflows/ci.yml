@@ -13,7 +13,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The branch cycle/e1t-pair lets a run finish that it has waited for (gone before it is merged).
+  cancel-in-progress: ${{ github.head_ref != 'cycle/e1t-pair' }}
 
 permissions:
   contents: read
