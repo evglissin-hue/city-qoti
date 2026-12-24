@@ -82,6 +82,9 @@ export async function createFixtureValley(
   // ?meeting=open and the like sit the town down to a petition (app/meetingFixture.ts).
   const meeting = new URLSearchParams(location.search).get('meeting');
   if (meeting) (await import('./meetingFixture')).meetingFixture(state, meeting);
+  // ?walk=at:18.5+steps:20 and the like set the two of you out on an evening walk (app/walkFixture.ts).
+  const walk = new URLSearchParams(location.search).get('walk');
+  if (walk !== null) (await import('./walkFixture')).walkFixture(state, walk);
   // ?riddle=open and the like put a riddle on the board (app/riddleFixture.ts).
   const riddle = new URLSearchParams(location.search).get('riddle');
   if (riddle) (await import('./riddleFixture')).riddleFixture(state, riddle);

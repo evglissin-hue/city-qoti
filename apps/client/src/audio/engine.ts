@@ -51,6 +51,8 @@ export interface Look {
 export interface AudioSource {
   mirror: Mirror;
   look: () => Look | null;
+  /** Down in the street on the evening walk: the next piece is played by as few as a hamlet has. */
+  strolling?: () => boolean;
 }
 
 export type Bus = 'music' | 'ambience' | 'effects';
@@ -541,7 +543,7 @@ export class AudioEngine implements AudioApi {
     const fest = m.festival.value;
     const today = Math.floor((clock.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     const ctx: MusicContext = {
-      rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
+      rank: this.source?.strolling?.() ? 0 : Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
       // The Old Age until the Town Charter is sealed, whatever the rank; a new era's music turns at
       // the dusk of its first evening (render/eraMoment.ts).
       era: eraFelt(m, clock.tick),

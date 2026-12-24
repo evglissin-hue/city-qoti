@@ -25,6 +25,7 @@ import { MemoryGate, nearMemories } from '../input/stake';
 import { stakeQuestion } from '../input/stakeWords';
 import { startDuets } from './duet';
 import { asksFirst } from './duetGuard';
+import { startStroll } from './stroll';
 import { startTeaBreak } from './teaBreakHost';
 import { reportCrash } from './crash';
 import { FrameSampler } from './frameSampler';
@@ -50,6 +51,7 @@ import { sketchWith } from '../ui/plans';
 import { posterUpText } from '../ui/seasons';
 import { introduceCard } from '../ui/table/introduction';
 import { tableKey } from '../ui/table/turn';
+import { walkKey } from '../ui/walk/evening';
 import { copy } from '../ui/copy';
 import { INPUT_COPY } from '../input/copy';
 import { buildingChoices, buildingLock, mirrorEra, shelfNews } from '../input/catalog';
@@ -129,6 +131,7 @@ export class Session {
   renderer: Renderer | null = null;
   /** Tears down the audio engine when leaving the valley. */
   private stopAudio: (() => void) | null = null;
+  private stopStroll: (() => void) | null = null;
   tools: ToolManager | null = null;
   /** For the debug hook and tests: hashes by turn, first sight of entities, submit times. */
   readonly debug = {
@@ -376,7 +379,11 @@ export class Session {
           }),
     );
     // Sound starts on the first gesture in the valley, never on the title screen.
-    this.stopAudio = installAudio({ mirror: this.mirror, look: () => this.renderer?.rig.look ?? null });
+    this.stopAudio = installAudio({
+      mirror: this.mirror,
+      look: () => this.renderer?.ears ?? null,
+      strolling: () => (this.renderer?.strolling ?? 0) > 0.5,
+    });
     this.tools = new ToolManager(ctx, renderer, renderer.canvas, {
       pointer: (p) => this.pointer(p),
       pointerLeave: () => this.pointerLeft(),
@@ -389,6 +396,7 @@ export class Session {
     this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
     startDuets(this);
+    this.stopStroll = startStroll(this);
   }
 
   /** Send an emote over the existing emote message and show it here too. */
@@ -806,6 +814,9 @@ export class Session {
       case 't':
       case 'T':
         return tableKey(this);
+      case 'y':
+      case 'Y':
+        return walkKey(this);
       case '?':
         this.ui.helpOpen.value = !this.ui.helpOpen.value;
         return true;
@@ -999,6 +1010,8 @@ export class Session {
     this.tools?.dispose();
     setPingSender(null);
     setNoteAsker(null);
+    this.stopStroll?.();
+    this.stopStroll = null;
     this.stopAudio?.();
     this.renderer?.dispose();
     this.host.terminate();

@@ -526,3 +526,4 @@ export { hasOpened, openedOn } from './systems/table/features';
 export { alone, otherHand, otherSeat } from './systems/table/standIn';
 export { meetingView } from './view/meeting';
 export { duetsView, handView, riddleView, tableView, walkView, wildsView } from './view/table';
+export { walkArrives, walkerSince, walkStep } from './systems/walk/pace';

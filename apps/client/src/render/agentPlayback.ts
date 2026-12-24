@@ -12,6 +12,12 @@ import { AGENT_STRIDE, TURN_MS } from '@qoti/sim';
 export const PLAYBACK_DELAY = 1.5;
 /** Frames kept for interpolation. */
 const KEEP = 6;
+/**
+ * A clock that takes several turns over a tick (dusk, and slower still on an evening walk) sends the same
+ * frame again in between. Those are not kept, or folk would step for one turn and stand for two; but a
+ * frame this many turns old is, so that a clock stopped and started again does not glide across the gap.
+ */
+const HELD = 4;
 /** Further than this from where it should be (turns), playback jumps instead of drifting. */
 const SNAP = 6;
 
@@ -33,14 +39,25 @@ export interface AgentSample {
 export class AgentPlayback {
   private readonly frames: AgentFrame[] = [];
   private play = Number.NaN;
+  /** The newest turn heard of, whether or not anything moved in it, and the usual turns from tick to tick. */
+  private newest = Number.NaN;
+  private gap = 1;
 
-  /** Adds a frame for turn `t`; frames for a turn already seen replace nothing and are skipped. */
-  push(t: number, data: Float32Array): void {
+  /**
+   * Adds a frame for turn `t`; frames for a turn already seen replace nothing and are skipped. `moved` is
+   * false for a turn no tick ran in.
+   */
+  push(t: number, data: Float32Array, moved = true): void {
     const last = this.frames[this.frames.length - 1];
     if (last && t <= last.t) {
       if (t < last.t - SNAP) this.clear();
       else return;
+    } else if (last) {
+      this.newest = t;
+      if (!moved && t - last.t < HELD) return;
+      if (t - last.t <= HELD) this.gap += (t - last.t - this.gap) * 0.3;
     }
+    this.newest = t;
     const index = new Map<number, number>();
     for (let o = 0; o + AGENT_STRIDE <= data.length; o += AGENT_STRIDE) index.set(data[o]!, o);
     this.frames.push({ t, data, index });
@@ -50,6 +67,7 @@ export class AgentPlayback {
   clear(): void {
     this.frames.length = 0;
     this.play = Number.NaN;
+    this.newest = Number.NaN;
   }
 
   /** The playback time in turns (NaN before the first frame). */
@@ -61,7 +79,8 @@ export class AgentPlayback {
   advance(dt: number): void {
     const last = this.frames[this.frames.length - 1];
     if (!last) return;
-    const target = last.t - PLAYBACK_DELAY;
+    // Where a tick comes every few turns the frame ahead is that much longer in coming.
+    const target = this.newest - PLAYBACK_DELAY - (this.gap - 1);
     if (!Number.isFinite(this.play) || Math.abs(target - this.play) > SNAP) {
       this.play = target;
     } else {

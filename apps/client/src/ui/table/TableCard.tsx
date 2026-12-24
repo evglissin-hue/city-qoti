@@ -31,6 +31,7 @@ import {
 } from './reading';
 import { CORNER, useTableRoom, type Room } from './room';
 import { Stamp } from './Stamp';
+import { layingWay } from '../walk/evening';
 import { TableThings } from './Things';
 import { foldCard, readFold, tableArrows, turnCard } from './turn';
 import './table.css';
@@ -107,7 +108,11 @@ export function useCorner(session: Session): { room: Room; tucked: boolean; fold
   }
   const open = ui.panel.value;
   const book = !!open && panels.some((p) => p.id === open && p.side === 'book');
-  return { room, tucked: book || room.covered, folded: ui.tableFolded.value ?? room.narrow };
+  return {
+    room,
+    tucked: book || room.covered || layingWay.value,
+    folded: ui.tableFolded.value ?? room.narrow,
+  };
 }
 
 /** How many wants and how much news lie on the back for this lens. Looked up on the hour, never on a tick. */

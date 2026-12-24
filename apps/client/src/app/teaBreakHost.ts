@@ -79,6 +79,7 @@ export class TeaBreakHost {
       !this.session.tools ||
       this.session.ui.photo.value ||
       this.session.ui.following.value !== null ||
+      this.session.renderer.strolling > 0 ||
       (typeof document !== 'undefined' && document.visibilityState === 'hidden'),
   };
 

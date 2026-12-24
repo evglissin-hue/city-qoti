@@ -26,6 +26,7 @@ import {
 import { meetingMemory, TEMPERS } from './petitions';
 import type { Sayings, Temper } from './petitionTypes';
 import { riddleMemory } from './riddles';
+import { walkMemory } from './sights';
 import { handMemories } from './undertakingsChronicle';
 
 /** The numbers of it, all (tune). */
@@ -228,6 +229,7 @@ export const memoryKinds: readonly MemoryKindDef[] = [
   raidTurned,
   riddle,
   teaParty,
+  walkMemory,
   weddingTables,
   wishGranted,
 ];

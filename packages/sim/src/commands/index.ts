@@ -182,6 +182,7 @@ export const ALLOWED_WHEN_APART: ReadonlySet<CommandType> = new Set<CommandType>
   'table.setAside',
   'time.setSpeed',
   'valley.setSettings',
+  'walk.leave',
   'walk.point',
   'walk.unpoint',
   'walk.usual',

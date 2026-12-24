@@ -46,6 +46,7 @@ import { showLayer } from './show';
 import { signsLayer } from './signs';
 import { skyLayer } from './sky';
 import { streetLayer } from './street';
+import { strollersLayer } from './strollers';
 import { telegraphLayer } from './telegraph';
 import { terrainLayer } from './terrain';
 import { treesLayer } from './trees';
@@ -53,6 +54,7 @@ import type { LayerFactory } from './types';
 import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
 import { watersideLayer } from './waterside';
+import { wayRibbonLayer } from './wayRibbon';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
 import { windToysLayer } from './windToys';
@@ -106,12 +108,14 @@ export const layerFactories: readonly LayerFactory[] = [
   signsLayer,
   skyLayer,
   streetLayer,
+  strollersLayer,
   telegraphLayer,
   terrainLayer,
   treesLayer,
   watchmanLayer,
   waterLayer,
   watersideLayer,
+  wayRibbonLayer,
   weatherLayer,
   wildlifeLayer,
   windToysLayer,
@@ -130,4 +134,5 @@ export type { GhostLayer } from './ghosts';
 export type { HighlightArea, OverlaysLayer } from './overlays';
 export type { PetsLayer } from './pets';
 export type { PresenceLayer } from './presence';
+export type { StrollersLayer } from './strollers';
 export type { LayerContext, LayerFactory, RenderLayer } from './types';

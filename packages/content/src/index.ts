@@ -163,6 +163,19 @@ export {
   type DuetCall,
   type DuetDef,
 } from './duets';
+export {
+  SIGHT_KINDS,
+  sightById,
+  sights,
+  WALK,
+  walkLetter,
+  walkMemory,
+  walkPage,
+  walkWords,
+  type SightDef,
+  type SightKind,
+  type SightWords,
+} from './sights';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';

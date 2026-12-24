@@ -256,6 +256,8 @@ export class CameraController {
   /** How far the camera is eased up over a roof or a rise (clearance), and its velocity. */
   private raise = 0;
   private readonly raiseVel = { v: 0 };
+  /** Something else has the camera (an evening walk): hands and keys leave this view where it is. */
+  asleep = false;
   /** The top of whatever stands on a tile (a building's roof), absent none; the renderer sets it. */
   obstacleTop: ((x: number, z: number) => number | null) | null = null;
   /** A set piece has the camera (`stage`): where it is now and how fast it is moving, eye then look. */
@@ -281,7 +283,7 @@ export class CameraController {
       this.cleanup.push(() => target.removeEventListener(type, fn as EventListener, opts));
     };
     on(el, 'pointerdown', (e) => {
-      if (e.button !== 1 && e.button !== 2) return;
+      if (this.asleep || (e.button !== 1 && e.button !== 2)) return;
       e.preventDefault();
       // Shift+right-drag pans too, for mice without a middle button.
       const mode = e.button === 2 && !e.shiftKey ? 'rotate' : 'pan';
@@ -307,6 +309,7 @@ export class CameraController {
       'wheel',
       (e) => {
         e.preventDefault();
+        if (this.asleep) return;
         const g = this.wheel.classify(e, performance.now());
         if (g.kind === 'zoom') this.zoomAt(g.factor, e.clientX, e.clientY);
         else if (g.kind === 'rotate') this.rotateBy(g.dYaw, 0);
@@ -317,6 +320,7 @@ export class CameraController {
     // Safari reports trackpad pinches as gesture events instead of ctrl+wheel.
     const gesture = (e: Event) => {
       e.preventDefault();
+      if (this.asleep) return;
       const g = e as Event & { scale?: number; clientX?: number; clientY?: number };
       const scale = g.scale ?? 1;
       if (e.type === 'gesturestart') this.gestureScale = scale;
@@ -335,7 +339,7 @@ export class CameraController {
       this.cleanup.push(() => el.removeEventListener(type, gesture));
     }
     on(window, 'keydown', (e) => {
-      if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (this.asleep || isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       this.keys.add(e.key.toLowerCase());
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
@@ -681,6 +685,11 @@ export class CameraController {
     this.groundY = this.targetGround();
     this.raise = this.raiseNeeded();
     this.raiseVel.v = 0;
+    this.apply();
+  }
+
+  /** Puts the camera back where the view has it, after something else has moved it. */
+  settle(): void {
     this.apply();
   }
 

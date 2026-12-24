@@ -7,6 +7,7 @@
 // sit on benches near where they stand, turn to a neighbor for a chat, and wave to the ones they
 // know as they pass; all of it derived here from the frames, so the sim never hears of it.
 import {
+  HAND_UP,
   bindResidentMaterial,
   bodyGeometry,
   bundleGeometry,
@@ -74,9 +75,10 @@ import {
   DynamicDrawUsage,
   Euler,
   Frustum,
-  InstancedBufferAttribute,
   IcosahedronGeometry,
+  InstancedBufferAttribute,
   InstancedMesh,
+  MathUtils,
   Matrix4,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -182,6 +184,8 @@ const CHAT_NEAR = 0.75;
 const WAVE_NEAR = 1.4;
 const WAVE_SECONDS = 1.3;
 const WAVE_AGAIN = 45;
+/** How long somebody standing about stays turned to the two of you after you have said good evening. */
+const GREET_SECONDS = 2.6;
 /** An idle resident this close to a free bench seat (tiles) sits on it. */
 const SEAT_NEAR = 1.1;
 /** The bench kit's seat height, and its two places along the seat (bench space, back to +z). */
@@ -236,6 +240,20 @@ export function residentLevel(d2: number, near: number, detail: number): Residen
   return d2 < fullD2 ? 'full' : d2 < fullD2 * 6.25 ? 'simple' : 'dot';
 }
 
+/** Who is out on an evening walk, as folk see them (layers/strollers.ts). */
+export interface WalkersOut {
+  /** The resident who came along, whom that layer draws; 0 for nobody. */
+  readonly companion: number;
+  /** Where folk step aside, as they do for a cart: the walkers, and whoever is looking over their shoulder. */
+  room(): readonly { x: number; z: number; heading: number }[];
+  /** Where this screen's own eyes are down in the street, or null: an umbrella close by comes down for them. */
+  lens(): { x: number; z: number } | null;
+  /** The places on a seat that are kept for them at the end of their way. */
+  kept(): readonly { x: number; z: number }[];
+  /** Whom somebody at (x, z) greets as they come by, once a walk: the way to turn, or null. */
+  greeting(id: number, x: number, z: number): number | null;
+}
+
 export interface AgentsLayer extends RenderLayer {
   /** Full detail distance in tiles (quality preset); simple shapes out to 2.5x, dots beyond. */
   setDetail(distance: number): void;
@@ -246,6 +264,8 @@ export interface AgentsLayer extends RenderLayer {
   pick(origin: Vector3, dir: Vector3): number | null;
   /** Lets walkers step aside for carts: the carts layer whose tracks they keep out of. */
   setCarts(carts: CartsLayer | null): void;
+  /** Lets folk make room for the two of you out on a walk, and raise a hand as you pass. */
+  setWalkers(walkers: WalkersOut | null): void;
   /** Where a resident is drawn right now (world units), or null when not outdoors. */
   positionOf(id: number): Vector3 | null;
   /** Residents drawn last frame per level of detail (debug overlay and tests). */
@@ -321,6 +341,8 @@ const RAIDER_CLOAKS = [0x6b4a63, 0x56633f, 0x4d5866, 0x7a4a3a];
 const WINTER_WOOL = [0xc0523e, 0xd9a441, 0x3f6e8c, 0x7a9a5a, 0xd88a8a, 0xf2ead8];
 /** Umbrellas: black, oxblood, bottle green, navy, mustard and a cheerful red. */
 const UMBRELLAS = [0x2e2a28, 0x7a2e2a, 0x2f5a3c, 0x2c3e5c, 0xc99a3a, 0xc0523e].map((h) => new Color(h));
+/** How near an eye in the street an umbrella begins to come down, and where it is down altogether (tiles). */
+const FOLDS = [2.7, 1.8] as const;
 /** The share of folk out in the rain under an umbrella (the rest pull up a hood). */
 const UMBRELLA_SHARE = 0.6;
 /** Winter coats of plain cloth: browns, slate, moss, a dark blue. */
@@ -425,6 +447,9 @@ interface Track {
   sx: number;
   sz: number;
   stag: number;
+  /** Turned to somebody who came by until this clock, and the way that was. */
+  met: number;
+  to: number;
   /** The lamplighter's pole, 0 carried to 1 raised to a lamp, eased. */
   reach: number;
   /** How far into the festival's dance this figure is, 0 (where they were) to 1 (in the pose). */
@@ -756,6 +781,7 @@ export function agentsLayer(): AgentsLayer {
   let weatherSeen: string | undefined;
   const sep = new SeparationField();
   let carts: CartsLayer | null = null;
+  let walkers: WalkersOut | null = null;
   /** Bench seats (rebuilt when decor changes), who sits where, the last frame's neighbors. */
   let seats: Seat[] = [];
   let seatsDirty = true;
@@ -794,6 +820,8 @@ export function agentsLayer(): AgentsLayer {
   }
   const playback = new AgentPlayback();
   let lastLatest: Float32Array | null = null;
+  /** The tick the last frame was of: a turn no tick ran in moves nobody. */
+  let pushedTick = -1;
   let serial = 0;
   let clock = 0;
   const drawn = { full: 0, simple: 0, dot: 0, near: 0 };
@@ -805,6 +833,14 @@ export function agentsLayer(): AgentsLayer {
   /** A figure's head and hat matrices this frame (its body's times the look's `headAt`, `hatAt`). */
   const headM = new Matrix4();
   const hatM = new Matrix4();
+  const downM = new Matrix4();
+
+  /** An umbrella part way down: drawn in toward the hand that holds it. */
+  function letDown(figure: Matrix4, k: number): Matrix4 {
+    const [hx, hy, hz] = HAND_UP;
+    downM.makeScale(k, k, k).setPosition(hx * (1 - k), hy * (1 - k), hz * (1 - k));
+    return downM.premultiply(figure);
+  }
   /** A figure's presence this frame (render/presence.ts) and its head as it makes it. */
   const presence = { breadth: 1, head: 1 };
   const presentHead: { headScale: [number, number, number]; hatScale: [number, number, number] } = {
@@ -1214,6 +1250,7 @@ export function agentsLayer(): AgentsLayer {
       const cs = carts.serial;
       for (const c of carts.tracks.values()) if (c.seen >= cs - 1) sep.addCart(c.x, c.z, c.heading);
     }
+    for (const w of walkers?.room() ?? []) sep.addCart(w.x, w.z, w.heading);
     for (const [id, t] of tracks) {
       if (t.seen < serial - 1) continue;
       if (t.solid) sep.add(id, t.bx, t.bz, t.fixed);
@@ -1279,7 +1316,9 @@ export function agentsLayer(): AgentsLayer {
     const ag = mirror.agents;
     if (ag.latest !== lastLatest) {
       lastLatest = ag.latest;
-      playback.push(ag.t, ag.latest);
+      const tick = mirror.tick.value;
+      playback.push(ag.t, ag.latest, tick !== pushedTick);
+      pushedTick = tick;
     }
     playback.advance(dt);
     serial++;
@@ -1288,6 +1327,7 @@ export function agentsLayer(): AgentsLayer {
     // Last frame's staged sitters are where an idle resident must not take a seat.
     [stagedSits, stagedSitsNext] = [stagedSitsNext, stagedSits];
     stagedSitsNext.length = 0;
+    for (const s of walkers?.kept() ?? []) stagedSitsNext.push(s.x, s.z);
     const sample = playback.sample();
     // Residents are drawn from the newer frame around the playback time, moved back toward the older.
     const simFrame = sample?.b.data ?? ag.latest;
@@ -1330,6 +1370,8 @@ export function agentsLayer(): AgentsLayer {
       // Carts ride in the same frames; the carts layer draws them.
       if (L[o + 5] === AgentAnim.cart) continue;
       const id = L[o]!;
+      // Whoever is out for a walk with a founder is drawn there, in step with them.
+      if (walkers && id === walkers.companion) continue;
       let x = L[o + 1]!;
       let z = L[o + 2]!;
       let y = L[o + 3]!;
@@ -1376,6 +1418,8 @@ export function agentsLayer(): AgentsLayer {
           sx: 0,
           sz: 0,
           stag: 0,
+          met: 0,
+          to: 0,
           reach: 0,
           fp: 0,
           g: newGaitState(x, z, heading),
@@ -1528,6 +1572,16 @@ export function agentsLayer(): AgentsLayer {
           return true;
         });
       }
+      // The two of you come by of an evening: whoever knows you raises a hand, and turns to do it.
+      if (walkers && canWave && (serial + id) % 6 === 0) {
+        const to = walkers.greeting(id, x, z);
+        if (to !== null) {
+          t.wave = clock + WAVE_SECONDS;
+          t.met = clock + GREET_SECONDS;
+          t.to = to;
+        }
+      }
+      if (idle && t.met > clock) face = t.to;
       // The wave itself is chosen with the gait below (from the elbow, walking or standing).
       const waving = canWave && t.wave > clock;
       // The motion's phase (radians in its cycle) and kind (a trade's work motion, or for the band the
@@ -1797,9 +1851,15 @@ export function agentsLayer(): AgentsLayer {
       }
       headM.multiplyMatrices(m, headAt);
       if (close) hatM.multiplyMatrices(m, hatAt);
-      // Under an umbrella in the rain (the right hand up), unless the hands are busy.
+      // Under an umbrella in the rain (the right hand up), unless the hands are busy. By somebody out on the
+      // evening walk it is let down as they come close, or it would be all they saw.
+      const lens = look.umbrella === null ? null : (walkers?.lens() ?? null);
+      const unfolded = lens
+        ? MathUtils.clamp((Math.hypot(lens.x - x, lens.z - z) - FOLDS[1]) / (FOLDS[0] - FOLDS[1]), 0, 1)
+        : 1;
       const umbrellaUp =
         look.umbrella !== null &&
+        unfolded > 0 &&
         hold === 0 &&
         !staged &&
         (motion === AgentAnim.idle ||
@@ -1934,7 +1994,7 @@ export function agentsLayer(): AgentsLayer {
       }
       if (umbrellaUp)
         propPool('umbrella', isNear).push(
-          m,
+          unfolded < 1 ? letDown(m, unfolded) : m,
           look.umbrella!,
           WHITE,
           WHITE,
@@ -2071,6 +2131,9 @@ export function agentsLayer(): AgentsLayer {
         }
       }
       return best;
+    },
+    setWalkers(w) {
+      walkers = w;
     },
     setCarts(c) {
       carts = c;

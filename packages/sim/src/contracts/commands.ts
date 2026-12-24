@@ -365,4 +365,8 @@ export type RejectReason =
   /** Somebody was asked today already. */
   | 'ASKED_TODAY'
   /** No way can be walked between the points. */
-  | 'NO_WAY';
+  | 'NO_WAY'
+  /** One more point would make the way longer than an evening. */
+  | 'TOO_FAR'
+  /** A storm is over the valley, or raiders are in it: nobody goes out for the pleasure of it. */
+  | 'NOT_TONIGHT';

@@ -53,6 +53,7 @@ import { TownBookPanel } from './TownBook';
 import { TrialPanel } from './Trial';
 import { TurnOutPanel } from './TurnOut';
 import { WalkChip } from './WalkChip';
+import { EveningWalk } from '../walk/EveningWalk';
 import { WatchPanel } from './Watch';
 import { WhatsNewPanel } from './WhatsNew';
 import { WishesPanel } from './Wishes';
@@ -96,6 +97,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'duet', side: 'overlay', component: DuetPanel, modes: STANDARD },
   { id: 'edition', side: 'overlay', component: EditionPanel },
   { id: 'era', side: 'overlay', component: EraCardPanel, modes: STANDARD },
+  { id: 'evening-walk', side: 'world', component: EveningWalk, modes: STANDARD },
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },

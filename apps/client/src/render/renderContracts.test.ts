@@ -91,11 +91,15 @@ describe('static and moving layers (V1.0)', () => {
       // Dogs trotting with their families.
       'pets',
       'presence',
+      // The two of you on an evening walk (hidden and frameless while nobody is out).
+      'strollers',
       // A raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
       // The night watchman on his round.
       'watchman',
       'water',
+      // The light that runs along a way as it is laid (nothing at all once it is).
+      'way-ribbon',
       'weather',
       // Deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',

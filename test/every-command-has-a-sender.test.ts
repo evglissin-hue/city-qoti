@@ -29,17 +29,7 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
 export const OWED_SENDERS: Record<
   string,
   { cycle: 'E1' | 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
-> = {
-  // Two at the table (docs/build/e1-wave-notes.md): each feature's track takes its own off as it builds
-  // the button.
-  'walk.join': { cycle: 'E1', why: 'the evening walk: coming along' },
-  'walk.leave': { cycle: 'E1', why: 'the evening walk: going home' },
-  'walk.notice': { cycle: 'E1', why: 'the evening walk: a sight' },
-  'walk.point': { cycle: 'E1', why: 'the evening walk: laying the way' },
-  'walk.setOff': { cycle: 'E1', why: 'the evening walk: setting off' },
-  'walk.unpoint': { cycle: 'E1', why: 'the evening walk: a point taken back' },
-  'walk.usual': { cycle: 'E1', why: 'the evening walk: the usual way' },
-};
+> = {};
 
 /**
  * Optional fields on commands the client already sends, owed by a named cycle. Keyed
