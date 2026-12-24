@@ -65,6 +65,8 @@ export interface StrollPose {
   yaw: number;
   pitch: number;
   fov: number;
+  /** How much of what is right before the lens is looked through (0 to 1): it could find nowhere clear to stand. */
+  through: number;
 }
 
 /** Something as tall as an eye that stands by the way: a lamp post, a tree with its crown. */
@@ -78,7 +80,7 @@ export interface Tall {
 /** Where the camera may stand off the middle of the way (shares of `aside`), the one it likes best first. */
 const STANDS = [1, 0.5, 0, -0.5, -1] as const;
 /** And how far back, as shares of `back`. */
-const BACKS = [1, 0.72] as const;
+const BACKS = [1, 0.72, 0.52] as const;
 /**
  * Where it may stand round the two of you when you sit (radians, from straight behind you), the one it likes
  * best first: behind a shoulder and looking where you look; then from the side; then, on a seat with its
@@ -97,6 +99,9 @@ const LESS_LIKED = 0.05;
 const KEEP = 0.06;
 /** Nothing stands nearer the lens than this (tiles). */
 const ELBOW = 0.3;
+/** From this wide a tall thing is a crown and not a post, and seconds for its nearest leaves to give way. */
+const CROWN = 0.25;
+const LEAVES = 0.22;
 /** Half of what the picture shows across, near enough (radians). */
 const HALF_ACROSS = 0.62;
 
@@ -200,6 +205,7 @@ export class StrollCamera {
   private readonly va = { v: 0 };
   private readonly vb = { v: 0 };
   private sinceLook = Infinity;
+  private leaves = 0;
   /** How it looks at the seat at the end, once it has looked about there. */
   private viewed: { key: string; angle: number; back: number } | null = null;
 
@@ -281,6 +287,7 @@ export class StrollCamera {
       yaw: to + held,
       pitch: Math.min(most, Math.atan2(ty - y, far)),
       fov: STROLL.fov,
+      through: 0,
     };
   }
 
@@ -338,15 +345,17 @@ export class StrollCamera {
   private consider(w: StrollWhere, dt: number): void {
     this.sinceLook += dt;
     if (w.talls && this.sinceLook > LOOK_EVERY) {
-      // Judged a little ahead: by the time it has moved it is there.
+      // Judged where it is and a little ahead: by the time it has moved it is there, and it may be standing.
       const first = !Number.isFinite(this.sinceLook);
       this.sinceLook = 0;
-      const ahead = { ...w, step: w.step + (first ? 0 : 0.5) };
-      const lead = w.path.at(ahead.step + STROLL.ahead, this.b);
-      const cost = (aside: number, back: number, liked: number): number => {
-        const c = this.standAt(ahead, aside, back);
-        return inTheView(c.x, c.z, Math.atan2(lead.x - c.x, lead.z - c.z), w.talls!) + liked * LESS_LIKED;
+      const taken = (at: StrollWhere, aside: number, back: number): number => {
+        const lead = w.path.at(at.step + STROLL.ahead, this.b);
+        const c = this.standAt(at, aside, back);
+        return inTheView(c.x, c.z, Math.atan2(lead.x - c.x, lead.z - c.z), w.talls!);
       };
+      const soon = { ...w, step: w.step + 0.5 };
+      const cost = (aside: number, back: number, liked: number): number =>
+        Math.max(taken(w, aside, back), first ? 0 : taken(soon, aside, back)) + liked * LESS_LIKED;
       let best = this.stand;
       let least = Infinity;
       for (const [j, back] of BACKS.entries())
@@ -383,6 +392,18 @@ export class StrollCamera {
     return true;
   }
 
+  /** Under a tree whose boughs come down all round there is nowhere clear: then the nearest of them give way. */
+  private lookThrough(w: StrollWhere, at: StrollPose, dt: number): void {
+    const you = w.seat && w.seat.share > 0.5 ? w.seat : w.path.beside(w.step, w.side, this.c);
+    const to = (w.talls ?? []).some(
+      (t) => Math.hypot(t.x - at.x, t.z - at.z) < t.r + 0.1 || (t.r > CROWN && between(at, you, t) > 0.6),
+    )
+      ? 1
+      : 0;
+    this.leaves = this.reduced ? to : this.leaves + (to - this.leaves) * (1 - Math.exp(-dt / LEAVES));
+    if (Math.abs(to - this.leaves) < 2e-3) this.leaves = to;
+  }
+
   /** Moves on by `dt` seconds. */
   step(w: StrollWhere, dt: number): StrollPose {
     this.consider(w, dt);
@@ -409,6 +430,7 @@ export class StrollCamera {
       if (this.near(p, g)) this.pose = g;
     }
     const at = this.pose!;
-    return { ...at, yaw: at.yaw + this.lookYaw, pitch: at.pitch + this.lookPitch };
+    this.lookThrough(w, at, dt);
+    return { ...at, yaw: at.yaw + this.lookYaw, pitch: at.pitch + this.lookPitch, through: this.leaves };
   }
 }

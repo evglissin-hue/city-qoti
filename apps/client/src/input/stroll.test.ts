@@ -137,6 +137,22 @@ describe('the camera of a walk', () => {
   });
 });
 
+it('looks through the nearest leaves only where it can stand nowhere clear of them', () => {
+  const over = { x: corner.at(5).x, z: corner.at(5).z, r: 2.4 };
+  const under = new StrollCamera();
+  let pose = under.step(where(6, { talls: [over] }), 0.1);
+  for (let i = 0; i < 20; i++) pose = under.step(where(6, { talls: [over] }), 0.1);
+  expect(pose.through).toBe(1);
+  // Out from under it again, they come back.
+  for (let i = 0; i < 40; i++) pose = under.step(where(6, { talls: [] }), 0.1);
+  expect(pose.through).toBe(0);
+  // A post it can step aside from is nothing to look through.
+  const clear = new StrollCamera();
+  const post = { x: corner.at(4.4).x, z: corner.at(4.4).z + 0.3, r: 0.06 };
+  for (let i = 0; i < 20; i++) pose = clear.step(where(6, { talls: [post] }), 0.1);
+  expect(pose.through).toBe(0);
+});
+
 describe('the seat at the end', () => {
   const path = new StrollPath(Array.from({ length: 12 }, (_, i) => at(12, i)));
   /** Facing on from the end of the street. */
