@@ -151,6 +151,9 @@ const BED_PLANS: readonly (readonly (readonly [number, number, number, number, n
   ],
 ];
 
+/** Which posy each planting of a bed is in (`POSIES`): warm ones for the most part, one bed in twelve cool. */
+const BED_POSIES: readonly number[] = [0, 3, 1, 5, 4, 0, 3, 2, 1, 5, 3, 4];
+
 export const flowerBed: Kit = {
   id: 'flower-bed',
   kind: 'decor',
@@ -176,7 +179,7 @@ export const flowerBed: Kit = {
       },
     );
     const plan = BED_PLANS[planting % BED_PLANS.length]!;
-    const posy = POSIES[(planting * 5 + 1) % POSIES.length]!;
+    const posy = POSIES[BED_POSIES[planting]!]!;
     flowerDrifts(
       s,
       plan.map(([x, z, r, h, k]) => ({ x, z, r, h, hex: posy[k % posy.length]! })),

@@ -315,9 +315,11 @@ export function createFloraMaterial(
           '  vec3 c = q.rgb;',
           // What is green on it bleaches with the meadow, much less where somebody waters it; what is petal
           // keeps its color.
-          '  float green = clamp((c.g - max(c.r, c.b)) * 9.0, 0.0, 1.0) * (vQLook.x < 0.0 ? 0.35 : 1.0);',
-          '  c = mix(c, vec3(0.62, 0.43, 0.17) * (0.5 + 2.2 * c.g), green * max(uSward.y * 0.72, uAutumn * 0.8));',
-          // From afar a meadow flower is a spot of its petal; a plant in a border is that over its leaves.
+          '  float green = clamp((c.g - max(c.r, c.b)) * 9.0, 0.0, 1.0);',
+          '  c = mix(c, vec3(0.62, 0.43, 0.17) * (0.5 + 2.2 * c.g), green * (vQLook.x < 0.0 ? 0.35 : 1.0) * max(uSward.y * 0.72, uAutumn * 0.8));',
+          // From afar a meadow flower is a spot of its petal; a plant in a border is that over its leaves, and
+          // paler, or a blue one is a hole in the grass.
+          '  c = mix(c, c * 1.12 + 0.07, vQLook.w * (1.0 - green));',
           '  c = mix(c, vec3(0.13, 0.27, 0.06), vQLook.w * 0.85 * (1.0 - smoothstep(0.28, 0.62, vQLook.y)));',
           '  c *= abs(vQLook.x) * (0.72 + 0.36 * vQLook.y);',
           '  c = mix(c, vec3(0.86, 0.89, 0.94), uSnow * 0.55 * smoothstep(0.35, 0.95, vQLook.y));',
