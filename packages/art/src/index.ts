@@ -1,4 +1,16 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  HERB_CELL,
+  HERB_FRAME,
+  HERB_GRID,
+  HERB_SHAPES,
+  HerbPainter,
+  HERBS,
+  herbSheets,
+  type Herb,
+  type HerbId,
+} from './herbs';
+export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
 export { TREE_YEAR } from './kits/trees';

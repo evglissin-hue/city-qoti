@@ -12,6 +12,7 @@ import { LEAF_KIND, LEAF_MASK_GLSL, leafMaskAtlas } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { POOL_GLSL } from './shapePool';
+import { LAID_BACK_GLSL } from './turf';
 import { WIND_GLSL, windUniforms } from './wind';
 
 /**
@@ -187,6 +188,11 @@ if (qPlace > 0.5) {
   if (qPersp) {
     vec4 qAtDepth = projectionMatrix * vec4(0.0, 0.0, min(qStand + (mvPosition.z - qMid.z), -0.55), 1.0);
     gl_Position.z = qAtDepth.z / qAtDepth.w * gl_Position.w;
+#ifdef QOTI_AIRY
+    // (A bush that is all twigs, from farther off: no line of the pen's round what is mostly air.)
+    if (dab > 3.9 && dab < 5.0)
+      gl_Position.z = qLaidBackFrom(gl_Position, cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz, qBase, vec3(0.0, 1.0, 0.0), vec2(AIRY_FROM, AIRY_BY));
+#endif
   }
 } else if (card.z > 0.25) {
   // A ribbon: the middle line of a bough, widened across the view, its shading turned round it.
@@ -199,6 +205,9 @@ if (qPlace > 0.5) {
   QOTI_RIBBON_LIGHT
 }
 `;
+
+/** From how far off (tiles) a bare bush is a haze of twigs, and by where all of it is. */
+const AIRY = '#define QOTI_AIRY\n#define AIRY_FROM 17.0\n#define AIRY_BY 27.0';
 
 /**
  * The crown material. Trees, bushes, hedgerows and the woods' floor draw with it (the meadow's grass
@@ -217,12 +226,13 @@ if (qPlace > 0.5) {
  *
  * Sway follows the one wind (`wind.ts`). Everything is static between steps (`env.staticTime`), so the
  * still frame holds. `skirt` is for trees (their low leaves stand in each other's shade), and so is
- * `leafFall`; bushes, hedges and the floor thin by their geometry. With a `pool` (shapePool.ts) it draws
+ * `leafFall`; bushes, hedges and the floor thin by their geometry. `airy` is for bushes that are bare in
+ * winter: from farther off a haze of twigs, broken at its rim, with no line round it. With a `pool` (shapePool.ts) it draws
  * instances whose vertices are read from the pool's texture.
  */
 export function createCrownMaterial(
   env: WorldEnv,
-  opts: { skirt?: boolean; leafFall?: boolean; pool?: Texture } = {},
+  opts: { skirt?: boolean; leafFall?: boolean; airy?: boolean; pool?: Texture } = {},
 ): MeshLambertMaterial {
   const skirt = opts.skirt !== false ? '1.0' : '0.0';
   const leafFall = opts.leafFall ?? opts.skirt !== false;
@@ -262,6 +272,7 @@ export function createCrownMaterial(
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
           pool ? '#define QOTI_POOL' : '',
+          opts.airy ? `${AIRY}\n${LAID_BACK_GLSL}` : '',
           '#define QOTI_CARD_FLIP 1.0',
           '#ifdef USE_INSTANCING',
           '#define QOTI_CARD_TURN(n) (mat3(instanceMatrix) * (n))',
@@ -375,6 +386,7 @@ export function createCrownMaterial(
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          opts.airy ? AIRY : '',
           'uniform float uSnow;',
           'uniform vec3 uSeasonTint;',
           'uniform float uAutumn;',
@@ -450,7 +462,8 @@ export function createCrownMaterial(
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-${skirt}-${leafFall ? 1 : 0}-${pool ? 1 : 0}`;
+  m.customProgramCacheKey = () =>
+    `qoti-crown-${skirt}-${leafFall ? 1 : 0}-${pool ? 1 : 0}-${opts.airy ? 1 : 0}`;
   return m;
 }
 
@@ -491,6 +504,9 @@ const PAINT = (skirt: string): string => /* glsl */ `
   float id = fract(vQCard.z);
   float relief = 0.0;
   float qFine = 0.0;
+#ifdef QOTI_AIRY
+  float qAiry = 0.0;
+#endif
   vec3 nGiven = normalize(vNormal);
   if (onCard) {
     vec2 cell = fwidth(vQCard.xy);
@@ -502,6 +518,13 @@ const PAINT = (skirt: string): string => /* glsl */ `
       : qLeafMask(vQCard.xy, id, smoothstep(0.16, 0.5, length(cell)), vQMade.z);
     if (cut.x < 0.0) discard;
     relief = cut.y;
+#ifdef QOTI_AIRY
+    if (what > 3.5 && what < 4.5) {
+      qAiry = smoothstep(AIRY_FROM, AIRY_BY, distance(cameraPosition, vQWorld));
+      float air = qNoise(vQCard.xy * vec2(3.4, 2.8) + id * 57.0) * 0.6 + qNoise(vQCard.xy * vec2(8.0, 6.4) + id * 91.0) * 0.4;
+      if (air < qAiry * (0.34 + 0.34 * length(vQCard.xy))) discard;
+    }
+#endif
     // The lobe as a ball, turned by the whole crown's own roundness: a little of it close up, and most of
     // it from afar, where it is the crown one sees and no longer its lobes (the vertex shader's weight).
     qN = normalize(vQLobe.xyz + vec3(0.0, 0.0, vQLobe.w * sqrt(max(0.0, 1.0 - dot(vQCard.xy, vQCard.xy)))));
@@ -596,6 +619,9 @@ const PAINT = (skirt: string): string => /* glsl */ `
   } else if (onCard) {
     // A haze of bare twigs, paler where they thin out against the sky; the snow lies on the upper side of
     // each, and from afar along the top of the whole crown.
+#ifdef QOTI_AIRY
+    c = mix(c, vec3(0.43, 0.38, 0.33), 0.6 * qAiry);
+#endif
     c *= 0.86 + 0.24 * level + 0.2 * up + 0.6 * relief;
     float lie = smoothstep(0.02, 0.24, relief + 0.12 * up + 0.14 * qFine * up);
     c = mix(c, vec3(0.86, 0.9, 0.97), lie * smoothstep(0.2, 0.9, uSnow) * (0.56 + 0.36 * max(up, 0.0)));

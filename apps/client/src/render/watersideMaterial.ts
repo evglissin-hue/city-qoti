@@ -13,6 +13,7 @@ import {
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { groundTexturesFor } from './groundRead';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
+import { meadowPaint } from './meadowPaint';
 import { DROWN_GLSL, riverSheets } from './riverPaint';
 import { WATER_Y } from './surface';
 import { WASH_GLSL } from './washes';
@@ -179,6 +180,7 @@ export function createWatersideMaterial(env: WorldEnv): MeshLambertMaterial {
     Object.assign(shader.uniforms, own, {
       uTime: env.staticTime,
       uRipple: { value: riverSheets().ripple },
+      ...meadowPaint(),
       uGroundColor: { value: groundTexturesFor(env).value?.color ?? plainGround() },
       uSeasonTint: env.seasonTint,
       uAutumn: env.autumn,
