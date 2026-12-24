@@ -4,6 +4,7 @@
 // lies between the two: what a hand does is judged a few counts after it did it.
 import { duets as acts } from '@qoti/content';
 import { DAYS_PER_SEASON, type Duet } from '@qoti/sim';
+import { actById } from '../../../../packages/sim/src/systems/duets/acts';
 import type { Seat } from './company';
 import { handDoes, type HandIndex } from './duetHands';
 import type { Table } from './table';
@@ -64,8 +65,10 @@ export class Duetting {
     const [first, second] = who;
     const two = second !== undefined;
     const both = t.company.seats.length > 1;
-    // A pair with one away waits for them a while; one whose partner never comes to it asks a neighbor in the end.
-    const helper = !two && (!both || day > on + PATIENCE);
+    // A pair with one away waits for them a while, unless the moment will not (the frame goes up without them);
+    // one whose partner never comes to it asks a neighbor in the end.
+    const waits = actById.get(act)?.passing ? 0 : PATIENCE;
+    const helper = !two && (!both || day > on + waits);
     if (!two && !helper) return false;
     const cmd = { t: 'duet.begin', act, ...(helper && { helper: true }) } as const;
     const no = t.refused(first!, cmd);
