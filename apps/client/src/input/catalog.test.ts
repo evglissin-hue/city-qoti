@@ -17,6 +17,7 @@ import {
   hearthGroup,
   lensOffering,
   decorChoices,
+  laidByOf,
   earnHow,
   lockHint,
   shelfNews,
@@ -215,6 +216,27 @@ describe('catalog', () => {
     const creative = mirror({ settings: { ...mockView().settings, mode: 'sandbox' } });
     expect(decorChoices(creative, 'hearth', false).every((c) => !c.locked)).toBe(true);
     expect(decorChoices(m, 'hearth', true).map((c) => c.def.id)).toContain('fence');
+  });
+
+  it('puts what the valley laid by first, open and free, and keeps what is the valley’s own off the shelf', () => {
+    const m = mirror();
+    expect(decorChoices(m, 'hearth', false).some((c) => c.def.tags.includes('valley-own'))).toBe(false);
+    const wilds = { powers: [], moves: [], past: [], bed: [] };
+    m.wilds.value = {
+      ...wilds,
+      laidBy: [
+        ['birdbath', 1],
+        ['gravel-heap', 2],
+      ],
+    };
+    const [first, second, third] = decorChoices(m, 'hearth', false);
+    expect(new Set([first!.def.id, second!.def.id])).toEqual(new Set(['birdbath', 'gravel-heap']));
+    for (const c of [first!, second!])
+      expect(c).toMatchObject({ locked: false, laid: laidByOf(m, c.def.id) });
+    expect(third!.laid).toBeUndefined();
+    // One that has gone down again is locked again, or gone.
+    m.wilds.value = { ...wilds, laidBy: [] };
+    expect(decorChoices(m, 'hearth', false).find((c) => c.def.id === 'birdbath')?.locked).toBe(true);
   });
 
   it('says how every locked piece is earned, in a short label and one warm line (P5H)', () => {

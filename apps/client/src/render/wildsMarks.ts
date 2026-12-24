@@ -24,12 +24,13 @@ const LINES: Readonly<Record<Tone, readonly [alpha: number, half: number]>> = {
   rime: [0.7, 0.06],
 };
 /** The light over the ground itself, and what wet and frost do to it. */
-const WASHES: Readonly<Record<Tone | 'damp', readonly [color: Rgb, alpha: number, rim: number]>> = {
+const WASHES: Readonly<Record<Tone | 'damp' | 'silt', readonly [color: Rgb, alpha: number, rim: number]>> = {
   ice: [TONES.ice, 0.15, 0.4],
   leaf: [TONES.leaf, 0.12, 0.2],
   gold: [TONES.gold, 0.14, 0.15],
   rime: [TONES.rime, 0.72, 0],
   damp: [[0.05, 0.07, 0.04], 0.42, 0],
+  silt: [[0.13, 0.085, 0.055], 0.86, 0],
 };
 const SOIL: Rgb = [0.13, 0.08, 0.05];
 const LIP: Rgb = [0.86, 0.8, 0.64];
@@ -162,6 +163,7 @@ export class Flat {
   /** Everything one move shows that lies flat. */
   signs(s: Signs, size: number): void {
     for (const g of s.ground) this.wash(g.tiles, size, ...WASHES[g.tone]);
+    for (const c of s.combs) this.band(c, 0.07, [0.3, 0.22, 0.15], 0.6, LIFT * 0.8);
     for (const b of s.bands) this.band(b, 0.2, GRASS, 0.62, LIFT * 0.85);
     for (const l of s.lines) {
       const [alpha, half] = LINES[l.tone];

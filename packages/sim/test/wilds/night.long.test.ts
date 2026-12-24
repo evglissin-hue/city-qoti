@@ -2,28 +2,13 @@
 // each move, nobody's evening the worse for it, and a town saved in the middle of it that wakes to the same
 // morning.
 import { describe, expect, it } from 'vitest';
-import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { tickOfTurn } from '../../src/systems/wilds/hours';
 import { finderOf } from '../../src/systems/wilds/where';
 import { runTick } from '../../src/turn';
-import { comingDay, ctxOf, foretold, playTo, tickOf, town, type Town } from './kit';
+import { ctxOf, eve, playTo, tickOf } from './kit';
 import { hurtsNow } from './safety';
-
-/** Ten in the evening before it, three moves told and the winter as winter begins it. */
-function eve(name: Town, ids: readonly string[]): { s: WorldState; due: number } {
-  const s = town(name);
-  const due = comingDay(s, 3, 4);
-  s.tick = tickOf(due - 1, 21);
-  s.wilds.past = [
-    { year: -9, power: 'wood', turn: 'none', tile: 40 * 192 + 40, standing: 'made', name: 'Long Ago' },
-  ];
-  s.wilds.moves = ids.map((id) => ({ ...foretold(s, id)!, due }));
-  const ctx = ctxOf(s);
-  playTo(s, ctx, due - 1, 22);
-  return { s, due };
-}
 
 describe('the night, with the whole town running', () => {
   for (const [name, ids] of [

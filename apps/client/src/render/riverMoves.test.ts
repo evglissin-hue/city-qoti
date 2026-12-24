@@ -13,7 +13,7 @@ import { surfaceY, SurfaceTiles, WATER_Y, type SurfaceReader } from './surface';
 
 const N = MAP_SIZE;
 /** The moves that move the river. */
-const MOVES = ['bank'] as const;
+const MOVES = ['bank', 'island'] as const;
 const SEEDS = ['storybook-1', 'willow-3', 'hazel', 'riverside'] as const;
 
 function readerOf(w: WorldState): SurfaceReader & RiverReader {

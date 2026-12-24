@@ -84,3 +84,17 @@ export function foretold(s: WorldState, id: string): WildMove | null {
     count: [0, 0, def.want],
   };
 }
+
+/** Ten in the evening before a night of theirs, three moves told: for the nights that are played with the whole town running. */
+export function eve(name: Town, ids: readonly string[]): { s: WorldState; due: number } {
+  const s = town(name);
+  const due = comingDay(s, 3, 4);
+  s.tick = tickOf(due - 1, 21);
+  s.wilds.past = [
+    { year: -9, power: 'wood', turn: 'none', tile: 40 * 192 + 40, standing: 'made', name: 'Long Ago' },
+  ];
+  s.wilds.moves = ids.map((id) => ({ ...foretold(s, id)!, due }));
+  const ctx = ctxOf(s);
+  playTo(s, ctx, due - 1, 22);
+  return { s, due };
+}

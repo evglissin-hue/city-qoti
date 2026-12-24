@@ -44,11 +44,14 @@ function told(id: string): WildMove {
   };
 }
 
+/** What can still be seen of a move once it has been made, where the map does not show it: until the thaw. */
+const AFTER: ReadonlySet<string> = new Set(['deer', 'silt']);
+
 const everything = (s: Signs): { x: number; z: number }[] => [
   ...s.marks,
   ...s.glows,
   ...s.slots,
-  ...[...s.lines.map((l) => l.path), ...s.seams, ...s.bands].flat().map(([x, z]) => ({ x, z })),
+  ...[...s.lines.map((l) => l.path), ...s.seams, ...s.bands, ...s.combs].flat().map(([x, z]) => ({ x, z })),
 ];
 
 describe('the signs of autumn', () => {
@@ -71,8 +74,10 @@ describe('the signs of autumn', () => {
       }
       // The same again, and gone when it has been done or thought better of.
       expect(signsOf(reader, move)).toEqual(signs);
-      for (const standing of ['made', 'stayed'] as const)
-        expect(everything(signsOf(reader, { ...move, standing }))).toEqual([]);
+      expect(everything(signsOf(reader, { ...move, standing: 'stayed' }))).toEqual([]);
+      const after = signsOf(reader, { ...move, standing: 'made' });
+      expect(everything(after).length > 0).toBe(AFTER.has(id));
+      expect([...after.lines, ...after.glows, ...after.marks]).toEqual([]);
     });
 
   it('is a few thousand triangles at the most, in colors that carry their own light', () => {

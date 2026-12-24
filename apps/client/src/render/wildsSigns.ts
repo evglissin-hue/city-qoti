@@ -44,8 +44,10 @@ export interface Signs {
   seams: Loop[];
   /** A band of darker grass (closed). */
   bands: Loop[];
+  /** Lines the water has combed in new earth. */
+  combs: Loop[];
   /** The ground itself: a breath of light over it, wet, or white. */
-  ground: { tiles: number[]; tone: Tone | 'damp' }[];
+  ground: { tiles: number[]; tone: Tone | 'damp' | 'silt' }[];
   /** All of it stands in the river, or lies on it. */
   afloat?: true;
 }
@@ -53,7 +55,16 @@ export interface Signs {
 type Moved = Pick<WildMove, 'power' | 'turn' | 'tiles' | 'parts' | 'tile' | 'standing'>;
 type Marked = Pick<WildMove, 'tiles' | 'parts' | 'tile'>;
 
-const none = (): Signs => ({ marks: [], lines: [], glows: [], slots: [], seams: [], bands: [], ground: [] });
+const none = (): Signs => ({
+  marks: [],
+  lines: [],
+  glows: [],
+  slots: [],
+  seams: [],
+  bands: [],
+  combs: [],
+  ground: [],
+});
 
 /** The tiles of a move that become one of these. */
 export function tilesOf(move: Pick<WildMove, 'tiles' | 'parts'>, ...parts: number[]): number[] {
@@ -539,10 +550,44 @@ const SIGNS: Readonly<Record<string, (m: SignReader, move: Marked) => Signs>> = 
   stones: (_, move) => crossing(move),
 };
 
-/** What stands on the ground for a move that is still to come. */
+/** New earth, black and wet, combed the way the water went over it. */
+function laid(move: Marked): Signs {
+  const out = none();
+  out.ground.push({ tiles: [...move.tiles], tone: 'silt' });
+  const has = holding(move.tiles);
+  const [x0, z0, x1, z1] = boxOf(move.tiles);
+  for (let k = 0; k < (z1 + 1 - z0) * 2; k++) {
+    let run: Loop = [];
+    const comb = (): void => {
+      if (run.length > 3) out.combs.push(run);
+      run = [];
+    };
+    for (let i = 0; i <= (x1 + 1 - x0) * 5; i++) {
+      const x = x0 + i / 5;
+      const z = z0 + 0.25 + k * 0.5 + Math.sin(x * 1.7 + k) * 0.09;
+      // Well inside it: a comb stops short of the edge.
+      const inside = [-0.3, 0.3].every(
+        (d) => has(Math.floor(x + d), Math.floor(z)) && has(Math.floor(x), Math.floor(z + d)),
+      );
+      if (inside) run.push([x, z]);
+      else comb();
+    }
+    comb();
+  }
+  return out;
+}
+
+/** What is left to see of a move from the night it is made till the thaw, where the map itself does not show it. */
+const AFTER: Readonly<Record<string, (m: SignReader, move: Marked) => Signs>> = {
+  // The deer are there, and so are their feet.
+  deer: (m, move) => ({ ...none(), slots: tracks(m, move).slots }),
+  silt: (_, move) => laid(move),
+};
+
+/** What stands on the ground for a move that is still to come, or has only just been. */
 export function signsOf(m: SignReader, move: Moved): Signs {
-  if (move.standing !== 'foretold') return none();
-  return SIGNS[move.turn]?.(m, move) ?? none();
+  if (move.standing === 'stayed') return none();
+  return (move.standing === 'made' ? AFTER : SIGNS)[move.turn]?.(m, move) ?? none();
 }
 
 /** The moves whose signs lie on the grass or hardly stand over it, and would be lost in a meadow. */

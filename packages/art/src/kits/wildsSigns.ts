@@ -78,7 +78,7 @@ export function lightStake(seed: number, tall = 0.6): BufferGeometry {
 }
 
 /** A leaf lying off a stem: a lozenge with a fold down it, `long` by `wide`, looking along `a` and tipped up by `up`. */
-function leaf(
+export function leaf(
   s: ShapeBuilder,
   at: V3,
   a: number,
@@ -107,7 +107,7 @@ export const seedling: Kit = {
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 81);
-    const s = new ShapeBuilder(opts?.lod);
+    const s = new ShapeBuilder();
     const tall = 0.13 + rnd() * 0.06;
     const lean: V3 = [(rnd() - 0.5) * 0.05, tall, (rnd() - 0.5) * 0.05];
     s.surface(SURFACE.timber);
@@ -128,7 +128,7 @@ export const seedling: Kit = {
     }
     leaf(s, lean, turn + 0.6, 0.06, 0.02, 1.2, 0xc8dd77);
     s.surface(SURFACE.timber);
-    s.blob(0.05, 0.012, 0.03, 0.02, 0.014, 0.016, 0xa9764a, 0, rnd);
+    s.blob(0.05, 0.021, 0.03, 0.02, 0.014, 0.016, 0xa9764a, 0, rnd);
     return s.build();
   },
 };
@@ -139,11 +139,11 @@ export const brambleShoot: Kit = {
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 82);
-    const s = new ShapeBuilder(opts?.lod);
+    const s = new ShapeBuilder();
     const long = 0.46 + rnd() * 0.16;
     const high = 0.17 + rnd() * 0.07;
     const sway = (rnd() - 0.5) * 0.24;
-    const at = (t: number): V3 => [long * t, high * 4 * t * (1 - t) * (1 - 0.25 * t), sway * t * t];
+    const at = (t: number): V3 => [long * t, 0.012 + high * 4 * t * (1 - t) * (1 - 0.25 * t), sway * t * t];
     const steps = 6;
     s.surface(SURFACE.timber);
     for (let k = 0; k < steps; k++) beam(s, at(k / steps), at((k + 1) / steps), 0.011 - k * 0.0011, 0x8f4f4a);
@@ -165,7 +165,7 @@ export const honeyFungus: Kit = {
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 83);
-    const s = new ShapeBuilder(opts?.lod);
+    const s = new ShapeBuilder();
     s.surface(SURFACE.plain);
     const n = 6 + Math.floor(rnd() * 4);
     for (let k = 0; k < n; k++) {
@@ -174,8 +174,8 @@ export const honeyFungus: Kit = {
       const r = 0.03 + rnd() * 0.024 - d * 0.1;
       const h = 0.05 + rnd() * 0.05 * (1 - d * 6);
       const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
-      beam(s, [x * 0.5, 0, z * 0.5], [x, h, z], r * 0.26, 0xe9d9b4);
-      s.blob(x, h, z, r, r * 0.52, r, vary(0xd99a4a, rnd, 1), 1, rnd, 0.06, 0xf0c57c);
+      beam(s, [x * 0.5, r * 0.2, z * 0.5], [x, h, z], r * 0.26, 0xe9d9b4);
+      s.blob(x, h, z, r, r * 0.52, r, vary(0xd99a4a, rnd, 1), 0, rnd, 0.06, 0xf0c57c);
     }
     return s.build();
   },
@@ -187,7 +187,7 @@ export const stoneChips: Kit = {
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 84);
-    const s = new ShapeBuilder(opts?.lod);
+    const s = new ShapeBuilder();
     s.surface(SURFACE.stone);
     const n = 3 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) {

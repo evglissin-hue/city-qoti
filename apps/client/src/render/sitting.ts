@@ -33,6 +33,7 @@ export const SEAT_PIECES: ReadonlyMap<string, { top: number; places: readonly Pl
   ['curved-bench', { top: 0.13, places: arc(0.32, -0.18, [-0.5, 0, 0.5], -1) }],
   ['deck-chairs', { top: 0.1, places: [0.14, -0.14].map((a) => [a < 0 ? 0.11 : -0.11, 0.01, Math.sin(a), -Math.cos(a)] as const) }],
   ['festival-table', { top: 0.12, places: [...along([-0.2, 0, 0.2], -0.17, 1), ...along([-0.2, 0, 0.2], 0.17, -1)] }],
+  ['giant-trunk', { top: 0.32, places: along([-0.3, 0, 0.28], 0.07, 1) }],
   ['iron-bench', { top: 0.12, places: along([-0.085, 0.085], -0.012, -1) }],
   ['log-seat', { top: 0.15, places: along([-0.09, 0.09], 0, -1) }],
   ['low-wall', { top: 0.19, places: along([0], 0, -1) }],
