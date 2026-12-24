@@ -12,7 +12,6 @@ import {
   eveningReading,
   eveningWord,
   folkReading,
-  gapsReading,
   materialReadings,
   patternsReading,
   winterReading,
@@ -313,11 +312,6 @@ describe('the Hearth strip readings (R2D)', () => {
   });
   it('turns its words at the tier marks', () => {
     expect([20, 40, 55, 70, 90].map(eveningWord)).toEqual(['quiet', 'modest', 'fair', 'lively', 'merry']);
-  });
-  it('counts open gaps and says nothing with none', () => {
-    expect(gapsReading([])).toBeNull();
-    expect(gapsReading([{ text: 'A.' }])!.label).toBe('1 gap open');
-    expect(gapsReading([{ text: 'A.' }, { text: 'B.' }])!.label).toBe('2 gaps open');
   });
 });
 

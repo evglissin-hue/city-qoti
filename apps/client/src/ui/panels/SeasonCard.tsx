@@ -8,6 +8,7 @@ import { seasonPicture } from '../../app/inkPictures';
 import type { Session } from '../../app/session';
 import { closeAlmanac } from '../../app/seasonsHook';
 import { CompassArrow, SeasonVignette, Stars, WeatherGlyph } from '../art';
+import { AlmanacHand, givenName, GivenName } from '../hand/SeasonLines';
 import {
   BAND_WORD,
   dayName,
@@ -29,6 +30,7 @@ const TRACK_MARK: Record<SeasonReportLine['track'], string> = {
   nature: 'Nature',
   threat: 'The Watch',
   evening: 'Evenings',
+  hand: 'Undertaken',
 };
 
 export function SeasonCardPanel({ session }: { session: Session }) {
@@ -71,6 +73,7 @@ export function SeasonCard({
       <SeasonVignette season={view.season} class="almanac-art" />
       <p class="kicker">The almanac</p>
       <h2>{view.name}</h2>
+      <GivenName name={givenName(session, view.year * 4 + view.season)} />
       <InkSlot
         render={session.render}
         pictureKey={`season:${view.year}:${view.season}`}
@@ -105,6 +108,7 @@ export function SeasonCard({
           <Forecast session={session} weather={view.weather} />
         </section>
       </div>
+      <AlmanacHand session={session} season={view.year * 4 + view.season} onLeave={onClose} />
       {showComing(view.season, session.mirror.settings.value.mode) && (
         <section class="almanac-steps" data-testid="card-show">
           <h4>{content.show!.name}</h4>
@@ -241,6 +245,7 @@ export function SeasonReport({
         <h2>
           {names[view.season]}, year {view.year + 1}
         </h2>
+        <GivenName name={view.name} />
       </header>
       {together.length > 0 && (
         <section class="report-cross" data-testid="report-cross">

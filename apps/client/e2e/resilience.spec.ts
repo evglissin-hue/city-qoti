@@ -18,7 +18,7 @@ async function pair(browser: Browser): Promise<{ a: Page; b: Page; offline: (v: 
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const contextB = await browser.newContext();
   contexts.push(contextB);
   const b = await contextB.newPage();

@@ -11,6 +11,7 @@ import {
 import { BankDecor } from '../bankDecor';
 import { duckweedAt, pondBox, type PondBox } from '../banks';
 import { bridgesIn, pierStones, shadeUnder } from '../bridges';
+import { BURSTS, SKY_BURSTS, WATER_BURSTS_GLSL } from '../bursts';
 import { ChunkedMeshes } from '../chunks';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, NOISE_GLSL, type WorldEnv } from '../env';
 import { RIVER_HAZE_SIZE, setRiverHaze } from '../lighting';
@@ -52,6 +53,8 @@ export interface WaterReader {
 /** Roads over water are bridges (`bridges.ts`): foam gathers at their piers and trails downstream. */
 export interface BridgeReader {
   road(x: number, z: number): number;
+  /** The way over is stepping stones, and no bridge. */
+  ford?(x: number, z: number): boolean;
 }
 
 /** How far (tiles) the flow direction looks around a point to find the river's course. */
@@ -287,6 +290,7 @@ export function waterGeometry(
           road: (x, z) => road.road(x, z),
           water: (x, z) => m.water(x, z),
           height: (x, z) => m.height(x, z),
+          ford: (x, z) => road.ford?.(x, z) ?? false,
         },
         x0 - 3,
         z0 - 3,
@@ -848,6 +852,7 @@ if (vWake.z > 0.001) {
   }
   QOTI_LAMPS
 }
+QOTI_BURSTS
 qGlints *= 1.0 - 0.85 * vShade;
 float qA = clamp(qCover, 0.01, 1.0);
 diffuseColor = vec4(qLit / qA, qA);
@@ -879,6 +884,8 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       uSunDir: env.sunDir,
       uFlow: { value: flow },
       uFrozen: env.frozen,
+      uBursts: SKY_BURSTS.at,
+      uBurstColor: SKY_BURSTS.color,
       uSnow: env.snow,
       uShallow: { value: shallow },
       uMid: { value: mid },
@@ -953,6 +960,7 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
           'varying vec3 vQWorld;',
           map ? `${LIGHT_MAP_GLSL}\nuniform float uLampWater;` : '',
           // Low (no lamp water) reads the ripples twice, mirrors the sky alone and flashes no dashes.
+          `uniform vec4 uBursts[${BURSTS}];\nuniform vec3 uBurstColor[${BURSTS}];`,
           map ? '#define QWATER_RICH (uLampWater > 0.5)' : '#define QWATER_RICH true',
           NOISE_GLSL,
           STAND_GLSL,
@@ -961,7 +969,10 @@ function createWaterMaterial(env: WorldEnv, flow: Vector2, stand: StandMap): Mes
       )
       .replace(
         '#include <color_fragment>',
-        WATER_COATS_GLSL.replace('QOTI_LAMPS', map ? WATER_LAMP_GLSL : ''),
+        WATER_COATS_GLSL.replace('QOTI_LAMPS', map ? WATER_LAMP_GLSL : '').replace(
+          'QOTI_BURSTS',
+          WATER_BURSTS_GLSL,
+        ),
       )
       .replace(
         '#include <emissivemap_fragment>',

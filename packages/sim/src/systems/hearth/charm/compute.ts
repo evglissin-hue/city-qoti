@@ -42,6 +42,7 @@ import {
 import { isMarketDay, quietHours } from '../../festivals/levers';
 import { callingLanternCharm } from '../../callings/api';
 import { decorLit, pieceRests } from '../../supplies/api';
+import { townEffect } from '../../effects/api';
 
 const S = MAP_SIZE;
 const DECOR_INDEX = new Map(content.decor.map((d, i) => [d.id, i]));
@@ -204,6 +205,8 @@ export function recomputeChunk(
   lanternExtra = callingLanternCharm(state);
   const quiet = quietHours(state);
   const marketDay = isMarketDay(state);
+  // How loud the town lets its workshops and its carts be, in points wherever one is heard at all.
+  const louder = townEffect(state, 'noise');
   const decorSources = DECOR_SOURCES;
   const m = state.map;
   const rect = chunkRect(chunk);
@@ -423,10 +426,10 @@ export function recomputeChunk(
       }
       // Streets and the carts on them are heard too, and a works' smoke counts with them. Muffled by
       // what stands beside.
+      let heard = noise + streetNoise(state, tx, tz);
+      if (louder !== 0 && heard > 0) heard = Math.max(0, heard + louder);
       cats[CAT.noise] =
-        ((noise + streetNoise(state, tx, tz) + smokeAt(state, tx, tz)) *
-          (1000 - Math.min(MUFFLE_MAX, muffle * MUFFLE_EACH))) /
-        1000;
+        ((heard + smokeAt(state, tx, tz)) * (1000 - Math.min(MUFFLE_MAX, muffle * MUFFLE_EACH))) / 1000;
 
       // Water in view: the nearest river or pond tile within the radius.
       let w2 = Infinity;

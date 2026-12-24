@@ -211,7 +211,12 @@ export function doingLine(base: BuildingDef | undefined, facts: DoingFacts = {})
 export const DECOR_WORDS: Record<string, string> = {
   barrels: 'Stacked for looks. It holds nothing, but it looks as if it might.',
   crates: 'Stacked for looks. It holds nothing, but it looks as if it might.',
+  'gravel-heap': 'Stone for the store, for whoever clears it away. Until then it is a heap of gravel.',
+  'loose-stone':
+    'Good stone for the store, for whoever clears it away. Until then it is somewhere to put a hat.',
+  'low-snowdrift': 'The thin end of it. It goes in May, with the rest.',
   'low-wall': 'A low wall for a boundary. Walkers go around it.',
+  'oak-rail': 'Round the oak on the green. It keeps the goats off, and the builders.',
   signpost: 'Points somewhere helpful, or at least confidently.',
 };
 

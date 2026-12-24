@@ -38,6 +38,8 @@ export interface SeasonBlend {
   fungi?: number;
   /** The meadow's year (`swardYear`). */
   sward?: readonly [tall: number, straw: number, fresh: number, heather: number];
+  /** The day of the year, 0 to 24, in quarters of a day: the garden's year is worked out from it (gardenYear.ts). */
+  year?: number;
 }
 
 /** A curve through (day of the year, value) points, the year's end meeting its start. */
@@ -211,6 +213,7 @@ export function seasonBlendAt(
     foxgloves,
     fungi,
     sward: swardYear(Math.min(3, Math.max(0, season)) * DAYS_PER_SEASON + days),
+    year: Math.round((Math.min(3, Math.max(0, season)) * DAYS_PER_SEASON + days) * 4) / 4,
   };
 }
 

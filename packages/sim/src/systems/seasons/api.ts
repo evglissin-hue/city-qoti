@@ -1,9 +1,9 @@
 // Seasons, weather, warmth and trials API (C5.0 contract; C5A owns them). docs/spec/14-challenge.md,
 // Seasons and Weather. Every track reads the season through these, never the calendar directly.
-import { DAYS_PER_SEASON, WARMTH_PER_HOUSEHOLD } from '../../constants';
+import { DAYS_PER_SEASON } from '../../constants';
 import type { TickCtx, TrialState, WeatherKind, WeatherDay, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';
-import { larderWithin, woodpile } from './stores';
+import { firewoodADay, larderWithin, woodpile } from './stores';
 
 /** Season index (0 spring to 3 winter), year index (0 = year 1) and day of the season (1 to 6). */
 export function seasonNow(state: WorldState): { season: number; year: number; day: number } {
@@ -82,7 +82,7 @@ export function larderWelcomes(state: WorldState, newcomers: number): boolean {
  */
 export function woodpileShort(state: WorldState): boolean {
   const days = winterDaysAhead(state);
-  return days > 0 && woodpile(state) < state.households.length * WARMTH_PER_HOUSEHOLD * days;
+  return days > 0 && woodpile(state) < firewoodADay(state) * days;
 }
 
 /** Opens a trial for a Charter. Baseline: records it as upcoming. */

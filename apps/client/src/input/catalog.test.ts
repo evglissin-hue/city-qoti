@@ -17,6 +17,7 @@ import {
   hearthGroup,
   lensOffering,
   decorChoices,
+  laidByOf,
   earnHow,
   lockHint,
   shelfNews,
@@ -217,6 +218,27 @@ describe('catalog', () => {
     expect(decorChoices(m, 'hearth', true).map((c) => c.def.id)).toContain('fence');
   });
 
+  it('puts what the valley laid by first, open and free, and keeps what is the valley’s own off the shelf', () => {
+    const m = mirror();
+    expect(decorChoices(m, 'hearth', false).some((c) => c.def.tags.includes('valley-own'))).toBe(false);
+    const wilds = { powers: [], moves: [], past: [], bed: [] };
+    m.wilds.value = {
+      ...wilds,
+      laidBy: [
+        ['birdbath', 1],
+        ['gravel-heap', 2],
+      ],
+    };
+    const [first, second, third] = decorChoices(m, 'hearth', false);
+    expect(new Set([first!.def.id, second!.def.id])).toEqual(new Set(['birdbath', 'gravel-heap']));
+    for (const c of [first!, second!])
+      expect(c).toMatchObject({ locked: false, laid: laidByOf(m, c.def.id) });
+    expect(third!.laid).toBeUndefined();
+    // One that has gone down again is locked again, or gone.
+    m.wilds.value = { ...wilds, laidBy: [] };
+    expect(decorChoices(m, 'hearth', false).find((c) => c.def.id === 'birdbath')?.locked).toBe(true);
+  });
+
   it('says how every locked piece is earned, in a short label and one warm line (P5H)', () => {
     const m = mirror();
     const how = (id: string) => earnHow(m, content.decorById.get(id)!);
@@ -235,9 +257,11 @@ describe('catalog', () => {
       line: content.decorById.get('wolf-stone')!.earn,
     });
     // Every locked piece outside the festival shed has a path: none says only "in time". (A lean's
-    // landmark comes with the valley and is never on the picker: P12H.)
+    // landmark comes with the valley and is never on the picker: P12H. Nor is what the river, the wood and
+    // the hill leave where they have been, nor what goes up by itself for something that took two.)
+    const NOBODY_PLACES = ['lean-landmark', 'plaque', 'valley-own'];
     for (const d of content.decor.filter(
-      (x) => x.locked && !x.festival && !x.tags.includes('lean-landmark'),
+      (x) => x.locked && !x.festival && !x.tags.some((t) => NOBODY_PLACES.includes(t)),
     )) {
       const h = how(d.id);
       expect(h.label, d.id).not.toBe('In time');

@@ -4,7 +4,6 @@ import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber } from './blooms';
 import type { Kit } from './types';
 
 /** An upright disc facing +z and -z (a millstone on its edge), with a rim and a hub. */
@@ -65,47 +64,6 @@ export const millstoneBench: Kit = {
   },
 };
 
-export const roseArch: Kit = {
-  id: 'rose-arch',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 32);
-    const s = new ShapeBuilder();
-    // Two posts and a round-topped frame of slim beams, thick with leaves and roses.
-    const w = 0.22;
-    const spring = 0.42;
-    for (const x of [-w, w]) {
-      s.cylinder(x, 0, 0.03, 0.03, 0, spring, palette.timber, 6);
-    }
-    const n = 7;
-    let prev: V3 = [-w, spring, 0];
-    for (let i = 1; i <= n; i++) {
-      const a = Math.PI - (i / n) * Math.PI;
-      const p: V3 = [Math.cos(a) * w, spring + Math.sin(a) * 0.2, 0];
-      beam(s, prev, p, 0.014, palette.timber);
-      prev = p;
-    }
-    // Cross slats between the posts, so the climber has something to hold.
-    for (const y of [0.14, 0.28]) {
-      beam(s, [-w, y, 0], [w, y, 0], 0.008, palette.timber);
-    }
-    // The rose itself: up both posts and over, one color with a paler sport of it.
-    const hoop: V3[] = Array.from({ length: n + 1 }, (_, i) => {
-      const a = Math.PI - (i / n) * Math.PI;
-      return [Math.cos(a) * w, spring + Math.sin(a) * 0.2, 0];
-    });
-    const rose = rnd() < 0.5 ? [0xe4728a, 0xf7d6dc] : [0xc9485a, 0xeb9db4];
-    climber(s, [[-w, 0.06, 0], ...hoop, [w, 0.06, 0]], 0.066, opts?.seed ?? 32, {
-      posy: rose,
-      leaves: 74,
-      petals: 50,
-      blooms: 3,
-    });
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
 export const waysideShrine: Kit = {
   id: 'wayside-shrine',
   kind: 'decor',
@@ -127,9 +85,15 @@ export const waysideShrine: Kit = {
     s.gable(-0.14, -0.1, 0.14, 0.1, 0.4, 0.52, palette.roofSlate, true);
     s.rbox(-0.015, 0.515, -0.015, 0.015, 0.56, 0.015, palette.metal, 0.004);
     beam(s, [-0.03, 0.54, 0], [0.03, 0.54, 0], 0.004, palette.metal);
-    s.surface(SURFACE.flowers);
-    s.blob(-0.1, 0.09, 0.13, 0.03, 0.025, 0.025, palette.flowerB, 0);
-    s.blob(0.08, 0.09, 0.14, 0.03, 0.025, 0.025, palette.flowerD, 0);
+    // Somebody leaves flowers, whatever is out.
+    for (const [x, herb, shape] of [
+      [-0.1, 'marigold', 1],
+      [0.08, 'pinks', 1],
+      [-0.09, 'primrose', 0],
+      [0.09, 'snowdrop', 1],
+      [0.07, 'aster', 0],
+    ] as const)
+      s.sow(herb, shape, [x, 0.07, 0.135], Math.floor(x * 100) + 20, 0.62);
     s.surface(SURFACE.plain);
     return s.build();
   },

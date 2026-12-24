@@ -134,6 +134,40 @@ describe('the stylesheets read the theme', () => {
     expect(missing).toEqual([]);
   });
 
+  it('gives a class that is styled by itself to one feature', () => {
+    // Every stylesheet is loaded in every screen, so a rule for `.place` alone, written for a hand's place
+    // on the meeting's table, once laid the card of every place in town out as one. A class two features
+    // both lead with needs a longer name, its element's (`button.place`), or a line here saying why not.
+    const MEANT = new Map([
+      ['.chip-row', 'the cards’ own row of chips, which the place card sets a line in'],
+      ['.cover-bar', 'the same bar in the top bar and in the Balances, which dresses its own'],
+      ['.lane-hearth', 'which lens a thing is of: one color, set by whoever wears it'],
+      ['.lane-ledger', 'which lens a thing is of: one color, set by whoever wears it'],
+      ['.np-bark', 'one paint of the title’s painting and its gate'],
+      ['.table-corner', 'the corner the card lies in, which the guide makes room beside'],
+      ['.tip', 'the hover card: its look in one file, when it shows in the other'],
+    ]);
+    const alone = new Map<string, Set<string>>();
+    const leads = new Map<string, Set<string>>();
+    const note = (map: Map<string, Set<string>>, key: string, file: string) =>
+      map.set(key, (map.get(key) ?? new Set()).add(file));
+    for (const { file, text } of sheets()) {
+      if (/^ui\/(?:styles\/|theme\.css)/.test(file)) continue;
+      for (const rule of text.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+        for (const selector of rule[1]!.split(',').map((s) => s.trim())) {
+          if (/^\.[\w-]+$/.test(selector)) note(alone, selector, file);
+          for (const [name] of selector.split(/[\s>+~]/)[0]!.matchAll(/\.[\w-]+/g)) note(leads, name, file);
+        }
+      }
+    }
+    const shared: string[] = [];
+    for (const [name, files] of alone) {
+      const all = new Set([...files, ...leads.get(name)!]);
+      if (all.size > 1 && !MEANT.has(name)) shared.push(`${name}: ${[...all].sort().join(', ')}`);
+    }
+    expect(shared).toEqual([]);
+  });
+
   it('holds a type scale of seven steps and a paint box with no two tokens alike', () => {
     const defined = tokens();
     const steps = [...defined.keys()].filter((k) => /^--text-(?:xs|sm|md|base|lg|xl|2xl)$/.test(k));

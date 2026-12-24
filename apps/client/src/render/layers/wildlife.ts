@@ -1,7 +1,8 @@
 import {
   blendRabbit,
-  DEER,
+  buckAntlers,
   DEER_GRAZE,
+  deerCoat,
   deerGraze,
   foxPaw,
   foxPounce,
@@ -19,18 +20,22 @@ import {
   poseFox,
   poseHeron,
   poseRabbit,
+  poseStock,
+  poseWhole,
   quadGait,
+  quadRest,
   quadStride,
   RABBIT_COATS,
   rabbitHop,
   rabbitRest,
+  WILD_KINDS,
   wildArt,
   type RabbitDo,
   type RabbitPose,
   type WildArt,
   type WildKind,
 } from '@qoti/art';
-import { AGENT_STRIDE, MAP_SIZE } from '@qoti/sim';
+import { AGENT_STRIDE, MAP_SIZE, TICKS_PER_SECOND, type WildsView } from '@qoti/sim';
 import {
   Color,
   DynamicDrawUsage,
@@ -47,8 +52,10 @@ import {
 import { spotRange, wetDamp } from '../../audio/street';
 import { hash2 } from '../coords';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
-import { groundY, type SurfaceReader } from '../surface';
-import { wadeY, wadingSpot } from '../waterside';
+import { groundY, SurfaceTiles, WATER_Y, type SurfaceReader } from '../surface';
+import { swimRoom, wadeY, wadingSpot } from '../waterside';
+import { planShy, SHY_CAP, shyAbout, type ShyReader } from '../wildPlan';
+import { standing, trunkAt } from '../woods';
 import { animalNear } from './animals';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
@@ -67,7 +74,7 @@ import type { LayerContext, RenderLayer } from './types';
  */
 
 /** What the planner reads of the map (the Mirror, or a test's fake). */
-export interface WildReader {
+export interface WildReader extends Pick<ShyReader, 'room'> {
   terrain(x: number, z: number): number;
   water(x: number, z: number): number;
   road(x: number, z: number): number;
@@ -79,7 +86,9 @@ export interface WildReader {
 
 /** The Mirror as a WildReader (fields are the tiles a farmhouse tends). */
 export function mirrorReader(mm: LayerContext['mirror']): WildReader {
+  const tiles = new SurfaceTiles(mm);
   return {
+    room: (x, z) => swimRoom(tiles, x, z),
     terrain: (x, z) => mm.terrain(x, z),
     water: (x, z) => mm.water(x, z),
     road: (x, z) => mm.road(x, z),
@@ -101,6 +110,14 @@ export interface WildPlanInput {
   day: number;
   level: 'none' | 'some' | 'all';
   frozen?: boolean;
+  /** The lawns the deer keep to in winter (the valley's turn), each by its middle tile. */
+  lawns?: readonly number[];
+}
+
+/** Every lawn the wood has sent its deer down to: this winter's, and those of all the winters before. */
+export function deerLawns(w: Pick<WildsView, 'moves' | 'past'> | null): number[] {
+  const made = [...(w?.past ?? []), ...(w?.moves ?? [])];
+  return made.flatMap((m) => (m.turn === 'deer' && m.standing === 'made' ? [m.tile] : []));
 }
 
 export interface Wild {
@@ -114,6 +131,8 @@ export interface Wild {
   cz: number;
   /** Size (a fawn is smaller). */
   scale: number;
+  /** One of two hares boxing (0 or 1). */
+  pair?: number;
 }
 
 const T_GRASS = 0;
@@ -122,25 +141,34 @@ const T_FOREST = 2;
 const T_FIELD = 7;
 const RIVER = 1;
 
+/** A count of each kind, at none. */
+function nobody(): Record<WildKind, number> {
+  return Object.fromEntries(WILD_KINDS.map((k) => [k, 0])) as Record<WildKind, number>;
+}
+
 /** Most of each kind about the focus, per preset level. */
 export const WILD_CAP: Record<'none' | 'some' | 'all', Record<WildKind, number>> = {
-  none: { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 },
-  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 90 },
-  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 170 },
+  none: { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0, ...SHY_CAP.none },
+  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 90, ...SHY_CAP.some },
+  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 170, ...SHY_CAP.all },
 };
 
 /** How far from the focus wildlife is placed (tiles). */
 export const WILD_REACH = 22;
+/** The season the deer come down in, and how many of them keep to one lawn. */
+const WINTER = 3;
+const WINTERING = 4;
 /** The plots wildlife is chanced in (tiles a side). */
 const PLOT = 8;
 
 /** Who is about by the hour and season. */
 export function wildAbout(hour: number, season: number, day: number, frozen = false): Set<WildKind> {
-  const on = new Set<WildKind>();
+  const on = new Set<WildKind>(shyAbout(hour, season, day, frozen));
   if ((hour >= 4.5 && hour < 8.5) || (hour >= 17.5 && hour < 21)) on.add('deer');
   if (hour >= 5.5 && hour < 20.5) on.add('rabbit');
   if (hour >= 19.5 || hour < 5) on.add('fox');
-  if (hour >= 7 && hour < 18.5 && !frozen) on.add('heron');
+  // (It rows home between half past six and seven: `heronLeaves`.)
+  if (hour >= 7 && hour < 19.2 && !frozen) on.add('heron');
   // Murmurations are an autumn and winter sight; a summer evening gets one now and then.
   if (hour >= 17.5 && hour < 20.5 && (season >= 2 || hash2(day, season, 913) < 0.3)) on.add('starling');
   return on;
@@ -198,7 +226,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   if (inp.level === 'none') return out;
   const about = wildAbout(inp.hour, inp.season, inp.day, inp.frozen);
   if (!about.size) return out;
-  const n: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
+  const n = nobody();
   const day = inp.day + inp.season * 40;
   const p0x = Math.floor((inp.focusX - WILD_REACH) / PLOT);
   const p1x = Math.floor((inp.focusX + WILD_REACH) / PLOT);
@@ -225,6 +253,32 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   const heronDay = area(73) < 0.65;
   let herds = 0;
   let warrens = 0;
+  // Those that came down for the winter are on their lawn all day, and every day of it.
+  if (inp.season === WINTER && inp.hour >= 6 && inp.hour < 20)
+    for (const tile of inp.lawns ?? []) {
+      const [x, z] = [(tile % MAP_SIZE) + 0.5, Math.floor(tile / MAP_SIZE) + 0.5];
+      if (Math.hypot(x - inp.focusX, z - inp.focusZ) > WILD_REACH) continue;
+      const into = pull(Math.floor(x), Math.floor(z), 7, isTree) ?? [0, 1];
+      herds++;
+      for (let i = 0; i < WINTERING && n.deer < cap.deer; i++) {
+        const h = (salt: number): number => hash2(tile + i * 7, day * 3 + i, salt);
+        // Round about the middle, each with a piece of grass of its own.
+        const a = (i / WINTERING) * 6.283 + h(41) * 0.9;
+        const r = 0.7 + h(42) * 1.1;
+        const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+        if (!openTile(m, Math.floor(px), Math.floor(pz))) continue;
+        out.push({
+          kind: 'deer',
+          seed: Math.floor(h(43) * 1e6),
+          x: px,
+          z: pz,
+          cx: x + into[0] * 5,
+          cz: z + into[1] * 5,
+          scale: i === 3 ? 0.72 : 0.95 + h(44) * 0.1,
+        });
+        n.deer++;
+      }
+    }
   // Rabbits and deer keep to the half-hour: the same spots all morning, new ones each day.
   for (const [px, pz] of plots) {
     const h = (salt: number, i = 0) => hash2(px * 31 + i, pz * 17 + day * 3, salt);
@@ -310,12 +364,18 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
       }
     }
   }
+  for (const w of planShy(m, inp)) {
+    out.push(w);
+    n[w.kind]++;
+  }
   const slot = Math.floor(inp.hour * 2);
   const g = (salt: number, i = 0) =>
     hash2(day * 13 + i, slot * 7 + Math.floor(inp.focusX / 24) * 5, salt + Math.floor(inp.focusZ / 24) * 11);
-  // A fox crossing: a straight run over open ground past the focus, now and then.
+  // A fox going by, now and then: a straight run past the focus, along a hedge or the edge of a wood if there is one.
   if (about.has('fox') && cap.fox > 0 && g(41) < 0.7) {
-    for (let t = 0; t < 40; t++) {
+    let best: Wild | null = null;
+    let most = -1;
+    for (let t = 0; t < 60; t++) {
       const sx = Math.floor(inp.focusX + (g(42, t) - 0.5) * WILD_REACH * 1.6);
       const sz = Math.floor(inp.focusZ + (g(43, t) - 0.5) * WILD_REACH * 1.6);
       const a = g(44, t) * Math.PI * 2;
@@ -323,14 +383,23 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
       const ex = sx + Math.sin(a) * len;
       const ez = sz + Math.cos(a) * len;
       let clear = true;
+      // How much of its way has a hedge, a wood's edge or a wall beside it: a fox does not care to be seen.
+      let cover = 0;
       for (let s = 0; s <= len && clear; s++) {
         const x = Math.floor(sx + 0.5 + Math.sin(a) * s);
         const z = Math.floor(sz + 0.5 + Math.cos(a) * s);
         const ok = inMap(x, z) && !m.water(x, z) && !m.occupant(x, z) && !m.road(x, z) && !m.tree(x, z);
         if (!ok) clear = false;
+        const side = (k: number): boolean => {
+          const [bx, bz] = [x + Math.round(Math.cos(a) * k), z - Math.round(Math.sin(a) * k)];
+          return inMap(bx, bz) && (m.tree(bx, bz) > 0 || m.occupant(bx, bz) > 0);
+        };
+        if (side(1) || side(-1)) cover += 1;
+        else if (side(2) || side(-2)) cover += 0.6;
       }
-      if (!clear) continue;
-      out.push({
+      if (!clear || cover / len <= most) continue;
+      most = cover / len;
+      best = {
         kind: 'fox',
         seed: Math.floor(g(45, t) * 1e6),
         x: sx + 0.5,
@@ -338,9 +407,9 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         cx: ex + 0.5,
         cz: ez + 0.5,
         scale: 1,
-      });
-      break;
+      };
     }
+    if (best) out.push(best);
   }
   // A murmuration over the nearest field (or open ground), well up in the sky.
   if (about.has('starling') && cap.starling > 0) {
@@ -468,7 +537,7 @@ export function wander(
 }
 
 /** How close folk come before each kind takes flight (tiles). */
-export const SHY: Partial<Record<WildKind, number>> = { deer: 3, rabbit: 2.5, heron: 3.5 };
+export const SHY: Partial<Record<WildKind, number>> = { deer: 3, rabbit: 2.5, heron: 3.5, hare: 4 };
 
 /** The nearest walker to a point within `r` (the sim's agents frame), or null. */
 export function folkNear(frame: Float32Array, x: number, z: number, r: number): [number, number] | null {
@@ -568,20 +637,21 @@ interface Flight {
   dx: number;
   dz: number;
   dist: number;
+  /** How high it climbs, for one that flies (3 tiles). */
+  high?: number;
 }
 
 /** Counts by kind of what the layer drew last (debug and tests). */
-export const wildlifeShown: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
+export const wildlifeShown = nobody();
+/** The hour a heron has had enough of the river and goes home to its wood. */
+export function heronLeaves(seed: number): number {
+  return 18.4 + 0.6 * rnd(seed, 0, 45);
+}
+
 /** Debug shots: seconds to skip the wildlife's own clock ahead by, on the next frame. */
 export const wildlifeSkip = { seconds: 0, hold: false, days: 0 };
 /** Counts by kind of what the layer's plan holds now (some are between crossings or fled). */
-export const wildlifePlanned: Record<WildKind, number> = {
-  deer: 0,
-  rabbit: 0,
-  fox: 0,
-  heron: 0,
-  starling: 0,
-};
+export const wildlifePlanned = nobody();
 /** Where each animal drawn last frame stood (debug shots): kind, x, z. */
 export const wildlifeSpots: [WildKind, number, number][] = [];
 
@@ -672,7 +742,13 @@ const BOLT = 0.5;
  */
 const RABBIT_SIZE = 1.5;
 /** How fast each flees (tiles a second). */
-const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2 };
+const FLEE: Partial<Record<WildKind, number>> = { deer: 2.6, rabbit: 3.2, hare: 4.2 };
+/** A hare to a rabbit, and the round two of them take when the boxing turns to a chase. */
+const HARE_SIZE = 1.75;
+const CHASE = 0.42;
+/** A folk's step this near rolls a hedgehog up (tiles), and it stays so for a while after (seconds). */
+const HEDGEHOG_FEAR = 1.1;
+const HEDGEHOG_WAIT = 5;
 /** A fox crossing's pace (tiles a second), and its pause halfway (seconds). */
 const FOX_PACE = 0.75;
 const FOX_PAUSE = 3.2;
@@ -702,7 +778,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   let offSpots: (() => void) | null = null;
   let key = '';
   let dirty = true;
-  let clock = 0;
+  let clock = -1;
   let nextLook = 0;
   let lastDrawn = false;
   let season = 0;
@@ -811,6 +887,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function draw(dt: number): boolean {
     if (!ctx || !ctx.env) return false;
     const env = ctx.env;
+    // It starts at the Mirror's own second, so the valley's two seats begin in step.
+    if (clock < 0) clock = ctx.mirror.tick.value / TICKS_PER_SECOND;
     clock += (wildlifeSkip.hold ? 0 : dt) + wildlifeSkip.seconds;
     wildlifeSkip.seconds = 0;
     season = env.shown.season;
@@ -838,6 +916,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
           day,
           level: env.motion ? env.critters : 'none',
           frozen: env.frozen.value > 0.5,
+          lawns: deerLawns(ctx.mirror.wilds?.peek() ?? null),
         });
         for (const k of Object.keys(wildlifePlanned) as WildKind[]) wildlifePlanned[k] = 0;
         for (const w of wilds) wildlifePlanned[w.kind]++;
@@ -855,8 +934,14 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
-      const art = wildArt(w.kind, close ? 'near' : 'far');
-      const fl = flights.get(w.seed);
+      const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
+      let fl = flights.get(w.seed);
+      if (!fl && w.kind === 'heron' && env.shown.hour >= heronLeaves(w.seed)) {
+        // Home over the roofs, the same way every evening, a long slow row of it.
+        const way = rnd(7, 0, 47) * Math.PI * 2;
+        fl = { at: clock, x: w.x, z: w.z, dx: Math.sin(way), dz: Math.cos(way), dist: 60, high: 4.6 };
+        flights.set(w.seed, fl);
+      }
       frame.n = 0;
       if (w.kind === 'rabbit') {
         if (!drawRabbit(w, art, fl)) continue;
@@ -866,6 +951,16 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
         if (!drawHeron(w, art, fl)) continue;
       } else if (w.kind === 'fox') {
         if (!drawFox(w, art)) continue;
+      } else if (w.kind === 'hare') {
+        if (!drawHare(w, art, fl)) continue;
+      } else if (w.kind === 'badger') {
+        if (!drawBadger(w, art)) continue;
+      } else if (w.kind === 'hedgehog') {
+        if (!drawHedgehog(w, art)) continue;
+      } else if (w.kind === 'squirrel') {
+        if (!drawSquirrel(w, art)) continue;
+      } else if (w.kind === 'otter') {
+        if (!drawOtter(w, art)) continue;
       } else {
         drawFlock(w, art);
         sounding.push({ kind: w.kind, seed: w.seed, x: w.x, z: w.z, fled: -1 });
@@ -969,10 +1064,11 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     let heading: number;
     Object.assign(deerLook, { headPitch: 0.1, headYaw: 0, prick: 0.5 });
     deerLook.flick[0] = deerLook.flick[1] = 0;
-    deerLook.antlers = s > 0.9 && rnd(w.seed, 0, 71) < 0.4 && season !== 3;
+    const buck = s > 0.9 && rnd(w.seed, 0, 71) < 0.4;
+    const antlers = buckAntlers(season, ctx.env!.shown.day);
+    deerLook.antlers = buck ? antlers.grown : 0;
+    deerLook.velvet = antlers.velvet;
     deerLook.spots = s < 0.9 && season <= 1;
-    if (season === 3) deerLook.coat.setRGB(...DEER.winter);
-    else deerLook.coat.setRGB(1, 1, 1);
     if (fl) {
       const run = (clock - fl.at) * FLEE.deer!;
       if (run >= fl.dist) return false;
@@ -1036,7 +1132,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       if (run >= fl.dist) return false;
       const x = fl.x + fl.dx * run;
       const z = fl.z + fl.dz * run;
-      const y = wadeY(m, fl.x, fl.z) + Math.min(3, Math.max(0, t - 0.15) * 0.9);
+      const y = wadeY(m, fl.x, fl.z) + Math.min(fl.high ?? 3, Math.max(0, t - 0.15) * 0.9);
       place(x, y, z, Math.atan2(fl.dx, fl.dz), -0.12 * Math.min(1, t), s);
       poseHeron(art, heronFly(t, heron), base, frame, t > 0.2);
       return true;
@@ -1140,6 +1236,292 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     place(x, y, z, heading, 0, w.scale);
     poseFox(art, quad, base, foxLook, frame);
     blobs?.push(x, y, z, art.shadow, art.shadow * 1.8, heading);
+    return true;
+  }
+
+  /**
+   * Hares: two up on their hind legs, boxing, a leap now and then, until one runs and the other after it,
+   * round and round, and they sit and get their breath. One alone lies low, sits up tall, or lopes off.
+   */
+  function drawHare(w: Wild, art: WildArt, fl: Flight | undefined): boolean {
+    if (!ctx) return false;
+    const s = w.scale * HARE_SIZE;
+    if (fl) {
+      const run = (clock - fl.at) * FLEE.hare!;
+      if (run >= fl.dist * 2.2) return false;
+      const len = BOLT * 1.5;
+      const p = rabbitHop(run / (len * s), len, true, rabbitA);
+      const go = run + p.ahead * s;
+      p.ahead = 0;
+      return put(art, p, fl.x + fl.dx * go, fl.z + fl.dz * go, Math.atan2(fl.dx, fl.dz), s);
+    }
+    if (w.pair === undefined) {
+      const at = here(w);
+      if (at.moving) {
+        const hop = rabbitHops(w, at);
+        const p = rabbitHop(hop.ph, hop.len / s, false, rabbitA);
+        const l = Math.hypot(at.bx - at.ax, at.bz - at.az) || 1;
+        const go = hop.done * l + (hop.ph < hop.n ? p.ahead * s : 0);
+        p.ahead = 0;
+        return put(
+          art,
+          p,
+          at.ax + ((at.bx - at.ax) / l) * go,
+          at.az + ((at.bz - at.az) / l) * go,
+          Math.atan2(at.bx - at.ax, at.bz - at.az),
+          s,
+        );
+      }
+      const what: RabbitDo =
+        at.rest < 0.25 ? 'sit' : at.rest < 0.6 ? 'freeze' : rnd(w.seed, at.k, 61) < 0.5 ? 'up' : 'nibble';
+      return put(art, rabbitRest(what, clock, w.seed, rabbitA), at.x, at.z, at.heading, s);
+    }
+    // The two share a seed, so they share the bout: boxing, a chase round, breath.
+    const side = w.pair === 0 ? 1 : -1;
+    const bout = 17 + rnd(w.seed, 0, 63) * 5;
+    const tt = clock + rnd(w.seed, 1, 65) * bout;
+    const k = Math.floor(tt / bout);
+    const t = tt - k * bout;
+    const turn = rnd(w.seed, k, 67) * Math.PI * 2;
+    const box = 6.5;
+    const chase = 4.4;
+    if (t < box) {
+      // Round each other slowly as they spar; every so often one goes straight up in the air.
+      const a = turn + t * 0.25;
+      const gap = 0.088 * s + 0.012 * Math.sin(t * 5.3);
+      const x = w.x + Math.sin(a) * gap * side;
+      const z = w.z + Math.cos(a) * gap * side;
+      const p = rabbitRest('up', clock, w.seed + w.pair, rabbitA);
+      const leap = (t * 0.55 + w.pair * 0.5) % 1;
+      const jump = leap < 0.16 && t > 0.8 ? Math.sin((leap / 0.16) * Math.PI) : 0;
+      p.pitch -= 0.08 + 0.12 * Math.sin(t * 6 + w.pair * 2);
+      p.rise += jump * 0.05;
+      for (const f of [0, 1] as const) {
+        const punch = Math.max(0, Math.sin(t * 17 + f * Math.PI + w.pair * 1.3));
+        const paw = p.foreBody[f];
+        paw[1] += 0.012 + 0.012 * punch;
+        paw[2] += 0.004 + 0.019 * punch;
+        if (jump > 0) for (const h of p.hind) h[1] += jump * 0.018;
+      }
+      p.head[0] -= 0.25;
+      const into = Math.min(1, t / 0.4, (box - t) / 0.3);
+      if (into < 1) blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), p, Math.max(0, into), p);
+      return put(art, p, x, z, a + (side > 0 ? Math.PI : 0), s);
+    }
+    if (t < box + chase) {
+      const u = t - box;
+      const speed = 2.1;
+      const a = turn + 1.6 + (speed * u) / CHASE - (w.pair ? 0.95 : 0);
+      const grow = Math.min(1, u / 0.5) * Math.min(1, (chase - u) / 0.5);
+      const r = 0.09 * s + (CHASE - 0.09 * s) * grow;
+      const len = BOLT * 0.9;
+      const p = rabbitHop((speed * u) / (len * s), len, true, rabbitA);
+      p.ahead = 0;
+      return put(art, p, w.x + Math.sin(a) * r, w.z + Math.cos(a) * r, a + Math.PI / 2, s);
+    }
+    const a = turn + 1.6 + (2.1 * chase) / CHASE - (w.pair ? 0.95 : 0);
+    const p = rabbitRest(w.pair === 0 ? 'sit' : 'up', clock, w.seed + w.pair, rabbitA);
+    return put(art, p, w.x + Math.sin(a) * 0.17 * s, w.z + Math.cos(a) * 0.17 * s, a + Math.PI / 2, s);
+  }
+
+  /** A rabbit's or a hare's pose in its place. */
+  function put(art: WildArt, p: RabbitPose, x: number, z: number, heading: number, s: number): boolean {
+    if (!ctx) return false;
+    const y = groundY(ctx.mirror, x, z);
+    place(x, y, z, heading, 0, s);
+    poseRabbit(art, p, base, 0xffffff, frame);
+    blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.6, heading);
+    return true;
+  }
+
+  /** The badger goes to and fro along its edge of the wood at a trundle, and every few steps there is something to dig for. */
+  function drawBadger(w: Wild, art: WildArt): boolean {
+    if (!ctx) return false;
+    const legs = art.legs!;
+    const [dx, dz] = [w.cx - w.x, w.cz - w.z];
+    const len = Math.hypot(dx, dz) || 1;
+    const pace = 0.2;
+    // Legs of the way of a second or six, a rummage between.
+    const legLen = 1.1 + rnd(w.seed, 0, 81) * 0.5;
+    const dig = 4.5;
+    const each = legLen / pace + dig;
+    const n = Math.max(1, Math.round(len / legLen));
+    const tt = clock + rnd(w.seed, 1, 83) * each * n * 2;
+    const i = Math.floor(tt / each);
+    const t = tt - i * each;
+    const back = Math.floor(i / n) % 2 === 1;
+    const step = i % n;
+    const going = t < legLen / pace;
+    const share = (step + Math.min(1, (t * pace) / legLen)) / n;
+    const u = back ? 1 - share : share;
+    // The path bows a little, as a beaten one does.
+    const bow = Math.sin(u * Math.PI * 2) * 0.28;
+    const [nx, nz] = [-dz / len, dx / len];
+    const x = w.x + dx * u + nx * bow;
+    const z = w.z + dz * u + nz * bow;
+    const slope = (Math.cos(u * Math.PI * 2) * 0.28 * Math.PI * 2) / len;
+    let heading = Math.atan2(dx + nx * slope * len, dz + nz * slope * len) + (back ? Math.PI : 0);
+    const s = w.scale;
+    const stride = quadStride(legs, 'walk', pace / s);
+    let pitch = 0.18;
+    let yaw = 0;
+    if (going) quadGait(legs, 'walk', (i * legLen + t * pace) / s / stride, stride, quad);
+    else {
+      const v = t - legLen / pace;
+      quadRest(legs, 'stand', clock * 0.3, quad);
+      const down = Math.min(1, v * 2, (dig - v) * 2);
+      pitch += 0.42 * down + Math.sin(clock * 9) * 0.06 * down;
+      yaw = Math.sin(clock * 2.3 + w.seed) * 0.35 * down;
+      heading += Math.sin(v * 1.3) * 0.25;
+    }
+    const y = groundY(ctx.mirror, x, z);
+    place(x, y, z, heading, 0, s);
+    poseStock(art, quad, base, pitch, yaw, Math.sin(clock * 3) * 0.12, frame);
+    blobs?.push(x, y, z, art.shadow * s, art.shadow * s * 1.5, heading);
+    return true;
+  }
+
+  /** When each hedgehog last heard feet. */
+  const heard = new Map<number, number>();
+
+  /** A hedgehog potters, nose down, at no great speed; anybody near, and it is a ball until it has thought about it. */
+  function drawHedgehog(w: Wild, art: WildArt): boolean {
+    if (!ctx) return false;
+    const at = wander(w, clock * 0.8, 0.42, open, 0.6);
+    const folk = ctx.mirror.agents.latest;
+    if (folk.length && folkNear(folk, at.x, at.z, HEDGEHOG_FEAR)) heard.set(w.seed, clock);
+    const since = clock - (heard.get(w.seed) ?? -99);
+    const ball = since < HEDGEHOG_WAIT;
+    const s = w.scale * 1.25;
+    const y = groundY(ctx.mirror, at.x, at.z);
+    const amble = at.moving ? clock * 11 : clock * 2.2;
+    e.set(
+      ball ? 0 : 0.04 + Math.sin(amble) * (at.moving ? 0.03 : 0.05),
+      at.heading + (ball ? 0 : Math.sin(clock * 0.9 + w.seed) * 0.2),
+      ball ? 0 : Math.sin(amble * 0.5) * 0.07,
+    );
+    q.setFromEuler(e);
+    p.set(at.x, y, at.z);
+    // Breath, quicker when it is frightened.
+    const breath = 1 + Math.sin(clock * (ball ? 6 : 3)) * 0.012;
+    sc.set(s * breath, s * breath, s);
+    base.compose(p, q, sc);
+    poseWhole(art, ball, base, frame);
+    blobs?.push(at.x, y, at.z, art.shadow * s * 1.1, art.shadow * s * 1.5, at.heading);
+    return true;
+  }
+
+  /** A squirrel: down the trunk, out over the grass in bounds, up on its haunches with a nut, and home again. */
+  function drawSquirrel(w: Wild, art: WildArt): boolean {
+    if (!ctx) return false;
+    const m = ctx.mirror;
+    const tree = m.layers.tree;
+    if (!tree) return false;
+    const [tx, tz] = trunkAt(standing(tree, w.cx, w.cz), w.cx, w.cz);
+    const cyc = 15 + rnd(w.seed, 0, 91) * 9;
+    const tt = clock + rnd(w.seed, 1, 93) * cyc;
+    const k = Math.floor(tt / cyc);
+    const t = tt - k * cyc;
+    // Where it takes its nut this time: a tile's middle, more or less.
+    const nx = w.x + (rnd(w.seed, k, 95) - 0.5) * 0.7;
+    const nz = w.z + (rnd(w.seed, k, 97) - 0.5) * 0.7;
+    const away = Math.atan2(nx - tx, nz - tz);
+    const d = Math.hypot(nx - tx, nz - tz);
+    const foot = 0.13;
+    const [climb, dash] = [1.5, (d - foot) / 0.95];
+    const s = 1.35;
+    const high = 1.05;
+    const sit = cyc - 2 * (climb + dash) - 3.5;
+    let u = t;
+    const trunk = (up: number, down: boolean): boolean => {
+      // On the bark, head up or head down, belly to the wood.
+      const x = tx + Math.sin(away) * (foot * 0.78);
+      const z = tz + Math.cos(away) * (foot * 0.78);
+      const y = groundY(m, x, z) + 0.05 + up * high;
+      e.set(down ? Math.PI / 2 : -Math.PI / 2, down ? away : away + Math.PI, 0);
+      q.setFromEuler(e);
+      p.set(x, y, z);
+      sc.set(s, s, s);
+      base.compose(p, q, sc);
+      poseWhole(art, true, base, frame);
+      return true;
+    };
+    const ground = (x: number, z: number, heading: number, run: boolean, ph: number): boolean => {
+      const y = groundY(m, x, z);
+      const hop = run ? Math.abs(Math.sin(ph * Math.PI)) : 0;
+      place(
+        x,
+        y + hop * 0.055,
+        z,
+        heading,
+        run ? Math.cos(ph * Math.PI * 2) * -0.22 : Math.sin(clock * 11) * 0.02,
+        s,
+      );
+      poseWhole(art, run, base, frame);
+      blobs?.push(x, y, z, art.shadow * s, art.shadow * s * (run ? 2 : 1.2), heading);
+      return true;
+    };
+    if (u < climb) return trunk(1 - u / climb, true);
+    u -= climb;
+    const along = (v: number): [number, number] => {
+      const r = foot + (d - foot) * v;
+      return [tx + Math.sin(away) * r, tz + Math.cos(away) * r];
+    };
+    if (u < dash) return ground(...along(u / dash), away, true, u * 4.2);
+    u -= dash;
+    if (u < sit) return ground(nx, nz, away + (rnd(w.seed, k, 99) - 0.5) * 2.2, false, 0);
+    u -= sit;
+    if (u < dash) return ground(...along(1 - u / dash), away + Math.PI, true, u * 4.2);
+    u -= dash;
+    if (u < climb) return trunk(u / climb, false);
+    return false;
+  }
+
+  /** An otter: round its pool with only a head and a back to show for it, under, and up on its back with a fish. */
+  function drawOtter(w: Wild, art: WildArt): boolean {
+    if (!ctx) return false;
+    const cyc = 24;
+    const tt = clock + rnd(w.seed, 1, 101) * cyc;
+    const k = Math.floor(tt / cyc);
+    const t = tt - k * cyc;
+    const way = rnd(w.seed, k, 103) < 0.5 ? 1 : -1;
+    const from = rnd(w.seed, 0, 105) * Math.PI * 2;
+    const ring = (a: number): [number, number] => [
+      w.x + Math.cos(a) * w.cx * 0.7,
+      w.z + Math.sin(a) * w.cz * 0.7,
+    ];
+    const swim = 11;
+    const under = 2.2;
+    const s = 1.1;
+    const bob = Math.sin(clock * 1.9 + w.seed) * 0.006;
+    const y = WATER_Y;
+    if (t < swim) {
+      const a = from + way * t * 0.42;
+      const [x, z] = ring(a);
+      const [x2, z2] = ring(a + way * 0.05);
+      // Down by the head at the end of it.
+      const dive = Math.max(0, (t - swim + 0.9) / 0.9);
+      place(
+        x,
+        y + bob - dive * dive * 0.2,
+        z,
+        Math.atan2(x2 - x, z2 - z) + Math.sin(clock * 5) * 0.05,
+        dive * 0.9 + Math.sin(clock * 4) * 0.02,
+        s,
+      );
+      poseWhole(art, false, base, frame);
+      return true;
+    }
+    if (t < swim + under) return false;
+    const u = t - swim - under;
+    const [x, z] = ring(from + way * (swim + 3) * 0.42);
+    const up = Math.min(1, u / 0.6, (cyc - t) / 0.5);
+    e.set(0, from + u * 0.12 * way, Math.sin(clock * 1.3) * 0.12);
+    q.setFromEuler(e);
+    p.set(x, y + bob - (1 - up) * 0.09, z);
+    sc.set(s, s, s);
+    base.compose(p, q, sc);
+    poseWhole(art, true, base, frame);
     return true;
   }
 

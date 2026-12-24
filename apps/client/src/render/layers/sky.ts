@@ -1,7 +1,19 @@
 import { BackSide, Mesh, PerspectiveCamera, ShaderMaterial, SphereGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
-import { AIR, CLOUD, HAZE_LIFT, HAZE_SPAN, hazeTermsAt, MOON, moonTermsAt } from '../lighting';
+import {
+  AIR,
+  AIR_SUN,
+  CLOUD,
+  FOG_BANK_TOP,
+  HAZE_LIFT,
+  HAZE_SPAN,
+  hazeTermsAt,
+  MOON,
+  moonTermsAt,
+  SKY_BAND,
+  SKY_SHOWER,
+} from '../lighting';
 import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -17,7 +29,8 @@ import type { LayerContext, RenderLayer } from './types';
  * direction: a disc with its phase (the lit limb toward where the sun went down, or will come up),
  * soft seas, a little earthshine on the dark side and a halo; pale by day, amber when it is the
  * harvest moon or just over the hills. `qStarsAt` is the stars: small round points, a few of them
- * large, twinkling; more on a clear and on a moonless night, none under a lid. Needs NOISE_GLSL and
+ * large, twinkling, over a dust of faint ones that thickens into one pale road across the sky; more on a
+ * clear and on a moonless night, none under a lid. Needs NOISE_GLSL and
  * the uniforms uTime and uNight; uMoon is the moon's direction and phase, uMoonLook its size, amber,
  * how far it has risen and its lit share (render/moon.ts).
  */
@@ -41,9 +54,11 @@ vec3 qMoonAt(vec3 d, float up, float nightK) {
   float lit = smoothstep(-0.07, 0.07, mx - cos(uMoon.w * 6.28318) * limb);
   float seas = 1.0 - 0.2 * smoothstep(0.42, 0.7, qNoise(mp * 1.9 + 4.7)) * (1.0 - 0.5 * mr);
   vec3 moonCol = mix(vec3(0.86, 0.9, 1.0), vec3(1.0, 0.7, 0.36), uMoonLook.y);
-  float halo = (pow(moonAmt, 60.0) * 0.12 + pow(moonAmt, 8.0) * 0.04) * glow;
+  // A ball and not a coin: it falls away toward its limb, and the light it stands in is two rings of haze.
+  float ball = 0.7 + 0.3 * sqrt(max(1.0 - mr * mr, 0.0));
+  float halo = (pow(moonAmt, 420.0) * 0.2 + pow(moonAmt, 60.0) * 0.1 + pow(moonAmt, 8.0) * 0.035) * glow;
   float k = mix(0.3, 1.0, nightK) * uMoonLook.z * smoothstep(-0.004, 0.02, up);
-  return moonCol * (disc * (lit * 0.85 * seas + 0.045 * nightK) + halo * nightK) * k;
+  return moonCol * (disc * (lit * 1.05 * seas * ball + 0.05 * nightK) + halo * nightK) * k;
 }
 vec3 qStarsAt(vec3 d, float up, float cover) {
   float glow = uMoonLook.z * uMoonLook.w;
@@ -57,13 +72,24 @@ vec3 qStarsAt(vec3 d, float up, float cover) {
   star *= 0.62 + 0.38 * sin(uTime * 2.0 + qHash(sc + 3.0) * 6.28);
   star *= 0.5 + 0.5 * big;
   vec3 starCol = mix(vec3(0.82, 0.88, 1.0), vec3(1.0, 0.93, 0.8), qHash(sc + 5.0));
-  return starCol * star * uNight * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
+  // Behind them the small ones, thick along one great road over the valley and scarce away from it, with
+  // the road's own pale breath. A full moon puts most of them out.
+  float road = exp(-pow(dot(d, vec3(0.62, 0.26, 0.74)) * 3.4 + 0.5 * (qNoise(d.xz * 4.0) - 0.5), 2.0));
+  vec2 fg = sg * 2.7 + 9.0;
+  vec2 fc = floor(fg);
+  vec2 fo = (vec2(qHash(fc + 31.0), qHash(fc + 43.0)) - 0.5) * 0.7;
+  float faint = step(0.985 - 0.09 * road, qHash(fc + 17.0)) * smoothstep(0.17, 0.05, length(fract(fg) - 0.5 - fo));
+  star += (faint * (0.2 + 0.25 * qHash(fc + 2.0)) + road * (0.02 + 0.035 * qNoise(d.xz * 9.0 + 3.0))) * (1.0 - 0.75 * glow);
+  return starCol * star * smoothstep(0.62, 0.95, uNight) * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
 }
 `;
 
 const SKY_GLSL = /* glsl */ `
 uniform vec3 uSky;
 uniform vec3 uSkyTop;
+uniform vec3 uBand;
+uniform vec4 uAirSun;
+uniform vec4 uShower;
 uniform vec3 uSun;
 uniform vec3 uSunDir;
 uniform float uTime;
@@ -91,10 +117,30 @@ vec4 qHeap(float az, float el, float foot, float tall, float scale, float seed, 
 void main() {
   vec3 d = normalize(vDir);
   float up = d.y;
-  vec3 col = mix(uSky, uSkyTop, smoothstep(-0.01, 0.42, up));
-  // A warm glow around the sun near the horizon.
-  float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-  col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
+  vec3 sd = normalize(uSunDir);
+  float sunSide = clamp(dot(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4))), -1.0, 1.0);
+  // 1 when the sun lies along the hills, 0 once it is well up (and at night, when uSunDir is the moon's).
+  float low = (1.0 - smoothstep(0.1, 0.42, sd.y)) * (1.0 - smoothstep(0.8, 1.0, uNight));
+  // The gradient in three paints: the horizon, a band a hand above it, the top. With a low sun the
+  // horizon burns on its side and the other side goes to the band's color, over the earth's own shadow.
+  vec3 foot = mix(uSky, uBand, (0.5 - 0.5 * sunSide) * 0.75 * low);
+  vec3 col = mix(foot, uBand, smoothstep(0.015, 0.15, up));
+  col = mix(col, uSkyTop, smoothstep(0.09, 0.46, up));
+  // The sun: a flat disc in two rings of its own light, going down behind the hills (uAirSun.w is how
+  // high it stands, a little lower than its light, which has to reach into a street).
+  if (low > 0.0) {
+    vec3 disc = normalize(vec3(sd.xz / max(length(sd.xz), 1e-3) * sqrt(max(1.0 - uAirSun.w * uAirSun.w, 0.0)), uAirSun.w).xzy);
+    float away = acos(clamp(dot(d, disc), -1.0, 1.0));
+    float open = low * (1.0 - 0.85 * uAir.w);
+    vec3 gold = mix(uSun, vec3(1.0, 0.93, 0.74), 0.45);
+    col += uSun * exp(-away * 5.5) * 0.55 * open;
+    col = mix(col, mix(col, gold, 0.55), (1.0 - smoothstep(0.075, 0.085, away)) * 0.35 * open);
+    col = mix(col, mix(col, gold, 0.75), (1.0 - smoothstep(0.045, 0.052, away)) * 0.45 * open);
+    col = mix(col, gold * 1.25, (1.0 - smoothstep(0.026, 0.0285, away)) * open);
+  } else {
+    float sunAmt = max(dot(d, sd), 0.0);
+    col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
+  }
   // The weather's cover (uAir.w: a few fair-weather puffs on a clear day, a gray lid under rain),
   // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
   // golden hour's shafts and the rainbow.
@@ -112,7 +158,11 @@ void main() {
     float lo = mix(0.6, 0.22, cover);
     float puff = smoothstep(lo, lo + 0.2 + 0.15 * cover, c) * smoothstep(0.0, 0.25, up);
     float rim = smoothstep(lo, lo + 0.1, c) - smoothstep(lo + 0.1, lo + 0.25, c);
-    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), 0.55 - 0.35 * cover) * (1.0 - uNight * 0.75);
+    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), (0.55 - 0.35 * cover) * (1.0 - 0.7 * low)) * (1.0 - uNight * 0.75);
+    // A low sun lights them from under: rose and gold toward it, the band's color away from it.
+    cloud = mix(cloud, mix(uBand * 0.95, mix(uSky, uSun, 0.45) * 1.05, 0.5 + 0.5 * sunSide), low * (1.0 - 0.6 * cover) * 0.8);
+    // By night they are only a paler dark, blue as everything the moon lights.
+    cloud = mix(cloud, mix(uSkyTop, uSky, 0.7) * 1.5 + vec3(0.012, 0.018, 0.035), smoothstep(0.55, 1.0, uNight));
     cloud *= 1.0 - 0.22 * cover * smoothstep(0.5, 0.9, c);
     cloud += uSun * rim * 0.15 * (1.0 - uNight) * (1.0 - cover);
     // The moon silvers the clouds' edges at night.
@@ -121,10 +171,10 @@ void main() {
     // The banks on the horizon, the far one low and pale, the near one tall.
     float az = atan(d.x, d.z);
     float el = asin(clamp(up, 0.0, 1.0));
-    vec3 sd = normalize(uSunDir);
-    float sunSide = clamp(dot(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4))), -1.0, 1.0);
     vec3 white = mix(vec3(1.0, 0.985, 0.95), uSun, 0.34) * mix(1.0, 0.34, uNight) * (1.0 - 0.3 * cover);
     vec3 under = mix(mix(uSky, uSkyTop, 0.42), white, 0.28) * vec3(0.97, 0.95, 1.03) * (1.0 - 0.18 * cover);
+    white = mix(white, uSky * 1.45, nightK);
+    under = mix(under, uSky * 0.85, nightK);
     float drift = uCloud.x * 0.8;
     vec4 far = qHeap(az, el, 0.008, 0.062, 5.1, 3.7 + drift, 0.42 - 0.3 * cover, mix(white, uSky, 0.4), mix(under, uSky, 0.5), sunSide);
     vec4 near = qHeap(az, el, 0.03, 0.15, 2.6, 11.3 + drift * 1.7, 0.47 - 0.32 * cover, white, under, sunSide);
@@ -135,6 +185,37 @@ void main() {
     // The moon and the stars (SKY_LIGHTS_GLSL), behind the clouds.
     col += qMoonAt(d, up, nightK) * (1.0 - max(puff, heaped) * 0.9);
     col += qStarsAt(d, up, cover) * (1.0 - max(puff, heaped));
+  }
+  // A shower. Its shelf comes over the hills the wind blows from: a slate lid with a scalloped lip, pale
+  // where the light still gets under it. When it has passed it stands over the far hills, trailing
+  // its rain, and that is what a rainbow is seen against.
+  if (uShower.x + uShower.y > 0.0) {
+    float bearing = atan(d.x, d.z);
+    float el = asin(clamp(up, 0.0, 1.0));
+    float with = dot(normalize(d.xz + vec2(1e-4)), uShower.zw);
+    float lightL = dot(uSky, vec3(0.2126, 0.7152, 0.0722));
+    vec3 slate = mix(vec3(0.46, 0.56, 0.78) * lightL, uSkyTop, 0.3) * 0.62;
+    if (uShower.x > 0.0) {
+      float lumps = 1.0 - abs(2.0 * qNoise(vec2(bearing * 3.1 + 1.7, 0.4)) - 1.0);
+      float reach = uShower.x * uShower.x * (1.7 - 0.95 * (0.5 + 0.5 * with)) * (0.86 + 0.2 * lumps) - 0.01;
+      float folds = qNoise(vec2(bearing * 2.4, (el - reach) * 17.0)) * 0.6 + qNoise(vec2(bearing * 7.0, (el - reach) * 40.0)) * 0.4;
+      float lid = 1.0 - smoothstep(reach - 0.012, reach + 0.004, el);
+      vec3 body = slate * mix(1.12, 0.78, smoothstep(0.3, 0.7, folds));
+      float lip = smoothstep(reach - 0.035, reach - 0.01, el);
+      col = mix(col, mix(body, mix(uSky, vec3(1.0), 0.3) * 0.92, lip * 0.55), lid * 0.94);
+    }
+    if (uShower.y > 0.0) {
+      float over = smoothstep(0.05, 0.6, with + 0.14 * (qNoise(vec2(bearing * 2.0, 3.0)) - 0.5));
+      float top = 0.42 + 0.16 * qNoise(vec2(bearing * 3.0, 9.0));
+      float foot = 0.15 + 0.03 * qNoise(vec2(bearing * 6.0, 2.0));
+      float bank = smoothstep(foot - 0.012, foot + 0.02, el) * (1.0 - smoothstep(top - 0.12, top, el));
+      // The rain under it: long strokes that lean with the wind, thin at the ends.
+      float slant = bearing * 26.0 + el * 9.0 * sign(uShower.z + 1e-3);
+      float strokes = smoothstep(0.35, 0.8, qNoise(vec2(slant, el * 5.0 + 4.0)) * 0.7 + qNoise(vec2(slant * 2.7, el * 9.0)) * 0.3);
+      float falls = (1.0 - smoothstep(foot - 0.01, foot + 0.02, el)) * (0.42 + 0.4 * strokes);
+      vec3 heavy = mix(slate, mix(uSky, uSun, 0.35), 0.25 * smoothstep(0.55, 0.8, qNoise(vec2(bearing * 5.0, el * 14.0))));
+      col = mix(col, heavy, max(bank * 0.9, falls * 0.8) * over * uShower.y);
+    }
   }
   // Shafts: soft streaks fanning from the sun through the low sky.
   if (uAir.y > 0.0) {
@@ -153,7 +234,7 @@ void main() {
     float band = smoothstep(-0.15, 0.3, x) * smoothstep(1.15, 0.7, x);
     vec3 spec = clamp(abs(fract((1.0 - x) * 0.75 + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
     float inside = (1.0 - smoothstep(32.0, 40.5, deg)) * 0.05;
-    col += (spec * band * 0.1 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
+    col += (spec * band * 0.2 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -203,6 +284,9 @@ export function skyLayer(): RenderLayer {
         uniforms: {
           uSky: env.sky,
           uSkyTop: env.skyTop,
+          uBand: SKY_BAND,
+          uAirSun: AIR_SUN,
+          uShower: SKY_SHOWER,
           uSun: env.sunColor,
           uSunDir: env.sunDir,
           uTime: env.staticTime,
@@ -240,9 +324,9 @@ export function skyLayer(): RenderLayer {
         }
         const winter = env.shown.season === 3 ? 1 : 0;
         const t = hazeTermsAt(env.shown.hour, winter, hearths.count);
-        env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, 0);
+        env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, env.fog.value);
         // The river's dawn mist is the air's low mist now (lighting.ts AIR_FOG), at every zoom.
-        env.haze.adds.value.set(0, t.chimney, 0, 0);
+        env.haze.adds.value.set(0, t.chimney, FOG_BANK_TOP, 0);
         env.haze.town.value.set(hearths.x, hearths.z, hearths.radius, 0);
         // The moon's muting follows the light step's night (lighting.ts, MOON).
         const moon = moonTermsAt(env.night.value);

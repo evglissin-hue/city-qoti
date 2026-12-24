@@ -1,7 +1,16 @@
 import { content } from '@qoti/content';
-import { entranceTiles, MAP_SIZE, START_HOUR, Terrain, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
-import type { BuildingView } from '@qoti/sim';
+import {
+  calendar,
+  entranceTiles,
+  MAP_SIZE,
+  START_HOUR,
+  Terrain,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+} from '@qoti/sim';
+import type { BuildingView, WeatherKind } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
+import { airDayOf, showerOf } from './air';
 import { drawDef } from './defs';
 
 /**
@@ -170,6 +179,24 @@ export function puddleResidual(rainDay: number | null, tick: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
+/** What a shower's puddles have shrunk to by the time the night is over, when the next day's sun takes them on. */
+export const PUDDLES_BY_MORNING = 0.6;
+
+/**
+ * Puddles through the afternoon and evening of a rain day, once its shower has passed (render/air.ts): full
+ * as it ends, drawing in from their edges to `PUDDLES_BY_MORNING` over four hours. 0 before that: while it
+ * rains the ground reads the weather's own wetness.
+ */
+export function puddlesAfterShower(today: WeatherKind | null | undefined, tick: number): number {
+  const cal = calendar(tick);
+  const s = showerOf(today, airDayOf(cal));
+  if (!s) return 0;
+  const since = cal.hour + cal.minute / 60 - s.ends;
+  if (since < 0) return 0;
+  const t = Math.min(1, since / 4);
+  return 1 - (1 - PUDDLES_BY_MORNING) * t * t * (3 - 2 * t);
+}
+
 /** The absolute day (sim `dayIndex`) of a tick. */
 export function dayOf(tick: number): number {
   return Math.floor((tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -182,6 +209,8 @@ export function dayOf(tick: number): number {
  */
 export class RainMemory {
   rainDay: number | null = null;
+  /** How full they were left at midnight: a storm rains all day, a shower's have been drying since. */
+  private left = 1;
   private readonly stops: (() => void)[] = [];
 
   constructor(
@@ -195,8 +224,12 @@ export class RainMemory {
   private observe(): void {
     const tick = this.mirror.clock.value.tick;
     const today = this.mirror.weather.value?.today;
-    if (today === 'rain' || today === 'storm') this.rainDay = dayOf(tick);
-    this.onLevel(Math.round(puddleResidual(this.rainDay, tick) * 20) / 20);
+    if (today === 'rain' || today === 'storm') {
+      this.rainDay = dayOf(tick);
+      this.left = today === 'rain' ? PUDDLES_BY_MORNING : 1;
+    }
+    const level = Math.max(puddlesAfterShower(today, tick), puddleResidual(this.rainDay, tick) * this.left);
+    this.onLevel(Math.round(level * 20) / 20);
   }
 
   dispose(): void {

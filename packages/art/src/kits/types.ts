@@ -99,7 +99,7 @@ export interface AnchorRun {
 }
 
 /** Animals the renderer can keep in a pen. */
-export type AnimalKind = 'sheep' | 'cow' | 'hen' | 'pony';
+export type AnimalKind = 'sheep' | 'cow' | 'goat' | 'hen' | 'pig' | 'pony';
 
 /** A separately animated piece, such as windmill sails. */
 export interface KitPart {

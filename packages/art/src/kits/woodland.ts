@@ -92,33 +92,42 @@ export const bramble: Kit = kit('bramble', 51, (t, rnd, far, seed) => {
     const d = 0.25 + rnd() * 0.08;
     lobes.push([Math.cos(a) * d, 0.13 + rnd() * 0.05, Math.sin(a) * d, 0.18 + rnd() * 0.05, 0.13]);
   }
-  // Two or three canes reach out of the heap, leaves along them, feeling for the ground.
-  for (let i = 0; i < (far ? 0 : 3); i++) {
-    const a = turn + (i / 3) * TAU + (rnd() - 0.5) * 0.8;
-    const run = 0.44 + rnd() * 0.16;
-    const top = 0.3 + rnd() * 0.1;
-    const at = (k: number, y: number): V3 => [Math.cos(a) * run * k, y, Math.sin(a) * run * k];
+  // A cane or two leans out of the heap in one long bow, leaved to its tip, feeling for the ground. No two
+  // are of a length or face each other: three bare ones the same all round were the legs of a spider.
+  const canes = far ? 0 : 1 + (rnd() < 0.55 ? 1 : 0);
+  for (let i = 0; i < canes; i++) {
+    const a = turn + i * (1.7 + rnd() * 0.9);
+    const run = (i ? 0.4 : 0.52) + rnd() * 0.12;
+    const top = 0.25 + rnd() * 0.07;
+    const veer = (rnd() - 0.5) * 0.5;
+    const at = (k: number): V3 => {
+      const w = a + veer * k * k;
+      const y =
+        0.16 +
+        (top - 0.16) * Math.sin(Math.min(1, k * 1.5) * (Math.PI / 2)) -
+        0.3 * Math.max(0, k - 0.45) ** 2 * 2.6;
+      const d = run * (0.35 + 0.65 * k);
+      return [Math.cos(w) * d, Math.max(0.02, y), Math.sin(w) * d];
+    };
+    const ks = [0, 0.2, 0.4, 0.6, 0.8, 1];
+    const cane = vary(mixHex(BRAMBLE_CANE, BRAMBLE_LEAF, 0.35), rnd, 0.8);
     t.s.surface(SURFACE.timber);
-    t.ribbon(
-      [at(0.3, 0.12), at(0.62, top), at(0.88, top * 0.82), at(1.05, top * 0.4)],
-      [0.007, 0.007, 0.005, 0.003],
-      vary(BRAMBLE_CANE, rnd, 0.8),
-    );
+    t.ribbon(ks.map(at), [0.006, 0.006, 0.0055, 0.005, 0.004, 0.002], cane);
     t.s.surface(SURFACE.leaf);
-    for (const [k, y, r] of [
-      [0.72, top * 1.0, 0.075],
-      [0.96, top * 0.7, 0.06],
-    ] as const)
+    for (const k of [0.3, 0.5, 0.68, 0.84, 0.98]) {
+      const q = at(k);
+      const r = 0.088 - 0.038 * k;
       t.card({
-        p: at(k, y),
+        p: [q[0], q[1] + 0.012, q[2]],
         n: [0, 1, 0],
-        hex: vary(mixHex(BRAMBLE_LEAF, 0xa9c060, 0.3), rnd, 0.8),
+        hex: vary(mixHex(BRAMBLE_LEAF, 0xa9c060, 0.12 + 0.3 * k), rnd, 0.8),
         w: r,
         h: r,
         place: PLACE.spray,
         grows: GROWS.leaf,
-        level: 0.72,
+        level: 0.62 + 0.14 * k,
       });
+    }
   }
   const style: SprayStyle = { per: 7, size: 0.6, wrap: 1.2, loose: 0.3 };
   const crown = leafy(t, lobes.slice(1), BRAMBLE_LEAF, style, seed, far, rnd);

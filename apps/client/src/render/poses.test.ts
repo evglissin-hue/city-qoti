@@ -1,5 +1,6 @@
 // The pose registry (render/poses.ts). Providers are asked by priority, then id, and the first
-// pose wins; the festival's dance is the first provider and keeps P4G's motions and its finale.
+// pose wins: whoever is wanted for something that takes two, then the festival's dance, which keeps P4G's
+// motions and its finale.
 import { MOTION } from '@qoti/art';
 import type { FestivalView } from '@qoti/sim';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -34,11 +35,11 @@ afterEach(() => {
 });
 
 describe('the pose registry', () => {
-  it('lists its providers one each, in order by id, and asks the festival first', () => {
+  it('lists its providers one each, in order by id, and asks who has hold of a rope, then the festival', () => {
     const ids = POSE_PROVIDERS.map((p) => p.id);
     expect(ids).toEqual([...ids].sort());
     expect(new Set(ids).size).toBe(ids.length);
-    expect(POSE_ORDER[0]?.id).toBe('festival');
+    expect(POSE_ORDER.slice(0, 2).map((p) => p.id)).toEqual(['duets', 'festival']);
   });
 
   it('asks by priority, then by id, and the first pose wins', () => {

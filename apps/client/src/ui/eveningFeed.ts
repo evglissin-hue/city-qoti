@@ -83,6 +83,7 @@ export function editionTarget(m: Mirror, ref: string): EditionTarget | null {
     const st = m.streets.get(id);
     return st ? at(st.anchor) : null;
   }
+  if (kind === 'tile') return at(id);
   const p = m.places.get(ref);
   return p ? at(p.tile, p.id) : null;
 }

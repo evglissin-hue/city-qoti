@@ -3,11 +3,12 @@
 // hour: "Ten o'clock, and all's well" (on a wet night, all's mostly well). Never in a storm. Pure: his
 // round and his place come from the shared Mirror and the game tick, so both seats see him at the same
 // spot; only his walk cycle and the lantern's sway run on the local clock (the layer's).
-import { MAP_SIZE, RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { MAP_SIZE, RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR, type MeetingView } from '@qoti/sim';
 import { hallSpot } from '../audio/bells';
 import { valleySeed } from '../audio/settings';
 import type { SoundSpot } from './soundSpots';
 import { hash2 } from './coords';
+import { customIn } from '../state/settled';
 import { along, findPath, type MomentReads, type Spot } from './moments';
 
 /** His hours: out at 22:00, home at 04:00 (the next morning). */
@@ -23,12 +24,24 @@ export const ROUND_NEAR = 6;
 export const ROUND_FAR = 22;
 /** His calls carry this far (tiles): heard only near the camera. */
 export const CALL_RANGE = 16;
+/** And this far where the town has settled that he is to be heard. */
+export const ALOUD_RANGE = 34;
 
 export interface WatchReads extends MomentReads {
   readonly tick: { readonly value: number };
   readonly town: { readonly value: { rank: string } | null };
   readonly settings: { readonly value: { valleyName: string; townName: string } };
   readonly weather: { readonly value: { today: string } | null };
+  /** What the town has settled about its nights, when the reads have it. */
+  readonly meeting?: { readonly value: MeetingView | null };
+}
+
+/** How the town has asked its watchman to go about it: a word an hour, in his slippers, or for all to hear. */
+export type WatchManner = 'usual' | 'hushed' | 'aloud';
+
+export function watchManner(r: Pick<WatchReads, 'meeting'>): WatchManner {
+  if (customIn(r, 'let-them-sleep')) return 'hushed';
+  return customIn(r, 'hour-called') ? 'aloud' : 'usual';
 }
 
 const VILLAGE = RANKS.indexOf('village');
@@ -161,7 +174,8 @@ export function callHourAt(tick: number): number | null {
 
 /** His spot now: the hour's call where he stands, heard only near him. */
 export function watchSpots(r: WatchReads, at: Spot | null): SoundSpot[] {
-  if (!at || !watchOut(r)) return [];
+  const manner = watchManner(r);
+  if (!at || !watchOut(r) || manner === 'hushed') return [];
   const h = callHourAt(r.tick.value);
   if (h === null) return [];
   const { night } = nightAt(r.tick.value);
@@ -173,8 +187,8 @@ export function watchSpots(r: WatchReads, at: Spot | null): SoundSpot[] {
       z: at.z,
       play: 'once',
       every: [600, 600],
-      range: CALL_RANGE,
-      gain: 0.9,
+      range: manner === 'aloud' ? ALOUD_RANGE : CALL_RANGE,
+      gain: manner === 'aloud' ? 1 : 0.9,
       priority: 3,
     },
   ];

@@ -14,8 +14,13 @@ import { Dirty } from './map/dirty';
 import { StreamRng, streamIndex } from './rng/streams';
 import { canPaintRoad } from './rules/road';
 import { effectiveSpeed, ticksThisTurn } from './speed';
+import { duetTurn } from './systems/duets';
+import { recountAfter } from './systems/hand/recount';
+import { keepsakesAfter } from './systems/keepsakes';
 import { worldIndex } from './state/worldIndex';
 import { isSkipped, pipeline } from './systems';
+import { tableAfter } from './systems/table';
+import { answersAfter } from './systems/wilds/night';
 import { clockView } from './view';
 
 export { effectiveSpeed, isLingeringDusk } from './speed';
@@ -99,12 +104,28 @@ export function runTick(state: WorldState, ctx: TickCtx): void {
 export function applyTurn(state: WorldState, turn: Turn, ctx: TickCtx): void {
   if (turn.t !== state.lastTurn + 1) throw new Error(`Turn ${turn.t} cannot follow turn ${state.lastTurn}`);
   const before = effectiveSpeed(state);
-  for (const sc of turn.cmds) executeCommand(state, sc, ctx);
+  // The card on the table looks at what each one did (systems/table), so its stamp lands with the deed; and
+  // what the valley has foretold may just have been answered.
+  for (const sc of turn.cmds) {
+    if (!executeCommand(state, sc, ctx)) continue;
+    answersAfter(state, ctx);
+    tableAfter(state, ctx, sc);
+  }
   state.lastTurn = turn.t;
+  if (turn.cmds.length > 0) {
+    // What was just built may be what the season undertook: its counts move while the clock is stopped too.
+    recountAfter(state, ctx);
+    // And what was just taken up or put back may be where something once happened.
+    keepsakesAfter(state, ctx);
+  }
   const speed = effectiveSpeed(state);
   if (speed !== before) ctx.events.push({ e: 'clock', c: clockView(state) });
   const ticks = ticksThisTurn(state);
   for (let i = 0; i < ticks; i++) runTick(state, ctx);
+  // Things that take two count in turns, so the beat is a tenth of a second at any hour of the day.
+  if (speed > 0) duetTurn(state, ctx);
+  // The last of one lets the clock go again.
+  if (effectiveSpeed(state) !== speed) ctx.events.push({ e: 'clock', c: clockView(state) });
 }
 
 /** Applies turns in order, filling any gap with empty turns. Turns at or before lastTurn are skipped. */

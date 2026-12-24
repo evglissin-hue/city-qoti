@@ -7,8 +7,7 @@
 // 'out:<good>' and 'in:<good>' levels like the I1 kits; 'season' (0 spring to 3 winter, or a name)
 // dresses the fruit trees.
 import type { ShapeBuilder } from '../geometry';
-import { dabTint, type DabBlob } from '../dabs';
-import { mixHex, vary, type V3 } from '../geometry';
+import { vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
@@ -53,8 +52,6 @@ import {
 import { planting } from './farmyard';
 import { characterOf, finials, turret } from './massing';
 import { roofPart, type RoofMaterial } from './roofs';
-import { softCrownInto } from '../crown';
-import { CORE_SHADE } from './trees';
 import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
@@ -128,130 +125,23 @@ export function seasonOf(opts: KitBuildOptions | undefined): number {
   return 1;
 }
 
+/** What a fruit tree on somebody's lot may be. */
+export const YARD_TREES = ['apple', 'plum', 'pear', 'cherry'] as const;
+
 /**
- * An orchard apple tree for a season: blossom in spring, green with small fruit in summer, red
- * apples among warming leaves in autumn, bare branches in winter. About 0.75 tall at k 1.
- *
- * The crown is painted like the valley's fruit trees (decor.ts, trees.ts): brush dabs over a
- * deep core, in the same greens by season (the oak and birch swatches), with blossom as small soft
- * dabs and fruit as dots. `light` (a packed orchard's back rows) spends fewer dabs (`dabs` sets the
- * count outright). Far off the
- * crown is one painted puff in the dabs' mean tint.
+ * A fruit tree on a lot, an orchard's apple unless another is asked for: `k` is its size beside an
+ * orchard's (about 0.75 tall at 1), and its shape and turn are rolled. It is planted, not drawn
+ * (`fruitTrees.ts`), so it has its own year whatever season the kit is built for.
  */
 export function orchardTree(
   s: ShapeBuilder,
   x: number,
   z: number,
   k: number,
-  season: number,
   rnd: () => number,
-  light = false,
-  _dabs = light ? 46 : 92,
+  plant: (typeof YARD_TREES)[number] = 'apple',
 ): void {
-  const trunk = vary(palette.bark, rnd, 0.6);
-  // The far level is the crown alone, as a squat six-sided puff (orchards hold a dozen trees).
-  // (bare winter trees keep their trunk).
-  const drawTrunk = (): void => void s.cylinder(x, z, 0.05 * k, 0.035 * k, 0, 0.32 * k, trunk, 5);
-  // Bare in winter, the far tree is its trunk run up a little (the boughs and twigs are near only).
-  if (season === 3)
-    s.levels(drawTrunk, () => void s.cylinder(x, z, 0.05 * k, 0.02 * k, 0, 0.52 * k, trunk, 3));
-  else s.nearOnly(drawTrunk);
-  // Three short boughs splaying out to hold the crown.
-  const a0 = rnd() * Math.PI * 2;
-  const tips: V3[] = [];
-  for (let i = 0; i < 3; i++) {
-    const a = a0 + (i / 3) * Math.PI * 2;
-    const tip: V3 = [x + Math.cos(a) * 0.17 * k, 0.5 * k, z + Math.sin(a) * 0.17 * k];
-    tips.push(tip);
-    if (season === 3 || !light) s.nearOnly(() => beam(s, [x, 0.28 * k, z], tip, 0.02 * k, trunk));
-  }
-  if (season === 3) {
-    // Winter: a bare tree. Each bough forks into twigs, and each twig into a finer one.
-    for (const t of tips) {
-      for (let j = 0; j < (light ? 1 : 2); j++) {
-        const a = rnd() * Math.PI * 2;
-        const tw: V3 = [
-          t[0] + Math.cos(a) * 0.11 * k,
-          t[1] + (0.09 + rnd() * 0.05) * k,
-          t[2] + Math.sin(a) * 0.11 * k,
-        ];
-        s.nearOnly(() => beam(s, t, tw, 0.009 * k, trunk));
-        const b = a + (rnd() - 0.5) * 1.6;
-        if (!light)
-          s.nearOnly(() =>
-            beam(
-              s,
-              tw,
-              [tw[0] + Math.cos(b) * 0.07 * k, tw[1] + 0.07 * k, tw[2] + Math.sin(b) * 0.07 * k],
-              0.005 * k,
-              trunk,
-            ),
-          );
-      }
-    }
-    return;
-  }
-  // The valley's apple greens: the oak and birch swatches, fresher in spring, warmed in autumn.
-  const base = mixHex(palette.oakLeaf, palette.birchLeaf, season === 0 ? 0.6 : 0.4);
-  const leaf = season === 2 ? mixHex(base, palette.autumnGold, 0.45) : base;
-  const heart: V3 = [x, 0.6 * k, z];
-  const blobs: DabBlob[] = [
-    { center: heart, radii: [0.31 * k, 0.24 * k, 0.31 * k], color: vary(leaf, rnd, 0.4) },
-    // The bough blobs sit well inside the heart's outline, bulging it a little, so the crown
-    // is one soft rounded lump rather than four.
-    ...tips.map((t) => ({
-      center: [x + (t[0] - x) * 0.6, t[1] + 0.08 * k, z + (t[2] - z) * 0.6] as V3,
-      radii: [0.2 * k, 0.16 * k, 0.2 * k] as V3,
-      color: vary(leaf, rnd, 0.5),
-    })),
-  ];
-  const crown = (): void => {
-    const was = s.currentSurface;
-    s.surface(SURFACE.leaf);
-    // One lobed shell with smooth normals and a baked crown light (crown.ts), where dabs over a
-    // core were: the lots' kit material draws no cells, so the geometry carries the softness.
-    const lobes = blobs.map((bl) => ({ c: bl.center, r: bl.radii }));
-    const bough = (tint: number): number => mixHex(tint, 0xf4eee8, season === 0 ? 0.35 : 0);
-    softCrownInto(s, {
-      lobes,
-      heart,
-      radii: [0.31 * k, 0.26 * k, 0.31 * k],
-      deep: mixHex(leaf, CORE_SHADE, 0.35),
-      base: bough(leaf),
-      top: mixHex(bough(leaf), 0xb8d870, 0.2),
-      seed: Math.floor(rnd() * 1e6),
-      detail: light ? 0 : 1,
-      cards: true,
-      ...(season === 0 ? { blossom: { colors: [palette.blossom, palette.white], share: 0.4 } } : {}),
-    });
-    if (season === 0) {
-      // Blossom is carried by the crown's cards (`blossom` above; beads read as gems up close). The
-      // rolls the beads took are still drawn, so the rest of the lot's rolls stay where they were.
-      for (let i = 0; i < (light ? 4 : 9); i++) rnd();
-    }
-    s.surface(was);
-    // Fruit: a few dots on the crown, small and green in summer, red and gold in autumn.
-    if (season === 1 || season === 2)
-      for (let i = 0; i < (light ? 3 : 6); i++) {
-        const a = rnd() * Math.PI * 2;
-        const r = (0.22 + rnd() * 0.1) * k;
-        const y = (0.46 + rnd() * 0.2) * k;
-        const fruit = season === 2 ? (i % 4 ? palette.apple : 0xd9a03a) : vary(0xa8c45a, rnd, 0.5);
-        const r2 = (season === 2 ? 0.032 : 0.024) * k;
-        s.blob(x + Math.cos(a) * r, y, z + Math.sin(a) * r, r2, r2, r2, fruit, 0);
-      }
-  };
-  const puff = (): void => {
-    const mean = season === 0 ? mixHex(leaf, palette.blossom, 0.22) : leaf;
-    const tint = mixHex(mean, CORE_SHADE, 0.2);
-    const was = s.currentSurface;
-    s.surface(SURFACE.leaf);
-    const top = dabTint(tint, 0.6, 0.35);
-    // Far off a crown is one squat lump (8 triangles: a dozen trees stand in a lot).
-    s.blob(x, 0.6 * k, z, 0.32 * k, 0.22 * k, 0.32 * k, tint, 0, undefined, 0, top);
-    s.surface(was);
-  };
-  s.levels(crown, puff);
+  s.plant(plant, [x, 0, z], Math.floor(rnd() * 997), k * 0.76, rnd() * Math.PI * 2);
 }
 
 // --- Clay pit -----------------------------------------------------------------------------------
@@ -1264,7 +1154,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
       const x = 0.42 + ((w - 0.84) * (k + (r % 2) * 0.5)) / Math.max(1, cols - 0.5);
       const z = 0.42 + ((d - 1.1) * r) / Math.max(1, rows - 1);
       if (x > w - 0.3 || Math.abs(x - gate) < 0.25) continue;
-      orchardTree(s, x, z, 0.92 + rnd() * 0.18, season, rnd);
+      orchardTree(s, x, z, 0.92 + rnd() * 0.18, rnd);
     }
   }
   s.detail(() => {

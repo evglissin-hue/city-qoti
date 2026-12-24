@@ -1,12 +1,15 @@
-// Flowers the way a painter lays them (docs/spec/17-presentation.md, Poster paint): in drifts of one
-// color, a cushion of leaves under a mass of petal strokes, a few whole blooms on top for whoever
-// comes close, and a spire or two standing out of the back. A drift is a patch of color from across
-// the valley and flowers from the doorstep. Beds, borders, wall-foot plantings and hollyhocks all
-// draw with these. Placed and turned by their own seed: no draw from a kit's random stream.
+// What people grow in beds, borders, boxes and pots (docs/spec/17-presentation.md, What people plant). A kit
+// plans it in colors, a drift of each: here every drift gets the flower a gardener would put in for its color
+// and its place (`sorts.ts`), sown for the plant sheet (`ShapeBuilder.sow`), with what comes up there before
+// it in spring and what follows it in the autumn; the kit itself draws only the low cushion of leaves they
+// stand in. Climbers are here too. Placed and turned by their own seed: no draw from a kit's random stream.
 import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
+import { CLIMB } from './climbers';
+import { HEDGE_PART } from './hedges';
+import { bulbOf, lateOf, sortOf, type Row, type Sort } from './sorts';
 
 /** One clump of one flower: where it stands, how wide and tall it grows, and its color. */
 export interface Drift {
@@ -21,96 +24,150 @@ export interface DriftOptions {
   /** The ground the drifts stand on. */
   y?: number;
   leaf?: number;
-  /** Leaf and petal strokes a drift (before its size), and whole blooms a drift. */
-  leaves?: number;
-  petals?: number;
-  blooms?: number;
-  /** False leaves the drifts out of the far level. */
+  /** False leaves the cushions out of the far level. */
   far?: boolean;
+  /** How high the flowers stand over what the plan gives them (a window box keeps its low). */
+  lush?: number;
 }
 
-/** Drifts of flowers: leaves below, petals massed on top, whole blooms among them. */
+/** Sows one flower so many tiles high at a place. */
+export function sow(s: ShapeBuilder, sort: Sort, at: V3, high: number, roll: number): void {
+  s.sow(sort.herb, sort.shape, at, Math.floor(roll * 1e6), Math.max(0.5, Math.min(1.3, high / sort.tall)));
+}
+
+/**
+ * A low heap on the ground, no two sides alike, `h` high: leaves, straw, earth. Its foot in `foot`, its top in
+ * `lit`. Far off it is a plain tent of itself.
+ */
+export function mound(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  h: number,
+  foot: number,
+  lit: number,
+  sides = 7,
+): void {
+  const rnd = seeded(Math.floor((x * 977 + z * 613 + y * 211) * 97));
+  const n = s.low ? 5 : sides;
+  const top: V3 = [x, y + h, z];
+  const ring = (k: number, up: number): V3[] =>
+    Array.from({ length: n }, (_, i) => {
+      const a = ((i + 0.5 * k) / n) * Math.PI * 2 + rnd() * 0.4;
+      const q = r * k * (0.82 + 0.34 * rnd());
+      return [x + Math.cos(a) * q, y + up * (0.85 + 0.3 * rnd()), z + Math.sin(a) * q];
+    });
+  const low = ring(1, 0);
+  const mid = s.low ? low : ring(0.66, h * 0.74);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const out: V3 = [mid[i]![0] - x, r * 0.8, mid[i]![2] - z];
+    if (!s.low) s.quad(low[i]!, low[j]!, mid[j]!, mid[i]!, vary(foot, rnd, 1), out);
+    s.tri(mid[i]!, mid[j]!, top, vary(lit, rnd, 1.2), [out[0] * 0.3, 1, out[2] * 0.3]);
+  }
+}
+
+/** The low cushion of leaves a clump stands in: what is left of it in winter, and from across the valley. */
+export function cushion(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  h: number,
+  leaf: number,
+  far = true,
+): void {
+  const draw = (): void => {
+    s.surface(SURFACE.leaf);
+    mound(s, x, y, z, r * 0.94, h * 0.27, mixHex(leaf, 0x2c5a4a, 0.42), mixHex(leaf, 0xb9cf6a, 0.12), 6);
+    s.surface(SURFACE.plain);
+  };
+  if (far) draw();
+  else s.nearOnly(draw);
+}
+
+/** Drifts of flowers, each a clump of one kind through its year. */
 export function flowerDrifts(
   s: ShapeBuilder,
   drifts: readonly Drift[],
   seed: number,
   opts: DriftOptions = {},
 ): void {
-  if (!drifts.length) return;
-  const { y = 0, leaf = palette.leaf, leaves = 20, petals = 18, blooms = 2, far = true } = opts;
+  const { y = 0, leaf = palette.leaf, far = true, lush = 1.6 } = opts;
   const rnd = seeded(Math.floor(seed) * 131 + 17);
-  s.levels(
-    () => {
-      const greens: DabBlob[] = [];
-      const colors: DabBlob[] = [];
-      for (const d of drifts) {
-        const green = vary(leaf, rnd, 1);
-        greens.push({
-          center: [d.x, y + d.h * 0.32, d.z],
-          radii: [d.r, d.h * 0.5, d.r],
-          normalFrom: [d.x, y - d.h * 0.4, d.z],
-          color: green,
-        });
-        colors.push({
-          center: [d.x, y + d.h * 0.66, d.z],
-          radii: [d.r * 0.88, d.h * 0.4, d.r * 0.88],
-          normalFrom: [d.x, y - d.h * 0.2, d.z],
-          color: d.hex,
-        });
-      }
-      const size = Math.max(0.032, Math.min(0.055, drifts[0]!.r * 0.5));
-      brushDabs(s, greens, {
-        count: Math.round(leaves * drifts.length),
-        size: size * 1.2,
-        tintSpread: 0.34,
-        skyLighten: 0.5,
-        gaps: 0,
-        thin: 1,
-        seed: seed * 3 + 1,
-        lift: -1,
-        stretch: 1.15,
-      });
-      brushDabs(s, colors, {
-        count: Math.round(petals * drifts.length),
-        size,
-        tintSpread: 0.42,
-        skyLighten: 0.4,
-        gaps: 0,
-        thin: 1,
-        seed: seed * 5 + 2,
-        lift: 0,
-      });
-      s.surface(SURFACE.flowers);
-      for (const d of drifts)
-        for (let i = 0; i < blooms; i++) {
-          const a = rnd() * Math.PI * 2;
-          const k = 0.62 * Math.sqrt(rnd());
-          s.bloom(
-            d.x + Math.cos(a) * d.r * k,
-            y + d.h * (1.06 - k * 0.3),
-            d.z + Math.sin(a) * d.r * k,
-            Math.min(0.034, d.r * 0.34),
-            0.02,
-            mixHex(d.hex, 0xffffff, rnd() * 0.18),
-          );
-        }
-      s.surface(SURFACE.plain);
-    },
-    () => {
-      if (!far) return;
-      for (const d of drifts) {
-        s.surface(SURFACE.leaf);
-        s.blob(d.x, y + d.h * 0.4, d.z, d.r * 1.05, d.h * 0.42, d.r * 1.05, leaf, 0);
-        s.surface(SURFACE.plain);
-        s.blob(d.x, y + d.h * 0.72, d.z, d.r * 0.92, d.h * 0.4, d.r * 0.92, d.hex, 0);
-      }
-    },
-  );
+  for (const d of drifts) {
+    cushion(s, d.x, y, d.z, d.r, d.h, vary(leaf, rnd, 1), far);
+    const row: Row = d.h < 0.115 ? 0 : d.h < 0.2 ? 1 : 2;
+    const main = sortOf(d.hex, row, rnd());
+    const high = d.h * lush;
+    // As many as cover the ground it has.
+    const wide = Math.max(0.09, high * 0.82);
+    const n = Math.max(1, Math.min(4, Math.round(1.1 * ((2 * d.r) / wide) ** 2)));
+    const turn = rnd() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const a = turn + i * 2.4;
+      const q = n > 1 ? d.r * 0.62 * Math.sqrt((i + 0.5) / n) : 0;
+      sow(s, main, [d.x + Math.cos(a) * q, y, d.z + Math.sin(a) * q], high * (0.88 + 0.26 * rnd()), rnd());
+    }
+    if (rnd() < 0.78) {
+      const [bulb, roll] = [bulbOf(d.hex, rnd()), rnd()];
+      for (const k of [-1, 1])
+        sow(
+          s,
+          bulb,
+          [d.x + k * d.r * 0.4, y, d.z + (roll - 0.5) * d.r],
+          bulb.tall * (0.72 + 0.2 * roll),
+          rnd(),
+        );
+    }
+    if (row > 0 && rnd() < 0.42) {
+      const late = lateOf(d.hex, rnd());
+      sow(s, late, [d.x, y, d.z], Math.max(high, late.tall * 0.72), rnd());
+    }
+  }
+}
+
+/** What hangs over the front of a box or the rim of a pot, its head at `at`. */
+export function trail(s: ShapeBuilder, at: V3, long: number, hex: number, seed: number): void {
+  const rnd = seeded(Math.floor(seed) * 71 + Math.floor(at[0] * 977 + at[2] * 613) + 3);
+  const [red, cool] = [(hex >> 16) & 255, hex & 255];
+  const warm = red > cool + 60;
+  const blue = cool > red + 40;
+  const [herb, shape, tall] = warm
+    ? (['nasturtium', rnd() < 0.5 ? 0 : 2, 0.18] as const)
+    : (['lobelia', blue ? 0 : rnd() < 0.7 ? 1 : 2, 0.16] as const);
+  const high = long * (0.85 + 0.3 * rnd());
+  sow(s, { herb, shape, tall }, [at[0], at[1] - high * 0.95, at[2]], high, rnd());
+}
+
+/** A few low flowers round the foot of something, out at `r` from (x, z): nobody planned them. */
+export function footFlowers(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  r: number,
+  n: number,
+  seed: number,
+  y = 0,
+): void {
+  const rnd = seeded(Math.floor(seed) * 149 + 7);
+  const posy = posyOf(seed);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd() * 0.7;
+    const at: V3 = [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+    const low = sortOf(posy[i % posy.length]!, 0, rnd());
+    sow(s, low, at, low.tall * (0.66 + 0.2 * rnd()), rnd());
+    const bulb = bulbOf(posy[i % posy.length]!, rnd());
+    if (i % 2) sow(s, bulb, at, bulb.tall * 0.66, rnd());
+  }
 }
 
 /**
- * A tall flower spire (a hollyhock, a foxglove, a lupin): a stem out of a rosette of broad leaves,
- * its flowers close-set up it, wide at the foot and buds at the tip. Near only.
+ * A flower that stands up out of the back of a bed (a hollyhock, a delphinium, a foxglove), and in winter the
+ * dry frame of it, if nobody has cut it down.
  */
 export function flowerSpire(
   s: ShapeBuilder,
@@ -120,76 +177,10 @@ export function flowerSpire(
   h: number,
   hex: number,
   seed: number,
-  leafy = true,
 ): void {
-  s.nearOnly(() => {
-    const rnd = seeded(Math.floor(seed) * 257 + Math.floor(x * 977 + z * 613));
-    const lean = (rnd() - 0.5) * 0.12 * h;
-    const leanZ = (rnd() - 0.5) * 0.12 * h;
-    const green = vary(palette.leaf, rnd, 1);
-    const at = (t: number): V3 => [x + lean * t * t, y + h * t, z + leanZ * t * t];
-    // The stem, two crossed slips.
-    s.surface(SURFACE.leaf);
-    const [foot, tip] = [at(0), at(1)];
-    for (const [dx, dz] of [
-      [0.007, 0],
-      [0, 0.007],
-    ] as const) {
-      s.tri([foot[0] - dx, y, foot[2] - dz], [foot[0] + dx, y, foot[2] + dz], tip, green, [dz, 0.2, dx]);
-      s.tri([foot[0] - dx, y, foot[2] - dz], [foot[0] + dx, y, foot[2] + dz], tip, green, [-dz, 0.2, -dx]);
-    }
-    if (leafy)
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + rnd();
-        const [ca, sa] = [Math.cos(a), Math.sin(a)];
-        const l = 0.055 + rnd() * 0.025;
-        const up = y + h * (0.06 + 0.12 * rnd());
-        const mid: V3 = [x + ca * l * 0.6, up + 0.02, z + sa * l * 0.6];
-        const end: V3 = [x + ca * l * 1.5, up - 0.015, z + sa * l * 1.5];
-        const w = l * 0.42;
-        s.tri([x, up - 0.02, z], [mid[0] - sa * w, mid[1], mid[2] + ca * w], end, green, [
-          ca * 0.3,
-          1,
-          sa * 0.3,
-        ]);
-        s.tri(
-          [x, up - 0.02, z],
-          end,
-          [mid[0] + sa * w, mid[1], mid[2] - ca * w],
-          mixHex(green, 0xe6ee86, 0.18),
-          [ca * 0.3, 1, sa * 0.3],
-        );
-      }
-    // The flowers, a loose spiral of petal pairs, smaller and paler toward the tip.
-    s.surface(SURFACE.flowers);
-    const n = Math.max(6, Math.round(h / 0.025));
-    for (let i = 0; i < n; i++) {
-      const t = 0.32 + (0.68 * (i + 0.5)) / n;
-      const p = at(t);
-      const a = i * 2.4 + rnd() * 0.6;
-      const r = 0.037 * (1.15 - 0.8 * ((t - 0.32) / 0.68));
-      const [ca, sa] = [Math.cos(a), Math.sin(a)];
-      const c: V3 = [p[0] + ca * r * 0.7, p[1], p[2] + sa * r * 0.7];
-      const tone = mixHex(mixHex(hex, 0xffffff, 0.16 * t), 0x5a2450, i % 3 === 0 ? 0.14 : 0);
-      const out: V3 = [ca, 0.45, sa];
-      const wide = r * 1.05;
-      s.tri(
-        [c[0] - sa * wide, c[1] + r * 0.2, c[2] + ca * wide],
-        [c[0], c[1] - r * 0.9, c[2]],
-        [c[0] + sa * wide, c[1] + r * 0.2, c[2] - ca * wide],
-        tone,
-        out,
-      );
-      s.tri(
-        [c[0] - sa * wide, c[1] + r * 0.2, c[2] + ca * wide],
-        [c[0] + sa * wide, c[1] + r * 0.2, c[2] - ca * wide],
-        [c[0], c[1] + r * 1.05, c[2]],
-        mixHex(tone, 0xffffff, 0.12),
-        [ca, 0.7, sa],
-      );
-    }
-    s.surface(SURFACE.plain);
-  });
+  const rnd = seeded(Math.floor(seed) * 257 + Math.floor(x * 977 + z * 613));
+  sow(s, sortOf(hex, 2, rnd()), [x, y, z], h * 1.55, rnd());
+  if (rnd() < 0.5) s.sow('skeleton', Math.floor(rnd() * 3), [x, y, z], Math.floor(rnd() * 1e6), 0.7);
 }
 
 /** Flower colors that sit together, by the kind of garden: a drift takes one, its neighbor the next. */
@@ -198,10 +189,14 @@ export const POSIES: readonly (readonly number[])[] = [
   [0xe4728a, 0xfaf1e4, 0xa58bd0, 0xc9485a],
   // Sunny: buttercup, cream, apricot, cornflower.
   [0xf3c542, 0xfbf0d8, 0xef9a5a, 0x5f86cf],
-  // Cool: cornflower, white, violet, sky.
-  [0x5b80d2, 0xf6f3ea, 0x8a6cc8, 0x93b9e6],
+  // Cool, with a rose in it: cornflower, white, violet.
+  [0x5b80d2, 0xf6f3ea, 0xe4728a, 0x8a6cc8],
   // Hot: geranium, orange, gold, magenta.
   [0xdd4b3c, 0xef8a3c, 0xf4c84a, 0xc9447e],
+  // An old border: rose, violet, cream, crimson.
+  [0xf09ab4, 0x9a78d0, 0xfbf3e0, 0xc9485a],
+  // White and blush, with one thing in it that is neither.
+  [0xfaf6ea, 0xf3b6c4, 0xf6f3ea, 0xf3c542],
 ];
 
 /** The posy a place takes, from its seed. */
@@ -249,6 +244,19 @@ export function flowerBank(
     });
   }
   flowerDrifts(s, drifts, seed, opts);
+  // Along the front something low spills over the edge.
+  const edge = Math.round(n / 2.4);
+  for (let i = 0; i < edge; i++) {
+    const t = (i + 0.2 + 0.6 * rnd()) / edge;
+    const low = sortOf(posy[Math.floor(rnd() * posy.length)]!, 0, rnd());
+    sow(
+      s,
+      low,
+      [a[0] + dx * t - nx * r * 0.72, opts.y ?? 0, a[1] + dz * t - nz * r * 0.72],
+      tall * (0.95 + 0.4 * rnd()),
+      rnd(),
+    );
+  }
   const spires = opts.spires ?? 0;
   for (let i = 0; i < spires; i++) {
     const t = (i + 0.3 + 0.4 * rnd()) / spires;
@@ -264,44 +272,11 @@ export function flowerBank(
   }
 }
 
-/** A rounded shrub of leaves against a wall or a corner. Near only: the ground's own shade stands for it far off. */
-export function shrub(
-  s: ShapeBuilder,
-  x: number,
-  z: number,
-  r: number,
-  h: number,
-  seed: number,
-  hex?: number,
-): void {
-  s.nearOnly(() => {
-    const rnd = seeded(Math.floor(seed) * 97 + Math.floor(x * 431 + z * 877));
-    const color = vary(hex ?? palette.leaf, rnd, 1.4);
-    s.surface(SURFACE.leaf);
-    s.blob(x, h * 0.4, z, r * 0.86, h * 0.5, r * 0.86, mixHex(color, 0x2c6a62, 0.35), 0);
-    brushDabs(
-      s,
-      [
-        { center: [x, h * 0.4, z], radii: [r, h * 0.56, r], normalFrom: [x, -h * 0.4, z], color },
-        {
-          center: [x + r * (rnd() - 0.5), h * 0.68, z + r * (rnd() - 0.5)],
-          radii: [r * 0.66, h * 0.36, r * 0.66],
-          normalFrom: [x, -h * 0.4, z],
-          color: mixHex(color, 0xe6ee86, 0.12),
-        },
-      ],
-      {
-        count: Math.round(26 + r * 160),
-        size: 0.062,
-        tintSpread: 0.34,
-        skyLighten: 0.6,
-        gaps: 0,
-        thin: 1,
-        seed: Math.floor(rnd() * 1e6),
-      },
-    );
-    s.surface(SURFACE.plain);
-  });
+/** A shrub at a corner of a house: somebody clips it round, or lets it flower. */
+export function shrub(s: ShapeBuilder, x: number, z: number, r: number, h: number, seed: number): void {
+  const rnd = seeded(Math.floor(seed) * 97 + Math.floor(x * 431 + z * 877));
+  const kind = (['hedge-box', 'hedge-rose', 'hedge-box', 'hedge-thorn'] as const)[Math.floor(rnd() * 4)]!;
+  s.plant(kind, [x, 0, z], Math.floor(rnd() * 1e6), (h + r) / 0.36, rnd() * 6.28, HEDGE_PART.post);
 }
 
 /**
@@ -340,9 +315,6 @@ export function wallGarden(
       tall: 0.13,
       spires: Math.max(1, Math.round((b - a) / 0.34)),
       back: -1,
-      leaves: 13,
-      petals: 15,
-      blooms: 1,
       far: false,
     });
   });
@@ -448,16 +420,30 @@ export function climber(
   });
 }
 
-/** The roses that grow round a door: each its own two colors. */
-const DOOR_ROSES: readonly (readonly number[])[] = [
-  [0xe4728a, 0xf7d6dc],
-  [0xc9485a, 0xe4728a],
-  [0xf6e7c4, 0xf3c56a],
-  [0xa58bd0, 0xd9cdf0],
-];
+/**
+ * Something that has got up the corner of a house and along under its eaves: the front's left corner
+ * (`side` false), or the front end of its right side. `x`, `z` is that corner, `eaves` how high the wall is.
+ */
+export function cornerClimber(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  eaves: number,
+  side: boolean,
+  seed: number,
+): void {
+  const rnd = seeded(Math.floor(seed) * 211 + 31);
+  const shape = CLIMB.corner + (rnd() < 0.5 ? 0 : 1);
+  s.plant(grower(0.25 + 0.75 * rnd()), [x, 0, z], seed, eaves / 1.02, side ? Math.PI / 2 : 0, shape);
+}
+
+/** What somebody has growing up something of theirs, by its dice: a rose more often than not. */
+export function grower(roll: number): 'climbing-rose' | 'creeper' | 'wisteria' {
+  return roll < 0.62 ? 'climbing-rose' : roll < 0.82 ? 'wisteria' : 'creeper';
+}
 
 /**
- * A rose round a door in a wall facing +z: rooted beside the step, up the wall, over the head of the
+ * A climber round a door in a wall facing +z: rooted beside the step, up the wall, over the head of the
  * door and a little way down the other side. `left` says which side it is planted.
  */
 export function doorRose(
@@ -469,29 +455,7 @@ export function doorRose(
   seed: number,
   left: boolean,
 ): void {
-  const d = left ? -1 : 1;
-  const [u, z] = [halfW + 0.055, wallZ + 0.03];
-  const over = Array.from({ length: 5 }, (_, i): V3 => {
-    const a = Math.PI * (i / 4);
-    return [doorU + d * Math.cos(a) * u, head - 0.08 + Math.sin(a) * 0.15, z];
-  });
-  climber(
-    s,
-    [
-      [doorU + d * (u + 0.02), 0.02, z + 0.02],
-      [doorU + d * u, head * 0.5, z],
-      ...over,
-      [doorU - d * u, head * 0.62, z],
-    ],
-    0.052,
-    seed,
-    {
-      posy: DOOR_ROSES[Math.abs(Math.floor(seed)) % DOOR_ROSES.length]!,
-      leaves: 50,
-      petals: 40,
-      blooms: 5,
-      flat: 0.55,
-      out: [0, 0, 1],
-    },
-  );
+  const rnd = seeded(Math.floor(seed) * 37 + 9);
+  const shape = (left ? CLIMB.left : CLIMB.right) + (rnd() < 0.5 ? 0 : 1);
+  s.plant(grower(rnd()), [doorU, 0, wallZ], seed, (head / 0.68 + halfW / 0.14) / 2, 0, shape);
 }

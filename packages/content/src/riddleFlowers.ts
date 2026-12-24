@@ -1,0 +1,91 @@
+// Flowers at the well (riddles.ts): a posy, at four in the morning, for as long as nobody says anything.
+import type { RiddleDef } from './riddleTypes';
+
+export const flowersAtTheWell: RiddleDef = {
+  id: 'flowers-at-the-well',
+  title: 'Flowers at the well',
+  question: [
+    'There were flowers by {spot} this morning, in a jam jar, and nobody has said who put them there.',
+    'There are flowers by {spot} every morning now, in a jam jar, and every morning they are new.',
+  ],
+  about: 'the flowers at the well',
+  thing: 'the posy',
+  thanks: 'the well',
+  stopped:
+    'There were flowers by {spot} every morning, and then there were not. Nobody ever found out whose they were. The jam jar is still there. People have started putting pebbles in it.',
+  spot: 'the well',
+  deed: 'posy',
+  needs: ['well'],
+  nights: [0, 1, 2, 3, 4, 5],
+  at: [4, 0],
+  stay: 40,
+  numbers: ['steps', 'hour', 'roll', 'visitors', 'arrived', 'cups'],
+  sights: [
+    'toward',
+    'flower',
+    'thread',
+    'yawn',
+    'window',
+    'trait',
+    'stick',
+    'puddle',
+    'quiet',
+    'called',
+    'toy',
+  ],
+  reasons: [
+    {
+      id: 'sweet-on',
+      who: { single: true, traits: ['shy', 'romantic', 'bookish', 'artistic', 'cheerful', 'curious'] },
+      other: { friend: 1, single: true },
+      page: [
+        '{Who} looks at you, and then at the floor, and then at you again, as if the floor had been no help.',
+        '"It is {other}," {who} says. "Every morning at seven, with the bucket. I thought that if I put them there at four, nobody could say that they were for anybody. They would only be flowers. They would only be by the well. People put flowers by wells."',
+        'Nobody puts flowers by wells, you say.',
+        '"No," says {who}. "That is what I have been finding out."',
+        'It started with something {other} said. {Other} was filling the bucket, and said, to nobody in particular, that the well could do with something. {Who} was the nobody in particular. {Who} has not been able to look at a bucket in the ordinary way since. The first time it was one daisy, before anybody had noticed anything, and it was so small that {other} stepped over it. After that {who} found a jam jar.',
+        '"I would tell {other} myself," {who} says. "I have practiced it. But then {other} would know."',
+        'There is a pause while everybody considers that this is, on the whole, the point of telling people things. {Who} has considered it before you. {Who} has considered it at four in the morning, every night this week, with wet feet, holding flowers.',
+      ],
+      told: 'It turned out to be {who}, and it turned out to be for {other}. {Other} went and stood by the well for a while on their own account, and has been very busy there with the bucket ever since, at seven, and at eight, and at half past.',
+      kept: 'Nobody else knows that the flowers were for {other}. {Other} still says it is nice that somebody does it.',
+    },
+    {
+      id: 'newcomer',
+      who: { newer: 30 },
+      page: [
+        '"Oh," says {who}. "Is that not what you do here?"',
+        'Where {who} comes from, when you have found somewhere and you mean to stay in it, you put flowers by the well. Not once. Every night, in the small hours, so as not to make a fuss of it, until somebody notices and comes round with a pie. That is how you know that you live there now. It has been done like that for as long as anybody remembers. {Who} has been doing it, and has had no pie.',
+        '"I thought perhaps it was the flowers," {who} says. "I thought perhaps here it had to be roses."',
+        'You explain that nobody here has ever heard of it.',
+        '{Who} thinks about this for a good while. {Who} came to {town} in {arrived}, and has said good morning to everybody in it, and has been thought of all this time as somebody who does not say very much. "So all week," {who} says slowly, "they have not been thinking, there is {who}, who is staying. They have been thinking, somebody has left some flowers at the well."',
+        'They have been wondering who, you say.',
+        '"That is worse," says {who}, and laughs, and then the laugh turns into something else, and {who} has to go and see to the kettle.',
+      ],
+      told: "It was {who}, who comes from a place where flowers by the well mean that you are staying. By the evening there were eleven pies on {who}'s step. {Who} has eaten one of them, and has gone round to thank everybody for the rest, and has not been in since.",
+      kept: "{Who} still puts flowers by the well, and nobody else knows what they are for. On the first morning after you said nothing, there was a pie on {who}'s step. Nobody signed it.",
+    },
+    {
+      id: 'rival',
+      who: { traits: ['green-fingered', 'grumpy', 'artistic', 'practical'], older: 6 },
+      other: { neighbor: 14 },
+      page: [
+        '"They are mine," says {who}, before you have finished asking. "They are mine, and they are a great deal better than anything that has ever come out of {other}\'s garden, and I should like that written down somewhere."',
+        "It turns out that {other} walks past {who}'s gate every morning, on the way to the well, and that every morning {other} looks over the gate, and that every morning {other} says nothing. Not a word. Not so much as a remark on the weather.",
+        '"Nothing," says {who}. "All this time, prize flowers, and nothing. So I thought, right. Where does {other} go every day with nothing to do but stand and look? So I put them there. In a jam jar, so that they would look as though they had not been thought about."',
+        "And every morning since, {other} has gone to the well, and looked at the flowers for a long time, and come back past {who}'s gate, and said, over it, that somebody in this town has very good taste.",
+        '"Somebody," says {who}. {Who} has had to go and sit in the shed. "{Other} said to me yesterday that they were better than mine. Better than mine. I said they were not bad. I said I had seen better. I had to say it with my back turned."',
+        "Tomorrow's, you are told, will be the best yet. You are asked whether you might happen to walk {other} past them.",
+      ],
+      told: 'It was {who}, and it was a point of honor. {Other} said that they had known all along, which was not true, and that they had liked them very much, which was. There are two sorts of flowers by the well now, one from each side of the gate, and nobody is to say which is better.',
+      kept: '{Other} has told {who} that whoever does the well is a genius. {Who} has asked you never to say a word about it, and is going to find it very hard not to.',
+    },
+  ],
+  told: {
+    piece: 'planter',
+    says: [
+      'There were flowers by the well, every night, in a jam jar. It was {who}.',
+      '{Who} stood here at four in the morning with wet feet, holding flowers.',
+    ],
+  },
+};

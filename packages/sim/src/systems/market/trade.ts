@@ -59,7 +59,7 @@ export function accrueTreats(state: WorldState): void {
       const g = groups[i]!;
       if (g.id !== TREATS_GROUP) continue;
       if (g.season !== undefined && g.season !== season) continue;
-      h.owed![i]! += perDayHundredths(g, h);
+      h.owed![i]! += perDayHundredths(state, g, h);
     }
   }
 }

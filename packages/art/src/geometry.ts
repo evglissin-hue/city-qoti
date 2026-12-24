@@ -1,5 +1,4 @@
 import { fromHsl, mix, toHsl } from './colorMath';
-import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { SURFACE } from './surface';
 
@@ -87,6 +86,56 @@ export function mixHex(a: number, b: number, t: number): number {
 }
 
 /**
+ * Something that grows in a kit (`ShapeBuilder.plant`). A kit says what is planted in it and where, and
+ * draws only what is made: the pot, the stakes, the soil. Whoever shows the kit draws the plant itself, in
+ * the woods' own material, so a garden's tree is grown as a hillside's is (the client's render/planting.ts).
+ */
+export interface Planted {
+  /** The plant's own kit (`kits/fruitTrees.ts`, `kits/hedges.ts`, `kits/climbers.ts`). */
+  id: string;
+  at: V3;
+  /** Its turn about +y (radians), and its size beside a common one of its kind. */
+  yaw: number;
+  size: number;
+  /** Its own dice: which of its kind's shapes it is, unless the kit says which. */
+  seed: number;
+  shape?: number;
+  /** A length of hedge drawn out (or in) along its own x, to meet its neighbors. */
+  stretch?: number;
+}
+
+/** A flower, an herb or a leafy vegetable of the plant sheet (herbs.ts), as a kit sows it (`ShapeBuilder.sow`). */
+export interface Sown {
+  herb: string;
+  /** Which of its cells: a red one or a white one (`HERB_SHAPES`). */
+  shape: number;
+  at: V3;
+  /** Its size beside a full-grown one, and its own dice. */
+  size: number;
+  seed: number;
+}
+
+/** What grows in a kit, beside its geometry. */
+export interface Planting {
+  readonly woody: readonly Planted[];
+  readonly sown: readonly Sown[];
+}
+
+const NOTHING: Planting = { woody: [], sown: [] };
+
+/** What grows in a kit's geometry (`ShapeBuilder.build` hands it on). */
+export function plantingOf(g: BufferGeometry): Planting {
+  return (g.userData.planting as Planting | undefined) ?? NOTHING;
+}
+
+/** Gives a geometry what grows in it (a merge of several has what grew in each). */
+export function setPlanting(g: BufferGeometry, planting: Planting): BufferGeometry {
+  if (planting.woody.length || planting.sown.length) g.userData.planting = planting;
+  else delete g.userData.planting;
+  return g;
+}
+
+/**
  * Accumulates flat-shaded, vertex-colored triangles and emits one non-indexed geometry.
  * Faces take an outward hint and flip themselves if needed, so winding mistakes cannot
  * produce inside-out pieces. Every geometry carries a `glow` attribute (1 on panes and flames),
@@ -138,6 +187,8 @@ export class ShapeBuilder {
   /** A face's jitter factor while `quad` draws its two triangles (NaN when unset). */
   private faceK = Number.NaN;
   private readonly occluders: Occluder[] = [];
+  private woody: Planted[] = [];
+  private sown: Sown[] = [];
   /** The level this builder draws. Parts read it to draw their far version. */
   readonly lod: Lod;
   /** The vertex AO `build()` bakes by default. */
@@ -660,17 +711,6 @@ export class ShapeBuilder {
     }
     this.n = v + count;
     return v;
-  }
-
-  /**
-   * A leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
-   * which corner each is and the card's half width (`size`, to the nearest step).
-   */
-  kitCard(p: V3, n: V3, hex: number, size: number): this {
-    if (this.silent) return this;
-    const at = this.points(p, n, hex, 6);
-    for (let i = 0; i < 6; i++) this.surfaces[at + i] = cardSurface(CARD_TRIANGLES[i]!, size);
-    return this;
   }
 
   tri(a: V3, b: V3, c: V3, hex: number, outward?: V3): this {
@@ -1260,8 +1300,35 @@ export class ShapeBuilder {
     return this;
   }
 
+  /**
+   * Plants a tree, a hedge or a climber: `id` is its own kit, `seed` picks its shape. It is not drawn into
+   * this builder but handed on with the geometry (`plantingOf`), the same at both levels, whatever is
+   * silent.
+   */
+  plant(id: string, at: V3, seed: number, size = 1, yaw = 0, shape?: number, stretch = 1): this {
+    this.woody.push({
+      id,
+      at,
+      yaw,
+      size,
+      seed,
+      ...(shape === undefined ? {} : { shape }),
+      ...(stretch === 1 ? {} : { stretch }),
+    });
+    return this;
+  }
+
+  /** Sows a flower of the plant sheet (`HERBS`) in one of its colors, as `plant` does. */
+  sow(herb: string, shape: number, at: V3, seed: number, size = 1): this {
+    this.sown.push({ herb, shape, at, size, seed });
+    return this;
+  }
+
   /** Moves everything built so far (used to lift or offset a finished piece). */
   translate(x: number, y: number, z: number): this {
+    const moved = <T extends { at: V3 }>(p: T): T => ({ ...p, at: [p.at[0] + x, p.at[1] + y, p.at[2] + z] });
+    this.woody = this.woody.map(moved);
+    this.sown = this.sown.map(moved);
     for (let i = 0; i < this.n * 3; i += 3) {
       this.positions[i]! += x;
       this.positions[i + 1]! += y;
@@ -1272,6 +1339,13 @@ export class ShapeBuilder {
 
   /** Scales everything built so far about the origin (used for tree growth stages). */
   scale(k: number): this {
+    const grown = <T extends { at: V3; size: number }>(p: T): T => ({
+      ...p,
+      at: [p.at[0] * k, p.at[1] * k, p.at[2] * k],
+      size: p.size * k,
+    });
+    this.woody = this.woody.map(grown);
+    this.sown = this.sown.map(grown);
     for (let i = 0; i < this.n * 3; i++) this.positions[i]! *= k;
     return this;
   }
@@ -1339,18 +1413,6 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    // Leaf cards have no size of their own in the geometry (their corners sit at one point):
-    // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
-    let card = 0;
-    for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);
-    if (card > 0) {
-      // (Not downward: a tree's foot stays on the ground.)
-      const b = g.boundingBox!;
-      b.min.x -= card;
-      b.min.z -= card;
-      b.max.addScalar(card);
-      g.boundingSphere!.radius += card;
-    }
-    return g;
+    return setPlanting(g, { woody: this.woody, sown: this.sown });
   }
 }

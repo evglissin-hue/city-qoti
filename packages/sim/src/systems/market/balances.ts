@@ -26,6 +26,8 @@ import { coverageAt, GOODS_BY_FAMILY } from '../../state/zones';
 import { townStock } from '../../view/hamlet';
 import { dayIndex } from '../economy/time';
 import { doorTile } from '../movement/api';
+import { bend, townEffect } from '../effects/api';
+import { firewoodADay } from '../seasons/stores';
 
 /** Days a flavor stays on offer to a household after it last saw it (today and the two before). */
 export const VARIETY_DAYS = 3;
@@ -37,6 +39,15 @@ export const INPUT_ONLY: ReadonlySet<string> = new Set(['coal', 'wool']);
 const FOOD = 0;
 const FUEL = 1;
 const MATERIALS = 2;
+const TREATS = GOOD_FAMILIES.indexOf('treats');
+
+/**
+ * Treats wanted, for so many (in hundredths a day) in the baskets: what the town's rules do to an
+ * evening's appetite. A household's want and the town's use of a day both ask here.
+ */
+export function treatsWanted(state: WorldState, hundredths: number): number {
+  return bend(state, 'treats', hundredths);
+}
 
 /** Good indexes of a family that a household can buy (every one but an input-only good). */
 // The masters' goods are shelf goods like any. A household only sees, counts or buys what is on
@@ -68,14 +79,16 @@ export function familyUseHundredths(state: WorldState, family: number): number {
  * What the cross-track readers ask many times a pass (R1B's trade score asks for every lot it
  * scores): the uses, the stock and the flavors on offer, worked out on the first ask in a tick and
  * kept for the rest of it. Never saved: a fresh state (a loaded valley) works them out again, and
- * both players ask in the same order, so they agree. A key of the tick and the counts of buildings
- * and households; a caller that changes stock and needs the new cover within the same tick passes
+ * both players ask in the same order, so they agree. A key of the tick, the counts of buildings and
+ * households and what the town's rules do to its appetite and its fires (a custom can be sealed between
+ * two ticks); a caller that changes stock and needs the new cover within the same tick passes
  * its own stock (familyCover's `stock`).
  */
 interface Memo {
   tick: number;
   buildings: number;
   households: number;
+  bent: number;
   uses?: number[];
   stock?: number[];
   offered?: boolean[];
@@ -85,13 +98,21 @@ const memos = new WeakMap<WorldState, Memo>();
 
 function memoOf(state: WorldState): Memo {
   let m = memos.get(state);
+  // Two percents of at most 50 either way, packed.
+  const bent = townEffect(state, 'treats') * 256 + townEffect(state, 'firewood');
   if (
     !m ||
     m.tick !== state.tick ||
     m.buildings !== state.buildings.length ||
-    m.households !== state.households.length
+    m.households !== state.households.length ||
+    m.bent !== bent
   ) {
-    m = { tick: state.tick, buildings: state.buildings.length, households: state.households.length };
+    m = {
+      tick: state.tick,
+      buildings: state.buildings.length,
+      households: state.households.length,
+      bent,
+    };
     memos.set(state, m);
   }
   return m;
@@ -162,8 +183,9 @@ export function familyUses(
       out[GOOD_FAMILIES.indexOf(w.family)]! += Math.round(w.amount * 100) * share;
     }
   }
+  out[TREATS] = treatsWanted(state, out[TREATS]!);
   const y = state.economy.yesterday.consumed;
-  out[FUEL] = Math.max(households * 100, (y[GOODS_BY_FAMILY[FUEL]![0]!] ?? 0) * 100);
+  out[FUEL] = Math.max(firewoodADay(state) * 100, (y[GOODS_BY_FAMILY[FUEL]![0]!] ?? 0) * 100);
   // Materials: what open sites still need (the carrier passes it from its own pass).
   let sites = siteTotal ?? 0;
   if (siteTotal === undefined) {

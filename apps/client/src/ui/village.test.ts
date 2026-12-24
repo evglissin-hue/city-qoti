@@ -10,7 +10,7 @@ import { paintMinimap } from './Minimap';
 import { mockVillageSession } from './mocks/session';
 import { mockCharter, villageIds } from './mocks/village';
 import { editCommand, editSketch, planCovers, planSummary, shapesOf, sketchWith, withoutItem } from './plans';
-import { mount, type Mounted } from './test/dom';
+import { mount, settle, type Mounted } from './test/dom';
 import { goalLine, nextGoal } from './GoalPill';
 import { TopBar } from './TopBar';
 import { priceMood, priceText } from './village';
@@ -107,16 +107,29 @@ describe('village alerts', () => {
 });
 
 describe('the rank pennant', () => {
-  it('shows the rank, a goal pill with the next goal and its count, and opens the board', async () => {
+  it('shows the rank, with the next goal and its count in its hover, and opens the board', async () => {
     const { session } = mockVillageSession(0, { charter: true });
     view = await mount(h(TopBar, { session, onLeave: () => {} }));
     const chip = view.get('rank');
     expect(chip.textContent).toContain('Hamlet');
-    const pill = view.get('goal-pill');
     const done = mockCharter.goals.filter((g) => g.done).length;
-    expect(pill.textContent).toContain('Village Charter');
-    expect(pill.textContent).toContain(`${done}/${mockCharter.goals.length}`);
+    expect(chip.title).toContain('Village Charter');
+    expect(chip.title).toContain(`(${done} of ${mockCharter.goals.length} goals)`);
+    for (const g of mockCharter.goals) expect(chip.title).toContain(g.text);
     await view.click('rank');
+    expect(session.ui.panel.value).toBe('charter');
+    await view.click('rank');
+    expect(session.ui.panel.value).toBe(null);
+  });
+
+  it('puts the goal pill up only for a Charter ready to sign', async () => {
+    const { session } = mockVillageSession(0, { charter: true });
+    view = await mount(h(TopBar, { session, onLeave: () => {} }));
+    expect(view.find('goal-pill')).toBeNull();
+    session.mirror.charter.value = { ...mockCharter, ready: true };
+    await settle();
+    expect(view.get('goal-pill').textContent).toContain('Ready to sign');
+    await view.click('goal-pill');
     expect(session.ui.panel.value).toBe('charter');
     await view.click('goal-pill');
     expect(session.ui.panel.value).toBe(null);

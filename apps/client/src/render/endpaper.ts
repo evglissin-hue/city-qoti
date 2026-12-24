@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { artKitId, kitById, storybookInk } from '@qoti/art';
 import { content } from '@qoti/content';
-import { footprintSize } from '@qoti/sim';
+import { footprintSize, MAP_SIZE } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { fpToWorld } from './coords';
 import { drawDef } from './defs';
@@ -104,13 +104,16 @@ export interface EndpaperRoof {
   storeys?: number;
 }
 
-/** Lettering on the map: the valley's name along the river, places and streets. Tiles, radians. */
+/**
+ * Lettering on the map: the valley's name along the river, places and streets, and what the river, the wood
+ * and the hill have left behind them (`wild`). Tiles, radians.
+ */
 export interface EndpaperLabel {
   text: string;
   x: number;
   z: number;
   angle: number;
-  kind: 'valley' | 'place' | 'street';
+  kind: 'valley' | 'place' | 'street' | 'wild';
 }
 
 /**
@@ -159,6 +162,8 @@ export interface EndpaperInput {
    * post) per light, from shared state (`mapLamps`). Absent, the map has no lamplight at night.
    */
   lamps?: Float32Array;
+  /** Where something happened that is remembered, as [x, z, ...] in tiles: a bow is tied there. */
+  remembers?: number[];
 }
 
 /** The river's course (V3C's): x, z pairs in tiles along the river, and its width in tiles at each point. */
@@ -410,6 +415,23 @@ export function endpaperInks(
   return inks;
 }
 
+/**
+ * The places the valley has made itself, by the names they have had since: New Elbow, Eleven Stumps. In ten
+ * years it is how the two of you know why the river bends there.
+ */
+export function turnLabels(mirror: Mirror): EndpaperLabel[] {
+  const w = mirror.wilds?.peek();
+  const made = [...(w?.past ?? []), ...(w?.moves ?? [])].filter((m) => m.standing === 'made' && m.name);
+  const n = mirror.size;
+  return made.map((m) => ({
+    text: m.name!,
+    x: (m.tile % n) + 0.5,
+    z: Math.floor(m.tile / n) + 0.5,
+    angle: 0,
+    kind: 'wild',
+  }));
+}
+
 /** A street this short has no room for its name on the map. */
 const STREET_LABEL_TILES = 3;
 
@@ -484,7 +506,8 @@ export function endpaperInput(
   const labels: EndpaperLabel[] = [];
   const name = mirror.settings.value.valleyName;
   if (name) labels.push({ text: name, x: tiles / 2, z: tiles / 2, angle: 0, kind: 'valley' });
-  labels.push(...streetLabels(mirror));
+  // (Before the streets: there are a great many streets, and one New Elbow.)
+  labels.push(...turnLabels(mirror), ...streetLabels(mirror));
   const input: EndpaperInput = {
     tiles,
     heights: layerCopy(L.height, n),
@@ -511,6 +534,8 @@ export function endpaperInput(
   if (gardens && gardens.length) input.gardens = gardens;
   const lamps = mapLamps(mirror);
   if (lamps.length) input.lamps = lamps;
+  const remembers = mapMemories(mirror);
+  if (remembers.length) input.remembers = remembers;
   return input;
 }
 
@@ -543,6 +568,17 @@ function decorLamp(defId: string): number {
     lampKits.set(defId, v);
   }
   return v;
+}
+
+/** One spot a place that remembers, where the first of it happened: the map ties a bow there. */
+export function mapMemories(mirror: Mirror): number[] {
+  const out: number[] = [];
+  // Tests pass partial mirrors: no places is nowhere to tie one.
+  for (const p of (mirror as Partial<Mirror>).places?.values() ?? []) {
+    const m = p.memories?.[0];
+    if (m) out.push((m.tile % MAP_SIZE) + 0.5, Math.floor(m.tile / MAP_SIZE) + 0.5);
+  }
+  return out;
 }
 
 /**
@@ -632,6 +668,7 @@ export function endpaperSignature(inp: EndpaperInput): string {
     num(g.d);
   }
   arr(inp.lamps);
+  arr(inp.remembers);
   return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
 }
 

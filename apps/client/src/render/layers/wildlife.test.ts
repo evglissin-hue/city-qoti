@@ -1,6 +1,15 @@
 import { AGENT_STRIDE, MAP_SIZE } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { folkNear, openTile, planWildlife, wander, WILD_CAP, wildAbout, type WildReader } from './wildlife';
+import {
+  deerLawns,
+  folkNear,
+  openTile,
+  planWildlife,
+  wander,
+  WILD_CAP,
+  wildAbout,
+  type WildReader,
+} from './wildlife';
 
 /**
  * A small test valley: grass everywhere, a wood to the west (x < 40), a river at z 60..61 (shallow,
@@ -30,6 +39,46 @@ const at = (hour: number, extra: Partial<Parameters<typeof planWildlife>[1]> = {
   day: 4,
   level: 'all' as const,
   ...extra,
+});
+
+describe('the deer of the valley’s turn', () => {
+  it('keep to their lawn all winter, all day, and are nowhere to be seen on it in summer', () => {
+    const m = valley();
+    let tile = -1;
+    for (let z = 34; z < 58 && tile < 0; z++)
+      for (let x = 34; x < 58 && tile < 0; x++) {
+        let open = true;
+        for (let dz = -2; dz <= 2; dz++)
+          for (let dx = -2; dx <= 2; dx++) open &&= openTile(m, x + dx, z + dz);
+        if (open) tile = z * MAP_SIZE + x;
+      }
+    expect(tile).toBeGreaterThan(0);
+    const on = (hour: number, season: number, day: number) =>
+      planWildlife(m, at(hour, { season, day, lawns: [tile] })).filter(
+        (w) =>
+          w.kind === 'deer' &&
+          Math.hypot(w.x - (tile % MAP_SIZE) - 0.5, w.z - Math.floor(tile / MAP_SIZE) - 0.5) < 2,
+      ).length;
+    for (const day of [1, 3, 6]) for (const hour of [7, 13, 18]) expect(on(hour, 3, day)).toBeGreaterThan(2);
+    expect(on(13, 1, 3)).toBe(0);
+    expect(on(23, 3, 3)).toBe(0);
+  });
+
+  it('come down to every lawn they were ever sent to', () => {
+    const made = { power: 'wood', turn: 'deer', standing: 'made' };
+    const view = {
+      past: [
+        { ...made, tile: 5 },
+        { ...made, turn: 'giant', tile: 6 },
+      ],
+      moves: [
+        { ...made, tile: 7 },
+        { ...made, tile: 8, standing: 'foretold' },
+      ],
+    } as unknown as Parameters<typeof deerLawns>[0];
+    expect(deerLawns(view)).toEqual([5, 7]);
+    expect(deerLawns(null)).toEqual([]);
+  });
 });
 
 describe('wildlife', () => {

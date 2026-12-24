@@ -105,6 +105,16 @@ export function setPen(u: PenUniforms, v: PenView): void {
 }
 
 /**
+ * The three texels of a column the pen reads for a point at `uv` of a depth texture `size` texels tall, with
+ * a pen `px` wide (in uv): the twin of `qPenAt`'s first lines, for the test that holds it to a plane.
+ */
+export function penLooks(uv: number, size: number, px: number): [down: number, at: number, up: number] {
+  const step = Math.max(Math.floor(px * size + 0.5), 1);
+  const at = Math.floor(uv * size);
+  return [at - step, at, at + step];
+}
+
+/**
  * The pen's GLSL. `qPenAt(uv)` is how much ink a pixel takes (0 to 1) from the depth about it;
  * `qPenLay(color, ink)` lays it on, thinner on leaves (a crown is a hundred small edges, and drawn
  * in full it is a scribble).
@@ -117,19 +127,25 @@ uniform vec4 uPenLens;
 uniform vec3 uPenWeight;
 uniform vec3 uPenInk;
 float qPenAt(vec2 uv) {
+  // Every look falls on the middle of a texel and both steps are the same whole number of them (penLooks).
+  // A frame drawn smaller than the canvas otherwise reads one neighbor and itself on some rows, and the
+  // slope of flat ground passes for an edge: level lines ruled across the picture like lined paper.
+  vec2 size = vec2(textureSize(tPenDepth, 0));
+  vec2 step_ = max(floor(uPenPx * size + 0.5), 1.0) / size;
+  uv = (floor(uv * size) + 0.5) / size;
   float d = texture2D(tPenDepth, uv).r;
   if (d >= 1.0) return 0.0;
-  float dl = texture2D(tPenDepth, uv - vec2(uPenPx.x, 0.0)).r;
-  float dr = texture2D(tPenDepth, uv + vec2(uPenPx.x, 0.0)).r;
-  float du = texture2D(tPenDepth, uv + vec2(0.0, uPenPx.y)).r;
-  float dd = texture2D(tPenDepth, uv - vec2(0.0, uPenPx.y)).r;
+  float dl = texture2D(tPenDepth, uv - vec2(step_.x, 0.0)).r;
+  float dr = texture2D(tPenDepth, uv + vec2(step_.x, 0.0)).r;
+  float du = texture2D(tPenDepth, uv + vec2(0.0, step_.y)).r;
+  float dd = texture2D(tPenDepth, uv - vec2(0.0, step_.y)).r;
   float range = uPenLens.y - uPenLens.x;
   float z = uPenLens.x * uPenLens.y / (uPenLens.y - d * range);
   // The second difference as a share of the distance; positive where this pixel stands in front.
   float k = z * range / (uPenLens.x * uPenLens.y);
   float s = max(dl + dr - 2.0 * d, du + dd - 2.0 * d) * k;
   float line = smoothstep(uPenLens.z, uPenLens.w, s) * uPenWeight.x;
-  float fold = smoothstep(${PEN.fold[0].toFixed(2)}, ${PEN.fold[1].toFixed(2)}, s / uPenAngle) * uPenWeight.y;
+  float fold = smoothstep(${PEN.fold[0].toFixed(2)}, ${PEN.fold[1].toFixed(2)}, s * uPenPx.y / (uPenAngle * step_.y)) * uPenWeight.y;
   // Far land keeps its haze: the pen lifts well past what the view looks at.
   float reach = 1.0 - smoothstep(1.4, 3.4, z / uPenWeight.z);
   return max(line, fold) * reach;

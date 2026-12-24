@@ -40,7 +40,7 @@ import { characterOf, gallery, homeGable, turret } from './massing';
 import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
 import { customOf, level, roofColor, streams } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
-import { orchardTree, seasonOf, villageKit } from './village';
+import { orchardTree, villageKit } from './village';
 import { levelOf } from './business';
 import { bale, leanTo, loadedCart } from './levelPieces';
 
@@ -284,7 +284,7 @@ function school(opts: KitBuildOptions | undefined): Built {
       }
     }
     const tx = doorU < w / 2 ? 0.45 : w - 0.45;
-    orchardTree(s, tx, d - 0.52, 1.2, seasonOf(opts), rnd);
+    orchardTree(s, tx, d - 0.52, 1.2, rnd, 'cherry');
     bench(s, tx + (tx < w / 2 ? 0.35 : -0.35), d - 0.3, true, rnd);
     // A see-saw.
     const sx = doorU < w / 2 ? w - 0.4 : 0.85;

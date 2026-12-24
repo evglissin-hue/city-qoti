@@ -13,6 +13,7 @@ import { pushHistory } from './records';
 import { stopNow } from '../places/occupancy';
 import { dayIndex, tickOfDay } from './time';
 import { compatibility, traitPercent } from './traits';
+import { bendSmall } from '../effects/api';
 
 export const FRIEND_LEVELS = [10, 30, 60, 100, 150] as const;
 /**
@@ -68,13 +69,19 @@ function makeRoom(state: WorldState, r: Resident): boolean {
   return true;
 }
 
-/** Adds friendship points to a pair, symmetrically. */
-export function befriend(state: WorldState, a: Resident, b: Resident, points: number): void {
-  if (a.id === b.id || points <= 0) return;
+/**
+ * Adds friendship points to a pair, symmetrically. Every meeting in town comes through here, so this is
+ * where the town's rules make it friendlier or stiffer; two who met and warmed to each other not at all
+ * still met.
+ */
+export function befriend(state: WorldState, a: Resident, b: Resident, met: number): void {
+  if (a.id === b.id || met <= 0) return;
+  const points = bendSmall(state, 'friendship', met, Math.min(a.id, b.id), Math.max(a.id, b.id), state.tick);
   const day = dayIndex(state.tick);
   let fa = entry(a, b.id);
   let fb = entry(b, a.id);
   if (!fa || !fb) {
+    if (points === 0) return;
     if (fa) removeFriend(a, b.id);
     if (fb) removeFriend(b, a.id);
     if (!makeRoom(state, a) || !makeRoom(state, b)) return;

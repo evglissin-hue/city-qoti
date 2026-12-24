@@ -1,44 +1,9 @@
-// Leaf cards, shared by the client's crown material (forest trees, bushes, hedgerows, the woods'
-// floor) and the kit material (fruit and orchard trees). A card is a quad whose corners all sit at its
-// center; a vertex shader spreads them in view space, so the card faces the camera, and the fragment
-// shader cuts it to a spray of leaves with `LEAF_MASK_GLSL`.
-//
-// The kit material's geometry has no spare attribute (position, normal, color, glow, surface, and
-// the lots' batches copy exactly those), so a kit card says which corner it is and how wide the card
-// is in its `surface` byte: ids from `CARD_SURFACE` up, past every real surface. The kit shader
-// reads such a vertex as a leaf (`SURFACE.leaf`) and no other surface changes.
+// Leaf cards: what the client's crown material (trees, shrubs, hedges, the woods' floor, what people plant)
+// draws its leaves with. A card is a quad whose corners all sit at its center; a vertex shader spreads them in
+// view space, so the card faces the camera, and the fragment shader cuts it to a spray of leaves with
+// `LEAF_MASK_GLSL`, from an atlas of cuts painted here.
 
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three';
-
-/** The first surface byte that means "a leaf card's corner" (real surfaces end at 24). */
-export const CARD_SURFACE = 32;
-/** A kit card's half widths: `CARD_SIZES` steps from `CARD_SIZE_MIN`, `CARD_SIZE_STEP` apart (world units). */
-export const CARD_SIZES = 16;
-export const CARD_SIZE_MIN = 0.03;
-export const CARD_SIZE_STEP = 0.012;
-
-/** A card's two triangles by corner index (0 to 3, counterclockwise from the lower left). */
-export const CARD_TRIANGLES: readonly number[] = [0, 1, 2, 0, 2, 3];
-/** The corners' places on the card (-1 to 1). */
-export const CARD_CORNER_UV: readonly [number, number][] = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-];
-
-/** The surface byte of a kit card's corner: the corner (0 to 3) and the nearest size step. */
-export function cardSurface(corner: number, size: number): number {
-  const step = Math.min(CARD_SIZES - 1, Math.max(0, Math.round((size - CARD_SIZE_MIN) / CARD_SIZE_STEP)));
-  return CARD_SURFACE + (corner & 3) + 4 * step;
-}
-
-/** What a surface byte says about a card corner, or null for a real surface. */
-export function cardOfSurface(id: number): { corner: number; size: number } | null {
-  if (id < CARD_SURFACE || id >= CARD_SURFACE + 4 * CARD_SIZES) return null;
-  const k = id - CARD_SURFACE;
-  return { corner: k & 3, size: CARD_SIZE_MIN + Math.floor(k / 4) * CARD_SIZE_STEP };
-}
 
 /**
  * What a card may be cut to, a row of the atlas each: near sprays of broad leaves, of needles and of
@@ -46,7 +11,8 @@ export function cardOfSurface(id: number): { corner: number; size: number } | nu
  * (`lace`); a willow's hanging whips; a spray of bare twigs; a fern; and a pine's bough, from the stem
  * (the foot of the card) to its tip. The last rows are shared by two kinds each, half the cuts to
  * either: a foxglove's spike of bells and a clump of bluebells; fallen leaves and fallen needles, as they
- * lie on the ground seen from above.
+ * lie on the ground seen from above; a spray of blossom and a whole lobe of it; a round fruit and cherries on
+ * their stalks; a cluster of roses and a bunch of haws.
  */
 export const LEAF_KIND = {
   broad: 0,
@@ -62,13 +28,19 @@ export const LEAF_KIND = {
   bell: 9.5,
   fallen: 10,
   needles: 10.5,
+  blossom: 11,
+  cloud: 11.5,
+  fruit: 12,
+  cherries: 12.5,
+  rose: 13,
+  haws: 13.5,
 } as const;
 export type LeafKind = (typeof LEAF_KIND)[keyof typeof LEAF_KIND];
 
 /** The mask atlas: `LEAF_VARIANTS` cuts of a kind across, the kinds (`LEAF_KIND`) down. */
 export const LEAF_VARIANTS = 16;
 export const LEAF_CELL = 64;
-export const LEAF_ROWS = 11;
+export const LEAF_ROWS = 14;
 /** The first row that two kinds share. */
 const LEAF_SHARED = 9;
 /** The cuts a kind has, and the first of them in its row. */
@@ -569,6 +541,204 @@ function needles(cell: LeafCell, rnd: () => number): void {
   layDown(cell, leaves);
 }
 
+/** Five round petals about a dark eye, turned a little away: `lit` is the flower's own light. */
+function floret(
+  leaves: Leaf[],
+  rnd: () => number,
+  x: number,
+  y: number,
+  r: number,
+  lit: number,
+  petals = 5,
+): void {
+  const turn = rnd() * TAU;
+  const squash = 0.72 + rnd() * 0.28;
+  for (let i = 0; i < petals; i++) {
+    const a = turn + (i / petals) * TAU;
+    const [dx, dy] = [Math.cos(a), Math.sin(a) * squash];
+    leaves.push({
+      x: x + dx * r * 0.56,
+      y: y + dy * r * 0.56,
+      dx,
+      dy: Math.sin(a),
+      len: r * 0.56,
+      wide: r * 0.44,
+      lit: lit + 0.1 * dy + (rnd() - 0.5) * 0.12,
+    });
+  }
+}
+
+/** The eyes of flowers, laid last: a darker dot in the middle of each. */
+function eyes(cell: LeafCell, at: readonly [number, number, number][]): void {
+  for (const [x, y, r] of at) {
+    const n = Math.ceil(r * HALF) + 1;
+    const [cx, cy] = [(x + 1) * HALF, (y + 1) * HALF];
+    for (let py = Math.floor(cy - n); py <= cy + n; py++)
+      for (let px = Math.floor(cx - n); px <= cx + n; px++) {
+        if (px < 0 || py < 0 || px >= LEAF_CELL || py >= LEAF_CELL) continue;
+        if (Math.hypot(px + 0.5 - cx, py + 0.5 - cy) < r * HALF)
+          cell.lit[py * LEAF_CELL + px] = Math.min(cell.lit[py * LEAF_CELL + px]!, 0.16);
+      }
+  }
+}
+
+/** A spray of blossom: flowers crowded on a twig in three or four knots, the ones behind in shade. */
+function blossom(cell: LeafCell, rnd: () => number): void {
+  const flowers: { x: number; y: number; r: number; lit: number }[] = [];
+  const turn = rnd() * TAU;
+  const knots = 3 + Math.floor(rnd() * 2);
+  for (let k = 0; k < knots; k++) {
+    const a = turn + (k / knots) * TAU + (rnd() - 0.5) * 0.7;
+    const d = 0.34 + rnd() * 0.16;
+    const [cx, cy] = [Math.cos(a) * d, Math.sin(a) * d * 0.86];
+    for (let i = 0; i < 5; i++) {
+      const b = (i / 5) * TAU + rnd() * 0.9;
+      const e = i ? 0.17 + rnd() * 0.07 : 0;
+      const r = 0.155 + rnd() * 0.045;
+      flowers.push({ x: cx + Math.cos(b) * e, y: cy + Math.sin(b) * e, r, lit: 0.3 + 0.44 * rnd() });
+    }
+  }
+  flowers.push({ x: 0, y: 0, r: 0.19, lit: 0.34 });
+  flowers.sort((p, q) => p.lit - q.lit);
+  for (const f of flowers) cell.disc(f.x, f.y, f.r * 0.5, 0.22);
+  for (const f of flowers) {
+    const petals: Leaf[] = [];
+    floret(petals, rnd, f.x, f.y, f.r, f.lit);
+    for (const l of petals) cell.leaf(l);
+    eyes(cell, [[f.x, f.y, f.r * 0.2]]);
+  }
+}
+
+/**
+ * A whole lobe of blossom: heaps of it, each white on its crown and in its neighbor's shade at its foot,
+ * the rim broken into single flowers. (As `puff`, laid with flowers.)
+ */
+function cloud(cell: LeafCell, rnd: () => number): void {
+  const turn = rnd() * TAU;
+  const heaps = [{ x: (rnd() - 0.5) * 0.14, y: -0.06, r: 0.46 }];
+  for (let i = 0; i < 6; i++) {
+    const a = turn + ((i + (rnd() - 0.5) * 0.5) / 6) * TAU;
+    const r = 0.2 + rnd() * 0.13;
+    const d = 0.85 - r - rnd() * 0.08;
+    heaps.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r });
+  }
+  heaps.sort((p, q) => q.y - p.y);
+  for (const h of heaps) cell.disc(h.x, h.y, h.r * 0.95, 0.3);
+  heaps.forEach((h, k) => {
+    const count = Math.round(74 * h.r * h.r) + 4;
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.399963 + turn + k;
+      const d = Math.sqrt((i + 0.5) / count) * h.r;
+      const [x, y] = [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d];
+      const petals: Leaf[] = [];
+      const lit = 0.46 + 0.34 * ((y - h.y) / h.r) + 0.3 * (rnd() - 0.5) + k * 0.02;
+      floret(petals, rnd, x, y, 0.1 + rnd() * 0.035, lit);
+      for (const l of petals) cell.leaf(l);
+    }
+  });
+}
+
+/** A ball lit from the upper left, with a shine on it: an apple, a plum, a cherry, a haw. */
+function ball(cell: LeafCell, x: number, y: number, r: number, tall = 1, shine = true): void {
+  const reach = r * Math.max(1, tall) + 0.08;
+  const [x0, x1, y0, y1] = [texel(x - reach), texel(x + reach), texel(y - reach), texel(y + reach)];
+  for (let py = y0; py <= y1; py++)
+    for (let px = x0; px <= x1; px++) {
+      const u = (px + 0.5) / HALF - 1 - x;
+      const v = ((py + 0.5) / HALF - 1 - y) / tall;
+      const d = Math.sqrt(u * u + v * v);
+      const m = r - d;
+      const i = py * LEAF_CELL + px;
+      if (m > cell.inside[i]!) cell.inside[i] = m;
+      if (m <= 0) continue;
+      const lit = 0.5 + (0.3 * (v - u * 0.7)) / r - 0.16 * Math.pow(d / r, 4);
+      const spot = shine && Math.hypot(u + r * 0.32, v - r * 0.36) < r * 0.2;
+      cell.lit[i] = spot ? 1 : Math.min(0.84, Math.max(0.08, lit));
+    }
+}
+
+/** A round fruit on its stalk, a dimple at the top of it. */
+function fruitCut(cell: LeafCell, rnd: () => number): void {
+  const side = rnd() < 0.5 ? -1 : 1;
+  cell.twig(0, 0.5, side * (0.06 + 0.1 * rnd()), 0.88, 0.045, 0.035, 0.08);
+  ball(cell, 0, -0.1, 0.72 + 0.06 * rnd(), 0.96);
+  eyes(cell, [[side * 0.04, 0.5, 0.11]]);
+}
+
+/** Two or three cherries hanging by their stalks from one place. */
+function cherries(cell: LeafCell, rnd: () => number): void {
+  const n = 2 + Math.floor(rnd() * 2);
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * (n === 2 ? 0.62 : 0.52) + (rnd() - 0.5) * 0.1;
+    const y = -0.42 + (i % 2) * 0.16 + rnd() * 0.1;
+    cell.twig(x * 0.1, 0.86, x, y + 0.2, 0.035, 0.03, 0.3);
+    ball(cell, x, y, 0.29, 1);
+  }
+}
+
+/** Roses in a cluster: open ones, whorled to a dark heart, and a bud or two at the edge. */
+function roses(cell: LeafCell, rnd: () => number): void {
+  const turn = rnd() * TAU;
+  const n = 3 + Math.floor(rnd() * 2);
+  const heads = Array.from({ length: n }, (_, i) => {
+    const a = turn + (i / n) * TAU;
+    return { x: Math.cos(a) * 0.4, y: Math.sin(a) * 0.38, r: 0.36 + rnd() * 0.1 };
+  });
+  for (let i = 0; i < 3; i++) {
+    const a = turn + 0.6 + (i / 3) * TAU;
+    const way = a + (rnd() - 0.5);
+    cell.leaf({
+      x: Math.cos(a) * 0.72,
+      y: Math.sin(a) * 0.7,
+      dx: Math.cos(way),
+      dy: Math.sin(way),
+      len: 0.16,
+      wide: 0.1,
+      lit: 0.5,
+    });
+  }
+  heads.sort((p, q) => q.y - p.y);
+  for (const h of heads) {
+    cell.disc(h.x, h.y, h.r * 0.8, 0.42);
+    const spin = rnd() * TAU;
+    for (const [ring, count, out, size, lit] of [
+      [0, 6, 0.62, 0.52, 0.66],
+      [1, 5, 0.36, 0.4, 0.52],
+      [2, 3, 0.15, 0.26, 0.36],
+    ] as const)
+      for (let i = 0; i < count; i++) {
+        const a = spin + ring * 0.7 + (i / count) * TAU;
+        // (A petal lies across the way out, and curls: its edge is the light part.)
+        cell.leaf({
+          x: h.x + Math.cos(a) * h.r * out,
+          y: h.y + Math.sin(a) * h.r * out,
+          dx: -Math.sin(a),
+          dy: Math.cos(a),
+          len: h.r * size,
+          wide: h.r * size * 0.62,
+          lit: lit + 0.14 * Math.sin(a) + (rnd() - 0.5) * 0.08,
+        });
+      }
+    eyes(cell, [[h.x, h.y, h.r * 0.13]]);
+  }
+}
+
+/** A bunch of haws: small round berries on short stalks, among a leaf or two. */
+function haws(cell: LeafCell, rnd: () => number): void {
+  const turn = rnd() * TAU;
+  for (let i = 0; i < 8; i++) {
+    const a = turn + i * 2.399963;
+    const d = 0.18 + 0.44 * Math.sqrt(i / 8);
+    const [x, y] = [Math.cos(a) * d, Math.sin(a) * d * 0.86 - 0.08];
+    cell.twig(0, 0.72, x, y, 0.025, 0.02, 0.24);
+  }
+  for (let i = 7; i >= 0; i--) {
+    const a = turn + i * 2.399963;
+    const d = 0.18 + 0.44 * Math.sqrt(i / 8);
+    ball(cell, Math.cos(a) * d, Math.sin(a) * d * 0.86 - 0.08, 0.19 + rnd() * 0.04, 1);
+  }
+}
+
 /** One cut of a kind (`variant` 0 to `LEAF_VARIANTS` - 1), the same every time. */
 export function leafCut(kind: LeafKind, variant: number): LeafCell {
   const cell = new LeafCell();
@@ -585,6 +755,12 @@ export function leafCut(kind: LeafKind, variant: number): LeafCell {
   else if (kind === LEAF_KIND.bell) bells(cell, rnd);
   else if (kind === LEAF_KIND.fallen) fallen(cell, rnd);
   else if (kind === LEAF_KIND.needles) needles(cell, rnd);
+  else if (kind === LEAF_KIND.blossom) blossom(cell, rnd);
+  else if (kind === LEAF_KIND.cloud) cloud(cell, rnd);
+  else if (kind === LEAF_KIND.fruit) fruitCut(cell, rnd);
+  else if (kind === LEAF_KIND.cherries) cherries(cell, rnd);
+  else if (kind === LEAF_KIND.rose) roses(cell, rnd);
+  else if (kind === LEAF_KIND.haws) haws(cell, rnd);
   else fronds(cell, rnd);
   // Nothing reaches the card's edge: the atlas's cells end outside the outline, so no mip blends one cut
   // into its neighbor.
@@ -675,60 +851,5 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
 vec2 qLeafMass(vec2 uv, float id, float shut, float kind) {
   vec3 s = qLeafCut(uv, id, kind);
   return vec2(mix(s.x, s.z, shut), s.y - 0.34 * shut * (1.0 - smoothstep(-0.1, 0.0, s.x)));
-}
-`;
-
-/** Kit material, vertex head: the card varying (xy the place on the card, z 0 or 1 plus the card's id). */
-export const KIT_CARD_VERTEX_HEAD = /* glsl */ `
-varying vec3 vQCard;
-float qKitCardSize = 0.0;
-`;
-
-/** Kit material, with the sway (before the surface id is used): decode a card corner, read it as a leaf. */
-export const KIT_CARD_DECODE = /* glsl */ `
-vQCard = vec3(0.0);
-if (surface > ${(CARD_SURFACE - 0.5).toFixed(1)}) {
-  float qCk = surface - ${CARD_SURFACE.toFixed(1)};
-  float qCorner = mod(qCk, 4.0);
-  qKitCardSize = ${CARD_SIZE_MIN.toFixed(3)} + floor(qCk / 4.0) * ${CARD_SIZE_STEP.toFixed(3)};
-  vQCard.xy = vec2(qCorner > 0.5 && qCorner < 2.5 ? 1.0 : -1.0, qCorner > 1.5 ? 1.0 : -1.0);
-  vQCard.z = 1.0 + fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  vQSurf = 13.0;
-}
-`;
-
-/** Kit material, after `project_vertex`: spread the card's corners in view space. */
-export const KIT_CARD_PROJECT = /* glsl */ `
-if (vQCard.z > 0.5) {
-  float qCs = length(modelMatrix[0].xyz);
-#ifdef USE_INSTANCING
-  qCs *= length(instanceMatrix[0].xyz);
-#endif
-#ifdef USE_BATCHING
-  qCs *= length(batchingMatrix[0].xyz);
-#endif
-  // A card facing well away from the eye sits behind its own clump: it keeps no area. And a crown
-  // sheds cards with distance, each by its own rank (the crown material's rule, treeMaterial.ts).
-  float qKeep = mix(1.0, 0.36, smoothstep(15.0, 42.0, length(mvPosition.xyz)));
-  float qSize = clamp((qKeep - fract(vQCard.z)) * 10.0 + 1.0, 0.0, 1.0) * (1.0 + 0.3 * (1.0 - qKeep));
-  if (dot(normalize(transformedNormal), normalize(-mvPosition.xyz)) > -0.3)
-    mvPosition.xy += vQCard.xy * 0.92 * qKitCardSize * qSize * qCs;
-  // (The quad is cut to 0.92 of the card: its corners are always empty.)
-  vQCard.xy *= 0.92;
-  gl_Position = projectionMatrix * mvPosition;
-}
-`;
-
-/** Kit material, fragment head and the cut (in `color_fragment`, before the surface's pattern). */
-export const KIT_CARD_FRAGMENT_HEAD = /* glsl */ `
-varying vec3 vQCard;
-${LEAF_MASK_GLSL}
-`;
-export const KIT_CARD_FRAGMENT = /* glsl */ `
-if (vQCard.z > 0.5) {
-  float qSoft = smoothstep(0.16, 0.5, length(fwidth(vQCard.xy)));
-  vec2 qM = qLeafMask(vQCard.xy, fract(vQCard.z), qSoft, 0.0);
-  if (qM.x < 0.0) discard;
-  diffuseColor.rgb *= 1.0 + (0.07 * vQCard.y + 0.3 * qM.y) * (1.0 - 0.7 * qSoft);
 }
 `;

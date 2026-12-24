@@ -6,6 +6,7 @@ import { DAYS_PER_SEASON } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';
 import { familyIndex, methodOf } from '../../state/zones';
+import { seasonTerm } from '../hand/api';
 import { someoneSells } from './terms';
 
 /** Units of a good (by index) the carrier bought over the last `days` days, today included. */
@@ -19,12 +20,22 @@ export function carrierBrought(state: WorldState, good: number, days: number): n
 /** The closed pass's weather event id (content.events). */
 export const PASS_EVENT = 'pass-closed';
 
-/** True while snow closes the valley road: the carrier does not come (docs/spec/14-challenge.md). */
+/**
+ * True while the valley road is shut: by snow (docs/spec/14-challenge.md), or by choice, for a season
+ * (the 'pass-shut' term). A season that keeps it open ('pass-open') has it open whatever falls.
+ */
 export function passClosed(state: WorldState): boolean {
+  if (seasonTerm(state, 'pass-shut')) return true;
+  if (seasonTerm(state, 'pass-open')) return false;
   for (const v of state.weather.events) {
     if (v.event === PASS_EVENT && v.start <= state.tick && state.tick < v.end) return true;
   }
   return false;
+}
+
+/** True while it is shut by choice: nobody can blame the snow for it. */
+export function passBarred(state: WorldState): boolean {
+  return seasonTerm(state, 'pass-shut');
 }
 
 /** True from Summer day 4 to the thaw (the end of winter): the winter marks stand. */

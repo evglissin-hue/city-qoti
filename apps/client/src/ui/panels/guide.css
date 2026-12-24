@@ -1,191 +1,155 @@
-/* The first days guide: the list card, the surveyor's notes and Show me. The card is a slip torn off
-   the surveyor's pad: a band in the lane's color across its head, the list under it. */
+/* The first days guide: the list, the surveyor's notes and Show me. While it runs its list is the card
+   on the table (ui/table/table.css has the stock it is printed on): a tick box a job, in the lane's
+   ink. */
 
 .guide-card {
-  --lane-band: var(--hearth);
-  position: fixed;
-  left: 12px;
-  bottom: 116px;
-  z-index: 12;
+  --lane-ink: var(--hearth);
   display: flex;
   flex-direction: column;
-  width: min(300px, calc(100vw - 24px));
-  /* Clear of the feed above it; past that it scrolls inside itself. */
-  max-height: calc(100vh - 116px - 180px);
+  /* Tall lists scroll inside the card rather than reach for the top bar. */
+  max-height: calc(100vh - 150px - 40px * var(--ui-scale));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   color: var(--ink);
-  background: var(--paper);
-  border: 2px solid var(--ink-line);
-  border-radius: 8px;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 46%, transparent);
-  animation: guide-card-in 320ms ease-out;
+  font-family: var(--font-print);
 }
 
 .guide-card.lane-ledger {
-  --lane-band: var(--ledger);
-}
-
-.guide-card.lane-both {
-  --lane-band: var(--cloth-plum);
+  --lane-ink: var(--ledger);
 }
 
 .guide-card.folded {
-  width: auto;
-  max-height: none;
   overflow: visible;
 }
 
-.guide-pill {
+.table-corner .table-card .guide-pill {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px 7px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--ink);
+  padding: 3px 6px 4px 3px;
+  font-family: var(--font-print);
   font-size: var(--text-base);
-  cursor: pointer;
+  color: var(--lane-ink);
+}
+
+/* The job in hand, while its tool or its book is out: its box, its name and how it is done. */
+.guide-in-hand {
+  color: var(--lane-ink);
+}
+
+.guide-in-hand .guide-tick {
+  margin-top: 1px;
 }
 
 .guide-pill::before {
   content: '';
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid var(--ink-line);
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
-  background: var(--lane);
 }
 
 .guide-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 7px 7px 8px 13px;
-  background: var(--lane-band);
-  border-bottom: 2px solid var(--ink-line);
-  color: var(--paint-white);
+  padding: 0 1px 4px 4px;
+  border-bottom: 2.5px double color-mix(in srgb, var(--lane-ink) 62%, transparent);
+  color: var(--lane-ink);
 }
 
 .guide-heading {
   margin: 0;
-  font-family: var(--font-sign);
+  font-family: var(--font-print);
   font-size: var(--text-lg);
   font-weight: 700;
 }
 
 .guide-lane-tag {
   font-size: var(--text-md);
+  font-style: italic;
 }
 
 .guide-count {
   margin-left: auto;
-  font-family: var(--font-sign);
   font-size: var(--text-md);
+  font-weight: 700;
 }
 
-.guide-fold {
+.table-corner .table-card .guide-fold {
   align-self: center;
   width: 24px;
   height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
   font-size: var(--text-lg);
   line-height: 1;
-  cursor: pointer;
+  color: var(--ink-soft);
 }
 
-/* The page's blocks have an edge to press; the card's own are flat. */
-.guide-card button,
+.table-corner .table-card .guide-fold:hover:not(:disabled) {
+  color: var(--ink);
+}
+
 .guide-chip,
 .guide-page-button {
   box-shadow: none;
 }
 
-.guide-card button:hover:not(:disabled),
-.guide-card button:active:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-}
-
-.guide-card .guide-fold:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--paint-white) 24%, transparent);
-}
-
-.guide-card .guide-pill:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--paint-gold) 28%, transparent);
-}
-
 .guide-tasks {
   margin: 0;
-  padding: 4px 6px;
+  padding: 3px 0;
   list-style: none;
 }
 
-.guide-row {
+.table-corner .table-card .guide-row {
   display: flex;
   align-items: center;
   gap: 9px;
   width: 100%;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--text-base);
+  padding: 4px 4px;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
   line-height: 1.22;
   text-align: left;
-  cursor: pointer;
 }
 
-.guide-card .guide-row:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--paint-gold) 26%, transparent);
+.table-corner .table-card .guide-row:hover:not(:disabled) .guide-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.guide-row.open {
+.table-corner .table-card .guide-row.open {
   font-weight: 700;
 }
 
 .guide-tick {
   position: relative;
   flex: none;
-  width: 17px;
-  height: 17px;
-  border: 1.6px solid var(--ink-line);
-  border-radius: 4px;
-  background: var(--paper-light);
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--lane-ink);
+  border-radius: 2px;
 }
 
+/* Ticked by hand, with the surveyor's own pencil. */
 .guide-task.done .guide-tick::after {
   content: '';
   position: absolute;
   left: 3px;
-  top: -3px;
+  top: -5px;
   width: 6px;
-  height: 11px;
+  height: 12px;
   border: solid var(--ink);
-  border-width: 0 2.6px 2.6px 0;
+  border-width: 0 2.4px 2.4px 0;
+  border-radius: 0 0 2px 0;
   transform: rotate(40deg);
 }
 
-.guide-task.done .guide-tick {
-  background: var(--paint-leaf);
-}
-
-.guide-task.done .guide-title {
+.table-corner .table-card .guide-task.done .guide-title {
   color: var(--ink-soft);
   text-decoration: line-through;
-  text-decoration-color: var(--paint-leaf);
-  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  text-decoration-thickness: 1.5px;
 }
 
 .guide-title {
@@ -194,47 +158,57 @@
 
 .guide-next {
   margin-left: auto;
-  padding: 0 7px 1px;
-  border: 1.3px solid var(--ink-line);
-  border-radius: 4px;
-  background: var(--paint-gold);
-  font-family: var(--font-sign);
   font-size: var(--text-sm);
+  font-weight: 400;
+  font-style: italic;
+  color: var(--lane-ink);
 }
 
 .guide-more {
-  padding: 2px 6px 8px 30px;
+  padding: 0 6px 6px 29px;
 }
 
 .guide-hint {
-  margin: 0 0 7px;
+  margin: 0 0 6px;
   font-size: var(--text-md);
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--ink-soft);
 }
 
 .guide-buttons {
   display: flex;
-  gap: 6px;
+  gap: 7px;
 }
 
-.guide-card .guide-button {
-  padding: 3px 11px 4px;
+/* The two that are pressed rather than read: small blocks, as on any other sheet. */
+.table-corner .table-card .guide-button {
+  padding: 2px 11px 3px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: var(--radius-block);
+  background: var(--paper-light);
   box-shadow: var(--press);
+  font-family: var(--font-sign);
   font-size: var(--text-md);
 }
 
-.guide-card .guide-button.show {
+.table-corner .table-card .guide-button.show {
   background: var(--paint-gold);
 }
 
-.guide-card .guide-button:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: none;
+.table-corner .table-card .guide-button:hover:not(:disabled) {
+  border: 1.5px solid var(--ink-line);
+  background: color-mix(in srgb, var(--paint-gold) 24%, var(--paper-light));
+  box-shadow: var(--press);
 }
 
-.guide-card .guide-button.show:hover:not(:disabled) {
+.table-corner .table-card .guide-button.show:hover:not(:disabled) {
   background: color-mix(in srgb, var(--paint-straw) 45%, var(--paint-gold));
+}
+
+.table-corner .table-card .guide-button:active:not(:disabled) {
+  border: 1.5px solid var(--ink-line);
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
 /* A tick lands: the box fills with a small flourish. */
@@ -260,7 +234,7 @@
 
 @keyframes guide-row-glow {
   0% {
-    background: color-mix(in srgb, var(--paint-leaf) 55%, transparent);
+    background: color-mix(in srgb, var(--paint-leaf) 45%, transparent);
   }
   100% {
     background: transparent;
@@ -268,35 +242,35 @@
 }
 
 .guide-ticked {
-  margin: 0 12px 6px;
+  margin: 0 6px 4px;
   font-size: var(--text-md);
   font-style: italic;
   color: var(--sage-deep);
 }
 
 .guide-partner {
-  border-top: var(--rule);
+  border-top: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
 }
 
-.guide-partner-line {
+.guide-partner.lane-ledger {
+  --lane-ink: var(--ledger);
+}
+
+.guide-partner.lane-hearth {
+  --lane-ink: var(--hearth);
+}
+
+.table-corner .table-card .guide-partner-line {
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 7px 12px;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
+  padding: 5px 4px 4px;
+  font-family: var(--font-print);
   font-size: var(--text-md);
+  font-style: italic;
   text-align: left;
-  cursor: pointer;
-}
-
-.guide-card .guide-partner-line:hover:not(:disabled) {
-  border-color: transparent;
-  background: none;
-  color: var(--ink);
+  color: var(--lane-ink);
 }
 
 .guide-caret {
@@ -312,42 +286,8 @@
   transform: rotate(90deg);
 }
 
-.guide-partner-line::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--lane);
-}
-
 .guide-tasks.partner {
   padding-top: 0;
-}
-
-.guide-farewell {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.guide-farewell-line {
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-}
-
-@keyframes guide-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
 }
 
 /* The note sheet. */
@@ -692,20 +632,11 @@
   }
 }
 
-/* Only one thing talks at a time, as the left feed does. While a book or a
-   picker is open the card steps aside (it covered the festival poster's music and the decor
-   picker's first piece); Show me still points the way, and it is back when they close. */
-.game-ui:has(.book-slot) .guide-card,
-.game-ui:has(.picker.panel) .guide-card {
-  display: none;
-}
-
 :root.reduced-motion .guide-outline,
 :root.reduced-motion .guide-ring,
 :root.reduced-motion .guide-pin,
 :root.reduced-motion .guide-task.fresh .guide-tick,
-:root.reduced-motion .guide-task.fresh .guide-row,
-:root.reduced-motion .guide-card {
+:root.reduced-motion .guide-task.fresh .guide-row {
   animation: none;
 }
 
@@ -714,14 +645,7 @@
   .guide-ring,
   .guide-pin,
   .guide-task.fresh .guide-tick,
-  .guide-task.fresh .guide-row,
-  .guide-card {
+  .guide-task.fresh .guide-row {
     animation: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .guide-card {
-    bottom: 132px;
   }
 }

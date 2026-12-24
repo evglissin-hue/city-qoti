@@ -22,7 +22,8 @@ function smoothstep(a: number, b: number, x: number): number {
 
 /**
  * When each is up, in days of the year (spring's first midnight on, six days a season): it comes up from the
- * first to the second, and goes from the third to the fourth. What has no days is there all year.
+ * first to the second, and goes from the third to the fourth (the spring after, where that is the smaller
+ * number). What has no days is there all year.
  */
 const DAYS: Partial<Record<HerbId, readonly [number, number, number, number]>> = {
   primrose: [0.1, 0.9, 3.8, 5.2],
@@ -46,6 +47,38 @@ const DAYS: Partial<Record<HerbId, readonly [number, number, number, number]>> =
   nettle: [2.4, 4.8, 14.4, 16.6],
   dock: [4, 6.6, 16.4, 18.4],
   fern: [2, 3.8, 13.6, 16.2],
+  // The garden's. Bulbs first (the snowdrop comes up at the end of winter and sees the spring in) ...
+  snowdrop: [19.6, 21, 1.4, 2.6],
+  crocus: [22.6, 23.6, 1.8, 3],
+  daffodil: [0.4, 1.3, 3.9, 5.2],
+  tulip: [1.8, 2.8, 5.2, 6.4],
+  'forget-me-not': [1.9, 3, 6, 7.4],
+  // ... what fills June ...
+  iris: [4.5, 5.6, 7.8, 9],
+  peony: [4.8, 6, 8.4, 9.8],
+  lupin: [5, 6.2, 9, 10.4],
+  delphinium: [5.8, 7, 10.8, 12],
+  catmint: [4.6, 5.8, 13.4, 15.4],
+  pinks: [5, 6.2, 11.6, 13.4],
+  geranium: [5, 6.2, 15, 16.6],
+  marigold: [5.8, 7, 15, 16.8],
+  'sweet-pea': [5.8, 7.4, 12.2, 13.8],
+  hollyhock: [7, 8.4, 13.2, 15],
+  rose: [4.8, 6, 14.6, 16.4],
+  lobelia: [5, 6.2, 14.6, 16.2],
+  nasturtium: [6.2, 7.4, 14.8, 16.2],
+  sunflower: [8, 9.8, 14.4, 16.2],
+  // ... and what holds out into the autumn.
+  aster: [11.2, 12.6, 16.8, 18.2],
+  dahlia: [9.2, 10.6, 15.8, 17.2],
+  anemone: [10.2, 11.6, 15.4, 17],
+  potherbs: [1.8, 3.4, 16.4, 18.4],
+  fennel: [4, 6.4, 15, 17],
+  'runner-bean': [5.2, 7.6, 13.6, 15.4],
+  roots: [4.6, 7, 16.6, 18.6],
+  cabbage: [4, 7, 18.2, 20.4],
+  squash: [6.2, 9.4, 16, 17.2],
+  rhubarb: [1.2, 2.8, 12.6, 14.8],
 };
 /** The dead frames of the tall flowers stand from autumn until the new grass covers them. */
 const SKELETON_DAYS = [13, 15, 24, 24] as const;
@@ -58,7 +91,9 @@ export function grown(id: HerbId, day: number): number {
       ? 1 - smoothstep(0, SKELETON_SPRING, day)
       : smoothstep(SKELETON_DAYS[0], SKELETON_DAYS[1], day);
   const d = DAYS[id];
-  return d ? smoothstep(d[0], d[1], day) * (1 - smoothstep(d[2], d[3], day)) : 1;
+  if (!d) return 1;
+  const [up, gone] = [smoothstep(d[0], d[1], day), 1 - smoothstep(d[2], d[3], day)];
+  return d[3] < d[0] ? Math.max(up, gone) : up * gone;
 }
 
 /**

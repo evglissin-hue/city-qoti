@@ -1,6 +1,6 @@
 // Cards wait their turn, oldest first; paper by lamplight from dusk to dawn.
 import { signal } from '@preact/signals';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { calendar, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import type { Session } from '../app/session';
 import { CARDS, cardQueue, lamplit, waitingWords, waitsBehind } from './cards';
@@ -60,7 +60,9 @@ describe('cards wait their turn', () => {
   });
 
   it('lights the lamps from half past seven until six', () => {
-    const at = (h: number) => 3 * TICKS_PER_DAY + Math.round(h * TICKS_PER_HOUR);
+    // By the town's own clock, whose tick 0 is six in the morning.
+    const at = (h: number) => 3 * TICKS_PER_DAY + Math.round((h - 6) * TICKS_PER_HOUR);
+    expect(calendar(at(12)).hour).toBe(12);
     expect(lamplit(at(12))).toBe(false);
     expect(lamplit(at(19.4))).toBe(false);
     expect(lamplit(at(19.5))).toBe(true);

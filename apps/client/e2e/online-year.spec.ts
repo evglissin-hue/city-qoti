@@ -54,7 +54,7 @@ test('two browsers play a full year online', async ({ browser }) => {
   await expect(a.getByTestId('invite-link')).toHaveValue(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/);
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   await a.getByTestId('menu-open').click();
   await a.getByTestId('settings-open').click();
   await a.getByTestId('settings-threat-standard').click();

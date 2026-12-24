@@ -3,6 +3,7 @@
 // toolbar always shows the true price; the dial bends running costs and how forgiving lean
 // times are.
 import type { ValleySettings, WorldState } from '../../contracts';
+import { bend } from '../effects/api';
 
 export interface EconomyDial {
   /** Building upkeep in percent of the listed coins per day. */
@@ -22,7 +23,7 @@ export function economyDial(settings: ValleySettings['economy']): EconomyDial {
   return settings === 'thoughtful' ? THOUGHTFUL : settings === 'standard' ? STANDARD : GENTLE;
 }
 
-/** Upkeep of one building per day in pennies, after the dial. */
+/** Upkeep of one building per day in pennies, after the dial and what the town has settled. */
 export function upkeepPennies(state: WorldState, coinsPerDay: number): number {
-  return Math.round(coinsPerDay * economyDial(state.settings.economy).upkeepPercent);
+  return bend(state, 'upkeep', Math.round(coinsPerDay * economyDial(state.settings.economy).upkeepPercent));
 }

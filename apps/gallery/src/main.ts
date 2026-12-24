@@ -57,11 +57,16 @@ import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildFronts } from './fronts';
+import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
+import { runPortraits } from './portraits';
+import { runGardens } from './gardens';
+import { Growing } from './growing';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildDuets } from './duets';
 import { buildWaterside, WATERSIDE_KITS } from './waterside';
 import { buildYards } from './yards';
 import { runWoods } from './woods';
@@ -227,7 +232,12 @@ function lineup(set: string): boolean {
   return false;
 }
 
+/** What grows in the kits on show, once the scene is up. */
+let growing: Growing | null = null;
+
 function rebuild(): void {
+  // (Once the new kit stands.)
+  queueMicrotask(() => growing?.plant(scene, scene));
   for (const c of [...holder.children]) {
     holder.remove(c);
     ((c as Mesh).geometry as BufferGeometry | undefined)?.dispose();
@@ -864,6 +874,17 @@ if (sceneName === 'lineup') {
   camera.position.set(0.3, 1.5, 3.6);
   controls.target.set(0.1, 0.12, -0.15);
   state.spin = false;
+} else if (sceneName === 'keepsakes') {
+  // The small things a memory leaves, on benches of their own; &back=1 from behind.
+  holder.add(buildKeepsakes(material));
+  const dist = Number(q.get('dist') ?? 3.6);
+  const turn = q.get('back') ? -1 : 1;
+  camera.fov = 30;
+  camera.near = 0.05;
+  camera.updateProjectionMatrix();
+  camera.position.set(Number(q.get('x') ?? 0.4), dist * 0.62, -turn * dist * 1.1 - 0.2);
+  controls.target.set(Number(q.get('x') ?? 0), 0.12, Number(q.get('z') ?? -0.25));
+  state.spin = false;
 } else if (sceneName === 'surfaces') {
   // Every surface at three sizes; ?dist sets how far back the camera stands.
   const { group } = buildSurfaces(material);
@@ -890,7 +911,6 @@ if (sceneName === 'lineup') {
     q.get('rows')?.split(',') ?? undefined,
     Number(q.get('day') ?? 3),
     q.get('lod') === 'low' ? 'low' : 'high',
-    material,
   );
   holder.add(group);
   const dist = Number(q.get('dist') ?? Math.max(size[0], size[1]) * 1.7 + 2);
@@ -993,6 +1013,17 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(2);
   state.spin = false;
   info.textContent = `yards, near/far triangles: ${counts.join(', ')}`;
+} else if (sceneName === 'duets') {
+  // What the things that take two are done with: the marks, the frames and their tackle, the plates.
+  const { group, wide } = buildDuets(q, material, state.seed);
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? wide * 0.8 + 1);
+  const yaw = Number(q.get('yaw') ?? 0.3);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.35), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.25), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(2);
+  state.spin = false;
+  info.textContent = 'duets';
 } else if (sceneName === 'animals') {
   buildAnimals();
   camera.position.set(0.1, 1.3, 3.4);
@@ -1059,18 +1090,32 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = motionPage.text;
   document.body.dataset.text = motionPage.text;
+} else if (sceneName === 'gardens') {
+  // What people plant, drawn by the game's own renderer (see gardens.ts).
+  runGardens(q);
+} else if (sceneName === 'portraits') {
+  // The cards of the decor picker, drawn as the game draws them (see portraits.ts).
+  runPortraits(q);
 } else if (sceneName === 'woods') {
   // Nothing but trees, drawn by the game's own renderer (see woods.ts).
   runWoods(q);
 } else rebuild();
 applyLight();
+// What is planted in the kits that were set down (the pages above that run the game's renderer have their own).
+if (!['gardens', 'portraits', 'woods'].includes(sceneName)) {
+  growing = new Growing(camera, Number(q.get('year') ?? 8.5));
+  growing.plant(scene, scene);
+}
 
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (state.spin) holder.rotation.y += dt * 0.35;
+  if (state.spin) {
+    holder.rotation.y += dt * 0.35;
+    growing?.follow();
+  }
   for (const p of parts) p.mesh.rotation.z += dt * p.speed;
   residentTime.value += dt;
   residentNearTime.value = residentTime.value;
@@ -1081,7 +1126,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (sceneName === 'swap' || sceneName === 'woods') return;
+  if (['gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';

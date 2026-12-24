@@ -16,7 +16,7 @@ test('two seats build together in one valley', { tag: '@smoke' }, async ({ brows
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
   expect(link).toMatch(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/);
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
 
   const contextB = await browser.newContext();
   const b = await contextB.newPage();

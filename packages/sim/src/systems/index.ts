@@ -22,6 +22,10 @@
 // I4 slots (docs/build/i4-wave-notes.md, The order of a day): 25 districts (06:10), 31 steam (daily
 // in the weather's tick, after the weather), 47 agreements (hourly at 54 past: offers at 09:54, the
 // deadlines at 23:54) and 101 tourism (hourly, last).
+// Two at the table (docs/spec/23-two-at-the-table.md): 13 wilds (on the hour, after the season turns), 51
+// riddle (before anyone walks: its errand), 53 walk (after movement), 55 duets (every tick, asleep unless
+// hands are on), then, last in the hour, when everything they read has settled: 102 keepsakes, 103 table,
+// 104 meeting and 105 hand.
 import type { System } from '../contracts';
 import { achievements } from './achievements';
 import { agreements } from './agreements';
@@ -35,6 +39,7 @@ import { defenses } from './defenses';
 import { districts } from './districts';
 import { dock } from './dock';
 import { dressing } from './dressing';
+import { duets } from './duets';
 import { economy } from './economy';
 import { festivalEvening, festivals } from './festivals';
 import { gaps } from './gaps';
@@ -42,12 +47,14 @@ import { gatherings } from './gatherings';
 import { growth } from './growth';
 import { guide } from './guide';
 import { habitats } from './habitats';
+import { hand } from './hand';
 import { callings } from './callings';
 import { charm } from './hearth/charm';
 import { patterns } from './hearth/patterns';
 import { places } from './places';
 import { wishes } from './hearth/wishes';
 import { innovations } from './innovations';
+import { keepsakes } from './keepsakes';
 import { levels } from './levels';
 import { loans } from './loans';
 import { logistics } from './logistics';
@@ -56,6 +63,7 @@ import { marks } from './marks';
 import { masters } from './masters';
 import { baskets } from './market/baskets';
 import { wages } from './market/wages';
+import { meeting } from './meeting';
 import { movement } from './movement';
 import { plans } from './plans';
 import { production } from './production';
@@ -64,6 +72,7 @@ import { raids } from './raids';
 import { renown } from './renown';
 import { requests } from './requests';
 import { residents } from './residents';
+import { riddle } from './riddle';
 import { scout } from './threats/scoutSystem';
 import { seasons } from './seasons';
 import { services } from './services';
@@ -72,6 +81,7 @@ import { show } from './show';
 import { steam } from './steam';
 import { stories } from './stories';
 import { supplies } from './supplies';
+import { table } from './table';
 import { threats } from './threats';
 import { threads } from './threads';
 import { tiers } from './tiers';
@@ -81,11 +91,13 @@ import { trade } from './trade';
 import { traffic } from './traffic';
 import { trees } from './trees';
 import { trials } from './trials';
+import { walk } from './walk';
 import { warmth } from './warmth';
 import { watch } from './watch';
 import { watched } from './threats/watchedSystem';
 import { weather } from './weather';
 import { wildlife } from './wildlife';
+import { wilds } from './wilds';
 import { zoning } from './zoning';
 
 // prettier-ignore
@@ -105,6 +117,7 @@ export const systems: readonly System[] = [
   districts,
   dock,
   dressing,
+  duets,
   economy,
   festivalEvening,
   festivals,
@@ -113,13 +126,16 @@ export const systems: readonly System[] = [
   growth,
   guide,
   habitats,
+  hand,
   innovations,
+  keepsakes,
   levels,
   loans,
   logistics,
   market,
   marks,
   masters,
+  meeting,
   movement,
   patterns,
   places,
@@ -130,6 +146,7 @@ export const systems: readonly System[] = [
   renown,
   requests,
   residents,
+  riddle,
   scout,
   seasons,
   services,
@@ -138,6 +155,7 @@ export const systems: readonly System[] = [
   steam,
   stories,
   supplies,
+  table,
   threads,
   threats,
   tiers,
@@ -148,11 +166,13 @@ export const systems: readonly System[] = [
   trees,
   trials,
   wages,
+  walk,
   warmth,
   watch,
   watched,
   weather,
   wildlife,
+  wilds,
   wishes,
   zoning,
 ];

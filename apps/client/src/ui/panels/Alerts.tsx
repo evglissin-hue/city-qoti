@@ -1,37 +1,23 @@
+import { MAP_SIZE } from '@qoti/sim';
 import { content, type GoodFamily } from '@qoti/content';
-import { TICKS_PER_DAY } from '@qoti/sim';
 import type { Session } from '../../app/session';
 import { useState } from 'preact/hooks';
 import { alertsForLens, computeAlerts, type Alert } from '../alerts';
 import { brief, rowTitle } from '../feedLine';
 import { Glyph } from '../icons';
+import { turnCard } from '../table/turn';
 import { showPlan } from './Plans';
 import { openLetter } from './StoryLetter';
 
 /**
- * The left feed is the lens's list of what the town wants from you now: troubles, asks, letters
- * waiting, wishes and hints, in the order the alerts come (the gaps and what the town waits on
- * first). Three rest in view and the rest fold under "and N more", which unfolds them in place; news
- * (it happened, nothing is asked) waits under the wants and is not counted. Each line is one row, a
- * glyph and at most eight words; the whole sentence and the hint under it are in the tooltip.
+ * The feed, on the back of the card on the table (ui/table/TableCard.tsx): the lens's list of what the
+ * town wants from you, everything the card's face leaves out. Troubles, asks, letters waiting, wishes
+ * and hints, in the order the alerts come; the first few stand and the rest fold under "and N more",
+ * which unfolds them in place. News (it happened, nothing is asked) waits under the wants and is not
+ * counted. Each line is one row, a glyph and at most eight words; the whole sentence and the hint under
+ * it are in the tooltip.
  */
-export const FEED_AT_REST = 3;
-
-/** A line counts as new for half a day after this client first showed it. */
-const NEW_FOR = TICKS_PER_DAY / 2;
-/** When this client first showed each line (by key), in ticks. */
-const firstShown = new Map<string, number>();
-
-/** Whether any line is new; notes the lines seen for the first time. */
-export function anyNew(keys: readonly string[], now: number): boolean {
-  let fresh = false;
-  for (const k of keys) {
-    const at = firstShown.get(k) ?? now;
-    if (!firstShown.has(k)) firstShown.set(k, now);
-    if (now - at < NEW_FOR) fresh = true;
-  }
-  return fresh;
-}
+export const FEED_AT_REST = 8;
 
 /** The feed's title in each lens. */
 export const FEED_TITLE = { hearth: 'Wanted in the lanes', ledger: 'Wanted for the books' } as const;
@@ -43,10 +29,9 @@ export function moreWords(wants: number, news: number): string {
   return bits.charAt(0).toUpperCase() + bits.slice(1);
 }
 
-/** The left feed: what the lens is asked for, each line a click away from what it is about. */
+/** The back of the card: what the lens is asked for, each line a click away from what it is about. */
 export function AlertsPanel({ session }: { session: Session }) {
   const [more, setMore] = useState(false);
-  const [peek, setPeek] = useState(false);
   const m = session.mirror;
   void m.revision.value;
   void m.hamletRevision.value;
@@ -69,26 +54,8 @@ export function AlertsPanel({ session }: { session: Session }) {
     lens,
     session.ui.dismissed.value,
   );
-  if (!all.length) return null;
   const wants = all.filter((a) => !a.news);
   const news = all.filter((a) => a.news);
-  // With nothing new wanted, the feed rests as its title and count until asked; news alone never
-  // unfolds it. The player's own fold (the minus) always wins.
-  const fresh = anyNew(
-    wants.map((a) => a.key),
-    m.tick.value,
-  );
-  const chosen = session.ui.alertsOpen.value;
-  const open = chosen && (fresh || peek);
-  const toggle = () => {
-    if (open) {
-      if (fresh) session.ui.alertsOpen.value = false;
-      setPeek(false);
-    } else {
-      session.ui.alertsOpen.value = true;
-      setPeek(true);
-    }
-  };
   const dismiss = (a: Alert) =>
     (session.ui.dismissed.value = new Set([...session.ui.dismissed.value, a.key]));
   const row = (a: Alert) => (
@@ -104,50 +71,52 @@ export function AlertsPanel({ session }: { session: Session }) {
   );
   const extra = Math.max(0, wants.length - FEED_AT_REST);
   return (
-    <section class={`panel alerts lens-${lens} ${open ? '' : 'folded'}`} data-testid="alerts">
-      <header class="enamel">
+    <section class={`alerts lens-${lens}`} data-testid="alerts">
+      <header>
         <h3>{FEED_TITLE[lens]}</h3>
         {wants.length > 0 && <span class="alert-count">{wants.length}</span>}
         <button
           type="button"
-          class="close"
-          title={open ? 'Fold away' : chosen ? 'Nothing new here: unfold to read them again' : 'Unfold'}
+          class="alerts-turn"
+          title="Turn the card face up again. (T)"
+          aria-label="Turn the card face up again"
           data-testid="feed-fold"
-          aria-expanded={open}
-          onClick={toggle}
+          aria-expanded="true"
+          onClick={() => turnCard(session, false)}
         >
-          {open ? '−' : '+'}
+          <svg viewBox="0 0 16 14" aria-hidden="true">
+            <path d="M13.8 8.6 C13.8 4.6 11 2.6 8 2.6 C4.8 2.6 2.6 4.8 2.6 7.6" />
+            <path d="M5.4 6 L2.5 8.6 L0.6 5.4" />
+          </svg>
         </button>
       </header>
-      {open && (
-        <ul>
-          {wants.length === 0 && (
-            <li class="alert-none" data-testid="feed-none">
-              Nothing wanted just now.
-            </li>
-          )}
-          {wants.slice(0, more ? wants.length : FEED_AT_REST).map(row)}
-          {more && news.length > 0 && (
-            <li class="feed-news" data-testid="feed-news">
-              News
-            </li>
-          )}
-          {more && news.map(row)}
-          {extra + news.length > 0 && (
-            <li class="more">
-              <button
-                type="button"
-                class="feed-more"
-                aria-expanded={more}
-                data-testid="feed-more"
-                onClick={() => setMore(!more)}
-              >
-                {more ? 'Fold the rest away' : moreWords(extra, news.length)}
-              </button>
-            </li>
-          )}
-        </ul>
-      )}
+      <ul>
+        {wants.length === 0 && (
+          <li class="alert-none" data-testid="feed-none">
+            Nothing wanted just now.
+          </li>
+        )}
+        {wants.slice(0, more ? wants.length : FEED_AT_REST).map(row)}
+        {more && news.length > 0 && (
+          <li class="feed-news" data-testid="feed-news">
+            News
+          </li>
+        )}
+        {more && news.map(row)}
+        {extra + news.length > 0 && (
+          <li class="more">
+            <button
+              type="button"
+              class="feed-more"
+              aria-expanded={more}
+              data-testid="feed-more"
+              onClick={() => setMore(!more)}
+            >
+              {more ? 'Fold the rest away' : moreWords(extra, news.length)}
+            </button>
+          </li>
+        )}
+      </ul>
     </section>
   );
 }
@@ -186,6 +155,16 @@ export function act(session: Session, a: Alert): void {
     case 'place':
       session.render?.focus(action.x, action.z);
       break;
+    case 'memory': {
+      session.render?.focus(action.x, action.z);
+      const tile = action.z * MAP_SIZE + action.x;
+      for (const p of m.places.values())
+        if (p.memories?.some((x) => x.tile === tile)) {
+          session.ui.selection.value = { kind: 'place', id: p.id, turned: true };
+          break;
+        }
+      break;
+    }
     case 'letter': {
       const letter = m.letters.value.find((l) => l.arc === action.arc && l.step === action.step);
       if (letter) openLetter(session, letter);

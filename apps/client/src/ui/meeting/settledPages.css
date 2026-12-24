@@ -1,0 +1,50 @@
+/* A custom's page in the Town Book: its terms in two inks, and the hall's wax at the foot. */
+.town-book .tb-when {
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.town-book .tb-custom {
+  position: relative;
+  padding-bottom: 74px;
+}
+
+.town-book ul.tb-terms {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 8px 0;
+  border: solid var(--line);
+  border-width: 1.5px 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-md);
+}
+
+.town-book .tb-terms li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.town-book .tb-terms li::before {
+  position: absolute;
+  left: 1px;
+  font-weight: 700;
+}
+
+.town-book .tb-terms .gives::before {
+  content: '+';
+  color: var(--sage-deep);
+}
+
+.town-book .tb-terms .costs::before {
+  content: '\2212';
+  color: var(--hearth);
+}
+
+.town-book .tb-custom .wax {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  width: 66px;
+  transform: rotate(-7deg);
+}

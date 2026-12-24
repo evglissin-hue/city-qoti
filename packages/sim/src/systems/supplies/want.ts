@@ -4,7 +4,7 @@ import { content } from '@qoti/content';
 import type { WorldState } from '../../contracts';
 import { dayIndex } from '../economy/time';
 import { crateHeld } from './crate';
-import { Kind, pieceRanks, Rank, seasonOfDay, suppliedIndex, suppliesDraw } from './pieces';
+import { candlesFor, Kind, pieceRanks, Rank, seasonOfDay, suppliedIndex, suppliesDraw } from './pieces';
 
 /**
  * Units by good index places want tonight: a candle for every `per` lanterns not let rest, a fire's
@@ -42,7 +42,7 @@ export function placesWant(state: WorldState): number[] {
   const crate = crateHeld(state);
   for (const [g, row] of lanterns) {
     const covered = g === content.goodIndex.get('candles') ? crate : 0;
-    want[g]! += Math.max(0, Math.ceil(row.n / row.per) - covered);
+    want[g]! += Math.max(0, candlesFor(state, row.n, row.per) - covered);
   }
   return want;
 }

@@ -28,9 +28,14 @@ export function multiplierFor(cover: number): number {
   return PRICE_CURVE[PRICE_CURVE.length - 1]![1];
 }
 
-/** Where today's cover pulls the price: base x m, clamped, pennies. */
-export function targetPrice(base: number, cover: number): number {
-  return clampPrice(base, Math.round((base * multiplierFor(cover)) / 100));
+/**
+ * Where today's cover pulls the price: base x m, clamped, pennies. `swing` is how far prices stray from
+ * base in this town, percent of the curve's own (100; the town's rules bend it).
+ */
+export function targetPrice(base: number, cover: number, swing = 100): number {
+  const m = multiplierFor(cover);
+  const bent = swing === 100 ? m : 100 + ((m - 100) * swing) / 100;
+  return clampPrice(base, Math.round((base * bent) / 100));
 }
 
 export function clampPrice(base: number, price: number): number {

@@ -16,7 +16,7 @@ test('title, create, invite, lenses and settings look right', async ({ page }) =
   await waitLive(page);
   await expect(page.getByTestId('invite-link')).toHaveValue(/#/);
   await page.screenshot({ path: `${SHOTS}/c2d-invite.png`, animations: 'disabled' });
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   await page.getByTestId('lens-hearth').click();
   await page.screenshot({ path: `${SHOTS}/c2d-lens-hearth.png`, animations: 'disabled' });

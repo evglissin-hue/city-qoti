@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { clockHandArt, flierArt, kiteArt, KITE_COLORS, storkArt, storkNest, vaneArt } from './kits/birds';
+import { WATERFOWL, waterfowlArt } from './kits/birdPaint';
 import { kitById } from './kits';
 import { ICICLE_GLOW, ICICLE_RANKS } from './kits/roofs';
 
 const tris = (g: { getAttribute(n: string): { count: number } }): number =>
   g.getAttribute('position').count / 3;
 
-describe('P7E birds, wind toys and icicles', () => {
+describe('birds, wind toys and icicles', () => {
   it('builds small: a stork, its nest, the fliers, a kite, a vane and a clock hand', () => {
     const far = storkArt('far');
     const near = storkArt('near');
@@ -17,9 +18,23 @@ describe('P7E birds, wind toys and icicles', () => {
     }
     expect(tris(storkNest(0))).toBeLessThan(450);
     expect(tris(storkNest(2))).toBeGreaterThan(tris(storkNest(0)));
-    for (const kind of ['swallow', 'goose', 'rook'] as const) {
+    for (const kind of ['swallow', 'goose', 'rook', 'kestrel', 'owl', 'robin'] as const) {
       const f = flierArt(kind);
-      expect(tris(f.body) + 2 * tris(f.wing)).toBeLessThan(260);
+      const wing = tris(f.wing) + (f.tip ? tris(f.tip) : 0);
+      expect(tris(f.body) + 2 * wing, kind).toBeLessThan(620);
+      // A bird that perches stands on its own feet.
+      if (!f.perch) continue;
+      f.perch.computeBoundingBox();
+      expect(Math.abs(f.perch.boundingBox!.min.y), kind).toBeLessThan(0.03);
+      expect(tris(f.perch) + (f.head ? tris(f.head) : 0), kind).toBeLessThan(520);
+    }
+    for (const kind of WATERFOWL) {
+      const w = waterfowlArt(kind);
+      expect(tris(w.body) + tris(w.head), kind).toBeLessThan(460);
+      // It sits in the water, not on it.
+      w.body.computeBoundingBox();
+      expect(w.body.boundingBox!.min.y).toBeLessThan(0);
+      expect(w.body.boundingBox!.min.y).toBeGreaterThan(-0.03);
     }
     for (const c of KITE_COLORS) expect(tris(kiteArt(c))).toBeLessThan(120);
     expect(tris(vaneArt())).toBeLessThan(80);

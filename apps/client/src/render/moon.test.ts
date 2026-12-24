@@ -51,7 +51,7 @@ describe('P7E the moon', () => {
     expect(moonAt(moonDay(1, 2, 6, 24)).harvest).toBe(0);
   });
 
-  it('moves the night light with the phase, gently, and leaves the day alone', () => {
+  it('gives the night a light by its phase, and leaves the day alone', () => {
     const full = moonAt(moonDay(1, 0, 3, 24));
     const none = moonAt(moonDay(1, 1, 3, 24));
     const base = lightingAt(0);
@@ -59,8 +59,10 @@ describe('P7E the moon', () => {
     const dark = lightingAt(0, { dir: moonLightDir(none), light: none.light, warm: none.harvest });
     expect(bright.sunIntensity).toBeGreaterThan(base.sunIntensity);
     expect(dark.sunIntensity).toBeLessThan(base.sunIntensity);
-    expect(bright.sunIntensity / base.sunIntensity).toBeLessThan(1.2);
-    expect(dark.sunIntensity / base.sunIntensity).toBeGreaterThan(0.75);
+    // One can tell a full moon's night from a new moon's across the room, and neither is dark.
+    expect(bright.sunIntensity / dark.sunIntensity).toBeGreaterThan(2);
+    expect(bright.sunIntensity / dark.sunIntensity).toBeLessThan(3.5);
+    expect(dark.hemiIntensity).toBeGreaterThan(base.hemiIntensity * 0.85);
     // With no moon up the light comes from where it always did.
     const old = base.sunDir;
     const len = Math.hypot(...old);

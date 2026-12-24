@@ -16,6 +16,7 @@ import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../../too
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { lampTown } from '../lighting';
+import { chunkOf, plantingBoard } from '../plantingBoard';
 import {
   eraPiece,
   pieceKey,
@@ -382,5 +383,16 @@ describe('streetLayer', () => {
     });
     expect(meshes).toBe(1);
     expect(layer.frame?.(0.016)).toBeTypeOf('boolean');
+  });
+
+  it('plants every pot it stands along a street, by more than one pair of hands', () => {
+    const { mirror } = setup(street(40, 20, 120, 'plaster'));
+    const pots = streetFurniture(mirror).filter((p) => p.kit === 'planter');
+    expect(pots.length).toBeGreaterThan(1);
+    const board = plantingBoard(mirror);
+    const beds = new Set(pots.flatMap((p) => [...board.in(chunkOf(p.x, p.z))]));
+    expect(beds.size).toBeGreaterThanOrEqual(pots.length);
+    expect(new Set([...beds].map((b) => b.planting)).size).toBeGreaterThan(1);
+    for (const b of beds) expect(b.planting.sown.length).toBeGreaterThan(3);
   });
 });

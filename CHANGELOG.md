@@ -4,6 +4,31 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-26: V9 Stone, boat and beast
+
+- What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
+- Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
+- Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
+- The beasts of the valley are painted afresh and keep days of their own: three breeds of sheep, shorn as spring ends, cows at the gate at milking, a ram with something to prove, dogs that turn three times before they lie down, a cat on every warm wall (V9B).
+- Wild things can be watched for: hares boxing in the first days of spring, a badger along the wood's edge at night, an otter on its back with a fish, an owl on somebody's gable, and rooks that leave the tall trees at first light and come home to them at dusk, all talking (V9B).
+- The small ones go by the flowers: eight butterflies, each in its weeks and on a bloom that is really out, bees, dragonflies along the river, moths at the lamps, glow worms in early summer and ducklings in a line (V9B).
+- The hour happens to the valley now: the sun reaches the hills, then the roofs, then the street; evenings run long and gold, a blue hour follows them with a light in every window, and a full moon is worth going out in (V9C).
+- A rain day has a story: a fair morning, a shelf of cloud coming over the hills, rain that lands and shines and runs in the gutters, and an evening with puddles in it and now and then a bow (V9C).
+- Snow knows how old it is, which roofs face the sun and where people walk; fog is a bank with a top, and the clock tower stands out of it; a gust can be seen crossing the hay (V9C).
+- Thunder lights the valley in two paints for a blink, never more than two beats to a stroke, and with calm motion it is only a glow behind the cloud (V9C).
+
+## 2026-12-25: E1 Two at the table
+
+- A card is dealt on the table at six every morning, the same on both screens: one thing for the Hearth, one for the Ledger, one for you both, chosen from what the town is short of. What is done is stamped with the hour and whose doing it was, nothing takes its place until morning, and the rest of the lists are folded behind it (E1A).
+- Places remember what happened at them: up to five things each, told by their regulars and marked by a keepsake on the spot, and nothing that would lose one happens unasked (E1B).
+- The evening walk: lay a way through the town in the last light and both cameras come down to the street, two figures with lanterns side by side. Each of you may notice three things on the way, and what you noticed is tomorrow's card (E1C).
+- Five things in a valley's life take two, once each: raising a frame, lighting a street from both ends, ringing the bells in, planting the green's oak, opening the bridge. A plate keeps the date and both names (E1D).
+- The town meeting: once a season two people you know bring opposite petitions, each of you is dealt one to argue for with the town's own numbers in it, and one shared seal makes it a custom for good (E1E).
+- A hand of undertakings: before a season you draft its terms between you, keeping one card and passing the rest across, and the two you lay give the season its rules and its name (E1F).
+- Every season has a riddle now: somebody in town really gets up in the small hours and does something odd, the clues are out there to find, half of them yours and half your partner's, and what they tell you is yours to tell or to keep (E1G).
+- The valley takes a turn: the river, the wood and the hill remember how they were treated, say in autumn what they mean to do and where, and do it in one winter's night, never without leaving something (E1H).
+- With nobody across the table a neighbor sits down, by name, and lends the other hand; a valley of one never hears of a second player (E1).
+
 ## 2026-12-24: V8 Leaf and water
 
 - The river has a course of its own inside its banks: a deep run under the outside of each bend, gravel shoals that shelve out of the water, riffles with a pool below them, and now and then an island (V8B).

@@ -45,6 +45,7 @@ import { doorOf, manhattan, vacantHomes } from './places';
 import { announceHousehold, announceResident, announceTown, pushHistory, syncResident } from './records';
 import { compatibility, hasTrait, traitsCompatible } from './traits';
 import { dayIndex } from './time';
+import { seasonTerm } from '../hand/api';
 import { bumpPlaceInputs } from '../places/inputs';
 import { masterDefOf, masteryKey, masterOf, masterTitle } from '../masters/api';
 
@@ -149,7 +150,8 @@ export function lifeEvening(state: WorldState, ctx: TickCtx): void {
     if (!o || busy(o)) continue;
     if (today - coupleDay(r) < WEDDING_WAIT_DAYS) continue;
     const romantic = hasTrait(r, 'romantic') || hasTrait(o, 'romantic');
-    if (!festival && !romantic) continue;
+    // Everybody waits for the one great wedding, in the season there is to be one.
+    if (!festival && (!romantic || seasonTerm(state, 'wedding-season'))) continue;
     marry(state, ctx, r, o, today, festival);
   }
 }
@@ -186,23 +188,25 @@ function friendLevel(a: Resident, b: Resident): number {
 }
 
 /** Can these two become a couple? Grown, free, close friends, compatible, not family. */
-export function canCouple(a: Resident, b: Resident): boolean {
+export function canCouple(a: Resident, b: Resident, sooner = false): boolean {
   if (a.id === b.id || a.partner || b.partner || !grown(a) || !grown(b) || busy(a) || busy(b)) return false;
   if (a.householdId === b.householdId || related(a, b)) return false;
   const level = friendLevel(a, b);
   if (level < COUPLE_LEVEL || compatibility(a, b) <= 50) return false;
-  return level >= COUPLE_LEVEL_PLAIN || hasTrait(a, 'romantic') || hasTrait(b, 'romantic');
+  return sooner || level >= COUPLE_LEVEL_PLAIN || hasTrait(a, 'romantic') || hasTrait(b, 'romantic');
 }
 
 function couples(state: WorldState, ctx: TickCtx, rng: Rng, today: number): void {
   let made = 0;
+  // With a wedding in the air, being friends is enough (the 'wedding-season' term).
+  const sooner = seasonTerm(state, 'wedding-season');
   for (const r of state.residents) {
     if (made >= MAX_COUPLES_PER_DAY) return;
     if (r.partner || !grown(r) || busy(r)) continue;
     for (const f of r.friends) {
       if (f.level < COUPLE_LEVEL) continue;
       const o = findById(state.residents, f.id);
-      if (!o || !canCouple(r, o) || !rng.chance(COUPLE_CHANCE)) continue;
+      if (!o || !canCouple(r, o, sooner) || !rng.chance(COUPLE_CHANCE)) continue;
       makeCouple(state, ctx, r, o, today);
       made++;
       break;

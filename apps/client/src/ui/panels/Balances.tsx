@@ -21,6 +21,7 @@ import { coins, goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { Glyph } from '../icons';
 import { neighborName } from '../seasons';
+import { ClueSlips } from '../riddle/ClueSlip';
 import type { BalancesTab } from '../state';
 import { FAMILY_WORD } from '../village';
 import './balances.css';
@@ -162,7 +163,9 @@ function CarrierHead({ session, view }: { session: Session; view: BalancesView |
   return (
     <p class="intro muted small carrier-head" data-testid="carrier-head">
       {view.passClosed
-        ? 'Snow has closed the pass: no carrier today.'
+        ? view.passBarred
+          ? 'The bar is across the pass, by choice: no carrier till spring.'
+          : 'Snow has closed the pass: no carrier today.'
         : `The carrier ${hour < 10 ? 'comes' : 'came'} at ten. ${spent - over} of ${budget} coins spent today${
             over > 0 ? `, and ${over} more on what could not wait` : ''
           }.`}
@@ -174,6 +177,7 @@ function Families({ session, view }: { session: Session; view: BalancesView }) {
   const open = session.ui.balancesFamily.value;
   return (
     <div class="families" data-testid="families">
+      <ClueSlips session={session} at={['panel:balances', 'panel:balances:wares']} />
       <p class="small muted family-key" data-testid="family-key">
         Days in hand at today&apos;s use, then what one unit costs, then what the carrier moved in and out.
       </p>
@@ -396,7 +400,7 @@ function offerText(o: DealOffer): string {
 
 function Deals({ session, view }: { session: Session; view: BalancesView }) {
   return (
-    <section class="deals" data-testid="deals">
+    <section class="deals" data-testid="deals" data-ask="deal">
       <Heading>Deals this season</Heading>
       {view.offers.length === 0 ? (
         <p class="small muted">No offers this season.</p>

@@ -4,7 +4,7 @@
 // geometry per good. Faces +z with the axle at the origin on the ground; the pony walks between the
 // shafts at PONY_OFFSET. The `cart` kit assembles everything standing still.
 import { Float32BufferAttribute, Uint8BufferAttribute, type BufferGeometry } from 'three';
-import { seeded, ShapeBuilder, vary } from '../geometry';
+import { plantingOf, seeded, setPlanting, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX } from '../shapes';
 import { SURFACE } from '../surface';
@@ -188,5 +188,8 @@ export function mergeFlat(parts: BufferGeometry[]): BufferGeometry {
   out.setAttribute('surface', new Uint8BufferAttribute(surface, 1));
   out.computeBoundingBox();
   out.computeBoundingSphere();
-  return out;
+  // (A clone's own notes are the first part's: what grows in all of them grows in the whole.)
+  out.userData = { ...first.userData };
+  const grows = parts.map(plantingOf);
+  return setPlanting(out, { woody: grows.flatMap((p) => p.woody), sown: grows.flatMap((p) => p.sown) });
 }

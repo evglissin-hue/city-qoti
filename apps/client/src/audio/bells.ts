@@ -15,6 +15,7 @@ import {
   TICKS_PER_HOUR,
   type BuildingView,
   type FestivalView,
+  type MeetingView,
   type RaidView,
   type Rot4,
   type StoryView,
@@ -22,11 +23,14 @@ import {
   type WeatherView,
 } from '@qoti/sim';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../render/soundSpots';
+import { customIn } from '../state/settled';
 import { valleyMotif } from './motif';
 import { valleySeed } from './settings';
 
 /** The hours the bell chimes. */
 export const CHIME_HOURS: readonly number[] = [8, 17, 21];
+/** The hours it strikes in a town that settled on the hour, every hour: the last of them is bedtime. */
+export const EVERY_HOUR: readonly number[] = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 /** How late into a chime hour a chime still starts (hours): a player who arrives at 08:20 hears it. */
 export const CHIME_WINDOW = 0.5;
 /** The chime's tempo, beats a minute, and where the opening ends (beats: the motif's first two bars). */
@@ -48,11 +52,13 @@ export const BELL_FLOOR = 0.08;
 export interface ChimeKind {
   full: boolean;
   strokes: number;
+  /** The hour alone, with no tune before it. */
+  bare?: true;
 }
 
-/** A chime's synthesized sound id: `bells:chime:<open|full>:<strokes>`. */
+/** A chime's synthesized sound id: `bells:chime:<open|full|bare>:<strokes>`. */
 export function chimeSound(k: ChimeKind): string {
-  return `bells:chime:${k.full ? 'full' : 'open'}:${k.strokes}`;
+  return `bells:chime:${k.bare ? 'bare' : k.full ? 'full' : 'open'}:${k.strokes}`;
 }
 
 /** Every chime sound a spot may name (the synth side registers these). */
@@ -60,6 +66,8 @@ export function chimeSounds(): ChimeKind[] {
   const out: ChimeKind[] = [];
   for (const full of [false, true])
     for (const strokes of [0, ...CHIME_HOURS.map(strokesFor)]) out.push({ full, strokes });
+  const hours = new Set(EVERY_HOUR.filter((h) => !CHIME_HOURS.includes(h)).map(strokesFor));
+  for (const strokes of [...hours].sort((a, b) => a - b)) out.push({ full: false, strokes, bare: true });
   return out;
 }
 
@@ -111,6 +119,10 @@ export interface ChimeTiming {
 }
 
 export function chimeTiming(valleySeed: number, k: ChimeKind): ChimeTiming {
+  if (k.bare) {
+    const strokes = Array.from({ length: k.strokes }, (_, i) => i * STRIKE_EVERY);
+    return { notes: [], strokes, seconds: (k.strokes - 1) * STRIKE_EVERY + STRIKE_RING };
+  }
   const spb = 60 / CHIME_BPM;
   const notes = chimeNotes(valleySeed, k.full).map((n) => ({
     at: n.beat * spb,
@@ -133,6 +145,14 @@ export interface BellReads {
   readonly weather: { readonly value: WeatherView | null };
   readonly festival: { readonly value: FestivalView | null };
   readonly raid: { readonly value: RaidView | null };
+  /** What the town has settled about its bell, when the reads have it. */
+  readonly meeting?: { readonly value: MeetingView | null };
+}
+
+/** The hours the bell rings by itself: three a day, or as the town meeting has settled. */
+export function bellHours(r: Pick<BellReads, 'meeting'>): readonly number[] {
+  if (customIn(r, 'bell-when-it-matters')) return [];
+  return customIn(r, 'bell-on-the-hour') ? EVERY_HOUR : CHIME_HOURS;
 }
 
 /** The game's day and hour (fractional) at a tick. */
@@ -169,8 +189,8 @@ export function clockmakerDone(r: Pick<BellReads, 'stories'>): boolean {
 }
 
 /** The chime hour a game hour falls in (inside its window), or null. */
-export function chimeHourAt(hour: number): number | null {
-  for (const h of CHIME_HOURS) if (hour >= h && hour < h + CHIME_WINDOW) return h;
+export function chimeHourAt(hour: number, hours: readonly number[] = CHIME_HOURS): number | null {
+  for (const h of hours) if (hour >= h && hour < h + CHIME_WINDOW) return h;
   return null;
 }
 
@@ -207,13 +227,15 @@ export class BellRinger {
     if (this.ringing && q.now > this.ringing.until) this.ringing = null;
     if (allowed && hall && !this.ringing) {
       const { day, hour } = clockAt(r.tick.value);
-      const h = chimeHourAt(hour);
+      const h = chimeHourAt(hour, bellHours(r));
       const slot = `${day}:${h}`;
       let kind: ChimeKind | null = null;
       let key = '';
       if (h !== null && slot !== this.rung) {
         this.rung = slot;
-        kind = { full: clockmakerDone(r), strokes: strokesFor(h) };
+        kind = CHIME_HOURS.includes(h)
+          ? { full: clockmakerDone(r), strokes: strokesFor(h) }
+          : { full: false, strokes: strokesFor(h), bare: true };
         key = `bells:chime:${day}:${h}`;
       } else if (this.asked) {
         kind = this.asked;

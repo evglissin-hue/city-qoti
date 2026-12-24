@@ -18,11 +18,12 @@ import { findById } from '../state/entities';
 import { atLevel, methodOf } from '../state/zones';
 import { seasonAt } from '../state/seasons';
 import { townReachesDoor } from '../state/reach';
-import { passClosed } from '../systems/carrier/api';
+import { passBarred, passClosed } from '../systems/carrier/api';
 import { isBuildTime } from '../systems/economy/time';
 import { ARRIVAL_FOOD_DAYS, arrivalsHeld } from '../systems/residents/lifecycle';
 import { meetsRequires } from '../systems/innovations/api';
 import { woodsThin } from '../systems/production/forestry';
+import { seasonTerm } from '../systems/hand/api';
 import { allowedWork } from '../systems/production/status';
 import { kitchenGardenMissing } from '../systems/hearth/patterns/detectors/kitchenGarden';
 import { patternProgress } from '../systems/hearth/patterns/progress';
@@ -107,7 +108,9 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
       const carrier = !buys
         ? ''
         : passClosed(state)
-          ? '; the carrier cannot come while snow closes the pass'
+          ? passBarred(state)
+            ? '; the carrier cannot come while the bar is across the pass'
+            : '; the carrier cannot come while snow closes the pass'
           : state.economy.treasury <= 0
             ? '; the carrier buys none while the treasury is empty'
             : '; the carrier brings some at ten';
@@ -161,6 +164,8 @@ function statusLines(state: WorldState, b: Building, def: BuildingDef | undefine
       out.push(
         thin ? `Too few trees ${within} to fell, and no ground to plant more` : `No mature trees ${within}`,
       );
+    else if (seasonTerm(state, 'axes-hung-up'))
+      out.push('The axes are hung up for the season: it plants, and fells nothing');
     else if (thin) out.push('Planting its woods back before it fells any more');
   }
   if (has(BuildingStatus.noFields)) out.push('No fields painted yet');

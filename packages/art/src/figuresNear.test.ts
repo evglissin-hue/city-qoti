@@ -249,7 +249,7 @@ describe('the animals near make', () => {
       }
   });
 
-  it('P11H: the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
+  it('the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
     for (const kind of ['sheep', 'cow', 'pony'] as const)
       for (let v = 0; v < 3; v++) {
         const far = animalArt(kind, v, 'far');
@@ -265,16 +265,15 @@ describe('the animals near make', () => {
         same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
         same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
         const legs = (q: typeof fq): number => 4 * tris(q.limbs.upperFore) + 4 * tris(q.limbs.lower);
-        // The brief's caps: far at most 1.4 times the old (sheep 504, cow 930, pony 868), the tail
-        // baked into the body; near at most 4,200 with its own tail. Measured (coat 0): sheep far 490,
-        // near 3,688; cow far 686, near 3,960; pony far 810, near 4,036.
+        // A beast on its jointed legs: 1,600 near and 260 far (a few more for a cow's map, whose edge is cut into
+        // her). They took 3,700 to 4,000 near and 490 to 810 far when they were smooth all over.
         const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 504, cow: 930, pony: 868 }[kind]);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 260 }[kind]);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
           tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
-        ).toBeLessThanOrEqual(4200);
+        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 1680 }[kind]);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
             expect(g.getAttribute(name)).toBeTruthy();
@@ -296,11 +295,10 @@ describe('the animals near make', () => {
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
       const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      // A dog was 420; P11G round two measured 448 to 460 on one-piece legs.
-      expect(farTris).toBeLessThanOrEqual(460);
-      // On jointed legs, measured 560 to 572 far and 3,076 to 3,202 near; the brief's caps.
-      expect(jointedTris(far)).toBeLessThanOrEqual(600);
-      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(farTris).toBeLessThanOrEqual(400);
+      // Painted coats, measured 289 to 390 far and 1,560 to 1,830 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(400);
+      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
       expect(far.ears).toBeNull();
       expect(near.ears).not.toBeNull();
       expect(near.quad.legs).toEqual(far.quad.legs);
@@ -312,8 +310,8 @@ describe('the animals near make', () => {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      expect(jointedTris(far)).toBeLessThanOrEqual(600);
-      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(jointedTris(far)).toBeLessThanOrEqual(400);
+      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });
@@ -334,7 +332,7 @@ describe('the wildlife near make', () => {
     const d = frames(2);
     const deer = wildArt('deer', level);
     const buck = newDeerLook();
-    buck.antlers = true;
+    buck.antlers = 1;
     poseDeer(deer, quadRest(deer.legs!, 'stand'), base, buck, d[0]!);
     const fawn = newDeerLook();
     fawn.spots = true;
@@ -385,8 +383,8 @@ describe('the wildlife near make', () => {
       // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
       // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
       // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
-      expect(farMost, `${kind} far`).toBeLessThan(800);
-      expect(nearMost, `${kind} near`).toBeLessThan(4500);
+      expect(farMost, `${kind} far`).toBeLessThanOrEqual(305);
+      expect(nearMost, `${kind} near`).toBeLessThanOrEqual(1600);
       expect(nearMost).toBeGreaterThan(farMost * 2);
       a.body.computeBoundingBox();
       b.body.computeBoundingBox();
@@ -418,9 +416,9 @@ describe('the wildlife near make', () => {
       const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
       for (const fs of posed(level).values())
         for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
-      // 16 at the far make (measured); 18 at the near (measured): the deer's hind thigh is its
-      // own part there (limbs.ts), and the fawn's spots and the buck's antlers are the far stick.
-      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 18);
+      // 16 at the far make; 19 near, where the deer's hind uppers and ears are parts of their own (limbs.ts,
+      // wildlife.ts). The fawn's spots and the buck's antlers are the far stick.
+      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 19);
     }
   });
 });

@@ -14,6 +14,7 @@ import {
   DirectionalLight,
   DepthTexture,
   DoubleSide,
+  Euler,
   FloatType,
   Fog,
   HalfFloatType,
@@ -43,10 +44,12 @@ import {
   FOV,
   GAZE_LIFT,
   setFreeCamera,
+  STREET_AT,
   STREET_DETAIL_CUT,
   streetShare,
   type CameraView,
 } from '../input/camera';
+import { STROLL, StrollCamera, type StrollFraming, type StrollPose } from '../input/stroll';
 import { WalkTracker, type SimWay, type WalkPhase } from '../input/walk';
 
 /** The agent frame's gaits that count as on the move, for the walk. */
@@ -61,6 +64,7 @@ import type { Mirror } from '../state/mirror';
 import type { CaptureOptions, EntityPick, Ghost, RenderApi, TilePick } from './api';
 import { bubblesFor, overlayKindFor } from './bubbles';
 import { fpToWorld, levelY } from './coords';
+import { groundY } from './surface';
 import { applySeasonBlend, createWorldEnv, SEASONS, setPatternAnisotropy, type WorldEnv } from './env';
 import { disposeLightMap, drawLightMap, lampQuality, resizeLightMap } from './lightMap';
 import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, type WeatherLook } from './seasons';
@@ -69,6 +73,7 @@ import {
   type AgentsLayer,
   type BuildingsLayer,
   type CartsLayer,
+  type CustomsLayer,
   type EffectsLayer,
   type GhostLayer,
   type HighlightArea,
@@ -76,7 +81,9 @@ import {
   type PetsLayer,
   type PresenceLayer,
   type RenderLayer,
+  type StrollersLayer,
 } from './layers';
+import type { StrollScene } from './strollScene';
 import {
   StillCache,
   stillChange,
@@ -89,7 +96,7 @@ import { GpuTimer } from './gpuTimer';
 import { INK_LEAVES_OUT, InkPass, inkScale } from './ink';
 import { layerRoot, MOVING_LAYER, STATIC_LAYER } from './layerTags';
 import {
-  afterShower,
+  airDayOf,
   CLOUD_SPEED,
   pinShower,
   cloudShadeAt,
@@ -98,9 +105,25 @@ import {
   shaftsAt,
   sinceShower,
   skyCoverAt,
+  weatherOfDay,
+  type HoursWeather,
 } from './air';
-import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
+import {
+  AIR,
+  AIR_SUN,
+  applyShower,
+  applySun,
+  CLOUD,
+  CLOUD_SCALE,
+  hazeFor,
+  lightingAt,
+  STREET_AIR,
+  sunDiscAt,
+  underCloud,
+} from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
+import { applySnowLie } from './snowLie';
+import { BOLT, thunderAt } from './storm';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
@@ -207,6 +230,25 @@ const PALE_AIR = new Color(0xeef2f4);
 
 /** The earliest light a valley's founding day shows (the hour of the lighting table). */
 export const FIRST_LIGHT = 7.5;
+
+/** Seconds the view takes down to the street when a walk sets off, and up again at the end of it. */
+const STROLL_DOWN = 2.8;
+const STROLL_UP = 1.8;
+/** The near plane at the height of a hat, and how far ahead on the street a walk's picture is about (tiles). */
+const STROLL_NEAR = 0.07;
+/** And how far it looks through the leaves it stands in: not to the ground before it, nor to your back. */
+const STROLL_THROUGH = 1.15;
+const STROLL_BACK = 0.35;
+const STROLL_FOCUS = 5;
+/** Over a grown-up's hat, where a word of theirs hangs (tiles). */
+const HEAD_ROOM = 0.56;
+/** Where the room about the camera is felt for on a walk (tiles off its spot). */
+const ELBOWS: readonly (readonly [number, number])[] = [
+  [0.14, 0],
+  [-0.14, 0],
+  [0, 0.14],
+  [0, -0.14],
+];
 
 export class Renderer implements RenderApi {
   readonly three: WebGLRenderer;
@@ -355,6 +397,9 @@ export class Renderer implements RenderApi {
     this.env.staticTime = { value: 0 };
     // Debug only: the env for shot scripts (stepping the sway's clock between frames).
     if (location.search.includes('debug')) (globalThis as { __qotiEnv?: WorldEnv }).__qotiEnv = this.env;
+    // And a walk's framing, to try a lens or a height from the console.
+    if (location.search.includes('debug'))
+      (globalThis as { __qotiStroll?: StrollFraming }).__qotiStroll = STROLL;
     pinShower(this.airPin.shower);
     this.material = createWorldMaterial(this.env);
     this.figures = createFigureMaterial(this.env);
@@ -425,8 +470,11 @@ export class Renderer implements RenderApi {
     this.layer<AgentsLayer>('agents').setDetail(QUALITY_PRESETS[quality].residentDetail);
     this.setFigureNear(QUALITY_PRESETS[quality].figureNear);
     this.layer<AgentsLayer>('agents').setCarts(this.layer<CartsLayer>('carts'));
+    // And make room for the two of you on an evening walk.
+    this.layer<AgentsLayer>('agents').setWalkers(this.layer<StrollersLayer>('strollers'));
     // Dogs walk with whoever of their family the agents layer draws out of doors.
     this.layer<PetsLayer>('pets').setAgents(this.layer<AgentsLayer>('agents'));
+    this.layer<PetsLayer>('pets').setWalkers(this.layer<StrollersLayer>('strollers'));
     // The camera keeps clear of roofs as drawn (the ground and trees it reads itself).
     const buildings = this.layer<BuildingsLayer>('buildings');
     if (buildings?.topOf)
@@ -563,7 +611,7 @@ export class Renderer implements RenderApi {
     const day = this.lookOverride.season !== null ? this.lookOverride.day : cal.day;
     const quarter = hour + Math.floor(minute / 15) / 4;
     // The day the air's moments are seeded from (the same on both laptops).
-    this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
+    this.airDay = airDayOf({ year: cal.year, season, day });
     // The valley's very first day (no look override) has no winter behind it.
     const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
     const firstYear = this.lookOverride.season === null && cal.year === 1;
@@ -584,7 +632,10 @@ export class Renderer implements RenderApi {
     this.lightRevision++;
     const moon = moonAt(moonT);
     applyMoon(moon);
-    const l = lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest });
+    const l = underCloud(
+      lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest }),
+      this.env.overcast.value,
+    );
     this.lean.setNight(l.night);
     // A new era's first evening is graded warmer (render/eraMoment.ts).
     this.lean.setWarmth(eraEveningWarmth(l.warmth, eraEveningAt(this.mirror, this.mirror.tick.value, h)));
@@ -623,8 +674,11 @@ export class Renderer implements RenderApi {
     // The sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
     // still multiplies in: it stays at 0.
     this.env.clouds.value = 0;
+    // The snow's age, its thaw and its slush go by the same hour (render/snowLie.ts).
+    applySnowLie({ season, day, hour: h, today: this.airKind, frozen: this.env.frozen.value > 0.5 });
     this.env.windowShare.value = l.windowShare;
     this.env.smokeShare.value = l.smokeShare;
+    applySun(l, h);
     this.applyAir(h, l.night);
     this.invalidate();
   }
@@ -643,12 +697,13 @@ export class Renderer implements RenderApi {
   private applyAir(h: number, night: number): void {
     const e = this.env;
     const since = sinceShower(this.airKind, this.airDay, h);
+    applyShower(this.hours, windAt(this.weatherNow, this.airDay, h, this.mirror.weather.value?.wind).angle);
     const over = e.overcast.value;
     const shade = cloudShadeAt(over, night);
     CLOUD.value.z = shade.strength;
     CLOUD.value.w = shade.cover;
     const sun = this.sunDir;
-    AIR_SUN.value.set(sun.x, sun.y, sun.z, 0);
+    AIR_SUN.value.set(sun.x, sun.y, sun.z, sunDiscAt(h));
     AIR.value.set(
       mistAt(h, e.shown.season, since, e.fog.value, e.storm.value),
       shaftsAt(h, over),
@@ -662,7 +717,12 @@ export class Renderer implements RenderApi {
     const e = this.env;
     const n = this.weatherNow;
     // The way it blows is the sim's (the works' smoke drifts with it); the gusts are the hour's.
-    const w = windAt(n, this.airDay, e.shown.hour, this.mirror.weather.value?.wind);
+    const w = windAt(
+      { ...n, shelf: this.hours.shelf },
+      this.airDay,
+      e.shown.hour,
+      this.mirror.weather.value?.wind,
+    );
     const k = this.airPin.wind !== null ? 1 : Math.min(1, dt * 0.4);
     if (this.airPin.wind !== null) w.gust = this.airPin.wind;
     e.windGust.value += (w.gust - e.windGust.value) * k;
@@ -707,6 +767,8 @@ export class Renderer implements RenderApi {
   /** The weather's look, eased toward today's over a few seconds. */
   private readonly weatherNow: WeatherLook = { ...CLEAR_WEATHER };
   private weatherStep = '';
+  /** The weather as it stands at the hour shown (render/air.ts `weatherOfDay`). */
+  private hours: HoursWeather = { look: CLEAR_WEATHER, wet: 0, shelf: 0, gone: 0 };
   /** How wet the ground is after a shower, eased like the look. */
   private wetNow = 0;
 
@@ -723,10 +785,10 @@ export class Renderer implements RenderApi {
     const drought = pin === 'drought' || !!w?.events.some((e) => e.event === 'drought' && e.active);
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
     this.airKind = kind;
-    // A rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
-    const shower = afterShower(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
-    const to = shower.look;
-    const wetTo = shower.wet;
+    // A rain day has a morning, a shower and an evening (render/air.ts).
+    this.hours = weatherOfDay(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
+    const to = this.hours.look;
+    const wetTo = this.hours.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
@@ -766,6 +828,12 @@ export class Renderer implements RenderApi {
 
   /** Ground point the camera looks at (camera ray against the ground plane of its height). */
   private viewTarget(): Vector3 {
+    const out = this.inStreet ? this.strollPose : null;
+    if (out) {
+      const x = out.x + Math.sin(out.yaw) * STROLL_FOCUS;
+      const z = out.z + Math.cos(out.yaw) * STROLL_FOCUS;
+      return this.target.set(x, groundY(this.mirror, x, z), z);
+    }
     // Close in, the gaze lifts toward the horizon; the focus stays the ground point the camera
     // turns about, where the player looks.
     const f = this.rig.focusPoint;
@@ -791,7 +859,8 @@ export class Renderer implements RenderApi {
   private applyStreetDetail(force = false): void {
     // The preset is first applied before the camera exists.
     const rig = this.rig as CameraController | undefined;
-    const step = Math.round(streetShare(rig ? rig.look.distance : Infinity) * 4) / 4;
+    const far = this.inStreet ? STREET_AT : rig ? rig.look.distance : Infinity;
+    const step = Math.round(streetShare(far) * 4) / 4;
     if (!force && step === this.streetStep) return;
     this.streetStep = step;
     const k = 1 - STREET_DETAIL_CUT * step;
@@ -806,7 +875,8 @@ export class Renderer implements RenderApi {
     this.viewDistance = dist;
     // The close-up ratio follows the camera's distance (with hysteresis) and following;
     // targets are resized only when it flips. Dynamic resolution off (fixedres) keeps the preset's.
-    const close = this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null);
+    const close =
+      this.resolution.enabled && closeUpNow(this.closeUp, dist, this.followId !== null || this.inStreet);
     if (close !== this.closeUp) {
       this.closeUp = close;
       this.applyLayout();
@@ -818,7 +888,7 @@ export class Renderer implements RenderApi {
     this.lean.setTiltCenter((this.tiltProbe.copy(target).project(this.camera).y + 1) / 2);
     this.applyStreetDetail();
     // Fog days pull the haze in (a weather step drops the still frame); P3C: by world distance.
-    const horizon = this.rig.focusPoint.lift / GAZE_LIFT;
+    const horizon = this.inStreet ? 1 : this.rig.focusPoint.lift / GAZE_LIFT;
     Object.assign(fog, hazeFor(dist, this.env.fog.value, horizon));
     // From the street the far land hazes toward a paler sky (aerial perspective), not the
     // horizon's own color at full strength, which read as a murky lid over the lane by day.
@@ -862,9 +932,188 @@ export class Renderer implements RenderApi {
     return true;
   }
 
+  // --- Out on an evening walk (input/stroll.ts, render/strollScene.ts). --------------------------
+
+  private strollSeat: SeatId | null = null;
+  private readonly strollCamera = new StrollCamera();
+  /** How far the view has come down to the street: 0 is the player's own, 1 the walk's. */
+  private strollShare = 0;
+  private strollPose: StrollPose | null = null;
+  private readonly strollAt = new Vector3();
+  private readonly strollQuat = new Quaternion();
+  private readonly strollEuler = new Euler(0, 0, 0, 'YXZ');
+
+  /**
+   * Goes out as a seat: the view comes down to the street behind that seat's own shoulder, for as long as
+   * the walk has it. null goes home: it goes back up to where the player left it, which nothing has touched.
+   */
+  stroll(seat: SeatId | null): void {
+    if (seat !== null && this.strollSeat === null) this.strollCamera.from(null);
+    this.strollSeat = seat;
+    this.rig.asleep = seat !== null;
+    this.layer<StrollersLayer>('strollers').setOwn(seat);
+    if (seat !== null) {
+      if (this.walk) this.walkWith(null);
+      this.followId = null;
+    }
+  }
+
+  /** The walk as this screen draws it: who is where, and how far along. */
+  get strollScene(): StrollScene {
+    return this.layer<StrollersLayer>('strollers').walk;
+  }
+
+  /** A little over somebody's head, wherever they are drawn; null while they are not out of doors. */
+  headOf(id: number): { x: number; y: number; z: number } | null {
+    const f = this.strollScene.folk.find((x) => 'resident' in x.who && x.who.resident === id);
+    const p = f
+      ? { x: f.x, y: groundY(this.mirror, f.x, f.z), z: f.z }
+      : this.layer<AgentsLayer>('agents').positionOf(id);
+    return p && { x: p.x, y: p.y + HEAD_ROOM, z: p.z };
+  }
+
+  /** Residents out of doors within `reach` tiles of the walk, the nearest first. */
+  nearWalk(reach: number): number[] {
+    const line = this.strollScene.line;
+    if (!line) return [];
+    const at = line.at(this.strollScene.step);
+    const L = this.mirror.agents.latest;
+    const near: [number, number][] = [];
+    for (let o = 0; o + AGENT_STRIDE <= L.length; o += AGENT_STRIDE) {
+      const d = Math.hypot(L[o + AgentField.x]! - at.x, L[o + AgentField.z]! - at.z);
+      if (d <= reach) near.push([L[o + AgentField.id]!, d]);
+    }
+    return near.sort((a, b) => a[1] - b[1]).map(([id]) => id);
+  }
+
+  /** Which of the walk's sights is looked at, or -1: it catches the light. */
+  strollLooked(i: number): void {
+    this.layer<StrollersLayer>('strollers').setLooked(i);
+  }
+
+  /** Turns the head on a walk; `holding` while a hand is on it. */
+  strollLook(yaw: number, pitch: number, holding = false): void {
+    this.strollCamera.look(yaw, pitch, holding);
+  }
+
+  strollRelease(): void {
+    this.strollCamera.release();
+  }
+
+  /** How far the view is down in the street (0 to 1), for what gives way to it. */
+  get strolling(): number {
+    return this.strollShare;
+  }
+
+  /** Where the valley is heard from: the camera's focus, or your own ears while you are down in the street. */
+  get ears(): { x: number; z: number; yaw: number; distance: number } {
+    const pose = this.inStreet ? this.strollPose : null;
+    return pose
+      ? { x: pose.x, z: pose.z, yaw: pose.yaw + Math.PI, distance: STROLL.back * 2 }
+      : this.rig.look;
+  }
+
+  /** Moves the walk on and, while this seat is out on it, has the camera. True while it does. */
+  private strollStep(dt: number): boolean {
+    const scene = this.strollScene;
+    scene.advance(dt);
+    const me = this.strollSeat === null ? undefined : scene.of(this.strollSeat);
+    const path = scene.line;
+    const reduced = this.rig.reducedMotion;
+    const to = me && path ? 1 : 0;
+    if (this.strollShare === 0 && to === 0) return false;
+    const seconds = to === 1 ? STROLL_DOWN : STROLL_UP;
+    this.strollShare = reduced
+      ? to
+      : MathUtils.clamp(this.strollShare + (to === 1 ? dt : -dt) / seconds, 0, 1);
+    if (me && path) {
+      this.strollCamera.reduced = reduced;
+      const at = {
+        path,
+        step: scene.step,
+        side: me.side,
+        ground: (x: number, z: number) => groundY(this.mirror, x, z),
+        talls: scene.talls,
+        walled: (x: number, z: number) => this.walled(x, z),
+        ...(me.sit > 0 && scene.bench && { seat: { ...scene.bench, share: me.sit } }),
+      };
+      this.strollPose = this.strollCamera.step(at, dt);
+    }
+    const cam = this.camera;
+    this.rig.settle();
+    const pose = this.strollPose;
+    if (this.strollShare === 0 || !pose) {
+      this.strollPose = null;
+      this.setLens(FOV);
+      return true;
+    }
+    const k = this.strollShare * this.strollShare * (3 - 2 * this.strollShare);
+    // Down (and up again) by equal parts of the height, not equal steps: quick from afar, gentle at the end.
+    const y = Math.exp(
+      Math.log(Math.max(0.1, cam.position.y)) * (1 - k) + Math.log(Math.max(0.1, pose.y)) * k,
+    );
+    this.strollAt.set(
+      cam.position.x + (pose.x - cam.position.x) * k,
+      y,
+      cam.position.z + (pose.z - cam.position.z) * k,
+    );
+    if (k < 0.97) {
+      const top = this.rig.obstacleTop?.(Math.floor(this.strollAt.x), Math.floor(this.strollAt.z)) ?? null;
+      if (top !== null) this.strollAt.y = Math.max(this.strollAt.y, top + 0.4);
+    }
+    this.strollEuler.set(pose.pitch, pose.yaw + Math.PI, 0);
+    this.strollQuat.setFromEuler(this.strollEuler);
+    cam.position.copy(this.strollAt);
+    cam.quaternion.slerp(this.strollQuat, k);
+    const off = me ? Math.hypot(me.x - pose.x, me.z - pose.z) - STROLL_BACK : STROLL_THROUGH;
+    const close = MathUtils.lerp(
+      STROLL_NEAR,
+      MathUtils.clamp(off, STROLL_NEAR, STROLL_THROUGH),
+      pose.through,
+    );
+    const near = cam.near + (close - cam.near) * k;
+    this.setLens(FOV + (pose.fov - FOV) * k, near);
+    cam.updateMatrixWorld();
+    return true;
+  }
+
+  /** Inside a building's own tiles, or so near them that an eave would be in the lens. */
+  private walled(x: number, z: number): boolean {
+    for (const [ox, oz] of ELBOWS) {
+      const tx = Math.floor(x + ox);
+      const tz = Math.floor(z + oz);
+      if (tx >= 0 && tz >= 0 && tx < MAP_SIZE && tz < MAP_SIZE && this.mirror.occupant(tx, tz)) return true;
+    }
+    return false;
+  }
+
+  private setLens(fov: number, near = this.camera.near): void {
+    const cam = this.camera;
+    if (Math.abs(cam.fov - fov) < 0.01 && Math.abs(cam.near - near) < 0.002) return;
+    cam.fov = fov;
+    cam.near = near;
+    cam.updateProjectionMatrix();
+  }
+
+  /** The view is the street's: what is drawn about it goes by where the walk is, not by the player's own view. */
+  private get inStreet(): boolean {
+    return this.strollShare > 0.5 && this.strollPose !== null;
+  }
+
+  /** Something stands in front of the whole valley: nothing behind it is drawn. */
+  private covered = false;
+
+  cover(on: boolean): void {
+    this.covered = on;
+  }
+
   private readonly loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
+    if (this.covered) {
+      this.last = now;
+      return;
+    }
     const interval = now - this.last;
     const drawnBefore = this.stats.drawn;
     const dt = Math.min(0.1, (now - this.last) / 1000);
@@ -873,12 +1122,14 @@ export class Renderer implements RenderApi {
     // Any change to the camera counts, including jumps made outside the controller's glide
     // (a snap, a focus from the interface), or the still-frame cache would show the old view.
     const glided = this.rig.update(dt);
+    this.strollStep(dt);
     const moved = this.cameraChanged() || glided;
     if (moved) {
       this.env.viewRevision++;
       this.still.noteMove(now);
     }
     const resting = this.still.resting(now);
+    this.env.calm = this.rig.reducedMotion;
     if (this.env.motion) {
       this.env.time.value += dt;
       // Animation in static layers holds still while the camera rests (the cache is true).
@@ -896,18 +1147,16 @@ export class Renderer implements RenderApi {
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
     if (this.updateWeather()) dirty = true;
-    // The storm's glow behind the clouds: a slow swell every eleven seconds or so, a few
-    // percent of brightness over more than a second, never a flash (accessibility).
-    const storm = this.env.storm.value;
-    let glow = 0;
-    if (storm > 0 && this.env.motion) {
-      const t = this.env.time.value / 11.3;
-      const phase = t - Math.floor(t);
-      const which = Math.floor(t) % 3;
-      if (phase < 0.22 && which !== 1) glow = storm * Math.sin((Math.PI * phase) / 0.22) ** 2;
-      dirty = true;
-    }
-    this.lean.setWeatherFrame(glow, this.env.sky.value, this.env.time.value);
+    // The storm's light (render/storm.ts): a blink of white and violet, a bolt over the hills, a glow behind
+    // the cloud; for calm motion the glow alone.
+    const thunder = thunderAt(
+      this.env.time.value,
+      this.env.motion ? this.env.storm.value : 0,
+      this.rig.reducedMotion,
+    );
+    BOLT.value.set(thunder.bearing, thunder.seed, thunder.bolt, 0);
+    if (this.env.storm.value > 0 && this.env.motion) dirty = true;
+    this.lean.setWeatherFrame(thunder.glow, this.env.sky.value, this.env.time.value, thunder.flash);
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
     this.stats.gpuMs = this.gpuTimer.ms;
@@ -1163,7 +1412,8 @@ export class Renderer implements RenderApi {
       width: this.container.clientWidth || 1,
       height: this.container.clientHeight || 1,
       night: this.night.value,
-      strength: this.penStrength,
+      // Fog takes the paint first, and lines left standing alone would be a coloring book.
+      strength: this.penStrength * (1 - 0.65 * this.env.fog.value * Math.min(1, this.viewDistance / 30)),
     });
   }
 
@@ -1382,6 +1632,23 @@ export class Renderer implements RenderApi {
     return null;
   }
 
+  /** Whether the board outside the hall is under a pointer: it stands upright, so it is met as a wall is. */
+  pickBoard(clientX: number, clientY: number): boolean {
+    const b = this.layer<CustomsLayer>('customs').board();
+    if (!b || !this.ray(clientX, clientY)) return false;
+    const { origin: o, direction: d } = this.raycaster.ray;
+    const nx = Math.sin(b.heading);
+    const nz = Math.cos(b.heading);
+    const into = d.x * nx + d.z * nz;
+    if (Math.abs(into) < 1e-4) return false;
+    const t = ((b.x - o.x) * nx + (b.z - o.z) * nz) / into;
+    if (t <= 0) return false;
+    const x = o.x + d.x * t;
+    const z = o.z + d.z * t;
+    const up = o.y + d.y * t - groundY(this.mirror, b.x, b.z);
+    return Math.abs((x - b.x) * nz - (z - b.z) * nx) < 0.62 && up > 0 && up < 1.35;
+  }
+
   /** The sign under a pointer and the buildings it stands for (a merged group's every one). */
   pickSign(clientX: number, clientY: number): { building: number; group: number[] } | null {
     if (!this.ray(clientX, clientY)) return null;
@@ -1416,7 +1683,7 @@ export class Renderer implements RenderApi {
   }
 
   /** Photo mode and a tea break hide the signs over buildings. */
-  setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void {
+  setSignsQuiet(reason: 'duet' | 'photo' | 'stroll' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
   }
 

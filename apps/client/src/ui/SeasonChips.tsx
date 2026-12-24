@@ -65,20 +65,25 @@ export function RenownChip({ session }: { session: Session }) {
   );
 }
 
-/** The countdown to this season's festival while a plan is up; a click opens the Festival book. */
+/**
+ * The countdown to this season's festival while a plan is up, in the strip's own quiet lettering; on the
+ * day itself it is a poster stuck on the sign. A click opens the Festival book.
+ */
 export function FestivalChip({ session }: { session: Session }) {
   const m = session.mirror;
   const text = festivalChipText(m.festival.value, m.tick.value);
   if (!text) return null;
+  const today = /tonight|now/.test(text);
   return (
     <button
       type="button"
-      class="festival-chip"
+      class={`festival-chip ${today ? 'today' : ''}`}
       data-testid="festival-chip"
-      title="The poster is up. Click to open the Festival book."
+      title={`${text}. The poster is up.\nOpens the Festival book.`}
       onClick={() => (session.ui.panel.value = 'festival')}
     >
-      {text}
+      {/* The label over it says Festival already. */}
+      {text.replace(/^Festival /, '')}
     </button>
   );
 }
