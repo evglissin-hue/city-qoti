@@ -581,19 +581,23 @@ function riverDock(opts: KitBuildOptions | undefined): Built {
   const board = vary(0xa67c52, rnd, 0.5);
   const reach = Math.max(1, Math.min(2, Number(opts?.params?.span ?? 1)));
   const END = -0.95;
+  // The river's level in the kit's own height, and how deep the piles go.
+  const river = -Math.max(0.1, Number(opts?.params?.drop ?? 0.12));
+  const bed = river - 0.5;
   // The quay from the shed out over the bank, broad enough to turn a cart on, then its end laid the other way.
   decking(s, 0.05, -0.6, w - 0.05, 0.5, deckY, board, rnd, { plank: 0.104 });
   decking(s, -0.02, END, w + 0.02, -0.604, deckY, board, rnd, { plank: 0.115, runs: 'x' });
   for (const x of [0.12, w / 2, w - 0.12])
-    for (const z of [0.36, -0.22]) pile(s, x, z, -0.62, deckY - 0.02, oak, rnd, { wet: -0.1, r: 0.044 });
+    for (const z of [0.36, -0.22])
+      pile(s, x, z, bed, deckY - 0.02, oak, rnd, { wet: river + 0.02, r: 0.044 });
   // The outer row stands up past the planks to make fast to, banded against the mallet.
   const outer: V3[] = [];
   for (const [i, x] of [0.02, w * 0.36, w * 0.7, w - 0.02].entries()) {
     const y1 = [0.42, 0.24, 0.24, 0.36][i]!;
-    pile(s, x, END + 0.02, -0.62, y1, oak, rnd, { wet: -0.1, r: 0.044, band: true, turns: i % 3 ? 3 : 0 });
+    pile(s, x, END + 0.02, bed, y1, oak, rnd, { wet: -0.1, r: 0.044, band: true, turns: i % 3 ? 3 : 0 });
     outer.push([x, y1, END + 0.02]);
   }
-  waterLadder(s, w * 0.53, END, 0, -1, -0.2, deckY, tone(oak, 0.24));
+  waterLadder(s, w * 0.53, END, 0, -1, river - 0.06, deckY, tone(oak, 0.24));
   ringAt(s, [w * 0.36, 0.17, END - 0.026], [0, -1]);
   ringAt(s, [w * 0.7, 0.17, END - 0.026], [0, -1]);
   lifebelt(s, [0.02, 0.3, END + 0.062], [0, 1]);
@@ -715,14 +719,14 @@ function riverDock(opts: KitBuildOptions | undefined): Built {
   // The trader's boat lies along the end of it where the river is broad enough, else along its side, her
   // bow and stern lines on the two rings.
   const sheer = vary(0x5f8a9a, rnd, 0.6);
-  const afloat = -0.12 - 0.07;
+  const afloat = river - 0.07;
   if (reach >= 2) {
     tradersBoat(s, { at: [w * 0.53, afloat, END - 0.34], bow: [1, 0] }, sheer, rnd);
-    mooring(s, [outer[1]![0], 0.18, END - 0.03], [w * 0.53 - 0.52, 0.06, END - 0.3], 0.03);
-    mooring(s, [outer[3]![0], 0.24, END], [w * 0.53 + 0.56, 0.1, END - 0.32], 0.03);
+    mooring(s, [outer[1]![0], 0.18, END - 0.03], [w * 0.53 - 0.52, afloat + 0.24, END - 0.3], 0.03);
+    mooring(s, [outer[3]![0], 0.24, END], [w * 0.53 + 0.56, afloat + 0.28, END - 0.32], 0.03);
   } else {
-    skiffAt(s, { at: [w + 0.24, -0.12 - ROWING_BOAT_DRAFT, -0.55], bow: [0, -1] }, sheer, rnd);
-    mooring(s, [outer[3]![0], 0.24, END + 0.02], [w + 0.24, -0.02, -0.86], 0.03);
+    skiffAt(s, { at: [w + 0.24, river - ROWING_BOAT_DRAFT, -0.55], bow: [0, -1] }, sheer, rnd);
+    mooring(s, [outer[3]![0], 0.24, END + 0.02], [w + 0.24, river + 0.1, -0.86], 0.03);
   }
   s.surface(SURFACE.plain);
   return { s, anchors };

@@ -1242,30 +1242,32 @@ function vegetablePlot(opts: KitBuildOptions | undefined): Built {
 
 // --- The fishers' stage -----------------------------------------------------------------------------------
 
-/** The river's level in a kit's own height (its ground is 0), and how deep a pile goes. */
-const RIVER = -0.12;
-const BED = -0.62;
+/** How deep a pile goes under the water. */
+const BED = 0.5;
 
 /** Where a stage stands: out from `edge`, along `out`, with `side` to its left as one walks down it. */
 interface Shore {
   /** The river is really there: boats float, the piles go down to the bed. */
   wet: boolean;
+  /** The river's level in the kit's own height (its ground is 0; the client's `params.drop`). */
+  river: number;
   /** Where it leaves the yard. */
   from: V3;
   out: readonly [number, number];
 }
 
 /** Reads `params.shore` (the client's `shoreOf`: a side of the footprint and a tile along it). */
-function shoreSide(shore: unknown, w: number, doorU: number): Shore {
+function shoreSide(shore: unknown, drop: unknown, w: number, doorU: number): Shore {
+  const river = -Math.max(0.1, typeof drop === 'number' ? drop : 0.12);
   const m = typeof shore === 'string' ? /^([xz][-+])(\d)$/.exec(shore) : null;
-  if (!m) return { wet: false, from: [doorU, 0, 1.02], out: [0, 1] };
+  if (!m) return { wet: false, river, from: [doorU, 0, 1.02], out: [0, 1] };
   const lane = Number(m[2]);
   // From the yard before the hut on its two sides, off the back wall behind it.
-  if (m[1] === 'z-') return { wet: true, from: [lane ? 1.2 : 0.62, 0, 0.13], out: [0, -1] };
+  if (m[1] === 'z-') return { wet: true, river, from: [lane ? 1.2 : 0.62, 0, 0.13], out: [0, -1] };
   const z = lane ? 1.52 : 1.26;
   return m[1] === 'x-'
-    ? { wet: true, from: [0.2, 0, z], out: [-1, 0] }
-    : { wet: true, from: [w - 0.2, 0, z], out: [1, 0] };
+    ? { wet: true, river, from: [0.2, 0, z], out: [-1, 0] }
+    : { wet: true, river, from: [w - 0.2, 0, z], out: [1, 0] };
 }
 
 /**
@@ -1282,7 +1284,7 @@ function fishersStage(
   lr: () => number,
   anchors: KitAnchors,
 ): void {
-  const { from, out, wet } = shore;
+  const { from, out, wet, river: RIVER } = shore;
   const oak = vary(palette.timber, rnd, 0.6);
   const board = vary(0xa58862, rnd, 0.5);
   /** `a` out along the stage from where it leaves the yard, `c` to its left. */
@@ -1324,7 +1326,7 @@ function fishersStage(
     });
     s.surface(SURFACE.plain);
   });
-  const y0 = wet ? BED : -0.15;
+  const y0 = wet ? RIVER - BED : -0.15;
   const water = wet ? RIVER + 0.02 : 0.01;
   const stand = (a: number, c: number, y1: number, o: PileOptions = {}): V3 => {
     const p = P(a, 0, c);
@@ -1530,7 +1532,7 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
   anchors.smoke!.push([px, sh.ridge + 0.28, pz]);
   // The stage out over the water, on whichever side it lies (`shore`), or out of the front where nobody has
   // said; the boats that are not on the water pulled up on the grass; racks of fish and a net.
-  const shore = shoreSide(opts?.params?.shore, w, doorU);
+  const shore = shoreSide(opts?.params?.shore, opts?.params?.drop, w, doorU);
   const boat = c.accent ?? vary(palette.teal, rnd, 0.5);
   fishersStage(s, shore, lv, boat, rnd, streams(opts, 118).rnd, anchors);
   if (shore.wet) {
