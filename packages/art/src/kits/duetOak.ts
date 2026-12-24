@@ -165,7 +165,7 @@ function sod(s: ShapeBuilder, at: V3, turn: number, tip: number, k: number, rnd:
   }
 }
 
-/** The hole, as deep as it looks: dark in the middle, a paler rim, and the turf that was cut off it in a roll. */
+/** The hole, as deep as it looks: dark in the middle, a paler rim, and the turf that was cut off it in a pile. */
 export function oakHole(): BufferGeometry {
   const rnd = seeded(41);
   const s = new ShapeBuilder();
@@ -197,22 +197,10 @@ export function oakHole(): BufferGeometry {
     const k = 0.007 + rnd() * 0.012;
     s.blob(Math.cos(a) * r, k * 0.6, Math.sin(a) * r, k, k * 0.8, k, vary(EARTH, rnd, 1), 0);
   }
-  // The turf, rolled up grass inward behind it.
-  s.surface(SURFACE.leaf);
-  for (let i = 0; i < 3; i++) {
-    const x = 0.2 + i * 0.012;
-    const z = -0.36 - i * 0.085;
-    const r = 0.036;
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2;
-      const b = ((k + 1) / 9) * Math.PI * 2;
-      const hex = k % 3 === 0 ? vary(palette.leaf, rnd, 0.8) : vary(EARTH, rnd, 0.8);
-      const q = (t: number, side: number): V3 => [x + side * 0.085, r + Math.sin(t) * r, z + Math.cos(t) * r];
-      s.quad(q(a, -1), q(a, 1), q(b, 1), q(b, -1), hex, [0, Math.sin(a), Math.cos(a)]);
-    }
-    for (const side of [-1, 1])
-      s.blob(x + side * 0.083, r, z, 0.006, r * 0.86, r * 0.86, vary(EARTH_DARK, rnd, 0.6), 0);
-  }
+  // The turf that was cut off it, laid by in pieces to go back on.
+  sod(s, [0.23, 0.032, -0.37], 0.5, 0.05, 0.078, rnd);
+  sod(s, [0.215, 0.068, -0.385], 1.5, -0.07, 0.074, rnd);
+  sod(s, [0.35, 0.034, -0.27], 2.6, 0.1, 0.07, rnd);
   return s.build(false);
 }
 
