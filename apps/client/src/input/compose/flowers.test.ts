@@ -110,9 +110,9 @@ describe('no two alike', () => {
   it('only what is made differently is a draw of its own, and the field key follows the look', () => {
     expect(variantCount('flower-bed')).toBe(1);
     expect(variantCount('planter')).toBe(3);
-    expect(variantCount('bench')).toBe(1);
-    expect(decorVariant('bench', c(40), c(50))).toBe(0);
-    expect(placedKey('bench', null, c(40), c(50))).toBe('bench');
+    expect(variantCount('sundial')).toBe(1);
+    expect(decorVariant('sundial', c(40), c(50))).toBe(0);
+    expect(placedKey('sundial', null, c(40), c(50))).toBe('sundial');
     const keys = new Set<string>();
     for (let x = 0; x < 40; x++) keys.add(placedKey('planter', null, c(40 + x), c(50)));
     expect(keys.size).toBe(3);
