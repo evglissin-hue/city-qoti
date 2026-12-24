@@ -48,6 +48,12 @@ const WORKS: readonly { id: string; lane?: 'both'; wanted: (state: WorldState) =
   { id: 'bell-tower', lane: 'both', wanted: (s) => (standing(s, 'bell-tower') ? null : []) },
 ];
 
+/** What some of them weigh over the rest: stores that are full, and the one that is for both. */
+const MORE: ReadonlyMap<string, number> = new Map([
+  ['bell-tower', TABLE.weight.worksTower],
+  ['storehouse', TABLE.weight.worksStore],
+]);
+
 function standing(state: WorldState, id: string): boolean {
   return state.buildings.some((b) => b.def === id);
 }
@@ -67,7 +73,7 @@ export const worksAsks: AskSource = {
           source: 'works',
           subject: id,
           lane,
-          weight: TABLE.weight.works + (id === 'storehouse' ? TABLE.weight.worksStore : 0),
+          weight: TABLE.weight.works + (MORE.get(id) ?? 0),
           words: `works-${id}`,
           fills,
           ref: { kind: 'tool', tool: 'building', variant: id },

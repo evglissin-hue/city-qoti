@@ -1,7 +1,7 @@
 // Every undertaking brought off, and every one let go by (docs/spec/23-two-at-the-table.md, 6): the card's
 // own rule, asked of a grown village and counted from what happens in it. What the whole town makes of a
 // card over a season is the bench's to say (tools/bench/src/undertakings.ts).
-import { content, undertakingById, undertakings } from '@qoti/content';
+import { content, TABLE, undertakingById, undertakings } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, PENNIES_PER_COIN, RoundFlags } from '../../src/constants';
 import type { Asked, Place, Resident, RoundStop, WorldState } from '../../src/contracts';
@@ -26,6 +26,7 @@ import { house } from '../../src/systems/hand/rules/players';
 import { paintedRow } from '../../src/systems/hand/rules/wet-paint';
 import { grantWish, makeWish } from '../../src/systems/hearth/wishes';
 import { placeIndex } from '../../src/systems/places';
+import { handAsks } from '../../src/systems/table/asks/hand';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { doorOf } from '../../src/systems/residents/places';
 import { atHour, evening, grown, hourOn, judged, lend, rowOf, turnTo, type Under, undertake } from './kit';
@@ -941,6 +942,11 @@ describe('every undertaking', () => {
   for (const def of undertakings) {
     it(`${def.name}: brought off`, () => {
       const under = laid(def.id);
+      // The line it has on the day's card, for as long as it is to be done.
+      for (const a of handAsks.asks(under.s)) {
+        expect(a.text.length, a.text).toBeLessThanOrEqual(TABLE.most);
+        expect(a.closes.length, a.closes).toBeLessThanOrEqual(TABLE.mostCloses);
+      }
       const points = under.s.renown.points;
       CARDS[def.id]!.way(under);
       const u = judged(under);

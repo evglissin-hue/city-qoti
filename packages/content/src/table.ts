@@ -187,6 +187,8 @@ export const TABLE = {
     /** Somebody from away has asked for something and waits to hear; something of theirs to build. */
     commission: 47,
     commissionBuild: 42,
+    /** What a tower for the bells weighs over the other works: it is asked of both of them, and once. */
+    worksTower: 10,
     /** An idea in the notebook that wants something to try it with. */
     notebook: 35,
     /** A tavern, a school: what a town of this size has begun to miss; more the more it has to spend. */

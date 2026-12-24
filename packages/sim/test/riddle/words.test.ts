@@ -1,7 +1,7 @@
 // Every sentence a riddle can say, filled from a grown town, reads as one: nothing left in braces, no word
 // twice where a blank brought its own, and a capital to begin with. For each of the eight and every reason
 // it has, the clues, what somebody asked says, the page, and both ends.
-import { reasonOf, riddleClueById, riddles, riddleWords, TRAIT_TRACES } from '@qoti/content';
+import { reasonOf, riddleClueById, riddles, riddleWords, TABLE, TRAIT_TRACES } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { Riddle, WorldState } from '../../src/contracts';
 import { nameThem, pick } from '../../src/systems/riddle/course';
@@ -99,6 +99,21 @@ describe('what a riddle says', () => {
         expect(amiss(text), text).toBeNull();
       }
     }
+  });
+
+  it('fits the card, whichever it is and whoever it was', () => {
+    const { find, name, choose } = riddleWords.ask;
+    for (const { about } of riddles)
+      for (const { text, closes, ...by } of [find, name, choose]) {
+        const names = [
+          ['about', about],
+          ['who', 'Bartholomew'],
+        ] as const;
+        const said = (line: string): number => fillWords(line, names).length;
+        for (const line of text) expect(said(line), `${about}: ${line}`).toBeLessThanOrEqual(TABLE.most);
+        for (const line of [...closes, ...('solo' in by ? by.solo : [])])
+          expect(said(line), line).toBeLessThanOrEqual(TABLE.mostCloses);
+      }
   });
 
   it('has nobody say what somebody else has said already', () => {
