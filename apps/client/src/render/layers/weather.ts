@@ -152,6 +152,8 @@ void main() {
     mv = viewMatrix * vec4(p, 1.0);
     mv.xyz *= 1.0 - 0.62 / max(-mv.z, 1.0);
     mv.xy += corner * 1.25;
+    // Close to, one sees the leaves themselves stir; these are for the crowns beyond.
+    vFade *= smoothstep(10.0, 17.0, -mv.z);
     vAt = vec3(corner * 1.25 + seed.xy * 40.0 - vec2(t * 0.5, 0.0), seed.z);
     vTint.g = mix(8.0, 4.2, smoothstep(14.0, 46.0, -mv.z));
   } else if (vKind > 6.5) {
@@ -163,7 +165,7 @@ void main() {
     vec2 off = xz - place.xz;
     vAt = vec3(xz, 0.0);
     mv = viewMatrix * vec4(xz.x, place.y + dot(off, tint.xy), xz.y, 1.0);
-    vFade *= 1.0 - smoothstep(0.75, 1.0, distance(place.xz, uFocus.xz) / (uSpan * 0.6));
+    vFade *= (1.0 - smoothstep(0.75, 1.0, distance(place.xz, uFocus.xz) / (uSpan * 0.6))) * smoothstep(5.0, 11.0, distance(cameraPosition, place.xyz));
   } else if (vKind > 5.5) {
     // A bolt: one tall sheet standing far out over the hills, on the side the thunder is.
     vec3 way = vec3(sin(uBolt.x), 0.0, cos(uBolt.x));
@@ -422,7 +424,7 @@ export function weatherLayer(): RenderLayer {
       const falls = Math.max(rain, snow);
       const autumn = env.autumn.value;
       const blossom = env.blossom.value;
-      const letting = autumn > 0.2 || blossom > 0.2;
+      const letting = !env.calm && (autumn > 0.2 || blossom > 0.2);
       // An eave drips on for a while after the rain has stopped.
       const drips = rain > 0.05 || (env.wet.value > 0.35 && snow < 0.01);
       const storm = env.storm.value > 0.2;

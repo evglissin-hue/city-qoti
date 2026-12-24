@@ -80,7 +80,7 @@ vec3 qStarsAt(vec3 d, float up, float cover) {
   vec2 fo = (vec2(qHash(fc + 31.0), qHash(fc + 43.0)) - 0.5) * 0.7;
   float faint = step(0.985 - 0.09 * road, qHash(fc + 17.0)) * smoothstep(0.17, 0.05, length(fract(fg) - 0.5 - fo));
   star += (faint * (0.2 + 0.25 * qHash(fc + 2.0)) + road * (0.02 + 0.035 * qNoise(d.xz * 9.0 + 3.0))) * (1.0 - 0.75 * glow);
-  return starCol * star * uNight * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
+  return starCol * star * smoothstep(0.62, 0.95, uNight) * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
 }
 `;
 
