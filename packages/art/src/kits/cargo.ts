@@ -211,7 +211,8 @@ const hay =
     const [zm, L] = [(b.z0 + b.z1) / 2 - 0.02, (b.z1 - b.z0) / 2 + 0.07];
     const lump = Array.from({ length: (nu + 1) * (nv + 1) }, () => rnd());
     const at = (u: number, v: number): V3 => {
-      const a = Math.PI * (u * 1.12 - 0.06);
+      // From the right rail over to the left one, so the straw faces out.
+      const a = Math.PI * ((1 - u) * 1.12 - 0.06);
       const e = Math.sin(Math.PI * Math.min(1, Math.max(0, 0.06 + v * 0.88))) ** 0.45;
       const k = lump[Math.round(u * nu) * (nv + 1) + Math.round(v * nv)]! * 0.022;
       const w = b.half + 0.075;

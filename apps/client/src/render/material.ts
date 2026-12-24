@@ -139,7 +139,7 @@ export const LAMP_NEAR = 9;
 export const LAMP_FAR = 30;
 /** Where the lamplighter's lamps have grown to their whole size from across a valley, and what that is. */
 export const LAMP_WHOLE = 52;
-export const LAMP_GROWS = 1.5;
+export const LAMP_GROWS = 2.4;
 
 /**
  * The night glow as shader replacements: vertices with the optional `glow` attribute (window panes,

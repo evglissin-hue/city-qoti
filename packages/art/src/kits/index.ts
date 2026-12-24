@@ -40,12 +40,11 @@ import * as Sg from './signs';
 import * as Sp from './specialized';
 import * as Sw from './steamWorks';
 import * as St from './stores';
-import * as Sd from './storyDecor';
+import * as Sr from './streetware';
 import * as Sv from './services';
 import * as T from './trees';
 import * as Ts from './townServices';
 import * as Tr from './trades';
-import * as TD from './tradeDecor';
 import * as Ve from './vehicles';
 import type { Kit } from './types';
 import * as V from './village';
@@ -62,7 +61,7 @@ export const kits: readonly Kit[] = [
   Tr.apiaryKit,
   D.appleTree,
   Gn.arborSeat,
-  TD.awning,
+  Sr.awning,
   Gy.backGarden,
   W.bakeryKit,
   Pj.bandstandKit,
@@ -79,7 +78,7 @@ export const kits: readonly Kit[] = [
   Or.birdTable,
   Or.birdbath,
   Wd.bluebells,
-  D.bollard,
+  Sr.bollard,
   Fe.bonfire,
   Wd.bracken,
   Wd.bramble,
@@ -90,7 +89,7 @@ export const kits: readonly Kit[] = [
   Fe.bunting,
   N.bush,
   Le.cafeTable,
-  TD.candleStand,
+  Sr.candleStand,
   Tr.carpenterKit,
   Ve.cart,
   Sv.cartShedKit,
@@ -173,7 +172,7 @@ export const kits: readonly Kit[] = [
   Tr.herbalistsCottageKit,
   Fd.heritagePlaqueKit,
   Mm.highWaterPost,
-  Sd.honeyStand,
+  Sr.honeyStand,
   B.house2,
   Ep.innKit,
   Se.ironBench,
@@ -203,7 +202,7 @@ export const kits: readonly Kit[] = [
   Ng.molehill,
   Se.moonBench,
   Wa.mooringPiles,
-  Gd.mooringPost,
+  Sr.mooringPost,
   Ng.mossCushion,
   Wd.mossyLog,
   N.mushrooms,
@@ -233,7 +232,7 @@ export const kits: readonly Kit[] = [
   Sh.prizeMarrow,
   Cz.pumpkinPile,
   W.quarryKit,
-  Fd.rainBarrel,
+  Sr.rainBarrel,
   Le.readingNook,
   Gn.reedBed,
   Wa.reedStand,
@@ -271,7 +270,7 @@ export const kits: readonly Kit[] = [
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
   W.storehouseKit,
-  Sd.streetClock,
+  Sr.streetClock,
   Ln.streetLamp,
   Sg.sundial,
   La.swath,
@@ -282,7 +281,7 @@ export const kits: readonly Kit[] = [
   Ga.teaStool,
   Ga.teaTable,
   Ep.theaterKit,
-  Fd.toolRack,
+  Sr.toolRack,
   Cp.topiary,
   B.townHall,
   Gr.townhouse,

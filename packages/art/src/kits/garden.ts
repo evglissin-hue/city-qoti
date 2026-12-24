@@ -71,22 +71,6 @@ export const herbPlanter: Kit = {
   },
 };
 
-export const mooringPost: Kit = {
-  id: 'mooring-post',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 35);
-    const s = new ShapeBuilder();
-    s.cylinder(0, 0, 0.07, 0.06, 0, 0.42, vary(palette.darkWood, rnd, 0.6), 8);
-    s.cylinder(0, 0, 0.065, 0.065, 0.42, 0.45, palette.metal, 8);
-    // A coil of rope around the post and a line trailing off.
-    for (const y of [0.22, 0.25]) s.cylinder(0, 0, 0.078, 0.078, y, y + 0.025, 0xbfa27a, 8);
-    beam(s, [0.07, 0.235, 0], [0.32, 0.03, 0.06], 0.008, 0xbfa27a);
-    s.blob(-0.05, 0.03, 0.06, 0.04, 0.03, 0.04, vary(0x5f7f5a, rnd), 0);
-    return s.build();
-  },
-};
-
 export const planterWall: Kit = {
   id: 'planter-wall',
   kind: 'decor',

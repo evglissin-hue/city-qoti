@@ -387,34 +387,3 @@ export const planter: Kit = {
     return s.build();
   },
 };
-
-/**
- * A short cast iron post at the curb (or a stone one with `params.stone`): a round foot, a
- * collar and a domed cap, about 0.22 tall. The far level is a drum and a cap.
- */
-export const bollard: Kit = {
-  id: 'bollard',
-  kind: 'decor',
-  build: (opts) => {
-    const stone = opts?.params?.stone === true;
-    const body = stone ? palette.stone : palette.metal;
-    const trim = stone ? mixHex(palette.stone, 0xffffff, 0.12) : mixHex(palette.metal, 0x8a8f96, 0.35);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    s.surface(stone ? SURFACE.stone : SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        s.cylinder(0, 0, 0.062, 0.05, 0, 0.03, body, 8);
-        s.cylinder(0, 0, 0.042, 0.038, 0.03, 0.17, body, 8);
-        s.cylinder(0, 0, 0.056, 0.056, 0.14, 0.16, trim, 8);
-        s.cylinder(0, 0, 0.046, 0.046, 0.17, 0.19, body, 8);
-        s.blob(0, 0.19, 0, 0.046, 0.034, 0.046, body, 0);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.055, 0.04, 0, 0.17, body, 5, 0, false);
-        farCylinder(s, 0, 0, 0.046, 0.02, 0.17, 0.22, trim, 5);
-      },
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};

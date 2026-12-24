@@ -181,57 +181,6 @@ export const flowerTrellis: Kit = {
   },
 };
 
-export const rainBarrel: Kit = {
-  id: 'rain-barrel',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 28);
-    const s = new ShapeBuilder();
-    // A hooped oak barrel on a low stand, full to the brim, with a downpipe feeding it.
-    const wood = vary(palette.wood, rnd, 0.5);
-    s.cylinder(0, 0, 0.14, 0.17, 0.04, 0.2, wood, 10);
-    s.cylinder(0, 0, 0.17, 0.14, 0.2, 0.36, wood, 10);
-    for (const y of [0.08, 0.3]) s.cylinder(0, 0, 0.155, 0.158, y, y + 0.03, palette.metal, 10);
-    s.cylinder(0, 0, 0.142, 0.142, 0.355, 0.375, palette.waterDeep, 10);
-    for (const x of [-0.12, 0.12]) s.box(x - 0.025, 0, -0.06, x + 0.025, 0.04, 0.06, palette.darkWood);
-    s.cylinder(0.2, 0, 0.012, 0.012, 0, 0.7, palette.metal, 6);
-    beam(s, [0.2, 0.7, 0], [0.1, 0.4, 0], 0.012, palette.metal);
-    s.box(-0.19, 0.12, -0.012, -0.15, 0.135, 0.012, palette.metal);
-    return s.build();
-  },
-};
-
-export const toolRack: Kit = {
-  id: 'tool-rack',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 29);
-    const s = new ShapeBuilder();
-    // A timber frame under a plank cap with a spade, a hoe, a saw and a mallet on pegs.
-    for (const x of [-0.26, 0.26]) s.rbox(x - 0.025, 0, -0.035, x + 0.025, 0.6, 0.035, palette.timber, 0.008);
-    s.rbox(-0.3, 0.58, -0.05, 0.3, 0.64, 0.05, palette.wood, 0.01);
-    beam(s, [-0.26, 0.24, 0], [0.26, 0.24, 0], 0.014, palette.darkWood);
-    beam(s, [-0.26, 0.44, 0], [0.26, 0.44, 0], 0.014, palette.darkWood);
-    const wood = vary(palette.wood, rnd, 0.5);
-    beam(s, [-0.17, 0.56, 0.045], [-0.17, 0.16, 0.045], 0.012, wood);
-    s.rbox(-0.2, 0.08, 0.04, -0.14, 0.17, 0.05, palette.metal, 0.006);
-    beam(s, [-0.06, 0.56, 0.045], [-0.06, 0.12, 0.045], 0.012, wood);
-    s.box(-0.06, 0.1, 0.04, 0.02, 0.125, 0.05, palette.metal);
-    s.quad(
-      [0.1, 0.52, 0.045],
-      [0.24, 0.52, 0.045],
-      [0.2, 0.3, 0.045],
-      [0.1, 0.3, 0.045],
-      palette.metal,
-      [0, 0, 1],
-    );
-    s.box(0.07, 0.3, 0.04, 0.115, 0.52, 0.05, wood);
-    s.rbox(0.2, 0.22, 0.035, 0.26, 0.29, 0.055, palette.darkWood, 0.008);
-    s.blob(0, 0.03, 0.06, 0.1, 0.03, 0.05, palette.leaf, 0);
-    return s.build();
-  },
-};
-
 /** A point on the plaque's oval, `n` sides, the middle at height `cy` and depth `z`. */
 function ovalPoint(cy: number, rx: number, ry: number, z: number, i: number, n: number): V3 {
   const a = (i / n) * Math.PI * 2;
