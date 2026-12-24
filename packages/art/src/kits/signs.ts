@@ -218,7 +218,7 @@ export const signpost: Kit = {
     );
     footing(s, 0.05, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -485,7 +485,7 @@ export const noticeBoard: Kit = {
     );
     footing(s, 0.21, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -779,7 +779,7 @@ export const paintedShopSign: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1036,7 +1036,7 @@ export const weathervane: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1146,6 +1146,6 @@ export const sundial: Kit = {
     );
     footing(s, 0.15, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };

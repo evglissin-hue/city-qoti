@@ -444,7 +444,7 @@ export const cafeTable: Kit = {
         }
       },
     );
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -619,7 +619,7 @@ export const deckChairs: Kit = {
       }
     });
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -761,7 +761,7 @@ export const picnicBlanket: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -893,7 +893,7 @@ export const hammock: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -975,7 +975,7 @@ export const swing: Kit = {
             const c = vary(bark, rnd, 0.8);
             const slip = (rnd() - 0.5) * 0.016;
             const [foot, top]: [V3, V3] = [
-              [x + Math.sign(x) * 0.026 + slip, 0, z * 0.158],
+              [x + Math.sign(x) * 0.026 + slip, 0.004, z * 0.158],
               [x, Y + 0.062, z * -0.016],
             ];
             rod(s, [foot, along(foot, top, 0.5 + rnd() * 0.1), top], 0.0185, c, {
@@ -1135,7 +1135,7 @@ export const swing: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1327,7 +1327,7 @@ export const seeSaw: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1592,7 +1592,7 @@ export const swingSeat: Kit = {
     s.surface(SURFACE.plain);
     // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -2063,7 +2063,7 @@ export const readingNook: Kit = {
     s.surface(SURFACE.plain);
     // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -2265,7 +2265,7 @@ export const millstoneBench: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -2408,6 +2408,6 @@ export const lookoutBench: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };

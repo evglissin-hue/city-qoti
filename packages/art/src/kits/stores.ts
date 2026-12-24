@@ -505,7 +505,7 @@ export const barrels: Kit = {
         }
       });
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -597,7 +597,7 @@ export const crates: Kit = {
       );
     }
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 

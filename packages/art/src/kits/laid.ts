@@ -270,11 +270,12 @@ export function posyJar(
   const n = hexes.length;
   hexes.forEach((hex, i) => {
     const a = (i / n) * TAU + rnd() * 0.7;
-    const [r, h] = [0.014 + rnd() * 0.008, 0.052 + rnd() * 0.016];
+    const [r, h] = [0.015 + rnd() * 0.008, 0.054 + rnd() * 0.018];
     const top: V3 = [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r];
     rod(s, [[x, y + 0.032, z], top], 0.0014, 0x6f8f4c, { sides: 3 });
     s.surface(SURFACE.flowers);
-    s.bloom(top[0], top[1], top[2], 0.0098, 0.009, hex);
+    s.blob(top[0], top[1] - 0.002, top[2], 0.0105, 0.0075, 0.0105, tone(hex, -0.08), 0);
+    s.bloom(top[0], top[1] + 0.003, top[2], 0.0125, 0.012, hex);
     s.surface(SURFACE.plain);
     const leaf: V3 = [x + Math.cos(a + 0.8) * 0.02, y + 0.037, z + Math.sin(a + 0.8) * 0.02];
     s.tri(

@@ -213,7 +213,7 @@ export const birdbath: Kit = {
     );
     turf(s, 0.12, 8, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -371,7 +371,7 @@ export const birdTable: Kit = {
     );
     turf(s, 0.09, 7, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -567,7 +567,7 @@ export const owlBox: Kit = {
     );
     turf(s, 0.062, 7, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -780,7 +780,7 @@ export const dovecote: Kit = {
     );
     turf(s, 0.11, 8, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1050,7 +1050,7 @@ export const foundersStatue: Kit = {
     ] as const)
       posy(s, x, z, [palette.flowerA, palette.flowerB, palette.flowerD], rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1192,7 +1192,7 @@ export const carvedHedgehog: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1419,6 +1419,6 @@ export const waysideShrine: Kit = {
     posy(s, 0.02, 0.142, [palette.flowerD, palette.flowerA], rnd);
     turf(s, 0.16, 9, rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };

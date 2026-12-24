@@ -261,7 +261,7 @@ export const bench: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -388,7 +388,7 @@ export const ironBench: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -546,7 +546,7 @@ export const ringBench: Kit = {
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // A full ring with its back to the middle, made to sit around a tree trunk.
     roundSeat(s, 0.3, 0, TAU, vary(palette.wood, rnd, 0.6), true, rnd);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -774,7 +774,7 @@ export const logSeat: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -900,7 +900,7 @@ export const settle: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -1028,6 +1028,6 @@ export const moonBench: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };

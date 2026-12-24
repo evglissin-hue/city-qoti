@@ -1237,6 +1237,15 @@ export class ShapeBuilder {
   }
 
   /**
+   * Sets everything built so far on the ground: the corner of a leaning foot that would go under it is
+   * planed off level.
+   */
+  stand(): this {
+    for (let i = 1; i < this.n * 3; i += 3) if (this.positions[i]! < 0) this.positions[i] = 0;
+    return this;
+  }
+
+  /**
    * The Painted Miniature bake. Walls are about a quarter darker at their foot and clear by
    * 0.85 tiles up (the concept's `ao` ramp); undersides (jetties, eaves, canopies) take a third
    * off; occluders add shade where things meet. Roofs and lit panes are never darkened.
