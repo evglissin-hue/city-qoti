@@ -43,6 +43,11 @@ export const TABLE = {
    */
   afterWalk: ['both'] as readonly ('hearth' | 'ledger' | 'both')[],
   /**
+   * And what weighs this much has a day on it or a bottom to it (the firewood going, a contract due, tomorrow's
+   * festival): it is said on such a morning whatever its lane, beside what was noticed, one to a lane.
+   */
+  overWalk: 66,
+  /**
    * Longest sentence on the card, in characters, with its names in. What is wanted lies there all day, so
    * it has two rows of print and no more; what would do it shows only while a line is looked at.
    */
@@ -540,6 +545,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: [],
   }],
   ['fuel-want-carrier', { text: [], closes: ['Let the carrier bring Fuel again: its rule is in the Balances book.'] }],
+  ['fuel-want-cart', { text: [], closes: ['More of it on the cart: Fuel on Always, in the Balances book.'] }],
   ['fuel-want-lodge', { text: [], closes: ["A forester's lodge at the edge of the woods, or more from the carrier."] }],
   // Gaps the town wrote itself. {place}, {shop}, {street}, {n}, {folk}, {good} {when} ("a night").
   ['gap-dark-door', {

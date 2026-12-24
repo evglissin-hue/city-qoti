@@ -100,9 +100,14 @@ function morning(state: WorldState, days = 1): SimEvent[] {
   return pass(state, at(DAY + days, 6) - state.tick + 5);
 }
 
-/** The lines that are each one's own: what the town asks of the two of them lies beside what was noticed. */
+/**
+ * The lines that are each one's own to choose: what the town asks of the two of them lies beside what was
+ * noticed, and so does anything with a day on it (this village has little in its larder).
+ */
 const ownLines = (state: WorldState): string[] =>
-  state.table.lines.filter((l) => l.lane !== 'both').map((l) => l.key);
+  state.table.lines
+    .filter((l) => l.lane !== 'both' && (l.key.startsWith('walk:') || l.weight < TABLE.overWalk))
+    .map((l) => l.key);
 
 describe('the next morning', () => {
   it("has what was noticed on the card, by lane, and nothing else of either's own", () => {

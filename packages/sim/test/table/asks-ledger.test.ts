@@ -132,6 +132,24 @@ describe('the larder', () => {
     w.households[0]!.warmth = null as never;
     expect(larderAsks.look(w, a.key).standing).toBe('done');
   });
+
+  it('has the cart bring in winter what a lodge raised now would come too late for', () => {
+    const { state: w } = villageFixture();
+    feed(w, 20);
+    w.tick = clock(1, 3, 2, 6);
+    w.carrier.families[1]!.rule = 'essentials';
+    const a = only(w, larderAsks, 'fuel');
+    expect(a.weight).toBeGreaterThanOrEqual(TABLE.overWalk);
+    expect(a.closes).toMatch(/Always/);
+    lie(w, a);
+    expect(larderAsks.look(w, a.key).standing).toBe('open');
+    does(w, { t: 'carrier.setRule', family: 'fuel', rule: 'always', sell: false });
+    expect(larderAsks.look(w, a.key)).toEqual({ standing: 'done' });
+    // And with the pass closed there is no cart to put it on.
+    w.carrier.families[1]!.rule = 'essentials';
+    w.weather.events.push({ event: 'pass-closed', start: 0, end: w.tick + 1000 } as never);
+    expect(asked(w, larderAsks).filter((k) => k === 'larder:fuel')).toEqual([]);
+  });
 });
 
 describe('the purse', () => {

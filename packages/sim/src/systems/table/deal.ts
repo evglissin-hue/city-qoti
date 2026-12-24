@@ -113,9 +113,11 @@ function lay(state: WorldState, a: Ask, day: number): boolean {
   return true;
 }
 
+const fromWalk = (l: TableLine): boolean => sourceId(l.key) === walkAsks.id;
+
 /** Something noticed on a walk lies on the card: it is what was noticed, and little else. */
 function walked(state: WorldState): boolean {
-  return state.table.lines.some((l) => sourceId(l.key) === walkAsks.id);
+  return state.table.lines.some(fromWalk);
 }
 
 /** The lanes a line may be dealt to as the card stands. */
@@ -157,11 +159,14 @@ function take(state: WorldState, line: TableLine): void {
   if (i >= 0) state.table.lines.splice(i, 1);
 }
 
-/** The morning after a walk the card is what was noticed on it, by lane, and nothing else but in `TABLE.afterWalk`. */
+/**
+ * The morning after a walk the card is what was noticed on it, by lane, with the town's own line in the lanes
+ * of `TABLE.afterWalk`, and in the others only what has a day on it (`TABLE.overWalk`).
+ */
 function layWalk(state: WorldState, asks: readonly Ask[], day: number): void {
   const lying = state.table.lines.splice(0);
   for (const l of lying)
-    if (TABLE.afterWalk.includes(l.lane) && sourceId(l.key) !== walkAsks.id) {
+    if (TABLE.afterWalk.includes(l.lane) && !fromWalk(l)) {
       put(state, l);
       note(state, l, day);
     }
@@ -170,6 +175,21 @@ function layWalk(state: WorldState, asks: readonly Ask[], day: number): void {
     if (!was) lay(state, a, day);
     else {
       freshen(was, a);
+      put(state, was);
+      note(state, was, day);
+    }
+  }
+  const lain = (key: string): TableLine | undefined =>
+    lying.find((l) => l.key === key && l.done === undefined);
+  const all = gather(state, day).map((a) => a.ask);
+  // What was said yesterday goes on being said, before anything else that would do.
+  for (const ask of [...all.filter((a) => lain(a.key)), ...all]) {
+    if (ask.weight < TABLE.overWalk || TABLE.afterWalk.includes(ask.lane)) continue;
+    if (state.table.lines.some((l) => (l.lane === ask.lane && !fromWalk(l)) || alike(l, ask))) continue;
+    const was = lain(ask.key);
+    if (!was) lay(state, ask, day);
+    else {
+      freshen(was, ask);
       put(state, was);
       note(state, was, day);
     }

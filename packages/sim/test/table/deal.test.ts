@@ -383,6 +383,24 @@ describe('the morning after a walk', () => {
     expect(keys(w)).toEqual(['walk:2', 'walk:6', 'walk:3', 'walk:5', 'outing:picnic']);
   });
 
+  it('says what has a day on it all the same, one to a lane, and goes on saying it', () => {
+    const w = morning();
+    noticed();
+    v.offer({ key: 'land:homes', lane: 'ledger', weight: TABLE.overWalk - 1 });
+    strike(w, 0, 6);
+    expect(keys(w)).not.toContain('land:homes');
+    v.offer({ key: 'larder:fuel', lane: 'ledger', weight: TABLE.overWalk });
+    v.offer({ key: 'purse:red', lane: 'ledger', weight: TABLE.overWalk + 9 });
+    strike(w, 1, 6);
+    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5', 'purse:red']);
+    strike(w, 2, 6);
+    expect(line(w, 'purse:red').day).toBe(1);
+    v.look('purse:red', { standing: 'done' });
+    strike(w, 2, 9);
+    strike(w, 3, 6);
+    expect(keys(w)).toContain('larder:fuel');
+  });
+
   it('is nothing but what was noticed, where the content leaves the town no lane', () => {
     const set = TABLE as { afterWalk: readonly TableLane[] };
     const was = set.afterWalk;
