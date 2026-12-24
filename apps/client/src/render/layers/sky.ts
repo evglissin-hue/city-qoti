@@ -12,6 +12,7 @@ import {
   MOON,
   moonTermsAt,
   SKY_BAND,
+  SKY_SHOWER,
 } from '../lighting';
 import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
@@ -77,6 +78,7 @@ uniform vec3 uSky;
 uniform vec3 uSkyTop;
 uniform vec3 uBand;
 uniform vec4 uAirSun;
+uniform vec4 uShower;
 uniform vec3 uSun;
 uniform vec3 uSunDir;
 uniform float uTime;
@@ -169,6 +171,37 @@ void main() {
     col += qMoonAt(d, up, nightK) * (1.0 - max(puff, heaped) * 0.9);
     col += qStarsAt(d, up, cover) * (1.0 - max(puff, heaped));
   }
+  // A shower. Its shelf comes over the hills the wind blows from: a slate lid with a scalloped lip, pale
+  // where the light still gets under it. When it has passed it stands over the far hills, trailing
+  // its rain, and that is what a rainbow is seen against.
+  if (uShower.x + uShower.y > 0.0) {
+    float bearing = atan(d.x, d.z);
+    float el = asin(clamp(up, 0.0, 1.0));
+    float with = dot(normalize(d.xz + vec2(1e-4)), uShower.zw);
+    float lightL = dot(uSky, vec3(0.2126, 0.7152, 0.0722));
+    vec3 slate = mix(vec3(0.46, 0.56, 0.78) * lightL, uSkyTop, 0.3) * 0.62;
+    if (uShower.x > 0.0) {
+      float lumps = 1.0 - abs(2.0 * qNoise(vec2(bearing * 3.1 + 1.7, 0.4)) - 1.0);
+      float reach = uShower.x * uShower.x * (1.7 - 0.95 * (0.5 + 0.5 * with)) * (0.86 + 0.2 * lumps) - 0.01;
+      float folds = qNoise(vec2(bearing * 2.4, (el - reach) * 17.0)) * 0.6 + qNoise(vec2(bearing * 7.0, (el - reach) * 40.0)) * 0.4;
+      float lid = 1.0 - smoothstep(reach - 0.012, reach + 0.004, el);
+      vec3 body = slate * mix(1.12, 0.78, smoothstep(0.3, 0.7, folds));
+      float lip = smoothstep(reach - 0.035, reach - 0.01, el);
+      col = mix(col, mix(body, mix(uSky, vec3(1.0), 0.3) * 0.92, lip * 0.55), lid * 0.94);
+    }
+    if (uShower.y > 0.0) {
+      float over = smoothstep(0.05, 0.6, with + 0.14 * (qNoise(vec2(bearing * 2.0, 3.0)) - 0.5));
+      float top = 0.42 + 0.16 * qNoise(vec2(bearing * 3.0, 9.0));
+      float foot = 0.15 + 0.03 * qNoise(vec2(bearing * 6.0, 2.0));
+      float bank = smoothstep(foot - 0.012, foot + 0.02, el) * (1.0 - smoothstep(top - 0.12, top, el));
+      // The rain under it: long strokes that lean with the wind, thin at the ends.
+      float slant = bearing * 26.0 + el * 9.0 * sign(uShower.z + 1e-3);
+      float strokes = smoothstep(0.35, 0.8, qNoise(vec2(slant, el * 5.0 + 4.0)) * 0.7 + qNoise(vec2(slant * 2.7, el * 9.0)) * 0.3);
+      float falls = (1.0 - smoothstep(foot - 0.01, foot + 0.02, el)) * (0.42 + 0.4 * strokes);
+      vec3 heavy = mix(slate, mix(uSky, uSun, 0.35), 0.25 * smoothstep(0.55, 0.8, qNoise(vec2(bearing * 5.0, el * 14.0))));
+      col = mix(col, heavy, max(bank * 0.9, falls * 0.8) * over * uShower.y);
+    }
+  }
   // Shafts: soft streaks fanning from the sun through the low sky.
   if (uAir.y > 0.0) {
     vec3 s = normalize(uSunDir);
@@ -186,7 +219,7 @@ void main() {
     float band = smoothstep(-0.15, 0.3, x) * smoothstep(1.15, 0.7, x);
     vec3 spec = clamp(abs(fract((1.0 - x) * 0.75 + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
     float inside = (1.0 - smoothstep(32.0, 40.5, deg)) * 0.05;
-    col += (spec * band * 0.1 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
+    col += (spec * band * 0.2 + vec3(inside)) * uAir.z * uSky * 1.6 * smoothstep(-0.02, 0.06, up);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -238,6 +271,7 @@ export function skyLayer(): RenderLayer {
           uSkyTop: env.skyTop,
           uBand: SKY_BAND,
           uAirSun: AIR_SUN,
+          uShower: SKY_SHOWER,
           uSun: env.sunColor,
           uSunDir: env.sunDir,
           uTime: env.staticTime,

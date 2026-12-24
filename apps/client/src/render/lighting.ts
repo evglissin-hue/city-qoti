@@ -1,6 +1,7 @@
 import { LAMP_COLORS } from '@qoti/art';
 import type { Era } from '@qoti/content';
 import { MAP_SIZE, type DistrictView } from '@qoti/sim';
+import { cloudEdgeAt } from './air';
 import { eraBefore, eraLightTick, eraTurnTick, type EraSource } from './eraMoment';
 import {
   Color,
@@ -716,10 +717,24 @@ export const CLOUD = { value: shared(new Vector4(0, 0, 0, 0.5)) };
 /**
  * The low sun: `SUN_LINE` is the edge of the hills' shadow (`sunLineAt`): xy how fast it rises toward
  * the sun over the ground (tiles of height a tile), z its height over the middle of the valley, w 1 over
- * its softness (0: the sun is clear of the hills). `SUN_BEND` x is how far its light bends round a form.
+ * its softness (0: the sun is clear of the hills). `SUN_BEND` x is how far its light bends round a form;
+ * y to w are the edge of a shower's cloud on the land (render/air.ts `cloudEdgeAt`): where it stands along
+ * the wind, the share of the sun it takes (negative: the shade lies downwind) and the wind's angle.
  */
 export const SUN_LINE = { value: shared(new Vector4(0, 0, 0, 0)) };
 export const SUN_BEND = { value: shared(new Vector4(0, 0, 0, 0)) };
+/** A shower in the sky (sky.ts): x its shelf coming, y the shower gone over the hills, zw the wind's way. */
+export const SKY_SHOWER = { value: new Vector4(0, 0, 1, 0) };
+
+/** Sets a shower's cloud, on the land and in the sky, for a wind that blows toward `angle` (radians, xz). */
+export function applyShower(w: { shelf: number; gone: number; look: { rain: number } }, angle: number): void {
+  const e = cloudEdgeAt(w);
+  SUN_BEND.value.y = e.along;
+  SUN_BEND.value.z = e.shade * e.side;
+  SUN_BEND.value.w = angle;
+  SKY_SHOWER.value.set(w.shelf, w.gone, Math.cos(angle), Math.sin(angle));
+}
+
 /** The color of mist and fog (rgb, linear), by the hour (`mistColorAt`). */
 export const MIST_COLOR = { value: shared(new Vector4(0.6, 0.66, 0.72, 0)) };
 /** How fast the hills' shadow rises toward the sun: the far side of the valley has its light first. */
@@ -844,14 +859,30 @@ uniform vec4 qSunLine;
 uniform vec4 qSunBend;
 // How far the light in hand bends round a form: the sun's by its height, no other light's.
 float qBend = 0.0;
+// How wet the surface shines (0 dry), set by a material before the lights are gathered; and whether the
+// light in hand is the one it shines toward.
+float qGloss = 0.0;
+float qSunShine = 0.0;
+// The sun on a wet surface as a painter lays it: a broad pale sheen and a bright core, two flat tones.
+float qWetShine( vec3 n, vec3 v, vec3 l ) {
+  float h = dot( n, normalize( v + l ) ) * step( 0.0, dot( n, l ) );
+  return smoothstep( 0.90, 0.965, h ) * 0.1 + smoothstep( 0.978, 0.992, h ) * 0.34;
+}
 vec3 qCloudSun( vec3 viewPos ) {
-  if ( qCloud.z <= 0.0 && qSunLine.w <= 0.0 ) return vec3( 1.0 );
+  if ( qCloud.z <= 0.0 && qSunLine.w <= 0.0 && qSunBend.z == 0.0 ) return vec3( 1.0 );
   vec3 w = ( viewPos - viewMatrix[3].xyz ) * mat3( viewMatrix );
   float sun = 1.0;
   if ( qSunLine.w > 0.0 ) {
     float ridge = texture2D( qCloudMap, vec2( dot( w.xz, vec2( -qSunLine.y, qSunLine.x ) ) * 0.2, 0.37 ) ).r - 0.5;
     float line = qSunLine.z + dot( w.xz - ${(MAP_SIZE / 2).toFixed(1)}, qSunLine.xy ) + ridge * 4.0;
     sun = smoothstep( -1.0, 1.0, ( w.y - line ) * qSunLine.w );
+  }
+  if ( qSunBend.z != 0.0 ) {
+    // A shower's cloud comes over, or leaves: its shade has a ragged edge some thirty tiles deep.
+    vec2 blows = vec2( cos( qSunBend.w ), sin( qSunBend.w ) );
+    float rag = texture2D( qCloudMap, w.xz * 0.011 + 0.19 ).r - 0.5;
+    float past = ( dot( w.xz - ${(MAP_SIZE / 2).toFixed(1)}, blows ) - qSunBend.y ) * sign( qSunBend.z ) + rag * 70.0;
+    sun *= 1.0 - abs( qSunBend.z ) * ( 1.0 - smoothstep( -16.0, 16.0, past ) );
   }
   if ( qCloud.z <= 0.0 ) return vec3( sun );
   float a = texture2D( qCloudMap, w.xz * ${CLOUD_SCALE.toFixed(4)} + qCloud.xy ).r;
@@ -924,7 +955,7 @@ const AIR_FOG = /* glsl */ `
       // Violet inside to red outside (a hue wheel from 0.75 down to 0).
       vec3 qSpec = clamp( abs( fract( ( 1.0 - qX ) * 0.75 + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
       float qInside = ( 1.0 - smoothstep( 32.0, 40.5, qDeg ) ) * 0.05;
-      gl_FragColor.rgb += ( qSpec * qBand * 0.1 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
+      gl_FragColor.rgb += ( qSpec * qBand * 0.17 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
     }
   }
 `;
@@ -1073,7 +1104,7 @@ export function installHazeChunks(): void {
   if (!ShaderChunk.lights_fragment_begin.includes(dirInfo)) throw new Error('lights chunk changed');
   ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(
     dirInfo,
-    `${dirInfo}\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= qCloudSun( geometryPosition );\n\t\tqBend = qSunBend.x;\n\t\t#else\n\t\tqBend = 0.0;\n\t\t#endif`,
+    `${dirInfo}\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= qCloudSun( geometryPosition );\n\t\tqBend = qSunBend.x;\n\t\tqSunShine = qGloss;\n\t\t#else\n\t\tqBend = 0.0;\n\t\tqSunShine = 0.0;\n\t\t#endif`,
   );
   // A low sun bends round a form. The ground takes it as grass does, on the sides of its blades, so a
   // meadow at the golden hour is lit though the sun lies along it; a wall is a wall, and takes what
@@ -1082,7 +1113,7 @@ export function installHazeChunks(): void {
   if (!ShaderChunk.lights_lambert_pars_fragment.includes(lambert)) throw new Error('lambert chunk changed');
   ShaderChunk.lights_lambert_pars_fragment = ShaderChunk.lights_lambert_pars_fragment.replace(
     lambert,
-    `${lambert}\n\tfloat qTilt = qBend * smoothstep( 0.35, 0.95, dot( geometryNormal, viewMatrix[1].xyz ) );\n\tif ( qTilt > 0.0 ) irradiance = max( irradiance, saturate( ( dot( geometryNormal, directLight.direction ) + qTilt ) / ( 1.0 + qTilt ) ) * directLight.color );`,
+    `${lambert}\n\tfloat qTilt = qBend * smoothstep( 0.35, 0.95, dot( geometryNormal, viewMatrix[1].xyz ) );\n\tif ( qTilt > 0.0 ) irradiance = max( irradiance, saturate( ( dot( geometryNormal, directLight.direction ) + qTilt ) / ( 1.0 + qTilt ) ) * directLight.color );\n\tif ( qSunShine > 0.0 ) reflectedLight.directDiffuse += directLight.color * qSunShine * qWetShine( geometryNormal, geometryViewDir, directLight.direction );`,
   );
   const add = (u: Record<string, IUniform>): void => {
     u.qHazeTerms = HAZE.terms;

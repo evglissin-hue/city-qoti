@@ -77,6 +77,9 @@ export function roadShape(L: RoadShapeLayers, x: number, z: number): number {
 
 /** Ground shader chunk: `qRoadPaint(wp, ground)` paints roads over the ground color. */
 export const ROAD_GLSL = /* glsl */ `
+// What the rain asks of a road (ground.ts): x how much of this fragment is stone, y the edge's distance in
+// a street's gutter, z along the street, w a lane's wheel ruts.
+vec4 gQPave = vec4(0.0, 9.0, 0.0, 0.0);
 float qRoadOnly(float k) { return k < 15.5 ? k : 0.0; }
 float qRoadHalf(float k) { return k < 1.5 ? 0.21 : k < 2.5 ? 0.33 : 0.43; }
 float qSmin(float a, float b, float k) {
@@ -357,7 +360,9 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
     col *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.09, edge));
     float paved = 1.0 - smoothstep(-0.015, 0.02, edge);
     if (paved <= 0.0) return col;
-    vec3 setts = qStreet(wp, edge, qStreetUv(wp, frame));
+    vec2 st = qStreetUv(wp, frame);
+    gQPave = vec4(paved, edge, st.x, 0.0);
+    vec3 setts = qStreet(wp, edge, st);
     if (square > 0.0) setts = mix(setts, qFlags(wp), square);
     return mix(col, setts, paved);
   }
@@ -396,6 +401,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // Ruts: two damp, darker bands where the wheels run, coming and going a little along the lane.
   float rut = (1.0 - smoothstep(0.02, 0.075, abs(center - 0.15))) * (0.45 + 0.55 * qNoise(wp * 2.3));
   dirt = mix(dirt, dirt * vec3(0.85, 0.84, 0.85), rut * lw);
+  gQPave.w = rut * lw * inside;
   // The crown: long, ragged patches of grass down the middle, not a dashed line.
   float crown = (1.0 - smoothstep(0.03, 0.075, center + (qNoise(wp * 9.0) - 0.5) * 0.03));
   crown *= smoothstep(0.42, 0.72, qNoise(wp * 1.3 + 4.0));

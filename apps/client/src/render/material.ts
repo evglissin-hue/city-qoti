@@ -31,6 +31,7 @@ import { LAMP_ERA_PIN, WINDOW_HASH_GLSL } from './lighting';
 import { patchFrost } from './frost';
 import { patchHomes } from './homes';
 import { patchWallAo } from './wallAo';
+import { patchWet } from './wet';
 
 /**
  * Sky fresnel and sun glint as GLSL (`qFresnel`, `qSkyFresnel`, `qSunGlint`; see packages/art
@@ -323,6 +324,8 @@ export function createWorldMaterial(env: WorldEnv, figure = false): MeshLambertM
     patchHomes(shader, env);
     // Icicles on the eaves and frost on the panes, in hard frost, up close (render/frost.ts).
     patchFrost(shader);
+    // Rain darkens what it falls on and makes it shine (render/wet.ts).
+    patchWet(shader, env);
     if (figure) patchFigureEdge(shader);
   };
   material.customProgramCacheKey = () => (figure ? 'qoti-lean-kit-figure' : 'qoti-lean-kit-world');

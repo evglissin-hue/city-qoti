@@ -25,6 +25,7 @@ import { fieldTone } from './patchwork';
 import { CROWNS_GLSL, RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
 import { SNOW_GLSL, SNOWFIELD_GLSL } from './snowfield';
+import { WET_GLSL } from './wet';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { DROWN_GLSL, riverSheets } from './riverPaint';
@@ -520,6 +521,10 @@ vec3 qFieldColor(vec2 wp, vec3 ground, float flags, float crop) {
 // how much puddle there is (0 to 1), for the roughness.
 float gQWalk = 0.0;
 float gQPud = 0.0;
+// How this fragment shines wet (wet.ts), and the water over it a puddle's edge is worked out from.
+float gQGloss = 0.0;
+// How much of the sky a puddle here sees past the walls beside it.
+float gQOpen = 1.0;
 vec3 gQSky = vec3(0.6, 0.7, 0.8);
 vec4 qWalkAt(ivec2 t) {
   return floor(texelFetch(uGroundWalk, clamp(t, ivec2(0), ivec2(${N - 1})), 0) * 255.0 + 0.5);
@@ -608,27 +613,27 @@ vec3 qApronPaint(vec2 wp, vec3 col, float rot, float fade) {
 }
 // Puddles in the hollows while it rains and the day after (uWet is the rain itself, uPuddle what
 // it leaves), none bigger than a tile. Water, not paint. They stand where feet and wheels wore
-// the ground down (roads, paths, worn earth) and seldom in the grass; the ground under them is
-// darker and a soft wet margin rings them; their light is the sky's and the lamps' (added as
-// emissive with the sheen, qPudSheen), so at night a puddle is dark unless a lamp is in it. Before,
-// a hard-edged, glossy sheet lit by the moon read as the brightest thing in a night scene.
-vec3 qPuddles(vec3 col, vec2 wp, float ao, float road, float worn, float fade) {
+// the ground down (roads, wheel ruts, paths, worn earth), in the low places of a green, and seldom
+// anywhere else in the grass. A puddle is a level sheet over uneven ground, so it dries from its edge
+// inward and leaves a dark margin where it was; what it shows is the sky (qPudSheen).
+vec3 qPuddles(vec3 col, vec2 wp, float ao, float road, float worn, float hollow, float fade) {
   float wetK = max(uPuddle, smoothstep(0.05, 0.6, uWet)) * (1.0 - uSnow);
   if (wetK < 0.01) return col;
-  float basin = qNoise(wp * 1.5 + 41.0) * 0.65 + qNoise(wp * 3.7 + 13.0) * 0.35;
+  float basin = qNoise(wp * 1.1 + 41.0) * 0.62 + qNoise(wp * 2.9 + 13.0) * 0.38;
   float low = clamp((1.0 - ao) * 2.2, 0.0, 0.5);
   float tread = max(max(road, gQWalk * 0.8), worn * 0.6);
   float trod = smoothstep(0.1, 0.6, tread);
   // Off the trodden ground only the deepest hollows hold water (a lawn by a wall is not a pond).
-  float depth = basin * mix(0.7, 1.0, trod) + low * mix(0.12, 0.3, trod) + trod * 0.2 + (qNoise(wp * 7.0) - 0.5) * 0.05;
-  float thr = mix(1.04, 0.85, wetK);
-  float m = smoothstep(thr, thr + 0.09, depth) * (0.45 + 0.55 * fade);
-  // The wet margin: darker earth round the water, a little wider than it.
-  float margin = smoothstep(thr - 0.1, thr + 0.03, depth) * (1.0 - m);
-  col *= 1.0 - 0.2 * margin * (0.4 + 0.6 * trod);
+  float depth = basin * mix(0.72, 1.0, trod) + low * mix(0.12, 0.26, trod) + trod * 0.2 + gQPave.w * 0.24 + hollow * 0.2 + (qNoise(wp * 6.0) - 0.5) * 0.02;
+  float thr = mix(1.06, 0.84, wetK);
+  float m = smoothstep(thr, thr + 0.05, depth) * (0.45 + 0.55 * fade);
+  // The wet margin: darker earth round the water, wider the further it has dried back.
+  float margin = smoothstep(thr - 0.05 - 0.1 * (1.0 - wetK), thr + 0.02, depth) * (1.0 - m);
+  col *= 1.0 - 0.24 * margin * (0.4 + 0.6 * trod);
   gQPud = m;
-  // Through the water: the ground, darker and a touch cooler.
-  return mix(col, col * vec3(0.52, 0.54, 0.58), m);
+  gQOpen = mix(0.4, 1.0, smoothstep(0.55, 0.95, ao));
+  // Through the water: the ground, darker and a touch cooler, deepest in the middle.
+  return mix(col, col * mix(vec3(0.62, 0.64, 0.68), vec3(0.4, 0.43, 0.5), smoothstep(thr + 0.02, thr + 0.2, depth)), m);
 }
 
 ${DROWN_GLSL}
@@ -902,7 +907,7 @@ vec3 qGround(vec3 base) {
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
-    col = qPuddles(col, wp, ao, road, worn, fade);
+    col = qPuddles(col, wp, ao, road, worn, 0.0, fade);
   col *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
   return qGroundSeason(col, wp, turf, road, above, ao, grassy ? 1.0 - bare : 0.0, fade);
 }
@@ -916,11 +921,18 @@ vec3 qGroundSeason(vec3 col, vec2 wp, QTurf turf, float road, float above, float
     col = mix(col, col * vec3(1.12, 1.0, 0.68), uDry * 0.55 * patchy);
   }
   float damp = max(uWet, uPuddle * 0.45);
-  // Wet earth: darker, roads and paths most, and a little richer in color.
+  // Wet ground: darker and richer, roads and paths most, and stone shines (wet.ts). In the rain the
+  // gutters of a street run.
   if (damp > 0.001) {
-    col *= 1.0 - damp * (0.1 + 0.16 * road);
-    float wl = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = max(mix(vec3(wl), col, 1.0 + 0.18 * damp * road), 0.0);
+    float stone = gQPave.x;
+    col = qWetColor(col, damp * (0.35 + 0.5 * max(road, stone)));
+    float cob = qNoise(wp * vec2(9.0, 7.0) + 3.0);
+    gQGloss = damp * (0.1 + 0.3 * road * (1.0 - stone) + stone * (0.35 + 0.8 * cob)) * (1.0 - gQPud);
+    if (uRain > 0.01 && stone > 0.5 && gQPave.y > -0.2) {
+      float runs = smoothstep(0.5, 0.72, qNoise(vec2(gQPave.z * 2.3 - uTime * 2.1, gQPave.y * 46.0)));
+      float bed = smoothstep(-0.2, -0.17, gQPave.y) * (1.0 - smoothstep(-0.125, -0.108, gQPave.y));
+      col = mix(col, gQSky * 0.62, bed * (0.22 + 0.5 * runs) * min(1.0, uRain * 1.4) * fade);
+    }
   }
   // Where the snow would drift (walls, hedges, crowns: the ground AO), autumn gathers fallen
   // leaves and spring its petals, as small dabs.
@@ -983,13 +995,22 @@ vec3 qGlow() {
 #endif
 }
 
-// A puddle's light: the sky over it (the hour's horizon, more at a glancing look) and a lamp's
-// pool, mirrored warm. Emissive, so the moon never lights it; dark at night but for the lamps.
+// A puddle's light: the sky that lies in it, by where one looks (its clouds, and the low sun as a spark),
+// and a lamp's pool, mirrored warm. Emissive, so the moon never lights it; dark at night but for
+// the lamps and the sky's own blue.
 vec3 qPudSheen(vec3 n, vec3 view, vec3 glow) {
   if (gQPud <= 0.0) return vec3(0.0);
-  float ndv = clamp(dot(normalize(n), normalize(view)), 0.0, 1.0);
-  float sheen = 0.07 + 0.16 * pow(1.0 - ndv, 2.0);
-  return (gQSky * sheen + glow * 0.25) * gQPud;
+  vec3 v = normalize(view);
+  float ndv = clamp(dot(normalize(n), v), 0.0, 1.0);
+  // The look after the water has turned it up: where it meets the sky.
+  vec3 toEye = normalize(cameraPosition - vQWorld);
+  vec3 r = vec3(-toEye.x, toEye.y, -toEye.z);
+  float cloud = smoothstep(0.5, 0.68, qNoise(r.xz / (r.y + 0.3) * 2.6 + vQWorld.xz * 0.06 + 5.0));
+  vec3 sky = mix(uSky, uSkyTop, smoothstep(0.05, 0.75, r.y));
+  sky = mix(sky, mix(uSky, vec3(1.0), 0.4 * (1.0 - uNight)), cloud * 0.55);
+  float sun = smoothstep(0.985, 0.996, dot(r, normalize(uSunDir))) * (1.0 - uNight);
+  float sheen = (0.13 + 0.6 * pow(1.0 - ndv, 1.6)) * gQOpen;
+  return (sky * sheen * (1.0 - 0.45 * uNight) + uSky * sun * 1.4 + glow * 0.3) * gQPud;
 }
 
 // The valley's rim (the sim's ring of mountain tiles and the cliff below it) painted as the foot
@@ -1060,6 +1081,9 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
       uSnow: snow,
       uSunDir: env.sunDir,
       uWet: env.wet,
+      uRain: env.rainfall,
+      uSky: env.sky,
+      uSkyTop: env.skyTop,
       uDry: env.dry,
       uTime: env.staticTime,
       uNight: env.night,
@@ -1091,6 +1115,9 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           'uniform float uSnow;',
           'uniform vec3 uSunDir;',
           'uniform float uWet;',
+          'uniform float uRain;',
+          'uniform vec3 uSky;',
+          'uniform vec3 uSkyTop;',
           'uniform float uDry;',
           'uniform float uTime;',
           'uniform float uNight;',
@@ -1101,6 +1128,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           'varying vec3 vQWorld;',
           map ? LIGHT_MAP_GLSL : '',
           NOISE_GLSL,
+          WET_GLSL,
           WASH_GLSL,
           TURF_GLSL,
           STONE_GLSL,
@@ -1120,7 +1148,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
           ? // V2A, V2X: on a warm grey albedo (qLampAlbedo: a painter's amber pool on green grass,
             // not an olive one), and a breath of warm air over the pool.
             // A puddle holds the sky and the lamps (qPudSheen).
-            '#include <emissivemap_fragment>\n{ vec3 qG = qGlow(); totalEmissiveRadiance += qLampAlbedo(diffuseColor.rgb) * qG * 1.3 + qG * 0.035 + qPudSheen(normal, vViewPosition, qG); }'
+            '#include <emissivemap_fragment>\nqGloss = gQGloss;\n{ vec3 qG = qGlow(); totalEmissiveRadiance += qLampAlbedo(diffuseColor.rgb) * qG * 1.3 + qG * 0.035 + qPudSheen(normal, vViewPosition, qG); }'
           : '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * qGlow() * 1.3 + qPudSheen(normal, vViewPosition, qGlow());',
       );
   };

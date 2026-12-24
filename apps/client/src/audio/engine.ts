@@ -11,6 +11,7 @@ import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { weatherAtTick } from '../render/air';
 import { eraFelt } from '../render/eraMoment';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
@@ -533,7 +534,7 @@ export class AudioEngine implements AudioApi {
       // The Old Age until the Town Charter is sealed, whatever the rank; a new era's music turns at
       // the dusk of its first evening (render/eraMoment.ts).
       era: eraFelt(m, clock.tick),
-      weather: m.weather.value?.today ?? 'clear',
+      weather: weatherAtTick(m.weather.value?.today, m.tick.value) ?? 'clear',
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
@@ -649,7 +650,7 @@ export class AudioEngine implements AudioApi {
       tavernMusic: players.tavernMusic,
       hour,
       season,
-      weather: weather?.today ?? 'clear',
+      weather: weatherAtTick(weather?.today, m.tick.value) ?? 'clear',
       frozen: weather?.frozen ?? false,
       festival: fest?.live ?? false,
       festivalDistance,

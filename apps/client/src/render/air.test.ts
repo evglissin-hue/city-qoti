@@ -3,36 +3,75 @@
 // rain, shafts at the golden hour; and a step of the air folds into the still frame, never restarts.
 import { describe, expect, it } from 'vitest';
 import {
-  afterShower,
+  cloudEdgeAt,
   cloudShadeAt,
   mistAt,
   rainbowAt,
   shaftsAt,
   showerEndAt,
+  showerOf,
   sinceShower,
   skyCoverAt,
+  weatherOfDay,
 } from './air';
 import { restartsDevelopment, stillChange, type StillKeyParts } from './cache';
 import { cloudField, CLOUD_MAP_SIZE } from './lighting';
 import { CLEAR_WEATHER, weatherLookFor } from './seasons';
 
 describe('the shower', () => {
-  it('ends on a rain day in the afternoon, leaving broken cloud and wet ground', () => {
+  const rain = weatherLookFor('rain', false);
+
+  it('has a fair morning, a shelf of cloud, rain, and an afternoon that shines', () => {
     for (let day = 0; day < 40; day++) {
-      const end = showerEndAt('rain', day)!;
-      expect(end).toBeGreaterThanOrEqual(13);
-      expect(end).toBeLessThanOrEqual(17.5);
-      expect(showerEndAt('storm', day)).toBeNull();
-      expect(showerEndAt('clear', day)).toBeNull();
-      const rain = weatherLookFor('rain', false);
-      const during = afterShower(rain, 'rain', day, end - 0.5);
-      expect(during.look).toEqual(rain);
-      const after = afterShower(rain, 'rain', day, end + 0.25);
-      expect(after.look.rain).toBe(0);
-      expect(after.look.overcast).toBeLessThan(0.5);
-      expect(after.wet).toBeGreaterThan(0.3);
-      expect(afterShower(rain, 'rain', day, end + 3).wet).toBe(0);
+      const s = showerOf('rain', day)!;
+      expect(s.ends).toBe(showerEndAt('rain', day));
+      expect(s.ends).toBeGreaterThanOrEqual(13);
+      expect(s.ends).toBeLessThanOrEqual(17.5);
+      expect(s.starts).toBeGreaterThanOrEqual(9);
+      expect(s.ends - s.starts).toBeGreaterThanOrEqual(3);
+      const at = (hour: number) => weatherOfDay(rain, 'rain', day, hour);
+      // Before: dry, a few clouds, then the shelf and the light going.
+      expect(at(s.gathers - 0.5)).toMatchObject({ wet: 0, shelf: 0, gone: 0 });
+      expect(at(s.gathers - 0.5).look.overcast).toBeLessThan(0.3);
+      expect(at(s.starts - 0.75).shelf).toBeGreaterThan(0.5);
+      expect(at(s.starts - 0.75).look.rain).toBe(0);
+      // During: it rains, never less than half of what the day has in it, and everything is wet.
+      for (let h = s.starts + 0.75; h < s.ends - 0.6; h += 0.25) {
+        expect(at(h).look.rain).toBeGreaterThan(rain.rain * 0.6);
+        expect(at(h).look.rain).toBeLessThanOrEqual(rain.rain);
+        expect(at(h).wet).toBeCloseTo(rain.rain, 5);
+      }
+      // After: no more falls, the cloud breaks, it all shines for an hour and is dry by the evening.
+      expect(at(s.ends + 0.25).look.rain).toBe(0);
+      expect(at(s.ends + 0.25).wet).toBeCloseTo(rain.rain, 5);
+      expect(at(s.ends + 1).wet).toBeGreaterThan(rain.rain * 0.6);
+      expect(at(s.ends + 0.25).gone).toBeGreaterThan(0.9);
+      expect(at(s.ends + 2.5).look.overcast).toBeLessThan(0.15);
+      expect(at(s.ends + 3)).toMatchObject({ wet: 0, gone: 0 });
     }
+  });
+
+  it('is a rain day’s alone', () => {
+    for (const kind of ['clear', 'cloudy', 'storm', 'fog', 'snow', 'heat'] as const) {
+      expect(showerOf(kind, 7)).toBeNull();
+      const look = weatherLookFor(kind, false);
+      for (const hour of [2, 9, 15]) {
+        expect(weatherOfDay(look, kind, 7, hour)).toEqual({ look, wet: look.rain, shelf: 0, gone: 0 });
+      }
+    }
+  });
+
+  it('carries its shade over the valley with the wind, and the sun back behind it', () => {
+    // Coming: nothing is shaded at first, all of it when the shelf is overhead.
+    expect(cloudEdgeAt({ shelf: 0.01, gone: 0 }).along).toBeLessThan(-110);
+    expect(cloudEdgeAt({ shelf: 1, gone: 0 }).along).toBeGreaterThan(110);
+    expect(cloudEdgeAt({ shelf: 0.5, gone: 0 }).side).toBe(1);
+    // Going: the shade that is left lies downwind, and its edge walks off the same way.
+    expect(cloudEdgeAt({ shelf: 0, gone: 1 })).toMatchObject({ side: -1 });
+    expect(cloudEdgeAt({ shelf: 0, gone: 0.2 }).along).toBeGreaterThan(
+      cloudEdgeAt({ shelf: 0, gone: 0.8 }).along,
+    );
+    expect(cloudEdgeAt({ shelf: 0, gone: 0 }).shade).toBe(0);
   });
 });
 

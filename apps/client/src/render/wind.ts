@@ -64,6 +64,8 @@ export interface WindWeather {
   rain: number;
   fog: number;
   overcast: number;
+  /** The shelf of cloud before a shower (render/air.ts), which drives a wind ahead of it. */
+  shelf?: number;
 }
 
 /** The sim's wind as the client reads it (`WeatherView.wind`): a compass step and a strength. */
@@ -102,6 +104,8 @@ export function windAt(
   // A clear dawn is the stillest; clouds keep some air moving at any hour.
   const calm = daily + (1 - daily) * Math.min(1, w.overcast * 1.2);
   let gust = breeze * calm;
+  // The wind gets up before the rain does, and drops again as it starts to fall.
+  gust += (0.95 - gust) * 0.85 * (w.shelf ?? 0) * (1 - 0.7 * Math.min(1, w.rain * 1.6));
   gust += (0.72 - gust) * Math.min(1, w.rain) * 0.6;
   gust += (1 - gust) * Math.min(1, w.storm);
   gust *= 1 - 0.75 * Math.min(1, w.fog) * (1 - w.storm);
