@@ -426,6 +426,10 @@ vec3 qGrove(vec3 oak, vec4 blot, vec4 broad) {
   vec3 c = mix(oak, oak * vec3(1.75, 1.3, 0.74), smoothstep(0.55, 0.64, g));
   return mix(c, oak * vec3(0.7, 0.84, 1.02), smoothstep(0.42, 0.33, g));
 }
+// The grass between the woods once the trees are bare: old straw, whatever green it had.
+vec3 qOldGrass(vec3 c, vec4 blot, vec4 laid, float bare) {
+  return mix(c, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), blot.b) * (0.8 + 0.4 * laid.r), bare * 0.8);
+}
 // w is how thick the wood stands (0 to 1), eye and sun the ways to them over the ground, px a pixel in tiles,
 // away the eye's distance, fine the small brush's dabs there (washes.ts), white and snow the snow there and how
 // much of it lies, bare how far its leaves are down. rgb its color, a how much of the place it takes.
@@ -523,7 +527,7 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   land *= mix(vec3(1.0), uSeasonTint, 0.6);
   // Winter's grass is old straw, and the snow lies on all of it but the steepest, which it leaves in streaks.
   // (Right behind the valley's edge the mesh stands steep, out of sight: that is no cliff.)
-  land = mix(land, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), t.blot.b) * (0.8 + 0.4 * t.laid.r), uBare * 0.8);
+  land = qOldGrass(land, t.blot, t.laid, uBare);
   float lies = uSnow * smoothstep(0.34, 0.56, max(vHzUp, 1.0 - d * 0.12) + (t.laid.r - 0.5) * 0.5 + (t.blot.b - 0.5) * 0.2) * 0.95;
   land = mix(mix(land, white, lies), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
