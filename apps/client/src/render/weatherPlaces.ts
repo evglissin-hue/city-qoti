@@ -218,7 +218,7 @@ export const SHEEN_STEP = 3;
 
 /**
  * Where a gust shows as it goes over open grass: sheets lying along their ground, wherever nothing but grass
- * grows under the whole of one. `r` and `g` are the ground's slope toward x and z, `b` the sides with no
+ * grows under the whole of one (no path, no tree, no farm's plowed field). `r` and `g` are the ground's slope toward x and z, `b` the sides with no
  * sheet beyond them (1 +x, 2 -x, 4 +z, 8 -z), where the strokes thin out instead of being cut off.
  */
 export function sheenPlaces(
@@ -229,7 +229,7 @@ export function sheenPlaces(
   reach: number,
   most: number,
 ): Place[] {
-  const { road, water, occupant, tree } = map.layers;
+  const { road, water, occupant, tree, fieldOwner } = map.layers;
   const S = SHEEN_STEP;
   const known = new Map<number, boolean>();
   const open = (cx: number, cz: number): boolean => {
@@ -240,7 +240,7 @@ export function sheenPlaces(
       for (let j = 0; v && j < S; j++)
         for (let i = 0; v && i < S; i++) {
           const t = at(cx * S + i, cz * S + j);
-          if (t < 0 || road?.[t] || water?.[t] || occupant?.[t] || tree?.[t]) v = false;
+          if (t < 0 || road?.[t] || water?.[t] || occupant?.[t] || tree?.[t] || fieldOwner?.[t]) v = false;
         }
       known.set(key, v);
     }

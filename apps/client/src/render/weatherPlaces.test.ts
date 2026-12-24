@@ -21,7 +21,7 @@ const HELP: PlaceHelp = {
   footprint: (b) => ({ x: b.x, z: b.z, w: 3, d: 2 }),
 };
 
-type Layers = Record<'tree' | 'road' | 'water' | 'occupant', Uint8Array>;
+type Layers = Record<'tree' | 'road' | 'water' | 'occupant' | 'fieldOwner', Uint8Array>;
 function map(): { layers: Layers; buildings: PlaceReader['buildings'] } {
   const n = MAP_SIZE * MAP_SIZE;
   const layers = {
@@ -29,6 +29,7 @@ function map(): { layers: Layers; buildings: PlaceReader['buildings'] } {
     road: new Uint8Array(n),
     water: new Uint8Array(n),
     occupant: new Uint8Array(n),
+    fieldOwner: new Uint8Array(n),
   };
   return { layers, buildings: new Map() };
 }
@@ -138,6 +139,7 @@ describe('a gust', () => {
     const m = map();
     for (let z = 0; z < MAP_SIZE; z++) m.layers.road[tile(50, z)] = 3;
     for (let z = 40; z < 60; z++) for (let x = 60; x < 70; x++) m.layers.tree[tile(x, z)] = treeValue(3, 3);
+    for (let z = 34; z < 38; z++) for (let x = 40; x < 48; x++) m.layers.fieldOwner[tile(x, z)] = 9;
     const slope: PlaceHelp = { ...HELP, groundY: (x) => x * 0.1 };
     const at = sheenPlaces(m, slope, 52, 50, 24, 400);
     expect(at.length).toBeGreaterThan(60);
@@ -152,6 +154,7 @@ describe('a gust', () => {
         for (let x = p.x - half + 0.5; x < p.x + half; x++) {
           expect(m.layers.road[tile(x, z)]).toBe(0);
           expect(m.layers.tree[tile(x, z)]).toBe(0);
+          expect(m.layers.fieldOwner[tile(x, z)]).toBe(0);
         }
       expect(p.r).toBeCloseTo(0.1, 5);
       expect(p.g).toBeCloseTo(0, 5);
