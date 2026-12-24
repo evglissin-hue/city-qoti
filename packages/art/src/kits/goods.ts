@@ -4,14 +4,14 @@
 import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
-import { churn, roundLog, sheaf } from './cargo';
+import { churn, rolledFleece, roundLog, sheaf } from './cargo';
 import { along, bar, block, globe, lathe, off, rod, tone } from './handwork';
 import { handBarrow } from './homes';
 import { basket as withyBasket, loaf } from './laid';
 import { hungFish } from './props';
 import { cask, crate, heap, sack as standingSack, type InCrate, type Lay, type Load } from './stores';
 import { RigBuilder, type Channel } from '../rig';
-import { cylX, cylZ } from '../shapes';
+import { cylX } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox } from './decorFar';
 import type { Kit } from './types';
@@ -1862,24 +1862,23 @@ export const goodsCandleRack: Kit = goodsPiece('goods-candle-rack', 39, (s, rnd)
 });
 
 export const goodsFleece: Kit = goodsPiece('goods-fleece', 41, (s, rnd) => {
-  const rolls: [number, number, number][] = [
-    [-0.1, 0.045, -0.01],
-    [0.0, 0.045, 0.012],
-    [0.1, 0.045, -0.005],
-    [-0.05, 0.125, 0.0],
-    [0.055, 0.125, 0.008],
-  ];
-  const cols = rolls.map(() => vary(rnd() < 0.5 ? C.wool : C.woolShade, rnd, 0.5));
+  const cols = [0, 1].map(() => vary(rnd() < 0.5 ? C.wool : C.woolShade, rnd, 0.5));
   s.levels(
     () => {
-      s.surface(SURFACE.cloth);
-      rolls.forEach(([x, y, z], i) => cylZ(s, z - 0.065, z + 0.065, x, y, 0.045, cols[i]!, 6, C.woolShade));
-      s.blob(0.0, 0.2, 0.0, 0.07, 0.03, 0.05, vary(C.wool, rnd, 0.4), 1, rnd, 0.01);
+      for (const [x, y, z, r] of [
+        [-0.104, 0.045, -0.006, 0.053],
+        [0.002, 0.046, 0.012, 0.054],
+        [0.106, 0.044, -0.004, 0.052],
+        [-0.05, 0.124, 0.002, 0.052],
+        [0.056, 0.125, 0.008, 0.053],
+        [0.004, 0.2, 0.0, 0.05],
+      ] as const)
+        rolledFleece(s, [x, y, z], r, rnd);
     },
     () => {
       s.surface(SURFACE.cloth);
       farBox(s, -0.15, 0, -0.07, 0.15, 0.09, 0.07, cols[0]!);
-      farBox(s, -0.1, 0.09, -0.06, 0.11, 0.17, 0.06, cols[3]!);
+      farBox(s, -0.1, 0.09, -0.06, 0.11, 0.17, 0.06, cols[1]!);
     },
   );
 });

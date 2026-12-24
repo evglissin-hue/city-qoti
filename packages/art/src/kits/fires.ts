@@ -1,6 +1,7 @@
 // Fire in the open. A flame here is a tongue: fat at its foot, bent by the air, drawn out to a point, near
 // white where it is hottest and red where it gives out, and its light goes with it (`litGlow`), so by night
 // it burns from the middle and has no edge one could cut out with scissors.
+import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
@@ -19,12 +20,14 @@ export interface TongueOptions {
   bend?: readonly [number, number];
   /** Burns by day too, whole and small: the heart of a fire. The others come out at dusk. */
   heart?: boolean;
+  /** How far its colors run back toward white heat (0 to 1). */
+  white?: number;
   sides?: number;
 }
 
 /** A tongue of flame standing at `p`, `h` tall and `r` round at its fattest. */
 export function tongue(s: ShapeBuilder, p: V3, h: number, r: number, o: TongueOptions = {}): void {
-  const { bend = [0, 0], heart = false, sides = 6 } = o;
+  const { bend = [0, 0], heart = false, sides = 6, white = 0 } = o;
   // [how far up, how round, how dim]
   const rings = [
     [0, 0.7, 0.05],
@@ -45,7 +48,8 @@ export function tongue(s: ShapeBuilder, p: V3, h: number, r: number, o: TongueOp
   };
   const hex = (k: number): number => {
     const t = rings[k]![0];
-    return t < 0.4 ? mixHex(HOT, WARM, t / 0.4) : mixHex(WARM, RED, (t - 0.4) / 0.6);
+    const c = t < 0.4 ? mixHex(HOT, WARM, t / 0.4) : mixHex(WARM, RED, (t - 0.4) / 0.6);
+    return white ? mixHex(c, HOT, white) : c;
   };
   const glow = (k: number): number => (heart ? 2 : litGlow(2, 'old', rings[k]![2]));
   const was = s.glowNow;
@@ -240,9 +244,67 @@ export const brazier: Kit = {
   anchors: () => ({ lights: [BRAZIER_FIRE] }),
 };
 
+/** One tongue of a bonfire, its foot at the origin, for the festival effects to swell and lean. */
+export function bonfireFlame(): BufferGeometry {
+  const s = new ShapeBuilder('high');
+  tongue(s, [0, 0, 0], 0.5, 0.098, { bend: [0.05, 0.014], heart: true, sides: 8 });
+  tongue(s, [0.004, 0.004, 0], 0.27, 0.058, { bend: [0.02, -0.01], heart: true, sides: 7, white: 0.72 });
+  return s.build();
+}
+
+/** A ring of `n` field stones at `r` round a fire, the odd one blackened. */
+export function ringOfStones(s: ShapeBuilder, rnd: () => number, r: number, n: number): void {
+  s.surface(SURFACE.plain);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + rnd() * 0.16;
+    const own = vary(0xb9b0a2, rnd, 1.8);
+    cobble(
+      s,
+      Math.cos(a) * r,
+      Math.sin(a) * r,
+      0.056 + rnd() * 0.014,
+      0.066 + rnd() * 0.03,
+      i % 3 ? mixHex(own, palette.char, 0.16) : own,
+      rnd,
+    );
+  }
+}
+
 /**
- * A bonfire: a ring of field stones black on the inside, split logs leaned together over embers, the next
- * ones stacked to hand and a log rolled up to sit on. The flames are the festival's (`festivalFx.ts`).
+ * Split logs laid in to a bonfire from all sides, each over the last, low enough that the flames stand well
+ * clear of them; gone `cold`, the stubs of them, charred.
+ */
+export function laidLogs(s: ShapeBuilder, rnd: () => number, k: number, cold = false): void {
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + rnd() * 0.3;
+    const r = 0.024 + rnd() * 0.006;
+    const hex = vary(0x7a563a, rnd, 1);
+    const p = (q: number, y: number, b = 0): V3 => [Math.cos(a + b) * q * k, y, Math.sin(a + b) * q * k];
+    const [foot, head] = cold
+      ? [p(0.19, 0.026), p(0.09, 0.1 + r)]
+      : [p(0.205, 0.022), p(0.05, 0.13 + (i % 3) * 0.032 + r, 2.7)];
+    const m: V3 = [(foot[0] * 2 + head[0]) / 3, (foot[1] * 2 + head[1]) / 3, (foot[2] * 2 + head[2]) / 3];
+    s.surface(SURFACE.timber);
+    rod(s, [foot, m, head], r, cold ? mixHex(hex, palette.char, 0.7) : mixHex(hex, palette.char, 0.3), {
+      sides: 6,
+      caps: true,
+      taper: 0.84,
+      tip: cold ? palette.char : mixHex(hex, 0xd9b98a, 0.3),
+    });
+    if (cold) continue;
+    // Where it is catching.
+    const f = unit([head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]]);
+    s.surface(SURFACE.plain);
+    s.glow(2);
+    rod(s, [off(foot, f, 0.105), off(foot, f, 0.12)], r * 0.985, RED, { sides: 6 });
+    s.glow(0);
+  }
+  s.surface(SURFACE.plain);
+}
+
+/**
+ * A bonfire: a ring of field stones black on the inside, split logs laid in over the embers from all
+ * sides, the next ones stacked to hand. The flames are the festival's (`festivalFx.ts`).
  * Resting `cold` (no firewood tonight) the logs have burned down to charred stubs in gray ash.
  */
 export const bonfire: Kit = {
@@ -280,53 +342,10 @@ export const bonfire: Kit = {
       ),
     );
     s.glow(0);
-    const logs = Array.from({ length: 7 }, (_, i) => ({
-      a: (i / 7) * TAU + rnd() * 0.3,
-      hex: vary(0x7a563a, rnd, 1),
-      r: 0.024 + rnd() * 0.006,
-    }));
     s.levels(
       () => {
-        const n = 11;
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * TAU + rnd() * 0.16;
-          const own = vary(0xb9b0a2, rnd, 1.8);
-          cobble(
-            s,
-            Math.cos(a) * 0.262,
-            Math.sin(a) * 0.262,
-            0.056 + rnd() * 0.014,
-            0.066 + rnd() * 0.03,
-            i % 3 ? mixHex(own, palette.char, 0.16) : own,
-            rnd,
-          );
-        }
-        for (const l of logs) {
-          const p = (r: number, y: number, b = 0): V3 => [Math.cos(l.a + b) * r, y, Math.sin(l.a + b) * r];
-          const [foot, head] = cold
-            ? [p(0.19, 0.026), p(0.09, 0.1 + l.r)]
-            : [p(0.18, 0.02), p(0.03, 0.375 + l.r, 2.6)];
-          s.surface(SURFACE.timber);
-          const m: V3 = [
-            (foot[0] * 2 + head[0]) / 3,
-            (foot[1] * 2 + head[1]) / 3,
-            (foot[2] * 2 + head[2]) / 3,
-          ];
-          rod(
-            s,
-            [foot, m, head],
-            l.r,
-            cold ? mixHex(l.hex, palette.char, 0.7) : mixHex(l.hex, palette.char, 0.3),
-            { sides: 6, caps: true, taper: 0.84, tip: cold ? palette.char : mixHex(l.hex, 0xd9b98a, 0.3) },
-          );
-          if (cold) continue;
-          // Where it is catching.
-          const f = unit([head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]]);
-          s.surface(SURFACE.plain);
-          s.glow(2);
-          rod(s, [off(foot, f, 0.075), off(foot, f, 0.09)], l.r * 0.985, RED, { sides: 6 });
-          s.glow(0);
-        }
+        ringOfStones(s, rnd, 0.262, 11);
+        laidLogs(s, rnd, 1, cold);
         s.surface(SURFACE.timber);
         const wood = palette.wood;
         for (const [y, z] of [
@@ -369,7 +388,7 @@ export const bonfire: Kit = {
         }
         s.surface(SURFACE.timber);
         if (cold) farCylinder(s, 0, 0, 0.18, 0.06, 0.01, 0.12, mixHex(0x7a563a, palette.char, 0.7), 5);
-        else farCylinder(s, 0, 0, 0.18, 0.03, 0.01, 0.4, mixHex(0x7a563a, palette.char, 0.3), 5);
+        else farCylinder(s, 0, 0, 0.19, 0.05, 0.01, 0.2, mixHex(0x7a563a, palette.char, 0.3), 5);
         s.surface(SURFACE.plain);
       },
     );

@@ -5,7 +5,7 @@ import { PLAIN_BLOB, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
 import { skiff } from './boats';
-import { along, bar, block, cut, lathe, net, off, rod, tone, unit } from './handwork';
+import { along, bar, block, cross, cut, lathe, net, off, rod, tone, unit } from './handwork';
 import { wallLanternInto } from './lanterns';
 import { leafSpray } from './parts';
 import { cask } from './stores';
@@ -377,6 +377,33 @@ export function hungFish(s: ShapeBuilder, p: V3, across: V3, long: number, silve
     silver,
     { edge: tone(silver, 0.4), back: tone(silver, -0.16) },
   );
+  // Its pale belly, the line of its gill and an eye, painted on both sides.
+  const up = unit([across[0] * tilt, 1, across[2] * tilt]);
+  const n = unit(cross(across, up));
+  for (const k of [1, -1]) {
+    const at = (a: number, y: number, lift = 0.0066): V3 => off(off(off(p, across, a), up, y), n, k * lift);
+    const face: V3 = [n[0] * k, n[1] * k, n[2] * k];
+    const pale = tone(silver, 0.46);
+    s.tri(at(0.018, -0.07), at(0.004, -0.058), at(0.0145, -long * 0.82), pale, face);
+    s.tri(at(0.004, -0.058), at(0.003, -long * 0.84), at(0.0145, -long * 0.82), pale, face);
+    const g = -long * 0.79;
+    s.quad(
+      at(-0.015, g),
+      at(0.013, g - 0.004),
+      at(0.011, g - 0.0075),
+      at(-0.014, g - 0.0035),
+      0x5d7480,
+      face,
+    );
+    s.quad(
+      at(-0.0065, -long * 0.9, 0.007),
+      at(-0.001, -long * 0.9, 0.007),
+      at(-0.001, -long * 0.9 + 0.0055, 0.007),
+      at(-0.0065, -long * 0.9 + 0.0055, 0.007),
+      0x2c2a30,
+      face,
+    );
+  }
 }
 
 /** Two poles with a net draped between them, one corner let go, a few corks on the hem. */

@@ -473,6 +473,7 @@ export {
   type SurfaceMapping,
   type SurfaceName,
 } from './surface';
+export { bonfireFlame } from './kits/fires';
 export {
   BAND_STAGE,
   BONFIRE_FLAME,

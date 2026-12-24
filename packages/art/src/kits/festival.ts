@@ -9,6 +9,7 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { climber } from './blooms';
 import { farBox, farCylinder } from './decorFar';
+import { laidLogs, ringOfStones } from './fires';
 import { clothOf, faded, restOf } from './lamplight';
 import { FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -549,25 +550,12 @@ export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sty
   s.surface(SURFACE.plain);
 }
 
-/** A ring of fieldstones for a bonfire (the festival effects draw its flames over it). */
+/** The festival's own bonfire, laid and ringed with field stones (the festival effects draw its flames). */
 export function stoneRing(s: ShapeBuilder, rnd: () => number): void {
-  s.surface(SURFACE.plain);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    s.blob(Math.cos(a) * 0.32, 0.04, Math.sin(a) * 0.32, 0.07, 0.05, 0.07, vary(0x8a8780, rnd, 0.3), 0);
-  }
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI;
-    s.box(
-      Math.cos(a) * -0.14 - 0.02,
-      0.03,
-      Math.sin(a) * -0.14 - 0.02,
-      Math.cos(a) * 0.14 + 0.02,
-      0.07,
-      Math.sin(a) * 0.14 + 0.02,
-      0x4a3a2a,
-    );
-  }
+  s.surface(SURFACE.dirt);
+  s.cylinder(0, 0, 0.3, 0.27, 0, 0.014, 0x4a3a2e, 10);
+  ringOfStones(s, rnd, 0.32, 13);
+  laidLogs(s, rnd, 1.12);
 }
 
 // --- Festival pole --------------------------------------------------------------------------------

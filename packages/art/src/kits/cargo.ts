@@ -4,7 +4,7 @@
 import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { bar, block, cross, hang, lathe, off, rod, sheet, tone, unit } from './handwork';
+import { bar, block, cross, hang, lathe, loft, off, rod, sheet, tone, unit } from './handwork';
 import { basket, book } from './laid';
 import { cask, crate, sack } from './stores';
 
@@ -202,131 +202,146 @@ const sacks =
     sack(s, 0.07, b.y + 0.105, -0.05, 0.06, 0.145, vary(hex, rnd, 1), rnd);
   };
 
+/** A point a fraction `t` of the way round a rectangle with its corners taken off, and the way it faces. */
+function rim(t: number, w: number, l: number, r: number): [x: number, z: number, nx: number, nz: number] {
+  const [a, b, turn] = [w - r, l - r, (Math.PI / 2) * r];
+  let d = (((t % 1) + 1) % 1) * (4 * (a + b) + 4 * turn);
+  for (let q = 0; q < 4; q++) {
+    const [c, e, long] = [[1, 0, -1, 0][q]!, [0, 1, 0, -1][q]!, q % 2 ? 2 * a : 2 * b];
+    if (d <= long) return [c * w - e * (d - long / 2), e * l + c * (d - long / 2), c, e];
+    d -= long;
+    if (d <= turn) {
+      const [nx, nz] = [Math.cos((q * Math.PI) / 2 + d / r), Math.sin((q * Math.PI) / 2 + d / r)];
+      return [(q === 0 || q === 3 ? a : -a) + nx * r, (q < 2 ? b : -b) + nz * r, nx, nz];
+    }
+    d -= turn;
+  }
+  return [w, 0, 1, 0];
+}
+
+/** The courses hay is pitched in: from and to what height over the bed, and how far each bellies past it. */
+const COURSES: readonly (readonly [y0: number, y1: number, foot: number, belly: number, top: number])[] = [
+  [0.05, 0.142, 0.052, 0.074, 0.05],
+  [0.116, 0.216, 0.078, 0.084, 0.026],
+  [0.19, 0.282, 0.05, 0.036, -0.055],
+];
+
 const hay =
   (hex: number): Loader =>
   (s, b, rnd) => {
-    // Forked up past the rails, wider at its shoulders than the cart is, then combed down: a loaf of a load
-    // under a coat of long wisps that all run the way the rake went, ragged where it overhangs.
-    s.surface(SURFACE.thatch);
-    const [nu, nv] = [12, 9];
-    const [zm, L] = [(b.z0 + b.z1) / 2 - 0.02, (b.z1 - b.z0) / 2 + 0.085];
-    const lump = Array.from({ length: (nu + 1) * (nv + 1) }, () => rnd());
-    const at = (u: number, v: number): V3 => {
-      // From the right rail over to the left one, so the straw faces out.
-      const a = Math.PI * ((1 - u) * 1.16 - 0.08);
-      const t = v * 2 - 1;
-      const e = (1 - Math.abs(t) ** 3.2) ** 0.42;
-      const k = (lump[Math.round(u * nu) * (nv + 1) + Math.round(v * nv)]! - 0.3) * 0.03;
-      const [c, d] = [Math.cos(a), Math.sin(a)];
-      const w = b.half + 0.085;
-      const up = Math.sign(d) * Math.abs(d) ** 0.72;
-      return [
-        -Math.sign(c) * Math.abs(c) ** 0.8 * w * (0.84 + 0.16 * e) + k * -c,
-        b.y + 0.085 + Math.max(-0.05, up * 0.255 * (0.55 + 0.45 * e)) + k * Math.max(0, d),
-        zm + t * L * (0.93 + 0.07 * Math.max(0, d)),
-      ];
-    };
-    const tones = [tone(hex, 0.16), hex, tone(hex, 0.06), tone(hex, -0.12)];
-    sheet(
-      s,
-      nu,
-      nv,
-      at,
-      (u, v) =>
-        tones[
-          (Math.floor(u * nu) * 5 +
-            Math.floor(v * nv) * 3 +
-            ((Math.floor(u * nu) * Math.floor(v * nv)) % 3)) %
-            4
-        ]!,
-      { single: true },
-    );
-    for (const [v, n] of [
-      [0, -1],
-      [1, 1],
-    ] as const) {
-      const m: V3 = [0, b.y + 0.17, zm + n * (L + 0.012)];
-      for (let i = 0; i < nu; i++)
-        s.tri(at(i / nu, v), at((i + 1) / nu, v), m, i % 3 ? tone(hex, -0.04) : tone(hex, 0.1), [0, 0.15, n]);
-    }
+    // Pitched up course on course, each forked out past the one below and combed down over it, so the load
+    // stands wider at its shoulders than the cart is and its edges are all ends of straw.
     s.surface(SURFACE.plain);
-    // The coat. Each wisp lies down the slope from where it starts, lifted a hair, darker or paler than the load.
-    const wisp = (u: number, v: number, du: number, dv: number, lift: number, w: number): void => {
-      const p = at(u, v);
-      const q = at(Math.min(1, Math.max(0, u + du)), Math.min(1, Math.max(0, v + dv)));
-      const o: V3 = unit([p[0] * 1.2, p[1] - b.y - 0.02, (p[2] - zm) * 0.5]);
-      const [f, g] = [off(p, o, 0.004), off(q, o, lift)];
-      const side = unit(cross([g[0] - f[0], g[1] - f[1], g[2] - f[2]], o));
-      const c = vary(tone(hex, rnd() < 0.3 ? -0.2 : 0.1 + rnd() * 0.25), rnd, 1.4);
-      s.tri(off(f, side, -w), off(f, side, w), g, c, o);
+    const [N, zm, L] = [26, (b.z0 + b.z1) / 2 - 0.02, (b.z1 - b.z0) / 2 + 0.012];
+    const crown = b.y + 0.318;
+    const lump = COURSES.map(() => Array.from({ length: N }, () => (rnd() - 0.5) * 0.034));
+    /** On the course `k`, `t` round it, `v` up it (0 its foot, 1 where the next lies on it). */
+    const at = (k: number, t: number, v: number): { p: V3; n: V3 } => {
+      const [y0, y1, foot, belly, top] = COURSES[k]!;
+      const out = v < 0.5 ? foot + (belly - foot) * v * 2 : belly + (top - belly) * (v * 2 - 1);
+      const j = ((t % 1) + 1) % 1;
+      const [f, g] = [Math.floor(j * N) % N, (j * N) % 1];
+      const r = lump[k]![f]! * (1 - g) + lump[k]![(f + 1) % N]! * g;
+      const [x, z, nx, nz] = rim(t, b.half + out + r, L + out + r, 0.085);
+      return { p: [x, b.y + y0 + (y1 - y0) * v + r * 0.3, zm + z], n: unit([nx, -0.2 + v * 1.1, nz]) };
     };
-    for (let i = 0; i < 90; i++) {
-      const u = 0.06 + rnd() * 0.88;
-      wisp(
-        u,
-        0.03 + rnd() * 0.94,
-        (u < 0.5 ? -1 : 1) * (0.07 + rnd() * 0.06),
-        (rnd() - 0.5) * 0.09,
-        0.012 + rnd() * 0.012,
-        0.0065 + rnd() * 0.005,
+    const straw = (k: number): number => tone(hex, [-0.07, 0.02, 0.12][k]!);
+    COURSES.forEach((_, k) => {
+      for (let j = 0; j < N; j++) {
+        const c = vary(straw(k), rnd, 0.9);
+        // Its upper edge is in the shade of the course that lies on it; the last one runs in to the crown.
+        const hue = [tone(c, 0.02), tone(c, 0.12), k < 2 ? tone(c, -0.34) : tone(c, 0.2)];
+        for (const i of [0, 1]) {
+          const [p, q] = [at(k, j / N, i / 2), at(k, (j + 1) / N, i / 2)];
+          const [u, w] = [at(k, (j + 1) / N, (i + 1) / 2), at(k, j / N, (i + 1) / 2)];
+          s.triNv(p.p, q.p, u.p, p.n, q.n, u.n, hue[i]!, hue[i]!, hue[i + 1]!);
+          s.triNv(p.p, u.p, w.p, p.n, u.n, w.n, hue[i]!, hue[i + 1]!, hue[i + 1]!);
+        }
+        if (k === 2) {
+          const [p, q] = [at(k, j / N, 1), at(k, (j + 1) / N, 1)];
+          const m: V3 = [0, crown, zm + Math.max(-L * 0.5, Math.min(L * 0.5, (p.p[2] - zm) * 0.7))];
+          const o: V3 = [0, crown, zm + Math.max(-L * 0.5, Math.min(L * 0.5, (q.p[2] - zm) * 0.7))];
+          s.triNv(p.p, q.p, o, p.n, q.n, [0, 1, 0], hue[2]!, hue[2]!, tone(c, 0.26));
+          s.triNv(p.p, o, m, p.n, [0, 1, 0], [0, 1, 0], hue[2]!, tone(c, 0.26), tone(c, 0.26));
+        }
+      }
+      // The ends of it, hanging over the course below: longest at the tail, where nobody combed it.
+      for (let j = 0; j < N * 3; j++) {
+        const t = (j + rnd() * 0.7) / (N * 3);
+        const [a, e] = [at(k, t, 0.12), at(k, t + (0.6 + rnd() * 0.5) / (N * 3) + 0.004, 0.12)];
+        const tail = a.n[2] < -0.6 && k === 0 ? 1.7 : 1;
+        const m = (rnd() - 0.5) * 0.02;
+        s.tri(
+          off(a.p, a.n, 0.002),
+          off(e.p, e.n, 0.002),
+          [
+            (a.p[0] + e.p[0]) / 2 + a.n[0] * 0.007 + m * a.n[2],
+            a.p[1] - (0.026 + rnd() * 0.034) * tail,
+            (a.p[2] + e.p[2]) / 2 + a.n[2] * 0.007 - m * a.n[0],
+          ],
+          vary(tone(straw(k), rnd() < 0.3 ? -0.1 : 0.1), rnd, 1.2),
+          a.n,
+        );
+      }
+    });
+    // The way the rake went: long straws lying down the sides, and across the top.
+    const lie = (a: V3, e: V3, n: V3, w: number): void => {
+      const side = unit(cross([e[0] - a[0], e[1] - a[1], e[2] - a[2]], n));
+      const c = vary(tone(hex, rnd() < 0.42 ? -0.26 : 0.4), rnd, 1.2);
+      s.tri(off(a, side, -w), off(a, side, w), e, c, n);
+    };
+    for (let i = 0; i < 84; i++) {
+      const [k, t, v] = [i % 3, rnd(), 0.45 + rnd() * 0.35];
+      const [a, e] = [at(k, t, v), at(k, t + (rnd() - 0.5) * 0.02, Math.max(0.03, v - 0.4 - rnd() * 0.2))];
+      lie(off(a.p, a.n, 0.0025), off(e.p, e.n, 0.004), a.n, 0.005 + rnd() * 0.004);
+    }
+    for (let i = 0; i < 30; i++) {
+      const [x, z, d] = [(rnd() - 0.5) * 0.16, zm + (rnd() - 0.5) * 1.3 * L, rnd() < 0.5 ? -1 : 1];
+      lie(
+        [x, crown + 0.003 - Math.abs(x) * 0.18, z],
+        [x + d * 0.09, crown + 0.012 - Math.abs(x + d * 0.09) * 0.2, z + (rnd() - 0.5) * 0.07],
+        [0, 1, 0],
+        0.0065,
       );
     }
-    // What hangs past the rails, and off the two ends.
-    for (let i = 0; i < 34; i++) {
-      const left = i % 2 === 0;
-      const v = (i + 0.5) / 34;
-      const p = at(left ? 0.02 : 0.98, v);
-      const c = vary(tone(hex, 0.08), rnd, 1.8);
-      const d: V3 = [(left ? 1 : -1) * (rnd() - 0.2) * 0.026, -0.03 - rnd() * 0.05, (rnd() - 0.5) * 0.05];
-      for (const k of [-1, 1])
-        s.tri(
-          off(p, [0, 0, 1], -0.016),
-          off(p, [0, 0, 1], 0.016),
-          [p[0] + d[0], p[1] + d[1], p[2] + d[2]],
-          k > 0 ? c : tone(c, -0.2),
-          [(p[0] > 0 ? 1 : -1) * k, 0.2, 0],
-        );
+    // And what no rake lays flat: straws standing off its shoulders, all round and along the top.
+    for (let i = 0; i < 44; i++) {
+      const [t, k] = [(i + rnd()) / 44, 1 + (i % 2)];
+      const a = at(k, t, k === 2 ? 0.7 : 0.5);
+      const [out, up, w] = [0.018 + rnd() * 0.026, 0.004 + rnd() * 0.024, 0.0045 + rnd() * 0.0025];
+      const along = (rnd() - 0.5) * 0.04;
+      const e: V3 = [
+        a.p[0] + a.n[0] * out - a.n[2] * along,
+        a.p[1] + up,
+        a.p[2] + a.n[2] * out + a.n[0] * along,
+      ];
+      // Seen against the sky or the hill, so both its sides are lit the same: a dark one reads as a thorn.
+      const c = vary(tone(hex, rnd() < 0.3 ? 0.12 : 0.36), rnd, 1.4);
+      const [m, o] = [off(a.p, [-a.n[2], 0, a.n[0]], -w), off(a.p, [-a.n[2], 0, a.n[0]], w)];
+      const n = unit([a.n[0], 0.9, a.n[2]]);
+      s.triNv(m, o, e, n, n, n, c, c, c, [a.n[0], 0.7, a.n[2]]);
+      s.triNv(m, o, e, n, n, n, c, c, c, [-a.n[0], -0.7, -a.n[2]]);
     }
-    for (let i = 0; i < 26; i++) {
-      const [end, u] = [i % 2, 0.04 + rnd() * 0.92];
-      const p = at(u, end);
-      const n = end ? 1 : -1;
-      const c = vary(tone(hex, 0.05), rnd, 1.8);
-      for (const k of [-1, 1])
-        s.tri(
-          off(p, [1, 0, 0], -0.013),
-          off(p, [1, 0, 0], 0.013),
-          [p[0] + (rnd() - 0.5) * 0.05, p[1] - 0.02 - rnd() * 0.05, p[2] + n * (0.012 + rnd() * 0.03)],
-          k > 0 ? c : tone(c, -0.2),
-          [0, 0.3, n * k],
-        );
-    }
-    // Two ropes sunk into it.
-    for (const v of [0.24, 0.74]) {
-      const path = Array.from({ length: 11 }, (_, i): V3 => {
-        const p = at(i / 10, v);
-        const o = unit([p[0], p[1] - b.y - 0.04, 0]);
-        return off(p, o, i === 0 || i === 10 ? 0 : 0.007);
-      });
-      rod(
-        s,
-        [
-          [path[0]![0] * 0.92, b.y + 0.06, path[0]![2]],
-          ...path,
-          [path[10]![0] * 0.92, b.y + 0.06, path[10]![2]],
-        ],
-        0.0058,
-        HEMP,
-        { sides: 4 },
-      );
+    // Two ropes over it, sunk where they cross.
+    for (const z of [-0.42, 0.4]) {
+      const side = (k: number, y: number): V3 => [b.half + COURSES[k]![3] + 0.004, b.y + y, zm + z * L];
+      const right: V3[] = [
+        [b.half + 0.012, b.y + 0.02, zm + z * L],
+        side(0, 0.09),
+        side(1, 0.168),
+        [b.half + COURSES[2]![3], b.y + 0.246, zm + z * L],
+        [b.half * 0.5, b.y + 0.304, zm + z * L],
+      ];
+      const left = [...right].reverse().map(([x, y, w]): V3 => [-x, y, w]);
+      rod(s, [...right, [0, crown + 0.001, zm + z * L], ...left], 0.0062, HEMP, { sides: 4 });
     }
     // The fork stuck in the top.
     s.surface(SURFACE.woodGrain);
     rod(
       s,
       [
-        [0.05, b.y + 0.28, -0.12],
-        [0.1, b.y + 0.56, -0.2],
+        [0.05, b.y + 0.28, zm - 0.02],
+        [0.1, b.y + 0.52, zm - 0.09],
       ],
       0.0072,
       0xd2b182,
@@ -360,32 +375,100 @@ const casks: Loader = (s, b, rnd) => {
   lash(s, b, 0.01, b.y + 0.222, 0.8);
 };
 
+/** A fleece rolled up and corded, its end toward you: `r` is half its height. */
+export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () => number): void {
+  const was = s.currentSurface;
+  const [rx, ry, rz] = [r * 1.03, r * 0.86, r * 1.02];
+  s.surface(SURFACE.plain);
+  const wool = vary(0xefe8d8, rnd, 0.8);
+  // Swelled each side of its cord, lit from above and gray beneath.
+  const turns = [
+    [-1, 0.5],
+    [-0.8, 0.86],
+    [-0.42, 1],
+    [-0.1, 0.9],
+    [0.24, 1.02],
+    [0.66, 0.94],
+    [0.92, 0.7],
+  ] as const;
+  const plump = turns.map(([t, k]) => [t, k * (0.97 + rnd() * 0.06)] as const);
+  loft(
+    s,
+    plump.map(([t, k]) => [[x, y - (1 - k) * ry * 0.12, z + t * rz], k * rx, k * ry]),
+    10,
+    (_, up) => tone(wool, up > 0 ? 0.42 * up : 0.24 * up),
+  );
+  const M = 10;
+  for (const [n, [t, k]] of [
+    [-1, plump[0]!],
+    [1, plump[plump.length - 1]!],
+  ] as const) {
+    const at = (j: number, q: number, d: number): V3 => {
+      const a = (j / M) * TAU;
+      return [
+        x + Math.cos(a) * k * rx * q,
+        y - (1 - k) * ry * 0.12 + Math.sin(a) * k * ry * q,
+        z + t * rz + n * d,
+      ];
+    };
+    for (let j = 0; j < M; j++) {
+      const g: V3 = unit([at(j + 0.5, 1, 0)[0] - x, at(j + 0.5, 1, 0)[1] - y, n * r * 0.8]);
+      s.triNv(
+        at(j, 1, 0),
+        at(j + 1, 1, 0),
+        at(0, 0, r * 0.12),
+        g,
+        g,
+        [0, 0, n],
+        tone(wool, -0.02),
+        tone(wool, -0.02),
+        tone(wool, 0.2),
+        [0, 0, n],
+      );
+    }
+  }
+  // The turns of the roll, seen on its end, and the cord about its middle.
+  const [t1, k1] = plump[plump.length - 1]!;
+  const start = rnd() * TAU;
+  rod(
+    s,
+    Array.from({ length: 13 }, (_, i): V3 => {
+      const [a, q] = [start + (i / 12) * TAU * 1.6, 0.82 - (i / 12) * 0.68];
+      return [
+        x + Math.cos(a) * q * k1 * rx,
+        y - (1 - k1) * ry * 0.12 + Math.sin(a) * q * k1 * ry,
+        z + t1 * rz + (1 - q) * r * 0.12 + r * 0.012,
+      ];
+    }),
+    r * 0.042,
+    tone(wool, -0.26),
+    { sides: 3 },
+  );
+  rod(
+    s,
+    Array.from({ length: 11 }, (_, i): V3 => [
+      x + Math.cos((i / 10) * TAU) * rx * 0.915,
+      y - ry * 0.012 + Math.sin((i / 10) * TAU) * ry * 0.915,
+      z - rz * 0.1,
+    ]),
+    r * 0.046,
+    0xa9875c,
+    { sides: 4 },
+  );
+  s.surface(was);
+}
+
 /** Fleeces rolled and corded, soft as they look. */
 const fleeces: Loader = (s, b, rnd) => {
   for (const [x, y, z, r] of [
-    [-0.115, 0.075, -0.25, 0.1],
-    [0.115, 0.078, -0.24, 0.102],
-    [-0.115, 0.076, -0.06, 0.1],
-    [0.115, 0.074, -0.05, 0.1],
-    [0, 0.072, 0.11, 0.1],
-    [0, 0.19, -0.16, 0.1],
-  ] as const) {
-    s.surface(SURFACE.cloth);
-    const wool = vary(0xf1ebdc, rnd, 0.8);
-    s.blob(x, b.y + y, z, r * 1.06, r * 0.78, r * 0.92, wool, 1, rnd, 0.12, tone(wool, 0.3));
-    s.surface(SURFACE.plain);
-    rod(
-      s,
-      Array.from({ length: 9 }, (_, i): V3 => [
-        x + Math.cos((i / 8) * TAU) * r * 1.03,
-        b.y + y + Math.sin((i / 8) * TAU) * r * 0.76,
-        z,
-      ]),
-      0.0046,
-      0xa9875c,
-      { sides: 3 },
-    );
-  }
+    [-0.115, 0.079, -0.25, 0.1],
+    [0.115, 0.082, -0.24, 0.102],
+    [-0.115, 0.08, -0.06, 0.1],
+    [0.115, 0.078, -0.05, 0.1],
+    [0, 0.076, 0.11, 0.1],
+    [0, 0.198, -0.16, 0.1],
+  ] as const)
+    rolledFleece(s, [x, b.y + y, z], r, rnd);
 };
 
 /** Bolts of cloth laid like logs, their ends rolled. */
