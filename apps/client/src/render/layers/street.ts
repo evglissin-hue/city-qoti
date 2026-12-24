@@ -11,7 +11,9 @@ import { content, type Era } from '@qoti/content';
 import { entranceTiles, facing, Flags, footprintSize, MAP_SIZE, Road, TILE_FP, type Rot4 } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { KeyedBatch } from '../batch';
+import { decorPlanting } from '../decorVariant';
 import { drawDef } from '../defs';
+import { decorPlants } from '../kitGeometry';
 import { type LightDisc } from '../lightMap';
 import {
   LAMP_ERA_PIN,
@@ -24,6 +26,8 @@ import {
 } from '../lighting';
 import { levelFor, type Level } from '../lod';
 import type { Mirror } from '../../state/mirror';
+import { placeHash } from '../../state/placeHash';
+import { plantingBoard } from '../plantingBoard';
 import { groundY } from '../surface';
 import { SHOP_KITS } from './lights';
 import type { LayerContext, RenderLayer } from './types';
@@ -529,11 +533,32 @@ export function streetLayer(): RenderLayer {
     }
     levelsDirty = true;
     dirty = false;
+    plantPots();
     if (ctx.env) {
       const discs = streetDiscs(pieces);
       if (ctx.env.lightWriter.set(STREET_LIGHT_SOURCE, discs)) wrote = true;
     }
     return true;
+  }
+
+  /** What somebody has planted in each of the street's pots, by the place it stands (`plantingBoard.ts`). */
+  function plantPots(): void {
+    if (!ctx) return;
+    const board = plantingBoard(ctx.mirror);
+    const standing = new Set<string>();
+    pieces.forEach((p, i) => {
+      if (p.kit !== 'planter') return;
+      const [fx, fz] = [Math.round(p.x * TILE_FP), Math.round(p.z * TILE_FP)];
+      const id = `street:${fx},${fz}`;
+      standing.add(id);
+      board.set(
+        id,
+        decorPlants('planter', 0, decorPlanting('planter', fx, fz)),
+        matrices[i]!,
+        placeHash(fx, fz, 5),
+      );
+    });
+    board.retain('street:', standing);
   }
 
   /** Puts every piece in the batch at its level (nearest level by the camera when there is one). */
