@@ -13,7 +13,7 @@ import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
 import { meadowPaint } from '../meadowPaint';
-import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { SurfaceTiles, surfaceY, WATER_Y, type SurfaceReader } from '../surface';
 import { SNOW_GLSL } from '../snowfield';
 import { WASH_GLSL } from '../washes';
 import type { LayerContext, RenderLayer } from './types';
@@ -54,6 +54,8 @@ const CHANNEL_Y = WATER_Y - 0.02;
 const TROUGH_Y = WATER_Y - 0.3;
 /** How far the inner edge sits under the terrain. */
 const SINK = 0.03;
+/** How far in from the edge the ground there is sampled, in tiles. */
+const EDGE_DEEP = 3;
 /** How high a wood stands over its hill (world units). */
 const CANOPY = 1.5;
 
@@ -582,6 +584,27 @@ function landMaterial(env: WorldEnv): MeshLambertMaterial {
   return m;
 }
 
+/**
+ * The ground's height at points within two tiles of the map's edge, which `buildHorizon` asks for by the
+ * thousand: the tiles along a side of the map are worked out together, once, when a point on it is first asked.
+ */
+export function edgeReader(map: SurfaceReader, size: number): (px: number, pz: number) => number {
+  const sides: (SurfaceTiles | undefined)[] = [];
+  const far = size - EDGE_DEEP;
+  const [lo, hi] = [-2, size + 1];
+  return (px, pz) => {
+    const on = pz < EDGE_DEEP ? 0 : px > far ? 1 : pz > far ? 2 : 3;
+    let tiles = sides[on];
+    if (!tiles) {
+      tiles = sides[on] = new SurfaceTiles(map);
+      const [near, away] = on === 0 || on === 3 ? [lo, EDGE_DEEP + 2] : [far - 2, hi];
+      if (on === 0 || on === 2) tiles.cache(lo, near, hi, away);
+      else tiles.cache(near, lo, away, hi);
+    }
+    return surfaceY(tiles, px, pz);
+  };
+}
+
 export function horizonLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let env: WorldEnv | null = null;
@@ -596,12 +619,11 @@ export function horizonLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       const mirror: Mirror = c.mirror;
-      const tiles = new SurfaceTiles(mirror);
       const size = MAP_SIZE;
       const input: HorizonInput = {
         size,
         seed: horizonSeed(mirror.meta),
-        edgeY: (px, pz) => surfaceY(tiles, px, pz),
+        edgeY: edgeReader(mirror, size),
         exits: findRiverExits(size, (x, z) => mirror.water(x, z) > 0),
       };
       const built = buildHorizon(input);

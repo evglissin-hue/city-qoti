@@ -54,5 +54,7 @@ What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", 
 | The same, still | 1,800 | 1,587 | 0.88 |
 | The valley at 120, moving | 1,563 | 1,263 | 0.81 |
 | The same, still | 2,777 | 2,540 | 0.91 |
+| In a wood at 40, moving | 1,573 | 1,403 | 0.89 |
+| The same, still | 3,040 | 2,942 | 0.97 |
 
-Draws go from 65 to 47, from 63 to 46 and from 46 to 39 in the three views, triangles from 504 to 430 thousand, from 512 to 404 and from 623 to 506. Opening shows no difference that holds from one run to the next. The two brush sheets take about 137 ms to paint and the plants' sheet about 146, the latter spread over the first frames. The copy measured is from before the last work on the bushes, which June hardly sees. Not measured: the whole game with its town, a frame under snow (which reads four more texels a pixel), and the laptops.
+Draws go from 65 to 47, 63 to 46, 46 to 39 and 67 to 52 in the four views, triangles from 504 to 430 thousand, 512 to 404, 623 to 506 and 844 to 815. Opening shows no difference that holds from one run to the next; the country beyond is built in about 90 ms, its ground along the valley's edge worked out a side at a time. The two brush sheets take about 137 ms to paint and the plants' sheet about 146, the latter spread over the first frames. The copy measured is from before the last work on the bushes, which June hardly sees. Not measured: the whole game with its town, a frame under snow (which reads four more texels a pixel), and the laptops.
