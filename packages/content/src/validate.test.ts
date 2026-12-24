@@ -193,6 +193,18 @@ describe('content', () => {
         'rain-barrel',
         'tool-rack',
         'weathervane',
+        // What the river, the wood and the hill leave where they have been (wilds.ts)
+        'bramble-heap',
+        'giant-crown',
+        'giant-roots',
+        'giant-trunk',
+        'gravel-heap',
+        'leaning-stone',
+        'loose-stone',
+        'low-snowdrift',
+        'snowdrift',
+        'standing-stone',
+        'valley-spring',
         // Signature pieces of the callings (locked until R3 brings callings back)
         'millstone-bench',
         'rose-arch',
@@ -490,13 +502,15 @@ describe('I1 content', () => {
     // Festival pieces are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces wait, locked, for R3 to bring callings back earned. A
     // lean's landmark comes with the valley and is never unlocked. A memorial is unlocked by
-    // the trouble that leaves its mark (systems/marks), not by a list.
+    // the trouble that leaves its mark (systems/marks), not by a list. What the valley itself leaves
+    // is nobody's to place.
     for (const d of decor.filter(
       (x) =>
         x.locked &&
         !x.festival &&
         !x.tags.includes('calling') &&
         !x.tags.includes('lean-landmark') &&
+        !x.tags.includes('valley-own') &&
         !x.tags.includes('memorial'),
     ))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
@@ -528,12 +542,13 @@ describe('I1 content', () => {
 
   it('gives each P5H piece a warm line on how to earn it (P5H)', () => {
     const open = ['bird-table', 'log-seat', 'wishing-well'];
-    // P7J's show prizes are not P5H's set, nor are P12E's memorials.
+    // P7J's show prizes are not P5H's set, nor are P12E's memorials, nor what the valley leaves.
     const cozy = decor.filter(
       (d) =>
         d.art.kit === d.id &&
         (d.earn || open.includes(d.id)) &&
         !d.tags.includes('prize') &&
+        !d.tags.includes('valley-own') &&
         !d.tags.includes('memorial'),
     );
     // And the two story pieces (the honey stand, the street clock), and Old Town's two (the

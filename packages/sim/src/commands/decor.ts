@@ -17,6 +17,7 @@ import { bumpPlaceInputs } from '../systems/places/inputs';
 import { settleMemorials } from '../systems/marks/write';
 import { eraOpen } from '../systems/era/api';
 import { pieceDeed } from '../systems/wilds/deeds';
+import { laidBy, stillOwed, takeLaid } from '../systems/wilds/laid';
 
 /** Rect of tiles around a decor center, for charm and walkability. */
 function decorRect(fx: number, fz: number): [number, number, number, number] {
@@ -78,9 +79,11 @@ function addDecor(
   fx: number,
   fz: number,
   rot: number,
+  /** One the valley laid by, going down again: the town's own, festival or no festival. */
+  laid = false,
 ): void {
   const d: Decor = { id: takeId(state), def, fx, fz, rot, builtBy: seat };
-  if (temporaryPiece(state, content.decorById.get(def))) {
+  if (!laid && temporaryPiece(state, content.decorById.get(def))) {
     d.festival = { kept: false };
     state.festival.pieces.push(d.id);
   }
@@ -102,22 +105,26 @@ export const place: HandlerFor<'decor.place'> = {
     if (!def) return 'INVALID';
     // A lean's landmark comes with the valley; nobody places another.
     if (isLandmarkDef(def.id)) return 'NOT_ALLOWED';
-    const locked: RejectReason | null = lockedReason(state, def);
+    // (One that is laid by was theirs already, and owes nobody anything.)
+    const laid = laidBy(state, def.id) > 0;
+    const locked: RejectReason | null = laid ? null : lockedReason(state, def);
     if (locked) return locked;
     if (state.decor.length >= DECOR_CAP) return 'TOO_MANY';
     const result = canPlaceDecor(worldIndex(state).reader, def, cmd.fx, cmd.fz, cmd.rot);
     if (!result.ok) return result.reason ?? 'INVALID';
     if (shutsDoor(state, [{ def: def.id, fx: cmd.fx, fz: cmd.fz }])) return 'CUT_OFF';
-    return temporaryPiece(state, def) ? null : decorBlocked(state, def);
+    return laid || temporaryPiece(state, def) ? null : decorBlocked(state, def);
   },
   apply(state, seat, cmd, ctx) {
     const def = content.decorById.get(cmd.def)!;
-    if (!temporaryPiece(state, def)) chargeDecor(state, ctx, def);
-    addDecor(state, ctx, seat, cmd.def, cmd.fx, cmd.fz, cmd.rot);
+    const laid = laidBy(state, def.id) > 0;
+    if (laid) takeLaid(state, def.id);
+    else if (!temporaryPiece(state, def)) chargeDecor(state, ctx, def);
+    addDecor(state, ctx, seat, cmd.def, cmd.fx, cmd.fz, cmd.rot, laid);
   },
 };
 
-/** Charged pieces per def (festival temporary pieces are free), in first-seen order. */
+/** Charged pieces per def (festival temporary pieces are free, and those laid by), in first-seen order. */
 function pieceCounts(state: WorldState, pieces: readonly DecorPiece[]): Map<DecorDef, number> {
   const counts = new Map<DecorDef, number>();
   for (const p of pieces) {
@@ -125,6 +132,7 @@ function pieceCounts(state: WorldState, pieces: readonly DecorPiece[]): Map<Deco
     if (!def) continue;
     counts.set(def, (counts.get(def) ?? 0) + (temporaryPiece(state, def) ? 0 : 1));
   }
+  for (const [def, n] of counts) counts.set(def, stillOwed(state, def.id, n));
   return counts;
 }
 
@@ -162,17 +170,23 @@ export const placeRun: HandlerFor<'decor.placeRun'> = {
       )
     )
       return 'CUT_OFF';
-    return temporaryPiece(state, def) ? null : decorBlocked(state, def, result.segments.length);
+    const owed = temporaryPiece(state, def) ? 0 : stillOwed(state, def.id, result.segments.length);
+    return owed > 0 ? decorBlocked(state, def, owed) : null;
   },
   apply(state, seat, cmd, ctx) {
     if (cmd.pieces) {
       for (const [def, n] of pieceCounts(state, cmd.pieces)) if (n > 0) chargeDecor(state, ctx, def, n);
-      for (const p of cmd.pieces) addDecor(state, ctx, seat, p.def, p.fx, p.fz, p.rot);
+      for (const p of cmd.pieces) {
+        takeLaid(state, p.def);
+        addDecor(state, ctx, seat, p.def, p.fx, p.fz, p.rot);
+      }
       return;
     }
     const def = content.decorById.get(cmd.def)!;
     const { segments } = canPlaceDecorRun(worldIndex(state).reader, def, cmd.from, cmd.to);
-    if (!temporaryPiece(state, def)) chargeDecor(state, ctx, def, segments.length);
+    const owed = temporaryPiece(state, def) ? 0 : stillOwed(state, def.id, segments.length);
+    if (owed > 0) chargeDecor(state, ctx, def, owed);
+    takeLaid(state, def.id, segments.length);
     for (const s of segments) addDecor(state, ctx, seat, def.id, s.fx, s.fz, s.rot);
   },
 };

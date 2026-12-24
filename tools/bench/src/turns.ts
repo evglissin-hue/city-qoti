@@ -25,6 +25,7 @@ import { hungryHouseholds } from '../../../packages/sim/src/view/health';
 import { groundFor, moveOf } from '../../../packages/sim/src/systems/wilds/foretell';
 import { readLand } from '../../../packages/sim/src/systems/wilds/land';
 import { makeMove } from '../../../packages/sim/src/systems/wilds/night';
+import { IDLE, idlePath } from '../../../packages/sim/test/wilds/path';
 import { hurts, standing } from '../../../packages/sim/test/wilds/safety';
 import { autoplay } from './autoplay';
 
@@ -71,6 +72,8 @@ export function everyMove(valley: string, save: Uint8Array): TurnRow[] {
   const year = Math.floor(dayOf(deserialize(save)) / DAYS_PER_YEAR);
   return wildTurns.map((def) => {
     const s = deserialize(save);
+    // (Two of them are about a walk nobody takes, and the autoplayer never lays one.)
+    if (IDLE[def.id]) idlePath(s, createTickCtx(s), IDLE[def.id]!);
     const g = groundFor(readLand(s), def, year, []);
     if (!g) return { valley, turn: def.id, tiles: null, faults: [] };
     const move = moveOf(s, def, g, dayOf(s), dayOf(s) + 8);
@@ -114,8 +117,9 @@ export function playOn(s: WorldState, days: number): Days {
 /** As many of the moves as one valley has room for, all in one night. */
 export function allAtOnce(valley: string, s: WorldState): { moves: WildMove[]; faults: string[] } {
   const year = Math.floor(dayOf(s) / DAYS_PER_YEAR);
-  const before = standing(s);
   const ctx = createTickCtx(s);
+  for (const where of ['wood', 'slope'] as const) idlePath(s, ctx, where);
+  const before = standing(s);
   const moves: WildMove[] = [];
   for (const def of wildTurns) {
     const g = groundFor(readLand(s), def, year, moves);

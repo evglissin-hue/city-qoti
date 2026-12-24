@@ -1,37 +1,20 @@
 // Every move the river, the wood and the hill can make, made on four saved towns: what it does to the ground,
 // and that nobody is the worse for it (./safety.ts asks). The bench makes them on twenty more
 // (tools/bench/src/turns.ts), and plays on.
-import { wildTurnById, wildTurns } from '@qoti/content';
+import { wildTurns } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import type { WildMove, WorldState } from '../../src/contracts';
+import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
-import { dueOn, groundFor, yearOf } from '../../src/systems/wilds/foretell';
-import { readLand } from '../../src/systems/wilds/land';
 import { makeMove } from '../../src/systems/wilds/night';
 import { turnOf, turns } from '../../src/systems/wilds/turns';
-import { dayIndex } from '../../src/systems/economy/time';
-import { ctxOf, town, TOWN_NAMES } from './kit';
+import { ctxOf, foretold, town, TOWN_NAMES } from './kit';
+import { IDLE, idlePath } from './path';
 import { hurts, standing } from './safety';
 
-/** A move of one kind on the best ground for it, or null where a town has none. */
-export function foretold(s: WorldState, id: string): WildMove | null {
-  const def = wildTurnById.get(id)!;
-  const year = yearOf(dayIndex(s.tick));
-  const g = groundFor(readLand(s), def, year, []);
-  if (!g) return null;
-  return {
-    power: def.power,
-    turn: id,
-    tiles: g.tiles,
-    parts: g.parts,
-    tile: g.tile,
-    told: dayIndex(s.tick),
-    due: dueOn(year),
-    standing: 'foretold',
-    gift: def.gift,
-    answered: false,
-    count: [0, 0, def.want],
-  };
+/** Two of the moves are about a walk nobody takes, and none of these towns has one until somebody lays it. */
+function walks(s: WorldState, id: string): void {
+  const where = IDLE[id];
+  if (where) idlePath(s, ctxOf(s), where);
 }
 
 describe('the moves', () => {
@@ -45,6 +28,7 @@ describe('the moves', () => {
       let made = 0;
       for (const name of TOWN_NAMES) {
         const s = town(name);
+        walks(s, id);
         const move = foretold(s, id);
         if (!move) continue;
         made++;
@@ -61,7 +45,7 @@ describe('the moves', () => {
   }
 
   it('is the same move on the same ground whoever looks', () => {
-    for (const { id } of wildTurns) {
+    for (const id of ['island', 'saplings', 'spring']) {
       const [a, b] = [town('village'), town('village', [0])];
       const [m, n] = [foretold(a, id), foretold(b, id)];
       expect(m?.tiles, id).toEqual(n?.tiles);

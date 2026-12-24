@@ -408,8 +408,8 @@ export const wildDeeds: readonly WildDeedDef[] = [
     most: 20,
     look: true,
     because: {
-      one: ['A run of sheep on the grass. It had missed being nibbled.'],
-      many: ['{N} runs of sheep on the grass. It had missed being nibbled.'],
+      one: ['A run of sheep on the grass. It had missed being mown.'],
+      many: ['{N} runs of sheep on the grass. It had missed being mown.'],
     },
   },
   {

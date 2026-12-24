@@ -23,6 +23,8 @@ export interface Land {
   state: WorldState;
   /** Ground the town stands on or uses (1), which no move may touch. */
   kept: Uint8Array;
+  /** The ground round every front step (1): even a field gives a door room. */
+  doors: Uint8Array;
   /** Tiles to the nearest building (the larger of the two axes), `FAR` past that. */
   home: Uint8Array;
   river: RiverRows | null;
@@ -84,10 +86,11 @@ function round(kept: Uint8Array, tile: number, by: number): void {
   mark(kept, x - by, z - by, x + by, z + by);
 }
 
-/** Everything the town stands on, sits at, sows, means to build on or has put a line round. */
-function keep(state: WorldState): Uint8Array {
+/** Everything the town stands on, sits at, sows, means to build on or has put a line round; and its doors. */
+function keep(state: WorldState): Pick<Land, 'kept' | 'doors'> {
   const m = state.map;
   const kept = new Uint8Array(S * S);
+  const doors = new Uint8Array(S * S);
   mark(kept, 0, 0, S - 1, RIM - 1);
   mark(kept, 0, S - RIM, S - 1, S - 1);
   mark(kept, 0, 0, RIM - 1, S - 1);
@@ -100,6 +103,7 @@ function keep(state: WorldState): Uint8Array {
     mark(kept, b.x - by, b.z - by, b.x + w - 1 + by, b.z + d - 1 + by);
     const { front } = entranceTiles(def, b.x, b.z, b.rot);
     round(kept, front[1] * S + front[0], ROUND_BUILDING);
+    round(doors, front[1] * S + front[0], ROUND_BUILDING);
   }
   for (let i = 0; i < S * S; i++) {
     const road = m.road[i]!;
@@ -121,7 +125,7 @@ function keep(state: WorldState): Uint8Array {
     if (!def || !(def.seats || def.standing || def.tags.includes('lean-landmark'))) continue;
     round(kept, Math.floor(d.fz / TILE_FP) * S + Math.floor(d.fx / TILE_FP), 1);
   }
-  return kept;
+  return { kept, doors };
 }
 
 /** Tiles to the nearest footprint, by the larger of the two axes (two sweeps over the map). */
@@ -152,7 +156,7 @@ export function homeDistance(state: WorldState): Uint8Array {
 }
 
 export function readLand(state: WorldState): Land {
-  return { state, kept: keep(state), home: homeDistance(state), river: riverRows(state) };
+  return { state, ...keep(state), home: homeDistance(state), river: riverRows(state) };
 }
 
 /** Bare, dry, unused ground: nobody's, with nothing on it but grass, sand or trees. */

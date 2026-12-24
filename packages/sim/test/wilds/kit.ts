@@ -1,10 +1,13 @@
 // Grown towns for the valley to take its turn in, and the hours of its year: three saved valleys and the
 // client's village on the river, none of them made for it.
+import { wildTurnById } from '@qoti/content';
 import { DAYS_PER_YEAR, MAP_SIZE, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/constants';
-import type { SeatId, WorldState } from '../../src/contracts';
+import type { SeatId, WildMove, WorldState } from '../../src/contracts';
 import { base64ToBytes } from '../../src/state/base64';
 import { deserialize } from '../../src/state/serialize';
 import { dayIndex } from '../../src/systems/economy/time';
+import { dueOn, groundFor, yearOf } from '../../src/systems/wilds/foretell';
+import { readLand } from '../../src/systems/wilds/land';
 import { createTickCtx, runTick, type SimCtx } from '../../src/turn';
 import v13 from '../golden/v13-willow-day60.json';
 import v14 from '../golden/v14-grown-village.json';
@@ -59,4 +62,25 @@ export function ctxOf(s: WorldState): SimCtx {
 
 export function at(tile: number): [number, number] {
   return [tile % S, Math.floor(tile / S)];
+}
+
+/** A move of one kind on the best ground for it, or null where a town has none. */
+export function foretold(s: WorldState, id: string): WildMove | null {
+  const def = wildTurnById.get(id)!;
+  const year = yearOf(dayIndex(s.tick));
+  const g = groundFor(readLand(s), def, year, []);
+  if (!g) return null;
+  return {
+    power: def.power,
+    turn: id,
+    tiles: g.tiles,
+    parts: g.parts,
+    tile: g.tile,
+    told: dayIndex(s.tick),
+    due: dueOn(year),
+    standing: 'foretold',
+    gift: def.gift,
+    answered: false,
+    count: [0, 0, def.want],
+  };
 }

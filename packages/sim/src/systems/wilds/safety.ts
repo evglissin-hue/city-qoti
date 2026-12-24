@@ -8,7 +8,8 @@ import type { WorldState } from '../../contracts';
 import { Road, Terrain, Water } from '../../map/layers';
 import { decorClosed } from '../../rules/reach';
 import type { TileEdit } from './change';
-import { beside, isRiver, tileAt } from './land';
+import { placeIndex } from '../places/index';
+import { apart, beside, isRiver, tileAt } from './land';
 
 const S = MAP_SIZE;
 
@@ -141,7 +142,7 @@ export function cutsOff(state: WorldState, edits: readonly TileEdit[]): boolean 
 /**
  * Whether the town's roads would come apart: carts, porters and everything that reaches by road go by them,
  * so two ends that were joined by the road that goes must still be joined, and by no more than a few steps
- * the longer. (The end of a path that leads nowhere joins nothing.)
+ * the longer. The end of a walk that leads to nobody's door joins nothing, and is only a walk.
  */
 function partsRoads(state: WorldState, edits: readonly TileEdit[], road: Uint8Array): boolean {
   const taken = new Set<number>();
@@ -149,12 +150,38 @@ function partsRoads(state: WorldState, edits: readonly TileEdit[], road: Uint8Ar
   if (taken.size === 0) return false;
   const ends: number[] = [];
   for (const t of taken)
-    for (const n of beside(t)) if (road[n] && !taken.has(n) && !ends.includes(n)) ends.push(n);
+    for (const n of beside(t))
+      if (road[n] && !taken.has(n) && !ends.includes(n) && leadsToSomebody(state, road, n)) ends.push(n);
   for (let i = 1; i < ends.length; i++) {
     const before = byRoad(state.map.road, ends[i]!, ends[0]!, 400);
     if (before >= 0 && byRoad(road, ends[i]!, ends[0]!, before + ROUND_BY_ROAD) < 0) return true;
   }
   return false;
+}
+
+/** Road longer than this goes somewhere, whatever stands along it. */
+const LONG_WAY = 80;
+
+/** Whether a road, followed from here, comes to anything of anybody's: a wall, a field, a plot, a bridge, a street, a seat with a name. */
+function leadsToSomebody(state: WorldState, road: Uint8Array, from: number): boolean {
+  const m = state.map;
+  const run = [from];
+  const seen = new Set(run);
+  for (let h = 0; h < run.length; h++) {
+    const t = run[h]!;
+    if (run.length > LONG_WAY || m.water[t] || road[t]! >= Road.lane) return true;
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const j = t + dz * S + dx;
+        if (m.occupant[j] || m.lot[j] || m.zone[j] || m.fieldOwner[j]) return true;
+      }
+    for (const n of beside(t)) {
+      if (!road[n] || seen.has(n)) continue;
+      seen.add(n);
+      run.push(n);
+    }
+  }
+  return placeIndex(state).places.some((p) => p.tiles.some((t) => run.some((r) => apart(r, t) <= 2)));
 }
 
 /** Steps along the roads from one tile to another, or -1 when it is more than `most` of them. */
@@ -254,9 +281,27 @@ function pieces(
   return of;
 }
 
+/**
+ * Whether anything has happened there: a seat with a memory, the mark of a trouble, a pattern of the Pattern
+ * Book, this season's festival. None was there when the ground was chosen (./land.ts, `keep`); a year goes by
+ * quickly, and some of it is spent on benches.
+ */
+function meansSomething(state: WorldState, tiles: readonly number[]): boolean {
+  const on = new Set(tiles);
+  const places = placeIndex(state);
+  for (const p of state.places)
+    if ((p.memories?.length ?? 0) > 0 && places.byId.get(p.id)?.tiles.some((t) => on.has(t))) return true;
+  if (state.marks.some((mark) => on.has(mark.tile))) return true;
+  if (state.hearth.sites.some((site) => site.tiles.some((t) => on.has(t)))) return true;
+  const site = state.festival.plan?.site;
+  if (!site || !('rect' in site)) return false;
+  const [x0, z0, x1, z1] = site.rect;
+  return tiles.some((t) => t % S >= x0 && t % S <= x1 && t >= z0 * S && t < (z1 + 1) * S);
+}
+
 /** Whether a move may be made as it stands: small enough, nobody's ground, the map whole, everybody still home. */
 export function isSafe(state: WorldState, tiles: readonly number[], edits: readonly TileEdit[]): boolean {
   if (tiles.length === 0 || tiles.length > WILDS.mostTiles) return false;
   for (const e of edits) if (isTaken(state, e)) return false;
-  return holdsTogether(state, edits) && !cutsOff(state, edits);
+  return !meansSomething(state, tiles) && holdsTogether(state, edits) && !cutsOff(state, edits);
 }
