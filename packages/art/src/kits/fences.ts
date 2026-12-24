@@ -665,7 +665,7 @@ export const fence: Kit = {
     else if (kind === 'rope') ropeFence(s, look, rnd);
     else paleFence(s, look, kind === 'paintedPale', rnd);
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 
@@ -827,7 +827,7 @@ export const ironRailing: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
 

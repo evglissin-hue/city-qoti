@@ -484,6 +484,6 @@ export const lowWall: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };

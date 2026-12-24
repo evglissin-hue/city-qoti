@@ -7,8 +7,20 @@ import type { BufferGeometry } from 'three';
 import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
+import { cut, hang, rod, tone, unit } from './handwork';
+import {
+  fewBricks,
+  ginWheel,
+  mortarBucket,
+  sandHeap,
+  scaffoldRound,
+  stakeAt,
+  timber,
+  trestle,
+} from './scaffold';
+import { cask } from './stores';
 import { pileOf } from './goods';
-import { ladder, groundPatch } from './props';
+import { groundPatch } from './props';
 import { roofPart, type RoofShape } from './roofs';
 
 interface Massing {
@@ -108,13 +120,7 @@ export interface ConstructionOptions {
 }
 
 const FRAME = 0xb88a58;
-const POLE = 0xcfae7c;
 const STRING = 0xf7f4ec;
-
-function stake(s: ShapeBuilder, x: number, z: number, flag: number): void {
-  beam(s, [x, 0, z], [x, 0.26, z], 0.014, FRAME);
-  s.box(x - 0.002, 0.2, z, x + 0.002, 0.25, z + 0.06, flag);
-}
 
 function frame(
   s: ShapeBuilder,
@@ -133,12 +139,12 @@ function frame(
     [x1, z1],
     [x0, z1],
   ] as const)
-    beam(s, [x, y0, z], [x, y1, z], 0.035, wood);
+    timber(s, [x, y0, z], [x, y1, z], 0.035, wood);
   const ring = (y: number, t: number): void => {
-    beam(s, [x0, y, z0], [x1, y, z0], t, wood);
-    beam(s, [x1, y, z0], [x1, y, z1], t, wood);
-    beam(s, [x1, y, z1], [x0, y, z1], t, wood);
-    beam(s, [x0, y, z1], [x0, y, z0], t, wood);
+    timber(s, [x0, y, z0], [x1, y, z0], t, wood);
+    timber(s, [x1, y, z0], [x1, y, z1], t, wood);
+    timber(s, [x1, y, z1], [x0, y, z1], t, wood);
+    timber(s, [x0, y, z1], [x0, y, z0], t, wood);
   };
   ring(y0 + 0.03, 0.03);
   ring(y1 - 0.03, 0.03);
@@ -167,9 +173,9 @@ function frame(
       const t = i / n;
       const x = a[0] + (b[0] - a[0]) * t;
       const z = a[1] + (b[1] - a[1]) * t;
-      beam(s, [x, y0, z], [x, y1, z], 0.02, wood);
+      timber(s, [x, y0, z], [x, y1, z], 0.02, wood);
     }
-    beam(
+    timber(
       s,
       [a[0], y0 + 0.05, a[1]],
       [a[0] + (b[0] - a[0]) * 0.35, y1 - 0.05, a[1] + (b[1] - a[1]) * 0.35],
@@ -177,29 +183,6 @@ function frame(
       wood,
     );
   }
-}
-
-function scaffold(
-  s: ShapeBuilder,
-  x0: number,
-  z0: number,
-  x1: number,
-  z1: number,
-  h: number,
-  rnd: () => number,
-): void {
-  const pole = vary(POLE, rnd, 0.5);
-  const o = 0.16;
-  const front = z1 + o;
-  for (const x of [x0 - o, (x0 + x1) / 2, x1 + o]) beam(s, [x, 0, front], [x, h + 0.2, front], 0.014, pole);
-  for (const z of [z0 - o, (z0 + z1) / 2]) beam(s, [x1 + o, 0, z], [x1 + o, h + 0.2, z], 0.014, pole);
-  const level = h * 0.55;
-  beam(s, [x0 - o, level, front], [x1 + o, level, front], 0.012, pole);
-  beam(s, [x0 - o, h + 0.1, front], [x1 + o, h + 0.1, front], 0.012, pole);
-  beam(s, [x1 + o, level, z0 - o], [x1 + o, level, front], 0.012, pole);
-  // Planks to stand on, and a ladder up.
-  s.box(x0 - o, level, z1 + 0.02, x1 + o, level + 0.025, front + 0.08, vary(0xd8ae78, rnd, 0.5));
-  ladder(s, [x0 + 0.1, 0, front + 0.28], [x0 + 0.1, level + 0.1, front + 0.04], [1, 0, 0]);
 }
 
 /** Where delivered materials pile up: along the front of the site, then down the side. */
@@ -243,33 +226,14 @@ export function upgradeScaffold(
   const z0 = m.inset[1];
   const x1 = w - m.inset[2];
   const z1 = d - m.inset[3];
-  scaffold(s, x0, z0, x1, z1, Math.max(1.2, m.wallH + 0.55), rnd);
-  // A rope hoist on the top rail and a bucket of mortar on the planks.
+  const h = Math.max(1.2, m.wallH + 0.55);
+  scaffoldRound(s, { x0, z0, x1, z1, h }, rnd);
+  // A wheel and a rope at the corner, a pail and a few bricks waiting on the planks; the sand and the trestle.
   const o = 0.16;
-  beam(s, [x1 + o, m.wallH + 0.75, z1 + o], [x1 + o + 0.18, m.wallH + 0.75, z1 + o], 0.012, POLE);
-  beam(s, [x1 + o + 0.16, m.wallH + 0.74, z1 + o], [x1 + o + 0.16, 0.25, z1 + o], 0.003, STRING);
-  s.cylinder(
-    (x0 + x1) / 2 + 0.2,
-    z1 + o + 0.03,
-    0.04,
-    0.05,
-    Math.max(1.2, m.wallH + 0.55) * 0.55 + 0.025,
-    Math.max(1.2, m.wallH + 0.55) * 0.55 + 0.1,
-    palette.metal,
-    6,
-  );
-  // Bricks waiting on the planks.
-  const level = Math.max(1.2, m.wallH + 0.55) * 0.55 + 0.025;
-  for (let i = 0; i < 4; i++)
-    s.box(
-      x0 + 0.1 + i * 0.07,
-      level,
-      z1 + o - 0.04,
-      x0 + 0.16 + i * 0.07,
-      level + 0.03,
-      z1 + o + 0.04,
-      vary(0xb5654b, rnd, 0.6),
-    );
+  ginWheel(s, [x1 + o, h + 0.12, z1 + o], [1, 0, 0], h * 0.34, rnd);
+  const level = h * 0.55 + 0.034;
+  mortarBucket(s, (x0 + x1) / 2 + 0.2, level, z1 + o - 0.02);
+  fewBricks(s, x0 + 0.16, level, z1 + o - 0.03, rnd);
   return s.build();
 }
 
@@ -294,7 +258,7 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
       [x1, z1],
       [x0, z1],
     ] as const)
-      stake(s, x, z, flag);
+      stakeAt(s, x, z, flag, rnd);
     for (const [a, b] of [
       [
         [x0, z0],
@@ -313,13 +277,100 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
         [x0, z0],
       ],
     ] as [[number, number], [number, number]][])
-      beam(s, [a[0], 0.14, a[1]], [b[0], 0.14, b[1]], 0.004, STRING);
+      s.levels(
+        () => rod(s, hang([a[0], 0.15, a[1]], [b[0], 0.15, b[1]], 0.012, 4), 0.0032, STRING, { sides: 3 }),
+        () => beam(s, [a[0], 0.14, a[1]], [b[0], 0.14, b[1]], 0.004, STRING),
+      );
     const bx = x0 + 0.25;
     const bz = z1 + 0.15;
-    beam(s, [bx, 0, bz], [bx, 0.34, bz], 0.012, FRAME);
-    s.box(bx - 0.12, 0.24, bz + 0.012, bx + 0.12, 0.4, bz + 0.024, palette.timber);
-    s.box(bx - 0.105, 0.255, bz + 0.024, bx + 0.105, 0.385, bz + 0.03, palette.paper);
-    s.box(bx - 0.07, 0.3, bz + 0.03, bx + 0.07, 0.34, bz + 0.032, palette.navy);
+    // The plan, pinned to a board that leans back: walls in blue, and one line rubbed out and drawn again.
+    s.levels(
+      () => {
+        s.surface(SURFACE.woodGrain);
+        for (const k of [-1, 1])
+          rod(
+            s,
+            [
+              [bx + k * 0.07, 0, bz + 0.03],
+              [bx + k * 0.06, 0.4, bz - 0.012],
+            ],
+            0.0095,
+            FRAME,
+            { sides: 5, caps: true },
+          );
+        rod(
+          s,
+          [
+            [bx, 0, bz - 0.1],
+            [bx, 0.33, bz - 0.01],
+          ],
+          0.008,
+          FRAME,
+          { sides: 5 },
+        );
+        const up = unit([0, 1, -0.1]);
+        cut(
+          s,
+          [
+            [-0.125, -0.085],
+            [0.125, -0.085],
+            [0.125, 0.085],
+            [-0.125, 0.085],
+          ],
+          [bx, 0.32, bz + 0.009],
+          [1, 0, 0],
+          up,
+          0.014,
+          palette.timber,
+          { edge: tone(palette.timber, 0.3) },
+        );
+        s.surface(SURFACE.plain);
+        const on = (u: number, v: number, lift = 0): V3 => [
+          bx + u,
+          0.32 + v * up[1],
+          bz + 0.0168 + v * up[2] + lift,
+        ];
+        const sheet = (u0: number, v0: number, u1: number, v1: number, hex: number, lift: number): void =>
+          void s.quad(
+            on(u0, v0, lift),
+            on(u1, v0, lift),
+            on(u1, v1, lift),
+            on(u0, v1, lift),
+            hex,
+            [0, 0.1, 1],
+          );
+        sheet(-0.104, -0.068, 0.104, 0.07, palette.paper, 0);
+        const w = 0.0026;
+        for (const [u0, v0, u1, v1] of [
+          [-0.08, -0.045, 0.034, -0.045],
+          [-0.08, 0.045, 0.034, 0.045],
+          [-0.08, -0.045, -0.08, 0.045],
+          [0.034, -0.045, 0.034, 0.045],
+          [-0.02, -0.045, -0.02, 0.012],
+        ] as const)
+          sheet(
+            Math.min(u0, u1) - w,
+            Math.min(v0, v1) - w,
+            Math.max(u0, u1) + w,
+            Math.max(v0, v1) + w,
+            palette.navy,
+            0.0008,
+          );
+        for (const [v, l] of [
+          [0.034, 0.036],
+          [0.018, 0.028],
+          [0.002, 0.034],
+        ] as const)
+          sheet(0.052, v - 0.0024, 0.052 + l, v + 0.0024, 0x8d8791, 0.0008);
+        for (const u of [-0.098, 0.098])
+          for (const v of [-0.062, 0.064])
+            sheet(u - 0.004, v - 0.004, u + 0.004, v + 0.004, palette.accentRed, 0.0014);
+      },
+      () => {
+        beam(s, [bx, 0, bz], [bx, 0.34, bz], 0.012, FRAME);
+        s.box(bx - 0.12, 0.24, bz + 0.012, bx + 0.12, 0.4, bz + 0.024, palette.paper);
+      },
+    );
     if (m.open && stage >= 1) {
       // Open sites: the ground broken and the first rows or cuts laid out.
       for (let i = 0; i < stage + 1; i++) {
@@ -345,15 +396,24 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
   );
   s.surface(SURFACE.plain);
   if (stage === 1) {
-    s.cylinder(x1 + 0.2, z1 + 0.05, 0.08, 0.09, 0, 0.09, vary(palette.wood, rnd, 0.5), 8);
-    s.cylinder(x1 + 0.2, z1 + 0.05, 0.075, 0.075, 0.085, 0.09, 0xd8d2c4, 8);
+    // A half cask of lime, the sand it is let down with, and a trestle with a plank half through.
+    cask(s, [x1 + 0.2, 0, z1 + 0.05], 0.09, 0.1, vary(palette.wood, rnd, 0.5), rnd, {
+      staves: 9,
+      hoops: 2,
+      open: 0xeee8dc,
+    });
+    sandHeap(s, (x0 + x1) / 2 + 0.12, z1 + 0.1, 0.15, rnd);
+    trestle(s, (x0 + x1) / 2 - 0.1, (z0 + z1) / 2, 0.5 + rnd(), rnd);
     materials(s, w, d, o.delivered ?? {}, rnd);
     return s.build();
   }
   const top = fh + m.wallH;
   s.surface(SURFACE.woodGrain);
   frame(s, x0, z0, x1, z1, fh, top, rnd);
-  scaffold(s, x0, z0, x1, z1, top, rnd);
+  scaffoldRound(s, { x0, z0, x1, z1, h: top }, rnd);
+  ginWheel(s, [x1 + 0.16, top + 0.12, z1 + 0.16], [1, 0, 0], top * 0.34, rnd);
+  mortarBucket(s, (x0 + x1) / 2 + 0.2, top * 0.55 + 0.034, z1 + 0.14);
+  fewBricks(s, x0 + 0.18, top * 0.55 + 0.034, z1 + 0.12, rnd);
   s.surface(SURFACE.plain);
   if (stage >= 3) {
     // Walls going up to about half, rafters over the frame, and one slope already covered. The
@@ -380,10 +440,10 @@ export function constructionGeometry(o: ConstructionOptions): BufferGeometry {
     const rafters = Math.max(3, Math.round((a1 - a0) / 0.3));
     for (let i = 0; i <= rafters; i++) {
       const a = a0 + ((a1 - a0) * i) / rafters;
-      beam(s, P(a, top - 0.03, c1), P(a, ridge, cm), 0.018, vary(FRAME, rnd, 0.4));
-      if (m.shape !== 'lean') beam(s, P(a, top - 0.03, c0), P(a, ridge, cm), 0.018, vary(FRAME, rnd, 0.4));
+      timber(s, P(a, top - 0.03, c1), P(a, ridge, cm), 0.018, vary(FRAME, rnd, 0.4));
+      if (m.shape !== 'lean') timber(s, P(a, top - 0.03, c0), P(a, ridge, cm), 0.018, vary(FRAME, rnd, 0.4));
     }
-    beam(s, P(a0, ridge, cm), P(a1, ridge, cm), 0.025, FRAME);
+    timber(s, P(a0, ridge, cm), P(a1, ridge, cm), 0.025, FRAME);
     s.surface(SURFACE.plain);
     roofPart(s, {
       shape: 'lean',

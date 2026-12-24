@@ -102,8 +102,10 @@ describe('art kits', () => {
       expect(pos.count % 3, kit.id).toBe(0);
       expect(g.getAttribute('color').count).toBe(pos.count);
       expect(g.getAttribute('glow').count).toBe(pos.count);
-      // Buildings may sink a little (jetty piles, half-buried heaps); everything else sits on y 0.
-      expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(kit.kind === 'building' ? -0.2 : -0.001);
+      // Buildings may sink a little (half-buried heaps), a dock's piles go down to the river's bed;
+      // everything else sits on y 0.
+      const floor = kit.id === 'river-dock' ? -0.7 : kit.kind === 'building' ? -0.2 : -0.001;
+      expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(floor);
     }
   });
 

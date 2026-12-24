@@ -249,6 +249,6 @@ export const gardenGate: Kit = {
       },
     );
     s.surface(SURFACE.plain);
-    return s.build();
+    return s.stand().build();
   },
 };
