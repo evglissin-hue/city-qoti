@@ -64,6 +64,7 @@ const SOURCE_GLYPH: ReadonlyMap<string, string> = new Map([
   ['gap', 'people'],
   ['hand', 'hand'],
   ['idle', 'wrench'],
+  ['keepsakes', 'bow'],
   ['land', 'zone'],
   ['larder', 'stores'],
   ['meeting', 'comment'],
