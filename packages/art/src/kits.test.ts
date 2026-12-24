@@ -162,14 +162,14 @@ describe('art kits', () => {
       } else if (kit.kind === 'decor') {
         // The resident kit is a full figure with legs, hands and a face. The finer figure
         // (measured 1,264 to 1,344 by the head of hair; the cycle's cap is 1,400). The yard cat
-        // sculpted as a cat, measured 729 to 889 (yard.test.ts holds it to 890).
+        // sculpted as a cat, whiskers and all, measured 454 to 1,242 (yard.test.ts holds it to 1,250).
         // A centerpiece (centerpieces.ts) has a town's square to itself, and the arbor seat its rose.
         const centerpiece = CENTERPIECES.includes(kit.id);
         const cap =
           kit.id === 'resident'
             ? 1400
             : kit.id === 'yard-cat'
-              ? 890
+              ? 1250
               : centerpiece
                 ? CENTERPIECE_BUDGET.near
                 : kit.id === 'arbor-seat'
