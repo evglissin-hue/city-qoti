@@ -71,6 +71,7 @@ import { demandView } from './demand';
 import { foodAtDoors, foodUnitsAtDoors } from './fullDoors';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
+import { TableWatch } from './healthTable';
 import { TownWatch } from './healthTown';
 import { lotGrows } from '../systems/districts/api';
 
@@ -241,7 +242,34 @@ export type HealthKind =
    * The season's riddle is on the board and can no longer be answered: whoever did it is not among the
    * faces, or all its clues together leave more of them than there are days to ask in. Once per riddle.
    */
-  | 'riddle-unsolvable';
+  | 'riddle-unsolvable'
+  // --- What lies on the table (healthTable.ts; docs/spec/23-two-at-the-table.md) ---
+  /** A line on the card still open that its own source would not ask for any more, for a whole day. */
+  | 'card-stale'
+  /** A line that has lain on the card a week, or twelve days for one that cannot wait. */
+  | 'card-lies'
+  /** From Village rank: a lane of the card with nothing in it three days running, no walk's morning among them. */
+  | 'lane-empty'
+  /** The season's riddle was picked and by the fourth day nobody has seen it: every night of it was missed. */
+  | 'riddle-unopened'
+  /** Whoever is behind the riddle is still out on the errand of the night at eight in the morning. */
+  | 'riddle-astray'
+  /** An undertaking that was past keeping within a day of being laid. */
+  | 'undertaking-lost'
+  /** A hand of undertakings still on the table after the noon it is played out by. */
+  | 'draft-stuck'
+  /** Somebody who brought the petition on the board has left town, a day ago and more. */
+  | 'petition-nobody'
+  /** Memories forgotten while there was still a seat within reach of the very spot. */
+  | 'memory-lost'
+  /** An evening walk still out at ten, or the next day. */
+  | 'walk-endless'
+  /** Something that takes two whose moment has come, and no hour in three seasons when it could be begun. */
+  | 'act-shut'
+  /** Whoever lends the other hand (the draft, the walk, what takes two) does not live in town any more. */
+  | 'stand-in-gone'
+  /** A building the town could walk to before the valley took its turn, and cannot since. */
+  | 'turn-cut-off';
 
 export interface HealthIssue {
   kind: HealthKind;
@@ -488,6 +516,8 @@ export function handsSpiral(state: WorldState): string | null {
 export class HealthWatch {
   /** The Town's own checks (healthTown.ts). */
   private readonly town = new TownWatch();
+  /** And those of what lies on the table (healthTable.ts). */
+  private readonly table = new TableWatch();
   /** Site id → [workDone seen, tick it was first seen at that value]. */
   private readonly progress = new Map<number, [number, number]>();
   /** The last look at which some builder was at work on a site (the queue was moving). */
@@ -677,6 +707,7 @@ export class HealthWatch {
     this.checkPlayability(state, out);
     this.checkEvenings(state, out);
     this.town.check(state, out);
+    this.table.check(state, out);
     return out;
   }
 

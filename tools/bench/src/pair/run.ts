@@ -49,7 +49,7 @@ if (pair) {
   for (const act of pair.duetting.never()) console.log(`never: ${act}`);
   for (const f of pair.table.flags) console.log(`FLAG ${f.kind} day ${f.day}: ${f.detail}`);
 }
-for (const i of r.health) console.log(`HEALTH ${i.kind} ${i.id}`);
+for (const i of r.health) console.log(`HEALTH ${i.kind} ${i.id}: ${i.text}`);
 console.log(
   `ROW ${JSON.stringify({
     seed: name,
@@ -62,6 +62,6 @@ console.log(
     tallies,
     never: pair?.duetting.never() ?? [],
     flags: pair?.table.flags ?? [],
-    health: r.health.map((i) => `${i.kind} ${i.id}`),
+    health: r.health.map((i) => `${i.kind} ${i.text}`),
   })}`,
 );
