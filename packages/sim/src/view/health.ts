@@ -248,7 +248,7 @@ export type HealthKind =
   | 'card-lies'
   /** From Village rank: a lane of the card with nothing in it three days running, no walk's morning among them. */
   | 'lane-empty'
-  /** The season's riddle was picked and by the fourth day nobody has seen it: every night of it was missed. */
+  /** The season's riddle was picked and has come to nothing three nights, by no storm or trouble: nobody ever hears of it. */
   | 'riddle-unopened'
   /** Whoever is behind the riddle is still out on the errand of the night at eight in the morning. */
   | 'riddle-astray'

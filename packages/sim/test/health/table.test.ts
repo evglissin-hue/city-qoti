@@ -125,13 +125,15 @@ describe('the riddle, the draft and the petition', () => {
     ...over,
   });
 
-  it('flags a riddle nobody has seen by the fourth day of its season', () => {
-    const s = village(30 + 3);
-    s.riddle.now = riddle(s, { opened: -1 });
+  it('flags a riddle that has come to nothing three nights, and not one kept in by the weather', () => {
+    const missed = (skipped: 'nothing' | 'weather') =>
+      [30, 31, 32].map((night) => ({ night, out: -1, did: -1, home: -1, skipped }));
+    const s = village(33);
+    s.riddle.now = riddle(s, { opened: -1, been: missed('nothing') });
     expect(seen(s, 'riddle-unopened', 5 * HOUR)).toHaveLength(1);
-    const early = village(30 + 2, 8);
-    early.riddle.now = riddle(early, { opened: -1 });
-    expect(seen(early, 'riddle-unopened', 5 * HOUR)).toEqual([]);
+    const storms = village(33);
+    storms.riddle.now = riddle(storms, { opened: -1, been: missed('weather') });
+    expect(seen(storms, 'riddle-unopened', 5 * HOUR)).toEqual([]);
   });
 
   it('flags somebody still out on it at eight in the morning', () => {

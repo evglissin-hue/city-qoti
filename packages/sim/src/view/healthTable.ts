@@ -27,6 +27,8 @@ export const SHUT_ACT_DAYS = 3 * DAYS_PER_SEASON;
 /** The hour everybody out on an errand of the night ought to be in again, and a walk to be over by. */
 const IN_BY = 8;
 const HOME_BY = 22;
+/** Nights a riddle may come to nothing by itself before it opens. */
+const IDLE_NIGHTS = 3;
 /** The hour a lane is looked at: the morning's deal and the noon's second look are both behind it. */
 const LANE_HOUR = 14;
 
@@ -114,12 +116,15 @@ export class TableWatch {
     const r = state.riddle.now;
     if (!r) return;
     const day = dayIndex(state.tick);
-    if (r.opened < 0 && day >= r.season * DAYS_PER_SEASON + 3 && this.once(`unopened ${r.season}`)) {
-      const why = r.been.map((b) => `${b.night - r.season * DAYS_PER_SEASON + 1} ${b.skipped}`).join(', ');
+    // A storm, wolves or a raid keep anybody in. Three nights of nothing to do it to, or no way there, are
+    // a riddle that was never going to be one.
+    const idle = r.been.filter((b) => b.skipped && b.skipped !== 'weather' && b.skipped !== 'trouble');
+    if (r.opened < 0 && idle.length >= IDLE_NIGHTS && this.once(`unopened ${r.season}`)) {
+      const why = idle.map((b) => b.skipped).join(', ');
       out.push({
         kind: 'riddle-unopened',
         id: r.culprit,
-        text: `${r.id} was picked and nobody has seen it yet: nights ${why}`,
+        text: `${r.id} was picked and nobody has seen it in ${r.been.length} nights: ${why}`,
       });
     }
     if (r.out && hourOf(state.tick) >= IN_BY && hourOf(state.tick) < 12 && this.once(`astray ${day}`))
