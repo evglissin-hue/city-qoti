@@ -187,6 +187,8 @@ const isRiver = (w: number): boolean => w === Water.river || w === Water.riverDe
 
 /** The widest an island may be across the run; past it the water is a ring round something, and no river. */
 const ISLE_ACROSS = 4;
+/** How deep the water is that goes by on either side of one, at its deepest. */
+const ISLE_DEEP = 0.36;
 
 interface Run {
   lo: Int16Array;
@@ -366,6 +368,14 @@ function shapeRiver(reader: RiverReader): River | null {
       if (d > 0) pool[i] = Math.max(pool[i]!, smooth(r.half, r.half + 1.4, d) * (1 - smooth(3.4, 6, d)));
     }
 
+  // An island the river has left itself: it has all of its bed there, and it does not dawdle.
+  const { isles } = run;
+  const parted = new Float32Array(ROWS);
+  for (const [a] of isles)
+    for (let i = 0; i < ROWS; i++)
+      parted[i] = Math.max(parted[i]!, 1 - smooth(1.4, 4.4, Math.abs(i - PAD - a)));
+  for (let i = 0; i < ROWS; i++) wide[i] = Math.max(wide[i]!, parted[i]!);
+
   const line = (): [Float32Array, Float32Array] => [new Float32Array(ROWS), new Float32Array(ROWS)];
   const edge = line();
   const top = line();
@@ -399,6 +409,7 @@ function shapeRiver(reader: RiverReader): River | null {
         smooth(0.5, 0.64, lineNoise(s, 5.2, 415 + b, key) + Math.max(0, -out) * 0.12) *
         (1 - cut[b][i]!) *
         (1 - riffle[i]!) *
+        (1 - parted[i]!) *
         (1 - shoal[b][i]! * 0.75);
       const swell = 1 + (broad - 1) * 0.6;
       let inset = (0.29 + wander * 0.3) * swell;
@@ -415,7 +426,6 @@ function shapeRiver(reader: RiverReader): River | null {
     }
   }
   settle(edge, top, lo, hi);
-  const { isles } = run;
 
   const deepAt = new Float32Array(ROWS);
   const depth = new Float32Array(ROWS);
@@ -725,10 +735,17 @@ export function riverY(R: River, px: number, pz: number, land: number): number {
   }
   let y = WATER_Y - Math.max(0.004, d);
   if (R.isles.length) {
-    // An island the river left: dry and level over its own tiles, a beach round them, longer downstream.
+    // An island the river left: dry and level over its own tiles, and a beach round them.
     const off = holmAt(R, a, c);
     if (off === 0) return land;
-    const reach = 0.5 + wob * 0.16;
+    // The water goes by on both sides of it, and has dug itself a way on each.
+    const by = 1 - smooth(1.2, 3, off);
+    if (by > 0) {
+      const u = clamp((low ? c - wl : wr - c) / Math.max(0.1, (low ? c - wl : wr - c) + off), 0, 1);
+      const dug = WATER_Y - ISLE_DEEP * Math.min(1, 5 * u * (1 - u));
+      if (dug < y) y += (dug - y) * by;
+    }
+    const reach = 0.3 + wob * 0.12;
     if (off < reach) {
       const rise = land - WATER_Y;
       const u = 1 - off / reach;

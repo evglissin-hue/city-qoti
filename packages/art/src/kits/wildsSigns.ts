@@ -111,7 +111,7 @@ export const seedling: Kit = {
     const tall = 0.13 + rnd() * 0.06;
     const lean: V3 = [(rnd() - 0.5) * 0.05, tall, (rnd() - 0.5) * 0.05];
     s.surface(SURFACE.timber);
-    beam(s, [0, 0, 0], lean, 0.009, 0x9c7a4e);
+    beam(s, [0, 0.004, 0], lean, 0.009, 0x9c7a4e);
     s.surface(SURFACE.leaf);
     const turn = rnd() * TAU;
     for (let k = 0; k < 2; k++) {
@@ -128,7 +128,7 @@ export const seedling: Kit = {
     }
     leaf(s, lean, turn + 0.6, 0.06, 0.02, 1.2, 0xc8dd77);
     s.surface(SURFACE.timber);
-    s.blob(0.05, 0.021, 0.03, 0.02, 0.014, 0.016, 0xa9764a, 0, rnd);
+    s.blob(0.05, 0.026, 0.03, 0.02, 0.014, 0.016, 0xa9764a, 0, rnd);
     return s.build();
   },
 };

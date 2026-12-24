@@ -19,6 +19,8 @@ const WAYS: readonly (readonly [step: number, rot: number])[] = [
 ];
 /** Trees near it: it is one of the wood's, and stands at its edge. */
 const COMPANY = [5, 30] as const;
+/** Trees within two tiles of where it lies, at the most: it falls outward, into the open, where it can be sat on. */
+const OPEN = 9;
 /** It is a tree people have looked up at: an oak for choice, or a maple. A rowan that comes down is firewood. */
 const GIANTS: ReadonlySet<number> = new Set([TREE_SPECIES.oak, TREE_SPECIES.maple]);
 
@@ -47,6 +49,8 @@ export const giant: WildTurn = {
           )
             continue;
           if (m.terrain[a] === Terrain.rock || m.terrain[b] === Terrain.rock) continue;
+          const close = treesRound(state, [b], 2);
+          if (close > OPEN) continue;
           out.push(
             ground(
               [
@@ -55,10 +59,12 @@ export const giant: WildTurn = {
                 [b, WILD_PARTS.crown],
               ],
               a,
-              near * 2 + (treeSpecies(v) === TREE_SPECIES.oak ? 24 : 0) + roll(state, 'wilds-giant', 8, i),
+              near * 2 -
+                close * 4 +
+                (treeSpecies(v) === TREE_SPECIES.oak ? 24 : 0) +
+                roll(state, 'wilds-giant', 8, i),
             ),
           );
-          break;
         }
       }
     return best(out);

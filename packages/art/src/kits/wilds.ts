@@ -842,42 +842,55 @@ export const valleySpring: Kit = {
   },
 };
 
+/** A drift's reach along its crest, up to it from the windward side, and down from it on the lee (tiles). */
+const DRIFT = { along: 1.3, windward: 0.98, lee: 0.56 } as const;
+
 /**
- * Snow the wind has put in one place. It is as wide as nearly two tiles and gives out to nothing at its edge, so
- * that nine of them side by side are one drift; its crest leans over the lee side, as a wave does.
+ * Snow the wind has put in one place. It lies along x and reaches well into the tiles beside it, giving out to a
+ * ragged nothing, so that nine of them, all lying the way the wind went, are one long bank; its crest leans over
+ * the lee side, as a wave does.
  */
 function snowBank(s: ShapeBuilder, rnd: () => number, high: number): void {
   const lump = rnd() * 6;
+  /** How far out the edge is, by the way one looks at it: never the same twice, and never a circle. */
+  const edge = (a: number): number =>
+    0.9 + 0.09 * Math.sin(a * 3 + lump) + 0.055 * Math.sin(a * 7 + lump * 2);
   const top = (x: number, z: number): number => {
-    const v = z - 0.1;
-    const d = (x / 0.92) ** 2 + (v / (v > 0 ? 0.58 : 0.96)) ** 2;
+    const v = z - 0.12;
+    const [p, q] = [x / DRIFT.along, v / (v > 0 ? DRIFT.lee : DRIFT.windward)];
+    const d = Math.sqrt(p * p + q * q) / edge(Math.atan2(q, p));
     if (d >= 1) return 0;
-    return high * (1 - d) ** 1.35 * (0.94 + 0.06 * Math.sin(x * 7 + z * 4 + lump));
+    // Old snow: a broad back, scooped here and there, and gone thin long before it is gone.
+    const scoop = 0.9 + 0.1 * Math.sin(x * 5.2 + z * 3.4 + lump) + 0.05 * Math.sin(x * 11 - z * 6);
+    return high * (1 - d * d) ** 1.5 * scoop;
   };
   const normal = (x: number, z: number): V3 => {
-    const e = 0.03;
+    const e = 0.04;
     return unit([(top(x - e, z) - top(x + e, z)) / (2 * e), 1, (top(x, z - e) - top(x, z + e)) / (2 * e)]);
   };
-  const tone = (n: V3): number => {
-    // Blue in its own shadow, a breath of gold where the light comes over the crest.
-    const lee = clamp01(n[2] * 1.5);
-    return mixHex(mixHex(0xfdfdfb, 0xfff3dd, clamp01(-n[2])), 0xc3d6ee, lee * 0.8);
+  const tone = (n: V3, y: number): number => {
+    // Blue in its own shadow, a breath of gold where the light comes over the crest, gray where it has been lying.
+    const lee = clamp01(n[2] * 1.7);
+    const lit = mixHex(mixHex(0xfbfbf8, 0xfff3dd, clamp01(-n[2])), 0xbfd2ec, lee * 0.85);
+    return mixHex(0xd9dfe0, lit, clamp01(y / (high * 0.22)));
   };
   s.surface(SURFACE.plain);
-  const rings = [0, 0.2, 0.4, 0.58, 0.74, 0.88, 1];
-  const sides = 18;
+  const rings = [0, 0.24, 0.46, 0.66, 0.84, 1];
+  const sides = 20;
   const at = (i: number, k: number): V3 => {
     const a = (k / sides) * TAU;
-    const v = Math.sin(a) * rings[i]!;
-    const [x, z] = [Math.cos(a) * rings[i]! * 0.92, v * (v > 0 ? 0.58 : 0.96) + 0.1];
+    const q = Math.sin(a);
+    const r = rings[i]! * edge(a);
+    const [x, z] = [Math.cos(a) * r * DRIFT.along, q * r * (q > 0 ? DRIFT.lee : DRIFT.windward) + 0.12];
     return [x, top(x, z), z];
   };
   for (let i = 0; i + 1 < rings.length; i++)
     for (let k = 0; k < sides; k++) {
       const [a, b, c, d] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
       const [na, nb, nc, nd] = [a, b, c, d].map((p) => normal(p[0], p[2])) as [V3, V3, V3, V3];
-      if (i > 0) s.triNv(a, b, c, na, nb, nc, tone(na), tone(nb), tone(nc), [0, 1, 0]);
-      s.triNv(a, c, d, na, nc, nd, tone(na), tone(nc), tone(nd), [0, 1, 0]);
+      const [ta, tb, tc, td] = [tone(na, a[1]), tone(nb, b[1]), tone(nc, c[1]), tone(nd, d[1])];
+      if (i > 0) s.triNv(a, b, c, na, nb, nc, ta, tb, tc, [0, 1, 0]);
+      s.triNv(a, c, d, na, nc, nd, ta, tc, td, [0, 1, 0]);
     }
 }
 
@@ -886,7 +899,7 @@ export const snowdrift: Kit = {
   kind: 'decor',
   build: (opts) => {
     const s = new ShapeBuilder(opts?.lod);
-    snowBank(s, seeded(opts?.seed ?? 80), 0.5);
+    snowBank(s, seeded(opts?.seed ?? 80), 0.4);
     return s.build();
   },
 };
@@ -896,7 +909,7 @@ export const lowSnowdrift: Kit = {
   kind: 'decor',
   build: (opts) => {
     const s = new ShapeBuilder(opts?.lod);
-    snowBank(s, seeded(opts?.seed ?? 81), 0.27);
+    snowBank(s, seeded(opts?.seed ?? 81), 0.2);
     return s.build();
   },
 };

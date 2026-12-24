@@ -59,15 +59,18 @@ export const drift: WildTurn = {
     return best(out);
   },
 
-  edits: (state, move) =>
-    move.tiles.map((tile) => ({
+  edits(state, move) {
+    // One wind made it: every length of it lies along the bank, its lee to the same side, give or take a gust.
+    const lee = roll(state, 'wilds-drift', 2, move.tile, 1) * 32;
+    return move.tiles.map((tile) => ({
       tile,
-      // (Higher in the middle: the art goes by how far a tile is from there.)
+      // (Higher in the middle.)
       piece: {
         def: apart(tile, move.tile) <= 1 ? 'snowdrift' : 'low-snowdrift',
-        rot: roll(state, 'wilds-drift', 64, tile),
+        rot: (lee + 63 + roll(state, 'wilds-drift', 3, tile, 2)) % 64,
       },
-    })),
+    }));
+  },
 
   /** Hedge or fence to windward: snow lies where the wind drops it. */
   count: (state, move) => piecesRound(state, move.tiles, WINDWARD, ['hedge', 'fence', 'wall', 'low-wall']),

@@ -17,7 +17,7 @@ const AIR: Readonly<
 > = {
   river: { light: [0.72, 0.95, 1], mist: [0.5, 0.62, 0.8], thick: 0.62, rise: 1, wander: 0.35 },
   wood: { light: [0.82, 1, 0.42], mist: [0.42, 0.55, 0.52], thick: 0.55, rise: 0.55, wander: 1.3 },
-  hill: { light: [1, 0.82, 0.42], mist: [0.56, 0.53, 0.56], thick: 0.5, rise: -0.8, wander: 0.5 },
+  hill: { light: [1, 0.82, 0.42], mist: [0.45, 0.44, 0.52], thick: 0.46, rise: -0.8, wander: 0.5 },
 };
 
 /** Which of the year's moves has the hour, and how far into it: -1 as it begins, 0 at the move, 1 as it ends. */
@@ -104,7 +104,7 @@ export class NightAir {
         const x = tx + 0.5 + (p - 0.5) * 0.8 + Math.sin(t * 0.021 + p * TAU) * 0.24;
         const z = tz + 0.5 + (q - 0.5) * 0.8 + Math.cos(t * 0.017 + q * TAU) * 0.24;
         const r = 0.95 + p * 0.55;
-        this.disc(x, ground + h, z, r, air.mist, thick * (1 - k * 0.22));
+        this.disc(x, h, z, r, air.mist, thick * (1 - k * 0.22));
       });
       for (let k = 0; k < MOTES; k++) {
         const p = hash2(tx + k * 13, tz + i, 711);
@@ -128,13 +128,19 @@ export class NightAir {
     if (u >= 0 && u < 0.6) this.ring(move.tile, 0.5 + (u / 0.6) * 5, (1 - u / 0.6) * 0.5, air.light);
   }
 
-  private disc(x: number, y: number, z: number, r: number, c: Rgb, a: number): void {
+  /** A round of mist `h` over the ground, lying as the ground lies: on a slope it goes down with it. */
+  private disc(x: number, h: number, z: number, r: number, c: Rgb, a: number): void {
     if (a <= 0.004) return;
+    const mid = this.y(x, z) + h;
+    const rim = Array.from({ length: SIDES }, (_, k): [number, number, number] => {
+      const w = (k / SIDES) * TAU;
+      const [px, pz] = [x + Math.cos(w) * r, z + Math.sin(w) * r];
+      return [px, this.y(px, pz) + h * 0.8, pz];
+    });
     for (let k = 0; k < SIDES; k++) {
-      const [a0, a1] = [(k / SIDES) * TAU, ((k + 1) / SIDES) * TAU];
-      this.put(x, y, z, c, a);
-      this.put(x + Math.cos(a1) * r, y - 0.05, z + Math.sin(a1) * r, c, 0);
-      this.put(x + Math.cos(a0) * r, y - 0.05, z + Math.sin(a0) * r, c, 0);
+      this.put(x, mid, z, c, a);
+      this.put(...rim[(k + 1) % SIDES]!, c, 0);
+      this.put(...rim[k]!, c, 0);
     }
   }
 

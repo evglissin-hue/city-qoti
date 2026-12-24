@@ -8,6 +8,7 @@ import { groundFor, moveOf } from '../../../../packages/sim/src/systems/wilds/fo
 import { readLand } from '../../../../packages/sim/src/systems/wilds/land';
 import { makeMove } from '../../../../packages/sim/src/systems/wilds/night';
 import { levelY } from './coords';
+import { LIE_MOST } from './lie';
 import { DRY, riverOf, type River, type RiverReader } from './river';
 import { surfaceY, SurfaceTiles, WATER_Y, type SurfaceReader } from './surface';
 
@@ -120,7 +121,10 @@ describe('a river that has moved', () => {
           const land = v.reader.water(x, z) === 0;
           if (land) {
             const y = surfaceY(t, x + 0.5, z + 0.5);
-            expect(Math.abs(y - levelY(v.reader.height(x, z))), `${v.label} ${x},${z}`).toBeLessThan(1e-5);
+            // A bank is exactly at its level; ground farther back lies as it likes, a hand up or down.
+            const bank = [-1, 0, 1].some((dz) => [-1, 0, 1].some((dx) => v.reader.water(x + dx, z + dz) > 0));
+            const most = bank ? 1e-5 : LIE_MOST;
+            expect(Math.abs(y - levelY(v.reader.height(x, z))), `${v.label} ${x},${z}`).toBeLessThan(most);
             for (let k = 0; k < 16; k++) {
               const a = (k / 16) * Math.PI * 2;
               const p = surfaceY(t, x + 0.5 + Math.cos(a) * DRY * 0.98, z + 0.5 + Math.sin(a) * DRY * 0.98);
