@@ -6,6 +6,7 @@
 // ('make' names the good a grown craft or farm is making, 'out:<good>' its output pile).
 import type { ShapeBuilder } from '../geometry';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
+import { spotHash } from '../homeCodes';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
@@ -94,6 +95,7 @@ import {
   TURRET_BRIM,
 } from './massing';
 import { barrel, bench, flowerPot, hayBale, sawhorse, wallLantern, weathervane } from './props';
+import { letterOn, SHOP_WORDS, waresOf } from './shopWindow';
 import { chairOf } from './trades';
 import { roofColor, FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -1411,6 +1413,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     anchors.lights!,
     0.012,
     !corner,
+    waresOf(trade),
   );
   const sideFace: Face | null = corner
     ? { dir: corner === 'R' ? 'x+' : 'x-', plane: corner === 'R' ? x1 : x0 }
@@ -1419,7 +1422,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   const sz1 = z1 - CANT - 0.03;
   const sz0 = Math.max(z0 + 0.3, sz1 - 1.0);
   if (sideFace) {
-    shopfront(s, sideFace, sz0, sz1, 0, 0.66, paint, rnd, anchors.lights!, 0.012, false);
+    shopfront(s, sideFace, sz0, sz1, 0, 0.66, paint, rnd, anchors.lights!, 0.012, false, waresOf(trade));
     cantEntrance(
       s,
       corner!,
@@ -1464,26 +1467,11 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     };
   } else if (lv === 0)
     s.detail(() => {
-      // Gilt lettering: a word or two of letters with ascenders, centered on the fascia.
-      const words =
-        fasciaW > 0.9
-          ? [4 + Math.floor(look() * 3), 3 + Math.floor(look() * 4)]
-          : [4 + Math.floor(look() * 3)];
-      const lw = 0.026;
-      const gap = 0.012;
-      const total = words.reduce((t, n) => t + n * (lw + gap), 0) + (words.length - 1) * 0.05;
-      let u = (sf0 + sf1) / 2 - total / 2;
+      // Lettered by hand in gilt: what the shop sells, in the shop's own words.
       const gilt = L.accent === palette.mustard ? palette.white : 0xe8c35a;
-      for (const n of words) {
-        for (let i = 0; i < n; i++) {
-          const tall = i === 0 || rnd() < 0.25;
-          const y0 = 0.715;
-          const y1 = y0 + (tall ? 0.062 : 0.044);
-          faceBox(s, front, u, y0, 0.074, u + lw, y1, 0.08, gilt);
-          u += lw + gap;
-        }
-        u += 0.05;
-      }
+      const words = SHOP_WORDS[waresOf(trade)];
+      const text = words[Math.floor(spotHash(opts?.seed ?? 1, 2.3, 7.1) * words.length)]!;
+      letterOn(s, front, text, (sf0 + sf1) / 2, 0.735, 0.066, fasciaW - 0.06, fascia[2] - z1 + 0.002, gilt);
     });
   s.detail(() => {
     const awned = look() < 0.65;

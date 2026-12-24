@@ -24,6 +24,7 @@ import { roofPart, type RoofMaterial } from './roofs';
 import { FLOWERS } from './style';
 import { spotHash, washingGlow } from '../homeCodes';
 import { DRESS, type PaneLook } from '../panes';
+import { displayOf, type Wares } from './shopWindow';
 import { SURFACE } from '../surface';
 
 export const IVY = 0x5f9350;
@@ -625,19 +626,20 @@ export function shopfront(
   lights: V3[],
   o = 0,
   door = true,
+  wares: Wares = 'jars',
 ): { fascia: V3; fasciaW: number } {
   noteOpening(s, f, u0 - 0.04, 0, u1 + 0.04, h + 0.2);
-  let r = { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + 0.062), fasciaW: u1 - u0 - 0.1 };
+  let r = { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + FASCIA + 0.002), fasciaW: u1 - u0 - 0.1 };
   s.levels(
     () => {
-      r = shopfrontNear(s, f, u0, u1, doorU, h, paint, rnd, lights, o, door);
+      r = shopfrontNear(s, f, u0, u1, doorU, h, paint, rnd, lights, o, door, wares);
     },
     () => {
       // The far level: fascia, stall riser, the two display windows (lit) and the door, flat.
       const riser = 0.16;
       const dw = 0.15;
       s.surface(SURFACE.timber);
-      faceQuad(s, f, u0 - 0.04, h, u1 + 0.04, h + 0.18, o + 0.07, paint);
+      faceQuad(s, f, u0 - 0.04, h, u1 + 0.04, h + 0.18, o + FASCIA, paint);
       faceQuad(s, f, u0, 0, u1, h, o + 0.02, paint);
       s.glow(1).surface(SURFACE.glass);
       for (const [a, b] of (door
@@ -661,6 +663,10 @@ export function shopfront(
 /** A shop's glass: nothing hung in it, so that one sees the shop. */
 const shopGlass = (w: number, h: number): PaneLook => ({ w, h, dress: DRESS.work, seed: 0 });
 
+/** How deep a shop's display is, out from the wall, and how far its fascia stands out over it. */
+const DISPLAY = 0.07;
+const FASCIA = 0.088;
+
 function shopfrontNear(
   s: ShapeBuilder,
   f: Face,
@@ -673,15 +679,22 @@ function shopfrontNear(
   lights: V3[],
   o: number,
   hasDoor = true,
+  wares: Wares = 'jars',
 ): { fascia: V3; fasciaW: number } {
   const riser = 0.16;
   const door = 0.15;
-  const ins = o + 0.02;
-  // Pilasters at the ends and either side of the door. The whole front is painted joinery.
+  const front = o + DISPLAY;
+  const seed = spotHash(u0 + f.plane, u1, paint / 0xffffff);
+  const deep = mixHex(paint, 0x241c30, 0.24);
+  // Pilasters at the ends and either side of the door, each on a plinth block with a small capital: the
+  // whole front is painted joinery.
   s.surface(SURFACE.timber);
-  for (const u of hasDoor ? [u0, u1, doorU - door, doorU + door] : [u0, u1])
-    faceBox(s, f, u - 0.03, 0, o, u + 0.03, h, o + 0.05, paint);
-  // Stall risers and glass.
+  for (const u of hasDoor ? [u0, u1, doorU - door, doorU + door] : [u0, u1]) {
+    faceBox(s, f, u - 0.03, 0, o, u + 0.03, h, front + 0.004, paint, true);
+    faceBox(s, f, u - 0.036, 0, o, u + 0.036, 0.06, front + 0.01, paint, true);
+    faceBox(s, f, u - 0.036, h - 0.03, o, u + 0.036, h, front + 0.01, paint, true);
+    faceQuad(s, f, u - 0.014, 0.085, u + 0.014, h - 0.05, front + 0.0052, deep);
+  }
   for (const [a, b] of (hasDoor
     ? [
         [u0 + 0.03, doorU - door - 0.03],
@@ -689,38 +702,48 @@ function shopfrontNear(
       ]
     : [[u0 + 0.03, u1 - 0.03]]) as [number, number][]) {
     if (b - a < 0.08) continue;
-    faceBox(s, f, a, 0, o, b, riser, o + 0.04, vary(paint, rnd, 0.6));
-    faceBox(s, f, a - 0.005, riser, o, b + 0.005, riser + 0.02, o + 0.06, paint);
-    s.glow(1).surface(SURFACE.glass);
-    paneQuad(s, f, a, riser + 0.02, b, h - 0.04, ins + 0.006, shopGlass(b - a, h - 0.06 - riser));
-    s.glow(0).surface(SURFACE.timber);
-    // Glazing bars: a grid of small panes.
-    const cols = Math.max(2, Math.round((b - a) / 0.11));
-    for (let i = 1; i < cols; i++) {
-      const u = a + ((b - a) * i) / cols;
-      faceBox(s, f, u - 0.006, riser + 0.02, ins + 0.006, u + 0.006, h - 0.04, ins + 0.014, palette.white);
-    }
+    // The stall riser with a sunk panel, and the sill the case stands on.
+    const board = vary(paint, rnd, 0.6);
+    faceBox(s, f, a, 0, o, b, riser, front - 0.012, board, true);
+    faceQuad(s, f, a + 0.025, 0.045, b - 0.025, riser - 0.03, front - 0.0105, mixHex(board, 0x241c30, 0.2));
     faceBox(
       s,
       f,
-      a,
-      riser + (h - riser) * 0.62,
-      ins + 0.006,
-      b,
-      riser + (h - riser) * 0.62 + 0.012,
-      ins + 0.014,
-      palette.white,
+      a - 0.004,
+      riser,
+      o,
+      b + 0.004,
+      riser + 0.02,
+      front + 0.012,
+      mixHex(paint, 0xffffff, 0.12),
+      true,
     );
+    // The lit shop behind the goods; the goods; and the bars that hold the glass before them.
+    const [y0, y1] = [riser + 0.02, h - 0.04];
+    s.glow(1).surface(SURFACE.glass);
+    paneQuad(s, f, a, y0, b, y1, o + 0.004, shopGlass(b - a, y1 - y0));
+    s.glow(0).surface(SURFACE.timber);
+    displayOf(s, f, a, b, y0, y1, o, DISPLAY - 0.006, wares, seed + a);
+    s.surface(SURFACE.timber);
+    faceBox(s, f, a, h - 0.04, o, b, h, front, paint, true);
+    const cols = Math.max(2, Math.round((b - a) / 0.15));
+    for (let i = 1; i < cols; i++) {
+      const u = a + ((b - a) * i) / cols;
+      faceBox(s, f, u - 0.006, y0, front - 0.012, u + 0.006, y1, front, palette.white, true);
+    }
+    const rail = y1 - 0.085;
+    faceBox(s, f, a, rail, front - 0.012, b, rail + 0.011, front - 0.001, palette.white, true);
     lights.push(facePoint(f, (a + b) / 2, (riser + h) / 2, o + 0.08));
   }
   // The door: half glazed.
   if (hasDoor) shopDoor(s, f, doorU, door, h, paint, rnd, o);
-  // Fascia and cornice.
+  // Fascia and cornice: a board tipped a little toward the street under a molding.
   s.surface(SURFACE.timber);
-  faceBox(s, f, u0 - 0.04, h, o, u1 + 0.04, h + 0.15, o + 0.06, paint);
-  faceBox(s, f, u0 - 0.06, h + 0.15, o, u1 + 0.06, h + 0.18, o + 0.09, vary(paint, rnd, 0.8));
+  faceBox(s, f, u0 - 0.04, h, o, u1 + 0.04, h + 0.15, o + FASCIA, paint);
+  faceBox(s, f, u0 - 0.06, h + 0.15, o, u1 + 0.06, h + 0.18, o + FASCIA + 0.03, vary(paint, rnd, 0.8));
+  faceBox(s, f, u0 - 0.05, h + 0.138, o, u1 + 0.05, h + 0.15, o + FASCIA + 0.014, deep, true);
   s.surface(SURFACE.plain);
-  return { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + 0.062), fasciaW: u1 - u0 - 0.1 };
+  return { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + FASCIA + 0.002), fasciaW: u1 - u0 - 0.1 };
 }
 
 function shopDoor(

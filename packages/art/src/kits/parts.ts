@@ -2544,32 +2544,65 @@ export function awningPart(
     s.surface(SURFACE.plain);
     return;
   }
+  // Canvas on a frame: it hangs a little between the wall and its bar, and more in the middle of a wide one.
+  const sag = (t: number, k: number): number =>
+    0.022 * Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.sin(Math.PI * t));
+  const at = (t: number, k: number): V3 =>
+    facePoint(f, u0 + (u1 - u0) * t, y - drop * k - sag(t, k), depth * k);
+  const under: V3 = [-out[0], -1, -out[2]];
+  const up: V3 = [out[0], 1, out[2]];
+  const K = [0, 0.36, 0.7, 1] as const;
   for (let i = 0; i < stripes; i++) {
-    const ua = u0 + ((u1 - u0) * i) / stripes;
-    const ub = u0 + ((u1 - u0) * (i + 1)) / stripes;
+    const t0 = i / stripes;
+    const t1 = (i + 1) / stripes;
     const hex = i % 2 === 0 ? a : b;
-    const q: V3[] = [
-      facePoint(f, ua, y, 0),
-      facePoint(f, ub, y, 0),
-      facePoint(f, ub, y - drop, depth),
-      facePoint(f, ua, y - drop, depth),
-    ];
-    s.quad(q[0]!, q[1]!, q[2]!, q[3]!, hex, [out[0], 1, out[2]]);
-    s.quad(
-      q[0]!,
-      q[1]!,
-      q[2]!,
-      q[3]!,
-      vary(hex, () => 0.2, 1.5),
-      [-out[0], -1, -out[2]],
-    );
-    // Scalloped valance.
-    const v0 = facePoint(f, ua, y - drop, depth);
-    const v1 = facePoint(f, ub, y - drop, depth);
-    const vm = facePoint(f, (ua + ub) / 2, y - drop - 0.07, depth);
-    s.tri(v0, v1, vm, hex, out);
-    s.tri(v0, v1, vm, hex, [-out[0], 0, -out[2]]);
+    const shade = mixHex(hex, 0x3a3048, 0.24);
+    for (let k = 0; k < 3; k++) {
+      const q = [at(t0, K[k]!), at(t1, K[k]!), at(t1, K[k + 1]!), at(t0, K[k + 1]!)] as const;
+      s.quad(q[0], q[1], q[2], q[3], hex, up);
+      if (k !== 1) continue;
+      s.quad(at(t0, 0), at(t1, 0), at(t1, 1), at(t0, 1), shade, under);
+    }
+    // The valance: a round scallop to a stripe, bound along its edge.
+    const l = at(t0, 1);
+    const r = at(t1, 1);
+    const hang = (t: number): V3 => {
+      const m = Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
+      return [l[0] + (r[0] - l[0]) * t, l[1] - 0.022 - 0.036 * m, l[2] + (r[2] - l[2]) * t];
+    };
+    const pts = [0, 0.2, 0.5, 0.8, 1].map(hang);
+    for (let n = 0; n + 1 < pts.length; n++) {
+      const tl: V3 = [
+        l[0] + (r[0] - l[0]) * [0, 0.2, 0.5, 0.8, 1][n]!,
+        l[1],
+        l[2] + (r[2] - l[2]) * [0, 0.2, 0.5, 0.8, 1][n]!,
+      ];
+      const tr: V3 = [
+        l[0] + (r[0] - l[0]) * [0, 0.2, 0.5, 0.8, 1][n + 1]!,
+        l[1],
+        l[2] + (r[2] - l[2]) * [0, 0.2, 0.5, 0.8, 1][n + 1]!,
+      ];
+      s.quad(tl, tr, pts[n + 1]!, pts[n]!, hex, out);
+      s.quad(tl, tr, pts[n + 1]!, pts[n]!, shade, [-out[0], 0, -out[2]]);
+    }
   }
+  // The bar it is laced to and the two arms that hold it out.
+  s.surface(SURFACE.wroughtIron);
+  beam(
+    s,
+    facePoint(f, u0, y - drop, depth - 0.004),
+    facePoint(f, u1, y - drop, depth - 0.004),
+    0.007,
+    DOOR_IRON,
+  );
+  for (const e of [u0 + 0.012, u1 - 0.012])
+    beam(
+      s,
+      facePoint(f, e, y - drop - 0.09, 0.005),
+      facePoint(f, e, y - drop, depth - 0.006),
+      0.006,
+      DOOR_IRON,
+    );
   s.surface(SURFACE.plain);
 }
 
