@@ -6,7 +6,6 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber, flowerBank } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { clothOf, flameBox, lampGlass, restOf } from './lamplight';
 import type { Kit } from './types';
@@ -247,58 +246,6 @@ export const noticeBoard: Kit = {
     }
     s.gable(-0.27, -0.07, 0.27, 0.1, 0.54, 0.68, vary(palette.roofTerracotta, rnd, 0.5), true);
     s.blob(0, 0.03, 0.07, 0.07, 0.03, 0.05, palette.leaf, 0);
-    return s.build();
-  },
-};
-
-export const flowerTrellis: Kit = {
-  id: 'flower-trellis',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 26);
-    const s = new ShapeBuilder();
-    // A lattice of white laths on two posts, a climbing rose over it, a trough at the foot.
-    const white = palette.white;
-    for (const x of [-0.2, 0.2]) s.rbox(x - 0.02, 0, -0.02, x + 0.02, 0.62, 0.02, white, 0.006);
-    s.rbox(-0.22, 0.6, -0.025, 0.22, 0.65, 0.025, white, 0.006);
-    for (let i = 0; i < 3; i++) {
-      const x = -0.15 + i * 0.13;
-      beam(s, [x + (i % 2) * 0.1, 0.1, 0], [x + ((i + 1) % 2) * 0.1, 0.6, 0], 0.008, white);
-    }
-    s.rbox(-0.25, 0, -0.06, 0.25, 0.1, 0.06, palette.wood, 0.01);
-    // A climber fans out of the trough and up the laths, and small things spill over the front of it.
-    const seed = opts?.seed ?? 26;
-    const posy = rnd() < 0.5 ? [0xeb9db4, 0xfaf1e4] : [0xa58bd0, 0xf6f3ea];
-    for (const [x0, x1, top] of [
-      [-0.05, -0.15, 0.56],
-      [0.02, 0.01, 0.46],
-      [0.07, 0.16, 0.6],
-    ] as const)
-      climber(
-        s,
-        [
-          [x0, 0.1, 0.01],
-          [(x0 + x1) / 2, top * 0.55, 0.015],
-          [x1, top, 0.015],
-        ],
-        0.05,
-        seed + x1 * 40,
-        {
-          posy,
-          leaves: 56,
-          petals: 48,
-          blooms: 5,
-          flat: 0.6,
-          out: [0, 0, 1],
-        },
-      );
-    flowerBank(s, [-0.23, 0.02], [0.23, 0.02], 0.1, seed + 5, {
-      y: 0.07,
-      tall: 0.09,
-      leaves: 7,
-      petals: 7,
-      blooms: 0,
-    });
     return s.build();
   },
 };

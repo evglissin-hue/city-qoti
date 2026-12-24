@@ -14,7 +14,7 @@ const builder = (opts?: KitBuildOptions): ShapeBuilder => new ShapeBuilder(opts?
 const pick = <T>(list: readonly T[], rnd: () => number): T => list[Math.floor(rnd() * list.length)]!;
 
 /** A plump little bird (body, head, beak), facing +x, sat with its feet at y. */
-function bird(
+export function bird(
   s: ShapeBuilder,
   x: number,
   y: number,
@@ -509,45 +509,6 @@ export const picnicBlanket: Kit = {
   },
 };
 
-export const pumpkinPile: Kit = {
-  id: 'pumpkin-pile',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 525);
-    const s = builder(opts);
-    // A hay bale with pumpkins and squashes piled on it and round its foot, one of them a pale one,
-    // stems and a curl of vine.
-    s.surface(SURFACE.thatch);
-    s.rbox(-0.15, 0, -0.09, 0.15, 0.12, 0.09, vary(palette.roofThatch, rnd, 0.2), 0.02);
-    s.surface(SURFACE.plain);
-    const oranges = [0xe07b2a, 0xd8692a, 0xe89a3a, 0xe07b2a, 0xf1e6cc, 0x7b9a4a, 0xd8692a];
-    const pumpkin = (x: number, y: number, z: number, r: number): void => {
-      const c = vary(pick(oranges, rnd), rnd, 0.2);
-      s.blob(x, y + r * 0.82, z, r, r * 0.72, r, c, 1, rnd, 0.08);
-      s.cylinder(x, z, 0.008, 0.006, y + r * 1.35, y + r * 1.35 + 0.03, 0x5a6a3a, 4);
-    };
-    pumpkin(-0.06, 0.12, 0, 0.065);
-    pumpkin(0.07, 0.12, 0.01, 0.05);
-    pumpkin(-0.2, 0, 0.08, 0.07);
-    pumpkin(0.19, 0, -0.06, 0.06);
-    pumpkin(0.06, 0, 0.14, 0.05);
-    s.nearOnly(() => {
-      for (let i = 0; i < 4; i++)
-        s.blob(
-          -0.1 + i * 0.07,
-          0.125,
-          -0.08 + (i % 2) * 0.03,
-          0.02,
-          0.006,
-          0.02,
-          vary(palette.leaf, rnd, 0.3),
-          0,
-        );
-    });
-    return s.build();
-  },
-};
-
 export const readingNook: Kit = {
   id: 'reading-nook',
   kind: 'decor',
@@ -630,46 +591,6 @@ export const readingNook: Kit = {
     });
     // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
-    return s.build();
-  },
-};
-
-export const scarecrow: Kit = {
-  id: 'scarecrow',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 529);
-    const s = builder(opts);
-    // A scarecrow on a crossed pole: a patched coat, straw at the cuffs, a sacking head with a
-    // stitched smile under a wide straw hat, and a crow on one arm, entirely unconcerned.
-    s.surface(SURFACE.timber);
-    beam(s, [0, 0, 0], [0, 0.62, 0], 0.016, palette.darkWood);
-    beam(s, [-0.22, 0.44, 0], [0.22, 0.44, 0], 0.012, palette.darkWood);
-    s.surface(SURFACE.cloth);
-    const coat = vary(pick([0x6a7f9a, 0x8a5a3a, 0x5f7a4a], rnd), rnd, 0.2);
-    s.rbox(-0.08, 0.24, -0.05, 0.08, 0.47, 0.05, coat, 0.02);
-    beam(s, [-0.07, 0.44, 0], [-0.19, 0.43, 0], 0.03, coat);
-    beam(s, [0.07, 0.44, 0], [0.19, 0.43, 0], 0.03, coat);
-    s.nearOnly(() => {
-      s.box(-0.05, 0.3, 0.05, 0.0, 0.35, 0.056, palette.mustard);
-      s.box(0.02, 0.38, 0.05, 0.06, 0.42, 0.056, palette.accentRed);
-    });
-    s.surface(SURFACE.thatch);
-    const straw = vary(palette.roofThatch, rnd, 0.2);
-    for (const x of [-0.22, 0.22]) s.blob(x, 0.43, 0, 0.025, 0.03, 0.025, straw, 0);
-    s.blob(0, 0.23, 0, 0.06, 0.03, 0.04, straw, 0);
-    s.surface(SURFACE.cloth);
-    s.blob(0, 0.54, 0, 0.06, 0.065, 0.055, 0xd8c08a, 1);
-    s.nearOnly(() => {
-      for (const x of [-0.022, 0.022]) s.blob(x, 0.56, 0.05, 0.008, 0.008, 0.006, palette.ink, 0);
-      s.box(-0.025, 0.52, 0.052, 0.025, 0.526, 0.056, palette.ink);
-    });
-    s.surface(SURFACE.thatch);
-    s.cylinder(0, 0, 0.13, 0.12, 0.585, 0.6, straw, 10);
-    s.cylinder(0, 0, 0.06, 0.035, 0.6, 0.67, straw, 8);
-    s.surface(SURFACE.plain);
-    s.box(-0.062, 0.6, -0.062, 0.062, 0.62, 0.062, palette.accentRed, 'tb');
-    s.nearOnly(() => bird(s, 0.17, 0.465, 0, 0x2a2a30, 1.3, 0x4a4a50));
     return s.build();
   },
 };

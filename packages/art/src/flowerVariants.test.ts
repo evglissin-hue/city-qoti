@@ -3,8 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById } from './kits';
-import { FLOWER_BED_VARIANTS } from './kits/decor';
-import { WILDFLOWER_DRIFT_VARIANTS } from './kits/garden';
+import { FLOWER_BED_VARIANTS, WILDFLOWER_DRIFT_VARIANTS } from './kits/planted';
 import { SURFACE } from './surface';
 
 const build = (id: string, variant: number, lod?: 'low'): BufferGeometry =>
