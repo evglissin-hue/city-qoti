@@ -268,12 +268,12 @@ describe('the animals near make', () => {
         // A beast on its jointed legs: 1,600 near and 260 far (a few more for a cow's map, whose edge is cut into
         // her). They took 3,700 to 4,000 near and 490 to 810 far when they were smooth all over.
         const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 868 }[kind]);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 260 }[kind]);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
           tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
-        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 4200 }[kind]);
+        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 1680 }[kind]);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
             expect(g.getAttribute(name)).toBeTruthy();

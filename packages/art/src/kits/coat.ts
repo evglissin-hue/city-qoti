@@ -191,7 +191,8 @@ export class Hide {
     return this;
   }
 
-  private corner(p: V3, n: V3, paint: Paint): void {
+  private corner(p: V3, way: V3, paint: Paint): void {
+    const n = norm(way);
     c0.setHex(typeof paint === 'number' ? paint : paint(p, n));
     if (this.put) p = add(this.put.to, sub(p, this.put.from), this.put.k);
     const y = p[1] + this.ground;
@@ -483,6 +484,19 @@ export class Hide {
       this.two(a0, back, m, b2, back, m, b0, back, m);
       this.two(b0, back, m, b2, back, m, tip, back, tipPaint);
     }
+    return this;
+  }
+
+  /** A dab of paint lying flat on a skin (a dapple, a fawn's spot), lit as the skin under it. `n` sides, two triangles fewer. */
+  dab(c: V3, out: V3, r: number, n: number, paint: Paint, wide = 1): this {
+    const o = norm(out);
+    const u = norm(cross(Math.abs(o[1]) < 0.95 ? [0, 1, 0] : [0, 0, 1], o));
+    const v = cross(o, u);
+    const at = (i: number): V3 => {
+      const a = (i / n) * TAU + 0.3;
+      return add(add(c, u, Math.cos(a) * r * wide), v, Math.sin(a) * r);
+    };
+    for (let i = 1; i < n - 1; i++) this.tri3(at(0), o, at(i), o, at(i + 1), o, paint);
     return this;
   }
 
