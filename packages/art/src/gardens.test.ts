@@ -1,7 +1,9 @@
 // The back garden kit stays inside its lot, is deterministic, draws walls only where asked,
-// stays inside its triangle budgets and changes with the season.
+// stays inside its triangle budgets and is somebody's, the same all year.
 import { describe, expect, it } from 'vitest';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
+import { gardenerOf } from './kits/gardeners';
 import type { KitBuildOptions } from './kits/types';
 
 const kit = kitById.get('back-garden')!;
@@ -127,14 +129,27 @@ describe('back garden kit (V3B-E4)', () => {
         }
   });
 
-  it('changes with the season where a fruit tree stands', () => {
-    // Some seed in a 4x4 holds a tree; its geometry differs across the four seasons.
-    let found = 0;
+  it("is somebody's, and the same garden all year: what grows in it keeps its own months", () => {
+    const who = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) who.add(gardenerOf(seed));
+    expect(who.size).toBe(7);
     for (let seed = 1; seed <= 8; seed++) {
-      const counts = [0, 1, 2, 3].map((s) => tris(optsOf(4, 4, seed, COMBOS[0]!, 'brick', s)));
-      if (new Set(counts).size > 1) found++;
+      const built = [0, 1, 2, 3].map((s) => kit.build(optsOf(4, 4, seed, COMBOS[0]!, 'brick', s)));
+      expect(new Set(built.map((g) => g.getAttribute('position').count)).size).toBe(1);
+      expect(new Set(built.map((g) => JSON.stringify(plantingOf(g)))).size).toBe(1);
+      expect(plantingOf(built[0]!).woody.length + plantingOf(built[0]!).sown.length).toBeGreaterThan(3);
     }
-    expect(found).toBeGreaterThan(4);
+  });
+
+  it('keeps what grows inside its walls', () => {
+    for (let w = 1; w <= 4; w++)
+      for (let seed = 1; seed <= 30; seed++)
+        for (const p of plantingOf(kit.build(optsOf(w, 3, seed, COMBOS[0]!, 'brick', 1))).sown) {
+          expect(p.at[0], `${w}x3 seed ${seed} ${p.herb}`).toBeGreaterThan(0.02);
+          expect(p.at[0], `${w}x3 seed ${seed} ${p.herb}`).toBeLessThan(w - 0.02);
+          expect(p.at[2], `${w}x3 seed ${seed} ${p.herb}`).toBeGreaterThan(0.02);
+          expect(p.at[2], `${w}x3 seed ${seed} ${p.herb}`).toBeLessThan(2.98);
+        }
   });
 
   it('keeps the layout when the level changes (same shed and trees, fewer faces)', () => {

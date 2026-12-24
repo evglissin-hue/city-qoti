@@ -1,10 +1,13 @@
 // Art kit registry: one line per kit, in alphabetical order by id. Content defs name their kit
 // in `art.kit`; the client test checks that every one of them exists here.
 import * as An from './animals';
+import * as Bd from './beds';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
+import * as Cb from './climbers';
 import * as Cp from './centerpieces';
+import * as Cl from './clippedBox';
 import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
@@ -13,11 +16,13 @@ import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
+import * as Ft from './fruitTrees';
 import * as Gd from './garden';
 import * as Gy from './gardens';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
+import * as Hd from './hedges';
 import * as Hm from './homes';
 import * as La from './land';
 import * as Lm from './lamplight';
@@ -26,6 +31,7 @@ import * as Ms from './masterSign';
 import * as Mm from './memorials';
 import * as N from './nature';
 import * as Ng from './nearGround';
+import * as Pl from './planted';
 import * as Pj from './projects';
 import * as R from './residents';
 import * as Sh from './show';
@@ -49,7 +55,8 @@ import * as Y from './yard';
 export const kits: readonly Kit[] = [
   La.anthill,
   Tr.apiaryKit,
-  D.appleTree,
+  Ft.apple,
+  Pl.appleTree,
   Gn.arborSeat,
   TD.awning,
   Gy.backGarden,
@@ -87,16 +94,20 @@ export const kits: readonly Kit[] = [
   Md.carvedStone,
   Tr.chandlerKit,
   V.cheesemakerKit,
-  D.cherryTree,
+  Ft.cherry,
+  Pl.cherryTree,
   V.choppingShedKit,
   V.ciderPressKit,
   V.clayPitKit,
+  Cb.climbingRose,
   Ts.clinicKit,
-  Gd.coldFrame,
+  Cl.clippedBox,
+  Pl.coldFrame,
   Gr.cottage,
   Sh.countyCup,
   An.cowKit,
   D.crates,
+  Cb.creeper,
   Wa.cressRaft,
   Gd.curvedBench,
   V.dairyKit,
@@ -106,6 +117,7 @@ export const kits: readonly Kit[] = [
   Wa.driftLog,
   Cp.duckPond,
   Wa.edgeFlowers,
+  Ft.espalier,
   Ng.fallenLeaves,
   N.fallenLog,
   W.farmhouseKit,
@@ -122,9 +134,9 @@ export const kits: readonly Kit[] = [
   W.fishersHutKit,
   Wa.flagIris,
   Fe.flowerArch,
-  D.flowerBed,
+  Bd.flowerBed,
   Fd.flowerCart,
-  Fd.flowerTrellis,
+  Pl.flowerTrellis,
   W.forestersLodgeKit,
   Cz.foundersStatue,
   Cp.fountain,
@@ -149,15 +161,18 @@ export const kits: readonly Kit[] = [
   Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
-  Gd.hangingBasket,
+  Bd.hangingBasket,
   Gd.hangingLantern,
   Wd.hawthorn,
   La.haycock,
   Wd.hazel,
-  D.hedge,
+  Pl.hedge,
+  Hd.boxHedge,
+  Hd.roseHedge,
+  Hd.thornHedge,
   T.hedgerow,
   V.herbGardenKit,
-  Gd.herbPlanter,
+  Bd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
   Fd.heritagePlaqueKit,
@@ -205,7 +220,8 @@ export const kits: readonly Kit[] = [
   Cp.ornamentalTree,
   Gd.owlBox,
   Df.palisadeKit,
-  Gn.pearTree,
+  Ft.pear,
+  Pl.pearTree,
   N.pebbles,
   Cz.picnicBlanket,
   Ga.picnicHamper,
@@ -213,18 +229,20 @@ export const kits: readonly Kit[] = [
   T.pine,
   Ng.pineLitter,
   Df.pitTrapKit,
-  D.planter,
-  Gd.planterWall,
+  Bd.planter,
+  Bd.planterWall,
+  Ft.pleached,
+  Ft.plum,
   An.ponyKit,
   T.poplar,
   Ts.postOfficeKit,
   Sw.printingPressKit,
   Sh.prizeMarrow,
-  Cz.pumpkinPile,
+  Pl.pumpkinPile,
   W.quarryKit,
   Fd.rainBarrel,
   Cz.readingNook,
-  Gn.reedBed,
+  Pl.reedBed,
   Wa.reedStand,
   Wa.reedmace,
   N.reeds,
@@ -233,12 +251,12 @@ export const kits: readonly Kit[] = [
   Tr.riverDockKit,
   Wa.riverStone,
   Wd.rootBoulder,
-  Cg.roseArch,
+  Pl.roseArch,
   T.rowan,
   Gd.rowingBoat,
   N.rushes,
   W.sawpitKit,
-  Cz.scarecrow,
+  Pl.scarecrow,
   Sv.schoolKit,
   La.scree,
   N.sedge,
@@ -286,11 +304,12 @@ export const kits: readonly Kit[] = [
   Fd.weathervane,
   V.weaverKit,
   B.well,
-  Gd.wildflowerDrift,
-  Gd.wildflowerVerge,
+  Bd.wildflowerDrift,
+  Bd.wildflowerVerge,
   T.willow,
   B.windmill,
   Cp.wishingWell,
+  Cb.wisteria,
   Mm.wolfStone,
   Wd.woodFern,
   Wd.woodFungi,

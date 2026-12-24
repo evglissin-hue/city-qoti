@@ -1,4 +1,15 @@
-export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  mixHex,
+  plantingOf,
+  seeded,
+  setPlanting,
+  ShapeBuilder,
+  vary,
+  type Planted,
+  type Planting,
+  type Sown,
+  type V3,
+} from './geometry';
 export {
   HERB_CELL,
   HERB_FRAME,
@@ -10,6 +21,10 @@ export {
   type Herb,
   type HerbId,
 } from './herbs';
+export { PLANTINGS, POT_LOOKS } from './kits/beds';
+export { CLIMB, CLIMB_SHAPES } from './kits/climbers';
+export { CLIPPED, CLIPPED_SHAPES } from './kits/clippedBox';
+export { HEDGE_LENGTHS, HEDGE_PART, HEDGE_SHAPES } from './kits/hedges';
 export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
@@ -29,14 +44,7 @@ export {
 } from './homeCodes';
 export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
-export {
-  CARD_SURFACE,
-  cardOfSurface,
-  cardSurface,
-  LEAF_KIND,
-  LEAF_MASK_GLSL,
-  leafMaskAtlas,
-} from './leafCard';
+export { LEAF_KIND, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,

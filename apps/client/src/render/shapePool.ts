@@ -5,7 +5,9 @@
 // vertex from there instead of from attributes. So however many kinds are in view, they are one draw.
 //
 // The rows are as long as the longest kind drawn so far; a shorter one is padded with vertices that all
-// lie at one point, which draw nothing. A row is built when a kind is first asked for.
+// lie at one point, which draw nothing. A row is built when a kind is first asked for, and only its own part
+// of the texture goes to the graphics card then. A row too long for one line of a texture runs on over the
+// lines below it.
 import {
   BufferGeometry,
   DataTexture,
@@ -20,6 +22,8 @@ import {
 const TEXELS = 5;
 /** Vertices a row has room for, unless the pool is made with another. */
 export const POOL_ROOM = 480;
+/** The widest line of a pool's texture (texels): well inside what every card takes. */
+const WIDEST = 4000;
 
 /** The attributes a pooled geometry must have, texel by texel: a vector and the number beside it. */
 const LAYOUT = [
@@ -79,6 +83,9 @@ export class ShapePool {
   private readonly data: Float32Array;
   private readonly built = new Set<number>();
   private longest = 0;
+  /** Lines of the texture a row takes, and numbers in a line. */
+  private readonly lines: number;
+  private readonly wide: number;
 
   constructor(
     readonly rows: number,
@@ -87,8 +94,17 @@ export class ShapePool {
     readonly room = POOL_ROOM,
     private readonly layout: PoolLayout = LEAFY,
   ) {
-    this.data = new Float32Array(room * layout.texels * rows * 4);
-    this.texture = new DataTexture(this.data, room * layout.texels, rows, RGBAFormat, FloatType);
+    const across = Math.min(room, Math.floor(WIDEST / layout.texels));
+    this.lines = Math.ceil(room / across);
+    this.wide = across * layout.texels * 4;
+    this.data = new Float32Array(this.wide * this.lines * rows);
+    this.texture = new DataTexture(
+      this.data,
+      across * layout.texels,
+      this.lines * rows,
+      RGBAFormat,
+      FloatType,
+    );
     this.texture.minFilter = NearestFilter;
     this.texture.magFilter = NearestFilter;
     // Three wants the two to be there (it shades flat without a normal); the shader reads neither.
@@ -108,13 +124,13 @@ export class ShapePool {
     this.geometry.setAttribute(POOL_ROW, rows);
   }
 
-  /** Makes sure a kind's row is there; returns its number. */
+  /** Makes sure a kind's row is there; returns the line it starts on. */
   row(kind: number): number {
     if (!this.built.has(kind)) {
       this.built.add(kind);
       this.write(kind);
     }
-    return kind;
+    return kind * this.lines;
   }
 
   /** Writes every row in use again (its kinds have changed shape: the leaves are off). */
@@ -128,12 +144,13 @@ export class ShapePool {
     const n = g.getAttribute('position').count;
     if (n > this.room) throw new Error(`a pooled shape has ${n} vertices, more than ${this.room}`);
     const span = this.layout.texels * 4;
-    const start = kind * this.room * span;
-    this.data.fill(0, start, start + this.room * span);
+    const start = kind * this.lines * this.wide;
+    this.data.fill(0, start, start + this.lines * this.wide);
     for (let v = 0; v < n; v++) this.layout.pack(g, v, this.data, start + v * span);
     g.dispose();
     this.longest = Math.max(this.longest, n);
     this.geometry.setDrawRange(0, this.longest);
+    for (let l = 0; l < this.lines; l++) this.texture.addUpdateRange(start + l * this.wide, this.wide);
     this.texture.needsUpdate = true;
   }
 
@@ -161,7 +178,9 @@ float tkind;
 float dab;
 void qPull() {
   int at = gl_VertexID * ${TEXELS};
-  int row = int(${POOL_ROW} + 0.5);
+  int across = textureSize(uPool, 0).x;
+  int row = int(${POOL_ROW} + 0.5) + at / across;
+  at %= across;
   vec4 a = texelFetch(uPool, ivec2(at, row), 0);
   vec4 b = texelFetch(uPool, ivec2(at + 1, row), 0);
   vec4 c = texelFetch(uPool, ivec2(at + 2, row), 0);
@@ -189,7 +208,9 @@ vec3 qPulledColor;
 float tkind;
 void qPull() {
   int at = gl_VertexID * 2;
-  int row = int(${POOL_ROW} + 0.5);
+  int across = textureSize(uPool, 0).x;
+  int row = int(${POOL_ROW} + 0.5) + at / across;
+  at %= across;
   vec4 a = texelFetch(uPool, ivec2(at, row), 0);
   vec4 b = texelFetch(uPool, ivec2(at + 1, row), 0);
   qPulledPosition = a.xyz;

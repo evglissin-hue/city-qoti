@@ -3,13 +3,13 @@
 // they carry more work than a bench does (`CENTERPIECE_BUDGET`): turned stone, falling water, an ogee
 // roof, roses that climb, a duck with her ducklings in line. Each is centered on the origin and keeps
 // inside its tile; the far level is the same shape in a few turned rings.
-import { ico, leafRamp, lumpRadius } from '../crown';
-import { brushDabs } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber, flowerDrifts, posyOf, type Drift } from './blooms';
+import { flowerDrifts, posyOf, type Drift } from './blooms';
+import { CLIMB } from './climbers';
+import { CLIPPED } from './clippedBox';
 import { farBox } from './decorFar';
 import { restOf } from './lamplight';
 import type { Kit } from './types';
@@ -302,7 +302,7 @@ export const fountain: Kit = {
         return { x: Math.cos(t) * 0.43, z: Math.sin(t) * 0.43, r: 0.05, h: 0.07, hex: posy[i]! };
       }),
       seed,
-      { y: 0.008, leaves: 9, petals: 8, blooms: 1, far: false },
+      { y: 0.008, far: false },
     );
     return s.build();
   },
@@ -496,21 +496,9 @@ export const gazebo: Kit = {
       beam(s, [0, 0.52, 0], [0, 0.6, 0], 0.003, palette.metal);
       s.blob(0, 0.49, 0, 0.026, 0.034, 0.026, palette.lantern, 0);
     });
-    const posy = posyOf(seed + 1);
     for (const i of [3, 6]) {
       const [x, z] = post(i);
-      climber(
-        s,
-        [
-          [x * 1.06, 0.05, z * 1.06],
-          [x * 1.07, 0.22, z * 1.07],
-          [x * 1.05, 0.42, z * 1.05],
-          [x * 1.16, 0.6, z * 1.16],
-        ],
-        0.045,
-        seed + i,
-        { posy: [posy[i % 2]!, posy[(i % 2) + 1]!], leaves: 42, petals: 34, blooms: 9 },
-      );
+      s.plant('climbing-rose', [x * 1.03, 0, z * 1.03], seed + i, 1, -Math.atan2(z, x), CLIMB.post);
     }
     // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
@@ -788,7 +776,7 @@ export const duckPond: Kit = {
         return { x: Math.cos(t) * d, z: Math.sin(t) * d, r: 0.055 + rnd() * 0.02, h: 0.09, hex: posy[i]! };
       }),
       seed,
-      { y: 0.028, leaves: 11, petals: 10, blooms: 2 },
+      { y: 0.028 },
     );
     // Grown to the villagers' scale.
     s.scale(1.2);
@@ -981,7 +969,7 @@ export const wishingWell: Kit = {
         };
       }),
       seed,
-      { leaves: 10, petals: 9, blooms: 1, far: false },
+      { far: false },
     );
     s.nearOnly(() => {
       const near = seeded(seed * 11 + 5);
@@ -1006,41 +994,6 @@ export const wishingWell: Kit = {
     return s.build();
   },
 };
-
-/**
- * Clipped box: an ellipsoid of leaves cut close, round-shaded and lit from above, with a nap of short
- * strokes over it so its edge is leaf and not plastic. `near` strokes scale with its size.
- */
-function clipped(s: ShapeBuilder, c: V3, r: V3, leaf: number, seed: number, strokes: number): void {
-  const mesh = ico(s.low ? 0 : 1);
-  const at = mesh.verts.map((d): V3 => {
-    const k = lumpRadius(d, seed, 0.035);
-    return [c[0] + d[0] * r[0] * k, c[1] + d[1] * r[1] * k, c[2] + d[2] * r[2] * k];
-  });
-  const n = mesh.verts.map((d) => unit(d[0] / r[0], d[1] / r[1], d[2] / r[2]));
-  const lit = n.map((d) => leafRamp(leaf, 0.14 + 0.62 * (d[1] * 0.5 + 0.5)));
-  s.surface(SURFACE.leaf);
-  for (const [a, b, d] of mesh.faces)
-    s.triNv(at[a]!, at[b]!, at[d]!, n[a]!, n[b]!, n[d]!, lit[a]!, lit[b]!, lit[d]!);
-  s.nearOnly(() =>
-    brushDabs(
-      s,
-      [{ center: c, radii: [r[0] * 1.01, r[1] * 1.01, r[2] * 1.01], color: leafRamp(leaf, 0.56) }],
-      {
-        count: strokes,
-        size: 0.036,
-        tintSpread: 0.3,
-        skyLighten: 1,
-        gaps: 0,
-        thin: 1,
-        seed,
-        lift: 0,
-        stretch: 1,
-      },
-    ),
-  );
-  s.surface(SURFACE.plain);
-}
 
 /** A stone urn on a foot, soil in it, its lip at y 0.15. */
 function urn(s: ShapeBuilder, stone: number, sides: number): void {
@@ -1085,44 +1038,10 @@ export const ornamentalTree: Kit = {
   build: (opts) => {
     const seed = opts?.seed ?? 34;
     const rnd = seeded(seed);
-    const leaf = vary(0x5f9548, rnd, 0.5);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     urn(s, vary(palette.stone, rnd, 0.3), s.low ? 6 : 10);
     const form = Math.abs(Math.floor(seed)) % 3;
-    const stem = mixHex(palette.bark, palette.wood, 0.3);
-    s.surface(SURFACE.timber);
-    s.cylinder(0, 0, 0.02, 0.016, 0.15, form === 1 ? 0.25 : 0.62, stem, s.low ? 3 : 6);
-    if (form === 0) {
-      clipped(s, [0, 0.34, 0], [0.165, 0.13, 0.165], mixHex(leaf, 0x2e4a24, 0.12), seed + 1, 130);
-      clipped(s, [0, 0.58, 0], [0.115, 0.1, 0.115], leaf, seed + 2, 70);
-      s.surface(SURFACE.leaf);
-      s.blob(0, 0.735, 0, 0.05, 0.052, 0.05, leafRamp(leaf, 0.66), 0);
-    } else if (form === 1) {
-      // The spiral: a cone in tiers, each turned on from the last, a lit shelf over a deep cut.
-      s.surface(SURFACE.leaf);
-      const tiers = s.low ? 4 : 8;
-      const sides = s.low ? 6 : 10;
-      for (let k = 0; k < tiers; k++) {
-        const t = k / tiers;
-        const h = 0.6 / tiers;
-        const y = 0.2 + t * 0.6;
-        const r = 0.155 * (1 - t * 0.88);
-        turned(
-          s,
-          [
-            [r * 0.62, y, leafRamp(leaf, 0.12)],
-            [r, y + h * 0.3, leafRamp(leaf, 0.4)],
-            [r * 0.92, y + h * 0.7, leafRamp(leaf, 0.72)],
-            [r * 0.5, y + h * 1.02, leafRamp(leaf, 0.62)],
-          ],
-          sides,
-          { turn: k * 0.5, flute: 0.03, x: Math.cos(k * 1.1) * 0.012, z: Math.sin(k * 1.1) * 0.012 },
-        );
-      }
-      s.blob(0, 0.815, 0, 0.026, 0.034, 0.026, leafRamp(leaf, 0.72), 0);
-    } else {
-      clipped(s, [0, 0.6, 0], [0.18, 0.17, 0.18], leaf, seed + 1, 190);
-    }
+    s.plant('clipped-box', [0, 0, 0], seed, 1, 0, form);
     s.surface(SURFACE.plain);
     const posy = posyOf(seed);
     flowerDrifts(
@@ -1135,7 +1054,7 @@ export const ornamentalTree: Kit = {
         hex: posy[i % 2]!,
       })),
       seed,
-      { y: 0.14, leaves: 8, petals: 8, blooms: 1, far: false },
+      { y: 0.14, far: false },
     );
     return s.build();
   },
@@ -1153,7 +1072,6 @@ export const topiary: Kit = {
     const seed = opts?.seed ?? 537;
     const rnd = seeded(seed);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const leaf = vary(mixHex(palette.leaf, palette.pine, 0.28), rnd, 0.3);
     s.surface(SURFACE.terracotta);
     s.box(-0.19, 0, -0.19, 0.19, 0.035, 0.19, vary(palette.roofTerracotta, rnd, 0.3), 'b');
     s.surface(SURFACE.dirt);
@@ -1165,34 +1083,8 @@ export const topiary: Kit = {
       palette.soil,
       [0, 1, 0],
     );
-    // The plinth, clipped square with its edges just off true.
-    s.surface(SURFACE.leaf);
-    const [foot, lip] = [leafRamp(leaf, 0.18), leafRamp(leaf, 0.5)];
-    turned(
-      s,
-      [
-        [0.175, 0.036, foot],
-        [0.18, 0.12, lip],
-        [0.165, 0.14, leafRamp(leaf, 0.72)],
-        [0, 0.145, leafRamp(leaf, 0.6)],
-      ],
-      4,
-      { flat: true, turn: Math.PI / 4 },
-    );
-    const part = (c: V3, r: V3, k: number, strokes: number): void =>
-      clipped(s, c, r, leaf, seed + k, strokes);
-    // Haunches, back, chest, head, two ears and a scut, the hare looking along +x.
-    part([-0.045, 0.225, 0], [0.1, 0.09, 0.085], 1, 80);
-    part([0.035, 0.27, 0], [0.064, 0.1, 0.06], 2, 46);
-    part([0.075, 0.385, 0], [0.062, 0.054, 0.05], 3, 36);
-    s.surface(SURFACE.leaf);
-    const ear = leafRamp(leaf, 0.72);
-    s.blob(0.128, 0.375, 0, 0.026, 0.024, 0.024, leafRamp(leaf, 0.6), 0);
-    for (const z of [-1, 1]) {
-      s.blob(0.045, 0.488, z * 0.036, 0.022, 0.078, 0.02, ear, s.low ? 0 : 1);
-      s.blob(0.085, 0.165, z * 0.042, 0.04, 0.024, 0.022, leafRamp(leaf, 0.5), 0);
-    }
-    s.blob(-0.14, 0.2, 0, 0.032, 0.032, 0.032, leafRamp(leaf, 0.8), 0);
+    // The hare and the plinth he sits on, looking along +x.
+    s.plant('clipped-box', [0, 0.036, 0], seed, 1, 0, CLIPPED.hare);
     s.surface(SURFACE.plain);
     flowerDrifts(
       s,
@@ -1203,7 +1095,7 @@ export const topiary: Kit = {
         [-1, 1],
       ].map(([x, z]): Drift => ({ x: x! * 0.15, z: z! * 0.15, r: 0.036, h: 0.1, hex: 0x9a86cf })),
       seed,
-      { y: 0.03, leaves: 8, petals: 8, blooms: 1, far: false },
+      { y: 0.03, far: false },
     );
     return s.build();
   },

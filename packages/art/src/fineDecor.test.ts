@@ -2,6 +2,7 @@
 // and window boxes draw the color the player chose.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
+import { plantingOf } from './geometry';
 import { artKitId, kitById } from './kits';
 import { fitModules } from './kits/modules';
 import { customOf } from './kits/style';
@@ -65,18 +66,17 @@ describe('decor kits (playtest round seven)', () => {
       params: { windowBoxes: true, ...(c ? { windowFlowers: c } : {}) },
     });
     const kit = kitById.get('cottage')!;
-    const colors = (o: KitBuildOptions): number[] => Array.from(kit.build(o).getAttribute('color').array);
-    const sameCount = (o: KitBuildOptions): number => kit.build(o).getAttribute('position').count;
-    const mixed = colors(base(null));
-    const red = colors(base('geranium'));
-    const blue = colors(base('cornflower'));
-    // Same shape, different blooms: only the flower vertices change color.
-    expect(sameCount(base('geranium'))).toBe(sameCount(base('cornflower')));
-    expect(red).not.toEqual(blue);
-    expect(red).not.toEqual(mixed);
-    const changed = red.filter((v, i) => v !== blue[i]).length;
-    expect(changed).toBeGreaterThan(0);
-    expect(changed).toBeLessThan(red.length / 4);
+    // (What is in a box is over the ground: the border at the foot of the wall is the household's own.)
+    const inBoxes = (o: KitBuildOptions): Set<string> =>
+      new Set(plantingOf(kit.build(o)).sown.flatMap((p) => (p.at[1] > 0.25 ? [`${p.herb} ${p.shape}`] : [])));
+    const made = (o: KitBuildOptions): number => kit.build(o).getAttribute('position').count;
+    const red = inBoxes(base('geranium'));
+    const blue = inBoxes(base('cornflower'));
+    // The same box, other flowers: scarlet geraniums, or none of them.
+    expect(made(base('geranium'))).toBe(made(base('cornflower')));
+    expect(red.has('geranium 0')).toBe(true);
+    expect(blue.has('geranium 0')).toBe(false);
+    expect(blue.size).toBeGreaterThan(0);
     // The module reads it too.
     const mod: KitBuildOptions = {
       ...base('cornflower'),

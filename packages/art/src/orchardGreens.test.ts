@@ -1,14 +1,12 @@
 // The farms belong to the valley. A farm lot draws no floor of its own (its grass is the
 // meadow the terrain paints), only the ground that is really worked, in soft patches; the orchard's
-// trees are painted with dabs like the valley's; the shed has painted surfaces; the farmhouse has a
-// window on its free gable.
-import { cardOfSurface } from './leafCard';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// trees are planted, the valley's own; the shed has painted surfaces; the farmhouse has a window on its
+// free gable.
+import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
-import { ShapeBuilder, seeded } from './geometry';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
 import { businessParams } from './kits/business';
-import { orchardTree } from './kits/village';
 import { SURFACE } from './surface';
 
 const LOOKS = [
@@ -134,99 +132,28 @@ describe('P2-E2: no lot floor', () => {
   });
 });
 
-describe('P2-E2: the orchard tree is painted', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  const near = (season: number, light = false): { g: BufferGeometry; blobs: number[][] } => {
-    const blobs: number[][] = [];
-    const real = ShapeBuilder.prototype.blob;
-    const spy = vi.spyOn(ShapeBuilder.prototype, 'blob').mockImplementation(function (
-      this: ShapeBuilder,
-      ...a: Parameters<typeof real>
-    ) {
-      blobs.push([a[3], a[7] ?? 1]);
-      return real.apply(this, a);
-    });
-    const s = new ShapeBuilder('high');
-    orchardTree(s, 0, 0, 1, season, seeded(5), light);
-    const g = s.build();
-    spy.mockRestore();
-    return { g, blobs };
-  };
-
-  it.each([0, 1, 2])('carries the dab surface and no detail-1 blob crown in season %i', (season) => {
-    for (const light of [false, true]) {
-      const { g, blobs } = near(season, light);
-      const leaf = trianglesOf(g).filter((t) => t.surface === SURFACE.leaf).length;
-      expect(leaf, `leaf triangles (light ${light})`).toBeGreaterThanOrEqual(light ? 20 : 50);
-      // Any blob as big as a crown is the low-poly core under the dabs (detail 0), never a faceted crown.
-      for (const [rx, detail] of blobs) if (rx! >= 0.1) expect(detail).toBe(0);
+describe('the trees of an orchard and of a yard', () => {
+  it('are planted, not drawn: as many as the level has, the same near and far and in every season', () => {
+    for (const level of [1, 2, 3]) {
+      const trees = (season: number, lod?: 'low'): string =>
+        JSON.stringify(plantingOf(farmstead.build(opts('orchard', 'apples', level, { season }, lod))).woody);
+      const list = JSON.parse(trees(1)) as { id: string; size: number }[];
+      expect(list.length).toBe([4, 6, 9][level - 1]!);
+      expect(list.every((t) => t.id === 'apple' && t.size > 0.5 && t.size < 0.8)).toBe(true);
+      for (const season of [0, 2, 3]) expect(trees(season)).toBe(trees(1));
+      expect(trees(1, 'low')).toBe(trees(1));
     }
   });
 
-  it('blossoms in spring as dabs (pink among the greens), not as diamonds', () => {
-    const { g } = near(0);
-    const col = g.getAttribute('color');
-    let pink = 0;
-    let green = 0;
-    for (const t of trianglesOf(g).keys()) {
-      const r = col.getX(t * 3);
-      const gr = col.getY(t * 3);
-      const b = col.getZ(t * 3);
-      if (r > gr && b > gr * 0.6 && r > 0.5) pink++;
-      if (gr > r && gr > b) green++;
-    }
-    expect(pink).toBeGreaterThan(8);
-    expect(green).toBeGreaterThan(pink);
-    // The crown is cores under leaf cards (a card's corners carry card surface bytes).
-    const leafTris = trianglesOf(g).filter(
-      (t) => t.surface === SURFACE.leaf || cardOfSurface(t.surface) !== null,
-    ).length;
-    expect(leafTris).toBeGreaterThan(80);
-  });
-
-  it('is a bare tree in winter: boughs and twigs, no leaf surface, no crown', () => {
-    const { g, blobs } = near(3);
-    expect(trianglesOf(g).filter((t) => t.surface === SURFACE.leaf).length).toBe(0);
-    expect(blobs.length).toBe(0);
-    const top = trianglesOf(g).reduce((m, t) => Math.max(m, ...t.v.map((c) => c[1])), 0);
-    expect(top).toBeGreaterThan(0.55);
-  });
-
-  it('keeps the far level small and painted, in every season', () => {
-    for (const season of [0, 1, 2, 3]) {
-      const s = new ShapeBuilder('low');
-      orchardTree(s, 0, 0, 1, season, seeded(5));
-      const g = s.build();
-      expect(g.getAttribute('position').count / 3, `season ${season}`).toBeLessThanOrEqual(20);
-      if (season !== 3) expect(trianglesOf(g).some((t) => t.surface === SURFACE.leaf)).toBe(true);
-    }
-  });
-
-  it('the farmstead orchard draws no crown-sized detail-1 blob at any level or season', () => {
-    const sizes: [number, number][] = [];
-    const real = ShapeBuilder.prototype.blob;
-    vi.spyOn(ShapeBuilder.prototype, 'blob').mockImplementation(function (
-      this: ShapeBuilder,
-      ...a: Parameters<typeof real>
-    ) {
-      sizes.push([a[3], a[7] ?? 1]);
-      return real.apply(this, a);
-    });
-    for (const level of [1, 2, 3])
-      for (const season of [0, 1, 2, 3]) farmstead.build(opts('orchard', 'apples', level, { season }));
-    expect(sizes.length).toBeGreaterThan(0);
-    for (const [rx, detail] of sizes) if (rx >= 0.1) expect(detail).toBe(0);
-  });
-
-  it('the grown cottage side garden uses the same painted tree', () => {
+  it('are of several kinds in the gardens beside cottages', () => {
     const cottage = kitById.get('cottage')!;
-    let leaf = 0;
+    const kinds = new Set<string>();
     for (let seed = 1; seed <= 40; seed++)
-      leaf += trianglesOf(
+      for (const p of plantingOf(
         cottage.build({ seed, size: [3, 2], entrance: [0, 1], params: { style: 'timber', season: 1 } }),
-      ).filter((t) => t.surface === SURFACE.leaf).length;
-    expect(leaf).toBeGreaterThan(0);
+      ).woody)
+        kinds.add(p.id);
+    expect(kinds.size).toBeGreaterThan(1);
   });
 });
 

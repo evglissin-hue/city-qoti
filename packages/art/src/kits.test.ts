@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { artKitId, kitById, kits } from './kits';
+import { plantingOf } from './geometry';
 import { CENTERPIECE_BUDGET, CENTERPIECES } from './kits/centerpieces';
 
 /** Triangle budgets for the bigger buildings (the rest get 2,600). */
@@ -78,6 +79,22 @@ const NATURE_BUDGETS: Record<string, number> = {
 
 /** Grown and village buildings draw at a distance in their low detail: keep that cheap. */
 const LOW_BUDGET = 1500;
+/** The plants people put in, drawn from the client's pools. */
+const PLANTED: ReadonlySet<string> = new Set([
+  'apple',
+  'cherry',
+  'espalier',
+  'climbing-rose',
+  'clipped-box',
+  'creeper',
+  'hedge-box',
+  'hedge-rose',
+  'hedge-thorn',
+  'pear',
+  'pleached',
+  'plum',
+  'wisteria',
+]);
 
 const OPTS = { size: [2, 2] as [number, number], entrance: [1, 1] as [number, number] };
 
@@ -96,12 +113,15 @@ describe('art kits', () => {
     for (const kit of kits) {
       const g = kit.build(OPTS);
       const pos = g.getAttribute('position');
-      expect(pos.count, kit.id).toBeGreaterThan(0);
+      // (A tree set out on its own is all plant, and so is a verge: the kit plants it and draws nothing.)
+      const grows = plantingOf(g);
+      expect(pos.count + grows.woody.length + grows.sown.length, kit.id).toBeGreaterThan(0);
       expect(pos.count % 3, kit.id).toBe(0);
       expect(g.getAttribute('color').count).toBe(pos.count);
       expect(g.getAttribute('glow').count).toBe(pos.count);
       // Buildings may sink a little (jetty piles, half-buried heaps); everything else sits on y 0.
-      expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(kit.kind === 'building' ? -0.2 : -0.001);
+      if (pos.count)
+        expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(kit.kind === 'building' ? -0.2 : -0.001);
     }
   });
 
@@ -162,6 +182,8 @@ describe('art kits', () => {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
       } else if (kit.kind === 'nature') {
+        // What people plant is a tree at a time (fruitTrees.test.ts, hedges.test.ts and climbers.test.ts hold each to its budget).
+        if (PLANTED.has(kit.id)) continue;
         // Scattered by the thousand: keep them tiny, and the low version no bigger.
         const near = tris(kit.id, {});
         const far = tris(kit.id, { lod: 'low' });

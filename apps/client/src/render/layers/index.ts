@@ -31,6 +31,7 @@ import { nearGroundLayer } from './nearGround';
 import { notesLayer } from './notes';
 import { overlaysLayer } from './overlays';
 import { petsLayer } from './pets';
+import { plantedLayer } from './planted';
 import { presenceLayer } from './presence';
 import { proclamationLayer } from './proclamation';
 import { projectsLayer } from './projects';
@@ -85,6 +86,7 @@ export const layerFactories: readonly LayerFactory[] = [
   notesLayer,
   overlaysLayer,
   petsLayer,
+  plantedLayer,
   presenceLayer,
   proclamationLayer,
   projectsLayer,

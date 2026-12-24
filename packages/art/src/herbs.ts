@@ -4,99 +4,23 @@
 // as a card turned to the eye (render/layers/flora.ts), so its outline is its own at ten tiles and its color
 // is what is left of it at fifty. Where each grows and when is the client's (render/flora.ts).
 import { Easel, shrinkSheet, type P2, type PlantSheet } from './easel';
+import { GARDEN_HERBS } from './gardenHerbs';
 import { mixHex, seeded, vary } from './geometry';
-
-const TAU = Math.PI * 2;
-const UP = Math.PI / 2;
-
-const STEM = 0x7fa052;
-const STEM_DEEP = 0x4f7a45;
-const LEAF = 0x6f9d4e;
-const LEAF_LIT = 0xa3c25f;
-const LEAF_DEEP = 0x3f6e46;
-
-type Rnd = () => number;
-type Paint = (e: Easel, r: Rnd, variant: number) => void;
-
-export interface Herb {
-  id: string;
-  /** How high a grown one stands, in tiles (its cell is as wide as it is high). */
-  tall: number;
-  /** The color it leaves on the meadow from afar. */
-  tint: number;
-  paint: Paint;
-}
-
-/** Turns with the middle of `spread`, as often to one side as to the other. */
-const sway = (r: Rnd, spread: number): number => (r() - 0.5) * 2 * spread;
-
-/** A stem from the ground at x0 up to (x1, y1), bowing a little; returns the points along it. */
-function stem(
-  e: Easel,
-  r: Rnd,
-  x0: number,
-  x1: number,
-  y1: number,
-  w = 0.016,
-  foot = STEM_DEEP,
-  tip = STEM,
-): P2[] {
-  const bow = sway(r, 0.05);
-  const points = [0, 0.3, 0.6, 0.85, 1].map((t): P2 => [
-    x0 + (x1 - x0) * t * t + bow * Math.sin(t * Math.PI),
-    y1 * t,
-  ]);
-  e.line(points, w, w * 0.7, foot, tip);
-  return points;
-}
-
-/** Leaves in a rosette on the ground. */
-function rosette(
-  e: Easel,
-  r: Rnd,
-  n: number,
-  length: number,
-  width: number,
-  foot = LEAF_DEEP,
-  tip = LEAF,
-  x = 0,
-): void {
-  for (let k = 0; k < n; k++) {
-    const t = n > 1 ? k / (n - 1) : 0.5;
-    const a = 0.22 + (Math.PI - 0.44) * t + sway(r, 0.12);
-    e.leaf(x, 0.015, a, length * (0.8 + 0.3 * r()), width * (0.85 + 0.3 * r()), foot, vary(tip, r, 1), 0.6);
-  }
-}
-
-/** Long leaves of grass round a plant's foot, so it stands in the meadow and not on it. */
-function blades(
-  e: Easel,
-  r: Rnd,
-  n: number,
-  tall: number,
-  spread: number,
-  foot = STEM_DEEP,
-  tip = LEAF_LIT,
-  w = 0.022,
-): void {
-  for (let k = 0; k < n; k++) {
-    const x = sway(r, spread * 0.45);
-    const lean = x * 0.9 + sway(r, spread);
-    const h = tall * (0.6 + 0.4 * r());
-    e.line(
-      [
-        [x, 0],
-        [x + lean * 0.22, h * 0.45],
-        [x + lean * 0.6, h * 0.82],
-        [x + lean, h],
-      ],
-      w,
-      w * 0.18,
-      foot,
-      vary(tip, r, 1.2),
-    );
-  }
-}
+import {
+  blades,
+  LEAF,
+  LEAF_DEEP,
+  rosette,
+  STEM,
+  STEM_DEEP,
+  stem,
+  sway,
+  TAU,
+  UP,
+  type Herb,
+  type Paint,
+  type Rnd,
+} from './herbBrushes';
 
 function oxeye(e: Easel, r: Rnd, v: number): void {
   blades(e, r, 4, 0.42, 0.22);
@@ -1108,9 +1032,11 @@ export const HERBS = [
   { id: 'nettle', tall: 0.4, tint: 0x6f9a4c, paint: nettle },
   { id: 'dock', tall: 0.42, tint: 0xa8633f, paint: dock },
   { id: 'fern', tall: 0.26, tint: 0x6b9a4c, paint: fern },
+  ...GARDEN_HERBS,
 ] as const satisfies readonly Herb[];
 
 export type HerbId = (typeof HERBS)[number]['id'];
+export type { Herb };
 
 /** Cells a plant is painted in, each a different one of its kind. */
 export const HERB_SHAPES = 3;

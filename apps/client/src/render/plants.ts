@@ -66,14 +66,22 @@ export class PlantField {
   readonly field: ScatterField;
   private readonly owned: { dispose(): void }[] = [];
 
-  constructor(scene: Scene, env: WorldEnv, plants: readonly Plant[], room: PlantRoom, shadows: boolean) {
+  /** `garden` for what people plant, whose kinds keep a year of their own (gardenYear.ts). */
+  constructor(
+    scene: Scene,
+    env: WorldEnv,
+    plants: readonly Plant[],
+    room: PlantRoom,
+    shadows: boolean,
+    garden = false,
+  ) {
     const level = (lod: 'high' | 'low', vertices: number): PoolLevel => {
       const shapes = new ShapePool(plants.length, (k) => plants[k]!.make(lod), vertices);
       const pool = shapes.texture;
-      const material = createCrownMaterial(env, { skirt: false, leafFall: true, pool });
+      const material = createCrownMaterial(env, { skirt: false, leafFall: true, garden, pool });
       this.owned.push(shapes, material);
       if (!shadows) return { shapes, material, shadows };
-      const depthMaterial = createCrownDepthMaterial(env, { leafFall: true, pool });
+      const depthMaterial = createCrownDepthMaterial(env, { leafFall: true, garden, pool });
       this.owned.push(depthMaterial);
       return { shapes, material, depthMaterial, shadows };
     };
