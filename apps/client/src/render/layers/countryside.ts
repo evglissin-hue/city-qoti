@@ -17,7 +17,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
-import { SurfaceTiles, surfaceY } from '../surface';
+import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { decorClear } from './nearGround';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -346,7 +346,7 @@ export function countrysideLayer(): RenderLayer {
     update(change) {
       if (change.full) dirt.markAll();
       for (const layer of ['tree', 'height', 'water', 'terrain'] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, REACH);
+        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, Math.max(REACH, GROUND_FELT));
       for (const rect of change.rects.get('occupant') ?? []) dirt.markRect(rect, CLEAR_HOME + REACH);
       for (const rect of change.rects.get('road') ?? []) dirt.markRect(rect, CLEAR_ROAD + REACH);
       if (change.decor || change.full) readDecor();

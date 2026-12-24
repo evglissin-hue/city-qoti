@@ -4,7 +4,7 @@ import { BatchedMesh, Frustum, Matrix4, PerspectiveCamera, Sphere, Vector3, type
 import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { MOWN } from '../ground';
-import { SurfaceTiles } from '../surface';
+import { GROUND_FELT, SurfaceTiles } from '../surface';
 import { thinStep } from '../thin';
 import { WATERSIDE_SORTS, watersidePieces, type WatersidePiece } from '../waterside';
 import { createWatersideMaterial, watersideGeometry, type WatersideUniforms } from '../watersideMaterial';
@@ -301,7 +301,7 @@ export function watersideLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       for (const layer of ['height', 'water', 'occupant', 'road', 'tree'] as const)
         for (const rect of change.rects.get(layer) ?? [])
-          dirt.markRect(rect, layer === 'occupant' ? MOWN : 2);
+          dirt.markRect(rect, layer === 'occupant' ? MOWN : layer === 'height' ? GROUND_FELT : 2);
       if (!change.decor && !change.full) return;
       const next = decorByChunk();
       for (const i of new Set([...next.keys(), ...decorKeys.keys()])) {

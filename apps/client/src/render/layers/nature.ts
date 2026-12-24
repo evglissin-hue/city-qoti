@@ -11,9 +11,9 @@ import {
 import type { Mirror } from '../../state/mirror';
 import { ChunkDirt } from '../chunkDirt';
 import { hash2 } from '../coords';
-import { driftHue, flowerDrift } from '../drifts';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
-import { homeDistance, meadowAmount, mownAmount, MOWN, patch } from '../ground';
+import { homeDistance, mownAmount, MOWN, patch } from '../ground';
+import { swardOf } from '../sward';
 import {
   addInstance,
   createFoliageMaterial,
@@ -22,7 +22,10 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
-import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { yearDay } from '../flora';
+import { haymakingOf } from '../haymaking';
+import { buildLandChunk, LandField } from '../landField';
+import { GROUND_FELT, SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
 import { ringTile } from './riddle';
@@ -30,8 +33,9 @@ import type { LayerContext, RenderLayer } from './types';
 
 /**
  * Nature: the small life between things, scattered from the map with a seeded hash (never
- * sim state, the same on both laptops): grass tufts and wildflowers on open ground, thickets of
- * flowering shrubs out in it, rocks on stony ground. What grows in the woods and at their edge is
+ * sim state, the same on both laptops): thickets of flowering shrubs out in the open, the hill's rock and
+ * its boulders and anthills (`land.ts`), and on Low, which has no carpet of grass, tufts of it. The flowers
+ * and tall grasses are `layers/flora.ts`; what grows in the woods and at their edge is
  * `layers/woodland.ts`, what grows at the water `layers/waterside.ts`. Nothing grows on roads, under
  * buildings or around decor.
  * Small props fade out with the quality preset's detail distance.
@@ -49,21 +53,18 @@ interface PropSpec {
 /** The green bushes, and after them one variant for each shrub that flowers (`SHRUB_BLOOMS`). */
 const GREEN_BUSHES = 2;
 
-/** The boulder set on end: rare, or a field of them stops being a wonder. */
-const STANDING_STONE = 4;
-
 const PROPS: readonly PropSpec[] = [
-  { kit: 'boulder', variants: STANDING_STONE + 1, max: 220, lod: 70, shadows: true },
   { kit: 'bush', variants: GREEN_BUSHES + SHRUB_BLOOMS.length, max: 140, lod: 60, shadows: true },
   { kit: 'grass-tuft', variants: 2, max: 72, lod: 40, shadows: false },
   { kit: 'hedgerow', variants: 3, max: 200, lod: 60, shadows: true },
   { kit: 'meadow-tuft', variants: 3, max: 72, lod: 40, shadows: false },
-  { kit: 'rock', variants: 2, max: 140, lod: 60, shadows: true },
-  { kit: 'wildflowers', variants: 5, max: 76, shadows: false },
 ];
 
 /** How thick the noise must be for a thicket of flowering shrubs to stand in open country. */
 const THICKET = 0.74;
+/** Of the shrubs in one, how many are young, and how many have grown into one mass with two more. */
+const YOUNG = 0.5;
+const GROWN_IN = 0.15;
 
 /** Spots tried on an open tile (the tuft count wanted is spread over them). */
 const TUFT_TRIES = 6;
@@ -119,11 +120,14 @@ export function propKinds(
   crown?: { material: Material; depthMaterial: Material },
 ): {
   kinds: ScatterKind[];
+  /** The shapes that thin with the season, near and (a bush's) far. */
   caches: (StepCache<BufferGeometry> | null)[];
+  lows: (StepCache<BufferGeometry> | null)[];
   owned: BufferGeometry[];
 } {
   const kinds: ScatterKind[] = [];
   const caches: (StepCache<BufferGeometry> | null)[] = [];
+  const lows: (StepCache<BufferGeometry> | null)[] = [];
   const owned: BufferGeometry[] = [];
   for (const p of PROPS) {
     const kit = kitById.get(p.kit)!;
@@ -133,18 +137,26 @@ export function propKinds(
       const cards: Record<string, number> = {
         ...(carded ? { cards: 1 } : {}),
         ...(p.kit === 'bush' && v >= GREEN_BUSHES ? { bloom: v - GREEN_BUSHES } : {}),
-        ...(p.kit === 'boulder' ? { form: v === STANDING_STONE ? 2 : v % 2 } : {}),
       };
       const cache = DECIDUOUS_PROPS.has(p.kit)
         ? new StepCache<BufferGeometry>((t) => kit.build({ seed, params: { thin: t, ...cards } }))
         : null;
-      // Each wildflower variant is one drift color (`driftHue`).
-      const own = p.kit === 'wildflowers' ? { ...cards, hue: v } : cards;
-      const high = cache ? cache.get(thin) : kit.build({ seed, params: own });
+      const high = cache ? cache.get(thin) : kit.build({ seed, params: cards });
       if (!cache) owned.push(high);
-      const low = p.lod !== undefined ? kit.build({ seed, lod: 'low', params: cards }) : undefined;
-      if (low) owned.push(low);
+      const lower =
+        carded && p.kit === 'bush'
+          ? new StepCache<BufferGeometry>((t) =>
+              kit.build({ seed, lod: 'low', params: { thin: t, ...cards } }),
+            )
+          : null;
+      const low = lower
+        ? lower.get(thin)
+        : p.lod !== undefined
+          ? kit.build({ seed, lod: 'low', params: cards })
+          : undefined;
+      if (low && !lower) owned.push(low);
       caches.push(cache);
+      lows.push(lower);
       kinds.push({
         id: `${p.kit}:${v}`,
         high,
@@ -155,7 +167,7 @@ export function propKinds(
       });
     }
   }
-  return { kinds, caches, owned };
+  return { kinds, caches, lows, owned };
 }
 
 class Placer {
@@ -250,31 +262,14 @@ export function buildNatureChunk(
       const warm = patch(x, z, 9, 3);
       const grassTint: [number, number, number] = [0.94 + warm * 0.14, 1, 0.9 + (1 - warm) * 0.1];
 
-      // A stone or two by the water; what grows there is the waterside's (layers/waterside.ts).
-      if (wet && h(50) < 0.08) place.put('rock', ...spot(51), 52, 0.5 + h(53) * 0.4, 0.2);
-
       // A wood's floor and the shrubs of its edge are the woodland layer's (render/woods.ts).
       if (L.tree[i]) continue;
 
       switch (terrain) {
         case Terrain.rock:
-          if (h(90) < 0.7) place.put('rock', ...spot(91), 92, 0.8 + h(93) * 0.9, 0.25);
-          if (h(94) < 0.3) place.put('rock', ...spot(95), 96, 0.5 + h(97) * 0.5, 0.25);
-          if (h(98) < 0.35) place.put('grass-tuft', ...spot(99), 100, 0.9, 0, grassTint);
-          if (h(183) < 0.07)
-            place.put(
-              'boulder',
-              ...spot(184),
-              185,
-              0.9 + h(186) * 0.9,
-              0.06,
-              [1, 1, 1],
-              undefined,
-              Math.floor(h(189) * STANDING_STONE),
-            );
+          if (carpet === 0 && h(98) < 0.35) place.put('grass-tuft', ...spot(99), 100, 0.9, 0, grassTint);
           break;
         case Terrain.mountain:
-          if (h(90) < 0.35) place.put('rock', ...spot(91), 92, 1 + h(93) * 1.2, 0.3);
           break;
         case Terrain.sand: {
           // The river's sandy bank is drawn as grass down to the water (shingle only on a
@@ -282,19 +277,17 @@ export function buildNatureChunk(
           const [px, pz] = spot(111);
           if (h(110) < 0.45 && surfaceY(tiles, px, pz) > WATER_Y + 0.03)
             place.put('grass-tuft', px, pz, 112, 0.85 + h(117) * 0.3, 0, grassTint, undefined, 1);
-          if (h(113) < 0.04) place.put('rock', ...spot(114), 115, 0.5 + h(116) * 0.4, 0.25);
           break;
         }
         default: {
-          // Open grass and meadow: tufts clump with a soft noise, flowers bloom in patches.
-          const meadow = terrain === Terrain.meadow;
+          // Open grass and meadow: tufts clump with a soft noise (its flowers are layers/flora.ts).
           const clump = patch(x, z, 4, 120);
           // About 5 tufts on a meadow tile and 2 to 3 on plain grass, clumped by the noise; lawns
           // near homes a touch sparser and neat. Tall fluffy tufts stand where the ground paints
           // long grass (the same weight as the ground shader), a few among wild grass; short ones
           // elsewhere.
           const mown = mownAmount(homeDistance(L.occupant, x, z));
-          const long = meadowAmount(terrain, x, z, mown);
+          const long = swardOf(L).hay[i]! * (1 - mown);
           const tall = long + (1 - mown) * (1 - long) * 0.5;
           const want = (2.5 + long * 2.5) * (0.75 + clump * 0.5) * (1 - mown * 0.2) + (roadSide ? 0.6 : 0);
           for (let k = 0; k < (carpet > 0 ? 0 : TUFT_TRIES); k++) {
@@ -306,63 +299,38 @@ export function buildNatureChunk(
               place.put('meadow-tuft', px, pz, 204 + k * 6, 0.9 + h(205 + k * 6) * 0.6, 0, grassTint);
             else place.put('grass-tuft', px, pz, 204 + k * 6, 0.8 + h(205 + k * 6) * 0.6, 0, grassTint);
           }
-          const bloom = patch(x, z, 7, 9);
-          // Flowers grow in drifts (the ground's painted dots take the same mask), a drift all
-          // one color with the odd stray.
-          const flowers = (meadow ? 0.25 + bloom * 0.4 : Math.max(0, bloom - 0.6) * 0.8) * flowerDrift(x, z);
-          const bloomHue = (salt: number) => (h(salt) < 0.85 ? driftHue(x, z) : Math.floor(h(salt + 1) * 5));
-          if (h(131) < flowers)
-            place.put(
-              'wildflowers',
-              ...spot(132),
-              133,
-              0.9 + h(134) * 0.4,
-              0,
-              [1, 1, 1],
-              undefined,
-              bloomHue(147),
-            );
-          if (meadow && h(135) < flowers * 0.6)
-            place.put(
-              'wildflowers',
-              ...spot(136),
-              137,
-              0.8 + h(138) * 0.4,
-              0,
-              [1, 1, 1],
-              undefined,
-              bloomHue(149),
-            );
           if (h(139) < 0.015) greenBush(...spot(140), 141, 0.6 + h(142) * 0.4);
-          if (h(143) < 0.01) place.put('rock', ...spot(144), 145, 0.5 + h(146) * 0.5, 0.25);
           // Out in the open, clear of the village: thickets of gorse, hawthorn or wild rose, each
-          // thicket one kind, and now and then a great stone that no one has ever moved.
+          // thicket one kind.
           if (mown < 0.1 && !roadSide && !wet) {
             const thicket = patch(x, z, 6, 171);
-            if (thicket > THICKET && h(172) < 0.42) {
+            if (thicket > THICKET && h(172) < 0.38) {
               const kind = Math.floor(patch(x, z, 26, 173) * 2.99 * 1.6) % SHRUB_BLOOMS.length;
-              place.put(
-                'bush',
-                ...spot(174),
-                175,
-                0.85 + (thicket - THICKET) * 3.2 + h(176) * 0.35,
-                0,
-                [1, 1, 1],
-                undefined,
-                h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES),
-              );
+              const variant = h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES);
+              const old = h(179) >= YOUNG;
+              const size =
+                (0.85 + (thicket - THICKET) * 3.2 + h(176) * 0.35) * (old ? 1.05 : 0.46 + 0.26 * h(180));
+              const [px, pz] = spot(174);
+              place.put('bush', px, pz, 175, size, 0, [1, 1, 1], undefined, variant);
+              // Here and there three have grown into one mass (within the tile, whatever lies next to it).
+              if (old && h(181) < GROWN_IN / (1 - YOUNG))
+                for (const side of [-1, 1]) {
+                  const a = h(182) * Math.PI + side * 1.1;
+                  const by = (v: number, way: number, base: number): number =>
+                    Math.min(base + 0.94, Math.max(base + 0.06, v + way * side * 0.36 * size));
+                  place.put(
+                    'bush',
+                    by(px, Math.cos(a), x),
+                    by(pz, Math.sin(a), z),
+                    183 + side,
+                    size * (0.62 + 0.24 * h(185 + side)),
+                    0,
+                    [1, 1, 1],
+                    undefined,
+                    variant,
+                  );
+                }
             }
-            if (h(179) < 0.0026)
-              place.put(
-                'boulder',
-                ...spot(180),
-                181,
-                0.9 + h(182) * 0.8,
-                0.05,
-                [1, 1, 1],
-                undefined,
-                h(187) < 0.12 ? STANDING_STONE : Math.floor(h(188) * STANDING_STONE),
-              );
           }
         }
       }
@@ -372,9 +340,18 @@ export function buildNatureChunk(
   return chunk;
 }
 
+const chunkOf = (tile: number): number =>
+  Math.floor(Math.floor(tile / MAP_SIZE) / CHUNK_SIZE) * CHUNKS_PER_SIDE +
+  Math.floor((tile % MAP_SIZE) / CHUNK_SIZE);
+const chunkRect = (i: number): [number, number, number, number] => {
+  const [x, z] = [(i % CHUNKS_PER_SIDE) * CHUNK_SIZE, Math.floor(i / CHUNKS_PER_SIDE) * CHUNK_SIZE];
+  return [x, z, x + CHUNK_SIZE - 1, z + CHUNK_SIZE - 1];
+};
+
 export function natureLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let field: ScatterField | null = null;
+  let land: LandField | null = null;
   let material: MeshStandardMaterial | null = null;
   let crownMaterial: MeshLambertMaterial | null = null;
   let crownDepth: MeshDepthMaterial | null = null;
@@ -387,9 +364,12 @@ export function natureLayer(): RenderLayer {
   /** Where somebody dances a ring into the grass this season (layers/riddle.ts), or -1: kept clear as decor is. */
   let ring = -1;
   let caches: (StepCache<BufferGeometry> | null)[] = [];
+  let lows: (StepCache<BufferGeometry> | null)[] = [];
   let owned: BufferGeometry[] = [];
   let onScreen = 1;
   let carpet = 0;
+  /** The day of the year the hay lies as it was on (`yearDay`). */
+  let day = 0;
 
   /** Decor fingerprints by chunk, and the tiles decor keeps clear (on it and around it). */
   function decorByChunk(): Map<number, string> {
@@ -439,6 +419,20 @@ export function natureLayer(): RenderLayer {
         carpet,
       ),
     );
+    land?.field.setChunk(
+      i,
+      buildLandChunk(
+        land.field,
+        tiles,
+        ctx.mirror.layers,
+        swardOf(ctx.mirror.layers),
+        i % CHUNKS_PER_SIDE,
+        Math.floor(i / CHUNKS_PER_SIDE),
+        decorTiles,
+        haymakingOf(ctx.mirror.layers, swardOf(ctx.mirror.layers)),
+        day,
+      ),
+    );
   }
 
   return {
@@ -447,17 +441,20 @@ export function natureLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       material = createFoliageMaterial(env);
+      day = yearDay(env.shown);
       // The renderer sets `env.shown` on its first frame; until then the Mirror's calendar is the
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
       onScreen = thinStep(cal.season, cal.day);
-      crownMaterial = createCrownMaterial(env, { skirt: false });
+      crownMaterial = createCrownMaterial(env, { skirt: false, airy: true });
       crownDepth = createCrownDepthMaterial();
       const made = propKinds(onScreen, { material: crownMaterial, depthMaterial: crownDepth });
       caches = made.caches;
+      lows = made.lows;
       owned = made.owned;
       carpet = env.meadowCarpet;
       field = new ScatterField(c.scene, material, made.kinds, env);
+      land = new LandField(c.scene, env);
       tiles = new SurfaceTiles(c.mirror);
       decorKeys = decorByChunk();
       dirt.markAll();
@@ -468,7 +465,10 @@ export function natureLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       for (const layer of ['tree', 'height', 'water', 'occupant', 'road', 'terrain'] as const) {
         for (const rect of change.rects.get(layer) ?? [])
-          dirt.markRect(rect, layer === 'occupant' ? MOWN : 1);
+          dirt.markRect(
+            rect,
+            layer === 'occupant' ? MOWN : layer === 'height' || layer === 'water' ? GROUND_FELT : 1,
+          );
       }
       if (change.decor || change.full) clearDecor();
     },
@@ -484,6 +484,15 @@ export function natureLayer(): RenderLayer {
         ring = danced;
         clearDecor();
       }
+      const now = yearDay(env.shown);
+      if (ctx && now !== day) {
+        // The hay is cut, raked and carted: the chunks that have any are set out again.
+        const haymaking = haymakingOf(ctx.mirror.layers, swardOf(ctx.mirror.layers));
+        haymaking.turnTo(now);
+        if (haymaking.turned(day, now))
+          for (const i of new Set(haymaking.tiles.map(chunkOf))) dirt.markRect(chunkRect(i), 0);
+        day = now;
+      }
       if (ctx) for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;
       // The season's thinning of hedgerows and bushes, a static-layer event once a day at most.
@@ -498,19 +507,21 @@ export function natureLayer(): RenderLayer {
           const g = cache.get(step);
           if (cache.builds > before) built++;
           else reused++;
-          field!.setGeometry(i, g);
+          field!.setGeometry(i, g, lows[i]?.get(step));
         });
         onScreen = step;
         swapped = true;
         if (logSwaps) console.info(`[v2b] nature thinning ${step}: ${built} built, ${reused} reused`);
       }
       const redrew = field.update(env.camera);
-      return swapped || redrew;
+      if (land) land.field.lodScale = env.detailDistance / 80;
+      return (land?.field.update(env.camera) ?? false) || swapped || redrew;
     },
     dispose() {
-      for (const cache of caches) if (cache) for (const g of cache.values()) g.dispose();
+      for (const cache of [...caches, ...lows]) if (cache) for (const g of cache.values()) g.dispose();
       for (const g of owned) g.dispose();
       field?.dispose();
+      land?.dispose();
       material?.dispose();
       crownMaterial?.dispose();
       crownDepth?.dispose();
