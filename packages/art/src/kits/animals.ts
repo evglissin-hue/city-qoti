@@ -14,6 +14,7 @@ import { COW_MAPS, cowArt } from './cattle';
 import { cobArt } from './horses';
 import { sheepArt, type SheepGuise } from './sheep';
 import type { AnimalKind, Kit } from './types';
+import { goatArt, pigArt } from './yardBeasts';
 
 export interface AnimalArt {
   body: BufferGeometry;
@@ -201,8 +202,8 @@ export function grazeAngle(neck: V3, muzzle: V3): number {
   return Math.min(1.25, Math.max(0.3, t));
 }
 
-/** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts): plain when absent. */
-export type AnimalGuise = SheepGuise | 'calf';
+/** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts, yardBeasts.ts): plain when absent. */
+export type AnimalGuise = SheepGuise | 'calf' | 'kid' | 'piglet';
 
 const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
@@ -230,7 +231,9 @@ export function animalArt(
         const first = animalArt(kind, v, level, guise);
         a = { ...first, body: a.body };
       }
-    } else a = kind === 'pony' ? cobArt(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
+    } else if (kind === 'goat') a = goatArt(v, level, guise === 'kid');
+    else if (kind === 'pig') a = pigArt(v, level, guise === 'piglet');
+    else a = kind === 'pony' ? cobArt(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
     cache.set(key, a);
   }
   return a;

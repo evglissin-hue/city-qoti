@@ -118,6 +118,17 @@ export {
   type AnimalLevel,
 } from './kits/animals';
 export {
+  fowlArt,
+  HEN_COATS,
+  newFowlMatrices,
+  newFowlPose,
+  poseFowl,
+  type FowlArt,
+  type FowlKind,
+  type FowlMatrices,
+  type FowlPose,
+} from './kits/fowl';
+export {
   DOG_VARIANTS,
   dogArt,
   dogScale,

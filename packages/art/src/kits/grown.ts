@@ -2017,8 +2017,14 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     trough(s, left ? yx1 - 0.14 : yx0 + 0.14, bz1 + 0.62, false, true);
     hayBale(s, left ? bx0 + 0.24 : bx1 - 0.24, 0, bz1 + 0.2, true, rnd);
     hayBale(s, left ? bx0 + 0.24 : bx1 - 0.24, 0.14, bz1 + 0.2, true, rnd);
-    for (let i = 0; i < 4; i++)
-      hen(s, yx0 + 0.2 + rnd() * (yx1 - yx0 - 0.4), bz1 + 0.5 + rnd() * (d - bz1 - 0.9), rnd() * 6.28, rnd);
+    // The hens, their cock and whoever else keeps this yard walk about in it (the client's animals layer). The draws
+    // four still hens used to take are drawn, so nothing after them moves.
+    for (let i = 0; i < 24; i++) rnd();
+    const yard = {
+      kind: 'hen' as const,
+      pen: [yx0 + 0.12, bz1 + 0.2, yx1 - 0.12, d - 0.2] as [number, number, number, number],
+      count: 4,
+    };
     // The produce corner behind the house: what this farm grows.
     const make = makingOf(opts) ?? ['vegetables', 'wheat', 'apples', 'wool', 'milk'][Math.floor(look() * 5)]!;
     const px0 = left ? 0.1 : bx1 + 0.12;
@@ -2072,6 +2078,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
           }
       } else vegRows(s, px0, pz0, px1, pz1, rnd, px1 - px0 > pz1 - pz0);
     }
+    anchors.animals = [...(anchors.animals ?? []), yard];
     pileOf(
       s,
       make,
