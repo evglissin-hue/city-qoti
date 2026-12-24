@@ -40,12 +40,29 @@ export const TASK = {
   warm: 11,
   /** A basket on the right arm and the left hand to the goods on a stall now and then. */
   browse: 12,
+  /** Both fists on a rope that comes down from overhead, hauled to the belt with the weight thrown back. */
+  haul: 13,
+  /** Both hands round a stem or a post, brought back to the chest or pushed off at arm's length. */
+  steady: 14,
+  /** One arm going up as a word is held, and down with it; the other hand cupped to the mouth. */
+  call: 15,
+  /** A lit taper carried before the chest, and the arm up with it to a wick over the head. */
+  taper: 16,
+  /** The same taper drawn in, and the other hand round its flame. */
+  shelter: 17,
+  /** A bell rope: both fists on its wool as high as they go, and straight down past the chin with a bob of the knees. */
+  ring: 18,
+  /** A spade: bent to the heap with the blade in it, up with it held level, and out over a hole. */
+  spade: 19,
 } as const;
 export type TaskKind = (typeof TASK)[keyof typeof TASK];
 
 /** One task's stroke: two arm poses a hand, and the body's part, from `a` (rest) to `b` (the stroke's peak). */
 export interface TaskDef {
-  /** Strokes a second. */
+  /**
+   * Strokes a second; 0 for one that is driven: whoever stages the figure says how far through the stroke it
+   * is, 0 to 1, in the motion's phase (a haul on a beat, not on the clock).
+   */
   rate: number;
   /** The share of a cycle the stroke takes; the rest of it the figure holds at `a`. */
   duty: number;
@@ -236,6 +253,90 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     head: [0.15, 0.25],
     turn: [0, 0],
   },
+  [TASK.haul]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(-2.537, 0.217, -0.207, 0), pose(-0.079, 0.964, -0.63, 1.275)],
+    left: [pose(-2.009, -0.092, 0.373, 0.645), pose(-0.292, -0.519, 0.005, 0.792)],
+    lean: [0.05, -0.34],
+    knee: [0.08, 0.42],
+    head: [-0.3, 0.1],
+    turn: [0, 0],
+  },
+  [TASK.steady]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(-0.464, 0.343, 0.027, 1.316), pose(-1.694, 0.224, -0.006, 0)],
+    left: [pose(-0.482, -0.318, -0.051, 0.64), pose(-1.441, -0.212, -0.005, 0)],
+    lean: [-0.06, 0.42],
+    knee: [0.1, 0.24],
+    head: [0.02, 0.12],
+    turn: [0, 0],
+  },
+  [TASK.call]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(-1.239, -0.06, -0.237, 0), pose(-3.024, 0.096, 0.084, 0)],
+    left: still(pose(-0.983, -0.487, -0.07, 1.951)),
+    lean: [0.14, -0.05],
+    knee: [0.18, 0.04],
+    head: [0.05, -0.2],
+    turn: [0, 0],
+  },
+  [TASK.taper]: {
+    rate: 0,
+    duty: 1,
+    rise: 0.5,
+    lag: 0,
+    right: [pose(-0.568, 0.092, 0.106, 0.968), pose(-2.323, 0.008, -0.028, 0.383)],
+    left: still(pose(-0.1, 0.006, 0.123, 0.2)),
+    lean: [0.02, -0.03],
+    knee: [0.08, 0.02],
+    head: [0.05, -0.4],
+    turn: [0, 0],
+  },
+  [TASK.shelter]: {
+    rate: 0,
+    duty: 1,
+    rise: 0.5,
+    lag: 0,
+    right: [pose(-0.568, 0.092, 0.106, 0.968), pose(-0.569, 0.319, 0.044, 0.682)],
+    left: [pose(-0.1, 0.006, 0.123, 0.2), pose(-1.011, -0.276, -0.003, 0.908)],
+    lean: [0.02, 0.14],
+    knee: [0.08, 0.2],
+    head: [0.05, 0.34],
+    turn: [0, 0],
+  },
+  [TASK.ring]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(-2.543, 0.408, -0.128, 0), pose(-0.661, 0.414, 0.066, 0.425)],
+    left: [pose(-2.16, -0.439, 0.093, 0.369), pose(-0.709, -0.386, -0.082, 0.031)],
+    lean: [-0.03, 0.13],
+    knee: [0.02, 0.34],
+    head: [-0.34, 0.1],
+    turn: [0, 0],
+  },
+  [TASK.spade]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(1.218, 0.089, -0.159, 1.931), pose(0.008, -0.075, -0.08, 0.371)],
+    left: [pose(-1.077, -0.328, -0.031, 0), pose(-1.204, -0.28, -0.022, 0)],
+    lean: [0.5, 0.08],
+    knee: [0.42, 0.08],
+    head: [0.1, 0],
+    turn: [0, 0],
+  },
 };
 
 /**
@@ -265,14 +366,15 @@ function smooth(a: number, b: number, x: number): number {
   return u * u * (3 - 2 * u);
 }
 
-/** The body's part of a task at a moment: the bow at the hips and the turn. */
+/** The body's part of a task at a moment: the bow at the hips and the turn. `phase` drives a driven one. */
 export function taskBody(
   kind: number,
   seconds: number,
   seed: number,
+  phase = 0,
 ): { beat: number; lean: number; turn: number } {
   const def = TASKS[kind as TaskKind] ?? TASKS[TASK.cast];
-  const beat = taskBeat(def, seconds, seed);
+  const beat = def.rate > 0 ? taskBeat(def, seconds, seed) : Math.min(1, Math.max(0, phase));
   return {
     beat,
     lean: def.lean[0] + (def.lean[1] - def.lean[0]) * beat,
@@ -299,7 +401,7 @@ float qTaskBeat(float c, float duty, float rise) {
 /**
  * The table as GLSL for `qRigSetup`: sets the right and the left hands' poses (`tRa`, `tRb`, `tLa`,
  * `tLb`, each `vec4(ax, ay, az, elbow)`), their beats (`tBeat`, `tBeatL`), and `wLean`, `tKnee` and
- * `tHead` from `kind`, `t` and `seed`.
+ * `tHead` from `kind`, `t` and `seed`, or from the motion's phase `ph` for a driven one.
  */
 export function taskGlsl(): string {
   const rows = TASK_KINDS.map((k, i) => {
@@ -309,8 +411,8 @@ export function taskGlsl(): string {
     return `${test} { tRate = ${f(d.rate)}; tDuty = ${f(d.duty)}; tRise = ${f(d.rise)}; tLag = ${f(d.lag)}; tRa = ${v4(d.right[0])}; tRb = ${v4(d.right[1])}; tLa = ${v4(d.left[0])}; tLb = ${v4(d.left[1])}; tLeanAB = vec2(${f(d.lean[0])}, ${f(d.lean[1])}); tKneeAB = vec2(${f(d.knee[0])}, ${f(d.knee[1])}); tHeadAB = vec2(${f(d.head[0])}, ${f(d.head[1])}); tTurnAB = vec2(${f(d.turn[0])}, ${f(d.turn[1])}); }`;
   });
   return `${rows.join('\n    ')}
-    tBeat = qTaskBeat(t * tRate + seed * 0.159, tDuty, tRise);
-    tBeatL = qTaskBeat(t * tRate + seed * 0.159 - tLag, tDuty, tRise);
+    tBeat = tRate > 0.0 ? qTaskBeat(t * tRate + seed * 0.159, tDuty, tRise) : clamp(ph, 0.0, 1.0);
+    tBeatL = tRate > 0.0 ? qTaskBeat(t * tRate + seed * 0.159 - tLag, tDuty, tRise) : tBeat;
     wLean = mix(tLeanAB.x, tLeanAB.y, tBeat);`;
 }
 

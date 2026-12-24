@@ -7,6 +7,7 @@ import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
+import { DuetPanel } from '../duet/Duet';
 import { GapTags } from '../GapTags';
 import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
@@ -93,6 +94,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'shared', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 22 },
   { id: 'customize', side: 'right', component: CustomizePanel },
   { id: 'districts', side: 'book', component: DistrictsPanel, lens: 'shared', label: 'Districts', icon: 'district', key: 'x', order: 24 },
+  { id: 'duet', side: 'overlay', component: DuetPanel, modes: STANDARD },
   { id: 'edition', side: 'overlay', component: EditionPanel },
   { id: 'era', side: 'overlay', component: EraCardPanel, modes: STANDARD },
   { id: 'evening-walk', side: 'world', component: EveningWalk, modes: STANDARD },

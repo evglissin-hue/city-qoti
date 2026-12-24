@@ -3,6 +3,7 @@
 import { bandstandPoses } from './bandstandPoses';
 import { customPoses } from './customPoses';
 import { doingPoses } from './doingPoses';
+import { duetPoses } from './duetPoses';
 import { festivalPoses } from './festivalPoses';
 import { gatheringPoses } from './gatherings';
 import { leisurePoses } from './leisurePoses';
@@ -20,6 +21,7 @@ export const POSE_PROVIDERS: readonly PoseProvider[] = [
   bandstandPoses,
   customPoses,
   doingPoses,
+  duetPoses,
   festivalPoses,
   gatheringPoses,
   leisurePoses,

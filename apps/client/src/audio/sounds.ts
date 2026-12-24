@@ -43,6 +43,24 @@ const CARD_GAIN: Partial<Record<SoundCueId, number>> = {
   'card-turn': 0.34,
 };
 
+/** How loud the things that take two are, close to: one stands beside them. */
+export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
+  'duet-bell': 0.36,
+  'duet-flame': 0.34,
+  'duet-heave': 0.34,
+  'duet-ho': 0.3,
+  'duet-lamp': 0.3,
+  'duet-out': 0.4,
+  'duet-pegs': 0.42,
+  'duet-rope': 0.3,
+  'duet-rustle': 0.3,
+  'duet-slip': 0.62,
+  'duet-spade': 0.46,
+  'duet-timber': 0.52,
+  'duet-tread': 0.5,
+  'duet-wind': 0.5,
+};
+
 /** The riddle's board: paper and cork by the hand's own reach, under everything. */
 const BOARD_GAIN: Partial<Record<SoundCueId, number>> = { pencil: 0.1, pin: 0.24 };
 
@@ -50,6 +68,7 @@ const BOARD_GAIN: Partial<Record<SoundCueId, number>> = { pencil: 0.1, pin: 0.24
 export function shotGain(id: SoundCueId): number {
   if (FIREWORK_GAIN[id] !== undefined) return FIREWORK_GAIN[id]!;
   if (CARD_GAIN[id] !== undefined) return CARD_GAIN[id]!;
+  if (DUET_GAIN[id] !== undefined) return DUET_GAIN[id]!;
   if (BOARD_GAIN[id] !== undefined) return BOARD_GAIN[id]!;
   return id === 'bell' || id === 'raid-horn' || id === 'thunder' ? 0.8 : 0.4;
 }

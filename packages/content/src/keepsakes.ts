@@ -1,6 +1,7 @@
 // Places that remember (docs/spec/23-two-at-the-table.md, 2): what a place can remember, what that is
 // worth, and how it is told. The memories themselves are in `memoriesOfFolk.ts` and `memoriesOfTheTown.ts`;
 // a feature with memories of its own keeps its rows in its own file and joins them to the list below.
+import { duetMemories } from './duets';
 import type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
 import {
   firstEvening,
@@ -212,6 +213,7 @@ const ofTheHand: readonly MemoryKindDef[] = handMemories.flatMap((m) => {
 export const memoryKinds: readonly MemoryKindDef[] = [
   captiveTaken,
   circusCame,
+  ...duetMemories,
   firstEvening,
   firstFriend,
   firstSighting,

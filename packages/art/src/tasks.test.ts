@@ -76,6 +76,20 @@ describe('P9J things people do', () => {
   it('beats between rest and the peak, holds at rest outside the stroke, and lags the left hand', () => {
     for (const k of TASK_KINDS) {
       const def = TASKS[k];
+      // A driven one goes by the phase its scene gives it, and never by the clock.
+      if (def.rate === 0) {
+        for (const s of [0, 1.3, 9])
+          for (const [phase, beat] of [
+            [-0.2, 0],
+            [0.4, 0.4],
+            [1.7, 1],
+          ] as const) {
+            const body = taskBody(k, s, 0.37, phase);
+            expect(body.beat).toBe(beat);
+            expect(body.lean).toBeCloseTo(def.lean[0] + (def.lean[1] - def.lean[0]) * beat, 12);
+          }
+        continue;
+      }
       let peak = 0;
       for (let s = 0; s < 40; s += 0.013) {
         const b = taskBeat(def, s, 0.37);

@@ -245,6 +245,13 @@ describe('content', () => {
         'old-town-lantern',
         'owl-box',
         'rowing-boat',
+        // The plates the town puts up where the two of you did something together
+        'oak-rail',
+        'plaque-bells',
+        'plaque-bridge',
+        'plaque-frame',
+        'plaque-lamps',
+        'plaque-oak',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);
@@ -490,14 +497,16 @@ describe('I1 content', () => {
     // Festival pieces are placed by the festival planner, not unlocked by a pattern. The
     // callings' signature pieces wait, locked, for R3 to bring callings back earned. A
     // lean's landmark comes with the valley and is never unlocked. A memorial is unlocked by
-    // the trouble that leaves its mark (systems/marks), not by a list.
+    // the trouble that leaves its mark (systems/marks), not by a list. A plate for something that takes two
+    // goes up by itself when it is done (systems/duets).
     for (const d of decor.filter(
       (x) =>
         x.locked &&
         !x.festival &&
         !x.tags.includes('calling') &&
         !x.tags.includes('lean-landmark') &&
-        !x.tags.includes('memorial'),
+        !x.tags.includes('memorial') &&
+        !x.tags.includes('plaque'),
     ))
       expect(unlockable.has(d.id), `${d.id} has an unlock`).toBe(true);
   });

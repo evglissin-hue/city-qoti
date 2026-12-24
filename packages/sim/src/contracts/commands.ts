@@ -240,8 +240,11 @@ export type Command =
   | { t: 'duet.begin'; act: string; helper?: boolean }
   /** Takes the other rope. */
   | { t: 'duet.join' }
-  /** What the sending seat's hand did on the beat (a heave, a lamp, a note: the act says what `n` is). */
-  | { t: 'duet.act'; n: number }
+  /**
+   * What the sending seat's hand did (a heave, a lamp, a note: the act says what `n` is). `at` is the count
+   * its own screen stood at, so the beat is judged by what the player saw and not by the length of the wire.
+   */
+  | { t: 'duet.act'; n: number; at?: number }
   /** Lets go. */
   | { t: 'duet.stop' };
 

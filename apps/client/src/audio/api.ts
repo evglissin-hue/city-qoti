@@ -40,6 +40,25 @@ export type SoundCueId =
   | 'card-lift'
   | 'card-pass'
   | 'card-turn'
+  // Things that take two. The raising: a rope come tight, the timber up a notch, the timber down again,
+  // the note a heave is worth, everybody saying the word, the pegs going in
+  | 'duet-heave'
+  | 'duet-ho'
+  | 'duet-pegs'
+  | 'duet-rope'
+  | 'duet-slip'
+  | 'duet-timber'
+  // The walk lit from both ends: a wick taking, the note a lamp is, a gust coming down the street, and a
+  // flame it has had
+  | 'duet-flame'
+  | 'duet-lamp'
+  | 'duet-out'
+  | 'duet-wind'
+  // Three bells low on the grass; and an oak going in: its leaves, a spadeful, a boot on the earth
+  | 'duet-bell'
+  | 'duet-rustle'
+  | 'duet-spade'
+  | 'duet-tread'
   // The riddle's board: a note pinned up, a face crossed out in pencil
   | 'pencil'
   | 'pin';
@@ -61,8 +80,11 @@ export type StingerId = 'charter' | 'master' | 'pattern' | 'project' | 'rosette'
 export type DuckReason = 'card' | 'letter' | 'live' | 'raid' | 'rank-up' | 'stinger' | 'walk';
 
 export interface AudioApi {
-  /** Plays a cue once (rate-limited by the engine). */
-  cue(id: SoundCueId): void;
+  /**
+   * Plays a cue once (rate-limited by the engine), `up` semitones higher than it is written: a run of the
+   * same note that climbs.
+   */
+  cue(id: SoundCueId, up?: number): void;
   /** Where the camera looks (tiles) and how far out (zoom distance), for ambience. */
   setFocus(x: number, z: number, zoom: number): void;
   /**
@@ -79,9 +101,10 @@ export interface AudioApi {
   stinger?(id: StingerId): number;
   /**
    * Plays a cue from a place in the world (tiles), quieter the farther the camera is from it and
-   * panned to its side, `delay` seconds from now. Fireworks use it; the rate limit does not apply.
+   * panned to its side, `delay` seconds from now and `up` semitones higher than it is written. Fireworks use
+   * it; the rate limit does not apply.
    */
-  cueAt?(id: SoundCueId, x: number, z: number, delay?: number): void;
+  cueAt?(id: SoundCueId, x: number, z: number, delay?: number, up?: number): void;
 }
 
 /** The engine the client starts with until C5G lands: does nothing, quietly. */

@@ -29,14 +29,7 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
 export const OWED_SENDERS: Record<
   string,
   { cycle: 'E1' | 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
-> = {
-  // Two at the table (docs/build/e1-wave-notes.md): each feature's track takes its own off as it builds
-  // the button.
-  'duet.act': { cycle: 'E1', why: 'things that take two: the beat' },
-  'duet.begin': { cycle: 'E1', why: 'things that take two: the first hand' },
-  'duet.join': { cycle: 'E1', why: 'things that take two: the other hand' },
-  'duet.stop': { cycle: 'E1', why: 'things that take two: letting go' },
-};
+> = {};
 
 /**
  * Optional fields on commands the client already sends, owed by a named cycle. Keyed

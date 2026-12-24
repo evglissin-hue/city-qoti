@@ -14,6 +14,7 @@ import { Dirty } from './map/dirty';
 import { StreamRng, streamIndex } from './rng/streams';
 import { canPaintRoad } from './rules/road';
 import { effectiveSpeed, ticksThisTurn } from './speed';
+import { duetTurn } from './systems/duets';
 import { recountAfter } from './systems/hand/recount';
 import { keepsakesAfter } from './systems/keepsakes';
 import { worldIndex } from './state/worldIndex';
@@ -115,6 +116,10 @@ export function applyTurn(state: WorldState, turn: Turn, ctx: TickCtx): void {
   if (speed !== before) ctx.events.push({ e: 'clock', c: clockView(state) });
   const ticks = ticksThisTurn(state);
   for (let i = 0; i < ticks; i++) runTick(state, ctx);
+  // Things that take two count in turns, so the beat is a tenth of a second at any hour of the day.
+  if (speed > 0) duetTurn(state, ctx);
+  // The last of one lets the clock go again.
+  if (effectiveSpeed(state) !== speed) ctx.events.push({ e: 'clock', c: clockView(state) });
 }
 
 /** Applies turns in order, filling any gap with empty turns. Turns at or before lastTurn are skipped. */

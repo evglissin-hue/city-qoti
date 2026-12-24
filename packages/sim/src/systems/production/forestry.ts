@@ -6,6 +6,7 @@ import type { BuildingDef } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { Building, Rect, Rng, TickCtx, WorldState } from '../../contracts';
 import { TREE_MATURE, treeSpecies, treeStage, treeValue } from '../../map/layers';
+import { greenOak } from '../../rules/duets';
 import { canPlantTree } from '../../rules/tree';
 import { footprintSize } from '../../rules/footprint';
 import { worldIndex } from '../../state/worldIndex';
@@ -79,23 +80,28 @@ export function countMatureTrees(state: WorldState, b: Building, def: BuildingDe
   const tree = state.map.tree;
   let n = 0;
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (isMature(tree[z * MAP_SIZE + x]!)) n++;
+  // The oak on the green is nobody's timber.
+  const kept = greenOak(state);
+  const [kx, kz] = [kept % MAP_SIZE, Math.floor(kept / MAP_SIZE)];
+  if (kept >= 0 && kx >= x0 && kx <= x1 && kz >= z0 && kz <= z1 && isMature(tree[kept]!)) n--;
   return n;
 }
 
 /**
  * The mature tree to fell next: the one with the most trees around it, then the nearest to the
- * door, then the lowest tile index. -1 when none is in range.
+ * door, then the lowest tile index; never the oak on the green. -1 when none is in range.
  */
 export function treeToFell(state: WorldState, b: Building, def: BuildingDef, range: number): number {
   const [x0, z0, x1, z1] = reachRect(b, def, range);
   const tree = state.map.tree;
   const door = doorTile(b, def);
+  const kept = greenOak(state);
   let best = -1;
   let bestScore = -Infinity;
   for (let z = z0; z <= z1; z++) {
     for (let x = x0; x <= x1; x++) {
       const i = z * MAP_SIZE + x;
-      if (!isMature(tree[i]!)) continue;
+      if (!isMature(tree[i]!) || i === kept) continue;
       const score = treeNeighbors(tree, x, z) * 64 - tileDistance(door, i);
       if (score > bestScore) {
         bestScore = score;

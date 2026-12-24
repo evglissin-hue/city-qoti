@@ -23,6 +23,8 @@ import { ToolManager } from '../input/manager';
 import { askRemoval } from '../input/removal';
 import { MemoryGate, nearMemories } from '../input/stake';
 import { stakeQuestion } from '../input/stakeWords';
+import { startDuets } from './duet';
+import { asksFirst } from './duetGuard';
 import { startStroll } from './stroll';
 import { startTeaBreak } from './teaBreakHost';
 import { reportCrash } from './crash';
@@ -93,6 +95,7 @@ const SEASON_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
 /** The kinds of notice that join the Hearth's news; the rest have a card or a toast of their own. */
 const NEWS_KINDS: ReadonlySet<string> = new Set([
   'bench',
+  'duet',
   'festival',
   'gathering',
   'letter',
@@ -392,6 +395,7 @@ export class Session {
     // The signs over buildings step back in photo mode (above) and in a tea break.
     this.ui.teaBreak.subscribe((on) => this.renderer?.setSignsQuiet('teaBreak', on));
     startTeaBreak(this); // V4C: tea-break mode; it stops itself when the renderer goes.
+    startDuets(this);
     this.stopStroll = startStroll(this);
   }
 
@@ -446,6 +450,7 @@ export class Session {
     }
     // While the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
     if (!this.connection || this.heldTurns) return -1;
+    if (asksFirst(this.mirror, cmd, (sure) => this.submit(sure, record))) return -1;
     return this.gate.holds(cmd, record) ? -1 : this.submitSure(cmd, record);
   }
 
@@ -617,6 +622,8 @@ export class Session {
     for (const r of change.rejections) {
       if (r.seat !== this.seat) continue;
       const type = this.sentTypes.get(r.seq);
+      // A hand that was a tenth of a second late on a rope is told so by the rope.
+      if (type === 'duet.act') continue;
       this.toast(
         this.undo.undoSeqs.has(r.seq) ? undoText.refused(r.reason, type) : rejectTextFor(type, r.reason),
       );

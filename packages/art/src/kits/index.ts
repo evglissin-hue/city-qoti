@@ -9,6 +9,11 @@ import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
+import * as Du from './duets';
+import * as DuB from './duetBells';
+import * as DuBr from './duetBridge';
+import * as DuL from './duetLamps';
+import * as DuO from './duetOak';
 import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
@@ -215,6 +220,7 @@ export const kits: readonly Kit[] = [
   Df.netTrapKit,
   Fd.noticeBoard,
   T.oak,
+  DuO.oakRailKit,
   Cs.oldApple,
   Gd.oldTownLanternKit,
   V.orchardKit,
@@ -231,6 +237,11 @@ export const kits: readonly Kit[] = [
   Df.pitTrapKit,
   D.planter,
   Gd.planterWall,
+  DuB.plaqueBells,
+  DuBr.plaqueBridge,
+  Du.plaqueFrame,
+  DuL.plaqueLamps,
+  DuO.plaqueOak,
   An.ponyKit,
   T.poplar,
   Ts.postOfficeKit,

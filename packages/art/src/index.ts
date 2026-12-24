@@ -283,6 +283,67 @@ export {
   WATTLE_RUN,
 } from './kits/customs';
 export { hen } from './kits/details';
+export {
+  hang,
+  ROPE_HEX,
+  ROPE_LAY,
+  ROPE_SIDES,
+  ropeHex,
+  ropeLine,
+  ropeOut,
+  ropeRun,
+  ropeTube,
+  turnOf,
+} from './rope';
+export {
+  bentBed,
+  bentGeometry,
+  bentKind,
+  bentOf,
+  boughGeometry,
+  ropeCoil,
+  ropePeg,
+  shears,
+  shearsGeometry,
+  type Bent,
+  type BentKind,
+} from './kits/duets';
+export {
+  BELL_PIVOT,
+  BELL_ROPES,
+  bellFrame,
+  bellGeometry,
+  BELLS3,
+  clapperGeometry,
+  sallyGeometry,
+} from './kits/duetBells';
+export {
+  BOW_LIES,
+  bowGeometry,
+  bowLoop,
+  POST_TALL,
+  RIBBON,
+  RIBBON_DARK,
+  ribbonPost,
+} from './kits/duetBridge';
+export { taperCrock, taperGeometry } from './kits/duetLamps';
+export {
+  chalkRing,
+  OAK_HEAP,
+  OAK_HOLE,
+  oakClod,
+  oakFill,
+  oakHeap,
+  oakHole,
+  oakRail,
+  oakRoots,
+  oakSpade,
+  oakSpadeful,
+  oakStake,
+  SPADE_LONG,
+} from './kits/duetOak';
+export { oakSapling, SAPLING_TALL, type SaplingAge } from './kits/duetSapling';
+export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { PIECE_LINE } from './kits/waterside';
 export { apiaryWorkSpots } from './kits/trades';
@@ -370,6 +431,7 @@ export {
   RIG,
   RIG_PIVOTS,
   RigBuilder,
+  SPINE_PIVOT,
   jointRing,
   type Channel,
   type Joint,
@@ -431,6 +493,7 @@ export {
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
 export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
 export {
+  type ArmPose,
   legBack,
   legCycle,
   legReach,

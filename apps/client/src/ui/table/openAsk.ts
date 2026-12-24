@@ -4,6 +4,7 @@
 // packages/sim/src/contracts/table.ts), so a new source needs nothing here.
 import { content, type GoodFamily } from '@qoti/content';
 import { footprintSize, GOOD_FAMILIES, MAP_SIZE, type AskTool, type Lens, type TableLine } from '@qoti/sim';
+import { duetSpot, readTag } from '../../app/duet';
 import type { Session } from '../../app/session';
 import { lensOffering } from '../../input/catalog';
 import { setGroundLayer, tilePairs, type GroundArea } from '../groundHighlight';
@@ -58,6 +59,11 @@ export function askArea(session: Session, line: TableLine): GroundArea | null {
     case 'wish': {
       const area = m.wishes.get(ref.id)?.area;
       return area ? { x: area.x, z: area.z, radius: area.radius, tone } : null;
+    }
+    // Something that takes two lies at its own spot, whatever book its line is written in.
+    case 'panel': {
+      const at = ref.panel === 'duet' ? duetSpot(session, ref.page) : null;
+      return at && { x: at.x - 0.5, z: at.z - 0.5, radius: ROUND, tone };
     }
     default:
       return null;
@@ -177,6 +183,10 @@ export function openAsk(session: Session, line: TableLine): void {
       if (session.mirror.wishes.has(ref.id)) ui.wishFocus.value = ref.id;
       break;
     case 'panel':
+      if (ref.panel === 'duet') {
+        if (ref.page) readTag(session, ref.page);
+        break;
+      }
       openBook(session, ref.panel, ref.page);
       showRow(line.key);
       break;

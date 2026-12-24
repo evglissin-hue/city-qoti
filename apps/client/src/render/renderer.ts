@@ -1653,7 +1653,7 @@ export class Renderer implements RenderApi {
   }
 
   /** Photo mode and a tea break hide the signs over buildings. */
-  setSignsQuiet(reason: 'photo' | 'stroll' | 'teaBreak', on: boolean): void {
+  setSignsQuiet(reason: 'duet' | 'photo' | 'stroll' | 'teaBreak', on: boolean): void {
     this.layer<OverlaysLayer>('overlays').setSignsQuiet(reason, on);
   }
 

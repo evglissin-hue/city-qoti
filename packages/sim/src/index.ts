@@ -412,6 +412,30 @@ export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
 export { openDraft } from './systems/hand/draft';
+export {
+  BELL_NOW,
+  BELLS_AT,
+  BRIDGE_AT,
+  BRIDGE_NOW,
+  BRIDGE_WORD,
+  FRAME_AT,
+  greenOak,
+  LAMP_DOES,
+  LAMP_WORD,
+  lampFrom,
+  LAMPS_AT,
+  lampWalk,
+  leanAt,
+  loopAt,
+  OAK_AT,
+  OAK_NOW,
+  OAK_WORD,
+  ownLamps,
+  phraseOf,
+  STROKES,
+} from './rules/duets';
+export { bridgeAt, bridgeLong, bridgeTile, longestBridge, type BridgeRun } from './rules/bridgeRun';
+export { alongOf, asideOf, lampRow, type LampPiece, type LampRow } from './rules/lampRow';
 export { coldHomes, hungryHomes } from './systems/hand/rules/pass-closed';
 export { isMet, undertake } from './systems/hand/season';
 export { larderDays } from './systems/hand/rules/nothing-bought-in';

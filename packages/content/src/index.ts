@@ -18,6 +18,7 @@ import * as D from './decor';
 import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
+import * as Du from './duets';
 import { ERA, eraBegan } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
@@ -139,6 +140,29 @@ export {
   type TownEffectKey,
 } from './effects';
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
+export {
+  bellCounts,
+  BELLS,
+  bellsSays,
+  bellTunes,
+  BRIDGE,
+  bridgeSays,
+  duetById,
+  duetMemories,
+  duets,
+  DUETS,
+  duetWords,
+  FRAME,
+  FRAME_RAISING,
+  frameCalls,
+  frameSays,
+  LAMPS,
+  lampsSays,
+  OAK,
+  oakSays,
+  type DuetCall,
+  type DuetDef,
+} from './duets';
 export {
   SIGHT_KINDS,
   sightById,
@@ -342,6 +366,7 @@ export const decor: readonly DecorDef[] = [
   CD.moonBench,
   D.mooringPost,
   VD.noticeBoard,
+  Du.oakRail,
   Le.oldShrine,
   Le.oldSummerhouse,
   OT.oldTownLantern,
@@ -352,6 +377,11 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Du.plaqueBells,
+  Du.plaqueBridge,
+  Du.plaqueFrame,
+  Du.plaqueLamps,
+  Du.plaqueOak,
   Sh.prizeMarrow,
   CD.pumpkinPile,
   FD.rainBarrel,
@@ -597,6 +627,11 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.coldSnap,
   FC.commissionDone,
   Pe.customSettled,
+  Du.duetBells,
+  Du.duetBridge,
+  Du.duetFrame,
+  Du.duetLamps,
+  Du.duetOak,
   eraBegan,
   FC.festival,
   FC.firstBoat,
