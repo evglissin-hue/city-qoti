@@ -3,9 +3,10 @@
 // the seat whose lane it is, twice a day. No advisor plays beside it. So the run answers what the card
 // has to answer: can everything it asks for be done, does doing it stamp it, and does a town that is
 // looked after by the card alone do well.
-import { content, type Condition, type Target } from '@qoti/content';
+import { BRIDGE, content, type Condition, type Target } from '@qoti/content';
 import {
   calendar,
+  DESIRE_PATH_WEAR,
   doorTile,
   findById,
   frontOf,
@@ -14,6 +15,7 @@ import {
   openGround,
   PENNIES_PER_COIN,
   placeById,
+  roll,
   START_HOUR,
   streetTiles,
   TICKS_PER_DAY,
@@ -26,8 +28,12 @@ import {
   type TableLine,
   type WorldState,
 } from '@qoti/sim';
-import { findSpot, runTicks, type Hamlet } from './hamlet';
-import { Planner } from './planner';
+import { Water } from '../../../packages/sim/src/map/layers';
+import { MAX_BRIDGE_TILES } from '../../../packages/sim/src/rules/road';
+import { reachOf } from '../../../packages/sim/src/state/reach';
+import { command, findSpot, runTicks, type Hamlet } from './hamlet';
+import { handDoes } from './pair/duetHands';
+import { pathToRoad, Planner } from './planner';
 import { Hands } from './undertakingsHands';
 import { frontageFor, planHighStreet, zoneStreetFor } from './village';
 
@@ -112,15 +118,27 @@ export class Follower {
     return this.h.world;
   }
 
+  /** Why the town would not take each thing tried for the line in hand, and how often. */
+  readonly no = new Map<string, number>();
+
   private ok(cmd: Command, seat: Seat): boolean {
     const v = handlerFor(cmd) as unknown as {
       validate(s: WorldState, seat: Seat, c: Command): string | null;
     };
+    let why: string | null;
     try {
-      return v.validate(this.w, seat, cmd) === null;
+      why = v.validate(this.w, this.h.handOf?.(seat) ?? seat, cmd);
     } catch {
-      return false;
+      why = 'INVALID';
     }
+    if (why !== null) this.no.set(why, (this.no.get(why) ?? 0) + 1);
+    return why === null;
+  }
+
+  /** What was said no to most for the line in hand: a purse with nothing in it before a tile with no room. */
+  get mostly(): string {
+    if (this.no.has('CANNOT_AFFORD')) return 'CANNOT_AFFORD';
+    return [...this.no].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'nothing tried';
   }
 
   private do(cmd: Command, seat: Seat): boolean {
@@ -129,16 +147,22 @@ export class Follower {
 
   /** A piece laid as near (x, z) as it will go, within `n` steps of a rect. */
   private lay(def: string, r: Rect, n: number, seat: Seat = 1): boolean {
+    // (What a wish names may be a kind of piece and not a piece.)
+    if (!content.decorById.has(def)) return false;
     const [x, z] = mid(r);
     const reach = Math.max(r[2] - r[0], r[3] - r[1]) + n + 2;
-    const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) =>
-      inside(gap(Math.floor(fx / TILE_FP), Math.floor(fz / TILE_FP), r), n),
-    );
+    // Nobody puts a bench where there is no way to it.
+    const walked = content.decorById.get(def)!.seats ? reachOf(this.w) : null;
+    const comes = (tx: number, tz: number): boolean => !walked || walked[tz * MAP_SIZE + tx] === 1;
+    const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) => {
+      const [tx, tz] = [Math.floor(fx / TILE_FP), Math.floor(fz / TILE_FP)];
+      return inside(gap(tx, tz, r), n) && comes(tx, tz);
+    });
     if (spot && this.do({ t: 'decor.place', def, fx: spot[0], fz: spot[1], rot: 0 }, seat)) return true;
     // The planner keeps pieces off plots; somebody asked for one here puts it where it will go.
     for (let tz = r[1] - n; tz <= r[3] + n; tz++)
       for (let tx = r[0] - n; tx <= r[2] + n; tx++) {
-        if (!inside(gap(tx, tz, r), n)) continue;
+        if (!inside(gap(tx, tz, r), n) || !comes(tx, tz)) continue;
         const fx = tx * TILE_FP + TILE_FP / 2;
         const fz = tz * TILE_FP + TILE_FP / 2;
         if (this.do({ t: 'decor.place', def, fx, fz, rot: 0 }, seat)) return true;
@@ -232,6 +256,51 @@ export class Follower {
         tiles.push([x, z]);
       }
     return tiles.length > 0 && this.do({ t: 'zone.paint', zone: id, tiles: tiles.slice(0, 60) }, 0);
+  }
+
+  /**
+   * A bridge where it is the shortest way over the river from a road there is, with the path that leads to
+   * it: out from every road over open ground, and straight across from whatever bank is come to first.
+   */
+  private bridge(): boolean {
+    const { map } = this.w;
+    const river = (i: number): boolean => map.water[i] === Water.river || map.water[i] === Water.riverDeep;
+    const land = (i: number): boolean => !map.water[i] && !map.occupant[i];
+    const from = new Map<number, number>();
+    const queue: number[] = [];
+    for (let i = 0; i < map.road.length; i++)
+      if (map.road[i] && !map.water[i]) {
+        from.set(i, -1);
+        queue.push(i);
+      }
+    let tried = 0;
+    for (let h = 0; h < queue.length && tried < 40; h++) {
+      const i = queue[h]!;
+      const x = i % MAP_SIZE;
+      for (const step of [1, -1, MAP_SIZE, -MAP_SIZE]) {
+        const n = i + step;
+        if (n < 0 || n >= map.road.length || (Math.abs(step) === 1 && Math.abs((n % MAP_SIZE) - x) > 1))
+          continue;
+        if (river(n) && map.height[i]! <= 1) {
+          const over: number[] = [];
+          for (let at = n; river(at) && over.length <= MAX_BRIDGE_TILES; at += step) over.push(at);
+          const far = n + step * over.length;
+          if (over.length < BRIDGE.long || over.length > MAX_BRIDGE_TILES || !land(far)) continue;
+          const way: number[] = [];
+          for (let at = i; at >= 0; at = from.get(at)!) way.unshift(at);
+          tried++;
+          const tiles = [...way, ...over, far].map((t): [number, number] => [
+            t % MAP_SIZE,
+            Math.floor(t / MAP_SIZE),
+          ]);
+          if (this.do({ t: 'road.paint', kind: 'path', tiles }, 0)) return true;
+        } else if (land(n) && !from.has(n) && Math.abs(map.height[n]! - map.height[i]!) < 2) {
+          from.set(n, i);
+          queue.push(n);
+        }
+      }
+    }
+    return false;
   }
 
   private rectOf(b: Building): Rect {
@@ -402,6 +471,7 @@ export class Follower {
 
   /** Does what one line asks. What was done, or null when the follower did not know how or could not. */
   follow(line: TableLine): string | null {
+    this.no.clear();
     const w = this.w;
     const id = line.key.slice(0, line.key.indexOf(':'));
     const rest = line.key.slice(id.length + 1);
@@ -589,6 +659,8 @@ export class Follower {
         const r = s && findById(w.residents, s.residentId);
         const goal = content.storyById.get(arc)?.steps[Number(step)]?.goal;
         const [home, work] = this.placesOf(r?.id ?? 0);
+        if (goal && 'code' in goal && goal.code === 'bridgeBuilt')
+          return done('builds a bridge', this.bridge());
         // Some letters come down to a building, or to a plot beside one.
         if (ref?.kind === 'tool' && ref.tool === 'building')
           return /of the river/.test(line.closes)
@@ -628,6 +700,12 @@ export class Follower {
         }
         return done('dresses the street', any);
       }
+      case 'duets':
+        return done('does it with a neighbor', this.together(rest));
+      case 'walk':
+        return this.putRight(line);
+      case 'wilds':
+        return this.answer(line);
       case 'wish': {
         const wish = findById(w.wishes, Number(rest.split('.')[0]));
         const t = wish && content.wishById.get(wish.template);
@@ -638,6 +716,135 @@ export class Follower {
       default:
         return null;
     }
+  }
+
+  /** Something that takes two, with whoever lends the other hand: begun, and played through to its end. */
+  private together(act: string): boolean {
+    const seat = this.seats()[0]!;
+    if (!this.do({ t: 'duet.begin', act, helper: true }, seat)) return false;
+    let last = -9;
+    for (let turns = 0; turns < 3000; turns++) {
+      const d = this.w.duets.now;
+      if (!d) break;
+      const n =
+        d.count < last + 2
+          ? null
+          : handDoes(d, {
+              hand: 0,
+              wrong: false,
+              dice: (name, sides, a = 0, b = 0, c = 0) => roll(this.w, `card-${name}`, sides, a, b, c),
+            });
+      if (n === null) runTicks(this.h, 1);
+      else {
+        last = d.count;
+        const cmd: Command = { t: 'duet.act', n, at: d.count };
+        if (this.ok(cmd, seat)) command(this.h, [cmd], seat);
+        else runTicks(this.h, 1);
+      }
+    }
+    return this.w.duets.done.some((d) => d.act === act);
+  }
+
+  /** What somebody noticed on a walk: done with what the line puts in one's hand, or the way it says. */
+  private putRight(line: TableLine): string | null {
+    const n = this.w.walk.noticed.find((x) => `walk:${x.id}` === line.key);
+    const ref = line.ref;
+    if (!n || !ref) return null;
+    const done = (what: string, is: boolean): string | null => (is ? what : null);
+    const b = findById(
+      this.w.buildings,
+      ref.kind === 'building' ? ref.id : Number(/^building:(\d+)/.exec(n.subject)?.[1] ?? 0),
+    );
+    const [x, z] = at(n.tile);
+    const here: Rect = [x, z, x, z];
+    if (n.kind === 'shortcut') return done('lays a path where they walk', this.pave(n.tile));
+    if (n.kind === 'cold') return done('has firewood brought in', this.carrier('fuel'));
+    if (n.kind === 'shut') return done('has something sweet brought in', this.carrier('treats', true));
+    if (n.kind === 'empty') return done('zones work for somebody', this.landOnce(line.key, 'crafts'));
+    if (n.kind === 'idle' && b) {
+      const why = n.subject.slice(n.subject.indexOf('.') + 1);
+      if (why === 'road') {
+        this.p.connect(b);
+        return 'lays a path';
+      }
+      const r = this.rectOf(b);
+      if (why === 'fields') return done('zones Farmland by it', this.zoneNear('farms', r, 5));
+      if (why === 'full')
+        return done('a store by it', this.raise('granary', r, 20) || this.raise('storehouse', r, 20));
+      if (why === 'hands') return done('zones homes', this.landOnce(line.key, 'homes-low'));
+      return ref.kind === 'panel' ? done('sends the carrier', this.carrier(ref.page!)) : null;
+    }
+    const take = line.take?.variant;
+    if (!take) return null;
+    const place = ref.kind === 'place' ? placeById(this.w, ref.id) : undefined;
+    const own = place ? place.tiles.map(at) : [];
+    // A place's own ground first, then as near the spot as it will go.
+    const spots: [number, number][] = [...own, [x, z], ...roundOf(x, z, 3)];
+    let any = false;
+    for (let k = line.value ?? 0; k < (line.target ?? 1); k++)
+      any = spots.some(([a, c]) => this.lay(take, [a, c, a, c], 0)) || this.lay(take, here, 3) || any;
+    return done(`lays a ${take} there`, any);
+  }
+
+  /** Land zoned about a line once, and then waited for: the houses come in their own time, and lanes cost coins. */
+  private landOnce(key: string, zone: string): boolean {
+    if (this.zonedFor.has(key)) return true;
+    if (!this.zone(zone)) return false;
+    this.zonedFor.add(key);
+    return true;
+  }
+  private readonly zonedFor = new Set<string>();
+
+  /** A path along the line the town has trodden by itself, from the tile that is lit on. */
+  private pave(tile: number): boolean {
+    const { wear, road, occupant, water } = this.w.map;
+    const line = [tile];
+    for (let q = 0; q < line.length && line.length < 24; q++) {
+      const [x, z] = at(line[q]!);
+      for (const [a, b] of roundOf(x, z, 1)) {
+        const t = b * S + a;
+        if (a < 1 || b < 1 || a >= S - 1 || b >= S - 1 || line.includes(t)) continue;
+        if (wear[t]! < DESIRE_PATH_WEAR || road[t] || occupant[t] || water[t]) continue;
+        line.push(t);
+      }
+    }
+    return (
+      this.do({ t: 'road.paint', kind: 'path', tiles: line.map(at) }, 1) ||
+      this.do({ t: 'road.paint', kind: 'path', tiles: [at(tile)] }, 1)
+    );
+  }
+
+  /** What would change the river's mind, or the wood's, or the hill's, laid about where it is marked. */
+  private answer(line: TableLine): string | null {
+    const m = this.w.wilds.moves.find((x) => `wilds:${x.power}` === line.key);
+    const take = line.take;
+    if (!m || !take) return null;
+    const want = Math.max(1, (line.target ?? 1) - (line.value ?? 0));
+    // On the marked ground, then beside it, as anybody would who has the marks to go by.
+    const spots = new Set<number>();
+    for (let reach = 0; reach <= 4; reach++)
+      for (const t of m.tiles) {
+        const [x, z] = at(t);
+        for (let dz = -reach; dz <= reach; dz++)
+          for (let dx = -reach; dx <= reach; dx++) spots.add((z + dz) * S + x + dx);
+      }
+    let laid = 0;
+    if (take.tool === 'path') {
+      const hall = this.w.buildings.find((b) => b.def === 'town-hall');
+      const from = pathToRoad(this.w, m.tile);
+      const tiles = from && from.length > 0 ? from : null;
+      return tiles && hall && this.do({ t: 'road.paint', kind: 'path', tiles }, 1) ? 'a path to it' : null;
+    }
+    for (const t of spots) {
+      if (laid >= want || m.answered) break;
+      const [x, z] = at(t);
+      const cmd: Command =
+        take.tool === 'tree'
+          ? { t: 'tree.plant', species: take.variant as 'oak', x, z }
+          : { t: 'decor.place', def: take.variant!, fx: x * TILE_FP + 128, fz: z * TILE_FP + 128, rot: 0 };
+      if (this.do(cmd, 1)) laid++;
+    }
+    return laid > 0 ? `${laid} of ${take.variant} about it` : null;
   }
 
   /** Whoever founded it; a valley the bench has made by itself has nobody in it, and is played from the first chair. */
@@ -809,8 +1016,11 @@ export class Follower {
         for (let dz = -k; dz <= k; dz++)
           for (let dx = -k; dx <= k; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== k) continue;
-            for (const rot of [0, 1, 2, 3] as const)
+            for (const rot of [0, 1, 2, 3] as const) {
+              // Not across somebody's doorstep, as anybody would see who had the thing in hand.
+              if (this.p.coversDoor(def.building, cx + dx, cz + dz, rot)) continue;
               if (this.do({ t: 'project.start', def: def.id, x: cx + dx, z: cz + dz, rot }, 1)) return true;
+            }
           }
     return false;
   }

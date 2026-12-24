@@ -1,7 +1,7 @@
 // The hand of undertakings on the day's card (docs/spec/23-two-at-the-table.md, 1 and 6): the cards while
 // they lie on the table, and then the season's two, for both, each with its count and what would help
 // today. One that is brought off as it stands, or cannot be any more, has nothing to ask of anybody.
-import { handWords, undertakingById } from '@qoti/content';
+import { handWords, TABLE, undertakingById } from '@qoti/content';
 import { DAYS_PER_SEASON } from '../../../constants';
 import type { Ask, Undertaken, WorldState } from '../../../contracts';
 import { fillText } from '../../../view/hamlet';
@@ -54,10 +54,13 @@ function underAsk(state: WorldState, u: Undertaken): Ask | null {
     key: `hand:${u.card}`,
     lane: 'both',
     weight: Math.round(UNDER[0] + (UNDER[1] - UNDER[0]) * into),
-    text: fillText(handWords.asks.under, [
-      ['card', def.name],
-      ['count', figures(def.count, words)],
-    ]),
+    text: shortened(
+      fillText(handWords.asks.under, [
+        ['card', def.name],
+        ['count', figures(def.count, words)],
+      ]),
+      TABLE.most,
+    ),
     closes: shortened(sentence(def.how, words)),
     value: u.value,
     target: u.target,

@@ -3,7 +3,7 @@ import type { Place, PlaceId, WorldState } from '../../../contracts';
 import { isFrozen } from '../../seasons/api';
 import { freeze } from '../../seasons';
 import { findSkatingSpots } from '../../seasons/place';
-import { crowdAt, goers, homesWithin, manhattan, openPlaces, shareOf } from '../measure';
+import { crowdAt, goers, homeDoor, homesWithin, manhattan, openPlaces, shareOf } from '../measure';
 import { bestEvening, drawAt, visitsTo } from './crowd';
 import type { CardRule } from './rule';
 
@@ -30,7 +30,12 @@ export const earlyIce: CardRule = {
   ask(state, def) {
     const spots = isFrozen(state) ? ice(state).map((p) => p.tile) : findSkatingSpots(state);
     if (!spots.some((tile) => homesWithin(state, tile, REACH) >= def.n.homes!)) return null;
-    return { target: shareOf(goers(state).length, def.n.percent!, def.n.least!, def.n.most!), data: [] };
+    // A share of those who live near enough to go, however many live up the hill.
+    const near = goers(state).filter((r) => {
+      const door = homeDoor(state, r);
+      return door >= 0 && spots.some((tile) => manhattan(tile, door) <= REACH);
+    });
+    return { target: shareOf(near.length, def.n.percent!, def.n.least!, def.n.most!), data: [] };
   },
   hour(state, ctx, u, _def, hour) {
     if (hour >= BEARS && !isFrozen(state)) freeze(state, ctx);

@@ -60,7 +60,7 @@ export const bridgeDuet: DuetDef = {
   ],
   hours: [8, 19],
   notNow: 'People like to see who is walking toward them. It keeps till the morning.',
-  ask: ['The bridge has never been opened properly, and there is half a ribbon at each end of it.'],
+  ask: ['The bridge was never opened properly, and half a ribbon lies at each end of it.'],
   closes: {
     pair: ['Daylight, one of you on each bank, and the same foot first.'],
     solo: ['Daylight, you on one bank, {helper} on the other, and the same foot first.'],

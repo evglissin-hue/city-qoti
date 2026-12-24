@@ -5,6 +5,10 @@ import type { CardRule } from './rule';
 
 const FOLK = 0;
 const HELD = 1;
+/** The warm has had fewer than one in this many of the folk that are asked for: nobody goes there. */
+const EMPTY = 3;
+/** The fire anybody can put beside a bench, once the town has it on its shelf. */
+const FIRE = 'brazier';
 
 export const oneRoof: CardRule = {
   ask(state, def) {
@@ -12,6 +16,8 @@ export const oneRoof: CardRule = {
     if (warm.length === 0) return null;
     const has = bestVisits(state, warm);
     const want = shareOf(goers(state).length, def.n.percent!, def.n.least!);
+    // Taverns that stand empty are not filled by the asking: then it takes a fire that goes where folk are.
+    if (has * EMPTY < want && !state.hearth.unlocked.includes(FIRE)) return null;
     return { target: def.n.evenings!, data: [Math.max(want, Math.round((has * def.n.gain!) / 100)), -1] };
   },
   hour(state, _ctx, u) {

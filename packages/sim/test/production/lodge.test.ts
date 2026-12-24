@@ -3,7 +3,7 @@
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { BuildingStatus, MAP_SIZE, TICKS_PER_HOUR } from '../../src/constants';
-import type { Building, WorldState } from '../../src/contracts';
+import type { Building, SeasonHand, WorldState } from '../../src/contracts';
 import { TREE_SPECIES, treeStage, treeValue } from '../../src/map/layers';
 import { insertBuilding } from '../../src/state/place';
 import { HealthWatch, VAIN_TICKS } from '../../src/view/health';
@@ -196,7 +196,10 @@ describe("the Forester's Lodge", () => {
 
   it('is caught when its hands work for days, make nothing and say nothing of why', () => {
     /** Looks hourly at a lodge whose hand is at work, `hours` long; true once it is flagged. */
-    const flagged = (hours: number, set: (lodge: Building, hour: number) => void): boolean => {
+    const flagged = (
+      hours: number,
+      set: (lodge: Building, hour: number, s: WorldState) => unknown,
+    ): boolean => {
       const f = hamletFixture();
       const s = f.state;
       const lodge = lodgeWithGrove(s);
@@ -205,7 +208,7 @@ describe("the Forester's Lodge", () => {
       const watch = new HealthWatch();
       let found = false;
       for (let h = 0; h <= hours; h++) {
-        set(lodge, h);
+        set(lodge, h, s);
         s.tick += H;
         found ||= watch.check(s).some((i) => i.kind === 'works-in-vain' && i.id === lodge.id);
       }
@@ -219,6 +222,16 @@ describe("the Forester's Lodge", () => {
       false,
     );
     expect(flagged(2 * enough, (l) => (l.rt!.status |= BuildingStatus.noTrees))).toBe(false);
+    // Nor for a season in the hedges, when the panel says that the axes are hung up.
+    const hedges: SeasonHand = {
+      season: 0,
+      laid: 0,
+      name: 'A Season in the Hedges',
+      cards: [],
+      force: [],
+      terms: ['axes-hung-up'],
+    };
+    expect(flagged(2 * enough, (_lodge, _hour, s) => (s.hand.season = hedges))).toBe(false);
     // Nobody at work is another matter.
     expect(flagged(2 * enough, (l) => (l.rt!.present = 0))).toBe(false);
   });

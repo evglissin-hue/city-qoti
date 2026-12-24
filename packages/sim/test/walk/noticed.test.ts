@@ -100,15 +100,24 @@ function morning(state: WorldState, days = 1): SimEvent[] {
   return pass(state, at(DAY + days, 6) - state.tick + 5);
 }
 
+/**
+ * The lines that are each one's own to choose: what the town asks of the two of them lies beside what was
+ * noticed, and so does anything with a day on it (this village has little in its larder).
+ */
+const ownLines = (state: WorldState): string[] =>
+  state.table.lines
+    .filter((l) => l.lane !== 'both' && (l.key.startsWith('walk:') || l.weight < TABLE.overWalk))
+    .map((l) => l.key);
+
 describe('the next morning', () => {
-  it('has what was noticed on the card, by lane, and nothing else', () => {
+  it("has what was noticed on the card, by lane, and nothing else of either's own", () => {
     const state = dark();
     go(state, { t: 'walk.join' }, 1);
     expect(notice(state, 0)).toBeNull();
     expect(notice(state, 1)).toBeNull();
     morning(state);
     const lines = state.table.lines;
-    expect(lines.map((l) => l.key)).toEqual(state.walk.noticed.map((n) => `walk:${n.id}`));
+    expect(ownLines(state)).toEqual(state.walk.noticed.map((n) => `walk:${n.id}`));
     expect(lines[0]).toMatchObject({
       lane: 'hearth',
       text: state.walk.noticed[0]!.text,
@@ -159,11 +168,11 @@ describe('the next morning', () => {
     expect(state.table.lines.length).toBeGreaterThan(0);
     expect(state.table.lines.every((l) => !l.key.startsWith('walk:'))).toBe(true);
     morning(state);
-    expect(state.table.lines.map((l) => l.key)).toEqual(['walk:1']);
+    expect(ownLines(state)).toEqual(['walk:1']);
   });
 
   it(
-    'deals nothing else until it is put right or its three days are gone, and then goes on as ever',
+    'deals neither of them anything else until it is put right or its three days are gone, and then goes on',
     { tags: ['long'] },
     () => {
       const state = dark();
@@ -171,11 +180,10 @@ describe('the next morning', () => {
       morning(state);
       for (let d = 2; d <= WALK.days; d++) {
         morning(state, d);
-        expect(state.table.lines.map((l) => l.key)).toEqual(['walk:1']);
+        expect(ownLines(state)).toEqual(['walk:1']);
         pass(state, 7 * HOUR); // Nor at noon, when an empty lane is looked at again.
-        expect(state.table.lines.filter((l) => l.weight < TABLE.urgent).map((l) => l.key)).toEqual([
-          'walk:1',
-        ]);
+        const calm = state.table.lines.filter((l) => l.weight < TABLE.urgent).map((l) => l.key);
+        expect(ownLines(state).filter((k) => calm.includes(k))).toEqual(['walk:1']);
       }
       const said = texts(morning(state, WALK.days + 1));
       expect(state.walk.noticed).toEqual([]);
@@ -198,7 +206,7 @@ describe('the next morning', () => {
     notice(state);
     morning(state);
     expect(go(state, { t: 'table.setAside', lane: 'hearth', key: 'walk:1' })).toBeNull();
-    expect(state.table.lines).toEqual([]);
+    expect(ownLines(state)).toEqual([]);
     const n = state.walk.noticed[0]!;
     piece(state, 'lantern', n.tile % 192, Math.floor(n.tile / 192) + 1);
     pass(state, 60);

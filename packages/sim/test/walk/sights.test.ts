@@ -154,6 +154,32 @@ describe('a place', () => {
     expect(find('quiet')).toEqual([]);
   });
 
+  it('nobody has come to, till there are two kind things by it, and only where there is room for them', () => {
+    hush();
+    const bench = piece(s, 'bench', 60, 49);
+    const row = placeState(s, `seats:${bench}`)!;
+    row.firstDay = 0;
+    row.visitors = [2, 0, 0, 0];
+    const n = noticed('quiet');
+    expect(sightRule('quiet')!.count!(s, n)).toEqual([0, 2]);
+    piece(s, 'lantern', 61, 49, 0);
+    piece(s, 'fence', 59, 48, 0);
+    expect(sightRule('quiet')!.count!(s, n)).toEqual([1, 2]);
+    piece(s, 'flower-bed', 59, 49, 1);
+    expect(right(n)).toEqual({ by: [0, 1] });
+  });
+
+  it('nobody has come to and that is hemmed in by houses, which is not a thing to ask of anybody', () => {
+    hush();
+    const other = piece(s, 'bench', 60, 49);
+    const its = placeState(s, `seats:${other}`)!;
+    its.firstDay = 0;
+    its.visitors = [2, 0, 0, 0];
+    expect(find('quiet')).toHaveLength(1);
+    for (let z = 48; z <= 50; z++) for (let x = 59; x <= 61; x++) s.map.occupant[tileOf(x, z)] ||= 9;
+    expect(find('quiet')).toEqual([]);
+  });
+
   it('with a view and no seat, till there is one', () => {
     hush();
     expect(find('view')).toEqual([]);
@@ -200,7 +226,7 @@ describe('a door', () => {
     hush();
     const h = s.households.find((x) => doorOf(s, x.homeId) % 192 > 50)!;
     const door = doorOf(s, h.homeId);
-    s.map.charmNoise[door] = 5;
+    s.map.charmNoise[door] = 3;
     // Noise with nobody to have made it is not a sight: a cart went by.
     expect(find('loud').map((f) => f.subject)).not.toContain(`building:${h.homeId}`);
     const noisy = content.buildings.find(
@@ -209,11 +235,36 @@ describe('a door', () => {
     build(s, noisy.id, (door % 192) + 1, 52, 2);
     expect(find('loud').map((f) => f.subject)).toContain(`building:${h.homeId}`);
     const n = noticed('loud');
+    expect(n.n).toBe(2);
     expect(right(n)).toBeNull();
     s.map.charmNoise[door] = 1;
     expect(right(n)).toEqual({ by: [] });
     s.levers.quietHours = true;
     expect(right(n)).toEqual({ by: [1] });
+    // Two lengths of hedge by the door are what was asked for, whatever a cart makes of the evening.
+    s.map.charmNoise[door] = 3;
+    const [x, z] = [door % 192, Math.floor(door / 192)];
+    const beside = [-1, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [x + dx, z + dz] as const));
+    const free = beside.filter(([a, b]) => !s.map.occupant[b * 192 + a] && !s.map.road[b * 192 + a]);
+    piece(s, 'hedge', free[0]![0], free[0]![1], 0);
+    expect(right(n)).toBeNull();
+    expect(sightRule('loud')!.count!(s, n)).toEqual([1, 2]);
+    piece(s, 'hedge', free[1]![0], free[1]![1], 0);
+    expect(right(n)).toEqual({ by: [0] });
+  });
+
+  it('with more of a din than any hedge would drink, which is not a thing to ask of anybody', () => {
+    hush();
+    const h = s.households.find((x) => doorOf(s, x.homeId) % 192 > 50)!;
+    const door = doorOf(s, h.homeId);
+    const noisy = content.buildings.find(
+      (b) => !b.housing && b.charm?.some((c) => c.category === 'noise' && c.radius >= 3),
+    )!;
+    build(s, noisy.id, (door % 192) + 1, 52, 2);
+    s.map.charmNoise[door] = 4;
+    expect(find('loud').map((f) => f.subject)).toContain(`building:${h.homeId}`);
+    s.map.charmNoise[door] = 5;
+    expect(find('loud').map((f) => f.subject)).not.toContain(`building:${h.homeId}`);
   });
 
   it('of somebody with nobody, till there is somebody', () => {

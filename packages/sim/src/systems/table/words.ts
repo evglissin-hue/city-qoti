@@ -66,12 +66,12 @@ function capital(s: string): string {
 const PLACE_CHARS = 34;
 
 /**
- * A place's name as a sentence can carry it: a long one goes without the "by the Crabtree cottage" that tells
- * it from its like, since the card lights the ground it means.
+ * A place's name as a sentence can carry it: a long one goes without the "by the Crabtree cottage" or the "on
+ * Upper Well Walk (the second)" that tells it from its like, since the card lights the ground it means.
  */
 export function placeWord(name: string): string {
-  const by = name.lastIndexOf(' by the ');
-  return name.length > PLACE_CHARS && by > 0 ? name.slice(0, by) : name;
+  const at = Math.max(name.lastIndexOf(' by the '), name.search(/ on [A-Z][^(]*(\(.*\))?$/));
+  return name.length > PLACE_CHARS && at > 0 ? name.slice(0, at) : name;
 }
 
 /**

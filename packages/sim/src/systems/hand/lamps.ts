@@ -5,6 +5,7 @@ import { content, undertakingById } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../constants';
 import type { WorldState } from '../../contracts';
 import { doorOf } from '../residents/places';
+import { decorLitTonight } from '../supplies/api';
 import { seasonTerm } from './api';
 
 /** Whether the lamp on a tile stays dark tonight. */
@@ -35,13 +36,14 @@ export function byADoor(state: WorldState, reach: number): Uint8Array {
   return out;
 }
 
-/** Lamps that are by nobody's door. */
-export function lampsAway(state: WorldState, reach: number): number {
+/** The town's lamps by whose they are: how many are by nobody's door, and how many by somebody's burned last night. */
+export function lampsOfTown(state: WorldState, reach: number): { away: number; lit: number } {
   const near = byADoor(state, reach);
-  let n = 0;
+  let [away, lit] = [0, 0];
   for (const d of state.decor) {
     if (!content.decorById.get(d.def)?.tags.includes('lantern')) continue;
-    if (!near[Math.floor(d.fz / TILE_FP) * MAP_SIZE + Math.floor(d.fx / TILE_FP)]) n++;
+    if (!near[Math.floor(d.fz / TILE_FP) * MAP_SIZE + Math.floor(d.fx / TILE_FP)]) away++;
+    else if (decorLitTonight(state, d)) lit++;
   }
-  return n;
+  return { away, lit };
 }

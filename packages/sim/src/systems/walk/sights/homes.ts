@@ -1,19 +1,22 @@
 // What a door has to tell (docs/spec/23-two-at-the-table.md, 3): a home with no fire in winter, a home with
 // nobody in it, a supper with a workshop in it, and somebody who has nobody.
 import { content, WALK } from '@qoti/content';
-import { MAP_SIZE } from '../../../constants';
-import type { Building, WorldState } from '../../../contracts';
+import { MAP_SIZE, TILE_FP } from '../../../constants';
+import type { Building, Noticed, WorldState } from '../../../contracts';
 import { buildingRect, tileGap2, within } from '../../../conditions/geo';
+import { TREE_MATURE, treeStage } from '../../../map/layers';
 import { findById } from '../../../state/entities';
 import { shownName } from '../../../state/evenings';
+import { worldIndex } from '../../../state/worldIndex';
 import { outletName } from '../../../view/gaps';
 import { calendar } from '../../clock/calendar';
 import { dayIndex, hourOf } from '../../economy/time';
 import { quietHours } from '../../festivals/levers';
-import { BUILDING_SOURCES, CAT } from '../../hearth/charm/sources';
+import { BUILDING_SOURCES, CAT, DECOR_MUFFLES, MUFFLE_EACH, MUFFLE_MAX } from '../../hearth/charm/sources';
 import { doorOf } from '../../residents/places';
 import { isCold } from '../../seasons/api';
-import { laidSince, pieceNear, pieceToTake, tileRect } from '../../table/credit';
+import { laidSince, pieceNear, pieceToTake, roomFor, tileRect, tilesFor } from '../../table/credit';
+import { canSpend, PIECE_COINS } from '../../table/means';
 import { grownUp, type Found, type SightRule } from './along';
 
 const S = MAP_SIZE;
@@ -114,16 +117,57 @@ function dinAt(state: WorldState, tile: number): Building | null {
   return best;
 }
 
+/** What stands right beside a tile and takes the edge off the noise there: hedges, walls and grown trees. */
+function muffling(state: WorldState, tile: number): number {
+  const x = tile % S;
+  const z = (tile - x) / S;
+  let n = 0;
+  for (const d of worldIndex(state).decorGrid.near((x + 0.5) * TILE_FP, (z + 0.5) * TILE_FP, 1.5 * TILE_FP))
+    if (MUFFLES.has(d.def)) n++;
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const v = state.map.tree[tile + dz * S + dx] ?? 0;
+      if (v !== 0 && treeStage(v) >= TREE_MATURE) n++;
+    }
+  return n;
+}
+const MUFFLES = new Set(content.decor.filter((_, i) => DECOR_MUFFLES[i]).map((d) => d.id));
+
+/**
+ * How many lengths of hedge right by a door would bring the din there under what anybody minds, with room
+ * for them; 0 when hedge would not do it, and then nobody is asked for any. The map keeps whole points of
+ * noise, so it is taken for all but the next one.
+ */
+function hedgeWanted(state: WorldState, tile: number, noise: number): number {
+  const stands = muffling(state, tile);
+  const least = content.places.noisyNoise;
+  const most = Math.floor(MUFFLE_MAX / MUFFLE_EACH) - stands;
+  for (let k = 1; k <= most; k++) {
+    if ((noise + 1) * (1000 - MUFFLE_EACH * (stands + k)) > least * (1000 - MUFFLE_EACH * stands)) continue;
+    const beside = (x: number, z: number): boolean => z * S + x !== tile;
+    return tilesFor(state, 'hedge', tileRect(tile), 1, k, beside) >= k ? k : 0;
+  }
+  return 0;
+}
+
+/** Lengths of hedge or wall put right by the door since. */
+function hedgeLaid(state: WorldState, s: Pick<Noticed, 'tile' | 'from'>): ReturnType<typeof laidSince> {
+  const at = tileRect(s.tile);
+  return laidSince(state, s.from, (d) => MUFFLES.has(d.def) && pieceNear(d, at, 1));
+}
+
 export const loud: SightRule = {
   id: 'loud',
   find(state, a) {
+    if (!canSpend(state, PIECE_COINS)) return [];
     const noise = state.map.charmNoise;
     const out: Found[] = [];
     for (const h of state.households) {
       const door = doorOf(state, h.homeId);
       if (door < 0 || a.step[door]! < 0 || noise[door]! < content.places.noisyNoise) continue;
       const din = dinAt(state, door);
-      if (!din) continue;
+      const want = din ? hedgeWanted(state, door, noise[door]!) : 0;
+      if (!din || want === 0) continue;
       out.push({
         kind: 'loud',
         tile: door,
@@ -133,27 +177,26 @@ export const loud: SightRule = {
         fills: [
           ['shop', outletName(state, din)],
           ['family', h.family],
+          ['n', want],
         ],
         who: grownUp(state, h.members)?.id ?? 0,
-        n: noise[door]!,
-        ref: { kind: 'tile', tile: door, radius: 3 },
+        n: want,
+        ref: { kind: 'tile', tile: door, radius: 2 },
         take: () => pieceToTake(state, 'hedge'),
       });
     }
     return out;
   },
   right(state, s) {
+    const hedge = hedgeLaid(state, s);
+    // What was asked for has been done, whatever a cart makes of the evening after.
+    if (hedge.n >= (s.n ?? 1)) return { by: hedge.by };
     if (state.map.charmNoise[s.tile]! >= content.places.noisyNoise) return null;
-    const at = tileRect(s.tile);
-    const hedge = laidSince(
-      state,
-      s.from,
-      (d, def) => (def.tags.includes('hedge') || def.tags.includes('wall')) && pieceNear(d, at, WALK.by),
-    );
     if (hedge.n > 0) return { by: hedge.by };
     if (!quietHours(state)) return { by: [] };
     return { by: state.seats.filter((x) => x.lens === 'ledger').map((x) => x.seat) };
   },
+  count: (state, s) => [Math.min(s.n ?? 1, hedgeLaid(state, s).n), s.n ?? 1],
   gone: (state, s) => !homeOf(state, s.subject),
 };
 
@@ -170,7 +213,7 @@ export const alone: SightRule = {
       if (door < 0) continue;
       // Out of doors and near the way, it is there that one sees them.
       const tile = !r.inside && !r.move && a.step[r.tile]! >= 0 ? r.tile : door;
-      if (a.step[tile]! < 0) continue;
+      if (a.step[tile]! < 0 || !roomFor(state, 'seat', tileRect(door), WALK.by)) continue;
       out.push({
         kind: 'alone',
         tile,

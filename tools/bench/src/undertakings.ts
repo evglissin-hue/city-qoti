@@ -80,12 +80,16 @@ export function firstMorning(bytes: Uint8Array): WorldState {
   return s;
 }
 
-/** Plays the season through, with nobody touching it or with somebody who does what the cards say. */
+/**
+ * Plays the season through, with nobody touching it or with somebody who does what the cards say. `evening`
+ * is handed the town at ten every evening, for whoever asks how near it came.
+ */
 export function playSeason(
   village: string,
   morning: Uint8Array,
   cards: readonly string[],
   helped = false,
+  evening?: (s: WorldState) => void,
 ): SeasonRow | null {
   const h = resumedTown(deserialize(morning));
   const s = h.world;
@@ -112,6 +116,7 @@ export function playSeason(
       cold += coldHomes(s);
     }
     if (hourOf(s.tick) !== 22) continue;
+    evening?.(s);
     const t = s.evenings.tonight;
     evenings++;
     moods += s.residents.reduce((n, r) => n + r.mood, 0) / Math.max(1, s.residents.length);

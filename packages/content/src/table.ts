@@ -36,6 +36,18 @@ export const TABLE = {
   /** Most lines on the morning after a walk. */
   walkLines: 6,
   /**
+   * The lanes the town still has a line in on such a morning, beside what was noticed: the one for both.
+   * What each of you saw for yourselves is your own day's work; but nothing noticed is ever for both, and two
+   * who walk every evening had nothing for the two of them on five mornings in six (the petition, the hand
+   * and what takes two are all asked for there).
+   */
+  afterWalk: ['both'] as readonly ('hearth' | 'ledger' | 'both')[],
+  /**
+   * And what weighs this much has a day on it or a bottom to it (the firewood going, a contract due, tomorrow's
+   * festival): it is said on such a morning whatever its lane, beside what was noticed, one to a lane.
+   */
+  overWalk: 66,
+  /**
    * Longest sentence on the card, in characters, with its names in. What is wanted lies there all day, so
    * it has two rows of print and no more; what would do it shows only while a line is looked at.
    */
@@ -180,6 +192,8 @@ export const TABLE = {
     /** Somebody from away has asked for something and waits to hear; something of theirs to build. */
     commission: 47,
     commissionBuild: 42,
+    /** What a tower for the bells weighs over the other works: it is asked of both of them, and once. */
+    worksTower: 10,
     /** An idea in the notebook that wants something to try it with. */
     notebook: 35,
     /** A tavern, a school: what a town of this size has begun to miss; more the more it has to spend. */
@@ -531,6 +545,7 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: [],
   }],
   ['fuel-want-carrier', { text: [], closes: ['Let the carrier bring Fuel again: its rule is in the Balances book.'] }],
+  ['fuel-want-cart', { text: [], closes: ['More of it on the cart: Fuel on Always, in the Balances book.'] }],
   ['fuel-want-lodge', { text: [], closes: ["A forester's lodge at the edge of the woods, or more from the carrier."] }],
   // Gaps the town wrote itself. {place}, {shop}, {street}, {n}, {folk}, {good} {when} ("a night").
   ['gap-dark-door', {
@@ -944,6 +959,14 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['Workshops zoned along a street, or anything else that hires.'],
   }],
   // Works the town is ready for. {n} (sacks of room), {town}.
+  ['works-bell-tower', {
+    text: [
+      'The hall has one bell, and one note to go with it.',
+      'The bell at the hall knows a single note, and everybody in {town} has heard it.',
+      'The bell at the hall knows a single note, and everybody has heard it.',
+    ],
+    closes: ['A Bell Tower, since three bells can hold a conversation.'],
+  }],
   ['works-brickworks', {
     text: [
       'The notebook knows how to fire brick, and nobody in {town} has lit the first fire.',

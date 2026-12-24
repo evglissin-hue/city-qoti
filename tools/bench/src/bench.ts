@@ -33,6 +33,7 @@ import { natureBench } from './nature.bench';
 import { zonedGrowthBench } from './zonedGrowth.bench';
 import { eveningPlacesBench } from './eveningPlaces.bench';
 import { suppliesBench } from './supplies.bench';
+import { tableBench } from './table.bench';
 import { eveningBench } from './evening.bench';
 import { townEveningBench } from './townEvening.bench';
 import { townSystemsBench } from './townSystems.bench';
@@ -250,6 +251,11 @@ const townSystems = townSystemsBench();
 lines.push(...townSystems.lines);
 failures.push(...townSystems.failures);
 
+// Everything two people play together: a season of a village and a town, and a city's first morning.
+const table = tableBench();
+lines.push(...table.lines);
+failures.push(...table.failures);
+
 const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
 lines.push(`memory          ${heapMb.toFixed(0)} MB heap in use`);
 // The calibration once more, for the record only: the budgets above were held against the first.
@@ -301,6 +307,7 @@ const report = {
   guests: guests.report,
   steam: steam.report,
   townSystems: townSystems.report,
+  table: table.report,
   heapMb,
   failures,
 };

@@ -39,8 +39,9 @@ export const DUETS = {
   late: 8,
   /** Days between one moment and the next, but for a moment that passes by itself. */
   apart: 2,
-  /** Tiles round the spot a plaque looks for room in. */
+  /** Tiles round the spot a plaque looks for room in, and how far where there is none so near. */
   plaqueReach: 4,
+  plaqueFar: 10,
   /** Days the card leaves it alone once it was put away: it keeps, so it can be asked again. */
   askRest: 4,
 } as const;

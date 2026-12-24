@@ -10,7 +10,7 @@ import { hasTag, isFood, methodOf } from '../../../state/zones';
 import { content } from '@qoti/content';
 import { foodAtDoors } from '../../../view/fullDoors';
 import { outletName } from '../../../view/gaps';
-import { marksStand, winterMark } from '../../carrier/api';
+import { marksStand, passClosed, winterMark } from '../../carrier/api';
 import { familyCover } from '../../market/balances';
 import { seasonNow, warmthReport, winterDaysAhead, woodpileShort } from '../../seasons/api';
 import { ask } from '../ask';
@@ -106,7 +106,10 @@ function fuelAsk(state: WorldState, pressing: boolean): Ask | null {
   const cover = familyCover(state, FUEL);
   const short = woodpileShort(state);
   if (cold === 0 && !short) return null;
-  const carrier = state.carrier.families[FUEL]!.rule === 'never';
+  const { rule } = state.carrier.families[FUEL]!;
+  // A lodge raised in winter fells its first tree too late: what is short then comes on the cart.
+  const cart = season === 3 && rule === 'essentials' && !passClosed(state);
+  const carrier = rule === 'never' || cart;
   const lodge = canRaise(state, 'foresters-lodge');
   if (!carrier && !lodge) return null;
   const low = season === 3 && cover < TABLE.fuelDays;
@@ -119,7 +122,7 @@ function fuelAsk(state: WorldState, pressing: boolean): Ask | null {
     lane: 'ledger',
     weight,
     words: cold > 0 ? 'fuel-cold' : 'fuel-short',
-    lever: carrier ? 'fuel-want-carrier' : 'fuel-want-lodge',
+    lever: cart ? 'fuel-want-cart' : carrier ? 'fuel-want-carrier' : 'fuel-want-lodge',
     fills: [
       ['days', daysWord(cover)],
       ['left', `${countWord(Math.max(1, winterDaysAhead(state)))} days`],
@@ -142,9 +145,10 @@ function fuelLook(state: WorldState, key: string): AskLook {
     (_b, def) => !!def.tags?.includes('forestry'),
   );
   if (raised.n > 0) return { standing: 'done', by: raised.by };
-  if (line?.ref?.kind === 'panel' && state.carrier.families[FUEL]!.rule !== 'never')
-    return { standing: 'done' };
   const { season } = seasonNow(state);
+  const { rule } = state.carrier.families[FUEL]!;
+  if (line?.ref?.kind === 'panel' && (season === 3 ? rule === 'always' : rule !== 'never'))
+    return { standing: 'done' };
   if (season !== 2 && season !== 3) return { standing: 'gone' };
   if (key === 'larder:cold') return { standing: warmthReport(state).cold > 0 ? 'open' : 'done' };
   return { standing: woodpileShort(state) ? 'open' : 'done' };

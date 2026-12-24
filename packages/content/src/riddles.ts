@@ -85,7 +85,7 @@ export const riddleWords = {
       closes: ['The board on the table: one of the six, once a day.'],
     },
     choose: {
-      text: ['{Who} has told you about {about}. It is yours to tell, or to keep.'],
+      text: ['{Who} told you about {about}. It is yours to tell, or to keep.'],
       closes: ['The board on the table, and both your hands.'],
       solo: ['The board on the table, and your hand.'],
     },

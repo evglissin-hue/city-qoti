@@ -27,7 +27,8 @@ export const longStory: CardRule = {
   ask(state, def) {
     let most = 0;
     for (const p of warmPlaces(state)) most = Math.max(most, bestVisits(state, [p]));
-    if (most < 3) return null;
+    // A room that has held as many of an evening, or the town has nowhere to be told anything.
+    if (most < def.n.least!) return null;
     const folk = Math.max(def.n.least!, Math.min(def.n.most!, Math.round((most * def.n.percent!) / 100)));
     return { target: def.n.evenings!, data: [folk] };
   },

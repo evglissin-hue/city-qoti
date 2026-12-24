@@ -20,6 +20,7 @@ import type { StageShot } from '../input/camera';
 import { HANDS } from './duetHands';
 import type { Hands } from './duetHands/types';
 import type { Session } from './session';
+import { myWalk } from './stroll';
 import { mindTower } from './towerTune';
 import { stopWalk } from './walk';
 
@@ -287,7 +288,9 @@ export function takeHold(session: Session, act: string, helped: boolean): void {
   session.submit(helped ? { t: 'duet.begin', act, helper: true } : { t: 'duet.begin', act }, false);
 }
 
+/** Takes the other end. Nobody holds a rope and a lantern: whoever is out on the evening walk goes home first. */
 export function takeOther(session: Session): void {
+  if (myWalk(session)) session.submit({ t: 'walk.leave' }, false);
   session.submit({ t: 'duet.join' }, false);
 }
 

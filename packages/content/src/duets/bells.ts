@@ -136,7 +136,7 @@ export const bellsDuet: DuetDef = {
   ask: ['The three bells of the tower are down on the grass, and nobody has rung them in.'],
   closes: {
     pair: ['One of you at each end of the ropes, and a phrase to pass between you.'],
-    solo: ['You at one end of the ropes, {helper} at the other, and a phrase to pass between you.'],
+    solo: ['You on one rope, {helper} on the next, and a phrase to send and get back.'],
   },
   said: [
     'It was not a tune, exactly. I have been humming it ever since.',

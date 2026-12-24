@@ -1,7 +1,9 @@
 // The card's words (content's `askWords`): each a sentence, each short enough for the card with real names
 // in, none that raises its voice, and none that speaks to two people in a valley of one.
-import { askWords, cardLetter, clearTable, TABLE } from '@qoti/content';
+import { askWords, cardLetter, clearTable, content, duets, TABLE } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
+import { MAX_PLACE_NAME_CHARS } from '../../src/constants';
+import { pieceName } from '../../src/systems/projects';
 import { countWord, daysWord, fillAsk, placeWord, say } from '../../src/systems/table/words';
 import { morning } from './harness';
 
@@ -95,12 +97,34 @@ describe("the card's words", () => {
     expect(over).toEqual([]);
   });
 
+  it('fit it too where something that takes two is asked for, whoever lends a hand', () => {
+    // A street by the longest name anybody may give it, and the longest of what a frame is raised for.
+    const street = 'The Long Way Round Past the Old Cider Barn'.slice(0, MAX_PLACE_NAME_CHARS);
+    const raised = content.projects
+      .map((p) => pieceName(p.id))
+      .reduce((a, b) => (b.length > a.length ? b : a));
+    for (const d of duets) {
+      const thing = d.id === 'lamps' ? street : raised;
+      const names = [
+        ...LONG.filter(([k]) => k !== 'thing'),
+        ['thing', thing],
+        ['helper', 'Bartholomew Mistlethwaite'],
+      ] as const;
+      for (const s of d.ask) expect(fillAsk(s, names).length, s).toBeLessThanOrEqual(TABLE.most);
+      for (const s of [...d.closes.pair, ...d.closes.solo])
+        expect(fillAsk(s, names).length, s).toBeLessThanOrEqual(TABLE.mostCloses);
+      for (const s of d.closes.solo) expect(s).not.toMatch(/both of you|two of you|one of you|between you/);
+    }
+  });
+
   it('leave the landmark off a long name, and say the whole of it only where it is the point', () => {
     expect(placeWord('the Well Gathering Place by the Crabtree cottage')).toBe('the Well Gathering Place');
     expect(placeWord('the second Promenade by the Water by the Reed townhouse')).toBe(
       'the second Promenade by the Water',
     );
+    expect(placeWord('The Tree Place on Upper Well Walk (the second)')).toBe('The Tree Place');
     expect(placeWord('the bench by the Reed cottage')).toBe('the bench by the Reed cottage');
+    expect(placeWord('the pond on Mill Lane (the third)')).toBe('the pond on Mill Lane (the third)');
     expect(placeWord('Where We Sat That Night In The Rain')).toBe('Where We Sat That Night In The Rain');
     const whole = [['place', 'the second Well Gathering Place by the Mistlethwaite townhouse']] as const;
     const said = askWords.get('name-place')!.text.map((t) => fillAsk(t, [...whole, ['n', 12]]).length);

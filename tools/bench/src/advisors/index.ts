@@ -29,7 +29,7 @@ import type { AdvisorDef } from './types';
 import { village } from './village';
 import { watch } from './watch';
 
-export type { Advisor, AdvisorDef, AutoplayOptions, Visit } from './types';
+export type { Advisor, AdvisorDef, AutoplayOptions, Pair, Visit } from './types';
 
 // prettier-ignore
 export const advisors: readonly AdvisorDef[] = [

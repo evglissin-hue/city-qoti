@@ -76,8 +76,9 @@ export const WALK = {
   barePieces: 2,
   /** Evenings a place has stood empty. */
   emptyEvenings: 2,
-  /** How much a place's draw must rise for it to have been seen to. */
+  /** How much a place's draw must rise for it to have been seen to, or how many kind things be put by it. */
   drawUp: 8,
+  quietPieces: 2,
   /** Trodden tiles that make a shortcut. */
   shortcutTiles: 4,
   /** Days in town before somebody with no friend is somebody alone. */
@@ -245,7 +246,7 @@ export const sights: readonly SightDef[] = [
     words: {
       text: [
         'There is nobody at {shop}. The door stands open and the bench is dusty.',
-        'There is one thing working at {shop} tonight, and it is the clock.',
+        'The only thing at work at {shop} is the clock.',
       ],
       closes: [
         'Hands to work it: more homes, or fewer jobs going begging elsewhere.',
@@ -273,14 +274,14 @@ export const sights: readonly SightDef[] = [
       }],
       ['full', {
         text: [
-          '{shop} is full to the rafters with {good}, and has had to stop.',
+          '{shop} is full of {good}, and has had to stop.',
           'They have {good} on the stairs at {shop}, and an eye on the bath.',
         ],
         closes: ["A {store} within a porter's walk of it."],
       }],
       ['input', {
         text: [
-          '{shop} is waiting on {good}, and has swept the floor twice.',
+          '{shop} is out of {good}, and has swept up twice.',
           'They have run out of {good} at {shop}, and very nearly out of conversation.',
         ],
         closes: ['Somebody in town to make some, or the carrier told to buy it in.'],
@@ -290,16 +291,18 @@ export const sights: readonly SightDef[] = [
   {
     id: 'loud', lane: 'ledger', weight: 54,
     mended: 'a quiet supper where there was none',
-    // {shop} that makes the noise, the {family} that lives by it.
+    // {shop} that makes the noise, the {family} that lives by it, {n} lengths of hedge that would do.
     words: {
       text: [
         'That is {shop}, still at it. The {family}s are having supper through the wall.',
         'The cups on the {family} dresser are humming along with {shop}.',
         'You can hear {shop} from the {family} supper table. So can the {family}s.',
+        'The {family}s can hear {shop} over supper.',
       ],
       closes: [
-        'Quiet hours in the Ledger, or a hedge between the door and the din.',
-        'A hedge or two in between, or an early stop to the working day.',
+        '{N} lengths of hedge right by the door. It drinks the noise.',
+        'Hedge right by the door, on whichever side will have it.',
+        'A length of hedge at each elbow of the doorstep, and they could hear themselves chew.',
       ],
       right: [
         'We heard the clock tick at supper. None of us knew we had one.',
@@ -356,7 +359,7 @@ export const sights: readonly SightDef[] = [
     // {shop} by name, {n} people who pass its door of an evening.
     words: {
       text: [
-        '{shop} has nothing left on the shelf, and the evening has hardly begun.',
+        '{shop} has a light on and nothing left on the shelf.',
         '{N} people go by {shop} of an evening, and there is nothing in it to go in for.',
         'The light is on in {shop}, and the shelf is bare enough to dance on.',
       ],
@@ -419,8 +422,8 @@ export const sightById: ReadonlyMap<string, SightDef> = new Map(sights.map((s) =
 
 /** The letter that brings the walk up, once, from whoever in town thinks best of you. */
 export const walkLetter = {
-  pair: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, the pair of you, take a lantern each and come and see the place from where the rest of us do. Look at whatever wants looking at: three things each is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
-  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. You will not go alone: there is always one of us who wants the air, and likes to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
+  pair: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, the pair of you, take a lantern each and come and see the place from where the rest of us do. Look at whatever wants looking at: three things each is plenty for one evening. In the morning that is your card, and very little else.\n{name}',
+  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. You will not go alone: there is always one of us who wants the air, and likes to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and very little else.\n{name}',
   /** Who signs it while nobody grown up lives here. */
   nobody: 'The clerk at the Town Hall',
 } as const;

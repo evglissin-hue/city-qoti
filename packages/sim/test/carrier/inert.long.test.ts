@@ -25,6 +25,10 @@
 // And for save version 15, the sales unmoved: the hash covers the eight slices of two at the table. With
 // them out of the hash (and the version at 14) the six hashes were the old ones. They are read as empty here
 // (`hashOfTheTown`), so what is dealt, petitioned and drafted on that table does not show.
+// And for places that remember, the sales unmoved: what has happened at a place and who comes there often
+// stand on its row, folk go where something has happened (`KEEPSAKES.draw`), and tell each other of it of an
+// evening (`tellHours`). With those two out of the hash and both of those undone the six hashes were the old
+// ones: nothing else that lies on the table reaches a town that lets it lie.
 import { describe, expect, it } from 'vitest';
 import { askedFor } from '../../src/systems/carrier/standing';
 import pinned from './inert.snapshot.json';

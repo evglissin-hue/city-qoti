@@ -5,8 +5,7 @@ import type { Place, Resident, WorldState } from '../../../contracts';
 import { PLACE_EVENINGS } from '../../../constants';
 import { roll } from '../../../rng/roll';
 import { findById } from '../../../state/entities';
-import { doorOf } from '../../residents/places';
-import { crowdsLately, homeDoor, manhattan, openPlaces, roomWithin, seasonNow } from '../measure';
+import { crowdsLately, homeDoor, livedIn, manhattan, openPlaces, roomWithin, seasonNow } from '../measure';
 import { drawAt, EVENING_OVER, visitsTo } from './crowd';
 import type { CardRule } from './rule';
 
@@ -24,9 +23,9 @@ function around(state: WorldState, door: number, near: number): Place[] {
 }
 
 /** Visits of an evening to anywhere near enough to look at it from, as the last few have gone. */
-function passing(state: WorldState, door: number, near: number): number {
+function passing(state: WorldState, open: readonly Place[], door: number, near: number): number {
   let n = 0;
-  for (const p of around(state, door, near)) n += crowdsLately(state, p.id);
+  for (const p of open) if (manhattan(p.tile, door) <= near) n += crowdsLately(state, p.id);
   return n / PLACE_EVENINGS;
 }
 
@@ -38,19 +37,27 @@ const HANDY = 3;
  * seat or two: green-fingered if there is one such, else as the seed has it.
  */
 function gardener(state: WorldState, n: Readonly<Record<string, number>>): Resident | undefined {
-  const doors = state.households.map((h) => doorOf(state, h.homeId));
+  const doors = livedIn(state);
+  const open = openPlaces(state);
   const { index } = seasonNow(state);
+  /** Whether a garden behind this door would do: asked once a door, however many live behind it. */
+  const known = new Map<number, boolean>();
+  const suits = (door: number): boolean => {
+    if ((state.map.charmNoise[door] ?? 0) >= n.noise! || passing(state, open, door, n.near!) > n.few!)
+      return false;
+    let near = 0;
+    for (const d of doors) if (d !== door && manhattan(d, door) <= SIGHT) near++;
+    return near >= NEIGHBORS && roomWithin(state, 'bench', door, HANDY);
+  };
   let best: Resident | undefined;
   let most = -1;
   for (const r of state.residents) {
     if (r.stage === 'child' || r.activity.kind === 'arrive') continue;
     const door = homeDoor(state, r);
-    if (door < 0 || (state.map.charmNoise[door] ?? 0) >= n.noise! || passing(state, door, n.near!) > n.few!)
-      continue;
-    if (!roomWithin(state, 'bench', door, HANDY)) continue;
-    let near = 0;
-    for (const d of doors) if (d >= 0 && d !== door && manhattan(d, door) <= SIGHT) near++;
-    if (near < NEIGHBORS) continue;
+    if (door < 0) continue;
+    const fits = known.get(door) ?? suits(door);
+    known.set(door, fits);
+    if (!fits) continue;
     const lot = roll(state, 'marrow', 1000, index, r.id) + (r.traits.includes('green-fingered') ? 2000 : 0);
     if (lot > most) {
       most = lot;

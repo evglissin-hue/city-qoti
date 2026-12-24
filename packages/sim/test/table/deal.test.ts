@@ -1,5 +1,6 @@
 import { TABLE } from '@qoti/content';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TableLane } from '../../src/contracts';
 import { afterCommand } from '../../src/systems/table/deal';
 import { createTickCtx } from '../../src/turn';
 import { keys, line, morning, sent, setAside, strike, voices, type Voices } from './harness';
@@ -362,18 +363,70 @@ describe('the morning after a walk', () => {
       v.offer({ key: `walk:${k}`, lane: k % 2 ? 'ledger' : 'hearth', weight: 50, about: `walk.${k}` });
   };
 
-  it('is what was noticed on it, by lane, six at the most, and nothing else', () => {
+  it('is what was noticed on it, by lane, six at the most, and what the town would ask of both of them', () => {
     const w = morning();
     three();
     strike(w, 0, 6);
+    expect(keys(w)).toEqual(['wish:1', 'land:homes', 'festival:0.0']);
     noticed();
     strike(w, 1, 6);
-    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5']);
-    // Putting one away deals nothing in its place, and neither does one that has gone.
+    // What lay there for both still does, and nothing of either's own: that was what they saw for themselves.
+    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5', 'festival:0.0']);
+    expect(line(w, 'festival:0.0').day).toBe(0);
+    v.offer({ key: 'outing:picnic', lane: 'both', weight: 20 });
+    expect(setAside(w, 'both')).toBeNull();
+    expect(keys(w)).toContain('outing:picnic');
+    // Putting one of their own away deals nothing in its place, and neither does one that has gone.
     expect(setAside(w, 'hearth', 'walk:4')).toBeNull();
     v.look('walk:1', { standing: 'gone' });
     strike(w, 1, 9);
-    expect(keys(w)).toEqual(['walk:2', 'walk:6', 'walk:3', 'walk:5']);
+    expect(keys(w)).toEqual(['walk:2', 'walk:6', 'walk:3', 'walk:5', 'outing:picnic']);
+  });
+
+  it('says what has a day on it all the same, one to a lane, and goes on saying it', () => {
+    const w = morning();
+    noticed();
+    v.offer({ key: 'land:homes', lane: 'ledger', weight: TABLE.overWalk - 1 });
+    strike(w, 0, 6);
+    expect(keys(w)).not.toContain('land:homes');
+    v.offer({ key: 'larder:fuel', lane: 'ledger', weight: TABLE.overWalk });
+    v.offer({ key: 'purse:red', lane: 'ledger', weight: TABLE.overWalk + 9 });
+    strike(w, 1, 6);
+    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5', 'purse:red']);
+    strike(w, 2, 6);
+    expect(line(w, 'purse:red').day).toBe(1);
+    v.look('purse:red', { standing: 'done' });
+    strike(w, 2, 9);
+    strike(w, 3, 6);
+    expect(keys(w)).toContain('larder:fuel');
+  });
+
+  it('is nothing but what was noticed, where the content leaves the town no lane', () => {
+    const set = TABLE as { afterWalk: readonly TableLane[] };
+    const was = set.afterWalk;
+    set.afterWalk = [];
+    try {
+      const w = morning();
+      three();
+      strike(w, 0, 6);
+      noticed();
+      strike(w, 1, 6);
+      expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5']);
+      expect(setAside(w, 'hearth', 'walk:4')).toBeNull();
+      strike(w, 1, 9);
+      expect(keys(w)).toHaveLength(5);
+    } finally {
+      set.afterWalk = was;
+    }
+  });
+
+  it('is an ordinary morning when what was noticed has seen to itself in the night', () => {
+    const w = morning();
+    three();
+    noticed();
+    for (let k = 1; k <= 7; k++) v.look(`walk:${k}`, { standing: 'gone' });
+    strike(w, 1, 6);
+    expect(keys(w)).toEqual(['wish:1', 'land:homes', 'festival:0.0']);
   });
 
   it('lies until it is put right, each line keeping the day it was noticed', () => {
