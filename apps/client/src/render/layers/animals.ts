@@ -31,6 +31,7 @@ import {
   type QuadPose,
 } from '@qoti/art';
 import {
+  calendar,
   DAYS_PER_SEASON,
   SEASONS_PER_YEAR,
   TICKS_PER_HOUR,
@@ -56,7 +57,7 @@ import {
 import { spotRange, wetDamp } from '../../audio/street';
 import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
 import { FramePool } from '../pool';
-import { shownTime } from '../shownTime';
+import { hourAt, shownTime } from '../shownTime';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
@@ -387,10 +388,11 @@ export function animalsLayer(): AnimalsLayer {
 
   /** The herds' day: the one that began at DAWN, with the hour since midnight of the day it began (up to 28). */
   function dayNow(): { hour: number; d: HerdDay } | null {
-    if (!ctx?.env) return null;
+    if (!ctx) return null;
     const { mirror, env } = ctx;
     const tick = mirror.tick.value;
-    const t = shownTime(tick, env.shown);
+    // (Without a sky over it, the calendar's own hour.)
+    const t = shownTime(tick, env?.shown ?? { ...calendar(tick), hour: hourAt(tick) });
     let hour = t.hour;
     if (!t.pinned) hour += (valley - tick / TICKS_PER_SECOND) / (TICKS_PER_HOUR / TICKS_PER_SECOND);
     let day = dayNumber(t.year, t.season, t.day);
