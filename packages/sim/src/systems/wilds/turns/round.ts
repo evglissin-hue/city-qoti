@@ -26,8 +26,19 @@ export function around(tiles: readonly number[], by: number): number[] {
 
 /** Trees of any age within `by` tiles of any of these. */
 export function treesRound(state: WorldState, tiles: readonly number[], by: number): number {
+  const { tree } = state.map;
   let n = 0;
-  for (const i of around(tiles, by)) if (state.map.tree[i]) n++;
+  if (tiles.length > 1) {
+    for (const i of around(tiles, by)) if (tree[i]) n++;
+    return n;
+  }
+  // (Round one tile, which is what a search of the whole map asks, there is nothing to count twice.)
+  for (const t of tiles) {
+    const x = t % S;
+    const z = (t - x) / S;
+    for (let nz = Math.max(0, z - by); nz <= Math.min(S - 1, z + by); nz++)
+      for (let nx = Math.max(0, x - by); nx <= Math.min(S - 1, x + by); nx++) if (tree[nz * S + nx]) n++;
+  }
   return n;
 }
 
