@@ -93,7 +93,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
-export { ROWING_BOAT_DRAFT } from './kits/garden';
+export { BOAT_LOOKS, ROWING_BOAT_DRAFT } from './kits/boats';
 export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
@@ -512,3 +512,4 @@ export { packRunLook, readRunLook, RUN_HANDS, RUN_KINDS, RunEnd, type RunLook } 
 export { FENCE_ROPE, GATE_IN_WALL, RUN_KINDS_OF } from './kits/fences';
 export { BENCH_BACKS, BENCH_FINISHES, BENCH_LOOKS } from './kits/seats';
 export { STORE_LOOKS } from './kits/stores';
+export { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';

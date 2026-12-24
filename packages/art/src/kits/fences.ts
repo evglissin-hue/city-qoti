@@ -87,7 +87,7 @@ function paleFence(s: ShapeBuilder, look: RunLook, painted: boolean, rnd: () => 
   const coat = painted ? PAINTS[look.hand % PAINTS.length]! : LIME[0];
   // A run is one tin of paint, whoever's hand each tile is from.
   const paint = painted ? PAINTS[0]! : coat;
-  const wood = palette.timber;
+  const wood = tone(palette.timber, 0.14);
   s.levels(
     () => {
       s.surface(SURFACE.woodGrain);

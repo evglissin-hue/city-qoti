@@ -4,7 +4,7 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { artKitId, kitById } from './kits';
-import { ROWING_BOAT_DRAFT } from './kits/garden';
+import { ROWING_BOAT_DRAFT } from './kits/boats';
 
 /** Each piece and the height it should read as. */
 const PIECES: Readonly<Record<string, readonly [min: number, max: number]>> = {
@@ -16,6 +16,9 @@ const PIECES: Readonly<Record<string, readonly [min: number, max: number]>> = {
   'owl-box': [0.75, 0.86],
   'rowing-boat': [0.14, 0.2],
 };
+
+/** What a piece may take near: a bench's worth, but for the two with the most joinery in them. */
+const NEAR: Readonly<Record<string, number>> = { 'garden-gate': 1000, 'rowing-boat': 900 };
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
 function boundsOf(g: BufferGeometry): { min: number[]; max: number[] } {
@@ -41,7 +44,7 @@ describe('the Town pieces', () => {
       for (let seed = 1; seed <= 5; seed++) {
         const near = kit.build({ seed });
         const far = kit.build({ seed, lod: 'low' });
-        expect(tris(near), 'near').toBeLessThanOrEqual(400);
+        expect(tris(near), 'near').toBeLessThanOrEqual(NEAR[id] ?? 700);
         expect(tris(far), 'far').toBeGreaterThan(0);
         expect(tris(far), 'far').toBeLessThanOrEqual(tris(near) * 0.45);
         const a = boundsOf(near);

@@ -418,27 +418,3 @@ export const bollard: Kit = {
     return s.build();
   },
 };
-
-export const signpost: Kit = {
-  id: 'signpost',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 9);
-    const s = new ShapeBuilder();
-    // A post with a cap and two arrow boards pointing different ways, with a tuft at the foot.
-    s.rbox(-0.025, 0, -0.025, 0.025, 0.47, 0.025, palette.timber, 0.008);
-    s.cylinder(0, 0, 0.035, 0, 0.47, 0.52, palette.darkWood, 4, Math.PI / 4);
-    const board = (y: number, dir: number, hex: number): void => {
-      const x0 = dir > 0 ? 0.0 : -0.2;
-      const x1 = dir > 0 ? 0.2 : 0.0;
-      s.rbox(x0, y - 0.035, 0.025, x1, y + 0.035, 0.045, hex, 0.008);
-      const tip = dir > 0 ? x1 : x0;
-      s.tri([tip, y - 0.035, 0.045], [tip, y + 0.035, 0.045], [tip + dir * 0.04, y, 0.045], hex, [0, 0, 1]);
-      s.tri([tip, y - 0.035, 0.025], [tip, y + 0.035, 0.025], [tip + dir * 0.04, y, 0.025], hex, [0, 0, -1]);
-    };
-    board(0.38, 1, vary(palette.wood, rnd));
-    board(0.29, -1, vary(palette.plasterCream, rnd, 0.5));
-    s.blob(0, 0.03, 0, 0.06, 0.03, 0.06, palette.leaf, 0);
-    return s.build();
-  },
-};

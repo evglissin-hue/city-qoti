@@ -1,6 +1,7 @@
 // Art kit registry: one line per kit, in alphabetical order by id. Content defs name their kit
 // in `art.kit`; the client test checks that every one of them exists here.
 import * as An from './animals';
+import * as Bo from './boats';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
@@ -32,6 +33,7 @@ import * as Pj from './projects';
 import * as R from './residents';
 import * as Se from './seats';
 import * as Sh from './show';
+import * as Sg from './signs';
 import * as Sp from './specialized';
 import * as Sw from './steamWorks';
 import * as St from './stores';
@@ -199,7 +201,7 @@ export const kits: readonly Kit[] = [
   Wd.mossyLog,
   N.mushrooms,
   Df.netTrapKit,
-  Fd.noticeBoard,
+  Sg.noticeBoard,
   T.oak,
   Cs.oldApple,
   Ln.oldTownLanternKit,
@@ -238,7 +240,7 @@ export const kits: readonly Kit[] = [
   Wd.rootBoulder,
   Cg.roseArch,
   T.rowan,
-  Gd.rowingBoat,
+  Bo.rowingBoat,
   N.rushes,
   W.sawpitKit,
   Cz.scarecrow,
@@ -251,8 +253,8 @@ export const kits: readonly Kit[] = [
   V.sheepPastureKit,
   Wa.shingle,
   Bz.shop,
-  Fd.paintedShopSign,
-  D.signpost,
+  Sg.paintedShopSign,
+  Sg.signpost,
   Cz.skepStand,
   V.smithyKit,
   Wd.snag,
@@ -263,7 +265,7 @@ export const kits: readonly Kit[] = [
   W.storehouseKit,
   Sd.streetClock,
   Ln.streetLamp,
-  Cz.sundial,
+  Sg.sundial,
   Gn.swing,
   Cz.swingSeat,
   Tr.tailorKit,
@@ -283,7 +285,7 @@ export const kits: readonly Kit[] = [
   Df.watchtowerKit,
   Wa.waterCrowfoot,
   Cg.waysideShrine,
-  Fd.weathervane,
+  Sg.weathervane,
   V.weaverKit,
   B.well,
   Gd.wildflowerDrift,

@@ -161,7 +161,7 @@ function coping(
     const thick = rest < 0.03 ? x1 - x : w;
     const top = 0.183 + rnd() * 0.012;
     const deep = 0.072 + rnd() * 0.016;
-    const tip = (lean + (rnd() - 0.5) * 0.18) * 0.045;
+    const tip = (lean + (rnd() - 0.5) * 0.9) * 0.013;
     const green = rnd();
     const c = vary(stone, rnd, 1.5);
     const g = 0.0022;

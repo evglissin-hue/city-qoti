@@ -666,38 +666,6 @@ export const skepStand: Kit = {
   },
 };
 
-export const sundial: Kit = {
-  id: 'sundial',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 533);
-    const s = builder(opts);
-    // A stone pedestal on a square step, a round dial with a brass face and hour marks, and the
-    // gnomon's triangle casting a shadow to tell the hour by.
-    const stone = vary(palette.stone, rnd, 0.2);
-    s.surface(SURFACE.stone);
-    s.rbox(-0.11, 0, -0.11, 0.11, 0.05, 0.11, mixHex(stone, palette.foundation, 0.25), 0.01);
-    s.cylinder(0, 0, 0.065, 0.05, 0.05, 0.27, stone, 8);
-    s.cylinder(0, 0, 0.06, 0.07, 0.24, 0.28, stone, 8);
-    s.cylinder(0, 0, 0.13, 0.13, 0.28, 0.31, mixHex(stone, palette.white, 0.12), 10);
-    s.surface(SURFACE.plain);
-    const brass = mixHex(palette.mustard, palette.metal, 0.35);
-    s.cylinder(0, 0, 0.105, 0.105, 0.31, 0.314, brass, 10);
-    s.tri([-0.08, 0.314, 0], [0.06, 0.314, 0], [-0.08, 0.41, 0], brass, [0, 0, 1]);
-    s.tri([-0.08, 0.314, 0], [-0.08, 0.41, 0], [0.06, 0.314, 0], brass, [0, 0, -1]);
-    s.nearOnly(() => {
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const x = Math.cos(a) * 0.09;
-        const z = Math.sin(a) * 0.09;
-        s.box(x - 0.006, 0.314, z - 0.006, x + 0.006, 0.317, z + 0.006, palette.ink);
-      }
-    });
-    footFlowers(s, rnd, 0.14, 4);
-    return s.build();
-  },
-};
-
 export const swingSeat: Kit = {
   id: 'swing-seat',
   kind: 'decor',

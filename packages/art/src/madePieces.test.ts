@@ -4,7 +4,9 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
+import { BOAT_LOOKS } from './kits/boats';
 import { BENCH_LOOKS } from './kits/seats';
+import { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';
 import { STORE_LOOKS } from './kits/stores';
 
 /** A kit's looks, and the triangles its dearest one may take near and far. */
@@ -17,8 +19,14 @@ const PIECES: Readonly<Record<string, readonly [looks: number, near: number, far
   'iron-bench': [1, 640, 90],
   'log-seat': [1, 700, 80],
   'moon-bench': [1, 500, 110],
+  'notice-board': [BOARD_LOOKS, 900, 110],
   'ring-bench': [1, 1500, 180],
+  'rowing-boat': [BOAT_LOOKS, 1100, 130],
   settle: [1, 520, 80],
+  'shop-sign': [SIGN_LOOKS, 700, 120],
+  signpost: [POST_LOOKS, 520, 60],
+  sundial: [1, 620, 110],
+  weathervane: [VANE_LOOKS, 760, 110],
 };
 
 const build = (id: string, look: number, lod?: 'low'): BufferGeometry =>

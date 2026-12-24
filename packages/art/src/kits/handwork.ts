@@ -522,3 +522,39 @@ export function sheet(
       }
     }
 }
+
+/**
+ * A net hung over the surface `at(u, v)`: its lines both ways as thin ribbons facing out of the surface and
+ * back, a heavier one round the hem. One sees what is behind it.
+ */
+export function net(
+  s: ShapeBuilder,
+  nu: number,
+  nv: number,
+  at: (u: number, v: number) => V3,
+  hex: number,
+  wide = 0.0024,
+): void {
+  if (s.silent) return;
+  const strip = (a: V3, b: V3, n: V3, w: number, c: number): void => {
+    const f = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const e = unit(cross(f, n));
+    const q: [V3, V3, V3, V3] = [off(a, e, -w), off(a, e, w), off(b, e, w), off(b, e, -w)];
+    s.quad(...q, c, n);
+    s.quad(...q, tone(c, -0.18), [-n[0], -n[1], -n[2]]);
+  };
+  const grid = Array.from({ length: nu + 1 }, (_, i) =>
+    Array.from({ length: nv + 1 }, (_, j) => at(i / nu, j / nv)),
+  );
+  for (let i = 0; i <= nu; i++)
+    for (let j = 0; j <= nv; j++) {
+      const p = grid[i]![j]!;
+      const [a, b] = [grid[Math.min(nu, i + 1)]![j]!, grid[Math.max(0, i - 1)]![j]!];
+      const [c, d] = [grid[i]![Math.min(nv, j + 1)]!, grid[i]![Math.max(0, j - 1)]!];
+      const n = unit(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]));
+      const hem = (edge: boolean): readonly [number, number] =>
+        edge ? [wide * 1.9, tone(hex, -0.24)] : [wide, hex];
+      if (i < nu) strip(p, grid[i + 1]![j]!, n, ...hem(j === 0 || j === nv));
+      if (j < nv) strip(p, grid[i]![j + 1]!, n, ...hem(i === 0 || i === nu));
+    }
+}

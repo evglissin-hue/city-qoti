@@ -5,12 +5,17 @@ import {
   artKitId,
   BENCH_BACKS,
   BENCH_LOOKS,
+  BOARD_LOOKS,
+  BOAT_LOOKS,
   FENCE_ROPE,
   GATE_IN_WALL,
   packRunLook,
+  POST_LOOKS,
   RUN_HANDS,
   RUN_KINDS_OF,
+  SIGN_LOOKS,
   STORE_LOOKS,
+  VANE_LOOKS,
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { DECOR_ROTATIONS, TILE_FP, type DecorView, type MapReader } from '@qoti/sim';
@@ -24,6 +29,11 @@ export const DECOR_VARIANTS: ReadonlyMap<string, number> = new Map([
   ['bench', BENCH_LOOKS],
   ['crates', STORE_LOOKS],
   ['flower-bed', 3],
+  ['notice-board', BOARD_LOOKS],
+  ['rowing-boat', BOAT_LOOKS],
+  ['shop-sign', SIGN_LOOKS],
+  ['signpost', POST_LOOKS],
+  ['weathervane', VANE_LOOKS],
   ['wildflower-drift', 4],
 ]);
 

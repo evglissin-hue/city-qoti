@@ -170,30 +170,6 @@ export const maypole: Kit = {
   },
 };
 
-export const noticeBoard: Kit = {
-  id: 'notice-board',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 25);
-    const s = new ShapeBuilder();
-    // Two posts holding a cork-and-plank board under a little tiled roof, pinned with notices.
-    for (const x of [-0.2, 0.2]) s.rbox(x - 0.025, 0, -0.03, x + 0.025, 0.58, 0.03, palette.timber, 0.008);
-    s.rbox(-0.22, 0.2, 0.0, 0.22, 0.52, 0.04, palette.wood, 0.01);
-    s.rbox(-0.19, 0.23, 0.04, 0.19, 0.49, 0.048, 0xb88a56, 0.006);
-    const paper = [palette.plasterCream, palette.white, palette.plasterButter, palette.plasterSky];
-    for (let i = 0; i < 5; i++) {
-      const x = -0.15 + (i % 3) * 0.11 + (rnd() - 0.5) * 0.02;
-      const y = 0.27 + Math.floor(i / 3) * 0.12 + rnd() * 0.02;
-      const w = 0.045 + rnd() * 0.02;
-      s.box(x - w / 2, y, 0.048, x + w / 2, y + 0.07, 0.052, paper[i % paper.length]!);
-      s.blob(x, y + 0.066, 0.054, 0.007, 0.007, 0.007, palette.accentRed, 0);
-    }
-    s.gable(-0.27, -0.07, 0.27, 0.1, 0.54, 0.68, vary(palette.roofTerracotta, rnd, 0.5), true);
-    s.blob(0, 0.03, 0.07, 0.07, 0.03, 0.05, palette.leaf, 0);
-    return s.build();
-  },
-};
-
 export const flowerTrellis: Kit = {
   id: 'flower-trellis',
   kind: 'decor',
@@ -246,30 +222,6 @@ export const flowerTrellis: Kit = {
   },
 };
 
-export const paintedShopSign: Kit = {
-  id: 'shop-sign',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 27);
-    const s = new ShapeBuilder();
-    // A painted board hanging from an iron bracket on a post: cream field, gold border, a loaf.
-    s.rbox(-0.03, 0, -0.03, 0.03, 0.62, 0.03, palette.navy, 0.008);
-    s.cylinder(0, 0, 0.045, 0.035, 0, 0.05, palette.stone, 6);
-    beam(s, [0, 0.6, 0], [0.26, 0.6, 0], 0.014, palette.metal);
-    beam(s, [0.04, 0.5, 0], [0.18, 0.6, 0], 0.01, palette.metal);
-    s.blob(0.26, 0.6, 0, 0.02, 0.02, 0.02, palette.mustard, 0);
-    for (const x of [0.12, 0.24]) beam(s, [x, 0.6, 0], [x, 0.54, 0], 0.005, palette.metal);
-    s.rbox(0.07, 0.3, -0.018, 0.29, 0.54, 0.018, palette.mustard, 0.01);
-    s.box(0.09, 0.32, 0.018, 0.27, 0.52, 0.022, palette.plasterCream);
-    s.box(0.09, 0.32, -0.022, 0.27, 0.52, -0.018, palette.plasterCream);
-    for (const z of [0.026, -0.026]) {
-      s.blob(0.18, 0.42, z, 0.055, 0.035, 0.006, vary(0xc98f4e, rnd, 0.5), 0);
-      s.blob(0.18, 0.445, z, 0.04, 0.015, 0.006, palette.mustard, 0);
-    }
-    return s.build();
-  },
-};
-
 export const rainBarrel: Kit = {
   id: 'rain-barrel',
   kind: 'decor',
@@ -317,37 +269,6 @@ export const toolRack: Kit = {
     s.box(0.07, 0.3, 0.04, 0.115, 0.52, 0.05, wood);
     s.rbox(0.2, 0.22, 0.035, 0.26, 0.29, 0.055, palette.darkWood, 0.008);
     s.blob(0, 0.03, 0.06, 0.1, 0.03, 0.05, palette.leaf, 0);
-    return s.build();
-  },
-};
-
-export const weathervane: Kit = {
-  id: 'weathervane',
-  kind: 'decor',
-  build: () => {
-    const s = new ShapeBuilder();
-    // A brass vane on a tall iron rod over a stone plinth: compass arms and an arrow with a cockerel.
-    s.rbox(-0.1, 0, -0.1, 0.1, 0.12, 0.1, palette.stone, 0.02);
-    s.cylinder(0, 0, 0.07, 0.05, 0.12, 0.17, palette.foundation, 8);
-    s.cylinder(0, 0, 0.012, 0.01, 0.17, 0.85, palette.metal, 6);
-    s.blob(0, 0.55, 0, 0.028, 0.028, 0.028, palette.mustard, 1);
-    beam(s, [-0.1, 0.55, 0], [0.1, 0.55, 0], 0.008, palette.mustard);
-    beam(s, [0, 0.55, -0.1], [0, 0.55, 0.1], 0.008, palette.mustard);
-    for (const [x, z] of [
-      [-0.12, 0],
-      [0.12, 0],
-      [0, -0.12],
-      [0, 0.12],
-    ] as const)
-      s.blob(x, 0.55, z, 0.016, 0.016, 0.016, palette.mustard, 0);
-    beam(s, [-0.2, 0.8, 0], [0.2, 0.8, 0], 0.01, palette.mustard);
-    for (const out of [1, -1] as const) {
-      s.tri([0.2, 0.84, 0], [0.2, 0.76, 0], [0.27, 0.8, 0], palette.mustard, [0, 0, out]);
-      s.tri([-0.2, 0.8, 0], [-0.2, 0.9, 0], [-0.3, 0.9, 0], palette.mustard, [0, 0, out]);
-    }
-    s.blob(0, 0.86, 0, 0.045, 0.04, 0.012, palette.mustard, 1);
-    s.blob(0.04, 0.92, 0, 0.018, 0.02, 0.01, palette.accentRed, 0);
-    s.blob(-0.05, 0.9, 0, 0.03, 0.025, 0.008, palette.mustard, 0);
     return s.build();
   },
 };
