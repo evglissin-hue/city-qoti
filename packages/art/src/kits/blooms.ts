@@ -141,6 +141,28 @@ export function trail(s: ShapeBuilder, at: V3, long: number, hex: number, seed: 
   sow(s, { herb, shape, tall }, [at[0], at[1] - high * 0.95, at[2]], high, rnd());
 }
 
+/** A few low flowers round the foot of something, out at `r` from (x, z): nobody planned them. */
+export function footFlowers(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  r: number,
+  n: number,
+  seed: number,
+  y = 0,
+): void {
+  const rnd = seeded(Math.floor(seed) * 149 + 7);
+  const posy = posyOf(seed);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd() * 0.7;
+    const at: V3 = [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+    const low = sortOf(posy[i % posy.length]!, 0, rnd());
+    sow(s, low, at, low.tall * (0.66 + 0.2 * rnd()), rnd());
+    const bulb = bulbOf(posy[i % posy.length]!, rnd());
+    if (i % 2) sow(s, bulb, at, bulb.tall * 0.66, rnd());
+  }
+}
+
 /**
  * A flower that stands up out of the back of a bed (a hollyhock, a delphinium, a foxglove), and in winter the
  * dry frame of it, if nobody has cut it down.

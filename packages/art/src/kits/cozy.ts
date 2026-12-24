@@ -7,7 +7,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
-import { FLOWERS } from './style';
+import { footFlowers } from './blooms';
 import type { Kit, KitBuildOptions } from './types';
 
 const builder = (opts?: KitBuildOptions): ShapeBuilder => new ShapeBuilder(opts?.lod ?? 'high');
@@ -26,21 +26,6 @@ export function bird(
   s.blob(x, y + 0.02 * k, z, 0.028 * k, 0.02 * k, 0.02 * k, body, 0);
   s.blob(x + 0.022 * k, y + 0.038 * k, z, 0.014 * k, 0.014 * k, 0.014 * k, body, 0);
   s.box(x + 0.034 * k, y + 0.034 * k, z - 0.003, x + 0.044 * k, y + 0.04 * k, z + 0.003, beak);
-}
-
-/** A few blooms in a ring of tufts at the foot of something (near-only). */
-function footFlowers(s: ShapeBuilder, rnd: () => number, r: number, n: number, y = 0.02): void {
-  s.nearOnly(() => {
-    s.surface(SURFACE.flowers);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.6;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      s.blob(x, y, z, 0.03, 0.02, 0.03, vary(palette.leaf, rnd, 0.4), 0);
-      s.blob(x, y + 0.025, z, 0.016, 0.014, 0.016, pick(FLOWERS, rnd), 0);
-    }
-    s.surface(SURFACE.plain);
-  });
 }
 
 // --- Open from the first day ------------------------------------------------------------------
@@ -241,7 +226,7 @@ export const foundersStatue: Kit = {
       for (const z of [-0.025, 0.025]) s.blob(0.075, 0.575, -0.02 + z, 0.012, 0.012, 0.01, bronze, 0);
     });
     beam(s, [0.02, 0.45, -0.04], [0.13, 0.47, -0.08], 0.016, mixHex(bronze, palette.white, 0.15));
-    footFlowers(s, rnd, 0.24, 6);
+    footFlowers(s, 0, 0, 0.25, 7, 5, 0.01);
     return s.build();
   },
 };
@@ -651,12 +636,9 @@ export const skepStand: Kit = {
     s.surface(SURFACE.plain);
     s.cylinder(0.33, 0.12, 0.03, 0.025, 0.1, 0.15, 0xd89a3a, 6);
     s.nearOnly(() => {
-      s.surface(SURFACE.flowers);
-      for (let i = 0; i < 4; i++) {
-        const x = -0.2 + i * 0.13;
-        beam(s, [x, 0.012, 0.16], [x + (rnd() - 0.5) * 0.03, 0.11, 0.16], 0.012, 0x9a86c8);
-      }
-      s.surface(SURFACE.plain);
+      // Lavender along the front of them, for the staff.
+      for (let i = 0; i < 4; i++)
+        s.sow('lavender', i % 2, [-0.2 + i * 0.13, 0, 0.17], 11 + i, 0.7 + 0.2 * rnd());
       for (let i = 0; i < 4; i++)
         s.blob(
           -0.15 + rnd() * 0.3,
@@ -700,7 +682,7 @@ export const sundial: Kit = {
         s.box(x - 0.006, 0.314, z - 0.006, x + 0.006, 0.317, z + 0.006, palette.ink);
       }
     });
-    footFlowers(s, rnd, 0.14, 4);
+    footFlowers(s, 0, 0, 0.14, 4, 3, 0.01);
     return s.build();
   },
 };

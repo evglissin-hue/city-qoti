@@ -85,9 +85,15 @@ export const waysideShrine: Kit = {
     s.gable(-0.14, -0.1, 0.14, 0.1, 0.4, 0.52, palette.roofSlate, true);
     s.rbox(-0.015, 0.515, -0.015, 0.015, 0.56, 0.015, palette.metal, 0.004);
     beam(s, [-0.03, 0.54, 0], [0.03, 0.54, 0], 0.004, palette.metal);
-    s.surface(SURFACE.flowers);
-    s.blob(-0.1, 0.09, 0.13, 0.03, 0.025, 0.025, palette.flowerB, 0);
-    s.blob(0.08, 0.09, 0.14, 0.03, 0.025, 0.025, palette.flowerD, 0);
+    // Somebody leaves flowers, whatever is out.
+    for (const [x, herb, shape] of [
+      [-0.1, 'marigold', 1],
+      [0.08, 'pinks', 1],
+      [-0.09, 'primrose', 0],
+      [0.09, 'snowdrop', 1],
+      [0.07, 'aster', 0],
+    ] as const)
+      s.sow(herb, shape, [x, 0.07, 0.135], Math.floor(x * 100) + 20, 0.62);
     s.surface(SURFACE.plain);
     return s.build();
   },

@@ -6,8 +6,11 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import type { HerbId } from '../herbs';
+import { cushion, sow, trail } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { clothOf, flameBox, lampGlass, restOf } from './lamplight';
+import { sort } from './sorts';
 import type { Kit } from './types';
 
 const BLOOMS = [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom];
@@ -74,6 +77,26 @@ export const cafeTable: Kit = {
   },
 };
 
+/** What a bunch on the cart is, one after another through the year. */
+const CART: readonly (readonly (readonly [HerbId, number])[])[] = [
+  [
+    ['tulip', 0],
+    ['geranium', 0],
+    ['aster', 0],
+  ],
+  [
+    ['daffodil', 0],
+    ['rose', 0],
+    ['dahlia', 0],
+  ],
+  [
+    ['forget-me-not', 0],
+    ['peony', 0],
+    ['anemone', 0],
+    ['snowdrop', 0],
+  ],
+];
+
 export const flowerCart: Kit = {
   id: 'flower-cart',
   kind: 'decor',
@@ -94,13 +117,19 @@ export const flowerCart: Kit = {
       beam(s, [0.46, 0.1, -0.06], [0.46, 0.1, 0.06], 0.012, palette.wood);
     });
     beam(s, [-0.2, 0.17, 0], [0.2, 0.17, 0], 0.03, palette.darkWood);
-    s.blob(0, 0.3, 0, 0.17, 0.05, 0.1, palette.leaf, 1, rnd, 0.06);
-    for (let i = 0; i < 14; i++) {
-      const x = -0.16 + (i % 7) * 0.053 + (rnd() - 0.5) * 0.02;
-      const z = i < 7 ? -0.05 : 0.05;
-      s.surface(SURFACE.flowers);
-      s.blob(x, 0.34 + rnd() * 0.02, z + (rnd() - 0.5) * 0.03, 0.032, 0.026, 0.032, BLOOMS[i % 5]!, 0);
+    // Heaped with whatever is out this month, in bunches, the tall ones to the back and something over the side.
+    cushion(s, 0, 0.27, 0, 0.17, 0.16, palette.leaf);
+    for (let i = 0; i < 10; i++) {
+      const front = i % 2 === 0;
+      const at: V3 = [-0.155 + (i >> 1) * 0.077 + (rnd() - 0.5) * 0.02, 0.275, front ? 0.055 : -0.05];
+      const month = CART[i % CART.length]!;
+      for (const [herb, shape] of month) {
+        const kind = sort(herb, (shape + (i >> 1)) % 3);
+        sow(s, kind, at, front ? 0.15 : 0.2, rnd());
+      }
     }
+    for (const x of [-0.12, 0.02, 0.13])
+      trail(s, [x, 0.315, 0.135], 0.1, x > 0 ? 0xef8a3c : 0x5b80d2, 7 + x * 50);
     s.surface(SURFACE.plain);
     beam(s, [-0.17, 0.3, -0.1], [-0.17, 0.56, -0.1], 0.012, palette.wood);
     beam(s, [-0.17, 0.3, 0.1], [-0.17, 0.56, 0.1], 0.012, palette.wood);

@@ -43,7 +43,7 @@ export const hedge: Kit = {
 };
 
 /** An eight-faced bud: a rose or a trailing bloom, cheaper than a blob and never dropped by size. */
-export function bud(s: ShapeBuilder, x: number, y: number, z: number, r: number, hex: number): void {
+function bud(s: ShapeBuilder, x: number, y: number, z: number, r: number, hex: number): void {
   const ring: V3[] = [
     [x + r, y, z],
     [x, y, z + r],
@@ -302,41 +302,83 @@ export const flowerTrellis: Kit = {
   },
 };
 
+/** A pumpkin with its ribs, `r` across, sat at (x, y, z), its stem to one side and turned as it grew. */
+export function pumpkin(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  hex: number,
+  rnd: () => number,
+): void {
+  const ribs = s.low ? 3 : 5;
+  const turn = rnd() * 6.28;
+  const flat = 0.66 + 0.16 * rnd();
+  // Foot, belly, shoulder, and the dimple the stem comes out of.
+  const rings: readonly (readonly [number, number])[] = s.low
+    ? [
+        [0.5, 0],
+        [1, 0.9],
+        [0.3, 1.62],
+      ]
+    : [
+        [0.5, 0.02],
+        [1, 0.72],
+        [0.84, 1.24],
+        [0.26, 1.5],
+      ];
+  const n = ribs * 2;
+  const at = (i: number, k: number): V3 => {
+    const a = turn + (i / n) * Math.PI * 2;
+    const [out, up] = rings[k]!;
+    const q = r * out * (i % 2 ? 0.85 : 1.04);
+    return [x + Math.cos(a) * q, y + r * flat * up, z + Math.sin(a) * q];
+  };
+  for (let i = 0; i < n; i++) {
+    const a = turn + ((i + 0.5) / n) * Math.PI * 2;
+    // (The light catches one side of a rib and leaves the other.)
+    const c = mixHex(hex, i % 2 ? 0x8a3a18 : 0xffe0a0, 0.13);
+    for (let k = 0; k + 1 < rings.length; k++)
+      s.quad(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1), c, [
+        Math.cos(a),
+        k === 0 ? -0.25 : 0.9 * k,
+        Math.sin(a),
+      ]);
+  }
+  s.nearOnly(() => {
+    const top: V3 = [x, y + r * flat * 1.42, z];
+    const lean = turn + 2;
+    beam(
+      s,
+      top,
+      [x + Math.cos(lean) * r * 0.22, top[1] + r * 0.46, z + Math.sin(lean) * r * 0.22],
+      r * 0.1,
+      0x7a8a4a,
+    );
+  });
+}
+
 export const pumpkinPile: Kit = {
   id: 'pumpkin-pile',
   kind: 'decor',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 525);
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A hay bale with pumpkins and squashes piled on it and round its foot, one of them a pale one,
-    // stems and a curl of vine.
+    // A hay bale with pumpkins and squashes on it and round its foot, one of them a pale one, and
+    // a vine that came along with them.
     s.surface(SURFACE.thatch);
     s.rbox(-0.15, 0, -0.09, 0.15, 0.12, 0.09, vary(palette.roofThatch, rnd, 0.2), 0.02);
     s.surface(SURFACE.plain);
-    const oranges = [0xe07b2a, 0xd8692a, 0xe89a3a, 0xe07b2a, 0xf1e6cc, 0x7b9a4a, 0xd8692a];
-    const pumpkin = (x: number, y: number, z: number, r: number): void => {
-      const c = vary(pick(oranges, rnd), rnd, 0.2);
-      s.blob(x, y + r * 0.82, z, r, r * 0.72, r, c, 1, rnd, 0.08);
-      s.cylinder(x, z, 0.008, 0.006, y + r * 1.35, y + r * 1.35 + 0.03, 0x5a6a3a, 4);
-    };
-    pumpkin(-0.06, 0.12, 0, 0.065);
-    pumpkin(0.07, 0.12, 0.01, 0.05);
-    pumpkin(-0.2, 0, 0.08, 0.07);
-    pumpkin(0.19, 0, -0.06, 0.06);
-    pumpkin(0.06, 0, 0.14, 0.05);
-    s.nearOnly(() => {
-      for (let i = 0; i < 4; i++)
-        s.blob(
-          -0.1 + i * 0.07,
-          0.125,
-          -0.08 + (i % 2) * 0.03,
-          0.02,
-          0.006,
-          0.02,
-          vary(palette.leaf, rnd, 0.3),
-          0,
-        );
-    });
+    for (const [x, y, z, r, hex] of [
+      [-0.06, 0.115, 0, 0.066, 0xe5832c],
+      [0.075, 0.115, 0.01, 0.05, 0x7b9a4a],
+      [-0.2, 0, 0.09, 0.074, 0xd9692a],
+      [0.2, 0, -0.05, 0.06, 0xf1e6cc],
+      [0.06, 0, 0.15, 0.055, 0xe89a3a],
+    ] as const)
+      pumpkin(s, x, y, z, r, vary(hex, rnd, 0.2), rnd);
+    s.sow('squash', 0, [0.19, 0, 0.13], 5, 0.7);
     return s.build();
   },
 };

@@ -62,3 +62,20 @@ The frame: processor seconds in pairs against the visual hub (`cpu.mjs`), no wor
 - An apple, a cherry and a pear told apart by outline alone, near and far, in all four seasons.
 - No line of the pen's inside a crown or a bed; a line round each.
 - Unit tests for every kit's levels, seasons, variants, bounds and triangles; the layer's chunks; the ghosts and portraits.
+
+## As built
+
+What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", What people plant. No rule, footprint, anchor or color a player picks changed. What follows is where things are and what the brief did not foresee.
+
+- **A kit says what grows in it.** `ShapeBuilder.plant` and `sow` put plants down, `plantingOf` reads them off the geometry, `PlantingBoard` keeps them by chunk with the matrix of the piece or the lot, and two layers draw them: `layers/planted.ts` the woody ones from two pools, `layers/flora.ts` the sown ones in the meadow's own draw. The layers that place kits (`decor`, `buildings`) post what grows in them and nothing else changed there.
+- **Who planted a piece costs no draw.** The made part of a bed or a pot is the same whoever planted it, so the client asks the kit for one of its plantings by the place (`decorPlanting`) and keeps only the list. Three batches of beds became one, four of wildflowers became none, and there are twelve gardeners where there were three. Pots took the room that left: three kinds, a batch each.
+- **A flower in a border leans back to show its face, and is as far off as if it stood up.** The meadow's cards lie back into the grass; before a wall they went into it, and into the wall's shadow. A sown card takes its depth and its shade from where it would stand upright, a hand's breadth out (`DEPTH` in `layers/flora.ts`).
+- **They are drawn to twice the meadow's distance** (68 tiles at Medium, the small ones to 42), because nothing painted stands in for them and they are the color of a street. The brief's mass of petals in the kit under them went: it was the wrong color for ten months of the year. What stays in the kit is a low cushion of leaves and the earth.
+- **A color becomes a flower in one place** (`kits/sorts.ts`), so every kit that planned a bed in colors (window boxes, front borders, the landmarks' and the centerpieces' beds) has named flowers without a line changed in it but the stroke counts it no longer needs.
+- **The garden's year is a table** (`render/gardenYear.ts`), written out for the shader and read by the tests through a twin in plain code. Fruit's three seasons in the decor layer (`fruitThin`) and its test are gone: a tree's fruit is its own now.
+- **The kit material lost its leaf cards.** Only fruit trees used them. With them went a varying, a sampler and a branch on every wall.
+- **Hedges join by looking at what stands beside each piece** (`render/hedges.ts`): lengths, ends, corner posts, a pier by a gate. Which of the three it is goes by the neighborhood, so a street agrees.
+- **What the rounds taught.** Petals that never quite fell are white specks in a green tree in June. A cushion with eight faces is a green pyramid the moment nothing stands on it, which is the whole winter. A trailing plant with a straight edge is a tea towel. Beans want a path between them. A climber of one thickness is a rope.
+
+**Tests that changed their subject**: `fruitThin` is gone; `flowerVariants`, `flowerLooks` and `input/compose/flowers` hold that places differ by who planted them and that this costs no draw, where they held a number of looks; `greenDabs` holds that a garden hedge is planted from end to end, where it held the old hedge's random draws byte for byte; `gardens` holds that a garden is the same all year, where it held that a fruit tree changed its geometry with the season; `farmTrades` and `fineDecor` read crops and window boxes off what is sown.
+

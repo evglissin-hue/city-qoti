@@ -5,8 +5,8 @@ import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
+import { footFlowers } from './blooms';
 import { CLIMB } from './climbers';
-import { FLOWERS } from './style';
 import type { Kit } from './types';
 
 export const arborSeat: Kit = {
@@ -96,12 +96,7 @@ export const swing: Kit = {
     for (const x of [-0.09, 0.09]) beam(s, [x, 0.61, 0], [x, 0.16, 0], 0.004, 0xbfa27a);
     s.surface(SURFACE.timber);
     s.box(-0.11, 0.14, -0.04, 0.11, 0.165, 0.04, vary(0x8fb8d9, rnd, 0.3));
-    s.surface(SURFACE.flowers);
-    s.nearOnly(() => {
-      for (const x of [-0.26, 0.26])
-        for (const z of [-0.15, 0.15])
-          s.blob(x, 0.03, z, 0.035, 0.03, 0.035, FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, 0);
-    });
+    for (const x of [-0.26, 0.26]) footFlowers(s, x, 0, 0.15, 3, x < 0 ? 1 : 4);
     s.surface(SURFACE.plain);
     return s.build();
   },

@@ -7,7 +7,8 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
 import { flameBox, lampGlass, restOf } from './lamplight';
-import { bud } from './planted';
+import { footFlowers } from './blooms';
+import { CLIMB, GATE } from './climbers';
 import type { Kit } from './types';
 
 export const birdbath: Kit = {
@@ -311,10 +312,7 @@ export const gardenGate: Kit = {
     const post = vary(palette.darkWood, rnd, 0.5);
     const paint = vary(palette.plasterSage, rnd, 0.4);
     const hoop = vary(palette.wood, rnd, 0.4);
-    const green = vary(palette.leaf, rnd, 0.8);
-    const roses = [palette.flowerA, palette.blossom, palette.flowerGeranium];
-    const R = 0.25;
-    const spring = 0.29;
+    const { wide: R, spring } = GATE;
     // Where the gate leaf is: from the hinge along a line swung 0.45 radians out.
     const ca = Math.cos(0.45);
     const sa = Math.sin(0.45);
@@ -376,43 +374,10 @@ export const gardenGate: Kit = {
         s.quad(leaf(0, 0.04), leaf(W, 0.04), leaf(W, 0.24), leaf(0, 0.24), paint, [sa, 0, -ca]);
       },
     );
-    // Climbing roses: leaf clumps on the hoop with blooms on them, thickest up the left side.
-    const spots = [0.6, 1.8, 3.1, 4.3, 5.4];
-    for (let k = 0; k < spots.length; k++) {
-      const p = at(spots[k]!, 6, 0);
-      s.surface(SURFACE.leaf);
-      s.levels(
-        () => s.blob(p[0], p[1], p[2], 0.06, 0.045, 0.06, green, 0),
-        () => (k % 2 === 0 ? s.blob(p[0], p[1], p[2], 0.085, 0.06, 0.065, green, 0) : undefined),
-      );
-      s.surface(SURFACE.flowers);
-      s.nearOnly(() => {
-        for (const side of [-1, 1])
-          bud(
-            s,
-            p[0] + (rnd() - 0.5) * 0.05,
-            p[1] + rnd() * 0.035,
-            side * (0.045 + rnd() * 0.012),
-            0.027,
-            roses[(k + (side > 0 ? 1 : 0)) % 3]!,
-          );
-      });
-    }
-    s.surface(SURFACE.flowers);
-    s.levels(
-      () => {
-        s.surface(SURFACE.leaf);
-        s.blob(-R, 0.05, 0.05, 0.05, 0.05, 0.035, green, 0);
-        s.surface(SURFACE.flowers);
-        bud(s, -R, 0.1, 0.07, 0.022, roses[0]!);
-      },
-      () => {
-        for (const i of [1.8, 3.1, 4.3]) {
-          const p = at(i, 6, 0);
-          farBox(s, p[0] - 0.025, p[1] + 0.01, -0.07, p[0] + 0.025, p[1] + 0.06, 0.07, roses[0]!);
-        }
-      },
-    );
+    // Climbing roses over the hoop, from both feet of it.
+    s.plant('climbing-rose', [0, 0, 0], 7, 1, 0, CLIMB.gate);
+    footFlowers(s, -R - 0.03, 0.02, 0.05, 2, 1);
+    footFlowers(s, R + 0.03, 0.02, 0.05, 2, 6);
     s.surface(SURFACE.plain);
     return s.build();
   },

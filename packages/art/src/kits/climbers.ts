@@ -18,11 +18,23 @@ import type { Kit } from './types';
  * - `arbor`: over the arbor seat.
  * - `corner`: up the corner of a house (x 0, the wall at z 0) and along under its eaves toward +x.
  * - `post`: up a post, and out at the head of it.
+ * - `gate`: over the lower, rounder hoop of a garden gate (`GATE`).
  */
-export const CLIMB = { arch: 0, fan: 2, left: 4, right: 6, arbor: 8, corner: 9, post: 11 } as const;
-export const CLIMB_SHAPES = 12;
+export const CLIMB = {
+  arch: 0,
+  fan: 2,
+  left: 4,
+  right: 6,
+  arbor: 8,
+  corner: 9,
+  post: 11,
+  gate: 12,
+} as const;
+export const CLIMB_SHAPES = 13;
 /** The hoop a rose arch is: half its width, where it springs from and how far it rises over that. */
 export const ARCH = { wide: 0.22, spring: 0.42, rise: 0.2 } as const;
+/** And the hoop over a garden gate. */
+export const GATE = { wide: 0.25, spring: 0.29, rise: 0.25 } as const;
 
 /** One stem of it: a path from the root, its girth, and the way it faces where it lies flat against something. */
 interface Strand {
@@ -33,16 +45,17 @@ interface Strand {
 
 /** The stems of a shape. */
 function strandsOf(shape: number, rnd: () => number): Strand[] {
-  if (shape < CLIMB.fan) {
+  if (shape < CLIMB.fan || shape === CLIMB.gate) {
+    const H = shape === CLIMB.gate ? GATE : ARCH;
     const n = 6;
     const hoop = Array.from({ length: n + 1 }, (_, i): V3 => {
       const a = Math.PI - (i / n) * Math.PI;
-      return [Math.cos(a) * ARCH.wide, ARCH.spring + Math.sin(a) * ARCH.rise, 0];
+      return [Math.cos(a) * H.wide, H.spring + Math.sin(a) * H.rise, 0];
     });
     const [left, right] = [hoop.slice(0, 5), hoop.slice(4).reverse()];
     return [
-      { path: [[-ARCH.wide - 0.02, 0, 0.02], [-ARCH.wide, 0.2, 0], ...left], r: 0.066 },
-      { path: [[ARCH.wide + 0.02, 0, -0.01], [ARCH.wide, 0.2, 0], ...right], r: 0.06 },
+      { path: [[-H.wide - 0.02, 0, 0.02], [-H.wide, 0.2, 0], ...left], r: 0.066 },
+      { path: [[H.wide + 0.02, 0, -0.01], [H.wide, 0.2, 0], ...right], r: 0.06 },
     ];
   }
   const out: V3 = [0, 0, 1];
