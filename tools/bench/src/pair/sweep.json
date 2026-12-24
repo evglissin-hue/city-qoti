@@ -4,219 +4,354 @@
     "runs": ["npx tsx tools/bench/src/pair/zz-scene.ts city commands village town"]
   },
   {
-    "name": "cards oak",
+    "name": "cut",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts oak 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/zz-cut.ts hazel 70 both",
+      "env PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/zz-cut.ts birch 46 both",
+      "npx tsx tools/bench/src/pair/zz-cut.ts oak 59 both",
+      "npx tsx tools/bench/src/pair/zz-cut.ts juniper 50 both"
     ]
   },
   {
-    "name": "cards hazel",
+    "name": "bells 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts hazel 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts willow 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts birch 72 both"
     ]
   },
   {
-    "name": "cards willow",
+    "name": "bells 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts willow 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts maple 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts clover 72 both"
     ]
   },
   {
-    "name": "cards birch",
+    "name": "E oak",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts birch 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts oak 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts oak 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts oak 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts oak 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards juniper",
+    "name": "E hazel",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts juniper 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts hazel 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts hazel 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts hazel 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts hazel 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards fern",
+    "name": "E willow",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts fern 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts fern 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts fern 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts fern 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts willow 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts willow 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts willow 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts willow 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards maple",
+    "name": "E birch",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts maple 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts maple 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts maple 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts maple 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts birch 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts birch 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts birch 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts birch 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards clover",
+    "name": "E juniper",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts clover 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts clover 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts clover 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts clover 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts juniper 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts juniper 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts juniper 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts juniper 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards m1",
+    "name": "E fern",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts m1 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m1 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m1 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m1 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts fern 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts fern 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts fern 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts fern 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards m2",
+    "name": "E maple",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts m2 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m2 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m2 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m2 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts maple 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts maple 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts maple 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts maple 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards m3",
+    "name": "E clover",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts m3 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m3 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m3 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m3 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts clover 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts clover 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts clover 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts clover 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards m4",
+    "name": "E m1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts m4 4 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m4 5 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m4 6 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts m4 7 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m1 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m1 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m1 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m1 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards third oak",
+    "name": "E m2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts oak 8 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 9 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 10 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts oak 11 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m2 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m2 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m2 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m2 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards third hazel",
+    "name": "E m3",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts hazel 8 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 9 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 10 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 11 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m3 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m3 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m3 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m3 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards third willow",
+    "name": "E m4",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts willow 8 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 9 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 10 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts willow 11 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m4 4 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m4 5 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m4 6 no-wheels early-ice ghost rivers-turn lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=20,undertakings.no-wheels.n.evenings=4,undertakings.early-ice.n.percent=25,undertakings.early-ice.n.least=3,undertakings.ghost.n.shun=-3,undertakings.rivers-turn.n.percent=15,undertakings.rivers-turn.n.least=8,undertakings.rivers-turn.n.gain=55,undertakings.lamplighters-holiday.n.percent=40,undertakings.lamplighters-holiday.n.least=5 npx tsx tools/bench/src/pair/cards.ts m4 7 no-wheels early-ice ghost rivers-turn lamplighters-holiday"
     ]
   },
   {
-    "name": "cards third birch",
+    "name": "F oak",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts birch 8 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 9 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 10 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in",
-      "npx tsx tools/bench/src/pair/cards.ts birch 11 home-at-ten dry-summer one-roof lamplighters-holiday early-ice two-ends long-story night-market goose marrow swarm rivers-turn ghost lanterns-out writer big-plant no-wheels nothing-bought-in"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts oak 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts oak 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts oak 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts oak 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after both 1",
+    "name": "F hazel",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m1 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m2 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m3 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m4 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts hazel 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts hazel 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts hazel 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts hazel 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after both 2",
+    "name": "F willow",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m5 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m6 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m7 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m8 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts willow 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts willow 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts willow 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts willow 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after both 3",
+    "name": "F birch",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m9 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m10 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m11 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m12 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts birch 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts birch 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts birch 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts birch 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after both 4",
+    "name": "F juniper",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m13 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m14 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m15 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[both] npx tsx tools/bench/src/pair/run.ts m16 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts juniper 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts juniper 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts juniper 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts juniper 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after none 1",
+    "name": "F fern",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m1 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m2 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m3 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m4 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts fern 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts fern 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts fern 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts fern 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after none 2",
+    "name": "F maple",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m5 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m6 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m7 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m8 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts maple 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts maple 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts maple 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts maple 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after none 3",
+    "name": "F clover",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m9 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m10 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m11 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m12 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts clover 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts clover 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts clover 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts clover 7 no-wheels ghost lamplighters-holiday home-at-ten"
     ]
   },
   {
-    "name": "after none 4",
+    "name": "F m1",
     "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m13 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m14 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m15 60 both",
-      "env PAIR_QUIET=1 PAIR_SET=TABLE.afterWalk=[] npx tsx tools/bench/src/pair/run.ts m16 60 both"
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m1 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m1 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m1 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m1 7 no-wheels ghost lamplighters-holiday home-at-ten"
+    ]
+  },
+  {
+    "name": "F m2",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m2 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m2 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m2 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m2 7 no-wheels ghost lamplighters-holiday home-at-ten"
+    ]
+  },
+  {
+    "name": "F m3",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m3 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m3 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m3 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m3 7 no-wheels ghost lamplighters-holiday home-at-ten"
+    ]
+  },
+  {
+    "name": "F m4",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m4 4 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m4 5 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m4 6 no-wheels ghost lamplighters-holiday home-at-ten",
+      "env PAIR_SET=undertakings.no-wheels.n.hour=19,undertakings.no-wheels.n.evenings=5,undertakings.ghost.n.shun=-3,undertakings.ghost.n.percent=25,undertakings.lamplighters-holiday.n.keep=100,undertakings.lamplighters-holiday.n.percent=50,undertakings.lamplighters-holiday.n.least=5,undertakings.home-at-ten.n.more=130 npx tsx tools/bench/src/pair/cards.ts m4 7 no-wheels ghost lamplighters-holiday home-at-ten"
+    ]
+  },
+  {
+    "name": "H oak",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts oak 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts oak 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts oak 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts oak 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H hazel",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts hazel 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts hazel 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts hazel 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts hazel 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H willow",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts willow 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts willow 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts willow 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts willow 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H birch",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts birch 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts birch 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts birch 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts birch 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H juniper",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts juniper 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts juniper 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts juniper 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts juniper 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H fern",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts fern 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts fern 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts fern 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts fern 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H maple",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts maple 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts maple 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts maple 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts maple 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H clover",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts clover 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts clover 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts clover 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts clover 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H m1",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m1 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m1 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m1 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m1 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H m2",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m2 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m2 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m2 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m2 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H m3",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m3 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m3 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m3 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m3 7 no-wheels lamplighters-holiday"
+    ]
+  },
+  {
+    "name": "H m4",
+    "runs": [
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m4 4 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m4 5 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m4 6 no-wheels lamplighters-holiday",
+      "env PAIR_SET=undertakings.no-wheels.n.evenings=6,undertakings.lamplighters-holiday.n.places=3,undertakings.lamplighters-holiday.n.keep=75,undertakings.lamplighters-holiday.n.percent=60,undertakings.lamplighters-holiday.n.least=7 npx tsx tools/bench/src/pair/cards.ts m4 7 no-wheels lamplighters-holiday"
     ]
   }
 ]
