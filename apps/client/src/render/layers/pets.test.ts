@@ -10,6 +10,7 @@ import { Mirror } from '../../state/mirror';
 import { homeDoors, standable } from '../doingPoses';
 import { CAT_WALLS, catWeather, sunnyCats, wallTop } from '../sunnySpots';
 import type { AgentsLayer } from './agents';
+import { chimneysOf, gableOf } from './birds';
 import { DOG_SHARE, dogAtHome, dogOf, dogTurns, petsLayer } from './pets';
 import type { LayerContext } from './types';
 
@@ -124,6 +125,22 @@ describe('how they settle', () => {
       expect(t.off).toBeLessThan(0.06);
       last = t.turned;
     }
+  });
+
+  it("a gable is the roof's own ridge, off the chimneys and lower than they are", () => {
+    const m = mirror();
+    const stacks = chimneysOf(m);
+    let found = 0;
+    for (const c of stacks) {
+      const g = gableOf(m, c.id);
+      if (!g) continue;
+      found++;
+      expect(g.y).toBeLessThan(c.y);
+      expect(g.y).toBeGreaterThan(c.y * 0.5);
+      for (const s of stacks) expect(Math.hypot(s.x - g.x, s.z - g.z), `house ${c.id}`).toBeGreaterThan(0.18);
+      expect(gableOf(m, c.id)).toBe(g);
+    }
+    expect(found).toBeGreaterThan(stacks.length * 0.6);
   });
 
   it('a cat finds a warm wall or a roof on a fine day, the same one for both seats', () => {

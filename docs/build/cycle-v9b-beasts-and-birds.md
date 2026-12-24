@@ -44,7 +44,7 @@ The rig, the bones, the gaits and every name the kits export stay. What changes 
 - A beast up to 1,600 triangles near and 260 far, all told, on jointed legs. (They take 3,700 to 4,000 and 490 to 810 today: this round is to look better on less than half.)
 - All of a kind in the batches they are in now. Nothing new on an idle frame that was not there: whoever is not about draws nothing.
 - The far make lies inside the near one's outline and wears its colors.
-- Measured against the branch point with `cpu.mjs` at the end; the table goes here.
+- Measured against the branch point with `cpu.mjs`, with the rest of the round when it is joined.
 
 ## Acceptance
 
@@ -68,3 +68,8 @@ The rig, the bones, the gaits and every name the kits export stay. What changes 
 
 **Differs from the brief.** The herd's walk cycles are the old ones; the wildlife's clock starts at the Mirror's second and then runs on its own (it goes on while the game is paused). Far makes over 260 triangles: the dogs (289 to 390, before 554 to 572), rabbit and hare about 285, the heron 301, the ram 295; near makes over 1,600: the longhair dogs and the wolf (to 1,900, before 3,200).
 
+**Snow.** What is painted with `Hide` is marked warm (`WARM_SURFACE`, surface.ts): the kit material lets only a few flakes lie on it, where before a beast in winter was white from the ears back.
+
+**Cost.** Not measured here. What should cost most: the swimmers' batch, where every bird on the water runs all 5,700 corners of the batch to show its own 1,200 (26 of them on Medium, 64 on High); then a set of parts for each guise in a pasture (ewe, ram, lamb), where there was one for all. Turn down first: `CRITTER_CAP` in `layers/critters.ts` (it was 48 and 10 on Medium, and is 56 and 26), then `ROOKS` in `layers/birds.ts`.
+
+**Next.** Voices for the rooks, the owl and the kestrel; the still hens in farmhouse yards and gardens (`hen` in `kits/details.ts`) are the old ones; a look at the habits in a farmyard, which `grown` has none of; the wolves on a raid night.

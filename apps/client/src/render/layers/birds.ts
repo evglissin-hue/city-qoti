@@ -8,6 +8,7 @@ import {
   spadeArt,
   storkArt,
   storkNest,
+  SURFACE,
   type FlierArt,
   type FlierKind,
   type StorkArt,
@@ -146,8 +147,10 @@ interface Rookery {
   field: Spot;
 }
 
+/** What a roof is covered with (the kits' surface ids). */
+const ROOFING: ReadonlySet<number> = new Set([SURFACE.tile, SURFACE.slate, SURFACE.thatch, SURFACE.zinc]);
 const gables = new Map<string, Spot | null>();
-/** The end of a house's ridge: the highest of its corners off the chimney, and the one of them farthest out. In world units. */
+/** The end of a house's ridge: the highest corner of its roof, and of those the one farthest out. In world units. */
 export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null {
   const b = mirror.buildings.get(id);
   const def = b && drawDef(b.def);
@@ -162,7 +165,10 @@ export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null
   const stacks = moduleAnchors(kit.anchors?.(opts) ?? {}, opts).smoke ?? [];
   const g = buildingVariantGeometry(b, 'low');
   const pos = g.getAttribute('position');
+  const made = g.getAttribute('surface');
+  // The roof's own faces, by what they are covered with: a chimney stands higher and is no perch.
   const clear = (i: number): boolean =>
+    ROOFING.has(made?.getX(i) ?? 0) &&
     stacks.every((s) => Math.hypot(pos.getX(i) - s[0], pos.getZ(i) - s[2]) > 0.34);
   let top = -Infinity;
   for (let i = 0; i < pos.count; i++) if (pos.getY(i) > top && clear(i)) top = pos.getY(i);
