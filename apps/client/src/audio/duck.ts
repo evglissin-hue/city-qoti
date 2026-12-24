@@ -22,6 +22,8 @@ export const DUCKS: Readonly<Record<DuckReason, DuckSpec>> = {
   stinger: { level: 0.2, attack: 0.1, release: 0.8 },
   // A live tune in the world: the soundtrack fades out and back over about 3 s.
   live: { level: 0, attack: 1, release: 1 },
+  // Out on the evening walk the town is what is heard: the tune comes down as the two of you do.
+  walk: { level: 0.45, attack: 1.6, release: 2 },
 };
 
 /** The level the music should sit at and how fast it gets there (a time constant, seconds). */

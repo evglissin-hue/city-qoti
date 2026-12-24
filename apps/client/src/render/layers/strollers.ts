@@ -41,6 +41,8 @@ import {
   type BufferGeometry,
   type PerspectiveCamera,
 } from 'three';
+import { surfaceAt } from '../../audio/footsteps';
+import { wetDamp } from '../../audio/street';
 import { founderLook, type FigureLook } from '../founderLook';
 import {
   gaitMotion,
@@ -60,6 +62,7 @@ import { kitLamp, type LightDisc } from '../lightMap';
 import { lookInput } from '../lookInput';
 import { kitUniforms } from '../material';
 import { SIGHT_HEIGHT, StrollScene, type Stroller } from '../strollScene';
+import { registerSoundSpots } from '../soundSpots';
 import { groundY } from '../surface';
 import { dressFor, FIGURE_SCALE, Pool, type WalkersOut } from './agents';
 import type { DogCompany } from './pets';
@@ -234,6 +237,10 @@ export function strollersLayer(): StrollersLayer {
   let clock = 0;
   let serial = 0;
   let shown = false;
+  /** The step of the way as last drawn, and when it last moved on: nobody's feet are heard on a stopped clock. */
+  let wentTo = 0;
+  let wentAt = -1;
+  let offSpots: (() => void) | null = null;
   let shadows: InstancedMesh | null = null;
   let glow: Mesh[] = [];
   let glowMaterial: MeshBasicMaterial | null = null;
@@ -644,6 +651,27 @@ export function strollersLayer(): StrollersLayer {
     init(c) {
       ctx = c;
       scene = new StrollScene(c.mirror);
+      // Your own feet, and whoever walks beside you, on whatever you are walking on.
+      offSpots = registerSoundSpots('strollers', () => {
+        if (own === null || !scene || clock - wentAt > 0.5) return [];
+        const damp = wetDamp(c.mirror.weather.value?.today);
+        const snow = (c.env?.snow.value ?? 0) > 0.4;
+        return scene.folk
+          .filter((f) => f.walking)
+          .map((f, i) => {
+            const on = surfaceAt(c.mirror, f.x, f.z, snow);
+            return {
+              key: `strollers:${i}:${on}`,
+              sound: `steps-${on}`,
+              x: f.x,
+              z: f.z,
+              play: 'loop' as const,
+              gain: ('seat' in f.who && f.who.seat === own ? 0.42 : 0.3) * damp,
+              range: 8,
+              priority: 3,
+            };
+          });
+      });
       nearRange.value.set(6, 9);
       if (c.env) {
         bindResidentMaterial(material, kitUniforms(c.env), kitLamp(c.env));
@@ -735,6 +763,8 @@ export function strollersLayer(): StrollersLayer {
         return true;
       }
       shown = true;
+      if (Math.abs(scene.step - wentTo) > 1e-5) wentAt = clock;
+      wentTo = scene.step;
       let i = 0;
       for (const f of folk) {
         const b = bodyOf(f);
@@ -765,6 +795,8 @@ export function strollersLayer(): StrollersLayer {
     },
     glowing: () => shown && (ctx?.env?.night.value ?? 0) > 0.2,
     dispose() {
+      offSpots?.();
+      offSpots = null;
       for (const pl of pools.values()) pl.dispose();
       pools.clear();
       if (shadows) {

@@ -972,6 +972,14 @@ export class Renderer implements RenderApi {
     return this.strollShare;
   }
 
+  /** Where the valley is heard from: the camera's focus, or your own ears while you are down in the street. */
+  get ears(): { x: number; z: number; yaw: number; distance: number } {
+    const pose = this.inStreet ? this.strollPose : null;
+    return pose
+      ? { x: pose.x, z: pose.z, yaw: pose.yaw + Math.PI, distance: STROLL.back * 2 }
+      : this.rig.look;
+  }
+
   /** Moves the walk on and, while this seat is out on it, has the camera. True while it does. */
   private strollStep(dt: number): boolean {
     const scene = this.strollScene;

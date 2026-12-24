@@ -6,6 +6,7 @@
 import { effect, signal } from '@preact/signals';
 import { WALK } from '@qoti/content';
 import { walkStep, type SeatId, type Sight, type Walk } from '@qoti/sim';
+import { audio } from '../audio/api';
 import { isTyping } from '../input/typing';
 import type { Session } from './session';
 
@@ -69,6 +70,8 @@ class StrollHost {
   private drag: { x: number; y: number; id: number; moved: number } | null = null;
   private readonly keys = new Set<string>();
   private pointerAt = -Infinity;
+  /** Things noticed as last looked at, -1 before the first look. */
+  private heard = -1;
 
   constructor(private readonly session: Session) {
     this.off.push(
@@ -76,6 +79,12 @@ class StrollHost {
         const out = myWalk(session) !== null;
         if (out) this.goOut();
         else this.comeHome();
+      }),
+      // A tag hung on something, by whoever's hand: a small paper sound.
+      effect(() => {
+        const n = session.mirror.walk.value?.noticed.length ?? 0;
+        if (n > this.heard && this.heard >= 0 && this.out) audio().cue('card-down');
+        this.heard = n;
       }),
     );
   }
@@ -97,6 +106,7 @@ class StrollHost {
     s.tools?.select('inspect');
     s.renderer?.setSignsQuiet('stroll', true);
     s.renderer?.stroll(s.seat);
+    audio().duck(true, 'walk');
     this.listen();
   }
 
@@ -104,6 +114,7 @@ class StrollHost {
     if (!this.out) return;
     strollUi.value = null;
     this.unlisten();
+    audio().duck(false, 'walk');
     this.session.renderer?.setSignsQuiet('stroll', false);
     this.session.renderer?.stroll(null);
   }

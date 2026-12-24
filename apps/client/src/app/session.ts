@@ -360,7 +360,11 @@ export class Session {
           }),
     );
     // Sound starts on the first gesture in the valley, never on the title screen.
-    this.stopAudio = installAudio({ mirror: this.mirror, look: () => this.renderer?.rig.look ?? null });
+    this.stopAudio = installAudio({
+      mirror: this.mirror,
+      look: () => this.renderer?.ears ?? null,
+      strolling: () => (this.renderer?.strolling ?? 0) > 0.5,
+    });
     this.tools = new ToolManager(ctx, renderer, renderer.canvas, {
       pointer: (p) => this.pointer(p),
       pointerLeave: () => this.pointerLeft(),
