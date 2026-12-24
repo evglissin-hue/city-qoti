@@ -70,7 +70,8 @@ function bareBush(t: TreeBuilder, seed: number, far: boolean): void {
       place: PLACE.twigs,
       // (The bush itself is built anew as the season thins it: these are always there.)
       grows: GROWS.wood,
-      level: i ? 0.35 + 0.4 * rnd() : 0.85,
+      // (The last three are the inner, dimmer ones, and the first to go with distance: the material's `airy`.)
+      level: i === 0 ? 0.85 : i < 4 ? 0.56 + 0.2 * rnd() : 0.3 + 0.16 * rnd(),
     });
   }
 }
