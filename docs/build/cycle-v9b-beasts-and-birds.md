@@ -51,3 +51,20 @@ The rig, the bones, the gaits and every name the kits export stay. What changes 
 - Each piece judged from two tiles at shoulder height, from fourteen, and from the default view of `grown` at Medium, before and after side by side.
 - Tests: budgets by level, no holes, far inside near, every marking's edge clean, every season's coat; each planner and each habit a pure function of the map, the calendar and a hash; none reads `Math.random` or the wall clock.
 - Reduced motion and Low as before.
+
+## As built
+
+**The brushes** (`packages/art/src/kits/coat.ts`, class `Hide`): a smooth skin over rings with few triangles; markings *cut* along a clean edge (a triangle the edge crosses is split); `curl`, `lock`, `stroke`, `dab`, `spot`, `eye`, `bar`, `ball`. Everything below is drawn with them, on the rigs, joints and walk cycles that were there.
+
+**The farm.** `sheep.ts` (three breeds, fleece, shorn from the last days of spring, rams, lambs), `cattle.ts` (three breeds, three painted maps, calves), `horses.ts` (the carter's cob in three coats, feathered, in leather and brass), `yardBeasts.ts` (pigs, goats, their young), `fowl.ts` (hens, a cock, geese, chicks, goslings). Their day is `render/herd.ts`: a small seeded simulation in steps of a fifth of a second on the Mirror's clock from 4:00, so both laptops see the same ram shove the same ram. Habits: shove, race, rub, rear, dust, wallow, suckle, the cows at the gate at milking, the herd that lies down early the evening before rain, hens in at night, geese in file.
+
+**Dogs, cats, wolves.** `dogCoat.ts` puts wire, ruffs, skirts, patches, collars with a brass tag on the four breeds' own measures; the wolf is lean, with a dark cape and amber eyes. `cats.ts`: a ginger, a gray tabby, a black with a bib and mittens, a cream with a mask; stripes are bands of the skin itself.
+
+**The wild ones.** `wildPaint.ts` (the roe in a red coat and a gray, antlers that grow, harden and are cast; fox, rabbit, hare, heron) and `smallWild.ts` (badger, hedgehog, squirrel, otter). The shy ones are planned in `render/wildPlan.ts`: hares box in the first three days of spring, the badger works its edge of the wood at night, the hedgehog balls up when folk come near, squirrels run up trees, an otter lies on its back with a fish. The heron rows home at dusk, the same way every evening.
+
+**The air.** `birdPaint.ts` (swallow, gray goose with a wing in two pieces, rook, kestrel, barn owl, robin, stork, and the waterfowl) and `render/birdsPlan.ts`: swallows down on the river the afternoon before rain; rooks out of the tall trees at first light and home at dusk, once round the wood before they settle; a kestrel that hangs over open ground, slides on and now and then stoops; an owl on one gable a night that looks about it and is out for an hour; a robin on somebody's spade from the end of autumn to spring.
+
+**The small ones.** `smallOnes.ts` of the art kit holds two batches (every flyer in one geometry, every swimmer in another; an instance shows its own kind and folds the others away), `render/smallOnes.ts` the calendar, `render/critterShaders.ts` the motion: eight butterflies by week on flowers that are really out (`Flora.plantsAt`), bees on blooms and in and out of an apiary, five songbirds, dragonflies along the water's edge, moths and bats at the lamps (the light map's discs), glow worms in the first half of summer's week, ducks that upend and swans with their young behind them in spring, fish that rise and leave a ring.
+
+**Differs from the brief.** The herd's walk cycles are the old ones; the wildlife's clock starts at the Mirror's second and then runs on its own (it goes on while the game is paused). Far makes over 260 triangles: the dogs (289 to 390, before 554 to 572), fox 317, rabbit and hare about 350, the ram 295; near makes over 1,600: the longhair dogs and the wolf (to 1,900, before 3,200).
+
