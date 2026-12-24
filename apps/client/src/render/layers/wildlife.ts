@@ -1308,20 +1308,40 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       if (into < 1) blendRabbit(rabbitRest('sit', clock, w.seed, rabbitB), p, Math.max(0, into), p);
       return put(art, p, x, z, a + (side > 0 ? Math.PI : 0), s);
     }
+    // Never both on one spot: across from each other as the chase begins and ends, one behind the other in it.
+    const apart = (grow: number): number => (w.pair ? Math.PI + (0.95 - Math.PI) * grow : 0);
     if (t < box + chase) {
       const u = t - box;
       const speed = 2.1;
-      const a = turn + 1.6 + (speed * u) / CHASE - (w.pair ? 0.95 : 0);
       const grow = Math.min(1, u / 0.5) * Math.min(1, (chase - u) / 0.5);
-      const r = 0.09 * s + (CHASE - 0.09 * s) * grow;
+      const a = turn + 1.6 + (speed * u) / CHASE - apart(grow);
+      const r = 0.12 * s + (CHASE - 0.12 * s) * grow;
       const len = BOLT * 0.9;
       const p = rabbitHop((speed * u) / (len * s), len, true, rabbitA);
       p.ahead = 0;
       return put(art, p, w.x + Math.sin(a) * r, w.z + Math.cos(a) * r, a + Math.PI / 2, s);
     }
-    const a = turn + 1.6 + (2.1 * chase) / CHASE - (w.pair ? 0.95 : 0);
+    // Breath, and then a hop or two round to where the next bout begins.
+    const a = turn + 1.6 + (2.1 * chase) / CHASE - apart(0);
+    const back = Math.max(0, 1 - (bout - t) / 0.7);
+    if (back > 0) {
+      const next = rnd(w.seed, k + 1, 67) * Math.PI * 2 - apart(0);
+      const round = Math.atan2(Math.sin(next - a), Math.cos(next - a));
+      const at = a + round * back;
+      const r = (0.2 - 0.112 * back) * s;
+      const p = rabbitHop(back * 2, BOLT * 0.5, false, rabbitA);
+      p.ahead = 0;
+      return put(
+        art,
+        p,
+        w.x + Math.sin(at) * r,
+        w.z + Math.cos(at) * r,
+        at + (round < 0 ? -1 : 1) * (Math.PI / 2),
+        s,
+      );
+    }
     const p = rabbitRest(w.pair === 0 ? 'sit' : 'up', clock, w.seed + w.pair, rabbitA);
-    return put(art, p, w.x + Math.sin(a) * 0.17 * s, w.z + Math.cos(a) * 0.17 * s, a + Math.PI / 2, s);
+    return put(art, p, w.x + Math.sin(a) * 0.2 * s, w.z + Math.cos(a) * 0.2 * s, a + Math.PI / 2, s);
   }
 
   /** A rabbit's or a hare's pose in its place. */
