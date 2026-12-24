@@ -39,7 +39,7 @@ What it is and how it plays is in the spec (`docs/spec/23-two-at-the-table.md`, 
 - *The six never share a given name* ("Ask Sage" has to be a question to one person), and nobody asked wrongly says what another has said already.
 - *Where the till, the bell and the grass are what it is done to*, the clues lie at the hall door, the market stall, the edge of the grass (`step` beside `spot` in the words): nobody writes in the dew on a till.
 - *Two of the eight had to be looked for wider than the plan says*: candles and bread are taken from any building that holds two or more, the storehouse and the baker for choice, and a town with no fence set down by hand has its rail on a farm's.
-- *The ring needs room*: it is danced on five clear tiles across for choice (three will do), and nothing wild is drawn in it while it is there (`ringTile`, read by the nature layer).
+- *The ring needs room*: it is danced on five clear tiles across for choice (three will do), and nothing wild is drawn in it while it is there (`ringTile`, read by the nature and woodland layers).
 - *What telling leaves*: a piece at the spot, a memory of the place (`remember`, which does nothing until E1B's keepsakes land), a friendship where there was one in it, and the Chronicle's line. No new custom: the eight pieces are what the town does about it, and they are for good.
 
 **Held to its word**
