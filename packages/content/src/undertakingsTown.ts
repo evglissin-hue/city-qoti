@@ -578,7 +578,7 @@ export const lamplightersHoliday: UndertakingDef = {
   effects: [{ key: 'candles', n: -50 }],
   terms: ['own-lamps'],
   rough: true,
-  n: { places: 4, near: 3, percent: 60, least: 7, most: 14 },
+  n: { places: 4, near: 3, keep: 100, percent: 60, least: 7, most: 14 },
   kept: [
     'The lamplighter came home brown, and found {value} places lit and full. There was a short, wounded silence, and then a present for everybody.',
     '{town} did its own lamps for a season and did them rather well. The lamplighter has inspected the wicks and said nothing.',

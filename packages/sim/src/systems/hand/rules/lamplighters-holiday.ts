@@ -19,7 +19,8 @@ export const lamplightersHoliday: CardRule = {
     // Something for the town to lose: a card about the dark wants lamps that will go out.
     if (lampsAway(state, def.n.near!) < 3) return null;
     const has = bestFull(state, companies(state), folk);
-    return { target: Math.max(def.n.places!, has), data: [folk] };
+    // Every one of them has to have its lamp by a door now: some of what it had is as much as a town can keep lit.
+    return { target: Math.max(def.n.places!, Math.ceil((has * def.n.keep!) / 100)), data: [folk] };
   },
   count: (state, u) => bestEvening(state, u, () => full(state, lit(state), u.data[FOLK]!)),
   words: (state, u, def) => [
