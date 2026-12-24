@@ -1,7 +1,9 @@
 import { palette, seeded, ShapeBuilder, SURFACE, vary, type V3 } from '@qoti/art';
 import { CHUNK_SIZE, Flags, MAP_SIZE, Road } from '@qoti/sim';
+import { buildBridge } from '../bridgeGeometry';
+import { bridgesIn } from '../bridges';
 import { ChunkedMeshes } from '../chunks';
-import { groundY, WATER_Y, type SurfaceReader } from '../surface';
+import { groundY, type SurfaceReader } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -9,8 +11,8 @@ import type { LayerContext, RenderLayer } from './types';
  * road tile to its road neighbors with soft rounded corners, so runs, corners and T-junctions come
  * out of the neighbors with no stripes or gaps, and walks a narrow way from the road up to every
  * door that faces one (door tiles carry DOOR_KIND plus their building's rotation in the road
- * channel). This layer adds what paint cannot: plank bridges with posts and rails where a road
- * crosses water.
+ * channel). This layer adds what paint cannot: a bridge where a road crosses water
+ * (`bridgeGeometry.ts`), and the risers of its stairs.
  */
 
 /** Road channel value of a door tile at rotation 0; rotation r is DOOR_KIND + r. */
@@ -469,8 +471,6 @@ vec3 qTrailPaint(vec2 wp, vec3 col) {
 }
 `;
 
-const DECK_Y = WATER_Y + 0.2;
-
 /**
  * The risers of a flight. Weathered stone on lanes and streets, a shade under the dirt of the
  * paths it carries (C4P's pale sandstone stood out as a stand-in, the owner's playtest of V3), and
@@ -586,70 +586,20 @@ export function flight(
   s.surface(SURFACE.plain);
 }
 
-/** Plank bridges over water road tiles (and C4E stairs on slopes), one mesh per chunk. */
+/** The bridges (each in the chunk its first tile over the water lies in) and the stairs on slopes, one mesh per chunk. */
 function bridgeGeometry(ctx: LayerContext, cx: number, cz: number) {
   const m = ctx.mirror;
   const s = new ShapeBuilder();
   const flags = m.layers.flags as Uint8Array | undefined;
-  const isRoad = (x: number, z: number) => x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && !!m.road(x, z);
-  for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z++) {
-    for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x++) {
-      const kind = m.road(x, z);
-      if (kind && flags && (flags[z * MAP_SIZE + x]! & Flags.stairs) !== 0 && !m.water(x, z))
+  const x0 = cx * CHUNK_SIZE;
+  const z0 = cz * CHUNK_SIZE;
+  for (let z = z0; z < z0 + CHUNK_SIZE; z++)
+    for (let x = x0; x < x0 + CHUNK_SIZE; x++)
+      if (m.road(x, z) && flags && (flags[z * MAP_SIZE + x]! & Flags.stairs) !== 0 && !m.water(x, z))
         stairs(ctx, s, x, z);
-      if (!kind || !m.water(x, z)) continue;
-      const rnd = seeded(x * 7919 + z * 104729);
-      const ew = isRoad(x - 1, z) || isRoad(x + 1, z);
-      const ns = isRoad(x, z - 1) || isRoad(x, z + 1);
-      const alongX = ew || !ns;
-      const half = kind === Road.path ? 0.26 : 0.36;
-      // Work in (a = along the bridge, c = across) and map back to x and z.
-      const P = (a: number, y: number, c: number): [number, number, number] =>
-        alongX ? [x + a, y, z + 0.5 + c] : [x + 0.5 + c, y, z + a];
-      const box = (a0: number, y0: number, c0: number, a1: number, y1: number, c1: number, hex: number) => {
-        const p = P(a0, y0, c0);
-        const q = P(a1, y1, c1);
-        s.box(
-          Math.min(p[0], q[0]),
-          Math.min(p[1], q[1]),
-          Math.min(p[2], q[2]),
-          Math.max(p[0], q[0]),
-          Math.max(p[1], q[1]),
-          Math.max(p[2], q[2]),
-          hex,
-        );
-      };
-      // Planks across the bridge, a little uneven, with dark gaps between them.
-      const planks = 8;
-      for (let i = 0; i < planks; i++) {
-        const a0 = i / planks + 0.008;
-        const a1 = (i + 1) / planks - 0.008;
-        const lift = (rnd() - 0.5) * 0.012;
-        const wob = (rnd() - 0.5) * 0.04;
-        box(
-          a0,
-          DECK_Y - 0.035 + lift,
-          -half + wob,
-          a1,
-          DECK_Y + lift,
-          half + wob,
-          vary(palette.wood, rnd, 1.6),
-        );
-      }
-      // Two stringers under the planks.
-      for (const c of [-half * 0.6, half * 0.6])
-        box(0, DECK_Y - 0.09, c - 0.035, 1, DECK_Y - 0.035, c + 0.035, palette.darkWood);
-      // Posts into the river at both ends of the tile, and the rails between them.
-      for (const c of [-half - 0.03, half + 0.03]) {
-        for (const a of [0.08, 0.92]) {
-          const [px, , pz] = P(a, 0, c);
-          s.cylinder(px, pz, 0.045, 0.04, WATER_Y - 0.35, DECK_Y + 0.26, palette.darkWood, 5);
-          s.cylinder(px, pz, 0.05, 0.05, DECK_Y + 0.26, DECK_Y + 0.29, palette.timber, 5);
-        }
-        box(0, DECK_Y + 0.2, c - 0.022, 1, DECK_Y + 0.245, c + 0.022, palette.wood);
-        box(0, DECK_Y + 0.09, c - 0.016, 1, DECK_Y + 0.12, c + 0.016, palette.darkWood);
-      }
-    }
+  for (const b of bridgesIn(m, x0, z0, x0 + CHUNK_SIZE - 1, z0 + CHUNK_SIZE - 1)) {
+    const [x, z] = b.alongX ? [b.from, b.line] : [b.line, b.from];
+    if (x >= x0 && z >= z0) buildBridge(s, b);
   }
   return s.triangles > 0 ? s.build(false) : null;
 }
@@ -667,7 +617,8 @@ export function roadsLayer(): RenderLayer {
       if (!chunks) return;
       if (change.full) chunks.markAll();
       for (const layer of ['road', 'water', 'flags', 'height', 'occupant'] as const) {
-        for (const rect of change.rects.get(layer) ?? []) chunks.markRect(rect);
+        // (A bridge is built whole, by the chunk its first tile is in.)
+        for (const rect of change.rects.get(layer) ?? []) chunks.markRect(rect, 8);
       }
     },
     frame() {

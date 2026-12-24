@@ -50,15 +50,38 @@ export function stockedWillow(): WorldState {
   return state;
 }
 
-/** The state's hash with `carrier.shipped` read as zeros (the build before P12I never wrote it). */
-export function hashWithoutShipped(state: WorldState): string {
-  const shipped = state.carrier.shipped;
-  state.carrier.shipped = shipped.map(() => 0);
-  try {
-    return hashState(state);
-  } finally {
-    state.carrier.shipped = shipped;
-  }
+/**
+ * The slices of two at the table in a valley where nothing ever lay on it. This one is a Village, so a card
+ * is dealt every morning of the run and a petition goes up in the middle of it: no business of the trade
+ * page's. (Shaped as they were when the hashes were taken. How they look today does not matter here.)
+ */
+const NOTHING_ON_THE_TABLE = {
+  table: {
+    day: -1,
+    lines: [],
+    aside: [],
+    lately: [],
+    opened: [],
+    stamped: 0,
+    clear: 0,
+    clearSeason: { season: 0, days: 0 },
+  },
+  walk: { now: null, last: null, noticed: [], next: 1, walks: 0, putRight: 0 },
+  keepsakes: { orphans: [], written: 0, lost: 0 },
+  riddle: { now: null, past: [], owed: [] },
+  meeting: { now: null, settled: [], heard: [] },
+  hand: { draft: null, season: null, past: [] },
+  wilds: { regard: [0, 0, 0], deeds: [], moves: [], past: [] },
+  duets: { now: null, ready: [], done: [] },
+};
+
+/**
+ * The state's hash with `carrier.shipped` read as zeros (the build before the trade page never wrote it) and
+ * nothing on the two founders' table.
+ */
+export function hashOfTheTown(state: WorldState): string {
+  const carrier = { ...state.carrier, shipped: state.carrier.shipped.map(() => 0) };
+  return hashState({ ...state, ...NOTHING_ON_THE_TABLE, carrier } as unknown as WorldState);
 }
 
 /** Runs `days` days, calling `each` after every whole day. */
@@ -83,7 +106,7 @@ export function inertRun(): { hashes: string[]; sold: number[][]; shipped: numbe
   const hashes: string[] = [];
   const sold: number[][] = [];
   runDays(s, INERT_DAYS, (w) => {
-    hashes.push(hashWithoutShipped(w));
+    hashes.push(hashOfTheTown(w));
     sold.push([...w.carrier.sold[w.carrier.sold.length - 1]!]);
   });
   return { hashes, sold, shipped: [...s.carrier.shipped], state: s };

@@ -1,19 +1,23 @@
-import { CHUNK_SIZE, MAP_SIZE, type LayerName } from '@qoti/sim';
+import { CHUNK_SIZE, MAP_SIZE, type LayerName, type Rect } from '@qoti/sim';
 import {
+  BufferAttribute,
   BufferGeometry,
   Color,
   InterleavedBuffer,
   InterleavedBufferAttribute,
+  NoColorSpace,
   PerspectiveCamera,
   type MeshStandardMaterial,
 } from 'three';
 import { ChunkedMeshes } from '../chunks';
 import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
+import { BankDecor } from '../bankDecor';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
-import { PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
+import { riverPoint, riverPointOf } from '../river';
+import { BANK_GRID, gridSurfaceY, PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -22,19 +26,39 @@ import type { LayerContext, RenderLayer } from './types';
  * valley's edge. Tops are painted by the ground shader; faces carry vertex colors.
  */
 
-/** Grid cells per tile side on sloped tiles (flat tiles are a single quad). */
+/** Grid cells per tile side on sloped tiles (flat tiles are a single quad; at the water, `BANK_GRID`). */
 const GRID = SURFACE_GRID;
+/**
+ * What a top's `gsurf` says of it: the painted ground, and near the river or a pond the ground whose
+ * vertex color is not a color but where it lies at the water: the distance downstream, the distance
+ * off the middle, and what the bed is there (-1 silt to 1 clean gravel; see `shoreData`).
+ */
+const TOP = 1;
+export const RIVER_TOP = 2;
+export const POND_TOP = 3;
 const EDGE_BOTTOM = -1.6;
 /** A seam taller than this is a rocky face; smaller seams are plain earth. */
 const ROCKY = 0.3;
 
-/** Accumulates terrain triangles: smooth-shaded tops and flat-shaded faces. */
+/** Accumulates terrain triangles: smooth-shaded tops, which share their corners, and flat-shaded faces. */
 class TerrainBuilder {
   // Shared, growable scratch buffers: chunk builds reuse them and copy out only what they wrote.
   private static buf = new Float32Array(4096 * 10);
+  private static corners = new Uint32Array(4096 * 3);
   private n = 0;
+  private m = 0;
 
-  vertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: Color, surf: number): void {
+  /** Adds a vertex and returns its number, for `tri`. */
+  vertex(
+    x: number,
+    y: number,
+    z: number,
+    nx: number,
+    ny: number,
+    nz: number,
+    c: Color,
+    surf: number,
+  ): number {
     let b = TerrainBuilder.buf;
     const o = this.n * 10;
     if (o + 10 > b.length) {
@@ -52,7 +76,19 @@ class TerrainBuilder {
     b[o + 7] = c.g;
     b[o + 8] = c.b;
     b[o + 9] = surf;
-    this.n++;
+    return this.n++;
+  }
+
+  tri(a: number, b: number, c: number): void {
+    let i = TerrainBuilder.corners;
+    if (this.m + 3 > i.length) {
+      const grown = new Uint32Array(i.length * 2);
+      grown.set(i);
+      TerrainBuilder.corners = i = grown;
+    }
+    i[this.m++] = a;
+    i[this.m++] = b;
+    i[this.m++] = c;
   }
 
   /** A flat-shaded triangle facing `out` (winding is fixed up to match). */
@@ -78,9 +114,11 @@ class TerrainBuilder {
       ny = -ny;
       nz = -nz;
     }
-    this.vertex(a[0]!, a[1]!, a[2]!, nx, ny, nz, ca, 0);
-    this.vertex(b[0]!, b[1]!, b[2]!, nx, ny, nz, cb, 0);
-    this.vertex(c[0]!, c[1]!, c[2]!, nx, ny, nz, cc, 0);
+    this.tri(
+      this.vertex(a[0]!, a[1]!, a[2]!, nx, ny, nz, ca, 0),
+      this.vertex(b[0]!, b[1]!, b[2]!, nx, ny, nz, cb, 0),
+      this.vertex(c[0]!, c[1]!, c[2]!, nx, ny, nz, cc, 0),
+    );
   }
 
   build(): BufferGeometry | null {
@@ -93,6 +131,8 @@ class TerrainBuilder {
     g.setAttribute('normal', new InterleavedBufferAttribute(ib, 3, 3));
     g.setAttribute('color', new InterleavedBufferAttribute(ib, 3, 6));
     g.setAttribute('gsurf', new InterleavedBufferAttribute(ib, 1, 9));
+    const corners = TerrainBuilder.corners.subarray(0, this.m);
+    g.setIndex(new BufferAttribute(this.n > 65535 ? corners.slice() : Uint16Array.from(corners), 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -100,6 +140,8 @@ class TerrainBuilder {
 }
 
 const WHITE = new Color(1, 1, 1);
+const shore = new Color();
+const lies = riverPointOf();
 const ROCK = new Color().setHex(0x9a978c);
 const ROCK_DARK = new Color().setHex(0x6f6c66);
 const MOSS = new Color().setHex(0x76875a);
@@ -107,8 +149,9 @@ const EARTH = new Color().setHex(0x7d6247);
 const EARTH_DARK = new Color().setHex(0x5a4634);
 
 const flatMap = new Uint8Array((CHUNK_SIZE + 1) * (CHUNK_SIZE + 1));
-const heights = new Float32Array((GRID + 1) * (GRID + 1));
-const normals = new Float32Array((GRID + 1) * (GRID + 1) * 3);
+const heights = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1));
+const normals = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1) * 3);
+const shores = new Float32Array((BANK_GRID + 1) * (BANK_GRID + 1) * 3);
 /** Columns along a seam: the face is finer than the top grid, for its bulges. */
 const COLS = 4;
 const rowA = new Float32Array(COLS + 1);
@@ -130,7 +173,8 @@ export function buildTerrainChunk(tiles: SurfaceTiles, cx: number, cz: number): 
       const tx = x0 + x;
       const tz = z0 + z;
       const y = tiles.y(tx, tz);
-      let f = 1;
+      // (At the water nothing is flat: the bed has a shape of its own.)
+      let f = tiles.fine(tx, tz) ? 0 : 1;
       // Near a pad the ground eases over up to PIN_SPAN tiles, so look that far for a different height.
       const r = tiles.pinsNear(tx, tz) ? PIN_SPAN : 1;
       for (let dz = -r; dz <= r && f; dz++)
@@ -164,26 +208,27 @@ export function buildTerrainChunk(tiles: SurfaceTiles, cx: number, cz: number): 
 }
 
 function top(b: TerrainBuilder, y: number, x: number, z: number): void {
-  b.vertex(x, y, z, 0, 1, 0, WHITE, 1);
-  b.vertex(x, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x, y, z, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, 1);
-  b.vertex(x + 1, y, z, 0, 1, 0, WHITE, 1);
+  const first = b.vertex(x, y, z, 0, 1, 0, WHITE, TOP);
+  b.vertex(x, y, z + 1, 0, 1, 0, WHITE, TOP);
+  b.vertex(x + 1, y, z + 1, 0, 1, 0, WHITE, TOP);
+  b.vertex(x + 1, y, z, 0, 1, 0, WHITE, TOP);
+  b.tri(first, first + 1, first + 2);
+  b.tri(first, first + 2, first + 3);
 }
 
 /**
  * Heights of the grid points around the chunk being built, as their own tile draws them (points on
  * an edge belong to the east or south tile), filled on demand: normals look one grid step across.
+ * Kept at the finer grid, which holds the plain one's points.
  */
-const GRID_SPAN = (CHUNK_SIZE + 2) * SURFACE_GRID + 1;
+const GRID_SPAN = (CHUNK_SIZE + 2) * BANK_GRID + 1;
 const gridCache = new Float32Array(GRID_SPAN * GRID_SPAN);
 let gridX0 = 0;
 let gridZ0 = 0;
 
 function gridY(tiles: SurfaceTiles, px: number, pz: number): number {
-  const gx = Math.round((px - gridX0) * SURFACE_GRID);
-  const gz = Math.round((pz - gridZ0) * SURFACE_GRID);
+  const gx = Math.round((px - gridX0) * BANK_GRID);
+  const gz = Math.round((pz - gridZ0) * BANK_GRID);
   const inside = gx >= 0 && gz >= 0 && gx < GRID_SPAN && gz < GRID_SPAN;
   if (inside) {
     const v = gridCache[gz * GRID_SPAN + gx]!;
@@ -202,73 +247,119 @@ function gridY(tiles: SurfaceTiles, px: number, pz: number): number {
   return y;
 }
 
-/** One side of a central difference, unless it steps over a rocky face. */
-function slopeAcross(y: number, before: number, after: number): number {
+/** One side of a central difference over `step`, unless it steps over a rocky face. */
+function slopeAcross(y: number, before: number, after: number, step: number, cliff: number): number {
   const a = y - before;
   const b = after - y;
-  const okA = Math.abs(a) < CLIFF_STEP;
-  const okB = Math.abs(b) < CLIFF_STEP;
-  if (okA && okB) return (a + b) / (2 * STEP);
-  if (okA) return a / STEP;
-  if (okB) return b / STEP;
+  const okA = Math.abs(a) < cliff;
+  const okB = Math.abs(b) < cliff;
+  if (okA && okB) return (a + b) / (2 * step);
+  if (okA) return a / step;
+  if (okB) return b / step;
   return 0;
 }
 
 const STEP = 1 / SURFACE_GRID;
-/** A rise this big between neighboring grid points is a face, not a slope. */
+const BANK_STEP = 1 / BANK_GRID;
+/** A rise this big between neighboring grid points is a face, not a slope (a river bank never is). */
 const CLIFF_STEP = 0.4;
+const BANK_CLIFF = 1.2;
+
+/**
+ * Where a point lies at the water, for the ground's paint: into `out` go the distance downstream, the
+ * distance off the middle (tiles; along a pond, its own x and z) and the bed's kind, from silt (-1:
+ * slack water, reeds, a pond) to clean gravel (1: a shoal, a riffle; up to 2 on an island of it).
+ */
+function shoreData(
+  tiles: SurfaceTiles,
+  river: boolean,
+  px: number,
+  pz: number,
+  out: Float32Array,
+  o: number,
+): void {
+  const R = tiles.river();
+  if (!river || !R) {
+    out[o] = px;
+    out[o + 1] = pz;
+    out[o + 2] = -0.7;
+    return;
+  }
+  riverPoint(R, px, pz, lies);
+  const stones = Math.max(lies.shoal, lies.riffle) * 1.25 - 0.25;
+  out[o] = lies.s;
+  out[o + 1] = lies.n;
+  const kind = Math.max(-1, Math.min(1, stones - lies.reed * 0.9 - lies.slack * 0.25));
+  out[o + 2] = kind + (2 - kind) * lies.isle;
+}
+
+/** Whether the river (its course's own water) lies on a tile or beside it. */
+function riverNear(tiles: SurfaceTiles, tx: number, tz: number): boolean {
+  for (let k = 0; k < 9; k++) if (tiles.kind(tx - 1 + (k % 3), tz - 1 + ((k / 3) | 0)) === 1) return true;
+  return false;
+}
 
 /**
  * A sloped tile: a small grid on the surface. Normals average the slopes on both sides of each
  * vertex (across tile edges too), so the hills shade soft and round even though the grid is coarse.
  */
 function slope(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number): void {
-  const step = 1 / GRID;
-  for (let j = 0; j <= GRID; j++) {
-    for (let i = 0; i <= GRID; i++) {
+  const fine = tiles.fine(tx, tz);
+  const grid = fine ? BANK_GRID : GRID;
+  const step = 1 / grid;
+  const river = fine && riverNear(tiles, tx, tz);
+  const surf = !fine ? TOP : river ? RIVER_TOP : POND_TOP;
+  for (let j = 0; j <= grid; j++) {
+    for (let i = 0; i <= grid; i++) {
       const px = tx + i * step;
       const pz = tz + j * step;
-      const k = j * (GRID + 1) + i;
-      const y = tileSurfaceY(tiles, tx, tz, px, pz);
+      const k = j * (grid + 1) + i;
+      const y = gridSurfaceY(tiles, tx, tz, i, j, grid);
       heights[k] = y;
-      const dx = slopeAcross(y, gridY(tiles, px - STEP, pz), gridY(tiles, px + STEP, pz));
-      const dz = slopeAcross(y, gridY(tiles, px, pz - STEP), gridY(tiles, px, pz + STEP));
+      // At an edge with a plain tile both take the plain tile's step, so the shade runs on across it.
+      const plain =
+        !fine ||
+        (i === 0 && !tiles.fine(tx - 1, tz)) ||
+        (i === grid && !tiles.fine(tx + 1, tz)) ||
+        (j === 0 && !tiles.fine(tx, tz - 1)) ||
+        (j === grid && !tiles.fine(tx, tz + 1));
+      const d = plain ? STEP : BANK_STEP;
+      const cliff = fine ? BANK_CLIFF : CLIFF_STEP;
+      const dx = slopeAcross(y, gridY(tiles, px - d, pz), gridY(tiles, px + d, pz), d, cliff);
+      const dz = slopeAcross(y, gridY(tiles, px, pz - d), gridY(tiles, px, pz + d), d, cliff);
       const len = Math.hypot(dx, 1, dz);
       normals[k * 3] = -dx / len;
       normals[k * 3 + 1] = 1 / len;
       normals[k * 3 + 2] = -dz / len;
+      if (fine) shoreData(tiles, river, px, pz, shores, k * 3);
     }
   }
-  const put = (i: number, j: number) => {
-    const k = j * (GRID + 1) + i;
-    b.vertex(
-      tx + i * step,
+  let first = -1;
+  for (let k = 0; k < (grid + 1) * (grid + 1); k++) {
+    if (fine) shore.setRGB(shores[k * 3]!, shores[k * 3 + 1]!, shores[k * 3 + 2]!, NoColorSpace);
+    const id = b.vertex(
+      tx + (k % (grid + 1)) * step,
       heights[k]!,
-      tz + j * step,
+      tz + Math.floor(k / (grid + 1)) * step,
       normals[k * 3]!,
       normals[k * 3 + 1]!,
       normals[k * 3 + 2]!,
-      WHITE,
-      1,
+      fine ? shore : WHITE,
+      surf,
     );
-  };
-  for (let j = 0; j < GRID; j++) {
-    for (let i = 0; i < GRID; i++) {
+    if (first < 0) first = id;
+  }
+  for (let j = 0; j < grid; j++) {
+    for (let i = 0; i < grid; i++) {
+      const at = first + j * (grid + 1) + i;
+      const down = at + grid + 1;
       // Alternate the diagonal so slopes do not show a grain (surfaceY follows the same split).
       if ((i + j) % 2 === 0) {
-        put(i, j);
-        put(i, j + 1);
-        put(i + 1, j + 1);
-        put(i, j);
-        put(i + 1, j + 1);
-        put(i + 1, j);
+        b.tri(at, down, down + 1);
+        b.tri(at, down + 1, at + 1);
       } else {
-        put(i, j);
-        put(i, j + 1);
-        put(i + 1, j);
-        put(i + 1, j);
-        put(i, j + 1);
-        put(i + 1, j + 1);
+        b.tri(at, down, at + 1);
+        b.tri(at + 1, down, down + 1);
       }
     }
   }
@@ -390,6 +481,13 @@ function skirt(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number, d
   face(b, rowA, rowB, ex, ez, alongZ, [dx, 0, dz], false);
 }
 
+/** Whether a tile of a rect has water in it or beside it. */
+function nearWater(tiles: SurfaceTiles, rect: Rect): boolean {
+  for (let z = rect[1]; z <= rect[3]; z++)
+    for (let x = rect[0]; x <= rect[2]; x++) if (tiles.fine(x, z)) return true;
+  return false;
+}
+
 /** Stats from the terrain layer, for the overlay and tests. */
 export interface TerrainLayer extends RenderLayer {
   /** The ground AO texture (null before init). */
@@ -406,6 +504,7 @@ export function terrainLayer(): TerrainLayer {
   let ao: GroundAo | null = null;
   let material: MeshStandardMaterial | null = null;
   let tiles: SurfaceTiles | null = null;
+  let banks: BankDecor | null = null;
   let env: WorldEnv | undefined;
   let start: readonly number[] = [0, 0, 0, 0];
 
@@ -416,6 +515,7 @@ export function terrainLayer(): TerrainLayer {
     },
     init(ctx: LayerContext) {
       tiles = new SurfaceTiles(ctx.mirror);
+      banks = new BankDecor(ctx.mirror);
       ground = new GroundTextures(ctx.mirror);
       const worldEnv = ctx.env ?? createWorldEnv(new PerspectiveCamera());
       ao = new GroundAo(ctx.mirror);
@@ -448,7 +548,11 @@ export function terrainLayer(): TerrainLayer {
       if (change.decor) {
         ao?.syncDecor();
         ground.syncDecor();
+        for (const rect of banks?.changed() ?? []) chunks.markRect(rect, 2);
       }
+      // A road keeps the water off its bank too (surface.ts).
+      for (const rect of change.rects.get('road') ?? [])
+        if (tiles && nearWater(tiles, rect)) chunks.markRect(rect, 2);
       // A height change can move a whole building's pad (its door's level), and the ground eases
       // to a pad within a tile, so heights reach as far as the largest footprint and one more.
       for (const layer of ['height', 'water', 'occupant'] as const) {

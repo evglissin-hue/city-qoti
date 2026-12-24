@@ -7,9 +7,13 @@ import type { Mirror } from '../../../state/mirror';
 export const GROWN = 2;
 
 let young = -1;
+let stands = -1;
 
 /** The tile of the green's oak while it is too young to be drawn as a tree, or -1. */
 export const youngOak = (): number => young;
+
+/** The tile of the green's oak at any age, or -1. */
+export const standingOak = (): number => stands;
 
 /** The tile of the green's oak and how grown it is, while it stands; null before it is planted, and if it is gone. */
 export function oakOf(m: Mirror): { x: number; z: number; tile: number; stage: number } | null {
@@ -23,7 +27,8 @@ export function oakOf(m: Mirror): { x: number; z: number; tile: number; stage: n
 export function mindOak(m: Mirror): boolean {
   const oak = oakOf(m);
   const now = oak && oak.stage < GROWN ? oak.tile : -1;
-  const was = young;
+  const changed = young !== now;
   young = now;
-  return was !== now;
+  stands = oak?.tile ?? -1;
+  return changed;
 }

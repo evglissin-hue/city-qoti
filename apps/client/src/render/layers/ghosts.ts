@@ -132,7 +132,7 @@ export function ghostsLayer(): GhostLayer {
           }
           case 'tree': {
             // The chosen species, by the tree table's number.
-            const mesh = add(treeGeometry(content.treeById.get(g.species)?.species ?? 1), material);
+            const mesh = add(treeGeometry(content.treeById.get(g.species)?.species ?? 1, 3, true), material);
             mesh.position.set(g.x + 0.5, levelY(ctx.mirror.height(g.x, g.z)), g.z + 0.5);
             mesh.scale.setScalar(0.6);
             break;

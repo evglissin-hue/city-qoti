@@ -57,3 +57,55 @@ Twenty keys (the eighteen, and two the petitions need: `prices`, how far prices 
 | wildlife | `nature/wildlife.ts` `rollSightings` | |
 
 For whoever fills a source next: answer the same list object while nothing has changed (the sum is then a comparison a tick), and call `effectsChanged(state, moved)` from the command or the system that changes what is in force, with the effects that came or went. `withEffects(list, fn)` puts effects in force for a test. `test/effects/readers.test.ts` holds every key to its amount, both ways and stacked; a new key without a reading there does not compile.
+
+### The meeting
+
+What it does and looks like is in the spec (`docs/spec/23-two-at-the-table.md`, 5, with its own *As built*). This is where things are, and the numbers.
+
+- **Content**: sixteen petitions in four files (`petitionsOf{TheLand,TheNight,TheStreet,TheTown}.ts`), what a side is in `petitionTypes.ts`, the facts' wordings in `petitionReadings.ts`, how an effect is said in `effectWords.ts`. A petition needs its two sides, its needs, and a thing to see for each custom; `petitions.test.ts` and `customs.test.ts` hold a new one to that.
+- **Sim** (`systems/meeting/`): `town.ts` reads the town once for everybody, `facts.ts` has the readers, `choose.ts` picks the petition, its two people and their briefs, `course.ts` posts, hears, puts off and seals, `benches.ts` lays the season's bench where that is the custom, `effects.ts` puts customs in force.
+- **Client**: the room is `ui/meeting/`; the street is `render/customs.ts` (what each custom puts where, planned from the Mirror), `layers/{customs,hens}.ts` and `customPoses.ts`; what a custom bends that was there already asks `state/settled.ts`. `RenderApi.cover(on)` stops the valley being drawn behind the room.
+- **For pictures and for playing it alone**: `?debug&fixture=grown&meeting=open` (`app/meetingFixture.ts`).
+
+**Each custom alone**, twelve days in the grown village of 190, against the mean of four runs with none (which differ among themselves by 0.1 of mood, 0.6 of an evening's score, 2.5 percent of work, 3.6 coins a day and 5 people). Work is what the workshops and farms made, by base price; coins are the hall's and the households' together, a day.
+
+| Custom | Mood | Evening | Work | Coins a day | People |
+|---|---|---|---|---|---|
+| music till eleven | +0.2 | +1.5 | +0.4% | +1.6 | +4 |
+| shutters at nine | 0.0 | -0.7 | +1.7% | +0.5 | +2 |
+| old tree stays | +0.2 | +1.1 | +0.7% | +5.8 | +2 |
+| lane widened | -0.4 | -0.2 | +3.5% | +0.2 | +8 |
+| hens in the lanes | +1.7 | +0.6 | -1.0% | +3.5 | -4 |
+| hens behind fences | -0.1 | +0.3 | +4.8% | +2.8 | +2 |
+| one price | +1.9 | -0.1 | -1.7% | +2.7 | -2 |
+| own price | -1.8 | +0.1 | +2.8% | +2.0 | -2 |
+| hour called | -2.0 | 0.0 | -1.8% | +5.4 | -0 |
+| let them sleep | +1.9 | +0.3 | +4.3% | +1.4 | +2 |
+| washing across | -0.1 | -0.4 | +4.0% | -2.5 | +2 |
+| washing behind | +0.2 | +0.8 | +3.1% | +0.3 | -0 |
+| sixth day closed | -0.2 | -0.4 | -0.6% | +1.0 | +8 |
+| market on the sixth | -1.9 | +0.8 | +0.8% | +7.1 | +0 |
+| swim anywhere | +1.6 | +0.7 | +3.6% | -4.5 | -2 |
+| bathing steps | -0.9 | +0.4 | +3.6% | -3.9 | -2 |
+| carts keep to the edge | +0.1 | +1.1 | -0.2% | +0.5 | +0 |
+| carts take the middle | -0.2 | -0.8 | +3.8% | +0.3 | +0 |
+| bell on the hour | -1.9 | -0.8 | +2.4% | +1.9 | -4 |
+| bell when it matters | +2.1 | +0.2 | +3.6% | +3.7 | -0 |
+| bench where two ask | +0.1 | +0.6 | +4.5% | -1.0 | +2 |
+| benches by plan | +0.2 | +1.9 | +0.4% | +0.1 | -4 |
+| orchard for all | +1.9 | +0.7 | +1.5% | +9.0 | +2 |
+| orchard kept | -1.9 | 0.0 | +5.7% | +2.2 | +4 |
+| strangers at the inn | +0.1 | -0.4 | +1.8% | +0.1 | -0 |
+| strangers asked in | +0.1 | -0.1 | -0.5% | +1.8 | +2 |
+| snow by the hall | 0.0 | +0.1 | +5.4% | +0.9 | -0 |
+| own step | -0.1 | +0.5 | +2.3% | -4.9 | -2 |
+| lamps all night | +2.0 | +0.9 | +3.9% | -4.2 | -4 |
+| lamps out at midnight | -2.1 | -0.1 | +0.9% | +7.4 | +2 |
+| gate stands open | 0.0 | +0.1 | +5.4% | +0.9 | -0 |
+| penny at the gate | -0.1 | -0.2 | +3.1% | +2.0 | -2 |
+
+No side is the obvious answer: where one warms the town it costs it work or coins, and the other way about; `petitionWeights.test.ts` holds a new petition to that. (Snow by the hall reads like the gate stood open because twelve days of spring have no snow in them.)
+
+**Forty seasons on three grown towns**, a side at random each time (`seasons.long.test.ts`): thirteen or fourteen customs a town, none twice; every penny accounted for; one thin morning in a season at most; nobody left; mood 76 to 94, and once 67 in a winter that is 69 without any meeting at all. After fourteen seasons Ember has 240 people with its customs and 228 without.
+
+**What I would do next**: a petition that comes back a third time might be brought by somebody else; and the customs could be told by the people they were argued by, when a guest asks.

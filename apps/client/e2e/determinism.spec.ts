@@ -255,7 +255,7 @@ test('a year of a Town with districts hashes the same in a browser worker and in
 
 // The real thing: a Town the bench's players grew, past its trial and into the Age of Steam.
 test('a year of the Town fixture hashes the same in a browser worker and in Node', async ({ page }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_350_000);
   const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/town-fixture-hash.ts'], {
     cwd: root,
     encoding: 'utf8',

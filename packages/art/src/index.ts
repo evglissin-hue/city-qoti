@@ -1,5 +1,7 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
 export { SHRUB_BLOOMS } from './kits/nature';
+export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
+export { TREE_YEAR } from './kits/trees';
 export {
   decodeHomeGlow,
   GLOW_DIAL,
@@ -15,7 +17,14 @@ export {
 } from './homeCodes';
 export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
-export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
+export {
+  CARD_SURFACE,
+  cardOfSurface,
+  cardSurface,
+  LEAF_KIND,
+  LEAF_MASK_GLSL,
+  leafMaskAtlas,
+} from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,
@@ -315,6 +324,7 @@ export {
 export { oakSapling, SAPLING_TALL } from './kits/duetSapling';
 export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
+export { PIECE_LINE } from './kits/waterside';
 export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,

@@ -68,6 +68,8 @@ export const twoEnds: CardRule = {
       const target = Math.max(def.n.least!, Math.round((evening * def.n.percent!) / 100));
       const by = Math.abs(top - bottom);
       if (by < target * def.n.apart! || by <= apart) continue;
+      // Nor is there anything to play for where nearly everybody goes to one end every evening.
+      if (by / PLACE_EVENINGS > (evening * def.n.lopsided!) / 100) continue;
       apart = by;
       best = { target, data };
     }

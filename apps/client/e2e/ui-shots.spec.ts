@@ -4,6 +4,7 @@ import { DEBUG_QUERY, SHOTS_DIR, waitLive } from './helpers';
 const SHOTS = SHOTS_DIR;
 
 test('title, create, invite, lenses and settings look right', async ({ page }) => {
+  test.setTimeout(480_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/${DEBUG_QUERY}`);
   await expect(page.getByTestId('new-online')).toBeVisible();

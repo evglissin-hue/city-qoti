@@ -9,9 +9,18 @@ import { treeValue, Water } from '../../src/map/layers';
 import { worldIndex } from '../../src/state/worldIndex';
 import { findById } from '../../src/state/entities';
 import { underTheStars } from '../../src/systems/hand/api';
-import { homeDoor, manhattan, openPlaces, pieceTile, tagged } from '../../src/systems/hand/measure';
+import {
+  homeDoor,
+  manhattan,
+  openPlaces,
+  pieceTile,
+  placeOf,
+  seatsAt,
+  tagged,
+} from '../../src/systems/hand/measure';
 import { warmPlaces, wetPlaces } from '../../src/systems/hand/rules/crowd';
 import { longestAvenue } from '../../src/systems/hand/rules/big-plant';
+import { house } from '../../src/systems/hand/rules/players';
 import { paintedRow } from '../../src/systems/hand/rules/wet-paint';
 import { grantWish, makeWish } from '../../src/systems/hearth/wishes';
 import { placeIndex } from '../../src/systems/places';
@@ -68,6 +77,16 @@ function visited(s: WorldState, r: Resident, place: string, flags: number): void
   r.roundDay = dayIndex(s.tick);
   r.roundEvening = 0;
   r.round = [stop];
+}
+
+/** Benches in front of the Players' stage, until so many more can sit there. */
+function seatsOut({ s, u }: Under, n: number): void {
+  const at = placeOf(s, u.place)!.tile;
+  const seats = (): number => seatsAt(house(s, placeOf(s, u.place)));
+  const were = seats();
+  for (const by of [1, -1, S, -S, 2, -2, 2 * S, -2 * S, S + 1, S - 1, 1 - S, -S - 1])
+    if (seats() < were + n) lend(s, 'bench', at + by);
+  expect(seats()).toBeGreaterThanOrEqual(were + n);
 }
 
 const CARDS: Readonly<Record<string, Card>> = {
@@ -584,11 +603,19 @@ const CARDS: Readonly<Record<string, Card>> = {
       const { u } = under;
       for (const k of [2, 3]) {
         atHour(under, 6, day(under, k));
+        if (k === 2) seatsOut(under, under.def.n.seats!);
+        // Where they are asked for again, what was put out for them still stands.
         crowds(under, k, [[u.place!, asksFor(under)]]);
       }
     },
-    // A full house before they have come.
-    not: (under) => crowds(under, 1, [[under.u.place!, 60]]),
+    // A full house before they have come, and one that nobody put a bench out for once they have.
+    not: (under) => {
+      seatsOut(under, under.def.n.seats!);
+      crowds(under, 1, [[under.u.place!, 60]]);
+      under.s.decor.pop();
+      bumpPlaceInputs(under.s);
+      crowds(under, 2, [[under.u.place!, 60]]);
+    },
   },
   'raise-the-roof': {
     season: 0,

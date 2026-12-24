@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { NOISE_GLSL, type WorldEnv } from './env';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
+import type { ShapePool } from './shapePool';
 
 /**
  * Instanced scatter with per-chunk culling and level of detail, for trees and small nature
@@ -42,6 +43,36 @@ export interface ScatterKind {
   depthMaterial?: Material;
 }
 
+/**
+ * One mesh for a level of every kind of a field (a wood's forty kinds of tree from afar): each instance
+ * says which row of the pool its vertices are in, so all of them are one draw.
+ */
+export interface PoolLevel {
+  shapes: ShapePool;
+  material: Material;
+  depthMaterial?: Material;
+  /** Whether they cast shadows (they do unless it is false; the kinds' own `shadows` is not read). */
+  shadows?: boolean;
+}
+
+/**
+ * The levels of a field that are drawn from pools; a pooled level's kinds need no geometry of their own.
+ * `afar` takes over from a pooled `low` past `from` (world units, scaled as the kinds' own distances are).
+ */
+export interface Pools {
+  high?: PoolLevel;
+  low?: PoolLevel;
+  afar?: PoolLevel & { from: number };
+}
+type PoolId = keyof Pools;
+
+/** A pool's one mesh, its instances' rows, and how many are filled in so far. */
+interface PoolMesh {
+  mesh: InstancedMesh;
+  rows: InstancedBufferAttribute;
+  count: number;
+}
+
 /** Instances of one chunk: per kind, matrices (16 floats each) and tints (3 floats each). */
 export interface ScatterChunk {
   matrices: number[][];
@@ -51,7 +82,7 @@ export interface ScatterChunk {
    * `forestLow` is on (forest trees beyond the town, on Low and Medium). Absent means none.
    */
   farOnly?: number[][];
-  /** Each instance's level at the last fill (0 none yet, 1 high, 2 low), for hysteresis. */
+  /** Each instance's level at the last fill (0 none yet, 1 high, 2 low, 3 afar), for hysteresis. */
   levels?: Uint8Array[];
   /** Height range of the chunk's instances, for culling. */
   minY: number;
@@ -125,6 +156,14 @@ interface LevelMesh {
   count: number;
 }
 
+/** Sets how many of a filled mesh's instances are drawn. */
+function settle(mesh: InstancedMesh, count: number): void {
+  mesh.count = count;
+  mesh.visible = count > 0;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor!.needsUpdate = true;
+}
+
 export class ScatterField {
   private readonly chunks: (ScatterChunk | null)[] = new Array<ScatterChunk | null>(
     CHUNKS_PER_SIDE * CHUNKS_PER_SIDE,
@@ -152,8 +191,8 @@ export class ScatterField {
    * `forestLow` is on, so a forest is low from any usual camera but full when you stand in it.
    */
   static readonly FOREST_SHARE = 0.4;
-  /** Instances drawn at the last fill, by kind id (for stats and tests). */
-  readonly drawn = new Map<string, { high: number; low: number }>();
+  /** Instances drawn at the last fill, by kind id (for stats and tests); `low` holds those `afar` too. */
+  readonly drawn = new Map<string, { high: number; low: number; afar: number }>();
 
   constructor(
     private readonly scene: Scene,
@@ -162,6 +201,8 @@ export class ScatterField {
     private readonly env: WorldEnv,
     /** The depth material the sun's shadow pass draws these meshes with (leaf cards). */
     private readonly depthMaterial?: Material,
+    /** Levels drawn in one mesh for every kind. */
+    private readonly pools: Pools = {},
   ) {
     this.levels = kinds.map(() => ({ high: { mesh: null, count: 0 }, low: { mesh: null, count: 0 } }));
   }
@@ -279,6 +320,54 @@ export class ScatterField {
     return true;
   }
 
+  private readonly pooled: Record<PoolId, PoolMesh | null> = { high: null, low: null, afar: null };
+
+  /** The mesh of a pooled level with room for `need` instances, emptied; null for a level that has none. */
+  private ensurePool(which: PoolId, need: number): PoolMesh | null {
+    const pool = this.pools[which];
+    if (!pool) return null;
+    let at = this.pooled[which];
+    if (!at || at.mesh.instanceMatrix.count < need) {
+      const capacity = Math.max(256, 1 << Math.ceil(Math.log2(Math.max(1, need))));
+      if (at) {
+        this.scene.remove(at.mesh);
+        at.mesh.dispose();
+      }
+      const rows = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+      pool.shapes.bind(rows);
+      const mesh = this.instances(
+        pool.shapes.geometry,
+        pool.material,
+        capacity,
+        pool.shadows !== false,
+        pool.depthMaterial,
+      );
+      at = this.pooled[which] = { mesh, rows, count: 0 };
+    }
+    at.count = 0;
+    return at;
+  }
+
+  /** An empty instanced mesh in the scene. */
+  private instances(
+    geometry: BufferGeometry,
+    material: Material,
+    capacity: number,
+    shadows: boolean,
+    depth?: Material,
+  ): InstancedMesh {
+    const mesh = new InstancedMesh(geometry, material, capacity);
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+    mesh.frustumCulled = false;
+    mesh.castShadow = shadows;
+    mesh.receiveShadow = true;
+    mesh.userData.qotiShadows = shadows;
+    if (depth) mesh.customDepthMaterial = depth;
+    mesh.matrixAutoUpdate = false;
+    this.scene.add(mesh);
+    return mesh;
+  }
+
   private ensure(
     level: LevelMesh,
     geometry: BufferGeometry,
@@ -293,16 +382,13 @@ export class ScatterField {
         this.scene.remove(mesh);
         mesh.dispose();
       }
-      mesh = new InstancedMesh(geometry, kind?.material ?? this.material, capacity);
-      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-      mesh.frustumCulled = false;
-      mesh.castShadow = shadows;
-      mesh.receiveShadow = true;
-      mesh.userData.qotiShadows = shadows;
-      const depth = kind?.depthMaterial ?? this.depthMaterial;
-      if (depth) mesh.customDepthMaterial = depth;
-      mesh.matrixAutoUpdate = false;
-      this.scene.add(mesh);
+      mesh = this.instances(
+        geometry,
+        kind?.material ?? this.material,
+        capacity,
+        shadows,
+        kind?.depthMaterial ?? this.depthMaterial,
+      );
       level.mesh = mesh;
     }
     return mesh;
@@ -331,11 +417,25 @@ export class ScatterField {
       visible.push(c);
       dists.push(dist);
     }
+    // In a pooled level every kind's instances follow one another in one mesh.
+    let all = 0;
+    if (this.pools.high || this.pools.low)
+      this.kinds.forEach((kind, k) => {
+        const max = (kind.maxDistance ?? Infinity) * this.lod;
+        visible.forEach((c, i) => {
+          if (dists[i]! < max) all += c.matrices[k]!.length / 16;
+        });
+      });
+    const poolHigh = this.ensurePool('high', all);
+    const poolLow = this.ensurePool('low', all);
+    const poolAfar = poolLow && this.ensurePool('afar', all);
+    const from = (this.pools.afar?.from ?? Infinity) * this.lod;
+    const fromBand = from * ScatterField.HYSTERESIS;
     for (let k = 0; k < this.kinds.length; k++) {
       const kind = this.kinds[k]!;
       const max = (kind.maxDistance ?? Infinity) * this.lod;
       const fadeFrom = max * 0.85;
-      const lod = kind.low ? (kind.lodDistance ?? Infinity) * this.lod : Infinity;
+      const lod = poolLow || kind.low ? (kind.lodDistance ?? Infinity) * this.lod : Infinity;
       // Count first, so meshes are sized once.
       let need = 0;
       for (let c = 0; c < visible.length; c++)
@@ -344,17 +444,41 @@ export class ScatterField {
       if (need === 0) {
         if (lv.high.mesh) lv.high.mesh.count = 0;
         if (lv.low.mesh) lv.low.mesh.count = 0;
-        this.drawn.set(kind.id, { high: 0, low: 0 });
+        this.drawn.set(kind.id, { high: 0, low: 0, afar: 0 });
         continue;
       }
-      const high = this.ensure(lv.high, kind.high, need, kind.shadows, kind);
-      const low = kind.low ? this.ensure(lv.low, kind.low, need, kind.shadows, kind) : null;
-      const hm = high.instanceMatrix.array as Float32Array;
-      const hc = high.instanceColor!.array as Float32Array;
+      // A near level only where something can be near: from afar a pooled wood never builds it.
+      const reach = lod * (1 + ScatterField.HYSTERESIS);
+      const near = !poolLow || visible.some((c, i) => dists[i]! < reach && c.matrices[k]!.length > 0);
+      const high = !near
+        ? null
+        : poolHigh
+          ? poolHigh.mesh
+          : this.ensure(lv.high, kind.high, need, kind.shadows, kind);
+      if (!high && lv.high.mesh) {
+        lv.high.mesh.count = 0;
+        lv.high.mesh.visible = false;
+      }
+      const low = poolLow
+        ? poolLow.mesh
+        : kind.low
+          ? this.ensure(lv.low, kind.low, need, kind.shadows, kind)
+          : null;
+      const rowHigh = high && poolHigh ? this.pools.high!.shapes.row(k) : 0;
+      const rowLow = poolLow && lod < Infinity ? this.pools.low!.shapes.row(k) : 0;
+      const rowAfar = poolAfar && lod < Infinity ? this.pools.afar!.shapes.row(k) : 0;
+      const hm = high ? (high.instanceMatrix.array as Float32Array) : null;
+      const hc = high ? (high.instanceColor!.array as Float32Array) : null;
       const lm = low ? (low.instanceMatrix.array as Float32Array) : null;
       const lc = low ? (low.instanceColor!.array as Float32Array) : null;
-      let nh = 0;
-      let nl = 0;
+      const h0 = high && poolHigh ? poolHigh.count : 0;
+      const l0 = poolLow ? poolLow.count : 0;
+      const a0 = poolAfar ? poolAfar.count : 0;
+      const am = poolAfar ? (poolAfar.mesh.instanceMatrix.array as Float32Array) : null;
+      const ac = poolAfar ? (poolAfar.mesh.instanceColor!.array as Float32Array) : null;
+      let nh = h0;
+      let nl = l0;
+      let na = a0;
       for (let c = 0; c < visible.length; c++) {
         if (dists[c]! >= max) continue;
         const chunk = visible[c]!;
@@ -378,16 +502,24 @@ export class ScatterField {
           // Keep the level within the band either side of the swap distance, so trees near it do
           // not flicker between levels as the camera breathes in and out.
           let useLow = false;
+          let useAfar = false;
           if (lm !== null && lv) {
             const prev = lv[i]!;
             const at = far?.[i] ? lod * ScatterField.FOREST_SHARE : lod;
             const b = far?.[i] ? band * ScatterField.FOREST_SHARE : band;
-            useLow = prev === 2 ? d > at - b : prev === 1 ? d > at + b : d > at;
-            lv[i] = useLow ? 2 : 1;
+            useLow = prev >= 2 ? d > at - b : prev === 1 ? d > at + b : d > at;
+            if (useLow && am)
+              useAfar = d > (prev === 3 ? from - fromBand : prev === 2 ? from + fromBand : from);
+            lv[i] = useAfar ? 3 : useLow ? 2 : 1;
           }
-          const outM = useLow ? lm! : hm;
-          const outC = useLow ? lc! : hc;
-          const at = useLow ? nl++ : nh++;
+          if (!hm) useLow = true;
+          const outM = useAfar ? am! : useLow ? lm! : hm!;
+          const outC = useAfar ? ac! : useLow ? lc! : hc!;
+          const at = useAfar ? na++ : useLow ? nl++ : nh++;
+          if (useAfar) poolAfar!.rows.array[at] = rowAfar;
+          else if (useLow) {
+            if (poolLow) poolLow.rows.array[at] = rowLow;
+          } else if (poolHigh) poolHigh.rows.array[at] = rowHigh;
           const shrink = d > fadeFrom ? 1 - (d - fadeFrom) / (max - fadeFrom) : 1;
           const mo = at * 16;
           for (let e = 0; e < 16; e++) outM[mo + e] = mats[o + e]!;
@@ -399,21 +531,27 @@ export class ScatterField {
           outC[at * 3 + 2] = cols[i * 3 + 2]!;
         }
       }
-      high.count = nh;
-      high.instanceMatrix.needsUpdate = true;
-      high.instanceColor!.needsUpdate = true;
-      high.visible = nh > 0;
-      if (low) {
-        low.count = nl;
-        low.instanceMatrix.needsUpdate = true;
-        low.instanceColor!.needsUpdate = true;
-        low.visible = nl > 0;
-      }
-      this.drawn.set(kind.id, { high: nh, low: nl });
+      if (high && !poolHigh) settle(high, nh);
+      if (low && !poolLow) settle(low, nl);
+      if (high && poolHigh) poolHigh.count = nh;
+      if (poolLow) poolLow.count = nl;
+      if (poolAfar) poolAfar.count = na;
+      this.drawn.set(kind.id, { high: nh - h0, low: nl - l0 + na - a0, afar: na - a0 });
+    }
+    for (const pool of [poolHigh, poolLow, poolAfar]) {
+      if (!pool) continue;
+      settle(pool.mesh, pool.count);
+      pool.rows.needsUpdate = true;
     }
   }
 
   dispose(): void {
+    for (const at of [this.pooled.high, this.pooled.low, this.pooled.afar]) {
+      if (!at) continue;
+      this.scene.remove(at.mesh);
+      at.mesh.dispose();
+    }
+    this.pooled.high = this.pooled.low = this.pooled.afar = null;
     for (const lv of this.levels) {
       for (const m of [lv.high.mesh, lv.low.mesh]) {
         if (!m) continue;

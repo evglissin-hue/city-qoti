@@ -24,6 +24,7 @@ const ALLOW: readonly { has: string; why: string }[] = [
   { has: 'Burrows', why: 'a family name in names.ts, an old English surname' },
   { has: 'Quill', why: "Pippa Quill's family name (and the Quills of the mock town)" },
   { has: 'Carved hedgehog', why: 'a decor piece: a wooden carving of a wild hedgehog' },
+  { has: 'A carved hedgehog, for the Speaker', why: "the same carving, left by the children's parliament" },
   { has: 'corridor for wrens, hedgehogs', why: 'the hedge pattern speaks of wild hedgehogs' },
   { has: 'The hedgehogs are holding out on us', why: "the show's naturalist judging wildlife" },
   { has: 'More creatures than I could draw', why: "the show's naturalist judging wildlife" },

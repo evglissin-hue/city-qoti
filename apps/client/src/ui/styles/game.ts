@@ -45,7 +45,6 @@ import './eraCard.css';
 import './minimap.css';
 import './screenLayout.css';
 import './topbarFit.css';
-import './topbarCalm.css';
 import './goalPill.css';
 import './gapPins.css';
 import '../edition.css';

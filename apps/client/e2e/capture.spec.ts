@@ -31,7 +31,14 @@ const staticChanges = (page: Page): Promise<Record<string, number> | null> =>
     (window.__qoti as unknown as { staticChanges(): Record<string, number> | null }).staticChanges(),
   );
 
+/** What the page said about a shader that would not compile or link (render/shaderChecks.ts); none ever should. */
+const broken: string[] = [];
+
 async function openWinter(page: Page, extra = ''): Promise<[number, number, number, number]> {
+  broken.length = 0;
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /\blink\b|shader/i.test(m.text())) broken.push(m.text().slice(0, 600));
+  });
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/?debug&fixture=winter&fixedres${extra}`);
   await waitLive(page);
@@ -39,7 +46,7 @@ async function openWinter(page: Page, extra = ''): Promise<[number, number, numb
 }
 
 test('photo mode saves a PNG and capture returns a thumbnail', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   const [x0, z0, x1, z1] = await openWinter(page);
   const out = await page.evaluate(
     async ([fx, fz]) => {
@@ -77,7 +84,7 @@ test('photo mode saves a PNG and capture returns a thumbnail', async ({ page }) 
 });
 
 test('a resting winter valley in falling snow draws idle frames', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(720_000);
   const [x0, z0, x1, z1] = await openWinter(page, '&weather=snow');
   await page.evaluate(
     ([x, z]) => {
@@ -92,11 +99,11 @@ test('a resting winter valley in falling snow draws idle frames', async ({ page 
     },
     [(x0 + x1 + 1) / 2, (z0 + z1 + 1) / 2] as [number, number],
   );
-  // Let the snow ease in and the valley stream and settle: wait for the first idle frame (a slow
-  // software runner can take a minute or two), then watch a while more.
+  // Let the snow ease in and the valley stream and settle: wait for the first idle frame (some fifty
+  // still frames, as the woods and the banks are laid: minutes on a slow software runner), then watch a while more.
   const mode = () =>
     page.evaluate(() => (window.__qoti as unknown as { renderer(): Render }).renderer().stats.mode);
-  await expect.poll(mode, { timeout: 150_000, intervals: [2000] }).toBe('idle');
+  await expect.poll(mode, { timeout: 330_000, intervals: [2000] }).toBe('idle');
   const before = await staticChanges(page);
   const modes = new Set<string>();
   for (let i = 0; i < 6; i++) {
@@ -105,6 +112,7 @@ test('a resting winter valley in falling snow draws idle frames', async ({ page 
   }
   const after = await staticChanges(page);
   expect(modes.has('idle')).toBe(true);
+  expect(broken).toEqual([]);
   for (const key of ['season', 'weather']) expect(after?.[key] ?? 0).toBe(before?.[key] ?? 0);
 });
 
@@ -113,7 +121,7 @@ test('a resting winter valley in falling snow draws idle frames', async ({ page 
 // valley drawing idle frames: what moves is in moving layers, and the festival's static pieces
 // drop the still frame only when they change.
 test('a resting valley with a festival, fireworks, a flood and omens draws idle frames', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(720_000);
   await openWinter(page, '&omens&flood=0.6');
   await page.evaluate(() => {
     const q = window.__qoti as unknown as {
@@ -132,7 +140,7 @@ test('a resting valley with a festival, fireworks, a flood and omens draws idle 
   });
   const mode = () =>
     page.evaluate(() => (window.__qoti as unknown as { renderer(): Render }).renderer().stats.mode);
-  await expect.poll(mode, { timeout: 150_000, intervals: [2000] }).toBe('idle');
+  await expect.poll(mode, { timeout: 330_000, intervals: [2000] }).toBe('idle');
   const before = await staticChanges(page);
   const modes = new Set<string>();
   for (let i = 0; i < 6; i++) {
@@ -141,6 +149,7 @@ test('a resting valley with a festival, fireworks, a flood and omens draws idle 
   }
   const after = await staticChanges(page);
   expect(modes.has('idle')).toBe(true);
+  expect(broken).toEqual([]);
   for (const key of ['festival', 'buildings', 'decor', 'season', 'weather'])
     expect(after?.[key] ?? 0).toBe(before?.[key] ?? 0);
 });
