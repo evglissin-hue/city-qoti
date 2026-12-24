@@ -27,3 +27,27 @@ The heart of a session. At five the light turns gold, one of you presses a key, 
 - Pictures: laying the way; four along a walk at 17:40, 18:30, 19:30 and 20:30 in spring, one in autumn, one in snow; a sight before and after noticing; sitting at the end; solo with a companion.
 - The frame's cost on a walk at Medium against `walkWith` today.
 - Spec 23 (3), `19-evenings.md` and `17-presentation.md` say what is built.
+
+## As built (2026-12-24)
+
+What it is and how it plays is in `docs/spec/23-two-at-the-table.md`, 3. What follows is where things are, where it differs from the brief, and what was measured.
+
+**Where things are**
+
+- Every number and word: `packages/content/src/sights.ts` (`WALK`, the twelve sights, the letter, what the edition says).
+- The sim: `packages/sim/src/systems/walk/`. `way.ts` finds the ways, `course.ts` is the walk from the first point to the last step, `pace.ts` where it is (three pure functions the client asks too), `companion.ts` whoever comes along, `noticed.ts` what becomes of what was seen, `sights/` a reader a kind with its test for right, `letter.ts` and `record.ts`. The card's side is `systems/table/asks/walk.ts`, the paper's `view/walkPage.ts`.
+- The street: `apps/client/src/render/strollScene.ts` puts everybody where they are, for the figures (`layers/strollers.ts`) and the camera (`input/stroll.ts`) both; `strollPath.ts` is the line two people really walk, `strollCompany.ts` the children, the dog and the lap of honor's open doors, `founderLook.ts` the two of you.
+- The screen: `apps/client/src/app/stroll.ts` is the hands and eyes while you are out; `ui/walk/` the slips, tags, voices, the way card, the door card, the lantern under the clock and the paper's map (`wayMap.ts`).
+- To see any of it: `?debug&fixture=grown&noguide&walk=at:18.5+steps:14+pair` (the parts are in `app/walkFixture.ts`), and `__qoti.renderer().strollScene.pin = 14` holds the walk at a step.
+
+**What differs from the brief**
+
+- *Slower, and shorter.* A tile every six ticks and not four, the clock ticking every third turn while a walk is out, and 110 tiles at the most and not 140. At the brief's pace the street went by like a tram; an ordinary way of 45 tiles now takes about eighty seconds, a long one three minutes and a half. A way too long for what is left of the evening is joined part way along, so that it still ends at its seat.
+- *Fewer things to notice, all of them before you.* A sight counts only if it lies ahead of you for a couple of steps with no house in between. On the well-kept fixtures that is three to five a walk; a street that has been let go has more.
+- *Noticed things hold still.* The readers go over the whole way each time, since a dark stretch read only from where you are retreats down the street as you walk up to it.
+- *The companion goes home when your partner comes*, and what is noticed waits for the morning even when a valley's first card is dealt the same evening.
+- *The children and the dog run ahead of you, or down the street to meet you*, and not behind: behind you is behind the camera.
+- *The tune* comes down to under half and its next piece is played by as few as a hamlet has; nothing new was recorded. Footsteps are the street's own, under your own feet.
+
+**Bugs the tests found on the way**: what was noticed was never looked in on (the clock has moved on by one when a system's turn comes, so `tick % 50 === 0` never was); a lap of honor could be walked by looking out of the door.
+

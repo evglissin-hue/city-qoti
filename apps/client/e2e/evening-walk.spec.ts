@@ -74,13 +74,20 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
   await sit(a, invites[0]!);
   await sit(b, invites[1]!);
 
-  // Each of them puts down a point, on the ground, with the lantern from the table.
+  // The lantern comes with the usual way laid. They take that up and lay one of their own, a point each.
   await a.evaluate(() => (window.__qoti as unknown as WalkHook).submit({ t: 'time.setSpeed', speed: 0 }));
+  const points = async (page: Page): Promise<number> => (await now(page))?.points.length ?? 0;
+  await a.getByTestId('table-object-lantern').click();
+  await expect.poll(() => points(a), { timeout: 60_000 }).toBeGreaterThan(0);
+  for (let n = await points(a); n > 0; n--) {
+    await a.getByTestId('way-back').click();
+    await expect.poll(() => points(a), { timeout: 60_000 }).toBe(n - 1);
+  }
   for (const [page, x, z, n] of [
     [a, 42, 50, 1],
     [b, 71, 52, 2],
   ] as const) {
-    await page.getByTestId('table-object-lantern').click();
+    if (page === b) await b.getByTestId('table-object-lantern').click();
     await page.evaluate(([x, z]) => (window.__qoti as unknown as WalkHook).focusTile(x, z, 26), [
       x,
       z,
@@ -92,8 +99,7 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
     ] as const);
     await page.mouse.move(p!.x, p!.y);
     await page.mouse.click(p!.x, p!.y);
-    for (const both of [a, b])
-      await expect.poll(async () => (await now(both))?.points.length ?? 0, { timeout: 60_000 }).toBe(n);
+    for (const both of [a, b]) await expect.poll(() => points(both), { timeout: 60_000 }).toBe(n);
   }
   for (const page of [a, b]) {
     expect((await now(page))!.points.map((x) => x.seat)).toEqual([0, 1]);
@@ -117,16 +123,16 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
   }
 
   // A thing each, by looking at it and pressing.
-  for (const [i, page] of [a, b].entries()) {
+  for (const [page, other] of [
+    [a, b],
+    [b, a],
+  ] as const) {
     await a.evaluate(() => (window.__qoti as unknown as WalkHook).submit({ t: 'time.setSpeed', speed: 1 }));
     await expect(page.getByTestId('stroll-slip')).toBeVisible({ timeout: 180_000 });
     await a.evaluate(() => (window.__qoti as unknown as WalkHook).submit({ t: 'time.setSpeed', speed: 0 }));
     await page.keyboard.press('e');
     await expect(page.getByTestId('stroll-tags-mine')).toHaveAttribute('data-n', '1', { timeout: 60_000 });
-    await expect(
-      page === a ? b.getByTestId('stroll-tags-theirs') : a.getByTestId('stroll-tags-theirs'),
-    ).toHaveAttribute('data-n', '1', { timeout: 60_000 });
-    expect(i).toBeLessThan(2);
+    await expect(other.getByTestId('stroll-tags-theirs')).toHaveAttribute('data-n', '1', { timeout: 60_000 });
   }
 
   // They sit down at the end, and what they noticed is read over.
