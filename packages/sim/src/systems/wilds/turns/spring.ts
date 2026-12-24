@@ -7,7 +7,7 @@ import { Terrain } from '../../../map/layers';
 import { roll } from '../../../rng/roll';
 import { FERTILITY_TOP } from '../../weather/silt';
 import { beside, isFree, nearness, type Land } from '../land';
-import { piecesRound } from './round';
+import { piecesRound, treesRound } from './round';
 import { best, ground, type Ground, type WildTurn } from './turn';
 
 const S = MAP_SIZE;
@@ -51,7 +51,12 @@ export const spring: WildTurn = {
           ground(
             run.map((t, k) => [t, k === 0 ? WILD_PARTS.spring : WILD_PARTS.damp]),
             i,
-            near * 2 + falls * 5 + run.length + roll(land.state, 'wilds-spring', 4, i),
+            // (Out in the open: a spring wants finding.)
+            near * 2 +
+              falls * 5 +
+              run.length -
+              Math.min(12, treesRound(land.state, run, 1)) * 3 +
+              roll(land.state, 'wilds-spring', 4, i),
           ),
         );
       }

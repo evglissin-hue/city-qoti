@@ -104,13 +104,16 @@ export interface EndpaperRoof {
   storeys?: number;
 }
 
-/** Lettering on the map: the valley's name along the river, places and streets. Tiles, radians. */
+/**
+ * Lettering on the map: the valley's name along the river, places and streets, and what the river, the wood
+ * and the hill have left behind them (`wild`). Tiles, radians.
+ */
 export interface EndpaperLabel {
   text: string;
   x: number;
   z: number;
   angle: number;
-  kind: 'valley' | 'place' | 'street';
+  kind: 'valley' | 'place' | 'street' | 'wild';
 }
 
 /**
@@ -410,6 +413,23 @@ export function endpaperInks(
   return inks;
 }
 
+/**
+ * The places the valley has made itself, by the names they have had since: New Elbow, Eleven Stumps. In ten
+ * years it is how the two of you know why the river bends there.
+ */
+export function turnLabels(mirror: Mirror): EndpaperLabel[] {
+  const w = mirror.wilds?.peek();
+  const made = [...(w?.past ?? []), ...(w?.moves ?? [])].filter((m) => m.standing === 'made' && m.name);
+  const n = mirror.size;
+  return made.map((m) => ({
+    text: m.name!,
+    x: (m.tile % n) + 0.5,
+    z: Math.floor(m.tile / n) + 0.5,
+    angle: 0,
+    kind: 'wild',
+  }));
+}
+
 /** A street this short has no room for its name on the map. */
 const STREET_LABEL_TILES = 3;
 
@@ -484,7 +504,8 @@ export function endpaperInput(
   const labels: EndpaperLabel[] = [];
   const name = mirror.settings.value.valleyName;
   if (name) labels.push({ text: name, x: tiles / 2, z: tiles / 2, angle: 0, kind: 'valley' });
-  labels.push(...streetLabels(mirror));
+  // (Before the streets: there are a great many streets, and one New Elbow.)
+  labels.push(...turnLabels(mirror), ...streetLabels(mirror));
   const input: EndpaperInput = {
     tiles,
     heights: layerCopy(L.height, n),

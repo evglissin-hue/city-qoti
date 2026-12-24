@@ -26,3 +26,20 @@ The land has a memory and a sense of humor. Every autumn it tells you what it me
 - Years: ten winters on three seeds, with a table of what each year did and what regard was.
 - Pictures: each sign and each move, before and after, near and from the default view; the page in autumn and after.
 - Spec 23 (7), `10-world-and-building.md` (the map can change by itself) and `12-hearth.md` (Nature) say what is built.
+
+## As built
+
+**The year.** `systems/wilds/` on the hour: a regard is made up when a month (two days) turns; on the second of autumn at six each of the three says what it means to do, on ground chosen then and looked at again every morning; in the night before the fourth of winter they do it, at eleven, one and three; at seven the Chronicle has it and the nearest place remembers it; at the thaw it is history, with its name and the reason. The rules are in `docs/spec/23-two-at-the-table.md`, 7.
+
+**Deeds.** Twenty-three rows in `wildDeeds`. A pair that undoes itself (felled and planted, on a bank or a slope too) is one sum: what was felled less what was put back. Counted in one line each in `commands/{build,decor,pond,road,terrain,tree}.ts`, `state/place.ts` and `systems/production/forestry.ts`; eight are looks taken when the month turns (`looks.ts`).
+
+**Fifteen moves**, a file each in `turns/`, each `grounds` (scored), `edits` (what the ground becomes), `count` (how far its answer has come) and sometimes `after`. Two things are asked of all of them in one place: `land.ts` says what the town stands on or uses, `safety.ts` whether a change would hurt anybody. A corner of a field is the one take on ground that is somebody's: never more than a fifth of a field, never by a door, and it always comes up with two saplings at the least.
+
+**Safety, proven twice.** `packages/sim/test/wilds/safety.ts` knows nothing of the rules the moves are chosen by and asks the town before and after: buildings, doors on foot and by road, every walkable tile, places and their memories, fields, water, cliffs, the river from end to end, pieces, people standing in it, and that a take left something. It is asked on four saved towns in the fast tier, at the very tick in three running towns (`night.long.test.ts`), and on twenty grown valleys by `npm run turns -w @qoti/bench` (`--play` plays a season on beside a twin that was let alone; `--winters 10` lets a valley run ten years by itself).
+
+**On screen.**
+
+- `render/wildsSigns.ts` says what each move shows of itself in autumn and `render/wildsMarks.ts` draws what lies flat: the river's stakes and lines of ice-pale light, the wood's glow-worms with slots, seedlings, runners, fern and honey fungus, the hill's torn turf, ring, wet ground and rime. One static mesh; marks that stand in the river have a layer of their own, drawn with the water. The meadow's grass lies down round the low ones.
+- `render/wildsNight.ts` is the night: mist and small lights over the ground for half an hour either side of each hour, hung on the town's clock. The night is not hurried then (`speed.ts`, `hours.ts`). `audio/synth/cues.ts` has a sound for each.
+- The river draws its own moves: it is measured on the course it was founded with (`WildsState.bed`) and only the rows that moved are read again. A crossing is stepping stones (`Flags.ford`), not a bridge. Deer stand on their lawn all winter.
+- The page (`ui/wilds/`): three portraits with seven moods each, the reasons, a sketch map with before and after, what would change its mind, and what they have done before with why. A hazel twig on the table, a line on the card in autumn, two lines in the feed: who goes when, and what there is in the morning.
