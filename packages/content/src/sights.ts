@@ -421,8 +421,8 @@ export const sightById: ReadonlyMap<string, SightDef> = new Map(sights.map((s) =
 
 /** The letter that brings the walk up, once, from whoever in town thinks best of you. */
 export const walkLetter = {
-  pair: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, the pair of you, take a lantern each and come and see the place from where the rest of us do. Look at whatever wants looking at: three things each is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
-  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. You will not go alone: there is always one of us who wants the air, and likes to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and nothing else.\n{name}',
+  pair: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, the pair of you, take a lantern each and come and see the place from where the rest of us do. Look at whatever wants looking at: three things each is plenty for one evening. In the morning that is your card, and very little else.\n{name}',
+  solo: 'You have built a good many streets now, and I do not believe you have ever stood in one. The light goes gold at five. Put a coat on, take a lantern and come and see the place from where the rest of us do. You will not go alone: there is always one of us who wants the air, and likes to point at things. Look at whatever wants looking at: three things is plenty for one evening. In the morning that is your card, and very little else.\n{name}',
   /** Who signs it while nobody grown up lives here. */
   nobody: 'The clerk at the Town Hall',
 } as const;

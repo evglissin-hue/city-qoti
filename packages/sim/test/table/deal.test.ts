@@ -363,39 +363,40 @@ describe('the morning after a walk', () => {
       v.offer({ key: `walk:${k}`, lane: k % 2 ? 'ledger' : 'hearth', weight: 50, about: `walk.${k}` });
   };
 
-  it('is what was noticed on it, by lane, six at the most, and nothing else', () => {
+  it('is what was noticed on it, by lane, six at the most, and what the town would ask of both of them', () => {
     const w = morning();
     three();
     strike(w, 0, 6);
+    expect(keys(w)).toEqual(['wish:1', 'land:homes', 'festival:0.0']);
     noticed();
     strike(w, 1, 6);
-    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5']);
-    // Putting one away deals nothing in its place, and neither does one that has gone.
+    // What lay there for both still does, and nothing of either's own: that was what they saw for themselves.
+    expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5', 'festival:0.0']);
+    expect(line(w, 'festival:0.0').day).toBe(0);
+    v.offer({ key: 'outing:picnic', lane: 'both', weight: 20 });
+    expect(setAside(w, 'both')).toBeNull();
+    expect(keys(w)).toContain('outing:picnic');
+    // Putting one of their own away deals nothing in its place, and neither does one that has gone.
     expect(setAside(w, 'hearth', 'walk:4')).toBeNull();
     v.look('walk:1', { standing: 'gone' });
     strike(w, 1, 9);
-    expect(keys(w)).toEqual(['walk:2', 'walk:6', 'walk:3', 'walk:5']);
+    expect(keys(w)).toEqual(['walk:2', 'walk:6', 'walk:3', 'walk:5', 'outing:picnic']);
   });
 
-  it('has room for a lane the town still speaks in, where the content says so', () => {
+  it('is nothing but what was noticed, where the content leaves the town no lane', () => {
     const set = TABLE as { afterWalk: readonly TableLane[] };
     const was = set.afterWalk;
-    set.afterWalk = ['both'];
+    set.afterWalk = [];
     try {
       const w = morning();
       three();
       strike(w, 0, 6);
-      expect(keys(w)).toEqual(['wish:1', 'land:homes', 'festival:0.0']);
       noticed();
       strike(w, 1, 6);
-      // What lay there for both still does, and nothing of either's own.
-      expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5', 'festival:0.0']);
-      expect(line(w, 'festival:0.0').day).toBe(0);
-      v.offer({ key: 'outing:picnic', lane: 'both', weight: 20 });
-      expect(setAside(w, 'both')).toBeNull();
-      expect(keys(w)).toContain('outing:picnic');
+      expect(keys(w)).toEqual(['walk:2', 'walk:4', 'walk:6', 'walk:1', 'walk:3', 'walk:5']);
       expect(setAside(w, 'hearth', 'walk:4')).toBeNull();
-      expect(keys(w)).toHaveLength(6);
+      strike(w, 1, 9);
+      expect(keys(w)).toHaveLength(5);
     } finally {
       set.afterWalk = was;
     }
