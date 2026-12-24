@@ -1,5 +1,5 @@
 import { MAP_SIZE, Road } from '@qoti/sim';
-import { levelY } from './coords';
+import { hash2, levelY } from './coords';
 import { WATER_Y, type RiverStone } from './river';
 
 /**
@@ -14,6 +14,8 @@ export interface BridgeReader {
   road(x: number, z: number): number;
   water(x: number, z: number): number;
   height(x: number, z: number): number;
+  /** The way over a tile is stepping stones the river left, and no bridge (the sim's `Flags.ford`). */
+  ford?(x: number, z: number): boolean;
 }
 
 export interface Bridge {
@@ -35,6 +37,8 @@ export interface Bridge {
   piers: readonly number[];
   /** Another bridge lies right beside it on the low side, the high side: no parapet between the two. */
   joined: readonly [boolean, boolean];
+  /** No bridge at all: a line of stepping stones (`fordStones`), and whoever crosses goes from top to top. */
+  ford?: true;
 }
 
 const N = MAP_SIZE;
@@ -50,6 +54,10 @@ const ARCH = 1.75;
 const TRESTLE = 1.35;
 /** The longest a footbridge goes on its two logs alone. */
 const LOGS = 3.4;
+
+/** The tops of a crossing's stones over the water, and how many there are to a tile. */
+const STONE_TOP = 0.075;
+const STONES = 2;
 
 const inMap = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < N && z < N;
 
@@ -115,6 +123,23 @@ export function bridgeAt(r: BridgeReader, x: number, z: number): Bridge | null {
         ? 1
         : Math.max(2, Math.round(long / TRESTLE));
   for (let k = 1; k < spans; k++) piers.push(from + (long * k) / spans);
+  if (r.ford?.(x, z)) {
+    const y = WATER_Y + STONE_TOP;
+    return {
+      alongX,
+      line,
+      from,
+      to,
+      kind,
+      y0: y,
+      y1: y,
+      crown: 0,
+      half: 0.24,
+      piers: [],
+      joined: [false, false],
+      ford: true,
+    };
+  }
   const beside = (l: number): boolean => {
     const mid = tile((from + to) >> 1, l);
     return over(r, ...mid) && runsAlongX(r, ...mid) === alongX;
@@ -136,6 +161,7 @@ export function bridgeAt(r: BridgeReader, x: number, z: number): Bridge | null {
 
 /** The deck's height at `a` along a bridge (world); past its ends it meets the banks. */
 export function deckY(b: Bridge, a: number): number {
+  if (b.ford) return b.y0;
   const long = b.to - b.from + 1;
   const t = Math.min(1, Math.max(0, (a - b.from) / long));
   const y = b.y0 + (b.y1 - b.y0) * t + b.crown * 4 * t * (1 - t);
@@ -180,6 +206,7 @@ export const LEG = 0.045;
  * pier's two cutwaters, a trestle's legs.
  */
 export function pierStones(b: Bridge): RiverStone[] {
+  if (b.ford) return fordStones(b);
   const mid = b.line + 0.5;
   const at = (a: number, c: number, r: number): RiverStone => ({
     ...(b.alongX ? { x: a, z: mid + c } : { x: mid + c, z: a }),
@@ -196,10 +223,28 @@ export function pierStones(b: Bridge): RiverStone[] {
   return out;
 }
 
+/** The stones of a crossing the river left: two to a tile, a little ragged, flat on top (`step-stone`). */
+export function fordStones(b: Bridge): RiverStone[] {
+  const out: RiverStone[] = [];
+  for (let k = 0; k < (b.to - b.from + 1) * STONES; k++) {
+    const roll = (salt: number): number => hash2(b.line * 7 + (b.alongX ? 1 : 0), (b.from + k) * 3, salt);
+    const a = b.from + (k + 0.5) / STONES + (roll(731) - 0.5) * 0.08;
+    const c = b.line + 0.5 + (roll(732) - 0.5) * 0.2;
+    out.push({
+      ...(b.alongX ? { x: a, z: c } : { x: c, z: a }),
+      r: 0.17 + roll(733) * 0.05,
+      up: STONE_TOP,
+      step: true,
+    });
+  }
+  return out;
+}
+
 /** How dark the water lies under the bridges at a point: 1 beneath a deck, 0 clear of it. */
 export function shadeUnder(bridges: readonly Bridge[], px: number, pz: number): number {
   let shade = 0;
   for (const b of bridges) {
+    if (b.ford) continue;
     const [a, c] = b.alongX ? [px, pz - b.line - 0.5] : [pz, px - b.line - 0.5];
     if (a < b.from - 0.5 || a > b.to + 1.5) continue;
     const out = Math.abs(c) - b.half;

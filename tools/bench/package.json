@@ -20,6 +20,7 @@
     "targets": "tsx src/targets.ts",
     "tune": "tsx src/tune.ts",
     "tune:summary": "tsx src/tuneSummary.ts",
+    "turns": "tsx src/turns.ts",
     "typecheck": "tsc -p . --noEmit",
     "undertakings": "tsx src/undertakings.ts",
     "variety": "tsx src/variety.ts"

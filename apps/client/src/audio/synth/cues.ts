@@ -871,6 +871,117 @@ function duetOut(rand: Rand): Float32Array {
   return out;
 }
 
+// --- The valley's own night ----------------------------------------------------------------------------
+
+/** How loud something is that comes up, stays a while and goes: seconds each. */
+function swell(t: number, up: number, stay: number, off: number): number {
+  const a = Math.min(1, t / up);
+  const b = Math.min(1, Math.max(0, (up + stay + off - t) / off));
+  return a * a * (3 - 2 * a) * (b * b * (3 - 2 * b));
+}
+
+/** The river turning over in bed: a long wash that comes near and goes, bubbles in it, and gravel laid down after. */
+function riverTurns(rand: Rand): Float32Array {
+  const out = buf(5.6);
+  const pink = new Pink(rand);
+  const low = new Biquad('bandpass', 420, 0.7);
+  const high = new Biquad('bandpass', 1350, 0.8);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const n = pink.run();
+    const lap = 0.72 + 0.28 * Math.sin(t * 3.1 + Math.sin(t * 1.3) * 2);
+    out[i] = (low.run(n) * 1.1 + high.run(n) * 0.35 * lap) * swell(t, 1.6, 1.2, 2.2) * lap;
+  }
+  // A bubble rings higher as it comes up.
+  for (let k = 0; k < 26; k++) {
+    const at = 0.5 + rand() * 3.6;
+    const f = 280 + rand() * 520;
+    const long = 0.05 + rand() * 0.09;
+    let phase = 0;
+    const from = Math.floor(at * RENDER_RATE);
+    for (let i = 0; i < long * RENDER_RATE && from + i < out.length; i++) {
+      const u = i / (long * RENDER_RATE);
+      phase += (f * (1 + u * 0.7)) / RENDER_RATE;
+      out[from + i]! += Math.sin(phase * 2 * Math.PI) * Math.sin(Math.PI * u) * 0.1 * (0.4 + rand() * 0.02);
+    }
+  }
+  pebbles(out, rand, 3.1, 9, 0.16, 1500);
+  return out;
+}
+
+/** Small stones, one after another, slower and slower: how anything put down in the dark ends. */
+function pebbles(out: Float32Array, rand: Rand, from: number, n: number, loud: number, hz: number): void {
+  let at = from;
+  for (let k = 0; k < n; k++) {
+    const bp = new Biquad('bandpass', hz * (0.75 + rand() * 0.6), 5);
+    const start = Math.floor(at * RENDER_RATE);
+    const g = loud * (1 - k / (n + 2)) * (0.6 + rand() * 0.4);
+    for (let i = 0; i < 0.07 * RENDER_RATE && start + i < out.length; i++)
+      out[start + i]! += bp.run(noise(rand)) * Math.exp(-i / (0.012 * RENDER_RATE)) * g * attack(i, 0.0015);
+    at += 0.06 + rand() * 0.1 + k * 0.022;
+  }
+}
+
+/** The wood shifting its weight: wind in the tops, old timber easing under it, and an owl who has seen it all before. */
+function woodTurns(rand: Rand): Float32Array {
+  const out = buf(5.8);
+  const pink = new Pink(rand);
+  const leaves = new Biquad('bandpass', 2300, 0.5);
+  const tops = new Biquad('lowpass', 700, 0.6);
+  const grain = [
+    new Biquad('bandpass', 310, 9),
+    new Biquad('bandpass', 720, 8),
+    new Biquad('bandpass', 1240, 7),
+  ];
+  let next = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const n = pink.run();
+    const gust = swell(t, 1.8, 0.8, 2.6) * (0.8 + 0.2 * Math.sin(t * 2.3 + 1));
+    let s = (leaves.run(n) * 0.34 + tops.run(n) * 0.5) * gust;
+    // A creak is a great many small slips, closer together as the weight comes on.
+    const u = (t - 1.15) / 1.35;
+    let slip = 0;
+    if (u > 0 && u < 1 && t >= next) {
+      slip = Math.sin(Math.PI * u) * (0.8 + rand() * 0.4);
+      next = t + 1 / (17 + 34 * u + rand() * 5);
+    }
+    s += (grain[0]!.run(slip) * 5 + grain[1]!.run(slip) * 3 + grain[2]!.run(slip) * 1.4) * 0.8;
+    out[i] = s;
+  }
+  for (const [at, long, f] of [
+    [3.0, 0.32, 392],
+    [3.62, 0.18, 370],
+    [3.88, 0.62, 384],
+  ] as const) {
+    const from = Math.floor(at * RENDER_RATE);
+    let phase = 0;
+    for (let i = 0; i < long * RENDER_RATE && from + i < out.length; i++) {
+      const u = i / (long * RENDER_RATE);
+      phase += (f * (1 - 0.06 * u) * (1 + 0.008 * Math.sin(u * 22))) / RENDER_RATE;
+      const e = Math.sin(Math.PI * Math.sqrt(u)) ** 2;
+      out[from + i]! += (Math.sin(phase * 2 * Math.PI) + 0.12 * Math.sin(phase * 4 * Math.PI)) * e * 0.15;
+    }
+  }
+  return out;
+}
+
+/** The hill letting its breath go: something very low, felt more than heard, and a stone or two finding its feet. */
+function hillTurns(rand: Rand): Float32Array {
+  const out = buf(5.4);
+  const brown = new Brown(rand);
+  const lp = new Biquad('lowpass', 115);
+  const grit = new Biquad('bandpass', 520, 0.8);
+  const pink = new Pink(rand);
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const e = swell(t, 1.5, 0.6, 2.6);
+    out[i] = lp.run(brown.run()) * e * 1.5 + grit.run(pink.run()) * e * e * 0.16;
+  }
+  pebbles(out, rand, 1.7, 13, 0.26, 980);
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -1013,6 +1124,9 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   skates: (r) => skates(r),
   stamp: (r) => stamp(r),
   thunder: (r) => thunder(r),
+  'turn-hill': (r) => hillTurns(r),
+  'turn-river': (r) => riverTurns(r),
+  'turn-wood': (r) => woodTurns(r),
 };
 
 export const CUE_IDS: readonly SoundCueId[] = Object.keys(RENDER) as SoundCueId[];

@@ -15,6 +15,7 @@ import { book, spendBlocked } from '../systems/economy/api';
 import { emitMoney } from '../systems/economy/emit';
 import { isFrozen } from '../systems/seasons/api';
 import { refreshStairs } from '../systems/traffic/streets';
+import { deed, felledDeed, takeBack } from '../systems/wilds/deeds';
 import { checkTiles, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 
 const S = MAP_SIZE;
@@ -126,6 +127,7 @@ export const fill: HandlerFor<'terrain.fill'> = {
   apply(state, _seat, cmd, ctx) {
     const m = state.map;
     const list = distinct(cmd.tiles).sort((a, b) => a - b);
+    takeBack(state, 'pond-dug', list.length);
     for (const i of list) {
       const x = i % S;
       // The lowest land neighbor (tiles filled earlier in this order count), at most 1; 0 with none.
@@ -157,11 +159,13 @@ export const pond: HandlerFor<'terrain.pond'> = {
     const m = state.map;
     const layers: LayerName[] = ['water', 'terrain', 'height'];
     const list = distinct(cmd.tiles);
+    deed(state, 'pond-dug', list.length);
     for (const i of list) {
       m.water[i] = Water.pond;
       m.terrain[i] = Terrain.water;
       m.height[i] = 0;
       if (m.tree[i]) {
+        felledDeed(state, i);
         m.tree[i] = 0;
         if (!layers.includes('tree')) layers.push('tree');
       }

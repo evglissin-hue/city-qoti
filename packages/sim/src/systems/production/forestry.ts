@@ -14,6 +14,7 @@ import { atLevel } from '../../state/zones';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { doorTile } from '../movement/api';
 import { seasonTerm } from '../hand/api';
+import { felledDeed, plantedDeed } from '../wilds/deeds';
 import { tileDistance } from '../logistics/stores';
 import { winterMark } from '../carrier/api';
 import { firewoodADay, woodpile } from '../seasons/stores';
@@ -122,6 +123,7 @@ function treeChanged(state: WorldState, ctx: TickCtx, i: number): void {
 }
 
 export function fellTree(state: WorldState, ctx: TickCtx, i: number): void {
+  felledDeed(state, i);
   state.map.tree[i] = 0;
   treeChanged(state, ctx, i);
 }
@@ -222,6 +224,7 @@ function plantable(
 
 function setSapling(state: WorldState, ctx: TickCtx, i: number, rng: Rng): void {
   state.map.tree[i] = treeValue(speciesFor(state, i, rng), 0);
+  plantedDeed(state, i);
   treeChanged(state, ctx, i);
 }
 

@@ -11,7 +11,7 @@ import {
 import type { TilePick } from '../../render/api';
 import { rejectText } from '../../ui/messages';
 import { memorialHint } from '../../ui/scars';
-import { costBlock, decorChoices, tradePieceShort } from '../catalog';
+import { costBlock, decorChoices, laidByOf, tradePieceShort } from '../catalog';
 import { composedRun, dragTiles, isRunnable, type Piece } from '../compose/runs';
 import { isFacingSeat, seatRotation } from '../compose/seat';
 import type { ToolContext } from '../context';
@@ -54,7 +54,10 @@ export function decorTool(ctx: ToolContext): Tool {
     const def = content.decorById.get(defId);
     if (!def) return 'INVALID';
     const locked = decorChoices(ctx.mirror, 'hearth', false).find((c) => c.def.id === def.id)?.locked;
-    return locked ? 'LOCKED' : costBlock(ctx.mirror, scaled(def.cost, n));
+    if (locked) return 'LOCKED';
+    // (What the valley laid by goes down again free.)
+    const owed = n - laidByOf(ctx.mirror, defId);
+    return owed > 0 ? costBlock(ctx.mirror, scaled(def.cost, owed)) : null;
   }
 
   /** The sim's placement rules, then its door rule: a piece may not shut a door in (CUT_OFF). */

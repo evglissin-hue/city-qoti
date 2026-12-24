@@ -681,7 +681,7 @@ function DecorPicker({
         </p>
       )}
       <div class="picker-cards">
-        {choices.map(({ def, locked, hint }) => {
+        {choices.map(({ def, locked, hint, laid }) => {
           const on = tool.variant?.value === def.id;
           return (
             <button
@@ -707,6 +707,10 @@ function DecorPicker({
                 {locked ? (
                   <span class="cost muted earn-how" data-testid={`earn-${def.id}`}>
                     {def.festival ? 'With a festival plan' : earnHow(m, def).label}
+                  </span>
+                ) : laid ? (
+                  <span class="cost" data-testid={`laid-${def.id}`}>
+                    {laid === 1 ? 'One laid by, free' : `${laid} laid by, free`}
                   </span>
                 ) : (
                   !free && def.cost && <CostLine coins={def.cost.coins} goods={def.cost.goods} free={false} />

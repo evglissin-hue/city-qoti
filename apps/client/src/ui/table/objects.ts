@@ -16,6 +16,8 @@ import {
 } from '../meeting/onTheTable';
 import { riddleNews, RiddlePicture, riddleTitle, riddleUp, takeRiddle } from '../riddle/onTheTable';
 import { lanternShown, LanternThing, lanternTitle, takeLantern } from '../walk/onTheTable';
+import { TwigPicture } from '../wilds/onTheTable';
+import { openTurn, turnNews, turnShown, turnTitle } from '../wilds/words';
 import { FileAll, PostPicture, postWaiting } from './post';
 
 export interface TableObject {
@@ -52,6 +54,7 @@ export const tableObjects: readonly TableObject[] = [
   // The post steps back while a letter is open: one thing at a time.
   { id: 'post', title: postTitles, shown: (s) => cardQueue(s).length === 0 && postWaiting(s).length > 0, open: (s) => postWaiting(s)[0]?.open(), Picture: PostPicture, Slip: FileAll },
   { id: 'riddle', title: riddleTitle, shown: riddleUp, open: takeRiddle, news: riddleNews, Picture: RiddlePicture },
+  { id: 'wilds', title: turnTitle, shown: turnShown, open: openTurn, news: turnNews, Picture: TwigPicture },
 ];
 
 /** The most that lie beside the card: past four the corner would be a shelf again. */

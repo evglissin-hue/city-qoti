@@ -346,6 +346,7 @@ export { oakSapling, SAPLING_TALL, type SaplingAge } from './kits/duetSapling';
 export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { PIECE_LINE } from './kits/waterside';
+export { lightStake } from './kits/wildsSigns';
 export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,

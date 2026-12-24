@@ -33,6 +33,7 @@ import { FAMILY_WORD, inPlay, LIFE_ICON, priceText } from './village';
 import { seasonAlerts } from './seasonAlerts';
 import { markAlerts } from './scars';
 import { specializedLevelAlerts } from './specializedAlerts';
+import { turnAlerts } from './wilds/news';
 
 export type AlertAction =
   | { kind: 'building'; id: number }
@@ -249,6 +250,8 @@ export function computeAlerts(
   out.push(...seasonAlerts(m));
   // A mark's anniversary, on its eve and its day.
   out.push(...markAlerts(m));
+  // The one night of the year that is the valley's own, and the morning after it.
+  out.push(...turnAlerts(m));
   // A project stage's materials are in and no work day is called: the Hearth's to call.
   const project = m.project.value;
   const stage = project ? content.projectById.get(project.def)?.stages[project.stage] : undefined;

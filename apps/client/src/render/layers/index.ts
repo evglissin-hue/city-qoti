@@ -57,6 +57,8 @@ import { watersideLayer } from './waterside';
 import { wayRibbonLayer } from './wayRibbon';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
+import { wildsAfloatLayer, wildsLayer } from './wilds';
+import { wildsNightLayer } from './wildsNight';
 import { windToysLayer } from './windToys';
 import { woodlandLayer } from './woodland';
 
@@ -118,6 +120,9 @@ export const layerFactories: readonly LayerFactory[] = [
   wayRibbonLayer,
   weatherLayer,
   wildlifeLayer,
+  wildsLayer,
+  wildsAfloatLayer,
+  wildsNightLayer,
   windToysLayer,
   woodlandLayer,
 ];

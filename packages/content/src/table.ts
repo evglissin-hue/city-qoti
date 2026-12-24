@@ -11,6 +11,8 @@
 // Placeholders are filled by the source that owns the words (`{place}`, `{n}`); a capital asks for one
 // (`{N}`), and a name that opens the sentence gets it anyway. `test/table/words.test.ts` fills every one.
 
+import { wildTurns } from './wilds';
+
 /** How the card is dealt, and what each thing on it weighs. Whole numbers. */
 export const TABLE = {
   /** The card is dealt at this hour, and lies until the same hour tomorrow. */
@@ -975,6 +977,8 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     ],
     closes: ['A windmill on open ground, and a baker will follow it.'],
   }],
+  // What the river, the wood and the hill mean to do (content/wilds.ts), a row a move. {n} is how much more it asks.
+  ...wildTurns.map((t): [string, AskWords] => [`wilds-${t.id}`, t.card]),
 ]);
 
 /** What a piece is called on the card, by the tag a wish asks for it by: one, and several. */

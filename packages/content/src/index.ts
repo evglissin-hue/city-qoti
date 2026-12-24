@@ -79,6 +79,7 @@ import * as UC from './undertakingsChronicle';
 import * as VB from './villageBuildings';
 import * as VD from './villageDecor';
 import * as VP from './villagePatterns';
+import * as Wi from './wilds';
 import * as W from './wishes';
 import * as Z from './zones';
 import type {
@@ -177,6 +178,27 @@ export {
   type SightWords,
 } from './sights';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
+export {
+  MONTHS,
+  SPRING,
+  WILD_PARTS,
+  WILD_POWERS,
+  wildCalled,
+  wildDeedById,
+  wildDeeds,
+  wildEffects,
+  wildLetter,
+  wildMoods,
+  wildNothing,
+  wildReasonNames,
+  WILDS,
+  wildTurnById,
+  wildTurns,
+  type WildDeedDef,
+  type WildMood,
+  type WildPowerId,
+  type WildTurnDef,
+} from './wilds';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
 export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';
 export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
@@ -315,6 +337,7 @@ export const decor: readonly DecorDef[] = [
   CD.birdTable,
   D.birdbath,
   Fe.bonfire,
+  Wi.brambleHeap,
   VD.brazier,
   Fe.bunting,
   VD.cafeTable,
@@ -325,6 +348,7 @@ export const decor: readonly DecorDef[] = [
   TDe.coldFrame,
   Sh.countyCup,
   D.crates,
+  Wi.cuppedStone,
   D.curvedBench,
   TDe.deckChairs,
   CD.dovecote,
@@ -346,6 +370,10 @@ export const decor: readonly DecorDef[] = [
   Th.gateBanner,
   Mk.gatePlaque,
   CD.gazebo,
+  Wi.giantCrown,
+  Wi.giantRoots,
+  Wi.giantTrunk,
+  Wi.gravelHeap,
   CD.hammock,
   TDe.hangingBasket,
   D.hangingLantern,
@@ -358,8 +386,11 @@ export const decor: readonly DecorDef[] = [
   TDe.ironRailing,
   VD.lampPost,
   D.lantern,
+  Wi.leaningStone,
   CD.logSeat,
   Th.lookoutBench,
+  Wi.looseStone,
+  Wi.lowSnowdrift,
   D.lowWall,
   VD.maypole,
   Si.millstoneBench,
@@ -395,12 +426,14 @@ export const decor: readonly DecorDef[] = [
   TD.settle,
   D.signpost,
   CD.skepStand,
+  Wi.snowdrift,
   Ck.streetClock,
   CD.sundial,
   ND.swing,
   CD.swingSeat,
   FD.toolRack,
   CD.topiary,
+  Wi.valleySpring,
   Si.waysideShrine,
   FD.weathervane,
   D.wildflowerVerge,
@@ -682,6 +715,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   SC.trialFailed,
   SC.trialPassed,
   UC.undertaking,
+  Wi.valleyTurn,
   L.wedding,
   UC.writersChapter,
   C.wishesDigest,

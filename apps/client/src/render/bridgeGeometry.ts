@@ -616,6 +616,8 @@ function stoneBridge(w: Works): void {
 
 /** Builds one bridge into `s`. */
 export function buildBridge(s: ShapeBuilder, b: Bridge): void {
+  // (Stepping stones are the river's: they are set out with its others, `waterside.ts`.)
+  if (b.ford) return;
   const w = new Works(s, b);
   if (b.kind === Road.street) stoneBridge(w);
   else if (b.kind === Road.lane) trestleBridge(w);

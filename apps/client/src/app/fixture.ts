@@ -91,6 +91,9 @@ export async function createFixtureValley(
   // ?memories=town and the like give its places something to remember (app/memoriesFixture.ts).
   const memories = new URLSearchParams(location.search).get('memories');
   if (memories) (await import('./memoriesFixture')).memoriesFixture(state, memories);
+  // ?wilds=told and the like bring the valley's turn on (app/wildsFixture.ts).
+  const wilds = new URLSearchParams(location.search).get('wilds');
+  if (wilds) (await import('./wildsFixture')).wildsFixture(state, wilds);
   // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);

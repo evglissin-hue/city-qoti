@@ -3,7 +3,7 @@
 // their targets; mood is the weighted average of needs plus modifiers and traits, clamped 0 to 100.
 import { isFood } from '../../state/zones';
 import { gardenFlavors } from '../hearth/garden';
-import { content } from '@qoti/content';
+import { content, SPRING } from '@qoti/content';
 import { MOOD_PRODUCTIVITY, NEED_IDS, TICKS_PER_DAY } from '../../constants';
 import type { Binding } from '../../conditions';
 import type { Household, Resident, TickCtx, WorldState } from '../../contracts';
@@ -14,6 +14,7 @@ import { averageAround, tasteScore } from './desirability';
 import { walkGrid } from '../movement/grid';
 import { weightsOf } from '../services/weights';
 import { wellPermille } from '../weather/effects';
+import { decorTile } from '../marks/api';
 import { doorOf, tileX, tileZ, wellsOf } from './places';
 import { marketOpen } from '../market/api';
 import { announceHousehold } from './records';
@@ -103,6 +104,13 @@ export function waterServed(state: WorldState): Set<number> {
     // Heat takes a fifth off every well's capacity.
     const left = Math.floor(((cov.capacity ?? 30) * wellPermille(state)) / 1000);
     wells.push({ door: doorOf(state, b.id), x: b.x, z: b.z, r: cov.radius, left });
+  }
+  // A spring the hill opened is a small well nobody had to dig (systems/wilds/turns/spring.ts), and heat is
+  // nothing to it.
+  for (const d of state.decor) {
+    if (d.def !== SPRING.piece) continue;
+    const tile = decorTile(d);
+    wells.push({ door: tile, x: tileX(tile), z: tileZ(tile), r: SPRING.radius, left: SPRING.capacity });
   }
   const served = new Set<number>();
   if (wells.length === 0) return served;

@@ -47,6 +47,8 @@ import * as Ve from './vehicles';
 import type { Kit } from './types';
 import * as V from './village';
 import * as Wa from './waterside';
+import * as Vt from './wilds';
+import * as Vs from './wildsSigns';
 import * as Wd from './woodland';
 import * as W from './workplaces';
 import * as Y from './yard';
@@ -78,6 +80,8 @@ export const kits: readonly Kit[] = [
   Fe.bonfire,
   Wd.bracken,
   Wd.bramble,
+  Vt.brambleHeap,
+  Vs.brambleShoot,
   Lm.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,
@@ -104,6 +108,7 @@ export const kits: readonly Kit[] = [
   An.cowKit,
   D.crates,
   Wa.cressRaft,
+  Vt.cuppedStone,
   Gd.curvedBench,
   V.dairyKit,
   Ng.dandelion,
@@ -142,6 +147,9 @@ export const kits: readonly Kit[] = [
   Df.gateBanner,
   Mm.gatePlaque,
   Cp.gazebo,
+  Vt.giantCrown,
+  Vt.giantRoots,
+  Vt.giantTrunk,
   Sw.glassworksKit,
   G.goodsAppleCrate,
   G.goodsCandleRack,
@@ -152,6 +160,7 @@ export const kits: readonly Kit[] = [
   G.goodsSacks,
   Sp.granaryKit,
   N.grassTuft,
+  Vt.gravelHeap,
   Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
@@ -168,6 +177,7 @@ export const kits: readonly Kit[] = [
   Tr.herbalistsCottageKit,
   Fd.heritagePlaqueKit,
   Mm.highWaterPost,
+  Vs.honeyFungus,
   Sd.honeyStand,
   B.house2,
   Ep.innKit,
@@ -191,6 +201,7 @@ export const kits: readonly Kit[] = [
   Cs.laidHedge,
   Fd.lampPost,
   D.lantern,
+  Vt.leaningStone,
   La.ledge,
   Ts.libraryKit,
   Ep.lighthouseKit,
@@ -199,6 +210,8 @@ export const kits: readonly Kit[] = [
   Wd.litter,
   Cz.logSeat,
   Df.lookoutBench,
+  Vt.looseStone,
+  Vt.lowSnowdrift,
   D.lowWall,
   T.maple,
   Sp.marketSquareKit,
@@ -270,6 +283,7 @@ export const kits: readonly Kit[] = [
   La.scree,
   N.sedge,
   Gn.seeSaw,
+  Vs.seedling,
   TD.settle,
   B.shed,
   An.sheepKit,
@@ -281,10 +295,12 @@ export const kits: readonly Kit[] = [
   Cz.skepStand,
   V.smithyKit,
   Wd.snag,
+  Vt.snowdrift,
   V.spinnerKit,
   La.standingStone,
   Sw.steamMillKit,
   Tr.stoneBridgeKit,
+  Vs.stoneChips,
   Df.stoneWallKit,
   W.storehouseKit,
   Sd.streetClock,
@@ -304,6 +320,7 @@ export const kits: readonly Kit[] = [
   Gr.townhouse,
   Sv.tradingPostKit,
   Wa.turfLip,
+  Vt.valleySpring,
   W.vegetablePlotKit,
   Pj.villageSignKit,
   Df.watchHouseKit,

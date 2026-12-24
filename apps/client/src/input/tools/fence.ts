@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { content } from '@qoti/content';
 import { MAX_RUN_SEGMENTS, TILE_FP } from '@qoti/sim';
 import { rejectText } from '../../ui/messages';
-import { costBlock, decorChoices } from '../catalog';
+import { costBlock, decorChoices, laidByOf } from '../catalog';
 import { runWithGaps } from '../compose/runs';
 import type { ToolContext } from '../context';
 import { cursorHint } from '../hint';
@@ -27,7 +27,11 @@ export function fenceTool(ctx: ToolContext): Tool {
     if (!def || !start || !end) return null;
     const run = runWithGaps(ctx.mirror, def, start, end);
     const locked = decorChoices(ctx.mirror, 'hearth', true).find((c) => c.def.id === def.id)?.locked;
-    const blocked = locked ? 'LOCKED' : costBlock(ctx.mirror, def.cost);
+    const blocked = locked
+      ? 'LOCKED'
+      : laidByOf(ctx.mirror, def.id) > 0
+        ? null
+        : costBlock(ctx.mirror, def.cost);
     const shut = run.check.ok && ctx.mirror.decorShutsDoor(run.segments);
     const check = blocked
       ? { ok: false, reason: blocked }

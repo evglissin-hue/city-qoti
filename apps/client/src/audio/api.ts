@@ -61,7 +61,11 @@ export type SoundCueId =
   | 'duet-tread'
   // The riddle's board: a note pinned up, a face crossed out in pencil
   | 'pencil'
-  | 'pin';
+  | 'pin'
+  // The valley's own night: the river, the wood and the hill, each at its hour, where it is (`cueAt`)
+  | 'turn-hill'
+  | 'turn-river'
+  | 'turn-wood';
 
 /** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
 export const SEAL_LANDS = 0.42;

@@ -17,6 +17,7 @@ import { meetsRequires } from '../systems/innovations/api';
 import { announceServers } from '../systems/specialized/announce';
 import { checkIds, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { clearedDeed } from '../systems/wilds/deeds';
 import { markPlume } from '../systems/steam/api';
 
 export const place: HandlerFor<'build.place'> = {
@@ -132,6 +133,7 @@ export const remove: HandlerFor<'build.remove'> = {
       for (const [x, z] of tiles) {
         if (state.map.occupant[z * MAP_SIZE + x] === id) state.map.occupant[z * MAP_SIZE + x] = 0;
       }
+      clearedDeed(state, tiles);
       ctx.events.push({ e: 'building.removed', id });
       // The windmills and the like that served it now serve one fewer.
       announceServers(state, ctx, b, [b.trade]);

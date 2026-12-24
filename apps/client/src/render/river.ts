@@ -16,6 +16,10 @@ import { hash2 } from './coords';
  * - a land tile's middle is exactly at its level;
  * - where water shows, the tile under it is a water tile, so a click on the water picks water.
  *
+ * The sim's river can move (a bite of a bank, a shoal, an island: the valley's turn, docs/spec/23, 7). What
+ * makes it this river and no other, where it bends and breaks and what stands in it, is worked out from the
+ * course the valley began with (`riverBed`), so it moves only where it moved and is itself everywhere else.
+ *
  * The river is kept row by row: a row is one step along the valley's flow axis (`ns`: z, else x), and
  * a bank is where it lies across the row. Values between rows run on a quadratic B-spline, so every
  * line is smooth. A map whose water is not one run a row (a test's ring, a lake) has no `River`;
@@ -44,6 +48,10 @@ const MAX_SHIFT = 2;
 
 export interface RiverReader {
   water(x: number, z: number): number;
+  /** Counts changes to the map, for a reader whose river may move under it (the Mirror); else it never does. */
+  readonly layerRevision?: number;
+  /** Where the river has moved since the valley began: a tile, and what its water was then. */
+  readonly riverBed?: readonly (readonly [tile: number, water: number])[];
 }
 
 /** A stone standing in the river: its middle, its radius and how far its top is over the water (tiles). */
@@ -94,6 +102,8 @@ export interface River {
   pool: Float32Array;
   eyots: readonly Eyot[];
   stones: readonly RiverStone[];
+  /** Land tiles in the middle of the run (an island the river left), as [along, across]. */
+  isles: readonly (readonly [a: number, c: number])[];
 }
 
 /** What the river is like at a point (`riverPoint` fills one). */
@@ -175,22 +185,36 @@ function lineNoise(s: number, scale: number, salt: number, key: number): number 
 
 const isRiver = (w: number): boolean => w === Water.river || w === Water.riverDeep;
 
-/** One run of river water a row along the axis, end to end, or null. */
-function runs(reader: RiverReader, ns: boolean): { lo: Int16Array; hi: Int16Array } | null {
+/** The widest an island may be across the run; past it the water is a ring round something, and no river. */
+const ISLE_ACROSS = 4;
+/** How deep the water is that goes by on either side of one, at its deepest. */
+const ISLE_DEEP = 0.36;
+
+interface Run {
+  lo: Int16Array;
+  hi: Int16Array;
+  /** Land in the middle of it, as [along, across]. */
+  isles: [number, number][];
+}
+
+/** One run of river water a row along the axis, end to end, round an island or two at the most; or null. */
+function runs(reader: RiverReader, ns: boolean): Run | null {
   const lo = new Int16Array(N).fill(-1);
   const hi = new Int16Array(N).fill(-1);
+  const isles: [number, number][] = [];
   let first = -1;
   let last = -1;
   for (let a = 0; a < N; a++) {
     let open = false;
-    let closed = false;
     for (let c = 0; c < N; c++) {
-      if (isRiver(ns ? reader.water(c, a) : reader.water(a, c))) {
-        if (closed) return null;
-        if (!open) lo[a] = c;
-        hi[a] = c;
-        open = true;
-      } else if (open) closed = true;
+      if (!isRiver(ns ? reader.water(c, a) : reader.water(a, c))) continue;
+      if (!open) lo[a] = c;
+      else if (c > hi[a]! + 1) {
+        if (c - hi[a]! - 1 > ISLE_ACROSS) return null;
+        for (let k = hi[a]! + 1; k < c; k++) isles.push([a, k]);
+      }
+      hi[a] = c;
+      open = true;
     }
     if (!open) continue;
     if (first < 0) first = a;
@@ -209,7 +233,33 @@ function runs(reader: RiverReader, ns: boolean): { lo: Int16Array; hi: Int16Arra
     lo[a] = lo[last]!;
     hi[a] = hi[last]!;
   }
-  return { lo, hi };
+  return { lo, hi, isles };
+}
+
+/** The map as it was when the valley began, for a river that has moved since; else the map as it is. */
+function firstMap(reader: RiverReader): RiverReader {
+  const bed = reader.riverBed;
+  if (!bed?.length) return reader;
+  const then = new Map(bed);
+  return { water: (x, z) => then.get(z * N + x) ?? reader.water(x, z) };
+}
+
+/** A bank's tiles' middles by row, and the course between two banks with its steps rounded away. */
+function course(run: Run): {
+  land: [Float32Array, Float32Array];
+  soft: [Float32Array, Float32Array];
+  mid: Float32Array;
+} {
+  const land: [Float32Array, Float32Array] = [new Float32Array(ROWS), new Float32Array(ROWS)];
+  for (let i = 0; i < ROWS; i++) {
+    const r = clamp(i - PAD, 0, N - 1);
+    land[0][i] = run.lo[r]! - 0.5;
+    land[1][i] = run.hi[r]! + 1.5;
+  }
+  const soft: [Float32Array, Float32Array] = [soften(soften(land[0])), soften(soften(land[1]))];
+  const mid = new Float32Array(ROWS);
+  for (let i = 0; i < ROWS; i++) mid[i] = (soft[0][i]! + soft[1][i]!) / 2;
+  return { land, soft, mid };
 }
 
 /** One pass of the 1 4 6 4 1 filter over a padded row array, the ends held. */
@@ -234,25 +284,21 @@ function shapeRiver(reader: RiverReader): River | null {
   if (!run) return null;
   const ns = alongZ !== null;
   const { lo, hi } = run;
-  const key = lo[N >> 2]! * 31 + lo[N >> 1]! * 7 + lo[N - 8]!;
-  const rowOf = (i: number): number => clamp(i - PAD, 0, N - 1);
+  // The river the valley began with: what it is called by, and what everything along it is measured on.
+  const first = (reader.riverBed?.length ? runs(firstMap(reader), ns) : null) ?? run;
+  const key = first.lo[N >> 2]! * 31 + first.lo[N >> 1]! * 7 + first.lo[N - 8]!;
 
   // The course: the run's middle, its steps from tile to tile rounded away.
-  const lowLand = new Float32Array(ROWS);
-  const highLand = new Float32Array(ROWS);
-  for (let i = 0; i < ROWS; i++) {
-    lowLand[i] = lo[rowOf(i)]! - 0.5;
-    highLand[i] = hi[rowOf(i)]! + 1.5;
-  }
-  const lowSoft = soften(soften(lowLand));
-  const highSoft = soften(soften(highLand));
-  const mid = new Float32Array(ROWS);
-  for (let i = 0; i < ROWS; i++) mid[i] = (lowSoft[i]! + highSoft[i]!) / 2;
+  const now = course(run);
+  const [lowLand, highLand] = now.land;
+  const [lowSoft, highSoft] = now.soft;
+  const mid = now.mid;
   const slope = (i: number): number =>
     (mid[clamp(i + 1, 0, ROWS - 1)]! - mid[clamp(i - 1, 0, ROWS - 1)]!) / 2;
+  const mid0 = first === run ? mid : course(first).mid;
   const along = new Float32Array(ROWS);
   for (let i = 1; i < ROWS; i++) {
-    const d = mid[i]! - mid[i - 1]!;
+    const d = mid0[i]! - mid0[i - 1]!;
     along[i] = along[i - 1]! + Math.sqrt(1 + d * d);
   }
   const total = along[ROWS - 1]!;
@@ -289,7 +335,7 @@ function shapeRiver(reader: RiverReader): River | null {
   const riffles: { s: number; half: number }[] = [];
   let lastRiffle = -99;
   let sinceEyot = 2;
-  const broad = (hi[N >> 1]! - lo[N >> 1]! + 1) / 3;
+  const broad = (first.hi[N >> 1]! - first.lo[N >> 1]! + 1) / 3;
   for (let k = 0; k + 1 < nodes.length; k++) {
     const s = (nodes[k]![0] + nodes[k + 1]![0]) / 2;
     if (s < 7 || s > total - 7) continue;
@@ -321,6 +367,14 @@ function shapeRiver(reader: RiverReader): River | null {
       // The pool the riffle digs below itself.
       if (d > 0) pool[i] = Math.max(pool[i]!, smooth(r.half, r.half + 1.4, d) * (1 - smooth(3.4, 6, d)));
     }
+
+  // An island the river has left itself: it has all of its bed there, and it does not dawdle.
+  const { isles } = run;
+  const parted = new Float32Array(ROWS);
+  for (const [a] of isles)
+    for (let i = 0; i < ROWS; i++)
+      parted[i] = Math.max(parted[i]!, 1 - smooth(1.4, 4.4, Math.abs(i - PAD - a)));
+  for (let i = 0; i < ROWS; i++) wide[i] = Math.max(wide[i]!, parted[i]!);
 
   const line = (): [Float32Array, Float32Array] => [new Float32Array(ROWS), new Float32Array(ROWS)];
   const edge = line();
@@ -355,6 +409,7 @@ function shapeRiver(reader: RiverReader): River | null {
         smooth(0.5, 0.64, lineNoise(s, 5.2, 415 + b, key) + Math.max(0, -out) * 0.12) *
         (1 - cut[b][i]!) *
         (1 - riffle[i]!) *
+        (1 - parted[i]!) *
         (1 - shoal[b][i]! * 0.75);
       const swell = 1 + (broad - 1) * 0.6;
       let inset = (0.29 + wander * 0.3) * swell;
@@ -396,11 +451,29 @@ function shapeRiver(reader: RiverReader): River | null {
     depth,
     riffle,
     pool,
-    eyots,
+    // (An island the river left takes the place of a bar it was only thinking about.)
+    eyots: isles.length ? eyots.filter((e) => isles.every(([a]) => Math.abs(a + 0.5 - e.a) > 5)) : eyots,
     stones: [],
+    isles,
   };
-  river.stones = placeStones(river, riffles, key);
+  const stones = placeStones(river, riffles, key);
+  river.stones = isles.length
+    ? stones.filter((s) => holmAt(river, ns ? s.z : s.x, ns ? s.x : s.z) > s.r + 0.3)
+    : stones;
   return river;
+}
+
+/** How far a point is from the nearest island (tiles, 0 on one), by its place along and across. */
+function holmAt(R: Pick<River, 'isles'>, a: number, c: number): number {
+  let best = 99;
+  for (const [ia, ic] of R.isles) {
+    const da = Math.max(ia - a, a - ia - 1, 0);
+    if (da >= best) continue;
+    const dc = Math.max(ic - c, c - ic - 1, 0);
+    const d = Math.sqrt(da * da + dc * dc);
+    if (d < best) best = d;
+  }
+  return best;
 }
 
 /**
@@ -502,27 +575,56 @@ function placeStones(R: River, riffles: readonly { s: number; half: number }[], 
   return out;
 }
 
-const shapes = new WeakMap<object, River | null>();
+interface Kept {
+  river: River | null;
+  /** The map's count of changes when it was last looked at. */
+  revision: number;
+}
+
+const shapes = new WeakMap<object, Kept>();
 
 /**
- * The river of a map, worked out once (the river never changes after the valley is made; ponds are dug
- * and filled, and are not the river's). Kept by the water layer's own array where the reader has one,
- * so a Mirror that loads another valley gets that valley's river.
+ * The river of a map, worked out once and again only when it has moved (the valley's turn; ponds are dug and
+ * filled, and are not the river's). Kept by the water layer's own array where the reader has one, so a
+ * Mirror that loads another valley gets that valley's river.
  */
 export function riverOf(reader: RiverReader): River | null {
   const own = (reader as { layers?: { water?: object } }).layers?.water ?? reader;
-  let r = shapes.get(own);
-  if (r === undefined) {
-    r = shapeRiver(reader);
-    shapes.set(own, r);
+  const revision = reader.layerRevision ?? 0;
+  const kept = shapes.get(own);
+  if (kept) {
+    if (kept.revision === revision || !kept.river || runsAsBefore(reader, kept.river)) {
+      kept.revision = revision;
+      return kept.river;
+    }
   }
-  return r;
+  const river = shapeRiver(reader);
+  shapes.set(own, { river, revision });
+  return river;
+}
+
+/** Whether the river is still where it was: a look along both its banks, and at its islands. */
+function runsAsBefore(reader: RiverReader, R: River): boolean {
+  const wet = (a: number, c: number): boolean => isRiver(R.ns ? reader.water(c, a) : reader.water(a, c));
+  let dry = 0;
+  for (let a = 0; a < N; a++) {
+    const lo = R.lo[a]!;
+    const hi = R.hi[a]!;
+    // (Rows past the ends of a river that rises inside the map hold no water, then or now.)
+    if (!wet(a, lo)) {
+      if (wet(a, hi) || wet(a, lo - 1) || wet(a, hi + 1)) return false;
+      continue;
+    }
+    if (!wet(a, hi) || wet(a, lo - 1) || wet(a, hi + 1)) return false;
+    for (let c = lo + 1; c < hi; c++) if (!wet(a, c)) dry++;
+  }
+  return dry === R.isles.length && R.isles.every(([a, c]) => !wet(a, c));
 }
 
 /** The river of a water layer read as an array (row by row in z). */
 export function riverOfLayer(water: ArrayLike<number> & object): River | null {
-  const r = shapes.get(water);
-  if (r !== undefined) return r;
+  const kept = shapes.get(water);
+  if (kept) return kept.river;
   return riverOf({
     layers: { water },
     water: (x, z) => (x < 0 || z < 0 || x >= N || z >= N ? 0 : water[z * N + x]!),
@@ -632,6 +734,26 @@ export function riverY(R: River, px: number, pz: number, land: number): number {
     if (shelf < d) d += (shelf - d) * reed;
   }
   let y = WATER_Y - Math.max(0.004, d);
+  if (R.isles.length) {
+    // An island the river left: dry and level over its own tiles, and a beach round them.
+    const off = holmAt(R, a, c);
+    if (off === 0) return land;
+    // The water goes by on both sides of it, and has dug itself a way on each.
+    const by = 1 - smooth(1.2, 3, off);
+    if (by > 0) {
+      const u = clamp((low ? c - wl : wr - c) / Math.max(0.1, (low ? c - wl : wr - c) + off), 0, 1);
+      const dug = WATER_Y - ISLE_DEEP * Math.min(1, 5 * u * (1 - u));
+      if (dug < y) y += (dug - y) * by;
+    }
+    const reach = 0.3 + wob * 0.12;
+    if (off < reach) {
+      const rise = land - WATER_Y;
+      const u = 1 - off / reach;
+      const beach = u < 0.42 ? (u / 0.42) * 0.3 * 0.42 : 0.126 + (1 - 0.126) * smooth(0.42, 1, u);
+      const mound = WATER_Y - 0.03 + (rise + 0.03) * beach;
+      if (mound > y) y = mound;
+    }
+  }
   for (const e of R.eyots) {
     const da = (a - e.a) / e.la;
     if (da * da >= 1) continue;
@@ -682,7 +804,7 @@ export function riverPoint(R: River, px: number, pz: number, out: RiverPoint): R
   out.cut = at(R.cut[b]);
   out.reed = at(R.reed[b]);
   // Slack water lies along the banks, widest inside a bend and among reeds, hardly any under a cut.
-  out.isle = 0;
+  out.isle = R.isles.length ? 1 - smooth(0.1, 0.6, holmAt(R, a, c)) : 0;
   for (const e of R.eyots) {
     const da = (a - e.a) / e.la;
     const dc = (c - at(R.mid) - e.c) / e.lc;
