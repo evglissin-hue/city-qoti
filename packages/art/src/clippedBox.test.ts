@@ -34,6 +34,31 @@ describe('clipped box', () => {
     }
   });
 
+  it('has a way out at every corner: a face with none is a black hole in the picture', () => {
+    for (const id of [
+      'clipped-box',
+      'climbing-rose',
+      'creeper',
+      'wisteria',
+      'hedge-box',
+      'hedge-rose',
+      'hedge-thorn',
+    ])
+      for (let shape = 0; shape < 13; shape++)
+        for (const lod of ['high', 'low'] as const) {
+          const g = kitById.get(id)!.build({ seed: 61 + shape * 13, lod, params: { shape } });
+          for (const name of ['position', 'normal', 'color', 'dab', 'card', 'lobe']) {
+            const a = g.getAttribute(name).array;
+            expect(a.every(Number.isFinite), `${id} ${shape} ${lod} ${name}`).toBe(true);
+          }
+          const n = g.getAttribute('normal');
+          let least = 1;
+          for (let i = 0; i < n.count; i++)
+            least = Math.min(least, Math.hypot(n.getX(i), n.getY(i), n.getZ(i)));
+          expect(least, `${id} ${shape} ${lod}`).toBeGreaterThan(0.99);
+        }
+  });
+
   it('stands in the urn and sits in the bed', () => {
     const of = (id: string): (number | undefined)[] =>
       plantingOf(kitById.get(id)!.build({})).woody.map((p) => p.shape);

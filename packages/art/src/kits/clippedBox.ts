@@ -35,7 +35,9 @@ function lay(
   grain = 0.03,
 ): void {
   const e = 0.004;
-  const normal = (u: number, v: number): V3 => {
+  const normal = (u: number, at: number): V3 => {
+    // (Not at the poles themselves, where every way round is the same point and there is no way out.)
+    const v = Math.min(0.985, Math.max(0.015, at));
     const [a, b, c, d] = [
       skin(u + e, v).p,
       skin(u - e, v).p,
