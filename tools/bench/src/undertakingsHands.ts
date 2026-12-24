@@ -382,17 +382,23 @@ const HELP: Readonly<Record<string, Help>> = {
   },
   'lamplighters-holiday': (h, u) => {
     const folk = u.data[0]!;
-    for (const p of busiest(h.w, openPlaces(h.w)).slice(0, 10)) {
+    const doors = homes(h.w).map((x) => x.door);
+    // As many as are asked for and one over: seats everywhere only spread the same folk thinner.
+    let left = u.target + 1;
+    for (const p of busiest(h.w, openPlaces(h.w)).slice(0, 16)) {
+      if (left === 0) return;
+      let lit = p.parts.lit > 0;
       // A lamp by the place that is by somebody's door as well: one that nobody lives by stays dark.
-      if (p.parts.lit === 0) {
+      if (!lit) {
         const [px, pz] = [p.tile % MAP_SIZE, Math.floor(p.tile / MAP_SIZE)];
         const spots: number[] = [];
         for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) spots.push(at(px + dx, pz + dz));
-        const doors = homes(h.w).map((x) => x.door);
         const by = spots.filter((t) => doors.some((d) => manhattan(d, t) <= 3) && openGround(h.w, t));
         by.sort((a, b) => manhattan(a, p.tile) - manhattan(b, p.tile) || a - b);
-        if (by.length > 0) h.lay('lantern', by[0]!, 1, 0);
+        lit = by.length > 0 && h.lay('lantern', by[0]!, 1, 0) > 0;
       }
+      if (!lit) continue;
+      left--;
       if (lastCrowd(h.w, p.id) < folk) h.dress(p, 6);
     }
   },
