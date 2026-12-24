@@ -5,7 +5,7 @@
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
-import { flowerBank } from './blooms';
+import { flowerBank, flowerDrifts } from './blooms';
 import { plantHedge } from './hedges';
 import { vegPlot } from './kitchen';
 import type { GardenEdge } from './district';
@@ -545,31 +545,49 @@ function bayNear(
     s.tri(p(u - half, yy, 0), p(u + front, yy, depth), p(u + half, yy, 0), hex, up);
   };
   cap(y0, frame, [0, -1, 0]);
+  // The lead over it: three slopes down from the wall to an eave that stands out past the glass, and a
+  // painted molding under the eave that closes it to the head of the bay (one looks up at it from the lane).
   const ry = y0 + h;
-  s.quad(
-    p(u - half - 0.03, ry, 0),
-    p(u + half + 0.03, ry, 0),
-    p(u + front + 0.02, ry + 0.02, depth + 0.04),
-    p(u - front - 0.02, ry + 0.02, depth + 0.04),
-    roof,
-    [out[0], 1, out[2]],
-  );
-  s.quad(
-    p(u - half - 0.03, ry + 0.09, 0),
-    p(u + half + 0.03, ry + 0.09, 0),
-    p(u + front + 0.02, ry + 0.02, depth + 0.04),
-    p(u - front - 0.02, ry + 0.02, depth + 0.04),
-    roof,
-    [out[0], 1, out[2]],
-  );
+  const eave = ry + 0.022;
+  const ridge = ry + 0.09;
+  const brim: [number, number][] = [
+    [u - half - 0.03, 0],
+    [u - front - 0.02, depth + 0.04],
+    [u + front + 0.02, depth + 0.04],
+    [u + half + 0.03, 0],
+  ];
+  const peak = [u - front, u - front, u + front, u + front] as const;
+  const under = mixHex(frame, 0x4a4148, 0.14);
+  for (let i = 0; i < 3; i++) {
+    const [ua, oa] = ring[i]!;
+    const [ub, ob] = ring[i + 1]!;
+    const [ea, da] = brim[i]!;
+    const [eb, db] = brim[i + 1]!;
+    // Outward and level from the middle of the bay.
+    const [m, n] = [p((ea + eb) / 2, 0, (da + db) / 2), p(u, 0, 0)];
+    const away: V3 = [m[0] - n[0], 0, m[2] - n[2]];
+    s.quad(p(ua, ry, oa), p(ub, ry, ob), p(eb, eave, db), p(ea, eave, da), under, [away[0], -0.1, away[2]]);
+    const lean: V3 = [away[0], 0.4, away[2]];
+    if (i === 1)
+      s.quad(p(ea, eave, da), p(eb, eave, db), p(peak[2], ridge, 0), p(peak[1], ridge, 0), roof, lean);
+    else s.tri(p(ea, eave, da), p(eb, eave, db), p(peak[i === 0 ? 0 : 3], ridge, 0), roof, lean);
+  }
   if (box) {
     const by = y0 - 0.02;
+    s.surface(SURFACE.timber);
     faceBox(s, f, u - front, by - 0.06, o + depth, u + front, by, o + depth + 0.07, palette.wood);
-    for (let i = 0; i < 4; i++) {
-      const q = p(u - front + 0.05 + ((2 * front - 0.1) * i) / 3, by + 0.02, depth + 0.035);
-      s.blob(q[0], q[1], q[2], 0.04, 0.03, 0.035, vary(palette.leaf, rnd, 0.8), 0);
-      s.blob(q[0], q[1] + 0.025, q[2], 0.022, 0.02, 0.022, FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, 0);
-    }
+    s.surface(SURFACE.plain);
+    // Two sorts in it, turn about, as in the boxes under the other windows.
+    const sorts = [0, 1].map(() => FLOWERS[Math.floor(rnd() * FLOWERS.length)]!);
+    const n = Math.max(2, Math.round((2 * front) / 0.1));
+    const drifts = Array.from({ length: n }, (_, i) => {
+      const q = p(u - front + (2 * front * (i + 0.5)) / n, by, depth + 0.038);
+      return { x: q[0], z: q[2], r: 0.05, h: 0.085 + 0.02 * (i % 2), hex: sorts[i % 2]! };
+    });
+    flowerDrifts(s, drifts, Math.floor(spotHash(u * 3.1, y0 * 5.3, f.plane) * 1e5), {
+      y: by - 0.02,
+      far: false,
+    });
   }
   lights.push(p(u, y0 + h / 2, depth + 0.05));
 }

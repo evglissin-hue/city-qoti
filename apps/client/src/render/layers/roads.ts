@@ -213,7 +213,8 @@ vec3 qStreet(vec2 wp, float e, vec2 st) {
   float ku = st.x * 2.6;
   float kh = qHash(vec2(floor(ku), floor(st.y * 2.0)));
   vec3 kc = mix(qSrgb(vec3(0.90, 0.87, 0.80)), qSrgb(vec3(0.82, 0.79, 0.74)), kh);
-  kc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94));
+  // (The joints are darker than the stones, as the gutter's are: pale, they were chalk marks across it.)
+  kc *= 0.65 - 0.2 * smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94);
   kc *= 1.0 + 0.12 * smoothstep(-0.03, -0.012, e);
   col = mix(col, kc, kerb);
   col *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(e + 0.11)));
