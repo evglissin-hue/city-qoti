@@ -54,6 +54,9 @@ export function doorGlow(ajar: boolean, phase: number): number {
   return (ajar ? GLOW_DOOR_AJAR : GLOW_DOOR_SHUT) + Math.min(Math.max(phase, 0), 0.999) * 0.9;
 }
 
+/** Whether a face is a door's, shut or ajar. */
+export const isDoor = (glow: number): boolean => glow > GLOW_DOOR_SHUT - 0.05;
+
 /** Whether a face shows only while its door stands ajar: whoever measures a house front looks past it. */
 export const isAjar = (glow: number): boolean => glow > GLOW_DOOR_AJAR - 0.05 && glow < GLOW_DOOR_AJAR + 0.95;
 

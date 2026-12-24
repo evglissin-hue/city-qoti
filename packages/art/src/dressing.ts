@@ -2,7 +2,8 @@
 // building's shared state, the rules (packages/content/src/dressingRules.ts) and the plot's anchors
 // (anchors.ts) to the pieces on its plot, in kit-local space. Deterministic from its inputs alone, so
 // both seats draw the same plot and an unchanged building gives the same list.
-import { isAjar } from './homeCodes';
+import { isAjar, isDoor } from './homeCodes';
+import { isPaneCode } from './panes';
 import {
   DRESSING_MAX_PER_RULE,
   DRESSING_STATS,
@@ -656,6 +657,8 @@ const EAVES_CY = 32;
 const EAVES_HEIGHT = 3.4;
 /** The least run a garland is hung on, tiles. */
 export const EAVES_MIN_RUN = 0.5;
+/** How many of the likeliest front walls are tried before a front is said to have no eaves. */
+const EAVES_TRIES = 6;
 
 /** Where the front's eaves run: from x0 to x1 at height y, the wall's face at depth z (kit-local). */
 export interface EavesLine {
@@ -679,8 +682,10 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
   const ny = Math.round(EAVES_HEIGHT * EAVES_CY);
   const zBuf = new Float32Array(nx * ny).fill(-Infinity);
   const steep = new Uint8Array(nx * ny);
+  const opening = new Uint8Array(nx * ny);
   const pos = geometry.getAttribute('position');
   const glow = geometry.getAttribute('glow');
+  const color = geometry.getAttribute('color');
   const index = geometry.getIndex();
   const count = index ? index.count : pos.count;
   const at = (i: number): number => (index ? index.getX(i) : i);
@@ -712,6 +717,7 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
     if (len < 1e-12 || nzz / len < 0.2) continue;
     // A face that leans back more than a little is a roof (or a sill's slope), not wall.
     const roof = Math.abs(nyy / len) > 0.35 ? 1 : 0;
+    const hole = (color && isPaneCode(color.getX(a))) || (glow && isDoor(glow.getX(a))) ? 1 : 0;
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) * EAVES_CX));
     const i1 = Math.min(nx - 1, Math.ceil(Math.max(ax, bx, cx) * EAVES_CX));
     const j0 = Math.max(0, Math.floor(Math.min(ay, by, cy) * EAVES_CY));
@@ -729,24 +735,39 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
         if (z > zBuf[k]!) {
           zBuf[k] = z;
           steep[k] = roof;
+          opening[k] = hole;
         }
       }
     }
   }
-  // The front wall: the depth most of the ground floor's upright cells share (to a hundredth).
+  // The front wall: the depth most of the ground floor's upright cells share (to a hundredth), the
+  // nearer the street the better. Glass and doors have no say in it: a bay's panes are one great sheet,
+  // and stand well out from the wall.
   const votes = new Map<number, number>();
   for (let j = Math.round(0.2 * EAVES_CY); j < Math.round(0.6 * EAVES_CY); j++)
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
-      if (zBuf[k] === -Infinity || steep[k]) continue;
+      if (zBuf[k] === -Infinity || steep[k] || opening[k]) continue;
       const key = Math.round(zBuf[k]! * 100);
       votes.set(key, (votes.get(key) ?? 0) + 1);
     }
-  let wallKey = 0;
-  let best = 0;
-  for (const [key, n] of votes) if (n > best || (n === best && key > wallKey)) [wallKey, best] = [key, n];
-  if (best === 0) return null;
-  const wall = wallKey / 100;
+  // Where nothing hangs over the likeliest depth (a shop's awning is the most of its front), the next.
+  const likely = [...votes].sort((p, q) => q[1] * q[0] - p[1] * p[0] || q[0] - p[0]);
+  for (const [key] of likely.slice(0, EAVES_TRIES)) {
+    const line = eavesOver(zBuf, steep, nx, ny, key / 100);
+    if (line) return line;
+  }
+  return null;
+}
+
+/** The front eaves over the wall at depth `wall`, of the front as `eavesLineOf` measured it. */
+function eavesOver(
+  zBuf: Float32Array,
+  steep: Uint8Array,
+  nx: number,
+  ny: number,
+  wall: number,
+): EavesLine | null {
   const onWall = (k: number): boolean =>
     zBuf[k] !== -Infinity && !steep[k] && zBuf[k]! >= wall - 0.08 && zBuf[k]! <= wall + 0.16;
   // An upper floor may stand out over the street (a jetty) or behind a ledge: still wall.
@@ -765,7 +786,7 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
   const rows = new Map<number, number>();
   for (const j of eave) if (j >= 0) rows.set(j, (rows.get(j) ?? 0) + 1);
   let row = -1;
-  best = 0;
+  let best = 0;
   for (const [j, n] of rows) if (n > best || (n === best && j < row)) [row, best] = [j, n];
   if (row < 0) return null;
   // The widest stretch of columns that reach the line.
