@@ -13,6 +13,9 @@ const S = MAP_SIZE;
 const steps = (a: number, b: number): number =>
   Math.abs((a % S) - (b % S)) + Math.abs(Math.floor(a / S) - Math.floor(b / S));
 
+const ago = (days: number): string =>
+  days <= 4 ? 'within four days' : days <= 12 ? 'within two seasons' : 'longer ago';
+
 /** How far apart the stops of a way are, more or less. */
 const STOP = [10, 34] as const;
 
@@ -23,6 +26,8 @@ export class Walking {
   private readonly passed = new Set<string>();
   /** What was noticed and still waits, by its id: the kind of it. */
   private readonly waits = new Map<number, string>();
+  /** The day each thing was last noticed on, by what it is and about what. */
+  private readonly before = new Map<string, number>();
   /** The walk under way as the pair last saw it. */
   private out: { day: number; steps: number; shown: Set<string>; sat: boolean } | null = null;
 
@@ -183,7 +188,11 @@ export class Walking {
         const cmd = { t: 'walk.notice', kind: s.kind, tile: s.tile } as const;
         const no = t.refused(seat as Seat, cmd);
         if (no === 'HAD_YOURS' || no === 'NOT_FOUND') this.passed.add(`${seat} ${key}`);
-        if (no === null && t.send(seat as Seat, cmd)) t.note('walk.noticed', s.kind);
+        if (no !== null || !t.send(seat as Seat, cmd)) continue;
+        t.note('walk.noticed', s.kind);
+        const last = this.before.get(key);
+        if (last !== undefined) t.note('walk.seen-before', `${s.kind} ${ago(w.day - last)}`);
+        this.before.set(key, w.day);
       }
     }
   }

@@ -69,8 +69,16 @@ export class CardPlay {
       const did = t.follower.follow(l);
       const m = this.met.get(`${l.day} ${l.key}`);
       if (m && did) m.tried = did;
-      t.note(did ? 'card.did' : 'card.could-not', `${source(l.key)}: ${did ?? l.text}`);
+      const what = this.kindOf(l);
+      t.note(did ? 'card.did' : 'card.could-not', `${what}: ${did ?? t.follower.mostly}`);
     }
+  }
+
+  /** The source of a line, and for what was noticed on a walk, the sight. */
+  private kindOf(l: TableLine): string {
+    const id = source(l.key);
+    if (id !== 'walk') return id;
+    return `walk ${this.t.w.walk.noticed.find((n) => `walk:${n.id}` === l.key)?.kind ?? ''}`;
   }
 
   /** Whose a line is: the seat of its lane, and the other's when there is only one of them to do it. */

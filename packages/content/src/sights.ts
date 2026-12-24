@@ -290,7 +290,7 @@ export const sights: readonly SightDef[] = [
   {
     id: 'loud', lane: 'ledger', weight: 54,
     mended: 'a quiet supper where there was none',
-    // {shop} that makes the noise, the {family} that lives by it.
+    // {shop} that makes the noise, the {family} that lives by it, {n} lengths of hedge that would do.
     words: {
       text: [
         'That is {shop}, still at it. The {family}s are having supper through the wall.',
@@ -298,8 +298,9 @@ export const sights: readonly SightDef[] = [
         'You can hear {shop} from the {family} supper table. So can the {family}s.',
       ],
       closes: [
-        'Quiet hours in the Ledger, or a hedge between the door and the din.',
-        'A hedge or two in between, or an early stop to the working day.',
+        '{N} lengths of hedge right by the door. It drinks the noise.',
+        'Hedge right by the door, on whichever side will have it.',
+        'A length of hedge at each elbow of the doorstep, and they could hear themselves chew.',
       ],
       right: [
         'We heard the clock tick at supper. None of us knew we had one.',

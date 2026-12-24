@@ -1,6 +1,6 @@
 [
   {
-    "name": "both a",
+    "name": "both 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 both",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 both",
@@ -9,7 +9,16 @@
     ]
   },
   {
-    "name": "solo a",
+    "name": "both 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 both",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 both",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 both",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 both"
+    ]
+  },
+  {
+    "name": "solo 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 solo",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 solo",
@@ -18,7 +27,16 @@
     ]
   },
   {
-    "name": "every-other-day a",
+    "name": "solo 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 solo"
+    ]
+  },
+  {
+    "name": "every-other-day 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 every-other-day",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 every-other-day",
@@ -27,7 +45,16 @@
     ]
   },
   {
-    "name": "season-away a",
+    "name": "every-other-day 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 every-other-day"
+    ]
+  },
+  {
+    "name": "season-away 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 season-away",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 season-away",
@@ -36,7 +63,16 @@
     ]
   },
   {
-    "name": "one-lens a",
+    "name": "season-away 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 season-away"
+    ]
+  },
+  {
+    "name": "one-lens 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 one-lens",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 one-lens",
@@ -45,7 +81,16 @@
     ]
   },
   {
-    "name": "one-ignores a",
+    "name": "one-lens 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 one-lens"
+    ]
+  },
+  {
+    "name": "one-ignores 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 one-ignores",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 one-ignores",
@@ -54,7 +99,16 @@
     ]
   },
   {
-    "name": "one-wrong a",
+    "name": "one-ignores 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 one-ignores"
+    ]
+  },
+  {
+    "name": "one-wrong 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 one-wrong",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 one-wrong",
@@ -63,7 +117,16 @@
     ]
   },
   {
-    "name": "nobody a",
+    "name": "one-wrong 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 one-wrong"
+    ]
+  },
+  {
+    "name": "nobody 1",
     "runs": [
       "npx tsx tools/bench/src/pair/run.ts willow 72 nobody",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 nobody",
@@ -72,198 +135,30 @@
     ]
   },
   {
-    "name": "memories as it is 1",
+    "name": "nobody 2",
     "runs": [
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m1 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m2 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m3 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m4 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m5 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m6 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m7 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m8 60 none"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 nobody"
     ]
   },
   {
-    "name": "memories as it is 2",
+    "name": "none 1",
     "runs": [
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m9 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m10 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m11 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m12 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m13 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m14 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m15 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m16 60 none"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 none",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 none",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 none",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 none"
     ]
   },
   {
-    "name": "memories as it is 3",
+    "name": "none 2",
     "runs": [
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m17 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m18 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m19 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m20 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m21 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m22 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m23 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m24 60 none"
-    ]
-  },
-  {
-    "name": "memories as it is 4",
-    "runs": [
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m25 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m26 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m27 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m28 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m29 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m30 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m31 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m32 60 none"
-    ]
-  },
-  {
-    "name": "memories as it is 5",
-    "runs": [
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m33 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m34 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m35 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m36 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m37 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m38 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m39 60 none",
-      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m40 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw 1",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m1 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m2 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m3 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m4 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m5 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m6 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m7 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m8 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw 2",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m9 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m10 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m11 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m12 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m13 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m14 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m15 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m16 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw 3",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m17 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m18 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m19 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m20 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m21 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m22 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m23 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m24 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw 4",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m25 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m26 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m27 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m28 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m29 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m30 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m31 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m32 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw 5",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m33 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m34 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m35 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m36 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m37 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m38 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m39 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0 npx tsx tools/bench/src/pair/run.ts m40 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw nor telling 1",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m1 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m2 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m3 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m4 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m5 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m6 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m7 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m8 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw nor telling 2",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m9 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m10 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m11 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m12 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m13 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m14 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m15 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m16 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw nor telling 3",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m17 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m18 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m19 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m20 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m21 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m22 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m23 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m24 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw nor telling 4",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m25 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m26 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m27 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m28 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m29 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m30 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m31 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m32 60 none"
-    ]
-  },
-  {
-    "name": "memories no draw nor telling 5",
-    "runs": [
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m33 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m34 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m35 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m36 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m37 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m38 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m39 60 none",
-      "env PAIR_QUIET=1 PAIR_SET=KEEPSAKES.draw=0,KEEPSAKES.tellCounts=0 npx tsx tools/bench/src/pair/run.ts m40 60 none"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 none",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 none",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 none",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 none"
     ]
   }
 ]

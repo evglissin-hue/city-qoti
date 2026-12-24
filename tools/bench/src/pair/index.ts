@@ -1,6 +1,8 @@
 // Two people at the table (docs/spec/23-two-at-the-table.md), on top of the town the autoplayer builds: they
 // follow the card, go out of an evening, draft, argue, puzzle, and take the other end of what takes two, by
 // commands alone, and each knows what their own screen would show them. `company.ts` says who they are and when they are in; `diary.ts` keeps what they met.
+import { townEffect } from '../../../../packages/sim/src/systems/effects/api';
+import { coldHomes } from '../../../../packages/sim/src/systems/hand/rules/pass-closed';
 import type { Pair as PairHooks } from '../advisors';
 import type { Hamlet } from '../hamlet';
 import { Arguing } from './arguing';
@@ -64,6 +66,7 @@ export class Pair implements PairHooks {
       this.hour = hour;
       if (hour === COMES) this.comeAndGo();
       this.mark();
+      if (hour === 23) this.cold();
       this.card.hour();
       this.drafting.hour();
       this.arguing.hour();
@@ -73,6 +76,16 @@ export class Pair implements PairHooks {
     }
     this.walking.turn();
     this.duetting.turn();
+  }
+
+  /** An evening with homes gone cold: what the season's cards and the town's customs had to do with it. */
+  private cold(): void {
+    const t = this.table;
+    const n = coldHomes(t.w);
+    if (n < 3) return;
+    const wood = townEffect(t.w, 'firewood');
+    const cards = (t.w.hand.season?.cards ?? []).map((u) => u.card).join(' + ') || 'no cards';
+    t.note('town.cold', `${n > 9 ? 'ten homes and more' : 'a few homes'}, firewood ${wood}%, ${cards}`);
   }
 
   private mark(): void {

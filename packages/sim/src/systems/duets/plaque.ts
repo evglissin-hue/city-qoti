@@ -2,7 +2,7 @@
 // act would like it, on open ground or a road's edge, never in a doorway, and where it can be read: with
 // nothing in front of it, and room at either side for the two whose names are on it. It is a piece like any
 // other, so it can be moved; it is nobody's in particular, so taking it down asks (the client's guardrail).
-import { content, DUETS } from '@qoti/content';
+import { content, type DecorDef, DUETS } from '@qoti/content';
 import { DECOR_CAP, MAP_SIZE, TILE_FP } from '../../constants';
 import type { Decor, EntityId, SeatId, TickCtx, WorldState } from '../../contracts';
 import { decorShutsDoor } from '../../rules/doorShut';
@@ -64,10 +64,23 @@ export function putPlaque(
 ): EntityId {
   const def = content.decorById.get(plaqueDef(act));
   if (!def || state.decor.length >= DECOR_CAP) return 0;
+  // In a corner of town where every step of it is a plot or a road, it is looked for further off.
+  const spot =
+    roomForPlate(state, def, at, DUETS.plaqueReach) ?? roomForPlate(state, def, at, DUETS.plaqueFar);
+  return spot ? standPiece(state, ctx, def.id, spot.fx, spot.fz, at.rot, seat) : 0;
+}
+
+/** The nearest spot within `tiles` of a point where a plate could stand and be read, or null. */
+function roomForPlate(
+  state: WorldState,
+  def: DecorDef,
+  at: { x: number; z: number; rot: number },
+  tiles: number,
+): { fx: number; fz: number } | null {
   const { reader } = worldIndex(state);
   const cx = Math.round(at.x * TILE_FP);
   const cz = Math.round(at.z * TILE_FP);
-  const reach = Math.floor((DUETS.plaqueReach * TILE_FP) / STEP);
+  const reach = Math.floor((tiles * TILE_FP) / STEP);
   let best: { fx: number; fz: number } | null = null;
   let least = Infinity;
   for (let j = -reach; j <= reach; j++)
@@ -96,7 +109,7 @@ export function putPlaque(
       least = far;
       best = { fx, fz };
     }
-  return best ? standPiece(state, ctx, def.id, best.fx, best.fz, at.rot, seat) : 0;
+  return best;
 }
 
 /** Stands a piece of the town's own at a spot that has been found for it, and returns its id. */

@@ -40,6 +40,7 @@ export class Drafting {
       this.laid = s.season;
       t.note('hand.laid', s.pairing ? `a pairing, ${s.pairing}` : 'two of their own');
       t.note('hand.laid-on', `day ${(s.laid % DAYS_PER_SEASON) + 1}`);
+      for (const u of s.cards) t.note('hand.card', u.card);
     }
     if (s.cards.every((u) => u.kept !== undefined)) {
       if (this.judged === s.season) return;

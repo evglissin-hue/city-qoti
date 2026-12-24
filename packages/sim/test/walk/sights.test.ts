@@ -200,7 +200,7 @@ describe('a door', () => {
     hush();
     const h = s.households.find((x) => doorOf(s, x.homeId) % 192 > 50)!;
     const door = doorOf(s, h.homeId);
-    s.map.charmNoise[door] = 5;
+    s.map.charmNoise[door] = 3;
     // Noise with nobody to have made it is not a sight: a cart went by.
     expect(find('loud').map((f) => f.subject)).not.toContain(`building:${h.homeId}`);
     const noisy = content.buildings.find(
@@ -209,11 +209,36 @@ describe('a door', () => {
     build(s, noisy.id, (door % 192) + 1, 52, 2);
     expect(find('loud').map((f) => f.subject)).toContain(`building:${h.homeId}`);
     const n = noticed('loud');
+    expect(n.n).toBe(2);
     expect(right(n)).toBeNull();
     s.map.charmNoise[door] = 1;
     expect(right(n)).toEqual({ by: [] });
     s.levers.quietHours = true;
     expect(right(n)).toEqual({ by: [1] });
+    // Two lengths of hedge by the door are what was asked for, whatever a cart makes of the evening.
+    s.map.charmNoise[door] = 3;
+    const [x, z] = [door % 192, Math.floor(door / 192)];
+    const beside = [-1, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [x + dx, z + dz] as const));
+    const free = beside.filter(([a, b]) => !s.map.occupant[b * 192 + a] && !s.map.road[b * 192 + a]);
+    piece(s, 'hedge', free[0]![0], free[0]![1], 0);
+    expect(right(n)).toBeNull();
+    expect(sightRule('loud')!.count!(s, n)).toEqual([1, 2]);
+    piece(s, 'hedge', free[1]![0], free[1]![1], 0);
+    expect(right(n)).toEqual({ by: [0] });
+  });
+
+  it('with more of a din than any hedge would drink, which is not a thing to ask of anybody', () => {
+    hush();
+    const h = s.households.find((x) => doorOf(s, x.homeId) % 192 > 50)!;
+    const door = doorOf(s, h.homeId);
+    const noisy = content.buildings.find(
+      (b) => !b.housing && b.charm?.some((c) => c.category === 'noise' && c.radius >= 3),
+    )!;
+    build(s, noisy.id, (door % 192) + 1, 52, 2);
+    s.map.charmNoise[door] = 4;
+    expect(find('loud').map((f) => f.subject)).toContain(`building:${h.homeId}`);
+    s.map.charmNoise[door] = 5;
+    expect(find('loud').map((f) => f.subject)).not.toContain(`building:${h.homeId}`);
   });
 
   it('of somebody with nobody, till there is somebody', () => {

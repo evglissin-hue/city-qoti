@@ -115,15 +115,27 @@ export class Follower {
     return this.h.world;
   }
 
+  /** Why the town would not take each thing tried for the line in hand, and how often. */
+  readonly no = new Map<string, number>();
+
   private ok(cmd: Command, seat: Seat): boolean {
     const v = handlerFor(cmd) as unknown as {
       validate(s: WorldState, seat: Seat, c: Command): string | null;
     };
+    let why: string | null;
     try {
-      return v.validate(this.w, seat, cmd) === null;
+      why = v.validate(this.w, this.h.handOf?.(seat) ?? seat, cmd);
     } catch {
-      return false;
+      why = 'INVALID';
     }
+    if (why !== null) this.no.set(why, (this.no.get(why) ?? 0) + 1);
+    return why === null;
+  }
+
+  /** What was said no to most for the line in hand: a purse with nothing in it before a tile with no room. */
+  get mostly(): string {
+    if (this.no.has('CANNOT_AFFORD')) return 'CANNOT_AFFORD';
+    return [...this.no].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'nothing tried';
   }
 
   private do(cmd: Command, seat: Seat): boolean {
@@ -405,6 +417,7 @@ export class Follower {
 
   /** Does what one line asks. What was done, or null when the follower did not know how or could not. */
   follow(line: TableLine): string | null {
+    this.no.clear();
     const w = this.w;
     const id = line.key.slice(0, line.key.indexOf(':'));
     const rest = line.key.slice(id.length + 1);
