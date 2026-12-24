@@ -908,7 +908,7 @@ vec3 qGround(vec3 base) {
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)
-    col = qPuddles(col, wp, ao, road, worn, 0.0, fade);
+    col = qPuddles(col, wp, ao, road, worn, max(-gQLies.x, 0.0), fade);
   col *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
   return qGroundSeason(col, wp, turf, road, above, ao, grassy ? 1.0 - bare : 0.0, fade);
 }
