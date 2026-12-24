@@ -1471,19 +1471,31 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       const gilt = L.accent === palette.mustard ? palette.white : 0xe8c35a;
       const words = SHOP_WORDS[waresOf(trade)];
       const text = words[Math.floor(spotHash(opts?.seed ?? 1, 2.3, 7.1) * words.length)]!;
-      letterOn(s, front, text, (sf0 + sf1) / 2, 0.735, 0.066, fasciaW - 0.06, fascia[2] - z1 + 0.002, gilt);
+      letterOn(
+        s,
+        front,
+        text,
+        (sf0 + sf1) / 2,
+        0.735,
+        0.066,
+        fasciaW - 0.06,
+        fascia[2] - z1 + 0.002,
+        gilt,
+        s.close ? mixHex(paint, 0x1d1626, 0.55) : undefined,
+      );
     });
   s.detail(() => {
     const awned = look() < 0.65;
     if (lv === 3 || (lv === 0 && awned)) {
       const a = vary(L.accent === palette.white ? palette.accentRed : L.accent, rnd, 0.3);
+      // It is fixed under the fascia, before the display.
       awningPart(
         s,
-        front,
+        { dir: 'z+', plane: z1 + 0.09 },
         sf0 - 0.02,
         sf1 + 0.02,
-        0.64,
-        0.34,
+        0.655,
+        0.27,
         a,
         palette.white,
         Math.max(4, Math.round((sf1 - sf0) / 0.13)),

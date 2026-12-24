@@ -987,6 +987,9 @@ const lerpAt = (t: readonly number[], i: number): number => {
  * The head: the skull and face in skin, the hair as a shell of locks over it, and what grows on a
  * chin.
  */
+/** What the blood does under the skin of a cheek, a nose and a lip, over whatever tone it has. */
+const FLUSH = 0xffbfae;
+
 function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const H = RIG.head;
   const cut = HAIR[style];
@@ -998,13 +1001,21 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const thins = (i: number, j: number): boolean => cut.thins && (i < 2 || side(j) <= 1);
   // The skull, bare where no hair hides it (and under hair that can thin, and under loose hair where
   // a look in at its open edge would find it: beside the face and at the nape).
+  // A flush on the cheeks is painted into the skin itself, strongest at the middle of a cheek.
+  const flushed: Channel = { ...skinH, over: FLUSH };
+  b.washAt = (p) => {
+    if (p[2] < HEAD_CZ) return 0;
+    const r = Math.hypot((Math.abs(p[0]) - 0.0094) / 0.0062, (p[1] - 0.2394) / 0.0052);
+    return Math.max(0, 1 - r * r);
+  };
   b.lathe({
     rows: SKULL_ROWS,
     seg: HEAD_SEG,
     rig: H,
     warp: skullWarp,
-    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? skinH : null),
+    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? flushed : null),
   });
+  b.washAt = null;
   // The hair: the skull's rings a little way up and out, cut along the hairline (each face of the
   // grid cut where the line crosses its edges, so the line curves round the brow, the ear and the
   // nape instead of stepping or pointing). Hair that lies on the head thins down onto the skin along
@@ -1393,22 +1404,14 @@ function faceNear(b: RigBuilder): void {
     [0.2384, 0.0014, 0.0016],
     [0.2379, 0, 0],
   ];
+  b.washAt = (p) => 0.55 * Math.max(0, Math.min(1, (0.2446 - p[1]) / 0.0046));
   b.loft({
     rings: noseRings.map(([y, ry, rx]) => ({ p: onHead(0, y, -0.0002), rx, ry })),
     seg: 6,
     rig: H,
-    face: (i, j) =>
-      j === 2 || j === 3
-        ? null
-        : { ...skin, shade: i >= 5 ? 0.86 : 1, over: i >= 3 ? 0xffe4da : 0xffffff, rig: H },
+    face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 5 ? 0.86 : 1, over: FLUSH, rig: H }),
   });
-  // A flush on each cheek, laid on wet: strongest at its middle and gone at its rim.
-  for (const s of [1, -1]) {
-    const [cx, cy] = [0.0091 * s, 0.2394];
-    b.washAt = (p) => Math.max(0, 1 - Math.hypot((p[0] - cx) / 0.0044, (p[1] - cy) / 0.0034));
-    disc(b, cx, cy, 0.0044, 0.0034, 9, 0.00035, { ...skin, over: 0xff9f8f, rig: H });
-    b.washAt = null;
-  }
+  b.washAt = null;
   // The mouth: two lips with the line between them. The upper lip has its bow and turns down to the
   // line (so it sits in its own shade), the lower is fuller and turns up to the light, and the line
   // runs a little past them and up into the corners, tucked into the cheek.
@@ -1427,8 +1430,8 @@ function faceNear(b: RigBuilder): void {
     [0.0002, 0.0005, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0005, 0.0002],
     { ...skin, shade: 0.4, rig: H },
   );
-  const upperLip: Channel = { ...skin, shade: 0.9, over: 0xf0b0a4, rig: H };
-  const lowerLip: Channel = { ...skin, shade: 0.96, over: 0xf2b3a8, rig: H };
+  const upperLip: Channel = { ...skin, shade: 0.88, over: 0xfad0c6, rig: H };
+  const lowerLip: Channel = { ...skin, shade: 0.95, over: 0xfcd3c9, rig: H };
   for (let i = 0; i < us.length - 1; i++) {
     const u0 = us[i]!;
     const u1 = us[i + 1]!;

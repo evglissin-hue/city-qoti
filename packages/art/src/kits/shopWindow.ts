@@ -804,7 +804,10 @@ export function letteredWidth(text: string, h: number): number {
   return Math.max(0, w - 0.24) * h;
 }
 
-/** Paints `text` (capitals) on a face, its middle at (u, y), letters `h` high, no wider than `room`. */
+/**
+ * Paints `text` (capitals) on a face, its middle at (u, y), letters `h` high, no wider than `room`. With
+ * `shade` each stroke throws a painted shadow down and to the right, as a sign painter's do.
+ */
 export function letterOn(
   s: ShapeBuilder,
   f: Face,
@@ -815,6 +818,7 @@ export function letterOn(
   room: number,
   o: number,
   hex: number,
+  shade?: number,
 ): void {
   const fit = Math.min(h, (h * room) / letteredWidth(text, h));
   const k = f.dir === 'z+' || f.dir === 'x-' ? 1 : -1;
@@ -827,6 +831,17 @@ export function letterOn(
     const l = LETTERS[c];
     if (!l) continue;
     const w = l.w * 0.86 * fit;
+    const d = fit * 0.055;
+    if (shade !== undefined)
+      for (const st of l.s)
+        brushOn(
+          s,
+          f,
+          st.map(([a, b]) => [u + k * (x + a * w + d), y - fit / 2 + b * fit - d] as const),
+          fit * 0.075,
+          o - 0.0008,
+          shade,
+        );
     for (const st of l.s)
       brushOn(
         s,

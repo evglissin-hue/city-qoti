@@ -531,7 +531,9 @@ const RESIDENT_GROW_VERTEX = /* glsl */ `
     vec2 qIdle = vec2(fract(qMood * 7.31) - 0.5, (fract(qMood * 13.7) - 0.62) * 0.6) * 1.5;
     float qAt = step(qMood, 0.68) * step(0.35, qTo.z) * step(qFar, 9.0);
     vec2 qGaze = mix(qIdle, clamp(qTo.xy / max(qTo.z, 0.35), vec2(-1.0), vec2(1.0)), qAt);
-    transformed.xy += qGaze * vec2(0.0012, 0.0005);
+    // Along the eye's own round, which turns away from the nose on either side.
+    qGaze *= vec2(0.0012, 0.0005);
+    transformed += vec3(qGaze, -qGaze.x * sign(grow.x) * 0.34);
   } else if (grow.w > 0.5) {
     vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
