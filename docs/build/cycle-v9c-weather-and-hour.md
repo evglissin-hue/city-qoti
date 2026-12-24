@@ -1,0 +1,49 @@
+# V9C: Weather and hour
+
+**Iteration**: V9. **Branch**: `cycle/v9c-weather-and-hour`, from the visual hub with all of V8 in it. The round's brief is `cycle-v9-stone-boat-and-beast.md`; the look it belongs to is in `docs/spec/17-presentation.md`, "Visual direction, third pass" and "Leaf and water [V8]".
+
+## Goal
+
+The hour and the weather happen to the valley, not in front of it. Somebody who looks up from the game should be able to say what time it is, what it did this morning and what it is about to do.
+
+## What is wrong now
+
+Looked at on 2026-12-24: the grown village at the default view, a street, a lane at shoulder height, the river and the meadow, at twelve hours of a summer day and at the main hours of the other three seasons.
+
+1. **Only the middle of the day is good.** From 10 to 15 the picture is clean and bright. From 16 on it goes down in steps to brown: at 18:15, which should be the best quarter of an hour of the day, lit grass is khaki, roofs are brown, no shadow is longer than a house is wide and nothing is gold. The ground gets less than a third of the light it has at noon and the haze lays peach over the rest.
+2. **Dawn is flat.** The sun rises behind the default camera, so nothing has a lit side and a dark side, and there is no moment when the light has reached one thing and not another.
+3. **There is no blue hour.** At 19:30 the valley is dark green under gray, and the windows are pale yellow chips.
+4. **Night is a veil.** From 20:30 to 4:30 one slate color lies over everything: grass, water, hill and sky within a few percent of each other. A full moon and a new one differ by a fifth.
+5. **A bright point can bloom into a ball** half as wide as a house (a glint of low sun on a pane or a well).
+6. **Weather is a filter.** Rain darkens the picture and streaks fall in front of it. There is no before (a rain day rains from midnight) and little after: the ground darkens by a tenth and nothing shines.
+7. **Snow lies on whatever faces up**, the same on the north of a roof as on the south, the same on the first day as on the sixth, the same on a busy street as in a field.
+8. **Fog is a gradient by distance**, so a clock tower fades like the street at its foot.
+9. **Falling leaves are specks in a box round the camera**, from no tree in particular.
+
+## What to build, in this order
+
+1. **The day.** One light table with a low sun at both ends of the day: shadows as long as a street, warm light only where the sun reaches, blue in the shade and the hollows. First light comes down the valley from the hilltops to the roofs to the street; last light goes back up the same way. Mist lies along the river and is gone by nine. Then a blue hour with every window a coal, and a night with a dark country, a moon that lights by its phase, and stars.
+2. **Rain that lands**: a shelf of cloud and a rising wind before it; slanted strokes, splashes on stone and running eaves during; roofs and setts that shine toward the light, puddles that hold the sky and dry from the edge, and a bow over a shower that is still on the hills, after.
+3. **Snow that knows where it is**: by facing, by hour, by day of the winter, by who walks on it.
+4. **Wind one can see coming**: a pale band over the hay, the wood and the washing; leaves and petals that leave a tree and settle near it.
+5. **Storm, fog, frost**: a blink of white and violet; a bank of fog with a top that roofs and the tower stand out of; glints on a clear winter morning.
+6. **The festival night**: lanterns, a fire that lights faces, sparks, fireworks in the river.
+
+## What this track owns
+
+`apps/client/src/render/{lighting,air,frost,wind,look,moon}.ts` and `render/layers/{sky,weather,lights,effects,horizon,festival,festivalFx}.ts`. Elsewhere small, named, additive edits: `render/material.ts` (shared with the other three tracks), `render/env.ts`, `render/renderer.ts` (the light step), `render/post.ts`, the wet and the snow in `render/ground.ts` and `render/snowfield.ts`.
+
+Nothing in the sim, the content, the contracts or the save. What the sky does follows from the calendar, the weather the Mirror shows and a hash, so both laptops see one sky.
+
+## Budgets
+
+- No new full screen pass, no new target. The grown village at the default view on Medium stays within 300 draws. At most two new draws in all, each only while its weather or its season is on.
+- A moving, a still and an idle frame within 10 percent of the branch this one started from, measured with `cpu.mjs` in clear weather by day and at night; rain, snow and fog within 15.
+- Low keeps a cheaper version of everything. With reduced motion or Calm motion nothing flashes, blows across or falls faster than it does now.
+
+## Acceptance
+
+- Before and after of the same views at every hour above, in four seasons, and the after is the one anybody would rather live in. The evening walk's hours (17:00 to 19:00, shoulder height) are judged first.
+- Both lenses still read at noon, at golden hour and at night.
+- Pure functions for everything the hour and the weather decide, with tests: the light stays continuous round the clock, shade keeps a color, the moon's phase shows, a shower has a before and an after, nothing flashes with motion off.
+- "Weather and hour [V9]" in `docs/spec/17-presentation.md`.
