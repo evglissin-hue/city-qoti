@@ -874,6 +874,26 @@ export function letterOn(
   }
 }
 
+/** The card in a shop's door, on its string. */
+export function openCard(s: ShapeBuilder, f: Face, u: number, y: number, o: number): void {
+  const card = 0xf1e6cc;
+  s.surface(SURFACE.plain);
+  for (const k of [-1, 1] as const)
+    brushOn(
+      s,
+      f,
+      [
+        [u + k * 0.026, y + 0.016],
+        [u, y + 0.045],
+      ],
+      0.0011,
+      o,
+      0x5a4434,
+    );
+  faceBox(s, f, u - 0.036, y - 0.017, o, u + 0.036, y + 0.017, o + 0.003, card, true);
+  letterOn(s, f, 'OPEN', u, y, 0.021, 0.06, o + 0.0036, 0x9c3f38);
+}
+
 /** What a shop's board says, by what it sells. */
 export const SHOP_WORDS: Record<Wares, readonly string[]> = {
   bread: ['BREAD & BUNS', 'WARM LOAVES', 'THE EARLY OVEN'],
@@ -941,8 +961,8 @@ export function stepBoard(s: ShapeBuilder, f: Face, u: number, o: number, wares:
   const depthAt = (yy: number): number => o + lean * (1 - yy / h) + 0.0075;
   const word = {
     bread: 'BUNS',
-    cheese: 'BRIE',
-    cloth: 'SALE',
+    cheese: 'CURDS',
+    cloth: 'OFFCUTS',
     candles: 'WICKS',
     fruit: 'RIPE',
     tools: 'POTS',

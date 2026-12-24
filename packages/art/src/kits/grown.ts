@@ -97,7 +97,7 @@ import {
   TURRET_BRIM,
 } from './massing';
 import { barrel, bench, flowerPot, hayBale, sawhorse, wallLantern, weathervane } from './props';
-import { letterOn, SHOP_WORDS, waresOf } from './shopWindow';
+import { letterOn, SHOP_WORDS, stepBoard, waresOf } from './shopWindow';
 import { chairOf } from './trades';
 import { roofColor, FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -1492,6 +1492,20 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         fascia[2] - z1 + 0.002,
         gilt,
         s.close ? mixHex(paint, 0x1d1626, 0.55) : undefined,
+      );
+    });
+  // Today's news on a slate by the door, on its narrower side, out of the way of whoever comes in.
+  if (!corner)
+    s.nearOnly(() => {
+      const k = doorU - sf0 > sf1 - doorU ? 1 : -1;
+      const edge = k > 0 ? sf1 - doorU : doorU - sf0;
+      stepBoard(
+        s,
+        front,
+        doorU + k * Math.min(0.3, Math.max(0.27, edge - 0.1)),
+        0.17,
+        waresOf(trade),
+        (opts?.seed ?? 1) * 0.31,
       );
     });
   s.detail(() => {

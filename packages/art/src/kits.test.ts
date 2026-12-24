@@ -20,8 +20,9 @@ const BUILDING_BUDGETS: Record<string, number> = {
   // tower, a slatted loft, a gallery, a belfry, a great cheese), under roofs laid in courses: up to
   // about a third more than they took as plain boxes.
   // (Every one of them has 100 to 900 more since its windows stand in frames with a reveal and its doors
-  // are made of boards: ten triangles a window, a hundred and some a door.)
-  bakery: 3000,
+  // are made of boards: ten triangles a window, a hundred and some a door. The bakery's window is a case of
+  // bread besides, a thousand of them.)
+  bakery: 4200,
   'brick-kiln': 4000,
   brickworks: 4000,
   'builders-yard': 3500,

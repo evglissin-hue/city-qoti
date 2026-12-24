@@ -24,7 +24,7 @@ import { roofPart, type RoofMaterial } from './roofs';
 import { FLOWERS } from './style';
 import { spotHash, washingGlow } from '../homeCodes';
 import { DRESS, type PaneLook } from '../panes';
-import { displayOf, type Wares } from './shopWindow';
+import { displayOf, openCard, type Wares } from './shopWindow';
 import { SURFACE } from '../surface';
 
 export const IVY = 0x5f9350;
@@ -746,6 +746,7 @@ function shopfrontNear(
   return { fascia: facePoint(f, (u0 + u1) / 2, h + 0.075, o + FASCIA + 0.002), fasciaW: u1 - u0 - 0.1 };
 }
 
+/** A shop's door, set back between its pilasters: a panel to kick, glass in six lights, a brass bar to push. */
 function shopDoor(
   s: ShapeBuilder,
   f: Face,
@@ -756,32 +757,44 @@ function shopDoor(
   rnd: () => number,
   o: number,
 ): void {
-  faceBox(
-    s,
-    f,
-    doorU - door + 0.03,
-    0.02,
-    o,
-    doorU + door - 0.03,
-    h - 0.02,
-    o + 0.025,
-    vary(paint, rnd, 1.2),
-  );
+  const leaf = vary(paint, rnd, 1.2);
+  const [a, b] = [doorU - door + 0.03, doorU + door - 0.03];
+  const [y0, y1] = [0.034, h - 0.04];
+  const front = o + 0.03;
+  const dark = mixHex(leaf, 0x241c30, 0.34);
+  const pale = mixHex(leaf, 0xffffff, 0.24);
+  s.surface(SURFACE.timber);
+  // The leaf, as the frame round its glass and its panel.
+  faceBox(s, f, a, 0, o, b, y0, front + 0.012, mixHex(palette.stone, 0x241c30, 0.1), true);
+  const [ga, gb, g0, g1] = [a + 0.034, b - 0.034, h * 0.46, y1 - 0.034];
+  faceBox(s, f, a, y0, o, b, g0, front, leaf, true);
+  faceBox(s, f, a, g1, o, b, y1, front, leaf, true);
+  faceBox(s, f, a, g0, o, ga, g1, front, leaf, true);
+  faceBox(s, f, gb, g0, o, b, g1, front, leaf, true);
+  const p = (u: number, y: number): V3 => facePoint(f, u, y, front + 0.0012);
+  const out = outwardOf(f);
+  const [pa, pb, p0, p1, m] = [a + 0.03, b - 0.03, y0 + 0.032, g0 - 0.03, 0.013];
+  s.quad(p(pa, p1), p(pb, p1), p(pb - m, p1 - m), p(pa + m, p1 - m), dark, out);
+  s.quad(p(pa, p0), p(pa, p1), p(pa + m, p1 - m), p(pa + m, p0 + m), dark, out);
+  s.quad(p(pa, p0), p(pa + m, p0 + m), p(pb - m, p0 + m), p(pb, p0), pale, out);
+  s.quad(p(pb, p0), p(pb - m, p0 + m), p(pb - m, p1 - m), p(pb, p1), pale, out);
   s.glow(1).surface(SURFACE.glass);
-  paneQuad(
-    s,
-    f,
-    doorU - door + 0.06,
-    h * 0.5,
-    doorU + door - 0.06,
-    h - 0.06,
-    o + 0.03,
-    shopGlass(door * 2 - 0.12, h * 0.5 - 0.06),
-  );
-  s.glow(0).surface(SURFACE.plain);
-  const knob = facePoint(f, doorU + door - 0.07, h * 0.42, o + 0.035);
-  s.blob(knob[0], knob[1], knob[2], 0.012, 0.012, 0.012, palette.mustard, 0);
-  faceBox(s, f, doorU - door - 0.02, 0, o, doorU + door + 0.02, 0.03, o + 0.14, palette.stone);
+  paneQuad(s, f, ga, g0, gb, g1, o + 0.012, shopGlass(gb - ga, g1 - g0));
+  s.glow(0).surface(SURFACE.timber);
+  const bar = mixHex(leaf, 0xffffff, 0.14);
+  const mid = (ga + gb) / 2;
+  faceBox(s, f, mid - 0.005, g0, o + 0.012, mid + 0.005, g1, front - 0.004, bar, true);
+  for (const k of [1 / 3, 2 / 3]) {
+    const y = g0 + (g1 - g0) * k;
+    faceBox(s, f, ga, y - 0.005, o + 0.012, gb, y + 0.005, front - 0.005, bar, true);
+  }
+  // A bar of brass across it, and at the doorstep the card on its string.
+  s.surface(SURFACE.plain);
+  faceBox(s, f, b - 0.026, h * 0.4, front, b - 0.014, h * 0.62, front + 0.016, 0xd3a544, true);
+  if (s.close) openCard(s, f, mid, g1 - 0.075, front + 0.001);
+  s.surface(SURFACE.stone);
+  faceBox(s, f, doorU - door - 0.02, 0, o, doorU + door + 0.02, 0.03, o + 0.15, palette.stone);
+  s.surface(SURFACE.plain);
 }
 
 /** A washing line between two posts with a few things pegged out. */
