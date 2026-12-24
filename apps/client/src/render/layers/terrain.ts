@@ -7,17 +7,26 @@ import {
   InterleavedBufferAttribute,
   NoColorSpace,
   PerspectiveCamera,
-  type MeshStandardMaterial,
+  type MeshLambertMaterial,
 } from 'three';
 import { ChunkedMeshes } from '../chunks';
 import { hash2 } from '../coords';
 import { createWorldEnv, FIRST_FRAME_RADIUS, nearOf, type WorldEnv } from '../env';
 import { BankDecor } from '../bankDecor';
+import { yearDay } from '../flora';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
 import { riverPoint, riverPointOf } from '../river';
-import { BANK_GRID, gridSurfaceY, PIN_SPAN, SURFACE_GRID, SurfaceTiles, tileSurfaceY } from '../surface';
+import {
+  BANK_GRID,
+  GROUND_FELT,
+  gridSurfaceY,
+  PIN_SPAN,
+  SURFACE_GRID,
+  SurfaceTiles,
+  tileSurfaceY,
+} from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -26,7 +35,7 @@ import type { LayerContext, RenderLayer } from './types';
  * valley's edge. Tops are painted by the ground shader; faces carry vertex colors.
  */
 
-/** Grid cells per tile side on sloped tiles (flat tiles are a single quad; at the water, `BANK_GRID`). */
+/** Cuts of a tile's edge where two tiles' surfaces are compared for a seam. */
 const GRID = SURFACE_GRID;
 /**
  * What a top's `gsurf` says of it: the painted ground, and near the river or a pond the ground whose
@@ -300,12 +309,13 @@ function riverNear(tiles: SurfaceTiles, tx: number, tz: number): boolean {
 }
 
 /**
- * A sloped tile: a small grid on the surface. Normals average the slopes on both sides of each
- * vertex (across tile edges too), so the hills shade soft and round even though the grid is coarse.
+ * A sloped tile: a small grid on the surface (`SurfaceTiles.cells`). Normals average the slopes on both
+ * sides of each vertex (across tile edges too), so the hills shade soft and round even though the grid
+ * is coarse.
  */
 function slope(b: TerrainBuilder, tiles: SurfaceTiles, tx: number, tz: number): void {
-  const fine = tiles.fine(tx, tz);
-  const grid = fine ? BANK_GRID : GRID;
+  const grid = tiles.cells(tx, tz);
+  const fine = grid === BANK_GRID;
   const step = 1 / grid;
   const river = fine && riverNear(tiles, tx, tz);
   const surf = !fine ? TOP : river ? RIVER_TOP : POND_TOP;
@@ -502,7 +512,7 @@ export function terrainLayer(): TerrainLayer {
   let chunks: ChunkedMeshes | null = null;
   let ground: GroundTextures | null = null;
   let ao: GroundAo | null = null;
-  let material: MeshStandardMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let tiles: SurfaceTiles | null = null;
   let banks: BankDecor | null = null;
   let env: WorldEnv | undefined;
@@ -557,7 +567,10 @@ export function terrainLayer(): TerrainLayer {
       // to a pad within a tile, so heights reach as far as the largest footprint and one more.
       for (const layer of ['height', 'water', 'occupant'] as const) {
         for (const rect of change.rects.get(layer) ?? [])
-          chunks.markRect(rect, layer === 'height' ? 5 + PIN_SPAN : PIN_SPAN + 1);
+          chunks.markRect(
+            rect,
+            layer === 'height' ? 5 + PIN_SPAN : layer === 'water' ? GROUND_FELT : PIN_SPAN + 1,
+          );
       }
       const painted: LayerName[] = [
         'terrain',
@@ -583,7 +596,8 @@ export function terrainLayer(): TerrainLayer {
       const aoChanged = ao ? ao.update() : false;
       // A backlog (a fresh valley streaming in) gets bigger batches, about 7 ms a frame.
       const rebuilt = chunks ? chunks.rebuild(chunks.pending > 12 ? 6 : 3, nearOf(env, start)) : false;
-      return rebuilt || aoChanged;
+      const bloomed = ground && env ? ground.bloom(yearDay(env.shown)) : false;
+      return rebuilt || aoChanged || bloomed;
     },
     dispose() {
       chunks?.dispose();

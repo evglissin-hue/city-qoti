@@ -113,6 +113,11 @@ export interface WorldEnv {
    * debug or photo mode pin), for layers that change with them (critters).
    */
   shown: { season: number; day: number; hour: number };
+  /**
+   * The meadow's year (`swardYear`, seasons.ts), 0 to 1 each: how tall the grass stands, how bleached it is,
+   * how much of it is spring's new green, and how far the heather is in bloom.
+   */
+  sward: { value: Vector4 };
   /** Ambient critters and weather particles by preset (`QualityPreset.critters`). */
   critters: 'none' | 'some' | 'all';
   /** The river is frozen (0 or 1, eased over a few seconds in the water shader). */
@@ -189,7 +194,8 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
     env.leaf.value.z === (b.turned ?? 0) &&
     env.floor.value.x === (b.bells ?? 0) &&
     env.floor.value.y === (b.foxgloves ?? 0) &&
-    env.floor.value.z === (b.fungi ?? 0)
+    env.floor.value.z === (b.fungi ?? 0) &&
+    env.sward.value.equals(sward.set(...(b.sward ?? HIGH_SUMMER)))
   )
     return false;
   env.snow.value = b.snow;
@@ -200,8 +206,12 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
   env.berry.value = b.berry ?? 0;
   env.leaf.value.set(b.leafOut ?? 1, b.leafDown ?? 0, b.turned ?? 0);
   env.floor.value.set(b.bells ?? 0, b.foxgloves ?? 0, b.fungi ?? 0);
+  env.sward.value.set(...(b.sward ?? HIGH_SUMMER));
   return true;
 }
+
+const HIGH_SUMMER = [1, 0, 0, 0] as const;
+const sward = new Vector4();
 
 /** Anisotropic filtering of the pattern array per preset (capped by the GPU's maximum). */
 export const PATTERN_ANISOTROPY: Record<Quality, number> = { low: 2, medium: 4, high: 8, ultra: 16 };
@@ -271,6 +281,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     frozen: { value: 0 },
     critters: 'some',
     shown: { season: 0, day: 1, hour: 12 },
+    sward: { value: new Vector4(...HIGH_SUMMER) },
     lightMap: createLightMapTarget(),
     lightMapRevision: 0,
     lightWriter: new LightMapWriter(),

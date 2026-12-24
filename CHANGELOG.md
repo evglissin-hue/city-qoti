@@ -15,6 +15,11 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - A wood has an edge and a floor: hazel, hawthorn, bramble, bracken and foxgloves before it, ferns, bluebells, moss, fungi, logs and stumps within, and here and there a dead tree still standing (V8A).
 - Spring and autumn come tree by tree, birches first and oaks last, and winter is boughs and twigs with the snow lying along them (V8A).
 - The country round the town has laid hedges with trees standing in them, gates somebody left open, and old orchards (V8A).
+- The hills roll: their terraces are drawn as the slopes they stand for, and meadow turns to heath and heath to rock over a dozen tiles, with the rock breaking the turf in long ledges and scree run out below (V8C).
+- Grass is laid in washes and strokes, and its flowers can be named: twenty-five plants, each in the ground and the weeks it likes, cowslips in April, poppies and ox-eye daisies in June, knapweed and scabious in August (V8C).
+- Hay is made by the town in high summer: a day in swathes, two in haycocks, then stubble, then the greenest grass in the valley (V8C).
+- Snow takes the shape of the ground, warm white on the crowns and blue in the hollows (V8C).
+- Beyond the valley's edge the country goes on in the same washes, with hedged fields and woods whose crowns catch the sun (V8C).
 
 ## 2026-12-23: V7 Poster paint, pen and enamel
 

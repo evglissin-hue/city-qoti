@@ -2,17 +2,19 @@ import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP, Water } from '@qoti/sim';
 import { deckAt, type BridgeReader } from './bridges';
 import { levelY } from './coords';
+import { LIE_REACH, lieAt, lieBlock } from './lie';
 import { DRY, onCourse, riverOf, riverY, softNoise, WATER_Y, type River } from './river';
 
 /**
  * The ground surface, shared by terrain, water, roads, trees, props and picking.
  *
- * Every tile center sits exactly at its level (so buildings, decor and residents placed at
- * `levelY(h)` stand on the ground). Between four tile centers the ground is two triangles split
- * along the diagonal whose ends agree best, so one-level steps become even slopes and a staircase of
- * levels reads as one diagonal hillside instead of a zigzag. Neighbors two or more levels apart do
- * not blend: each keeps its own level up to the shared edge and the terrain draws a rocky face
- * between them. Tiles under buildings are pinned flat at their building's pad (its door's level, so
+ * Every tile center sits within half a level of its level, where the lie of the land puts it
+ * (`lie.ts`): exactly at it on level ground, under what is built and by the river, eased toward the
+ * ground round it on a hill, so one-level steps read as the rolling country they stand for. (What is
+ * set on the ground asks `surfaceY` for it.) Between four tile centers the ground is two triangles split
+ * along the diagonal whose ends agree best. Neighbors two or more levels apart do not blend: each keeps
+ * its own height up to the shared edge and the terrain draws a rocky face between them. Tiles under
+ * buildings are pinned flat at their building's pad (its door's level, so
  * a footprint across two levels is cut into the hill or banked up as one terrace), with a little
  * flat apron round them and the slopes easing away beyond it. The river's bed and banks are its own
  * (`river.ts`): the banks' ground is carried across its tiles and the river is cut into it, so no bank
@@ -36,13 +38,21 @@ const PIN_REACH_MAX = 1.3;
 /** How many tiles round a pinned tile the surface may be eased (a pin within this many tiles). */
 export const PIN_SPAN = 2;
 /**
- * Grid cells per tile side where the ground is not flat. The grid's vertices are the tile centers,
- * edge middles and corners, and its diagonals run from the tile center to the corners, so it holds
- * the cell triangles exactly.
+ * Grid cells per tile side by a pad or a face. The grid's vertices are the tile centers, edge middles
+ * and corners, and its diagonals run from the tile center to the corners, so it holds the cell
+ * triangles exactly. Open country rolls so gently that a tile's corners say all of it (`cells`).
  */
 export const SURFACE_GRID = 2;
 /** And where a tile is water or has water beside it: banks, shoals and beds need the finer grain. */
 export const BANK_GRID = 6;
+/**
+ * How far round a change of height or water the drawn ground moves, in tiles: a layer that stands things on
+ * the ground sets them again that far.
+ */
+export const GROUND_FELT = LIE_REACH + 1;
+/** How far (world units) the ground may lie off the plain through a tile's corners and still be drawn by them. */
+const GENTLE_BOW = 0.012;
+const GENTLE_TWIST = 0.05;
 /** How far past a built-on tile's edge a river bank stays at the pad's level, and eases over (tiles). */
 const QUAY = 0.05;
 const QUAY_EASE = 0.3;
@@ -101,7 +111,7 @@ export const RIM_TILES = 6;
  * through a gorge. Drawing only: the sim's heights, and everything it does with them, are
  * untouched.
  */
-export function rimLevel(r: SurfaceReader, tx: number, tz: number): number {
+export function rimLevel(r: Pick<SurfaceReader, 'height' | 'water'>, tx: number, tz: number): number {
   const h = r.height(tx, tz);
   const edge = Math.min(tx, tz, MAP_SIZE - 1 - tx, MAP_SIZE - 1 - tz);
   if (edge >= RIM_TILES || r.water(tx, tz)) return h;
@@ -142,7 +152,7 @@ export function rimFoot(tx: number, tz: number): number {
 /** How far along the rim a river's banks slope up from it, in tiles. */
 const RIM_GORGE = 10;
 
-function wetAt(r: SurfaceReader, x: number, z: number): boolean {
+function wetAt(r: Pick<SurfaceReader, 'water'>, x: number, z: number): boolean {
   return x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && r.water(x, z) !== 0;
 }
 
@@ -195,6 +205,9 @@ export class SurfaceTiles {
   private kinds = new Uint8Array(0);
   private fines = new Uint8Array(0);
   private roads = new Uint8Array(0);
+  /** Grid cells a side of each cached tile (0 not asked yet), and what the lie of the land adds to it. */
+  private sides = new Uint8Array(0);
+  private lies = new Float32Array(0);
   /** 1 when a pinned tile lies within PIN_SPAN tiles of the tile (cached regions only). */
   private nearPins = new Uint8Array(0);
   /** The pins of the cached block and a PIN_SPAN ring round it (scratch for `nearPins`). */
@@ -233,19 +246,23 @@ export class SurfaceTiles {
       this.kinds = new Uint8Array(n);
       this.fines = new Uint8Array(n);
       this.roads = new Uint8Array(n);
+      this.sides = new Uint8Array(n);
+      this.lies = new Float32Array(n);
       this.nearPins = new Uint8Array(n);
       this.wets = new Float32Array(n);
       this.stills = new Float32Array(n);
     }
     let wet = false;
     let still = false;
+    this.sides.fill(0, 0, n);
+    lieBlock(this.reader, x0, z0, this.cw, this.ch, rimLevel, this.lies);
     for (let z = 0; z < this.ch; z++) {
       for (let x = 0; x < this.cw; x++) {
         const i = z * this.cw + x;
         const tx = clampTile(x0 + x);
         const tz = clampTile(z0 + z);
         this.lv[i] = this.readLevel(tx, tz);
-        this.ys[i] = this.readY(tx, tz);
+        this.ys[i] = this.readY(tx, tz, this.lies[i]!);
         this.pins[i] = this.reader.occupant(tx, tz) ? 1 : 0;
         const kind = this.readKind(tx, tz);
         this.kinds[i] = kind;
@@ -371,9 +388,46 @@ export class SurfaceTiles {
     return Math.round((at(lo - 1) + at(hi + 1)) / 2);
   }
 
-  private readY(tx: number, tz: number): number {
-    if (this.reader.water(tx, tz)) return BED_Y;
-    return levelY(this.readLevel(tx, tz));
+  private readY(tx: number, tz: number, lie?: number): number {
+    const r = this.reader;
+    if (r.water(tx, tz)) return BED_Y;
+    if (r.occupant(tx, tz)) return levelY(this.readLevel(tx, tz));
+    return levelY(rimLevel(r, tx, tz) + (lie ?? lieAt(r, tx, tz, rimLevel)));
+  }
+
+  private readCells(x: number, z: number): number {
+    if (this.fine(x, z)) return BANK_GRID;
+    const i = this.slot(x, z);
+    if (i >= 0) {
+      if (this.nearPins[i]) return SURFACE_GRID;
+    } else
+      for (let dz = -PIN_SPAN; dz <= PIN_SPAN; dz++)
+        for (let dx = -PIN_SPAN; dx <= PIN_SPAN; dx++) if (this.pinned(x + dx, z + dz)) return SURFACE_GRID;
+    const own = this.level(x, z);
+    for (let k = 0; k < 9; k++) {
+      const [nx, nz] = [x - 1 + (k % 3), z - 1 + ((k / 3) | 0)];
+      if (Math.abs(this.level(nx, nz) - own) > 1) return SURFACE_GRID;
+      NEAR[k] = this.y(nx, nz);
+    }
+    const [a, b, c, d, y, e, f, g, h] = NEAR as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    const bow = Math.abs((a + c + f + h + 2 * (b + d + e + g) - 12 * y) / 16);
+    const twist = Math.max(
+      Math.abs(a + y - b - d),
+      Math.abs(c + y - b - e),
+      Math.abs(f + y - d - g),
+      Math.abs(h + y - e - g),
+    );
+    return bow < GENTLE_BOW && twist < GENTLE_TWIST ? 1 : SURFACE_GRID;
   }
 
   private readWet(x: number, z: number): number {
@@ -472,6 +526,16 @@ export class SurfaceTiles {
     return i >= 0 ? this.fines[i] === 1 : this.readFine(clampTile(x), clampTile(z));
   }
 
+  /**
+   * Grid cells a side the tile's ground is drawn on: `BANK_GRID` at the water, `SURFACE_GRID` where a pad
+   * or a face is near or the ground turns sharply, 1 where its four corners say it all.
+   */
+  cells(x: number, z: number): number {
+    const i = this.slot(x, z);
+    if (i < 0) return this.readCells(clampTile(x), clampTile(z));
+    return this.sides[i] || (this.sides[i] = this.readCells(x, z));
+  }
+
   road(x: number, z: number): boolean {
     const i = this.slot(x, z);
     return i >= 0 ? this.roads[i] === 1 : !!this.reader.road?.(clampTile(x), clampTile(z));
@@ -489,6 +553,7 @@ export class SurfaceTiles {
   }
 }
 
+const NEAR = new Array<number>(9).fill(0);
 const L = [0, 0, 0, 0];
 const Y = [0, 0, 0, 0];
 const S = [0, 0, 0, 0];
@@ -538,7 +603,7 @@ export function tileSurfaceY(t: SurfaceTiles, tx: number, tz: number, px: number
     if (e02 && (IN[0] || IN[2])) IN[0] = IN[2] = true;
     if (e13 && (IN[1] || IN[3])) IN[1] = IN[3] = true;
   }
-  const landY = levelY(t.level(tx, tz));
+  const landY = Y[own]!;
   for (let k = 0; k < 4; k++) {
     if (IN[k]) {
       S[k] = Y[k]!;
@@ -682,18 +747,18 @@ export function gridSurfaceY(
   g: number,
 ): number {
   const at = (a: number, b: number): number => tileSurfaceY(t, tx, tz, tx + a, tz + b);
-  if (g !== SURFACE_GRID) {
-    // Along an edge with a plain tile the finer grid keeps to the plain one's straight lines, so the
-    // two never part.
-    const alongZ = (i === 0 && !t.fine(tx - 1, tz)) || (i === g && !t.fine(tx + 1, tz));
-    const alongX = (j === 0 && !t.fine(tx, tz - 1)) || (j === g && !t.fine(tx, tz + 1));
-    const k = g / SURFACE_GRID;
-    if (alongZ && j % k !== 0) {
+  // Along an edge with a tile on a coarser grid the finer one keeps to the coarser one's straight lines,
+  // so the two never part.
+  if ((i === 0 || i === g) && j !== 0 && j !== g) {
+    const k = g / Math.min(g, t.cells(i === 0 ? tx - 1 : tx + 1, tz));
+    if (j % k !== 0) {
       const c = Math.floor(j / k) * k;
       const f = (j - c) / k;
       return at(i / g, c / g) * (1 - f) + at(i / g, (c + k) / g) * f;
     }
-    if (alongX && i % k !== 0) {
+  } else if ((j === 0 || j === g) && i !== 0 && i !== g) {
+    const k = g / Math.min(g, t.cells(tx, j === 0 ? tz - 1 : tz + 1));
+    if (i % k !== 0) {
       const c = Math.floor(i / k) * k;
       const f = (i - c) / k;
       return at(c / g, j / g) * (1 - f) + at((c + k) / g, j / g) * f;
@@ -712,7 +777,7 @@ export function surfaceY(t: SurfaceTiles, px: number, pz: number): number {
   const z = Math.min(MAP_SIZE - 1e-6, Math.max(0, pz));
   const tx = Math.floor(x);
   const tz = Math.floor(z);
-  const n = t.fine(tx, tz) ? BANK_GRID : SURFACE_GRID;
+  const n = t.cells(tx, tz);
   const fx = (x - tx) * n;
   const fz = (z - tz) * n;
   const i = Math.min(n - 1, Math.floor(fx));

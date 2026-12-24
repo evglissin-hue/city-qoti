@@ -22,6 +22,7 @@ import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
 import * as Hm from './homes';
+import * as La from './land';
 import * as Lm from './lamplight';
 import * as Ln from './lanterns';
 import * as Le from './leisure';
@@ -56,6 +57,7 @@ import * as Y from './yard';
 
 // prettier-ignore
 export const kits: readonly Kit[] = [
+  La.anthill,
   Tr.apiaryKit,
   D.appleTree,
   Gn.arborSeat,
@@ -78,7 +80,6 @@ export const kits: readonly Kit[] = [
   Wd.bluebells,
   D.bollard,
   Fe.bonfire,
-  N.boulder,
   Wd.bracken,
   Wd.bramble,
   Lm.brazier,
@@ -126,6 +127,7 @@ export const kits: readonly Kit[] = [
   Fe.festivalStall,
   Fe.festivalTable,
   Cs.fieldGate,
+  La.fieldStone,
   Cs.fieldWall,
   W.fishersHutKit,
   Wa.flagIris,
@@ -160,6 +162,7 @@ export const kits: readonly Kit[] = [
   Gd.hangingBasket,
   Ln.hangingLantern,
   Wd.hawthorn,
+  La.haycock,
   Wd.hazel,
   D.hedge,
   T.hedgerow,
@@ -177,6 +180,7 @@ export const kits: readonly Kit[] = [
   Cs.laidHedge,
   Ln.lampPost,
   Ln.lantern,
+  La.ledge,
   Ts.libraryKit,
   Ep.lighthouseKit,
   N.lilyPads,
@@ -238,7 +242,6 @@ export const kits: readonly Kit[] = [
   Se.ringBench,
   Tr.riverDockKit,
   Wa.riverStone,
-  N.rock,
   Wd.rootBoulder,
   Cg.roseArch,
   T.rowan,
@@ -247,6 +250,7 @@ export const kits: readonly Kit[] = [
   W.sawpitKit,
   Cz.scarecrow,
   Sv.schoolKit,
+  La.scree,
   N.sedge,
   Le.seeSaw,
   Se.settle,
@@ -261,6 +265,7 @@ export const kits: readonly Kit[] = [
   V.smithyKit,
   Wd.snag,
   V.spinnerKit,
+  La.standingStone,
   Sw.steamMillKit,
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
@@ -268,6 +273,7 @@ export const kits: readonly Kit[] = [
   Sd.streetClock,
   Ln.streetLamp,
   Sg.sundial,
+  La.swath,
   Le.swing,
   Le.swingSeat,
   Tr.tailorKit,
@@ -292,7 +298,6 @@ export const kits: readonly Kit[] = [
   B.well,
   Gd.wildflowerDrift,
   Gd.wildflowerVerge,
-  N.wildflowers,
   T.willow,
   B.windmill,
   Cp.wishingWell,

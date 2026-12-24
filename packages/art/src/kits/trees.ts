@@ -1103,7 +1103,8 @@ function draw(
       t.lumps(crown);
       return;
     }
-    if (pine || year & TREE_YEAR.leaf) t.crown(crown, far);
+    // (The old pine of the hilltops has tables of needles in place of boughs, and keeps them all year too.)
+    if (pine || S.cones || year & TREE_YEAR.leaf) t.crown(crown, far);
     if (!pine && year & TREE_YEAR.bare) winterTwigs(t, crown, S, far, rnd);
     fruit(t, afar ? fewLobes(crown, AFAR.fruit) : crown, S, far, year, rnd);
   }
