@@ -46,6 +46,7 @@ export class CardPlay {
       t.note('card.lines', String(table.lines.length));
       const walked = table.lines.some((l) => source(l.key) === 'walk');
       t.note('card.morning', walked ? 'what was noticed' : 'the town’s own');
+      t.note('card.for-both', table.lines.some((l) => l.lane === 'both') ? 'a line' : 'nothing');
       if (walked) this.hidden();
       else
         for (const lane of ['hearth', 'ledger', 'both'] as const)

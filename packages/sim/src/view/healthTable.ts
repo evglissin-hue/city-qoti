@@ -1,9 +1,10 @@
 // The health checks of what lies on the table (docs/spec/23-two-at-the-table.md, Acceptance): what could
-// leave two people stuck, bored or cheated by any of it. A line on the card that never goes; a lane with nothing in it for days; a riddle that never opens or leaves whoever it is out in the
-// street; an undertaking that was past saving the day it was laid; a petition nobody in town brought; a
-// memory lost with somewhere to sit still standing on its spot; a walk that is never over; an act that
-// takes two and is never to be begun; a turn of the valley that parts somebody from the town; somebody who
-// stands in and is not there. `HealthWatch` (health.ts) calls `check` with the rest and says what each kind
+// leave two people stuck, bored or cheated by any of it. A line on the card that never goes; a lane with
+// nothing in it for days; a riddle that never opens or leaves whoever it is out in the street; an
+// undertaking that was past saving the day it was laid; a petition nobody in town brought; a memory lost
+// with somewhere to sit still standing on its spot; a walk that is never over; an act that takes two and is
+// never to be begun; a turn of the valley that parts somebody from the town; somebody who stands in and is
+// not there. `HealthWatch` (health.ts) calls `check` with the rest and says what each kind
 // means. Read-only, like the watch: what it has seen is kept here, never in state.
 import { content, KEEPSAKES, TABLE } from '@qoti/content';
 import { DAYS_PER_SEASON, MAP_SIZE, TABLE_LANES, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../constants';
@@ -96,15 +97,17 @@ export class TableWatch {
     }
   }
 
-  /** lane-empty: a Village whose card has had nothing in a lane for days, when it is not a walk's morning. */
+  /** lane-empty: a Village whose card has had nothing in a lane for days, when the lane was the town's to fill. */
   private lanes(state: WorldState, out: HealthIssue[]): void {
     const day = dayIndex(state.tick);
     if (hourOf(state.tick) !== LANE_HOUR || day === this.laneDay || state.table.day < 0) return;
     this.laneDay = day;
+    if (!rankAtLeast(state, 'village')) return this.empty.clear();
+    // On the morning after a walk a lane may be what was noticed on it, and nothing where nothing was.
     const walked = state.table.lines.some((l) => l.key.startsWith('walk:'));
-    if (walked || !rankAtLeast(state, 'village')) return this.empty.clear();
     for (const lane of TABLE_LANES) {
-      const n = state.table.lines.some((l) => l.lane === lane) ? 0 : (this.empty.get(lane) ?? 0) + 1;
+      const ours = !walked || TABLE.afterWalk.includes(lane);
+      const n = !ours || state.table.lines.some((l) => l.lane === lane) ? 0 : (this.empty.get(lane) ?? 0) + 1;
       this.empty.set(lane, n);
       if (n === EMPTY_LANE_DAYS)
         out.push({ kind: 'lane-empty', id: 0, text: `nothing in the ${lane} lane for ${n} days running` });

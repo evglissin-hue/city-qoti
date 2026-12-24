@@ -90,11 +90,14 @@ describe('lane-empty', () => {
     expect(days(s, 1, w)).toEqual([expect.stringContaining('ledger')]);
   });
 
-  it('counts no morning after a walk, and nothing in a Hamlet', () => {
+  it('minds only the lane for both on the morning after a walk, and nothing in a Hamlet', () => {
     voices();
     const s = village(30, 14);
-    s.table.lines = lines([{ key: 'walk:1' }]);
+    // Nothing for the Ledger was noticed, and that is as it may be.
+    s.table.lines = lines([{ key: 'walk:1' }, { key: 'gap:1', lane: 'both' }]);
     expect(days(s, EMPTY_LANE_DAYS + 1, new HealthWatch())).toEqual([]);
+    s.table.lines = lines([{ key: 'walk:1' }]);
+    expect(days(s, EMPTY_LANE_DAYS + 1, new HealthWatch())).toEqual([expect.stringContaining('both')]);
     s.table.lines = [];
     s.charter.rank = 'hamlet';
     expect(days(s, EMPTY_LANE_DAYS + 1, new HealthWatch())).toEqual([]);
