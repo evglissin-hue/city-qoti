@@ -6,6 +6,7 @@
 // surface, so a part joins the pools the beasts were always drawn in.
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import type { V3 } from '../geometry';
+import { WARM_SURFACE } from '../surface';
 
 /** A paint at a point of a skin: one color, or one by the place and the way it faces. */
 export type Paint = number | ((p: V3, n: V3) => number);
@@ -588,15 +589,15 @@ export class Hide {
     return this;
   }
 
-  /** The part, with the kit's attributes. */
-  build(): BufferGeometry {
+  /** The part, with the kit's attributes: warm to the snow (surface.ts), or `cold` for a thing that is not alive. */
+  build(cold = false): BufferGeometry {
     const g = new BufferGeometry();
     const n = this.pos.length / 3;
     g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
     g.setAttribute('glow', new Float32BufferAttribute(new Float32Array(n), 1));
-    g.setAttribute('surface', new Uint8BufferAttribute(new Uint8Array(n), 1));
+    g.setAttribute('surface', new Uint8BufferAttribute(new Uint8Array(n).fill(cold ? 0 : WARM_SURFACE), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
     return g;

@@ -1287,6 +1287,6 @@ export function spadeArt(): BufferGeometry {
   const earth = 0x6b4e36;
   h.ball([0.002, 0, 0.004], [0.052, 0.019, 0.036], 7, 4, earth);
   h.ball([0.05, 0, -0.022], [0.026, 0.013, 0.022], 6, 3, tone(earth, 0x2c1f16, 0.2));
-  spadeGeo = h.build();
+  spadeGeo = h.build(true);
   return spadeGeo;
 }

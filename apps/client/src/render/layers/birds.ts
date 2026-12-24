@@ -12,7 +12,7 @@ import {
   type FlierKind,
   type StorkArt,
 } from '@qoti/art';
-import { MAP_SIZE, TICKS_PER_HOUR, TICKS_PER_SECOND, treeSpecies } from '@qoti/sim';
+import { MAP_SIZE, Terrain, TICKS_PER_HOUR, TICKS_PER_SECOND, treeSpecies } from '@qoti/sim';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -558,15 +558,25 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       }
     branches.sort((a, b) => b.y - a.y || a.x - b.x || a.z - b.z);
     const roof = branches[0]?.y ?? groundY(mm, wx, wz) + 2;
-    // Their field: the first open ground a good way off, round from a seeded bearing.
+    // Their field: the most open ground a good way off and out of the town, plowed for choice.
     let field: Spot = { x: wx + 24, y: roof, z: wz };
-    for (let i = 0; i < 24; i++) {
-      const a = (hash2(seed, 5, 1019) + i / 24) * 6.283;
-      const [x, z] = [Math.floor(wx + Math.sin(a) * 26), Math.floor(wz + Math.cos(a) * 26)];
-      if (x < 6 || z < 6 || x > MAP_SIZE - 6 || z > MAP_SIZE - 6) continue;
-      if (mm.tree(x, z) || mm.occupant(x, z) || mm.water(x, z)) continue;
+    let most = 0;
+    for (let i = 0; i < 48; i++) {
+      const a = (hash2(seed, 5, 1019) + (i % 24) / 24) * 6.283;
+      const far = i < 24 ? 24 : 34;
+      const [x, z] = [Math.floor(wx + Math.sin(a) * far), Math.floor(wz + Math.cos(a) * far)];
+      if (x < 8 || z < 8 || x > MAP_SIZE - 8 || z > MAP_SIZE - 8) continue;
+      if (Math.hypot(x - cx, z - cz) < 20) continue;
+      let open = 0;
+      for (let dz = -4; dz <= 4; dz += 2)
+        for (let dx = -4; dx <= 4; dx += 2) {
+          const [qx, qz] = [x + dx, z + dz];
+          if (mm.tree(qx, qz) || mm.occupant(qx, qz) || mm.water(qx, qz) || mm.road(qx, qz)) continue;
+          open += mm.terrain(qx, qz) === Terrain.field ? 1.6 : 1;
+        }
+      if (open <= most) continue;
+      most = open;
       field = { x: x + 0.5, y: groundY(mm, x + 0.5, z + 0.5) + 0.1, z: z + 0.5 };
-      break;
     }
     return { wood: { x: wx + 0.5, y: roof, z: wz + 0.5 }, branches, field };
   }
