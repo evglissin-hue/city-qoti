@@ -2,6 +2,8 @@
 
 Written by I4X (the I4 master) on 2026-12-21, against the hub at wave one's merge, from two read-only surveys of the code (parcels, the rim, water, deposits and carriers; threats, landmarks and time-lapse). Wave two waits for wave one to reach `main`. Its contracts cycle, I4.5, is planned first: its master reads this file against the code of that day, confirms or replaces each proposed ruling below with a reason, and makes this file the wave's notes as `i4-wave-notes.md` was for wave one. Nothing here is built.
 
+**Since then (2026-12-23)**: E1 Two at the table (`docs/spec/23-two-at-the-table.md`) went in between the two waves and took **save version 15** (`migrate14to15`, eight table slices). Wherever this file or `cycle-i4-5-contracts.md` says version 15, read 16, and take the fixture from version 15. E1H also lets the map change by itself at midwinter (`systems/wilds/`): parcels, canals and levees should say what a turn may not touch (`rules` of the turns).
+
 ## Scope
 
 The roadmap's I4 Town items that wave one left (`30-roadmap.md`, I4 Town; the owner split the iteration on 2026-12-20):

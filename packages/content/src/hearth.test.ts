@@ -110,6 +110,9 @@ describe('the Chronicle', () => {
     'project-cancelled': ['project', 'credit'],
     'project-done': ['project', 'hands'],
     'project-started': ['project', 'credit'],
+    // The hand of undertakings: the season's name and the two cards it is made of.
+    'season-named': ['a', 'b', 'name', 'season'],
+    'writers-chapter': ['chapter'],
     // The era's first page.
     'era-began': ['era'],
   };

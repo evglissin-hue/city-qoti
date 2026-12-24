@@ -132,7 +132,8 @@ export const writer: CardRule = {
   },
   judged(state, ctx, u) {
     const text = chapter(state, u);
-    if (text) chronicle(state, ctx, 'writers-chapter', { text: [['chapter', text]], variant: 0 });
+    const variant = roll(state, 'writers-chapter', 3, dayIndex(state.tick));
+    if (text) chronicle(state, ctx, 'writers-chapter', { text: [['chapter', text]], variant });
   },
   // The place they liked best.
   spots(_state, u) {

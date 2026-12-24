@@ -191,7 +191,7 @@ export const honestPound: UndertakingDef = {
   renown: 3,
   effects: [{ key: 'prices', n: -50 }],
   terms: ['pay-by-purse'],
-  n: { coins: 3, light: 200, heavy: 800, cross: -8, percent: 78, floor: 25 },
+  n: { coins: 3, light: 200, heavy: 800, cross: -8, percent: 72, floor: 25 },
   kept: [
     '{value} households in {town} end the season with something in the jar. The jar has been moved to a better shelf.',
     'Everybody paid what they could and nobody had to say how much that was. {town} is a little prouder of itself than it lets on.',
@@ -402,7 +402,7 @@ export const lastApples: UndertakingDef = {
   effects: [],
   terms: ['windfall'],
   fewer: true,
-  n: { waste: 25, percent: 45, enough: 12 },
+  n: { waste: 25, percent: 70, enough: 12 },
   kept: [
     'The last apple in {town} was picked up, looked at, and eaten on the spot. The wasps have been told there is nothing for them here.',
     'Hardly an apple went to waste this autumn. There is cider under several beds.',
@@ -443,7 +443,7 @@ export const sledgeRoad: UndertakingDef = {
     { key: 'firewood', n: 16 },
   ],
   terms: ['pass-open'],
-  n: { percent: 150, least: 40 },
+  n: { percent: 230, least: 80 },
   kept: [
     'The sledge took {value} loads down the hill this winter and came back up it empty, which is the clever part.',
     '{town} kept the road open all winter by the simple method of using it. The carrier has frostbitten eyebrows and a full purse.',
@@ -492,7 +492,7 @@ export const nightMarket: UndertakingDef = {
     { key: 'noise', n: 3 },
   ],
   terms: [],
-  n: { percent: 215, least: 40 },
+  n: { percent: 170, least: 40 },
   kept: [
     '{value} coins across the counters of {town} in one evening, most of them warm.',
     'The night market took {value} coins in an evening. Somebody has been selling hot chestnuts, and nobody knows where they get them.',

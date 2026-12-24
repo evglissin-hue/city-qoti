@@ -144,18 +144,28 @@ export function withSeats(state: WorldState, place: Place): Place[] {
   return openPlaces(state).filter((p) => p.id === place.id || (loose(p) && beside(place, p)));
 }
 
+/** The visitors this evening at these places together. */
+export function visitorsAt(state: WorldState, places: readonly Place[]): number {
+  let n = 0;
+  for (const p of places) n += crowdAt(state, p.id);
+  return n;
+}
+
+/** The grown-up seats at these places together. */
+export function seatsAt(places: readonly Place[]): number {
+  let n = 0;
+  for (const p of places) n += p.seats - p.childSeats;
+  return n;
+}
+
 /** The visitors this evening at a place and at the seats round it. */
 export function crowdRound(state: WorldState, place: Place | undefined): number {
-  let n = 0;
-  if (place) for (const p of withSeats(state, place)) n += crowdAt(state, p.id);
-  return n;
+  return place ? visitorsAt(state, withSeats(state, place)) : 0;
 }
 
 /** The grown-up seats at a place and round it. */
 export function seatsRound(state: WorldState, place: Place | undefined): number {
-  let n = 0;
-  if (place) for (const p of withSeats(state, place)) n += p.seats - p.childSeats;
-  return n;
+  return place ? seatsAt(withSeats(state, place)) : 0;
 }
 
 /** Somewhere with folk at it, as anybody walking through town would count it: a place and the seats by it. */

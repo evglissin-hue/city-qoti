@@ -35,6 +35,33 @@ See the hub brief's table. `render/layers/nature.ts` and `kits/nature.ts` are V8
 
 The sim's trees (species, growth, felling, charm), planted ornamental trees that are decor (`kits/decor.ts`), the meadow (V8C).
 
-## As built
+## As built (2026-12-23)
 
-(to be written by the cycle)
+Nothing in the sim, the map or the content table changed. What a wood looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]"; what follows is where things are, what was tried and left, and what joining the river to it brought.
+
+**Where things are**
+
+- `packages/art/src/kits/treeForms.ts`: the seven species as architecture (stems, boughs, lobes; five grown shapes, a veteran and three young ones each) and not one vertex. `kits/trees.ts` draws a form at three distances. `crown.ts` has the lobe and its sprays, `leafCard.ts` the atlas of leaf cuts.
+- `kits/woodland.ts`: everything in a wood that is not a tree. `kits/countryside.ts`: hedges, standards, gates, orchards.
+- `apps/client/src/render/woods.ts`: what a tree is and what grows at its foot, from the tree layer and a hash of the tile (`woodlandAt`, `standing`). `layers/woodland.ts` lays it, `plants.ts` pools it, `orchards.ts` finds the old rows.
+- `render/treeMaterial.ts`: one material for all of it. It lights a leaf from its lobe, turns the year tree by tree, and moves with the one wind. `render/shapePool.ts` keeps every far shape's vertices in one texture, so all the far trees are one draw.
+- See them at `?scene=woods` in the gallery: every species, shape and stage, near and far, any day of the year.
+
+**What was tried for a crown, and what was kept**
+
+- *Leaf cards alone*, near and far, as V7 had them: a card takes its light from its own plane, so a crown came out as folded plates. Turning the normals outward softened it and left the seams.
+- *Solid lumps with a leafy rim*: a good mass, and a hard ball the moment the pen drew round it. It lives on for the ghost of a tree nobody has planted yet, whose material knows no leaves.
+- *Lobes* (kept): the mass is a card that always faces the eye, lit as the ball it stands for, and the sprays near by hang over that same card. All of a lobe's cards lie at the lobe's own depth, which is why the pen draws round lobes and never round leaves.
+- *Shafts of light in the clearings* at the golden hour were built, looked at from four hours and taken out: they read as smudges on the glass.
+
+**What joining it brought**
+
+- *A third drawing of a tree.* The woods and the river were each within budget and the whole valley from its far rim was not: with every tree on the map in view, the forest cost twice what V7's did. From 74 tiles on, a tree is drawn with only what still shows of it there: its lobes, a stem and no boughs (`AFAR` in `kits/trees.ts`, `TREE_AFAR_DISTANCE` in `layers/trees.ts`), a third of the triangles, and the far level's own pool. No swap can be seen at any of the three distances (`packages/art/src/trees.test.ts`, `render/scatter.test.ts`).
+- *Stand-in light.* The check that a far kit stays inside its near one's outline took a leaf card's four corners for its middle. It knows a card's foot from its spread now (`standIns.test.ts`).
+
+**Numbers**: in the hub's brief (`cycle-v8-leaf-and-water.md`, As built), old and new in turns.
+
+**What I would do next**
+
+- The trees people plant (`kits/decor.ts`, the orchards' fruit trees) still draw in the kits' own material, as leaf cards over a dark core. Beside the new woods they look a little older than they are; growing them from `treeForms.ts` would bring them along.
+- Where trees were felled there is grass a day later. A stump for a season would need something to remember it: the tree layer does not.

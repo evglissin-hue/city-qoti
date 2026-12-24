@@ -222,7 +222,7 @@ describe('ground surface', () => {
           const g = buildTerrainChunk(tiles, cx, cz);
           const used = process.cpuUsage(t0);
           best = Math.min(best, (used.user + used.system) / 1000);
-          if (k === 0) tris += g ? g.getAttribute('position').count / 3 : 0;
+          if (k === 0) tris += g ? g.index!.count / 3 : 0;
         }
         times.push(best);
       }

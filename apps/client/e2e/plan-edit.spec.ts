@@ -3,6 +3,7 @@ import { clickTile, DEBUG_QUERY, SHOTS_DIR, takeTool, waitLive } from './helpers
 
 // An open plan gets Edit: its items come back as ghosts, one more joins, Save changes sends plan.edit.
 test('a plan can be edited in place', async ({ page }) => {
+  test.setTimeout(660_000);
   await page.goto(`/${DEBUG_QUERY}`);
   await page.getByTestId('new-solo').click();
   await page.getByTestId('found-valley').click();

@@ -3,10 +3,14 @@
 // 2 and 6). {words} filled by the sim: {season} "summer", {name} the season's name, {helper} a resident.
 import type { ChronicleTemplate } from './types';
 
-/** A card brought off, or not: its own words (`kept`, `missed`) are the page's lines. */
+/** A card brought off, or not. Its own words (`kept`, `missed`) are the page; these are for a card with none. */
 export const undertaking: ChronicleTemplate = {
   kind: 'undertaking',
-  text: ['{town} undertook something this season, and it is remembered differently by everybody.'],
+  text: [
+    '{town} undertook something this season, and it is remembered differently by everybody.',
+    'What {town} said it would do this season, and what it did, are both written down somewhere.',
+    'The season is over, and so is what {town} meant to do with it.',
+  ],
   notable: true,
 };
 
@@ -24,7 +28,11 @@ export const seasonNamed: ChronicleTemplate = {
 /** What the Writer from the City wrote: the four places, in order, and what was found at each. */
 export const writersChapter: ChronicleTemplate = {
   kind: 'writers-chapter',
-  text: ['From the book: "{chapter}"'],
+  text: [
+    'From the book: "{chapter}"',
+    'The book has come up with the carrier, in brown paper. {town} is on page forty. "{chapter}"',
+    'The page about {town} has been read out loud at the bar, twice. "{chapter}"',
+  ],
   notable: true,
 };
 

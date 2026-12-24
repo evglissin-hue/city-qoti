@@ -66,7 +66,7 @@ test('a bench with something to remember is asked about before it is moved, and 
   test.setTimeout(900_000);
   const slow = { timeout: 90_000 };
   await page.goto(`/${QUERY}`);
-  await waitLive(page, 280_000);
+  await waitLive(page);
   await page.getByTestId('speed-0').click();
   await expect.poll(() => page.evaluate(() => window.__qoti.clock()?.speed), slow).toBe(0);
   const before = (await bench(page))!;

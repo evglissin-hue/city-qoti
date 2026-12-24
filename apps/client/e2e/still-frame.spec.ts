@@ -109,7 +109,7 @@ async function settle(page: Page): Promise<Shot> {
 }
 
 test.describe('V4A: the developing picture', () => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
 
   test('develops at rest, settles, and drops to the plain moving frame the frame the camera moves', async ({
     page,

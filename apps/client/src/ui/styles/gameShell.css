@@ -23,6 +23,12 @@
   pointer-events: auto;
 }
 
+/* What only explains, or only holds the place of something, never catches the pointer. (Said here, by more
+   than the rule above says it: a component's own sheet may load before this one.) */
+.game-ui > :is(.edition-slot, .peek-card, .tips-card) {
+  pointer-events: none;
+}
+
 .topbar {
   position: absolute;
   top: 10px;

@@ -61,6 +61,18 @@ const BUILDING_BUDGETS: Record<string, number> = {
   theater: 6800,
 };
 
+/**
+ * The bigger things of the woods and the old fields (nature's others get 160). They are this fine only
+ * within thirty tiles of the eye and stand by the dozen there, not by the thousand; past that their far
+ * level is a quarter of it or less.
+ */
+const NATURE_BUDGETS: Record<string, number> = {
+  hawthorn: 180,
+  'mossy-log': 180,
+  'old-apple': 220,
+  snag: 300,
+};
+
 /** Grown and village buildings draw at a distance in their low detail: keep that cheap. */
 const LOW_BUDGET = 1500;
 
@@ -148,11 +160,14 @@ describe('art kits', () => {
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
       } else if (kit.kind === 'nature') {
         // Scattered by the thousand: keep them tiny, and the low version no bigger.
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(160);
-        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
+        const near = tris(kit.id, {});
+        const far = tris(kit.id, { lod: 'low' });
+        expect(near, kit.id).toBeLessThan(NATURE_BUDGETS[kit.id] ?? 160);
+        expect(far, kit.id).toBeLessThanOrEqual(near);
+        if (NATURE_BUDGETS[kit.id]) expect(far, `${kit.id} far`).toBeLessThanOrEqual(near / 3.6);
       } else {
-        // A far crown is all its near clumps in full light (TreeBuilder.farCrown), about 110 for most.
-        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThan(200);
+        // A far tree is its lobes, its wood as lines, and its whole year (trees.test.ts has the rest).
+        expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(160);
         expect(tris(kit.id, { stage: 0 }), kit.id).toBeLessThanOrEqual(tris(kit.id, {}));
       }
     }

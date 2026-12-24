@@ -94,7 +94,9 @@ export function playSeason(
   const hands = helped ? new Hands(h) : null;
   const books = moneyBalance(s);
   const before = { coins: s.economy.treasury, folk: new Set(s.residents.map((r) => r.id)) };
-  if (cards.length > 0 && !undertake(s, ctx, cards)) return null;
+  // (The season's own hand is dealt that same morning: with no card asked for, it is left in the drawer.)
+  if (cards.length === 0) s.hand.draft = null;
+  else if (!undertake(s, ctx, cards)) return null;
   const end = tickAt((Math.floor(dayOf(s.tick) / DAYS) + 1) * DAYS - 1, 23) + 1;
   let [moods, evenings, out, score, friends, hungry, cold] = [0, 0, 0, 0, 0, 0, 0];
   while (s.tick < end) {
