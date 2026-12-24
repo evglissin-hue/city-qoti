@@ -73,7 +73,7 @@ export const nothingBoughtIn: UndertakingDef = {
   effects: [],
   terms: ['empty-cart'],
   rough: true,
-  n: { days: 3, pay: 20, larder: 100, bought: 6, start: 150 },
+  n: { days: 3, pay: 20, larder: 100, bought: 6, start: 200 },
   kept: [
     '{town} went a whole season without sending for a thing. The carrier has taken it personally, and says so.',
     'Nothing came up the valley road but the carrier, who sat in the cart, looked at the hills and went home again with it full.',
