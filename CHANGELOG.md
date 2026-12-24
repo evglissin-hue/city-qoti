@@ -6,6 +6,9 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 
 ## 2026-12-26: V9 Stone, boat and beast
 
+- What people make looks made: lamps with a flame behind four panes, dry stone walls, benches of six kinds, casks and crates and tied sacks, loaded carts with sprung shafts, wells, market stalls with a belly in the awning (V9A).
+- The fishers' stages stand on piles in the river, with a boat drawn up under each; the Watch has a wall of squared stone, a gate and a tower; the festival has a stage with curtains (V9A).
+- No two neighbors alike, for nothing: a bench, a barrow or a run of fence takes its look from where it stands, and all the town's decor is one draw (V9A).
 - What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
 - Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
 - Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
