@@ -13,7 +13,7 @@ import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
 import { meadowPaint } from '../meadowPaint';
-import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
+import { SurfaceTiles, surfaceY, WATER_Y, type SurfaceReader } from '../surface';
 import { SNOW_GLSL } from '../snowfield';
 import { WASH_GLSL } from '../washes';
 import type { LayerContext, RenderLayer } from './types';
@@ -54,6 +54,8 @@ const CHANNEL_Y = WATER_Y - 0.02;
 const TROUGH_Y = WATER_Y - 0.3;
 /** How far the inner edge sits under the terrain. */
 const SINK = 0.03;
+/** How far in from the edge the ground there is sampled, in tiles. */
+const EDGE_DEEP = 3;
 /** How high a wood stands over its hill (world units). */
 const CANOPY = 1.5;
 
@@ -426,6 +428,10 @@ vec3 qGrove(vec3 oak, vec4 blot, vec4 broad) {
   vec3 c = mix(oak, oak * vec3(1.75, 1.3, 0.74), smoothstep(0.55, 0.64, g));
   return mix(c, oak * vec3(0.7, 0.84, 1.02), smoothstep(0.42, 0.33, g));
 }
+// The grass between the woods once the trees are bare: old straw, whatever green it had.
+vec3 qOldGrass(vec3 c, vec4 blot, vec4 laid, float bare) {
+  return mix(c, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), blot.b) * (0.8 + 0.4 * laid.r), bare * 0.8);
+}
 // w is how thick the wood stands (0 to 1), eye and sun the ways to them over the ground, px a pixel in tiles,
 // away the eye's distance, fine the small brush's dabs there (washes.ts), white and snow the snow there and how
 // much of it lies, bare how far its leaves are down. rgb its color, a how much of the place it takes.
@@ -523,7 +529,7 @@ vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
   land *= mix(vec3(1.0), uSeasonTint, 0.6);
   // Winter's grass is old straw, and the snow lies on all of it but the steepest, which it leaves in streaks.
   // (Right behind the valley's edge the mesh stands steep, out of sight: that is no cliff.)
-  land = mix(land, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), t.blot.b) * (0.8 + 0.4 * t.laid.r), uBare * 0.8);
+  land = qOldGrass(land, t.blot, t.laid, uBare);
   float lies = uSnow * smoothstep(0.34, 0.56, max(vHzUp, 1.0 - d * 0.12) + (t.laid.r - 0.5) * 0.5 + (t.blot.b - 0.5) * 0.2) * 0.95;
   land = mix(mix(land, white, lies), crowns.rgb, crowns.a);
   // Far off it is all one color, the ridge's own.
@@ -578,6 +584,27 @@ function landMaterial(env: WorldEnv): MeshLambertMaterial {
   return m;
 }
 
+/**
+ * The ground's height at points within two tiles of the map's edge, which `buildHorizon` asks for by the
+ * thousand: the tiles along a side of the map are worked out together, once, when a point on it is first asked.
+ */
+export function edgeReader(map: SurfaceReader, size: number): (px: number, pz: number) => number {
+  const sides: (SurfaceTiles | undefined)[] = [];
+  const far = size - EDGE_DEEP;
+  const [lo, hi] = [-2, size + 1];
+  return (px, pz) => {
+    const on = pz < EDGE_DEEP ? 0 : px > far ? 1 : pz > far ? 2 : 3;
+    let tiles = sides[on];
+    if (!tiles) {
+      tiles = sides[on] = new SurfaceTiles(map);
+      const [near, away] = on === 0 || on === 3 ? [lo, EDGE_DEEP + 2] : [far - 2, hi];
+      if (on === 0 || on === 2) tiles.cache(lo, near, hi, away);
+      else tiles.cache(near, lo, away, hi);
+    }
+    return surfaceY(tiles, px, pz);
+  };
+}
+
 export function horizonLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let env: WorldEnv | null = null;
@@ -592,12 +619,11 @@ export function horizonLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       const mirror: Mirror = c.mirror;
-      const tiles = new SurfaceTiles(mirror);
       const size = MAP_SIZE;
       const input: HorizonInput = {
         size,
         seed: horizonSeed(mirror.meta),
-        edgeY: (px, pz) => surfaceY(tiles, px, pz),
+        edgeY: edgeReader(mirror, size),
         exits: findRiverExits(size, (x, z) => mirror.water(x, z) > 0),
       };
       const built = buildHorizon(input);

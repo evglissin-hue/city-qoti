@@ -44,4 +44,17 @@ What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", 
 
 **Not built**: sheep-cropped turf (nothing tells the renderer where a flock grazes), trodden gateways and tracks in the snow, molehills, plow lines that follow the ground and corn that ripens from the edges in (the crops keep V7's look), plantain and a snail by the camera's feet, a dressed cut face where the ground drops two levels (those faces keep their old paint), more hedges in the country beyond than were there. The meadow by night is even and flat; that is the light's, for the track that has the hours.
 
-NUMBERS
+**Numbers.** Processor milliseconds a frame in the software renderer, the hub against the hub with this branch merged, both open side by side and measured in turns (June, eleven in the morning, 1280 x 800, Medium). Only the land's layers were drawn, without the town, so these ratios are the land's own and the whole game's are nearer to one.
+
+| | Before | After | |
+|---|---|---|---|
+| A meadow at 30 tiles, moving | 1,783 | 1,390 | 0.78 |
+| The same, still | 2,482 | 1,857 | 0.75 |
+| The village's ground at 62, moving | 893 | 850 | 0.95 |
+| The same, still | 1,800 | 1,587 | 0.88 |
+| The valley at 120, moving | 1,563 | 1,263 | 0.81 |
+| The same, still | 2,777 | 2,540 | 0.91 |
+| In a wood at 40, moving | 1,573 | 1,403 | 0.89 |
+| The same, still | 3,040 | 2,942 | 0.97 |
+
+Draws go from 65 to 47, 63 to 46, 46 to 39 and 67 to 52 in the four views, triangles from 504 to 430 thousand, 512 to 404, 623 to 506 and 844 to 815. Opening shows no difference that holds from one run to the next; the country beyond is built in 0.1 to 0.2 seconds of processor time, its ground along the valley's edge worked out a side at a time. The two brush sheets take about 137 ms to paint and the plants' sheet about 146, the latter spread over the first frames. The copy measured is from before the last work on the bushes, which June hardly sees. Not measured: the whole game with its town, a frame under snow (which reads four more texels a pixel), and the laptops.
