@@ -21,9 +21,10 @@ import type { BufferGeometry } from 'three';
 import { ShapeBuilder, type V3 } from '../geometry';
 import { RigBuilder, type Channel } from '../rig';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import type { AnimalLevel, Tints } from './animals';
+import type { AnimalArt, AnimalLevel, Tints } from './animals';
 import { Hide, step, tone } from './coat';
 import type { QuadLimbs } from './limbs';
+import { badgerArt, hedgehogPiece, otterPiece, squirrelPiece } from './smallWild';
 import {
   DEER_COATS,
   deerParts,
@@ -34,12 +35,34 @@ import {
   type DeerCoat,
 } from './wildPaint';
 
-export const WILD_KINDS = ['deer', 'rabbit', 'fox', 'heron', 'starling', 'hare'] as const;
+export const WILD_KINDS = [
+  'deer',
+  'rabbit',
+  'fox',
+  'heron',
+  'starling',
+  'hare',
+  'badger',
+  'hedgehog',
+  'otter',
+  'squirrel',
+] as const;
 export type WildKind = (typeof WILD_KINDS)[number];
 
 /** The named parts of a wild animal (`stick` and `ear` are shared between kinds). */
 export type WildPart =
-  'body' | 'head' | 'ear' | 'foot' | 'brush' | 'wing' | 'stick' | 'upper' | 'upperHind' | 'lower';
+  | 'body'
+  | 'head'
+  | 'ear'
+  | 'foot'
+  | 'brush'
+  | 'wing'
+  | 'stick'
+  | 'upper'
+  | 'upperHind'
+  | 'lower'
+  /** The other thing one drawn whole does: a hedgehog's ball, a squirrel's run, an otter's float. */
+  | 'other';
 
 export interface WildArt {
   /** The body (for the starling, everything). */
@@ -61,6 +84,8 @@ export interface WildArt {
   shadow: number;
   /** Every part by name, for kits/wildMotion.ts. */
   parts: Partial<Record<WildPart, BufferGeometry>>;
+  /** A beast built as the farm's are (the badger): posed by `poseStock`. */
+  stock?: AnimalArt;
   /** The deer's legs (quadGait.ts) and their parts (kits/limbs.ts). */
   legs?: QuadLegs;
   limbs?: QuadLimbs;
@@ -534,6 +559,38 @@ function starling(): WildArt {
   return { body, hips: [], neck: [0, 0, 0], shoulder: [0, 0, 0], stride: 1, shadow: 0, parts: { body } };
 }
 
+/** One drawn whole, in two shapes. */
+function whole(body: BufferGeometry, other: BufferGeometry, shadow: number, level: AnimalLevel): WildArt {
+  return {
+    body,
+    hips: [],
+    neck: [0, 0, 0],
+    shoulder: [0, 0, 0],
+    stride: 0.1,
+    shadow,
+    parts: { body, other },
+    near: level === 'near',
+  };
+}
+
+function badger(level: AnimalLevel): WildArt {
+  const a = badgerArt(level);
+  return {
+    body: a.body,
+    head: a.head,
+    hips: a.hips,
+    neck: a.neck,
+    shoulder: [0, 0, 0],
+    stride: a.stride,
+    shadow: a.shadow * 0.55,
+    parts: { body: a.body, head: a.head, upper: a.quad!.limbs.upperFore, lower: a.quad!.limbs.lower },
+    legs: a.quad!.legs,
+    limbs: a.quad!.limbs,
+    stock: a,
+    near: level === 'near',
+  };
+}
+
 const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> = {
   deer,
   rabbit: (level) => rabbit(level),
@@ -541,6 +598,10 @@ const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> =
   fox: (level) => fox(level),
   heron: (level) => heron(level),
   starling,
+  badger,
+  hedgehog: (level) => whole(hedgehogPiece(level, false), hedgehogPiece(level, true), 0.035, level),
+  otter: (level) => whole(otterPiece(level, false), otterPiece(level, true), 0, level),
+  squirrel: (level) => whole(squirrelPiece(level, false), squirrelPiece(level, true), 0.03, level),
 };
 const built = new Map<string, WildArt>();
 

@@ -251,6 +251,8 @@ export {
   newRabbitPose,
   newWildFrame,
   poseDeer,
+  poseStock,
+  poseWhole,
   poseFox,
   poseHeron,
   poseRabbit,

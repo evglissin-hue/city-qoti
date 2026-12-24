@@ -23,7 +23,7 @@ import {
   type QuadLegs,
   type QuadPose,
 } from '../quadGait';
-import { newQuadMatrices, poseQuad } from './limbs';
+import { newQuadMatrices, poseQuad, poseTail } from './limbs';
 import { DEER, DEER_SPOTS, FOX, HERON, RABBIT, wildStick, type WildArt } from './wildlife';
 
 // ---------------------------------------------------------------- the frame
@@ -715,6 +715,33 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
       emit(frame, far, 0xf4efe4).copy(stickM(scratchM, spotA, spotB, 0.0062, sideV, 0.0048));
     }
   }
+}
+
+/** Writes a beast built as the farm's are (the badger, `art.stock`) into `frame` from a pose, its head and tail turned. */
+export function poseStock(
+  art: WildArt,
+  q: QuadPose,
+  base: Matrix4,
+  headPitch: number,
+  headYaw: number,
+  tailSwing: number,
+  frame: WildFrame,
+): void {
+  const a = art.stock!;
+  const limbs = a.quad!.limbs;
+  poseQuad(a.quad!.legs, limbs, q, base, qm, a.neck, headPitch, headYaw);
+  emit(frame, a.body).copy(qm.body);
+  emit(frame, a.head).copy(qm.head);
+  if (a.tail) poseTail(qm.body, a.tailRoot!, tailSwing, 0, emit(frame, a.tail));
+  for (let i = 0; i < 4; i++) {
+    emit(frame, i < 2 ? limbs.upperFore : limbs.upperHind).copy(qm.upper[i]!);
+    emit(frame, limbs.lower).copy(qm.lower[i]!);
+  }
+}
+
+/** One drawn whole (a hedgehog, a squirrel, an otter), doing the one thing or the `other`. */
+export function poseWhole(art: WildArt, other: boolean, base: Matrix4, frame: WildFrame): void {
+  emit(frame, other ? art.parts.other : art.parts.body).copy(base);
 }
 
 /**
