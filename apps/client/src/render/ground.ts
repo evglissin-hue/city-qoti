@@ -25,6 +25,7 @@ import { fieldTone } from './patchwork';
 import { CROWNS_GLSL, RIM_WOODS_GLSL } from './layers/horizon';
 import { shingleAt } from './banks';
 import { SNOW_GLSL, SNOWFIELD_GLSL } from './snowfield';
+import { SNOW_LIE } from './snowLie';
 import { WET_GLSL } from './wet';
 import { WASH_GLSL } from './washes';
 import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
@@ -1079,6 +1080,7 @@ export function createGroundMaterial(tex: GroundTextures, env: WorldEnv): MeshLa
       uBed: { value: riverSheets().bed },
       uRipple: { value: riverSheets().ripple },
       uSnow: snow,
+      uSnowLie: SNOW_LIE,
       uSunDir: env.sunDir,
       uWet: env.wet,
       uRain: env.rainfall,

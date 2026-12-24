@@ -114,6 +114,7 @@ import {
   sunDiscAt,
 } from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
+import { applySnowLie } from './snowLie';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
@@ -636,6 +637,8 @@ export class Renderer implements RenderApi {
     // The sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
     // still multiplies in: it stays at 0.
     this.env.clouds.value = 0;
+    // The snow's age, its thaw and its slush go by the same hour (render/snowLie.ts).
+    applySnowLie({ season, day, hour: h, today: this.airKind, frozen: this.env.frozen.value > 0.5 });
     this.env.windowShare.value = l.windowShare;
     this.env.smokeShare.value = l.smokeShare;
     applySun(l, h);

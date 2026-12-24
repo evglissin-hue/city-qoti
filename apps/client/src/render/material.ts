@@ -30,6 +30,7 @@ import { kitLamp, lampQuality } from './lightMap';
 import { LAMP_ERA_PIN, WINDOW_HASH_GLSL } from './lighting';
 import { patchFrost } from './frost';
 import { patchHomes } from './homes';
+import { SNOW_LIE } from './snowLie';
 import { patchWallAo } from './wallAo';
 import { patchWet } from './wet';
 
@@ -292,6 +293,7 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
     uSunColor: env.sunColor,
     uSnow: env.snow,
     uSnowColor: { value: new Color(0xf2f5f7) },
+    uSnowLie: SNOW_LIE,
     uSeasonTint: env.seasonTint,
     uSway: env.sway,
     uSwayTime: env.staticTime,

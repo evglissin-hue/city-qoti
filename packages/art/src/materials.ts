@@ -1466,6 +1466,11 @@ export interface KitSurfaceUniforms {
   /** Snow cover on upward faces, 0 to 1 (winter), and its color. */
   uSnow: { value: number };
   uSnowColor: { value: Color };
+  /**
+   * How the snow lies: x how deep (0 a dusting to 1), y how far the sun has taken it off the south sides,
+   * z how trodden the streets are (the ground's), w how new it is. Absent, it is deep and even.
+   */
+  uSnowLie?: { value: Vector4 };
   /** Season tint multiplied into foliage surfaces (grass, leaf, field). */
   uSeasonTint: { value: Color };
   /** Wind sway on leaf and flower surfaces: strength and its clock (static time). */
@@ -1521,6 +1526,7 @@ export function kitSurfaceUniforms(patterns: DataArrayTexture): KitSurfaceUnifor
     uSunColor: { value: new Color(0xfff4e0) },
     uSnow: { value: 0 },
     uSnowColor: { value: new Color(palette.snow) },
+    uSnowLie: { value: new Vector4(1, 0, 0.5, 0) },
     uSeasonTint: { value: new Color(SEASON_LOOK.spring.tint) },
     uSway: { value: 1 },
     uSwayTime: { value: 0 },
@@ -1609,6 +1615,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uSnow;
 uniform vec3 uSnowColor;
+uniform vec4 uSnowLie;
 uniform vec3 uSeasonTint;
 varying vec3 vQWPos;
 varying vec3 vQWNor;
@@ -1657,9 +1664,17 @@ vec3 qKitSurface(vec3 c) {
   vec3 dy = dFdy(Q_PPOS);
   const float nk = 1.0 / ${NOISE_SCALE}.0;
   vec2 nuv = Q_PPOS.xz * nk + vec2(Q_PPOS.y * 0.02);
-  float up = smoothstep(0.3, 0.75, n.y);
+  // New snow clings to steeper things than old snow does.
+  float up = smoothstep(0.3 - 0.14 * uSnowLie.w, 0.75 - 0.17 * uSnowLie.w, n.y);
   float big = textureGrad(uPat, vec3(nuv, ${NOISE_LAYER}.0), dx.xz * nk, dy.xz * nk).r;
   float cover = up * clamp(uSnow * 1.3 - (1.0 - big) * 0.3, 0.0, 1.0);
+  // The sides the noon sun reaches lose it in patches, and what is under it stands wet and dark.
+  float thawed = 0.0;
+  if (uSnow > 0.0) {
+    float south = clamp(dot(n.xz, vec2(-0.42, 0.91)) * 1.7, 0.0, 1.0);
+    thawed = smoothstep(0.34, 0.62, uSnowLie.y * south * 1.1 + (0.5 - big) * 0.9) * up * uSnow;
+    cover *= 1.0 - thawed;
+  }
 #ifdef Q_RESIDENT_SNOW
   cover *= vQResSnow;
 #endif
@@ -1705,9 +1720,12 @@ vec3 qKitSurface(vec3 c) {
     o *= mix(1.0, 0.9 + 0.2 * big, uPatternK * 0.8 * sp.z);
     o *= mix(vec3(1.0), uSeasonTint, sx.y);
   }
-  // Snow covers the pattern gradually and keeps a hint of courses on thatch, slate and tile.
-  vec3 snow = uSnowColor * (1.0 + (p.r * 2.0 - 1.0) * sx.x);
-  return mix(o, snow, cover);
+  // Snow covers the pattern gradually: a dusting lies along the courses of thatch, slate and tile and the
+  // roof looks through it; a week of it keeps no more than a hint of them.
+  float thin = 1.0 - smoothstep(0.0, 0.6, uSnowLie.x);
+  vec3 snow = uSnowColor * (1.0 + (p.r * 2.0 - 1.0) * sx.x * (1.0 + thin)) * (0.97 + 0.05 * big);
+  cover *= mix(1.0, smoothstep(0.24, 0.66, p.r * 0.75 + big * 0.35), thin * 0.85);
+  return mix(o * (1.0 - 0.3 * thawed), snow, cover);
 }
 
 // The glint on glass and water, for the emissive term (none on a lit window pane).
@@ -1852,6 +1870,7 @@ export function patchKitShader(
   rooms?: { value: number },
 ): void {
   Object.assign(shader.uniforms, u);
+  shader.uniforms.uSnowLie ??= { value: new Vector4(1, 0, 0.5, 0) };
   // The leaf cards' baked masks (leafCard.ts).
   shader.uniforms.uLeafAtlas = { value: leafMaskAtlas() };
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });

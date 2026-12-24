@@ -124,6 +124,7 @@ uniform float uStorm;
 uniform float uNight;
 uniform float uNear;
 uniform vec2 uWindDir;
+uniform float uWindGust;
 uniform float uSmokeShare;
 ${LIGHT_MAP_GLSL}
 varying vec2 vUv;
@@ -170,7 +171,10 @@ void main() {
   float climb =
     (1.45 - uCold * 0.3) * (0.85 + 0.3 * fract(seed * 7.13)) * (0.7 + 0.4 * strength) * (1.0 - 0.5 * uNear);
   float gust = 0.8 + 0.2 * sin(uTime * 0.27 + seed * 9.0);
-  float lean = (1.0 + uStorm * 1.6) * gust * (1.0 + 0.6 * uNear);
+  // On a still morning it goes straight up, and higher; a breeze lays it over.
+  float still = 1.0 - smoothstep(0.1, 0.32, uWindGust);
+  climb *= 1.0 + 0.55 * still;
+  float lean = (1.0 + uStorm * 1.6) * gust * (1.0 + 0.6 * uNear) * mix(0.35 + 1.5 * uWindGust, 0.12, still);
   // The valley's one wind at every distance: the ribbons, the works' plumes and the trees agree.
   vec2 wind = normalize(uWindDir + vec2(1e-4, 0.0));
   vec3 c = qSmokeAt(t, base, seed, climb, lean, wind);
@@ -284,6 +288,7 @@ function bindSmoke(m: ShaderMaterial, env: WorldEnv): void {
   m.uniforms.uSunColor = env.sunColor;
   m.uniforms.uStorm = env.storm;
   m.uniforms.uWindDir = env.windDir;
+  m.uniforms.uWindGust = env.windGust;
   m.uniforms.uSmokeShare = env.smokeShare;
   Object.assign(m.uniforms, lightMapUniforms(env));
 }
@@ -323,6 +328,7 @@ function bindPlume(m: ShaderMaterial, env: WorldEnv): void {
   m.uniforms.uSky = env.sky;
   m.uniforms.uSunColor = env.sunColor;
   m.uniforms.uWindDir = env.windDir;
+  m.uniforms.uWindGust = env.windGust;
   Object.assign(m.uniforms, lightMapUniforms(env));
 }
 
