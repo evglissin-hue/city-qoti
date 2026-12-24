@@ -55,5 +55,5 @@ Five moments in the life of a town that the two of you do with your own hands at
 
 - `packages/sim/test/duets/`: every act through commands at 0, 100 and 250 ms, on the beat and off it, a drop in the middle, solo, put down, once only, the same hash twice over; and the bench beside one remembers it.
 - `app/duetHands/hands.long.test.ts`: every act played by its real keys and scenes over a 100 ms wire, and over a 250 ms one that loses a word in eight. `ui/duet/acts/words.test.ts`: everything that is said, all the way through each act, to a pair and to a founder alone.
-- `e2e/raise-the-frame.spec.ts`: two browsers raise the frame and have the same plate.
+- `e2e/raise-the-frame.spec.ts`: two browsers raise the frame and have the same plate. It has not been seen to pass yet: on the machine it was written on, short of memory and shared by ten, the farthest it came was the second browser loading the valley. What comes after that is unproven in a browser.
 - Fixtures: `?debug&fixture=grown&duet=<spec>` (`app/duetFixture.ts`); several acts at once with a plus between them.
