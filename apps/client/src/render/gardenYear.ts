@@ -199,7 +199,11 @@ export function cardSize(
   const G = kindOf(k);
   const lot = fract(rank * 7.77);
   const luck = fract(s * 5.31) * LUCK;
-  if (what === 0) return clamp01((on * 1.15 - lot) * 6.7) * (place > 2.5 ? 0.72 + 0.28 * on : 1);
+  if (what === 0) {
+    // (The dark inside of a near crown's lobe waits till there are leaves enough to be inside of.)
+    if (place > 3.1 && place < 3.5) return smoothstep(0.35, 0.9, on);
+    return clamp01((on * 1.15 - lot) * 6.7) * (place > 2.5 ? 0.72 + 0.28 * on : 1);
+  }
   if (what === 1) {
     const open = smoothstep(G.bloom[0] + luck, G.bloom[1] + luck, year);
     const over = smoothstep(G.bloom[2] + luck, G.bloom[3] + luck, year);
@@ -211,7 +215,11 @@ export function cardSize(
     const set = smoothstep(G.fruit[0] + lot * 0.6, G.fruit[0] + 0.8 + lot * 0.6, year);
     return set * (0.45 + 0.55 * smoothstep(G.fruit[0], G.fruit[1] - 0.6, year)) * (year < falls ? 1 : 0);
   }
-  if (what === 3) return clamp01((1 - on) * 1.7);
+  if (what === 3) {
+    // (Under its blossom a tree's twigs are half hidden.)
+    const flower = smoothstep(G.bloom[0], G.bloom[1], year) * (1 - smoothstep(G.bloom[2], G.bloom[3], year));
+    return clamp01((1 - on) * 1.7) * (1 - 0.45 * flower);
+  }
   if (what === 10) {
     // (Under the tree for a couple of days, till the birds and the frost have had it.)
     const falls = G.fruit[2] + (G.fruit[3] - G.fruit[2]) * lot;
@@ -311,14 +319,21 @@ float qGardenRow(float k, float place, float what) {
 float qGardenSize(float k, float s, float what, float rank, float on, float place) {
   float lot = fract(rank * 7.77);
   float luck = fract(s * 5.31) * ${f4(LUCK)};
-  if (what < 0.5) return clamp((on * 1.15 - lot) * 6.7, 0.0, 1.0) * (place > 2.5 ? 0.72 + 0.28 * on : 1.0);
+  if (what < 0.5) {
+    if (place > 3.1 && place < 3.5) return smoothstep(0.35, 0.9, on);
+    return clamp((on * 1.15 - lot) * 6.7, 0.0, 1.0) * (place > 2.5 ? 0.72 + 0.28 * on : 1.0);
+  }
   if (what < 1.5) {
     vec4 b = qBloomDays[qPlot(k)] + luck;
     float open = smoothstep(b.x, b.y, uYear);
     float over = smoothstep(b.z, b.w, uYear);
     return clamp(open * 1.6 - lot * 0.6, 0.0, 1.0) * clamp(((1.0 - over) * 1.2 - lot) * 6.0, 0.0, 1.0);
   }
-  if (what > 2.5 && what < 3.5) return clamp((1.0 - on) * 1.7, 0.0, 1.0);
+  if (what > 2.5 && what < 3.5) {
+    vec4 b = qBloomDays[qPlot(k)];
+    float flower = smoothstep(b.x, b.y, uYear) * (1.0 - smoothstep(b.z, b.w, uYear));
+    return clamp((1.0 - on) * 1.7, 0.0, 1.0) * (1.0 - 0.45 * flower);
+  }
   if (what < 2.5 || what > 9.5) {
     vec4 d = qFruitDays[qPlot(k)];
     float falls = mix(d.z, d.w, lot);

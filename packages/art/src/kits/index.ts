@@ -19,6 +19,7 @@ import * as Gy from './gardens';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
+import * as Hd from './hedges';
 import * as Hm from './homes';
 import * as La from './land';
 import * as Lm from './lamplight';
@@ -160,6 +161,9 @@ export const kits: readonly Kit[] = [
   La.haycock,
   Wd.hazel,
   Pl.hedge,
+  Hd.boxHedge,
+  Hd.roseHedge,
+  Hd.thornHedge,
   T.hedgerow,
   V.herbGardenKit,
   Pl.herbPlanter,

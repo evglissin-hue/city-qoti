@@ -1,44 +1,9 @@
-// Leaf cards, shared by the client's crown material (forest trees, bushes, hedgerows, the woods'
-// floor) and the kit material (fruit and orchard trees). A card is a quad whose corners all sit at its
-// center; a vertex shader spreads them in view space, so the card faces the camera, and the fragment
-// shader cuts it to a spray of leaves with `LEAF_MASK_GLSL`.
-//
-// The kit material's geometry has no spare attribute (position, normal, color, glow, surface, and
-// the lots' batches copy exactly those), so a kit card says which corner it is and how wide the card
-// is in its `surface` byte: ids from `CARD_SURFACE` up, past every real surface. The kit shader
-// reads such a vertex as a leaf (`SURFACE.leaf`) and no other surface changes.
+// Leaf cards: what the client's crown material (trees, shrubs, hedges, the woods' floor, what people plant)
+// draws its leaves with. A card is a quad whose corners all sit at its center; a vertex shader spreads them in
+// view space, so the card faces the camera, and the fragment shader cuts it to a spray of leaves with
+// `LEAF_MASK_GLSL`, from an atlas of cuts painted here.
 
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three';
-
-/** The first surface byte that means "a leaf card's corner" (real surfaces end at 24). */
-export const CARD_SURFACE = 32;
-/** A kit card's half widths: `CARD_SIZES` steps from `CARD_SIZE_MIN`, `CARD_SIZE_STEP` apart (world units). */
-export const CARD_SIZES = 16;
-export const CARD_SIZE_MIN = 0.03;
-export const CARD_SIZE_STEP = 0.012;
-
-/** A card's two triangles by corner index (0 to 3, counterclockwise from the lower left). */
-export const CARD_TRIANGLES: readonly number[] = [0, 1, 2, 0, 2, 3];
-/** The corners' places on the card (-1 to 1). */
-export const CARD_CORNER_UV: readonly [number, number][] = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-];
-
-/** The surface byte of a kit card's corner: the corner (0 to 3) and the nearest size step. */
-export function cardSurface(corner: number, size: number): number {
-  const step = Math.min(CARD_SIZES - 1, Math.max(0, Math.round((size - CARD_SIZE_MIN) / CARD_SIZE_STEP)));
-  return CARD_SURFACE + (corner & 3) + 4 * step;
-}
-
-/** What a surface byte says about a card corner, or null for a real surface. */
-export function cardOfSurface(id: number): { corner: number; size: number } | null {
-  if (id < CARD_SURFACE || id >= CARD_SURFACE + 4 * CARD_SIZES) return null;
-  const k = id - CARD_SURFACE;
-  return { corner: k & 3, size: CARD_SIZE_MIN + Math.floor(k / 4) * CARD_SIZE_STEP };
-}
 
 /**
  * What a card may be cut to, a row of the atlas each: near sprays of broad leaves, of needles and of
@@ -886,60 +851,5 @@ vec2 qLeafMask(vec2 uv, float id, float soft, float kind) {
 vec2 qLeafMass(vec2 uv, float id, float shut, float kind) {
   vec3 s = qLeafCut(uv, id, kind);
   return vec2(mix(s.x, s.z, shut), s.y - 0.34 * shut * (1.0 - smoothstep(-0.1, 0.0, s.x)));
-}
-`;
-
-/** Kit material, vertex head: the card varying (xy the place on the card, z 0 or 1 plus the card's id). */
-export const KIT_CARD_VERTEX_HEAD = /* glsl */ `
-varying vec3 vQCard;
-float qKitCardSize = 0.0;
-`;
-
-/** Kit material, with the sway (before the surface id is used): decode a card corner, read it as a leaf. */
-export const KIT_CARD_DECODE = /* glsl */ `
-vQCard = vec3(0.0);
-if (surface > ${(CARD_SURFACE - 0.5).toFixed(1)}) {
-  float qCk = surface - ${CARD_SURFACE.toFixed(1)};
-  float qCorner = mod(qCk, 4.0);
-  qKitCardSize = ${CARD_SIZE_MIN.toFixed(3)} + floor(qCk / 4.0) * ${CARD_SIZE_STEP.toFixed(3)};
-  vQCard.xy = vec2(qCorner > 0.5 && qCorner < 2.5 ? 1.0 : -1.0, qCorner > 1.5 ? 1.0 : -1.0);
-  vQCard.z = 1.0 + fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  vQSurf = 13.0;
-}
-`;
-
-/** Kit material, after `project_vertex`: spread the card's corners in view space. */
-export const KIT_CARD_PROJECT = /* glsl */ `
-if (vQCard.z > 0.5) {
-  float qCs = length(modelMatrix[0].xyz);
-#ifdef USE_INSTANCING
-  qCs *= length(instanceMatrix[0].xyz);
-#endif
-#ifdef USE_BATCHING
-  qCs *= length(batchingMatrix[0].xyz);
-#endif
-  // A card facing well away from the eye sits behind its own clump: it keeps no area. And a crown
-  // sheds cards with distance, each by its own rank (the crown material's rule, treeMaterial.ts).
-  float qKeep = mix(1.0, 0.36, smoothstep(15.0, 42.0, length(mvPosition.xyz)));
-  float qSize = clamp((qKeep - fract(vQCard.z)) * 10.0 + 1.0, 0.0, 1.0) * (1.0 + 0.3 * (1.0 - qKeep));
-  if (dot(normalize(transformedNormal), normalize(-mvPosition.xyz)) > -0.3)
-    mvPosition.xy += vQCard.xy * 0.92 * qKitCardSize * qSize * qCs;
-  // (The quad is cut to 0.92 of the card: its corners are always empty.)
-  vQCard.xy *= 0.92;
-  gl_Position = projectionMatrix * mvPosition;
-}
-`;
-
-/** Kit material, fragment head and the cut (in `color_fragment`, before the surface's pattern). */
-export const KIT_CARD_FRAGMENT_HEAD = /* glsl */ `
-varying vec3 vQCard;
-${LEAF_MASK_GLSL}
-`;
-export const KIT_CARD_FRAGMENT = /* glsl */ `
-if (vQCard.z > 0.5) {
-  float qSoft = smoothstep(0.16, 0.5, length(fwidth(vQCard.xy)));
-  vec2 qM = qLeafMask(vQCard.xy, fract(vQCard.z), qSoft, 0.0);
-  if (qM.x < 0.0) discard;
-  diffuseColor.rgb *= 1.0 + (0.07 * vQCard.y + 0.3 * qM.y) * (1.0 - 0.7 * qSoft);
 }
 `;

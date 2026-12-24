@@ -53,7 +53,7 @@ import {
   storeysOf,
   type Row,
 } from './rows';
-import { orchardTree, seasonOf } from './village';
+import { orchardTree, YARD_TREES } from './village';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
 import {
   awningPart,
@@ -263,7 +263,6 @@ function sideGarden(
   z1: number,
   pick: number,
   rnd: () => number,
-  season = 1,
 ): void {
   if (x1 - x0 < 0.4 || z1 - z0 < 0.4) return;
   const cx = (x0 + x1) / 2;
@@ -273,8 +272,8 @@ function sideGarden(
     washingLine(s, [x0 + 0.1, cz], [x1 - 0.1, cz + 0.05], rnd);
     flowerBorder(s, [x0 + 0.08, z1 - 0.1], [x1 - 0.08, z1 - 0.1], rnd);
   } else if (pick < 0.8) {
-    // A little apple tree (the valley's painted orchard tree) with a bench in its shade.
-    orchardTree(s, cx, cz, 0.85, season, rnd);
+    // A fruit tree with a bench in its shade.
+    orchardTree(s, cx, cz, 0.85, rnd, YARD_TREES[Math.floor(rnd() * YARD_TREES.length)]!);
     if (z1 - z0 > 0.6) bench(s, cx, z1 - 0.12, true, rnd);
   } else {
     // A hen coop and hens pecking about.
@@ -514,8 +513,8 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     else barrel(s, x1 + 0.08 < w - 0.05 ? x1 + 0.08 : x1 - 0.12, 0, z1 + 0.12, rnd, 0.9);
     steppingStones(s, doorU, z1 + 0.16, d - 0.1, rnd);
     frontGarden(s, L, w, d, z1, doorU, x0, x1, rnd);
-    if (w - x1 > 0.6) sideGarden(s, x1 + 0.08, z0, w - 0.08, d - 0.25, look(), rnd, seasonOf(opts));
-    else if (x0 > 0.6) sideGarden(s, 0.08, z0, x0 - 0.08, d - 0.25, look(), rnd, seasonOf(opts));
+    if (w - x1 > 0.6) sideGarden(s, x1 + 0.08, z0, w - 0.08, d - 0.25, look(), rnd);
+    else if (x0 > 0.6) sideGarden(s, 0.08, z0, x0 - 0.08, d - 0.25, look(), rnd);
     if (look() < 0.25)
       anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.24, 0.62, clad), [0, 0, 1]));
     // The floors above the ground floor, from their own stream so the ground floor's garden
@@ -2058,7 +2057,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
         for (let i = 0; i < 2; i++) {
           const tx = px0 + (px1 - px0) * (0.3 + i * 0.4);
           const tz = pz0 + (pz1 - pz0) * (i === 0 ? 0.35 : 0.65);
-          orchardTree(s, tx, tz, 0.85, seasonOf(opts), rnd);
+          orchardTree(s, tx, tz, 0.85, rnd);
         }
       } else if (make === 'wheat') {
         s.rbox(px0, 0, pz0, px1, 0.012, pz1, 0x9a7a48, 0.03);

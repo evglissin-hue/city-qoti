@@ -27,8 +27,9 @@ import {
   setSoilReader,
   standLevel,
 } from '../kitGeometry';
-import { artKitId, kitById, palette, WALL_KITS } from '@qoti/art';
+import { artKitId, kitById, palette, plantingOf, WALL_KITS, type Planting } from '@qoti/art';
 import { levelFor, SwapQueue, type Level } from '../lod';
+import { plantingBoard } from '../plantingBoard';
 import { gardenParams, lotsFor, lotSignature, rowParams, type GardenSides, type ScreenLot } from '../lots';
 import { levelY } from '../coords';
 import type { KitAnchors } from '@qoti/art';
@@ -427,6 +428,20 @@ export function buildingsLayer(): BuildingsLayer {
   const gardens = new Map<number, ScreenLot>();
   let lotSig = '';
 
+  // What grows on each key's lot (its trees, hedges and flowers are other layers' to draw): remembered as the
+  // key is built, posted on the planting board as an item takes it. The two levels of a lot grow the same.
+  const growing = new Map<string, Planting>();
+  const lotKey = (key: string): string => key.replace(/:(high|low)(?=:|$)/, '');
+  function grownIn(key: string, g: BufferGeometry): BufferGeometry {
+    const lot = lotKey(key);
+    if (!growing.has(lot)) growing.set(lot, plantingOf(g));
+    return g;
+  }
+  function plant(id: number, key: string): void {
+    const planting = growing.get(lotKey(key));
+    if (ctx && planting) plantingBoard(ctx.mirror).set(`lot:${id}`, planting, m);
+  }
+
   /** Draws one garden lot (`back-garden`, E4's kit; nothing while it is missing). */
   function placeGarden(g: ScreenLot): boolean {
     const kit = kitById.get(GARDEN_KIT);
@@ -445,12 +460,18 @@ export function buildingsLayer(): BuildingsLayer {
     const params = { ...sides, season: ctx.mirror.clock.value.season };
     const key = gardenKey(g, params, lod);
     const seed = (g.id % 8) + 1;
-    return batch.set(
+    const changed = batch.set(
       id,
       key,
-      () => timedBuild(key, () => kit.build({ size: [g.w, g.d], seed, lod, params })),
+      () =>
+        grownIn(
+          key,
+          timedBuild(key, () => kit.build({ size: [g.w, g.d], seed, lod, params })),
+        ),
       m,
     );
+    plant(id, key);
+    return changed;
   }
 
   // Whether Odette's finale has roofed the square (the Mirror's town view, R1D's unlock).
@@ -471,7 +492,18 @@ export function buildingsLayer(): BuildingsLayer {
       lods.set(b.id, lod);
     }
     const key = buildingKey(b, lod);
-    return batch.set(b.id, key, () => timedBuild(key, () => buildingVariantGeometry(b, lod)), m);
+    const changed = batch.set(
+      b.id,
+      key,
+      () =>
+        grownIn(
+          key,
+          timedBuild(key, () => buildingVariantGeometry(b, lod)),
+        ),
+      m,
+    );
+    plant(b.id, key);
+    return changed;
   }
 
   function rebuild(): void {
@@ -509,6 +541,7 @@ export function buildingsLayer(): BuildingsLayer {
       if (seen.has(id)) continue;
       changed = true;
       batch.remove(id);
+      plantingBoard(ctx.mirror).delete(`lot:${id}`);
       lods.delete(id);
       swaps.delete(id);
       centers.delete(id);

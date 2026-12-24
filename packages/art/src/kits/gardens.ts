@@ -10,7 +10,7 @@
 // Params: `sides` (4 chars for the north, east, south and west edges: 'p' the backs of row houses,
 // 'g' another garden, 'r' a road, 'o' open), `walls` (a subset of 'nesw'), `style` ('brick',
 // 'plaster', 'stone', 'timber' or '' for the district) and `season` (0 spring to 3 winter).
-import { mixHex, seeded, vary, type ShapeBuilder } from '../geometry';
+import { seeded, vary, type ShapeBuilder } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -19,7 +19,7 @@ import { bench, picket, wattle } from './props';
 import { roofPart } from './roofs';
 import { kitBuilder } from './parts';
 import type { Kit, KitBuildOptions } from './types';
-import { orchardTree, seasonOf } from './village';
+import { orchardTree, seasonOf, YARD_TREES } from './village';
 
 /** The kit's default lot, for the gallery: 3 x 3. */
 const DEFAULT_SIZE: [number, number] = [3, 3];
@@ -472,22 +472,8 @@ function vegBed(plan: Plan, r: Rect): void {
 
 /** Places a fruit tree: crown reach 0.3 at k 0.8. */
 function tree(plan: Plan, x: number, z: number): void {
-  const { s, season } = plan;
-  // Far off (leaf seasons): the same draws run silently, and one painted puff on a short trunk stands in.
-  s.nearOnly(() => orchardTree(s, x, z, 0.8, season, plan.rnd, true, 44));
-  if (season === 3) {
-    s.essential(() => {
-      if (s.low) s.cylinder(x, z, 0.035, 0.015, 0, 0.42, palette.bark, 3);
-    });
-    return;
-  }
-  s.essential(() => {
-    if (!s.low) return;
-    const base = mixHex(palette.oakLeaf, palette.birchLeaf, season === 0 ? 0.6 : 0.4);
-    const leaf = season === 2 ? mixHex(base, palette.autumnGold, 0.45) : base;
-    s.cylinder(x, z, 0.04, 0.03, 0, 0.3, palette.bark, 4);
-    s.blob(x, 0.5, z, 0.25, 0.2, 0.25, leaf, 0);
-  });
+  const kind = YARD_TREES[Math.floor(plan.rnd() * YARD_TREES.length)]!;
+  orchardTree(plan.s, x, z, 0.8, plan.rnd, kind);
 }
 
 const TREE_HALF = 0.32;

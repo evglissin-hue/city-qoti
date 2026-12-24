@@ -225,7 +225,7 @@ const cherry: PlantedForm = (shape, rnd) => {
         g.form.whips.push({
           p: [c * d, 0.84 + jog(0.03), s * d],
           out: [c, 0.25, s],
-          wide: 0.07 + 0.03 * rnd(),
+          wide: 0.055 + 0.03 * rnd(),
           drop: 0.36 + 0.26 * rnd(),
         });
       }
@@ -459,8 +459,8 @@ const espalier: PlantedForm = (shape, rnd) => {
     for (const s of [-1, 1]) {
       const l = 0.47 - k * 0.02;
       g.bough([0, y - 0.03, 0.01], [s * l, y + 0.005, 0.01], 0.019, 0.008, -0.03);
-      for (let i = 0; i < 4; i++)
-        flat(g, s * (0.09 + i * 0.115), y + 0.035 + jog(0.01), 0.014, 0.078, 0.066, 0.05);
+      for (let i = 0; i < 3; i++)
+        flat(g, s * (0.1 + i * 0.15), y + 0.035 + jog(0.01), 0.014, 0.096, 0.07, 0.05);
     }
   flat(g, 0, 0.75, 0.014, 0.08, 0.07, 0.05);
   return g.form;

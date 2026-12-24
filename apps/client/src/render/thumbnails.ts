@@ -3,7 +3,7 @@
 // canvas of its own (so the valley's renderer never waits), a few per frame into the cells of one
 // sheet, which is read back once when it is full or the queue runs dry (thumbSheet.ts says why),
 // then cached as image URLs for the session. The offscreen context is released when the queue runs dry.
-import { createKitMaterial, palette } from '@qoti/art';
+import { createKitMaterial, palette, plantingOf } from '@qoti/art';
 import { signal, type Signal } from '@preact/signals';
 import {
   Box3,
@@ -11,6 +11,7 @@ import {
   CylinderGeometry,
   DirectionalLight,
   Float32BufferAttribute,
+  Group,
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
@@ -24,10 +25,11 @@ import {
   type Material,
 } from 'three';
 import { content } from '@qoti/content';
-import { createWorldEnv } from './env';
+import { createWorldEnv, type WorldEnv } from './env';
 import { buildingGeometry, decorGeometry, treeGeometry } from './kitGeometry';
 import { lightingAt } from './lighting';
 import { LOOK_TONE_MAPPING } from './look';
+import { portraitDay, portraitPlants } from './planting';
 import { createCrownMaterial } from './treeMaterial';
 import { shaderChecks } from './shaderChecks';
 import { cellPixels, cellRect, type SheetShape } from './thumbSheet';
@@ -53,6 +55,8 @@ let camera: PerspectiveCamera | null = null;
 let material: MeshStandardMaterial | null = null;
 /** The trees' leaf cards need the crown material (the kit material draws only their cores). */
 let crown: Material | null = null;
+/** And what grows in a piece of decor or on a lot, the garden's, on a day that suits it. */
+let garden: { material: Material; env: WorldEnv } | null = null;
 let base: Mesh | null = null;
 let scheduled = false;
 let failed = false;
@@ -119,6 +123,8 @@ function setup(): boolean {
   camera = new PerspectiveCamera(26, 1, 0.05, 200);
   material = createKitMaterial();
   crown = createCrownMaterial(createWorldEnv(camera));
+  const env = createWorldEnv(camera);
+  garden = { env, material: createCrownMaterial(env, { skirt: false, leafFall: true, garden: true }) };
   // A round patch of meadow with a darker earthy rim, like a game piece's base.
   const patch = new CylinderGeometry(1, 0.94, 0.12, 40);
   const colors: number[] = [];
@@ -143,11 +149,29 @@ function geometryOf(kind: ThumbnailKind, id: string): BufferGeometry {
 function draw(kind: ThumbnailKind, id: string, index: number): boolean {
   if (!renderer || !scene || !camera || !material || !base) return false;
   const g = geometryOf(kind, id);
-  g.computeBoundingBox();
-  const box = g.boundingBox ?? new Box3(new Vector3(), new Vector3(1, 1, 1));
+  const box = new Box3();
+  const piece = new Group();
+  if (g.getAttribute('position').count) {
+    g.computeBoundingBox();
+    if (g.boundingBox) box.copy(g.boundingBox);
+    piece.add(new Mesh(g, kind === 'tree' && crown ? crown : material));
+  }
+  // What grows in it, in the garden's own paint (its leaves stand a little out of its geometry).
+  const planting = plantingOf(g);
+  const plants = garden ? portraitPlants(planting) : [];
+  if (garden) garden.env.year.value = portraitDay(planting);
+  for (const p of plants) {
+    const mesh = new Mesh(p.geometry, garden!.material);
+    mesh.applyMatrix4(p.matrix);
+    piece.add(mesh);
+    p.geometry.computeBoundingBox();
+    box.union(p.geometry.boundingBox!.clone().applyMatrix4(p.matrix).expandByScalar(0.05));
+  }
+  if (box.isEmpty()) box.set(new Vector3(), new Vector3(1, 1, 1));
+  // (A plant's roots go nowhere: it stands on the patch.)
+  if (plants.length) box.min.y = Math.max(0, box.min.y);
   const center = box.getCenter(new Vector3());
   const size = box.getSize(new Vector3());
-  const piece = new Mesh(g, kind === 'tree' && crown ? crown : material);
   // Stand the piece in the middle of its patch.
   piece.position.set(-center.x, -box.min.y, -center.z);
   const footprint = Math.max(size.x, size.z);
@@ -174,6 +198,7 @@ function draw(kind: ThumbnailKind, id: string, index: number): boolean {
   renderer.render(scene, camera);
   checkLinks?.();
   scene.remove(piece, base);
+  for (const p of plants) p.geometry.dispose();
   return true;
 }
 
@@ -251,6 +276,7 @@ function release(): void {
   (base?.material as MeshStandardMaterial | undefined)?.dispose();
   material?.dispose();
   crown?.dispose();
+  garden?.material.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
   renderer = null;
@@ -259,5 +285,6 @@ function release(): void {
   camera = null;
   material = null;
   crown = null;
+  garden = null;
   base = null;
 }

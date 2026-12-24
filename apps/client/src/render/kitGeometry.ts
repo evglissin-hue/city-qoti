@@ -5,8 +5,10 @@ import {
   isRowKit,
   kitById,
   mergeFlat,
+  plantingOf,
   fitModules,
   ROWING_BOAT_DRAFT,
+  setPlanting,
   ShapeBuilder,
   upgradeScaffold,
   type KitBuildOptions,
@@ -15,7 +17,6 @@ import {
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { drawDef } from './defs';
-import type { CherryLook } from './thin';
 import {
   DECOR_ROTATIONS,
   footprintSize,
@@ -382,7 +383,7 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
   let g = kit.build(opts);
   // Modules fitted to the kit as built (the wall kits draw their own).
   if (b.modules?.length && !WALL_KITS.has(artKitId(def.art))) {
-    const fitted = fitModules(g, opts);
+    const fitted = setPlanting(fitModules(g, opts), plantingOf(g));
     g.dispose();
     g = fitted;
   }
@@ -399,55 +400,26 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
   return merged;
 }
 
-/** A decor kit's geometry; V1D: `lod` picks the kit's far level (lod.ts chooses which shows). */
-export function decorGeometry(
-  defId: string,
-  lod: 'high' | 'low' = 'high',
-  thin?: number,
-  leaf?: CherryLook,
-  variant?: number,
-): BufferGeometry {
-  // `thin` (the orchard trees' dab thinning) is part of the key; 1 or none is the plain build.
-  // So is `leaf` (the cherry's look through the year); 'blossom' or none is the plain build.
-  const l = leaf && leaf !== 'blossom' ? `:l${leaf}` : '';
-  // So is `variant` (the look a flower piece takes from its place); 0 or none is the plain build.
-  const v = variant ? `:v${variant}` : '';
-  const t = (thin !== undefined && thin !== 1 ? `:t${thin}` : '') + l + v;
-  const key = (lod === 'high' ? `decor:${defId}` : `decor:${defId}:${lod}`) + t;
+/**
+ * A decor kit's geometry; `lod` picks the kit's far level (lod.ts chooses which shows), `variant` the look a
+ * flower piece takes from its place (0 or none is the plain build). What grows in it is its `plantingOf`.
+ */
+export function decorGeometry(defId: string, lod: 'high' | 'low' = 'high', variant = 0): BufferGeometry {
+  const key = `decor:${defId}${lod === 'high' ? '' : ':low'}${variant ? `:v${variant}` : ''}`;
   let g = cache.get(key);
   if (!g) {
     const def = content.decorById.get(defId);
     const kit = def ? kitById.get(artKitId(def.art)) : undefined;
-    const base = def?.art.params ? { params: def.art.params } : {};
-    const params = t
-      ? {
-          params: {
-            ...base.params,
-            ...(thin !== undefined ? { thin } : {}),
-            ...(l ? { leaf: leaf! } : {}),
-            ...(v ? { variant: variant! } : {}),
-          },
-        }
-      : base;
-    g = kit ? kit.build(lod === 'high' ? params : { ...params, lod }) : missing();
+    const params = { ...(def?.art.params ?? {}), ...(variant ? { variant } : {}) };
+    g = kit
+      ? kit.build({
+          ...(Object.keys(params).length ? { params } : {}),
+          ...(lod === 'high' ? {} : { lod }),
+        })
+      : missing();
     cache.set(key, g);
   }
   return g;
-}
-
-/** The art kits built by `fruitTree`, whose crowns thin through autumn. */
-const FRUIT_KITS: ReadonlySet<string> = new Set(['apple-tree', 'cherry-tree']);
-
-/** Whether a decor def is the ornamental cherry, whose crown follows the year (`cherryLook`). */
-export function isCherryDecor(defId: string): boolean {
-  const def = content.decorById.get(defId);
-  return !!def && artKitId(def.art) === 'cherry-tree';
-}
-
-/** Whether a decor def is an orchard tree (apple, pear or cherry) that thins with the season. */
-export function isFruitDecor(defId: string): boolean {
-  const def = content.decorById.get(defId);
-  return !!def && FRUIT_KITS.has(artKitId(def.art));
 }
 
 /**

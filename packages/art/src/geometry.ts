@@ -1,5 +1,4 @@
 import { fromHsl, mix, toHsl } from './colorMath';
-import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { SURFACE } from './surface';
 
@@ -642,17 +641,6 @@ export class ShapeBuilder {
     }
     this.n = v + count;
     return v;
-  }
-
-  /**
-   * A leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
-   * which corner each is and the card's half width (`size`, to the nearest step).
-   */
-  kitCard(p: V3, n: V3, hex: number, size: number): this {
-    if (this.silent) return this;
-    const at = this.points(p, n, hex, 6);
-    for (let i = 0; i < 6; i++) this.surfaces[at + i] = cardSurface(CARD_TRIANGLES[i]!, size);
-    return this;
   }
 
   tri(a: V3, b: V3, c: V3, hex: number, outward?: V3): this {
@@ -1347,18 +1335,6 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    // Leaf cards have no size of their own in the geometry (their corners sit at one point):
-    // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
-    let card = 0;
-    for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);
-    if (card > 0) {
-      // (Not downward: a tree's foot stays on the ground.)
-      const b = g.boundingBox!;
-      b.min.x -= card;
-      b.min.z -= card;
-      b.max.addScalar(card);
-      g.boundingSphere!.radius += card;
-    }
     return setPlanting(g, { woody: this.woody, sown: this.sown });
   }
 }

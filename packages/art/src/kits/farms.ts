@@ -742,14 +742,14 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
  * of bare mulch round its trunk, the only ground the orchard draws. Level 3 packs nine trees in, so
  * its back rows use a lighter crown (`light`).
  */
-function fruitTree(lot: Lot, x: number, z: number, k: number, light: boolean, dabs?: number): void {
-  const { s, rnd, season } = lot;
+function fruitTree(lot: Lot, x: number, z: number, k: number): void {
+  const { s, rnd } = lot;
   earthPatch(lot, x, z, 0.17 * k, 0.17 * k, mixHex(palette.soil, 0x8a7a50, 0.5), {
     y: 0.005,
     nearOnly: true,
     points: 7,
   });
-  orchardTree(s, x, z, k, season, rnd, light, dabs);
+  orchardTree(s, x, z, k, rnd);
 }
 
 /** The orchard's trees in the lot by level, before the house side's mirror (x from the house side). */
@@ -791,9 +791,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
   const { s, anchors, rnd, lvl, m, own } = lot;
   const trees = orchardTrees(lvl);
   const k = orchardK(lvl);
-  trees.forEach(([x, z], i) =>
-    fruitTree(lot, m(x), z, k, lvl === 3 && i >= 2, lvl === 1 ? 110 : lvl === 2 ? 88 : undefined),
-  );
+  for (const [x, z] of trees) fruitTree(lot, m(x), z, k);
   // The packing shed at the back left, the crates of the harvest, ladders in the trees.
   const sx1 = lvl === 3 ? 0.88 : lvl === 2 ? 1.05 : 1.0;
   shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.5, wall: 0xc05f4c, rise: 0.46 });

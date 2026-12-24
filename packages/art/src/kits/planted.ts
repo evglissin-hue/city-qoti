@@ -4,186 +4,27 @@
 // linear pieces run along +x from -0.5 to 0.5.
 import { flowerBank, flowerDrifts, flowerSpire, climber, POSIES, posyOf } from './blooms';
 import { bird } from './cozy';
-import { farClumpInto, softCrownInto, type CardCrown, type ClumpSpec } from '../crown';
 import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { CORE_SHADE, limb, trunkInto } from './trees';
-import type { Kit, KitBuildOptions } from './types';
+import { CORE_SHADE } from './trees';
+import type { Kit } from './types';
 
 const pick = <T>(list: readonly T[], rnd: () => number): T => list[Math.floor(rnd() * list.length)]!;
 
-/**
- * The ornamental cherry's look through the year (`params.leaf`): blossom in early spring (the
- * default, so the gallery and old callers are unchanged), in leaf through summer and winter (the
- * orchard has no bare look yet), turned in autumn. The renderer picks it by calendar day.
- */
-export type CherryLook = 'blossom' | 'leaf' | 'autumn';
-
-/** A small orchard tree: a sturdy trunk, a lumpy layered canopy and dots of fruit or blossom. */
-export function fruitTree(
-  opts: KitBuildOptions | undefined,
-  canopy: number,
-  dot: number,
-  petals: boolean,
-  look: CherryLook = 'blossom',
-): ShapeBuilder {
-  const rnd = seeded(opts?.seed ?? 5);
-  const leaf = vary(canopy, rnd);
-  // The far level is the trunk and one round crown (fruit, petals and the bough drop out).
-  const s = new ShapeBuilder(opts?.lod ?? 'high');
-  // Near, a trunk that bends and forks into the crown (trees.ts trunkInto and limb) where it
-  // was a six-sided post with a box for a bough; far, the post.
-  s.levels(
-    () => {
-      trunkInto(s, 0.06, 0.5, palette.bark, 7, opts?.seed ?? 5);
-      limb(s, [0.01, 0.36, 0], [0.16, 0.6, 0.05], 0.035, 0.018, palette.bark, 4);
-    },
-    () => void s.cylinder(0, 0, 0.07, 0.05, 0, 0.46, palette.bark, 6),
-  );
-  // Near, one lobed crown shell (crown.ts) in place of the dabs: a single soft surface whose
-  // normals lean toward the crown's heart and whose colors take one light (cool and darker below,
-  // warm on top); far, the one round crown. Bare (`thin` 0, winter): boughs and twigs, no crown.
-  const seed = opts?.seed ?? 5;
-  const thin = typeof opts?.params?.thin === 'number' ? opts.params.thin : 1;
-  const lobes: ClumpSpec[] = [
-    { c: [0, 0.7, 0], r: [0.34, 0.27, 0.34] },
-    { c: [0.27, 0.62, 0.12], r: [0.22, 0.18, 0.22] },
-    { c: [-0.22, 0.64, -0.14], r: [0.23, 0.19, 0.23] },
-    { c: [0.03, 0.9, 0.02], r: [0.21, 0.16, 0.21] },
-  ];
-  let base = leaf;
-  let top = mixHex(leaf, 0x9ad468, 0.2);
-  let deep = mixHex(leaf, CORE_SHADE, 0.28);
-  if (petals && look === 'leaf') {
-    base = mixHex(leaf, 0x7da446, 0.7);
-    top = mixHex(base, 0xa6bd55, 0.4);
-    deep = mixHex(base, CORE_SHADE, 0.28);
-  } else if (petals && look === 'autumn') {
-    base = mixHex(leaf, 0xc47a34, 0.5);
-    top = mixHex(leaf, 0xdcaa40, 0.55);
-    deep = mixHex(base, 0x5a2a22, 0.4);
-  } else if (petals && look === 'blossom') {
-    base = mixHex(leaf, 0xe9b3c4, 0.7);
-    top = mixHex(0xf7efea, 0xf0c4d0, 0.3);
-    // The shade side stays blossom: a deeper rose, not a grey mauve (spring's best moment).
-    deep = mixHex(base, 0xc4588a, 0.68);
-  }
-  const bare = thin <= 0;
-  let shellPts: V3[] = [];
-  s.levels(
-    () => {
-      if (bare) {
-        // Boughs and twigs filling the crown's volume.
-        const brnd = seeded(seed * 5 + 1);
-        for (const l of lobes.slice(0, 3)) {
-          const tip: V3 = [l.c[0] * 0.9, l.c[1] + 0.04, l.c[2] * 0.9];
-          limb(s, [0, 0.46, 0], tip, 0.03, 0.014, palette.bark, 4);
-          for (let j = 0; j < 3; j++) {
-            const a = brnd() * Math.PI * 2;
-            const to: V3 = [
-              tip[0] + Math.cos(a) * 0.14,
-              tip[1] + 0.1 + brnd() * 0.06,
-              tip[2] + Math.sin(a) * 0.14,
-            ];
-            limb(s, tip, to, 0.012, 0.006, palette.bark, 3);
-          }
-        }
-        return;
-      }
-      const shrink = 0.7 + 0.3 * thin;
-      shellPts = softCrownInto(s, {
-        lobes: lobes.map((l) => ({ c: l.c, r: [l.r[0] * shrink, l.r[1] * shrink, l.r[2] * shrink] as V3 })),
-        heart: [0, 0.7, 0],
-        radii: [0.34, 0.3, 0.34],
-        deep,
-        base,
-        top,
-        seed,
-        cards: true,
-      });
-    },
-    () => {
-      if (bare) {
-        for (const l of lobes.slice(1))
-          limb(s, [0, 0.42, 0], [l.c[0] * 1.05, l.c[1] + 0.08, l.c[2] * 1.05], 0.03, 0.01, palette.bark, 3);
-        return;
-      }
-      // The near crown's own lobes, each a gem in the crown's light (crown.ts), so a tree keeps its
-      // shape and its three values from across the valley. (One round puff was a ball on a stick.)
-      // Full whatever the season thins the near one to: the layer keeps one far level a look.
-      const crown: CardCrown = {
-        clumps: lobes,
-        colors: lobes.map(() => base),
-        heart: [0, 0.7, 0],
-        radii: [0.34, 0.3, 0.34],
-        seed,
-        perClump: 0,
-        sizeK: 0,
-        ramp: (_i, m) => {
-          const u = Math.min(1, Math.max(0, m * 1.35 - 0.22));
-          return u < 0.5 ? mixHex(deep, base, u * 2) : mixHex(base, top, u * 2 - 1);
-        },
-      };
-      lobes.forEach((_, i) => farClumpInto(s, crown, i, 1.16, seed + i * 1.3, true));
-    },
-  );
-  // Fruit or blossom as small beads sitting on the crown's own points (the kit material draws no cells).
-  // The cards carry the blossom now, so a tree in blossom has no beads at all (close up they
-  // read as gems on the crown); the fruit is rounder and a touch smaller, tucked into the leaves rather than proud of them.
-  const blossom = petals && look === 'blossom';
-  const nBeads = bare || blossom ? 0 : s.low ? 8 : 5;
-  for (let i = 0; i < nBeads; i++) {
-    const p = shellPts[Math.floor(rnd() * shellPts.length)];
-    if (!p) break;
-    const bead = mixHex(vary(dot, rnd, 0.5), leaf, 0.2);
-    const r = 0.028;
-    s.blob(p[0] * 0.98, (p[1] - 0.7) * 0.98 + 0.7, p[2] * 0.98, r, r, r, bead, s.low ? 0 : 1);
-  }
-  // No fallen petals as pink boxes round the foot all year: the ground paints petals in
-  // drifts under the crowns while the blossom is out (ground.ts qGroundSeason).
-  return s;
-}
-
-export const appleTree: Kit = {
-  id: 'apple-tree',
+/** A tree somebody has planted out on its own: what grows is the whole of it (`fruitTrees.ts`). */
+const treeAlone = (id: string, plant: string): Kit => ({
+  id,
   kind: 'decor',
-  build: (opts) =>
-    fruitTree(opts, mixHex(palette.oakLeaf, palette.birchLeaf, 0.4), palette.apple, false).build(),
-};
+  build: (opts) => new ShapeBuilder(opts?.lod ?? 'high').plant(plant, [0, 0, 0], opts?.seed ?? 5).build(),
+});
 
-export const cherryTree: Kit = {
-  id: 'cherry-tree',
-  kind: 'decor',
-  // A paler blossom than the swatch (toward white), so a street of them is soft, not loud.
-  // `params.leaf` follows the year ('blossom' by default; see `CherryLook`).
-  build: (opts) => {
-    const look = opts?.params?.leaf;
-    if (look === 'leaf')
-      return fruitTree(
-        opts,
-        mixHex(mixHex(palette.oakLeaf, palette.birchLeaf, 0.3), 0x9a7a3a, 0.18),
-        0x8f2331,
-        true,
-        'leaf',
-      ).build();
-    if (look === 'autumn')
-      return fruitTree(opts, mixHex(0xa24a2c, 0xbc6a2e, 0.3), 0xf0c060, true, 'autumn').build();
-    return fruitTree(opts, mixHex(palette.blossom, 0xf6eeea, 0.3), 0xe6a2b5, true).build();
-  },
-};
-
-export const pearTree: Kit = {
-  id: 'pear-tree',
-  kind: 'decor',
-  build: (opts) => {
-    const s = fruitTree(opts, mixHex(palette.oakLeaf, palette.birchLeaf, 0.6), 0xc9c25a, false);
-    return s.build();
-  },
-};
+export const appleTree: Kit = treeAlone('apple-tree', 'apple');
+export const cherryTree: Kit = treeAlone('cherry-tree', 'cherry');
+export const pearTree: Kit = treeAlone('pear-tree', 'pear');
 
 export const hedge: Kit = {
   id: 'hedge',

@@ -17,8 +17,6 @@ import type { Kit, KitBuildOptions } from './types';
 export const PLANTED_SHAPES = 6;
 
 interface Orchard extends Species {
-  /** The form it grows by, where that is not its own name's. */
-  form?: string;
   /** Its flower: how each lobe of it may be colored, by the tree's own variety. */
   petals: readonly (readonly number[])[];
   /** Its fruit: a color a variety, how many hang on a lobe, how wide and how much taller than wide. */
@@ -86,10 +84,10 @@ const TREES: Readonly<Record<string, Orchard>> = {
   },
 };
 
-/** What the trained ones are, by the form they are tied to. */
-const TRAINED: Readonly<Record<string, { form: string; tree: string; wrap?: number }>> = {
-  espalier: { form: 'espalier', tree: 'pear' },
-  pleached: { form: 'pleached', tree: 'pear' },
+/** The trained ones: the tree each is, and how thick its small lobes are hung with leaf and flower. */
+const TRAINED: Readonly<Record<string, { tree: string; per: number; petals: number }>> = {
+  espalier: { tree: 'pear', per: 7, petals: 6 },
+  pleached: { tree: 'pear', per: 11, petals: 8 },
 };
 
 const shapeOf = (opts: KitBuildOptions | undefined): number => {
@@ -125,7 +123,8 @@ function weep(
   far: boolean,
   rnd: () => number,
 ): void {
-  for (const w of whips) {
+  // (From afar one in two stands for its neighbor.)
+  for (const w of far ? whips.filter((_, i) => i % 2 === 0) : whips) {
     const at = (k: number, off = 0): V3 => [
       w.p[0] + w.out[0] * 0.03 * k + w.out[2] * off,
       w.p[1] - w.drop * k,
@@ -136,7 +135,7 @@ function weep(
         grows: GROWS.twig,
       });
     for (const k of far ? [0.2, 0.62] : [0.08, 0.3, 0.52, 0.72, 0.9]) {
-      const size = (far ? 0.105 : 0.082) * (1.1 - 0.5 * k) * (0.86 + 0.28 * rnd());
+      const size = (far ? 0.13 : 0.082) * (1.1 - 0.5 * k) * (0.86 + 0.28 * rnd());
       const p = at(k, (rnd() - 0.5) * 0.09);
       t.card({
         p,
@@ -207,14 +206,16 @@ function hang(
   }
 }
 
-function build(id: string, formId: string, opts: KitBuildOptions | undefined): BufferGeometry {
-  const T = TREES[id]!;
+function build(id: string, opts: KitBuildOptions | undefined): BufferGeometry {
+  const tied = TRAINED[id];
+  const own = TREES[tied?.tree ?? id]!;
+  const T = tied ? { ...own, style: { ...own.style, per: tied.per } } : own;
   const shape = shapeOf(opts);
   const seed = opts?.seed ?? T.seed;
   const far = opts?.lod === 'low';
   const solid = opts?.params?.['solid'] === 1;
   const rnd = seeded(seed * 17 + shape * 5 + 3);
-  const form = PLANTED_FORMS[formId]!(shape, rnd);
+  const form = PLANTED_FORMS[id]!(shape, rnd);
   const leaf = vary(T.leaf, rnd, 0.7);
   const t = new TreeBuilder();
   t.bake = false;
@@ -224,20 +225,14 @@ function build(id: string, formId: string, opts: KitBuildOptions | undefined): B
   if (solid || !crown) return t.build(T.size);
   const hue = seeded(seed * 23 + 9);
   const petals = T.petals[(seed + shape) % T.petals.length]!;
-  t.crown(inFlower(crown, petals, hue, 9), far);
+  t.crown(inFlower(crown, petals, hue, tied?.petals ?? 9), far);
   if (form.whips.length) weep(t, form.whips, petals, T.twig!, far, seeded(seed * 29 + 1));
-  if (T.fruit) hang(t, crown, T.fruit, T.fruit.hexes[(seed + shape * 2) % T.fruit.hexes.length]!, far, hue);
+  const fruit = T.fruit && { ...T.fruit, per: tied ? 2 : T.fruit.per };
+  if (fruit) hang(t, crown, fruit, fruit.hexes[(seed + shape * 2) % fruit.hexes.length]!, far, hue);
   return t.build(T.size);
 }
 
-function planted(id: string): Kit {
-  const tied = TRAINED[id];
-  return {
-    id,
-    kind: 'nature',
-    build: (opts) => build(tied?.tree ?? id, tied?.form ?? id, opts),
-  };
-}
+const planted = (id: string): Kit => ({ id, kind: 'nature', build: (opts) => build(id, opts) });
 
 export const apple: Kit = planted('apple');
 export const cherry: Kit = planted('cherry');

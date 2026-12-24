@@ -1,5 +1,6 @@
 // The six farm trades (kits/farms.ts) at every level, in every district style and season.
 import { describe, expect, it } from 'vitest';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
 import { businessParams } from './kits/business';
 import { FARM_LOOKS } from './kits/farms';
@@ -82,10 +83,13 @@ describe('R1E farm trades', () => {
     });
 
     it('grows with its level: the sign from level 2, more land and stock', () => {
-      // Level 3 may use lighter trees and fences, so compare the far level, where every part counts once.
-      const [t1, t2] = LEVELS.map((l) => tris(opts(look, make, l)));
+      // Level 3 may use lighter fences, so compare the far level, where every part counts once. (A tree is
+      // planted and not in the count: it stands for a hundred here.)
+      const size = (o: ReturnType<typeof opts>): number =>
+        tris(o) + 100 * plantingOf(farmstead.build(o)).woody.length;
+      const [t1, t2] = LEVELS.map((l) => size(opts(look, make, l)));
       expect(t2!).toBeGreaterThan(t1!);
-      const [f1, f2, f3] = LEVELS.map((l) => tris(opts(look, make, l, {}, 'low')));
+      const [f1, f2, f3] = LEVELS.map((l) => size(opts(look, make, l, {}, 'low')));
       expect(f2!).toBeGreaterThan(f1!);
       expect(f3!).toBeGreaterThan(f2!);
       expect(farmstead.anchors!(opts(look, make, 1)).sign).toBeUndefined();
@@ -121,14 +125,13 @@ describe('R1E farm trades', () => {
     expect(farmstead.anchors!(opts('orchard', 'apples', 3)).animals).toBeUndefined();
   });
 
-  it('the seasons show: crops by season, orchard trees by season', () => {
+  it('the seasons show in the crops, and leave the orchard alone: its trees keep their own year', () => {
     const garden = (season: number) => sig(opts('vegetable-plot', 'vegetables', 2, { season }));
     expect(garden(0)).not.toBe(garden(1));
     expect(garden(1)).not.toBe(garden(2));
     expect(garden(2)).not.toBe(garden(3));
     const orchard = (season: number) => sig(opts('orchard', 'apples', 2, { season }));
-    expect(orchard(1)).not.toBe(orchard(3));
-    expect(orchard(0)).not.toBe(orchard(1));
+    for (const season of [0, 2, 3]) expect(orchard(season)).toBe(orchard(1));
     const grain = (season: number) => sig(opts('farmhouse', 'wheat', 2, { season }));
     expect(grain(0)).not.toBe(grain(1));
   });
