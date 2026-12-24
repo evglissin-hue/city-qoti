@@ -29,6 +29,7 @@ import type {
   RiddleAnswer,
   RiddleClue,
   RiddleHalf,
+  RiddleNight,
   RiddleRecord,
   SeatId,
   TickCtx,
@@ -212,11 +213,23 @@ function caseNow(state: WorldState, r: Riddle, first: number): Case | null {
 
 const firstDone = (r: Riddle): number => r.been.find((b) => b.did >= 0)?.night ?? -1;
 
-/** Puts the question up, the first morning after somebody has done it. */
+/** A night that was no good for it, and not for the weather: the empty house is let, the candles are all burned. */
+const cameToNothing = (b: RiddleNight): boolean =>
+  b.skipped !== undefined && b.skipped !== 'weather' && b.skipped !== 'trouble';
+
+/**
+ * Puts the question up, the first morning after somebody has done it. One that came to nothing before anybody
+ * saw a thing makes way for another, which is looked for this evening while the season has room for one.
+ */
 export function open(state: WorldState, ctx: TickCtx, day: number): void {
   const now = state.riddle.now;
-  const first = now ? firstDone(now) : -1;
-  if (!now || now.opened >= 0 || first < 0) return;
+  if (!now || now.opened >= 0) return;
+  const first = firstDone(now);
+  if (first < 0) {
+    if (dayOfSeason(day) > RIDDLE.latest || !now.been.some(cameToNothing)) return;
+    state.riddle.now = null;
+    return emitRiddle(state, ctx);
+  }
   const c = caseNow(state, now, first);
   if (!c) {
     state.riddle.now = null;

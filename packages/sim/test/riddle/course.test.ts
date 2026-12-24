@@ -86,6 +86,29 @@ describe('the riddle opens', () => {
     expect(pick(s, day)).toBe(false);
   });
 
+  it('makes way for another when what it was about has gone before anybody saw a thing', () => {
+    const after = (skipped: 'nothing' | 'weather', later: number): WorldState => {
+      const s = town();
+      const day = pickEvening(s) + later;
+      s.tick = tickOf(day, 21);
+      expect(pick(s, day)).toBe(true);
+      s.riddle.now!.been.push({ night: day, out: -1, did: -1, home: -1, skipped });
+      s.tick = tickOf(day + 1, RIDDLE.openHour);
+      riddleHour(s, createTickCtx(s));
+      return s;
+    };
+    // The house was let that very evening. Another is looked for tonight, and the season still has one.
+    const let1 = after('nothing', 0);
+    expect(let1.riddle.now).toBeNull();
+    const today = dayIndex(let1.tick);
+    let1.tick = tickOf(today, 21);
+    expect(pick(let1, today)).toBe(true);
+    expect(let1.riddle.now!.season).toBe(Math.floor(today / DAYS_PER_SEASON));
+    // Nobody goes out in a storm: that one goes tomorrow. And too late in the season for another, it is left to try.
+    expect(after('weather', 0).riddle.now).not.toBeNull();
+    expect(after('nothing', RIDDLE.latest).riddle.now).not.toBeNull();
+  });
+
   it('puts its question up the morning after, with a letter for the first', () => {
     const s = town();
     const r = riddleOn(s);
