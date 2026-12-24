@@ -25,16 +25,16 @@ interface WalkHook {
   renderer(): { strolling: number; strollScene: { step: number; folk: unknown[] } };
 }
 
-/** The test village at five on a fair evening, with two dark stretches on Lane A and a bench at its end. */
+/**
+ * The test village at five on a fair evening: a way down Lane A, across and back up Lane B to a bench, dark
+ * on either lane (packages/sim/test/walk/noticed.test.ts walks the same one).
+ */
 async function village(): Promise<string[]> {
   const { state } = evening(17.05);
   state.map.charm.fill(40);
-  piece(state, 'bench', 72, 52);
-  for (let x = 44; x < 54; x++) state.map.footfallEve[tileOf(x, 50)] = 14;
-  for (let z = 51; z < 53; z++) state.map.footfallEve[tileOf(71, z)] = 14;
-  for (let x = 58; x < 68; x++) state.map.footfallEve[tileOf(x, 50)] = 14;
-  // A lit lantern between the two, so that they are two.
-  piece(state, 'lantern', 56, 51);
+  piece(state, 'bench', 88, 72);
+  for (let x = 40; x < 64; x++) state.map.footfallEve[tileOf(x, 50)] = 14;
+  for (let x = 66; x < 90; x++) state.map.footfallEve[tileOf(x, 70)] = 14;
   state.walk.told = 0;
   state.table.day = 3;
   const res = await fetch(`${relay}/api/valleys`, {
@@ -84,8 +84,8 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
     await expect.poll(() => points(a), { timeout: 60_000 }).toBe(n - 1);
   }
   for (const [page, x, z, n] of [
-    [a, 42, 50, 1],
-    [b, 71, 52, 2],
+    [a, 40, 50, 1],
+    [b, 90, 70, 2],
   ] as const) {
     if (page === b) await b.getByTestId('table-object-lantern').click();
     await page.evaluate(([x, z]) => (window.__qoti as unknown as WalkHook).focusTile(x, z, 26), [
