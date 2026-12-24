@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { artKitId, kitById, storybookInk } from '@qoti/art';
 import { content } from '@qoti/content';
-import { footprintSize } from '@qoti/sim';
+import { footprintSize, MAP_SIZE } from '@qoti/sim';
 import type { Mirror } from '../state/mirror';
 import { fpToWorld } from './coords';
 import { drawDef } from './defs';
@@ -159,6 +159,8 @@ export interface EndpaperInput {
    * post) per light, from shared state (`mapLamps`). Absent, the map has no lamplight at night.
    */
   lamps?: Float32Array;
+  /** Where something happened that is remembered, as [x, z, ...] in tiles: a bow is tied there. */
+  remembers?: number[];
 }
 
 /** The river's course (V3C's): x, z pairs in tiles along the river, and its width in tiles at each point. */
@@ -511,6 +513,8 @@ export function endpaperInput(
   if (gardens && gardens.length) input.gardens = gardens;
   const lamps = mapLamps(mirror);
   if (lamps.length) input.lamps = lamps;
+  const remembers = mapMemories(mirror);
+  if (remembers.length) input.remembers = remembers;
   return input;
 }
 
@@ -543,6 +547,17 @@ function decorLamp(defId: string): number {
     lampKits.set(defId, v);
   }
   return v;
+}
+
+/** One spot a place that remembers, where the first of it happened: the map ties a bow there. */
+export function mapMemories(mirror: Mirror): number[] {
+  const out: number[] = [];
+  // Tests pass partial mirrors: no places is nowhere to tie one.
+  for (const p of (mirror as Partial<Mirror>).places?.values() ?? []) {
+    const m = p.memories?.[0];
+    if (m) out.push((m.tile % MAP_SIZE) + 0.5, Math.floor(m.tile / MAP_SIZE) + 0.5);
+  }
+  return out;
 }
 
 /**
@@ -632,6 +647,7 @@ export function endpaperSignature(inp: EndpaperInput): string {
     num(g.d);
   }
   arr(inp.lamps);
+  arr(inp.remembers);
   return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
 }
 

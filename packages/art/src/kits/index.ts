@@ -19,6 +19,7 @@ import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
 import * as Hm from './homes';
+import * as Ke from './keepsakes';
 import * as La from './land';
 import * as Lm from './lamplight';
 import * as Md from './masterDecor';
@@ -167,6 +168,21 @@ export const kits: readonly Kit[] = [
   Ep.innKit,
   D.ironBench,
   D.ironRailing,
+  Ke.keepsakeBraid,
+  Ke.keepsakeCap,
+  Ke.keepsakeChalk,
+  Ke.keepsakeCork,
+  Ke.keepsakeFeather,
+  Ke.keepsakeFlower,
+  Ke.keepsakeHorseshoe,
+  Ke.keepsakeInitials,
+  Ke.keepsakePaper,
+  Ke.keepsakePebble,
+  Ke.keepsakeRibbon,
+  Ke.keepsakeRope,
+  Ke.keepsakeSpoon,
+  Ke.keepsakeStake,
+  Ke.keepsakeStar,
   Cs.laidHedge,
   Fd.lampPost,
   D.lantern,

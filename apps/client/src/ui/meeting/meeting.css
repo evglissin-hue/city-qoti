@@ -505,9 +505,9 @@
   pointer-events: none;
 }
 
-/* --- Where a hand goes --- */
+/* --- Where a hand goes (a button: a place in town has a card of the same class, ui/panels/place.css) --- */
 
-.place {
+button.place {
   position: absolute;
   top: 6px;
   left: calc(50% - var(--reach) - 97px);
@@ -524,17 +524,17 @@
   pointer-events: auto;
 }
 
-.place-1 {
+button.place-1 {
   left: calc(50% + var(--reach) - 97px);
 }
 
-.place:is(:hover, :active):not(:disabled) {
+button.place:is(:hover, :active):not(:disabled) {
   background: none;
   transform: none;
   box-shadow: none;
 }
 
-.place:disabled {
+button.place:disabled {
   background: none;
   color: var(--lettering);
 }

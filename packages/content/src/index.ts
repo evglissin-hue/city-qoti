@@ -34,6 +34,7 @@ import * as I from './innovations';
 import * as Le from './leans';
 import * as L from './lives';
 import * as Ma from './masters';
+import * as MF from './memoriesOfFolk';
 import * as Mk from './marks';
 import * as MD from './masterDecor';
 import { familyNames } from './names';
@@ -140,6 +141,9 @@ export {
 export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
+export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';
+export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
+export { memorableWishes, type MemorableWish } from './memoriesOfFolk';
 export {
   BETWEEN,
   customById,
@@ -607,6 +611,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.raidLost,
   Th.raidRepelled,
   L.rankUp,
+  MF.remembered,
   FC.renownLevel,
   L.seaside,
   Ri.riddleKept,

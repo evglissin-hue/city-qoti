@@ -10,6 +10,7 @@ import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
 import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
+import { Overheard } from '../memories/Overheard';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
 import { RiddleMarks } from '../riddle/Marks';
@@ -106,6 +107,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'minimap', side: 'overlay', component: Minimap },
   { id: 'notebook', side: 'book', component: NotebookPanel, lens: 'ledger', label: 'Notebook', icon: 'notebook', key: 'n', modes: STANDARD, order: 60 },
   { id: 'notes', side: 'left', component: NotesPanel },
+  { id: 'overheard', side: 'world', component: Overheard },
   { id: 'patterns', side: 'book', component: PatternBookPanel, lens: 'shared', label: 'Patterns', icon: 'patterns', key: 'b', modes: STANDARD, order: 20, wide: true },
   { id: 'peek', side: 'world', component: Peek },
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },

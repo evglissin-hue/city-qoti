@@ -15,6 +15,7 @@ import type { Session } from '../app/session';
 import { Glyph } from './icons';
 import { MOOD_WORD } from './hamlet';
 import { placeName } from './format';
+import { Remembered } from './memories/Remembered';
 import { lookInput } from '../render/lookInput';
 import { Portrait } from './Portrait';
 import { buildingStatus, signTitle } from './panels/BuildingInspector';
@@ -78,6 +79,8 @@ export function Peek({ session }: { session: Session }) {
     if (!words) return null;
     body = <GroundPeek words={words} />;
   }
+  // Something happened at what the pointer rests on: the hover tells it, and the card has the rest.
+  const kept = target.kind === 'building' || target.kind === 'decor' ? target.id : 0;
   return (
     <div
       class={`panel peek-card ${sign ? 'peek-sign' : ''}`}
@@ -87,6 +90,7 @@ export function Peek({ session }: { session: Session }) {
       style={{ left: `${left}px`, top: `${top}px`, width: `${width}px` }}
     >
       {body}
+      {kept > 0 && <Remembered session={session} id={kept} />}
     </div>
   );
 }

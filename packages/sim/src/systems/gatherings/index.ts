@@ -12,6 +12,7 @@ import type { Gathering, GatheringOff, System, TickCtx, WorldState } from '../..
 import { isStandard } from '../../state/hamlet';
 import { gatheringsView } from '../../view/gatherings';
 import { chronicle } from '../chronicle/api';
+import { rememberGathering } from '../keepsakes/happenings';
 import { numberWord, seatName } from '../chronicle/text';
 import { dayIndex, hourOf, tickOfDay } from '../economy/time';
 import { emitReports } from '../economy/emit';
@@ -118,6 +119,7 @@ export function endGathering(state: WorldState, ctx: TickCtx, g: Gathering, def:
   g.food = [];
   finish(state, g);
   news(ctx, g, words(def.news.end, came.length, def));
+  rememberGathering(state, ctx, g, def);
   const firsts = state.gatherings.firsts;
   if (!firsts.includes(g.kind)) {
     firsts.push(g.kind);
