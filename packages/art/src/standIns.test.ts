@@ -147,7 +147,7 @@ describe('stand-ins', () => {
           sites++;
           for (const f of standIn(
             constructionGeometry({ kit: kit.id, size, stage, lod }),
-            true,
+            -0.2,
             false,
             lod === 'low',
           ))
