@@ -45,10 +45,22 @@ export function walkWithout(session: Session): Walk | null {
   return w && w.stage !== 'way' && !myWalk(session) ? w : null;
 }
 
-/** There is a walk to go on, or to lay a way for: a standard valley, of an evening, not yet walked tonight. */
+/**
+ * No card has ever lain on this table: the first days guide is still out. What the two of you noticed on a
+ * walk is the next morning's card, and there would be no card to put it on.
+ */
+export function noCardYet(session: Session): boolean {
+  return (session.mirror.table.value?.day ?? -1) < 0;
+}
+
+/**
+ * There is a walk to go on, or to lay a way for: a standard valley with a card on its table, of an evening,
+ * not yet walked tonight.
+ */
 export function walkTonight(session: Session): boolean {
   const m = session.mirror;
-  if (m.settings.value.mode !== 'standard' || badNightNow(session) || myWalk(session)) return false;
+  if (m.settings.value.mode !== 'standard' || noCardYet(session)) return false;
+  if (badNightNow(session) || myWalk(session)) return false;
   const hour = eveningHour(m.tick.value);
   if (hour !== 'lay' && hour !== 'go') return false;
   const last = m.walk.value?.last;
