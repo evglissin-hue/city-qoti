@@ -92,6 +92,7 @@ const NEWS_KINDS: ReadonlySet<string> = new Set([
   'gathering',
   'letter',
   'meeting',
+  'riddle',
 ]);
 
 const ROOM_ERRORS: Partial<Record<ErrorCode, string>> = {

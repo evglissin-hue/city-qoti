@@ -21,7 +21,7 @@ import { standingOak, youngOak } from '../duets/oak/hold';
 import { ShapePool } from '../shapePool';
 import { createCrownDepthMaterial, createCrownMaterial, markKind, WOOD_STEP } from '../treeMaterial';
 import { treeDefOf, TREES } from '../treeTable';
-import { SurfaceTiles, surfaceY } from '../surface';
+import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { FEEL, shapeAt, snagAt, standing, TREE_SHAPES, trunkAt, type WoodLayers } from '../woods';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -284,7 +284,9 @@ export function treesLayer(): RenderLayer {
     update(change) {
       if (change.full) dirt.markAll();
       for (const rect of change.rects.get('tree') ?? []) dirt.markRect(rect, FEEL);
-      for (const layer of ['height', 'water', 'occupant', 'road', 'lot'] as const)
+      for (const layer of ['height', 'water'] as const)
+        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, GROUND_FELT);
+      for (const layer of ['occupant', 'road', 'lot'] as const)
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 2);
     },
     frame() {

@@ -33,4 +33,15 @@ The hub brief's row for V8C. V8A's wood edge and V8B's banks meet your meadow: m
 
 ## As built
 
-(to be written by the cycle)
+What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", The meadow and the hill. The map did not change, nor did a rule: everything is drawn from the map's layers, its heights and a hash of the tile. What follows is where things are and what the brief did not foresee.
+
+- **The ground had to roll first.** Terraces with a bank a tile wide between them and a pen line along each showed through every paint laid on them, so `lie.ts` draws the levels as the hill they measure, and `surface.ts` answers for it to everything that stands on the ground. Because gentle ground is then one quad a tile, a chunk has fewer triangles than before, not more.
+- **The noise sums went for two sheets** (`meadowPaint.ts`), as V7's note proposed. The ground, the blades, the plants and the rocks are Lambert materials now (they were Standard); nothing on them shone. Two of the ground's samplers were freed by putting its maps in one array texture (`turf.ts`, `groundMaps`), whose layers are heath, stone, wet and how the ground lies; and the flowers of the day.
+- **What the rounds taught.** Clumps spread evenly read as pepper from 38 tiles whatever they are, so two thirds of a meadow is calm. A drift as a filled disc reads as spilled paint, so it is dabs that are half grass, in streaks along the furrows. A bed of rock with an outline all round it is a loaf on the grass, so a ledge shows its face and nothing else, and several make one step. A wood of domes with dark joints is cobblestones; lit tops against the cool foot of the crown behind need no line. White ground with no shape is paper.
+- **`drifts.ts` and the kits `rock`, `boulder` and `wildflowers`** (the scattered ones; the players' wildflowers are another kit) are gone with their tests: `flora.ts`, `herbs.ts` and `kits/land.ts` do their work and have tests of their own.
+- **Shared code touched**: `shapePool.ts` can hold plain solid shapes (`SOLID`); layers that set things on the ground rebuild within `GROUND_FELT` tiles of a change of height or water; the old pine of the hilltops kept no needles from afar in winter (`kits/trees.ts`); the crown material has an option for bushes that are all twigs (`airy`, `treeMaterial.ts`), which only the nature layer compiles in.
+- **A quick way to look.** The real renderer over a saved copy of the grown valley's map, with only the land's layers, opens in under a minute where the game takes three to five on a shared machine, and is the same picture without the town. Every round after the sixth was judged there first. It is thirty lines and could be a gallery scene.
+
+**Not built**: sheep-cropped turf (nothing tells the renderer where a flock grazes), trodden gateways and tracks in the snow, molehills, plow lines that follow the ground and corn that ripens from the edges in (the crops keep V7's look), plantain and a snail by the camera's feet, a dressed cut face where the ground drops two levels (those faces keep their old paint), more hedges in the country beyond than were there. The meadow by night is even and flat; that is the light's, for the track that has the hours.
+
+NUMBERS

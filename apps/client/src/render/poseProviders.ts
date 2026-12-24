@@ -12,6 +12,7 @@ import { musicianPoses } from './musicianPoses';
 import { poseOrder, type PoseProvider } from './poses';
 import { proclamationPoses } from './proclamation';
 import { projectPoses } from './projectPoses';
+import { riddlePoses } from './riddlePoses';
 import { showPoses } from './showPoses';
 import { turnOutPoses } from './turnOutPoses';
 
@@ -28,6 +29,7 @@ export const POSE_PROVIDERS: readonly PoseProvider[] = [
   musicianPoses,
   proclamationPoses,
   projectPoses,
+  riddlePoses,
   showPoses,
   turnOutPoses,
 ];

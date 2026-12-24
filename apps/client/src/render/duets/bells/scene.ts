@@ -238,7 +238,7 @@ export class BellsScene implements Scene {
     const s = endOf(hand ?? 0);
     if (this.up > 0.9) return shotOn(g, [s * 0.5, 1, 3.7], [0, 0.7, 0], 1.6);
     // Their own ropes to one side, the other end across from them, and the bells between.
-    return shotOn(g, [s * 2.6, 1.08, 2], [s * 0.3, 0.64, -0.1], 0.95);
+    return shotOn(g, [s * 2.65, 1.08, 2.02], [s * 0.42, 0.64, -0.1], 0.95);
   }
 
   over(hand: 0 | 1 | null): { from: [number, number, number]; or: StageShot[] } {

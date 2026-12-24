@@ -1,7 +1,7 @@
 // A bridge being opened, the moving part of it (docs/spec/23-two-at-the-table.md, 8): the two halves of the
 // ribbon paying out along the deck from their posts, and the bow they come to. Where everybody is comes of the
 // scene (scene.ts).
-import { bowGeometry, bowLoop, POST_TALL, ribbonPost, type V3 } from '@qoti/art';
+import { BOW_LIES, bowGeometry, bowLoop, POST_TALL, ribbonPost, type V3 } from '@qoti/art';
 import type { Duet } from '@qoti/sim';
 import { Group, Mesh, type BufferGeometry } from 'three';
 import type { LayerContext } from '../../layers/types';
@@ -101,7 +101,7 @@ export class BridgeRig implements Rig {
         const wave = Math.sin(this.clock * 2.2 + hand * 2) * 0.004;
         this.loops[hand].lay(
           bowLoop(size, e, 22).map(([x, y, z]): V3 => [x, crown + KNOT + y + wave * (x / 0.1), z]),
-          () => [0, 0, 1],
+          () => BOW_LIES.loop,
         );
         this.tails[hand].lay(
           [
@@ -110,7 +110,7 @@ export class BridgeRig implements Rig {
             [e * 0.034 + wave, crown + KNOT - 0.08, 0.006],
             [e * 0.052 + wave * 2, crown + KNOT - 0.128, 0.014],
           ],
-          () => [0, 0, 1],
+          () => BOW_LIES.end,
         );
       }
     }

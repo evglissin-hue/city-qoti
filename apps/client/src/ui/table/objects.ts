@@ -14,6 +14,7 @@ import {
   petitionUp,
   takePetition,
 } from '../meeting/onTheTable';
+import { riddleNews, RiddlePicture, riddleTitle, riddleUp, takeRiddle } from '../riddle/onTheTable';
 import { FileAll, PostPicture, postWaiting } from './post';
 
 export interface TableObject {
@@ -48,6 +49,7 @@ export const tableObjects: readonly TableObject[] = [
   { id: 'meeting', title: petitionTitle, shown: petitionUp, open: takePetition, news: petitionNews, Picture: PetitionPicture },
   // The post steps back while a letter is open: one thing at a time.
   { id: 'post', title: postTitles, shown: (s) => cardQueue(s).length === 0 && postWaiting(s).length > 0, open: (s) => postWaiting(s)[0]?.open(), Picture: PostPicture, Slip: FileAll },
+  { id: 'riddle', title: riddleTitle, shown: riddleUp, open: takeRiddle, news: riddleNews, Picture: RiddlePicture },
 ];
 
 /** The most that lie beside the card: past four the corner would be a shelf again. */

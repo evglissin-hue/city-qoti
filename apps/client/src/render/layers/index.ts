@@ -19,6 +19,7 @@ import { endpaperLayer } from './endpaper';
 import { festivalLayer } from './festival';
 import { festivalFxLayer } from './festivalFx';
 import { fieldsLayer } from './fields';
+import { floraLayer } from './flora';
 import { floodLayer } from './flood';
 import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
@@ -37,6 +38,7 @@ import { petsLayer } from './pets';
 import { presenceLayer } from './presence';
 import { proclamationLayer } from './proclamation';
 import { projectsLayer } from './projects';
+import { riddleLayer } from './riddle';
 import { roadsLayer } from './roads';
 import { scoutPrintsLayer } from './scoutPrints';
 import { showLayer } from './show';
@@ -77,6 +79,7 @@ export const layerFactories: readonly LayerFactory[] = [
   festivalFxLayer,
   fieldsLayer,
   floodLayer,
+  floraLayer,
   gatheringsLayer,
   ghostsLayer,
   hensLayer,
@@ -94,6 +97,7 @@ export const layerFactories: readonly LayerFactory[] = [
   presenceLayer,
   proclamationLayer,
   projectsLayer,
+  riddleLayer,
   roadsLayer,
   scoutPrintsLayer,
   showLayer,

@@ -13,6 +13,8 @@ import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { RiddleMarks } from '../riddle/Marks';
+import { RiddlePanel } from '../riddle/Board';
 import { TableCard } from '../table/TableCard';
 import { AchievementsPanel } from './Achievements';
 import { AwayLetterPanel } from './AwayLetter';
@@ -116,6 +118,8 @@ export const panels: readonly PanelDef[] = [
   { id: 'purse', side: 'book', component: PursePanel, lens: 'ledger', label: 'Purse', icon: 'coin', key: 'p', modes: STANDARD, order: 20 },
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
+  { id: 'riddle', side: 'overlay', component: RiddlePanel, modes: STANDARD },
+  { id: 'riddle-marks', side: 'world', component: RiddleMarks },
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },

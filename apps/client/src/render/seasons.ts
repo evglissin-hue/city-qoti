@@ -36,6 +36,74 @@ export interface SeasonBlend {
   bells?: number;
   foxgloves?: number;
   fungi?: number;
+  /** The meadow's year (`swardYear`). */
+  sward?: readonly [tall: number, straw: number, fresh: number, heather: number];
+}
+
+/** A curve through (day of the year, value) points, the year's end meeting its start. */
+function yearly(keys: readonly (readonly [number, number])[], day: number): number {
+  let i = keys.length - 1;
+  while (i > 0 && keys[i]![0] > day) i--;
+  const [d0, v0] = keys[i]!;
+  const [d1, v1] = keys[i + 1] ?? [DAYS_PER_SEASON * 4, keys[0]![1]];
+  return v0 + (v1 - v0) * smooth((day - d0) / (d1 - d0));
+}
+
+// The grass comes up through spring, stands at its full height for the first half of summer, bleaches as
+// it seeds, is beaten down over autumn and lies flat and pale under the snow. (Six days a season.)
+const TALL = [
+  [0, 0.42],
+  [3, 0.62],
+  [6, 0.88],
+  [7.5, 1],
+  [10, 0.97],
+  [12, 0.86],
+  [15, 0.7],
+  [18, 0.55],
+  [19, 0.45],
+] as const;
+const STRAW = [
+  [0, 0.4],
+  [1.5, 0.05],
+  [6, 0],
+  [8.5, 0.08],
+  [10.5, 0.5],
+  [12, 0.8],
+  [15, 0.85],
+  [18, 0.9],
+  [22, 0.75],
+] as const;
+const FRESH = [
+  [0, 0.3],
+  [1.5, 1],
+  [4, 0.85],
+  [7, 0.25],
+  [8.5, 0],
+  [23, 0],
+] as const;
+const HEATHER = [
+  [0, 0],
+  [8.6, 0],
+  [10.5, 0.85],
+  [11.5, 1],
+  [13.5, 0.8],
+  [15.5, 0.25],
+  [17, 0],
+] as const;
+
+/**
+ * The meadow's year at a day of it (0 to 24, spring's first midnight on), 0 to 1 each: how tall the grass
+ * stands, how bleached it is, how much of it is spring's new green, how far the heather is in bloom. In steps
+ * of a thirty-second, so a day that changes nothing to see keeps its still frame.
+ */
+export function swardYear(day: number): [tall: number, straw: number, fresh: number, heather: number] {
+  const step = (v: number): number => Math.round(v * 32) / 32;
+  return [
+    step(yearly(TALL, day)),
+    step(yearly(STRAW, day)),
+    step(yearly(FRESH, day)),
+    step(yearly(HEATHER, day)),
+  ];
 }
 
 const ORDER = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -142,6 +210,7 @@ export function seasonBlendAt(
     bells,
     foxgloves,
     fungi,
+    sward: swardYear(Math.min(3, Math.max(0, season)) * DAYS_PER_SEASON + days),
   };
 }
 

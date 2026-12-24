@@ -31,6 +31,47 @@ const LAYOUT = [
 /** An instance's row, the attribute `POOL_GLSL` reads it from. */
 export const POOL_ROW = 'aRow';
 
+/** How a vertex lies in its row: the texels it takes, and what is put in them. */
+export interface PoolLayout {
+  texels: number;
+  pack(g: BufferGeometry, v: number, out: Float32Array, at: number): void;
+}
+
+const component = (g: BufferGeometry, name: string, v: number, k: number): number =>
+  g.getAttribute(name)?.getComponent(v, k) ?? 0;
+
+/** A tree's vertex and its card (`POOL_GLSL`). */
+const LEAFY: PoolLayout = {
+  texels: TEXELS,
+  pack(g, v, out, at) {
+    LAYOUT.forEach(([vector, scalar], t) => {
+      for (let k = 0; k < 3; k++) out[at + t * 4 + k] = component(g, vector, v, k);
+      out[at + t * 4 + 3] = component(g, scalar, v, 0);
+    });
+    for (let k = 0; k < 4; k++) {
+      out[at + 12 + k] = component(g, 'card', v, k);
+      out[at + 16 + k] = component(g, 'lobe', v, k);
+    }
+  },
+};
+
+/** A solid thing's vertex, in two texels (`SOLID_POOL_GLSL`): place and stuff, normal and color. */
+export const SOLID: PoolLayout = {
+  texels: 2,
+  pack(g, v, out, at) {
+    for (let k = 0; k < 3; k++) {
+      out[at + k] = component(g, 'position', v, k);
+      out[at + 4 + k] = component(g, 'normal', v, k);
+    }
+    out[at + 3] = component(g, 'tkind', v, 0);
+    let color = 0;
+    for (let k = 0; k < 3; k++)
+      color =
+        color * 256 + Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, component(g, 'color', v, k)))));
+    out[at + 7] = color;
+  },
+};
+
 export class ShapePool {
   readonly texture: DataTexture;
   /** What the instanced mesh draws: as many vertices as the longest row, with nothing in them. */
@@ -44,9 +85,10 @@ export class ShapePool {
     /** A kind's geometry (disposed once it is copied). */
     private readonly make: (row: number) => BufferGeometry,
     readonly room = POOL_ROOM,
+    private readonly layout: PoolLayout = LEAFY,
   ) {
-    this.data = new Float32Array(room * TEXELS * rows * 4);
-    this.texture = new DataTexture(this.data, room * TEXELS, rows, RGBAFormat, FloatType);
+    this.data = new Float32Array(room * layout.texels * rows * 4);
+    this.texture = new DataTexture(this.data, room * layout.texels, rows, RGBAFormat, FloatType);
     this.texture.minFilter = NearestFilter;
     this.texture.magFilter = NearestFilter;
     // Three wants the two to be there (it shades flat without a normal); the shader reads neither.
@@ -85,23 +127,10 @@ export class ShapePool {
     const g = this.make(kind);
     const n = g.getAttribute('position').count;
     if (n > this.room) throw new Error(`a pooled shape has ${n} vertices, more than ${this.room}`);
-    const start = kind * this.room * TEXELS * 4;
-    this.data.fill(0, start, start + this.room * TEXELS * 4);
-    const one = (name: string, v: number, k: number): number => {
-      const a = g.getAttribute(name);
-      return a ? a.getComponent(v, k) : 0;
-    };
-    for (let v = 0; v < n; v++) {
-      const at = start + v * TEXELS * 4;
-      LAYOUT.forEach(([vector, scalar], t) => {
-        for (let k = 0; k < 3; k++) this.data[at + t * 4 + k] = one(vector, v, k);
-        this.data[at + t * 4 + 3] = one(scalar, v, 0);
-      });
-      for (let k = 0; k < 4; k++) {
-        this.data[at + 12 + k] = one('card', v, k);
-        this.data[at + 16 + k] = one('lobe', v, k);
-      }
-    }
+    const span = this.layout.texels * 4;
+    const start = kind * this.room * span;
+    this.data.fill(0, start, start + this.room * span);
+    for (let v = 0; v < n; v++) this.layout.pack(g, v, this.data, start + v * span);
     g.dispose();
     this.longest = Math.max(this.longest, n);
     this.geometry.setDrawRange(0, this.longest);
@@ -144,6 +173,30 @@ void qPull() {
   surface = b.w;
   qPulledColor = c.rgb;
   tkind = c.a;
+}
+#define position qPulledPosition
+#define normal qPulledNormal
+#define color qPulledColor
+`;
+
+/** The reading end for `SOLID` rows. */
+export const SOLID_POOL_GLSL = /* glsl */ `
+uniform highp sampler2D uPool;
+attribute float ${POOL_ROW};
+vec3 qPulledPosition;
+vec3 qPulledNormal;
+vec3 qPulledColor;
+float tkind;
+void qPull() {
+  int at = gl_VertexID * 2;
+  int row = int(${POOL_ROW} + 0.5);
+  vec4 a = texelFetch(uPool, ivec2(at, row), 0);
+  vec4 b = texelFetch(uPool, ivec2(at + 1, row), 0);
+  qPulledPosition = a.xyz;
+  tkind = a.w;
+  qPulledNormal = b.xyz;
+  vec3 c = vec3(floor(b.w / 65536.0), mod(floor(b.w / 256.0), 256.0), mod(b.w, 256.0)) / 255.0;
+  qPulledColor = c * c;
 }
 #define position qPulledPosition
 #define normal qPulledNormal

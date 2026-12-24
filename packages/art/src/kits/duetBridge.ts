@@ -82,6 +82,9 @@ export function bowLoop(l: number, way: 1 | -1, n = 14): V3[] {
   });
 }
 
+/** Which way a bow's width lies, in its loops and in its ends: turned to be seen from in front, and from over it. */
+export const BOW_LIES: { loop: V3; end: V3 } = { loop: [0, 0.78, 0.63], end: [0.87, 0, 0.5] };
+
 /** A bow as somebody left it: its two loops, in tiles, and the ends of it. */
 export function bowGeometry(left: number, right: number, w = 0.013): BufferGeometry {
   const s = new ShapeBuilder();
@@ -90,7 +93,7 @@ export function bowGeometry(left: number, right: number, w = 0.013): BufferGeome
     [left, -1],
     [right, 1],
   ] as const) {
-    strip(s, bowLoop(l, way), w, [0, 0, 1]);
+    strip(s, bowLoop(l, way), w, BOW_LIES.loop);
     strip(
       s,
       [
@@ -100,7 +103,7 @@ export function bowGeometry(left: number, right: number, w = 0.013): BufferGeome
         [way * 0.055, -0.115, 0.014],
       ],
       w * 0.95,
-      [0, 0, 1],
+      BOW_LIES.end,
     );
   }
   s.blob(0, 0, 0.004, 0.015, 0.0145, 0.0165, RIBBON, 1);
@@ -126,7 +129,7 @@ export const plaqueBridge: Kit = {
       s.blob(x, h, -0.012, r * 0.72, r * 0.36, r * 0.72, vary(palette.stone, rnd, 0.5), 1);
     }
     s.rbox(-0.25, 0, -0.07, 0.25, 0.055, 0.052, vary(palette.stone, rnd, 0.8), 0.016);
-    plateBoard(s, face, { board: 0x47505c, edge: 0x353c46, line: 0xd9dfe0, thick: 0.018 });
+    plateBoard(s, face, { board: 0x6b675f, edge: 0x4d4a44, line: 0xd9d3c2, thick: 0.018 });
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 10; i++) {
       const x = (rnd() - 0.5) * 0.5;

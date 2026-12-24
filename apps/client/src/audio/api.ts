@@ -58,7 +58,10 @@ export type SoundCueId =
   | 'duet-bell'
   | 'duet-rustle'
   | 'duet-spade'
-  | 'duet-tread';
+  | 'duet-tread'
+  // The riddle's board: a note pinned up, a face crossed out in pencil
+  | 'pencil'
+  | 'pin';
 
 /** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
 export const SEAL_LANDS = 0.42;

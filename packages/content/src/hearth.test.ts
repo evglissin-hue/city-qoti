@@ -119,12 +119,16 @@ describe('the Chronicle', () => {
     // The hand of undertakings: the season's name and the two cards it is made of.
     'season-named': ['a', 'b', 'name', 'season'],
     'writers-chapter': ['chapter'],
+    // The season's riddle, kept between those who solved it.
+    'riddle-kept': ['title', 'who'],
     // The era's first page.
     'era-began': ['era'],
   };
 
   it('has at least three variants per kind, using only the params its callers pass', () => {
     for (const c of chronicle) {
+      // A kind whose page is written where it happens (a riddle's end) is one empty slot here.
+      if (c.text.length === 1 && /^\{[a-z]+\}$/.test(c.text[0]!)) continue;
       expect(c.text.length, c.kind).toBeGreaterThanOrEqual(3);
       const allowed = [...(PARAMS[c.kind] ?? []), 'town', 'valley'];
       for (const t of c.text) clean(t, allowed, c.kind);

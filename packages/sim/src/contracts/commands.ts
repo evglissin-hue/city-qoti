@@ -220,6 +220,8 @@ export type Command =
   | { t: 'walk.notice'; kind: string; tile: number }
   /** Picks up a clue of the sending seat's half. */
   | { t: 'riddle.find'; clue: number }
+  /** Crosses somebody out on the board in the sending seat's pencil, or rubs the cross out. */
+  | { t: 'riddle.cross'; who: EntityId; on: boolean }
   /** Asks somebody whether it was them: once a day for the pair. */
   | { t: 'riddle.name'; who: EntityId }
   /** Lays the sending seat's hand on an answer, or lifts it with null; two hands on one settle it. */

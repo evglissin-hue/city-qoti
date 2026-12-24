@@ -4,10 +4,10 @@
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
 import { leafRamp, softCrownInto, type CardCrown } from '../crown';
-import { hash4, mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
+import { cardsOf, GROWS, limb, PLACE, thinOf, TreeBuilder } from './trees';
 import type { Kit } from './types';
 
 const LEAF_DARK = 0x6a9a48;
@@ -46,6 +46,36 @@ function petalRamp(base: number, m: number): number {
     : mixHex(base, 0xffffff, (m - 0.5) * 0.7);
 }
 
+/** Bare twigs from close by: brown with a little plum in it. */
+const TWIGS = 0x9c7f70;
+
+/**
+ * A bush with its leaves off: fine twigs forking up and out all round from one foot, wider than it is tall,
+ * a haze of brown for the snow to be caught in. From afar three sprays make it.
+ */
+function bareBush(t: TreeBuilder, seed: number, far: boolean): void {
+  const rnd = seeded(seed * 7 + 5);
+  for (let i = 0; i < (far ? 3 : 7); i++) {
+    const a = i * 2.4 + rnd() * 0.8;
+    const out = i ? 0.08 + rnd() * 0.08 : 0.01;
+    const w = ((i ? 0.15 : 0.2) + rnd() * 0.04) * (far ? 1.25 : 1);
+    const h = w * (0.6 + rnd() * 0.16);
+    t.card({
+      p: [Math.cos(a) * out, h * 0.94, Math.sin(a) * out],
+      // (Out more than up: the snow lies on what faces up, and a bush is still brown under it.)
+      n: [Math.cos(a) * 0.9, 0.42, Math.sin(a) * 0.9],
+      hex: vary(TWIGS, rnd, 1),
+      w,
+      h,
+      place: PLACE.twigs,
+      // (The bush itself is built anew as the season thins it: these are always there.)
+      grows: GROWS.wood,
+      // (The last three are the inner, dimmer ones, and the first to go with distance: the material's `airy`.)
+      level: i === 0 ? 0.85 : i < 4 ? 0.56 + 0.2 * rnd() : 0.3 + 0.16 * rnd(),
+    });
+  }
+}
+
 export const bush: Kit = {
   id: 'bush',
   kind: 'nature',
@@ -56,7 +86,13 @@ export const bush: Kit = {
     const leaf = vary(mixHex(LEAF_DARK, palette.oakLeaf, 0.5), rnd, 1.5);
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
-    if (cardsOf(opts) && thinOf(opts) > 0) {
+    if (cardsOf(opts) && thinOf(opts) <= 0) {
+      const t = new TreeBuilder();
+      t.bake = false;
+      bareBush(t, opts?.seed ?? 3, opts?.lod === 'low');
+      return t.build(1);
+    }
+    if (cardsOf(opts)) {
       // Leaf cards over three low cores (the nature layer draws it with the crown material).
       const t = new TreeBuilder();
       t.bake = false;
@@ -130,22 +166,23 @@ export const bush: Kit = {
     const thin = thinOf(opts);
     const crnd = seeded((opts?.seed ?? 3) * 7 + 1);
     if (thin <= 0) {
-      // Bare (winter): a spray of stems with a fork each.
+      // Bare (winter): a low dome of twigs, with here and there a flat of them for the snow to lie on.
+      const twig = mixHex(palette.bark, 0xc0a593, 0.6);
       for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + crnd() * 0.5;
-        const len = 0.2 + crnd() * 0.1;
-        const tip: V3 = [Math.cos(a) * len * 0.8, 0.04 + len, Math.sin(a) * len * 0.8];
-        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], tip, 0.012, 0.006, palette.bark, 3);
-        const b = a + (crnd() - 0.5) * 1.2;
-        limb(
-          s,
-          tip,
-          [tip[0] + Math.cos(b) * 0.07, tip[1] + 0.07, tip[2] + Math.sin(b) * 0.07],
-          0.006,
-          0.003,
-          palette.bark,
-          3,
-        );
+        const a = (i / 7) * Math.PI * 2 + crnd() * 0.6;
+        const out = 0.09 + crnd() * 0.08;
+        const knee: V3 = [Math.cos(a) * out, 0.1 + crnd() * 0.08, Math.sin(a) * out];
+        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], knee, 0.012, 0.007, twig, 3);
+        for (const turn of [-0.7, 0.6]) {
+          const b = a + turn + (crnd() - 0.5) * 0.6;
+          const tip: V3 = [
+            knee[0] + Math.cos(b) * 0.08,
+            knee[1] + 0.04 + crnd() * 0.06,
+            knee[2] + Math.sin(b) * 0.08,
+          ];
+          limb(s, knee, tip, 0.007, 0.004, twig, 3);
+          if (turn < 0 && i % 2 === 0) s.blob(tip[0], tip[1], tip[2], 0.055, 0.016, 0.05, twig, 0);
+        }
       }
       return s.build();
     }
@@ -245,34 +282,6 @@ export const meadowTuft: Kit = {
       const hz = z + Math.sin(a) * lean;
       const dir = a + (rnd() - 0.5) * 0.8;
       s.grassBlade(hx, hz, 0.055, 0.026, 0.03, dir, mixHex(head, SEED_STEM, 0.4), head, 2, h - 0.01);
-    }
-    return s.build(false);
-  },
-};
-
-export const wildflowers: Kit = {
-  id: 'wildflowers',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 9);
-    const s = new ShapeBuilder();
-    const colors = [0xf2a1b4, 0xf3d35b, 0xa996e6, 0xf7f4ec, 0xe9707a];
-    // `params.hue` (0 to 4) fixes the head color (the draw is made either way, so the rest holds).
-    const picked = colors[Math.floor(rnd() * colors.length)]!;
-    const hue = opts?.params?.hue;
-    const head = typeof hue === 'number' ? colors[Math.min(4, Math.max(0, Math.floor(hue)))]! : picked;
-    for (let i = 0; i < 4; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r = 0.02 + rnd() * 0.05;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const h = 0.07 + rnd() * 0.06;
-      const lean = 0.01 + rnd() * 0.015;
-      s.surface(SURFACE.grass);
-      s.grassBlade(x, z, h, 0.014, lean, a, GRASS_FOOT, GRASS_BLADE, 1);
-      const c = rnd() < 0.8 ? head : colors[Math.floor(rnd() * colors.length)]!;
-      s.surface(SURFACE.plain);
-      s.blob(x + Math.cos(a) * lean, h, z + Math.sin(a) * lean, 0.022, 0.014, 0.022, c, 0);
     }
     return s.build(false);
   },
@@ -442,118 +451,6 @@ export const marshFlower: Kit = {
       } else s.blob(x, h - 0.01, z, 0.012, 0.024, 0.012, mixHex(IRIS_LEAF, 0x8a7a3a, 0.4), 0);
     }
     return s.build(false);
-  },
-};
-
-export const rock: Kit = {
-  id: 'rock',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 8);
-    const stone = vary(mixHex(palette.rock, palette.stone, rnd()), rnd, 1.6);
-    const s = new ShapeBuilder();
-    const detail = opts?.lod === 'low' ? 0 : 1;
-    // A squat boulder with a mossy top and, sometimes, a pebble beside it.
-    // The renderer sinks rocks a little into the ground.
-    const ry = 0.09 + rnd() * 0.04;
-    s.blob(
-      0,
-      ry * 1.25,
-      0,
-      0.13 + rnd() * 0.05,
-      ry,
-      0.11 + rnd() * 0.04,
-      stone,
-      detail,
-      rnd,
-      0.22,
-      mixHex(stone, MOSS, 0.55),
-    );
-    if (detail && rnd() < 0.6) s.blob(0.15, 0.045, 0.06, 0.05, 0.035, 0.045, vary(stone, rnd), 0, rnd, 0.2);
-    return s.build();
-  },
-};
-
-/**
- * A great stone left standing in a field, split and weathered, moss on its shoulders and grass at its
- * foot (`params.form`, else by seed): a hump (0), a pair leaning together (1), or one set on end long
- * before the village came (2).
- */
-export const boulder: Kit = {
-  id: 'boulder',
-  kind: 'nature',
-  build: (opts) => {
-    const seed = opts?.seed ?? 8;
-    const rnd = seeded(seed * 17 + 3);
-    const s = new ShapeBuilder();
-    const low = opts?.lod === 'low';
-    const form = opts?.params?.form;
-    const kind = typeof form === 'number' ? Math.floor(form) % 3 : Math.floor(rnd() * 3);
-    const base = mixHex(mixHex(palette.rock, palette.stone, rnd()), 0x9c9288, 0.45);
-    // One stone: a rough prism, wider at the foot, its top cut at a slant, seven sides by eye.
-    const stone = (
-      cx: number,
-      cz: number,
-      r: number,
-      h: number,
-      lean: number,
-      turn: number,
-      top: number,
-    ): void => {
-      const n = low ? 5 : 7;
-      const hex = vary(base, rnd, 1.6);
-      const rings = low ? [0, 1] : [0, 0.45, 1];
-      const at = (k: number, t: number): V3 => {
-        const a = turn + (k / n) * Math.PI * 2;
-        const rough = 0.84 + 0.32 * hash4(k % n, Math.round(t * 10), seed, cx * 10);
-        const rr = r * (1 - (1 - top) * t * t) * rough;
-        const slant = t === 1 ? Math.cos(a - turn) * h * 0.16 : 0;
-        return [cx + Math.cos(a) * rr * 1.15 + lean * h * t, h * t + slant, cz + Math.sin(a) * rr * 0.92];
-      };
-      for (let i = 0; i + 1 < rings.length; i++)
-        for (let k = 0; k < n; k++) {
-          const mid = turn + ((k + 0.5) / n) * Math.PI * 2;
-          const shade = mixHex(hex, i === 0 ? 0x6d6a6e : 0xd9cfba, i === 0 ? 0.22 : 0.1 + 0.14 * rnd());
-          const out: V3 = [Math.cos(mid), 0.25, Math.sin(mid)];
-          s.quad(
-            at(k, rings[i]!),
-            at(k + 1, rings[i]!),
-            at(k + 1, rings[i + 1]!),
-            at(k, rings[i + 1]!),
-            shade,
-            out,
-          );
-        }
-      // Its top, mossed over from one side.
-      const crown: V3 = [cx + lean * h, h * 1.05, cz];
-      for (let k = 0; k < n; k++)
-        s.tri(
-          at(k, 1),
-          at(k + 1, 1),
-          crown,
-          mixHex(hex, k * 2 < n + 1 ? MOSS : 0xe2d8c4, k * 2 < n + 1 ? 0.72 : 0.22),
-          [0, 1, 0],
-        );
-    };
-    if (kind === 0) {
-      stone(0, 0, 0.3, 0.3, 0.05, rnd() * 6, 0.62);
-      if (!low) stone(0.33, 0.12, 0.12, 0.12, 0, rnd() * 6, 0.6);
-    } else if (kind === 1) {
-      stone(-0.13, 0, 0.23, 0.42, 0.2, rnd() * 6, 0.55);
-      stone(0.2, 0.06, 0.2, 0.28, -0.18, rnd() * 6, 0.6);
-    } else {
-      stone(0, 0, 0.17, 0.62, 0.08, rnd() * 6, 0.6);
-      if (!low) stone(0.24, -0.1, 0.12, 0.1, 0, rnd() * 6, 0.7);
-    }
-    s.surface(SURFACE.grass);
-    if (!low)
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + rnd() * 0.6;
-        const r = 0.26 + 0.1 * rnd();
-        s.blade(Math.cos(a) * r, Math.sin(a) * r, 0.1 + 0.08 * rnd(), 0.035, 0.05, a, GRASS_FOOT, GRASS_TIP);
-      }
-    s.surface(SURFACE.plain);
-    return s.build();
   },
 };
 

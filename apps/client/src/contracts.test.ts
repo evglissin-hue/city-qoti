@@ -182,6 +182,7 @@ describe('I0 contracts', () => {
       | 'walk.join'
       | 'walk.leave'
       | 'walk.notice'
+      | 'riddle.cross'
       | 'riddle.find'
       | 'riddle.name'
       | 'riddle.settle'

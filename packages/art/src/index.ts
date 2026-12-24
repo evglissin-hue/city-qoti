@@ -1,4 +1,16 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  HERB_CELL,
+  HERB_FRAME,
+  HERB_GRID,
+  HERB_SHAPES,
+  HerbPainter,
+  HERBS,
+  herbSheets,
+  type Herb,
+  type HerbId,
+} from './herbs';
+export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
 export { TREE_YEAR } from './kits/trees';
@@ -305,7 +317,15 @@ export {
   clapperGeometry,
   sallyGeometry,
 } from './kits/duetBells';
-export { bowGeometry, bowLoop, POST_TALL, RIBBON, RIBBON_DARK, ribbonPost } from './kits/duetBridge';
+export {
+  BOW_LIES,
+  bowGeometry,
+  bowLoop,
+  POST_TALL,
+  RIBBON,
+  RIBBON_DARK,
+  ribbonPost,
+} from './kits/duetBridge';
 export { taperCrock, taperGeometry } from './kits/duetLamps';
 export {
   chalkRing,
@@ -390,6 +410,7 @@ export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
 export { beaconFlameGeometry, projectPennantGeometry } from './kits/projects';
+export { riddlePiece, type RiddlePiece } from './kits/riddle';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
   clampStoreys,
