@@ -439,65 +439,72 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   return mix(col, dirt, inside);
 }
 
-// Desire paths. Tiles residents keep walking over (the wear layer, packed into the data
-// texture's third channel off fields) join their worn neighbors with a narrow trodden line, wider
-// and barer the more it is used, broken by tufts so it reads as a shortcut, not a road.
-float qWearOf(ivec2 t) {
+// Where people cut across the grass (trails.ts, packed into the data texture's third channel off fields: how
+// worn in the high nibble, which ways leave the tile in the low one). Ground many cross is thin grass with
+// bare patches in it; a way somebody plainly takes is a narrow trodden line over that, wider and barer the
+// more it is used, bending as it goes and broken by tufts, so that it reads as a shortcut and not as a road.
+vec2 qTrodden(ivec2 t) {
   float terrain = qGroundFetch(t, 1);
-  if (terrain > 6.5 && terrain < 7.5) return 0.0;
-  if (qGroundFetch(t, 0) > 0.5) return 0.0;
-  return clamp((qGroundFetch(t, 2) - 24.0) / 150.0, 0.0, 1.0);
+  if (terrain > 6.5 && terrain < 7.5) return vec2(0.0);
+  float v = qGroundFetch(t, 2);
+  float ways = mod(v, 16.0);
+  return vec2(qGroundFetch(t, 0) > 0.5 ? 0.0 : (v - ways) / 240.0, ways);
 }
 vec3 qTrailPaint(vec2 wp, vec3 col) {
   ivec2 t = ivec2(floor(wp));
-  float w[9];
+  vec2 w[9];
   float any = 0.0;
-  for (int j = 0; j < 3; j++) {
-    for (int i = 0; i < 3; i++) {
-      float v = qWearOf(t + ivec2(i - 1, j - 1));
-      w[j * 3 + i] = v;
-      any = max(any, v);
-    }
+  for (int k = 0; k < 9; k++) {
+    w[k] = qTrodden(t + ivec2(k % 3 - 1, k / 3 - 1));
+    any = max(any, w[k].x + w[k].y);
   }
   if (any <= 0.0) return col;
+  // Nobody walks from the middle of one tile to the middle of the next.
+  vec2 q = wp + 0.34 * (vec2(qNoise(wp * 0.55), qNoise(wp * 0.55 + 17.0)) - 0.5);
   float d = 9.0;
   float s = 0.0;
+  float worn = 0.0;
+  float all = 0.0;
   vec2 o = vec2(t) - 0.5;
-  for (int j = 0; j < 3; j++) {
-    for (int i = 0; i < 3; i++) {
-      float wa = w[j * 3 + i];
-      if (wa <= 0.0) continue;
-      vec2 a = o + vec2(float(i), float(j));
-      // Toward each worn neighbor to the right and below (and the diagonals), so lines join up.
-      for (int n = 0; n < 4; n++) {
-        ivec2 dd = n == 0 ? ivec2(1, 0) : n == 1 ? ivec2(0, 1) : n == 2 ? ivec2(1, 1) : ivec2(-1, 1);
-        int ni = i + dd.x;
-        int nj = j + dd.y;
-        if (ni < 0 || ni > 2 || nj > 2) continue;
-        float wb = w[nj * 3 + ni];
-        if (wb <= 0.0) continue;
-        vec2 b = a + vec2(dd);
-        vec2 pa = wp - a;
-        vec2 ba = b - a;
-        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-        float sw = mix(wa, wb, h);
-        float e = length(pa - ba * h) - (0.04 + 0.07 * sw);
-        if (e < d) { d = e; s = sw; }
-      }
-      // A worn spot where several ways meet, or a dead end.
-      float e0 = length(wp - a) - (0.04 + 0.08 * wa);
-      if (e0 < d) { d = e0; s = wa; }
+  for (int k = 0; k < 9; k++) {
+    vec2 a = o + vec2(float(k % 3), float(k / 3));
+    float g = max(0.0, 1.0 - dot(q - a, q - a) / 1.82);
+    g *= g;
+    worn += g * w[k].x;
+    all += g;
+    if (w[k].y < 0.5) continue;
+    for (int n = 0; n < 4; n++) {
+      if (mod(floor(w[k].y / exp2(float(n))), 2.0) < 0.5) continue;
+      ivec2 dd = n == 0 ? ivec2(1, 0) : n == 1 ? ivec2(0, 1) : n == 2 ? ivec2(1, 1) : ivec2(-1, 1);
+      int ni = k % 3 + dd.x;
+      int nj = k / 3 + dd.y;
+      // (A way that leaves the nine is a tile off by then; it keeps the wear it left with.)
+      float wb = ni < 0 || ni > 2 || nj > 2 ? w[k].x : w[clamp(nj, 0, 2) * 3 + clamp(ni, 0, 2)].x;
+      float wa = w[k].x > 0.0 ? w[k].x : wb;
+      if (wb <= 0.0) wb = wa;
+      vec2 ba = vec2(dd);
+      vec2 pa = q - a;
+      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      float sw = mix(wa, wb, h);
+      float e = length(pa - ba * h) - (0.045 + 0.075 * sw);
+      if (e < d) { d = e; s = sw; }
     }
   }
+  worn /= max(all, 1e-4);
+  // Trampled grass going to bare earth of the same dirt as the paths (never paler than them).
+  vec3 dirt = qSrgb(vec3(0.83, 0.73, 0.55));
+  float mottle = qNoise(wp * 1.6 + 5.0) * 0.65 + qNoise(wp * 4.2) * 0.35;
+  float thin = smoothstep(0.1, 0.75, worn);
+  float bare = smoothstep(0.6, 0.78, mottle + 0.42 * (worn - 0.62)) * smoothstep(0.3, 0.7, worn);
+  float tuft = smoothstep(0.42, 0.7, qNoise(wp * 10.0 + 3.0));
+  col = mix(col, mix(col * vec3(1.02, 0.97, 0.82), dirt, 0.16), thin * 0.75);
+  col = mix(col, mix(col, dirt, 0.52), bare * (1.0 - 0.6 * tuft));
   d += (qNoise(wp * 9.0) - 0.5) * 0.05;
-  float on = 1.0 - smoothstep(-0.02, 0.03, d);
+  float on = 1.0 - smoothstep(-0.02, 0.035, d);
   if (on <= 0.0) return col;
-  // Trampled grass going to bare earth of the same dirt as the paths (never paler than them),
-  // broken by tufts, so a shortcut reads as a shortcut and not as a smear beside the road.
-  vec3 trod = mix(col * vec3(0.96, 0.93, 0.83), qSrgb(vec3(0.83, 0.73, 0.55)), 0.25 + 0.55 * s);
+  vec3 trod = mix(col * vec3(0.96, 0.93, 0.83), dirt, 0.25 + 0.55 * s);
   trod *= 0.94 + 0.12 * qNoise(wp * 14.0);
-  float tufts = smoothstep(0.5, 0.72, qNoise(wp * 10.0 + 3.0)) * (1.0 - s * 0.6);
-  return mix(col, mix(trod, col, tufts), on * (0.5 + 0.4 * s));
+  return mix(col, mix(trod, col, tuft * (1.0 - s * 0.6)), on * (0.5 + 0.4 * s));
 }
 `;
 

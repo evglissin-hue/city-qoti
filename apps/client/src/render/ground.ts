@@ -32,14 +32,15 @@ import { DOOR_KIND, ROAD_GLSL, roadShape } from './layers/roads';
 import { DROWN_GLSL, riverSheets } from './riverPaint';
 import { RIM_TILES, WATER_Y } from './surface';
 import { homeDistance, mownAmount, patch, swardOf, type Sward } from './sward';
+import { trailByte } from './trails';
 import { FLOWER_LAYER, groundMaps, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUniforms } from './turf';
 
 /**
  * The painted ground. Two small textures cover the map, one texel per tile:
  * - color (filtered, so tile colors blend softly across edges): the base tint per tile with seeded
  *   variation, canopy shade under trees and sandy banks.
- * - data (exact): road kind (or a door, see DOOR_KIND), terrain, crop growth (wear off fields, C4E)
- *   and flags, for roads, doorsteps, field furrows, crops and desire paths.
+ * - data (exact): road kind (or a door, see DOOR_KIND), terrain, crop growth (off fields what is trodden,
+ *   trails.ts) and flags, for roads, doorsteps, field furrows, crops and desire paths.
  * - detail (filtered, V1C): R mown grass (lawns within a few tiles of buildings), G worn earth (under
  *   benches and seats, in front of doors), B soil fertility (0 thin to 255 rich), A long grass.
  * - maps (filtered): what covers the open ground (`sward.ts`: heath, stone, wet, and how it lies), and the flowers.
@@ -398,8 +399,8 @@ export class GroundTextures {
     }
     this.dataBytes[o] = road || this.door(x, z, L.occupant[i]!);
     this.dataBytes[o + 1] = terrain;
-    // The third channel is crop growth on fields and wear (desire paths) everywhere else.
-    this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : (L.wear?.[i] ?? 0);
+    // The third channel is crop growth on fields and, everywhere else, how trodden it is and where to (trails.ts).
+    this.dataBytes[o + 2] = terrain === Terrain.field ? (L.crop?.[i] ?? 0) : trailByte(L, x, z);
     // The road's shape (a bend's corner, a junction) rides in the flags' high bits.
     this.dataBytes[o + 3] = flags | (road ? roadShape(L, x, z) : this.nearby(x, z));
   }
