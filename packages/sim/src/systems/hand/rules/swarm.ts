@@ -2,10 +2,11 @@
 // they can be led; and until they are home nobody sits near them.
 import { content } from '@qoti/content';
 import type { Building, WorldState } from '../../../contracts';
+import { MAP_SIZE } from '../../../constants';
 import { methodOf } from '../../../state/zones';
 import { doorOf } from '../../residents/places';
 import { roll } from '../../../rng/roll';
-import { chebyshev, manhattan, openPlaces, pieceTile, placeName, seasonNow, tagged } from '../measure';
+import { manhattan, openPlaces, pieceTile, placeName, seasonNow, tagged } from '../measure';
 import { drawAt } from './crowd';
 import type { CardRule } from './rule';
 
@@ -34,21 +35,31 @@ function flowers(state: WorldState): number[] {
   return state.decor.filter((d) => tagged(d.def, 'flower')).map(pieceTile);
 }
 
+/** How many flowers stand on each tile, in the order they were first come to. */
+function byTile(all: readonly number[]): Map<number, number> {
+  const on = new Map<number, number>();
+  for (const t of all) on.set(t, (on.get(t) ?? 0) + 1);
+  return on;
+}
+
 /** How thick the flowers are round a tile. */
-function thickness(all: readonly number[], tile: number): number {
+function thickness(on: ReadonlyMap<number, number>, tile: number): number {
+  const x = tile % MAP_SIZE;
   let n = 0;
-  for (const t of all) if (chebyshev(t, tile) <= THICK) n++;
+  for (let dx = Math.max(-THICK, -x); dx <= THICK && x + dx < MAP_SIZE; dx++)
+    for (let dz = -THICK; dz <= THICK; dz++) n += on.get(tile + dx + dz * MAP_SIZE) ?? 0;
   return n;
 }
 
 /** Where they go tomorrow from `at`: the thickest flowers within `reach` steps, not within `drift` of here. */
 export function nextFlowers(all: readonly number[], at: number, reach: number, drift: number): number {
+  const on = byTile(all);
   let best = at;
   let most = 0;
-  for (const t of all) {
+  for (const t of on.keys()) {
     const d = manhattan(t, at);
     if (d > reach || d <= drift) continue;
-    const n = thickness(all, t);
+    const n = thickness(on, t);
     if (n > most || (n === most && t < best)) {
       most = n;
       best = t;
@@ -73,23 +84,23 @@ function whereabouts(state: WorldState, tile: number): string {
 
 export const swarm: CardRule = {
   ask(state, def) {
-    const all = flowers(state);
-    const homes = state.buildings.filter(wantsBees).map((b) => doorOf(state, b.id));
+    const on = byTile(flowers(state));
+    const homes = state.buildings
+      .filter(wantsBees)
+      .map((b) => doorOf(state, b.id))
+      .filter((d) => d >= 0);
     const { index } = seasonNow(state);
     let best: { at: number; home: number } | undefined;
     let most = -1;
-    for (const at of all) {
-      for (const home of homes) {
-        if (home < 0) continue;
-        const d = manhattan(at, home);
-        // Far enough to be a season's work, near enough to be done in it, and no nearer home than that.
-        if (d < def.n.start! || d > def.n.far!) continue;
-        if (homes.some((h) => h >= 0 && manhattan(at, h) < def.n.start!)) continue;
-        const n = thickness(all, at) * 100 + roll(state, 'swarm', 100, index, at);
-        if (n > most) {
-          most = n;
-          best = { at, home };
-        }
+    for (const at of on.keys()) {
+      // Far enough to be a season's work, near enough to be done in it, and no nearer any home than that.
+      if (homes.some((h) => manhattan(at, h) < def.n.start!)) continue;
+      const home = homes.find((h) => manhattan(at, h) <= def.n.far!);
+      if (home === undefined) continue;
+      const n = thickness(on, at) * 100 + roll(state, 'swarm', 100, index, at);
+      if (n > most) {
+        most = n;
+        best = { at, home };
       }
     }
     return best ? { target: def.n.close!, data: [best.at, best.home, 0] } : null;

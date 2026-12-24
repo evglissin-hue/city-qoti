@@ -136,12 +136,31 @@ function beside(p: Place, seat: Place): boolean {
   return manhattan(seat.tile, p.tile) <= BESIDE || p.tiles.some((t) => manhattan(seat.tile, t) < BESIDE);
 }
 
+/** Whether something is near enough to ask `beside` at all: a big place has many tiles, and most seats are far. */
+function near(p: Place): (seat: Place) => boolean {
+  let [x0, x1, z0, z1] = [S, 0, S, 0];
+  for (const t of [p.tile, ...p.tiles]) {
+    const x = t % S;
+    const z = (t - x) / S;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  return ({ tile }) => {
+    const x = tile % S;
+    const z = (tile - x) / S;
+    return x >= x0 - BESIDE && x <= x1 + BESIDE && z >= z0 - BESIDE && z <= z1 + BESIDE;
+  };
+}
+
 /**
  * A place and the seats laid round it. To the evening a bench by the well is a place of its own; to
  * whoever is asked to keep the well company it is the well, and so it is to a card.
  */
-export function withSeats(state: WorldState, place: Place): Place[] {
-  return openPlaces(state).filter((p) => p.id === place.id || (loose(p) && beside(place, p)));
+export function withSeats(state: WorldState, place: Place, open = openPlaces(state)): Place[] {
+  const close = near(place);
+  return open.filter((p) => p.id === place.id || (loose(p) && close(p) && beside(place, p)));
 }
 
 /** The visitors this evening at these places together. */
@@ -194,20 +213,27 @@ export function companies(state: WorldState): Company[] {
   return out;
 }
 
+/** The doors with somebody living behind them, one a household. */
+export function livedIn(state: WorldState): number[] {
+  return state.households.map((h) => doorOf(state, h.homeId)).filter((door) => door >= 0);
+}
+
 /** Homes with somebody in them whose door is within `reach` steps of a tile. */
-export function homesWithin(state: WorldState, tile: number, reach: number): number {
+export function homesWithin(
+  state: WorldState,
+  tile: number,
+  reach: number,
+  doors: readonly number[] = livedIn(state),
+): number {
   let n = 0;
-  for (const h of state.households) {
-    const door = doorOf(state, h.homeId);
-    if (door >= 0 && manhattan(door, tile) <= reach) n++;
-  }
+  for (const door of doors) if (manhattan(door, tile) <= reach) n++;
   return n;
 }
 
 /** What an evening brings to a place and the seats round it, as the last few have gone. */
-export function usualCrowd(state: WorldState, place: Place): number {
+export function usualCrowd(state: WorldState, place: Place, open = openPlaces(state)): number {
   let n = 0;
-  for (const p of withSeats(state, place)) n += crowdsLately(state, p.id);
+  for (const p of withSeats(state, place, open)) n += crowdsLately(state, p.id);
   return n / PLACE_EVENINGS;
 }
 
@@ -224,12 +250,14 @@ export function modestPlaces(
   most: number,
   not: readonly PlaceId[] = [],
 ): Place[] {
-  return openPlaces(state).filter(
+  const open = openPlaces(state);
+  const doors = livedIn(state);
+  return open.filter(
     (p) =>
       !p.id.startsWith('ice:') &&
       !not.includes(p.id) &&
-      homesWithin(state, p.tile, content.places.radius) >= homes &&
-      usualCrowd(state, p) <= most &&
+      homesWithin(state, p.tile, content.places.radius, doors) >= homes &&
+      usualCrowd(state, p, open) <= most &&
       roomWithin(state, 'bench', p.tile, HANDY),
   );
 }

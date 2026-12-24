@@ -6,6 +6,7 @@ import {
   crowdOf,
   crowdRound,
   homesWithin,
+  livedIn,
   openPlaces,
   placeName,
   placeOf,
@@ -26,10 +27,12 @@ const HANDY = 3;
 function lonely(state: WorldState, homes: number, not?: PlaceId): Place | undefined {
   let best: Place | undefined;
   let least = Infinity;
-  for (const p of openPlaces(state)) {
+  const open = openPlaces(state);
+  const doors = livedIn(state);
+  for (const p of open) {
     if (p.id === not || p.id.startsWith('ice:') || p.seats - p.childSeats < 1) continue;
-    if (homesWithin(state, p.tile, content.places.radius) < homes) continue;
-    const n = usualCrowd(state, p);
+    if (homesWithin(state, p.tile, content.places.radius, doors) < homes) continue;
+    const n = usualCrowd(state, p, open);
     if (n < least && roomWithin(state, 'bench', p.tile, HANDY)) {
       least = n;
       best = p;
