@@ -329,7 +329,10 @@ function fenceNear(state: WorldState, door: number, reach: number): Decor | null
   return best;
 }
 
-/** Open grass three tiles across that nobody has built on, planted or fenced in, nearest a door but not at it. */
+/**
+ * Open grass nobody has built on, planted or fenced in, nearest a door but not at it: five tiles across,
+ * for choice, so that a ring in the middle of it is seen, or three.
+ */
 function dancingGround(state: WorldState, door: number): number {
   const { terrain, occupant, road, tree, fieldOwner, lot, water } = state.map;
   const dx = door % S;
@@ -344,21 +347,25 @@ function dancingGround(state: WorldState, door: number): number {
     !lot[i] &&
     !water[i] &&
     !busy.has(i);
-  let best = -1;
-  let least = Infinity;
-  for (let z = Math.max(1, dz - 20); z <= Math.min(S - 2, dz + 20); z++)
-    for (let x = Math.max(1, dx - 20); x <= Math.min(S - 2, dx + 20); x++) {
-      const steps = Math.abs(x - dx) + Math.abs(z - dz);
-      if (steps < 5 || steps >= least) continue;
-      let open = true;
-      for (let j = -1; j <= 1 && open; j++)
-        for (let i = -1; i <= 1 && open; i++) open = clear((z + j) * S + x + i);
-      if (open) {
-        least = steps;
-        best = z * S + x;
+  const nearestOpen = (reach: number): number => {
+    let best = -1;
+    let least = Infinity;
+    for (let z = Math.max(reach, dz - 20); z <= Math.min(S - 1 - reach, dz + 20); z++)
+      for (let x = Math.max(reach, dx - 20); x <= Math.min(S - 1 - reach, dx + 20); x++) {
+        const steps = Math.abs(x - dx) + Math.abs(z - dz);
+        if (steps < 5 || steps >= least) continue;
+        let open = true;
+        for (let j = -reach; j <= reach && open; j++)
+          for (let i = -reach; i <= reach && open; i++) open = clear((z + j) * S + x + i);
+        if (open) {
+          least = steps;
+          best = z * S + x;
+        }
       }
-    }
-  return best;
+    return best;
+  };
+  const wide = nearestOpen(2);
+  return wide >= 0 ? wide : nearestOpen(1);
 }
 
 /**

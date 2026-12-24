@@ -25,6 +25,7 @@ import {
 import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
 import { StepCache, thinStep } from '../thin';
 import { createCrownDepthMaterial, createCrownMaterial } from '../treeMaterial';
+import { ringTile } from './riddle';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -383,6 +384,8 @@ export function natureLayer(): RenderLayer {
   /** Decor positions by chunk, to rebuild only the chunks whose decor changed. */
   let decorKeys = new Map<number, string>();
   let decorTiles = new Set<number>();
+  /** Where somebody dances a ring into the grass this season (layers/riddle.ts), or -1: kept clear as decor is. */
+  let ring = -1;
   let caches: (StepCache<BufferGeometry> | null)[] = [];
   let owned: BufferGeometry[] = [];
   let onScreen = 1;
@@ -394,21 +397,32 @@ export function natureLayer(): RenderLayer {
     const tiles = new Set<number>();
     decorTiles = tiles;
     if (!ctx) return out;
-    for (const d of ctx.mirror.decor.values()) {
-      const cx = Math.floor(d.fx / TILE_FP / CHUNK_SIZE);
-      const cz = Math.floor(d.fz / TILE_FP / CHUNK_SIZE);
-      const i = cz * CHUNKS_PER_SIDE + cx;
-      out.set(i, `${out.get(i) ?? ''}${d.id}@${d.fx},${d.fz};`);
-      const tx = Math.floor(d.fx / TILE_FP);
-      const tz = Math.floor(d.fz / TILE_FP);
+    const clear = (tx: number, tz: number, key: string): void => {
+      const i = Math.floor(tz / CHUNK_SIZE) * CHUNKS_PER_SIDE + Math.floor(tx / CHUNK_SIZE);
+      out.set(i, `${out.get(i) ?? ''}${key};`);
       for (let dz = -1; dz <= 1; dz++)
         for (let dx = -1; dx <= 1; dx++) {
           const x = tx + dx;
           const z = tz + dz;
           if (x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE) tiles.add(z * MAP_SIZE + x);
         }
-    }
+    };
+    for (const d of ctx.mirror.decor.values())
+      clear(Math.floor(d.fx / TILE_FP), Math.floor(d.fz / TILE_FP), `${d.id}@${d.fx},${d.fz}`);
+    if (ring >= 0) clear(ring % MAP_SIZE, Math.floor(ring / MAP_SIZE), 'ring');
     return out;
+  }
+
+  /** Decor clears the ground under it: the chunks (and their neighbors) that changed are built again. */
+  function clearDecor(): void {
+    const next = decorByChunk();
+    for (const i of new Set([...next.keys(), ...decorKeys.keys()])) {
+      if (next.get(i) === decorKeys.get(i)) continue;
+      const cx = (i % CHUNKS_PER_SIDE) * CHUNK_SIZE;
+      const cz = Math.floor(i / CHUNKS_PER_SIDE) * CHUNK_SIZE;
+      dirt.markRect([cx, cz, cx + CHUNK_SIZE - 1, cz + CHUNK_SIZE - 1], 1);
+    }
+    decorKeys = next;
   }
 
   function rebuildChunk(i: number): void {
@@ -456,17 +470,7 @@ export function natureLayer(): RenderLayer {
         for (const rect of change.rects.get(layer) ?? [])
           dirt.markRect(rect, layer === 'occupant' ? MOWN : 1);
       }
-      if (change.decor || change.full) {
-        // Decor clears the ground under it: rebuild the chunks (and their neighbors) that changed.
-        const next = decorByChunk();
-        for (const i of new Set([...next.keys(), ...decorKeys.keys()])) {
-          if (next.get(i) === decorKeys.get(i)) continue;
-          const cx = (i % CHUNKS_PER_SIDE) * CHUNK_SIZE;
-          const cz = Math.floor(i / CHUNKS_PER_SIDE) * CHUNK_SIZE;
-          dirt.markRect([cx, cz, cx + CHUNK_SIZE - 1, cz + CHUNK_SIZE - 1], 1);
-        }
-        decorKeys = next;
-      }
+      if (change.decor || change.full) clearDecor();
     },
     frame() {
       if (!field || !env) return false;
@@ -474,6 +478,11 @@ export function natureLayer(): RenderLayer {
       if (env.meadowCarpet !== carpet) {
         carpet = env.meadowCarpet;
         dirt.markAll();
+      }
+      const danced = ringTile(ctx?.mirror.riddle.peek()?.scene);
+      if (danced !== ring) {
+        ring = danced;
+        clearDecor();
       }
       if (ctx) for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuildChunk(i);
       field.lodScale = env.detailDistance / 80;

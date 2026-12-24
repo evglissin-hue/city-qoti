@@ -57,6 +57,11 @@ const middleOf = (tile: number): { x: number; z: number; turn: number } => ({
   turn: 0,
 });
 
+/** The tile somebody dances round at night this season, or -1: nothing wild grows in it (layers/nature.ts). */
+export function ringTile(scene: RiddleScene | undefined): number {
+  return scene?.deed === 'dance' && !scene.told ? scene.tile : -1;
+}
+
 /** What stands on the ground now: pure, for the test. */
 export function piecesNow(
   scene: RiddleScene | undefined,
