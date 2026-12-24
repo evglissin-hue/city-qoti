@@ -10,7 +10,7 @@ import type { Mirror } from '../../../state/mirror';
 import type { StagedPose } from '../../poses';
 import { groundY, type SurfaceReader } from '../../surface';
 import { crowd, watcher, type Watcher } from '../crowd';
-import { NAME_AT } from '../fists';
+import { nameAt } from '../fists';
 import { figureOf } from '../founders';
 import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
@@ -353,8 +353,8 @@ export class BridgeScene implements Scene {
     };
     const own = this.spot(me).x;
     return {
-      'hand-0': at(this.spot(0).x, NAME_AT, 0),
-      'hand-1': at(this.spot(1).x, NAME_AT, 0),
+      'hand-0': at(this.spot(0).x, nameAt(), 0),
+      'hand-1': at(this.spot(1).x, nameAt(), 0),
       feet: at(own - endOf(me) * 0.1, 0.02, 0),
       loop: at(endOf(me) * 0.2, 0.18, 0),
       bow: at(0, 0.42, 0),

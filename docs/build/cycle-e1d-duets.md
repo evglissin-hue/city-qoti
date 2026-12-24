@@ -45,7 +45,7 @@ Five moments in the life of a town that the two of you do with your own hands at
 ### Against the brief
 
 - *Ring them in* is judged by its order and never by its time, so a relay cannot spoil it. The tower keeps the last phrase and rings it every evening at seven (`app/towerTune.ts`).
-- *The green's oak* grows a stage a season (`systems/trees`), is no lodge's timber (`forestry.ts`), and has a rail that is a piece like any other, so nothing is built or paved where it stands. It is drawn as itself for two seasons and as the valley's oaks are after.
+- *The green's oak* grows a stage a season (`systems/trees`), is no lodge's timber (`forestry.ts`), and has a rail that is a piece like any other, so nothing is built or paved where it stands. It is grown and drawn as the valley's trees are (`kits/duetSapling.ts`: a form of its own for the tree kit, with their leaves, wind and year), a season each as three sizes of itself, and after that it is the valley's oak that grows alone in the open, as wide as the chalk ring they drew for it.
 - *Open the bridge* has no drum: a drum over a relay is somebody else's beat. The two keep step with each other instead, never more than one ahead, and the bow is as even as they make it.
 - The guardrail is `app/duetGuard.ts`, asked in `Session.submit` before a command leaves (and before the memories' own gate): the oak, its rail and the plates.
 - The five memories (`duetMemories`) are in the list of what a place can remember, so the nearest place to sit within five tiles keeps one, with its keepsake and its tellers. Where there is nowhere to sit there is still the plate and the Chronicle's page.

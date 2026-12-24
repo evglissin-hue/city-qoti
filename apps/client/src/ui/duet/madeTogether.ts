@@ -15,7 +15,7 @@ export interface MadeTogether {
 /** How the green's oak is getting on, by its stage. */
 const GETTING_ON = [
   'It is the height of a door, and has a rail round it.',
-  'It has put on a head and a half. The rail is still taller than most of it that matters.',
+  'It has put on a head and a half, and has begun to make a noise in a wind.',
   'You could sit under it now, if you were not very tall.',
   'It is what everybody means when they say the tree.',
 ] as const;

@@ -1,4 +1,5 @@
 import { kitById, SHAPE, TREE_YEAR } from '@qoti/art';
+import { OAK } from '@qoti/content';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, treeSpecies, treeStage } from '@qoti/sim';
 import {
   PerspectiveCamera,
@@ -52,6 +53,8 @@ type TreeLevel = 'high' | 'low' | 'afar';
 const SNAGS = 3;
 /** A crown this near a building (tiles) keeps to a size that stays off its roof. */
 const HOUSE_REACH = 2;
+/** How far an oak alone in the open reaches, as it is grown (`SHAPE.open`). */
+const OPEN_REACH = 1.03;
 
 const kindId = (species: number, stage: number, shape: number): string => `${species}:${stage}:${shape}`;
 
@@ -169,8 +172,9 @@ export function buildTreeChunk(
       // The green's oak is drawn by what it was planted with, till it is a tree (duets/oak/hold.ts).
       if ((!v && !snagAt(L, x, z)) || z * MAP_SIZE + x === youngOak()) continue;
       const at = standing(L.tree, x, z);
-      // And then in the middle of its own rail.
-      const [px, pz] = z * MAP_SIZE + x === standingOak() ? [x + 0.5, z + 0.5] : trunkAt(at, x, z);
+      // And then in the middle of its own rail, as wide as the ring they chalked for it.
+      const greens = z * MAP_SIZE + x === standingOak();
+      const [px, pz] = greens ? [x + 0.5, z + 0.5] : trunkAt(at, x, z);
       if (!v) {
         const kind = field.kindIndex(`snag:${Math.floor(hash2(x, z, 82) * SNAGS)}`);
         const [size, turn] = [0.9 + hash2(x, z, 83) * 0.35, hash2(x, z, 84) * Math.PI * 2];
@@ -180,7 +184,7 @@ export function buildTreeChunk(
       }
       const species = treeSpecies(v);
       const stage = Math.max(0, Math.min(3, Math.round(stageOf(x, z, v))));
-      const shape = stage === 3 ? shapeAt(at, x, z) : 0;
+      const shape = stage === 3 && !greens ? shapeAt(at, x, z) : SHAPE.open;
       const kind = field.kindIndex(kindId(species, stage, shape));
       if (kind < 0) continue;
       const [ox, oz] = [at.ox, at.oz];
@@ -191,6 +195,7 @@ export function buildTreeChunk(
       if (at.deep > 0.5 && stage === 3 && hash2(x, z, 73) < 0.07) scale *= 1.22;
       if (at.deep < 0.05 && at.edge < 0.2) scale *= 1.08;
       if (nearHouse(L.occupant, x, z)) scale = Math.min(scale, 1);
+      if (greens) scale = OAK.ring / OPEN_REACH;
       // An edge tree turns its low boughs out of the wood and leans after them a little; the rest stand
       // any way round and all but straight.
       const outward = shape === SHAPE.edge && at.edge > 0;

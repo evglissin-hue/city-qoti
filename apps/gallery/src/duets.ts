@@ -95,11 +95,12 @@ export function buildDuets(
     put(oakHeap(), OAK_HEAP[0], OAK_HEAP[2]);
     put(oakStake(), 0, -0.13);
     put(oakRoots(), 0).rotation.z = -lean;
-    // The young tree in the hole, and a season on in its rail, as the woods' own material draws them.
+    // The young tree in the hole, and one and two seasons on, as the woods' own material draws them.
     const env = createWorldEnv(new PerspectiveCamera());
     for (const [age, x, z] of [
       [0, 0, -lean],
       [1, 1.6, 0],
+      [2, 3, 0],
     ] as const) {
       const crown = put(oakSapling(age), x);
       crown.material = createCrownMaterial(env);
@@ -115,7 +116,7 @@ export function buildDuets(
     put(chalkRing(1.3), 0);
     put(oakRail(), 1.6);
     put(kitById.get('plaque-oak')!.build({ seed }), 1.6, 0.62);
-    return { group, wide: 3.4 };
+    return { group, wide: 5 };
   }
   const pieces =
     row === 'plates'

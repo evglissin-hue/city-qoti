@@ -15,7 +15,7 @@ import {
 import { FIGURE_HEAD_TOP, FIGURE_SCALE } from '../layers/agents';
 
 /** How high over the ground a name hangs over whoever it is: just clear of a hat, so it is nobody else's. */
-export const NAME_AT = FIGURE_HEAD_TOP * FIGURE_SCALE + 0.05;
+export const nameAt = (): number => FIGURE_HEAD_TOP * FIGURE_SCALE + 0.05;
 
 /** The middle of a fist, `u` of the way through a task, in the figure's own frame (1 the left hand, -1 the right). */
 export function fistAt(task: TaskKind, side: 1 | -1, u: number): V3 {

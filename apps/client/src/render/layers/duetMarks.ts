@@ -254,7 +254,7 @@ export function duetMarksLayer(): RenderLayer {
     place
       .makeRotationY(oakGround(c.mirror, oak.tile, oakHall(c)).heading)
       .setPosition(x, groundY(c.mirror as unknown as SurfaceReader, x, z), z);
-    standing = new YoungOak(c, oak.stage === 0 ? 0 : 1, true).stand(place);
+    standing = new YoungOak(c, Math.min(2, oak.stage) as SaplingAge, true).stand(place);
     return true;
   }
 

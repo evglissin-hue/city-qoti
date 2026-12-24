@@ -4,7 +4,7 @@ import { MAP_SIZE, treeStage } from '@qoti/sim';
 import type { Mirror } from '../../../state/mirror';
 
 /** The stage from which it is drawn as the valley's other oaks are. */
-export const GROWN = 2;
+export const GROWN = 3;
 
 let young = -1;
 let stands = -1;

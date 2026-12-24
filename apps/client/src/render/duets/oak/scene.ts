@@ -20,7 +20,7 @@ import { drawDef } from '../../defs';
 import type { StagedPose } from '../../poses';
 import { groundY, type SurfaceReader } from '../../surface';
 import { crowd, watcher } from '../crowd';
-import { NAME_AT } from '../fists';
+import { nameAt } from '../fists';
 import { figureOf } from '../founders';
 import { type Ground, openHeading, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
@@ -382,8 +382,8 @@ export class OakScene implements Scene {
       return [wx, g.y + y, wz];
     };
     const holder = this.round < 0.5 ? 0 : 1;
-    const held = at(HOLDS + 0.06, NAME_AT, 0);
-    const filler = at(FILLS[0], NAME_AT, FILLS[1]);
+    const held = at(HOLDS + 0.06, nameAt(), 0);
+    const filler = at(FILLS[0], nameAt(), FILLS[1]);
     return {
       'hand-0': holder === 0 ? held : filler,
       'hand-1': holder === 1 ? held : filler,

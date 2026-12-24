@@ -1266,13 +1266,14 @@ function tree(id: string): Kit {
 
 /**
  * A tree on boughs of its own, near, for the crown material: a species' bark, leaves and year on a form that
- * is not one of its shapes (the young oak on the green, duetSapling.ts). Its foot is clean of moss.
+ * is not one of its shapes (the young oak on the green, duetSapling.ts). From `stage` 2 it has a foot with
+ * roots to it; no moss yet.
  */
-export function treeOf(id: string, form: TreeForm, seed: number): BufferGeometry {
+export function treeOf(id: string, form: TreeForm, seed: number, stage: 1 | 2): BufferGeometry {
   const S: Species = { ...SPECIES[id]!, moss: 0 };
   const t = new TreeBuilder();
   t.bake = false;
-  draw(t, form, S, vary(S.leaf, seeded(seed), 0.8), seed, 1, false, WHOLE_YEAR, false, false);
+  draw(t, form, S, vary(S.leaf, seeded(seed), 0.8), seed, stage, false, WHOLE_YEAR, false, false);
   return t.build(1);
 }
 
