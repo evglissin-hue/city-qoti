@@ -37,6 +37,7 @@ const PIECES: Readonly<Record<string, number>> = {
   'founders-statue': 1,
   'garden-gate': 1,
   hammock: HAMMOCK_LOOKS,
+  handcart: 1,
   'honey-stand': 1,
   'iron-bench': 1,
   'log-seat': 1,

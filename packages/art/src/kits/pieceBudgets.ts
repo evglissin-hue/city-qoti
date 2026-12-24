@@ -16,7 +16,7 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'cafe-table': [1600, 60],
   'candle-stand': [660, 90],
   'carved-hedgehog': [620, 70],
-  crates: [700, 80],
+  crates: [720, 80],
   'curved-bench': [900, 120],
   'deck-chairs': [1240, 70],
   dovecote: [1300, 110],
@@ -25,6 +25,8 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'founders-statue': [1200, 170],
   'garden-gate': [1100, 180],
   hammock: [1080, 90],
+  // With what is in it: a sack and a crate of cabbages.
+  handcart: [1260, 40],
   'honey-stand': [2000, 110],
   'iron-bench': [640, 90],
   'iron-railing': [880, 130],
@@ -52,6 +54,9 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'tool-rack': [1000, 110],
   'wayside-shrine': [860, 110],
   weathervane: [760, 110],
+  // Two real wheels under the one, one under the other.
+  'yard-handcart': [1300, 40],
+  'yard-wheelbarrow': [720, 30],
 };
 
 /**

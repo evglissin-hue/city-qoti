@@ -12,55 +12,67 @@ const BUILDING_BUDGETS: Record<string, number> = {
   cottage: 4700,
   farmstead: 5200,
   house: 3800,
-  shop: 5300,
+  shop: 5400,
   townhouse: 5300,
-  workshop: 3800,
+  workshop: 4200,
   // The townhouse at three storeys, with its balcony.
   'merchant-house': 5300,
   // The workplaces and landmarks carry near what they are known by from across the valley (a hoist
   // tower, a slatted loft, a gallery, a belfry, a great cheese), under roofs laid in courses: up to
   // about a third more than they took as plain boxes.
-  bakery: 2800,
+  bakery: 3050,
   'brick-kiln': 4000,
   brickworks: 4000,
-  'builders-yard': 3500,
-  'cart-shed': 2700,
+  'builders-yard': 4650,
+  'cart-shed': 3600,
   cheesemaker: 4400,
   'chopping-shed': 2800,
-  'cider-press': 2900,
-  dairy: 3500,
-  'foresters-lodge': 3650,
-  granary: 5100,
-  'great-barn': 3400,
-  'herb-garden': 2800,
-  herbalist: 3200,
-  'market-square': 4000,
-  orchard: 3200,
-  school: 5000,
-  smithy: 2850,
-  storehouse: 4700,
-  tavern: 6900,
-  'watch-house': 2800,
-  weaver: 3450,
+  'cider-press': 3400,
+  dairy: 3750,
+  'foresters-lodge': 4300,
+  granary: 7450,
+  'great-barn': 3650,
+  'herb-garden': 3350,
+  herbalist: 3350,
+  'market-square': 10100,
+  orchard: 3500,
+  school: 5450,
+  smithy: 3500,
+  storehouse: 6600,
+  tavern: 7650,
+  'watch-house': 3050,
+  weaver: 3650,
   // The two fronts the town puts on: the hall with its arcade, chamber, turret and clock tower (one to
   // a town), and the trading post, whose laid roof, name gable and glazed lookout the plain box had none of.
-  'town-hall': 8950,
-  'trading-post': 4000,
+  'town-hall': 9550,
+  'trading-post': 4300,
   // Only their roofs changed: a long hip laid in courses of slate takes about 700 more.
-  'bath-house': 4300,
-  'herbalists-cottage': 3300,
-  library: 5700,
-  'steam-mill': 5300,
-  tailor: 3000,
+  'bath-house': 4450,
+  'herbalists-cottage': 3450,
+  library: 5900,
+  'steam-mill': 5500,
+  tailor: 3150,
   // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower, a gable
   // with the matron's window over a planted physic garden, a gallery in flower).
-  clinic: 6500,
+  clinic: 6750,
   glassworks: 5000,
-  inn: 6300,
+  inn: 6800,
   lighthouse: 5000,
   'post-office': 5000,
   'printing-press': 5000,
   theater: 6800,
+  // What stands in a yard is made now (crates of slats, coopered casks, tied sacks, spoked wheels, joined
+  // benches: `kits/handwork.ts`), which took a hundred to a thousand more on most of the above. These few
+  // are made of nothing else: the stages on their piles with boats and cranes, the square's six dressed
+  // stalls, a well laid stone by stone. There are few of them in a frame and none is a draw.
+  carpenter: 2700,
+  chandler: 2750,
+  farmhouse: 2900,
+  'fishers-hut': 5900,
+  'market-stall': 3100,
+  'river-dock': 6850,
+  well: 3050,
+  woodcutter: 2750,
 };
 
 /**
@@ -165,8 +177,9 @@ describe('art kits', () => {
         if (centerpiece)
           expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(CENTERPIECE_BUDGET.far);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
-        // Drawn by the dozen as moving parts; the assembled kit is for portraits.
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
+        // Drawn by the dozen as moving parts; the assembled kit is for portraits. (The cart is joined and
+        // wheeled for real: a body, two wheels of ten spokes, a load, and the pony.)
+        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 4000 : 900);
       } else if (kit.kind === 'nature') {
         // Scattered by the thousand: keep them tiny, and the low version no bigger.
         const near = tris(kit.id, {});
