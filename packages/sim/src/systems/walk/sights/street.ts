@@ -7,7 +7,15 @@ import { canPaintRoad } from '../../../rules/road';
 import { findById } from '../../../state/entities';
 import { shownName } from '../../../state/evenings';
 import { worldIndex } from '../../../state/worldIndex';
-import { laidSince, pieceNear, piecesOpen, pieceToTake, roomFor, tileRect } from '../../table/credit';
+import {
+  laidSince,
+  pieceNear,
+  piecesOpen,
+  pieceToTake,
+  roomFor,
+  tileRect,
+  tilesFor,
+} from '../../table/credit';
 import { canSpend, PIECE_COINS } from '../../table/means';
 import { litTiles } from '../../threats/api';
 import { DESIRE_PATH_WEAR } from '../../traffic/wear';
@@ -83,7 +91,11 @@ export const bare: SightRule = {
     const { charm, footfallDay, road } = state.map;
     const out: Found[] = [];
     for (const run of runs(a, WALK.bareTiles, (t) => charm[t]! < WALK.bareCharm && road[t] !== 0)) {
-      const at = middleStep(run, (i) => roomFor(state, 'flower', tileRect(a.way[i]!), 2));
+      // Room for as many as are asked for, where somebody would put them.
+      const at = middleStep(
+        run,
+        (i) => tilesFor(state, 'flower', tileRect(a.way[i]!), 2, WALK.barePieces) >= WALK.barePieces,
+      );
       if (at < 0) continue;
       const tile = a.way[at]!;
       const n = Math.round(mean(footfallDay, a.way.slice(run[0], run[1] + 1)) / 2);

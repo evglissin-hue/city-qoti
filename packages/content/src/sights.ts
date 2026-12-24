@@ -76,8 +76,9 @@ export const WALK = {
   barePieces: 2,
   /** Evenings a place has stood empty. */
   emptyEvenings: 2,
-  /** How much a place's draw must rise for it to have been seen to. */
+  /** How much a place's draw must rise for it to have been seen to, or how many kind things be put by it. */
   drawUp: 8,
+  quietPieces: 2,
   /** Trodden tiles that make a shortcut. */
   shortcutTiles: 4,
   /** Days in town before somebody with no friend is somebody alone. */

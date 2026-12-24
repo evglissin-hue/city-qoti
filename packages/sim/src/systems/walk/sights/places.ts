@@ -18,6 +18,7 @@ import {
   roomFor,
   stepsFrom,
   tileRect,
+  tilesFor,
   tilesRect,
 } from '../../table/credit';
 import { canSpend, PIECE_COINS } from '../../table/means';
@@ -107,6 +108,17 @@ function eveningsSince(state: WorldState, s: Noticed): number {
   return Math.max(0, dayIndex(state.tick) - s.day - begun);
 }
 
+/** What has been put by a place since to give folk a reason to come: a light, something in flower, a tree. */
+function kindlyLaid(state: WorldState, s: Noticed, place: Place): ReturnType<typeof laidSince> {
+  const at = tilesRect(place.tiles);
+  return laidSince(
+    state,
+    s.from,
+    (d, def) =>
+      ((def.charm ?? []).some((c) => c.value > 0) || def.tags.includes('lantern')) && pieceNear(d, at, 1),
+  );
+}
+
 export const quiet: SightRule = {
   id: 'quiet',
   find(state, a) {
@@ -121,6 +133,9 @@ export const quiet: SightRule = {
       if (last.length <= WALK.emptyEvenings || last.some((n) => n > 0)) continue;
       if ((row.guests?.[row.guests.length - 1] ?? 0) > 0) continue;
       const lit = p.parts.lit > 0;
+      // Nobody is asked to make more of a place that has no room left for it.
+      const room = tilesFor(state, lit ? 'flower' : 'lantern', tilesRect(p.tiles), 1, WALK.quietPieces);
+      if (room < WALK.quietPieces) continue;
       out.push({
         kind: 'quiet',
         tile: p.tile,
@@ -139,11 +154,16 @@ export const quiet: SightRule = {
   right(state, s) {
     const place = placeById(state, s.subject);
     if (!place) return null;
-    const laid = laidSince(state, s.from, (d) => pieceNear(d, tilesRect(place.tiles), 1));
+    const laid = kindlyLaid(state, s, place);
     const row = placeState(state, place.id);
     const since = eveningsSince(state, s);
     if (row && since > 0 && row.visitors.slice(-since).some((n) => n > 0)) return { by: laid.by };
+    if (laid.n >= WALK.quietPieces) return { by: laid.by };
     return laid.n > 0 && placeDraw(state, place) >= (s.n ?? 0) + WALK.drawUp ? { by: laid.by } : null;
+  },
+  count(state, s) {
+    const place = placeById(state, s.subject);
+    return [place ? Math.min(WALK.quietPieces, kindlyLaid(state, s, place).n) : 0, WALK.quietPieces];
   },
   gone: (state, s) => !placeById(state, s.subject),
 };

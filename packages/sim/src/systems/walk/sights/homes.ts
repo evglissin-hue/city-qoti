@@ -15,7 +15,7 @@ import { quietHours } from '../../festivals/levers';
 import { BUILDING_SOURCES, CAT, DECOR_MUFFLES, MUFFLE_EACH, MUFFLE_MAX } from '../../hearth/charm/sources';
 import { doorOf } from '../../residents/places';
 import { isCold } from '../../seasons/api';
-import { laidSince, pieceNear, pieceToTake, tileRect, tilesFor } from '../../table/credit';
+import { laidSince, pieceNear, pieceToTake, roomFor, tileRect, tilesFor } from '../../table/credit';
 import { canSpend, PIECE_COINS } from '../../table/means';
 import { grownUp, type Found, type SightRule } from './along';
 
@@ -213,7 +213,7 @@ export const alone: SightRule = {
       if (door < 0) continue;
       // Out of doors and near the way, it is there that one sees them.
       const tile = !r.inside && !r.move && a.step[r.tile]! >= 0 ? r.tile : door;
-      if (a.step[tile]! < 0) continue;
+      if (a.step[tile]! < 0 || !roomFor(state, 'seat', tileRect(door), WALK.by)) continue;
       out.push({
         kind: 'alone',
         tile,

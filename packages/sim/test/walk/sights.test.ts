@@ -154,6 +154,32 @@ describe('a place', () => {
     expect(find('quiet')).toEqual([]);
   });
 
+  it('nobody has come to, till there are two kind things by it, and only where there is room for them', () => {
+    hush();
+    const bench = piece(s, 'bench', 60, 49);
+    const row = placeState(s, `seats:${bench}`)!;
+    row.firstDay = 0;
+    row.visitors = [2, 0, 0, 0];
+    const n = noticed('quiet');
+    expect(sightRule('quiet')!.count!(s, n)).toEqual([0, 2]);
+    piece(s, 'lantern', 61, 49, 0);
+    piece(s, 'fence', 59, 48, 0);
+    expect(sightRule('quiet')!.count!(s, n)).toEqual([1, 2]);
+    piece(s, 'flower-bed', 59, 49, 1);
+    expect(right(n)).toEqual({ by: [0, 1] });
+  });
+
+  it('nobody has come to and that is hemmed in by houses, which is not a thing to ask of anybody', () => {
+    hush();
+    const other = piece(s, 'bench', 60, 49);
+    const its = placeState(s, `seats:${other}`)!;
+    its.firstDay = 0;
+    its.visitors = [2, 0, 0, 0];
+    expect(find('quiet')).toHaveLength(1);
+    for (let z = 48; z <= 50; z++) for (let x = 59; x <= 61; x++) s.map.occupant[tileOf(x, z)] ||= 9;
+    expect(find('quiet')).toEqual([]);
+  });
+
   it('with a view and no seat, till there is one', () => {
     hush();
     expect(find('view')).toEqual([]);

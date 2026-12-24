@@ -42,3 +42,16 @@ Forty seeds, sixty days each, the autoplayer alone:
 | Neither | 164.6 ± 6.2 | 58.9 ± 1.0 | 54.4 ± 1.0 | 85.1 | 377 | 710 |
 
 Birch, hazel and oak were chance: any change at all sends a bench town down another road, and the roads differ by a quarter either way (the standard deviation of one town is 41 people). Memories make an evening 2.7 points better and cost nobody a neighbor. The number stays at 3.
+
+### What the pair found, so far
+
+| What | Seen | Now |
+|---|---|---|
+| A loud supper asked for what nobody could do: no hedge fits by most doors and quiet hours move one door in twelve | every seed; 363 of 373 noticed were let go | only noticed where three hedges at most, with room for them, bring the noise under what anybody minds; the card counts them and stamps them (12 of 12 since) |
+| A quiet place, a bare street and somebody alone were noticed with no room for the cure (OCCUPIED, 1,131 tries) | every seed | noticed only with room for it; a quiet place is seen to with two kind things by it |
+| The lantern lay on the table while the first days guide was out, and what was noticed then was on nobody's card | any new valley, day 1, 16:00 | no walk before there is a card |
+| The bell tower's moment never came in three years: nobody in a peaceful valley has a reason to build one | 56 of 58 runs | the card asks for a tower when there is nothing else to raise |
+| A plate with no room within four tiles was no plate at all | birch, day 44, the frame | looked for ten tiles off |
+| Whoever was out on the walk saw no invitation to the other end of what takes two | any evening | it is let down over the street too, and taking it goes home first |
+
+Undertakings, second year, 20 mornings on six seeds, each card played three ways from one morning (`pair/cards.ts`: let alone, with plain hands, with the same hands and 600 coins): the first table is in this branch's history and the last one goes here when the numbers are turned.
