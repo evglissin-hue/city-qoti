@@ -1,10 +1,13 @@
 // The pond tool's pre-check agrees with the sim on a table of cases, shows a price, and says why
 // in one plain line. The same for the fill check Erase uses on pond tiles.
+import { content } from '@qoti/content';
 import {
   buildView,
   createWorld,
   defaultSettings,
+  doorFront,
   fillBlocked,
+  insertBuilding,
   MAP_SIZE,
   pondBlocked,
   POND_MAX_TILES,
@@ -35,6 +38,28 @@ function fresh(): { world: WorldState; x: number; z: number } {
     }
   }
   throw new Error('no pond ground in the fixture valley');
+}
+
+/** Level, open ground, as low and as green as a pond wants it, with a storehouse and a cottage on it: the cottage's front step. */
+function hamlet(): { world: WorldState; step: Tile } {
+  const world = createWorld('p8h-pond', { ...defaultSettings(), mode: 'standard' });
+  world.economy.treasury = 100_000;
+  const { height, water, tree, fertility, terrain } = world.map;
+  for (let z = 4; z < S - 14; z++)
+    for (let x = 4; x < S - 18; x++) {
+      const spot = box(x, z, 14, 10).map(([a, b]) => b * S + a);
+      if (!spot.every((i) => !water[i] && !tree[i] && height[i] === 1)) continue;
+      for (const i of spot) {
+        fertility[i] = 60;
+        terrain[i] = Terrain.grass;
+      }
+      const put = (id: string, at: Tile) =>
+        insertBuilding(world, null, content.buildingById.get(id)!, ...at, 0, 0, { site: false });
+      put('storehouse', [x + 1, z + 2]);
+      const step = doorFront(put('cottage', [x + 8, z + 2]));
+      return { world, step: [step % S, Math.floor(step / S)] };
+    }
+  throw new Error('no level ground in the fixture valley');
 }
 
 function mirrorOf(world: WorldState): Mirror {
@@ -119,6 +144,16 @@ describe('pond tool pre-check', () => {
       if (!mine.ok) expect(mine.why).toBeTruthy();
     });
   }
+
+  it('agrees with the sim: the step in front of a door, and the ground beyond it', () => {
+    const { world, step } = hamlet();
+    const mirror = mirrorOf(world);
+    expect(pondBlocked(world, [step])).toBe('CUT_OFF');
+    expect(pondOk({ mirror }, [step]).why).toBe(INPUT_COPY.pondWhy.CUT_OFF);
+    const beyond: Tile[] = [[step[0], step[1] + 1]];
+    expect(pondBlocked(world, beyond)).toBeNull();
+    expect(pondOk({ mirror }, beyond).ok).toBe(true);
+  });
 
   it('prices the box at 3 coins a tile and says so', () => {
     const { world, x, z } = fresh();
