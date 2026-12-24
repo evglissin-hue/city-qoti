@@ -276,6 +276,7 @@ export function strollersLayer(): StrollersLayer {
   const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const s = new Vector3();
+  const eye = new Vector3();
   const discs: LightDisc[] = [];
   const at: Standing = {
     x: 0,
@@ -609,6 +610,12 @@ export function strollersLayer(): StrollersLayer {
         if (near < 4) room.push({ x: c.x, z: c.z, heading: Math.atan2(mid.x - c.x, mid.z - c.z) });
       }
       return room;
+    },
+    lens() {
+      if (own === null || !scene?.folk.length) return null;
+      const c = (ctx!.camera as PerspectiveCamera).position;
+      const mid = scene.line?.at(scene.step);
+      return mid && Math.hypot(c.x - mid.x, c.z - mid.z) < 4 ? eye.set(c.x, c.y, c.z) : null;
     },
     kept: () => scene?.kept ?? [],
     dogWith: (household) => scene?.dogWith(household) ?? null,

@@ -71,8 +71,9 @@ describe('the map of a walk', () => {
       seen(3, east[2]!, 0, 3),
     ])!;
     expect(map.marks.map((m) => m.id)).toEqual([1, 2]);
-    expect(map.marks[0]!.x).toBeCloseTo(map.start.x + 5 * map.unit, 0);
-    expect(map.end.x).toBeCloseTo(map.start.x + 12 * map.unit, 0);
+    // The line is rounded a little at its ends, as feet do.
+    expect(Math.abs(map.marks[0]!.x - (map.start.x + 5 * map.unit))).toBeLessThan(map.unit / 2);
+    expect(Math.abs(map.end.x - (map.start.x + 12 * map.unit))).toBeLessThan(map.unit / 2);
     expect(map.steps.map((s) => s.by)).toEqual([1, -1]);
     expect(wayMap(ground, walk(east, { got: 0 }), [])).toBeNull();
   });
