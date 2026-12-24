@@ -465,6 +465,14 @@ export class Follower {
         this.hands.help(u, calendar(w.tick).day, hourNow(w) > 12);
         return done('does what the card says', this.hands.done > was);
       }
+      case 'keepsakes': {
+        // Something happened here with nothing left to sit on: a bench where it was, or as near as will do.
+        const [x, z] = at(Number(rest));
+        return done(
+          'puts a bench where it was',
+          roundOf(x, z, 2).some(([a, b]) => this.lay('bench', [a, b, a, b], 0)),
+        );
+      }
       case 'meeting': {
         // Whoever asked first: what they argue about is for the two of you, and this one has no opinions.
         const seats: Seat[] = this.seats();
@@ -539,6 +547,30 @@ export class Follower {
             this.do({ t: 'ledger.setWageLevel', percent: w.levers.wageLevel + 10 }, 0),
           );
         return done('pulls a lever', this.trim());
+      case 'riddle': {
+        // Whoever goes and looks finds what there is to find; and somebody who has thought it out knows
+        // whom to ask, once enough of it is on the board.
+        const r = w.riddle.now;
+        if (!r) return null;
+        const seats = this.seats();
+        const [what, half] = rest.split('.');
+        const each = (n: number): Seat => seats[n % seats.length]!;
+        if (what === 'find') {
+          const lying = r.clues.filter((c) => c.half === half && !c.found && c.from <= line.day);
+          const got = lying.map((c) => {
+            const holds = r.halves.find(([, h]) => h === c.half)?.[0] as Seat | undefined;
+            return this.do({ t: 'riddle.find', clue: c.id }, holds ?? each(c.id));
+          });
+          return done(`finds ${got.filter(Boolean).length} of ${lying.length}`, got.some(Boolean));
+        }
+        if (what === 'name')
+          return done('asks', this.do({ t: 'riddle.name', who: r.culprit }, each(line.day)));
+        const answer = r.season % 2 === 0 ? 'tell' : 'keep';
+        return done(
+          `says to ${answer}`,
+          seats.map((seat) => this.do({ t: 'riddle.settle', answer }, seat)).some(Boolean),
+        );
+      }
       case 'seats': {
         if (rest === 'first') return done('the first seat in town', this.newSeat() !== null);
         const place = placeById(w, rest);

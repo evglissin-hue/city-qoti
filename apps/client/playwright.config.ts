@@ -38,6 +38,9 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
+        // Half the points across: without a graphics chip most of a test's time goes into painting
+        // pixels no test reads. QOTI_E2E_SCALE=1 takes the pictures whole.
+        deviceScaleFactor: Number(process.env.QOTI_E2E_SCALE ?? 0.5),
         // CI machines have no GPU: WebGL runs on SwiftShader.
         launchOptions: {
           ...(executablePath && { executablePath }),
