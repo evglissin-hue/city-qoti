@@ -126,9 +126,19 @@ describe('R1E farm trades', () => {
   });
 
   it('the seasons show in the crops, and leave the orchard alone: its trees keep their own year', () => {
+    // What grows in the market garden is sown once and comes up in its own weeks: by autumn half of it is
+    // lifted and pumpkins run there, and in winter there is straw on the beds.
+    const grows = (season: number): string[] =>
+      plantingOf(farmstead.build(opts('vegetable-plot', 'vegetables', 2, { season }))).sown.map(
+        (p) => p.herb,
+      );
+    const [spring, summer, autumn, winter] = [0, 1, 2, 3].map(grows);
+    expect(new Set(summer).size).toBeGreaterThan(2);
+    expect(summer).toEqual(spring);
+    expect(summer).not.toContain('squash');
+    expect(autumn).toContain('squash');
+    expect(winter!.filter((h) => h === 'cabbage' || h === 'roots')).toHaveLength(0);
     const garden = (season: number) => sig(opts('vegetable-plot', 'vegetables', 2, { season }));
-    expect(garden(0)).not.toBe(garden(1));
-    expect(garden(1)).not.toBe(garden(2));
     expect(garden(2)).not.toBe(garden(3));
     const orchard = (season: number) => sig(opts('orchard', 'apples', 2, { season }));
     for (const season of [0, 2, 3]) expect(orchard(season)).toBe(orchard(1));

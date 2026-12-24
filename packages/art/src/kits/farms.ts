@@ -25,7 +25,7 @@ import { roofPart, type RoofMaterial } from './roofs';
 import { cushion, sow } from './blooms';
 import { farBox } from './decorFar';
 import { cropRow, type Crop } from './kitchen';
-import type { Sort } from './sorts';
+import { sort, type Sort } from './sorts';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
@@ -1043,21 +1043,9 @@ const honeyHouse = (lvl: BusinessLevel): [number, number] => [
 
 /** What the bees are given, a strip at a time through the year: lavender, catmint, and a bit of everything. */
 const STRIPS: readonly (readonly Sort[])[] = [
-  [
-    { herb: 'lavender', shape: 0, tall: 0.24 },
-    { herb: 'crocus', shape: 0, tall: 0.13 },
-  ],
-  [
-    { herb: 'ox-eye', shape: 0, tall: 0.36 },
-    { herb: 'primrose', shape: 1, tall: 0.17 },
-    { herb: 'aster', shape: 0, tall: 0.31 },
-    { herb: 'cornflower', shape: 1, tall: 0.36 },
-  ],
-  [
-    { herb: 'catmint', shape: 0, tall: 0.19 },
-    { herb: 'forget-me-not', shape: 0, tall: 0.15 },
-    { herb: 'catmint', shape: 1, tall: 0.19 },
-  ],
+  [sort('lavender', 0), sort('crocus', 0)],
+  [sort('ox-eye', 0), sort('primrose', 1), sort('aster', 0), sort('cornflower', 1)],
+  [sort('catmint', 0), sort('forget-me-not', 0), sort('catmint', 1)],
 ];
 
 /** A strip of what the bees like, sown along x from x0 to x1. */

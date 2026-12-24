@@ -59,10 +59,16 @@ describe('the plants the client knows', () => {
     expect(portraitPlants(cherry)).toHaveLength(1);
     expect(portraitDay(cherry)).toBeLessThan(4);
     expect(portraitDay(plantingOf(decorGeometry('apple-tree')))).toBeGreaterThan(12);
+    // A drift of wildflowers is all flowers: its ghost is a spindle for each that is up in June.
+    const drift = ghostPlants(plantingOf(decorGeometry('wildflowers')))!;
+    expect(drift.getAttribute('position').count).toBeGreaterThan(100);
     // Every piece of decor still has something to show for itself.
     for (const d of content.decor) {
       const g = decorGeometry(d.id);
-      expect(g.getAttribute('position').count + plantingOf(g).woody.length, d.id).toBeGreaterThan(0);
+      const grows = plantingOf(g);
+      expect(g.getAttribute('position').count + grows.woody.length + grows.sown.length, d.id).toBeGreaterThan(
+        0,
+      );
     }
   });
 });

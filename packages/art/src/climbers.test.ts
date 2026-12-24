@@ -22,9 +22,10 @@ describe('what climbs', () => {
         expect(high.getAttribute('position').count / 3, `${id} ${shape}`).toBeLessThanOrEqual(320);
         expect(low.getAttribute('position').count / 3, `${id} ${shape} far`).toBeLessThanOrEqual(48);
         expect(low.getAttribute('position').count).toBeGreaterThan(0);
-        // It is rooted, and its stem is wood in January.
+        // It is rooted (a trellis has its trough), and its stem is wood in January.
         high.computeBoundingBox();
-        expect(high.boundingBox!.min.y, `${id} ${shape} is rooted`).toBeLessThan(0.05);
+        const root = shape >= CLIMB.fan && shape < CLIMB.left ? 0.1 : 0.05;
+        expect(high.boundingBox!.min.y, `${id} ${shape} is rooted`).toBeLessThan(root);
         expect(what(high).has(GROWS.wood)).toBe(true);
         expect(what(high).has(GROWS.twig)).toBe(true);
       }

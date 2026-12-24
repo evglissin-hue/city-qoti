@@ -13,7 +13,7 @@ import { cushion, flowerDrifts, flowerSpire, POSIES, sow, trail } from './blooms
 import { farBox } from './decorFar';
 import { HEDGE_PART } from './hedges';
 import { ARCH_PLANTINGS } from './planted';
-import { sortOf, type Sort } from './sorts';
+import { sort, sortOf, type Sort } from './sorts';
 import type { Kit, KitBuildOptions } from './types';
 
 /** How many ways each piece is planted (`params.planting`). */
@@ -35,8 +35,6 @@ const whole = (v: unknown, n: number): number =>
   typeof v === 'number' ? Math.max(0, Math.min(n - 1, Math.floor(v))) : 0;
 const plantingOfKit = (id: string, opts?: KitBuildOptions): number =>
   whole(opts?.params?.planting, PLANTINGS[id]!);
-
-const of = (herb: HerbId, shape: number, tall: number): Sort => ({ herb, shape, tall });
 
 const MOSS = 0x8c9a50;
 const TAU = Math.PI * 2;
@@ -206,7 +204,7 @@ export const flowerBed: Kit = {
       const low = sortOf(posy[(i + planting) % posy.length]!, 0, rnd());
       sow(s, low, [x, 0.03, z], 0.13 + 0.05 * rnd(), rnd());
       if (i % 2)
-        sow(s, of(i % 4 === 1 ? 'crocus' : 'snowdrop', i % 3, 0.13), [x * 0.8, 0.03, z * 0.7], 0.12, rnd());
+        sow(s, sort(i % 4 === 1 ? 'crocus' : 'snowdrop', i % 3), [x * 0.8, 0.03, z * 0.7], 0.12, rnd());
     }
     trail(s, [0.15, 0.06, 0.155], 0.075, posy[1]!, seed + planting);
     trail(s, [-0.17, 0.06, 0.14], 0.07, posy[1]!, seed + planting + 1);
@@ -223,27 +221,27 @@ interface PotPlan {
 }
 const [BLUE, WHITE, WARM] = [0x5b80d2, 0xf6f3ea, 0xef8a3c];
 const POT_PLANS: readonly PotPlan[] = [
-  { middle: of('geranium', 0, 0.2), over: BLUE, bulb: of('tulip', 0, 0.27) },
-  { middle: of('marigold', 0, 0.19), over: WARM, bulb: of('daffodil', 0, 0.25) },
-  { middle: of('lavender', 0, 0.24), bulb: of('crocus', 0, 0.13) },
-  { middle: of('geranium', 1, 0.2), round: of('pinks', 1, 0.17), over: WHITE, bulb: of('tulip', 2, 0.27) },
-  { middle: of('sweet-pea', 0, 0.55), over: BLUE, bulb: of('forget-me-not', 0, 0.15) },
-  { middle: 'box', round: of('pinks', 0, 0.17), bulb: of('snowdrop', 0, 0.12) },
-  { middle: of('rose', 2, 0.34), round: of('catmint', 0, 0.19), bulb: of('tulip', 1, 0.27) },
+  { middle: sort('geranium', 0), over: BLUE, bulb: sort('tulip', 0) },
+  { middle: sort('marigold', 0), over: WARM, bulb: sort('daffodil', 0) },
+  { middle: sort('lavender', 0), bulb: sort('crocus', 0) },
+  { middle: sort('geranium', 1), round: sort('pinks', 1), over: WHITE, bulb: sort('tulip', 2) },
+  { middle: sort('sweet-pea', 0), over: BLUE, bulb: sort('forget-me-not', 0) },
+  { middle: 'box', round: sort('pinks', 0), bulb: sort('snowdrop', 0) },
+  { middle: sort('rose', 2), round: sort('catmint', 0), bulb: sort('tulip', 1) },
   {
-    middle: of('geranium', 2, 0.2),
-    round: of('potherbs', 2, 0.17),
+    middle: sort('geranium', 2),
+    round: sort('potherbs', 2),
     over: BLUE,
-    bulb: of('daffodil', 2, 0.25),
+    bulb: sort('daffodil', 2),
   },
-  { middle: of('dahlia', 0, 0.35), round: of('marigold', 1, 0.19), bulb: of('tulip', 1, 0.27) },
-  { middle: of('anemone', 1, 0.36), round: of('fern', 0, 0.26), bulb: of('snowdrop', 1, 0.12) },
-  { middle: of('sweet-pea', 1, 0.55), over: WHITE, bulb: of('crocus', 2, 0.13) },
+  { middle: sort('dahlia', 0), round: sort('marigold', 1), bulb: sort('tulip', 1) },
+  { middle: sort('anemone', 1), round: sort('fern', 0), bulb: sort('snowdrop', 1) },
+  { middle: sort('sweet-pea', 1), over: WHITE, bulb: sort('crocus', 2) },
   {
-    middle: of('marigold', 1, 0.19),
-    round: of('geranium', 0, 0.2),
+    middle: sort('marigold', 1),
+    round: sort('geranium', 0),
     over: WARM,
-    bulb: of('daffodil', 1, 0.25),
+    bulb: sort('daffodil', 1),
   },
 ];
 
@@ -407,12 +405,12 @@ export const planter: Kit = {
 
 /** What a cook grows by the door, two or three kinds to a box. */
 const HERB_BOXES: readonly (readonly Sort[])[] = [
-  [of('potherbs', 0, 0.17), of('potherbs', 1, 0.17), of('potherbs', 2, 0.17)],
-  [of('potherbs', 1, 0.17), of('lavender', 0, 0.24), of('potherbs', 0, 0.17)],
-  [of('potherbs', 2, 0.17), of('potherbs', 0, 0.17), of('nasturtium', 0, 0.18)],
-  [of('fennel', 0, 0.52), of('potherbs', 2, 0.17), of('potherbs', 1, 0.17)],
-  [of('potherbs', 0, 0.17), of('marigold', 0, 0.19), of('potherbs', 2, 0.17)],
-  [of('lavender', 1, 0.24), of('potherbs', 0, 0.17), of('catmint', 0, 0.19)],
+  [sort('potherbs', 0), sort('potherbs', 1), sort('potherbs', 2)],
+  [sort('potherbs', 1), sort('lavender', 0), sort('potherbs', 0)],
+  [sort('potherbs', 2), sort('potherbs', 0), sort('nasturtium', 0)],
+  [sort('fennel', 0), sort('potherbs', 2), sort('potherbs', 1)],
+  [sort('potherbs', 0), sort('marigold', 0), sort('potherbs', 2)],
+  [sort('lavender', 1), sort('potherbs', 0), sort('catmint', 0)],
 ];
 
 export const herbPlanter: Kit = {
@@ -476,12 +474,12 @@ export const herbPlanter: Kit = {
 
 /** What a basket is hung with: its crown, and what hangs down all round it. */
 const BASKETS: readonly (readonly [crown: Sort, second: Sort, over: number])[] = [
-  [of('geranium', 0, 0.2), of('geranium', 2, 0.2), BLUE],
-  [of('geranium', 1, 0.2), of('geranium', 1, 0.2), WHITE],
-  [of('marigold', 1, 0.19), of('marigold', 0, 0.19), WARM],
-  [of('pinks', 0, 0.17), of('geranium', 2, 0.2), BLUE],
-  [of('geranium', 2, 0.2), of('catmint', 0, 0.19), WHITE],
-  [of('geranium', 0, 0.2), of('marigold', 2, 0.19), WARM],
+  [sort('geranium', 0), sort('geranium', 2), BLUE],
+  [sort('geranium', 1), sort('geranium', 1), WHITE],
+  [sort('marigold', 1), sort('marigold', 0), WARM],
+  [sort('pinks', 0), sort('geranium', 2), BLUE],
+  [sort('geranium', 2), sort('catmint', 0), WHITE],
+  [sort('geranium', 0), sort('marigold', 2), WARM],
 ];
 
 export const hangingBasket: Kit = {

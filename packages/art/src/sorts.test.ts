@@ -12,7 +12,7 @@ function real(s: Sort): void {
   const herb = HERBS.find((h) => h.id === s.herb);
   expect(herb, s.herb).toBeDefined();
   expect(s.shape).toBeLessThan(HERB_SHAPES);
-  expect(s.tall, `${s.herb} is as tall as it is painted`).toBeCloseTo(herb!.tall, 5);
+  expect(s.tall).toBe(herb!.tall);
 }
 
 describe('what a color is in a border', () => {
@@ -24,6 +24,11 @@ describe('what a color is in a border', () => {
     expect(hueOf(0xf3c542)).toBe('gold');
     expect(hueOf(0xef8a3c)).toBe('orange');
     expect(hueOf(0xdd4b3c)).toBe('red');
+    // (And the colors a player may choose for the window boxes.)
+    expect(hueOf(0xe2503f)).toBe('red');
+    expect(hueOf(0x6c96e2)).toBe('blue');
+    expect(hueOf(0xfdfaf2)).toBe('white');
+    expect(hueOf(0xf6c4cf)).toBe('pink');
   });
 
   it('is a flower of the sheet in every row, the back of a border over its front', () => {

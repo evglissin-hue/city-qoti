@@ -3,12 +3,11 @@
 // plot, a forcing pot over the rhubarb, a heap where it all goes back. What grows is of the plant sheet
 // (gardenHerbs.ts); the kit draws the earth, the canes and the strings. By the plot's own seed.
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
-import type { HerbId } from '../herbs';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { mound, sow } from './blooms';
-import type { Sort } from './sorts';
+import { sort, type Sort } from './sorts';
 
 export type Crop =
   | 'beans'
@@ -25,26 +24,25 @@ export type Crop =
   | 'rhubarb'
   | 'sweet-peas';
 
-const of = (herb: HerbId, shape: number, tall: number): Sort => ({ herb, shape, tall });
 /** What is sown for a crop, and how far apart it stands (tiles). */
 const CROPS: Readonly<Record<Crop, { sorts: readonly Sort[]; apart: number }>> = {
   beans: {
-    sorts: [of('runner-bean', 0, 0.62), of('runner-bean', 1, 0.62), of('runner-bean', 2, 0.62)],
+    sorts: [sort('runner-bean', 0), sort('runner-bean', 1), sort('runner-bean', 2)],
     apart: 0.13,
   },
-  cabbage: { sorts: [of('cabbage', 0, 0.16)], apart: 0.135 },
-  carrots: { sorts: [of('roots', 1, 0.23)], apart: 0.13 },
-  chard: { sorts: [of('roots', 2, 0.23)], apart: 0.16 },
-  chives: { sorts: [of('potherbs', 1, 0.17)], apart: 0.12 },
-  flowers: { sorts: [of('cornflower', 0, 0.36), of('ox-eye', 1, 0.36)], apart: 0.14 },
-  leeks: { sorts: [of('roots', 0, 0.23)], apart: 0.14 },
-  lettuce: { sorts: [of('cabbage', 2, 0.16)], apart: 0.12 },
-  marigolds: { sorts: [of('marigold', 0, 0.19), of('marigold', 1, 0.19)], apart: 0.13 },
-  pumpkins: { sorts: [of('squash', 0, 0.24), of('squash', 0, 0.24), of('squash', 1, 0.24)], apart: 0.24 },
-  'red-cabbage': { sorts: [of('cabbage', 1, 0.16)], apart: 0.135 },
-  rhubarb: { sorts: [of('rhubarb', 0, 0.27), of('rhubarb', 1, 0.27)], apart: 0.22 },
+  cabbage: { sorts: [sort('cabbage', 0)], apart: 0.135 },
+  carrots: { sorts: [sort('roots', 1)], apart: 0.13 },
+  chard: { sorts: [sort('roots', 2)], apart: 0.16 },
+  chives: { sorts: [sort('potherbs', 1)], apart: 0.12 },
+  flowers: { sorts: [sort('cornflower', 0), sort('ox-eye', 1)], apart: 0.14 },
+  leeks: { sorts: [sort('roots', 0)], apart: 0.14 },
+  lettuce: { sorts: [sort('cabbage', 2)], apart: 0.12 },
+  marigolds: { sorts: [sort('marigold', 0), sort('marigold', 1)], apart: 0.13 },
+  pumpkins: { sorts: [sort('squash', 0), sort('squash', 0), sort('squash', 1)], apart: 0.24 },
+  'red-cabbage': { sorts: [sort('cabbage', 1)], apart: 0.135 },
+  rhubarb: { sorts: [sort('rhubarb', 0), sort('rhubarb', 1)], apart: 0.22 },
   'sweet-peas': {
-    sorts: [of('sweet-pea', 0, 0.55), of('sweet-pea', 1, 0.55), of('sweet-pea', 2, 0.55)],
+    sorts: [sort('sweet-pea', 0), sort('sweet-pea', 1), sort('sweet-pea', 2)],
     apart: 0.13,
   },
 };
@@ -207,7 +205,7 @@ export function compostHeap(s: ShapeBuilder, x: number, z: number, turn: number,
     heap(-0.07, 0.07, 0.06, 0.08, 0xa88c54, 0xcdb678);
   });
   s.surface(SURFACE.plain);
-  if (rnd() < 0.5) sow(s, of('squash', 2, 0.24), at(0.06, 0.09, 0.05), 0.2, rnd());
+  if (rnd() < 0.5) sow(s, sort('squash', 2), at(0.06, 0.09, 0.05), 0.2, rnd());
 }
 
 /**
@@ -266,6 +264,6 @@ export function vegPlot(
   if (pot && len > 0.6 && rnd() < 0.55) {
     const [px, pz] = alongX ? [x1 - 0.1, z1 + 0.02] : [x1 + 0.02, z1 - 0.1];
     if (rnd() < 0.5) forcingPot(s, px, pz, 0.01, rnd);
-    else sow(s, of('rhubarb', 0, 0.27), [px, 0.01, pz], 0.25, rnd());
+    else sow(s, sort('rhubarb', 0), [px, 0.01, pz], 0.25, rnd());
   }
 }

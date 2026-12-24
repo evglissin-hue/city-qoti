@@ -12,7 +12,7 @@ import { fits, spot, type Plan, type Rect } from './gardenPlan';
 import { HEDGE_PART, plantHedge } from './hedges';
 import { compostHeap, forcingPot, vegPlot } from './kitchen';
 import { archFrame } from './planted';
-import { sortOf, type Sort } from './sorts';
+import { sort, sortOf } from './sorts';
 
 export type Gardener = 'beans' | 'cook' | 'let-go' | 'most' | 'roses' | 'stone' | 'tidy';
 
@@ -159,10 +159,10 @@ function stoneGarden(plan: Plan): void {
     const at: [number, number, number] = [x + Math.cos(a) * 0.17, 0, z + Math.sin(a) * 0.17];
     const low = i % 3 ? sortOf(posy[i % posy.length]!, 0, rnd()) : LAVENDER;
     sow(s, low, at, low.tall * (0.8 + 0.2 * rnd()), rnd());
-    if (i % 2) sow(s, { herb: 'snowdrop', shape: 0, tall: 0.12 }, at, 0.12, rnd());
+    if (i % 2) sow(s, sort('snowdrop', 0), at, 0.12, rnd());
   }
 }
-const LAVENDER: Sort = { herb: 'lavender', shape: 0, tall: 0.24 };
+const LAVENDER = sort('lavender', 0);
 
 /** Beans, from the back door to the far wall. */
 function allBeans(plan: Plan): void {
@@ -204,7 +204,7 @@ function cooks(plan: Plan): void {
     plan.placed.push(pot);
     const [x, z] = middle(pot);
     forcingPot(s, x - 0.08, z, 0, rnd);
-    sow(s, { herb: 'rhubarb', shape: 0, tall: 0.27 }, [x + 0.08, 0, z], 0.24, rnd());
+    sow(s, sort('rhubarb', 0), [x + 0.08, 0, z], 0.24, rnd());
   }
 }
 

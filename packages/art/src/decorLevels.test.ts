@@ -128,7 +128,10 @@ describe('every decor kit', () => {
       for (const lod of [undefined, 'low'] as const) {
         const g = kit.build({ ...(lod ? { lod } : {}), params: d.art.params ?? {} } as never);
         // (A tree or a hedge is all plant: its kit plants it and draws nothing.)
-        expect(tris(g) + plantingOf(g).woody.length, `${d.id} ${lod ?? 'high'}`).toBeGreaterThan(0);
+        expect(
+          tris(g) + plantingOf(g).woody.length + plantingOf(g).sown.length,
+          `${d.id} ${lod ?? 'high'}`,
+        ).toBeGreaterThan(0);
       }
     }
   });

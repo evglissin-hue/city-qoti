@@ -2,7 +2,7 @@
 // hollyhock. The kits plan a bed in colors, as people do; this says which flower of the plant sheet
 // (gardenHerbs.ts) each of them turns out to be, what comes up in the same place before it in spring, and
 // what follows it in the autumn.
-import type { HerbId } from '../herbs';
+import { HERBS, type HerbId } from '../herbs';
 
 /** A flower of the sheet in one of its colors, and how high it grows (tiles). */
 export interface Sort {
@@ -10,7 +10,11 @@ export interface Sort {
   shape: number;
   tall: number;
 }
-const sort = (herb: HerbId, shape: number, tall: number): Sort => ({ herb, shape, tall });
+export const sort = (herb: HerbId, shape: number): Sort => ({
+  herb,
+  shape,
+  tall: HERBS.find((h) => h.id === herb)!.tall,
+});
 
 export type Hue = 'blue' | 'gold' | 'orange' | 'pink' | 'red' | 'violet' | 'white';
 
@@ -18,7 +22,7 @@ export type Hue = 'blue' | 'gold' | 'orange' | 'pink' | 'red' | 'violet' | 'whit
 export function hueOf(hex: number): Hue {
   const [r, g, b] = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
   const [top, low] = [Math.max(r, g, b), Math.min(r, g, b)];
-  if (top - low < 52 && top > 200) return 'white';
+  if (top - low < 42 && top > 200) return 'white';
   if (b >= r && b >= g) return r > g ? 'violet' : 'blue';
   if (b > g) return r - g > 110 && top < 215 ? 'red' : 'pink';
   if (r - g > 105) return r - b > 150 && g > 105 ? 'orange' : 'red';
@@ -31,60 +35,60 @@ const SORTS: Readonly<
   Record<Hue, readonly [low: readonly Sort[], mid: readonly Sort[], back: readonly Sort[]]>
 > = {
   white: [
-    [sort('pinks', 1, 0.17), sort('geranium', 2, 0.2), sort('daisy', 0, 0.12)],
-    [sort('rose', 2, 0.34), sort('ox-eye', 0, 0.36), sort('anemone', 1, 0.36)],
-    [sort('hollyhock', 2, 0.72), sort('delphinium', 1, 0.6)],
+    [sort('pinks', 1), sort('geranium', 2), sort('daisy', 0)],
+    [sort('rose', 2), sort('ox-eye', 0), sort('anemone', 1)],
+    [sort('hollyhock', 2), sort('delphinium', 1)],
   ],
   pink: [
-    [sort('geranium', 1, 0.2), sort('pinks', 0, 0.17)],
-    [sort('rose', 0, 0.34), sort('sweet-pea', 0, 0.55), sort('anemone', 0, 0.36)],
-    [sort('hollyhock', 0, 0.72), sort('foxglove', 0, 0.62), sort('lupin', 0, 0.42)],
+    [sort('geranium', 1), sort('pinks', 0)],
+    [sort('rose', 0), sort('sweet-pea', 0), sort('anemone', 0)],
+    [sort('hollyhock', 0), sort('foxglove', 0), sort('lupin', 0)],
   ],
   red: [
-    [sort('geranium', 0, 0.2), sort('pinks', 2, 0.17)],
-    [sort('rose', 1, 0.34), sort('dahlia', 0, 0.35), sort('poppy', 0, 0.34)],
-    [sort('hollyhock', 1, 0.72)],
+    [sort('geranium', 0), sort('pinks', 2)],
+    [sort('rose', 1), sort('dahlia', 0), sort('poppy', 0)],
+    [sort('hollyhock', 1)],
   ],
   orange: [
-    [sort('marigold', 0, 0.19)],
-    [sort('dahlia', 1, 0.35), sort('marigold', 0, 0.19)],
-    [sort('lupin', 2, 0.42), sort('hollyhock', 2, 0.72)],
+    [sort('marigold', 0)],
+    [sort('dahlia', 1), sort('marigold', 0)],
+    [sort('lupin', 2), sort('hollyhock', 2)],
   ],
   gold: [
-    [sort('marigold', 1, 0.19), sort('marigold', 2, 0.19)],
-    [sort('marigold', 1, 0.19), sort('buttercup', 0, 0.28)],
-    [sort('hollyhock', 2, 0.72), sort('lupin', 2, 0.42)],
+    [sort('marigold', 1), sort('marigold', 2)],
+    [sort('marigold', 1), sort('buttercup', 0)],
+    [sort('hollyhock', 2), sort('lupin', 2)],
   ],
   blue: [
-    [sort('catmint', 0, 0.19)],
-    [sort('cornflower', 0, 0.36), sort('catmint', 0, 0.19), sort('scabious', 0, 0.38)],
-    [sort('delphinium', 0, 0.6), sort('delphinium', 1, 0.6)],
+    [sort('catmint', 0)],
+    [sort('cornflower', 0), sort('catmint', 0), sort('scabious', 0)],
+    [sort('delphinium', 0), sort('delphinium', 1)],
   ],
   violet: [
-    [sort('lavender', 0, 0.24), sort('catmint', 1, 0.19)],
-    [sort('lavender', 1, 0.24), sort('scabious', 0, 0.38)],
-    [sort('delphinium', 2, 0.6), sort('foxglove', 1, 0.62), sort('lupin', 1, 0.42)],
+    [sort('lavender', 0), sort('catmint', 1)],
+    [sort('lavender', 1), sort('scabious', 0)],
+    [sort('delphinium', 2), sort('foxglove', 1), sort('lupin', 1)],
   ],
 };
 
 /** What stands where it will before it does, and after it has gone. */
 const BULBS: Readonly<Record<Hue, readonly Sort[]>> = {
-  white: [sort('daffodil', 2, 0.25), sort('snowdrop', 0, 0.12), sort('tulip', 2, 0.27)],
-  pink: [sort('tulip', 2, 0.27), sort('forget-me-not', 2, 0.15), sort('peony', 0, 0.29)],
-  red: [sort('tulip', 0, 0.27), sort('peony', 1, 0.29)],
-  orange: [sort('daffodil', 1, 0.25), sort('tulip', 1, 0.27)],
-  gold: [sort('daffodil', 0, 0.25), sort('crocus', 1, 0.13), sort('tulip', 1, 0.27)],
-  blue: [sort('forget-me-not', 0, 0.15), sort('iris', 2, 0.37), sort('crocus', 0, 0.13)],
-  violet: [sort('crocus', 0, 0.13), sort('iris', 0, 0.37), sort('forget-me-not', 1, 0.15)],
+  white: [sort('daffodil', 2), sort('snowdrop', 0), sort('tulip', 2)],
+  pink: [sort('tulip', 2), sort('forget-me-not', 2), sort('peony', 0)],
+  red: [sort('tulip', 0), sort('peony', 1)],
+  orange: [sort('daffodil', 1), sort('tulip', 1)],
+  gold: [sort('daffodil', 0), sort('crocus', 1), sort('tulip', 1)],
+  blue: [sort('forget-me-not', 0), sort('iris', 2), sort('crocus', 0)],
+  violet: [sort('crocus', 0), sort('iris', 0), sort('forget-me-not', 1)],
 };
 const LATE: Readonly<Record<Hue, readonly Sort[]>> = {
-  white: [sort('anemone', 1, 0.36)],
-  pink: [sort('aster', 2, 0.31), sort('anemone', 0, 0.36)],
-  red: [sort('dahlia', 0, 0.35)],
-  orange: [sort('dahlia', 1, 0.35)],
-  gold: [sort('dahlia', 1, 0.35), sort('aster', 0, 0.31)],
-  blue: [sort('aster', 0, 0.31)],
-  violet: [sort('aster', 1, 0.31), sort('aster', 0, 0.31)],
+  white: [sort('anemone', 1)],
+  pink: [sort('aster', 2), sort('anemone', 0)],
+  red: [sort('dahlia', 0)],
+  orange: [sort('dahlia', 1)],
+  gold: [sort('dahlia', 1), sort('aster', 0)],
+  blue: [sort('aster', 0)],
+  violet: [sort('aster', 1), sort('aster', 0)],
 };
 
 /** Where in a border it stands: its front, its middle, its back. */
