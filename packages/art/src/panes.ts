@@ -243,7 +243,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
       room = mix(room, c.x < 0.045 ? vec3(0.16, 0.2, 0.32) : vec3(0.36, 0.1, 0.07), 1.0 - smoothstep(-soft, soft, coat));
       room = mix(room, vec3(0.3, 0.17, 0.08), 1.0 - smoothstep(0.006, 0.006 + soft, abs(w.y + hs.y - 0.03)));
     }
-    room *= 1.15 - deep * 1.1;
+    room *= 0.72 - deep * 0.9;
   }
 #ifdef Q_ROOMS
   else room = qKitRoom(n, dx, dy);

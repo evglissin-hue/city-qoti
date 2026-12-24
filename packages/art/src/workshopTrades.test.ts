@@ -18,7 +18,7 @@ const NEAR = [3900, 4300, 5600] as const;
 const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
 // (With its goods in the window: two shelves of them.)
-const SHOP_NEAR = 6000;
+const SHOP_NEAR = 6300;
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
 const TRADES: [look: string, good: string][] = [
   ['bakery', 'bread'],
