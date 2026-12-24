@@ -14,7 +14,7 @@ import { figureOf } from '../founders';
 import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, PACE, type PlateSpot, seeOff, sidesOf, STRIDE } from '../seeOff';
 import { loopOf, stepsOf } from './mine';
 
 /** Where a walker stands to begin with, off the end of the deck, and how far short of the middle they stop. */
@@ -54,6 +54,12 @@ export const endOf = (hand: 0 | 1): 1 | -1 => (hand === 0 ? -1 : 1);
 /** How far along the deck somebody is who has taken `steps` of them, from the middle of it. */
 export const alongOf = (g: BridgeGround, hand: 0 | 1, steps: number): number =>
   endOf(hand) * (g.half - ((g.half - MEETS) * Math.min(BRIDGE.steps, steps)) / BRIDGE.steps);
+
+interface Spot {
+  x: number;
+  z: number;
+  heading: number;
+}
 
 interface Walker {
   /** Steps as they are drawn: the last of them on its way down. */
@@ -156,7 +162,7 @@ export class BridgeScene implements Scene {
     if (this.up > 1.1) return shotOn(g, [s * 1.3, 1.5, out * (g.half + 2.1)], [0, 0.12, 0], 2);
     if (this.tied > 0.35) return shotOn(g, [s * 0.36, 0.6, out * 1.16], [0, 0.31, 0], 1);
     const at = alongOf(g, i, this.walkers[i].steps);
-    return shotOn(g, [at + s * 1.25, 0.84, out * 0.62], [at - s * 1.4, 0.2, -out * 0.04], 0.6);
+    return shotOn(g, [at + s * 1.55, 0.88, out * 0.58], [at - s * 1.9, 0.26, -out * 0.04], 0.6);
   }
 
   over(hand: 0 | 1 | null): { from: [number, number, number]; or: StageShot[] } {
@@ -179,14 +185,14 @@ export class BridgeScene implements Scene {
     return {
       from,
       or: [
-        shotOn(g, [at + s * 1.25, 0.84, -out * 0.62], [at - s * 1.4, 0.2, out * 0.04], 0.6),
+        shotOn(g, [at + s * 1.55, 0.88, -out * 0.58], [at - s * 1.9, 0.26, out * 0.04], 0.6),
         shotOn(g, [at + s * 1.1, 0.95, 0], [at - s * 1.4, 0.2, 0], 0.6),
       ],
     };
   }
 
   /** Where one of the two is on the bridge, and which way they face. */
-  spot(hand: 0 | 1): { x: number; z: number; heading: number } {
+  spot(hand: 0 | 1): Spot {
     const g = this.ground;
     const s = endOf(hand);
     return { x: alongOf(g, hand, this.walkers[hand].steps), z: 0, heading: (-s * Math.PI) / 2 };
@@ -209,16 +215,13 @@ export class BridgeScene implements Scene {
       const [x, z] = toWorld(g, p.x, p.z);
       return { x, z, heading: g.heading + p.heading };
     };
-    const stood = [0, 1].map((i) => world({ x: endOf(i as 0 | 1) * MEETS, z: 0, heading: 0 })) as [
-      ReturnType<typeof world>,
-      ReturnType<typeof world>,
-    ];
+    const stood = [world({ x: -MEETS, z: 0, heading: 0 }), world({ x: MEETS, z: 0, heading: 0 })] as const;
     const sides = plate && sidesOf(plate, ...stood);
     for (const i of [0, 1] as const) {
       const id = figureOf(d, i);
       if (!id) continue;
       const pose = (now: number): StagedPose => {
-        if (plate && sides) return seeOff(plate, stood[i], sides[i], this.off - 1.6);
+        if (plate && sides) return this.goesOff(plate, stood[i], sides[i], i);
         const p = this.spot(i);
         const at = world(p);
         const w = this.walkers[i];
@@ -271,6 +274,28 @@ export class BridgeScene implements Scene {
       });
     }
     return out;
+  }
+
+  /** From the crown to the plate: along the deck first, for there is water on both sides of it. */
+  private goesOff(plate: PlateSpot, from: Spot, side: 1 | -1, i: 0 | 1): StagedPose {
+    const g = this.ground;
+    const near = Math.sign(
+      (plate.at[0] - g.x) * Math.cos(g.heading) - (plate.at[2] - g.z) * Math.sin(g.heading),
+    );
+    const [x, z] = toWorld(g, near * g.half, i === 0 ? 0.1 : -0.1);
+    const far = Math.hypot(x - from.x, z - from.z);
+    const t = this.off - 1.2 - i * 0.35;
+    const heading = Math.atan2(x - from.x, z - from.z);
+    if (t * PACE >= far) return seeOff(plate, { x, z, heading }, side, t - far / PACE);
+    if (t <= 0) return { ...from, motion: MOTION.waveStill, phase: 0 };
+    const u = (t * PACE) / far;
+    return {
+      x: from.x + (x - from.x) * u,
+      z: from.z + (z - from.z) * u,
+      heading,
+      motion: AgentAnim.walk,
+      phase: ((t * PACE) / STRIDE) * Math.PI * 2,
+    };
   }
 
   /** Somebody on a bank: they count and clap, and once it is open they walk over to the other one. */

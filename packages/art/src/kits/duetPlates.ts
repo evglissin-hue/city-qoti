@@ -67,3 +67,14 @@ export function plateBoard(s: ShapeBuilder, face: PlaqueFace, stuff: BoardStuff)
   for (const v of [-hh + m, hh - m]) slab(-hw + m, v - t, hw - m, v + t, 0, 0.0012, stuff.line);
   for (const x of [-hw + m, hw - m]) slab(x - t, -hh + m, x + t, hh - m, 0, 0.0012, stuff.line);
 }
+
+/** A blade of the grass that has come up round a plate's foot: a slip with two sides to it. */
+export function blade(s: ShapeBuilder, foot: V3, tip: V3, hex: number): void {
+  const w = 0.0055;
+  const [a, b]: [V3, V3] = [
+    [foot[0] - w, foot[1], foot[2]],
+    [foot[0] + w, foot[1], foot[2]],
+  ];
+  s.tri(a, b, tip, hex, [0, 0.4, 1]);
+  s.tri(a, b, tip, hex, [0, 0.4, -1]);
+}

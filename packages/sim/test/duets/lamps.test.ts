@@ -224,7 +224,8 @@ describe('after', () => {
     const plate = s.decor.find((x) => x.id === done.plaque)!;
     const middle = s.decor.find((x) => x.id === s.duets.over!.things[5])!;
     expect(plate.def).toBe('plaque-lamps');
-    expect(Math.hypot(plate.fx - middle.fx, plate.fz - middle.fz) / 256).toBeLessThan(DUETS.plaqueReach);
+    const [dx, dz] = [plate.fx - middle.fx, plate.fz - middle.fz];
+    expect(Math.sqrt(dx * dx + dz * dz) / 256).toBeLessThan(DUETS.plaqueReach);
     const page = s.chronicle.at(-1)!;
     expect(page.kind).toBe('duet-lamps');
     look(s);

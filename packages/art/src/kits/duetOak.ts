@@ -8,7 +8,7 @@ import { palette } from '../palette';
 import { ropeRun } from '../rope';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { PLAQUE_FACES, plateBoard } from './duetPlates';
+import { blade, PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 const EARTH = 0x7d5a3f;
@@ -293,8 +293,8 @@ export function oakRail(r = 0.46): BufferGeometry {
     const [x, z] = post(i);
     const [u, v] = post(i + 1);
     const h = 0.232 + rnd() * 0.012;
-    s.cylinder(x, z, 0.0185, 0.0165, 0, h, vary(palette.timber, rnd, 0.7), 7);
-    s.cylinder(x, z, 0.0165, 0.006, h, h + 0.014, vary(PEELED, rnd, 0.6), 7);
+    beam(s, [x, 0, z], [x, h, z], 0.0175, vary(palette.timber, rnd, 0.7));
+    s.cylinder(x, z, 0.0165, 0, h, h + 0.016, vary(PEELED, rnd, 0.6), 4);
     for (const y of [0.105, 0.19])
       beam(
         s,
@@ -372,11 +372,10 @@ export const plaqueOak: Kit = {
     for (let i = 0; i < 9; i++) {
       const x = (rnd() - 0.5) * 0.36;
       const f = 0.12 + rnd() * 0.05;
-      beam(
+      blade(
         s,
         [x, 0, f],
         [x + (rnd() - 0.5) * 0.03, 0.03 + rnd() * 0.04, f + 0.01],
-        0.004,
         vary(palette.leaf, rnd, 1.2),
       );
     }

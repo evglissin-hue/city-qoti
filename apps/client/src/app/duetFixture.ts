@@ -8,7 +8,7 @@
 //   lamps                    a lantern walk left dark, with a crock of tapers at each end of it
 //   oak                      a hole on the green, and a young oak for it
 //                            (several of them at once is several of them waiting)
-//   at:<hour>                at that hour of the day after (one they are open at, when none is named)
+//   at:<hour>                the next time it is that hour (one they are open at, when none is named)
 //   pair                     with a partner who has sat here before and is away
 //   done                     and done: its plate is up
 import { BRIDGE, content, DUETS, duets, FRAME_RAISING } from '@qoti/content';
@@ -149,7 +149,9 @@ export function duetFixture(state: WorldState, spec: string): void {
   // An hour they can all be begun at, a little after the last of them opens.
   const opens = Math.max(8, ...acts.map((d) => d.hours[0] + (acts.length > 1 ? 0 : 2)));
   const hour = Number(arg('at') ?? Math.min(opens, ...acts.map((d) => d.hours[1] - 1)));
-  runTo(state, dayOf(state) + 1, Math.floor(hour));
+  // Later the same day where it still can be, else tomorrow: a day of a village is a minute of a slow machine.
+  const past = (state.tick / TICKS_PER_HOUR + START_HOUR) % 24 >= hour;
+  runTo(state, dayOf(state) + (past ? 1 : 0), Math.floor(hour));
   if (parts.includes('frame'))
     frameOnTheGround(state, PROJECTS[parts.find((p) => PROJECTS[p])!] ?? 'village-sign');
   if (parts.includes('bridge')) bridgeTheRiver(state);

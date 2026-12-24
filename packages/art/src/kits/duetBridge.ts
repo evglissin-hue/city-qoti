@@ -7,7 +7,7 @@ import { seeded, ShapeBuilder, type V3, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
-import { PLAQUE_FACES, plateBoard } from './duetPlates';
+import { blade, PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 /** The ribbon's own red, and the back of it. */
@@ -131,11 +131,10 @@ export const plaqueBridge: Kit = {
     for (let i = 0; i < 10; i++) {
       const x = (rnd() - 0.5) * 0.5;
       const z = 0.06 + rnd() * 0.05;
-      beam(
+      blade(
         s,
         [x, 0, z],
         [x + (rnd() - 0.5) * 0.03, 0.04 + rnd() * 0.05, z + 0.01],
-        0.004,
         vary(palette.leaf, rnd, 1.2),
       );
     }

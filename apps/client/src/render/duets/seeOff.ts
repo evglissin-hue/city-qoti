@@ -59,8 +59,8 @@ export interface Stood {
 }
 
 /** Tiles a second they walk over at, tiles a pair of steps covers, and how far either side of the plate they stand. */
-const PACE = 0.95;
-const STRIDE = 0.36;
+export const PACE = 0.95;
+export const STRIDE = 0.36;
 const BESIDE = 0.43;
 
 /** Whether somebody would be standing between a plate and whoever is reading it: they go home first. */

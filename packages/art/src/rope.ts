@@ -70,9 +70,13 @@ export function ropeTube(line: readonly V3[], sides = ROPE_SIDES): V3[][] {
   return out;
 }
 
-/** A length of rope along a line of points. */
-export function ropeRun(s: ShapeBuilder, points: readonly V3[], r: number, sides = ROPE_SIDES): void {
-  const line = ropeLine(points, r * ROPE_LAY);
+/**
+ * A length of rope along a line of points. `lay` is how far on the next ring of it is, in radii: a rope that is
+ * only ever seen at a plate's size does with fewer.
+ */
+export function ropeRun(s: ShapeBuilder, points: readonly V3[], r: number, lay = ROPE_LAY): void {
+  const sides = ROPE_SIDES;
+  const line = ropeLine(points, r * lay);
   const rings = ropeTube(line, sides);
   const at = (i: number, k: number): V3 => {
     const n = rings[i]![k % sides]!;

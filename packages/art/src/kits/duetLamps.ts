@@ -6,7 +6,7 @@ import { seeded, ShapeBuilder, type V3, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { PLAQUE_FACES, plateBoard } from './duetPlates';
+import { blade, PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 const WAX = 0xf3e6c4;
@@ -99,17 +99,17 @@ export const plaqueLamps: Kit = {
     const foot = 0.15;
     const top = face.at[1] + face.h / 2 + 0.034;
     for (const x of [-foot, foot]) {
-      s.cylinder(x, -0.004, 0.0105, 0.0095, 0, top, palette.metal, 7);
-      s.blob(x, top + 0.008, -0.004, 0.0135, 0.0135, 0.0135, palette.metal, 1);
-      s.cylinder(x, -0.004, 0.021, 0.017, 0, 0.012, palette.metal, 7);
+      s.cylinder(x, -0.004, 0.0105, 0.0095, 0, top, palette.metal, 5);
+      s.blob(x, top + 0.008, -0.004, 0.0145, 0.0145, 0.0145, palette.metal, 0);
+      s.cylinder(x, -0.004, 0.021, 0.017, 0, 0.012, palette.metal, 5);
     }
     beam(s, [-foot, top - 0.008, -0.004], [foot, top - 0.008, -0.004], 0.006, palette.metal);
     // Two scrolls under the bar.
     for (const k of [-1, 1])
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 1.5;
-        const b = ((i + 1) / 7) * Math.PI * 1.5;
-        const r = (u: number): number => 0.019 - 0.0016 * u;
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 1.5;
+        const b = ((i + 1) / 5) * Math.PI * 1.5;
+        const r = (u: number): number => 0.019 - 0.0022 * u;
         beam(
           s,
           [k * (foot - 0.024) + Math.cos(a) * r(i) * k, top - 0.03 + Math.sin(a) * r(i), -0.004],
@@ -121,21 +121,20 @@ export const plaqueLamps: Kit = {
     plateBoard(s, face, { board: 0x27524b, edge: 0x173a34, line: 0xf0e2bc, thick: 0.014 });
     // The cup, and what is left of the taper.
     s.surface(SURFACE.wroughtIron);
-    s.cylinder(0, -0.004, 0.009, 0.019, top - 0.004, top + 0.008, palette.metal, 9);
-    s.cylinder(0, -0.004, 0.0205, 0.0205, top + 0.008, top + 0.012, palette.metal, 9);
+    s.cylinder(0, -0.004, 0.009, 0.019, top - 0.004, top + 0.008, palette.metal, 6);
+    s.cylinder(0, -0.004, 0.0205, 0.0205, top + 0.008, top + 0.012, palette.metal, 6);
     s.surface(SURFACE.plain);
-    s.cylinder(0, -0.004, 0.0085, 0.0075, top + 0.01, top + 0.044, vary(WAX, rnd, 0.3), 8);
+    s.cylinder(0, -0.004, 0.0085, 0.0075, top + 0.01, top + 0.044, vary(WAX, rnd, 0.3), 5);
     s.blob(0.007, top + 0.022, 0.002, 0.004, 0.012, 0.004, WAX, 0);
     flame(s, 0, top + 0.046, -0.004, 0.0165);
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 8; i++) {
       const x = (i < 4 ? -foot : foot) + (rnd() - 0.5) * 0.08;
       const z = (rnd() - 0.4) * 0.09;
-      beam(
+      blade(
         s,
         [x, 0, z],
         [x + (rnd() - 0.5) * 0.03, 0.035 + rnd() * 0.04, z + 0.008],
-        0.004,
         vary(palette.leaf, rnd, 1.2),
       );
     }

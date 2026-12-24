@@ -9,7 +9,7 @@ import { palette } from '../palette';
 import { hang, ropeRun, turnOf } from '../rope';
 import { beam, cylX, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
-import { PLAQUE_FACES, plateBoard } from './duetPlates';
+import { blade, PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 type Rnd = () => number;
@@ -32,8 +32,10 @@ function wound(
   axis: 'x' | 'y' | 'z',
   turns: number,
   climb: number,
+  lay?: number,
 ): void {
-  ropeRun(s, turnOf(c, r, axis, 0, turns, 1, climb * turns), t);
+  const line = turnOf(c, r, axis, 0, turns, 1, climb * turns);
+  ropeRun(s, lay ? line.filter((_, i) => i % 2 === 0) : line, t, lay);
 }
 
 /** A flat coil on the ground, turn inside turn, with an end trailing off it. */
@@ -419,7 +421,7 @@ export const plaqueFrame: Kit = {
     });
     // What is left of one of the ropes, a turn round the post and its end tucked in.
     s.surface(SURFACE.cloth);
-    wound(s, [-FOOT, 0.035, 0], 0.044, 0.0098, 'y', 4, 0.019);
+    wound(s, [-FOOT, 0.035, 0], 0.044, 0.0118, 'y', 2, 0.0235, 3.4);
     ropeRun(
       s,
       [
@@ -428,18 +430,18 @@ export const plaqueFrame: Kit = {
         [0.09 - FOOT, 0.011, 0.08],
         [0.15 - FOOT, 0.011, 0.075],
       ],
-      0.0098,
+      0.0118,
+      3.4,
     );
     // Grass has come up round the feet.
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 9; i++) {
       const x = (i < 5 ? -FOOT : FOOT) + (rnd() - 0.5) * 0.12;
       const z = (rnd() - 0.35) * 0.12;
-      beam(
+      blade(
         s,
         [x, 0, z],
         [x + (rnd() - 0.5) * 0.04, 0.05 + rnd() * 0.05, z + 0.01],
-        0.005,
         vary(palette.leaf, rnd, 1.2),
       );
     }

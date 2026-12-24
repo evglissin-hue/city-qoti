@@ -8,7 +8,7 @@ import { palette } from '../palette';
 import { ropeRun } from '../rope';
 import { beam, cylX, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
-import { PLAQUE_FACES, plateBoard } from './duetPlates';
+import { blade, PLAQUE_FACES, plateBoard } from './duetPlates';
 import type { Kit } from './types';
 
 const OAK = 0x8d6a49;
@@ -283,16 +283,16 @@ export const plaqueBells: Kit = {
         [w + 0.016, top - 0.1, back + 0.055],
       ],
       0.0085,
+      2.6,
     );
     s.cylinder(w + 0.016, back + 0.055, 0.0165, 0.0165, top - 0.17, top - 0.1, SALLIES[0], 9);
     s.surface(SURFACE.leaf);
     for (let i = 0; i < 9; i++) {
       const x = -w + (i / 8) * w * 2 + (rnd() - 0.5) * 0.04;
-      beam(
+      blade(
         s,
         [x, 0, 0.12 + rnd() * 0.03],
         [x + (rnd() - 0.5) * 0.03, 0.03 + rnd() * 0.04, 0.13],
-        0.004,
         vary(palette.leaf, rnd, 1.2),
       );
     }
