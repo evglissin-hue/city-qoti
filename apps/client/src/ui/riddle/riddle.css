@@ -117,7 +117,7 @@
   filter: drop-shadow(0 2px 1px color-mix(in srgb, var(--ink-line) 40%, transparent));
 }
 
-.pin {
+.board-pin {
   position: absolute;
   top: -7px;
   left: 50%;
@@ -134,21 +134,21 @@
   z-index: 2;
 }
 
-.pin.gold {
+.board-pin.gold {
   --pin: var(--paint-gold);
 }
-.pin.teal {
+.board-pin.teal {
   --pin: var(--paint-river);
 }
-.pin.slate {
+.board-pin.slate {
   --pin: var(--paint-slate);
 }
-.pin.red {
+.board-pin.red {
   --pin: var(--paint-red);
 }
 
 /* The pin the string is tied to, at the foot of the card. */
-.pin.knot {
+.board-pin.knot {
   top: auto;
   bottom: -7px;
 }
