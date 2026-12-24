@@ -80,3 +80,26 @@ What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", 
 
 **Tests that changed their subject**: `fruitThin` is gone; `flowerVariants`, `flowerLooks` and `input/compose/flowers` hold that places differ by who planted them and that this costs no draw, where they held a number of looks; `greenDabs` holds that a garden hedge is planted from end to end, where it held the old hedge's random draws byte for byte; `gardens` holds that a garden is the same all year, where it held that a fruit tree changed its geometry with the season; `farmTrades` and `fineDecor` read crops and window boxes off what is sown.
 
+**Not built**: the pots the house dressing sets by a door (`layers/dressing.ts`, `yard-pots`) keep their old blooms, since that layer does not post on the board; the flower arch and the garlands of a festival are made for the day and are drawn as they were; a hedge does not climb a slope, it steps; a farm's orchard is still built again at the turn of a season, though nothing in it changes.
+
+**Numbers.** Triangles, near and far: a planted tree up to 1,214 and 166; a length of hedge 300 and 46; a climber 320 and 34; a clipped tree 730 and 104; the plant sheet went from 25 plants to 55 and from 768 to 1,632 texels high.
+
+Processor milliseconds a frame in the software renderer, the hub this began from (98f41c4) and this branch at 20:24 on 24 December, one after the other (`cpu.mjs`, grown valley, 1280 x 800, Medium), on a machine with fifteen to twenty-five jobs waiting for its two cores:
+
+| | Before | After | |
+|---|---|---|---|
+| Opening, processor seconds | 32.9 | 33.4 | 1.02 |
+| Village at 62, moving | 1,430 | 1,490 | 1.04 |
+| The same, still | 1,632 | 1,952 | 1.20 |
+| Street at 16, moving | 1,627 | 1,382 | 0.85 |
+| The same, still | 1,730 | 1,403 | 0.81 |
+| The valley at 120, moving | 2,087 | 1,938 | 0.93 |
+| The same, still | 2,008 | 2,078 | 1.03 |
+| The river at 30, moving | 1,403 | 1,533 | 1.09 |
+| The same, still | 1,610 | 1,362 | 0.85 |
+| In a wood at 40, moving | 1,328 | 1,873 | 1.41 |
+| The same, still | 1,738 | 1,632 | 0.94 |
+| A meadow at 30, moving | 1,553 | 1,723 | 1.11 |
+| The same, still | 1,307 | 1,750 | 1.34 |
+
+**This does not settle the frame's budget.** The wood has the same triangles in both to within twenty and nothing planted in it, and it reads 1.41 one way and 0.94 the other, so the noise is larger than the three in a hundred the brief allows. Measured again on a quiet machine it wants the village and the street first. What can be read off it: the street's triangles go from 865 to 1,624 thousand (every pass counted), because the lanes of the grown valley are full of fruit trees and a near one is now a grown tree; the village's go from 722 to 713. Draws were not recorded by the script.
