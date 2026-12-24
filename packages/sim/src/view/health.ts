@@ -44,6 +44,7 @@ import { carrierCovers, passClosed } from '../systems/carrier/api';
 import { nearestOutletWithFood, outletFood } from '../systems/economy/outlets';
 import { doorTile } from '../systems/movement/api';
 import { dayIndex, hourOf, isBuildTime } from '../systems/economy/time';
+import { seasonTerm } from '../systems/hand/api';
 import { LEVEL_DOWN_DAYS } from '../systems/levels';
 import { isResting } from '../systems/levels/resting';
 import { servedToday, specializedDay } from '../systems/levels/specialized';
@@ -825,7 +826,9 @@ export class HealthWatch {
       if (method.outputs.length === 0 || method.kind === 'farm') continue;
       live.add(b.id);
       const was = this.vain.get(b.id);
-      const says = rt.paused || isResting(b) || (rt.status & VAIN_SAYS) !== 0;
+      // (A lodge says that its axes are hung up for the season: ./inspect.ts.)
+      const hungUp = method.kind === 'fell' && seasonTerm(state, 'axes-hung-up');
+      const says = rt.paused || isResting(b) || hungUp || (rt.status & VAIN_SAYS) !== 0;
       if (!was || says || rt.producedToday.some((n) => n > 0)) {
         this.vain.set(b.id, [0, now]);
         continue;
