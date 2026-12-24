@@ -45,7 +45,7 @@ describe('what a place can remember', () => {
       if (k.mine) all.push(...TEMPERS.map((t) => k.mine![t]));
       for (const line of all) {
         const s = filled(line);
-        expect(s, k.kind).not.toMatch(/[{}—!’“”]/);
+        expect(s, k.kind).not.toMatch(/[{}\u2014!’“”]/);
         expect(s, k.kind).toMatch(line === k.leaves ? /[a-z]$/ : /[.?"]$/);
       }
       for (const s of k.says) expect(filled(s).length, s).toBeLessThanOrEqual(230);

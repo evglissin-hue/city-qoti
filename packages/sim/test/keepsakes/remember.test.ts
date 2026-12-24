@@ -141,7 +141,7 @@ describe('a memory', () => {
     };
     const [letter] = letters('picnic');
     expect(letter).toContain('the bench at the edge of town');
-    expect(letter).not.toMatch(/[{}—!]/);
+    expect(letter).not.toMatch(/[{}\u2014!]/);
     const from = letter!.split('\n').at(-1)!;
     expect(s.residents.some((r) => residentName(r) === from)).toBe(true);
     expect(letters('tea')).toEqual([]);
