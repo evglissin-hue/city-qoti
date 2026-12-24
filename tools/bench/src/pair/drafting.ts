@@ -1,7 +1,7 @@
 // A hand of undertakings as the two of them play it (docs/spec/23-two-at-the-table.md, 6): each keeps what
 // is to their own taste and passes the rest, lays one down, and through the season does what the two cards
 // say (`undertakingsHands.ts`), twice a day. Neither sees the other's cards; neither says what they laid.
-import { undertakingById } from '@qoti/content';
+import { content, undertakingById } from '@qoti/content';
 import { DAYS_PER_SEASON, type Command, type Draft } from '@qoti/sim';
 import { Hands } from '../undertakingsHands';
 import type { Seat } from './company';
@@ -9,6 +9,18 @@ import type { Table } from './table';
 
 /** The hours they see to it. */
 const VISITS = [7, 15] as const;
+/** The cards that are about holding back: nothing is built that can wait until the season is out. */
+const THRIFTY: ReadonlySet<string> = new Set(['honest-pound', 'nothing-bought-in', 'tools-down']);
+
+/** Whether somebody holding back would leave it: a project, more land, any building that feeds and warms nobody. */
+function canWait(cmd: Command): boolean {
+  if (cmd.t === 'project.start' || cmd.t === 'zone.paint') return true;
+  return (
+    cmd.t === 'build.place' &&
+    content.buildingById.get(cmd.def)?.category !== 'production' &&
+    cmd.def !== 'well'
+  );
+}
 
 export class Drafting {
   private readonly hands: Hands;
@@ -57,6 +69,19 @@ export class Drafting {
     const doers = t.players().filter((seat) => t.manner(seat) === 'plays');
     if (doers.length === 0 || !(VISITS as readonly number[]).includes(hour)) return;
     for (const u of s.cards) this.hands.help(u, (day % DAYS_PER_SEASON) + 1, hour > 12);
+  }
+
+  /**
+   * What they would not have the town do meanwhile, or nothing: the trade page stays as the cards have had them
+   * set it, and a season of holding back is one. (The autoplayer runs the town beside them and has read no card.)
+   */
+  holding(): ((cmd: Command) => boolean) | undefined {
+    const t = this.t;
+    if (!t.players().some((seat) => t.manner(seat) === 'plays')) return undefined;
+    const on = (t.w.hand.season?.cards ?? []).filter((u) => u.kept === undefined && !u.broken);
+    if (on.length === 0) return undefined;
+    const thrifty = on.some((u) => THRIFTY.has(u.card));
+    return (cmd) => this.hands.keeps(cmd) || (thrifty && canWait(cmd));
   }
 
   /** As much of the hand as can be played now: the whole of it when both are at the table. */

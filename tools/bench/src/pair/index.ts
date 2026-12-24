@@ -61,6 +61,9 @@ export class Pair implements PairHooks {
   }
 
   turn(): void {
+    const h = this.table.h;
+    // What they hold the town back from they may still do themselves.
+    h.holds = undefined;
     const { hour } = this.table.now;
     if (hour !== this.hour) {
       this.hour = hour;
@@ -76,6 +79,7 @@ export class Pair implements PairHooks {
     }
     this.walking.turn();
     this.duetting.turn();
+    h.holds = this.drafting.holding();
   }
 
   /** An evening with homes gone cold: what the season's cards and the town's customs had to do with it. */

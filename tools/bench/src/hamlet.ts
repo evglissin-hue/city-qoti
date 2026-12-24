@@ -70,6 +70,8 @@ export interface Hamlet {
   handOf?: (seat: 0 | 1) => 0 | 1;
   /** Hears everything the town says, a turn at a time (`pair/`): the list is emptied after. */
   heard?: (events: readonly SimEvent[]) => void;
+  /** What the two at the table would not have done just now (`pair/`): a turn with any of it in it is not sent. */
+  holds?: ((cmd: Command) => boolean) | undefined;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -565,6 +567,7 @@ function nearStorehouse(world: WorldState, def: BuildingDef, x: number, z: numbe
 
 /** Applies commands as one turn (seat 0) and returns whether each was accepted. */
 export function command(h: Hamlet, cmds: Command[], seat: 0 | 1 = 0): boolean[] {
+  if (h.holds && cmds.some(h.holds)) return cmds.map(() => false);
   const before = h.ctx.events.length;
   const by = h.handOf?.(seat) ?? seat;
   const turn: Turn = {

@@ -463,7 +463,7 @@ export class Planner {
     const d = content.decorById.get(def)!;
     const reader = worldIndex(this.w).reader;
     // Nobody puts a bench where there is no way to it.
-    const walked = d.seats ? reachOf(this.w) : null;
+    const walked = d.seats && !process.env.ZZ_SEATS ? reachOf(this.w) : null;
     for (let k = 1; k <= r * 2; k++) {
       for (let a = 0; a < 8 * k; a++) {
         // A deterministic ring walk in half-tile steps.
