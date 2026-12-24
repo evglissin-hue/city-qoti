@@ -1,17 +1,36 @@
 // What the things that take two are done with (?scene=duets): the marks left lying at each spot, each
-// frame on its bed with the sheer legs over it, and the plates. Params: `row` (marks, frames, plates),
-// `lean` (degrees the frames lie back, 0 to 82).
+// frame on its bed with the sheer legs over it, the bells in their frame, the oak and its hole, and the
+// plates. Params: `row` (marks, frames, bells, oak, plates), `lean` (degrees the frames lie back, 0 to 82, and
+// the oak to one side).
 import {
+  BELL_PIVOT,
+  BELL_ROPES,
+  bellFrame,
+  bellGeometry,
+  BELLS3,
   bentBed,
   bentGeometry,
   bentOf,
   type BentKind,
   boughGeometry,
+  chalkRing,
+  clapperGeometry,
   kitById,
+  OAK_HEAP,
+  oakFill,
+  oakHeap,
+  oakHole,
+  oakRail,
+  oakRoots,
+  oakSpade,
+  oakSpadeful,
+  oakStake,
   PLAQUE_FACES,
   ropeCoil,
   ropePeg,
+  sallyGeometry,
   shearsGeometry,
+  SPADE_LONG,
   taperCrock,
   taperGeometry,
 } from '@qoti/art';
@@ -50,6 +69,39 @@ export function buildDuets(
     }
     for (const c of group.children) c.position.x -= x / 2;
     return { group, wide: x };
+  }
+  if (row === 'bells') {
+    put(bellFrame(seed), 0);
+    for (const i of [0, 1, 2] as const) {
+      const { x } = BELLS3[i]!;
+      const turn = (i - 1) * 0.5;
+      for (const g of [bellGeometry(i), clapperGeometry(i)]) {
+        const m = put(g, x);
+        m.position.y = BELL_PIVOT;
+        m.rotation.x = turn;
+      }
+      for (const end of [-1, 1])
+        put(sallyGeometry(i), end * BELL_ROPES.x, BELL_ROPES.z[i]!).position.y = 0.56;
+    }
+    return { group, wide: 3.4 };
+  }
+  if (row === 'oak') {
+    const lean = (Number(q.get('lean') ?? 0) * Math.PI) / 180;
+    put(oakHole(), 0);
+    put(oakFill(), 0).scale.set(1, 0.4, 1);
+    put(oakHeap(), OAK_HEAP[0], OAK_HEAP[2]);
+    put(oakStake(), 0, -0.13);
+    for (const g of [oakRoots(), kitById.get('oak')!.build({ seed, stage: 1 })]) put(g, 0).rotation.z = -lean;
+    const spade = put(oakSpade(), OAK_HEAP[0] + 0.03, OAK_HEAP[2] + 0.02);
+    spade.position.y = 0.14 + SPADE_LONG;
+    spade.rotation.z = 0.12;
+    const full = put(oakSpadeful(), 0.6);
+    full.position.y = SPADE_LONG + 0.03;
+    put(oakSpade(), 0.6).position.y = SPADE_LONG + 0.03;
+    put(chalkRing(1.3), 0);
+    put(oakRail(), 1.6);
+    put(kitById.get('plaque-oak')!.build({ seed }), 1.6, 0.62);
+    return { group, wide: 3.4 };
   }
   const pieces =
     row === 'plates'

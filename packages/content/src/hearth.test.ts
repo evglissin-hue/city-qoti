@@ -84,7 +84,10 @@ describe('the Chronicle', () => {
     'custom-settled': ['custom', 'who', 'other'],
     'petition-put-off': ['title', 'season'],
     // The things that take two.
+    'duet-bells': ['hands', 'thing', 'part'],
     'duet-frame': ['hands', 'thing', 'part', 'foreman', 'n'],
+    'duet-lamps': ['hands', 'thing', 'part', 'n'],
+    'duet-oak': ['hands', 'thing', 'part', 'n'],
     festival: ['festival', 'stars', 'guests', 'place'],
     'first-boat': ['neighbor'],
     // The first picnic and the first tea party.

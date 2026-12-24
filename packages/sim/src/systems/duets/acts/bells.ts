@@ -114,12 +114,25 @@ function lendHand(state: WorldState, d: Duet, hand: HandIndex): boolean {
   return true;
 }
 
+/** The last phrase of it, in the time it was made up in, less anybody's long thoughts between two notes. */
+function tuneLeft(d: Duet): number[] {
+  const out: number[] = [];
+  let when = 0;
+  let last = 0;
+  phraseOf(d).forEach(([bell, at], i) => {
+    if (i > 0) when += Math.max(BELLS.keeps[0], Math.min(BELLS.keeps[1], at - last));
+    last = at;
+    out.push(bell, when);
+  });
+  return out;
+}
+
 export const bells: DuetAct = {
   id: 'bells',
 
   moment(state) {
     const b = tower(state);
-    const at = b && clearing(state, doorTile(b), BELLS.ground, BELLS.reach);
+    const at = b && clearing(state, 'bells', doorTile(b), BELLS.ground, BELLS.reach);
     return b && at !== null ? { tile: at, subject: b.id } : null;
   },
 
@@ -187,6 +200,7 @@ export const bells: DuetAct = {
       plaque: { x, z: z + 0.6, rot: 0 },
       picture: { focus: [x, z], radius: 3.4 },
       refs: d.things[0] ? [d.things[0]] : [],
+      tune: tuneLeft(d),
     };
   },
 };

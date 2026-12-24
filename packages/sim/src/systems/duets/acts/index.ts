@@ -3,12 +3,14 @@ import type { DuetAct } from '../act';
 import { bells } from './bells';
 import { frame } from './frame';
 import { lamps } from './lamps';
+import { oak } from './oak';
 
 // prettier-ignore
 export const acts: readonly DuetAct[] = [
   bells,
   frame,
   lamps,
+  oak,
 ];
 
 export const actById: ReadonlyMap<string, DuetAct> = new Map(acts.map((a) => [a.id, a]));

@@ -199,6 +199,7 @@ export function finish(state: WorldState, ctx: TickCtx, d: Duet): void {
   };
   if (helper) row.helper = residentName(helper);
   if (left.thing) row.thing = left.thing;
+  if (left.tune) row.tune = left.tune;
   const plaque = putPlaque(state, ctx, d.act, left.plaque, seats[0] ?? 0);
   if (plaque) row.plaque = plaque;
   s.done.push(row);

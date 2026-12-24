@@ -297,6 +297,21 @@ export {
   sallyGeometry,
 } from './kits/duetBells';
 export { taperCrock, taperGeometry } from './kits/duetLamps';
+export {
+  chalkRing,
+  OAK_HEAP,
+  OAK_HOLE,
+  oakClod,
+  oakFill,
+  oakHeap,
+  oakHole,
+  oakRail,
+  oakRoots,
+  oakSpade,
+  oakSpadeful,
+  oakStake,
+  SPADE_LONG,
+} from './kits/duetOak';
 export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';

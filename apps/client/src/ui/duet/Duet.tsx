@@ -50,6 +50,9 @@ export function DuetPanel({ session }: { session: Session }) {
 
 // --- Before ---------------------------------------------------------------------------------------------------
 
+/** How far over the ground a waiting mark's label is, but for a mark that says otherwise. */
+const OVER_IT = 0.52;
+
 /** A small label over each waiting mark, to be found from over the roofs. */
 function Marks({ session }: { session: Session }) {
   const v = session.mirror.duets.value;
@@ -65,7 +68,7 @@ function Marks({ session }: { session: Session }) {
       const project = session.renderer?.project.bind(session.renderer);
       for (const s of spots) {
         const el = refs.current.get(s.act);
-        const p = el && project?.(s.x, groundY(session.mirror, s.x, s.z) + 0.52, s.z);
+        const p = el && project?.(s.x, groundY(session.mirror, s.x, s.z) + (s.high ?? OVER_IT), s.z);
         if (!el) continue;
         el.style.visibility = p?.onScreen ? 'visible' : 'hidden';
         if (p?.onScreen) el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`;
@@ -136,7 +139,7 @@ function Tag({ session, act }: { session: Session; act: string }) {
     const step = () => {
       frame = requestAnimationFrame(step);
       const el = tag.current;
-      const at = session.renderer?.project(s.x, groundY(session.mirror, s.x, s.z) + 0.52, s.z);
+      const at = session.renderer?.project(s.x, groundY(session.mirror, s.x, s.z) + (s.high ?? OVER_IT), s.z);
       if (!el || !at) return;
       const [tw, th] = [el.offsetWidth, el.offsetHeight];
       const left = at.x + HANGS + tw > innerWidth - EDGE.side && at.x - HANGS - tw > EDGE.side;

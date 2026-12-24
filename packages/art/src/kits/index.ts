@@ -12,6 +12,7 @@ import * as Df from './defenses';
 import * as Du from './duets';
 import * as DuB from './duetBells';
 import * as DuL from './duetLamps';
+import * as DuO from './duetOak';
 import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
@@ -195,6 +196,7 @@ export const kits: readonly Kit[] = [
   DuB.plaqueBells,
   Du.plaqueFrame,
   DuL.plaqueLamps,
+  DuO.plaqueOak,
   An.ponyKit,
   T.poplar,
   Ts.postOfficeKit,

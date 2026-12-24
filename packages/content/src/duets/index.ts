@@ -9,11 +9,13 @@
 import { bellsDuet, bellsMemory } from './bells';
 import { frameDuet, frameMemory } from './frame';
 import { lampsDuet, lampsMemory } from './lamps';
+import { oakDuet, oakMemory } from './oak';
 import type { DuetDef, DuetMemory } from './types';
 
 export * from './bells';
 export * from './frame';
 export * from './lamps';
+export * from './oak';
 export type { DuetDef, DuetMemory } from './types';
 
 export const DUETS = {
@@ -48,6 +50,7 @@ export const duets: readonly DuetDef[] = [
   bellsDuet,
   frameDuet,
   lampsDuet,
+  oakDuet,
 ];
 
 export const duetById: ReadonlyMap<string, DuetDef> = new Map(duets.map((d) => [d.id, d]));
@@ -71,4 +74,4 @@ export const duetWords = {
 } as const;
 
 /** What a place remembers of them, a kind each (docs/spec/23-two-at-the-table.md, 2). */
-export const duetMemories: readonly DuetMemory[] = [bellsMemory, frameMemory, lampsMemory];
+export const duetMemories: readonly DuetMemory[] = [bellsMemory, frameMemory, lampsMemory, oakMemory];

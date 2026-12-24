@@ -166,4 +166,20 @@ describe('after', () => {
     look(s);
     expect(s.duets.ready).toEqual([]);
   });
+
+  it('leaves the tower the last phrase of it, however long anybody thought between two notes', () => {
+    const s = bellVillage();
+    begun(s, 'bells');
+    playOn(s, [ringer(0, 0), ringer(1, 0)]);
+    const { tune } = row(s);
+    const bells = tune!.filter((_, i) => i % 2 === 0);
+    const when = tune!.filter((_, i) => i % 2 === 1);
+    expect(bells).toHaveLength(BELLS.phrases.at(-1)!);
+    expect(bells.every((b) => b >= 1 && b <= 3)).toBe(true);
+    expect(when[0]).toBe(0);
+    for (let i = 1; i < when.length; i++) {
+      expect(when[i]! - when[i - 1]!).toBeGreaterThanOrEqual(BELLS.keeps[0]);
+      expect(when[i]! - when[i - 1]!).toBeLessThanOrEqual(BELLS.keeps[1]);
+    }
+  });
 });

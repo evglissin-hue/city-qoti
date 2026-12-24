@@ -46,6 +46,9 @@ export function bellsGround(m: Mirror, tile: number, tower: number): Ground {
   return { x, z, y: groundY(m as unknown as SurfaceReader, x, z), heading };
 }
 
+/** How far a clapper gets either way before it is on the bronze (radians). */
+const LIPS = 0.32;
+
 /** How far through the ringer's stroke a rope has them, `pull` of the way down: it hangs at the chin (0), and may be over that. */
 export const ringing = (pull: number): number =>
   Math.max(0, Math.min(1, 0.42 + pull * (pull > 0 ? 0.58 : 0.9)));
@@ -100,8 +103,7 @@ export class BellsScene implements Scene {
     readonly plate: PlateSpot | null = null,
     before: BellsScene | null = null,
   ) {
-    this.bells =
-      before?.bells ?? [0, 1, 2].map((i) => ({ turn: 0, speed: 0, clapper: 0, hit: 9 + i }));
+    this.bells = before?.bells ?? [0, 1, 2].map((i) => ({ turn: 0, speed: 0, clapper: 0, hit: 9 + i }));
     this.ringers = before?.ringers ?? [
       { rope: 1, z: 0, pull: 0, speed: 0, since: 9 },
       { rope: 1, z: 0, pull: 0, speed: 0, since: 9 },
@@ -208,7 +210,12 @@ export class BellsScene implements Scene {
         b.speed += (-k * Math.sin(b.turn) - 0.62 * b.speed) * h;
         b.turn += b.speed * h;
       }
-      b.clapper = toward(b.clapper, Math.max(-0.42, Math.min(0.42, -b.turn * 1.5 - b.speed * 0.05)), 0.05, dt);
+      b.clapper = toward(
+        b.clapper,
+        Math.max(-LIPS, Math.min(LIPS, -b.turn * 1.5 - b.speed * 0.05)),
+        0.05,
+        dt,
+      );
     });
     this.ringers.forEach((r, i) => {
       r.since += dt;
@@ -229,8 +236,9 @@ export class BellsScene implements Scene {
   shot(_d: Duet, hand: 0 | 1 | null): StageShot {
     const g = this.ground;
     const s = endOf(hand ?? 0);
-    if (this.up > 0.9) return shotOn(g, [s * 0.5, 0.92, 3.5], [0, 0.72, 0], 1.6);
-    return shotOn(g, [s * 2.3, 1.0, 2.05], [-s * 0.16, 0.66, -0.12], 0.95);
+    if (this.up > 0.9) return shotOn(g, [s * 0.5, 1, 3.7], [0, 0.7, 0], 1.6);
+    // Their own ropes to one side, the other end across from them, and the bells between.
+    return shotOn(g, [s * 2.6, 1.08, 2], [s * 0.3, 0.64, -0.1], 0.95);
   }
 
   over(hand: 0 | 1 | null): { from: [number, number, number]; or: StageShot[] } {
@@ -238,12 +246,15 @@ export class BellsScene implements Scene {
     const s = endOf(hand ?? 0);
     const from: [number, number, number] = [g.x, g.y + 0.8, g.z];
     if (this.up > 0.9)
-      return { from, or: [shotOn(g, [0, 1.3, 2.7], [0, 0.7, 0], 1.6), shotOn(g, [-s, 1.1, 2.6], [0, 0.7, 0], 1.6)] };
+      return {
+        from,
+        or: [shotOn(g, [0, 1.35, 2.9], [0, 0.7, 0], 1.6), shotOn(g, [-s, 1.1, 2.7], [0, 0.7, 0], 1.6)],
+      };
     return {
       from,
       or: [
-        shotOn(g, [s * 1.7, 1.15, 2.2], [-s * 0.1, 0.66, -0.1], 0.95),
-        shotOn(g, [s * 2.5, 1.1, 1.4], [-s * 0.16, 0.66, -0.1], 0.95),
+        shotOn(g, [s * 2.1, 1.2, 2.3], [s * 0.3, 0.64, -0.1], 0.95),
+        shotOn(g, [s * 3, 1.15, 1.5], [s * 0.3, 0.64, -0.1], 0.95),
       ],
     };
   }
@@ -260,7 +271,11 @@ export class BellsScene implements Scene {
     const g = this.ground;
     const { plate } = this;
     const out: Player[] = [];
-    const world = (p: { x: number; z: number; heading: number }): { x: number; z: number; heading: number } => {
+    const world = (p: {
+      x: number;
+      z: number;
+      heading: number;
+    }): { x: number; z: number; heading: number } => {
       const [x, z] = toWorld(g, p.x, p.z);
       return { x, z, heading: g.heading + p.heading };
     };
@@ -273,7 +288,12 @@ export class BellsScene implements Scene {
         if (plate && sides) return seeOff(plate, stood[i], sides[i], this.off);
         const at = world(this.stand(i));
         if (this.up > 1.2)
-          return { ...at, heading: g.heading, motion: this.up > 4.4 ? AgentAnim.idle : MOTION.waveStill, phase: 0 };
+          return {
+            ...at,
+            heading: g.heading,
+            motion: this.up > 4.4 ? AgentAnim.idle : MOTION.waveStill,
+            phase: 0,
+          };
         const r = this.ringers[i];
         const breath = Math.abs(r.pull) < 0.1 ? Math.sin(now * 1.9 + i * 2) * 0.02 : 0;
         return { ...at, motion: MOTION.task, kind: TASK.ring, phase: ringing(r.pull) + breath };

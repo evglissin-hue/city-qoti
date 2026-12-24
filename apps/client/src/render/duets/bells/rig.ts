@@ -75,7 +75,7 @@ export class BellsRig implements Rig {
       }
     for (let i = 0; i < 8; i++) {
       const mesh = new Mesh(
-        new RingGeometry(0.93, 1, 40),
+        new RingGeometry(0.975, 1, 56),
         new MeshBasicMaterial({
           color: 0xffdf9e,
           transparent: true,
@@ -151,8 +151,8 @@ export class BellsRig implements Rig {
       r.mesh.visible = u < 1;
       if (u >= 1) continue;
       r.mesh.quaternion.copy(this.face);
-      r.mesh.scale.setScalar(0.16 + 0.5 * Math.sqrt(u));
-      r.mesh.material.opacity = 0.5 * (1 - u) * (1 - u);
+      r.mesh.scale.setScalar(0.2 + 0.34 * Math.sqrt(u));
+      r.mesh.material.opacity = 0.34 * (1 - u) * (1 - u);
     }
   }
 

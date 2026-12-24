@@ -20,6 +20,7 @@ import type { StageShot } from '../input/camera';
 import { HANDS } from './duetHands';
 import type { Hands } from './duetHands/types';
 import type { Session } from './session';
+import { mindTower } from './towerTune';
 import { stopWalk } from './walk';
 
 /** What the interface shows of the act this seat has a hand on. */
@@ -61,6 +62,7 @@ class DuetHost {
     this.seen = session.mirror.duets.value?.done.length ?? 0;
     this.cleanup.push(session.mirror.duets.subscribe((v) => this.look(v)));
     this.cleanup.push(onStage((news, dt) => this.step(news, dt)));
+    this.cleanup.push(mindTower(session.mirror));
     // Whoever put it down, the town says so: a hand that has just been left holding a rope hears it at once.
     this.cleanup.push(
       session.mirror.onChange((c) => {

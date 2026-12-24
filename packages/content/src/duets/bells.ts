@@ -18,9 +18,12 @@ export const BELLS = {
   /** Counts of nothing before the one who has the ropes is reminded, and before everybody goes home. */
   waits: 70,
   idle: 330,
+  /** The tower keeps the last phrase of it, no nearer and no further apart than this between two notes, and rings it at this hour. */
+  keeps: [2, 12],
+  rings: 19,
   /** Clear tiles each way from the middle of the frame, and how far from the tower that is looked for. */
   ground: 2,
-  reach: 9,
+  reach: 24,
 } as const;
 
 /** Phrases a neighbor would begin with, by how many notes: the bell (1 the big one) and when, in counts. */
@@ -106,7 +109,9 @@ export const bellsSays = {
   ],
   waits: ['Whenever you like. They have waited longer than this.'],
   peal: ['And now everything at once. Never mind the order.'],
-  done: ['They will do. Up they go in the morning.'],
+  done: [
+    "They will do. Up they go in the morning, and that last tune with them. Seven o'clock, every evening.",
+  ],
 } as const;
 
 export const bellCounts: Readonly<Record<number, string>> = { 3: 'three', 4: 'four', 5: 'five' };
@@ -124,7 +129,7 @@ export const bellsDuet: DuetDef = {
   invite: ['{who} has the ropes at one end of the bells. There is another end.'],
   news: [
     'The bells of the tower are down in a frame on the grass, with ropes to both ends of it. They want ringing in.',
-    'There are three bells on the grass by the tower. Two people could make a good deal of noise with those, and are asked to.',
+    'There are three bells out on the grass, at the height of a hat. Two people could make a good deal of noise with those, and are asked to.',
   ],
   hours: [17, 22],
   notNow: 'Half the town is at work and the other half is in bed. It keeps till the evening.',

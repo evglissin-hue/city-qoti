@@ -27,7 +27,10 @@ export function keeperSays(m: Session['mirror'], d: Duet, hand: 0 | 1, count: nu
       return round === 0 ? pick(bellsSays.first, 0) : pick(bellsSays.right, n);
     case BELL_NOW.lead: {
       const words = { who: nameOf(m, d, lead), n: bellCounts[data[BELLS_AT.want]!] ?? '' };
-      return fill(pick(lead === hand ? bellsSays.yours : bellsSays.theirs, round >> (lead === hand ? 0 : 1)), words);
+      return fill(
+        pick(lead === hand ? bellsSays.yours : bellsSays.theirs, round >> (lead === hand ? 0 : 1)),
+        words,
+      );
     }
     case BELL_NOW.answer: {
       // Not before the last of it has been heard.

@@ -40,6 +40,8 @@ export interface MarkSpot {
   x: number;
   z: number;
   heading: number;
+  /** How far over the ground its label goes, where it is taller than a peg. */
+  high?: number;
 }
 
 const MARKS: Readonly<Record<string, () => BufferGeometry>> = {
@@ -81,7 +83,7 @@ export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: Duet
   }
   if (act === 'bells') {
     const g = bellsGround(m, tile, subject);
-    return { act, x: g.x, z: g.z, heading: g.heading };
+    return { act, x: g.x, z: g.z, heading: g.heading, high: 1.42 };
   }
   return { act, x: (tile % MAP_SIZE) + 0.5, z: Math.floor(tile / MAP_SIZE) + 0.5, heading: 0 };
 }

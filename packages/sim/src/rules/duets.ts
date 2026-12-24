@@ -49,6 +49,59 @@ export const ownLamps = (lamps: number): number => (lamps - 1) / 2;
 export const lampFrom = (d: Pick<Duet, 'things'>, hand: 0 | 1, k: number): EntityId =>
   d.things[hand === 0 ? 1 + k : d.things.length - 1 - k]!;
 
+// --- Plant the green's oak ------------------------------------------------------------------------------------
+
+/** Stretches of the lean's course that are kept, the latest over the oldest: enough to look back a whole wire. */
+export const BENDS = 14;
+
+export const OAK_AT = {
+  /** The hand that has hold of it; the other has the spade. */
+  holds: 0,
+  /** What is going on (`OAK_NOW`), and the count it goes by: when it ends, or the first the next may be thrown. */
+  now: 1,
+  next: 2,
+  /** Spadefuls thrown, ever; the count the last was thrown on, and whether it stayed in (1). */
+  thrown: 3,
+  at: 4,
+  stayed: 5,
+  /** What was last called (`OAK_WORD`, 0 nothing since the last spadeful), when, and the last a neighbor has acted on. */
+  call: 6,
+  called: 7,
+  heard: 8,
+  /** Times each has trodden it in. */
+  trod: 9,
+  /** The count of the last thing anybody did, and the one it next wanders off another way at. */
+  last: 11,
+  until: 12,
+  /** Which of its lines whoever knows about trees says next. */
+  says: 13,
+  /**
+   * Which way it leans, as it has gone: stretches there have been, and the last of them, three numbers each:
+   * the count it began on, the lean it began with, and how far it goes in ten counts.
+   */
+  bends: 14,
+  log: 15,
+} as const;
+
+export const OAK_NOW = { settle: 0, fill: 1, swap: 2, tread: 3 } as const;
+
+/** What a hand can say: off whoever holds it, on to them (a push from one of them, a word from the other), a spadeful, a tread. */
+export const OAK_WORD = { off: 1, on: 2, spade: 3, tread: 4 } as const;
+
+/** How it leaned at a count, -100 to 100: all the way off whoever holds it, through true at 0, to all the way on them. */
+export function leanAt(d: Pick<Duet, 'data'>, count: number): number {
+  const { data } = d;
+  const made = data[OAK_AT.bends]!;
+  const oldest = Math.max(0, made - BENDS);
+  for (let k = made - 1; k >= oldest; k--) {
+    const i = OAK_AT.log + (k % BENDS) * 3;
+    if (data[i]! > count && k > oldest) continue;
+    const lean = data[i + 1]! + (data[i + 2]! * Math.max(0, count - data[i]!)) / 10;
+    return Math.max(-100, Math.min(100, lean));
+  }
+  return 0;
+}
+
 // --- Ring them in ---------------------------------------------------------------------------------------------
 
 /** Strokes the log holds, the latest over the oldest: enough for two people ringing everything at once. */

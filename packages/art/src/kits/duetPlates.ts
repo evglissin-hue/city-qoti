@@ -16,6 +16,7 @@ export const PLAQUE_FACES: Readonly<Record<string, PlaqueFace>> = {
   'plaque-bells': { at: [0, 0.2, 0.062], w: 0.35, h: 0.19, lean: 0.3 },
   'plaque-frame': { at: [0, 0.262, 0.05], w: 0.4, h: 0.238, lean: 0.26 },
   'plaque-lamps': { at: [0, 0.262, 0.0205], w: 0.35, h: 0.2, lean: 0 },
+  'plaque-oak': { at: [0, 0.2, 0.052], w: 0.36, h: 0.2, lean: 0.3 },
 };
 
 export interface BoardStuff {

@@ -148,7 +148,9 @@ function heardAgain(d: Duet, hand: 0 | 1, count: number): Chalk[] {
   const [bell, at] = strokesOf(d, data[BELLS_AT.lead] === 0 ? 1 : 0, 0).at(-1) ?? [0, 0];
   const right = data[BELLS_AT.got]!;
   const heard = count >= at + (data[BELLS_AT.lead] === hand ? LATE : 0);
-  return phrase.map(([b], i) => (i < right ? note(b) : i === right && heard ? { bell, how: 'wrong' } : BLANK));
+  return phrase.map(([b], i) =>
+    i < right ? note(b) : i === right && heard ? { bell, how: 'wrong' } : BLANK,
+  );
 }
 
 /** What a hand has rung since a count, out of the log. */

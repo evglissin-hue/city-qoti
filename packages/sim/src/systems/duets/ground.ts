@@ -2,13 +2,23 @@
 // piece of open ground as near as may be to what it is about.
 import { MAP_SIZE, TILE_FP } from '../../constants';
 import type { WorldState } from '../../contracts';
+import { Terrain } from '../../map/layers';
+
+/** How far apart the middles of two things that are waiting on open ground have to be. */
+const APART = 5;
 
 /**
- * The middle of the nearest square of clear ground to a tile: `r` tiles each way with nothing built, planted,
- * put down, zoned or sown on it, and dry. A road is not clear, for people want to get by. Null when there is
- * none within `reach`.
+ * The middle of the nearest square of clear ground to a tile, for `act`: `r` tiles each way with nothing
+ * built, planted, put down, zoned or sown on it, dry and without stones, and nothing else that takes two waiting there. A
+ * road is not clear, for people want to get by. Null when there is none within `reach`.
  */
-export function clearing(state: WorldState, tile: number, r: number, reach: number): number | null {
+export function clearing(
+  state: WorldState,
+  act: string,
+  tile: number,
+  r: number,
+  reach: number,
+): number | null {
   const { map } = state;
   const x0 = tile % MAP_SIZE;
   const z0 = (tile - x0) / MAP_SIZE;
@@ -26,26 +36,34 @@ export function clearing(state: WorldState, tile: number, r: number, reach: numb
     map.tree[t] === 0 &&
     map.lot[t] === 0 &&
     map.fieldOwner[t] === 0 &&
+    map.terrain[t]! <= Terrain.meadow &&
     !pieces.has(t);
+  const taken = state.duets.ready.filter((row) => row[0] !== act).map((row) => row[2]);
+  const free = (x: number, z: number): boolean =>
+    taken.every(
+      (t) => Math.max(Math.abs((t % MAP_SIZE) - x), Math.abs(Math.floor(t / MAP_SIZE) - z)) >= APART,
+    );
+  const open = (x: number, z: number): boolean => {
+    if (x < r || z < r || x >= MAP_SIZE - r || z >= MAP_SIZE - r || !free(x, z)) return false;
+    const level = map.height[z * MAP_SIZE + x];
+    for (let j = -r; j <= r; j++)
+      for (let i = -r; i <= r; i++) {
+        const t = (z + j) * MAP_SIZE + x + i;
+        if (!clear(t) || map.height[t] !== level) return false;
+      }
+    return true;
+  };
+  // Where it waits already will do for as long as it is clear, whatever has been pulled down since.
+  const now = state.duets.ready.find((row) => row[0] === act)?.[2];
+  if (now !== undefined && open(now % MAP_SIZE, Math.floor(now / MAP_SIZE))) return now;
   let best: number | null = null;
   let least = Infinity;
   for (let dz = -reach; dz <= reach; dz++)
     for (let dx = -reach; dx <= reach; dx++) {
       const far = dx * dx + dz * dz;
-      if (far >= least) continue;
-      const x = x0 + dx;
-      const z = z0 + dz;
-      if (x < r || z < r || x >= MAP_SIZE - r || z >= MAP_SIZE - r) continue;
-      const level = map.height[z * MAP_SIZE + x];
-      let open = true;
-      for (let j = -r; j <= r && open; j++)
-        for (let i = -r; i <= r && open; i++) {
-          const t = (z + j) * MAP_SIZE + x + i;
-          open = clear(t) && map.height[t] === level;
-        }
-      if (!open) continue;
+      if (far >= least || !open(x0 + dx, z0 + dz)) continue;
       least = far;
-      best = z * MAP_SIZE + x;
+      best = (z0 + dz) * MAP_SIZE + x0 + dx;
     }
   return best;
 }

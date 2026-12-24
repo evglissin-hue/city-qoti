@@ -16,7 +16,7 @@ const PALE = 0xb58c5f;
 const BRONZE = 0xb78a43;
 const BRONZE_DARK = 0x8a6331;
 const BRONZE_LIGHT = 0xd2a963;
-const IRON = palette.metal;
+const IRON = 0x454049;
 
 /** The three of them, the big one first: how wide at the mouth from its middle, how tall, and where it hangs. */
 export const BELLS3: readonly { r: number; h: number; x: number }[] = [
@@ -101,6 +101,9 @@ const PROFILE: readonly (readonly [r: number, y: number])[] = [
   [1, -1],
 ];
 
+/** What hangs from its origin has no foot on the ground to be dark at. */
+const HANGS = false;
+
 /** A bell hung from the origin on its headstock, with the wheel its rope goes round; it turns about x. */
 export function bellGeometry(which: 0 | 1 | 2, seed = 1): BufferGeometry {
   const { r, h } = BELLS3[which]!;
@@ -145,7 +148,7 @@ export function bellGeometry(which: 0 | 1 | 2, seed = 1): BufferGeometry {
     const v: V3 = [wx, Math.cos(a) * wr, Math.sin(a) * wr];
     beam(s, v, [wx, -v[1], -v[2]], 0.0055, vary(PALE, rnd, 0.3));
   }
-  return s.build();
+  return s.build(HANGS);
 }
 
 /** A bell's clapper, hung from the same pivot. */
@@ -156,7 +159,7 @@ export function clapperGeometry(which: 0 | 1 | 2): BufferGeometry {
   beam(s, [0, -0.09, 0], [0, -0.055 - h * 0.86, 0], 0.0085, 0x3b3530);
   s.blob(0, -0.055 - h * 0.9, 0, r * 0.15, r * 0.17, r * 0.15, 0x3b3530, 1);
   beam(s, [0, -0.055 - h * 0.98, 0], [0, -0.055 - h * 1.12, 0], 0.011, 0x3b3530);
-  return s.build();
+  return s.build(HANGS);
 }
 
 /** A band of a turned thing between two heights, facing outward or inward. */
@@ -180,8 +183,11 @@ function ring(
     const a = (i / n) * Math.PI * 2;
     const b = ((i + 1) / n) * Math.PI * 2;
     const [na, nb] = [nor(a), nor(b)];
-    s.triNv(at(r0, y0, a), at(r1, y1, a), at(r1, y1, b), na, na, nb, hex);
-    s.triNv(at(r0, y0, a), at(r1, y1, b), at(r0, y0, b), na, nb, nb, hex);
+    const [p, q] = [at(r0, y0, a), at(r1, y1, b)];
+    const [u, v] = [at(r1, y1, a), at(r0, y0, b)];
+    // Wound to face the way its normals do.
+    if (outward) s.triNv(p, q, u, na, nb, na, hex).triNv(p, v, q, na, nb, nb, hex);
+    else s.triNv(p, u, q, na, na, nb, hex).triNv(p, q, v, na, nb, nb, hex);
   }
 }
 
@@ -209,11 +215,11 @@ export function sallyGeometry(which: 0 | 1 | 2): BufferGeometry {
       const color = (k + i * 2) % 5 < 2 ? 0xf1e6cd : which === 1 ? 0xc9b48a : hex;
       const v = (r: number, y: number, t: number): V3 => [Math.cos(t) * r, y, Math.sin(t) * r];
       const m = (t: number): V3 => [Math.cos(t), 0, Math.sin(t)];
-      s.triNv(v(r0, y0, a), v(r1, y1, a), v(r1, y1, b), m(a), m(a), m(b), color);
-      s.triNv(v(r0, y0, a), v(r1, y1, b), v(r0, y0, b), m(a), m(b), m(b), color);
+      s.triNv(v(r0, y0, a), v(r1, y1, b), v(r1, y1, a), m(a), m(b), m(a), color);
+      s.triNv(v(r0, y0, a), v(r0, y0, b), v(r1, y1, b), m(a), m(b), m(b), color);
     }
   }
-  return s.build();
+  return s.build(HANGS);
 }
 
 /** Cast in the metal that was left over, on a stone the frame stood on, with a tuft off one of the ropes. */
