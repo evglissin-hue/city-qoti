@@ -496,8 +496,9 @@ export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number;
   // fog. Before, both ends were pulled in by the same share at every zoom (and the final pass laid
   // a flat wash over the screen), so even the nearest camera stood in a tan cloud.
   const k = Math.min(1, fog);
-  const nearFog = Math.min(near, 6 + distance * 0.25);
-  const farFog = Math.min(far, 70 + distance * 1.2);
+  // (The bank on the ground does most of the hiding, AIR_FOG; this only sends the country beyond it off.)
+  const nearFog = Math.min(near, 6 + distance * 0.55);
+  const farFog = Math.min(far, 70 + distance * 1.9);
   return { near: near + (nearFog - near) * k, far: far + (farFog - far) * k };
 }
 
@@ -930,10 +931,11 @@ const AIR_FOG = /* glsl */ `
       vec2 qUnder = qAirLen * clamp( ( qTop - qLowEnd ) / max( abs( qEyeY - qPtY ), 0.05 ), 0.0, 1.0 );
       vec2 qDeep = clamp( ( qTop - qPtY ) / qTop, 0.0, 1.0 ) * smoothstep( qTop, qTop + 9.0, vec2( qEyeY ) );
       float qMist = ( 1.0 - exp( - qDeep.x * 0.95 - qUnder.x * 0.035 ) ) * qLyingM * 0.86;
-      float qFog = 1.0 - exp( - ( qDeep.y * 1.5 + max( qUnder.y - 3.0, 0.0 ) * 0.05 ) * qHazeTerms.w );
+float qFog = 1.0 - exp( - ( qDeep.y * ( 0.55 + 1.1 * smoothstep( 0.3, 0.62, qHeap ) ) + max( qUnder.y - 3.0, 0.0 ) * 0.045 ) * qHazeTerms.w );
       // Its body is the shade's color and its crest takes the hour's light.
       vec3 qMistCol = qMistColor.rgb * ( 0.86 + 0.24 * clamp( qPtY / max( qTop.x, qTop.y * qHazeTerms.w ), 0.0, 1.0 ) + 0.3 * ( qHeap - 0.5 ) );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( max( qMist, qFog ), 0.0, 0.92 ) );
+      qMistCol *= mix( vec3( 1.0 ), vec3( 0.82, 0.87, 0.93 ), qHazeTerms.w );
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( max( qMist, qFog ), 0.0, 0.86 ) );
     }
     if ( qAir.y > 0.0 ) {
       vec3 qS = normalize( qAirSun.xyz );

@@ -111,12 +111,15 @@ const DOWN_FRAGMENT = /* glsl */ `
   uniform sampler2D tSrc;
   uniform vec2 uTexel;
   varying vec2 vUv;
+  // One hot point (a glint on wet glass can be thousands of times white) would blur into a ball of light
+  // half a house across; nothing on screen needs more than this to read as bright.
+  vec3 held(vec2 uv) { return min(texture2D(tSrc, uv).rgb, vec3(6.0)); }
   void main() {
-    gl_FragColor = 0.25 * (
-      texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(1.0, -1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(-1.0, 1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(1.0, 1.0)));
+    gl_FragColor = vec4(0.25 * (
+      held(vUv + uTexel * vec2(-1.0, -1.0)) +
+      held(vUv + uTexel * vec2(1.0, -1.0)) +
+      held(vUv + uTexel * vec2(-1.0, 1.0)) +
+      held(vUv + uTexel * vec2(1.0, 1.0))), 1.0);
   }
 `;
 

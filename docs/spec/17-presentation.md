@@ -238,6 +238,49 @@ The open country is most of the picture and where the eye rests: a hay meadow in
 - **The hills beyond** (`layers/horizon.ts`, `qRim` in `ground.ts`) wear the valley's washes, and their woods are small crowns in three greens that go by groves, lit on top and cool at the foot, thinning at the edge to single trees and paling with distance. The land goes on from the valley's edge at the slope it comes up to it, so no shelf hides behind the edge and no line runs along it.
 - **The year.** Spring is lamb's green with cowslips in it and primroses under the hedges; June is at its height, with a broad gold over the hay country; August is straw and knapweed, with green where the hay was cut; October is gold where it was sunny and rust where it was not. Winter takes the ground's shape (`snowfield.ts`): warm white on the crowns, blue violet in the hollows and away from the sun, long low drifts across the wind, a heap behind each hedge and stone, the old furrows just showing, and straw and brown heather coming through on the south of a slope and at the foot of a wall. A bush with its leaves off is mostly air: fine brown twigs with snow caught in them from close by, and from some twenty tiles on a gray haze, broken at its rim, that the pen draws no line round. Shrubs stand in thickets of old ones, young ones half their size, and here and there three grown into one mass. By night the meadow's yellows and greens draw together under the moon (`qByMoon`), or the grade makes a gray violet of the one and a garish stripe of the other.
 
+## Weather and hour [V9]
+
+V7 painted the town and V8 the land; this is what the hour and the sky do to both. The rule: weather and light happen to the valley, not in front of it, and somebody who looks up from the game can say what time it is, what it did this morning and what it is about to do. Where this section and an older one differ, this one holds. Brief: `docs/build/cycle-v9c-weather-and-hour.md`.
+
+### The day
+
+- **The sun has a road** (`lighting.ts`, `SUN_ROAD`). It comes up on the right of the default camera, passes behind it about nine, stands on the left from eleven and goes down there a little ahead, so a morning is lit from one side and an evening is seen half against the light. It is low at both ends (6 degrees at six, 11 at eighteen, 5 at nineteen), so a house's shadow is as long as its street, and it never turns faster than 18 degrees an hour, because the light steps every quarter of an hour and a shadow that jumps is seen.
+- **Gold is a contrast, not a tint.** At the ends of the day the sun is two to three times as strong as at noon and orange, and the shade has gone blue. A light that warms both alike is brown, which is what the old golden hour was.
+- **A low sun bends into the grass** (`SUN_BEND`). Flat ground takes light from the side as blades do, so a meadow is lit though the sun lies along it; a wall takes only what falls on it. What a low sun grazes is lifted further off its own shadow (`normalBiasFor`, `shadows.ts`), or half the walls in town would wear stripes.
+- **First light comes down the valley** (`sunLineAt`, `SUN_LINE`): the hills beyond, then the tower and the roofs, then the street, between five and half past six, with the far side of the valley ahead of the near one. In the evening it goes back up the same way.
+- **A blue hour** at twenty: the sun is gone, a rose band lies on the hills, and every window is a coal. Panes burn orange under white (`PANE`, `material.ts`) and are all alight by dusk; the lamps' pools come up with the dark as before.
+- **Night is a dark country.** What the moon does not reach goes deep blue, the haze is darker than the ground it lies on, and the grade no longer lifts the blacks. The moon counts: a full one riding high gives more than twice the light of none, and its light comes up only when the last of the sun has gone.
+- **The sky** (`layers/sky.ts`) is three paints, the horizon, a band a hand above it (`Lighting.band`) and the top, with the sun as a flat disc in two rings, going down behind the hills while its light still stands on the roofs. Clouds are lit from under by a low sun.
+- **Mist and fog are banks with a top** (`AIR_FOG`): a point is hidden by how much of the look at it runs under that top. At dawn a bank lies along the river and in tongues over the low meadows, cold blue until the sun is on it, thinning from half past seven and gone by nine or so. On a fog day it lies over everything, three tiles deep in heaps, and roofs, crowns and the clock tower stand out of it.
+
+| Hour | Sun, strength | Sky and ground fill, strength | Exposure |
+|---|---|---|---|
+| 5:06 first gray | `#9FB0E0`, 0.35 | `#5F7FD0` / `#363F72`, 2 | 1.18 |
+| 6:00 dawn | `#FFA070`, 5 | `#84A4F6` / `#7478A4`, 1.7 | 1.1 |
+| 7:15 early | `#FFD08E`, 4.7 | `#ABC4FB` / `#B0A48E`, 1.45 | 1 |
+| 9:00 morning | `#FFEABF`, 3.4 | `#BAD1FF` / `#C8B78C`, 1.55 | 0.95 |
+| 11:00 to 14:45 day | `#FFF2D4`, 3 | `#BED5FF` / `#D0BD8C`, 1.6 | 0.93 |
+| 16:30 afternoon | `#FFE2A4`, 3.7 | `#B6CDFD` / `#D2B988`, 1.5 | 0.97 |
+| 18:00 golden | `#FFB850`, 6.2 | `#94B0F8` / `#A58C96`, 1.5 | 1.06 |
+| 19:00 sunset | `#FF8A4A`, 4.4 | `#86A0F2` / `#706A94`, 1.65 | 1.1 |
+| 20:00 blue hour | `#D890A0`, 0.8 | `#6F8EE6` / `#4A4E82`, 2.1 | 1.16 |
+| 21:15 to 4:06 night | moon `#A9C8FF`, 1.15 (by its phase 0.6 to 1.5) | `#40589F` / `#20264C`, 1.5 | 1.2 |
+
+### Rain
+
+- **A rain day is a story** (`air.ts`, `weatherOfDay`): a fair morning; from two hours before the first drops (which fall between nine and eleven) a shelf of cloud coming over the hills the wind blows from, its shade crossing the valley and the wind getting up under it; rain in waves; and from its end in the afternoon the sun coming back across the land the same way, while the shower stands over the far hills trailing its rain and, now and then, a bow is seen against it. Umbrellas and the sound of rain follow the shower and not the day (`weatherAtTick`).
+- **It lands** (`layers/weather.ts`, `weatherPlaces.ts`): slanted strokes in sheets, heavier where a gust passes; splashes that keep to stone where there is stone; drops off the eaves of the houses near by; gutters that run inside a street's kerbs; the river's rings as before.
+- **Wet things shine** (`wet.ts`, `qGloss`). What lies open to the sky goes darker and richer and throws the sun back in two flat tones, each tile and sett its own amount; a roof in shade stays quiet, because the shine is laid where the sun's light is gathered. Everything stays wet for an hour after the rain and is dry in three.
+- **Puddles** stand where feet and wheels have worn the ground, hold the sky by where one looks, with its clouds and the low sun in it, and dry from the edge inward, leaving a dark margin.
+
+### Snow, frost, wind, thunder
+
+- **How the snow lies** is one idea for everything that wears it (`snowLie.ts`): how deep, how far the sun has taken it off the south, how trodden, how new. The first evening's is a dusting with the tiles showing; by the fifth day it is round and thick. On a clear day the south sides are bare and dripping by one while the north stays white. Streets are slush by eleven, brown and wet in the wheels' two lines, and white again under every new fall. On a still cold morning smoke stands straight up.
+- **The first sun on frost** puts points of light in the grass of a clear winter morning, and a few on the dew of a summer one (`glintAt`).
+- **A gust is seen to cross** the hay as a pale sheen along the wind, then the wood as leaves showing their undersides, and it carries leaves off the trees that are letting go that day, or petals off the wild cherries, in one drift. The meadow and the crowns hold still in the still frame; these are in the weather's own draw, so the wind is seen at rest too. None on Low, none for calm motion.
+- **Thunder** (`storm.ts`): for a blink the valley is two paints, white and violet, with a bolt over the hills and a glow that dies behind the cloud. Never more than two beats to a stroke nor two strokes in eight seconds; for calm motion the slow glow alone.
+- **Fireworks lie in the river** (`bursts.ts`), drawn out toward the viewer and broken by the ripples into dabs of their own color.
+
 ## Palette
 
 All colors are tokens in `packages/art/src/palette.ts`. Customization swatches are subsets.
@@ -317,7 +360,7 @@ Pure functions from parameters (and a seed) to `BufferGeometry` with vertex colo
 | Dusk [P13] | `#F6AA5A` | `#AEB0CF` / `#4E4660` | windows start to glow |
 | Night | moon `#A9BFE0` | `#3A4B6B` / `#232A3A` | haze `#2B3A55`, lit windows, lanterns, bloom |
 
-**[V7]** The table as it stands, for the new curve (sun and its strength; sky and ground fill and their strength; exposure). It replaces the rows above:
+**[V9]** The table that holds is in "Weather and hour [V9]" above. **[V7]** The one before it, for V7's curve (sun and its strength; sky and ground fill and their strength; exposure), which replaced the rows above:
 
 | Phase | Hour | Sun | Sky / ground fill | Exposure |
 |---|---|---|---|---|

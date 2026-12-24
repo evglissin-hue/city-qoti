@@ -1188,7 +1188,8 @@ export class Renderer implements RenderApi {
       width: this.container.clientWidth || 1,
       height: this.container.clientHeight || 1,
       night: this.night.value,
-      strength: this.penStrength,
+      // Fog takes the paint first, and lines left standing alone would be a coloring book.
+      strength: this.penStrength * (1 - 0.65 * this.env.fog.value * Math.min(1, this.viewDistance / 30)),
     });
   }
 

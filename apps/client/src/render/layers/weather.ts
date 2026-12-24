@@ -153,6 +153,7 @@ void main() {
     mv.xyz *= 1.0 - 0.62 / max(-mv.z, 1.0);
     mv.xy += corner * 1.25;
     vAt = vec3(corner * 1.25 + seed.xy * 40.0 - vec2(t * 0.5, 0.0), seed.z);
+    vTint.g = mix(8.0, 4.2, smoothstep(14.0, 46.0, -mv.z));
   } else if (vKind > 6.5) {
     // A gust on long grass: a sheet lying on the ground, that shows only where the gust is on it.
     vec2 along = uWindDir;
@@ -261,15 +262,17 @@ void main() {
     a = clamp(ray * 0.7 + (1.0 - smoothstep(0.05, 0.22, length(q))), 0.0, 1.0);
     col = mix(vec3(1.0), uSunColor, 0.35) * 1.25;
   } else if (vKind > 7.5) {
-    // Leaves showing their undersides: small dabs, more of them the harder it blows.
-    vec2 cell = floor(vAt.xy * 9.0);
-    vec2 in_ = fract(vAt.xy * 9.0) - 0.5 - (vec2(hash2N(cell), hash2N(cell + 7.0)) - 0.5) * 0.4;
+    // Leaves showing their undersides: dabs of a paler green, more of them the harder it blows, silver only
+    // on a willow or a poplar. Laid broader from farther off, or they would be specks.
+    float grain = vTint.g;
+    vec2 cell = floor(vAt.xy * grain);
+    vec2 in_ = fract(vAt.xy * grain) - 0.5 - (vec2(hash2N(cell), hash2N(cell + 7.0)) - 0.5) * 0.4;
     float lean = hash2N(cell + 3.0) * 3.1416;
     in_ = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * in_;
-    float dab = 1.0 - smoothstep(0.3, 0.42, length(in_ * vec2(1.0, 2.1)));
+    float dab = 1.0 - smoothstep(0.3, 0.44, length(in_ * vec2(1.0, 2.0)));
     float r = length(c) * 2.0;
-    a = dab * step(hash2N(cell + 13.0), vFade * 0.6 * (1.0 - r * r)) * (0.35 + 0.4 * vTint.r);
-    col = mix(uGrass, vec3(0.78, 0.86, 0.8), 0.35 + 0.4 * vTint.r) * (0.5 * uSky + 0.55 * uSunColor);
+    a = dab * step(hash2N(cell + 13.0), vFade * 0.7 * (1.0 - r * r)) * (0.3 + 0.25 * vTint.r);
+    col = mix(uGrass * vec3(0.62, 0.72, 0.5), vec3(0.6, 0.68, 0.56), smoothstep(0.6, 1.0, vTint.r)) * (0.5 * uSky + 0.55 * uSunColor);
   } else if (vKind > 6.5) {
     // Long grass laid over: strokes along the wind, crowded where the gust is at its height.
     float gust = qGust(vAt.xy, uTime);
@@ -277,7 +280,7 @@ void main() {
     along.y += (noise2(along * 0.35) - 0.5) * 1.6;
     float strokes = noise2(vec2(along.x * 0.85 - uTime * 0.5, along.y * 5.2)) * 0.62 + noise2(vec2(along.x * 2.1, along.y * 11.0)) * 0.38;
     float r = length(c) * 2.0;
-    a = smoothstep(0.7 - 0.3 * gust, 0.84 - 0.24 * gust, strokes) * smoothstep(0.02, 0.4, gust) * (1.0 - smoothstep(0.55, 1.0, r)) * 0.42;
+    a = smoothstep(0.7 - 0.3 * gust, 0.84 - 0.24 * gust, strokes) * smoothstep(0.02, 0.4, gust) * (1.0 - smoothstep(0.55, 1.0, r)) * 0.32;
     col = uGrass * (0.5 * uSky + 0.6 * uSunColor);
   } else if (vKind > 5.5) {
     // The bolt: a crooked line that never doubles back, thinner as it comes down, with two forks off it.
