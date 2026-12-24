@@ -4,6 +4,7 @@
 // (the draft, the meeting, the riddle, what takes two) is done at the table by its own player.
 import { TABLE } from '@qoti/content';
 import { PENNIES_PER_COIN, type TableLine } from '@qoti/sim';
+import { soloValley } from '../../../../packages/sim/src/systems/guide/tasks';
 import { askSources } from '../../../../packages/sim/src/systems/table/asks';
 import type { Seat } from './company';
 import type { Table } from './table';
@@ -14,6 +15,10 @@ const LOOKS = [8, 15] as const;
 const PURSE = 20;
 /** Lines that are played at the table and not built in the town. */
 const AT_THE_TABLE: ReadonlySet<string> = new Set(['duets', 'hand', 'meeting', 'riddle']);
+
+/** What a line may not say: a gap nobody filled, a raised voice, and two people where only one lives. */
+const WRONG = /[{}\u2013\u2014!]|undefined|NaN/;
+const TWO = /both of you|two of you|one of you|between you/;
 
 const source = (key: string): string => key.slice(0, key.indexOf(':'));
 
@@ -50,6 +55,7 @@ export class CardPlay {
         m = { day: l.day, done: false, tried: null };
         this.met.set(key, m);
         t.note('card.dealt', source(l.key));
+        this.reads(l);
         t.note(`card.lane.${l.lane}`, source(l.key));
       }
       if (l.done !== undefined && !m.done) {
@@ -60,6 +66,17 @@ export class CardPlay {
       if (l.done === undefined && l.weight < TABLE.urgent && t.w.table.day - l.day >= 7)
         t.flag('card-lies', `${l.key} has lain since day ${l.day}`);
     }
+  }
+
+  /** Whether a line says what it should, with the names this town has, to whoever lives here. */
+  private reads(l: TableLine): void {
+    const solo = soloValley(this.t.w);
+    for (const [said, most] of [
+      [l.text, TABLE.most],
+      [l.closes, TABLE.mostCloses],
+    ] as const)
+      if (said.length > most || WRONG.test(said) || (solo && TWO.test(said)))
+        this.t.flag('card-words', `${l.key}, ${said.length} letters: ${said}`);
   }
 
   /** What the town would have asked of both of them on a morning that is the walk's: nobody sees it. */

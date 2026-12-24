@@ -1,6 +1,6 @@
 // The card's words (content's `askWords`): each a sentence, each short enough for the card with real names
 // in, none that raises its voice, and none that speaks to two people in a valley of one.
-import { askWords, cardLetter, clearTable, TABLE } from '@qoti/content';
+import { askWords, cardLetter, clearTable, duets, TABLE } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { countWord, daysWord, fillAsk, placeWord, say } from '../../src/systems/table/words';
 import { morning } from './harness';
@@ -93,6 +93,16 @@ describe("the card's words", () => {
         if (best > most) over.push(`${id}: ${best}`);
       }
     expect(over).toEqual([]);
+  });
+
+  it('fit it too where something that takes two is asked for, whoever lends a hand', () => {
+    const with_ = [...LONG, ['helper', 'Bartholomew Mistlethwaite'], ['who', 'Bartholomew']] as const;
+    for (const d of duets) {
+      for (const s of d.ask) expect(fillAsk(s, with_).length, s).toBeLessThanOrEqual(TABLE.most);
+      for (const s of [...d.closes.pair, ...d.closes.solo])
+        expect(fillAsk(s, with_).length, s).toBeLessThanOrEqual(TABLE.mostCloses);
+      for (const s of d.closes.solo) expect(s).not.toMatch(/both of you|two of you|one of you|between you/);
+    }
   });
 
   it('leave the landmark off a long name, and say the whole of it only where it is the point', () => {
