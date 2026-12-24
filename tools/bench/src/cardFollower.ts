@@ -3,7 +3,7 @@
 // the seat whose lane it is, twice a day. No advisor plays beside it. So the run answers what the card
 // has to answer: can everything it asks for be done, does doing it stamp it, and does a town that is
 // looked after by the card alone do well.
-import { content, type Condition, type Target } from '@qoti/content';
+import { BRIDGE, content, type Condition, type Target } from '@qoti/content';
 import {
   calendar,
   DESIRE_PATH_WEAR,
@@ -28,6 +28,8 @@ import {
   type TableLine,
   type WorldState,
 } from '@qoti/sim';
+import { Water } from '../../../packages/sim/src/map/layers';
+import { MAX_BRIDGE_TILES } from '../../../packages/sim/src/rules/road';
 import { command, findSpot, runTicks, type Hamlet } from './hamlet';
 import { handDoes } from './pair/duetHands';
 import { pathToRoad, Planner } from './planner';
@@ -249,6 +251,51 @@ export class Follower {
         tiles.push([x, z]);
       }
     return tiles.length > 0 && this.do({ t: 'zone.paint', zone: id, tiles: tiles.slice(0, 60) }, 0);
+  }
+
+  /**
+   * A bridge where it is the shortest way over the river from a road there is, with the path that leads to
+   * it: out from every road over open ground, and straight across from whatever bank is come to first.
+   */
+  private bridge(): boolean {
+    const { map } = this.w;
+    const river = (i: number): boolean => map.water[i] === Water.river || map.water[i] === Water.riverDeep;
+    const land = (i: number): boolean => !map.water[i] && !map.occupant[i];
+    const from = new Map<number, number>();
+    const queue: number[] = [];
+    for (let i = 0; i < map.road.length; i++)
+      if (map.road[i] && !map.water[i]) {
+        from.set(i, -1);
+        queue.push(i);
+      }
+    let tried = 0;
+    for (let h = 0; h < queue.length && tried < 40; h++) {
+      const i = queue[h]!;
+      const x = i % MAP_SIZE;
+      for (const step of [1, -1, MAP_SIZE, -MAP_SIZE]) {
+        const n = i + step;
+        if (n < 0 || n >= map.road.length || (Math.abs(step) === 1 && Math.abs((n % MAP_SIZE) - x) > 1))
+          continue;
+        if (river(n) && map.height[i]! <= 1) {
+          const over: number[] = [];
+          for (let at = n; river(at) && over.length <= MAX_BRIDGE_TILES; at += step) over.push(at);
+          const far = n + step * over.length;
+          if (over.length < BRIDGE.long || over.length > MAX_BRIDGE_TILES || !land(far)) continue;
+          const way: number[] = [];
+          for (let at = i; at >= 0; at = from.get(at)!) way.unshift(at);
+          tried++;
+          const tiles = [...way, ...over, far].map((t): [number, number] => [
+            t % MAP_SIZE,
+            Math.floor(t / MAP_SIZE),
+          ]);
+          if (this.do({ t: 'road.paint', kind: 'path', tiles }, 0)) return true;
+        } else if (land(n) && !from.has(n) && Math.abs(map.height[n]! - map.height[i]!) < 2) {
+          from.set(n, i);
+          queue.push(n);
+        }
+      }
+    }
+    return false;
   }
 
   private rectOf(b: Building): Rect {
@@ -607,6 +654,8 @@ export class Follower {
         const r = s && findById(w.residents, s.residentId);
         const goal = content.storyById.get(arc)?.steps[Number(step)]?.goal;
         const [home, work] = this.placesOf(r?.id ?? 0);
+        if (goal && 'code' in goal && goal.code === 'bridgeBuilt')
+          return done('builds a bridge', this.bridge());
         // Some letters come down to a building, or to a plot beside one.
         if (ref?.kind === 'tool' && ref.tool === 'building')
           return /of the river/.test(line.closes)
