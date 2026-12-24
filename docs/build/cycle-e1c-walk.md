@@ -51,6 +51,10 @@ What it is and how it plays is in `docs/spec/23-two-at-the-table.md`, 3. What fo
 
 **Bugs the tests found on the way**: what was noticed was never looked in on (the clock has moved on by one when a system's turn comes, so `tick % 50 === 0` never was); a lap of honor could be walked by looking out of the door.
 
-**What was measured.** Reading the whole way for what there is to notice takes 0.9 ms on the grown village and 2.4 ms on the town (best of forty), once every forty ticks of a walk. FRAME
+**The new trees.** Leaf and water's trees come down over a street and carry sprays of leaves close to, so the walk measures the very tree that stands there (`strollGround.ts`: its shape, its foot, its near make within two tiles) at the height of a head and of an eye. People go round its low boughs, the camera stands clear of its crown, and where two crowns meet over the road the nearest leaves give way (the near plane moves out, never as far as your back). `strollStreets.long.test.ts` walks the camera down the usual way of both fixtures past every tree as it is drawn, so a new shape of tree that hangs over a road fails there first.
+
+**What was measured.** Reading the whole way for what there is to notice takes 0.9 ms on the grown village and 2.4 ms on the town (best of forty), once every forty ticks of a walk. A frame down in the street draws 1.2 to 1.4 million triangles in 200 to 270 calls at Medium and at Low alike (headless, so no times). It was not set beside `walkWith` on the same spot: that is still to do, on a machine with a screen.
+
+**Not proven here.** `apps/client/e2e/evening-walk.spec.ts` plays the whole evening in two browsers, from the way to the morning's card. On this machine, with a dozen others at work, the second page never came up inside its four minutes, so it has not been seen to pass. The sound (the ducked tune, your own footsteps, the paper tag) was built from what the audio already had and was not listened to.
 
 **What I would do next.** A few voices more, so that a street heard every evening keeps something back; the lap of honor with music of its own; and a way laid by dragging a finger along the street.
