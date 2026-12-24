@@ -51,14 +51,14 @@ const TWIGS = 0x9c7f70;
 
 /**
  * A bush with its leaves off: fine twigs forking up and out all round from one foot, wider than it is tall,
- * a haze of brown for the snow to be caught in.
+ * a haze of brown for the snow to be caught in. From afar three sprays make it.
  */
-function bareBush(t: TreeBuilder, seed: number): void {
+function bareBush(t: TreeBuilder, seed: number, far: boolean): void {
   const rnd = seeded(seed * 7 + 5);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (far ? 3 : 7); i++) {
     const a = i * 2.4 + rnd() * 0.8;
     const out = i ? 0.08 + rnd() * 0.08 : 0.01;
-    const w = (i ? 0.15 : 0.2) + rnd() * 0.04;
+    const w = ((i ? 0.15 : 0.2) + rnd() * 0.04) * (far ? 1.25 : 1);
     const h = w * (0.6 + rnd() * 0.16);
     t.card({
       p: [Math.cos(a) * out, h * 0.94, Math.sin(a) * out],
@@ -88,7 +88,7 @@ export const bush: Kit = {
     if (cardsOf(opts) && thinOf(opts) <= 0) {
       const t = new TreeBuilder();
       t.bake = false;
-      bareBush(t, opts?.seed ?? 3);
+      bareBush(t, opts?.seed ?? 3, opts?.lod === 'low');
       return t.build(1);
     }
     if (cardsOf(opts)) {

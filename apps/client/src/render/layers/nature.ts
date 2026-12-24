@@ -61,6 +61,9 @@ const PROPS: readonly PropSpec[] = [
 
 /** How thick the noise must be for a thicket of flowering shrubs to stand in open country. */
 const THICKET = 0.74;
+/** Of the shrubs in one, how many are young, and how many have grown into one mass with two more. */
+const YOUNG = 0.5;
+const GROWN_IN = 0.15;
 
 /** Spots tried on an open tile (the tuft count wanted is spread over them). */
 const TUFT_TRIES = 6;
@@ -116,11 +119,14 @@ export function propKinds(
   crown?: { material: Material; depthMaterial: Material },
 ): {
   kinds: ScatterKind[];
+  /** The shapes that thin with the season, near and (a bush's) far. */
   caches: (StepCache<BufferGeometry> | null)[];
+  lows: (StepCache<BufferGeometry> | null)[];
   owned: BufferGeometry[];
 } {
   const kinds: ScatterKind[] = [];
   const caches: (StepCache<BufferGeometry> | null)[] = [];
+  const lows: (StepCache<BufferGeometry> | null)[] = [];
   const owned: BufferGeometry[] = [];
   for (const p of PROPS) {
     const kit = kitById.get(p.kit)!;
@@ -136,9 +142,20 @@ export function propKinds(
         : null;
       const high = cache ? cache.get(thin) : kit.build({ seed, params: cards });
       if (!cache) owned.push(high);
-      const low = p.lod !== undefined ? kit.build({ seed, lod: 'low', params: cards }) : undefined;
-      if (low) owned.push(low);
+      const lower =
+        carded && p.kit === 'bush'
+          ? new StepCache<BufferGeometry>((t) =>
+              kit.build({ seed, lod: 'low', params: { thin: t, ...cards } }),
+            )
+          : null;
+      const low = lower
+        ? lower.get(thin)
+        : p.lod !== undefined
+          ? kit.build({ seed, lod: 'low', params: cards })
+          : undefined;
+      if (low && !lower) owned.push(low);
       caches.push(cache);
+      lows.push(lower);
       kinds.push({
         id: `${p.kit}:${v}`,
         high,
@@ -149,7 +166,7 @@ export function propKinds(
       });
     }
   }
-  return { kinds, caches, owned };
+  return { kinds, caches, lows, owned };
 }
 
 class Placer {
@@ -286,18 +303,32 @@ export function buildNatureChunk(
           // thicket one kind.
           if (mown < 0.1 && !roadSide && !wet) {
             const thicket = patch(x, z, 6, 171);
-            if (thicket > THICKET && h(172) < 0.42) {
+            if (thicket > THICKET && h(172) < 0.38) {
               const kind = Math.floor(patch(x, z, 26, 173) * 2.99 * 1.6) % SHRUB_BLOOMS.length;
-              place.put(
-                'bush',
-                ...spot(174),
-                175,
-                0.85 + (thicket - THICKET) * 3.2 + h(176) * 0.35,
-                0,
-                [1, 1, 1],
-                undefined,
-                h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES),
-              );
+              const variant = h(177) < 0.72 ? GREEN_BUSHES + kind : Math.floor(h(178) * GREEN_BUSHES);
+              const old = h(179) >= YOUNG;
+              const size =
+                (0.85 + (thicket - THICKET) * 3.2 + h(176) * 0.35) * (old ? 1.05 : 0.46 + 0.26 * h(180));
+              const [px, pz] = spot(174);
+              place.put('bush', px, pz, 175, size, 0, [1, 1, 1], undefined, variant);
+              // Here and there three have grown into one mass (within the tile, whatever lies next to it).
+              if (old && h(181) < GROWN_IN / (1 - YOUNG))
+                for (const side of [-1, 1]) {
+                  const a = h(182) * Math.PI + side * 1.1;
+                  const by = (v: number, way: number, base: number): number =>
+                    Math.min(base + 0.94, Math.max(base + 0.06, v + way * side * 0.36 * size));
+                  place.put(
+                    'bush',
+                    by(px, Math.cos(a), x),
+                    by(pz, Math.sin(a), z),
+                    183 + side,
+                    size * (0.62 + 0.24 * h(185 + side)),
+                    0,
+                    [1, 1, 1],
+                    undefined,
+                    variant,
+                  );
+                }
             }
           }
         }
@@ -330,6 +361,7 @@ export function natureLayer(): RenderLayer {
   let decorKeys = new Map<number, string>();
   let decorTiles = new Set<number>();
   let caches: (StepCache<BufferGeometry> | null)[] = [];
+  let lows: (StepCache<BufferGeometry> | null)[] = [];
   let owned: BufferGeometry[] = [];
   let onScreen = 1;
   let carpet = 0;
@@ -400,10 +432,11 @@ export function natureLayer(): RenderLayer {
       // best guess (a debug season pin swaps once on that frame).
       const cal = calendar(c.mirror.tick.value);
       onScreen = thinStep(cal.season, cal.day);
-      crownMaterial = createCrownMaterial(env, { skirt: false });
+      crownMaterial = createCrownMaterial(env, { skirt: false, airy: true });
       crownDepth = createCrownDepthMaterial();
       const made = propKinds(onScreen, { material: crownMaterial, depthMaterial: crownDepth });
       caches = made.caches;
+      lows = made.lows;
       owned = made.owned;
       carpet = env.meadowCarpet;
       field = new ScatterField(c.scene, material, made.kinds, env);
@@ -465,7 +498,7 @@ export function natureLayer(): RenderLayer {
           const g = cache.get(step);
           if (cache.builds > before) built++;
           else reused++;
-          field!.setGeometry(i, g);
+          field!.setGeometry(i, g, lows[i]?.get(step));
         });
         onScreen = step;
         swapped = true;
@@ -476,7 +509,7 @@ export function natureLayer(): RenderLayer {
       return (land?.field.update(env.camera) ?? false) || swapped || redrew;
     },
     dispose() {
-      for (const cache of caches) if (cache) for (const g of cache.values()) g.dispose();
+      for (const cache of [...caches, ...lows]) if (cache) for (const g of cache.values()) g.dispose();
       for (const g of owned) g.dispose();
       field?.dispose();
       land?.dispose();

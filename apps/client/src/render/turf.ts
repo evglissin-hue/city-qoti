@@ -119,10 +119,11 @@ vec3 qInFlower(vec3 c, vec4 bloom, QTurf t, vec2 wp, vec2 dx, vec2 dy, float awa
  * round a poppy is welcome.
  */
 export const LAID_BACK_GLSL = /* glsl */ `
-float qLaidBack(vec4 clip, vec3 p, vec3 root, vec3 up) {
+// from: how far off it begins and is done.
+float qLaidBackFrom(vec4 clip, vec3 p, vec3 root, vec3 up, vec2 from) {
   vec3 ray = p - cameraPosition;
   float away = length(ray);
-  float back = 0.9 * smoothstep(5.5, 12.0, away);
+  float back = 0.9 * smoothstep(from.x, from.y, away);
   if (back <= 0.0) return clip.z;
   float down = dot(up, ray);
   float most = 1.0 + 1.6 / away;
@@ -130,6 +131,7 @@ float qLaidBack(vec4 clip, vec3 p, vec3 root, vec3 up) {
   vec4 g = projectionMatrix * viewMatrix * vec4(cameraPosition + ray * (1.0 + (t - 1.0) * back), 1.0);
   return g.z / g.w * clip.w;
 }
+float qLaidBack(vec4 clip, vec3 p, vec3 root, vec3 up) { return qLaidBackFrom(clip, p, root, up, vec2(5.5, 12.0)); }
 `;
 
 /** The hill's rock where it comes up through the turf, for the painted ground alone. Needs TURF_GLSL. */
