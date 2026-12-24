@@ -124,10 +124,10 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
         <Grain />
         <Strings faces={riddle.suspects.length} />
         <header class="cork-card" data-testid="riddle-question">
-          <i class="pin gold" />
+          <i class="board-pin gold" />
           <h2>{titleOf(view)}</h2>
           <p>{view.question}</p>
-          <i class="pin red knot" />
+          <i class="board-pin red knot" />
         </header>
 
         <section class="cork-side left" aria-label={showsBoth ? 'From the books' : 'What you have'}>
@@ -156,7 +156,7 @@ function Board({ session, view, riddle }: { session: Session; view: RiddleView; 
                 data-testid={`riddle-face-${id}`}
                 onClick={() => setPicked(picked === id ? null : id)}
               >
-                <i class={`pin ${named ? 'red' : 'slate'}`} />
+                <i class={`board-pin ${named ? 'red' : 'slate'}`} />
                 <Portrait who={lookInput(m, r)} size={76} />
                 <span class="face-name">{r.given}</span>
                 <span class="face-where">{whereabouts(session, r)}</span>
@@ -302,7 +302,7 @@ function Said({ session, riddle, picked }: { session: Session; riddle: Riddle; p
             class={`said ${picked === a.who ? 'picked' : ''}`}
             style={{ '--tilt': `${(((a.who * 29) % 5) - 2) * 0.35}deg` }}
           >
-            <i class="pin slate" />
+            <i class="board-pin slate" />
             <p>{a.says}</p>
             <cite>
               {who ? who.given : 'Somebody'}, <span>{when(a.day)}</span>
@@ -323,7 +323,7 @@ function Note({ clue, at }: { clue: RiddleClue; at: number }) {
       style={{ '--tilt': `${tilt * 0.7}deg`, '--at': at }}
       data-testid={`riddle-note-${clue.id}`}
     >
-      <i class={`pin ${clue.half === 'numbers' ? 'teal' : 'red'}`} />
+      <i class={`board-pin ${clue.half === 'numbers' ? 'teal' : 'red'}`} />
       <p>{clue.text}</p>
       {clue.found?.by && <span class="note-by">brought in by {clue.found.by}</span>}
     </article>
@@ -349,7 +349,7 @@ function Stack({ name, color, have, left }: { name: string; color: string; have:
           {i === shown - 1 && (
             <>
               <span class="stack-name">{name}</span>
-              <i class="pin gold" />
+              <i class="board-pin gold" />
             </>
           )}
         </span>
@@ -433,7 +433,7 @@ function Strings({ faces }: { faces: number }) {
       };
       const from = cork.querySelector('.cork-card > .knot');
       if (!from) return;
-      const pins = [...cork.querySelectorAll('.cork-faces .face > .pin')].map(at);
+      const pins = [...cork.querySelectorAll('.cork-faces .face > .board-pin')].map(at);
       const next = pins.map(([x, y], i) => {
         const [fx, fy] = i < 3 ? at(from) : pins[i - 3]!;
         // It hangs under the straight line between two pins, the more the less upright it runs.
