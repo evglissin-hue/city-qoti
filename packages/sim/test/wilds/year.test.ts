@@ -1,18 +1,19 @@
 // The valley's year, hour by hour with nothing else of the town run: when regard is made up, when each says
 // what it means to do and to whom, what would change its mind, the night it is done, and what is left of it
 // at the thaw.
-import { wildTurnById, WILDS } from '@qoti/content';
+import { content, wildTurnById, WILDS } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_HOUR } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
+import { entranceTiles } from '../../src/rules/footprint';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
 import { wilds } from '../../src/systems/wilds';
 import { deed, plantedDeed } from '../../src/systems/wilds/deeds';
-import { dueOn, toldOn, yearOf } from '../../src/systems/wilds/foretell';
+import { dueOn, stands, toldOn, yearOf } from '../../src/systems/wilds/foretell';
 import { because, moodOf, turnOfMonth } from '../../src/systems/wilds/regard';
 import { wildsView } from '../../src/view/wilds';
-import { comingDay, ctxOf, tickOf, town } from './kit';
+import { comingDay, ctxOf, S, tickOf, town } from './kit';
 import { hurts, standing } from './safety';
 
 /** The wilds' own hours from one day to another, and every event they sent. */
@@ -165,6 +166,27 @@ describe('the valley’s year', () => {
     live(s, told + 1, told + 1);
     const now = s.wilds.moves[0]!;
     expect(now.standing === 'stayed' || now.tiles.join() !== was.join()).toBe(true);
+  });
+
+  it('and when somebody has built beside it, with the doorstep on what was marked', () => {
+    const s = seasoned('village');
+    s.wilds.regard = [-100, -100, -100];
+    const told = toldOn(yearOf(comingDay(s, 2, 2)));
+    live(s, told, told);
+    const move = s.wilds.moves[0]!;
+    expect(stands(s, move)).toBe(true);
+    const step = move.tiles.find((t) => !s.map.water[t])!;
+    const home = s.buildings.find((b) => b.def === 'cottage')!;
+    const { front } = entranceTiles(content.buildingById.get('cottage')!, 0, 0, 0);
+    // (Its walls are left off the map: it is the step alone that is asked about.)
+    s.buildings.push({
+      ...home,
+      id: s.nextId++,
+      rot: 0,
+      x: (step % S) - front[0],
+      z: Math.floor(step / S) - front[1],
+    });
+    expect(stands(s, move)).toBe(false);
   });
 
   it('is the same in a save made in the middle of the night', () => {

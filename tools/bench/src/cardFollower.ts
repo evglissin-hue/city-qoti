@@ -704,7 +704,7 @@ export class Follower {
     if (n.kind === 'shortcut') return done('lays a path where they walk', this.pave(n.tile));
     if (n.kind === 'cold') return done('has firewood brought in', this.carrier('fuel'));
     if (n.kind === 'shut') return done('has something sweet brought in', this.carrier('treats', true));
-    if (n.kind === 'empty') return done('zones work for somebody', this.zone('crafts'));
+    if (n.kind === 'empty') return done('zones work for somebody', this.landOnce(line.key, 'crafts'));
     if (n.kind === 'idle' && b) {
       const why = n.subject.slice(n.subject.indexOf('.') + 1);
       if (why === 'road') {
@@ -715,7 +715,7 @@ export class Follower {
       if (why === 'fields') return done('zones Farmland by it', this.zoneNear('farms', r, 5));
       if (why === 'full')
         return done('a store by it', this.raise('granary', r, 20) || this.raise('storehouse', r, 20));
-      if (why === 'hands') return done('zones homes', this.zone('homes-low'));
+      if (why === 'hands') return done('zones homes', this.landOnce(line.key, 'homes-low'));
       return ref.kind === 'panel' ? done('sends the carrier', this.carrier(ref.page!)) : null;
     }
     const take = line.take?.variant;
@@ -729,6 +729,15 @@ export class Follower {
       any = spots.some(([a, c]) => this.lay(take, [a, c, a, c], 0)) || this.lay(take, here, 3) || any;
     return done(`lays a ${take} there`, any);
   }
+
+  /** Land zoned about a line once, and then waited for: the houses come in their own time, and lanes cost coins. */
+  private landOnce(key: string, zone: string): boolean {
+    if (this.zonedFor.has(key)) return true;
+    if (!this.zone(zone)) return false;
+    this.zonedFor.add(key);
+    return true;
+  }
+  private readonly zonedFor = new Set<string>();
 
   /** A path along the line the town has trodden by itself, from the tile that is lit on. */
   private pave(tile: number): boolean {

@@ -6,7 +6,7 @@ import { content, WILDS } from '@qoti/content';
 import { MAP_SIZE, MAX_HEIGHT } from '../../constants';
 import type { WorldState } from '../../contracts';
 import { Road, Terrain, Water } from '../../map/layers';
-import { decorClosed } from '../../rules/reach';
+import { decorClosed, doorFront } from '../../rules/reach';
 import type { TileEdit } from './change';
 import { placeIndex } from '../places/index';
 import { apart, beside, isRiver, tileAt } from './land';
@@ -304,9 +304,20 @@ function meansSomething(state: WorldState, tiles: readonly number[]): boolean {
   return tiles.some((t) => t % S >= x0 && t % S <= x1 && t >= z0 * S && t < (z1 + 1) * S);
 }
 
+/**
+ * Whether any of it is the step in front of somebody's door. None was when the ground was chosen (./land.ts,
+ * `keep`), but there are eight days from the telling to midwinter, and people build in autumn: the step is no
+ * part of the house, so nothing else here would say that it is taken.
+ */
+function onADoorstep(state: WorldState, edits: readonly TileEdit[]): boolean {
+  const on = new Set(edits.map((e) => e.tile));
+  return state.buildings.some((b) => on.has(doorFront(b)));
+}
+
 /** Whether a move may be made as it stands: small enough, nobody's ground, the map whole, everybody still home. */
 export function isSafe(state: WorldState, tiles: readonly number[], edits: readonly TileEdit[]): boolean {
   if (tiles.length === 0 || tiles.length > WILDS.mostTiles) return false;
   for (const e of edits) if (isTaken(state, e)) return false;
+  if (onADoorstep(state, edits)) return false;
   return !meansSomething(state, tiles) && holdsTogether(state, edits) && !cutsOff(state, edits);
 }
