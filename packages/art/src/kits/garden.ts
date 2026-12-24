@@ -6,7 +6,7 @@ import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { flameBox, lampGlass, restOf } from './lamplight';
+import { restOf } from './lamplight';
 import type { Kit } from './types';
 
 const BLOOMS = [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom];
@@ -170,119 +170,6 @@ export const ringBench: Kit = {
     arcBench(s, 0.3, 0, Math.PI * 2, vary(palette.wood, rnd, 0.6), true);
     return s.build();
   },
-};
-
-export const hangingLantern: Kit = {
-  id: 'hanging-lantern',
-  kind: 'decor',
-  build: (opts) => {
-    const s = new ShapeBuilder();
-    // A shepherd's crook post with a lantern on a short chain.
-    s.cylinder(0, 0, 0.05, 0.045, 0, 0.04, palette.stone, 8);
-    beam(s, [0, 0, 0], [0, 0.62, 0], 0.016, palette.metal);
-    beam(s, [0, 0.62, 0], [0.06, 0.68, 0], 0.012, palette.metal);
-    beam(s, [0.06, 0.68, 0], [0.14, 0.66, 0], 0.012, palette.metal);
-    beam(s, [0.14, 0.66, 0], [0.14, 0.58, 0], 0.004, palette.metal);
-    s.box(0.1, 0.565, -0.04, 0.18, 0.58, 0.04, palette.metal);
-    // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
-    lampGlass(s, 0.108, 0.48, -0.032, 0.172, 0.565, 0.032, opts, (b, ...a) => void b.box(...a));
-    s.box(0.1, 0.47, -0.04, 0.18, 0.485, 0.04, palette.metal);
-    s.blob(0.03, 0.04, 0.04, 0.05, 0.03, 0.04, palette.leaf, 0);
-    s.blob(0.05, 0.06, 0.05, 0.02, 0.018, 0.02, palette.flowerC, 0);
-    return s.build();
-  },
-  anchors: () => ({
-    lights: [[0.14, 0.52, 0]],
-    flames: [flameBox(0.108, 0.48, -0.032, 0.172, 0.565, 0.032)],
-  }),
-};
-
-/** The old town lantern's glass box (the client lights it over the same box, `KitAnchors.flames`). */
-const OLD_GLASS = { x: 0.17, h: 0.034, y0: 0.455, y1: 0.548 } as const;
-
-/**
- * An old-fashioned lantern for a preserved quarter: an oak post with a carved head, a wrought iron
- * bracket with a scroll under it, and a horn lantern on a chain under a conical cap. Older and more
- * ornate than the hanging lantern, and plainly not gas. The far level keeps the post, head, bracket,
- * glass and cap.
- */
-export const oldTownLanternKit: Kit = {
-  id: 'old-town-lantern',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 35);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const oak = vary(palette.darkWood, rnd, 0.4);
-    const iron = palette.metal;
-    const { x, h, y0, y1 } = OLD_GLASS;
-    s.surface(SURFACE.stone);
-    s.levels(
-      () => s.cylinder(0, 0, 0.062, 0.052, 0, 0.045, palette.stone, 8),
-      () => farCylinder(s, 0, 0, 0.062, 0.052, 0, 0.045, palette.stone, 5),
-    );
-    s.surface(SURFACE.woodGrain);
-    s.levels(
-      () => {
-        // A chamfered post: an eight-sided shaft on a square foot, and a carved head.
-        s.rbox(-0.034, 0.045, -0.034, 0.034, 0.12, 0.034, oak, 0.012);
-        s.cylinder(0, 0, 0.03, 0.027, 0.12, 0.66, oak, 8, Math.PI / 8);
-        s.rbox(-0.037, 0.66, -0.037, 0.037, 0.69, 0.037, oak, 0.01);
-        s.cylinder(0, 0, 0.022, 0.022, 0.69, 0.71, oak, 8);
-        s.rbox(-0.043, 0.71, -0.043, 0.043, 0.732, 0.043, oak, 0.01);
-        s.cylinder(0, 0, 0.042, 0, 0.732, 0.775, oak, 4, Math.PI / 4);
-        s.blob(0, 0.782, 0, 0.014, 0.016, 0.014, oak, 0);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.038, 0.029, 0.045, 0.69, oak, 4, Math.PI / 4, false);
-        farBox(s, -0.043, 0.69, -0.043, 0.043, 0.732, 0.043, oak);
-        farCylinder(s, 0, 0, 0.042, 0, 0.732, 0.797, oak, 4, Math.PI / 4);
-      },
-    );
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        beam(s, [0, 0.668, 0], [x + 0.012, 0.668, 0], 0.01, iron);
-        // The scroll brace under the arm.
-        beam(s, [0.02, 0.58, 0], [0.07, 0.62, 0], 0.007, iron);
-        beam(s, [0.07, 0.62, 0], [0.11, 0.662, 0], 0.007, iron);
-        beam(s, [0.07, 0.62, 0], [0.085, 0.612, 0], 0.005, iron);
-        beam(s, [0.085, 0.612, 0], [0.078, 0.595, 0], 0.005, iron);
-        beam(s, [x + 0.012, 0.668, 0], [x + 0.03, 0.652, 0], 0.006, iron);
-        // The chain, the hood ring, the cap and the tray under the glass.
-        beam(s, [x, 0.668, 0], [x, 0.632, 0], 0.004, iron);
-        s.box(x - 0.012, 0.622, -0.012, x + 0.012, 0.636, 0.012, iron);
-        s.cylinder(x, 0, 0.068, 0.012, y1 + 0.01, 0.628, iron, 6, Math.PI / 6);
-        s.box(x - 0.043, y1, -0.043, x + 0.043, y1 + 0.012, 0.043, iron);
-        s.box(x - 0.043, y0 - 0.012, -0.043, x + 0.043, y0, 0.043, iron);
-        for (const sx of [-1, 1])
-          for (const sz of [-1, 1])
-            beam(s, [x + sx * 0.036, y0, sz * 0.036], [x + sx * 0.036, y1, sz * 0.036], 0.005, iron);
-        s.blob(x, y0 - 0.022, 0, 0.012, 0.014, 0.012, palette.mustard, 0);
-      },
-      () => {
-        farBox(s, 0, 0.658, -0.01, x + 0.02, 0.678, 0.01, iron, 'bk');
-        farCylinder(s, x, 0, 0.068, 0.012, y1, 0.636, iron, 6, Math.PI / 6);
-        farBox(s, x - 0.043, y0 - 0.03, -0.043, x + 0.043, y0, 0.043, iron, 't');
-      },
-    );
-    s.surface(SURFACE.plain);
-    // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
-    lampGlass(s, x - h, y0, -h, x + h, y1, h, opts, (b, ...a) => farBox(b, ...a, 'bt'));
-    return s.build();
-  },
-  anchors: () => ({
-    lights: [[OLD_GLASS.x, (OLD_GLASS.y0 + OLD_GLASS.y1) / 2, 0]],
-    flames: [
-      flameBox(
-        OLD_GLASS.x - OLD_GLASS.h,
-        OLD_GLASS.y0,
-        -OLD_GLASS.h,
-        OLD_GLASS.x + OLD_GLASS.h,
-        OLD_GLASS.y1,
-        OLD_GLASS.h,
-      ),
-    ],
-  }),
 };
 
 export const herbPlanter: Kit = {

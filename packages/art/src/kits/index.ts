@@ -20,6 +20,7 @@ import * as G from './goods';
 import * as Gr from './grown';
 import * as Hm from './homes';
 import * as Lm from './lamplight';
+import * as Ln from './lanterns';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as Mm from './memorials';
@@ -129,7 +130,7 @@ export const kits: readonly Kit[] = [
   Wd.foxglove,
   Cz.gardenBridge,
   Gd.gardenGate,
-  Lm.gasLampKit,
+  Ln.gasLampKit,
   Df.gateKitDef,
   Df.gateBanner,
   Mm.gatePlaque,
@@ -148,7 +149,7 @@ export const kits: readonly Kit[] = [
   Cz.hammock,
   G.handcart,
   Gd.hangingBasket,
-  Gd.hangingLantern,
+  Ln.hangingLantern,
   Wd.hawthorn,
   Wd.hazel,
   D.hedge,
@@ -165,8 +166,8 @@ export const kits: readonly Kit[] = [
   D.ironBench,
   D.ironRailing,
   Cs.laidHedge,
-  Fd.lampPost,
-  D.lantern,
+  Ln.lampPost,
+  Ln.lantern,
   Ts.libraryKit,
   Ep.lighthouseKit,
   N.lilyPads,
@@ -196,7 +197,7 @@ export const kits: readonly Kit[] = [
   Fd.noticeBoard,
   T.oak,
   Cs.oldApple,
-  Gd.oldTownLanternKit,
+  Ln.oldTownLanternKit,
   V.orchardKit,
   Cp.ornamentalTree,
   Gd.owlBox,
@@ -256,7 +257,7 @@ export const kits: readonly Kit[] = [
   Df.stoneWallKit,
   W.storehouseKit,
   Sd.streetClock,
-  D.streetLamp,
+  Ln.streetLamp,
   Cz.sundial,
   Gn.swing,
   Cz.swingSeat,

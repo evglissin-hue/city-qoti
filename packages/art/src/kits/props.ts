@@ -1,6 +1,7 @@
 // Small props that dress the hamlet buildings: barrels, benches, pots, hay bales, sawhorses,
 // ladders, a chopping block, a scarecrow, a rowboat, drying racks, fences and dirt yards.
 // All in kit-local coordinates on the ground (y is the base height).
+import { wallLanternInto } from './lanterns';
 import { leafSpray } from './parts';
 import { vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
@@ -401,21 +402,6 @@ function weathervaneNear(s: ShapeBuilder, x: number, y: number, z: number): void
   );
 }
 
-/** A lantern on a wall bracket; returns the flame position for night lights. */
-function wallLanternNear(s: ShapeBuilder, p: V3, out: V3): V3 {
-  const q: V3 = [p[0] + out[0] * 0.1, p[1], p[2] + out[2] * 0.1];
-  s.surface(SURFACE.wroughtIron);
-  beam(s, p, q, 0.008, palette.metal);
-  s.box(q[0] - 0.035, q[1] - 0.12, q[2] - 0.035, q[0] + 0.035, q[1] - 0.105, q[2] + 0.035, palette.metal);
-  s.surface(SURFACE.plain);
-  s.glow(2);
-  s.box(q[0] - 0.028, q[1] - 0.105, q[2] - 0.028, q[0] + 0.028, q[1] - 0.03, q[2] + 0.028, palette.lantern);
-  s.glow(0);
-  s.surface(SURFACE.wroughtIron);
-  s.cylinder(q[0], q[2], 0.05, 0, q[1] - 0.03, q[1] + 0.01, palette.metal, 4, Math.PI / 4);
-  return [q[0], q[1] - 0.07, q[2]];
-}
-
 /** Split firewood stacked against something, along x or z. */
 function firewoodNear(
   s: ShapeBuilder,
@@ -498,6 +484,7 @@ export const wattle = quiet(wattleNear);
 export const picket = quiet(picketNear);
 export const sapling = quiet(saplingNear);
 export const weathervane = quiet(weathervaneNear);
-export const wallLantern = quiet(wallLanternNear);
+/** A lantern on a wall bracket (lanterns.ts); returns the flame's place for the night's lights. */
+export const wallLantern = quiet(wallLanternInto);
 export const firewood = quiet(firewoodNear);
 export const milkChurn = quiet(milkChurnNear);

@@ -11,17 +11,17 @@ import {
   clothOf,
   faded,
   lampFlameGeometry,
+  GLASS_TAPER,
   LAMP_LIT_GLOW,
-  lampGlassColor,
   lampGlassGlow,
   LIGHT_GLOW,
   lightOf,
+  readLampGlow,
   restOf,
   type PieceRest,
 } from './kits/lamplight';
 import { extraGeometry, POLE_CARRY, POLE_REACH, POLE_TIP } from './kits/residents';
 import type { KitBuildOptions } from './kits/types';
-import { palette } from './palette';
 
 /** Every supplied decor def with its kit's params and its rest. */
 const SUPPLIED = content.decor
@@ -200,19 +200,72 @@ describe('lamplight (R3F)', () => {
     }
   });
 
-  it('draws a lamp waiting for the lamplighter in clean glass, and one with no candle in sooty glass', () => {
-    expect(lampGlassColor()).toBe(palette.lantern);
-    expect(lampGlassColor({ params: { flame: 'off' } })).toBe(palette.lanternGlass);
-    expect(lampGlassColor({ params: { rest: 'unlit' } })).toBe(palette.lanternDark);
+  /** The share of a lamp's four panes something stands in front of, looked at square on from outside. */
+  const paned = (g: BufferGeometry, f: { center: number[]; half: number[] }): number => {
+    const pos = g.getAttribute('position');
+    let covered = 0;
+    let all = 0;
+    const [cx, cy, cz] = f.center as [number, number, number];
+    const [hx, hy, hz] = f.half as [number, number, number];
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++) {
+        // A ray along -z at the front pane, met by a face that lies in the pane and looks out of it.
+        const x = cx + (i / 4) * hx * GLASS_TAPER;
+        const y = cy + (j / 4) * hy;
+        all++;
+        for (let t = 0; t < pos.count; t += 3) {
+          const p = [0, 1, 2].map((k) => [pos.getX(t + k), pos.getY(t + k), pos.getZ(t + k)] as const);
+          if (p.some((q) => q[2] < cz + hz * GLASS_TAPER * 0.8 || q[2] > cz + hz * 1.02)) continue;
+          const side = (a: readonly number[], b: readonly number[]): number =>
+            (b[0]! - a[0]!) * (y - a[1]!) - (b[1]! - a[1]!) * (x - a[0]!);
+          const s = [side(p[0]!, p[1]!), side(p[1]!, p[2]!), side(p[2]!, p[0]!)];
+          if (s.every((v) => v > 0)) {
+            covered++;
+            break;
+          }
+        }
+      }
+    return covered / all;
+  };
+
+  it('is one you can see through while it waits, and sooty with no candle in it', () => {
+    for (const id of ['lantern', 'hanging-lantern', 'lamp-post', 'gas-lamp', 'old-town-lantern']) {
+      const s = SUPPLIED.find((p) => p.id === id)!;
+      const [f] = s.kit.anchors!({ params: s.params }).flames!;
+      const waiting = paned(build(s, { flame: 'off' }), f!);
+      // The strokes of the sky on it, and no more.
+      expect(waiting, id).toBeGreaterThan(0);
+      expect(waiting, id).toBeLessThan(0.35);
+      expect(paned(build(s, { rest: 'unlit' }), f!), id).toBeGreaterThan(0.9);
+    }
   });
 
-  it('lights a lamp with a unit box of glow 3', () => {
+  it('lights a lamp with a flame inside a unit box of glow 3, brightest at the flame', () => {
     const g = lampFlameGeometry();
     g.computeBoundingBox();
-    expect(g.boundingBox!.min.toArray()).toEqual([-0.5, -0.5, -0.5]);
-    expect(g.boundingBox!.max.toArray()).toEqual([0.5, 0.5, 0.5]);
+    const [lo, hi] = [g.boundingBox!.min.toArray(), g.boundingBox!.max.toArray()];
+    for (let k = 0; k < 3; k++) {
+      expect(lo[k]).toBeGreaterThanOrEqual(-0.5 - 1e-6);
+      expect(hi[k]).toBeLessThanOrEqual(0.5 + 1e-6);
+      expect(hi[k]! - lo[k]!).toBeGreaterThan(0.94);
+    }
     const glow = g.getAttribute('glow');
-    for (let i = 0; i < glow.count; i++) expect(glow.getX(i)).toBe(LAMP_LIT_GLOW);
+    const pos = g.getAttribute('position');
+    const dims: { r: number; dim: number }[] = [];
+    for (let i = 0; i < glow.count; i++) {
+      const l = readLampGlow(glow.getX(i))!;
+      expect(l.base).toBe(LAMP_LIT_GLOW);
+      expect(l.dim).not.toBeNull();
+      dims.push({ r: Math.hypot(pos.getX(i), pos.getZ(i)), dim: l.dim! });
+    }
+    // The flame itself stands clear of the glass and burns whole; nothing on the glass does.
+    expect(dims.some((d) => d.r < 0.2 && d.dim < 0.02)).toBe(true);
+    expect(dims.filter((d) => d.r > 0.3).every((d) => d.dim > 0.3)).toBe(true);
+    // A pane is brightest behind the flame and all but dark in its corners.
+    const corner = dims.filter((d) => d.r > 0.52).map((d) => d.dim);
+    const middle = dims.filter((d) => d.r > 0.36 && d.r < 0.45).map((d) => d.dim);
+    expect(Math.min(...corner)).toBeGreaterThan(0.55);
+    expect(Math.min(...middle)).toBeLessThan(0.4);
   });
 
   it("writes a flame's light after the point of its glow: a candle 0, gas 0.2, electric 0.4", () => {
@@ -229,10 +282,11 @@ describe('lamplight (R3F)', () => {
     expect(lampGlassGlow({ params: { light: 'steam', rest: 'unlit' } })).toBe(0);
     for (const light of ['old', 'steam', 'bright'] as const) {
       const glow = lampFlameGeometry(light).getAttribute('glow');
-      for (let i = 0; i < glow.count; i++)
-        expect(glow.getX(i)).toBeCloseTo(LAMP_LIT_GLOW + LIGHT_GLOW[light]);
-      // What the kit material reads back: the light's index, whole, from a 32-bit float.
-      expect(Math.floor((glow.getX(0) % 1) * 5 + 0.5)).toBe(['old', 'steam', 'bright'].indexOf(light));
+      for (let i = 0; i < glow.count; i++) {
+        expect(readLampGlow(glow.getX(i))).toMatchObject({ base: LAMP_LIT_GLOW, light });
+        // What the kit material reads back: the light's index, whole, from a 32-bit float.
+        expect(Math.floor((glow.getX(i) % 1) * 5 + 0.5)).toBe(['old', 'steam', 'bright'].indexOf(light));
+      }
     }
   });
 
@@ -243,8 +297,10 @@ describe('lamplight (R3F)', () => {
       const flames = (light?: string): number[] => {
         const glow = kit.build(light ? { params: { light } } : {}).getAttribute('glow');
         const out = new Set<number>();
-        for (let i = 0; i < glow.count; i++)
-          if (glow.getX(i) >= 1.5 && glow.getX(i) < 3.5) out.add(Math.round(glow.getX(i) * 10) / 10);
+        for (let i = 0; i < glow.count; i++) {
+          const l = readLampGlow(glow.getX(i));
+          if (l) out.add(l.base + LIGHT_GLOW[l.light]);
+        }
         return [...out];
       };
       expect(flames(), id).toEqual([2]);

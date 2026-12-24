@@ -10,10 +10,11 @@
 //   a client that lights it itself when the lamp is reached (`lampFlameGeometry`, `KitAnchors.flames`).
 import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
-import { LAMP_COLORS, palette, palette2 } from '../palette';
+import { LAMP_COLORS, palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { farBox, farCylinder } from './decorFar';
+import { farCylinder } from './decorFar';
+import { lathe, tone, unit, type Turn } from './handwork';
 import type { Kit, KitBuildOptions } from './types';
 
 /** How a supplied piece rests (content's `RestKind`, kept as a string here: art reads no content). */
@@ -51,64 +52,370 @@ export function lampGlassGlow(opts?: KitBuildOptions, own: LampLight = 'old'): n
   return restOf(opts) === 'unlit' || opts?.params?.flame === 'off' ? 0 : 2 + LIGHT_GLOW[lightOf(opts, own)];
 }
 
-/**
- * A lamp's glass color: warm, lit every night (today's); clean and cool while it waits for the
- * lamplighter (`flame: 'off'`), so the lit glass's warmth is the change; sooty and dark resting
- * unlit (no candle tonight).
- */
-export function lampGlassColor(opts?: KitBuildOptions, own: LampLight = 'old'): number {
-  if (lampGlassGlow(opts, own)) return LAMP_COLORS[lightOf(opts, own)];
-  return restOf(opts) === 'unlit' ? palette.lanternDark : palette.lanternGlass;
-}
-
 /** The candle seen low in a lamp's clean glass, waiting for the lamplighter (cream wax). */
 const WAX = 0xf0e2bc;
+/** A gas lamp's mantle by day: a white sock of ash. */
+const MANTLE = 0xe9e6dc;
 
 /**
- * A lamp's glass from (x0, y0, z0) to (x1, y1, z1), at either level. Lit every night (no
- * params): one warm pane box, glow 2, as before R3. Unlit for the client to light (`flame: 'off'`):
- * clean cool glass with the candle's wax showing in its lower third, so a lamp waiting for the
- * lamplighter (and every lamp by day) reads as a lamp with a candle in it. Resting unlit (no candle
- * tonight): sooty glass alone, empty. The lit glass the client draws covers the whole box. `own` is
- * the kit's own light (a gas lamp's is 'steam'); `params.light` asks for another.
+ * How much narrower a lantern's glass is at its foot than at its head. One number for every lantern in
+ * the valley, so the one lit glass the client draws (`lampFlameGeometry`) fits all of their frames.
+ */
+export const GLASS_TAPER = 0.8;
+
+/** Where a flame's heart sits in its glass, up from the foot (a share of the glass's height). */
+const HEART = 0.55;
+/** The top of the candle, up from the foot. */
+const WICK = 0.36;
+
+// A lit lantern is not a lit box. The flame is the bright thing; the glass behind it takes its light,
+// most right behind the flame and least in the corners. So the glow of a lamp's lit face carries, past
+// the lamp (2 or 3) and its light (0, 0.2, 0.4), how dim that corner of the glass is, in hundredths: 0.01
+// is the flame itself, 0.09 the far corner of a pane. A flame with no hundredths (a fire, an old kit's
+// glass) burns at full strength as ever. The kit material reads it back (apps/client render/material.ts).
+const DIM_FROM = 0.01;
+const DIM_SPAN = 0.08;
+
+/** The glow of a point of a lit lamp: `base` 2 (every night) or 3 (the lamplighter's), its light, and how
+ * dim it is there, 0 the flame to 1 the corner of a pane. */
+export function litGlow(base: 2 | 3, light: LampLight, dim: number): number {
+  return base + LIGHT_GLOW[light] + DIM_FROM + DIM_SPAN * Math.min(1, Math.max(0, dim));
+}
+
+/** What a lamp's glow says (`litGlow` read back): `dim` is null on a flame that burns whole. */
+export function readLampGlow(glow: number): { base: 2 | 3; light: LampLight; dim: number | null } | null {
+  if (glow < 1.5 || glow > 3.5) return null;
+  const base = glow < 2.75 ? 2 : 3;
+  const k = (glow - base) * 5;
+  const i = Math.min(2, Math.floor(k + 0.5));
+  const rest = (k - i) / 5;
+  return {
+    base,
+    light: (['old', 'steam', 'bright'] as const)[i]!,
+    dim: rest < DIM_FROM / 2 ? null : Math.min(1, Math.max(0, (rest - DIM_FROM) / DIM_SPAN)),
+  };
+}
+
+/** The point of a pane at `u` (-1 to 1 across) and `v` (0 to 1 up), on side `k`, `out` of the way out. */
+function paneAt(b: FlameBox, k: number, u: number, v: number, out: number): V3 {
+  const w = GLASS_TAPER + (1 - GLASS_TAPER) * v;
+  const [nx, nz] = [
+    [0, 1],
+    [1, 0],
+    [0, -1],
+    [-1, 0],
+  ][k] as [number, number];
+  return [
+    b.center[0] + b.half[0] * w * out * (nx + nz * u),
+    b.center[1] + b.half[1] * (v * 2 - 1),
+    b.center[2] + b.half[2] * w * out * (nz - nx * u),
+  ];
+}
+
+/** The strokes of light on a pane, bottom left to top right: [left, right] at the foot and at the top. */
+const GLINTS: readonly (readonly [u0: number, u1: number, v0: number, v1: number, slant: number])[] = [
+  [-0.84, -0.52, 0.5, 0.93, 0.34],
+  [-0.38, -0.27, 0.62, 0.93, 0.25],
+];
+
+function glints(b: FlameBox, out: number, draw: (q: readonly V3[], n: V3) => void): void {
+  for (let k = 0; k < 4; k++) {
+    const n = unit([paneAt(b, k, 0, 0.5, 1)[0] - b.center[0], 0, paneAt(b, k, 0, 0.5, 1)[2] - b.center[2]]);
+    for (const [u0, u1, v0, v1, slant] of GLINTS)
+      draw(
+        [
+          paneAt(b, k, u0, v0, out),
+          paneAt(b, k, u1, v0, out),
+          paneAt(b, k, u1 + slant, v1, out),
+          paneAt(b, k, u0 + slant, v1, out),
+        ],
+        n,
+      );
+  }
+}
+
+/** A flame's outline by its light, as [radius, height, dimness]: a candle's drop, a gas mantle, a bulb. */
+const FLAMES: Readonly<Record<LampLight, readonly (readonly [number, number, number])[]>> = {
+  old: [
+    [0, WICK - 0.02, 0.3],
+    [0.13, WICK + 0.07, 0.06],
+    [0.15, WICK + 0.16, 0],
+    [0.085, WICK + 0.33, 0],
+    [0, WICK + 0.52, 0.12],
+  ],
+  steam: [
+    [0.08, WICK - 0.03, 0.12],
+    [0.16, WICK + 0.06, 0],
+    [0.15, WICK + 0.27, 0],
+    [0.08, WICK + 0.36, 0.05],
+    [0, WICK + 0.38, 0.1],
+  ],
+  bright: [
+    [0.07, WICK - 0.04, 0.3],
+    [0.19, WICK + 0.08, 0],
+    [0.22, WICK + 0.2, 0],
+    [0.13, WICK + 0.33, 0],
+    [0, WICK + 0.38, 0.04],
+  ],
+};
+
+/**
+ * A lantern lit: the flame, the glass behind it (the inside of each pane, seen through the open front,
+ * brightest behind the flame and falling off to its corners), the warm underside of its hat, its floor,
+ * the top of the candle with the light in the wax, and a stroke of the light on each pane. Drawn to fit
+ * `b` inside a frame of the same taper. `small` is for the little lanterns on walls and sills, the panes
+ * and a plain drop of flame; `far` the panes alone. All of it hides by day.
+ */
+export function litGlass(
+  s: ShapeBuilder,
+  b: FlameBox,
+  base: 2 | 3,
+  light: LampLight,
+  how: 'near' | 'small' | 'far' = 'near',
+): void {
+  const lamp = LAMP_COLORS[light];
+  const heart = mixHex(lamp, 0xfff6d8, 0.45);
+  const edge = mixHex(lamp, 0xb4601f, 0.6);
+  const g = (dim: number): number => litGlow(base, light, dim);
+  const hex = (dim: number): number => mixHex(heart, edge, dim);
+  const was = s.currentSurface;
+  s.surface(SURFACE.plain);
+  const inside = 0.975;
+  type P = readonly [u: number, v: number, dim: number];
+  const tri = (k: number, n: V3, p: P, q: P, r: P): void => {
+    s.triG(
+      paneAt(b, k, p[0], p[1], inside),
+      paneAt(b, k, q[0], q[1], inside),
+      paneAt(b, k, r[0], r[1], inside),
+      n,
+      [hex(p[2]), hex(q[2]), hex(r[2])],
+      [g(p[2]), g(q[2]), g(r[2])],
+    );
+  };
+  const rim: P[] = [
+    [-1, 0, 1],
+    [0, 0, 0.8],
+    [1, 0, 1],
+    [1, HEART, 0.78],
+    [1, 1, 1],
+    [0, 1, 0.74],
+    [-1, 1, 1],
+    [-1, HEART, 0.78],
+  ];
+  const mid: P = [0, HEART, how === 'far' ? 0.25 : 0.34];
+  for (let k = 0; k < 4; k++) {
+    const p = paneAt(b, k, 0, 0.5, 1);
+    const n = unit([b.center[0] - p[0], 0, b.center[2] - p[2]]);
+    if (how !== 'near') {
+      for (const j of [0, 2, 4, 6]) tri(k, n, mid, rim[j]!, rim[(j + 2) % 8]!);
+      continue;
+    }
+    // A ring halfway out, so the light falls off as light does and not in a straight line.
+    const ring = rim.map(([u, v, d]): P => [u * 0.52, HEART + (v - HEART) * 0.52, 0.34 + (d - 0.34) * 0.36]);
+    for (let j = 0; j < 8; j++) {
+      const i = (j + 1) % 8;
+      tri(k, n, mid, ring[j]!, ring[i]!);
+      tri(k, n, ring[j]!, rim[j]!, rim[i]!);
+      tri(k, n, ring[j]!, rim[i]!, ring[i]!);
+    }
+  }
+  if (how === 'far') {
+    s.surface(was);
+    return;
+  }
+  // Under the hat, and the tray the candle stands in.
+  for (const [v, up, m, e] of how === 'near'
+    ? ([
+        [0.99, -1, 0.42, 0.94],
+        [0.01, 1, 0.5, 0.92],
+      ] as const)
+    : []) {
+    const c: V3 = [b.center[0], b.center[1] + b.half[1] * (v * 2 - 1), b.center[2]];
+    for (let k = 0; k < 4; k++)
+      s.triG(
+        c,
+        paneAt(b, k, -1, v, inside),
+        paneAt(b, k, 1, v, inside),
+        [0, up, 0],
+        [hex(m), hex(e), hex(e)],
+        [g(m), g(e), g(e)],
+      );
+  }
+  // The flame, turned, each ring as bright as its place in it.
+  const [cx, cz] = [b.center[0], b.center[2]];
+  const wide = Math.min(b.half[0], b.half[2]) * 2;
+  const y = (v: number): number => b.center[1] + b.half[1] * (v * 2 - 1);
+  const turned = (
+    points: readonly (readonly [number, number, number])[],
+    sides: number,
+    core: number,
+  ): void => {
+    for (let k = 0; k + 1 < points.length; k++) {
+      const [p, q] = [points[k]!, points[k + 1]!];
+      const at = (r: number, v: number, j: number): V3 => {
+        const a = (j / sides) * Math.PI * 2 + 0.4;
+        return [cx + Math.cos(a) * r * wide, y(v), cz + Math.sin(a) * r * wide];
+      };
+      for (let j = 0; j < sides; j++) {
+        const a = ((j + 0.5) / sides) * Math.PI * 2 + 0.4;
+        const n: V3 = [Math.cos(a), 0.2, Math.sin(a)];
+        const h = [mixHex(core, edge, p[2] * 0.6), mixHex(core, edge, q[2] * 0.6)] as const;
+        const [a0, b0, a1, b1] = [
+          at(p[0], p[1], j),
+          at(p[0], p[1], j + 1),
+          at(q[0], q[1], j),
+          at(q[0], q[1], j + 1),
+        ];
+        if (p[0] > 0) s.triG(a0, b0, b1, n, [h[0], h[0], h[1]], [g(p[2]), g(p[2]), g(q[2])]);
+        if (q[0] > 0) s.triG(a0, b1, a1, n, [h[0], h[1], h[1]], [g(p[2]), g(q[2]), g(q[2])]);
+      }
+    }
+  };
+  const flame = FLAMES[light];
+  if (how === 'small') {
+    turned([flame[0]!, flame[2]!, flame[flame.length - 1]!], 4, 0xfffbe6);
+    s.surface(was);
+    return;
+  }
+  turned(flame, 6, 0xfffbe6);
+  // The candle's wax holds the light a little way down.
+  if (light === 'old')
+    turned(
+      [
+        [0.125, 0.1, 0.92],
+        [0.125, WICK - 0.03, 0.44],
+        [0.02, WICK + 0.005, 0.36],
+      ],
+      6,
+      mixHex(WAX, lamp, 0.4),
+    );
+  glints(b, 1, (q, n) => {
+    const c = [0.86, 0.86, 0.72, 0.72].map((d) => [hex(d * 0.7), g(d)] as const);
+    for (const [i, j, k] of [
+      [0, 1, 2],
+      [0, 2, 3],
+    ] as const)
+      s.triG(q[i]!, q[j]!, q[k]!, n, [c[i]![0], c[j]![0], c[k]![0]], [c[i]![1], c[j]![1], c[k]![1]]);
+  });
+  s.surface(was);
+}
+
+/**
+ * What stands in a lamp's glass box `b`, near or far (the frame round it is the kit's own):
+ * - lit every night (no params): the candle by day and, once it is dark, the lit glass over it;
+ * - unlit for the client to light (`flame: 'off'`): the candle on its pricket (or a gas burner and its
+ *   mantle) behind four clear panes, each with a stroke of the sky on it, so a lamp waiting for the
+ *   lamplighter, and every lamp by day, is one you can see through. The client draws the lit glass;
+ * - resting unlit (no candle tonight): empty, behind sooty glass.
+ * `own` is the kit's own light (a gas lamp's is 'steam'); `params.light` asks for another.
  */
 export function lampGlass(
   s: ShapeBuilder,
-  x0: number,
-  y0: number,
-  z0: number,
-  x1: number,
-  y1: number,
-  z1: number,
+  b: FlameBox,
   opts: KitBuildOptions | undefined,
-  far: (
-    s: ShapeBuilder,
-    x0: number,
-    y0: number,
-    z0: number,
-    x1: number,
-    y1: number,
-    z1: number,
-    hex: number,
-  ) => void,
   own: LampLight = 'old',
 ): void {
   const glow = lampGlassGlow(opts, own);
-  const glass = lampGlassColor(opts, own);
-  s.glow(glow);
-  const candle = !glow && restOf(opts) !== 'unlit';
-  const wax = y0 + (y1 - y0) * 0.36;
+  const [cx, , cz] = b.center;
+  const wide = Math.min(b.half[0], b.half[2]) * 2;
+  const y = (v: number): number => b.center[1] + b.half[1] * (v * 2 - 1);
+  const was = s.currentSurface;
+  s.surface(SURFACE.plain);
+  if (restOf(opts) === 'unlit') {
+    const soot = palette.lanternDark;
+    const panes = (): void => {
+      for (let k = 0; k < 4; k++) {
+        const q = [paneAt(b, k, -1, 0, 0.97), paneAt(b, k, 1, 0, 0.97)] as const;
+        const t = [paneAt(b, k, 1, 1, 0.97), paneAt(b, k, -1, 1, 0.97)] as const;
+        const c = paneAt(b, k, 0, 0.5, 1);
+        const n: V3 = [c[0] - cx, 0, c[2] - cz];
+        // Wiped clean in the middle by somebody's sleeve, blackest under the hat.
+        s.triN(q[0], q[1], t[0], n, tone(soot, 0.16), tone(soot, 0.16), soot);
+        s.triN(q[0], t[0], t[1], n, tone(soot, 0.16), soot, soot);
+      }
+    };
+    s.levels(panes, panes);
+    s.surface(was);
+    return;
+  }
+  const light = lightOf(opts, own);
   s.levels(
     () => {
-      if (!candle) s.box(x0, y0, z0, x1, y1, z1, glass);
-      else {
-        s.box(x0, y0, z0, x1, wax, z1, mixHex(glass, WAX, 0.7));
-        s.box(x0, wax, z0, x1, y1, z1, glass);
+      if (own === 'old') {
+        // The pricket's dish, the candle with a lip where it has run, and its wick.
+        lathe(
+          s,
+          [
+            [0.2 * wide, y(0.02), palette.metal],
+            [0.24 * wide, y(0.07), tone(palette.metal, 0.2)],
+            [0, y(0.05), palette.metal],
+          ],
+          6,
+          { x: cx, z: cz },
+        );
+        const wax: Turn[] = [
+          [0.12 * wide, y(0.04), tone(WAX, -0.14)],
+          [0.115 * wide, y(WICK - 0.05), WAX],
+          [0.075 * wide, y(WICK), 0xfbf3dc],
+          [0, y(WICK - 0.03), 0xfbf3dc],
+        ];
+        lathe(s, wax, 6, { x: cx, z: cz });
+        lathe(
+          s,
+          [
+            [0.022 * wide, y(WICK - 0.03), palette.char],
+            [0, y(WICK + 0.09), palette.char],
+          ],
+          3,
+          { x: cx, z: cz },
+        );
+      } else {
+        // A burner on its pipe, and the mantle over it.
+        const pipe = tone(palette.mustard, -0.3);
+        lathe(
+          s,
+          [
+            [0.05 * wide, y(0), pipe],
+            [0.05 * wide, y(WICK - 0.12), pipe],
+            [0.12 * wide, y(WICK - 0.04), pipe],
+            [0, y(WICK - 0.02), pipe],
+          ],
+          6,
+          { x: cx, z: cz },
+        );
+        lathe(
+          s,
+          FLAMES.steam.map(([r, v, d]): Turn => [r * wide * 0.86, y(v), tone(MANTLE, -0.2 * d)]),
+          6,
+          { x: cx, z: cz },
+        );
       }
+      const sky = 0xe4eef4;
+      glints(b, 0.955, (q, n) => {
+        s.triN(q[0]!, q[1]!, q[2]!, n, tone(sky, -0.12), tone(sky, -0.12), sky);
+        s.triN(q[0]!, q[2]!, q[3]!, n, tone(sky, -0.12), sky, sky);
+      });
     },
-    () => far(s, x0, y0, z0, x1, y1, z1, glass),
+    () =>
+      farCylinder(
+        s,
+        cx,
+        cz,
+        0.15 * wide,
+        0.12 * wide,
+        y(0),
+        y(WICK + 0.12),
+        own === 'old' ? WAX : MANTLE,
+        4,
+        Math.PI / 4,
+      ),
   );
-  s.glow(0);
+  if (glow)
+    s.levels(
+      () => litGlass(s, b, 2, light),
+      () => litGlass(s, b, 2, light, 'far'),
+    );
+  s.surface(was);
 }
 
 /** How far faded cloth is washed toward the paper. *(tune)* */
@@ -131,13 +438,13 @@ export function clothOf(hex: number, opts?: KitBuildOptions): number {
  * brightness before full night; 2 is a light that is only seen once it is dark), with its light
  * after the point (`LIGHT_GLOW`).
  */
-export const LAMP_LIT_GLOW = 3;
+export const LAMP_LIT_GLOW = 3 as const;
 
-/** How much bigger than its glass the lit glass is drawn, so it covers the unlit glass beneath. */
-export const LAMP_LIT_GROW: V3 = [1.08, 1.02, 1.08];
+/** How much bigger than its glass box the lit glass is drawn: not at all, it stands inside the frame. */
+export const LAMP_LIT_GROW: V3 = [1, 1, 1];
 
 /**
- * A lit lamp's glass, a unit box (-0.5 to 0.5) in the lantern's warm glass color with glow
+ * A lit lamp's glass and the flame in it (`litGlass`) in a unit box (-0.5 to 0.5) with glow
  * `LAMP_LIT_GLOW`. The client scales one instance over each flame box (`KitAnchors.flames`) of each
  * lamp lit tonight, so lighting a lamp is a matrix in one instanced draw, never a change to the
  * lantern's own geometry (no shadow redrawn, no decor rebuilt). One geometry a light: the lamps of
@@ -145,13 +452,7 @@ export const LAMP_LIT_GROW: V3 = [1.08, 1.02, 1.08];
  */
 export function lampFlameGeometry(light: LampLight = 'old'): BufferGeometry {
   const s = new ShapeBuilder('high');
-  s.surface(SURFACE.plain);
-  s.glow(LAMP_LIT_GLOW + LIGHT_GLOW[light]);
-  // The glass by day: a candle's warm glass, a gas mantle's paler green gold, a bulb's cream.
-  const glass =
-    light === 'steam' ? palette.lampGas : light === 'bright' ? palette.lampElectric : palette.lantern;
-  s.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, mixHex(glass, 0xfff1c8, 0.25));
-  s.glow(0);
+  litGlass(s, { center: [0, 0, 0], half: [0.5, 0.5, 0.5] }, LAMP_LIT_GLOW, light);
   return s.build(false);
 }
 
@@ -272,99 +573,4 @@ export const brazier: Kit = {
     return s.build();
   },
   anchors: () => ({ lights: [BRAZIER_FIRE] }),
-};
-
-// --- Gas lamp -----------------------------------------------------------------------------------
-
-/** The gas lamp's iron: the lamp post's, a touch greener. */
-const GAS_IRON = palette2.metal;
-/** The gas lamp's glass box (the client lights it over the same box, `KitAnchors.flames`). */
-const GAS_GLASS = { x: 0.038, y0: 0.718, y1: 0.822 } as const;
-
-/**
- * A cast iron gas street lamp of the 1800s (about 0.93): a stepped base, a slender fluted column
- * with collars, a short ladder bar under the head, and one four-sided lantern that widens upward
- * (its corner irons flare past a straight glass) under a vented roof with a finial. One lantern on
- * the column, where the lamp post has two on arms. The far level keeps the base, the column, the
- * ladder bar, the glass, the roof and the finial.
- */
-export const gasLampKit: Kit = {
-  id: 'gas-lamp',
-  kind: 'decor',
-  build: (opts) => {
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const iron = GAS_IRON;
-    const { x: g, y0, y1 } = GAS_GLASS;
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        // Stepped base.
-        s.cylinder(0, 0, 0.09, 0.085, 0, 0.03, iron, 8, Math.PI / 8);
-        s.cylinder(0, 0, 0.068, 0.062, 0.03, 0.075, iron, 8, Math.PI / 8);
-        s.cylinder(0, 0, 0.048, 0.034, 0.075, 0.15, iron, 8, Math.PI / 8);
-        // The column and its flutes (a thin raised strip on four faces), with three collars.
-        s.cylinder(0, 0, 0.028, 0.019, 0.15, 0.66, iron, 8, Math.PI / 8);
-        const flute = mixHex(iron, palette.stone, 0.18);
-        for (const [dx, dz] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ] as const) {
-          // Just proud of the face, which tapers in from 0.026 at the foot to 0.0175 at the top.
-          const at = (r: number, side: number, y: number): V3 => [dx * r - dz * side, y, dz * r + dx * side];
-          s.quad(
-            at(0.0265, -0.005, 0.18),
-            at(0.0265, 0.005, 0.18),
-            at(0.019, 0.0035, 0.62),
-            at(0.019, -0.0035, 0.62),
-            flute,
-            [dx, 0, dz],
-          );
-        }
-        s.cylinder(0, 0, 0.041, 0.041, 0.15, 0.175, iron, 6);
-        s.cylinder(0, 0, 0.032, 0.032, 0.42, 0.445, iron, 6);
-        s.cylinder(0, 0, 0.028, 0.035, 0.62, 0.66, iron, 6);
-        // The ladder bar: the lamplighter's ladder leans on it.
-        s.box(-0.11, 0.655, -0.011, 0.11, 0.672, 0.011, iron);
-        for (const x of [-0.11, 0.11]) s.box(x - 0.012, 0.651, -0.015, x + 0.012, 0.677, 0.015, iron);
-        // The cup under the lantern, opening upward.
-        s.cylinder(0, 0, 0.018, 0.052, 0.67, 0.712, iron, 4, Math.PI / 4);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.09, 0.07, 0, 0.075, iron, 6, 0, true);
-        farCylinder(s, 0, 0, 0.035, 0.02, 0.075, 0.67, iron, 4, Math.PI / 4, false);
-        farBox(s, -0.12, 0.653, -0.015, 0.12, 0.675, 0.015, iron, 'bk');
-        farCylinder(s, 0, 0, 0.02, 0.055, 0.67, 0.712, iron, 4, Math.PI / 4, false);
-      },
-    );
-    s.surface(SURFACE.plain);
-    // Lit every night, unlit for the client to light (`flame: 'off'`), or resting unlit.
-    lampGlass(s, -g, y0, -g, g, y1, g, opts, (b, ...a) => farBox(b, ...a, 'bt'), 'steam');
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        s.box(-0.045, y0 - 0.008, -0.045, 0.045, y0, 0.045, iron);
-        for (const sx of [-1, 1])
-          for (const sz of [-1, 1])
-            beam(s, [sx * 0.042, y0, sz * 0.042], [sx * 0.058, y1, sz * 0.058], 0.0055, iron);
-        s.box(-0.062, y1, -0.062, 0.062, y1 + 0.012, 0.062, iron);
-        // The roof, its vent cap and the finial.
-        s.cylinder(0, 0, 0.093, 0.028, y1 + 0.012, 0.888, iron, 4, Math.PI / 4);
-        s.box(-0.02, 0.888, -0.02, 0.02, 0.9, 0.02, iron);
-        s.cylinder(0, 0, 0.03, 0, 0.9, 0.915, iron, 4, Math.PI / 4);
-        s.blob(0, 0.922, 0, 0.014, 0.016, 0.014, palette.mustard, 0);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.093, 0.022, y1, 0.9, iron, 4, Math.PI / 4);
-        farBox(s, -0.014, 0.9, -0.014, 0.014, 0.938, 0.014, palette.mustard);
-      },
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-  anchors: () => ({
-    lights: [[0, (GAS_GLASS.y0 + GAS_GLASS.y1) / 2, 0]],
-    flames: [flameBox(-GAS_GLASS.x, GAS_GLASS.y0, -GAS_GLASS.x, GAS_GLASS.x, GAS_GLASS.y1, GAS_GLASS.x)],
-  }),
 };

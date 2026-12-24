@@ -5,7 +5,7 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { artKitId, kitById } from './kits';
-import { LIGHT_GLOW } from './kits/lamplight';
+import { readLampGlow } from './kits/lamplight';
 import { SURFACE } from './surface';
 
 const PIECES = ['gas-lamp', 'heritage-plaque', 'iron-bench', 'iron-railing', 'old-town-lantern'];
@@ -45,7 +45,8 @@ describe('town decor kits', () => {
     for (const id of PIECES) {
       const hi = build(id);
       const lo = build(id, 'low');
-      expect(tris(hi), id).toBeLessThanOrEqual(400);
+      // A lamp's glass and the flame in it are 180 of its triangles; lanterns.test.ts holds the rest.
+      expect(tris(hi), id).toBeLessThanOrEqual(LAMPS.includes(id) ? 780 : 400);
       expect(tris(lo), id).toBeGreaterThan(0);
       expect(tris(lo), id).toBeLessThanOrEqual(tris(hi) * 0.3);
       const a = bounds(hi);
@@ -120,7 +121,10 @@ describe('town decor kits', () => {
         expect(Math.abs(light![k]! - f.center[k]!), id).toBeLessThanOrEqual(f.half[k]! + 1e-6);
       for (const lod of [undefined, 'low'] as const) {
         // Lit every night, the gas lamp in gas light and the old town's lantern by candle.
-        expect(glowMax(build(id, lod)), id).toBeCloseTo(id === 'gas-lamp' ? 2 + LIGHT_GLOW.steam : 2);
+        expect(readLampGlow(glowMax(build(id, lod))), id).toMatchObject({
+          base: 2,
+          light: id === 'gas-lamp' ? 'steam' : 'old',
+        });
         expect(glowMax(build(id, lod, { flame: 'off' })), id).toBe(0);
         expect(glowMax(build(id, lod, { rest: 'unlit' })), id).toBe(0);
         const g = build(id, lod);

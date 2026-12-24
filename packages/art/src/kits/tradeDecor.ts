@@ -172,7 +172,7 @@ export const candleStand: Kit = {
       () => undefined,
     );
     // The hurricane glass: lit, waiting for the lamplighter, or dark resting unlit, as the lantern's.
-    lampGlass(s, ...GLASS, opts, (b, ...a) => farBox(b, ...a, 'bt'));
+    lampGlass(s, flameBox(...GLASS), opts);
     s.surface(SURFACE.wroughtIron);
     s.levels(
       () => s.cylinder(0, 0, 0.04, 0.03, 0.41, 0.425, iron, 6),

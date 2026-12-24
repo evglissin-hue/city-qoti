@@ -134,6 +134,10 @@ float qCandle(vec3 p, vec3 n) {
  */
 export const LAMP_DUSK_FLOOR = 0.9;
 
+/** From how far off (tiles) a lantern's glass starts to read as one light, and where it is only that. */
+export const LAMP_NEAR = 9;
+export const LAMP_FAR = 30;
+
 /**
  * The night glow as shader replacements: vertices with the optional `glow` attribute (window panes,
  * flames) shine warm at night, on a seeded share of windows that changes with the hour (the
@@ -208,11 +212,25 @@ function patchNightGlow(
               // A flame's light is the part of its glow after the point (0 a candle, 0.2 gas, 0.4
               // electric): one glass is one glow, so the color is the same across it.
               'vFlame = glow > 1.5 && glow < 3.5 ? qFlicker(qWorld.xz) * (glow > 2.5 ? -1.0 : 1.0) : 0.0;',
-              'float qLight = floor(fract(glow) * 5.0 + 0.5);',
+              'float qLamp = fract(glow) * 5.0;',
+              'float qLight = floor(qLamp + 0.5);',
               'vFlameColor = qLight < 0.5 ? uFlame : qLight < 1.5 ? uFlameGas : uFlameBulb;',
+              // How dim this corner of a lantern's glass is (`litGlow`, in the hundredths after the light):
+              // the flame burns whole and the glass falls off from behind it to its corners. From across
+              // a green a lamp is a point of light again, so the falloff goes with distance.
+              'float qDim = vFlame != 0.0 ? clamp((qLamp - qLight - 0.05) / 0.4, 0.0, 1.0) : 0.0;',
+              `qDim *= 1.0 - smoothstep(${LAMP_NEAR.toFixed(1)}, ${LAMP_FAR.toFixed(1)}, distance(qWorld.xyz, cameraPosition));`,
+              'vGlow *= 1.0 - qDim * 0.95;',
             ].join('\n')
           : '',
       ].join('\n'),
+    );
+  // The lit glass of a lamp nobody has to round (glow 2 with a dimness of its own) is there by night only:
+  // by day one sees through to the candle.
+  if (lamp)
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>\nif (glow > 1.5 && glow < 2.5 && uNight <= 0.0 && abs(fract(fract(glow) * 5.0 + 0.5) - 0.5) > 0.025) transformed = vec3(0.0);`,
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(

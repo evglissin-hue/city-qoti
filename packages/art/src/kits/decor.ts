@@ -8,7 +8,6 @@ import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { flameBox, lampGlass, lampGlassGlow } from './lamplight';
 import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -512,42 +511,6 @@ export const hedge: Kit = {
   },
 };
 
-export const lantern: Kit = {
-  id: 'lantern',
-  kind: 'decor',
-  build: (opts) => {
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Wrought iron post, cap and roof on a stone foot. The far level keeps the pole, the flame
-    // (same height, same glow) and the roof.
-    s.surface(SURFACE.stone);
-    s.levels(
-      () => s.cylinder(0, 0, 0.06, 0.05, 0, 0.05, palette.stone, 8),
-      () => undefined,
-    );
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        s.cylinder(0, 0, 0.025, 0.02, 0.05, 0.5, palette.metal, 6);
-        s.box(-0.055, 0.49, -0.055, 0.055, 0.51, 0.055, palette.metal);
-      },
-      () => farCylinder(s, 0, 0, 0.032, 0.025, 0, 0.5, palette.metal, 4, Math.PI / 4, false),
-    );
-    s.surface(SURFACE.plain);
-    // The glass lit every night (today's), unlit for a client that lights it as the
-    // lamplighter reaches it (`flame: 'off'`), or smoked and dark resting unlit.
-    lampGlass(s, -0.042, 0.51, -0.042, 0.042, 0.6, 0.042, opts, (b, ...a) => farBox(b, ...a, 'bt'));
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => s.cylinder(0, 0, 0.075, 0, 0.6, 0.67, palette.metal, 4, Math.PI / 4),
-      () => farCylinder(s, 0, 0, 0.075, 0, 0.6, 0.67, palette.metal, 4, Math.PI / 4),
-    );
-    s.surface(SURFACE.plain);
-    s.blob(0, 0.68, 0, 0.012, 0.012, 0.012, palette.mustard, 0);
-    return s.build();
-  },
-  anchors: () => ({ lights: [[0, 0.555, 0]], flames: [flameBox(-0.042, 0.51, -0.042, 0.042, 0.6, 0.042)] }),
-};
-
 export const lowWall: Kit = {
   id: 'low-wall',
   kind: 'decor',
@@ -654,50 +617,6 @@ export const bollard: Kit = {
     s.surface(SURFACE.plain);
     return s.build();
   },
-};
-
-/**
- * A tall cast iron street lamp (about 0.75): a round foot, a slim post and a short cross arm
- * reaching toward -z (the road, when the piece's back is turned to the houses) with a lit lantern
- * hanging at its end. The far level is the post, the arm and the flame.
- */
-export const streetLamp: Kit = {
-  id: 'street-lamp',
-  kind: 'decor',
-  build: (opts) => {
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        s.cylinder(0, 0, 0.06, 0.045, 0, 0.1, palette.metal, 8);
-        s.cylinder(0, 0, 0.034, 0.034, 0.1, 0.13, palette.metal, 8);
-        s.cylinder(0, 0, 0.022, 0.016, 0.13, 0.72, palette.metal, 6);
-        s.cylinder(0, 0, 0.03, 0.03, 0.5, 0.53, palette.metal, 6);
-        s.box(-0.012, 0.69, -0.17, 0.012, 0.71, 0.012, palette.metal);
-        s.box(-0.04, 0.62, -0.21, 0.04, 0.635, -0.13, palette.metal);
-      },
-      () => {
-        farCylinder(s, 0, 0, 0.04, 0.018, 0, 0.72, palette.metal, 4, Math.PI / 4, false);
-        farBox(s, -0.012, 0.69, -0.17, 0.012, 0.71, 0.012, palette.metal, 'bf');
-      },
-    );
-    s.surface(SURFACE.plain);
-    // Lit every night, in the light the street asks for (`params.light`: a candle, or gas).
-    s.glow(lampGlassGlow(opts));
-    s.levels(
-      () => s.box(-0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern),
-      () => farBox(s, -0.032, 0.635, -0.202, 0.032, 0.715, -0.138, palette.lantern, 'bt'),
-    );
-    s.glow(0);
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => s.cylinder(0, -0.17, 0.056, 0, 0.715, 0.775, palette.metal, 4, Math.PI / 4),
-      () => farCylinder(s, 0, -0.17, 0.056, 0, 0.715, 0.775, palette.metal, 4, Math.PI / 4),
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-  anchors: () => ({ lights: [[0, 0.675, -0.17]] }),
 };
 
 export const signpost: Kit = {
