@@ -120,22 +120,26 @@ for (const { width, height } of SIZES) {
       }
 
       // Nothing else on screen sits under the bar: the left feed, the right side, a book and the
-      // minimap all start below it, whichever lens made it taller.
-      const covered = await page.evaluate((): string[] => {
-        const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-        if (!bar) return ['no top bar'];
-        const hits: string[] = [];
-        const others = document.querySelectorAll('.side.left > *, .side.right > *, .book-slot, .minimap');
-        for (const el of others) {
-          const r = el.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0) continue;
-          const overlaps =
-            r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top;
-          if (overlaps) hits.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
-        }
-        return hits;
-      });
-      expect(covered, `${width}px ${lens}: the top bar overlaps ${covered.join(', ')}`).toEqual([]);
+      // minimap all start below it, whichever lens made it taller. They move when the bar has been
+      // measured again, a frame after the lens is turned.
+      const covered = () =>
+        page.evaluate((): string[] => {
+          const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+          if (!bar) return ['no top bar'];
+          const hits: string[] = [];
+          const others = document.querySelectorAll('.side.left > *, .side.right > *, .book-slot, .minimap');
+          for (const el of others) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            const overlaps =
+              r.left < bar.right && r.right > bar.left && r.top < bar.bottom && r.bottom > bar.top;
+            if (overlaps) hits.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
+          }
+          return hits;
+        });
+      await expect
+        .poll(covered, { message: `${width}px ${lens}: the top bar overlaps nothing`, timeout: 30_000 })
+        .toEqual([]);
 
       if (lens === 'ledger') {
         // Amounts first: every chip shows its name and a figure, Folk leads, and the strip shares the
