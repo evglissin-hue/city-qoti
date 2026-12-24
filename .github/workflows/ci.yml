@@ -13,8 +13,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # The branch cycle/e1t-pair lets a run finish that it has waited for (gone before it is merged).
-  cancel-in-progress: ${{ github.head_ref != 'cycle/e1t-pair' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -85,9 +84,6 @@ jobs:
 
   e2e:
     name: e2e (${{ matrix.shard }} of 8)
-    # While the pair at the table is being built (bench code only) its browsers' runners are left to the
-    # branches that need them: this line goes again before the branch is reported done.
-    if: github.head_ref != 'cycle/e1t-pair'
     runs-on: ubuntu-24.04
     # A slow runner takes up to 2.5 times an ordinary one's time over the same tests, and the job's
     # limit, like a test's (tools/measure/timeLimitRoom.ts), is there to end a run that hangs, so it

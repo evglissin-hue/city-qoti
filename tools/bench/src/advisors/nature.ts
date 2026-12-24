@@ -119,8 +119,7 @@ class Nature implements Advisor {
             for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) tiles.push([h.x + dx + a, h.z + dz + b]);
             if (tiles.some(([x, z]) => x < 2 || z < 2 || x >= S - 2 || z >= S - 2)) continue;
             // Near as the crow flies is no use with the river between: there is to be a bench by it.
-            if ((process.env.ZZ_POND || reached[(h.z + dz) * S + h.x + dx]) && pondBlocked(w, tiles) === null)
-              return tiles;
+            if (reached[(h.z + dz) * S + h.x + dx] && pondBlocked(w, tiles) === null) return tiles;
           }
         }
       }
