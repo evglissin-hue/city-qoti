@@ -236,6 +236,8 @@ export {
 export {
   blendRabbit,
   DEER_GRAZE,
+  buckAntlers,
+  deerCoat,
   deerGraze,
   foxPaw,
   foxPounce,

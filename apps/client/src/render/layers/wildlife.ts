@@ -1,7 +1,8 @@
 import {
   blendRabbit,
-  DEER,
+  buckAntlers,
   DEER_GRAZE,
+  deerCoat,
   deerGraze,
   foxPaw,
   foxPounce,
@@ -124,9 +125,9 @@ const RIVER = 1;
 
 /** Most of each kind about the focus, per preset level. */
 export const WILD_CAP: Record<'none' | 'some' | 'all', Record<WildKind, number>> = {
-  none: { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 },
-  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 90 },
-  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 170 },
+  none: { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0, hare: 0 },
+  some: { deer: 4, rabbit: 5, fox: 1, heron: 1, starling: 90, hare: 2 },
+  all: { deer: 7, rabbit: 9, fox: 1, heron: 2, starling: 170, hare: 4 },
 };
 
 /** How far from the focus wildlife is placed (tiles). */
@@ -198,7 +199,7 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   if (inp.level === 'none') return out;
   const about = wildAbout(inp.hour, inp.season, inp.day, inp.frozen);
   if (!about.size) return out;
-  const n: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
+  const n: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0, hare: 0 };
   const day = inp.day + inp.season * 40;
   const p0x = Math.floor((inp.focusX - WILD_REACH) / PLOT);
   const p1x = Math.floor((inp.focusX + WILD_REACH) / PLOT);
@@ -571,7 +572,14 @@ interface Flight {
 }
 
 /** Counts by kind of what the layer drew last (debug and tests). */
-export const wildlifeShown: Record<WildKind, number> = { deer: 0, rabbit: 0, fox: 0, heron: 0, starling: 0 };
+export const wildlifeShown: Record<WildKind, number> = {
+  deer: 0,
+  rabbit: 0,
+  fox: 0,
+  heron: 0,
+  starling: 0,
+  hare: 0,
+};
 /** Debug shots: seconds to skip the wildlife's own clock ahead by, on the next frame. */
 export const wildlifeSkip = { seconds: 0, hold: false, days: 0 };
 /** Counts by kind of what the layer's plan holds now (some are between crossings or fled). */
@@ -581,6 +589,7 @@ export const wildlifePlanned: Record<WildKind, number> = {
   fox: 0,
   heron: 0,
   starling: 0,
+  hare: 0,
 };
 /** Where each animal drawn last frame stood (debug shots): kind, x, z. */
 export const wildlifeSpots: [WildKind, number, number][] = [];
@@ -855,7 +864,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
-      const art = wildArt(w.kind, close ? 'near' : 'far');
+      const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
       const fl = flights.get(w.seed);
       frame.n = 0;
       if (w.kind === 'rabbit') {
@@ -969,10 +978,11 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     let heading: number;
     Object.assign(deerLook, { headPitch: 0.1, headYaw: 0, prick: 0.5 });
     deerLook.flick[0] = deerLook.flick[1] = 0;
-    deerLook.antlers = s > 0.9 && rnd(w.seed, 0, 71) < 0.4 && season !== 3;
+    const buck = s > 0.9 && rnd(w.seed, 0, 71) < 0.4;
+    const antlers = buckAntlers(season, ctx.env!.shown.day);
+    deerLook.antlers = buck ? antlers.grown : 0;
+    deerLook.velvet = antlers.velvet;
     deerLook.spots = s < 0.9 && season <= 1;
-    if (season === 3) deerLook.coat.setRGB(...DEER.winter);
-    else deerLook.coat.setRGB(1, 1, 1);
     if (fl) {
       const run = (clock - fl.at) * FLEE.deer!;
       if (run >= fl.dist) return false;

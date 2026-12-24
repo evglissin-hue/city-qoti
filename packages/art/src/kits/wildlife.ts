@@ -14,17 +14,27 @@
 //   two panels a side, the arm and the hand (one shape, the hand's tinted dark).
 // - starling: the small dark dart it was.
 //
-// Two shapes are shared between kinds, so each is one instanced draw however many use it: `stick`
-// (a limb bone, unit length down -y, radius 1, a bulb at its foot; scaled and tinted per instance)
-// and `ear` (a long cupped leaf, white, tinted per instance: the rabbit's and, widened, the deer's).
-import { Color, type BufferGeometry } from 'three';
+// The bodies are painted in wildPaint.ts. One shape is shared between kinds, so it is one instanced draw however
+// many use it: `stick` (a limb bone, unit length down -y, radius 1, a bulb at its foot; scaled and
+// tinted per instance).
+import type { BufferGeometry } from 'three';
 import { ShapeBuilder, type V3 } from '../geometry';
-import { PAINT, RigBuilder, type Channel } from '../rig';
+import { RigBuilder, type Channel } from '../rig';
 import { quadLeg, type QuadLegs } from '../quadGait';
-import { eye, FUR, hexOf, LIGHT, ss, type AnimalLevel, type Tints } from './animals';
-import { quadLimbs, type QuadLimbs } from './limbs';
+import type { AnimalLevel, Tints } from './animals';
+import { Hide, step, tone } from './coat';
+import type { QuadLimbs } from './limbs';
+import {
+  DEER_COATS,
+  deerParts,
+  foxParts,
+  heronParts,
+  LAGOMORPHS,
+  rabbitParts,
+  type DeerCoat,
+} from './wildPaint';
 
-export const WILD_KINDS = ['deer', 'rabbit', 'fox', 'heron', 'starling'] as const;
+export const WILD_KINDS = ['deer', 'rabbit', 'fox', 'heron', 'starling', 'hare'] as const;
 export type WildKind = (typeof WILD_KINDS)[number];
 
 /** The named parts of a wild animal (`stick` and `ear` are shared between kinds). */
@@ -54,12 +64,14 @@ export interface WildArt {
   /** The deer's legs (quadGait.ts) and their parts (kits/limbs.ts). */
   legs?: QuadLegs;
   limbs?: QuadLimbs;
+  /** The coat its sticks and ears take (a rabbit's, a hare's), and how long its ears are to a rabbit's. */
+  fur?: number;
+  ears?: number;
   /** The near make (small things, a heron's toes, a fawn's spots, are drawn only up close). */
   near?: boolean;
 }
 
 const WHITE: Channel = { hex: 0xffffff };
-const SOFT: Channel = { hex: 0xffffff, paint: PAINT.fur, soft: true };
 
 /**
  * A part as animals.ts's `part`, with its baked shade taken from where it stands (`lift`, its height
@@ -99,92 +111,74 @@ function wpart(
  * rounded ends. White: each instance is scaled to its bone and tinted.
  */
 function stick(level: AnimalLevel): BufferGeometry {
-  // (Its far make is 32 triangles, its near one 160.)
-  return wpart(
-    level,
-    { fur: 0xffffff, light: 0xffffff },
-    (b, near) => {
-      b.fine = 1;
-      // A limb with mass, full through its top third (the muscle), tapering to a
-      // slim lower third (a pastern, a shank) and a small ball at the end.
-      const rows: [number, number][] = near
-        ? [
-            [0.07, 0],
-            [0.045, 0.6],
-            [0, 0.93],
-            [-0.12, 1.0],
-            [-0.3, 0.9],
-            [-0.5, 0.68],
-            [-0.7, 0.5],
-            [-0.86, 0.43],
-            [-0.95, 0.48],
-            [-1.01, 0.44],
-            [-1.05, 0.26],
-            [-1.065, 0],
-          ]
-        : [
-            [0.06, 0],
-            [0, 0.95],
-            [-0.3, 0.86],
-            [-0.72, 0.47],
-            [-0.96, 0.48],
-            [-1.05, 0],
-          ];
-      b.lathe({ rows: rows.map(([y, r]) => ({ y, rx: r, rz: r })), seg: near ? 8 : 5, face: () => WHITE });
-    },
-    0.12,
-  );
+  // A limb with mass: full through its top third (the muscle), tapering to a slim lower third (a pastern, a shank)
+  // and a small ball at the end. (Its far make is 16 triangles, its near one 60.)
+  const rows: [number, number][] =
+    level === 'near'
+      ? [
+          [0.065, 0],
+          [0, 0.93],
+          [-0.2, 0.98],
+          [-0.52, 0.66],
+          [-0.86, 0.43],
+          [-0.99, 0.47],
+          [-1.065, 0],
+        ]
+      : [
+          [0.06, 0],
+          [-0.12, 1],
+          [-0.74, 0.48],
+          [-1.05, 0],
+        ];
+  const h = new Hide(0.3, 0.32);
+  h.skin({
+    rings: rows.map(([y, r]) => ({ p: [0, y, 0] as V3, rx: r, ry: r })),
+    seg: level === 'near' ? 6 : 4,
+    up: [0, 0, 1],
+    paint: 0xffffff,
+  });
+  return h.build();
 }
 
 /**
- * The ear's back is built a mid gray (`EAR_BACK`) and its inside white, so an ear
- * tinted with its animal's coat times `EAR_LIFT` has its coat's color behind and a pale inside.
+ * An ear: from its root at the origin up +y about 0.043 to the tip, a long leaf a little curved back, cupped with
+ * its opening forward (+z): the coat behind, pale inside, the tip dark. A kind has its own, in its own colors.
  */
-const EAR_BACK = 0xbababa;
-export const EAR_LIFT = 1 / new Color(EAR_BACK).r;
-
-/**
- * The ear: from its root at the origin up +y about 0.043 to the tip, a long leaf a little curved back,
- * cupped with its opening forward (+z), the inside paler and the tip's rim dark. Tinted (see EAR_LIFT).
- */
-function ear(level: AnimalLevel): BufferGeometry {
-  return wpart(
-    level,
-    { fur: 0xffffff, light: 0xffffff },
-    (b) => {
-      const rim = hexOf(0x1c1916);
-      const back = hexOf(EAR_BACK);
-      const rings = [
-        { p: [0, -0.002, 0] as V3, rx: 0.0042, ry: 0.0034 },
-        { p: [0, 0.008, -0.0002] as V3, rx: 0.0066, ry: 0.003 },
-        { p: [0, 0.02, -0.001] as V3, rx: 0.0078, ry: 0.0027 },
-        { p: [0, 0.031, -0.0025] as V3, rx: 0.0072, ry: 0.0024 },
-        { p: [0, 0.0385, -0.0042] as V3, rx: 0.0048, ry: 0.002 },
-        { p: [0, 0.043, -0.0056] as V3, rx: 0, ry: 0 },
-      ];
-      b.loft({
-        rings,
-        seg: 5,
-        side: [1, 0, 0],
-        // The dark rim round the tip (the last two rings' faces at the edge and behind).
-        face: (i, _j, ang) => (i >= 3 && Math.abs(Math.sin(ang)) > 0.55 ? rim : i >= 4 ? rim : back),
-      });
-      // The inside of the cup, a paler leaf just in front of the back.
-      const inner = hexOf(0xf2f0fa);
-      b.loft({
-        rings: [
-          { p: [0, 0.003, 0.0016], rx: 0.0026, ry: 0.0013 },
-          { p: [0, 0.018, 0.0012], rx: 0.0057, ry: 0.0013 },
-          { p: [0, 0.031, -0.0006], rx: 0.0048, ry: 0.0011 },
-          { p: [0, 0.0375, -0.0024], rx: 0, ry: 0 },
-        ],
-        seg: 4,
-        side: [1, 0, 0],
-        face: () => inner,
-      });
-    },
-    0.1,
-  );
+function ear(fur: number, inner: number, tip: number): BufferGeometry {
+  const h = new Hide(0.3, 0.3);
+  const end: V3 = [0, 0.0435, -0.0052];
+  h.lock({
+    from: [0, -0.002, 0.0002],
+    to: end,
+    out: [0, 0.1, -1],
+    w: 0.0082,
+    belly: 0.0026,
+    root: 0.5,
+    paint: fur,
+    tip,
+  });
+  h.lock({
+    from: [0, -0.002, 0.0006],
+    to: end,
+    out: [0, 0, 1],
+    w: 0.0078,
+    belly: 0.0002,
+    root: 0.5,
+    paint: inner,
+    tip,
+  });
+  // The black at the end, over both faces.
+  for (const z of [1, -1])
+    h.lock({
+      from: [0, 0.032, z > 0 ? 0.0021 : -0.0044],
+      to: [0, 0.0445, -0.0053],
+      out: [0, 0.1, z],
+      w: 0.0062,
+      belly: 0.0006,
+      root: 0.95,
+      paint: tip,
+    });
+  return h.build();
 }
 
 const shared = new Map<string, BufferGeometry>();
@@ -197,39 +191,19 @@ function once(key: string, make: () => BufferGeometry): BufferGeometry {
   return g;
 }
 
-/**
- * A wild animal's eye: dark, a thin rim of `rim` round it and a small catchlight up
- * close; far away a dark nub. (animals.ts's `eye` rings it wide, a farm animal's mild look.)
- */
-function wildEye(b: RigBuilder, near: boolean, c: V3, normal: V3, r: number, rim: number): void {
-  const l = Math.hypot(normal[0], normal[1], normal[2]);
-  const n: V3 = [normal[0] / l, normal[1] / l, normal[2] / l];
-  if (!near) {
-    b.nub(c, [r * 0.8, r * 0.8, r * 0.8], hexOf(EYE_DARK));
-    return;
-  }
-  const ul = Math.hypot(n[2], n[0]) || 1;
-  const u: V3 = [n[2] / ul, 0, -n[0] / ul];
-  b.dome(c, n, u, r * 1.16, r * 1.18, r * 0.32, 8, 1, hexOf(rim));
-  b.dome(c, n, u, r, r * 1.04, r * 0.56, 8, 2, hexOf(EYE_DARK));
-  const up: V3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
-  const hi: V3 = [
-    c[0] + (u[0] * 0.32 + up[0] * 0.38) * r + n[0] * r * 0.5,
-    c[1] + (u[1] * 0.32 + up[1] * 0.38) * r + n[1] * r * 0.5,
-    c[2] + (u[2] * 0.32 + up[2] * 0.38) * r + n[2] * r * 0.5,
-  ];
-  b.dome(hi, n, u, r * 0.2, r * 0.2, r * 0.06, 6, 1, hexOf(0xfbf8f0));
-}
-const EYE_DARK = 0x18120f;
-
 /** The shared stick at a make (one geometry for every kind, so one draw). */
 export function wildStick(level: AnimalLevel): BufferGeometry {
   return once(`stick:${level}`, () => stick(level));
 }
 
-/** The shared ear at a make. */
-export function wildEar(level: AnimalLevel): BufferGeometry {
-  return once(`ear:${level}`, () => ear(level));
+/** A rabbit's ear at a make (each kind has its own, in its art's `parts.ear`). */
+export function wildEar(_level: AnimalLevel): BufferGeometry {
+  return earOf(LAGOMORPHS.rabbit.fur, LAGOMORPHS.rabbit.inner, LAGOMORPHS.rabbit.tip);
+}
+
+/** A kind's ear, in its coat (one make: an ear is two leaves). */
+function earOf(fur: number, inner: number, tip: number): BufferGeometry {
+  return once(`ear:${fur}:${inner}:${tip}`, () => ear(fur, inner, tip));
 }
 
 // ---------------------------------------------------------------- the rabbit
@@ -256,107 +230,37 @@ export const RABBIT = {
   toe: [0.03, 0.0055, -0.013] as V3,
   /** Where it sits back to sit up: the haunch's bottom. */
   seat: [0, 0.012, -0.048] as V3,
-  /** A wild rabbit's sandy gray-buff, and its pale belly, nape and throat. */
-  fur: 0xcab393,
-  light: 0xfcf9f3,
+  /** A wild rabbit's gray-buff, and its pale belly. */
+  fur: LAGOMORPHS.rabbit.fur,
+  light: LAGOMORPHS.rabbit.belly,
 };
 
 /** The rabbit's three wild coats, as tints on its parts (agouti, a grayer one, a sandy one). */
 export const RABBIT_COATS: readonly number[] = [0xffffff, 0xe4e6ee, 0xfff2dc];
 
-function rabbit(level: AnimalLevel): WildArt {
+/** A long flat furred foot from the hock (the heel, at the origin) forward to the toes, its sole pale. */
+function footPart(level: AnimalLevel): BufferGeometry {
+  const near = level === 'near';
+  const h = new Hide(0.14, 0.02);
+  h.skin({
+    rings: [
+      { p: [0, 0.001, -0.0075], rx: 0, ry: 0 },
+      { p: [0, 0.0008, -0.0035], rx: 0.0074, ry: 0.0068 },
+      ...(near ? [{ p: [0, -0.0002, 0.015] as V3, rx: 0.0095, ry: 0.0054 }] : []),
+      { p: [0, -0.0008, 0.036], rx: 0.0108, ry: 0.0042 },
+      { p: [0, -0.0012, 0.051], rx: 0, ry: 0 },
+    ],
+    seg: near ? 7 : 4,
+    paint: (p) => tone(0xf2ece2, 0xffffff, step(0.02, 0.05, p[2])),
+  });
+  return h.build();
+}
+
+function rabbit(level: AnimalLevel, hare = false): WildArt {
   const R = RABBIT;
-  const tints: Tints = { fur: R.fur, light: R.light };
-  const body = wpart(level, tints, (b) => {
-    // The arched back high over the loins, the round haunch, the chest smaller and lower.
-    // Shorter and rounder, a compact loaf with the arch highest over the hips.
-    b.loft({
-      rings: [
-        { p: [0, 0.05, -0.079], rx: 0, ry: 0 },
-        { p: [0, 0.051, -0.0745], rx: 0.019, ry: 0.024 },
-        { p: [0, 0.051, -0.063], rx: 0.03, ry: 0.037 },
-        { p: [0, 0.051, -0.043], rx: 0.034, ry: 0.042 },
-        { p: [0, 0.05, -0.019], rx: 0.0315, ry: 0.0385 },
-        { p: [0, 0.048, 0.005], rx: 0.0275, ry: 0.034 },
-        { p: [0, 0.047, 0.027], rx: 0.0235, ry: 0.03 },
-        { p: [0, 0.053, 0.045], rx: 0.017, ry: 0.022 },
-        { p: [0, 0.059, 0.057], rx: 0.012, ry: 0.016 },
-        { p: [0, 0.062, 0.064], rx: 0, ry: 0 },
-      ],
-      seg: 10,
-      // The thighs swell the haunch's lower sides (in the skin, so no seam), the knee up by the flank.
-      radial: (u, a) => {
-        const aa = Math.abs(a > Math.PI ? a - Math.PI * 2 : a);
-        const thigh = ss(0.04, 0.2, u) * ss(0.5, 0.3, u) * ss(0.9, 1.6, aa) * ss(2.75, 2.1, aa);
-        return 1 - 0.1 * ss(2.4, 3.14, aa) + 0.17 * thigh;
-      },
-      tint: (n, p) => ({
-        // A pale belly and chest, the nape behind the head pale too.
-        t: Math.max(
-          ss(-0.3, -0.75, n[1]),
-          ss(0.4, 0.85, n[2]) * ss(0.3, -0.2, n[1]) * 0.7,
-          ss(0.036, 0.05, p[2]) * ss(0.2, 0.7, n[1]) * 0.8,
-        ),
-        shade: 1 - 0.1 * ss(0.4, 0.95, n[1]),
-      }),
-    });
-  });
-  const head = wpart(level, tints, (b, near) => {
-    // The skull along its line from the back of the head to the nose, a little nose-down.
-    const back: V3 = [0, 0.084, 0.045];
-    const nose: V3 = [0, 0.0615, 0.101];
-    const at = (u: number, dy = 0): V3 => [
-      0,
-      back[1] + (nose[1] - back[1]) * u + dy,
-      back[2] + (nose[2] - back[2]) * u,
-    ];
-    b.loft({
-      rings: [
-        { p: at(0), rx: 0, ry: 0 },
-        { p: at(0.08), rx: 0.0112, ry: 0.0122 },
-        { p: at(0.3), rx: 0.0162, ry: 0.0172 },
-        { p: at(0.55, -0.001), rx: 0.0152, ry: 0.0152 },
-        { p: at(0.78, -0.0015), rx: 0.011, ry: 0.0116 },
-        { p: at(0.93, -0.001), rx: 0.0072, ry: 0.0076 },
-        { p: at(1, -0.0005), rx: 0, ry: 0 },
-      ],
-      seg: near ? 8 : 9,
-      tint: (n) => ({ t: ss(-0.25, -0.75, n[1]) * 0.85 }),
-    });
-    // Full cheeks below the eyes, the whisker pads either side of the split lip, the nose.
-    for (const s of [-1, 1]) {
-      b.ellipsoid([s * 0.0085, 0.0695, 0.071], [0.0085, 0.0095, 0.012], 6, 3, () => SOFT);
-      if (near) b.ellipsoid([s * 0.0046, 0.0628, 0.0925], [0.0056, 0.005, 0.0058], 5, 2, () => LIGHT);
-      wildEye(b, near, [s * 0.0147, 0.0778, 0.0712], [s * 0.85, 0.36, 0.28], 0.0052, 0xc9b28c);
-    }
-    b.ellipsoid([0, 0.0652, 0.0995], [0.0034, 0.0026, 0.0022], 5, 2, () => hexOf(0x6e4c46));
-    // The nape's pale patch where the ears join.
-    b.ellipsoid([0, 0.0835, 0.053], [0.0095, 0.0065, 0.0085], 5, 2, () => LIGHT);
-  });
-  const foot = wpart(
-    level,
-    tints,
-    (b, near) => {
-      // From the hock (the heel, at the origin) forward to the toes, the sole flat and pale.
-      b.loft({
-        // A long flat furred paw, wide at the toes, pale underneath and at the toes.
-        rings: [
-          { p: [0, 0.001, -0.0075], rx: 0, ry: 0 },
-          { p: [0, 0.001, -0.0045], rx: 0.0068, ry: 0.0068 },
-          { p: [0, 0.0002, 0.008], rx: 0.0088, ry: 0.006 },
-          { p: [0, -0.0006, 0.026], rx: 0.0108, ry: 0.0046 },
-          { p: [0, -0.001, 0.039], rx: 0.0106, ry: 0.0039 },
-          { p: [0, -0.0012, 0.047], rx: 0.0072, ry: 0.0031 },
-          { p: [0, -0.0013, 0.051], rx: 0, ry: 0 },
-        ],
-        seg: near ? 10 : 6,
-        radial: (_u, a) => 1 - 0.25 * ss(2.0, 3.14, Math.abs(a > Math.PI ? a - Math.PI * 2 : a)),
-        tint: (n, p) => ({ t: Math.max(ss(0.1, -0.5, n[1]), 0.75 * ss(0.034, 0.048, p[2])) }),
-      });
-    },
-    0.005,
-    1,
-  );
+  const own = hare ? LAGOMORPHS.hare : LAGOMORPHS.rabbit;
+  const { body, head } = rabbitParts(level, hare);
+  const foot = once(`foot:${level}`, () => footPart(level));
   return {
     body,
     head,
@@ -370,7 +274,9 @@ function rabbit(level: AnimalLevel): WildArt {
     shoulder: [0, 0, 0],
     stride: 0.22,
     shadow: 0.08,
-    parts: { body, head, foot, ear: wildEar(level), stick: wildStick(level) },
+    parts: { body, head, foot, ear: earOf(own.fur, own.inner, own.tip), stick: wildStick(level) },
+    fur: own.fur,
+    ears: hare ? 1.5 : 1,
     near: level === 'near',
   };
 }
@@ -436,67 +342,8 @@ export const DEER_SPOTS: [V3, V3][] = (() => {
   return out;
 })();
 
-function deer(level: AnimalLevel): WildArt {
+function deer(level: AnimalLevel, coat: DeerCoat = 'summer'): WildArt {
   const D = DEER;
-  const tints: Tints = { fur: D.fur, light: D.light };
-  const dark = 0x2a221c;
-  const body = wpart(level, tints, (b) => {
-    // A slim deep barrel, the withers a touch above the croup; the white rump patch (the target).
-    b.loft({
-      rings: DEER_BARREL,
-      seg: 10,
-      radial: (u, a) => {
-        // A tucked-up flank behind the ribs, the belly's line rising to the loins; the haunch and
-        // the shoulder swelling the sides above the legs.
-        const aa = Math.abs(a > Math.PI ? a - Math.PI * 2 : a);
-        const bottom = ss(2.2, 3.14, aa);
-        const side = ss(0.6, 1.3, aa) * ss(2.5, 1.8, aa);
-        const haunch = ss(0.06, 0.16, u) * ss(0.36, 0.22, u);
-        const shoulder = ss(0.6, 0.7, u) * ss(0.88, 0.76, u);
-        return 1 - bottom * 0.24 * ss(0.12, 0.24, u) * ss(0.55, 0.36, u) + 0.09 * side * (haunch + shoulder);
-      },
-      tint: (n, p) => ({
-        t: Math.max(ss(-0.5, -0.88, n[1]), ss(-0.15, -0.2, p[2]) * ss(0.15, -0.35, n[1] - n[2] * 0.7 - 0.45)),
-        shade: 1 - 0.14 * ss(0.5, 0.92, n[1]),
-      }),
-    });
-    // The scut of a tail on the rump.
-    b.ellipsoid([0, 0.416, -0.213], [0.012, 0.016, 0.01], 6, 3, () => LIGHT);
-  });
-  const head = wpart(level, tints, (b, near) => {
-    // The neck up and forward from the shoulders (its base inside the body), then the head: the
-    // forehead, a fine muzzle with the white chin and black nose and lip line.
-    b.loft({
-      rings: [
-        { p: [0, 0.345, 0.07], rx: 0.05, ry: 0.095 },
-        { p: [0, 0.395, 0.13], rx: 0.043, ry: 0.07 },
-        { p: [0, 0.442, 0.17], rx: 0.035, ry: 0.051 },
-        { p: [0, 0.484, 0.197], rx: 0.03, ry: 0.04 },
-        { p: [0, 0.53, 0.214], rx: 0.026, ry: 0.033 },
-      ],
-      seg: 7,
-      tint: (n) => ({ t: 0.75 * ss(0.3, 0.8, n[2] - n[1] * 0.5) }),
-    });
-    b.loft({
-      rings: [
-        { p: [0, 0.555, 0.197], rx: 0, ry: 0 },
-        { p: [0, 0.552, 0.207], rx: 0.024, ry: 0.025 },
-        { p: [0, 0.544, 0.236], rx: 0.03, ry: 0.031 },
-        { p: [0, 0.528, 0.272], rx: 0.0205, ry: 0.022 },
-        { p: [0, 0.514, 0.298], rx: 0.0135, ry: 0.0145 },
-        { p: [0, 0.509, 0.31], rx: 0.0095, ry: 0.0095 },
-        { p: [0, 0.508, 0.316], rx: 0, ry: 0 },
-      ],
-      seg: 8,
-      tint: (n, p) => ({ t: ss(0.29, 0.306, p[2]) * ss(0.2, -0.4, n[1]) }),
-    });
-    b.ellipsoid([0, 0.5105, 0.3115], [0.0092, 0.0082, 0.0062], 6, 3, () => hexOf(dark));
-    for (const s of [-1, 1]) {
-      wildEye(b, near, [s * 0.0262, 0.543, 0.254], [s * 0.88, 0.25, 0.4], 0.0072, 0xb89a78);
-      // The dark brow stripe from the eye to the nose (a roe's muzzle band), up close.
-      if (near) b.ellipsoid([s * 0.0135, 0.522, 0.288], [0.0055, 0.006, 0.012], 5, 3, () => hexOf(0x5a3a28));
-    }
-  });
   // Long fine legs: the foreleg's knee forward, the hind's hock high and back.
   const fore = { upper: 0.15, lower: 0.168, bend: 1 as const, rest: [0.1, -0.05] as [number, number] };
   const hind = { upper: 0.165, lower: 0.178, bend: -1 as const, rest: [-0.44, 0.18] as [number, number] };
@@ -506,19 +353,12 @@ function deer(level: AnimalLevel): WildArt {
     quadLeg({ x: 0.036, z: -0.13, ...hind }),
     quadLeg({ x: -0.036, z: -0.13, ...hind }),
   ];
-  const hoof = 0x221c18;
-  const limbs = quadLimbs(
-    level,
-    tints,
-    legs,
-    // A muscled shoulder and forearm, a thigh and gaskin; fine below knee and hock.
-    { top: 0.024, depth: 1.3, joint: 0.0098, shank: 0.0058, foot: 'cloven', footColor: hoof, footR: 0.0078 },
-    { top: 0.032, depth: 1.55, joint: 0.0108, shank: 0.0062, foot: 'cloven', footColor: hoof, footR: 0.0078 },
-  );
+  const { body, head, limbs } = deerParts(level, coat, legs);
+  const paint = DEER_COATS[coat];
   const parts: WildArt['parts'] = {
     body,
     head,
-    ear: wildEar(level),
+    ear: level === 'near' ? earOf(paint.fur, paint.inner, paint.tip) : undefined,
     stick: wildStick(level),
     upper: limbs.upperFore,
     upperHind: limbs.upperHind,
@@ -535,6 +375,7 @@ function deer(level: AnimalLevel): WildArt {
     parts,
     legs,
     limbs,
+    fur: paint.fur,
     near: level === 'near',
   };
 }
@@ -562,111 +403,7 @@ export const FOX = {
 
 function fox(level: AnimalLevel): WildArt {
   const F = FOX;
-  const tints: Tints = { fur: F.fur, light: F.light };
-  const dark = 0x2c2220;
-  const body = wpart(level, tints, (b) => {
-    // A body about one and a half times its legs' height, the chest deep and
-    // narrow, a waist, the haunch and the shoulders swelling the sides; a white throat and chest.
-    b.loft({
-      rings: [
-        { p: [0, 0.156, -0.108], rx: 0, ry: 0 },
-        { p: [0, 0.156, -0.098], rx: 0.024, ry: 0.029 },
-        { p: [0, 0.155, -0.077], rx: 0.033, ry: 0.04 },
-        { p: [0, 0.158, -0.047], rx: 0.028, ry: 0.034 },
-        { p: [0, 0.153, -0.012], rx: 0.029, ry: 0.043 },
-        { p: [0, 0.147, 0.026], rx: 0.031, ry: 0.053 },
-        { p: [0, 0.152, 0.057], rx: 0.03, ry: 0.051 },
-        { p: [0, 0.166, 0.084], rx: 0.025, ry: 0.04 },
-        { p: [0, 0.184, 0.1], rx: 0.018, ry: 0.028 },
-        { p: [0, 0.195, 0.108], rx: 0, ry: 0 },
-      ],
-      seg: 10,
-      radial: (u, a) => {
-        const aa = Math.abs(a > Math.PI ? a - Math.PI * 2 : a);
-        const side = ss(0.7, 1.4, aa) * ss(2.6, 1.9, aa);
-        const haunch = ss(0.05, 0.18, u) * ss(0.38, 0.24, u);
-        const shoulder = ss(0.52, 0.64, u) * ss(0.84, 0.7, u);
-        return 1 + 0.14 * side * (haunch + shoulder);
-      },
-      tint: (n, p) => ({
-        t: Math.max(ss(-0.55, -0.9, n[1]) * 0.8, ss(0.03, 0.08, p[2]) * ss(0.2, -0.45, n[1])),
-        shade: 1 - 0.12 * ss(0.5, 0.95, n[1]),
-      }),
-    });
-  });
-  const head = wpart(level, tints, (b, near) => {
-    // A broad skull, a fine pointed muzzle, white cheeks and lip, tall ears with black backs.
-    b.loft({
-      rings: [
-        { p: [0, 0.213, 0.128], rx: 0, ry: 0 },
-        { p: [0, 0.214, 0.136], rx: 0.026, ry: 0.026 },
-        { p: [0, 0.212, 0.158], rx: 0.036, ry: 0.032 },
-        { p: [0, 0.205, 0.186], rx: 0.029, ry: 0.026 },
-        { p: [0, 0.197, 0.214], rx: 0.016, ry: 0.016 },
-        { p: [0, 0.193, 0.238], rx: 0.0095, ry: 0.0095 },
-        { p: [0, 0.192, 0.249], rx: 0, ry: 0 },
-      ],
-      seg: near ? 8 : 10,
-      tint: (n, p) => ({
-        t: Math.max(
-          ss(0.16, 0.19, p[2]) * ss(0.25, -0.25, n[1]),
-          ss(-0.35, -0.75, n[1]) * ss(0.15, 0.17, p[2]),
-        ),
-      }),
-    });
-    // The neck's join, under the head and back into the body.
-    // With a ruff: fuller where the neck leaves the shoulders, white below.
-    b.loft({
-      rings: [
-        { p: [0, 0.158, 0.098], rx: 0.03, ry: 0.038 },
-        { p: [0, 0.178, 0.12], rx: 0.033, ry: 0.038 },
-        { p: [0, 0.196, 0.143], rx: 0.027, ry: 0.029 },
-        { p: [0, 0.206, 0.162], rx: 0.02, ry: 0.021 },
-      ],
-      seg: 6,
-      tint: (n) => ({ t: ss(0.1, -0.45, n[1]) }),
-    });
-    b.ellipsoid([0, 0.194, 0.2465], [0.0072, 0.0064, 0.006], 6, 3, () => hexOf(dark));
-    for (const s of [-1, 1]) {
-      const bx = s * 0.02;
-      b.loft({
-        rings: [
-          { p: [bx, 0.226, 0.15], rx: 0.0145, ry: 0.006 },
-          { p: [bx * 1.2, 0.248, 0.147], rx: 0.011, ry: 0.005 },
-          { p: [bx * 1.32, 0.27, 0.144], rx: 0.006, ry: 0.0035 },
-          { p: [bx * 1.38, 0.283, 0.142], rx: 0, ry: 0 },
-        ],
-        seg: 6,
-        side: [1, 0, 0],
-        // Black behind, red in front, the tip dark.
-        face: (i, _j, ang) => (i >= 2 || Math.cos(ang) < -0.2 ? hexOf(dark) : FUR),
-      });
-      if (near) b.ellipsoid([bx * 1.2, 0.244, 0.1515], [0.0075, 0.011, 0.002], 5, 3, () => hexOf(0xeadccc));
-      wildEye(b, near, [s * 0.019, 0.217, 0.186], [s * 0.6, 0.35, 0.72], 0.0047, 0xc89048);
-    }
-  });
-  head.translate(0, 0, -F.headBack);
-  const brush = wpart(
-    level,
-    tints,
-    (b) => {
-      // From its root at the origin back along -z: full, a little drooping, the tip white.
-      b.loft({
-        rings: [
-          { p: [0, 0.002, 0.006], rx: 0, ry: 0 },
-          { p: [0, 0, 0], rx: 0.014, ry: 0.015 },
-          { p: [0, -0.008, -0.05], rx: 0.03, ry: 0.032 },
-          { p: [0, -0.018, -0.105], rx: 0.034, ry: 0.034 },
-          { p: [0, -0.028, -0.15], rx: 0.026, ry: 0.026 },
-          { p: [0, -0.034, -0.178], rx: 0.012, ry: 0.012 },
-          { p: [0, -0.036, -0.19], rx: 0, ry: 0 },
-        ],
-        seg: 7,
-        tint: (_n, p) => ({ t: ss(-0.148, -0.165, p[2]), shade: 1 - 0.12 * ss(-0.08, -0.13, p[2]) }),
-      });
-    },
-    0.15,
-  );
+  const { body, head, brush } = foxParts(level, F.headBack);
   // Legs a little flexed at rest, so a trot sweeps a fox's long reach.
   const fore = {
     upper: F.foreBones[0],
@@ -728,105 +465,7 @@ export const HERON = {
 function heron(level: AnimalLevel): WildArt {
   const H = HERON;
   const tints: Tints = { fur: H.gray, light: H.light };
-  const dark = H.dark;
-  const body = wpart(level, tints, (b) => {
-    // A long hunched body, the folded wings over the back and flanks, the gray mantle, the pale
-    // breast's plumes hanging, the tail short under the wingtips.
-    b.loft({
-      rings: [
-        { p: [0, 0.262, -0.205], rx: 0, ry: 0 },
-        { p: [0, 0.27, -0.18], rx: 0.022, ry: 0.016 },
-        { p: [0, 0.282, -0.12], rx: 0.043, ry: 0.036 },
-        { p: [0, 0.3, -0.04], rx: 0.056, ry: 0.058 },
-        { p: [0, 0.318, 0.02], rx: 0.05, ry: 0.058 },
-        { p: [0, 0.335, 0.06], rx: 0.034, ry: 0.044 },
-        { p: [0, 0.345, 0.082], rx: 0, ry: 0 },
-      ],
-      seg: 10,
-      tint: (n, p) => ({
-        t: 0.85 * ss(-0.01, 0.06, p[2]) * ss(0.35, -0.35, n[1]),
-        shade: 1 - 0.16 * ss(-0.08, -0.17, p[2]),
-      }),
-    });
-    // The folded wings' dark primaries lying along the back to the tail.
-    for (const s of [-1, 1])
-      b.loft({
-        rings: [
-          { p: [s * 0.036, 0.312, -0.06], rx: 0, ry: 0 },
-          { p: [s * 0.036, 0.302, -0.1], rx: 0.012, ry: 0.016 },
-          { p: [s * 0.026, 0.284, -0.17], rx: 0.009, ry: 0.011 },
-          { p: [s * 0.014, 0.27, -0.22], rx: 0, ry: 0 },
-        ],
-        seg: 6,
-        side: [1, 0, 0],
-        face: () => hexOf(0x4a4c52),
-      });
-    // The breast's hanging plumes.
-    b.loft({
-      rings: [
-        { p: [0, 0.33, 0.055], rx: 0.02, ry: 0.012 },
-        { p: [0, 0.305, 0.058], rx: 0.024, ry: 0.012 },
-        { p: [0, 0.27, 0.048], rx: 0.014, ry: 0.008 },
-        { p: [0, 0.255, 0.04], rx: 0, ry: 0 },
-      ],
-      seg: 6,
-      side: [1, 0, 0],
-      face: () => LIGHT,
-    });
-  });
-  const head = wpart(
-    level,
-    tints,
-    (b, near) => {
-      // In the head's own frame (the top of the neck at the origin, looking +z): the throat, a
-      // narrow head with the black crown stripe and plume, and the long yellow dagger of a bill.
-      b.loft({
-        rings: [
-          { p: [0, -0.012, -0.006], rx: 0.0125, ry: 0.012 },
-          { p: [0, 0.002, 0.002], rx: 0.0135, ry: 0.0135 },
-          { p: [0, 0.008, 0.014], rx: 0.0145, ry: 0.014 },
-          { p: [0, 0.008, 0.03], rx: 0.0115, ry: 0.0115 },
-          { p: [0, 0.006, 0.041], rx: 0.0075, ry: 0.0085 },
-          { p: [0, 0.006, 0.046], rx: 0, ry: 0 },
-        ],
-        seg: 8,
-        tint: () => ({ t: 1 }),
-        face: (i, _j, ang) =>
-          i >= 1 &&
-          i <= 3 &&
-          Math.abs(ang - Math.PI / 2) > 1.05 &&
-          Math.abs(ang - Math.PI * 1.5) > 1.05 &&
-          Math.cos(ang) > 0.55
-            ? hexOf(dark)
-            : undefined,
-      });
-      b.tube(
-        [
-          [0, 0.005, 0.038],
-          [0, 0.0035, 0.07],
-          [0, 0.001, 0.1],
-          [0, -0.001, 0.118],
-        ],
-        [0.0062, 0.0045, 0.0026, 0],
-        near ? 6 : 4,
-        hexOf(0xd8a838),
-      );
-      b.tube(
-        [
-          [0, 0.017, 0.008],
-          [0, 0.017, -0.018],
-          [0, 0.008, -0.045],
-          [0, 0.0, -0.06],
-        ],
-        [0.0045, 0.004, 0.0028, 0],
-        4,
-        hexOf(dark),
-      );
-      for (const s of [-1, 1])
-        eye(b, near, [s * 0.0118, 0.007, 0.026], [s * 0.9, 0.15, 0.4], 0.0036, near ? 0xe8c040 : undefined);
-    },
-    0.49,
-  );
+  const { body, head } = heronParts(level);
   const wing = wpart(
     level,
     tints,
@@ -895,18 +534,25 @@ function starling(): WildArt {
   return { body, hips: [], neck: [0, 0, 0], shoulder: [0, 0, 0], stride: 1, shadow: 0, parts: { body } };
 }
 
-const BUILD: Record<WildKind, (level: AnimalLevel) => WildArt> = { deer, rabbit, fox, heron, starling };
+const BUILD: Record<WildKind, (level: AnimalLevel, coat: DeerCoat) => WildArt> = {
+  deer,
+  rabbit: (level) => rabbit(level),
+  hare: (level) => rabbit(level, true),
+  fox: (level) => fox(level),
+  heron: (level) => heron(level),
+  starling,
+};
 const built = new Map<string, WildArt>();
 
 /**
- * The parts of one wild animal at a make (`far`, or `near` up close; the starling has one),
- * built once; the layer clones what it instances.
+ * The parts of one wild animal at a make (`far`, or `near` up close; the starling has one), a roe in
+ * the coat of the season, built once; the layer clones what it instances.
  */
-export function wildArt(kind: WildKind, level: AnimalLevel = 'far'): WildArt {
-  const key = `${kind}:${kind === 'starling' ? 'far' : level}`;
+export function wildArt(kind: WildKind, level: AnimalLevel = 'far', coat: DeerCoat = 'summer'): WildArt {
+  const key = `${kind}:${kind === 'starling' ? 'far' : level}:${kind === 'deer' ? coat : ''}`;
   let a = built.get(key);
   if (!a) {
-    a = BUILD[kind](level);
+    a = BUILD[kind](level, coat);
     built.set(key, a);
   }
   return a;

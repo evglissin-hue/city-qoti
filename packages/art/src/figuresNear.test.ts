@@ -333,7 +333,7 @@ describe('the wildlife near make', () => {
     const d = frames(2);
     const deer = wildArt('deer', level);
     const buck = newDeerLook();
-    buck.antlers = true;
+    buck.antlers = 1;
     poseDeer(deer, quadRest(deer.legs!, 'stand'), base, buck, d[0]!);
     const fawn = newDeerLook();
     fawn.spots = true;
@@ -417,9 +417,9 @@ describe('the wildlife near make', () => {
       const geos = new Set<BufferGeometry>([wildArt('starling', level).body]);
       for (const fs of posed(level).values())
         for (const f of fs) for (let i = 0; i < f.n; i++) geos.add(f.geo[i]!);
-      // 16 at the far make (measured); 18 at the near (measured): the deer's hind thigh is its
-      // own part there (limbs.ts), and the fawn's spots and the buck's antlers are the far stick.
-      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 18);
+      // 16 at the far make; 19 near, where the deer's hind uppers and ears are parts of their own (limbs.ts,
+      // wildlife.ts). The fawn's spots and the buck's antlers are the far stick.
+      expect(geos.size, level).toBeLessThanOrEqual(level === 'far' ? 16 : 19);
     }
   });
 });
