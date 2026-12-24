@@ -10,7 +10,7 @@ import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { shell, windowRow, windowStyle, type Built } from './buildings';
-import { ivyPart } from './details';
+import { ivyLeaves } from './details';
 import { bar, block, cobble, cut, globe, lathe, off, rod, sheet, tone as shade, unit } from './handwork';
 import { doorSteps, flag, footFlowers, spire } from './landmark';
 import { finial, turret } from './massing';
@@ -527,7 +527,7 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
       const f: Face = alongX
         ? { dir: sign > 0 ? 'z+' : 'z-', plane: 0.5 + sign * T }
         : { dir: sign > 0 ? 'x+' : 'x-', plane: 0.5 + sign * T };
-      ivyPart(s, f, 0.05, 0.95, H + 0.04, rnd);
+      ivyLeaves(s, f, 0.05, 0.95, H + 0.04, rnd);
     }
     s.nearOnly(() => {
       s.surface(SURFACE.leaf);

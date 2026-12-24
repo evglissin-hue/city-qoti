@@ -77,8 +77,6 @@ The heaviest things at the doorstep are the market square and the town hall, abo
 
 **What should cost most, and what to turn down first**: the paint on near figures in a crowd (its fade, 0.0015 to 0.0042, in `tailor.ts`, or the preset's `figureNear`); then the close level, built as one walks past a house (`CLOSE_DISTANCE`, `CLOSE_MOST`); then the glass, on the pixels of windows only.
 
-**Still crude beside it**: the pots the house dressing sets by a shop's door (`yard-pots`, `layers/dressing.ts`) hold flowers of eight faces each, in the middle of the lane one looks at longest.
-
 **Not looked at**: snow, frost and rain on the new glass; the Age of Steam's terraces in the running game (in the gallery, yes); Low, High and Ultra; the evening walk's own camera; an eye, a blink and a passing shadow in motion; a real graphics card.
 
 **What I would do next**: a door that opens for whoever comes home, and shuts behind them; a hand that draws the curtain at dusk; two or three shapes of face, so that a crowd is not all one family.

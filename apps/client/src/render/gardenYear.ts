@@ -23,6 +23,8 @@ export const GARDEN = {
   wisteria: 15,
   /** Virginia creeper and vine: nothing to look at till it turns. */
   creeper: 16,
+  /** Ivy: green all year, and shiny about it. */
+  ivy: 17,
 } as const;
 export type GardenKind = (typeof GARDEN)[keyof typeof GARDEN];
 
@@ -162,6 +164,19 @@ export const GARDEN_YEAR: readonly GardenYear[] = [
       [0.82, 0.2, 0.05],
     ],
     turns: 0,
+    spray: LEAF_KIND.broad,
+    fruitCut: LEAF_KIND.fruit,
+  },
+  {
+    name: 'ivy',
+    bloom: NEVER,
+    leaf: null,
+    fruit: NEVER,
+    autumn: [
+      [0.24, 0.31, 0.12],
+      [0.24, 0.31, 0.12],
+    ],
+    turns: 9,
     spray: LEAF_KIND.broad,
     fruitCut: LEAF_KIND.fruit,
   },

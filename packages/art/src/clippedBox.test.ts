@@ -39,6 +39,7 @@ describe('clipped box', () => {
       'clipped-box',
       'climbing-rose',
       'creeper',
+      'ivy',
       'wisteria',
       'hedge-box',
       'hedge-rose',

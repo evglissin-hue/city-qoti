@@ -6,6 +6,7 @@ import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { flowerBank, flowerDrifts } from './blooms';
+import { IVY as IVY_PATCH } from './climbers';
 import { plantHedge } from './hedges';
 import { vegPlot } from './kitchen';
 import type { GardenEdge } from './district';
@@ -31,8 +32,33 @@ import { SURFACE } from '../surface';
 export const IVY = 0x5f9350;
 export const IVY_LIGHT = 0x84b35c;
 
-/** Ivy climbing a wall from the ground: a lumpy band of leaves between u0 and u1, up to `top`. */
+/** Which way about a kit's own +y a thing that faces +z is turned to stand against each wall. */
+const TURNED: Readonly<Record<Face['dir'], number>> = {
+  'z+': 0,
+  'x+': Math.PI / 2,
+  'z-': Math.PI,
+  'x-': -Math.PI / 2,
+};
+
+/** Ivy climbing a wall from the ground between u0 and u1, up to `top`: planted (climbers.ts), as a rose is. */
 export function ivyPart(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  u1: number,
+  top: number,
+  rnd: () => number,
+): void {
+  // (The draws are those of the leaves it once was, so whatever is built after it stays as it is.)
+  const { seed } = ivySpots(u0, u1, top, rnd);
+  const size = Math.max(0.45, Math.min(1.15, top / IVY_PATCH.high));
+  const stretch = Math.max(0.8, Math.min(1.25, (u1 - u0) / (IVY_PATCH.wide * size)));
+  const at = facePoint(f, (u0 + u1) / 2, 0, 0);
+  s.plant('ivy', at, seed, size, TURNED[f.dir], seed % IVY_PATCH.shapes, stretch);
+}
+
+/** Ivy on a wall whose layer draws no plants (the Watch's): its leaves, laid like shingles. */
+export function ivyLeaves(
   s: ShapeBuilder,
   f: Face,
   u0: number,
@@ -43,13 +69,14 @@ export function ivyPart(
   s.nearOnly(() => ivyNear(s, f, u0, u1, top, rnd));
 }
 
-function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, rnd: () => number): void {
+/** Where the leaves of a patch sit, and the dice of the patch. */
+function ivySpots(
+  u0: number,
+  u1: number,
+  top: number,
+  rnd: () => number,
+): { spots: { u: number; y: number; r: number; color: number }[]; seed: number } {
   const n = Math.max(4, Math.round((u1 - u0) * 9 + top * 7));
-  // Ivy is leaves. Each of the old leaf blobs (the same draws from the stream as ever: t, the u
-  // jitter, r, the color pick and `vary`'s two) is now a spray of two or three leaves shingled on the
-  // wall: a pointed shield folded along its midrib, tip down and tipped a little out, so each half
-  // takes the light its own way and the patch reads as foliage from the street. (V2B laid brush dabs
-  // here: flat dark triangles from close to.)
   const spots: { u: number; y: number; r: number; color: number }[] = [];
   let seed = 0;
   for (let i = 0; i < n; i++) {
@@ -63,6 +90,14 @@ function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, 
     const color = vary(rnd() < 0.5 ? IVY : IVY_LIGHT, rnd, 0.8);
     spots.push({ u, y, r, color });
   }
+  return { spots, seed };
+}
+
+function ivyNear(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, rnd: () => number): void {
+  // Each spot is a spray of two or three leaves shingled on the wall: a pointed shield folded along its
+  // midrib, tip down and tipped a little out, so each half takes the light its own way and the patch reads
+  // as foliage from the street.
+  const { spots, seed } = ivySpots(u0, u1, top, rnd);
   // The leaves draw from a stream of their own, so the kit's stream is as it always was.
   const own = seeded(seed + 7);
   const out = outwardOf(f);

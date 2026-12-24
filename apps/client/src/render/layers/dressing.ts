@@ -14,6 +14,7 @@ import {
   EAVES_TOP,
   eavesLineOf,
   placementFree,
+  plantingOf,
   resolveDressing,
   rulesFor,
   SIGN_SIZE,
@@ -58,6 +59,7 @@ import type { LightDisc } from '../lightMap';
 import { lampColor } from '../lighting';
 import { lotsFor, yardOf, type ScreenLots, type YardRect } from '../lots';
 import { levelFor, SMALL_RADIUS, type Level } from '../lod';
+import { plantingBoard } from '../plantingBoard';
 import { groundY } from '../surface';
 import { setWoodpiles, woodpilesIn } from '../woodpiles';
 import type { LayerContext, RenderLayer } from './types';
@@ -350,6 +352,8 @@ interface Cached {
   placements: Placement[];
   insts: Inst[];
   lamps: LightDisc[];
+  /** What its pots have growing in them, by the ids it is posted under (plantingBoard.ts). */
+  beds: string[];
 }
 
 interface PieceInfo {
@@ -789,6 +793,8 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
   function dropInsts(c: Cached): void {
     for (const i of c.insts) batch?.remove(i.instance);
     c.insts = [];
+    if (ctx) for (const id of c.beds) plantingBoard(ctx.mirror).delete(id);
+    c.beds = [];
   }
 
   function lampsOf(b: BuildingView, placements: readonly Placement[], insts: readonly Inst[]): LightDisc[] {
@@ -845,6 +851,12 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
         shrink: 1,
       });
       kept.push(p);
+      const planting = plantingOf(near);
+      if (planting.sown.length || planting.woody.length) {
+        const id = `step:${b.id}:${i}`;
+        plantingBoard(ctx!.mirror).set(id, planting, m, p.seed);
+        c.beds.push(id);
+      }
     });
     c.insts = insts;
     c.lamps = lampsOf(b, kept, insts);
@@ -912,7 +924,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
       }
       const before = hit?.placements ?? [];
       const samePlacements = signature(before) === signature(placements);
-      const entry: Cached = hit ?? { key, mkey, placements, insts: [], lamps: [] };
+      const entry: Cached = hit ?? { key, mkey, placements, insts: [], lamps: [], beds: [] };
       entry.key = key;
       entry.mkey = mkey;
       if (samePlacements && hit) {
@@ -1089,6 +1101,7 @@ export function dressingLayer(rules: readonly DressingRule[] = content.dressingR
     },
     dispose() {
       ctx?.env?.lightWriter.clear('yards');
+      if (ctx) plantingBoard(ctx.mirror).retain('step:', new Set());
       batch?.dispose();
       batch = null;
       for (const g of geoms.values()) g.dispose();

@@ -6,7 +6,7 @@
 // the paint, so a module matches the district style it lands on. Both levels: the builder draws
 // the far versions at 'low'.
 import { Color, type BufferGeometry } from 'three';
-import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { plantingOf, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
@@ -482,8 +482,13 @@ export function fitModules(base: BufferGeometry, opts: KitBuildOptions | undefin
     if (side) ivyPart(s, side, fit.z1 - 0.45, fit.z1 + 0.02, eave - 0.05, rnd);
   }
   s.surface(SURFACE.plain);
-  if (s.triangles === 0) return g;
   const add = s.build();
+  // (Ivy is planted, not drawn: a module of nothing else has no faces and still something to hand on.)
+  const { woody, sown } = plantingOf(add);
+  if (s.triangles === 0 && woody.length === 0 && sown.length === 0) {
+    add.dispose();
+    return g;
+  }
   const merged = mergeFlat([g, add]);
   g.dispose();
   add.dispose();

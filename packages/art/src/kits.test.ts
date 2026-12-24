@@ -109,6 +109,7 @@ const PLANTED: ReadonlySet<string> = new Set([
   'hedge-box',
   'hedge-rose',
   'hedge-thorn',
+  'ivy',
   'pear',
   'pleached',
   'plum',

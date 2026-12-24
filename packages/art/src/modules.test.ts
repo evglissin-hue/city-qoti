@@ -1,5 +1,6 @@
 // Modules fit any home kit at both levels.
 import { describe, expect, it } from 'vitest';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
 import { EXTRA_FLOOR, fitModules, fitOf } from './kits/modules';
 import type { KitBuildOptions } from './kits/types';
@@ -44,7 +45,16 @@ describe('modules (C5E)', () => {
         const low = kit.build({ ...opts, lod: 'low' });
         const fh = fitModules(high, opts);
         const fl = fitModules(low, { ...opts, lod: 'low' });
-        expect(tris(fh), `${id} ${m}`).toBeGreaterThan(tris(high));
+        // (Ivy is planted, not drawn: it is there as a plant to post, at both levels.)
+        if (m === 'ivy')
+          for (const [fitted, bare] of [
+            [fh, high],
+            [fl, low],
+          ] as const)
+            expect(plantingOf(fitted).woody.length, `${id} ${m}`).toBeGreaterThan(
+              plantingOf(bare).woody.length,
+            );
+        else expect(tris(fh), `${id} ${m}`).toBeGreaterThan(tris(high));
         expect(tris(fl), `${id} ${m} low`).toBeLessThanOrEqual(tris(fh));
         expect(Object.keys(fl.attributes).sort(), `${id} ${m}`).toEqual(Object.keys(fh.attributes).sort());
         expect(tris(fh) - tris(high), `${id} ${m} budget`).toBeLessThan(1200);
