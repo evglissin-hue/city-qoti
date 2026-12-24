@@ -78,7 +78,7 @@ export const lampsDuet: DuetDef = {
   ],
   hours: [18, 23],
   notNow: 'Nobody would see it by daylight. It keeps till six, when the lamps are wanted.',
-  ask: ['The lamps of {thing} have been left dark, with a taper in a jar at each end.'],
+  ask: ['{thing} was left dark, with a taper at each end.'],
   closes: {
     pair: ['An evening, one of you at each end, and no hurry at all.'],
     solo: ['An evening, you at one end of it, {helper} at the other, and no hurry at all.'],
