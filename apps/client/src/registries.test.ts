@@ -65,6 +65,7 @@ describe('registries', () => {
       'terrain',
       'tree',
       'wall',
+      'way',
       'zone',
     ]);
   });

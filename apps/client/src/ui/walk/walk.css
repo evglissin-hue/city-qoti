@@ -339,6 +339,9 @@
   transform-origin: 50% 0;
   animation: walk-offer-in 0.9s ease-out both;
 }
+.walk-offer kbd {
+  color: var(--ink);
+}
 .walk-offer:hover {
   background: transparent;
   animation: walk-offer-swing 1.4s ease-in-out;
