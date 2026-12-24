@@ -43,4 +43,21 @@ The five tracks ran side by side on V8 and joined on `cycle/v9-stone-boat-and-be
 - **The evening and the night were a shade too dark to play in.** V9C's low sun leaves most of a street in the shade by six, and its night was a quarter darker than V7's; the sky's share of the light is up a sixth from five to seven and a fifth by night.
 - **The title's two pictures** are of this valley again (`npm run shots -- stills`).
 
-@@TABLE@@
+**What it costs.** Processor time in the software renderer, `grown`, Medium at 1,280 by 800, the live game, V8 and this (E1 under it) taking turns at every view on a busy machine (`tools/measure/side-by-side.mjs`; the least of three to five turns):
+
+| | Live (`main`) | V8 | V9 | V9 to live | V9 to V8 |
+|---|---|---|---|---|---|
+| Opening the valley, s | 5 | 9.4 | 9.3 | 1.86 | 0.99 |
+| The village, moving, ms | 2,180 | 2,300 | 2,497 | 1.15 | 1.09 |
+| The village, still | 3,737 | 4,390 | 4,703 | 1.26 | 1.07 |
+| A street, moving, ms | 1,983 | 2,097 | 2,353 | 1.19 | 1.12 |
+| A street, still | 3,807 | 2,290 | 2,847 | 0.75 | 1.24 |
+| The town from 120, moving, ms | 2,103 | 2,233 | 2,657 | 1.26 | 1.19 |
+| The town from 120, still | 3,847 | 3,527 | 4,123 | 1.07 | 1.17 |
+| The river near, moving, ms | 1,713 | 2,300 | 2,147 | 1.25 | 0.93 |
+| The river near, still | 2,927 | 3,500 | 3,760 | 1.28 | 1.07 |
+| In a wood, moving, ms | 1,873 | 2,550 | 2,523 | 1.35 | 0.99 |
+| In a wood, still | 3,533 | 4,067 | 4,987 | 1.41 | 1.23 |
+| Triangles, the village | 820,315 | 728,685 | 816,602 | 1.00 | 1.12 |
+
+Beside V8 the round costs a frame about nothing by the river and in a wood and a tenth to a fifth more in the town, most of it the ground's puddles and the air's fog on every pixel. Beside the live game all of it together, V7, V8, E1 and this, costs a moving frame a sixth to a third more and opening a valley nearly twice the processor time, which is V8's trees being grown and their shaders made. A graphics chip minds leaves over leaves far less than a processor does; the numbers that decide are the two laptops' (Settings, Measure this laptop). To turn down first: `blows` in `layers/weather.ts` and `qPuddles`, then the paint on near figures (`tailor.ts`), then `CRITTER_CAP`. What loads before the valley shows is 1,231 KB of script gzipped (E1 1,091, V8 850, live 760), under the 1.5 MB of `22-quality.md`.
