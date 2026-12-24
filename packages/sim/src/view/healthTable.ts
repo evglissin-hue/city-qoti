@@ -236,8 +236,9 @@ export class TableWatch {
       if (due) this.before = { due: day + 1, reached: reached(state) };
     }
     if (!this.before || day !== this.before.due || hour < 6) return;
-    const { reached: was } = this.before;
+    const { due, reached: was } = this.before;
     this.before = null;
+    const did = state.wilds.moves.filter((m) => m.due === due && m.standing === 'made').map((m) => m.turn);
     const now = reached(state);
     for (const id of was) {
       const b = findById(state.buildings, id);
@@ -245,7 +246,7 @@ export class TableWatch {
         out.push({
           kind: 'turn-cut-off',
           id,
-          text: `${b.def} #${id}: nobody can walk to it since the valley took its turn`,
+          text: `${b.def} #${id}: nobody can walk to it since the valley took its turn (${did.join(', ') || 'none made'})`,
         });
     }
   }

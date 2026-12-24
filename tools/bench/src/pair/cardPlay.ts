@@ -3,12 +3,14 @@
 // both, and does the plainest thing that would do it (`cardFollower.ts`). What is not to do with building
 // (the draft, the meeting, the riddle, what takes two) is done at the table by its own player.
 import { TABLE } from '@qoti/content';
-import type { TableLine } from '@qoti/sim';
+import { PENNIES_PER_COIN, type TableLine } from '@qoti/sim';
 import type { Seat } from './company';
 import type { Table } from './table';
 
 /** The hours they look at it. */
 const LOOKS = [8, 15] as const;
+/** Coins two people keep in the purse before they buy anything to look at: the town has to eat and build. */
+const PURSE = 20;
 /** Lines that are played at the table and not built in the town. */
 const AT_THE_TABLE: ReadonlySet<string> = new Set(['duets', 'hand', 'meeting', 'riddle']);
 
@@ -66,6 +68,11 @@ export class CardPlay {
       if (l.done !== undefined || AT_THE_TABLE.has(source(l.key))) continue;
       const seat = this.whose(l, who);
       if (seat === null) continue;
+      // Neither of them buys a flower bed with the last of the housekeeping: that can wait a day.
+      if (l.take && l.weight < TABLE.urgent && t.w.economy.treasury < PURSE * PENNIES_PER_COIN) {
+        t.note('card.purse', this.kindOf(l));
+        continue;
+      }
       const did = t.follower.follow(l);
       const m = this.met.get(`${l.day} ${l.key}`);
       if (m && did) m.tried = did;

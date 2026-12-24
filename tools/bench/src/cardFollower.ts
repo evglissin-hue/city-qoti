@@ -951,8 +951,11 @@ export class Follower {
         for (let dz = -k; dz <= k; dz++)
           for (let dx = -k; dx <= k; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== k) continue;
-            for (const rot of [0, 1, 2, 3] as const)
+            for (const rot of [0, 1, 2, 3] as const) {
+              // Not across somebody's doorstep, as anybody would see who had the thing in hand.
+              if (this.p.coversDoor(def.id, cx + dx, cz + dz, rot)) continue;
               if (this.do({ t: 'project.start', def: def.id, x: cx + dx, z: cz + dz, rot }, 1)) return true;
+            }
           }
     return false;
   }

@@ -79,6 +79,17 @@ console.log(
     tallies,
     never: pair?.duetting.never() ?? [],
     marks: Object.fromEntries(pair?.marks ?? []),
+    // What the seasons were made of, and the town's customs, and what the valley did: for finding a cause.
+    hands: [
+      ...w.hand.past.map((p) => [p.season, ...p.cards.map(([c, kept]) => `${c}${kept ? '*' : ''}`)]),
+      ...(w.hand.season ? [[w.hand.season.season, ...w.hand.season.cards.map((u) => u.card)]] : []),
+    ],
+    customs: w.meeting.settled.map((s) => [s.day, s.id]),
+    turns: [
+      ...w.wilds.past.map((p) => [p.year, p.power, p.turn, p.standing]),
+      ...w.wilds.moves.map((m) => [m.due, m.power, m.turn, m.standing]),
+    ],
+    riddles: w.riddle.past.map((p) => [p.season, p.id, p.answer ?? 'stopped']),
     flags: pair?.table.flags ?? [],
     health,
   })}`,
