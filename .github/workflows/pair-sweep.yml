@@ -19,7 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - id: read
-        run: echo "rows=$(node -p 'JSON.stringify(JSON.parse(require("fs").readFileSync("tools/bench/src/pair/sweep.json", "utf8")))')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "rows=$(node -p 'JSON.stringify(JSON.parse(require("fs").readFileSync("tools/bench/src/pair/sweep.json", "utf8")).map((r, i) => ({ i, name: r.name })))')" >> "$GITHUB_OUTPUT"
 
   play:
     needs: plan
@@ -41,8 +42,9 @@ jobs:
         run: npm ci
       - name: Play
         env:
-          RUNS: ${{ join(matrix.row.runs, '|') }}
+          ROW: ${{ matrix.row.i }}
         run: |
           mkdir -p out
+          RUNS=$(node -p 'JSON.parse(require("fs").readFileSync("tools/bench/src/pair/sweep.json", "utf8"))[process.env.ROW].runs.join("|")')
           echo "$RUNS" | tr '|' '\n' | nl -ba -w2 -s' ' | xargs -P 4 -I{} bash -c 'set -- {}; n=$1; shift; "$@" > "out/$n.txt" 2>&1; echo "exit $?" >> "out/$n.txt"'
           for f in out/*.txt; do echo "=== $f"; cat "$f"; done
