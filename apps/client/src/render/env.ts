@@ -91,6 +91,11 @@ export interface WorldEnv {
   leaf: { value: Vector3 };
   /** What is up on the woods' floor (`seasonBlendAt`): x bluebells, y foxgloves, z fungi, 0 to 1 each. */
   floor: { value: Vector3 };
+  /**
+   * The day of the year, 0 to 24 from spring's first midnight, in quarters of a day: what people plant keeps
+   * its own days in it (gardenYear.ts).
+   */
+  year: { value: number };
   wet: { value: number };
   snowfall: { value: number };
   fog: { value: number };
@@ -195,6 +200,7 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
     env.floor.value.x === (b.bells ?? 0) &&
     env.floor.value.y === (b.foxgloves ?? 0) &&
     env.floor.value.z === (b.fungi ?? 0) &&
+    env.year.value === (b.year ?? NOON_OF_SUMMER) &&
     env.sward.value.equals(sward.set(...(b.sward ?? HIGH_SUMMER)))
   )
     return false;
@@ -206,11 +212,14 @@ export function applySeasonBlend(env: WorldEnv, b: SeasonBlend): boolean {
   env.berry.value = b.berry ?? 0;
   env.leaf.value.set(b.leafOut ?? 1, b.leafDown ?? 0, b.turned ?? 0);
   env.floor.value.set(b.bells ?? 0, b.foxgloves ?? 0, b.fungi ?? 0);
+  env.year.value = b.year ?? NOON_OF_SUMMER;
   env.sward.value.set(...(b.sward ?? HIGH_SUMMER));
   return true;
 }
 
 const HIGH_SUMMER = [1, 0, 0, 0] as const;
+/** The day of the year where nobody says: high summer, everything in leaf. */
+const NOON_OF_SUMMER = 9.5;
 const sward = new Vector4();
 
 /** Anisotropic filtering of the pattern array per preset (capped by the GPU's maximum). */
@@ -269,6 +278,7 @@ export function createWorldEnv(camera: PerspectiveCamera): WorldEnv {
     berry: { value: 0 },
     leaf: { value: new Vector3(1, 0, 0) },
     floor: { value: new Vector3() },
+    year: { value: NOON_OF_SUMMER },
     wet: { value: 0 },
     snowfall: { value: 0 },
     fog: { value: 0 },

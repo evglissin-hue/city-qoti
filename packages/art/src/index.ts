@@ -1,4 +1,15 @@
-export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  mixHex,
+  plantingOf,
+  seeded,
+  setPlanting,
+  ShapeBuilder,
+  vary,
+  type Planted,
+  type Planting,
+  type Sown,
+  type V3,
+} from './geometry';
 export {
   HERB_CELL,
   HERB_FRAME,

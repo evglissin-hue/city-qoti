@@ -87,6 +87,53 @@ export function mixHex(a: number, b: number, t: number): number {
 }
 
 /**
+ * Something that grows in a kit (`ShapeBuilder.plant`). A kit says what is planted in it and where, and
+ * draws only what is made: the pot, the stakes, the soil. Whoever shows the kit draws the plant itself, in
+ * the woods' own material, so a garden's tree is grown as a hillside's is (the client's render/planting.ts).
+ */
+export interface Planted {
+  /** The plant's own kit (`kits/fruitTrees.ts`, `kits/hedges.ts`, `kits/climbers.ts`). */
+  id: string;
+  at: V3;
+  /** Its turn about +y (radians), and its size beside a common one of its kind. */
+  yaw: number;
+  size: number;
+  /** Its own dice: which of its kind's shapes it is. */
+  seed: number;
+}
+
+/** A flower, an herb or a leafy vegetable of the plant sheet (herbs.ts), as a kit sows it (`ShapeBuilder.sow`). */
+export interface Sown {
+  herb: string;
+  at: V3;
+  /** Its size beside a full-grown one, and its own dice. */
+  size: number;
+  seed: number;
+  /** It stands against something (a wall, a hedge, the side of a pot) and keeps its own depth. */
+  before: boolean;
+}
+
+/** What grows in a kit, beside its geometry. */
+export interface Planting {
+  readonly woody: readonly Planted[];
+  readonly sown: readonly Sown[];
+}
+
+const NOTHING: Planting = { woody: [], sown: [] };
+
+/** What grows in a kit's geometry (`ShapeBuilder.build` hands it on). */
+export function plantingOf(g: BufferGeometry): Planting {
+  return (g.userData.planting as Planting | undefined) ?? NOTHING;
+}
+
+/** Gives a geometry what grows in it (a merge of several has what grew in each). */
+export function setPlanting(g: BufferGeometry, planting: Planting): BufferGeometry {
+  if (planting.woody.length || planting.sown.length) g.userData.planting = planting;
+  else delete g.userData.planting;
+  return g;
+}
+
+/**
  * Accumulates flat-shaded, vertex-colored triangles and emits one non-indexed geometry.
  * Faces take an outward hint and flip themselves if needed, so winding mistakes cannot
  * produce inside-out pieces. Every geometry carries a `glow` attribute (1 on panes and flames),
@@ -138,6 +185,8 @@ export class ShapeBuilder {
   /** A face's jitter factor while `quad` draws its two triangles (NaN when unset). */
   private faceK = Number.NaN;
   private readonly occluders: Occluder[] = [];
+  private woody: Planted[] = [];
+  private sown: Sown[] = [];
   /** The level this builder draws. Parts read it to draw their far version. */
   readonly lod: Lod;
   /** The vertex AO `build()` bakes by default. */
@@ -1193,8 +1242,27 @@ export class ShapeBuilder {
     return this;
   }
 
+  /**
+   * Plants a tree, a hedge or a climber: `id` is its own kit, `seed` picks its shape. It is not drawn into
+   * this builder but handed on with the geometry (`plantingOf`), the same at both levels, whatever is
+   * silent.
+   */
+  plant(id: string, at: V3, seed: number, size = 1, yaw = 0): this {
+    this.woody.push({ id, at, yaw, size, seed });
+    return this;
+  }
+
+  /** Sows a flower of the plant sheet (`HERBS`), as `plant` does; `before` where it stands against something. */
+  sow(herb: string, at: V3, seed: number, size = 1, before = false): this {
+    this.sown.push({ herb, at, size, seed, before });
+    return this;
+  }
+
   /** Moves everything built so far (used to lift or offset a finished piece). */
   translate(x: number, y: number, z: number): this {
+    const moved = <T extends { at: V3 }>(p: T): T => ({ ...p, at: [p.at[0] + x, p.at[1] + y, p.at[2] + z] });
+    this.woody = this.woody.map(moved);
+    this.sown = this.sown.map(moved);
     for (let i = 0; i < this.n * 3; i += 3) {
       this.positions[i]! += x;
       this.positions[i + 1]! += y;
@@ -1205,6 +1273,13 @@ export class ShapeBuilder {
 
   /** Scales everything built so far about the origin (used for tree growth stages). */
   scale(k: number): this {
+    const grown = <T extends { at: V3; size: number }>(p: T): T => ({
+      ...p,
+      at: [p.at[0] * k, p.at[1] * k, p.at[2] * k],
+      size: p.size * k,
+    });
+    this.woody = this.woody.map(grown);
+    this.sown = this.sown.map(grown);
     for (let i = 0; i < this.n * 3; i++) this.positions[i]! *= k;
     return this;
   }
@@ -1284,6 +1359,6 @@ export class ShapeBuilder {
       b.max.addScalar(card);
       g.boundingSphere!.radius += card;
     }
-    return g;
+    return setPlanting(g, { woody: this.woody, sown: this.sown });
   }
 }

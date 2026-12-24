@@ -13,6 +13,7 @@ import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
+import * as Ft from './fruitTrees';
 import * as Gd from './garden';
 import * as Gy from './gardens';
 import * as Gn from './greens';
@@ -50,6 +51,7 @@ import * as Y from './yard';
 export const kits: readonly Kit[] = [
   La.anthill,
   Tr.apiaryKit,
+  Ft.apple,
   Pl.appleTree,
   Gn.arborSeat,
   TD.awning,
@@ -88,6 +90,7 @@ export const kits: readonly Kit[] = [
   Md.carvedStone,
   Tr.chandlerKit,
   V.cheesemakerKit,
+  Ft.cherry,
   Pl.cherryTree,
   V.choppingShedKit,
   V.ciderPressKit,
@@ -107,6 +110,7 @@ export const kits: readonly Kit[] = [
   Wa.driftLog,
   Cp.duckPond,
   Wa.edgeFlowers,
+  Ft.espalier,
   Ng.fallenLeaves,
   N.fallenLog,
   W.farmhouseKit,
@@ -206,6 +210,7 @@ export const kits: readonly Kit[] = [
   Cp.ornamentalTree,
   Gd.owlBox,
   Df.palisadeKit,
+  Ft.pear,
   Pl.pearTree,
   N.pebbles,
   Cz.picnicBlanket,
@@ -216,6 +221,8 @@ export const kits: readonly Kit[] = [
   Df.pitTrapKit,
   Pl.planter,
   Pl.planterWall,
+  Ft.pleached,
+  Ft.plum,
   An.ponyKit,
   T.poplar,
   Ts.postOfficeKit,

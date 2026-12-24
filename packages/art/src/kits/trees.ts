@@ -89,6 +89,8 @@ export const GROWS = {
   fallen: 8,
   /** Fungi: up through autumn. */
   fungus: 9,
+  /** Fruit that has come down and lies under its tree till the frost. */
+  windfall: 10,
 } as const;
 
 /** What a card is, the size of its corner's place (`card.zw`), as the crown material reads it. */
@@ -641,7 +643,7 @@ const MISTLETOE = 0xa9b95c;
 const TWIG_HAZE = 0x9a827c;
 
 /** What a species is made of, where its form leaves off. */
-interface Species {
+export interface Species {
   seed: number;
   /** Its leaves, and how far a lobe's own color strays from them. */
   leaf: number;
@@ -983,8 +985,8 @@ function fewLobes(c: PaintedCrown, most: number): PaintedCrown {
   return { ...c, lobes: kept.map((l) => ({ ...l, r: [l.r[0] * k, l.r[1] * k, l.r[2] * k] as V3 })) };
 }
 
-/** Draws a form: wood, then leaf. */
-function draw(
+/** Draws a form: wood, then leaf. Returns the crown it painted, for whoever hangs more on it. */
+export function drawTree(
   t: TreeBuilder,
   form: TreeForm,
   S: Species,
@@ -995,7 +997,7 @@ function draw(
   year: number,
   solid: boolean,
   afar: boolean,
-): void {
+): PaintedCrown | null {
   const rnd = seeded(seed * 13 + 5);
   // The leaves have dice of their own: near and far draw different wood and must paint the same crown.
   const hue = seeded(seed * 13 + 6);
@@ -1096,12 +1098,13 @@ function draw(
   });
   const own = form.lobes.filter((l) => !l.guest);
   const guests = form.lobes.filter((l) => l.guest);
+  let crown: PaintedCrown | null = null;
   if (own.length) {
     const whole = paint(form, own, S, leaf, seed * 7 + 3, hue);
-    const crown = afar ? fewLobes(whole, AFAR.lobes) : whole;
+    crown = afar ? fewLobes(whole, AFAR.lobes) : whole;
     if (solid) {
       t.lumps(crown);
-      return;
+      return crown;
     }
     // (The old pine of the hilltops has tables of needles in place of boughs, and keeps them all year too.)
     if (pine || S.cones || year & TREE_YEAR.leaf) t.crown(crown, far);
@@ -1127,6 +1130,7 @@ function draw(
         (s) => void s.blob(p[0], p[1] - 0.03, p[2], 0.012, 0.024, 0.012, 0x84603f, 0, undefined, 0, 0xa37a50),
       );
     }
+  return crown;
 }
 
 /** The fine twigs that fill each lobe of a bare crown, over the boughs and branches that lead to it. */
@@ -1207,7 +1211,7 @@ export function fruit(
 }
 
 /** A willow's (or a birch's) hanging whips: curtains that turn about their own stems and thin with the leaf. */
-function curtains(
+export function curtains(
   t: TreeBuilder,
   whips: readonly Whip[],
   hex: number,
@@ -1247,7 +1251,7 @@ function tree(id: string): Kit {
       const t = new TreeBuilder();
       t.bake = false;
       const year = opts?.params?.['year'];
-      draw(
+      drawTree(
         t,
         form,
         S,
