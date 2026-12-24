@@ -46,8 +46,8 @@ export class Walking {
     const now = new Map(t.w.walk.noticed.map((n) => [n.id, n]));
     for (const n of now.values()) {
       if (!n.done && !this.waits.has(n.id)) this.waits.set(n.id, n.kind);
-      if (n.done && this.waits.delete(n.id))
-        t.note(n.done.by.length > 0 ? 'walk.right' : 'walk.right-by-itself', n.kind);
+      if (!n.done || !this.waits.delete(n.id)) continue;
+      t.note(n.done.by.length > 0 ? 'walk.right' : 'walk.right-by-itself', n.kind);
       if (n.done.by.length > 0) t.note('walk.right-by', t.whose(n.done.by));
     }
     for (const [id, kind] of [...this.waits])
