@@ -41,3 +41,14 @@ The street at arm's length. The evening walk puts the eye at the height of a sho
 - A street of six houses in which no two windows of neighbors are dressed alike, and a terrace whose sashes agree.
 - The same window at the near and the far level is lit, dressed and colored alike (`rooms.test.ts` and the kits' level tests hold).
 - Nothing in the sim, the content table, the contracts or the save.
+
+## As built (kept as the work goes, so that whoever picks it up knows where it stands)
+
+**Where things are**
+
+- `packages/art/src/panes.ts`: window glass. What a pane carries in its vertex color (`paneCode`, `readPane`), how a window may be dressed (`DRESS`, `GLAZE`), and the shader that draws it by day and by night (`qPane`). `materials.ts` wires it into the kit material; the day comes from `KitSurfaceUniforms.uPaneNight`.
+- `packages/art/src/kits/parts.ts`: `paneLook` (a household's taste in curtains, from its seed), `paneQuad`, `paneHead`, `paneBetween` (draw glass anywhere); `frameRing`, `frameArch`, `glazingBar` (windows with a reveal); `doorNear` (case, boards, straps, panels, worn step) and `doorClose` (knocker, number, nails, mat, scraper, what the morning left).
+- `packages/art/src/kits/shopWindow.ts`: goods by trade on two shelves (`displayOf`), a sign painter's capitals (`letterOn`), what a board says (`SHOP_WORDS`), a pavement board (`stepBoard`, not placed yet).
+- The close level: `KitBuildOptions.close`, `ShapeBuilder.close`, and `buildingLevelFor` in `render/layers/buildings.ts` (8 tiles, a dozen at most, none on Low). `houseNumber` in `render/kitGeometry.ts`.
+- Faces: `faceNear` in `kits/residents.ts`; `GROW.look` (an eye's dark moves) in `materials.ts`; `Channel.over` and `RigBuilder.washAt` (a wash over a tint: cheeks, nose, lips) in `rig.ts`.
+- See it at `?scene=fronts` in the gallery (`apps/gallery/src/fronts.ts` has the parameters) and `?scene=people&level=near`.
