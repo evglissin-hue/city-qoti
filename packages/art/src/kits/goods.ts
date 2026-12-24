@@ -2,8 +2,12 @@
 // counters. Bundles are figure-space pieces for the resident material (held in front of the chest);
 // piles go into building geometry through the plain ShapeBuilder.
 import type { BufferGeometry } from 'three';
-import { seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
+import { churn, roundLog, sheaf } from './cargo';
+import { along, bar, block, lathe, off, rod, tone } from './handwork';
+import { basket as withyBasket, loaf } from './laid';
+import { cask, crate, sack as standingSack, type Lay, type Load } from './stores';
 import { RigBuilder, type Channel } from '../rig';
 import { beam, cylX, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
@@ -511,93 +515,139 @@ function pileNear(
   const lv = Math.min(4, Math.round(level));
   switch (shapeOf(good)) {
     case 'logs': {
-      // A log stack between two posts, rows shrinking toward the top.
+      // A log stack between two stakes, rows shrinking toward the top, no two cut to a length.
       const rows = lv === 1 ? 1 : lv === 2 ? 2 : 3;
       const r = 0.055;
+      s.surface(SURFACE.timber);
       for (let row = 0; row < rows; row++) {
         const n = (lv >= 4 ? 5 : 4) - row;
         for (let i = 0; i < n; i++) {
           const zz = z + (i - (n - 1) / 2) * r * 2;
           const yy = y + r + row * r * 1.75;
-          const log = vary(C.bark, rnd, 0.6);
-          cylX(s, x - 0.28, x + 0.28, yy, zz, r, log, 6);
+          const slip = (rnd() - 0.5) * 0.05;
+          roundLog(
+            s,
+            [x - 0.28 + slip, yy, zz],
+            [x + 0.28 + slip, yy, zz],
+            r * (0.92 + rnd() * 0.1),
+            vary(0x7d5a40, rnd, 1.4),
+            7,
+          );
         }
       }
-      for (const px of [-0.3, 0.3])
-        s.box(x + px - 0.02, y, z - 0.05, x + px + 0.02, y + 0.12 + rows * 0.06, z + 0.05, palette.timber);
+      for (const px of [-0.2, 0.2])
+        for (const k of [-1, 1]) {
+          const w = ((lv >= 4 ? 5 : 4) / 2) * r * 2 + 0.014;
+          rod(
+            s,
+            [
+              [x + px, y, z + k * w],
+              [x + px, y + 0.1 + rows * 0.06, z + k * w],
+            ],
+            0.0135,
+            palette.timber,
+            { sides: 5, caps: true, taper: 0.85 },
+          );
+        }
+      s.surface(SURFACE.plain);
       break;
     }
     case 'planks': {
-      s.box(x - 0.24, y, z - 0.2, x - 0.18, y + 0.04, z + 0.2, palette.darkWood);
-      s.box(x + 0.18, y, z - 0.2, x + 0.24, y + 0.04, z + 0.2, palette.darkWood);
-      const n = lv * 3;
-      for (let i = 0; i < n; i++) {
-        const yy = y + 0.04 + i * 0.026;
-        const dx = (rnd() - 0.5) * 0.03;
-        s.box(
-          x - 0.3 + dx,
-          yy,
-          z - 0.16,
-          x + 0.3 + dx,
-          yy + 0.022,
-          z + 0.16,
-          vary(i % 2 ? C.plankDark : C.plank, rnd, 0.6),
-        );
+      // Stacked on two bearers with laths between, the way they dry.
+      s.surface(SURFACE.woodGrain);
+      for (const px of [-0.2, 0.2])
+        bar(s, [x + px, y + 0.018, z - 0.19], [x + px, y + 0.018, z + 0.19], palette.darkWood, {
+          w: 0.05,
+          h: 0.036,
+          soft: 0,
+        });
+      const rows = lv * 2 + 1;
+      for (let row = 0; row < rows; row++) {
+        const yy = y + 0.048 + row * 0.03;
+        for (let i = 0; i < 3; i++) {
+          if (row === rows - 1 && i === 2 && lv < 4) continue;
+          const own = vary((row + i) % 2 ? C.plankDark : C.plank, rnd, 1.1);
+          const slip = (rnd() - 0.5) * 0.035;
+          const zz = z + (i - 1) * 0.108;
+          bar(s, [x - 0.3 + slip, yy, zz], [x + 0.3 + slip, yy, zz], own, {
+            w: 0.103,
+            h: 0.022,
+            wear: 0.28,
+            soft: 0.2,
+            end: mixHex(own, 0xf2d3a0, 0.45),
+            noBase: true,
+          });
+        }
+        if (row < rows - 1)
+          for (const px of [-0.2, 0.2])
+            s.box(
+              x + px - 0.01,
+              yy + 0.011,
+              z - 0.158,
+              x + px + 0.01,
+              yy + 0.019,
+              z + 0.158,
+              palette.darkWood,
+              'tb',
+            );
       }
+      s.surface(SURFACE.plain);
       break;
     }
     case 'stone': {
+      // Dressed blocks as the mason left them, none square to the next.
       const blocks: [number, number, number][] = [
         [-0.14, 0, -0.08],
         [0.14, 0, -0.08],
         [0, 0, 0.12],
-        [-0.14, 0, 0.12],
-        [0.14, 0, 0.12],
+        [-0.17, 0, 0.12],
+        [0.18, 0, 0.12],
         [-0.07, 1, -0.02],
-        [0.08, 1, 0.02],
+        [0.1, 1, 0.03],
         [0, 2, 0],
       ];
       const count = [0, 2, 4, 6, 8][lv]!;
       for (let i = 0; i < count; i++) {
         const [bx, by, bz] = blocks[i]!;
-        const h = 0.1;
-        s.rbox(
-          x + bx - 0.11,
-          y + by * h,
-          z + bz - 0.09,
-          x + bx + 0.11,
-          y + (by + 1) * h,
-          z + bz + 0.09,
-          vary(C.stone, rnd, 1.2),
-          0.012,
+        block(
+          s,
+          [x + bx, y + (by + 0.5) * 0.1, z + bz],
+          [0.094 + rnd() * 0.02, 0.0495, 0.076 + rnd() * 0.014],
+          vary(0xc2b8a6, rnd, 1.5),
+          rnd,
+          { soft: 0.013, rough: 0.005, turn: (rnd() - 0.5) * 0.22, wear: 0.2 },
         );
       }
       break;
     }
     case 'wheat': {
       // Stooks: sheaves leaning together.
-      const n = lv;
-      for (let i = 0; i < n; i++) {
-        const sx = x + (i - (n - 1) / 2) * 0.16;
-        s.cylinder(sx, z, 0.07, 0.02, y, y + 0.22, vary(C.wheatDark, rnd, 0.5), 6);
-        s.cylinder(sx, z, 0.06, 0.0, y + 0.18, y + 0.3, vary(C.wheat, rnd, 0.5), 6);
-      }
+      for (let i = 0; i < lv; i++)
+        sheaf(
+          s,
+          x + (i - (lv - 1) / 2) * 0.15,
+          y,
+          z + (i % 2 ? 0.05 : -0.04),
+          0.29 + rnd() * 0.03,
+          vary(C.wheat, rnd, 0.7),
+          rnd,
+        );
       break;
     }
     case 'flour': {
       const spots: [number, number, number][] = [
-        [-0.12, 0, -0.06],
-        [0.12, 0, -0.06],
+        [-0.13, 0, -0.06],
+        [0.13, 0, -0.06],
         [0, 0, 0.1],
-        [-0.12, 0, 0.1],
-        [0.12, 0, 0.1],
+        [-0.14, 0, 0.1],
+        [0.14, 0, 0.1],
         [0, 1, 0],
-        [-0.1, 1, 0.05],
+        [-0.12, 1, 0.05],
       ];
       const count = [0, 2, 3, 5, 7][lv]!;
       for (let i = 0; i < count; i++) {
         const [sx, sy, sz] = spots[i]!;
-        sackPile(s, x + sx, y + sy * 0.11, z + sz, rnd);
+        standingSack(s, x + sx, y + sy * 0.112, z + sz, 0.064, 0.15, vary(C.sack, rnd, 1), rnd);
       }
       break;
     }
@@ -768,9 +818,7 @@ function villagePile(
     case 'milk': {
       for (let i = 0; i < Math.min(6, count); i++) {
         const [sx, , sz] = SPOTS[i]!;
-        s.cylinder(x + sx, z + sz, 0.05, 0.05, y, y + 0.13, 0xb9bdc0, 8);
-        s.cylinder(x + sx, z + sz, 0.05, 0.028, y + 0.13, y + 0.16, 0xb9bdc0, 8);
-        s.cylinder(x + sx, z + sz, 0.032, 0.032, y + 0.16, y + 0.18, 0x8d9296, 8);
+        churn(s, x + sx, y, z + sz, vary(0xbcc1c4, rnd, 0.8), 0.76);
       }
       return true;
     }
@@ -794,26 +842,26 @@ function villagePile(
       return true;
     }
     case 'cider': {
-      // Casks on a rack, lying down, with one standing on end.
-      s.box(x - 0.27, y, z - 0.15, x + 0.27, y + 0.03, z + 0.15, palette.darkWood);
+      // Casks on a rack, lying down, bungs up.
+      s.surface(SURFACE.timber);
+      for (const dz of [-0.1, 0.1])
+        bar(s, [x - 0.27, y + 0.016, z + dz], [x + 0.27, y + 0.016, z + dz], palette.darkWood, {
+          w: 0.05,
+          h: 0.032,
+          wear: 0.3,
+        });
+      s.surface(SURFACE.plain);
       const n = Math.min(6, lv + 2);
       for (let i = 0; i < n; i++) {
         const row = i < 3 ? 0 : 1;
-        const xx = x - 0.16 + (i % 3) * 0.16 + row * 0.08;
         if (row === 1 && i % 3 === 2) continue;
-        cylZ(
-          s,
-          z - 0.12,
-          z + 0.12,
-          xx,
-          y + 0.1 + row * 0.15,
-          0.075,
-          vary(C.cider, rnd, 0.6),
-          8,
-          vary(0xb98a5a, rnd, 0.4),
-        );
-        for (const dz of [-0.07, 0.07])
-          cylZ(s, z + dz - 0.008, z + dz + 0.008, xx, y + 0.1 + row * 0.15, 0.078, 0x55595e, 8);
+        const xx = x - 0.17 + (i % 3) * 0.17 + row * 0.085;
+        cask(s, [xx, y + 0.108 + row * 0.148, z - 0.13], 0.082, 0.26, vary(C.cider, rnd, 0.8), rnd, {
+          axis: [0, 0, 1],
+          staves: 9,
+          hoops: 2,
+          bung: row === 1,
+        });
       }
       return true;
     }
@@ -895,23 +943,27 @@ function villagePile(
       return true;
     }
     case 'herbs': {
-      // Baskets of cut herbs: sage, lavender and chamomile.
+      // Withy baskets of cut herbs: sage, lavender and chamomile.
       const tops = [C.herb, C.lavender, C.chamomile, 0x7fae4e];
       for (let i = 0; i < Math.min(5, count); i++) {
         const [bx, , bz] = SPOTS[i]!;
-        s.cylinder(x + bx, z + bz, 0.07, 0.08, y, y + 0.07, vary(C.wicker, rnd, 0.5), 8);
-        s.blob(
-          x + bx,
-          y + 0.08,
-          z + bz,
-          0.07,
-          0.04,
-          0.07,
-          vary(tops[i % tops.length]!, rnd, 0.6),
-          1,
-          rnd,
-          0.15,
-        );
+        const c = vary(tops[i % tops.length]!, rnd, 0.6);
+        s.surface(SURFACE.thatch);
+        withyBasket(s, [x + bx, y, z + bz], 0.078, 0.07, 0.07, vary(C.wicker, rnd, 0.7), { handle: false });
+        s.surface(SURFACE.leaf);
+        s.blob(x + bx, y + 0.076, z + bz, 0.066, 0.036, 0.058, c, 0, rnd, 0.2, tone(c, 0.3));
+        s.surface(SURFACE.plain);
+        for (let j = 0; j < 7; j++) {
+          const [a, h] = [j * 0.9 + rnd(), 0.05 + rnd() * 0.04];
+          const p: V3 = [x + bx + Math.cos(a) * 0.036, y + 0.08, z + bz + Math.sin(a) * 0.032];
+          const q: V3 = [p[0] + Math.cos(a) * 0.036, p[1] + h, p[2] + Math.sin(a) * 0.036];
+          for (const k of [-1, 1])
+            s.tri(p, off(p, [Math.sin(a), 0, -Math.cos(a)], 0.013), q, tone(c, k > 0 ? 0.24 : -0.05), [
+              Math.cos(a) * k,
+              0.6,
+              Math.sin(a) * k,
+            ]);
+        }
       }
       return true;
     }
@@ -926,12 +978,203 @@ function villagePile(
   return false;
 }
 
-function sackPile(s: ShapeBuilder, x: number, y: number, z: number, rnd: () => number): void {
-  s.blob(x, y + 0.055, z, 0.09, 0.06, 0.07, vary(C.sack, rnd, 0.5), 1);
-  s.blob(x, y + 0.115, z, 0.025, 0.02, 0.025, C.sackTie, 0);
-}
+/** What lies in the top of a crate of each good, over straw or the crate's own dark. */
+const IN_CRATE: Readonly<Record<string, (s: ShapeBuilder, rnd: () => number) => Lay | Load>> = {
+  bread: (s, rnd) => (at, w, d, y) => {
+    for (const [u, v, k] of [
+      [-0.5, 0.06, 1],
+      [0.5, -0.06, 0.96],
+      [0.02, 0.0, 1.05],
+    ] as const) {
+      const lift = u === 0.02 ? 0.034 : 0.014;
+      loaf(
+        s,
+        at(u * w - 0.012, y + lift, v * d - d * 0.86 * k),
+        at(u * w + 0.012, y + lift, v * d + d * 0.86 * k),
+        0.032,
+        vary(C.bread, rnd, 0.8),
+      );
+    }
+  },
+  vegetables: (s, rnd) => (at, w, d, y) => {
+    const put = (u: number, v: number, h: number, r: number, k: number, hex: number, top: number): void => {
+      const p = at(u * w, y + h, v * d);
+      s.blob(p[0], p[1], p[2], r, r * k, r, vary(hex, rnd, 0.9), 0, rnd, 0.1, top);
+    };
+    for (const [u, v] of [
+      [-0.6, -0.4],
+      [-0.52, 0.5],
+      [0.0, -0.44],
+    ] as const)
+      put(u, v, 0.02, 0.042, 0.86, C.cabbage, 0xcfe0a4);
+    for (const [u, v] of [
+      [0.2, 0.46],
+      [0.0, 0.2],
+    ] as const)
+      put(u, v, 0.024, 0.03, 0.95, C.beet, 0xc4697a);
+    s.surface(SURFACE.plain);
+    for (const [u, t] of [
+      [0.42, 0.2],
+      [0.62, -0.1],
+      [0.82, 0.12],
+    ] as const) {
+      const [a, b] = [at(u * w, y + 0.03, -d * 0.72), at((u + t * 0.2) * w, y + 0.022, d * 0.72)];
+      rod(s, [a, b], 0.0145, vary(C.carrot, rnd, 0.8), { sides: 5, taper: 0.25 });
+      for (const k of [-1, 0, 1])
+        s.tri(
+          a,
+          off(a, [0.008, 0, 0], 1),
+          [a[0] + k * 0.014, a[1] + 0.02, a[2] - 0.045],
+          0x7fae4e,
+          [0, 1, 0],
+        );
+    }
+  },
+  fish: (s, rnd) => (at, w, d, y) => {
+    s.quad(
+      at(-w, y + 0.004, -d),
+      at(w, y + 0.004, -d),
+      at(w, y + 0.004, d),
+      at(-w, y + 0.004, d),
+      0x5f8a4c,
+      [0, 1, 0],
+    );
+    for (let i = 0; i < 5; i++) {
+      const u = -0.78 + i * 0.39;
+      const k = i % 2 ? 1 : -1;
+      const c = vary([0x9fb4bd, 0xb4c0c0, 0x8aa3b2][i % 3]!, rnd, 0.9);
+      const [nose, tail] = [at(u * w, y + 0.02, k * d * 0.92), at(u * w + 0.004, y + 0.016, -k * d * 0.96)];
+      const g = (t: number, e: number, h: number): V3 => {
+        const q: V3 = [
+          nose[0] + (tail[0] - nose[0]) * t,
+          nose[1] + (tail[1] - nose[1]) * t + h,
+          nose[2] + (tail[2] - nose[2]) * t,
+        ];
+        return [q[0] + e, q[1], q[2]];
+      };
+      for (const e of [-1, 1]) {
+        s.tri(nose, g(0.32, e * 0.018, -0.006), g(0.32, 0, 0.011), c, [e, 1.2, 0]);
+        s.quad(
+          g(0.32, e * 0.018, -0.006),
+          g(0.82, e * 0.005, -0.002),
+          g(0.82, 0, 0.004),
+          g(0.32, 0, 0.011),
+          e > 0 ? tone(c, 0.36) : c,
+          [e, 1.2, 0],
+        );
+        s.tri(g(0.8, 0, 0.002), g(1, e * 0.016, 0.003), g(0.95, 0, 0.002), tone(c, -0.15), [0, 1, 0]);
+      }
+    }
+  },
+  wheat: () => 'straw',
+  apples: () => 'apples',
+  cheese: (s, rnd) => (at, w, d, y) => {
+    for (const [u, v, r] of [
+      [-0.5, 0.06, 0.052],
+      [0.52, -0.1, 0.048],
+      [0.04, 0.24, 0.046],
+    ] as const) {
+      const p = at(u * w, y + (u === 0.04 ? 0.03 : 0), v * d);
+      cheeseWheel(s, p[0], p[1], p[2], r, rnd);
+    }
+  },
+  herbs: (s, rnd) => (at, w, d, y) => {
+    for (const [u, v, hex] of [
+      [-0.6, -0.1, C.herb],
+      [-0.1, 0.2, C.lavender],
+      [0.4, -0.15, 0x7fae4e],
+      [0.76, 0.24, C.lavender],
+    ] as const) {
+      const c = vary(hex, rnd, 0.8);
+      const [a, b] = [at(u * w, y + 0.012, d * 0.7), at((u + v * 0.3) * w, y + 0.034, -d * 0.7)];
+      rod(s, [a, along(a, b, 0.4), b], 0.012, 0x7a9350, { sides: 5, taper: 2, tip: c });
+      s.surface(SURFACE.leaf);
+      s.blob(b[0], b[1] + 0.004, b[2], 0.03, 0.02, 0.036, c, 0, rnd, 0.2, tone(c, 0.3));
+      s.surface(SURFACE.plain);
+    }
+  },
+  yarn: (s, rnd) => (at, w, _d, y) => {
+    for (const [u, hex] of [
+      [-0.62, C.yarnA],
+      [0, C.yarnC],
+      [0.62, C.yarnB],
+    ] as const) {
+      const p = at(u * w, y + 0.016, 0);
+      skein(s, p[0], p[1], p[2], hex, rnd);
+    }
+  },
+  candles: (s) => (at, w, d, y) => {
+    for (const u of [-0.66, -0.4, -0.14, 0.14, 0.4, 0.66])
+      for (const v of [-0.4, 0.4]) {
+        const p = at(u * w, y - 0.02, v * d);
+        lathe(
+          s,
+          [
+            [0.0115, p[1], 0xe9dcbc],
+            [0.0105, p[1] + 0.082 + v * 0.02, C.candle],
+            [0, p[1] + 0.09 + v * 0.02, tone(C.candle, 0.4)],
+          ],
+          5,
+          { x: p[0], z: p[2] },
+        );
+      }
+  },
+  honey: (s, rnd) => (at, w, d, y) => {
+    for (const u of [-0.62, 0, 0.62])
+      for (const v of [-0.44, 0.44]) {
+        const p = at(u * w, y - 0.012, v * d);
+        const c = vary(v > 0 ? C.honey : C.honeyDark, rnd, 0.6);
+        lathe(
+          s,
+          [
+            [0.022, p[1], tone(c, -0.2)],
+            [0.0265, p[1] + 0.012, c],
+            [0.0265, p[1] + 0.036, tone(c, 0.14)],
+            [0.02, p[1] + 0.044, c],
+            [0.027, p[1] + 0.046, 0xe9e0cc],
+            [0.021, p[1] + 0.055, palette.white],
+            [0, p[1] + 0.057, palette.white],
+          ],
+          7,
+          { x: p[0], z: p[2] },
+        );
+      }
+  },
+  furniture: (s, rnd) => (at, w, d, y) => {
+    // A stool upside down in it, legs to the sky.
+    s.surface(SURFACE.woodGrain);
+    const c = vary(C.chair, rnd, 0.8);
+    for (const u of [-0.55, 0.55])
+      for (const v of [-0.6, 0.6])
+        rod(s, [at(u * w, y, v * d), at(u * w * 1.16, y + 0.1, v * d * 1.16)], 0.0085, c, {
+          sides: 5,
+          caps: true,
+          tip: tone(c, 0.3),
+        });
+    rod(s, [at(-0.6 * w, y + 0.055, 0.64 * d), at(0.6 * w, y + 0.055, 0.64 * d)], 0.0055, c, { sides: 4 });
+    s.surface(SURFACE.plain);
+  },
+  tools: (s, rnd) => (at, w, d, y) => {
+    s.surface(SURFACE.woodGrain);
+    for (const [v, t] of [
+      [-0.5, 0.05],
+      [0.1, -0.1],
+      [0.6, 0.12],
+    ] as const) {
+      const [a, b] = [at(-w * 0.86, y + 0.016, (v + t) * d), at(w * 0.84, y + 0.03, (v - t) * d)];
+      rod(s, [a, b], 0.0078, vary(C.handle, rnd, 1), { sides: 5, caps: true });
+      s.surface(SURFACE.wroughtIron);
+      block(s, off(b, [0, 0, 0], 0), [0.012, 0.014, 0.028], v > 0.3 ? 0xa8adb3 : C.iron, rnd, {
+        soft: 0.004,
+        wear: 0.4,
+      });
+      s.surface(SURFACE.woodGrain);
+    }
+    s.surface(SURFACE.plain);
+  },
+};
 
-/** A slatted crate topped with its goods. */
+/** A slatted crate (stores.ts) topped with its goods; shut when it holds nothing one would know. */
 export function crateOf(
   s: ShapeBuilder,
   good: string,
@@ -940,79 +1183,8 @@ export function crateOf(
   z: number,
   rnd: () => number,
 ): void {
-  const w = 0.11;
-  const h = 0.12;
-  s.rbox(x - w, y, z - 0.08, x + w, y + h, z + 0.08, vary(C.crate, rnd, 0.8), 0.01);
-  s.box(x - w - 0.004, y + h * 0.45, z - 0.084, x + w + 0.004, y + h * 0.55, z + 0.084, palette.darkWood);
-  const top = y + h;
-  switch (shapeOf(good)) {
-    case 'bread':
-      for (const dx of [-0.05, 0.05])
-        s.blob(x + dx, top + 0.01, z, 0.05, 0.03, 0.035, vary(C.bread, rnd, 0.6), 1);
-      break;
-    case 'vegetables':
-      s.blob(x - 0.05, top + 0.01, z - 0.02, 0.045, 0.04, 0.045, C.cabbage, 1);
-      s.blob(x + 0.04, top + 0.005, z + 0.02, 0.03, 0.03, 0.03, C.beet, 0);
-      s.blob(x + 0.05, top + 0.005, z - 0.03, 0.03, 0.025, 0.03, C.carrot, 0);
-      break;
-    case 'fish':
-      for (const dz of [-0.04, 0, 0.04])
-        s.blob(x, top + 0.008, z + dz, 0.08, 0.015, 0.02, vary(C.fish, rnd, 0.5), 0);
-      break;
-    case 'wheat':
-      s.blob(x, top + 0.02, z, 0.09, 0.03, 0.06, C.wheat, 1);
-      break;
-    case 'apples':
-      for (const [dx, dz, hex] of [
-        [-0.06, -0.03, C.apple],
-        [0.0, 0.02, C.apple],
-        [0.06, -0.02, C.appleGreen],
-        [-0.03, 0.035, C.apple],
-        [0.05, 0.04, C.apple],
-      ] as const)
-        s.blob(x + dx, top + 0.012, z + dz, 0.03, 0.028, 0.03, vary(hex, rnd, 0.5), 0);
-      break;
-    case 'cheese':
-      cheeseWheel(s, x - 0.045, top - 0.005, z, 0.05, rnd);
-      cheeseWheel(s, x + 0.055, top - 0.005, z + 0.01, 0.045, rnd);
-      break;
-    case 'herbs':
-      s.blob(x - 0.04, top + 0.01, z, 0.06, 0.03, 0.05, vary(C.herb, rnd, 0.5), 1);
-      s.blob(x + 0.05, top + 0.01, z, 0.05, 0.025, 0.045, vary(C.lavender, rnd, 0.5), 1);
-      break;
-    case 'yarn':
-      skein(s, x - 0.05, top + 0.01, z, C.yarnA, rnd);
-      skein(s, x + 0.05, top + 0.01, z, C.yarnB, rnd);
-      break;
-    case 'candles':
-      for (const dx of [-0.06, -0.02, 0.02, 0.06])
-        s.cylinder(x + dx, z, 0.012, 0.011, top, top + 0.09 + (dx > 0 ? 0.02 : 0), C.candle, 5);
-      break;
-    case 'honey':
-      for (const dx of [-0.05, 0.05]) {
-        s.cylinder(x + dx, z, 0.04, 0.045, top, top + 0.06, vary(C.honey, rnd, 0.4), 6);
-        s.cylinder(x + dx, z, 0.033, 0.033, top + 0.06, top + 0.075, C.candle, 6);
-      }
-      break;
-    case 'furniture':
-      s.box(x - 0.05, top + 0.08, z - 0.04, x + 0.05, top + 0.094, z + 0.04, C.chair);
-      for (const [dx, dz] of [
-        [-0.045, -0.035],
-        [0.035, -0.035],
-        [-0.045, 0.025],
-        [0.035, 0.025],
-      ] as const)
-        s.box(x + dx, top, z + dz, x + dx + 0.01, top + 0.08, z + dz + 0.01, C.chair);
-      break;
-    case 'tools':
-      beam(s, [x - 0.08, top + 0.01, z - 0.03], [x + 0.08, top + 0.02, z - 0.03], 0.008, C.handle);
-      s.box(x + 0.06, top, z - 0.05, x + 0.09, top + 0.035, z - 0.01, C.iron);
-      beam(s, [x - 0.07, top + 0.012, z + 0.03], [x + 0.07, top + 0.012, z + 0.04], 0.007, C.handle);
-      s.box(x - 0.09, top, z + 0.015, x - 0.05, top + 0.02, z + 0.055, 0xa8adb3);
-      break;
-    default:
-      s.box(x - w + 0.01, top - 0.005, z - 0.07, x + w - 0.01, top, z + 0.07, palette.darkWood);
-  }
+  const lay = IN_CRATE[shapeOf(good)]?.(s, rnd) ?? 'shut';
+  crate(s, [x, y, z], [0.108, 0.115, 0.08], (rnd() - 0.5) * 0.09, vary(C.crate, rnd, 1), lay, rnd);
 }
 
 /** Pile level 0 to 4 for a quantity, against what a full pile holds. */

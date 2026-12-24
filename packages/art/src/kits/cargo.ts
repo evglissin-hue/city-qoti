@@ -4,7 +4,7 @@
 import { mixHex, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { bar, block, hang, lathe, off, rod, sheet, tone } from './handwork';
+import { bar, block, cross, hang, lathe, off, rod, sheet, tone, unit } from './handwork';
 import { basket, book } from './laid';
 import { cask, crate, sack } from './stores';
 
@@ -42,46 +42,49 @@ function lash(s: ShapeBuilder, b: Bed, z: number, y: number, k = 1): void {
   );
 }
 
-/** Round timber with its bark on, three below and two on top, chained. */
+/** Round timber from a to b with its bark on: ringed ends, a hair thinner toward the top of the tree. */
+export function roundLog(s: ShapeBuilder, a: V3, b: V3, r: number, bark: number, m = 8): void {
+  const f = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+  const u = unit(cross(f, [0, 1, 0]));
+  const v = cross(u, f);
+  const dir = (j: number): V3 => off(off([0, 0, 0], u, Math.cos((j / m) * TAU)), v, Math.sin((j / m) * TAU));
+  const back: V3 = [-f[0], -f[1], -f[2]];
+  for (let j = 0; j < m; j++) {
+    const [p, q] = [dir(j), dir(j + 1)];
+    s.quad(
+      off(a, p, r),
+      off(a, q, r),
+      off(b, q, r * 0.94),
+      off(b, p, r * 0.94),
+      j % 3 ? bark : tone(bark, 0.14),
+      dir(j + 0.5),
+    );
+    for (const [c, n, k] of [
+      [a, back, r],
+      [b, f, r * 0.94],
+    ] as const) {
+      s.quad(off(c, p, k), off(c, q, k), off(c, q, k * 0.8), off(c, p, k * 0.8), tone(bark, -0.1), n);
+      s.tri(off(c, p, k * 0.8), off(c, q, k * 0.8), off(c, n, 0.002), j % 2 ? 0xe2bf8c : 0xd6ad78, n);
+    }
+  }
+}
+
+/** Three logs below and two on top, chained. */
 const logs: Loader = (s, b, rnd) => {
   const r = 0.056;
   s.surface(SURFACE.timber);
   const row = (n: number, y: number): void => {
     for (let i = 0; i < n; i++) {
       const x = (i - (n - 1) / 2) * r * 2.02;
-      const bark = vary(0x7d5a40, rnd, 1.6);
-      const [z0, z1] = [b.z0 - 0.02 - rnd() * 0.05, b.z1 - 0.02 + rnd() * 0.03];
       const k = r * (0.9 + rnd() * 0.14);
-      const m = 8;
-      const at = (j: number, z: number, q: number): V3 => {
-        const a = (j / m) * TAU;
-        return [x + Math.cos(a) * k * q, y + Math.sin(a) * k * q, z];
-      };
-      for (let j = 0; j < m; j++) {
-        const a = ((j + 0.5) / m) * TAU;
-        s.quad(
-          at(j, z0, 1),
-          at(j + 1, z0, 1),
-          at(j + 1, z1, 0.94),
-          at(j, z1, 0.94),
-          j % 3 ? bark : tone(bark, 0.14),
-          [Math.cos(a), Math.sin(a), 0],
-        );
-        for (const [z, n, q] of [
-          [z0, -1, 1],
-          [z1, 1, 0.94],
-        ] as const) {
-          s.tri(at(j, z, q), at(j + 1, z, q), at(j, z, q * 0.82), tone(bark, -0.1), [0, 0, n]);
-          s.tri(at(j + 1, z, q), at(j + 1, z, q * 0.82), at(j, z, q * 0.82), tone(bark, -0.1), [0, 0, n]);
-          s.tri(
-            at(j, z, q * 0.82),
-            at(j + 1, z, q * 0.82),
-            [x, y, z + n * 0.002],
-            j % 2 ? 0xe2bf8c : 0xd6ad78,
-            [0, 0, n],
-          );
-        }
-      }
+      const slip = rnd() * 0.05;
+      roundLog(
+        s,
+        [x, y, b.z0 - 0.02 - slip],
+        [x, y, b.z1 - 0.02 + rnd() * 0.03],
+        k,
+        vary(0x7d5a40, rnd, 1.6),
+      );
     }
   };
   row(3, b.y + r);
@@ -402,8 +405,93 @@ const bolts: Loader = (s, b, rnd) => {
   lash(s, b, b.z0 + 0.15, b.y + 0.238, 0.78);
 };
 
-const churns: Loader = (s, b, rnd) => {
+/** A milk churn, `k` of the full size (0.23 tall). */
+export function churn(s: ShapeBuilder, x: number, y: number, z: number, tin: number, k = 1): void {
+  const was = s.currentSurface;
   s.surface(SURFACE.zinc);
+  const t = (r: number, h: number, hex: number): readonly [number, number, number] => [r * k, y + h * k, hex];
+  lathe(
+    s,
+    [
+      t(0.068, 0, tone(tin, -0.3)),
+      t(0.076, 0.012, tin),
+      t(0.074, 0.12, tone(tin, 0.12)),
+      t(0.045, 0.17, tone(tin, 0.2)),
+      t(0.043, 0.192, tin),
+      t(0.056, 0.2, tone(tin, 0.4)),
+      t(0.054, 0.216, tin),
+      t(0, 0.226, tone(tin, 0.2)),
+    ],
+    9,
+    { x, z },
+  );
+  lathe(
+    s,
+    [t(0.0752, 0.05, tone(tin, -0.2)), t(0.0785, 0.055, tone(tin, 0.3)), t(0.0752, 0.062, tone(tin, -0.1))],
+    9,
+    { x, z },
+  );
+  s.surface(was);
+}
+
+/** A sheaf stood on its foot: straw to the band, ears nodding over it. */
+export function sheaf(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  h: number,
+  hex: number,
+  rnd: () => number,
+): void {
+  const was = s.currentSurface;
+  const lean: readonly [number, number] = [(rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3];
+  const at = { x: x - lean[0] * y, z: z - lean[1] * y, lean, turn: rnd() };
+  s.surface(SURFACE.thatch);
+  lathe(
+    s,
+    [
+      [h * 0.27, y, tone(hex, -0.2)],
+      [h * 0.2, y + h * 0.24, hex],
+      [h * 0.115, y + h * 0.5, tone(hex, 0.05)],
+      [h * 0.2, y + h * 0.72, hex],
+      [h * 0.24, y + h * 0.86, tone(hex, 0.16)],
+      [0, y + h * 0.98, tone(hex, 0.1)],
+    ],
+    8,
+    at,
+  );
+  s.surface(SURFACE.plain);
+  lathe(
+    s,
+    [
+      [h * 0.12, y + h * 0.46, 0x9a7a42],
+      [h * 0.138, y + h * 0.5, 0xb8954f],
+      [h * 0.12, y + h * 0.54, 0x9a7a42],
+    ],
+    7,
+    at,
+  );
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + rnd() * 0.4;
+    const [c, d] = [Math.cos(a), Math.sin(a)];
+    const p = (r: number, v: number, w: number): V3 => [
+      x + lean[0] * v * h + c * r * h - d * w,
+      y + v * h,
+      z + lean[1] * v * h + d * r * h + c * w,
+    ];
+    const ear = vary(tone(hex, 0.22), rnd, 1.2);
+    s.tri(p(0.2, 0.82, -0.008), p(0.2, 0.82, 0.008), p(0.34 + rnd() * 0.07, 0.94 + rnd() * 0.08, 0), ear, [
+      c,
+      0.8,
+      d,
+    ]);
+    s.tri(p(0.2, 0.82, -0.008), p(0.2, 0.82, 0.008), p(0.34, 0.95, 0), tone(ear, -0.16), [-c, -0.4, -d]);
+  }
+  s.surface(was);
+}
+
+const churns: Loader = (s, b, rnd) => {
   for (const [x, z] of [
     [-0.11, -0.25],
     [0.11, -0.25],
@@ -411,35 +499,8 @@ const churns: Loader = (s, b, rnd) => {
     [0.11, -0.06],
     [-0.1, 0.12],
     [0.1, 0.12],
-  ] as const) {
-    const tin = vary(0xbcc1c4, rnd, 0.8);
-    const y = b.y;
-    lathe(
-      s,
-      [
-        [0.068, y, tone(tin, -0.3)],
-        [0.076, y + 0.012, tin],
-        [0.074, y + 0.12, tone(tin, 0.12)],
-        [0.045, y + 0.17, tone(tin, 0.2)],
-        [0.043, y + 0.192, tin],
-        [0.056, y + 0.2, tone(tin, 0.4)],
-        [0.054, y + 0.216, tin],
-        [0, y + 0.226, tone(tin, 0.2)],
-      ],
-      9,
-      { x, z },
-    );
-    lathe(
-      s,
-      [
-        [0.0752, y + 0.05, tone(tin, -0.2)],
-        [0.0785, y + 0.055, tone(tin, 0.3)],
-        [0.0752, y + 0.062, tone(tin, -0.1)],
-      ],
-      9,
-      { x, z },
-    );
-  }
+  ] as const)
+    churn(s, x, b.y, z, vary(0xbcc1c4, rnd, 0.8));
 };
 
 /** Crates of `load` in two tiers, and a tilt thrown over the back ones. */

@@ -191,6 +191,10 @@ export function caskFar(
 
 /** What a crate holds: a heap of `hex` lumps of radius `r`, or straw. */
 export type Load = 'apples' | 'cabbages' | 'pears' | 'bottles' | 'straw' | 'shut';
+/** A place in a crate's mouth: x across it, y up from its foot, z deep. */
+export type InCrate = (x: number, y: number, z: number) => V3;
+/** A load somebody else knows how to lay: the crate's own frame, half its mouth, the height it lies at. */
+export type Lay = (at: InCrate, w: number, d: number, y: number) => void;
 
 /**
  * A slatted crate with its foot's middle at `c`, half as wide as `w`, as deep as `d` and `h` high, turned
@@ -203,7 +207,7 @@ export function crate(
   [w, h, d]: readonly [number, number, number],
   turn: number,
   wood: number,
-  load: Load,
+  load: Load | Lay,
   rnd: () => number,
 ): void {
   const [ct, st] = [Math.cos(turn), Math.sin(turn)];
@@ -302,7 +306,8 @@ export function crate(
     load === 'straw' ? 0xd9bf74 : dark,
     [0, 1, 0],
   );
-  heap(s, at, [w - 0.018, d - 0.018], h * 0.74, load, rnd);
+  if (typeof load === 'function') load(at, w - 0.014, d - 0.014, h * 0.72);
+  else heap(s, at, [w - 0.018, d - 0.018], h * 0.74, load, rnd);
   s.surface(was);
 }
 
