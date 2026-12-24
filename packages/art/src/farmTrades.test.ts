@@ -18,9 +18,11 @@ const LEVELS = [1, 2, 3] as const;
  * each is the real thing (a barn with its hood and vents, a byre with a loft gable, ricks on staddles,
  * standing corn, a glasshouse), under laid roofs: about a third more than the plain boxes took. Far, 100
  * more: the vents, the ricks and the gables are what tells one farm from another across the valley, and
- * every far building keeps its edges (levels.test.ts).
+ * every far building keeps its edges (levels.test.ts). A farm's yard is full of made things (crates of
+ * slats with the fruit lying in them, casks, sacks, a spoked wheel on the wall), which took up to 1,200 more
+ * once they were made for real.
  */
-const NEAR = [3900, 5300, 5300] as const;
+const NEAR = [4200, 6200, 6700] as const;
 const FAR = 380;
 const STYLES = ['brick', 'stone', 'timber', 'plaster'];
 

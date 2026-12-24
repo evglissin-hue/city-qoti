@@ -380,7 +380,7 @@ export function heap(
       );
       const k = 0.9 + rnd() * 0.2;
       const c = vary(rnd() < 0.24 ? mixHex(body, top, 0.6) : body, rnd, 1.2);
-      globe(s, p[0], p[1], p[2], r * k, 0.92, c, mixHex(c, top, 0.45), load === 'cabbages' ? 7 : 5);
+      globe(s, p[0], p[1], p[2], r * k, 0.92, c, mixHex(c, top, 0.45), load === 'cabbages' ? 7 : 5, true);
     }
 }
 
