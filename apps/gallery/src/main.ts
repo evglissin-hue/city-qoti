@@ -97,6 +97,7 @@ material.userData.kitUniforms = kitUniforms;
 // The little rooms behind the glass, as in the game (the fronts page turns them on).
 const rooms = { value: 0 };
 material.onBeforeCompile = (shader) => {
+  kitUniforms.uPaneNight = nightUniform;
   patchKitShader(shader, kitUniforms, undefined, rooms);
   shader.uniforms.uNight = nightUniform;
   shader.vertexShader = shader.vertexShader
@@ -106,7 +107,7 @@ material.onBeforeCompile = (shader) => {
     )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif ((glow > 6.5 && glow < 7.95) || glow > 8.95) transformed = vec3(0.0);',
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(

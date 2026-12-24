@@ -196,6 +196,18 @@ function patchNightGlow(
         '#ifdef USE_BATCHING',
         'qWorld = batchingMatrix * qWorld;',
         '#endif',
+        // A window pane is lit or dark as a whole, and as the light it throws on the lane (render/lighting.ts,
+        // windowLit at the kit's own light anchor): judged from its middle, whichever corner this is.
+        'if (vQPane.z > 0.0) {',
+        '  vec4 qMid = vec4(transformed - vec3(objectNormal.z, 0.0, -objectNormal.x) * vQPane.x - vec3(0.0, vQPane.y, 0.0) + objectNormal * 0.03, 1.0);',
+        '  #ifdef USE_INSTANCING',
+        '  qMid = instanceMatrix * qMid;',
+        '  #endif',
+        '  #ifdef USE_BATCHING',
+        '  qMid = batchingMatrix * qMid;',
+        '  #endif',
+        '  qWorld = qMid;',
+        '}',
         'qWorld = modelMatrix * qWorld;',
         lit,
         // Glow 5 marks a level pennant: no light, only a faint lift of its own color at night.
@@ -286,6 +298,7 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
     uSeasonTint: env.seasonTint,
     uSway: env.sway,
     uSwayTime: env.staticTime,
+    uPaneNight: env.night,
   };
 }
 

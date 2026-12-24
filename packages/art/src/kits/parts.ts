@@ -8,6 +8,7 @@ import { mixHex, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
 import { seamGlow, shutterGlow, spotHash } from '../homeCodes';
+import { DRESS, GLAZE, paneCode, type Dress, type Glaze, type PaneLook } from '../panes';
 import { SURFACE } from '../surface';
 import { flowerDrifts } from './blooms';
 import { bindEra, eraSet, eraWall, eraWindow } from './era';
@@ -18,9 +19,17 @@ import type { KitBuildOptions } from './types';
  * The builder every building kit draws with: the level from `opts.lod` (parts draw their far
  * versions at 'low'), the kit AO bake, and the building's era (`params.era`), which the parts read.
  */
-export function kitBuilder(opts?: KitBuildOptions): ShapeBuilder {
-  return bindEra(new ShapeBuilder(opts?.lod ?? 'high', 'kit'), opts);
+export function kitBuilder(opts?: KitBuildOptions, use: BuildingUse = 'home'): ShapeBuilder {
+  const s = bindEra(new ShapeBuilder(opts?.lod ?? 'high', 'kit'), opts);
+  HOUSEHOLDS.set(s, { seed: opts?.seed ?? 1, use });
+  return s;
 }
+
+/** What goes on behind a building's windows: curtains belong to homes. */
+export type BuildingUse = 'home' | 'work';
+
+/** Who lives behind the windows a builder draws, for the parts that ask (`paneLook`). */
+const HOUSEHOLDS = new WeakMap<ShapeBuilder, { seed: number; use: BuildingUse }>();
 
 export type FaceDir = 'z+' | 'z-' | 'x+' | 'x-';
 
@@ -610,6 +619,129 @@ export interface WindowStyle {
    * false) it also says the style is already drawn for its era, so the era leaves it as it is.
    */
   sash?: boolean;
+  /** What hangs behind the glass (panes.ts `DRESS`); the household's own taste when absent. */
+  dress?: Dress;
+  /** Leaded lights (panes.ts `GLAZE`); the house's own when absent. */
+  glaze?: Glaze;
+}
+
+// --- Glass ------------------------------------------------------------------------------------------
+
+/** Which way along `u` is to the right as one faces the wall from outside. */
+const RIGHT: Record<FaceDir, 1 | -1> = { 'z+': 1, 'z-': -1, 'x+': -1, 'x-': 1 };
+
+/** A corner of glass at (u, y) on the pane whose middle is (mu, my), in the material's code. */
+function paneAt(
+  f: Face,
+  look: PaneLook,
+  mu: number,
+  my: number,
+  u: number,
+  y: number,
+): [number, number, number] {
+  return paneCode(look, (u - mu) * RIGHT[f.dir], y - my);
+}
+
+/** A rectangle of window glass at offset `o`: the pane of `look`, or a piece of it (its middle at `mid`). */
+export function paneQuad(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  y0: number,
+  u1: number,
+  y1: number,
+  o: number,
+  look: PaneLook,
+  mid: readonly [number, number] = [(u0 + u1) / 2, (y0 + y1) / 2],
+): void {
+  const n = outwardOf(f);
+  const at = (u: number, y: number): [V3, [number, number, number]] => [
+    facePoint(f, u, y, o),
+    paneAt(f, look, mid[0], mid[1], u, y),
+  ];
+  const [a, ca] = at(u0, y0);
+  const [b, cb] = at(u1, y0);
+  const [c, cc] = at(u1, y1);
+  const [d, cd] = at(u0, y1);
+  s.coded(a, b, c, n, ca, cb, cc);
+  s.coded(a, c, d, n, ca, cc, cd);
+}
+
+/** The round head of an arched window, over a pane whose middle is `mid`: a fan of `seg` triangles. */
+export function paneHead(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  o: number,
+  look: PaneLook,
+  mid: readonly [number, number],
+  seg = 4,
+  squash = 1,
+): void {
+  const n = outwardOf(f);
+  const c = facePoint(f, u, y, o);
+  const cc = paneAt(f, look, mid[0], mid[1], u, y);
+  let p = facePoint(f, u + r, y, o);
+  let cp = paneAt(f, look, mid[0], mid[1], u + r, y);
+  for (let i = 1; i <= seg; i++) {
+    const a = (i / seg) * Math.PI;
+    const qu = u + Math.cos(a) * r;
+    const qy = y + Math.sin(a) * r * squash;
+    const q = facePoint(f, qu, qy, o);
+    const cq = paneAt(f, look, mid[0], mid[1], qu, qy);
+    s.coded(c, p, q, n, cc, cp, cq);
+    p = q;
+    cp = cq;
+  }
+}
+
+/**
+ * How a window's glass is dressed. A household hangs one sort of curtain in one cloth and makes an
+ * exception here and there: a bare window with something on the sill, a blind in the back room. A terrace
+ * of the Age of Steam agrees with itself: white blinds or white drapes, down to the same height. Halls,
+ * mills and shops hang nothing. All of it from the building's seed and where the window is, so both levels
+ * and both laptops agree, and no random stream is touched.
+ */
+export function paneLook(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  w: number,
+  h: number,
+  style: Pick<WindowStyle, 'dress' | 'glaze' | 'arch'> = {},
+): PaneLook {
+  const home = HOUSEHOLDS.get(s) ?? { seed: 1, use: 'home' as BuildingUse };
+  const own = (k: number): number => spotHash(home.seed * 0.37 + k, k * 1.9, 4.1);
+  const here = spotHash(u * 1.7, y * 2.3, f.plane + FACE_DIRS.indexOf(f.dir) * 11.9);
+  const steam = eraSet(s) !== undefined;
+  const cloth = steam ? (own(1) < 0.5 ? 0 : 5) : Math.floor(own(1) * 8);
+  const part = Math.floor(here * 997) % 4;
+  let dress: Dress;
+  if (style.dress !== undefined) dress = style.dress;
+  else if (home.use === 'work' || style.arch) dress = DRESS.work;
+  else if (steam) dress = own(2) < 0.55 ? DRESS.blind : DRESS.drapes;
+  else if (here < 0.2) dress = DRESS.bare;
+  else if (here < 0.28) dress = DRESS.blind;
+  else {
+    const t = own(2);
+    dress =
+      t < 0.36
+        ? DRESS.drapes
+        : t < 0.56
+          ? DRESS.frill
+          : t < 0.76
+            ? DRESS.cafe
+            : t < 0.9
+              ? DRESS.net
+              : DRESS.blind;
+  }
+  const glaze =
+    style.glaze ?? (!steam && own(3) < 0.3 ? (own(4) < 0.7 ? GLAZE.diamonds : GLAZE.squares) : GLAZE.clear);
+  // A terrace's blinds hang level: the seed's upper part, which sets them, is the house's and not the window's.
+  return { w, h, dress, glaze, seed: cloth + 8 * (steam ? Math.floor(own(5) * 4) : part) };
 }
 
 /** A window's lintel and sill color for a wall material (stone dressings on brick and stone). */
@@ -662,7 +794,16 @@ export function windowPart(
           style.frame,
         );
         s.glow(1).surface(SURFACE.glass);
-        faceQuad(s, f, u - w / 2, y - h / 2, u + w / 2, y + h / 2, o + 0.026, palette.windowDay);
+        paneQuad(
+          s,
+          f,
+          u - w / 2,
+          y - h / 2,
+          u + w / 2,
+          y + h / 2,
+          o + 0.026,
+          paneLook(s, f, u, y, w, h, style),
+        );
         s.glow(0).surface(SURFACE.plain);
         return;
       }
@@ -679,7 +820,16 @@ export function windowPart(
       // The glass sits exactly where the near level's does: the night glow picks lit windows by
       // where their panes are, so the same windows stay lit across a swap.
       s.glow(1).surface(SURFACE.glass);
-      faceQuad(s, f, u - w / 2, y - h / 2, u + w / 2, y + h / 2, o + 0.026, palette.windowDay);
+      paneQuad(
+        s,
+        f,
+        u - w / 2,
+        y - h / 2,
+        u + w / 2,
+        y + h / 2,
+        o + 0.026,
+        paneLook(s, f, u, y, w, h, style),
+      );
       s.glow(0);
       if (style.box) {
         s.surface(SURFACE.flowers);
@@ -729,7 +879,7 @@ function shutLeaves(
   const yc = top - h * 0.3;
   const hh = Math.min(0.035, h * 0.11);
   const hw = Math.min(0.022, (b - a) * 0.09);
-  const z = o + 0.04;
+  const z = o + 0.046;
   const out = outwardOf(f);
   for (const side of [-1, 1] as const) {
     const inner = m + side * seam;
@@ -751,6 +901,143 @@ function shutLeaves(
   }
 }
 
+/** Where the glass lies in front of the wall, and how far its frame stands out over it (tiles). */
+const GLASS_AT = 0.004;
+const FRAME_PROUD = 0.036;
+
+/**
+ * A frame round an opening, mitred at its corners: its face, its outer edge (but for the foot, which
+ * stands on the sill) and the reveal inside it, down to the glass. Twenty two triangles.
+ */
+function frameRing(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  y0: number,
+  u1: number,
+  y1: number,
+  fw: number,
+  o: number,
+  hex: number,
+  arch = false,
+): void {
+  const out = outwardOf(f);
+  const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
+  const back: V3 = [-side[0], 0, -side[2]];
+  const a = o + FRAME_PROUD;
+  const p = facePoint;
+  const inner = mixHex(hex, 0x3a3340, 0.16);
+  // Under a round head the jambs end square where the arch springs.
+  const yt = arch ? y1 : y1 + fw;
+  // The face: head, foot and the two jambs.
+  if (!arch) s.quad(p(f, u0 - fw, yt, a), p(f, u0, y1, a), p(f, u1, y1, a), p(f, u1 + fw, yt, a), hex, out);
+  s.quad(p(f, u0 - fw, y0 - fw, a), p(f, u1 + fw, y0 - fw, a), p(f, u1, y0, a), p(f, u0, y0, a), hex, out);
+  s.quad(p(f, u0 - fw, y0 - fw, a), p(f, u0, y0, a), p(f, u0, y1, a), p(f, u0 - fw, yt, a), hex, out);
+  s.quad(p(f, u1 + fw, y0 - fw, a), p(f, u1 + fw, yt, a), p(f, u1, y1, a), p(f, u1, y0, a), hex, out);
+  // Its outer edge, top and sides.
+  const edge = (
+    ua: number,
+    ya: number,
+    ub: number,
+    yb: number,
+    at: number,
+    to: number,
+    n: V3,
+    h: number,
+  ): void => {
+    s.quad(p(f, ua, ya, at), p(f, ub, yb, at), p(f, ub, yb, to), p(f, ua, ya, to), h, n);
+  };
+  if (!arch) edge(u0 - fw, yt, u1 + fw, yt, o, a, [0, 1, 0], hex);
+  edge(u0 - fw, y0 - fw, u0 - fw, yt, o, a, back, hex);
+  edge(u1 + fw, y0 - fw, u1 + fw, yt, o, a, side, hex);
+  // The reveal.
+  const g = o + GLASS_AT;
+  edge(u0, y0, u1, y0, g, a, [0, 1, 0], hex);
+  if (!arch) edge(u0, y1, u1, y1, g, a, [0, -1, 0], inner);
+  edge(u0, y0, u0, y1, g, a, side, inner);
+  edge(u1, y0, u1, y1, g, a, back, inner);
+}
+
+/**
+ * The frame of a round head, `seg` lengths of it, each with its face, its edge and its reveal: out from
+ * the wall at `back` to its face at `front`, and in again to what stands in the opening at `leaf`.
+ */
+function frameArch(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  fw: number,
+  planes: { back: number; leaf: number; front: number },
+  hex: number,
+  seg = 6,
+): void {
+  const out = outwardOf(f);
+  const { back, leaf, front } = planes;
+  const p = facePoint;
+  const inner = mixHex(hex, 0x3a3340, 0.16);
+  const c0 = p(f, 0, 0, 0);
+  for (let i = 0; i < seg; i++) {
+    const [ca, sa] = [Math.cos((i / seg) * Math.PI), Math.sin((i / seg) * Math.PI)];
+    const [cb, sb] = [Math.cos(((i + 1) / seg) * Math.PI), Math.sin(((i + 1) / seg) * Math.PI)];
+    const at = (cs: number, sn: number, rad: number, oo: number): V3 => p(f, u + cs * rad, y + sn * rad, oo);
+    s.quad(
+      at(ca, sa, r, front),
+      at(ca, sa, r + fw, front),
+      at(cb, sb, r + fw, front),
+      at(cb, sb, r, front),
+      hex,
+      out,
+    );
+    const q = p(f, ca + cb, sa + sb, 0);
+    const away: V3 = [q[0] - c0[0], q[1] - c0[1], q[2] - c0[2]];
+    s.quad(
+      at(ca, sa, r + fw, back),
+      at(cb, sb, r + fw, back),
+      at(cb, sb, r + fw, front),
+      at(ca, sa, r + fw, front),
+      hex,
+      away,
+    );
+    s.quad(at(ca, sa, r, leaf), at(cb, sb, r, leaf), at(cb, sb, r, front), at(ca, sa, r, front), inner, [
+      -away[0],
+      -away[1],
+      -away[2],
+    ]);
+  }
+}
+
+/** A bar across a pane: its face and the two edges one can see (`up` runs bottom to top). Six triangles. */
+function glazingBar(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  y0: number,
+  u1: number,
+  y1: number,
+  from: number,
+  to: number,
+  hex: number,
+  up: boolean,
+): void {
+  faceQuad(s, f, u0, y0, u1, y1, to, hex);
+  const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
+  const p = facePoint;
+  const edge = mixHex(hex, 0x3a3340, 0.2);
+  if (up) {
+    s.quad(p(f, u0, y0, from), p(f, u0, y1, from), p(f, u0, y1, to), p(f, u0, y0, to), edge, [
+      -side[0],
+      0,
+      -side[2],
+    ]);
+    s.quad(p(f, u1, y0, from), p(f, u1, y1, from), p(f, u1, y1, to), p(f, u1, y0, to), edge, side);
+  } else {
+    s.quad(p(f, u0, y1, from), p(f, u1, y1, from), p(f, u1, y1, to), p(f, u0, y1, to), hex, [0, 1, 0]);
+    s.quad(p(f, u0, y0, from), p(f, u1, y0, from), p(f, u1, y0, to), p(f, u0, y0, to), edge, [0, -1, 0]);
+  }
+}
+
 function windowNear(
   s: ShapeBuilder,
   f: Face,
@@ -766,60 +1053,42 @@ function windowNear(
   const top = y + h / 2;
   const bot = y - h / 2;
   s.surface(SURFACE.plain);
-  // The frame stands proud of the wall; the pane sits back in it, so the frame casts a reveal.
-  faceBox(
-    s,
-    f,
-    u - w / 2 - fw,
-    bot - fw,
-    o,
-    u + w / 2 + fw,
-    top + fw,
-    o + 0.024,
-    style.frame,
-    style.sash === true,
-  );
-  s.glow(1).surface(SURFACE.glass);
-  faceQuad(s, f, u - w / 2, bot, u + w / 2, top, o + 0.026, palette.windowDay);
-  if (style.arch) {
-    const seg = 4;
-    for (let i = 0; i < seg; i++) {
-      const a0 = (i / seg) * Math.PI;
-      const a1 = ((i + 1) / seg) * Math.PI;
-      const r = w / 2;
-      s.tri(
-        facePoint(f, u, top, o + 0.026),
-        facePoint(f, u + Math.cos(a0) * r, top + Math.sin(a0) * r, o + 0.026),
-        facePoint(f, u + Math.cos(a1) * r, top + Math.sin(a1) * r, o + 0.026),
-        palette.windowDay,
-        outwardOf(f),
-      );
-    }
-  }
-  s.glow(0).surface(SURFACE.plain);
+  // The frame stands round the glass and proud of the wall; the pane is set back in it, on the wall.
+  const look = paneLook(s, f, u, y, w, h, style);
+  s.surface(SURFACE.paintedWood);
+  frameRing(s, f, u - w / 2, bot, u + w / 2, top, fw, o, style.frame, style.arch === true);
   if (style.arch)
-    faceBox(
-      s,
-      f,
-      u - w / 2 - fw,
-      top + w / 2 - 0.01,
-      o,
-      u + w / 2 + fw,
-      top + w / 2 + fw,
-      o + 0.024,
-      style.frame,
-    );
-  // Muntins: glazing bars between the panes, as thin strips over the glass.
-  const [cols, rows] = style.panes ?? [2, 2];
+    frameArch(s, f, u, top, w / 2, fw, { back: o, leaf: o + GLASS_AT, front: o + FRAME_PROUD }, style.frame);
+  s.glow(1).surface(SURFACE.glass);
+  paneQuad(s, f, u - w / 2, bot, u + w / 2, top, o + GLASS_AT, look);
+  if (style.arch) paneHead(s, f, u, top, w / 2, o + GLASS_AT, look, [u, y]);
+  s.glow(0).surface(SURFACE.paintedWood);
+  // Glazing bars, a little proud of the glass and behind the face of the frame. Leaded lights need none but
+  // the one the two casements meet on.
+  const [cols, rows] = look.glaze ? [w > 0.16 ? 2 : 1, 1] : (style.panes ?? [2, 2]);
+  const bar = o + GLASS_AT + 0.012;
   for (let i = 1; i < cols; i++) {
     const mu = u - w / 2 + (w * i) / cols;
-    faceQuad(s, f, mu - 0.009, bot, mu + 0.009, top, o + 0.03, style.frame);
+    const half = look.glaze ? 0.011 : 0.008;
+    glazingBar(s, f, mu - half, bot, mu + half, top, o + GLASS_AT, bar, style.frame, true);
   }
   for (let j = 1; j < rows; j++) {
     const my = bot + (h * j) / rows;
     // A sash's meeting rail, where the two lights overlap, is the thick bar across its middle.
-    const half = style.sash && j * 2 === rows ? 0.016 : 0.009;
-    faceQuad(s, f, u - w / 2, my - half, u + w / 2, my + half, o + 0.031, style.frame);
+    const meet = style.sash === true && j * 2 === rows;
+    const half = meet ? 0.015 : 0.008;
+    glazingBar(
+      s,
+      f,
+      u - w / 2,
+      my - half,
+      u + w / 2,
+      my + half,
+      o + GLASS_AT,
+      bar + (meet ? 0.008 : 0.001),
+      style.frame,
+      false,
+    );
   }
   // Sill and lintel. A sash has one of each on every window of a tall front, so its two leave out
   // the faces nobody sees (against the wall, and underneath).
@@ -873,7 +1142,7 @@ function windowNear(
     }
     // A seam of light round the shut leaves, warm at night while a room is up behind them.
     s.glow(seamGlow(phase));
-    faceQuad(s, f, u - w / 2 - fw - 0.006, bot - 0.01, u + w / 2 + fw + 0.006, top + 0.01, o + 0.036, SEAM);
+    faceQuad(s, f, u - w / 2 - fw - 0.006, bot - 0.01, u + w / 2 + fw + 0.006, top + 0.01, o + 0.042, SEAM);
     s.glow(shutterGlow(true, phase));
     shutLeaves(s, f, u - w / 2 - fw, u + w / 2 + fw, bot - 0.004, top + 0.004, o, style.shutter, rails);
     s.glow(0);
@@ -911,6 +1180,69 @@ function windowNear(
 }
 
 export type DoorKind = 'arched' | 'plank' | 'double' | 'dutch' | 'panel';
+
+/** The arch over a fanlight and the rays that hold its glass. */
+function fanFrame(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  r: number,
+  squash: number,
+  o: number,
+  hex: number,
+): void {
+  const out = outwardOf(f);
+  const at = (a: number, rad: number, oo: number): V3 =>
+    facePoint(f, u + Math.cos(a) * rad, y + Math.sin(a) * rad * squash, oo);
+  const seg = 6;
+  const front = o + 0.03;
+  const inner = mixHex(hex, 0x3a3340, 0.16);
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI;
+    const a1 = ((i + 1) / seg) * Math.PI;
+    s.quad(at(a0, r, front), at(a0, r + 0.036, front), at(a1, r + 0.036, front), at(a1, r, front), hex, out);
+    const c = facePoint(f, 0, 0, 0);
+    const q = facePoint(f, Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0);
+    const away: V3 = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+    s.quad(
+      at(a0, r + 0.036, o),
+      at(a1, r + 0.036, o),
+      at(a1, r + 0.036, front),
+      at(a0, r + 0.036, front),
+      hex,
+      away,
+    );
+    s.quad(at(a0, r, o), at(a1, r, o), at(a1, r, front), at(a0, r, front), inner, [
+      -away[0],
+      -away[1],
+      -away[2],
+    ]);
+  }
+  // Rays from a half round boss.
+  for (const a of [0.25, 0.5, 0.75]) {
+    const t = a * Math.PI;
+    const dt = 0.006;
+    const nu = -Math.sin(t) * dt;
+    const ny = Math.cos(t) * dt;
+    const b0 = [Math.cos(t) * r * 0.24, Math.sin(t) * r * 0.24 * squash] as const;
+    const b1 = [Math.cos(t) * r, Math.sin(t) * r * squash] as const;
+    const g = o + 0.014;
+    s.quad(
+      facePoint(f, u + b0[0] - nu, y + b0[1] - ny, g),
+      facePoint(f, u + b0[0] + nu, y + b0[1] + ny, g),
+      facePoint(f, u + b1[0] + nu, y + b1[1] + ny, g),
+      facePoint(f, u + b1[0] - nu, y + b1[1] - ny, g),
+      hex,
+      out,
+    );
+  }
+  for (let i = 0; i < 4; i++) {
+    const a0 = (i / 4) * Math.PI;
+    const a1 = ((i + 1) / 4) * Math.PI;
+    s.tri(facePoint(f, u, y, o + 0.016), at(a0, r * 0.26, o + 0.016), at(a1, r * 0.26, o + 0.016), hex, out);
+  }
+}
 
 /** What dresses a door beyond its leaf: a fanlight over it, a hood on brackets. */
 export interface DoorExtras {
@@ -954,24 +1286,12 @@ export function doorPart(
         const fr = r + 0.02;
         s.surface(SURFACE.plain);
         faceBox(s, f, u - fr - 0.03, fy - 0.01, o, u + fr + 0.03, fy + 0.02, o + 0.03, frame);
-        for (const [rad, oo, hx] of [
-          [fr + 0.03, o + 0.012, frame],
-          [fr - 0.01, o + 0.02, palette.windowDay],
-        ] as const) {
-          if (hx === palette.windowDay) s.glow(1).surface(SURFACE.glass);
-          for (let i = 0; i < 4; i++) {
-            const a0 = (i / 4) * Math.PI;
-            const a1 = ((i + 1) / 4) * Math.PI;
-            s.tri(
-              facePoint(f, u, fy + 0.02, oo),
-              facePoint(f, u + Math.cos(a0) * rad, fy + 0.02 + Math.sin(a0) * rad * 0.8, oo),
-              facePoint(f, u + Math.cos(a1) * rad, fy + 0.02 + Math.sin(a1) * rad * 0.8, oo),
-              hx,
-              outwardOf(f),
-            );
-          }
-          s.glow(0).surface(SURFACE.plain);
-        }
+        // The light over the door: glass between rays, under a painted arch.
+        const look = paneLook(s, f, u, fy, fr * 2, fr * 1.6, { dress: DRESS.hall, glaze: GLAZE.clear });
+        s.glow(1).surface(SURFACE.glass);
+        paneHead(s, f, u, fy + 0.02, fr - 0.01, o + 0.006, look, [u, fy + 0.02], 6, 0.8);
+        s.glow(0).surface(SURFACE.plain);
+        fanFrame(s, f, u, fy + 0.02, fr - 0.01, 0.8, o, frame);
       }
       if (extras.hood !== undefined) {
         s.surface(SURFACE.timber);
@@ -991,17 +1311,233 @@ export function doorPart(
     () => {
       const top = kind === 'arched' ? h - r * 0.4 : h;
       s.surface(SURFACE.plain);
-      faceQuad(s, f, u - r - 0.04, 0.03, u + r + 0.04, top + 0.04, o + 0.012, frame);
+      const d = Math.max(o + 0.012, DOOR_LEAF);
+      faceQuad(s, f, u - r - 0.04, 0.03, u + r + 0.04, top + 0.04, d, frame);
       s.surface(SURFACE.timber);
-      faceQuad(s, f, u - r, 0.04, u + r, top, o + 0.018, hex);
+      faceQuad(s, f, u - r, 0.04, u + r, top, d + 0.006, hex);
       if (extras.fanlight) {
         s.glow(1).surface(SURFACE.glass);
-        faceQuad(s, f, u - r, h + 0.06, u + r, h + 0.06 + r * 0.7, o + 0.016, palette.windowDay);
+        const look = paneLook(s, f, u, h + 0.04, (r + 0.02) * 2, (r + 0.02) * 1.6, {
+          dress: DRESS.hall,
+          glaze: GLAZE.clear,
+        });
+        paneQuad(s, f, u - r, h + 0.06, u + r, h + 0.06 + r * 0.7, o + 0.016, look, [u, h + 0.06]);
         s.glow(0);
       }
       s.surface(SURFACE.plain);
     },
   );
+}
+
+/** The least a door's leaf stands out from the wall's plane: just clear of the plinth that runs behind it. */
+const DOOR_LEAF = 0.053;
+
+/** Iron, brass and the dark of a gap, on every door. */
+const DOOR_IRON = 0x3d3b42;
+const DOOR_BRASS = 0xd3a544;
+const DOOR_GAP = 0x2b211f;
+
+/** A flat shape on a face from its corners in order (convex), as a fan. */
+function facePoly(
+  s: ShapeBuilder,
+  f: Face,
+  pts: readonly (readonly [number, number])[],
+  o: number,
+  hex: number,
+): void {
+  const out = outwardOf(f);
+  const a = facePoint(f, pts[0]![0], pts[0]![1], o);
+  for (let i = 1; i + 1 < pts.length; i++)
+    s.tri(
+      a,
+      facePoint(f, pts[i]![0], pts[i]![1], o),
+      facePoint(f, pts[i + 1]![0], pts[i + 1]![1], o),
+      hex,
+      out,
+    );
+}
+
+/** A doorstep: one stone, hollowed in the middle and rounded at its lip by everybody who ever came in. */
+function wornStep(s: ShapeBuilder, f: Face, u: number, half: number, o: number, depth = 0.17): void {
+  const hex = palette.stone;
+  const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
+  const out = outwardOf(f);
+  const n = 5;
+  const dip = (t: number): number => 0.044 - 0.005 * (1 - (2 * t - 1) ** 2) ** 2;
+  const lip = (t: number): number => depth - 0.006 * (2 * t - 1) ** 4;
+  s.surface(SURFACE.stone);
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n;
+    const t1 = (i + 1) / n;
+    const u0 = u - half + 2 * half * t0;
+    const u1 = u - half + 2 * half * t1;
+    const pale = (t: number): number => 1 + 0.1 * (1 - (2 * t - 1) ** 2);
+    const p = (uu: number, y: number, oo: number): V3 => facePoint(f, uu, y, o + oo);
+    // The tread, paler where it is walked on; a soft lip; the riser.
+    s.quadK(
+      p(u0, dip(t0) + 0.002, 0),
+      p(u1, dip(t1) + 0.002, 0),
+      p(u1, dip(t1), lip(t1) - 0.006),
+      p(u0, dip(t0), lip(t0) - 0.006),
+      [0, 1, 0],
+      hex,
+      0.86,
+      0.86,
+      pale(t1),
+      pale(t0),
+    );
+    s.quadK(
+      p(u0, dip(t0), lip(t0) - 0.006),
+      p(u1, dip(t1), lip(t1) - 0.006),
+      p(u1, dip(t1) - 0.006, lip(t1)),
+      p(u0, dip(t0) - 0.006, lip(t0)),
+      [out[0], 1, out[2]],
+      hex,
+      pale(t0) + 0.05,
+      pale(t1) + 0.05,
+      1,
+      1,
+    );
+    s.quadK(
+      p(u0, dip(t0) - 0.006, lip(t0)),
+      p(u1, dip(t1) - 0.006, lip(t1)),
+      p(u1, 0, lip(t1)),
+      p(u0, 0, lip(t0)),
+      out,
+      hex,
+      0.94,
+      0.94,
+      0.72,
+      0.72,
+    );
+  }
+  for (const k of [-1, 1] as const) {
+    const e = u + k * half;
+    s.quad(
+      facePoint(f, e, 0, o),
+      facePoint(f, e, 0, o + lip(0)),
+      facePoint(f, e, dip(0) - 0.006, o + lip(0)),
+      facePoint(f, e, dip(0), o),
+      mixHex(hex, 0x3a3340, 0.12),
+      [side[0] * k, 0, side[2] * k],
+    );
+  }
+}
+
+/**
+ * Boards side by side from `u0` to `u1`, standing on `y0` under the line `top`, over the dark of the gaps
+ * between them. Every board is its own shade of the paint, and one of them has been replaced.
+ */
+function boardLeaf(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  u1: number,
+  y0: number,
+  top: (u: number) => number,
+  o: number,
+  hex: number,
+  n: number,
+  bend: boolean,
+): void {
+  const w = (u1 - u0) / n;
+  const back: [number, number][] = [
+    [u0, y0],
+    [u1, y0],
+  ];
+  const steps = bend ? 6 : 1;
+  for (let i = 0; i <= steps; i++) {
+    const uu = u1 - ((u1 - u0) * i) / steps;
+    back.push([uu, top(uu)]);
+  }
+  facePoly(s, f, back, o, mixHex(hex, DOOR_GAP, 0.72));
+  const odd = Math.floor(spotHash(u0, u1, y0 + 7) * n);
+  for (let i = 0; i < n; i++) {
+    const a = u0 + w * i + (i === 0 ? 0 : 0.0035);
+    const b = u0 + w * (i + 1) - (i === n - 1 ? 0 : 0.0035);
+    const roll = spotHash(u0 + i * 0.31, y0, i + 0.5);
+    const tone = mixHex(
+      hex,
+      roll < 0.5 ? 0x2b2430 : 0xffffff,
+      i === odd ? 0.1 : 0.08 * Math.abs(roll - 0.5) * 2,
+    );
+    const m = (a + b) / 2;
+    facePoly(
+      s,
+      f,
+      bend
+        ? [
+            [a, y0],
+            [b, y0],
+            [b, top(b)],
+            [m, top(m)],
+            [a, top(a)],
+          ]
+        : [
+            [a, y0],
+            [b, y0],
+            [b, top(b)],
+            [a, top(a)],
+          ],
+      o + 0.006,
+      tone,
+    );
+  }
+}
+
+/** A strap hinge: a long tapering tongue of iron from the jamb at `u0`, ending in a spear. */
+function strapHinge(s: ShapeBuilder, f: Face, u0: number, len: number, y: number, o: number): void {
+  const k = Math.sign(len);
+  const e = u0 + len;
+  s.surface(SURFACE.wroughtIron);
+  facePoly(
+    s,
+    f,
+    [
+      [u0, y - 0.013],
+      [e, y - 0.006],
+      [e, y + 0.006],
+      [u0, y + 0.013],
+    ],
+    o,
+    DOOR_IRON,
+  );
+  facePoly(
+    s,
+    f,
+    [
+      [e - k * 0.004, y],
+      [e + k * 0.012, y - 0.013],
+      [e + k * 0.034, y],
+      [e + k * 0.012, y + 0.013],
+    ],
+    o,
+    DOOR_IRON,
+  );
+}
+
+/** A raised panel in its molding: the upper edges in shade, the lower ones catching the light. */
+function raisedPanel(
+  s: ShapeBuilder,
+  f: Face,
+  u0: number,
+  y0: number,
+  u1: number,
+  y1: number,
+  o: number,
+  hex: number,
+): void {
+  const m = 0.013;
+  const out = outwardOf(f);
+  const dark = mixHex(hex, 0x241c30, 0.34);
+  const pale = mixHex(hex, 0xffffff, 0.3);
+  const p = facePoint;
+  const [a, b, c, d] = [u0 + m, u1 - m, y0 + m, y1 - m];
+  s.quad(p(f, u0, y1, o), p(f, u1, y1, o), p(f, b, d, o), p(f, a, d, o), dark, out);
+  s.quad(p(f, u0, y0, o), p(f, u0, y1, o), p(f, a, d, o), p(f, a, c, o), dark, out);
+  s.quad(p(f, u0, y0, o), p(f, a, c, o), p(f, b, c, o), p(f, u1, y0, o), pale, out);
+  s.quad(p(f, u1, y0, o), p(f, b, c, o), p(f, b, d, o), p(f, u1, y1, o), pale, out);
+  faceQuad(s, f, a, c, b, d, o, mixHex(hex, 0xffffff, 0.07));
 }
 
 function doorNear(
@@ -1017,18 +1553,18 @@ function doorNear(
 ): void {
   const r = w / 2;
   const out = outwardOf(f);
-  // Step.
-  s.surface(SURFACE.stone);
-  faceBox(s, f, u - r - 0.06, 0, o, u + r + 0.06, 0.035, o + 0.12, palette.stone);
+  wornStep(s, f, u, r + 0.075, o);
   s.surface(SURFACE.timber);
+  const foot = 0.03;
   if (kind === 'double') {
-    faceBox(s, f, u - r - 0.04, 0, o, u + r + 0.04, h + 0.04, o + 0.02, frame);
+    const d = Math.max(o + 0.024, DOOR_LEAF);
+    faceBox(s, f, u - r - 0.04, 0, o, u + r + 0.04, h + 0.04, d - 0.004, frame, true);
     for (const side of [-1, 1]) {
       const a = side < 0 ? u - r : u + 0.006;
       const b = side < 0 ? u - 0.006 : u + r;
-      faceBox(s, f, a, 0.035, o + 0.02, b, h, o + 0.035, hex);
+      boardLeaf(s, f, a, b, foot, () => h, d, hex, Math.max(3, Math.round((b - a) / 0.075)), false);
       // The X brace of a barn door.
-      const k = o + 0.04;
+      const k = d + 0.012;
       s.quad(
         facePoint(f, a + 0.02, 0.06, k),
         facePoint(f, a + 0.06, 0.06, k),
@@ -1045,82 +1581,126 @@ function doorNear(
         palette.white,
         out,
       );
-      faceBox(s, f, a, h - 0.05, o + 0.035, b, h - 0.02, o + 0.042, palette.white);
-      faceBox(s, f, a, 0.04, o + 0.035, b, 0.07, o + 0.042, palette.white);
+      faceBox(s, f, a, h - 0.05, d + 0.006, b, h - 0.02, d + 0.018, palette.white, true);
+      faceBox(s, f, a, 0.04, d + 0.006, b, 0.07, d + 0.018, palette.white, true);
+      for (const y of [0.14, h - 0.12]) strapHinge(s, f, side < 0 ? a : b, side * -0.12, y, d + 0.02);
+      s.surface(SURFACE.timber);
     }
     return;
   }
+  const leaf = Math.max(o + 0.008, DOOR_LEAF);
   if (kind === 'panel') {
-    // A painted case, the leaf, and six raised panels in two columns (small, tall, tall).
-    faceBox(s, f, u - r - 0.045, 0, o, u + r + 0.045, h + 0.045, o + 0.022, frame);
-    faceBox(s, f, u - r, 0.035, o + 0.022, u + r, h, o + 0.036, hex);
-    const raised = mixHex(hex, 0xffffff, 0.12);
+    // A painted case, and in it a leaf of six panels (small, tall, tall in two columns).
+    s.surface(SURFACE.plain);
+    doorCase(s, f, u, r, h, o, leaf, frame, false);
+    faceQuad(s, f, u - r, foot, u + r, h, leaf, hex);
     const rows: [number, number][] = [
-      [0.07, 0.36],
-      [0.4, 0.72],
-      [0.76, 0.93],
+      [0.1, 0.36],
+      [0.44, 0.74],
+      [0.79, 0.95],
     ];
+    const at = (k: number): number => foot + (h - foot) * k;
     for (const side of [-1, 1])
       for (const [a, b] of rows)
-        faceQuad(
+        raisedPanel(
           s,
           f,
-          u + (side < 0 ? -r + 0.022 : 0.012),
-          0.035 + (h - 0.035) * a,
-          u + (side < 0 ? -0.012 : r - 0.022),
-          0.035 + (h - 0.035) * b,
-          o + 0.04,
-          raised,
+          u + (side < 0 ? -r + 0.024 : 0.013),
+          at(a),
+          u + (side < 0 ? -0.013 : r - 0.024),
+          at(b),
+          leaf + 0.004,
+          hex,
         );
-    const k = facePoint(f, u + r * 0.72, h * 0.5, o + 0.046);
-    s.blob(k[0], k[1], k[2], 0.013, 0.013, 0.013, 0xd9b04a, 0);
+    // The letter slot in the middle rail, and a knob where the hand goes.
+    faceQuad(s, f, u - 0.034, at(0.4) - 0.0095, u + 0.034, at(0.4) + 0.0095, leaf + 0.005, DOOR_BRASS);
+    faceQuad(s, f, u - 0.026, at(0.4) - 0.0035, u + 0.026, at(0.4) + 0.0035, leaf + 0.007, DOOR_GAP);
+    const k = facePoint(f, u + r * 0.84, at(0.4), leaf + 0.018);
+    s.blob(k[0], k[1], k[2], 0.013, 0.013, 0.013, DOOR_BRASS, 0);
+    s.surface(SURFACE.timber);
     return;
   }
-  if (kind === 'plank' || kind === 'dutch') {
-    faceBox(s, f, u - r - 0.04, 0, o, u + r + 0.04, h + 0.04, o + 0.02, frame);
-    faceBox(s, f, u - r, 0.035, o + 0.02, u + r, h, o + 0.035, hex);
-    for (const du of [-r / 3, r / 3])
-      faceBox(
-        s,
-        f,
-        u + du - 0.004,
-        0.04,
-        o + 0.035,
-        u + du + 0.004,
-        h - 0.01,
-        o + 0.038,
-        vary(hex, () => 0.2, 2),
-      );
-    if (kind === 'dutch')
-      faceBox(s, f, u - r, h * 0.5 - 0.015, o + 0.035, u + r, h * 0.5 + 0.015, o + 0.045, frame);
-    const k = facePoint(f, u + r * 0.6, h * 0.45, o + 0.045);
-    s.blob(k[0], k[1], k[2], 0.014, 0.014, 0.014, palette.mustard, 0);
+  const arched = kind === 'arched';
+  const yr = arched ? h - r : h;
+  doorCase(s, f, u, r, yr, o, leaf, frame, arched);
+  s.surface(SURFACE.timber);
+  const top = (uu: number): number => (arched ? yr + Math.sqrt(Math.max(0, r * r - (uu - u) * (uu - u))) : h);
+  if (kind === 'dutch') {
+    // Two leaves, one over the other, the lower with a ledge to lean on.
+    const m = foot + (h - foot) * 0.5;
+    boardLeaf(s, f, u - r, u + r, foot, () => m - 0.006, leaf, hex, 4, false);
+    boardLeaf(s, f, u - r, u + r, m + 0.006, () => h, leaf, hex, 4, false);
+    faceBox(s, f, u - r, m - 0.018, leaf, u + r, m, leaf + 0.03, frame, true);
+    for (const y of [foot + 0.07, m - 0.07, m + 0.07, h - 0.07])
+      strapHinge(s, f, u - r, w * 0.56, y, leaf + 0.009);
+  } else {
+    boardLeaf(s, f, u - r, u + r, foot, top, leaf, hex, 5, arched);
+    for (const y of [foot + 0.1, yr - 0.02]) strapHinge(s, f, u - r, w * 0.66, y, leaf + 0.009);
+  }
+  // A plate and a ring to turn.
+  s.surface(SURFACE.wroughtIron);
+  const ku = u + r * 0.66;
+  const ky = foot + (h - foot) * 0.42;
+  facePoly(
+    s,
+    f,
+    [
+      [ku - 0.011, ky - 0.024],
+      [ku + 0.011, ky - 0.024],
+      [ku + 0.011, ky + 0.024],
+      [ku - 0.011, ky + 0.024],
+    ],
+    leaf + 0.009,
+    DOOR_IRON,
+  );
+  s.surface(SURFACE.plain);
+  const k = facePoint(f, ku, ky + 0.004, leaf + 0.02);
+  s.blob(k[0], k[1], k[2], 0.012, 0.014, 0.012, DOOR_BRASS, 0);
+  s.surface(SURFACE.timber);
+}
+
+/** The frame a door hangs in: two jambs and a head (or an arch), standing out round a leaf set back in it. */
+function doorCase(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  r: number,
+  y: number,
+  o: number,
+  leaf: number,
+  hex: number,
+  arched: boolean,
+): void {
+  const fw = 0.042;
+  const a = leaf + 0.026;
+  const g = leaf - 0.002;
+  const out = outwardOf(f);
+  const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
+  const p = facePoint;
+  const inner = mixHex(hex, 0x2c2430, 0.24);
+  const yt = arched ? y : y + fw;
+  for (const k of [-1, 1] as const) {
+    const iu = u + k * r;
+    const ou = u + k * (r + fw);
+    const n: V3 = [side[0] * k, 0, side[2] * k];
+    s.quad(p(f, iu, 0, a), p(f, ou, 0, a), p(f, ou, yt, a), p(f, iu, y, a), hex, out);
+    s.quad(p(f, ou, 0, o), p(f, ou, yt, o), p(f, ou, yt, a), p(f, ou, 0, a), hex, n);
+    s.quad(p(f, iu, 0, g), p(f, iu, y, g), p(f, iu, y, a), p(f, iu, 0, a), inner, [-n[0], 0, -n[2]]);
+  }
+  if (arched) {
+    frameArch(s, f, u, y, r, fw, { back: o, leaf: g, front: a }, hex, 8);
     return;
   }
-  const yr = h - r;
-  faceBox(s, f, u - r - 0.04, 0, o, u + r + 0.04, yr, o + 0.02, frame);
-  faceBox(s, f, u - r, 0.035, o + 0.02, u + r, yr, o + 0.035, hex);
-  const seg = 5;
-  for (const [rad, o0, o1, col] of [
-    [r + 0.04, o, o + 0.02, frame],
-    [r, o + 0.02, o + 0.035, hex],
-  ] as const) {
-    for (let i = 0; i < seg; i++) {
-      const a0 = (i / seg) * Math.PI;
-      const a1 = ((i + 1) / seg) * Math.PI;
-      const p0f = facePoint(f, u + Math.cos(a0) * rad, yr + Math.sin(a0) * rad, o1);
-      const p1f = facePoint(f, u + Math.cos(a1) * rad, yr + Math.sin(a1) * rad, o1);
-      s.tri(facePoint(f, u, yr, o1), p0f, p1f, col, out);
-      const p0b = facePoint(f, u + Math.cos(a0) * rad, yr + Math.sin(a0) * rad, o0);
-      const p1b = facePoint(f, u + Math.cos(a1) * rad, yr + Math.sin(a1) * rad, o0);
-      const mid = (a0 + a1) / 2;
-      const rim = facePoint(f, u + Math.cos(mid), yr + Math.sin(mid), 0);
-      const c = facePoint(f, u, yr, 0);
-      s.quad(p0b, p1b, p1f, p0f, col, [rim[0] - c[0], rim[1] - c[1], rim[2] - c[2]]);
-    }
-  }
-  const k = facePoint(f, u + r * 0.55, yr * 0.55, o + 0.045);
-  s.blob(k[0], k[1], k[2], 0.015, 0.015, 0.015, palette.mustard, 0);
+  s.quad(p(f, u - r, y, a), p(f, u + r, y, a), p(f, u + r + fw, yt, a), p(f, u - r - fw, yt, a), hex, out);
+  s.quad(
+    p(f, u - r - fw, yt, o),
+    p(f, u + r + fw, yt, o),
+    p(f, u + r + fw, yt, a),
+    p(f, u - r - fw, yt, a),
+    hex,
+    [0, 1, 0],
+  );
+  s.quad(p(f, u - r, y, g), p(f, u + r, y, g), p(f, u + r, y, a), p(f, u - r, y, a), inner, [0, -1, 0]);
 }
 
 // --- Chimneys, porches, dormers ----------------------------------------------------------------------

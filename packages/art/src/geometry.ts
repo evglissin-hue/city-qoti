@@ -257,9 +257,11 @@ export class ShapeBuilder {
       x1 = Math.max(x1, x);
       y1 = Math.max(y1, y);
       z1 = Math.max(z1, z);
-      r += t.colors[v * 3]!;
-      g += t.colors[v * 3 + 1]!;
-      b += t.colors[v * 3 + 2]!;
+      // Coded glass has no color of its own (`coded`): a mid gray stands for it.
+      const coded = t.colors[v * 3]! > 1.5;
+      r += coded ? 0.2 : t.colors[v * 3]!;
+      g += coded ? 0.2 : t.colors[v * 3 + 1]!;
+      b += coded ? 0.2 : t.colors[v * 3 + 2]!;
     }
     // Back from linear to a hex color, so `box` takes it like any other.
     tmpColor.setRGB(r / t.n, g / t.n, b / t.n);
@@ -491,6 +493,49 @@ export class ShapeBuilder {
       }
       this.n = v + 3;
     }
+    return this;
+  }
+
+  /**
+   * A triangle whose corners carry numbers of their own where other faces have a color: window glass,
+   * which the kit material paints itself and which says there where on its window it lies (panes.ts).
+   * The winding turns to face `n`. Nothing here is baked or jittered.
+   */
+  coded(
+    a: V3,
+    b: V3,
+    c: V3,
+    n: V3,
+    ca: readonly [number, number, number],
+    cb: readonly [number, number, number],
+    cc: readonly [number, number, number],
+  ): this {
+    if (this.silent) return this;
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vy = c[1] - a[1];
+    const vz = c[2] - a[2];
+    const fx = uy * vz - uz * vy;
+    const fy = uz * vx - ux * vz;
+    const fz = ux * vy - uy * vx;
+    if (fx * fx + fy * fy + fz * fz === 0) return this;
+    if (fx * n[0] + fy * n[1] + fz * n[2] < 0) {
+      [b, c] = [c, b];
+      [cb, cc] = [cc, cb];
+    }
+    this.reserve(3);
+    const v = this.n;
+    for (let i = 0; i < 3; i++) {
+      const o = (v + i) * 3;
+      this.positions.set(i === 0 ? a : i === 1 ? b : c, o);
+      this.normals.set(n, o);
+      this.colors.set(i === 0 ? ca : i === 1 ? cb : cc, o);
+      this.glows[v + i] = this.glowValue;
+      this.surfaces[v + i] = this.surfaceValue;
+    }
+    this.n = v + 3;
     return this;
   }
 
