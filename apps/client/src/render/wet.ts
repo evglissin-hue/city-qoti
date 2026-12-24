@@ -24,7 +24,7 @@ vec3 qWetSky( vec3 low, vec3 high, float ndv ) {
 }
 `;
 
-/** Adds the rain to a kit shader (after the night glow, whose panes keep their own light). */
+/** Adds the rain to a kit shader (after the frost, whose world point and noise it reads). */
 export function patchWet(shader: WebGLProgramParametersWithUniforms, env: WorldEnv): void {
   shader.uniforms.uWet = env.wet;
   shader.fragmentShader = shader.fragmentShader
@@ -36,9 +36,9 @@ export function patchWet(shader: WebGLProgramParametersWithUniforms, env: WorldE
         '  float qWetUp = dot( normal, viewMatrix[1].xyz );',
         '  float qLies = smoothstep( 0.15, 0.7, qWetUp ) * ( 1.0 - uSnow );',
         '  diffuseColor.rgb = qWetColor( diffuseColor.rgb, uWet * ( 0.25 + 0.75 * qLies ) );',
-        // No two tiles of a roof lie quite alike, so each course shines its own amount.
-        '  float qCourse = fract( sin( dot( floor( vFrost.xyz * vec3( 7.0, 11.0, 7.0 ) ), vec3( 12.99, 78.23, 37.72 ) ) ) * 43758.55 );',
-        '  qGloss = uWet * qLies * ( 0.45 + 0.95 * qCourse );',
+        // It lies in soft bands along the courses, broken where a roof dips, never in blocks.
+        '  float qBand = qFrostNoise( vec2( ( vFrost.x + vFrost.z ) * 3.2, vFrost.y * 15.0 ) ) * 0.65 + qFrostNoise( vec2( ( vFrost.x - vFrost.z ) * 9.0, vFrost.y * 31.0 ) ) * 0.35;',
+        '  qGloss = uWet * qLies * ( 0.4 + 0.95 * smoothstep( 0.28, 0.7, qBand ) );',
         '  totalEmissiveRadiance += qWetSky( uSky, uSkyTop, dot( normal, normalize( vViewPosition ) ) ) * uWet * qLies * ( 1.0 - 0.8 * uNight );',
         '}',
         '#include <emissivemap_fragment>',
