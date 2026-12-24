@@ -80,7 +80,7 @@ What it looks like is in `docs/spec/17-presentation.md`, "Leaf and water [V8]", 
 
 **Tests that changed their subject**: `fruitThin` is gone; `flowerVariants`, `flowerLooks` and `input/compose/flowers` hold that places differ by who planted them and that this costs no draw, where they held a number of looks; `greenDabs` holds that a garden hedge is planted from end to end, where it held the old hedge's random draws byte for byte; `gardens` holds that a garden is the same all year, where it held that a fruit tree changed its geometry with the season; `farmTrades` and `fineDecor` read crops and window boxes off what is sown.
 
-**Not built**: the pots the house dressing sets by a door (`layers/dressing.ts`, `yard-pots`) keep their old blooms, since that layer does not post on the board; the flower arch and the garlands of a festival are made for the day and are drawn as they were; a hedge does not climb a slope, it steps; a farm's orchard is still built again at the turn of a season, though nothing in it changes.
+**Not built**: the pots the house dressing sets by a door (`layers/dressing.ts`, `yard-pots`) kept their old blooms, since that layer did not post on the board (it does since the round was joined, and the ivy on old houses is a climber too); the flower arch and the garlands of a festival are made for the day and are drawn as they were; a hedge does not climb a slope, it steps; a farm's orchard is still built again at the turn of a season, though nothing in it changes.
 
 **Numbers.** Triangles, near and far: a planted tree up to 1,214 and 166; a length of hedge 300 and 46; a climber 320 and 34; a clipped tree 730 and 104; the plant sheet went from 25 plants to 55 and from 768 to 1,632 texels high.
 

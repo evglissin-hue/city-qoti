@@ -31,3 +31,16 @@ V9A, V9B, V9C and V9D run together; V9E after V9A (it needs the machine more tha
 ## Budgets and acceptance
 
 As V8's (`cycle-v8-leaf-and-water.md`): the same frame, in pairs, and pictures anybody would rather live in. A piece's near level may take three times the triangles it has now where a lane passes it (a lamp 600, a bench 700, a planted tree 1,300, a beast 1,600, a resident 2,200): triangles are cheap and pixels are not. Every piece is judged three times: from two tiles at the height of a shoulder (`?walk`'s camera), from fourteen, and from the default view, where it must still be told from its neighbor by its outline.
+
+## As built
+
+The five tracks ran side by side on V8 and joined on `cycle/v9-stone-boat-and-beast`, which has E1 under it. V9E did not wait for V9A in the end; it merged the hub three times instead. What each built, its budgets and what it left are in its own brief; this is what the joining showed.
+
+- **A mark past the table.** V9B gave beasts a surface id of their own (`WARM_SURFACE`, 31) so that snow melts on a warm back; the rule that no kit writes past the surface table knows it by name now.
+- **Two hares were one hare with two heads.** A pair that boxes began and ended its chase on one spot. They keep across from each other now, and hop round to the next bout.
+- **The last of the old green.** V9D's climbers grew beside the ivy they should have replaced: an old house's ivy was still a dozen loose shards on the wall. Ivy is a climber of its own (`kits/climbers.ts`), green all year, and the pots a home sets on its step have named flowers in them, posted by the dressing layer on the planting board like any other bed. A bramble lost its three bare canes, which were the legs of a spider.
+- **A net on the lawns.** The ground joined every worn tile to every worn neighbor, so a lawn everybody crosses had a lattice drawn on it, plainest in a Town. A line is drawn now only where one way is plainly more used than the ground beside it (`render/trails.ts`); the rest is thin grass with bare patches.
+- **The evening was a shade too dark to play in.** V9C's low sun leaves most of a street in the shade by six; the sky's share of the light is up a sixth from five to seven.
+- **The title's two pictures** are of this valley again (`npm run shots -- stills`).
+
+@@TABLE@@

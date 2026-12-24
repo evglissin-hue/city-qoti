@@ -367,7 +367,7 @@ export class Renderer implements RenderApi {
   /**
    * Debug only: `?debug&season=autumn&day=3` pins the season's look and `&weather=storm` (or
    * `drought`, `frozen`) the weather's, for screenshots and look checks; the sim is untouched. (The
-   * title pins its weather here too, `pinWeather`.)
+   * title pins its weather and its day here too, `pinWeather` and `pinDay`.)
    */
   private readonly lookOverride = ((): { season: number | null; day: number; weather: string | null } => {
     const q = new URLSearchParams(location.search);
@@ -1423,6 +1423,13 @@ export class Renderer implements RenderApi {
   /** Holds the sky at one weather whatever the valley's own is (the title's picture, under a clear one). */
   pinWeather(weather: string | null): void {
     this.lookOverride.weather = weather;
+    this.lightHour = -1;
+  }
+
+  /** Shows a day of a season (0 spring to 3 winter; 1 to 6) whatever the valley's own is, or its own again. */
+  pinDay(season: number | null, day = 1): void {
+    this.lookOverride.season = season;
+    this.lookOverride.day = day;
     this.lightHour = -1;
   }
 

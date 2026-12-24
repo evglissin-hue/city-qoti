@@ -174,6 +174,7 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
       if (view === 'gone' || disposed) return false;
       if (view && !chooseValley(view.buildings.length)) view = null;
     }
+    const own = !!view;
     if (!view) {
       const bytes = await race(grownBytes());
       if (bytes === 'gone' || disposed) return false;
@@ -197,6 +198,9 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
       r.setPen(loadSettings().inkLines);
       // A front cover: the sun is out on it, whatever the weather was when the valley was put away.
       r.pinWeather('clear');
+      // The game's own village was put away on the last night of a winter; its trees are in leaf here, and
+      // the cherries out. A town of the player's own keeps its day.
+      if (!own) r.pinDay(0, 3);
     } catch (err) {
       opts.onFail?.(err instanceof Error ? err.message : String(err));
       return false;
