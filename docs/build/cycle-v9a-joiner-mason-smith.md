@@ -54,3 +54,22 @@ Footprints, sitting places, lamp positions and what an anchor says; colors a pla
 ## Out of scope
 
 Beasts (the pony is V9B's), weather on things (V9C), planting (V9D), house fronts and their shop windows (V9E), new decor pieces.
+
+## As built (2026-12-24)
+
+What it looks like is in `docs/spec/17-presentation.md`, "What people make [V9]". This is where things are and what differs from the plan above.
+
+- **Built**: slices 1 to 8, the builders' scaffolds and sites of slice 9, the wells and the market besides (a grown town has a dozen wells and more; nothing in the brief named them). New kit files, all in `packages/art/src/kits/`: `handwork` (the tools), `lanterns`, `runLook`, `walls`, `fences`, `gates`, `seats`, `leisure`, `laid`, `stores`, `cargo`, `boats`, `jetty`, `signs`, `ornaments`, `streetware`, `stalls`, `wheels`, `well`, `scaffold`, `pieceBudgets`. In the client: `render/pieceBatch.ts` and `render/runs.ts`. `tradeDecor.ts` and `storyDecor.ts` had nothing left in them and are gone; `decor`, `fineDecor`, `cozy`, `garden`, `greens`, `callings` and `defenses` keep what is planted or was not mine.
+- **One draw for all decor.** The kinds, looks and levels of every piece are ranges in one `BatchedMesh` (`pieceBatch.ts`). Orchard trees stay in the old instanced field: their crowns want the crown material.
+- **Lamps carry their light in the glow attribute's hundredths** (`litGlow`, `readLampGlow` in `lamplight.ts`). Glow 2 with hundredths is glass that is only there by night, so by day one looks through to the candle; 0.095 is the glass seen from outside, drawn only far off. The figures' material does not read them, so a lantern on something that moves (the cart's) is `carried` and lights only its flame.
+- **The fishery had its jetty on the lawn.** Three huts in a row had stages over grass with the river beside them. The client now says which side of the footprint has the water and how far down it runs, and the stage goes there; with nothing said (the gallery, a portrait) it goes out of the front as before. The fishers still fish from the bank, which the stage never covers.
+- **The founders** were a hare and a badger; they are two people now, since the villagers are.
+- **The miller's bench** had its stone where the sitters' knees are. It stands behind them now; the places to sit did not move.
+
+**Over the brief's figures.** A cafe table with its two chairs is about 1,500 triangles near (planned 900), a cart about 3,500 with its wheels and load (1,600), the River Dock 6,200 to 7,400 (4,000), a fishery on the river 6,100 to 8,800 with its boats, rack and crane. Each buys something one walks up to, there are few of each in a frame, and none of them is a draw. The buildings' own budgets in `kits.test.ts` rose where their yards hold crates, sacks and wheels that are now made (the reason is beside them).
+
+**Tests**: `madePieces.test.ts` (every look: cost, on the ground, far inside near and filling it, looks differ), `lanterns.test.ts`, `runKits.test.ts`, `runs.test.ts`, `pieceBatch.test.ts`; the older kit tests keep their point with the new figures.
+
+**A quick way to look**: the gallery's `?scene=crafts&debug` (`render/craftsShowcase.ts`) sets out any kits in any look on a green with a square, a street, a path and a river, at any hour; `window.__crafts` has `set`, `view`, `look` and `stats`.
+
+**Not built**: the Watch's palisade, gate and tower beyond the smith's lanterns on them; the festival's pieces (table, stall, stage, pole); most of the small yard pieces (the pram, the toys, the washing line); masters' signs. The steam age's lamps in `townServices.ts` still have their own plain glass.
