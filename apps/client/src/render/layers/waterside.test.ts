@@ -85,6 +85,30 @@ describe('a cell of the waterside', () => {
 });
 
 describe('the waterside layer', () => {
+  it('has its normals before its first piece: drawn without them once, a batch is compiled flat for good', () => {
+    const scene = new Scene();
+    const env = createWorldEnv(new PerspectiveCamera(35, 1.6, 0.5, 2000));
+    const layer = watersideLayer();
+    // A valley that has not come yet: no river, so no pieces.
+    layer.init({
+      scene,
+      mirror: new Mirror(),
+      material: new MeshBasicMaterial(),
+      invalidate: () => {},
+      camera: env.camera,
+      env,
+    });
+    layer.frame!(0.016);
+    for (const mesh of scene.children as BatchedMesh[]) {
+      expect(mesh.instanceCount).toBe(0);
+      expect(Object.keys(mesh.geometry.attributes)).toEqual(
+        expect.arrayContaining(['position', 'normal', 'aGive']),
+      );
+    }
+    expect(scene.children.length).toBeGreaterThan(0);
+    layer.dispose();
+  });
+
   it('is one mesh whatever it holds, near where the view is close and only its big pieces far off', () => {
     const o = open();
     look(o, 90, 16);
