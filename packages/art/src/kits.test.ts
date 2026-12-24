@@ -85,6 +85,7 @@ const PLANTED: ReadonlySet<string> = new Set([
   'cherry',
   'espalier',
   'climbing-rose',
+  'clipped-box',
   'creeper',
   'hedge-box',
   'hedge-rose',

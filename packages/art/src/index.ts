@@ -23,6 +23,7 @@ export {
 } from './herbs';
 export { PLANTINGS, POT_LOOKS } from './kits/beds';
 export { CLIMB, CLIMB_SHAPES } from './kits/climbers';
+export { CLIPPED, CLIPPED_SHAPES } from './kits/clippedBox';
 export { HEDGE_LENGTHS, HEDGE_PART, HEDGE_SHAPES } from './kits/hedges';
 export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';

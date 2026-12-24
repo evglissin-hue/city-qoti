@@ -53,7 +53,7 @@ const unit = (x: number, y: number, z: number): V3 => {
 const levelAt = (y: number, top: number): number => 0.16 + 0.62 * Math.min(1, y / top);
 
 /** A small spray of leaves lying on a clipped face: `out` is the way the face looks. */
-function nap(t: TreeBuilder, p: V3, out: V3, hex: number, size: number, level: number): void {
+export function nap(t: TreeBuilder, p: V3, out: V3, hex: number, size: number, level: number): void {
   // (It takes the light of the face it lies on: the middle of its lobe is a good way in.)
   const deep = 0.24;
   t.card({
@@ -70,7 +70,7 @@ function nap(t: TreeBuilder, p: V3, out: V3, hex: number, size: number, level: n
 }
 
 /** A shoot nobody has clipped yet, standing out of the top. */
-function shoot(
+export function shoot(
   t: TreeBuilder,
   x: number,
   y: number,

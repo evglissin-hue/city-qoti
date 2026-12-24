@@ -7,6 +7,7 @@ import * as Bz from './business';
 import * as Cg from './callings';
 import * as Cb from './climbers';
 import * as Cp from './centerpieces';
+import * as Cl from './clippedBox';
 import * as Cs from './countryside';
 import * as Cz from './cozy';
 import * as D from './decor';
@@ -100,6 +101,7 @@ export const kits: readonly Kit[] = [
   V.clayPitKit,
   Cb.climbingRose,
   Ts.clinicKit,
+  Cl.clippedBox,
   Pl.coldFrame,
   Gr.cottage,
   Sh.countyCup,

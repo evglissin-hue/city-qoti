@@ -3,6 +3,7 @@
 // ghost and for a portrait. A kit says what grows in it (`plantingOf`); this says how.
 import {
   CLIMB_SHAPES,
+  CLIPPED_SHAPES,
   HEDGE_SHAPES,
   HERBS,
   kitById,
@@ -34,6 +35,7 @@ const GROWN: Pick<PlantKind, 'shapes' | 'share'> = { shapes: 6, share: [24, 23, 
 const TREES: readonly PlantKind[] = [
   { id: 'apple', shade: GARDEN.apple, ...GROWN },
   { id: 'cherry', shade: GARDEN.cherry, ...GROWN },
+  { id: 'clipped-box', shade: GARDEN.box, shapes: CLIPPED_SHAPES },
   { id: 'espalier', shade: GARDEN.pear, shapes: 2 },
   { id: 'pear', shade: GARDEN.pear, ...GROWN },
   { id: 'pleached', shade: GARDEN.pear, shapes: 2 },
