@@ -14,7 +14,8 @@ const letters = (events: readonly SimEvent[]): string[] =>
   events.flatMap((e) => (e.e === 'notify' && e.kind === 'letter' && /lantern/.test(e.text) ? [e.text] : []));
 
 describe('the letter', () => {
-  it('comes at four on the first fair afternoon with a card on the table, once', () => {
+  // Two days and a half of the town.
+  it('comes at four on the first fair afternoon with a card on the table, once', { tags: ['long'] }, () => {
     const { state } = evening(9);
     pass(state, 10); // Before the first card.
     state.weather.today = 'storm';
