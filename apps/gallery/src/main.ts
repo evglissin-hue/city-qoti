@@ -57,6 +57,7 @@ import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildPeople } from './people';
+import { runPortraits } from './portraits';
 import { runGardens } from './gardens';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
@@ -1040,6 +1041,9 @@ if (sceneName === 'lineup') {
 } else if (sceneName === 'gardens') {
   // What people plant, drawn by the game's own renderer (see gardens.ts).
   runGardens(q);
+} else if (sceneName === 'portraits') {
+  // The cards of the decor picker, drawn as the game draws them (see portraits.ts).
+  runPortraits(q);
 } else if (sceneName === 'woods') {
   // Nothing but trees, drawn by the game's own renderer (see woods.ts).
   runWoods(q);
@@ -1062,7 +1066,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (sceneName === 'swap' || sceneName === 'woods' || sceneName === 'gardens') return;
+  if (['gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';

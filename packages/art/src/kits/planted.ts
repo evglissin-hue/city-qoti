@@ -215,13 +215,15 @@ export const reedBed: Kit = {
           s.surface(SURFACE.plain);
           s.cylinder(x, z, 0.014, 0.012, h, h + 0.065, 0x6b4a30, 5);
         }
-        s.surface(SURFACE.flowers);
-        for (let i = 0; i < 4; i++)
-          s.bloom((i - 1.5) * 0.09, 0.17 + rnd() * 0.05, 0.13 + rnd() * 0.04, 0.026, 0.024, 0xf3d35b);
       },
       () => void s.cylinder(0, 0, 0.2, 0.14, 0, 0.3, 0x7f9a52, 6),
     );
     s.surface(SURFACE.plain);
+    // Yellow flags along the front in their weeks, rushes at the sides, forget-me-not at the water's edge.
+    for (let i = 0; i < 3; i++)
+      s.sow('iris', 1, [(i - 1) * 0.11, 0.008, 0.15 - (i % 2) * 0.03], 60 + i, 0.8 + 0.14 * rnd());
+    for (const x of [-0.19, 0.18]) s.sow('rush', x < 0 ? 0 : 2, [x, 0.004, 0.03], 70 + x * 10, 0.86);
+    for (const x of [-0.06, 0.09]) s.sow('forget-me-not', 0, [x, 0.008, 0.21], 80 + x * 10, 0.8);
     return s.build();
   },
 };
