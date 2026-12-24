@@ -208,6 +208,7 @@ uniform float uCold;
 uniform float uNight;
 uniform float uNear;
 uniform vec3 uSky;
+uniform vec3 uSkyTop;
 uniform vec3 uSunColor;
 uniform vec3 uSmoke;
 varying vec2 vUv;
@@ -231,8 +232,11 @@ void main() {
   if (a < 0.01) discard;
   // Lit by the sky and the sun by day, a dim blue-gray by night, tinted toward the sky so dusk
   // smoke takes the dusk's color; lamp glow warms it a little but never blows it out.
-  vec3 light = uSky * 0.5 + uSunColor * 0.52 * (1.0 - uNight);
-  vec3 tint = mix(uSmoke, uSky * 1.1, 0.3);
+  // (The sun leaves the chimneys before it leaves the sky: from then on smoke is the shade's own blue, or
+  // every roof at the blue hour would trail an orange ribbon.)
+  vec3 air = mix(uSky, uSkyTop * 1.5, 0.7 * smoothstep(0.12, 0.55, uNight));
+  vec3 light = air * 0.5 + uSunColor * 0.52 * (1.0 - smoothstep(0.05, 0.42, uNight));
+  vec3 tint = mix(uSmoke, air * 1.1, 0.3);
   vec3 col = tint * light * mix(1.0, 0.45, uNight) + uSmoke * min(vGlow, vec3(0.3)) * 0.8;
   col = min(col, vec3(0.8));
   gl_FragColor = vec4(col, a);
@@ -285,6 +289,7 @@ function smokeMaterial(): ShaderMaterial {
 function bindSmoke(m: ShaderMaterial, env: WorldEnv): void {
   m.uniforms.uNight = env.night;
   m.uniforms.uSky = env.sky;
+  m.uniforms.uSkyTop = env.skyTop;
   m.uniforms.uSunColor = env.sunColor;
   m.uniforms.uStorm = env.storm;
   m.uniforms.uWindDir = env.windDir;
