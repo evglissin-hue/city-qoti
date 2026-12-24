@@ -34,6 +34,7 @@ import { longestRow } from '../../../packages/sim/src/systems/hand/rules/wet-pai
 import { scoreAt } from '../../../packages/sim/src/systems/nature/habitats';
 import { watchedChunks } from '../../../packages/sim/src/systems/nature/wildlife';
 import { goodPossible } from '../../../packages/sim/src/systems/townbook/achievable';
+import { doorFront } from '../../../packages/sim/src/rules/reach';
 import { findById } from '../../../packages/sim/src/state/entities';
 import { advisors, type Advisor } from './advisors';
 import type { Hamlet } from './hamlet';
@@ -296,12 +297,15 @@ function homeFor(w: WorldState, species: number): { chunk: number; cost: number 
 function settle(h: Hands, species: number, chunk: number): void {
   const x0 = (chunk % CHUNKS_PER_SIDE) * CHUNK_SIZE;
   const z0 = Math.floor(chunk / CHUNKS_PER_SIDE) * CHUNK_SIZE;
+  const steps = h.w.buildings.map(doorFront);
   for (const [habitat, short] of lacks(h.w, species, chunk)) {
     let left = short;
     if (habitat === 'wetland' && left > 0)
       for (let i = 0; i < CHUNK_SIZE * CHUNK_SIZE && left === short; i += 3) {
         const [x, z] = [x0 + (i % (CHUNK_SIZE - 3)), z0 + Math.floor(i / CHUNK_SIZE)];
         const tiles = [0, 1, 2].flatMap((a) => [0, 1].map((b): [number, number] => [x + a, z + b]));
+        // Nobody digs a pond in front of a door, though the ground would have it.
+        if (tiles.some(([tx, tz]) => steps.some((t) => manhattan(t, at(tx, tz)) <= 1))) continue;
         if (h.send({ t: 'terrain.pond', tiles })) left -= POND;
       }
     const [def, points] = HABITAT_PIECE.get(habitat)!;
