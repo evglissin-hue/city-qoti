@@ -55,6 +55,20 @@ describe('the sward', () => {
     expect(swardOf(m)).toBe(swardOf(m));
     expect(swardOf(m).stone).toEqual(s.stone);
   });
+
+  it('knows a crown from a hollow, and an even slope from both', () => {
+    // (The made hill climbs from x = 106 to its flat top at 172.)
+    const { lies } = new Sward(hillMap());
+    const mean = (x0: number, x1: number): number => {
+      let sum = 0;
+      for (let z = 60; z < 120; z++) for (let x = x0; x < x1; x++) sum += lies[z * N + x]!;
+      return sum / (60 * (x1 - x0));
+    };
+    expect(mean(169, 175)).toBeGreaterThan(0.2);
+    expect(mean(103, 109)).toBeLessThan(-0.2);
+    expect(Math.abs(mean(130, 148))).toBeLessThan(0.1);
+    expect(lies.every((v) => v >= -1 && v <= 1)).toBe(true);
+  });
 });
 
 describe('soften', () => {
