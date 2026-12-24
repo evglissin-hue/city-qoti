@@ -1,92 +1,110 @@
 [
   {
-    "name": "cards oak second year",
+    "name": "both 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts oak 4",
-      "npx tsx tools/bench/src/pair/cards.ts oak 5",
-      "npx tsx tools/bench/src/pair/cards.ts oak 6",
-      "npx tsx tools/bench/src/pair/cards.ts oak 7"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 both",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 both",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 both",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 both"
     ]
   },
   {
-    "name": "cards hazel second year",
+    "name": "both 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts hazel 4",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 5",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 6",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 7"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 both",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 both",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 both",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 both"
     ]
   },
   {
-    "name": "cards willow second year",
+    "name": "nobody 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts willow 4",
-      "npx tsx tools/bench/src/pair/cards.ts willow 5",
-      "npx tsx tools/bench/src/pair/cards.ts willow 6",
-      "npx tsx tools/bench/src/pair/cards.ts willow 7"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 nobody"
     ]
   },
   {
-    "name": "cards birch second year",
+    "name": "nobody 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts birch 4",
-      "npx tsx tools/bench/src/pair/cards.ts birch 5",
-      "npx tsx tools/bench/src/pair/cards.ts birch 6",
-      "npx tsx tools/bench/src/pair/cards.ts birch 7"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 nobody"
     ]
   },
   {
-    "name": "cards juniper second year",
+    "name": "none 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts juniper 4",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 5",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 6",
-      "npx tsx tools/bench/src/pair/cards.ts juniper 7"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 none",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 none",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 none",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 none"
     ]
   },
   {
-    "name": "cards fern second year",
+    "name": "none 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts fern 4",
-      "npx tsx tools/bench/src/pair/cards.ts fern 5",
-      "npx tsx tools/bench/src/pair/cards.ts fern 6",
-      "npx tsx tools/bench/src/pair/cards.ts fern 7"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 none",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 none",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 none",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 none"
     ]
   },
   {
-    "name": "cards maple third year",
+    "name": "solo 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts maple 8",
-      "npx tsx tools/bench/src/pair/cards.ts maple 9",
-      "npx tsx tools/bench/src/pair/cards.ts maple 10",
-      "npx tsx tools/bench/src/pair/cards.ts maple 11"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 solo"
     ]
   },
   {
-    "name": "cards clover third year",
+    "name": "solo 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts clover 8",
-      "npx tsx tools/bench/src/pair/cards.ts clover 9",
-      "npx tsx tools/bench/src/pair/cards.ts clover 10",
-      "npx tsx tools/bench/src/pair/cards.ts clover 11"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 solo"
     ]
   },
   {
-    "name": "cards oak third year",
+    "name": "season-away 1",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts oak 8",
-      "npx tsx tools/bench/src/pair/cards.ts oak 9",
-      "npx tsx tools/bench/src/pair/cards.ts oak 10",
-      "npx tsx tools/bench/src/pair/cards.ts oak 11"
+      "npx tsx tools/bench/src/pair/run.ts willow 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 season-away"
     ]
   },
   {
-    "name": "cards hazel third year",
+    "name": "season-away 2",
     "runs": [
-      "npx tsx tools/bench/src/pair/cards.ts hazel 8",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 9",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 10",
-      "npx tsx tools/bench/src/pair/cards.ts hazel 11"
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 season-away"
+    ]
+  },
+  {
+    "name": "every-other-day 1",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 every-other-day"
+    ]
+  },
+  {
+    "name": "every-other-day 2",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts juniper 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts fern 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts maple 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts clover 72 every-other-day"
     ]
   }
 ]

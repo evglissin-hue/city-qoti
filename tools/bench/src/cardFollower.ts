@@ -953,7 +953,7 @@ export class Follower {
             if (Math.max(Math.abs(dx), Math.abs(dz)) !== k) continue;
             for (const rot of [0, 1, 2, 3] as const) {
               // Not across somebody's doorstep, as anybody would see who had the thing in hand.
-              if (this.p.coversDoor(def.id, cx + dx, cz + dz, rot)) continue;
+              if (this.p.coversDoor(def.building, cx + dx, cz + dz, rot)) continue;
               if (this.do({ t: 'project.start', def: def.id, x: cx + dx, z: cz + dz, rot }, 1)) return true;
             }
           }
