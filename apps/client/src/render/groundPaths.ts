@@ -224,7 +224,8 @@ export class RainMemory {
   private observe(): void {
     const tick = this.mirror.clock.value.tick;
     const today = this.mirror.weather.value?.today;
-    if (today === 'rain' || today === 'storm') {
+    // (What a storm leaves in winter is snow.)
+    if (today === 'rain' || (today === 'storm' && calendar(tick).season !== 3)) {
       this.rainDay = dayOf(tick);
       this.left = today === 'rain' ? PUDDLES_BY_MORNING : 1;
     }

@@ -159,6 +159,10 @@ describe('puddles after rain', () => {
     expect(last()).toBeGreaterThan(0.9);
     m.clock.value = clock(12 * TICKS_PER_DAY);
     expect(last()).toBe(0);
+    // What a storm leaves in winter (day 20 is in one) is snow, not water.
+    m.clock.value = clock(20 * TICKS_PER_DAY);
+    m.weather.value = rainy('storm');
+    expect(mem.rainDay).toBe(dayOf(10 * TICKS_PER_DAY));
     mem.dispose();
   });
 

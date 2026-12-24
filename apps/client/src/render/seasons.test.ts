@@ -52,7 +52,10 @@ describe('seasonBlendAt', () => {
 
 describe('weather looks', () => {
   it('maps each kind and eases toward it', () => {
-    expect(weatherLookFor('storm', false)).toMatchObject({ rain: 1, storm: 1, overcast: 1 });
+    expect(weatherLookFor('storm', false)).toMatchObject({ rain: 1, snowfall: 0, storm: 1, overcast: 1 });
+    // In winter what a storm drives is snow, and not a drop of rain with it.
+    expect(weatherLookFor('storm', false, true)).toMatchObject({ rain: 0, snowfall: 1, storm: 1 });
+    expect(weatherLookFor('rain', false, true)).toEqual(weatherLookFor('rain', false));
     expect(weatherLookFor('clear', true).dry).toBe(1);
     expect(weatherLookFor(null, false)).toEqual(CLEAR_WEATHER);
     const cur = { ...CLEAR_WEATHER };

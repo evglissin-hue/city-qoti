@@ -19,6 +19,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - A rain day has a story: a fair morning, a shelf of cloud coming over the hills, rain that lands and shines and runs in the gutters, and an evening with puddles in it and now and then a bow (V9C).
 - Snow knows how old it is, which roofs face the sun and where people walk; fog is a bank with a top, and the clock tower stands out of it; a gust can be seen crossing the hay (V9C).
 - Thunder lights the valley in two paints for a blink, never more than two beats to a stroke, and with calm motion it is only a glow behind the cloud (V9C).
+- A storm in winter is a snowstorm, driven along the street, where it used to rain on the snow (V9).
 - Windows have curtains and a room behind the glass, and after dark somebody goes past the cloth; doors are made of boards, and on a warm evening some stand ajar with the hall lit behind them (V9E).
 - Shops show what they sell: the baker's case of bread, jars and hats and tools by trade, every name lettered by one sign painter, and a slate on the pavement (V9E).
 - Neighbors look back at whoever stands close: eyes that follow, freckles and laugh lines, and clothes with yokes, pleats, pockets and hems. Streets have a crown to them, with gutters and drains (V9E).

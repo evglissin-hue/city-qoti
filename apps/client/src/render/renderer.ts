@@ -786,7 +786,8 @@ export class Renderer implements RenderApi {
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
     this.airKind = kind;
     // A rain day has a morning, a shower and an evening (render/air.ts).
-    this.hours = weatherOfDay(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
+    const winter = this.env.shown.season === 3;
+    this.hours = weatherOfDay(weatherLookFor(kind, drought, winter), kind, this.airDay, this.env.shown.hour);
     const to = this.hours.look;
     const wetTo = this.hours.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
@@ -1148,10 +1149,10 @@ export class Renderer implements RenderApi {
     this.updateLighting();
     if (this.updateWeather()) dirty = true;
     // The storm's light (render/storm.ts): a blink of white and violet, a bolt over the hills, a glow behind
-    // the cloud; for calm motion the glow alone.
+    // the cloud; for calm motion the glow alone, and nothing of it in a snowstorm.
     const thunder = thunderAt(
       this.env.time.value,
-      this.env.motion ? this.env.storm.value : 0,
+      this.env.motion ? this.env.storm.value * (1 - this.env.snowfall.value) : 0,
       this.rig.reducedMotion,
     );
     BOLT.value.set(thunder.bearing, thunder.seed, thunder.bolt, 0);

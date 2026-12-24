@@ -36,12 +36,12 @@ function ramp(x: number, a: number, b: number): number {
 export function snowLieAt(i: SnowLieInput): SnowLie {
   const h = ((i.hour % 24) + 24) % 24;
   if (i.season !== 3) return { depth: 0.5, thaw: 1, slush: 1, fresh: 0 };
-  const snowing = i.today === 'snow';
+  // A storm in winter is a snowstorm.
+  const snowing = i.today === 'snow' || i.today === 'storm';
   const days = i.day - 1 + h / 24;
   // Six days a winter: a dusting by the first evening, all of it by the fifth.
   const depth = Math.min(1, 0.08 + 0.92 * ramp(days, 0.5, 4.5) + (snowing ? 0.25 * ramp(h, 2, 14) : 0));
-  const sun =
-    i.frozen || snowing || i.today === 'fog' ? 0 : i.today === 'cloudy' || i.today === 'storm' ? 0.35 : 1;
+  const sun = i.frozen || snowing || i.today === 'fog' ? 0 : i.today === 'cloudy' ? 0.35 : 1;
   // What a clear noon took off a south roof does not come back until it snows again.
   const worn = snowing ? 0 : 0.3 * ramp(days, 1, 5);
   const noon = ramp(h, 9.5, 13) * (1 - 0.65 * ramp(h, 16, 21));

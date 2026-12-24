@@ -239,8 +239,15 @@ export interface WeatherLook {
 
 export const CLEAR_WEATHER: WeatherLook = { rain: 0, snowfall: 0, fog: 0, storm: 0, overcast: 0, dry: 0 };
 
-/** The weather's look from today's kind and whether a drought is running. */
-export function weatherLookFor(kind: WeatherKind | null | undefined, drought: boolean): WeatherLook {
+/**
+ * The weather's look from today's kind and whether a drought is running. In winter a storm comes as snow:
+ * driven, and thick enough to lose the far hills in.
+ */
+export function weatherLookFor(
+  kind: WeatherKind | null | undefined,
+  drought: boolean,
+  winter = false,
+): WeatherLook {
   const w = { ...CLEAR_WEATHER };
   switch (kind) {
     case 'cloudy':
@@ -251,9 +258,12 @@ export function weatherLookFor(kind: WeatherKind | null | undefined, drought: bo
       w.overcast = 0.75;
       break;
     case 'storm':
-      w.rain = 1;
       w.storm = 1;
       w.overcast = 1;
+      if (winter) {
+        w.snowfall = 1;
+        w.fog = 0.4;
+      } else w.rain = 1;
       break;
     case 'fog':
       w.fog = 1;

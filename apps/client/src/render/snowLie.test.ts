@@ -33,6 +33,8 @@ describe('how the snow lies', () => {
     expect(at({ hour: 12 }).slush).toBeGreaterThan(0.9);
     expect(at({ hour: 12, today: 'snow' }).slush).toBeLessThan(0.4);
     expect(at({ hour: 12, today: 'snow' }).fresh).toBe(1);
+    // A storm in winter is a snowstorm: it lies as any other fall does.
+    expect(at({ hour: 12, today: 'storm' })).toEqual(at({ hour: 12, today: 'snow' }));
     expect(at({ hour: 12 }).fresh).toBeLessThan(0.2);
   });
 

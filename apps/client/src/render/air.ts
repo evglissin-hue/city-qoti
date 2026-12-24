@@ -57,14 +57,16 @@ export function airDayOf(cal: { year: number; season: number; day: number }): nu
 
 /**
  * The day's weather as somebody standing in it would call it at a tick: a rain day is only cloudy before its
- * shower and after it. Umbrellas and the sound of rain go by this, so nobody hears rain under a blue sky.
+ * shower and after it, and what a storm brings in winter is snow. Umbrellas and the sound of rain go by
+ * this, so nobody hears rain under a blue sky, or on a white street.
  */
 export function weatherAtTick(
   kind: WeatherKind | null | undefined,
   tick: number,
 ): WeatherKind | null | undefined {
-  if (kind !== 'rain') return kind;
+  if (kind !== 'rain' && kind !== 'storm') return kind;
   const cal = calendar(tick);
+  if (kind === 'storm') return cal.season === 3 ? 'snow' : kind;
   const s = showerOf(kind, airDayOf(cal))!;
   const hour = cal.hour + cal.minute / 60;
   return hour >= s.starts && hour < s.ends ? kind : 'cloudy';

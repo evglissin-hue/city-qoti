@@ -318,6 +318,7 @@ V7 painted the town and V8 the land; this is what the hour and the sky do to bot
 - **The first sun on frost** puts points of light in the grass of a clear winter morning, and a few on the dew of a summer one (`glintAt`).
 - **A gust is seen to cross** the hay as pale strokes along the wind (the river's own, `riverPaint.ts`; never over a plowed field), then the wood as leaves showing their undersides, and it carries leaves off the trees that are letting go that day, or petals off the wild cherries, in one drift. The meadow and the crowns hold still in the still frame; these are in the weather's own draw, so the wind is seen at rest too. None on Low, none for calm motion, and none close to the eye, where one sees the grass itself.
 - **Thunder** (`storm.ts`): for a blink the valley is two paints, white and violet, with a bolt over the hills and a glow that dies behind the cloud. Never more than two beats to a stroke nor two strokes in eight seconds; for calm motion the slow glow alone.
+- **A storm in winter is a snowstorm** (`weatherLookFor`): flakes driven along the wind as short dabs, thicker where a gust passes, the far hills lost in it, no thunder and nothing left in puddles. The snow lies as after any other fall, nobody puts an umbrella up in it (`weatherAtTick`), and what one hears is the wind.
 - **Fireworks lie in the river** (`bursts.ts`), drawn out toward the viewer and broken by the ripples into dabs of their own color.
 
 ## Palette

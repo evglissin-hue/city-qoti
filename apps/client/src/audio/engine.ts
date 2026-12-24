@@ -665,6 +665,7 @@ export class AudioEngine implements AudioApi {
       hour,
       season,
       weather: weatherAtTick(weather?.today, m.tick.value) ?? 'clear',
+      gale: weather?.today === 'storm',
       frozen: weather?.frozen ?? false,
       festival: fest?.live ?? false,
       festivalDistance,
@@ -697,8 +698,8 @@ export class AudioEngine implements AudioApi {
         v.gain.gain.setTargetAtTime(0, now, AMBIENCE_FADE);
       } else if (now - v.quietSince > 3) this.dropVoice(id);
     }
-    // Now and then in a storm, thunder rolls in.
-    if (weather?.today === 'storm' && now > this.nextThunder) {
+    // Now and then in a storm, thunder rolls in (not over snow).
+    if (weather?.today === 'storm' && season !== 3 && now > this.nextThunder) {
       if (this.nextThunder > 0) this.cue('thunder');
       this.nextThunder = now + 25 + Math.random() * 45;
     }

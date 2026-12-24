@@ -90,8 +90,10 @@ void main() {
     // Rain and snow, in a box round the view that wraps in world space, so nothing slides with it.
     float height = uSpan * 0.42;
     float on = step(seed.w, uFalls);
-    float speed = vKind < 0.5 ? 10.0 + seed.z * 3.5 : 0.55 + seed.z * 0.45;
-    vec2 wind = uWindDir * (0.25 + 0.75 * uWindGust) * (vKind < 0.5 ? 2.4 + uStorm * 2.6 : 1.0 + uStorm);
+    // Snow in a storm is driven: it comes down faster, and a good way sideways.
+    float driven = vKind < 0.5 ? 0.0 : step(0.5, uStorm);
+    float speed = vKind < 0.5 ? 10.0 + seed.z * 3.5 : (0.55 + seed.z * 0.45) * (1.0 + 2.4 * driven);
+    vec2 wind = uWindDir * (0.25 + 0.75 * uWindGust) * (vKind < 0.5 ? 2.4 + uStorm * 2.6 : 1.0 + 5.0 * driven);
     float y = height - mod(seed.y * height + t * speed, height);
     vec2 drift = wind * (height - y) / max(speed, 0.1);
     vec2 wander = vKind < 0.5 ? vec2(0.0) : vec2(sin(t * 0.9 + seed.x * 40.0), cos(t * 0.7 + seed.y * 40.0)) * 0.25;
@@ -112,7 +114,12 @@ void main() {
       float len = (0.5 + 0.5 * seed.w) * uSize * uSize * (0.4 + 0.6 * length(vd.xy));
       mv.xy += a * corner.y * len + side * corner.x * max(0.014 * uSize, -mv.z * uPixel * 1.7);
     } else {
-      mv.xy += corner * (0.06 + 0.05 * seed.x) * uSize;
+      // A flake; driven, it is a short dab along its flight, and there are more of them where a gust passes.
+      vec3 vd = (viewMatrix * vec4(normalize(vec3(wind.x, -speed, wind.y)), 0.0)).xyz;
+      vec2 a = normalize(vd.xy + vec2(1e-4));
+      vec2 dab = a * corner.y * 2.6 + vec2(-a.y, a.x) * corner.x * 0.9;
+      vFade *= mix(1.0, 0.45 + 0.9 * qGust(p.xz, t), driven);
+      mv.xy += mix(corner, dab, driven) * (0.06 + 0.05 * seed.x) * uSize;
     }
   } else if (vKind < 2.5) {
     // A splash: a drop strikes its stone, a different spot each time, and throws up a little crown.
@@ -436,7 +443,7 @@ export function weatherLayer(): RenderLayer {
       const letting = !env.calm && (autumn > 0.2 || blossom > 0.2);
       // An eave drips on for a while after the rain has stopped.
       const drips = rain > 0.05 || (env.wet.value > 0.35 && snow < 0.01);
-      const storm = env.storm.value > 0.2;
+      const storm = env.storm.value > 0.2 && snow < 0.5;
       // The wind shows on grass and leaf by day, from a breeze up; never on Low, or for calm motion.
       const blows =
         env.critters !== 'none' &&

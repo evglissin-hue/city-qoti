@@ -1,6 +1,7 @@
 // The air's moments (render/air.ts): a rain day's shower passes, a rainbow is rare, short and
 // only with a low sun after a shower, cloud shadows only under a broken sky, mist at dawn and after
 // rain, shafts at the golden hour; and a step of the air folds into the still frame, never restarts.
+import { TICKS_PER_DAY } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import {
   cloudEdgeAt,
@@ -13,6 +14,7 @@ import {
   showerOf,
   sinceShower,
   skyCoverAt,
+  weatherAtTick,
   weatherOfDay,
 } from './air';
 import { restartsDevelopment, stillChange, type StillKeyParts } from './cache';
@@ -73,6 +75,24 @@ describe('the shower', () => {
       cloudEdgeAt({ shelf: 0, gone: 0.8 }).along,
     );
     expect(cloudEdgeAt({ shelf: 0, gone: 0 }).shade).toBe(0);
+  });
+});
+
+describe('what comes down on somebody standing in it', () => {
+  const at = (day: number, hour: number): number => (day + (hour - 6) / 24) * TICKS_PER_DAY;
+
+  it('is rain only while the shower is over them', () => {
+    const s = showerOf('rain', 3)!;
+    expect(weatherAtTick('rain', at(2, s.starts - 1))).toBe('cloudy');
+    expect(weatherAtTick('rain', at(2, s.starts + 1))).toBe('rain');
+    expect(weatherAtTick('rain', at(2, s.ends + 1))).toBe('cloudy');
+  });
+
+  it('is rain in a storm, and snow in a winter one', () => {
+    for (const day of [3, 9, 15, 27]) expect(weatherAtTick('storm', at(day, 12))).toBe('storm');
+    for (const day of [18, 23, 42]) expect(weatherAtTick('storm', at(day, 12))).toBe('snow');
+    expect(weatherAtTick('snow', at(20, 12))).toBe('snow');
+    expect(weatherAtTick('clear', at(20, 12))).toBe('clear');
   });
 });
 
