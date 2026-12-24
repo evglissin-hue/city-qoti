@@ -5,7 +5,19 @@ import * as content from '@qoti/content';
 
 type Node = Record<string, unknown>;
 
-/** Sets each number of a spec. Throws on a path that names nothing, so a typo is not a finding. */
+/** A value as JSON has it, or a bare word or a list of them (`[both]`): a shell drops the quotes. */
+function read(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    const list = /^\[(.*)\]$/.exec(value);
+    return list ? list[1]!.split(',').map((s) => s.trim()) : value;
+  }
+}
+
+const kind = (v: unknown): string => (Array.isArray(v) ? 'list' : typeof v);
+
+/** Sets each number of a spec. Throws on a path that names nothing and a value of another kind, so a typo is not a finding. */
 export function setNumbers(spec: string): string[] {
   const set: string[] = [];
   // A comma may also stand in a value (`FOO.hours=[17,22]`): only one before the next path parts two of them.
@@ -23,8 +35,10 @@ export function setNumbers(spec: string): string[] {
       at = next as Node;
     }
     if (!(last in at)) throw new Error(`no ${last} in ${path}`);
-    set.push(`${path}: ${JSON.stringify(at[last])} to ${value}`);
-    at[last] = JSON.parse(value);
+    const to = read(value);
+    if (kind(to) !== kind(at[last])) throw new Error(`${path} is a ${kind(at[last])}, not ${value}`);
+    set.push(`${path}: ${JSON.stringify(at[last])} to ${JSON.stringify(to)}`);
+    at[last] = to;
   }
   return set;
 }

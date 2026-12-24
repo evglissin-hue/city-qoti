@@ -1,6 +1,7 @@
 // How the town did, a line a day and a row a season, so that a town two people play all of it in can be
 // laid beside the same town with nobody at the table: folk, coins, mood, evenings, hearts, hunger, who left.
-import { DAYS_PER_SEASON, PENNIES_PER_COIN, loansOwed, type WorldState } from '@qoti/sim';
+import { content } from '@qoti/content';
+import { DAYS_PER_SEASON, loansOwed, PENNIES_PER_COIN, townStock, type WorldState } from '@qoti/sim';
 import { coldHomes, hungryHomes } from '../../../../packages/sim/src/systems/hand/rules/pass-closed';
 
 export interface TownDay {
@@ -19,9 +20,16 @@ export interface TownDay {
   hearts: number;
   hungry: number;
   cold: number;
+  /** Firewood in the stores, and what was cut, burned and bought in the day before. */
+  wood: number;
+  cut: number;
+  burned: number;
+  bought: number;
   gone: number;
   rank: string;
 }
+
+const WOOD = content.goodIndex.get('firewood')!;
 
 const mean = (list: readonly number[]): number =>
   list.length === 0 ? 0 : list.reduce((a, b) => a + b, 0) / list.length;
@@ -44,6 +52,10 @@ export function townDay(w: WorldState, day: number): TownDay {
     hearts: Math.round(100 * mean(w.residents.map((r) => r.bond))),
     hungry: hungryHomes(w),
     cold: coldHomes(w),
+    wood: townStock(w)[WOOD]!,
+    cut: w.economy.yesterday.produced[WOOD] ?? 0,
+    burned: w.economy.yesterday.consumed[WOOD] ?? 0,
+    bought: w.carrier.bought[w.carrier.bought.length - 1]?.[WOOD] ?? 0,
     gone: w.stats.departures,
     rank: w.charter.rank,
   };
@@ -68,6 +80,10 @@ export function townSeasons(days: readonly TownDay[]): Record<string, number | s
       hearts: last.hearts,
       hungry: part.reduce((n, d) => n + d.hungry, 0),
       cold: part.reduce((n, d) => n + d.cold, 0),
+      wood: last.wood,
+      cut: part.reduce((n, d) => n + d.cut, 0),
+      burned: part.reduce((n, d) => n + d.burned, 0),
+      bought: part.reduce((n, d) => n + d.bought, 0),
       gone: last.gone - (before?.gone ?? 0),
       rank: last.rank,
     });
