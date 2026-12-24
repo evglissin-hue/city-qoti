@@ -84,12 +84,15 @@ const PLANTED: ReadonlySet<string> = new Set([
   'apple',
   'cherry',
   'espalier',
+  'climbing-rose',
+  'creeper',
   'hedge-box',
   'hedge-rose',
   'hedge-thorn',
   'pear',
   'pleached',
   'plum',
+  'wisteria',
 ]);
 
 const OPTS = { size: [2, 2] as [number, number], entrance: [1, 1] as [number, number] };
@@ -109,8 +112,9 @@ describe('art kits', () => {
     for (const kit of kits) {
       const g = kit.build(OPTS);
       const pos = g.getAttribute('position');
-      // (A tree set out on its own is all plant: its kit plants it and draws nothing.)
-      expect(pos.count + plantingOf(g).woody.length, kit.id).toBeGreaterThan(0);
+      // (A tree set out on its own is all plant, and so is a verge: the kit plants it and draws nothing.)
+      const grows = plantingOf(g);
+      expect(pos.count + grows.woody.length + grows.sown.length, kit.id).toBeGreaterThan(0);
       expect(pos.count % 3, kit.id).toBe(0);
       expect(g.getAttribute('color').count).toBe(pos.count);
       expect(g.getAttribute('glow').count).toBe(pos.count);
@@ -177,7 +181,7 @@ describe('art kits', () => {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
       } else if (kit.kind === 'nature') {
-        // What people plant is a tree at a time (fruitTrees.test.ts and hedges.test.ts hold each to its own budget).
+        // What people plant is a tree at a time (fruitTrees.test.ts, hedges.test.ts and climbers.test.ts hold each to its budget).
         if (PLANTED.has(kit.id)) continue;
         // Scattered by the thousand: keep them tiny, and the low version no bigger.
         const near = tris(kit.id, {});

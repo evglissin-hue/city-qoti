@@ -226,35 +226,41 @@ export const ARCH_PLANTINGS = 6;
 const whole = (v: unknown, n: number): number =>
   typeof v === 'number' ? Math.max(0, Math.min(n - 1, Math.floor(v))) : 0;
 
+/** A rose arch's frame at (x, z), across x: two posts, a round-topped hoop of slim beams and two rungs to hold by. */
+export function archFrame(s: ShapeBuilder, x: number, z: number): void {
+  const { wide: w, spring, rise } = ARCH;
+  s.surface(SURFACE.woodGrain);
+  for (const d of [-w, w]) s.cylinder(x + d, z, 0.03, 0.03, 0, spring, palette.timber, 6);
+  const n = 7;
+  let prev: V3 = [x - w, spring, z];
+  for (let i = 1; i <= n; i++) {
+    const a = Math.PI - (i / n) * Math.PI;
+    const p: V3 = [x + Math.cos(a) * w, spring + Math.sin(a) * rise, z];
+    beam(s, prev, p, 0.014, palette.timber);
+    prev = p;
+  }
+  s.surface(SURFACE.plain);
+}
+
 export const roseArch: Kit = {
   id: 'rose-arch',
   kind: 'decor',
   build: (opts) => {
     const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Two posts and a round-topped frame of slim beams, thick with leaves and roses.
-    const { wide: w, spring, rise } = ARCH;
-    for (const x of [-w, w]) {
-      s.cylinder(x, 0, 0.03, 0.03, 0, spring, palette.timber, 6);
-    }
-    const n = 7;
-    let prev: V3 = [-w, spring, 0];
-    for (let i = 1; i <= n; i++) {
-      const a = Math.PI - (i / n) * Math.PI;
-      const p: V3 = [Math.cos(a) * w, spring + Math.sin(a) * rise, 0];
-      beam(s, prev, p, 0.014, palette.timber);
-      prev = p;
-    }
-    // Cross slats between the posts, so the climber has something to hold.
-    for (const y of [0.14, 0.28]) {
-      beam(s, [-w, y, 0], [w, y, 0], 0.008, palette.timber);
-    }
+    archFrame(s, 0, 0);
     // The rose itself, up both posts and over, and what somebody has put at the foot of each.
     const planting = whole(opts?.params?.planting, ARCH_PLANTINGS);
     s.plant('climbing-rose', [0, 0, 0], 5 + planting, 1, 0, CLIMB.arch + (planting % 2));
     const posy = POSIES[(planting * 2 + 1) % POSIES.length]!;
     flowerDrifts(
       s,
-      [-w - 0.01, w + 0.01].map((x, i) => ({ x, z: 0.045, r: 0.06, h: 0.085, hex: posy[i]! })),
+      [-ARCH.wide - 0.01, ARCH.wide + 0.01].map((x, i) => ({
+        x,
+        z: 0.045,
+        r: 0.06,
+        h: 0.085,
+        hex: posy[i]!,
+      })),
       planting * 7 + 3,
       { far: false },
     );

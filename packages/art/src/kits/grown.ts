@@ -79,7 +79,7 @@ import {
   wallSurface,
   WALL_JITTER,
 } from './parts';
-import { doorRose, shrub, wallGarden } from './blooms';
+import { cornerClimber, doorRose, shrub, wallGarden } from './blooms';
 import {
   characterOf,
   finials,
@@ -417,6 +417,13 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     if (!row.l) sideGround(false);
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
     if (C.rose && !L.porch) doorRose(s, doorU, z1 + clad, 0.14, 0.68, seedOf(opts), doorU < (x0 + x1) / 2);
+    else if (C.climber && !L.ivy) {
+      // (Up the end of the front that the door leaves room at, or round on a free side.)
+      const eaves = 0.86 + F.lift;
+      if (doorU - x0 > 0.62) cornerClimber(s, x0, z1 + clad, eaves, false, seedOf(opts));
+      else if (!row.r && !row.streetR && !(stackOut && stackRight))
+        cornerClimber(s, x1 + clad, z1, eaves, true, seedOf(opts));
+    }
     // (A gable over the door is porch enough.)
     if (L.porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
       porchPart(
@@ -967,6 +974,15 @@ function townhouseOf(
         ...(bayed ? ([[bayU - bayW / 2 - 0.08, bayU + bayW / 2 + 0.08]] as const) : []),
       ]);
     cornerShrubs(s, x0, z0, x1, z1 - (turreted ? 0.4 : 0), w, seedOf(opts), row, '');
+    if (C.climber && !L.ivy && !turreted && floors < 2 && doorU - fx0 > 0.62)
+      cornerClimber(
+        s,
+        fx0,
+        z1 + clad,
+        ROW_EAVES[kit]! - 0.04 + storeyLift(kit, nat, era),
+        false,
+        seedOf(opts),
+      );
     if (bayed) {
       bayWindow(
         s,

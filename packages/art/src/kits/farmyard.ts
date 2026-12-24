@@ -7,6 +7,7 @@ import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { beam } from '../shapes';
 import { flowerDrifts } from './blooms';
+import { wigwam } from './kitchen';
 import { faceQuad, type Face } from './parts';
 import { roofPart, type RoofMaterial } from './roofs';
 
@@ -261,65 +262,9 @@ export function planting(
   );
 }
 
-/** Four hazel poles tied at the top with beans up them: leaves, and scarlet flowers in the summer. */
-export function beanPoles(
-  s: ShapeBuilder,
-  x: number,
-  z: number,
-  h: number,
-  season: number,
-  rnd: () => number,
-): void {
-  const r = 0.12;
-  const feet: readonly V3[] = [
-    [x - r, 0, z - r],
-    [x + r, 0, z - r],
-    [x + r, 0, z + r],
-    [x - r, 0, z + r],
-  ];
-  const leaf = vary([0x9cc45a, 0x5f9a3e, 0x8a9a3e, 0x9a8a5a][season] ?? palette.leaf, rnd, 0.5);
-  s.levels(
-    () => {
-      s.surface(SURFACE.woodGrain);
-      feet.forEach(([fx, , fz]) => {
-        const over = 1.16;
-        beam(s, [fx, 0, fz], [fx + (x - fx) * over, h * over, fz + (z - fz) * over], 0.009, 0x9a7a52);
-      });
-      const climb = [0.4, 1, 0.9, 0][season] ?? 1;
-      const n = Math.round(10 * climb);
-      for (let i = 0; i < n; i++) {
-        const [fx, , fz] = feet[i % 4]!;
-        const t = Math.min(0.94, (0.08 + (0.9 * (i + 0.5)) / Math.max(1, n)) * (0.92 + 0.14 * rnd()));
-        const size = 0.075 * (1 - 0.35 * t);
-        s.surface(SURFACE.leaf);
-        s.blob(fx + (x - fx) * t, h * t, fz + (z - fz) * t, size, size * 1.1, size, vary(leaf, rnd, 1.1), 0);
-        if (season === 1 && i % 2) {
-          s.surface(SURFACE.flowers);
-          const away = 1.1;
-          s.blob(
-            fx + (x - fx) * t + (fx - x) * 0.3 * away,
-            h * t + 0.03,
-            fz + (z - fz) * t + (fz - z) * 0.3 * away,
-            0.022,
-            0.02,
-            0.022,
-            0xd8493a,
-            0,
-          );
-        }
-      }
-      s.surface(SURFACE.plain);
-    },
-    () => {
-      if (season === 3) return;
-      s.surface(SURFACE.leaf);
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [feet[i]!, feet[(i + 1) % 4]!];
-        s.tri(a, b, [x, h, z], leaf, [(a[0] + b[0]) / 2 - x, 0.2, (a[2] + b[2]) / 2 - z]);
-      }
-      s.surface(SURFACE.plain);
-    },
-  );
+/** Four hazel poles tied at the top with beans up them, scarlet in the summer (they are of the plant sheet). */
+export function beanPoles(s: ShapeBuilder, x: number, z: number, h: number, rnd: () => number): void {
+  wigwam(s, x, z, 0, h, rnd);
 }
 
 /** A slatted corn crib up on staddle stones, so the air gets in and the mice do not. */

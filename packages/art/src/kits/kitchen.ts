@@ -7,7 +7,7 @@ import type { HerbId } from '../herbs';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { sow } from './blooms';
+import { mound, sow } from './blooms';
 import type { Sort } from './sorts';
 
 export type Crop =
@@ -101,7 +101,7 @@ function canes(s: ShapeBuilder, a: P2, b: P2, y: number, high: number, rnd: () =
     const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
     const len = Math.hypot(dx, dz);
     const [nx, nz] = [-dz / len, dx / len];
-    const n = Math.max(2, Math.round(len / 0.2));
+    const n = Math.max(2, Math.round(len / 0.3));
     s.surface(SURFACE.woodGrain);
     for (let i = 0; i <= n; i++) {
       const [x, z] = [a[0] + (dx * i) / n, a[1] + (dz * i) / n];
@@ -197,17 +197,17 @@ export function compostHeap(s: ShapeBuilder, x: number, z: number, turn: number,
       s.box(p[0] - 0.013, 0, p[2] - 0.013, p[0] + 0.013, 0.2, p[2] + 0.013, palette.timber, 'b');
     }
   s.surface(SURFACE.thatch);
-  const heap = (u: number, v: number, r: number, h: number, hex: number): void => {
-    const p = at(u, 0.05, v);
-    s.blob(p[0], p[1], p[2], r, h, r, hex, s.low ? 0 : 1, rnd, 0.16);
+  const heap = (u: number, v: number, r: number, h: number, foot: number, lit: number): void => {
+    const p = at(u, 0.004, v);
+    mound(s, p[0], p[1], p[2], r, h, foot, lit, 8);
   };
-  heap(-0.03, -0.03, 0.14, 0.13, 0x8a7350);
+  heap(-0.02, -0.01, 0.13, 0.17, 0x7a6448, 0x9c8a5a);
   s.nearOnly(() => {
-    heap(0.06, 0.03, 0.1, 0.1, 0x9aa05a);
-    heap(-0.06, 0.05, 0.08, 0.07, 0xc2a765);
+    heap(0.06, 0.05, 0.08, 0.11, 0x8a9150, 0xa9b464);
+    heap(-0.07, 0.07, 0.06, 0.08, 0xa88c54, 0xcdb678);
   });
   s.surface(SURFACE.plain);
-  if (rnd() < 0.5) sow(s, of('squash', 2, 0.24), at(0.06, 0.12, 0.05), 0.2, rnd());
+  if (rnd() < 0.5) sow(s, of('squash', 2, 0.24), at(0.06, 0.09, 0.05), 0.2, rnd());
 }
 
 /**
@@ -229,7 +229,8 @@ export function vegPlot(
   s.surface(SURFACE.dirt);
   s.rbox(x0, 0, z0, x1, 0.028, z1, vary(palette.soil, rnd, 0.4), 0.02);
   const [across, len] = alongX ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0];
-  const rows = Math.max(2, Math.round(across / 0.165));
+  // (Beans want a path between them to pick from.)
+  const rows = Math.max(2, Math.round(across / (only === 'beans' ? 0.33 : 0.165)));
   for (let r = 0; r < rows; r++) {
     const c = (alongX ? z0 : x0) + (across * (r + 0.5)) / rows;
     const [from, to] = [(alongX ? x0 : z0) + 0.03, (alongX ? x1 : z1) - 0.03];

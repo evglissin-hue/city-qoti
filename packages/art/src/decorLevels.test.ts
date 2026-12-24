@@ -18,7 +18,6 @@ const DOZEN = [
   'lantern',
   'low-wall',
   'planter',
-  'wildflower-verge',
 ];
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;

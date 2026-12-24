@@ -35,9 +35,10 @@ describe('what is planted in a piece', () => {
           expect(Math.abs(p.at[0])).toBeLessThan(0.55);
           expect(Math.abs(p.at[2])).toBeLessThan(0.32);
         }
-        // Two dozen cards or so to a piece, all year together.
-        expect(plantingOf(g).sown.length, `${id} ${planting}`).toBeGreaterThan(5);
-        expect(plantingOf(g).sown.length, `${id} ${planting}`).toBeLessThan(64);
+        // Two dozen cards or so to a piece, all year together (an arch and a trellis have a climber besides).
+        const { sown: cards, woody } = plantingOf(g);
+        expect(cards.length + woody.length, `${id} ${planting}`).toBeGreaterThan(4);
+        expect(cards.length, `${id} ${planting}`).toBeLessThan(72);
       }
       expect(seen.size).toBe(n);
     });

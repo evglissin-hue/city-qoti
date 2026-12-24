@@ -1,7 +1,6 @@
 import { HERB_FRAME, HERB_GRID, HERB_SHAPES, HERBS, type HerbId, type Sown } from '@qoti/art';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
-import type {
-  Matrix4} from 'three';
+import type { Matrix4 } from 'three';
 import {
   BufferAttribute,
   DoubleSide,

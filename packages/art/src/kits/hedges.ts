@@ -9,7 +9,7 @@
 // stems, held to a line.
 import type { BufferGeometry } from 'three';
 import type { Lobe } from '../crown';
-import { mixHex, seeded, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { fruit, GROWS, PLACE, TreeBuilder, WHOLE_YEAR, winterTwigs, type PaintedCrown } from './trees';
@@ -360,3 +360,43 @@ const hedge = (
 export const boxHedge: Kit = hedge('hedge-box', box);
 export const roseHedge: Kit = hedge('hedge-rose', (...a) => living('rose', ...a));
 export const thornHedge: Kit = hedge('hedge-thorn', (...a) => living('thorn', ...a));
+
+/**
+ * A hedge from a to b as somebody keeps it, `size` of a grown one: its lengths drawn out a little to come out
+ * even, and an end to round off either side. For a kit that has a hedge of its own (a garden's, a churchyard's).
+ */
+export function plantHedge(
+  s: ShapeBuilder,
+  kind: 'hedge-box' | 'hedge-rose' | 'hedge-thorn',
+  a: readonly [number, number],
+  b: readonly [number, number],
+  seed: number,
+  size: number,
+): void {
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  // (The rounded ends stand out by half its thickness.)
+  const len = Math.sqrt(dx * dx + dz * dz) - 0.2 * size;
+  const yaw = -Math.atan2(dz, dx);
+  const l = len + 0.2 * size;
+  const at = (k: number): V3 => {
+    const t = (k + 0.1 * size) / l;
+    return [a[0] + dx * t, 0, a[1] + dz * t];
+  };
+  if (len < 0.12) {
+    s.plant(kind, [a[0] + dx / 2, 0, a[1] + dz / 2], seed, size, yaw, HEDGE_PART.post);
+    return;
+  }
+  const n = Math.max(1, Math.round(len / (size * 1.3)));
+  for (let i = 0; i < n; i++)
+    s.plant(
+      kind,
+      at((len * (i + 0.5)) / n),
+      seed + i,
+      size,
+      yaw,
+      (Math.abs(Math.floor(seed)) + i * 3) % HEDGE_LENGTHS,
+      len / n / size,
+    );
+  s.plant(kind, at(0), seed, size, yaw + Math.PI, HEDGE_PART.end);
+  s.plant(kind, at(len), seed, size, yaw, HEDGE_PART.end);
+}

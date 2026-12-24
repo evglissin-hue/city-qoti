@@ -1238,8 +1238,16 @@ export class ShapeBuilder {
    * this builder but handed on with the geometry (`plantingOf`), the same at both levels, whatever is
    * silent.
    */
-  plant(id: string, at: V3, seed: number, size = 1, yaw = 0, shape?: number): this {
-    this.woody.push({ id, at, yaw, size, seed, ...(shape === undefined ? {} : { shape }) });
+  plant(id: string, at: V3, seed: number, size = 1, yaw = 0, shape?: number, stretch = 1): this {
+    this.woody.push({
+      id,
+      at,
+      yaw,
+      size,
+      seed,
+      ...(shape === undefined ? {} : { shape }),
+      ...(stretch === 1 ? {} : { stretch }),
+    });
     return this;
   }
 

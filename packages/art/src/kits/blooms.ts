@@ -35,6 +35,40 @@ export function sow(s: ShapeBuilder, sort: Sort, at: V3, high: number, roll: num
   s.sow(sort.herb, sort.shape, at, Math.floor(roll * 1e6), Math.max(0.5, Math.min(1.3, high / sort.tall)));
 }
 
+/**
+ * A low heap on the ground, no two sides alike, `h` high: leaves, straw, earth. Its foot in `foot`, its top in
+ * `lit`. Far off it is a plain tent of itself.
+ */
+export function mound(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  h: number,
+  foot: number,
+  lit: number,
+  sides = 7,
+): void {
+  const rnd = seeded(Math.floor((x * 977 + z * 613 + y * 211) * 97));
+  const n = s.low ? 5 : sides;
+  const top: V3 = [x, y + h, z];
+  const ring = (k: number, up: number): V3[] =>
+    Array.from({ length: n }, (_, i) => {
+      const a = ((i + 0.5 * k) / n) * Math.PI * 2 + rnd() * 0.4;
+      const q = r * k * (0.82 + 0.34 * rnd());
+      return [x + Math.cos(a) * q, y + up * (0.85 + 0.3 * rnd()), z + Math.sin(a) * q];
+    });
+  const low = ring(1, 0);
+  const mid = s.low ? low : ring(0.66, h * 0.74);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const out: V3 = [mid[i]![0] - x, r * 0.8, mid[i]![2] - z];
+    if (!s.low) s.quad(low[i]!, low[j]!, mid[j]!, mid[i]!, vary(foot, rnd, 1), out);
+    s.tri(mid[i]!, mid[j]!, top, vary(lit, rnd, 1.2), [out[0] * 0.3, 1, out[2] * 0.3]);
+  }
+}
+
 /** The low cushion of leaves a clump stands in: what is left of it in winter, and from across the valley. */
 export function cushion(
   s: ShapeBuilder,
@@ -46,24 +80,9 @@ export function cushion(
   leaf: number,
   far = true,
 ): void {
-  const rnd = seeded(Math.floor((x * 977 + z * 613 + y * 211) * 97));
-  const n = s.low ? 5 : 8;
-  const [foot, lit] = [mixHex(leaf, 0x2c5a4a, 0.42), mixHex(leaf, 0xb9cf6a, 0.12)];
-  const ring = (k: number, up: number): V3[] =>
-    Array.from({ length: n }, (_, i) => {
-      const a = ((i + 0.5 * k) / n) * Math.PI * 2 + rnd() * 0.4;
-      const q = r * k * (0.82 + 0.34 * rnd());
-      return [x + Math.cos(a) * q, y + up * (0.85 + 0.3 * rnd()), z + Math.sin(a) * q];
-    });
   const draw = (): void => {
     s.surface(SURFACE.leaf);
-    const [low, mid, top] = [ring(1, 0), ring(0.66, h * 0.2), [x, y + h * 0.27, z] as V3];
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const out: V3 = [mid[i]![0] - x, r * 0.8, mid[i]![2] - z];
-      s.quad(low[i]!, low[j]!, mid[j]!, mid[i]!, vary(foot, rnd, 1), out);
-      s.tri(mid[i]!, mid[j]!, top, vary(lit, rnd, 1.2), [out[0] * 0.3, 1, out[2] * 0.3]);
-    }
+    mound(s, x, y, z, r * 0.94, h * 0.27, mixHex(leaf, 0x2c5a4a, 0.42), mixHex(leaf, 0xb9cf6a, 0.12), 6);
     s.surface(SURFACE.plain);
   };
   if (far) draw();
@@ -375,6 +394,23 @@ export function climber(
     }
     s.surface(SURFACE.plain);
   });
+}
+
+/**
+ * Something that has got up the corner of a house and along under its eaves: the front's left corner
+ * (`side` false), or the front end of its right side. `x`, `z` is that corner, `eaves` how high the wall is.
+ */
+export function cornerClimber(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  eaves: number,
+  side: boolean,
+  seed: number,
+): void {
+  const rnd = seeded(Math.floor(seed) * 211 + 31);
+  const shape = CLIMB.corner + (rnd() < 0.5 ? 0 : 1);
+  s.plant(grower(0.25 + 0.75 * rnd()), [x, 0, z], seed, eaves / 1.02, side ? Math.PI / 2 : 0, shape);
 }
 
 /** What somebody has growing up something of theirs, by its dice: a rose more often than not. */

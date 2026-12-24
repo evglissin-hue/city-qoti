@@ -56,6 +56,8 @@ export interface Character {
   garden: boolean;
   /** A rose grown round its door. */
   rose: boolean;
+  /** Something up the corner of the house (a home with no rose round its door). */
+  climber: boolean;
 }
 
 /** A home built to the plain plan: every home of the Age of Steam. */
@@ -72,6 +74,7 @@ export const PLAIN_CHARACTER: Character = {
   finial: false,
   garden: true,
   rose: false,
+  climber: false,
 };
 
 export function characterOf(opts: KitBuildOptions | undefined): Character {
@@ -90,6 +93,7 @@ export function characterOf(opts: KitBuildOptions | undefined): Character {
     finial: roll() < 0.5,
     garden: roll() < 0.8,
     rose: roll() < 0.34,
+    climber: roll() < 0.42,
   };
 }
 

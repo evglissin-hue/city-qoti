@@ -4,9 +4,10 @@
 // reference bodies below are copies of today's, and the tests compare draw counts and far levels.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Dabs from './dabs';
-import { seeded, ShapeBuilder, vary, type Lod } from './geometry';
+import { plantingOf, seeded, ShapeBuilder, vary, type Lod } from './geometry';
 import { kitById } from './kits';
 import { hedgeRun, ivyPart, IVY, IVY_LIGHT } from './kits/details';
+import { HEDGE_PART } from './kits/hedges';
 import { facePoint, type Face } from './kits/parts';
 import { SURFACE } from './surface';
 
@@ -54,24 +55,6 @@ function refIvy(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, r
   });
 }
 
-/** Today's hedge run (before V2B). */
-function refHedge(s: ShapeBuilder, a: [number, number], b: [number, number], rnd: () => number): void {
-  const w = 0.075;
-  const x0 = Math.min(a[0], b[0]) - (a[0] === b[0] ? w : 0);
-  const x1 = Math.max(a[0], b[0]) + (a[0] === b[0] ? w : 0);
-  const z0 = Math.min(a[1], b[1]) - (a[1] === b[1] ? w : 0);
-  const z1 = Math.max(a[1], b[1]) + (a[1] === b[1] ? w : 0);
-  s.rbox(x0, 0, z0, x1, 0.17, z1, vary(0x69994f, rnd, 0.5), 0.04);
-  const len = Math.max(x1 - x0, z1 - z0);
-  const n = Math.max(1, Math.round(len / 0.14));
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const x = a[0] + (b[0] - a[0]) * t;
-    const z = a[1] + (b[1] - a[1]) * t;
-    s.blob(x, 0.17, z, 0.07, 0.035, 0.07, vary(0x84b35c, rnd, 0.7), 0, rnd, 0.2);
-  }
-}
-
 const LODS: Lod[] = ['high', 'low'];
 const FACES: Face[] = [
   { dir: 'z+', plane: 1.2 },
@@ -100,7 +83,7 @@ function leafTriangles(b: ShapeBuilder): number {
   return n;
 }
 
-describe('V2B ivy and hedge dabs', () => {
+describe('the ivy on a wall and the hedge of a garden', () => {
   it('ivyPart draws from the stream exactly as before, at both levels', () => {
     for (const lod of LODS) {
       for (const f of FACES) {
@@ -121,33 +104,26 @@ describe('V2B ivy and hedge dabs', () => {
     }
   });
 
-  it('hedgeRun draws from the stream exactly as before, at both levels', () => {
-    for (const lod of LODS) {
+  it('a garden hedge is planted from one end of its run to the other, and draws nothing itself', () => {
+    for (const lod of LODS)
       for (const [p, q] of RUNS) {
-        const a = counted(9);
-        const b = counted(9);
-        hedgeRun(new ShapeBuilder(lod), p, q, a.rnd);
-        refHedge(new ShapeBuilder(lod), p, q, b.rnd);
-        expect(a.draws(), `${lod} ${p}`).toBe(b.draws());
-        expect(a.rnd()).toBe(b.rnd());
+        const s = new ShapeBuilder(lod);
+        hedgeRun(s, p, q, seeded(3));
+        expect(s.triangles).toBe(0);
+        const { woody } = plantingOf(s.build());
+        expect(woody.length).toBeGreaterThan(0);
+        const along = (at: readonly number[]): number => Math.hypot(at[0]! - p[0], at[2]! - p[1]);
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        for (const h of woody) {
+          expect(h.id).toBe('hedge-box');
+          expect(along(h.at)).toBeGreaterThanOrEqual(0);
+          expect(along(h.at)).toBeLessThanOrEqual(len + 1e-6);
+        }
+        // Its lengths, drawn out, are the run itself but for the rounded ends.
+        const lengths = woody.filter((h) => h.shape! < HEDGE_PART.end);
+        const cover = lengths.reduce((n, h) => n + h.size * (h.stretch ?? 1), 0);
+        if (lengths.length) expect(cover).toBeCloseTo(len - 0.2 * lengths[0]!.size, 5);
       }
-    }
-  });
-
-  it('the far hedge is byte for byte what it was', () => {
-    for (const [p, q] of RUNS) {
-      const a = new ShapeBuilder('low');
-      const b = new ShapeBuilder('low');
-      hedgeRun(a, p, q, seeded(3));
-      refHedge(b, p, q, seeded(3));
-      const ga = a.build(false);
-      const gb = b.build(false);
-      for (const name of ['position', 'normal', 'color', 'surface']) {
-        expect(Array.from(ga.getAttribute(name).array), name).toEqual(
-          Array.from(gb.getAttribute(name).array),
-        );
-      }
-    }
   });
 
   it('the far ivy writes nothing, as before', () => {
@@ -156,23 +132,15 @@ describe('V2B ivy and hedge dabs', () => {
     expect(s.triangles).toBe(0);
   });
 
-  it('near, the ivy and the hedge add leaf dabs', () => {
-    const ivyNow = new ShapeBuilder('high');
-    ivyPart(ivyNow, FACES[0]!, 0.1, 0.5, 1, seeded(2));
-    const ivyOld = new ShapeBuilder('high');
-    refIvy(ivyOld, FACES[0]!, 0.1, 0.5, 1, seeded(2));
-    expect(ivyNow.triangles).toBeGreaterThan(0);
-    expect(leafTriangles(ivyNow)).toBe(ivyNow.triangles);
-    const hedgeNow = new ShapeBuilder('high');
-    hedgeRun(hedgeNow, [0, 0], [1.5, 0], seeded(2));
-    const hedgeOld = new ShapeBuilder('high');
-    refHedge(hedgeOld, [0, 0], [1.5, 0], seeded(2));
-    expect(leafTriangles(hedgeNow)).toBeGreaterThan(leafTriangles(hedgeOld));
-    expect(leafTriangles(hedgeNow)).toBeGreaterThan(20);
+  it('near, the ivy is all leaves', () => {
+    const ivy = new ShapeBuilder('high');
+    ivyPart(ivy, FACES[0]!, 0.1, 0.5, 1, seeded(2));
+    expect(ivy.triangles).toBeGreaterThan(0);
+    expect(leafTriangles(ivy)).toBe(ivy.triangles);
   });
 });
 
-describe('V2B grown homes with ivy and a hedge', () => {
+describe('a grown home with ivy and a hedge', () => {
   it('builds at both levels with the same attributes, and the far level is unchanged', () => {
     // Found once with `find()` (a stone-district cottage with ivy and a garden hedge).
     const id = 'cottage';
@@ -199,12 +167,11 @@ describe('V2B grown homes with ivy and a hedge', () => {
       count: far.getAttribute('position').count,
       sum: Math.round(sum * 1000) / 1000,
     }).toEqual(FAR_SNAPSHOT);
-    // The near build still lays the garden hedge in dabs (size 0.078). Its ivy is leaves of its
-    // own now (`ivyNear`), no longer dabs of size 0.068, so the hedge alone is looked for here.
+    // Its garden hedge is planted, and its ivy is leaves of its own: neither is laid in dabs.
     dabCalls.length = 0;
-    kit.build({ ...opts, lod: 'high' });
-    expect(dabCalls.some((c) => c.size === 0.078)).toBe(true);
-    expect(dabCalls.some((c) => c.size === 0.068)).toBe(false);
+    const again = kit.build({ ...opts, lod: 'high' });
+    expect(plantingOf(again).woody.some((h) => h.id === 'hedge-box')).toBe(true);
+    expect(dabCalls.some((c) => c.size === 0.078 || c.size === 0.068)).toBe(false);
     dabCalls.length = 0;
   });
 });

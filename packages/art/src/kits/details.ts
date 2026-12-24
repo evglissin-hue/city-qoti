@@ -2,11 +2,12 @@
 // against a side wall, garden edges (picket, wattle, dry stone, hedge, iron railings), bay windows,
 // shopfronts with display panes, washing lines, vegetable rows, flower borders, hens, a pump, a
 // water trough and post-and-rail fencing. Kit-local coordinates, like the rest of the part library.
-import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { flowerBank } from './blooms';
+import { plantHedge } from './hedges';
+import { vegPlot } from './kitchen';
 import type { GardenEdge } from './district';
 import { faceBox, facePoint, faceQuad, noteOpening, outwardOf, type Face } from './parts';
 import { picket, wattle } from './props';
@@ -276,60 +277,15 @@ export function dryStoneWall(
   }
 }
 
-/** A clipped hedge run. */
-export function hedgeRun(s: ShapeBuilder, a: [number, number], b: [number, number], rnd: () => number): void {
-  // A clipped box hedge with a soft, leafy top.
-  const w = 0.075;
-  const x0 = Math.min(a[0], b[0]) - (a[0] === b[0] ? w : 0);
-  const x1 = Math.max(a[0], b[0]) + (a[0] === b[0] ? w : 0);
-  const z0 = Math.min(a[1], b[1]) - (a[1] === b[1] ? w : 0);
-  const z1 = Math.max(a[1], b[1]) + (a[1] === b[1] ? w : 0);
-  const len = Math.max(x1 - x0, z1 - z0);
-  const n = Math.max(1, Math.round(len / 0.14));
-  if (s.low) {
-    // The far level: today's look exactly.
-    s.rbox(x0, 0, z0, x1, 0.17, z1, vary(0x69994f, rnd, 0.5), 0.04);
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      const x = a[0] + (b[0] - a[0]) * t;
-      const z = a[1] + (b[1] - a[1]) * t;
-      s.blob(x, 0.17, z, 0.07, 0.035, 0.07, vary(0x84b35c, rnd, 0.7), 0, rnd, 0.2);
-    }
-    return;
-  }
-  // Near: a deep core box under a shell of dabs over a chain of flattened ellipsoids. The draws
-  // are today's (the box color's two, then per lump the color's two and the blob's six wobble draws).
-  const inset = 0.04;
-  const core = mixHex(vary(0x69994f, rnd, 0.5), 0x2f5f50, 0.4);
-  s.rbox(x0 + inset, 0, z0 + inset, x1 - inset, 0.14, z1 - inset, core, 0.03);
-  const blobs: DabBlob[] = [];
-  let seed = 0;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const x = a[0] + (b[0] - a[0]) * t;
-    const z = a[1] + (b[1] - a[1]) * t;
-    const color = vary(0x84b35c, rnd, 0.7);
-    const wobble: number[] = [];
-    for (let k = 0; k < 6; k++) wobble.push(rnd());
-    if (i === 0) seed = Math.floor(wobble[0]! * 1e6);
-    const grow = 1 + (wobble[1]! - 0.5) * 0.2;
-    blobs.push({
-      center: [x, 0.1, z],
-      radii: [0.09, 0.11 * grow, 0.09],
-      normalFrom: [x, 0.1 - 0.25, z],
-      color,
-    });
-  }
-  brushDabs(s, blobs, {
-    count: Math.max(10, Math.round(78 * len)),
-    size: 0.078,
-    tintSpread: 0.3,
-    skyLighten: 0.6,
-    gaps: 0,
-    thin: 1,
-    seed,
-    lift: -1,
-  });
+/** A low clipped hedge, planted (`hedges.ts`); `size` is what it is beside a grown one. */
+export function hedgeRun(
+  s: ShapeBuilder,
+  a: [number, number],
+  b: [number, number],
+  rnd: () => number,
+  size = 0.68,
+): void {
+  plantHedge(s, 'hedge-box', a, b, Math.floor(rnd() * 1e6), size);
 }
 
 /** Iron railings on a low plinth, for town fronts. */
@@ -769,7 +725,7 @@ export function washingLine(
   s.glow(glow);
 }
 
-/** Vegetable rows in a bed: soil ridges with cabbages, leeks and carrot tops. */
+/** Rows of vegetables on their ridges, in a plot by its own dice (`kitchen.ts`). */
 export function vegRows(
   s: ShapeBuilder,
   x0: number,
@@ -779,22 +735,7 @@ export function vegRows(
   rnd: () => number,
   alongX = true,
 ): void {
-  s.rbox(x0, 0, z0, x1, 0.03, z1, vary(palette.soil, rnd, 0.4), 0.02);
-  const rows = Math.max(2, Math.round((alongX ? z1 - z0 : x1 - x0) / 0.16));
-  for (let r = 0; r < rows; r++) {
-    const c = (alongX ? z0 : x0) + ((alongX ? z1 - z0 : x1 - x0) * (r + 0.5)) / rows;
-    const len = alongX ? x1 - x0 : z1 - z0;
-    const n = Math.max(2, Math.round(len / 0.13));
-    const kind = r % 3;
-    for (let i = 0; i < n; i++) {
-      const a = (alongX ? x0 : z0) + (len * (i + 0.5)) / n;
-      const x = alongX ? a : c;
-      const z = alongX ? c : a;
-      if (kind === 0) s.blob(x, 0.06, z, 0.045, 0.035, 0.045, vary(0x7fae4e, rnd, 0.8), 0);
-      else if (kind === 1) s.cylinder(x, z, 0.012, 0.02, 0.03, 0.12, vary(0x8fbf6a, rnd, 0.6), 4);
-      else s.blob(x, 0.05, z, 0.03, 0.03, 0.03, vary(0x6f9a4a, rnd, 1.2), 0);
-    }
-  }
+  vegPlot(s, x0, z0, x1, z1, Math.floor(rnd() * 1e6), { alongX });
 }
 
 /** A border of flowers along a line (a cottage garden's front, a vegetable plot's edge), in drifts. */

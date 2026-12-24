@@ -51,10 +51,15 @@ function turned(
   lean = 0,
   sides = 10,
 ): void {
+  // (From afar: its foot, its widest, its lip.)
+  const wide = rings.reduce((k, r, i) => (r[0] > rings[k]![0] ? i : k), 0);
+  if (s.low) rings = [rings[0]!, rings[wide]!];
   const n = s.low ? 6 : sides;
+  // (Leaning, it stands on one edge of its foot.)
+  const lift = Math.abs(lean) * rings[0]![0];
   const p = (a: number, [r, y]: readonly [number, number]): V3 => [
     x + Math.cos(a) * r + y * lean,
-    y - Math.cos(a) * r * lean,
+    y + lift - Math.cos(a) * r * lean,
     z + Math.sin(a) * r,
   ];
   for (let b = 0; b + 1 < rings.length; b++) {
@@ -245,7 +250,7 @@ const POT_PLANS: readonly PotPlan[] = [
 /** Plants a pot whose soil is `r` across at (x, y, z), `deep` of it below the rim for a trail to hang down. */
 function potted(s: ShapeBuilder, [x, y, z]: V3, r: number, deep: number, plan: PotPlan, seed: number): void {
   const rnd = seeded(seed * 83 + 11);
-  soil(s, x, y - 0.012, z, r);
+  s.nearOnly(() => soil(s, x, y - 0.012, z, r));
   const round = (n: number, k: number, from: number, fn: (at: V3, a: number) => void): void => {
     for (let i = 0; i < n; i++) {
       const a = from + (i / n) * TAU;
@@ -259,7 +264,7 @@ function potted(s: ShapeBuilder, [x, y, z]: V3, r: number, deep: number, plan: P
   } else {
     const tall = plan.middle.tall;
     const high = Math.min(tall * 1.05, 0.12 + r * 2.4);
-    cushion(s, x, y - 0.02, z, r * 0.8, high * 0.42, palette.leaf);
+    cushion(s, x, y - 0.02, z, r * 0.8, high * 0.42, palette.leaf, r > 0.06);
     const n = plan.round ? 2 : 3;
     round(n, 0.42, turn, (at) => sow(s, plan.middle as Sort, at, high * (0.9 + 0.2 * rnd()), rnd()));
   }
@@ -305,21 +310,23 @@ export const planter: Kit = {
         (band, side) => (band < 1 ? mossy(clay, side) : band === 1 ? vary(clay, rnd, 0.25) : rim),
         0.05,
       );
-      turned(
-        s,
-        0.1,
-        0.075,
-        [
-          [0.036, 0],
-          [0.049, 0.062],
-          [0.056, 0.063],
-          [0.057, 0.084],
-          [0.047, 0.084],
-          [0.044, 0.07],
-        ],
-        (band, side) => (band < 1 ? mossy(rim, side + 3) : vary(rim, rnd, 0.3)),
-        -0.13,
-        8,
+      s.nearOnly(() =>
+        turned(
+          s,
+          0.1,
+          0.075,
+          [
+            [0.036, 0],
+            [0.049, 0.062],
+            [0.056, 0.063],
+            [0.057, 0.084],
+            [0.047, 0.084],
+            [0.044, 0.07],
+          ],
+          (band, side) => (band < 1 ? mossy(rim, side + 3) : vary(rim, rnd, 0.3)),
+          -0.13,
+          8,
+        ),
       );
       s.surface(SURFACE.plain);
       potted(s, [-0.022, 0.142, -0.015], 0.09, 0.11, plan, seed);
@@ -624,8 +631,8 @@ export const planterWall: Kit = {
 };
 
 /** What a patch of wild ground is sown with, one after another through its year, and at what size. */
-type Wild = readonly [spring: HerbId | null, summer: HerbId, late: HerbId | null];
-const VERGES: readonly (readonly Wild[])[] = [
+export type Wild = readonly [spring: HerbId | null, summer: HerbId, late: HerbId | null];
+export const VERGES: readonly (readonly Wild[])[] = [
   [
     [null, 'poppy', 'yarrow'],
     ['cowslip', 'cornflower', 'knapweed'],
@@ -659,7 +666,12 @@ const TALL: Readonly<Partial<Record<HerbId, number>>> = {
 };
 
 /** Sows a spot of wild ground for its year. */
-function wild(s: ShapeBuilder, [x, z]: readonly [number, number], spot: Wild, rnd: () => number): void {
+export function wild(
+  s: ShapeBuilder,
+  [x, z]: readonly [number, number],
+  spot: Wild,
+  rnd: () => number,
+): void {
   for (const herb of spot)
     if (herb)
       s.sow(
