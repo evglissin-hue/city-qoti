@@ -52,6 +52,8 @@ export interface WaterReader {
 /** Roads over water are bridges (`bridges.ts`): foam gathers at their piers and trails downstream. */
 export interface BridgeReader {
   road(x: number, z: number): number;
+  /** The way over is stepping stones, and no bridge. */
+  ford?(x: number, z: number): boolean;
 }
 
 /** How far (tiles) the flow direction looks around a point to find the river's course. */
@@ -287,6 +289,7 @@ export function waterGeometry(
           road: (x, z) => road.road(x, z),
           water: (x, z) => m.water(x, z),
           height: (x, z) => m.height(x, z),
+          ford: (x, z) => road.ford?.(x, z) ?? false,
         },
         x0 - 3,
         z0 - 3,

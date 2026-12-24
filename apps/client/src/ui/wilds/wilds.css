@@ -690,3 +690,8 @@
   stroke: var(--paint-wood);
   stroke-width: 2.8;
 }
+.turn-past-why {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}

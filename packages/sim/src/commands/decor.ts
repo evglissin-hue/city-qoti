@@ -118,7 +118,7 @@ export const place: HandlerFor<'decor.place'> = {
   apply(state, seat, cmd, ctx) {
     const def = content.decorById.get(cmd.def)!;
     const laid = laidBy(state, def.id) > 0;
-    if (laid) takeLaid(state, def.id);
+    if (laid) takeLaid(state, ctx, def.id);
     else if (!temporaryPiece(state, def)) chargeDecor(state, ctx, def);
     addDecor(state, ctx, seat, cmd.def, cmd.fx, cmd.fz, cmd.rot, laid);
   },
@@ -177,7 +177,7 @@ export const placeRun: HandlerFor<'decor.placeRun'> = {
     if (cmd.pieces) {
       for (const [def, n] of pieceCounts(state, cmd.pieces)) if (n > 0) chargeDecor(state, ctx, def, n);
       for (const p of cmd.pieces) {
-        takeLaid(state, p.def);
+        takeLaid(state, ctx, p.def);
         addDecor(state, ctx, seat, p.def, p.fx, p.fz, p.rot);
       }
       return;
@@ -186,7 +186,7 @@ export const placeRun: HandlerFor<'decor.placeRun'> = {
     const { segments } = canPlaceDecorRun(worldIndex(state).reader, def, cmd.from, cmd.to);
     const owed = temporaryPiece(state, def) ? 0 : stillOwed(state, def.id, segments.length);
     if (owed > 0) chargeDecor(state, ctx, def, owed);
-    takeLaid(state, def.id, segments.length);
+    takeLaid(state, ctx, def.id, segments.length);
     for (const s of segments) addDecor(state, ctx, seat, def.id, s.fx, s.fz, s.rot);
   },
 };

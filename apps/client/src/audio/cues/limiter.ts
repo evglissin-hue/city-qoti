@@ -31,6 +31,9 @@ export const CUE_GAP: Record<SoundCueId, number> = {
   skates: 3,
   stamp: 0.4,
   thunder: 6,
+  'turn-hill': 8,
+  'turn-river': 8,
+  'turn-wood': 8,
 };
 
 /** At most this many cues start in any one second. */

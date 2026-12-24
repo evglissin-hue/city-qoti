@@ -16,6 +16,9 @@ export function namesGiven(state: WorldState): Set<string> {
   return out;
 }
 
+/** More of anything than this is not counted, only held against you. */
+const COUNTED = 20;
+
 const NUMERALS = ['', 'Old ', 'Far ', 'Little ', 'Other '] as const;
 
 export function nameFor(state: WorldState, move: WildMove): string {
@@ -29,7 +32,11 @@ export function nameFor(state: WorldState, move: WildMove): string {
   const why = move.gift ? undefined : reasons(state, move.power).find((d) => d.points < 0);
   const why0 = why && wildReasonNames[why.id];
   if (why && why0 && why.n > 1 && roll(state, 'wilds-name', 100, year, k, 7) < 55)
-    list.push(...why0.map((s) => fillWords(s, [['n', capital(countWord(why.n))]])));
+    list.push(
+      ...why0
+        .filter((s) => why.n <= COUNTED || !s.includes('{n}'))
+        .map((s) => fillWords(s, [['n', capital(countWord(why.n))]])),
+    );
   const own = (def?.names ?? []).filter((s) => who || !/\{who\}/i.test(s));
   const from = roll(state, 'wilds-name', Math.max(1, own.length), year, k);
   for (let j = 0; j < own.length; j++) list.push(fillWords(own[(from + j) % own.length]!, [['who', who]]));

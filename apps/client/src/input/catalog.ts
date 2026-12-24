@@ -281,6 +281,13 @@ export interface DecorChoice {
   hint: string;
   /** A festival piece on offer because this season's festival is planned (the sim's rule). */
   festival?: boolean;
+  /** So many of it were lifted off ground the valley took, and go down again free. */
+  laid?: number;
+}
+
+/** Of a piece, how many are laid by (the valley's turn): the first that many of it cost nothing. */
+export function laidByOf(m: Pick<Mirror, 'wilds'>, def: string): number {
+  return m.wilds.value?.laidBy.find(([d]) => d === def)?.[1] ?? 0;
 }
 
 /** Decor the picker offers: Pattern Book pieces stay locked in standard valleys until found. */
@@ -295,17 +302,20 @@ export function decorChoices(m: Mirror, lens: Lens, linear: boolean): DecorChoic
       // The era's pieces wait for their era, hidden until then (the sim's lockedReason).
       .filter((d) => !standard || eraReached(era, d.eras))
       .filter((d) => lens === 'hearth' || d.lane !== 'hearth' || linear)
-      // A lean's landmark comes with the valley; nobody places one.
+      // A lean's landmark comes with the valley; nobody places one. What the river, the wood and the hill leave
+      // is nobody's to place either, but for one that a later winter has moved.
       .filter((d) => !d.tags.includes('lean-landmark'))
+      .filter((d) => !d.tags.includes('valley-own') || laidByOf(m, d.id) > 0)
       .map((def): DecorChoice => {
         // The sim's rule (commands/decor.ts lockedReason): festival pieces are open while this
         // season's festival is planned.
         const festival = standard && !!def.festival && planned;
-        const locked = standard && !!def.locked && !unlocked.has(def.id) && !festival;
+        const laid = laidByOf(m, def.id);
+        const locked = standard && !!def.locked && !unlocked.has(def.id) && !festival && laid === 0;
         const hint = !locked ? '' : def.festival ? FESTIVAL_LOCK : earnHow(m, def).line;
-        return { def, locked, hint, ...(festival && { festival }) };
+        return { def, locked, hint, ...(festival && { festival }), ...(laid > 0 && { laid }) };
       })
-      .sort((a, b) => Number(a.locked) - Number(b.locked))
+      .sort((a, b) => Number(a.locked) - Number(b.locked) || Number(!!b.laid) - Number(!!a.laid))
   );
 }
 

@@ -235,9 +235,10 @@ describe('catalog', () => {
       line: content.decorById.get('wolf-stone')!.earn,
     });
     // Every locked piece outside the festival shed has a path: none says only "in time". (A lean's
-    // landmark comes with the valley and is never on the picker: P12H.)
+    // landmark comes with the valley and is never on the picker: P12H. Nor is what the river, the wood and
+    // the hill leave where they have been.)
     for (const d of content.decor.filter(
-      (x) => x.locked && !x.festival && !x.tags.includes('lean-landmark'),
+      (x) => x.locked && !x.festival && !x.tags.includes('lean-landmark') && !x.tags.includes('valley-own'),
     )) {
       const h = how(d.id);
       expect(h.label, d.id).not.toBe('In time');

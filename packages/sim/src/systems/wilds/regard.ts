@@ -11,7 +11,7 @@ import {
   type WildMood,
 } from '@qoti/content';
 import { DAYS_PER_YEAR } from '../../constants';
-import type { WildDeed, WildPower, WorldState } from '../../contracts';
+import type { WildDeed, WildMove, WildPower, WorldState } from '../../contracts';
 import { cyrb128 } from '../../rng/cyrb128';
 import { roll } from '../../rng/roll';
 import { dayIndex } from '../economy/time';
@@ -82,6 +82,12 @@ export function tellDeed(state: WorldState, d: WildDeed): string {
 export function because(state: WorldState, power: WildPower, most = 3): string[] {
   const list = reasons(state, power).slice(0, most);
   return list.length > 0 ? list.map((d) => tellDeed(state, d)) : [wildNothing[power]];
+}
+
+/** The one thing a move is remembered for: the heaviest of what was held against the town if it took, of what it liked if it gave. */
+export function whyOf(state: WorldState, move: Pick<WildMove, 'power' | 'gift'>): string | undefined {
+  const d = reasons(state, move.power).find((r) => (move.gift ? r.points > 0 : r.points < 0));
+  return d && tellDeed(state, d);
 }
 
 /** It has had its say, or was talked round: what is left of the regard it moved on. */

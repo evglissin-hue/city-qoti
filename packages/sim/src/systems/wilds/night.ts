@@ -7,6 +7,7 @@ import type { TickCtx, WildMove, WorldState } from '../../contracts';
 import { wildsView } from '../../view/wilds';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
+import { remember } from '../keepsakes/api';
 import { Terrain } from '../../map/layers';
 import { effectsChanged } from '../effects/api';
 import { decorTile } from '../marks/api';
@@ -16,11 +17,14 @@ import { effectsOf } from './effects';
 import { recountAnswers, stands, yearOf } from './foretell';
 import { hourOfTurn } from './hours';
 import { nameFor } from './names';
-import { spend } from './regard';
+import { spend, whyOf } from './regard';
 import { turnOf } from './turns';
+import { finderOf } from './where';
 import { calledLine, tellMove } from './words';
 
 const S = MAP_SIZE;
+/** What a place beside it remembers it as (a content memory kind). */
+const MEMORY = 'valley-turn';
 
 /** Tells both lenses how the three stand. */
 export function wildsChanged(state: WorldState, ctx: TickCtx): void {
@@ -77,6 +81,13 @@ export function morningAfter(state: WorldState, ctx: TickCtx): void {
       variant: 0,
       ...(made && { snapshot: { focus: at, radius: 9 } }),
     });
+    // The bench nearest it has something to say from now on, about whoever came out first and saw.
+    if (!made || m.name === undefined) continue;
+    const first = finderOf(state, m.tile);
+    remember(state, ctx, m.tile, MEMORY, first ? [first.id] : [], {
+      thing: m.name,
+      ...(first && { who: first.given }),
+    });
   }
 }
 
@@ -84,6 +95,7 @@ export function morningAfter(state: WorldState, ctx: TickCtx): void {
 export function thaw(state: WorldState): void {
   const w = state.wilds;
   for (const m of w.moves) {
+    const why = m.standing === 'made' ? whyOf(state, m) : undefined;
     w.past.push({
       year: yearOf(m.told),
       power: m.power,
@@ -91,6 +103,7 @@ export function thaw(state: WorldState): void {
       tile: m.tile,
       standing: m.standing === 'foretold' ? 'stayed' : m.standing,
       ...(m.name !== undefined && { name: m.name }),
+      ...(why !== undefined && { why }),
     });
   }
   const bends = effectsOf(w.moves.filter((m) => m.standing === 'made').map((m) => m.turn));

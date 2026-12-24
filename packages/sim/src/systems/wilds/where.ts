@@ -2,7 +2,7 @@
 // river from the granary, a good walk upstream. No dice: the same ground is always called the same thing.
 import { content } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
-import type { Building, WorldState } from '../../contracts';
+import type { Building, Resident, WorldState } from '../../contracts';
 import { buildingRect, householdIn, isHomeDef } from '../../conditions/geo';
 import { findById } from '../../state/entities';
 import { isRiver } from './land';
@@ -11,6 +11,8 @@ const S = MAP_SIZE;
 
 /** Past this many tiles a building is no landmark. */
 const LANDMARK = 18;
+/** How far off somebody may live and still be the first to see it. */
+const FINDS = 40;
 
 interface Near {
   b: Building;
@@ -48,6 +50,18 @@ export function neighbors(state: WorldState, tile: number, within = LANDMARK): N
     out.push({ b, d, family, words: family ? `the ${family} ${what}` : `the ${what}` });
   }
   return out.sort((p, q) => p.d - q.d || (q.family ? 1 : 0) - (p.family ? 1 : 0) || p.b.id - q.b.id);
+}
+
+/** Whoever comes out first in the morning and sees it: somebody grown, of the family that lives nearest. */
+export function finderOf(state: WorldState, tile: number): Resident | undefined {
+  for (const n of neighbors(state, tile, FINDS)) {
+    const home = householdIn(state, n.b.id);
+    for (const id of home?.members ?? []) {
+      const r = findById(state.residents, id);
+      if (r && r.stage !== 'child') return r;
+    }
+  }
+  return undefined;
 }
 
 /** Whether the river runs between two tiles, looking straight across from one to the other. */

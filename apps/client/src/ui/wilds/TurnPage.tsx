@@ -83,6 +83,7 @@ export function TurnPage({ session }: { session: Session }) {
                 <span class="small muted">
                   {POWER_NAMES[p.power]}, {yearText(p.year).toLowerCase()}
                 </span>
+                {p.why && <span class="turn-past-why">{p.why}</span>}
               </li>
             ))}
           </ul>

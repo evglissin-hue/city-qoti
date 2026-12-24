@@ -971,6 +971,11 @@ export class Mirror implements MapReader {
     return (this.read('flags', x, z) & Flags.evening) !== 0;
   }
 
+  /** True where the way over the water is stepping stones the river left, and no bridge (Flags.ford). */
+  ford(x: number, z: number): boolean {
+    return (this.read('flags', x, z) & Flags.ford) !== 0;
+  }
+
   /** Effective speed right now (the minimum desired speed over connected seats). */
   get speed(): number {
     return this.clock.value.speed;
