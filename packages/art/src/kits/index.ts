@@ -178,6 +178,7 @@ export const kits: readonly Kit[] = [
   Df.netTrapKit,
   Fd.noticeBoard,
   T.oak,
+  DuO.oakRailKit,
   Gd.oldTownLanternKit,
   V.orchardKit,
   Cp.ornamentalTree,

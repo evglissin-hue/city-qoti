@@ -2,6 +2,7 @@
 import { bellsHands } from './bells';
 import { frameHands } from './frame';
 import { lampsHands } from './lamps';
+import { oakHands } from './oak';
 import type { HandsMaker } from './types';
 
 // prettier-ignore
@@ -9,4 +10,5 @@ export const HANDS: Readonly<Record<string, HandsMaker>> = {
   bells: bellsHands,
   frame: frameHands,
   lamps: lampsHands,
+  oak: oakHands,
 };

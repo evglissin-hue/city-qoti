@@ -96,8 +96,20 @@ export function putPlaque(
       least = far;
       best = { fx, fz };
     }
-  if (!best) return 0;
-  const d: Decor = { id: state.nextId++, def: def.id, fx: best.fx, fz: best.fz, rot: at.rot, builtBy: seat };
+  return best ? standPiece(state, ctx, def.id, best.fx, best.fz, at.rot, seat) : 0;
+}
+
+/** Stands a piece of the town's own at a spot that has been found for it, and returns its id. */
+export function standPiece(
+  state: WorldState,
+  ctx: TickCtx,
+  def: string,
+  fx: number,
+  fz: number,
+  rot: number,
+  seat: SeatId,
+): EntityId {
+  const d: Decor = { id: state.nextId++, def, fx, fz, rot, builtBy: seat };
   state.decor.push(d);
   bumpPlaceInputs(state);
   worldIndex(state).decorGrid.add(d);

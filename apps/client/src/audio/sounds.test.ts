@@ -91,7 +91,7 @@ describe('the shots', () => {
     // The bell, the coins, the cheer, three fireworks, a hand on the table, the howl, the horn, the hall's
     // seal, the skates, the card's stamp, the thunder, four of what playing cards do, five of what two
     // people on two ropes do, and three of what becomes of a taper.
-    expect(CUE_IDS.filter(isUntuned)).toHaveLength(25);
+    expect(CUE_IDS.filter(isUntuned)).toHaveLength(28);
   });
 });
 

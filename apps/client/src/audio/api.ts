@@ -50,11 +50,15 @@ export type SoundCueId =
   | 'duet-timber'
   // The walk lit from both ends: a wick taking, the note a lamp is, a gust coming down the street, and a
   // flame it has had
-  | 'duet-bell'
   | 'duet-flame'
   | 'duet-lamp'
   | 'duet-out'
-  | 'duet-wind';
+  | 'duet-wind'
+  // Three bells low on the grass; and an oak going in: its leaves, a spadeful, a boot on the earth
+  | 'duet-bell'
+  | 'duet-rustle'
+  | 'duet-spade'
+  | 'duet-tread';
 
 /** When the stamp lands, in seconds from the `seal` cue's start: the screen's own comes down on it. */
 export const SEAL_LANDS = 0.42;

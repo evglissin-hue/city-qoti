@@ -2,6 +2,7 @@
 import { bells } from './bells';
 import { frame } from './frame';
 import { lamps } from './lamps';
+import { oak } from './oak';
 import type { Act } from './scene';
 
 // prettier-ignore
@@ -9,4 +10,5 @@ export const ACTS: Readonly<Record<string, Act>> = {
   bells: bells as Act,
   frame: frame as Act,
   lamps: lamps as Act,
+  oak: oak as Act,
 };

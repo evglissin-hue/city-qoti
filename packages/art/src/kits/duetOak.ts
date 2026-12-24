@@ -20,7 +20,7 @@ const BARK = 0x7a5c42;
 const CHALK = 0xf7f2e4;
 
 /** How wide the hole is, and where the heap is: to the left of whoever fills, within a turn of the shoulders. */
-export const OAK_HOLE = 0.2;
+export const OAK_HOLE = 0.165;
 export const OAK_HEAP: V3 = [-0.52, 0, 0.12];
 
 /** Something lumpy and low: a ring of lumps round a middle, `h` high at the crown of it. */
@@ -306,6 +306,8 @@ export function oakRail(r = 0.46): BufferGeometry {
   }
   return s.build();
 }
+
+export const oakRailKit: Kit = { id: 'oak-rail', kind: 'decor', build: () => oakRail() };
 
 /** A plank off an old oak, its bark still on it, let into a stump; and an acorn on the top of it. */
 export const plaqueOak: Kit = {

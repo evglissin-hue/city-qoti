@@ -13,15 +13,33 @@ import {
   LAMP_DOES,
   LAMP_WORD,
   LAMPS_AT,
+  leanAt,
+  OAK_AT,
+  OAK_NOW,
+  OAK_WORD,
   phraseOf,
 } from '../../src/rules/duets';
 import { callLength } from '../../src/systems/duets/acts/frame';
 import { applyTurn, createTickCtx, type SimCtx } from '../../src/turn';
-import { content, LAMPS } from '@qoti/content';
+import { content, LAMPS, OAK } from '@qoti/content';
 import { run } from '../helpers';
 import { runUntil, SIGN_AT, stockedVillage } from '../projects/sign';
 
-export { BELL_NOW, BELLS_AT, callLength, FRAME_AT, LAMP_DOES, LAMP_WORD, LAMPS_AT, phraseOf, SEASON_NAMES };
+export {
+  BELL_NOW,
+  BELLS_AT,
+  callLength,
+  FRAME_AT,
+  LAMP_DOES,
+  LAMP_WORD,
+  LAMPS_AT,
+  leanAt,
+  OAK_AT,
+  OAK_NOW,
+  OAK_WORD,
+  phraseOf,
+  SEASON_NAMES,
+};
 
 /** The tick of `hour`:00 on a day index. */
 export const at = (day: number, hour: number): number => day * TICKS_PER_DAY + (hour - 6) * TICKS_PER_HOUR;
@@ -256,6 +274,71 @@ export function lighter(who: SeatId, wire: number, off: (k: number) => number | 
       if (does === LAMP_DOES.nothing && calm && seen.count >= data[LAMPS_AT.there + h]! + 2)
         return say(LAMP_WORD.toWick);
       return null;
+    },
+  };
+}
+
+/** A village with a green by its hall and nothing on it yet, at ten on a morning in its first spring. */
+export function greenVillage(names: readonly string[] = ['Ada', 'Bo']): WorldState {
+  const state = stockedVillage();
+  seat(state, names);
+  state.guide.over = true;
+  state.projects.active = null;
+  const hall = state.buildings.find((b) => b.def === 'town-hall')!;
+  const level = state.map.height[hall.z * MAP_SIZE + hall.x]!;
+  for (let z = hall.z + 4; z < hall.z + 12; z++)
+    for (let x = hall.x - 3; x < hall.x + 6; x++) {
+      const t = z * MAP_SIZE + x;
+      if (state.map.occupant[t]) continue;
+      state.map.tree[t] = state.map.water[t] = state.map.road[t] = 0;
+      state.map.lot[t] = state.map.fieldOwner[t] = state.map.terrain[t] = 0;
+      state.map.height[t] = level;
+    }
+  for (const r of state.residents) r.bond = r.id % 5;
+  state.tick = at(4, 10);
+  return state;
+}
+
+/**
+ * Somebody planting an oak: as they are told while they have hold of it, and telling while they have the
+ * spade; the k-th spadeful they throw goes in however it leans if `rash(k)` says so.
+ */
+export function planter(who: SeatId, wire: number, rash: (k: number) => boolean = () => false): Player {
+  let heard = 0;
+  let called = -99;
+  let threw = -1;
+  let mine = 0;
+  let trod = -99;
+  const back = 2 * Math.ceil(wire / 100) + 2;
+  return {
+    seat: who,
+    wire,
+    hand(seen) {
+      const h = seen.hands[0] === who ? 0 : 1;
+      const { data, count } = seen;
+      if (data[OAK_AT.now] === OAK_NOW.tread) {
+        if (count < trod + Math.max(3, back) || data[OAK_AT.trod + h]! >= OAK.treads) return null;
+        trod = count;
+        return OAK_WORD.tread;
+      }
+      if (data[OAK_AT.now] !== OAK_NOW.fill) return null;
+      if (data[OAK_AT.holds] === h) {
+        if (!data[OAK_AT.call] || data[OAK_AT.called]! <= heard) return null;
+        heard = data[OAK_AT.called]!;
+        return data[OAK_AT.call]!;
+      }
+      const lean = leanAt(seen, count);
+      const nth = data[OAK_AT.thrown]!;
+      if (nth === threw) return null;
+      if (count >= data[OAK_AT.next]! && (Math.abs(lean) <= OAK.holds - 5 || rash(mine))) {
+        threw = nth;
+        mine++;
+        return OAK_WORD.spade;
+      }
+      // One word at a time: the next when the last has had time to do something.
+      if (Math.abs(lean) <= OAK.holds - 5 || count < called + back + 3) return null;
+      called = count;
+      return lean > 0 ? OAK_WORD.off : OAK_WORD.on;
     },
   };
 }

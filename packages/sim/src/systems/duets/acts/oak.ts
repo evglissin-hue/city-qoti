@@ -3,7 +3,7 @@
 // one thrown while it leans comes out again. Halfway they change places, and at the end they both tread it in.
 // The lean is judged as it stood on the screen of whoever threw, at the count they threw on.
 import { DUETS, OAK } from '@qoti/content';
-import { MAP_SIZE, TICKS_PER_DAY } from '../../../constants';
+import { DECOR_CAP, MAP_SIZE, TICKS_PER_DAY, TILE_FP } from '../../../constants';
 import type { Building, Duet, TickCtx, WorldState } from '../../../contracts';
 import { TREE_SPECIES, treeValue } from '../../../map/layers';
 import { roll } from '../../../rng/roll';
@@ -13,8 +13,9 @@ import { markCharmDirty } from '../../hearth/charm/dirty';
 import { doorTile } from '../../movement/api';
 import type { DuetAct } from '../act';
 import { clearing } from '../ground';
-import { type HandIndex, HANDS } from '../hands';
+import { type HandIndex, HANDS, seatsOn } from '../hands';
 import { foremanOf } from '../people';
+import { standPiece } from '../plaque';
 
 const HALL = 'town-hall';
 
@@ -98,6 +99,7 @@ function spade(state: WorldState, d: Duet, at: number): void {
 function push(d: Duet, way: 1 | -1): void {
   const { data } = d;
   const i = OAK_AT.log + ((data[OAK_AT.bends]! - 1) % BENDS) * 3;
+  data[OAK_AT.pushed]!++;
   bend(d, Math.round(leanAt(d, d.count)) + way * OAK.push, data[i + 2]!);
 }
 
@@ -230,6 +232,9 @@ export const oak: DuetAct = {
     const x = d.tile % MAP_SIZE;
     const z = (d.tile - x) / MAP_SIZE;
     plant(state, ctx, d.tile);
+    // A rail round it, which is also what keeps a house or a road from being put where it is.
+    if (state.decor.length < DECOR_CAP)
+      standPiece(state, ctx, 'oak-rail', (x + 0.5) * TILE_FP, (z + 0.5) * TILE_FP, 0, seatsOn(d)[0] ?? 0);
     return {
       thing: 'the green',
       plaque: { x: x + 0.5, z: z + 1.35, rot: 0 },
@@ -240,11 +245,11 @@ export const oak: DuetAct = {
   },
 };
 
-/** It is a tree of the valley's from now on, as young as it is. */
+/** It is a tree of the valley's from now on, and takes its time about it (systems/trees). */
 function plant(state: WorldState, ctx: TickCtx, tile: number): void {
   const x = tile % MAP_SIZE;
   const z = (tile - x) / MAP_SIZE;
-  state.map.tree[tile] = treeValue(TREE_SPECIES.oak, 1);
+  state.map.tree[tile] = treeValue(TREE_SPECIES.oak, 0);
   ctx.events.push({ e: 'tiles.changed', rect: [x, z, x, z], layers: ['tree'] });
   ctx.dirty.mark('tree', [x, z, x, z]);
   markCharmDirty(state, [x, z, x, z]);

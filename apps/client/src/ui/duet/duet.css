@@ -526,6 +526,66 @@ button.duet-pin:focus-visible {
   }
 }
 
+/* The hole on the green, a mound for each spadeful, and a gap where the two change places. */
+.hole-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 7px 15px 6px;
+  border: 2px solid var(--ink-line);
+  border-radius: 6px 6px 17px 17px;
+  background: color-mix(in srgb, var(--paint-bark) 48%, var(--ink-line));
+  box-shadow: var(--shadow);
+}
+
+.hole-row i {
+  width: 23px;
+  height: 13px;
+  border: 1.6px dashed color-mix(in srgb, var(--paint-cream) 38%, transparent);
+  border-radius: 12px 12px 4px 4px;
+}
+
+.hole-row i.after {
+  margin-left: 14px;
+}
+
+.hole-row i.in {
+  border: 1.8px solid var(--ink-line);
+  background: var(--paint-wood);
+  animation: peg-in 260ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+/* What the one with the spade calls, for the one who cannot see: said out loud, over their head. */
+.call-word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% calc(-100% - 34px);
+  padding: 4px 15px 6px;
+  border: 2px solid var(--ink-line);
+  border-radius: 15px;
+  background: var(--paper-light);
+  box-shadow: var(--shadow);
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.call-word::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--ink-line);
+  border-width: 0 2px 2px 0;
+  background: var(--paper-light);
+  transform: translateX(-50%) rotate(45deg);
+}
+
 /* A number over the block each of one's ropes comes down from. */
 .duet-stage button.own-plate.rope-plate {
   justify-content: center;
@@ -645,6 +705,7 @@ button.duet-pin:focus-visible {
   .spoken *,
   .slate *,
   .lamp-row i.lit,
+  .hole-row i.in,
   .peg-board i.in {
     animation: none;
   }

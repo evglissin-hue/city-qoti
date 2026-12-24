@@ -16,6 +16,7 @@ import {
   type ScatterChunk,
   type ScatterKind,
 } from '../scatter';
+import { youngOak } from '../duets/oak/hold';
 import { createCrownDepthMaterial, createCrownMaterial, markKind } from '../treeMaterial';
 import { treeDefOf, TREES } from '../treeTable';
 import { SurfaceTiles, surfaceY } from '../surface';
@@ -157,7 +158,8 @@ export function buildTreeChunk(
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
       const v = tree[z * MAP_SIZE + x]!;
-      if (!v) continue;
+      // The green's oak is drawn by what it was planted with, till it is a tree (duets/oak/hold.ts).
+      if (!v || z * MAP_SIZE + x === youngOak()) continue;
       const species = treeSpecies(v);
       const stage = Math.max(0, Math.min(3, Math.round(stageOf(x, z, v))));
       // Neighbors: how deep in the forest this tree stands, and which way is open.

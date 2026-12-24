@@ -42,7 +42,7 @@ export const TASK = {
   browse: 12,
   /** Both fists on a rope that comes down from overhead, hauled to the belt with the weight thrown back. */
   haul: 13,
-  /** Both hands round a stem or a post at the chest, holding it true. */
+  /** Both hands round a stem or a post, brought back to the chest or pushed off at arm's length. */
   steady: 14,
   /** One arm going up as a word is held, and down with it; the other hand cupped to the mouth. */
   call: 15,
@@ -52,6 +52,8 @@ export const TASK = {
   shelter: 17,
   /** A bell rope: both fists on its wool as high as they go, and straight down past the chin with a bob of the knees. */
   ring: 18,
+  /** A spade: bent to the heap with the blade in it, up with it held level, and out over a hole. */
+  spade: 19,
 } as const;
 export type TaskKind = (typeof TASK)[keyof typeof TASK];
 
@@ -268,11 +270,11 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     duty: 1,
     rise: 1,
     lag: 0,
-    right: still(pose(-0.619, 0.219, 0.988, 1.479)),
-    left: still(pose(-0.014, -1.129, 0.768, 1.009)),
-    lean: [0.1, 0.2],
-    knee: [0.14, 0.26],
-    head: [0.02, 0.1],
+    right: [pose(-0.464, 0.343, 0.027, 1.316), pose(-1.694, 0.224, -0.006, 0)],
+    left: [pose(-0.482, -0.318, -0.051, 0.64), pose(-1.441, -0.212, -0.005, 0)],
+    lean: [-0.06, 0.42],
+    knee: [0.1, 0.24],
+    head: [0.02, 0.12],
     turn: [0, 0],
   },
   [TASK.call]: {
@@ -321,6 +323,18 @@ export const TASKS: Readonly<Record<TaskKind, TaskDef>> = {
     lean: [-0.03, 0.13],
     knee: [0.02, 0.34],
     head: [-0.34, 0.1],
+    turn: [0, 0],
+  },
+  [TASK.spade]: {
+    rate: 0,
+    duty: 1,
+    rise: 1,
+    lag: 0,
+    right: [pose(1.218, 0.089, -0.159, 1.931), pose(0.008, -0.075, -0.08, 0.371)],
+    left: [pose(-1.077, -0.328, -0.031, 0), pose(-1.204, -0.28, -0.022, 0)],
+    lean: [0.5, 0.08],
+    knee: [0.42, 0.08],
+    head: [0.1, 0],
     turn: [0, 0],
   },
 };

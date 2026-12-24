@@ -22,7 +22,7 @@ import type { StagedPose } from '../../poses';
 import { groundY, type SurfaceReader } from '../../surface';
 import { crowd, watcher } from '../crowd';
 import { figureOf } from '../founders';
-import { type Ground, shotOn, toward, toWorld } from '../ground';
+import { type Ground, openHeading, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
 import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
@@ -32,7 +32,7 @@ import { LATE } from './turn';
 const STANDS = 1.53;
 const OVER = 0.68;
 
-/** Where the frame stands: on the clear ground by its tower, with the tower behind it as one faces it. */
+/** Where the frame stands, with its tower behind it as one faces it, or whatever leaves room to look. */
 export function bellsGround(m: Mirror, tile: number, tower: number): Ground {
   const x = (tile % MAP_SIZE) + 0.5;
   const z = Math.floor(tile / MAP_SIZE) + 0.5;
@@ -43,7 +43,7 @@ export function bellsGround(m: Mirror, tile: number, tower: number): Ground {
     const [w, d] = footprintSize(def, b.rot as Rot4);
     heading = Math.atan2(x - b.x - w / 2, z - b.z - d / 2);
   }
-  return { x, z, y: groundY(m as unknown as SurfaceReader, x, z), heading };
+  return { x, z, y: groundY(m as unknown as SurfaceReader, x, z), heading: openHeading(m, x, z, heading) };
 }
 
 /** How far a clapper gets either way before it is on the bronze (radians). */

@@ -20,6 +20,7 @@ import {
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
 import { startDuets } from './duet';
+import { asksFirst } from './duetGuard';
 import { startTeaBreak } from './teaBreakHost';
 import { reportCrash } from './crash';
 import { FrameSampler } from './frameSampler';
@@ -419,6 +420,7 @@ export class Session {
     }
     // While the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
     if (!this.connection || this.heldTurns) return -1;
+    if (asksFirst(this.mirror, cmd, (sure) => this.submit(sure, record))) return -1;
     this.debug.lastSubmitAt = Date.now();
     const before = record ? this.undo.prepare(cmd, this.mirror) : null;
     const seq = this.connection.submit(cmd);

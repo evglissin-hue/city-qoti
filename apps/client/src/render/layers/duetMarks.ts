@@ -1,4 +1,4 @@
-import { kitById, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
+import { kitById, oakSapling, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
 import {
   alongOf,
   asideOf,
@@ -23,6 +23,9 @@ import { frameLayout } from '../duets/frame/scene';
 import { toWorld } from '../duets/ground';
 import { holdLamps } from '../duets/lamps/hold';
 import { crockAt } from '../duets/lamps/scene';
+import { mindOak, oakOf, youngOak } from '../duets/oak/hold';
+import { oakAtRest } from '../duets/oak/rest';
+import { oakGround } from '../duets/oak/scene';
 import { plateLines, plateTexture, type Cut } from '../duets/plate';
 import { decorMatrix } from '../kitGeometry';
 import { groundY, type SurfaceReader } from '../surface';
@@ -48,6 +51,7 @@ const MARKS: Readonly<Record<string, () => BufferGeometry>> = {
   bells: bellsAtRest,
   frame: () => ropePeg(1),
   lamps: () => taperCrock(1),
+  oak: oakAtRest,
 };
 
 /** The road of a waiting walk, with the lamps on it that have been left dark. */
@@ -85,6 +89,10 @@ export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: Duet
     const g = bellsGround(m, tile, subject);
     return { act, x: g.x, z: g.z, heading: g.heading, high: 1.42 };
   }
+  if (act === 'oak') {
+    const g = oakGround(m, tile, subject);
+    return { act, x: g.x, z: g.z, heading: g.heading, high: 1.28 };
+  }
   return { act, x: (tile % MAP_SIZE) + 0.5, z: Math.floor(tile / MAP_SIZE) + 0.5, heading: 0 };
 }
 
@@ -93,11 +101,12 @@ const FACES = {
   print: 'Alegreya, Georgia, serif',
 } as const;
 
-/** How the words are on each act's plate: cast in bronze, cut in timber, painted in cream on enamel. */
+/** How the words are on each act's plate: cast in bronze, cut or burned in timber, painted in cream on enamel. */
 const CUTS: Readonly<Record<string, Cut>> = {
   bells: { dark: 'rgba(61, 41, 12, 0.92)', light: 'rgba(255, 236, 176, 0.55)', ...FACES },
   frame: { dark: 'rgba(58, 33, 16, 0.94)', light: 'rgba(255, 236, 196, 0.5)', ...FACES },
   lamps: { dark: 'rgba(250, 238, 206, 0.97)', light: 'rgba(8, 26, 22, 0.55)', ...FACES },
+  oak: { dark: 'rgba(52, 30, 14, 0.94)', light: 'rgba(255, 233, 190, 0.45)', ...FACES },
 };
 
 const place = new Matrix4();
@@ -106,6 +115,8 @@ export function duetMarksLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let key = '';
   let marks: Mesh[] = [];
+  let sapling: Mesh | null = null;
+  let saplingKey = '';
   const plates = new Map<
     number,
     { key: string; mesh: Mesh; map: CanvasTexture; material: MeshBasicMaterial }
@@ -195,11 +206,34 @@ export function duetMarksLayer(): RenderLayer {
     return changed;
   }
 
+  /** The green's oak for its first seasons: as it was planted, and then a head taller. */
+  function syncOak(c: LayerContext): boolean {
+    mindOak(c.mirror);
+    const oak = youngOak() >= 0 ? oakOf(c.mirror) : null;
+    const k = oak ? `${oak.tile}:${oak.stage}:${c.mirror.revision.value}` : '';
+    if (k === saplingKey) return false;
+    saplingKey = k;
+    sapling?.removeFromParent();
+    sapling?.geometry.dispose();
+    sapling = null;
+    if (!oak) return true;
+    const [x, z] = [oak.x + 0.5, oak.z + 0.5];
+    sapling = new Mesh(oakSapling(oak.stage === 0 ? 0 : 1), c.material);
+    sapling.position.set(x, groundY(c.mirror as unknown as SurfaceReader, x, z), z);
+    sapling.rotation.y = oakGround(c.mirror, oak.tile, oakHall(c)).heading;
+    sapling.castShadow = true;
+    sapling.receiveShadow = true;
+    c.scene.add(sapling);
+    return true;
+  }
+
+  const oakHall = (c: LayerContext): number =>
+    c.mirror.duets.value?.done.find((d) => d.act === 'oak')?.subject ?? 0;
+
   function sync(): void {
     if (!ctx) return;
-    const a = syncMarks(ctx);
-    const b = syncPlates(ctx);
-    if (a || b) ctx.invalidate();
+    const changed = [syncMarks(ctx), syncPlates(ctx), syncOak(ctx)];
+    if (changed.includes(true)) ctx.invalidate();
   }
 
   return {
@@ -226,6 +260,9 @@ export function duetMarksLayer(): RenderLayer {
         m.geometry.dispose();
       }
       marks = [];
+      sapling?.removeFromParent();
+      sapling?.geometry.dispose();
+      sapling = null;
       ctx = null;
     },
   };

@@ -699,6 +699,64 @@ function duetLamp(): Float32Array {
   );
 }
 
+/** A handful of leaves, shaken once. */
+function duetRustle(rand: Rand): Float32Array {
+  const out = buf(0.5);
+  const dry = new Biquad('bandpass', 4200, 0.8);
+  const soft = new Biquad('bandpass', 1900, 0.9);
+  let v = 0;
+  let to = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    if (i % 150 === 0) to = rand() < 0.62 ? 0.25 + rand() * 0.75 : 0.05;
+    v += (to - v) * 0.05;
+    const env = Math.min(1, t / 0.02) * Math.exp(-t / 0.13);
+    const x = noise(rand);
+    out[i] = (dry.run(x) * 0.8 + soft.run(x) * 0.5) * v * env;
+  }
+  return out;
+}
+
+/** A spadeful: off the blade with a scrape, and down on the roots a third of a second after, in lumps. */
+function duetSpade(rand: Rand): Float32Array {
+  const out = buf(1);
+  const scrape = new Biquad('bandpass', 3100, 1.6);
+  const lump = new Biquad('lowpass', 420, 0.8);
+  const crumbs = new Biquad('bandpass', 1300, 0.9);
+  const drops = Array.from({ length: 9 }, () => ({ at: 0.3 + rand() * 0.16, loud: 0.35 + rand() * 0.65 }));
+  drops[0] = { at: 0.33, loud: 1.7 };
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    const x = noise(rand);
+    let thud = 0;
+    for (const d of drops) if (t > d.at) thud += d.loud * Math.exp(-(t - d.at) / 0.035);
+    const after = t > 0.36 ? Math.exp(-(t - 0.36) / 0.14) * (rand() < 0.5 ? 1 : 0.3) : 0;
+    out[i] =
+      scrape.run(x) * Math.min(1, t / 0.01) * Math.exp(-t / 0.06) * 0.7 +
+      lump.run(x) * thud * 1.5 +
+      crumbs.run(x) * after * 0.22;
+  }
+  return out;
+}
+
+/** A boot on loose earth. */
+function duetTread(rand: Rand): Float32Array {
+  const out = buf(0.4);
+  const low = new Biquad('lowpass', 260, 0.9);
+  const grit = new Biquad('bandpass', 1500, 0.8);
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RENDER_RATE;
+    phase += (54 + 60 * Math.exp(-t / 0.03)) / RENDER_RATE;
+    const x = noise(rand);
+    out[i] =
+      Math.sin(phase * Math.PI * 2) * Math.exp(-t / 0.075) * Math.min(1, t / 0.003) * 0.8 +
+      low.run(x) * Math.exp(-t / 0.05) * 1.1 +
+      grit.run(x) * Math.exp(-t / 0.06) * 0.3;
+  }
+  return out;
+}
+
 /**
  * The big one of three bells hung low on the grass, from beside it: the clapper's knock, the note, and the
  * hum of it going on. Cast to a tune, so what a bell has of a minor third is only a color; the other two are
@@ -824,8 +882,11 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   'duet-out': (r) => duetOut(r),
   'duet-pegs': (r) => duetPegs(r),
   'duet-rope': (r) => duetRope(r),
+  'duet-rustle': (r) => duetRustle(r),
   'duet-slip': (r) => duetSlip(r),
+  'duet-spade': (r) => duetSpade(r),
   'duet-timber': (r) => duetTimber(r),
+  'duet-tread': (r) => duetTread(r),
   'duet-wind': (r) => duetWind(r),
   emote: () =>
     play(

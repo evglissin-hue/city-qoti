@@ -53,8 +53,11 @@ export const DUET_GAIN: Partial<Record<SoundCueId, number>> = {
   'duet-out': 0.4,
   'duet-pegs': 0.42,
   'duet-rope': 0.3,
+  'duet-rustle': 0.3,
   'duet-slip': 0.62,
+  'duet-spade': 0.46,
   'duet-timber': 0.52,
+  'duet-tread': 0.5,
   'duet-wind': 0.5,
 };
 

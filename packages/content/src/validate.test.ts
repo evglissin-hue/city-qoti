@@ -246,7 +246,11 @@ describe('content', () => {
         'owl-box',
         'rowing-boat',
         // The plates the town puts up where the two of you did something together
+        'oak-rail',
+        'plaque-bells',
         'plaque-frame',
+        'plaque-lamps',
+        'plaque-oak',
       ].sort(),
     );
     expect(roads.map((r) => r.id).sort()).toEqual(['lane', 'path', 'street']);

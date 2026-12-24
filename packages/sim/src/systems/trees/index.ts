@@ -1,6 +1,7 @@
 import { MAP_SIZE, TICKS_PER_DAY } from '../../constants';
 import type { System } from '../../contracts';
 import { TREE_MATURE, treeStage } from '../../map/layers';
+import { greenOak } from '../../rules/duets';
 import { isStandard } from '../../state/hamlet';
 import { seasonAt } from '../../state/seasons';
 import { markCharmDirty } from '../hearth/charm/dirty';
@@ -30,9 +31,13 @@ export const trees: System = {
     const standard = isStandard(state);
     // Trees rest in winter (standard valleys; sandbox trees keep growing).
     if (standard && seasonAt(state.tick).season === 3) return;
+    // The oak two people planted on the green takes its time: a stage with each new season, and no more.
+    const slow = greenOak(state);
+    const turned =
+      seasonAt(state.tick).season !== seasonAt(Math.max(0, state.tick - TREE_STAGE_TICKS)).season;
     for (let i = 0; i < tree.length; i++) {
       const v = tree[i]!;
-      if (!v || treeStage(v) >= TREE_MATURE) continue;
+      if (!v || treeStage(v) >= TREE_MATURE || (i === slow && !turned)) continue;
       const stages = bendSmall(state, 'trees', 1, i, state.tick);
       if (stages === 0) continue;
       tree[i] = v + Math.min(stages, TREE_MATURE - treeStage(v));

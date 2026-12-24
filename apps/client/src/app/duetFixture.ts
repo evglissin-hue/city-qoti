@@ -3,7 +3,9 @@
 // Parts of a spec are joined with a plus:
 //   frame                    a project's frame on the ground, two ropes on a peg beside it
 //   sign, barn, bandstand, beacon   which project it is (the sign when none is named)
+//   bells                    three bells down on the grass in a frame
 //   lamps                    a lantern walk left dark, with a crock of tapers at each end of it
+//   oak                      a hole on the green, and a young oak for it
 //   at:<hour>                at that hour of the day after (one the act is open at, when none is named)
 //   pair                     with a partner who has sat here before and is away
 //   done                     and done: its plate is up

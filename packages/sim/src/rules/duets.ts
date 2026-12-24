@@ -2,7 +2,7 @@
 // number): one table an act, for the sim that judges it (systems/duets/acts) and the screens that show it.
 // A pair of entries is the first hand's and the other's.
 import { LAMPS } from '@qoti/content';
-import type { Duet, EntityId } from '../contracts';
+import type { Duet, EntityId, WorldState } from '../contracts';
 
 // --- Raise the frame ------------------------------------------------------------------------------------------
 
@@ -75,12 +75,14 @@ export const OAK_AT = {
   until: 12,
   /** Which of its lines whoever knows about trees says next. */
   says: 13,
+  /** Pushes there have been from whoever holds it: a screen that has sent one knows by this when it has landed. */
+  pushed: 14,
   /**
    * Which way it leans, as it has gone: stretches there have been, and the last of them, three numbers each:
    * the count it began on, the lean it began with, and how far it goes in ten counts.
    */
-  bends: 14,
-  log: 15,
+  bends: 15,
+  log: 16,
 } as const;
 
 export const OAK_NOW = { settle: 0, fill: 1, swap: 2, tread: 3 } as const;
@@ -100,6 +102,12 @@ export function leanAt(d: Pick<Duet, 'data'>, count: number): number {
     return Math.max(-100, Math.min(100, lean));
   }
   return 0;
+}
+
+/** The tile of the oak two people planted on the green, while it stands, or -1: nobody fells that one by the way. */
+export function greenOak(state: Pick<WorldState, 'duets' | 'map'>): number {
+  const row = state.duets.done.find((d) => d.act === 'oak');
+  return row && state.map.tree[row.tile] ? row.tile : -1;
 }
 
 // --- Ring them in ---------------------------------------------------------------------------------------------

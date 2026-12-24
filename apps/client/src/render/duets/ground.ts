@@ -1,6 +1,7 @@
 // The ground a thing that takes two is worked on (docs/spec/23-two-at-the-table.md, 8): a middle, a height and
 // the way it faces, so an act is laid out once, in its own feet and inches, and put down wherever its moment
 // is. x runs to the right as whoever works it faces it, z toward them.
+import { MAP_SIZE } from '@qoti/sim';
 import type { StageShot } from '../../input/camera';
 
 export interface Ground {
@@ -9,6 +10,43 @@ export interface Ground {
   z: number;
   /** Radians about y: z lies along (sin, cos) of it. */
   heading: number;
+}
+
+/** What the look for room asks of the valley (the Mirror fits). */
+export interface RoomReads {
+  readonly layers: { readonly occupant: ArrayLike<number>; readonly tree: ArrayLike<number> };
+}
+
+/** How far out from the middle, and to either side of it, whoever looks on wants nothing in the way (tiles). */
+const ROOM = { from: 1, to: 4.4, side: 3 } as const;
+
+/**
+ * The way something on open ground had better face: of the four quarter turns the one with the least built and
+ * the fewest trees before it, where the camera and the people in front stand, and of those the nearest to
+ * `first`. Both screens work it out alike.
+ */
+export function openHeading(m: RoomReads, x: number, z: number, first: number): number {
+  const { occupant, tree } = m.layers;
+  let best = first;
+  let least = Infinity;
+  for (let k = 0; k < 4; k++) {
+    const heading = ((Math.round(first / (Math.PI / 2)) + k) * Math.PI) / 2;
+    const g = { x, y: 0, z, heading };
+    // A quarter turn off what was asked for is worth a tree; right about, two of them.
+    let cost = k === 0 ? 0 : k === 2 ? 2 : 1;
+    for (let out = ROOM.from; out <= ROOM.to; out += 0.85)
+      for (let side = -ROOM.side; side <= ROOM.side; side += 1) {
+        const [wx, wz] = toWorld(g, side, out);
+        const t = Math.floor(wz) * MAP_SIZE + Math.floor(wx);
+        if (occupant[t]) cost += 2.5;
+        else if (tree[t]) cost += 1;
+      }
+    if (cost < least - 1e-9) {
+      least = cost;
+      best = heading;
+    }
+  }
+  return best;
 }
 
 /** A point of an act's own ground in the world. */
@@ -80,7 +118,8 @@ function posted(shot: StageShot, { posts }: InTheWay): number {
     const aside = Math.abs((px - ex) * dz - (pz - ez) * dx) / far;
     // The nearer it is, the more of the picture it fills; and right against the lens, wherever in it.
     if (aside < 0.16 + 0.24 * Math.max(0, 1 - along)) worst = Math.max(worst, 0.55 * (1 - along / 2.2));
-    if (along < 1 && aside < Math.max(0, along) * LENS + 0.13) worst = Math.max(worst, 0.8 * (1 - along / 1.2));
+    if (along < 1 && aside < Math.max(0, along) * LENS + 0.13)
+      worst = Math.max(worst, 0.8 * (1 - along / 1.2));
   }
   return worst;
 }

@@ -2,6 +2,7 @@ import { content } from '@qoti/content';
 import { MAP_SIZE, treeStage, type PlaceView, type SeatId, type StreetView } from '@qoti/sim';
 import { treeDefAt } from '../../render/treeTable';
 import type { Session } from '../../app/session';
+import { madeTogether } from '../duet/madeTogether';
 import { BuildingInspector } from './BuildingInspector';
 import { decorLine } from './buildingWords';
 import { PlaceCard, StreetLines } from './PlaceCard';
@@ -85,6 +86,13 @@ export function InspectorPanel({ session }: { session: Session }) {
           m.road(sel.x, sel.z)
         ] ?? '',
       );
+  }
+
+  // A plate, and the oak on the green, have words of their own.
+  const made = madeTogether(m, sel);
+  if (made) {
+    title = made.title;
+    lines.splice(0, lines.length, ...made.lines);
   }
 
   return (

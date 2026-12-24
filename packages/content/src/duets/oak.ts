@@ -91,6 +91,18 @@ export const oakDuet: DuetDef = {
 
 export const plaqueOak: DecorDef = plate('oak', 'Plate for the oak');
 
+/** The rail that goes up round it: a piece like any other, so nothing is built where it stands. */
+export const oakRail: DecorDef = {
+  id: 'oak-rail',
+  name: 'Rail round the oak',
+  lane: 'shared',
+  radius: 122,
+  blocksWalking: true,
+  tags: ['plaque'],
+  art: { kit: 'oak-rail' },
+  locked: true,
+};
+
 /** {hands} "Ada and Bo", {n} the spadefuls it took. */
 export const duetOak: ChronicleTemplate = {
   kind: 'duet-oak',

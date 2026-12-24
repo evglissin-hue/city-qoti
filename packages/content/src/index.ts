@@ -333,6 +333,7 @@ export const decor: readonly DecorDef[] = [
   CD.moonBench,
   D.mooringPost,
   VD.noticeBoard,
+  Du.oakRail,
   Le.oldShrine,
   Le.oldSummerhouse,
   OT.oldTownLantern,

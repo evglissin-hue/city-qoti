@@ -312,6 +312,7 @@ export {
   oakStake,
   SPADE_LONG,
 } from './kits/duetOak';
+export { oakSapling, SAPLING_TALL } from './kits/duetSapling';
 export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
 export { apiaryWorkSpots } from './kits/trades';
