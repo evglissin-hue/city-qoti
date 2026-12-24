@@ -454,7 +454,7 @@ export const riversTurn: UndertakingDef = {
     { key: 'making', n: -10 },
   ],
   terms: ['good-fishing'],
-  n: { fish: 50, percent: 18, least: 10, most: 60, gain: 70 },
+  n: { fish: 50, percent: 15, least: 8, most: 60, gain: 55 },
   kept: [
     '{value} visits to the water in one evening, and only two of them by falling in. The river has had its turn.',
     'The whole of {town} seemed to be on the bank tonight. The ducks left, and then came back to see what there was to eat.',
@@ -497,7 +497,7 @@ export const earlyIce: UndertakingDef = {
     { key: 'friendship', n: 15 },
   ],
   terms: [],
-  n: { draw: 14, percent: 40, least: 4, most: 40, homes: 4 },
+  n: { draw: 14, percent: 25, least: 3, most: 40, homes: 4 },
   kept: [
     '{value} turns on the ice in one evening. The herbalist has run out of bandages and is not sorry.',
     'Round and round they went on the river tonight, and the rest of {town} held the coats.',

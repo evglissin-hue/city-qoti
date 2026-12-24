@@ -15,7 +15,7 @@ export const noWheels: UndertakingDef = {
   says: 'Not a cart, not a barrow. You can hear a kettle from the other end of town.',
   edge: 'Quiet as snow: noise is down 8, and every place draws 4 more.',
   snag: 'It all goes in two arms: goods move two fifths slower, and no carts.',
-  ask: "Food and a treat on every counter at six o'clock, on {n} evenings.",
+  ask: "Food and a treat still on every counter at seven o'clock, on {n} evenings.",
   count: '{value} of {n} evenings with every counter stocked',
   how: 'A storehouse close to each counter, and treats kept back for them. A tavern pours, and does not count.',
   left: [
@@ -35,9 +35,9 @@ export const noWheels: UndertakingDef = {
   ],
   terms: ['no-wheels'],
   rough: true,
-  n: { evenings: 5, hour: 18 },
+  n: { evenings: 5, hour: 19 },
   kept: [
-    'On {value} evenings of a season with no wheels in it, every counter in {town} had supper on it by six. The porters would like it known that they have arms.',
+    'On {value} evenings of a season with no wheels in it, every counter in {town} still had supper on it at seven. The porters would like it known that they have arms.',
     'Nothing rolled in {town} all season, and nothing ran out either. Several people have asked if it could always be like this, and the porters have asked them not to.',
   ],
   missed: [

@@ -422,7 +422,7 @@ const CARDS: Readonly<Record<string, Card>> = {
       stock(under.s, 30);
       for (let k = 1; k <= under.u.target; k++) {
         evening(under.s, day(under, k));
-        atHour(under, 18, day(under, k));
+        atHour(under, under.def.n.hour!, day(under, k));
       }
     },
     not: (under) => {
@@ -431,7 +431,7 @@ const CARDS: Readonly<Record<string, Card>> = {
       bare.rt!.store.fill(0);
       for (const k of [1, 2, 3, 4]) {
         evening(under.s, day(under, k));
-        atHour(under, 18, day(under, k));
+        atHour(under, under.def.n.hour!, day(under, k));
       }
     },
   },
