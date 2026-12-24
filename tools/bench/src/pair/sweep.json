@@ -1,0 +1,11 @@
+[
+  {
+    "name": "first look",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts oak 72 both",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 both",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 both",
+      "npx tsx tools/bench/src/pair/run.ts willow 72 both"
+    ]
+  }
+]

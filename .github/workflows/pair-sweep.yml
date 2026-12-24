@@ -1,0 +1,54 @@
+# For this branch only, and gone before it is merged: the long runs of the pair at the table
+# (tools/bench/src/pair), on quiet machines. A push that changes sweep.json plays what it asks for, a job a
+# row, four games at a time; the tables are in the jobs' logs and kept as files.
+name: Pair sweep
+
+on:
+  push:
+    branches: [cycle/e1t-pair]
+    paths: [tools/bench/src/pair/sweep.json]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      rows: ${{ steps.read.outputs.rows }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: read
+        run: echo "rows=$(node -p 'JSON.stringify(JSON.parse(require("fs").readFileSync("tools/bench/src/pair/sweep.json", "utf8")))')" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: plan
+    name: ${{ matrix.row.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        row: ${{ fromJSON(needs.plan.outputs.rows) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Play
+        env:
+          RUNS: ${{ join(matrix.row.runs, '|') }}
+        run: |
+          mkdir -p out
+          echo "$RUNS" | tr '|' '\n' | nl -ba -w2 -s' ' | xargs -P 4 -I{} bash -c 'set -- {}; n=$1; shift; "$@" > "out/$n.txt" 2>&1; echo "exit $?" >> "out/$n.txt"'
+          for f in out/*.txt; do echo "=== $f"; cat "$f"; done
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.row.name }}
+          path: out
+          retention-days: 7
