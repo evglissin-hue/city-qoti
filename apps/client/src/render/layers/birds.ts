@@ -4,13 +4,15 @@ import {
   kitById,
   moduleAnchors,
   NEST_HEIGHT,
+  SPADE_TOP,
+  spadeArt,
   storkArt,
   storkNest,
   type FlierArt,
   type FlierKind,
   type StorkArt,
 } from '@qoti/art';
-import { MAP_SIZE, TICKS_PER_HOUR, TICKS_PER_SECOND } from '@qoti/sim';
+import { MAP_SIZE, TICKS_PER_HOUR, TICKS_PER_SECOND, treeSpecies } from '@qoti/sim';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -26,7 +28,16 @@ import {
 import {
   dayNumber,
   geeseAt,
+  kestrelAbout,
+  kestrelPath,
+  owlAt,
+  owlLook,
+  planKestrel,
   planSwallows,
+  robinAbout,
+  robinPath,
+  rookAt,
+  rookFlight,
   shootingStarAt,
   skeinSlot,
   storkAt,
@@ -34,19 +45,30 @@ import {
   storkSoar,
   swallowAt,
   swallowsAbout,
+  swallowsLow,
   type Chimney,
   type ShootingStar,
   type Skein,
+  type Spot,
   type StorkState,
   type SwallowFlock,
 } from '../birdsPlan';
+import { hash2 } from '../coords';
 import { drawDef } from '../defs';
-import { horizonSeed } from './horizon';
-import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
+import {
+  buildingKitOptions,
+  buildingMatrix,
+  buildingVariantGeometry,
+  standLevel,
+  treeGeometry,
+} from '../kitGeometry';
 import { FramePool } from '../pool';
 import { shownTime, type ShownTime } from '../shownTime';
 import { registerSoundSpots, type SoundSpot } from '../soundSpots';
 import { groundY } from '../surface';
+
+import { standing, trunkAt } from '../woods';
+import { horizonSeed } from './horizon';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -54,7 +76,10 @@ import type { LayerContext, RenderLayer } from './types';
  * spring into summer (the same chimney every year while the house stands; the nest stays through
  * the winter), clattering their bills at dawn, one of them off soaring in wide circles by day.
  * Swallows skim meadows and water on summer evenings and after rain. In autumn a skein of geese
- * crosses high over the valley in a V, morning or dusk. Everything comes from the shared Mirror
+ * crosses high over the valley in a V, morning or dusk. Before rain the swallows are down on the
+ * river. The rooks of the valley sleep in the tall trees by the town: out at first light, home at dusk,
+ * round the wood once with a great deal to say. A kestrel hangs over open ground, a barn owl sits on a
+ * gable at night looking about it, and in the cold months a robin has somebody's spade. Everything comes from the shared Mirror
  * through seeded hashes (render/birdsPlan.ts), on the Mirror's own clock, so both seats see the
  * same birds in the same places; only wingbeats run on the local clock. The nest and its pair show
  * on every preset; swallows and geese follow `QualityPreset.critters` (none on Low). A moving layer
@@ -66,18 +91,31 @@ export const SWALLOW_CAP: Record<'none' | 'some' | 'all', number> = { none: 0, s
 /** Past this many tiles from the focus the stork pair is not drawn. */
 const STORK_REACH = 90;
 
+/** Rooks in the wood by the town, by the critters' preset. */
+export const ROOKS: Record<'none' | 'some' | 'all', number> = { none: 0, some: 12, all: 20 };
+/** How far from the town's middle the rooks' wood is looked for, and how far their fields are from it (tiles). */
+const ROOKERY = [9, 46] as const;
+
 /** Debug and tests: what the layer drew on its last frame, and where. */
-export const birdsShown = { stork: 0, swallow: 0, goose: 0 };
+export const birdsShown = { stork: 0, swallow: 0, goose: 0, rook: 0, kestrel: 0, owl: 0, robin: 0 };
 export const birdsSpots: {
   stork: [number, number, number] | null;
   swallows: [number, number][];
   geese: [number, number, number] | null;
   clatter: boolean;
+  rooks: [number, number, number] | null;
+  kestrel: [number, number, number] | null;
+  owl: [number, number, number] | null;
+  robin: [number, number, number] | null;
 } = {
   stork: null,
   swallows: [],
   geese: null,
   clatter: false,
+  rooks: null,
+  kestrel: null,
+  owl: null,
+  robin: null,
 };
 /** Debug: moves the birds' clock on by seconds (the software renderer crawls). */
 export const birdsSkip = { seconds: 0, hold: false };
@@ -90,6 +128,54 @@ interface FlierPools {
   art: FlierArt;
   body: FramePool;
   wing: FramePool;
+  tip: FramePool | null;
+  perch: FramePool | null;
+  head: FramePool | null;
+}
+const parts = (pl: FlierPools): FramePool[] =>
+  [pl.body, pl.wing, pl.tip, pl.perch, pl.head].filter((p) => p !== null);
+
+/** The rooks' wood: its middle at the height of its roof, the branches they sleep on, the field they go to. */
+interface Rookery {
+  wood: Spot;
+  branches: Spot[];
+  field: Spot;
+}
+
+/** The end of a house's ridge: the highest of its corners off the chimney, and the one of them farthest out. In world units. */
+export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null {
+  const b = mirror.buildings.get(id);
+  const def = b && drawDef(b.def);
+  const kit = def ? kitById.get(artKitId(def.art)) : undefined;
+  if (!b || !kit) return null;
+  const opts = buildingKitOptions(b);
+  const stacks = moduleAnchors(kit.anchors?.(opts) ?? {}, opts).smoke ?? [];
+  const g = buildingVariantGeometry(b, 'low');
+  const pos = g.getAttribute('position');
+  const clear = (i: number): boolean =>
+    stacks.every((s) => Math.hypot(pos.getX(i) - s[0], pos.getZ(i) - s[2]) > 0.34);
+  let top = -Infinity;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) > top && clear(i)) top = pos.getY(i);
+  const v = new Vector3();
+  let far = -1;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < top - 0.04 || !clear(i)) continue;
+    const d = Math.hypot(pos.getX(i), pos.getZ(i));
+    if (d > far) {
+      far = d;
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    }
+  }
+  g.dispose();
+  if (far < 0) return null;
+  // A step in from the very end, so both feet are on it.
+  const k = far > 0.2 ? (far - 0.1) / far : 1;
+  v.x *= k;
+  v.z *= k;
+  v.applyMatrix4(
+    buildingMatrix(b.def, b.x, b.z, b.rot, standLevel(mirror, b.def, b.x, b.z, b.rot), new Matrix4()),
+  );
+  return { x: v.x, y: v.y, z: v.z };
 }
 
 interface StorkPools {
@@ -141,6 +227,14 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   let flockKey = '';
   let state: StorkState | null = null;
   let skein: Skein | null = null;
+  let rookery: Rookery | null = null;
+  let landDirty = true;
+  let kestrel: { x: number; z: number; seed: number } | null = null;
+  let gable: Spot | null = null;
+  let gableKey = '';
+  let spade: FramePool | null = null;
+  let robinSpot: (Spot & { seed: number }) | null = null;
+  let robinKey = '';
   let clatterOn = false;
   let unregister: (() => void) | null = null;
   let star: Mesh<BufferGeometry, ShaderMaterial> | null = null;
@@ -170,14 +264,20 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     return pl;
   }
 
+  const flying = (g: BufferGeometry, n: number): FramePool =>
+    new FramePool(ctx!.scene, g, ctx!.figures ?? ctx!.material, n);
+
   function flierPools(kind: FlierKind): FlierPools {
     let pl = fliers.get(kind);
     if (!pl) {
       const art = flierArt(kind);
       pl = {
         art,
-        body: new FramePool(ctx!.scene, art.body, ctx!.figures ?? ctx!.material, 16),
-        wing: new FramePool(ctx!.scene, art.wing, ctx!.figures ?? ctx!.material, 32),
+        body: flying(art.body, 16),
+        wing: flying(art.wing, 32),
+        tip: art.tip ? flying(art.tip, 32) : null,
+        perch: art.perch ? flying(art.perch, 8) : null,
+        head: art.head ? flying(art.head, 2) : null,
       };
       fliers.set(kind, pl);
     }
@@ -211,16 +311,31 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     pool.push(m);
   }
 
-  /** Both wings, hinged at the shoulders: the right as built, the left mirrored. `beat` lifts them. */
-  function pushWings(pool: FramePool, sh: readonly number[], beat: number): void {
+  /**
+   * Both wings, hinged at the shoulders: the right as built, the left mirrored. `beat` lifts them, and `hand` lifts
+   * the outer half of a big bird's wing on the inner. `fold` draws them back along the body (0 spread).
+   */
+  function pushWings(
+    pool: FramePool,
+    sh: readonly number[],
+    beat: number,
+    tip: { pool: FramePool; wrist: readonly number[]; hand: number } | null = null,
+    fold = 0,
+  ): void {
     const [sx, sy, sz] = sh as [number, number, number];
     for (const side of [1, -1]) {
-      e.set(0, 0, side * beat);
+      e.set(0, side * fold, side * beat);
       q.setFromEuler(e);
       p.set(side * sx, sy, sz);
       sc.set(side, 1, 1);
       part.compose(p, q, sc);
       pool.push(m.multiplyMatrices(base, part));
+      if (!tip) continue;
+      e.set(0, 0, tip.hand);
+      q.setFromEuler(e);
+      p.set(tip.wrist[0]!, tip.wrist[1]!, tip.wrist[2]!);
+      part.compose(p, q, one);
+      tip.pool.push(m.multiply(part));
     }
   }
 
@@ -323,15 +438,15 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   function drawSwallows(f: SwallowFlock, pl: FlierPools): void {
     if (!ctx) return;
     for (let i = 0; i < f.n; i++) {
-      const a = swallowAt(i, f.seed, clock);
-      const b = swallowAt(i, f.seed, clock + 0.06);
+      const a = swallowAt(i, f.seed, clock, f.low);
+      const b = swallowAt(i, f.seed, clock + 0.06, f.low);
       const x = f.x + a.x;
       const z = f.z + a.z;
       const y = groundY(ctx.mirror, x, z) + a.y;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const heading = Math.atan2(dx, dz);
-      const c = swallowAt(i, f.seed, clock + 0.12);
+      const c = swallowAt(i, f.seed, clock + 0.12, f.low);
       const turn = Math.atan2(c.x - b.x, c.z - b.z) - heading;
       const bank = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(turn), Math.cos(turn)) * 9));
       const climb = Math.atan2(b.y - a.y, Math.hypot(dx, dz) || 1e-3);
@@ -358,10 +473,271 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       const y = s.y + Math.sin(local * 0.7 + i * 1.3) * 0.07 - slot.back * 0.03;
       place(x, y, z, heading, 0, 0, 1.15);
       pl.body.push(base);
-      pushWings(pl.wing, pl.art.shoulder, Math.sin(local * 7.5 + i * 2.1) * 0.55 + 0.1);
+      // They row: the arm leads, the hand follows a beat behind.
+      const ph = local * 7.5 + i * 2.1;
+      pushWings(
+        pl.wing,
+        pl.art.shoulder,
+        Math.sin(ph) * 0.42 + 0.12,
+        handOf(pl, Math.sin(ph - 1) * 0.5 - 0.08),
+      );
     }
     birdsShown.goose += s.n;
     birdsSpots.geese = [s.x, s.z, s.y];
+  }
+
+  const handOf = (
+    pl: FlierPools,
+    hand: number,
+  ): { pool: FramePool; wrist: readonly number[]; hand: number } | null =>
+    pl.tip && pl.art.wrist ? { pool: pl.tip, wrist: pl.art.wrist, hand } : null;
+
+  /** The rooks' wood: the best stand of tall trees near the town by the valley's seed, read from the map again when it changes. */
+  function findRookery(): Rookery | null {
+    if (!ctx) return null;
+    const mm = ctx.mirror;
+    const tree = mm.layers.tree;
+    if (!tree) return null;
+    let [cx, cz, n] = [0, 0, 0];
+    for (const b of mm.buildings.values()) {
+      cx += b.x;
+      cz += b.z;
+      n++;
+    }
+    [cx, cz] = n ? [cx / n, cz / n] : [MAP_SIZE / 2, MAP_SIZE / 2];
+    let best = -1;
+    let [wx, wz] = [0, 0];
+    const R = ROOKERY[1];
+    for (let z = Math.max(4, Math.floor(cz - R)); z < Math.min(MAP_SIZE - 4, cz + R); z += 3)
+      for (let x = Math.max(4, Math.floor(cx - R)); x < Math.min(MAP_SIZE - 4, cx + R); x += 3) {
+        if (!tree[z * MAP_SIZE + x]) continue;
+        const d = Math.hypot(x - cx, z - cz);
+        if (d < ROOKERY[0] || d > R) continue;
+        const at = standing(tree, x, z);
+        const score = Math.min(0.6, at.trees / 40) + 0.35 * hash2(x, z, 1009 + (seed % 97)) - 0.006 * d;
+        if (score > best) {
+          best = score;
+          [wx, wz] = [x, z];
+        }
+      }
+    if (best < 0) return null;
+    const branches: Spot[] = [];
+    for (let dz = -4; dz <= 4; dz++)
+      for (let dx = -4; dx <= 4; dx++) {
+        const [x, z] = [wx + dx, wz + dz];
+        const v = mm.tree(x, z);
+        if (!v) continue;
+        const [px, pz] = trunkAt(standing(tree, x, z), x, z);
+        branches.push({ x: px, y: groundY(mm, px, pz) + crown(v) * (0.86 + 0.2 * hash2(x, z, 1013)), z: pz });
+      }
+    branches.sort((a, b) => b.y - a.y || a.x - b.x || a.z - b.z);
+    const roof = branches[0]?.y ?? groundY(mm, wx, wz) + 2;
+    // Their field: the first open ground a good way off, round from a seeded bearing.
+    let field: Spot = { x: wx + 24, y: roof, z: wz };
+    for (let i = 0; i < 24; i++) {
+      const a = (hash2(seed, 5, 1019) + i / 24) * 6.283;
+      const [x, z] = [Math.floor(wx + Math.sin(a) * 26), Math.floor(wz + Math.cos(a) * 26)];
+      if (x < 6 || z < 6 || x > MAP_SIZE - 6 || z > MAP_SIZE - 6) continue;
+      if (mm.tree(x, z) || mm.occupant(x, z) || mm.water(x, z)) continue;
+      field = { x: x + 0.5, y: groundY(mm, x + 0.5, z + 0.5) + 0.1, z: z + 0.5 };
+      break;
+    }
+    return { wood: { x: wx + 0.5, y: roof, z: wz + 0.5 }, branches, field };
+  }
+
+  const crowns = new Map<number, number>();
+  /** How high a grown tree of a kind stands (tiles). */
+  function crown(v: number): number {
+    const k = treeSpecies(v);
+    let h = crowns.get(k);
+    if (h === undefined) {
+      const g = treeGeometry(k);
+      g.computeBoundingBox();
+      h = g.boundingBox!.max.y;
+      crowns.set(k, h);
+    }
+    return h;
+  }
+
+  function drawRooks(now: ShownTime, n: number): void {
+    if (!ctx?.env || !rookery || !rookery.branches.length) return;
+    const { wood, branches, field } = rookery;
+    const f = ctx.env.focus;
+    if (Math.hypot(wood.x - f.x, wood.z - f.z) > 80 && Math.hypot(field.x - f.x, field.z - f.z) > 60) return;
+    let pl: FlierPools | null = null;
+    for (let i = 0; i < n; i++) {
+      const st = rookAt(i, now.season, now.day, now.hour, seed);
+      if (st.at === 'away') continue;
+      pl ??= flierPools('rook');
+      const branch = branches[(i * 3) % branches.length]!;
+      birdsShown.rook++;
+      if (st.at === 'branch') {
+        // It shifts and looks about, and as the light goes puts its head down.
+        const t = local * 0.4 + i * 2.7;
+        place(
+          branch.x,
+          branch.y,
+          branch.z,
+          hash(i, 17) * 6.283 + Math.floor(t / 7) * 1.1,
+          0.12 * Math.max(0, Math.sin(t * 2.2)) ** 6,
+          0,
+          1.15,
+        );
+        pl.perch!.push(base);
+        continue;
+      }
+      const a = rookFlight(i, seed, st.u, st.home, field, branch, wood);
+      const b = rookFlight(i, seed, Math.min(1, st.u + 0.008), st.home, field, branch, wood);
+      const [dx, dz] = [b.x - a.x, b.z - a.z];
+      const run = Math.hypot(dx, dz) || 1e-3;
+      place(
+        a.x,
+        a.y,
+        a.z,
+        Math.atan2(dx, dz),
+        Math.max(-0.7, Math.min(0.7, -Math.atan2(b.y - a.y, run))),
+        0.18 * Math.sin(local * 0.9 + i),
+        1.15,
+      );
+      pl.body.push(base);
+      // Rowing, with a glide thrown in.
+      const ph = (local * 0.35 + hash(i, 19)) % 1;
+      pushWings(pl.wing, pl.art.shoulder, ph < 0.76 ? 0.12 + 0.62 * Math.sin(local * 11 + i * 2.3) : 0.2);
+      birdsSpots.rooks = [a.x, a.z, a.y];
+    }
+  }
+
+  function drawKestrel(at: { x: number; z: number; seed: number }): void {
+    if (!ctx) return;
+    const pl = flierPools('kestrel');
+    const k = kestrelPath(at.seed, clock);
+    const [x, z] = [at.x + k.x, at.z + k.z];
+    const y = groundY(ctx.mirror, x, z) + k.y;
+    birdsShown.kestrel++;
+    birdsSpots.kestrel = [x, z, y];
+    if (k.doing === 'hang') {
+      // Its head as still as if it were nailed there, everything else working.
+      place(x, y, z, hash(at.seed, 23) * 6.283, -0.42, 0.05 * Math.sin(local * 3.1), 1.2);
+      pl.body.push(base);
+      const rest = (local * 0.31) % 1 > 0.82;
+      pushWings(pl.wing, pl.art.shoulder, rest ? 0.3 : 0.32 + 0.4 * Math.sin(local * 31));
+      return;
+    }
+    place(
+      x,
+      y + (k.doing === 'ground' ? 0.03 : 0),
+      z,
+      k.heading,
+      k.dive,
+      k.doing === 'slide' ? 0.2 * Math.sin(clock * 0.9) : 0,
+      1.2,
+    );
+    pl.body.push(base);
+    if (k.doing === 'slide')
+      pushWings(
+        pl.wing,
+        pl.art.shoulder,
+        0.18 + 0.3 * Math.max(0, Math.sin(local * 2.4)) * Math.sin(local * 17),
+      );
+    else
+      pushWings(
+        pl.wing,
+        pl.art.shoulder,
+        k.doing === 'stoop' ? 0.75 : 0.1,
+        null,
+        k.doing === 'stoop' ? 0.9 : 1.15,
+      );
+  }
+
+  /** The owl on its gable, or out along the roofs and the meadow's edge and back. */
+  function drawOwl(at: Spot, out: number): void {
+    if (!ctx) return;
+    const pl = flierPools('owl');
+    birdsShown.owl++;
+    if (out < 0) {
+      const look = owlLook(seed, clock);
+      const face = hash(3, 29) * 6.283;
+      place(at.x, at.y - 0.004, at.z, face, 0.03 * Math.sin(local * 0.9), 0, 1.3);
+      pl.perch!.push(base);
+      pushPart(pl.head!, pl.art.neck!, 0, look.yaw, look.tilt);
+      birdsSpots.owl = [at.x, at.z, at.y];
+      return;
+    }
+    // A low, slow round: quick to leave, slow to come home.
+    const way = (u: number): Spot => {
+      const a = u * 6.283;
+      const r = 6.5 * Math.sin(u * Math.PI);
+      const [x, z] = [
+        at.x + Math.sin(a + hash(5, 31) * 6.283) * r,
+        at.z + Math.cos(a * 1.0 + hash(5, 31) * 6.283) * r * 0.8,
+      ];
+      const low = groundY(ctx!.mirror, x, z) + 1.05 + 0.25 * Math.sin(u * 40);
+      const k = Math.min(1, Math.sin(u * Math.PI) * 2.6);
+      return { x, z, y: at.y + 0.1 + (Math.max(low, at.y - 0.4) - at.y) * k };
+    };
+    const [a, b] = [way(out), way(Math.min(1, out + 0.006))];
+    place(a.x, a.y, a.z, Math.atan2(b.x - a.x, b.z - a.z), 0, 0.22 * Math.sin(clock * 0.8), 1.3);
+    pl.body.push(base);
+    pushWings(
+      pl.wing,
+      pl.art.shoulder,
+      0.16 + 0.5 * Math.sin(local * 6.4) * (0.35 + 0.65 * Math.max(0, Math.sin(local * 0.9))),
+    );
+    birdsSpots.owl = [a.x, a.z, a.y];
+  }
+
+  /** The robin's house: the nearest home with a garden or a yard, on the days the seed gives it one. */
+  function findSpade(now: ShownTime, fx: number, fz: number): (Spot & { seed: number }) | null {
+    if (!ctx) return null;
+    const mm = ctx.mirror;
+    let near = 24 * 24;
+    let house = -1;
+    for (const b of mm.buildings.values()) {
+      const d = (b.x - fx) ** 2 + (b.z - fz) ** 2;
+      if (
+        d >= near ||
+        b.stage !== 'built' ||
+        hash2(b.id, now.season * 7 + Math.floor(now.day / 2), 1031) >= 0.4
+      )
+        continue;
+      const def = drawDef(b.def);
+      const kit = def ? kitById.get(artKitId(def.art)) : undefined;
+      if (!kit?.anchors) continue;
+      const a = kit.anchors(buildingKitOptions(b));
+      if (!a.garden && !a.yard) continue;
+      near = d;
+      house = b.id;
+    }
+    const b = mm.buildings.get(house);
+    if (!b) return null;
+    const a = kitById.get(artKitId(drawDef(b.def)!.art))!.anchors!(buildingKitOptions(b));
+    const plot = (a.garden ?? a.yard)!;
+    p.set(
+      plot.center[0] + (hash2(b.id, 3, 1033) - 0.5) * plot.size[0] * 0.6,
+      0,
+      plot.center[2] + (hash2(b.id, 5, 1033) - 0.5) * plot.size[1] * 0.6,
+    );
+    p.applyMatrix4(buildingMatrix(b.def, b.x, b.z, b.rot, standLevel(mm, b.def, b.x, b.z, b.rot), m));
+    return { x: p.x, y: groundY(mm, p.x, p.z), z: p.z, seed: b.id };
+  }
+
+  function drawRobin(at: Spot & { seed: number }): void {
+    if (!ctx) return;
+    const pl = flierPools('robin');
+    if (!spade) spade = new FramePool(ctx.scene, spadeArt(), ctx.figures ?? ctx.material, 1);
+    spade.begin();
+    place(at.x, at.y, at.z, hash(at.seed, 37) * 6.283, 0.1, 0.06, 1);
+    spade.push(base);
+    const r = robinPath(at.seed, clock, SPADE_TOP);
+    const [x, z] = [at.x + r.x, at.z + r.z];
+    const y = r.doing === 'ground' ? groundY(ctx.mirror, x, z) + r.y : at.y + r.y;
+    place(x, y, z, r.heading, r.bow, 0, 1.25);
+    if (r.doing === 'wing') {
+      pl.body.push(base);
+      pushWings(pl.wing, pl.art.shoulder, 0.1 + 0.95 * Math.sin(local * 52));
+    } else pl.perch!.push(base);
+    birdsShown.robin++;
+    birdsSpots.robin = [x, z, y];
   }
 
   /** A point on the sky at a bearing and height (radians), in front of the horizon's haze curtain. */
@@ -449,15 +825,14 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     const now = hours();
     state = storkAt(now.season, now.day, now.hour, seed);
     setNest(state.chicks);
-    birdsShown.stork = birdsShown.swallow = birdsShown.goose = 0;
+    for (const k of Object.keys(birdsShown) as (keyof typeof birdsShown)[]) birdsShown[k] = 0;
+    birdsSpots.rooks = birdsSpots.kestrel = birdsSpots.owl = birdsSpots.robin = null;
     birdsSpots.stork = chimney ? [chimney.x, chimney.z, chimney.y] : null;
     birdsSpots.swallows.length = 0;
     birdsSpots.geese = null;
     for (const pl of storks.values()) for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.begin();
-    for (const pl of fliers.values()) {
-      pl.body.begin();
-      pl.wing.begin();
-    }
+    for (const pl of fliers.values()) for (const pool of parts(pl)) pool.begin();
+    spade?.begin();
     clatterOn = false;
     const fx = env.focus.x;
     const fz = env.focus.z;
@@ -473,30 +848,65 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     }
     // Swallows near the focus, replanned as the view moves a plot on or the hour turns.
     const cap = SWALLOW_CAP[env.critters];
-    const out = cap > 0 && swallowsAbout(now.season, now.day, now.hour, env.wet.value);
-    const key = out ? `${Math.floor(fx / 5)}|${Math.floor(fz / 5)}|${now.season}|${now.day}` : '';
+    const mm = ctx.mirror;
+    const next = mm.weather.value?.forecast?.[0]?.[1];
+    const low = swallowsLow(
+      now.season,
+      now.day,
+      now.hour,
+      next === 'rain' || next === 'storm',
+      env.wet.value,
+    );
+    const out = cap > 0 && (low || swallowsAbout(now.season, now.day, now.hour, env.wet.value));
+    const hawk = env.critters !== 'none' && kestrelAbout(now.hour, env.wet.value) && now.season !== 3;
+    const today = dayNumber(now.year, now.season, now.day);
+    const key =
+      out || hawk
+        ? `${Math.floor(fx / 5)}|${Math.floor(fz / 5)}|${today}|${now.hour < 13}|${out}|${low}|${hawk}`
+        : '';
     if (key !== flockKey) {
       flockKey = key;
-      const mm = ctx.mirror;
-      flocks = out
-        ? planSwallows(
-            {
-              open: (x, z) =>
-                x >= 0 &&
-                z >= 0 &&
-                x < MAP_SIZE &&
-                z < MAP_SIZE &&
-                !mm.occupant(x, z) &&
-                !mm.tree(x, z) &&
-                !mm.road(x, z),
-            },
-            fx,
-            fz,
-            dayNumber(now.year, now.season, now.day),
-            seed,
-            cap,
-          )
-        : [];
+      const open = {
+        open: (x: number, z: number): boolean =>
+          x >= 0 &&
+          z >= 0 &&
+          x < MAP_SIZE &&
+          z < MAP_SIZE &&
+          !mm.occupant(x, z) &&
+          !mm.tree(x, z) &&
+          !mm.road(x, z),
+        water: (x: number, z: number): boolean =>
+          x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && mm.water(x, z) > 0,
+      };
+      flocks = out ? planSwallows(open, fx, fz, today, seed, cap, low) : [];
+      kestrel = hawk ? planKestrel(open, fx, fz, today * 2 + (now.hour < 13 ? 0 : 1), seed) : null;
+    }
+    if (kestrel) drawKestrel(kestrel);
+    if (landDirty) {
+      landDirty = false;
+      rookery = env.critters === 'none' ? null : findRookery();
+      gableKey = '';
+    }
+    if (ROOKS[env.critters]) drawRooks(now, ROOKS[env.critters]);
+    // The owl keeps one gable a night (the night belongs to the evening it began on).
+    const owl = owlAt(now.hour, today, seed);
+    if (env.critters !== 'none' && owl.here) {
+      const night = today - (now.hour < 12 ? 1 : 0);
+      if (gableKey !== `${night}`) {
+        gableKey = `${night}`;
+        const homes = chimneysOf(mm).sort((a, b) => a.id - b.id);
+        const pick = homes[Math.floor(hash2(night, seed, 1021) * homes.length)];
+        gable = pick ? gableOf(mm, pick.id) : null;
+      }
+      if (gable && Math.hypot(gable.x - fx, gable.z - fz) < STORK_REACH) drawOwl(gable, owl.out);
+    }
+    if (env.critters !== 'none' && robinAbout(now.season, now.day, now.hour)) {
+      const rk = `${Math.floor(fx / 6)}|${Math.floor(fz / 6)}|${today}`;
+      if (rk !== robinKey) {
+        robinKey = rk;
+        robinSpot = findSpade(now, fx, fz);
+      }
+      if (robinSpot) drawRobin(robinSpot);
     }
     if (flocks.length) {
       const pl = flierPools('swallow');
@@ -505,12 +915,10 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     skein = env.critters === 'none' ? null : geeseAt(now.season, now.day, now.hour, now.year, seed);
     if (skein) drawGeese(skein, flierPools('goose'));
     for (const pl of storks.values()) for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.finish();
-    for (const pl of fliers.values()) {
-      pl.body.finish();
-      pl.wing.finish();
-    }
+    for (const pl of fliers.values()) for (const pool of parts(pl)) pool.finish();
+    spade?.finish();
     starOn = drawStar(now);
-    const drawn = starOn || birdsShown.stork + birdsShown.swallow + birdsShown.goose > 0;
+    const drawn = starOn || Object.values(birdsShown).some((n) => n > 0);
     const changed = drawn || lastDrawn;
     lastDrawn = drawn;
     return changed;
@@ -608,6 +1016,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     },
     update(change) {
       if (change.full || change.buildings || change.households) chimneyDirty = true;
+      if (change.full || change.buildings) landDirty = true;
     },
     frame(dt) {
       return draw(dt);
@@ -616,10 +1025,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       unregister?.();
       for (const pl of storks.values())
         for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.dispose();
-      for (const pl of fliers.values()) {
-        pl.body.dispose();
-        pl.wing.dispose();
-      }
+      for (const pl of fliers.values()) for (const pool of parts(pl)) pool.dispose();
+      spade?.dispose();
       if (star) {
         ctx?.scene.remove(star);
         star.geometry.dispose();

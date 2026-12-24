@@ -219,7 +219,7 @@ export {
   type FlierKind,
   type StorkArt,
 } from './kits/birds';
-export { WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
+export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
 export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,

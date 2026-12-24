@@ -1196,3 +1196,64 @@ export function waterfowlArt(kind: Waterfowl): { body: BufferGeometry; head: Buf
   }
   return { body: h.build(), head: n.build(), neck: [0, 0.03, 0.038] };
 }
+
+/** How high the handle of the spade below stands: a robin's seat. */
+export const SPADE_TOP = 0.268;
+
+let spadeGeo: BufferGeometry | null = null;
+
+/** A spade left standing in a bed, a crust of earth on its blade, its foot at the origin: the robin's place in winter. */
+export function spadeArt(): BufferGeometry {
+  if (spadeGeo) return spadeGeo;
+  const h = new Hide(0.3);
+  const ash = 0xb98d5c;
+  h.bar(
+    [
+      [0, 0.07, 0],
+      [0.004, 0.17, 0.003],
+      [0.002, 0.25, 0],
+    ],
+    [0.0062, 0.0052, 0.0058],
+    5,
+    ash,
+  );
+  h.bar(
+    [
+      [-0.032, 0.262, 0],
+      [0.036, 0.262, 0],
+    ],
+    [0.0058, 0.0058],
+    5,
+    0x9a7144,
+  );
+  for (const s of [-1, 1])
+    h.bar(
+      [
+        [0.002, 0.236, 0],
+        [s * 0.024 + 0.002, 0.26, 0],
+      ],
+      [0.0045, 0.004],
+      4,
+      ash,
+    );
+  const steel = 0x8d9298;
+  for (const s of [1, -1]) {
+    h.tri([-0.032, 0.088, 0], [0.032, 0.088, 0], [0.03, -0.01, 0.004], steel, [0, 0, s]);
+    h.tri([-0.032, 0.088, 0], [0.03, -0.01, 0.004], [-0.03, -0.01, 0.004], steel, [0, 0, s]);
+  }
+  h.bar(
+    [
+      [-0.032, 0.089, 0],
+      [0.032, 0.089, 0],
+    ],
+    [0.0036, 0.0036],
+    4,
+    0x6f757c,
+  );
+  // The clod it stands in, a little earth thrown up either side.
+  const earth = 0x6b4e36;
+  h.ball([0.002, 0, 0.004], [0.052, 0.019, 0.036], 7, 4, earth);
+  h.ball([0.05, 0, -0.022], [0.026, 0.013, 0.022], 6, 3, tone(earth, 0x2c1f16, 0.2));
+  spadeGeo = h.build();
+  return spadeGeo;
+}
