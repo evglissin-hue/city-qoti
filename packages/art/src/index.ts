@@ -110,7 +110,13 @@ export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
-export { animalArt, standingAnimal, type AnimalLevel, type AnimalArt } from './kits/animals';
+export {
+  animalArt,
+  standingAnimal,
+  type AnimalArt,
+  type AnimalGuise,
+  type AnimalLevel,
+} from './kits/animals';
 export {
   DOG_VARIANTS,
   dogArt,

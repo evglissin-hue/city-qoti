@@ -249,7 +249,7 @@ describe('the animals near make', () => {
       }
   });
 
-  it('P11H: the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
+  it('the jointed legs (kits/limbs.ts), on the same bones at both makes, within the budget', () => {
     for (const kind of ['sheep', 'cow', 'pony'] as const)
       for (let v = 0; v < 3; v++) {
         const far = animalArt(kind, v, 'far');
@@ -265,16 +265,15 @@ describe('the animals near make', () => {
         same(fq.limbs.lower, nq.limbs.lower, `${kind} lower`);
         same(fq.limbs.upperFore, nq.limbs.upperFore, `${kind} upper`);
         const legs = (q: typeof fq): number => 4 * tris(q.limbs.upperFore) + 4 * tris(q.limbs.lower);
-        // The brief's caps: far at most 1.4 times the old (sheep 504, cow 930, pony 868), the tail
-        // baked into the body; near at most 4,200 with its own tail. Measured (coat 0): sheep far 490,
-        // near 3,688; cow far 686, near 3,960; pony far 810, near 4,036.
+        // A beast on its jointed legs: 1,600 near and 260 far (a few more for a cow's map, whose edge is cut into
+        // her). They took 3,700 to 4,000 near and 490 to 810 far when they were smooth all over.
         const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + legs(fq);
-        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 504, cow: 930, pony: 868 }[kind]);
+        expect(farTris, `${kind} far jointed`).toBeLessThanOrEqual({ sheep: 260, cow: 280, pony: 868 }[kind]);
         expect(tris(far.body) + tris(far.head) + 4 * tris(fq.limbs.whole)).toBeLessThan(farTris);
         expect(
           tris(near.body) + tris(near.head) + tris(near.tail) + legs(nq),
           `${kind} near jointed`,
-        ).toBeLessThanOrEqual(4200);
+        ).toBeLessThanOrEqual({ sheep: 1600, cow: 1650, pony: 4200 }[kind]);
         for (const g of [nq.limbs.upperFore, nq.limbs.upperHind, nq.limbs.lower, fq.limbs.whole])
           for (const name of ['position', 'normal', 'color', 'glow', 'surface'])
             expect(g.getAttribute(name)).toBeTruthy();

@@ -7,10 +7,12 @@
 // 0.7, a pony 0.6. Three coats each. The `sheep`, `cow` and `pony` kits assemble them standing still
 // for the gallery and picker portraits.
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Uint8BufferAttribute } from 'three';
-import { seeded, type V3 } from '../geometry';
+import type { V3 } from '../geometry';
 import { PAINT, RigBuilder, type Channel, type LatheRow } from '../rig';
 import { newQuadMatrices, poseQuad, quadLimbs, type LimbShape, type QuadLimbs } from './limbs';
 import { quadLeg, quadRest, type QuadLegInit, type QuadLegs } from '../quadGait';
+import { COW_MAPS, cowArt } from './cattle';
+import { sheepArt, type SheepGuise } from './sheep';
 import type { AnimalKind, Kit } from './types';
 
 export interface AnimalArt {
@@ -185,29 +187,11 @@ export function leafEar(
   }
 }
 
-const SHEEP_COATS: [wool: number, face: number][] = [
-  [0xf1ebdc, 0x3b3229],
-  [0xe6dccb, 0x2e2722],
-  [0x6b5e50, 0x2a2420],
-];
-const COW_COATS: [base: number, patch: number, nose: number][] = [
-  [0xf3ecdc, 0x8a4f2e, 0xdcb4a8],
-  [0xf3ecdc, 0x2e2a28, 0xd6b2a8],
-  [0xc28a54, 0xa06a3c, 0xe2c8b4],
-];
 const PONY_COATS: [coat: number, mane: number][] = [
   [0x8a5a3a, 0x3b2a20],
   [0xd9c8a8, 0x8a7a64],
   [0x755d4a, 0x2a2420],
 ];
-
-/** A fleece's lumps at a place on the barrel: along it (0 to 1) and round it, -1 to 1. */
-function fleece(u: number, a: number): number {
-  // A few broad soft lumps, as felted wool: three or so along the back and round each side.
-  return (
-    0.7 * Math.cos(u * 10.5 + 0.6) * Math.cos(a * 3 + 0.4) + 0.3 * Math.cos(u * 6 + 2) * Math.cos(a * 2 + 1.3)
-  );
-}
 
 /** A bump along a loft's length: 1 at `at`, falling to 0 a `w` either side. */
 const bump = (u: number, at: number, w: number): number => Math.max(0, 1 - ((u - at) / w) * ((u - at) / w));
@@ -216,7 +200,7 @@ const bump = (u: number, at: number, w: number): number => Math.max(0, 1 - ((u -
  * The head's pitch (+ down) about the neck that brings the muzzle to the grass, within reason
  * (a beast that cannot reach stops at 1.25 radians and is drawn with its head as low as it goes).
  */
-function grazeAngle(neck: V3, muzzle: V3): number {
+export function grazeAngle(neck: V3, muzzle: V3): number {
   const y = muzzle[1] - neck[1];
   const z = muzzle[2] - neck[2];
   const r = Math.hypot(y, z);
@@ -281,383 +265,6 @@ function fourLegs(
     quadLeg({ x, z: zh, ...hind }),
     quadLeg({ x: -x, z: zh, ...hind }),
   ];
-}
-
-/**
- * A sheep as it stands: a deep, blocky body in its fleece (felted lumps, a flat belly that
- * hangs no lower than a sheep's does) on fine dark legs, a little more than two fifths of its height;
- * the neck in its wool; a long dark face with a Roman nose, a skull's planes (a flat brow, the eyes
- * set in it, a jaw below the cheek), ears out flat and a topknot of wool; a docked tail.
- */
-function sheep(variant: number, level: AnimalLevel): AnimalArt {
-  const [wool, face] = SHEEP_COATS[variant % SHEEP_COATS.length]!;
-  // The dark face and legs are the coat; the wool is its light.
-  const tints: Tints = { fur: face, light: wool };
-  const hoof = 0x1e1a17;
-  const leg: LimbShape = {
-    top: 0.026,
-    depth: 1.2,
-    joint: 0.0118,
-    shank: 0.0072,
-    foot: 'cloven',
-    footColor: hoof,
-    footR: 0.0098,
-    seg: 8,
-    farSeg: 4,
-  };
-  return farmArt({
-    level,
-    tints,
-    body: (b, near) => {
-      const lumps = near ? 0.08 : 0.06;
-      b.loft({
-        rings: [
-          { p: [0, 0.248, -0.222], rx: 0, ry: 0 },
-          { p: [0, 0.252, -0.204], rx: 0.07, ry: 0.076 },
-          { p: [0, 0.24, -0.15], rx: 0.116, ry: 0.104 },
-          { p: [0, 0.229, -0.05], rx: 0.124, ry: 0.108 },
-          { p: [0, 0.229, 0.05], rx: 0.121, ry: 0.106 },
-          { p: [0, 0.238, 0.125], rx: 0.104, ry: 0.098 },
-          { p: [0, 0.254, 0.168], rx: 0.068, ry: 0.074 },
-          { p: [0, 0.262, 0.186], rx: 0, ry: 0 },
-        ],
-        seg: 10,
-        // The fleece's lumps; a flatter belly, as a shorn sheep's barrel sits inside it.
-        radial: (u, a) => (1 + lumps * fleece(u, a)) * (1 - 0.06 * Math.max(0, -Math.cos(a)) ** 2),
-        tint: (_n, p) => {
-          const u = (p[2] + 0.222) / 0.408;
-          const a = Math.atan2(p[0], p[1] - 0.24);
-          return { t: 1, shade: 0.9 + 0.1 * ss(-0.6, 0.5, fleece(u, a)) };
-        },
-      });
-    },
-    tail: (b, near) => {
-      // A docked tail in its wool, hanging over the breech.
-      b.loft({
-        rings: [
-          { p: [0, 0.292, -0.196], rx: 0.02, ry: 0.02 },
-          { p: [0, 0.274, -0.221], rx: 0.025, ry: 0.023 },
-          { p: [0, 0.24, -0.229], rx: 0.021, ry: 0.019 },
-          { p: [0, 0.214, -0.225], rx: 0, ry: 0 },
-        ],
-        seg: 6,
-        radial: near ? (u, a) => 1 + 0.1 * fleece(u * 0.4, a) : undefined,
-        face: () => LIGHT,
-      });
-    },
-    tailRoot: [0, 0.288, -0.2],
-    head: (b, near) => {
-      // The neck in its wool, forward and up out of the chest.
-      b.loft({
-        rings: [
-          { p: [0, 0.238, 0.08], rx: 0.074, ry: 0.084 },
-          { p: [0, 0.262, 0.15], rx: 0.066, ry: 0.076 },
-          { p: [0, 0.29, 0.2], rx: 0.05, ry: 0.058 },
-          { p: [0, 0.306, 0.226], rx: 0, ry: 0 },
-        ],
-        seg: near ? 8 : 6,
-        radial: (u, a) => 1 + (near ? 0.07 : 0.05) * fleece(u * 0.6 + 0.3, a),
-        face: () => LIGHT,
-      });
-      // The face: a skull behind the eyes, the cheek and jaw below them, a long bridge to the muzzle.
-      b.loft({
-        rings: [
-          { p: [0, 0.334, 0.198], rx: 0, ry: 0 },
-          { p: [0, 0.332, 0.21], rx: 0.03, ry: 0.031 },
-          { p: [0, 0.322, 0.233], rx: 0.038, ry: 0.041 },
-          { p: [0, 0.304, 0.262], rx: 0.032, ry: 0.038 },
-          { p: [0, 0.284, 0.288], rx: 0.025, ry: 0.031 },
-          { p: [0, 0.268, 0.308], rx: 0.022, ry: 0.025 },
-          { p: [0, 0.258, 0.322], rx: 0.018, ry: 0.019 },
-          { p: [0, 0.253, 0.329], rx: 0, ry: 0 },
-        ],
-        seg: near ? 9 : 8,
-        // A flat brow, a Roman nose along the bridge, the jaw deeper under the cheek.
-        radial: (u, a) =>
-          1 -
-          0.07 * Math.max(0, Math.cos(a)) ** 4 * bump(u, 0.25, 0.2) +
-          0.07 * Math.max(0, Math.cos(a)) ** 2 * bump(u, 0.62, 0.2) +
-          0.08 * Math.max(0, -Math.cos(a)) * bump(u, 0.35, 0.22),
-        tint: (_n, p) => ({ t: 0.14 * ss(0.3, 0.326, p[2]) }),
-      });
-      // A topknot of wool on the poll.
-      b.ellipsoid([0, 0.337, 0.216], [0.04, 0.022, 0.032], near ? 8 : 6, near ? 3 : 2, () => LIGHT);
-      for (const s of [-1, 1]) {
-        leafEar(
-          b,
-          near,
-          [s * 0.03, 0.327, 0.214],
-          [s * 0.062, 0.32, 0.21],
-          [s * 0.09, 0.309, 0.205],
-          0.016,
-          0.006,
-          FUR,
-          0x8a6a62,
-        );
-        eye(b, near, [s * 0.0365, 0.316, 0.243], [s * 0.85, 0.35, 0.35], 0.0068, 0x7a6a58);
-        if (near) {
-          // The brow over the eye, and a nostril's comma.
-          b.ellipsoid([s * 0.031, 0.324, 0.244], [0.009, 0.005, 0.011], 6, 2, () => FUR);
-          b.dome(
-            [s * 0.0095, 0.262, 0.32],
-            unit([s * 0.35, 0.15, 1]),
-            [1, 0, 0],
-            0.004,
-            0.0026,
-            0.0011,
-            6,
-            1,
-            hexOf(0x14100e),
-          );
-        }
-      }
-      if (near)
-        b.tube(
-          [
-            [-0.011, 0.253, 0.314],
-            [0, 0.2505, 0.321],
-            [0.011, 0.253, 0.314],
-          ],
-          [0.0014, 0.0014, 0.0014],
-          4,
-          hexOf(0x14100e),
-        );
-    },
-    // Fine legs: the forelegs nearly straight, the hind in a shallow Z, the hock a third of the way up.
-    legs: fourLegs(
-      0.058,
-      0.112,
-      -0.135,
-      { upper: 0.098, lower: 0.074, bend: 1, rest: [0.2, -0.15] },
-      { upper: 0.112, lower: 0.07, bend: -1, rest: [-0.36, 0.2] },
-    ),
-    fore: leg,
-    hind: leg,
-    neck: [0, 0.235, 0.1],
-    muzzle: [0, 0.253, 0.329],
-    stride: 0.19,
-    pace: 0.18,
-    shadow: 0.22,
-  });
-}
-
-/**
- * A cow as she stands: a level back from the withers to the hook bones and pins, a deep barrel,
- * an udder, the brisket and a dewlap; legs about half her height; a long head with a broad flat brow,
- * the eyes set out at its corners, the cheek and jaw, a wide wet muzzle, short horns and ears out
- * flat; a tail that hangs to the hocks in a switch. Patches of her own.
- */
-function cow(variant: number, level: AnimalLevel): AnimalArt {
-  const [base, patch, nose] = COW_COATS[variant % COW_COATS.length]!;
-  const tints: Tints = { fur: base, light: patch };
-  const rnd = seeded(variant * 43 + 11);
-  const ph = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6];
-  // Patches: a few soft-edged islands over the back and flanks, their own on each cow.
-  const patches = (p: V3): number => {
-    const f =
-      Math.sin(p[2] * 13 + ph[0]!) +
-      Math.sin(p[1] * 21 + p[0] * 8 + ph[1]!) +
-      Math.sin((p[2] - p[0]) * 9 + ph[2]!) * 0.8 +
-      Math.sin(p[0] * 15 + ph[3]!) * 0.5;
-    return ss(0.55, 0.85, f);
-  };
-  const HORN = 0xe8dcc0;
-  const hoof = 0x3b3229;
-  const leg: LimbShape = {
-    top: 0.05,
-    depth: 1.25,
-    joint: 0.024,
-    shank: 0.0145,
-    foot: 'cloven',
-    footColor: hoof,
-    footR: 0.019,
-    seg: 8,
-    knob: false,
-  };
-  return farmArt({
-    level,
-    tints,
-    body: (b, near) => {
-      b.loft({
-        rings: [
-          { p: [0, 0.395, -0.338], rx: 0, ry: 0 },
-          { p: [0, 0.4, -0.318], rx: 0.07, ry: 0.076 },
-          { p: [0, 0.388, -0.27], rx: 0.118, ry: 0.1 },
-          { p: [0, 0.37, -0.19], rx: 0.142, ry: 0.118 },
-          { p: [0, 0.35, -0.07], rx: 0.158, ry: 0.13 },
-          { p: [0, 0.35, 0.05], rx: 0.155, ry: 0.128 },
-          { p: [0, 0.36, 0.15], rx: 0.13, ry: 0.118 },
-          { p: [0, 0.362, 0.222], rx: 0.094, ry: 0.104 },
-          { p: [0, 0.356, 0.262], rx: 0, ry: 0 },
-        ],
-        seg: 9,
-        // A level back, the ribs' spring, a round belly; the hindquarters squarer than the barrel; the
-        // hook bones at the hips and the pins either side of the tail head, what makes a cow a cow.
-        radial: (u, a) => {
-          const w = a > Math.PI ? Math.PI * 2 - a : a;
-          const hook = 0.12 * bump(u, 0.375, 0.09) * Math.max(0, Math.cos((w - 0.95) * 2.2)) ** 4;
-          const pin = 0.09 * bump(u, 0.17, 0.07) * Math.max(0, Math.cos((w - 0.45) * 2.5)) ** 4;
-          return (
-            (1 - 0.06 * Math.max(0, Math.cos(a)) ** 2) * (1 + 0.04 * Math.sin(a) ** 2 * bump(u, 0.25, 0.15)) +
-            hook +
-            pin
-          );
-        },
-        tint: (_n, p) => ({ t: patches(p) }),
-      });
-      // The brisket, deep between the forelegs.
-      b.ellipsoid([0, 0.27, 0.19], [0.07, 0.05, 0.07], 6, 2, () => FUR);
-      // The udder, and its four teats close up.
-      b.ellipsoid([0, 0.228, -0.17], [0.056, 0.042, 0.07], 7, 2, () => hexOf(nose));
-      if (near)
-        for (const [x, z] of [
-          [0.024, -0.14],
-          [-0.024, -0.14],
-          [0.024, -0.2],
-          [-0.024, -0.2],
-        ] as const)
-          b.tube(
-            [
-              [x, 0.2, z],
-              [x, 0.176, z],
-            ],
-            [0.0065, 0.005],
-            5,
-            hexOf(nose),
-          );
-    },
-    tail: (b, near) => {
-      // From the tail head between the pins, hanging to the hocks in a switch.
-      b.tube(
-        [
-          [0, 0.44, -0.318],
-          [0, 0.415, -0.342],
-          [0, 0.33, -0.348],
-          [0, 0.235, -0.342],
-        ],
-        [0.013, 0.011, 0.0082, 0.0072],
-        4,
-        FUR,
-      );
-      b.loft({
-        rings: [
-          { p: [0, 0.24, -0.342], rx: 0.008, ry: 0.008 },
-          { p: [0, 0.205, -0.341], rx: 0.019, ry: 0.019 },
-          { p: [0, 0.165, -0.338], rx: 0.015, ry: 0.015 },
-          { p: [0, 0.135, -0.335], rx: 0, ry: 0 },
-        ],
-        seg: 5,
-        radial: near ? (u, a) => 1 + 0.14 * Math.cos(a * 3) * u : undefined,
-        face: () => LIGHT,
-      });
-    },
-    tailRoot: [0, 0.438, -0.318],
-    head: (b, near) => {
-      // The neck, forward from the shoulders, with the dewlap under it down to the brisket.
-      b.loft({
-        rings: [
-          { p: [0, 0.34, 0.1], rx: 0.095, ry: 0.12 },
-          { p: [0, 0.368, 0.19], rx: 0.082, ry: 0.104 },
-          { p: [0, 0.385, 0.265], rx: 0.064, ry: 0.08 },
-          { p: [0, 0.4, 0.305], rx: 0.055, ry: 0.066 },
-        ],
-        seg: 7,
-        tint: (_n, p) => ({ t: patches(p) }),
-      });
-      b.loft({
-        rings: [
-          { p: [0, 0.325, 0.29], rx: 0, ry: 0 },
-          { p: [0, 0.31, 0.262], rx: 0.02, ry: 0.03 },
-          { p: [0, 0.285, 0.215], rx: 0.026, ry: 0.042 },
-          { p: [0, 0.268, 0.17], rx: 0.028, ry: 0.038 },
-          { p: [0, 0.265, 0.13], rx: 0, ry: 0 },
-        ],
-        seg: 5,
-        side: [1, 0, 0],
-        face: () => FUR,
-      });
-      // The long face: the poll, a broad flat brow at the eyes, the cheek and jaw, a wide muzzle.
-      b.loft({
-        rings: [
-          { p: [0, 0.452, 0.302], rx: 0, ry: 0 },
-          { p: [0, 0.449, 0.316], rx: 0.055, ry: 0.044 },
-          { p: [0, 0.433, 0.348], rx: 0.064, ry: 0.06 },
-          { p: [0, 0.406, 0.388], rx: 0.051, ry: 0.06 },
-          { p: [0, 0.379, 0.426], rx: 0.041, ry: 0.052 },
-          { p: [0, 0.357, 0.457], rx: 0.048, ry: 0.047 },
-          { p: [0, 0.346, 0.477], rx: 0.045, ry: 0.035 },
-          { p: [0, 0.341, 0.489], rx: 0, ry: 0 },
-        ],
-        seg: 9,
-        // The brow flat, the face dished below the eyes, the jaw's round under the cheek.
-        radial: (u, a) =>
-          1 -
-          0.08 * Math.max(0, Math.cos(a)) ** 4 * bump(u, 0.3, 0.25) -
-          0.05 * Math.sin(a) ** 2 * bump(u, 0.55, 0.15) +
-          0.09 * Math.max(0, -Math.cos(a)) * bump(u, 0.4, 0.2),
-        face: (i) => (i >= 5 ? hexOf(nose) : undefined),
-        tint: (_n, p) => ({
-          t: variant === 2 ? 0 : ss(0.0, 0.03, p[0]) * ss(0.36, 0.38, p[1]) * ss(0.4, 0.37, p[2]),
-        }),
-      });
-      // A tuft on the poll between the horns.
-      b.ellipsoid([0, 0.457, 0.312], [0.04, 0.02, 0.03], 6, 2, () => LIGHT);
-      for (const s of [-1, 1]) {
-        leafEar(
-          b,
-          near,
-          [s * 0.054, 0.437, 0.322],
-          [s * 0.098, 0.432, 0.318],
-          [s * 0.134, 0.42, 0.312],
-          0.025,
-          0.01,
-          FUR,
-          0xd9a59c,
-        );
-        b.tube(
-          [
-            [s * 0.038, 0.452, 0.316],
-            [s * 0.072, 0.467, 0.322],
-            [s * 0.088, 0.494, 0.334],
-            [s * 0.083, 0.512, 0.35],
-          ],
-          [0.0122, 0.0094, 0.006, 0],
-          5,
-          hexOf(HORN),
-        );
-        eye(b, near, [s * 0.058, 0.428, 0.356], [s * 0.9, 0.28, 0.3], 0.0092);
-        if (near) {
-          // The brow ridge over the eye, a lash line and a nostril in the wet muzzle.
-          b.ellipsoid([s * 0.054, 0.438, 0.356], [0.012, 0.006, 0.016], 5, 1, () => FUR);
-          b.dome(
-            [s * 0.019, 0.352, 0.48],
-            unit([s * 0.35, 0.3, 1]),
-            [1, 0, 0],
-            0.0075,
-            0.0052,
-            0.0016,
-            7,
-            1,
-            hexOf(0x9a6a64),
-          );
-        }
-      }
-    },
-    legs: fourLegs(
-      0.088,
-      0.165,
-      -0.215,
-      { upper: 0.17, lower: 0.122, bend: 1, rest: [0.18, -0.12] },
-      { upper: 0.19, lower: 0.115, bend: -1, rest: [-0.4, 0.22] },
-    ),
-    fore: leg,
-    hind: leg,
-    neck: [0, 0.3, 0.15],
-    muzzle: [0, 0.341, 0.489],
-    stride: 0.22,
-    pace: 0.15,
-    shadow: 0.34,
-  });
 }
 
 /**
@@ -878,16 +485,36 @@ function pony(variant: number, level: AnimalLevel): AnimalArt {
   });
 }
 
+/** What a beast is wearing or how old it is, beyond its breed (sheep.ts, cattle.ts): plain when absent. */
+export type AnimalGuise = SheepGuise | 'calf';
+
 const cache = new Map<string, AnimalArt>();
 const turn = new Matrix4();
 
-/** The parts of an animal in one of its coats (variant 0 to 2) at a level, cached. */
-export function animalArt(kind: AnimalKind, variant = 0, level: AnimalLevel = 'far'): AnimalArt {
+/**
+ * The parts of an animal of one of its breeds (variant 0 to 2) at a level, in a guise it has, cached.
+ * `coat` tells beasts of one breed apart where the breed is patched (a cow's map): only the bodies differ, so the
+ * rest of a herd stays in the batches it is in.
+ */
+export function animalArt(
+  kind: AnimalKind,
+  variant = 0,
+  level: AnimalLevel = 'far',
+  guise?: AnimalGuise,
+  coat = 0,
+): AnimalArt {
   const v = variant % 3;
-  const key = `${kind}:${v}:${level}`;
+  const map = kind === 'cow' ? coat % COW_MAPS : 0;
+  const key = `${kind}:${v}:${level}:${guise ?? (kind === 'sheep' ? 'fleece' : '')}:${map}`;
   let a = cache.get(key);
   if (!a) {
-    a = kind === 'cow' ? cow(v, level) : kind === 'pony' ? pony(v, level) : sheep(v, level);
+    if (kind === 'cow') {
+      a = cowArt(v, level, map, guise === 'calf');
+      if (map) {
+        const first = animalArt(kind, v, level, guise);
+        a = { ...first, body: a.body };
+      }
+    } else a = kind === 'pony' ? pony(v, level) : sheepArt(v, level, guise as SheepGuise | undefined);
     cache.set(key, a);
   }
   return a;
@@ -918,8 +545,9 @@ export function standingAnimal(
   variant: number,
   graze = 0,
   level: AnimalLevel = 'far',
+  guise?: AnimalGuise,
 ): BufferGeometry {
-  const a = animalArt(kind, variant, level);
+  const a = animalArt(kind, variant, level, guise);
   const [nx, ny, nz] = a.neck;
   const parts: BufferGeometry[] = [a.body.clone()];
   turn

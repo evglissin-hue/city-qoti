@@ -20,6 +20,7 @@ import {
   quadRest,
   quadStride,
   type AnimalArt,
+  type AnimalGuise,
   type AnimalKind,
   type AnimalLevel,
   type QuadMatrices,
@@ -39,7 +40,13 @@ import type { LayerContext, RenderLayer } from './types';
 
 interface Beast {
   kind: AnimalKind;
+  /** Its breed, which is its farm's (but for the odd black sheep), and what it wears this season. */
   variant: number;
+  guise: AnimalGuise | undefined;
+  /** Which of its breed's maps a cow wears. */
+  coat: number;
+  /** Its size among its kind. */
+  size: number;
   /** The pen in world units: corners of a rotated rect as origin and two edge vectors. */
   pen: { ox: number; oz: number; ux: number; uz: number; vx: number; vz: number };
   /** The pen's key (its building and index), to keep penmates from standing in one another. */
@@ -81,9 +88,22 @@ export interface QuadPools {
   whole: FramePool | null;
 }
 
-export function quadPools(scene: Scene, art: AnimalArt, material: Material, level: AnimalLevel): QuadPools {
+/** With `shared`, a part two beasts have in common (a ewe's body and a ram's) is one pool and one draw. */
+export function quadPools(
+  scene: Scene,
+  art: AnimalArt,
+  material: Material,
+  level: AnimalLevel,
+  shared?: Map<BufferGeometry, FramePool>,
+): QuadPools {
   const limbs = art.quad!.limbs;
-  const pool = (g: BufferGeometry): FramePool => new FramePool(scene, g.clone(), material);
+  const pool = (g: BufferGeometry): FramePool => {
+    const had = shared?.get(g);
+    if (had) return had;
+    const made = new FramePool(scene, g.clone(), material);
+    shared?.set(g, made);
+    return made;
+  };
   return {
     art,
     body: pool(art.body),
@@ -156,6 +176,30 @@ function angleDelta(a: number, b: number): number {
  */
 export function animalNear(dx: number, dz: number, height: number, near: number): boolean {
   return near > 0 && dx * dx + dz * dz + height * height < near * near;
+}
+
+/** The breed a farm keeps (0 to 2), and one of its beasts: about one in fourteen came from somewhere else. */
+export function breedOf(building: number, pen: number, i: number, herd: number): number {
+  const own = Math.floor(hash2(building, pen, 3) * 3);
+  if (herd < 4 || i === 0 || hash2(building * 97 + i, pen, 19) >= 0.07) return own;
+  return (own + 1 + Math.floor(hash2(building, i, 23) * 2)) % 3;
+}
+
+/**
+ * What a sheep wears by the season and the day (1 to 6): its fleece from autumn round to spring's end, the
+ * shears' work from summer's second day. A flock of four or more has a ram, of seven or more two.
+ */
+export function sheepGuise(i: number, flock: number, season: number, day: number): AnimalGuise {
+  const ram = (flock >= 4 && i === 1) || (flock >= 7 && i === 4);
+  const bare = season === 1 && day >= 2;
+  return ram ? (bare ? 'ramShorn' : 'ram') : bare ? 'shorn' : 'fleece';
+}
+
+/** The young in a pen: two lambs to three ewes in spring, a calf to three cows in spring and summer (then they have grown). */
+export function youngOf(kind: AnimalKind, herd: number, season: number): number {
+  if (kind === 'sheep') return season === 0 ? Math.round(herd * 0.67) : 0;
+  if (kind === 'cow') return season <= 1 ? Math.round(herd / 3) : 0;
+  return 0;
 }
 
 /** One pen's animals as the sound hears them: its kind, its building and its middle. */
@@ -261,6 +305,8 @@ export function animalsLayer(): AnimalsLayer {
   let herds: Herd[] = [];
   let offSpots: (() => void) | null = null;
   const pools = new Map<string, QuadPools>();
+  const shared = new Map<BufferGeometry, FramePool>();
+  let year = '';
   let dirty = true;
   let clock = 0;
   let near = 0;
@@ -279,12 +325,14 @@ export function animalsLayer(): AnimalsLayer {
   const local = new Vector3();
   const camPos = new Vector3();
 
-  function poolsFor(kind: AnimalKind, variant: number, level: AnimalLevel): QuadPools | null {
+  function poolsFor(b: Beast, level: AnimalLevel): QuadPools | null {
     if (!ctx) return null;
-    const key = `${kind}:${variant}:${level}`;
+    const coat = b.kind === 'cow' ? b.coat : 0;
+    const key = `${b.kind}:${b.variant}:${level}:${b.guise ?? ''}:${coat}`;
     let pl = pools.get(key);
     if (!pl) {
-      pl = quadPools(ctx.scene, animalArt(kind, variant, level), ctx.figures ?? ctx.material, level);
+      const art = animalArt(b.kind, b.variant, level, b.guise, coat);
+      pl = quadPools(ctx.scene, art, ctx.figures ?? ctx.material, level, shared);
       pools.set(key, pl);
     }
     return pl;
@@ -339,18 +387,39 @@ export function animalsLayer(): AnimalsLayer {
           x: o.x + (u.x + v.x) / 2,
           z: o.z + (u.z + v.z) / 2,
         });
-      for (let i = 0; i < pen.count; i++) {
+      const { season, day } = ctx!.env?.shown ?? { season: 0, day: 1 };
+      const young = youngOf(pen.kind, pen.count, season);
+      for (let i = 0; i < pen.count + young; i++) {
+        const child = i >= pen.count;
         const seed = b.id * 97 + pi * 13 + i;
         const prev = old.get(`${seed}`);
         const shape = { ox: o.x, oz: o.z, ux: u.x, uz: u.z, vx: v.x, vz: v.z };
+        // The young are of their mother's breed, and grow a little every day.
+        const variant = breedOf(b.id, pi, child ? i - pen.count : i, pen.count);
+        const sheep = pen.kind === 'sheep';
+        const guise = child
+          ? sheep
+            ? 'lamb'
+            : 'calf'
+          : sheep
+            ? sheepGuise(i, pen.count, season, day)
+            : undefined;
+        const size = child
+          ? 0.86 + (day + season * 6) * (sheep ? 0.05 : 0.025)
+          : 0.95 + hash2(seed, 8, 11) * 0.1;
+        // No two that graze together wear one map while there are maps enough.
+        const coat = (i + Math.floor(hash2(b.id, pi, 29) * 3)) % 3;
         if (prev) {
-          prev.pen = shape;
+          Object.assign(prev, { pen: shape, variant, guise, size, coat });
           next.push(prev);
           continue;
         }
         const beast: Beast = {
           kind: pen.kind,
-          variant: Math.floor(hash2(seed, 1, 3) * 3),
+          variant,
+          guise,
+          coat,
+          size,
           pen: shape,
           herd: b.id * 97 + pi * 13,
           x: 0,
@@ -497,8 +566,11 @@ export function animalsLayer(): AnimalsLayer {
 
   function draw(dt: number): boolean {
     if (!ctx) return false;
-    if (dirty) {
+    // The year is on them: lambs, shearing, a fleece again.
+    const today = `${ctx.env?.shown.season}:${ctx.env?.shown.day}`;
+    if (dirty || today !== year) {
       dirty = false;
+      year = today;
       collect();
     }
     clock += dt;
@@ -513,7 +585,7 @@ export function animalsLayer(): AnimalsLayer {
       // The near make inside its distance (the same forms, finer, with a face).
       const close = near > 0 && animalNear(b.x - camPos.x, b.z - camPos.z, camPos.y, near);
       if (close) nearCount++;
-      const pl = poolsFor(b.kind, b.variant, close ? 'near' : 'far');
+      const pl = poolsFor(b, close ? 'near' : 'far');
       if (!pl) continue;
       const art = pl.art;
       const legs = art.quad!.legs;
@@ -544,9 +616,9 @@ export function animalsLayer(): AnimalsLayer {
       e.set(0, b.heading, 0);
       q.setFromEuler(e);
       p.set(b.x, y, b.z);
-      base.compose(p, q, one);
+      base.compose(p, q, one.setScalar(b.size));
       // A soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
-      blobs?.push(b.x, y, b.z, art.stride * 0.55, art.stride * 0.85, b.heading);
+      blobs?.push(b.x, y, b.z, art.shadow * 0.52 * b.size, art.shadow * 0.86 * b.size, b.heading);
       // Head: down to the grass with the jaw working, up to look about, low and turned lying down.
       const grazing = (b.mode === 'graze' || (b.mode === 'walk' && b.nibble)) && b.rest < 0.05 && !night;
       const chew = grazing ? Math.sin(clock * 4.2 + b.seed) * 0.035 : 0;
@@ -629,7 +701,8 @@ export function animalsLayer(): AnimalsLayer {
     dispose() {
       offSpots?.();
       offSpots = null;
-      for (const pl of pools.values()) eachPool(pl, (p) => p.dispose());
+      for (const p of shared.values()) p.dispose();
+      shared.clear();
       pools.clear();
     },
   };
