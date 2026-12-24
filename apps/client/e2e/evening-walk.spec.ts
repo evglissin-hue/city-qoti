@@ -145,7 +145,9 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
     (window.__qoti as unknown as WalkHook).mirror().walk.value!.noticed.map((n) => n.text),
   );
 
-  // Home, and the night goes by. In the morning that is the card, and nothing else.
+  // Home, and the night goes by. In the morning that is the card, on both screens: all of what they noticed, and
+  // beside it only what the town would ask of the two of them and what will not wait, a line to a lane at most
+  // (TABLE.afterWalk and overWalk; packages/sim/test/table/deal.test.ts holds the deal to it).
   await a.keyboard.press('Escape');
   await b.keyboard.press('Escape');
   await expect.poll(async () => await now(a), { timeout: 60_000 }).toBeNull();
@@ -153,17 +155,23 @@ test('two of you lay a way, walk it, notice a thing each and sit down, and in th
     await page.evaluate(() =>
       (window.__qoti as unknown as WalkHook).submit({ t: 'time.setSpeed', speed: 3 }),
     );
-  for (const page of [a, b])
+  for (const page of [a, b]) {
+    const card = () =>
+      page.evaluate(() =>
+        (window.__qoti as unknown as WalkHook)
+          .mirror()
+          .table.value?.lines.map((l) => ({ text: l.text, walk: l.key.startsWith('walk:') })),
+      );
     await expect
       .poll(
-        () =>
-          page.evaluate(() =>
-            (window.__qoti as unknown as WalkHook)
-              .mirror()
-              .table.value?.lines.map((l) => l.text)
-              .sort(),
-          ),
+        async () =>
+          (await card())
+            ?.filter((l) => l.walk)
+            .map((l) => l.text)
+            .sort(),
         { timeout: 300_000, intervals: [2000] },
       )
       .toEqual([...said].sort());
+    expect((await card())!.filter((l) => !l.walk).length).toBeLessThanOrEqual(3);
+  }
 });
