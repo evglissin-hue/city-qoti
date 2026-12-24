@@ -534,7 +534,7 @@ export const curvedBench: Kit = {
     const s = new ShapeBuilder(opts?.lod ?? 'high');
     // A gentle crescent: seat faces -z (toward the arc's center), back to +z.
     roundSeat(s, 0.32, -0.75, 0.75, vary(palette.wood, rnd, 0.6), false, rnd);
-    return s.build().translate(0, 0, -0.18);
+    return s.stand().build().translate(0, 0, -0.18);
   },
 };
 
