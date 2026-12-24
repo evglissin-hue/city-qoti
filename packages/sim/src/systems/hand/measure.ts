@@ -12,7 +12,7 @@ import { placeState, shownName } from '../../state/evenings';
 import { findById } from '../../state/entities';
 import { worldIndex } from '../../state/worldIndex';
 import { dayIndex } from '../economy/time';
-import { placeIndex } from '../places';
+import { placeIndex, type PlaceIndex } from '../places';
 import { chebyshev, doorOf, manhattan } from '../residents/places';
 
 const S = MAP_SIZE;
@@ -225,9 +225,15 @@ export interface Company {
   all: Place[];
 }
 
+/** By the index of places they were read from: they change only when that does, and then it is a new one. */
+const known = new WeakMap<PlaceIndex, readonly Company[]>();
+
 /** The town's open places, each with the seats round it and every seat in one of them only. */
-export function companies(state: WorldState): Company[] {
-  const open = openPlaces(state);
+export function companies(state: WorldState): readonly Company[] {
+  const index = placeIndex(state);
+  const had = known.get(index);
+  if (had) return had;
+  const open = index.places.filter(openTo);
   const seats = open.filter(loose);
   const by = seatsBy(seats);
   const taken = new Set<PlaceId>();
@@ -243,6 +249,7 @@ export function companies(state: WorldState): Company[] {
       }
     out.push({ place, all });
   }
+  known.set(index, out);
   return out;
 }
 
