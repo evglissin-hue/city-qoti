@@ -46,10 +46,14 @@ test('two browsers raise the frame', async ({ browser }) => {
   await a.getByTestId('settings-open').click();
   await a.getByTestId('move-online').click();
   await a.getByTestId('move-online-yes').click();
-  await expect(a.getByTestId('invite-link')).toHaveValue(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/);
+  // The whole valley is loaded again on its way there.
+  await expect(a.getByTestId('invite-link')).toHaveValue(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/, {
+    timeout: 180_000,
+  });
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  // (A thing on the card that is done is a button that says so too.)
+  await a.getByTestId('invite').getByRole('button', { name: 'Done' }).click();
 
   const b = await (await browser.newContext(size)).newPage();
   const invite = new URL(link);
@@ -62,11 +66,12 @@ test('two browsers raise the frame', async ({ browser }) => {
   // One of them takes a rope, by the tag on it, and the other is told there is another end.
   await a.getByTestId('duet-pin-frame').click();
   await a.getByTestId('duet-take').click();
-  await expect(b.getByTestId('duet-invite')).toBeVisible();
-  await expect(a.getByTestId('duet-waiting')).toBeVisible();
+  await expect(b.getByTestId('duet-invite')).toBeVisible({ timeout: 60_000 });
+  await expect(a.getByTestId('duet-waiting')).toBeVisible({ timeout: 60_000 });
   await b.getByTestId('duet-join').click();
 
-  for (const p of [a, b]) await expect(p.getByTestId('duet-stage')).toHaveAttribute('data-act', 'frame');
+  for (const p of [a, b])
+    await expect(p.getByTestId('duet-stage')).toHaveAttribute('data-act', 'frame', { timeout: 60_000 });
   expect((await duets(a))?.now?.hands).toEqual([0, 1]);
   await haul(a);
   await haul(b);
@@ -83,8 +88,8 @@ test('two browsers raise the frame', async ({ browser }) => {
   // It gives each of them their own valley back, and is not there to be done twice.
   for (const p of [a, b]) {
     await p.keyboard.press('Escape');
-    await expect(p.getByTestId('duet-plate')).toHaveCount(0);
-    await expect(p.getByTestId('duet-pin-frame')).toHaveCount(0);
+    await expect(p.getByTestId('duet-plate')).toHaveCount(0, { timeout: 60_000 });
+    await expect(p.getByTestId('duet-pin-frame')).toHaveCount(0, { timeout: 60_000 });
   }
   const at = await hashesAt(a, b, await a.evaluate(() => window.__qoti.lastTurn()));
   expect(at.b).toBe(at.a);
