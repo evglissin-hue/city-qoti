@@ -120,6 +120,13 @@ describe('the valley’s year', () => {
     expect(pages).toHaveLength(moves.length);
     for (const m of moves) expect(pages.some((p) => p.text.includes(m.name!))).toBe(true);
     const names = moves.map((m) => m.name);
+    // Some bench near by remembers it, and who came out first.
+    const kept = s.places.flatMap((p) => p.memories ?? []).filter((m) => m.kind === 'valley-turn');
+    expect(kept.length).toBeGreaterThan(0);
+    for (const m of kept) {
+      expect(names.some((n) => m.text.includes(n!))).toBe(true);
+      expect(m.who).toHaveLength(1);
+    }
     live(s, due + 1, due + 3);
     expect(s.wilds.moves).toEqual([]);
     expect(s.wilds.deeds).toEqual([]);

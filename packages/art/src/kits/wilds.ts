@@ -701,8 +701,8 @@ export const looseStone: Kit = {
 };
 
 /** The stone nobody remembers putting there. Three cups are cut in it, which nobody remembers either. */
-export const standingStone: Kit = {
-  id: 'standing-stone',
+export const cuppedStone: Kit = {
+  id: 'cupped-stone',
   kind: 'decor',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 76);

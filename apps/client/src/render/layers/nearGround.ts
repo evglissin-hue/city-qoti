@@ -16,7 +16,7 @@ import { hash2 } from '../coords';
 import { createWorldEnv, type WorldEnv } from '../env';
 import { NEAR_GLSL } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
-import { SurfaceTiles, surfaceY } from '../surface';
+import { GROUND_FELT, SurfaceTiles, surfaceY } from '../surface';
 import { chunkNear, FillRule, VERGE_HALF } from './meadow';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -425,7 +425,8 @@ export function nearGroundLayer(): RenderLayer {
         'fieldOwner',
         'crop',
       ] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 2);
+        for (const rect of change.rects.get(layer) ?? [])
+          dirt.markRect(rect, layer === 'height' || layer === 'water' ? GROUND_FELT : 2);
     },
     frame() {
       if (!ctx || !env || !tiles) return false;

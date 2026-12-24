@@ -57,7 +57,7 @@ export const menhir: WildTurn = {
       terrain: Terrain.meadow,
       tree: 0,
       ...(move.parts[k] === WILD_PARTS.menhir
-        ? { piece: { def: 'standing-stone', rot: roll(state, 'wilds-menhir', 64, tile, 2) } }
+        ? { piece: { def: 'cupped-stone', rot: roll(state, 'wilds-menhir', 64, tile, 2) } }
         : move.answered &&
           tile === second &&
           apart(tile, move.tile) > 0 && { piece: { def: 'leaning-stone', rot: 9 } }),

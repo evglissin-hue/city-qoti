@@ -82,12 +82,8 @@ export function morningAfter(state: WorldState, ctx: TickCtx): void {
       ...(made && { snapshot: { focus: at, radius: 9 } }),
     });
     // The bench nearest it has something to say from now on, about whoever came out first and saw.
-    if (!made || m.name === undefined) continue;
-    const first = finderOf(state, m.tile);
-    remember(state, ctx, m.tile, MEMORY, first ? [first.id] : [], {
-      thing: m.name,
-      ...(first && { who: first.given }),
-    });
+    const first = made && m.name !== undefined ? finderOf(state, m.tile) : undefined;
+    if (first) remember(state, ctx, m.tile, MEMORY, [first.id], { thing: m.name! });
   }
 }
 

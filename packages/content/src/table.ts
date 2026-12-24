@@ -173,6 +173,8 @@ export const TABLE = {
     storyMost: 10,
     /** A place or a street still going by what stands on it. */
     name: 24,
+    /** Something happened on a spot, and there is nowhere left on it to sit and tell it: gone by morning. */
+    memories: 52,
     /** Good weather and food to spare: a picnic, or tea. */
     outing: 32,
     /** Somebody from away has asked for something and waits to hear; something of theirs to build. */
@@ -677,6 +679,15 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
       'Somebody would make things in {town}, given anywhere to make them.',
     ],
     closes: ['Workshops zoned along a street, a little way from where folk sleep.'],
+  }],
+  // A spot where something happened, and nothing on it any more to sit at. Before six in the morning.
+  ['memories-waiting', {
+    text: [
+      'Something happened here once, and there is nowhere left to sit and tell it.',
+      'There is a spot in town with a story to it, and nothing on it to sit on.',
+      'Something has gone from here, and what happened at it is still standing about.',
+    ],
+    closes: ['Somewhere to sit within two steps of the spot, before six in the morning, and it is kept.'],
   }],
   // Names. {place}, {n}.
   ['name-place', {

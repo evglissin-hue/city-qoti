@@ -79,6 +79,12 @@ export async function createFixtureValley(
   // ?meeting=open and the like sit the town down to a petition (app/meetingFixture.ts).
   const meeting = new URLSearchParams(location.search).get('meeting');
   if (meeting) (await import('./meetingFixture')).meetingFixture(state, meeting);
+  // ?riddle=open and the like put a riddle on the board (app/riddleFixture.ts).
+  const riddle = new URLSearchParams(location.search).get('riddle');
+  if (riddle) (await import('./riddleFixture')).riddleFixture(state, riddle);
+  // ?memories=town and the like give its places something to remember (app/memoriesFixture.ts).
+  const memories = new URLSearchParams(location.search).get('memories');
+  if (memories) (await import('./memoriesFixture')).memoriesFixture(state, memories);
   // ?wilds=told and the like bring the valley's turn on (app/wildsFixture.ts).
   const wilds = new URLSearchParams(location.search).get('wilds');
   if (wilds) (await import('./wildsFixture')).wildsFixture(state, wilds);

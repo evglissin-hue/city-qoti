@@ -195,6 +195,7 @@ describe('content', () => {
         'weathervane',
         // What the river, the wood and the hill leave where they have been (wilds.ts)
         'bramble-heap',
+        'cupped-stone',
         'giant-crown',
         'giant-roots',
         'giant-trunk',
@@ -203,7 +204,6 @@ describe('content', () => {
         'loose-stone',
         'low-snowdrift',
         'snowdrift',
-        'standing-stone',
         'valley-spring',
         // Signature pieces of the callings (locked until R3 brings callings back)
         'millstone-bench',

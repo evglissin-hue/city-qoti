@@ -1,8 +1,11 @@
 // Worker contract (docs/spec/20-architecture.md, I0 contracts). Additive changes only during waves.
 import type {
+  Command,
   InspectKind,
   InspectResult,
   LayerPatch,
+  MemoriesAtStake,
+  SeatId,
   SimEvent,
   ThreadSubject,
   ThreadView,
@@ -32,6 +35,8 @@ export type ToWorker =
   | { k: 'inspect'; reqId: number; kind: InspectKind; id: number }
   /** A Thread, the one sentence of where a thing came from and where it goes. Answered by `threaded`. */
   | { k: 'thread'; reqId: number; subject: ThreadSubject }
+  /** What a seat's commands would cost the places that remember, before they are sent. Answered by `staked`. */
+  | { k: 'stake'; reqId: number; seat: SeatId; cmds: Command[] }
   /** Debug only: nudges the state so this seat's hash drifts, for resync tests. */
   | { k: 'debugCorrupt' }
   /**
@@ -51,6 +56,8 @@ export type FromWorker =
   | { k: 'inspected'; reqId: number; data: InspectResult }
   /** Reply to `thread`; null when the subject is gone. */
   | { k: 'threaded'; reqId: number; data: ThreadView | null }
+  /** Reply to `stake`: the places that would lose what happened at them (none for most commands). */
+  | { k: 'staked'; reqId: number; data: MemoriesAtStake[] }
   /** Every 50 turns, and in reply to a hash request (with its reqId). */
   | { k: 'hash'; t: number; h: string; reqId?: number }
   | { k: 'snapshot'; reqId: number; t: number; data: Uint8Array }

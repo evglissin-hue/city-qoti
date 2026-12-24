@@ -229,6 +229,32 @@ export function isHay(field: number): boolean {
   return hash2(field % 1024, Math.floor(field / 1024), 711) < 0.3;
 }
 
+/** How a field is worked at a point. */
+export interface FieldRows {
+  field: number;
+  /** The way its rows run (unit), as its later hedges did. */
+  ux: number;
+  uz: number;
+  /** Tiles from its holding's middle to the point, along the rows and across them. */
+  along: number;
+  across: number;
+}
+
+/** The rows of the field at a point (tiles, fractional). */
+export function fieldRows(x: number, z: number): FieldRows {
+  const f = fieldAt(x, z, scratch);
+  const split = splitOf(f.a);
+  const dx = x - siteX(f.a);
+  const dz = z - siteZ(f.a);
+  return {
+    field: fieldId(f, x, z),
+    ux: -split.nz,
+    uz: split.nx,
+    along: dz * split.nx - dx * split.nz,
+    across: dx * split.nx + dz * split.nz,
+  };
+}
+
 /** The field a tile's middle lies in. */
 export function fieldOfTile(x: number, z: number): number {
   return fieldId(fieldAt(x + 0.5, z + 0.5, scratch), x + 0.5, z + 0.5);

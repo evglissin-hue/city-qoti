@@ -40,6 +40,9 @@ export type SoundCueId =
   | 'card-lift'
   | 'card-pass'
   | 'card-turn'
+  // The riddle's board: a note pinned up, a face crossed out in pencil
+  | 'pencil'
+  | 'pin'
   // The valley's own night: the river, the wood and the hill, each at its hour, where it is (`cueAt`)
   | 'turn-hill'
   | 'turn-river'

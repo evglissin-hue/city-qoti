@@ -55,6 +55,7 @@ import { comingDoors } from '../projects/turnout';
 import { frontOf, guardedDoor, richestStores, towers, valuables } from '../threats/api';
 import { invalidateRaiderGrid, raiderGrid, wallAt } from './grid';
 import { HELD_NERVE, heldBuilding, holding, holdingNow, judgeHeld, onHeldGround } from './held';
+import { rememberRaid, rememberWatch } from '../keepsakes/happenings';
 import { markRaid } from '../marks/write';
 
 const S = MAP_SIZE;
@@ -608,14 +609,16 @@ export function raidTick(state: WorldState, ctx: TickCtx): boolean {
   // Raiders at 0 flee, or are captured with two of the Watch beside them.
   for (const r of raid.raiders) {
     if (!active(r) || r.morale > 0) continue;
-    let near = 0;
+    const beside: EntityId[] = [];
     for (const w of raid.watch) {
       if (w.state !== 'guard' && w.state !== 'intercept') continue;
       const res = findById(state.residents, w.resident);
-      if (res && !res.inside && adjacent(res.tile, r.tile)) near++;
+      if (res && !res.inside && adjacent(res.tile, r.tile)) beside.push(res.id);
     }
-    if (near >= 2) capture(state, ctx, r);
+    if (beside.length >= 2) capture(state, ctx, r);
     else if (r.state !== 'flee') flee(state, r);
+    else continue;
+    rememberWatch(state, ctx, raid, r, beside);
   }
 
   // Folk caught outside near a raider get a fright (not those holding a spot).
@@ -713,6 +716,7 @@ export function endRaid(state: WorldState, ctx: TickCtx): void {
     held: heldViews(state, raid.held ?? []),
   };
   markRaid(state, ctx, raid, card.damage);
+  rememberRaid(state, ctx, raid, repelled);
   t.scheduled = null;
   for (const w of raid.watch) {
     const res = findById(state.residents, w.resident);

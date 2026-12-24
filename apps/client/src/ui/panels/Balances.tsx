@@ -21,6 +21,7 @@ import { coins, goodName } from '../format';
 import { GoodIcon } from '../goodIcons';
 import { Glyph } from '../icons';
 import { neighborName } from '../seasons';
+import { ClueSlips } from '../riddle/ClueSlip';
 import type { BalancesTab } from '../state';
 import { FAMILY_WORD } from '../village';
 import './balances.css';
@@ -176,6 +177,7 @@ function Families({ session, view }: { session: Session; view: BalancesView }) {
   const open = session.ui.balancesFamily.value;
   return (
     <div class="families" data-testid="families">
+      <ClueSlips session={session} at={['panel:balances', 'panel:balances:wares']} />
       <p class="small muted family-key" data-testid="family-key">
         Days in hand at today&apos;s use, then what one unit costs, then what the carrier moved in and out.
       </p>

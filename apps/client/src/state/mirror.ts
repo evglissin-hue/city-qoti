@@ -100,6 +100,7 @@ import {
   type TableView,
   type WalkView,
   type WildsView,
+  type SimEvent,
 } from '@qoti/sim';
 import type { WorkerUpdate } from '../worker/host';
 import { padLevel } from './pads';
@@ -145,6 +146,8 @@ export interface MirrorChange {
   snapshots: { id: EntityId; snapshot: ChronicleSnapshot }[];
   /** Together moments in this update (the closing dance, fireworks). */
   together: string[];
+  /** What was told at places that remember, in this update (one regular to somebody new to it). */
+  told?: Omit<Extract<SimEvent, { e: 'memory.told' }>, 'e'>[];
   /** First sightings in this update. */
   sightings: FieldGuideEntryView[];
   /** Raiders captured in this update, waiting for bandit.decide. */
@@ -744,6 +747,9 @@ export class Mirror implements MapReader {
           break;
         case 'life.event':
           change.life.push({ kind: e.kind, residents: e.residents, text: e.text });
+          break;
+        case 'memory.told':
+          (change.told ??= []).push(e);
           break;
         case 'season.started':
           this.seasonCard.value = e.c;

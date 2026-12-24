@@ -10,8 +10,11 @@ import { CallTags } from '../CallTags';
 import { GapTags } from '../GapTags';
 import { HandPanel } from '../hand/CardTable';
 import { MeetingPanel } from '../meeting/Meeting';
+import { Overheard } from '../memories/Overheard';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { RiddleMarks } from '../riddle/Marks';
+import { RiddlePanel } from '../riddle/Board';
 import { TableCard } from '../table/TableCard';
 import { AchievementsPanel } from './Achievements';
 import { AwayLetterPanel } from './AwayLetter';
@@ -104,6 +107,7 @@ export const panels: readonly PanelDef[] = [
   { id: 'minimap', side: 'overlay', component: Minimap },
   { id: 'notebook', side: 'book', component: NotebookPanel, lens: 'ledger', label: 'Notebook', icon: 'notebook', key: 'n', modes: STANDARD, order: 60 },
   { id: 'notes', side: 'left', component: NotesPanel },
+  { id: 'overheard', side: 'world', component: Overheard },
   { id: 'patterns', side: 'book', component: PatternBookPanel, lens: 'shared', label: 'Patterns', icon: 'patterns', key: 'b', modes: STANDARD, order: 20, wide: true },
   { id: 'peek', side: 'world', component: Peek },
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },
@@ -114,6 +118,8 @@ export const panels: readonly PanelDef[] = [
   { id: 'purse', side: 'book', component: PursePanel, lens: 'ledger', label: 'Purse', icon: 'coin', key: 'p', modes: STANDARD, order: 20 },
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
+  { id: 'riddle', side: 'overlay', component: RiddlePanel, modes: STANDARD },
+  { id: 'riddle-marks', side: 'world', component: RiddleMarks },
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },

@@ -7,7 +7,7 @@ import {
   InstancedInterleavedBuffer,
   InterleavedBufferAttribute,
   Mesh,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PerspectiveCamera,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
@@ -18,11 +18,13 @@ import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '..
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
 import { groundTexturesFor } from '../groundRead';
-import { NEAR_GLSL } from '../nearDetail';
+import { meadowPaint } from '../meadowPaint';
+import { NEAR_GLSL, viewDisc } from '../nearDetail';
 import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUniforms';
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
-import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
-import { WASH_GLSL } from '../washes';
+import { GROUND_FELT, RIM_TILES, SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
+import { LAID_BACK_GLSL, lin, STONE_GLSL, SWARD_LAYER, TURF_GLSL, turfUniforms } from '../turf';
+import { LIES, WASH_GLSL } from '../washes';
 import { pressedTiles } from '../wildsSigns';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
@@ -32,29 +34,41 @@ import { BEND_UNIT } from './roads';
  * The meadow carpet: soft grass blades over grass and meadow terrain round the view's focus,
  * within the preset's reach (`env.meadowCarpet`, none on Low). One instanced draw: the shared patch
  * is one tile's 50 blades (a triangle each) and each open tile is an instance, so the vertex shader
- * builds every blade from the painted ground's textures (color, lawn and meadow amounts, flags)
- * and the tile's corner heights. The blades take the ground's color and its low-frequency looks,
- * so the carpet and the painted ground read as one mass, and fade into the ground with distance.
+ * builds every blade from the painted ground's textures (color, lawn, what grows there, flags) and
+ * the tile's corner heights: tall and leaning together in the hay, low and splayed in short turf, wiry on
+ * the heath, none on bare rock. The blades take the ground's own paint (turf.ts), so the carpet and the
+ * painted ground read as one mass, and fade into the ground with distance.
  *
  * The CPU keeps one small instance array per chunk (16 x 16 tiles) and concatenates those near the
  * view into the instance buffer (a refill). A static layer: a refill is a static-layer event, and a
  * resting view stays on idle frames. It never casts shadows.
  */
 
-/** Blades in a tile's patch: a jittered 7 x 7 grid and one more. */
+/** Blades in a tile's patch: ten tufts of five. */
 export const BLADES_PER_TILE = 50;
+export const BLADES_PER_TUFT = 5;
 /** Floats an instance holds: aTile (x, z, center height, spare) and aHeights (four corners). */
 export const FLOATS_PER_TILE = 8;
 /** The instance buffer holds the tiles within this many times the reach of the fill center. */
 export const FILL_MARGIN = 1.25;
-/** Past this camera distance from the focus the carpet is hidden (the zoom fade ends at 150). */
-export const HIDE_DISTANCE = 150;
+/**
+ * How far from the eye a blade stands, for each tile of the preset's reach (`env.meadowCarpet`): 40 tiles on
+ * Medium. From farther off grass is paint (ground.ts, the dabs): a blade there is a pixel, and a meadow of
+ * them a hatching that costs more than the ground under it.
+ */
+export const EYE_REACH = 4 / 3;
+/** The ground that can carry blades, before the camera's feet (`viewDisc`). */
+const DISC = { ahead: 0.52, radius: 0.6 } as const;
 /** Frames the focus must hold still before the view counts as at rest. */
 export const REST_FRAMES = 12;
 /** Chunk rebuilds a frame. */
 const CHUNKS_PER_FRAME = 2;
 
-/** One tile's blades: 50 triangles, three vertices each, roots on a jittered grid over [0, 1)^2. */
+/**
+ * One tile's blades: 50 triangles, three vertices each. They stand in tufts, each a fan of five leaves out of
+ * one heart, for grass grows in tufts and an even pile of single blades reads as a carpet. The hearts are the
+ * first places of a low-discrepancy sequence, so ten of them cover a tile without a row to be seen.
+ */
 export function bladePatchGeometry(): InstancedBufferGeometry {
   const g = new InstancedBufferGeometry();
   const n = BLADES_PER_TILE * 3;
@@ -62,22 +76,15 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
   const blade = new Float32Array(n * 4);
   const corner = new Float32Array(n);
   for (let b = 0; b < BLADES_PER_TILE; b++) {
-    let u: number;
-    let v: number;
-    if (b < 49) {
-      const i = b % 7;
-      const j = Math.floor(b / 7);
-      u = (i + 0.12 + hash2(i, j, 301) * 0.76) / 7;
-      v = (j + 0.12 + hash2(i, j, 302) * 0.76) / 7;
-    } else {
-      u = 0.1 + hash2(7, 7, 303) * 0.8;
-      v = 0.1 + hash2(7, 7, 304) * 0.8;
-    }
-    const r1 = hash2(b, 3, 305);
-    const r2 = hash2(b, 4, 306);
+    const tuft = Math.floor(b / BLADES_PER_TUFT);
+    const u = (0.5 + (tuft + 1) * 0.7548776662466927) % 1;
+    const v = (0.5 + (tuft + 1) * 0.5698402909980532) % 1;
+    const own = hash2(b, 3, 305);
+    // Its place in the fan, -1 to 1.
+    const fan = ((b % BLADES_PER_TUFT) / (BLADES_PER_TUFT - 1)) * 2 - 1;
     for (let k = 0; k < 3; k++) {
       const o = b * 3 + k;
-      blade.set([u, v, r1, r2], o * 4);
+      blade.set([u, v, own, fan], o * 4);
       corner[o] = k;
     }
   }
@@ -92,15 +99,15 @@ export function bladePatchGeometry(): InstancedBufferGeometry {
   return g;
 }
 
-/** The fine things a tile's near patch holds (blades, seed heads, flowers, clover), by rank. */
+/** The fine things a tile's near patch holds (blades, seed heads, clover), by rank. */
 export const NEAR_PER_TILE = 240;
-/** Triangles each takes: a blade is a strip of three (foot, middle, tip); a flower's disc the same five points. */
+/** Triangles each takes: a blade is a strip of three (foot, middle, tip); a clover leaf's disc the same five points. */
 export const NEAR_TRIANGLES = 3;
 
 /**
  * The near patch: one tile's fine things for the near disc (`render/nearDetail.ts`), each a strip
- * of five points the vertex shader shapes into a curved blade, a seed head on its stalk, or a small
- * disc (a flower, a clover leaf) by the ground it stands on. They are ordered by rank on a
+ * of five points the vertex shader shapes into a curved blade, a seed head on its stalk, or the small
+ * disc of a clover leaf by the ground it stands on. They are ordered by rank on a
  * low-discrepancy sequence, so any first share of them covers the tile evenly: the layer draws only
  * the share the camera's distance can show, and the shader grows each in by its rank.
  */
@@ -152,6 +159,9 @@ export function keepsTile(layers: Mirror['layers'], i: number, floor?: ReadonlyS
   return (
     (t === Terrain.grass ||
       t === Terrain.meadow ||
+      // The hill's rock and the mountain's foot are turf with the rock coming up through it.
+      t === Terrain.rock ||
+      t === Terrain.mountain ||
       // A river's sandy bank is painted as grass down to the water, so it grows the carpet
       // too (before, a bank lay smooth and bare beside the meadow); only its shingle stays clear.
       (t === Terrain.sand && !shingleAt(layers.water, i % MAP_SIZE, Math.floor(i / MAP_SIZE)))) &&
@@ -256,6 +266,8 @@ export function buildMeadowChunk(
   tiles.cache(x0 - 2, z0 - 2, x0 + CHUNK_SIZE + 1, z0 + CHUNK_SIZE + 1);
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) {
     for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+      // (The rim is painted as the hills beyond, woods and all: layers/horizon.ts.)
+      if (Math.min(x, z, MAP_SIZE - 1 - x, MAP_SIZE - 1 - z) < RIM_TILES) continue;
       if (!keepsTile(L, z * MAP_SIZE + x, floor)) continue;
       const o = n * FLOATS_PER_TILE;
       out[o] = x;
@@ -385,6 +397,8 @@ export class FillRule {
 // Shaders
 
 const N = MAP_SIZE.toFixed(1);
+/** The two ways the grass lies (washes.ts), as angles. */
+const LIE_ANGLES = LIES.map(([x, z]) => Math.atan2(z, x).toFixed(4));
 
 const VERTEX_PARS = /* glsl */ `
 attribute vec4 aBlade;
@@ -394,12 +408,10 @@ attribute vec4 aHeights;
 uniform sampler2D uGroundColor;
 uniform sampler2D uGroundData;
 uniform sampler2D uGroundDetail;
-uniform vec3 uFocus;
+uniform highp sampler2DArray uMaps;
 uniform float uReach;
 uniform float uTime;
 uniform float uNight;
-uniform float uAutumn;
-uniform float uBare;
 uniform float uSnow;
 uniform float uDry;
 uniform float uStorm;
@@ -408,17 +420,23 @@ uniform int uLightCount;
 varying vec3 vQColor;
 varying vec3 vQGlow;
 varying vec2 vQXZ;
-// A flowering blade's head (rgb, and a 1 when it flowers) and how far up the blade a fragment is.
+// A seed head (rgb, and how much of one it is) and how far up the blade a fragment is.
 varying vec4 vQHead;
 varying float vQTip;
 #ifdef Q_NEAR
 // The near patch: a thing's rank and the roll that picks its kind; a disc's own plane (xy) and
-// what it is (z: 1 a flower, 2 a clover leaf, 0 a blade).
+// what it is (z: 1 a clover leaf, 0 a blade).
 attribute vec2 aRank;
 varying vec3 vQDisc;
 #endif
 ${NOISE_GLSL}
 ${WASH_GLSL}
+${TURF_GLSL}
+${STONE_GLSL}
+${LAID_BACK_GLSL}
+// How far over its root a vertex is, and the ground's own way up there.
+float qRise = 0.0;
+vec3 qGroundUp = vec3(0.0, 1.0, 0.0);
 ${NEAR_GLSL}
 ${GROUND_AO_GLSL}
 ${LIGHT_MAP_GLSL}
@@ -457,8 +475,41 @@ float qGlowSum(vec3 p) {
   return sum;
 }
 
-// One blade (one triangle): its position, the ground's normal, color and night glow. A blade whose
-// root is not open grass, or that has faded or been flattened away, collapses to a point.
+// How tall the verge lets a blade stand on a path's or a lane's own tile: 0 on the trodden band (the tile's
+// middle and the runs to the sides the road goes on, or a door's walk comes in), full a fifth of a tile off
+// it (vergeAmount is the same sum on the CPU).
+float qVerge(ivec2 ti, vec2 uv, float road, float flags) {
+  float pathHalf = road < 1.5 ? ${VERGE_HALF[0].toFixed(2)} : ${VERGE_HALF[1].toFixed(2)};
+  vec2 q = uv - 0.5;
+  float dmin = length(q);
+  // A bend (roadShape, layers/roads.ts) is a quarter circle of radius half a tile about the
+  // corner between the two sides it joins, so the blades keep off the arc, not the square.
+  float bendCode = mod(floor(flags / ${BEND_UNIT.toFixed(1)}), 8.0);
+  if (bendCode > 0.5) {
+    float bc = bendCode - 1.0;
+    vec2 bs = vec2(mod(bc, 2.0) > 0.5 ? 1.0 : -1.0, bc > 1.5 ? 1.0 : -1.0);
+    vec2 w = q - 0.5 * bs;
+    float al = atan(max(-w.x * bs.x, 0.0), max(-w.y * bs.y, 0.0));
+    dmin = length(w + 0.5 * vec2(bs.x * sin(al), bs.y * cos(al)));
+  }
+  for (int s = 0; s < 4; s++) {
+    ivec2 o = s == 0 ? ivec2(1, 0) : s == 1 ? ivec2(-1, 0) : s == 2 ? ivec2(0, 1) : ivec2(0, -1);
+    float kn = floor(texelFetch(uGroundData, ti + o, 0).r * 255.0 + 0.5);
+    bool joins = kn > 0.5 && kn < 15.5 && bendCode < 0.5;
+    if (kn > 15.5) {
+      float fr = kn - 16.0;
+      ivec2 f = fr < 0.5 ? ivec2(0, 1) : fr < 1.5 ? ivec2(-1, 0) : fr < 2.5 ? ivec2(0, -1) : ivec2(1, 0);
+      joins = f == -o;
+    }
+    if (!joins) continue;
+    vec2 b = vec2(o);
+    dmin = min(dmin, length(q - b * clamp(dot(q, b), 0.0, 1.0)));
+  }
+  return smoothstep(pathHalf + 0.03, pathHalf + 0.22, dmin);
+}
+
+// One blade: its position, the ground's normal, color and night glow. A blade whose root is not open grass,
+// or that has faded or been flattened away, collapses to a point.
 void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz) {
   vQHead = vec4(0.0);
 #ifdef Q_NEAR
@@ -492,52 +543,37 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
 
   ivec2 ti = ivec2(aTile.xy);
   vec4 dat = texelFetch(uGroundData, ti, 0);
-  float terr = floor(dat.g * 255.0 + 0.5);
   float road = floor(dat.r * 255.0 + 0.5);
   float flags = floor(dat.a * 255.0 + 0.5);
-  bool blocked = terr > 1.5 || road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
+  bool blocked = road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || mod(floor(flags / 4.0), 2.0) >= 1.0;
   if (blocked) return;
-  // The verge: on a path's or a lane's own tile the blades stand outside the trodden band
-  // (the tile's middle and the runs to the sides the road goes on, or a door's walk comes in),
-  // short at its edge and full a fifth of a tile out (vergeAmount is the same sum on the CPU).
-  float verge = 1.0;
-  if (road > 0.5) {
-    float pathHalf = road < 1.5 ? ${VERGE_HALF[0].toFixed(2)} : ${VERGE_HALF[1].toFixed(2)};
-    vec2 q = uv - 0.5;
-    float dmin = length(q);
-    // A bend (roadShape, layers/roads.ts) is a quarter circle of radius half a tile about the
-    // corner between the two sides it joins, so the blades keep off the arc, not the square.
-    float bendCode = mod(floor(flags / ${BEND_UNIT.toFixed(1)}), 8.0);
-    if (bendCode > 0.5) {
-      float bc = bendCode - 1.0;
-      vec2 bs = vec2(mod(bc, 2.0) > 0.5 ? 1.0 : -1.0, bc > 1.5 ? 1.0 : -1.0);
-      vec2 w = q - 0.5 * bs;
-      float al = atan(max(-w.x * bs.x, 0.0), max(-w.y * bs.y, 0.0));
-      dmin = length(w + 0.5 * vec2(bs.x * sin(al), bs.y * cos(al)));
-    }
-    for (int s = 0; s < 4; s++) {
-      ivec2 o = s == 0 ? ivec2(1, 0) : s == 1 ? ivec2(-1, 0) : s == 2 ? ivec2(0, 1) : ivec2(0, -1);
-      float kn = floor(texelFetch(uGroundData, ti + o, 0).r * 255.0 + 0.5);
-      bool joins = kn > 0.5 && kn < 15.5 && bendCode < 0.5;
-      if (kn > 15.5) {
-        float fr = kn - 16.0;
-        ivec2 f = fr < 0.5 ? ivec2(0, 1) : fr < 1.5 ? ivec2(-1, 0) : fr < 2.5 ? ivec2(0, -1) : ivec2(1, 0);
-        joins = f == -o;
-      }
-      if (!joins) continue;
-      vec2 b = vec2(o);
-      dmin = min(dmin, length(q - b * clamp(dot(q, b), 0.0, 1.0)));
-    }
-    verge = smoothstep(pathHalf + 0.03, pathHalf + 0.22, dmin);
-    if (verge < 0.02) return;
-  }
+  float verge = road > 0.5 ? qVerge(ti, uv, road, flags) : 1.0;
+  if (verge < 0.02) return;
 
+  // What grows here, as the ground is painted (turf.ts).
   vec2 mapUv = root / ${N};
   vec4 gd = textureLod(uGroundDetail, mapUv, 0.0);
-  float mown = gd.r;
-  float meadowK = gd.a;
+  vec4 cover = textureLod(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}), 0.0);
+  QTurf turf;
+  turf.blot = qBlots(root, vec2(0.0), vec2(0.0));
+  turf.broad = qBlotsBroad(root, vec2(0.0), vec2(0.0));
+  turf.fine = vec4(0.5);
+  turf.laid = vec4(0.5);
+  QSward s = qSwardAt(turf, gd, cover);
+  // The rock is bare.
+  if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
+  float clump = turf.blot.b * 0.6 + turf.blot.a * 0.4;
   float r1 = fract(aBlade.z + qHash(aTile.xy * 2.3 + aBlade.xy * 5.0));
-  float r2 = fract(aBlade.w + qHash(aTile.yx * 1.9 + 7.3));
+  float r2 = qHash(root * 9.1 + 2.0);
+  float r3 = qHash(root * 17.3 + 5.0);
+
+  // How high it stands: tall in the hay, a finger in the turf, a hand on the heath; and by the year.
+  float h = mix(0.075 + 0.075 * clump, 0.2 + 0.17 * clump, s.tall);
+  h = mix(h, 0.1 + 0.12 * turf.blot.a, s.heath);
+  h *= 1.0 + 0.3 * s.wet;
+  h = mix(h, 0.062, s.mown);
+  h *= mix(0.6 + 0.4 * uSward.x, uSward.x, s.tall) * (0.72 + 0.56 * r1);
+  float longK = smoothstep(0.12, 0.26, h);
 #ifdef Q_NEAR
   // Grass grows in tufts: each fine thing is drawn in toward the nearest tuft's heart (six a tile's
   // side, each a little off its place) and its blades fan out from it, taller at the heart. An even
@@ -546,40 +582,32 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   vec2 qCid = aTile.xy * 6.0 + qCell;
   vec2 qHeart = (qCell + 0.5 + (vec2(qHash(qCid * 0.37 + 1.1), qHash(qCid.yx * 0.53 + 4.7)) - 0.5) * 0.7) / 6.0;
   vec2 qOut = (uv - qHeart) * 6.0;
-  // Long meadow grass keeps its combed flow, with only a hint of the tuft.
-  float qTuft = 0.66 * (1.0 - mown) * (1.0 - 0.78 * meadowK);
+  float qTuft = 0.7 * (1.0 - s.mown);
   uv = mix(uv, qHeart, qTuft);
   root = aTile.xy + uv;
   xz = root;
   gy = qTileHeight(uv, grad);
   pos = vec3(root.x, gy - 0.008 - 0.05 * min(1.0, length(grad)), root.y);
   nrm = normalize(vec3(-grad.x, 1.0, -grad.y));
-#endif
-  float h = mix(mix(0.13, 0.30, meadowK), 0.07, mown) * (0.7 + 0.6 * r1);
-  vec4 gc = textureLod(uGroundColor, mapUv, 0.0);
-  float growing = (1.0 - uAutumn) * (1.0 - uBare);
-#ifdef Q_NEAR
-  // The near grass stands in soft clumps with thin places between, never an even pile; a mown lawn
-  // stays short and level, and the trodden edge of a path is sparse.
-  float clump = qNoise(root * 1.7 + 11.0) * 0.62 + qNoise(root * 4.9 + 2.0) * 0.38;
-  float roll = qHash(root * 37.1 + 0.7);
-  if (roll > mix(0.2 + 1.25 * clump, 1.0, mown * 0.85) || roll > verge * 1.2) return;
-  // Short rough grass stands a touch taller close to, so the ground at the feet is grass, not paint.
-  h *= mix(0.55 + 0.8 * clump, 1.12 + 0.24 * clump, mown) * 0.92 * (1.0 + 0.2 * (1.0 - meadowK) * (1.0 - mown));
-  // What it is, by the ground: seed heads over a meadow (sparse in summer, more as the year ripens), flowers where
-  // the ground's own drifts bloom and a daisy or two in the lawn's patches, clover in short grass.
+  // Thin places between the clumps; the trodden edge of a path is sparse.
+  float roll = qHash(root * 37.1 + aBlade.z);
+  if (roll > mix(0.35 + 1.1 * clump, 1.0, max(s.mown * 0.85, s.tall * 0.6)) || roll > verge * 1.2) return;
+  h *= mix(1.0, 1.16 + 0.24 * clump, s.mown);
+  // What it is: a seed head over the long grass, a clover leaf in the short, else a blade.
   float kr = aRank.y;
-  float lawnDaisy = smoothstep(0.52, 0.72, qNoise(root * 0.55 + 70.0)) * (1.0 - meadowK);
-  float pSeed = ((0.075 + 0.085 * uAutumn) * meadowK) * (1.0 - mown) * (1.0 - 0.6 * uBare);
-  float pFlower = ((0.02 + 0.07 * meadowK) * smoothstep(0.02, 0.5, gc.a) + 0.034 * lawnDaisy) * growing;
-  float pClover = 0.5 * smoothstep(0.6, 0.7, qNoise(root * 0.33 + 40.0) * 0.8 + qNoise(root * 1.9 + 3.0) * 0.2) * (1.0 - meadowK) * (1.0 - 0.7 * uBare);
-  float kind = kr < pSeed ? 1.0 : kr < pSeed + pFlower ? 2.0 : kr < pSeed + pFlower + pClover ? 3.0 : 0.0;
-  if (kind == 1.0) h = h * 1.3 + 0.03;
+  float pSeed = 0.11 * s.tall * smoothstep(0.55, 0.95, uSward.x) + 0.05 * s.heath;
+  float pClover = 0.5 * smoothstep(0.6, 0.8, turf.blot.g * 0.8 + turf.blot.a * 0.2) * (1.0 - s.tall) * (1.0 - s.heath) * (1.0 - 0.7 * uBare);
+  float kind = kr < pSeed ? 1.0 : kr < pSeed + pClover ? 3.0 : 0.0;
+  if (kind == 1.0) h = h * 1.35 + 0.03;
+#else
+  // Tufts stand close in the hay and on a lawn, apart in rough turf.
+  float roll = qHash(root * 37.1 + 0.7);
+  if (roll > max(0.5 + 0.55 * clump, max(s.tall, s.mown)) * (1.0 - 0.25 * s.heath)) return;
+  // One leaf in a tall tuft is a stalk with its head on: in one triangle, narrow at the foot and wide at the top.
+  bool seedy = abs(aBlade.w) < 0.1 && r3 < s.tall * smoothstep(0.62, 0.95, uSward.x) * 0.45;
+  if (seedy) h *= 1.32;
 #endif
   float h0 = h;
-  // How long the blade grows (before any fade): long grass keeps a deep pile, short grass and
-  // lawns a gentle texture with little contrast, so they never read as dark stipple.
-  float longK = smoothstep(0.12, 0.26, h);
   // Soft edges toward tiles without carpet (aTile.w: 1 left, 2 right, 4 down, 8 up).
   float e = 1.0;
   float bits = aTile.w;
@@ -588,9 +616,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (mod(floor(bits / 4.0), 2.0) >= 1.0) e = min(e, uv.y);
   if (mod(floor(bits / 8.0), 2.0) >= 1.0) e = min(e, 1.0 - uv.y);
   h *= smoothstep(0.0, 0.5, e) * verge;
-  float d = distance(root, uFocus.xz);
-  h *= 1.0 - smoothstep(0.55 * uReach, uReach, d);
-  h *= 1.0 - smoothstep(110.0, 150.0, distance(cameraPosition, uFocus));
+  h *= 1.0 - smoothstep(0.62 * uReach, uReach, distance(cameraPosition, vec3(root.x, gy, root.y)));
 
   // Snow: the ground's cover estimate at the root (qGroundSeason), shrinking and whitening blades.
   float snowK = 0.0;
@@ -598,37 +624,44 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   if (uSnow > 0.001) {
     float shelter = clamp((1.0 - ao) * 4.0, 0.0, 1.0);
     float n = qNoise(root * 0.7) * 0.65 + qNoise(root * 2.9 + 9.0) * 0.35;
-    float cover = smoothstep(0.25, 0.65, n * 0.8 + uSnow * 0.75 + shelter * 0.35 * uSnow - 0.2);
-    cover *= smoothstep(0.0, 0.08, gy - ${WATER_Y.toFixed(3)});
-    cover *= 1.0 - 0.18 * smoothstep(0.58, 0.85, qNoise(root * 0.23 + 31.0)) * (1.0 - shelter);
-    snowK = clamp(cover * uSnow, 0.0, 0.94);
-    h *= 1.0 - 0.8 * snowK;
+    float snow = smoothstep(0.25, 0.65, n * 0.8 + uSnow * 0.75 + shelter * 0.35 * uSnow - 0.2);
+    snow *= smoothstep(0.0, 0.08, gy - ${WATER_Y.toFixed(3)});
+    snow *= 1.0 - 0.18 * smoothstep(0.58, 0.85, qNoise(root * 0.23 + 31.0)) * (1.0 - shelter);
+    snowK = clamp(snow * uSnow, 0.0, 0.94);
+    // Long grass bends under it and shows through; short grass is gone.
+    h *= 1.0 - mix(0.82, 0.5, s.tall) * snowK;
   }
   if (h < 0.01) return;
 
-  // Comb: a slowly turning direction field, a little apart per blade.
-  float ang = (qNoise(root * 0.11) * 2.0 + (r2 - 0.5) * 0.18) * 3.14159;
-  vec2 dir = vec2(cos(ang), sin(ang));
-  vec2 perp = vec2(-dir.y, dir.x);
-  float lean = mix(0.35, 0.65, qHash(root * 17.3)) * h;
-  float width = mix(mix(0.065, 0.09, qHash(root * 9.1 + 2.0)), mix(0.05, 0.075, qHash(root * 9.1 + 2.0)), longK);
-  width *= 1.0 - 0.2 * mown;
+  // It leans the way the grass lies here (LIES), a tuft's leaves fanned out about that: hard over and close in
+  // the hay, every way in short turf.
+  float lie = qLieOf(turf.blot, turf.broad) < 0.5 ? ${LIE_ANGLES[0]} : ${LIE_ANGLES[1]};
+  float own = (turf.blot.r - 0.5) * 1.3 + (r2 - 0.5) * mix(2.6, 0.7, s.tall);
+  float spread = mix(2.3, 0.85, s.tall);
 #ifdef Q_NEAR
+  float qFar = min(1.3, length(qOut) * 1.6);
+  float ang = lie + own + (aBlade.z - 0.5) * 2.0 * spread;
+  vec2 dir = vec2(cos(ang), sin(ang));
+  dir = normalize(mix(dir, normalize(qOut + vec2(0.0001)), 0.6 * (1.0 - s.mown) * (1.0 - 0.6 * s.tall)));
   // Everything that shrinks the carpet's blades here (an edge, a path, the reach, snow) and the
   // thing's own growing in.
   float live = h / max(h0, 0.0001) * qGrow;
-  h *= qGrow;
-  float qFar = min(1.3, length(qOut) * 1.6);
-  dir = normalize(mix(dir, normalize(qOut + vec2(0.0001)), 0.6 * qTuft / 0.66));
-  perp = vec2(-dir.y, dir.x);
-  h *= mix(1.0, 1.18 - 0.4 * qFar, qTuft / 0.66);
-  lean = mix(0.3, 0.6, qHash(root * 17.3)) * h * mix(1.0, 0.55 + 0.9 * qFar, qTuft / 0.66);
+  h *= qGrow * mix(1.0, 1.18 - 0.4 * qFar, 1.0 - s.mown);
+  float lean = mix(0.3, 0.68, r3) * h * (0.6 + 0.6 * qFar) * (1.0 + 0.25 * s.tall);
   // A fine blade keeps a blade's proportions whatever its height (short grass with wide blades reads as teeth).
-  width = clamp(h0 * mix(0.1, 0.16, qHash(root * 9.1 + 2.0)), 0.013, 0.034) * (0.6 + 0.4 * qGrow);
+  float width = clamp(h0 * mix(0.1, 0.16, r2), 0.013, 0.032) * (0.6 + 0.4 * qGrow) * (1.0 - 0.35 * s.heath);
 #else
+  float ang = lie + own + aBlade.w * spread;
+  vec2 dir = vec2(cos(ang), sin(ang));
+  pos.xz += vec2(-dir.y, dir.x) * aBlade.w * 0.02;
+  float lean = mix(0.3, 0.6, r1) * h * mix(0.8 + 0.5 * abs(aBlade.w), 1.15, s.tall);
+  // Broader from farther off, where a tuft is one stroke of the brush and not five hairs.
+  float width = mix(0.05, 0.075, r1) * (1.0 - 0.45 * s.heath) * (1.0 - 0.2 * s.mown);
+  width *= 1.0 + 0.75 * smoothstep(9.0, 18.0, distance(cameraPosition, vec3(root.x, gy, root.y)));
   // Short grass most of all: its broad blades are teeth from close to.
-  width *= 1.0 - mix(0.62, 0.4, longK) * nearK;
+  width *= 1.0 - mix(0.6, 0.42, longK) * nearK;
 #endif
+  vec2 perp = vec2(-dir.y, dir.x);
 
   // Sway on the clock that stops at rest. The one wind (render/wind.ts): a gust rolls across
   // the meadow as a band of blades pressed downwind, their tips lifted into the light, over a small
@@ -657,116 +690,87 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
     pos.xz += perp * (0.5 * width * wAt * qSide) + tip * (up * up);
     pos.y += h * up * (1.12 - 0.12 * up);
   } else {
-    // A disc: five points round a middle, a touch off level, riding the grass top (a flower) or
-    // low among the blades (a clover leaf).
+    // A clover leaf: five points round a middle, a touch off level, low among the blades.
     float ix = aCorner < 0.5 ? 0.0 : aCorner < 1.5 ? 1.0 : aCorner < 2.5 ? 4.0 : aCorner < 3.5 ? 2.0 : 3.0;
     float a = ix * 1.2566 + r2 * 6.2832;
     vec2 lp = vec2(cos(a), sin(a));
-    bool flower = kind < 2.5;
-    float rad = flower ? mix(0.02, 0.031, r1) * (1.0 - 0.15 * mown) : mix(0.036, 0.054, r1);
-    float hh = flower ? max(0.045, h0 * mix(0.8, 1.05, r2)) : 0.016 + 0.022 * r1;
-    rad *= live;
-    hh *= live;
-    vec2 ride = flower ? tip * (hh / max(h, 0.02)) * 0.8 : vec2(0.0);
-    pos += vec3(lp.x * rad + ride.x, hh + dot(lp, dir) * rad * (flower ? 0.3 : 0.18), lp.y * rad + ride.y);
-    vQDisc = vec3(lp, flower ? 1.0 : 2.0);
+    float rad = mix(0.036, 0.054, r1) * live;
+    pos += vec3(lp.x * rad, (0.016 + 0.022 * r1) * live + dot(lp, dir) * rad * 0.18, lp.y * rad);
+    vQDisc = vec3(lp, 1.0);
     vQTip = 0.0;
   }
 #else
-  if (aCorner < 0.5) pos.xz -= perp * (0.5 * width);
+  if (seedy) {
+    // The head is the wide end, over the tops of the rest.
+    vQTip = aCorner > 1.5 ? 0.0 : 1.0;
+    if (aCorner < 1.5) pos += vec3(tip.x, h, tip.y) + vec3(perp.x, 0.0, perp.y) * (aCorner < 0.5 ? -0.5 : 0.5) * width * 0.72 * (1.0 - nearK);
+  } else if (aCorner < 0.5) pos.xz -= perp * (0.5 * width);
   else if (aCorner < 1.5) pos.xz += perp * (0.5 * width);
   else pos += vec3(tip.x, h, tip.y);
 #endif
+  qRise = pos.y - gy;
+  qGroundUp = nrm;
+  // A tuft's leaves catch the light each on its own side of it.
+  nrm = normalize(nrm + vec3(dir.x, 0.0, dir.y) * 0.3 * (1.0 - s.mown));
 
-  // Color: the ground's at the root, with its low-frequency looks repeated (ground.ts qGround).
-  vec3 c = gc.rgb;
-  c = qGrassWash(root, c, mown);
-  c = mix(c, c * vec3(0.97, 1.03, 0.95), mown * 0.6);
-  float comb = qNoise(vec2(root.x * 3.0 + root.y * 7.5, root.y * 2.0 - root.x * 1.2));
-  c = mix(c, c * vec3(1.1, 1.07, 0.82), meadowK * smoothstep(0.45, 0.85, comb) * 0.55);
-  c *= 1.0 - meadowK * 0.06 * (1.0 - comb);
-  c = mix(c, c * vec3(0.8, 0.9, 0.7), meadowK * (1.0 - smoothstep(0.2, 0.5, comb)) * 0.35);
-  float grow = growing;
-  float v1 = qNoise(root * 0.55 + 17.0);
-  float v2 = qNoise(root * 1.7 + 5.0);
-  c = mix(c, c * mix(vec3(0.93, 1.05, 0.89), vec3(1.08, 1.03, 0.8), v1), meadowK * grow * 0.55);
-  c = mix(c, c * vec3(1.04, 1.0, 1.08), meadowK * grow * smoothstep(0.7, 0.9, v2) * 0.25);
-  vec3 gold = mix(vec3(1.22, 0.96, 0.54), vec3(1.06, 0.78, 0.48), v2);
-  c = mix(c, c * gold, uAutumn * (0.4 + 0.4 * meadowK) * (0.7 + 0.3 * v1));
-  // The soil showing through (ground.ts qGround): thin ground goes straw-pale in patches, rich
-  // ground a touch deeper with its clover.
+  // Color: the ground's own paint at the root (ground.ts qGround), a tone of its own to each tuft.
+  vec3 c = textureLod(uGroundColor, mapUv, 0.0).rgb;
   float soil = gd.b * 2.0 - 1.0;
-  float thinSoil = clamp(-soil * 1.6 - 0.35, 0.0, 1.0);
-  float richSoil = clamp(soil * 1.6 - 0.35, 0.0, 1.0);
-  float soilPatch = smoothstep(0.55, 0.85, qNoise(root * 1.9 + 21.0));
-  c = mix(c, c * vec3(1.12, 0.98, 0.78), thinSoil * soilPatch * 0.3);
-  c = mix(c, c * vec3(0.8, 0.93, 0.76), richSoil * 0.04);
-  if (uDry > 0.001) {
-    float dryPatch = 0.6 + 0.4 * qNoise(root * 0.6 + 4.0);
-    c = mix(c, c * vec3(1.12, 1.0, 0.68), uDry * 0.55 * dryPatch);
-  }
+  c = mix(c, c * vec3(0.8, 0.93, 0.76), clamp(soil * 1.6 - 0.35, 0.0, 1.0) * 0.5 * smoothstep(0.62, 0.8, turf.blot.a));
+  c = mix(c, c * vec3(1.12, 0.98, 0.78), clamp(-soil * 1.6 - 0.35, 0.0, 1.0) * 0.6 * smoothstep(0.5, 0.8, turf.blot.b));
+  c = qSwardColor(turf, s, c);
+  if (uDry > 0.001) c = mix(c, c * vec3(1.12, 1.0, 0.68), uDry * 0.55 * (0.6 + 0.4 * turf.blot.r));
+  c *= mix(vec3(0.88, 0.95, 0.98), vec3(1.13, 1.07, 0.92), mix(r2, 0.5, 0.6 * s.mown));
   c *= ao * mix(1.0, 0.97, 1.0 - ao) + (1.0 - ao) * vec3(0.0, 0.004, 0.012);
+  c = qByMoon(c, uNight);
 
-  // The blade's own gradient: feet deep in the pile, the tip lighter and a touch warmer.
-  // Long grass keeps a deep pile; short grass and a mown lawn even out to the painted ground's
-  // own value (a blade's area leans to its foot, so foot and tip average a touch under 1).
-  float lawn = max(mown, 0.0);
-  vec3 foot = c * mix(mix(0.82, 0.74, longK), 0.8, lawn);
-  vec3 top = c * mix(mix(1.15 + 0.06 * r2, 1.2 + 0.1 * r2, longK), 1.12 + 0.06 * r2, lawn) * vec3(1.03, 1.01, 0.95);
+  // The blade's own gradient: feet deep in the pile, the tip lighter and a touch warmer. Long grass keeps a
+  // deep pile; short grass and a mown lawn even out to the painted ground's own value (a blade's area leans
+  // to its foot, so foot and tip average a touch under 1).
+#ifdef Q_NEAR
+  vec3 foot = c * mix(mix(0.84, 0.66, longK), 0.8, s.mown);
+#else
+  // (The broad blades rise out of the paint they stand on: a dark foot to each is a field of slashes.)
+  vec3 foot = c * mix(mix(0.94, 0.86, longK), 0.86, s.mown);
+#endif
+  vec3 top = c * mix(mix(1.12, 1.2, longK) + 0.1 * r1, 1.13, s.mown) * vec3(1.03, 1.01, 0.94);
   // A gust's crest bends the blades over to their paler side: a soft brightening wave.
   // The underside is paler and a touch silvery, so the band reads as light, not as a lighter green.
   // The band shows on any breezy day (its shape, not its strength); a still day has none.
-  float sheen = g / max(uWindGust, 0.25) * smoothstep(0.08, 0.45, uWindGust) * (0.45 + 0.55 * longK) * 0.85;
+  float sheen = g / max(uWindGust, 0.25) * smoothstep(0.08, 0.45, uWindGust) * (0.4 + 0.6 * longK) * 0.85;
   top = mix(top, top * vec3(1.22, 1.27, 1.2) + vec3(0.012), sheen);
   foot *= 1.0 + 0.06 * g;
-  // Wildflowers: a share of blades carry a small head at the tip in the ground's flower colors.
-  // Only the head (the fragment shader paints the top fifth), never the whole blade: drifts of
-  // blades combed one way and colored foot to tip read as hatching, the owner's "stripes". The
-  // night takes them as it takes the rest (lighting.ts, the moon's muting); they half close too.
-  float bloom = gc.a;
-#ifdef Q_NEAR
-  // Among the fine blades fewer carry a head: the flowers there are discs of their own.
-  if (kind < 0.5 && bloom > 0.01 && qHash(root * 91.7) < 0.1 * bloom * qDrift(root)) {
-#else
-  if (bloom > 0.01 && qHash(root * 91.7) < 0.42 * bloom * qDrift(root)) {
-#endif
-    vec3 fc = qDriftColor(root, qHash(root * 53.1));
-    vQHead = vec4(fc, 1.0 - 0.5 * uNight);
-  }
+  // A seed head: purple and buff in June by the drift, straw by August.
+  vec3 ripe = mix(mix(${lin(0xcdbf8a)}, ${lin(0xb79a92)}, smoothstep(0.4, 0.75, turf.blot.g)), ${lin(0xe0c88e)}, max(uSward.y, uAutumn));
 #ifdef Q_NEAR
   // Close to, the pile has depth: the feet stand in their own shade and the tips catch the light.
   // A mown lawn most of all: a short pile whose tips catch the light, in soft patches of a tone
   // (never stripes), or it is felt.
-  float pile = 0.94 + 0.12 * qNoise(root * 0.45 + 51.0);
-  foot *= mix(0.77, 0.78 * pile, lawn);
-  top *= mix(1.05, 1.2 * pile, lawn);
+  float pile = 0.94 + 0.12 * turf.blot.g;
+  foot *= mix(0.8, 0.78 * pile, s.mown);
+  top *= mix(1.05, 1.2 * pile, s.mown);
   if (kind > 0.5 && kind < 1.5) {
-    // A seed head: straw over the summer green, buff and russet by autumn.
-    vec3 straw = mix(qSrgb(vec3(0.83, 0.77, 0.52)), qSrgb(vec3(0.74, 0.58, 0.38)), uAutumn);
     // From the near disc's fringe a head is still a green blade: it ripens as the eye comes close,
     // so the fringe never shows as a band of straw flecks.
-    vQHead = vec4(mix(straw, top, 0.3 + 0.22 * (1.0 - uAutumn)) * (0.9 + 0.2 * r2) * (0.55 + 0.45 * ao), 0.9 * smoothstep(0.2, 0.7, nearK));
+    vQHead = vec4(mix(ripe, top, 0.2) * (0.9 + 0.2 * r2) * (0.55 + 0.45 * ao), 0.9 * smoothstep(0.2, 0.7, nearK));
+  }
+#else
+  if (seedy) {
+    ripe = qByMoon(ripe, uNight) * (0.92 + 0.2 * r1) * (0.6 + 0.4 * ao);
+    vQHead = vec4(ripe, 0.8);
   }
 #endif
   if (snowK > 0.0) {
     vec3 white = qSrgb(vec3(0.95, 0.94, 0.91));
-    foot = mix(foot, white * 0.9, snowK);
-    top = mix(top, white, min(1.0, snowK * 1.1));
+    foot = mix(foot, white * 0.9, snowK * (1.0 - 0.4 * s.tall));
+    top = mix(top, white, min(1.0, snowK * 1.1) * (1.0 - 0.55 * s.tall));
   }
 #ifdef Q_NEAR
   col = mix(foot, top, qT);
-  if (kind > 2.5) {
-    // Clover: a cooler, deeper green than the grass round it, leaf by leaf a little apart.
-    col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
-  } else if (kind > 1.5) {
-    // A flower in the ground's own flower colors (the lawn's are daisies); half shut by night.
-    vec3 fc = qDriftColor(root, qHash(root * 53.1));
-    if (meadowK < 0.5 && gc.a < 0.3) fc = qSrgb(vec3(0.95, 0.94, 0.9));
-    col = mix(top, fc * (0.6 + 0.4 * ao), 1.0 - 0.5 * uNight);
-    if (snowK > 0.3) col = top;
-  }
+  // Clover: a cooler, deeper green than the grass round it, leaf by leaf a little apart.
+  if (kind > 2.5) col = mix(foot, top, 0.5) * vec3(0.8, 0.97, 0.78) * (0.92 + 0.16 * r2);
 #else
-  col = aCorner > 1.5 ? top : foot;
+  col = aCorner > 1.5 != seedy ? top : foot;
 #endif
 
   // Night: the ground's own lamplight at the root, so blade and ground read as one lit mass (V2X:
@@ -798,7 +802,7 @@ ${NOISE_GLSL}
 `;
 
 /**
- * The carpet's material: standard and matte like the ground, the blade built in the vertex shader.
+ * The carpet's material: matte like the ground, the blade built in the vertex shader.
  * With `fine` it is the near patch's (`nearPatchGeometry`), the same ground colors on finer things.
  */
 export function createMeadowMaterial(
@@ -807,8 +811,8 @@ export function createMeadowMaterial(
   reach: { value: number },
   near: NearUniforms = nearUniforms(),
   fine = false,
-): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
+): MeshLambertMaterial {
+  const m = new MeshLambertMaterial({ side: DoubleSide });
   // The light map, as the ground reads it, unless ?debug&lights=loop keeps the loop.
   if (!LIGHT_LOOP) m.defines = { ...m.defines, Q_LIGHT_MAP: '' };
   if (fine) m.defines = { ...m.defines, Q_NEAR: '' };
@@ -817,13 +821,13 @@ export function createMeadowMaterial(
       uGroundColor: { value: tex.color },
       uGroundData: { value: tex.data },
       uGroundDetail: { value: tex.detail },
+      uMaps: { value: tex.maps },
+      ...turfUniforms(env),
       uGroundAo: groundAoFor(env),
-      uFocus: { value: env.focus },
+      ...meadowPaint(),
       uReach: reach,
       uTime: env.staticTime,
       uNight: env.night,
-      uAutumn: env.autumn,
-      uBare: env.bare,
       uSnow: env.snow,
       uDry: env.dry,
       uStorm: env.storm,
@@ -845,7 +849,14 @@ export function createMeadowMaterial(
           'objectNormal = qNrm;',
         ].join('\n'),
       )
-      .replace('#include <begin_vertex>', 'vec3 transformed = qPos;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = qPos;')
+      .replace(
+        '#include <project_vertex>',
+        [
+          '#include <project_vertex>',
+          'gl_Position.z = qLaidBack(gl_Position, qPos, vec3(qXz.x, qPos.y - qRise, qXz.y), qGroundUp);',
+        ].join('\n'),
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAGMENT_PARS}`)
       .replace(
@@ -855,22 +866,17 @@ export function createMeadowMaterial(
       )
       .replace(
         '#include <color_fragment>',
-        // A flowering blade's head, the top fifth of the blade.
+        // A seed head, the top fifth of the blade.
         [
           '#include <color_fragment>',
           'diffuseColor.rgb = mix(vQColor, vQHead.rgb, vQHead.a * smoothstep(0.76, 0.86, vQTip));',
           '#ifdef Q_NEAR',
-          // A disc is cut to its shape: a flower's five petals round a warm eye, a clover's three leaves.
+          // A clover's disc is cut to its three leaves.
           'if (vQDisc.z > 0.5) {',
           '  float qR = length(vQDisc.xy);',
           '  float qA = atan(vQDisc.y, vQDisc.x);',
-          '  if (vQDisc.z > 1.5) {',
-          '    if (qR > 0.8 * (0.4 + 0.6 * abs(cos(1.5 * qA)))) discard;',
-          '    diffuseColor.rgb *= 0.86 + 0.3 * smoothstep(0.1, 0.6, qR);',
-          '  } else {',
-          '    if (qR > 0.8 * (0.74 + 0.26 * abs(cos(2.5 * qA)))) discard;',
-          '    diffuseColor.rgb = mix(vec3(0.82, 0.56, 0.1), diffuseColor.rgb, smoothstep(0.2, 0.34, qR));',
-          '  }',
+          '  if (qR > 0.8 * (0.4 + 0.6 * abs(cos(1.5 * qA)))) discard;',
+          '  diffuseColor.rgb *= 0.86 + 0.3 * smoothstep(0.1, 0.6, qR);',
           '}',
           '#endif',
         ].join('\n'),
@@ -969,17 +975,18 @@ export function meadowLayer(): RenderLayer {
   let tiles: SurfaceTiles | null = null;
   let mesh: Mesh | null = null;
   let geometry: InstancedBufferGeometry | null = null;
-  let material: MeshStandardMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let shown = true;
   /** The carpet's instances, and P6F's near patch's (the same tiles, within the near disc). */
   const carpet: TileFill = { geometry: null, buffer: null, capacity: 0 };
   const fine: TileFill = { geometry: null, buffer: null, capacity: 0 };
   let fineMesh: Mesh | null = null;
-  let fineMaterial: MeshStandardMaterial | null = null;
+  let fineMaterial: MeshLambertMaterial | null = null;
   let fineShown = false;
   const fineRule = new FillRule();
   const nearU = nearUniforms();
   const near = nearView();
+  const disc = { x: 0, z: 0, r: 0 };
   let refill = false;
   /** A chunk in the filled area was rebuilt; refill when the streaming round the focus is done. */
   let pending = false;
@@ -1014,7 +1021,7 @@ export function meadowLayer(): RenderLayer {
   const chunks = new Map<number, MeadowChunk>();
   const dirt = new ChunkDirt();
   const rule = new FillRule();
-  /** The carpet's reach as the shader reads it (`uReach`). */
+  /** How far from the eye the blades stand (`uReach`). */
   const reachU = { value: 0 };
 
   function build(tex: GroundTextures): void {
@@ -1149,15 +1156,19 @@ export function meadowLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       if (change.full || change.decor || (ctx && (ctx.mirror.wilds?.peek() ?? null) !== marked)) refloor();
       for (const layer of ['terrain', 'road', 'water', 'occupant', 'height'] as const)
-        for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 1);
+        for (const rect of change.rects.get(layer) ?? [])
+          dirt.markRect(rect, layer === 'height' || layer === 'water' ? GROUND_FELT : 1);
     },
     frame() {
       if (!ctx || !env || !tiles) return false;
-      const reach = env.meadowCarpet;
-      const f = env.focus;
+      const eye = env.meadowCarpet * EYE_REACH;
+      const c = env.camera.position;
+      viewDisc(c.x, c.y, c.z, env.focus.x, env.focus.y, env.focus.z, eye, DISC.ahead, DISC.radius, disc);
+      const f = disc;
+      // In half tiles, so a slow zoom does not refill every frame.
+      const reach = Math.ceil(disc.r * 2) / 2;
       let changed = false;
-      const far = env.camera.position.distanceTo(f) > HIDE_DISTANCE;
-      const want = reach > 0 && !far;
+      const want = eye > 0 && disc.r > 0;
       if (!want) {
         if (mesh && shown) {
           mesh.visible = false;
@@ -1195,10 +1206,10 @@ export function meadowLayer(): RenderLayer {
       }
       // At rest a trim waits for the streaming to finish, so a rest costs the carpet one refill.
       if (rule.due(f.x, f.z, reach) && !(pending && rule.resting)) refill = true;
+      reachU.value = eye;
       let refilled = false;
       if (refill) {
         doFill(f.x, f.z, reach);
-        reachU.value = reach;
         refill = false;
         refilled = true;
         changed = true;

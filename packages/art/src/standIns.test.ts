@@ -11,6 +11,7 @@
 //   windmill's tower, the quarry's blocks were);
 // - near, sit on its anchor: its base at y 0, neither sunk below it (buildings may cut 0.2 into a hill)
 //   nor floating over it.
+import { KEEPSAKE_SHAPES, keepsakeKitId } from './kits/keepsakes';
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import type { BufferGeometry } from 'three';
@@ -25,13 +26,17 @@ const PALE = 0.45;
 /** How far a piece's base may stand off the ground: a tenth of a resident's height. */
 const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
-const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
+const PLACED_SUNK: ReadonlySet<string> = new Set([]);
 /**
  * Hung from a line by its layer, not stood on the ground, so its lowest point is off y 0 by design: the
- * eaves garland (its line is `EAVES_TOP`, hung at a home's measured eave) and the lip of turf over a bank
- * the river has cut under (`PIECE_LINE.lip`).
+ * eaves garland (its line is `EAVES_TOP`, hung at a home's measured eave), the lip of turf over a bank
+ * the river has cut under (`PIECE_LINE.lip`), and what a place remembers, on its hook (`HOOK`).
  */
-const HUNG: ReadonlySet<string> = new Set(['turf-lip', 'yard-eaves-garland']);
+const HUNG: ReadonlySet<string> = new Set([
+  ...KEEPSAKE_SHAPES.map(keepsakeKitId),
+  'turf-lip',
+  'yard-eaves-garland',
+]);
 /** Over this a vertex's `card.z` says it is a leaf card's: held at the card's middle, opened by its material. */
 const ON_CARD = 0.5;
 

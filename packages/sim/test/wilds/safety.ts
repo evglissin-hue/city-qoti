@@ -167,7 +167,8 @@ export function hurts(
     say(places.byId.get(p.id)?.tiles.join() === p.tiles.join(), `the place ${p.id} moved or went`);
     if (p.reached) say(nearReach(reach, p.tiles), `the way to ${p.id} went`);
     const left = state.places.find((r) => r.id === p.id)?.memories?.length ?? 0;
-    say(left === p.memories, `${p.id} had ${p.memories} memories and has ${left}`);
+    // (It may have one more: somebody saw it from there.)
+    say(left >= p.memories, `${p.id} had ${p.memories} memories and has ${left}`);
   }
 
   // No farm without its field.

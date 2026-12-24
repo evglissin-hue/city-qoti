@@ -61,7 +61,9 @@ describe('what stood there', () => {
     // A bench on the bank is only a bench. A bench where somebody was asked to marry is a place.
     expect(stands(s, move)).toBe(true);
     const { id } = placeIndex(s).places.find((p) => p.tiles.includes(bank(s, move)))!;
-    const memories = [{ kind: 'proposal', day: 60, who: [], text: 'Somebody was asked, and said yes.' }];
+    const memories = [
+      { kind: 'proposal', day: 60, tile: bank(s, move), who: [], text: 'Somebody was asked, and said yes.' },
+    ];
     const row = s.places.find((p) => p.id === id);
     if (row) row.memories = memories;
     else s.places.push({ id, memories } as unknown as WorldState['places'][number]);
@@ -108,7 +110,9 @@ describe('the skaters', () => {
     s.weather.river.spots = [...s.weather.river.spots!, edge].sort((a, b) => a - b);
     s.networkVersion++;
     expect(stands(s, move)).toBe(true);
-    const memories = [{ kind: 'skates', day: 60, who: [], text: 'Two of them held each other up.' }];
+    const memories = [
+      { kind: 'skates', day: 60, tile: edge, who: [], text: 'Two of them held each other up.' },
+    ];
     s.places.push({ id: `ice:${edge}`, memories } as unknown as WorldState['places'][number]);
     expect(stands(s, move)).toBe(false);
   });

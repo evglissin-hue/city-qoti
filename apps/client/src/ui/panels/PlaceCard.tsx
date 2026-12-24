@@ -21,10 +21,12 @@ import { Glyph } from '../icons';
 import { placeGlyph, wantGlyph } from './cardWords';
 import { Count, Frame, GlyphButton, GlyphRow, MiniBar, More, Sparkline, StatusChip, Tip } from './parts';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
+import { ClueSlips } from '../riddle/ClueSlip';
 import { Thread } from './Thread';
 import { placeCallLines } from '../callWords';
 import { Dial } from './villageParts';
 import { placeGuestsLine, placePerformanceLine } from './townBuildingWords';
+import { OnALine, WhatHappened } from '../memories/WhatHappened';
 import './place.css';
 
 const KIND_WORD: Record<PlaceKind, string> = {
@@ -53,6 +55,10 @@ const PART_LABEL: [keyof PlaceView['parts'], string][] = [
   ['treats', 'treats'],
   ['winter', 'winter'],
   ['performance', 'a show or band night'],
+  ['specialty', 'a specialty'],
+  ['custom', 'a custom today'],
+  ['memories', 'what happened here'],
+  ['bent', 'how the town does things'],
 ];
 
 /** The draw's nonzero parts, in order: [[38, "charm"], [4, "pieces"], [-20, "winter"]]. */
@@ -388,10 +394,13 @@ function evenLabel(tick: number): string {
 export function PlaceCard({
   session,
   id,
+  turned: openTurned = false,
   remove,
 }: {
   session: Session;
   id: string;
+  /** Opened on its other side, by somebody who came to read what happened here. */
+  turned?: boolean;
   /** A member piece's own Remove, kept reachable when the card opened from a click on the piece. */
   remove?: { label: string; run: () => void };
 }) {
@@ -399,6 +408,8 @@ export function PlaceCard({
   void m.placesRevision.value;
   void m.revision.value;
   const p = m.places.get(id);
+  const [turned, setTurned] = useState(openTurned);
+  useEffect(() => setTurned(openTurned), [id, openTurned]);
   const tilesKey = p ? p.tiles.join(',') : '';
   // The place's tiles are drawn on the ground while the card is open.
   useEffect(() => {
@@ -430,6 +441,20 @@ export function PlaceCard({
   // A pattern site calling a trade the town needs to the free lots near it.
   const calls = placeCallLines(m, p.id);
 
+  if (turned && p.memories)
+    return (
+      <Frame
+        id="place-card"
+        class="inspector-panel place"
+        glyph={placeGlyph(p.kinds)}
+        kicker={goes}
+        title={capital(p.name)}
+        onClose={close}
+      >
+        <WhatHappened session={session} p={p} onBack={() => setTurned(false)} />
+      </Frame>
+    );
+
   return (
     <Frame
       id="place-card"
@@ -439,6 +464,16 @@ export function PlaceCard({
       title={capital(p.name)}
       onClose={close}
     >
+      <ClueSlips
+        session={session}
+        at={[
+          `place:${p.id}`,
+          ...p.serves.map((sid) => `building:${sid}`),
+          ...p.members.map((mid) => `building:${mid}`),
+        ]}
+      />
+      {p.memories && <OnALine session={session} p={p} onOpen={() => setTurned(true)} />}
+
       {porch && (
         <div class="chip-row">
           <StatusChip

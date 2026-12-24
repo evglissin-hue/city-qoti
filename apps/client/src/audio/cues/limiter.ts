@@ -22,6 +22,8 @@ export const CUE_GAP: Record<SoundCueId, number> = {
   howl: 20,
   letter: 1.5,
   pattern: 2,
+  pencil: 0.15,
+  pin: 0.3,
   ping: 0.4,
   place: 0.25,
   'raid-horn': 10,

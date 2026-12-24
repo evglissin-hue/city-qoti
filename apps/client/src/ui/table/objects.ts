@@ -13,6 +13,7 @@ import {
   petitionUp,
   takePetition,
 } from '../meeting/onTheTable';
+import { riddleNews, RiddlePicture, riddleTitle, riddleUp, takeRiddle } from '../riddle/onTheTable';
 import { TwigPicture } from '../wilds/onTheTable';
 import { openTurn, turnNews, turnShown, turnTitle } from '../wilds/words';
 import { FileAll, PostPicture, postWaiting } from './post';
@@ -48,6 +49,7 @@ export const tableObjects: readonly TableObject[] = [
   { id: 'meeting', title: petitionTitle, shown: petitionUp, open: takePetition, news: petitionNews, Picture: PetitionPicture },
   // The post steps back while a letter is open: one thing at a time.
   { id: 'post', title: postTitles, shown: (s) => cardQueue(s).length === 0 && postWaiting(s).length > 0, open: (s) => postWaiting(s)[0]?.open(), Picture: PostPicture, Slip: FileAll },
+  { id: 'riddle', title: riddleTitle, shown: riddleUp, open: takeRiddle, news: riddleNews, Picture: RiddlePicture },
   { id: 'wilds', title: turnTitle, shown: turnShown, open: openTurn, news: turnNews, Picture: TwigPicture },
 ];
 

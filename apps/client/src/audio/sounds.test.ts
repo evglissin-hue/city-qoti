@@ -89,9 +89,9 @@ describe('the shots', () => {
     expect(shotGain('firework-thump')).toBe(FIREWORK_GAIN['firework-thump']);
     expect(shotGain('howl')).toBe(0.4);
     // The bell, the coins, the cheer, three fireworks, a hand on the table, the howl, the horn, the hall's
-    // seal, the skates, the card's stamp, the thunder, four of what playing cards do, and the three of the
-    // valley's own night.
-    expect(CUE_IDS.filter(isUntuned)).toHaveLength(20);
+    // seal, the skates, the card's stamp, the thunder, four of what playing cards do, the pin and the pencil of
+    // the riddle's board, and the three of the valley's own night.
+    expect(CUE_IDS.filter(isUntuned)).toHaveLength(22);
   });
 });
 

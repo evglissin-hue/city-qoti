@@ -7,6 +7,7 @@
 // Placeholders are filled by the sim: {n} and {N} a count in words, {since} a month, {where} a place the
 // two of you would know it by, {want} how much more it asks. The three are spoken of, never to: nobody in
 // town claims to know what a river thinks, but everybody has a view.
+import type { MemoryKindDef } from './keepsakeTypes';
 import type { TownEffect } from './effects';
 import type { AskWords } from './table';
 import type { ChronicleTemplate, DecorDef } from './types';
@@ -1004,6 +1005,29 @@ export const WILD_PARTS = {
   drift: 24,
 } as const;
 
+/** What the nearest bench remembers of it (keepsakes.ts joins it to the rest): who came out first, and saw. */
+export const valleyTurnMemory: MemoryKindDef = {
+  kind: 'valley-turn',
+  weight: 5,
+  keepsake: 'feather',
+  leaves: 'a feather, picked up the same morning',
+  says: [
+    '{who} saw it from here before anybody, in {when}: {thing}, where there had been nothing of the kind the night before.',
+    'The morning of {thing}, in {when}. {who} stood here in slippers and a coat, and went to fetch the others.',
+    'This is where {who} stopped, in {when}, the morning they found {thing}. The tea went cold.',
+  ],
+  tells: {
+    gruff: 'It was there in the morning. I had nothing to do with it.',
+    warm: 'Everybody came out to look, and nobody had thought to put the porridge on.',
+    quiet: 'I heard it, in the night. I took it for weather.',
+  },
+  mine: {
+    gruff: 'I saw it first. Somebody had to.',
+    warm: 'I stood right here, in my slippers. I would not have missed it for a hat.',
+    quiet: 'I looked at it for a while before I told anybody.',
+  },
+};
+
 /** What a turn puts in force from the night it is made until the thaw, by its id (systems/wilds/effects.ts). */
 export const wildEffects: Readonly<Record<string, readonly TownEffect[]>> = {
   // Somebody is always out at the edge of the grass with a flask, looking.
@@ -1104,7 +1128,7 @@ export const snowdrift = own('snowdrift', 'The drift', {
   earn: 'Till May.',
 });
 
-export const standingStone = own('standing-stone', 'Standing stone', {
+export const cuppedStone = own('cupped-stone', 'Standing stone', {
   radius: 72,
   blocksWalking: true,
   tags: ['lean-landmark', 'stone'],
