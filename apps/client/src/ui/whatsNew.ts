@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-26',
+    lines: [
+      'Look in at a lamp tonight: there is a flame in it, and four panes to keep the wind off. I counted two hundred and lost my place.',
+      'Shops show their goods in the window now. I went out for ink and came home with a hat.',
+      'Stand close and a neighbor looks back at you. I have taken to brushing my coat.',
+      'If two hares are boxing in the spring meadow, do not step in. I did. She has a very good left.',
+      'The sun now reaches the roofs before the street. I have been up to check. Twice.',
+      'The cherries now flower before they leaf. I have moved my morning walk accordingly.',
+    ],
+  },
+  {
     date: '2026-12-25',
     lines: [
       'A card is dealt at six: three things and no more. What you notice walking out by lantern goes on the next one. I notice drains.',
