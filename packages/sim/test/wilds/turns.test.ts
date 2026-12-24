@@ -33,9 +33,13 @@ describe('the moves', () => {
         if (!move) continue;
         made++;
         const before = standing(s);
+        const dice = s.rng.slice();
         s.wilds.moves = [move];
+        // (An answer is a welcome to a gift, and would talk any of the others out of it.)
+        move.answered = move.gift;
         makeMove(s, ctxOf(s), move);
         expect(move.standing, `${name} ${id}`).toBe('made');
+        expect(s.rng, `${name} ${id}: the town's own dice`).toEqual(dice);
         expect(move.name, `${name} ${id}`).toBeTruthy();
         expect(move.was?.length).toBe(move.tiles.length);
         expect(hurts(before, s, [move], `${name} ${id}`)).toEqual([]);

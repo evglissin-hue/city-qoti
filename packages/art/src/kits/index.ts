@@ -41,6 +41,7 @@ import type { Kit } from './types';
 import * as V from './village';
 import * as Wa from './waterside';
 import * as Vt from './wilds';
+import * as Vs from './wildsSigns';
 import * as Wd from './woodland';
 import * as W from './workplaces';
 import * as Y from './yard';
@@ -73,6 +74,7 @@ export const kits: readonly Kit[] = [
   Wd.bracken,
   Wd.bramble,
   Vt.brambleHeap,
+  Vs.brambleShoot,
   Lm.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,
@@ -165,6 +167,7 @@ export const kits: readonly Kit[] = [
   Tr.herbalistsCottageKit,
   Fd.heritagePlaqueKit,
   Mm.highWaterPost,
+  Vs.honeyFungus,
   Sd.honeyStand,
   B.house2,
   Ep.innKit,
@@ -247,6 +250,7 @@ export const kits: readonly Kit[] = [
   Cz.scarecrow,
   Sv.schoolKit,
   N.sedge,
+  Vs.seedling,
   Gn.seeSaw,
   TD.settle,
   B.shed,
@@ -264,6 +268,7 @@ export const kits: readonly Kit[] = [
   Vt.standingStone,
   Sw.steamMillKit,
   Tr.stoneBridgeKit,
+  Vs.stoneChips,
   Df.stoneWallKit,
   W.storehouseKit,
   Sd.streetClock,

@@ -1,8 +1,9 @@
 // The wood sends its deer down for the winter. They keep to one piece of grass at its edge, and what they lie on
-// and nibble at stays short from then on: a lawn nobody mows. They come back to it every winter after.
+// and crop stays short from then on: a lawn nobody mows. They come back to it every winter after.
 import { content, WILD_PARTS } from '@qoti/content';
 import { MAP_SIZE } from '../../../constants';
 import { Terrain } from '../../../map/layers';
+import { rngFromSeed } from '../../../rng/streams';
 import { rankAtLeast } from '../../../state/village';
 import { chunkOfTile } from '../../nature/habitats';
 import { sight } from '../../nature/wildlife';
@@ -60,7 +61,9 @@ export const deer: WildTurn = {
     // Somebody sees them the first morning, if they were made welcome; in a town that keeps the Field Guide.
     const def = content.wildlifeById.get(DEER);
     if (!def || !move.answered || !rankAtLeast(state, 'village')) return;
-    sight(state, ctx, def, chunkOfTile(move.tile % S, Math.floor(move.tile / S)));
+    // (Its own dice: a page the deer fill in moves nobody else's.)
+    const dice = rngFromSeed(`${state.seed}@${state.tick}`, 'wilds');
+    sight(state, { ...ctx, rng: () => dice }, def, chunkOfTile(move.tile % S, Math.floor(move.tile / S)));
   },
 };
 
