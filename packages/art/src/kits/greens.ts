@@ -7,7 +7,6 @@ import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
 import { climber } from './blooms';
 import { fruitTree } from './decor';
-import { FLOWERS } from './style';
 import type { Kit } from './types';
 
 export const arborSeat: Kit = {
@@ -127,60 +126,6 @@ export const reedBed: Kit = {
       },
       () => void s.cylinder(0, 0, 0.2, 0.14, 0, 0.3, 0x7f9a52, 6),
     );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-export const seeSaw: Kit = {
-  id: 'see-saw',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 167);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const paint = vary([0xe9707a, 0x8fb8d9, 0xf3d35b][Math.floor(rnd() * 3)]!, rnd, 0.3);
-    // A plank on a painted pivot, tipped down at one end, handles at both.
-    s.surface(SURFACE.timber);
-    s.box(-0.04, 0, -0.05, 0.04, 0.12, 0.05, paint);
-    beam(s, [-0.34, 0.03, 0], [0.34, 0.2, 0], 0.03, vary(palette.wood, rnd, 0.4));
-    for (const [x, y] of [
-      [-0.27, 0.05],
-      [0.27, 0.19],
-    ] as const) {
-      beam(s, [x, y, -0.04], [x, y + 0.08, -0.04], 0.008, palette.metal);
-      beam(s, [x, y, 0.04], [x, y + 0.08, 0.04], 0.008, palette.metal);
-      beam(s, [x, y + 0.08, -0.04], [x, y + 0.08, 0.04], 0.008, palette.metal);
-    }
-    s.surface(SURFACE.dirt);
-    s.blob(-0.32, 0.004, 0, 0.08, 0.004, 0.08, 0x9a7a52, 0);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-export const swing: Kit = {
-  id: 'swing',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 173);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // An A-frame of logs, a crossbar, two ropes and a seat; flowers at the frame's feet.
-    s.surface(SURFACE.timber);
-    for (const x of [-0.26, 0.26]) {
-      beam(s, [x, 0.02, -0.14], [x, 0.62, 0], 0.022, vary(palette.wood, rnd, 0.4));
-      beam(s, [x, 0.02, 0.14], [x, 0.62, 0], 0.022, vary(palette.wood, rnd, 0.4));
-    }
-    beam(s, [-0.3, 0.62, 0], [0.3, 0.62, 0], 0.024, palette.darkWood);
-    s.surface(SURFACE.plain);
-    for (const x of [-0.09, 0.09]) beam(s, [x, 0.61, 0], [x, 0.16, 0], 0.004, 0xbfa27a);
-    s.surface(SURFACE.timber);
-    s.box(-0.11, 0.14, -0.04, 0.11, 0.165, 0.04, vary(0x8fb8d9, rnd, 0.3));
-    s.surface(SURFACE.flowers);
-    s.nearOnly(() => {
-      for (const x of [-0.26, 0.26])
-        for (const z of [-0.15, 0.15])
-          s.blob(x, 0.03, z, 0.035, 0.03, 0.035, FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, 0);
-    });
     s.surface(SURFACE.plain);
     return s.build();
   },

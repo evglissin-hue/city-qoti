@@ -512,4 +512,13 @@ export { packRunLook, readRunLook, RUN_HANDS, RUN_KINDS, RunEnd, type RunLook } 
 export { FENCE_ROPE, GATE_IN_WALL, RUN_KINDS_OF } from './kits/fences';
 export { BENCH_BACKS, BENCH_FINISHES, BENCH_LOOKS } from './kits/seats';
 export { STORE_LOOKS } from './kits/stores';
+export {
+  DECK_LOOKS,
+  HAMMOCK_LOOKS,
+  PICNIC_LOOKS,
+  SEESAW_LOOKS,
+  SWING_LOOKS,
+  SWING_SEAT_LOOKS,
+  TABLE_LOOKS,
+} from './kits/leisure';
 export { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';

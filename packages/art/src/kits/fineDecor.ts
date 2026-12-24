@@ -34,47 +34,6 @@ function wheel(s: ShapeBuilder, cx: number, cy: number, z: number, r: number, he
   }
 }
 
-export const cafeTable: Kit = {
-  id: 'cafe-table',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 21);
-    const s = new ShapeBuilder();
-    // A round table under a cloth on one stout leg, with a posy, and two bentwood chairs.
-    // Resting `bare` (no outlet with Treats in reach), the cloth, the mat, the cup and the posy
-    // are cleared away and the plain wooden top shows: seats only.
-    s.cylinder(0, 0, 0.1, 0.06, 0, 0.04, palette.metal, 8);
-    if (restOf(opts) === 'bare') {
-      s.cylinder(0, 0, 0.025, 0.025, 0.04, 0.3, palette.darkWood, 6);
-      s.surface(SURFACE.woodGrain);
-      s.cylinder(0, 0, 0.185, 0.19, 0.3, 0.325, mixHex(palette.wood, palette.darkWood, 0.25), 10);
-      s.surface(SURFACE.plain);
-    } else {
-      s.cylinder(0, 0, 0.025, 0.025, 0.04, 0.3, palette.darkWood, 6);
-      s.cylinder(0, 0, 0.18, 0.2, 0.25, 0.31, palette.plasterCream, 8);
-      s.cylinder(0, 0, 0.17, 0.17, 0.31, 0.325, palette.wood, 8);
-      s.cylinder(0, 0, 0.1, 0.1, 0.326, 0.33, palette.accentRed, 8);
-      s.cylinder(0.03, 0.02, 0.025, 0.02, 0.33, 0.37, palette.white, 6);
-      s.surface(SURFACE.flowers);
-      s.blob(0.03, 0.385, 0.02, 0.025, 0.02, 0.025, palette.flowerB, 0);
-      s.surface(SURFACE.plain);
-    }
-    for (const a of [Math.PI * 0.15, Math.PI * 1.1]) {
-      const cx = Math.cos(a) * 0.3;
-      const cz = Math.sin(a) * 0.3;
-      const wood = vary(palette.wood, rnd, 0.5);
-      s.cylinder(cx, cz, 0.07, 0.07, 0.17, 0.2, wood, 8);
-      for (const [dx, dz] of [
-        [-0.045, -0.045],
-        [0.045, 0.045],
-      ] as const)
-        beam(s, [cx + dx, 0, cz + dz], [cx + dx, 0.17, cz + dz], 0.012, wood);
-      s.cylinder(cx + Math.cos(a) * 0.065, cz + Math.sin(a) * 0.065, 0.03, 0.03, 0.2, 0.36, wood, 6);
-    }
-    return s.build();
-  },
-};
-
 export const flowerCart: Kit = {
   id: 'flower-cart',
   kind: 'decor',

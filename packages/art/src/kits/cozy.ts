@@ -5,7 +5,7 @@
 // touches are near-only, so a piece far off is its shape and its colors.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
-import { beam, panel } from '../shapes';
+import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -134,113 +134,6 @@ export const gardenBridge: Kit = {
   },
 };
 
-export const hammock: Kit = {
-  id: 'hammock',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 519);
-    const s = builder(opts);
-    // A striped canvas hammock slung between two stout posts, sagging just so, with a cushion at
-    // one end and a book face down on it.
-    const wood = vary(palette.wood, rnd, 0.4);
-    s.surface(SURFACE.timber);
-    for (const x of [-0.38, 0.38]) {
-      s.cylinder(x, 0, 0.03, 0.026, 0, 0.46, wood, 6);
-      s.cylinder(x, 0, 0.032, 0.032, 0.46, 0.47, palette.darkWood, 6);
-    }
-    s.surface(SURFACE.cloth);
-    const n = 6;
-    const x0 = -0.3;
-    const x1 = 0.3;
-    const sag = (t: number): number => 0.36 - 0.18 * (1 - (2 * t - 1) * (2 * t - 1));
-    const stripes = [vary(palette.accentRed, rnd, 0.2), palette.plasterCream, vary(palette.navy, rnd, 0.2)];
-    for (let i = 0; i < n; i++) {
-      const ta = i / n;
-      const tb = (i + 1) / n;
-      const xa = x0 + (x1 - x0) * ta;
-      const xb = x0 + (x1 - x0) * tb;
-      const w = 0.1 * Math.min(1, 0.4 + 2 * Math.min(ta, 1 - tb) + 0.6);
-      const ya = sag(ta);
-      const yb = sag(tb);
-      for (let k = 0; k < 3; k++) {
-        const za = -w + (k / 3) * 2 * w;
-        const zb = -w + ((k + 1) / 3) * 2 * w;
-        const dip = (z: number): number => 0.03 * (1 - (z / w) * (z / w));
-        panel(
-          s,
-          [xa, ya - dip(za), za],
-          [xb, yb - dip(za), za],
-          [xb, yb - dip(zb), zb],
-          [xa, ya - dip(zb), zb],
-          stripes[k]!,
-        );
-      }
-    }
-    s.surface(SURFACE.plain);
-    for (const [x, xp] of [
-      [x0, -0.38],
-      [x1, 0.38],
-    ] as const)
-      for (const z of [-0.05, 0.05]) beam(s, [x, sag(x === x0 ? 0 : 1), z], [xp, 0.44, 0], 0.004, 0xbfa27a);
-    s.nearOnly(() => {
-      s.blob(-0.2, sag(0.17) + 0.01, 0, 0.05, 0.022, 0.07, palette.white, 0);
-      s.box(0.05, sag(0.6) - 0.01, -0.03, 0.11, sag(0.6) + 0.005, 0.03, palette.teal);
-    });
-    return s.build();
-  },
-};
-
-export const picnicBlanket: Kit = {
-  id: 'picnic-blanket',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 523);
-    const s = builder(opts);
-    // A gingham blanket on the grass, a corner turned up; a wicker basket with its lid open, a pie
-    // with a slice gone, a bottle of cordial and two cups.
-    s.surface(SURFACE.cloth);
-    const check = vary(palette.accentRed, rnd, 0.2);
-    const n = 4;
-    const w = 0.44;
-    for (let i = 0; i < n; i++)
-      for (let k = 0; k < n; k++) {
-        const x0 = -w / 2 + (i / n) * w;
-        const x1 = -w / 2 + ((i + 1) / n) * w;
-        const z0 = -w / 2 + (k / n) * w;
-        const z1 = -w / 2 + ((k + 1) / n) * w;
-        const lift = i === n - 1 && k === n - 1 ? 0.03 : 0.006;
-        s.quad(
-          [x0, 0.006, z0],
-          [x1, 0.006, z0],
-          [x1, lift, z1],
-          [x0, 0.006, z1],
-          (i + k) % 2 ? palette.white : check,
-          [0, 1, 0],
-        );
-      }
-    s.surface(SURFACE.thatch);
-    const wicker = vary(0xc8a064, rnd, 0.2);
-    s.rbox(-0.18, 0.006, -0.14, -0.04, 0.09, -0.04, wicker, 0.012);
-    beam(s, [-0.17, 0.09, -0.09], [-0.11, 0.15, -0.09], 0.006, wicker);
-    beam(s, [-0.11, 0.15, -0.09], [-0.05, 0.09, -0.09], 0.006, wicker);
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      s.cylinder(0.06, 0.06, 0.07, 0.07, 0.006, 0.014, palette.white, 8);
-      s.cylinder(0.06, 0.06, 0.055, 0.05, 0.014, 0.04, 0xd09a5a, 8);
-      s.cylinder(0.12, -0.1, 0.018, 0.016, 0.006, 0.09, vary(0x6fa36a, rnd, 0.2), 6);
-      s.cylinder(0.12, -0.1, 0.007, 0.007, 0.09, 0.11, palette.darkWood, 4);
-      for (const [x, z] of [
-        [0.02, -0.13],
-        [-0.02, 0.15],
-      ] as const)
-        s.cylinder(x, z, 0.016, 0.014, 0.006, 0.04, palette.white, 6);
-    });
-    // Grown to the villagers' scale (they sit and stand at it).
-    s.scale(1.3);
-    return s.build();
-  },
-};
-
 export const pumpkinPile: Kit = {
   id: 'pumpkin-pile',
   kind: 'decor',
@@ -276,92 +169,6 @@ export const pumpkinPile: Kit = {
           0,
         );
     });
-    return s.build();
-  },
-};
-
-export const readingNook: Kit = {
-  id: 'reading-nook',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 527);
-    const s = builder(opts);
-    // An open reading nook under a thatched roof on four posts, readable from any side: a cushioned
-    // settle with a low back, a waist-high bookcase for one end wall with its books facing both ways,
-    // a lamp hung from the ridge, a stack of books by the seat and one left open on the cushion.
-    const wood = vary(palette.wood, rnd, 0.3);
-    s.surface(SURFACE.woodGrain);
-    for (const x of [-0.27, 0.27])
-      for (const z of [-0.15, 0.15])
-        s.box(x - 0.016, 0, z - 0.016, x + 0.016, 0.52, z + 0.016, palette.darkWood);
-    s.box(-0.22, 0.1, -0.02, 0.12, 0.13, 0.13, wood);
-    for (const x of [-0.22, 0.1]) s.box(x, 0, -0.01, x + 0.02, 0.1, 0.12, palette.darkWood);
-    s.box(-0.22, 0.13, 0.11, 0.12, 0.3, 0.14, vary(wood, rnd, 0.3), 'b');
-    s.surface(SURFACE.thatch);
-    s.gable(-0.33, -0.21, 0.33, 0.21, 0.5, 0.66, vary(palette.roofThatch, rnd, 0.25), true);
-    s.surface(SURFACE.cloth);
-    s.box(-0.21, 0.13, -0.01, 0.11, 0.16, 0.11, vary(palette.teal, rnd, 0.2), 'b');
-    s.surface(SURFACE.woodGrain);
-    // The bookcase: the nook's +x end, two shelves, open to both sides.
-    s.box(0.17, 0, -0.14, 0.25, 0.02, 0.14, palette.darkWood);
-    s.box(0.17, 0.17, -0.14, 0.25, 0.185, 0.14, palette.darkWood);
-    s.box(0.17, 0.34, -0.14, 0.25, 0.355, 0.14, palette.darkWood);
-    s.surface(SURFACE.plain);
-    const books = [
-      palette.accentRed,
-      palette.navy,
-      palette.mustard,
-      palette.teal,
-      0x6f8a4a,
-      palette.plasterRose,
-    ];
-    for (const y of [0.02, 0.185]) {
-      s.levels(
-        () => {
-          let z = -0.13;
-          while (z < 0.11) {
-            const t = 0.03 + rnd() * 0.012;
-            s.box(0.175, y, z, 0.245, y + 0.11 + rnd() * 0.03, z + t, pick(books, rnd));
-            z += t + 0.004;
-          }
-        },
-        () => s.box(0.175, y, -0.13, 0.245, y + 0.13, 0.13, palette.accentRed),
-      );
-    }
-    s.nearOnly(() => {
-      // The lamp under the ridge, a stack of books by the seat and one open on the cushion.
-      beam(s, [0, 0.64, 0], [0, 0.52, 0], 0.003, palette.ink);
-      s.box(-0.025, 0.46, -0.025, 0.025, 0.52, 0.025, palette.mustard);
-      s.box(-0.03, 0.515, -0.03, 0.03, 0.53, 0.03, palette.darkWood);
-      for (let i = 0; i < 3; i++)
-        s.box(
-          -0.04 - i * 0.004,
-          i * 0.025,
-          -0.13,
-          0.04 + i * 0.004,
-          (i + 1) * 0.025,
-          -0.07,
-          pick(books, rnd),
-        );
-      s.quad(
-        [-0.12, 0.162, 0.02],
-        [-0.04, 0.17, 0.02],
-        [-0.04, 0.17, 0.08],
-        [-0.12, 0.162, 0.08],
-        palette.paper,
-        [0, 1, 0],
-      );
-      s.quad(
-        [-0.04, 0.17, 0.02],
-        [0.04, 0.162, 0.02],
-        [0.04, 0.162, 0.08],
-        [-0.04, 0.17, 0.08],
-        palette.paper,
-        [0, 1, 0],
-      );
-    });
-    // Grown to the villagers' scale (they sit and stand at it).
-    s.scale(1.2);
     return s.build();
   },
 };
@@ -480,51 +287,6 @@ export const skepStand: Kit = {
           0,
         );
     });
-    return s.build();
-  },
-};
-
-export const swingSeat: Kit = {
-  id: 'swing-seat',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 535);
-    const s = builder(opts);
-    // A garden swing seat for two: an A-frame, a slatted bench with a back hung on chains, and a
-    // striped canopy over the top; a cushion and a blanket over the arm.
-    const frame = vary(palette.plasterCream, rnd, 0.15);
-    s.surface(SURFACE.paintedWood);
-    for (const x of [-0.3, 0.3]) {
-      beam(s, [x, 0.014, -0.17], [x, 0.6, 0], 0.016, frame);
-      beam(s, [x, 0.014, 0.17], [x, 0.6, 0], 0.016, frame);
-    }
-    beam(s, [-0.32, 0.6, 0], [0.32, 0.6, 0], 0.018, frame);
-    const wood = vary(palette.wood, rnd, 0.3);
-    s.surface(SURFACE.woodGrain);
-    s.rbox(-0.2, 0.18, -0.07, 0.2, 0.2, 0.06, wood, 0.008);
-    s.rbox(-0.2, 0.2, 0.05, 0.2, 0.36, 0.07, wood, 0.008);
-    for (const x of [-0.2, 0.18]) s.rbox(x, 0.2, -0.07, x + 0.02, 0.27, 0.07, palette.darkWood, 0.006);
-    s.surface(SURFACE.plain);
-    for (const x of [-0.18, 0.18]) {
-      beam(s, [x, 0.6, 0], [x, 0.27, -0.06], 0.004, palette.metal);
-      beam(s, [x, 0.6, 0], [x, 0.36, 0.06], 0.004, palette.metal);
-    }
-    s.surface(SURFACE.awning);
-    const stripes = [vary(palette.teal, rnd, 0.2), palette.white];
-    for (let i = 0; i < 6; i++) {
-      const x0 = -0.34 + (i / 6) * 0.68;
-      const x1 = -0.34 + ((i + 1) / 6) * 0.68;
-      panel(s, [x0, 0.6, -0.2], [x1, 0.6, -0.2], [x1, 0.68, 0], [x0, 0.68, 0], stripes[i % 2]!);
-      panel(s, [x0, 0.68, 0], [x1, 0.68, 0], [x1, 0.6, 0.2], [x0, 0.6, 0.2], stripes[i % 2]!);
-    }
-    s.surface(SURFACE.cloth);
-    s.nearOnly(() => {
-      s.blob(-0.1, 0.25, 0.03, 0.06, 0.04, 0.02, palette.accentRed, 0);
-      s.box(0.17, 0.2, -0.08, 0.23, 0.28, 0.07, vary(palette.mustard, rnd, 0.2));
-    });
-    s.surface(SURFACE.plain);
-    // Grown to the villagers' scale (they sit and stand at it).
-    s.scale(1.2);
     return s.build();
   },
 };

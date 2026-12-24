@@ -5,6 +5,15 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { BOAT_LOOKS } from './kits/boats';
+import {
+  DECK_LOOKS,
+  HAMMOCK_LOOKS,
+  PICNIC_LOOKS,
+  SEESAW_LOOKS,
+  SWING_LOOKS,
+  SWING_SEAT_LOOKS,
+  TABLE_LOOKS,
+} from './kits/leisure';
 import { PIECE_BUDGETS } from './kits/pieceBudgets';
 import { BENCH_LOOKS } from './kits/seats';
 import { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';
@@ -16,23 +25,33 @@ const PIECES: Readonly<Record<string, number>> = {
   bench: BENCH_LOOKS,
   'bird-table': 1,
   birdbath: 1,
+  'cafe-table': TABLE_LOOKS,
   'carved-hedgehog': 1,
   crates: STORE_LOOKS,
   'curved-bench': 1,
+  'deck-chairs': DECK_LOOKS,
   dovecote: 1,
   'founders-statue': 1,
   'garden-gate': 1,
+  hammock: HAMMOCK_LOOKS,
   'iron-bench': 1,
   'log-seat': 1,
+  'lookout-bench': 1,
+  'millstone-bench': 1,
   'moon-bench': 1,
   'notice-board': BOARD_LOOKS,
   'owl-box': 1,
+  'picnic-blanket': PICNIC_LOOKS,
+  'reading-nook': 1,
   'ring-bench': 1,
   'rowing-boat': BOAT_LOOKS,
+  'see-saw': SEESAW_LOOKS,
   settle: 1,
   'shop-sign': SIGN_LOOKS,
   signpost: POST_LOOKS,
   sundial: 1,
+  swing: SWING_LOOKS,
+  'swing-seat': SWING_SEAT_LOOKS,
   'wayside-shrine': 1,
   weathervane: VANE_LOOKS,
 };

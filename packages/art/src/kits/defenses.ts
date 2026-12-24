@@ -1054,30 +1054,6 @@ export const gateBanner: Kit = {
   },
 };
 
-export const lookoutBench: Kit = {
-  id: 'lookout-bench',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 71);
-    const s = new ShapeBuilder();
-    const wood = vary(palette.wood, rnd, 0.6);
-    // A bench (back to +z) and a brass spyglass on a post beside it, pointed at the horizon.
-    s.surface(SURFACE.timber);
-    for (const x of [-0.165, 0.135]) {
-      s.box(x, 0, -0.05, x + 0.03, 0.1, 0.065, palette.timber);
-      s.box(x, 0.1, 0.045, x + 0.03, 0.25, 0.065, palette.timber);
-    }
-    s.box(-0.18, 0.1, -0.055, 0.18, 0.125, 0.045, wood);
-    s.box(-0.17, 0.17, 0.045, 0.17, 0.24, 0.065, vary(wood, rnd, 0.5));
-    s.cylinder(0.27, -0.02, 0.018, 0.015, 0, 0.3, palette.timber, 6);
-    s.surface(SURFACE.zinc);
-    beam(s, [0.24, 0.32, 0.03], [0.31, 0.36, -0.12], 0.016, 0xc8963e);
-    beam(s, [0.31, 0.36, -0.12], [0.33, 0.37, -0.17], 0.02, 0xb07f30);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
 function defenseKit(
   id: string,
   size: [number, number],
