@@ -36,8 +36,10 @@ import type {
 } from '../../contracts';
 import { roll } from '../../rng/roll';
 import { canPlaceDecor } from '../../rules/decor';
+import { decorShutsDoor } from '../../rules/doorShut';
 import { findById } from '../../state/entities';
 import { placeState, shownName } from '../../state/evenings';
+import { reachOf } from '../../state/reach';
 import { worldIndex } from '../../state/worldIndex';
 import { decorView } from '../../view';
 import { chronicle } from '../chronicle/api';
@@ -585,7 +587,10 @@ function recordOf(now: Riddle, day: number, answer?: RiddleAnswer): RiddleRecord
   };
 }
 
-/** What telling leaves for good: a piece by the spot, put up by the town. */
+/**
+ * What telling leaves for good: a piece by the spot, put up by the town. Like anybody laying a piece, the
+ * town may not stand it where it would shut a door: a wishing well is a fine thing and not a way through.
+ */
 function putPiece(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, seat: SeatId): void {
   const piece = content.decorById.get(def.told.piece);
   if (!piece || state.decor.length >= DECOR_CAP) return;
@@ -610,6 +615,8 @@ function putPiece(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, 
         const fx = x * TILE_FP + TILE_FP / 2;
         const fz = z * TILE_FP + TILE_FP / 2;
         if (!canPlaceDecor(reader, piece, fx, fz, 0).ok) continue;
+        const laid = [{ def: piece.id, fx, fz }];
+        if (decorShutsDoor(reader, state.buildings, state.decor, laid, undefined, reachOf(state))) continue;
         const d: Decor = { id: state.nextId++, def: piece.id, fx, fz, rot: 0, builtBy: seat };
         state.decor.push(d);
         bumpPlaceInputs(state);

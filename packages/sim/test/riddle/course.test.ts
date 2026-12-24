@@ -5,7 +5,10 @@ import { RIDDLE, riddles } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_SEASON, MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/constants';
 import type { Riddle, SeatId, WorldState } from '../../src/contracts';
+import { doorFront } from '../../src/rules/reach';
 import { findById } from '../../src/state/entities';
+import { townReachesDoor } from '../../src/state/reach';
+import { deserialize, serialize } from '../../src/state/serialize';
 import { moneyBalance } from '../../src/systems/economy/money';
 import { dayIndex } from '../../src/systems/economy/time';
 import { riddle as system } from '../../src/systems/riddle';
@@ -343,4 +346,44 @@ describe('each of the eight, from its question to both its ends', () => {
           expect(near).toBeLessThanOrEqual(8);
         } else expect(s.riddle.owed).toHaveLength(1);
       });
+});
+
+/** The middle of a tile, along one side of the map. */
+const tileMiddle = (x: number): number => x * TILE_FP + TILE_FP / 2;
+
+describe('what telling leaves by the spot', () => {
+  it('never stands in the only way to a door, whosever step it happened on', () => {
+    const doors = (s: WorldState): number[] =>
+      s.buildings.filter((b) => b.stage === 'built' && townReachesDoor(s, b)).map((b) => b.id);
+    const all = town('village', PAIR);
+    riddleOn(all, 'a-coin-too-many');
+    const told = serialize(all);
+    let stood = 0;
+    const steps = all.buildings.filter((b) => b.stage === 'built').slice(0, 8);
+    for (const b of steps) {
+      const s = deserialize(told);
+      const r = s.riddle.now!;
+      r.tile = doorFront(b);
+      // Hedge on every side of the step but one, and that one the first place anybody would look.
+      const [x, z] = [r.tile % MAP_SIZE, Math.floor(r.tile / MAP_SIZE)];
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++)
+          if (dx !== 0 || dz !== 0)
+            act(s, 0, {
+              t: 'decor.place',
+              def: 'hedge',
+              fx: tileMiddle(x + dx),
+              fz: tileMiddle(z + dz),
+              rot: 0,
+            });
+      const before = doors(s);
+      const n = s.decor.length;
+      act(s, 0, { t: 'riddle.name', who: r.culprit });
+      act(s, 0, { t: 'riddle.settle', answer: 'tell' });
+      act(s, 1, { t: 'riddle.settle', answer: 'tell' });
+      stood += s.decor.length - n;
+      expect(doors(s), `${b.def} ${b.id}`).toEqual(before);
+    }
+    expect(stood).toBeGreaterThan(steps.length / 2);
+  });
 });
