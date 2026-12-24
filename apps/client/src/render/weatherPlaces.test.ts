@@ -5,8 +5,11 @@ import { describe, expect, it } from 'vitest';
 import {
   eavePlaces,
   FALLING,
+  glintPlaces,
   leafPlaces,
   shedding,
+  sheenPlaces,
+  shimmerPlaces,
   splashPlaces,
   type PlaceHelp,
   type PlaceReader,
@@ -126,5 +129,54 @@ describe('leaves', () => {
     expect(shedding(3, 0.1, -0.5, 0.8)).toBe(0);
     for (const k of [2, 3, 4, 5, 6, 7])
       for (const own of [0, 0.5, 0.99]) expect(shedding(k, own, 1.3, 1)).toBe(0);
+  });
+});
+
+describe('a gust', () => {
+  it('shows on open grass only, lying along the ground, on a lattice that stays put', () => {
+    const m = map();
+    for (let z = 0; z < MAP_SIZE; z++) m.layers.road[tile(50, z)] = 3;
+    for (let z = 40; z < 60; z++) for (let x = 60; x < 70; x++) m.layers.tree[tile(x, z)] = treeValue(3, 3);
+    const slope: PlaceHelp = { ...HELP, groundY: (x) => x * 0.1 };
+    const at = sheenPlaces(m, slope, 52, 50, 24, 400);
+    expect(at.length).toBeGreaterThan(60);
+    for (const p of at) {
+      expect(p.kind).toBe(FALLING.sheen);
+      expect(Math.abs(p.x - 50.5)).toBeGreaterThan(1);
+      expect(p.x > 59 && p.x < 71 && p.z > 39 && p.z < 61).toBe(false);
+      expect(p.r).toBeCloseTo(0.1, 5);
+      expect(p.g).toBeCloseTo(0, 5);
+    }
+    const key = (p: { x: number; z: number }): string => `${p.x},${p.z}`;
+    const a = new Set(at.map(key));
+    const moved = sheenPlaces(m, slope, 57, 51, 24, 400).map(key);
+    expect(moved.filter((k) => a.has(k)).length / moved.length).toBeGreaterThan(0.6);
+  });
+
+  it('turns over the leaves of a wood, but not a pine or a sapling', () => {
+    const m = map();
+    for (let z = 40; z < 60; z++)
+      for (let x = 40; x < 60; x++)
+        m.layers.tree[tile(x, z)] = treeValue(x < 47 ? 1 : x < 53 ? 6 : 3, z < 50 ? 3 : 1);
+    const at = shimmerPlaces(m, HELP, 50, 50, 20, 900);
+    expect(at.length).toBeGreaterThan(60);
+    for (const p of at) {
+      expect(p.x).toBeGreaterThan(47);
+      expect(p.z).toBeLessThan(50);
+    }
+    // A willow's undersides are silver.
+    expect(at.find((p) => p.x < 53)!.r).toBeGreaterThan(at.find((p) => p.x > 53)!.r);
+    expect(shimmerPlaces(m, HELP, 50, 50, 20, 30).length).toBe(30);
+  });
+});
+
+describe('frost', () => {
+  it('catches the light on open ground, never on a road or the river', () => {
+    const m = map();
+    for (let x = 0; x < MAP_SIZE; x++) m.layers.road[tile(x, 50)] = 3;
+    const at = glintPlaces(m, HELP, 50, 50, 14, 200);
+    expect(at.length).toBeGreaterThan(80);
+    expect(at.length).toBeLessThanOrEqual(200);
+    for (const p of at) expect(Math.floor(p.z)).not.toBe(50);
   });
 });

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cloudEdgeAt,
   cloudShadeAt,
+  glintAt,
   mistAt,
   rainbowAt,
   shaftsAt,
@@ -126,6 +127,13 @@ describe('the air by the hour', () => {
     expect(shaftsAt(23, 0)).toBe(0);
     expect(shaftsAt(18, 1)).toBe(0);
     expect(shaftsAt(7, 0)).toBeGreaterThan(0.4);
+  });
+
+  it('puts points of light on the frost for the first sun of a clear morning', () => {
+    expect(glintAt(7.5, 3, 0, 0.2)).toBe(1);
+    expect(glintAt(7.5, 1, 0, 0.2)).toBeLessThan(0.5);
+    expect(glintAt(7.5, 3, 0.6, 0.2)).toBe(0);
+    for (const h of [0, 5, 6, 10, 14, 20]) expect(glintAt(h, 3, 0, 0.2), `${h}`).toBe(0);
   });
 
   it('steps in coarse quanta, so a light step holds the same terms', () => {

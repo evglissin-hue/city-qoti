@@ -163,6 +163,8 @@ export interface LookUniforms {
   uLookWeather: { value: Vector4 };
   uLookOvercast: { value: number };
   uLookGlow: { value: number };
+  /** Thunder light, 0 to 1 (render/storm.ts): the picture in white and violet. */
+  uLookFlash: { value: number };
   /** The fog's color (the hour's horizon) and the clock its wisps drift on (seconds). */
   uLookFogColor: { value: Color };
   uLookTime: { value: number };
@@ -184,6 +186,7 @@ export function lookUniforms(): LookUniforms {
     uLookWeather: { value: new Vector4(0, 0, 0, 0) },
     uLookOvercast: { value: 0 },
     uLookGlow: { value: 0 },
+    uLookFlash: { value: 0 },
     uLookFogColor: { value: new Color(0xcfe6ef) },
     uLookTime: { value: 0 },
   };
@@ -202,8 +205,8 @@ export function lookUniforms(): LookUniforms {
  * - `lookSrgb(rgba)`: linear to sRGB, exactly as three's sRGBTransferOETF.
  * - `lookDither(rgb, fragCoord)`: V1A, half a level of noise either way, last.
  * - `lookWeather(rgb, uv)`: C5E, the day's weather on display colors, after the grade: overcast
- *   and rain soften and cool the light, a storm darkens it with a slow warm-white glow behind the
- *   clouds now and then (never a flash), fog drifts in soft wisps that thicken with distance (the
+ *   and rain soften and cool the light, a storm darkens it, with a glow behind the clouds now and then and
+ *   a blink of thunder light (render/storm.ts says when, and holds it to what is safe), fog drifts in soft wisps that thicken with distance (the
  *   top of the screen), and heat or drought yellows the greens.
  */
 export const LOOK_GLSL = /* glsl */ `
@@ -221,6 +224,7 @@ uniform float uLookExposure;
 uniform vec4 uLookWeather;
 uniform float uLookOvercast;
 uniform float uLookGlow;
+uniform float uLookFlash;
 uniform vec3 uLookFogColor;
 uniform float uLookTime;
 ${TONE_GLSL}
@@ -295,6 +299,12 @@ vec3 lookWeather(vec3 c, vec2 uv) {
   c *= 1.0 - rain * 0.06 - storm * 0.16;
   c = mix(c, c * vec3(0.94, 0.98, 1.06), storm * 0.6 + rain * 0.25);
   c += vec3(0.96, 0.95, 1.0) * uLookGlow * (0.35 + 0.65 * uv.y) * 0.07;
+  // Thunder light: for a blink the valley is two paints, white where it was light and violet where not.
+  if (uLookFlash > 0.0) {
+    float t = smoothstep(0.1, 0.55, l);
+    vec3 two = mix(vec3(0.21, 0.15, 0.44), vec3(0.95, 0.94, 1.0), t);
+    c = mix(c, two, uLookFlash * 0.82);
+  }
   // Heat and drought: greens go straw, the light a shade warmer.
   float green = clamp((c.g - max(c.r, c.b)) * 6.0, 0.0, 1.0);
   c = mix(c, c * vec3(1.06, 0.99, 0.84), dry * (0.35 + 0.4 * green));

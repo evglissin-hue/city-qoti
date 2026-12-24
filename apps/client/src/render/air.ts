@@ -185,6 +185,18 @@ export function mistAt(
   return Math.round(m * 32) / 32;
 }
 
+/**
+ * The first sun on frost, or on dew (0 to 1): points of light in the grass for the hour and a half after the
+ * light has reached the valley floor, brightest on a clear winter morning, a few on a clear one in spring or
+ * summer. None under cloud.
+ */
+export function glintAt(hour: number, season: number, overcast: number, wind: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  const k = ramp(h, 6.4, 7) * (1 - ramp(h, 8.4, 9.75)) * (1 - ramp(overcast, 0.15, 0.4));
+  const much = season === 3 ? 1 : season === 2 ? 0.6 : 0.45;
+  return Math.round(k * much * (1 - 0.6 * ramp(wind, 0.35, 0.8)) * 32) / 32;
+}
+
 /** Light shafts in the haze (0 to 1): the golden hour's, and a lesser dawn's, under a broken sky at most. */
 export function shaftsAt(hour: number, overcast: number): number {
   const h = ((hour % 24) + 24) % 24;

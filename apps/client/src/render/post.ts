@@ -596,9 +596,15 @@ export class LeanFrame {
     this.look.uLookOvercast.value = w.overcast;
   }
 
-  /** The storm's slow glow (0 to 1), the fog's color and the wisps' clock, every frame. */
-  setWeatherFrame(glow: number, fogColor: { r: number; g: number; b: number }, time: number): void {
+  /** The storm's slow glow and its flash (0 to 1), the fog's color and the wisps' clock, every frame. */
+  setWeatherFrame(
+    glow: number,
+    fogColor: { r: number; g: number; b: number },
+    time: number,
+    flash = 0,
+  ): void {
     this.look.uLookGlow.value = glow;
+    this.look.uLookFlash.value = flash;
     this.look.uLookFogColor.value.setRGB(fogColor.r, fogColor.g, fogColor.b);
     this.look.uLookTime.value = time;
   }

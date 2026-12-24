@@ -6,7 +6,20 @@ import { MAP_SIZE, treeSpecies } from '@qoti/sim';
 import { hash2 } from './coords';
 
 /** What an instance of the weather's draw is. The first two fall in a box round the view, the rest have a place. */
-export const FALLING = { rain: 0, snow: 1, splash: 2, eave: 3, leaf: 4, petal: 5 } as const;
+export const FALLING = {
+  rain: 0,
+  snow: 1,
+  splash: 2,
+  eave: 3,
+  leaf: 4,
+  petal: 5,
+  bolt: 6,
+  /** A gust's pale side over long grass, and through a crown. */
+  sheen: 7,
+  shimmer: 8,
+  /** Frost or dew catching the first sun. */
+  glint: 9,
+} as const;
 
 /** One instance with a place: where it starts (world), what it is, its color (linear) and one number of its own. */
 export interface Place {
@@ -28,6 +41,7 @@ export interface PlaceReader {
     readonly road?: ArrayLike<number>;
     readonly water?: ArrayLike<number>;
     readonly occupant?: ArrayLike<number>;
+    readonly fieldOwner?: ArrayLike<number>;
   };
   buildings: { values(): Iterable<{ x: number; z: number; stage: string; def: string; rot: number }> };
 }
@@ -196,5 +210,119 @@ export function leafPlaces(
     }
     if (out.length >= most) break;
   }
+  return out;
+}
+
+/** How far apart the sheets a gust shows on lie over the meadow (tiles); each is as wide again. */
+export const SHEEN_STEP = 3;
+
+/**
+ * Where a gust shows as it goes over open grass: sheets laid on a lattice of the world's own, each lying
+ * along its ground, wherever nothing but grass grows. `r` and `g` are the ground's slope toward x and z.
+ */
+export function sheenPlaces(
+  map: PlaceReader,
+  help: PlaceHelp,
+  fx: number,
+  fz: number,
+  reach: number,
+  most: number,
+): Place[] {
+  const { road, water, occupant, tree } = map.layers;
+  const open = (x: number, z: number): boolean => {
+    const t = at(x, z);
+    return t >= 0 && !road?.[t] && !water?.[t] && !occupant?.[t] && !tree?.[t];
+  };
+  const out: (Place & { d: number })[] = [];
+  const n = Math.ceil(reach / SHEEN_STEP);
+  const cx = Math.round(fx / SHEEN_STEP);
+  const cz = Math.round(fz / SHEEN_STEP);
+  for (let j = -n; j <= n; j++)
+    for (let i = -n; i <= n; i++) {
+      const x = (cx + i) * SHEEN_STEP;
+      const z = (cz + j) * SHEEN_STEP;
+      const d = Math.hypot(x - fx, z - fz);
+      if (d > reach) continue;
+      // Open on all sides, or a sheet would lie over a path or against a wall.
+      const clear = [0.65, 1.3].every(
+        (o) => open(x + o, z) && open(x - o, z) && open(x, z + o) && open(x, z - o),
+      );
+      if (!open(x, z) || !clear) continue;
+      const y = help.groundY(x, z);
+      const sx = (help.groundY(x + 1.2, z) - help.groundY(x - 1.2, z)) / 2.4;
+      const sz = (help.groundY(x, z + 1.2) - help.groundY(x, z - 1.2)) / 2.4;
+      if (Math.abs(sx) + Math.abs(sz) > 0.5) continue;
+      out.push({ x, y: y + 0.1, z, kind: FALLING.sheen, r: sx, g: sz, b: 0, high: 0, d });
+    }
+  out.sort((a, b) => a.d - b.d || a.z - b.z || a.x - b.x);
+  return out.slice(0, most);
+}
+
+/** The crowns a gust turns over, nearest first: one tree, one patch of pale leaves. Pines keep their color. */
+export function shimmerPlaces(
+  map: PlaceReader,
+  help: PlaceHelp,
+  fx: number,
+  fz: number,
+  reach: number,
+  most: number,
+): Place[] {
+  const tree = map.layers.tree;
+  if (!tree) return [];
+  const out: (Place & { d: number })[] = [];
+  const r = Math.ceil(reach);
+  for (let z = Math.floor(fz) - r; z <= Math.floor(fz) + r; z++)
+    for (let x = Math.floor(fx) - r; x <= Math.floor(fx) + r; x++) {
+      const t = at(x, z);
+      if (t < 0 || !tree[t]) continue;
+      const k = treeSpecies(tree[t]!);
+      const stage = tree[t]! & 7;
+      if (k === 1 || stage < 2) continue;
+      const d = Math.hypot(x + 0.5 - fx, z + 0.5 - fz);
+      // A wood is a roof of crowns: from farther off every other one is enough to carry the gust.
+      if (d > reach || (d > reach * 0.5 && hash2(x, z, 57) < 0.4)) continue;
+      // Willows and poplars show silver, the others only a paler green.
+      const silver = k === 6 || k === 7 ? 1 : 0.55;
+      out.push({
+        x: x + 0.5,
+        y: help.groundY(x + 0.5, z + 0.5),
+        z: z + 0.5,
+        kind: FALLING.shimmer,
+        r: silver,
+        g: 0,
+        b: 0,
+        high: stage > 2 ? 1.25 : 0.95,
+        d,
+      });
+    }
+  out.sort((a, b) => a.d - b.d || a.z - b.z || a.x - b.x);
+  return out.slice(0, most);
+}
+
+/** Points of frost or dew on open ground near the view, a few to a tile where it lies thick. */
+export function glintPlaces(
+  map: PlaceReader,
+  help: PlaceHelp,
+  fx: number,
+  fz: number,
+  reach: number,
+  most: number,
+): Place[] {
+  const { road, water, occupant } = map.layers;
+  const out: Place[] = [];
+  const step = (reach * 1.8) / Math.sqrt(most);
+  const n = Math.ceil(reach / step);
+  const cx = Math.round(fx / step);
+  const cz = Math.round(fz / step);
+  for (let j = -n; j <= n && out.length < most; j++)
+    for (let i = -n; i <= n && out.length < most; i++) {
+      const gx = cx + i;
+      const gz = cz + j;
+      const x = (gx + hash2(gx, gz, 211)) * step;
+      const z = (gz + hash2(gx, gz, 223)) * step;
+      const t = at(x, z);
+      if (t < 0 || road?.[t] || water?.[t] || occupant?.[t] || Math.hypot(x - fx, z - fz) > reach) continue;
+      out.push({ x, y: help.groundY(x, z) + 0.05, z, kind: FALLING.glint, r: 1, g: 1, b: 1, high: 0 });
+    }
   return out;
 }

@@ -115,6 +115,7 @@ import {
 } from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { applySnowLie } from './snowLie';
+import { BOLT, thunderAt } from './storm';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
@@ -904,6 +905,7 @@ export class Renderer implements RenderApi {
       this.still.noteMove(now);
     }
     const resting = this.still.resting(now);
+    this.env.calm = this.rig.reducedMotion;
     if (this.env.motion) {
       this.env.time.value += dt;
       // Animation in static layers holds still while the camera rests (the cache is true).
@@ -921,18 +923,16 @@ export class Renderer implements RenderApi {
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
     if (this.updateWeather()) dirty = true;
-    // The storm's glow behind the clouds: a slow swell every eleven seconds or so, a few
-    // percent of brightness over more than a second, never a flash (accessibility).
-    const storm = this.env.storm.value;
-    let glow = 0;
-    if (storm > 0 && this.env.motion) {
-      const t = this.env.time.value / 11.3;
-      const phase = t - Math.floor(t);
-      const which = Math.floor(t) % 3;
-      if (phase < 0.22 && which !== 1) glow = storm * Math.sin((Math.PI * phase) / 0.22) ** 2;
-      dirty = true;
-    }
-    this.lean.setWeatherFrame(glow, this.env.sky.value, this.env.time.value);
+    // The storm's light (render/storm.ts): a blink of white and violet, a bolt over the hills, a glow behind
+    // the cloud; for calm motion the glow alone.
+    const thunder = thunderAt(
+      this.env.time.value,
+      this.env.motion ? this.env.storm.value : 0,
+      this.rig.reducedMotion,
+    );
+    BOLT.value.set(thunder.bearing, thunder.seed, thunder.bolt, 0);
+    if (this.env.storm.value > 0 && this.env.motion) dirty = true;
+    this.lean.setWeatherFrame(thunder.glow, this.env.sky.value, this.env.time.value, thunder.flash);
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
     this.stats.gpuMs = this.gpuTimer.ms;
