@@ -54,7 +54,7 @@ What it looks like is in `docs/spec/17-presentation.md`, "Doors, windows and fac
 - **A near figure is tailored in paint** (`packages/art/src/tailor.ts`), by where each pixel lies on the figure at rest. An eye's dark rides the round of the eye (`GROW.look`), and a flush lies over whatever skin there is (`Channel.over`, `RigBuilder.washAt` in `rig.ts`).
 - **Two pages of the gallery stay**: `?scene=fronts` is a row of house fronts from the lane (`&kits=&seeds=&level=close|high|low&dist=&eye=&ajar=1&night`; `apps/gallery/src/fronts.ts` lists the rest), and `?scene=people&level=near` has the faces.
 
-**What the rounds taught.** Glass in front of its frame is a sticker. A curtain at its full color by day is a flag. An eye whose dark only slides sideways sinks into the head: it has to follow the round. A room worked out from whole tiles flickers in stripes where a wall stands on the line between two. The hall behind an open door wants to be dim by day, or it is a lamp. A dark edge round every fitted stone makes a gallery of small pictures. A shop dark at seven looks shut, so its lamp is not one of the homes'. What is in a shop window matters more than how finely: past eight tiles two shades and the outline are enough, and the goods had cost more than the house.
+**What the rounds taught.** Glass in front of its frame is a sticker. A curtain at its full color by day is a flag. An eye whose dark only slides sideways sinks into the head: it has to follow the round. A room worked out from whole tiles flickers in stripes where a wall stands on the line between two. The hall behind an open door wants to be dim by day, or it is a lamp. A dark edge round every fitted stone makes a gallery of small pictures. A shop dark at seven looks shut, so its lamp is not one of the homes'. One looks up at most of a house: a bay's lead roof was two sheets with the wall showing between them, and wants a molding under its eave. What is in a shop window matters more than how finely: past eight tiles two shades and the outline are enough, and the goods had cost more than the house.
 
 **Not built, or not as the brief had it.** The doorstep's shine in the rain is the wet ground's now (`wet.ts`), and washing is as it was. The brow, the freckles and the lines go with the hair a figure already had; nobody has a new age or a new face shape. A door stands ajar by the hour and not because somebody went in. `modules`, `rows`, `weathering`, `people`, `handProps` and `poses` needed nothing.
 
@@ -66,16 +66,18 @@ What it looks like is in `docs/spec/17-presentation.md`, "Doors, windows and fac
 |---|---|---|---|---|
 | Cottage | 2,133 | 2,168 | 136 | 3,020 |
 | House | 3,148 | 3,169 | 206 | 4,854 |
-| Townhouse | 3,493 | 3,520 | 242 | 4,861 |
-| Merchants' house | 3,898 | 3,980 | 219 | 5,119 |
+| Townhouse | 3,493 | 3,532 | 242 | 4,872 |
+| Merchants' house | 3,898 | 3,991 | 219 | 5,130 |
 | Shop | 4,110 | 5,681 | 211 | 7,426 |
-| All homes | 3,269 | 3,525 | 194 | 4,586 |
+| All homes | 3,269 | 3,529 | 194 | 4,590 |
 
-The heaviest things at the doorstep are the market square and the town hall, about 11,000 each (the cap is 14,000). A near home takes 4.4 ms of processor to build where it took 4.1. No draw was added. What a frame costs was not measured here: the round is measured once it is joined.
+The heaviest things at the doorstep are the market square and the town hall, about 11,000 each (the cap is 14,000). A near home takes about a twentieth longer to build (4.4 ms of processor against 4.1, one after the other). No draw was added. What a frame costs was not measured here: the round is measured once it is joined.
 
 **Budgets that rose in the tests**, all for shop windows with goods in them and doors made of boards: the shop 5,400 to 6,000, the bakery 3,050 to 4,150 and the cheesemaker 4,400 to 4,500 (`kits.test.ts`); a shop as a home 6,600, where it shared the homes' 5,400, and the other homes are back at 5,300 (`levels.test.ts`); a workshop at its third level 6,400 to 6,600 and a shop with a trade 5,300 to 6,500 (`workshopTrades.test.ts`); the three-storey shop (`storeysTown.test.ts`); the inn 6,700 to 6,900 and the other evening places 5,000 to 5,300; the clinic's three 6,600 to 6,800; the steam works 5,400 to 5,500. `greenDabs.test.ts` has a new checksum of the far level, whose doors stand clear of the plinth.
 
 **What should cost most, and what to turn down first**: the paint on near figures in a crowd (its fade, 0.0015 to 0.0042, in `tailor.ts`, or the preset's `figureNear`); then the close level, built as one walks past a house (`CLOSE_DISTANCE`, `CLOSE_MOST`); then the glass, on the pixels of windows only.
+
+**Still crude beside it**: the pots the house dressing sets by a shop's door (`yard-pots`, `layers/dressing.ts`) hold flowers of eight faces each, in the middle of the lane one looks at longest.
 
 **Not looked at**: snow, frost and rain on the new glass; the Age of Steam's terraces in the running game (in the gallery, yes); Low, High and Ultra; the evening walk's own camera; an eye, a blink and a passing shadow in motion; a real graphics card.
 
