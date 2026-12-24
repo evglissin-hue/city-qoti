@@ -74,6 +74,8 @@ describe('static and moving layers (V1.0)', () => {
       'carts',
       // Ambient critters and the weather's particles.
       'critters',
+      // The act of something that takes two (hidden and frameless while nobody is at one).
+      'duets',
       'effects',
       // The bonfire's flames and the fireworks.
       'festival-fx',

@@ -258,9 +258,10 @@ describe('catalog', () => {
     });
     // Every locked piece outside the festival shed has a path: none says only "in time". (A lean's
     // landmark comes with the valley and is never on the picker: P12H. Nor is what the river, the wood and
-    // the hill leave where they have been.)
+    // the hill leave where they have been, nor what goes up by itself for something that took two.)
+    const NOBODY_PLACES = ['lean-landmark', 'plaque', 'valley-own'];
     for (const d of content.decor.filter(
-      (x) => x.locked && !x.festival && !x.tags.includes('lean-landmark') && !x.tags.includes('valley-own'),
+      (x) => x.locked && !x.festival && !x.tags.some((t) => NOBODY_PLACES.includes(t)),
     )) {
       const h = how(d.id);
       expect(h.label, d.id).not.toBe('In time');
