@@ -305,7 +305,8 @@ export const wildDeeds: readonly WildDeedDef[] = [
   {
     id: 'felled',
     power: 'wood',
-    points: -2,
+    points: -1,
+    per: 2,
     most: 44,
     against: 'planted',
     because: {
@@ -359,8 +360,9 @@ export const wildDeeds: readonly WildDeedDef[] = [
   {
     id: 'planted',
     power: 'wood',
-    points: 2,
-    most: 44,
+    points: 1,
+    per: 2,
+    most: 30,
     against: 'felled',
     because: {
       one: ['A tree planted in {since}. It has been counted.'],

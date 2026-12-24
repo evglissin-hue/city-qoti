@@ -9,9 +9,12 @@ import { Flags, Road, Terrain, Water } from '../../src/map/layers';
 import { circleHitsTile } from '../../src/rules/geometry';
 import { decorClosed, doorFront, doorReached, townReach, townSources } from '../../src/rules/reach';
 import { gateTiles } from '../../src/rules/wall';
+import { deserialize, serialize } from '../../src/state/serialize';
 import { worldIndex } from '../../src/state/worldIndex';
 import { placeIndex } from '../../src/systems/places/index';
 import { storehouseStock } from '../../src/systems/economy/decorCost';
+import { wilds } from '../../src/systems/wilds';
+import { createTickCtx } from '../../src/turn';
 
 const S = MAP_SIZE;
 const COMPARED = [
@@ -218,6 +221,19 @@ export function hurts(
     say(dry + trees + stones + soil + pieces > 0, `${x.turn} took and left nothing`);
   }
   return out;
+}
+
+/**
+ * Everything the valley is about to make worse in a running town, at the very tick one of its moves is due: a
+ * copy of the town as it stands gets that hour of the valley's and nothing else, so that a house going up in
+ * the same tick is not held against the river.
+ */
+export function hurtsNow(state: WorldState, k: number, label: string): string[] {
+  const copy = deserialize(serialize(state));
+  const before = standing(copy);
+  wilds.tick(copy, createTickCtx(copy));
+  const move = copy.wilds.moves[k]!;
+  return hurts(before, copy, [move], `${label} ${move.turn}`);
 }
 
 /** Steps by road from the town's stores and hall to every tile, -1 where no road goes. */

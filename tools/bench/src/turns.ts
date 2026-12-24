@@ -6,6 +6,8 @@
 //
 // `npm run turns -w @qoti/bench [-- --play] [seed ...]`: the valleys are the autoplayer's at `DAYS` days, or
 // the saves in TURNS_SAVES (a directory of .qoti files), which is a good deal quicker the second time.
+// With `--winters 10` each valley is let run by itself for ten years instead, nobody at the table, and each
+// winter gets a line: how the three stood, what they meant, what became of it and what it is called.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { wildTurns } from '@qoti/content';
@@ -19,14 +21,15 @@ import {
   TICKS_PER_DAY,
   TICKS_PER_HOUR,
   type WildMove,
+  tickOfTurn,
   type WorldState,
 } from '@qoti/sim';
 import { hungryHouseholds } from '../../../packages/sim/src/view/health';
-import { groundFor, moveOf } from '../../../packages/sim/src/systems/wilds/foretell';
+import { groundFor, moveOf, yearOf } from '../../../packages/sim/src/systems/wilds/foretell';
 import { readLand } from '../../../packages/sim/src/systems/wilds/land';
 import { makeMove } from '../../../packages/sim/src/systems/wilds/night';
 import { IDLE, idlePath } from '../../../packages/sim/test/wilds/path';
-import { hurts, standing } from '../../../packages/sim/test/wilds/safety';
+import { hurts, hurtsNow, standing } from '../../../packages/sim/test/wilds/safety';
 import { autoplay } from './autoplay';
 
 /** The bench's valleys: its own four first, then the ones the leans are looked at on. */
@@ -132,6 +135,50 @@ export function allAtOnce(valley: string, s: WorldState): { moves: WildMove[]; f
   return { moves, faults: hurts(before, s, moves, `${valley} all`) };
 }
 
+/** One winter of a valley left to itself. */
+export interface Winter {
+  year: number;
+  /** How the river, the wood and the hill stood on the morning they made up their minds. */
+  regard: readonly number[];
+  moves: string[];
+  folk: number;
+  left: number;
+}
+
+/** Lets a valley run for so many winters, and asks every rule at the very tick each move is made. */
+export function winters(valley: string, s: WorldState, years: number, each: (w: Winter) => void): string[] {
+  const ctx = createTickCtx(s);
+  const faults: string[] = [];
+  let left = s.stats.departures;
+  let regard: number[] = [];
+  let told: WildMove[] = [];
+  for (let done = 0; done < years;) {
+    const { moves } = s.wilds;
+    // Asked at the very tick each move is due, of the town as it stands by then.
+    const next = moves.findIndex((m, k) => m.standing === 'foretold' && s.tick === tickOfTurn(moves, k));
+    if (next >= 0) faults.push(...hurtsNow(s, next, `${valley} year ${yearOf(dayOf(s)) + 1}`));
+    runTick(s, ctx);
+    ctx.events.length = 0;
+    if (s.wilds.moves.length > 0 && told.length === 0) regard = [...s.wilds.regard];
+    if (s.wilds.moves.length === 0 && told.length > 0) {
+      done++;
+      const year = yearOf(told[0]!.told);
+      each({
+        year,
+        regard,
+        moves: s.wilds.past
+          .filter((p) => p.year === year)
+          .map((p) => `${p.turn}${p.standing === 'made' ? ` (${p.name})` : ', stayed home'}`),
+        folk: s.residents.length,
+        left: s.stats.departures - left,
+      });
+      left = s.stats.departures;
+    }
+    told = s.wilds.moves;
+  }
+  return faults;
+}
+
 /** A grown valley's save, from the directory given or grown now (and kept there for the next time). */
 export function valleySave(arg: string, dir = process.env.TURNS_SAVES): Uint8Array {
   const [seed, lean] = arg.split(':');
@@ -153,7 +200,25 @@ export function valleySave(arg: string, dir = process.env.TURNS_SAVES): Uint8Arr
 function main(): void {
   const args = process.argv.slice(2);
   const play = args.includes('--play');
+  const at = args.indexOf('--winters');
+  const years = at >= 0 ? Number(args.splice(at, 2)[1] ?? 10) : 0;
   const seeds = args.filter((a) => !a.startsWith('--'));
+  if (years > 0) {
+    let bad = 0;
+    for (const valley of seeds.length > 0 ? seeds : TURN_SEEDS.slice(0, 3)) {
+      console.log(`\n${valley}\nyear   river wood hill   folk left   what they did`);
+      const faults = winters(valley, deserialize(valleySave(valley)), years, (w) =>
+        console.log(
+          `${String(w.year + 1).padStart(4)}   ${w.regard.map((r) => String(r).padStart(4)).join(' ')}   ` +
+            `${String(w.folk).padStart(4)} ${String(w.left).padStart(4)}   ${w.moves.join('; ')}`,
+        ),
+      );
+      console.log(faults.length > 0 ? faults.join('\n') : 'nobody the worse for it');
+      bad += faults.length;
+    }
+    process.exitCode = bad > 0 ? 1 : 0;
+    return;
+  }
   const rows: TurnRow[] = [];
   const faults: string[] = [];
   const lines: string[] = [];

@@ -20,7 +20,8 @@ import type { LayerContext, RenderLayer } from './types';
  * on the ground where it will happen: `wildsSigns.ts` says where each mark is, `wildsMarks.ts` draws what lies
  * flat, and this stands the rest on it. Static: one mesh of light and shade for all three and one of what
  * grows, built again when what they mean to do changes and drawn into the still frame, so an autumn full of
- * signs costs a resting town nothing.
+ * signs costs a resting town nothing. What stands in the river is a layer of its own beside it: the water is
+ * drawn after the still frame, and would lie over it.
  */
 
 /** The kit of each thing that stands, and what it is built with (autumn, by the bank's own calendar). */
@@ -38,6 +39,15 @@ const KITS: Readonly<
 const UP = new Vector3(0, 1, 0);
 
 export function wildsLayer(): RenderLayer {
+  return { ...marks(false), id: 'wilds', shadowless: true };
+}
+
+/** The marks that float. It moves nothing and asks for no frame; it is only drawn when the water is. */
+export function wildsAfloatLayer(): RenderLayer {
+  return { ...marks(true), id: 'wilds-afloat', motion: 'moving' };
+}
+
+function marks(afloat: boolean): Omit<RenderLayer, 'id'> {
   let ctx: LayerContext | null = null;
   let seen: unknown;
   let key = '';
@@ -151,15 +161,13 @@ export function wildsLayer(): RenderLayer {
       const g = groundY(mirror, x, z);
       return mirror.water(Math.floor(x), Math.floor(z)) ? Math.max(g, WATER_Y) : g;
     };
-    const signs = moves.map((m) => signsOf(mirror, m));
+    const signs = moves.map((m) => signsOf(mirror, m)).filter((s) => !!s.afloat === afloat);
     show(growing(signs, y), ctx.material);
     show(lights(signs, y, mirror.size), lightMat, 3);
     ctx.invalidate();
   }
 
   return {
-    id: 'wilds',
-    shadowless: true,
     init(c) {
       ctx = c;
       rebuild(true);

@@ -99,6 +99,8 @@ describe('static and moving layers (V1.0)', () => {
       'weather',
       // Deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
+      // The marks the river leaves in autumn where it stands itself: drawn over the water, never moving.
+      'wilds-afloat',
       // Mist and small lights while the river, the wood or the hill takes its turn (one night a year).
       'wilds-night',
       // Weathervanes, the clock's hands and kites.

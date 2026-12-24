@@ -4,10 +4,10 @@ import { wildDeeds } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, TILE_FP } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
-import { worth } from '../../src/systems/wilds/deeds';
+import { deed, takeBack, worth } from '../../src/systems/wilds/deeds';
 import { isFree, readLand } from '../../src/systems/wilds/land';
 import { looksMissing } from '../../src/systems/wilds/looks';
-import { turnOfMonth } from '../../src/systems/wilds/regard';
+import { because, turnOfMonth } from '../../src/systems/wilds/regard';
 import { run } from '../helpers';
 import { at, town } from './kit';
 
@@ -34,7 +34,22 @@ describe('deeds', () => {
     run(s, { t: 'tree.remove', tiles: [[x, z]] });
     expect(count(s, 'planted')).toBe(0);
     expect(count(s, 'felled')).toBe(1);
-    expect(s.wilds.pending[1]).toBe(-2);
+    // One tree is not yet an opinion.
+    expect(s.wilds.pending[1]).toBe(0);
+  });
+
+  it('weighs what was felled against what was put back, as one sum', () => {
+    const s = town('village');
+    const points = (id: string): number => s.wilds.deeds.find((d) => d.id === id)?.points ?? 0;
+    deed(s, 'felled', 138);
+    deed(s, 'planted', 56);
+    expect([points('felled'), points('planted'), s.wilds.pending[1]]).toEqual([-41, 0, -41]);
+    expect(because(s, 'wood')[0]).toMatch(/138 trees felled since .*, and only 56 put back/);
+    deed(s, 'planted', 100);
+    expect([points('felled'), points('planted'), s.wilds.pending[1]]).toEqual([0, 9, 9]);
+    expect(because(s, 'wood')[0]).toMatch(/156 trees planted since .*, to 138 felled/);
+    takeBack(s, 'planted', 18);
+    expect([points('felled'), points('planted'), s.wilds.pending[1]]).toEqual([0, 0, 0]);
   });
 
   it('knows a bank from a slope', () => {

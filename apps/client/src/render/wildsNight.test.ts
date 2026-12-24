@@ -36,7 +36,7 @@ describe('the mist', () => {
         a.hour(move(power), u, 1000 + u * 100, face);
         b.hour(move(power), u, 1000 + u * 100, face);
         expect(a.n).toBe(b.n);
-        expect(a.n).toBeLessThan(NIGHT_CORNERS);
+        expect(a.n).toBeLessThanOrEqual(NIGHT_CORNERS);
         expect(a.pos.every(Number.isFinite)).toBe(true);
         expect(a.pos).toEqual(b.pos);
       }

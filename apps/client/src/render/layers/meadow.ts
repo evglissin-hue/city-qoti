@@ -23,6 +23,7 @@ import { nearUniforms, nearView, updateNear, type NearUniforms } from '../nearUn
 import { LAMP_ALBEDO_GLSL, LIGHT_LOOP, LIGHT_MAP_GLSL, lightMapUniforms } from '../lightMap';
 import { SurfaceTiles, tileSurfaceY, WATER_Y } from '../surface';
 import { WASH_GLSL } from '../washes';
+import { pressedTiles } from '../wildsSigns';
 import { WIND_GLSL, windUniforms } from '../wind';
 import type { LayerContext, RenderLayer } from './types';
 import { BEND_UNIT } from './roads';
@@ -986,10 +987,21 @@ export function meadowLayer(): RenderLayer {
   /** The tiles under floored pieces (`flooredTiles`), kept in step with the Mirror's decor. */
   let floor: Set<number> = new Set();
 
+  /** The valley's own marks the floor was last counted with. */
+  let marked: unknown = null;
+
+  /** Where no blade stands: under a floored piece, and round a mark the valley has put down for the winter. */
+  function flat(m: LayerContext['mirror']): Set<number> {
+    marked = m.wilds?.peek() ?? null;
+    const out = flooredTiles(m.decor.values());
+    for (const t of pressedTiles(m.wilds?.peek()?.moves ?? [])) out.add(t);
+    return out;
+  }
+
   /** Recounts the floored tiles and marks the chunks round every tile that changed. */
   function refloor(): void {
     if (!ctx) return;
-    const next = flooredTiles(ctx.mirror.decor.values());
+    const next = flat(ctx.mirror);
     for (const set of [floor, next])
       for (const i of set) {
         if (floor.has(i) && next.has(i)) continue;
@@ -1130,12 +1142,12 @@ export function meadowLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       tiles = new SurfaceTiles(c.mirror);
-      floor = flooredTiles(c.mirror.decor.values());
+      floor = flat(c.mirror);
       dirt.markAll();
     },
     update(change) {
       if (change.full) dirt.markAll();
-      if (change.full || change.decor) refloor();
+      if (change.full || change.decor || (ctx && (ctx.mirror.wilds?.peek() ?? null) !== marked)) refloor();
       for (const layer of ['terrain', 'road', 'water', 'occupant', 'height'] as const)
         for (const rect of change.rects.get(layer) ?? []) dirt.markRect(rect, 1);
     },

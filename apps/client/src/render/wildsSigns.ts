@@ -46,6 +46,8 @@ export interface Signs {
   bands: Loop[];
   /** The ground itself: a breath of light over it, wet, or white. */
   ground: { tiles: number[]; tone: Tone | 'damp' }[];
+  /** All of it stands in the river, or lies on it. */
+  afloat?: true;
 }
 
 type Moved = Pick<WildMove, 'power' | 'turn' | 'tiles' | 'parts' | 'tile' | 'standing'>;
@@ -108,8 +110,8 @@ const STAKES = 0.46;
  * Stakes of ice-pale light along the line its water will come to, and a breath of it inside. On the river's own
  * side there is nothing to mark, unless it is in the river that it means to do it (`afloat`).
  */
-function stakes(m: SignReader, tiles: readonly number[], step = STAKES, afloat = false): Signs {
-  const out = none();
+function stakes(m: SignReader, tiles: readonly number[], step = STAKES, afloat?: true): Signs {
+  const out: Signs = { ...none(), ...(afloat && { afloat }) };
   if (tiles.length === 0) return out;
   out.ground.push({ tiles: [...tiles], tone: 'ice' });
   let run: Loop = [];
@@ -137,7 +139,7 @@ function stakes(m: SignReader, tiles: readonly number[], step = STAKES, afloat =
 
 /** Where each stone of a crossing will come up: a ring of light on the water, and a stake at either end. */
 function crossing(move: Marked): Signs {
-  const out = none();
+  const out: Signs = { ...none(), afloat: true };
   for (const t of tilesOf(move, WILD_PARTS.stone)) {
     const [x, z] = [X(t) + 0.5, Z(t) + 0.5];
     const ring: Loop = [];
@@ -531,7 +533,7 @@ const SIGNS: Readonly<Record<string, (m: SignReader, move: Marked) => Signs>> = 
   menhir: (_, move) => ringed(move),
   overgrown: ferns,
   saplings: (_, move) => seedlings(move),
-  silt: (m, move) => stakes(m, move.tiles, 0.8, true),
+  silt: (m, move) => stakes(m, move.tiles, 0.8),
   slip: giving,
   spring: (_, move) => wet(move),
   stones: (_, move) => crossing(move),
@@ -541,4 +543,12 @@ const SIGNS: Readonly<Record<string, (m: SignReader, move: Marked) => Signs>> = 
 export function signsOf(m: SignReader, move: Moved): Signs {
   if (move.standing !== 'foretold') return none();
   return SIGNS[move.turn]?.(m, move) ?? none();
+}
+
+/** The moves whose signs lie on the grass or hardly stand over it, and would be lost in a meadow. */
+const LOW: ReadonlySet<string> = new Set(['deer', 'drift', 'giant', 'ledge', 'menhir', 'saplings', 'spring']);
+
+/** Tiles where the grass has lain down round a sign, so that it can be seen (`layers/meadow.ts`). */
+export function pressedTiles(moves: readonly Pick<WildMove, 'turn' | 'tiles' | 'standing'>[]): number[] {
+  return moves.flatMap((m) => (m.standing === 'foretold' && LOW.has(m.turn) ? m.tiles : []));
 }

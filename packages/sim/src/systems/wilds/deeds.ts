@@ -37,15 +37,30 @@ export function deedRow(state: WorldState, id: string): WildDeed {
   return made;
 }
 
+/**
+ * What a deed comes to by now, its points moved into `pending`. Two that undo each other (trees felled, trees
+ * planted) are one sum: whichever there is more of counts for the difference, and the other for nothing.
+ */
+function reckon(state: WorldState, def: WildDeedDef): void {
+  const { deeds, pending } = state.wilds;
+  const row = deeds.find((d) => d.id === def.id);
+  const other = def.against ? deeds.find((d) => d.id === def.against) : undefined;
+  const settle = (d: WildDeed | undefined, of: WildDeedDef | undefined, n: number): void => {
+    if (!d || !of) return;
+    const now = n > 0 ? worth(of, n) : 0;
+    pending[WILD_POWERS.indexOf(of.power)]! += now - d.points;
+    d.points = now;
+  };
+  settle(row, def, (row?.n ?? 0) - (other?.n ?? 0));
+  settle(other, def.against ? wildDeedById.get(def.against) : undefined, (other?.n ?? 0) - (row?.n ?? 0));
+}
+
 /** The town did `n` more of this. */
 export function deed(state: WorldState, id: string, n = 1): void {
   const def = wildDeedById.get(id);
   if (!def || n <= 0 || !isStandard(state)) return;
-  const row = deedRow(state, id);
-  row.n += n;
-  const now = worth(def, row.n);
-  state.wilds.pending[WILD_POWERS.indexOf(def.power)]! += now - row.points;
-  row.points = now;
+  deedRow(state, id).n += n;
+  reckon(state, def);
 }
 
 /**
@@ -57,9 +72,7 @@ export function takeBack(state: WorldState, id: string, n = 1): boolean {
   const row = state.wilds.deeds.find((d) => d.id === id);
   if (!def || !row || row.n < n) return false;
   row.n -= n;
-  const now = worth(def, row.n);
-  state.wilds.pending[WILD_POWERS.indexOf(def.power)]! += now - row.points;
-  row.points = now;
+  reckon(state, def);
   if (row.n === 0) state.wilds.deeds.splice(state.wilds.deeds.indexOf(row), 1);
   return true;
 }

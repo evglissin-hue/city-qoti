@@ -38,7 +38,7 @@ describe('regard', () => {
   it('is made up when the month turns, wears away on its own, and never leaves its scale', () => {
     const s = town('village');
     s.wilds.regard = [0, 0, 0];
-    for (let k = 0; k < 11; k++) deed(s, 'felled');
+    deed(s, 'felled', 44);
     expect(s.wilds.regard[1]).toBe(0);
     turnOfMonth(s);
     const after = s.wilds.regard[1];
