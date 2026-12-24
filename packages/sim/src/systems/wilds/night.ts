@@ -14,6 +14,7 @@ import { FERTILITY_TOP } from '../weather/silt';
 import { changeGround, liftPieces } from './change';
 import { effectsOf } from './effects';
 import { recountAnswers, stands, yearOf } from './foretell';
+import { hourOfTurn } from './hours';
 import { nameFor } from './names';
 import { spend } from './regard';
 import { turnOf } from './turns';
@@ -31,16 +32,11 @@ export function answersAfter(state: WorldState, ctx: TickCtx): void {
   if (state.wilds.moves.length > 0 && recountAnswers(state)) wildsChanged(state, ctx);
 }
 
-/** The hour of the night a move is made in, by its place among the year's. */
-export function hourOfMove(state: WorldState, move: WildMove): number {
-  return WILDS.nightHours[state.wilds.moves.indexOf(move)] ?? WILDS.nightHours[0];
-}
-
 /** One of the three does what it said, at its hour; true when it was this move's. */
 export function moveAt(state: WorldState, ctx: TickCtx, hour: number): boolean {
   const day = dayIndex(state.tick);
   for (const m of state.wilds.moves) {
-    if (m.standing !== 'foretold' || hourOfMove(state, m) !== hour) continue;
+    if (m.standing !== 'foretold' || hourOfTurn(state.wilds.moves.indexOf(m)) !== hour) continue;
     // Before midnight it is still the day before.
     if (day !== (hour >= 12 ? m.due - 1 : m.due)) continue;
     makeMove(state, ctx, m);

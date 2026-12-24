@@ -8,6 +8,7 @@ import {
   TICKS_PER_HOUR,
 } from './constants';
 import type { Speed, WorldState } from './contracts';
+import { valleyAtWork } from './systems/wilds/hours';
 
 /**
  * Minimum desired speed over connected seats, so either seat can pause and fast-forward needs
@@ -45,7 +46,8 @@ export function isLingeringDusk(state: WorldState): boolean {
 }
 
 /**
- * Ticks one turn runs: the effective speed, times NIGHT_HURRY while the town sleeps. While
+ * Ticks one turn runs: the effective speed, times NIGHT_HURRY while the town sleeps (but for the hours of
+ * the valley's own night, systems/wilds/hours.ts). While
  * dusk lingers a turn runs `PLACES.lingerPercent` of the speed's ticks, rounded down on odd turns
  * and up on even ones (`state.lastTurn` is the turn being applied), so at 1x the evening runs a tick
  * every other turn. It depends on turns and ticks only, never on the wall clock.
@@ -53,7 +55,8 @@ export function isLingeringDusk(state: WorldState): boolean {
 export function ticksThisTurn(state: WorldState): number {
   const speed = effectiveSpeed(state);
   if (!hurry) return speed;
-  if (isHurriedNight(state.tick)) return speed * NIGHT_HURRY;
+  // (A night of the valley's own is let run while one of the three is at it: nobody should miss it by blinking.)
+  if (isHurriedNight(state.tick)) return valleyAtWork(state) ? speed : speed * NIGHT_HURRY;
   if (isLingeringDusk(state)) {
     const hundredths = speed * content.places.lingerPercent;
     return state.lastTurn % 2 === 1 ? Math.floor(hundredths / 100) : Math.ceil(hundredths / 100);
