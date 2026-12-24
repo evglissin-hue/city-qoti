@@ -498,6 +498,43 @@ function stamp(rand: Rand): Float32Array {
   return out;
 }
 
+/** A note pinned to cork: the paper settling, then the pin going in, a small dry tick and a dull give under it. */
+function pin(rand: Rand): Float32Array {
+  const out = paper(rand, 0.34);
+  for (let i = 0; i < out.length; i++) out[i] = out[i]! * 0.55;
+  const at = Math.floor(0.2 * RENDER_RATE);
+  const tick = new Biquad('bandpass', 2600, 2.2);
+  const cork = [new Partial(236, 0.6, t60Per(0.05)), new Partial(148, 0.45, t60Per(0.08))];
+  for (let i = at; i < out.length; i++) {
+    const t = (i - at) / RENDER_RATE;
+    let s = tick.run(noise(rand)) * Math.exp(-t / 0.004) * 1.1;
+    for (const c of cork) s += c.run();
+    out[i] = out[i]! + s * attack(i - at, 0.0012) * 0.9;
+  }
+  return out;
+}
+
+/** Two strokes of a soft pencil, one across the other: a dry scratch that starts and lifts off. */
+function pencil(rand: Rand): Float32Array {
+  const out = buf(0.42);
+  const lead = new Biquad('bandpass', 3100, 1.2);
+  const wood = new Biquad('bandpass', 640, 1.1);
+  for (const [from, long, loud] of [
+    [0, 0.13, 1],
+    [0.2, 0.15, 0.85],
+  ] as const) {
+    const start = Math.floor(from * RENDER_RATE);
+    const n = Math.floor(long * RENDER_RATE);
+    for (let i = 0; i < n && start + i < out.length; i++) {
+      const u = i / n;
+      const press = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.75 + 0.25 * Math.sin(u * 60));
+      const grain = noise(rand);
+      out[start + i] = out[start + i]! + (lead.run(grain) + wood.run(grain) * 0.4) * press * loud;
+    }
+  }
+  return out;
+}
+
 const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
   achievement: () =>
     sum(
@@ -576,6 +613,8 @@ const RENDER: Record<SoundCueId, (rand: Rand) => Float32Array> = {
       ],
       2,
     ),
+  pencil: (r) => pencil(r),
+  pin: (r) => pin(r),
   ping: () =>
     play(
       'kalimba',

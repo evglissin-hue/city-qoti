@@ -10,6 +10,8 @@
 // Placeholders are filled by the reader that owns the words (`{street}`, `{n}`); a capital asks for one
 // (`{N}`). `test/walk/words.test.ts` fills every one.
 
+import type { MemoryKindDef } from './keepsakeTypes';
+
 /** How the walk goes. Whole numbers. */
 export const WALK = {
   /** A way may be laid from this hour, and set off on from the next. */
@@ -460,3 +462,26 @@ export const walkPage = {
   more: 'and {n} more besides',
   end: ', as noticed on the walk.',
 } as const;
+
+/** What a place remembers of a walk that ended at it with everything put right: a lap of honor's. */
+export const walkMemory: MemoryKindDef = {
+  kind: 'walk',
+  weight: 6,
+  keepsake: 'ribbon',
+  leaves: "a ribbon off somebody's lantern",
+  says: [
+    'A lap of honor ended here in {when}. Everything that had wanted putting right had been, and people stood at their doors with a light to say so.',
+    'In {when} a walk came to its end here with nothing left to notice, which hardly ever happens to anybody.',
+    'They sat down here in {when}, after a lap of honor, and the street that had come out to wave them by was in no hurry to go in.',
+  ],
+  tells: {
+    gruff: 'I held a light at my door for twenty minutes. Nobody has thanked my arm.',
+    warm: 'We all came out to our doors with a light. It was like a birthday that belonged to the street.',
+    quiet: 'They sat there a good while. Nobody went over. It did not want going over.',
+  },
+  mine: {
+    gruff: 'All I ever did was mention it. The rest was them.',
+    warm: 'I waved so hard that I put my own lantern out.',
+    quiet: 'It had been put right for me, and not a word said about it. I noticed.',
+  },
+};

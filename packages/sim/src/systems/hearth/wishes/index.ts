@@ -40,6 +40,7 @@ import { findById, removeById } from '../../../state/entities';
 import { isStandard } from '../../../state/hamlet';
 import { residentView, townView, wishView } from '../../../view/hamlet';
 import { fill, pick } from '../../chronicle/text';
+import { rememberWish } from '../../keepsakes/happenings';
 import { addBond, addMoodModifier } from '../../residents/api';
 import { hintOrderFor } from '../patterns/engine';
 import { achievable } from './achievable';
@@ -395,6 +396,7 @@ export function grantWish(state: WorldState, ctx: TickCtx, w: Wish, r: Resident,
   };
   if (home) letter.at = [home.x, home.z];
   ctx.events.push(letter);
+  rememberWish(state, ctx, w, r, home);
   ctx.events.push({ e: 'town.updated', t: townView(state) });
 }
 

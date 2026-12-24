@@ -34,6 +34,7 @@ import * as I from './innovations';
 import * as Le from './leans';
 import * as L from './lives';
 import * as Ma from './masters';
+import * as MF from './memoriesOfFolk';
 import * as Mk from './marks';
 import * as MD from './masterDecor';
 import { familyNames } from './names';
@@ -45,6 +46,7 @@ import * as P from './patterns';
 import * as Pj from './projects';
 import * as Pe from './petitions';
 import { PLACES } from './places';
+import * as Ri from './riddles';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
 import * as SB from './seasonsBuildings';
@@ -143,6 +145,7 @@ export {
   sights,
   WALK,
   walkLetter,
+  walkMemory,
   walkPage,
   walkWords,
   type SightDef,
@@ -151,6 +154,9 @@ export {
 } from './sights';
 export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
+export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';
+export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
+export { memorableWishes, type MemorableWish } from './memoriesOfFolk';
 export {
   BETWEEN,
   customById,
@@ -202,6 +208,19 @@ export {
   type UndertakingDef,
 } from './undertakings';
 export { handMemories, handWords } from './undertakingsChronicle';
+export { reasonOf, RIDDLE, riddleById, riddleMemory, riddles, riddleWords } from './riddles';
+export { POSY_WORDS, riddleClueById, riddleClues, SCARF_WORDS, TRAIT_TRACES } from './riddleClues';
+export type {
+  ReasonOther,
+  ReasonWho,
+  RiddleClueWords,
+  RiddleDeed,
+  RiddleDef,
+  RiddleNeed,
+  RiddleReason,
+  RiddleTold,
+  RiddleTuning,
+} from './riddleTypes';
 export * from './types';
 export * from './dressingRules';
 
@@ -605,8 +624,13 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.raidLost,
   Th.raidRepelled,
   L.rankUp,
+  MF.remembered,
   FC.renownLevel,
   L.seaside,
+  Ri.riddleKept,
+  Ri.riddlePaid,
+  Ri.riddleStopped,
+  Ri.riddleTold,
   UC.seasonNamed,
   C.seasonSummary,
   FC.shopOpened,

@@ -20,6 +20,7 @@ import { findById } from '../state/entities';
 import { placeState, shownName } from '../state/evenings';
 import { hourOf } from '../systems/economy/time';
 import { placeIndex } from '../systems/places';
+import { regularsShown, tellersOf } from '../systems/keepsakes/regulars';
 import { placeServes } from '../systems/places/api';
 import { presentAt } from '../systems/places/occupancy';
 import { streetTiles } from '../systems/places/streets';
@@ -127,6 +128,12 @@ function viewOf(state: WorldState, place: Place, row: PlaceState | undefined): P
   if (resting) view.resting = resting;
   const pages = state.townBook.pages.filter((p) => p.place === place.id).map((p) => p.id);
   if (pages.length > 0) view.pages = pages;
+  if (row?.memories) {
+    view.memories = row.memories.map((m) => ({ ...m, who: [...m.who] }));
+    const regulars = regularsShown(state, row);
+    if (regulars.length > 0) view.regulars = regulars;
+    view.told = tellersOf(state, row);
+  }
   return view;
 }
 

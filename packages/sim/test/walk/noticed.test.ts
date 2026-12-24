@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY, TILE_FP } from '../../src/constants';
 import type { SimEvent, WorldState } from '../../src/contracts';
 import { findById } from '../../src/state/entities';
+import { placeState } from '../../src/state/evenings';
 import { walkArrives, walkStep } from '../../src/systems/walk/pace';
 import { at, DAY, evening, go, HOUR, pass, piece, SOLO, tileOf } from './kit';
 
@@ -221,12 +222,19 @@ describe('the lap of honor', () => {
     const state = allRight();
     const who = findById(state.residents, state.walk.noticed[0]!.who)!;
     who.bond = 2;
+    go(state, { t: 'walk.point', x: 40, z: 50 });
+    go(state, { t: 'walk.point', x: 90, z: 70 });
     expect(go(state, { t: 'walk.setOff' })).toBeNull();
     expect(now(state).lap).toBe(true);
+    const end = now(state).end!;
     pass(state, walkArrives(now(state)) - state.tick + 20);
     go(state, { t: 'walk.leave' });
     expect(who.bond).toBe(3);
     expect(state.walk.last!.lap).toBe(true);
+    // The place it ended at remembers it, by whoever was helped.
+    const [memory] = placeState(state, end)!.memories!;
+    expect(memory).toMatchObject({ kind: 'walk', who: [who.id] });
+    expect(memory!.text).toMatch(/lap of honor|nothing left to notice/);
     // Kept till morning, since the edition has yet to say who did it; but the lap is not walked twice.
     expect(state.walk.noticed.filter((n) => n.day === DAY)).toHaveLength(1);
     go(state, { t: 'walk.setOff' });

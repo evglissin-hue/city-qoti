@@ -1,4 +1,16 @@
 export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  HERB_CELL,
+  HERB_FRAME,
+  HERB_GRID,
+  HERB_SHAPES,
+  HerbPainter,
+  HERBS,
+  herbSheets,
+  type Herb,
+  type HerbId,
+} from './herbs';
+export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
 export { TREE_YEAR } from './kits/trees';
@@ -337,6 +349,7 @@ export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
 export { beaconFlameGeometry, projectPennantGeometry } from './kits/projects';
+export { riddlePiece, type RiddlePiece } from './kits/riddle';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
   clampStoreys,
@@ -509,6 +522,15 @@ export {
   weddingArch,
 } from './kits/moments';
 export { gatheringPieces, TEA_TABLE, type GatheringPiece } from './kits/gatherings';
+export {
+  HOOK,
+  KEEPSAKE_SHAPES,
+  keepsakeKitId,
+  perchesOn,
+  STAKE,
+  STAKE_SUNK,
+  type Perch,
+} from './kits/keepsakes';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

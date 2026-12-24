@@ -82,6 +82,12 @@ export async function createFixtureValley(
   // ?walk=at:18.5+steps:20 and the like set the two of you out on an evening walk (app/walkFixture.ts).
   const walk = new URLSearchParams(location.search).get('walk');
   if (walk !== null) (await import('./walkFixture')).walkFixture(state, walk);
+  // ?riddle=open and the like put a riddle on the board (app/riddleFixture.ts).
+  const riddle = new URLSearchParams(location.search).get('riddle');
+  if (riddle) (await import('./riddleFixture')).riddleFixture(state, riddle);
+  // ?memories=town and the like give its places something to remember (app/memoriesFixture.ts).
+  const memories = new URLSearchParams(location.search).get('memories');
+  if (memories) (await import('./memoriesFixture')).memoriesFixture(state, memories);
   // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);

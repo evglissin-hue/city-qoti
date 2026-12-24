@@ -25,7 +25,7 @@ const PALE = 0.45;
 /** How far a piece's base may stand off the ground: a tenth of a resident's height. */
 const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
-const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
+const PLACED_SUNK: ReadonlySet<string> = new Set([]);
 /**
  * Hung from a line by its layer, not stood on the ground, so its lowest point is off y 0 by design: the
  * eaves garland (its line is `EAVES_TOP`, hung at a home's measured eave) and the lip of turf over a bank

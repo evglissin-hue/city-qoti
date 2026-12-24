@@ -162,12 +162,12 @@ export interface PlaceState {
    */
   guests?: number[];
   // Places that remember (docs/spec/23-two-at-the-table.md, 2), absent until something happens there.
-  /** What happened here, oldest first, at most `KEEPSAKES.most`. */
+  /** What happened here, oldest first, at most `KEEPSAKES.most`; each has its own spot. */
   memories?: PlaceMemory[];
-  /** The spot its memories belong to (its anchor tile when the first was written). */
-  spot?: number;
   /** Who comes most: [resident, visits counted this year], the most first, a few more than are shown. */
   regulars?: [id: EntityId, visits: number][];
+  /** Day index a regular last told one of them here. */
+  told?: number;
 }
 
 // --- The round -----------------------------------------------------------------------------------
@@ -391,6 +391,14 @@ export interface PlaceView {
   memories?: PlaceMemory[];
   /** Its regulars, the most faithful first, at most `KEEPSAKES.regularsShown` (absent with none). */
   regulars?: EntityId[];
+  /** Who tells each of `memories`, in the same order (null: nobody who comes here now can). */
+  told?: (MemoryTeller | null)[];
+}
+
+/** Somebody who tells what happened at a place: they were in it, they saw it, or it was before their time. */
+export interface MemoryTeller {
+  by: EntityId;
+  as: 'mine' | 'saw' | 'heard';
 }
 
 /** `places.updated`: every place, sorted by id. */

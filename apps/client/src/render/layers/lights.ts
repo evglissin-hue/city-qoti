@@ -22,6 +22,7 @@ import { LIGHT_LOOP, type LightDisc } from '../lightMap';
 import { lampColor, lampEraAt, lampTown, valleyLampEra, windowLit, type LampTown } from '../lighting';
 import { lamplightShowcase, type LamplightShowcase } from '../lamplightShowcase';
 import { CANDLE_GLOW, candleMask } from '../material';
+import { riddleWindows } from '../riddleLights';
 import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -607,7 +608,9 @@ export function lightsLayer(): LightsLayer {
   function supplies(tick: number): boolean {
     if (suppliesDirty || !clock) rebuildClock(tick);
     const c = clock!;
-    const key = clockKey(c, edges, tick);
+    // The one house awake on the riddle's nights, and the empty one with somebody in it.
+    const awake = riddleWindows(ctx?.mirror.riddle.peek()?.scene, tick);
+    const key = `${clockKey(c, edges, tick)}${awake.length > 0 ? `:${awake.join()}` : ''}`;
     if (key === lastKey) return false;
     lastKey = key;
     // Lamps reached since the last frame, in one tick or several, change the map once.
@@ -624,7 +627,8 @@ export function lightsLayer(): LightsLayer {
       changed = true;
     }
     candlesNow = burn;
-    if (setCandles(burn ? c.candles : new Set(), refeed)) {
+    const homes = burn ? c.candles : new Set<EntityId>();
+    if (setCandles(awake.length > 0 ? new Set([...homes, ...awake]) : homes, refeed)) {
       lastShare = -1;
       changed = true;
     }

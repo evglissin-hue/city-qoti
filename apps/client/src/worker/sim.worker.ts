@@ -10,6 +10,7 @@ import {
   HASH_EVERY_TURNS,
   hashState,
   inspect,
+  memoriesAtStake,
   recordThread,
   serialize,
   type SimCtx,
@@ -105,6 +106,11 @@ scope.onmessage = (e) => {
       case 'thread': {
         if (!state) throw new Error('Thread requested before init');
         post({ k: 'threaded', reqId: msg.reqId, data: threadView(state, msg.subject) });
+        break;
+      }
+      case 'stake': {
+        if (!state) throw new Error('Stake requested before init');
+        post({ k: 'staked', reqId: msg.reqId, data: memoriesAtStake(state, msg.seat, msg.cmds) });
         break;
       }
       case 'hash': {

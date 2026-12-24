@@ -94,7 +94,26 @@ export function nearDisc(
   level: NearLevel,
   out: NearDisc = { x: 0, z: 0, r: 0 },
 ): NearDisc {
-  const end = nearEnd(level);
+  return viewDisc(cx, cy, cz, fx, fy, fz, nearEnd(level), DISC_AHEAD, DISC_RADIUS, out);
+}
+
+/**
+ * The ground within `end` tiles of an eye at (cx, cy, cz) that looks toward (fx, fy, fz), as a disc of
+ * `radius` of the reach along the ground, its middle `ahead` of it before the camera's feet; no disc (r 0)
+ * from higher up than `end`.
+ */
+export function viewDisc(
+  cx: number,
+  cy: number,
+  cz: number,
+  fx: number,
+  fy: number,
+  fz: number,
+  end: number,
+  ahead: number,
+  radius: number,
+  out: NearDisc = { x: 0, z: 0, r: 0 },
+): NearDisc {
   const h = Math.max(0, cy - fy);
   out.x = fx;
   out.z = fz;
@@ -113,9 +132,9 @@ export function nearDisc(
     dx /= len;
     dz /= len;
   }
-  out.x = cx + dx * reach * DISC_AHEAD;
-  out.z = cz + dz * reach * DISC_AHEAD;
-  out.r = reach * DISC_RADIUS;
+  out.x = cx + dx * reach * ahead;
+  out.z = cz + dz * reach * ahead;
+  out.r = reach * radius;
   return out;
 }
 

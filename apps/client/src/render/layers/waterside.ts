@@ -4,7 +4,7 @@ import { BatchedMesh, Frustum, Matrix4, PerspectiveCamera, Sphere, Vector3, type
 import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
 import { MOWN } from '../ground';
-import { SurfaceTiles } from '../surface';
+import { GROUND_FELT, SurfaceTiles } from '../surface';
 import { thinStep } from '../thin';
 import { WATERSIDE_SORTS, watersidePieces, type WatersidePiece } from '../waterside';
 import { createWatersideMaterial, watersideGeometry, type WatersideUniforms } from '../watersideMaterial';
@@ -79,6 +79,9 @@ class Batch {
     this.mesh.frustumCulled = false;
     this.mesh.userData.noCast = true;
     this.mesh.name = 'waterside';
+    // A batch has no attributes until its first geometry. Drawn like that (a first frame before any
+    // piece is laid) it is compiled for a mesh without normals, and three.js never looks again.
+    this.geometry(0, 1);
   }
 
   /** The geometry of a piece (its packed kind) at a level, built on first use. */
@@ -298,7 +301,7 @@ export function watersideLayer(): RenderLayer {
       if (change.full) dirt.markAll();
       for (const layer of ['height', 'water', 'occupant', 'road', 'tree'] as const)
         for (const rect of change.rects.get(layer) ?? [])
-          dirt.markRect(rect, layer === 'occupant' ? MOWN : 2);
+          dirt.markRect(rect, layer === 'occupant' ? MOWN : layer === 'height' ? GROUND_FELT : 2);
       if (!change.decor && !change.full) return;
       const next = decorByChunk();
       for (const i of new Set([...next.keys(), ...decorKeys.keys()])) {

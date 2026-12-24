@@ -12,6 +12,7 @@ import { festivalAsks } from './festival';
 import { gapAsks } from './gap';
 import { handAsks } from './hand';
 import { idleAsks } from './idle';
+import { keepsakeAsks } from './keepsakes';
 import { landAsks } from './land';
 import { larderAsks } from './larder';
 import { meetingAsks } from './meeting';
@@ -47,6 +48,7 @@ export const askSources: readonly AskSource[] = [
   gapAsks,
   handAsks,
   idleAsks,
+  keepsakeAsks,
   landAsks,
   larderAsks,
   meetingAsks,
