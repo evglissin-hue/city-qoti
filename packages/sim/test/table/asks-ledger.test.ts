@@ -376,16 +376,19 @@ describe("the rest of the Ledger's evening", () => {
 
     w.economy.yesterday.produced[G('grain')] = 12;
     w.buildings = w.buildings.filter((b) => b.def !== 'windmill');
-    const mill = only(w, worksAsks);
-    expect(mill.key).toBe('works:windmill');
+    // The mill is the Ledger's, one work at a time; the tower beside it is for the two of them.
+    expect(worksAsks.asks(w).map((a) => [a.key, a.lane])).toEqual([
+      ['works:windmill', 'ledger'],
+      ['works:bell-tower', 'both'],
+    ]);
     expect(worksAsks.look(w, 'works:sawmill').standing).toBe('open');
   });
 
-  it('asks for a bell tower when there is nothing else to raise, and never twice', () => {
+  it('asks the two of them for a bell tower, and never twice', () => {
     const { state: w } = villageFixture();
     // A peaceful valley has no other reason to build one, and its bells are something two people ring in.
     const a = only(w, worksAsks);
-    expect(a.key).toBe('works:bell-tower');
+    expect(a).toMatchObject({ key: 'works:bell-tower', lane: 'both' });
     lie(w, a);
     expect(worksAsks.look(w, a.key).standing).toBe('open');
     does(w, { t: 'build.place', def: 'bell-tower', x: 60, z: 60, rot: 0 });
