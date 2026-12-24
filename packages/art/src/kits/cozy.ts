@@ -3,10 +3,12 @@
 // small chunky primitives with rounded edges, warm paint and a little life on each (a bird, a duck,
 // a book left open), centered on the origin, a tile across at most, under 400 triangles. Small
 // touches are near-only, so a piece far off is its shape and its colors.
-import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { farBox } from './decorFar';
+import { bar, block, cobble, tone } from './handwork';
 import type { Kit, KitBuildOptions } from './types';
 
 const builder = (opts?: KitBuildOptions): ShapeBuilder => new ShapeBuilder(opts?.lod ?? 'high');
@@ -31,106 +33,281 @@ function bird(
 
 // --- Earned -----------------------------------------------------------------------------------
 
+/** The garden bridge's hump, and the ellipse of its arch. */
+const HUMP = { half: 0.38, rx: 0.165, ry: 0.1, ring: 0.034, side: 0.112 } as const;
+const humpAt = (x: number): number => 0.06 + 0.12 * (1 - (x / HUMP.half) ** 2);
+
+/**
+ * A humped stone bridge over a garden rill: an arch of cut stones with its key, courses laid up to it on
+ * both faces, setts over the hump, a coping that rides over with it and a squat pier at each corner. The
+ * rill has a bed of pebbles, and something green has got in wherever it could.
+ */
 export const gardenBridge: Kit = {
   id: 'garden-bridge',
   kind: 'decor',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 515);
     const s = builder(opts);
-    // A humped stone bridge over a garden rill: a smooth rounded deck, parapets along its top, square
-    // end piers, stones along the rill's banks and a tuft or two of green.
-    s.surface(SURFACE.plain);
-    s.quad(
-      [-0.08, 0.008, -0.42],
-      [0.08, 0.008, -0.42],
-      [0.08, 0.008, 0.42],
-      [-0.08, 0.008, 0.42],
-      palette.waterShallow,
-      [0, 1, 0],
-    );
-    s.surface(SURFACE.stone);
-    // The deck follows a smooth hump; each side is a flat face down to the arch over the rill, with a
-    // parapet beam along the top. End piers square it off.
-    const n = 8;
-    const half = 0.38;
-    const deck = (x: number): number => 0.06 + 0.12 * (1 - (x / half) * (x / half));
-    const arch = (x: number): number => (Math.abs(x) < 0.16 ? 0.09 * (1 - (x / 0.16) * (x / 0.16)) : 0);
-    const stone = vary(palette.stone, rnd, 0.2);
-    const top = mixHex(stone, palette.white, 0.12);
-    const zw = 0.1;
-    for (let i = 0; i < n; i++) {
-      const xa = -half + (i / n) * half * 2;
-      const xb = -half + ((i + 1) / n) * half * 2;
-      s.quad(
-        [xa, deck(xa), -zw],
-        [xb, deck(xb), -zw],
-        [xb, deck(xb), zw],
-        [xa, deck(xa), zw],
-        top,
-        [0, 1, 0],
-      );
-      const c = vary(stone, rnd, 0.25);
-      s.quad(
-        [xa, arch(xa), zw],
-        [xb, arch(xb), zw],
-        [xb, deck(xb) + 0.05, zw],
-        [xa, deck(xa) + 0.05, zw],
-        c,
-        [0, 0, 1],
-      );
-      s.quad(
-        [xa, arch(xa), -zw],
-        [xa, deck(xa) + 0.05, -zw],
-        [xb, deck(xb) + 0.05, -zw],
-        [xb, arch(xb), -zw],
-        c,
-        [0, 0, -1],
-      );
-      if (arch(xa) > 0 || arch(xb) > 0)
+    const { half, rx, ry, ring, side } = HUMP;
+    const stone = vary(palette.stone, rnd, 0.4);
+    const joint = tone(stone, -0.36);
+    s.levels(
+      () => {
+        // The rill: broader and narrower as it comes, a paler thread down the middle of it.
+        const M = 9;
+        const at = (k: number, w: number, y: number): V3 => {
+          const z = -0.45 + (k / M) * 0.9;
+          return [Math.sin(k * 1.9) * 0.014 + w * (0.075 + Math.sin(k * 2.7 + 1) * 0.012), y, z];
+        };
+        s.surface(SURFACE.plain);
+        for (let k = 0; k < M; k++) {
+          s.quad(
+            at(k, -1, 0.006),
+            at(k, 1, 0.006),
+            at(k + 1, 1, 0.006),
+            at(k + 1, -1, 0.006),
+            0x6fa9b4,
+            [0, 1, 0],
+          );
+          if (k % 3 !== 2)
+            s.quad(
+              at(k, -0.1, 0.008),
+              at(k, 0.22, 0.008),
+              at(k + 1, 0.12, 0.008),
+              at(k + 1, -0.16, 0.008),
+              0xb9dbe0,
+              [0, 1, 0],
+            );
+        }
+        for (let k = 0; k < 14; k++) {
+          const z = -0.42 + (k / 13) * 0.84 + (rnd() - 0.5) * 0.03;
+          if (Math.abs(z) < side - 0.02) continue;
+          const e = k % 2 ? 1 : -1;
+          cobble(
+            s,
+            e * (0.086 + rnd() * 0.016),
+            z,
+            0.02 + rnd() * 0.013,
+            0.016 + rnd() * 0.014,
+            vary(palette.stone, rnd, 1.6),
+            rnd,
+          );
+        }
+        s.surface(SURFACE.stone);
+        // Where the stones may lie at a height: from the ring of the arch out to the hump's own line.
+        const [ax, ay] = [rx + ring, ry + ring];
+        const inner = (y: number): number => (y < ay ? ax * Math.sqrt(1 - (y / ay) ** 2) : 0);
+        const outer = (y: number): number =>
+          y < 0.094 ? half : half * Math.sqrt(Math.max(0, 1 - (y - 0.094) / 0.12));
+        const lines = [0, 0.044, 0.084, 0.122, 0.158, 0.192];
+        for (const d of [-1, 1]) {
+          const n: V3 = [0, 0, d];
+          const [zb, zf] = [d * (side - 0.004), d * side];
+          for (let i = 0; i < 12; i++) {
+            const [xa, xb] = [-half + (i / 12) * 2 * half, -half + ((i + 1) / 12) * 2 * half];
+            const low = (x: number): number => (Math.abs(x) < rx ? ry * Math.sqrt(1 - (x / rx) ** 2) : 0);
+            s.quad(
+              [xa, low(xa), zb],
+              [xb, low(xb), zb],
+              [xb, humpAt(xb) + 0.036, zb],
+              [xa, humpAt(xa) + 0.036, zb],
+              joint,
+              n,
+            );
+          }
+          for (let c = 0; c + 1 < lines.length; c++) {
+            const [y0, y1] = [lines[c]! + 0.002, lines[c + 1]! - 0.002];
+            const [i0, i1, o0, o1] = [inner(y0), inner(y1), outer(y0), outer(y1)];
+            const wide = (o0 + o1 - i0 - i1) / 2;
+            if (wide < 0.02) continue;
+            const m = Math.max(1, Math.round(wide / 0.072));
+            for (const e of [-1, 1]) {
+              const cuts = Array.from({ length: m + 1 }, (_, k) =>
+                k === 0 || k === m ? k / m : (k + (rnd() - 0.5) * 0.5) / m,
+              );
+              for (let k = 0; k < m; k++) {
+                const p = (f: number, up: 0 | 1, inset: number): V3 => {
+                  const [i, o] = up ? [i1, o1] : [i0, o0];
+                  return [e * (i + (o - i) * f + inset), up ? y1 : y0, zf];
+                };
+                const [g, q] = [k === 0 && i0 === 0 ? 0 : 0.002, -0.002];
+                const hex = vary(rnd() < 0.2 ? tone(stone, -0.1) : stone, rnd, 1.5);
+                s.quad(
+                  p(cuts[k]!, 0, g),
+                  p(cuts[k + 1]!, 0, q),
+                  p(cuts[k + 1]!, 1, q),
+                  p(cuts[k]!, 1, g),
+                  hex,
+                  n,
+                );
+              }
+            }
+          }
+          // The arch: nine stones and the middle one the key, standing a little proud of the rest.
+          const K = 9;
+          for (let k = 0; k < K; k++) {
+            const [a0, a1] = [Math.PI * (k / K) + 0.02, Math.PI * ((k + 1) / K) - 0.02];
+            const key = k === (K - 1) / 2;
+            const z = d * (side + (key ? 0.012 : 0.007));
+            const on = (a: number, r: number, zz = z): V3 => [
+              Math.cos(a) * (rx + r),
+              Math.max(0, Math.sin(a) * (ry + r)),
+              zz,
+            ];
+            const r = ring + (key ? 0.012 : 0);
+            const hex = tone(vary(stone, rnd, 1), key ? 0.2 : 0.08);
+            s.quad(on(a0, 0), on(a1, 0), on(a1, r), on(a0, r), hex, n);
+            s.quad(on(a0, r), on(a1, r), on(a1, r, zb), on(a0, r, zb), tone(hex, 0.16), [
+              Math.cos((a0 + a1) / 2),
+              Math.sin((a0 + a1) / 2),
+              0,
+            ]);
+          }
+        }
+        // Under the arch.
+        for (let k = 0; k < 9; k++) {
+          const on = (q: number, z: number): V3 => [
+            Math.cos(Math.PI * (q / 9)) * rx,
+            Math.sin(Math.PI * (q / 9)) * ry,
+            z,
+          ];
+          s.quad(
+            on(k, -side),
+            on(k + 1, -side),
+            on(k + 1, side),
+            on(k, side),
+            k % 2 ? joint : tone(joint, 0.12),
+            [-Math.cos(Math.PI * ((k + 0.5) / 9)), -Math.sin(Math.PI * ((k + 0.5) / 9)), 0],
+          );
+        }
+        // Setts over the hump, laid to break joint, and the shade between them.
+        const N = 13;
+        for (let i = 0; i < N; i++) {
+          const [xa, xb] = [-half + (i / N) * 2 * half, -half + ((i + 1) / N) * 2 * half];
+          const top = (x: number, z: number, k = 0): V3 => [x, humpAt(x) + k, z];
+          const w = side - 0.022;
+          const up: V3 = [(humpAt(xa) - humpAt(xb)) * 14, 1, 0];
+          s.quad(top(xa, -w), top(xb, -w), top(xb, w), top(xa, w), tone(stone, -0.24), up);
+          const edges =
+            i % 2 ? [-w, -w * 0.62, -w * 0.02, w * 0.56, w] : [-w, -w * 0.3, w * 0.28, w * 0.8, w];
+          for (let k = 0; k + 1 < edges.length; k++) {
+            const [za, zb] = [edges[k]! + 0.0022, edges[k + 1]! - 0.0022];
+            const g = 0.0026;
+            s.quad(
+              top(xa + g, za, 0.003),
+              top(xb - g, za, 0.003),
+              top(xb - g, zb, 0.003),
+              top(xa + g, zb, 0.003),
+              vary(tone(stone, 0.12), rnd, 1.4),
+              up,
+            );
+          }
+        }
+        // The coping rides over with it, in lengths, and a pier stands at each corner.
+        for (const d of [-1, 1]) {
+          for (let i = 0; i < 9; i++) {
+            const [xa, xb] = [-half + 0.03 + (i / 9) * 0.7, -half + 0.03 + ((i + 1) / 9) * 0.7];
+            const green = rnd();
+            const c = vary(tone(stone, 0.1), rnd, 1);
+            bar(
+              s,
+              [xa + 0.0016, humpAt(xa) + 0.046, d * (side - 0.012)],
+              [xb - 0.0016, humpAt(xb) + 0.046, d * (side - 0.012)],
+              green > 0.7 ? mixHex(c, palette.roofMoss, green * 0.4) : c,
+              { w: 0.038, h: 0.024, soft: 0.34, wear: 0.2 },
+            );
+          }
+          for (const e of [-1, 1]) {
+            const [x, z] = [e * (half - 0.004), d * (side - 0.008)];
+            const o = { soft: 0.009, rough: 0.002, wear: 0.2 };
+            block(s, [x, 0.031, z], [0.035, 0.03, 0.033], vary(stone, rnd, 1), rnd, o);
+            block(s, [x, 0.087, z], [0.032, 0.0255, 0.03], vary(stone, rnd, 1), rnd, o);
+            block(
+              s,
+              [x, 0.1225, z],
+              [0.039, 0.0095, 0.037],
+              mixHex(tone(stone, 0.14), palette.roofMoss, 0.16),
+              rnd,
+              {
+                soft: 0.008,
+                batter: 0.84,
+                wear: 0.24,
+              },
+            );
+          }
+        }
+        // What has got in.
+        s.surface(SURFACE.leaf);
+        for (let i = 0; i < 22; i++) {
+          const [e, d] = [i % 2 ? 1 : -1, i % 4 < 2 ? 1 : -1];
+          const near = i % 3 === 0;
+          const [x, z] = near
+            ? [e * (0.1 + rnd() * 0.03), d * (0.17 + rnd() * 0.24)]
+            : [e * (0.22 + rnd() * 0.15), d * (side + 0.012 + rnd() * 0.02)];
+          s.grassBlade(
+            x,
+            z,
+            0.04 + rnd() * (near ? 0.07 : 0.035),
+            0.01,
+            0.018,
+            rnd() * 6.283,
+            0x5f8a48,
+            0xa3c46e,
+            1,
+          );
+        }
+        s.surface(SURFACE.plain);
+      },
+      () => {
+        s.surface(SURFACE.plain);
         s.quad(
-          [xa, arch(xa), -zw],
-          [xb, arch(xb), -zw],
-          [xb, arch(xb), zw],
-          [xa, arch(xa), zw],
-          mixHex(c, palette.ink, 0.3),
-          [0, -1, 0],
+          [-0.08, 0.006, -0.44],
+          [0.08, 0.006, -0.44],
+          [0.08, 0.006, 0.44],
+          [-0.08, 0.006, 0.44],
+          0x7fb3bd,
+          [0, 1, 0],
         );
-      for (const z of [-zw + 0.012, zw - 0.012])
-        beam(s, [xa, deck(xa) + 0.05, z], [xb, deck(xb) + 0.05, z], 0.014, top);
-    }
-    for (const side of [-1, 1]) {
-      s.rbox(
-        side * half - 0.03,
-        0,
-        -zw - 0.015,
-        side * half + 0.03,
-        0.13,
-        zw + 0.015,
-        vary(stone, rnd, 0.2),
-        0.01,
-      );
-      for (let i = 0; i < 3; i++)
-        s.blob(
-          side * (0.12 + rnd() * 0.1),
-          0.022,
-          (i - 1) * 0.28 + side * 0.05,
-          0.03,
-          0.018,
-          0.03,
-          vary(palette.stone, rnd, 0.4),
-          0,
-        );
-    }
-    s.surface(SURFACE.leaf);
-    s.nearOnly(() => {
-      for (const [x, z] of [
-        [-0.14, 0.22],
-        [0.16, -0.25],
-      ] as const)
-        s.blob(x, 0.03, z, 0.06, 0.03, 0.05, vary(palette.leaf, rnd, 0.3), 0);
-    });
-    s.surface(SURFACE.plain);
-    return s.build();
+        s.surface(SURFACE.stone);
+        const n = 6;
+        const low = (x: number): number => (Math.abs(x) < rx ? ry * Math.sqrt(1 - (x / rx) ** 2) : 0);
+        for (let i = 0; i < n; i++) {
+          const [xa, xb] = [-half + (i / n) * 2 * half, -half + ((i + 1) / n) * 2 * half];
+          const [ta, tb] = [humpAt(xa) + 0.054, humpAt(xb) + 0.054];
+          for (const d of [-1, 1])
+            s.quad(
+              [xa, low(xa), d * side],
+              [xb, low(xb), d * side],
+              [xb, tb, d * side],
+              [xa, ta, d * side],
+              stone,
+              [0, 0, d],
+            );
+          s.quad(
+            [xa, ta, -side],
+            [xb, tb, -side],
+            [xb, tb, side],
+            [xa, ta, side],
+            tone(stone, 0.12),
+            [0, 1, 0],
+          );
+        }
+        for (const e of [-1, 1])
+          farBox(
+            s,
+            e * half - 0.035,
+            0,
+            -side - 0.02,
+            e * half + 0.035,
+            0.13,
+            side + 0.02,
+            tone(stone, 0.06),
+            'b',
+          );
+        s.surface(SURFACE.plain);
+      },
+    );
+    return s.stand().build();
   },
 };
 

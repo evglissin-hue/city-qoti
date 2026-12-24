@@ -41,8 +41,9 @@ const SPECS: Spec[] = [
   { id: 'goods-churns', size: { w: 0.25 }, near: 560 },
   { id: 'goods-apple-crate', size: { w: 0.22 }, near: 400 },
   { id: 'goods-candle-rack', size: { w: 0.3 }, near: 420 },
-  { id: 'goods-fleece', size: { w: 0.3 } },
-  { id: 'goods-fish-rack', size: { w: 0.4 }, near: 320 },
+  // Six fleeces rolled up, each swelled round its cord with the turns of the roll on its end.
+  { id: 'goods-fleece', size: { w: 0.3 }, near: 1200 },
+  { id: 'goods-fish-rack', size: { w: 0.4 }, near: 380 },
 ];
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
