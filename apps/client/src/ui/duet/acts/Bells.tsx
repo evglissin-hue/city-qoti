@@ -51,7 +51,7 @@ function ChalkBell({ bell, how, x }: Chalk & { x: number }) {
   const k = [1, 0.84, 0.7][bell - 1]!;
   const y = [40, 27, 14][bell - 1]!;
   return (
-    <g transform={`translate(${x} ${y}) scale(${k})`} class={`chalk-bell wool-${bell} ${how}`}>
+    <g transform={`translate(${x} ${y}) scale(${k})`} class={`chalk-bell wool-${bell} is-${how}`}>
       <path d="M-3 -10.500c-5.5 1.5 -5.5 8 -6.5 12.500c-.6 2.6 -2 4 -3.5 5.500h26c-1.5 -1.5 -2.9 -2.9 -3.5 -5.500c-1 -4.5 -1 -11 -6.5 -12.500a3.2 3.2 0 0 0 -6 0z" />
       <circle cx="0" cy="10.5" r="2.4" />
       {how === 'wrong' && <path class="chalk-strike" d="M-15 11L15 -11" />}
@@ -80,7 +80,7 @@ export function BellsUi({ session, at, d, count, closing }: ActProps) {
           )}
         </p>
         {slate && (
-          <div class={`slate ${slate.right ? 'right' : ''}`} data-testid="duet-slate">
+          <div class={`duet-slate ${slate.right ? 'right' : ''}`} data-testid="duet-slate">
             <svg
               width={w}
               height="58"

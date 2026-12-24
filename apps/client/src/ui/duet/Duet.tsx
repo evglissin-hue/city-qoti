@@ -351,7 +351,7 @@ export function DuetStage({ session, at }: { session: Session; at: DuetStageUi }
         return (
           <span
             key={i}
-            class="hand-name"
+            class="duet-name"
             data-place={`hand-${i}`}
             style={color === null || color === undefined ? undefined : { '--seat': hex(color) }}
           >

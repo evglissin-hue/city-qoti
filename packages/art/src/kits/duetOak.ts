@@ -35,7 +35,7 @@ const heaped = (k: number): number => Math.pow(1 - Math.pow(Math.min(1, k), 2.2)
  */
 function mound(s: ShapeBuilder, r: number, h: number, seed: number): void {
   const rnd = seeded(seed);
-  const n = 32;
+  const n = 28;
   const shares = [1.06, 0.95, 0.85, 0.73, 0.6, 0.46, 0.31, 0.16];
   const [p1, p2, p3] = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3];
   const at = shares.map((k, j) =>
@@ -108,7 +108,7 @@ function clod(s: ShapeBuilder, x: number, y: number, z: number, k: number, rnd: 
     k * 0.74,
     k * (0.9 + rnd() * 0.3),
     hex,
-    k > 0.013 ? 1 : 0,
+    k > 0.017 ? 1 : 0,
     rnd,
     0.24,
     mixHex(hex, 0xb38a62, 0.35),
@@ -239,7 +239,7 @@ export function oakHeap(): BufferGeometry {
   const [r, h] = [0.25, 0.185];
   mound(s, r, h, 9);
   // On it, half sunk; then at the foot of it, where they rolled to.
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 24; i++) {
     const a = i * 2.4 + rnd() * 0.9;
     const k = i < 12 ? 0.25 + rnd() * 0.55 : 0.92 + rnd() * 0.42;
     const big = (i % 5 === 0 ? 0.026 : 0.011) + rnd() * 0.009;

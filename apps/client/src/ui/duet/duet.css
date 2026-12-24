@@ -350,7 +350,7 @@ button.duet-pin:focus-visible {
   animation: word-in 200ms ease-out;
 }
 
-.hand-name {
+.duet-name {
   position: absolute;
   left: 0;
   top: 0;
@@ -438,7 +438,7 @@ button.duet-pin:focus-visible {
 }
 
 /* The slate a phrase is chalked on, in the frame a school slate has. */
-.slate {
+.duet-slate {
   --slate: color-mix(in srgb, var(--cloth-slate) 52%, var(--ink-line));
   display: block;
   padding: 3px 4px;
@@ -455,12 +455,12 @@ button.duet-pin:focus-visible {
   box-shadow: var(--shadow);
 }
 
-.slate svg {
+.duet-slate svg {
   display: block;
 }
 
-.slate path,
-.slate circle {
+.duet-slate path,
+.duet-slate circle {
   stroke: var(--paint-white);
   stroke-width: 1.9;
   stroke-linecap: round;
@@ -492,7 +492,7 @@ button.duet-pin:focus-visible {
   --wool: var(--paint-sky);
 }
 
-.chalk-bell.note {
+.chalk-bell.is-note {
   animation: chalk-on 170ms ease-out;
 }
 
@@ -502,19 +502,19 @@ button.duet-pin:focus-visible {
   }
 }
 
-.chalk-bell.ghost {
+.chalk-bell.is-ghost {
   opacity: 0.32;
 }
 
-.slate .chalk-dash {
+.duet-slate .chalk-dash {
   opacity: 0.42;
 }
 
-.slate .chalk-strike {
+.duet-slate .chalk-strike {
   stroke-width: 3.2;
 }
 
-.slate .chalk-line {
+.duet-slate .chalk-line {
   stroke-width: 2.6;
   stroke-dasharray: 260;
   animation: chalk-under 420ms ease-out;
@@ -759,7 +759,7 @@ button.duet-pin:focus-visible {
   .duet-invite,
   .duet-shade,
   .spoken *,
-  .slate *,
+  .duet-slate *,
   .lamp-row i.lit,
   .hole-row i.in,
   .deck-row b.tied,
