@@ -51,3 +51,6 @@ What it is and how it plays is in `docs/spec/23-two-at-the-table.md`, 3. What fo
 
 **Bugs the tests found on the way**: what was noticed was never looked in on (the clock has moved on by one when a system's turn comes, so `tick % 50 === 0` never was); a lap of honor could be walked by looking out of the door.
 
+**What was measured.** Reading the whole way for what there is to notice takes 0.9 ms on the grown village and 2.4 ms on the town (best of forty), once every forty ticks of a walk. FRAME
+
+**What I would do next.** A few voices more, so that a street heard every evening keeps something back; the lap of honor with music of its own; and a way laid by dragging a finger along the street.
