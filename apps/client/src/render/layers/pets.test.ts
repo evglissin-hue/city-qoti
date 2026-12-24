@@ -8,8 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { villageFixture } from '../../../../../packages/sim/test/fixtures/village';
 import { Mirror } from '../../state/mirror';
 import { homeDoors, standable } from '../doingPoses';
+import { CAT_WALLS, catWeather, sunnyCats, wallTop } from '../sunnySpots';
 import type { AgentsLayer } from './agents';
-import { DOG_SHARE, dogAtHome, dogOf, petsLayer } from './pets';
+import { chimneysOf, gableOf } from './birds';
+import { DOG_SHARE, dogAtHome, dogOf, dogTurns, petsLayer } from './pets';
 import type { LayerContext } from './types';
 
 const view = buildView(villageFixture().state);
@@ -108,5 +110,58 @@ describe('dogs', () => {
     }
     expect(layer.counts.dogs).toBeGreaterThan(0);
     expect(layer.counts.out).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('how they settle', () => {
+  it('a dog goes round three times before it lies down, and ends as it began', () => {
+    expect(dogTurns(0)).toEqual({ turned: 0, off: 0 });
+    expect(dogTurns(1).turned).toBeCloseTo(6 * Math.PI, 6);
+    expect(dogTurns(1).off).toBeCloseTo(0, 6);
+    let last = 0;
+    for (let u = 0; u <= 1; u += 0.02) {
+      const t = dogTurns(u);
+      expect(t.turned).toBeGreaterThanOrEqual(last);
+      expect(t.off).toBeLessThan(0.06);
+      last = t.turned;
+    }
+  });
+
+  it("a gable is the roof's own ridge, off the chimneys and lower than they are", () => {
+    const m = mirror();
+    const stacks = chimneysOf(m);
+    let found = 0;
+    for (const c of stacks) {
+      const g = gableOf(m, c.id);
+      if (!g) continue;
+      found++;
+      expect(g.y).toBeLessThan(c.y);
+      expect(g.y).toBeGreaterThan(c.y * 0.5);
+      for (const s of stacks) expect(Math.hypot(s.x - g.x, s.z - g.z), `house ${c.id}`).toBeGreaterThan(0.18);
+      expect(gableOf(m, c.id)).toBe(g);
+    }
+    expect(found).toBeGreaterThan(stacks.length * 0.6);
+  });
+
+  it('a cat finds a warm wall or a roof on a fine day, the same one for both seats', () => {
+    expect(catWeather(1, 3, 12, true)).toBe(true);
+    expect(catWeather(1, 3, 12, false)).toBe(false);
+    expect(catWeather(3, 3, 12, true)).toBe(false);
+    expect(catWeather(1, 3, 22, true)).toBe(false);
+    for (const w of CAT_WALLS) {
+      expect(wallTop(w), w).toBeGreaterThan(0.08);
+      expect(wallTop(w), w).toBeLessThan(0.7);
+    }
+    const m = mirror();
+    let found = 0;
+    for (let day = 1; day <= 12; day++) {
+      const b = [...m.buildings.values()][0]!;
+      const cats = sunnyCats(m, b.x, b.z, day, 2);
+      expect(sunnyCats(m, b.x, b.z, day, 2)).toEqual(cats);
+      expect(cats.length).toBeLessThanOrEqual(2);
+      for (const c of cats) expect(c.y).toBeGreaterThan(0.1);
+      found += cats.length;
+    }
+    expect(found).toBeGreaterThan(0);
   });
 });

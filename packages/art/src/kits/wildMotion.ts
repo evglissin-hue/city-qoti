@@ -23,8 +23,8 @@ import {
   type QuadLegs,
   type QuadPose,
 } from '../quadGait';
-import { newQuadMatrices, poseQuad } from './limbs';
-import { DEER, DEER_SPOTS, EAR_LIFT, FOX, HERON, RABBIT, wildStick, type WildArt } from './wildlife';
+import { newQuadMatrices, poseQuad, poseTail } from './limbs';
+import { DEER, DEER_SPOTS, FOX, HERON, RABBIT, wildStick, type WildArt } from './wildlife';
 
 // ---------------------------------------------------------------- the frame
 
@@ -86,7 +86,6 @@ const mT = new Matrix4();
 const mR = new Matrix4();
 const cTint = new Color();
 const cTint2 = new Color();
-const earTint = new Color();
 /** The fox's forearm: its coat darkening into the stocking. */
 const foxMid = new Color(FOX.thigh).lerp(new Color(FOX.stocking), 0.45);
 
@@ -504,20 +503,21 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
     .multiply(mR.makeRotationX(p.head[0]))
     .multiply(mR.makeRotationZ(p.head[2]))
     .multiply(mT.makeTranslation(-nx, -ny, -nz));
-  cTint.setHex(R.fur).multiply(cTint2.setHex(coat));
-  earTint.copy(cTint).multiplyScalar(EAR_LIFT);
+  const fur = art.fur ?? R.fur;
+  const long = art.ears ?? 1;
+  cTint.setHex(fur).multiply(cTint2.setHex(coat));
   for (const s of [0, 1]) {
     const sx = s === 0 ? 1 : -1;
     const back = p.ears[s * 3]!;
     const turn = p.ears[s * 3 + 1]!;
     const splay = p.ears[s * 3 + 2]!;
-    emit(frame, parts.ear, earTint)
+    emit(frame, parts.ear, coat)
       .copy(mHead)
       .multiply(mT.makeTranslation(sx * R.ear[0], R.ear[1], R.ear[2]))
       .multiply(mR.makeRotationY(sx * turn))
       .multiply(mR.makeRotationZ(-sx * splay))
       .multiply(mR.makeRotationX(-back))
-      .multiply(mT.makeScale(1.12, 1.2, 1.1));
+      .multiply(mT.makeScale(1.12, 1.2 * long, 1.1));
   }
   // The legs, solved in the travel frame (then placed by `base`).
   sideV.set(1, 0, 0).transformDirection(mBody);
@@ -543,7 +543,7 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
       base,
       stickM(scratchM, kneeV, hockV, 0.0115, sideV, 0.0135),
     );
-    emit(frame, parts.foot, coat).multiplyMatrices(base, aimM(scratchM, hockV, toeV, sideV));
+    emit(frame, parts.foot, cTint).multiplyMatrices(base, aimM(scratchM, hockV, toeV, sideV));
     // Fore: the shoulder, the elbow back, the paw on the ground or tucked to the chest.
     shV.set(sx * R.shoulder[0], R.shoulder[1], R.shoulder[2]).applyMatrix4(mBody);
     const g = p.foreGround[s]!;
@@ -577,7 +577,7 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
       .addScaledVector(vA, 1.2 * Math.max(p.tuck, p.face))
       .normalize();
     vB.copy(pawV).addScaledVector(vC, 0.01);
-    emit(frame, parts.foot, coat)
+    emit(frame, parts.foot, cTint)
       .multiplyMatrices(base, aimM(scratchM, pawV, vB, sideV))
       .multiply(mT.makeTranslation(0, 0, -0.003))
       .multiply(mR.makeScale(0.62, 0.75, 0.32));
@@ -592,7 +592,7 @@ export function poseRabbit(art: WildArt, p: RabbitPose, base: Matrix4, coat: num
     .transformDirection(mBody);
   vC.copy(vA).addScaledVector(vB, 0.019);
   cTint2
-    .setHex(R.fur)
+    .setHex(fur)
     .multiply(cTint.setHex(coat))
     .lerp(cTint.setHex(0xffffff), 0.72 + 0.28 * up);
   emit(frame, parts.stick, cTint2).multiplyMatrices(base, stickM(scratchM, vA, vC, 0.0125, sideV, 0.011));
@@ -607,10 +607,14 @@ export interface DeerLook {
   /** Each ear's flick (0 at rest, 1 turned back sharp) and how far both are pricked (0 easy, 1 forward). */
   flick: [number, number];
   prick: number;
-  /** A buck carries antlers (spring to autumn); a fawn wears its spots (spring and summer). */
-  antlers: boolean;
+  /**
+   * How far a buck's antlers are grown (0 none, 1 whole) and whether they are still in velvet
+   * (`buckAntlers` says when); a fawn wears its spots (spring and summer).
+   */
+  antlers: number;
+  velvet: boolean;
   spots: boolean;
-  /** The coat's tint (white in summer, DEER.winter's in winter). */
+  /** A tint over the coat (white: the coat of the season is in the art itself, `wildArt('deer', level, coat)`). */
   coat: Color;
 }
 
@@ -620,10 +624,27 @@ export function newDeerLook(): DeerLook {
     headYaw: 0,
     flick: [0, 0],
     prick: 0.5,
-    antlers: false,
+    antlers: 0,
+    velvet: false,
     spots: false,
     coat: new Color(1, 1, 1),
   };
+}
+
+/**
+ * A roe buck's antlers by the season (0 spring to 3 winter) and the day of it (1 to 6): grown in velvet through
+ * the winter, cleaned in spring, whole all summer, cast in late autumn.
+ */
+export function buckAntlers(season: number, day: number): { grown: number; velvet: boolean } {
+  if (season === 0) return { grown: Math.min(1, 0.72 + day * 0.09), velvet: day < 3 };
+  if (season === 1) return { grown: 1, velvet: false };
+  if (season === 2) return { grown: day < 4 ? 1 : 0, velvet: false };
+  return { grown: Math.min(0.75, day * 0.13), velvet: true };
+}
+
+/** The roe's coat: red from late spring, gray from the middle of autumn. */
+export function deerCoat(season: number, day: number): 'summer' | 'winter' {
+  return season === 1 || (season === 0 && day >= 4) || (season === 2 && day <= 3) ? 'summer' : 'winter';
 }
 
 const qm = newQuadMatrices();
@@ -641,16 +662,11 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
     emit(frame, i < 2 ? parts.upper : parts.upperHind, look.coat).copy(qm.upper[i]!);
     emit(frame, parts.lower, look.coat).copy(qm.lower[i]!);
   }
-  // The ears a touch darker behind than the coat, pale inside (see EAR_LIFT).
-  cTint
-    .setHex(D.fur)
-    .multiply(look.coat)
-    .multiplyScalar(1 + (EAR_LIFT - 1) * 0.8);
-  for (const s of [0, 1]) {
+  for (const s of parts.ear ? [0, 1] : []) {
     const sx = s === 0 ? 1 : -1;
     const f = look.flick[s]!;
     // A roe's big ears out to the side and a little back; pricked forward when it listens.
-    emit(frame, parts.ear, cTint)
+    emit(frame, parts.ear, look.coat)
       .copy(qm.head)
       .multiply(mT.makeTranslation(sx * D.ear[0], D.ear[1], D.ear[2]))
       .multiply(mR.makeRotationY(sx * (0.55 - 0.35 * look.prick + 1.1 * f)))
@@ -658,22 +674,35 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
       .multiply(mR.makeRotationX(-(0.15 + 0.3 * f)))
       .multiply(mT.makeScale(2.6, 1.5, 1.8));
   }
-  if (look.antlers) {
-    // Short upright antlers with a tine forward and one back at the top: sticks (the far make's,
-    // they are small) on the head; far away the beam alone.
+  if (look.antlers > 0) {
+    // A roe's: a rough burr, a beam with a kick back in it, a tine forward and one behind near the top. In velvet they
+    // are short, thick and brown; cleaned, slim and dark with pale points. Sticks (the far make's, they are
+    // small) on the head; far away the beam alone.
     const stick = wildStick('far');
+    const g = look.antlers;
+    const thick = look.velvet ? 1.75 : 1;
+    const color = look.velvet ? 0x8d7862 : D.antlerColor;
+    const [ax, ay, az] = D.antler;
+    sideV.set(1, 0, 0).transformDirection(qm.head);
     for (const s of [0, 1]) {
       const sx = s === 0 ? 1 : -1;
-      const [ax, ay, az] = D.antler;
-      vA.set(sx * ax, ay, az).applyMatrix4(qm.head);
-      vB.set(sx * (ax + 0.006), ay + 0.032, az - 0.004).applyMatrix4(qm.head);
-      vC.set(sx * (ax + 0.009), ay + 0.058, az - 0.014).applyMatrix4(qm.head);
-      sideV.set(1, 0, 0).transformDirection(qm.head);
-      emit(frame, stick, D.antlerColor).copy(stickM(scratchM, vA, art.near ? vB : vC, 0.0034, sideV));
+      const at = (v: Vector3, x: number, y: number, z: number): Vector3 =>
+        v.set(sx * (ax + x * g), ay + y * g, az + z * g).applyMatrix4(qm.head);
+      at(vA, 0, 0, 0);
+      at(vB, 0.008, 0.041, -0.001);
+      at(vC, 0.013, 0.078, -0.013);
+      emit(frame, stick, color).copy(stickM(scratchM, vA, art.near ? vB : vC, 0.0044 * thick, sideV));
       if (!art.near) continue;
-      emit(frame, stick, D.antlerColor).copy(stickM(scratchM, vB, vC, 0.0026, sideV));
-      vA.set(sx * (ax + 0.007), ay + 0.048, az + 0.012).applyMatrix4(qm.head);
-      emit(frame, stick, D.antlerColor).copy(stickM(scratchM, vB, vA, 0.0022, sideV));
+      emit(frame, stick, color).copy(stickM(scratchM, vB, vC, 0.0032 * thick, sideV));
+      if (g < 0.6) continue;
+      const point = look.velvet ? color : 0xc9b591;
+      emit(frame, stick, point).copy(
+        stickM(scratchM, vB, at(vA, 0.009, 0.062, 0.021), 0.0026 * thick, sideV),
+      );
+      at(vB, 0.0115, 0.062, -0.0075);
+      emit(frame, stick, point).copy(
+        stickM(scratchM, vB, at(vA, 0.011, 0.076, -0.031), 0.0024 * thick, sideV),
+      );
     }
   }
   if (look.spots && art.near) {
@@ -686,6 +715,33 @@ export function poseDeer(art: WildArt, q: QuadPose, base: Matrix4, look: DeerLoo
       emit(frame, far, 0xf4efe4).copy(stickM(scratchM, spotA, spotB, 0.0062, sideV, 0.0048));
     }
   }
+}
+
+/** Writes a beast built as the farm's are (the badger, `art.stock`) into `frame` from a pose, its head and tail turned. */
+export function poseStock(
+  art: WildArt,
+  q: QuadPose,
+  base: Matrix4,
+  headPitch: number,
+  headYaw: number,
+  tailSwing: number,
+  frame: WildFrame,
+): void {
+  const a = art.stock!;
+  const limbs = a.quad!.limbs;
+  poseQuad(a.quad!.legs, limbs, q, base, qm, a.neck, headPitch, headYaw);
+  emit(frame, a.body).copy(qm.body);
+  emit(frame, a.head).copy(qm.head);
+  if (a.tail) poseTail(qm.body, a.tailRoot!, tailSwing, 0, emit(frame, a.tail));
+  for (let i = 0; i < 4; i++) {
+    emit(frame, i < 2 ? limbs.upperFore : limbs.upperHind).copy(qm.upper[i]!);
+    emit(frame, limbs.lower).copy(qm.lower[i]!);
+  }
+}
+
+/** One drawn whole (a hedgehog, a squirrel, an otter), doing the one thing or the `other`. */
+export function poseWhole(art: WildArt, other: boolean, base: Matrix4, frame: WildFrame): void {
+  emit(frame, other ? art.parts.other : art.parts.body).copy(base);
 }
 
 /**
@@ -769,8 +825,8 @@ export function poseFox(art: WildArt, q: QuadPose, base: Matrix4, look: FoxLook,
       stickM(scratchM, elV, pawV, 0.0085, sideV, 0.0095);
       emit(frame, parts.stick, F.stocking).copy(scratchM);
     } else {
-      // The forearm, darkening toward the wrist; the stocking from the wrist down.
-      vB.lerpVectors(elV, pawV, 0.5);
+      // The elbow in the coat, and the stocking from just under it.
+      vB.lerpVectors(elV, pawV, 0.3);
       stickM(scratchM, elV, vB, 0.0095, sideV, 0.0105);
       emit(frame, parts.stick, foxMid).copy(scratchM);
       stickM(scratchM, vB, pawV, 0.0068, sideV, 0.0074);

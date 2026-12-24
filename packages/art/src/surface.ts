@@ -42,6 +42,11 @@ export type SurfaceId = (typeof SURFACE)[SurfaceName];
 
 /** The pattern array's low-frequency noise layer (meadow patches, weathering): a layer, not a surface. */
 export const NOISE_LAYER = 19;
+/**
+ * The faces of what is warm under its coat (beasts and birds): plain in every way, but the snow melts on it. A
+ * mark, not a row of the table: the last of the free ids.
+ */
+export const WARM_SURFACE = 31;
 /** World size of one tile of the noise layer. */
 export const NOISE_SCALE = 64;
 /**

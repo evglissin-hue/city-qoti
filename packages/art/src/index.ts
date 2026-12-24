@@ -118,7 +118,24 @@ export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
-export { animalArt, standingAnimal, type AnimalLevel, type AnimalArt } from './kits/animals';
+export {
+  animalArt,
+  standingAnimal,
+  type AnimalArt,
+  type AnimalGuise,
+  type AnimalLevel,
+} from './kits/animals';
+export {
+  fowlArt,
+  HEN_COATS,
+  newFowlMatrices,
+  newFowlPose,
+  poseFowl,
+  type FowlArt,
+  type FowlKind,
+  type FowlMatrices,
+  type FowlPose,
+} from './kits/fowl';
 export {
   DOG_VARIANTS,
   dogArt,
@@ -210,6 +227,9 @@ export {
   type FlierKind,
   type StorkArt,
 } from './kits/birds';
+export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
+export { catCoat, catNear, catPose, type CatPose } from './kits/cats';
+export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
   FOX,
@@ -227,6 +247,8 @@ export {
 export {
   blendRabbit,
   DEER_GRAZE,
+  buckAntlers,
+  deerCoat,
   deerGraze,
   foxPaw,
   foxPounce,
@@ -240,6 +262,8 @@ export {
   newRabbitPose,
   newWildFrame,
   poseDeer,
+  poseStock,
+  poseWhole,
   poseFox,
   poseHeron,
   poseRabbit,

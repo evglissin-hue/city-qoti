@@ -19,6 +19,7 @@ import {
   SURFACE,
   SURFACE_LAYERS,
   SURFACES,
+  WARM_SURFACE,
 } from './surface';
 import {
   FACE,
@@ -1655,6 +1656,8 @@ vec3 qKitSurface(vec3 c) {
 #ifdef Q_RESIDENT_SNOW
   cover *= vQResSnow;
 #endif
+  // A beast is warm: a few flakes on its back and no more.
+  if (si == ${WARM_SURFACE}) cover *= 0.14;
   if (plain) return mix(c, uSnowColor, cover);
   vec4 sp = uSurf[si];
   vec4 sx = uSurfExtra[si];

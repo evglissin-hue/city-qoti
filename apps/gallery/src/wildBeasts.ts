@@ -182,7 +182,7 @@ export const WILD_BEASTS: Record<'deer' | 'fox' | 'heron' | 'rabbit', WildBeast>
       }),
       deerStill('buck', (l) => {
         l.headPitch = 0;
-        l.antlers = true;
+        l.antlers = 1;
       }),
       deerStill('fawn', (l) => {
         l.headPitch = 0.1;
