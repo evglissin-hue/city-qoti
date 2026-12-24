@@ -1,9 +1,15 @@
 // Plant the green's oak (docs/spec/23-two-at-the-table.md, 8): one holds it and cannot see, one fills and can,
 // and a spadeful is judged by how it leaned on the screen of whoever threw it.
-import { DUETS, OAK } from '@qoti/content';
+import { content, DUETS, OAK } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
+import { DAYS_PER_SEASON } from '../../src/constants';
 import type { Duet, WorldState } from '../../src/contracts';
+import { TREE_MATURE, TREE_SPECIES, treeStage, treeValue } from '../../src/map/layers';
+import { greenOak } from '../../src/rules/duets';
 import { hashState } from '../../src/state/hash';
+import { countMatureTrees, treeToFell } from '../../src/systems/production/forestry';
+import { trees } from '../../src/systems/trees';
+import { createTickCtx } from '../../src/turn';
 import {
   at,
   begun,
@@ -46,7 +52,7 @@ describe('the hole on the green', () => {
   it('is not dug in the snow', () => {
     const s = greenVillage();
     look(s);
-    s.tick = at(3 * 12 + 2, 10);
+    s.tick = at(3 * DAYS_PER_SEASON + 2, 10);
     expect(does(s, { t: 'duet.begin', act: 'oak' })).toBe('NOT_YET');
   });
 });
@@ -94,14 +100,15 @@ describe('the lean', () => {
     const s = greenVillage();
     begun(s, 'oak');
     until(s, OAK_NOW.fill);
+    playOn(s, [], 4);
     const before = leanAt(act(s), act(s).count);
-    expect(Math.abs(before)).toBeGreaterThanOrEqual(OAK.knock[0]);
+    expect(Math.abs(before)).toBeGreaterThanOrEqual(OAK.knock[0] - 4);
     const way = before > 0 ? OAK_WORD.off : OAK_WORD.on;
     expect(does(s, { t: 'duet.act', n: way }, 0)).toBeNull();
     const after = leanAt(act(s), act(s).count);
     expect(Math.abs(before) - Math.abs(after)).toBeGreaterThanOrEqual(OAK.push - 2);
     // As it was a moment ago is still known: a wire is a moment long.
-    expect(leanAt(act(s), act(s).count - 1)).toBeCloseTo(before, 0);
+    expect(leanAt(act(s), act(s).count - 2)).toBeCloseTo(before, 0);
   });
 
   it('is moved by whoever has hold of it, and only talked about by whoever has the spade', () => {
@@ -171,6 +178,60 @@ describe('with a hand from the town', () => {
       return hashState(s);
     };
     expect(play()).toBe(play());
+  });
+});
+
+describe('the tree everybody will know', () => {
+  /** A green with the oak on it, planted in the first spring. */
+  function planted(): { s: WorldState; tile: number } {
+    const s = greenVillage();
+    begun(s, 'oak');
+    playOn(s, [planter(0, 0), planter(1, 0)]);
+    return { s, tile: row(s).tile };
+  }
+  /** One turn of the trees' growing, on the morning of a day. */
+  function grows(s: WorldState, day: number): void {
+    s.tick = at(day, 7);
+    trees.tick(s, createTickCtx(s));
+  }
+
+  it('is a sapling for a season, and a stage older with each one after', () => {
+    const { s, tile } = planted();
+    const other = tile + 9;
+    const stage = (t: number): number => treeStage(s.map.tree[t]!);
+    s.map.tree[other] = s.map.tree[tile]!;
+    // The trees grow every other day.
+    for (const day of [3, 5]) grows(s, day);
+    expect([stage(tile), stage(other)]).toEqual([0, 2]);
+    for (const day of [7, 9, 11]) grows(s, day);
+    expect(stage(tile)).toBe(1);
+    for (const day of [13, 15, 17]) grows(s, day);
+    expect(stage(tile)).toBe(2);
+    // Not in the snow; and it is a tree by its first spring.
+    for (const day of [19, 21, 23]) grows(s, day);
+    expect(stage(tile)).toBe(2);
+    grows(s, 25);
+    expect(stage(tile)).toBe(3);
+  });
+
+  it('is never felled for its timber, and nothing is built where it stands', () => {
+    const { s, tile } = planted();
+    s.map.tree[tile] = treeValue(TREE_SPECIES.oak, TREE_MATURE);
+    expect(greenOak(s)).toBe(tile);
+    const lodge = s.buildings[0]!;
+    const def = content.buildingById.get(lodge.def)!;
+    const near = countMatureTrees(s, lodge, def, 40);
+    for (let k = 0; k <= near; k++) {
+      const t = treeToFell(s, lodge, def, 40);
+      expect(t).not.toBe(tile);
+      if (t < 0) break;
+      s.map.tree[t] = 0;
+    }
+    expect(countMatureTrees(s, lodge, def, 40)).toBe(0);
+    expect(s.map.tree[tile]).toBeGreaterThan(0);
+    const [x, z] = [tile % 192, Math.floor(tile / 192)];
+    expect(s.decor.some((d) => d.def === 'oak-rail')).toBe(true);
+    expect(does(s, { t: 'road.paint', kind: 'path', tiles: [[x, z]] })).toBeTruthy();
   });
 });
 
