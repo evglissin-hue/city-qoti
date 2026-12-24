@@ -141,7 +141,7 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | E1T A pair at the table | E1, after V7 | after the others (Opus) | `cycle-e1t-pair.md` | E1A to E1H | waiting |
 | V8A The woods | V8, after V7 | parallel (Opus) | `cycle-v8a-woods.md` | V7 ([#102](https://github.com/evglissin-hue/city-qoti/pull/102)) | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V8B The river | V8, after V7 | parallel (Opus) | `cycle-v8b-river.md` | V7 | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
-| V8C Meadow and hill | V8, after V7 | after V8A and V8B (Opus) | `cycle-v8c-meadow-and-hill.md` | V8A, V8B | in progress, joins [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
+| V8C Meadow and hill | V8, after V7 | after V8A and V8B (Opus) | `cycle-v8c-meadow-and-hill.md` | V8A, V8B | built 2026-12-24, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V9A to V9E Stone, boat and beast | V9, after V8 | parallel (Opus) | `cycle-v9-stone-boat-and-beast.md` | V8C | the round's brief is written; each track writes its own |
 | I4.5 The wider valley's contracts | I4 wave two | serial (the wave two master, on its hub `cycle/i4y-integration`) | `cycle-i4-5-contracts.md` | I4X on `main` | brief drafted by I4X (2026-12-21) with the plan and proposed rulings W1 to W18 in `i4-wave-two-notes.md`; I4.5 confirms them and writes the wave's briefs (proposed I4J to I4R, then I4Y) |
 | V5D The wider valley's look | I4 wave two (V5) | parallel (Fable) | `cycle-v5d-wider-valley-look.md` | I4.5 | brief drafted by I4X (2026-12-21); I4.5 makes it final |

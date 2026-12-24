@@ -32,6 +32,7 @@ export const WHATS_NEW: readonly NewsEntry[] = [
       'Every road has a bridge of its own. The footpath gets two logs and a pole to hold. I held it.',
       'There are seven kinds of tree and at last I can tell which is which. One in thirty is very old and will not be hurried.',
       'The woods have an edge to them: bramble, foxgloves, bluebells in spring. In autumn the birches go first and the oaks last.',
+      'The meadows are sown by name: cowslips in April, poppies in June, knapweed by August. I have stopped writing down grass.',
     ],
   },
   {
