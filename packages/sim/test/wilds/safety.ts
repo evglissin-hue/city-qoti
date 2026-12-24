@@ -170,6 +170,11 @@ export function hurts(
     // (It may have one more: somebody saw it from there.)
     say(left >= p.memories, `${p.id} had ${p.memories} memories and has ${left}`);
   }
+  // A seat the valley gives is one somebody can walk to.
+  const known = new Set(before.places.map((p) => p.id));
+  for (const p of places.places)
+    if (!known.has(p.id) && p.members.length > 0 && p.tiles.some((t) => theirs.has(t)))
+      say(nearReach(reach, p.tiles), `nobody can walk to ${p.id}, and it was a gift`);
 
   // No farm without its field.
   const fields = new Map<number, number>();

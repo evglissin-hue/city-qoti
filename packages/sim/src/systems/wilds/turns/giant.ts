@@ -5,6 +5,7 @@ import { WILD_PARTS } from '@qoti/content';
 import { MAP_SIZE } from '../../../constants';
 import { Terrain, TREE_MATURE, TREE_SPECIES, treeSpecies, treeStage, treeValue } from '../../../map/layers';
 import { roll } from '../../../rng/roll';
+import { reachOf } from '../../../state/reach';
 import { isFree, nearness } from '../land';
 import { treesRound } from './round';
 import { best, ground, type Ground, type WildTurn } from './turn';
@@ -30,6 +31,8 @@ export const giant: WildTurn = {
   grounds(land) {
     const { state } = land;
     const m = state.map;
+    // Near enough to see it from a window is not enough: across the river it is a seat nobody ever sits on.
+    const walked = reachOf(state);
     const out: Ground[] = [];
     for (let z = 14; z < S - 14; z++)
       for (let x = 14; x < S - 14; x++) {
@@ -48,7 +51,7 @@ export const giant: WildTurn = {
             )
           )
             continue;
-          if (m.terrain[a] === Terrain.rock || m.terrain[b] === Terrain.rock) continue;
+          if (m.terrain[a] === Terrain.rock || m.terrain[b] === Terrain.rock || !walked[a]) continue;
           const close = treesRound(state, [b], 2);
           if (close > OPEN) continue;
           out.push(
