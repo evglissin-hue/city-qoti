@@ -454,8 +454,11 @@ export interface Perch {
 
 /** How near the top of a piece still counts as its rail, how long a rail has to be, and how high it may be. */
 const RAIL = { depth: 0.035, length: 0.22, high: 0.5 } as const;
-/** Along the rail, from the ends in: the first two are what one sees of a bench from down the street. */
-const ALONG = [0.1, 0.9, 0.5, 0.3, 0.7] as const;
+/**
+ * Along the rail, from the ends in, clear of the posts: the first two are what one sees of a bench from down
+ * the street with somebody on it.
+ */
+const ALONG = [0.16, 0.84, 0.5, 0.33, 0.67] as const;
 /** A rail this long has room for five; on a shorter one three hang, and the rest stand at its ends. */
 const LONG_RAIL = 0.6;
 

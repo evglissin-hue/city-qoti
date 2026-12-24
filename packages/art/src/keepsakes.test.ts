@@ -27,7 +27,7 @@ describe('the keepsakes', () => {
     const list = perchesOn(kitById.get(bench.kit)!.build({ seed: 1 }));
     expect(list.map((p) => p.stake)).toEqual([false, false, false, true, true]);
     expect(list.slice(0, 3).every((p) => p.y > 0.2)).toBe(true);
-    expect(Math.abs(list[0]!.x - list[1]!.x)).toBeGreaterThan(0.24);
+    expect(Math.abs(list[0]!.x - list[1]!.x)).toBeGreaterThan(0.21);
     // Clear of each other.
     const xs = list.map((p) => p.x).sort((a, b) => a - b);
     for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThan(0.08);

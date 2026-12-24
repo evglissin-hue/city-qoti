@@ -67,7 +67,8 @@ describe('where a keepsake stands', () => {
       for (const [i, a] of feet.entries()) {
         expect(a.y).toBeGreaterThan(0.1);
         expect(Math.max(Math.abs(a.x - 40.5), Math.abs(a.z - 40.5))).toBeLessThan(0.75);
-        for (const b of feet.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.12);
+        // A bow beside a horseshoe takes up a little over a tenth of a tile between their middles.
+        for (const b of feet.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.11);
       }
     }
   });

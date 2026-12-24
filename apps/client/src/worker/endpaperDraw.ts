@@ -1099,7 +1099,7 @@ function labels(c: Cx): void {
 
 /**
  * A small red bow, tied on the map where something happened: whoever drew it knew the place. One a place,
- * its loops filled, clear of the lettering's own weight.
+ * its loops filled, and over the lettering, as a thing tied on lies over what is printed.
  */
 function bows(c: Cx): void {
   const { g, P, sc } = c;
@@ -1324,8 +1324,8 @@ export function drawMap(g: Ctx, inp: EndpaperInput, size: number, opts: DrawOpts
   run('roofs', roofs);
   run('plans', plans);
   run('inks', (cx) => inkLayer(cx, cx.inp.inks.goods, 5));
-  run('bows', bows);
   run('labels', labels);
+  run('bows', bows);
   run('border', border);
 }
 
