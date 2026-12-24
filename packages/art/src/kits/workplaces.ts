@@ -1298,7 +1298,9 @@ function fishersStage(
   ];
   const Y = 0.1;
   const W = 0.2;
-  const L = wet ? 1.36 : 1.1;
+  const head = lv >= 2;
+  // (With nobody to say where the river is it keeps to its own lot.)
+  const L = wet ? 1.36 : head ? 0.88 : 0.98;
   const lay = (a0: number, a1: number, c0: number, c1: number, runs: boolean): void => {
     const [p, q] = [P(a0, 0, c0), P(a1, 0, c1)];
     const along = out[0] !== 0 ? 'x' : 'z';
@@ -1316,9 +1318,10 @@ function fishersStage(
     );
   };
   lay(0, L, -W, W, true);
-  const head = lv >= 2;
   const [h0, h1, hw] = [L + 0.004, L + 0.32, 0.44];
-  if (head) lay(h0, h1, -hw, hw, false);
+  // The head lies square across the end; on dry land all to the one side, so a bigger stage looks it.
+  const [hl, hr] = wet ? [hw, -hw] : [0.76, -0.24];
+  if (head) lay(h0, h1, hr, hl, false);
   // The step up onto it.
   s.nearOnly(() => {
     s.surface(SURFACE.woodGrain);
@@ -1338,13 +1341,13 @@ function fishersStage(
   };
   // In pairs down its length, the last ones standing up to make fast to.
   const last = head ? h1 - 0.03 : L - 0.03;
-  const spread = head ? hw : W + 0.006;
+  const [left, right] = head ? [hl, hr] : [W + 0.006, -W - 0.006];
   for (const c of [-W + 0.012, W - 0.012]) {
     stand(0.46, c, Y - 0.02);
     if (head) stand(L - 0.05, c, Y - 0.02);
   }
-  const mast = stand(last, -spread, 0.36, { band: true });
-  stand(last, spread, 0.3, { band: true, turns: 3 });
+  const mast = stand(last, right, 0.36, { band: true });
+  stand(last, left, 0.3, { band: true, turns: 3 });
   const mid = stand(0.86, W + 0.012, 0.27, { turns: 2 });
   const back = stand(0.2, -W - 0.008, 0.4);
   const rail = stand(0.86, -W - 0.012, 0.42);
@@ -1381,7 +1384,7 @@ function fishersStage(
       mooring(s, P(reach - 0.3, RIVER + 0.09, -W - 0.26), [rail[0], 0.24, rail[2]], 0.03);
     }
   }
-  const [r0, r1] = [P(0.86, 0.2, W + 0.05), P(last, 0.2, -spread - 0.04)];
+  const [r0, r1] = [P(0.86, 0.2, W + 0.05), P(last, 0.2, right - 0.04)];
   ringAt(s, r0, [out[1], -out[0]]);
   ringAt(s, r1, [-out[1], out[0]]);
   // What is left about on it.
@@ -1658,7 +1661,13 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     );
     s.surface(SURFACE.plain);
     // The second boat: afloat at the stage's other side, or pulled up by the first.
-    if (!shore.wet) rowboat(s, 0.86, 0, 1.6, false, vary(palette.accentRed, lr, 0.5), lr);
+    if (!shore.wet) {
+      const red = vary(palette.accentRed, lr, 0.5);
+      s.levels(
+        () => rowboat(s, 2.09, 0, 1.56, false, red, lr),
+        () => farBox(s, 1.95, 0.01, 1.2, 2.23, 0.1, 1.92, red),
+      );
+    }
   }
   if (c.sign) signBoard(s, front, doorU, 0.68, 0.32, 0.02, anchors);
   return { s, anchors };
