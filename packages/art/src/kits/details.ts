@@ -490,7 +490,7 @@ export function bayWindow(
       ];
       s.glow(1).surface(SURFACE.glass);
       for (let i = 0; i < 3; i++) {
-        bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.02, y0 + h - 0.02, o, u);
+        bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.02, y0 + h - 0.02, o, [u, y0]);
       }
       s.glow(0).surface(SURFACE.plain);
       const ry = y0 + h;
@@ -509,7 +509,7 @@ export function bayWindow(
   bayNear(s, f, u, y0, w, h, depth, frame, roof, rnd, lights, o, box);
 }
 
-/** One light of a bay, dressed as the room behind it is: all three alike. */
+/** One light of the bay at `bay` (its middle and its foot), dressed as the room behind it is: all three alike. */
 function bayLight(
   s: ShapeBuilder,
   f: Face,
@@ -518,7 +518,7 @@ function bayLight(
   y0: number,
   y1: number,
   o: number,
-  mid: number,
+  bay: readonly [number, number],
 ): void {
   // Left to right as one faces it: along `u` on two of the four sides, against it on the others.
   const flip = f.dir === 'z-' || f.dir === 'x+';
@@ -526,7 +526,15 @@ function bayLight(
   const pl = facePoint(f, l[0], y0, o + l[1]);
   const pr = facePoint(f, r[0], y0, o + r[1]);
   const [dx, dz] = [pr[0] - pl[0], pr[2] - pl[2]];
-  paneBetween(s, pl, pr, [pr[0], y1, pr[2]], [pl[0], y1, pl[2]], [-dz, 0, dx], paneLook(s, f, mid, y0, 1, 1));
+  paneBetween(
+    s,
+    pl,
+    pr,
+    [pr[0], y1, pr[2]],
+    [pl[0], y1, pl[2]],
+    [-dz, 0, dx],
+    paneLook(s, f, bay[0], bay[1], 1, 1),
+  );
 }
 
 function bayNear(
@@ -565,7 +573,7 @@ function bayNear(
       out[2],
     ]);
     s.glow(1).surface(SURFACE.glass);
-    bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.08, y0 + h - 0.04, o, u);
+    bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.08, y0 + h - 0.04, o, [u, y0]);
     s.glow(0).surface(SURFACE.plain);
     s.quad(p(ua, y0 + h - 0.04, oa), p(ub, y0 + h - 0.04, ob), p(ub, y0 + h, ob), p(ua, y0 + h, oa), frame, [
       out[0],

@@ -1077,7 +1077,7 @@ function frameArch(
   }
 }
 
-/** A bar across a pane: its face and the two edges one can see (`up` runs bottom to top). Six triangles. */
+/** A bar across a pane: its face, and from the doorstep the two edges one can see (`up` runs bottom to top). */
 function glazingBar(
   s: ShapeBuilder,
   f: Face,
@@ -1091,6 +1091,8 @@ function glazingBar(
   up: boolean,
 ): void {
   faceQuad(s, f, u0, y0, u1, y1, to, hex);
+  // (Its edges only show from the doorstep.)
+  if (!s.close) return;
   const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
   const p = facePoint;
   const edge = mixHex(hex, 0x3a3340, 0.2);
@@ -1273,7 +1275,17 @@ function windowNear(
   s.surface(SURFACE.woodGrain);
   frameRing(s, f, u - w / 2, bot, u + w / 2, top, fw, o, style.frame, style.arch === true);
   if (style.arch)
-    frameArch(s, f, u, top, w / 2, fw, { back: o, leaf: o + GLASS_AT, front: o + FRAME_PROUD }, style.frame);
+    frameArch(
+      s,
+      f,
+      u,
+      top,
+      w / 2,
+      fw,
+      { back: o, leaf: o + GLASS_AT, front: o + FRAME_PROUD },
+      style.frame,
+      s.close ? 8 : 5,
+    );
   s.glow(1).surface(SURFACE.glass);
   paneQuad(s, f, u - w / 2, bot, u + w / 2, top, o + GLASS_AT, look);
   if (style.arch) paneHead(s, f, u, top, w / 2, o + GLASS_AT, look, [u, y]);
@@ -1306,8 +1318,8 @@ function windowNear(
     );
   }
   // Sill and lintel. A sash has one of each on every window of a tall front, so its two leave out
-  // the faces nobody sees (against the wall, and underneath).
-  const lean = style.sash === true;
+  // the faces nobody sees (against the wall, and underneath); any window's do, but at the doorstep.
+  const lean = style.sash === true || !s.close;
   s.surface(style.lintel !== undefined || style.sill !== undefined ? SURFACE.stone : SURFACE.plain);
   faceBox(
     s,
@@ -1354,7 +1366,7 @@ function windowNear(
       rails.push(rail);
       if (s.close) openShutter(s, f, a, b, bot, top, o, style.shutter, rail, a < u);
       else {
-        faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.026, style.shutter);
+        faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.026, style.shutter, true);
         for (const ry of [bot + h * 0.2, top - h * 0.2])
           faceQuad(s, f, a, ry - 0.012, b, ry + 0.012, o + 0.028, rail);
       }
@@ -1951,7 +1963,7 @@ function wornStep(s: ShapeBuilder, f: Face, u: number, half: number, o: number, 
   const hex = palette.stone;
   const side: V3 = f.dir === 'z+' || f.dir === 'z-' ? [1, 0, 0] : [0, 0, 1];
   const out = outwardOf(f);
-  const n = 5;
+  const n = s.close ? 6 : 3;
   const dip = (t: number): number => 0.044 - 0.005 * (1 - (2 * t - 1) ** 2) ** 2;
   const lip = (t: number): number => depth - 0.006 * (2 * t - 1) ** 4;
   s.surface(SURFACE.stone);
@@ -2336,7 +2348,7 @@ function doorCase(
     s.quad(p(f, iu, 0, g), p(f, iu, y, g), p(f, iu, y, a), p(f, iu, 0, a), inner, [-n[0], 0, -n[2]]);
   }
   if (arched) {
-    frameArch(s, f, u, y, r, fw, { back: o, leaf: g, front: a }, hex, 8);
+    frameArch(s, f, u, y, r, fw, { back: o, leaf: g, front: a }, hex, s.close ? 10 : 6);
     return;
   }
   s.quad(p(f, u - r, y, a), p(f, u + r, y, a), p(f, u + r + fw, yt, a), p(f, u - r - fw, yt, a), hex, out);

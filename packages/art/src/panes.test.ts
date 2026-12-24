@@ -20,50 +20,60 @@ describe('coded glass', () => {
     for (const v of [0, 0.5, 1]) expect(readPane(v, v, v)).toBeNull();
   });
 
-  /** The panes of a kit: middle (in whole hundredths of a tile), dress, cloth. */
-  const panes = (kit: string, seed: number, lod: 'high' | 'low'): string[] => {
+  interface Seen {
+    n: [number, number];
+    /** The pane's middle: along its wall and up it. */
+    at: [number, number];
+    dressed: string;
+  }
+
+  /** The panes of a kit, one entry for each pane however many triangles it has. */
+  const panes = (kit: string, seed: number, lod: 'high' | 'low'): Seen[] => {
     const g = kitById.get(kit)!.build({ size: [2, 2], entrance: [1, 1], seed, lod });
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');
     const sur = g.getAttribute('surface');
     const nor = g.getAttribute('normal');
-    const seen = new Set<string>();
+    const seen = new Map<string, Seen>();
     for (let i = 0; i < pos.count; i++) {
       if (sur.getX(i) !== SURFACE.glass) continue;
       const look = readPane(col.getX(i), col.getY(i), col.getZ(i));
-      if (!look || Math.abs(nor.getY(i)) > 0.5) continue;
-      const x = pos.getX(i) - nor.getZ(i) * look.x;
-      const z = pos.getZ(i) + nor.getX(i) * look.x;
-      const along = Math.abs(nor.getZ(i)) > 0.5 ? x : z;
-      seen.add(
-        [
-          nor.getX(i),
-          nor.getZ(i),
-          along.toFixed(2),
-          (pos.getY(i) - look.y).toFixed(2),
-          look.dress,
-          look.glaze,
-          look.seed,
-        ].join(' '),
-      );
+      if (!look) continue;
+      const n: [number, number] = [nor.getX(i), nor.getZ(i)];
+      const x = pos.getX(i) - n[1] * look.x;
+      const z = pos.getZ(i) + n[0] * look.x;
+      const at: [number, number] = [x * n[1] - z * n[0], pos.getY(i) - look.y];
+      const dressed = `${look.dress} ${look.glaze} ${look.seed}`;
+      seen.set([...n, ...at].map((v) => v.toFixed(3)).join(' ') + dressed, { n, at, dressed });
     }
-    return [...seen].sort();
+    return [...seen.values()];
   };
 
   it('dresses a window alike near and far', () => {
-    for (const kit of ['cottage', 'house', 'townhouse'])
-      for (const seed of [1, 2, 3]) {
+    for (const kit of ['cottage', 'house', 'townhouse', 'shop'])
+      for (const seed of [1, 2, 3, 4]) {
         const far = panes(kit, seed, 'low');
-        const near = new Set(panes(kit, seed, 'high'));
+        const near = panes(kit, seed, 'high');
         expect(far.length, kit).toBeGreaterThan(1);
-        for (const p of far) expect(near.has(p), `${kit} ${seed}: ${p}`).toBe(true);
+        // (A bay's lights stand a little lower in the far level, which draws no panel under them.)
+        for (const p of far)
+          expect(
+            near.some(
+              (q) =>
+                q.dressed === p.dressed &&
+                Math.hypot(q.n[0] - p.n[0], q.n[1] - p.n[1]) < 0.02 &&
+                Math.abs(q.at[0] - p.at[0]) < 0.03 &&
+                Math.abs(q.at[1] - p.at[1]) < 0.05,
+            ),
+            `${kit} ${seed}: ${JSON.stringify(p)}`,
+          ).toBe(true);
       }
   });
 
   it('gives a street of houses more than one taste in curtains', () => {
     const tastes = new Set<string>();
     for (let seed = 1; seed <= 8; seed++)
-      for (const p of panes('cottage', seed, 'high')) tastes.add(p.split(' ').slice(4).join(' '));
+      for (const p of panes('cottage', seed, 'high')) tastes.add(p.dressed);
     expect(tastes.size).toBeGreaterThan(6);
   });
 });

@@ -20,7 +20,8 @@ const LEVELS = [1, 2, 3] as const;
  * more: the vents, the ricks and the gables are what tells one farm from another across the valley, and
  * every far building keeps its edges (levels.test.ts).
  */
-const NEAR = [3900, 5300, 5300] as const;
+// (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards.)
+const NEAR = [4000, 5300, 5400] as const;
 const FAR = 380;
 const STYLES = ['brick', 'stone', 'timber', 'plaster'];
 

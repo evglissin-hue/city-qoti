@@ -12,10 +12,13 @@ import { WORKSHOP_LOOKS } from './kits/workshops';
  * wide) under a laid roof: about a third more than the plain boxes took. Far, 100 more, for the gables,
  * the vent and the cloth on its poles, and for the edges every far building keeps (levels.test.ts).
  */
-const NEAR = [3900, 4300, 5400] as const;
+// (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards,
+// and the baker's window is a case of bread.)
+const NEAR = [3900, 4300, 5600] as const;
 const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
-const SHOP_NEAR = 5300;
+// (With its goods in the window: two shelves of them.)
+const SHOP_NEAR = 6000;
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
 const TRADES: [look: string, good: string][] = [
   ['bakery', 'bread'],

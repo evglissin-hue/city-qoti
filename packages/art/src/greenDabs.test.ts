@@ -229,4 +229,4 @@ describe('the reed bed', () => {
   });
 });
 
-const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 351, sum: 4826.657 };
+const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 351, sum: 4827.983 };
