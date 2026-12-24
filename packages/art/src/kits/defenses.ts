@@ -11,6 +11,7 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { shell, windowRow, windowStyle, type Built } from './buildings';
 import { ivyPart } from './details';
+import { lathe, rod, tone as shade } from './handwork';
 import { doorSteps, flag, footFlowers, spire } from './landmark';
 import { finial, turret } from './massing';
 import {
@@ -102,6 +103,66 @@ function mendingPile(s: ShapeBuilder, stone: boolean, rnd: () => number): void {
 
 // --- Palisade -----------------------------------------------------------------------------------
 
+/**
+ * One log of a palisade, set in the ground and hewn to a point by three strokes of an axe a side: bark, then
+ * white wood. `top` cuts it off lower, splintered.
+ */
+function hewnLog(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  r: number,
+  h: number,
+  wood: number,
+  rnd: () => number,
+  top = h,
+): void {
+  const lean: readonly [number, number] = [(rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.05];
+  const turn = rnd() * 6.283;
+  const at = { x, z, lean, turn };
+  s.surface(SURFACE.timber);
+  const whole = top >= h;
+  lathe(
+    s,
+    [
+      [r * 1.05, 0, shade(wood, -0.34)],
+      [r * 1.02, 0.07, wood],
+      [r * 0.96, top * 0.6, shade(wood, 0.06)],
+      [r * 0.94, top - 0.012, wood],
+    ],
+    8,
+    at,
+  );
+  s.surface(SURFACE.woodGrain);
+  const white = vary(FRESH, rnd, 0.8);
+  if (whole)
+    lathe(
+      s,
+      [
+        [r * 0.94, top - 0.012, shade(white, -0.12)],
+        [r * 0.34, top + 0.082, white],
+        [0, top + 0.1, shade(white, 0.3)],
+      ],
+      5,
+      { ...at, flat: true },
+    );
+  else {
+    const n = 7;
+    const c: V3 = [x + lean[0] * top, top, z + lean[1] * top];
+    for (let j = 0; j < n; j++) {
+      const p = (k: number): V3 => {
+        const a = turn + ((k % n) / n) * 6.283;
+        return [
+          c[0] + Math.cos(a) * r * 0.93,
+          top - 0.012 + ((k % n) % 2 ? 0.05 : 0) * (0.5 + 0.5 * Math.sin((k % n) * 2.7)),
+          c[2] + Math.sin(a) * r * 0.93,
+        ];
+      };
+      s.tri(p(j), p(j + 1), [c[0], top + 0.012, c[2]], j % 2 ? white : shade(white, -0.14), [0, 1, 0]);
+    }
+  }
+}
+
 function palisade(opts: KitBuildOptions | undefined): Built {
   const rnd = seeded(opts?.seed ?? 31);
   const s = kitBuilder(opts);
@@ -113,9 +174,20 @@ function palisade(opts: KitBuildOptions | undefined): Built {
   const postH = H + 0.06;
   s.levels(
     () => {
-      s.cylinder(0.5, 0.5, 0.065, 0.06, 0, postH, vary(LOG, rnd, 0.5), 7);
-      s.cylinder(0.5, 0.5, 0.06, 0, postH, postH + 0.09, vary(FRESH, rnd, 0.4), 7);
-      s.cylinder(0.5, 0.5, 0.068, 0.068, H - 0.16, H - 0.12, ROPE, 7);
+      hewnLog(s, 0.5, 0.5, 0.066, postH, vary(LOG, rnd, 0.5), rnd);
+      s.surface(SURFACE.plain);
+      for (let i = 0; i < 4; i++)
+        lathe(
+          s,
+          [
+            [0.06, H - 0.168 + i * 0.014, shade(ROPE, -0.3)],
+            [0.0725, H - 0.161 + i * 0.014, i % 2 ? ROPE : shade(ROPE, 0.14)],
+            [0.06, H - 0.154 + i * 0.014, ROPE],
+          ],
+          9,
+          { x: 0.5, z: 0.5 },
+        );
+      s.surface(SURFACE.timber);
     },
     () => {
       s.box(0.44, 0, 0.44, 0.56, postH, 0.56, LOG);
@@ -131,31 +203,103 @@ function palisade(opts: KitBuildOptions | undefined): Built {
           const t = (i + 0.75) / n;
           const [x, z] = along(arm, t);
           const h = H - 0.04 + (rnd() - 0.5) * 0.08;
-          const r = 0.052 + rnd() * 0.01;
-          const wood = vary(LOG, rnd, 0.7);
+          const r = 0.056 + rnd() * 0.01;
+          const wood = vary(LOG, rnd, 0.9);
           let top = h;
           if (dmg >= 3 && i > 0) top = 0.08 + rnd() * 0.06;
           else if (dmg >= 2 && (i === broken || i === broken - 1)) top = i === broken ? 0 : 0.18;
           else if (dmg >= 1 && i === broken) top = h * 0.55;
-          if (top > 0) {
-            s.cylinder(x, z, r, r * 0.92, 0, top, wood, 6);
-            if (top === h) s.cylinder(x, z, r * 0.92, 0, top, top + 0.1, vary(FRESH, rnd, 0.5), 6);
-            else s.cylinder(x, z, r * 0.92, r * 0.5, top, top + 0.03, FRESH, 6);
-          }
+          if (top > 0) hewnLog(s, x, z, r, h, wood, rnd, top);
           if (top < h && (dmg >= 2 || i === broken)) {
             // The fallen piece lies beside its stump.
             const [fx, fz] = along(arm, t, 0.12 + rnd() * 0.06);
             const [tx, tz] = along(arm, t - 0.15, 0.12 + (h - top) * 0.8);
-            beam(s, [fx, r, fz], [tx, r * 0.8, tz], r * 0.85, wood);
+            s.surface(SURFACE.timber);
+            rod(
+              s,
+              [
+                [fx, r, fz],
+                [tx, r * 0.8, tz],
+              ],
+              r * 0.85,
+              wood,
+              { sides: 7, caps: true, taper: 0.7, tip: FRESH },
+            );
           }
         }
-        // Two lashed rails on the inner (z-) face.
+        // Two rails on the inner (z-) face, lashed at every other log, and the bank thrown up at its foot.
         if (dmg < 3)
           for (const y of [0.18, H - 0.14]) {
-            const [ax, az] = along(arm, 0.05, -0.065);
-            const [bx, bz] = along(arm, dmg >= 2 ? 0.45 : 1, -0.065);
-            beam(s, [ax, y, az], [bx, y, bz], 0.018, vary(palette.wood, rnd, 0.5));
+            const [ax, az] = along(arm, 0.02, -0.071);
+            const end = dmg >= 2 ? 0.45 : 1.02;
+            const [bx, bz] = along(arm, end, -0.071);
+            s.surface(SURFACE.timber);
+            rod(
+              s,
+              [
+                [ax, y, az],
+                [(ax + bx) / 2, y + 0.006, (az + bz) / 2],
+                [bx, y, bz],
+              ],
+              0.0185,
+              vary(palette.wood, rnd, 0.6),
+              { sides: 6, caps: true },
+            );
+            s.surface(SURFACE.plain);
+            for (const t of [0.44, 0.94]) {
+              if (t > end) continue;
+              const [cx, cz] = along(arm, t, -0.071);
+              const f: V3 = [arm[0], 0, arm[1]];
+              for (const k of [-0.009, 0.004])
+                rod(
+                  s,
+                  [
+                    [cx + f[0] * k, y, cz + f[2] * k],
+                    [cx + f[0] * (k + 0.0085), y, cz + f[2] * (k + 0.0085)],
+                  ],
+                  0.0232,
+                  k < 0 ? ROPE : shade(ROPE, 0.16),
+                  { sides: 6 },
+                );
+            }
           }
+        s.surface(SURFACE.dirt);
+        const earth = vary(0xa98a62, rnd, 0.6);
+        const m = 5;
+        for (const side of [-1, 1]) {
+          const p = (k: number, out: number, y: number): V3 => {
+            const [x, z] = along(arm, 0.08 + (k / m) * 0.92, side * out);
+            return [x, y, z];
+          };
+          const wide = Array.from({ length: m + 1 }, () => 0.1 + rnd() * 0.035);
+          const high = Array.from({ length: m + 1 }, () => 0.03 + rnd() * 0.022);
+          for (let k = 0; k < m; k++)
+            s.quad(
+              p(k, wide[k]!, 0),
+              p(k + 1, wide[k + 1]!, 0),
+              p(k + 1, 0.03, high[k + 1]!),
+              p(k, 0.03, high[k]!),
+              k % 2 ? earth : shade(earth, 0.07),
+              [-arm[1] * side, 1, arm[0] * side],
+            );
+          s.surface(SURFACE.plain);
+          for (let k = 0; k < 4; k++) {
+            const [x, z] = along(arm, 0.14 + rnd() * 0.84, side * (0.1 + rnd() * 0.03));
+            s.grassBlade(
+              x,
+              z,
+              0.04 + rnd() * 0.05,
+              0.011,
+              0.02,
+              Math.atan2(arm[0] * side, -arm[1] * side),
+              0x5f8a48,
+              0x9dc06a,
+              1,
+            );
+          }
+          s.surface(SURFACE.dirt);
+        }
+        s.surface(SURFACE.timber);
       },
       () => {
         const top = dmg >= 3 ? 0.14 : dmg >= 2 ? H * 0.6 : H;
