@@ -244,8 +244,6 @@ export type HealthKind =
    */
   | 'riddle-unsolvable'
   // --- What lies on the table (healthTable.ts; docs/spec/23-two-at-the-table.md) ---
-  /** A line on the card still open that its own source would not ask for any more, for a whole day. */
-  | 'card-stale'
   /** A line that has lain on the card a week, or twelve days for one that cannot wait. */
   | 'card-lies'
   /** From Village rank: a lane of the card with nothing in it three days running, no walk's morning among them. */
@@ -258,7 +256,7 @@ export type HealthKind =
   | 'undertaking-lost'
   /** A hand of undertakings still on the table after the noon it is played out by. */
   | 'draft-stuck'
-  /** Somebody who brought the petition on the board has left town, a day ago and more. */
+  /** A petition went up in the name of somebody who does not live in town. */
   | 'petition-nobody'
   /** Memories forgotten while there was still a seat within reach of the very spot. */
   | 'memory-lost'

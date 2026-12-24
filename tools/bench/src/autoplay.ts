@@ -125,8 +125,8 @@ export interface AutoplayResult {
   actions: string[];
   /** The high street of a Village run, once laid. */
   street?: HighStreet | null;
-  /** Playtest round three: every health issue seen, checked each game hour (first sighting kept). */
-  health: HealthIssue[];
+  /** Playtest round three: every health issue seen, checked each game hour (first sighting kept, with its tick). */
+  health: (HealthIssue & { tick: number })[];
   /** Every command the players sent, by lane and kind (the decisions count). */
   decisions: DecisionRecord[];
 }
@@ -258,11 +258,12 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
   /** First day that began at Village rank (claimed or granted); 0 while a Hamlet. */
   let villageFrom = opts.from && rankAtLeast(h.world, 'village') ? played : 0;
   const watch = new HealthWatch();
-  const health = new Map<string, HealthIssue>();
+  const health = new Map<string, HealthIssue & { tick: number }>();
   /** The raid the pair last dropped in for (its first tick), -1 between raids. */
   let raidMet = -1;
   const look = () => {
-    for (const i of watch.check(h.world)) if (!health.has(i.kind + i.id)) health.set(i.kind + i.id, i);
+    for (const i of watch.check(h.world))
+      if (!health.has(i.kind + i.id)) health.set(i.kind + i.id, { ...i, tick: h.world.tick });
     opts.onHour?.(h.world);
     const raid = h.world.raid?.startTick ?? -1;
     if (raid === raidMet) return;

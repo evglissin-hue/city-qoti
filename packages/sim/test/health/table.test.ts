@@ -6,13 +6,7 @@ import { MAP_SIZE, TICKS_PER_DAY, TICKS_PER_HOUR, TILE_FP } from '../../src/cons
 import type { Riddle, TableLine, Walk, WildMove, WorldState } from '../../src/contracts';
 import { doorTile } from '../../src/systems/movement/api';
 import { HealthWatch, type HealthKind } from '../../src/view/health';
-import {
-  EMPTY_LANE_DAYS,
-  LINE_DAYS,
-  SHUT_ACT_DAYS,
-  STALE_LINE_TICKS,
-  URGENT_LINE_DAYS,
-} from '../../src/view/healthTable';
+import { EMPTY_LANE_DAYS, LINE_DAYS, SHUT_ACT_DAYS, URGENT_LINE_DAYS } from '../../src/view/healthTable';
 import { villageFixture } from '../fixtures/village';
 import { voices } from '../table/harness';
 
@@ -54,24 +48,6 @@ function seen(s: WorldState, kind: HealthKind, ticks: number, step = HOUR, w = n
 afterEach(() => vi.restoreAllMocks());
 
 describe('a line on the card', () => {
-  it('is stale once its own source has not asked for it for a day', () => {
-    const v = voices();
-    v.offer({ key: 'gap:0' });
-    const s = village();
-    s.table.lines = lines([{}]);
-    const w = new HealthWatch();
-    expect(seen(s, 'card-stale', STALE_LINE_TICKS, HOUR, w)).toEqual([]);
-    v.hush('gap:0');
-    expect(seen(s, 'card-stale', STALE_LINE_TICKS + 2 * HOUR, HOUR, w)).toHaveLength(1);
-  });
-
-  it('is never stale once it is stamped', () => {
-    voices();
-    const s = village();
-    s.table.lines = lines([{ done: s.tick }]);
-    expect(seen(s, 'card-stale', 2 * STALE_LINE_TICKS)).toEqual([]);
-  });
-
   it('has lain too long after a week, and one that cannot wait after twelve days', () => {
     const v = voices();
     v.offer({ key: 'gap:0' });
@@ -204,7 +180,7 @@ describe('the riddle, the draft and the petition', () => {
     expect(seen(s, 'draft-stuck', 3 * HOUR, HOUR, w)).toHaveLength(1);
   });
 
-  it('flags a petition whose people have been gone a day', () => {
+  it('flags a petition that goes up in the name of nobody in town, and not one whose people leave after', () => {
     const post = (s: WorldState, by: number): void => {
       const side = {
         custom: 'shutters',
@@ -228,10 +204,13 @@ describe('the riddle, the draft and the petition', () => {
     };
     const s = village();
     post(s, 999_999);
-    expect(seen(s, 'petition-nobody', DAY + HOUR)).toHaveLength(1);
+    expect(seen(s, 'petition-nobody', 3 * HOUR)).toHaveLength(1);
+    const left = village(31);
+    post(left, 999_999);
+    expect(seen(left, 'petition-nobody', 3 * HOUR)).toEqual([]);
     const here = village();
     post(here, here.residents[1]!.id);
-    expect(seen(here, 'petition-nobody', DAY + HOUR)).toEqual([]);
+    expect(seen(here, 'petition-nobody', 3 * HOUR)).toEqual([]);
   });
 });
 

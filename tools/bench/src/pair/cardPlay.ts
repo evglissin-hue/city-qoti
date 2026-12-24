@@ -33,6 +33,11 @@ export class CardPlay {
     if (table.day !== this.dealt) {
       this.dealt = table.day;
       t.note('card.lines', String(table.lines.length));
+      const walked = table.lines.some((l) => source(l.key) === 'walk');
+      t.note('card.morning', walked ? 'what was noticed' : 'the town’s own');
+      if (!walked)
+        for (const lane of ['hearth', 'ledger', 'both'] as const)
+          if (!table.lines.some((l) => l.lane === lane)) t.note('card.empty-lane', lane);
     }
     for (const l of table.lines) {
       const key = `${l.day} ${l.key}`;

@@ -1,7 +1,6 @@
 // The health checks of what lies on the table (docs/spec/23-two-at-the-table.md, Acceptance): what could
-// leave two people stuck, bored or cheated by any of it. A line on the card nobody can meet, or that never
-// goes; a lane with nothing in it for days; a riddle that never opens or leaves whoever it is out in the
-// street; an undertaking that was past saving the day it was laid; a petition whose people have gone; a
+// leave two people stuck, bored or cheated by any of it. A line on the card that never goes; a lane with nothing in it for days; a riddle that never opens or leaves whoever it is out in the
+// street; an undertaking that was past saving the day it was laid; a petition nobody in town brought; a
 // memory lost with somewhere to sit still standing on its spot; a walk that is never over; an act that
 // takes two and is never to be begun; a turn of the valley that parts somebody from the town; somebody who
 // stands in and is not there. `HealthWatch` (health.ts) calls `check` with the rest and says what each kind
@@ -16,11 +15,8 @@ import { actById } from '../systems/duets/acts';
 import { isOpen } from '../systems/duets/act';
 import { dayIndex, hourOf } from '../systems/economy/time';
 import { closesAt } from '../systems/hand/sides';
-import { askSourceOf } from '../systems/table/asks';
 import type { HealthIssue } from './health';
 
-/** A line its own source would not ask for any more may lie this long before it counts. */
-export const STALE_LINE_TICKS = TICKS_PER_DAY;
 /** Days a line may lie on the card, and one that cannot wait. */
 export const LINE_DAYS = 7;
 export const URGENT_LINE_DAYS = 12;
@@ -56,11 +52,11 @@ export class TableWatch {
     if (hour === this.hour) return;
     this.hour = hour;
     const live = new Set<string>();
-    this.lines(state, live, out);
+    this.lines(state, out);
     this.lanes(state, out);
     this.riddle(state, out);
     this.undertakings(state, out);
-    this.petition(state, live, out);
+    this.petition(state, out);
     this.memories(state, out);
     this.walk(state, out);
     this.acts(state, live, out);
@@ -83,8 +79,8 @@ export class TableWatch {
     return true;
   }
 
-  /** card-stale and card-lies: a line its source would not ask for today, and one that has lain a week. */
-  private lines(state: WorldState, live: Set<string>, out: HealthIssue[]): void {
+  /** card-lies: a line that has lain a week, whatever it is about. */
+  private lines(state: WorldState, out: HealthIssue[]): void {
     for (const l of state.table.lines) {
       if (l.done !== undefined) continue;
       const days = state.table.day - l.day;
@@ -94,18 +90,6 @@ export class TableWatch {
           kind: 'card-lies',
           id: 0,
           text: `${l.key} has lain on the card for ${days} days: ${l.text}`,
-        });
-      const source = askSourceOf(l.key);
-      const asked = source?.asks(state).some((a) => a.key === l.key) ?? false;
-      if (asked) continue;
-      if (
-        this.waited(state, live, `stale ${l.key}`, STALE_LINE_TICKS) &&
-        this.once(`stale ${l.day} ${l.key}`)
-      )
-        out.push({
-          kind: 'card-stale',
-          id: 0,
-          text: `${l.key} is still open and nobody would ask it: ${l.text}`,
         });
     }
   }
@@ -130,12 +114,14 @@ export class TableWatch {
     const r = state.riddle.now;
     if (!r) return;
     const day = dayIndex(state.tick);
-    if (r.opened < 0 && day >= r.season * DAYS_PER_SEASON + 3 && this.once(`unopened ${r.season}`))
+    if (r.opened < 0 && day >= r.season * DAYS_PER_SEASON + 3 && this.once(`unopened ${r.season}`)) {
+      const why = r.been.map((b) => `${b.night - r.season * DAYS_PER_SEASON + 1} ${b.skipped}`).join(', ');
       out.push({
         kind: 'riddle-unopened',
         id: r.culprit,
-        text: `${r.id} was picked and nobody has seen it yet`,
+        text: `${r.id} was picked and nobody has seen it yet: nights ${why}`,
       });
+    }
     if (r.out && hourOf(state.tick) >= IN_BY && hourOf(state.tick) < 12 && this.once(`astray ${day}`))
       out.push({
         kind: 'riddle-astray',
@@ -164,20 +150,17 @@ export class TableWatch {
       });
   }
 
-  /** petition-nobody: whoever asked for it has left, and it is still up. */
-  private petition(state: WorldState, live: Set<string>, out: HealthIssue[]): void {
+  /** petition-nobody: it went up today, and somebody it is said to come from does not live here. */
+  private petition(state: WorldState, out: HealthIssue[]): void {
     const m = state.meeting.now;
-    if (!m) return;
-    for (const s of m.sides) {
-      if (findById(state.residents, s.by)) continue;
-      const key = `petition ${m.season} ${s.by}`;
-      if (this.waited(state, live, key, TICKS_PER_DAY) && this.once(key))
+    if (!m || m.posted !== dayIndex(state.tick)) return;
+    for (const s of m.sides)
+      if (!findById(state.residents, s.by) && this.once(`petition ${m.season} ${s.by}`))
         out.push({
           kind: 'petition-nobody',
           id: s.by,
-          text: `${m.petition}: ${s.name} asked for it and has gone`,
+          text: `${m.petition} is ${s.name}'s, who is not in town`,
         });
-    }
   }
 
   /** memory-lost: forgotten at six with somewhere to sit still there, within reach of the very spot. */

@@ -4,7 +4,14 @@
 // The company `none` leaves the table bare: the autoplayer alone, as its own tables have it. PAIR_SET turns
 // numbers for the run (`numbers.ts`), and PAIR_QUIET=1 prints the last line alone.
 import { readFileSync } from 'node:fs';
-import { DAYS_PER_SEASON, deserialize, hashState } from '@qoti/sim';
+import {
+  DAYS_PER_SEASON,
+  deserialize,
+  hashState,
+  START_HOUR,
+  TICKS_PER_DAY,
+  TICKS_PER_HOUR,
+} from '@qoti/sim';
 import { autoplay } from '../autoplay';
 import { Pair, type CompanyId } from './index';
 import { setNumbers } from './numbers';
@@ -55,7 +62,10 @@ if (pair) {
   for (const act of pair.duetting.never()) say(`never: ${act}`);
   for (const f of pair.table.flags) say(`FLAG ${f.kind} day ${f.day}: ${f.detail}`);
 }
-for (const i of r.health) say(`HEALTH ${i.kind} ${i.id}: ${i.text}`);
+const health = r.health.map(
+  (i) => `${i.kind} day ${Math.floor((i.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY)}: ${i.text}`,
+);
+for (const i of health) say(`HEALTH ${i}`);
 console.log(
   `ROW ${JSON.stringify({
     seed: name,
@@ -70,6 +80,6 @@ console.log(
     never: pair?.duetting.never() ?? [],
     marks: Object.fromEntries(pair?.marks ?? []),
     flags: pair?.table.flags ?? [],
-    health: r.health.map((i) => `${i.kind} ${i.text}`),
+    health,
   })}`,
 );

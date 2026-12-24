@@ -19,6 +19,9 @@ export class Riddling {
   /** The clues each of them has told the other of, by id, and who each has learned of by the other's telling. */
   private readonly told = new Set<number>();
   private ended = -1;
+  /** Nights of the present riddle read so far, and the season of one that was picked and has not opened. */
+  private nights = 0;
+  private waiting = -1;
 
   constructor(private readonly t: Table) {}
 
@@ -29,7 +32,16 @@ export class Riddling {
     if (now && now.season !== this.season) {
       this.season = now.season;
       this.seen = false;
+      this.nights = 0;
       this.told.clear();
+      t.note('riddle.picked', now.id);
+    }
+    // One that goes away unopened was missed every night of it, and nobody will ever hear of it.
+    if (this.waiting >= 0 && now?.season !== this.waiting) t.note('riddle.never-heard-of');
+    this.waiting = now && now.opened < 0 ? now.season : -1;
+    for (; now && this.nights < now.been.length; this.nights++) {
+      const n = now.been[this.nights]!;
+      if (n.skipped) t.note('riddle.night-missed', `${n.skipped} (${now.id})`);
     }
     if (!now || now.opened < 0) return;
     if (!this.seen) {
