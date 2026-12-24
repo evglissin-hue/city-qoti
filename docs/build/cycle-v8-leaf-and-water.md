@@ -47,3 +47,33 @@ No sim state, no contracts, no save version, no content rows. What a tree or a t
 - Before and after pairs of the same views, and the after is the one anybody would rather live in: river near, middle and default; wood's edge near and middle; a clearing; a meadow near; the hill; each in summer noon, golden hour, autumn, winter, and one by night.
 - The budgets above, with numbers.
 - Tests for every new kit (budgets by level, no holes, the far level inside the near outline) and for every new placement rule (pure functions of the map and a hash).
+
+## As built
+
+The three tracks went out in two waves, woods and river first and the open country on top of both, and joined on `cycle/v8-leaf-and-water`. What each built is in its own brief; this is what the joining showed.
+
+- **The banks are built once.** River and meadow both rounded the waterline; the river's survived, and the meadow reads its lie of the land (`lieOf`) instead of making one.
+- **The river's plants were missing in some valleys.** Their batch was empty at the first frame, so its program was built without smooth normals and then failed to link when the first reeds arrived. The batch has a shape before the first frame now, and `capture.spec.ts` fails on any shader that does not link, in any layer.
+- **The browser tests wait as long as a slow host draws.** Reaching rest takes some fifty still frames now that the woods and the banks are laid in passes, and a GitHub host without a graphics chip may draw one in six seconds.
+
+Processor time in the software renderer, `grown`, Medium at 1,280 by 720, V7 against V8 with the woods and the river in it (the meadow's own table, against this, is in `cycle-v8c-meadow-and-hill.md`):
+
+| | V7 | Woods and river | |
+|---|---|---|---|
+| Opening the valley, s | 19.0 | 25.2 | 1.33 |
+| The village, moving, ms | 1,228 | 1,168 | 0.95 |
+| The village, still | 1,172 | 1,303 | 1.11 |
+| A street at shoulder height, moving | 1,135 | 1,043 | 0.92 |
+| A street, still | 1,242 | 1,092 | 0.88 |
+| The town from 120, moving | 1,723 | 1,822 | 1.06 |
+| The town from 120, still | 1,852 | 1,738 | 0.94 |
+| The river near, moving | 1,028 | 1,198 | 1.17 |
+| The river near, still | 1,158 | 1,397 | 1.21 |
+| In a wood, moving | 1,048 | 1,453 | 1.39 |
+| In a wood, still | 1,093 | 1,387 | 1.27 |
+| A meadow, moving | 1,048 | 1,267 | 1.21 |
+| A meadow, still | 1,275 | 1,360 | 1.07 |
+
+The meadow then took between 3 and 25 percent off what the land itself costs in the four views it measured. So the town costs what it did, and standing in a wood or on the river's bank costs a sixth to a third more than in V7, most of it leaves drawn over leaves: a processor doing a graphics chip's work feels that far more than a graphics chip does. It is over the ten percent this brief allowed for those two views, and it was let stand because they are what the round was for. The wood is the place to save if a laptop ever says so (`treeForms.ts`, the leaves of a crown's inner masses).
+
+What each track left for later is at the end of its own As built.
