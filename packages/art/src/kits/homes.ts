@@ -10,6 +10,8 @@ import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import { buntingRun, FESTIVAL_COLORS, garlandRun, type GarlandStyle } from './festival';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
@@ -254,22 +256,7 @@ export const yardDoorLantern: Kit = piece(
     const holly = vary(EVERGREEN, rnd, 0.6);
     s.levels(
       () => {
-        s.surface(SURFACE.wroughtIron);
-        s.box(-0.032, 0, -0.032, 0.032, 0.012, 0.032, iron);
-        for (const [x, z] of [
-          [-0.028, -0.028],
-          [0.028, -0.028],
-          [-0.028, 0.028],
-          [0.028, 0.028],
-        ] as const)
-          s.box(x - 0.004, 0.012, z - 0.004, x + 0.004, 0.09, z + 0.004, iron);
-        s.surface(SURFACE.plain);
-        s.glow(2);
-        s.box(-0.024, 0.014, -0.024, 0.024, 0.086, 0.024, palette.lantern);
-        s.glow(0);
-        s.surface(SURFACE.wroughtIron);
-        s.cylinder(0, 0, 0.042, 0, 0.09, 0.125, iron, 4, Math.PI / 4);
-        s.cylinder(0, 0, 0.008, 0.008, 0.125, 0.15, iron, 5);
+        smallLantern(s, flameBox(-0.026, 0.014, -0.026, 0.026, 0.086, 0.026), iron, true);
         s.surface(SURFACE.leaf);
         s.blob(0.05, 0.015, 0.02, 0.026, 0.014, 0.02, holly, 0);
         s.surface(SURFACE.plain);

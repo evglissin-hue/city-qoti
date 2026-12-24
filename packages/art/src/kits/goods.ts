@@ -7,7 +7,7 @@ import { palette } from '../palette';
 import { churn, roundLog, sheaf } from './cargo';
 import { along, bar, block, lathe, off, rod, tone } from './handwork';
 import { basket as withyBasket, loaf } from './laid';
-import { cask, crate, sack as standingSack, type Lay, type Load } from './stores';
+import { cask, crate, heap, sack as standingSack, type InCrate, type Lay, type Load } from './stores';
 import { RigBuilder, type Channel } from '../rig';
 import { beam, cylX, cylZ } from '../shapes';
 import { SURFACE } from '../surface';
@@ -1173,6 +1173,24 @@ const IN_CRATE: Readonly<Record<string, (s: ShapeBuilder, rnd: () => number) => 
     s.surface(SURFACE.plain);
   },
 };
+
+/**
+ * A good laid out in anything shallow: `at` is the frame of what holds it (x across, y up, z deep), `w` and
+ * `d` half its mouth, `y` the height it lies at. What nobody would know by sight lies in straw.
+ */
+export function heapOf(
+  s: ShapeBuilder,
+  good: string,
+  at: InCrate,
+  w: number,
+  d: number,
+  y: number,
+  rnd: () => number,
+): void {
+  const lay = IN_CRATE[shapeOf(good)]?.(s, rnd) ?? 'straw';
+  if (typeof lay === 'function') lay(at, w, d, y);
+  else if (lay !== 'shut') heap(s, at, [w, d], y, lay, rnd);
+}
 
 /** A slatted crate (stores.ts) topped with its goods; shut when it holds nothing one would know. */
 export function crateOf(

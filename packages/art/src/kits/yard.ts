@@ -10,6 +10,9 @@ import { SURFACE } from '../surface';
 import { catCoat, catNear, catPose } from './cats';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
+import { bar, cobble, rod, tone } from './handwork';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
 type V3 = [number, number, number];
@@ -936,19 +939,34 @@ export const yardLamp: Kit = piece(
     const post = vary(palette.wood, rnd, 0.6);
     s.levels(
       () => {
-        s.surface(SURFACE.woodGrain);
-        s.box(-0.03, 0, -0.03, 0.03, 0.04, 0.03, palette.stone);
-        beam(s, [0, 0.04, 0], [0, 0.34, 0], 0.014, post);
-        beam(s, [-0.06, 0.3, 0], [0, 0.34, 0], 0.006, post);
-        beam(s, [0.06, 0.3, 0], [0, 0.34, 0], 0.006, post);
-        s.surface(SURFACE.wroughtIron);
-        s.box(-0.034, 0.34, -0.034, 0.034, 0.355, 0.034, palette.metal);
+        // A crooked stick of a post in a stone, two struts, and the kitchen lantern stood on its head.
         s.surface(SURFACE.plain);
-        s.glow(2);
-        s.box(-0.026, 0.355, -0.026, 0.026, 0.415, 0.026, palette.lantern);
-        s.glow(0);
-        s.surface(SURFACE.wroughtIron);
-        s.cylinder(0, 0, 0.044, 0.0, 0.415, 0.455, palette.metal, 4, Math.PI / 4);
+        cobble(s, 0, 0, 0.042, 0.03, 0xb9b0a2, rnd);
+        s.surface(SURFACE.woodGrain);
+        rod(
+          s,
+          [
+            [0.004, 0.01, 0.003],
+            [-0.005, 0.17, -0.003],
+            [0, 0.338, 0],
+          ],
+          0.0155,
+          post,
+          { sides: 6, taper: 0.86 },
+        );
+        for (const k of [-1, 1])
+          rod(
+            s,
+            [
+              [0, 0.262, 0],
+              [k * 0.036, 0.332, 0],
+            ],
+            0.0062,
+            tone(post, 0.14),
+            { sides: 4 },
+          );
+        bar(s, [-0.044, 0.34, 0], [0.044, 0.34, 0], tone(post, 0.1), { w: 0.07, h: 0.012, wear: 0.4 });
+        smallLantern(s, flameBox(-0.026, 0.358, -0.026, 0.026, 0.418, 0.026), palette.metal);
       },
       () => {
         s.surface(SURFACE.woodGrain);
@@ -979,14 +997,7 @@ export const yardSillLamp: Kit = piece(
           s.box(-0.006, 0.072, -0.006, 0.006, 0.09, 0.006, palette.lantern);
           s.glow(0);
         } else {
-          s.surface(SURFACE.wroughtIron);
-          s.box(-0.03, 0, -0.03, 0.03, 0.01, 0.03, palette.metal);
-          s.surface(SURFACE.plain);
-          s.glow(2);
-          s.box(-0.022, 0.01, -0.022, 0.022, 0.06, 0.022, palette.lantern);
-          s.glow(0);
-          s.surface(SURFACE.wroughtIron);
-          s.cylinder(0, 0, 0.034, 0.0, 0.06, 0.085, palette.metal, 4, Math.PI / 4);
+          smallLantern(s, flameBox(-0.022, 0.01, -0.022, 0.022, 0.062, 0.022), palette.metal);
         }
       },
       () => {

@@ -312,7 +312,7 @@ export function crate(
 }
 
 /** Lumps heaped in a crate's mouth, or the necks of bottles in straw. */
-function heap(
+export function heap(
   s: ShapeBuilder,
   at: (x: number, y: number, z: number) => V3,
   [w, d]: readonly [number, number],

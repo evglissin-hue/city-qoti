@@ -13,7 +13,7 @@ import { coil, ROWING_BOAT_DRAFT, skiffAt } from './boats';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { farBox } from './decorFar';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
-import { block, rod, tone } from './handwork';
+import { block, lathe, rod, tone } from './handwork';
 import {
   cleat,
   creel,
@@ -68,6 +68,7 @@ import {
   weathervane,
 } from './props';
 import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
+import { awning, counter, stallPost, tray } from './stalls';
 import { customOf, level, roofColor, streams } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { roundStack } from './village';
@@ -1936,6 +1937,86 @@ function hangings(
   });
 }
 
+/** A pair of scales in brass on the counter, a weight in one pan. */
+function scales(s: ShapeBuilder, x: number, y: number, z: number): void {
+  const brass = 0xc8963e;
+  s.surface(SURFACE.zinc);
+  const turned = (r: number, h: number, hex = brass): readonly [number, number, number] => [r, y + h, hex];
+  lathe(
+    s,
+    [
+      turned(0.034, 0, tone(brass, -0.3)),
+      turned(0.034, 0.008),
+      turned(0.009, 0.018, tone(brass, 0.2)),
+      turned(0.007, 0.11),
+      turned(0.0115, 0.118, tone(brass, 0.3)),
+      turned(0, 0.13),
+    ],
+    7,
+    { x, z },
+  );
+  const tip = 0.012;
+  rod(
+    s,
+    [
+      [x - 0.066, y + 0.112 + tip, z],
+      [x, y + 0.118, z],
+      [x + 0.066, y + 0.112 - tip, z],
+    ],
+    0.0042,
+    brass,
+    { sides: 4, caps: true },
+  );
+  for (const k of [-1, 1]) {
+    const [px, top] = [x + k * 0.066, y + 0.112 - k * tip];
+    const pan = top - 0.064;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      rod(
+        s,
+        [
+          [px, top, z],
+          [px + Math.cos(a) * 0.028, pan, z + Math.sin(a) * 0.028],
+        ],
+        0.0016,
+        tone(brass, -0.2),
+        { sides: 3 },
+      );
+    }
+    lathe(
+      s,
+      [
+        [0.012, pan - 0.009, tone(brass, -0.2)],
+        [0.031, pan, tone(brass, 0.3)],
+        [0.026, pan - 0.002, brass],
+        [0, pan - 0.006, brass],
+      ],
+      8,
+      { x: px, z },
+    );
+    if (k > 0)
+      lathe(
+        s,
+        [
+          [0.011, pan - 0.004, 0x5c6168],
+          [0.01, pan + 0.016, 0x7b8087],
+          [0.004, pan + 0.02, 0x5c6168],
+          [0.006, pan + 0.027, 0x7b8087],
+          [0, pan + 0.029, 0x7b8087],
+        ],
+        6,
+        { x: px, z },
+      );
+    else
+      for (const [dx, dz] of [
+        [-0.01, 0.004],
+        [0.01, -0.006],
+      ] as const)
+        s.blob(px + dx, pan + 0.009, z + dz, 0.012, 0.011, 0.012, 0xc7432f, 0);
+  }
+  s.surface(SURFACE.plain);
+}
+
 function marketStall(opts: KitBuildOptions | undefined): Built {
   const [w, d] = opts?.size ?? [1, 2];
   const { rnd, look } = streams(opts, 20);
@@ -1955,62 +2036,49 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   const back = 1.05 + up;
   const frontH = 0.86 + up;
   const zm = (z0 + z1) / 2;
+  const oak = vary(palette.timber, rnd, 0.6);
   for (const [x, z, h] of [
     [x0, z0, back],
     [x1, z0, back],
     [x0, z1, frontH],
     [x1, z1, frontH],
   ] as const)
-    beam(s, [x, 0, z], [x, h, z], 0.025, palette.timber);
+    stallPost(s, x, z, 0, h, oak, 0.05);
   // Awning in stripes with a scalloped edge (cloth).
-  s.surface(SURFACE.cloth);
   const n = 6;
-  if (lv < 2) {
-    for (let i = 0; i < n; i++) {
-      const xa = x0 - 0.06 + ((x1 - x0 + 0.12) * i) / n;
-      const xb = x0 - 0.06 + ((x1 - x0 + 0.12) * (i + 1)) / n;
-      const hex = i % 2 === 0 ? accent : palette.white;
-      panel(
-        s,
-        [xa, back + 0.02, z0 - 0.08],
-        [xb, back + 0.02, z0 - 0.08],
-        [xb, frontH + 0.02, z1 + 0.14],
-        [xa, frontH + 0.02, z1 + 0.14],
-        hex,
-        vary(hex, rnd, 1.5),
-      );
-      panel(
-        s,
-        [xa, frontH + 0.02, z1 + 0.14],
-        [xb, frontH + 0.02, z1 + 0.14],
-        [(xa + xb) / 2, frontH - 0.07, z1 + 0.15],
-        [(xa + xb) / 2, frontH - 0.07, z1 + 0.15],
-        hex,
-      );
-    }
-  } else {
+  const stripes: readonly [number, number] = [accent, palette.white];
+  const [ax0, ax1] = [x0 - 0.06, x1 + 0.06];
+  if (lv < 2)
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: z0 - 0.08,
+      yb: back + 0.03,
+      zf: z1 + 0.16,
+      yf: frontH + 0.02,
+      colors: stripes,
+    });
+  else {
     // Two bays: the back bay slopes from the back posts to a middle post, then the front bay steps up
     // a hand's width and slopes on to the customers, each with its own scalloped edge.
-    const bays: [number, number, number, number][] = [
-      [z0 - 0.08, back + 0.02, zm + 0.04, back - 0.2],
-      [zm + 0.04, back - 0.08, z1 + 0.14, frontH + 0.02],
-    ];
-    for (const [za, ya, zb, yb] of bays) {
-      for (let i = 0; i < n; i++) {
-        const xa = x0 - 0.06 + ((x1 - x0 + 0.12) * i) / n;
-        const xb = x0 - 0.06 + ((x1 - x0 + 0.12) * (i + 1)) / n;
-        const hex = i % 2 === 0 ? accent : palette.white;
-        panel(s, [xa, ya, za], [xb, ya, za], [xb, yb, zb], [xa, yb, zb], hex, vary(hex, rnd, 1.5));
-        panel(
-          s,
-          [xa, yb, zb],
-          [xb, yb, zb],
-          [(xa + xb) / 2, yb - 0.08, zb + 0.01],
-          [(xa + xb) / 2, yb - 0.08, zb + 0.01],
-          hex,
-        );
-      }
-    }
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: z0 - 0.08,
+      yb: back + 0.02,
+      zf: zm + 0.04,
+      yf: back - 0.2,
+      colors: stripes,
+    });
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: zm + 0.04,
+      yb: back - 0.08,
+      zf: z1 + 0.16,
+      yf: frontH + 0.02,
+      colors: stripes,
+    });
     // The middle posts, and the riser between the bays.
     for (const x of [x0, x1]) beam(s, [x, 0, zm], [x, back - 0.1, zm], 0.025, palette.timber);
     s.box(x0 - 0.06, back - 0.28, zm + 0.03, x1 + 0.06, back - 0.08, zm + 0.05, palette.white);
@@ -2046,32 +2114,21 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   // The counter with a cloth and the goods on show, then crates and a barrel behind.
   const cz0 = z1 - 0.3;
   const cz1 = z1 + 0.02;
-  s.surface(SURFACE.timber);
-  s.rbox(x0 + 0.02, 0, cz0, x1 - 0.02, 0.36, cz1, vary(palette.wood, rnd, 0.5), 0.015);
-  s.surface(SURFACE.plain);
-  s.box(x0 + 0.01, 0.3, cz1, x1 - 0.01, 0.37, cz1 + 0.012, vary(accent, rnd, 0.5));
-  s.surface(SURFACE.cloth);
-  s.box(x0, 0.36, cz0 - 0.01, x1, 0.38, cz1 + 0.01, palette.white);
-  s.surface(SURFACE.plain);
+  counter(
+    s,
+    { x0: x0 + 0.02, x1: x1 - 0.02, z0: cz0, z1: cz1, y0: 0, y1: 0.38, cloth: vary(accent, rnd, 0.5) },
+    rnd,
+  );
   const shown = STALL_GOODS.map((g) => [g, level(opts, `stock:${g}`)] as const).filter(([, lv]) => lv > 0);
   const display = shown.length > 0 ? shown.slice(0, 3) : ([['vegetables', 1]] as const);
   display.forEach(([good, lv], i) => {
-    const x = x0 + 0.18 + i * ((x1 - x0 - 0.36) / Math.max(1, display.length - 1 || 1));
-    const z = (cz0 + cz1) / 2;
-    // A shallow basket, filled by how much is left.
-    s.cylinder(x, z, 0.09, 0.11, 0.38, 0.43, 0xa8794a, 8);
-    const k = Math.min(4, lv);
-    for (let j = 0; j < k + 1; j++) {
-      const a = (j / (k + 1)) * Math.PI * 2;
-      const r = j === 0 ? 0 : 0.05;
-      const px = x + Math.cos(a) * r;
-      const pz = z + Math.sin(a) * r;
-      if (good === 'bread') s.blob(px, 0.45, pz, 0.045, 0.026, 0.03, vary(GOOD_COLORS.bread, rnd, 0.6), 1);
-      else if (good === 'fish') s.blob(px, 0.44, pz, 0.06, 0.014, 0.02, vary(GOOD_COLORS.fish, rnd, 0.5), 0);
-      else if (good === 'flour' || good === 'wheat')
-        s.blob(px, 0.46, pz, 0.04, 0.035, 0.035, good === 'flour' ? GOOD_COLORS.sack : GOOD_COLORS.wheat, 1);
-      else s.blob(px, 0.45, pz, 0.035, 0.03, 0.035, [0x7fae4e, 0xe2803a, 0x9c3a4f][j % 3]!, 0);
-    }
+    const x =
+      display.length === 1 ? (x0 + x1) / 2 : x0 + 0.14 + (i * (x1 - x0 - 0.28)) / (display.length - 1);
+    tray(s, good, x, 0.383, (cz0 + cz1) / 2 + 0.01, lv, rnd, display.length > 2 ? 0.98 : 1.16);
+  });
+  s.nearOnly(() => {
+    // What did not fit on it, under it, seen past the cloth's ends; and the scales.
+    if (display.length < 3) scales(s, x1 - 0.13, 0.383, (cz0 + cz1) / 2);
   });
   crateOf(s, display[0]![0], x0 + 0.2, 0, z0 + 0.2, rnd);
   barrel(s, x1 - 0.16, 0, z0 + 0.22, rnd, 0.9);
@@ -2125,25 +2182,37 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
     // The counter turns the corner and runs back along the right side into the middle bay, its own
     // baskets of goods on it, with crates and a barrel along the left side.
     const sz0 = zm - 0.12;
-    s.surface(SURFACE.timber);
-    s.rbox(x1 - 0.3, 0, sz0, x1 - 0.02, 0.36, cz0 + 0.02, vary(palette.wood, lr, 0.5), 0.015);
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        for (const z of [sz0 + 0.05, (sz0 + cz0) / 2, cz0 - 0.05])
+          for (const x of [x1 - 0.28, x1 - 0.05])
+            rod(
+              s,
+              [
+                [x, 0, z],
+                [x, 0.36, z],
+              ],
+              0.016,
+              palette.timber,
+              { sides: 5 },
+            );
+        for (let i = 0; i < 3; i++)
+          block(
+            s,
+            [x1 - 0.265 + i * 0.1, 0.368, (sz0 + cz0) / 2 + 0.01],
+            [0.0485, 0.011, (cz0 - sz0) / 2 + 0.02],
+            vary(palette.wood, lr, 0.9),
+            lr,
+            { soft: 0.006, wear: 0.4, noBase: false },
+          );
+      },
+      () => farBox(s, x1 - 0.31, 0.05, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.wood),
+    );
     s.surface(SURFACE.plain);
-    s.box(x1 - 0.31, 0.36, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.white);
-    s.box(x1 - 0.015, 0.3, sz0, x1 - 0.003, 0.37, cz0 + 0.02, vary(accent, lr, 0.5));
     for (let i = 0; i < 2; i++) {
       const bz = sz0 + 0.14 + i * 0.5 * (cz0 - sz0 - 0.28);
-      s.cylinder(x1 - 0.16, bz, 0.08, 0.1, 0.38, 0.43, 0xa8794a, 8);
-      for (let j = 0; j < 4; j++)
-        s.blob(
-          x1 - 0.16 + (j % 2 ? 0.035 : -0.035),
-          0.45,
-          bz + (j < 2 ? -0.03 : 0.03),
-          0.035,
-          0.03,
-          0.035,
-          [0xe2803a, 0x7fae4e, 0x9c3a4f, 0xe2c25a][(i + j) % 4]!,
-          0,
-        );
+      tray(s, i ? 'apples' : 'vegetables', x1 - 0.16, 0.38, bz, 4, lr, 0.98);
     }
     s.detail(() => {
       crateOf(s, display[1 % display.length]![0], x0 + 0.2, 0, zm + 0.12, lr);
