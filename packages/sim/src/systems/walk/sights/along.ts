@@ -74,7 +74,7 @@ export interface SightRule {
 
 /**
  * The whole way is read each time, what has been walked too: what a stretch has to show must not move on
- * down the street ahead of whoever is walking towards it.
+ * down the street ahead of whoever is walking toward it.
  */
 export function readAlong(state: WorldState, way: readonly number[]): Along {
   const step = new Int16Array(S * S).fill(-1);

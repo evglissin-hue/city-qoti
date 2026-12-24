@@ -110,9 +110,13 @@ export class Hands {
     );
     for (const def of ['lantern', 'birdbath', 'flower-bed', 'planter'])
       if (!standing.has(def)) this.one(def, near);
-    const room = withSeats(this.w, place).reduce((n, p) => n + p.seats - p.childSeats, 0);
-    this.lay('bench', place.tile, Math.ceil(Math.max(0, seats - room) / 2), 2);
+    this.lay('bench', place.tile, Math.ceil(Math.max(0, seats - this.seatsBy(place)) / 2), 2);
     this.lay('flower-bed', place.tile, 2, 2);
+  }
+
+  /** The seats at a place and round it, as they stand. */
+  seatsBy(place: Place): number {
+    return withSeats(this.w, place).reduce((n, p) => n + p.seats - p.childSeats, 0);
   }
 
   /** One of the bench's own advisors, on a visit. */
@@ -414,8 +418,15 @@ const HELP: Readonly<Record<string, Help>> = {
     }
   },
   'pass-closed': feast,
-  players: (h, u, day) => {
-    if (day <= 5) h.dress(placeOf(h.w, u.place) ?? busiest(h.w, openPlaces(h.w))[0], 16);
+  players: (h, u, day, afternoon) => {
+    if (day > 5) return;
+    const at = placeOf(h.w, u.place) ?? busiest(h.w, openPlaces(h.w))[0];
+    if (!at) return;
+    // Seats for four more than there were, a second row where the first has filled the ground in front.
+    const want = h.seatsBy(at) + 4;
+    if (afternoon) return;
+    h.dress(at, want);
+    h.lay('bench', at.tile, Math.ceil(Math.max(0, want - h.seatsBy(at)) / 2), 4);
   },
   'raise-the-roof': (h, _u, _day, afternoon) => h.ask('projects', afternoon),
   'rivers-turn': (h, _u, day) => {

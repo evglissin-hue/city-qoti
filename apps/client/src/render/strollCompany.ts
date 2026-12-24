@@ -175,7 +175,7 @@ export function planCompany(
     for (const h of homes.slice(0, DOORS)) {
       const who = members(h.h).find((r) => r.stage !== 'child');
       if (!who) continue;
-      // A step out from the door, towards where you will pass.
+      // A step out from the door, toward where you will pass.
       const x = h.h.x + h.h.fx * 0.42 + h.h.fz * 0.16;
       const z = h.h.z + h.h.fz * 0.42 - h.h.fx * 0.16;
       if (!standable(m, x, z)) continue;

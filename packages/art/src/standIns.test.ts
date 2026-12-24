@@ -27,10 +27,13 @@ const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
 const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
 /**
- * Hung from a line by its layer, not stood on the ground (the eaves garland's anchor is its line
- * at `EAVES_TOP`, hung at a home's measured eave), so its lowest swag is off y 0 by design.
+ * Hung from a line by its layer, not stood on the ground, so its lowest point is off y 0 by design: the
+ * eaves garland (its line is `EAVES_TOP`, hung at a home's measured eave) and the lip of turf over a bank
+ * the river has cut under (`PIECE_LINE.lip`).
  */
-const HUNG: ReadonlySet<string> = new Set(['yard-eaves-garland']);
+const HUNG: ReadonlySet<string> = new Set(['turf-lip', 'yard-eaves-garland']);
+/** Over this a vertex's `card.z` says it is a leaf card's: held at the card's middle, opened by its material. */
+const ON_CARD = 0.5;
 
 function footprint(kit: Kit): { size: [number, number]; entrance: [number, number] } {
   const def = content.buildings.find((b) => artKitId(b.art) === kit.id);
@@ -67,7 +70,10 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
   const nor = g.getAttribute('normal');
   const col = g.getAttribute('color');
   const surf = g.getAttribute('surface');
+  const card = g.getAttribute('card');
   let minY = Infinity;
+  // A leaf's tip may lie in the grass; wood, stone and walls may not go into the ground.
+  let solidY = Infinity;
   let palest = 0;
   let badNormals = 0;
   for (let v = 0; v < pos.count; v++) {
@@ -79,7 +85,11 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
       out.push(`vertex ${v} not finite`);
     const n = Math.hypot(nor.getX(v), nor.getY(v), nor.getZ(v));
     if (!(Math.abs(n - 1) < 0.05)) badNormals++;
-    minY = Math.min(minY, y);
+    if (card && Math.abs(card.getZ(v)) > ON_CARD) minY = Math.min(minY, y + Math.min(0, card.getY(v)));
+    else {
+      minY = Math.min(minY, y);
+      solidY = Math.min(solidY, y);
+    }
   }
   if (badNormals) out.push(`${badNormals} normals not unit length`);
   for (let t = 0; t + 2 < pos.count; t += 3) {
@@ -97,12 +107,12 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
   // The far level is only drawn far off, where neither a pattern nor a few centimeters show.
   if (far) return out;
   if (palest > PALE_PLAIN_MAX) out.push(`a pale face with no surface of ${palest.toFixed(2)} square tiles`);
-  if (minY < (building ? -0.2 : -0.001)) out.push(`sunk to ${minY.toFixed(3)}`);
+  if (solidY < (building ? -0.2 : -0.001)) out.push(`sunk to ${solidY.toFixed(3)}`);
   if (!sunk && minY > FLOAT_MAX) out.push(`floats ${minY.toFixed(3)} over its anchor`);
   return out;
 }
 
-describe('stand-ins (P3C)', () => {
+describe('stand-ins', () => {
   it(
     'no kit, at any level or stage, draws a stand-in, an unlit face or a piece off its anchor',
     { timeout: 120000 },

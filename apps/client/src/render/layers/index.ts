@@ -18,7 +18,6 @@ import { festivalLayer } from './festival';
 import { festivalFxLayer } from './festivalFx';
 import { fieldsLayer } from './fields';
 import { floodLayer } from './flood';
-import { forestFloorLayer } from './forestFloor';
 import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
 import { hensLayer } from './hens';
@@ -49,10 +48,12 @@ import { treesLayer } from './trees';
 import type { LayerFactory } from './types';
 import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
+import { watersideLayer } from './waterside';
 import { wayRibbonLayer } from './wayRibbon';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
 import { windToysLayer } from './windToys';
+import { woodlandLayer } from './woodland';
 
 // prettier-ignore
 export const layerFactories: readonly LayerFactory[] = [
@@ -74,7 +75,6 @@ export const layerFactories: readonly LayerFactory[] = [
   festivalFxLayer,
   fieldsLayer,
   floodLayer,
-  forestFloorLayer,
   gatheringsLayer,
   ghostsLayer,
   hensLayer,
@@ -104,10 +104,12 @@ export const layerFactories: readonly LayerFactory[] = [
   treesLayer,
   watchmanLayer,
   waterLayer,
+  watersideLayer,
   wayRibbonLayer,
   weatherLayer,
   wildlifeLayer,
   windToysLayer,
+  woodlandLayer,
 ];
 
 export type { AgentsLayer } from './agents';

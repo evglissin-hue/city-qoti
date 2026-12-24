@@ -285,8 +285,10 @@ describe('the synth sounds they stand in for', () => {
       expect(Number.isFinite(r.level), id).toBe(true);
     }
     const untuned = CUE_IDS.filter((id) => !TUNED_CUES.has(id));
-    expect(untuned).toHaveLength(10);
-    expect(untuned.map(shotGain).sort()).toEqual([0.12, 0.16, 0.3, 0.4, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8].sort());
+    expect(untuned).toHaveLength(17);
+    // The cards of the hand (0.09 to 0.2) lie under everything else.
+    const gains = [0.09, 0.12, 0.16, 0.16, 0.18, 0.2, 0.3, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.8, 0.8, 0.8];
+    expect(untuned.map(shotGain).sort()).toEqual(gains);
     expect(AMBIENCE_IDS).toHaveLength(14);
     expect([...SPARSE_BEDS].every((id) => (AMBIENCE_IDS as readonly string[]).includes(id))).toBe(true);
   });

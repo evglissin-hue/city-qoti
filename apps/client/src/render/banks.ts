@@ -1,5 +1,6 @@
 import { MAP_SIZE, Water } from '@qoti/sim';
 import { hash2 } from './coords';
+import { riverOfLayer } from './river';
 
 /**
  * The character of a bank, from the map alone (the same on both seats, no state): where a
@@ -146,6 +147,51 @@ export function reedBed(water: ArrayLike<number>, x: number, z: number): boolean
   return soft(x, z, 4.5, 171) + Math.max(0, bend) * 9 > BED;
 }
 
+/** A pond's reach (its tiles' box) and the end its duckweed drifts to (the box's own side, picked by the pond). */
+export interface PondBox {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  end: 0 | 1 | 2 | 3;
+}
+
+/** The pond (or canal) a still tile is part of, by walking its water. */
+export function pondBox(water: ArrayLike<number>, x: number, z: number): PondBox | null {
+  if (!still(wet(water, x, z))) return null;
+  const seen = new Set([z * N + x]);
+  const list = [z * N + x];
+  const box = { x0: x, z0: z, x1: x, z1: z };
+  // (A pond has at most a couple of dozen tiles; a canal is looked at for as long as this.)
+  for (let k = 0; k < list.length && list.length < 200; k++) {
+    const px = list[k]! % N;
+    const pz = Math.floor(list[k]! / N);
+    box.x0 = Math.min(box.x0, px);
+    box.x1 = Math.max(box.x1, px);
+    box.z0 = Math.min(box.z0, pz);
+    box.z1 = Math.max(box.z1, pz);
+    for (const [dx, dz] of SIDES) {
+      const i = (pz + dz) * N + px + dx;
+      if (seen.has(i) || !still(wet(water, px + dx, pz + dz))) continue;
+      seen.add(i);
+      list.push(i);
+    }
+  }
+  const h = hash2(box.x0 + box.x1, box.z0 + box.z1, 178);
+  // Along its longer side, so there is open water at the other end.
+  const wide = box.x1 - box.x0 >= box.z1 - box.z0;
+  return { ...box, end: wide ? (h < 0.5 ? 0 : 1) : h < 0.5 ? 2 : 3 };
+}
+
+/** How thick the duckweed lies at a point of a pond, 0 to 1: closed at its one end, open water at the other. */
+export function duckweedAt(p: PondBox, x: number, z: number): number {
+  const u = (x - p.x0) / (p.x1 + 1 - p.x0);
+  const v = (z - p.z0) / (p.z1 + 1 - p.z0);
+  const t = p.end === 0 ? 1 - u : p.end === 1 ? u : p.end === 2 ? 1 - v : v;
+  const e = (t + (soft(x, z, 1.1, 179) - 0.5) * 0.3 - 0.62) / 0.3;
+  return e <= 0 ? 0 : e >= 1 ? 1 : e * e * (3 - 2 * e);
+}
+
 /** The reeds in a bed tile's clump (five to twelve), or none off a bed. */
 export function reedClump(water: ArrayLike<number>, x: number, z: number): number {
   if (!reedBed(water, x, z)) return 0;
@@ -160,9 +206,11 @@ function shingleBank(water: ArrayLike<number>, x: number, z: number): boolean {
 
 /**
  * Whether a tile shows shingle at its waterline: a shingle bank, or river water beside one (so the
- * ground's paint, sampled between tile middles, runs the strip across the waterline). Ponds never.
+ * ground's paint, sampled between tile middles, runs the strip across the waterline). Ponds never, and
+ * never a river on its course: that has shoals of its own shape (`river.ts`).
  */
-export function shingleAt(water: ArrayLike<number>, x: number, z: number): boolean {
+export function shingleAt(water: ArrayLike<number> & object, x: number, z: number): boolean {
+  if (riverOfLayer(water)) return false;
   const own = wet(water, x, z);
   if (!own) return shingleBank(water, x, z);
   if (own !== Water.river && own !== Water.riverDeep) return false;

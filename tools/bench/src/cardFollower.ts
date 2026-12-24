@@ -28,6 +28,7 @@ import {
 } from '@qoti/sim';
 import { findSpot, runTicks, type Hamlet } from './hamlet';
 import { Planner } from './planner';
+import { Hands } from './undertakingsHands';
 import { frontageFor, planHighStreet, zoneStreetFor } from './village';
 
 const S = MAP_SIZE;
@@ -101,8 +102,10 @@ const PIECES: readonly (readonly [RegExp, string])[] = [
 
 export class Follower {
   readonly p: Planner;
+  private readonly hands: Hands;
   constructor(readonly h: Hamlet) {
     this.p = new Planner(h);
+    this.hands = new Hands(h);
   }
 
   get w(): WorldState {
@@ -454,6 +457,22 @@ export class Follower {
         return done('plans it', this.festival());
       case 'gap':
         return this.gap(line);
+      case 'hand': {
+        if (rest.startsWith('draft')) return done('plays the hand out', this.playHand());
+        const u = w.hand.season?.cards.find((c) => c.card === rest);
+        if (!u) return null;
+        const was = this.hands.done;
+        this.hands.help(u, calendar(w.tick).day, hourNow(w) > 12);
+        return done('does what the card says', this.hands.done > was);
+      }
+      case 'meeting': {
+        // Whoever asked first: what they argue about is for the two of you, and this one has no opinions.
+        const seats: Seat[] = this.seats();
+        return done(
+          'lays a hand on one side',
+          seats.map((s) => this.do({ t: 'meeting.hand', side: 0 }, s)).some((x) => x),
+        );
+      }
       case 'idle': {
         const b = findById(w.buildings, Number(rest.split('.')[1]));
         if (!b) return null;
@@ -587,6 +606,27 @@ export class Follower {
       default:
         return null;
     }
+  }
+
+  /** Whoever founded it; a valley the bench has made by itself has nobody in it, and is played from the first chair. */
+  private seats(): Seat[] {
+    const all = this.w.seats.map((s) => s.seat as Seat);
+    return all.length > 0 ? all : [0];
+  }
+
+  /** The first card of each hand is kept, three times round, and the first of the three is laid. */
+  private playHand(): boolean {
+    let any = false;
+    for (let turn = 0; turn < 4; turn++)
+      for (const seat of this.seats()) {
+        const d = this.w.hand.draft;
+        const side = d?.sits.indexOf(seat) ?? -1;
+        if (!d || side < 0) continue;
+        const [card, kept] = [d.hands[side as 0 | 1][0], d.kept[side as 0 | 1][0]];
+        if (card !== undefined && turn < 3) any = this.do({ t: 'hand.keep', card }, seat as Seat) || any;
+        else if (kept !== undefined) any = this.do({ t: 'hand.lay', card: kept }, seat as Seat) || any;
+      }
+    return any;
   }
 
   private placesOf(resident: number): [Building | undefined, Building | undefined] {

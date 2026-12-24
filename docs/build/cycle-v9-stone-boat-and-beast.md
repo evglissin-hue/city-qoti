@@ -1,23 +1,33 @@
 # V9: Stone, boat and beast
 
-**Iteration**: the look, the round after V8. **Wave**: three parallel tracks on the V8 hub once it holds V8A to V8C. **Depends on**: V8; the gameplay wave E1 (for the pieces its features want).
+**Iteration**: the look, the round after V8. **Wave**: five parallel tracks on the V8 hub once it holds V8A to V8C. **Depends on**: V8; the gameplay wave E1, whose evening walk and work for two put the eye at the height of a shoulder.
 
 The owner, 2026-12-23: "even more visual improvements wrt 3d models, nature, trees, water/river etc, like another buf round or even two." V8 is the first; this is the second.
 
 ## Goal
 
-Everything that is neither a house (V7) nor the land itself (V8): what people build out in the open, what floats, what flies, grazes and swims, and what the weather does to all of it.
+Everything that is neither a house (V7) nor the land itself (V8): what people make and plant out in the open, what floats, what flies, grazes and swims, the doors and faces one meets in a lane, and what the weather does to all of it.
+
+## What is wrong now (looked at on 2026-12-23, from the gallery and from the evening walk)
+
+1. **The pieces people place are the oldest things in the valley.** A street lamp is a glowing box on a stick. A low wall is a brick texture on a block. A fence is three rails between two dark posts, the same three everywhere. They were drawn to be read from forty tiles off, and the evening walk goes past them at two.
+2. **What people plant looks poorer than what grows wild.** A cherry in a front garden is flat cards over a dark lump beside V8's woods. A hedge is a pile of green triangles. The wildflower verge is six cones and six sticks.
+3. **The beasts are balloons.** A sheep has no fleece, a cow's patches are smudges, a horse has no mane to speak of.
+4. **From the lane a house front is flat**: a window is a gray shape with a cross on it, a door is a red rectangle, and a face is two dots.
+5. **The weather happens in front of the valley, not to it.** Rain falls and nothing is wet afterward. Snow lies on everything alike.
 
 ## Tracks
 
 | Track | Goal | Owns |
 |---|---|---|
-| V9A Stone and timber | Walls, fences, gates, stiles, steps, bridges' approaches, wells, posts, signs, benches, market stalls, carts and the River Dock with its boats: joined like joinery, laid like masonry, worn where hands and wheels go, several kinds of each. The street seen from a child's height is worth walking (the evening walk goes there) | `packages/art/src/kits/{props,details,countryside? (walls only),defenses,vehicles,decorFar,tradeDecor,townDecor}.ts` as the hub has them; `render/layers/{carts,street,decor}.ts` |
-| V9B Beasts and birds | The wild ones and the farm's: deer (they winter at the wood's edge now), foxes, hares, badgers at dusk, otters, herons, ducks and swans with their young, rooks, swallows, owls; sheep, cows, horses, pigs, geese, cats and dogs. Shape, gait, a habit each worth watching, and the right hour and season for it. Fish rising. Butterflies and bees where the flowers are | `packages/art/src/{quadGait,dogMotion}.ts`, `kits/{animals,wildlife,wildMotion,cats,dogs,birds?}.ts`; `render/layers/{animals,pets,wildlife,critters,birds}.ts` |
-| V9C Weather and hour | Dawn mist in the valley bottom, sun after rain with the wet still shining, puddles that hold the sky, snow that lies in the right places and slides off roofs, leaf fall, wind you can see coming, thunder light, stars and a moon with weight, the first light on the hills; the festival night. And one look over the whole picture at every hour with V8's land in it: the light retuned where the new greens want it | `render/{lighting,air,haze,frost,wind,look}.ts`, `render/layers/{sky,weather,lights,effects,horizon}.ts` |
+| V9A Joiner, mason and smith | What people make: lamps, walls, fences, gates, stiles, benches, barrels and crates, signs and boards, stalls, the River Dock, the fishers' stage and every boat, carts and wagons, scaffolds, the town's defenses. Joined like joinery, laid like masonry, worn where hands and wheels go, several kinds of each. The street lamp first: it is in every picture | `packages/art/src/kits/{props,details,defenses,vehicles,decor,decorFar,tradeDecor,cozy,fineDecor,masterDecor,storyDecor,masterSign,lamplight,construction}.ts` but for what is planted; `render/layers/{carts,street,decor}.ts` |
+| V9B Beasts and birds | The wild ones and the farm's: shape, coat, gait, a habit each worth watching, the right hour and season for it, their young in spring. Fish rising. Butterflies and bees where the flowers are | `packages/art/src/{quadGait,dogMotion}.ts`, `kits/{animals,wildlife,wildMotion,cats,dogs,birds,limbs}.ts`; `render/layers/{animals,pets,wildlife,critters,birds,wolves}.ts`, `render/birdsPlan.ts` |
+| V9C Weather and hour | Dawn mist in the valley bottom, sun after rain with the wet still shining, puddles that hold the sky, snow that lies where snow lies, leaf fall, wind you can see coming, thunder light, stars and a moon with weight, the first light on the hills; the festival night. And one look over the whole picture at every hour with V8's land in it, the light retuned where the new greens want it | `render/{lighting,air,frost,wind,look,moon}.ts`, `render/layers/{sky,weather,lights,effects,horizon}.ts` |
+| V9D What people plant | Fruit trees and the ornamental one grown as V8's woods are, through the whole year; hedges, clipped and flowering; beds, borders, pots, baskets, arches and trellises with V8's flowers in them; vegetables one can name; orchards, yards and the gardens of homes | a new `kits/planted.ts` (fruit trees, hedges, verges move there from `decor.ts`), `kits/{greens,blooms,garden,gardens,grown,yard,farms}.ts` where they plant, `packages/art/src/dressing.ts` |
+| V9E Doors, windows and faces | The street at arm's length: a window with depth, glass and a room behind it, a door with panels, a knocker and a worn step, a shop front with its goods in it, a sign lettered by hand; and the folk one passes: a face with eyes that look, a mouth, hair with a shape, hands, cloth that folds | `packages/art/src/{facade,rooms,weathering}.ts`, `kits/{parts,modules,rows}.ts`; `packages/art/src/rig.ts`, `kits/{residents,people,handProps}.ts`, `render/poses.ts` |
 
-Each writes its own brief from this one before it starts (goal, list, budgets, acceptance), as the first commit of its branch.
+V9A, V9B, V9C and V9D run together; V9E after V9A (it needs the machine more than it needs them). Each writes its own brief from this one before it starts (what is wrong now, with pictures; list; budgets; acceptance), as the first commit of its branch.
 
 ## Budgets and acceptance
 
-As V8's (`cycle-v8-leaf-and-water.md`): the same frame, in pairs, and pictures anybody would rather live in.
+As V8's (`cycle-v8-leaf-and-water.md`): the same frame, in pairs, and pictures anybody would rather live in. A piece's near level may take three times the triangles it has now where a lane passes it (a lamp 600, a bench 700, a planted tree 1,300, a beast 1,600, a resident 2,200): triangles are cheap and pixels are not. Every piece is judged three times: from two tiles at the height of a shoulder (`?walk`'s camera), from fourteen, and from the default view, where it must still be told from its neighbor by its outline.

@@ -262,12 +262,15 @@ export function buildMeadowChunk(
       // The ground as the tile itself draws it (so a cliff's far side does not lift the blades).
       out[o + 2] = tileSurfaceY(tiles, x, z, x + 0.5, z + 0.5);
       // Which sides border a tile without carpet (a lot, a road, water): blades shrink toward them,
-      // so the carpet's edge is soft, never a tile's square.
+      // so the carpet's edge is soft, never a tile's square. The river's bank goes on over its tiles, and
+      // the waterside carries the turf on from there (layers/waterside.ts).
+      const open = (tx: number, tz: number): boolean =>
+        keepsTile(L, tz * MAP_SIZE + tx, floor) || tiles.kind(tx, tz) === 1;
       let edges = 0;
-      if (x === 0 || !keepsTile(L, z * MAP_SIZE + x - 1, floor)) edges |= 1;
-      if (x === MAP_SIZE - 1 || !keepsTile(L, z * MAP_SIZE + x + 1, floor)) edges |= 2;
-      if (z === 0 || !keepsTile(L, (z - 1) * MAP_SIZE + x, floor)) edges |= 4;
-      if (z === MAP_SIZE - 1 || !keepsTile(L, (z + 1) * MAP_SIZE + x, floor)) edges |= 8;
+      if (x === 0 || !open(x - 1, z)) edges |= 1;
+      if (x === MAP_SIZE - 1 || !open(x + 1, z)) edges |= 2;
+      if (z === 0 || !open(x, z - 1)) edges |= 4;
+      if (z === MAP_SIZE - 1 || !open(x, z + 1)) edges |= 8;
       out[o + 3] = edges;
       out[o + 4] = tileSurfaceY(tiles, x, z, x, z);
       out[o + 5] = tileSurfaceY(tiles, x, z, x + 1, z);

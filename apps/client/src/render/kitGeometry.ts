@@ -453,15 +453,16 @@ export function isFruitDecor(defId: string): boolean {
 /**
  * Forest tree geometry by tree-layer species index (the tree table's `species`, its kit from
  * the table) and growth stage (0 to 3; the kit scales and shapes each stage). It carries the crown
- * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does.
+ * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does. `solid`
+ * asks for a crown of plain lumps, for any other material (a ghost's).
  */
-export function treeGeometry(species: number, stage = 3): BufferGeometry {
-  const key = `tree:${species}:${stage}`;
+export function treeGeometry(species: number, stage = 3, solid = false): BufferGeometry {
+  const key = `tree:${species}:${stage}:${solid ? 1 : 0}`;
   let g = cache.get(key);
   if (!g) {
     const def = treeDefOf(species);
     const kit = def ? kitById.get(def.art.kit) : undefined;
-    g = kit && def ? kit.build({ stage }) : missing();
+    g = kit && def ? kit.build({ stage, params: solid ? { solid: 1 } : {} }) : missing();
     if (def) markKind(g, def.shade);
     cache.set(key, g);
   }

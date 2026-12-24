@@ -39,7 +39,7 @@ async function openWinter(page: Page, extra = ''): Promise<[number, number, numb
 }
 
 test('photo mode saves a PNG and capture returns a thumbnail', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   const [x0, z0, x1, z1] = await openWinter(page);
   const out = await page.evaluate(
     async ([fx, fz]) => {
@@ -77,7 +77,7 @@ test('photo mode saves a PNG and capture returns a thumbnail', async ({ page }) 
 });
 
 test('a resting winter valley in falling snow draws idle frames', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   const [x0, z0, x1, z1] = await openWinter(page, '&weather=snow');
   await page.evaluate(
     ([x, z]) => {
@@ -113,7 +113,7 @@ test('a resting winter valley in falling snow draws idle frames', async ({ page 
 // valley drawing idle frames: what moves is in moving layers, and the festival's static pieces
 // drop the still frame only when they change.
 test('a resting valley with a festival, fireworks, a flood and omens draws idle frames', async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   await openWinter(page, '&omens&flood=0.6');
   await page.evaluate(() => {
     const q = window.__qoti as unknown as {

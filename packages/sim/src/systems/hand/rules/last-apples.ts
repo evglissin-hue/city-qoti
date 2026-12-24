@@ -10,7 +10,7 @@ const FRUIT = content.goodIndex.get('fruit')!;
 /** Nights of it, whenever the card is laid: the fruit of the last day is eaten at the festival. */
 const NIGHTS = 5;
 /** What one orchard hand picks in a day, reckoned low (the count is only for how much there is to lose). */
-const PICKED = 4;
+const PICKED = 5;
 
 /** Hands in the orchards. */
 function pickers(state: WorldState): number {

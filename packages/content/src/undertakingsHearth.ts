@@ -192,7 +192,7 @@ export const ghost: UndertakingDef = {
   suits: ['moon', 'key'],
   says: 'It was at {place}. It was about so high, and it sighed.',
   edge: 'Nobody walks home alone: friendships come on two fifths faster.',
-  snag: 'That place draws 12 less. Everybody leaves a light on: two fifths more candles.',
+  snag: 'That place draws 8 less. Everybody leaves a light on: two fifths more candles.',
   ask: 'Get {n} folk to sit up with it on one evening.',
   count: '{value} of {n} sat up with it',
   how: 'It is only a place with nothing to recommend it. Recommend it: seats, a light, something to eat.',
@@ -204,7 +204,7 @@ export const ghost: UndertakingDef = {
     { key: 'candles', n: 40 },
   ],
   terms: [],
-  n: { shun: -12, percent: 60, least: 7, most: 12, homes: 10 },
+  n: { shun: -8, percent: 45, least: 5, most: 10, homes: 10 },
   kept: [
     '{value} folk sat up at {place} to meet the ghost of {town}. It was a loose shutter and a very old draft, and it was made welcome.',
     'The ghost at {place} has been sat with. Accounts differ, but everybody brought it something to eat.',
@@ -325,7 +325,7 @@ export const longStory: UndertakingDef = {
   renown: 3,
   effects: [{ key: 'draw', n: -3 }],
   terms: [],
-  n: { evenings: 4, draw: 11, more: 3, percent: 105, least: 8, most: 40 },
+  n: { evenings: 4, draw: 11, more: 3, percent: 85, least: 8, most: 40 },
   kept: [
     'The long story came to an end at {place}, on its {value}th evening. There was a silence, and then somebody asked what happened to the horse.',
     'It took {value} evenings to tell, at {place}, and nobody who was there will hear a word against it.',
