@@ -11,6 +11,7 @@ import {
   gateTiles,
   inBounds,
   placedReaches,
+  pondShutsDoor,
   townReach,
   townSources,
   type Rot4,
@@ -1082,6 +1083,13 @@ export class Mirror implements MapReader {
     if (this.settings.value.mode !== 'standard') return false;
     const s = this.reachState();
     return decorShutsDoor(this, [...this.buildings.values()], this.decor.values(), adding, removing, s.reach);
+  }
+
+  /** True when a pond on these tiles would shut in a door the town walks to now (the sim says CUT_OFF). */
+  pondShutsDoor(tiles: readonly [number, number][]): boolean {
+    if (this.settings.value.mode !== 'standard') return false;
+    const s = this.reachState();
+    return pondShutsDoor(this, [...this.buildings.values()], this.decor.values(), tiles, s.reach);
   }
 
   private reachState() {

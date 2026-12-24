@@ -8,6 +8,7 @@ import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
 import { countRegular } from '../keepsakes/regulars';
 import { treatsOnShelf } from '../market/round';
+import { placeExtra } from './build';
 import { placeIndex, type PlaceIndex } from './index';
 
 const S = MAP_SIZE;
@@ -107,6 +108,19 @@ function servesAny(state: WorldState, place: Place): boolean {
 export function placeDraw(state: WorldState, place: Place): number {
   const treats = servesAny(state, place) ? content.places.treatsBonus : 0;
   return Math.max(0, Math.min(100, place.draw + treats));
+}
+
+/**
+ * What a place pulls with when folk choose where to go: its draw, and past 100 (or down from it) where a
+ * custom, an undertaking or the valley bends it. In a town whose best places all stand at 100 a card that
+ * says "draws 15 more" would otherwise be worth nothing at any of them, and one that says "10 less" too.
+ */
+export function placePull(state: WorldState, place: Place): number {
+  const bent = place.parts.bent ?? 0;
+  const own = bent === 0 ? undefined : placeExtra(place)?.own;
+  if (own === undefined) return placeDraw(state, place);
+  const treats = servesAny(state, place) ? content.places.treatsBonus : 0;
+  return Math.max(0, Math.min(100, own + treats) + bent);
 }
 
 /**

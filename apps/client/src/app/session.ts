@@ -450,7 +450,8 @@ export class Session {
     }
     // While the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
     if (!this.connection || this.heldTurns) return -1;
-    if (asksFirst(this.mirror, cmd, (sure) => this.submit(sure, record))) return -1;
+    const send = (sure: Command): void => void this.submitSure(sure, record);
+    if (asksFirst(this.mirror, cmd, { stakes: (cmds) => this.stakes(cmds), send })) return -1;
     return this.gate.holds(cmd, record) ? -1 : this.submitSure(cmd, record);
   }
 

@@ -17,23 +17,34 @@ function reach(): number {
   return content.buildingById.get('well')?.coverage?.find((c) => c.kind === 'water')?.radius ?? 8;
 }
 
-/** The home among those without water that has the most of the others about it. */
-function thirstiest(state: WorldState): { h: Household; home: Building; n: number } | null {
+interface Dry {
+  h: Household;
+  home: Building;
+}
+
+/** The homes no well serves, or none at all while they are too few to ask for one. */
+function dryHomes(state: WorldState): Dry[] {
   const served = waterServed(state);
-  const dry: { h: Household; home: Building }[] = [];
+  const dry: Dry[] = [];
   for (const h of state.households) {
     if (!h.homeId || served.has(h.id)) continue;
     const home = findById(state.buildings, h.homeId);
     if (home) dry.push({ h, home });
   }
-  if (dry.length < TABLE.dryHouseholds) return null;
-  let best: { h: Household; home: Building; n: number } | null = null;
-  for (const one of dry) {
-    const r = buildingRect(one.home);
+  return dry.length < TABLE.dryHouseholds ? [] : dry;
+}
+
+/** The home among those without water that has the most of the others about it. */
+function thirstiest(state: WorldState): (Dry & { n: number }) | null {
+  const dry = dryHomes(state);
+  const rects = dry.map((d) => buildingRect(d.home));
+  const steps = reach();
+  let best: (Dry & { n: number }) | null = null;
+  dry.forEach((one, i) => {
     let near = 0;
-    for (const other of dry) if (within(rectGap2(buildingRect(other.home), r), reach())) near++;
+    for (const r of rects) if (within(rectGap2(r, rects[i]!), steps)) near++;
     if (!best || near > best.n) best = { ...one, n: near };
-  }
+  });
   return best;
 }
 
@@ -67,6 +78,6 @@ export const waterAsks: AskSource = {
       hasTag(b, subjectOf(key)),
     );
     if (raised.n > 0) return { standing: 'done', by: raised.by };
-    return thirstiest(state) ? { standing: 'open' } : { standing: 'done', by: [] };
+    return dryHomes(state).length > 0 ? { standing: 'open' } : { standing: 'done', by: [] };
   },
 };

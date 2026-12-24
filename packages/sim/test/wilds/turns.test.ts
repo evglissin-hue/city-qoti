@@ -4,10 +4,12 @@
 import { wildTurns } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../src/contracts';
+import { Water } from '../../src/map/layers';
 import { hashState } from '../../src/state/hash';
+import { reachOf } from '../../src/state/reach';
 import { makeMove } from '../../src/systems/wilds/night';
 import { turnOf, turns } from '../../src/systems/wilds/turns';
-import { ctxOf, foretold, town, TOWN_NAMES } from './kit';
+import { at, ctxOf, foretold, S, town, TOWN_NAMES } from './kit';
 import { IDLE, idlePath } from './path';
 import { hurts, standing } from './safety';
 
@@ -61,6 +63,27 @@ describe('the moves', () => {
       makeMove(a, ctxOf(a), m);
       makeMove(twin, ctxOf(twin), other);
       expect(hashState(a), id).toBe(hashState(twin));
+    }
+  });
+});
+
+describe('the wood gives up a giant', () => {
+  it('where somebody can walk to it and sit down', () => {
+    for (const name of TOWN_NAMES) {
+      const s = town(name);
+      const first = foretold(s, 'giant');
+      if (!first) continue;
+      expect(reachOf(s)[first.tile], name).toBe(1);
+      // With water all round it, it can still be seen from the nearest window, and is no use to anybody.
+      const [x, z] = at(first.tile);
+      for (let dz = -5; dz <= 5; dz++)
+        for (let dx = -5; dx <= 5; dx++)
+          if (Math.max(Math.abs(dx), Math.abs(dz)) === 5) s.map.water[(z + dz) * S + x + dx] = Water.pond;
+      s.networkVersion += 1;
+      expect(reachOf(s)[first.tile], name).toBe(0);
+      const next = foretold(s, 'giant');
+      expect(next?.tile, name).not.toBe(first.tile);
+      if (next) expect(reachOf(s)[next.tile], name).toBe(1);
     }
   });
 });

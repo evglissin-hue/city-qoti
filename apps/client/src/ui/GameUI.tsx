@@ -6,7 +6,7 @@ import { cardQueue, lamplit, waitingWords, waitsBehind } from './cards';
 import { BookTabs } from './BookTabs';
 import { BuilderNote } from './BuilderNote';
 import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
-import { DuetStage } from './duet/Duet';
+import { DuetInvitation, DuetStage } from './duet/Duet';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
 import { minimapShown } from './Minimap';
 import { panels } from './panels';
@@ -57,6 +57,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
     return (
       <div class={`game-ui strolling season-${seasonKey(out)} ${lamplit(out) ? 'lamplight' : ''}`}>
         <StrollView session={session} />
+        <DuetInvitation session={session} />
         <Toasts session={session} />
         <Dialogs session={session} />
         <EmoteWheel session={session} />

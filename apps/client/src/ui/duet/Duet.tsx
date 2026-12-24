@@ -32,13 +32,10 @@ export function DuetPanel({ session }: { session: Session }) {
   const tag = duetTag.value;
   if (!v || duetStage.value) return null;
   const { now } = v;
-  const mine = handOf(now, session.seat);
-  if (now && now.count < 0) {
-    if (mine !== null) return <Waiting session={session} d={now} />;
-    if (now.hands.includes(null)) return <Invite session={session} d={now} />;
-  }
-  if (now && now.count >= 0 && mine === null && now.hands.includes(-1) && !alone(session.mirror.seats.value))
-    return <Invite session={session} d={now} back />;
+  if (now && now.count < 0 && handOf(now, session.seat) !== null)
+    return <Waiting session={session} d={now} />;
+  const end = otherEnd(session);
+  if (end) return <Invite session={session} d={end.d} back={end.back} />;
   const row = tag ? v.ready.find((r) => r[0] === tag) : undefined;
   return (
     <>
@@ -46,6 +43,20 @@ export function DuetPanel({ session }: { session: Session }) {
       {row && !now && <Tag session={session} act={row[0]} />}
     </>
   );
+}
+
+/** The end of it there is for this seat to take: the free one, or its own back from whoever stood in. */
+function otherEnd(session: Session): { d: Duet; back: boolean } | null {
+  const d = session.mirror.duets.value?.now;
+  if (!d || handOf(d, session.seat) !== null) return null;
+  if (d.count < 0) return d.hands.includes(null) ? { d, back: false } : null;
+  return d.hands.includes(-1) && !alone(session.mirror.seats.value) ? { d, back: true } : null;
+}
+
+/** The invitation by itself, for a seat that is out on the evening walk and has none of the rest before it. */
+export function DuetInvitation({ session }: { session: Session }) {
+  const end = otherEnd(session);
+  return end && !duetStage.value ? <Invite session={session} d={end.d} back={end.back} /> : null;
 }
 
 // --- Before ---------------------------------------------------------------------------------------------------

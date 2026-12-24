@@ -27,7 +27,7 @@ import { walkGrid } from '../movement/grid';
 import { fixRouteGrid } from '../movement/routes';
 import { placeFeatures, placeIndex } from '../places';
 import { PlaceFeature } from '../places/build';
-import { placeById, placeDraw, placesNear, recordVisit } from '../places/api';
+import { placeById, placeDraw, placePull, placesNear, recordVisit } from '../places/api';
 import { occupancy, occupy, STOP_TICKS, stopNow } from '../places/occupancy';
 import { weatherEffect } from '../weather/effects';
 import { chooseVisit, tasteOf, tasteWith, type Taste } from './outings';
@@ -310,7 +310,7 @@ interface Candidate {
 }
 
 /**
- * A resident's liking for a place, in hundredths, before crowding: its draw, their taste for it, a
+ * A resident's liking for a place, in hundredths, before crowding: what it pulls with, their taste for it, a
  * friend going, distance from `from`, and the whim (one draw from the stream).
  */
 function liking(
@@ -321,7 +321,7 @@ function liking(
   features: number,
   from: number,
 ): number {
-  let score = placeDraw(state, place) * 100;
+  let score = placePull(state, place) * 100;
   const taste = tasteWith(who.taste, features, place);
   score += Math.max(P.tasteMin, Math.min(P.tasteMax, taste)) * 100;
   if (who.friends.has(place.id)) score += P.friendBonus * 100;

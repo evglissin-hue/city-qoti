@@ -113,21 +113,38 @@ function lay(state: WorldState, a: Ask, day: number): boolean {
   return true;
 }
 
+const fromWalk = (l: TableLine): boolean => sourceId(l.key) === walkAsks.id;
+
+/** Something noticed on a walk lies on the card: it is what was noticed, and little else. */
+function walked(state: WorldState): boolean {
+  return state.table.lines.some(fromWalk);
+}
+
+/** The lanes a line may be dealt to as the card stands. */
+function lanesDealt(state: WorldState): readonly TableLane[] {
+  return walked(state) ? TABLE.afterWalk : TABLE_LANES;
+}
+
 /**
  * Fills the lanes that lie empty, the heaviest first. A lane that would have nothing takes a second line of
  * a kind the card has already, so long as it is about another thing: a hamlet's first days are the Charter's.
  * Whether anything was laid.
  */
-function fill(state: WorldState, day: number, but?: Ask): boolean {
+function fill(
+  state: WorldState,
+  day: number,
+  but?: Ask,
+  lanes: readonly TableLane[] = lanesDealt(state),
+): boolean {
   const lines = state.table.lines;
-  const empty = (): boolean => TABLE_LANES.some((lane) => !lines.some((l) => l.lane === lane));
+  const empty = (): boolean => lanes.some((lane) => !lines.some((l) => l.lane === lane));
   if (!empty()) return false;
   const before = lines.length;
   const all = gather(state, day);
   for (const second of [false, true]) {
     if (!empty()) break;
     for (const { ask } of all) {
-      if (lines.some((l) => l.lane === ask.lane)) continue;
+      if (!lanes.includes(ask.lane) || lines.some((l) => l.lane === ask.lane)) continue;
       if (but && alike(but, ask)) continue;
       const kin = lines.filter((l) => alike(l, ask));
       if (second ? kin.length > 1 || kin.some((l) => topicOf(l) === topicOf(ask)) : kin.length > 0) continue;
@@ -142,14 +159,37 @@ function take(state: WorldState, line: TableLine): void {
   if (i >= 0) state.table.lines.splice(i, 1);
 }
 
-/** The morning after a walk the card is what was noticed on it, by lane, and nothing else. */
+/**
+ * The morning after a walk the card is what was noticed on it, by lane, with the town's own line in the lanes
+ * of `TABLE.afterWalk`, and in the others only what has a day on it (`TABLE.overWalk`).
+ */
 function layWalk(state: WorldState, asks: readonly Ask[], day: number): void {
   const lying = state.table.lines.splice(0);
+  for (const l of lying)
+    if (TABLE.afterWalk.includes(l.lane) && !fromWalk(l)) {
+      put(state, l);
+      note(state, l, day);
+    }
   for (const a of asks.slice(0, TABLE.walkLines)) {
     const was = lying.find((l) => l.key === a.key && l.done === undefined);
     if (!was) lay(state, a, day);
     else {
       freshen(was, a);
+      put(state, was);
+      note(state, was, day);
+    }
+  }
+  const lain = (key: string): TableLine | undefined =>
+    lying.find((l) => l.key === key && l.done === undefined);
+  const all = gather(state, day).map((a) => a.ask);
+  // What was said yesterday goes on being said, before anything else that would do.
+  for (const ask of [...all.filter((a) => lain(a.key)), ...all]) {
+    if (ask.weight < TABLE.overWalk || TABLE.afterWalk.includes(ask.lane)) continue;
+    if (state.table.lines.some((l) => (l.lane === ask.lane && !fromWalk(l)) || alike(l, ask))) continue;
+    const was = lain(ask.key);
+    if (!was) lay(state, ask, day);
+    else {
+      freshen(was, ask);
       put(state, was);
       note(state, was, day);
     }
@@ -250,6 +290,7 @@ export function deal(state: WorldState, ctx: TickCtx): void {
   const noticed = walkAsks.asks(state).filter((a) => !resting(state, a.key));
   if (noticed.length > 0) {
     layWalk(state, noticed, day);
+    fill(state, day);
   } else {
     const all = gather(state, day);
     for (const line of [...t.lines]) {
@@ -267,7 +308,7 @@ export function deal(state: WorldState, ctx: TickCtx): void {
         take(state, line);
       else note(state, line, day);
     }
-    fill(state, day);
+    fill(state, day, undefined, TABLE_LANES);
   }
   if (first) introduce(state, ctx);
   tell(state, ctx);
@@ -297,8 +338,7 @@ export function hour(state: WorldState, ctx: TickCtx): void {
   // morning is looked at once more at noon. One that was done does not: a clear table stays clear.
   const again = hourOf(state.tick) === TABLE.lookAgain && !stampedAll(state);
   let filled = false;
-  if ((gone || again) && !turned && t.lines.every((l) => sourceId(l.key) !== walkAsks.id))
-    filled = fill(state, day);
+  if ((gone || again) && !turned) filled = fill(state, day);
   if (changed || turned || filled) tell(state, ctx);
 }
 
@@ -316,7 +356,7 @@ export function putLineAway(state: WorldState, ctx: TickCtx, lane: TableLane, ke
   putAway(state, line.key, day + restDays(line.key, TABLE.asideDays));
   take(state, line);
   // The morning after a walk nothing else is dealt until what was noticed is put right.
-  if (sourceId(line.key) !== walkAsks.id) fill(state, day, line);
+  if (sourceId(line.key) !== walkAsks.id || walked(state)) fill(state, day, line);
   tell(state, ctx);
 }
 

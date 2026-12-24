@@ -148,6 +148,11 @@ button.duet-pin:focus-visible {
 
 /* --- One hand on it, and the other hand's end of it --- */
 
+/* Out on the evening walk the key is for noticing things, so the invitation is only for pressing. */
+.strolling .duet-invite kbd {
+  display: none;
+}
+
 .duet-line,
 .duet-invite {
   position: absolute;

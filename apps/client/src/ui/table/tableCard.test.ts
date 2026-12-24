@@ -109,8 +109,10 @@ describe('the face of the card', () => {
   });
 
   it('calls the morning after a walk what it is, and holds everything that was noticed', async () => {
-    const lanes: TableLane[] = ['hearth', 'hearth', 'ledger', 'ledger', 'both', 'both'];
-    await show(sitDown(mockTable(lanes.map((lane, i) => ({ key: `walk:${i}`, lane })))).session);
+    const lanes: TableLane[] = ['hearth', 'hearth', 'hearth', 'ledger', 'ledger'];
+    const noticed = lanes.map((lane, i) => ({ key: `walk:${i}`, lane }));
+    // And under it the one thing the town would ask of the two of them.
+    await show(sitDown(mockTable([...noticed, { key: 'duets:oak', lane: 'both' }])).session);
     expect(view!.text()).toContain('What you noticed');
     expect(view!.root.querySelectorAll('.card-line')).toHaveLength(6);
     expect(view!.root.querySelector('.card-lines')!.classList.contains('many')).toBe(true);

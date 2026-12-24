@@ -1,8 +1,9 @@
 // Works the town is ready for and has not raised (docs/spec/23-two-at-the-table.md, 1): a mill for grain that
-// is only ever porridge, what the notebook worked out and nobody built, a store when the stores are full.
-// The Ledger's. One at a time, and only what the town can pay for and has the goods to build.
+// is only ever porridge, what the notebook worked out and nobody built, a store when the stores are full,
+// all of them the Ledger's; and for both of them a tower for the bells. One at a time in a lane, and only what
+// the town can pay for and has the goods to build.
 import { content, TABLE } from '@qoti/content';
-import type { WorldState } from '../../../contracts';
+import type { Ask, WorldState } from '../../../contracts';
 import { hasTag } from '../../../state/zones';
 import { townStock } from '../../../view/hamlet';
 import { defOf, isStorehouse, storageSpace } from '../../logistics/stores';
@@ -27,7 +28,7 @@ function roomLeft(state: WorldState): number | null {
   return held > 0 && left * 100 <= (left + held) * TABLE.storeLeft ? left : null;
 }
 
-const WORKS: readonly { id: string; wanted: (state: WorldState) => Fills | null }[] = [
+const WORKS: readonly { id: string; lane?: 'both'; wanted: (state: WorldState) => Fills | null }[] = [
   {
     id: 'storehouse',
     wanted: (s) => {
@@ -42,7 +43,16 @@ const WORKS: readonly { id: string; wanted: (state: WorldState) => Fills | null 
   { id: 'sawmill', wanted: (s) => (standing(s, 'sawmill') ? null : []) },
   { id: 'brickworks', wanted: (s) => (standing(s, 'brickworks') ? null : []) },
   { id: 'cart-shed', wanted: (s) => (standing(s, 'cart-shed') ? null : []) },
+  // In a peaceful valley nothing else would ever bring anybody to build one, and its three bells are something
+  // two people ring in (content/duets/bells.ts): so it is for the two of them to raise, on a quiet morning.
+  { id: 'bell-tower', lane: 'both', wanted: (s) => (standing(s, 'bell-tower') ? null : []) },
 ];
+
+/** What some of them weigh over the rest: stores that are full, and the one that is for both. */
+const MORE: ReadonlyMap<string, number> = new Map([
+  ['bell-tower', TABLE.weight.worksTower],
+  ['storehouse', TABLE.weight.worksStore],
+]);
 
 function standing(state: WorldState, id: string): boolean {
   return state.buildings.some((b) => b.def === id);
@@ -53,27 +63,32 @@ export const worksAsks: AskSource = {
   rest: 6,
   asks(state) {
     let stock: number[] | null = null;
-    for (const { id, wanted } of WORKS) {
-      if (!canBuild(state, id) || !inHand(state, id)) continue;
+    const out: Ask[] = [];
+    for (const { id, lane = 'ledger', wanted } of WORKS) {
+      if (out.some((a) => a.lane === lane) || !canBuild(state, id) || !inHand(state, id)) continue;
       const fills = wanted(state);
       if (!fills || !hasSpot(state, id) || !hasGoodsFor(id, (stock ??= townStock(state)))) continue;
-      return [
+      out.push(
         ask(state, {
           source: 'works',
           subject: id,
-          lane: 'ledger',
-          weight: TABLE.weight.works + (id === 'storehouse' ? TABLE.weight.worksStore : 0),
+          lane,
+          weight: TABLE.weight.works + (MORE.get(id) ?? 0),
           words: `works-${id}`,
           fills,
           ref: { kind: 'tool', tool: 'building', variant: id },
         }),
-      ];
+      );
     }
-    return [];
+    return out;
   },
   look(state, key) {
     const id = subjectOf(key);
-    const raised = raisedSince(state, lineOf(state, key)?.from ?? state.nextId, (b) => hasTag(b, id));
+    const raised = raisedSince(
+      state,
+      lineOf(state, key)?.from ?? state.nextId,
+      (b) => b.def === id || hasTag(b, id),
+    );
     if (raised.n > 0) return { standing: 'done', by: raised.by };
     const work = WORKS.find((w) => w.id === id);
     return { standing: work?.wanted(state) ? 'open' : 'gone' };

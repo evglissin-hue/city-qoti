@@ -1,6 +1,7 @@
 // Raise the frame (docs/spec/23-two-at-the-table.md, 8), from the timber on the grass to the plate on the post.
 import { DUETS, FRAME, frameCalls } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
+import { MAP_SIZE, TILE_FP } from '../../src/constants';
 import type { WorldState } from '../../src/contracts';
 import { hashState } from '../../src/state/hash';
 import { deserialize, serialize } from '../../src/state/serialize';
@@ -118,6 +119,18 @@ describe.each([0, 100, 250])('eight heaves with the relay %i ms away', (wire) =>
     expect(page.seats).toEqual([0, 1]);
     expect(page.text).toMatch(/Ada and Bo/);
     expect(s.duets.ready).toEqual([]);
+  });
+
+  it('has its plate a little further off where every step beside it is a plot somebody means to build on', () => {
+    const s = framedVillage();
+    begun(s, 'frame');
+    const site = s.buildings.find((b) => b.id === s.duets.now!.subject)!;
+    for (let z = site.z - 7; z <= site.z + 8; z++)
+      for (let x = site.x - 7; x <= site.x + 8; x++) s.map.lot[z * MAP_SIZE + x] = 1;
+    playOn(s, [puller(0, wire), puller(1, wire)]);
+    const plate = s.decor.find((d) => d.id === row(s).plaque)!;
+    expect(plate.def).toBe('plaque-frame');
+    expect(s.map.lot[Math.floor(plate.fz / TILE_FP) * MAP_SIZE + Math.floor(plate.fx / TILE_FP)]).toBe(0);
   });
 
   it('lands with one of you beside the relay and the other an ocean off', () => {

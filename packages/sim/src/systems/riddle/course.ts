@@ -29,6 +29,7 @@ import type {
   RiddleAnswer,
   RiddleClue,
   RiddleHalf,
+  RiddleNight,
   RiddleRecord,
   SeatId,
   TickCtx,
@@ -36,8 +37,10 @@ import type {
 } from '../../contracts';
 import { roll } from '../../rng/roll';
 import { canPlaceDecor } from '../../rules/decor';
+import { decorShutsDoor } from '../../rules/doorShut';
 import { findById } from '../../state/entities';
 import { placeState, shownName } from '../../state/evenings';
+import { reachOf } from '../../state/reach';
 import { worldIndex } from '../../state/worldIndex';
 import { decorView } from '../../view';
 import { chronicle } from '../chronicle/api';
@@ -210,11 +213,23 @@ function caseNow(state: WorldState, r: Riddle, first: number): Case | null {
 
 const firstDone = (r: Riddle): number => r.been.find((b) => b.did >= 0)?.night ?? -1;
 
-/** Puts the question up, the first morning after somebody has done it. */
+/** A night that was no good for it, and not for the weather: the empty house is let, the candles are all burned. */
+const cameToNothing = (b: RiddleNight): boolean =>
+  b.skipped !== undefined && b.skipped !== 'weather' && b.skipped !== 'trouble';
+
+/**
+ * Puts the question up, the first morning after somebody has done it. One that came to nothing before anybody
+ * saw a thing makes way for another, which is looked for this evening while the season has room for one.
+ */
 export function open(state: WorldState, ctx: TickCtx, day: number): void {
   const now = state.riddle.now;
-  const first = now ? firstDone(now) : -1;
-  if (!now || now.opened >= 0 || first < 0) return;
+  if (!now || now.opened >= 0) return;
+  const first = firstDone(now);
+  if (first < 0) {
+    if (dayOfSeason(day) > RIDDLE.latest || !now.been.some(cameToNothing)) return;
+    state.riddle.now = null;
+    return emitRiddle(state, ctx);
+  }
   const c = caseNow(state, now, first);
   if (!c) {
     state.riddle.now = null;
@@ -585,7 +600,10 @@ function recordOf(now: Riddle, day: number, answer?: RiddleAnswer): RiddleRecord
   };
 }
 
-/** What telling leaves for good: a piece by the spot, put up by the town. */
+/**
+ * What telling leaves for good: a piece by the spot, put up by the town. Like anybody laying a piece, the
+ * town may not stand it where it would shut a door: a wishing well is a fine thing and not a way through.
+ */
 function putPiece(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, seat: SeatId): void {
   const piece = content.decorById.get(def.told.piece);
   if (!piece || state.decor.length >= DECOR_CAP) return;
@@ -610,6 +628,8 @@ function putPiece(state: WorldState, ctx: TickCtx, def: RiddleDef, now: Riddle, 
         const fx = x * TILE_FP + TILE_FP / 2;
         const fz = z * TILE_FP + TILE_FP / 2;
         if (!canPlaceDecor(reader, piece, fx, fz, 0).ok) continue;
+        const laid = [{ def: piece.id, fx, fz }];
+        if (decorShutsDoor(reader, state.buildings, state.decor, laid, undefined, reachOf(state))) continue;
         const d: Decor = { id: state.nextId++, def: piece.id, fx, fz, rot: 0, builtBy: seat };
         state.decor.push(d);
         bumpPlaceInputs(state);

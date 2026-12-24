@@ -49,11 +49,11 @@ export interface RemovalEnv {
 }
 
 /**
- * The partner's question, with what the place would lose asked in the same breath: one question, whose
- * answers are the partner's.
+ * Somebody's question, with what the place would lose asked in the same breath: one question, whose
+ * answers are what is asked about the piece.
  */
-async function askBoth(
-  env: RemovalEnv,
+export async function askBoth(
+  env: Pick<RemovalEnv, 'stakes'>,
   cmd: Command,
   question: Omit<RemovalRequest, 'resolve'>,
 ): Promise<string | null> {

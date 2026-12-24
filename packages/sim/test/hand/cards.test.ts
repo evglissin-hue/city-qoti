@@ -1,29 +1,34 @@
 // Every undertaking brought off, and every one let go by (docs/spec/23-two-at-the-table.md, 6): the card's
 // own rule, asked of a grown village and counted from what happens in it. What the whole town makes of a
 // card over a season is the bench's to say (tools/bench/src/undertakings.ts).
-import { content, undertakings } from '@qoti/content';
+import { content, TABLE, undertakingById, undertakings } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import { MAP_SIZE, PENNIES_PER_COIN, RoundFlags } from '../../src/constants';
-import type { Place, Resident, RoundStop, WorldState } from '../../src/contracts';
+import type { Asked, Place, Resident, RoundStop, WorldState } from '../../src/contracts';
 import { treeValue, Water } from '../../src/map/layers';
 import { worldIndex } from '../../src/state/worldIndex';
 import { findById } from '../../src/state/entities';
 import { underTheStars } from '../../src/systems/hand/api';
 import {
+  goers,
   homeDoor,
+  homesWithin,
   manhattan,
   openPlaces,
   pieceTile,
   placeOf,
+  roomWithin,
   seatsAt,
   tagged,
 } from '../../src/systems/hand/measure';
+import { ruleOf } from '../../src/systems/hand/rules';
 import { warmPlaces, wetPlaces } from '../../src/systems/hand/rules/crowd';
 import { longestAvenue } from '../../src/systems/hand/rules/big-plant';
 import { house } from '../../src/systems/hand/rules/players';
 import { paintedRow } from '../../src/systems/hand/rules/wet-paint';
 import { grantWish, makeWish } from '../../src/systems/hearth/wishes';
 import { placeIndex } from '../../src/systems/places';
+import { handAsks } from '../../src/systems/table/asks/hand';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
 import { doorOf } from '../../src/systems/residents/places';
 import { atHour, evening, grown, hourOn, judged, lend, rowOf, turnTo, type Under, undertake } from './kit';
@@ -370,10 +375,11 @@ const CARDS: Readonly<Record<string, Card>> = {
     // One thin house in the middle of it.
     not: (under) => {
       const rooms = ids(warmPlaces(under.s));
-      for (const k of [1, 2, 3]) crowds(under, k, [[rooms[0]!, asksFor(under)]]);
-      crowds(under, 4, [[rooms[0]!, asksFor(under) - 1]]);
+      const { target } = under.u;
+      for (let k = 1; k < target; k++) crowds(under, k, [[rooms[0]!, asksFor(under)]]);
+      crowds(under, target, [[rooms[0]!, asksFor(under) - 1]]);
       expect(under.u.value).toBe(0);
-      crowds(under, 5, [[rooms[0]!, asksFor(under)]]);
+      crowds(under, target + 1, [[rooms[0]!, asksFor(under)]]);
     },
   },
   marrow: {
@@ -417,9 +423,9 @@ const CARDS: Readonly<Record<string, Card>> = {
     season: 0,
     way: (under) => {
       stock(under.s, 30);
-      for (const k of [1, 2, 3, 4]) {
+      for (let k = 1; k <= under.u.target; k++) {
         evening(under.s, day(under, k));
-        atHour(under, 18, day(under, k));
+        atHour(under, under.def.n.hour!, day(under, k));
       }
     },
     not: (under) => {
@@ -428,7 +434,7 @@ const CARDS: Readonly<Record<string, Card>> = {
       bare.rt!.store.fill(0);
       for (const k of [1, 2, 3, 4]) {
         evening(under.s, day(under, k));
-        atHour(under, 18, day(under, k));
+        atHour(under, under.def.n.hour!, day(under, k));
       }
     },
   },
@@ -534,7 +540,7 @@ const CARDS: Readonly<Record<string, Card>> = {
     },
     not: (under) => {
       const warm = ids(warmPlaces(under.s));
-      for (const k of [1, 3]) crowds(under, k, [[warm[0]!, asksFor(under)]]);
+      for (let k = 1; k < under.u.target; k++) crowds(under, k, [[warm[0]!, asksFor(under)]]);
       crowds(under, 5, [[warm[0]!, asksFor(under) - 1]]);
     },
   },
@@ -773,7 +779,7 @@ const CARDS: Readonly<Record<string, Card>> = {
       const [top, bottom] = ends(under);
       for (const k of [2, 3, 4])
         crowds(under, k, [
-          [top, 30],
+          [top, 10 + under.u.target],
           [bottom, 10],
         ]);
     },
@@ -938,6 +944,11 @@ describe('every undertaking', () => {
   for (const def of undertakings) {
     it(`${def.name}: brought off`, () => {
       const under = laid(def.id);
+      // The line it has on the day's card, for as long as it is to be done.
+      for (const a of handAsks.asks(under.s)) {
+        expect(a.text.length, a.text).toBeLessThanOrEqual(TABLE.most);
+        expect(a.closes.length, a.closes).toBeLessThanOrEqual(TABLE.mostCloses);
+      }
       const points = under.s.renown.points;
       CARDS[def.id]!.way(under);
       const u = judged(under);
@@ -960,4 +971,67 @@ describe('every undertaking', () => {
       expect(page.text).not.toMatch(/[{}]/);
     });
   }
+});
+
+/** What a card asks of a village in its season, or null when it is not asked at all. */
+function asked(card: string, village: (s: WorldState) => void): Asked | null {
+  const spec = CARDS[card]!;
+  const s = turnTo(grown(), spec.season);
+  spec.town?.(s);
+  village(s);
+  bumpPlaceInputs(s);
+  return ruleOf(card)!.ask(s, undertakingById.get(card)!);
+}
+
+describe('an undertaking is only asked of a town that could bring it off', () => {
+  /** So many folk at each of these on every evening they are remembered by. */
+  const drew = (s: WorldState, places: readonly Place[], n: number): void => {
+    for (const p of places) rowOf(s, p.id).visitors.fill(n);
+  };
+
+  it('to keep its lamps lit, where there was a candle for them last night', () => {
+    expect(asked('lamplighters-holiday', () => {})).not.toBeNull();
+    expect(asked('lamplighters-holiday', (s) => (s.supplies.lamps = []))).toBeNull();
+  });
+
+  it('to hear a story out, where a room has held as many of an evening', () => {
+    const { least } = undertakingById.get('long-story')!.n;
+    expect(asked('long-story', (s) => drew(s, warmPlaces(s), least! - 1))).toBeNull();
+    expect(asked('long-story', (s) => drew(s, warmPlaces(s), least!))?.data).toEqual([least]);
+  });
+
+  it('to live under one roof, where folk go to the warm at all, or a fire can be put where they are', () => {
+    const empty = (shelf: string[]): Asked | null =>
+      asked('one-roof', (s) => {
+        drew(s, warmPlaces(s), 0);
+        s.hearth.unlocked = shelf;
+      });
+    expect(empty([])).toBeNull();
+    const fire = empty(['brazier']);
+    expect(fire?.data[0]).toBeGreaterThanOrEqual(undertakingById.get('one-roof')!.n.least!);
+  });
+
+  it('to sit up with a ghost, in the middle of most homes of all the places nobody goes to', () => {
+    let near = new Map<string, number>();
+    const u = asked('ghost', (s) => {
+      drew(s, openPlaces(s), 0);
+      const could = openPlaces(s).filter(
+        (p) => !p.id.startsWith('ice:') && p.seats > p.childSeats && roomWithin(s, 'bench', p.tile, 3),
+      );
+      near = new Map(could.map((p) => [p.id, homesWithin(s, p.tile, content.places.radius)]));
+    });
+    expect(near.size).toBeGreaterThan(3);
+    expect(near.get(u!.place!)).toBe(Math.max(...near.values()));
+  });
+
+  it('to go out on the ice, as many as live near enough to it', () => {
+    const { percent, least } = undertakingById.get('early-ice')!.n;
+    let near = 0;
+    const few = asked('early-ice', (s) => {
+      const water = s.map.water.findIndex((w) => w === Water.river);
+      near = goers(s).filter((r) => manhattan(homeDoor(s, r), water) <= 20).length;
+    });
+    expect(few!.target).toBeGreaterThanOrEqual(least!);
+    expect(few!.target).toBeLessThanOrEqual(Math.max(least!, Math.ceil((near * percent!) / 100)));
+  });
 });

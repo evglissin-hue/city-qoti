@@ -50,8 +50,8 @@ export const patternAsks: AskSource = {
     const hints = state.hearth.hints;
     if (hints.length === 0) return [];
     let best: { pattern: string; x: number; z: number; want: string; progress: number } | null = null;
-    for (const p of patternProgress(state)) {
-      if (!hints.includes(p.pattern) || p.progress < TABLE.patternNear) continue;
+    for (const p of patternProgress(state, hints)) {
+      if (p.progress < TABLE.patternNear) continue;
       const want = wantOf(p.wants);
       if (want !== null && (!best || p.progress > best.progress)) best = { ...p, want };
     }

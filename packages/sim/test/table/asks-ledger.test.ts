@@ -132,6 +132,24 @@ describe('the larder', () => {
     w.households[0]!.warmth = null as never;
     expect(larderAsks.look(w, a.key).standing).toBe('done');
   });
+
+  it('has the cart bring in winter what a lodge raised now would come too late for', () => {
+    const { state: w } = villageFixture();
+    feed(w, 20);
+    w.tick = clock(1, 3, 2, 6);
+    w.carrier.families[1]!.rule = 'essentials';
+    const a = only(w, larderAsks, 'fuel');
+    expect(a.weight).toBeGreaterThanOrEqual(TABLE.overWalk);
+    expect(a.closes).toMatch(/Always/);
+    lie(w, a);
+    expect(larderAsks.look(w, a.key).standing).toBe('open');
+    does(w, { t: 'carrier.setRule', family: 'fuel', rule: 'always', sell: false });
+    expect(larderAsks.look(w, a.key)).toEqual({ standing: 'done' });
+    // And with the pass closed there is no cart to put it on.
+    w.carrier.families[1]!.rule = 'essentials';
+    w.weather.events.push({ event: 'pass-closed', start: 0, end: w.tick + 1000 } as never);
+    expect(asked(w, larderAsks).filter((k) => k === 'larder:fuel')).toEqual([]);
+  });
 });
 
 describe('the purse', () => {
@@ -376,9 +394,24 @@ describe("the rest of the Ledger's evening", () => {
 
     w.economy.yesterday.produced[G('grain')] = 12;
     w.buildings = w.buildings.filter((b) => b.def !== 'windmill');
-    const mill = only(w, worksAsks);
-    expect(mill.key).toBe('works:windmill');
+    // The mill is the Ledger's, one work at a time; the tower beside it is for the two of them.
+    expect(worksAsks.asks(w).map((a) => [a.key, a.lane])).toEqual([
+      ['works:windmill', 'ledger'],
+      ['works:bell-tower', 'both'],
+    ]);
     expect(worksAsks.look(w, 'works:sawmill').standing).toBe('open');
+  });
+
+  it('asks the two of them for a bell tower, and never twice', () => {
+    const { state: w } = villageFixture();
+    // A peaceful valley has no other reason to build one, and its bells are something two people ring in.
+    const a = only(w, worksAsks);
+    expect(a).toMatchObject({ key: 'works:bell-tower', lane: 'both' });
+    lie(w, a);
+    expect(worksAsks.look(w, a.key).standing).toBe('open');
+    does(w, { t: 'build.place', def: 'bell-tower', x: 60, z: 60, rot: 0 });
+    expect(worksAsks.look(w, a.key).standing).toBe('done');
+    expect(asked(w, worksAsks)).toEqual([]);
   });
 
   it('takes the Charter a step on, and never by what only the calendar brings', () => {

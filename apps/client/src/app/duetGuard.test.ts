@@ -38,23 +38,37 @@ describe('what the two of them made', () => {
   });
 
   it('is asked about once, by name, and goes only on a yes', async () => {
-    const send = vi.fn();
-    expect(asksFirst(m, fell, send)).toBe(true);
-    expect(removalRequest.value!.title).toContain('Ada');
+    const env = { stakes: () => Promise.resolve([]), send: vi.fn() };
+    expect(asksFirst(m, fell, env)).toBe(true);
+    await vi.waitFor(() => expect(removalRequest.value?.title).toContain('Ada'));
     removalRequest.value!.resolve(null);
     await Promise.resolve();
-    expect(send).not.toHaveBeenCalled();
-    expect(asksFirst(m, fell, send)).toBe(true);
+    expect(env.send).not.toHaveBeenCalled();
+    expect(asksFirst(m, fell, env)).toBe(true);
+    await vi.waitFor(() => expect(removalRequest.value).not.toBeNull());
     removalRequest.value!.resolve('');
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(send).toHaveBeenCalledExactlyOnceWith(fell);
-    // The answer goes with the command: it is not asked again on its way out.
-    expect(asksFirst(m, fell, send)).toBe(false);
+    await vi.waitFor(() => expect(env.send).toHaveBeenCalledExactlyOnceWith(fell));
+    expect(removalRequest.value).toBeNull();
+  });
+
+  it('is asked about in the same breath as what happened under it', async () => {
+    const memories = [{ kind: 'duet', day: 3, tile: TILE, text: 'They planted it here.' }];
+    const stake = [{ place: 'site:tree:9', def: 'tree', name: 'the oak', memories }] as never;
+    const env = { stakes: vi.fn(() => Promise.resolve(stake)), send: vi.fn() };
+    expect(asksFirst(m, fell, env)).toBe(true);
+    await vi.waitFor(() => expect(removalRequest.value).not.toBeNull());
+    const asked = removalRequest.value!;
+    expect(env.stakes).toHaveBeenCalledExactlyOnceWith([fell]);
+    expect(asked.title).toContain('Ada & Bo planted it. This spot keeps one thing that happened here.');
+    expect(asked.stake).toBe(stake);
+    asked.resolve('');
+    await vi.waitFor(() => expect(env.send).toHaveBeenCalledOnce());
+    // One question, and no second one behind it.
+    expect(removalRequest.value).toBeNull();
   });
 
   it('lets a town that has made nothing yet fell what it likes', () => {
     m.duets.value = { now: null, over: null, ready: [], done: [] } as never;
-    expect(asksFirst(m, fell, () => {})).toBe(false);
+    expect(asksFirst(m, fell, { stakes: () => Promise.resolve([]), send: () => {} })).toBe(false);
   });
 });

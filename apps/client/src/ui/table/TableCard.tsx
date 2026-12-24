@@ -377,9 +377,10 @@ export function TableCard({ session }: { session: Session }) {
   );
 }
 
-/** The morning after a walk the card holds what was noticed on it, and only that. */
-function isWalkMorning(lines: readonly TableLine[]): boolean {
-  return lines.length > 0 && lines.every((l) => l.key.startsWith('walk:'));
+/** The morning after a walk what is each one's own on the card is what was noticed on it. */
+export function isWalkMorning(lines: readonly TableLine[]): boolean {
+  const own = lines.filter((l) => l.lane !== 'both');
+  return own.length > 0 && own.every((l) => l.key.startsWith('walk:'));
 }
 
 interface Look {

@@ -54,6 +54,8 @@ export interface PlaceExtra {
   features: number;
   /** The memories' stamp (`memoryStamp`) its `parts.memories` was last worked out for; 0 before the first. */
   rememberedAt: number;
+  /** Its draw (0 to 100) with nothing bending it, where something does (`parts.bent`); `placePull` reads it. */
+  own?: number;
 }
 
 /** What stands at a place, as bits, for a resident's taste (residents/outings.ts tasteFor). */

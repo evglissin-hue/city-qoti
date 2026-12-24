@@ -2,7 +2,7 @@
 // Something that takes two, as each of you meets it: a pin over the rope, a tag that says who would take the
 // other end, the other end let down in front of whoever has not got hold of it, and then nothing on the
 // screen but the act, with every key of the keyboard a rope.
-import type { Duet, DuetsView, SeatView } from '@qoti/sim';
+import type { Duet, DuetsView, SeatView, WalkView } from '@qoti/sim';
 import { h } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { duetStage, duetTag, startDuets } from '../../app/duet';
 import type { Session } from '../../app/session';
 import { mockSession, type MockSession } from '../mocks/session';
 import { button, mount, settle, type Mounted } from '../test/dom';
-import { DuetPanel, DuetStage } from './Duet';
+import { DuetInvitation, DuetPanel, DuetStage } from './Duet';
 
 let view: Mounted | null = null;
 const off: (() => void)[] = [];
@@ -132,6 +132,25 @@ describe('with one hand on it', () => {
     expect(view!.get('duet-invite').textContent).toContain('Ada');
     dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     expect(submitted).toEqual([{ t: 'duet.join' }]);
+  });
+
+  it('reaches whoever is out on the evening walk, who goes home from it first', async () => {
+    const { session, submitted } = sit(acts({ now: duet() }), 1);
+    session.mirror.walk.value = {
+      now: { stage: 'out', walkers: [{ seat: 1, from: 0 }] },
+      last: null,
+      noticed: [],
+    } as unknown as WalkView;
+    view = await mount(h(DuetInvitation, { session }));
+    expect(view.get('duet-invite').textContent).toContain('Ada');
+    await view.click('duet-join');
+    expect(submitted.map((c) => c.t)).toEqual(['walk.leave', 'duet.join']);
+  });
+
+  it('has nothing to say to a walker whose own hand is on it already', async () => {
+    const { session } = sit(acts({ now: duet() }), 0);
+    view = await mount(h(DuetInvitation, { session }));
+    expect(view.find('duet-invite')).toBeNull();
   });
 
   it('can be left for now, and asks again only when something has changed', async () => {
