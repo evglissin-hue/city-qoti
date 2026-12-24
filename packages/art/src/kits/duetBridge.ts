@@ -85,8 +85,8 @@ export function bowLoop(l: number, way: 1 | -1, n = 14): V3[] {
 /** Which way a bow's width lies, in its loops and in its ends: turned to be seen from in front, and from over it. */
 export const BOW_LIES: { loop: V3; end: V3 } = { loop: [0, 0.78, 0.63], end: [0.87, 0, 0.5] };
 
-/** A bow as somebody left it: its two loops, in tiles, and the ends of it. */
-export function bowGeometry(left: number, right: number, w = 0.013): BufferGeometry {
+/** A bow as somebody left it: its two loops, in tiles, and the ends of it, cut to `ends` of their length. */
+export function bowGeometry(left: number, right: number, w = 0.013, ends = 1): BufferGeometry {
   const s = new ShapeBuilder();
   s.surface(SURFACE.cloth);
   for (const [l, way] of [
@@ -98,9 +98,9 @@ export function bowGeometry(left: number, right: number, w = 0.013): BufferGeome
       s,
       [
         [0, 0, 0.008],
-        [way * 0.02, -0.03, 0.012],
-        [way * 0.034, -0.07, 0.008],
-        [way * 0.055, -0.115, 0.014],
+        [way * 0.02, -0.03 * ends, 0.012],
+        [way * 0.034, -0.07 * ends, 0.008],
+        [way * 0.055, -0.115 * ends, 0.014],
       ],
       w * 0.95,
       BOW_LIES.end,

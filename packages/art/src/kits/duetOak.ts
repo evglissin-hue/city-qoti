@@ -26,14 +26,17 @@ export const OAK_HEAP: V3 = [-0.52, 0, 0.12];
 
 const mixed = (a: number, b: number, t: number): number => mixHex(a, b, Math.min(1, Math.max(0, t)));
 
+/** How high loose earth lies, `k` of the way out from the middle of it: round on top, thin at the foot. */
+const heaped = (k: number): number => Math.pow(1 - Math.pow(Math.min(1, k), 2.2), 1.15);
+
 /**
  * Earth that was thrown there, `r` across and `h` high: round at the top, running out thin at its foot, with a
  * crumbled outline. It is lit as something round, in two browns that go into each other.
  */
 function mound(s: ShapeBuilder, r: number, h: number, seed: number): void {
   const rnd = seeded(seed);
-  const n = 28;
-  const shares = [1.06, 0.93, 0.79, 0.63, 0.45, 0.24];
+  const n = 32;
+  const shares = [1.06, 0.95, 0.85, 0.73, 0.6, 0.46, 0.31, 0.16];
   const [p1, p2, p3] = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3];
   const at = shares.map((k, j) =>
     Array.from({ length: n }, (_, i): V3 => {
@@ -41,8 +44,8 @@ function mound(s: ShapeBuilder, r: number, h: number, seed: number): void {
       // Lumps the size of a fist, and crumbs along the edge of it.
       const lumps = 0.075 * Math.sin(a * 3 + p1) + 0.05 * Math.sin(a * 7 + p2 + k * 5);
       const out = r * k * (1 + lumps + (rnd() - 0.5) * (j < 2 ? 0.15 : 0.06));
-      const up = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, k * 0.96));
-      const y = j === 0 ? 0 : h * up * (1 + 0.16 * Math.sin(a * 5 + p3 + k * 9) + (rnd() - 0.5) * 0.12);
+      const up = heaped(k);
+      const y = j === 0 ? 0 : h * up * (1 + 0.1 * Math.sin(a * 5 + p3 + k * 9)) + h * (rnd() - 0.5) * 0.13;
       return [Math.cos(a) * out, y + (j === 1 ? h * 0.05 : 0), Math.sin(a) * out];
     }),
   );
@@ -105,7 +108,7 @@ function clod(s: ShapeBuilder, x: number, y: number, z: number, k: number, rnd: 
     k * 0.74,
     k * (0.9 + rnd() * 0.3),
     hex,
-    k > 0.017 ? 1 : 0,
+    k > 0.013 ? 1 : 0,
     rnd,
     0.24,
     mixHex(hex, 0xb38a62, 0.35),
@@ -240,7 +243,7 @@ export function oakHeap(): BufferGeometry {
     const a = i * 2.4 + rnd() * 0.9;
     const k = i < 12 ? 0.25 + rnd() * 0.55 : 0.92 + rnd() * 0.42;
     const big = (i % 5 === 0 ? 0.026 : 0.011) + rnd() * 0.009;
-    const y = i < 12 ? h * (0.5 + 0.5 * Math.cos(Math.PI * k * 0.96)) + big * 0.1 : big * 0.5;
+    const y = i < 12 ? h * heaped(k) + big * 0.1 : big * 0.5;
     clod(s, Math.cos(a) * r * k, y, Math.sin(a) * r * k, big, rnd);
   }
   sod(s, [0.13, 0.088, 0.13], 0.9, -0.75, 0.056, rnd);

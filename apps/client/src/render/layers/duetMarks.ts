@@ -230,8 +230,9 @@ export function duetMarksLayer(): RenderLayer {
   function bowOver(c: LayerContext, row: DuetDone, face: PlaqueFace): Mesh | null {
     const [left, right] = row.kept ?? [];
     if (row.act !== 'bridge' || left === undefined || right === undefined) return null;
-    const g = bowGeometry(loopSize(left), loopSize(right), 0.012);
-    g.translate(0, face.at[1] + face.h / 2 + 0.062, face.at[2] + 0.004);
+    // Its ends cut short, clear of what is written under it.
+    const g = bowGeometry(loopSize(left), loopSize(right), 0.012, 0.56);
+    g.translate(0, face.at[1] + face.h / 2 + 0.066, face.at[2] + 0.004);
     g.applyMatrix4(place);
     const bow = new Mesh(g, c.material);
     bow.castShadow = true;
