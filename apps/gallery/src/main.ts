@@ -113,7 +113,8 @@ material.onBeforeCompile = (shader) => {
         'if (glow > 1.5 && glow < 3.5) {',
         '  float qDim = clamp((fract(fract(glow) * 5.0 + 0.5) - 0.55) / 0.4, 0.0, 1.0);',
         '  vGlow = 1.0 - qDim * 0.95;',
-        '  if (uNight <= 0.0 && abs(fract(fract(glow) * 5.0 + 0.5) - 0.5) > 0.025) transformed = vec3(0.0);',
+        '  float qRest = abs(fract(fract(glow) * 5.0 + 0.5) - 0.5);',
+        '  if (qRest > 0.4625 || (uNight <= 0.0 && qRest > 0.025)) transformed = vec3(0.0);',
         '}',
       ].join('\n'),
     );

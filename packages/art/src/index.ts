@@ -508,3 +508,7 @@ export {
   type LampLight,
   type PieceRest,
 } from './kits/lamplight';
+export { packRunLook, readRunLook, RUN_HANDS, RUN_KINDS, RunEnd, type RunLook } from './kits/runLook';
+export { FENCE_ROPE, GATE_IN_WALL, RUN_KINDS_OF } from './kits/fences';
+export { BENCH_BACKS, BENCH_FINISHES, BENCH_LOOKS } from './kits/seats';
+export { STORE_LOOKS } from './kits/stores';

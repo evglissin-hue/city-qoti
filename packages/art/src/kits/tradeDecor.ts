@@ -10,48 +10,6 @@ import { farBox, farCylinder } from './decorFar';
 import { flameBox, lampGlass } from './lamplight';
 import type { Kit } from './types';
 
-/**
- * A settle: a bench with a high paneled back and solid ends, the carpenter's best joinery, a little
- * wider than the bench and twice as tall behind, so it keeps the wind off two necks at once.
- */
-export const settle: Kit = {
-  id: 'settle',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 71);
-    const wood = vary(mixHex(palette.wood, palette.timber, 0.35), rnd, 0.5);
-    const seat = vary(wood, rnd, 0.4);
-    const panelHex = vary(mixHex(wood, palette.foundation, 0.12), rnd, 0.4);
-    const frame = palette.timber;
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    s.surface(SURFACE.woodGrain);
-    s.levels(
-      () => {
-        // Two solid ends with a rounded arm on top, the back posts rising past them.
-        for (const x of [-0.21, 0.18]) {
-          s.rbox(x, 0, -0.07, x + 0.03, 0.18, 0.075, frame, 0.008);
-          s.rbox(x - 0.004, 0.18, -0.07, x + 0.034, 0.2, 0.085, frame, 0.008);
-          s.rbox(x, 0, 0.05, x + 0.03, 0.46, 0.08, frame, 0.008);
-        }
-        // The seat: two boards, front and back.
-        s.rbox(-0.18, 0.1, -0.065, 0.18, 0.125, 0.0, seat, 0.008);
-        s.rbox(-0.18, 0.1, 0.0, 0.18, 0.125, 0.05, vary(seat, rnd, 0.3), 0.008);
-        // The high back: three raised panels between rails, and a capping rail on top.
-        s.rbox(-0.18, 0.125, 0.055, 0.18, 0.44, 0.075, panelHex, 0.006);
-        for (const x0 of [-0.17, -0.055, 0.06]) s.rbox(x0, 0.17, 0.045, x0 + 0.105, 0.4, 0.055, wood, 0.006);
-        s.rbox(-0.2, 0.44, 0.045, 0.2, 0.47, 0.085, frame, 0.01);
-      },
-      () => {
-        for (const x of [-0.21, 0.18]) farBox(s, x, 0, -0.07, x + 0.03, 0.2, 0.08, frame);
-        farBox(s, -0.18, 0.1, -0.065, 0.18, 0.125, 0.05, seat);
-        farBox(s, -0.2, 0.0, 0.05, 0.2, 0.47, 0.085, panelHex);
-      },
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
 /** The weaver's stripes: a warm red, a sage and a mustard, each with the cream between (as the yard awning's). */
 const AWNING_STRIPES: readonly number[] = [0xa4574a, 0x7f9a7c, 0xc79a45];
 const AWNING_CREAM = 0xefe3cc;

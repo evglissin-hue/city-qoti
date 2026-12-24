@@ -6,6 +6,7 @@
 //
 // These draw at whatever level they are called for. Call them from the near half of
 // `ShapeBuilder.levels`; the far half is `decorFar.ts`'s.
+import { ShapeUtils, Vector2 } from 'three';
 import { mixHex, type ShapeBuilder, type V3 } from '../geometry';
 
 const TAU = Math.PI * 2;
@@ -286,6 +287,56 @@ export function bar(s: ShapeBuilder, a: V3, b: V3, hex: number, o: BarOptions): 
   }
 }
 
+// --- Cut ----------------------------------------------------------------------------------------
+
+export interface CutOptions {
+  /** The color of its cut edge (paler than its face by default). */
+  edge?: number;
+  /** The color of its back (its face's by default). */
+  back?: number;
+  /** Leave out the edge: a sheet too thin to have one. */
+  noEdge?: boolean;
+}
+
+/**
+ * A board, or a sheet of iron, cut to an outline: `outline` is in the board's own plane, `[u, v]`
+ * measured from `o` along the unit axes `u` and `v`, either way round; `thick` is its thickness, half to
+ * each side of the plane.
+ */
+export function cut(
+  s: ShapeBuilder,
+  outline: readonly (readonly [number, number])[],
+  o: V3,
+  u: V3,
+  v: V3,
+  thick: number,
+  hex: number,
+  { edge = tone(hex, 0.3), back = hex, noEdge = false }: CutOptions = {},
+): void {
+  if (s.silent) return;
+  const n = cross(u, v);
+  const at = (i: number, k: number): V3 => {
+    const [a, b] = outline[i % outline.length]!;
+    return off(off(off(o, u, a), v, b), n, k * thick * 0.5);
+  };
+  const away: V3 = [-n[0], -n[1], -n[2]];
+  const flat = outline.map(([a, b]) => new Vector2(a, b));
+  for (const t of ShapeUtils.triangulateShape(flat, [])) {
+    const [a, b, c] = t as [number, number, number];
+    s.tri(at(a, 1), at(b, 1), at(c, 1), hex, n);
+    s.tri(at(a, -1), at(b, -1), at(c, -1), back, away);
+  }
+  if (noEdge) return;
+  // Which way round it was given says which side of an edge is out.
+  const round = ShapeUtils.area(flat) >= 0 ? 1 : -1;
+  for (let i = 0; i < outline.length; i++) {
+    const [p, q] = [outline[i]!, outline[(i + 1) % outline.length]!];
+    const [a, b] = [(q[1] - p[1]) * round, -(q[0] - p[0]) * round];
+    const out: V3 = [u[0] * a + v[0] * b, u[1] * a + v[1] * b, u[2] * a + v[2] * b];
+    s.quad(at(i, 1), at(i + 1, 1), at(i + 1, -1), at(i, -1), edge, out);
+  }
+}
+
 // --- Laid ---------------------------------------------------------------------------------------
 
 export interface BlockOptions {
@@ -372,6 +423,43 @@ export function block(
   );
   if (!noBase)
     s.quad(at(0, b, b, lo, 1), at(1, b, b, lo, 1), at(2, b, b, lo, 1), at(3, b, b, lo, 1), hex, [0, -1, 0]);
+}
+
+/**
+ * A field stone lying on the ground at (x, z): a low rounded lump, wider than it is high and never the
+ * same twice, its crown paler than its foot. 24 triangles.
+ */
+export function cobble(
+  s: ShapeBuilder,
+  x: number,
+  z: number,
+  r: number,
+  h: number,
+  hex: number,
+  rnd: () => number,
+): void {
+  const n = 6;
+  const a0 = rnd() * TAU;
+  const squash = 0.72 + rnd() * 0.28;
+  const [cx, cz] = [(rnd() - 0.5) * r * 0.5, (rnd() - 0.5) * r * 0.5];
+  const reach = Array.from({ length: n }, () => 0.86 + rnd() * 0.28);
+  const at = (j: number, k: number, y: number): V3 => {
+    const a = (j / n) * TAU;
+    const [px, pz] = [Math.cos(a) * r * reach[j % n]! * k, Math.sin(a) * r * reach[j % n]! * k * squash];
+    const [c, d] = [Math.cos(a0), Math.sin(a0)];
+    const slip = (1 - k) * 1.2;
+    return [x + px * c - pz * d + cx * slip, y, z + px * d + pz * c + cz * slip];
+  };
+  const crown = tone(hex, 0.16);
+  const top: V3 = [x + cx * 0.9, h, z + cz * 0.9];
+  const normal = (p: V3, y: number): V3 => unit([p[0] - x, y, p[2] - z]);
+  for (let j = 0; j < n; j++) {
+    const [a, b] = [at(j, 1, 0), at(j + 1, 1, 0)];
+    const [c, d] = [at(j, 0.8, h * 0.66), at(j + 1, 0.8, h * 0.66)];
+    s.triNv(a, b, d, normal(a, r * 0.3), normal(b, r * 0.3), normal(d, r * 0.9), hex, hex, crown);
+    s.triNv(a, d, c, normal(a, r * 0.3), normal(d, r * 0.9), normal(c, r * 0.9), hex, crown, crown);
+    s.triNv(c, d, top, normal(c, r * 0.9), normal(d, r * 0.9), [0, 1, 0], crown, crown, crown);
+  }
 }
 
 // --- Hung ---------------------------------------------------------------------------------------

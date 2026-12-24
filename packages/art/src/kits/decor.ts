@@ -5,9 +5,8 @@ import { farClumpInto, softCrownInto, type CardCrown, type ClumpSpec } from '../
 import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
-import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { farBox, farCylinder } from './decorFar';
+import { farCylinder } from './decorFar';
 import { CORE_SHADE, limb, trunkInto } from './trees';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -150,73 +149,6 @@ export const appleTree: Kit = {
     fruitTree(opts, mixHex(palette.oakLeaf, palette.birchLeaf, 0.4), palette.apple, false).build(),
 };
 
-export const barrels: Kit = {
-  id: 'barrels',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 4);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Bellied barrels: two stacked frustums with darker iron hoops and a lid.
-    // Wood grain with wrought iron hoops; the far level is one 6-sided drum per barrel.
-    for (const [x, z, r, h] of [
-      [-0.06, 0, 0.07, 0.18],
-      [0.09, 0.04, 0.07, 0.18],
-      [0.01, -0.1, 0.06, 0.15],
-    ] as const) {
-      const wood = vary(palette.wood, rnd);
-      s.surface(SURFACE.woodGrain);
-      s.levels(
-        () => {
-          s.cylinder(x, z, r * 0.88, r, 0, h / 2, wood, 8);
-          s.cylinder(x, z, r, r * 0.88, h / 2, h, wood, 8);
-          s.surface(SURFACE.wroughtIron);
-          s.cylinder(x, z, r * 0.93, r * 0.95, h * 0.18, h * 0.24, palette.metal, 8);
-          s.cylinder(x, z, r * 0.95, r * 0.93, h * 0.76, h * 0.82, palette.metal, 8);
-          s.surface(SURFACE.woodGrain);
-        },
-        () => farCylinder(s, x, z, r * 0.92, r * 0.92, 0, h, wood, 6),
-      );
-    }
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-export const bench: Kit = {
-  id: 'bench',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 2);
-    const wood = vary(palette.wood, rnd, 0.6);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Side frames: leg panel, back post and arm rest. The back faces +z.
-    // All wood grain; the far level is the two side frames, the seat and the back as boxes.
-    s.surface(SURFACE.woodGrain);
-    const seat2 = vary(wood, rnd, 0.5);
-    const back1 = vary(wood, rnd, 0.5);
-    s.levels(
-      () => {
-        for (const x of [-0.165, 0.135]) {
-          s.rbox(x, 0, -0.05, x + 0.03, 0.1, 0.065, palette.timber, 0.008);
-          s.box(x, 0.1, 0.045, x + 0.03, 0.25, 0.065, palette.timber);
-          s.rbox(x - 0.005, 0.16, -0.055, x + 0.035, 0.18, 0.065, palette.timber, 0.008);
-        }
-        s.rbox(-0.18, 0.1, -0.055, 0.18, 0.12, -0.005, wood, 0.008);
-        s.rbox(-0.18, 0.1, 0.0, 0.18, 0.12, 0.045, seat2, 0.008);
-        s.rbox(-0.17, 0.14, 0.045, 0.17, 0.18, 0.065, back1, 0.008);
-        s.rbox(-0.17, 0.2, 0.045, 0.17, 0.24, 0.065, wood, 0.008);
-      },
-      () => {
-        for (const x of [-0.165, 0.135]) farBox(s, x, 0, -0.055, x + 0.03, 0.25, 0.065, palette.timber);
-        farBox(s, -0.18, 0.1, -0.055, 0.18, 0.12, 0.045, wood);
-        farBox(s, -0.17, 0.14, 0.045, 0.17, 0.24, 0.065, wood);
-      },
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
 export const cherryTree: Kit = {
   id: 'cherry-tree',
   kind: 'decor',
@@ -235,105 +167,6 @@ export const cherryTree: Kit = {
     if (look === 'autumn')
       return fruitTree(opts, mixHex(0xa24a2c, 0xbc6a2e, 0.3), 0xf0c060, true, 'autumn').build();
     return fruitTree(opts, mixHex(palette.blossom, 0xf6eeea, 0.3), 0xe6a2b5, true).build();
-  },
-};
-
-export const crates: Kit = {
-  id: 'crates',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 6);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Slatted crates with corner battens; the top one holds a few apples.
-    // Wood grain with iron-dark bands; the far level is a plain box per crate.
-    const crate = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void => {
-      const wood = vary(palette.wood, rnd);
-      s.surface(SURFACE.woodGrain);
-      s.levels(
-        () => {
-          s.rbox(x0, y0, z0, x1, y1, z1, wood, 0.01);
-          const b = 0.012;
-          s.surface(SURFACE.wroughtIron);
-          s.box(
-            x0 - 0.004,
-            y0 + (y1 - y0) * 0.45,
-            z0 - b,
-            x1 + 0.004,
-            y0 + (y1 - y0) * 0.55,
-            z1 + b,
-            palette.darkWood,
-          );
-          for (const [x, z] of [
-            [x0, z0],
-            [x1, z0],
-            [x1, z1],
-            [x0, z1],
-          ] as const) {
-            s.box(x - b, y0, z - b, x + b, y1, z + b, palette.darkWood);
-          }
-        },
-        () => farBox(s, x0, y0, z0, x1, y1, z1, wood),
-      );
-    };
-    crate(-0.13, 0, -0.08, 0.03, 0.15, 0.08);
-    crate(0.04, 0, -0.06, 0.15, 0.12, 0.07);
-    crate(-0.1, 0.15, -0.06, 0.02, 0.25, 0.06);
-    s.surface(SURFACE.plain);
-    for (const [x, z] of [
-      [-0.07, -0.02],
-      [-0.03, 0.02],
-      [-0.05, 0.03],
-    ] as const) {
-      s.blob(x, 0.26, z, 0.022, 0.02, 0.022, palette.apple, 0);
-    }
-    return s.build();
-  },
-};
-
-export const fence: Kit = {
-  id: 'fence',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 14);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A picket fence: two rails, chunky posts with pointed caps and pickets between them.
-    // Painted pickets on wood grain rails and posts; the far level is posts, one rail band and
-    // one picket band.
-    const wood = vary(palette.plasterCream, rnd, 0.5);
-    const rail1 = vary(palette.wood, rnd);
-    const rail2 = vary(palette.wood, rnd);
-    s.surface(SURFACE.woodGrain);
-    s.levels(
-      () => {
-        s.box(-0.5, 0.08, -0.012, 0.5, 0.11, 0.012, rail1);
-        s.box(-0.5, 0.19, -0.012, 0.5, 0.22, 0.012, rail2);
-        for (const x of [-0.47, 0, 0.47]) {
-          s.rbox(x - 0.03, 0, -0.03, x + 0.03, 0.27, 0.03, palette.timber, 0.008);
-          s.cylinder(x, 0, 0.035, 0, 0.27, 0.31, palette.timber, 4, Math.PI / 4);
-        }
-      },
-      () => {
-        for (const x of [-0.47, 0.47]) farBox(s, x - 0.03, 0, -0.03, x + 0.03, 0.29, 0.03, palette.timber);
-        // The rails read as one dark band between the end posts.
-        farBox(s, -0.44, 0.08, -0.015, 0.44, 0.22, 0.015, rail1, 'bk');
-      },
-    );
-    s.surface(SURFACE.paintedWood);
-    s.levels(
-      () => {
-        for (let i = 0; i < 8; i++) {
-          const x = -0.385 + i * 0.11;
-          if (Math.abs(x) < 0.05) continue;
-          const h = 0.24 + (rnd() - 0.5) * 0.015;
-          s.box(x - 0.017, 0.02, 0.012, x + 0.017, h, 0.024, wood);
-          s.tri([x - 0.017, h, 0.024], [x + 0.017, h, 0.024], [x, h + 0.03, 0.024], wood, [0, 0, 1]);
-          s.tri([x - 0.017, h, 0.012], [x + 0.017, h, 0.012], [x, h + 0.03, 0.012], wood, [0, 0, -1]);
-        }
-      },
-      () => farBox(s, -0.4, 0.02, 0.012, 0.4, 0.27, 0.024, wood, 'bkrl'),
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
   },
 };
 
@@ -511,39 +344,6 @@ export const hedge: Kit = {
   },
 };
 
-export const lowWall: Kit = {
-  id: 'low-wall',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 12);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // Two courses of chunky, slightly varied stones under a chamfered coping.
-    // Stone throughout; the far level is the wall body and the coping as two boxes.
-    s.surface(SURFACE.stone);
-    s.levels(
-      () => {
-        for (const [row, y0, y1] of [
-          [0, 0, 0.08],
-          [1, 0.08, 0.15],
-        ] as const) {
-          let x = -0.5;
-          let k = row === 0 ? 0 : 0.12;
-          while (x < 0.5 - 0.001) {
-            const len = Math.min(0.5 - x, (row === 0 && x === -0.5 ? 0.22 : 0.24) + k);
-            k = 0;
-            s.rbox(x + 0.004, y0, -0.08, x + len - 0.004, y1, 0.08, vary(palette.stone, rnd, 1.5), 0.015);
-            x += len;
-          }
-        }
-      },
-      () => s.box(-0.5, 0, -0.08, 0.5, 0.15, 0.08, palette.stone),
-    );
-    s.rbox(-0.5, 0.15, -0.09, 0.5, 0.19, 0.09, vary(palette.foundation, rnd, 0.6), 0.015);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
 export const planter: Kit = {
   id: 'planter',
   kind: 'decor',
@@ -639,133 +439,6 @@ export const signpost: Kit = {
     board(0.38, 1, vary(palette.wood, rnd));
     board(0.29, -1, vary(palette.plasterCream, rnd, 0.5));
     s.blob(0, 0.03, 0, 0.06, 0.03, 0.06, palette.leaf, 0);
-    return s.build();
-  },
-};
-
-/** A run of short straight irons through points, for a scrolled side frame. */
-function scroll(s: ShapeBuilder, points: readonly V3[], t: number, hex: number): void {
-  for (let i = 1; i < points.length; i++) beam(s, points[i - 1]!, points[i]!, t, hex);
-}
-
-/**
- * A park bench with cast iron scrolled side frames and timber slats painted park green. The seat
- * and places are the wooden bench's (seat top 0.12, two along x, back toward +z), so residents
- * sit on it the same way. The far level keeps the two iron frames, the seat and the back.
- */
-export const ironBench: Kit = {
-  id: 'iron-bench',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 41);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const iron = palette.metal;
-    const green = vary(palette.parkGreen, rnd, 0.3);
-    const green2 = vary(palette.parkGreen, rnd, 0.6);
-    const xs = [-0.165, 0.165];
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        for (const x of xs) {
-          const p = (y: number, z: number): V3 => [x, y, z];
-          // Front leg with a curled foot, up into an arm rest that curls over at the front.
-          scroll(s, [p(0.01, -0.083), p(0.01, -0.062), p(0.11, -0.048)], 0.0095, iron);
-          scroll(s, [p(0.11, -0.048), p(0.183, -0.045), p(0.18, 0.052)], 0.0095, iron);
-          scroll(s, [p(0.183, -0.045), p(0.173, -0.072), p(0.15, -0.064), p(0.158, -0.048)], 0.0075, iron);
-          // Back leg with its curled foot, up into the back post with a knob on top.
-          scroll(s, [p(0.01, 0.088), p(0.01, 0.066), p(0.115, 0.05), p(0.262, 0.072)], 0.0095, iron);
-          s.box(x - 0.014, 0.254, 0.058, x + 0.014, 0.281, 0.086, iron);
-          // A brace curling up under the seat.
-          scroll(s, [p(0.05, -0.052), p(0.098, 0.004)], 0.007, iron);
-        }
-        beam(s, [-0.165, 0.05, 0.002], [0.165, 0.05, 0.002], 0.006, iron);
-      },
-      () => {
-        for (const x of xs) {
-          farBox(s, x - 0.012, 0, -0.082, x + 0.012, 0.183, -0.042, iron);
-          farBox(s, x - 0.012, 0, 0.05, x + 0.012, 0.28, 0.084, iron);
-          farBox(s, x - 0.012, 0.172, -0.072, x + 0.012, 0.19, 0.056, iron);
-        }
-      },
-    );
-    s.surface(SURFACE.paintedWood);
-    s.levels(
-      () => {
-        for (const [z0, z1, hex] of [
-          [-0.058, -0.026, green],
-          [-0.018, 0.014, green2],
-          [0.022, 0.05, green],
-        ] as const)
-          s.box(-0.18, 0.106, z0, 0.18, 0.12, z1, hex);
-        for (const [y, hex] of [
-          [0.142, green2],
-          [0.184, green],
-          [0.226, green2],
-        ] as const)
-          s.box(-0.175, y, 0.048 + (y - 0.142) * 0.2, 0.175, y + 0.028, 0.064 + (y - 0.142) * 0.2, hex);
-      },
-      () => {
-        farBox(s, -0.18, 0.106, -0.058, 0.18, 0.12, 0.05, green);
-        farBox(s, -0.175, 0.142, 0.052, 0.175, 0.254, 0.072, green);
-      },
-    );
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-/**
- * Cast iron railings, drawn as segments like the fence (one tile along x, posts at the ends and
- * the middle so runs join): a low stone curb, slim uprights with spear heads, two rails and
- * stouter posts with ball finials, about 0.33 tall. The far level keeps the posts and the rails,
- * with a few broader uprights standing for the rest.
- */
-export const ironRailing: Kit = {
-  id: 'iron-railing',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 43);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const iron = palette.metal;
-    const stone = vary(palette.foundation, rnd, 0.4);
-    s.surface(SURFACE.stone);
-    s.levels(
-      () => s.box(-0.5, 0, -0.03, 0.5, 0.04, 0.03, stone, 'b'),
-      () => farBox(s, -0.5, 0, -0.03, 0.5, 0.04, 0.03, stone, 'brl'),
-    );
-    s.surface(SURFACE.wroughtIron);
-    s.levels(
-      () => {
-        s.box(-0.5, 0.085, -0.008, 0.5, 0.102, 0.008, iron);
-        s.box(-0.5, 0.245, -0.008, 0.5, 0.262, 0.008, iron);
-        for (let i = 0; i < 12; i++) {
-          const x = -0.4 + i * (0.8 / 11);
-          if (Math.abs(x) < 0.04 || Math.abs(x) > 0.43) continue;
-          s.box(x - 0.0065, 0.04, -0.0065, x + 0.0065, 0.29, 0.0065, iron, 'tb');
-          s.cylinder(x, 0, 0.017, 0, 0.29, 0.322, iron, 4);
-        }
-        for (const x of [-0.47, 0, 0.47]) {
-          s.box(x - 0.022, 0.04, -0.022, x + 0.022, 0.296, 0.022, iron, 'b');
-          s.box(x - 0.029, 0.296, -0.029, x + 0.029, 0.31, 0.029, iron);
-          s.blob(x, 0.328, 0, 0.022, 0.022, 0.022, iron, 0);
-        }
-      },
-      () => {
-        for (const x of [-0.47, 0, 0.47]) farBox(s, x - 0.022, 0.04, -0.022, x + 0.022, 0.35, 0.022, iron);
-        for (const y of [0.085, 0.245]) farBox(s, -0.5, y, -0.008, 0.5, y + 0.017, 0.008, iron, 'bkrl');
-        // A few broader uprights stand for the dozen: a solid band would read as a wall.
-        for (const x of [-0.355, -0.235, -0.115, 0.115, 0.235, 0.355])
-          s.quad(
-            [x - 0.01, 0.04, 0],
-            [x + 0.01, 0.04, 0],
-            [x + 0.01, 0.32, 0],
-            [x - 0.01, 0.32, 0],
-            iron,
-            [0, 0, 1],
-          );
-      },
-    );
-    s.surface(SURFACE.plain);
     return s.build();
   },
 };

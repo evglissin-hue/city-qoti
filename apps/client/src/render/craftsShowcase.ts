@@ -39,8 +39,9 @@ export function craftsValley(): Mirror {
     L.road[at(x, CRAFTS.street)] = 3;
     L.road[at(x, CRAFTS.path)] = 1;
   }
-  // The middle of the green is a paved square: nothing grows up in front of what stands there.
-  for (let z = CRAFTS.path + 2; z < CRAFTS.street; z++)
+  // The middle of the green is a paved square, down to the bank: nothing grows up in front of what stands
+  // there, wherever the eye is.
+  for (let z = CRAFTS.path + 2; z < CRAFTS.river - 3; z++)
     for (let x = CRAFTS.x - 8; x < CRAFTS.x + 8; x++) L.road[at(x, z)] = 3;
   for (let x = 0; x < MAP_SIZE; x++)
     for (let k = 0; k < 3; k++) {

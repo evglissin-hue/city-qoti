@@ -3,9 +3,9 @@
 // small chunky primitives with rounded edges, warm paint and a little life on each (a bird, a duck,
 // a book left open), centered on the origin, a tile across at most, under 400 triangles. Small
 // touches are near-only, so a piece far off is its shape and its colors.
-import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
-import { beam, cylX, panel } from '../shapes';
+import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
 import { FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -81,39 +81,6 @@ export const birdTable: Kit = {
         );
       bird(s, 0.03, 0.44, 0.02, 0x8a6a4a);
       s.blob(0.05, 0.465, 0.02, 0.012, 0.012, 0.014, palette.accentRed, 0);
-    });
-    return s.build();
-  },
-};
-
-export const logSeat: Kit = {
-  id: 'log-seat',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 503);
-    const s = builder(opts);
-    // A log split along its length, flat side up, on two chocks; a stump at one end with a cup on it
-    // and a cluster of mushrooms at the other.
-    const bark = vary(palette.bark, rnd, 0.4);
-    const heart = vary(0xd9b98a, rnd, 0.3);
-    s.surface(SURFACE.timber);
-    for (const x of [-0.15, 0.15]) s.box(x - 0.03, 0, -0.05, x + 0.03, 0.05, 0.05, palette.darkWood);
-    cylX(s, -0.21, 0.21, 0.1, 0, 0.065, bark, 7, heart);
-    s.surface(SURFACE.woodGrain);
-    s.box(-0.21, 0.13, -0.055, 0.21, 0.15, 0.055, heart);
-    s.surface(SURFACE.timber);
-    s.cylinder(0.3, 0.02, 0.06, 0.055, 0, 0.16, bark, 7);
-    s.cylinder(0.3, 0.02, 0.052, 0.052, 0.16, 0.165, heart, 7);
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      s.cylinder(0.3, 0.02, 0.016, 0.014, 0.165, 0.2, palette.white, 6);
-      for (let i = 0; i < 3; i++) {
-        const x = -0.27 + i * 0.03;
-        const z = 0.03 - i * 0.025;
-        const h = 0.03 + rnd() * 0.03;
-        s.cylinder(x, z, 0.007, 0.007, 0, h, 0xf1e6cc, 4);
-        s.blob(x, h, z, 0.02, 0.012, 0.02, i === 1 ? palette.accentRed : 0xc98f52, 0);
-      }
     });
     return s.build();
   },
@@ -401,59 +368,6 @@ export const hammock: Kit = {
       s.blob(-0.2, sag(0.17) + 0.01, 0, 0.05, 0.022, 0.07, palette.white, 0);
       s.box(0.05, sag(0.6) - 0.01, -0.03, 0.11, sag(0.6) + 0.005, 0.03, palette.teal);
     });
-    return s.build();
-  },
-};
-
-export const moonBench: Kit = {
-  id: 'moon-bench',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 521);
-    const s = builder(opts);
-    // A bench for looking up from: its back a pale crescent moon, a brass star on its tip, the seat
-    // painted midnight blue. The back faces +z, like the plain bench.
-    s.surface(SURFACE.paintedWood);
-    const night = vary(palette.navy, rnd, 0.2);
-    for (const x of [-0.17, 0.14]) s.rbox(x, 0, -0.05, x + 0.03, 0.11, 0.06, night, 0.008);
-    s.rbox(-0.19, 0.11, -0.06, 0.19, 0.13, 0.06, night, 0.008);
-    const moon = vary(0xf0e2b0, rnd, 0.15);
-    // The crescent: an outer arc of beams, thick in the middle and thin at the horns.
-    const n = 8;
-    for (let i = 0; i < n; i++) {
-      const a0 = Math.PI * 0.08 + (i / n) * Math.PI * 0.84;
-      const a1 = Math.PI * 0.08 + ((i + 1) / n) * Math.PI * 0.84;
-      const t = 0.012 + 0.02 * Math.sin((a0 + a1) / 2);
-      beam(
-        s,
-        [-Math.cos(a0) * 0.18, 0.13 + Math.sin(a0) * 0.22, 0.05],
-        [-Math.cos(a1) * 0.18, 0.13 + Math.sin(a1) * 0.22, 0.05],
-        t,
-        moon,
-      );
-    }
-    s.nearOnly(() => {
-      const tip: V3 = [Math.cos(Math.PI * 0.08) * 0.18, 0.13 + Math.sin(Math.PI * 0.08) * 0.22 + 0.04, 0.05];
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + Math.PI / 2;
-        const b = a + Math.PI / 5;
-        s.tri(
-          tip,
-          [tip[0] + Math.cos(a) * 0.03, tip[1] + Math.sin(a) * 0.03, 0.05],
-          [tip[0] + Math.cos(b) * 0.012, tip[1] + Math.sin(b) * 0.012, 0.05],
-          palette.mustard,
-          [0, 0, 1],
-        );
-        s.tri(
-          tip,
-          [tip[0] + Math.cos(b) * 0.012, tip[1] + Math.sin(b) * 0.012, 0.05],
-          [tip[0] + Math.cos(a) * 0.03, tip[1] + Math.sin(a) * 0.03, 0.05],
-          palette.mustard,
-          [0, 0, -1],
-        );
-      }
-    });
-    s.surface(SURFACE.plain);
     return s.build();
   },
 };

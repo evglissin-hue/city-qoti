@@ -11,10 +11,12 @@ import * as D from './decor';
 import * as Df from './defenses';
 import * as Ep from './eveningPlaces';
 import * as Fe from './festival';
+import * as Fn from './fences';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
 import * as Gd from './garden';
 import * as Gy from './gardens';
+import * as Gt from './gates';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
@@ -28,9 +30,11 @@ import * as N from './nature';
 import * as Ng from './nearGround';
 import * as Pj from './projects';
 import * as R from './residents';
+import * as Se from './seats';
 import * as Sh from './show';
 import * as Sp from './specialized';
 import * as Sw from './steamWorks';
+import * as St from './stores';
 import * as Sd from './storyDecor';
 import * as Sv from './services';
 import * as T from './trees';
@@ -42,6 +46,7 @@ import type { Kit } from './types';
 import * as V from './village';
 import * as Wa from './waterside';
 import * as Wd from './woodland';
+import * as Wl from './walls';
 import * as W from './workplaces';
 import * as Y from './yard';
 
@@ -58,11 +63,11 @@ export const kits: readonly Kit[] = [
   Wa.bankGrass,
   Wa.bankSpires,
   Wa.bankTurf,
-  D.barrels,
+  St.barrels,
   Tr.bathHouseKit,
   Pj.beaconKit,
   Df.bellTowerKit,
-  D.bench,
+  Se.bench,
   T.birch,
   Cz.birdTable,
   Gd.birdbath,
@@ -96,9 +101,9 @@ export const kits: readonly Kit[] = [
   Gr.cottage,
   Sh.countyCup,
   An.cowKit,
-  D.crates,
+  St.crates,
   Wa.cressRaft,
-  Gd.curvedBench,
+  Se.curvedBench,
   V.dairyKit,
   Ng.dandelion,
   Gd.deckChairs,
@@ -110,7 +115,7 @@ export const kits: readonly Kit[] = [
   N.fallenLog,
   W.farmhouseKit,
   Bz.farmstead,
-  D.fence,
+  Fn.fence,
   N.fern,
   Fe.festivalPole,
   Fe.festivalStage,
@@ -129,7 +134,7 @@ export const kits: readonly Kit[] = [
   Cp.fountain,
   Wd.foxglove,
   Cz.gardenBridge,
-  Gd.gardenGate,
+  Gt.gardenGate,
   Ln.gasLampKit,
   Df.gateKitDef,
   Df.gateBanner,
@@ -163,8 +168,8 @@ export const kits: readonly Kit[] = [
   Sd.honeyStand,
   B.house2,
   Ep.innKit,
-  D.ironBench,
-  D.ironRailing,
+  Se.ironBench,
+  Fn.ironRailing,
   Cs.laidHedge,
   Ln.lampPost,
   Ln.lantern,
@@ -173,9 +178,9 @@ export const kits: readonly Kit[] = [
   N.lilyPads,
   Wa.lilyRaft,
   Wd.litter,
-  Cz.logSeat,
+  Se.logSeat,
   Df.lookoutBench,
-  D.lowWall,
+  Wl.lowWall,
   T.maple,
   Sp.marketSquareKit,
   W.marketStallKit,
@@ -187,7 +192,7 @@ export const kits: readonly Kit[] = [
   Gr.merchantHouse,
   Cg.millstoneBench,
   Ng.molehill,
-  Cz.moonBench,
+  Se.moonBench,
   Wa.mooringPiles,
   Gd.mooringPost,
   Ng.mossCushion,
@@ -226,7 +231,7 @@ export const kits: readonly Kit[] = [
   Wa.reedmace,
   N.reeds,
   R.resident,
-  Gd.ringBench,
+  Se.ringBench,
   Tr.riverDockKit,
   Wa.riverStone,
   N.rock,
@@ -240,7 +245,7 @@ export const kits: readonly Kit[] = [
   Sv.schoolKit,
   N.sedge,
   Gn.seeSaw,
-  TD.settle,
+  Se.settle,
   B.shed,
   An.sheepKit,
   V.sheepPastureKit,

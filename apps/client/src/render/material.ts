@@ -137,6 +137,9 @@ export const LAMP_DUSK_FLOOR = 0.9;
 /** From how far off (tiles) a lantern's glass starts to read as one light, and where it is only that. */
 export const LAMP_NEAR = 9;
 export const LAMP_FAR = 30;
+/** Where the lamplighter's lamps have grown to their whole size from across a valley, and what that is. */
+export const LAMP_WHOLE = 52;
+export const LAMP_GROWS = 1.5;
 
 /**
  * The night glow as shader replacements: vertices with the optional `glow` attribute (window panes,
@@ -225,12 +228,31 @@ function patchNightGlow(
           : '',
       ].join('\n'),
     );
-  // The lit glass of a lamp nobody has to round (glow 2 with a dimness of its own) is there by night only:
-  // by day one sees through to the candle.
+  // A lantern's own light (`litGlow` in @qoti/art). The lit glass of a lamp nobody has to round (glow 2 with
+  // hundredths) is there by night only: by day one sees through to the candle. And its shell, the glass from
+  // outside, stands only far off, where a lamp is a point of light: the lamplighter's grow out of the flame
+  // with distance till they show round their own hats.
   if (lamp)
     shader.vertexShader = shader.vertexShader.replace(
       '#include <begin_vertex>',
-      `#include <begin_vertex>\nif (glow > 1.5 && glow < 2.5 && uNight <= 0.0 && abs(fract(fract(glow) * 5.0 + 0.5) - 0.5) > 0.025) transformed = vec3(0.0);`,
+      [
+        '#include <begin_vertex>',
+        'if (glow > 1.5 && glow < 3.5) {',
+        '  float qRest = abs(fract(fract(glow) * 5.0 + 0.5) - 0.5);',
+        '  if (glow < 2.5 && uNight <= 0.0 && qRest > 0.025) transformed = vec3(0.0);',
+        '  else if (qRest > 0.4625) {',
+        '    vec4 qAt = vec4(glow > 2.5 ? vec3(0.0) : transformed, 1.0);',
+        '    #ifdef USE_INSTANCING',
+        '    qAt = instanceMatrix * qAt;',
+        '    #endif',
+        '    #ifdef USE_BATCHING',
+        '    qAt = batchingMatrix * qAt;',
+        '    #endif',
+        '    float qOff = distance((modelMatrix * qAt).xyz, cameraPosition);',
+        `    transformed *= glow > 2.5 ? ${LAMP_GROWS.toFixed(2)} * smoothstep(${LAMP_NEAR.toFixed(1)}, ${LAMP_WHOLE.toFixed(1)}, qOff) : step(${LAMP_FAR.toFixed(1)}, qOff);`,
+        '  }',
+        '}',
+      ].join('\n'),
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(

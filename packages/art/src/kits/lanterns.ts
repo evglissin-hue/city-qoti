@@ -11,7 +11,7 @@ import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { bar, block, curl, lathe, rod, tone, type Turn } from './handwork';
+import { bar, block, cobble, curl, lathe, rod, tone, type Turn } from './handwork';
 import { flameBox, GLASS_TAPER, lampGlass, litGlass, type FlameBox, type LampLight } from './lamplight';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -37,21 +37,21 @@ interface Head {
 /** A hat's outline in half widths of the glass: [half width, height over the glass's top, wear]. */
 const HATS: Readonly<Record<Head['hat'], readonly (readonly [number, number, number])[]>> = {
   bell: [
-    [1.62, 0.2, 0.05],
-    [0.98, 0.42, 0],
+    [1.44, 0.2, 0.05],
+    [0.96, 0.4, 0],
     [0.58, 0.86, 0.04],
     [0.3, 1.34, 0.12],
     [0.17, 1.46, 0],
   ],
   hood: [
-    [1.5, 0.2, 0.05],
-    [1.34, 0.52, 0.02],
-    [0.86, 0.98, 0.1],
+    [1.36, 0.2, 0.05],
+    [1.22, 0.5, 0.02],
+    [0.8, 0.96, 0.1],
     [0.3, 1.2, 0.16],
     [0.2, 1.34, 0],
   ],
   cone: [
-    [1.66, 0.22, 0.04],
+    [1.5, 0.22, 0.04],
     [0.5, 1.5, 0.08],
     [0.24, 1.72, 0.14],
     [0.24, 1.86, 0],
@@ -59,7 +59,7 @@ const HATS: Readonly<Record<Head['hat'], readonly (readonly [number, number, num
     [0.1, 2.06, 0],
   ],
   crown: [
-    [1.42, 0.2, 0.05],
+    [1.34, 0.2, 0.05],
     [0.72, 0.78, 0.04],
     [0.46, 0.86, -0.3],
     [0.46, 1.08, -0.3],
@@ -388,21 +388,20 @@ export const hangingLantern: Kit = {
         rod(s, [hook[2]!, hook[4]!, hook[6]!, hook[8]!], 0.011, iron, { sides: 3 });
       },
     );
-    // A few river stones to steady it.
+    // Three river stones to steady it.
     s.surface(SURFACE.stone);
     s.nearOnly(() => {
-      for (let i = 0; i < 4; i++) {
-        const a = i * 1.7 + rnd();
-        const r = 0.03 + rnd() * 0.012;
-        s.blob(
+      for (let i = 0; i < 3; i++) {
+        const a = 0.5 + i * 2.1 + rnd() * 0.5;
+        const r = 0.026 + rnd() * 0.008;
+        cobble(
+          s,
           Math.cos(a) * r,
-          0.0125,
           Math.sin(a) * r,
-          0.018 + rnd() * 0.008,
-          0.0125,
-          0.015,
-          vary(palette.stone, rnd, 1.4),
-          0,
+          0.021 + rnd() * 0.007,
+          0.017,
+          vary(palette.stone, rnd, 1.6),
+          rnd,
         );
       }
     });
@@ -637,19 +636,17 @@ export const oldTownLanternKit: Kit = {
     s.surface(SURFACE.stone);
     s.levels(
       () => {
-        for (let i = 0; i < 5; i++) {
-          const a = i * 1.257 + 0.3;
-          const r = 0.052 + rnd() * 0.008;
-          const h = 0.02 + rnd() * 0.007;
-          s.blob(
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.047 + 0.2;
+          const r = 0.047 + rnd() * 0.006;
+          cobble(
+            s,
             Math.cos(a) * r,
-            h,
             Math.sin(a) * r,
-            0.026 + rnd() * 0.008,
-            h,
-            0.022,
-            vary(stone, rnd, 1.3),
-            0,
+            0.029 + rnd() * 0.006,
+            0.032 + rnd() * 0.012,
+            vary(stone, rnd, 1.6),
+            rnd,
           );
         }
       },

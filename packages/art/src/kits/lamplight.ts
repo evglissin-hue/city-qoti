@@ -67,6 +67,8 @@ export const GLASS_TAPER = 0.8;
 const HEART = 0.55;
 /** The top of the candle, up from the foot. */
 const WICK = 0.36;
+/** How dim the glass is right behind the flame: the flame must stand out from it. */
+const BEHIND = 0.58;
 
 // A lit lantern is not a lit box. The flame is the bright thing; the glass behind it takes its light,
 // most right behind the flame and least in the corners. So the glow of a lamp's lit face carries, past
@@ -75,6 +77,12 @@ const WICK = 0.36;
 // glass) burns at full strength as ever. The kit material reads it back (apps/client render/material.ts).
 const DIM_FROM = 0.01;
 const DIM_SPAN = 0.08;
+/**
+ * The hundredths of a lamp's shell: the outside of its glass, whole and bright, which the material leaves
+ * out up close (one looks in at the flame) and draws from across a green, where a lamp is a point of light
+ * and its hat would hide it from above.
+ */
+const SHELL = 0.095;
 
 /** The glow of a point of a lit lamp: `base` 2 (every night) or 3 (the lamplighter's), its light, and how
  * dim it is there, 0 the flame to 1 the corner of a pane. */
@@ -83,16 +91,20 @@ export function litGlow(base: 2 | 3, light: LampLight, dim: number): number {
 }
 
 /** What a lamp's glow says (`litGlow` read back): `dim` is null on a flame that burns whole. */
-export function readLampGlow(glow: number): { base: 2 | 3; light: LampLight; dim: number | null } | null {
+export function readLampGlow(
+  glow: number,
+): { base: 2 | 3; light: LampLight; dim: number | null; shell: boolean } | null {
   if (glow < 1.5 || glow > 3.5) return null;
   const base = glow < 2.75 ? 2 : 3;
   const k = (glow - base) * 5;
   const i = Math.min(2, Math.floor(k + 0.5));
   const rest = (k - i) / 5;
+  const shell = rest > (DIM_FROM + DIM_SPAN + SHELL) / 2;
   return {
+    shell,
     base,
     light: (['old', 'steam', 'bright'] as const)[i]!,
-    dim: rest < DIM_FROM / 2 ? null : Math.min(1, Math.max(0, (rest - DIM_FROM) / DIM_SPAN)),
+    dim: shell || rest < DIM_FROM / 2 ? null : Math.min(1, Math.max(0, (rest - DIM_FROM) / DIM_SPAN)),
   };
 }
 
@@ -112,10 +124,9 @@ function paneAt(b: FlameBox, k: number, u: number, v: number, out: number): V3 {
   ];
 }
 
-/** The strokes of light on a pane, bottom left to top right: [left, right] at the foot and at the top. */
+/** The stroke of light on a pane, bottom left to top right: [left, right] at the foot and at the top. */
 const GLINTS: readonly (readonly [u0: number, u1: number, v0: number, v1: number, slant: number])[] = [
-  [-0.84, -0.52, 0.5, 0.93, 0.34],
-  [-0.38, -0.27, 0.62, 0.93, 0.25],
+  [-0.8, -0.4, 0.36, 0.9, 0.42],
 ];
 
 function glints(b: FlameBox, out: number, draw: (q: readonly V3[], n: V3) => void): void {
@@ -194,15 +205,15 @@ export function litGlass(
   };
   const rim: P[] = [
     [-1, 0, 1],
-    [0, 0, 0.8],
+    [0, 0, 0.9],
     [1, 0, 1],
-    [1, HEART, 0.78],
+    [1, HEART, 0.88],
     [1, 1, 1],
-    [0, 1, 0.74],
+    [0, 1, 0.86],
     [-1, 1, 1],
-    [-1, HEART, 0.78],
+    [-1, HEART, 0.88],
   ];
-  const mid: P = [0, HEART, how === 'far' ? 0.25 : 0.34];
+  const mid: P = [0, HEART, how === 'far' ? 0.3 : BEHIND];
   for (let k = 0; k < 4; k++) {
     const p = paneAt(b, k, 0, 0.5, 1);
     const n = unit([b.center[0] - p[0], 0, b.center[2] - p[2]]);
@@ -211,13 +222,36 @@ export function litGlass(
       continue;
     }
     // A ring halfway out, so the light falls off as light does and not in a straight line.
-    const ring = rim.map(([u, v, d]): P => [u * 0.52, HEART + (v - HEART) * 0.52, 0.34 + (d - 0.34) * 0.36]);
+    const ring = rim.map(([u, v, d]): P => [
+      u * 0.5,
+      HEART + (v - HEART) * 0.5,
+      BEHIND + (d - BEHIND) * 0.55,
+    ]);
     for (let j = 0; j < 8; j++) {
       const i = (j + 1) % 8;
       tri(k, n, mid, ring[j]!, ring[i]!);
       tri(k, n, ring[j]!, rim[j]!, rim[i]!);
       tri(k, n, ring[j]!, rim[i]!, ring[i]!);
     }
+  }
+  // The same panes from outside, and a lid, for when the lamp is far off.
+  const out = base + LIGHT_GLOW[light] + SHELL;
+  for (let k = 0; k < 4; k++) {
+    const p = paneAt(b, k, 0, 0.5, 1);
+    const n = unit([p[0] - b.center[0], 0, p[2] - b.center[2]]);
+    const [q0, q1, q2, q3] = [
+      paneAt(b, k, -1, 0, 1),
+      paneAt(b, k, 1, 0, 1),
+      paneAt(b, k, 1, 1, 1),
+      paneAt(b, k, -1, 1, 1),
+    ];
+    const top: V3 = [b.center[0], b.center[1] + b.half[1], b.center[2]];
+    for (const [a, c, d, m] of [
+      [q0, q1, q2, n],
+      [q0, q2, q3, n],
+      [top, q3, q2, [0, 1, 0]],
+    ] as [V3, V3, V3, V3][])
+      s.triG(a, c, d, m, [heart, heart, heart], [out, out, out]);
   }
   if (how === 'far') {
     s.surface(was);
@@ -226,8 +260,8 @@ export function litGlass(
   // Under the hat, and the tray the candle stands in.
   for (const [v, up, m, e] of how === 'near'
     ? ([
-        [0.99, -1, 0.42, 0.94],
-        [0.01, 1, 0.5, 0.92],
+        [0.99, -1, 0.66, 0.97],
+        [0.01, 1, 0.7, 0.97],
       ] as const)
     : []) {
     const c: V3 = [b.center[0], b.center[1] + b.half[1] * (v * 2 - 1), b.center[2]];
@@ -290,7 +324,7 @@ export function litGlass(
       mixHex(WAX, lamp, 0.4),
     );
   glints(b, 1, (q, n) => {
-    const c = [0.86, 0.86, 0.72, 0.72].map((d) => [hex(d * 0.7), g(d)] as const);
+    const c = [0.9, 0.9, 0.76, 0.76].map((d) => [hex(d * 0.7), g(d)] as const);
     for (const [i, j, k] of [
       [0, 1, 2],
       [0, 2, 3],
@@ -390,7 +424,7 @@ export function lampGlass(
           { x: cx, z: cz },
         );
       }
-      const sky = 0xe4eef4;
+      const sky = 0xdcebf2;
       glints(b, 0.955, (q, n) => {
         s.triN(q[0]!, q[1]!, q[2]!, n, tone(sky, -0.12), tone(sky, -0.12), sky);
         s.triN(q[0]!, q[2]!, q[3]!, n, tone(sky, -0.12), sky, sky);

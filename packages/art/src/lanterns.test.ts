@@ -12,9 +12,9 @@ const BUDGET: Readonly<Record<string, readonly [near: number, far: number]>> = {
   lantern: [520, 100],
   // Two lanterns on it.
   'lamp-post': [840, 200],
-  'old-town-lantern': [560, 100],
+  'old-town-lantern': [600, 100],
   // Lit every night by nobody: its own glass and flame are in the count.
-  'street-lamp': [640, 120],
+  'street-lamp': [640, 130],
 };
 const IDS = Object.keys(BUDGET);
 

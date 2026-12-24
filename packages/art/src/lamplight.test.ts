@@ -255,6 +255,13 @@ describe('lamplight (R3F)', () => {
     for (let i = 0; i < glow.count; i++) {
       const l = readLampGlow(glow.getX(i))!;
       expect(l.base).toBe(LAMP_LIT_GLOW);
+      // The shell, for when the lamp is far off, is the glass from outside and nothing else.
+      if (l.shell) {
+        expect(Math.max(Math.abs(pos.getX(i)), Math.abs(pos.getZ(i))) > 0.39 || pos.getY(i) > 0.49).toBe(
+          true,
+        );
+        continue;
+      }
       expect(l.dim).not.toBeNull();
       dims.push({ r: Math.hypot(pos.getX(i), pos.getZ(i)), dim: l.dim! });
     }
@@ -265,7 +272,7 @@ describe('lamplight (R3F)', () => {
     const corner = dims.filter((d) => d.r > 0.52).map((d) => d.dim);
     const middle = dims.filter((d) => d.r > 0.36 && d.r < 0.45).map((d) => d.dim);
     expect(Math.min(...corner)).toBeGreaterThan(0.55);
-    expect(Math.min(...middle)).toBeLessThan(0.4);
+    expect(Math.min(...middle)).toBeLessThan(0.7);
   });
 
   it("writes a flame's light after the point of its glow: a candle 0, gas 0.2, electric 0.4", () => {

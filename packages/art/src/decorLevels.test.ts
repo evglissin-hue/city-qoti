@@ -84,7 +84,7 @@ describe('decor far levels (V2C)', () => {
       barrels: [SURFACE.woodGrain, SURFACE.wroughtIron],
       bench: [SURFACE.woodGrain],
       birdbath: [SURFACE.stone],
-      crates: [SURFACE.woodGrain, SURFACE.wroughtIron],
+      crates: [SURFACE.woodGrain],
       fence: [SURFACE.paintedWood, SURFACE.woodGrain],
       'flower-bed': [SURFACE.stone],
       'herb-planter': [SURFACE.woodGrain],
