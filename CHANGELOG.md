@@ -9,6 +9,13 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
 - Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
 - Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
+- The beasts of the valley are painted afresh and keep days of their own: three breeds of sheep, shorn as spring ends, cows at the gate at milking, a ram with something to prove, dogs that turn three times before they lie down, a cat on every warm wall (V9B).
+- Wild things can be watched for: hares boxing in the first days of spring, a badger along the wood's edge at night, an otter on its back with a fish, an owl on somebody's gable, and rooks that leave the tall trees at first light and come home to them at dusk, all talking (V9B).
+- The small ones go by the flowers: eight butterflies, each in its weeks and on a bloom that is really out, bees, dragonflies along the river, moths at the lamps, glow worms in early summer and ducklings in a line (V9B).
+- The hour happens to the valley now: the sun reaches the hills, then the roofs, then the street; evenings run long and gold, a blue hour follows them with a light in every window, and a full moon is worth going out in (V9C).
+- A rain day has a story: a fair morning, a shelf of cloud coming over the hills, rain that lands and shines and runs in the gutters, and an evening with puddles in it and now and then a bow (V9C).
+- Snow knows how old it is, which roofs face the sun and where people walk; fog is a bank with a top, and the clock tower stands out of it; a gust can be seen crossing the hay (V9C).
+- Thunder lights the valley in two paints for a blink, never more than two beats to a stroke, and with calm motion it is only a glow behind the cloud (V9C).
 
 ## 2026-12-25: E1 Two at the table
 

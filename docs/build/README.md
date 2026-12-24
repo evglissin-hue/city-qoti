@@ -143,8 +143,8 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | V8B The river | V8, after V7 | parallel (Opus) | `cycle-v8b-river.md` | V7 | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V8C Meadow and hill | V8, after V7 | after V8A and V8B (Opus) | `cycle-v8c-meadow-and-hill.md` | V8A, V8B | built 2026-12-24, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V9A Joiner, mason and smith | V9, after V8 | parallel (Opus) | `cycle-v9a-joiner-mason-smith.md` | V8C | in progress |
-| V9B Beasts and birds | V9, after V8 | parallel (Opus) | `cycle-v9b-beasts-and-birds.md` | V8C | in progress |
-| V9C Weather and hour | V9, after V8 | parallel (Opus) | `cycle-v9c-weather-and-hour.md` | V8C | in progress |
+| V9B Beasts and birds | V9, after V8 | parallel (Opus) | `cycle-v9b-beasts-and-birds.md` | V8C | built 2026-12-24, joined on `cycle/v9-stone-boat-and-beast`: [#106](https://github.com/evglissin-hue/city-qoti/pull/106) |
+| V9C Weather and hour | V9, after V8 | parallel (Opus) | `cycle-v9c-weather-and-hour.md` | V8C | built 2026-12-24, joined on `cycle/v9-stone-boat-and-beast`: [#106](https://github.com/evglissin-hue/city-qoti/pull/106) |
 | V9D What people plant | V9, after V8 | parallel (Opus) | `cycle-v9d-what-people-plant.md` | V8C | built 2026-12-24, joined on `cycle/v9-stone-boat-and-beast`: [#106](https://github.com/evglissin-hue/city-qoti/pull/106) |
 | V9E Doors, windows and faces | V9, after V8 | parallel (Opus) | `cycle-v9e-doors-windows-faces.md` | V8C | in progress |
 | I4.5 The wider valley's contracts | I4 wave two | serial (the wave two master, on its hub `cycle/i4y-integration`) | `cycle-i4-5-contracts.md` | I4X on `main` | brief drafted by I4X (2026-12-21) with the plan and proposed rulings W1 to W18 in `i4-wave-two-notes.md`; I4.5 confirms them and writes the wave's briefs (proposed I4J to I4R, then I4Y) |
