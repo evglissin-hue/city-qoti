@@ -57,6 +57,7 @@ import {
 import { hash2 } from '../coords';
 import { drawDef } from '../defs';
 import {
+  buildingKey,
   buildingKitOptions,
   buildingMatrix,
   buildingVariantGeometry,
@@ -143,12 +144,18 @@ interface Rookery {
   field: Spot;
 }
 
+const gables = new Map<string, Spot | null>();
 /** The end of a house's ridge: the highest of its corners off the chimney, and the one of them farthest out. In world units. */
 export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null {
   const b = mirror.buildings.get(id);
   const def = b && drawDef(b.def);
   const kit = def ? kitById.get(artKitId(def.art)) : undefined;
   if (!b || !kit) return null;
+  // (Read once for each house as it stands: it takes the whole kit.)
+  const key = `${b.id}|${b.x}|${b.z}|${b.rot}|${buildingKey(b, 'low')}`;
+  const known = gables.get(key);
+  if (known !== undefined) return known;
+  if (gables.size > 200) gables.clear();
   const opts = buildingKitOptions(b);
   const stacks = moduleAnchors(kit.anchors?.(opts) ?? {}, opts).smoke ?? [];
   const g = buildingVariantGeometry(b, 'low');
@@ -168,7 +175,10 @@ export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null
     }
   }
   g.dispose();
-  if (far < 0) return null;
+  if (far < 0) {
+    gables.set(key, null);
+    return null;
+  }
   // A step in from the very end, so both feet are on it.
   const k = far > 0.2 ? (far - 0.1) / far : 1;
   v.x *= k;
@@ -176,7 +186,9 @@ export function gableOf(mirror: LayerContext['mirror'], id: number): Spot | null
   v.applyMatrix4(
     buildingMatrix(b.def, b.x, b.z, b.rot, standLevel(mirror, b.def, b.x, b.z, b.rot), new Matrix4()),
   );
-  return { x: v.x, y: v.y, z: v.z };
+  const spot = { x: v.x, y: v.y, z: v.z };
+  gables.set(key, spot);
+  return spot;
 }
 
 interface StorkPools {

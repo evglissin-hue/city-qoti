@@ -171,16 +171,24 @@ export function crittersLayer(): RenderLayer {
   function setCaps(): void {
     if (!ctx || !env) return;
     const [fc, sc] = CRITTER_CAP[env.critters];
-    if (flyers && flyers.cap === fc && swimmers && swimmers.cap === sc) return;
+    if ((flyers?.cap ?? 0) === fc && (swimmers?.cap ?? 0) === sc) return;
+    const [fly, swim] = [flyers?.mesh.material, swimmers?.mesh.material];
     for (const h of [flyers, swimmers]) {
       if (!h) continue;
       ctx.scene.remove(h.mesh);
       h.mesh.geometry.dispose();
     }
-    flyers = herd(flyerParts(), flyers?.mesh.material ?? flyerMat(env), fc);
-    swimmers = herd(swimmerParts(), swimmers?.mesh.material ?? swimMat(env), sc);
-    ctx.scene.add(flyers.mesh, swimmers.mesh);
+    flyers = swimmers = null;
     key = '';
+    // (Low has none: nothing is built for it.)
+    if (fc + sc === 0) {
+      fly?.dispose();
+      swim?.dispose();
+      return;
+    }
+    flyers = herd(flyerParts(), fly ?? flyerMat(env), fc);
+    swimmers = herd(swimmerParts(), swim ?? swimMat(env), sc);
+    ctx.scene.add(flyers.mesh, swimmers.mesh);
   }
 
   const blooms: Plant[] = [];
