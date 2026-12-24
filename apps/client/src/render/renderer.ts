@@ -222,6 +222,7 @@ const STROLL_UP = 1.8;
 const STROLL_NEAR = 0.07;
 /** And how far it looks through the leaves it stands in: not to the ground before it, nor to your back. */
 const STROLL_THROUGH = 1.15;
+const STROLL_BACK = 0.35;
 const STROLL_FOCUS = 5;
 /** Over a grown-up's hat, where a word of theirs hangs (tiles). */
 const HEAD_ROOM = 0.56;
@@ -1034,7 +1035,12 @@ export class Renderer implements RenderApi {
     this.strollQuat.setFromEuler(this.strollEuler);
     cam.position.copy(this.strollAt);
     cam.quaternion.slerp(this.strollQuat, k);
-    const close = STROLL_NEAR + (STROLL_THROUGH - STROLL_NEAR) * pose.through;
+    const off = me ? Math.hypot(me.x - pose.x, me.z - pose.z) - STROLL_BACK : STROLL_THROUGH;
+    const close = MathUtils.lerp(
+      STROLL_NEAR,
+      MathUtils.clamp(off, STROLL_NEAR, STROLL_THROUGH),
+      pose.through,
+    );
     const near = cam.near + (close - cam.near) * k;
     this.setLens(FOV + (pose.fov - FOV) * k, near);
     cam.updateMatrixWorld();

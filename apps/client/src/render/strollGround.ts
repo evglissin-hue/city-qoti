@@ -27,6 +27,8 @@ const BY_FEET = 0.95;
 const BY_EYE = 3;
 /** And round the seat at the end, where the camera looks about for a view of it. */
 const BY_SEAT = 6;
+/** Within this of the way a tree is measured as it is drawn close to, with every spray out on its boughs. */
+const CLOSE_TO = 2;
 
 interface Size {
   /** Half its width at the foot, at a head's height and at an eye's; 0 where there is nothing of it there. */
@@ -127,10 +129,11 @@ export function standsBy(
     const at = standing(tree, tx, tz);
     const stage = treeStage(v);
     const shape = stage === 3 ? shapeAt(at, tx, tz) : 0;
-    const s = sized(`tree:${def.species}:${stage}:${shape}`, () =>
+    const lod = off <= CLOSE_TO ? 'high' : 'low';
+    const s = sized(`tree:${def.species}:${stage}:${shape}:${lod}`, () =>
       kitById
         .get(def.art.kit)!
-        .build({ stage, seed: 17 + shape * 31 + def.species * 7, lod: 'low', params: { shape } }),
+        .build({ stage, seed: 17 + shape * 31 + def.species * 7, lod, params: { shape } }),
     );
     const [x, z] = trunkAt(at, tx, tz);
     if (off <= 1 && s.head > 0 && nearWay(way, x, z) < BY_FEET + s.head)

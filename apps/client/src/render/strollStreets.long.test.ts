@@ -18,7 +18,7 @@ const FRAME = 0.1;
 const STEP = FRAME / 1.8;
 
 it.for(['grown', 'town'])(
-  'stands clear of every crown all the way through the %s fixture',
+  'stands clear of every crown, or looks through it, all the way through the %s fixture',
   { timeout: 120_000 },
   (name) => {
     const file = readFileSync(new URL(`../app/fixtures/${name}.qoti`, import.meta.url));
@@ -63,10 +63,11 @@ it.for(['grown', 'town'])(
       frames++;
       if (p.through > 0.5) through++;
       const deep = Math.max(...scene.talls.map((t) => t.r - Math.hypot(t.x - p.x, t.z - p.z)));
-      expect(deep, `in a crown at step ${step.toFixed(1)}`).toBeLessThan(0.1);
+      if (deep > 0.1)
+        expect(p.through, `leaves over the lens at step ${step.toFixed(1)}`).toBeGreaterThan(0.2);
     }
     expect(scene.talls.length).toBeGreaterThan(20);
-    // Now and then a bough has to give way; most evenings none does.
-    expect(through / frames).toBeLessThan(0.05);
+    // Where two crowns meet over a street the nearest leaves give way; for most of a walk nothing has to.
+    expect(through / frames).toBeLessThan(0.25);
   },
 );
