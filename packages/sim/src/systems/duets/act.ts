@@ -26,8 +26,8 @@ export interface Left {
   refs?: EntityId[];
   /** Which tile remembers it, where that is not the one it was begun at. */
   at?: number;
-  /** What it leaves to be heard (contracts `DuetDone.tune`). */
-  tune?: number[];
+  /** What it leaves that is its own (contracts `DuetDone.kept`). */
+  kept?: number[];
 }
 
 export interface DuetAct {

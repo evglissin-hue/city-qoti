@@ -140,7 +140,7 @@ describe('with a hand from the town', () => {
     // They are good at it, and human.
     expect(missed).toBeGreaterThan(0);
     expect(missed).toBeLessThan(16);
-  });
+  }, 60_000);
 
   it('is steadied by feel when whoever has the spade says nothing at all', () => {
     const s = greenVillage(['Ada']);

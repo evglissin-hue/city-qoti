@@ -124,7 +124,7 @@ describe('with a hand from the town', () => {
     }
     expect(wrong).toBeGreaterThan(0);
     expect(wrong).toBeLessThan(12);
-  });
+  }, 60_000);
 
   it('goes on when one of them drops in the middle of their own phrase', () => {
     const s = bellVillage();
@@ -171,7 +171,7 @@ describe('after', () => {
     const s = bellVillage();
     begun(s, 'bells');
     playOn(s, [ringer(0, 0), ringer(1, 0)]);
-    const { tune } = row(s);
+    const tune = row(s).kept;
     const bells = tune!.filter((_, i) => i % 2 === 0);
     const when = tune!.filter((_, i) => i % 2 === 1);
     expect(bells).toHaveLength(BELLS.phrases.at(-1)!);

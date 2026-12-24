@@ -14,7 +14,7 @@ import { figureOf } from '../founders';
 import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
 import { loopOf, stepsOf } from './mine';
 
 /** Where a walker stands to begin with, off the end of the deck, and how far short of the middle they stop. */
@@ -62,6 +62,9 @@ interface Walker {
   waits: number;
   loop: number;
 }
+
+/** How big a loop is drawn, in tiles, for how much of it is out (of a hundred). */
+export const loopSize = (out: number): number => 0.03 + (out / 100) * 0.12;
 
 export class BridgeScene implements Scene {
   readonly walkers: [Walker, Walker];
@@ -191,14 +194,18 @@ export class BridgeScene implements Scene {
 
   /** How big a loop is drawn, in tiles. */
   size(hand: 0 | 1): number {
-    return 0.03 + (this.walkers[hand].loop / 100) * 0.12;
+    return loopSize(this.walkers[hand].loop);
   }
 
   people(m: Mirror, d: Duet): Player[] {
     const g = this.ground;
     const { plate } = this;
     const out: Player[] = [];
-    const world = (p: { x: number; z: number; heading: number }): { x: number; z: number; heading: number } => {
+    const world = (p: {
+      x: number;
+      z: number;
+      heading: number;
+    }): { x: number; z: number; heading: number } => {
       const [x, z] = toWorld(g, p.x, p.z);
       return { x, z, heading: g.heading + p.heading };
     };
@@ -216,10 +223,20 @@ export class BridgeScene implements Scene {
         const at = world(p);
         const w = this.walkers[i];
         if (this.up > 0.7)
-          return { ...at, heading: g.heading + (i === 0 ? 0.35 : -0.35), motion: this.up > 4.6 ? AgentAnim.idle : MOTION.waveStill, phase: 0 };
+          return {
+            ...at,
+            heading: g.heading + (i === 0 ? 0.35 : -0.35),
+            motion: this.up > 4.6 ? AgentAnim.idle : MOTION.waveStill,
+            phase: 0,
+          };
         if (this.tied > 0) {
           const breath = Math.sin(now * 1.8 + i * 2) * 0.02;
-          return { ...at, motion: MOTION.task, kind: TASK.steady, phase: Math.max(0, 1 - w.loop / 100 + breath) };
+          return {
+            ...at,
+            motion: MOTION.task,
+            kind: TASK.steady,
+            phase: Math.max(0, 1 - w.loop / 100 + breath),
+          };
         }
         // Between two steps they stand with their feet together, and wait for the other.
         const part = w.steps - Math.floor(w.steps);
@@ -250,7 +267,7 @@ export class BridgeScene implements Scene {
       const some = crowd(m, g, spots, [0, 0], busy, 8);
       some.forEach((w, k) => {
         busy.add(w.id);
-        out.push(this.crosses(w, s, k));
+        if (!inTheLight(plate, w)) out.push(this.crosses(w, s, k));
       });
     }
     return out;
@@ -259,7 +276,12 @@ export class BridgeScene implements Scene {
   /** Somebody on a bank: they count and clap, and once it is open they walk over to the other one. */
   private crosses(w: Watcher, s: 1 | -1, k: number): Player {
     const g = this.ground;
-    const still = watcher(w, (own) => (this.up > 0.1 + own * 0.3 && this.up < 9) || (this.tied < 0 && own > 0.5 && this.walkers[0].steps > 1));
+    const still = watcher(
+      w,
+      (own) =>
+        (this.up > 0.1 + own * 0.3 && this.up < 9) ||
+        (this.tied < 0 && own > 0.5 && this.walkers[0].steps > 1),
+    );
     const lane = s * (0.17 + (k % 2) * 0.07);
     const from = s * (g.half + 0.1);
     const long = g.half * 2 + 0.2 + (k % 3) * 0.3;

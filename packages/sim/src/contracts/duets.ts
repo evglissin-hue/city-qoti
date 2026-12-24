@@ -82,10 +82,11 @@ export interface DuetDone {
   /** The Chronicle's entry, whose picture it keeps. */
   entry?: EntityId;
   /**
-   * What the bells were left ringing (Ring them in): the last phrase of it, a pair a note, the bell (1 the big
-   * one) and the counts since the first. The tower rings it of an evening from then on.
+   * What an act left that is its own. The bells: the last phrase of it, a pair a note, the bell (1 the big one)
+   * and the counts since the first, which the tower rings of an evening from then on. The bridge: how much of
+   * each hand's loop is in the bow, of a hundred, for the one on the plate is the one they tied.
    */
-  tune?: number[];
+  kept?: number[];
 }
 
 /** An act whose moment has come: the act, the day index it came, where, and what it is done to. */

@@ -11,6 +11,7 @@ import * as D from './decor';
 import * as Df from './defenses';
 import * as Du from './duets';
 import * as DuB from './duetBells';
+import * as DuBr from './duetBridge';
 import * as DuL from './duetLamps';
 import * as DuO from './duetOak';
 import * as Ep from './eveningPlaces';
@@ -217,6 +218,7 @@ export const kits: readonly Kit[] = [
   D.planter,
   Gd.planterWall,
   DuB.plaqueBells,
+  DuBr.plaqueBridge,
   Du.plaqueFrame,
   DuL.plaqueLamps,
   DuO.plaqueOak,

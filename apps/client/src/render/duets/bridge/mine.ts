@@ -2,6 +2,7 @@
 // taken as the key goes down, and a loop comes out for as long as it is held.
 import { BRIDGE } from '@qoti/content';
 import { BRIDGE_AT, BRIDGE_NOW, BRIDGE_WORD, loopAt, type Duet } from '@qoti/sim';
+import { TRUST } from '../mine';
 
 export const mine: {
   /** Steps this hand's own feet have taken, and when the last of them was. */
@@ -39,6 +40,8 @@ export const footOf = (steps: number): number => (steps % 2 === 0 ? BRIDGE_WORD.
 export function mayStep(d: Duet, hand: 0 | 1, count: number): boolean {
   const { data } = d;
   if (data[BRIDGE_AT.now] !== BRIDGE_NOW.walk || count < data[BRIDGE_AT.next]!) return false;
+  // A step that has not come back by now never got there, and the foot goes back where it was.
+  if (count - mine.stepAt > TRUST) mine.steps = Math.min(mine.steps, data[BRIDGE_AT.steps + hand]!);
   const n = stepsOf(d, hand, hand);
   return n < BRIDGE.steps && n <= data[BRIDGE_AT.steps + other(hand)]! && count - mine.stepAt >= BRIDGE.step;
 }

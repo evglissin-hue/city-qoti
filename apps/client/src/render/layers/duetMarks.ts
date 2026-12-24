@@ -1,4 +1,12 @@
-import { kitById, oakSapling, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
+import {
+  bowGeometry,
+  kitById,
+  oakSapling,
+  PLAQUE_FACES,
+  ropePeg,
+  taperCrock,
+  type PlaqueFace,
+} from '@qoti/art';
 import {
   alongOf,
   asideOf,
@@ -19,6 +27,8 @@ import {
 } from 'three';
 import { bellsAtRest } from '../duets/bells/rest';
 import { bellsGround } from '../duets/bells/scene';
+import { postAtRest, postSpots } from '../duets/bridge/rest';
+import { loopSize } from '../duets/bridge/scene';
 import { frameLayout } from '../duets/frame/scene';
 import { toWorld } from '../duets/ground';
 import { holdLamps } from '../duets/lamps/hold';
@@ -49,6 +59,7 @@ export interface MarkSpot {
 
 const MARKS: Readonly<Record<string, () => BufferGeometry>> = {
   bells: bellsAtRest,
+  bridge: postAtRest,
   frame: () => ropePeg(1),
   lamps: () => taperCrock(1),
   oak: oakAtRest,
@@ -61,7 +72,8 @@ function walkRow(m: LayerContext['mirror'], [, , tile, last]: DuetReady): LampRo
 
 /** Every place an act's mark stands: a walk has two ends, and one of these at each. */
 export function markSpots(m: LayerContext['mirror'], ready: DuetReady): MarkSpot[] {
-  const [act] = ready;
+  const [act, , tile] = ready;
+  if (act === 'bridge') return postSpots(m, tile).map((s) => ({ act, high: 0.72, ...s }));
   const walk = act === 'lamps' ? walkRow(m, ready) : null;
   if (!walk) return [markSpot(m, ready)];
   return ([0, 1] as const).map((hand) => {
@@ -80,6 +92,10 @@ export function markSpot(m: LayerContext['mirror'], [act, , tile, subject]: Duet
       const [x, z] = toWorld(l, l.bent.w / 2 + 0.55, l.haul[0][1] - 0.55);
       return { act, x, z, heading: l.heading + 0.35 };
     }
+  }
+  if (act === 'bridge') {
+    const [first] = postSpots(m, tile);
+    if (first) return { act, high: 0.72, ...first };
   }
   if (act === 'lamps') {
     const ends = markSpots(m, [act, 0, tile, subject]);
@@ -103,6 +119,7 @@ const FACES = {
 
 /** How the words are on each act's plate: cast in bronze, cut or burned in timber, painted in cream on enamel. */
 const CUTS: Readonly<Record<string, Cut>> = {
+  bridge: { dark: 'rgba(240, 240, 232, 0.95)', light: 'rgba(14, 18, 24, 0.6)', ...FACES },
   bells: { dark: 'rgba(61, 41, 12, 0.92)', light: 'rgba(255, 236, 176, 0.55)', ...FACES },
   frame: { dark: 'rgba(58, 33, 16, 0.94)', light: 'rgba(255, 236, 196, 0.5)', ...FACES },
   lamps: { dark: 'rgba(250, 238, 206, 0.97)', light: 'rgba(8, 26, 22, 0.55)', ...FACES },
@@ -119,7 +136,7 @@ export function duetMarksLayer(): RenderLayer {
   let saplingKey = '';
   const plates = new Map<
     number,
-    { key: string; mesh: Mesh; map: CanvasTexture; material: MeshBasicMaterial }
+    { key: string; mesh: Mesh; map: CanvasTexture; material: MeshBasicMaterial; bow: Mesh | null }
   >();
   /** The web fonts arrive after the valley may have been drawn: the plates are lettered again when they do. */
   let fonts = 0;
@@ -127,8 +144,10 @@ export function duetMarksLayer(): RenderLayer {
   function dropPlate(id: number): void {
     const p = plates.get(id);
     if (!p) return;
-    p.mesh.removeFromParent();
-    p.mesh.geometry.dispose();
+    for (const mesh of [p.mesh, p.bow]) {
+      mesh?.removeFromParent();
+      mesh?.geometry.dispose();
+    }
     p.map.dispose();
     p.material.dispose();
     plates.delete(id);
@@ -200,10 +219,24 @@ export function duetMarksLayer(): RenderLayer {
       mesh.renderOrder = 1;
       mesh.userData.noCast = true;
       c.scene.add(mesh);
-      plates.set(id, { key: k, mesh, map, material });
+      plates.set(id, { key: k, mesh, map, material, bow: bowOver(c, row, face) });
       changed = true;
     }
     return changed;
+  }
+
+  /** The bow a bridge was opened with, over its plate, as even as they got it. `place` is the plate's. */
+  function bowOver(c: LayerContext, row: DuetDone, face: PlaqueFace): Mesh | null {
+    const [left, right] = row.kept ?? [];
+    if (row.act !== 'bridge' || left === undefined || right === undefined) return null;
+    const g = bowGeometry(loopSize(left), loopSize(right), 0.012);
+    g.translate(0, face.at[1] + face.h / 2 + 0.062, face.at[2] + 0.004);
+    g.applyMatrix4(place);
+    const bow = new Mesh(g, c.material);
+    bow.castShadow = true;
+    bow.receiveShadow = true;
+    c.scene.add(bow);
+    return bow;
   }
 
   /** The green's oak for its first seasons: as it was planted, and then a head taller. */

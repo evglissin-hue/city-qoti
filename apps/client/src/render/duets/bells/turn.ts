@@ -4,6 +4,7 @@
 // been heard here, for the slate it is chalked on.
 import { BELLS } from '@qoti/content';
 import { BELL_NOW, BELLS_AT, phraseOf, STROKES, type Duet } from '@qoti/sim';
+import { TRUST } from '../mine';
 
 /** Counts after it was rung that the other end's stroke is rung here: the wire's unevenness is spent on it. */
 export const LATE = 4;
@@ -43,6 +44,9 @@ function ownNotes(d: Duet): number {
 
 /** Whether a stroke of `bell` by this screen's hand would count, at a count of its clock. */
 export function mayRing(d: Duet, hand: 0 | 1, count: number): boolean {
+  // Notes that have not come back by now were never heard there: they are to be rung again.
+  if (rung.turn === turnOf(d) && count - rung.last > TRUST)
+    rung.notes.length = Math.min(rung.notes.length, d.data[BELLS_AT.got]!);
   if (count < 0 || !hasRopes(d, hand) || count - rung.last < BELLS.apart) return false;
   if (d.data[BELLS_AT.now] === BELL_NOW.peal) return true;
   return ownNotes(d) < d.data[BELLS_AT.want]! && !strayed(d);

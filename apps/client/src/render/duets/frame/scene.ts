@@ -32,7 +32,7 @@ import { figureOf } from '../founders';
 import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
 
 export interface FrameLayout extends Ground {
   kind: BentKind;
@@ -391,7 +391,8 @@ export class FrameScene implements Scene {
       (m.up > 0.3 + own * 0.4 && m.up < 7 + own * 3) ||
       (m.landed && m.moved > 0.3 + own * 0.3 && m.moved < 1.5);
     const busy = new Set(out.map((p) => p.id));
-    for (const w of crowd(mirror, l, watchSpots(l), [0, 0.3], busy)) out.push(watcher(w, claps));
+    for (const w of crowd(mirror, l, watchSpots(l), [0, 0.3], busy))
+      if (!inTheLight(plate, w)) out.push(watcher(w, claps));
     return out;
   }
 

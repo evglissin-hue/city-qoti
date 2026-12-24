@@ -15,7 +15,7 @@ export interface TowerNote {
   up: number;
 }
 
-/** A tune as it is kept (contracts `DuetDone.tune`), to be played. */
+/** A tune as it is kept (contracts `DuetDone.kept`), to be played. */
 export function towerNotes(tune: readonly number[]): TowerNote[] {
   const out: TowerNote[] = [];
   for (let i = 0; i + 1 < tune.length; i += 2)
@@ -35,10 +35,10 @@ export function mindTower(m: Mirror): () => void {
     const due = strikes(before, hour) && speed > 0;
     before = hour;
     if (!due) return;
-    const row = m.duets.peek()?.done.find((d) => d.tune);
+    const row = m.duets.peek()?.done.find((d) => d.act === 'bells');
     const tower = row && m.buildings.get(row.subject);
-    if (!row?.tune || !tower) return;
-    for (const n of towerNotes(row.tune))
+    if (!row?.kept || !tower) return;
+    for (const n of towerNotes(row.kept))
       audio().cueAt?.('duet-bell', tower.x + 1, tower.z + 1, 0.2 + n.at, n.up);
   });
 }

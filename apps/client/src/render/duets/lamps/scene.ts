@@ -28,7 +28,7 @@ import { figureOf } from '../founders';
 import { type Ground, toward } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
 import { holdLamps } from './hold';
 import { mine, stepTaper, taperOf, type Taper } from './mine';
 
@@ -619,6 +619,7 @@ export class LampsScene implements Scene {
       14,
     );
     for (const w of seen) {
+      if (inTheLight(plate, w)) continue;
       // Each looks at the road in front of them, and claps when the lamp by them comes on.
       const along = l.axis === 0 ? w.x : w.z;
       let j = 0;

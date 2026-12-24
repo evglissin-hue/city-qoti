@@ -248,6 +248,7 @@ describe('content', () => {
         // The plates the town puts up where the two of you did something together
         'oak-rail',
         'plaque-bells',
+        'plaque-bridge',
         'plaque-frame',
         'plaque-lamps',
         'plaque-oak',

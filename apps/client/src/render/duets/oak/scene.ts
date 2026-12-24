@@ -24,7 +24,7 @@ import { figureOf } from '../founders';
 import { type Ground, openHeading, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
 import { holds, leanHere, mine } from './mine';
 
 /** Radians it leans at a hundred. */
@@ -88,7 +88,8 @@ export class OakScene implements Scene {
 
   constructor(
     readonly ground: Ground,
-    d: Duet,
+    /** The act as it stands: who holds it changes, and the people in it are asked where they are every frame. */
+    private d: Duet,
     readonly plate: PlateSpot | null = null,
     before: OakScene | null = null,
   ) {
@@ -133,6 +134,7 @@ export class OakScene implements Scene {
   step(d: Duet, count: number, dt: number): StageNews[] {
     const news: StageNews[] = [];
     const { data } = d;
+    this.d = d;
     const over = count < 0;
     if (this.plate) this.off += dt;
     this.thrown += dt;
@@ -314,6 +316,7 @@ export class OakScene implements Scene {
       if (!id) continue;
       const pose = (now: number): StagedPose => {
         if (plate && sides) return seeOff(plate, last[i], sides[i], this.off);
+        const { d } = this;
         const p = this.spot(d, i);
         const at = world(p);
         const { data } = d;
@@ -362,7 +365,7 @@ export class OakScene implements Scene {
     const claps = (own: number): boolean =>
       (this.up > 0.1 + own * 0.4 && this.up < 7 + own * 3) ||
       (this.stayed && this.thrown > THROW.lands && this.thrown < 1.3 + own * 0.6 && own > 0.45);
-    for (const w of crowd(m, g, spots, [0, 0], busy)) out.push(watcher(w, claps));
+    for (const w of crowd(m, g, spots, [0, 0], busy)) if (!inTheLight(plate, w)) out.push(watcher(w, claps));
     return out;
   }
 
@@ -383,8 +386,8 @@ export class OakScene implements Scene {
     return {
       'hand-0': holder === 0 ? held : filler,
       'hand-1': holder === 1 ? held : filler,
-      off: at(-0.42, 0.56, 0),
-      on: at(0.42, 0.56, 0),
+      off: at(-0.66, 0.3, 0.3),
+      on: at(0.56, 0.3, 0.1),
       spade: at(FILLS[0] + 0.02, 0.2, FILLS[1] + 0.06),
       away: at(-0.34, 0.8, 0),
       toward: at(0.16, 0.36, 0.2),

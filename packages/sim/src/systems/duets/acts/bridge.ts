@@ -77,7 +77,7 @@ function judge(state: WorldState, d: Duet): boolean {
     return true;
   }
   // Told whose side it is on: more from the other, and it will do.
-  d.struck = { count: d.count, why: 'alone', hand: loops[0]! > loops[1]! ? 0 : 1, off: [null, null] };
+  d.struck = { count: d.count, why: 'early', hand: loops[0]! > loops[1]! ? 0 : 1, off: [null, null] };
   says();
   return true;
 }
@@ -169,14 +169,11 @@ export const bridge: DuetAct = {
     const foot = b.from - 0.9;
     return {
       thing: 'the bridge',
-      plaque:
-        b.axis === 0
-          ? { x: foot, z: line + 0.85, rot: 0 }
-          : { x: line + 0.85, z: foot, rot: 48 },
+      plaque: b.axis === 0 ? { x: foot, z: line + 0.85, rot: 0 } : { x: line + 0.85, z: foot, rot: 48 },
       picture: { focus: b.axis === 0 ? [mid, line] : [line, mid], radius: 1.5 + bridgeLong(b) },
       refs: d.things[0] ? [d.things[0]] : [],
       // What it was tied like: the bow on the plate is the bow they made.
-      tune: HANDS.map((i) => Math.round(loopAt(d, i, d.count))),
+      kept: HANDS.map((i) => Math.round(loopAt(d, i, d.count))),
     };
   },
 };

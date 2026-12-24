@@ -33,7 +33,7 @@ describe('the tune the tower keeps', () => {
       now: null,
       over: null,
       ready: [],
-      done: [{ act: 'bells', subject: 7, tune: [2, 0, 1, 6] } as never],
+      done: [{ act: 'bells', subject: 7, kept: [2, 0, 1, 6] } as never],
     } as never;
     clock(BELLS.rings - 1);
     const stop = mindTower(m);

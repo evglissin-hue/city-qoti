@@ -85,6 +85,7 @@ describe('the Chronicle', () => {
     'petition-put-off': ['title', 'season'],
     // The things that take two.
     'duet-bells': ['hands', 'thing', 'part'],
+    'duet-bridge': ['hands', 'thing', 'part'],
     'duet-frame': ['hands', 'thing', 'part', 'foreman', 'n'],
     'duet-lamps': ['hands', 'thing', 'part', 'n'],
     'duet-oak': ['hands', 'thing', 'part', 'n'],

@@ -25,7 +25,7 @@ import { figureOf } from '../founders';
 import { type Ground, openHeading, shotOn, toward, toWorld } from '../ground';
 import { mine as hands } from '../mine';
 import type { Player, Scene, StageNews } from '../scene';
-import { type PlateSpot, seeOff, sidesOf } from '../seeOff';
+import { inTheLight, type PlateSpot, seeOff, sidesOf } from '../seeOff';
 import { LATE } from './turn';
 
 /** Where a ringer stands: this far out along the frame, and this share of the way over to the rope they have. */
@@ -333,7 +333,8 @@ export class BellsScene implements Scene {
     const claps = (own: number): boolean =>
       (this.up > 0.2 + own * 0.4 && this.up < 7 + own * 3) || (this.right < 1.4 + own * 0.5 && own > 0.25);
     const busy = new Set(out.map((p) => p.id));
-    for (const w of crowd(m, g, spots, [0, 0.4], busy)) out.push(watcher(w, claps));
+    for (const w of crowd(m, g, spots, [0, 0.4], busy))
+      if (!inTheLight(plate, w)) out.push(watcher(w, claps));
     return out;
   }
 

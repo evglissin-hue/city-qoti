@@ -200,7 +200,7 @@ export const bells: DuetAct = {
       plaque: { x, z: z + 0.6, rot: 0 },
       picture: { focus: [x, z], radius: 3.4 },
       refs: d.things[0] ? [d.things[0]] : [],
-      tune: tuneLeft(d),
+      kept: tuneLeft(d),
     };
   },
 };

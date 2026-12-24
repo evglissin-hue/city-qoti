@@ -1,7 +1,7 @@
 // What each of the things that take two keeps in its `data`, and what a hand can say to it (`duet.act`'s
 // number): one table an act, for the sim that judges it (systems/duets/acts) and the screens that show it.
 // A pair of entries is the first hand's and the other's.
-import { LAMPS } from '@qoti/content';
+import { BRIDGE, LAMPS } from '@qoti/content';
 import type { Duet, EntityId, WorldState } from '../contracts';
 
 // --- Raise the frame ------------------------------------------------------------------------------------------
@@ -108,6 +108,39 @@ export function leanAt(d: Pick<Duet, 'data'>, count: number): number {
 export function greenOak(state: Pick<WorldState, 'duets' | 'map'>): number {
   const row = state.duets.done.find((d) => d.act === 'oak');
   return row && state.map.tree[row.tile] ? row.tile : -1;
+}
+
+// --- Open the bridge ------------------------------------------------------------------------------------------
+
+export const BRIDGE_AT = {
+  /** What is going on (`BRIDGE_NOW`), the count it can be begun on, and the count of the last thing anybody did. */
+  now: 0,
+  next: 1,
+  last: 2,
+  /** Which of its lines is said next. */
+  says: 3,
+  /** Steps each has taken, and the count of the last of them. */
+  steps: 4,
+  stepAt: 6,
+  /** Each one's loop: how much of it was out at a count, that count, and 1 while more is being pulled. */
+  loop: 8,
+  since: 10,
+  pulls: 12,
+  /** How many numbers that is. */
+  length: 14,
+} as const;
+
+export const BRIDGE_NOW = { walk: 0, tie: 1 } as const;
+
+/** What a hand can say: a foot down, left or right; its loop pulled at, and let be. */
+export const BRIDGE_WORD = { left: 1, right: 2, pull: 3, leave: 4 } as const;
+
+/** How much of a hand's loop is out at a count, of a hundred. */
+export function loopAt(d: Pick<Duet, 'data'>, hand: 0 | 1, count: number): number {
+  const { data } = d;
+  const out = data[BRIDGE_AT.loop + hand]!;
+  if (!data[BRIDGE_AT.pulls + hand]) return out;
+  return Math.min(BRIDGE.most, out + (BRIDGE.pull * Math.max(0, count - data[BRIDGE_AT.since + hand]!)) / 10);
 }
 
 // --- Ring them in ---------------------------------------------------------------------------------------------

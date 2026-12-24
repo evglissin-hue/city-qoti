@@ -147,16 +147,18 @@ Eight ideas for the evenings of a pair, accepted by the owner on 2026-12-23 ("lo
 
 > A handful of acts in the whole game need both of you at the same moment. Once each, with a plaque and a date.
 
-- **Five acts** (`content/duets.ts`), each once in a valley's life, each when its moment has come:
-  - *Raise the frame*: the first Village project (or the Town Hall's own new wing) has its timber on the ground. Two ropes. The foreman calls, you haul together, eight heaves, and the frame goes up as you do it.
-  - *Light the walk from either end*: an evening with a Lantern Walk standing. Each starts at one end with a taper, and lights lamp after lamp till you meet in the middle.
-  - *Ring them in*: the bell tower's first evening. One rings a phrase of up to five notes, the other rings it back, three times.
-  - *Plant the green's oak*: one holds it straight, one fills. It is the tree everybody will know, and it is a sapling now.
-  - *Open the bridge*: the first stone bridge. You walk out from either bank at the same moment and meet on the crown with half a ribbon each.
-- **Together means together**: hands on the same beat, within a second and a bit (the relay is not a metronome); a miss costs a laugh and another heave, never the thing itself. It works at a distance of an ocean, and a pause holds it.
-- **The other hand**: a solo founder, or one whose partner is away, is offered somebody by name. A pair may also wait for each other; it keeps.
-- **Afterward** a plaque stands there with the act, the date and the two names (or yours and theirs), the place remembers it, and the Chronicle takes a picture.
-- **Data**: `duets: { now, done, ready }`. **Commands** `duet.begin`, `duet.join`, `duet.act`, `duet.stop`.
+- **Five acts** (`content/duets/`, one file each), each once in a valley's life, each when its moment has come, and each its own small game of under a minute:
+  - *Raise the frame*: a Village project (the sign, the barn, the bandstand, the beacon) has its timber on the ground. Two ropes. The foreman calls, you haul together on the word, eight heaves, and the frame goes up a notch with each; a miss lets it down one. With the frame up, that stage of the project is done.
+  - *Light the walk from either end*: an evening, and the lamps of a Lantern Walk left dark. Each starts at one end with a taper that is the pointer itself: held to a wick it takes, and when the wind comes down the street it wants a hand round it, or it goes out and is lit again at the last lamp. The one in the middle has two wicks.
+  - *Ring them in*: the bell tower's three bells, low in a frame on the grass. One makes up a phrase, of three notes and then four and then five, and the other gives it back; it is the order that counts and never the time. A slate shows as much of it as has been heard. Then everything at once. The tower rings the last phrase itself, every evening at seven from then on.
+  - *Plant the green's oak*: one holds it and looks along the way it leans, and so cannot see; the other has the spade and can, and says so. A spadeful thrown while it leans comes out again. After three they change places, and at the end both tread it in. The oak grows a stage a season, no lodge fells it, a rail round it keeps houses and roads off, and a tool that would take it away asks first.
+  - *Open the bridge*: the longest bridge there is, "which was never opened properly". Out from either bank with half a ribbon each, left foot and right, neither ever more than a step ahead; on the crown a bow, a loop from each of you, and they ought to match. The one on the plate is the one you tied.
+- **Together means together**: hands on the same beat, within a second and a bit (the relay is not a metronome); a miss costs a laugh and another heave, never the thing itself. It works at a distance of an ocean, and a pause holds it. *As built*: an act keeps a clock of its own, one count a turn; a hand's word is stamped with the count its own screen stood at and judged by that, up to twelve counts back; the hand's own screen shows it at once and believes the relay after. What the relay never had is let go of after three seconds, so nobody waits on it.
+- **The other hand**: a solo founder, or one whose partner is away, is offered somebody by name. A pair may also wait for each other; it keeps. A founder who drops with a hand on it is waited for six seconds, and then somebody from the town takes that end. The neighbor is good at it and human: late one time in eight.
+- **Before**: a thing lies at the spot (two coils on a peg, a crock of tapers at either end, the bells in their frame, a hole and a sapling in a chalk ring, half a ribbon on a post at each bank) with a pin over it, a tag to read, a line on the card and one letter, ever. Each has the hours it can be done in; at any other the tag says when.
+- **During**: the interface goes, the camera comes down on each player's own side and keeps out of walls, trees and lampposts, and a dozen of the town come to watch.
+- **Afterward** a plate stands there with the act, the date and the two names (or yours and a neighbor's), the place remembers it, the Chronicle takes a picture, and picking the plate gives what somebody who was there says of it. Plates, the oak and its rail are asked about before they are taken up, whoever placed them.
+- **Data**: `duets: { now, over, done, ready, ... }` (`contracts/duets.ts`); what each act keeps in its `data` is one table an act (`rules/duets.ts`). **Commands** `duet.begin`, `duet.join`, `duet.act`, `duet.stop`.
 
 ---
 

@@ -14,7 +14,7 @@ export const OAK = {
   holds: 17,
   dead: 6,
   /** What one push moves it; how far each spadeful that goes in knocks it out of true, at least and at most. */
-  push: 11,
+  push: 14,
   knock: [36, 60],
   /** It wanders after, this many in ten counts, for as many counts as the second at a time. */
   drift: [2, 5],
@@ -23,6 +23,8 @@ export const OAK = {
   digs: 13,
   apart: 2,
   walk: 26,
+  /** Further out than this and whoever calls says so. */
+  far: 32,
   /** At the end each of them treads it in, so many times. */
   treads: 4,
   /** Tiles from the stem to the chalk: what it will stand over when it is grown. */
@@ -42,9 +44,15 @@ export const oakSays = {
   /** To the one who holds it, and to the one with the spade. */
   hold: ['You cannot see it from there. {other} can.'],
   fill: ['Tell {who} which way it leans. When it is straight, in with a spadeful.'],
-  /** What the one with the spade calls to the one who holds it. */
-  off: ['Away from you.', 'Off you, a little.', 'Away. A bit more.'],
-  on: ['Toward you.', 'To you, a little.', 'Back to you. A bit more.'],
+  /** What the one with the spade calls to the one who holds it, when it is a long way out and when it is nearly there. */
+  off: {
+    far: ['Away from you. A good bit.', 'Off you. More than that.', 'Away. It is on your hat.'],
+    near: ['Away, a little.', 'Off you, a touch.'],
+  },
+  on: {
+    far: ['Toward you. A good bit.', 'To you. More than that.', 'To you. It is off to see the river.'],
+    near: ['To you, a little.', 'Toward you, a touch.'],
+  },
   there: ['There.', 'That is it.', 'Hold that.'],
   /** One went in with it straight, and one did not. */
   good: ['That will hold.', 'In it goes.', 'Firm as a post.', 'Straight. Again.', 'Just so.'],
@@ -117,8 +125,8 @@ export const duetOak: ChronicleTemplate = {
 export const oakMemory: DuetMemory = {
   kind: 'duet-oak',
   weight: 10,
-  keepsake: 'ribbon',
-  leaves: 'a strip of the sacking its roots came in',
+  keepsake: 'flower',
+  leaves: 'an oak leaf, pressed flat',
   says: [
     '{who} and {other} planted this oak in {when}. It came up to your chin.',
     'In {when} this was a hole and a stick. {who} held it straight, and {other} filled, and then they changed places.',

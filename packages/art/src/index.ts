@@ -305,6 +305,7 @@ export {
   clapperGeometry,
   sallyGeometry,
 } from './kits/duetBells';
+export { bowGeometry, bowLoop, POST_TALL, RIBBON, RIBBON_DARK, ribbonPost } from './kits/duetBridge';
 export { taperCrock, taperGeometry } from './kits/duetLamps';
 export {
   chalkRing,

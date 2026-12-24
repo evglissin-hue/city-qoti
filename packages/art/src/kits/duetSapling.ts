@@ -10,7 +10,7 @@ import { SURFACE } from '../surface';
 const STEM = 0x7d6148;
 
 /** How tall it is in its first season, in tiles: as tall as a door. */
-export const SAPLING_TALL = 0.88;
+export const SAPLING_TALL = 1;
 
 /** The young oak, its foot at the origin: `age` 0 as it was planted, 1 a season on. */
 export function oakSapling(age: 0 | 1 = 0): BufferGeometry {
@@ -36,9 +36,9 @@ export function oakSapling(age: 0 | 1 = 0): BufferGeometry {
   // Where its branches end the leaves are; oaks hold theirs in handfuls.
   const tips: V3[] = [stem(1)];
   for (let i = 0; i < 9; i++) {
-    const u = 0.4 + (i / 9) * 0.52;
+    const u = 0.56 + (i / 9) * 0.38;
     const a = i * 2.4 + 0.4;
-    const long = (0.17 - 0.1 * Math.abs(u - 0.55)) * k * (0.85 + rnd() * 0.3);
+    const long = (0.17 - 0.16 * Math.abs(u - 0.66)) * k * (0.85 + rnd() * 0.3);
     const from = stem(u);
     const to: V3 = [
       from[0] + Math.cos(a) * long,

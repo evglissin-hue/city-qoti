@@ -4,6 +4,7 @@
 // sim is right, and this comes round to it.
 import { DUETS, LAMPS } from '@qoti/content';
 import { LAMP_DOES, LAMPS_AT, ownLamps, type Duet } from '@qoti/sim';
+import { TRUST } from '../mine';
 
 /** One of the two, as this screen has them. */
 export interface Taper {
@@ -26,9 +27,6 @@ export function taperOf(d: Duet, hand: 0 | 1): Taper {
     there: data[LAMPS_AT.there + hand]!,
   };
 }
-
-/** Counts this screen's word stands against the relay's: the longest wire there and back, and a little. */
-const TRUST = 2 * DUETS.lag + 4;
 
 export const mine: {
   taper: Taper | null;

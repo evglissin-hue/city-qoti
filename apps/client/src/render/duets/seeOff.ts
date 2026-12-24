@@ -63,6 +63,15 @@ const PACE = 0.95;
 const STRIDE = 0.36;
 const BESIDE = 0.43;
 
+/** Whether somebody would be standing between a plate and whoever is reading it: they go home first. */
+export function inTheLight(p: PlateSpot | null, at: { x: number; z: number }): boolean {
+  if (!p) return false;
+  const [ox, oz] = p.out;
+  const [dx, dz] = [at.x - p.at[0], at.z - p.at[2]];
+  const out = dx * ox + dz * oz;
+  return out > -0.3 && out < 2 && Math.abs(dx * oz - dz * ox) < 0.95;
+}
+
 /** Which side of a plate each of two people ends up on: whichever they are nearer, so nobody crosses. */
 export function sidesOf(p: PlateSpot, a: Stood, b: Stood): [-1 | 1, -1 | 1] {
   const along = (s: Stood): number => (s.x - p.at[0]) * p.out[1] - (s.z - p.at[2]) * p.out[0];

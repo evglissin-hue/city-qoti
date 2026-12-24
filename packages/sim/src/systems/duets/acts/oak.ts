@@ -130,7 +130,7 @@ function fills(state: WorldState, d: Duet): boolean {
     spade(state, d, d.count);
     return true;
   }
-  if (off <= OAK.holds - 5 || d.count < data[OAK_AT.called]! + 12 || d.count < data[OAK_AT.next]!)
+  if (off <= OAK.holds - 5 || d.count < data[OAK_AT.called]! + 10 || d.count < data[OAK_AT.next]!)
     return false;
   data[OAK_AT.call] = lean > 0 ? OAK_WORD.off : OAK_WORD.on;
   data[OAK_AT.called] = d.count;

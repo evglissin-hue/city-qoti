@@ -9,11 +9,15 @@ import { lookForMoments } from '../../src/systems/duets';
 import {
   BELL_NOW,
   BELLS_AT,
+  BRIDGE_AT,
+  BRIDGE_NOW,
+  BRIDGE_WORD,
   FRAME_AT,
   LAMP_DOES,
   LAMP_WORD,
   LAMPS_AT,
   leanAt,
+  loopAt,
   OAK_AT,
   OAK_NOW,
   OAK_WORD,
@@ -21,19 +25,23 @@ import {
 } from '../../src/rules/duets';
 import { callLength } from '../../src/systems/duets/acts/frame';
 import { applyTurn, createTickCtx, type SimCtx } from '../../src/turn';
-import { content, LAMPS, OAK } from '@qoti/content';
+import { BRIDGE, content, LAMPS, OAK } from '@qoti/content';
 import { run } from '../helpers';
 import { runUntil, SIGN_AT, stockedVillage } from '../projects/sign';
 
 export {
   BELL_NOW,
   BELLS_AT,
+  BRIDGE_AT,
+  BRIDGE_NOW,
+  BRIDGE_WORD,
   callLength,
   FRAME_AT,
   LAMP_DOES,
   LAMP_WORD,
   LAMPS_AT,
   leanAt,
+  loopAt,
   OAK_AT,
   OAK_NOW,
   OAK_WORD,
@@ -339,6 +347,81 @@ export function planter(who: SeatId, wire: number, rash: (k: number) => boolean 
       if (Math.abs(lean) <= OAK.holds - 5 || count < called + back + 3) return null;
       called = count;
       return lean > 0 ? OAK_WORD.off : OAK_WORD.on;
+    },
+  };
+}
+
+/** A village with a stream across it and a road over the stream, `long` tiles of it over the water, at ten. */
+export function bridgeVillage(names: readonly string[] = ['Ada', 'Bo'], long = 4): WorldState {
+  const state = stockedVillage();
+  seat(state, names);
+  state.guide.over = true;
+  state.projects.active = null;
+  // No other bridge than this one.
+  for (let t = 0; t < state.map.road.length; t++) if (state.map.water[t]) state.map.road[t] = 0;
+  const [x0, z0] = [60, 80];
+  for (let z = z0 - 5; z <= z0 + 5; z++)
+    for (let x = x0 - 6; x < x0 + long + 6; x++) {
+      const t = z * MAP_SIZE + x;
+      state.map.tree[t] = state.map.occupant[t] = state.map.lot[t] = state.map.fieldOwner[t] = 0;
+      state.map.height[t] = 1;
+      state.map.water[t] = x >= x0 && x < x0 + long ? 1 : 0;
+      state.map.road[t] = z === z0 ? 1 : 0;
+    }
+  for (const r of state.residents) r.bond = r.id % 5;
+  state.tick = at(1, 10);
+  return state;
+}
+
+/**
+ * Somebody opening a bridge: a foot whenever it is theirs to put down, and then a loop of `loop` or a little
+ * more, evened up to the other one's when that is bigger.
+ */
+export function walker(who: SeatId, wire: number, loop = 66): Player {
+  const back = 2 * Math.ceil(wire / 100) + 2;
+  let stepped = -99;
+  let taken = 0;
+  let held = false;
+  let from = 0;
+  let got = 0;
+  let missed = 0;
+  return {
+    seat: who,
+    wire,
+    hand(seen) {
+      const h = seen.hands[0] === who ? 0 : 1;
+      const { data, count } = seen;
+      if (data[BRIDGE_AT.now] === BRIDGE_NOW.walk) {
+        // A step that never came back was never taken.
+        const steps = data[BRIDGE_AT.steps + h]!;
+        taken = count > stepped + back + 12 ? steps : Math.max(taken, steps);
+        const theirs = data[BRIDGE_AT.steps + (h === 0 ? 1 : 0)]!;
+        if (count < data[BRIDGE_AT.next]! || taken >= BRIDGE.steps || taken > theirs) return null;
+        if (count < stepped + BRIDGE.step + 1) return null;
+        stepped = count;
+        return taken++ % 2 === 0 ? BRIDGE_WORD.left : BRIDGE_WORD.right;
+      }
+      if (seen.missed > missed) {
+        missed = seen.missed;
+        held = false;
+        got = 0;
+      }
+      if (count < data[BRIDGE_AT.next]! + 2) return null;
+      // Their own loop they see as they pull it; the other's as the relay has it.
+      const mine = held ? got + (BRIDGE.pull * (count - from)) / 10 : got;
+      const theirs = loopAt(seen, h === 0 ? 1 : 0, count);
+      const want = Math.max(loop, data[BRIDGE_AT.pulls + (h === 0 ? 1 : 0)] ? 0 : theirs);
+      if (held) {
+        if (mine < want) return null;
+        held = false;
+        got = mine;
+        from = count;
+        return BRIDGE_WORD.leave;
+      }
+      if (mine >= want - 5 || count < from + back) return null;
+      held = true;
+      from = count;
+      return BRIDGE_WORD.pull;
     },
   };
 }

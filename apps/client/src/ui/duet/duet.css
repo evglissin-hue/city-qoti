@@ -555,6 +555,62 @@ button.duet-pin:focus-visible {
   animation: peg-in 260ms cubic-bezier(0.2, 1.8, 0.5, 1);
 }
 
+/* The planks of a bridge from either bank, a step each, and the bow in the middle of them. */
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border: 2px solid var(--ink-line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paint-river) 70%, var(--ink-line));
+  box-shadow: var(--shadow);
+}
+
+.deck-row i {
+  width: 13px;
+  height: 17px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--paint-bark);
+  transition: background 180ms ease-out;
+}
+
+.deck-row i.mine,
+.deck-row i.theirs {
+  background: var(--paint-red);
+}
+
+.deck-row b {
+  width: 15px;
+  height: 15px;
+  margin: 0 3px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paint-river) 60%, var(--ink-line));
+}
+
+.deck-row b.tied {
+  background: var(--paint-gold);
+  animation: peg-in 300ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+/* One's own two feet. */
+.feet {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.duet-stage button.own-plate.foot {
+  position: static;
+  translate: none;
+  transform: none;
+}
+
 /* What the one with the spade calls, for the one who cannot see: said out loud, over their head. */
 .call-word {
   position: absolute;
@@ -706,6 +762,7 @@ button.duet-pin:focus-visible {
   .slate *,
   .lamp-row i.lit,
   .hole-row i.in,
+  .deck-row b.tied,
   .peg-board i.in {
     animation: none;
   }

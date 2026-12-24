@@ -2,7 +2,7 @@
 // with its spadefuls; what the one with the spade calls, over their head, for the one who cannot see; and by
 // one's own hands, till they know them, what each of them does.
 import { OAK, oakSays } from '@qoti/content';
-import { OAK_AT, OAK_NOW, OAK_WORD, type Duet } from '@qoti/sim';
+import { leanAt, OAK_AT, OAK_NOW, OAK_WORD, type Duet } from '@qoti/sim';
 import { duetPress } from '../../../app/duet';
 import type { Session } from '../../../app/session';
 import { holds, mine } from '../../../render/duets/oak/mine';
@@ -42,8 +42,12 @@ export function calledOut(d: Duet, count: number): string | null {
   const { data } = d;
   if (data[OAK_AT.now] !== OAK_NOW.fill) return null;
   const called = data[OAK_AT.called]!;
-  if (data[OAK_AT.call] && count - called < HANGS)
-    return pick(data[OAK_AT.call] === OAK_WORD.off ? oakSays.off : oakSays.on, called);
+  if (data[OAK_AT.call] && count - called < HANGS) {
+    const lines = data[OAK_AT.call] === OAK_WORD.off ? oakSays.off : oakSays.on;
+    const far = Math.abs(leanAt(d, called)) > OAK.far;
+    // One after another, however evenly they come.
+    return pick(far ? lines.far : lines.near, data[OAK_AT.thrown]! + Math.floor(called / 7));
+  }
   const s = d.struck;
   if (s && s.why === 'true' && data[OAK_AT.thrown]! > 0 && count - s.count < 8)
     return pick(oakSays.there, s.count);
@@ -101,10 +105,10 @@ export function OakUi({ session, at, d, count, closing }: ActProps) {
       {working && !holding && (
         <>
           <Plate place="off" word={OAK_WORD.off} knows={pushed} session={session} key="say-off">
-            <kbd>←</kbd> Say
+            <kbd>←</kbd> "Off you"
           </Plate>
           <Plate place="on" word={OAK_WORD.on} knows={pushed} session={session} key="say-on">
-            Say <kbd>→</kbd>
+            "To you" <kbd>→</kbd>
           </Plate>
           <Plate place="spade" word={OAK_WORD.spade} knows={pushed} session={session} key="spade">
             A spadeful <kbd>Space</kbd>
