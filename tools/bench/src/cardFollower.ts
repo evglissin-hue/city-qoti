@@ -144,6 +144,8 @@ export class Follower {
 
   /** A piece laid as near (x, z) as it will go, within `n` steps of a rect. */
   private lay(def: string, r: Rect, n: number, seat: Seat = 1): boolean {
+    // (What a wish names may be a kind of piece and not a piece.)
+    if (!content.decorById.has(def)) return false;
     const [x, z] = mid(r);
     const reach = Math.max(r[2] - r[0], r[3] - r[1]) + n + 2;
     const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) =>
