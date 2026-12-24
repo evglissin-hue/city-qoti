@@ -2,7 +2,7 @@
 // had read the card would do about it, through the same commands a player sends, twice a day at seven and
 // at three. They are plain hands: a few benches where the card says seats, a lamp where it says light, a
 // reserve moved on the trade page. What they bring off a player can; what they miss is worth a look.
-import { content } from '@qoti/content';
+import { content, undertakingById } from '@qoti/content';
 import {
   CHUNK_SIZE,
   CHUNKS_PER_SIDE,
@@ -74,6 +74,12 @@ export class Hands {
       this.moved.set(name, { back: this.moved.get(name)?.back ?? back, left });
     }
     return ok;
+  }
+
+  /** Whether a command would undo something the season's cards have had them set. */
+  keeps(cmd: Command): boolean {
+    const was = this.setting(cmd);
+    return was !== null && this.moved.has(was[0]);
   }
 
   private sent(cmd: Command): boolean {
@@ -461,9 +467,11 @@ const HELP: Readonly<Record<string, Help>> = {
   },
   'lanterns-out': (h, _u, day) => {
     if (day > 4) return;
-    // The handiest meadow with nothing built near it and room for a few rows of seats.
+    // The handiest meadow with nothing built within as many steps of it as the card says and one over, for the
+    // seats, and room for a few rows of those.
+    const clear = undertakingById.get('lanterns-out')!.n.clear! + 1;
     const built = (i: number): boolean => h.w.map.occupant[i] !== 0;
-    const spot = handiest(h.w, 24, (t) => none(t, 5, built) && none(t, 1, (i) => !openGround(h.w, i)));
+    const spot = handiest(h.w, 24, (t) => none(t, clear, built) && none(t, 1, (i) => !openGround(h.w, i)));
     if (spot < 0) return;
     const there = (p: Place): boolean => p.source === 'seats' && manhattan(p.tile, spot) <= 4;
     if (!openPlaces(h.w).some(there)) h.lay('bench', spot, 10, 2);

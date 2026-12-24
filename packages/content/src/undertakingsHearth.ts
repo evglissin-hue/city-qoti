@@ -119,10 +119,10 @@ export const lanternsOut: UndertakingDef = {
     dark: 30,
     threat: 40,
     clear: 3,
-    percent: 10,
-    least: 7,
+    percent: 7,
+    least: 5,
     most: 30,
-    gain: 120,
+    gain: 105,
   },
   kept: [
     '{value} of {town} lay on their backs past the last house and counted the stars that fell. Nobody agrees on the number.',
@@ -204,7 +204,7 @@ export const ghost: UndertakingDef = {
     { key: 'candles', n: 40 },
   ],
   terms: [],
-  n: { shun: -5, percent: 30, least: 4, most: 10, homes: 10 },
+  n: { shun: -5, percent: 22, least: 3, most: 10, homes: 10 },
   kept: [
     '{value} folk sat up at {place} to meet the ghost of {town}. It was a loose shutter and a very old draft, and it was made welcome.',
     'The ghost at {place} has been sat with. Accounts differ, but everybody brought it something to eat.',
@@ -325,7 +325,7 @@ export const longStory: UndertakingDef = {
   renown: 3,
   effects: [{ key: 'draw', n: -3 }],
   terms: [],
-  n: { evenings: 3, draw: 11, more: 3, percent: 45, least: 5, most: 40 },
+  n: { evenings: 3, draw: 11, more: 3, percent: 35, least: 5, most: 40 },
   kept: [
     'The long story came to an end at {place}, on its {value}th evening. There was a silence, and then somebody asked what happened to the horse.',
     'It took {value} evenings to tell, at {place}, and nobody who was there will hear a word against it.',
@@ -454,7 +454,7 @@ export const riversTurn: UndertakingDef = {
     { key: 'making', n: -10 },
   ],
   terms: ['good-fishing'],
-  n: { fish: 50, percent: 15, least: 8, most: 60, gain: 55 },
+  n: { fish: 50, percent: 13, least: 8, most: 60, gain: 50 },
   kept: [
     '{value} visits to the water in one evening, and only two of them by falling in. The river has had its turn.',
     'The whole of {town} seemed to be on the bank tonight. The ducks left, and then came back to see what there was to eat.',
@@ -497,7 +497,7 @@ export const earlyIce: UndertakingDef = {
     { key: 'friendship', n: 15 },
   ],
   terms: [],
-  n: { draw: 14, percent: 25, least: 3, most: 40, homes: 4 },
+  n: { draw: 14, percent: 15, least: 3, most: 40, homes: 4 },
   kept: [
     '{value} turns on the ice in one evening. The herbalist has run out of bandages and is not sorry.',
     'Round and round they went on the river tonight, and the rest of {town} held the coats.',

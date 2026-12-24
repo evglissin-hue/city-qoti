@@ -22,19 +22,23 @@ const HANDY = 3;
 
 /**
  * The place with the fewest visitors over the last few evenings, near enough to homes that it need not be, and
- * with room by it for something to be done about it.
+ * with room by it for something to be done about it. Of several that nobody goes to, the one in the middle of
+ * most homes: that is the one folk talk about, and the one that would fill if they stopped.
  */
 function lonely(state: WorldState, homes: number, not?: PlaceId): Place | undefined {
   let best: Place | undefined;
   let least = Infinity;
+  let most = 0;
   const open = openPlaces(state);
   const doors = livedIn(state);
   for (const p of open) {
     if (p.id === not || p.id.startsWith('ice:') || p.seats - p.childSeats < 1) continue;
-    if (homesWithin(state, p.tile, content.places.radius, doors) < homes) continue;
+    const near = homesWithin(state, p.tile, content.places.radius, doors);
+    if (near < homes) continue;
     const n = usualCrowd(state, p, open);
-    if (n < least && roomWithin(state, 'bench', p.tile, HANDY)) {
+    if ((n < least || (n === least && near > most)) && roomWithin(state, 'bench', p.tile, HANDY)) {
       least = n;
+      most = near;
       best = p;
     }
   }

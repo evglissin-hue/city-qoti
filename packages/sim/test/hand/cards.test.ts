@@ -12,10 +12,12 @@ import { underTheStars } from '../../src/systems/hand/api';
 import {
   goers,
   homeDoor,
+  homesWithin,
   manhattan,
   openPlaces,
   pieceTile,
   placeOf,
+  roomWithin,
   seatsAt,
   tagged,
 } from '../../src/systems/hand/measure';
@@ -1007,6 +1009,19 @@ describe('an undertaking is only asked of a town that could bring it off', () =>
     expect(empty([])).toBeNull();
     const fire = empty(['brazier']);
     expect(fire?.data[0]).toBeGreaterThanOrEqual(undertakingById.get('one-roof')!.n.least!);
+  });
+
+  it('to sit up with a ghost, in the middle of most homes of all the places nobody goes to', () => {
+    let near = new Map<string, number>();
+    const u = asked('ghost', (s) => {
+      drew(s, openPlaces(s), 0);
+      const could = openPlaces(s).filter(
+        (p) => !p.id.startsWith('ice:') && p.seats > p.childSeats && roomWithin(s, 'bench', p.tile, 3),
+      );
+      near = new Map(could.map((p) => [p.id, homesWithin(s, p.tile, content.places.radius)]));
+    });
+    expect(near.size).toBeGreaterThan(3);
+    expect(near.get(u!.place!)).toBe(Math.max(...near.values()));
   });
 
   it('to go out on the ice, as many as live near enough to it', () => {

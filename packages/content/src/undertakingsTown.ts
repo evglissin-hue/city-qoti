@@ -122,7 +122,7 @@ export const goose: UndertakingDef = {
     { key: 'building', n: -20 },
   ],
   terms: [],
-  n: { audiences: 3, draw: 15, percent: 38, least: 5, most: 12, homes: 10 },
+  n: { audiences: 2, draw: 15, percent: 33, least: 4, most: 12, homes: 10 },
   kept: [
     'The Goose held {value} audiences this season. It granted nothing, promised nothing, and is the most popular mayor {town} has ever had.',
     'The Goose has stood down, or at any rate stood up. {town} turned out for it {value} times, and it was seen to nod.',
@@ -206,7 +206,7 @@ export const strongWind: UndertakingDef = {
   ],
   terms: ['gale'],
   rough: true,
-  n: { places: 3, shelter: 10, pieces: 4, near: 2, percent: 60, least: 7, most: 14, strength: 3 },
+  n: { places: 3, shelter: 10, pieces: 4, near: 2, percent: 40, least: 5, most: 14, strength: 3 },
   kept: [
     'It blew all season, and in {value} places in {town} you would hardly have known. Hats were worn, and stayed on.',
     'The big wind went round {town} rather than through it. A good deal of hedge had something to do with that.',
@@ -333,7 +333,7 @@ export const marrow: UndertakingDef = {
   effects: [{ key: 'crops', n: -16 }],
   terms: [],
   n: {
-    pounds: 95,
+    pounds: 90,
     start: 12,
     draw: 12,
     near: 6,
@@ -578,7 +578,7 @@ export const lamplightersHoliday: UndertakingDef = {
   effects: [{ key: 'candles', n: -50 }],
   terms: ['own-lamps'],
   rough: true,
-  n: { places: 4, near: 3, keep: 75, percent: 40, least: 5, most: 14 },
+  n: { places: 4, near: 3, keep: 60, percent: 40, least: 5, most: 14 },
   kept: [
     'The lamplighter came home brown, and found {value} places lit and full. There was a short, wounded silence, and then a present for everybody.',
     '{town} did its own lamps for a season and did them rather well. The lamplighter has inspected the wicks and said nothing.',
@@ -618,7 +618,7 @@ export const onePudding: UndertakingDef = {
   renown: 2,
   effects: [{ key: 'treats', n: -33 }],
   terms: [],
-  n: { draw: 14, percent: 32, least: 18, homes: 10, few: 5 },
+  n: { draw: 14, percent: 18, least: 12, homes: 10, few: 5 },
   kept: [
     '{value} people had a stir of the pudding. It was eaten at the festival, and there is a coin in it that nobody has owned up to swallowing.',
     'The pudding has been stirred by {value} people, in every corner of {town}, and tastes of all of them.',
@@ -662,7 +662,7 @@ export const oneRoof: UndertakingDef = {
   ],
   terms: [],
   rough: true,
-  n: { evenings: 2, draw: 12, percent: 24, least: 10, gain: 95 },
+  n: { evenings: 2, draw: 12, percent: 18, least: 8, gain: 80 },
   kept: [
     "{town} spent the winter in each other's pockets, and on {value} evenings there was hardly room to put a cup down. The woodpile has never looked better.",
     'One roof did for most of {town} this winter. There were words about the window. There were also a good many songs.',
