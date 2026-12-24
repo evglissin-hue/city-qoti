@@ -7,6 +7,7 @@
 // and the tests that pin them):
 //   0     no glow
 //   1     a window pane: lit on a share of windows by the hour (and a candle behind it)
+//   1.25  a shop's pane: lit through the evening, whichever windows are, while the shop has its lamp burning
 //   2     a lantern flame: always on at night, the era's flame color, flickers, blooms
 //   3     a lamp the lamplighter lit: a flame that burns from dusk (lamplight.ts)
 //   4     P9A, a lit dial (GLOW_DIAL): a steady, soft ivory backlight for a flat face, such as the
@@ -26,6 +27,9 @@
 //
 // `phase` (0 to 1) is the window's place in the dusk: a window shuts once the share of shut windows
 // passes it, so a street closes up one window at a time.
+
+/** A shop's window: always one of the lit ones while a street's windows are (a pane, so under 1.5). */
+export const GLOW_SHOP = 1.25;
 
 /** A lit dial: a flat face lit softly and steadily from behind at night (the town hall's clock). */
 export const GLOW_DIAL = 4;

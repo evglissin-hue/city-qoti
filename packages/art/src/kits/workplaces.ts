@@ -4,6 +4,7 @@
 // the vegetable plot's beds, the fisher's jetty and boat, the storehouse yard and the market stall.
 // Runtime detail arrives in params: 'out:<good>', 'in:<good>' and 'stock:<good>' levels 0 to 4
 // and 'growth' 0 to 3, so piles and crops follow what the building is doing.
+import { GLOW_SHOP } from '../homeCodes';
 import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import type { ShapeBuilder } from '../geometry';
@@ -300,7 +301,7 @@ function bakery(opts: KitBuildOptions | undefined): Built {
   faceBox(s, front, bu0 - 0.03, by0 - 0.06, 0, bu1 + 0.03, by0, bd + 0.03, palette.timber);
   s.levels(
     () => {
-      s.glow(1).surface(SURFACE.glass);
+      s.glow(GLOW_SHOP).surface(SURFACE.glass);
       const pane = { w: bu1 - bu0, h: by1 - by0, dress: DRESS.work, seed: 0 };
       paneQuad(s, front, bu0, by0, bu1, by1, 0.018, pane);
       s.glow(0);
@@ -330,7 +331,7 @@ function bakery(opts: KitBuildOptions | undefined): Built {
         );
     },
     () => {
-      s.glow(1).surface(SURFACE.glass);
+      s.glow(GLOW_SHOP).surface(SURFACE.glass);
       paneQuad(s, front, bu0, by0, bu1, by1, bd, { w: bu1 - bu0, h: by1 - by0, dress: DRESS.work, seed: 0 });
       s.glow(0);
     },

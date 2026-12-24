@@ -22,7 +22,7 @@ import {
 import { picket, wattle } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
 import { FLOWERS } from './style';
-import { spotHash, washingGlow } from '../homeCodes';
+import { GLOW_SHOP, spotHash, washingGlow } from '../homeCodes';
 import { DRESS, type PaneLook } from '../panes';
 import { displayOf, openCard, type Wares } from './shopWindow';
 import { SURFACE } from '../surface';
@@ -641,7 +641,7 @@ export function shopfront(
       s.surface(SURFACE.timber);
       faceQuad(s, f, u0 - 0.04, h, u1 + 0.04, h + 0.18, o + FASCIA, paint);
       faceQuad(s, f, u0, 0, u1, h, o + 0.02, paint);
-      s.glow(1).surface(SURFACE.glass);
+      s.glow(GLOW_SHOP).surface(SURFACE.glass);
       for (const [a, b] of (door
         ? [
             [u0 + 0.03, doorU - dw - 0.03],
@@ -720,7 +720,7 @@ function shopfrontNear(
     );
     // The lit shop behind the goods; the goods; and the bars that hold the glass before them.
     const [y0, y1] = [riser + 0.02, h - 0.04];
-    s.glow(1).surface(SURFACE.glass);
+    s.glow(GLOW_SHOP).surface(SURFACE.glass);
     paneQuad(s, f, a, y0, b, y1, o + 0.004, shopGlass(b - a, y1 - y0));
     s.glow(0).surface(SURFACE.timber);
     displayOf(s, f, a, b, y0, y1, o, DISPLAY - 0.006, wares, seed + a);
@@ -778,7 +778,7 @@ function shopDoor(
   s.quad(p(pa, p0), p(pa, p1), p(pa + m, p1 - m), p(pa + m, p0 + m), dark, out);
   s.quad(p(pa, p0), p(pa + m, p0 + m), p(pb - m, p0 + m), p(pb, p0), pale, out);
   s.quad(p(pb, p0), p(pb - m, p0 + m), p(pb - m, p1 - m), p(pb, p1), pale, out);
-  s.glow(1).surface(SURFACE.glass);
+  s.glow(GLOW_SHOP).surface(SURFACE.glass);
   paneQuad(s, f, ga, g0, gb, g1, o + 0.012, shopGlass(gb - ga, g1 - g0));
   s.glow(0).surface(SURFACE.timber);
   const bar = mixHex(leaf, 0xffffff, 0.14);

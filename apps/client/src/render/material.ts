@@ -175,8 +175,10 @@ function patchNightGlow(
         '  #endif',
         '  qWN = mat3(modelMatrix) * qWN;',
         `  qPane = max(qWindowLit(qWorld.xyz, uWindowShare), qCandle(qWorld.xyz, qWN) * ${CANDLE_GLOW.toFixed(2)});`,
+        // A shop has its lamp lit all evening (GLOW_SHOP), whatever the share says of the homes over it.
+        '  if (glow > 1.1) qPane = step(0.5, uWindowShare);',
         '}',
-        `vGlow = glow > 4.5 ? 0.0 : glow > 1.5 ? 1.0 : glow * qPane;`,
+        `vGlow = glow > 4.5 ? 0.0 : glow > 1.5 ? 1.0 : min(glow, 1.0) * qPane;`,
       ].join('\n')
     : `vGlow = glow > 4.5 ? 0.0 : glow > 1.5 ? 1.0 : glow * qWindowLit(qWorld.xyz, uWindowShare);`;
   shader.vertexShader = shader.vertexShader

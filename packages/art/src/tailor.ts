@@ -15,11 +15,22 @@ const f = (v: number): string => v.toFixed(5);
 export const TAILOR_VERTEX_HEAD = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
 varying vec4 vQRest;
+varying vec2 vQYears;
 #endif
 `;
 export const TAILOR_VERTEX = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
   vQRest = vec4(position, paint);
+  vQYears = vec2(0.0);
+  if (position.y > 0.2215) {
+    // Whose face it is, from the hair on it: gray has lines, red has freckles.
+    vec3 qHead = qFur(qTintB);
+    float qHi = max(qHead.r, max(qHead.g, qHead.b));
+    float qLo = min(qHead.r, min(qHead.g, qHead.b));
+    vQYears.x = smoothstep(0.12, 0.3, qHi) * (1.0 - smoothstep(0.12, 0.34, (qHi - qLo) / max(qHi, 0.001)));
+    vQYears.y = smoothstep(0.1, 0.2, qHead.r) * smoothstep(3.0, 5.0, qHead.r / max(qHead.b, 0.001)) *
+      (1.0 - smoothstep(0.42, 0.62, qHead.g / max(qHead.r, 0.001)));
+  }
 #endif
 `;
 
@@ -27,6 +38,7 @@ export const TAILOR_VERTEX = /* glsl */ `
 export const TAILOR_FRAGMENT = /* glsl */ `
 #ifdef Q_RESIDENT_NEAR
 varying vec4 vQRest;
+varying vec2 vQYears;
 float qSeam(float d, float w, float px) { return 1.0 - smoothstep(w, w + px, abs(d)); }
 float qFold(float d, float w) { d /= w; return exp(-d * d); }
 float qTHash(float a) { return fract(sin(a * 91.17) * 43758.5453); }
@@ -52,6 +64,29 @@ vec3 qTailor(vec3 c) {
     s = 0.34 * (1.0 - lock) + 0.26 * (1.0 - strand);
     float ring = 0.2572 + 0.0014 * sin(a * 7.0) + 0.0022 * (strand - 0.5);
     h = qFold(p.y - ring, 0.0026) * (0.35 + 0.65 * step(0.45, lock)) * 0.55;
+  } else if (p.y > 0.2275 && paint == 2.0 && p.z > 0.004) {
+    // A face: what it has laughed at, beside the eyes, round the mouth and across the brow; or freckles.
+    float years = vQYears.x;
+    if (years > 0.0) {
+      vec2 e = vec2(ax - 0.0106, p.y - 0.2464);
+      float ray = min(abs(e.y - e.x * 0.75), min(abs(e.y + e.x * 0.1), abs(e.y + e.x * 0.95)));
+      line = max(line, qSeam(ray, 0.00012, px) * step(0.0, e.x) * step(e.x, 0.0026) * 0.75 * years);
+      float t = clamp((0.2398 - p.y) / 0.0068, 0.0, 1.0);
+      float cheek = ax - 0.0037 - 0.0031 * sin(t * 1.9);
+      s += qFold(cheek, 0.00055) * step(0.002, t) * step(t, 0.998) * 0.55 * years;
+      float brow = min(abs(p.y - 0.2546 - 0.0007 * cos(p.x * 420.0)), abs(p.y - 0.2567 - 0.0006 * cos(p.x * 380.0)));
+      line = max(line, qSeam(brow, 0.0001, px) * step(ax, 0.0078) * 0.5 * years);
+      s += qFold(length(vec2(ax - 0.0066, (p.y - 0.2437) * 2.4)), 0.0024) * 0.3 * years;
+    }
+    if (vQYears.y > 0.0) {
+      vec2 g = p.xy * 900.0;
+      vec2 cell = floor(g);
+      float r = qTHash(cell.x * 1.7 + cell.y * 31.3);
+      vec2 at = vec2(qTHash(r * 17.0), qTHash(r * 29.0)) * 0.6 + 0.2;
+      float dot_ = 1.0 - smoothstep(0.16, 0.16 + px * 900.0, length(fract(g) - at));
+      float where = qFold((p.y - 0.2408) / 0.0042, 1.0) * smoothstep(0.0135, 0.009, ax);
+      s += dot_ * step(0.42, r) * where * 0.62 * vQYears.y * smoothstep(0.2, 0.42, c.g);
+    }
   } else if (p.y > ${f(FIGURE.waist)} && (paint == 1.0 || paint == 7.0 || paint == 8.0) && p.y < 0.2222) {
     bool sleeve = ax > 0.0275 && p.y < 0.2125;
     if (!sleeve) {
@@ -65,8 +100,9 @@ vec3 qTailor(vec3 c) {
         s += step(p.y, yoke) * step(ax, pleat) * 0.12 * (1.0 - under);
       } else {
         // Down the front: the placket's edge, stitched.
-        line = max(line, qSeam(p.x - 0.0031, w * 0.8, px) * 0.8);
-        line = max(line, qSeam(p.x + 0.0031, w * 0.8, px) * 0.45);
+        float bare = step(p.y, 0.2072);
+        line = max(line, qSeam(p.x - 0.0031, w * 0.8, px) * 0.8 * bare);
+        line = max(line, qSeam(p.x + 0.0031, w * 0.8, px) * 0.45 * bare);
       }
       // From under the arm to the small of the back (or the buttons) the cloth pulls, twice, not alike.
       float t = clamp((0.198 - p.y) / 0.031, 0.0, 1.0);

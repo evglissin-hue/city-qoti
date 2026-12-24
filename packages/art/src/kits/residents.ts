@@ -3650,7 +3650,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
 
 /** How much roomier a hat is over each head of hair (across, up, deep), about `HAT_SEAT`. */
 const HAT_ROOM: Record<HairStyle, V3> = {
-  bob: [1.06, 1.04, 1.07],
+  bob: [1.08, 1.05, 1.11],
   braid: [1, 1, 1],
   bun: [1, 1, 1],
   crop: [1, 1, 1],

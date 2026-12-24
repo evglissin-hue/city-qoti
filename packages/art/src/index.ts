@@ -18,6 +18,7 @@ export {
   decodeHomeGlow,
   GLOW_DIAL,
   GLOW_DOOR_AJAR,
+  GLOW_SHOP,
   GLOW_DOOR_SHUT,
   DOORS_AJAR,
   GLOW_SHUTTER_OPEN,
