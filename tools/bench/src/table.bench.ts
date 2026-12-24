@@ -1,12 +1,14 @@
 // What everything the two of them play together costs the simulation (docs/spec/23-two-at-the-table.md): the
-// eight systems of the table, each timed where it runs in the pipeline.
+// eight systems of the table, timed where they run in the pipeline.
 // - city: an evening, a night and a morning with 2,000 residents: the evening the season's riddle is looked
-//   for, the hand of undertakings dealt and the card with it.
+//   for, and the morning the undertakings, the petition and the card are all dealt.
 // - commands: what a command costs over what it does (the card and the valley look at each one that lands).
 // - town, village: a season of a valley as its players saved it, with two at the table who play all of it
 //   (pair/), against a day of the same valley with nobody there.
-// Held: what an hour costs with all eight together, and the heaviest tick any of them has, which is the
-// simulation's own ("Sim tick", docs/spec/22-quality.md). A line is one entry in `TABLE_SCENES`, by id.
+// Held: what an hour costs with all eight together, and the heaviest tick of all eight, which is the
+// simulation's own ("Sim tick", docs/spec/22-quality.md). Six in the morning has a budget to itself: that is
+// one tick a day when everything is dealt, and on the first of a season every undertaking there is asks the
+// town its question. A line is one entry in `TABLE_SCENES`, by id.
 import {
   createTickCtx,
   DAYS_PER_SEASON,
@@ -26,7 +28,7 @@ import { dailyOffset, hourOf } from '../../../packages/sim/src/systems/economy/t
 import { tableAfter } from '../../../packages/sim/src/systems/table';
 import { answersAfter } from '../../../packages/sim/src/systems/wilds/night';
 import { autoplay } from './autoplay';
-import { held } from './budget';
+import { held, type Held } from './budget';
 import { dress } from './evening.bench';
 import { Pair } from './pair';
 import { flatTown } from './residents';
@@ -35,12 +37,16 @@ export const TABLE_BUDGET = {
   /** All eight together, in ms an in-game hour, while two people play all of it. */
   villageHourMs: 3,
   townHourMs: 6,
-  /** With nobody at the table: a look at the clock. */
-  asleepHourMs: 1.5,
-  /** The heaviest tick any of them has: the simulation's worst with 2,000 residents. */
+  /** With nobody at the table. */
+  asleepHourMs: 1,
+  /** The heaviest tick of all eight at any hour but the deal's: the simulation's worst with 2,000 residents. */
   tickMs: 12,
+  /** The tick at six in the morning, when everything is dealt: a village's, a town's, a city's. */
+  villageDealMs: 25,
+  townDealMs: 40,
+  cityDealMs: 200,
   /** What is looked at after every command, on top of what the command does. */
-  commandMs: 1,
+  commandMs: 0.1,
 };
 
 /** In the order the pipeline has them. */
@@ -67,60 +73,76 @@ export interface TableScene {
   run: () => SceneResult;
 }
 
-/** One system's ticks: what they came to, and the heaviest of them and its hour. */
+/** What each system's ticks came to, and the two heaviest ticks of all of them together. */
 interface Clocked {
-  id: string;
-  ms: number;
-  worst: number;
-  worstHour: number;
+  ms: Map<string, number>;
+  /** The deal at six in the morning, and any other tick: its ms, its hour and the dearest system in it. */
+  deal: Heavy;
+  other: Heavy;
 }
 
-/** Times the table's systems while `run` goes on, wherever they run. */
-function clocked(run: () => void): Clocked[] {
-  const rows: Clocked[] = [];
+interface Heavy {
+  ms: number;
+  hour: number;
+  who: string;
+}
+
+const DEAL_HOUR = 6;
+
+/** Times the table's systems while `run` goes on, wherever they run; `run` may start the count afresh. */
+function clocked(run: (afresh: () => void) => void): Clocked {
+  let out!: Clocked;
+  let tick = { at: -1, ms: 0, most: 0, who: '' };
+  const afresh = (): void => {
+    const none = (): Heavy => ({ ms: 0, hour: 0, who: '' });
+    out = { ms: new Map(), deal: none(), other: none() };
+    tick = { at: -1, ms: 0, most: 0, who: '' };
+  };
+  afresh();
   const restore: (() => void)[] = [];
   for (const s of pipeline) {
     if (!TABLE_SYSTEMS.has(s.id)) continue;
-    const row: Clocked = { id: s.id, ms: 0, worst: 0, worstHour: 0 };
-    rows.push(row);
-    const tick: System['tick'] = s.tick;
+    const own: System['tick'] = s.tick;
     s.tick = (state, ctx) => {
       const t0 = performance.now();
-      tick.call(s, state, ctx);
+      own.call(s, state, ctx);
       const ms = performance.now() - t0;
-      row.ms += ms;
-      if (ms > row.worst) {
-        row.worst = ms;
-        row.worstHour = hourOf(state.tick);
-      }
+      out.ms.set(s.id, (out.ms.get(s.id) ?? 0) + ms);
+      if (state.tick !== tick.at) tick = { at: state.tick, ms: 0, most: 0, who: '' };
+      tick.ms += ms;
+      if (ms > tick.most) [tick.most, tick.who] = [ms, s.id];
+      const hour = hourOf(state.tick);
+      const heavy = hour === DEAL_HOUR && state.tick % TICKS_PER_HOUR < 10 ? out.deal : out.other;
+      if (tick.ms > heavy.ms) Object.assign(heavy, { ms: tick.ms, hour, who: tick.who });
     };
     restore.push(() => {
-      s.tick = tick;
+      s.tick = own;
     });
   }
   try {
-    run();
+    run(afresh);
   } finally {
     for (const back of restore) back();
   }
-  return rows;
+  return out;
 }
 
-const sum = (rows: readonly Clocked[]): number => rows.reduce((n, r) => n + r.ms, 0);
-const heaviest = (rows: readonly Clocked[]): Clocked =>
-  rows.reduce((a, b) => (b.worst > a.worst ? b : a), rows[0]!);
+const sum = (c: Clocked): number => [...c.ms.values()].reduce((a, b) => a + b, 0);
 /** "riddle 0.41, table 0.22": each one's hour, the dearest first. */
-const each = (rows: readonly Clocked[], hours: number): string =>
-  [...rows]
-    .sort((a, b) => b.ms - a.ms)
-    .map((r) => `${r.id} ${(r.ms / hours).toFixed(3)}`)
+const each = (c: Clocked, hours: number): string =>
+  [...c.ms]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, ms]) => `${id} ${(ms / hours).toFixed(3)}`)
     .join(', ');
 
 const FIXTURES = new URL('../../../apps/client/src/app/fixtures/', import.meta.url);
 const saved = (name: string): WorldState => deserialize(readFileSync(new URL(`${name}.qoti`, FIXTURES)));
 
+const failed = (list: readonly Held[]): string[] =>
+  list.filter((h) => !h.pass).map((h) => `${h.label} ${h.readMs.toFixed(2)} ms${h.at}`);
+
 /** A saved valley: a season with two at the table, and a day of it with nobody there. */
-function played(name: string, file: string, hourMs: number): SceneResult {
+function played(name: string, file: string, hourMs: number, dealMs: number): SceneResult {
   const how = { village: true, together: true } as const;
   const hours = DAYS_PER_SEASON * 24;
   let people = 0;
@@ -128,24 +150,30 @@ function played(name: string, file: string, hourMs: number): SceneResult {
     const r = autoplay(file, DAYS_PER_SEASON, { ...how, from: saved(file), pair: new Pair('both') });
     people = r.hamlet.world.residents.length;
   });
-  const asleep = clocked(() => void autoplay(file, 1, { ...how, from: saved(file) }));
+  // The first day after a load works out what the town already knew: the second is a day like any other.
+  const asleep = clocked((afresh) => {
+    let days = 0;
+    autoplay(file, 2, { ...how, from: saved(file), onDay: () => void (days++ === 0 && afresh()) });
+  });
   const hour = held(`table ${name}, an hour`, sum(awake) / hours, hourMs);
   const still = held(`table ${name} asleep, an hour`, sum(asleep) / 24, TABLE_BUDGET.asleepHourMs);
-  const top = heaviest(awake);
-  const tick = held(`table ${name}, the heaviest tick`, top.worst, TABLE_BUDGET.tickMs);
+  const tick = held(`table ${name}, the heaviest tick`, awake.other.ms, TABLE_BUDGET.tickMs);
+  const deal = held(`table ${name}, the deal`, awake.deal.ms, dealMs);
   return {
     lines: [
       `table ${name.padEnd(9)} ${people} residents, a season with two who play it all: ${hour.readMs.toFixed(2)} ms an hour ` +
-        `(budget ${hourMs} ms)  ${hour.verdict}; ${each(awake, hours)}`,
-      `                the heaviest tick ${top.worst.toFixed(1)} ms, ${top.id} at ${top.worstHour} (budget ${TABLE_BUDGET.tickMs} ms)  ` +
-        `${tick.verdict}; with nobody there ${still.readMs.toFixed(2)} ms an hour (budget ${TABLE_BUDGET.asleepHourMs} ms)  ${still.verdict}`,
+        `(budget ${hourMs} ms)  ${hour.verdict}; ${each(awake, hours)}; with nobody there ${still.readMs.toFixed(2)} ` +
+        `(budget ${TABLE_BUDGET.asleepHourMs} ms)  ${still.verdict}`,
+      `                the heaviest tick ${tick.readMs.toFixed(1)} ms, ${awake.other.who} at ${awake.other.hour} ` +
+        `(budget ${TABLE_BUDGET.tickMs} ms)  ${tick.verdict}; the heaviest morning ${deal.readMs.toFixed(1)} ms, ` +
+        `${awake.deal.who} the most of it (budget ${dealMs} ms)  ${deal.verdict}`,
     ],
-    failures: [hour, still, tick]
-      .filter((h) => !h.pass)
-      .map((h) => `${h.label} ${h.readMs.toFixed(2)} ms${h.at}`),
-    report: { residents: people, awake, asleep, hours },
+    failures: failed([hour, still, tick, deal]),
+    report: { residents: people, hours, awake: rowsOf(awake), asleep: rowsOf(asleep) },
   };
 }
+
+const rowsOf = ({ ms, deal, other }: Clocked): object => ({ ms: Object.fromEntries(ms), deal, other });
 
 /** Two at the table of a city that has everything open. */
 function city(): WorldState {
@@ -178,26 +206,25 @@ function cityScene(): SceneResult {
   w.tick = day * TICKS_PER_DAY + dailyOffset(18);
   const until = (day + 1) * TICKS_PER_DAY + dailyOffset(9);
   const hours = (until - w.tick) / TICKS_PER_HOUR;
-  const rows = clocked(() => {
+  const night = clocked(() => {
     while (w.tick < until) {
       runTick(w, ctx);
       ctx.events.length = 0;
       ctx.dirty.clear();
     }
   });
-  const top = heaviest(rows);
-  const tick = held('table city, the heaviest tick', top.worst, TABLE_BUDGET.tickMs);
-  const worst = [...rows].sort((a, b) => b.worst - a.worst);
+  const tick = held('table city, the heaviest tick', night.other.ms, TABLE_BUDGET.tickMs);
+  const deal = held('table city, the deal', night.deal.ms, TABLE_BUDGET.cityDealMs);
   return {
     lines: [
-      `table city      ${w.residents.length} residents, an evening to the next season's first morning: the heaviest tick ` +
-        `${top.worst.toFixed(1)} ms, ${top.id} at ${top.worstHour} (budget ${TABLE_BUDGET.tickMs} ms)  ${tick.verdict}; ` +
-        worst.map((r) => `${r.id} ${r.worst.toFixed(1)}`).join(', ') +
-        `; ${(sum(rows) / hours).toFixed(2)} ms an hour together; riddle ${w.riddle.now?.id ?? 'none'}, ` +
-        `${w.hand.season ? 'a hand dealt' : 'no hand'}, ${w.table.lines.length} lines on the card`,
+      `table city      ${w.residents.length} residents, a season's last evening to the next one's first morning: the heaviest ` +
+        `tick ${tick.readMs.toFixed(1)} ms, ${night.other.who} at ${night.other.hour} (budget ${TABLE_BUDGET.tickMs} ms)  ` +
+        `${tick.verdict}; the morning everything is dealt ${deal.readMs.toFixed(1)} ms, ${night.deal.who} the most of it ` +
+        `(budget ${TABLE_BUDGET.cityDealMs} ms)  ${deal.verdict}; ${(sum(night) / hours).toFixed(2)} ms an hour; riddle ` +
+        `${w.riddle.now?.id ?? 'none'}, ${w.hand.draft ? 'a hand dealt' : 'no hand'}, ${w.table.lines.length} lines on the card`,
     ],
-    failures: tick.pass ? [] : [`table city ${top.id} ${top.worst.toFixed(1)} ms${tick.at}`],
-    report: { residents: w.residents.length, rows, riddle: w.riddle.now?.id ?? null },
+    failures: failed([tick, deal]),
+    report: { residents: w.residents.length, night: rowsOf(night), riddle: w.riddle.now?.id ?? null },
   };
 }
 
@@ -246,7 +273,7 @@ function commandsScene(): SceneResult {
       `table commands  ${n} flower beds in a town of ${w.residents.length}: ${h.readMs.toFixed(3)} ms after each, ` +
         `${worst.toFixed(2)} worst, over the ${(own / n).toFixed(3)} it takes itself (budget ${TABLE_BUDGET.commandMs} ms)  ${h.verdict}`,
     ],
-    failures: h.pass ? [] : [`table after a command ${h.readMs.toFixed(3)} ms${h.at}`],
+    failures: failed([h]),
     report: { commands: n, afterMs: after / n, worstMs: worst, ownMs: own / n },
   };
 }
@@ -255,11 +282,15 @@ function commandsScene(): SceneResult {
 export const TABLE_SCENES: readonly TableScene[] = [
   { id: 'city', label: 'A night and a morning of 2,000 residents', run: cityScene },
   { id: 'commands', label: 'What is looked at after a command', run: commandsScene },
-  { id: 'town', label: 'A season of a town', run: () => played('town', 'town', TABLE_BUDGET.townHourMs) },
+  {
+    id: 'town',
+    label: 'A season of a town',
+    run: () => played('town', 'town', TABLE_BUDGET.townHourMs, TABLE_BUDGET.townDealMs),
+  },
   {
     id: 'village',
     label: 'A season of a village',
-    run: () => played('village', 'grown', TABLE_BUDGET.villageHourMs),
+    run: () => played('village', 'grown', TABLE_BUDGET.villageHourMs, TABLE_BUDGET.villageDealMs),
   },
 ];
 
