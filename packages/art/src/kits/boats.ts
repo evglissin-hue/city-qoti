@@ -432,8 +432,12 @@ export function skiff(
   paint: number,
   rnd: () => number,
 ): void {
+  skiffAt(s, { at: [x, y, z], bow: alongX ? [1, 0] : [0, 1] }, paint, rnd);
+}
+
+/** The same skiff on a berth of its own. */
+export function skiffAt(s: ShapeBuilder, berth: Berth, paint: number, rnd: () => number): void {
   const wood = vary(palette.wood, rnd, 0.5);
-  const berth: Berth = { at: [x, y, z], bow: alongX ? [1, 0] : [0, 1] };
   clinker(
     s,
     {

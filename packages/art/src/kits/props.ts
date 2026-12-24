@@ -349,28 +349,33 @@ function dryingRackNear(
     const silver = vary(0x9fb4bd, rnd, 0.8);
     const long = 0.13 + rnd() * 0.02;
     s.surface(SURFACE.plain);
-    cut(
-      s,
-      [
-        [-0.021, -0.012],
-        [0, -0.028],
-        [0.021, -0.012],
-        [0.005, -0.036],
-        [0.021, -0.072],
-        [0.017, -long * 0.82],
-        [0, -long],
-        [-0.017, -long * 0.82],
-        [-0.021, -0.072],
-        [-0.005, -0.036],
-      ],
-      P(a, 0.4, 0),
-      off([0, 0, 0], across, 1),
-      unit([across[0] * tilt, 1, across[2] * tilt]),
-      0.012,
-      silver,
-      { edge: tone(silver, 0.4), back: tone(silver, -0.16) },
-    );
+    hungFish(s, P(a, 0.4, 0), across, long, silver, tilt);
   }
+}
+
+/** A split fish hung by its tail from `p`, flat along `across`, `long` from the pole to its nose. */
+export function hungFish(s: ShapeBuilder, p: V3, across: V3, long: number, silver: number, tilt = 0): void {
+  cut(
+    s,
+    [
+      [-0.021, -0.012],
+      [0, -0.028],
+      [0.021, -0.012],
+      [0.005, -0.036],
+      [0.021, -0.072],
+      [0.017, -long * 0.82],
+      [0, -long],
+      [-0.017, -long * 0.82],
+      [-0.021, -0.072],
+      [-0.005, -0.036],
+    ],
+    p,
+    across,
+    unit([across[0] * tilt, 1, across[2] * tilt]),
+    0.012,
+    silver,
+    { edge: tone(silver, 0.4), back: tone(silver, -0.16) },
+  );
 }
 
 /** Two poles with a net draped between them, one corner let go, a few corks on the hem. */
