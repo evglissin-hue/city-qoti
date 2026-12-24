@@ -452,6 +452,12 @@ const HELP: Readonly<Record<string, Help>> = {
   'one-pudding': follow,
   'one-roof': (h, _u, day) => {
     if (day > 4) return;
+    // A fire where folk go anyway makes the warm come to them; then more seats in it.
+    const cold = busiest(h.w, openPlaces(h.w)).filter(
+      (p) => !p.sheltered && !p.warm && !p.id.startsWith('ice:'),
+    );
+    if (day <= 2 && h.w.hearth.unlocked.includes('brazier'))
+      for (const p of cold.slice(0, 3)) h.lay('brazier', p.tile, 1, 2);
     for (const p of busiest(h.w, warmPlaces(h.w)).slice(0, 8)) h.lay('bench', p.tile, 4, 3);
   },
   'open-doors': (h, u) => {
