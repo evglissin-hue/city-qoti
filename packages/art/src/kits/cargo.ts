@@ -205,72 +205,117 @@ const sacks =
 const hay =
   (hex: number): Loader =>
   (s, b, rnd) => {
-    // Forked up past the rails and combed down, wider at its shoulders than the cart is.
+    // Forked up past the rails, wider at its shoulders than the cart is, then combed down: a loaf of a load
+    // under a coat of long wisps that all run the way the rake went, ragged where it overhangs.
     s.surface(SURFACE.thatch);
-    const [nu, nv] = [10, 8];
-    const [zm, L] = [(b.z0 + b.z1) / 2 - 0.02, (b.z1 - b.z0) / 2 + 0.07];
+    const [nu, nv] = [12, 9];
+    const [zm, L] = [(b.z0 + b.z1) / 2 - 0.02, (b.z1 - b.z0) / 2 + 0.085];
     const lump = Array.from({ length: (nu + 1) * (nv + 1) }, () => rnd());
     const at = (u: number, v: number): V3 => {
       // From the right rail over to the left one, so the straw faces out.
-      const a = Math.PI * ((1 - u) * 1.12 - 0.06);
-      const e = Math.sin(Math.PI * Math.min(1, Math.max(0, 0.06 + v * 0.88))) ** 0.45;
-      const k = lump[Math.round(u * nu) * (nv + 1) + Math.round(v * nv)]! * 0.022;
-      const w = b.half + 0.075;
-      const x = -Math.cos(a) * w * (0.9 + 0.1 * e) * (1 + k);
-      const up = Math.max(0, Math.sin(a)) ** 0.8;
-      return [x, b.y + 0.045 + up * 0.265 * e + k, zm + (v * 2 - 1) * L * (0.96 + 0.04 * up)];
+      const a = Math.PI * ((1 - u) * 1.16 - 0.08);
+      const t = v * 2 - 1;
+      const e = (1 - Math.abs(t) ** 3.2) ** 0.42;
+      const k = (lump[Math.round(u * nu) * (nv + 1) + Math.round(v * nv)]! - 0.3) * 0.03;
+      const [c, d] = [Math.cos(a), Math.sin(a)];
+      const w = b.half + 0.085;
+      const up = Math.sign(d) * Math.abs(d) ** 0.72;
+      return [
+        -Math.sign(c) * Math.abs(c) ** 0.8 * w * (0.84 + 0.16 * e) + k * -c,
+        b.y + 0.085 + Math.max(-0.05, up * 0.255 * (0.55 + 0.45 * e)) + k * Math.max(0, d),
+        zm + t * L * (0.93 + 0.07 * Math.max(0, d)),
+      ];
     };
+    const tones = [tone(hex, 0.16), hex, tone(hex, 0.06), tone(hex, -0.12)];
     sheet(
       s,
       nu,
       nv,
       at,
-      (u, v) => ((Math.floor(u * nu) + Math.floor(v * nv * 0.5)) % 2 ? tone(hex, 0.14) : tone(hex, -0.06)),
+      (u, v) =>
+        tones[
+          (Math.floor(u * nu) * 5 +
+            Math.floor(v * nv) * 3 +
+            ((Math.floor(u * nu) * Math.floor(v * nv)) % 3)) %
+            4
+        ]!,
       { single: true },
     );
-    // Its two ends.
     for (const [v, n] of [
       [0, -1],
       [1, 1],
-    ] as const)
+    ] as const) {
+      const m: V3 = [0, b.y + 0.17, zm + n * (L + 0.012)];
       for (let i = 0; i < nu; i++)
-        s.tri(
-          at(i / nu, v),
-          at((i + 1) / nu, v),
-          [0, b.y + 0.12, zm + n * (L + 0.02)],
-          i % 2 ? tone(hex, 0.05) : tone(hex, -0.12),
-          [0, 0.1, n],
-        );
-    // Wisps that would not lie down.
+        s.tri(at(i / nu, v), at((i + 1) / nu, v), m, i % 3 ? tone(hex, -0.04) : tone(hex, 0.1), [0, 0.15, n]);
+    }
     s.surface(SURFACE.plain);
-    for (let i = 0; i < 22; i++) {
-      const [u, v] = [0.05 + rnd() * 0.9, rnd()];
+    // The coat. Each wisp lies down the slope from where it starts, lifted a hair, darker or paler than the load.
+    const wisp = (u: number, v: number, du: number, dv: number, lift: number, w: number): void => {
       const p = at(u, v);
-      const d: V3 = [(rnd() - 0.5) * 0.08 + (u - 0.5) * 0.06, -0.01 + rnd() * 0.04, (rnd() - 0.5) * 0.09];
+      const q = at(Math.min(1, Math.max(0, u + du)), Math.min(1, Math.max(0, v + dv)));
+      const o: V3 = unit([p[0] * 1.2, p[1] - b.y - 0.02, (p[2] - zm) * 0.5]);
+      const [f, g] = [off(p, o, 0.004), off(q, o, lift)];
+      const side = unit(cross([g[0] - f[0], g[1] - f[1], g[2] - f[2]], o));
+      const c = vary(tone(hex, rnd() < 0.3 ? -0.2 : 0.1 + rnd() * 0.25), rnd, 1.4);
+      s.tri(off(f, side, -w), off(f, side, w), g, c, o);
+    };
+    for (let i = 0; i < 90; i++) {
+      const u = 0.06 + rnd() * 0.88;
+      wisp(
+        u,
+        0.03 + rnd() * 0.94,
+        (u < 0.5 ? -1 : 1) * (0.07 + rnd() * 0.06),
+        (rnd() - 0.5) * 0.09,
+        0.012 + rnd() * 0.012,
+        0.0065 + rnd() * 0.005,
+      );
+    }
+    // What hangs past the rails, and off the two ends.
+    for (let i = 0; i < 34; i++) {
+      const left = i % 2 === 0;
+      const v = (i + 0.5) / 34;
+      const p = at(left ? 0.02 : 0.98, v);
+      const c = vary(tone(hex, 0.08), rnd, 1.8);
+      const d: V3 = [(left ? 1 : -1) * (rnd() - 0.2) * 0.026, -0.03 - rnd() * 0.05, (rnd() - 0.5) * 0.05];
       for (const k of [-1, 1])
         s.tri(
-          p,
-          off(p, [0, 0, 1], 0.009),
+          off(p, [0, 0, 1], -0.016),
+          off(p, [0, 0, 1], 0.016),
           [p[0] + d[0], p[1] + d[1], p[2] + d[2]],
-          vary(tone(hex, 0.2), rnd, 1.4),
-          [k, 0.4, 0],
+          k > 0 ? c : tone(c, -0.2),
+          [(p[0] > 0 ? 1 : -1) * k, 0.2, 0],
         );
     }
-    for (const z of [b.z0 + 0.13, b.z1 - 0.14]) {
-      s.surface(SURFACE.plain);
-      const w = b.half + 0.02;
+    for (let i = 0; i < 26; i++) {
+      const [end, u] = [i % 2, 0.04 + rnd() * 0.92];
+      const p = at(u, end);
+      const n = end ? 1 : -1;
+      const c = vary(tone(hex, 0.05), rnd, 1.8);
+      for (const k of [-1, 1])
+        s.tri(
+          off(p, [1, 0, 0], -0.013),
+          off(p, [1, 0, 0], 0.013),
+          [p[0] + (rnd() - 0.5) * 0.05, p[1] - 0.02 - rnd() * 0.05, p[2] + n * (0.012 + rnd() * 0.03)],
+          k > 0 ? c : tone(c, -0.2),
+          [0, 0.3, n * k],
+        );
+    }
+    // Two ropes sunk into it.
+    for (const v of [0.24, 0.74]) {
+      const path = Array.from({ length: 11 }, (_, i): V3 => {
+        const p = at(i / 10, v);
+        const o = unit([p[0], p[1] - b.y - 0.04, 0]);
+        return off(p, o, i === 0 || i === 10 ? 0 : 0.007);
+      });
       rod(
         s,
         [
-          [-w, b.y + 0.08, z],
-          [-w - 0.052, b.y + 0.16, z],
-          [-w * 0.62, b.y + 0.292, z],
-          [0, b.y + 0.322, z],
-          [w * 0.62, b.y + 0.292, z],
-          [w + 0.052, b.y + 0.16, z],
-          [w, b.y + 0.08, z],
+          [path[0]![0] * 0.92, b.y + 0.06, path[0]![2]],
+          ...path,
+          [path[10]![0] * 0.92, b.y + 0.06, path[10]![2]],
         ],
-        0.0055,
+        0.0058,
         HEMP,
         { sides: 4 },
       );
