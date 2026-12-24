@@ -137,7 +137,7 @@ function wpart(
  */
 function stick(level: AnimalLevel): BufferGeometry {
   // A limb with mass: full through its top third (the muscle), tapering to a slim lower third (a pastern, a shank)
-  // and a small ball at the end. (Its far make is 16 triangles, its near one 60.)
+  // and a small ball at the end. (Its far make is 9 triangles, its near one 60.)
   const rows: [number, number][] =
     level === 'near'
       ? [
@@ -150,15 +150,15 @@ function stick(level: AnimalLevel): BufferGeometry {
           [-1.065, 0],
         ]
       : [
-          [0.06, 0],
-          [-0.12, 1],
-          [-0.74, 0.48],
+          // (Open at the top, which the body hides.)
+          [0.02, 1.02],
+          [-0.74, 0.54],
           [-1.05, 0],
         ];
   const h = new Hide(0.3, 0.32);
   h.skin({
     rings: rows.map(([y, r]) => ({ p: [0, y, 0] as V3, rx: r, ry: r })),
-    seg: level === 'near' ? 6 : 4,
+    seg: level === 'near' ? 6 : 3,
     up: [0, 0, 1],
     paint: 0xffffff,
   });
@@ -275,7 +275,7 @@ function footPart(level: AnimalLevel): BufferGeometry {
       { p: [0, -0.0008, 0.036], rx: 0.0108, ry: 0.0042 },
       { p: [0, -0.0012, 0.051], rx: 0, ry: 0 },
     ],
-    seg: near ? 7 : 4,
+    seg: near ? 7 : 3,
     paint: (p) => tone(0xf2ece2, 0xffffff, step(0.02, 0.05, p[2])),
   });
   return h.build();
