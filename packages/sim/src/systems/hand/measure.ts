@@ -136,9 +136,9 @@ function beside(p: Place, seat: Place): boolean {
   return manhattan(seat.tile, p.tile) <= BESIDE || p.tiles.some((t) => manhattan(seat.tile, t) < BESIDE);
 }
 
-/** Whether something is near enough to ask `beside` at all: a big place has many tiles, and most seats are far. */
-function near(p: Place): (seat: Place) => boolean {
-  let [x0, x1, z0, z1] = [S, 0, S, 0];
+/** The ground a place covers, as the tiles at its corners. */
+function extent(p: Place): [x0: number, z0: number, x1: number, z1: number] {
+  let [x0, z0, x1, z1] = [S, S, 0, 0];
   for (const t of [p.tile, ...p.tiles]) {
     const x = t % S;
     const z = (t - x) / S;
@@ -147,10 +147,42 @@ function near(p: Place): (seat: Place) => boolean {
     if (z < z0) z0 = z;
     if (z > z1) z1 = z;
   }
+  return [x0, z0, x1, z1];
+}
+
+/** Whether something is near enough to ask `beside` at all: a big place has many tiles, and most seats are far. */
+function near(p: Place): (seat: Place) => boolean {
+  const [x0, z0, x1, z1] = extent(p);
   return ({ tile }) => {
     const x = tile % S;
     const z = (tile - x) / S;
     return x >= x0 - BESIDE && x <= x1 + BESIDE && z >= z0 - BESIDE && z <= z1 + BESIDE;
+  };
+}
+
+/** The squares of ground the town's seats are kept by, for asking which are by a place without asking them all. */
+const SQUARE = 8;
+
+/** What finds the seats by a place, in the order they came in: a town of two thousand has hundreds of both. */
+function seatsBy(seats: readonly Place[]): (place: Place) => Place[] {
+  const squares = new Map<number, number[]>();
+  seats.forEach(({ tile }, i) => {
+    const x = tile % S;
+    const key = Math.floor((tile - x) / S / SQUARE) * S + Math.floor(x / SQUARE);
+    const here = squares.get(key);
+    if (here) here.push(i);
+    else squares.set(key, [i]);
+  });
+  return (place) => {
+    const [x0, z0, x1, z1] = extent(place);
+    const found: number[] = [];
+    for (let z = Math.floor((z0 - BESIDE) / SQUARE); z <= Math.floor((z1 + BESIDE) / SQUARE); z++)
+      for (let x = Math.floor((x0 - BESIDE) / SQUARE); x <= Math.floor((x1 + BESIDE) / SQUARE); x++)
+        found.push(...(squares.get(z * S + x) ?? []));
+    return found
+      .sort((a, b) => a - b)
+      .map((i) => seats[i]!)
+      .filter((p) => beside(place, p));
   };
 }
 
@@ -197,14 +229,15 @@ export interface Company {
 export function companies(state: WorldState): Company[] {
   const open = openPlaces(state);
   const seats = open.filter(loose);
+  const by = seatsBy(seats);
   const taken = new Set<PlaceId>();
   const out: Company[] = [];
   for (const place of [...open.filter((p) => !loose(p)), ...seats]) {
     if (taken.has(place.id)) continue;
     taken.add(place.id);
     const all = [place];
-    for (const p of seats)
-      if (!taken.has(p.id) && beside(place, p)) {
+    for (const p of by(place))
+      if (!taken.has(p.id)) {
         taken.add(p.id);
         all.push(p);
       }

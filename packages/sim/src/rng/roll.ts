@@ -6,8 +6,11 @@ import type { WorldState } from '../contracts';
 import { cyrb128 } from './cyrb128';
 
 const salts = new Map<string, number>();
+/** The last one asked for: dice are rolled for everybody in town in one go, by one name. */
+let last: { seed: string; name: string; salt: number } | null = null;
 
 function saltOf(seed: string, name: string): number {
+  if (last && last.name === name && last.seed === seed) return last.salt;
   const key = `${seed}:${name}`;
   let salt = salts.get(key);
   if (salt === undefined) {
@@ -16,6 +19,7 @@ function saltOf(seed: string, name: string): number {
     salt = cyrb128(key)[0] >>> 0;
     salts.set(key, salt);
   }
+  last = { seed, name, salt };
   return salt;
 }
 
