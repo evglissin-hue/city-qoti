@@ -2,8 +2,8 @@
 // a tool that would fell the oak on the green, take the rail from round it or take up one of the plates is
 // asked about once, with what is on the plate read out. Every command of this seat's passes here on its way.
 import { duetById } from '@qoti/content';
-import { greenOak, MAP_SIZE, type Command, type DuetDone } from '@qoti/sim';
-import { askRemoval, type RemovalRequest } from '../input/removal';
+import { greenOak, MAP_SIZE, type Command, type DuetDone, type MemoriesAtStake } from '@qoti/sim';
+import { askBoth, type RemovalRequest } from '../input/removal';
 import { plateDate, plateNames } from '../render/duets/plate';
 import type { Mirror } from '../state/mirror';
 
@@ -62,20 +62,22 @@ export function dearQuestion(m: Mirror, { what, row }: Dear): Omit<RemovalReques
   };
 }
 
-const sure = new WeakSet<Command>();
+/** What a question about it needs: what the places near it would lose, and how it goes once it is answered. */
+export interface GuardEnv {
+  stakes(cmds: Command[]): Promise<MemoriesAtStake[]>;
+  /** Sends a command that has been asked about already. */
+  send(cmd: Command): void;
+}
 
 /**
- * Whether a command waits on an answer: then it has been asked about, and `send` is called with it if the
- * answer is yes. One that was answered goes straight through.
+ * Whether a command waits on an answer: then it has been asked about, together with whatever happened at
+ * that spot, and is sent for good if the answer is yes.
  */
-export function asksFirst(m: Mirror, cmd: Command, send: (cmd: Command) => void): boolean {
-  if (sure.has(cmd)) return false;
+export function asksFirst(m: Mirror, cmd: Command, env: GuardEnv): boolean {
   const dear = dearIn(m, cmd);
   if (!dear) return false;
-  void askRemoval(dearQuestion(m, dear)).then((answer) => {
-    if (answer === null) return;
-    sure.add(cmd);
-    send(cmd);
+  void askBoth(env, cmd, dearQuestion(m, dear)).then((answer) => {
+    if (answer !== null) env.send(cmd);
   });
   return true;
 }
