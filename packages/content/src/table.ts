@@ -36,6 +36,11 @@ export const TABLE = {
   /** Most lines on the morning after a walk. */
   walkLines: 6,
   /**
+   * The lanes the town still has a line in on such a morning, beside what was noticed. None: what the two of
+   * you noticed is the day's work. (Nothing noticed is ever for both, so that lane lies empty then.)
+   */
+  afterWalk: [] as readonly ('hearth' | 'ledger' | 'both')[],
+  /**
    * Longest sentence on the card, in characters, with its names in. What is wanted lies there all day, so
    * it has two rows of print and no more; what would do it shows only while a line is looked at.
    */

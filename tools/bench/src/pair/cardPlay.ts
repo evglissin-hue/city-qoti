@@ -4,6 +4,7 @@
 // (the draft, the meeting, the riddle, what takes two) is done at the table by its own player.
 import { TABLE } from '@qoti/content';
 import { PENNIES_PER_COIN, type TableLine } from '@qoti/sim';
+import { askSources } from '../../../../packages/sim/src/systems/table/asks';
 import type { Seat } from './company';
 import type { Table } from './table';
 
@@ -37,7 +38,8 @@ export class CardPlay {
       t.note('card.lines', String(table.lines.length));
       const walked = table.lines.some((l) => source(l.key) === 'walk');
       t.note('card.morning', walked ? 'what was noticed' : 'the town’s own');
-      if (!walked)
+      if (walked) this.hidden();
+      else
         for (const lane of ['hearth', 'ledger', 'both'] as const)
           if (!table.lines.some((l) => l.lane === lane)) t.note('card.empty-lane', lane);
     }
@@ -58,6 +60,17 @@ export class CardPlay {
       if (l.done === undefined && l.weight < TABLE.urgent && t.w.table.day - l.day >= 7)
         t.flag('card-lies', `${l.key} has lain since day ${l.day}`);
     }
+  }
+
+  /** What the town would have asked of both of them on a morning that is the walk's: nobody sees it. */
+  private hidden(): void {
+    const t = this.t;
+    if (t.w.table.lines.some((l) => l.lane === 'both')) return;
+    const most = askSources
+      .flatMap((s) => s.asks(t.w))
+      .filter((a) => a.lane === 'both' && !t.w.table.aside.some(([k]) => k === a.key))
+      .sort((a, b) => b.weight - a.weight)[0];
+    if (most) t.note('card.hidden', `${source(most.key)} (${Math.floor(most.weight / 20) * 20} and up)`);
   }
 
   private play(): void {
