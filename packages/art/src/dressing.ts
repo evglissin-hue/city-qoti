@@ -2,6 +2,7 @@
 // building's shared state, the rules (packages/content/src/dressingRules.ts) and the plot's anchors
 // (anchors.ts) to the pieces on its plot, in kit-local space. Deterministic from its inputs alone, so
 // both seats draw the same plot and an unchanged building gives the same list.
+import { isAjar } from './homeCodes';
 import {
   DRESSING_MAX_PER_RULE,
   DRESSING_STATS,
@@ -679,6 +680,7 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
   const zBuf = new Float32Array(nx * ny).fill(-Infinity);
   const steep = new Uint8Array(nx * ny);
   const pos = geometry.getAttribute('position');
+  const glow = geometry.getAttribute('glow');
   const index = geometry.getIndex();
   const count = index ? index.count : pos.count;
   const at = (i: number): number => (index ? index.getX(i) : i);
@@ -686,6 +688,8 @@ export function eavesLineOf(geometry: BufferGeometry, width: number): EavesLine 
     const a = at(t);
     const b = at(t + 1);
     const c = at(t + 2);
+    // (A door's open leaf is not wall, and is only there on a warm evening.)
+    if (glow && isAjar(glow.getX(a))) continue;
     const ax = pos.getX(a);
     const ay = pos.getY(a);
     const az = pos.getZ(a);

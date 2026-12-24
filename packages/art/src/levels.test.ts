@@ -30,6 +30,8 @@ const HOMES = ['cottage', 'house', 'merchant-house', 'shop', 'townhouse', 'works
 // Near, a home carries its character: a roof laid by hand in curved courses, a gable on brackets or a
 // turret, its planted wall. The average home is about 3,000; the grandest merchant's about 4,900.
 const HOME_HIGH = 5300;
+/** A shop is a home over a window with two shelves of goods in it, a glazed door and a slate on the pavement. */
+const SHOP_HIGH = 6300;
 /** A farmstead is a house and a barn on one lot. */
 const FARM_LOW = 290;
 /** Everything else, landmarks included. */
@@ -67,7 +69,9 @@ describe('building levels (V1B)', () => {
           const high = tris(kit.id, o);
           expect(low, `${kit.id} ${style} ${era} ${seed}`).toBeLessThan(high);
           if (HOMES.includes(kit.id) || kit.id === 'farmstead')
-            expect(high, `${kit.id} ${style} ${era} ${seed} near`).toBeLessThanOrEqual(HOME_HIGH);
+            expect(high, `${kit.id} ${style} ${era} ${seed} near`).toBeLessThanOrEqual(
+              kit.id === 'shop' ? SHOP_HIGH : HOME_HIGH,
+            );
         }
       }
     }

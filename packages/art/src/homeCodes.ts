@@ -50,6 +50,9 @@ export function doorGlow(ajar: boolean, phase: number): number {
   return (ajar ? GLOW_DOOR_AJAR : GLOW_DOOR_SHUT) + Math.min(Math.max(phase, 0), 0.999) * 0.9;
 }
 
+/** Whether a face shows only while its door stands ajar: whoever measures a house front looks past it. */
+export const isAjar = (glow: number): boolean => glow > GLOW_DOOR_AJAR - 0.05 && glow < GLOW_DOOR_AJAR + 0.95;
+
 /** A 0 to 1 hash of three numbers (kit-local spots), stable across builds and seats. */
 export function spotHash(a: number, b: number, c: number): number {
   let h = Math.imul(Math.round(a * 997) | 0, 0x9e3779b1) ^ Math.imul(Math.round(b * 991) | 0, 0x85ebca6b);

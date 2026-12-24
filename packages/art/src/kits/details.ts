@@ -783,10 +783,14 @@ function shopDoor(
   s.glow(0).surface(SURFACE.timber);
   const bar = mixHex(leaf, 0xffffff, 0.14);
   const mid = (ga + gb) / 2;
-  faceBox(s, f, mid - 0.005, g0, o + 0.012, mid + 0.005, g1, front - 0.004, bar, true);
+  const light = (u0: number, v0: number, u1: number, v1: number, at: number): void => {
+    if (s.close) faceBox(s, f, u0, v0, o + 0.012, u1, v1, at, bar, true);
+    else faceQuad(s, f, u0, v0, u1, v1, at, bar);
+  };
+  light(mid - 0.005, g0, mid + 0.005, g1, front - 0.004);
   for (const k of [1 / 3, 2 / 3]) {
     const y = g0 + (g1 - g0) * k;
-    faceBox(s, f, ga, y - 0.005, o + 0.012, gb, y + 0.005, front - 0.005, bar, true);
+    light(ga, y - 0.005, gb, y + 0.005, front - 0.005);
   }
   // A bar of brass across it, and at the doorstep the card on its string.
   s.surface(SURFACE.plain);

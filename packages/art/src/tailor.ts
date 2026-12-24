@@ -35,7 +35,7 @@ vec3 qTailor(vec3 c) {
   vec3 p = vQRest.xyz;
   float paint = floor(vQRest.w + 0.5);
   float px = max(length(fwidth(p)), 0.00004);
-  float close = 1.0 - smoothstep(0.0011, 0.0034, px);
+  float close = 1.0 - smoothstep(0.0015, 0.0042, px);
   if (close <= 0.0 || abs(vQRest.w - paint) > 0.2) return c;
   float ax = abs(p.x);
   float s = 0.0;
@@ -149,7 +149,7 @@ vec3 qTailor(vec3 c) {
   vec3 lit = min(c * vec3(1.42, 1.36, 1.26) + 0.012, 1.0);
   c = mix(c, lit, clamp(h, 0.0, 1.0) * close);
   c = mix(c, dim, clamp(s, 0.0, 1.0) * close);
-  return mix(c, dim * 0.8, clamp(line, 0.0, 1.0) * close * (1.0 - smoothstep(0.0007, 0.0021, px)) * 0.85);
+  return mix(c, dim * 0.8, clamp(line, 0.0, 1.0) * close * (1.0 - smoothstep(0.0009, 0.0026, px)) * 0.85);
 }
 #endif
 `;

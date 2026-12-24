@@ -542,10 +542,47 @@ function stones(s: ShapeBuilder, w: WallSpec): void {
       const sw = 0.07 + w.rnd() * 0.07;
       const sh = 0.045 + w.rnd() * 0.04;
       const c = vary(w.color, w.rnd, 2);
-      if (!hidden) faceBox(s, f, u - sw / 2, y, 0, u + sw / 2, y + sh, 0.014, c, true);
+      if (!hidden) fieldStone(s, f, u, y + sh / 2, sw, sh, c);
     }
   }
   ringBox(s, w, 0.02, w.y0, w.y0 + 0.06, vary(palette.foundation, w.rnd, 0.5));
+}
+
+/**
+ * A stone the mason fitted where the courses would not close: its corners knocked off, in a bed of its own
+ * mortar that covers the joints behind it. (A plain box let the wall's courses run on across its face.)
+ */
+function fieldStone(s: ShapeBuilder, f: Face, u: number, y: number, w: number, h: number, hex: number): void {
+  const roll = (k: number): number => spotHash(u * 1.9 + k, y * 2.7, f.plane);
+  const was = s.surfaceId;
+  const shape = (): [number, number][] => {
+    const [a, b] = [w / 2, h / 2];
+    const cut = (k: number): number => 0.012 + 0.016 * roll(k);
+    const [c0, c1, c2, c3] = [cut(1), cut(2), cut(3), cut(4)];
+    return [
+      [u - a + c0, y - b],
+      [u + a - c1, y - b],
+      [u + a, y - b + c1 * 0.7],
+      [u + a, y + b - c2 * 0.7],
+      [u + a - c2, y + b],
+      [u - a + c3, y + b],
+      [u - a, y + b - c3 * 0.7],
+      [u - a, y - b + c0 * 0.7],
+    ];
+  };
+  s.surface(SURFACE.plaster);
+  faceQuad(
+    s,
+    f,
+    u - w / 2 - 0.007,
+    y - h / 2 - 0.007,
+    u + w / 2 + 0.007,
+    y + h / 2 + 0.007,
+    0.005,
+    mixHex(hex, 0x4a4148, 0.42),
+  );
+  facePoly(s, f, shape(), 0.014, hex);
+  s.surface(was);
 }
 
 /** Horizontal clapboards: each board slightly kicked out at its foot, with corner boards. */
@@ -1138,6 +1175,79 @@ function openShutter(
   s.surface(SURFACE.timber);
 }
 
+/**
+ * What stands on a sill with no flowers on it, at one window in six: a pie put out to cool, a jug, or the cat,
+ * who was there first. On a ledge of its own, a little deeper than the sill. At the doorstep only.
+ */
+function sillThing(s: ShapeBuilder, f: Face, u: number, y: number, w: number, o: number): void {
+  const home = HOUSEHOLDS.get(s);
+  if (!s.close || home?.use !== 'home' || y > 1.2) return;
+  const roll = spotHash(home.seed * 1.13 + u, y * 3.1, f.plane + FACE_DIRS.indexOf(f.dir) * 7.7);
+  if (roll > 0.17) return;
+  const kind = Math.floor(roll * 1013) % 3;
+  const side = Math.floor(roll * 2027) % 2 ? 1 : -1;
+  const at = facePoint(f, u + side * w * 0.18, 0, o + 0.074);
+  const n = s.close ? 12 : 8;
+  faceBox(
+    s,
+    f,
+    u - w / 2 - 0.03,
+    y - 0.004,
+    o + 0.02,
+    u + w / 2 + 0.03,
+    y + 0.004,
+    o + 0.108,
+    palette.wood,
+    true,
+  );
+  const top = y + 0.004;
+  if (kind === 0) {
+    s.cylinder(at[0], at[2], 0.026, 0.033, top, top + 0.014, 0x9aa3a8, n);
+    s.cylinder(at[0], at[2], 0.034, 0.03, top + 0.014, top + 0.02, 0xc98a45, n);
+    s.cylinder(at[0], at[2], 0.03, 0.008, top + 0.02, top + 0.0265, 0xdba659, n);
+    s.cylinder(at[0], at[2], 0.0045, 0.0045, top + 0.0255, top + 0.0275, 0x6e2f3c, 5);
+  } else if (kind === 1) {
+    const hex = [0x5d86a6, 0xe6dcc4, 0xb5654b][Math.floor(roll * 311) % 3]!;
+    s.cylinder(at[0], at[2], 0.014, 0.021, top, top + 0.018, hex, n);
+    s.cylinder(at[0], at[2], 0.021, 0.012, top + 0.018, top + 0.04, hex, n);
+    s.cylinder(at[0], at[2], 0.012, 0.0165, top + 0.04, top + 0.056, mixHex(hex, 0xffffff, 0.16), n);
+    const h0 = facePoint(f, u + side * w * 0.18 + 0.02, top + 0.047, o + 0.074);
+    const h1 = facePoint(f, u + side * w * 0.18 + 0.033, top + 0.034, o + 0.074);
+    const h2 = facePoint(f, u + side * w * 0.18 + 0.02, top + 0.018, o + 0.074);
+    beam(s, [at[0], h0[1], at[2]], h0, 0.0028, hex);
+    beam(s, h0, h1, 0.0028, hex);
+    beam(s, h1, h2, 0.0028, hex);
+  } else {
+    // A loaf with ears.
+    const coat = [0x3a363c, 0xc9813f, 0x8f8a86, 0xe9dcc6][Math.floor(roll * 733) % 4]!;
+    const d = 1;
+    const body = (du: number, dy: number, r: number, ry: number): void => {
+      const c = facePoint(f, u + side * w * 0.12 + du, top + dy, o + 0.07);
+      s.blob(c[0], c[1], c[2], r, ry, r * 0.92, coat, d, undefined, 0, mixHex(coat, 0xffffff, 0.12));
+    };
+    body(0, 0.021, 0.034, 0.024);
+    body(-side * 0.012, 0.022, 0.03, 0.022);
+    const hu = u + side * w * 0.12 + side * 0.031;
+    const hd = facePoint(f, hu, top + 0.044, o + 0.074);
+    s.blob(hd[0], hd[1], hd[2], 0.0165, 0.015, 0.0155, coat, d);
+    for (const k of [-1, 1] as const)
+      facePoly(
+        s,
+        f,
+        [
+          [hu + k * 0.0135, top + 0.053],
+          [hu + k * 0.0035, top + 0.057],
+          [hu + k * 0.0115, top + 0.071],
+        ],
+        o + 0.079,
+        coat,
+      );
+    const tail = facePoint(f, u + side * w * 0.12 - side * 0.03, top + 0.008, o + 0.098);
+    const tip = facePoint(f, u + side * w * 0.12 + side * 0.022, top + 0.006, o + 0.103);
+    beam(s, tail, tip, 0.005, coat);
+  }
+}
+
 function windowNear(
   s: ShapeBuilder,
   f: Face,
@@ -1149,6 +1259,11 @@ function windowNear(
   rnd: () => number,
   o: number,
 ): void {
+  if (s.silent) {
+    // Drawn for its random draws alone (the far level): the shutters' two rails.
+    if (style.shutter !== null) for (let i = 0; i < 2; i++) vary(style.shutter, rnd, 2);
+    return;
+  }
   const fw = 0.035;
   const top = y + h / 2;
   const bot = y - h / 2;
@@ -1206,6 +1321,7 @@ function windowNear(
     style.sill ?? style.frame,
     lean,
   );
+  if (!style.box && !style.arch && w > 0.15) sillThing(s, f, u, bot - fw + 0.004, w, o);
   if (style.lintel !== undefined && !style.arch) {
     s.surface(SURFACE.stone);
     faceBox(
@@ -1754,7 +1870,7 @@ export function doorPart(
     () => {
       doorNear(s, f, u, w, h, hex, frame, kind, o);
       if (s.close) stepClose(s, f, u, w, h, kind, o);
-      if (extras.fanlight) {
+      if (extras.fanlight && !s.silent) {
         const fy = h + 0.04;
         const fr = r + 0.02;
         s.surface(SURFACE.plain);
@@ -2024,6 +2140,7 @@ function doorNear(
   kind: DoorKind = 'arched',
   o = 0,
 ): void {
+  if (s.silent) return;
   const r = w / 2;
   const out = outwardOf(f);
   wornStep(s, f, u, r + 0.075, o);

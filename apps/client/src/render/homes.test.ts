@@ -2,9 +2,11 @@
 // the season, wash days that take turns, and weathering by age from the shared Mirror.
 import type { BuildingView } from '@qoti/sim';
 import { PerspectiveCamera } from 'three';
+import { DOORS_AJAR } from '@qoti/art';
 import { describe, expect, it } from 'vitest';
 import { createWorldEnv } from './env';
 import {
+  ajarShare,
   AGE_OLD,
   AGE_SETTLED,
   homeAges,
@@ -41,6 +43,27 @@ describe('shutters by the hour (P5F)', () => {
   it('a hot afternoon shuts some against the sun', () => {
     expect(shutterShare(14.5, 0, 1)).toBeGreaterThan(0.2);
     expect(shutterShare(10, 0, 1)).toBe(0);
+  });
+});
+
+describe('doors ajar on a warm evening', () => {
+  const fine = { wet: 0, storm: 0, snowfall: 0, fog: 0, overcast: 0 };
+
+  it('stand open from the end of the working day until the first households go up', () => {
+    expect(ajarShare(19, 1, fine)).toBeCloseTo(DOORS_AJAR, 3);
+    expect(ajarShare(23, 1, fine)).toBe(0);
+    expect(ajarShare(4, 1, fine)).toBe(0);
+    // A few at noon in high summer, none at noon in spring.
+    expect(ajarShare(13, 1, fine)).toBeGreaterThan(0);
+    expect(ajarShare(13, 1, fine)).toBeLessThan(ajarShare(19, 1, fine));
+    expect(ajarShare(13, 0, fine)).toBe(0);
+  });
+
+  it('are shut in winter and in the rain', () => {
+    expect(ajarShare(19, 3, fine)).toBe(0);
+    expect(ajarShare(19, 1, { ...fine, wet: 0.6 })).toBe(0);
+    expect(ajarShare(19, 1, { ...fine, storm: 1 })).toBe(0);
+    expect(ajarShare(19, 2, fine)).toBeLessThan(ajarShare(19, 0, fine));
   });
 });
 

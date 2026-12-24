@@ -410,6 +410,7 @@ export function displayOf(
   wares: Wares,
   seed: number,
 ): void {
+  if (s.silent) return;
   const mid = y0 + (y1 - y0) * 0.5;
   const at = o + depth * 0.5;
   // The shop's own lamp hangs over the case: its goods keep some of their color after dark (glow 5).
@@ -839,6 +840,7 @@ export function letterOn(
   hex: number,
   shade?: number,
 ): void {
+  if (s.silent) return;
   const fit = Math.min(h, (h * room) / letteredWidth(text, h));
   const k = f.dir === 'z+' || f.dir === 'x-' ? 1 : -1;
   let x = -letteredWidth(text, fit) / 2;
@@ -969,7 +971,8 @@ export function stepBoard(s: ShapeBuilder, f: Face, u: number, o: number, wares:
     jars: 'JAM',
     hats: 'HATS',
   }[wares];
-  letterOn(s, tilt, word, u, 0.178, 0.034, w * 1.5, depthAt(0.16), chalk);
+  if (s.close) letterOn(s, tilt, word, u, 0.178, 0.034, w * 1.5, depthAt(0.16), chalk);
+  else faceQuad(s, tilt, u - w * 0.6, 0.168, u + w * 0.6, 0.19, depthAt(0.178), mixHex(chalk, slate, 0.35));
   for (let i = 0; i < 4; i++) {
     const yy = 0.135 - i * 0.02;
     const half = w * (0.42 + 0.3 * spotHash(seed, i, 3));
