@@ -557,7 +557,7 @@ function fieldStone(s: ShapeBuilder, f: Face, u: number, y: number, w: number, h
   const was = s.surfaceId;
   const shape = (): [number, number][] => {
     const [a, b] = [w / 2, h / 2];
-    const cut = (k: number): number => 0.012 + 0.016 * roll(k);
+    const cut = (k: number): number => 0.007 + 0.013 * roll(k);
     const [c0, c1, c2, c3] = [cut(1), cut(2), cut(3), cut(4)];
     return [
       [u - a + c0, y - b],
@@ -574,12 +574,12 @@ function fieldStone(s: ShapeBuilder, f: Face, u: number, y: number, w: number, h
   faceQuad(
     s,
     f,
-    u - w / 2 - 0.007,
-    y - h / 2 - 0.007,
-    u + w / 2 + 0.007,
-    y + h / 2 + 0.007,
+    u - w / 2 - 0.0045,
+    y - h / 2 - 0.0045,
+    u + w / 2 + 0.0045,
+    y + h / 2 + 0.0045,
     0.005,
-    mixHex(hex, 0x4a4148, 0.42),
+    mixHex(hex, 0x4a4148, 0.2),
   );
   facePoly(s, f, shape(), 0.014, hex);
   s.surface(was);
