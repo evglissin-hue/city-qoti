@@ -1,0 +1,53 @@
+// What a piece set out of doors may take, in triangles: near, where a lane goes past it at two tiles, and
+// far. The rest of the decor keeps to 400. Triangles are cheap and draws are not (every piece of a town's
+// decor is one draw), so these buy an edge that is worn, a joint, a back one can see through. The tests
+// hold every look of every kit to them (`madePieces.test.ts`, `kits.test.ts`).
+
+/** Its looks' dearest, near and far. */
+export type PieceBudget = readonly [near: number, far: number];
+
+export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
+  barrels: [860, 90],
+  bench: [620, 70],
+  'bird-table': [620, 80],
+  birdbath: [760, 90],
+  'candle-stand': [460, 80],
+  'carved-hedgehog': [620, 70],
+  crates: [700, 80],
+  'curved-bench': [900, 120],
+  dovecote: [1300, 110],
+  // A run's dearest tile, its corner posts and both its ends on it (`runKits.test.ts` has the middle ones).
+  fence: [820, 130],
+  'founders-statue': [1200, 170],
+  'garden-gate': [1100, 180],
+  'iron-bench': [640, 90],
+  'iron-railing': [880, 130],
+  'log-seat': [700, 80],
+  'low-wall': [1380, 150],
+  'moon-bench': [500, 110],
+  'notice-board': [900, 110],
+  'owl-box': [520, 60],
+  'ring-bench': [1500, 180],
+  'rowing-boat': [1100, 130],
+  settle: [520, 80],
+  'shop-sign': [700, 120],
+  signpost: [520, 60],
+  sundial: [620, 110],
+  'wayside-shrine': [860, 110],
+  weathervane: [760, 110],
+};
+
+/**
+ * The lamps, as the client draws them waiting for their flame. The lit glass and the flame of one that
+ * nobody has to round are `LIT_GLASS` more.
+ */
+export const LAMP_BUDGETS: Readonly<Record<string, PieceBudget>> = {
+  'gas-lamp': [620, 100],
+  'hanging-lantern': [440, 100],
+  lantern: [520, 100],
+  // Two lanterns on it.
+  'lamp-post': [840, 200],
+  'old-town-lantern': [600, 100],
+  'street-lamp': [460, 110],
+};
+export const LIT_GLASS = 200;

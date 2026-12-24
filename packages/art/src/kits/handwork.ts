@@ -558,3 +558,42 @@ export function net(
       if (j < nv) strip(p, grid[i]![j + 1]!, n, ...hem(i === 0 || i === nu));
     }
 }
+
+/** A ring of a lofted body: its middle, and half its width across and up. */
+export type Ring = readonly [p: V3, across: number, up: number];
+
+/**
+ * A body swelled along a spine: a bird, a loaf, a carved beast. Each ring stands square to the way the
+ * spine runs, round shaded; `hex` gives a point its color from how far along it is (0 to 1) and how far up
+ * its side faces (-1 the belly, 1 the back).
+ */
+export function loft(
+  s: ShapeBuilder,
+  rings: readonly Ring[],
+  sides: number,
+  hex: (along: number, up: number) => number,
+): void {
+  if (s.silent) return;
+  const n = rings.length;
+  const frames = rings.map(([p], i) => {
+    const [a, b] = [rings[Math.max(0, i - 1)]![0], rings[Math.min(n - 1, i + 1)]![0]];
+    const f = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    const side = unit(cross(f, Math.abs(f[1]) < 0.95 ? [0, 1, 0] : [1, 0, 0]));
+    return { p, side, up: cross(side, f) };
+  });
+  const at = (i: number, j: number): { p: V3; n: V3; c: number } => {
+    const { p, side, up } = frames[i]!;
+    const a = (j / sides) * TAU;
+    const [c, w] = [Math.cos(a), Math.sin(a)];
+    const [, x, y] = rings[i]!;
+    const [k, m] = [Math.max(x, 1e-4), Math.max(y, 1e-4)];
+    const nn = unit(off(off([0, 0, 0], side, c / k), up, w / m));
+    return { p: off(off(p, side, c * x), up, w * y), n: nn, c: hex(n > 1 ? i / (n - 1) : 0, nn[1]) };
+  };
+  for (let i = 0; i + 1 < n; i++)
+    for (let j = 0; j < sides; j++) {
+      const [a, b, c, d] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
+      s.triNv(a.p, b.p, c.p, a.n, b.n, c.n, a.c, b.c, c.c);
+      s.triNv(a.p, c.p, d.p, a.n, c.n, d.n, a.c, c.c, d.c);
+    }
+}

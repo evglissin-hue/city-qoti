@@ -5,28 +5,36 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { BOAT_LOOKS } from './kits/boats';
+import { PIECE_BUDGETS } from './kits/pieceBudgets';
 import { BENCH_LOOKS } from './kits/seats';
 import { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';
 import { STORE_LOOKS } from './kits/stores';
 
-/** A kit's looks, and the triangles its dearest one may take near and far. */
-const PIECES: Readonly<Record<string, readonly [looks: number, near: number, far: number]>> = {
-  barrels: [STORE_LOOKS, 860, 90],
-  bench: [BENCH_LOOKS, 620, 70],
-  crates: [STORE_LOOKS, 700, 80],
-  'curved-bench': [1, 900, 120],
-  'garden-gate': [1, 1100, 180],
-  'iron-bench': [1, 640, 90],
-  'log-seat': [1, 700, 80],
-  'moon-bench': [1, 500, 110],
-  'notice-board': [BOARD_LOOKS, 900, 110],
-  'ring-bench': [1, 1500, 180],
-  'rowing-boat': [BOAT_LOOKS, 1100, 130],
-  settle: [1, 520, 80],
-  'shop-sign': [SIGN_LOOKS, 700, 120],
-  signpost: [POST_LOOKS, 520, 60],
-  sundial: [1, 620, 110],
-  weathervane: [VANE_LOOKS, 760, 110],
+/** How many looks each piece has; what it may cost is in `kits/pieceBudgets.ts`. */
+const PIECES: Readonly<Record<string, number>> = {
+  barrels: STORE_LOOKS,
+  bench: BENCH_LOOKS,
+  'bird-table': 1,
+  birdbath: 1,
+  'carved-hedgehog': 1,
+  crates: STORE_LOOKS,
+  'curved-bench': 1,
+  dovecote: 1,
+  'founders-statue': 1,
+  'garden-gate': 1,
+  'iron-bench': 1,
+  'log-seat': 1,
+  'moon-bench': 1,
+  'notice-board': BOARD_LOOKS,
+  'owl-box': 1,
+  'ring-bench': 1,
+  'rowing-boat': BOAT_LOOKS,
+  settle: 1,
+  'shop-sign': SIGN_LOOKS,
+  signpost: POST_LOOKS,
+  sundial: 1,
+  'wayside-shrine': 1,
+  weathervane: VANE_LOOKS,
 };
 
 const build = (id: string, look: number, lod?: 'low'): BufferGeometry =>
@@ -70,8 +78,9 @@ function within(a: Set<number>, b: Set<number>): number {
 describe('made pieces', () => {
   it('cost what they may in every look', () => {
     const over: string[] = [];
-    for (const [id, [looks, near, far]] of Object.entries(PIECES))
+    for (const [id, looks] of Object.entries(PIECES))
       for (let look = 0; look < looks; look++) {
+        const [near, far] = PIECE_BUDGETS[id]!;
         const [a, b] = [tris(build(id, look)), tris(build(id, look, 'low'))];
         if (a > near || b > far || b < 8) over.push(`${id} ${look}: ${a} / ${b} (may take ${near} / ${far})`);
       }
@@ -79,7 +88,7 @@ describe('made pieces', () => {
   });
 
   it('stand on the ground, inside a tile and a hand', () => {
-    for (const [id, [looks]] of Object.entries(PIECES))
+    for (const [id, looks] of Object.entries(PIECES))
       for (let look = 0; look < looks; look++)
         for (const lod of [undefined, 'low'] as const) {
           const g = build(id, look, lod);
@@ -94,7 +103,7 @@ describe('made pieces', () => {
 
   it('are the same thing from far: the far level inside the near outline, and filling it', () => {
     const bad: string[] = [];
-    for (const [id, [looks]] of Object.entries(PIECES))
+    for (const [id, looks] of Object.entries(PIECES))
       for (let look = 0; look < looks; look++)
         for (const axis of [0, 1, 2] as const) {
           const cell = 0.03;
@@ -117,7 +126,7 @@ describe('made pieces', () => {
       }
       return `${p.length} ${a.toFixed(4)} ${b.toFixed(4)}`;
     };
-    for (const [id, [looks]] of Object.entries(PIECES)) {
+    for (const [id, looks] of Object.entries(PIECES)) {
       const prints = Array.from({ length: looks }, (_, look) => print(build(id, look)));
       expect(new Set(prints).size, id).toBe(looks);
       expect(print(build(id, looks - 1)), id).toBe(prints[looks - 1]);

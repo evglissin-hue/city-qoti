@@ -665,12 +665,12 @@ function wattleNear(s: ShapeBuilder, a: [number, number], b: [number, number], r
     );
   }
   const hazel = [0x9a7a52, 0x84654a, 0xae8d60, 0x937049];
-  for (let r = 0; r < 5; r++) {
-    const y = 0.036 + r * 0.031;
+  for (let r = 0; r < 4; r++) {
+    const y = 0.04 + r * 0.038;
     const path = Array.from({ length: n + 1 }, (_, i) =>
       at(i, y + (rnd() - 0.5) * 0.008, ((i + r) % 2 ? 1 : -1) * 0.013),
     );
-    rod(s, r % 2 ? path.reverse() : path, 0.0168, vary(hazel[r % 4]!, rnd, 1), { sides: 3, taper: 0.8 });
+    rod(s, r % 2 ? path.reverse() : path, 0.0198, vary(hazel[r % 4]!, rnd, 1), { sides: 3, taper: 0.8 });
   }
 }
 

@@ -43,7 +43,7 @@ function benchFrames(s: ShapeBuilder, timber: number, arm: number): void {
   for (const x of [-0.152, 0.152]) {
     const side = Math.sign(x);
     // The front leg carries up through the seat to the arm; it is splayed a little.
-    bar(s, [x + side * 0.004, 0, -0.056], [x, 0.17, -0.047], timber, {
+    bar(s, [x + side * 0.004, 0.002, -0.056], [x, 0.17, -0.047], timber, {
       w: 0.026,
       h: 0.026,
       up: [0, 0, -1],
@@ -52,7 +52,7 @@ function benchFrames(s: ShapeBuilder, timber: number, arm: number): void {
       taper: 0.92,
     });
     // The back leg is one timber with the back's post, bent where the seat meets it.
-    bar(s, [x, 0, 0.066], [x, 0.112, 0.053], timber, {
+    bar(s, [x, 0.002, 0.066], [x, 0.112, 0.053], timber, {
       w: 0.026,
       h: 0.028,
       up: [0, 0, -1],

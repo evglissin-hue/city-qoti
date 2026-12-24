@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { artKitId, kitById, kits } from './kits';
 import { CENTERPIECE_BUDGET, CENTERPIECES } from './kits/centerpieces';
+import { readLampGlow } from './kits/lamplight';
+import { LAMP_BUDGETS, LIT_GLASS, PIECE_BUDGETS } from './kits/pieceBudgets';
 
 /** Triangle budgets for the bigger buildings (the rest get 2,600). */
 const BUILDING_BUDGETS: Record<string, number> = {
@@ -151,7 +153,9 @@ describe('art kits', () => {
                 ? CENTERPIECE_BUDGET.near
                 : kit.id === 'arbor-seat'
                   ? 600
-                  : 400;
+                  : kit.id in LAMP_BUDGETS
+                    ? LAMP_BUDGETS[kit.id]![0] + LIT_GLASS * (kit.id === 'lamp-post' ? 2 : 1)
+                    : (PIECE_BUDGETS[kit.id]?.[0] ?? 400);
         expect(tris(kit.id, {}), kit.id).toBeLessThanOrEqual(cap);
         if (centerpiece)
           expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(CENTERPIECE_BUDGET.far);
@@ -185,7 +189,7 @@ describe('art kits', () => {
     const lantern = kitById.get('lantern')!;
     // Lantern flames are lit every night (2), not in the seeded share of windows (1).
     const flame = Array.from(lantern.build().getAttribute('glow').array);
-    expect(flame.some((v) => v === 2)).toBe(true);
+    expect(flame.some((v) => readLampGlow(v)?.base === 2)).toBe(true);
     expect(flame.some((v) => v === 1)).toBe(false);
     expect(lantern.anchors!().lights!.length).toBe(1);
   });

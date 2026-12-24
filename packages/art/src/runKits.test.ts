@@ -5,17 +5,12 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { RUN_KINDS_OF } from './kits/fences';
+import { PIECE_BUDGETS } from './kits/pieceBudgets';
 import { packRunLook, RUN_HANDS, RunEnd, type RunLook } from './kits/runLook';
 
-/** Triangles near and far, the dearest look of each. */
-const BUDGET: Readonly<Record<string, readonly [near: number, far: number]>> = {
-  fence: [760, 130],
-  'iron-railing': [880, 130],
-  'low-wall': [1380, 150],
-};
-/** And a tile in the middle of a run, which is what a run is made of. */
+/** What a tile in the middle of a run may take, which is what a run is made of (the dearest look: `pieceBudgets.ts`). */
 const MIDDLE: Readonly<Record<string, number>> = { fence: 620, 'iron-railing': 780, 'low-wall': 1000 };
-const KITS = Object.keys(BUDGET);
+const KITS = Object.keys(MIDDLE);
 const ENDS = Object.values(RunEnd);
 
 const build = (id: string, look: Partial<RunLook>, lod?: 'low'): BufferGeometry =>
@@ -54,8 +49,8 @@ describe('fences, walls and railings', () => {
         near = Math.max(near, tris(build(id, look)));
         far = Math.max(far, tris(build(id, look, 'low')));
       }
-      expect(near, id).toBeLessThanOrEqual(BUDGET[id]![0]);
-      expect(far, id).toBeLessThanOrEqual(BUDGET[id]![1]);
+      expect(near, id).toBeLessThanOrEqual(PIECE_BUDGETS[id]![0]);
+      expect(far, id).toBeLessThanOrEqual(PIECE_BUDGETS[id]![1]);
       expect(far, id).toBeGreaterThan(8);
       for (let kind = 0; kind < RUN_KINDS_OF.get(id)!; kind++)
         expect(tris(build(id, { kind, left: RunEnd.follow })), `${id} ${kind}`).toBeLessThanOrEqual(

@@ -105,32 +105,3 @@ export const roseArch: Kit = {
     return s.build();
   },
 };
-
-export const waysideShrine: Kit = {
-  id: 'wayside-shrine',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 33);
-    const s = new ShapeBuilder();
-    // A knee-high stone plinth, a squat pillar with a little niche, a slate gable on top and a
-    // candle that is lit every night. Flowers left at the foot by whoever passed.
-    s.rbox(-0.15, 0, -0.12, 0.15, 0.07, 0.12, palette.foundation, 0.015);
-    s.rbox(-0.12, 0.07, -0.09, 0.12, 0.11, 0.09, palette.stone, 0.012);
-    s.rbox(-0.09, 0.11, -0.065, 0.09, 0.4, 0.065, vary(palette.stone, rnd, 0.5), 0.012);
-    // The niche: a dark recess with a ledge, and the candle in it.
-    s.box(-0.045, 0.2, 0.06, 0.045, 0.34, 0.072, palette.darkWood);
-    s.rbox(-0.055, 0.19, 0.055, 0.055, 0.2, 0.085, palette.stone, 0.004);
-    s.glow(2);
-    s.cylinder(0, 0.07, 0.014, 0.012, 0.2, 0.25, palette.lantern, 6);
-    s.blob(0, 0.265, 0.07, 0.014, 0.022, 0.014, palette.lantern, 0);
-    s.glow(0);
-    s.gable(-0.14, -0.1, 0.14, 0.1, 0.4, 0.52, palette.roofSlate, true);
-    s.rbox(-0.015, 0.515, -0.015, 0.015, 0.56, 0.015, palette.metal, 0.004);
-    beam(s, [-0.03, 0.54, 0], [0.03, 0.54, 0], 0.004, palette.metal);
-    s.surface(SURFACE.flowers);
-    s.blob(-0.1, 0.09, 0.13, 0.03, 0.025, 0.025, palette.flowerB, 0);
-    s.blob(0.08, 0.09, 0.14, 0.03, 0.025, 0.025, palette.flowerD, 0);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};

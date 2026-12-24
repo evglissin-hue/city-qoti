@@ -4,19 +4,9 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { kitById } from './kits';
 import { GLASS_TAPER, readLampGlow } from './kits/lamplight';
+import { LAMP_BUDGETS, LIT_GLASS } from './kits/pieceBudgets';
 
-/** Triangles near (as the client draws it, waiting for its flame) and far. */
-const BUDGET: Readonly<Record<string, readonly [near: number, far: number]>> = {
-  'gas-lamp': [620, 100],
-  'hanging-lantern': [440, 100],
-  lantern: [520, 100],
-  // Two lanterns on it.
-  'lamp-post': [840, 200],
-  'old-town-lantern': [600, 100],
-  // Lit every night by nobody: its own glass and flame are in the count.
-  'street-lamp': [640, 130],
-};
-const IDS = Object.keys(BUDGET);
+const IDS = Object.keys(LAMP_BUDGETS);
 
 const build = (id: string, lod?: 'low'): BufferGeometry =>
   kitById.get(id)!.build({ params: id === 'street-lamp' ? {} : { flame: 'off' }, ...(lod ? { lod } : {}) });
@@ -45,9 +35,11 @@ function outline(g: BufferGeometry, cell: number): Set<string> {
 describe('the lamps', () => {
   it('keep to what they may cost', () => {
     for (const id of IDS) {
-      const [near, far] = BUDGET[id]!;
-      expect(tris(build(id)), id).toBeLessThanOrEqual(near);
-      expect(tris(build(id, 'low')), id).toBeLessThanOrEqual(far);
+      // The street lamp has nobody to light it: its own glass and flame are in the count.
+      const lit = id === 'street-lamp' ? LIT_GLASS : 0;
+      const [near, far] = LAMP_BUDGETS[id]!;
+      expect(tris(build(id)), id).toBeLessThanOrEqual(near + lit);
+      expect(tris(build(id, 'low')), id).toBeLessThanOrEqual(far + lit / 8);
     }
   });
 

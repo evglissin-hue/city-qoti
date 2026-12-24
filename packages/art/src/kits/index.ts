@@ -29,6 +29,7 @@ import * as Ms from './masterSign';
 import * as Mm from './memorials';
 import * as N from './nature';
 import * as Ng from './nearGround';
+import * as Or from './ornaments';
 import * as Pj from './projects';
 import * as R from './residents';
 import * as Se from './seats';
@@ -71,8 +72,8 @@ export const kits: readonly Kit[] = [
   Df.bellTowerKit,
   Se.bench,
   T.birch,
-  Cz.birdTable,
-  Gd.birdbath,
+  Or.birdTable,
+  Or.birdbath,
   Wd.bluebells,
   D.bollard,
   Fe.bonfire,
@@ -90,7 +91,7 @@ export const kits: readonly Kit[] = [
   Tr.carpenterKit,
   Ve.cart,
   Sv.cartShedKit,
-  Cz.carvedHedgehog,
+  Or.carvedHedgehog,
   Md.carvedStone,
   Tr.chandlerKit,
   V.cheesemakerKit,
@@ -109,7 +110,7 @@ export const kits: readonly Kit[] = [
   V.dairyKit,
   Ng.dandelion,
   Gd.deckChairs,
-  Cz.dovecote,
+  Or.dovecote,
   Wa.driftLog,
   Cp.duckPond,
   Wa.edgeFlowers,
@@ -132,7 +133,7 @@ export const kits: readonly Kit[] = [
   Fd.flowerCart,
   Fd.flowerTrellis,
   W.forestersLodgeKit,
-  Cz.foundersStatue,
+  Or.foundersStatue,
   Cp.fountain,
   Wd.foxglove,
   Cz.gardenBridge,
@@ -207,7 +208,7 @@ export const kits: readonly Kit[] = [
   Ln.oldTownLanternKit,
   V.orchardKit,
   Cp.ornamentalTree,
-  Gd.owlBox,
+  Or.owlBox,
   Df.palisadeKit,
   Gn.pearTree,
   N.pebbles,
@@ -284,7 +285,7 @@ export const kits: readonly Kit[] = [
   Df.watchHouseKit,
   Df.watchtowerKit,
   Wa.waterCrowfoot,
-  Cg.waysideShrine,
+  Or.waysideShrine,
   Sg.weathervane,
   V.weaverKit,
   B.well,
