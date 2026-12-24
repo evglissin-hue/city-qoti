@@ -69,7 +69,7 @@ const BUILDING_BUDGETS: Record<string, number> = {
   chandler: 2750,
   farmhouse: 2900,
   'fishers-hut': 5900,
-  'market-stall': 3300,
+  'market-stall': 3600,
   'river-dock': 6850,
   well: 3050,
   woodcutter: 2750,
