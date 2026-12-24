@@ -896,7 +896,13 @@ export function canineTail(fr: CanineFrame, level: AnimalLevel): BufferGeometry 
   };
   const spine = spines[br.tail];
   const last = spine.length - 1;
-  const use = near ? spine : [spine[0]!, spine[Math.ceil(last / 2)]!, spine[last]!];
+  // (Far off, the flag's long hair is in its outline.)
+  const flag: [number, number, number, number] = [-0.55, -0.13, 0.05, 0.17];
+  const use = near
+    ? spine
+    : br.tail === 'feather'
+      ? [spine[0]!, flag, [-1.14, 0, 0, 0] as [number, number, number, number]]
+      : [spine[0]!, spine[Math.ceil(last / 2)]!, spine[last]!];
   const along = (p: V3): number => Math.hypot(p[1], p[2]) / T;
   const edge = blots(breed + 31, 5 / T);
   const tipped = breed === 1 || breed === 3 ? c.light : breed === WOLF ? c.dark : 0;
