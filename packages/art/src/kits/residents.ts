@@ -2152,28 +2152,27 @@ function kerchief(b: RigBuilder): void {
     [trunkRow(0.2234, 0.0013), trunkRow(0.2216, 0.0021), trunkRow(NECK_FOOT - 0.0004, 0.0016)],
     (i) => (i === 1 ? shaded(cloth, 0.93) : cloth),
   );
-  // The point down the back, lying on it.
+  // Its point down the back, and the one in front over the collar's leaves, each laid on the body in strips
+  // (one flat triangle over a round back came through it in teeth).
   b.shadeAs(bodyNormal);
-  const lift = 0.0018;
-  for (const s of [1, -1])
-    b.tri(
-      onChest(0, NECK_FOOT - 0.0008, lift, true),
-      onChest(s * 0.0128, NECK_FOOT - 0.0012, lift, true),
-      onChest(0, 0.2085, lift, true),
-      shaded(cloth, 0.9),
-      [0, 0.3, -1],
-    );
-  b.shadeAs(null);
-  // The point in front, over the collar's leaves, and the knot at the throat above it.
-  b.shadeAs(bodyNormal);
-  const front = 0.0024;
-  const pt = onChest(0.0006, 0.2062, front);
-  for (const s of [1, -1]) {
-    const side = onBody(s * 0.62, NECK_FOOT - 0.0006, front);
-    const mid = onBody(s * 0.3, 0.2135, front);
-    b.tri(onBody(0, NECK_FOOT - 0.0012, front), side, mid, cloth, [0, 0.2, 1]);
-    b.tri(onBody(0, NECK_FOOT - 0.0012, front), mid, pt, s > 0 ? cloth : shaded(cloth, 0.94), [0, 0.2, 1]);
-  }
+  const n = b.fine > 1 ? 5 : 1;
+  const point = (back: boolean, half: number, top: number, tip: V3, lift: number): void => {
+    const out: V3 = [0, 0.2, back ? -1 : 1];
+    const at = (t: number, k: number): V3 => {
+      const x = tip[0] * t + k * half * (1 - t);
+      const y = top - 0.0006 * k * k + (tip[1] - top) * t;
+      return onChest(x, y, lift, back);
+    };
+    for (let i = 0; i < n; i++)
+      for (const s of [1, -1]) {
+        const [t0, t1] = [i / n, (i + 1) / n];
+        const ch = shaded(cloth, back ? 0.9 : s > 0 ? 1 : 0.94);
+        b.quad(at(t0, 0), at(t0, s * 0.5), at(t1, s * 0.5), at(t1, 0), ch, out);
+        b.quad(at(t0, s * 0.5), at(t0, s), at(t1, s), at(t1, s * 0.5), ch, out);
+      }
+  };
+  point(true, 0.0128, NECK_FOOT - 0.0009, [0, 0.2085, 0], 0.0022);
+  point(false, 0.0118, NECK_FOOT - 0.0009, [0.0006, 0.2062, 0], 0.0028);
   b.shadeAs(null);
   b.nub(onChest(0.0012, NECK_FOOT - 0.0019, 0.0036), [0.0026, 0.0022, 0.0018], shaded(cloth, 0.86));
 }

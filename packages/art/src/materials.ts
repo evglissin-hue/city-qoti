@@ -6,6 +6,7 @@ import {
   KIT_CARD_VERTEX_HEAD,
   leafMaskAtlas,
 } from './leafCard';
+import { TAILOR_FRAGMENT, TAILOR_VERTEX, TAILOR_VERTEX_HEAD } from './tailor';
 import { PANE_FRAGMENT, PANE_FRAGMENT_HEAD, PANE_PLAIN_VERTEX, PANE_VERTEX, PANE_VERTEX_HEAD } from './panes';
 import {
   Color,
@@ -429,7 +430,7 @@ export function createResidentMaterial(
     if (m.userData.rigTest) shader.uniforms.uRigTest = m.userData.rigTest as { value: Vector4 };
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
+      .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}\n${TAILOR_VERTEX_HEAD}`)
       .replace(
         '#include <beginnormal_vertex>',
         '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRigNormal(objectNormal);',
@@ -438,7 +439,15 @@ export function createResidentMaterial(
         '#include <begin_vertex>',
         `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\n${RESIDENT_SWITCH_VERTEX}\ntransformed = qRigPoint(transformed);`,
       )
-      .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
+      .replace('#include <color_vertex>', `${RESIDENT_COLOR_VERTEX}\n${TAILOR_VERTEX}`);
+    // Folds, seams, combed hair and laces, on the near level's own pixels (tailor.ts), under the weave.
+    if (near)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${TAILOR_FRAGMENT}`)
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\ndiffuseColor.rgb = qTailor(diffuseColor.rgb);',
+        );
     if (sf && lp) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',

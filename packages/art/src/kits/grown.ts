@@ -8,6 +8,7 @@ import type { ShapeBuilder } from '../geometry';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { spotHash } from '../homeCodes';
 import { palette, palette2 } from '../palette';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
 import {
@@ -79,6 +80,7 @@ import {
   wallsOf,
   wallSurface,
   WALL_JITTER,
+  paneBetween,
 } from './parts';
 import { doorRose, shrub, wallGarden } from './blooms';
 import {
@@ -751,6 +753,14 @@ function cantEntrance(
   const q = (t0: number, y0: number, t1: number, y1: number, o: number, hex: number): void => {
     s.quad(at(t0, y0, o), at(t1, y0, o), at(t1, y1, o), at(t0, y1, o), hex, [nx, 0, nz]);
   };
+  // Glass between two places on the cant (from the left as one faces it, whichever way the corner turns).
+  const light = (t0: number, y0: number, t1: number, y1: number, o: number): void => {
+    const [l, r] = corner === 'R' ? [t0, t1] : [t1, t0];
+    const [a, b] = [at(l, y0, o), at(r, y0, o)];
+    const flip = (b[0] - a[0]) * nz - (b[2] - a[2]) * nx < 0;
+    const [c, d] = flip ? [b, a] : [a, b];
+    paneBetween(s, c, d, [d[0], y1, d[2]], [c[0], y1, c[2]], [nx, 0, nz], { dress: DRESS.work, seed: 0 });
+  };
   const h = 0.66;
   const leaf = vary(paint, rnd, 1.2);
   const fascia = vary(paint, rnd, 0.8);
@@ -764,7 +774,7 @@ function cantEntrance(
       q(0.1, 0.02, 0.9, dh, 0.034, leaf);
       q(0.14, 0.04, 0.86, 0.2, 0.038, kick);
       s.glow(1).surface(SURFACE.glass);
-      q(0.17, 0.26, 0.83, dh - 0.05, 0.04, palette.windowDay);
+      light(0.17, 0.26, 0.83, dh - 0.05, 0.04);
       s.glow(0).surface(SURFACE.timber);
       q(0.49, 0.26, 0.51, dh - 0.05, 0.044, frame); // the glazing bar
       s.surface(SURFACE.plain);
@@ -786,7 +796,7 @@ function cantEntrance(
       const ty1 = h + 0.04;
       q(0.06, ty0, 0.94, ty1 + 0.03, 0.04, frame);
       s.glow(1).surface(SURFACE.glass);
-      q(0.1, ty0 + 0.015, 0.9, ty1, 0.046, palette.windowDay);
+      light(0.1, ty0 + 0.015, 0.9, ty1, 0.046);
       s.glow(0).surface(SURFACE.plain);
       for (const tb of [0.37, 0.63]) q(tb - 0.012, ty0 + 0.015, tb + 0.012, ty1, 0.05, frame);
       // The name board above, and the step.
@@ -822,7 +832,7 @@ function cantEntrance(
       s.surface(SURFACE.timber);
       q(0, 0, 1, h + 0.18, 0.03, paint);
       s.glow(1).surface(SURFACE.glass);
-      q(0.2, 0.1, 0.8, h - 0.06, 0.04, palette.windowDay);
+      light(0.2, 0.1, 0.8, h - 0.06, 0.04);
       s.glow(0).surface(SURFACE.plain);
     },
   );

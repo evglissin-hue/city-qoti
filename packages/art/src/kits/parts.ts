@@ -748,7 +748,8 @@ export function paneLook(
   const own = (k: number): number => spotHash(home.seed * 0.37 + k, k * 1.9, 4.1);
   const here = spotHash(u * 1.7, y * 2.3, f.plane + FACE_DIRS.indexOf(f.dir) * 11.9);
   const steam = eraSet(s) !== undefined;
-  const cloth = steam ? (own(1) < 0.5 ? 0 : 5) : Math.floor(own(1) * 8);
+  // Every other house down a street hangs another color: the seeds step through the cloths.
+  const cloth = steam ? (own(1) < 0.5 ? 0 : 5) : (home.seed * 5 + 3) % 8;
   const part = Math.floor(here * 997) % 4;
   let dress: Dress;
   if (style.dress !== undefined) dress = style.dress;
@@ -757,7 +758,7 @@ export function paneLook(
   else if (here < 0.2) dress = DRESS.bare;
   else if (here < 0.28) dress = DRESS.blind;
   else {
-    const t = own(2);
+    const t = (home.seed * 0.618 + 0.13) % 1;
     dress =
       t < 0.36
         ? DRESS.drapes

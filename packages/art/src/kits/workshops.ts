@@ -9,10 +9,11 @@
 // things (loaves, tools, hoops, candles one by one) are near-only.
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import { beam, cylZ } from '../shapes';
 import { shell, signBoard, windowRow, type Built, type Shell } from './buildings';
-import { awningPart, chimneyPart, claddingDepth, faceBox, facePoint, hangingSign } from './parts';
+import { awningPart, chimneyPart, claddingDepth, faceBox, facePoint, hangingSign, paneQuad } from './parts';
 import type { Face, WallMaterial, WindowStyle } from './parts';
 import { gardenEdge } from './details';
 import type { DistrictLook, GardenEdge } from './district';
@@ -530,7 +531,14 @@ function weaver(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
     ] as Face[]) {
       faceBox(s, f, z0 + 0.08, yb - 0.02, 0.01, z1 - 0.08, yb + 0.3, 0.03, palette.white);
       s.glow(1);
-      faceBox(s, f, z0 + 0.11, yb + 0.01, 0.03, z1 - 0.11, yb + 0.27, 0.035, palette.windowDay);
+      s.surface(SURFACE.glass);
+      paneQuad(s, f, z0 + 0.11, yb + 0.01, z1 - 0.11, yb + 0.27, 0.035, {
+        w: z1 - z0 - 0.22,
+        h: 0.26,
+        dress: DRESS.work,
+        seed: 0,
+      });
+      s.surface(SURFACE.plain);
       s.glow(0);
       const n = Math.max(3, Math.floor((z1 - z0 - 0.2) / 0.16));
       for (let i = 1; i < n; i++) {

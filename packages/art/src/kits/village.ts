@@ -10,6 +10,7 @@ import type { ShapeBuilder } from '../geometry';
 import { dabTint, type DabBlob } from '../dabs';
 import { mixHex, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
@@ -24,6 +25,7 @@ import {
   kitBuilder,
   windowPart,
   type Face,
+  paneQuad,
 } from './parts';
 import {
   choppingBlock,
@@ -879,7 +881,14 @@ function weaver(opts: KitBuildOptions | undefined): Built {
       const n = Math.max(3, Math.floor((oz1 - oz0 - 0.2) / 0.16));
       faceBox(s, f, oz0 + 0.08, 0.86, 0.01, oz1 - 0.08, 1.2, 0.03, palette.white);
       s.glow(1);
-      faceBox(s, f, oz0 + 0.11, 0.89, 0.03, oz1 - 0.11, 1.17, 0.035, palette.windowDay);
+      s.surface(SURFACE.glass);
+      paneQuad(s, f, oz0 + 0.11, 0.89, oz1 - 0.11, 1.17, 0.035, {
+        w: oz1 - oz0 - 0.22,
+        h: 0.28,
+        dress: DRESS.work,
+        seed: 0,
+      });
+      s.surface(SURFACE.plain);
       s.glow(0);
       for (let i = 1; i < n; i++) {
         const u = oz0 + 0.11 + ((oz1 - oz0 - 0.22) * i) / n;
