@@ -8,6 +8,7 @@
 import { seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX } from '../shapes';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import { coil, ROWING_BOAT_DRAFT, skiffAt, tradersBoat } from './boats';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
@@ -364,6 +365,22 @@ function carpenter(opts: KitBuildOptions | undefined): Built {
     accent: 0x5f7a52,
   });
   const { s, front, rnd } = t;
+  // A joiner needs light on the bench: one long window beside the door, and nothing hung in it.
+  const benchSide = t.doorU < (t.x0 + t.x1) / 2 ? 1 : -1;
+  const room = benchSide > 0 ? t.x1 - t.doorU : t.doorU - t.x0;
+  if (room > 0.72)
+    windowPart(
+      s,
+      front,
+      t.doorU + benchSide * (0.26 + (room - 0.2) / 2),
+      0.5,
+      Math.min(0.5, room - 0.5),
+      0.26,
+      { frame: palette.white, shutter: null, box: false, flowers: [], panes: [4, 2], dress: DRESS.work },
+      rnd,
+      t.anchors.lights,
+      0.02,
+    );
   s.detail(() => {
     // A lean-to of planks against the side, a sawhorse with a board, a new chair and a little table
     // set out to be admired, and a chair on the sign.

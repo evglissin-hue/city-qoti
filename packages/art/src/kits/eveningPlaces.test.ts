@@ -42,8 +42,9 @@ describe.each(KITS)('$id', ({ id, size }) => {
   it('keeps both levels inside their budgets, the far one the leaner', () => {
     each(id, (near, far, _, name) => {
       // The inn's gallery in flower, right across its front, and its coach bell take 1,300 more, the benches
-      // and the casks before its door another 400.
-      expect(tris(near), name).toBeLessThanOrEqual(id === 'inn' ? 6700 : 5000);
+      // and the casks before its door another 400. (All of them have a few in the hundred more since their
+      // windows stand in frames with a reveal and their doors are boards.)
+      expect(tris(near), name).toBeLessThanOrEqual(id === 'inn' ? 6900 : 5300);
       expect(tris(far), name).toBeLessThanOrEqual(600);
       expect(tris(far), name).toBeLessThan(tris(near));
     });

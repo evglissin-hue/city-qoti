@@ -7,6 +7,9 @@
 // shares once a frame (`setHomeShares`) and drops the still frame only when they step, like the
 // light.
 import {
+  DOORS_AJAR,
+  GLOW_DOOR_AJAR,
+  GLOW_DOOR_SHUT,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,
@@ -26,6 +29,8 @@ export interface HomeUniforms {
   uWashing: { value: number };
   /** Today's turn of the wash days (0 to 1): lines take turns, so not every home washes at once. */
   uWashDay: { value: number };
+  /** The share of doors standing ajar (0 to `DOORS_AJAR`). */
+  uAjar: { value: number };
 }
 
 const homeUniformsOf = new WeakMap<object, HomeUniforms>();
@@ -36,7 +41,7 @@ const primed = new WeakSet<HomeUniforms>();
 export function homeUniforms(env: object): HomeUniforms {
   let u = homeUniformsOf.get(env);
   if (!u) {
-    u = { uShutters: { value: 0 }, uWashing: { value: 0 }, uWashDay: { value: 0 } };
+    u = { uShutters: { value: 0 }, uWashing: { value: 0 }, uWashDay: { value: 0 }, uAjar: { value: 0 } };
     homeUniformsOf.set(env, u);
   }
   return u;
@@ -53,6 +58,9 @@ function smooth(a: number, b: number, x: number): number {
  * rooms still lit at the hour (the night glow's `uWindowShare`), so seams dim as the night wears on.
  */
 export const SEAM_GLOW = 0.55;
+
+/** How bright the hall behind an open door burns against that seam. */
+export const HALL_GLOW = 2.6;
 
 /** The most shuttered windows that shut on an ordinary night (a few night owls leave theirs open). */
 export const NIGHT_SHUT = 0.85;
@@ -108,6 +116,20 @@ export function washingShare(hour: number, season: number, w: WashWeather, snow 
   return Math.max(0, 0.8 * day * fine * gray * year);
 }
 
+/**
+ * The share of doors standing ajar: on a warm, dry evening, from the end of the working day until the first
+ * households go up (17:00 to 22:00), and a few at midday in high summer. Summer has them all, spring and the first
+ * days of autumn half, winter none.
+ */
+export function ajarShare(hour: number, season: number, w: WashWeather, snow = 0): number {
+  const h = ((hour % 24) + 24) % 24;
+  const evening = smooth(16.75, 18, h) * (1 - smooth(20.75, 22.25, h));
+  const noon = season === 1 ? 0.4 * smooth(10, 12, h) * (1 - smooth(15, 17, h)) : 0;
+  const dry = (1 - Math.min(1, w.wet * 2)) * (1 - Math.min(1, w.storm * 2)) * (1 - Math.min(1, w.fog * 1.5));
+  const year = [0.6, 1, 0.45, 0][((season % 4) + 4) % 4]!;
+  return DOORS_AJAR * Math.max(evening, noon) * dry * year * (1 - Math.min(1, snow * 2 + w.snowfall));
+}
+
 /** Today's turn of the wash days: a golden-ratio step a day, so the turns spread. */
 export function washDay(day: number): number {
   const f = day * 0.6180339887;
@@ -133,15 +155,20 @@ export function setHomeShares(env: WorldEnv, day: number, season: number, atNine
   };
   const wash = Math.round(washingShare(hour, season, weather, env.snow.value) * 60) / 60;
   const turn = washDay(day);
+  const ajar = Math.round(ajarShare(hour, season, weather, env.snow.value) * 120) / 120;
   // A new wash day with nothing out shows nothing: it changes the picture only once washing is out.
   // The first setting is the picture's own start (drawn anyway), not a change.
   const shown =
     primed.has(u) &&
-    (u.uShutters.value !== shut || u.uWashing.value !== wash || (wash > 0 && u.uWashDay.value !== turn));
+    (u.uShutters.value !== shut ||
+      u.uWashing.value !== wash ||
+      u.uAjar.value !== ajar ||
+      (wash > 0 && u.uWashDay.value !== turn));
   primed.add(u);
   u.uShutters.value = shut;
   u.uWashing.value = wash;
   u.uWashDay.value = turn;
+  u.uAjar.value = ajar;
   return shown;
 }
 
@@ -157,7 +184,12 @@ if (glow > 5.5 && glow < 19.5) {
   float qCode = floor(glow + 0.0001);
   float qF = glow - qCode;
   bool qHide = false;
-  if (qCode < ${GLOW_SHUTTER_SHUT}.5 || qCode > ${GLOW_SHUTTER_SEAM - 0.5}) {
+  if (qCode > ${GLOW_DOOR_SHUT - 0.5}) {
+    // A door stands ajar while its phase is under the hour's share, and then its hall is lit (qRoomTint).
+    bool qAjar = qF / 0.9 < uAjar - 0.0001;
+    qHide = qCode < ${GLOW_DOOR_AJAR - 0.5} ? qAjar : !qAjar;
+    if (vQPane.z > 0.0) vHomeSeam = ${HALL_GLOW.toFixed(1)};
+  } else if (qCode < ${GLOW_SHUTTER_SHUT}.5 || qCode > ${GLOW_SHUTTER_SEAM - 0.5}) {
     bool qShut = qF / 0.9 < uShutters - 0.0001;
     qHide = qCode < ${GLOW_SHUTTER_OPEN}.5 ? qShut : !qShut;
     // The seam round a shut window: a room still up behind it shows warm at night.
@@ -212,19 +244,20 @@ export function patchHomes(shader: WebGLProgramParametersWithUniforms, env: Worl
   shader.uniforms.uShutters = u.uShutters;
   shader.uniforms.uWashing = u.uWashing;
   shader.uniforms.uWashDay = u.uWashDay;
+  shader.uniforms.uAjar = u.uAjar;
   shader.uniforms.uHomeTime = env.staticTime;
   Object.assign(shader.uniforms, windUniforms(env));
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      `#include <common>\nvarying float vHomeSeam;\nuniform float uShutters;\nuniform float uWashing;\nuniform float uWashDay;\nuniform float uHomeTime;\n${WIND_GLSL}`,
+      `#include <common>\nvarying float vHomeSeam;\nuniform float uShutters;\nuniform float uWashing;\nuniform float uWashDay;\nuniform float uAjar;\nuniform float uHomeTime;\n${WIND_GLSL}`,
     )
     .replace('#include <begin_vertex>', `#include <begin_vertex>\n${HOMES_VERTEX}`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying float vHomeSeam;')
     .replace(
       '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.7, 0.36) * ${SEAM_GLOW.toFixed(2)} * vHomeSeam * uNight;`,
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.7, 0.36) * qRoomTint * ${SEAM_GLOW.toFixed(2)} * vHomeSeam * uNight;`,
     );
 }
 

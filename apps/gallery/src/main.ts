@@ -57,6 +57,7 @@ import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildFronts } from './fronts';
 import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
 import { runPortraits } from './portraits';
@@ -99,13 +100,18 @@ const kitUniforms = kitSurfaceUniforms(createPatternArray());
 kitUniforms.uPat.value.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const material = new MeshLambertMaterial({ vertexColors: true });
 material.userData.kitUniforms = kitUniforms;
+// The little rooms behind the glass, as in the game (the fronts page turns them on).
+const rooms = { value: 0 };
 material.onBeforeCompile = (shader) => {
-  patchKitShader(shader, kitUniforms);
+  kitUniforms.uPaneNight = nightUniform;
+  patchKitShader(shader, kitUniforms, undefined, rooms);
   shader.uniforms.uNight = nightUniform;
+  // `&ajar=1`: the doors that stand open on a warm evening do.
+  shader.uniforms.uAjar = { value: q.get('ajar') === '1' ? 1 : 0 };
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute float glow;\nuniform float uNight;\nvarying float vGlow;\nvarying float vDial;',
+      '#include <common>\nattribute float glow;\nuniform float uNight;\nuniform float uAjar;\nvarying float vGlow;\nvarying float vDial;',
     )
     .replace(
       '#include <begin_vertex>',
@@ -113,7 +119,9 @@ material.onBeforeCompile = (shader) => {
         '#include <begin_vertex>',
         'vGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);',
         'vDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;',
-        'if (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+        // Shutters stand open and doors stand shut (or ajar); a hall behind an open door is lit.
+        'if ((glow > 6.5 && glow < 7.95) || (glow > 8.95 && glow < 9.95) || (glow > 9.95 && glow < 11.95 && (glow < 10.95) == (uAjar > 0.5))) transformed = vec3(0.0);',
+        'if (glow > 10.95 && glow < 11.95 && vQPane.z > 0.0) vGlow = 0.85;',
         // A lantern's lit glass: dim toward its corners, and not there by day (the client's material.ts).
         'if (glow > 1.5 && glow < 3.5) {',
         '  float qDim = clamp((fract(fract(glow) * 5.0 + 0.5) - 0.55) / 0.4, 0.0, 1.0);',
@@ -130,7 +138,7 @@ material.onBeforeCompile = (shader) => {
     )
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5)) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5) * qRoomTint) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
     );
 };
 material.customProgramCacheKey = () => 'gallery-lean-kit';
@@ -985,6 +993,22 @@ if (sceneName === 'lineup') {
   camera.updateProjectionMatrix();
   state.spin = false;
   info.textContent = `waterside (three seeds near / far, triangles): ${counts}`;
+} else if (sceneName === 'fronts') {
+  // House fronts from the lane (see fronts.ts for the parameters).
+  const { group, text } = buildFronts(q, material, state.seed);
+  holder.add(group);
+  rooms.value = 1;
+  const dist = Number(q.get('dist') ?? 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  const tx = Number(q.get('x') ?? 0);
+  const ty = Number(q.get('ty') ?? 0.55);
+  camera.position.set(tx + Math.sin(yaw) * dist, Number(q.get('eye') ?? 0.4), Math.cos(yaw) * dist);
+  controls.target.set(tx, ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = text;
+  document.body.dataset.text = text;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);

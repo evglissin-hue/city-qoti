@@ -26,18 +26,40 @@ import {
   setWaterReader,
   setSoilReader,
   standLevel,
+  type BuildingLevel,
 } from '../kitGeometry';
-import { artKitId, kitById, palette, plantingOf, WALL_KITS, type Planting } from '@qoti/art';
+import { artKitId, kitById, plantingOf, WALL_KITS, type Planting } from '@qoti/art';
 import { levelFor, SwapQueue, type Level } from '../lod';
 import { plantingBoard } from '../plantingBoard';
 import { gardenParams, lotsFor, lotSignature, rowParams, type GardenSides, type ScreenLot } from '../lots';
 import { levelY } from '../coords';
 import type { KitAnchors } from '@qoti/art';
+import { boardPaint, onSignFace, paintBoard } from '../signBoard';
 import type { LayerContext, RenderLayer } from './types';
 import { hidesForProject } from './projects';
 
 /** Beyond this many tiles from the camera, buildings swap to their low detail version (the preset's). */
 const LOD_DISTANCE = 75;
+
+/**
+ * Within this many tiles of the eye a building is drawn for somebody standing at its door (`close`): only the
+ * evening walk, the first person of "things that take two" and the closest zoom come so near, and there are never
+ * more than a dozen. Not on Low.
+ */
+export const CLOSE_DISTANCE = 8;
+/** The most buildings drawn close at once. */
+export const CLOSE_MOST = 12;
+
+/** A building's level at `distance` from the eye: close, then as every kit (`levelFor`). */
+export function buildingLevelFor(
+  prev: BuildingLevel | undefined,
+  distance: number,
+  detail: number,
+  close: number,
+): BuildingLevel {
+  if (close > 0 && distance < close + (prev === 'close' ? 0.8 : 0)) return 'close';
+  return levelFor(prev === 'close' ? 'high' : prev, distance, detail);
+}
 
 /**
  * What building keys cost to build (the chunk rebuild budget is 4 ms a key): every rebuild
@@ -141,12 +163,13 @@ export function businessSignText(b: BuildingView, family: string | undefined): s
   return word ? `${family}'s ${word}` : `${family}'s`;
 }
 
-const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
-const CELL_W = 256;
-const CELL_H = 64;
+const CELL_W = 512;
+const CELL_H = 128;
 const ATLAS_COLS = 4;
 
 interface SignCell {
+  /** The building it is over, whose board is always painted alike. */
+  id: number;
   /** What shapes the board (the building's key and where it stands) and the words on it. */
   key: string;
   text: string;
@@ -159,7 +182,7 @@ interface SignCell {
 }
 
 /**
- * Every business's name in one canvas atlas (cells of 256 x 64) on one mesh of quads, so a town of
+ * Every business's name in one canvas atlas (cells of 512 x 128) on one mesh of quads, so a town of
  * signed businesses costs one draw. A cell is lettered once when its words change.
  */
 class SignAtlas {
@@ -167,7 +190,7 @@ class SignAtlas {
   private readonly material: MeshStandardMaterial;
   private canvas: HTMLCanvasElement | null = null;
   private texture: CanvasTexture | null = null;
-  private rows = 16;
+  private rows = 8;
   private readonly cells = new Map<number, SignCell>();
   private free: number[] = [];
   private next = 0;
@@ -183,7 +206,14 @@ class SignAtlas {
     this.mesh.userData.noCast = true;
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
+    onSignFace(() => {
+      for (const c of this.cells.values()) this.letter(c);
+      this.relettered?.();
+    });
   }
+
+  /** Told when the boards were lettered again (the face they are lettered in came late). */
+  relettered: (() => void) | null = null;
 
   has(id: number): SignCell | undefined {
     return this.cells.get(id);
@@ -193,13 +223,13 @@ class SignAtlas {
     return this.cells.keys();
   }
 
-  set(id: number, cell: Omit<SignCell, 'slot' | 'fw' | 'fh'>, aspect: number): void {
+  set(id: number, cell: Omit<SignCell, 'id' | 'slot' | 'fw' | 'fh'>, aspect: number): void {
     const old = this.cells.get(id);
     const slot = old?.slot ?? this.free.pop() ?? this.next++;
     if (slot >= ATLAS_COLS * this.rows) this.grow();
     const fw = Math.min(1, (CELL_H * aspect) / CELL_W);
     const fh = Math.min(1, CELL_W / aspect / CELL_H);
-    const full = { ...cell, slot, fw, fh };
+    const full = { ...cell, id, slot, fw, fh };
     this.cells.set(id, full);
     if (!old || old.text !== cell.text || old.fw !== fw) this.letter(full);
     this.dirty = true;
@@ -244,7 +274,7 @@ class SignAtlas {
     for (const c of this.cells.values()) this.letter(c);
   }
 
-  /** Ink on the board's cream, the words fitted to the lettered part of the cell. */
+  /** The board and its words, by the sign painter's hand (render/signBoard.ts). */
   private letter(c: SignCell): void {
     const g = this.ensureCanvas();
     if (!g) return;
@@ -254,17 +284,11 @@ class SignAtlas {
     const h = CELL_H * c.fh;
     const x = x0 + (CELL_W - w) / 2;
     const y = y0 + (CELL_H - h) / 2;
-    g.fillStyle = css(palette.paper);
+    // (The cell's own ground runs past the board, so nothing of a neighbor's bleeds in from afar.)
+    const paint = boardPaint(c.id);
+    g.fillStyle = `#${paint.ground.toString(16).padStart(6, '0')}`;
     g.fillRect(x0, y0, CELL_W, CELL_H);
-    g.fillStyle = css(palette.ink);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    let size = Math.floor(h * 0.62);
-    do {
-      g.font = `bold ${size}px "Alegreya", Georgia, serif`;
-      size -= 2;
-    } while (size > 10 && g.measureText(c.text).width > w - 12);
-    g.fillText(c.text, x + w / 2, y + h / 2 + 2, w - 8);
+    paintBoard(g, x, y, w, h, c.text, paint);
     if (this.texture) this.texture.needsUpdate = true;
   }
 
@@ -375,9 +399,9 @@ export interface BuildingsLayer extends RenderLayer {
 export function buildingsLayer(): BuildingsLayer {
   let batch: KeyedBatch | null = null;
   let ctx: LayerContext | null = null;
-  const lods = new Map<number, Level>();
+  const lods = new Map<number, BuildingLevel>();
   // Swaps wait in a queue, nearest first, a few a frame (lod.ts).
-  const swaps = new SwapQueue();
+  const swaps = new SwapQueue<BuildingLevel>();
   const centers = new Map<number, Vector3>();
   const camPos = new Vector3();
   const lastCam = new Vector3(Infinity, 0, 0);
@@ -450,14 +474,16 @@ export function buildingsLayer(): BuildingsLayer {
     const id = -g.id;
     const level = ctx.mirror.padLevel(Math.floor(g.x + g.w / 2), Math.floor(g.z + g.d / 2));
     m.makeTranslation(g.x, levelY(level), g.z);
-    let lod = lods.get(id);
-    if (!lod) {
+    if (!lods.has(id)) {
       const c = centers.get(id);
       camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-      lod = c ? levelFor(undefined, c.distanceTo(camPos), ctx.env?.buildingDetail ?? LOD_DISTANCE) : 'high';
-      lods.set(id, lod);
+      lods.set(
+        id,
+        c ? levelFor(undefined, c.distanceTo(camPos), ctx.env?.buildingDetail ?? LOD_DISTANCE) : 'high',
+      );
     }
     const params = { ...sides, season: ctx.mirror.clock.value.season };
+    const lod: Level = lods.get(id) === 'low' ? 'low' : 'high';
     const key = gardenKey(g, params, lod);
     const seed = (g.id % 8) + 1;
     const changed = batch.set(
@@ -571,12 +597,15 @@ export function buildingsLayer(): BuildingsLayer {
       lodTimer = 0.4;
       lastCam.copy(camPos);
       const detail = ctx.env?.buildingDetail ?? LOD_DISTANCE;
+      const close = (ctx.env?.nearDetail ?? 1) > 0 ? CLOSE_DISTANCE : 0;
+      let near = 0;
       const judge = (id: number): void => {
         const c = centers.get(id);
         if (!c) return;
         const d = c.distanceTo(camPos);
         const now = lods.get(id) ?? 'high';
-        const want = levelFor(now, d, detail);
+        const want = buildingLevelFor(now, d, detail, id > 0 && near < CLOSE_MOST ? close : 0);
+        if (want === 'close') near++;
         if (want === now) swaps.delete(id);
         else swaps.set(id, want, d);
       };
@@ -616,6 +645,7 @@ export function buildingsLayer(): BuildingsLayer {
         (b) => standLevel(c.mirror, b.def, b.x, b.z, b.rot),
       );
       batch = new KeyedBatch(c.scene, c.material);
+      signs.relettered = () => c.invalidate();
       c.scene.add(signs.mesh);
       hall = hallNow();
       rebuild();

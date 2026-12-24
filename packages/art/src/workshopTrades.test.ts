@@ -15,10 +15,13 @@ import { WORKSHOP_LOOKS } from './kits/workshops';
  * goods in, a bench with its legs let in. The cider press, with its great tun and a row of casks, has most
  * of them, up to 1,000 more than when a cask was a cylinder.
  */
-const NEAR = [4100, 5300, 6400] as const;
+// (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards,
+// and the baker's window is a case of bread.)
+const NEAR = [4100, 5300, 6600] as const;
 const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
-const SHOP_NEAR = 5300;
+// (With its goods in the window: two shelves of them.)
+const SHOP_NEAR = 6500;
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
 const TRADES: [look: string, good: string][] = [
   ['bakery', 'bread'],

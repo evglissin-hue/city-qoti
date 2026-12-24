@@ -13,7 +13,8 @@ const BUILDING_BUDGETS: Record<string, number> = {
   cottage: 4700,
   farmstead: 5200,
   house: 3800,
-  shop: 5400,
+  // (The one with its goods in the window: two shelves of them, about 700.)
+  shop: 6000,
   townhouse: 5300,
   workshop: 4200,
   // The townhouse at three storeys, with its balcony.
@@ -21,12 +22,13 @@ const BUILDING_BUDGETS: Record<string, number> = {
   // The workplaces and landmarks carry near what they are known by from across the valley (a hoist
   // tower, a slatted loft, a gallery, a belfry, a great cheese), under roofs laid in courses: up to
   // about a third more than they took as plain boxes.
-  bakery: 3050,
+  // (The bakery's window is a case of bread, a thousand of its triangles.)
+  bakery: 4150,
   'brick-kiln': 4000,
   brickworks: 4000,
   'builders-yard': 4650,
   'cart-shed': 3600,
-  cheesemaker: 4400,
+  cheesemaker: 4500,
   'chopping-shed': 2800,
   'cider-press': 3400,
   dairy: 3750,

@@ -185,12 +185,36 @@ vec3 qStreet(vec2 wp, float e, vec2 st) {
   // Moss creeps into the joints near the kerbs.
   joint = mix(joint, qSrgb(vec3(0.52, 0.63, 0.40)), smoothstep(-0.2, -0.08, e) * 0.5);
   vec3 col = mix(joint, granite, stone);
+  // The crown: the middle of a street stands higher than its sides and takes the light, and wheels have
+  // polished a track either side of it.
+  col *= mix(0.92, 1.06, smoothstep(-0.18, -0.4, e));
+  float track = (e + 0.25) / 0.045;
+  col = mix(col, min(col * 1.1 + 0.012, 1.0), exp(-track * track) * stone * 0.7);
+  // The gutter: one run of long flat stones hollowed by the rain, with what the rain left lying in it.
+  float gut = smoothstep(-0.187, -0.181, e);
+  float gu = st.x * 3.4 + qHash(vec2(floor(st.y * 2.0), 4.4));
+  float gh = qHash(vec2(floor(gu), floor(st.y * 2.0) + 7.7));
+  vec3 gc = mix(qSrgb(vec3(0.66, 0.65, 0.66)), qSrgb(vec3(0.76, 0.73, 0.69)), gh);
+  gc *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.03, min(fract(gu), 1.0 - fract(gu))));
+  float hollow = clamp((e + 0.144) / 0.036, -1.0, 1.0);
+  gc *= 0.8 + 0.22 * hollow * hollow;
+  gc = mix(gc, qSrgb(vec3(0.42, 0.40, 0.37)), (1.0 - hollow * hollow) * 0.4 * smoothstep(0.35, 0.75, qNoise(st * vec2(5.0, 1.0))));
+  col = mix(col, gc, gut);
+  // Every six tiles or so, on one side or the other, an iron grate lets it down.
+  float dn = floor(st.x / 6.0 + 0.5);
+  float da = st.x - (dn + (qHash(vec2(dn, 2.2)) - 0.5) * 0.5) * 6.0;
+  float dside = step(0.5, qHash(vec2(dn, 8.1)));
+  float here = step(0.5, fract(st.y)) == dside ? 1.0 : 0.0;
+  float grate = here * step(abs(da), 0.085) * step(abs(e + 0.146), 0.034);
+  float bars = step(0.42, fract((da + 0.085) * 58.0)) * step(abs(da), 0.075) * step(abs(e + 0.146), 0.026);
+  col = mix(col, mix(qSrgb(vec3(0.33, 0.33, 0.36)), qSrgb(vec3(0.08, 0.08, 0.10)), bars), grate);
   // The kerb: long dressed stones along the edge, a highlight on the top, a gutter shadow inside.
   float kerb = smoothstep(-0.105, -0.095, e);
   float ku = st.x * 2.6;
   float kh = qHash(vec2(floor(ku), floor(st.y * 2.0)));
   vec3 kc = mix(qSrgb(vec3(0.90, 0.87, 0.80)), qSrgb(vec3(0.82, 0.79, 0.74)), kh);
-  kc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94));
+  // (The joints are darker than the stones, as the gutter's are: pale, they were chalk marks across it.)
+  kc *= 0.65 - 0.2 * smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94);
   kc *= 1.0 + 0.12 * smoothstep(-0.03, -0.012, e);
   col = mix(col, kc, kerb);
   col *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(e + 0.11)));

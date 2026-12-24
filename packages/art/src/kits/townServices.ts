@@ -3,6 +3,7 @@
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { beam, cylZ } from '../shapes';
+import { DRESS, type PaneLook } from '../panes';
 import { SURFACE } from '../surface';
 import { shell, type Built } from './buildings';
 import {
@@ -20,6 +21,8 @@ import {
   type Face,
   type WallMaterial,
   type WindowStyle,
+  paneHead,
+  paneQuad,
 } from './parts';
 import { bullseye, cupola, footFlowers, pigeonLoft, wallGable } from './landmark';
 import { planting } from './farmyard';
@@ -144,15 +147,9 @@ function roundWindow(
     facePoint(f, u + Math.cos(a) * rad, spring + Math.sin(a) * rad, off);
   const glass = (seg: number): void => {
     s.glow(1).surface(SURFACE.glass);
-    faceQuad(s, f, u - r, sill, u + r, spring, o + 0.008, palette.windowDay);
-    for (let i = 0; i < seg; i++)
-      s.tri(
-        facePoint(f, u, spring, o + 0.008),
-        at((i / seg) * Math.PI, r, o + 0.008),
-        at(((i + 1) / seg) * Math.PI, r, o + 0.008),
-        palette.windowDay,
-        out,
-      );
+    const look: PaneLook = { w: r * 2, h: spring - sill, dress: DRESS.work, seed: 0 };
+    paneQuad(s, f, u - r, sill, u + r, spring, o + 0.008, look);
+    paneHead(s, f, u, spring, r, o + 0.008, look, [u, (sill + spring) / 2], seg);
     s.glow(0).surface(SURFACE.plain);
   };
   /** The arch ring from radius r to r + t, at offset off. */

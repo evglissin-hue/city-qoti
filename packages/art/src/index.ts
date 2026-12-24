@@ -32,6 +32,10 @@ export { TREE_YEAR } from './kits/trees';
 export {
   decodeHomeGlow,
   GLOW_DIAL,
+  GLOW_DOOR_AJAR,
+  GLOW_SHOP,
+  GLOW_DOOR_SHUT,
+  DOORS_AJAR,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,
@@ -508,6 +512,7 @@ export {
   type Season,
   residentSnowFactor,
 } from './materials';
+export { DRESS, GLAZE, isPaneCode, paneCode, readPane, type PaneLook } from './panes';
 export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
 export {

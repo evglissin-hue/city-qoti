@@ -1,5 +1,5 @@
 import type { BuildingView } from '@qoti/sim';
-import { palette } from '@qoti/art';
+import { isPaneCode, palette } from '@qoti/art';
 import { Color } from 'three';
 import { buildingKey, buildingVariantGeometry } from './kitGeometry';
 import type { StandTint } from './standMap';
@@ -38,7 +38,8 @@ export function standTint(b: BuildingView): StandTint {
     const up = n.getY(i);
     const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
     const into = up > 0.35 && y > 0.5 ? roof : Math.abs(up) < 0.35 && y > 0.12 ? wall : null;
-    if (!into) continue;
+    // Window glass carries its window's code where other faces have a color (panes.ts).
+    if (!into || isPaneCode(c.getX(i))) continue;
     into[0]! += c.getX(i) * area;
     into[1]! += c.getY(i) * area;
     into[2]! += c.getZ(i) * area;

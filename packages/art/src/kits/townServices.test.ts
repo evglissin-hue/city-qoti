@@ -10,8 +10,9 @@ const ERAS: KitBuildOptions[] = [{}, { params: { era: 'steam' } }];
 const FAR_MAX = 600;
 // Near, up to 30 percent more than the plain boxes took: roofs laid in courses, the matron's gable, the
 // bell and the planted physic beds on the clinic, the pigeon loft on the post office; and the slats and
-// raked legs of the bench outside.
-const NEAR_MAX = 6600;
+// raked legs of the bench outside. (A few in the hundred more since their windows stand in frames with a
+// reveal and their doors are boards.)
+const NEAR_MAX = 6800;
 
 function each(fn: (id: (typeof IDS)[number], o: KitBuildOptions, label: string) => void): void {
   for (const id of IDS)

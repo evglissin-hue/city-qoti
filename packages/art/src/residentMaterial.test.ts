@@ -70,6 +70,18 @@ describe('createResidentMaterial', () => {
     expect(s.fragmentShader).not.toContain('qRim');
   });
 
+  it('tailors the near level alone: no other program pays for folds and seams', () => {
+    const u = kitSurfaceUniforms(new DataArrayTexture());
+    const near = fake();
+    createResidentMaterial(u, lamp, true).onBeforeCompile(near, null as never);
+    // (The code of it sits behind the near level's own define; only that level calls it.)
+    expect(near.fragmentShader).toContain('diffuseColor.rgb = qTailor(diffuseColor.rgb);');
+    expect(near.vertexShader).toContain('vQRest = vec4(position, paint);');
+    const full = fake();
+    createResidentMaterial(u, lamp).onBeforeCompile(full, null as never);
+    expect(full.fragmentShader).not.toContain('qTailor');
+  });
+
   it('binds late', () => {
     const m = createResidentMaterial();
     bindResidentMaterial(m, kitSurfaceUniforms(new DataArrayTexture()), lamp);

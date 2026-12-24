@@ -362,6 +362,36 @@ All colors are tokens in `packages/art/src/palette.ts`. Customization swatches a
 
 *As built (P13, the look)*: the roofs are earthier, as weathered roofs are. Lit by the blue sky, the old slate (`#67707D`) read navy and the old plum (`#7A5A6C`) violet, so a whole town looked like a toy box. Terracotta is now a rained-on red brown (`#A9654A`, was `#BB6E4C`), slate a true gray (`#6A6C6E`), moss and plum grayed toward brown (the hall keeps its plum, muted), and the district tints and the tavern's tile follow (`kits/district.ts`, `kits/services.ts`). Thatch is unchanged. Before and after: `npm run shots -- grown --tag before|after`.
 
+## Doors, windows and faces [V9]
+
+The street at arm's length. The evening walk puts the eye at the height of a shoulder two tiles from a house front, and things that take two show the faces of everybody watching from three; from there a window has to be something one looks into, a door something one could knock at, and a neighbor somebody who looks back. Brief: `docs/build/cycle-v9e-doors-windows-faces.md`.
+
+### Glass
+
+A pane is two triangles, and everything in it is painted on its own pixels (`packages/art/src/panes.ts`). A pane has no use for a vertex color (glass was one gray blue everywhere), so the color carries where on its window each corner lies, how large the window is, how it is dressed and a seed, in numbers no color reaches (`paneCode`, `readPane`; anything that reads colors asks `isPaneCode`). From that and the eye the kit material works out, by depth:
+
+- **the shadow of its own frame**, as the sun stands, on the glass and again on the cloth behind it;
+- **the sky on the glass**, sky from above and the lane from below, in broad streaks that lean and slide as one walks past; leaded lights (diamonds or squares) each sit a little askew;
+- **the curtain**, a hand behind the glass: drapes tied back, drapes under a frill, a half curtain on a brass rod, a net, a blind with its cord, or nothing, and then something stands on the sill inside. A household hangs one sort in one of eight cloths and makes an exception here and there, from its seed and the window's place, so neighbors differ, both laptops agree and the near and far levels are dressed alike; a terrace of the Age of Steam agrees with itself;
+- **the painted room** (`rooms.ts`), dim by day and lit after dark. Then the drapes of six windows in ten are let down, cloth is lit from behind, and now and then somebody goes past it.
+
+A window is lit or dark as a whole, judged from its middle as the light it throws on the lane is. A shop's pane carries a code of its own (`GLOW_SHOP`): its lamp burns all evening, whatever the homes over it do. `paneLook` in `kits/parts.ts` is the household's taste; `paneQuad`, `paneHead` and `paneBetween` lay glass anywhere.
+
+### Windows, doors and shops
+
+- **A window** stands in a frame with a reveal: the pane lies on the wall and the frame stands round it (`frameRing`, `frameArch`), with bars that have an edge. At the doorstep its shutters are boards with ledges, a brace, straps and the iron stay that keeps them from banging, and one sill in six has a pie cooling on it, a jug, or the cat. A bay has a lead hood on a painted molding, and its box is sown like the others. The odd stones in a rubble wall are fitted: their corners knocked off, in a thin bed of mortar over the courses behind.
+- **A door** hangs in a case, clear of the plinth: boards each their own shade of the paint and one of them replaced, on strap hinges that end in a spear, or six raised panels with a brass slot; a stable door is two leaves. Its step is one stone, hollowed in the middle. At the doorstep it has a knocker, nails, a keyhole and a number (`houseNumber`: along a street they run on by twos and threes), a mat, a scraper, and what the morning left: milk, or boots put out to dry.
+- **A door stands ajar on a warm evening** (17:00 to 22:00, summer most, never in winter or in the rain; `ajarShare` in `render/homes.ts`). About one door in five is drawn both ways and the world material shows one or the other by a glow code, as it does with shutters (`homeCodes.ts`); behind the open leaf is the lit hall, boards running in and coats on a wall. Whoever measures a front (`facadeOf` for a sign, `eavesLineOf` for a garland) looks past an open leaf, and neither glass nor a door has a say in where the wall is.
+- **A shop** is a case built out from the wall (`kits/shopWindow.ts`): two shelves with the trade's own goods on them (loaves and a cake on a stand, wheels of cheese, bolts of cloth, dips hung by their wicks, boxes of fruit, pans on hooks, tins and jars, hats), bars before them and the shop behind. Its door has six lights and a card on a string, its awning sags and is scalloped, a slate stands on the pavement. The board over it is lettered by hand: by the kit in strokes, or with the keeper's name by one sign painter for the whole town (`render/signBoard.ts`: coach paint, a gilt line, capitals larger than their words).
+- **Streets** have a crown that takes the light, a gutter of long hollowed stones inside the kerb, and an iron grate every six tiles or so (`layers/roads.ts`).
+
+**The close level.** Within eight tiles of the eye a building is drawn once more, finer (`KitBuildOptions.close`, `buildingLevelFor` in `layers/buildings.ts`): the near level with what only shows at the doorstep on it, the same outline, the same choices and the same windows (`doorstep.test.ts`). A dozen at most, and none on Low.
+
+### Faces and clothes
+
+- **A face** (`faceNear` in `kits/residents.ts`): eyes large enough to read across a lane, with a dark in them that moves (`GROW.look`): it follows whoever stands before it for some seconds at a time and wanders between; brows that rest, a mouth whose corners turn up, a smaller nose, and a flush painted into the skin of the cheeks, the nose and the lips over whatever tone the skin has (`Channel.over`, `RigBuilder.washAt`).
+- **Clothes are tailored in paint** (`packages/art/src/tailor.ts`), on a near figure's own pixels, by where each lies on the figure at rest, so it rides every pose and costs no vertex and no attribute: a yoke and a pleat down the back, the pull of the cloth to the waist, creases inside the elbow and behind the knee, two patch pockets and a fly, folds that open to a skirt's hem, a stitched hem, a turned-up cuff, fingers, laces, and hair in locks with the light lying across it. Gray hair comes with the lines of having laughed, beside the eyes, round the mouth and across the brow; red hair comes with freckles. Shade is the cloth's own color gone cool, never gray. The rig, the poses, the outfits and their colors are what they were, and the full, simple and dot levels cost what they did.
+
 ## Style kit (`packages/art`)
 
 Pure functions from parameters (and a seed) to `BufferGeometry` with vertex colors and baked vertex ambient occlusion. Deterministic, cached by parameter key, with a high and a low level of detail.

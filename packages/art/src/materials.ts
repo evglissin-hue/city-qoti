@@ -1,3 +1,5 @@
+import { PANE_FRAGMENT, PANE_FRAGMENT_HEAD, PANE_PLAIN_VERTEX, PANE_VERTEX, PANE_VERTEX_HEAD } from './panes';
+import { TAILOR_FRAGMENT, TAILOR_VERTEX, TAILOR_VERTEX_HEAD } from './tailor';
 import {
   Color,
   MeshBasicMaterial,
@@ -68,6 +70,14 @@ export function createKitMaterial(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   const hooks: KitMaterialHooks = { season: 'spring', snow: 0, sway: 0 };
   m.userData.kitHooks = hooks;
+  // Window glass carries its window's code where other faces have a color (panes.ts): plain glass here.
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <color_vertex>',
+      `#include <color_vertex>\n${PANE_PLAIN_VERTEX}`,
+    );
+  };
+  m.customProgramCacheKey = () => 'qoti-standard-kit';
   return m;
 }
 
@@ -413,7 +423,7 @@ export function createResidentMaterial(
     if (m.userData.rigTest) shader.uniforms.uRigTest = m.userData.rigTest as { value: Vector4 };
     if (sf) patchKitShader(shader, sf, lp);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}`)
+      .replace('#include <common>', `#include <common>\n${RESIDENT_VERTEX_HEAD}\n${TAILOR_VERTEX_HEAD}`)
       .replace(
         '#include <beginnormal_vertex>',
         '#include <beginnormal_vertex>\nqRigSetup();\nobjectNormal = qRigNormal(objectNormal);',
@@ -422,7 +432,15 @@ export function createResidentMaterial(
         '#include <begin_vertex>',
         `#include <begin_vertex>\n${RESIDENT_GROW_VERTEX}\n${RESIDENT_SWITCH_VERTEX}\ntransformed = qRigPoint(transformed);`,
       )
-      .replace('#include <color_vertex>', RESIDENT_COLOR_VERTEX);
+      .replace('#include <color_vertex>', `${RESIDENT_COLOR_VERTEX}\n${TAILOR_VERTEX}`);
+    // Folds, seams, combed hair and laces, on the near level's own pixels (tailor.ts), under the weave.
+    if (near)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${TAILOR_FRAGMENT}`)
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\ndiffuseColor.rgb = qTailor(diffuseColor.rgb);',
+        );
     if (sf && lp) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -496,10 +514,29 @@ export const RESIDENT_NEAR_FULL = 6.5;
 export const RESIDENT_NEAR_GONE = 10;
 
 // A detail's vertices slide from where it grows (grow.xyz) to their place as the camera comes
-// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds.
+// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds. The dark
+// of an eye (grow.w 3) looks: at whoever stands before it, the player on the evening walk included, for a few
+// seconds at a time, and between times at the lane, a hand, the sky.
 const RESIDENT_GROW_VERTEX = /* glsl */ `
 #if defined(Q_RESIDENT_NEAR) && defined(USE_INSTANCING)
-  if (grow.w > 0.5) {
+  if (grow.w > 2.5) {
+    vec3 qEye = (modelMatrix * instanceMatrix * vec4(0.0, ${FACE.eyeY.toFixed(4)}, 0.0, 1.0)).xyz;
+    vec3 qTo = cameraPosition - qEye;
+    float qFar = length(qTo);
+    qTo = normalize(transpose(mat3(modelMatrix * instanceMatrix)) * qTo);
+    float qTurned = iGait.w - 4.0 * floor((iGait.w + 2.0) * 0.25);
+    float qC = cos(qTurned);
+    float qS = sin(qTurned);
+    qTo = vec3(qTo.x * qC - qTo.z * qS, qTo.y, qTo.x * qS + qTo.z * qC);
+    float qSlot = floor(uTime * 0.31 + iMotion.z * 1.7);
+    float qMood = fract(sin(qSlot * 12.9898 + iMotion.z * 78.233) * 43758.5453);
+    vec2 qIdle = vec2(fract(qMood * 7.31) - 0.5, (fract(qMood * 13.7) - 0.62) * 0.6) * 1.5;
+    float qAt = step(qMood, 0.68) * step(0.35, qTo.z) * step(qFar, 9.0);
+    vec2 qGaze = mix(qIdle, clamp(qTo.xy / max(qTo.z, 0.35), vec2(-1.0), vec2(1.0)), qAt);
+    // Along the eye's own round, which turns away from the nose on either side.
+    qGaze *= vec2(0.0012, 0.0005);
+    transformed += vec3(qGaze, -qGaze.x * sign(grow.x) * 0.34);
+  } else if (grow.w > 0.5) {
     vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
     if (grow.w > 1.5) qNear *= 1.0 - smoothstep(0.0, 0.022, abs(fract(uTime * 0.19 + iMotion.z * 0.618) - 0.03));
@@ -1469,6 +1506,8 @@ export interface KitSurfaceUniforms {
   /** Wind sway on leaf and flower surfaces: strength and its clock (static time). */
   uSway: { value: number };
   uSwayTime: { value: number };
+  /** How far the night has come, 0 to 1, for the curtains behind window glass (panes.ts); day when absent. */
+  uPaneNight?: { value: number };
 }
 
 /** Snow shows a hint of courses on these roofs (C5E can tune it per surface). */
@@ -1636,6 +1675,8 @@ vec3 qRoomTint = vec3(1.0);
 #ifdef Q_ROOMS
 vec3 qKitRoom(vec3 n, vec3 dx, vec3 dy);
 #endif
+${PANE_FRAGMENT_HEAD}
+${PANE_FRAGMENT}
 
 // The pattern laid on a face as the surface table says, the accent, meadow and flowers on grass,
 // weathering from the noise layer, the season tint, then snow on upward faces. Branches only for
@@ -1701,8 +1742,9 @@ vec3 qKitSurface(vec3 c) {
     bool water = si == ${SURFACE.water};
     o = qSkyFresnel(c, sky, n, v, water ? 0.22 : 0.16, water ? 0.5 : 0.45, water ? 3.0 : 2.0);
     qShiny = water ? 2.0 : 1.0;
+    if (!water && vQPane.z > 0.0) o = qPane(c, n, v, dx, dy);
 #ifdef Q_ROOMS
-    if (!water) qRoomTint = qKitRoom(n, dx, dy);
+    else if (!water) qRoomTint = qKitRoom(n, dx, dy);
 #endif
   } else {
     o = c * mix(1.0, p.r * 2.0, sp.z * uPatternK);
@@ -1784,7 +1826,8 @@ const KIT_ROOM_FRAGMENT = /* glsl */ `
 uniform float uRooms;
 varying vec3 vQOrigin;
 vec2 qRoomPick(vec2 o, vec2 cell) {
-  vec2 io = floor(o);
+  // (A little past the whole tile an origin stands on: interpolated across a pane, 6 is as often 5.9999.)
+  vec2 io = floor(o + 0.25);
   float v = io.x * 73.0 + io.y * 151.0 + cell.x * 37.0 + cell.y * 91.0 + io.x * io.y * 7.0;
   float m = v - 40.0 * floor((v + 0.5) / 40.0);
   float k = floor((m + 0.5) / ${ROOM_LAYERS}.0);
@@ -1868,9 +1911,13 @@ export function patchKitShader(
   shader.uniforms.uSnowLie ??= { value: new Vector4(1, 0, 0.5, 0) };
   if (lamp) Object.assign(shader.uniforms, lamp.uniforms, { uLampNight: lamp.night });
   if (rooms) shader.uniforms.uRooms = rooms;
+  // Window glass (panes.ts): how dark it is out, for lit curtains, and the clock whoever passes walks by.
+  shader.uniforms.uPaneNight = u.uPaneNight ?? { value: 0 };
+  shader.uniforms.uPaneTime = u.uSwayTime;
   const up = lamp !== undefined || rooms !== undefined;
   const vertexHead = [
     KIT_VERTEX_HEAD,
+    PANE_VERTEX_HEAD,
     up ? 'varying float vQUp;' : '',
     rooms ? 'varying vec3 vQOrigin;' : '',
   ].join('\n');
@@ -1886,6 +1933,7 @@ export function patchKitShader(
   ].join('\n');
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${vertexHead}`)
+    .replace('#include <color_vertex>', `#include <color_vertex>\n${PANE_VERTEX}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\n${KIT_SWAY_VERTEX}`)
     .replace('#include <project_vertex>', `#include <project_vertex>\n${world}`);
   shader.fragmentShader = shader.fragmentShader
