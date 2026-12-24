@@ -11,7 +11,7 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { shell, windowRow, windowStyle, type Built } from './buildings';
 import { ivyPart } from './details';
-import { lathe, rod, tone as shade } from './handwork';
+import { bar, block, cobble, globe, lathe, rod, tone as shade } from './handwork';
 import { doorSteps, flag, footFlowers, spire } from './landmark';
 import { finial, turret } from './massing';
 import {
@@ -55,6 +55,12 @@ function armsOf(opts: KitBuildOptions | undefined): [number, number][] {
   return arms;
 }
 
+/** Whether a piece stands beside this one on that side, so their courses can run into each other. */
+function joined(opts: KitBuildOptions | undefined, arm: [number, number]): boolean {
+  const key = DIRS.find(([, dx, dz]) => dx === arm[0] && dz === arm[1])?.[0];
+  return key !== undefined && opts?.params?.[key] === true;
+}
+
 function damageOf(opts: KitBuildOptions | undefined): number {
   const d = Number(opts?.params?.dmg ?? 0);
   return d >= 1 && d <= 3 ? Math.floor(d) : 0;
@@ -71,27 +77,27 @@ function mendingPile(s: ShapeBuilder, stone: boolean, rnd: () => number): void {
     const x = 0.2 + rnd() * 0.1;
     const z = 0.8 + rnd() * 0.08;
     if (stone) {
-      for (let i = 0; i < 4; i++) {
-        const ox = (i % 2) * 0.09;
-        const oy = Math.floor(i / 2) * 0.045;
-        s.surface(SURFACE.stone);
-        s.rbox(
-          x + ox - 0.04,
-          oy,
-          z - 0.035,
-          x + ox + 0.04,
-          oy + 0.045,
-          z + 0.035,
-          vary(0xd8d0c0, rnd, 0.8),
-          0.01,
-        );
+      s.surface(SURFACE.stone);
+      for (let i = 0; i < 5; i++) {
+        const y = Math.floor(i / 3) * 0.048;
+        const at: V3 = [x + (i % 3) * 0.092 + (i > 2 ? 0.046 : 0) - 0.05, y + 0.024, z];
+        block(s, at, [0.043, 0.0235, 0.036], vary(0xd8d0c0, rnd, 0.9), rnd, {
+          soft: 0.008,
+          rough: 0.002,
+          turn: (rnd() - 0.5) * 0.24,
+        });
       }
     } else {
       s.surface(SURFACE.timber);
       for (let i = 0; i < 3; i++) {
         const y = 0.025 + (i === 2 ? 0.045 : 0);
         const zz = z - 0.03 + (i === 2 ? 0.025 : i * 0.05);
-        beam(s, [x - 0.12, y, zz], [x + 0.12, y, zz], 0.022, vary(FRESH, rnd, 0.5));
+        bar(s, [x - 0.12, y, zz], [x + 0.12, y, zz], vary(FRESH, rnd, 0.5), {
+          w: 0.044,
+          h: 0.044,
+          wear: 0.3,
+          end: shade(FRESH, 0.3),
+        });
       }
       // The mallet, waiting.
       beam(s, [x + 0.16, 0.012, z + 0.02], [x + 0.26, 0.012, z - 0.04], 0.008, palette.wood);
@@ -346,94 +352,140 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
   const T = 0.11;
   const tone = vary(0xc4bcab, rnd, 0.5);
   const mod = moduleIn(opts, 'wall');
-  // The middle: a pier with a capstone.
+  const mossy = (hex: number, k: number): number => mixHex(hex, palette.roofMoss, k);
+  // The middle: a pier of squared stone, two to a course and turned at every course, under a cap with a ball.
+  const P = T + 0.026;
   s.surface(SURFACE.stone);
-  s.rbox(0.5 - T - 0.02, 0, 0.5 - T - 0.02, 0.5 + T + 0.02, H + 0.04, 0.5 + T + 0.02, tone, 0.02);
-  s.rbox(
-    0.5 - T - 0.04,
-    H + 0.04,
-    0.5 - T - 0.04,
-    0.5 + T + 0.04,
-    H + 0.09,
-    0.5 + T + 0.04,
-    vary(palette.foundation, rnd, 0.5),
-    0.02,
-  );
-  s.nearOnly(() => {
-    const own = seeded((opts?.seed ?? 37) * 3803 + 5);
-    if (dmg < 3) {
-      // A round stone on the pier's cap, and moss where the rain sits.
-      s.blob(0.5, H + 0.135, 0.5, 0.06, 0.055, 0.06, vary(palette.stone, own, 0.7), 1, own, 0.06);
-      s.surface(SURFACE.leaf);
-      for (let i = 0; i < 3; i++) {
-        const a = own() * 6.283;
-        s.blob(
-          0.5 + Math.cos(a) * 0.12,
-          H + 0.09,
-          0.5 + Math.sin(a) * 0.12,
-          0.05,
-          0.014,
-          0.04,
-          vary(palette.roofMoss, own, 0.8),
-          0,
-        );
+  s.levels(
+    () => {
+      let y = 0;
+      for (let c = 0; c < 5; c++) {
+        const h = [0.12, 0.112, 0.108, 0.104, 0.096][c]!;
+        const k = 0.36 + rnd() * 0.28;
+        for (const [a, b] of [
+          [-1, -1 + 2 * k],
+          [-1 + 2 * k, 1],
+        ] as const) {
+          const [m, l] = [((a + b) / 2) * P, ((b - a) / 2) * P - 0.0022];
+          const hex = c ? vary(tone, rnd, 1.3) : mossy(vary(shade(tone, -0.1), rnd, 1.2), 0.18);
+          const [at, half]: [V3, V3] =
+            c % 2
+              ? [
+                  [0.5 + m, y + h / 2, 0.5],
+                  [l, h / 2 - 0.002, P],
+                ]
+              : [
+                  [0.5, y + h / 2, 0.5 + m],
+                  [P, h / 2 - 0.002, l],
+                ];
+          block(s, at, half, hex, rnd, { soft: 0.014, rough: 0.003, wear: 0.2 });
+        }
+        y += h;
       }
-      s.surface(SURFACE.stone);
-    }
-  });
+      if (dmg >= 3) return;
+      const cap = vary(palette.foundation, rnd, 0.6);
+      block(s, [0.5, y + 0.021, 0.5], [P + 0.024, 0.021, P + 0.024], mossy(cap, 0.14), rnd, {
+        soft: 0.016,
+        batter: 0.9,
+        wear: 0.24,
+      });
+      globe(s, 0.5, y + 0.082, 0.5, 0.056, 0.94, vary(palette.stone, rnd, 0.6), mossy(palette.stone, 0.4), 9);
+    },
+    () => {
+      s.box(0.5 - P, 0, 0.5 - P, 0.5 + P, H + 0.04, 0.5 + P, tone, 'b');
+      s.box(
+        0.5 - P - 0.02,
+        H + 0.04,
+        0.5 - P - 0.02,
+        0.5 + P + 0.02,
+        H + 0.08,
+        0.5 + P + 0.02,
+        palette.foundation,
+      );
+    },
+  );
   for (const arm of arms) {
     const gap = dmg >= 2 ? 0.45 + rnd() * 0.25 : 2;
-    const box = (t0: number, t1: number, y0: number, y1: number, half: number, hex: number, b = 0.015) => {
+    const next = joined(opts, arm);
+    /** A stone in the arm from t0 to t1, y0 to y1, `half` thick each way. */
+    const lay = (
+      [t0, t1]: readonly [number, number],
+      [y0, y1]: readonly [number, number],
+      half: number,
+      hex: number,
+      soft: number,
+      tip = 0,
+    ): void => {
       const [ax, az] = along(arm, t0);
       const [bx, bz] = along(arm, t1);
-      s.rbox(
-        Math.min(ax, bx) - Math.abs(arm[1]) * half,
-        y0,
-        Math.min(az, bz) - Math.abs(arm[0]) * half,
-        Math.max(ax, bx) + Math.abs(arm[1]) * half,
-        y1,
-        Math.max(az, bz) + Math.abs(arm[0]) * half,
+      const l = (t1 - t0) * 0.25 - 0.0026;
+      block(
+        s,
+        [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2],
+        arm[0] ? [l, (y1 - y0) / 2 - 0.0022, half] : [half, (y1 - y0) / 2 - 0.0022, l],
         hex,
-        b,
+        rnd,
+        { soft, rough: 0.0036, wear: 0.2, tip: arm[0] ? [tip, 0] : [0, tip] },
       );
     };
     s.levels(
       () => {
-        // Courses of chunky stones, staggered, the top course broken where the wall is damaged.
-        const courses = 4;
-        for (let c = 0; c < courses; c++) {
-          const y0 = (c * H) / courses;
-          const y1 = ((c + 1) * H) / courses;
+        // Courses of squared stone, no joint over the joint below, thinner as they go up; where a piece
+        // stands beside this one, every other course runs on into it.
+        const lines = [0, 0.12, 0.232, 0.34, 0.434, H];
+        const last = lines.length - 2;
+        const stands = dmg < 2 ? 1 : dmg === 2 ? gap - 0.16 : 0;
+        if (dmg < 3) {
+          // The dark at the bottom of the joints.
+          const [ax, az] = along(arm, 0.2);
+          const [bx, bz] = along(arm, Math.min(1, stands));
+          const k = T - 0.016;
+          s.box(
+            Math.min(ax, bx) - Math.abs(arm[1]) * k,
+            0,
+            Math.min(az, bz) - Math.abs(arm[0]) * k,
+            Math.max(ax, bx) + Math.abs(arm[1]) * k,
+            H - (dmg ? 0.12 : 0.01),
+            Math.max(az, bz) + Math.abs(arm[0]) * k,
+            shade(tone, -0.44),
+            'b',
+          );
+        }
+        for (let c = 0; c <= last; c++) {
           if (dmg >= 3 && c >= 1) break;
-          let t = 0.2 + (c % 2) * 0.12;
-          if (c % 2) box(0.2, t, y0, y1, T, vary(tone, rnd, 1.6));
-          while (t < 1 - 0.001) {
-            const len = Math.min(1 - t, 0.22 + rnd() * 0.08);
+          const [y0, y1] = [lines[c]!, lines[c + 1]!];
+          const half = T + 0.014 - (y0 + y1) * 0.024;
+          const run = next ? ((arm[0] + arm[1] > 0 ? c : c + 1) % 2 ? 0.05 : -0.05) : 0;
+          const end = 1 + run;
+          let t = 0.22;
+          for (let i = 0; t < end - 0.001; i++) {
+            let len = 0.2 + rnd() * 0.16 + (i === 0 && c % 2 ? 0.1 : 0);
+            if (end - t - len < 0.15) len = end - t;
             const hole =
               (dmg >= 2 && c >= 1 && t + len > gap - 0.15 && t < gap + 0.1) ||
-              (dmg === 1 && c === courses - 1 && rnd() < 0.35);
-            if (!hole) box(t + 0.006, t + len - 0.006, y0, y1, T, vary(tone, rnd, 1.6));
+              (dmg === 1 && c === last && rnd() < 0.35);
+            let hex = vary(rnd() < 0.2 ? shade(tone, -0.1) : tone, rnd, 1.6);
+            if (c === 0) hex = mossy(shade(hex, -0.08), rnd() * 0.3);
+            if (!hole) lay([t, t + len], [y0, y1], half, hex, 0.013);
             t += len;
           }
         }
         // The coping: stones set on edge along the top, a tall one, a low one, as wallers do it.
         const end = dmg < 2 ? 1 : dmg === 2 ? gap - 0.2 : 0;
         const coping = vary(palette.foundation, rnd, 0.5);
-        for (let t = 0.2, i = 0; t < end - 0.02; i++) {
-          const len = Math.min(end - t, 0.12 + 0.05 * rnd());
-          const tall = (i % 2 ? 0.085 : 0.05) + 0.02 * rnd();
-          const [ax, az] = along(arm, t + 0.006);
-          const [bx, bz] = along(arm, t + len - 0.006);
-          const half = T + 0.012 + 0.012 * rnd();
-          s.box(
-            Math.min(ax, bx) - Math.abs(arm[1]) * half,
-            H,
-            Math.min(az, bz) - Math.abs(arm[0]) * half,
-            Math.max(ax, bx) + Math.abs(arm[1]) * half,
-            H + tall,
-            Math.max(az, bz) + Math.abs(arm[0]) * half,
-            vary(coping, rnd, 1.1),
-            'b',
+        for (let t = 0.22, i = 0; t < end - 0.02; i++) {
+          let len = 0.1 + 0.06 * rnd();
+          if (end - t - len < 0.08) len = end - t;
+          const tall = (i % 2 ? 0.088 : 0.052) + 0.018 * rnd();
+          const green = rnd();
+          const hex = vary(coping, rnd, 1.2);
+          lay(
+            [t, t + len],
+            [H, H + tall],
+            T + 0.01 + 0.014 * rnd(),
+            green > 0.6 ? mossy(hex, green * 0.5) : hex,
+            0.016,
+            (rnd() - 0.5) * 0.016,
           );
           t += len;
         }
@@ -445,13 +497,24 @@ function stoneWall(opts: KitBuildOptions | undefined): Built {
               Math.min(0.95, gap - 0.1 + rnd() * 0.3),
               (rnd() < 0.5 ? -1 : 1) * (0.16 + rnd() * 0.1),
             );
-            s.rbox(x - 0.04, 0, z - 0.035, x + 0.04, 0.05, z + 0.035, vary(tone, rnd, 1.4), 0.012);
+            cobble(s, x, z, 0.044 + rnd() * 0.016, 0.044 + rnd() * 0.02, vary(tone, rnd, 1.4), rnd);
           }
         }
       },
       () => {
-        const top = dmg >= 3 ? H / 4 : dmg >= 2 ? H * 0.7 : H + 0.04;
-        box(0.2, 1, 0, top, T, tone, 0.02);
+        const top = dmg >= 3 ? H / 4 : dmg >= 2 ? H * 0.7 : H + 0.05;
+        const [ax, az] = along(arm, 0.2);
+        const [bx, bz] = along(arm, 1);
+        s.box(
+          Math.min(ax, bx) - Math.abs(arm[1]) * T,
+          0,
+          Math.min(az, bz) - Math.abs(arm[0]) * T,
+          Math.max(ax, bx) + Math.abs(arm[1]) * T,
+          top,
+          Math.max(az, bz) + Math.abs(arm[0]) * T,
+          tone,
+          'b',
+        );
       },
     );
   }
@@ -532,22 +595,45 @@ function gateKit(opts: KitBuildOptions | undefined): Built {
   const paint = vary([0x5f7a52, 0x8a4f43, 0x4e6f86][Math.floor(rnd() * 3)]!, rnd, 0.4);
   const P = 0.085;
   const H = 0.82;
-  // Two stout posts on stone footings.
-  for (const x of [0.07, 0.93]) {
-    s.surface(SURFACE.stone);
-    s.rbox(
-      x - P - 0.02,
-      0,
-      0.5 - P - 0.02,
-      x + P + 0.02,
-      0.12,
-      0.5 + P + 0.02,
-      vary(palette.stone, rnd, 0.6),
-      0.02,
+  // Two stout posts, hewn square, each on two courses of stone.
+  for (const x of [0.07, 0.93])
+    s.levels(
+      () => {
+        s.surface(SURFACE.stone);
+        const k = P + 0.022;
+        for (const [i, y] of [0.034, 0.096].entries())
+          for (const side of [-1, 1]) {
+            const m = side * (k / 2);
+            const [at, half]: [V3, V3] = i
+              ? [
+                  [x + m, y, 0.5],
+                  [k / 2 - 0.002, 0.029, k - 0.006],
+                ]
+              : [
+                  [x, y, 0.5 + m],
+                  [k, 0.033, k / 2 - 0.002],
+                ];
+            block(s, at, half, vary(palette.stone, rnd, 1), rnd, { soft: 0.013, rough: 0.003, wear: 0.2 });
+          }
+        s.surface(SURFACE.timber);
+        const log = vary(LOG, rnd, 0.5);
+        bar(s, [x, 0.12, 0.5], [x, H, 0.5], log, {
+          w: P * 2,
+          h: P * 2,
+          up: [0, 0, 1],
+          edges: 'all',
+          soft: 0.26,
+          wear: 0.24,
+          open: 'ab',
+        });
+      },
+      () => {
+        s.surface(SURFACE.stone);
+        s.box(x - P - 0.02, 0, 0.5 - P - 0.02, x + P + 0.02, 0.12, 0.5 + P + 0.02, palette.stone, 'b');
+        s.surface(SURFACE.timber);
+        s.box(x - P, 0.12, 0.5 - P, x + P, H, 0.5 + P, LOG, 'bt');
+      },
     );
-    s.surface(SURFACE.timber);
-    s.rbox(x - P, 0.12, 0.5 - P, x + P, H, 0.5 + P, vary(LOG, rnd, 0.5), 0.015);
-  }
   // A beam across and a steep little roof on brackets, swept at the eaves: a lychgate for the valley's
   // front door, roofed in whatever the builders had left over.
   const own = seeded((opts?.seed ?? 41) * 3761 + 5);
@@ -559,18 +645,51 @@ function gateKit(opts: KitBuildOptions | undefined): Built {
   const y0 = H + 0.05;
   const y1 = H + 0.52;
   s.surface(SURFACE.timber);
-  s.box(-0.02, H, 0.5 - 0.06, 1.02, H + 0.08, 0.5 + 0.06, palette.timber);
-  for (const x of [0.07, 0.93])
-    s.box(x - 0.045, H, 0.5 - 0.25, x + 0.045, H + 0.06, 0.5 + 0.25, palette.timber);
-  s.nearOnly(() => {
-    for (const x of [0.07, 0.93]) {
-      for (const side of [-1, 1])
-        beam(s, [x, H - 0.2, 0.5 + side * 0.08], [x, H + 0.01, 0.5 + side * 0.22], 0.02, palette.timber);
-      const dir = x < 0.5 ? 1 : -1;
-      beam(s, [x + dir * 0.07, H - 0.22, 0.5], [x + dir * 0.16, H - 0.09, 0.5], 0.022, palette.timber);
-      beam(s, [x + dir * 0.16, H - 0.09, 0.5], [x + dir * 0.3, H + 0.01, 0.5], 0.022, palette.timber);
-    }
-  });
+  s.levels(
+    () => {
+      const oak = {
+        edges: 'all',
+        soft: 0.3,
+        wear: 0.2,
+        end: mixHex(palette.timber, 0xe8c494, 0.35),
+      } as const;
+      bar(s, [-0.03, H + 0.04, 0.5], [1.03, H + 0.04, 0.5], palette.timber, { ...oak, w: 0.12, h: 0.08 });
+      for (const x of [0.07, 0.93]) {
+        bar(s, [x, H + 0.03, 0.235], [x, H + 0.03, 0.765], palette.timber, { ...oak, w: 0.09, h: 0.06 });
+        // Knees that grew that way, let into the post, the beam and the brackets; an oak peg in each joint.
+        for (const side of [-1, 1])
+          bar(s, [x, H - 0.21, 0.5 + side * 0.075], [x, H + 0.012, 0.5 + side * 0.225], palette.timber, {
+            w: 0.042,
+            h: 0.036,
+            bow: -0.022,
+            open: 'ab',
+          });
+        const dir = x < 0.5 ? 1 : -1;
+        bar(s, [x + dir * 0.075, H - 0.25, 0.5], [x + dir * 0.31, H + 0.012, 0.5], palette.timber, {
+          w: 0.05,
+          h: 0.046,
+          bow: -0.034,
+          open: 'ab',
+        });
+        for (const k of [-0.022, 0.022])
+          rod(
+            s,
+            [
+              [x + k, H + 0.04, 0.55],
+              [x + k, H + 0.04, 0.57],
+            ],
+            0.008,
+            0xc9a678,
+            { sides: 5, caps: true },
+          );
+      }
+    },
+    () => {
+      s.box(-0.02, H, 0.5 - 0.06, 1.02, H + 0.08, 0.5 + 0.06, palette.timber);
+      for (const x of [0.07, 0.93])
+        s.box(x - 0.045, H, 0.5 - 0.25, x + 0.045, H + 0.06, 0.5 + 0.25, palette.timber);
+    },
+  );
   for (const [x, n] of [
     [0, -1],
     [1, 1],
@@ -598,40 +717,80 @@ function gateKit(opts: KitBuildOptions | undefined): Built {
   });
   if (material !== 'thatch') for (const x of [-0.07, 1.07]) finial(s, [x, y1, 0.5], palette.timber);
   s.surface(SURFACE.timber);
-  // The leaves: planked, braced, painted; open they swing in to rest against the posts.
+  // The leaves: planked, ledged and braced, painted, hung on long iron straps, with a ring to pull them to;
+  // open they swing in to rest against the posts.
   const leaf = (hinge: number, dir: number): void => {
     const L = 0.4;
     const y0 = 0.08;
     const y1 = 0.6 - (dmg >= 2 ? 0.12 : 0);
     if (dmg >= 3 && dir > 0) return;
-    if (open) {
-      const x = hinge + dir * 0.04;
-      s.box(x - 0.02, y0, 0.5 - 0.02 - L, x + 0.02, y1, 0.5 - 0.02, paint);
-      s.nearOnly(() =>
-        beam(
-          s,
-          [x + dir * 0.025, y0 + 0.05, 0.5 - 0.05],
-          [x + dir * 0.025, y1 - 0.05, 0.5 - L + 0.02],
-          0.012,
-          wood,
-        ),
-      );
-    } else {
-      const x0 = Math.min(hinge + dir * 0.02, hinge + dir * (0.02 + L));
-      const x1 = Math.max(hinge + dir * 0.02, hinge + dir * (0.02 + L));
-      s.box(x0, y0, 0.48, x1, y1, 0.52, paint);
-      s.nearOnly(() => {
-        for (const y of [y0 + 0.08, y1 - 0.08]) s.box(x0, y - 0.02, 0.52, x1, y + 0.02, 0.535, wood);
-        beam(s, [x0 + 0.02, y0 + 0.08, 0.535], [x1 - 0.02, y1 - 0.08, 0.535], 0.012, wood);
-        s.box(x0, y0 + 0.2, 0.465, x1, y0 + 0.24, 0.48, wood);
-      });
-    }
+    /** On the leaf: `u` out from its hinge, at height `y`, `w` out from its face. */
+    const at = (u: number, y: number, w: number): V3 =>
+      open ? [hinge + dir * (0.04 + w), y, 0.48 - u] : [hinge + dir * (0.02 + u), y, 0.5 + w];
+    const face: V3 = open ? [dir, 0, 0] : [0, 0, 1];
+    s.levels(
+      () => {
+        s.surface(SURFACE.paintedWood);
+        const n = 5;
+        for (let i = 0; i < n; i++) {
+          const u = ((i + 0.5) / n) * L;
+          // A curve along the top, highest where the two meet; a board or two short where it was struck.
+          const top = y1 - 0.02 + 0.055 * Math.sin((u / L) * 1.57) - (dmg && rnd() < 0.4 ? 0.09 * rnd() : 0);
+          bar(s, at(u, y0 + (rnd() - 0.5) * 0.008, 0), at(u, top, 0), vary(paint, rnd, 0.7), {
+            w: L / n - 0.004,
+            h: 0.03,
+            up: face,
+            edges: 'all',
+            soft: 0.24,
+            wear: 0.34,
+            open: 'a',
+          });
+        }
+        s.surface(SURFACE.woodGrain);
+        const ledge = { w: 0.017, h: 0.046, soft: 0.3, wear: 0.3 } as const;
+        for (const y of [y0 + 0.09, y1 - 0.1])
+          bar(s, at(0.012, y, 0.023), at(L - 0.012, y, 0.023), wood, ledge);
+        bar(s, at(0.035, y0 + 0.115, 0.022), at(L - 0.04, y1 - 0.125, 0.022), wood, { ...ledge, h: 0.04 });
+        s.surface(SURFACE.wroughtIron);
+        const iron = 0x4c4e57;
+        for (const y of [y0 + 0.09, y1 - 0.1]) {
+          bar(s, at(-0.02, y, 0.034), at(0.24, y, 0.034), iron, { w: 0.006, h: 0.024, taper: 0.4, soft: 0 });
+          for (const u of [0.04, 0.12, 0.19])
+            rod(s, [at(u, y, 0.036), at(u, y, 0.041)], 0.005, shade(iron, 0.3), { sides: 5, caps: true });
+        }
+        const ring = Array.from({ length: 9 }, (_, i): V3 => {
+          const a = (i / 8) * 6.283;
+          return at(L - 0.075 + Math.sin(a) * 0.021, 0.345 - Math.cos(a) * 0.021, 0.024);
+        });
+        rod(s, ring, 0.0036, shade(iron, 0.2), { sides: 4 });
+        s.surface(SURFACE.timber);
+      },
+      () => {
+        const [a, b] = [at(0, y0, -0.02), at(L, y1, 0.02)];
+        s.box(
+          Math.min(a[0], b[0]),
+          y0,
+          Math.min(a[2], b[2]),
+          Math.max(a[0], b[0]),
+          y1,
+          Math.max(a[2], b[2]),
+          paint,
+          'b',
+        );
+      },
+    );
   };
   leaf(0.07 + P, 1);
   leaf(0.93 - P, -1);
   if (!open && dmg < 3) {
     // The bar across, dropped into its brackets.
-    s.nearOnly(() => s.box(0.12, 0.33, 0.45, 0.88, 0.37, 0.47, palette.darkWood));
+    s.nearOnly(() => {
+      bar(s, [0.12, 0.35, 0.462], [0.88, 0.35, 0.462], palette.darkWood, {
+        w: 0.024,
+        h: 0.042,
+        edges: 'all',
+      });
+    });
   }
   // A lantern on each post, lit every night: the gate reads from afar after dark.
   for (const x of [0.07, 0.93]) lights.push(wallLantern(s, [x, 0.66, 0.5 + P], [0, 0, 1]));
