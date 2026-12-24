@@ -14,7 +14,8 @@ const TALK = 19;
 const dealt = (c: RiddleClue, day: number): boolean => c.from <= day && c.text !== '' && c.ref !== undefined;
 
 export class Riddling {
-  private season = -1;
+  /** The one that is on, by its season, its kind and its first night: one that came to nothing makes way for another. */
+  private on = '';
   private seen = false;
   /** The clues each of them has told the other of, by id, and who each has learned of by the other's telling. */
   private readonly told = new Set<number>();
@@ -29,14 +30,15 @@ export class Riddling {
     const t = this.t;
     const now = t.w.riddle.now;
     const { day, hour } = t.now;
-    if (now && now.season !== this.season) {
-      this.season = now.season;
+    const on = now ? `${now.season} ${now.id} ${now.nights[0]}` : this.on;
+    if (now && on !== this.on) {
+      this.on = on;
       this.seen = false;
       this.nights = 0;
       this.told.clear();
       t.note('riddle.picked', now.id);
     }
-    // One that goes away unopened was missed every night of it, and nobody will ever hear of it.
+    // One that goes away unopened came to nothing, and nobody will ever hear of it.
     if (this.waiting >= 0 && now?.season !== this.waiting) t.note('riddle.never-heard-of');
     this.waiting = now && now.opened < 0 ? now.season : -1;
     for (; now && this.nights < now.been.length; this.nights++) {
