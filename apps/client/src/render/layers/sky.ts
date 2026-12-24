@@ -29,7 +29,8 @@ import type { LayerContext, RenderLayer } from './types';
  * direction: a disc with its phase (the lit limb toward where the sun went down, or will come up),
  * soft seas, a little earthshine on the dark side and a halo; pale by day, amber when it is the
  * harvest moon or just over the hills. `qStarsAt` is the stars: small round points, a few of them
- * large, twinkling; more on a clear and on a moonless night, none under a lid. Needs NOISE_GLSL and
+ * large, twinkling, over a dust of faint ones that thickens into one pale road across the sky; more on a
+ * clear and on a moonless night, none under a lid. Needs NOISE_GLSL and
  * the uniforms uTime and uNight; uMoon is the moon's direction and phase, uMoonLook its size, amber,
  * how far it has risen and its lit share (render/moon.ts).
  */
@@ -53,9 +54,11 @@ vec3 qMoonAt(vec3 d, float up, float nightK) {
   float lit = smoothstep(-0.07, 0.07, mx - cos(uMoon.w * 6.28318) * limb);
   float seas = 1.0 - 0.2 * smoothstep(0.42, 0.7, qNoise(mp * 1.9 + 4.7)) * (1.0 - 0.5 * mr);
   vec3 moonCol = mix(vec3(0.86, 0.9, 1.0), vec3(1.0, 0.7, 0.36), uMoonLook.y);
-  float halo = (pow(moonAmt, 60.0) * 0.12 + pow(moonAmt, 8.0) * 0.04) * glow;
+  // A ball and not a coin: it falls away toward its limb, and the light it stands in is two rings of haze.
+  float ball = 0.7 + 0.3 * sqrt(max(1.0 - mr * mr, 0.0));
+  float halo = (pow(moonAmt, 420.0) * 0.2 + pow(moonAmt, 60.0) * 0.1 + pow(moonAmt, 8.0) * 0.035) * glow;
   float k = mix(0.3, 1.0, nightK) * uMoonLook.z * smoothstep(-0.004, 0.02, up);
-  return moonCol * (disc * (lit * 0.85 * seas + 0.045 * nightK) + halo * nightK) * k;
+  return moonCol * (disc * (lit * 1.05 * seas * ball + 0.05 * nightK) + halo * nightK) * k;
 }
 vec3 qStarsAt(vec3 d, float up, float cover) {
   float glow = uMoonLook.z * uMoonLook.w;
@@ -69,6 +72,14 @@ vec3 qStarsAt(vec3 d, float up, float cover) {
   star *= 0.62 + 0.38 * sin(uTime * 2.0 + qHash(sc + 3.0) * 6.28);
   star *= 0.5 + 0.5 * big;
   vec3 starCol = mix(vec3(0.82, 0.88, 1.0), vec3(1.0, 0.93, 0.8), qHash(sc + 5.0));
+  // Behind them the small ones, thick along one great road over the valley and scarce away from it, with
+  // the road's own pale breath. A full moon puts most of them out.
+  float road = exp(-pow(dot(d, vec3(0.62, 0.26, 0.74)) * 3.4 + 0.5 * (qNoise(d.xz * 4.0) - 0.5), 2.0));
+  vec2 fg = sg * 2.7 + 9.0;
+  vec2 fc = floor(fg);
+  vec2 fo = (vec2(qHash(fc + 31.0), qHash(fc + 43.0)) - 0.5) * 0.7;
+  float faint = step(0.985 - 0.09 * road, qHash(fc + 17.0)) * smoothstep(0.17, 0.05, length(fract(fg) - 0.5 - fo));
+  star += (faint * (0.2 + 0.25 * qHash(fc + 2.0)) + road * (0.02 + 0.035 * qNoise(d.xz * 9.0 + 3.0))) * (1.0 - 0.75 * glow);
   return starCol * star * uNight * smoothstep(0.015, 0.1, up) * (1.0 - cover) * (1.25 - 0.45 * glow);
 }
 `;
