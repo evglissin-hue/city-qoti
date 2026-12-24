@@ -955,7 +955,7 @@ const AIR_FOG = /* glsl */ `
       vec2 qUnder = qAirLen * clamp( ( qTop - qLowEnd ) / max( abs( qEyeY - qPtY ), 0.05 ), 0.0, 1.0 );
       vec2 qDeep = clamp( ( qTop - qPtY ) / qTop, 0.0, 1.0 ) * smoothstep( qTop, qTop + 9.0, vec2( qEyeY ) );
       float qMist = ( 1.0 - exp( - qDeep.x * 0.95 - qUnder.x * 0.035 ) ) * qLyingM * 0.86;
-float qFog = 1.0 - exp( - ( qDeep.y * ( 0.55 + 1.1 * smoothstep( 0.3, 0.62, qHeap ) ) + max( qUnder.y - 3.0, 0.0 ) * 0.045 ) * qHazeTerms.w );
+      float qFog = 1.0 - exp( - ( qDeep.y * ( 0.55 + 1.1 * smoothstep( 0.3, 0.62, qHeap ) ) + max( qUnder.y - 3.0, 0.0 ) * 0.045 ) * qHazeTerms.w );
       // Its body is the shade's color and its crest takes the hour's light.
       vec3 qMistCol = qMistColor.rgb * ( 0.86 + 0.24 * clamp( qPtY / max( qTop.x, qTop.y * qHazeTerms.w ), 0.0, 1.0 ) + 0.3 * ( qHeap - 0.5 ) );
       qMistCol *= mix( vec3( 1.0 ), vec3( 0.82, 0.87, 0.93 ), qHazeTerms.w );
