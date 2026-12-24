@@ -1,26 +1,29 @@
-// The oak before anybody has put a hand to it: the hole and its heap with the spade in it, the young tree by it
-// with its roots in a sack, the stake, and the chalk ring round them all. One shape, for the layer of marks.
+// The oak before anybody has put a hand to it: the hole and its heap with the spade in it, its roots in a sack
+// beside them, the stake, and the chalk ring round them all. One shape, for the layer of marks; the young tree
+// that grows out of the sack is drawn as trees are (young.ts).
 import {
   chalkRing,
   OAK_HEAP,
   oakHeap,
   oakHole,
   oakRoots,
-  oakSapling,
   oakSpade,
   oakStake,
   SPADE_LONG,
   type V3,
 } from '@qoti/art';
 import { OAK } from '@qoti/content';
-import type { BufferGeometry } from 'three';
+import { type BufferGeometry, Matrix4 } from 'three';
 import { joined } from '../joined';
 
 /** Where it waits: beside the hole, its sack on the grass, leaning a little as anything does that is waiting. */
 const WAITS: V3 = [0.4, 0.17, 0.06];
+const LEANS = -0.1;
+
+/** Where the foot of the young tree is as it waits, in the hole's own space. */
+export const oakWaits = (): Matrix4 => new Matrix4().makeRotationZ(LEANS).setPosition(...WAITS);
 
 export function oakAtRest(): BufferGeometry {
-  const lean = -0.1;
   return joined([
     [chalkRing(OAK.ring), [0, 0, 0]],
     [oakHole(), [0, 0, 0]],
@@ -30,7 +33,6 @@ export function oakAtRest(): BufferGeometry {
       oakSpade().rotateZ(0.14).rotateY(0.5),
       [OAK_HEAP[0] + 0.05, 0.13 + SPADE_LONG * 0.95, OAK_HEAP[2] + 0.06],
     ],
-    [oakRoots().rotateZ(lean), WAITS],
-    [oakSapling(0).rotateZ(lean), WAITS],
+    [oakRoots().rotateZ(LEANS), WAITS],
   ]);
 }

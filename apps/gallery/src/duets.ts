@@ -22,6 +22,7 @@ import {
   oakHole,
   oakRail,
   oakRoots,
+  oakSapling,
   oakSpade,
   oakSpadeful,
   oakStake,
@@ -34,7 +35,9 @@ import {
   taperCrock,
   taperGeometry,
 } from '@qoti/art';
-import { type BufferGeometry, Group, Mesh, type Material } from 'three';
+import { type BufferGeometry, Group, Mesh, type Material, PerspectiveCamera } from 'three';
+import { createWorldEnv } from '../../client/src/render/env';
+import { createCrownDepthMaterial, createCrownMaterial } from '../../client/src/render/treeMaterial';
 
 const FRAMES: readonly BentKind[] = ['posts', 'truss', 'mast', 'barn'];
 
@@ -91,7 +94,18 @@ export function buildDuets(
     put(oakFill(), 0).scale.set(1, 0.4, 1);
     put(oakHeap(), OAK_HEAP[0], OAK_HEAP[2]);
     put(oakStake(), 0, -0.13);
-    for (const g of [oakRoots(), kitById.get('oak')!.build({ seed, stage: 1 })]) put(g, 0).rotation.z = -lean;
+    put(oakRoots(), 0).rotation.z = -lean;
+    // The young tree in the hole, and a season on in its rail, as the woods' own material draws them.
+    const env = createWorldEnv(new PerspectiveCamera());
+    for (const [age, x, z] of [
+      [0, 0, -lean],
+      [1, 1.6, 0],
+    ] as const) {
+      const crown = put(oakSapling(age), x);
+      crown.material = createCrownMaterial(env);
+      crown.customDepthMaterial = createCrownDepthMaterial(env, { leafFall: true });
+      crown.rotation.z = z;
+    }
     const spade = put(oakSpade(), OAK_HEAP[0] + 0.03, OAK_HEAP[2] + 0.02);
     spade.position.y = 0.14 + SPADE_LONG;
     spade.rotation.z = 0.12;

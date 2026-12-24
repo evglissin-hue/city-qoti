@@ -3,7 +3,7 @@
 // how wide it means to be. And after: a rail round it, and the plate. Kit-local, the hole at the origin; whoever
 // fills it stands toward +z. The oak itself is the valley's own (kits/trees.ts).
 import type { BufferGeometry } from 'three';
-import { seeded, ShapeBuilder, type V3, vary } from '../geometry';
+import { mixHex, seeded, ShapeBuilder, type V3, vary } from '../geometry';
 import { palette } from '../palette';
 import { ropeRun } from '../rope';
 import { beam } from '../shapes';
@@ -18,43 +18,147 @@ const SACKING = 0xc9ac79;
 const PEELED = 0xe9d8ae;
 const BARK = 0x7a5c42;
 const CHALK = 0xf7f2e4;
+const ROOT = 0xc7ab84;
 
 /** How wide the hole is, and where the heap is: to the left of whoever fills, within a turn of the shoulders. */
 export const OAK_HOLE = 0.165;
 export const OAK_HEAP: V3 = [-0.52, 0, 0.12];
 
-/** Something lumpy and low: a ring of lumps round a middle, `h` high at the crown of it. */
-function mound(
-  s: ShapeBuilder,
-  r: number,
-  h: number,
-  n: number,
-  seed: number,
-  hex: (k: number) => number,
-): void {
+const mixed = (a: number, b: number, t: number): number => mixHex(a, b, Math.min(1, Math.max(0, t)));
+
+/**
+ * Earth that was thrown there, `r` across and `h` high: round at the top, running out thin at its foot, with a
+ * crumbled outline. It is lit as something round, in two browns that go into each other.
+ */
+function mound(s: ShapeBuilder, r: number, h: number, seed: number): void {
   const rnd = seeded(seed);
-  const rings: readonly (readonly [r: number, y: number])[] = [
-    [1, 0],
-    [0.82, 0.34],
-    [0.52, 0.78],
-    [0.2, 0.98],
-  ];
-  const at = rings.map(([k, y]) =>
+  const n = 28;
+  const shares = [1.06, 0.93, 0.79, 0.63, 0.45, 0.24];
+  const [p1, p2, p3] = [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3];
+  const at = shares.map((k, j) =>
     Array.from({ length: n }, (_, i): V3 => {
-      const a = (i / n) * Math.PI * 2 + k * 0.6;
-      const j = 1 + (rnd() - 0.5) * 0.2;
-      return [Math.cos(a) * r * k * j, y === 0 ? 0 : h * y * (0.88 + rnd() * 0.24), Math.sin(a) * r * k * j];
+      const a = (i / n) * Math.PI * 2 + j * 0.11;
+      // Lumps the size of a fist, and crumbs along the edge of it.
+      const lumps = 0.075 * Math.sin(a * 3 + p1) + 0.05 * Math.sin(a * 7 + p2 + k * 5);
+      const out = r * k * (1 + lumps + (rnd() - 0.5) * (j < 2 ? 0.15 : 0.06));
+      const up = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, k * 0.96));
+      const y = j === 0 ? 0 : h * up * (1 + 0.16 * Math.sin(a * 5 + p3 + k * 9) + (rnd() - 0.5) * 0.12);
+      return [Math.cos(a) * out, y + (j === 1 ? h * 0.05 : 0), Math.sin(a) * out];
     }),
   );
-  const crown: V3 = [0, h, 0];
-  s.surface(SURFACE.plain);
-  for (let i = 0; i < n; i++) {
-    const k = (i + 1) % n;
-    for (let j = 0; j + 1 < at.length; j++) {
-      s.tri(at[j]![i]!, at[j + 1]![i]!, at[j + 1]![k]!, hex(j), [0, 1, 0]);
-      s.tri(at[j]![i]!, at[j + 1]![k]!, at[j]![k]!, hex(j), [0, 1, 0]);
+  const crown: V3 = [0.01 * r, h * 0.99, 0];
+  const point = (j: number, i: number): V3 => (j < at.length ? at[j]![(i + n) % n]! : crown);
+  const way = (j: number, i: number): V3 => {
+    if (j >= at.length) return [0, 1, 0];
+    const [u, v] = [point(j, i - 1), point(j, i + 1)];
+    const [o, c] = [point(Math.max(0, j - 1), i), point(j + 1, i)];
+    const [ax, ay, az] = [v[0] - u[0], v[1] - u[1], v[2] - u[2]];
+    const [bx, by, bz] = [c[0] - o[0], c[1] - o[1], c[2] - o[2]];
+    const w: V3 = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+    return w[1] < 0 ? [-w[0], -w[1], -w[2]] : w;
+  };
+  // Damp and dark low down and in patches, dry and pale where the sun has had it.
+  const hue = at.map((ring, j) =>
+    ring.map((p) =>
+      vary(
+        mixed(EARTH_DARK, EARTH, 0.24 + (p[1] / h) * 0.62 + (rnd() - 0.5) * 0.7 - (j === 0 ? 0.2 : 0)),
+        rnd,
+        0.5,
+      ),
+    ),
+  );
+  const paint = (j: number, i: number): number => (j < at.length ? hue[j]![(i + n) % n]! : EARTH);
+  s.surface(SURFACE.dirt);
+  const face = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    c: readonly [number, number],
+  ): void => {
+    s.triNv(
+      point(...a),
+      point(...b),
+      point(...c),
+      way(...a),
+      way(...b),
+      way(...c),
+      paint(...a),
+      paint(...b),
+      paint(...c),
+    );
+  };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < at.length; j++) {
+      face([j, i], [j + 1, i], [j, i + 1]);
+      if (j + 1 < at.length) face([j + 1, i], [j + 1, i + 1], [j, i + 1]);
     }
-    s.tri(at[at.length - 1]![i]!, crown, at[at.length - 1]![k]!, hex(3), [0, 1, 0]);
+}
+
+/** A clod: a lump of earth with corners to it, `k` tiles through, half sunk in what it lies on. */
+function clod(s: ShapeBuilder, x: number, y: number, z: number, k: number, rnd: () => number): void {
+  s.surface(SURFACE.dirt);
+  const hex = vary(mixed(EARTH_DARK, EARTH, 0.2 + rnd() * 0.9), rnd, 0.8);
+  s.blob(
+    x,
+    y,
+    z,
+    k * (0.9 + rnd() * 0.3),
+    k * 0.74,
+    k * (0.9 + rnd() * 0.3),
+    hex,
+    k > 0.017 ? 1 : 0,
+    rnd,
+    0.24,
+    mixHex(hex, 0xb38a62, 0.35),
+  );
+}
+
+/** A piece of the turf that was over it, thrown on any way up: its grass, its earth, and its roots hanging out. */
+function sod(s: ShapeBuilder, at: V3, turn: number, tip: number, k: number, rnd: () => number): void {
+  const [c, q] = [Math.cos(turn), Math.sin(turn)];
+  const [d, e] = [Math.cos(tip), Math.sin(tip)];
+  // Its own frame: u and v along it, w up out of the grass; tipped about v, then turned.
+  const p = (u: number, w: number, v: number): V3 => {
+    const [x, y] = [u * d - w * e, u * e + w * d];
+    return [at[0] + x * c + v * q, at[1] + y, at[2] - x * q + v * c];
+  };
+  const n = 7;
+  const rim = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const r = k * (0.82 + rnd() * 0.36);
+    return [Math.cos(a) * r, Math.sin(a) * r * 0.74] as const;
+  });
+  const thick = k * 0.42;
+  const up = p(0, 1, 0);
+  const sky: V3 = [up[0] - at[0], up[1] - at[1], up[2] - at[2]];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [rim[i]!, rim[(i + 1) % n]!];
+    s.surface(SURFACE.leaf);
+    s.tri(p(a[0], 0, a[1]), p(b[0], 0, b[1]), p(0, k * 0.09, 0), vary(palette.leaf, rnd, 0.8), sky);
+    s.surface(SURFACE.dirt);
+    const mid = p((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
+    const out: V3 = [mid[0] - at[0], mid[1] - at[1], mid[2] - at[2]];
+    const [ua, ub] = [p(a[0] * 0.8, -thick, a[1] * 0.8), p(b[0] * 0.8, -thick, b[1] * 0.8)];
+    const side = vary(i % 2 ? EARTH : EARTH_DARK, rnd, 0.9);
+    s.quad(p(a[0], 0, a[1]), p(b[0], 0, b[1]), ub, ua, side, out);
+    s.tri(ua, ub, p(0, -thick * 1.12, 0), vary(EARTH_DARK, rnd, 0.6), [-sky[0], -sky[1], -sky[2]]);
+  }
+  // Grass along the edge of it, and roots out of the side.
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = k * (0.35 + rnd() * 0.6);
+    const [u, v] = [Math.cos(a) * r, Math.sin(a) * r * 0.74];
+    s.surface(SURFACE.leaf);
+    blade(s, p(u, 0, v), p(u * 1.25, k * (0.5 + rnd() * 0.5), v * 1.25), vary(palette.leaf, rnd, 1.3));
+    if (i % 3) continue;
+    s.surface(SURFACE.plain);
+    const [x, y, z] = p(u * 1.1, -thick * 0.7, v * 1.1);
+    beam(
+      s,
+      [x, y, z],
+      [x + (rnd() - 0.5) * k * 0.5, Math.max(0.002, y - k * 0.5), z + (rnd() - 0.5) * k * 0.5],
+      0.0016,
+      ROOT,
+    );
   }
 }
 
@@ -113,30 +217,42 @@ export function oakHole(): BufferGeometry {
 export function oakFill(): BufferGeometry {
   const s = new ShapeBuilder();
   const rnd = seeded(43);
-  mound(s, OAK_HOLE * 1.18, 0.05, 15, 5, () => vary(EARTH, rnd, 0.9));
+  mound(s, OAK_HOLE * 1.18, 0.05, 5);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4 + rnd();
+    const r = OAK_HOLE * (0.5 + rnd() * 0.65);
+    clod(s, Math.cos(a) * r, 0.05 * (1 - r / OAK_HOLE / 1.4), Math.sin(a) * r, 0.009 + rnd() * 0.01, rnd);
+  }
   return s.build(false);
 }
 
-/** The heap that came out of it, as it is before anybody has put any back. */
+/**
+ * The heap that came out of it, as it is before anybody has put any back: earth, the clods that rolled off it,
+ * and two or three pieces of the turf.
+ */
 export function oakHeap(): BufferGeometry {
   const s = new ShapeBuilder();
   const rnd = seeded(47);
-  mound(s, 0.24, 0.19, 13, 9, (k) => vary(k === 0 ? EARTH_DARK : EARTH, rnd, 1));
-  for (let i = 0; i < 9; i++) {
-    const a = rnd() * Math.PI * 2;
-    const r = 0.2 + rnd() * 0.12;
-    const k = 0.01 + rnd() * 0.016;
-    s.blob(Math.cos(a) * r, k * 0.6, Math.sin(a) * r, k, k * 0.8, k, vary(EARTH, rnd, 1), 0);
+  const [r, h] = [0.25, 0.185];
+  mound(s, r, h, 9);
+  // On it, half sunk; then at the foot of it, where they rolled to.
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4 + rnd() * 0.9;
+    const k = i < 12 ? 0.25 + rnd() * 0.55 : 0.92 + rnd() * 0.42;
+    const big = (i % 5 === 0 ? 0.026 : 0.011) + rnd() * 0.009;
+    const y = i < 12 ? h * (0.5 + 0.5 * Math.cos(Math.PI * k * 0.96)) + big * 0.1 : big * 0.5;
+    clod(s, Math.cos(a) * r * k, y, Math.sin(a) * r * k, big, rnd);
   }
+  sod(s, [0.13, 0.088, 0.13], 0.9, -0.75, 0.056, rnd);
+  sod(s, [-0.17, 0.062, 0.12], 2.5, 0.62, 0.05, rnd);
+  sod(s, [0.05, 0.02, -0.29], 4.4, 0.16, 0.052, rnd);
   return s.build(false);
 }
 
 /** A clod, in the air or on the grass. */
 export function oakClod(seed: number): BufferGeometry {
   const s = new ShapeBuilder();
-  const rnd = seeded(seed * 7 + 3);
-  s.surface(SURFACE.plain);
-  s.blob(0, 0, 0, 0.021, 0.016, 0.019, vary(EARTH, rnd, 0.8), 0);
+  clod(s, 0, 0, 0, 0.02, seeded(seed * 7 + 3));
   return s.build(false);
 }
 
@@ -244,14 +360,14 @@ export function oakSpade(): BufferGeometry {
 export function oakSpadeful(): BufferGeometry {
   const s = new ShapeBuilder();
   const rnd = seeded(61);
-  s.surface(SURFACE.plain);
   for (const [x, y, z, r] of [
-    [0, 0, 0.02, 0.034],
-    [-0.022, 0.02, 0.016, 0.024],
-    [0.02, 0.026, 0.017, 0.022],
-    [0.004, -0.028, 0.015, 0.022],
+    [0, 0, 0.018, 0.036],
+    [-0.024, 0.022, 0.016, 0.025],
+    [0.021, 0.028, 0.017, 0.023],
+    [0.005, -0.03, 0.015, 0.023],
+    [-0.012, 0.004, 0.037, 0.018],
   ] as const)
-    s.blob(x, -SPADE_LONG + 0.045 + y, z, r, r, r * 0.8, vary(EARTH, rnd, 1), 0);
+    clod(s, x, -SPADE_LONG + 0.045 + y, z, r, rnd);
   return s.build(false);
 }
 

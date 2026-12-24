@@ -9,7 +9,6 @@ import {
   oakHeap,
   oakHole,
   oakRoots,
-  oakSapling,
   oakSpade,
   oakSpadeful,
   oakStake,
@@ -18,12 +17,13 @@ import {
 } from '@qoti/art';
 import { OAK } from '@qoti/content';
 import { OAK_AT, OAK_NOW, type Duet } from '@qoti/sim';
-import { Group, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Group, Mesh, Object3D, Vector3, type BufferGeometry } from 'three';
 import type { LayerContext } from '../../layers/types';
 import { Dust } from '../dust';
 import { fistAt, onFigure } from '../fists';
 import type { Rig, StageNews } from '../scene';
 import { LEANS, THROW, type OakScene } from './scene';
+import { YoungOak } from './young';
 
 const CLODS = 7;
 const DOWN = new Vector3(0, -1, 0);
@@ -40,7 +40,9 @@ interface Clod {
 export class OakRig implements Rig {
   private readonly root = new Group();
   private readonly tree = new Group();
-  private readonly crown: Mesh;
+  /** Where the young oak's foot is, and which way it goes from there. */
+  private readonly foot = new Object3D();
+  private readonly oak: YoungOak;
   private readonly fill: Mesh;
   private readonly heap: Mesh;
   private readonly spade: Mesh;
@@ -72,7 +74,8 @@ export class OakRig implements Rig {
     this.before.push(stake);
     this.root.add(this.tree);
     this.before.push(add(oakRoots(), this.tree));
-    this.crown = add(oakSapling(0), this.tree);
+    this.tree.add(this.foot);
+    this.oak = new YoungOak(ctx, 0, false);
     this.spade = add(oakSpade());
     this.load = add(oakSpadeful(), this.root);
     this.clods = Array.from({ length: CLODS }, (_, i) => {
@@ -96,8 +99,8 @@ export class OakRig implements Rig {
     const { scene: s } = this;
     this.tree.rotation.z = -(s.lean / 100) * LEANS;
     // The crown swings a little further than the stem, and after it.
-    this.crown.rotation.z = -s.sway * 0.12;
-    this.crown.rotation.x = s.sway * 0.05;
+    this.foot.rotation.z = -s.sway * 0.12;
+    this.foot.rotation.x = s.sway * 0.05;
     const full = Math.max(0, Math.min(1, s.level / OAK.spades));
     this.fill.scale.set(0.7 + 0.3 * full, 0.18 + 0.82 * full, 0.7 + 0.3 * full);
     this.fill.position.y = -0.012 + 0.016 * full;
@@ -108,6 +111,9 @@ export class OakRig implements Rig {
     // Once it is over, the tree and the rail round it are the valley's (layers/duetMarks.ts).
     const planted = s.plate !== null || s.up > 8;
     this.tree.visible = !planted;
+    this.oak.mesh.visible = !planted;
+    this.foot.updateWorldMatrix(true, false);
+    this.oak.stand(this.foot.matrixWorld);
     for (const m of this.before) m.visible = !planted;
 
     const treading = d.data[OAK_AT.now] === OAK_NOW.tread || s.up >= 0;
@@ -172,6 +178,7 @@ export class OakRig implements Rig {
 
   dispose(): void {
     this.dust.dispose();
+    this.oak.dispose();
     this.root.traverse((o) => {
       if (o instanceof Mesh) o.geometry.dispose();
     });

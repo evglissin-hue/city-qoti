@@ -1,12 +1,4 @@
-import {
-  bowGeometry,
-  kitById,
-  oakSapling,
-  PLAQUE_FACES,
-  ropePeg,
-  taperCrock,
-  type PlaqueFace,
-} from '@qoti/art';
+import { bowGeometry, kitById, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
 import {
   alongOf,
   asideOf,
@@ -34,8 +26,9 @@ import { toWorld } from '../duets/ground';
 import { holdLamps } from '../duets/lamps/hold';
 import { crockAt } from '../duets/lamps/scene';
 import { mindOak, oakOf, youngOak } from '../duets/oak/hold';
-import { oakAtRest } from '../duets/oak/rest';
+import { oakAtRest, oakWaits } from '../duets/oak/rest';
 import { oakGround } from '../duets/oak/scene';
+import { YoungOak } from '../duets/oak/young';
 import { plateLines, plateTexture, type Cut } from '../duets/plate';
 import { decorMatrix } from '../kitGeometry';
 import { groundY, type SurfaceReader } from '../surface';
@@ -132,8 +125,10 @@ export function duetMarksLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let key = '';
   let marks: Mesh[] = [];
-  let sapling: Mesh | null = null;
-  let saplingKey = '';
+  /** The green's oak with its roots in a sack, while it waits to go in; and as it stands there after. */
+  let waiting: YoungOak | null = null;
+  let standing: YoungOak | null = null;
+  let standingKey = '';
   const plates = new Map<
     number,
     { key: string; mesh: Mesh; map: CanvasTexture; material: MeshBasicMaterial; bow: Mesh | null }
@@ -164,6 +159,8 @@ export function duetMarksLayer(): RenderLayer {
       m.removeFromParent();
       m.geometry.dispose();
     }
+    waiting?.dispose();
+    waiting = null;
     // The lamps of a walk that waits are left dark of an evening, until somebody has been along it.
     const walk = ready.find((r) => r[0] === 'lamps');
     if (now !== 'lamps' && v?.over?.act !== 'lamps')
@@ -179,6 +176,10 @@ export function duetMarksLayer(): RenderLayer {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       c.scene.add(mesh);
+      if (s.act === 'oak') {
+        mesh.updateMatrix();
+        waiting = new YoungOak(c, 0, true).stand(oakWaits().premultiply(mesh.matrix));
+      }
       return mesh;
     });
     return true;
@@ -244,19 +245,16 @@ export function duetMarksLayer(): RenderLayer {
     mindOak(c.mirror);
     const oak = youngOak() >= 0 ? oakOf(c.mirror) : null;
     const k = oak ? `${oak.tile}:${oak.stage}:${c.mirror.revision.value}` : '';
-    if (k === saplingKey) return false;
-    saplingKey = k;
-    sapling?.removeFromParent();
-    sapling?.geometry.dispose();
-    sapling = null;
+    if (k === standingKey) return false;
+    standingKey = k;
+    standing?.dispose();
+    standing = null;
     if (!oak) return true;
     const [x, z] = [oak.x + 0.5, oak.z + 0.5];
-    sapling = new Mesh(oakSapling(oak.stage === 0 ? 0 : 1), c.material);
-    sapling.position.set(x, groundY(c.mirror as unknown as SurfaceReader, x, z), z);
-    sapling.rotation.y = oakGround(c.mirror, oak.tile, oakHall(c)).heading;
-    sapling.castShadow = true;
-    sapling.receiveShadow = true;
-    c.scene.add(sapling);
+    place
+      .makeRotationY(oakGround(c.mirror, oak.tile, oakHall(c)).heading)
+      .setPosition(x, groundY(c.mirror as unknown as SurfaceReader, x, z), z);
+    standing = new YoungOak(c, oak.stage === 0 ? 0 : 1, true).stand(place);
     return true;
   }
 
@@ -293,9 +291,9 @@ export function duetMarksLayer(): RenderLayer {
         m.geometry.dispose();
       }
       marks = [];
-      sapling?.removeFromParent();
-      sapling?.geometry.dispose();
-      sapling = null;
+      waiting?.dispose();
+      standing?.dispose();
+      waiting = standing = null;
       ctx = null;
     },
   };
