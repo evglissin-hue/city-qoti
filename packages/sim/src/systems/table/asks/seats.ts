@@ -43,7 +43,7 @@ function pieces(n: number): number {
 }
 
 /** How many more seats a place would take for its own, as things stand, and the words for where; or null. */
-function room(state: WorldState, place: Place): { most: number; lever: string } | null {
+export function seatRoom(state: WorldState, place: Place): { most: number; lever: string } | null {
   if (place.source === 'site') {
     const lever = SEATED.get(place.def);
     const most = lever ? tilesFor(state, 'bench', tilesRect(place.tiles), 0, MOST) : 0;
@@ -81,7 +81,7 @@ export const seatAsks: AskSource = {
       if (n < TABLE.stood || out.length >= 2) break;
       const place = placeById(state, id);
       const row = placeState(state, id);
-      const takes = place && room(state, place);
+      const takes = place && seatRoom(state, place);
       if (!row || !takes) continue;
       const want = Math.min(takes.most, pieces(n));
       out.push(

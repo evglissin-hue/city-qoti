@@ -24,7 +24,7 @@ import type { Fills } from '../words';
 
 const W = TABLE.weight;
 
-interface Trouble {
+export interface Trouble {
   kind: 'road' | 'fields' | 'full' | 'input';
   words: string;
   fills: Fills;
@@ -41,7 +41,7 @@ function pathFits(state: WorldState, front: number): boolean {
 }
 
 /** What a building waits for that the two of you could see to, or null. */
-function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Trouble | null {
+export function trouble(state: WorldState, b: Building, reaches: () => Reach[]): Trouble | null {
   const rt = b.rt;
   const def = content.buildingById.get(b.def);
   if (!rt || !def || b.stage !== 'built' || rt.paused || def.housing) return null;

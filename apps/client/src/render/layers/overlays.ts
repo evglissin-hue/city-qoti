@@ -92,7 +92,7 @@ export interface OverlaysLayer extends RenderLayer {
    */
   setSiteMarkers(on: boolean): void;
   /** Photo mode and a tea break step the signs back (the interface does the same). */
-  setSignsQuiet(reason: 'photo' | 'teaBreak', on: boolean): void;
+  setSignsQuiet(reason: 'photo' | 'stroll' | 'teaBreak', on: boolean): void;
   /**
    * The building whose sign is under a pointer, by its normalized device position (-1 to 1) and
    * the viewport's aspect ratio, or null. A sign counts as its building for picking.

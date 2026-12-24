@@ -10,6 +10,7 @@ import { RANK_WORD } from './village';
 import { barLadder, chipClass, ladderClass } from './topbar/ladder';
 import { useEffect, useState } from 'preact/hooks';
 import './topbar/topbar.css';
+import { WalkOffer } from './walk/WalkDoor';
 
 const SPEEDS: { speed: Speed; icon: string; title: string }[] = [
   { speed: 0, icon: 'pause', title: 'Pause (Space)' },
@@ -52,6 +53,7 @@ export function TopBar({ session, onLeave }: { session: Session; onLeave: () => 
           (lens === 'hearth' ? <HearthStrip session={session} /> : <LedgerStrip session={session} />)}
       </div>
       <div class="bar-sign bar-time enamel">
+        <WalkOffer session={session} />
         <Clock session={session} />
         <div
           class="topbar-speed"

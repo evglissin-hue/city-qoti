@@ -220,9 +220,16 @@ function angleDelta(a: number, b: number): number {
   return d;
 }
 
+/** Somebody a household's dog has fallen in with, and where it is to keep: null while it has not. */
+export interface DogCompany {
+  dogWith(household: number): { x: number; z: number; heading: number; walking: boolean } | null;
+}
+
 export interface PetsLayer extends RenderLayer {
   /** Where the folk are drawn: the agents layer, for whom a dog walks with. */
   setAgents(agents: AgentsLayer | null): void;
+  /** Who is out on the evening walk: a dog may go along with them for a while (render/strollCompany.ts). */
+  setWalkers(walkers: DogCompany | null): void;
   /** Dogs kept and dogs out with someone (debug and tests). */
   readonly counts: { dogs: number; out: number };
   /** Dogs within this many tiles are drawn in the near make; 0 turns it off. */
@@ -234,6 +241,7 @@ export interface PetsLayer extends RenderLayer {
 export function petsLayer(): PetsLayer {
   let ctx: LayerContext | null = null;
   let agents: AgentsLayer | null = null;
+  let walkers: DogCompany | null = null;
   let blobs: BlobChannel | null = null;
   let dogs: Dog[] = [];
   let dirty = true;
@@ -261,6 +269,7 @@ export function petsLayer(): PetsLayer {
   const size = new Vector3(1, 1, 1);
   const up = new Vector3(0, 1, 0);
   const camPos = new Vector3();
+  const along = new Vector3();
   const pose = newQuadPose();
   const other = newQuadPose();
   const still = newQuadPose();
@@ -384,7 +393,8 @@ export function petsLayer(): PetsLayer {
     counts.out = 0;
     let busy = false;
     for (const d of dogs) {
-      const owner = ownerOut(d);
+      const led = walkers?.dogWith(d.home.household) ?? null;
+      const owner = led ? along.set(led.x, 0, led.z) : ownerOut(d);
       let tx: number;
       let tz: number;
       let want: DogMode = 'trot';
@@ -395,8 +405,9 @@ export function petsLayer(): PetsLayer {
         counts.out++;
         // The owner's heading from how they moved; the dog keeps to their right, a little behind.
         const mv = Math.hypot(owner.x - d.ox, owner.z - d.oz);
-        if (mv > 0.004) d.oh = Math.atan2(owner.x - d.ox, owner.z - d.oz);
-        const walking = mv > 0.004 && mv < 1;
+        if (led) d.oh = led.heading;
+        else if (mv > 0.004) d.oh = Math.atan2(owner.x - d.ox, owner.z - d.oz);
+        const walking = led ? led.walking : mv > 0.004 && mv < 1;
         d.ox = owner.x;
         d.oz = owner.z;
         const rx = Math.cos(d.oh);
@@ -636,6 +647,9 @@ export function petsLayer(): PetsLayer {
     },
     setAgents(a) {
       agents = a;
+    },
+    setWalkers(w) {
+      walkers = w;
     },
     dispose() {
       offSpots?.();
