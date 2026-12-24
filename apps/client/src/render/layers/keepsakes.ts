@@ -3,7 +3,7 @@
 // well, a fire or a door. The whole town's are one draw, merged when a memory comes or goes or what holds
 // one is moved, and drawn only from near by, where they can be made out.
 import { content, memoryKindById, type KeepsakeShape } from '@qoti/content';
-import { keepsakeKitId, kitById, mergeFlat, perchesOn, STAKE, type Perch } from '@qoti/art';
+import { HOOK, keepsakeKitId, kitById, mergeFlat, perchesOn, STAKE, STAKE_SUNK, type Perch } from '@qoti/art';
 import { MAP_SIZE, TILE_FP, type DecorView, type PlaceView } from '@qoti/sim';
 import { Matrix4, Mesh, type BufferGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
@@ -86,13 +86,13 @@ export function standingKeepsakes(m: Mirror): StandingKeepsake[] {
         const perch = perchesOf(piece.def)[n % 5]!;
         stake = perch.stake;
         decorMatrix(m, piece.fx, piece.fz, piece.rot, matrix, piece.def);
-        const lift = new Matrix4().makeTranslation(perch.x, perch.y + (stake ? STAKE[1] : 0), perch.z);
+        const lift = new Matrix4().makeTranslation(perch.x, perch.y + (stake ? STAKE : 0), perch.z);
         matrix.multiply(lift);
       } else {
         const [dx, dz] = ROW[n % ROW.length]!;
         const x = (memory.tile % MAP_SIZE) + 0.5 + dx;
         const z = Math.floor(memory.tile / MAP_SIZE) + 0.5 + dz;
-        matrix.makeTranslation(x, groundY(m, x, z) + STAKE[1], z);
+        matrix.makeTranslation(x, groundY(m, x, z) + STAKE, z);
       }
       out.push({ place: p.id, index, shape: kind.keepsake, matrix, stake });
     });
@@ -103,13 +103,14 @@ export function standingKeepsakes(m: Mirror): StandingKeepsake[] {
 /** All of them in one geometry, or null with none. */
 export function keepsakesGeometry(list: readonly StandingKeepsake[]): BufferGeometry | null {
   const parts: BufferGeometry[] = [];
-  const down = new Matrix4().makeTranslation(0, -STAKE[1], 0);
+  const hung = new Matrix4().makeTranslation(0, -HOOK, 0);
+  const down = new Matrix4().makeTranslation(0, -STAKE - STAKE_SUNK, 0);
   for (const [i, k] of list.entries()) {
     const add = (kit: string, at: Matrix4) => {
       const geo = kitById.get(kit)?.build({ seed: i * 17 + 5 });
       if (geo) parts.push(geo.applyMatrix4(at));
     };
-    add(keepsakeKitId(k.shape), k.matrix);
+    add(keepsakeKitId(k.shape), k.matrix.clone().multiply(hung));
     if (k.stake) add('keepsake-stake', k.matrix.clone().multiply(down));
   }
   if (parts.length === 0) return null;

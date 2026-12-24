@@ -2,7 +2,7 @@
 // hangs from where it says it does; and a piece knows where it can hold them.
 import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
-import { KEEPSAKE_SHAPES, keepsakeKitId, kitById, perchesOn } from './index';
+import { HOOK, KEEPSAKE_SHAPES, keepsakeKitId, kitById, perchesOn } from './index';
 
 const make = (id: string) => kitById.get(id)!.build({ seed: 4 });
 
@@ -17,8 +17,10 @@ describe('the keepsakes', () => {
       g.computeBoundingBox();
       const b = g.boundingBox!;
       expect(b.max.x - b.min.x, shape).toBeLessThan(0.16);
-      expect(b.min.y, shape).toBeGreaterThan(-0.15);
-      expect(b.max.y, shape).toBeLessThan(0.14);
+      expect(b.min.y, shape).toBeGreaterThanOrEqual(0);
+      expect(b.max.y, shape).toBeLessThan(HOOK + 0.14);
+      // Something of it is at the hook, or it would hang from nothing.
+      expect(b.max.y, shape).toBeGreaterThan(HOOK - 0.03);
     }
   });
 

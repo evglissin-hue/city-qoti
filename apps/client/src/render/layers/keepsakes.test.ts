@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // What happened at a place, standing on it: on the very bench it happened on, never two on one perch, one
 // mesh for the whole town, and there only from near by.
+import { STAKE, STAKE_SUNK } from '@qoti/art';
 import { MAP_SIZE, TILE_FP, type DecorView, type PlaceMemory, type PlaceView } from '@qoti/sim';
 import { MeshLambertMaterial, PerspectiveCamera, Scene, Vector3, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -71,6 +72,26 @@ describe('where a keepsake stands', () => {
         for (const b of feet.slice(i + 1)) expect(a.distanceTo(b)).toBeGreaterThan(0.11);
       }
     }
+  });
+
+  it('hangs by its hook from the rail, and its stake is driven into the ground', () => {
+    const box = (memories: PlaceMemory[], bench: boolean) => {
+      const { m, put, remembers } = town();
+      if (bench) put(1, 'bench', 40, 40);
+      remembers('seats:1', bench ? [1] : [], memories);
+      const [k] = standingKeepsakes(m);
+      const geo = keepsakesGeometry([k!])!;
+      geo.computeBoundingBox();
+      return { hook: k!.matrix.elements[13]!, ...geo.boundingBox! };
+    };
+    for (const kind of ['picnic', 'raid-turned', 'wedding', 'newcomers']) {
+      const { hook, min, max } = box([memory(kind, at(40, 40))], true);
+      expect(max.y, kind).toBeGreaterThan(hook - 0.03);
+      expect(min.y, kind).toBeLessThan(hook - 0.02);
+      expect(min.y, kind).toBeGreaterThan(hook - 0.15);
+    }
+    const { hook, min } = box([memory('picnic', at(40, 40))], false);
+    expect(min.y).toBeCloseTo(hook - STAKE - STAKE_SUNK, 2);
   });
 
   it('is a stake by the door where there is nothing to hang it on, and what nobody has heard of stands nowhere', () => {

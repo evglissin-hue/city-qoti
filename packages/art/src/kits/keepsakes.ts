@@ -398,6 +398,9 @@ export const KEEPSAKE_SHAPES = Object.keys(SHAPES) as readonly KeepsakeShape[];
 
 export const keepsakeKitId = (shape: KeepsakeShape): string => `keepsake-${shape}`;
 
+/** As a kit each stands on y 0 like any other, with its hook this far above: whoever hangs it lowers it by that. */
+export const HOOK = 0.15;
+
 const kit = (shape: KeepsakeShape): Kit => ({
   id: keepsakeKitId(shape),
   kind: 'decor',
@@ -405,12 +408,14 @@ const kit = (shape: KeepsakeShape): Kit => ({
     const s = new ShapeBuilder('high');
     SHAPES[shape](s, seeded(opts?.seed ?? 701));
     // No shade baked by height: what hangs below its own origin is not in the ground's shadow.
-    return s.build(false);
+    return s.build(false).translate(0, HOOK, 0);
   },
 });
 
-/** What a keepsake hangs from where there is no rail: a forked stick, its crook at `STAKE`. */
-export const STAKE: V3 = [0, 0.19, 0];
+/** What a keepsake hangs from where there is no rail: a forked stick, its crook this far above the ground... */
+export const STAKE = 0.19;
+/** ...when it is driven in by this much. As a kit it stands on y 0 too, not driven in yet. */
+export const STAKE_SUNK = 0.03;
 
 export const keepsakeStake: Kit = {
   id: 'keepsake-stake',
@@ -420,10 +425,10 @@ export const keepsakeStake: Kit = {
     const s = new ShapeBuilder('high');
     s.surface(SURFACE.woodGrain);
     const wood = vary(palette.wood, rnd, 0.4);
-    beam(s, [0.003, -0.03, 0.012], [-0.002, 0.15, 0.012], 0.0085, wood);
-    beam(s, [-0.002, 0.15, 0.012], [-0.05, 0.215, 0.012], 0.007, wood);
-    beam(s, [-0.002, 0.15, 0.012], [0.05, 0.21, 0.012], 0.007, wood);
-    beam(s, [-0.052, 0.184, 0.004], [0.052, 0.184, 0.004], 0.006, vary(wood, rnd, 0.3));
+    beam(s, [0.003, 0, 0.012], [-0.002, 0.18, 0.012], 0.0085, wood);
+    beam(s, [-0.002, 0.18, 0.012], [-0.05, 0.245, 0.012], 0.007, wood);
+    beam(s, [-0.002, 0.18, 0.012], [0.05, 0.24, 0.012], 0.007, wood);
+    beam(s, [-0.052, 0.214, 0.004], [0.052, 0.214, 0.004], 0.006, vary(wood, rnd, 0.3));
     return s.build();
   },
 };

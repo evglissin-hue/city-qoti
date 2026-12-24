@@ -509,7 +509,15 @@ export {
   weddingArch,
 } from './kits/moments';
 export { gatheringPieces, TEA_TABLE, type GatheringPiece } from './kits/gatherings';
-export { KEEPSAKE_SHAPES, keepsakeKitId, perchesOn, STAKE, type Perch } from './kits/keepsakes';
+export {
+  HOOK,
+  KEEPSAKE_SHAPES,
+  keepsakeKitId,
+  perchesOn,
+  STAKE,
+  STAKE_SUNK,
+  type Perch,
+} from './kits/keepsakes';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,

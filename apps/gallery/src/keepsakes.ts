@@ -1,7 +1,7 @@
 // What happened here, on the ground (?scene=keepsakes): every small thing a memory leaves, each hung on a
 // bench of its own, then a bench with all five it can hold, seats of other makes, and what has no rail to
 // hang a thing on and gets a stake. &back=1 walks round behind them.
-import { KEEPSAKE_SHAPES, keepsakeKitId, kitById, perchesOn, STAKE } from '@qoti/art';
+import { HOOK, KEEPSAKE_SHAPES, keepsakeKitId, kitById, perchesOn, STAKE, STAKE_SUNK } from '@qoti/art';
 import { content } from '@qoti/content';
 import { Group, Matrix4, Mesh, type Material } from 'three';
 
@@ -17,7 +17,7 @@ function hung(def: string, shapes: readonly string[], material: Material): Group
   const perches = perchesOn(piece);
   shapes.forEach((shape, i) => {
     const p = perches[i % perches.length]!;
-    const at = new Matrix4().makeTranslation(p.x, p.y + (p.stake ? STAKE[1] : 0), p.z);
+    const at = new Matrix4().makeTranslation(p.x, p.y + (p.stake ? STAKE : 0) - HOOK, p.z);
     g.add(
       new Mesh(
         kitById
@@ -28,7 +28,7 @@ function hung(def: string, shapes: readonly string[], material: Material): Group
       ),
     );
     if (p.stake) {
-      const down = new Matrix4().makeTranslation(p.x, p.y, p.z);
+      const down = new Matrix4().makeTranslation(p.x, p.y - STAKE_SUNK, p.z);
       g.add(new Mesh(kitById.get('keepsake-stake')!.build({ seed: i }).applyMatrix4(down), material));
     }
   });
