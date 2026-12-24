@@ -21,6 +21,7 @@ import { Glyph } from '../icons';
 import { placeGlyph, wantGlyph } from './cardWords';
 import { Count, Frame, GlyphButton, GlyphRow, MiniBar, More, Sparkline, StatusChip, Tip } from './parts';
 import { setGroundLayer, tilePairs } from '../groundHighlight';
+import { ClueSlips } from '../riddle/ClueSlip';
 import { Thread } from './Thread';
 import { placeCallLines } from '../callWords';
 import { Dial } from './villageParts';
@@ -439,6 +440,14 @@ export function PlaceCard({
       title={capital(p.name)}
       onClose={close}
     >
+      <ClueSlips
+        session={session}
+        at={[
+          `place:${p.id}`,
+          ...p.serves.map((sid) => `building:${sid}`),
+          ...p.members.map((mid) => `building:${mid}`),
+        ]}
+      />
       {porch && (
         <div class="chip-row">
           <StatusChip

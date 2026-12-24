@@ -1,0 +1,87 @@
+/* The riddle's marks on the ground: a scrap of paper with an eye on it, seen from close by, and the note it
+   unfolds to. */
+.riddle-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+}
+
+.riddle-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+button.riddle-mark {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  transform: translateX(-50%) rotate(-4deg);
+  border: 1.4px solid var(--ink-line);
+  border-radius: 3px 9px 4px 8px;
+  background: var(--paint-cream);
+  color: var(--ink);
+  box-shadow: 0 2.5px 0 color-mix(in srgb, var(--ink-line) 45%, transparent);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: mark-settle 420ms ease-out;
+}
+
+button.riddle-mark:hover,
+button.riddle-mark:focus-visible {
+  z-index: 2;
+  background: var(--paint-white);
+  transform: translateX(-50%) rotate(2deg) translateY(-3px);
+}
+
+@keyframes mark-settle {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-14deg) translateY(-8px);
+  }
+}
+
+.riddle-found {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  width: 268px;
+  padding: 14px 16px 12px;
+  transform: translateX(-50%) rotate(-0.8deg);
+  border: 1.4px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--paint-cream);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  line-height: 1.38;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--ink-line) 38%, transparent);
+  pointer-events: auto;
+}
+
+.riddle-found.numbers {
+  background:
+    repeating-linear-gradient(
+      transparent 0 20px,
+      color-mix(in srgb, var(--paint-river) 34%, transparent) 20px 21px
+    ),
+    var(--paper-light);
+}
+
+.riddle-found p {
+  margin: 0 0 8px;
+}
+
+.riddle-found button {
+  display: block;
+  margin-left: auto;
+}

@@ -1,7 +1,8 @@
-// The views of docs/spec/23-two-at-the-table.md that are their slice, copied as it stands: the riddle and
-// the things that take two; and the card, the walk and the wilds, which add what is worked out from the
-// rest of the state. The hand's and the meeting's have files of their own (./hand.ts, ./meeting.ts).
-import type { DuetsView, RiddleView, TableView, WalkView, WildsView, WorldState } from '../contracts';
+// The views of docs/spec/23-two-at-the-table.md that are their slice, copied as it stands: the things that
+// take two; and the card, the walk and the wilds, which add what is worked out from the
+// rest of the state. The hand's, the meeting's and the riddle's have files of their own (./hand.ts,
+// ./meeting.ts, ./riddle.ts).
+import type { DuetsView, TableView, WalkView, WildsView, WorldState } from '../contracts';
 
 /** A deep copy of a slice (plain JSON values), so a view never shares state. */
 function copy<T>(v: T): T {
@@ -31,10 +32,7 @@ export function walkView(state: WorldState): WalkView {
   };
 }
 
-export function riddleView(state: WorldState): RiddleView {
-  return { now: copy(state.riddle.now), past: copy(state.riddle.past) };
-}
-
+export { riddleView } from './riddle';
 export { handView } from './hand';
 
 export function wildsView(state: WorldState): WildsView {
