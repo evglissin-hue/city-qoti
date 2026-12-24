@@ -944,6 +944,14 @@ export const askWords: ReadonlyMap<string, AskWords> = new Map<string, AskWords>
     closes: ['Workshops zoned along a street, or anything else that hires.'],
   }],
   // Works the town is ready for. {n} (sacks of room), {town}.
+  ['works-bell-tower', {
+    text: [
+      'The hall has one bell, and one note to go with it.',
+      'The bell at the hall knows a single note, and everybody in {town} has heard it.',
+      'The bell at the hall knows a single note, and everybody has heard it.',
+    ],
+    closes: ['A Bell Tower, since three bells can hold a conversation.'],
+  }],
   ['works-brickworks', {
     text: [
       'The notebook knows how to fire brick, and nobody in {town} has lit the first fire.',

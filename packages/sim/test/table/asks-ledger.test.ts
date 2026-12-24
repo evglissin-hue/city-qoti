@@ -381,6 +381,18 @@ describe("the rest of the Ledger's evening", () => {
     expect(worksAsks.look(w, 'works:sawmill').standing).toBe('open');
   });
 
+  it('asks for a bell tower when there is nothing else to raise, and never twice', () => {
+    const { state: w } = villageFixture();
+    // A peaceful valley has no other reason to build one, and its bells are something two people ring in.
+    const a = only(w, worksAsks);
+    expect(a.key).toBe('works:bell-tower');
+    lie(w, a);
+    expect(worksAsks.look(w, a.key).standing).toBe('open');
+    does(w, { t: 'build.place', def: 'bell-tower', x: 60, z: 60, rot: 0 });
+    expect(worksAsks.look(w, a.key).standing).toBe('done');
+    expect(asked(w, worksAsks)).toEqual([]);
+  });
+
   it('takes the Charter a step on, and never by what only the calendar brings', () => {
     const { state: w } = villageFixture();
     w.charter.charter = 'town';

@@ -1,5 +1,6 @@
 // Works the town is ready for and has not raised (docs/spec/23-two-at-the-table.md, 1): a mill for grain that
-// is only ever porridge, what the notebook worked out and nobody built, a store when the stores are full.
+// is only ever porridge, what the notebook worked out and nobody built, a store when the stores are full,
+// and when there is nothing else, a tower for the bells.
 // The Ledger's. One at a time, and only what the town can pay for and has the goods to build.
 import { content, TABLE } from '@qoti/content';
 import type { WorldState } from '../../../contracts';
@@ -42,6 +43,9 @@ const WORKS: readonly { id: string; wanted: (state: WorldState) => Fills | null 
   { id: 'sawmill', wanted: (s) => (standing(s, 'sawmill') ? null : []) },
   { id: 'brickworks', wanted: (s) => (standing(s, 'brickworks') ? null : []) },
   { id: 'cart-shed', wanted: (s) => (standing(s, 'cart-shed') ? null : []) },
+  // Last of all, and never in a hurry: in a peaceful valley nothing else would ever bring anybody to build
+  // one, and its three bells are something two people ring in (content/duets/bells.ts).
+  { id: 'bell-tower', wanted: (s) => (standing(s, 'bell-tower') ? null : []) },
 ];
 
 function standing(state: WorldState, id: string): boolean {
@@ -73,7 +77,11 @@ export const worksAsks: AskSource = {
   },
   look(state, key) {
     const id = subjectOf(key);
-    const raised = raisedSince(state, lineOf(state, key)?.from ?? state.nextId, (b) => hasTag(b, id));
+    const raised = raisedSince(
+      state,
+      lineOf(state, key)?.from ?? state.nextId,
+      (b) => b.def === id || hasTag(b, id),
+    );
     if (raised.n > 0) return { standing: 'done', by: raised.by };
     const work = WORKS.find((w) => w.id === id);
     return { standing: work?.wanted(state) ? 'open' : 'gone' };
