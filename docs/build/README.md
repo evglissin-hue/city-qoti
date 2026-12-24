@@ -131,14 +131,14 @@ One row per cycle. A cycle is one agent session working from one brief on one br
 | I4X I4 wave one integration and tuning | I4 wave one | integration (the I4 master) | `cycle-i4x-integration.md` | I4A to I4H, V5A, V5B | built 2026-12-20 to 2026-12-22 on `cycle/i4x-integration`; the wave's pull request into `main` is [evglissin-hue/city-qoti#101](https://github.com/evglissin-hue/city-qoti/pull/101) (the tuning, the dead-end hunt, the player's chair and what is left are in the brief's As built) |
 | V7 Poster paint, pen and enamel | between I4's waves (V7) | serial (one master; the interface and the landmarks built beside it on branches of their own) | `cycle-v7-poster-paint.md` | I4X on `main` ([#101](https://github.com/evglissin-hue/city-qoti/pull/101)) | built 2026-12-23: [#102](https://github.com/evglissin-hue/city-qoti/pull/102) |
 | E1A One card for tonight | E1, after V7 | parallel (Opus) | `cycle-e1a-card.md` | V7 ([#102](https://github.com/evglissin-hue/city-qoti/pull/102)) | built 2026-12-23, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
-| E1B Places that remember | E1, after V7 | parallel (Opus) | `cycle-e1b-keepsakes.md` | E1A | in progress |
-| E1C The evening walk | E1, after V7 | parallel (Opus) | `cycle-e1c-walk.md` | E1A | in progress |
-| E1D Things that take two | E1, after V7 | parallel (Opus) | `cycle-e1d-duets.md` | E1A | in progress |
+| E1B Places that remember | E1, after V7 | parallel (Opus) | `cycle-e1b-keepsakes.md` | E1A | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
+| E1C The evening walk | E1, after V7 | parallel (Opus) | `cycle-e1c-walk.md` | E1A | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
+| E1D Things that take two | E1, after V7 | parallel (Opus) | `cycle-e1d-duets.md` | E1A | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
 | E1E The town meeting | E1, after V7 | parallel (Opus) | `cycle-e1e-meeting.md` | V7 | built 2026-12-23, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
 | E1F A hand of undertakings | E1, after V7 | parallel (Opus) | `cycle-e1f-hand.md` | E1E | built 2026-12-23, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
-| E1G The season's riddle | E1, after V7 | parallel (Opus) | `cycle-e1g-riddle.md` | E1A | in progress |
-| E1H The valley takes a turn | E1, after V7 | parallel (Opus) | `cycle-e1h-wilds.md` | E1A, V8 | waiting for V8 on the hub |
-| E1T A pair at the table | E1, after V7 | after the others (Opus) | `cycle-e1t-pair.md` | E1A to E1H | waiting |
+| E1G The season's riddle | E1, after V7 | parallel (Opus) | `cycle-e1g-riddle.md` | E1A | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
+| E1H The valley takes a turn | E1, after V7 | parallel (Opus) | `cycle-e1h-wilds.md` | E1A, V8 | built 2026-12-24, joined on `cycle/e1-two-at-the-table`: [#103](https://github.com/evglissin-hue/city-qoti/pull/103) |
+| E1T A pair at the table | E1, after V7 | after the others (Opus) | `cycle-e1t-pair.md` | E1A to E1H | in progress |
 | V8A The woods | V8, after V7 | parallel (Opus) | `cycle-v8a-woods.md` | V7 ([#102](https://github.com/evglissin-hue/city-qoti/pull/102)) | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V8B The river | V8, after V7 | parallel (Opus) | `cycle-v8b-river.md` | V7 | built 2026-12-23, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |
 | V8C Meadow and hill | V8, after V7 | after V8A and V8B (Opus) | `cycle-v8c-meadow-and-hill.md` | V8A, V8B | built 2026-12-24, joined on `cycle/v8-leaf-and-water`: [#104](https://github.com/evglissin-hue/city-qoti/pull/104) |

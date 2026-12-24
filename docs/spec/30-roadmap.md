@@ -292,7 +292,7 @@ The owner's call (2026-12-23), after V7: eight ideas for what a pair does with a
 - **One card for tonight** (E1A): one ask a lane and one for both, chosen from what the town is short of, with the lists it replaces folded behind it.
 - **Places that remember** (E1B): what happened at a bench stays at that bench, as a small object and a line, and is told there of an evening.
 - **The evening walk** (E1C): lay a way through your own streets and walk it, the two of you, at the height of a shoulder.
-- **Things that take two** (E1D): seven or eight moments in a valley's life that no one seat can do alone.
+- **Things that take two** (E1D): five moments in a valley's life that no one seat can do alone, a frame to raise, a street to light, bells, an oak and a bridge.
 - **The town meeting** (E1E): two petitions a season, one seal, and a custom that bends the town from then on.
 - **A hand of undertakings** (E1F): a two minute card game on a season's first morning, which gives the season its name, its edge and its trouble.
 - **The season's riddle** (E1G): who has been leaving flowers at the well, with half the clues in each lens.
