@@ -1022,6 +1022,7 @@ vec3 qRim(vec3 col) {
   vec3 ray = cameraPosition - vQWorld;
   float px = length(gQDx) + length(gQDy);
   vec4 crowns = qCrowns(qCrownAt(wp, vQWorld.y, up), woods, leaf, normalize(ray.xz), uSunDir.xz, px, length(ray), t.fine, white, uSnow, uBare);
+  grass = qOldGrass(grass, t.blot, t.laid, uBare);
   vec3 hill = mix(mix(grass, white, uSnow * 0.95), crowns.rgb, crowns.a);
   return mix(col, qByMoon(hill, uNight * (1.0 - uSnow)), k);
 }
