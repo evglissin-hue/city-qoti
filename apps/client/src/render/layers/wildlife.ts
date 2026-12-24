@@ -35,7 +35,7 @@ import {
   type WildArt,
   type WildKind,
 } from '@qoti/art';
-import { AGENT_STRIDE, MAP_SIZE } from '@qoti/sim';
+import { AGENT_STRIDE, MAP_SIZE, TICKS_PER_SECOND } from '@qoti/sim';
 import {
   Color,
   DynamicDrawUsage,
@@ -156,7 +156,8 @@ export function wildAbout(hour: number, season: number, day: number, frozen = fa
   if ((hour >= 4.5 && hour < 8.5) || (hour >= 17.5 && hour < 21)) on.add('deer');
   if (hour >= 5.5 && hour < 20.5) on.add('rabbit');
   if (hour >= 19.5 || hour < 5) on.add('fox');
-  if (hour >= 7 && hour < 18.5 && !frozen) on.add('heron');
+  // (It rows home between half past six and seven: `heronLeaves`.)
+  if (hour >= 7 && hour < 19.2 && !frozen) on.add('heron');
   // Murmurations are an autumn and winter sight; a summer evening gets one now and then.
   if (hour >= 17.5 && hour < 20.5 && (season >= 2 || hash2(day, season, 913) < 0.3)) on.add('starling');
   return on;
@@ -588,10 +589,17 @@ interface Flight {
   dx: number;
   dz: number;
   dist: number;
+  /** How high it climbs, for one that flies (3 tiles). */
+  high?: number;
 }
 
 /** Counts by kind of what the layer drew last (debug and tests). */
 export const wildlifeShown = nobody();
+/** The hour a heron has had enough of the river and goes home to its wood. */
+export function heronLeaves(seed: number): number {
+  return 18.4 + 0.6 * rnd(seed, 0, 45);
+}
+
 /** Debug shots: seconds to skip the wildlife's own clock ahead by, on the next frame. */
 export const wildlifeSkip = { seconds: 0, hold: false, days: 0 };
 /** Counts by kind of what the layer's plan holds now (some are between crossings or fled). */
@@ -722,7 +730,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   let offSpots: (() => void) | null = null;
   let key = '';
   let dirty = true;
-  let clock = 0;
+  let clock = -1;
   let nextLook = 0;
   let lastDrawn = false;
   let season = 0;
@@ -831,6 +839,8 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
   function draw(dt: number): boolean {
     if (!ctx || !ctx.env) return false;
     const env = ctx.env;
+    // It starts at the Mirror's own second, so the valley's two seats begin in step.
+    if (clock < 0) clock = ctx.mirror.tick.value / TICKS_PER_SECOND;
     clock += (wildlifeSkip.hold ? 0 : dt) + wildlifeSkip.seconds;
     wildlifeSkip.seconds = 0;
     season = env.shown.season;
@@ -876,7 +886,13 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
     for (const w of wilds) {
       const close = w.kind !== 'starling' && animalNear(w.x - camPos.x, w.z - camPos.z, camPos.y, figureNear);
       const art = wildArt(w.kind, close ? 'near' : 'far', deerCoat(season, env.shown.day));
-      const fl = flights.get(w.seed);
+      let fl = flights.get(w.seed);
+      if (!fl && w.kind === 'heron' && env.shown.hour >= heronLeaves(w.seed)) {
+        // Home over the roofs, the same way every evening, a long slow row of it.
+        const way = rnd(7, 0, 47) * Math.PI * 2;
+        fl = { at: clock, x: w.x, z: w.z, dx: Math.sin(way), dz: Math.cos(way), dist: 60, high: 4.6 };
+        flights.set(w.seed, fl);
+      }
       frame.n = 0;
       if (w.kind === 'rabbit') {
         if (!drawRabbit(w, art, fl)) continue;
@@ -1067,7 +1083,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
       if (run >= fl.dist) return false;
       const x = fl.x + fl.dx * run;
       const z = fl.z + fl.dz * run;
-      const y = wadeY(m, fl.x, fl.z) + Math.min(3, Math.max(0, t - 0.15) * 0.9);
+      const y = wadeY(m, fl.x, fl.z) + Math.min(fl.high ?? 3, Math.max(0, t - 0.15) * 0.9);
       place(x, y, z, Math.atan2(fl.dx, fl.dz), -0.12 * Math.min(1, t), s);
       poseHeron(art, heronFly(t, heron), base, frame, t > 0.2);
       return true;

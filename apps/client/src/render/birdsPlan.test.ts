@@ -11,6 +11,20 @@ import {
   swallowAt,
   swallowsAbout,
   type Chimney,
+  BIRD_DAWN,
+  BIRD_DUSK,
+  KESTREL_HANG,
+  kestrelAbout,
+  kestrelPath,
+  owlAt,
+  owlLook,
+  planKestrel,
+  robinAbout,
+  robinPath,
+  ROBIN_ROUND,
+  rookAt,
+  rookFlight,
+  swallowsLow,
 } from './birdsPlan';
 import { SWALLOW_CAP } from './layers/birds';
 
@@ -191,5 +205,112 @@ describe('P7E the shooting star', () => {
     expect(nights / N).toBeLessThan(0.36);
     // Never by day.
     for (let h = 4; h < 21; h++) expect(shootingStarAt(dayNumber(2, 1, 3), h, 808)).toBeNull();
+  });
+});
+
+describe('the birds of the day and the night', () => {
+  /** The longest step of a path sampled finely, in tiles a second. */
+  const fastest = (at: (t: number) => { x: number; y: number; z: number }, to: number): number => {
+    let most = 0;
+    let a = at(0);
+    for (let t = 0.05; t < to; t += 0.05) {
+      const b = at(t);
+      most = Math.max(most, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.05);
+      a = b;
+    }
+    return most;
+  };
+
+  it('rooks: on their branches by night, off at first light, home at dusk', () => {
+    for (let season = 0; season < 4; season++)
+      for (let i = 0; i < 20; i++) {
+        expect(rookAt(i, season, 3, 2, 9).at).toBe('branch');
+        expect(rookAt(i, season, 3, 23, 9).at).toBe('branch');
+        expect(rookAt(i, season, 3, 12, 9).at).toBe('away');
+        let flights = 0;
+        for (let h = 0; h < 24; h += 0.05) {
+          const s = rookAt(i, season, 3, h, 9);
+          if (s.at === 'flight') {
+            flights++;
+            expect(s.home).toBe(h > 12);
+          }
+        }
+        expect(flights).toBeGreaterThan(20);
+      }
+    // Home ends on its own branch, and out begins there: nobody jumps.
+    const [field, branch, wood] = [
+      { x: 10, y: 0, z: 10 },
+      { x: 41, y: 2.4, z: 39 },
+      { x: 40, y: 2.6, z: 40 },
+    ];
+    for (let i = 0; i < 20; i++) {
+      const end = rookFlight(i, 9, 1, true, field, branch, wood);
+      expect(Math.hypot(end.x - branch.x, end.y - branch.y, end.z - branch.z)).toBeLessThan(0.01);
+      expect(rookFlight(i, 9, 0, false, field, branch, wood).x).toBeCloseTo(branch.x, 2);
+      // (An hour is twenty seconds: a flight of nineteen, at a rook's own pace.)
+      expect(fastest((t) => rookFlight(i, 9, t / 19, true, field, branch, wood), 19)).toBeLessThan(9);
+    }
+  });
+
+  it('the kestrel hangs, slides on and now and then stoops, without a jump', () => {
+    expect(kestrelAbout(12, 0)).toBe(true);
+    expect(kestrelAbout(12, 0.8)).toBe(false);
+    const doing = new Set<string>();
+    for (let t = 0; t < KESTREL_HANG * 30; t += 0.25) {
+      const k = kestrelPath(77, t);
+      doing.add(k.doing);
+      expect(k.y).toBeGreaterThan(0);
+      expect(k.y).toBeLessThan(4);
+    }
+    expect([...doing].sort()).toEqual(['ground', 'hang', 'slide', 'stoop']);
+    expect(fastest((t) => kestrelPath(77, t), KESTREL_HANG * 30)).toBeLessThan(12);
+    const open = { open: () => true };
+    expect(planKestrel(open, 100, 100, 6, 5)).toEqual(planKestrel(open, 100, 100, 6, 5));
+    expect(planKestrel({ open: () => false }, 100, 100, 6, 5)).toBeNull();
+    let days = 0;
+    for (let half = 0; half < 40; half++) if (planKestrel(open, 100, 100, half, 5)) days++;
+    expect(days).toBeGreaterThan(25);
+  });
+
+  it('the owl keeps the night on its gable, and is out for a while of it', () => {
+    expect(owlAt(12, 4, 9).here).toBe(false);
+    expect(owlAt(21.5, 4, 9).here).toBe(true);
+    expect(owlAt(3, 4, 9).here).toBe(true);
+    let out = 0;
+    for (let h = 0; h < 24; h += 0.1) if (owlAt(h, 4, 9).out >= 0) out++;
+    expect(out).toBeGreaterThan(10);
+    expect(out).toBeLessThan(20);
+    for (let t = 0; t < 60; t += 0.5) expect(Math.abs(owlLook(9, t).yaw)).toBeLessThan(1.9);
+  });
+
+  it('the robin comes with the cold and never leaves its spade for long', () => {
+    expect(robinAbout(3, 2, 12)).toBe(true);
+    expect(robinAbout(1, 2, 12)).toBe(false);
+    expect(robinAbout(3, 2, 23)).toBe(false);
+    for (let t = 0; t < ROBIN_ROUND * 6; t += 0.1) {
+      const r = robinPath(4, t, 0.27);
+      expect(Math.hypot(r.x, r.z)).toBeLessThan(0.75);
+      expect(r.y).toBeGreaterThan(-1e-3);
+    }
+    expect(fastest((t) => robinPath(4, t, 0.27), ROBIN_ROUND * 6)).toBeLessThan(3);
+  });
+
+  it('swallows go down to the river before rain, and only then', () => {
+    expect(swallowsLow(1, 3, 15, true, 0)).toBe(true);
+    expect(swallowsLow(1, 3, 15, false, 0)).toBe(false);
+    expect(swallowsLow(3, 3, 15, true, 0)).toBe(false);
+    // A river ten tiles wide down the middle: the low flocks are over it and nowhere else.
+    const m = { open: () => true, water: (x: number) => x >= 96 && x <= 104 };
+    const low = planSwallows(m, 100, 100, 7, 3, 4, true);
+    expect(low.length).toBeGreaterThan(0);
+    for (const f of low) {
+      expect(f.low).toBe(true);
+      expect(m.water(Math.floor(f.x))).toBe(true);
+    }
+    let high = 0;
+    for (let t = 0; t < 60; t += 0.1) high = Math.max(high, swallowAt(2, 3, t, true).y);
+    expect(high).toBeLessThan(0.5);
+    // The birds keep the light's hours.
+    for (let s = 0; s < 4; s++) expect(BIRD_DUSK[s]! - BIRD_DAWN[s]!).toBeGreaterThan(10);
   });
 });
