@@ -19,11 +19,13 @@ describe('R1E specialized kits', () => {
     expect(kitById.has(id)).toBe(true);
     const near = tris(id);
     const far = tris(id, { lod: 'low' });
-    // The granary's slats, hoist and woven bins take 5,100 near (kits.test.ts); the others 4,000.
-    expect(near).toBeLessThanOrEqual(id === 'granary' ? 5100 : 4000);
+    // The granary's slats, hoist and woven bins take 5,100 near (kits.test.ts); the market's six stalls,
+    // with a scalloped awning, a cloth and the day's goods on every one, 9,500; the others 4,000.
+    expect(near).toBeLessThanOrEqual({ granary: 5100, 'market-square': 9500 }[id as string] ?? 4000);
     expect(far).toBeGreaterThan(0);
-    // 100 more than plain boxes took, for the vent and the bins, the cross over the stalls and the edges.
-    expect(far).toBeLessThanOrEqual(350);
+    // 100 more than plain boxes took, for the vent and the bins, the cross over the stalls and the edges;
+    // the stalls keep their posts, their counters and the stripes of their awnings from afar.
+    expect(far).toBeLessThanOrEqual({ granary: 360, 'market-square': 460 }[id as string] ?? 350);
   });
 
   it('content defs resolve to the new kits', () => {
@@ -57,9 +59,10 @@ describe('the Market Hall', () => {
     const tris = (params: Record<string, boolean>, lod?: 'low'): number =>
       kit.build({ ...opts, params, ...(lod ? { lod } : {}) }).getAttribute('position').count / 3;
     expect(tris({ hall: true })).toBeGreaterThan(tris({}));
-    // One to a town, and its finale: a laid roof with framed ends, a gable, a turret with four dials.
-    expect(tris({ hall: true })).toBeLessThanOrEqual(5450);
-    expect(tris({ hall: true }, 'low')).toBeLessThanOrEqual(290);
+    // One to a town, and its finale: a laid roof with framed ends, a gable, a turret with four dials, and
+    // the market's six stalls under it.
+    expect(tris({ hall: true })).toBeLessThanOrEqual(12500);
+    expect(tris({ hall: true }, 'low')).toBeLessThanOrEqual(380);
     const g = kit.build({ ...opts, params: { hall: true } });
     g.computeBoundingBox();
     expect(g.boundingBox!.min.x).toBeGreaterThan(-0.1);

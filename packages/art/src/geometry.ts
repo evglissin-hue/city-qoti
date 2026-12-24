@@ -478,6 +478,33 @@ export class ShapeBuilder {
   }
 
   /**
+   * `triN` with a color and a glow at each corner: a light that falls off across a pane, a flame
+   * brighter in its belly than at its wick.
+   */
+  triG(
+    a: V3,
+    b: V3,
+    c: V3,
+    n: V3,
+    hex: readonly [number, number, number],
+    glow: readonly [number, number, number],
+  ): this {
+    const v = this.n;
+    this.triN(a, b, c, n, hex[0], hex[1], hex[2]);
+    if (this.n === v) return this;
+    // `triN` may have turned the winding: the second corner says which way.
+    const o = (v + 1) * 3;
+    const kept =
+      this.positions[o] === Math.fround(b[0]) &&
+      this.positions[o + 1] === Math.fround(b[1]) &&
+      this.positions[o + 2] === Math.fround(b[2]);
+    this.glows[v] = glow[0];
+    this.glows[v + 1] = kept ? glow[1] : glow[2];
+    this.glows[v + 2] = kept ? glow[2] : glow[1];
+    return this;
+  }
+
+  /**
    * A quad in one color under one shading normal, each corner at its own brightness (`k`: 1 is the
    * color itself, 0.9 a shade down, as a hex scaled channel by channel would be): a wash that fades
    * across a face. One color is converted whatever the corners, so a roof of hundreds of these costs
@@ -1347,6 +1374,15 @@ export class ShapeBuilder {
     this.woody = this.woody.map(grown);
     this.sown = this.sown.map(grown);
     for (let i = 0; i < this.n * 3; i++) this.positions[i]! *= k;
+    return this;
+  }
+
+  /**
+   * Sets everything built so far on the ground: the corner of a leaning foot that would go under it is
+   * planed off level.
+   */
+  stand(): this {
+    for (let i = 1; i < this.n * 3; i += 3) if (this.positions[i]! < 0) this.positions[i] = 0;
     return this;
   }
 

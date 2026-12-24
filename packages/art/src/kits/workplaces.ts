@@ -11,8 +11,28 @@ import type { ShapeBuilder } from '../geometry';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
+import { coil, ROWING_BOAT_DRAFT, skiffAt } from './boats';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
+import { farBox } from './decorFar';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
+import { block, globe, lathe, rod, tone } from './handwork';
+import {
+  cleat,
+  creel,
+  decking,
+  dryingNet,
+  fishBox,
+  HEMP,
+  jib,
+  mooring,
+  pile,
+  ringAt,
+  stageLantern,
+  waterLadder,
+  type PileOptions,
+} from './jetty';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import {
   awningPart,
   chimneyPart,
@@ -39,6 +59,7 @@ import {
   flowerPot,
   groundPatch,
   hayBale,
+  hungFish,
   ladder,
   milkChurn,
   netFrame,
@@ -53,8 +74,9 @@ import {
   weathervane,
 } from './props';
 import { gableEnds, roofPart, type RoofMaterial, type RoofSpec } from './roofs';
+import { awning, counter, stallPost, tray } from './stalls';
 import { customOf, level, roofColor, streams } from './style';
-import type { Kit, KitBuildOptions } from './types';
+import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { roundStack } from './village';
 import { levelOf } from './business';
 import {
@@ -95,18 +117,6 @@ function kit(id: string, make: (o: KitBuildOptions | undefined) => Built): Kit {
 
 function start(opts?: KitBuildOptions): Built {
   return { s: kitBuilder(opts), anchors: { smoke: [], lights: [] } };
-}
-
-/** A lantern on a post, always lit at night. Returns the flame position. */
-function postLantern(s: ShapeBuilder, x: number, z: number, h = 0.62): V3 {
-  beam(s, [x, 0, z], [x, h, z], 0.02, palette.timber);
-  beam(s, [x, h - 0.02, z], [x + 0.12, h - 0.02, z], 0.012, palette.timber);
-  s.box(x + 0.085, h - 0.17, z - 0.035, x + 0.155, h - 0.155, z + 0.035, palette.metal);
-  s.glow(2);
-  s.box(x + 0.092, h - 0.155, z - 0.028, x + 0.148, h - 0.08, z + 0.028, palette.lantern);
-  s.glow(0);
-  s.cylinder(x + 0.12, z, 0.05, 0, h - 0.08, h - 0.04, palette.metal, 4, Math.PI / 4);
-  return [x + 0.12, h - 0.12, z];
 }
 
 // --- Bakery ---------------------------------------------------------------------------------------
@@ -1271,10 +1281,213 @@ function vegetablePlot(opts: KitBuildOptions | undefined): Built {
   return { s, anchors };
 }
 
+// --- The fishers' stage -----------------------------------------------------------------------------------
+
+/** How deep a pile goes under the water. */
+const BED = 0.5;
+
+/** Where a stage stands: out from `edge`, along `out`, with `side` to its left as one walks down it. */
+interface Shore {
+  /** The river is really there: boats float, the piles go down to the bed. */
+  wet: boolean;
+  /** The river's level in the kit's own height (its ground is 0; the client's `params.drop`). */
+  river: number;
+  /** Where it leaves the yard. */
+  from: V3;
+  out: readonly [number, number];
+}
+
+/** Reads `params.shore` (the client's `shoreOf`: a side of the footprint and a tile along it). */
+function shoreSide(shore: unknown, drop: unknown, w: number, doorU: number): Shore {
+  const river = -Math.max(0.1, typeof drop === 'number' ? drop : 0.12);
+  const m = typeof shore === 'string' ? /^([xz][-+])(\d)$/.exec(shore) : null;
+  if (!m) return { wet: false, river, from: [doorU, 0, 1.02], out: [0, 1] };
+  const lane = Number(m[2]);
+  // From the yard before the hut on its two sides, off the back wall behind it.
+  if (m[1] === 'z-') return { wet: true, river, from: [lane ? 1.2 : 0.62, 0, 0.13], out: [0, -1] };
+  const z = lane ? 1.52 : 1.26;
+  return m[1] === 'x-'
+    ? { wet: true, river, from: [0.2, 0, z], out: [-1, 0] }
+    : { wet: true, river, from: [w - 0.2, 0, z], out: [1, 0] };
+}
+
+/**
+ * The fishers' stage: planks on piles out over the river, a ladder down to the boat that lies along it, her
+ * line on a ring; creels, a box of the morning's catch and a net over the rail. From level 2 a head across its
+ * end with a crane on it, at level 3 a second boat.
+ */
+function fishersStage(
+  s: ShapeBuilder,
+  shore: Shore,
+  lv: number,
+  paint: number,
+  rnd: () => number,
+  lr: () => number,
+  anchors: KitAnchors,
+): void {
+  const { from, out, wet, river: RIVER } = shore;
+  const oak = vary(palette.timber, rnd, 0.6);
+  const board = vary(0xa58862, rnd, 0.5);
+  /** `a` out along the stage from where it leaves the yard, `c` to its left. */
+  const P = (a: number, y: number, c: number): V3 => [
+    from[0] + out[0] * a + out[1] * c,
+    y,
+    from[2] + out[1] * a - out[0] * c,
+  ];
+  const Y = 0.1;
+  const W = 0.2;
+  const head = lv >= 2;
+  // (With nobody to say where the river is it keeps to its own lot.)
+  const L = wet ? 1.36 : head ? 0.88 : 0.98;
+  const lay = (a0: number, a1: number, c0: number, c1: number, runs: boolean): void => {
+    const [p, q] = [P(a0, 0, c0), P(a1, 0, c1)];
+    const along = out[0] !== 0 ? 'x' : 'z';
+    const across = out[0] !== 0 ? 'z' : 'x';
+    decking(
+      s,
+      Math.min(p[0], q[0]),
+      Math.min(p[2], q[2]),
+      Math.max(p[0], q[0]),
+      Math.max(p[2], q[2]),
+      Y,
+      board,
+      rnd,
+      { runs: runs ? along : across },
+    );
+  };
+  lay(0, L, -W, W, true);
+  const [h0, h1, hw] = [L + 0.004, L + 0.32, 0.44];
+  // The head lies square across the end; on dry land all to the one side, so a bigger stage looks it.
+  const [hl, hr] = wet ? [hw, -hw] : [0.76, -0.24];
+  if (head) lay(h0, h1, hr, hl, false);
+  // The step up onto it.
+  s.nearOnly(() => {
+    s.surface(SURFACE.woodGrain);
+    const p = P(-0.075, 0.028, 0);
+    block(s, p, out[0] ? [0.05, 0.028, 0.16] : [0.16, 0.028, 0.05], tone(board, -0.12), rnd, {
+      soft: 0.01,
+      rough: 0.003,
+    });
+    s.surface(SURFACE.plain);
+  });
+  const y0 = wet ? RIVER - BED : -0.15;
+  const water = wet ? RIVER + 0.02 : 0.01;
+  const stand = (a: number, c: number, y1: number, o: PileOptions = {}): V3 => {
+    const p = P(a, 0, c);
+    pile(s, p[0], p[2], y0, y1, oak, rnd, { wet: water, r: 0.034, ...o });
+    return p;
+  };
+  // In pairs down its length, the last ones standing up to make fast to.
+  const last = head ? h1 - 0.03 : L - 0.03;
+  const [left, right] = head ? [hl, hr] : [W + 0.006, -W - 0.006];
+  for (const c of [-W + 0.012, W - 0.012]) {
+    stand(0.46, c, Y - 0.02);
+    if (head) stand(L - 0.05, c, Y - 0.02);
+  }
+  const mast = stand(last, right, 0.36, { band: true });
+  stand(last, left, 0.3, { band: true, turns: 3 });
+  const mid = stand(0.86, W + 0.012, 0.27, { turns: 2 });
+  const back = stand(0.2, -W - 0.008, 0.4);
+  const rail = stand(0.86, -W - 0.012, 0.42);
+  // The net over a rail between two of them, and its corks.
+  s.nearOnly(() => {
+    s.surface(SURFACE.timber);
+    rod(
+      s,
+      [
+        [back[0], 0.372, back[2]],
+        [rail[0], 0.392, rail[2]],
+      ],
+      0.0125,
+      tone(oak, 0.12),
+      { sides: 5, caps: true },
+    );
+    s.surface(SURFACE.plain);
+  });
+  const side: readonly [number, number] = [-out[1], out[0]];
+  dryingNet(s, along3(back, rail, 0.07, 0.376), along3(back, rail, 0.93, 0.386), Y + 0.03, side);
+  // The boat along its left side: down the ladder to her, her line on the pile.
+  const bow: readonly [number, number] = [out[0], out[1]];
+  if (wet) {
+    // (Past the bank's foot: the higher it stands, the further out that is.)
+    const reach = Math.min(1.04, 0.74 + Math.max(0, -RIVER - 0.12) * 0.9);
+    const at = P(reach, RIVER - ROWING_BOAT_DRAFT, W + 0.24);
+    skiffAt(s, { at, bow }, paint, rnd);
+    const l = P(reach - 0.14, 0, W);
+    waterLadder(s, l[0], l[2], out[1], -out[0], RIVER - 0.05, Y, tone(oak, 0.2));
+    mooring(s, P(reach + 0.34, RIVER + 0.09, W + 0.24), [mid[0], 0.21, mid[2]], 0.035);
+    if (lv >= 3) {
+      const o2 = P(reach + 0.04, RIVER - ROWING_BOAT_DRAFT, -W - 0.26);
+      skiffAt(s, { at: o2, bow: [-out[0], -out[1]] }, vary(palette.accentRed, lr, 0.5), lr);
+      mooring(s, P(reach - 0.3, RIVER + 0.09, -W - 0.26), [rail[0], 0.24, rail[2]], 0.03);
+    }
+  }
+  const [r0, r1] = [P(0.86, 0.2, W + 0.05), P(last, 0.2, right - 0.04)];
+  ringAt(s, r0, [out[1], -out[0]]);
+  ringAt(s, r1, [-out[1], out[0]]);
+  // What is left about on it.
+  const turn = Math.atan2(out[1], out[0]);
+  const spot = (a: number, c: number): V3 => P(a, Y, c);
+  const b1 = spot(0.22, 0.12);
+  barrel(s, b1[0], Y, b1[2], rnd, 0.8);
+  const c1 = spot(L - 0.24, -0.12);
+  creel(s, c1[0], Y, c1[2], turn + 0.5);
+  const c2 = spot(L - 0.36, -0.08);
+  creel(s, c2[0], Y, c2[2], turn - 0.9, 0.86);
+  const f1 = spot(head ? L + 0.17 : L - 0.12, head ? 0.25 : 0.08);
+  fishBox(s, f1[0], Y, f1[2], turn + 0.2, rnd);
+  s.nearOnly(() => coil(s, spot(L - 0.55, 0.11), 0.046));
+  anchors.lights!.push(stageLantern(s, mast[0], mast[2], 0.68, turn + Math.PI, tone(oak, 0.06), 0.3));
+  if (head) {
+    const foot = P(L + 0.1, Y, -0.24);
+    const reach = 0.36;
+    jib(
+      s,
+      foot,
+      0.84,
+      [out[0] * reach + out[1] * 0.06, out[1] * reach - out[0] * 0.06],
+      oak,
+      0.47,
+      (hook) => {
+        // The morning's boxes coming up on a sling.
+        s.surface(SURFACE.plain);
+        const y = hook[1] - 0.2;
+        for (const [dx, dz] of [
+          [-0.07, -0.05],
+          [0.07, -0.05],
+          [0.07, 0.05],
+          [-0.07, 0.05],
+        ] as const)
+          rod(
+            s,
+            [
+              [hook[0], hook[1], hook[2]],
+              [hook[0] + dx, y + 0.05, hook[2] + dz],
+            ],
+            0.0036,
+            HEMP,
+            { sides: 3 },
+          );
+        fishBox(s, hook[0], y, hook[2], 0, lr, 4);
+      },
+    );
+    const b2 = P(L + 0.2, 0, 0.02);
+    cleat(s, b2[0], Y, b2[2], turn, tone(oak, 0.1));
+  }
+  s.surface(SURFACE.plain);
+}
+
+/** The point a share of the way from a to b, at height y. */
+const along3 = (a: V3, b: V3, t: number, y: number): V3 => [
+  a[0] + (b[0] - a[0]) * t,
+  y,
+  a[2] + (b[2] - a[2]) * t,
+];
+
 // --- Fisher's hut -------------------------------------------------------------------------------------------
 
 function fishersHut(opts: KitBuildOptions | undefined): Built {
-  const [w, d] = opts?.size ?? [2, 2];
+  const [w] = opts?.size ?? [2, 2];
   const [ex] = opts?.entrance ?? [1, 1];
   const { rnd } = streams(opts, 18);
   const c = customOf(opts);
@@ -1363,17 +1576,30 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
   s.cylinder(px, pz, 0.035, 0.035, sh.top, sh.ridge + 0.18, palette.metal, 6);
   s.cylinder(px, pz, 0.07, 0, sh.ridge + 0.2, sh.ridge + 0.26, palette.metal, 6);
   anchors.smoke!.push([px, sh.ridge + 0.28, pz]);
-  // The jetty out to the water, the boat pulled up beside it, racks of fish and a net.
-  const jx0 = doorU - 0.22;
-  const jx1 = doorU + 0.22;
-  for (let z = z1 + 0.02; z < d + 0.12; z += 0.11)
-    s.box(jx0, 0.06, z, jx1, 0.085, z + 0.1, vary(palette.wood, rnd, 0.8));
-  for (const x of [jx0 + 0.02, jx1 - 0.02]) {
-    for (const z of [z1 + 0.5, d + 0.05]) beam(s, [x, -0.15, z], [x, 0.18, z], 0.02, palette.timber);
-  }
-  barrel(s, jx1 - 0.08, 0.085, d - 0.32, rnd, 0.8);
-  anchors.lights!.push(postLantern(s, jx0 + 0.02, d + 0.05, 0.6));
-  rowboat(s, 0.5, 0, 1.55, false, c.accent ?? vary(palette.teal, rnd, 0.5), rnd);
+  // The stage out over the water, on whichever side it lies (`shore`), or out of the front where nobody has
+  // said; the boats that are not on the water pulled up on the grass; racks of fish and a net.
+  const shore = shoreSide(opts?.params?.shore, opts?.params?.drop, w, doorU);
+  const boat = c.accent ?? vary(palette.teal, rnd, 0.5);
+  fishersStage(s, shore, lv, boat, rnd, streams(opts, 118).rnd, anchors);
+  if (shore.wet) {
+    // Boards from the door across the yard, so nobody carries the mud in.
+    s.nearOnly(() => {
+      s.surface(SURFACE.woodGrain);
+      for (let i = 0; i < 7; i++) {
+        const z = z1 + 0.1 + i * 0.128;
+        const slip = (own() - 0.5) * 0.05;
+        block(
+          s,
+          [doorU + slip, 0.011, z],
+          [0.15 + own() * 0.02, 0.011, 0.047],
+          vary(0xa98c6a, own, 1.4),
+          own,
+          { soft: 0.006, turn: (own() - 0.5) * 0.12, rough: 0.002 },
+        );
+      }
+      s.surface(SURFACE.plain);
+    });
+  } else rowboat(s, 0.5, 0, 1.55, false, boat, rnd);
   const fish = 2 + Math.min(4, Math.round(level(opts, 'out:fish')));
   if (lv < 3) dryingRack(s, w - 0.2, 0.62, false, fish, rnd);
   netFrame(s, x0 + 0.1, z0 - 0.02, true);
@@ -1381,83 +1607,105 @@ function fishersHut(opts: KitBuildOptions | undefined): Built {
     trap(s, x1 + 0.15, z1 + 0.15, true);
     trap(s, x1 + 0.2, z1 + 0.35, false);
   }
-  if (lv >= 2) {
-    // Level 2: a second jetty with a hoist post, its own lantern and a crate on the boards.
-    const lr = streams(opts, 118).rnd;
-    const kx0 = 1.58;
-    const kx1 = 1.92;
-    const kz1 = d + 0.4;
-    for (let z = z1 + 0.02; z < kz1; z += 0.11)
-      s.box(kx0, 0.06, z, kx1, 0.085, z + 0.1, vary(palette.wood, lr, 0.8));
-    s.box(kx0, 0.04, z1 + 0.02, kx0 + 0.03, 0.06, kz1, palette.darkWood);
-    s.box(kx1 - 0.03, 0.04, z1 + 0.02, kx1, 0.06, kz1, palette.darkWood);
-    for (const x of [kx0 + 0.02, kx1 - 0.02])
-      for (const z of [z1 + 0.5, kz1 - 0.04]) beam(s, [x, -0.15, z], [x, 0.2, z], 0.03, palette.timber);
-    // The hoist: a tall post with a boom over the water and a crate on its rope.
-    const hx = kx1 - 0.05;
-    const hz = d - 0.1;
-    s.box(hx - 0.035, 0.08, hz - 0.035, hx + 0.035, 0.95, hz + 0.035, palette.timber);
-    beam(s, [hx, 0.9, hz], [hx - 0.3, 0.9, hz + 0.18], 0.03, palette.wood);
-    beam(s, [hx, 0.4, hz], [hx - 0.22, 0.88, hz + 0.14], 0.02, palette.timber);
-    s.nearOnly(() => {
-      beam(s, [hx - 0.3, 0.88, hz + 0.18], [hx - 0.3, 0.42, hz + 0.18], 0.006, 0xbfa27a);
-      crateOf(s, 'fish', hx - 0.3, 0.3, hz + 0.18, lr);
-      barrel(s, kx0 + 0.1, 0.085, z1 + 0.3, lr, 0.8);
-    });
-    // A T-head at the tip, wider than the jetty and out past the first one, so the second reads long.
-    const tz0 = d + 0.12;
-    const tz1 = d + 0.42;
-    for (let x = kx0 - 0.1; x < kx1 + 0.1; x += 0.11)
-      s.box(x, 0.06, tz0, Math.min(x + 0.1, kx1 + 0.1), 0.085, tz1, vary(palette.wood, lr, 0.8));
-    for (const x of [kx0 - 0.07, kx1 + 0.07])
-      for (const z of [tz0 + 0.04, tz1 - 0.04]) beam(s, [x, -0.15, z], [x, 0.2, z], 0.03, palette.timber);
-    anchors.lights!.push(postLantern(s, kx0 + 0.02, kz1 - 0.04, 0.6));
-  }
   if (lv >= 3) {
-    // Level 3: a tall drying rack of fish in two tiers, and a second boat pulled up by the first.
+    // Level 3: a tall drying rack in three tiers, poles and not boards, for the wind does half the work.
     const lr = streams(opts, 218).rnd;
     const rx = w - 0.16;
-    for (const z of [0.18, 0.98]) {
-      s.box(rx - 0.18, 0, z - 0.025, rx - 0.12, 1.18, z + 0.025, palette.timber);
-      s.box(rx + 0.12, 0, z - 0.025, rx + 0.18, 1.18, z + 0.025, palette.timber);
-    }
-    // Open slats, not boards: the wind does half the work.
-    s.surface(SURFACE.timber);
-    for (const y of [0.45, 0.76, 1.07]) {
-      s.levels(
-        () => {
-          for (let k = 0; k < 4; k++) {
-            const sx = rx - 0.17 + k * 0.113;
-            s.box(sx - 0.02, y, 0.16, sx + 0.02, y + 0.03, 1.0, vary(palette.wood, lr, 0.8));
+    const oak = vary(palette.timber, lr, 0.6);
+    s.levels(
+      () => {
+        s.surface(SURFACE.timber);
+        for (const z of [0.18, 0.59, 1.0])
+          for (const k of [-1, 1])
+            rod(
+              s,
+              [
+                [rx + k * 0.19, 0, z],
+                [rx + k * 0.13, 1.2, z],
+              ],
+              0.018,
+              vary(oak, lr, 0.8),
+              { sides: 6, taper: 0.8, caps: true },
+            );
+        for (const [y, k] of [
+          [0.43, 0.169],
+          [0.76, 0.153],
+          [1.09, 0.137],
+        ] as const) {
+          for (const z of [0.18, 0.59, 1.0])
+            rod(
+              s,
+              [
+                [rx - k - 0.03, y - 0.014, z],
+                [rx + k + 0.03, y - 0.014, z],
+              ],
+              0.0105,
+              oak,
+              { sides: 5, caps: true },
+            );
+          for (const q of [-0.62, 0.62])
+            rod(
+              s,
+              [
+                [rx + q * k, y + 0.004, 0.12],
+                [rx + q * k, y, 0.6],
+                [rx + q * k, y + 0.004, 1.06],
+              ],
+              0.0095,
+              vary(palette.wood, lr, 0.8),
+              { sides: 5, caps: true },
+            );
+        }
+        s.surface(SURFACE.plain);
+        for (const [i, y] of [0.43, 0.76, 1.09].entries())
+          for (let j = 0; j < 6; j++) {
+            const q = (i + j) % 2 ? 0.62 : -0.62;
+            const k = 0.169 - i * 0.016;
+            hungFish(
+              s,
+              [rx + q * k, y - 0.006, 0.255 + j * 0.128 + (lr() - 0.5) * 0.02],
+              [0, 0, 1],
+              0.13 + lr() * 0.02,
+              vary(0x9fb4bd, lr, 0.8),
+              (lr() - 0.5) * 0.2,
+            );
           }
-        },
-        () => s.box(rx - 0.19, y, 0.16, rx + 0.19, y + 0.03, 1.0, palette.wood),
+      },
+      () => {
+        s.surface(SURFACE.timber);
+        for (const z of [0.18, 1.0])
+          for (const k of [-1, 1])
+            farBox(
+              s,
+              rx + k * 0.16 - 0.017,
+              0,
+              z - 0.017,
+              rx + k * 0.16 + 0.017,
+              1.19,
+              z + 0.017,
+              oak,
+              'b t',
+            );
+        for (const y of [0.43, 0.76, 1.09]) {
+          farBox(s, rx - 0.15, y - 0.012, 0.12, rx + 0.15, y + 0.008, 1.06, palette.wood, 'b');
+          for (const n of [-1, 1])
+            s.quad([rx, y - 0.15, 0.24], [rx, y - 0.15, 0.92], [rx, y, 0.92], [rx, y, 0.24], 0x9fb4bd, [
+              n,
+              0,
+              0,
+            ]);
+        }
+      },
+    );
+    s.surface(SURFACE.plain);
+    // The second boat: afloat at the stage's other side, or pulled up by the first.
+    if (!shore.wet) {
+      const red = vary(palette.accentRed, lr, 0.5);
+      s.levels(
+        () => rowboat(s, 2.09, 0, 1.56, false, red, lr),
+        () => farBox(s, 1.95, 0.01, 1.2, 2.23, 0.1, 1.92, red),
       );
     }
-    s.surface(SURFACE.plain);
-    s.detail(() => {
-      for (const y of [0.35, 0.66, 0.97])
-        for (let i = 0; i < 6; i++)
-          s.blob(
-            rx + (i % 2 ? 0.05 : -0.05),
-            y - 0.05,
-            0.26 + i * 0.12,
-            0.022,
-            0.08,
-            0.016,
-            vary(0x9fb4bd, lr, 0.8),
-            0,
-          );
-    });
-    // A boat at each jetty: the red one by the first, a blue one tied up on the far side of the second.
-    s.levels(
-      () => rowboat(s, 2.04, 0, d - 0.1, false, vary(palette.teal, lr, 0.5), lr),
-      () => s.box(1.9, 0.01, d - 0.46, 2.18, 0.1, d + 0.26, palette.teal),
-    );
-    s.levels(
-      () => rowboat(s, 0.86, 0, 1.6, false, vary(palette.accentRed, lr, 0.5), lr),
-      () => s.box(0.74, 0.01, 1.3, 0.98, 0.1, 1.9, palette.accentRed),
-    );
   }
   if (c.sign) signBoard(s, front, doorU, 0.68, 0.32, 0.02, anchors);
   return { s, anchors };
@@ -1701,43 +1949,241 @@ function hangings(
       const x = x0 + ((x1 - x0) * i) / (n - 1);
       const top = y - 0.04;
       if (i === 2) {
-        beam(s, [x, top, z], [x, top - 0.05, z], 0.003, palette.metal);
-        s.surface(SURFACE.wroughtIron);
-        s.cylinder(x, z, 0.034, 0.01, top - 0.07, top - 0.045, palette.metal, 6);
-        s.surface(SURFACE.plain).glow(2);
-        s.cylinder(x, z, 0.022, 0.026, top - 0.125, top - 0.07, palette.lantern, 6);
-        s.glow(0);
+        rod(
+          s,
+          [
+            [x, top, z],
+            [x, top - 0.03, z],
+          ],
+          0.0026,
+          palette.metal,
+          { sides: 3 },
+        );
+        smallLantern(
+          s,
+          flameBox(x - 0.024, top - 0.124, z - 0.024, x + 0.024, top - 0.066, z + 0.024),
+          palette.metal,
+          true,
+        );
         lights.push([x, top - 0.1, z]);
         continue;
       }
       const kind = (first + i) % 4;
       const drop = 0.05 + 0.03 * rnd();
-      beam(s, [x, top, z], [x, top - drop, z], 0.003, ROPE);
-      if (kind === 0)
-        for (let k = 0; k < 4; k++)
-          s.blob(
-            x + (k % 2 ? 0.014 : -0.014),
-            top - drop - 0.02 - k * 0.032,
-            z,
-            0.021,
-            0.02,
-            0.021,
-            vary(k % 3 ? 0xc98a3e : 0xa8506a, rnd, 0.7),
-            0,
+      rod(
+        s,
+        [
+          [x, top, z],
+          [x, top - drop, z],
+        ],
+        0.0028,
+        ROPE,
+        { sides: 3 },
+      );
+      const foot = top - drop;
+      if (kind === 0) {
+        // A string of onions, plaited by their necks.
+        rod(
+          s,
+          [
+            [x, foot, z],
+            [x, foot - 0.12, z],
+          ],
+          0.0065,
+          0xc9ab6c,
+          { sides: 5, taper: 0.6 },
+        );
+        for (let k = 0; k < 7; k++) {
+          const a = k * 2.2;
+          globe(
+            s,
+            x + Math.cos(a) * 0.017,
+            foot - 0.02 - k * 0.018,
+            z + Math.sin(a) * 0.017,
+            0.0175,
+            0.92,
+            vary(k % 4 === 1 ? 0xa8506a : 0xd0944a, rnd, 0.9),
+            0xe9d2a0,
+            6,
           );
-      else if (kind === 1) {
-        s.surface(SURFACE.leaf);
-        s.cylinder(x, z, 0.036, 0.01, top - drop - 0.11, top - drop, vary(0x7fa05a, rnd, 1), 6);
+        }
+      } else if (kind === 1) {
+        // A bunch of herbs, heads down.
+        const green = vary(0x7fa05a, rnd, 1);
         s.surface(SURFACE.plain);
+        rod(
+          s,
+          [
+            [x, foot + 0.004, z],
+            [x, foot - 0.03, z],
+          ],
+          0.0105,
+          0x9a8a5c,
+          { sides: 6, taper: 0.8 },
+        );
+        for (let k = 0; k < 9; k++) {
+          const a = k * 0.7 + rnd() * 0.3;
+          const [c, d] = [Math.cos(a), Math.sin(a)];
+          const [r, l] = [0.02 + rnd() * 0.02, 0.085 + rnd() * 0.035];
+          const q: V3 = [x + c * r, foot - l, z + d * r];
+          for (const m of [-1, 1])
+            s.tri(
+              [x - d * 0.004, foot - 0.02, z + c * 0.004],
+              [x + c * r * 0.8 - d * 0.013, foot - l * 0.62, z + d * r * 0.8 + c * 0.013],
+              q,
+              k % 3 ? green : 0x9f86c8,
+              [c * m, 0.2, d * m],
+            );
+        }
       } else if (kind === 2) {
+        // A copper pan, its inside bright.
         const c = 0xc4753a;
-        s.cylinder(x, z, 0.012, 0.012, top - drop - 0.05, top - drop, c, 5);
-        s.cylinder(x, z, 0.03, 0.044, top - drop - 0.09, top - drop - 0.05, c, 8);
+        s.surface(SURFACE.zinc);
+        rod(
+          s,
+          [
+            [x, foot, z],
+            [x, foot - 0.075, z],
+          ],
+          0.0052,
+          tone(c, -0.3),
+          { sides: 4 },
+        );
+        const o: V3 = [x, foot - 0.108, z];
+        const m = 12;
+        const at = (j: number, r: number, k: number): V3 => [
+          o[0] + Math.cos((j / m) * 6.283) * r,
+          o[1] + Math.sin((j / m) * 6.283) * r,
+          o[2] + k,
+        ];
+        for (let j = 0; j < m; j++) {
+          const h = ((j + 0.5) / m) * 6.283;
+          const n: V3 = [Math.cos(h), Math.sin(h), 0];
+          s.quad(
+            at(j, 0.04, 0.012),
+            at(j + 1, 0.04, 0.012),
+            at(j + 1, 0.032, -0.014),
+            at(j, 0.032, -0.014),
+            c,
+            n,
+          );
+          s.quad(
+            at(j, 0.037, 0.012),
+            at(j + 1, 0.037, 0.012),
+            at(j + 1, 0.031, -0.01),
+            at(j, 0.031, -0.01),
+            tone(c, 0.3),
+            [-n[0], -n[1], 0.6],
+          );
+          s.quad(
+            at(j, 0.04, 0.012),
+            at(j + 1, 0.04, 0.012),
+            at(j + 1, 0.037, 0.012),
+            at(j, 0.037, 0.012),
+            tone(c, 0.44),
+            [0, 0, 1],
+          );
+          s.tri(
+            [o[0], o[1], o[2] - 0.01],
+            at(j, 0.031, -0.01),
+            at(j + 1, 0.031, -0.01),
+            tone(c, 0.2),
+            [0, 0, 1],
+          );
+          s.tri(
+            [o[0], o[1], o[2] - 0.0145],
+            at(j, 0.032, -0.014),
+            at(j + 1, 0.032, -0.014),
+            tone(c, -0.1),
+            [0, 0, -1],
+          );
+        }
+        s.surface(SURFACE.plain);
       } else
         for (let k = 0; k < 3; k++)
-          s.blob(x, top - drop - 0.03 - k * 0.048, z, 0.013, 0.026, 0.013, vary(0x9c4a34, rnd, 0.6), 0);
+          globe(s, x, foot - 0.026 - k * 0.046, z, 0.0125, 2, vary(0x9c4a34, rnd, 0.7), 0xc4785a, 6);
     }
   });
+}
+
+/** A pair of scales in brass on the counter, a weight in one pan. */
+function scales(s: ShapeBuilder, x: number, y: number, z: number): void {
+  const brass = 0xc8963e;
+  s.surface(SURFACE.zinc);
+  const turned = (r: number, h: number, hex = brass): readonly [number, number, number] => [r, y + h, hex];
+  lathe(
+    s,
+    [
+      turned(0.034, 0, tone(brass, -0.3)),
+      turned(0.034, 0.008),
+      turned(0.009, 0.018, tone(brass, 0.2)),
+      turned(0.007, 0.11),
+      turned(0.0115, 0.118, tone(brass, 0.3)),
+      turned(0, 0.13),
+    ],
+    7,
+    { x, z },
+  );
+  const tip = 0.012;
+  rod(
+    s,
+    [
+      [x - 0.066, y + 0.112 + tip, z],
+      [x, y + 0.118, z],
+      [x + 0.066, y + 0.112 - tip, z],
+    ],
+    0.0042,
+    brass,
+    { sides: 4, caps: true },
+  );
+  for (const k of [-1, 1]) {
+    const [px, top] = [x + k * 0.066, y + 0.112 - k * tip];
+    const pan = top - 0.064;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      rod(
+        s,
+        [
+          [px, top, z],
+          [px + Math.cos(a) * 0.028, pan, z + Math.sin(a) * 0.028],
+        ],
+        0.0016,
+        tone(brass, -0.2),
+        { sides: 3 },
+      );
+    }
+    lathe(
+      s,
+      [
+        [0.012, pan - 0.009, tone(brass, -0.2)],
+        [0.031, pan, tone(brass, 0.3)],
+        [0.026, pan - 0.002, brass],
+        [0, pan - 0.006, brass],
+      ],
+      8,
+      { x: px, z },
+    );
+    if (k > 0)
+      lathe(
+        s,
+        [
+          [0.011, pan - 0.004, 0x5c6168],
+          [0.01, pan + 0.016, 0x7b8087],
+          [0.004, pan + 0.02, 0x5c6168],
+          [0.006, pan + 0.027, 0x7b8087],
+          [0, pan + 0.029, 0x7b8087],
+        ],
+        6,
+        { x: px, z },
+      );
+    else
+      for (const [dx, dz] of [
+        [-0.01, 0.004],
+        [0.01, -0.006],
+      ] as const)
+        s.blob(px + dx, pan + 0.009, z + dz, 0.012, 0.011, 0.012, 0xc7432f, 0);
+  }
+  s.surface(SURFACE.plain);
 }
 
 function marketStall(opts: KitBuildOptions | undefined): Built {
@@ -1759,62 +2205,49 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   const back = 1.05 + up;
   const frontH = 0.86 + up;
   const zm = (z0 + z1) / 2;
+  const oak = vary(palette.timber, rnd, 0.6);
   for (const [x, z, h] of [
     [x0, z0, back],
     [x1, z0, back],
     [x0, z1, frontH],
     [x1, z1, frontH],
   ] as const)
-    beam(s, [x, 0, z], [x, h, z], 0.025, palette.timber);
+    stallPost(s, x, z, 0, h, oak, 0.05);
   // Awning in stripes with a scalloped edge (cloth).
-  s.surface(SURFACE.cloth);
   const n = 6;
-  if (lv < 2) {
-    for (let i = 0; i < n; i++) {
-      const xa = x0 - 0.06 + ((x1 - x0 + 0.12) * i) / n;
-      const xb = x0 - 0.06 + ((x1 - x0 + 0.12) * (i + 1)) / n;
-      const hex = i % 2 === 0 ? accent : palette.white;
-      panel(
-        s,
-        [xa, back + 0.02, z0 - 0.08],
-        [xb, back + 0.02, z0 - 0.08],
-        [xb, frontH + 0.02, z1 + 0.14],
-        [xa, frontH + 0.02, z1 + 0.14],
-        hex,
-        vary(hex, rnd, 1.5),
-      );
-      panel(
-        s,
-        [xa, frontH + 0.02, z1 + 0.14],
-        [xb, frontH + 0.02, z1 + 0.14],
-        [(xa + xb) / 2, frontH - 0.07, z1 + 0.15],
-        [(xa + xb) / 2, frontH - 0.07, z1 + 0.15],
-        hex,
-      );
-    }
-  } else {
+  const stripes: readonly [number, number] = [accent, palette.white];
+  const [ax0, ax1] = [x0 - 0.06, x1 + 0.06];
+  if (lv < 2)
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: z0 - 0.08,
+      yb: back + 0.03,
+      zf: z1 + 0.16,
+      yf: frontH + 0.02,
+      colors: stripes,
+    });
+  else {
     // Two bays: the back bay slopes from the back posts to a middle post, then the front bay steps up
     // a hand's width and slopes on to the customers, each with its own scalloped edge.
-    const bays: [number, number, number, number][] = [
-      [z0 - 0.08, back + 0.02, zm + 0.04, back - 0.2],
-      [zm + 0.04, back - 0.08, z1 + 0.14, frontH + 0.02],
-    ];
-    for (const [za, ya, zb, yb] of bays) {
-      for (let i = 0; i < n; i++) {
-        const xa = x0 - 0.06 + ((x1 - x0 + 0.12) * i) / n;
-        const xb = x0 - 0.06 + ((x1 - x0 + 0.12) * (i + 1)) / n;
-        const hex = i % 2 === 0 ? accent : palette.white;
-        panel(s, [xa, ya, za], [xb, ya, za], [xb, yb, zb], [xa, yb, zb], hex, vary(hex, rnd, 1.5));
-        panel(
-          s,
-          [xa, yb, zb],
-          [xb, yb, zb],
-          [(xa + xb) / 2, yb - 0.08, zb + 0.01],
-          [(xa + xb) / 2, yb - 0.08, zb + 0.01],
-          hex,
-        );
-      }
-    }
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: z0 - 0.08,
+      yb: back + 0.02,
+      zf: zm + 0.04,
+      yf: back - 0.2,
+      colors: stripes,
+    });
+    awning(s, {
+      x0: ax0,
+      x1: ax1,
+      zb: zm + 0.04,
+      yb: back - 0.08,
+      zf: z1 + 0.16,
+      yf: frontH + 0.02,
+      colors: stripes,
+    });
     // The middle posts, and the riser between the bays.
     for (const x of [x0, x1]) beam(s, [x, 0, zm], [x, back - 0.1, zm], 0.025, palette.timber);
     s.box(x0 - 0.06, back - 0.28, zm + 0.03, x1 + 0.06, back - 0.08, zm + 0.05, palette.white);
@@ -1850,32 +2283,21 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
   // The counter with a cloth and the goods on show, then crates and a barrel behind.
   const cz0 = z1 - 0.3;
   const cz1 = z1 + 0.02;
-  s.surface(SURFACE.timber);
-  s.rbox(x0 + 0.02, 0, cz0, x1 - 0.02, 0.36, cz1, vary(palette.wood, rnd, 0.5), 0.015);
-  s.surface(SURFACE.plain);
-  s.box(x0 + 0.01, 0.3, cz1, x1 - 0.01, 0.37, cz1 + 0.012, vary(accent, rnd, 0.5));
-  s.surface(SURFACE.cloth);
-  s.box(x0, 0.36, cz0 - 0.01, x1, 0.38, cz1 + 0.01, palette.white);
-  s.surface(SURFACE.plain);
+  counter(
+    s,
+    { x0: x0 + 0.02, x1: x1 - 0.02, z0: cz0, z1: cz1, y0: 0, y1: 0.38, cloth: vary(accent, rnd, 0.5) },
+    rnd,
+  );
   const shown = STALL_GOODS.map((g) => [g, level(opts, `stock:${g}`)] as const).filter(([, lv]) => lv > 0);
   const display = shown.length > 0 ? shown.slice(0, 3) : ([['vegetables', 1]] as const);
   display.forEach(([good, lv], i) => {
-    const x = x0 + 0.18 + i * ((x1 - x0 - 0.36) / Math.max(1, display.length - 1 || 1));
-    const z = (cz0 + cz1) / 2;
-    // A shallow basket, filled by how much is left.
-    s.cylinder(x, z, 0.09, 0.11, 0.38, 0.43, 0xa8794a, 8);
-    const k = Math.min(4, lv);
-    for (let j = 0; j < k + 1; j++) {
-      const a = (j / (k + 1)) * Math.PI * 2;
-      const r = j === 0 ? 0 : 0.05;
-      const px = x + Math.cos(a) * r;
-      const pz = z + Math.sin(a) * r;
-      if (good === 'bread') s.blob(px, 0.45, pz, 0.045, 0.026, 0.03, vary(GOOD_COLORS.bread, rnd, 0.6), 1);
-      else if (good === 'fish') s.blob(px, 0.44, pz, 0.06, 0.014, 0.02, vary(GOOD_COLORS.fish, rnd, 0.5), 0);
-      else if (good === 'flour' || good === 'wheat')
-        s.blob(px, 0.46, pz, 0.04, 0.035, 0.035, good === 'flour' ? GOOD_COLORS.sack : GOOD_COLORS.wheat, 1);
-      else s.blob(px, 0.45, pz, 0.035, 0.03, 0.035, [0x7fae4e, 0xe2803a, 0x9c3a4f][j % 3]!, 0);
-    }
+    const x =
+      display.length === 1 ? (x0 + x1) / 2 : x0 + 0.14 + (i * (x1 - x0 - 0.28)) / (display.length - 1);
+    tray(s, good, x, 0.383, (cz0 + cz1) / 2 + 0.01, lv, rnd, display.length > 2 ? 0.98 : 1.16);
+  });
+  s.nearOnly(() => {
+    // What did not fit on it, under it, seen past the cloth's ends; and the scales.
+    if (display.length < 3) scales(s, x1 - 0.13, 0.383, (cz0 + cz1) / 2);
   });
   crateOf(s, display[0]![0], x0 + 0.2, 0, z0 + 0.2, rnd);
   barrel(s, x1 - 0.16, 0, z0 + 0.22, rnd, 0.9);
@@ -1910,44 +2332,65 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
       s.box(x0 + 0.04, sy, z0 + 0.02, x1 - 0.04, sy + 0.03, z0 + 0.14, vary(palette.wood, lr, 0.5));
     for (const x of [x0 + 0.05, x1 - 0.05])
       s.box(x - 0.02, 0, z0 + 0.02, x + 0.02, 0.77, z0 + 0.14, palette.timber);
-    const hues = [accent, 0xe2c25a, 0x7fae4e, palette.white, 0xc8553d];
-    for (const sy of [0.07, 0.43]) {
-      for (let i = 0; i < 4; i++) {
-        const x = x0 + 0.1 + i * 0.17;
-        s.rbox(
-          x,
-          sy + 0.03,
-          z0 + 0.04,
-          x + 0.14,
-          sy + 0.15 + (i % 2) * 0.05,
-          z0 + 0.12,
-          hues[(i + (sy > 0.2 ? 2 : 0)) % hues.length]!,
-          0.01,
-        );
-      }
-    }
+    // Canisters and jars with their lids on, no two alike.
+    const hues = [accent, 0xe2c25a, 0x7fae4e, palette.plasterCream, 0xc8553d, 0x6f9a94];
+    s.nearOnly(() => {
+      for (const sy of [0.07, 0.43])
+        for (let i = 0; i < 6; i++) {
+          const x = x0 + 0.105 + (i * (x1 - x0 - 0.21)) / 5;
+          const c = vary(hues[(i * 2 + (sy > 0.2 ? 3 : 0)) % hues.length]!, lr, 0.6);
+          const [r, h] = [0.042 + lr() * 0.01, 0.1 + lr() * 0.07];
+          const y = sy;
+          lathe(
+            s,
+            [
+              [r * 0.9, y, tone(c, -0.2)],
+              [r, y + 0.012, c],
+              [r, y + h * 0.78, tone(c, 0.08)],
+              [r * 0.8, y + h * 0.86, c],
+              [r * 0.9, y + h * 0.88, tone(c, 0.4)],
+              [r * 0.82, y + h * 0.98, tone(c, 0.3)],
+              [0, y + h, tone(c, 0.3)],
+            ],
+            8,
+            { x, z: z0 + 0.082 },
+          );
+        }
+    });
     // The counter turns the corner and runs back along the right side into the middle bay, its own
     // baskets of goods on it, with crates and a barrel along the left side.
     const sz0 = zm - 0.12;
-    s.surface(SURFACE.timber);
-    s.rbox(x1 - 0.3, 0, sz0, x1 - 0.02, 0.36, cz0 + 0.02, vary(palette.wood, lr, 0.5), 0.015);
+    s.surface(SURFACE.woodGrain);
+    s.levels(
+      () => {
+        for (const z of [sz0 + 0.05, (sz0 + cz0) / 2, cz0 - 0.05])
+          for (const x of [x1 - 0.28, x1 - 0.05])
+            rod(
+              s,
+              [
+                [x, 0, z],
+                [x, 0.36, z],
+              ],
+              0.016,
+              palette.timber,
+              { sides: 5 },
+            );
+        for (let i = 0; i < 3; i++)
+          block(
+            s,
+            [x1 - 0.265 + i * 0.1, 0.368, (sz0 + cz0) / 2 + 0.01],
+            [0.0485, 0.011, (cz0 - sz0) / 2 + 0.02],
+            vary(palette.wood, lr, 0.9),
+            lr,
+            { soft: 0.006, wear: 0.4, noBase: false },
+          );
+      },
+      () => farBox(s, x1 - 0.31, 0.05, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.wood),
+    );
     s.surface(SURFACE.plain);
-    s.box(x1 - 0.31, 0.36, sz0 - 0.01, x1 - 0.01, 0.38, cz0 + 0.03, palette.white);
-    s.box(x1 - 0.015, 0.3, sz0, x1 - 0.003, 0.37, cz0 + 0.02, vary(accent, lr, 0.5));
     for (let i = 0; i < 2; i++) {
       const bz = sz0 + 0.14 + i * 0.5 * (cz0 - sz0 - 0.28);
-      s.cylinder(x1 - 0.16, bz, 0.08, 0.1, 0.38, 0.43, 0xa8794a, 8);
-      for (let j = 0; j < 4; j++)
-        s.blob(
-          x1 - 0.16 + (j % 2 ? 0.035 : -0.035),
-          0.45,
-          bz + (j < 2 ? -0.03 : 0.03),
-          0.035,
-          0.03,
-          0.035,
-          [0xe2803a, 0x7fae4e, 0x9c3a4f, 0xe2c25a][(i + j) % 4]!,
-          0,
-        );
+      tray(s, i ? 'apples' : 'vegetables', x1 - 0.16, 0.38, bz, 4, lr, 0.98);
     }
     s.detail(() => {
       crateOf(s, display[1 % display.length]![0], x0 + 0.2, 0, zm + 0.12, lr);

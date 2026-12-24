@@ -156,9 +156,20 @@ export function setWallReader(read: ((b: BuildingView) => Record<string, boolean
  * bridge lands on the far bank.
  */
 let waterAt: ((x: number, z: number) => boolean) | null = null;
+/** The level a building stands on, for how far under its boards the river runs. */
+let levelAt: ((b: BuildingView) => number) | null = null;
 
-export function setWaterReader(read: ((x: number, z: number) => boolean) | null): void {
+export function setWaterReader(
+  read: ((x: number, z: number) => boolean) | null,
+  level: ((b: BuildingView) => number) | null = null,
+): void {
   waterAt = read;
+  levelAt = level;
+}
+
+/** How far the water lies under the ground a building stands on, in tiles. */
+function waterDrop(b: BuildingView): number {
+  return Math.round((levelY(levelAt?.(b) ?? 0) - WATER_Y) * 100) / 100;
 }
 
 const spanProbe = new Vector3();
@@ -175,6 +186,43 @@ function waterSpan(b: BuildingView): number {
     n++;
   }
   return n;
+}
+
+/** The kits that build out over the water beside them, on whichever side it lies. */
+const SHORE_KITS: ReadonlySet<string> = new Set(['fishers-hut']);
+/** The kits with boats on the water behind them: how broad it is there, and how far down. */
+const DOCK_KITS: ReadonlySet<string> = new Set(['river-dock']);
+
+/**
+ * Where a shore kit's stage goes: the side of the footprint the water lies on, in the kit's own frame
+ * (never the front, where the road is), and which of that side's tiles has the most of it, as `x-0`. Null
+ * when the water touches none of them.
+ */
+export function shoreOf(b: Pick<BuildingView, 'def' | 'x' | 'z' | 'rot'>): string | null {
+  const def = drawDef(b.def);
+  if (!waterAt || !def) return null;
+  buildingMatrix(b.def, b.x, b.z, b.rot, 0, spanMatrix);
+  const [w, d] = def.size;
+  const wet = (x: number, z: number): boolean => {
+    spanProbe.set(x, 0, z).applyMatrix4(spanMatrix);
+    return waterAt!(Math.floor(spanProbe.x), Math.floor(spanProbe.z));
+  };
+  let best: string | null = null;
+  let most = 0;
+  for (const side of ['x-', 'x+', 'z-'] as const) {
+    const tiles = side === 'z-' ? w : d;
+    for (let i = 0; i < tiles; i++) {
+      let n = 0;
+      for (let k = 0; k < 3; k++) {
+        const out = 0.5 + k;
+        const at = side === 'z-' ? wet(i + 0.5, -out) : wet(side === 'x-' ? -out : w + out, i + 0.5);
+        // Water at the wall counts for more than water further out.
+        if (at) n += 3 - k;
+      }
+      if (n > most) [best, most] = [`${side}${i}`, n];
+    }
+  }
+  return best;
 }
 
 /**
@@ -281,6 +329,11 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
   if (rowAt && def && isRowKit(artKitId(def.art))) Object.assign(p, rowAt(b));
   if (wallAt && def && WALL_KITS.has(artKitId(def.art))) Object.assign(p, wallAt(b));
   if (def?.placement?.some((r) => r.kind === 'waterEdge')) p.span = waterSpan(b);
+  if (def && SHORE_KITS.has(artKitId(def.art))) {
+    const shore = shoreOf(b);
+    if (shore) [p.shore, p.drop] = [shore, waterDrop(b)];
+  }
+  if (def && DOCK_KITS.has(artKitId(def.art))) [p.span, p.drop] = [waterSpan(b), waterDrop(b)];
   // Modules fitted (`mod:<slot>`), wall damage, a shut gate, a sprung trap.
   for (const [slot, m] of b.modules ?? []) {
     p[`mod:${slot}`] = m;

@@ -11,7 +11,7 @@ import { content, type Era } from '@qoti/content';
 import { entranceTiles, facing, Flags, footprintSize, MAP_SIZE, Road, TILE_FP, type Rot4 } from '@qoti/sim';
 import { Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { KeyedBatch } from '../batch';
-import { decorPlanting } from '../decorVariant';
+import { decorPlanting, decorVariant } from '../decorVariant';
 import { drawDef } from '../defs';
 import { decorPlants } from '../kitGeometry';
 import { type LightDisc } from '../lightMap';
@@ -464,17 +464,25 @@ export function pieceKey(p: Pick<StreetPiece, 'kit' | 'light'>): string {
   return p.light && p.light !== 'old' && p.kit !== 'gas-lamp' ? `${p.kit}~${p.light}` : p.kit;
 }
 
+/**
+ * The look a street's bench has: the one a player's bench would have on that spot (`decorVariant`), so a
+ * corner of town has one joiner whoever set the bench out. Other pieces have one look.
+ */
+export function pieceLook(p: Pick<StreetPiece, 'kit' | 'x' | 'z'>): number {
+  return p.kit === 'bench' ? decorVariant('bench', Math.round(p.x * TILE_FP), Math.round(p.z * TILE_FP)) : 0;
+}
+
 const up = new Vector3(0, 1, 0);
 const q = new Quaternion();
 const pos = new Vector3();
 const scl = new Vector3(1, 1, 1);
 
-/** Street furniture: one batched draw for every piece, near or far level by distance, lamps lit. */
 /** A piece's light when it burns none. */
 const UNLIT = 'unlit';
 /** How often, at most, placements are recomputed after the town changed (seconds). */
 const RECHECK = 0.5;
 
+/** Street furniture: one batched draw for every piece, near or far level by distance, lamps lit. */
 export function streetLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let batch: KeyedBatch | null = null;
@@ -501,11 +509,16 @@ export function streetLayer(): RenderLayer {
   let dark = false;
 
   const geometry = (key: string, level: Level): BufferGeometry => {
-    const [name, light] = key.split('~');
+    const [plain, look] = key.split('^');
+    const [name, light] = plain!.split('~');
     const def = STREET_KITS[name!]!;
     const kit = kitById.get(def.kit);
     if (!kit) throw new Error(`no kit ${def.kit} for ${key} ${kitById.size}`);
-    const params = { ...def.params, ...(light && (light === UNLIT ? { flame: 'off' } : { light })) };
+    const params = {
+      ...def.params,
+      ...(light && (light === UNLIT ? { flame: 'off' } : { light })),
+      ...(look && { variant: Number(look) }),
+    };
     return kit.build({
       ...(Object.keys(params).length ? { params } : {}),
       ...(level === 'low' ? { lod: 'low' } : {}),
@@ -592,7 +605,9 @@ export function streetLayer(): RenderLayer {
         level = levelFor(batch.has(i) ? levels[i] : undefined, d, detail);
       }
       levels[i] = level;
-      const kit = dark && p.lamp ? `${p.kit}~${UNLIT}` : pieceKey(p);
+      const look = pieceLook(p);
+      const lit = dark && p.lamp ? `${p.kit}~${UNLIT}` : pieceKey(p);
+      const kit = look ? `${lit}^${look}` : lit;
       const key = `${kit}:${level}`;
       if (batch.set(i, key, () => geometry(kit, level), matrices[i]!)) changed = true;
     }

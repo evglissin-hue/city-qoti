@@ -26,12 +26,12 @@ describe('street furniture kits', () => {
     }
   });
 
-  it('builds a street lamp about 0.75 tall whose head glows', () => {
+  it('builds a street lamp with a swan neck, as tall as a ground floor, whose head glows', () => {
     const near = build('street-lamp');
     const far = build('street-lamp', 'low');
     expect(height(near)).toBeGreaterThan(0.7);
-    expect(height(near)).toBeLessThan(0.85);
-    expect(tris(near)).toBeLessThan(300);
+    expect(height(near)).toBeLessThan(0.9);
+    expect(tris(near)).toBeLessThan(640);
     expect(tris(far)).toBeLessThan(tris(near));
     const glow = near.getAttribute('glow');
     let lit = 0;

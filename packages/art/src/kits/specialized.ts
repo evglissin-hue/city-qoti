@@ -8,9 +8,10 @@ import { SURFACE } from '../surface';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
 import type { ShapeBuilder } from '../geometry';
 import { palette } from '../palette';
-import { beam, panel } from '../shapes';
+import { beam } from '../shapes';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
-import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
+import { crateOf, GOOD_COLORS, pileOf } from './goods';
+import { bar, block, lathe, rod, sheet, tone } from './handwork';
 import { faceBox, facePoint, faceQuad, kitBuilder, outwardOf, windowPart, type Face } from './parts';
 import {
   bunting,
@@ -25,8 +26,13 @@ import {
   spire,
 } from './landmark';
 import { gallery } from './massing';
+import { cup } from './laid';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import { barrel, groundPatch } from './props';
 import { gableEnds, roofPart, type RoofSpec } from './roofs';
+import { awning, counter, stallPost, tray } from './stalls';
+import { cask } from './stores';
 import { customOf, level, roofColor, streams } from './style';
 import type { KitAnchors, KitBuildOptions } from './types';
 import { postAndRail } from './details';
@@ -41,13 +47,9 @@ function start(opts?: KitBuildOptions): Built {
   return { s: kitBuilder(opts), anchors: { smoke: [], lights: [] } };
 }
 
-/** A tiny lit lamp (a glowing pane in a frame) at a point; returns the flame position. */
+/** A small lantern stood on something at a point, lit at night; returns the flame's position. */
 function lamp(s: ShapeBuilder, x: number, y: number, z: number): V3 {
-  s.box(x - 0.035, y - 0.02, z - 0.035, x + 0.035, y, z + 0.035, palette.metal);
-  s.glow(2);
-  s.box(x - 0.028, y, z - 0.028, x + 0.028, y + 0.07, z + 0.028, palette.lantern);
-  s.glow(0);
-  s.box(x - 0.04, y + 0.07, z - 0.04, x + 0.04, y + 0.085, z + 0.04, palette.metal);
+  smallLantern(s, flameBox(x - 0.026, y + 0.008, z - 0.026, x + 0.026, y + 0.072, z + 0.026), palette.metal);
   return [x, y + 0.035, z];
 }
 
@@ -606,69 +608,173 @@ function stallGoods(
   rnd: () => number,
 ): void {
   switch (kind) {
-    case 'bread':
-      s.cylinder(x, z, 0.14, 0.16, y, y + 0.04, 0xa8794a, 8);
-      for (let i = 0; i < n + 2; i++) {
-        const a = i * 2.1;
-        const r = i === 0 ? 0 : 0.07;
-        s.blob(
-          x + Math.cos(a) * r,
-          y + 0.06,
-          z + Math.sin(a) * r * 0.7,
-          0.05,
-          0.028,
-          0.032,
-          vary(GOOD_COLORS.bread, rnd, 0.6),
-          1,
-        );
-      }
-      break;
-    case 'vegetables':
-      for (let i = 0; i < n + 2; i++) {
-        const hex = [GOOD_COLORS.cabbage, GOOD_COLORS.carrot, GOOD_COLORS.beet][i % 3]!;
-        s.blob(
-          x - 0.17 + (i % 4) * 0.115,
-          y + 0.035,
-          z + (i > 3 ? 0.07 : -0.05),
-          0.05,
-          0.04,
-          0.05,
-          vary(hex, rnd, 0.5),
-          1,
-        );
-      }
-      break;
-    case 'cheese':
-      for (let i = 0; i < Math.min(3, 1 + (n >> 1)); i++)
-        cheeseWheel(s, x - 0.1 + i * 0.1, y + i * 0.01, z, 0.075, rnd);
-      cheeseWheel(s, x - 0.02, y + 0.07, z, 0.06, rnd);
-      break;
     case 'cloth':
-      for (let i = 0; i < Math.min(4, n); i++) {
-        const hex = [0xb85a4a, 0x4f6f9a, 0xd6c49a, 0x8fa37a][i]!;
-        s.rbox(
-          x - 0.2 + i * 0.1,
-          y,
-          z - 0.07,
-          x - 0.11 + i * 0.1,
-          y + 0.05 + (i % 2) * 0.05,
-          z + 0.07,
-          vary(hex, rnd, 0.5),
-          0.01,
+      // Bolts end on, a length pulled off the first of them to show the weave.
+      s.surface(SURFACE.cloth);
+      for (let i = 0; i < Math.min(5, n + 1); i++) {
+        const hex = vary([0xb85a4a, 0x4f6f9a, 0xe0b45c, 0x8fa37a, 0x9f8fc4][i]!, rnd, 0.6);
+        const px = x - 0.21 + (i % 4) * 0.095 + (i > 3 ? 0.14 : 0);
+        const py = y + 0.036 + (i > 3 ? 0.062 : 0);
+        rod(
+          s,
+          [
+            [px, py, z - 0.1],
+            [px, py, z + 0.1],
+          ],
+          0.036,
+          hex,
+          { sides: 8 },
+        );
+        for (const k of [-1, 1]) {
+          rod(
+            s,
+            [
+              [px, py, z + k * 0.099],
+              [px, py, z + k * 0.1],
+            ],
+            0.036,
+            tone(hex, -0.14),
+            { sides: 8, caps: true },
+          );
+          rod(
+            s,
+            [
+              [px, py, z + k * 0.1],
+              [px, py, z + k * 0.102],
+            ],
+            0.02,
+            tone(hex, 0.26),
+            { sides: 8, caps: true },
+          );
+          rod(
+            s,
+            [
+              [px, py, z + k * 0.1],
+              [px, py, z + k * 0.11],
+            ],
+            0.009,
+            0xd2b182,
+            { sides: 6, caps: true },
+          );
+        }
+      }
+      sheet(
+        s,
+        3,
+        6,
+        (u, v) => [
+          x - 0.245 + u * 0.07,
+          y + 0.012 + 0.058 * Math.max(0, 0.3 - v) - Math.max(0, v - 0.55) * 0.2,
+          z + 0.06 + Math.min(v, 0.62) * 0.13 + Math.sin(u * 7 + v * 3) * 0.003,
+        ],
+        () => 0xc9685a,
+      );
+      s.surface(SURFACE.plain);
+      break;
+    case 'candles': {
+      // Dips hung by their wicks from a rail, and a few stood up in a block.
+      s.surface(SURFACE.woodGrain);
+      for (const k of [-1, 1])
+        rod(
+          s,
+          [
+            [x + k * 0.2, y, z - 0.03],
+            [x + k * 0.2, y + 0.19, z - 0.03],
+          ],
+          0.0085,
+          palette.wood,
+          { sides: 5, caps: true },
+        );
+      rod(
+        s,
+        [
+          [x - 0.215, y + 0.18, z - 0.03],
+          [x + 0.215, y + 0.18, z - 0.03],
+        ],
+        0.0075,
+        palette.wood,
+        { sides: 5, caps: true },
+      );
+      s.surface(SURFACE.plain);
+      for (let i = 0; i < 6 + n; i++) {
+        const px = x - 0.175 + (i * 0.35) / (5 + n);
+        const wax = vary(i % 4 === 2 ? 0xd98f86 : 0xf3ecdc, rnd, 0.5);
+        const long = 0.085 + rnd() * 0.02;
+        lathe(
+          s,
+          [
+            [0, y + 0.172 - long, wax],
+            [0.0125, y + 0.176 - long, tone(wax, -0.05)],
+            [0.0085, y + 0.158, tone(wax, 0.1)],
+            [0, y + 0.168, wax],
+          ],
+          6,
+          { x: px, z: z - 0.03 },
+        );
+      }
+      block(s, [x, y + 0.016, z + 0.07], [0.13, 0.016, 0.026], palette.wood, rnd, {
+        soft: 0.005,
+        wear: 0.36,
+      });
+      for (let i = 0; i < 4; i++) {
+        const px = x - 0.09 + i * 0.06;
+        lathe(
+          s,
+          [
+            [0.0145, y + 0.03, 0xeadfc0],
+            [0.0135, y + 0.075 + (i % 3) * 0.02, 0xf6efdc],
+            [0, y + 0.08 + (i % 3) * 0.02, 0xfaf5e8],
+          ],
+          7,
+          { x: px, z: z + 0.07 },
         );
       }
       break;
-    case 'candles':
-      for (let i = 0; i < n + 2; i++) {
-        const cx = x - 0.18 + i * 0.07;
-        s.cylinder(cx, z + ((i % 2) - 0.5) * 0.08, 0.016, 0.016, y, y + 0.11 + (i % 3) * 0.02, 0xf1e6c8, 5);
-      }
+    }
+    case 'cider': {
+      // A little keg on its cradle with a tap in it, and mugs to try it from.
+      const wood = vary(palette.wood, rnd, 0.8);
+      cask(s, [x - 0.1, y + 0.078, z - 0.09], 0.066, 0.2, wood, rnd, {
+        axis: [0, 0, 1],
+        staves: 9,
+        hoops: 2,
+      });
+      s.surface(SURFACE.woodGrain);
+      for (const dz of [-0.05, 0.07])
+        bar(s, [x - 0.17, y + 0.014, z + dz], [x - 0.03, y + 0.014, z + dz], palette.darkWood, {
+          w: 0.024,
+          h: 0.028,
+          soft: 0.3,
+        });
+      s.surface(SURFACE.zinc);
+      rod(
+        s,
+        [
+          [x - 0.1, y + 0.05, z + 0.108],
+          [x - 0.1, y + 0.05, z + 0.135],
+          [x - 0.1, y + 0.034, z + 0.139],
+        ],
+        0.0062,
+        0xc8963e,
+        { sides: 5 },
+      );
+      s.surface(SURFACE.plain);
+      for (let i = 0; i < Math.min(5, n + 1); i++)
+        cup(
+          s,
+          x + 0.02 + (i % 3) * 0.062,
+          y + 0.001,
+          z - 0.03 + Math.floor(i / 3) * 0.066,
+          [0xc9a678, 0xb98d5c, 0xd8c2a0][i % 3]!,
+          i * 1.3,
+          0xd9a24a,
+        );
       break;
+    }
     default:
-      // Cider in a little keg, honey in jars.
-      s.cylinder(x - 0.13, z, 0.07, 0.07, y, y + 0.12, vary(palette.wood, rnd, 0.5), 8);
-      for (let i = 0; i < Math.min(4, n); i++)
-        s.cylinder(x + 0.0 + i * 0.07, z + (i % 2) * 0.05 - 0.03, 0.025, 0.025, y, y + 0.06, 0xe0a63a, 6);
+      // Everything else is heaped in withy trays, more of it the more there is.
+      tray(s, kind, x - 0.155, y, z, n - 2, rnd, 1.14);
+      tray(s, kind, x + 0.15, y, z + 0.005, n - 1, rnd, 1.14);
   }
 }
 
@@ -748,47 +854,37 @@ function marketSquare(opts: KitBuildOptions | undefined): Built {
       const stripe = vary(colorHex, rnd, 0.3);
       // Posts, tall at the back so the canopy slopes toward the customers.
       for (const [x, z, h] of [
-        [a, zb, 0.8],
-        [b, zb, 0.8],
-        [a, zf, 0.6],
-        [b, zf, 0.6],
+        [a, zb, 0.83],
+        [b, zb, 0.83],
+        [a, zf, 0.63],
+        [b, zf, 0.63],
       ] as const)
-        s.detail(() => beam(s, [x, 0.03, z], [x, h, z], 0.022, palette.timber));
-      // The counter and its cloth.
-      s.detail(() => {
-        s.rbox(a + 0.03, 0.03, zf - 0.26, b - 0.03, 0.3, zf - 0.02, vary(palette.wood, rnd, 0.5), 0.012);
-        s.box(a + 0.02, 0.18, zf - 0.02, b - 0.02, 0.3, zf + 0.004, vary(colorHex, rnd, 0.4));
-        s.surface(SURFACE.cloth);
-        s.box(a + 0.01, 0.3, zf - 0.28, b - 0.01, 0.315, zf, palette.white);
-        s.surface(SURFACE.plain);
+        s.detail(() => stallPost(s, x, z, 0.03, h, palette.timber, 0.042));
+      // The counter and its cloth; the canopy in stripes with a scalloped edge.
+      counter(
+        s,
+        {
+          x0: a + 0.03,
+          x1: b - 0.03,
+          z0: zf - 0.27,
+          z1: zf - 0.012,
+          y0: 0.03,
+          y1: 0.313,
+          cloth: vary(colorHex, rnd, 0.4),
+        },
+        rnd,
+      );
+      awning(s, {
+        x0: a - 0.07,
+        x1: b + 0.07,
+        zb: zb - 0.1,
+        yb: 0.84,
+        zf: zf + 0.14,
+        yf: 0.62,
+        colors: [stripe, 0xf1e8d4],
+        stripes: 6,
+        drop: 0.066,
       });
-      // Far off: the stall is a block under its canopy.
-      if (s.low) s.box(a + 0.03, 0.03, zf - 0.26, b - 0.03, 0.55, zf - 0.02, 0x8a6a4a, 'tb');
-      // The canopy in stripes with a scalloped fringe.
-      const n = 4;
-      for (let k = 0; k < n; k++) {
-        const xa = a - 0.07 + ((b - a + 0.14) * k) / n;
-        const xb = a - 0.07 + ((b - a + 0.14) * (k + 1)) / n;
-        const hex = k % 2 === 0 ? stripe : 0xf1e8d4;
-        panel(
-          s,
-          [xa, 0.84, zb - 0.1],
-          [xb, 0.84, zb - 0.1],
-          [xb, 0.62, zf + 0.14],
-          [xa, 0.62, zf + 0.14],
-          hex,
-          vary(hex, rnd, 1.5),
-        );
-        s.nearOnly(() =>
-          s.tri(
-            [xa, 0.62, zf + 0.14],
-            [xb, 0.62, zf + 0.14],
-            [(xa + xb) / 2, 0.55, zf + 0.15],
-            hex,
-            [0, 0, 1],
-          ),
-        );
-      }
       const lv = Math.max(0, Math.min(4, level(opts, `stock:${kind}`)));
       s.detail(() => stallGoods(s, kind, sx, 0.315, zf - 0.14, 2 + lv, rnd));
       i++;

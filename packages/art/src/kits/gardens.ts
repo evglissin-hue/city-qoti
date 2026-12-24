@@ -677,6 +677,6 @@ export const backGarden: Kit = {
   id: 'back-garden',
   kind: 'building',
   footprint: { size: DEFAULT_SIZE, entrance: [1, 2] },
-  build: (opts) => gardenOf(opts).build(),
+  build: (opts) => gardenOf(opts).stand().build(),
   anchors: () => ({}),
 };

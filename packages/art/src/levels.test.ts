@@ -29,9 +29,10 @@ const HOMES = ['cottage', 'house', 'merchant-house', 'shop', 'townhouse', 'works
 /** Homes (and farmsteads) at the near level. */
 // Near, a home carries its character: a roof laid by hand in curved courses, a gable on brackets or a
 // turret, its planted wall. The average home is about 3,000; the grandest merchant's about 4,900.
-const HOME_HIGH = 5300;
+// (5,300 till what stands in its yard was made for real.)
+const HOME_HIGH = 5400;
 /** A shop is a home over a window with two shelves of goods in it, a glazed door and a slate on the pavement. */
-const SHOP_HIGH = 6300;
+const SHOP_HIGH = 6600;
 /** A farmstead is a house and a barn on one lot. */
 const FARM_LOW = 290;
 /** Everything else, landmarks included. */

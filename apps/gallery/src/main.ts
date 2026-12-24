@@ -55,6 +55,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { lightingAt } from '../../client/src/render/lighting';
 import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
+import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
 import { buildFronts } from './fronts';
 import { buildKeepsakes } from './keepsakes';
@@ -110,11 +111,25 @@ material.onBeforeCompile = (shader) => {
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute float glow;\nuniform float uAjar;\nvarying float vGlow;\nvarying float vDial;',
+      '#include <common>\nattribute float glow;\nuniform float uNight;\nuniform float uAjar;\nvarying float vGlow;\nvarying float vDial;',
     )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif ((glow > 6.5 && glow < 7.95) || (glow > 8.95 && glow < 9.95) || (glow > 9.95 && glow < 11.95 && (glow < 10.95) == (uAjar > 0.5))) transformed = vec3(0.0);\nif (glow > 10.95 && glow < 11.95 && vQPane.z > 0.0) vGlow = 0.85;',
+      [
+        '#include <begin_vertex>',
+        'vGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);',
+        'vDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;',
+        // Shutters stand open and doors stand shut (or ajar); a hall behind an open door is lit.
+        'if ((glow > 6.5 && glow < 7.95) || (glow > 8.95 && glow < 9.95) || (glow > 9.95 && glow < 11.95 && (glow < 10.95) == (uAjar > 0.5))) transformed = vec3(0.0);',
+        'if (glow > 10.95 && glow < 11.95 && vQPane.z > 0.0) vGlow = 0.85;',
+        // A lantern's lit glass: dim toward its corners, and not there by day (the client's material.ts).
+        'if (glow > 1.5 && glow < 3.5) {',
+        '  float qDim = clamp((fract(fract(glow) * 5.0 + 0.5) - 0.55) / 0.4, 0.0, 1.0);',
+        '  vGlow = 1.0 - qDim * 0.95;',
+        '  float qRest = abs(fract(fract(glow) * 5.0 + 0.5) - 0.5);',
+        '  if (qRest > 0.4625 || (uNight <= 0.0 && qRest > 0.025)) transformed = vec3(0.0);',
+        '}',
+      ].join('\n'),
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -1099,10 +1114,13 @@ if (sceneName === 'lineup') {
 } else if (sceneName === 'woods') {
   // Nothing but trees, drawn by the game's own renderer (see woods.ts).
   runWoods(q);
+} else if (sceneName === 'crafts') {
+  // What people make, drawn by the game's own renderer (see crafts.ts).
+  runCrafts(q);
 } else rebuild();
 applyLight();
 // What is planted in the kits that were set down (the pages above that run the game's renderer have their own).
-if (!['gardens', 'portraits', 'woods'].includes(sceneName)) {
+if (!['crafts', 'gardens', 'portraits', 'woods'].includes(sceneName)) {
   growing = new Growing(camera, Number(q.get('year') ?? 8.5));
   growing.plant(scene, scene);
 }
@@ -1126,7 +1144,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (['gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
+  if (['crafts', 'gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';

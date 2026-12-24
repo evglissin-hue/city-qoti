@@ -23,7 +23,7 @@ export function valleyPage(
   q: URLSearchParams,
   valley: Mirror,
   places: unknown,
-  start: { x: number; z: number },
+  start: { x: number; z: number; yaw?: number; pitch?: number; distance?: number },
 ): ValleyPage {
   const host = document.createElement('div');
   Object.assign(host.style, { position: 'fixed', inset: '0' });
@@ -56,9 +56,9 @@ export function valleyPage(
   page.view({
     x: num('x', start.x),
     z: num('z', start.z),
-    yaw: num('yaw', 0.6),
-    pitch: num('pitch', 0.8),
-    distance: num('distance', 48),
+    yaw: num('yaw', start.yaw ?? 0.6),
+    pitch: num('pitch', start.pitch ?? 0.8),
+    distance: num('distance', start.distance ?? 48),
   });
   (window as unknown as { __valley: ValleyPage }).__valley = page;
   return page;
