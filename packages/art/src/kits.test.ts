@@ -125,7 +125,11 @@ describe('art kits', () => {
     for (const kit of kits) {
       const a = kit.build({ ...OPTS, seed: 42 }).getAttribute('color').array;
       const b = kit.build({ ...OPTS, seed: 42 }).getAttribute('color').array;
-      expect(Array.from(a), kit.id).toEqual(Array.from(b));
+      // (Told apart in a loop: a matcher over a million numbers is most of this test's time.)
+      expect(a.length, kit.id).toBe(b.length);
+      let differ = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differ++;
+      expect(differ, kit.id).toBe(0);
     }
   });
 
