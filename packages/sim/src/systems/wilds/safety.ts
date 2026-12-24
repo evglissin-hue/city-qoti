@@ -289,8 +289,13 @@ function pieces(
 function meansSomething(state: WorldState, tiles: readonly number[]): boolean {
   const on = new Set(tiles);
   const places = placeIndex(state);
-  for (const p of state.places)
-    if ((p.memories?.length ?? 0) > 0 && places.byId.get(p.id)?.tiles.some((t) => on.has(t))) return true;
+  for (const p of state.places) {
+    if ((p.memories?.length ?? 0) === 0) continue;
+    const at = places.byId.get(p.id)?.tiles ?? [];
+    // (A skaters' spot is a place at the edge of the ice, and lives by the water beside it as well.)
+    const ice = p.id.startsWith('ice:');
+    if (at.some((t) => on.has(t) || (ice && tiles.some((c) => apart(c, t) <= 1)))) return true;
+  }
   if (state.marks.some((mark) => on.has(mark.tile))) return true;
   if (state.hearth.sites.some((site) => site.tiles.some((t) => on.has(t)))) return true;
   const site = state.festival.plan?.site;

@@ -14,13 +14,14 @@ import { worldIndex } from '../../state/worldIndex';
 import { markCharmSoon, markChunks } from '../hearth/charm/dirty';
 import { SKATING_COMFORT } from '../hearth/charm/sources';
 import { bumpPlaceInputs } from '../places/inputs';
-import { findSkatingSpots } from '../seasons/place';
+import { atTheIce } from '../seasons/place';
 import { soilChanged } from '../townbook/achievable';
 import { refreshStairs } from '../traffic/streets';
 import { worldChanged } from '../../commands/util';
 import { decorView } from '../../view';
 import { walkable } from '../movement/grid';
-import { isRiver } from './land';
+import { apart, isRiver } from './land';
+import { around as tilesRound } from './turns/round';
 
 const S = MAP_SIZE;
 
@@ -205,23 +206,41 @@ export function changeGround(
     r.tile = dryGround(state, r.tile);
     r.move = null;
   }
-  keepSkaters(state);
+  keepSkaters(state, tiles);
   return before;
 }
 
-/** The skaters' spots were fixed at the freeze: one that is under the ice now is found again on the new bank. */
-function keepSkaters(state: WorldState): void {
+/** How far along the new bank a skaters' spot is looked for, when the old one has gone. */
+const NEW_SPOT = 10;
+
+/**
+ * The skaters' spots were fixed at the freeze, and each is a place like any other. One that these tiles put
+ * under the ice, or left high and dry, is found again at the nearest bit of the new bank; every other one
+ * on the river stays where somebody first fell over.
+ */
+function keepSkaters(state: WorldState, tiles: readonly number[]): void {
   const river = state.weather.river;
-  if (!river.frozen || !river.spots?.some((t) => !walkable(state, t))) return;
+  const { spots } = river;
+  if (!river.frozen || !spots) return;
+  const gone = spots.filter((t) => !atTheIce(state, t) && tiles.some((c) => apart(c, t) <= 1));
+  if (gone.length === 0) return;
+  const kept = spots.filter((t) => !gone.includes(t));
+  for (const t of gone) {
+    let next = -1;
+    for (const i of tilesRound([t], NEW_SPOT))
+      if (atTheIce(state, i) && !kept.includes(i) && (next < 0 || steps(i, t) < steps(next, t))) next = i;
+    if (next >= 0) kept.push(next);
+  }
+  river.spots = kept.sort((a, b) => a - b);
+  // Their little comfort goes and comes with them.
   const r = SKATING_COMFORT.radius;
-  const comfort = (spots: readonly number[]): void => {
-    for (const t of spots) {
-      const x = t % S;
-      const z = (t - x) / S;
-      markChunks(state, [x - r, z - r, x + r, z + r]);
-    }
-  };
-  comfort(river.spots);
-  river.spots = findSkatingSpots(state);
-  comfort(river.spots);
+  for (const t of [...gone, ...kept.filter((i) => !spots.includes(i))]) {
+    const x = t % S;
+    const z = (t - x) / S;
+    markChunks(state, [x - r, z - r, x + r, z + r]);
+  }
+}
+
+function steps(a: number, b: number): number {
+  return Math.abs((a % S) - (b % S)) + Math.abs(Math.floor(a / S) - Math.floor(b / S));
 }

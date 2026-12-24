@@ -92,6 +92,10 @@ export function standing(state: WorldState): Standing {
   };
 }
 
+/** Whether two tiles touch, corners and all. */
+const near = (a: number, b: number): boolean =>
+  Math.abs((a % S) - (b % S)) <= 1 && Math.abs(Math.floor(a / S) - Math.floor(b / S)) <= 1;
+
 const river = (w: number): boolean => w === Water.river || w === Water.riverDeep;
 
 /** The tiles that are not what they were, the river's depth aside (its bed shifts as it moves over). */
@@ -152,7 +156,14 @@ export function hurts(
 
   // Every place is where it was, can be walked to, and remembers what it remembered.
   const places = placeIndex(state);
+  const onIce = (list: readonly { id: string }[]): number =>
+    list.filter((p) => p.id.startsWith('ice:')).length;
+  say(onIce(places.places) >= onIce(before.places), 'there is less ice to skate on than there was');
   for (const p of before.places) {
+    // The edge of the ice goes where the river goes: a skaters' spot the move ran over is found again on the
+    // new bank. But only that one, and only while nothing has ever happened there.
+    const over = p.tiles.some((t) => made.some((x) => x.tiles.some((c) => near(c, t))));
+    if (p.id.startsWith('ice:') && over && p.memories === 0) continue;
     say(places.byId.get(p.id)?.tiles.join() === p.tiles.join(), `the place ${p.id} moved or went`);
     if (p.reached) say(nearReach(reach, p.tiles), `the way to ${p.id} went`);
     const left = state.places.find((r) => r.id === p.id)?.memories?.length ?? 0;
