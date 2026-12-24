@@ -397,11 +397,15 @@ export function displayOf(
 ): void {
   const mid = y0 + (y1 - y0) * 0.5;
   const at = o + depth * 0.5;
+  // The shop's own lamp hangs over the case: its goods keep some of their color after dark (glow 5).
+  const glow = s.glowNow;
+  s.glow(5);
   s.surface(SURFACE.woodGrain);
   faceBox(s, f, a, mid - 0.008, o + 0.004, b, mid, o + depth * 0.86, 0x8a6442);
   s.surface(SURFACE.plain);
   shelfOf(s, f, a + 0.012, b - 0.012, y0, at, mid - y0 - 0.01, wares, 0, seed);
   shelfOf(s, f, a + 0.012, b - 0.012, mid, at, y1 - mid, wares, 1, seed);
+  s.glow(glow);
 }
 
 // --- Lettering ------------------------------------------------------------------------------------------
