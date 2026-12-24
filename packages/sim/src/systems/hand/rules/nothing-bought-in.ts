@@ -1,5 +1,6 @@
 // Nothing Bought In: the carrier buys nothing for the town, and on the last evening it has so many days of
-// everything it uses put by, by the measure the Balances book keeps. The neighbors pay more for all of it
+// nearly everything it uses put by, by the measure the Balances book keeps (all but one of the five shelves:
+// a town that is growing never has its materials standing still). The neighbors pay more for all of it
 // meanwhile, which is the trouble. The term lapses with the card, the morning the larder is down to a day,
 // so nobody goes hungry for a principle.
 import { content } from '@qoti/content';
@@ -34,13 +35,15 @@ export const nothingBoughtIn: CardRule = {
   ask(state, def) {
     // A town that buys nothing anyway undertakes nothing; one with a bare larder should not.
     if (broughtLately(state) < def.n.bought! || larderDays(state) < def.n.start!) return null;
-    return thin(state, def.n.days!).length > 0 ? { target: GOOD_FAMILIES.length, data: [] } : null;
+    // Nor one that has as many shelves full already as the card would ask for.
+    const full = GOOD_FAMILIES.length - thin(state, def.n.days!).length;
+    return full < def.n.shelves! ? { target: def.n.shelves!, data: [] } : null;
   },
   hour(state, _ctx, u, def, hour) {
     // An hour before the cart comes, so that it comes with something on it.
     if (hour === CARRIER_HOUR - 1 && larderDays(state) < def.n.larder!) u.broken = true;
   },
-  count: (state, _u, def) => GOOD_FAMILIES.length - thin(state, def.n.days!).length,
+  count: (state, u, def) => Math.min(u.target, GOOD_FAMILIES.length - thin(state, def.n.days!).length),
   words(state, _u, def) {
     const short = thin(state, def.n.days!);
     return [

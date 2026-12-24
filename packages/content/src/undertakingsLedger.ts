@@ -35,7 +35,7 @@ export const noWheels: UndertakingDef = {
   ],
   terms: ['no-wheels'],
   rough: true,
-  n: { evenings: 5, hour: 19 },
+  n: { evenings: 4, hour: 19 },
   kept: [
     'On {value} evenings of a season with no wheels in it, every counter in {town} still had supper on it at seven. The porters would like it known that they have arms.',
     'Nothing rolled in {town} all season, and nothing ran out either. Several people have asked if it could always be like this, and the porters have asked them not to.',
@@ -64,7 +64,7 @@ export const nothingBoughtIn: UndertakingDef = {
   says: 'The cart comes up the valley road empty, on principle.',
   edge: 'And goes down it full: the neighbors pay a fifth more for all of it.',
   snag: 'What you are short of stays short. Down to a day of food, and it is over.',
-  ask: 'Have {days} days of everything put by on the last evening, all five shelves.',
+  ask: 'Have {days} days put by on the last evening, on {n} of the five shelves.',
   count: '{value} of {n} shelves hold {days} days. Thin: {thin}',
   how: 'Food, fuel, materials, wares and treats are the five. Make more of what is thin, or keep it back from the cart.',
   left: ['Forty timber, out of respect'],
@@ -73,7 +73,7 @@ export const nothingBoughtIn: UndertakingDef = {
   effects: [],
   terms: ['empty-cart'],
   rough: true,
-  n: { days: 3, pay: 20, larder: 100, bought: 6, start: 200 },
+  n: { shelves: 4, days: 3, pay: 20, larder: 100, bought: 6, start: 200 },
   kept: [
     '{town} went a whole season without sending for a thing. The carrier has taken it personally, and says so.',
     'Nothing came up the valley road but the carrier, who sat in the cart, looked at the hills and went home again with it full.',
