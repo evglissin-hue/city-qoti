@@ -213,12 +213,13 @@ export function leafPlaces(
   return out;
 }
 
-/** How far apart the sheets a gust shows on lie over the meadow (tiles); each is as wide again. */
+/** The side of a sheet a gust shows on (tiles). They lie edge to edge, one deep, on a lattice of the world's own. */
 export const SHEEN_STEP = 3;
 
 /**
- * Where a gust shows as it goes over open grass: sheets laid on a lattice of the world's own, each lying
- * along its ground, wherever nothing but grass grows. `r` and `g` are the ground's slope toward x and z.
+ * Where a gust shows as it goes over open grass: sheets lying along their ground, wherever nothing but grass
+ * grows under the whole of one. `r` and `g` are the ground's slope toward x and z, `b` the sides with no
+ * sheet beyond them (1 +x, 2 -x, 4 +z, 8 -z), where the strokes thin out instead of being cut off.
  */
 export function sheenPlaces(
   map: PlaceReader,
@@ -229,30 +230,44 @@ export function sheenPlaces(
   most: number,
 ): Place[] {
   const { road, water, occupant, tree } = map.layers;
-  const open = (x: number, z: number): boolean => {
-    const t = at(x, z);
-    return t >= 0 && !road?.[t] && !water?.[t] && !occupant?.[t] && !tree?.[t];
+  const S = SHEEN_STEP;
+  const known = new Map<number, boolean>();
+  const open = (cx: number, cz: number): boolean => {
+    const key = (cz + 512) * 2048 + cx + 512;
+    let v = known.get(key);
+    if (v === undefined) {
+      v = true;
+      for (let j = 0; v && j < S; j++)
+        for (let i = 0; v && i < S; i++) {
+          const t = at(cx * S + i, cz * S + j);
+          if (t < 0 || road?.[t] || water?.[t] || occupant?.[t] || tree?.[t]) v = false;
+        }
+      known.set(key, v);
+    }
+    return v;
   };
   const out: (Place & { d: number })[] = [];
-  const n = Math.ceil(reach / SHEEN_STEP);
-  const cx = Math.round(fx / SHEEN_STEP);
-  const cz = Math.round(fz / SHEEN_STEP);
+  const n = Math.ceil(reach / S);
+  const x0 = Math.floor(fx / S);
+  const z0 = Math.floor(fz / S);
   for (let j = -n; j <= n; j++)
     for (let i = -n; i <= n; i++) {
-      const x = (cx + i) * SHEEN_STEP;
-      const z = (cz + j) * SHEEN_STEP;
+      const cx = x0 + i;
+      const cz = z0 + j;
+      const x = (cx + 0.5) * S;
+      const z = (cz + 0.5) * S;
       const d = Math.hypot(x - fx, z - fz);
-      if (d > reach) continue;
-      // Open on all sides, or a sheet would lie over a path or against a wall.
-      const clear = [0.65, 1.3].every(
-        (o) => open(x + o, z) && open(x - o, z) && open(x, z + o) && open(x, z - o),
-      );
-      if (!open(x, z) || !clear) continue;
+      if (d > reach || !open(cx, cz)) continue;
       const y = help.groundY(x, z);
       const sx = (help.groundY(x + 1.2, z) - help.groundY(x - 1.2, z)) / 2.4;
       const sz = (help.groundY(x, z + 1.2) - help.groundY(x, z - 1.2)) / 2.4;
       if (Math.abs(sx) + Math.abs(sz) > 0.5) continue;
-      out.push({ x, y: y + 0.1, z, kind: FALLING.sheen, r: sx, g: sz, b: 0, high: 0, d });
+      const ends =
+        (open(cx + 1, cz) ? 0 : 1) +
+        (open(cx - 1, cz) ? 0 : 2) +
+        (open(cx, cz + 1) ? 0 : 4) +
+        (open(cx, cz - 1) ? 0 : 8);
+      out.push({ x, y: y + 0.1, z, kind: FALLING.sheen, r: sx, g: sz, b: ends, high: 0, d });
     }
   out.sort((a, b) => a.d - b.d || a.z - b.z || a.x - b.x);
   return out.slice(0, most);

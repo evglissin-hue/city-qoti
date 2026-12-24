@@ -9,6 +9,7 @@ import {
   leafPlaces,
   shedding,
   sheenPlaces,
+  SHEEN_STEP,
   shimmerPlaces,
   splashPlaces,
   type PlaceHelp,
@@ -133,24 +134,33 @@ describe('leaves', () => {
 });
 
 describe('a gust', () => {
-  it('shows on open grass only, lying along the ground, on a lattice that stays put', () => {
+  it('shows on open grass only, one sheet deep, lying along the ground, on a lattice that stays put', () => {
     const m = map();
     for (let z = 0; z < MAP_SIZE; z++) m.layers.road[tile(50, z)] = 3;
     for (let z = 40; z < 60; z++) for (let x = 60; x < 70; x++) m.layers.tree[tile(x, z)] = treeValue(3, 3);
     const slope: PlaceHelp = { ...HELP, groundY: (x) => x * 0.1 };
     const at = sheenPlaces(m, slope, 52, 50, 24, 400);
     expect(at.length).toBeGreaterThan(60);
+    const key = (p: { x: number; z: number }): string => `${p.x},${p.z}`;
+    const all = new Set(at.map(key));
+    expect(all.size).toBe(at.length);
+    const half = SHEEN_STEP / 2;
     for (const p of at) {
       expect(p.kind).toBe(FALLING.sheen);
-      expect(Math.abs(p.x - 50.5)).toBeGreaterThan(1);
-      expect(p.x > 59 && p.x < 71 && p.z > 39 && p.z < 61).toBe(false);
+      // Nothing but grass under any part of it.
+      for (let z = p.z - half + 0.5; z < p.z + half; z++)
+        for (let x = p.x - half + 0.5; x < p.x + half; x++) {
+          expect(m.layers.road[tile(x, z)]).toBe(0);
+          expect(m.layers.tree[tile(x, z)]).toBe(0);
+        }
       expect(p.r).toBeCloseTo(0.1, 5);
       expect(p.g).toBeCloseTo(0, 5);
+      // It says where there is no sheet beyond it, so its strokes can thin out there.
+      if (Math.hypot(p.x + SHEEN_STEP - 52, p.z - 50) < 24)
+        expect((p.b & 1) === 0, key(p)).toBe(all.has(key({ x: p.x + SHEEN_STEP, z: p.z })));
     }
-    const key = (p: { x: number; z: number }): string => `${p.x},${p.z}`;
-    const a = new Set(at.map(key));
     const moved = sheenPlaces(m, slope, 57, 51, 24, 400).map(key);
-    expect(moved.filter((k) => a.has(k)).length / moved.length).toBeGreaterThan(0.6);
+    expect(moved.filter((k) => all.has(k)).length / moved.length).toBeGreaterThan(0.6);
   });
 
   it('turns over the leaves of a wood, but not a pine or a sapling', () => {

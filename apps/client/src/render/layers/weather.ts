@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { drawDef } from '../defs';
 import type { WorldEnv } from '../env';
+import { riverSheets, STROKE_EDGE } from '../riverPaint';
 import { BOLT } from '../storm';
 import { groundY } from '../surface';
 import { glintAt } from '../air';
@@ -20,6 +21,7 @@ import {
   glintPlaces,
   leafPlaces,
   sheenPlaces,
+  SHEEN_STEP,
   shimmerPlaces,
   splashPlaces,
   type Place,
@@ -157,15 +159,15 @@ void main() {
     vAt = vec3(corner * 1.25 + seed.xy * 40.0 - vec2(t * 0.5, 0.0), seed.z);
     vTint.g = mix(8.0, 4.2, smoothstep(14.0, 46.0, -mv.z));
   } else if (vKind > 6.5) {
-    // A gust on long grass: a sheet lying on the ground, that shows only where the gust is on it.
-    vec2 along = uWindDir;
-    vec2 xz = place.xz + (along * corner.y + vec2(-along.y, along.x) * corner.x) * 6.0;
-    float gust = max(qGust(place.xz, t), max(qGust(place.xz + along * 2.6, t), qGust(place.xz - along * 2.6, t)));
-    vFade = step(0.02, gust);
-    vec2 off = xz - place.xz;
-    vAt = vec3(xz, 0.0);
-    mv = viewMatrix * vec4(xz.x, place.y + dot(off, tint.xy), xz.y, 1.0);
-    vFade *= (1.0 - smoothstep(0.75, 1.0, distance(place.xz, uFocus.xz) / (uSpan * 0.6))) * smoothstep(5.0, 11.0, distance(cameraPosition, place.xyz));
+    // A gust on long grass: a sheet lying on the ground, drawn only while the gust is somewhere on it.
+    float side = ${SHEEN_STEP.toFixed(1)};
+    vec2 xz = place.xz + corner * side;
+    float round_ = max(max(qGust(place.xz + vec2(side, side) * 0.5, t), qGust(place.xz - vec2(side, side) * 0.5, t)),
+      max(qGust(place.xz + vec2(side, -side) * 0.5, t), qGust(place.xz + vec2(-side, side) * 0.5, t)));
+    vAt = vec3(xz, qGust(xz, t));
+    mv = viewMatrix * vec4(xz.x, place.y + dot(xz - place.xz, tint.xy), xz.y, 1.0);
+    vFade = step(0.03, round_) * (1.0 - smoothstep(0.75, 1.0, distance(place.xz, uFocus.xz) / (uSpan * 0.6)))
+      * smoothstep(5.0, 11.0, distance(cameraPosition, place.xyz));
   } else if (vKind > 5.5) {
     // A bolt: one tall sheet standing far out over the hills, on the side the thunder is.
     vec3 way = vec3(sin(uBolt.x), 0.0, cos(uBolt.x));
@@ -214,7 +216,8 @@ uniform vec3 uSunColor;
 uniform float uNight;
 uniform float uTime;
 uniform vec3 uGrass;
-${WIND_GLSL}
+uniform vec2 uWindDir;
+uniform sampler2D uStrokes;
 varying vec2 vUv;
 varying float vKind;
 varying float vFade;
@@ -276,13 +279,18 @@ void main() {
     a = dab * step(hash2N(cell + 13.0), vFade * 0.7 * (1.0 - r * r)) * (0.3 + 0.25 * vTint.r);
     col = mix(uGrass * vec3(0.62, 0.72, 0.5), vec3(0.6, 0.68, 0.56), smoothstep(0.6, 1.0, vTint.r)) * (0.5 * uSky + 0.55 * uSunColor);
   } else if (vKind > 6.5) {
-    // Long grass laid over: strokes along the wind, crowded where the gust is at its height.
-    float gust = qGust(vAt.xy, uTime);
+    // Long grass laid over: the river's own strokes (riverPaint.ts), run along the wind instead of the bank,
+    // and pressed harder where the gust is at its height. One read a pixel.
+    float gust = vAt.z;
+    if (gust < 0.03) discard;
     vec2 along = vec2(dot(vAt.xy, uWindDir), dot(vAt.xy, vec2(-uWindDir.y, uWindDir.x)));
-    along.y += (noise2(along * 0.35) - 0.5) * 1.6;
-    float strokes = noise2(vec2(along.x * 0.85 - uTime * 0.5, along.y * 5.2)) * 0.62 + noise2(vec2(along.x * 2.1, along.y * 11.0)) * 0.38;
-    float r = length(c) * 2.0;
-    a = smoothstep(0.7 - 0.3 * gust, 0.84 - 0.24 * gust, strokes) * smoothstep(0.02, 0.4, gust) * (1.0 - smoothstep(0.55, 1.0, r)) * 0.32;
+    vec4 s = texture2D(uStrokes, vec2(along.x * 0.062 - uTime * 0.035, along.y * 0.17));
+    a = smoothstep(-0.03, 0.06, s.b - ${STROKE_EDGE.toFixed(2)} + (gust - 0.42) * 0.3) * smoothstep(0.03, 0.4, gust) * (0.45 + 0.55 * s.a) * 0.55;
+    // Where the grass ends the strokes thin out.
+    vec4 ends = step(vec4(0.5), mod(floor(vTint.b / vec4(1.0, 2.0, 4.0, 8.0) + 0.01), 2.0));
+    vec4 off = smoothstep(0.0, 0.3, vec4(1.0 - vUv.x, vUv.x, 1.0 - vUv.y, vUv.y));
+    vec4 kept = mix(vec4(1.0), off, ends);
+    a *= kept.x * kept.y * kept.z * kept.w;
     col = uGrass * (0.5 * uSky + 0.6 * uSunColor);
   } else if (vKind > 5.5) {
     // The bolt: a crooked line that never doubles back, thinner as it comes down, with two forks off it.
@@ -404,6 +412,7 @@ export function weatherLayer(): RenderLayer {
           uBolt: BOLT,
           uGlint: { value: 0 },
           uGrass: { value: new Vector3() },
+          uStrokes: { value: riverSheets().ripple },
         },
       });
       mesh = new Mesh(build(WEATHER_PARTICLES[env.critters]), material);
