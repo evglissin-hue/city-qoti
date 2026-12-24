@@ -30,7 +30,9 @@ import { kitLamp, lampQuality } from './lightMap';
 import { LAMP_ERA_PIN, WINDOW_HASH_GLSL } from './lighting';
 import { patchFrost } from './frost';
 import { patchHomes } from './homes';
+import { SNOW_LIE } from './snowLie';
 import { patchWallAo } from './wallAo';
+import { patchWet } from './wet';
 
 /**
  * Sky fresnel and sun glint as GLSL (`qFresnel`, `qSkyFresnel`, `qSunGlint`; see packages/art
@@ -47,6 +49,14 @@ const GLOW = 'vec3(1.0, 0.7, 0.36) * 2.4';
  * blow-out, so a clock face reads as a softly lit face with dark marks on it rather than a flame.
  */
 const DIAL = 'vec3(1.0, 0.87, 0.64) * 0.75';
+
+/**
+ * A lit window: a coal's orange, under white, so that at the blue hour a street of them is embers in a
+ * grate and by night they are still the warmest thing in the picture. They are all alight by dusk
+ * (`PANE_ON`), not by degrees with the dark as the lamps' pools are.
+ */
+const PANE = 'vec3(1.5, 0.74, 0.24)';
+const PANE_ON = 'smoothstep(0.1, 0.55, uNight)';
 
 /** The Old Age's flame: the glow's own color (a candle), so a valley before I4 looks as it did. */
 const CANDLE_FLAME = new Color(1.0, 0.7, 0.36);
@@ -230,7 +240,7 @@ function patchNightGlow(
             // After the owner's first night on the laptop: panes a third softer than flames (1.7, was
             // 2.4 like them), so lit windows glow rather than flare under the night's bloom.
             // A lamp the lamplighter lit (vFlame < 0) burns from dusk, LAMP_DUSK_FLOOR at least.
-            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? vFlameColor * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
+            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? vFlameColor * abs(vFlame) * 2.4 : ${PANE} * qRoomTint) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : vFlame != 0.0 ? uNight : ${PANE_ON});`
           : `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : ${GLOW}) * vGlow * uNight;`,
         // The moon's glint a twentieth of the sun's (its full strength on a well's water
         // bloomed into a cyan orb at night).
@@ -283,6 +293,7 @@ export function kitUniforms(env: WorldEnv): KitSurfaceUniforms {
     uSunColor: env.sunColor,
     uSnow: env.snow,
     uSnowColor: { value: new Color(0xf2f5f7) },
+    uSnowLie: SNOW_LIE,
     uSeasonTint: env.seasonTint,
     uSway: env.sway,
     uSwayTime: env.staticTime,
@@ -315,6 +326,8 @@ export function createWorldMaterial(env: WorldEnv, figure = false): MeshLambertM
     patchHomes(shader, env);
     // Icicles on the eaves and frost on the panes, in hard frost, up close (render/frost.ts).
     patchFrost(shader);
+    // Rain darkens what it falls on and makes it shine (render/wet.ts).
+    patchWet(shader, env);
     if (figure) patchFigureEdge(shader);
   };
   material.customProgramCacheKey = () => (figure ? 'qoti-lean-kit-figure' : 'qoti-lean-kit-world');

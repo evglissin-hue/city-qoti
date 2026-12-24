@@ -96,7 +96,7 @@ import { GpuTimer } from './gpuTimer';
 import { INK_LEAVES_OUT, InkPass, inkScale } from './ink';
 import { layerRoot, MOVING_LAYER, STATIC_LAYER } from './layerTags';
 import {
-  afterShower,
+  airDayOf,
   CLOUD_SPEED,
   pinShower,
   cloudShadeAt,
@@ -105,9 +105,25 @@ import {
   shaftsAt,
   sinceShower,
   skyCoverAt,
+  weatherOfDay,
+  type HoursWeather,
 } from './air';
-import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
+import {
+  AIR,
+  AIR_SUN,
+  applyShower,
+  applySun,
+  CLOUD,
+  CLOUD_SCALE,
+  hazeFor,
+  lightingAt,
+  STREET_AIR,
+  sunDiscAt,
+  underCloud,
+} from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
+import { applySnowLie } from './snowLie';
+import { BOLT, thunderAt } from './storm';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
 import { eraEveningAt } from './eraMoment';
@@ -595,7 +611,7 @@ export class Renderer implements RenderApi {
     const day = this.lookOverride.season !== null ? this.lookOverride.day : cal.day;
     const quarter = hour + Math.floor(minute / 15) / 4;
     // The day the air's moments are seeded from (the same on both laptops).
-    this.airDay = (cal.year - 1) * 4096 + season * 128 + day;
+    this.airDay = airDayOf({ year: cal.year, season, day });
     // The valley's very first day (no look override) has no winter behind it.
     const founding = this.lookOverride.season === null && cal.year === 1 && season === 0 && day === 1;
     const firstYear = this.lookOverride.season === null && cal.year === 1;
@@ -616,7 +632,10 @@ export class Renderer implements RenderApi {
     this.lightRevision++;
     const moon = moonAt(moonT);
     applyMoon(moon);
-    const l = lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest });
+    const l = underCloud(
+      lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest }),
+      this.env.overcast.value,
+    );
     this.lean.setNight(l.night);
     // A new era's first evening is graded warmer (render/eraMoment.ts).
     this.lean.setWarmth(eraEveningWarmth(l.warmth, eraEveningAt(this.mirror, this.mirror.tick.value, h)));
@@ -655,8 +674,11 @@ export class Renderer implements RenderApi {
     // The sun's cloud shadows (lighting.ts CLOUD) replace the old albedo shade, which ground.ts
     // still multiplies in: it stays at 0.
     this.env.clouds.value = 0;
+    // The snow's age, its thaw and its slush go by the same hour (render/snowLie.ts).
+    applySnowLie({ season, day, hour: h, today: this.airKind, frozen: this.env.frozen.value > 0.5 });
     this.env.windowShare.value = l.windowShare;
     this.env.smokeShare.value = l.smokeShare;
+    applySun(l, h);
     this.applyAir(h, l.night);
     this.invalidate();
   }
@@ -675,12 +697,13 @@ export class Renderer implements RenderApi {
   private applyAir(h: number, night: number): void {
     const e = this.env;
     const since = sinceShower(this.airKind, this.airDay, h);
+    applyShower(this.hours, windAt(this.weatherNow, this.airDay, h, this.mirror.weather.value?.wind).angle);
     const over = e.overcast.value;
     const shade = cloudShadeAt(over, night);
     CLOUD.value.z = shade.strength;
     CLOUD.value.w = shade.cover;
     const sun = this.sunDir;
-    AIR_SUN.value.set(sun.x, sun.y, sun.z, 0);
+    AIR_SUN.value.set(sun.x, sun.y, sun.z, sunDiscAt(h));
     AIR.value.set(
       mistAt(h, e.shown.season, since, e.fog.value, e.storm.value),
       shaftsAt(h, over),
@@ -694,7 +717,12 @@ export class Renderer implements RenderApi {
     const e = this.env;
     const n = this.weatherNow;
     // The way it blows is the sim's (the works' smoke drifts with it); the gusts are the hour's.
-    const w = windAt(n, this.airDay, e.shown.hour, this.mirror.weather.value?.wind);
+    const w = windAt(
+      { ...n, shelf: this.hours.shelf },
+      this.airDay,
+      e.shown.hour,
+      this.mirror.weather.value?.wind,
+    );
     const k = this.airPin.wind !== null ? 1 : Math.min(1, dt * 0.4);
     if (this.airPin.wind !== null) w.gust = this.airPin.wind;
     e.windGust.value += (w.gust - e.windGust.value) * k;
@@ -739,6 +767,8 @@ export class Renderer implements RenderApi {
   /** The weather's look, eased toward today's over a few seconds. */
   private readonly weatherNow: WeatherLook = { ...CLEAR_WEATHER };
   private weatherStep = '';
+  /** The weather as it stands at the hour shown (render/air.ts `weatherOfDay`). */
+  private hours: HoursWeather = { look: CLEAR_WEATHER, wet: 0, shelf: 0, gone: 0 };
   /** How wet the ground is after a shower, eased like the look. */
   private wetNow = 0;
 
@@ -755,10 +785,10 @@ export class Renderer implements RenderApi {
     const drought = pin === 'drought' || !!w?.events.some((e) => e.event === 'drought' && e.active);
     const kind = pin && pin !== 'drought' && pin !== 'frozen' ? (pin as WeatherKind) : w?.today;
     this.airKind = kind;
-    // A rain day's shower passes in the afternoon (render/air.ts), leaving the ground wet.
-    const shower = afterShower(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
-    const to = shower.look;
-    const wetTo = shower.wet;
+    // A rain day has a morning, a shower and an evening (render/air.ts).
+    this.hours = weatherOfDay(weatherLookFor(kind, drought), kind, this.airDay, this.env.shown.hour);
+    const to = this.hours.look;
+    const wetTo = this.hours.wet;
     const ice = w?.frozen || pin === 'frozen' ? 1 : 0;
     const f = this.env.frozen;
     let iced = false;
@@ -1099,6 +1129,7 @@ export class Renderer implements RenderApi {
       this.still.noteMove(now);
     }
     const resting = this.still.resting(now);
+    this.env.calm = this.rig.reducedMotion;
     if (this.env.motion) {
       this.env.time.value += dt;
       // Animation in static layers holds still while the camera rests (the cache is true).
@@ -1116,18 +1147,16 @@ export class Renderer implements RenderApi {
     if (drawLightMap(this.three, this.env)) dirty = true;
     this.updateLighting();
     if (this.updateWeather()) dirty = true;
-    // The storm's glow behind the clouds: a slow swell every eleven seconds or so, a few
-    // percent of brightness over more than a second, never a flash (accessibility).
-    const storm = this.env.storm.value;
-    let glow = 0;
-    if (storm > 0 && this.env.motion) {
-      const t = this.env.time.value / 11.3;
-      const phase = t - Math.floor(t);
-      const which = Math.floor(t) % 3;
-      if (phase < 0.22 && which !== 1) glow = storm * Math.sin((Math.PI * phase) / 0.22) ** 2;
-      dirty = true;
-    }
-    this.lean.setWeatherFrame(glow, this.env.sky.value, this.env.time.value);
+    // The storm's light (render/storm.ts): a blink of white and violet, a bolt over the hills, a glow behind
+    // the cloud; for calm motion the glow alone.
+    const thunder = thunderAt(
+      this.env.time.value,
+      this.env.motion ? this.env.storm.value : 0,
+      this.rig.reducedMotion,
+    );
+    BOLT.value.set(thunder.bearing, thunder.seed, thunder.bolt, 0);
+    if (this.env.storm.value > 0 && this.env.motion) dirty = true;
+    this.lean.setWeatherFrame(thunder.glow, this.env.sky.value, this.env.time.value, thunder.flash);
     if (this.env.fog.value > 0 && this.env.motion) dirty = true;
     this.drawLean(now, dirty, resting);
     this.stats.gpuMs = this.gpuTimer.ms;
@@ -1383,7 +1412,8 @@ export class Renderer implements RenderApi {
       width: this.container.clientWidth || 1,
       height: this.container.clientHeight || 1,
       night: this.night.value,
-      strength: this.penStrength,
+      // Fog takes the paint first, and lines left standing alone would be a coloring book.
+      strength: this.penStrength * (1 - 0.65 * this.env.fog.value * Math.min(1, this.viewDistance / 30)),
     });
   }
 

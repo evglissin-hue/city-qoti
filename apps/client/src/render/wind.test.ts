@@ -8,6 +8,17 @@ import { compassAngle, GUST_ALONG, GUST_SPEED, gustAt, WIND_GLSL, windAt, windUn
 const CLEAR = { storm: 0, rain: 0, fog: 0, overcast: 0 };
 
 describe('the wind', () => {
+  it('gets up ahead of a shower, and drops when the rain comes', () => {
+    const w = { storm: 0, rain: 0, fog: 0, overcast: 0.5 };
+    for (const day of [1, 9, 40]) {
+      const before = windAt({ ...w, shelf: 0 }, day, 9).gust;
+      const shelf = windAt({ ...w, shelf: 1 }, day, 10).gust;
+      const rain = windAt({ ...w, rain: 0.7, overcast: 0.75, shelf: 1 }, day, 12).gust;
+      expect(shelf).toBeGreaterThan(before + 0.2);
+      expect(shelf).toBeGreaterThan(rain);
+    }
+  });
+
   it('binds the uniforms its GLSL declares, from the env', () => {
     const env = createWorldEnv(new PerspectiveCamera());
     const u = windUniforms(env);

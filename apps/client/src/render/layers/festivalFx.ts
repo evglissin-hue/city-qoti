@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { audio } from '../../audio/api';
+import { BURSTS, SKY_BURSTS } from '../bursts';
 import { dayOfTick, eraShowDue } from '../eraMoment';
 import { setFestivalFinale } from '../festivalDance';
 import { activeSite, festivalSite, sitePosts } from '../festivalSite';
@@ -24,7 +25,7 @@ import { decorMatrix } from '../kitGeometry';
 import type { LayerContext, RenderLayer } from './types';
 
 const FLAMES_PER_FIRE = 3;
-const EMBERS_PER_FIRE = 6;
+const EMBERS_PER_FIRE = 14;
 const MAX_FIRES = 24;
 /** A show is this many rockets, one every SHOW_GAP seconds. */
 const ROCKETS = 16;
@@ -55,7 +56,7 @@ const FLAG_COLORS = [0xe9707a, 0xf3d35b, 0x8fb8d9, 0x9cc38a, 0xf4ecdd, 0xd99a5e]
  * rank-up or a sealed Charter (the `fireworks` together moment) and for a new era's first evening
  * (render/eraMoment.ts, in a solo valley too). Fireworks are gentle on purpose
  * (accessibility, 17-presentation.md): each burst blooms over a second and fades over three, in
- * soft colors, and nothing lights the sky or the town: no flashing.
+ * soft colors, and nothing lights the sky or the town: no flashing. The river mirrors them (render/bursts.ts).
  */
 export interface FestivalFxLayer extends RenderLayer {
   /**
@@ -310,20 +311,24 @@ export function festivalFxLayer(): FestivalFxLayer {
         }
         for (let k = 0; k < EMBERS_PER_FIRE; k++, ei++) {
           // Embers rise, wander and shrink away; no blinking.
-          const life = (time / 2.6 + k / EMBERS_PER_FIRE + f * 0.31) % 1;
+          const own = (k * 0.618) % 1;
+          const life = (time / (2.2 + 1.6 * own) + k / EMBERS_PER_FIRE + f * 0.31) % 1;
           const a = k * 2.4 + f;
+          const wide = 0.1 + 0.34 * own;
           p.set(
-            base.x + Math.sin(a + life * 3) * 0.12 * life,
-            base.y + 0.2 + life * 1.1,
-            base.z + Math.cos(a + life * 2) * 0.12 * life,
+            base.x + Math.sin(a + life * (2.5 + 3 * own)) * wide * life,
+            base.y + 0.2 + life * (0.9 + 1.5 * own),
+            base.z + Math.cos(a + life * (2 + 2.5 * own)) * wide * life,
           );
-          m.compose(p, q.identity(), sc.setScalar(Math.max(0.001, 1 - life)));
+          m.compose(p, q.identity(), sc.setScalar(Math.max(0.001, (1 - life) * (0.55 + 0.55 * own))));
           embers.setMatrixAt(ei, m);
         }
       }
       flames.instanceMatrix.needsUpdate = true;
       embers.instanceMatrix.needsUpdate = true;
     }
+    for (const b of SKY_BURSTS.at.value) b.w = 0;
+    let hung = 0;
     if (sparks) {
       let i = 0;
       let live = false;
@@ -350,6 +355,17 @@ export function festivalFxLayer(): FestivalFxLayer {
         sparks.setMatrixAt(i++, m);
         // The burst: a sphere of sparks blooming out, drooping and shrinking away.
         const b = t - RISE;
+        if (b > 0 && b < BURST && hung < BURSTS) {
+          const u = b / BURST;
+          SKY_BURSTS.at.value[hung]!.set(
+            rk.at.x,
+            rk.at.y + rk.height - u * u * 0.9,
+            rk.at.z,
+            Math.min(1, u * 3) * (1 - u),
+          );
+          SKY_BURSTS.color.value[hung]!.copy(rk.color);
+          hung++;
+        }
         for (let k = 0; k < SPARKS; k++, i++) {
           if (b <= 0 || b >= BURST) {
             m.compose(p.set(0, -50, 0), q.identity(), sc.setScalar(0.001));

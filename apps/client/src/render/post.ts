@@ -111,12 +111,15 @@ const DOWN_FRAGMENT = /* glsl */ `
   uniform sampler2D tSrc;
   uniform vec2 uTexel;
   varying vec2 vUv;
+  // One hot point (a glint far over white) would blur into a ball of light
+  // half a house across; nothing on screen needs more than this to read as bright.
+  vec3 held(vec2 uv) { return min(texture2D(tSrc, uv).rgb, vec3(6.0)); }
   void main() {
-    gl_FragColor = 0.25 * (
-      texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(1.0, -1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(-1.0, 1.0)) +
-      texture2D(tSrc, vUv + uTexel * vec2(1.0, 1.0)));
+    gl_FragColor = vec4(0.25 * (
+      held(vUv + uTexel * vec2(-1.0, -1.0)) +
+      held(vUv + uTexel * vec2(1.0, -1.0)) +
+      held(vUv + uTexel * vec2(-1.0, 1.0)) +
+      held(vUv + uTexel * vec2(1.0, 1.0))), 1.0);
   }
 `;
 
@@ -139,7 +142,9 @@ const BRIGHT_FRAGMENT = /* glsl */ `
     vec3 sum = vec3(0.0);
     for (int y = 0; y < 4; y++) {
       for (int x = 0; x < 4; x++) {
-        vec3 c = texelFetch(tSrc, clamp(base + ivec2(x, y), ivec2(0), last), 0).rgb;
+        // A glint can be a point many times over white: held to a lamp's own
+        // brightness it has a lamp's halo, not a ball of light the size of a house.
+        vec3 c = min(texelFetch(tSrc, clamp(base + ivec2(x, y), ivec2(0), last), 0).rgb, vec3(3.0));
         sum += c * smoothstep(uThreshold, uThreshold + 0.1, dot(c, vec3(0.2126, 0.7152, 0.0722)));
       }
     }
@@ -594,9 +599,15 @@ export class LeanFrame {
     this.look.uLookOvercast.value = w.overcast;
   }
 
-  /** The storm's slow glow (0 to 1), the fog's color and the wisps' clock, every frame. */
-  setWeatherFrame(glow: number, fogColor: { r: number; g: number; b: number }, time: number): void {
+  /** The storm's slow glow and its flash (0 to 1), the fog's color and the wisps' clock, every frame. */
+  setWeatherFrame(
+    glow: number,
+    fogColor: { r: number; g: number; b: number },
+    time: number,
+    flash = 0,
+  ): void {
     this.look.uLookGlow.value = glow;
+    this.look.uLookFlash.value = flash;
     this.look.uLookFogColor.value.setRGB(fogColor.r, fogColor.g, fogColor.b);
     this.look.uLookTime.value = time;
   }

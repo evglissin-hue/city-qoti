@@ -31,9 +31,12 @@ vec3 qSnowOn(vec3 n, vec2 sun, QTurf t) {
 
 /**
  * The ground under it. Needs SNOW_GLSL, WASH_GLSL, the ground AO, and of ground.ts the ground's normal
- * (`vQNormal`), a pixel's reach (`gQDx`, `gQDy`), the sun (`uSunDir`) and `uSnow`.
+ * (`vQNormal`), a pixel's reach (`gQDx`, `gQDy`), the sun (`uSunDir`), `uSnow`, what a road is made of
+ * (`gQPave`, layers/roads.ts) and how it shines (`gQGloss`).
  */
 export const SNOWFIELD_GLSL = /* glsl */ `
+// How the snow lies today (snowLie.ts): x how deep, y how thawed on the south, z how trodden, w how new.
+uniform vec4 uSnowLie;
 // How the open ground lies, set where its sward is read: a crown or a hollow (1 to -1), whether it was ever
 // plowed (not the heath, nor a lawn), and how much on it stands up through snow (heath, long grass).
 vec3 gQLies = vec3(0.0);
@@ -69,7 +72,9 @@ vec3 qSnowfield(vec3 col, vec2 wp, QTurf t, float road, float above, float ao, f
   // Where it is thin what grows comes through, stroke by stroke.
   float south = clamp(n.z * 3.5, 0.0, 1.0);
   float foot = 1.0 - smoothstep(0.5, 0.74, ao);
-  float thin = 0.1 + south * 0.55 + max(gQLies.x, 0.0) * 0.4 + gQLies.z * 0.6 + foot * 0.5 - ridge * 0.22 - max(heap, 0.0) * 0.6;
+  // (Everywhere the first evening, when it is a dusting; least the morning after a new fall.)
+  float thin = 0.1 + south * (0.3 + 0.45 * uSnowLie.y) + max(gQLies.x, 0.0) * 0.4 + gQLies.z * 0.6 + foot * 0.5 - ridge * 0.22 - max(heap, 0.0) * 0.6
+    + (1.0 - uSnowLie.x) * 0.42 - uSnowLie.w * 0.22;
   thin = clamp(thin, 0.0, 1.0) * smoothstep(0.36, 0.72, t.blot.b * 0.55 + t.broad.r * 0.45 + foot * 0.4);
   if (thin > 0.01) {
     mat2 grows = lie * ${f(1 / TUFT_SPAN)};
@@ -83,10 +88,20 @@ vec3 qSnowfield(vec3 col, vec2 wp, QTurf t, float road, float above, float ao, f
   // What lies under it shows a little (furrows, darker kerbs), more where it is thin.
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   cover *= mix(1.0, 0.7 + 0.6 * clamp(lum * 2.5, 0.0, 1.0), 0.3 * open);
-  // Trodden roads: thinner, in lines along the way, so the streets still read.
-  if (road > 0.5) {
+  // Roads are trodden: a little at dawn, to slush by the middle of the morning, gray where feet have
+  // packed it and wet and brown in the wheels' two lines, whitened again by every new fall. So the streets
+  // read, and a busy one says so.
+  if (road > 0.02) {
+    float way = smoothstep(0.1, 0.6, road);
     float tread = qNoise(vec2(wp.x * 5.0, wp.y * 0.7)) * qNoise(vec2(wp.x * 0.7, wp.y * 5.0));
-    cover *= 0.3 + 0.28 * smoothstep(0.15, 0.45, tread);
+    float middle = gQPave.x > 0.5 ? max(gQPave.y + 0.43, 0.0) : 0.3;
+    float wheel = max(gQPave.x * (1.0 - smoothstep(0.03, 0.075, abs(middle - 0.17))), gQPave.w) * (0.6 + 0.4 * qNoise(wp * 2.1));
+    float busy = uSnowLie.z * (0.6 + 0.55 * qNoise(wp * 0.3 + 7.0));
+    float bare = clamp(busy * (0.45 + 0.9 * wheel + 0.5 * (1.0 - smoothstep(0.12, 0.4, tread))), 0.0, 1.0);
+    white = mix(white, mix(qSrgb(vec3(0.73, 0.75, 0.82)), qSrgb(vec3(0.55, 0.52, 0.51)), bare), way * busy * 0.85);
+    cover *= 1.0 - way * bare * (0.62 + 0.2 * uSnowLie.y);
+    // Slush holds water once the sun is on it.
+    gQGloss = max(gQGloss, way * bare * (0.25 + 0.7 * uSnowLie.y));
   }
   return mix(col, white, clamp(cover * uSnow, 0.0, 0.97));
 }

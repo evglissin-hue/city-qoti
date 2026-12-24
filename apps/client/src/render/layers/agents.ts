@@ -90,6 +90,7 @@ import {
   type PerspectiveCamera,
   type Scene,
 } from 'three';
+import { weatherAtTick } from '../air';
 import { fpToWorld, hash2, levelY } from '../coords';
 import { kitLamp } from '../lightMap';
 import { kitUniforms } from '../material';
@@ -1291,7 +1292,7 @@ export function agentsLayer(): AgentsLayer {
 
   function draw(dt: number): boolean {
     winter = (ctx?.env?.snow.value ?? 0) > 0.4;
-    const today0 = ctx?.mirror.weather.value?.today;
+    const today0 = weatherAtTick(ctx?.mirror.weather.value?.today, ctx?.mirror.tick.value ?? 0) ?? undefined;
     raining = today0 === 'rain' || today0 === 'storm';
     if (!ctx) return false;
     const mirror = ctx.mirror;

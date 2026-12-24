@@ -50,6 +50,8 @@ export interface WorldEnv {
   /** The ground point the camera looks at, and the camera itself, for level of detail. */
   focus: Vector3;
   camera: PerspectiveCamera;
+  /** The player asked for less motion (the camera's own flag, set by the renderer every frame). */
+  calm?: boolean;
   /** Ambient motion is on (Medium and High): animated layers keep the frame loop drawing. */
   motion: boolean;
   /** Decor detail distance in tiles for the active quality preset (small props fade out beyond). */

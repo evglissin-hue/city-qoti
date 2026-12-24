@@ -9,6 +9,10 @@ import {
   NO_LAMP_TOWN,
   placeEraAt,
   smokeShareAt,
+  sunAt,
+  sunDiscAt,
+  sunLineAt,
+  underCloud,
   valleyLampEra,
 } from './lighting';
 
@@ -34,13 +38,137 @@ describe('the hours of the light', () => {
   });
 
   it('warms the lit side at golden hour and dusk while the shade keeps a cool fill', () => {
-    for (const hour of [18.2, 19.2]) {
+    for (const hour of [17.5, 18.2, 19.2]) {
       const l = lightingAt(hour);
       // The sun is warm: far more red than blue.
       expect(l.sun.r - l.sun.b).toBeGreaterThan(0.4);
       // The sky's fill is cool: at least as blue as it is red, so shade does not turn rose.
       expect(l.hemiSky.b).toBeGreaterThanOrEqual(l.hemiSky.r);
     }
+  });
+});
+
+/** The light flat ground takes at an hour (its luma): the sun as it bends into the grass, and the sky's. */
+function onGround(hour: number): { sun: number; sky: number; all: number } {
+  const l = lightingAt(hour);
+  const luma = (c: { r: number; g: number; b: number }): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const up = l.sunDir[1] / Math.hypot(...l.sunDir);
+  const sun = (l.sunIntensity * luma(l.sun) * (up + l.wrap)) / (1 + l.wrap);
+  const sky = l.hemiIntensity * luma(l.hemiSky);
+  return { sun: sun * l.exposure, sky: sky * l.exposure, all: (sun + sky) * l.exposure };
+}
+
+describe("the sun's road", () => {
+  /** Where the default camera stands, seen from what it looks at (degrees from +z toward +x). */
+  const CAMERA = 25;
+
+  it('comes up on the right of the default camera and goes down on its left, low at both ends', () => {
+    expect(sunAt(6).bearing).toBeGreaterThan(CAMERA + 35);
+    expect(sunAt(18).bearing).toBeLessThan(CAMERA - 100);
+    expect(sunAt(6).height).toBeLessThan(9);
+    expect(sunAt(18.5).height).toBeLessThan(10);
+    expect(sunAt(12).height).toBeGreaterThan(44);
+    // Never on the horizon itself, where a shadow map has nothing to say.
+    for (let h = 0; h < 24; h += 0.25) expect(sunAt(h).height).toBeGreaterThan(3);
+  });
+
+  it('moves a shadow by less than five degrees on a step of the light', () => {
+    for (let h = 5; h < 20.75; h += 0.25) {
+      const a = sunAt(h);
+      const b = sunAt(h + 0.25);
+      expect(Math.abs(b.bearing - a.bearing)).toBeLessThan(5);
+      expect(Math.abs(b.height - a.height)).toBeLessThan(2.8);
+      expect(b.bearing).toBeLessThanOrEqual(a.bearing);
+    }
+  });
+
+  it('sets the disc behind the hills while its light still stands on the roofs', () => {
+    expect(sunDiscAt(18)).toBeGreaterThan(0.08);
+    expect(sunDiscAt(19.75)).toBeLessThan(0);
+    expect(sunDiscAt(12)).toBeGreaterThan(0.6);
+    expect(sunDiscAt(5)).toBeLessThan(0);
+  });
+});
+
+describe('light round the clock', () => {
+  it('goes from hour to hour with no jump', () => {
+    for (let h = 0; h < 24; h += 0.25) {
+      const a = onGround(h).all;
+      const b = onGround(h + 0.25).all;
+      expect(Math.abs(b - a) / Math.max(a, b), `${h}`).toBeLessThan(0.3);
+    }
+  });
+
+  it('is brightest in the middle of the day, and a golden hour is still an hour of day', () => {
+    const noon = onGround(12).all;
+    expect(onGround(18).all).toBeLessThan(noon);
+    // It was a third of noon's, which is what made it brown.
+    expect(onGround(18).all).toBeGreaterThan(noon * 0.62);
+    expect(onGround(7.5).all).toBeGreaterThan(noon * 0.62);
+    expect(onGround(20).all).toBeLessThan(noon * 0.45);
+    expect(onGround(23).all).toBeLessThan(noon * 0.4);
+  });
+
+  it('sets a warm sun against a cool shade, furthest apart at the ends of the day', () => {
+    for (const hour of [6, 7.25, 9, 12, 16.5, 18, 19]) {
+      const l = lightingAt(hour);
+      expect(l.sun.r, `${hour}`).toBeGreaterThan(l.sun.b);
+      expect(l.hemiSky.b, `${hour}`).toBeGreaterThan(l.hemiSky.r);
+    }
+    const apart = (hour: number): number => {
+      const l = lightingAt(hour);
+      return l.sun.r / l.sun.b / (l.hemiSky.r / l.hemiSky.b);
+    };
+    expect(apart(18)).toBeGreaterThan(apart(12) * 3);
+    expect(apart(6)).toBeGreaterThan(apart(12) * 2);
+  });
+
+  it('has a blue hour between the last of the sun and the night', () => {
+    const l = lightingAt(20);
+    expect(l.hemiSky.b).toBeGreaterThan(l.hemiSky.r * 2);
+    // Every window that will be lit is lit by then (material.ts, PANE_ON).
+    expect(l.night).toBeGreaterThan(0.55);
+    expect(l.windowShare).toBeGreaterThan(0.7);
+  });
+});
+
+describe('the light under a cloud', () => {
+  it('is the hour’s own under a broken sky, and slate under a storm', () => {
+    for (const hour of [7, 12, 18, 19, 20]) {
+      const l = lightingAt(hour);
+      expect(underCloud(l, 0.4)).toBe(l);
+      const s = underCloud(l, 1);
+      for (const c of [s.sky, s.band, s.skyTop]) expect(c.b, `${hour}`).toBeGreaterThan(c.r);
+      expect(s.sky.r).toBeLessThan(l.sky.r);
+      expect(s.warmth).toBeLessThanOrEqual(l.warmth * 0.35 + 1e-9);
+      // What is not color stays the hour's.
+      expect(s.night).toBe(l.night);
+      expect(s.sunDir).toEqual(l.sunDir);
+    }
+  });
+});
+
+describe('the line of first and last light', () => {
+  it('comes down the valley in the morning: the hills, the roofs, the street', () => {
+    let last = Infinity;
+    for (let h = 5; h <= 6.5; h += 0.25) {
+      const l = sunLineAt(h);
+      expect(l.soft).toBeGreaterThan(0);
+      expect(l.height).toBeLessThan(last);
+      last = l.height;
+    }
+    // A roof stands about four tiles up, the street about one.
+    expect(sunLineAt(5.75).height).toBeGreaterThan(4);
+    expect(sunLineAt(6.25).height).toBeLessThan(4);
+    expect(sunLineAt(6.25).height).toBeGreaterThan(1);
+  });
+
+  it('is clear of the valley all day, and goes back up it in the evening', () => {
+    for (let h = 7.25; h <= 18.75; h += 0.25) expect(sunLineAt(h).soft, `${h}`).toBe(0);
+    expect(sunLineAt(19.25).height).toBeGreaterThan(1);
+    expect(sunLineAt(19.5).height).toBeGreaterThan(sunLineAt(19.25).height);
+    expect(sunLineAt(0).soft).toBe(0);
+    expect(sunLineAt(23).soft).toBe(0);
   });
 });
 
