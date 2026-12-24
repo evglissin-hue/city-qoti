@@ -1,4 +1,12 @@
-import { bowGeometry, kitById, PLAQUE_FACES, ropePeg, taperCrock, type PlaqueFace } from '@qoti/art';
+import {
+  bowGeometry,
+  kitById,
+  PLAQUE_FACES,
+  ropePeg,
+  taperCrock,
+  type PlaqueFace,
+  type SaplingAge,
+} from '@qoti/art';
 import {
   alongOf,
   asideOf,
