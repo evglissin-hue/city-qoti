@@ -173,7 +173,7 @@ function worms(out: Signs, tiles: readonly number[]): Signs {
     out.glows.push({
       x: p.x + (h - 0.5) * 0.16,
       z: p.z + (chance(p.x, p.z, 512) - 0.5) * 0.16,
-      r: 0.035 + h * 0.03,
+      r: 0.045 + h * 0.045,
       tone: 'leaf',
     });
   }
@@ -373,19 +373,19 @@ function straight(ax: number, az: number, bx: number, bz: number, step = 0.24): 
   ]);
 }
 
-/** Old gold, in short lengths with gaps between them, round what the hill means to move. */
-function hem(out: Signs, tiles: readonly number[], tone: Tone = 'gold'): Signs {
-  let run: Loop = [];
-  edge(tiles, 0.16).forEach((p, k) => {
-    if (p.first || k % 4 === 3) {
-      if (run.length > 1) out.lines.push({ path: run, tone });
-      run = [];
-      if (k % 4 === 3) return;
-    }
-    run.push([p.x, p.z]);
-  });
-  if (run.length > 1) out.lines.push({ path: run, tone });
-  if (tone === 'gold') out.ground.push({ tiles: [...tiles], tone });
+/** Old gold round what the hill means to move: a glint here and there, as where a spade has turned up mica. */
+function hem(out: Signs, tiles: readonly number[]): Signs {
+  for (const p of edge(tiles, 0.36)) {
+    const h = chance(p.x, p.z, 585);
+    if (h < 0.25) continue;
+    out.glows.push({
+      x: p.x + (h - 0.5) * 0.2,
+      z: p.z + (chance(p.x, p.z, 586) - 0.5) * 0.2,
+      r: 0.026 + h * 0.026,
+      tone: 'gold',
+    });
+  }
+  out.ground.push({ tiles: [...tiles], tone: 'gold' });
   return out;
 }
 
@@ -502,7 +502,7 @@ function wet(move: Marked): Signs {
       });
     }
   });
-  return hem(out, move.tiles, 'gold');
+  return out;
 }
 
 /** A cold corner: white in the morning, and still white at noon. */
@@ -517,7 +517,7 @@ function rimed(move: Marked): Signs {
         r: 0.018 + chance(X(t), Z(t), 613 + k) * 0.03,
         tone: 'rime',
       });
-  return hem(out, move.tiles, 'rime');
+  return out;
 }
 
 /** What each move shows of itself while it is still to come, by its id. */

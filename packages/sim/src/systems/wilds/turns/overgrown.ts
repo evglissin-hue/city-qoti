@@ -14,8 +14,9 @@ const S = MAP_SIZE;
 const LEAST = 3;
 const MOST = 9;
 const QUIET = 1;
-/** Trees within two tiles: enough that it goes through somewhere. */
+/** Trees within two tiles: enough that it goes through somewhere, and best when it can still be seen from above. */
 const TREES = 3;
+const SEEN = 16;
 
 /** A piece of path nobody has set foot on, out of everybody's way. */
 function quiet(land: Land, i: number): boolean {
@@ -61,7 +62,9 @@ export const overgrown: WildTurn = {
           ground(
             mine.map((j) => [j, j === mid ? WILD_PARTS.bramble : WILD_PARTS.overgrown]),
             mid,
-            Math.min(40, trees) + mine.length * 3 + Math.floor(nearness(land, mid) / 3),
+            (trees <= SEEN ? trees * 2 : Math.max(0, 2 * SEEN - (trees - SEEN))) +
+              mine.length * 3 +
+              Math.floor(nearness(land, mid) / 3),
           ),
         );
       }

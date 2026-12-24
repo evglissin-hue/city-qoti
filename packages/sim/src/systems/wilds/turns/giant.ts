@@ -3,7 +3,7 @@
 // seat for whoever does not; the beetles have a view of their own.
 import { WILD_PARTS } from '@qoti/content';
 import { MAP_SIZE } from '../../../constants';
-import { Terrain, TREE_MATURE, treeSpecies, treeStage, treeValue } from '../../../map/layers';
+import { Terrain, TREE_MATURE, TREE_SPECIES, treeSpecies, treeStage, treeValue } from '../../../map/layers';
 import { roll } from '../../../rng/roll';
 import { isFree, nearness } from '../land';
 import { treesRound } from './round';
@@ -19,8 +19,8 @@ const WAYS: readonly (readonly [step: number, rot: number])[] = [
 ];
 /** Trees near it: it is one of the wood's, and stands at its edge. */
 const COMPANY = [5, 30] as const;
-/** Pines go over by the roots and nobody sits on them: it is a tree with a crown. */
-const PINE = 3;
+/** It is a tree people have looked up at: an oak for choice, or a maple. A rowan that comes down is firewood. */
+const GIANTS: ReadonlySet<number> = new Set([TREE_SPECIES.oak, TREE_SPECIES.maple]);
 
 export const giant: WildTurn = {
   id: 'giant',
@@ -33,7 +33,7 @@ export const giant: WildTurn = {
       for (let x = 14; x < S - 14; x++) {
         const i = z * S + x;
         const v = m.tree[i]!;
-        if (!v || treeStage(v) < TREE_MATURE || treeSpecies(v) === PINE || !isFree(land, i)) continue;
+        if (!v || treeStage(v) < TREE_MATURE || !GIANTS.has(treeSpecies(v)) || !isFree(land, i)) continue;
         const near = nearness(land, i);
         if (near === 0 || land.home[i]! < 4) continue;
         const trees = treesRound(state, [i], 3);
@@ -55,7 +55,7 @@ export const giant: WildTurn = {
                 [b, WILD_PARTS.crown],
               ],
               a,
-              near * 2 + (treeSpecies(v) === 1 ? 12 : 0) + roll(state, 'wilds-giant', 8, i),
+              near * 2 + (treeSpecies(v) === TREE_SPECIES.oak ? 24 : 0) + roll(state, 'wilds-giant', 8, i),
             ),
           );
           break;

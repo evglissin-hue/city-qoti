@@ -64,7 +64,8 @@ export function idlePath(state: WorldState, ctx: SimCtx, where: 'wood' | 'slope'
     const end = tiles.slice(0, 6);
     if (!end.every((t) => isFree(land, t))) continue;
     if (where === 'wood') {
-      found.push({ tiles, score: treesRound(state, end, 2) * 4 - tiles.length });
+      // (Through the trees, not under them: a walk is for looking about.)
+      found.push({ tiles, score: 60 - Math.abs(treesRound(state, end, 2) - 13) * 4 - tiles.length });
       continue;
     }
     if (end.slice(0, 3).some((t) => over(land, t).length === 0)) continue;

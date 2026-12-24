@@ -3,6 +3,7 @@
 // hair above the grass and draped over it, all in one list for one mesh (layers/wilds.ts). Light keeps its own
 // brightness at night, and what is dark is only a shade over whatever is under it, so none of it needs the sun.
 import type { Loop } from './contour';
+import { hash2 } from './coords';
 import type { Signs, Tone } from './wildsSigns';
 
 type Rgb = readonly [number, number, number];
@@ -23,18 +24,20 @@ const LINES: Readonly<Record<Tone, readonly [alpha: number, half: number]>> = {
   rime: [0.7, 0.06],
 };
 /** The light over the ground itself, and what wet and frost do to it. */
-const WASHES: Readonly<Record<Tone | 'damp', readonly [Rgb, number]>> = {
-  ice: [TONES.ice, 0.13],
-  leaf: [TONES.leaf, 0.1],
-  gold: [TONES.gold, 0.1],
-  rime: [TONES.rime, 0.5],
-  damp: [[0.05, 0.07, 0.04], 0.34],
+const WASHES: Readonly<Record<Tone | 'damp', readonly [color: Rgb, alpha: number, rim: number]>> = {
+  ice: [TONES.ice, 0.15, 0.4],
+  leaf: [TONES.leaf, 0.12, 0.2],
+  gold: [TONES.gold, 0.14, 0.15],
+  rime: [TONES.rime, 0.72, 0],
+  damp: [[0.05, 0.07, 0.04], 0.42, 0],
 };
 const SOIL: Rgb = [0.13, 0.08, 0.05];
 const LIP: Rgb = [0.86, 0.8, 0.64];
 const GRASS: Rgb = [0.05, 0.16, 0.04];
 
 const LIFT = 0.03;
+/** How far in from its edge marked ground is at its thickest (tiles). */
+const SOFT = 0.7;
 const TAU = Math.PI * 2;
 
 /** Triangles of color laid on the ground. */
@@ -89,19 +92,22 @@ export class Flat {
     }
   }
 
-  /** The tiles themselves, their outer edges faded so that they are ground and not squares. */
-  wash(tiles: readonly number[], size: number, c: Rgb, alpha: number): void {
+  /** The tiles themselves: thickest well inside, and `rim` of it at the edge, which wanders, so they are ground and not squares. */
+  wash(tiles: readonly number[], size: number, c: Rgb, alpha: number, rim: number): void {
     const mine = new Set(tiles);
-    const N = 4;
-    // How far in a corner of the fine grid is: 0 on the edge of the marked ground, 1 a half tile into it.
+    const N = 5;
     const inside = (x: number, z: number): number => {
-      let least = 1;
-      for (let dz = -1; dz <= 1; dz++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const [tx, tz] = [Math.floor(x + dx * 0.5 - 1e-6 * dx), Math.floor(z + dz * 0.5 - 1e-6 * dz)];
-          if (!mine.has(tz * size + tx)) least = Math.min(least, dx === 0 || dz === 0 ? 0 : 0.35);
+      let least = SOFT;
+      const [cx, cz] = [Math.floor(x), Math.floor(z)];
+      for (let tz = cz - 1; tz <= cz + 1; tz++)
+        for (let tx = cx - 1; tx <= cx + 1; tx++) {
+          if (mine.has(tz * size + tx)) continue;
+          const dx = Math.max(tx - x, x - tx - 1, 0);
+          const dz = Math.max(tz - z, z - tz - 1, 0);
+          least = Math.min(least, Math.hypot(dx, dz));
         }
-      return least;
+      const t = Math.max(0, least / SOFT - hash2(Math.round(x * 5), Math.round(z * 5), 621) * 0.3);
+      return Math.min(1, t * 1.25);
     };
     for (const t of tiles) {
       const [x0, z0] = [t % size, Math.floor(t / size)];
@@ -109,7 +115,7 @@ export class Flat {
         for (let i = 0; i < N; i++) {
           const corner = (u: number, v: number): void => {
             const [x, z] = [x0 + (i + u) / N, z0 + (j + v) / N];
-            this.put(x, z, c, alpha * (0.35 + 0.65 * inside(x, z)), LIFT * 0.7);
+            this.put(x, z, c, alpha * (rim + (1 - rim) * inside(x, z)), LIFT * 0.7);
           };
           corner(0, 0);
           corner(0, 1);
