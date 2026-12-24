@@ -95,6 +95,8 @@ const STORK_REACH = 90;
 
 /** Rooks in the wood by the town, by the critters' preset. */
 export const ROOKS: Record<'none' | 'some' | 'all', number> = { none: 0, some: 12, all: 20 };
+/** A rook's size: twice life, or it is a speck from over the town. */
+const ROOK_SIZE = 1;
 /** How far from the town's middle the rooks' wood is looked for, and how far their fields are from it (tiles). */
 const ROOKERY = [9, 46] as const;
 
@@ -601,7 +603,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
         )
           continue;
         pl ??= flierPools('rook');
-        place(x, groundY(ctx.mirror, x, z), z, w.heading, w.bow, w.roll, 1.15);
+        place(x, groundY(ctx.mirror, x, z), z, w.heading, w.bow, w.roll, ROOK_SIZE);
         pl.perch!.push(base);
         birdsShown.rook++;
         birdsSpots.rooks = [x, z, 0];
@@ -620,7 +622,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
           hash(i, 17) * 6.283 + Math.floor(t / 7) * 1.1,
           0.12 * Math.max(0, Math.sin(t * 2.2)) ** 6,
           0,
-          1.15,
+          ROOK_SIZE,
         );
         pl.perch!.push(base);
         continue;
@@ -636,7 +638,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
         Math.atan2(dx, dz),
         Math.max(-0.7, Math.min(0.7, -Math.atan2(b.y - a.y, run))),
         0.18 * Math.sin(local * 0.9 + i),
-        1.15,
+        ROOK_SIZE,
       );
       pl.body.push(base);
       // Rowing, with a glide thrown in.
@@ -725,39 +727,39 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     birdsSpots.owl = [a.x, a.z, a.y];
   }
 
-  /** The robin's house: the nearest home with a garden or a yard, on the days the seed gives it one. */
+  /** The robin's spade: in the grass beside the nearest home the seed gives one to these two days. */
   function findSpade(now: ShownTime, fx: number, fz: number): (Spot & { seed: number }) | null {
     if (!ctx) return null;
     const mm = ctx.mirror;
-    let near = 24 * 24;
-    let house = -1;
+    const homes = new Set<number>();
+    for (const h of mm.households.values()) homes.add(h.homeId);
+    let near = 24;
+    let best: (Spot & { seed: number }) | null = null;
     for (const b of mm.buildings.values()) {
-      const d = (b.x - fx) ** 2 + (b.z - fz) ** 2;
-      if (
-        d >= near ||
-        b.stage !== 'built' ||
-        hash2(b.id, now.season * 7 + Math.floor(now.day / 2), 1031) >= 0.4
-      )
-        continue;
-      const def = drawDef(b.def);
-      const kit = def ? kitById.get(artKitId(def.art)) : undefined;
-      if (!kit?.anchors) continue;
-      const a = kit.anchors(buildingKitOptions(b));
-      if (!a.garden && !a.yard) continue;
-      near = d;
-      house = b.id;
+      const far = Math.hypot(b.x - fx, b.z - fz);
+      if (far >= near || !homes.has(b.id) || b.stage !== 'built') continue;
+      if (hash2(b.id, now.season * 7 + Math.floor(now.day / 2), 1031) >= 0.4) continue;
+      // The free tile against its walls that the hash likes best.
+      let [bx, bz, most] = [0, 0, -1];
+      for (let z = b.z - 1; z <= b.z + 6; z++)
+        for (let x = b.x - 1; x <= b.x + 6; x++) {
+          if (mm.occupant(x, z) || mm.road(x, z) || mm.water(x, z) || mm.tree(x, z)) continue;
+          const by = [
+            mm.occupant(x + 1, z),
+            mm.occupant(x - 1, z),
+            mm.occupant(x, z + 1),
+            mm.occupant(x, z - 1),
+          ];
+          if (!by.includes(b.id)) continue;
+          const h = hash2(x, z, 1033 + b.id);
+          if (h > most) [bx, bz, most] = [x, z, h];
+        }
+      if (most < 0) continue;
+      near = far;
+      const [x, z] = [bx + 0.3 + 0.4 * hash2(b.id, 3, 1033), bz + 0.3 + 0.4 * hash2(b.id, 5, 1033)];
+      best = { x, y: groundY(mm, x, z), z, seed: b.id };
     }
-    const b = mm.buildings.get(house);
-    if (!b) return null;
-    const a = kitById.get(artKitId(drawDef(b.def)!.art))!.anchors!(buildingKitOptions(b));
-    const plot = (a.garden ?? a.yard)!;
-    p.set(
-      plot.center[0] + (hash2(b.id, 3, 1033) - 0.5) * plot.size[0] * 0.6,
-      0,
-      plot.center[2] + (hash2(b.id, 5, 1033) - 0.5) * plot.size[1] * 0.6,
-    );
-    p.applyMatrix4(buildingMatrix(b.def, b.x, b.z, b.rot, standLevel(mm, b.def, b.x, b.z, b.rot), m));
-    return { x: p.x, y: groundY(mm, p.x, p.z), z: p.z, seed: b.id };
+    return best;
   }
 
   function drawRobin(at: Spot & { seed: number }): void {
