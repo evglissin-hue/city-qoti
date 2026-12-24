@@ -1,27 +1,5 @@
 [
   {
-    "name": "door 1",
-    "runs": [
-      "npx tsx tools/bench/src/pair/zz-door.ts oak 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts hazel 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts willow 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts birch 72 both"
-    ]
-  },
-  {
-    "name": "door 2",
-    "runs": [
-      "npx tsx tools/bench/src/pair/zz-door.ts juniper 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts fern 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts maple 72 both",
-      "npx tsx tools/bench/src/pair/zz-door.ts clover 72 both"
-    ]
-  },
-  {
-    "name": "scenes",
-    "runs": ["npx tsx tools/bench/src/pair/zz-scene.ts city commands village town"]
-  },
-  {
     "name": "both 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 both",
@@ -181,6 +159,60 @@
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 none",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts maple 72 none",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts clover 72 none"
+    ]
+  },
+  {
+    "name": "both m 1",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m1 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m2 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m3 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m4 72 both"
+    ]
+  },
+  {
+    "name": "both m 2",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m5 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m6 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m7 72 both",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m8 72 both"
+    ]
+  },
+  {
+    "name": "solo m 1",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m1 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m2 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m3 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m4 72 solo"
+    ]
+  },
+  {
+    "name": "solo m 2",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m5 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m6 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m7 72 solo",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m8 72 solo"
+    ]
+  },
+  {
+    "name": "none m 1",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m1 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m2 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m3 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m4 72 none"
+    ]
+  },
+  {
+    "name": "none m 2",
+    "runs": [
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m5 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m6 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m7 72 none",
+      "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts m8 72 none"
     ]
   }
 ]
