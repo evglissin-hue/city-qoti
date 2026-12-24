@@ -3,7 +3,10 @@
 // both, and does the plainest thing that would do it (`cardFollower.ts`). What is not to do with building
 // (the draft, the meeting, the riddle, what takes two) is done at the table by its own player.
 import { TABLE } from '@qoti/content';
-import { PENNIES_PER_COIN, type TableLine } from '@qoti/sim';
+import { MAP_SIZE, PENNIES_PER_COIN, pondBlocked, type TableLine } from '@qoti/sim';
+import { Water } from '../../../../packages/sim/src/map/layers';
+import { doorFront } from '../../../../packages/sim/src/rules/reach';
+import { homes, manhattan } from '../../../../packages/sim/src/systems/hand/measure';
 import { soloValley } from '../../../../packages/sim/src/systems/guide/tasks';
 import { askSources } from '../../../../packages/sim/src/systems/table/asks';
 import type { Seat } from './company';
@@ -94,6 +97,7 @@ export class CardPlay {
     const t = this.t;
     const who = t.players();
     if (who.length === 0) return;
+    if (!t.w.guide.over) this.pond(who[0]!);
     for (const l of [...t.w.table.lines]) {
       if (l.done !== undefined || AT_THE_TABLE.has(source(l.key))) continue;
       const seat = this.whose(l, who);
@@ -109,6 +113,30 @@ export class CardPlay {
       const what = this.kindOf(l);
       t.note(did ? 'card.did' : 'card.could-not', `${what}: ${did ?? t.follower.mostly}`);
     }
+  }
+
+  /**
+   * While the first days guide is open its list is their card, and the builder under them (the autoplayer)
+   * does all of that list by itself but the pond: four tiles, on the nearest good ground to somebody's door.
+   */
+  private pond(seat: Seat): void {
+    const t = this.t;
+    const { w } = t;
+    const doors = homes(w).map((h) => h.door);
+    if (t.now.day < 2 || doors.length === 0 || w.map.water.includes(Water.pond)) return;
+    const steps = w.buildings.map(doorFront);
+    let best: [number, number][] | null = null;
+    let least = Infinity;
+    for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) {
+      const by = Math.min(...doors.map((d) => manhattan(d, i)));
+      if (by >= least || by < 3 || steps.some((d) => manhattan(d, i) < 3)) continue;
+      const [x, z] = [i % MAP_SIZE, Math.floor(i / MAP_SIZE)];
+      const tiles = [0, 1].flatMap((a) => [0, 1].map((b): [number, number] => [x + a, z + b]));
+      if (pondBlocked(w, tiles) !== null) continue;
+      least = by;
+      best = tiles;
+    }
+    if (best && t.send(seat, { t: 'terrain.pond', tiles: best })) t.note('guide.pond', `${least} steps off`);
   }
 
   /** The source of a line, and for what was noticed on a walk, the sight. */
