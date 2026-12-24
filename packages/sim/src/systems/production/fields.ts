@@ -27,6 +27,7 @@ import { worldIndex } from '../../state/worldIndex';
 import { markCharmDirty } from '../hearth/charm/dirty';
 import { outputCap } from '../logistics/stores';
 import { fieldFertility } from '../weather/silt';
+import { grows } from './crops';
 import { produce } from './produce';
 import { strawed } from '../projects/turnout';
 
@@ -412,11 +413,13 @@ export function tendFields(
       // stood over bare ground with the grain a few steps on.
       if (!phase.grow && c < HARVEST_MIN) continue;
       tended++;
+      const growsNow = (step + i) % GROW_EVERY === 0;
+      const growth = cropGrowth(fieldFertility(state, i));
       const t = tendTile(
         c,
         phase,
-        cropGrowth(fieldFertility(state, i)),
-        (step + i) % GROW_EVERY === 0,
+        growsNow ? grows(state, growth, i, step) : growth,
+        growsNow,
         bite,
         rt.output[grain]! + CROP_YIELD <= room,
         (step + i) % VEG_EVERY === 0,

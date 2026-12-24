@@ -57,6 +57,29 @@ describe('the shape pool', () => {
     expect(POOL_GLSL).toContain('gl_VertexID * 5');
   });
 
+  it('runs a long row on over the lines below it, where the shader looks for it', () => {
+    const pool = new ShapePool(2, (k) => shape(k, 2000), 2000);
+    const { data, width, height } = pool.texture.image as {
+      data: Float32Array;
+      width: number;
+      height: number;
+    };
+    // Whole vertices to a line, and the second kind starts on a line of its own.
+    expect(width % 5).toBe(0);
+    expect(width).toBeLessThanOrEqual(4096);
+    const start = pool.row(1);
+    expect(start * 2).toBe(height);
+    for (const v of [0, 799, 800, 1999]) {
+      const at = v * 5;
+      const o = ((start + Math.floor(at / width)) * width + (at % width)) * 4;
+      expect(data[o]).toBeCloseTo(1000 + v * 10, 1);
+    }
+    // Only its own lines go to the card.
+    expect(pool.texture.updateRanges.length).toBe(height / 2);
+    expect(pool.texture.updateRanges.every((r) => r.count === width * 4)).toBe(true);
+    expect(POOL_GLSL).toContain('at / across');
+  });
+
   it('writes its rows again when its kinds have changed, and forgets the longer ones', () => {
     let n = 9;
     const pool = new ShapePool(2, (k) => shape(k, n), 12);

@@ -5,7 +5,7 @@ import { canPlaceDecorPieces, DECOR_ROTATIONS, TILE_FP } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import { reader } from '../../../../../packages/sim/test/helpers';
 import { standardWorld } from '../../../../../packages/sim/test/hearth/helpers';
-import { decorVariant, variantCount } from '../../render/decorVariant';
+import { decorPlanting, decorVariant, plantingCount, variantCount } from '../../render/decorVariant';
 import { placedKey } from '../../render/layers/decor';
 import { BRUSH_WILD, brushChoice, brushPieces, brushSeed, isBrushFlower, strokeTiles } from './brush';
 import { FLOWER_WANDER, flowerPieces, wanderAt } from './runs';
@@ -90,30 +90,32 @@ describe('a dragged row of flowers wanders', () => {
 });
 
 describe('no two alike', () => {
-  it('a place always has the same look, and places differ', () => {
-    const looks = new Set<number>();
-    for (let x = 0; x < 40; x++) {
-      const v = decorVariant('flower-bed', c(40 + x), c(50));
-      expect(v).toBe(decorVariant('flower-bed', c(40 + x), c(50)));
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(3);
-      looks.add(v);
+  it('a place always has the same planting, and places differ', () => {
+    for (const def of ['flower-bed', 'wildflowers', 'planter']) {
+      const n = plantingCount(def);
+      expect(n, def).toBeGreaterThan(5);
+      const seen = new Set<number>();
+      for (let x = 0; x < 120; x++) {
+        const v = decorPlanting(def, c(40 + x), c(50));
+        expect(v).toBe(decorPlanting(def, c(40 + x), c(50)));
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThan(n);
+        seen.add(v);
+      }
+      expect(seen.size, def).toBe(n);
     }
-    expect(looks.size).toBe(3);
-    const drift = new Set<number>();
-    for (let x = 0; x < 40; x++) drift.add(decorVariant('wildflowers', c(40 + x), c(50)));
-    expect(drift.size).toBe(4);
+    expect(decorPlanting('bench', c(40), c(50))).toBe(0);
   });
 
-  it('only the flower pieces have looks, and the field key follows the look', () => {
-    expect(variantCount('flower-bed')).toBe(3);
-    expect(variantCount('wildflowers')).toBe(4);
+  it('only what is made differently is a draw of its own, and the field key follows the look', () => {
+    expect(variantCount('flower-bed')).toBe(1);
+    expect(variantCount('planter')).toBe(3);
     expect(variantCount('bench')).toBe(1);
     expect(decorVariant('bench', c(40), c(50))).toBe(0);
     expect(placedKey('bench', null, c(40), c(50))).toBe('bench');
     const keys = new Set<string>();
-    for (let x = 0; x < 40; x++) keys.add(placedKey('wildflowers', null, c(40 + x), c(50)));
-    expect(keys.size).toBe(4);
-    for (const k of keys) expect(k).toMatch(/^wildflowers(~v[123])?$/);
+    for (let x = 0; x < 40; x++) keys.add(placedKey('planter', null, c(40 + x), c(50)));
+    expect(keys.size).toBe(3);
+    for (const k of keys) expect(k).toMatch(/^planter(~v[12])?$/);
   });
 });

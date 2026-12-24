@@ -26,6 +26,7 @@ import { allowedWork, computeStatus, materialsDue } from '../production/status';
 import { bumpPlaceInputs } from '../places/inputs';
 import { announceCalled } from '../growth/calls';
 import { restyleJobBuildings, restyleJobOn, workRestyle } from '../districts/restyle';
+import { bend } from '../effects/api';
 
 export const MAX_BUILDERS_PER_SITE = 3;
 const MATCH_EVERY = 20;
@@ -59,9 +60,12 @@ function workAt(state: WorldState, b: Building): 'build' | 'repair' | 'restyle' 
   return rt.condition < 100 && !state.economy.leanTimes ? 'repair' : null;
 }
 
-/** Builder-ticks one builder adds this tick: 1 at 100% productivity, spread evenly otherwise. */
-function workUnits(r: Resident, tick: number): number {
-  const p = productivity(r);
+/**
+ * Builder-ticks one builder adds this tick: 1 at 100% productivity (and whatever the town's rules do to
+ * the pace of every builder), spread evenly otherwise.
+ */
+function workUnits(state: WorldState, r: Resident, tick: number): number {
+  const p = bend(state, 'building', productivity(r));
   return Math.floor(p / 100) + ((tick + r.id) % 20 < (p % 100) / 5 ? 1 : 0);
 }
 
@@ -80,8 +84,8 @@ function tickBuilders(state: WorldState, ctx: TickCtx, workTime: boolean): void 
       continue;
     }
     if (!at) continue;
-    if (what === 'build') build(state, ctx, b, workUnits(r, state.tick));
-    else if (what === 'restyle') workRestyle(state, ctx, b, workUnits(r, state.tick));
+    if (what === 'build') build(state, ctx, b, workUnits(state, r, state.tick));
+    else if (what === 'restyle') workRestyle(state, ctx, b, workUnits(state, r, state.tick));
     else repair(state, b, r);
   }
 }
@@ -99,7 +103,8 @@ function build(state: WorldState, ctx: TickCtx, b: Building, units: number): voi
 }
 
 function repair(state: WorldState, b: Building, r: Resident): void {
-  const every = Math.max(1, Math.floor(TICKS_PER_HOUR / economyDial(state.settings.economy).repairPerHour));
+  const perHour = bend(state, 'building', economyDial(state.settings.economy).repairPerHour);
+  const every = Math.max(1, Math.floor(TICKS_PER_HOUR / perHour));
   if ((state.tick + r.id) % every === 0) b.rt!.condition = Math.min(100, b.rt!.condition + 1);
 }
 

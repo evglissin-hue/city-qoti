@@ -333,6 +333,8 @@ export interface BalancesView {
   tabCap: number;
   /** The valley road is closed by snow today: the carrier does not come. */
   passClosed: boolean;
+  /** And it is shut by choice, for the season, not by snow. */
+  passBarred?: true;
   plan: SeasonPlan;
   offers: DealOffer[];
   /** The trade page (the Balances book's first tab). Optional for the contract's sake; the sim always fills it. */

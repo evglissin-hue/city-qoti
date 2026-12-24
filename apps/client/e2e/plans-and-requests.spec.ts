@@ -49,7 +49,7 @@ async function twoSeats(browser: Browser) {
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const b = await (await browser.newContext()).newPage();
   const invite = new URL(link);
   invite.search = HAMLET_QUERY;
@@ -157,7 +157,7 @@ test('a solo valley moves online and a partner joins it', async ({ browser }) =>
   expect(onlineId).not.toBe(soloId);
   expect(await a.evaluate(() => window.__qoti.status())).toBe('live');
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   expect(await counts(a)).toMatchObject({ buildings: before.buildings, notes: 1 });
 
   const b = await (await browser.newContext()).newPage();

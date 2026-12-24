@@ -4,6 +4,24 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-26: V9 Stone, boat and beast
+
+- What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
+- Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
+- Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
+
+## 2026-12-25: E1 Two at the table
+
+- A card is dealt on the table at six every morning, the same on both screens: one thing for the Hearth, one for the Ledger, one for you both, chosen from what the town is short of. What is done is stamped with the hour and whose doing it was, nothing takes its place until morning, and the rest of the lists are folded behind it (E1A).
+- Places remember what happened at them: up to five things each, told by their regulars and marked by a keepsake on the spot, and nothing that would lose one happens unasked (E1B).
+- The evening walk: lay a way through the town in the last light and both cameras come down to the street, two figures with lanterns side by side. Each of you may notice three things on the way, and what you noticed is tomorrow's card (E1C).
+- Five things in a valley's life take two, once each: raising a frame, lighting a street from both ends, ringing the bells in, planting the green's oak, opening the bridge. A plate keeps the date and both names (E1D).
+- The town meeting: once a season two people you know bring opposite petitions, each of you is dealt one to argue for with the town's own numbers in it, and one shared seal makes it a custom for good (E1E).
+- A hand of undertakings: before a season you draft its terms between you, keeping one card and passing the rest across, and the two you lay give the season its rules and its name (E1F).
+- Every season has a riddle now: somebody in town really gets up in the small hours and does something odd, the clues are out there to find, half of them yours and half your partner's, and what they tell you is yours to tell or to keep (E1G).
+- The valley takes a turn: the river, the wood and the hill remember how they were treated, say in autumn what they mean to do and where, and do it in one winter's night, never without leaving something (E1H).
+- With nobody across the table a neighbor sits down, by name, and lends the other hand; a valley of one never hears of a second player (E1).
+
 ## 2026-12-24: V8 Leaf and water
 
 - The river has a course of its own inside its banks: a deep run under the outside of each bend, gravel shoals that shelve out of the water, riffles with a pool below them, and now and then an island (V8B).

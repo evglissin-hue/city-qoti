@@ -13,6 +13,7 @@ import { balancesView } from '../../view/balances';
 import { suppliesView } from '../../view/supplies';
 import { dayIndex } from '../economy/time';
 import { markCharmDirty } from '../hearth/charm/dirty';
+import { lampStaysDark } from '../hand/lamps';
 import { isStorehouse } from '../logistics/stores';
 import { doorTile } from '../movement/api';
 import { placeIndex } from '../places';
@@ -21,7 +22,9 @@ import { pieceRests } from './api';
 import { takeFromCrate } from './crate';
 import { walkLamps, type LitLantern, type Walker } from './lamplighter';
 import {
+  candlesFor,
   Kind,
+  lanternsFor,
   pieceRanks,
   placePieces,
   Rank,
@@ -148,14 +151,17 @@ export function settle(state: WorldState, ctx: TickCtx): void {
     return r;
   };
 
+  const dark = lampStaysDark(state);
   const lanterns: number[] = [];
   const cloths: number[] = [];
   const fires: number[] = [];
   const others: number[] = [];
   for (let i = 0; i < ix.list.length; i++) {
     const k = ix.kind[i]!;
-    if (k === Kind.nightly) lanterns.push(i);
-    else if (k === Kind.season) cloths.push(i);
+    if (k === Kind.nightly) {
+      // In a season without its lamplighter, or on a night kept dark, some are nobody's to light.
+      if (!dark(ix.tile[i]!)) lanterns.push(i);
+    } else if (k === Kind.season) cloths.push(i);
     else if (k === Kind.evening) fires.push(i);
     else others.push(i);
   }
@@ -189,15 +195,19 @@ export function settle(state: WorldState, ctx: TickCtx): void {
       // The County's crate at the Town Hall lights the first lanterns, before any stock is touched.
       const crated =
         good === content.goodIndex.get('candles')
-          ? takeFromCrate(state, Math.ceil(eligible.length / per))
+          ? takeFromCrate(state, candlesFor(state, eligible.length, per))
           : 0;
-      let lit = Math.min(eligible.length, per * crated);
+      let lit = Math.min(eligible.length, lanternsFor(state, crated, per));
       const more = Math.min(
         eligible.length - lit,
-        per * Math.max(0, Math.min(purse.free[good] ?? 0, purse.surplus[familyOf(good)] ?? 0)),
+        lanternsFor(
+          state,
+          Math.max(0, Math.min(purse.free[good] ?? 0, purse.surplus[familyOf(good)] ?? 0)),
+          per,
+        ),
       );
-      const taken = drawForPlaces(state, purse, good, Math.ceil(more / per), start);
-      lit += Math.min(more, per * taken);
+      const taken = drawForPlaces(state, purse, good, candlesFor(state, more, per), start);
+      lit += Math.min(more, lanternsFor(state, taken, per));
       addDrawn(state, good, taken);
       const order: LitLantern[] = eligible.slice(0, lit).map((i) => ({
         id: ix.list[i]!.id,

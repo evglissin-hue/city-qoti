@@ -22,7 +22,10 @@ import { cheeseWheel, crateOf, GOOD_COLORS, pileOf } from './goods';
 import { chimneyPart, claddingDepth, doorPart, faceBox, windowPart, type Face } from './parts';
 import { hayBale, ladder, scarecrow, wateringCan } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
-import { flowerDrifts } from './blooms';
+import { cushion, sow } from './blooms';
+import { farBox } from './decorFar';
+import { cropRow, type Crop } from './kitchen';
+import { sort, type Sort } from './sorts';
 import type { DistrictLook } from './district';
 import { orchardTree, paddock, seasonOf, shepherdsHut, skep } from './village';
 import { beanPoles, beeShelter, cornCrib, cornRow, glasshouse, hovel, rick, stook } from './farmyard';
@@ -505,49 +508,8 @@ function grainFarm(opts: KitBuildOptions | undefined): Built {
 
 // --- Market garden -------------------------------------------------------------------------------
 
-interface Sprout {
-  hex: number;
-  /** How far the leaves reach, how high their tips stand, and the space from plant to plant. */
-  reach: number;
-  tall: number;
-  apart: number;
-}
-
-/** What is set out in spring, a kind to a bed: lettuce, onions, beet, cabbage, carrots. */
-const SPROUTS: readonly Sprout[] = [
-  { hex: 0xb2dc62, reach: 0.085, tall: 0.045, apart: 0.19 },
-  { hex: 0x7fb86a, reach: 0.034, tall: 0.13, apart: 0.12 },
-  { hex: 0xb0485e, reach: 0.066, tall: 0.075, apart: 0.17 },
-  { hex: 0x86c4a4, reach: 0.098, tall: 0.04, apart: 0.22 },
-  { hex: 0x86c94c, reach: 0.055, tall: 0.095, apart: 0.14 },
-];
-
-/** A young plant at (x, z) on its bed: four leaves out of one heart, each folded along its rib. */
-function sprout(s: ShapeBuilder, x: number, y: number, z: number, k: Sprout, rnd: () => number): void {
-  const turn = rnd() * Math.PI;
-  const size = 0.82 + rnd() * 0.36;
-  const [reach, tall] = [k.reach * size, k.tall * size];
-  const leaf = vary(k.hex, rnd, 0.7);
-  const lit = mixHex(leaf, 0xffffff, 0.16);
-  const heart: V3 = [x, y, z];
-  s.surface(SURFACE.leaf);
-  for (let i = 0; i < 4; i++) {
-    const a = turn + (i * Math.PI) / 2;
-    const [dx, dz] = [Math.sin(a), Math.cos(a)];
-    const tip: V3 = [x + dx * reach, y + tall, z + dz * reach];
-    const rib = 0.5;
-    const w = Math.max(0.012, reach * 0.46);
-    const side = (e: number): V3 => [
-      x + dx * reach * rib + dz * w * e,
-      y + tall * 0.72,
-      z + dz * reach * rib - dx * w * e,
-    ];
-    const up: V3 = [dx * 0.35, 1, dz * 0.35];
-    s.tri(heart, side(1), tip, leaf, up);
-    s.tri(heart, tip, side(-1), lit, up);
-  }
-  s.surface(SURFACE.plain);
-}
+/** What the market gardener grows, a crop to a bed from the road back. */
+const BEDS: readonly Crop[] = ['lettuce', 'carrots', 'cabbage', 'leeks', 'chard', 'red-cabbage', 'beans'];
 
 function marketGarden(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 62, 0x5f9a3e);
@@ -586,48 +548,11 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
       s.surface(SURFACE.plain);
       const half = season === 2 ? (r % 2 === 0 ? 0.5 : 1) : 1;
       const xe = x0 + (x1 - x0) * half;
-      if (season === 0) {
-        // Young plants, a kind to a bed, set out a hand apart.
-        const kind = SPROUTS[r % SPROUTS.length]!;
-        const n = Math.max(2, Math.round((xe - x0 - 0.1) / kind.apart));
-        for (let i = 0; i < n; i++)
-          sprout(
-            s,
-            x0 + 0.05 + ((xe - x0 - 0.1) * (i + 0.5)) / n + (rnd() - 0.5) * 0.02,
-            0.048,
-            z + (rnd() - 0.5) * 0.03,
-            kind,
-            rnd,
-          );
-      } else if (season === 1 || season === 2) {
-        // A row is a run of leafy mounds, each a soft lump overlapping the next (a slab of
-        // one color read as paint), in the row's own hue with only a little light on top.
-        const hue = crop[r % 4]!;
-        const n = Math.max(1, Math.round((xe - x0 - 0.08) / 0.26));
-        for (let i = 0; i < n; i++) {
-          const x = x0 + 0.04 + ((xe - x0 - 0.08) * (i + 0.5)) / n + (rnd() - 0.5) * 0.03;
-          const k = 0.88 + rnd() * 0.24;
-          const tall = (season === 1 ? 0.07 : 0.055) * k;
-          const leaf = vary(hue, rnd, 0.6);
-          s.blob(
-            x,
-            0.05 + tall * 0.5,
-            z,
-            0.165,
-            tall,
-            0.082 * k,
-            leaf,
-            1,
-            rnd,
-            0.16,
-            mixHex(leaf, 0xffffff, 0.1),
-          );
-        }
-        if (season === 2) {
-          // Pumpkins where the beds have been lifted.
-          for (let i = 0; i < 2; i++)
-            if (xe < x1) s.blob(xe + 0.2 + i * 0.28, 0.1, z, 0.1, 0.08, 0.09, vary(0xe08a2e, rnd, 0.5), 0);
-        }
+      if (season !== 3) {
+        // (Each comes up in its own weeks: render/flora.ts has the days. By autumn half a bed is lifted, and
+        // pumpkins have been let run where the early things were.)
+        cropRow(s, [x0 + 0.05, z], [xe - 0.05, z], 0.046, BEDS[r % BEDS.length]!, rnd, 1.04);
+        if (season === 2 && xe < x1) cropRow(s, [xe + 0.06, z], [x1 - 0.06, z], 0.046, 'pumpkins', rnd, 1.1);
       } else {
         // Winter: straw mulch over bare beds.
         s.box(x0 + 0.1, 0.05, z - 0.05, x1 - 0.1, 0.062, z + 0.05, vary(0xd9c27a, rnd, 0.5));
@@ -646,12 +571,7 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
     for (let r = 0; r < nRows; r += 2) {
       const [x0, x1] = rowX(zs[r]!);
       // In spring the plants are small and mostly earth shows: a thin run of their color with the soil's.
-      const c =
-        season === 3
-          ? 0xd9c27a
-          : season === 0
-            ? mixHex(SPROUTS[r % SPROUTS.length]!.hex, soil, 0.3)
-            : crop[r % 4]!;
+      const c = season === 3 ? 0xd9c27a : mixHex(crop[r % 4]!, soil, season === 0 ? 0.3 : 0);
       const half = season === 0 ? 0.06 : 0.1;
       s.box(
         x0 + 0.04,
@@ -679,7 +599,7 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
     [1.56, 1.1],
     [2.2, 1.72],
   ];
-  for (let i = 0; i < lvl; i++) beanPoles(s, m(poles[i]![0]), poles[i]![1], 0.52 + 0.08 * own(), season, own);
+  for (let i = 0; i < lvl; i++) beanPoles(s, m(poles[i]![0]), poles[i]![1], 0.56 + 0.08 * own(), own);
   if (lvl >= 2)
     // Cold frames: low boxes of old boards, each under a slanted light with its glazing bars.
     for (const z of [0.95, 1.4]) {
@@ -742,14 +662,14 @@ function marketGarden(opts: KitBuildOptions | undefined): Built {
  * of bare mulch round its trunk, the only ground the orchard draws. Level 3 packs nine trees in, so
  * its back rows use a lighter crown (`light`).
  */
-function fruitTree(lot: Lot, x: number, z: number, k: number, light: boolean, dabs?: number): void {
-  const { s, rnd, season } = lot;
+function fruitTree(lot: Lot, x: number, z: number, k: number): void {
+  const { s, rnd } = lot;
   earthPatch(lot, x, z, 0.17 * k, 0.17 * k, mixHex(palette.soil, 0x8a7a50, 0.5), {
     y: 0.005,
     nearOnly: true,
     points: 7,
   });
-  orchardTree(s, x, z, k, season, rnd, light, dabs);
+  orchardTree(s, x, z, k, rnd);
 }
 
 /** The orchard's trees in the lot by level, before the house side's mirror (x from the house side). */
@@ -791,9 +711,7 @@ function orchard(opts: KitBuildOptions | undefined): Built {
   const { s, anchors, rnd, lvl, m, own } = lot;
   const trees = orchardTrees(lvl);
   const k = orchardK(lvl);
-  trees.forEach(([x, z], i) =>
-    fruitTree(lot, m(x), z, k, lvl === 3 && i >= 2, lvl === 1 ? 110 : lvl === 2 ? 88 : undefined),
-  );
+  for (const [x, z] of trees) fruitTree(lot, m(x), z, k);
   // The packing shed at the back left, the crates of the harvest, ladders in the trees.
   const sx1 = lvl === 3 ? 0.88 : lvl === 2 ? 1.05 : 1.0;
   shed(lot, 0.16, 0.14, sx1, lvl === 1 ? 0.7 : 0.78, { wallH: 0.5, wall: 0xc05f4c, rise: 0.46 });
@@ -1123,63 +1041,57 @@ const honeyHouse = (lvl: BusinessLevel): [number, number] => [
   lvl === 1 ? 0.62 : 0.74,
 ];
 
-/**
- * A row of lavender (or of whatever the season has the bees at) from x0 to x1: clumps shoulder to
- * shoulder, gray green below and one long smudge of flower on top.
- */
+/** What the bees are given, a strip at a time through the year: lavender, catmint, and a bit of everything. */
+const STRIPS: readonly (readonly Sort[])[] = [
+  [sort('lavender', 0), sort('crocus', 0)],
+  [sort('ox-eye', 0), sort('primrose', 1), sort('aster', 0), sort('cornflower', 1)],
+  [sort('catmint', 0), sort('forget-me-not', 0), sort('catmint', 1)],
+];
+
+/** A strip of what the bees like, sown along x from x0 to x1. */
 function flowerRow(
   s: ShapeBuilder,
   x0: number,
   x1: number,
   z: number,
-  tall: number,
-  flower: number,
+  sorts: readonly Sort[],
   rnd: () => number,
 ): void {
-  const n = Math.max(1, Math.round((x1 - x0) / 0.125));
-  const seed = Math.floor(rnd() * 1e5);
-  const drifts = Array.from({ length: n }, (_, i) => ({
-    x: x0 + ((x1 - x0) * (i + 0.5)) / n,
-    z: z + (rnd() - 0.5) * 0.03,
-    r: 0.075 + 0.02 * rnd(),
-    h: tall * (0.85 + 0.35 * rnd()),
-    hex: vary(flower, rnd, 0.7),
-  }));
-  // A low hedge of leaf under the strokes, so the row holds together from any side.
-  cornRow(
-    s,
-    x0 - 0.03,
-    x1 + 0.03,
-    z,
-    tall * 0.74,
-    0x6c8a55,
-    mixHex(flower, 0x7f9a68, 0.28),
-    rnd,
-    SURFACE.leaf,
-  );
-  flowerDrifts(s, drifts, seed, { leaf: 0x7f9a68, leaves: 4, petals: 14, blooms: 0, far: false });
+  const n = Math.max(1, Math.round((x1 - x0) / 0.15));
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * (i + 0.5)) / n;
+    if (i % 2 === 0) cushion(s, x, 0, z, 0.09, 0.1, vary(0x7f9a68, rnd, 0.7), false);
+    for (const sort of sorts)
+      sow(
+        s,
+        sort,
+        [x + (rnd() - 0.5) * 0.06, 0.004, z + (rnd() - 0.5) * 0.07],
+        sort.tall * (0.86 + 0.24 * rnd()),
+        rnd(),
+      );
+  }
 }
 
 function hives(opts: KitBuildOptions | undefined): Built {
   const lot = lotOf(opts, 66, 0xf3d35b);
-  const { s, anchors, rnd, lvl, season, m, own } = lot;
-  // Flower strips between the rows: blossom, lavender, asters, bare straw.
-  const flower = [0xf4d4e2, 0x9a82c4, 0xe0a83a, 0xc9b88a][season]!;
+  const { s, anchors, rnd, lvl, m, own } = lot;
+  // Flower strips between the rows.
   const strips: [number, number, number][] = [
     [1.3, 2.88, 1.15],
     [1.3, 2.88, 1.88],
   ];
   if (lvl >= 2) strips.push([1.3, 2.88, 0.45]);
-  for (const [a, b, z] of strips) {
+  strips.forEach(([a, b, z], i) => {
     const [x0, x1] = lot.xr(a, b);
-    const tall = season === 3 ? 0.03 : 0.13;
     s.levels(
+      () => flowerRow(s, x0, x1, z, STRIPS[i]!, own),
       () => {
-        flowerRow(s, x0, x1, z, tall, flower, own);
+        s.surface(SURFACE.leaf);
+        farBox(s, x0, 0.004, z - 0.06, x1, 0.035, z + 0.06, 0x7f9a68, 'b');
+        s.surface(SURFACE.plain);
       },
-      () => s.box(x0, 0.008, z - 0.07, x1, tall, z + 0.07, flower),
     );
-  }
+  });
   // Painted box hives on stands in rows, and straw skeps on a bench.
   const colors = [0xf4ecdd, 0x9cc3dd, 0xf3d35b, 0xb8d8a8, 0xf4ecdd];
   const boxes = hiveBoxes(lvl);
@@ -1209,7 +1121,7 @@ function hives(opts: KitBuildOptions | undefined): Built {
     // The keeper's veiled hat on a peg, extra stands, and tufts sown wherever they liked the look of.
     for (let i = 0; i < 2 + lvl; i++) {
       const x = m(0.3 + rnd() * 2.4);
-      flowerRow(s, x - 0.06, x + 0.06, 0.9 + rnd() * 1.4, season === 3 ? 0.04 : 0.11, flower, rnd);
+      flowerRow(s, x - 0.06, x + 0.06, 0.9 + rnd() * 1.4, STRIPS[i % STRIPS.length]!, rnd);
     }
     s.blob(m(0.55), 0.38, 0.77, 0.05, 0.02, 0.05, 0xf4ecdd, 0);
     if (lvl === 3) s.box(m(0.3) - 0.2, 0, 0.8, m(0.3) + 0.2, 0.1, 0.92, palette.wood);

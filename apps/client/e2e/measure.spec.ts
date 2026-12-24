@@ -67,7 +67,7 @@ test('Measure this laptop: the table, Copy, kept per seat, the valley put back; 
   await page.getByTestId('new-online').click();
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   // Something of our own to put back: a path and a cottage, then the clock stopped so nothing moves.
   const submit = (cmd: unknown) =>

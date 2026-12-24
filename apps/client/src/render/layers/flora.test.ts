@@ -1,12 +1,22 @@
-import { HERB_GRID, HERB_SHAPES, HERBS } from '@qoti/art';
+import { HERB_GRID, HERB_SHAPES, HERBS, kitById, plantingOf, type Sown } from '@qoti/art';
 import { CHUNKS_PER_SIDE } from '@qoti/sim';
+import { Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { Flora, herbIndex } from '../flora';
+import { Flora, grown, herbIndex } from '../flora';
 import { Haymaking } from '../haymaking';
 import { hillMap } from '../hillFixture';
 import { Sward } from '../sward';
+import { chunkOf, PlantingBoard } from '../plantingBoard';
 import { SurfaceTiles } from '../surface';
-import { buildFloraChunk, cellOf, floraLayer, PLANT_FLOATS, selectPlants } from './flora';
+import {
+  buildBedChunk,
+  buildFloraChunk,
+  cellOf,
+  floraLayer,
+  PLANT_FLOATS,
+  selectPlants,
+  sownCards,
+} from './flora';
 
 const m = hillMap();
 const sward = new Sward(m);
@@ -67,9 +77,69 @@ describe('the flora layer', () => {
     expect(cellOf(thistle, 0, 13)).toBe(thistle * HERB_SHAPES + 2);
   });
 
+  it('draws lavender in flower for its weeks and a gray cushion for the rest of the year', () => {
+    const lavender = herbIndex('lavender');
+    expect(cellOf(lavender, 0, 8)).toBe(lavender * HERB_SHAPES);
+    expect(cellOf(lavender, 1, 20)).toBe(lavender * HERB_SHAPES + 2);
+    expect(grown('lavender', 20)).toBe(1);
+  });
+
   it('is a still layer that casts no shadow', () => {
     const layer = floraLayer();
     expect(layer.motion).toBe('static');
     expect(layer.shadowless).toBe(true);
+  });
+});
+
+describe('what people have sown', () => {
+  const sown: Sown[] = [
+    { herb: 'tulip', shape: 1, at: [0, 0.1, 0], seed: 3, size: 1 },
+    { herb: 'hollyhock', shape: 0, at: [2, 0.1, 0], seed: 4, size: 0.5 },
+    { herb: 'aster', shape: 2, at: [0.2, 0.1, 0], seed: 5, size: 1 },
+  ];
+  const board = new PlantingBoard();
+  board.set('lot:7', { woody: [], sown }, new Matrix4().makeTranslation(47, 1, 40), 9);
+
+  it('is drawn where its kit puts it, by the chunk it stands in, and keeps its place before a wall', () => {
+    const here = buildBedChunk(board, chunkOf(47, 40));
+    const there = buildBedChunk(board, chunkOf(49, 40));
+    expect(here).toHaveLength(2 * PLANT_FLOATS);
+    expect(there).toHaveLength(PLANT_FLOATS);
+    expect([...there.slice(0, 3)].map((v) => Math.round(v * 100) / 100)).toEqual([49, 1.1, 40]);
+    // (Half a grown hollyhock, give or take its own luck, and marked as somebody's.)
+    expect(there[3]).toBeGreaterThan(0.72 * 0.5 * 0.9);
+    expect(there[3]).toBeLessThan(0.72 * 0.5 * 1.1);
+    expect(Math.abs(there[7]!)).toBe(3);
+  });
+
+  it('comes and goes with its months: tulips in spring, asters in the autumn, beside the meadow in one buffer', () => {
+    const beds = new Map([[chunkOf(47, 40), buildBedChunk(board, chunkOf(47, 40))]]);
+    const out = new Float32Array(64);
+    const up = (day: number): string[] =>
+      Array.from({ length: selectPlants(beds, 47, 40, 10, day, out) }, (_, i) => {
+        const cell = out[i * 8 + 5]! * HERB_GRID[0] + out[i * 8 + 4]!;
+        return HERBS[Math.floor(cell / HERB_SHAPES)]!.id;
+      });
+    expect(up(4)).toEqual(['tulip']);
+    expect(up(14)).toEqual(['aster']);
+    expect(up(9)).toEqual([]);
+    // After what is in the buffer already.
+    expect(selectPlants(beds, 47, 40, 10, 4, out, 5)).toBe(6);
+    expect(out[5 * 8]).toBeCloseTo(47, 5);
+    expect(selectPlants(beds, 47, 40, 10, 4, new Float32Array(8), 1)).toBe(-1);
+  });
+
+  it("stands in a piece's portrait too, and every flower a kit sows has a day it is up", () => {
+    const cards = sownCards(sown, new Matrix4(), 4)!;
+    expect(cards.instanceCount).toBe(1);
+    expect(sownCards([], new Matrix4(), 4)).toBeNull();
+    const days = Array.from({ length: 48 }, (_, i) => i / 2);
+    for (const id of ['planter', 'flower-bed', 'hanging-basket', 'planter-wall', 'herb-planter'])
+      for (let planting = 0; planting < 6; planting++)
+        for (const p of plantingOf(kitById.get(id)!.build({ params: { planting } })).sown) {
+          const herb = HERBS.find((h) => h.id === p.herb)!;
+          expect(herb, `${id} sows ${p.herb}`).toBeDefined();
+          expect(Math.max(...days.map((d) => grown(herb.id, d))), herb.id).toBe(1);
+        }
   });
 });

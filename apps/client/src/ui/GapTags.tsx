@@ -1,9 +1,11 @@
-// Pins on the ground at each open gap (docs/spec/19-evenings.md, Gaps), in both lenses. A
+// Pins on the ground at the open gaps (docs/spec/19-evenings.md, Gaps), in both lenses: the ones the
+// card on the table asks about, and every one of them while its back is up (ui/table/TableCard.tsx). A
 // small round paper pin with a glyph for its kind, tinted by lane. It carries no text at rest: the
 // full words and what would close it show on hover and focus, and a click centers the camera there.
 // Pins hide beyond the default camera's distance and spread out where they share a tile. Drawn in the
-// UI over the canvas (the render layers belong to another track): positions are projected each frame,
-// written straight to the elements so nothing re-renders, and only while there are gaps to show.
+// UI over the canvas (the render layers belong to another track): positions are written straight to the
+// elements so nothing re-renders, only while there are gaps to show, and only when the camera, the
+// pointer or the gaps have moved: a still frame compares a few numbers and stops there.
 import { useEffect, useRef } from 'preact/hooks';
 import type { Session } from '../app/session';
 import type { RenderApi } from '../render/api';
@@ -20,9 +22,14 @@ import {
   slipStack,
 } from './gaps';
 import { Glyph } from './icons';
+import { gapsOnCard } from './table/reading';
 
 type RenderEnv = {
-  camera: { position: { distanceTo(v: unknown): number } };
+  camera: {
+    position: { distanceTo(v: unknown): number };
+    matrixWorldInverse?: { elements: ArrayLike<number> };
+    projectionMatrix?: { elements: ArrayLike<number> };
+  };
   focus: { x: number; z: number };
 };
 
@@ -30,7 +37,11 @@ type Project = (x: number, y: number, z: number) => { x: number; y: number; onSc
 
 export function GapTags({ session }: { session: Session }) {
   const m = session.mirror;
-  const open = m.gaps.value?.open ?? [];
+  const all = m.gaps.value?.open ?? [];
+  const asked = gapsOnCard(m.table.value);
+  const open = session.ui.tableBack.value ? all : all.filter((g) => asked.has(g.id));
+  const pinned = useRef(open);
+  pinned.current = open;
   const standard = m.settings.value.mode === 'standard';
   const refs = useRef(new Map<number, HTMLElement>());
   /** The pin the pointer rests on (its group opens while it does). */
@@ -41,11 +52,36 @@ export function GapTags({ session }: { session: Session }) {
     let frame = 0;
     let lastShown: ReadonlySet<number> = new Set();
     let rest: { spot: { x: number; z: number } | null; at: number } = { spot: null, at: 0 };
+    // What the pins were last placed by: the camera's two matrices, then the pointer and the window.
+    const was = new Float64Array(38).fill(NaN);
+    let wasFor: unknown = null;
+    const same = (env: RenderEnv | undefined, gaps: unknown, hovered: boolean, x: number, z: number) => {
+      const view = env?.camera.matrixWorldInverse?.elements;
+      const lens = env?.camera.projectionMatrix?.elements;
+      let still = gaps === wasFor && !!view && !!lens;
+      wasFor = gaps;
+      const note = (i: number, v: number) => {
+        if (was[i] !== v) {
+          was[i] = v;
+          still = false;
+        }
+      };
+      for (let i = 0; i < 16; i++) {
+        note(i, view?.[i] ?? 0);
+        note(16 + i, lens?.[i] ?? 0);
+      }
+      note(32, hovered ? x : -1);
+      note(33, hovered ? z : -1);
+      note(34, pinHover.current ?? -1);
+      note(35, innerWidth);
+      note(36, innerHeight);
+      return still;
+    };
     const step = () => {
       frame = requestAnimationFrame(step);
       const api = session.renderer as unknown as Partial<RenderApi> | null;
       const project = api?.project?.bind(api) as Project | undefined;
-      const gaps = m.gaps.peek()?.open ?? [];
+      const gaps = pinned.current;
       // Only the few gaps the view's budget allows show; the rest fade back until the camera
       // comes in or the pointer rests over their area (a resting pointer: still a moment).
       const env = (session.renderer as unknown as { env?: RenderEnv } | null)?.env;
@@ -53,13 +89,15 @@ export function GapTags({ session }: { session: Session }) {
       const now = performance.now();
       const moved = !spot || !rest.spot || (spot.x - rest.spot.x) ** 2 + (spot.z - rest.spot.z) ** 2 > 2.25;
       if (moved) rest = { spot, at: now };
+      const hovered = !!spot && now - rest.at >= PIN_DWELL_MS;
+      if (same(env, gaps, hovered, rest.spot?.x ?? 0, rest.spot?.z ?? 0)) return;
       const shown = calmMarks(
         gapMarks(gaps),
         {
           distance: env ? env.camera.position.distanceTo(env.focus) : 0,
           cx: env?.focus.x ?? 0,
           cz: env?.focus.z ?? 0,
-          hover: spot && now - rest.at >= PIN_DWELL_MS ? spot : null,
+          hover: hovered ? spot : null,
           hoverId: pinHover.current,
           showing: lastShown,
           inSight: (mk) => {

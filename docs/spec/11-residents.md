@@ -131,6 +131,7 @@ Default day, shifted by Night Owl (+2 h) and Early Bird (-2 h):
 - **The round** [R2]: the evening's outings become a planned round of one to three places, with seats, routes that prefer the pleasant way, and treats bought where folk stop (`19-evenings.md`). The scoring below (appeal, charm, species, traits, friends, distance, whim) carries over as a place's draw and a resident's taste for it.
 - **Shopping**: when the pantry holds less than 2 days of food for the household, one adult walks to the nearest market stall with stock (or storehouse if no stall within 20 tiles) and carries back up to 4 units per trip, repeating until the pantry (8 units) is full or the outlet is empty.
 - **Night**: residents outdoors after 21:00 are rare; Night Owls and Hedgefolk are the exception.
+- **The riddle's errand** [E1]: on a riddle's nights (`23-two-at-the-table.md`, 4) whoever is behind it gets up in the small hours, goes, does it and comes home (`systems/riddle/errand.ts`), sent by a schedule override (`systems/riddle/override.ts`, priority 65: over a festival and the lamplighter's round, under a storm, the bell and the Watch). It sets out so as to be there at the riddle's hour, is skipped when there is a storm, wolves or a raid about, no way there, or nothing left to do it to, and gives up and goes home after five hours. Their card says only that they are out, and not why.
 
 ## Movement [I1]
 

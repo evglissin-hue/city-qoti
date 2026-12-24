@@ -1,7 +1,15 @@
 // I0 contract (docs/spec/20-architecture.md). Additive changes only during parallel waves.
 import type { RejectReason } from './commands';
 import type { FinishedProjectView, ProjectView, ShowResultView } from './community';
+import type { DuetsView } from './duets';
+import type { MemoryTeller, PlaceId } from './evenings';
 import type { GatheringView } from './gatherings';
+import type { HandView } from './hand';
+import type { MeetingView } from './meeting';
+import type { RiddleView } from './riddle';
+import type { TableView } from './table';
+import type { WalkView } from './walk';
+import type { WildsView } from './wilds';
 import type { AgreementView, DistrictView, EraView, TourismView } from './town';
 import type { MarksView, ShelterView, TurnOutView, WatchedView } from './onevalley';
 import type { EntityId, LayerName, Rect, SeatId } from './ids';
@@ -166,6 +174,8 @@ export type SimEvent =
   // The evening round's views (docs/spec/20-architecture.md, R2 contracts).
   /** Places found, changed or gone (the place pass, when something changed), and their counts at 21:00. */
   | { e: 'places.updated'; p: PlacesView }
+  /** Of an evening a regular told somebody beside them one of the things that happened there. */
+  | { e: 'memory.told'; place: PlaceId; teller: MemoryTeller; listener: EntityId; kind: string; day: number }
   /** The evening's tally and the edition's lines, at 21:00. */
   | { e: 'evening.closed'; v: EveningView }
   /** Gaps opened, refreshed or closed. */
@@ -206,7 +216,22 @@ export type SimEvent =
   /** Every trade contract on the list, sorted by id (I4D: an offer, an acceptance, a delivery, a result). */
   | { e: 'agreements.updated'; a: AgreementView[] }
   /** The guests at the inns (I4E: arrivals, departures, tonight's plans). */
-  | { e: 'tourism.updated'; t: TourismView };
+  | { e: 'tourism.updated'; t: TourismView }
+  // Two at the table (docs/spec/23-two-at-the-table.md): each the whole view, when it changes.
+  /** The card dealt at 06:00, a line's count moved, a line stamped, put away or turned out. */
+  | { e: 'table.updated'; t: TableView }
+  /** The way being laid, a walk set off, joined, left or over, a sight noticed or put right. */
+  | { e: 'walk.updated'; w: WalkView }
+  /** A riddle opened, a clue found, somebody asked, a hand laid, the choice made. */
+  | { e: 'riddle.updated'; r: RiddleView }
+  /** A petition posted, opened, a hand laid or lifted, a custom sealed, a meeting put off. */
+  | { e: 'meeting.updated'; m: MeetingView }
+  /** The draft: dealt, a card chosen, passed, laid, turned over; the season's undertakings as they stand. */
+  | { e: 'hand.updated'; h: HandView }
+  /** Regard moved a word, a move foretold, answered, made or stayed. */
+  | { e: 'wilds.updated'; w: WildsView }
+  /** Something that takes two: its moment come, a hand on it, a beat landed or missed, done. */
+  | { e: 'duets.updated'; d: DuetsView };
 
 export interface LayerPatch {
   layer: LayerName;

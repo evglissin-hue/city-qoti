@@ -1,0 +1,799 @@
+/* The riddle's board: cork in a pine frame, stood on the table against the wall. Everything on it is a
+   thing pinned up: a card with the question on it, six faces, your notes, your partner's turned over, and
+   red string between the pins, because that is how it is done. */
+.riddle-desk {
+  --cork: color-mix(in srgb, var(--paint-wood) 62%, var(--paint-straw));
+  --cork-deep: color-mix(in srgb, var(--paint-bark) 60%, var(--paint-wood));
+  --frame: var(--paint-bark);
+  --desk: color-mix(in srgb, var(--paint-bark) 62%, var(--paint-wood));
+  --edge-h: 56px;
+  position: absolute;
+  inset: 0;
+  z-index: 56;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--edge-h);
+  overflow: clip;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 86px,
+      color-mix(in srgb, var(--ink-line) 26%, transparent) 86px 88px
+    ),
+    linear-gradient(var(--desk), var(--desk));
+  animation: desk-in 240ms ease-out;
+}
+
+.riddle-desk.by-lamp {
+  --cork: color-mix(in srgb, var(--paint-bark) 40%, var(--paint-wood));
+  --desk: color-mix(in srgb, var(--paint-night) 40%, var(--paint-bark));
+}
+
+.riddle-desk.by-lamp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 70% at 50% 34%,
+    color-mix(in srgb, var(--paint-gold) 30%, transparent),
+    transparent 76%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes desk-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* --- The cork --- */
+
+.cork {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(400px, 1.7fr) minmax(210px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px 22px;
+  align-self: center;
+  justify-self: center;
+  width: min(1180px, calc(100% - 40px));
+  height: min(760px, calc(100% - 34px));
+  padding: 30px 34px 26px;
+  border: 13px solid var(--frame);
+  border-image: linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--paint-wood) 70%, var(--paint-cream)),
+      var(--frame) 30%,
+      color-mix(in srgb, var(--frame) 76%, var(--ink-line))
+    )
+    13;
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--cork) 86%, var(--paint-cream)),
+    var(--cork) 40%,
+    var(--cork-deep)
+  );
+  box-shadow:
+    inset 0 0 40px color-mix(in srgb, var(--ink-line) 30%, transparent),
+    0 20px 34px color-mix(in srgb, var(--ink-line) 45%, transparent);
+}
+
+/* The crumbs are the board's own: under everything pinned to it. */
+.cork-grain {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cork-grain .crumb-dark {
+  flood-color: color-mix(in srgb, var(--paint-bark) 78%, var(--ink-line));
+  flood-opacity: 0.62;
+}
+
+.cork-grain .crumb-pale {
+  flood-color: color-mix(in srgb, var(--paint-cream) 70%, var(--paint-straw));
+  flood-opacity: 0.42;
+}
+
+.strings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.strings path {
+  fill: none;
+  stroke: var(--paint-red);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 2px 1px color-mix(in srgb, var(--ink-line) 40%, transparent));
+}
+
+.board-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 30%,
+    color-mix(in srgb, var(--pin, var(--paint-red)) 30%, var(--paint-white)) 0 22%,
+    var(--pin, var(--paint-red)) 60%
+  );
+  box-shadow: 1px 4px 3px color-mix(in srgb, var(--ink-line) 45%, transparent);
+  z-index: 2;
+}
+
+.board-pin.gold {
+  --pin: var(--paint-gold);
+}
+.board-pin.teal {
+  --pin: var(--paint-river);
+}
+.board-pin.slate {
+  --pin: var(--paint-slate);
+}
+.board-pin.red {
+  --pin: var(--paint-red);
+}
+
+/* The pin the string is tied to, at the foot of the card. */
+.board-pin.knot {
+  top: auto;
+  bottom: -7px;
+}
+
+/* --- What is asked in town --- */
+
+.cork-card {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  width: min(480px, 100%);
+  padding: 18px 26px 16px;
+  transform: rotate(-0.6deg);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 40%, transparent);
+  background: var(--paper-light);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--ink-line) 34%, transparent);
+}
+
+.cork-card h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.cork-card p {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: 1.35;
+}
+
+/* --- The note on the table --- */
+
+.riddle-note .riddle-query {
+  fill: none;
+  stroke: var(--paint-red);
+  stroke-width: 2.3;
+}
+
+.riddle-note .cord-ink {
+  stroke-width: 3.6;
+}
+
+.riddle-note .cord {
+  stroke-width: 1.7;
+}
+
+.riddle-note .riddle-twine path {
+  fill: none;
+  stroke: var(--paint-bark);
+  stroke-width: 1.5;
+}
+
+/* --- The six --- */
+
+.cork-faces {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-content: center;
+  justify-items: center;
+}
+
+button.face {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 128px;
+  padding: 9px 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--ink-line) 40%, transparent);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 5px 9px color-mix(in srgb, var(--ink-line) 34%, transparent);
+  transition: transform 160ms ease-out;
+}
+
+button.face:nth-child(odd) {
+  transform: rotate(-1.4deg);
+}
+button.face:nth-child(even) {
+  transform: rotate(1.1deg);
+}
+
+button.face:hover {
+  transform: translateY(-3px) rotate(0deg);
+}
+
+button.face.picked {
+  transform: translateY(-4px) rotate(0deg) scale(1.05);
+  box-shadow:
+    0 0 0 3px var(--paint-gold),
+    0 9px 14px color-mix(in srgb, var(--ink-line) 40%, transparent);
+  z-index: 3;
+}
+
+button.face:focus-visible {
+  outline: 3px solid var(--paint-gold);
+  outline-offset: 2px;
+}
+
+.face-name {
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+}
+
+.face-where {
+  max-width: 116px;
+  color: var(--ink-soft);
+  font-family: var(--font-note);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.face .pencil {
+  position: absolute;
+  inset: 4px 8px 22px;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.pencil path {
+  fill: none;
+  stroke: var(--lead);
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.68;
+}
+
+.pencil.flip {
+  transform: scaleX(-1);
+}
+
+button.face.asked {
+  background: color-mix(in srgb, var(--paper) 70%, var(--paint-stone));
+}
+
+button.face.asked .portrait,
+button.face.asked svg:not(.pencil) {
+  opacity: 0.55;
+}
+
+.face-not {
+  position: absolute;
+  top: 64px;
+  right: -8px;
+  padding: 1px 9px;
+  transform: rotate(-9deg);
+  border: 2px solid var(--paint-red);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--paper-light) 80%, transparent);
+  color: var(--paint-red);
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+button.face.named {
+  z-index: 3;
+  background: var(--paper-light);
+  box-shadow:
+    0 0 0 4px var(--paint-red),
+    0 10px 16px color-mix(in srgb, var(--ink-line) 40%, transparent);
+}
+
+/* --- The two halves --- */
+
+.cork-side {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding-top: 12px;
+}
+
+.cork-side.left {
+  grid-column: 1;
+}
+.cork-side.right {
+  grid-column: 3;
+}
+
+.note {
+  position: relative;
+  padding: 16px 16px 12px;
+  transform: rotate(var(--tilt));
+  background: var(--paint-cream);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  line-height: 1.38;
+  box-shadow: 0 5px 9px color-mix(in srgb, var(--ink-line) 34%, transparent);
+}
+
+.note.numbers {
+  padding-left: 26px;
+  border-left: 2px solid color-mix(in srgb, var(--paint-red) 60%, transparent);
+  background:
+    repeating-linear-gradient(
+      transparent 0 21px,
+      color-mix(in srgb, var(--paint-river) 30%, transparent) 21px 22px
+    ),
+    var(--paper-light);
+}
+
+.note.sights {
+  /* Torn off something: a ragged bottom edge. */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 5px),
+    94% 100%,
+    87% calc(100% - 4px),
+    79% 100%,
+    70% calc(100% - 3px),
+    61% 100%,
+    50% calc(100% - 4px),
+    40% 100%,
+    30% calc(100% - 3px),
+    20% 100%,
+    11% calc(100% - 5px),
+    4% 100%,
+    0 calc(100% - 3px)
+  );
+  box-shadow: none;
+  filter: drop-shadow(0 5px 6px color-mix(in srgb, var(--ink-line) 34%, transparent));
+}
+
+.note p {
+  margin: 0;
+}
+
+.note-by {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.note-gap {
+  align-self: center;
+  max-width: 190px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px dashed color-mix(in srgb, var(--paint-cream) 70%, transparent);
+  color: color-mix(in srgb, var(--paint-cream) 88%, var(--paint-gold));
+  font-family: var(--font-print);
+  font-size: var(--text-sm);
+  font-style: italic;
+  text-align: center;
+}
+
+/* --- Your partner's, turned over --- */
+
+.stack {
+  position: relative;
+  min-height: 190px;
+  padding-top: 8px;
+}
+
+.stack-back {
+  position: absolute;
+  top: calc(14px + var(--i) * 7px);
+  left: calc(8% + var(--i) * 5px);
+  width: 78%;
+  height: 118px;
+  transform: rotate(calc((var(--i) - 1.5) * 2.6deg));
+  background: linear-gradient(
+    160deg,
+    var(--paper-deep),
+    color-mix(in srgb, var(--paper-deep) 80%, var(--paint-wood))
+  );
+  box-shadow: 0 5px 8px color-mix(in srgb, var(--ink-line) 32%, transparent);
+}
+
+.stack-back::after {
+  content: '';
+  position: absolute;
+  inset: 34% 18%;
+  border: 2px solid var(--seat);
+  border-radius: 50%;
+  opacity: 0.6;
+}
+
+.stack-name {
+  position: absolute;
+  inset: 34% 18%;
+  display: grid;
+  place-items: center;
+  color: var(--seat);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  opacity: 0.85;
+}
+
+.stack-words {
+  position: absolute;
+  top: 168px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px 12px;
+  transform: rotate(-1.2deg);
+  background: var(--paper-light);
+  border-bottom: 4px solid var(--seat);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  text-align: center;
+  box-shadow: 0 3px 6px color-mix(in srgb, var(--ink-line) 30%, transparent);
+}
+
+/* --- What they said who were not it --- */
+
+.cork-said {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.said {
+  position: relative;
+  flex: 0 1 330px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 15px 9px;
+  transform: rotate(var(--tilt));
+  border-radius: 13px 13px 13px 3px;
+  background: var(--paint-white);
+  color: var(--ink);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  line-height: 1.36;
+  box-shadow: 0 4px 8px color-mix(in srgb, var(--ink-line) 32%, transparent);
+}
+
+.said.picked {
+  z-index: 3;
+  transform: none;
+  box-shadow:
+    0 0 0 3px var(--paint-gold),
+    0 7px 12px color-mix(in srgb, var(--ink-line) 38%, transparent);
+}
+
+.said p {
+  margin: 0;
+}
+
+.said cite {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  font-style: normal;
+  text-align: right;
+}
+
+.said cite span {
+  color: var(--ink-soft);
+  font-family: var(--font-note);
+}
+
+.cork-said.many {
+  gap: 12px;
+}
+
+.cork-said.many .said {
+  padding: 13px 12px 8px;
+  font-size: var(--text-sm);
+  line-height: 1.32;
+}
+
+/* --- The page somebody tells you --- */
+
+.page-sheet {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(800px, calc(100% - 60px));
+  max-height: calc(100% - var(--edge-h) - 18px);
+  padding: 20px 44px 16px;
+  transform: translate(-50%, calc(-50% - var(--edge-h) / 2)) rotate(-0.4deg);
+  border: 1px solid color-mix(in srgb, var(--ink-line) 45%, transparent);
+  background:
+    linear-gradient(color-mix(in srgb, var(--paint-cream) 24%, transparent), transparent 40%),
+    var(--paper-light);
+  color: var(--ink);
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--ink-line) 46%, transparent);
+  animation: page-out 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes page-out {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 40px)) rotate(3deg) scale(0.94);
+  }
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-head h2 {
+  margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+
+.page-kicker {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+}
+
+.page-text {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+  font-family: var(--font-print);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.page-text p {
+  margin: 0 0 0.6em;
+}
+
+.page-end {
+  padding-top: 10px;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  font-style: italic;
+}
+
+.page-sealed {
+  margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+/* --- The choice --- */
+
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+button.choice-place {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  min-height: 96px;
+  padding: 10px 14px;
+  overflow: clip;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paint-wood) 24%, var(--paper));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.choice-place[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--paint-gold) 40%, var(--paper));
+}
+
+.choice-name {
+  grid-column: 1;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+}
+
+.choice-says {
+  grid-column: 1;
+  color: var(--ink-soft);
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+
+.choice-hands {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 2px;
+}
+
+.choice-hand {
+  display: block;
+  width: 50px;
+  height: 88px;
+  overflow: hidden;
+}
+
+.choice-hand svg {
+  width: 50px;
+}
+
+.choice-hand .hand-place .place-edge path {
+  stroke: color-mix(in srgb, var(--ink-line) 24%, transparent);
+}
+
+.choice-hand .hand-place path {
+  fill: color-mix(in srgb, var(--ink-line) 9%, transparent);
+}
+
+.choice-status {
+  grid-column: 1 / span 2;
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  text-align: center;
+}
+
+/* --- The table's edge --- */
+
+.desk-edge {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 22px;
+  background: color-mix(in srgb, var(--desk) 78%, var(--ink-line));
+}
+
+.desk-edge .edge-words {
+  flex: 1;
+  margin: 0;
+  color: var(--paint-cream);
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+}
+
+@media (max-width: 1100px) {
+  .cork {
+    grid-template-columns: minmax(180px, 1fr) minmax(360px, 1.6fr) minmax(180px, 1fr);
+    padding: 24px 20px 18px;
+  }
+  button.face {
+    width: 112px;
+  }
+}
+
+/* A short window: everything a size down, so that six faces and five answers still hang without touching. */
+@media (max-height: 740px) {
+  .cork {
+    gap: 10px 18px;
+    padding: 20px 24px 16px;
+  }
+
+  .cork-card {
+    padding: 12px 20px 10px;
+  }
+
+  .cork-faces {
+    gap: 13px 14px;
+  }
+
+  button.face {
+    width: 118px;
+    padding: 7px 5px 6px;
+  }
+
+  button.face .portrait {
+    width: 56px;
+    height: 56px;
+  }
+
+  .face-not {
+    top: 42px;
+  }
+
+  .cork-side {
+    gap: 13px;
+    padding-top: 6px;
+  }
+
+  .note {
+    padding: 11px 13px 8px;
+    font-size: var(--text-sm);
+    line-height: 1.32;
+  }
+
+  .note.numbers {
+    padding-left: 22px;
+  }
+
+  .page-sheet {
+    gap: 8px;
+    width: min(880px, calc(100% - 40px));
+    padding: 12px 34px 10px;
+  }
+
+  .page-head .portrait {
+    width: 48px;
+    height: 48px;
+  }
+
+  .page-text {
+    font-size: var(--text-md);
+    line-height: 1.38;
+  }
+
+  .page-text p {
+    margin-bottom: 0.42em;
+  }
+
+  button.choice-place {
+    min-height: 78px;
+    padding: 7px 12px;
+  }
+
+  .choice-hand {
+    height: 72px;
+  }
+}

@@ -27,7 +27,7 @@ import type { LayerContext, RenderLayer } from './types';
 
 /** Mirror changes that redraw the map: anything about the town's shape, never folk or the clock. */
 export function townChanged(c: MirrorChange): boolean {
-  if (c.full || c.buildings || c.village || c.streets || c.footfall) return true;
+  if (c.full || c.buildings || c.village || c.streets || c.footfall || c.places) return true;
   for (const name of ['height', 'water', 'road', 'tree', 'fieldOwner', 'lot', 'terrain'] as const)
     if (c.rects.has(name)) return true;
   return false;

@@ -28,7 +28,7 @@ export const NO_CLIENT_SENDER: Record<string, string> = {
  */
 export const OWED_SENDERS: Record<
   string,
-  { cycle: 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
+  { cycle: 'E1' | 'I4G' | 'R1C' | 'R1D' | 'R2D' | 'R3D' | 'P7I'; why: string }
 > = {};
 
 /**
@@ -81,12 +81,12 @@ describe('every command has a sender', () => {
     expect(missing, 'commands no client code sends (add a sender or allowlist with a reason)').toEqual([]);
   });
 
-  it('keeps the owed list honest: real commands, not sent yet, owed by I4G, R1C, R1D, R2D, R3D or P7I', () => {
+  it('keeps the owed list honest: real commands, not sent yet, owed by E1, I4G, R1C, R1D, R2D, R3D or P7I', () => {
     for (const [t, owed] of Object.entries(OWED_SENDERS)) {
       expect(types, `${t} is not a command`).toContain(t);
       expect(sent(t), `${t} is sent now: take it off OWED_SENDERS`).toBe(false);
       expect(
-        ['I4G', 'R1C', 'R1D', 'R2D', 'R3D', 'P7I'],
+        ['E1', 'I4G', 'R1C', 'R1D', 'R2D', 'R3D', 'P7I'],
         `${t} must name the cycle that owes its sender`,
       ).toContain(owed.cycle);
       expect(owed.why.length, `${t} needs a reason`).toBeGreaterThan(10);

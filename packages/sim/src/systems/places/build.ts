@@ -52,6 +52,8 @@ export interface PlaceExtra {
   base: number;
   /** `base` and the bits that move with the map (a mature tree, no road), set each tick by draw.ts. */
   features: number;
+  /** The memories' stamp (`memoryStamp`) its `parts.memories` was last worked out for; 0 before the first. */
+  rememberedAt: number;
 }
 
 /** What stands at a place, as bits, for a resident's taste (residents/outings.ts tasteFor). */
@@ -636,6 +638,7 @@ export function buildPlaces(state: WorldState, sig?: readonly number[]): BuiltPl
       hostWarm: d.hostWarm,
       base: features,
       features,
+      rememberedAt: 0,
     };
     extraOf.set(place, extra);
     places.push(place);

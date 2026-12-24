@@ -37,7 +37,13 @@ export function tradeContext(session: Session, view: BalancesView): TradeWordsCt
   const page = view.trade;
   if (!page) return null;
   const hour = calendar(session.mirror.tick.value).hour;
-  return { lines: view.lines, page, when: hour >= 10 ? 'today' : 'yesterday', passClosed: view.passClosed };
+  return {
+    lines: view.lines,
+    page,
+    when: hour >= 10 ? 'today' : 'yesterday',
+    passClosed: view.passClosed,
+    ...(view.passBarred && { passBarred: true }),
+  };
 }
 
 /** Rows by family, the families in the order their first good comes (the page's order). */

@@ -2,7 +2,7 @@
 // needs, friends, family, a short bio and their history. View code: nothing here feeds back.
 import { residentMastery } from './masters';
 import { hasTag } from '../state/zones';
-import { content } from '@qoti/content';
+import { content, handWords, riddleWords } from '@qoti/content';
 import { DAYS_PER_YEAR, MAP_SIZE, NEED_IDS, TILE_FP } from '../constants';
 import type { Building, EntityId, HistoryItem, Resident, ResidentDetail, WorldState } from '../contracts';
 import { findById } from '../state/entities';
@@ -10,7 +10,9 @@ import { worldIndex } from '../state/worldIndex';
 import { treeStage, TREE_MATURE } from '../map/layers';
 import { modifierValue } from '../systems/residents/api';
 import { describeHome } from '../systems/residents/desirability';
+import { outOnErrand } from '../systems/riddle/override';
 import { cheerfulFriendBonus, needPoints } from '../systems/residents/needs';
+import { townEffect } from '../systems/effects/api';
 import { marketOpen } from '../systems/market/api';
 import { serviceNeedWords, weightsOf } from '../systems/services/weights';
 import { tierProgress } from '../systems/tiers/api';
@@ -73,6 +75,8 @@ function spotText(state: WorldState, feature: number, here: boolean): string {
 function doingText(state: WorldState, r: Resident): string {
   const a = r.activity;
   const walking = !!r.move;
+  // Out on the season's riddle, in the small hours: they are not saying.
+  if (outOnErrand(state, r.id)) return riddleWords.doing[r.id % riddleWords.doing.length]!;
   switch (a.kind) {
     case 'arrive':
       return 'Arriving in the valley, with luggage';
@@ -159,13 +163,17 @@ const NEED_WORDS: readonly (readonly [min: number, text: string])[][] = [
 
 const SHELTER = (NEED_IDS as readonly string[]).indexOf('shelter');
 
-const MODIFIER_TEXT: readonly [kind: string, text: string][] = [
+const MODIFIER_TEXT: readonly (readonly [kind: string, text: string])[] = [
   ['wish-granted', 'Wish granted'],
   ['new-friend', 'Made a new friend'],
   ['fresh-start', 'New in town'],
   ['lean-times', 'Lean times'],
   ['lost', 'Got lost'],
   ['gathering', 'A lovely afternoon out'],
+  ['meeting-lost', 'The meeting went the other way'],
+  ['meeting-won', 'It went their way at the meeting'],
+  ...handWords.moods,
+  ...riddleWords.moods,
 ];
 
 /**
@@ -316,6 +324,8 @@ export function residentDetail(state: WorldState, id: EntityId): ResidentDetail 
   }
   const cheer = cheerfulFriendBonus(state, r);
   if (cheer) moodLines.push({ label: 'A cheerful friend', value: cheer });
+  const ways = townEffect(state, 'mood');
+  if (ways) moodLines.push({ label: 'How things are done here', value: ways });
   for (const m of r.modifiers) {
     const value = modifierValue(m, state.tick);
     if (value) moodLines.push({ label: modifierText(m.kind), value });

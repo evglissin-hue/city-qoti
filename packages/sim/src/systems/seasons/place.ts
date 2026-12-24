@@ -21,6 +21,19 @@ function isRiver(w: number): boolean {
   return w === Water.river || w === Water.riverDeep;
 }
 
+/** Whether somebody could sit down on a tile and tie their skates on: dry, open, and at the edge of the ice. */
+export function atTheIce(state: WorldState, i: number): boolean {
+  const S = MAP_SIZE;
+  const m = state.map;
+  if (m.water[i] || m.occupant[i] || m.tree[i]) return false;
+  return (
+    isRiver(m.water[i - 1]!) ||
+    isRiver(m.water[i + 1]!) ||
+    isRiver(m.water[i - S]!) ||
+    isRiver(m.water[i + S]!)
+  );
+}
+
 /**
  * Dry, open bank tiles beside river water (the edge of the ice), spaced along the river, row-major
  * order, read from the map as it is now. The freeze calls it once and saves the answer; everything
@@ -28,20 +41,12 @@ function isRiver(w: number): boolean {
  */
 export function findSkatingSpots(state: WorldState): number[] {
   const S = MAP_SIZE;
-  const m = state.map;
   const spots: number[] = [];
   let seen = 0;
   for (let z = 1; z < S - 1 && spots.length < SPOTS_MAX; z++) {
     for (let x = 1; x < S - 1 && spots.length < SPOTS_MAX; x++) {
       const i = z * S + x;
-      if (m.water[i] || m.occupant[i] || m.tree[i]) continue;
-      if (
-        !isRiver(m.water[i - 1]!) &&
-        !isRiver(m.water[i + 1]!) &&
-        !isRiver(m.water[i - S]!) &&
-        !isRiver(m.water[i + S]!)
-      )
-        continue;
+      if (!atTheIce(state, i)) continue;
       if (seen++ % SPOT_STRIDE === 0) spots.push(i);
     }
   }

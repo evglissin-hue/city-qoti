@@ -17,6 +17,7 @@ import type { Session } from '../../app/session';
 import { coinCount, coins, shortDate, thousands } from '../format';
 import { TIER_WORD } from '../hamlet';
 import { Glyph } from '../icons';
+import { ClueSlips } from '../riddle/ClueSlip';
 import type { PurseTab } from '../state';
 import { RANK_WORD, rankAtLeast } from '../village';
 import { Empty, Frame, Heading, Meter } from './parts';
@@ -151,6 +152,7 @@ export function Budget({ session }: { session: Session }) {
   ];
   return (
     <div class="budget" data-testid="budget">
+      <ClueSlips session={session} at={['panel:purse']} />
       <div class={`treasury-card ${b.leanTimes ? 'lean' : ''}`}>
         <span class="muted">Treasury</span>
         <strong>{coins(b.treasury)}</strong>

@@ -1,12 +1,11 @@
-// Playtest round seven: the six Village pieces drawn as themselves (they stood in as a birdbath, a
-// lantern, a bench, a planter and signposts until now) and the five pricier pieces that help the
-// workplace beside them (content/fineDecor.ts). House style as decor.ts: small chunky primitives,
-// centered on the origin, a tile across at most.
+// The maypole, and the plaque a grown town puts up (content/fineDecor.ts). The rest of the fine set is with its
+// own trade: lamps in lanterns.ts, tables in leisure.ts, signs and vanes in signs.ts, the flower cart in fair.ts,
+// the rain barrel and the tool rack in streetware.ts, the trellis in planted.ts. Centered on the origin, a tile
+// across at most.
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber, flowerBank } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { clothOf, restOf } from './lamplight';
 import type { Kit } from './types';
@@ -59,58 +58,6 @@ export const maypole: Kit = {
       const foot: V3 = [Math.cos(a + 0.3) * reach, 0.08, Math.sin(a + 0.3) * reach];
       beam(s, top, foot, 0.01, hex);
     }
-    return s.build();
-  },
-};
-
-export const flowerTrellis: Kit = {
-  id: 'flower-trellis',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 26);
-    const s = new ShapeBuilder();
-    // A lattice of white laths on two posts, a climbing rose over it, a trough at the foot.
-    const white = palette.white;
-    for (const x of [-0.2, 0.2]) s.rbox(x - 0.02, 0, -0.02, x + 0.02, 0.62, 0.02, white, 0.006);
-    s.rbox(-0.22, 0.6, -0.025, 0.22, 0.65, 0.025, white, 0.006);
-    for (let i = 0; i < 3; i++) {
-      const x = -0.15 + i * 0.13;
-      beam(s, [x + (i % 2) * 0.1, 0.1, 0], [x + ((i + 1) % 2) * 0.1, 0.6, 0], 0.008, white);
-    }
-    s.rbox(-0.25, 0, -0.06, 0.25, 0.1, 0.06, palette.wood, 0.01);
-    // A climber fans out of the trough and up the laths, and small things spill over the front of it.
-    const seed = opts?.seed ?? 26;
-    const posy = rnd() < 0.5 ? [0xeb9db4, 0xfaf1e4] : [0xa58bd0, 0xf6f3ea];
-    for (const [x0, x1, top] of [
-      [-0.05, -0.15, 0.56],
-      [0.02, 0.01, 0.46],
-      [0.07, 0.16, 0.6],
-    ] as const)
-      climber(
-        s,
-        [
-          [x0, 0.1, 0.01],
-          [(x0 + x1) / 2, top * 0.55, 0.015],
-          [x1, top, 0.015],
-        ],
-        0.05,
-        seed + x1 * 40,
-        {
-          posy,
-          leaves: 56,
-          petals: 48,
-          blooms: 5,
-          flat: 0.6,
-          out: [0, 0, 1],
-        },
-      );
-    flowerBank(s, [-0.23, 0.02], [0.23, 0.02], 0.1, seed + 5, {
-      y: 0.07,
-      tall: 0.09,
-      leaves: 7,
-      petals: 7,
-      blooms: 0,
-    });
     return s.build();
   },
 };

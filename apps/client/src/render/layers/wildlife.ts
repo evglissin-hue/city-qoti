@@ -30,7 +30,7 @@ import {
   type WildArt,
   type WildKind,
 } from '@qoti/art';
-import { AGENT_STRIDE, MAP_SIZE } from '@qoti/sim';
+import { AGENT_STRIDE, MAP_SIZE, type WildsView } from '@qoti/sim';
 import {
   Color,
   DynamicDrawUsage,
@@ -101,6 +101,14 @@ export interface WildPlanInput {
   day: number;
   level: 'none' | 'some' | 'all';
   frozen?: boolean;
+  /** The lawns the deer keep to in winter (the valley's turn), each by its middle tile. */
+  lawns?: readonly number[];
+}
+
+/** Every lawn the wood has sent its deer down to: this winter's, and those of all the winters before. */
+export function deerLawns(w: Pick<WildsView, 'moves' | 'past'> | null): number[] {
+  const made = [...(w?.past ?? []), ...(w?.moves ?? [])];
+  return made.flatMap((m) => (m.turn === 'deer' && m.standing === 'made' ? [m.tile] : []));
 }
 
 export interface Wild {
@@ -131,6 +139,9 @@ export const WILD_CAP: Record<'none' | 'some' | 'all', Record<WildKind, number>>
 
 /** How far from the focus wildlife is placed (tiles). */
 export const WILD_REACH = 22;
+/** The season the deer come down in, and how many of them keep to one lawn. */
+const WINTER = 3;
+const WINTERING = 4;
 /** The plots wildlife is chanced in (tiles a side). */
 const PLOT = 8;
 
@@ -225,6 +236,32 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   const heronDay = area(73) < 0.65;
   let herds = 0;
   let warrens = 0;
+  // Those that came down for the winter are on their lawn all day, and every day of it.
+  if (inp.season === WINTER && inp.hour >= 6 && inp.hour < 20)
+    for (const tile of inp.lawns ?? []) {
+      const [x, z] = [(tile % MAP_SIZE) + 0.5, Math.floor(tile / MAP_SIZE) + 0.5];
+      if (Math.hypot(x - inp.focusX, z - inp.focusZ) > WILD_REACH) continue;
+      const into = pull(Math.floor(x), Math.floor(z), 7, isTree) ?? [0, 1];
+      herds++;
+      for (let i = 0; i < WINTERING && n.deer < cap.deer; i++) {
+        const h = (salt: number): number => hash2(tile + i * 7, day * 3 + i, salt);
+        // Round about the middle, each with a piece of grass of its own.
+        const a = (i / WINTERING) * 6.283 + h(41) * 0.9;
+        const r = 0.7 + h(42) * 1.1;
+        const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+        if (!openTile(m, Math.floor(px), Math.floor(pz))) continue;
+        out.push({
+          kind: 'deer',
+          seed: Math.floor(h(43) * 1e6),
+          x: px,
+          z: pz,
+          cx: x + into[0] * 5,
+          cz: z + into[1] * 5,
+          scale: i === 3 ? 0.72 : 0.95 + h(44) * 0.1,
+        });
+        n.deer++;
+      }
+    }
   // Rabbits and deer keep to the half-hour: the same spots all morning, new ones each day.
   for (const [px, pz] of plots) {
     const h = (salt: number, i = 0) => hash2(px * 31 + i, pz * 17 + day * 3, salt);
@@ -838,6 +875,7 @@ export function wildlifeLayer(): RenderLayer & { setNear(distance: number): void
           day,
           level: env.motion ? env.critters : 'none',
           frozen: env.frozen.value > 0.5,
+          lawns: deerLawns(ctx.mirror.wilds?.peek() ?? null),
         });
         for (const k of Object.keys(wildlifePlanned) as WildKind[]) wildlifePlanned[k] = 0;
         for (const w of wilds) wildlifePlanned[w.kind]++;

@@ -38,6 +38,7 @@ export function inspectTool(ctx: ToolContext): Tool {
   function restingOn(p: PointerInfo): PeekTarget | null {
     const at = { x: p.clientX, y: p.clientY };
     if (ctx.render.pickSign?.(p.clientX, p.clientY)) return null;
+    if (ctx.render.pickBoard?.(p.clientX, p.clientY)) return { kind: 'board', id: 0, ...at };
     const hit = ctx.render.pickEntity(p.clientX, p.clientY);
     if (hit) return { kind: hit.kind, id: hit.id, ...at };
     if (!p.tile) return null;
@@ -53,6 +54,8 @@ export function inspectTool(ctx: ToolContext): Tool {
   }
 
   function select(p: PointerInfo): void {
+    // The board outside the hall is the way in to the meeting.
+    if (ctx.render.pickBoard?.(p.clientX, p.clientY)) return ctx.ui.openPanel?.('meeting');
     const hit = ctx.render.pickEntity(p.clientX, p.clientY);
     if (hit?.kind === 'tree')
       ctx.ui.select({ kind: 'tree', x: hit.id % MAP_SIZE, z: Math.floor(hit.id / MAP_SIZE) });

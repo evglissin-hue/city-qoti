@@ -74,8 +74,10 @@ export function refreshRows(state: WorldState, ctx: TickCtx): void {
   // Rows and places are both sorted by id: walk them together.
   const merged: PlaceState[] = [];
   let i = 0;
+  // A row with memories is somewhere still, if nowhere to sit just now (a tavern being rebuilt): it stays
+  // until they have gone elsewhere (systems/keepsakes).
   const pass = (row: PlaceState) => {
-    if (today - row.seenDay <= forget) merged.push(row);
+    if (today - row.seenDay <= forget || row.memories) merged.push(row);
     else changed = true;
   };
   for (const place of found) {

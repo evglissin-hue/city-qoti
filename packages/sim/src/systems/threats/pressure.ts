@@ -13,6 +13,7 @@ import { DETER_CAP, deterrenceParts, raidStartTick, towers, wealth } from './api
 import { SCOUT_DETERRED, SCOUT_SEEN_TILES, scouted, scoutRaid, scoutWay } from './scout';
 import { scheduleTrialRaid } from './trial';
 import { watchedTiles } from './watched';
+import { bend } from '../effects/api';
 
 const S = MAP_SIZE;
 
@@ -51,10 +52,10 @@ export function raidsPossible(state: WorldState): boolean {
   return state.settings.threat !== 'peaceful' && rankAtLeast(state, 'village');
 }
 
-/** A day's pressure gain: W / k, less deterrence (at most DETER_CAP of it). */
+/** A day's pressure gain: W / k, less deterrence (at most DETER_CAP of it), as the town's rules bend it. */
 export function dailyGain(state: WorldState, deterrence: number): number {
   const gain = Math.floor(wealth(state) / pressureK(state));
-  return Math.floor((gain * (1000 - Math.min(DETER_CAP, deterrence))) / 1000);
+  return bend(state, 'threat', Math.floor((gain * (1000 - Math.min(DETER_CAP, deterrence))) / 1000));
 }
 
 /** Raiders for a pressure (on the town's dial). */

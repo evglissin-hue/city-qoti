@@ -1,6 +1,6 @@
-// No two alike. A flower piece's look (bloom layout and colors) is picked from a hash of the
-// place it stands on, so a drift or a row of beds is not one piece stamped, and both players see
-// the same look at the same place. Nothing is saved: the look is a pure function of (kit, fx, fz).
+// No two alike. A piece's look (its finish, the pot it is, what somebody has planted in it) is picked from a
+// hash of the place it stands on, so a row of pots or of benches is not one piece stamped, and both players
+// see the same look at the same place. Nothing is saved: a look is a pure function of (kit, fx, fz).
 import {
   artKitId,
   BENCH_BACKS,
@@ -13,7 +13,9 @@ import {
   HAMMOCK_LOOKS,
   packRunLook,
   PICNIC_LOOKS,
+  PLANTINGS,
   POST_LOOKS,
+  POT_LOOKS,
   RUN_HANDS,
   RUN_KINDS_OF,
   SEESAW_LOOKS,
@@ -30,17 +32,17 @@ import { placeHash } from '../state/placeHash';
 import { fpToWorld } from './coords';
 import { runKit, type RunPiece } from './runs';
 
-/** How many looks each art kit has (the kits read `params.variant`). Others have one. */
+/** How many looks what is made of a piece has (the kits read `params.variant`). Others have one. */
 export const DECOR_VARIANTS: ReadonlyMap<string, number> = new Map([
   ['barrels', STORE_LOOKS],
   ['bench', BENCH_LOOKS],
   ['cafe-table', TABLE_LOOKS],
   ['crates', STORE_LOOKS],
   ['deck-chairs', DECK_LOOKS],
-  ['flower-bed', 3],
   ['hammock', HAMMOCK_LOOKS],
   ['notice-board', BOARD_LOOKS],
   ['picnic-blanket', PICNIC_LOOKS],
+  ['planter', POT_LOOKS],
   ['rowing-boat', BOAT_LOOKS],
   ['see-saw', SEESAW_LOOKS],
   ['shop-sign', SIGN_LOOKS],
@@ -48,8 +50,12 @@ export const DECOR_VARIANTS: ReadonlyMap<string, number> = new Map([
   ['swing', SWING_LOOKS],
   ['swing-seat', SWING_SEAT_LOOKS],
   ['weathervane', VANE_LOOKS],
-  ['wildflower-drift', 4],
 ]);
+
+const kitOf = (defId: string): string => {
+  const def = content.decorById.get(defId);
+  return def ? artKitId(def.art) : '';
+};
 
 /**
  * Pieces one corner of town has from one hand: every one of `kinds` ways of making it is picked by the
@@ -62,8 +68,7 @@ const NEIGHBORHOOD = 14;
 
 /** The number of looks of a decor def (1 when it has no variants). */
 export function variantCount(defId: string): number {
-  const def = content.decorById.get(defId);
-  return (def && DECOR_VARIANTS.get(artKitId(def.art))) || 1;
+  return DECOR_VARIANTS.get(kitOf(defId)) ?? 1;
 }
 
 /** The look of the piece of `defId` standing at (fx, fz): 0 to variantCount - 1. */
@@ -71,8 +76,7 @@ export function decorVariant(defId: string, fx: number, fz: number): number {
   const n = variantCount(defId);
   if (n <= 1) return 0;
   const own = placeHash(fx, fz);
-  const def = content.decorById.get(defId);
-  const kinds = def && LOCAL_KINDS.get(artKitId(def.art));
+  const kinds = LOCAL_KINDS.get(kitOf(defId));
   if (!kinds) return own % n;
   const cell = NEIGHBORHOOD * TILE_FP;
   const kind = placeHash(Math.floor(fx / cell), Math.floor(fz / cell), 7) % kinds;
@@ -118,4 +122,13 @@ export function runVariant(map: Pick<MapReader, 'road' | 'water'>, d: DecorView,
     hand: placeHash(d.fx, d.fz, 3) % RUN_HANDS,
     crossed: !run.opens && kit === 'low-wall' && roadAt(0.8) > 0 && roadAt(-0.8) > 0,
   });
+}
+
+/** How many ways a def is planted (`params.planting`): it costs no draw, since the made part is the same. */
+export const plantingCount = (defId: string): number => PLANTINGS[kitOf(defId)] ?? 1;
+
+/** What somebody has planted in the piece standing at (fx, fz): 0 to plantingCount - 1. */
+export function decorPlanting(defId: string, fx: number, fz: number): number {
+  const n = plantingCount(defId);
+  return n <= 1 ? 0 : placeHash(fx, fz, 29) % n;
 }

@@ -1,15 +1,16 @@
 // Small props that dress the hamlet buildings: barrels, benches, pots, hay bales, sawhorses,
 // ladders, a chopping block, a scarecrow, a rowboat, drying racks, fences and dirt yards.
 // All in kit-local coordinates on the ground (y is the base height).
-import { PLAIN_BLOB, vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, PLAIN_BLOB, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
 import { skiff } from './boats';
 import { along, bar, block, cross, cut, lathe, net, off, rod, tone, unit } from './handwork';
 import { wallLanternInto } from './lanterns';
-import { leafSpray } from './parts';
 import { cask } from './stores';
 import { SURFACE } from '../surface';
+import { cushion, sow, trail } from './blooms';
+import { bulbOf, sortOf } from './sorts';
 
 function barrelNear(s: ShapeBuilder, x: number, y: number, z: number, rnd: () => number, k = 1): void {
   cask(s, [x, y, z], 0.07 * k, 0.18 * k, vary(palette.wood, rnd), rnd, { staves: 8, hoops: 2 });
@@ -55,13 +56,19 @@ function flowerPotNear(
   bloom?: number,
 ): void {
   s.surface(SURFACE.terracotta);
-  s.cylinder(x, z, 0.04, 0.055, y, y + 0.07, vary(palette.roofTerracotta, rnd, 0.6), 6);
+  const clay = vary(palette.roofTerracotta, rnd, 0.6);
+  s.cylinder(x, z, 0.038, 0.05, y, y + 0.06, clay, 7);
+  s.cylinder(x, z, 0.056, 0.058, y + 0.056, y + 0.075, mixHex(clay, 0xffe0c0, 0.14), 7);
   s.surface(SURFACE.plain);
-  const mound = vary(palette.leaf, rnd);
-  s.blob(x, y + 0.095, z, 0.055, 0.045, 0.055, mound, 0);
-  leafSpray(s, x, y + 0.095, z, 0.055, 0.045, mound, 3, 1);
   const blooms = [palette.flowerA, palette.flowerB, palette.flowerC, palette.blossom];
-  s.blob(x + 0.01, y + 0.125, z, 0.03, 0.022, 0.03, bloom ?? blooms[Math.floor(rnd() * blooms.length)]!, 0);
+  const hex = bloom ?? blooms[Math.floor(rnd() * blooms.length)]!;
+  cushion(s, x, y + 0.066, z, 0.045, 0.06, vary(palette.leaf, rnd));
+  // One plant to a pot, a bulb under it, and in some of them something over the side.
+  const main = sortOf(hex, 0, rnd());
+  sow(s, main, [x, y + 0.064, z], main.tall * (0.72 + 0.16 * rnd()), rnd());
+  const bulb = bulbOf(hex, rnd());
+  sow(s, bulb, [x, y + 0.064, z], bulb.tall * 0.66, rnd());
+  if (rnd() < 0.4) trail(s, [x + 0.02, y + 0.085, z + 0.056], 0.06, hex, x * 97);
 }
 
 /** A square hay bale with two twine bands, lying along x or z: a soft block, straw standing off it. */

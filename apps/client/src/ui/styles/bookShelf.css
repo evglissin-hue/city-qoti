@@ -54,22 +54,15 @@
   font-weight: 700;
 }
 
-.books-dot {
-  position: absolute;
-  top: -2px;
-  right: 2px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border: 1.6px solid var(--ink-line);
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink);
-  background: var(--paint-gold);
+/* A book with something in it that is on the card today stands a little out of the row: the gilt one on
+   the button, and its own on the shelf. */
+.books-button > .glyph .pictogram > * {
+  transition: transform 180ms ease;
+}
+
+.books-button.on-card > .glyph .pictogram > :nth-child(2),
+.books-button.on-card > .glyph .pictogram > :nth-child(6) {
+  transform: translateY(-2.8px);
 }
 
 .books-list {

@@ -3,18 +3,39 @@
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
+import type { HerbId } from '../herbs';
+import { cushion, sow } from './blooms';
 import { farBox } from './decorFar';
 import { FESTIVAL_COLORS, STALL_COUNTER } from './festival';
 import { bar, block, cut, lathe, rod, sheet, tone } from './handwork';
 import { cup, loaf, pie, plate, posyJar } from './laid';
 import { restOf } from './lamplight';
 import { awning, counter, stallPost } from './stalls';
+import { sort } from './sorts';
 import { cask } from './stores';
 import type { Kit } from './types';
 import { wheel, wheelFar } from './wheels';
 
 const TAU = Math.PI * 2;
-const BLOOMS = [palette.flowerA, palette.flowerB, palette.flowerC, palette.flowerD, palette.blossom] as const;
+/** What a pail on the cart holds, one after another through the year. */
+const BUNCHES: readonly (readonly (readonly [HerbId, number])[])[] = [
+  [
+    ['tulip', 0],
+    ['geranium', 0],
+    ['aster', 0],
+  ],
+  [
+    ['daffodil', 0],
+    ['rose', 0],
+    ['dahlia', 0],
+  ],
+  [
+    ['forget-me-not', 0],
+    ['peony', 0],
+    ['anemone', 0],
+    ['snowdrop', 0],
+  ],
+];
 const endGrain = (hex: number): number => mixHex(hex, 0xf2d3a0, 0.45);
 
 /**
@@ -142,23 +163,8 @@ export const flowerCart: Kit = {
             { x, z },
           );
           s.surface(SURFACE.plain);
-          const hex = BLOOMS[i % 5]!;
-          for (let j = 0; j < 8; j++) {
-            const a = (j / 8) * TAU + rnd() * 0.6;
-            const r = j < 5 ? 0.034 + rnd() * 0.014 : 0.012 + rnd() * 0.01;
-            const top: V3 = [
-              x + Math.cos(a) * r,
-              0.33 + rnd() * 0.03 + (j < 5 ? 0 : 0.022),
-              z + Math.sin(a) * r,
-            ];
-            rod(s, [[x + Math.cos(a) * 0.014, 0.28, z + Math.sin(a) * 0.014], top], 0.0018, 0x6f8f4c, {
-              sides: 3,
-            });
-            s.surface(SURFACE.flowers);
-            const c = vary(j % 4 === 3 ? tone(hex, 0.4) : hex, rnd, 0.8);
-            s.bloom(top[0], top[1] + 0.004, top[2], 0.0205, 0.017, c);
-            s.surface(SURFACE.plain);
-          }
+          // What is out this month, the back row taller than the front, in the low green it was cut with.
+          cushion(s, x, 0.274, z, 0.044, 0.05, 0x6f9a52, false);
           for (let j = 0; j < 5; j++) {
             const a = j * 1.26 + rnd();
             const [c, d] = [Math.cos(a), Math.sin(a)];
@@ -221,9 +227,6 @@ export const flowerCart: Kit = {
         s.surface(SURFACE.paintedWood);
         farBox(s, -0.206, 0.174, -0.128, 0.206, 0.288, 0.128, teal, '');
         for (const k of [-1, 1]) wheelFar(s, [0, 0.124, k * 0.158], 0.124, [0, 0, k], 0xc06a4c, 0.024);
-        s.surface(SURFACE.flowers);
-        for (let i = 0; i < 3; i++)
-          farBox(s, -0.17 + i * 0.128, 0.288, -0.1, -0.06 + i * 0.128, 0.372, 0.1, BLOOMS[i]!, 'b');
         s.surface(SURFACE.woodGrain);
         s.quad(
           [0.2, 0.18, -0.08],
@@ -246,6 +249,19 @@ export const flowerCart: Kit = {
         s.quad(cloth(0, 0), cloth(1, 0), cloth(1, 1), cloth(0, 1), tone(palette.accentRed, -0.3), [0, -1, 0]);
       },
     );
+    // The bunches, one kind to a pail, whatever is out this month.
+    for (let i = 0; i < 6; i++) {
+      const [x, z] = [-0.128 + (i % 3) * 0.128, i < 3 ? -0.056 : 0.056];
+      for (const [herb, shape] of BUNCHES[i % BUNCHES.length]!)
+        for (const d of [-1, 1])
+          sow(
+            s,
+            sort(herb, (shape + (i >> 1)) % 3),
+            [x + d * 0.02, 0.284, z + (rnd() - 0.5) * 0.03],
+            (i < 3 ? 0.17 : 0.13) * (0.9 + 0.2 * rnd()),
+            rnd(),
+          );
+    }
     s.surface(SURFACE.plain);
     return s.stand().build();
   },

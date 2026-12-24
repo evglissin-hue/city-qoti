@@ -26,8 +26,10 @@ const DRAWN: Record<string, string> = {
   arrow: 'sym M4.5 12h14.6M13.2 5.8l6.2 6.2-6.2 6.2',
   autumn: 'coral M4.4 19.6C2.8 10 8.8 3.8 20.2 3.8c.6 11.2-5.6 17.2-15.8 15.8z | fine M8.6 15.4v-5M12 12h5.2 | line M3.4 20.8 15.4 8.6',
   baby: 'skin @14.6,10,2.6 | wood M2.8 12h18.4c0 4.6-3 7-9.2 7s-9.2-2.4-9.2-7z | rose M2.8 12C2.8 7 6 4 10.6 4c-.2 3 .3 5.6 1.5 8z | line M4.6 21.4c2.4-1.4 4.4-1.8 7.4-1.8s5 .4 7.4 1.8',
+  bench: 'leaf M1.6 21.2c2.6-1.8 18.2-1.8 20.8 0z | bark #3.2,5.6,17.6,3.2 | bark #3.2,10.2,17.6,2.8 | straw #2.6,13.6,18.8,2.6 | slate #4.8,16.2,2,4.4 | slate #17.2,16.2,2,4.4',
   bell: 'bark @12,18.8,2.2 | gold M12 4.2c3.7 0 5.6 2.6 5.6 6.2 0 3.2.8 4.8 2.6 6.8H3.8c1.8-2 2.6-3.6 2.6-6.8 0-3.6 1.9-6.2 5.6-6.2z | gold @12,3.4,1.5 | hi M9 8.4c-.4 1-.5 2.2-.6 3.6',
   books: 'red #2.8,6.4,4.6,14.4,.7 | gold #7.4,3.4,4,17.4,.7 | river #11.4,7.4,3.8,13.4,.7 | leaf M15.6 7l3.7-1 3.4 13.4-3.6 1z | ~cream #3.6,9.4,3,1.6 | ~cream #8.2,7,2.4,1.6 | ~cream #12.2,10.8,2.2,1.6 | line M1.8 21h20.4',
+  bow: 'red M11.2 13 6 18.8l2.8.5 1.1 2.7 2.6-7.2z | red M12.8 13l5.2 5.8-2.8.5-1.1 2.7-2.6-7.2z | red M10.6 10.2C9 6.4 5.2 4.6 3.6 6c-1.6 1.4-1 5.4.8 6.7 1.8 1.3 4.4.4 6.2-2.5z | red M13.4 10.2c1.6-3.8 5.4-5.6 7-4.2 1.6 1.4 1 5.4-.8 6.7-1.8 1.3-4.4.4-6.2-2.5z | coral @12,11.4,2.1,2.4',
   building: 'red M8.6 4.4h9.6l3.6 7.4h-9.6z | cream M12.4 11.8H20v9h-7.6z | white M3.4 20.8v-8.4l4.9-7.6 4.9 7.6v8.4z | red M8.3 2.8l6.5 9.9-1.8 1.2-4.7-7.2-4.7 7.2-1.8-1.2z | wood M6.6 20.8v-5h3.5v5z | gold #15.2,14.2,2.9,3',
   caravan: 'cream M3.2 14.4C2.6 7.2 5.8 3.8 10.6 3.8S18.6 7.2 18 14.4z | fine M7.8 4.6c-1.5 2.6-1.9 5.6-1.7 9.4M13.4 4.6c1.5 2.6 1.9 5.6 1.7 9.4 | wood M2 13.8h17l-1 3.8H3z | line M19 15.4h3 | red @6.8,18.2,3.2 | red @14.8,18.2,3.2 | ~cream @6.8,18.2,1.1 @14.8,18.2,1.1',
   cart: 'straw M3.8 9.2C4 5.4 6.8 3.4 10 3.4s6 2 6.2 5.8z | wood M15 10.6l6.4-4 1 1.6-6.4 4z | wood M2.4 8.8h15.2l-1.8 6.6H4.2z | fine M3.4 12h13.4 | cream @9.6,16.8,4.3 | fine M9.6 12.8v8M5.6 16.8h8M6.8 14l5.6 5.6M12.4 14l-5.6 5.6 | ~bark @9.6,16.8,1.4',
@@ -69,6 +71,7 @@ const DRAWN: Record<string, string> = {
   flows: 'gold M2.2 4.8h11V1.9l8.4 5-8.4 5V9h-11z | river M21.8 15h-11v-2.9l-8.4 5 8.4 5v-2.9h11z',
   guard: 'night M12 22S4 15.6 4 9.4a8 8 0 0 1 16 0C20 15.6 12 22 12 22z | gold M12 4.8l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z',
   habitats: 'sky @8.6,11.4,2.7,3.5 ^0 | sky @15.4,11.4,2.7,3.5 | white @12,10.2,2.8,3.7 | wood M2.4 13.2h19.2c0 4.8-3.8 7.6-9.6 7.6s-9.6-2.8-9.6-7.6z | fine M5 16l4.6 2.2M9 15l6.6 3.4M14.4 15.2l4.6 1.4M7.2 19l5.4-1.6',
+  hand: 'cream M8 5.6 3.9 7.1a1.3 1.3 0 0 0-.8 1.7l3.7 10.3a1.3 1.3 0 0 0 1.2.9z | cream M16 5.6l4.1 1.5a1.3 1.3 0 0 1 .8 1.7l-3.7 10.3a1.3 1.3 0 0 1-1.2.9z | white #8,3.8,8,16.2,1.2 | red M12 15.4s-2.7-1.7-2.7-3.8a1.5 1.5 0 0 1 2.7-.8 1.5 1.5 0 0 1 2.7.8c0 2.1-2.7 3.8-2.7 3.8z',
   hearth: 'stone M3.4 5.4h17.2v15.4H3.4z | fine M3.4 9.4h3.4M17.2 9.4h3.4M3.4 13.2h2.8M17.8 13.2h2.8M3.4 17h2.8M17.8 17h2.8 | ~ink M6.6 20.8v-6.6a5.4 5.4 0 0 1 10.8 0v6.6z | coral M12.4 10.6c.5 2.2-.8 3-1.4 4-.5-.4-.7-.9-.8-1.5-1.1 1-1.8 2.2-1.8 3.7 0 2.3 1.6 3.7 3.7 3.7s3.7-1.4 3.7-3.7c0-2.6-1.5-4.6-3.4-6.2z | ~gold M12.1 15.6c1 1 1.6 1.8 1.6 2.8a1.7 1.7 0 0 1-3.4 0c0-.8.4-1.3.8-1.9.3.4.5.5.7.6.1-.5.1-1 .3-1.5z | wood #1.6,2.8,20.8,3.2,.7',
   heart: 'red M12 21S2.6 15.4 2.6 9.2c0-3.2 2.3-5.4 5-5.4 2 0 3.7 1.1 4.4 2.9.7-1.8 2.4-2.9 4.4-2.9 2.7 0 5 2.2 5 5.4C21.4 15.4 12 21 12 21z | hi M5.9 9c0-1.3.8-2.3 1.9-2.5',
   help: 'leaf @12,12,9.8 | =white M8.6 9.4c.1-2.3 1.5-3.6 3.5-3.6 2.1 0 3.5 1.2 3.5 3.1 0 2.5-3.4 2.6-3.4 5.1 | ~white @12.2,17.6,1.5',
@@ -144,13 +147,13 @@ const DRAWN: Record<string, string> = {
 };
 
 /** @cx,cy,r and #x,y,w,h,r written out as path data. */
-function outline(d: string): string {
+export function outline(d: string): string {
   return d
-    .replace(/@([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, rx, ry = rx) => {
+    .replace(/@(-?[\d.]+),(-?[\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, rx, ry = rx) => {
       const wide = 2 * Number(rx);
       return `M${Number(x) - Number(rx)} ${y}a${rx} ${ry} 0 1 0 ${wide} 0a${rx} ${ry} 0 1 0-${wide} 0z`;
     })
-    .replace(/#([\d.]+),([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, w, h, r = '0') => {
+    .replace(/#(-?[\d.]+),(-?[\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?/g, (_, x, y, w, h, r = '0') => {
       const n = Number(r);
       const [across, down] = [Number(w) - 2 * n, Number(h) - 2 * n];
       const turn = (dx: number, dy: number) => (n ? `a${n} ${n} 0 0 1 ${dx} ${dy}` : '');
@@ -159,7 +162,7 @@ function outline(d: string): string {
 }
 
 /** What a layer's first word draws: the classes of styles/pictograms.css, back to front. */
-function classes(word: string): string[] {
+export function classes(word: string): string[] {
   const paint = word.slice(1);
   if (word[0] === '~') return [`flat of-${paint}`];
   if (word[0] === '=') return [`brush of-${paint}`];
@@ -168,7 +171,8 @@ function classes(word: string): string[] {
   return [`inked of-${word}`];
 }
 
-function draw(layers: string): JSX.Element {
+/** A pictogram from its line of layers, on the 24 by 24 sheet they are all drawn on. */
+export function draw(layers: string): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" class="pictogram" aria-hidden="true">
       {layers.split(' | ').flatMap((layer, i) => {

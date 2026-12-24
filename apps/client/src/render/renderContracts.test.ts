@@ -74,12 +74,16 @@ describe('static and moving layers (V1.0)', () => {
       'carts',
       // Ambient critters and the weather's particles.
       'critters',
+      // The act of something that takes two (hidden and frameless while nobody is at one).
+      'duets',
       'effects',
       // The bonfire's flames and the fireworks.
       'festival-fx',
       // Flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
+      // Hens about the lanes, or behind their wattle, once the town meeting has settled which.
+      'hens',
       // Petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
       // The carolers' lantern glows (hidden and frameless unless they are out by night).
@@ -89,14 +93,22 @@ describe('static and moving layers (V1.0)', () => {
       // Dogs trotting with their families.
       'pets',
       'presence',
+      // The two of you on an evening walk (hidden and frameless while nobody is out).
+      'strollers',
       // A raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
       // The night watchman on his round.
       'watchman',
       'water',
+      // The light that runs along a way as it is laid (nothing at all once it is).
+      'way-ribbon',
       'weather',
       // Deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
+      // The marks the river leaves in autumn where it stands itself: drawn over the water, never moving.
+      'wilds-afloat',
+      // Mist and small lights while the river, the wood or the hill takes its turn (one night a year).
+      'wilds-night',
       // Weathervanes, the clock's hands and kites.
       'windToys',
     ]);

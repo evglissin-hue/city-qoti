@@ -8,12 +8,14 @@ import type { BuildingDef, ProductionMethod } from '@qoti/content';
 import type { Building, WorldState } from '../../contracts';
 import { quietYield } from '../festivals/levers';
 import { broadWater } from './catch';
+import { cropPace, workshopPace } from './crops';
 import { pests, pollinators } from '../nature/effects';
 import { seasonalGrowth } from '../seasons/growing';
 import { frozenRiver } from '../seasons/river';
 import { farmWeather } from '../weather/effects';
 import { soilYield } from './soil';
 import { scaredAnimals } from '../raids/wolves';
+import { glut } from '../hand/glut';
 
 export type YieldModifier = (
   state: WorldState,
@@ -26,7 +28,10 @@ export type YieldModifier = (
 // prettier-ignore
 export const yieldModifiers: readonly [id: string, modifier: YieldModifier][] = [
   ['broad-water', broadWater],
+  ['crops', cropPace],
   ['frozen-river', frozenRiver],
+  ['glut', glut],
+  ['making', workshopPace],
   ['pests', pests],
   ['pollinators', pollinators],
   ['quiet-hours', quietYield],

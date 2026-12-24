@@ -20,7 +20,7 @@ test(
     await a.getByTestId('found-valley').click();
     await waitLive(a);
     const link = await a.getByTestId('invite-link').inputValue();
-    await a.getByRole('button', { name: 'Done' }).click();
+    await a.getByRole('button', { name: 'Done', exact: true }).click();
 
     const b = await (await browser.newContext()).newPage();
     const invite = new URL(link);

@@ -1,4 +1,4 @@
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
+import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, TILE_FP } from '@qoti/sim';
 import { PerspectiveCamera } from 'three';
 import { ChunkDirt } from '../chunkDirt';
 import { createWorldEnv, nearOf, type WorldEnv } from '../env';
@@ -9,6 +9,7 @@ import { FERN_KIND, WOOD_STEP } from '../treeMaterial';
 import { TREES } from '../treeTable';
 import { FEEL, standing, woodlandAt, type WoodLayers } from '../woods';
 import { decorClear } from './nearGround';
+import { ringTile } from './riddle';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -136,6 +137,8 @@ export function woodlandLayer(): RenderLayer {
   let floor: PlantField | null = null;
   let thicket: PlantField | null = null;
   let decor = new Set<number>();
+  /** Where somebody dances a ring into the grass this season (layers/riddle.ts), or -1: kept clear as decor is. */
+  let ring = -1;
   const dirt = new ChunkDirt();
 
   function rebuild(i: number): void {
@@ -153,6 +156,17 @@ export function woodlandLayer(): RenderLayer {
     thicket.field.setChunk(i, built.thicket);
   }
 
+  /** Decor and the ring keep the ground clear: the tiles that changed are planted again, or cleared. */
+  function clearDecor(): void {
+    const kept: { fx: number; fz: number }[] = [...ctx!.mirror.decor.values()];
+    if (ring >= 0) kept.push({ fx: (ring % MAP_SIZE) * TILE_FP, fz: Math.floor(ring / MAP_SIZE) * TILE_FP });
+    const next = decorClear(kept);
+    for (const i of [...next, ...decor])
+      if (next.has(i) !== decor.has(i))
+        dirt.markRect([i % MAP_SIZE, Math.floor(i / MAP_SIZE), i % MAP_SIZE, Math.floor(i / MAP_SIZE)], 0);
+    decor = next;
+  }
+
   return {
     id: 'woodland',
     init(c) {
@@ -168,22 +182,18 @@ export function woodlandLayer(): RenderLayer {
     },
     update(change) {
       if (change.full) dirt.markAll();
-      if (change.decor || change.full) {
-        const next = decorClear(ctx!.mirror.decor.values());
-        for (const i of [...next, ...decor])
-          if (next.has(i) !== decor.has(i))
-            dirt.markRect(
-              [i % MAP_SIZE, Math.floor(i / MAP_SIZE), i % MAP_SIZE, Math.floor(i / MAP_SIZE)],
-              0,
-            );
-        decor = next;
-      }
+      if (change.decor || change.full) clearDecor();
       for (const layer of ['tree', 'height', 'water', 'terrain', 'road', 'lot', 'occupant'] as const)
         for (const rect of change.rects.get(layer) ?? [])
           dirt.markRect(rect, Math.max(FEEL + 1, GROUND_FELT));
     },
     frame() {
       if (!floor || !thicket || !env || !ctx) return false;
+      const danced = ringTile(ctx.mirror.riddle.peek()?.scene);
+      if (danced !== ring) {
+        ring = danced;
+        clearDecor();
+      }
       for (const i of dirt.take(3, nearOf(env, ctx.mirror.meta.startArea))) rebuild(i);
       let drew = false;
       for (const { field } of [floor, thicket]) {

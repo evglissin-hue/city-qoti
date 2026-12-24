@@ -7,6 +7,7 @@
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
+import { footFlowers } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { along, bar, block, cobble, curl, cut, lathe, loft, off, rod, sheet, tone, unit } from './handwork';
 import { apple, basket, book, bottle, cup, loaf, openBook, pie, plate, posyJar, pot } from './laid';
@@ -1070,26 +1071,6 @@ export const swing: Kit = {
           [0, 1, 0],
         );
         s.surface(SURFACE.plain);
-        const at = (x: number, z: number, k: number): void => {
-          for (let i = 0; i < 3; i++) {
-            const a = rnd() * TAU;
-            const [px, pz] = [x + Math.cos(a) * 0.022, z + Math.sin(a) * 0.022];
-            const y = 0.03 + rnd() * 0.02;
-            s.grassBlade(px, pz, y, 0.0045, 0.004, a, 0x5f8a48, 0x7fa85a, 1);
-            s.surface(SURFACE.flowers);
-            s.bloom(
-              px,
-              y,
-              pz,
-              0.0125,
-              0.009,
-              [palette.white, palette.flowerB, palette.flowerA][(i + k) % 3]!,
-            );
-            s.surface(SURFACE.plain);
-          }
-        };
-        at(-0.3, 0.125, 0);
-        at(0.31, -0.13, look);
       },
       () => {
         for (const x of [-0.28, 0.28])
@@ -1134,6 +1115,7 @@ export const swing: Kit = {
         farBox(s, -0.122, 0.142, -0.034, 0.122, 0.162, 0.042, paint, 'b');
       },
     );
+    for (const x of [-0.26, 0.26]) footFlowers(s, x, 0, 0.13, 3, (x < 0 ? 1 : 4) + look);
     s.surface(SURFACE.plain);
     return s.stand().build();
   },

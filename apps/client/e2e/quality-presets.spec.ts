@@ -27,7 +27,8 @@ test('Ultra from ?quality and the settings menu, and GPU ms in the debug overlay
   await expect(page.getByTestId('quality-ultra')).toHaveClass(/active/);
   await page.getByTestId('quality-low').click();
   await expect.poll(() => qualityOf(page)).toBe('low');
-  await expect(page.locator('.debug-overlay')).toContainText(/moving\s+low\s/);
+  // The first frame at Low waits for the last still one at Ultra: seconds, without a graphics chip.
+  await expect(page.locator('.debug-overlay')).toContainText(/moving\s+low\s/, { timeout: 60_000 });
   await page.getByTestId('quality-ultra').click();
   await expect.poll(() => qualityOf(page)).toBe('ultra');
 });

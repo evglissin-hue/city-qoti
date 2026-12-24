@@ -411,6 +411,34 @@ export { raidTrialNow, TRIAL_RAID_DAY, TRIAL_RAIDERS } from './systems/threats/t
 export { DUTY_EVERY } from './systems/watch';
 export { RAID_TICKS, raidTargets } from './systems/raids/run';
 export { pressureBand } from './view/season/threat';
+export { openDraft } from './systems/hand/draft';
+export {
+  BELL_NOW,
+  BELLS_AT,
+  BRIDGE_AT,
+  BRIDGE_NOW,
+  BRIDGE_WORD,
+  FRAME_AT,
+  greenOak,
+  LAMP_DOES,
+  LAMP_WORD,
+  lampFrom,
+  LAMPS_AT,
+  lampWalk,
+  leanAt,
+  loopAt,
+  OAK_AT,
+  OAK_NOW,
+  OAK_WORD,
+  ownLamps,
+  phraseOf,
+  STROKES,
+} from './rules/duets';
+export { bridgeAt, bridgeLong, bridgeTile, longestBridge, type BridgeRun } from './rules/bridgeRun';
+export { alongOf, asideOf, lampRow, type LampPiece, type LampRow } from './rules/lampRow';
+export { coldHomes, hungryHomes } from './systems/hand/rules/pass-closed';
+export { isMet, undertake } from './systems/hand/season';
+export { larderDays } from './systems/hand/rules/nothing-bought-in';
 export { vacantHomes } from './systems/residents/places';
 // The winter stores, for the autoplayer and the tuner.
 export { larder, woodpile } from './systems/seasons/stores';
@@ -487,3 +515,16 @@ export { arrivalsToday } from './systems/tourism/arrivals';
 export { guestsAt, guestsOpen, innsStanding, roomsStanding } from './systems/tourism/inns';
 export { planGuests } from './systems/tourism/plan';
 export { GUEST_ID_BASE, GUEST_ID_SPAN, guestsEditionLine, tourismView } from './view/tourism';
+// Two at the table (docs/spec/23-two-at-the-table.md).
+export { roll, rollBits, rollOrder } from './rng/roll';
+export { emptyTableSlices } from './state/table';
+export { bend, placeEffect, townEffect } from './systems/effects/api';
+export { remember } from './systems/keepsakes/api';
+export { COSTLY_COMMANDS, memoriesAtStake, type MemoriesAtStake } from './systems/keepsakes/stake';
+export { askSources } from './systems/table/asks';
+export { hasOpened, openedOn } from './systems/table/features';
+export { alone, otherHand, otherSeat } from './systems/table/standIn';
+export { meetingView } from './view/meeting';
+export { duetsView, handView, riddleView, tableView, walkView, wildsView } from './view/table';
+export { walkArrives, walkerSince, walkStep } from './systems/walk/pace';
+export { hourOfTurn, tickOfTurn, WILD_HOUR } from './systems/wilds/hours';

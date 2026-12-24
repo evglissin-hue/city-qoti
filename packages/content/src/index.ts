@@ -18,6 +18,7 @@ import * as D from './decor';
 import * as Di from './districts';
 import * as Dr from './dressing';
 import * as DrR from './dressingRules';
+import * as Du from './duets';
 import { ERA, eraBegan } from './era';
 import * as Co from './commissions';
 import * as CT from './customTwists';
@@ -34,6 +35,7 @@ import * as I from './innovations';
 import * as Le from './leans';
 import * as L from './lives';
 import * as Ma from './masters';
+import * as MF from './memoriesOfFolk';
 import * as Mk from './marks';
 import * as MD from './masterDecor';
 import { familyNames } from './names';
@@ -43,7 +45,9 @@ import * as ND from './natureDecor';
 import * as OT from './oldTown';
 import * as P from './patterns';
 import * as Pj from './projects';
+import * as Pe from './petitions';
 import { PLACES } from './places';
+import * as Ri from './riddles';
 import * as R from './roads';
 import * as SA from './seasonsAchievements';
 import * as SB from './seasonsBuildings';
@@ -71,9 +75,11 @@ import * as Th from './threats';
 import * as Tr from './traits';
 import * as Td from './trades';
 import * as TD from './tradeDecor';
+import * as UC from './undertakingsChronicle';
 import * as VB from './villageBuildings';
 import * as VD from './villageDecor';
 import * as VP from './villagePatterns';
+import * as Wi from './wilds';
 import * as W from './wishes';
 import * as Z from './zones';
 import type {
@@ -126,7 +132,100 @@ export { MASTERY, masterWords } from './masters';
 export { markPhrases, markWords, type MarkWords } from './marks';
 export { festivalTuning } from './festivals';
 export { floodShelter } from './nature';
+export {
+  EFFECTS,
+  PERCENT_EFFECTS,
+  POINT_EFFECTS,
+  type EffectWhere,
+  type TownEffect,
+  type TownEffectKey,
+} from './effects';
+export { effectIsGift, effectLine, type EffectWhen } from './effectWords';
+export {
+  bellCounts,
+  BELLS,
+  bellsSays,
+  bellTunes,
+  BRIDGE,
+  bridgeSays,
+  duetById,
+  duetMemories,
+  duets,
+  DUETS,
+  duetWords,
+  FRAME,
+  FRAME_RAISING,
+  frameCalls,
+  frameSays,
+  LAMPS,
+  lampsSays,
+  OAK,
+  oakSays,
+  type DuetCall,
+  type DuetDef,
+} from './duets';
+export {
+  SIGHT_KINDS,
+  sightById,
+  sights,
+  WALK,
+  walkLetter,
+  walkMemory,
+  walkPage,
+  walkWords,
+  type SightDef,
+  type SightKind,
+  type SightWords,
+} from './sights';
+export { askWords, cardLetter, clearTable, pieceWords, TABLE, type AskWords } from './table';
+export {
+  MONTHS,
+  SPRING,
+  WILD_PARTS,
+  WILD_POWERS,
+  wildCalled,
+  wildDeedById,
+  wildDeeds,
+  wildEffects,
+  wildLetter,
+  wildMoods,
+  wildNothing,
+  wildReasonNames,
+  WILDS,
+  wildTurnById,
+  wildTurns,
+  type WildDeedDef,
+  type WildMood,
+  type WildPowerId,
+  type WildTurnDef,
+} from './wilds';
 export { GATHERING, gatheringById, gatherings, type GatheringDef, type GatheringTuning } from './gatherings';
+export { KEEPSAKES, memoryKindById, memoryKinds, memoryWords, tellingOf, temperOf } from './keepsakes';
+export type { KeepsakeShape, MemoryKindDef } from './keepsakeTypes';
+export { memorableWishes, type MemorableWish } from './memoriesOfFolk';
+export {
+  BETWEEN,
+  customById,
+  MEETING,
+  meetingMemory,
+  meetingWords,
+  petitionById,
+  petitions,
+  TEMPERS,
+  type BetweenId,
+} from './petitions';
+export { PETITION_WORDS, READINGS, SPOT_WORDS, type ReadingId } from './petitionReadings';
+export type {
+  Bringer,
+  CustomEffect,
+  MeetingTuning,
+  PetitionDef,
+  PetitionFact,
+  PetitionNeed,
+  PetitionSide,
+  Sayings,
+  Temper,
+} from './petitionTypes';
 export { PLACES } from './places';
 export { placeWords } from './placeWords';
 export { showBar, showDefend, showNotes, showWords } from './show';
@@ -140,6 +239,34 @@ export { familyNames, valleyNamePrefixes, valleyNameSuffixes } from './names';
 export { villagePhrases } from './villageText';
 export { charterPosted } from './charters';
 export { raidTrial } from './seasonsChronicle';
+export {
+  HAND,
+  laws,
+  suitById,
+  suits,
+  undertakingById,
+  undertakings,
+  type Law,
+  type Leaving,
+  type SeasonTerm,
+  type Suit,
+  type SuitDef,
+  type UndertakingDef,
+} from './undertakings';
+export { handMemories, handWords } from './undertakingsChronicle';
+export { reasonOf, RIDDLE, riddleById, riddleMemory, riddles, riddleWords } from './riddles';
+export { POSY_WORDS, riddleClueById, riddleClues, SCARF_WORDS, TRAIT_TRACES } from './riddleClues';
+export type {
+  ReasonOther,
+  ReasonWho,
+  RiddleClueWords,
+  RiddleDeed,
+  RiddleDef,
+  RiddleNeed,
+  RiddleReason,
+  RiddleTold,
+  RiddleTuning,
+} from './riddleTypes';
 export * from './types';
 export * from './dressingRules';
 
@@ -210,6 +337,7 @@ export const decor: readonly DecorDef[] = [
   CD.birdTable,
   D.birdbath,
   Fe.bonfire,
+  Wi.brambleHeap,
   VD.brazier,
   Fe.bunting,
   VD.cafeTable,
@@ -220,6 +348,7 @@ export const decor: readonly DecorDef[] = [
   TDe.coldFrame,
   Sh.countyCup,
   D.crates,
+  Wi.cuppedStone,
   D.curvedBench,
   TDe.deckChairs,
   CD.dovecote,
@@ -241,6 +370,10 @@ export const decor: readonly DecorDef[] = [
   Th.gateBanner,
   Mk.gatePlaque,
   CD.gazebo,
+  Wi.giantCrown,
+  Wi.giantRoots,
+  Wi.giantTrunk,
+  Wi.gravelHeap,
   CD.hammock,
   TDe.hangingBasket,
   D.hangingLantern,
@@ -253,14 +386,18 @@ export const decor: readonly DecorDef[] = [
   TDe.ironRailing,
   VD.lampPost,
   D.lantern,
+  Wi.leaningStone,
   CD.logSeat,
   Th.lookoutBench,
+  Wi.looseStone,
+  Wi.lowSnowdrift,
   D.lowWall,
   VD.maypole,
   Si.millstoneBench,
   CD.moonBench,
   D.mooringPost,
   VD.noticeBoard,
+  Du.oakRail,
   Le.oldShrine,
   Le.oldSummerhouse,
   OT.oldTownLantern,
@@ -271,6 +408,11 @@ export const decor: readonly DecorDef[] = [
   CD.picnicBlanket,
   D.planter,
   D.planterWall,
+  Du.plaqueBells,
+  Du.plaqueBridge,
+  Du.plaqueFrame,
+  Du.plaqueLamps,
+  Du.plaqueOak,
   Sh.prizeMarrow,
   CD.pumpkinPile,
   FD.rainBarrel,
@@ -284,12 +426,14 @@ export const decor: readonly DecorDef[] = [
   TD.settle,
   D.signpost,
   CD.skepStand,
+  Wi.snowdrift,
   Ck.streetClock,
   CD.sundial,
   ND.swing,
   CD.swingSeat,
   FD.toolRack,
   CD.topiary,
+  Wi.valleySpring,
   Si.waysideShrine,
   FD.weathervane,
   D.wildflowerVerge,
@@ -508,12 +652,19 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.banditHome,
   Th.banditSent,
   Pj.barnDance,
+  Pe.benchAskedFor,
   L.birth,
   C.businessGrew,
   Cl.calling,
   SC.circus,
   SC.coldSnap,
   FC.commissionDone,
+  Pe.customSettled,
+  Du.duetBells,
+  Du.duetBridge,
+  Du.duetFrame,
+  Du.duetLamps,
+  Du.duetOak,
   eraBegan,
   FC.festival,
   FC.firstBoat,
@@ -533,6 +684,7 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Ma.masterMade,
   Ma.masterStory,
   C.patternDiscovered,
+  Pe.petitionPutOff,
   Pj.projectCancelled,
   Pj.projectDone,
   Pj.projectStarted,
@@ -540,8 +692,14 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Th.raidLost,
   Th.raidRepelled,
   L.rankUp,
+  MF.remembered,
   FC.renownLevel,
   L.seaside,
+  Ri.riddleKept,
+  Ri.riddlePaid,
+  Ri.riddleStopped,
+  Ri.riddleTold,
+  UC.seasonNamed,
   C.seasonSummary,
   FC.shopOpened,
   Sh.showChronicle,
@@ -556,7 +714,10 @@ export const chronicle: readonly ChronicleTemplate[] = [
   Td.tradeCalled,
   SC.trialFailed,
   SC.trialPassed,
+  UC.undertaking,
+  Wi.valleyTurn,
   L.wedding,
+  UC.writersChapter,
   C.wishesDigest,
   Th.wolves,
   Th.wolvesHowl,

@@ -1,0 +1,78 @@
+/* The Storybook's riddles: a line each, and the page of the one opened, set to be read aloud. */
+.riddle-pages {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+}
+
+.riddle-pages h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.riddle-pages ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button.riddle-line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink-line) 24%, transparent);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-note);
+  font-size: var(--text-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.riddle-line.open {
+  background: var(--paint-cream);
+}
+
+.riddle-when {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.riddle-came {
+  grid-column: 1 / span 2;
+  color: var(--ink-soft);
+}
+
+.riddle-story {
+  margin-top: 12px;
+  padding: 20px 26px;
+  border: 1px solid color-mix(in srgb, var(--ink-line) 28%, transparent);
+  background: var(--paper-light);
+  font-family: var(--font-print);
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+
+.riddle-story h4 {
+  margin: 0 0 10px;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.riddle-story p {
+  margin: 0 0 0.7em;
+}
+
+.riddle-came-of-it {
+  padding-top: 8px;
+  border-top: 1.5px solid color-mix(in srgb, var(--ink-line) 22%, transparent);
+  font-style: italic;
+}

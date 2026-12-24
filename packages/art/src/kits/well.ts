@@ -5,6 +5,7 @@
 import { mixHex, seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
+import { footFlowers } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { along, bar, block, cobble, lathe, off, rod, tone, unit, wedge } from './handwork';
 import { finial } from './massing';
@@ -844,15 +845,7 @@ function wetFoot(s: ShapeBuilder, rnd: () => number): void {
         const h = 0.06 + rnd() * 0.05;
         s.grassBlade(x, z, h, 0.016, h * 0.55, d, 0x4f7f42, i % 3 ? 0x8fb85c : 0x79a854, 2);
       }
-      if (i % 3 === 1)
-        for (let j = 0; j < 3; j++) {
-          const d = a + (rnd() - 0.5) * 1.6;
-          const [px, pz, h] = [x + Math.cos(d) * 0.026, z + Math.sin(d) * 0.026, 0.07 + rnd() * 0.035];
-          s.grassBlade(px, pz, h, 0.005, 0.006, d, 0x5f8a48, 0x7fa85a, 1);
-          s.surface(SURFACE.flowers);
-          s.bloom(px, h, pz, 0.015, 0.012, i === 1 ? palette.flowerD : palette.flowerC);
-          s.surface(SURFACE.plain);
-        }
+      if (i % 3 === 1) footFlowers(s, x, z, 0.035, 3, i);
     }
   });
 }

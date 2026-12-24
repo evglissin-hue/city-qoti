@@ -10,6 +10,7 @@ import { markCharmDirty } from '../systems/hearth/charm/dirty';
 import { buildingView } from '../view';
 import { createRuntime, isStandard } from './hamlet';
 import { bumpPlaceInputs } from '../systems/places/inputs';
+import { builtDeed } from '../systems/wilds/deeds';
 import { valleyEra } from '../systems/era/api';
 
 export interface InsertOptions {
@@ -63,6 +64,7 @@ export function insertBuilding(
   }
   if (isStandard(state)) b.rt = createRuntime(def, site);
   const tiles = footprintTiles(def, x, z, rot);
+  if (ctx) builtDeed(state, tiles);
   for (const [tx, tz] of tiles) {
     state.map.occupant[tz * MAP_SIZE + tx] = b.id;
     state.map.tree[tz * MAP_SIZE + tx] = 0;

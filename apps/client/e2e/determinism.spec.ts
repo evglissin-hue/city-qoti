@@ -65,6 +65,27 @@ test('the threat fixture raid hashes the same in a browser worker and in Node', 
   expect(browserHash).toBe(node.hash);
 });
 
+// The night the river, the wood and the hill take their turns (docs/spec/23-two-at-the-table.md, 7), from ten in
+// the evening until it has been found in the morning: the same hash in a browser worker as in Node.
+test('a night of the valley’s own hashes the same in a browser worker and in Node', async ({ page }) => {
+  const out = execFileSync('npx', ['tsx', 'packages/sim/scripts/valley-night-hash.ts'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  }).trim();
+  const node = JSON.parse(out) as { data: string; to: number; hash: string };
+  expect(node.hash).toMatch(/^[0-9a-f]{16}$/);
+
+  await page.goto(`/${DEBUG_QUERY}`);
+  await page.waitForFunction(() => typeof window.__qoti?.runSnapshot === 'function');
+  const browserHash = await page.evaluate(([data, to]) => window.__qoti.runSnapshot(data, to), [
+    node.data,
+    node.to,
+  ] as const);
+  console.log(`the valley's night: node ${node.hash}, browser ${browserHash}`);
+  expect(browserHash).toBe(node.hash);
+});
+
 // A full year of the threat fixture at Standard (its raid included) replays to the same
 // hash in a browser worker as in Node (the I3 acceptance: hashes match over a full year).
 test('a year of the threat fixture hashes the same in a browser worker and in Node', async ({ page }) => {

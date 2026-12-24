@@ -4,7 +4,8 @@
 import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
-import { climber } from './blooms';
+import { footFlowers } from './blooms';
+import { CLIMB } from './climbers';
 import { farBox } from './decorFar';
 import { wing } from './fences';
 import { bar, curl, cut, lathe, off, rod, tone, type Turn } from './handwork';
@@ -29,12 +30,6 @@ const leaf = (d: number, y: number, o = 0): V3 => {
 /** The leaf's top dips in the middle, as a hanging rope would. */
 const dip = (d: number): number => 0.262 - 0.05 * (1 - ((d / LEAF) * 2 - 1) ** 2);
 
-const ROSES: readonly (readonly number[])[] = [
-  [palette.flowerA, palette.blossom],
-  [palette.flowerGeranium, palette.flowerA],
-  [0xf6e7c4, palette.blossom],
-];
-
 export const gardenGate: Kit = {
   id: 'garden-gate',
   kind: 'decor',
@@ -45,7 +40,6 @@ export const gardenGate: Kit = {
     const post = vary(palette.darkWood, rnd, 0.5);
     const paint = vary([palette.plasterSage, palette2.shutters[2], 0xf4ead3][look.hand % 3]!, rnd, 0.4);
     const hoop = vary(palette.wood, rnd, 0.4);
-    const rose = ROSES[look.hand % ROSES.length]!;
     const at = (a: number, r: number, z: number): V3 => [-Math.cos(a) * r, SPRING + Math.sin(a) * r, z];
     s.surface(SURFACE.woodGrain);
     s.levels(
@@ -200,54 +194,10 @@ export const gardenGate: Kit = {
       [look.right, 1],
     ] as const)
       if (end !== RunEnd.stop) wing(s, look.kind, d * (R + 0.026), d * 0.5, rnd);
-    // A rose up one side and over, thinning as it goes; its stem shows at the foot.
-    s.surface(SURFACE.woodGrain);
-    s.nearOnly(() => {
-      rod(
-        s,
-        [
-          [-R - 0.036, 0, 0.03],
-          [-R - 0.034, 0.12, 0.05],
-          [-R - 0.03, 0.26, 0.036],
-        ],
-        0.0072,
-        palette.bark,
-        { sides: 4 },
-      );
-    });
-    const over = (from: number, to: number, n: number): V3[] =>
-      Array.from({ length: n + 1 }, (_, i) =>
-        at(from + ((to - from) * i) / n, R + 0.016, i % 2 ? 0.02 : -0.012),
-      );
-    climber(
-      s,
-      [[-R - 0.03, 0.14, 0.04], [-R - 0.026, 0.27, 0.03], ...over(0.12, 1.75, 5)],
-      0.046,
-      7 + look.hand,
-      {
-        posy: rose,
-        leaves: 72,
-        petals: 46,
-        blooms: 11,
-      },
-    );
-    climber(s, over(1.8, 2.6, 3), 0.032, 11 + look.hand, { posy: rose, leaves: 60, petals: 36, blooms: 10 });
-    s.levels(
-      () => undefined,
-      () => {
-        s.surface(SURFACE.leaf);
-        for (const [a, r] of [
-          [0.05, 0.052],
-          [0.62, 0.058],
-          [1.25, 0.054],
-          [1.9, 0.044],
-          [2.5, 0.032],
-        ] as const) {
-          const p = at(a, R + 0.016, 0);
-          s.blob(p[0], p[1], p[2], r, r * 0.9, r, palette.leaf, 0, undefined, 0, rose[0]!);
-        }
-      },
-    );
+    // A rose from both feet of it and over, and something low that seeded itself beside.
+    s.plant('climbing-rose', [0, 0, 0], 7 + look.hand, 1, 0, CLIMB.gate);
+    footFlowers(s, -R - 0.03, 0.02, 0.05, 2, 1 + look.hand);
+    footFlowers(s, R + 0.03, 0.02, 0.05, 2, 6 + look.hand);
     s.surface(SURFACE.plain);
     return s.stand().build();
   },

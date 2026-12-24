@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { toolGroups } from '../src/ui/toolGroups';
 
 /**
@@ -67,8 +67,8 @@ export interface QotiHook {
   setUi(name: string, value: unknown): void;
   businesses(): { id: number; masterId?: number; apprentices?: number[]; graceDays?: number }[];
   supplies(): { candles: number[]; lamplighters: { jobs: number; held: number[] } } | null;
-  /** Which ground layer shows: an inspector's own picture or a Thread's route. */
-  groundHighlight(): 'inspector' | 'thread' | null;
+  /** Which ground layer shows: a line of the card on the table, an inspector's own picture or a Thread's route. */
+  groundHighlight(): 'card' | 'inspector' | 'thread' | null;
   /** A cider's door pairs recorded in the real sim; null when the valley lacks a piece of it. */
   threadScene(): { press: number; place: string; placeName: string; at: [number, number] } | null;
   // What the valley keeps for its builders, and the camera's view (read, or set to a note's).
@@ -109,6 +109,14 @@ export const DEBUG_QUERY = '?debug&quality=low&creative';
 export const HAMLET_QUERY = '?debug&quality=low&noguide';
 /** A standard valley with the first days guide, as New valley makes it by default. */
 export const GUIDE_QUERY = '?debug&quality=low';
+
+/** The feed, which is the back of the card on the table: turns the card over if it lies face up. */
+export async function openFeed(page: Page): Promise<Locator> {
+  const feed = page.getByTestId('alerts');
+  if (!(await feed.isVisible())) await page.getByTestId('card-turn').click();
+  await expect(feed).toBeVisible();
+  return feed;
+}
 
 export async function waitLive(page: Page): Promise<void> {
   // A joiner catching up beside a partner's page, both drawing in software on a 2-core CI

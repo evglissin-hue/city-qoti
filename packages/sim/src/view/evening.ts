@@ -31,6 +31,7 @@ import { capitalized, folkText, gapClosedText, gapView, outletName, seatNames } 
 import { turnOutEditionLine } from './turnOut';
 import { tradeEditionLines } from './tradePage';
 import { guestsEditionLine } from './tourism';
+import { walkEditionLines } from './walkPage';
 import { eveningMood } from './words';
 
 /** "1 coin", "14 coins". */
@@ -185,6 +186,8 @@ export function eveningView(state: WorldState): EveningView | null {
   const crate = crateNewsDay(state) === t.day;
   // The valley's other news of the day, one push a track, in the order the edition leads with.
   const extra: EditionLine[] = [];
+  // Who was out with a lantern this evening, and what has been put right of what was noticed.
+  for (const line of walkEditionLines(state, t.day)) extra.push(line);
   // A turn-out's day, or the trouble it met.
   const turnOut = turnOutEditionLine(state, t.day);
   if (turnOut) extra.push(turnOut);

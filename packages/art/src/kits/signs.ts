@@ -4,6 +4,7 @@
 import { mixHex, PLAIN_BLOB, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette, palette2 } from '../palette';
 import { SURFACE } from '../surface';
+import { footFlowers } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { bar, block, cobble, curl, cut, lathe, off, rod, tone } from './handwork';
 import { cock } from './props';
@@ -1146,6 +1147,7 @@ export const sundial: Kit = {
     );
     footing(s, 0.15, rnd);
     s.surface(SURFACE.plain);
+    footFlowers(s, 0, 0, 0.15, 4, 3, 0.01);
     return s.stand().build();
   },
 };

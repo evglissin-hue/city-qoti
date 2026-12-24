@@ -4,6 +4,7 @@
 import { mixHex, PLAIN_BLOB, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
+import { footFlowers } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { bar, block, cobble, cut, lathe, loft, off, rod, tone, unit, type Ring, type Turn } from './handwork';
 import { flameBox, litGlass, restOf } from './lamplight';
@@ -57,23 +58,6 @@ export function perched(s: ShapeBuilder, p: V3, turn: number, coat: BirdCoat, k 
     );
   }
   s.surface(was);
-}
-
-/** A few blooms and blades somebody left at the foot of something, `r` out. */
-function posy(s: ShapeBuilder, x: number, z: number, hexes: readonly number[], rnd: () => number): void {
-  s.nearOnly(() => {
-    s.surface(SURFACE.flowers);
-    for (const [i, h] of hexes.entries()) {
-      const a = (i / hexes.length) * TAU + rnd();
-      const [px, pz] = [x + Math.cos(a) * 0.014, z + Math.sin(a) * 0.014];
-      const y = 0.034 + rnd() * 0.018;
-      s.surface(SURFACE.plain);
-      s.grassBlade(px, pz, y, 0.004, 0.004, a, 0x5f8a48, 0x7fa85a, 1);
-      s.surface(SURFACE.flowers);
-      s.bloom(px, y, pz, 0.0125, 0.009, h);
-    }
-    s.surface(SURFACE.plain);
-  });
 }
 
 /** Blades of grass round a foot. */
@@ -1043,12 +1027,7 @@ export const foundersStatue: Kit = {
         );
       },
     );
-    for (const [x, z] of [
-      [-0.09, 0.224],
-      [0.05, 0.23],
-      [0.12, 0.214],
-    ] as const)
-      posy(s, x, z, [palette.flowerA, palette.flowerB, palette.flowerD], rnd);
+    footFlowers(s, 0, 0, 0.25, 7, 5, 0.01);
     s.surface(SURFACE.plain);
     return s.stand().build();
   },
@@ -1415,8 +1394,15 @@ export const waysideShrine: Kit = {
         farBox(s, -0.018, 0.53, 0.044, 0.018, 0.58, 0.078, stone);
       },
     );
-    posy(s, -0.1, 0.106, [palette.flowerB, palette.flowerD, palette.flowerC], rnd);
-    posy(s, 0.02, 0.142, [palette.flowerD, palette.flowerA], rnd);
+    // Somebody leaves flowers, whatever is out.
+    for (const [x, z, herb, shape] of [
+      [-0.12, 0.13, 'marigold', 1],
+      [0.09, 0.14, 'pinks', 1],
+      [-0.1, 0.15, 'primrose', 0],
+      [0.1, 0.13, 'snowdrop', 1],
+      [0.07, 0.15, 'aster', 0],
+    ] as const)
+      s.sow(herb, shape, [x, 0, z], Math.floor(x * 100) + 20, 0.62);
     turf(s, 0.16, 9, rnd);
     s.surface(SURFACE.plain);
     return s.stand().build();

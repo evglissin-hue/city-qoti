@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { LEAF_KIND, LEAF_MASK_GLSL, leafMaskAtlas } from '@qoti/art';
 import { NOISE_GLSL, type WorldEnv } from './env';
+import { GARDEN_GROWTH_GLSL, GARDEN_KIND_GLSL, GARDEN_PAINT_GLSL } from './gardenYear';
 import { LIGHT_MAP_GLSL, lightMapUniforms } from './lightMap';
 import { POOL_GLSL } from './shapePool';
 import { LAID_BACK_GLSL } from './turf';
@@ -40,7 +41,7 @@ export const WOOD_STEP = 4;
 /**
  * The crown's kinds (`tkind`, the tree table's `shade`): 0 oak, 1 evergreen, 2 birch, 3 willow,
  * 4 maple, 5 poplar, 6 rowan, and 7 the ferns under them (`FERN_KIND`); a bush or a hedge has no attribute
- * and reads 0. `qIs` says whether
+ * and reads 0; from 8 on they are the garden's (`gardenYear.ts`, with `garden`). `qIs` says whether
  * a kind is the one asked; `qRow` is the atlas row a card is cut from (`LEAF_KIND`), by its kind of tree
  * and its place (`PLACE`, kits/trees.ts).
  */
@@ -90,7 +91,14 @@ float qOn = 1.0;
 float qSeed = 0.0;
 float qCardHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 ${TREE_KIND_GLSL}
+#ifdef QOTI_GARDEN
+${GARDEN_KIND_GLSL}
+${GARDEN_GROWTH_GLSL}
+#endif
 float qLeafOn(float k, float s) {
+#ifdef QOTI_GARDEN
+  if (k > 7.5) return qGardenLeaf(k, s);
+#endif
 #ifdef QOTI_LEAF_FALL
   float early = 0.52 - 0.52 * qIs(k, 2.0) - 0.46 * qIs(k, 3.0) - 0.22 * qIs(k, 4.0) - 0.2 * qIs(k, 5.0) - 0.36 * qIs(k, 6.0) - 0.1 * qIs(k, 7.0);
   float late = 0.46 - 0.34 * qIs(k, 2.0) + 0.14 * qIs(k, 3.0) - 0.26 * qIs(k, 4.0) - 0.12 * qIs(k, 5.0) - 0.2 * qIs(k, 6.0) - 0.3 * qIs(k, 7.0);
@@ -101,10 +109,21 @@ float qLeafOn(float k, float s) {
   return 1.0;
 #endif
 }
+// The cut of a vertex's card.
+float qCutOf(float place, float what) {
+#ifdef QOTI_GARDEN
+  if (tkind > 7.5) return qGardenRow(tkind, place, what);
+#endif
+  return qRow(tkind, place);
+}
 // How big a card is today (0 to 1): its kind's season, its own turn to come and go, and the eye's distance.
 float qCardSize(float place, float rank) {
   float what = floor(dab + 0.001);
   float size = 1.0;
+#ifdef QOTI_GARDEN
+  if (tkind > 7.5) size = qGardenSize(tkind, qSeed, what, rank, qOn, place);
+  else
+#endif
   if (what < 0.5) size = clamp((qOn * 1.15 - fract(rank * 7.77)) * 6.7, 0.0, 1.0) * (place > 2.5 ? 0.72 + 0.28 * qOn : 1.0);
   else if (what < 1.5) {
 #ifdef QOTI_LEAF_FALL
@@ -130,7 +149,7 @@ float qCardSize(float place, float rank) {
 vec3 qDrawIn(vec3 p) {
   if (abs(card.z) > 0.5) return p;
   if (dab > 2.5 && dab < 3.5) return mix(lobe.xyz, p, clamp((1.0 - qOn) * 1.7, 0.0, 1.0));
-  if (dab > 8.5) return mix(lobe.xyz, p, clamp(uFloor.z * 1.6 - 0.6 * qSeed, 0.0, 1.0));
+  if (dab > 8.5 && dab < 10.0) return mix(lobe.xyz, p, clamp(uFloor.z * 1.6 - 0.6 * qSeed, 0.0, 1.0));
   return p;
 }
 `;
@@ -232,12 +251,13 @@ const AIRY = '#define QOTI_AIRY\n#define AIRY_FROM 17.0\n#define AIRY_BY 27.0';
  * Sway follows the one wind (`wind.ts`). Everything is static between steps (`env.staticTime`), so the
  * still frame holds. `skirt` is for trees (their low leaves stand in each other's shade), and so is
  * `leafFall`; bushes, hedges and the floor thin by their geometry. `airy` is for bushes that are bare in
- * winter: from farther off a haze of twigs, broken at its rim, with no line round it. With a `pool` (shapePool.ts) it draws
+ * winter: from farther off a haze of twigs, broken at its rim, with no line round it. `garden` adds the
+ * kinds people plant (`gardenYear.ts`), which keep a year of their own. With a `pool` (shapePool.ts) it draws
  * instances whose vertices are read from the pool's texture.
  */
 export function createCrownMaterial(
   env: WorldEnv,
-  opts: { skirt?: boolean; leafFall?: boolean; airy?: boolean; pool?: Texture } = {},
+  opts: { skirt?: boolean; leafFall?: boolean; airy?: boolean; garden?: boolean; pool?: Texture } = {},
 ): MeshLambertMaterial {
   const skirt = opts.skirt !== false ? '1.0' : '0.0';
   const leafFall = opts.leafFall ?? opts.skirt !== false;
@@ -255,6 +275,7 @@ export function createCrownMaterial(
       uBerry: env.berry,
       uLeaf: env.leaf,
       uFloor: env.floor,
+      uYear: env.year,
       uStorm: env.storm,
       uNight: env.night,
       uSunWay: env.sunDir,
@@ -276,6 +297,7 @@ export function createCrownMaterial(
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          opts.garden ? '#define QOTI_GARDEN' : '',
           pool ? '#define QOTI_POOL' : '',
           opts.airy ? `${AIRY}\n${LAID_BACK_GLSL}` : '',
           '#define QOTI_CARD_FLIP 1.0',
@@ -353,7 +375,7 @@ export function createCrownMaterial(
           'float qG = qGust(qBase.xz, uTime);',
           'vQTree = vec4(tkind, qSeed, transformed.y / 1.5, qG);',
           // (A near crown's puff is the dark behind its sprays, until they go.)
-          'vQMade = vec4(qWhatNow, dab - qWhatNow - (1.0 - qFar) * 0.62 * step(0.1, fract(abs(card.z))) * step(0.5, abs(card.z)), qRow(tkind, abs(card.z)), qWood);',
+          'vQMade = vec4(qWhatNow, dab - qWhatNow - (1.0 - qFar) * 0.62 * step(0.1, fract(abs(card.z))) * step(0.5, abs(card.z)), qCutOf(abs(card.z), qWhatNow), qWood);',
           'vQLobe = vec4(card.x, card.y, step(0.05, card.z) * step(card.z, 0.2), card.w);',
           'float qOuter = 1.0 + 0.35 * qLeafy * clamp(length(transformed.xz) * 1.4, 0.0, 1.0);',
           'float qAmp = qSway * qSway * qWind * qOuter;',
@@ -391,6 +413,7 @@ export function createCrownMaterial(
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          opts.garden ? '#define QOTI_GARDEN' : '',
           opts.airy ? AIRY : '',
           'uniform float uSnow;',
           'uniform vec3 uSeasonTint;',
@@ -415,6 +438,7 @@ export function createCrownMaterial(
           LIGHT_MAP_GLSL,
           TREE_KIND_GLSL,
           LEAF_MASK_GLSL,
+          opts.garden ? GARDEN_KIND_GLSL + GARDEN_PAINT_GLSL : '',
           PAINT_GLSL,
         ].join('\n'),
       )
@@ -468,7 +492,7 @@ export function createCrownMaterial(
       );
   };
   m.customProgramCacheKey = () =>
-    `qoti-crown-${skirt}-${leafFall ? 1 : 0}-${pool ? 1 : 0}-${opts.airy ? 1 : 0}`;
+    `qoti-crown-${skirt}-${leafFall ? 1 : 0}-${pool ? 1 : 0}-${opts.airy ? 1 : 0}-${opts.garden ? 1 : 0}`;
   return m;
 }
 
@@ -481,6 +505,9 @@ vec3 qTones(vec3 deep, vec3 body, vec3 sun, float m) {
 // maples from amber to scarlet, willows a dull gold, rowans crimson.
 vec3 qAutumn(float k, float s) {
   float a = fract(s * 3.71);
+#ifdef QOTI_GARDEN
+  if (k > 7.5) return mix(qTurnA[qPlot(k)].rgb, qTurnB[qPlot(k)].rgb, a);
+#endif
   vec3 c = mix(vec3(0.5, 0.2, 0.05), vec3(0.62, 0.34, 0.07), a);
   c = mix(c, mix(vec3(0.86, 0.56, 0.07), vec3(0.9, 0.7, 0.14), a), qIs(k, 2.0));
   c = mix(c, mix(vec3(0.6, 0.56, 0.15), vec3(0.72, 0.6, 0.14), a), qIs(k, 3.0));
@@ -493,6 +520,9 @@ vec3 qAutumn(float k, float s) {
 // When each kind turns (0 the first morning of autumn, 1 the end of its fourth day): the ferns and the
 // birches first, the willows and the oaks last, half of them still green when the birches are bright.
 float qTurnDay(float k) {
+#ifdef QOTI_GARDEN
+  if (k > 7.5) return qTurnA[qPlot(k)].a;
+#endif
   return 0.52 - 0.5 * qIs(k, 2.0) + 0.06 * qIs(k, 3.0) - 0.36 * qIs(k, 4.0) - 0.24 * qIs(k, 5.0) - 0.36 * qIs(k, 6.0) - 0.52 * qIs(k, 7.0);
 }
 `;
@@ -505,7 +535,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
   float what = floor(vQMade.x + 0.5);
   float level = vQMade.y;
   bool onCard = vQCard.z > 0.5;
-  bool leafy = what < 2.5 || (what > 4.5 && what < 8.5);
+  bool leafy = what < 2.5 || (what > 4.5 && what < 8.5) || what > 9.5;
   float id = fract(vQCard.z);
   float relief = 0.0;
   float qFine = 0.0;
@@ -518,7 +548,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
     // Whips, twigs and ferns close up into one mass before they are finer than the pen's own line; a fern,
     // whose leaflets are the finest, first, and then it is its fronds.
     qFine = smoothstep(0.035, 0.11, max(cell.x, cell.y) * (1.0 + 1.2 * qIs(vQMade.z, ${LEAF_KIND.frond}.0)));
-    vec2 cut = vQMade.z > 4.5
+    vec2 cut = vQMade.z > 4.5 && vQMade.z < 10.9
       ? qLeafMass(vQCard.xy, id, qFine, vQMade.z)
       : qLeafMask(vQCard.xy, id, smoothstep(0.16, 0.5, length(cell)), vQMade.z);
     if (cut.x < 0.0) discard;
@@ -559,7 +589,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
     }
     if (what < 0.5) {
       // (An evergreen hardly minds the season.)
-      vec3 tint = mix(uSeasonTint, vec3(1.0), 0.85 * qIs(kind, 1.0));
+      vec3 tint = mix(uSeasonTint, vec3(1.0), 0.85 * (qIs(kind, 1.0) + qIs(kind, 12.0)));
       c *= tint;
       sun *= tint;
 #ifdef QOTI_LEAF_FALL
@@ -580,6 +610,19 @@ const PAINT = (skirt: string): string => /* glsl */ `
         // An oak's sun is copper, everyone else's gold.
         sun = mix(sun, mix(au, mix(vec3(1.0, 0.82, 0.3), vec3(0.84, 0.46, 0.16), qIs(kind, 0.0)), 0.42), turned);
       }
+#ifdef QOTI_GARDEN
+    } else if (kind > 7.5 && what < 1.5) {
+      deep = qPetalShade(kind, c);
+      sun = mix(c, vec3(1.0, 0.98, 0.95), 0.6);
+      m += 0.24 * relief;
+    } else if (kind > 7.5 && (what < 2.5 || what > 9.5)) {
+      // A fruit is a ball in the sun: green till its days are up, and browning where it lies.
+      c = mix(vec3(0.3, 0.4, 0.06), c, qRipe(kind, fract(id * 7.77)));
+      if (what > 9.5) c = mix(c, vec3(0.3, 0.14, 0.05), 0.4 * smoothstep(16.0, 18.0, uYear));
+      deep = mix(c * vec3(0.42, 0.3, 0.42), vec3(0.08, 0.02, 0.05), 0.2);
+      sun = mix(c, vec3(1.0, 0.88, 0.62), 0.55);
+      m = 0.46 + 0.95 * relief;
+#endif
     } else if (what < 1.5) {
       // Blossom: violet in its own shade, white in the sun.
       deep = mix(c, vec3(0.32, 0.22, 0.48), 0.5);
@@ -646,7 +689,11 @@ const PAINT = (skirt: string): string => /* glsl */ `
       } else if (kind > 0.5 && kind < 1.5) {
         float plates = qNoise(vec2(b.x * 26.0, b.y * 11.0) + seed * 9.0);
         c *= mix(0.6, 1.2, smoothstep(0.28, 0.6, plates));
-      } else c *= mix(0.62, 1.24, smoothstep(0.24, 0.72, grain));
+      }
+#ifdef QOTI_GARDEN
+      else if (abs(kind - 9.0) < 0.5) c = qCherryBark(c, qNoise(vec2(b.x * 7.0, b.y * 34.0) + seed * 9.0), grain);
+#endif
+      else c *= mix(0.62, 1.24, smoothstep(0.24, 0.72, grain));
       // (The north side of what stands, and the top of what lies.)
       float north = smoothstep(-0.1, 0.7, max(-vQUp.z, vQUp.y * 1.3 - 0.2) + 0.7 * (grain - 0.5));
       c = mix(c, vec3(0.17, 0.25, 0.055) * (0.7 + 0.8 * grain), clamp(vQLobe.w * north * (0.25 + 0.75 * vQMade.w), 0.0, 0.85));
@@ -670,7 +717,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
  */
 export function createCrownDepthMaterial(
   env?: WorldEnv,
-  opts: { leafFall?: boolean; pool?: Texture } = {},
+  opts: { leafFall?: boolean; garden?: boolean; pool?: Texture } = {},
 ): MeshDepthMaterial {
   const pool = opts.pool;
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
@@ -682,6 +729,7 @@ export function createCrownDepthMaterial(
       uBlossom: env?.blossom ?? { value: 0 },
       uBerry: env?.berry ?? { value: 0 },
       uFloor: env?.floor ?? { value: [0, 0, 0] },
+      uYear: env?.year ?? { value: 6 },
       ...(pool ? { uPool: { value: pool } } : {}),
     });
     shader.vertexShader = shader.vertexShader
@@ -691,6 +739,7 @@ export function createCrownDepthMaterial(
         [
           '#include <common>',
           leafFall ? '#define QOTI_LEAF_FALL' : '',
+          opts.garden ? '#define QOTI_GARDEN' : '',
           pool ? '#define QOTI_POOL' : '',
           '#define QOTI_CARD_FLIP -1.0',
           '#define QOTI_CARD_TURN(n) (n)',
@@ -718,7 +767,7 @@ export function createCrownDepthMaterial(
           'qOn = qLeafOn(tkind, qSeed);',
           'transformed = qDrawIn(transformed);',
           'vQCard = vec3(0.0);',
-          'vQRow = qRow(tkind, abs(card.z));',
+          'vQRow = qCutOf(abs(card.z), floor(dab + 0.001));',
         ].join('\n'),
       )
       .replace('#include <project_vertex>', ['#include <project_vertex>', CARD_VERTEX].join('\n'));
@@ -735,6 +784,7 @@ export function createCrownDepthMaterial(
         ].join('\n'),
       );
   };
-  m.customProgramCacheKey = () => `qoti-crown-depth-${leafFall ? 1 : 0}-${pool ? 1 : 0}`;
+  m.customProgramCacheKey = () =>
+    `qoti-crown-depth-${leafFall ? 1 : 0}-${pool ? 1 : 0}-${opts.garden ? 1 : 0}`;
   return m;
 }

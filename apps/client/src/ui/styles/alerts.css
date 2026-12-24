@@ -1,106 +1,104 @@
-/* The left feed: a small enamel sign that names it, and under it the asks as paper slips pinned one
-   below the other, each with its mark on a colored tab. */
-
-.panel.alerts {
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  animation: panel-in 200ms ease-out;
-}
+/* The feed, on the back of the card on the table (table/table.css has the card): an index card's back,
+   with the lens's title at its head and one ruled line a thing the town has thought of. */
 
 .alerts header {
-  --plate: var(--enamel);
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 3px 6px 4px 14px;
+  gap: 7px;
+  padding: 1px 2px 4px 4px;
+  border-bottom: 2.5px double color-mix(in srgb, var(--back-ink) 62%, transparent);
+}
+
+.alerts {
+  --back-ink: var(--hearth);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* As tall as it needs, and never up to the top bar: past that it scrolls inside itself. */
+  max-height: calc(100vh - 128px - 40px * var(--ui-scale));
+  font-family: var(--font-note);
+}
+
+.alerts.lens-ledger {
+  --back-ink: var(--ledger);
 }
 
 .alerts h3 {
-  flex: 1;
+  font-family: var(--font-print);
   font-size: var(--text-lg);
   font-weight: 700;
-  line-height: 1.1;
-  color: var(--lettering);
+  line-height: 1.15;
+  color: var(--back-ink);
 }
 
 .alert-count {
-  min-width: 23px;
-  padding: 1px 6px 2px;
-  border: 1.5px solid var(--ink-line);
-  border-radius: 12px;
-  text-align: center;
-  font-family: var(--font-sign);
+  font-family: var(--font-print);
   font-size: var(--text-md);
   font-weight: 700;
   line-height: 1.1;
-  color: var(--paint-white);
-  background: var(--hearth);
+  color: var(--back-ink);
 }
 
-.alerts.lens-ledger .alert-count {
-  background: var(--ledger);
+.alert-count::before {
+  content: '(';
+}
+
+.alert-count::after {
+  content: ')';
+}
+
+.table-corner .table-card .alerts-turn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  margin-left: auto;
+  color: var(--ink-soft);
+}
+
+.table-corner .table-card .alerts-turn:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.alerts-turn svg {
+  width: 17px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .alerts ul {
+  margin: 0;
+  padding: 0 0 2px;
   list-style: none;
-  margin: 6px 0 0;
-  padding: 0 0 4px;
-  display: grid;
-  /* Rows are one line each and never push the panel wider. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink-line) 34%, transparent) transparent;
 }
 
-/* A slip: the mark's tab, the line, and a quiet cross that takes it down. */
+/* A ruled line: the mark, a few words, and a quiet cross that strikes it off. */
 li.alert {
-  --tab: var(--paint-straw);
   position: relative;
-  min-width: 0;
   display: flex;
   align-items: stretch;
-  border: 1.6px solid var(--ink-line);
-  border-radius: var(--radius-block);
-  background: var(--paper);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 40%, transparent);
-  overflow: hidden;
-}
-
-li.alert.tone-warn {
-  --tab: var(--paint-gold);
-}
-
-li.alert.tone-news {
-  --tab: var(--paint-rose);
-}
-
-.alerts .alert.news {
-  --tab: var(--paint-sky);
-}
-
-.alert-body,
-.alert-body:hover:not(:disabled) {
   min-width: 0;
-  flex: 1;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-line) 20%, transparent);
+}
+
+.table-corner .table-card .alert-body {
   display: flex;
-  gap: 9px;
+  flex: 1;
   align-items: center;
-  padding: 0 4px 0 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-  text-align: left;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 2px 0 4px;
   font-family: var(--font-note);
   font-size: var(--text-md);
   line-height: 1.25;
-}
-
-li.alert:hover {
-  background: var(--paper-light);
+  text-align: left;
 }
 
 li.alert:has(.alert-body:hover) .alert-line {
@@ -122,57 +120,52 @@ li.alert:has(.alert-body:hover) .alert-line {
 .alert-body > .good-icon,
 .alert-body > .glyph {
   flex: none;
-  align-self: stretch;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: auto;
-  min-height: 30px;
-  margin: 0;
-  border-right: 1.6px solid var(--ink-line);
-  background: var(--tab);
+  width: 21px;
+  height: 21px;
 }
 
-.alert-body > .good-icon svg,
-.alert-body > .glyph svg {
-  width: 22px;
-  height: 22px;
+/* A trouble says so in its own ink; news is set a shade back. */
+li.alert.tone-warn .alert-line {
+  color: color-mix(in srgb, var(--danger) 78%, var(--ink));
 }
 
-li.alert .dismiss,
-li.alert .dismiss:hover:not(:disabled) {
-  flex: none;
-  width: 25px;
-  padding: 0 0 2px;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-  font-family: var(--font-note);
-  font-size: var(--text-lg);
-  line-height: 1;
+.alerts .alert.news .alert-line {
   color: var(--ink-soft);
 }
 
-li.alert .dismiss:hover:not(:disabled) {
+.table-corner .table-card li.alert .dismiss {
+  flex: none;
+  width: 24px;
+  padding: 0 0 2px;
+  font-family: var(--font-note);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+}
+
+.table-corner .table-card li.alert .dismiss:hover:not(:disabled) {
   color: var(--ink);
 }
 
-/* The folded rest of the feed: one small slip that unfolds it. */
-.alerts .feed-more,
 .alerts .alert-none,
 .alerts .feed-news {
-  width: fit-content;
-  padding: 2px 10px 3px;
-  border: 1.4px solid var(--ink-line);
-  border-radius: var(--radius-label);
-  background: var(--paper);
-  box-shadow: none;
-  font-family: var(--font-note);
+  padding: 6px 4px 5px;
+  font-family: var(--font-print);
   font-size: var(--text-md);
-  color: var(--ink);
+  font-style: italic;
+  color: var(--ink-soft);
 }
 
-.alerts .feed-more:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--paint-gold) 28%, var(--paper-light));
+.table-corner .table-card .feed-more {
+  padding: 6px 4px 5px;
+  font-family: var(--font-print);
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.table-corner .table-card .feed-more:hover:not(:disabled) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

@@ -3,11 +3,12 @@
 // along its south.
 // Pieces are set down on it by name, decor as decor (so it takes its looks, its runs and its lamplight as
 // it does in play), anything else as a plain mesh of its kit.
-import { constructionGeometry, kitById, type KitBuildOptions } from '@qoti/art';
+import { constructionGeometry, kitById, plantingOf, type KitBuildOptions } from '@qoti/art';
 import { content } from '@qoti/content';
 import { MAP_SIZE, Terrain, TILE_FP, Water, type SimEvent } from '@qoti/sim';
 import { Group, Mesh, type Material } from 'three';
 import { Mirror } from '../state/mirror';
+import { plantingBoard } from './plantingBoard';
 import { groundY } from './surface';
 
 /** Where things are: the street's row, the path's, and the river's three rows. */
@@ -70,6 +71,8 @@ export function craftsValley(): Mirror {
 export function setCrafts(mirror: Mirror, pieces: readonly CraftPiece[], material: Material): Group {
   const events: SimEvent[] = [...mirror.decor.keys()].map((id): SimEvent => ({ e: 'decor.removed', id }));
   const group = new Group();
+  const board = plantingBoard(mirror);
+  const standing = new Set<string>();
   let id = FIRST_ID;
   for (const p of pieces) {
     if (p.def && content.decorById.get(p.def)) {
@@ -92,19 +95,27 @@ export function setCrafts(mirror: Mirror, pieces: readonly CraftPiece[], materia
     const fp = def ? { size: def.size, entrance: def.entrance } : kit.footprint;
     const opts = { ...(fp ? { size: fp.size, entrance: fp.entrance } : {}), ...p.opts };
     const place = new Group();
-    if (p.stage !== undefined && fp) {
+    const built = p.stage === undefined ? kit.build(opts) : null;
+    if (!built && fp) {
       const delivered = { log: 4, logs: 4, plank: 3, planks: 3, stone: 4, brick: 3 };
-      const site = { kit: kit.id, size: fp.size as [number, number], stage: p.stage, delivered };
+      const site = { kit: kit.id, size: fp.size as [number, number], stage: p.stage!, delivered };
       place.add(new Mesh(constructionGeometry({ ...site, seed: opts.seed, lod: opts.lod }), material));
-    } else {
-      place.add(new Mesh(kit.build(opts), material));
+    } else if (built) {
+      place.add(new Mesh(built, material));
       for (const part of kit.parts?.(opts) ?? []) place.add(new Mesh(part.geometry, material));
     }
     for (const o of place.children) o.castShadow = o.receiveShadow = true;
     place.position.set(p.x, groundY(mirror, p.x, p.z), p.z);
     place.rotation.y = (-(p.rot ?? 0) * Math.PI) / 32;
     group.add(place);
+    if (!built) continue;
+    // What grows in it is the planted layers' to draw.
+    const bed = `craft:${id++}`;
+    standing.add(bed);
+    place.updateMatrix();
+    board.set(bed, plantingOf(built), place.matrix);
   }
+  board.retain('craft:', standing);
   mirror.apply({ t: mirror.lastTurn.value, events, patches: [] });
   return group;
 }

@@ -7,6 +7,7 @@ import { treeDefAt } from '../render/treeTable';
 import type { Mirror } from '../state/mirror';
 import { decorLine } from './panels/buildingWords';
 import { placeName } from './format';
+import { boardWords } from './meeting/boardWords';
 import { callsLine, lotCalls, patternName } from './callWords';
 
 /** A ground hover's words. `glyph` is an icon id from icons.tsx. */
@@ -17,7 +18,7 @@ export interface PeekWords {
 }
 
 /** What a resting pointer can name besides buildings and residents. */
-export type GroundKind = 'road' | 'lot' | 'field' | 'water' | 'tree' | 'decor' | 'note';
+export type GroundKind = 'road' | 'lot' | 'field' | 'water' | 'tree' | 'decor' | 'note' | 'board';
 
 const ROAD_WORDS: Record<number, { glyph: string; title: string; line: string }> = {
   [Road.path]: { glyph: 'path', title: 'Footpath', line: 'For feet, not carts.' },
@@ -229,5 +230,7 @@ export function peekWords(m: Mirror, kind: GroundKind, id: number, mySeat?: numb
       return decorWords(m, id);
     case 'note':
       return noteWords(m, id, mySeat);
+    case 'board':
+      return boardWords(m);
   }
 }

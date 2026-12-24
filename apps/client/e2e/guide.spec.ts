@@ -44,7 +44,7 @@ async function founder(browser: Browser) {
   await waitLive(a);
   const tickAtLive = (await clock(a)).tick;
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   return { a, link, tickAtLive };
 }
 
