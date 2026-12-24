@@ -148,6 +148,11 @@ if (qPlace > 0.5) {
   // (A bough's corners lie along its line, so its lot is drawn by its lobe.)
   float qRank = qCardHash(qPlace > 6.5 && qPlace < 7.5 ? lobe.xyz : position);
   float qSize = qCardSize(qPlace, qRank) * qCardScale;
+#ifdef QOTI_AIRY
+  // (All the sprays of a bare bush laid over each other would close it up again: its dimmer ones go from afar.)
+  if (dab > 3.9 && dab < 5.0)
+    qSize *= 1.0 - smoothstep(AIRY_FROM, AIRY_BY, distance(cameraPosition, qBase)) * (1.0 - smoothstep(0.48, 0.54, fract(dab)));
+#endif
   bool qPersp = isPerspectiveMatrix(projectionMatrix);
   vec3 qUpV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
   vec3 qMid = mvPosition.xyz;
