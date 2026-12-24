@@ -35,13 +35,14 @@ const SPECS: Spec[] = [
   { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 } },
   { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 }, near: 520 },
   { id: 'yard-wheelbarrow', size: { d: 0.35 }, near: 720 },
-  { id: 'goods-sacks', size: { w: 0.3 } },
-  { id: 'goods-display', big: true, size: { w: 0.55, h: 0.3 } },
-  { id: 'goods-churns', size: { w: 0.25 } },
-  { id: 'goods-apple-crate', size: { w: 0.22 } },
-  { id: 'goods-candle-rack', size: { w: 0.3 } },
+  // What a trade sets out is made as it is anywhere: tied sacks, slatted crates, loaves with their crusts slashed.
+  { id: 'goods-sacks', size: { w: 0.3 }, near: 420 },
+  { id: 'goods-display', big: true, size: { w: 0.55, h: 0.3 }, near: 1500 },
+  { id: 'goods-churns', size: { w: 0.25 }, near: 560 },
+  { id: 'goods-apple-crate', size: { w: 0.22 }, near: 400 },
+  { id: 'goods-candle-rack', size: { w: 0.3 }, near: 420 },
   { id: 'goods-fleece', size: { w: 0.3 } },
-  { id: 'goods-fish-rack', size: { w: 0.4 } },
+  { id: 'goods-fish-rack', size: { w: 0.4 }, near: 320 },
 ];
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
