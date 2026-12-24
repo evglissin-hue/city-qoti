@@ -69,6 +69,20 @@ What it looks like is in `docs/spec/17-presentation.md`, "What people make [V9]"
 
 **Over the brief's figures.** A cafe table with its two chairs is about 1,500 triangles near (planned 900), a cart about 3,500 with its wheels and load (1,600), the River Dock 6,200 to 7,400 (4,000), a fishery on the river 6,100 to 8,800 with its boats, rack and crane. Each buys something one walks up to, there are few of each in a frame, and none of them is a draw. The buildings' own budgets in `kits.test.ts` rose where their yards hold crates, sacks and wheels that are now made (the reason is beside them).
 
+**What it costs.** Processor time of the whole browser in the software renderer (`cpu.mjs`, five frames a view, one run), the `grown` valley at Medium, against the hub with the planting in it (4ba2caf). One run on a shared machine: a few percent either way is noise.
+
+| | hub | this branch | |
+|---|---|---|---|
+| opening, seconds | 15.8 | 17.1 | 1.08 |
+| the village from the default view, a moving frame, ms | 1130 | 1158 | 1.02 |
+| the same, still | 1155 | 1227 | 1.06 |
+| a street at sixteen tiles, moving | 1048 | 1026 | 0.98 |
+| the same, still | 1161 | 1199 | 1.03 |
+| the river at the fisheries, moving | 1020 | 1028 | 1.01 |
+| the same, still | 1235 | 1043 | 0.84 |
+
+Triangles, hub and branch: village 722,000 and 783,000, street 1,737,000 and 1,799,000, river 899,000 and 902,000. Draws were not counted in that run. The cost is geometry: it is built as a valley opens, and each building and each tile of the Watch's wall is a geometry of its own by its seed (a tile of stone wall is about 1,550 triangles near, so a town walled in stone is the case to look at; `grown` has none). If something has to give, first the distance at which buildings and pieces go over to their far levels, where most of these are tens of triangles and the market square 460; then the staves and hoops of `cask` and the slats of `crate` (`kits/stores.ts`), which stand in most yards; then the coping of the Watch's wall.
+
 **Tests**: `madePieces.test.ts` (every look: cost, on the ground, far inside near and filling it, looks differ), `lanterns.test.ts`, `runKits.test.ts`, `runs.test.ts`, `pieceBatch.test.ts`; the older kit tests keep their point with the new figures.
 
 **A quick way to look**: the gallery's `?scene=crafts&debug` (`render/craftsShowcase.ts`) sets out any kits in any look on a green with a square, a street, a path and a river, at any hour; `window.__crafts` has `set`, `view`, `look` and `stats`.
