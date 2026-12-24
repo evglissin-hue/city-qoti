@@ -106,32 +106,51 @@
 .w-deep {
   fill: var(--water-deep);
 }
-.w-eddy {
-  fill: none;
-  stroke: color-mix(in srgb, var(--paint-white) 88%, var(--water));
-  stroke-width: 1.9;
-}
-.w-lid {
-  fill: var(--water-deep);
-}
 .w-stroke {
   fill: none;
-  stroke: color-mix(in srgb, var(--paint-white) 90%, var(--water));
-  stroke-width: 2.1;
-}
-.of-the-hill .w-stroke,
-.of-the-wood .w-stroke {
   stroke: var(--ink-line);
   stroke-width: 1.7;
 }
-.of-the-wood .w-stroke.mouth {
-  stroke: color-mix(in srgb, var(--paint-bark) 70%, var(--ink-line));
-  stroke-width: 2.4;
+/* The river's own: still pools, white water, the long current under it. */
+.w-pool {
+  fill: color-mix(in srgb, var(--water-deep) 58%, var(--ink-line));
 }
-.w-fleck {
+.w-moon {
+  fill: var(--sky);
+}
+.w-ripple {
   fill: none;
-  stroke: color-mix(in srgb, var(--paint-white) 62%, var(--water));
+  stroke: var(--water-deep);
+  stroke-width: 0.9;
+}
+.w-current {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-white) 84%, var(--water));
+  stroke-width: 1.9;
+}
+.w-current.thin {
+  stroke: color-mix(in srgb, var(--paint-white) 52%, var(--water));
+  stroke-width: 1.2;
+}
+.w-current.down {
+  stroke: color-mix(in srgb, var(--water-deep) 62%, var(--water));
   stroke-width: 1.4;
+}
+.w-beard {
+  fill: color-mix(in srgb, var(--paint-white) 40%, var(--water));
+}
+.w-tuft {
+  fill: var(--leaf-dark);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+.w-rock {
+  fill: color-mix(in srgb, var(--paint-stone) 82%, var(--sky));
+  stroke: var(--ink-line);
+  stroke-width: 1.3;
+}
+.w-rockshade {
+  fill: color-mix(in srgb, var(--paint-slate) 60%, transparent);
 }
 .w-foam {
   fill: none;
@@ -184,30 +203,11 @@
 .w-inside {
   fill: color-mix(in srgb, var(--leaf-dark) 40%, var(--ink));
 }
-.w-gap {
-  fill: var(--paint-straw);
-  stroke: var(--ink-line);
-  stroke-width: 1.2;
-}
-.face-black .w-gap {
-  fill: color-mix(in srgb, var(--paint-coral) 70%, var(--paint-gold));
-}
-.face-sulking .w-gap {
-  fill: color-mix(in srgb, var(--paint-straw) 60%, var(--paint-stone));
-}
-.w-pupil {
-  fill: var(--ink-line);
-}
 .w-glint {
   fill: var(--paint-white);
 }
-.w-bough {
-  fill: none;
-  stroke: var(--paint-bark);
-  stroke-width: 4.6;
-}
 .w-trunks {
-  fill: var(--paint-bark);
+  fill: color-mix(in srgb, var(--bark) 60%, var(--leaf-dark));
   stroke: var(--ink-line);
   stroke-width: 1.2;
 }
@@ -215,6 +215,9 @@
   fill: color-mix(in srgb, var(--paint-cream) 60%, var(--paint-wood));
   stroke: var(--ink-line);
   stroke-width: 1.2;
+}
+.w-trunk.wreck {
+  stroke-width: 3;
 }
 .w-crown {
   fill: var(--leaf-dark);
@@ -230,6 +233,67 @@
   fill: none;
   stroke: var(--leaf-lit);
   stroke-width: 1.8;
+}
+/* The oak: bark, and what it has closed over. */
+.wild-portrait {
+  --bark: color-mix(in srgb, var(--paint-bark) 62%, var(--paint-stone));
+}
+.wild-portrait.face-black,
+.wild-portrait.face-sulking {
+  --bark: color-mix(in srgb, var(--paint-bark) 58%, var(--paint-slate));
+}
+.wild-portrait.face-fond,
+.wild-portrait.face-glad {
+  --bark: color-mix(in srgb, var(--paint-bark) 52%, var(--paint-wood));
+}
+.w-oak {
+  fill: var(--bark);
+  stroke: var(--ink-line);
+  stroke-width: 1.4;
+}
+.w-oakshade {
+  fill: color-mix(in srgb, var(--ink-line) 26%, transparent);
+}
+.w-grain {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-line) 46%, var(--bark));
+  stroke-width: 1;
+}
+.w-grain.fold {
+  stroke: color-mix(in srgb, var(--ink-line) 82%, var(--bark));
+  stroke-width: 1.4;
+}
+.w-burr {
+  fill: color-mix(in srgb, var(--paint-cream) 24%, var(--bark));
+}
+.w-hollow {
+  fill: color-mix(in srgb, var(--ink-line) 88%, var(--paint-bark));
+}
+.w-brow {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-line) 40%, var(--bark));
+  stroke-width: 3.2;
+}
+.w-bracket {
+  fill: color-mix(in srgb, var(--paint-gold) 52%, var(--paint-cream));
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+.w-moss {
+  fill: color-mix(in srgb, var(--leaf-lit) 78%, var(--leaf-dark));
+}
+.w-stump {
+  fill: var(--bark);
+  stroke: var(--ink-line);
+  stroke-width: 1.1;
+}
+.w-cut {
+  fill: color-mix(in srgb, var(--paint-cream) 70%, var(--paint-wood));
+}
+.w-wren {
+  fill: color-mix(in srgb, var(--paint-wood) 70%, var(--paint-bark));
+  stroke: var(--ink-line);
+  stroke-width: 1.4;
 }
 .w-thorn {
   fill: none;
