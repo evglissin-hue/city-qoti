@@ -11,8 +11,11 @@ import { WORKSHOP_LOOKS } from './kits/workshops';
  * with a fire in it, a hoist in the peak, a room in the roof, a great tun, a saw as long as the door is
  * wide) under a laid roof: about a third more than the plain boxes took. Far, 100 more, for the gables,
  * the vent and the cloth on its poles, and for the edges every far building keeps (levels.test.ts).
+ * What stands in the yard is made like the rest: casks of staves under iron hoops, crates one can see the
+ * goods in, a bench with its legs let in. The cider press, with its great tun and a row of casks, has most
+ * of them, up to 1,000 more than when a cask was a cylinder.
  */
-const NEAR = [3900, 4300, 5400] as const;
+const NEAR = [4100, 5300, 6400] as const;
 const FAR = 350;
 /** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
 const SHOP_NEAR = 5300;

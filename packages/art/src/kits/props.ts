@@ -39,9 +39,10 @@ function benchNear(
   bar(s, p(-L + 0.004, 0.198, 0.056), p(L - 0.004, 0.198, 0.056), wood, { w: 0.013, h: 0.046, wear: 0.34 });
   s.surface(SURFACE.woodGrain);
   const o = { w: 0.022, h: 0.022, soft: 0, open: 'ab' } as const;
+  // The legs rake, so a foot cut square to its leg starts a hair up, or its heel would be in the ground.
   for (const a of [-L + 0.04, L - 0.04]) {
-    bar(s, p(a, 0, -0.052), p(a, 0.106, -0.036), palette.timber, o);
-    bar(s, p(a, 0, 0.044), p(a, 0.222, 0.062), palette.timber, { ...o, open: 'a' });
+    bar(s, p(a, 0.0018, -0.052), p(a, 0.106, -0.036), palette.timber, o);
+    bar(s, p(a, 0.0018, 0.044), p(a, 0.222, 0.062), palette.timber, { ...o, open: 'a' });
   }
 }
 

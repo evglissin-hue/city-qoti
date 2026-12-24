@@ -41,8 +41,9 @@ const glows = (g: BufferGeometry, value: number): boolean =>
 describe.each(KITS)('$id', ({ id, size }) => {
   it('keeps both levels inside their budgets, the far one the leaner', () => {
     each(id, (near, far, _, name) => {
-      // The inn's gallery in flower, right across its front, and its coach bell take 1,300 more.
-      expect(tris(near), name).toBeLessThanOrEqual(id === 'inn' ? 6300 : 5000);
+      // The inn's gallery in flower, right across its front, and its coach bell take 1,300 more, the benches
+      // and the casks before its door another 400.
+      expect(tris(near), name).toBeLessThanOrEqual(id === 'inn' ? 6700 : 5000);
       expect(tris(far), name).toBeLessThanOrEqual(600);
       expect(tris(far), name).toBeLessThan(tris(near));
     });

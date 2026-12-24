@@ -210,7 +210,11 @@ export function tray(
     basket(s, [x, y, z], rx, rz, h, vary(0xc29a5e, rnd, 1), { handle: false, flare: 0.2, fill: 0xd9bf74 });
     s.surface(SURFACE.plain);
     const full = 0.62 + 0.095 * Math.min(4, Math.max(1, level));
-    heapOf(s, good, (a, b, c) => [x + a, y + b, z + c], rx * full * 0.86, rz * full * 0.86, h * 0.86, rnd);
+    const [w, d] = [rx * full * 0.86, rz * full * 0.86];
+    heapOf(s, good, (a, b, c) => [x + a, y + b, z + c], w, d, h * 0.86, rnd);
+    // More than the tray holds goes on top, crosswise, as it does on any morning it has been a good year.
+    if (level >= 3)
+      heapOf(s, good, (a, b, c) => [x + c, y + b, z + a], d * 0.62, w * 0.5, h * 0.86 + 0.038 * k, rnd);
     s.surface(was);
   });
 }

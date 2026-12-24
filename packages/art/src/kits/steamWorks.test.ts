@@ -6,8 +6,8 @@ import { kitById } from './index';
 import type { KitBuildOptions } from './types';
 
 const FAR_MAX = 600;
-// 300 more than it was: the mill's long slate roof is laid in courses now.
-const NEAR_MAX = 5300;
+// 400 more than it was: the mill's long slate roof is laid in courses, and its sacks are tied at the neck.
+const NEAR_MAX = 5400;
 const IDS = ['steam-mill', 'glassworks', 'printing-press'] as const;
 const ERAS = [{ era: 'steam' }, {}] as const;
 const SEEDS = [1, 2, 3, 4, 5, 6];
