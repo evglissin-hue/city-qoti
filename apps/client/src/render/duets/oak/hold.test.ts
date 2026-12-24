@@ -2,13 +2,17 @@
 // of the valley's trees, in the middle of its rail and as wide as the ring they chalked for it.
 import { OAK } from '@qoti/content';
 import { CHUNK_SIZE, MAP_SIZE, TREE_SPECIES, treeStage, treeValue } from '@qoti/sim';
-import { Matrix4, Vector3 } from 'three';
+import { InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Mirror } from '../../../state/mirror';
 import { buildTreeChunk } from '../../layers/trees';
+import type { LayerContext } from '../../layers/types';
 import type { ScatterField } from '../../scatter';
 import { SurfaceTiles } from '../../surface';
+import { createCrownMaterial } from '../../treeMaterial';
+import { createWorldEnv } from '../../env';
 import { mindOak, oakOf, standingOak, youngOak } from './hold';
+import { YoungOak } from './young';
 
 const [X, Z] = [40, 50];
 const TILE = Z * MAP_SIZE + X;
@@ -83,5 +87,25 @@ describe("the green's oak", () => {
     mindOak(m);
     expect([youngOak(), standingOak()]).toEqual([-1, -1]);
     expect(oakOf(m)).toBeNull();
+  });
+
+  it("is one draw of the woods' own program while it is young, wherever it is stood, and leaves nothing behind", () => {
+    const scene = new Scene();
+    const env = createWorldEnv(new PerspectiveCamera());
+    const oak = new YoungOak({ scene, env } as unknown as LayerContext, 0, true);
+    expect(scene.children).toEqual([oak.mesh]);
+    expect(oak.mesh).toBeInstanceOf(InstancedMesh);
+    expect([oak.mesh.count, oak.mesh.castShadow]).toEqual([1, true]);
+    // The woods draw with an instance's tint too: the same program, so an act that begins compiles nothing.
+    expect(oak.mesh.instanceColor).not.toBeNull();
+    const key = (mat: unknown) => (mat as { customProgramCacheKey(): string }).customProgramCacheKey();
+    expect(key(oak.mesh.material)).toBe(key(createCrownMaterial(env)));
+    // It is looked for where it stands, with room for its leaves.
+    oak.stand(new Matrix4().makeRotationZ(0.3).setPosition(40.5, 1, 50.5));
+    const { center, radius } = oak.mesh.boundingSphere!;
+    expect(center.distanceTo(new Vector3(40.5, 1.5, 50.5))).toBeLessThan(0.5);
+    expect(radius).toBeGreaterThan(0.6);
+    oak.dispose();
+    expect(scene.children).toEqual([]);
   });
 });
