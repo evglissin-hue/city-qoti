@@ -111,7 +111,7 @@ const DOWN_FRAGMENT = /* glsl */ `
   uniform sampler2D tSrc;
   uniform vec2 uTexel;
   varying vec2 vUv;
-  // One hot point (a glint on wet glass can be thousands of times white) would blur into a ball of light
+  // One hot point (a glint far over white) would blur into a ball of light
   // half a house across; nothing on screen needs more than this to read as bright.
   vec3 held(vec2 uv) { return min(texture2D(tSrc, uv).rgb, vec3(6.0)); }
   void main() {
@@ -142,7 +142,7 @@ const BRIGHT_FRAGMENT = /* glsl */ `
     vec3 sum = vec3(0.0);
     for (int y = 0; y < 4; y++) {
       for (int x = 0; x < 4; x++) {
-        // One glint of low sun on a pane is a point a hundred times white: held to a lamp's own
+        // A glint can be a point many times over white: held to a lamp's own
         // brightness it has a lamp's halo, not a ball of light the size of a house.
         vec3 c = min(texelFetch(tSrc, clamp(base + ivec2(x, y), ivec2(0), last), 0).rgb, vec3(3.0));
         sum += c * smoothstep(uThreshold, uThreshold + 0.1, dot(c, vec3(0.2126, 0.7152, 0.0722)));
