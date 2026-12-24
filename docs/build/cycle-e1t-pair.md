@@ -200,6 +200,8 @@ Beside the same valley with no table, twenty-eight of them, at the end of the th
 
 What the card and the valley look at after every command: 0.003 ms, budget 0.1.
 
+A heaviest tick is one reading out of some fifty thousand, so one stall of the machine's was enough to fail it: the same build read 12.4 ms on one host and 8.0 on another. The season is played through twice now and a tick counts at the lesser of its two readings (`clocked`).
+
 ### The flags that are left, and why
 
 Share of three-year runs with each. Of the table's own kinds only three ever showed: a line that lay for days (`card-lies`, where nobody reads the card), a riddle that came to nothing and a thin brief.

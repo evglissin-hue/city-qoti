@@ -8,7 +8,8 @@
 // Held: what an hour costs with all eight together, and the heaviest tick of all eight, which is the
 // simulation's own ("Sim tick", docs/spec/22-quality.md). Six in the morning has a budget to itself: that is
 // one tick a day when everything is dealt, and on the first of a season every undertaking there is asks the
-// town its question. A line is one entry in `TABLE_SCENES`, by id.
+// town its question. Every valley is played through twice, and a tick counts at the lesser of its two
+// readings (`clocked`). A line is one entry in `TABLE_SCENES`, by id.
 import {
   createTickCtx,
   DAYS_PER_SEASON,
@@ -92,16 +93,43 @@ interface Heavy {
 
 const DEAL_HOUR = 6;
 
-/** Times the table's systems while `run` goes on, wherever they run; `run` may start the count afresh. */
-function clocked(run: (afresh: () => void) => void): Clocked {
-  let out!: Clocked;
+/** Times through for a heaviest tick. The same valley does the same work each time: what differs is the machine. */
+const PASSES = 2;
+/** A tick lighter than this is nobody's heaviest, in ms. */
+const LIGHT = 1;
+
+/**
+ * Times the table's systems while `run` goes on, wherever they run; `run` may start the count afresh. `run`
+ * begins from the beginning every time it is called, and is called `passes` times: a tick counts at the least
+ * it took, so a stall of the machine's is not taken for the game's, and the hours are the lighter pass's.
+ */
+function clocked(run: (afresh: () => void) => void, passes = 1): Clocked {
+  let ms = new Map<string, number>();
+  let heavy = new Map<number, Heavy>();
+  for (let pass = 0; pass < passes; pass++) {
+    const one = timed(run);
+    if (pass === 0 || total(one.ms) < total(ms)) ms = one.ms;
+    if (pass === 0) heavy = one.heavy;
+    else
+      for (const [at, t] of heavy) {
+        const again = one.heavy.get(at);
+        if (!again) heavy.delete(at);
+        else if (again.ms < t.ms) heavy.set(at, again);
+      }
+  }
+  const out: Clocked = { ms, deal: { ms: 0, hour: 0, who: '' }, other: { ms: 0, hour: 0, who: '' } };
+  for (const [at, t] of heavy) {
+    const kind = t.hour === DEAL_HOUR && at % TICKS_PER_HOUR < 10 ? 'deal' : 'other';
+    if (t.ms > out[kind].ms) out[kind] = t;
+  }
+  return out;
+}
+
+/** One time through: what each system came to, and every tick of all eight that is not a light one. */
+function timed(run: (afresh: () => void) => void): { ms: Map<string, number>; heavy: Map<number, Heavy> } {
+  const ms = new Map<string, number>();
+  const heavy = new Map<number, Heavy>();
   let tick = { at: -1, ms: 0, most: 0, who: '' };
-  const afresh = (): void => {
-    const none = (): Heavy => ({ ms: 0, hour: 0, who: '' });
-    out = { ms: new Map(), deal: none(), other: none() };
-    tick = { at: -1, ms: 0, most: 0, who: '' };
-  };
-  afresh();
   const restore: (() => void)[] = [];
   for (const s of pipeline) {
     if (!TABLE_SYSTEMS.has(s.id)) continue;
@@ -109,28 +137,31 @@ function clocked(run: (afresh: () => void) => void): Clocked {
     s.tick = (state, ctx) => {
       const t0 = performance.now();
       own.call(s, state, ctx);
-      const ms = performance.now() - t0;
-      out.ms.set(s.id, (out.ms.get(s.id) ?? 0) + ms);
+      const took = performance.now() - t0;
+      ms.set(s.id, (ms.get(s.id) ?? 0) + took);
       if (state.tick !== tick.at) tick = { at: state.tick, ms: 0, most: 0, who: '' };
-      tick.ms += ms;
-      if (ms > tick.most) [tick.most, tick.who] = [ms, s.id];
-      const hour = hourOf(state.tick);
-      const heavy = hour === DEAL_HOUR && state.tick % TICKS_PER_HOUR < 10 ? out.deal : out.other;
-      if (tick.ms > heavy.ms) Object.assign(heavy, { ms: tick.ms, hour, who: tick.who });
+      tick.ms += took;
+      if (took > tick.most) [tick.most, tick.who] = [took, s.id];
+      if (tick.ms >= LIGHT) heavy.set(tick.at, { ms: tick.ms, hour: hourOf(tick.at), who: tick.who });
     };
     restore.push(() => {
       s.tick = own;
     });
   }
   try {
-    run(afresh);
+    run(() => {
+      ms.clear();
+      heavy.clear();
+      tick = { at: -1, ms: 0, most: 0, who: '' };
+    });
   } finally {
     for (const back of restore) back();
   }
-  return out;
+  return { ms, heavy };
 }
 
-const sum = (c: Clocked): number => [...c.ms.values()].reduce((a, b) => a + b, 0);
+const total = (ms: ReadonlyMap<string, number>): number => [...ms.values()].reduce((a, b) => a + b, 0);
+const sum = (c: Clocked): number => total(c.ms);
 /** "riddle 0.41, table 0.22": each one's hour, the dearest first. */
 const each = (c: Clocked, hours: number): string =>
   [...c.ms]
@@ -152,7 +183,7 @@ function played(name: string, file: string, hourMs: number, dealMs: number, asle
   const awake = clocked(() => {
     const r = autoplay(file, DAYS_PER_SEASON, { ...how, from: saved(file), pair: new Pair('both') });
     people = r.hamlet.world.residents.length;
-  });
+  }, PASSES);
   // The first day after a load works out what the town already knew: the second is a day like any other.
   const asleep = clocked((afresh) => {
     let days = 0;
@@ -202,23 +233,25 @@ function city(): WorldState {
 }
 
 function cityScene(): SceneResult {
-  const w = city();
-  const ctx = createTickCtx(w);
   // The last evening of a season, when the next one's riddle is looked for, to mid morning of its first day.
   const day = 2 * DAYS_PER_SEASON - 1;
-  w.tick = day * TICKS_PER_DAY + dailyOffset(18);
+  const start = day * TICKS_PER_DAY + dailyOffset(18);
   const until = (day + 1) * TICKS_PER_DAY + dailyOffset(9);
   // The first two hours work out what a city already standing would know.
-  const from = w.tick + 2 * TICKS_PER_HOUR;
+  const from = start + 2 * TICKS_PER_HOUR;
   const hours = (until - from) / TICKS_PER_HOUR;
+  let w!: WorldState;
   const night = clocked((afresh) => {
+    w = city();
+    w.tick = start;
+    const ctx = createTickCtx(w);
     while (w.tick < until) {
       if (w.tick === from) afresh();
       runTick(w, ctx);
       ctx.events.length = 0;
       ctx.dirty.clear();
     }
-  });
+  }, PASSES);
   const tick = held('table city, the heaviest tick', night.other.ms, TABLE_BUDGET.cityTickMs);
   const deal = held('table city, the deal', night.deal.ms, TABLE_BUDGET.cityDealMs);
   return {
