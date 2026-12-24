@@ -4,13 +4,14 @@
 // `ShapeBuilder.levels`; random draws and colors are made before the levels so both match.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
-import { beam, cylZ, panel } from '../shapes';
+import { beam, panel } from '../shapes';
 import { washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 import { catCoat, catNear, catPose } from './cats';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
 import { bar, cobble, cut, lathe, off, rod, tone } from './handwork';
+import { dryingNet, HEMP } from './jetty';
 import { flameBox } from './lamplight';
 import { smallLantern } from './lanterns';
 import { cask, sack } from './stores';
@@ -90,22 +91,38 @@ export const yardWoodpile: Kit = piece('yard-woodpile', 51, ({ s, rnd, seed }) =
   const frontZ = 0.09;
   s.levels(
     () => {
+      // Split, not sawn round: halves and quarters with their bark on, pushed in to no line at all, the dark
+      // of the stack between them.
       s.surface(SURFACE.woodGrain);
-      s.box(-0.1, 0, -0.09, 0.1, boxTop, frontZ, bark, 'b');
-      for (const [x, y, hex] of ends) {
-        for (let i = 0; i < 6; i++) {
-          const a0 = (i / 6) * Math.PI * 2;
-          const a1 = ((i + 1) / 6) * Math.PI * 2;
-          s.tri(
-            [x, y, frontZ + 0.001],
-            [x + Math.cos(a0) * r * 0.95, y + Math.sin(a0) * r * 0.95, frontZ + 0.001],
-            [x + Math.cos(a1) * r * 0.95, y + Math.sin(a1) * r * 0.95, frontZ + 0.001],
-            hex,
-            [0, 0, 1],
-          );
-        }
-      }
-      for (const t of top) cylZ(s, -0.09, frontZ, t.x, r + 3 * pitch - 0.002, r, t.hex, 5, t.cap);
+      s.box(-0.088, 0, -0.084, 0.088, boxTop - 0.004, frontZ - 0.026, tone(bark, -0.5), 'b');
+      const split = (x: number, y: number, hex: number): void => {
+        const kind = Math.floor(rnd() * 3);
+        const spin = rnd() * Math.PI * 2;
+        const k = r * (0.89 + rnd() * 0.07);
+        // A quarter has its heart at a corner; a half is flat; a branch is whole.
+        const arc = kind === 0 ? 1.9 : kind === 1 ? Math.PI : Math.PI * 2;
+        const n = kind === 2 ? 7 : 5;
+        const rim = Array.from({ length: kind === 2 ? n : n + 1 }, (_, i): [number, number] => {
+          const q = spin + (arc * i) / n;
+          return [Math.cos(q) * k, Math.sin(q) * k];
+        });
+        const back = kind === 2 ? 0 : 0.3;
+        const m = spin + arc / 2;
+        const o: [number, number] = [x - Math.cos(m) * k * back, y - Math.sin(m) * k * back];
+        const deep = 0.178 + rnd() * 0.016;
+        cut(
+          s,
+          kind === 0 ? [...rim, [0, 0]] : rim,
+          [o[0], o[1], frontZ - deep / 2 + rnd() * 0.012],
+          [1, 0, 0],
+          [0, 1, 0],
+          deep,
+          hex,
+          { edge: vary(kind === 2 ? bark : mixHex(bark, C.logEnd, 0.24), rnd, 1.6), back: tone(hex, -0.2) },
+        );
+      };
+      for (const [x, y, hex] of ends) split(x, y, vary(hex, rnd, 1));
+      for (const t of top) split(t.x, r + 3 * pitch - 0.002, t.cap);
     },
     () => {
       s.surface(SURFACE.woodGrain);
@@ -126,64 +143,76 @@ export const yardWoodpile: Kit = piece('yard-woodpile', 51, ({ s, rnd, seed }) =
 // --- 2. nets -------------------------------------------------------------------------------------
 
 export const yardNets: Kit = piece('yard-nets', 52, ({ s, rnd }) => {
-  // Nets hung to dry: a crossbar on two trestle posts (a slim prop in the middle), the net draped
-  // over it in soft folds with a darker mesh tone, and a row of cork floats along the lower edge.
+  // Nets hung to dry: a pole on two pairs of crossed legs, two nets over it with corks along their feet.
   const light = vary(0xc2c9a6, rnd, 0.6);
   const dark = vary(0x6d7d5c, rnd, 0.6);
   const cork = vary(0xe0b574, rnd, 0.5);
   const barY = 0.46;
-  const folds = 9;
   const x0 = -0.27;
   const x1 = 0.27;
-  // Hem heights per fold edge: ragged, deepest toward the middle.
-  const hem = Array.from({ length: folds + 1 }, (_, i) => {
-    const t = i / folds;
-    return 0.2 + 0.1 * (1 - Math.abs(2 * t - 1)) * 0 + 0.05 * Math.abs(2 * t - 1) + rnd() * 0.05;
-  });
-  const zAt = (i: number): number => (i % 2 === 0 ? 0.02 : 0.05);
   s.levels(
     () => {
       s.surface(SURFACE.woodGrain);
-      for (const x of [-0.31, 0.31]) {
-        beam(s, [x, 0.011, -0.02], [x, barY + 0.02, 0], 0.011, palette.timber);
-        beam(s, [x, 0.011, 0.1], [x, barY + 0.02, 0], 0.011, palette.timber);
-      }
-      beam(s, [-0.34, barY, 0], [0.34, barY, 0], 0.011, palette.timber);
-      s.surface(SURFACE.cloth);
-      for (let i = 0; i < folds; i++) {
-        const xa = x0 + ((x1 - x0) * i) / folds;
-        const xb = x0 + ((x1 - x0) * (i + 1)) / folds;
-        const hex = i % 2 === 0 ? light : dark;
-        panel(
-          s,
-          [xa, barY + 0.005, zAt(i) * 0.4],
-          [xb, barY + 0.005, zAt(i + 1) * 0.4],
-          [xb, hem[i + 1]!, zAt(i + 1)],
-          [xa, hem[i]!, zAt(i)],
-          hex,
-          dark,
-        );
-        // Mesh rows: two darker cords across each fold, a hair proud of the cloth.
-        for (const f of [0.33, 0.66]) {
-          const ya = barY + 0.005 + (hem[i]! - barY - 0.005) * f;
-          const yb = barY + 0.005 + (hem[i + 1]! - barY - 0.005) * f;
-          const za = zAt(i) * (0.4 + 0.6 * f) + 0.006;
-          const zb = zAt(i + 1) * (0.4 + 0.6 * f) + 0.006;
-          panel(
+      for (const x of [-0.31, 0.31])
+        for (const [z0, z1] of [
+          [-0.045, 0.012],
+          [0.1, -0.012],
+        ] as const)
+          rod(
             s,
-            [xa, ya + 0.006, za],
-            [xb, yb + 0.006, zb],
-            [xb, yb - 0.006, zb],
-            [xa, ya - 0.006, za],
-            dark,
+            [
+              [x, 0.005, z0],
+              [x * 0.985, barY + 0.035, z1],
+            ],
+            0.0115,
+            palette.timber,
+            { sides: 5, caps: true, taper: 0.85 },
           );
-        }
-      }
+      rod(
+        s,
+        [
+          [-0.345, barY + 0.002, 0],
+          [0, barY - 0.006, 0],
+          [0.345, barY + 0.002, 0],
+        ],
+        0.0105,
+        tone(palette.timber, 0.12),
+        { sides: 5, caps: true },
+      );
+      // Two nets over the one bar, the nearer let down further: one sees the wall through them.
+      dryingNet(s, [x0 - 0.01, barY + 0.006, 0.004], [x1 - 0.16, barY + 0.006, 0.004], 0.15, [0, 1], dark);
+      dryingNet(
+        s,
+        [-0.02, barY + 0.007, 0.01],
+        [x1 + 0.015, barY + 0.007, 0.01],
+        0.22,
+        [0, 1],
+        mixHex(light, dark, 0.35),
+      );
       s.surface(SURFACE.plain);
-      for (let i = 0; i < folds; i += 2) {
-        const t = (i + 0.5) / folds;
-        s.blob(x0 + (x1 - x0) * t, hem[i]! + 0.006, zAt(i) + 0.014, 0.02, 0.016, 0.02, cork, 0);
-      }
+      // A coil of the headline, and a float that came off.
+      rod(
+        s,
+        Array.from({ length: 15 }, (_, i): V3 => [
+          0.2 + Math.cos(i * 0.9) * (0.026 + i * 0.0014),
+          0.006 + (i % 7) * 0.0012,
+          0.1 + Math.sin(i * 0.9) * (0.026 + i * 0.0014),
+        ]),
+        0.0048,
+        HEMP,
+        { sides: 3 },
+      );
+      lathe(
+        s,
+        [
+          [0, 0.002, cork],
+          [0.017, 0.01, cork],
+          [0.017, 0.024, tone(cork, 0.3)],
+          [0, 0.032, tone(cork, 0.3)],
+        ],
+        6,
+        { x: -0.2, z: 0.12 },
+      );
     },
     () => {
       s.surface(SURFACE.woodGrain);

@@ -15,8 +15,9 @@ interface Spec {
 }
 
 const SPECS: Spec[] = [
-  { id: 'yard-woodpile', size: { w: 0.21, d: 0.18, h: 0.25 } },
-  { id: 'yard-nets', big: true, size: { w: 0.7, h: 0.5 } },
+  // Every log split to a shape of its own; a net is its lines, so one sees through it.
+  { id: 'yard-woodpile', size: { w: 0.21, d: 0.18, h: 0.25 }, near: 260 },
+  { id: 'yard-nets', big: true, size: { w: 0.7, h: 0.5 }, near: 900 },
   { id: 'yard-loaf-tray', size: { w: 0.3, d: 0.12 } },
   { id: 'yard-cloth-frame', big: true, size: { w: 0.6, h: 0.55 } },
   { id: 'yard-chair-half', size: { w: 0.3 } },
