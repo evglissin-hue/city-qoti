@@ -1,0 +1,86 @@
+// The card on the table as the two of them play it (docs/spec/23-two-at-the-table.md, 1): after breakfast
+// and again in the afternoon each looks at the lines of their own lane, and whoever is free at the one for
+// both, and does the plainest thing that would do it (`cardFollower.ts`). What is not to do with building
+// (the draft, the meeting, the riddle, what takes two) is done at the table by its own player.
+import { TABLE } from '@qoti/content';
+import type { TableLine } from '@qoti/sim';
+import type { Seat } from './company';
+import type { Table } from './table';
+
+/** The hours they look at it. */
+const LOOKS = [8, 15] as const;
+/** Lines that are played at the table and not built in the town. */
+const AT_THE_TABLE: ReadonlySet<string> = new Set(['duets', 'hand', 'meeting', 'riddle']);
+
+const source = (key: string): string => key.slice(0, key.indexOf(':'));
+
+export class CardPlay {
+  private readonly met = new Map<string, { day: number; done: boolean; tried: string | null }>();
+  private dealt = -1;
+
+  constructor(private readonly t: Table) {}
+
+  hour(): void {
+    this.read();
+    const { hour } = this.t.now;
+    if ((LOOKS as readonly number[]).includes(hour)) this.play();
+  }
+
+  /** What lies there now, for the diary: what was dealt, what was stamped and by whom. */
+  private read(): void {
+    const t = this.t;
+    const table = t.w.table;
+    if (table.day !== this.dealt) {
+      this.dealt = table.day;
+      t.note('card.lines', String(table.lines.length));
+    }
+    for (const l of table.lines) {
+      const key = `${l.day} ${l.key}`;
+      let m = this.met.get(key);
+      if (!m) {
+        m = { day: l.day, done: false, tried: null };
+        this.met.set(key, m);
+        t.note('card.dealt', source(l.key));
+        t.note(`card.lane.${l.lane}`, source(l.key));
+      }
+      if (l.done !== undefined && !m.done) {
+        m.done = true;
+        t.note('card.stamped', source(l.key));
+        t.note('card.by', l.by?.length ? 'a seat' : 'the town');
+      }
+      if (l.done === undefined && l.weight < TABLE.urgent && t.w.table.day - l.day >= 7)
+        t.flag('card-lies', `${l.key} has lain since day ${l.day}`);
+    }
+  }
+
+  private play(): void {
+    const t = this.t;
+    const who = t.players();
+    if (who.length === 0) return;
+    for (const l of [...t.w.table.lines]) {
+      if (l.done !== undefined || AT_THE_TABLE.has(source(l.key))) continue;
+      const seat = this.whose(l, who);
+      if (seat === null) continue;
+      const did = t.follower.follow(l);
+      const m = this.met.get(`${l.day} ${l.key}`);
+      if (m && did) m.tried = did;
+      t.note(did ? 'card.did' : 'card.could-not', `${source(l.key)}: ${did ?? l.text}`);
+    }
+  }
+
+  /** Whose a line is: the seat of its lane, and the other's when there is only one of them to do it. */
+  private whose(l: TableLine, who: readonly Seat[]): Seat | null {
+    if (l.lane === 'both') return who[0]!;
+    const mine = who.find((s) => this.t.company.lens(s) === l.lane);
+    if (mine !== undefined) return mine;
+    // Somebody who does what lies on the table does the other's share only when the other is not here.
+    return this.t.here().length > who.length ? null : who[0]!;
+  }
+
+  /** Lines dealt that were never stamped, by source, with what was tried. */
+  left(): { key: string; day: number; tried: string | null }[] {
+    return [...this.met]
+      .filter(([, m]) => !m.done)
+      .map(([k, m]) => ({ key: k.slice(k.indexOf(' ') + 1), day: m.day, tried: m.tried }));
+  }
+}

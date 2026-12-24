@@ -192,7 +192,7 @@ export function daysPlayed(w: WorldState): number {
 }
 
 /** Ticks until the clock next shows `hour`:00, with `hourly` after each game hour. */
-function untilHour(h: Hamlet, hour: number, hourly?: () => void): void {
+function untilHour(h: Hamlet, hour: number, hourly?: () => void, each?: (h: Hamlet) => void): void {
   const now = (h.world.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY;
   let n = (hour * TICKS_PER_HOUR - now + TICKS_PER_DAY) % TICKS_PER_DAY;
   if (n === 0) n = TICKS_PER_DAY;
@@ -204,7 +204,7 @@ function untilHour(h: Hamlet, hour: number, hourly?: () => void): void {
   const target = h.world.tick + n;
   let nextHour = h.world.tick + TICKS_PER_HOUR;
   while (h.world.tick < target) {
-    runTicks(h, 1);
+    runTicks(h, 1, each);
     if (h.world.tick >= nextHour || h.world.tick >= target) {
       hourly?.();
       nextHour += TICKS_PER_HOUR;
@@ -270,6 +270,8 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
     if (raid >= 0 && !planner.offLanes.has('ledger'))
       for (const t of team) if (t.advisor.raidStarted) as(t, (a) => a.raidStarted!());
   };
+  const each = opts.pair && ((x: Hamlet) => opts.pair!.turn(x));
+  opts.pair?.sitDown(h);
   if (opts.from) for (const t of team) as(t, (a) => a.resume?.());
   try {
     for (let d = played + 1; d <= played + days; d++) {
@@ -289,12 +291,12 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
       // day (the first starts after 01:00), not from the Village claim: the zones are open from founding.
       let night: GrowthNight | undefined;
       if (d > 1) {
-        untilHour(h, 1, look);
+        untilHour(h, 1, look, each);
         const before = growthLine(h.world);
         runTicks(h, 1);
         night = { demand: before.demand, started: grownSince(before, growthLine(h.world)) };
       }
-      untilHour(h, 9, look);
+      untilHour(h, 9, look, each);
       if (d === opts.villageDay && !rankAtLeast(h.world, 'village')) {
         // Through the real claim, as if every goal had just been met.
         h.world.charter.ready = true;
@@ -309,9 +311,9 @@ export function autoplay(seed: string, days: number, opts: AutoplayOptions = {})
       if (lend && rankAtLeast(h.world, 'village') && store.tags === tags)
         store.tags = [...tags, 'trading-post'];
       if (playing) for (const t of visits) as(t, (a) => a.visit({ afternoon: false }));
-      untilHour(h, 15, look);
+      untilHour(h, 15, look, each);
       if (playing) for (const t of visits) as(t, (a) => a.visit({ afternoon: true }));
-      untilHour(h, 23, look);
+      untilHour(h, 23, look, each);
       const line = dayLine(h.world, d);
       line.growth = { ...growthLine(h.world), night };
       out.push(line);

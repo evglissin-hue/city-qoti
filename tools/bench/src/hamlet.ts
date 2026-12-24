@@ -38,6 +38,7 @@ import {
   type Resident,
   type Rot4,
   type SimCtx,
+  type SimEvent,
   type Turn,
   type ValleySettings,
   type WorldState,
@@ -65,6 +66,10 @@ export interface Hamlet {
   standIn: boolean;
   /** When set, every non-empty turn `command` sends is appended (a golden script's turns). */
   record?: Turn[];
+  /** Whose hand sends what a seat would: with one of the two away, or never there, it is the other's. */
+  handOf?: (seat: 0 | 1) => 0 | 1;
+  /** Hears everything the town says, a turn at a time (`pair/`): the list is emptied after. */
+  heard?: (events: readonly SimEvent[]) => void;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -561,11 +566,16 @@ function nearStorehouse(world: WorldState, def: BuildingDef, x: number, z: numbe
 /** Applies commands as one turn (seat 0) and returns whether each was accepted. */
 export function command(h: Hamlet, cmds: Command[], seat: 0 | 1 = 0): boolean[] {
   const before = h.ctx.events.length;
-  const turn: Turn = { t: h.world.lastTurn + 1, cmds: cmds.map((cmd, i) => ({ seat, seq: i + 1, cmd })) };
+  const by = h.handOf?.(seat) ?? seat;
+  const turn: Turn = {
+    t: h.world.lastTurn + 1,
+    cmds: cmds.map((cmd, i) => ({ seat: by, seq: i + 1, cmd })),
+  };
   if (cmds.length > 0) h.record?.push(turn);
   applyTurn(h.world, turn, h.ctx);
   const rejected = new Set<number>();
   for (const e of h.ctx.events.slice(before)) if (e.e === 'command.rejected') rejected.add(e.seq);
+  h.heard?.(h.ctx.events);
   h.ctx.events.length = 0;
   return cmds.map((_, i) => !rejected.has(i + 1));
 }
@@ -656,6 +666,7 @@ export function runTicks(h: Hamlet, n: number, each?: (h: Hamlet) => void): numb
     const t0 = performance.now();
     applyTurn(h.world, { t: h.world.lastTurn + 1, cmds: [] }, h.ctx);
     ms += performance.now() - t0;
+    h.heard?.(h.ctx.events);
     h.ctx.events.length = 0;
     h.ctx.dirty.clear();
     if (h.standIn) standInTick(h.world, h.stats);
