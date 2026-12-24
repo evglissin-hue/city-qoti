@@ -1,9 +1,11 @@
 // Art kit registry: one line per kit, in alphabetical order by id. Content defs name their kit
 // in `art.kit`; the client test checks that every one of them exists here.
 import * as An from './animals';
+import * as Bd from './beds';
 import * as B from './buildings';
 import * as Bz from './business';
 import * as Cg from './callings';
+import * as Cb from './climbers';
 import * as Cp from './centerpieces';
 import * as Cs from './countryside';
 import * as Cz from './cozy';
@@ -95,6 +97,7 @@ export const kits: readonly Kit[] = [
   Pl.cherryTree,
   V.choppingShedKit,
   V.ciderPressKit,
+  Cb.climbingRose,
   V.clayPitKit,
   Ts.clinicKit,
   Pl.coldFrame,
@@ -102,6 +105,7 @@ export const kits: readonly Kit[] = [
   Sh.countyCup,
   An.cowKit,
   D.crates,
+  Cb.creeper,
   Wa.cressRaft,
   Gd.curvedBench,
   V.dairyKit,
@@ -128,7 +132,7 @@ export const kits: readonly Kit[] = [
   W.fishersHutKit,
   Wa.flagIris,
   Fe.flowerArch,
-  Pl.flowerBed,
+  Bd.flowerBed,
   Fd.flowerCart,
   Pl.flowerTrellis,
   W.forestersLodgeKit,
@@ -155,7 +159,7 @@ export const kits: readonly Kit[] = [
   Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
-  Pl.hangingBasket,
+  Bd.hangingBasket,
   Gd.hangingLantern,
   Wd.hawthorn,
   La.haycock,
@@ -166,7 +170,7 @@ export const kits: readonly Kit[] = [
   Hd.thornHedge,
   T.hedgerow,
   V.herbGardenKit,
-  Pl.herbPlanter,
+  Bd.herbPlanter,
   Sv.herbalistKit,
   Tr.herbalistsCottageKit,
   Fd.heritagePlaqueKit,
@@ -223,8 +227,8 @@ export const kits: readonly Kit[] = [
   T.pine,
   Ng.pineLitter,
   Df.pitTrapKit,
-  Pl.planter,
-  Pl.planterWall,
+  Bd.planter,
+  Bd.planterWall,
   Ft.pleached,
   Ft.plum,
   An.ponyKit,
@@ -298,11 +302,12 @@ export const kits: readonly Kit[] = [
   Fd.weathervane,
   V.weaverKit,
   B.well,
-  Pl.wildflowerDrift,
-  Pl.wildflowerVerge,
+  Bd.wildflowerDrift,
+  Bd.wildflowerVerge,
   T.willow,
   B.windmill,
   Cp.wishingWell,
+  Cb.wisteria,
   Mm.wolfStone,
   Wd.woodFern,
   Wd.woodFungi,

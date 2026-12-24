@@ -1,64 +1,62 @@
-// The flower pieces' looks: each variant of the bed and of the wildflower drift is its own
-// geometry, built the same every time, and the drift is a loose patch without the bed's stone.
+// What somebody has planted in a piece: every planting of a bed, a pot, a box or a drift is its own, the same
+// every time it is built, and in the same made part, so it costs no draw.
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
+import { plantingOf } from './geometry';
+import { HERB_SHAPES, HERBS } from './herbs';
 import { kitById } from './kits';
-import { FLOWER_BED_VARIANTS, WILDFLOWER_DRIFT_VARIANTS } from './kits/planted';
+import { PLANTINGS, POT_LOOKS } from './kits/beds';
 import { SURFACE } from './surface';
 
-const build = (id: string, variant: number, lod?: 'low'): BufferGeometry =>
-  kitById.get(id)!.build({ params: { variant }, ...(lod ? { lod } : {}) });
-const sig = (g: BufferGeometry): string =>
-  Array.from(g.getAttribute('position').array).join(',') +
-  '|' +
-  Array.from(g.getAttribute('color').array).join(',');
-const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
+const build = (id: string, params: Record<string, number>, lod?: 'low'): BufferGeometry =>
+  kitById.get(id)!.build({ params, ...(lod ? { lod } : {}) });
+const made = (g: BufferGeometry): string => Array.from(g.getAttribute('position').array).join(',');
+const sown = (g: BufferGeometry): string => JSON.stringify(plantingOf(g));
+const surfaces = (g: BufferGeometry): Set<number> => {
+  const a = g.getAttribute('surface');
+  return new Set(Array.from({ length: a.count }, (_, i) => a.getX(i)));
+};
 
-describe('flower variants (P8G)', () => {
-  for (const [id, n] of [
-    ['flower-bed', FLOWER_BED_VARIANTS],
-    ['wildflower-drift', WILDFLOWER_DRIFT_VARIANTS],
-  ] as const) {
-    it(`${id}: ${n} looks, each stable and each its own`, () => {
+describe('what is planted in a piece', () => {
+  for (const [id, n] of Object.entries(PLANTINGS))
+    it(`${id}: ${n} plantings, each its own and the same every time`, () => {
       const seen = new Set<string>();
-      for (let v = 0; v < n; v++) {
-        expect(sig(build(id, v)), `${id} ${v} is stable`).toBe(sig(build(id, v)));
-        seen.add(sig(build(id, v)));
+      for (let planting = 0; planting < n; planting++) {
+        const g = build(id, { planting });
+        expect(sown(g), `${id} ${planting} is stable`).toBe(sown(build(id, { planting })));
+        seen.add(sown(g));
+        for (const p of plantingOf(g).sown) {
+          expect(
+            HERBS.some((h) => h.id === p.herb),
+            `${id}: ${p.herb}`,
+          ).toBe(true);
+          expect(p.shape).toBeLessThan(HERB_SHAPES);
+          // It grows where its piece is: inside a tile, on it or a little over its edge.
+          expect(Math.abs(p.at[0])).toBeLessThan(0.55);
+          expect(Math.abs(p.at[2])).toBeLessThan(0.32);
+        }
+        // Two dozen cards or so to a piece, all year together.
+        expect(plantingOf(g).sown.length, `${id} ${planting}`).toBeGreaterThan(5);
+        expect(plantingOf(g).sown.length, `${id} ${planting}`).toBeLessThan(64);
       }
       expect(seen.size).toBe(n);
     });
 
-    it(`${id}: every look has a lean far level`, () => {
-      for (let v = 0; v < n; v++) {
-        const hi = build(id, v);
-        const lo = build(id, v, 'low');
-        expect(tris(lo), `${id} ${v}`).toBeGreaterThan(0);
-        expect(tris(lo), `${id} ${v}`).toBeLessThan(tris(hi));
-      }
-    });
-  }
-
-  it('the bed keeps its stone edge in every look', () => {
-    for (let v = 0; v < FLOWER_BED_VARIANTS; v++) {
-      const a = build('flower-bed', v).getAttribute('surface');
-      const has = Array.from({ length: a.count }, (_, i) => a.getX(i)).includes(SURFACE.stone);
-      expect(has, `bed ${v}`).toBe(true);
+  it('a pot is one of three, whoever planted it', () => {
+    const pots = new Set<string>();
+    for (let variant = 0; variant < POT_LOOKS; variant++) {
+      const plain = build('planter', { variant });
+      pots.add(made(plain));
+      expect(plain.getAttribute('position').count / 3, `pot ${variant}`).toBeLessThan(420);
+      const far = build('planter', { variant }, 'low');
+      expect(far.getAttribute('position').count).toBeLessThan(plain.getAttribute('position').count);
     }
+    expect(pots.size).toBe(POT_LOOKS);
   });
 
-  it('the drift has no stone and no soil, and is about 0.45 tile across', () => {
-    for (let v = 0; v < WILDFLOWER_DRIFT_VARIANTS; v++) {
-      const g = build('wildflower-drift', v);
-      const a = g.getAttribute('surface');
-      const surfaces = new Set(Array.from({ length: a.count }, (_, i) => a.getX(i)));
-      expect(surfaces.has(SURFACE.stone), `drift ${v} stone`).toBe(false);
-      expect(surfaces.has(SURFACE.dirt), `drift ${v} soil`).toBe(false);
-      g.computeBoundingBox();
-      const b = g.boundingBox!;
-      const across = Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-      expect(across, `drift ${v} width`).toBeGreaterThan(0.25);
-      expect(across, `drift ${v} width`).toBeLessThan(0.5);
-      expect(b.max.y, `drift ${v} height`).toBeLessThan(0.25);
-    }
+  it('a bed keeps its ring of stones, and what is sown wild has nothing made in it', () => {
+    expect(surfaces(build('flower-bed', { planting: 3 })).has(SURFACE.stone)).toBe(true);
+    for (const id of ['wildflower-drift', 'wildflower-verge'])
+      expect(build(id, { planting: 2 }).getAttribute('position').count).toBe(0);
   });
 });

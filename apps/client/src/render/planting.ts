@@ -1,9 +1,20 @@
 // The plants people put in, as the client draws them: which shapes each kind has, which of the garden's
 // kinds it is to the crown material (gardenYear.ts), and how one is built for the valley's pools, for a
 // ghost and for a portrait. A kit says what grows in it (`plantingOf`); this says how.
-import { HEDGE_SHAPES, kitById, type Planted, type Planting } from '@qoti/art';
+import {
+  CLIMB_SHAPES,
+  HEDGE_SHAPES,
+  HERBS,
+  kitById,
+  ShapeBuilder,
+  type HerbId,
+  type Planted,
+  type Planting,
+  type Sown,
+} from '@qoti/art';
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 import { placeHash } from '../state/placeHash';
+import { grown, herbIndex } from './flora';
 import { GARDEN, type GardenKind } from './gardenYear';
 import type { Plant, PlantRoom } from './plants';
 import { markKind } from './treeMaterial';
@@ -29,11 +40,14 @@ const TREES: readonly PlantKind[] = [
   { id: 'plum', shade: GARDEN.plum, ...GROWN },
 ];
 
-/** What stands no higher than a fence. */
+/** What stands no higher than a fence, or leans on something. */
 const SHRUBS: readonly PlantKind[] = [
+  { id: 'climbing-rose', shade: GARDEN.rose, shapes: CLIMB_SHAPES },
+  { id: 'creeper', shade: GARDEN.creeper, shapes: CLIMB_SHAPES },
   { id: 'hedge-box', shade: GARDEN.box, shapes: HEDGE_SHAPES },
   { id: 'hedge-rose', shade: GARDEN.rose, shapes: HEDGE_SHAPES },
   { id: 'hedge-thorn', shade: GARDEN.hawthorn, shapes: HEDGE_SHAPES },
+  { id: 'wisteria', shade: GARDEN.wisteria, shapes: CLIMB_SHAPES },
 ];
 
 /** Camera distance (at Medium) where a plant is its far level, a little past where the near one is the same drawing. */
@@ -131,16 +145,34 @@ export function portraitPlants(planting: Planting): { geometry: BufferGeometry; 
   });
 }
 
+/** The flowers of a high summer's day as a spindle each, in the color they leave from afar. */
+function ghostFlowers(sown: readonly Sown[]): BufferGeometry[] {
+  const up = sown.flatMap((p) => {
+    const herb = HERBS[herbIndex(p.herb as HerbId)];
+    return herb && grown(herb.id, SUMMER) > 0.5 ? [{ herb, p }] : [];
+  });
+  if (!up.length) return [];
+  const s = new ShapeBuilder();
+  for (const { herb, p } of up) {
+    const high = herb.tall * p.size;
+    s.blob(p.at[0], p.at[1] + high * 0.5, p.at[2], high * 0.3, high * 0.5, high * 0.3, herb.tint, 0);
+  }
+  return [s.build()];
+}
+
 /**
  * A kit's plants as plain lumps in one geometry, for a ghost's material (positions, normals and colors
  * only), or null for a kit with none. Which shape a tree will have is its place's say, so a ghost shows the
  * plainest.
  */
 export function ghostPlants(planting: Planting): BufferGeometry | null {
-  const parts = planting.woody.flatMap((p) => {
-    const g = plantGeometry(p.id, p.shape ?? 0, 'high', true);
-    return g ? [g.applyMatrix4(plantMatrix(p))] : [];
-  });
+  const parts = [
+    ...planting.woody.flatMap((p) => {
+      const g = plantGeometry(p.id, p.shape ?? 0, 'high', true);
+      return g ? [g.applyMatrix4(plantMatrix(p))] : [];
+    }),
+    ...ghostFlowers(planting.sown),
+  ];
   if (!parts.length) return null;
   const out = new BufferGeometry();
   for (const name of ['position', 'normal', 'color'] as const) {

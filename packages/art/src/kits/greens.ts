@@ -5,7 +5,7 @@ import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber } from './blooms';
+import { CLIMB } from './climbers';
 import { FLOWERS } from './style';
 import type { Kit } from './types';
 
@@ -48,31 +48,7 @@ export const arborSeat: Kit = {
     s.box(-0.205, 0.17, -0.118, 0.205, 0.205, -0.104, seat, 'bk');
     s.box(-0.205, 0.225, -0.118, 0.205, 0.26, -0.104, seat, 'bk');
     s.surface(SURFACE.plain);
-    climber(
-      s,
-      [
-        [-0.24, 0.05, -0.02],
-        [-0.245, 0.3, -0.02],
-        [-0.2, 0.56, -0.02],
-        [0, 0.65, -0.02],
-        [0.2, 0.56, -0.02],
-        [0.245, 0.34, -0.02],
-      ],
-      0.05,
-      seed,
-      { posy: [0xe9707a, 0xf6c6cf], leaves: 115, petals: 80, blooms: 11 },
-    );
-    s.levels(
-      () => {},
-      () => {
-        s.surface(SURFACE.leaf);
-        s.box(-0.27, 0.05, -0.13, -0.19, 0.6, 0.09, palette.leaf);
-        s.box(0.19, 0.2, -0.13, 0.27, 0.6, 0.09, palette.leaf);
-        s.surface(SURFACE.flowers);
-        s.box(-0.2, 0.58, -0.13, 0.2, 0.67, 0.09, 0xe9909a);
-        s.surface(SURFACE.plain);
-      },
-    );
+    s.plant('climbing-rose', [0, 0, 0], seed, 1, 0, CLIMB.arbor);
     return s.build();
   },
 };

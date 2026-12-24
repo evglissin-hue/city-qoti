@@ -107,12 +107,12 @@ export interface Planted {
 /** A flower, an herb or a leafy vegetable of the plant sheet (herbs.ts), as a kit sows it (`ShapeBuilder.sow`). */
 export interface Sown {
   herb: string;
+  /** Which of its cells: a red one or a white one (`HERB_SHAPES`). */
+  shape: number;
   at: V3;
   /** Its size beside a full-grown one, and its own dice. */
   size: number;
   seed: number;
-  /** It stands against something (a wall, a hedge, the side of a pot) and keeps its own depth. */
-  before: boolean;
 }
 
 /** What grows in a kit, beside its geometry. */
@@ -1243,9 +1243,9 @@ export class ShapeBuilder {
     return this;
   }
 
-  /** Sows a flower of the plant sheet (`HERBS`), as `plant` does; `before` where it stands against something. */
-  sow(herb: string, at: V3, seed: number, size = 1, before = false): this {
-    this.sown.push({ herb, at, size, seed, before });
+  /** Sows a flower of the plant sheet (`HERBS`) in one of its colors, as `plant` does. */
+  sow(herb: string, shape: number, at: V3, seed: number, size = 1): this {
+    this.sown.push({ herb, shape, at, size, seed });
     return this;
   }
 

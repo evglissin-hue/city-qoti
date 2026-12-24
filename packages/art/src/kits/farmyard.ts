@@ -251,7 +251,7 @@ export function planting(
           drifts.push({ x, z, r: Math.min(rx, rz) * 1.05, h, hex: vary(flower, rnd, 0.5) });
         }
       s.surface(SURFACE.plain);
-      flowerDrifts(s, drifts, seed, { y: y + 0.012, leaf, leaves: 5, petals: 11, blooms: 1, far: false });
+      flowerDrifts(s, drifts, seed, { y: y + 0.012, leaf, far: false });
     },
     () => {
       s.surface(SURFACE.leaf);

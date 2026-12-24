@@ -614,9 +614,6 @@ export function gallery(
         y: y + h * 0.55,
         tall: 0.12,
         ...(flowers.length === 1 ? { posy: flowers } : {}),
-        leaves: 14,
-        petals: 15,
-        blooms: 1,
         far: false,
       });
       s.surface(SURFACE.plain);

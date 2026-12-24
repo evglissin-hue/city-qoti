@@ -9,7 +9,8 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
-import { climber, flowerDrifts, posyOf, type Drift } from './blooms';
+import { flowerDrifts, posyOf, type Drift } from './blooms';
+import { CLIMB } from './climbers';
 import { farBox } from './decorFar';
 import { restOf } from './lamplight';
 import type { Kit } from './types';
@@ -302,7 +303,7 @@ export const fountain: Kit = {
         return { x: Math.cos(t) * 0.43, z: Math.sin(t) * 0.43, r: 0.05, h: 0.07, hex: posy[i]! };
       }),
       seed,
-      { y: 0.008, leaves: 9, petals: 8, blooms: 1, far: false },
+      { y: 0.008, far: false },
     );
     return s.build();
   },
@@ -496,21 +497,9 @@ export const gazebo: Kit = {
       beam(s, [0, 0.52, 0], [0, 0.6, 0], 0.003, palette.metal);
       s.blob(0, 0.49, 0, 0.026, 0.034, 0.026, palette.lantern, 0);
     });
-    const posy = posyOf(seed + 1);
     for (const i of [3, 6]) {
       const [x, z] = post(i);
-      climber(
-        s,
-        [
-          [x * 1.06, 0.05, z * 1.06],
-          [x * 1.07, 0.22, z * 1.07],
-          [x * 1.05, 0.42, z * 1.05],
-          [x * 1.16, 0.6, z * 1.16],
-        ],
-        0.045,
-        seed + i,
-        { posy: [posy[i % 2]!, posy[(i % 2) + 1]!], leaves: 42, petals: 34, blooms: 9 },
-      );
+      s.plant('climbing-rose', [x * 1.03, 0, z * 1.03], seed + i, 1, -Math.atan2(z, x), CLIMB.post);
     }
     // Grown to the villagers' scale (they sit and stand at it).
     s.scale(1.2);
@@ -788,7 +777,7 @@ export const duckPond: Kit = {
         return { x: Math.cos(t) * d, z: Math.sin(t) * d, r: 0.055 + rnd() * 0.02, h: 0.09, hex: posy[i]! };
       }),
       seed,
-      { y: 0.028, leaves: 11, petals: 10, blooms: 2 },
+      { y: 0.028 },
     );
     // Grown to the villagers' scale.
     s.scale(1.2);
@@ -981,7 +970,7 @@ export const wishingWell: Kit = {
         };
       }),
       seed,
-      { leaves: 10, petals: 9, blooms: 1, far: false },
+      { far: false },
     );
     s.nearOnly(() => {
       const near = seeded(seed * 11 + 5);
@@ -1135,7 +1124,7 @@ export const ornamentalTree: Kit = {
         hex: posy[i % 2]!,
       })),
       seed,
-      { y: 0.14, leaves: 8, petals: 8, blooms: 1, far: false },
+      { y: 0.14, far: false },
     );
     return s.build();
   },
@@ -1203,7 +1192,7 @@ export const topiary: Kit = {
         [-1, 1],
       ].map(([x, z]): Drift => ({ x: x! * 0.15, z: z! * 0.15, r: 0.036, h: 0.1, hex: 0x9a86cf })),
       seed,
-      { y: 0.03, leaves: 8, petals: 8, blooms: 1, far: false },
+      { y: 0.03, far: false },
     );
     return s.build();
   },

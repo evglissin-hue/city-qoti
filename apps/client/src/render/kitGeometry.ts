@@ -10,6 +10,7 @@ import {
   ROWING_BOAT_DRAFT,
   setPlanting,
   ShapeBuilder,
+  type Planting,
   upgradeScaffold,
   type KitBuildOptions,
   WALL_KITS,
@@ -400,17 +401,42 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
   return merged;
 }
 
+/** What grows in a decor piece of one look, planted one of its ways (`decorPlanting`). */
+const plantings = new Map<string, Planting>();
+export function decorPlants(defId: string, variant: number, planting: number): Planting {
+  if (!planting) return plantingOf(decorGeometry(defId, 'high', variant));
+  const key = `${defId}:${variant}:${planting}`;
+  let p = plantings.get(key);
+  if (!p) {
+    const g = decorGeometry(defId, 'high', variant, planting);
+    plantings.set(key, (p = plantingOf(g)));
+    // (The made part is the same whoever planted it: the plain build's is the one that is drawn.)
+    cache.delete(`decor:${defId}${variant ? `:v${variant}` : ''}:p${planting}`);
+    g.dispose();
+  }
+  return p;
+}
+
 /**
  * A decor kit's geometry; `lod` picks the kit's far level (lod.ts chooses which shows), `variant` the look a
- * flower piece takes from its place (0 or none is the plain build). What grows in it is its `plantingOf`.
+ * piece takes from its place (0 or none is the plain build). What grows in it is its `plantingOf`.
  */
-export function decorGeometry(defId: string, lod: 'high' | 'low' = 'high', variant = 0): BufferGeometry {
-  const key = `decor:${defId}${lod === 'high' ? '' : ':low'}${variant ? `:v${variant}` : ''}`;
+export function decorGeometry(
+  defId: string,
+  lod: 'high' | 'low' = 'high',
+  variant = 0,
+  planting = 0,
+): BufferGeometry {
+  const key = `decor:${defId}${lod === 'high' ? '' : ':low'}${variant ? `:v${variant}` : ''}${planting ? `:p${planting}` : ''}`;
   let g = cache.get(key);
   if (!g) {
     const def = content.decorById.get(defId);
     const kit = def ? kitById.get(artKitId(def.art)) : undefined;
-    const params = { ...(def?.art.params ?? {}), ...(variant ? { variant } : {}) };
+    const params = {
+      ...(def?.art.params ?? {}),
+      ...(variant ? { variant } : {}),
+      ...(planting ? { planting } : {}),
+    };
     g = kit
       ? kit.build({
           ...(Object.keys(params).length ? { params } : {}),

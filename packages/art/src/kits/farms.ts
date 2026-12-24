@@ -1155,7 +1155,7 @@ function flowerRow(
     rnd,
     SURFACE.leaf,
   );
-  flowerDrifts(s, drifts, seed, { leaf: 0x7f9a68, leaves: 4, petals: 14, blooms: 0, far: false });
+  flowerDrifts(s, drifts, seed, { leaf: 0x7f9a68, far: false });
 }
 
 function hives(opts: KitBuildOptions | undefined): Built {

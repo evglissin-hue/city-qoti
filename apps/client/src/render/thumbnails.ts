@@ -29,6 +29,8 @@ import { createWorldEnv, type WorldEnv } from './env';
 import { buildingGeometry, decorGeometry, treeGeometry } from './kitGeometry';
 import { lightingAt } from './lighting';
 import { LOOK_TONE_MAPPING } from './look';
+import { herbTexture } from './herbSheet';
+import { createFloraMaterial, sownCards } from './layers/flora';
 import { portraitDay, portraitPlants } from './planting';
 import { createCrownMaterial } from './treeMaterial';
 import { shaderChecks } from './shaderChecks';
@@ -56,7 +58,7 @@ let material: MeshStandardMaterial | null = null;
 /** The trees' leaf cards need the crown material (the kit material draws only their cores). */
 let crown: Material | null = null;
 /** And what grows in a piece of decor or on a lot, the garden's, on a day that suits it. */
-let garden: { material: Material; env: WorldEnv } | null = null;
+let garden: { material: Material; flowers: Material; env: WorldEnv } | null = null;
 let base: Mesh | null = null;
 let scheduled = false;
 let failed = false;
@@ -124,7 +126,11 @@ function setup(): boolean {
   material = createKitMaterial();
   crown = createCrownMaterial(createWorldEnv(camera));
   const env = createWorldEnv(camera);
-  garden = { env, material: createCrownMaterial(env, { skirt: false, leafFall: true, garden: true }) };
+  garden = {
+    env,
+    material: createCrownMaterial(env, { skirt: false, leafFall: true, garden: true }),
+    flowers: createFloraMaterial(env, herbTexture(), { value: 1e4 }),
+  };
   // A round patch of meadow with a darker earthy rim, like a game piece's base.
   const patch = new CylinderGeometry(1, 0.94, 0.12, 40);
   const colors: number[] = [];
@@ -179,6 +185,14 @@ function draw(kind: ThumbnailKind, id: string, index: number): boolean {
   base.scale.set(r, 1, r);
   base.position.set(0, -0.06, 0);
   scene.add(piece, base);
+  // The flowers are cards, and a card stands in the scene's own space.
+  piece.updateMatrixWorld();
+  const cards = garden && sownCards(planting.sown, piece.matrixWorld, garden.env.year.value);
+  const flowers = cards ? new Mesh(cards, garden!.flowers) : null;
+  if (flowers) {
+    flowers.frustumCulled = false;
+    scene.add(flowers);
+  }
   const sphere = new Sphere();
   new Box3(new Vector3(-r, -0.12, -r), new Vector3(r, size.y, r)).getBoundingSphere(sphere);
   const dist = (sphere.radius / Math.sin((camera.fov * Math.PI) / 360)) * 0.84;
@@ -198,6 +212,8 @@ function draw(kind: ThumbnailKind, id: string, index: number): boolean {
   renderer.render(scene, camera);
   checkLinks?.();
   scene.remove(piece, base);
+  if (flowers) scene.remove(flowers);
+  cards?.dispose();
   for (const p of plants) p.geometry.dispose();
   return true;
 }
@@ -277,6 +293,7 @@ function release(): void {
   material?.dispose();
   crown?.dispose();
   garden?.material.dispose();
+  garden?.flowers.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
   renderer = null;

@@ -1,11 +1,11 @@
-import { artKitId, kitById, plantingOf } from '@qoti/art';
+import { artKitId, kitById } from '@qoti/art';
 import { content } from '@qoti/content';
 import type { EntityId, RestKind, SuppliesView } from '@qoti/sim';
 import type { BufferGeometry } from 'three';
 import { placeHash } from '../../state/placeHash';
-import { decorVariant, variantCount } from '../decorVariant';
+import { decorPlanting, decorVariant, variantCount } from '../decorVariant';
 import { hedgePlantings } from '../hedges';
-import { decorGeometry, decorMatrix } from '../kitGeometry';
+import { decorGeometry, decorMatrix, decorPlants } from '../kitGeometry';
 import { InstanceField, SMALL_RADIUS, type FieldKind } from '../lod';
 import { plantingBoard } from '../plantingBoard';
 import type { LayerContext, RenderLayer } from './types';
@@ -154,10 +154,12 @@ export function decorLayer(): RenderLayer {
     field.set(
       [...m.decor.values()].flatMap((d) => {
         const matrix = decorMatrix(m, d.fx, d.fz, d.rot, undefined, d.def);
-        const made = decorGeometry(d.def, 'high', decorVariant(d.def, d.fx, d.fz));
+        const variant = decorVariant(d.def, d.fx, d.fz);
+        const made = decorGeometry(d.def, 'high', variant);
+        const grows = hedges.get(d.id) ?? decorPlants(d.def, variant, decorPlanting(d.def, d.fx, d.fz));
         const bed = `decor:${d.id}`;
         standing.add(bed);
-        board.set(bed, hedges.get(d.id) ?? plantingOf(made), matrix, placeHash(d.fx, d.fz, 5));
+        board.set(bed, grows, matrix, placeHash(d.fx, d.fz, 5));
         if (made.getAttribute('position').count === 0) return [];
         return [{ key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz), matrix }];
       }),

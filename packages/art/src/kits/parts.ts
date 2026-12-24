@@ -901,9 +901,6 @@ function windowNear(
     });
     flowerDrifts(s, drifts, Math.floor(roll * 1e5), {
       y: by - 0.02,
-      leaves: 11,
-      petals: 13,
-      blooms: 1,
       far: false,
     });
   }

@@ -806,9 +806,6 @@ export function flowerBorder(
 ): void {
   flowerBank(s, a, b, 0.12, Math.floor(rnd() * 1e5), {
     tall: 0.11,
-    leaves: 13,
-    petals: 14,
-    blooms: 1,
     far: false,
   });
 }
