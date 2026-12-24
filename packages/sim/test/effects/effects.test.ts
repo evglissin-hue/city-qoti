@@ -116,6 +116,17 @@ describe('town effects', () => {
     for (const [, [, pull]] of at(-15)) expect(pull).toBeGreaterThanOrEqual(0);
   });
 
+  it('leave a place as they found it, for whoever opens the valley when they are over', () => {
+    const s = turnTo(grown(), 1, 2, 19);
+    const parts = () => {
+      bumpPlaceInputs(s);
+      return placeIndex(s).places.map((p) => ({ ...p.parts }));
+    };
+    const before = parts();
+    expect(withEffects([{ key: 'draw', n: 6 }], () => parts().some((p) => p.bent === 6))).toBe(true);
+    expect(parts()).toEqual(before);
+  });
+
   it('a change of noise has the whole map listened to again; a change of anything else does not', () => {
     const { state } = villageFixture();
     state.hearth.dirtyChunks = [];
