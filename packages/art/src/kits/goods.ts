@@ -5,7 +5,7 @@ import type { BufferGeometry } from 'three';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { churn, roundLog, sheaf } from './cargo';
-import { along, bar, block, lathe, off, rod, tone } from './handwork';
+import { along, bar, block, globe, lathe, off, rod, tone } from './handwork';
 import { handBarrow } from './homes';
 import { basket as withyBasket, loaf } from './laid';
 import { cask, crate, heap, sack as standingSack, type InCrate, type Lay, type Load } from './stores';
@@ -1000,7 +1000,7 @@ const IN_CRATE: Readonly<Record<string, (s: ShapeBuilder, rnd: () => number) => 
   vegetables: (s, rnd) => (at, w, d, y) => {
     const put = (u: number, v: number, h: number, r: number, k: number, hex: number, top: number): void => {
       const p = at(u * w, y + h, v * d);
-      s.blob(p[0], p[1], p[2], r, r * k, r, vary(hex, rnd, 0.9), 0, rnd, 0.1, top);
+      globe(s, p[0], p[1], p[2], r, k, vary(hex, rnd, 0.9), top, 8);
     };
     for (const [u, v] of [
       [-0.6, -0.4],

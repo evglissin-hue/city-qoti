@@ -5,7 +5,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
-import { bar, cut, lathe, off, tone, unit } from './handwork';
+import { bar, cut, globe, lathe, off, tone, unit } from './handwork';
 import { lookOf } from './seats';
 import type { Kit } from './types';
 
@@ -380,7 +380,7 @@ export function heap(
       );
       const k = 0.9 + rnd() * 0.2;
       const c = vary(rnd() < 0.24 ? mixHex(body, top, 0.6) : body, rnd, 1.2);
-      s.blob(p[0], p[1], p[2], r * k, r * k * 0.92, r * k, c, 0, rnd, 0.08, mixHex(c, top, 0.35));
+      globe(s, p[0], p[1], p[2], r * k, 0.92, c, mixHex(c, top, 0.45), load === 'cabbages' ? 7 : 5);
     }
 }
 

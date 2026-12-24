@@ -13,7 +13,7 @@ import { coil, ROWING_BOAT_DRAFT, skiffAt } from './boats';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { farBox } from './decorFar';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
-import { block, lathe, rod, tone } from './handwork';
+import { block, globe, lathe, rod, tone } from './handwork';
 import {
   cleat,
   creel,
@@ -29,6 +29,8 @@ import {
   waterLadder,
   type PileOptions,
 } from './jetty';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import {
   awningPart,
   chimneyPart,
@@ -1898,41 +1900,159 @@ function hangings(
       const x = x0 + ((x1 - x0) * i) / (n - 1);
       const top = y - 0.04;
       if (i === 2) {
-        beam(s, [x, top, z], [x, top - 0.05, z], 0.003, palette.metal);
-        s.surface(SURFACE.wroughtIron);
-        s.cylinder(x, z, 0.034, 0.01, top - 0.07, top - 0.045, palette.metal, 6);
-        s.surface(SURFACE.plain).glow(2);
-        s.cylinder(x, z, 0.022, 0.026, top - 0.125, top - 0.07, palette.lantern, 6);
-        s.glow(0);
+        rod(
+          s,
+          [
+            [x, top, z],
+            [x, top - 0.03, z],
+          ],
+          0.0026,
+          palette.metal,
+          { sides: 3 },
+        );
+        smallLantern(
+          s,
+          flameBox(x - 0.024, top - 0.124, z - 0.024, x + 0.024, top - 0.066, z + 0.024),
+          palette.metal,
+          true,
+        );
         lights.push([x, top - 0.1, z]);
         continue;
       }
       const kind = (first + i) % 4;
       const drop = 0.05 + 0.03 * rnd();
-      beam(s, [x, top, z], [x, top - drop, z], 0.003, ROPE);
-      if (kind === 0)
-        for (let k = 0; k < 4; k++)
-          s.blob(
-            x + (k % 2 ? 0.014 : -0.014),
-            top - drop - 0.02 - k * 0.032,
-            z,
-            0.021,
-            0.02,
-            0.021,
-            vary(k % 3 ? 0xc98a3e : 0xa8506a, rnd, 0.7),
-            0,
+      rod(
+        s,
+        [
+          [x, top, z],
+          [x, top - drop, z],
+        ],
+        0.0028,
+        ROPE,
+        { sides: 3 },
+      );
+      const foot = top - drop;
+      if (kind === 0) {
+        // A string of onions, plaited by their necks.
+        rod(
+          s,
+          [
+            [x, foot, z],
+            [x, foot - 0.12, z],
+          ],
+          0.0065,
+          0xc9ab6c,
+          { sides: 5, taper: 0.6 },
+        );
+        for (let k = 0; k < 7; k++) {
+          const a = k * 2.2;
+          globe(
+            s,
+            x + Math.cos(a) * 0.017,
+            foot - 0.02 - k * 0.018,
+            z + Math.sin(a) * 0.017,
+            0.0175,
+            0.92,
+            vary(k % 4 === 1 ? 0xa8506a : 0xd0944a, rnd, 0.9),
+            0xe9d2a0,
+            6,
           );
-      else if (kind === 1) {
-        s.surface(SURFACE.leaf);
-        s.cylinder(x, z, 0.036, 0.01, top - drop - 0.11, top - drop, vary(0x7fa05a, rnd, 1), 6);
+        }
+      } else if (kind === 1) {
+        // A bunch of herbs, heads down.
+        const green = vary(0x7fa05a, rnd, 1);
         s.surface(SURFACE.plain);
+        rod(
+          s,
+          [
+            [x, foot + 0.004, z],
+            [x, foot - 0.03, z],
+          ],
+          0.0105,
+          0x9a8a5c,
+          { sides: 6, taper: 0.8 },
+        );
+        for (let k = 0; k < 9; k++) {
+          const a = k * 0.7 + rnd() * 0.3;
+          const [c, d] = [Math.cos(a), Math.sin(a)];
+          const [r, l] = [0.02 + rnd() * 0.02, 0.085 + rnd() * 0.035];
+          const q: V3 = [x + c * r, foot - l, z + d * r];
+          for (const m of [-1, 1])
+            s.tri(
+              [x - d * 0.004, foot - 0.02, z + c * 0.004],
+              [x + c * r * 0.8 - d * 0.013, foot - l * 0.62, z + d * r * 0.8 + c * 0.013],
+              q,
+              k % 3 ? green : 0x9f86c8,
+              [c * m, 0.2, d * m],
+            );
+        }
       } else if (kind === 2) {
+        // A copper pan, its inside bright.
         const c = 0xc4753a;
-        s.cylinder(x, z, 0.012, 0.012, top - drop - 0.05, top - drop, c, 5);
-        s.cylinder(x, z, 0.03, 0.044, top - drop - 0.09, top - drop - 0.05, c, 8);
+        s.surface(SURFACE.zinc);
+        rod(
+          s,
+          [
+            [x, foot, z],
+            [x, foot - 0.075, z],
+          ],
+          0.0052,
+          tone(c, -0.3),
+          { sides: 4 },
+        );
+        const o: V3 = [x, foot - 0.108, z];
+        const m = 12;
+        const at = (j: number, r: number, k: number): V3 => [
+          o[0] + Math.cos((j / m) * 6.283) * r,
+          o[1] + Math.sin((j / m) * 6.283) * r,
+          o[2] + k,
+        ];
+        for (let j = 0; j < m; j++) {
+          const h = ((j + 0.5) / m) * 6.283;
+          const n: V3 = [Math.cos(h), Math.sin(h), 0];
+          s.quad(
+            at(j, 0.04, 0.012),
+            at(j + 1, 0.04, 0.012),
+            at(j + 1, 0.032, -0.014),
+            at(j, 0.032, -0.014),
+            c,
+            n,
+          );
+          s.quad(
+            at(j, 0.037, 0.012),
+            at(j + 1, 0.037, 0.012),
+            at(j + 1, 0.031, -0.01),
+            at(j, 0.031, -0.01),
+            tone(c, 0.3),
+            [-n[0], -n[1], 0.6],
+          );
+          s.quad(
+            at(j, 0.04, 0.012),
+            at(j + 1, 0.04, 0.012),
+            at(j + 1, 0.037, 0.012),
+            at(j, 0.037, 0.012),
+            tone(c, 0.44),
+            [0, 0, 1],
+          );
+          s.tri(
+            [o[0], o[1], o[2] - 0.01],
+            at(j, 0.031, -0.01),
+            at(j + 1, 0.031, -0.01),
+            tone(c, 0.2),
+            [0, 0, 1],
+          );
+          s.tri(
+            [o[0], o[1], o[2] - 0.0145],
+            at(j, 0.032, -0.014),
+            at(j + 1, 0.032, -0.014),
+            tone(c, -0.1),
+            [0, 0, -1],
+          );
+        }
+        s.surface(SURFACE.plain);
       } else
         for (let k = 0; k < 3; k++)
-          s.blob(x, top - drop - 0.03 - k * 0.048, z, 0.013, 0.026, 0.013, vary(0x9c4a34, rnd, 0.6), 0);
+          globe(s, x, foot - 0.026 - k * 0.046, z, 0.0125, 2, vary(0x9c4a34, rnd, 0.7), 0xc4785a, 6);
     }
   });
 }
@@ -2163,22 +2283,31 @@ function marketStall(opts: KitBuildOptions | undefined): Built {
       s.box(x0 + 0.04, sy, z0 + 0.02, x1 - 0.04, sy + 0.03, z0 + 0.14, vary(palette.wood, lr, 0.5));
     for (const x of [x0 + 0.05, x1 - 0.05])
       s.box(x - 0.02, 0, z0 + 0.02, x + 0.02, 0.77, z0 + 0.14, palette.timber);
-    const hues = [accent, 0xe2c25a, 0x7fae4e, palette.white, 0xc8553d];
-    for (const sy of [0.07, 0.43]) {
-      for (let i = 0; i < 4; i++) {
-        const x = x0 + 0.1 + i * 0.17;
-        s.rbox(
-          x,
-          sy + 0.03,
-          z0 + 0.04,
-          x + 0.14,
-          sy + 0.15 + (i % 2) * 0.05,
-          z0 + 0.12,
-          hues[(i + (sy > 0.2 ? 2 : 0)) % hues.length]!,
-          0.01,
-        );
-      }
-    }
+    // Canisters and jars with their lids on, no two alike.
+    const hues = [accent, 0xe2c25a, 0x7fae4e, palette.plasterCream, 0xc8553d, 0x6f9a94];
+    s.nearOnly(() => {
+      for (const sy of [0.07, 0.43])
+        for (let i = 0; i < 6; i++) {
+          const x = x0 + 0.105 + (i * (x1 - x0 - 0.21)) / 5;
+          const c = vary(hues[(i * 2 + (sy > 0.2 ? 3 : 0)) % hues.length]!, lr, 0.6);
+          const [r, h] = [0.042 + lr() * 0.01, 0.1 + lr() * 0.07];
+          const y = sy;
+          lathe(
+            s,
+            [
+              [r * 0.9, y, tone(c, -0.2)],
+              [r, y + 0.012, c],
+              [r, y + h * 0.78, tone(c, 0.08)],
+              [r * 0.8, y + h * 0.86, c],
+              [r * 0.9, y + h * 0.88, tone(c, 0.4)],
+              [r * 0.82, y + h * 0.98, tone(c, 0.3)],
+              [0, y + h, tone(c, 0.3)],
+            ],
+            8,
+            { x, z: z0 + 0.082 },
+          );
+        }
+    });
     // The counter turns the corner and runs back along the right side into the middle bay, its own
     // baskets of goods on it, with crates and a barrel along the left side.
     const sz0 = zm - 0.12;

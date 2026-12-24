@@ -35,7 +35,7 @@ export function awning(s: ShapeBuilder, a: Awning): void {
   const out = Math.sign(zf - zb) || 1;
   s.levels(
     () => {
-      s.surface(SURFACE.awning);
+      s.surface(SURFACE.cloth);
       sheet(s, stripes, 5, at, (u) => colors[Math.floor(u * stripes) % 2]!);
       for (let i = 0; i < stripes; i++) {
         const [p, q] = [at(i / stripes, 1), at((i + 1) / stripes, 1)];
@@ -72,7 +72,7 @@ export function awning(s: ShapeBuilder, a: Awning): void {
       }
     },
     () => {
-      s.surface(SURFACE.awning);
+      s.surface(SURFACE.cloth);
       const n = Math.max(3, Math.round(stripes / 2));
       for (let i = 0; i < n; i++) {
         const [u0, u1] = [i / n, (i + 1) / n];

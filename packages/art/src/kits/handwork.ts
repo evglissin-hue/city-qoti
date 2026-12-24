@@ -92,6 +92,35 @@ export function lathe(s: ShapeBuilder, points: readonly Turn[], sides: number, o
   }
 }
 
+/**
+ * A round thing lying in a heap (an apple, a cabbage, a beet) about (x, y, z): `r` across, `k` as high,
+ * smooth, its crown in `top`. 5 triangles a side.
+ */
+export function globe(
+  s: ShapeBuilder,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  k: number,
+  hex: number,
+  top: number,
+  sides = 6,
+): void {
+  const h = r * k;
+  lathe(
+    s,
+    [
+      [r * 0.6, y - h * 0.72, tone(hex, -0.16)],
+      [r, y + h * 0.08, hex],
+      [r * 0.6, y + h * 0.8, mixHex(hex, top, 0.6)],
+      [0, y + h * 0.98, top],
+    ],
+    sides,
+    { x, z, turn: x * 37 + z * 53 },
+  );
+}
+
 // --- Bent ---------------------------------------------------------------------------------------
 
 export interface RodOptions {
