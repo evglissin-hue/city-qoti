@@ -1,10 +1,14 @@
 // Two people at the table (docs/spec/23-two-at-the-table.md), on top of the town the autoplayer builds: they
-// follow the card and go out of an evening, by commands alone, and each knows what their own screen would
-// show them. `company.ts` says who they are and when they are in; `diary.ts` keeps what they met.
+// follow the card, go out of an evening, draft, argue, puzzle, and take the other end of what takes two, by
+// commands alone, and each knows what their own screen would show them. `company.ts` says who they are and when they are in; `diary.ts` keeps what they met.
 import type { Pair as PairHooks } from '../advisors';
 import type { Hamlet } from '../hamlet';
+import { Arguing } from './arguing';
 import { CardPlay } from './cardPlay';
 import { companies, type CompanyId, type Seat } from './company';
+import { Drafting } from './drafting';
+import { Duetting } from './duetting';
+import { Riddling } from './riddling';
 import { Table } from './table';
 import { Walking } from './walking';
 
@@ -20,6 +24,10 @@ export class Pair implements PairHooks {
   table!: Table;
   card!: CardPlay;
   walking!: Walking;
+  drafting!: Drafting;
+  arguing!: Arguing;
+  riddling!: Riddling;
+  duetting!: Duetting;
   private hour = -1;
 
   constructor(readonly id: CompanyId) {}
@@ -29,6 +37,10 @@ export class Pair implements PairHooks {
     this.table = new Table(h, company);
     this.card = new CardPlay(this.table);
     this.walking = new Walking(this.table);
+    this.drafting = new Drafting(this.table);
+    this.arguing = new Arguing(this.table);
+    this.riddling = new Riddling(this.table);
+    this.duetting = new Duetting(this.table);
     // The seat that sends a command is one that is here: with one of them away the other does both shares.
     h.handOf = (seat) => {
       const here = this.table.here();
@@ -50,9 +62,14 @@ export class Pair implements PairHooks {
       this.hour = hour;
       if (hour === COMES) this.comeAndGo();
       this.card.hour();
+      this.drafting.hour();
+      this.arguing.hour();
+      this.riddling.hour();
+      this.duetting.hour();
       this.walking.hour();
     }
     this.walking.turn();
+    this.duetting.turn();
   }
 
   /** Whoever is due in this morning comes in, and whoever is not goes. */

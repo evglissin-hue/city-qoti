@@ -50,7 +50,11 @@ export class Hands {
   /** Commands the town took from them, for the row. */
   done = 0;
 
-  constructor(readonly h: Hamlet) {
+  /** `sender`: who sends it instead, and whether the town took it (the pair at the table, `pair/`). */
+  constructor(
+    readonly h: Hamlet,
+    private readonly sender?: (cmd: Command) => boolean,
+  ) {
     this.planner = new Planner(h);
   }
 
@@ -60,7 +64,9 @@ export class Hands {
 
   /** One command, there and then: a visit takes no time. */
   send(cmd: Command): boolean {
-    const ok = executeCommand(this.w, { seat: 0, seq: this.done + 1, cmd }, this.h.ctx);
+    const ok = this.sender
+      ? this.sender(cmd)
+      : executeCommand(this.w, { seat: 0, seq: this.done + 1, cmd }, this.h.ctx);
     if (ok) this.done++;
     return ok;
   }

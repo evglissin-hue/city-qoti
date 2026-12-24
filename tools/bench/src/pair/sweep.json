@@ -1,11 +1,83 @@
 [
   {
-    "name": "first look",
+    "name": "both a",
     "runs": [
-      "npx tsx tools/bench/src/pair/run.ts oak 72 both",
+      "npx tsx tools/bench/src/pair/run.ts willow 72 both",
       "npx tsx tools/bench/src/pair/run.ts hazel 72 both",
-      "npx tsx tools/bench/src/pair/run.ts birch 72 both",
-      "npx tsx tools/bench/src/pair/run.ts willow 72 both"
+      "npx tsx tools/bench/src/pair/run.ts oak 72 both",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 both"
+    ]
+  },
+  {
+    "name": "solo a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 solo",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 solo"
+    ]
+  },
+  {
+    "name": "every-other-day a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 every-other-day",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 every-other-day"
+    ]
+  },
+  {
+    "name": "season-away a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 season-away",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 season-away"
+    ]
+  },
+  {
+    "name": "one-lens a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 one-lens",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 one-lens"
+    ]
+  },
+  {
+    "name": "one-ignores a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 one-ignores",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 one-ignores"
+    ]
+  },
+  {
+    "name": "one-wrong a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 one-wrong",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 one-wrong"
+    ]
+  },
+  {
+    "name": "nobody a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 nobody",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 nobody"
+    ]
+  },
+  {
+    "name": "none a",
+    "runs": [
+      "npx tsx tools/bench/src/pair/run.ts willow 72 none",
+      "npx tsx tools/bench/src/pair/run.ts hazel 72 none",
+      "npx tsx tools/bench/src/pair/run.ts oak 72 none",
+      "npx tsx tools/bench/src/pair/run.ts birch 72 none"
     ]
   }
 ]

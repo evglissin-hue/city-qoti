@@ -13,6 +13,7 @@ export const COMPANIES = [
   'one-lens',
   'one-ignores',
   'one-wrong',
+  'nobody',
 ] as const;
 export type CompanyId = (typeof COMPANIES)[number];
 
@@ -58,4 +59,6 @@ export const companies: Readonly<Record<CompanyId, Company>> = {
   'one-lens': { ...pair, id: 'one-lens', lens: () => 'hearth' },
   'one-ignores': { ...pair, id: 'one-ignores', manner: (seat) => (seat === 1 ? 'ignores' : 'plays') },
   'one-wrong': { ...pair, id: 'one-wrong', manner: (seat) => (seat === 1 ? 'wrong' : 'plays') },
+  // Two who are there and never touch any of it: what the wave does to a town by itself.
+  nobody: { ...pair, id: 'nobody', manner: () => 'ignores' },
 };
