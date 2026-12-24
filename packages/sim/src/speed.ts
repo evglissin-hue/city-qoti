@@ -1,4 +1,4 @@
-import { content } from '@qoti/content';
+import { content, WALK } from '@qoti/content';
 import {
   DEFAULT_SPEED,
   NIGHT_HOURS,
@@ -10,6 +10,11 @@ import {
 import type { Speed, WorldState } from './contracts';
 import { valleyAtWork } from './systems/wilds/hours';
 
+/** An evening walk is out (systems/walk): nobody hurries it, and it takes its time. */
+function strolling(state: WorldState): boolean {
+  return state.walk.now !== null && state.walk.now.stage !== 'way';
+}
+
 /**
  * Minimum desired speed over connected seats, so either seat can pause and fast-forward needs
  * both. 0 when nobody is connected, or when a together-only valley has fewer than 2 seats.
@@ -18,7 +23,7 @@ export function effectiveSpeed(state: WorldState): Speed {
   const connected = state.time.connected;
   if (connected.length === 0) return 0;
   if (state.settings.togetherOnly && connected.length < 2) return 0;
-  let speed = 3;
+  let speed = strolling(state) ? 1 : 3;
   for (const seat of connected) speed = Math.min(speed, state.time.desired[seat] ?? DEFAULT_SPEED);
   return speed as Speed;
 }
@@ -55,6 +60,8 @@ export function isLingeringDusk(state: WorldState): boolean {
 export function ticksThisTurn(state: WorldState): number {
   const speed = effectiveSpeed(state);
   if (!hurry) return speed;
+  // While a walk is out a tick comes every few turns, evenly spaced, so that a stroll looks like one.
+  if (strolling(state)) return state.lastTurn % WALK.turnsPerTick === 0 ? speed : 0;
   // (A night of the valley's own is let run while one of the three is at it: nobody should miss it by blinking.)
   if (isHurriedNight(state.tick)) return valleyAtWork(state) ? speed : speed * NIGHT_HURRY;
   if (isLingeringDusk(state)) {

@@ -528,6 +528,8 @@ describe('everything stays in reach (P3B)', () => {
     plan: ['../input/tools/plan.ts', 'hidden: () => true'],
     // The Projects book's Start picks the site tool.
     project: ['panels/Projects.tsx', "select('project'"],
+    // The lantern beside the card on the table lays the evening's way.
+    way: ['walk/evening.ts', 'select(WAY_TOOL)'],
   };
   const source = async (file: string) =>
     (await import('node:fs')).readFileSync(new URL(file, import.meta.url), 'utf8');

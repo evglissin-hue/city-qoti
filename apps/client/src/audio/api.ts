@@ -62,7 +62,7 @@ export type StingerId = 'charter' | 'master' | 'pattern' | 'project' | 'rosette'
  * own `duck(false, reason)`, and the music sits at the lowest level any held reason asks for (`live`
  * takes the soundtrack out altogether, over about 3 s). `card` is the default for callers that name none.
  */
-export type DuckReason = 'card' | 'letter' | 'live' | 'raid' | 'rank-up' | 'stinger';
+export type DuckReason = 'card' | 'letter' | 'live' | 'raid' | 'rank-up' | 'stinger' | 'walk';
 
 export interface AudioApi {
   /** Plays a cue once (rate-limited by the engine). */

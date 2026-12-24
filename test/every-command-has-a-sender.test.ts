@@ -36,13 +36,6 @@ export const OWED_SENDERS: Record<
   'duet.begin': { cycle: 'E1', why: 'things that take two: the first hand' },
   'duet.join': { cycle: 'E1', why: 'things that take two: the other hand' },
   'duet.stop': { cycle: 'E1', why: 'things that take two: letting go' },
-  'walk.join': { cycle: 'E1', why: 'the evening walk: coming along' },
-  'walk.leave': { cycle: 'E1', why: 'the evening walk: going home' },
-  'walk.notice': { cycle: 'E1', why: 'the evening walk: a sight' },
-  'walk.point': { cycle: 'E1', why: 'the evening walk: laying the way' },
-  'walk.setOff': { cycle: 'E1', why: 'the evening walk: setting off' },
-  'walk.unpoint': { cycle: 'E1', why: 'the evening walk: a point taken back' },
-  'walk.usual': { cycle: 'E1', why: 'the evening walk: the usual way' },
 };
 
 /**
