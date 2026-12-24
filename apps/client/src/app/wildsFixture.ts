@@ -8,6 +8,7 @@
 //   on:<day>, at:<hour>      that many days after the point above, and at that hour
 //   years:<n>                so many winters of it gone by already
 //   deeds:<deed>*<n>,...     what the town did this year
+//   path                     with a walk laid into the wood and another along a slope, that nobody takes
 //   pair                     with a partner who has sat here before, in the Ledger's lens, and is away
 import { WILD_POWERS, wildTurnById } from '@qoti/content';
 import {
@@ -30,6 +31,7 @@ import {
 } from '../../../../packages/sim/src/systems/wilds/foretell';
 import { readLand } from '../../../../packages/sim/src/systems/wilds/land';
 import { makeMove, thaw } from '../../../../packages/sim/src/systems/wilds/night';
+import { idlePath } from '../../../../packages/sim/test/wilds/path';
 
 const dayOf = (s: WorldState): number => Math.floor((s.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
 const tickOf = (day: number, hour: number): number =>
@@ -74,6 +76,7 @@ export function wildsFixture(state: WorldState, spec: string): void {
     deed(state, id!, Number(n ?? 1));
   }
   const ctx = createTickCtx(state);
+  if (parts.includes('path')) for (const where of ['wood', 'slope'] as const) idlePath(state, ctx, where);
   const years = Number(arg('years') ?? 0);
   let year = yearOf(dayOf(state));
   for (let k = 0; k < years; k++, year++) {
