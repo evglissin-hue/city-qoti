@@ -637,7 +637,7 @@ export function petsLayer(): PetsLayer {
       }
       q.setFromAxisAngle(up, c.heading);
       p.set(c.x, c.y - 0.003, c.z);
-      const breath = 1 + 0.014 * Math.sin(clock * 1.7 + c.seed);
+      const breath = env.motion ? 1 + 0.014 * Math.sin(clock * 1.7 + c.seed) : 1;
       pool.push(base.compose(p, q, size.set(1.15 * breath, 1.15 * (2 - breath), 1.15)));
     }
     for (const pool of catPools.values()) pool.finish();

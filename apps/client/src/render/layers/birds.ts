@@ -244,7 +244,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
   let flockKey = '';
   let state: StorkState | null = null;
   let skein: Skein | null = null;
-  let rookery: Rookery | null = null;
+  /** Not looked for yet, or none to be had, or the one. */
+  let rookery: Rookery | null | undefined;
   let landDirty = true;
   let kestrel: { x: number; z: number; seed: number } | null = null;
   let gable: Spot | null = null;
@@ -899,7 +900,9 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       env.wet.value,
     );
     const out = cap > 0 && (low || swallowsAbout(now.season, now.day, now.hour, env.wet.value));
-    const hawk = env.critters !== 'none' && kestrelAbout(now.hour, env.wet.value) && now.season !== 3;
+    // Those that only fly about for the look of it stay away on Low and with reduced motion.
+    const lively = env.motion ? env.critters : 'none';
+    const hawk = lively !== 'none' && kestrelAbout(now.hour, env.wet.value) && now.season !== 3;
     const today = dayNumber(now.year, now.season, now.day);
     const key =
       out || hawk
@@ -925,13 +928,16 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     if (kestrel) drawKestrel(kestrel);
     if (landDirty) {
       landDirty = false;
-      rookery = env.critters === 'none' ? null : findRookery();
+      rookery = undefined;
       gableKey = '';
     }
-    if (ROOKS[env.critters]) drawRooks(now, ROOKS[env.critters]);
+    if (ROOKS[lively]) {
+      if (rookery === undefined) rookery = findRookery();
+      drawRooks(now, ROOKS[lively]);
+    }
     // The owl keeps one gable a night (the night belongs to the evening it began on).
     const owl = owlAt(now.hour, today, seed);
-    if (env.critters !== 'none' && owl.here) {
+    if (lively !== 'none' && owl.here) {
       const night = today - (now.hour < 12 ? 1 : 0);
       if (gableKey !== `${night}`) {
         gableKey = `${night}`;
@@ -941,7 +947,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
       }
       if (gable && Math.hypot(gable.x - fx, gable.z - fz) < STORK_REACH) drawOwl(gable, owl.out);
     }
-    if (env.critters !== 'none' && robinAbout(now.season, now.day, now.hour)) {
+    if (lively !== 'none' && robinAbout(now.season, now.day, now.hour)) {
       const rk = `${Math.floor(fx / 6)}|${Math.floor(fz / 6)}|${today}`;
       if (rk !== robinKey) {
         robinKey = rk;
