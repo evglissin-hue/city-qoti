@@ -376,6 +376,37 @@ export function rookFlight(
   };
 }
 
+/**
+ * Rook `i` by day on its field, `t` seconds on: a few steps with a sailor's roll, two digs at the ground, a look
+ * about. Offsets in tiles from the field's middle; `roll` is the waddle, `bow` the bill going down (+).
+ */
+export function rookOnField(
+  i: number,
+  seed: number,
+  t: number,
+): { x: number; z: number; heading: number; bow: number; roll: number } {
+  const every = 2.8;
+  const u = t / every + hash2(i, seed, 1087) * 9;
+  const k = Math.floor(u);
+  const s = (u - k) * every;
+  const [cx, cz] = [(hash2(i, seed, 1091) - 0.5) * 6, (hash2(i, seed, 1093) - 0.5) * 6];
+  const at = (n: number): [number, number] => [
+    cx + 1.1 * Math.sin(n * 0.31 + hash2(i, seed, 1097) * 6.283),
+    cz + 1.1 * Math.sin(n * 0.23 + hash2(i, seed, 1103) * 6.283),
+  ];
+  const [a, b] = [at(k), at(k + 1)];
+  const go = smooth(0, 1.2, s);
+  const walking = s < 1.2;
+  const dig = s > 1.35 && s < 2.35 ? Math.max(0, Math.sin((s - 1.35) * 6.283)) : 0;
+  return {
+    x: a[0] + (b[0] - a[0]) * go,
+    z: a[1] + (b[1] - a[1]) * go,
+    heading: Math.atan2(b[0] - a[0], b[1] - a[1]),
+    bow: hash2(k, seed + i, 1109) < 0.8 ? 0.9 * dig : 0,
+    roll: walking ? 0.13 * Math.sin(s * 15.7) : 0,
+  };
+}
+
 // --- The kestrel ----------------------------------------------------------------------------------
 
 /** The kestrel hunts over open ground by day, not in the rain. */

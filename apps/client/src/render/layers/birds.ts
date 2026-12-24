@@ -38,6 +38,7 @@ import {
   robinPath,
   rookAt,
   rookFlight,
+  rookOnField,
   shootingStarAt,
   skeinSlot,
   storkAt,
@@ -577,7 +578,23 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     let pl: FlierPools | null = null;
     for (let i = 0; i < n; i++) {
       const st = rookAt(i, now.season, now.day, now.hour, seed);
-      if (st.at === 'away') continue;
+      if (st.at === 'away') {
+        // Two in three of them are on their field, walking it over; the rest have business elsewhere.
+        if (i % 3 === 2 || Math.hypot(field.x - f.x, field.z - f.z) > 45) continue;
+        const w = rookOnField(i, seed, clock);
+        const [x, z] = [field.x + w.x, field.z + w.z];
+        if (
+          ctx.mirror.occupant(Math.floor(x), Math.floor(z)) ||
+          ctx.mirror.water(Math.floor(x), Math.floor(z))
+        )
+          continue;
+        pl ??= flierPools('rook');
+        place(x, groundY(ctx.mirror, x, z), z, w.heading, w.bow, w.roll, 1.15);
+        pl.perch!.push(base);
+        birdsShown.rook++;
+        birdsSpots.rooks = [x, z, 0];
+        continue;
+      }
       pl ??= flierPools('rook');
       const branch = branches[(i * 3) % branches.length]!;
       birdsShown.rook++;

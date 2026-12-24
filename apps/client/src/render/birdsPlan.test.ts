@@ -24,6 +24,7 @@ import {
   ROBIN_ROUND,
   rookAt,
   rookFlight,
+  rookOnField,
   swallowsLow,
 } from './birdsPlan';
 import { SWALLOW_CAP } from './layers/birds';
@@ -249,6 +250,15 @@ describe('the birds of the day and the night', () => {
       expect(rookFlight(i, 9, 0, false, field, branch, wood).x).toBeCloseTo(branch.x, 2);
       // (An hour is twenty seconds: a flight of nineteen, at a rook's own pace.)
       expect(fastest((t) => rookFlight(i, 9, t / 19, true, field, branch, wood), 19)).toBeLessThan(9);
+    }
+  });
+
+  it('rooks walk their field over by day, no faster than a rook walks', () => {
+    for (let i = 0; i < 12; i++) {
+      expect(fastest((t) => ({ ...rookOnField(i, 9, t), y: 0 }), 40)).toBeLessThan(0.8);
+      let digs = 0;
+      for (let t = 0; t < 40; t += 0.1) if (rookOnField(i, 9, t).bow > 0.6) digs++;
+      expect(digs).toBeGreaterThan(10);
     }
   });
 
