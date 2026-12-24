@@ -17,7 +17,7 @@ test('photo mode: open, the hour, Save PNG, back', async ({ page }) => {
   await page.getByTestId('new-online').click();
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   const clock = () => page.evaluate(() => window.__qoti.clock()?.speed);
   await page.evaluate(() =>
     (window.__qoti as unknown as { submit(c: unknown): number }).submit({ t: 'time.setSpeed', speed: 0 }),

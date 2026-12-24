@@ -53,7 +53,7 @@ test('two browsers raise the frame', async ({ browser }) => {
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
   // (A thing on the card that is done is a button that says so too.)
-  await a.getByTestId('invite').getByRole('button', { name: 'Done' }).click();
+  await a.getByTestId('invite').getByRole('button', { name: 'Done', exact: true }).click();
 
   const b = await (await browser.newContext(size)).newPage();
   const invite = new URL(link);
