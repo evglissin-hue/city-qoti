@@ -243,7 +243,7 @@ export const sights: readonly SightDef[] = [
     words: {
       text: [
         'There is nobody at {shop}. The door stands open and the bench is dusty.',
-        'You can hear a mouse at {shop}, and it is the only one with a job there.',
+        'There is one thing working at {shop} tonight, and it is the clock.',
       ],
       closes: [
         'Hands to work it: more homes, or fewer jobs going begging elsewhere.',

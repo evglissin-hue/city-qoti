@@ -161,22 +161,28 @@ describe('the next morning', () => {
     expect(state.table.lines.map((l) => l.key)).toEqual(['walk:1']);
   });
 
-  it('deals nothing else until it is put right or its three days are gone, and then goes on as ever', () => {
-    const state = dark();
-    notice(state);
-    morning(state);
-    for (let d = 2; d <= WALK.days; d++) {
-      morning(state, d);
-      expect(state.table.lines.map((l) => l.key)).toEqual(['walk:1']);
-      pass(state, 7 * HOUR); // Nor at noon, when an empty lane is looked at again.
-      expect(state.table.lines.filter((l) => l.weight < TABLE.urgent).map((l) => l.key)).toEqual(['walk:1']);
-    }
-    const said = texts(morning(state, WALK.days + 1));
-    expect(state.walk.noticed).toEqual([]);
-    expect(said).toHaveLength(1);
-    expect(state.table.lines.every((l) => !l.key.startsWith('walk:'))).toBe(true);
-    expect(state.table.lines.length).toBeGreaterThan(0);
-  });
+  it(
+    'deals nothing else until it is put right or its three days are gone, and then goes on as ever',
+    { tags: ['long'] },
+    () => {
+      const state = dark();
+      notice(state);
+      morning(state);
+      for (let d = 2; d <= WALK.days; d++) {
+        morning(state, d);
+        expect(state.table.lines.map((l) => l.key)).toEqual(['walk:1']);
+        pass(state, 7 * HOUR); // Nor at noon, when an empty lane is looked at again.
+        expect(state.table.lines.filter((l) => l.weight < TABLE.urgent).map((l) => l.key)).toEqual([
+          'walk:1',
+        ]);
+      }
+      const said = texts(morning(state, WALK.days + 1));
+      expect(state.walk.noticed).toEqual([]);
+      expect(said).toHaveLength(1);
+      expect(state.table.lines.every((l) => !l.key.startsWith('walk:'))).toBe(true);
+      expect(state.table.lines.length).toBeGreaterThan(0);
+    },
+  );
 
   it('is the card as it always was after a walk on which nobody noticed anything', () => {
     const state = dark();
@@ -241,7 +247,7 @@ describe('the lap of honor', () => {
     expect(now(state).lap).toBe(true);
   });
 
-  it('is not given while something is left, nor when it was let go', () => {
+  it('is not given while something is left, nor when it was let go', { tags: ['long'] }, () => {
     const some = allRight();
     some.walk.noticed.push({ ...some.walk.noticed[0]!, id: 99, done: undefined as never });
     delete some.walk.noticed[1]!.done;
