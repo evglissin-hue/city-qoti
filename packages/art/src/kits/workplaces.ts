@@ -1368,15 +1368,17 @@ function fishersStage(
   // The boat along its left side: down the ladder to her, her line on the pile.
   const bow: readonly [number, number] = [out[0], out[1]];
   if (wet) {
-    const at = P(0.74, RIVER - ROWING_BOAT_DRAFT, W + 0.24);
+    // (Past the bank's foot: the higher it stands, the further out that is.)
+    const reach = Math.min(1.04, 0.74 + Math.max(0, -RIVER - 0.12) * 0.9);
+    const at = P(reach, RIVER - ROWING_BOAT_DRAFT, W + 0.24);
     skiffAt(s, { at, bow }, paint, rnd);
-    const l = P(0.6, 0, W);
+    const l = P(reach - 0.14, 0, W);
     waterLadder(s, l[0], l[2], out[1], -out[0], RIVER - 0.05, Y, tone(oak, 0.2));
-    mooring(s, P(1.08, RIVER + 0.09, W + 0.24), [mid[0], 0.21, mid[2]], 0.035);
+    mooring(s, P(reach + 0.34, RIVER + 0.09, W + 0.24), [mid[0], 0.21, mid[2]], 0.035);
     if (lv >= 3) {
-      const o2 = P(0.78, RIVER - ROWING_BOAT_DRAFT, -W - 0.26);
+      const o2 = P(reach + 0.04, RIVER - ROWING_BOAT_DRAFT, -W - 0.26);
       skiffAt(s, { at: o2, bow: [-out[0], -out[1]] }, vary(palette.accentRed, lr, 0.5), lr);
-      mooring(s, P(0.45, RIVER + 0.09, -W - 0.26), [back[0], 0.24, back[2]], 0.03);
+      mooring(s, P(reach - 0.3, RIVER + 0.09, -W - 0.26), [rail[0], 0.24, rail[2]], 0.03);
     }
   }
   const [r0, r1] = [P(0.86, 0.2, W + 0.05), P(last, 0.2, -spread - 0.04)];

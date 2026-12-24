@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Flower pieces draw one batch per look, so twenty drifts stay a handful of draws.
 import type { DecorView } from '@qoti/sim';
-import { PerspectiveCamera, Scene, type InstancedMesh } from 'three';
+import { PerspectiveCamera, Scene, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { TILE_FP } from '@qoti/sim';
 import { Mirror } from '../../state/mirror';
@@ -18,7 +18,7 @@ const piece = (id: number, def: string, fx: number, fz: number): DecorView => ({
 });
 
 describe('flower looks in the decor layer (P8G)', () => {
-  it('draws twenty wildflowers in at most four batches and twenty beds in at most three', () => {
+  it('draws twenty wildflowers in at most four looks and twenty beds in at most three, all in one draw', () => {
     const mirror = new Mirror();
     for (let i = 0; i < 20; i++) {
       mirror.decor.set(
@@ -43,11 +43,14 @@ describe('flower looks in the decor layer (P8G)', () => {
       env,
     });
     layer.frame?.(0.016);
-    const names: string[] = [];
+    const batches: Object3D[] = [];
     scene.traverse((o) => {
-      const m = o as InstancedMesh;
-      if (m.isInstancedMesh && m.name.endsWith(':high')) names.push(m.name);
+      if (o.userData.standing) batches.push(o);
     });
+    expect(batches).toHaveLength(1);
+    const standing = (batches[0]!.userData.standing as () => { key: string; shown: boolean }[])();
+    expect(standing).toHaveLength(40);
+    const names = [...new Set(standing.map((p) => p.key))];
     const wild = names.filter((n) => n.startsWith('wildflowers'));
     const beds = names.filter((n) => n.startsWith('flower-bed'));
     expect(wild.length).toBeGreaterThan(1);

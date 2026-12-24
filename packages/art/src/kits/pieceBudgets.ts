@@ -20,6 +20,9 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'curved-bench': [900, 120],
   'deck-chairs': [1240, 70],
   dovecote: [1300, 110],
+  'festival-stall': [2300, 100],
+  'festival-table': [2300, 80],
+  'flower-cart': [2560, 200],
   // A run's dearest tile, its corner posts and both its ends on it (`runKits.test.ts` has the middle ones).
   fence: [820, 130],
   'founders-statue': [1200, 170],

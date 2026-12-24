@@ -87,6 +87,8 @@ export class PieceBatch {
     // A batch has no attributes until its first geometry, and a batch first drawn without them stays
     // compiled for a mesh that has none.
     this.mesh.addGeometry(nothing());
+    // Whoever has only the scene to go by (a test, the debug panel) can ask what stands in it.
+    this.mesh.userData.standing = () => this.standing();
     scene.add(this.mesh);
   }
 

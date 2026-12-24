@@ -11,6 +11,7 @@ import * as Cz from './cozy';
 import * as D from './decor';
 import * as Df from './defenses';
 import * as Ep from './eveningPlaces';
+import * as Fa from './fair';
 import * as Fe from './festival';
 import * as Fn from './fences';
 import * as Fd from './fineDecor';
@@ -124,8 +125,8 @@ export const kits: readonly Kit[] = [
   N.fern,
   Fe.festivalPole,
   Fe.festivalStage,
-  Fe.festivalStall,
-  Fe.festivalTable,
+  Fa.festivalStall,
+  Fa.festivalTable,
   Cs.fieldGate,
   La.fieldStone,
   Cs.fieldWall,
@@ -133,7 +134,7 @@ export const kits: readonly Kit[] = [
   Wa.flagIris,
   Fe.flowerArch,
   D.flowerBed,
-  Fd.flowerCart,
+  Fa.flowerCart,
   Fd.flowerTrellis,
   W.forestersLodgeKit,
   Or.foundersStatue,

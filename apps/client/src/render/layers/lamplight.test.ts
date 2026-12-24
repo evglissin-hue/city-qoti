@@ -366,7 +366,8 @@ describe('resting pieces in the decor layer (R3F)', () => {
     expect(invalidated).toBe(before + 1);
     const names = new Set<string>();
     scene.traverse((o) => {
-      if ((o as InstancedMesh).isInstancedMesh && (o as InstancedMesh).count > 0) names.add(o.name);
+      const standing = o.userData.standing as (() => { key: string }[]) | undefined;
+      for (const p of standing?.() ?? []) names.add(p.key);
     });
     expect(names.size).toBeGreaterThan(0);
     layer.dispose();
