@@ -253,6 +253,7 @@ Everything built and set out in the open is made by somebody: joined, laid, turn
 - **Wells** (`kits/well.ts`): field stones under a mossy coping, a rope wound turn beside turn, coopered buckets; two crooked posts, four posts and a tent, or a sweep in the fork of a tree.
 - **Wheels** (`kits/wheels.ts`, `kits/vehicles.ts`): felloes under an iron tyre, spokes, a bonded nave, on the cart, the barrow and the wheel that leans on a wall. The cart has sprung shafts, a lined front board, a bucket under its axle, and every good is loaded its own way and roped down (`LOADS`).
 - **The market** (`kits/stalls.ts`): awnings with a belly in them and a scalloped edge, counters under cloths that hang in folds, trays filled by what is in stock.
+- **Fires** (`kits/fires.ts`). A flame is a tongue, near white at its heart and red at its tip, and its light goes out toward the tip with it (`litGlow`); most of a brazier's come out at dusk, a small heart burns by day. The bonfire's flames are the festival's own.
 - **The builders** (`kits/scaffold.ts`): poles lashed to ledgers, planks that give, a gin wheel and a pail, the plan on a board, a trestle with the saw left in the cut.
 
 **What it costs.** Near levels take what an edge, a hoop or a gap one can see through needs (`kits/pieceBudgets.ts` has every piece's cap, near and far); far levels are the same masses in the same colors inside the near outline, and `madePieces.test.ts` holds every look of every piece to that.
