@@ -60,5 +60,7 @@ By kind, of the 66: a new family's first evening 14, a wish 14, a first sighting
 
 *What they cost*, in processor time in the grown village: the hourly pass 0.15 ms at the median, a few milliseconds in the hours something is written (the whole list of places is sent then); settling with nothing to settle 0.06 ms; the dry run behind the question 40 to 60 ms in the worker.
 
+**In the browser** (`apps/client/e2e/keepsakes.spec.ts`): a bench that remembers, its page told, the Move tool asked, left, moved and undone. It passed before the hub was merged in. On the merged branch it got as far as the question with both memories written out, and then ran out of its time on a machine that drew a frame a minute; the last three steps want one run on an ordinary host.
+
 **What I would do next.** Six or eight seeds more of the sixty days, with and without, before the wave ships. A line of the evening edition when something was written down that day. The walk is to raise a place's best line off it in passing (3, The camera): `toldAt` and `lineOf` (`ui/memories/telling.ts`) have the words, `hearsay.ts` the slip.
 
