@@ -14,6 +14,17 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-25',
+    lines: [
+      'A card is dealt at six: three things and no more. What you notice walking out by lantern goes on the next one. I notice drains.',
+      'Places remember now. Somebody leaves a ribbon or a cork where a thing happened, and I have tied a bow at each on the map.',
+      "Some things take two: the bells, the green's oak, the long bridge. If you are one, a neighbor lends a hand. It was nearly me.",
+      'Before a season you are dealt a hand of cards, and in the middle of it two petitions and one seal. I have opinions on hens.',
+      'Somebody has been up at four. I counted the footprints. There is a board on your table for whatever you find.',
+      'The river, the wood and the hill each give notice in autumn of what they will do by winter. I have it in writing, in mud.',
+    ],
+  },
+  {
     date: '2026-12-24',
     lines: [
       'I have walked the river from end to end. It bends. I had it down as straight, and nobody said a word.',
