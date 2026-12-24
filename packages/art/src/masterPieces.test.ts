@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { SIGN_SCALE, SIGN_SIZE } from './facade';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
 import { CENTERPIECE_BUDGET } from './kits/centerpieces';
 import { MASTER_EMBLEMS, POST_HANG } from './kits/masterSign';
@@ -104,8 +105,13 @@ describe('the carved stone and the ornamental tree (R3X)', () => {
       expect(b.min.y).toBeGreaterThanOrEqual(-0.001);
       // About the size of its neighbors: under a tile across, and no taller than a young tree.
       expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThanOrEqual(radius);
-      expect(b.max.y).toBeGreaterThan(0.3);
-      expect(b.max.y).toBeLessThan(1);
+      // The tree is planted in its urn, and is drawn with the valley's: its top is the plant's.
+      const top = plantingOf(kitById.get(id)!.build({})).woody.reduce(
+        (y, p) => Math.max(y, p.at[1] + p.size * bounds(p.id, { seed: p.seed }).max.y),
+        b.max.y,
+      );
+      expect(top).toBeGreaterThan(0.3);
+      expect(top).toBeLessThan(1);
     });
 
     it(`${id}: is deterministic and varies a little with its seed`, () => {
