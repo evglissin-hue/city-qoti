@@ -118,5 +118,6 @@ export function refreshDraws(
       bent +
       (parts.memories ?? 0);
     p.draw = Math.max(0, Math.min(100, total));
+    if (bent !== 0) x.own = Math.max(0, Math.min(100, total - bent));
   }
 }

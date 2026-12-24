@@ -12,11 +12,16 @@ import {
   townEffect,
   withEffects,
 } from '../../src/systems/effects/api';
+import { openPlaces } from '../../src/systems/hand/measure';
+import { remember } from '../../src/systems/keepsakes/api';
 import { CHUNKS } from '../../src/systems/nature/habitats';
 import { placeIndex } from '../../src/systems/places';
+import { placeDraw, placePull } from '../../src/systems/places/api';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
+import { createTickCtx } from '../../src/turn';
 import { hamletFixture } from '../fixtures/hamlet';
 import { villageFixture } from '../fixtures/village';
+import { grown, turnTo } from '../hand/kit';
 import { decor } from '../hearth/helpers';
 
 describe('town effects', () => {
@@ -86,6 +91,29 @@ describe('town effects', () => {
       { key: 'draw', n: 9, where: { kind: 'sit' } },
     ];
     expect(withEffects(both, () => placeEffect(state, dry))).toBe(EFFECTS.pointsMost);
+  });
+
+  it('count at the best of places too when folk choose where to go, and stay off what an evening is worth', () => {
+    const s = turnTo(grown(), 1, 2, 19);
+    s.map.charm.fill(100);
+    for (let i = 0; i < 6; i++)
+      for (const p of openPlaces(s).slice(0, 12))
+        remember(s, createTickCtx(s), p.tile, 'meeting', [], { who: 'Ada', other: 'Bo', thing: `${i}` });
+    const at = (n: number) =>
+      withEffects(n === 0 ? [] : [{ key: 'draw', n }], () => {
+        bumpPlaceInputs(s);
+        return new Map(openPlaces(s).map((p) => [p.id, [placeDraw(s, p), placePull(s, p)] as const]));
+      });
+    const plain = at(0);
+    const full = [...plain].filter(([, [draw]]) => draw === 100).map(([id]) => id);
+    expect(full.length).toBeGreaterThan(0);
+    for (const [, [draw, pull]] of plain) expect(pull).toBe(draw);
+    for (const id of full) {
+      expect(at(12).get(id)).toEqual([100, 112]);
+      expect(at(-10).get(id)![1]).toBe(90);
+    }
+    // And nowhere is it ever less than nothing.
+    for (const [, [, pull]] of at(-15)) expect(pull).toBeGreaterThanOrEqual(0);
   });
 
   it('a change of noise has the whole map listened to again; a change of anything else does not', () => {
