@@ -8,11 +8,22 @@ import { palette } from '../palette';
 import { beam, cylX, cylZ, panel } from '../shapes';
 import { flowerBank } from './blooms';
 import type { GardenEdge } from './district';
-import { faceBox, facePoint, faceQuad, noteOpening, outwardOf, type Face } from './parts';
+import {
+  faceBox,
+  facePoint,
+  faceQuad,
+  noteOpening,
+  outwardOf,
+  paneBetween,
+  paneLook,
+  paneQuad,
+  type Face,
+} from './parts';
 import { picket, wattle } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
 import { FLOWERS } from './style';
 import { spotHash, washingGlow } from '../homeCodes';
+import { DRESS, type PaneLook } from '../panes';
 import { SURFACE } from '../surface';
 
 export const IVY = 0x5f9350;
@@ -478,13 +489,7 @@ export function bayWindow(
       ];
       s.glow(1).surface(SURFACE.glass);
       for (let i = 0; i < 3; i++) {
-        const [ua, oa] = ring[i]!;
-        const [ub, ob] = ring[i + 1]!;
-        s.quad(p(ua, y0, oa), p(ub, y0, ob), p(ub, y0 + h, ob), p(ua, y0 + h, oa), palette.windowDay, [
-          out0[0],
-          0,
-          out0[2],
-        ]);
+        bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.02, y0 + h - 0.02, o, u);
       }
       s.glow(0).surface(SURFACE.plain);
       const ry = y0 + h;
@@ -501,6 +506,26 @@ export function bayWindow(
     return;
   }
   bayNear(s, f, u, y0, w, h, depth, frame, roof, rnd, lights, o, box);
+}
+
+/** One light of a bay, dressed as the room behind it is: all three alike. */
+function bayLight(
+  s: ShapeBuilder,
+  f: Face,
+  a: readonly [number, number],
+  b: readonly [number, number],
+  y0: number,
+  y1: number,
+  o: number,
+  mid: number,
+): void {
+  // Left to right as one faces it: along `u` on two of the four sides, against it on the others.
+  const flip = f.dir === 'z-' || f.dir === 'x+';
+  const [l, r] = flip ? [b, a] : [a, b];
+  const pl = facePoint(f, l[0], y0, o + l[1]);
+  const pr = facePoint(f, r[0], y0, o + r[1]);
+  const [dx, dz] = [pr[0] - pl[0], pr[2] - pl[2]];
+  paneBetween(s, pl, pr, [pr[0], y1, pr[2]], [pl[0], y1, pl[2]], [-dz, 0, dx], paneLook(s, f, mid, y0, 1, 1));
 }
 
 function bayNear(
@@ -539,14 +564,7 @@ function bayNear(
       out[2],
     ]);
     s.glow(1).surface(SURFACE.glass);
-    s.quad(
-      p(ua, y0 + 0.08, oa + 0.004),
-      p(ub, y0 + 0.08, ob + 0.004),
-      p(ub, y0 + h - 0.04, ob + 0.004),
-      p(ua, y0 + h - 0.04, oa + 0.004),
-      palette.windowDay,
-      [out[0], 0, out[2]],
-    );
+    bayLight(s, f, ring[i]!, ring[i + 1]!, y0 + 0.08, y0 + h - 0.04, o, u);
     s.glow(0).surface(SURFACE.plain);
     s.quad(p(ua, y0 + h - 0.04, oa), p(ub, y0 + h - 0.04, ob), p(ub, y0 + h, ob), p(ua, y0 + h, oa), frame, [
       out[0],
@@ -629,7 +647,7 @@ export function shopfront(
           ]
         : [[u0 + 0.03, u1 - 0.03]]) as [number, number][]) {
         if (b - a < 0.08) continue;
-        faceQuad(s, f, a, riser + 0.02, b, h - 0.04, o + 0.035, palette.windowDay);
+        paneQuad(s, f, a, riser + 0.02, b, h - 0.04, o + 0.035, shopGlass(b - a, h - 0.06 - riser));
         lights.push(facePoint(f, (a + b) / 2, (riser + h) / 2, o + 0.08));
       }
       s.glow(0).surface(SURFACE.timber);
@@ -639,6 +657,9 @@ export function shopfront(
   );
   return r;
 }
+
+/** A shop's glass: nothing hung in it, so that one sees the shop. */
+const shopGlass = (w: number, h: number): PaneLook => ({ w, h, dress: DRESS.work, seed: 0 });
 
 function shopfrontNear(
   s: ShapeBuilder,
@@ -671,7 +692,7 @@ function shopfrontNear(
     faceBox(s, f, a, 0, o, b, riser, o + 0.04, vary(paint, rnd, 0.6));
     faceBox(s, f, a - 0.005, riser, o, b + 0.005, riser + 0.02, o + 0.06, paint);
     s.glow(1).surface(SURFACE.glass);
-    faceBox(s, f, a, riser + 0.02, ins, b, h - 0.04, ins + 0.006, palette.windowDay);
+    paneQuad(s, f, a, riser + 0.02, b, h - 0.04, ins + 0.006, shopGlass(b - a, h - 0.06 - riser));
     s.glow(0).surface(SURFACE.timber);
     // Glazing bars: a grid of small panes.
     const cols = Math.max(2, Math.round((b - a) / 0.11));
@@ -724,16 +745,15 @@ function shopDoor(
     vary(paint, rnd, 1.2),
   );
   s.glow(1).surface(SURFACE.glass);
-  faceBox(
+  paneQuad(
     s,
     f,
     doorU - door + 0.06,
     h * 0.5,
-    o + 0.025,
     doorU + door - 0.06,
     h - 0.06,
     o + 0.03,
-    palette.windowDay,
+    shopGlass(door * 2 - 0.12, h * 0.5 - 0.06),
   );
   s.glow(0).surface(SURFACE.plain);
   const knob = facePoint(f, doorU + door - 0.07, h * 0.42, o + 0.035);

@@ -21,15 +21,24 @@ import type { KitBuildOptions } from './types';
  */
 export function kitBuilder(opts?: KitBuildOptions, use: BuildingUse = 'home'): ShapeBuilder {
   const s = bindEra(new ShapeBuilder(opts?.lod ?? 'high', 'kit'), opts);
-  HOUSEHOLDS.set(s, { seed: opts?.seed ?? 1, use });
+  s.close = opts?.close === true && !s.low;
+  const no = opts?.params?.no;
+  HOUSEHOLDS.set(s, { seed: opts?.seed ?? 1, use, no: typeof no === 'number' ? no : 0 });
   return s;
 }
 
 /** What goes on behind a building's windows: curtains belong to homes. */
 export type BuildingUse = 'home' | 'work';
 
+interface Household {
+  seed: number;
+  use: BuildingUse;
+  /** The number on the door (0: none). */
+  no: number;
+}
+
 /** Who lives behind the windows a builder draws, for the parts that ask (`paneLook`). */
-const HOUSEHOLDS = new WeakMap<ShapeBuilder, { seed: number; use: BuildingUse }>();
+const HOUSEHOLDS = new WeakMap<ShapeBuilder, Household>();
 
 export type FaceDir = 'z+' | 'z-' | 'x+' | 'x-';
 
@@ -667,6 +676,28 @@ export function paneQuad(
   s.coded(a, c, d, n, ca, cc, cd);
 }
 
+/**
+ * A light of glass between four corners anywhere (a canted bay, a corner shop's door): `a` and `b` along its
+ * foot, left to right as one faces it, `c` and `d` above them. It is a window of its own.
+ */
+export function paneBetween(
+  s: ShapeBuilder,
+  a: V3,
+  b: V3,
+  c: V3,
+  d: V3,
+  n: V3,
+  look: Omit<PaneLook, 'w' | 'h'>,
+): void {
+  const w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+  const of = (x: number, y: number): [number, number, number] => paneCode({ ...look, w, h }, x, y);
+  const l = Math.hypot(n[0], n[1], n[2]) || 1;
+  const u: V3 = [n[0] / l, n[1] / l, n[2] / l];
+  s.coded(a, b, c, u, of(-w / 2, -h / 2), of(w / 2, -h / 2), of(w / 2, h / 2));
+  s.coded(a, c, d, u, of(-w / 2, -h / 2), of(w / 2, h / 2), of(-w / 2, h / 2));
+}
+
 /** The round head of an arched window, over a pane whose middle is `mid`: a fan of `seg` triangles. */
 export function paneHead(
   s: ShapeBuilder,
@@ -713,7 +744,7 @@ export function paneLook(
   h: number,
   style: Pick<WindowStyle, 'dress' | 'glaze' | 'arch'> = {},
 ): PaneLook {
-  const home = HOUSEHOLDS.get(s) ?? { seed: 1, use: 'home' as BuildingUse };
+  const home = HOUSEHOLDS.get(s) ?? { seed: 1, use: 'home' as BuildingUse, no: 0 };
   const own = (k: number): number => spotHash(home.seed * 0.37 + k, k * 1.9, 4.1);
   const here = spotHash(u * 1.7, y * 2.3, f.plane + FACE_DIRS.indexOf(f.dir) * 11.9);
   const steam = eraSet(s) !== undefined;
@@ -1038,6 +1069,74 @@ function glazingBar(
   }
 }
 
+/**
+ * An open shutter leaf at the doorstep: three boards with a pair of ledges across them and a brace between,
+ * strapped to the frame's side, and the iron stay on the wall that keeps it from banging.
+ */
+function openShutter(
+  s: ShapeBuilder,
+  f: Face,
+  a: number,
+  b: number,
+  bot: number,
+  top: number,
+  o: number,
+  hex: number,
+  rail: number,
+  left: boolean,
+): void {
+  const h = top - bot;
+  faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.022, mixHex(hex, DOOR_GAP, 0.5), true);
+  const n = 3;
+  const w = (b - a) / n;
+  for (let i = 0; i < n; i++) {
+    const roll = spotHash(a + i, bot, top);
+    faceQuad(
+      s,
+      f,
+      a + w * i + 0.002,
+      bot,
+      a + w * (i + 1) - 0.002,
+      top,
+      o + 0.026,
+      mixHex(hex, roll < 0.5 ? 0x2b2430 : 0xffffff, 0.07 * Math.abs(roll - 0.5) * 2),
+    );
+  }
+  const [y0, y1] = [bot + h * 0.2, top - h * 0.2];
+  for (const ry of [y0, y1]) faceBox(s, f, a, ry - 0.013, o + 0.026, b, ry + 0.013, o + 0.034, rail, true);
+  // The brace runs up from the hinge.
+  const [hu, fu] = left ? [b, a] : [a, b];
+  const k = Math.sign(fu - hu);
+  facePoly(
+    s,
+    f,
+    [
+      [hu, y0 + 0.013],
+      [hu + k * 0.02, y0 + 0.013],
+      [fu, y1 - 0.013],
+      [fu - k * 0.02, y1 - 0.013],
+    ],
+    o + 0.031,
+    rail,
+  );
+  for (const ry of [y0, y1]) strapHinge(s, f, hu, k * (b - a) * 0.7, ry, o + 0.036);
+  // The stay: an iron S on the wall under the free edge.
+  brushOn(
+    s,
+    f,
+    [
+      [fu - k * 0.02, bot - 0.02],
+      [fu - k * 0.012, bot - 0.028],
+      [fu - k * 0.006, bot - 0.012],
+      [fu + k * 0.002, bot + 0.012],
+    ],
+    0.0035,
+    o + 0.03,
+    DOOR_IRON,
+  );
+  s.surface(SURFACE.timber);
+}
+
 function windowNear(
   s: ShapeBuilder,
   f: Face,
@@ -1055,14 +1154,14 @@ function windowNear(
   s.surface(SURFACE.plain);
   // The frame stands round the glass and proud of the wall; the pane is set back in it, on the wall.
   const look = paneLook(s, f, u, y, w, h, style);
-  s.surface(SURFACE.paintedWood);
+  s.surface(SURFACE.woodGrain);
   frameRing(s, f, u - w / 2, bot, u + w / 2, top, fw, o, style.frame, style.arch === true);
   if (style.arch)
     frameArch(s, f, u, top, w / 2, fw, { back: o, leaf: o + GLASS_AT, front: o + FRAME_PROUD }, style.frame);
   s.glow(1).surface(SURFACE.glass);
   paneQuad(s, f, u - w / 2, bot, u + w / 2, top, o + GLASS_AT, look);
   if (style.arch) paneHead(s, f, u, top, w / 2, o + GLASS_AT, look, [u, y]);
-  s.glow(0).surface(SURFACE.paintedWood);
+  s.glow(0).surface(SURFACE.woodGrain);
   // Glazing bars, a little proud of the glass and behind the face of the frame. Leaded lights need none but
   // the one the two casements meet on.
   const [cols, rows] = look.glaze ? [w > 0.16 ? 2 : 1, 1] : (style.panes ?? [2, 2]);
@@ -1133,12 +1232,15 @@ function windowNear(
       [u - w / 2 - fw - sw, u - w / 2 - fw - 0.004],
       [u + w / 2 + fw + 0.004, u + w / 2 + fw + sw],
     ] as const) {
-      faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.026, style.shutter);
       // Ledges: two darker rails read as a ledged and braced shutter.
       const rail = vary(style.shutter, rnd, 2);
       rails.push(rail);
-      for (const ry of [bot + h * 0.2, top - h * 0.2])
-        faceQuad(s, f, a, ry - 0.012, b, ry + 0.012, o + 0.028, rail);
+      if (s.close) openShutter(s, f, a, b, bot, top, o, style.shutter, rail, a < u);
+      else {
+        faceBox(s, f, a, bot, o + 0.005, b, top, o + 0.026, style.shutter);
+        for (const ry of [bot + h * 0.2, top - h * 0.2])
+          faceQuad(s, f, a, ry - 0.012, b, ry + 0.012, o + 0.028, rail);
+      }
     }
     // A seam of light round the shut leaves, warm at night while a room is up behind them.
     s.glow(seamGlow(phase));
@@ -1244,6 +1346,356 @@ function fanFrame(
   }
 }
 
+// --- At the doorstep ----------------------------------------------------------------------------------
+// What only shows within a few tiles of a door. None of it draws from a random stream, so the close level
+// of a building is its near level with more on it.
+
+/** A ring of round bar standing on a face (a handle, a knocker): `seg` lengths, square in section. */
+function ringOn(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  o: number,
+  r: number,
+  t: number,
+  hex: number,
+  seg = 10,
+): void {
+  const lit = mixHex(hex, 0xffffff, 0.3);
+  const out = outwardOf(f);
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2;
+    const a1 = ((i + 1) / seg) * Math.PI * 2;
+    const at = (a: number, rad: number, oo: number): V3 =>
+      facePoint(f, u + Math.sin(a) * rad, y - Math.cos(a) * rad, oo);
+    s.quad(
+      at(a0, r - t, o + t),
+      at(a1, r - t, o + t),
+      at(a1, r + t, o + t),
+      at(a0, r + t, o + t),
+      i > seg * 0.2 && i < seg * 0.8 ? lit : hex,
+      out,
+    );
+    const m = (a0 + a1) / 2;
+    const c = facePoint(f, 0, 0, 0);
+    const q = facePoint(f, Math.sin(m), -Math.cos(m), 0);
+    const away: V3 = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+    s.quad(at(a0, r + t, o - t), at(a1, r + t, o - t), at(a1, r + t, o + t), at(a0, r + t, o + t), hex, away);
+    s.quad(at(a0, r - t, o - t), at(a1, r - t, o - t), at(a1, r - t, o + t), at(a0, r - t, o + t), hex, [
+      -away[0],
+      -away[1],
+      -away[2],
+    ]);
+  }
+}
+
+/** The figures a sign painter puts on doors, as strokes in a box one wide and two high. */
+const FIGURES: readonly (readonly (readonly [number, number])[])[] = [
+  [
+    [0.5, 2],
+    [0.1, 1.6],
+    [0, 1],
+    [0.1, 0.4],
+    [0.5, 0],
+    [0.9, 0.4],
+    [1, 1],
+    [0.9, 1.6],
+    [0.5, 2],
+  ],
+  [
+    [0.15, 1.6],
+    [0.55, 2],
+    [0.55, 0],
+  ],
+  [
+    [0.05, 1.55],
+    [0.3, 1.95],
+    [0.75, 1.95],
+    [0.95, 1.5],
+    [0.75, 1],
+    [0, 0.05],
+    [1, 0],
+  ],
+  [
+    [0.05, 1.8],
+    [0.5, 2],
+    [0.9, 1.7],
+    [0.8, 1.25],
+    [0.4, 1.08],
+    [0.85, 0.9],
+    [1, 0.45],
+    [0.6, 0],
+    [0, 0.2],
+  ],
+  [
+    [0.75, 0],
+    [0.75, 2],
+    [0, 0.6],
+    [1, 0.6],
+  ],
+  [
+    [0.95, 2],
+    [0.2, 2],
+    [0.1, 1.15],
+    [0.6, 1.25],
+    [1, 0.8],
+    [0.85, 0.2],
+    [0.45, 0],
+    [0, 0.2],
+  ],
+  [
+    [0.85, 1.9],
+    [0.3, 1.5],
+    [0, 0.7],
+    [0.2, 0.1],
+    [0.6, 0],
+    [1, 0.4],
+    [0.85, 0.95],
+    [0.4, 1.05],
+    [0.05, 0.7],
+  ],
+  [
+    [0, 1.95],
+    [1, 2],
+    [0.4, 0],
+  ],
+  [
+    [0.5, 1.05],
+    [0.1, 1.4],
+    [0.25, 1.9],
+    [0.75, 1.9],
+    [0.9, 1.4],
+    [0.5, 1.05],
+    [0, 0.55],
+    [0.25, 0.02],
+    [0.75, 0.02],
+    [1, 0.55],
+    [0.5, 1.05],
+  ],
+  [
+    [0.95, 1.3],
+    [0.6, 0.95],
+    [0.15, 1.05],
+    [0, 1.5],
+    [0.3, 1.95],
+    [0.75, 1.95],
+    [0.95, 1.3],
+    [0.8, 0.5],
+    [0.3, 0],
+  ],
+];
+
+/** A stroke of a brush on a face through `pts`, as wide as `t` either side. */
+export function brushOn(
+  s: ShapeBuilder,
+  f: Face,
+  pts: readonly (readonly [number, number])[],
+  t: number,
+  o: number,
+  hex: number,
+): void {
+  const out = outwardOf(f);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[i + 1]!;
+    const l = Math.hypot(bx - ax, by - ay) || 1;
+    // A little past each end, so that the strokes join without a gap at a corner.
+    const ex = ((bx - ax) / l) * t * 0.5;
+    const ey = ((by - ay) / l) * t * 0.5;
+    const nx = (-(by - ay) / l) * t;
+    const ny = ((bx - ax) / l) * t;
+    s.quad(
+      facePoint(f, ax - ex - nx, ay - ey - ny, o),
+      facePoint(f, bx + ex - nx, by + ey - ny, o),
+      facePoint(f, bx + ex + nx, by + ey + ny, o),
+      facePoint(f, ax - ex + nx, ay - ey + ny, o),
+      hex,
+      out,
+    );
+  }
+}
+
+/** A number painted on a face, its middle at (u, y), `h` high. */
+function numberOn(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  y: number,
+  h: number,
+  n: number,
+  o: number,
+  hex: number,
+): void {
+  const k = RIGHT[f.dir];
+  const text = String(n);
+  const step = h * 0.68;
+  [...text].forEach((c, i) => {
+    const x0 = (i - (text.length - 1) / 2) * step - h * 0.23;
+    brushOn(
+      s,
+      f,
+      FIGURES[Number(c)]!.map(([x, yy]) => [u + k * (x0 + x * h * 0.46), y - h / 2 + (yy * h) / 2] as const),
+      h * 0.065,
+      o,
+      hex,
+    );
+  });
+}
+
+/** What an eye at the doorstep finds on a door and round it. */
+function doorClose(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  w: number,
+  h: number,
+  hex: number,
+  kind: DoorKind,
+  o: number,
+): void {
+  const r = w / 2;
+  const leaf = Math.max(o + 0.008, DOOR_LEAF);
+  const home = HOUSEHOLDS.get(s);
+  const seed = home?.seed ?? 1;
+  const roll = (k: number): number => spotHash(seed * 0.71 + k, u + k * 1.3, h);
+  const foot = 0.03;
+  const at = (k: number): number => foot + (h - foot) * k;
+  const dark =
+    0.3 * (((hex >> 16) & 255) / 255) + 0.6 * (((hex >> 8) & 255) / 255) + 0.1 * ((hex & 255) / 255) < 0.55;
+  const paint = dark ? 0xf1e4c4 : 0x2f2a33;
+  const boards = kind !== 'panel';
+  const front = leaf + (boards ? 0.006 : 0.004);
+  if (kind !== 'double') {
+    // The knocker: a boss with a ring in it, and the plate the ring falls on.
+    const metal = boards ? DOOR_IRON : DOOR_BRASS;
+    const ky = at(boards ? 0.7 : 0.765);
+    s.surface(SURFACE.wroughtIron);
+    ringOn(s, f, u, ky - 0.018, front + 0.008, 0.017, 0.0035, metal);
+    const b = facePoint(f, u, ky, front + 0.01);
+    s.blob(b[0], b[1], b[2], 0.009, 0.009, 0.009, metal, 0);
+    // A keyhole under the handle.
+    const ku = u + r * (boards ? 0.66 : 0.84);
+    const y = at(boards ? 0.42 : 0.4) - (boards ? 0.014 : 0.026);
+    facePoly(
+      s,
+      f,
+      [
+        [ku - 0.003, y - 0.007],
+        [ku + 0.003, y - 0.007],
+        [ku + 0.002, y],
+        [ku + 0.0035, y + 0.004],
+        [ku, y + 0.007],
+        [ku - 0.0035, y + 0.004],
+        [ku - 0.002, y],
+      ],
+      front + 0.0045,
+      DOOR_GAP,
+    );
+    // Nails through the straps, in pairs.
+    if (boards) {
+      ringOn(s, f, ku, at(0.42) - 0.008, front + 0.012, 0.013, 0.003, DOOR_IRON, 8);
+      const ys =
+        kind === 'dutch'
+          ? [foot + 0.07, at(0.5) - 0.07, at(0.5) + 0.07, h - 0.07]
+          : [foot + 0.1, (kind === 'arched' ? h - r : h) - 0.02];
+      for (const yy of ys)
+        for (const t of [0.12, 0.34, 0.56]) {
+          const n = facePoint(f, u - r + w * t, yy, front + 0.006);
+          s.blob(n[0], n[1], n[2], 0.0035, 0.0035, 0.0035, mixHex(DOOR_IRON, 0xffffff, 0.22), 0);
+        }
+      // A slot for letters, low down.
+      faceQuad(s, f, u - 0.03, at(0.3) - 0.008, u + 0.03, at(0.3) + 0.008, front + 0.002, DOOR_IRON);
+      faceQuad(s, f, u - 0.023, at(0.3) - 0.003, u + 0.023, at(0.3) + 0.003, front + 0.003, DOOR_GAP);
+    }
+    s.surface(SURFACE.plain);
+    if (home && home.no > 0)
+      numberOn(
+        s,
+        f,
+        u,
+        at(boards ? 0.83 : 0.87) - (kind === 'arched' ? 0.01 : 0),
+        0.05,
+        home.no,
+        front + 0.003,
+        paint,
+      );
+  }
+  // On the step: a mat, a scraper for boots at one side, and what the morning left there.
+  const top = 0.044;
+  s.surface(SURFACE.cloth);
+  const mat = [0xa9814e, 0x8d6a45, 0x9a5a48, 0x5f7a6a][Math.floor(roll(1) * 4)]!;
+  const mz0 = leaf + 0.034;
+  const mz1 = o + 0.158;
+  if (mz1 - mz0 > 0.03 && kind !== 'double') {
+    faceBox(s, f, u - r * 0.72, top - 0.004, mz0, u + r * 0.72, top + 0.007, mz1, mat);
+    const flat = (u0: number, u1: number, a: number, b: number, c: number): void => {
+      s.quad(
+        facePoint(f, u0, top + 0.0078, a),
+        facePoint(f, u1, top + 0.0078, a),
+        facePoint(f, u1, top + 0.0078, b),
+        facePoint(f, u0, top + 0.0078, b),
+        c,
+        [0, 1, 0],
+      );
+    };
+    flat(u - r * 0.62, u + r * 0.62, mz0 + 0.009, mz1 - 0.009, mixHex(mat, 0x2b2430, 0.28));
+    flat(u - r * 0.52, u + r * 0.52, mz0 + 0.016, mz1 - 0.016, mixHex(mat, 0xffffff, 0.12));
+  }
+  const side = roll(2) < 0.5 ? -1 : 1;
+  const su = u + side * (r + 0.055);
+  s.surface(SURFACE.wroughtIron);
+  for (const d of [0.075, 0.145])
+    faceBox(s, f, su - 0.004, top - 0.004, o + d - 0.004, su + 0.004, top + 0.034, o + d + 0.004, DOOR_IRON);
+  faceBox(
+    s,
+    f,
+    su - 0.002,
+    top + 0.018,
+    o + 0.075,
+    su + 0.002,
+    top + 0.026,
+    o + 0.145,
+    mixHex(DOOR_IRON, 0xffffff, 0.15),
+  );
+  const left = roll(3);
+  const pu = u - side * (r + 0.045);
+  if (left < 0.4) {
+    // The milk.
+    for (const [du, d] of [
+      [0, 0.09],
+      [side * 0.03, 0.12],
+    ] as const) {
+      const p = facePoint(f, pu + du, 0, o + d);
+      s.surface(SURFACE.plain);
+      s.cylinder(p[0], p[2], 0.0115, 0.0115, top, top + 0.034, 0xf3efe4, 7);
+      s.cylinder(p[0], p[2], 0.0115, 0.006, top + 0.034, top + 0.05, 0xe6e6e0, 7);
+      s.cylinder(
+        p[0],
+        p[2],
+        0.0072,
+        0.0072,
+        top + 0.05,
+        top + 0.056,
+        [0xc4524a, 0x4f7a9a][Math.floor(roll(4) * 2)]!,
+        7,
+      );
+    }
+  } else if (left < 0.7) {
+    // Boots, put out to dry.
+    s.surface(SURFACE.cloth);
+    const c = [0x5a4030, 0x3f4a3c, 0x33343c][Math.floor(roll(4) * 3)]!;
+    for (const [i, du] of [-0.016, 0.016].entries()) {
+      const p = facePoint(f, pu + du, 0, o + 0.085);
+      const q = facePoint(f, pu + du * 1.3, 0, o + 0.115 + i * 0.006);
+      s.cylinder(p[0], p[2], 0.0125, 0.0135, top, top + 0.05, c, 7);
+      s.cylinder(p[0], p[2], 0.0105, 0.0105, top + 0.0495, top + 0.0505, mixHex(c, 0x000000, 0.5), 7);
+      s.blob(q[0], top + 0.009, q[2], 0.0135, 0.0125, 0.0135, c, 1);
+    }
+  }
+  s.surface(SURFACE.timber);
+}
+
 /** What dresses a door beyond its leaf: a fanlight over it, a hood on brackets. */
 export interface DoorExtras {
   /** A half-round glazed fanlight over the door (brick and stucco styles). */
@@ -1281,6 +1733,7 @@ export function doorPart(
   s.levels(
     () => {
       doorNear(s, f, u, w, h, hex, frame, kind, o);
+      if (s.close) doorClose(s, f, u, w, h, hex, kind, o);
       if (extras.fanlight) {
         const fy = h + 0.04;
         const fr = r + 0.02;
@@ -1338,7 +1791,7 @@ const DOOR_BRASS = 0xd3a544;
 const DOOR_GAP = 0x2b211f;
 
 /** A flat shape on a face from its corners in order (convex), as a fan. */
-function facePoly(
+export function facePoly(
   s: ShapeBuilder,
   f: Face,
   pts: readonly (readonly [number, number])[],

@@ -30,7 +30,9 @@ export function buildFronts(q: URLSearchParams, material: Material, seed: number
   const list = (q.get('kits') ?? 'cottage,house,townhouse').split(',');
   const seeds = (q.get('seeds') ?? '').split(',').filter(Boolean).map(Number);
   const gap = Number(q.get('gap') ?? 0.4);
-  const lod = (q.get('level') ?? 'high') as KitBuildOptions['lod'];
+  // The close level is the near one for an eye at the doorstep, and gives each house its number.
+  const level = q.get('level') ?? 'close';
+  const lod = level === 'low' ? 'low' : 'high';
   const cells = list.map((spec) => {
     const [id = '', trade] = spec.split(':');
     return { id, trade, ...footprint(id) };
@@ -41,7 +43,7 @@ export function buildFronts(q: URLSearchParams, material: Material, seed: number
   cells.forEach((c, i) => {
     const kit = kitById.get(c.id);
     if (!kit) return;
-    const params: Record<string, string | number | boolean> = {};
+    const params: NonNullable<KitBuildOptions['params']> = {};
     for (const pair of (q.get('params') ?? '').split(';').filter(Boolean)) {
       const [k = '', v = ''] = pair.split(':');
       params[k] = /^-?\d+$/.test(v) ? Number(v) : v;
@@ -53,8 +55,9 @@ export function buildFronts(q: URLSearchParams, material: Material, seed: number
       size: c.size,
       entrance: c.entrance,
       seed: seeds[i] ?? (seeds[0] ?? seed) + i,
-      params,
-      ...(lod ? { lod } : {}),
+      params: level === 'close' ? { ...params, no: 11 + i * 2 } : params,
+      lod,
+      ...(level === 'close' ? { close: true } : {}),
     });
     counts.push(`${c.id} ${g.getAttribute('position').count / 3}`);
     const mesh = new Mesh(g, material);

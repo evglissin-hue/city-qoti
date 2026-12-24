@@ -148,6 +148,9 @@ export class ShapeBuilder {
     this.bake = bake;
   }
 
+  /** Drawing for an eye at the doorstep: parts add what only shows there (never drawing from a random stream). */
+  close = false;
+
   /** True when drawing the far level. */
   get low(): boolean {
     return this.lod === 'low';

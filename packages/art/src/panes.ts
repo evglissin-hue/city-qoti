@@ -234,7 +234,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
 #ifdef Q_ROOMS
   room = qKitRoom(n, dx, dy);
 #endif
-  vec3 inside = mix(c * 0.6, room * vec3(0.24, 0.25, 0.31) + vec3(0.006, 0.008, 0.016), near);
+  vec3 inside = mix(c * 0.55, room * vec3(0.17, 0.17, 0.23) + vec3(0.008, 0.009, 0.02), near);
 
   // Something on the sill of a window nobody has hung a curtain in: a pot with a plant in it, a jug, a cat.
   if (dress == 0.0 && near > 0.0) {
@@ -260,7 +260,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
   }
 
   // By day.
-  float lit = mix(0.7, 1.0, open1 * sunny);
+  float lit = mix(0.92, 1.28, open1 * sunny);
   vec3 o = mix(inside, cloth * shade * lit, cov);
   // The glass over it: sky from above, the lane from below, in broad streaks that lean and slide.
   vec3 r = reflect(-v, n);
@@ -280,7 +280,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
     glint = qPaneHash(cell.x * 7.0 + cell.y * 31.0 + seed) - 0.5;
     lead *= near;
   }
-  float refl = clamp(0.1 + 0.62 * fres + (streak * 0.13 + glint * 0.24) * near, 0.0, 0.9);
+  float refl = clamp(0.07 + 0.6 * fres + (streak * 0.12 + glint * 0.24) * near, 0.0, 0.9);
   // Cloth right behind the glass shows through it more than a dark room does.
   refl *= 1.0 - 0.6 * cov;
   o = mix(o, sky, refl);

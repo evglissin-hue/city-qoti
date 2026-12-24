@@ -330,8 +330,19 @@ export function constructionStage(b: BuildingView): number | null {
   return b.rt?.construction?.stage ?? 0;
 }
 
+/** The levels a building is drawn at: `close` is the near one with what only shows at the doorstep. */
+export type BuildingLevel = 'close' | 'high' | 'low';
+
+/**
+ * The number on a house's door. Houses are two or three tiles wide, so along a street the numbers run on
+ * by twos and threes, and the other side of the street has its own.
+ */
+export function houseNumber(b: Pick<BuildingView, 'x' | 'z'>): number {
+  return ((b.x + b.z * 5) % 98) + 1;
+}
+
 /** A stable key for everything that shapes a building's geometry. */
-export function buildingKey(b: BuildingView, lod: 'high' | 'low' = 'high'): string {
+export function buildingKey(b: BuildingView, lod: BuildingLevel = 'high'): string {
   const stage = constructionStage(b);
   if (stage !== null) {
     const delivered = (b.rt?.construction?.delivered ?? [])
@@ -344,7 +355,9 @@ export function buildingKey(b: BuildingView, lod: 'high' | 'low' = 'high'): stri
   const params = buildingParams(b);
   const keys = Object.keys(params).sort();
   const up = b.rt?.upgrading ? ':up' : '';
-  return `b:${b.def}:${variantSeed(b)}:${lod}${up}:${keys.map((k) => `${k}=${String(params[k])}`).join(';')}`;
+  // At the doorstep a house has its own number, so no two share a model there (there are never many).
+  const no = lod === 'close' ? `:no${houseNumber(b)}` : '';
+  return `b:${b.def}:${variantSeed(b)}:${lod}${no}${up}:${keys.map((k) => `${k}=${String(params[k])}`).join(';')}`;
 }
 
 /** Kit options for a building view (seed variant, params), as the effects layer and signs need. */
@@ -361,7 +374,8 @@ export function buildingKitOptions(b: BuildingView): KitBuildOptions {
  * Geometry for one building as it stands: a construction site or the finished, customized kit.
  * Not cached: the buildings batch copies it once per key and the caller disposes it.
  */
-export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = 'high'): BufferGeometry {
+export function buildingVariantGeometry(b: BuildingView, level: BuildingLevel = 'high'): BufferGeometry {
+  const lod = level === 'low' ? 'low' : 'high';
   const def = drawDef(b.def);
   const kit = def ? kitById.get(artKitId(def.art)) : undefined;
   const stage = constructionStage(b);
@@ -378,7 +392,11 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
       ...(lod === 'low' ? { lod } : {}),
     });
   }
-  const opts = { ...buildingKitOptions(b), lod };
+  const opts: KitBuildOptions = { ...buildingKitOptions(b), lod };
+  if (level === 'close') {
+    opts.close = true;
+    opts.params = { ...opts.params, no: houseNumber(b) };
+  }
   let g = kit.build(opts);
   // Modules fitted to the kit as built (the wall kits draw their own).
   if (b.modules?.length && !WALL_KITS.has(artKitId(def.art))) {

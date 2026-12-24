@@ -26,6 +26,7 @@ import {
   setWaterReader,
   setSoilReader,
   standLevel,
+  type BuildingLevel,
 } from '../kitGeometry';
 import { artKitId, kitById, palette, WALL_KITS } from '@qoti/art';
 import { levelFor, SwapQueue, type Level } from '../lod';
@@ -37,6 +38,26 @@ import { hidesForProject } from './projects';
 
 /** Beyond this many tiles from the camera, buildings swap to their low detail version (the preset's). */
 const LOD_DISTANCE = 75;
+
+/**
+ * Within this many tiles of the eye a building is drawn for somebody standing at its door (`close`): only the
+ * evening walk, the first person of "things that take two" and the closest zoom come so near, and there are never
+ * more than a dozen. Not on Low.
+ */
+export const CLOSE_DISTANCE = 8;
+/** The most buildings drawn close at once. */
+export const CLOSE_MOST = 12;
+
+/** A building's level at `distance` from the eye: close, then as every kit (`levelFor`). */
+export function buildingLevelFor(
+  prev: BuildingLevel | undefined,
+  distance: number,
+  detail: number,
+  close: number,
+): BuildingLevel {
+  if (close > 0 && distance < close + (prev === 'close' ? 0.8 : 0)) return 'close';
+  return levelFor(prev === 'close' ? 'high' : prev, distance, detail);
+}
 
 /**
  * What building keys cost to build (the chunk rebuild budget is 4 ms a key): every rebuild
@@ -374,9 +395,9 @@ export interface BuildingsLayer extends RenderLayer {
 export function buildingsLayer(): BuildingsLayer {
   let batch: KeyedBatch | null = null;
   let ctx: LayerContext | null = null;
-  const lods = new Map<number, Level>();
+  const lods = new Map<number, BuildingLevel>();
   // Swaps wait in a queue, nearest first, a few a frame (lod.ts).
-  const swaps = new SwapQueue();
+  const swaps = new SwapQueue<BuildingLevel>();
   const centers = new Map<number, Vector3>();
   const camPos = new Vector3();
   const lastCam = new Vector3(Infinity, 0, 0);
@@ -435,14 +456,16 @@ export function buildingsLayer(): BuildingsLayer {
     const id = -g.id;
     const level = ctx.mirror.padLevel(Math.floor(g.x + g.w / 2), Math.floor(g.z + g.d / 2));
     m.makeTranslation(g.x, levelY(level), g.z);
-    let lod = lods.get(id);
-    if (!lod) {
+    if (!lods.has(id)) {
       const c = centers.get(id);
       camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-      lod = c ? levelFor(undefined, c.distanceTo(camPos), ctx.env?.buildingDetail ?? LOD_DISTANCE) : 'high';
-      lods.set(id, lod);
+      lods.set(
+        id,
+        c ? levelFor(undefined, c.distanceTo(camPos), ctx.env?.buildingDetail ?? LOD_DISTANCE) : 'high',
+      );
     }
     const params = { ...sides, season: ctx.mirror.clock.value.season };
+    const lod: Level = lods.get(id) === 'low' ? 'low' : 'high';
     const key = gardenKey(g, params, lod);
     const seed = (g.id % 8) + 1;
     return batch.set(
@@ -538,12 +561,15 @@ export function buildingsLayer(): BuildingsLayer {
       lodTimer = 0.4;
       lastCam.copy(camPos);
       const detail = ctx.env?.buildingDetail ?? LOD_DISTANCE;
+      const close = (ctx.env?.nearDetail ?? 1) > 0 ? CLOSE_DISTANCE : 0;
+      let near = 0;
       const judge = (id: number): void => {
         const c = centers.get(id);
         if (!c) return;
         const d = c.distanceTo(camPos);
         const now = lods.get(id) ?? 'high';
-        const want = levelFor(now, d, detail);
+        const want = buildingLevelFor(now, d, detail, id > 0 && near < CLOSE_MOST ? close : 0);
+        if (want === 'close') near++;
         if (want === now) swaps.delete(id);
         else swaps.set(id, want, d);
       };
