@@ -597,3 +597,81 @@ export function loft(
       s.triNv(a.p, c.p, d.p, a.n, c.n, d.n, a.c, c.c, d.c);
     }
 }
+
+/** Where a ring of masonry stands: its middle, its two radii, the height it is laid from and to. */
+export interface Ringed {
+  x: number;
+  z: number;
+  r0: number;
+  r1: number;
+  y0: number;
+  y1: number;
+}
+
+export interface WedgeOptions {
+  /** How far its edges are cut back, in tiles. */
+  soft?: number;
+  /** Its top's own color (moss, wear). */
+  top?: number;
+  /** Draw its inner face too, for a ring one looks into. */
+  inside?: boolean;
+  /** Draw its top. */
+  lid?: boolean;
+  /** How far the middle of its face stands out past its edges: a field stone, not a sawn one. */
+  swell?: number;
+  /** Moves each corner of its face by up to this, in tiles, off the draws of `rnd`. */
+  rough?: number;
+}
+
+/**
+ * A stone laid in a ring, from angle a0 to a1: a face that swells a little and shades round to its worn
+ * edges, no two corners quite square, its top and, if asked, its inner face.
+ */
+export function wedge(
+  s: ShapeBuilder,
+  q: Ringed,
+  a0: number,
+  a1: number,
+  hex: number,
+  rnd: () => number,
+  o: WedgeOptions = {},
+): void {
+  const { soft = 0.012, top = tone(hex, 0.12), inside = false, lid = true, swell = 0, rough = 0 } = o;
+  const { x, z, r0, r1, y0, y1 } = q;
+  const e = soft / r1;
+  const at = (a: number, r: number, y: number): V3 => [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+  const m = (a0 + a1) / 2;
+  const back = r1 - soft;
+  const j = (): number => (rnd() - 0.5) * 2 * rough;
+  const [lo, hi] = [y0 + soft, y1 - soft];
+  // The face's corners, clockwise from the lower left, and the edge they are cut back to.
+  const f: V3[] = [
+    [a0 + e, lo],
+    [a1 - e, lo],
+    [a1 - e, hi],
+    [a0 + e, hi],
+  ].map(([a, y]) => at(a! + j() / r1, r1 - Math.abs(j()) * 0.5, y! + j())) as V3[];
+  const g: V3[] = [at(a0, back, y0), at(a1, back, y0), at(a1, back, y1), at(a0, back, y1)];
+  const lean = (a: number, k: number, up: number): V3 =>
+    unit([Math.cos(a) - Math.sin(a) * k, up, Math.sin(a) + Math.cos(a) * k]);
+  // How each corner shades: turned away from the face's middle, further at the cut edge than at the face.
+  const turn = (k: number): V3[] => [lean(a0, -k, -k), lean(a1, k, -k), lean(a1, k, k), lean(a0, -k, k)];
+  const [near, far] = [turn(0.32), turn(1.05)];
+  const worn = tone(hex, 0.16);
+  const mid = at(m, r1 + swell, (lo + hi) / 2 + j());
+  const out: V3 = [Math.cos(m), 0, Math.sin(m)];
+  const shade = [tone(hex, -0.22), tone(hex, -0.05), mixHex(worn, top, 0.45), tone(hex, 0.04)];
+  for (let i = 0; i < 4; i++) {
+    const k = (i + 1) % 4;
+    s.triNv(f[i]!, f[k]!, mid, near[i]!, near[k]!, out, hex, hex, tone(hex, 0.05), out);
+    s.triNv(g[i]!, g[k]!, f[k]!, far[i]!, far[k]!, near[k]!, shade[i]!, shade[i]!, hex, out);
+    s.triNv(g[i]!, f[k]!, f[i]!, far[i]!, near[k]!, near[i]!, shade[i]!, hex, hex, out);
+  }
+  if (lid) s.quad(g[3]!, g[2]!, at(a1, r0, y1), at(a0, r0, y1), top, [0, 1, 0]);
+  if (inside)
+    s.quad(at(a0, r0, y0), at(a1, r0, y0), at(a1, r0, y1), at(a0, r0, y1), tone(hex, -0.18), [
+      -out[0],
+      0,
+      -out[2],
+    ]);
+}

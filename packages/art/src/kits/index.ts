@@ -52,6 +52,7 @@ import * as V from './village';
 import * as Wa from './waterside';
 import * as Wd from './woodland';
 import * as Wl from './walls';
+import * as We from './well';
 import * as W from './workplaces';
 import * as Y from './yard';
 
@@ -295,7 +296,7 @@ export const kits: readonly Kit[] = [
   Or.waysideShrine,
   Sg.weathervane,
   V.weaverKit,
-  B.well,
+  We.well,
   Gd.wildflowerDrift,
   Gd.wildflowerVerge,
   T.willow,

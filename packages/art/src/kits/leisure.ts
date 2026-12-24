@@ -341,7 +341,7 @@ export const cafeTable: Kit = {
             11,
           );
         } else {
-          s.surface(SURFACE.stone);
+          s.surface(SURFACE.plain);
           lathe(
             s,
             [
@@ -834,7 +834,7 @@ export const hammock: Kit = {
             tone(bark, 0.2),
             { sides: 4, caps: true },
           );
-          s.surface(SURFACE.stone);
+          s.surface(SURFACE.plain);
           for (let i = 0; i < 3; i++) {
             const a = rnd() * 0.8 + i * 2.1;
             cobble(s, x * 0.965 + Math.cos(a) * 0.046, Math.sin(a) * 0.046, 0.019, 0.018, 0xb9b0a2, rnd);
@@ -994,7 +994,7 @@ export const swing: Kit = {
             open: 'ab',
           });
           // Stones set at the feet, so it stays where it was put.
-          s.surface(SURFACE.stone);
+          s.surface(SURFACE.plain);
           cobble(s, x * 1.1, 0.176, 0.024, 0.024, 0xb9b0a2, rnd);
           cobble(s, x * 1.12, -0.172, 0.02, 0.02, 0xc4bbab, rnd);
           s.surface(SURFACE.timber);
@@ -1805,7 +1805,7 @@ export const readingNook: Kit = {
     const straw = vary(palette.roofThatch, rnd, 0.25);
     s.levels(
       () => {
-        s.surface(SURFACE.stone);
+        s.surface(SURFACE.plain);
         for (const x of [-0.27, 0.27])
           for (const z of [-0.15, 0.15]) cobble(s, x, z, 0.036, 0.024, 0xc4bbab, rnd);
         s.surface(SURFACE.timber);
@@ -2089,7 +2089,7 @@ export const millstoneBench: Kit = {
         const n = 20;
         const rim = (a: number, r: number, v: number): V3 => F(Math.cos(a) * r, Math.sin(a) * r, v);
         const thick = z1 - z0;
-        s.surface(SURFACE.stone);
+        s.surface(SURFACE.plain);
         const chip = Array.from({ length: n }, () => 0.985 + rnd() * 0.02);
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n;
@@ -2155,7 +2155,7 @@ export const millstoneBench: Kit = {
             [Math.cos(m), Math.sin(m), 0],
           );
         }
-        s.surface(SURFACE.stone);
+        s.surface(SURFACE.plain);
         for (const [x, z, r, h] of [
           [-0.108, 0.112, 0.042, 0.062],
           [0.112, 0.116, 0.04, 0.058],
@@ -2238,7 +2238,7 @@ export const millstoneBench: Kit = {
       },
       () => {
         const n = 8;
-        s.surface(SURFACE.stone);
+        s.surface(SURFACE.plain);
         const p = (i: number, v: number): V3 =>
           F(Math.cos((i / n) * TAU + 0.39) * R, Math.sin((i / n) * TAU + 0.39) * R, v);
         for (let i = 0; i < n; i++) {
@@ -2285,7 +2285,7 @@ export const lookoutBench: Kit = {
     const aim = unit([0.2, 0.17, -1]);
     s.levels(
       () => {
-        s.surface(SURFACE.stone);
+        s.surface(SURFACE.plain);
         for (const x of [-0.128, 0.122])
           block(s, [x, 0.045, 0.004], [0.032, 0.046, 0.05], vary(0xbfb5a4, rnd, 0.9), rnd, {
             soft: 0.014,
