@@ -79,7 +79,7 @@ export const writer: UndertakingDef = {
     { key: 'candles', n: 33 },
   ],
   terms: [],
-  n: { words: 8, from: 2, to: 5, folk: 4 },
+  n: { words: 7, from: 2, to: 5, folk: 4 },
   kept: [
     'The Writer from the City has gone home with {value} kind words about {town}, and one of the spoons.',
     'There is a chapter about {town}. It is accurate, on the whole, and it has the best things in it that anybody said, credited to somebody else.',
@@ -122,7 +122,7 @@ export const goose: UndertakingDef = {
     { key: 'building', n: -20 },
   ],
   terms: [],
-  n: { audiences: 3, draw: 15, percent: 45, least: 5, most: 12, homes: 10 },
+  n: { audiences: 3, draw: 15, percent: 38, least: 5, most: 12, homes: 10 },
   kept: [
     'The Goose held {value} audiences this season. It granted nothing, promised nothing, and is the most popular mayor {town} has ever had.',
     'The Goose has stood down, or at any rate stood up. {town} turned out for it {value} times, and it was seen to nod.',
@@ -162,7 +162,7 @@ export const homeAtTen: UndertakingDef = {
   renown: 2,
   effects: [{ key: 'candles', n: 25 }],
   terms: ['late-nights'],
-  n: { places: 3, percent: 70, least: 8, most: 18, more: 175, over: 6 },
+  n: { places: 3, percent: 60, least: 7, most: 18, more: 125, over: 2 },
   kept: [
     'On one evening this season {value} places in {town} were full at once, and it was after nine at every one of them.',
     'Nobody in {town} knows what time they got home. It was a very good evening, and there were {value} of it going on.',
@@ -251,7 +251,7 @@ export const bigPlant: UndertakingDef = {
     { key: 'carting', n: -25 },
   ],
   terms: [],
-  n: { least: 14, more: 8, near: 2 },
+  n: { least: 14, more: 5, near: 2 },
   kept: [
     'There is an avenue in {town}, {value} steps of it, with a tree on either hand all the way. In twenty years it will be magnificent. It is quite good now.',
     '{town} planted {value} steps of road down both sides without a gap. People walk along it slowly, to show that it is theirs.',
@@ -279,7 +279,7 @@ export const twoEnds: UndertakingDef = {
   suits: ['fiddle', 'key'],
   says: 'Somebody has asked, out loud, which end of town has the better evenings.',
   edge: 'Both ends are trying very hard: every place draws 5 more.',
-  snag: 'The end that is ahead draws 6 more again, and the other end sulks about it.',
+  snag: 'The end that is ahead draws 3 more again, and the other end sulks about it.',
   ask: 'Let nobody win: finish with the two ends no more than {n} visits apart.',
   count: '{value} visits apart, and {n} will do',
   how: 'It is the {behind} that is behind. A new bench there tonight is worth three anywhere else.',
@@ -292,7 +292,7 @@ export const twoEnds: UndertakingDef = {
   effects: [{ key: 'draw', n: 5 }],
   terms: [],
   fewer: true,
-  n: { percent: 25, least: 20, sulk: -5, apart: 2, lopsided: 40, ahead: 6 },
+  n: { percent: 75, least: 60, sulk: -5, apart: 1, lopsided: 40, ahead: 3 },
   kept: [
     'The Top End and the Bottom End have finished level, near enough. Each has said, generously, that it was winning.',
     'It was a draw. {town} is relieved, and slightly disappointed, and already talking about next year.',
@@ -333,7 +333,7 @@ export const marrow: UndertakingDef = {
   effects: [{ key: 'crops', n: -16 }],
   terms: [],
   n: {
-    pounds: 100,
+    pounds: 95,
     start: 12,
     draw: 12,
     near: 6,
@@ -578,7 +578,7 @@ export const lamplightersHoliday: UndertakingDef = {
   effects: [{ key: 'candles', n: -50 }],
   terms: ['own-lamps'],
   rough: true,
-  n: { places: 4, near: 3, keep: 100, percent: 60, least: 7, most: 14 },
+  n: { places: 4, near: 3, keep: 75, percent: 50, least: 6, most: 14 },
   kept: [
     'The lamplighter came home brown, and found {value} places lit and full. There was a short, wounded silence, and then a present for everybody.',
     '{town} did its own lamps for a season and did them rather well. The lamplighter has inspected the wicks and said nothing.',
@@ -662,7 +662,7 @@ export const oneRoof: UndertakingDef = {
   ],
   terms: [],
   rough: true,
-  n: { evenings: 3, draw: 12, percent: 36, least: 16, gain: 115 },
+  n: { evenings: 2, draw: 12, percent: 24, least: 10, gain: 95 },
   kept: [
     "{town} spent the winter in each other's pockets, and on {value} evenings there was hardly room to put a cup down. The woodpile has never looked better.",
     'One roof did for most of {town} this winter. There were words about the window. There were also a good many songs.',

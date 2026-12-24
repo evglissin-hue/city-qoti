@@ -26,7 +26,7 @@ export const drySummer: UndertakingDef = {
     { key: 'crops', n: -25 },
   ],
   terms: ['no-rain'],
-  n: { wells: 3, percent: 80, least: 8, most: 20 },
+  n: { wells: 3, percent: 45, least: 5, most: 20 },
   kept: [
     'Three wells in {town} had company on the same evening of a summer with no rain in it. There was a good deal of news, and all of it was drawn up in buckets.',
     'The dry summer ended with three full wells: full of water, more or less, and full of people, quite definitely.',
@@ -119,10 +119,10 @@ export const lanternsOut: UndertakingDef = {
     dark: 30,
     threat: 40,
     clear: 3,
-    percent: 16,
-    least: 10,
+    percent: 10,
+    least: 7,
     most: 30,
-    gain: 150,
+    gain: 120,
   },
   kept: [
     '{value} of {town} lay on their backs past the last house and counted the stars that fell. Nobody agrees on the number.',
@@ -192,7 +192,7 @@ export const ghost: UndertakingDef = {
   suits: ['moon', 'key'],
   says: 'It was at {place}. It was about so high, and it sighed.',
   edge: 'Nobody walks home alone: friendships come on two fifths faster.',
-  snag: 'That place draws 8 less. Everybody leaves a light on: two fifths more candles.',
+  snag: 'That place draws 5 less. Everybody leaves a light on: two fifths more candles.',
   ask: 'Get {n} folk to sit up with it on one evening.',
   count: '{value} of {n} sat up with it',
   how: 'It is only a place with nothing to recommend it. Recommend it: seats, a light, something to eat.',
@@ -204,7 +204,7 @@ export const ghost: UndertakingDef = {
     { key: 'candles', n: 40 },
   ],
   terms: [],
-  n: { shun: -8, percent: 45, least: 5, most: 10, homes: 10 },
+  n: { shun: -5, percent: 30, least: 4, most: 10, homes: 10 },
   kept: [
     '{value} folk sat up at {place} to meet the ghost of {town}. It was a loose shutter and a very old draft, and it was made welcome.',
     'The ghost at {place} has been sat with. Accounts differ, but everybody brought it something to eat.',
@@ -325,7 +325,7 @@ export const longStory: UndertakingDef = {
   renown: 3,
   effects: [{ key: 'draw', n: -3 }],
   terms: [],
-  n: { evenings: 4, draw: 11, more: 3, percent: 85, least: 8, most: 40 },
+  n: { evenings: 3, draw: 11, more: 3, percent: 45, least: 5, most: 40 },
   kept: [
     'The long story came to an end at {place}, on its {value}th evening. There was a silence, and then somebody asked what happened to the horse.',
     'It took {value} evenings to tell, at {place}, and nobody who was there will hear a word against it.',
@@ -336,7 +336,7 @@ export const longStory: UndertakingDef = {
   ],
   passed: [
     'I know how it ends. I would only spoil it for you.',
-    'Four evenings. I have been to weddings that were shorter, and marriages.',
+    'Three evenings. I have been to weddings that were shorter, and marriages.',
   ],
   laid: 'It is my story, as it happens. I have been meaning to tell it.',
 };
@@ -366,7 +366,7 @@ export const swarm: UndertakingDef = {
   effects: [{ key: 'crops', n: 20 }],
   terms: [],
   fewer: true,
-  n: { near: 4, sting: -15, reach: 9, close: 5, start: 22, drift: 3, honey: 20, far: 40 },
+  n: { near: 4, sting: -15, reach: 9, close: 8, start: 22, drift: 3, honey: 20, far: 40 },
   kept: [
     'The swarm has been led out of {town}, flower by flower, to {home}. It took all season, and nobody was stung who did not deserve it.',
     'Eleven thousand bees left {town} by the pretty way and are now living by {home}, where they are said to be very busy.',
@@ -454,7 +454,7 @@ export const riversTurn: UndertakingDef = {
     { key: 'making', n: -10 },
   ],
   terms: ['good-fishing'],
-  n: { fish: 50, percent: 24, least: 14, most: 60, gain: 85 },
+  n: { fish: 50, percent: 18, least: 10, most: 60, gain: 70 },
   kept: [
     '{value} visits to the water in one evening, and only two of them by falling in. The river has had its turn.',
     'The whole of {town} seemed to be on the bank tonight. The ducks left, and then came back to see what there was to eat.',
@@ -497,10 +497,10 @@ export const earlyIce: UndertakingDef = {
     { key: 'friendship', n: 15 },
   ],
   terms: [],
-  n: { draw: 14, percent: 22, least: 12, most: 40, homes: 4 },
+  n: { draw: 14, percent: 40, least: 4, most: 40, homes: 4 },
   kept: [
     '{value} turns on the ice in one evening. The herbalist has run out of bandages and is not sorry.',
-    'Half of {town} went round and round on the river tonight, and the other half held the coats.',
+    'Round and round they went on the river tonight, and the rest of {town} held the coats.',
   ],
   missed: [
     'The ice came early and most of {town} looked at it, thought about their hips, and went in.',

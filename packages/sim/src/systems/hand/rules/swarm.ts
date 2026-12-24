@@ -126,7 +126,7 @@ export const swarm: CardRule = {
       ['near', String(def.n.near)],
       ['reach', String(def.n.reach)],
       ['home', calledBy(home)],
-      ['next', String(manhattan(next, u.data[HOME]!))],
+      ['next', String(Math.max(0, manhattan(next, u.data[HOME]!) - def.n.close!))],
     ];
   },
 };

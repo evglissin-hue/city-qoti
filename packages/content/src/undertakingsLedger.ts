@@ -35,7 +35,7 @@ export const noWheels: UndertakingDef = {
   ],
   terms: ['no-wheels'],
   rough: true,
-  n: { evenings: 3, hour: 18 },
+  n: { evenings: 5, hour: 18 },
   kept: [
     'On {value} evenings of a season with no wheels in it, every counter in {town} had supper on it by six. The porters would like it known that they have arms.',
     'Nothing rolled in {town} all season, and nothing ran out either. Several people have asked if it could always be like this, and the porters have asked them not to.',
@@ -492,7 +492,7 @@ export const nightMarket: UndertakingDef = {
     { key: 'noise', n: 3 },
   ],
   terms: [],
-  n: { percent: 170, least: 40 },
+  n: { percent: 155, least: 40 },
   kept: [
     '{value} coins across the counters of {town} in one evening, most of them warm.',
     'The night market took {value} coins in an evening. Somebody has been selling hot chestnuts, and nobody knows where they get them.',
