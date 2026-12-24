@@ -4,6 +4,7 @@
 // the vegetable plot's beds, the fisher's jetty and boat, the storehouse yard and the market stall.
 // Runtime detail arrives in params: 'out:<good>', 'in:<good>' and 'stock:<good>' levels 0 to 4
 // and 'growth' 0 to 3, so piles and crops follow what the building is doing.
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import type { ShapeBuilder } from '../geometry';
 import { mixHex, seeded, vary, type V3 } from '../geometry';
@@ -24,7 +25,9 @@ import {
   windowPart,
   type Face,
   kitBuilder,
+  paneQuad,
 } from './parts';
+import { displayOf } from './shopWindow';
 import {
   barrel,
   bench,
@@ -285,27 +288,61 @@ function bakery(opts: KitBuildOptions | undefined): Built {
   const front: Face = { dir: 'z+', plane: z1 };
   const doorU = ex + 0.5;
   doorPart(s, front, doorU, 0.28, 0.62, accent, palette.timber, 'dutch', 0.012);
-  // The bow window: a shallow bay of warm, lit panes with loaves on the sill.
-  const bu0 = x0 + 0.14;
-  const bu1 = doorU - 0.3;
+  // The bow window: a case built out from the wall on the wider side of the door, the morning's bread on its
+  // two shelves and the lit shop behind them. What has been baked and not yet carried off lies on the sill.
+  const leftward = doorU - x0 > x1 - doorU;
+  const bu0 = leftward ? x0 + 0.14 : doorU + 0.3;
+  const bu1 = leftward ? doorU - 0.3 : x1 - 0.14;
   const by0 = 0.26;
   const by1 = 0.7;
-  const bd = 0.14;
+  const bd = 0.1;
+  s.surface(SURFACE.timber);
   faceBox(s, front, bu0 - 0.03, by0 - 0.06, 0, bu1 + 0.03, by0, bd + 0.03, palette.timber);
-  s.glow(2);
-  faceBox(s, front, bu0, by0, bd - 0.02, bu1, by1, bd, 0xf1c178);
-  for (const u of [bu0, bu1]) faceBox(s, front, u - 0.005, by0, 0, u + 0.005, by1, bd, 0xf1c178);
-  s.glow(0);
-  for (let i = 0; i <= 3; i++) {
-    const u = bu0 + ((bu1 - bu0) * i) / 3;
-    faceBox(s, front, u - 0.015, by0, bd - 0.01, u + 0.015, by1, bd + 0.012, palette.white);
-  }
+  s.levels(
+    () => {
+      s.glow(1).surface(SURFACE.glass);
+      const pane = { w: bu1 - bu0, h: by1 - by0, dress: DRESS.work, seed: 0 };
+      paneQuad(s, front, bu0, by0, bu1, by1, 0.018, pane);
+      s.glow(0);
+      displayOf(s, front, bu0, bu1, by0, by1, 0.014, bd - 0.02, 'bread', (opts?.seed ?? 1) * 0.37);
+      s.surface(SURFACE.woodGrain);
+      const bars = Math.max(2, Math.round((bu1 - bu0) / 0.15));
+      for (let i = 0; i <= bars; i++) {
+        const u = bu0 + ((bu1 - bu0) * i) / bars;
+        const half = i === 0 || i === bars ? 0.015 : 0.007;
+        faceBox(s, front, u - half, by0, bd - 0.01, u + half, by1, bd + 0.012, palette.white);
+      }
+      faceBox(s, front, bu0, by1 - 0.1, bd - 0.006, bu1, by1 - 0.088, bd + 0.006, palette.white, true);
+      for (const [u, k] of [
+        [bu0, -1],
+        [bu1, 1],
+      ] as const)
+        faceBox(
+          s,
+          front,
+          Math.min(u, u + k * 0.012),
+          by0,
+          0,
+          Math.max(u, u + k * 0.012),
+          by1,
+          bd,
+          palette.white,
+        );
+    },
+    () => {
+      s.glow(1).surface(SURFACE.glass);
+      paneQuad(s, front, bu0, by0, bu1, by1, bd, { w: bu1 - bu0, h: by1 - by0, dress: DRESS.work, seed: 0 });
+      s.glow(0);
+    },
+  );
+  s.surface(SURFACE.timber);
   faceBox(s, front, bu0 - 0.03, by1, 0, bu1 + 0.03, by1 + 0.05, bd + 0.04, palette.timber);
+  s.surface(SURFACE.plain);
   const loaves = 1 + Math.min(4, Math.round(level(opts, 'out:bread')));
-  for (let i = 0; i < loaves + 1; i++) {
-    const u = bu0 + 0.08 + ((bu1 - bu0 - 0.16) * i) / Math.max(1, loaves);
-    const p = facePoint(front, u, by0 + 0.02, bd + 0.045);
-    s.blob(p[0], p[1], p[2], 0.045, 0.028, 0.03, vary(GOOD_COLORS.bread, rnd, 0.8), 1);
+  for (let i = 0; i < loaves; i++) {
+    const u = bu0 + 0.08 + ((bu1 - bu0 - 0.16) * i) / Math.max(1, loaves - 1);
+    const p = facePoint(front, u, by0 + 0.018, bd + 0.02);
+    s.blob(p[0], p[1], p[2], 0.036, 0.022, 0.024, vary(GOOD_COLORS.bread, rnd, 0.8), 1);
   }
   anchors.lights!.push(facePoint(front, (bu0 + bu1) / 2, (by0 + by1) / 2, bd + 0.05));
   awningPart(s, front, bu0 - 0.06, bu1 + 0.06, 0.86, 0.36, accent, palette.white, 5);

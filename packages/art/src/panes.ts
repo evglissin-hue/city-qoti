@@ -291,7 +291,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
     vec2 l = glaze > 1.5 ? p / vec2(0.052, 0.06) : vec2(p.x + p.y * 0.64, p.x - p.y * 0.64) / 0.056;
     vec2 cell = floor(l);
     vec2 f = min(fract(l), 1.0 - fract(l)) * 0.056;
-    lead = 1.0 - smoothstep(0.0035, 0.0035 + soft, min(f.x, f.y));
+    lead = 1.0 - smoothstep(0.0022, 0.0022 + soft, min(f.x, f.y));
     glint = qPaneHash(cell.x * 7.0 + cell.y * 31.0 + seed) - 0.5;
     lead *= near;
   }
