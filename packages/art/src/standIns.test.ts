@@ -64,8 +64,11 @@ function variants(kit: Kit): KitBuildOptions[] {
   return out;
 }
 
+/** What stands in the river on piles: they go down to its bed. */
+const PILED: ReadonlySet<string> = new Set(['fishers-hut', 'river-dock']);
+
 /** What is wrong with a geometry, as short lines (empty when nothing is). */
-function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = false): string[] {
+function standIn(g: BufferGeometry, floor: number, sunk: boolean, far = false): string[] {
   const out: string[] = [];
   const pos = g.getAttribute('position');
   for (const name of ['normal', 'color', 'glow', 'surface']) {
@@ -116,7 +119,7 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
   // The far level is only drawn far off, where neither a pattern nor a few centimeters show.
   if (far) return out;
   if (palest > PALE_PLAIN_MAX) out.push(`a pale face with no surface of ${palest.toFixed(2)} square tiles`);
-  if (solidY < (building ? -0.2 : -0.001)) out.push(`sunk to ${solidY.toFixed(3)}`);
+  if (solidY < floor) out.push(`sunk to ${solidY.toFixed(3)}`);
   if (!sunk && minY > FLOAT_MAX) out.push(`floats ${minY.toFixed(3)} over its anchor`);
   return out;
 }
@@ -131,7 +134,7 @@ describe('stand-ins', () => {
         for (const opts of variants(kit)) {
           const found = standIn(
             kit.build(opts),
-            kit.kind === 'building',
+            PILED.has(kit.id) ? -0.7 : kit.kind === 'building' ? -0.2 : -0.001,
             PLACED_SUNK.has(kit.id) || HUNG.has(kit.id),
             opts.lod === 'low',
           );
@@ -153,7 +156,7 @@ describe('stand-ins', () => {
           sites++;
           for (const f of standIn(
             constructionGeometry({ kit: kit.id, size, stage, lod }),
-            true,
+            -0.2,
             false,
             lod === 'low',
           ))

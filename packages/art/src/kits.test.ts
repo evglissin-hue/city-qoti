@@ -3,6 +3,8 @@ import { content } from '@qoti/content';
 import { artKitId, kitById, kits } from './kits';
 import { plantingOf } from './geometry';
 import { CENTERPIECE_BUDGET, CENTERPIECES } from './kits/centerpieces';
+import { readLampGlow } from './kits/lamplight';
+import { LAMP_BUDGETS, LIT_GLASS, PIECE_BUDGETS } from './kits/pieceBudgets';
 
 /** Triangle budgets for the bigger buildings (the rest get 2,600). */
 const BUILDING_BUDGETS: Record<string, number> = {
@@ -11,55 +13,70 @@ const BUILDING_BUDGETS: Record<string, number> = {
   cottage: 4700,
   farmstead: 5200,
   house: 3800,
-  shop: 5300,
+  shop: 5400,
   townhouse: 5300,
-  workshop: 3800,
+  workshop: 4200,
   // The townhouse at three storeys, with its balcony.
   'merchant-house': 5300,
   // The workplaces and landmarks carry near what they are known by from across the valley (a hoist
   // tower, a slatted loft, a gallery, a belfry, a great cheese), under roofs laid in courses: up to
   // about a third more than they took as plain boxes.
-  bakery: 2800,
+  bakery: 3050,
   'brick-kiln': 4000,
   brickworks: 4000,
-  'builders-yard': 3500,
-  'cart-shed': 2700,
+  'builders-yard': 4650,
+  'cart-shed': 3600,
   cheesemaker: 4400,
   'chopping-shed': 2800,
-  'cider-press': 2900,
-  dairy: 3500,
-  'foresters-lodge': 3650,
-  granary: 5100,
-  'great-barn': 3400,
-  'herb-garden': 2800,
-  herbalist: 3200,
-  'market-square': 4000,
-  orchard: 3200,
-  school: 5000,
-  smithy: 2850,
-  storehouse: 4700,
-  tavern: 6900,
-  'watch-house': 2800,
-  weaver: 3450,
+  'cider-press': 3400,
+  dairy: 3750,
+  'foresters-lodge': 4300,
+  granary: 7450,
+  'great-barn': 3650,
+  'herb-garden': 3350,
+  herbalist: 3350,
+  'market-square': 11200,
+  orchard: 3500,
+  school: 5450,
+  smithy: 3500,
+  storehouse: 6600,
+  tavern: 7650,
+  weaver: 3650,
   // The two fronts the town puts on: the hall with its arcade, chamber, turret and clock tower (one to
   // a town), and the trading post, whose laid roof, name gable and glazed lookout the plain box had none of.
-  'town-hall': 8950,
-  'trading-post': 4000,
+  'town-hall': 9550,
+  'trading-post': 4300,
   // Only their roofs changed: a long hip laid in courses of slate takes about 700 more.
-  'bath-house': 4300,
-  'herbalists-cottage': 3300,
-  library: 5700,
-  'steam-mill': 5300,
-  tailor: 3000,
+  'bath-house': 4450,
+  'herbalists-cottage': 3450,
+  library: 5900,
+  'steam-mill': 5500,
+  tailor: 3150,
   // A Town's buildings: three storeys, a landmark feature each (a stack, a cone, a fly tower, a gable
   // with the matron's window over a planted physic garden, a gallery in flower).
-  clinic: 6500,
+  clinic: 6750,
   glassworks: 5000,
-  inn: 6300,
+  inn: 6800,
   lighthouse: 5000,
   'post-office': 5000,
   'printing-press': 5000,
   theater: 6800,
+  // What stands in a yard is made now (crates of slats, coopered casks, tied sacks, spoked wheels, joined
+  // benches: `kits/handwork.ts`), which took a hundred to a thousand more on most of the above. These few
+  // are made of nothing else: the stages on their piles with boats and cranes, the square's six dressed
+  // stalls, a well laid stone by stone. There are few of them in a frame and none is a draw.
+  carpenter: 2700,
+  chandler: 2750,
+  farmhouse: 2900,
+  'fishers-hut': 5900,
+  'market-stall': 3600,
+  'river-dock': 6850,
+  // The Watch's: a notice board, a rack of staffs, a shield and a bench before the house; a tower of lashed
+  // poles with every board of its rail.
+  'watch-house': 3900,
+  watchtower: 3250,
+  well: 3050,
+  woodcutter: 2750,
 };
 
 /**
@@ -119,9 +136,10 @@ describe('art kits', () => {
       expect(pos.count % 3, kit.id).toBe(0);
       expect(g.getAttribute('color').count).toBe(pos.count);
       expect(g.getAttribute('glow').count).toBe(pos.count);
-      // Buildings may sink a little (jetty piles, half-buried heaps); everything else sits on y 0.
-      if (pos.count)
-        expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(kit.kind === 'building' ? -0.2 : -0.001);
+      // Buildings may sink a little (half-buried heaps), a dock's piles go down to the river's bed;
+      // everything else sits on y 0. (What is nothing but a plant has no triangles of its own.)
+      const floor = kit.id === 'river-dock' ? -0.7 : kit.kind === 'building' ? -0.2 : -0.001;
+      if (pos.count) expect(g.boundingBox!.min.y, kit.id).toBeGreaterThanOrEqual(floor);
     }
   });
 
@@ -129,7 +147,11 @@ describe('art kits', () => {
     for (const kit of kits) {
       const a = kit.build({ ...OPTS, seed: 42 }).getAttribute('color').array;
       const b = kit.build({ ...OPTS, seed: 42 }).getAttribute('color').array;
-      expect(Array.from(a), kit.id).toEqual(Array.from(b));
+      // (Told apart in a loop: a matcher over a million numbers is most of this test's time.)
+      expect(a.length, kit.id).toBe(b.length);
+      let differ = 0;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) differ++;
+      expect(differ, kit.id).toBe(0);
     }
   });
 
@@ -174,13 +196,16 @@ describe('art kits', () => {
                 ? CENTERPIECE_BUDGET.near
                 : kit.id === 'arbor-seat'
                   ? 600
-                  : 400;
+                  : kit.id in LAMP_BUDGETS
+                    ? LAMP_BUDGETS[kit.id]![0] + LIT_GLASS * (kit.id === 'lamp-post' ? 2 : 1)
+                    : (PIECE_BUDGETS[kit.id]?.[0] ?? 400);
         expect(tris(kit.id, {}), kit.id).toBeLessThanOrEqual(cap);
         if (centerpiece)
           expect(tris(kit.id, { lod: 'low' }), kit.id).toBeLessThanOrEqual(CENTERPIECE_BUDGET.far);
       } else if (kit.kind === 'vehicle' || kit.kind === 'animal') {
-        // Drawn by the dozen as moving parts; the assembled kit is for portraits.
-        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
+        // Drawn by the dozen as moving parts; the assembled kit is for portraits. (The cart is joined and
+        // wheeled for real: a body, two wheels of ten spokes, a load, and the pony.)
+        expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 4000 : 900);
       } else if (kit.kind === 'nature') {
         // What people plant is a tree at a time (fruitTrees.test.ts, hedges.test.ts and climbers.test.ts hold each to its budget).
         if (PLANTED.has(kit.id)) continue;
@@ -210,7 +235,7 @@ describe('art kits', () => {
     const lantern = kitById.get('lantern')!;
     // Lantern flames are lit every night (2), not in the seeded share of windows (1).
     const flame = Array.from(lantern.build().getAttribute('glow').array);
-    expect(flame.some((v) => v === 2)).toBe(true);
+    expect(flame.some((v) => readLampGlow(v)?.base === 2)).toBe(true);
     expect(flame.some((v) => v === 1)).toBe(false);
     expect(lantern.anchors!().lights!.length).toBe(1);
   });

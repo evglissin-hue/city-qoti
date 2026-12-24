@@ -1,16 +1,15 @@
 // Art kit registry: one line per kit, in alphabetical order by id. Content defs name their kit
 // in `art.kit`; the client test checks that every one of them exists here.
 import * as An from './animals';
+import * as Bo from './boats';
 import * as Bd from './beds';
 import * as B from './buildings';
 import * as Bz from './business';
-import * as Cg from './callings';
 import * as Cb from './climbers';
 import * as Cp from './centerpieces';
 import * as Cl from './clippedBox';
 import * as Cs from './countryside';
 import * as Cz from './cozy';
-import * as D from './decor';
 import * as Df from './defenses';
 import * as Du from './duets';
 import * as DuB from './duetBells';
@@ -18,12 +17,15 @@ import * as DuBr from './duetBridge';
 import * as DuL from './duetLamps';
 import * as DuO from './duetOak';
 import * as Ep from './eveningPlaces';
+import * as Fa from './fair';
 import * as Fe from './festival';
+import * as Fn from './fences';
+import * as Fi from './fires';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
 import * as Ft from './fruitTrees';
-import * as Gd from './garden';
 import * as Gy from './gardens';
+import * as Gt from './gates';
 import * as Gn from './greens';
 import * as G from './goods';
 import * as Gr from './grown';
@@ -31,24 +33,28 @@ import * as Hd from './hedges';
 import * as Hm from './homes';
 import * as Ke from './keepsakes';
 import * as La from './land';
-import * as Lm from './lamplight';
+import * as Ln from './lanterns';
+import * as Le from './leisure';
 import * as Md from './masterDecor';
 import * as Ms from './masterSign';
 import * as Mm from './memorials';
 import * as N from './nature';
 import * as Ng from './nearGround';
+import * as Or from './ornaments';
 import * as Pl from './planted';
 import * as Pj from './projects';
 import * as R from './residents';
+import * as Se from './seats';
 import * as Sh from './show';
+import * as Sg from './signs';
 import * as Sp from './specialized';
 import * as Sw from './steamWorks';
-import * as Sd from './storyDecor';
+import * as St from './stores';
+import * as Sr from './streetware';
 import * as Sv from './services';
 import * as T from './trees';
 import * as Ts from './townServices';
 import * as Tr from './trades';
-import * as TD from './tradeDecor';
 import * as Ve from './vehicles';
 import type { Kit } from './types';
 import * as V from './village';
@@ -56,6 +62,8 @@ import * as Wa from './waterside';
 import * as Vt from './wilds';
 import * as Vs from './wildsSigns';
 import * as Wd from './woodland';
+import * as Wl from './walls';
+import * as We from './well';
 import * as W from './workplaces';
 import * as Y from './yard';
 
@@ -66,7 +74,7 @@ export const kits: readonly Kit[] = [
   Ft.apple,
   Pl.appleTree,
   Gn.arborSeat,
-  TD.awning,
+  Sr.awning,
   Gy.backGarden,
   W.bakeryKit,
   Pj.bandstandKit,
@@ -74,33 +82,33 @@ export const kits: readonly Kit[] = [
   Wa.bankGrass,
   Wa.bankSpires,
   Wa.bankTurf,
-  D.barrels,
+  St.barrels,
   Tr.bathHouseKit,
   Pj.beaconKit,
   Df.bellTowerKit,
-  D.bench,
+  Se.bench,
   T.birch,
-  Cz.birdTable,
-  Gd.birdbath,
+  Or.birdTable,
+  Or.birdbath,
   Wd.bluebells,
-  D.bollard,
-  Fe.bonfire,
+  Sr.bollard,
+  Fi.bonfire,
   Wd.bracken,
   Wd.bramble,
   Vt.brambleHeap,
   Vs.brambleShoot,
-  Lm.brazier,
+  Fi.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,
   W.buildersYardKit,
   Fe.bunting,
   N.bush,
-  Fd.cafeTable,
-  TD.candleStand,
+  Le.cafeTable,
+  Sr.candleStand,
   Tr.carpenterKit,
   Ve.cart,
   Sv.cartShedKit,
-  Cz.carvedHedgehog,
+  Or.carvedHedgehog,
   Md.carvedStone,
   Tr.chandlerKit,
   V.cheesemakerKit,
@@ -116,15 +124,15 @@ export const kits: readonly Kit[] = [
   Gr.cottage,
   Sh.countyCup,
   An.cowKit,
-  D.crates,
+  St.crates,
   Cb.creeper,
   Wa.cressRaft,
   Vt.cuppedStone,
-  Gd.curvedBench,
+  Se.curvedBench,
   V.dairyKit,
   Ng.dandelion,
-  Gd.deckChairs,
-  Cz.dovecote,
+  Le.deckChairs,
+  Or.dovecote,
   Wa.driftLog,
   Cp.duckPond,
   Wa.edgeFlowers,
@@ -133,12 +141,12 @@ export const kits: readonly Kit[] = [
   N.fallenLog,
   W.farmhouseKit,
   Bz.farmstead,
-  D.fence,
+  Fn.fence,
   N.fern,
   Fe.festivalPole,
   Fe.festivalStage,
-  Fe.festivalStall,
-  Fe.festivalTable,
+  Fa.festivalStall,
+  Fa.festivalTable,
   Cs.fieldGate,
   La.fieldStone,
   Cs.fieldWall,
@@ -146,15 +154,15 @@ export const kits: readonly Kit[] = [
   Wa.flagIris,
   Fe.flowerArch,
   Bd.flowerBed,
-  Fd.flowerCart,
+  Fa.flowerCart,
   Pl.flowerTrellis,
   W.forestersLodgeKit,
-  Cz.foundersStatue,
+  Or.foundersStatue,
   Cp.fountain,
   Wd.foxglove,
   Cz.gardenBridge,
-  Gd.gardenGate,
-  Lm.gasLampKit,
+  Gt.gardenGate,
+  Ln.gasLampKit,
   Df.gateKitDef,
   Df.gateBanner,
   Mm.gatePlaque,
@@ -174,10 +182,10 @@ export const kits: readonly Kit[] = [
   N.grassTuft,
   Vt.gravelHeap,
   Pj.greatBarnKit,
-  Cz.hammock,
+  Le.hammock,
   G.handcart,
   Bd.hangingBasket,
-  Gd.hangingLantern,
+  Ln.hangingLantern,
   Wd.hawthorn,
   La.haycock,
   Wd.hazel,
@@ -193,11 +201,11 @@ export const kits: readonly Kit[] = [
   Fd.heritagePlaqueKit,
   Mm.highWaterPost,
   Vs.honeyFungus,
-  Sd.honeyStand,
+  Sr.honeyStand,
   B.house2,
   Ep.innKit,
-  D.ironBench,
-  D.ironRailing,
+  Se.ironBench,
+  Fn.ironRailing,
   Ke.keepsakeBraid,
   Ke.keepsakeCap,
   Ke.keepsakeChalk,
@@ -214,8 +222,8 @@ export const kits: readonly Kit[] = [
   Ke.keepsakeStake,
   Ke.keepsakeStar,
   Cs.laidHedge,
-  Fd.lampPost,
-  D.lantern,
+  Ln.lampPost,
+  Ln.lantern,
   Vt.leaningStone,
   La.ledge,
   Ts.libraryKit,
@@ -223,11 +231,11 @@ export const kits: readonly Kit[] = [
   N.lilyPads,
   Wa.lilyRaft,
   Wd.litter,
-  Cz.logSeat,
-  Df.lookoutBench,
+  Se.logSeat,
+  Le.lookoutBench,
   Vt.looseStone,
   Vt.lowSnowdrift,
-  D.lowWall,
+  Wl.lowWall,
   T.maple,
   Sp.marketSquareKit,
   W.marketStallKit,
@@ -237,28 +245,28 @@ export const kits: readonly Kit[] = [
   N.meadowTuft,
   Wa.meadowsweet,
   Gr.merchantHouse,
-  Cg.millstoneBench,
+  Le.millstoneBench,
   Ng.molehill,
-  Cz.moonBench,
+  Se.moonBench,
   Wa.mooringPiles,
-  Gd.mooringPost,
+  Sr.mooringPost,
   Ng.mossCushion,
   Wd.mossyLog,
   N.mushrooms,
   Df.netTrapKit,
-  Fd.noticeBoard,
+  Sg.noticeBoard,
   T.oak,
   DuO.oakRailKit,
   Cs.oldApple,
-  Gd.oldTownLanternKit,
+  Ln.oldTownLanternKit,
   V.orchardKit,
   Cp.ornamentalTree,
-  Gd.owlBox,
+  Or.owlBox,
   Df.palisadeKit,
   Ft.pear,
   Pl.pearTree,
   N.pebbles,
-  Cz.picnicBlanket,
+  Le.picnicBlanket,
   Ga.picnicHamper,
   Tr.pieShopKit,
   T.pine,
@@ -280,36 +288,36 @@ export const kits: readonly Kit[] = [
   Sh.prizeMarrow,
   Pl.pumpkinPile,
   W.quarryKit,
-  Fd.rainBarrel,
-  Cz.readingNook,
+  Sr.rainBarrel,
+  Le.readingNook,
   Pl.reedBed,
   Wa.reedStand,
   Wa.reedmace,
   N.reeds,
   R.resident,
-  Gd.ringBench,
+  Se.ringBench,
   Tr.riverDockKit,
   Wa.riverStone,
   Wd.rootBoulder,
   Pl.roseArch,
   T.rowan,
-  Gd.rowingBoat,
+  Bo.rowingBoat,
   N.rushes,
   W.sawpitKit,
   Pl.scarecrow,
   Sv.schoolKit,
   La.scree,
   N.sedge,
-  Gn.seeSaw,
+  Le.seeSaw,
   Vs.seedling,
-  TD.settle,
+  Se.settle,
   B.shed,
   An.sheepKit,
   V.sheepPastureKit,
   Wa.shingle,
   Bz.shop,
-  Fd.paintedShopSign,
-  D.signpost,
+  Sg.paintedShopSign,
+  Sg.signpost,
   Cz.skepStand,
   V.smithyKit,
   Wd.snag,
@@ -321,18 +329,18 @@ export const kits: readonly Kit[] = [
   Vs.stoneChips,
   Df.stoneWallKit,
   W.storehouseKit,
-  Sd.streetClock,
-  D.streetLamp,
-  Cz.sundial,
+  Sr.streetClock,
+  Ln.streetLamp,
+  Sg.sundial,
   La.swath,
-  Gn.swing,
-  Cz.swingSeat,
+  Le.swing,
+  Le.swingSeat,
   Tr.tailorKit,
   Sv.tavernKit,
   Ga.teaStool,
   Ga.teaTable,
   Ep.theaterKit,
-  Fd.toolRack,
+  Sr.toolRack,
   Cp.topiary,
   B.townHall,
   Gr.townhouse,
@@ -344,10 +352,10 @@ export const kits: readonly Kit[] = [
   Df.watchHouseKit,
   Df.watchtowerKit,
   Wa.waterCrowfoot,
-  Cg.waysideShrine,
-  Fd.weathervane,
+  Or.waysideShrine,
+  Sg.weathervane,
   V.weaverKit,
-  B.well,
+  We.well,
   Bd.wildflowerDrift,
   Bd.wildflowerVerge,
   T.willow,

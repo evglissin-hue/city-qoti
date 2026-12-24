@@ -611,7 +611,10 @@ export function buildingsLayer(): BuildingsLayer {
       setRowReader((b) => rows.get(b.id) ?? {});
       setAgeReader((b) => ages.get(b.id) ?? 0);
       setWallReader((b) => wallNeighbors(c.mirror, b));
-      setWaterReader((x, z) => !!c.mirror.water(x, z));
+      setWaterReader(
+        (x, z) => !!c.mirror.water(x, z),
+        (b) => standLevel(c.mirror, b.def, b.x, b.z, b.rot),
+      );
       batch = new KeyedBatch(c.scene, c.material);
       c.scene.add(signs.mesh);
       hall = hallNow();

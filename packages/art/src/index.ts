@@ -113,7 +113,7 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
-export { ROWING_BOAT_DRAFT } from './kits/garden';
+export { BOAT_LOOKS, ROWING_BOAT_DRAFT } from './kits/boats';
 export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
@@ -586,6 +586,7 @@ export {
   type SurfaceMapping,
   type SurfaceName,
 } from './surface';
+export { bonfireFlame } from './kits/fires';
 export {
   BAND_STAGE,
   BONFIRE_FLAME,
@@ -642,3 +643,17 @@ export {
   type LampLight,
   type PieceRest,
 } from './kits/lamplight';
+export { packRunLook, readRunLook, RUN_HANDS, RUN_KINDS, RunEnd, type RunLook } from './kits/runLook';
+export { FENCE_ROPE, GATE_IN_WALL, RUN_KINDS_OF } from './kits/fences';
+export { BENCH_BACKS, BENCH_FINISHES, BENCH_LOOKS } from './kits/seats';
+export { STORE_LOOKS } from './kits/stores';
+export {
+  DECK_LOOKS,
+  HAMMOCK_LOOKS,
+  PICNIC_LOOKS,
+  SEESAW_LOOKS,
+  SWING_LOOKS,
+  SWING_SEAT_LOOKS,
+  TABLE_LOOKS,
+} from './kits/leisure';
+export { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';

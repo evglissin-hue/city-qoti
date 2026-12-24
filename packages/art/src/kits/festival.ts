@@ -9,7 +9,11 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { climber } from './blooms';
 import { farBox, farCylinder } from './decorFar';
-import { clothOf, faded, restOf } from './lamplight';
+import { laidLogs, ringOfStones } from './fires';
+import { bar, cut, globe, lathe, rod, sheet, tone } from './handwork';
+import { clothOf, faded, flameBox, restOf } from './lamplight';
+import { smallLantern } from './lanterns';
+import { awning } from './stalls';
 import { FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
 
@@ -63,83 +67,10 @@ export function buntingRun(
   s.surface(SURFACE.plain);
 }
 
-// --- Bonfire ------------------------------------------------------------------------------------
+const TAU = Math.PI * 2;
 
 /** Where the bonfire's flames sit (the festival effects draw them, lit). */
 export const BONFIRE_FLAME: V3 = [0, 0.04, 0];
-
-export const bonfire: Kit = {
-  id: 'bonfire',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 73);
-    const s = builder(opts);
-    // Resting `cold` (no firewood tonight), the embers are grey ash, the teepee has burned down
-    // to charred stubs and nothing glows (the festival effects draw no flames over it).
-    const cold = restOf(opts) === 'cold';
-    // A ring of stones, a bed of embers and a teepee of logs; the flames are the effects' job.
-    s.surface(SURFACE.stone);
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.2;
-      const r = 0.27;
-      s.blob(
-        Math.cos(a) * r,
-        0.055,
-        Math.sin(a) * r,
-        0.055,
-        0.045,
-        0.05,
-        vary(palette.stone, rnd, 1.2),
-        0,
-        rnd,
-        0.2,
-      );
-    }
-    s.surface(SURFACE.dirt);
-    s.cylinder(0, 0, 0.24, 0.22, 0, 0.015, 0x4a3a2e, 10);
-    s.surface(SURFACE.plain);
-    s.glow(cold ? 0 : 2);
-    s.blob(0, cold ? 0.035 : 0.03, 0, 0.14, cold ? 0.035 : 0.03, 0.14, cold ? palette.ash : 0xff9a4a, 0);
-    s.glow(0);
-    s.surface(SURFACE.timber);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + rnd() * 0.3;
-      const log = vary(0x6b4a30, rnd, 0.6);
-      if (cold)
-        // A stub burned to a point, black where it stood in the fire.
-        beam(
-          s,
-          [Math.cos(a) * 0.19, 0.03, Math.sin(a) * 0.19],
-          [Math.cos(a) * 0.1, 0.13, Math.sin(a) * 0.1],
-          0.024,
-          mixHex(log, palette.char, 0.75),
-        );
-      else
-        beam(
-          s,
-          [Math.cos(a) * 0.17, 0.03, Math.sin(a) * 0.17],
-          [Math.cos(a) * 0.02, 0.36, Math.sin(a) * 0.02],
-          0.026,
-          log,
-        );
-    }
-    // A stack of spare logs, and a bench log to sit on.
-    s.nearOnly(() => {
-      for (let i = 0; i < 3; i++)
-        beam(
-          s,
-          [0.34, 0.035 + (i === 2 ? 0.045 : 0), -0.12 + i * 0.05 - (i === 2 ? 0.025 : 0)],
-          [0.48, 0.035 + (i === 2 ? 0.045 : 0), -0.12 + i * 0.05 - (i === 2 ? 0.025 : 0)],
-          0.024,
-          vary(palette.wood, rnd, 0.5),
-        );
-    });
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-  anchors: () => ({ lights: [[0, 0.15, 0]] }),
-};
 
 // --- Bunting ------------------------------------------------------------------------------------
 
@@ -176,6 +107,11 @@ export const bunting: Kit = {
 
 // --- Stage --------------------------------------------------------------------------------------
 
+/**
+ * The festival's stage: boards on trestles with a swag along their edge, two steps up, a backcloth hung in
+ * folds with a sun painted on the flat of it, curtains tied back at the front posts, and a striped canopy
+ * over the lot. Resting `faded` (no cloth this season) all its cloth is washed toward the paper.
+ */
 export const festivalStage: Kit = {
   id: 'festival-stage',
   kind: 'decor',
@@ -185,84 +121,245 @@ export const festivalStage: Kit = {
     const W = 0.5;
     const D = 0.36;
     const deck = 0.16;
-    // A planked platform on trestles, two steps at the front (+z), a back wall with a painted sun,
-    // and a striped canopy on four posts.
-    s.surface(SURFACE.timber);
-    s.rbox(-W, 0, -D, W, deck, D, vary(palette.wood, rnd, 0.5), 0.01);
-    s.nearOnly(() => {
-      for (let i = 0; i < 7; i++) {
-        const x = -W + 0.02 + i * ((2 * W - 0.04) / 7);
-        s.box(x, deck, -D + 0.01, x + 0.004, deck + 0.002, D - 0.01, palette.darkWood);
-      }
-    });
-    for (let i = 0; i < 2; i++)
-      s.box(
-        -0.14,
-        0,
-        D + i * 0.06,
-        0.14,
-        deck - (i + 1) * 0.055,
-        D + 0.06 + i * 0.06,
-        vary(palette.wood, rnd, 0.4),
-      );
-    // Resting `faded` (no cloth this season), the backcloth, its painted sun, the canopy and
-    // its valance are washed toward the paper.
-    s.box(-W, deck, -D, W, deck + 0.42, -D + 0.035, clothOf(vary(0x5b6f8a, rnd, 0.3), opts));
-    const sun = clothOf(palette.mustard, opts);
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      s.blob(0, deck + 0.24, -D + 0.04, 0.09, 0.09, 0.008, sun, 0);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        beam(
-          s,
-          [Math.cos(a) * 0.1, deck + 0.24 + Math.sin(a) * 0.1, -D + 0.042],
-          [Math.cos(a) * 0.15, deck + 0.24 + Math.sin(a) * 0.15, -D + 0.042],
-          0.008,
-          sun,
-        );
-      }
-    });
-    s.surface(SURFACE.timber);
     const top = deck + 0.55;
-    for (const [x, z] of [
+    const ridge = top + 0.16;
+    const rose = clothOf(vary(0xe9707a, rnd, 0.3), opts);
+    const cream = clothOf(0xf6eeda, opts);
+    const night = clothOf(vary(0x4f6485, rnd, 0.3), opts);
+    const gold = clothOf(palette.mustard, opts);
+    const wood = vary(palette.wood, rnd, 0.5);
+    const posts = [
       [-W + 0.03, -D + 0.03],
       [W - 0.03, -D + 0.03],
       [-W + 0.03, D - 0.03],
       [W - 0.03, D - 0.03],
-    ] as const)
-      s.cylinder(x, z, 0.018, 0.018, deck, top, palette.timber, 6);
-    s.surface(SURFACE.awning);
-    s.gable(
-      -W - 0.06,
-      -D - 0.04,
-      W + 0.06,
-      D + 0.08,
-      top,
-      top + 0.16,
-      clothOf(vary(0xe9707a, rnd, 0.3), opts),
-      true,
-    );
-    // A scalloped valance along the front.
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      for (let i = 0; i < 8; i++) {
-        const x = -W + 0.02 + i * ((2 * W) / 8);
-        s.tri(
-          [x, top, D + 0.08],
-          [x + (2 * W) / 8 - 0.01, top, D + 0.08],
-          [x + W / 8, top - 0.05, D + 0.08],
-          clothOf(i % 2 ? 0xf4ecdd : 0xe9707a, opts),
-          [0, 0, 1],
+    ] as const;
+    s.levels(
+      () => {
+        // The trestles: legs in pairs, braced, with a beam over each row.
+        s.surface(SURFACE.woodGrain);
+        const under = tone(wood, -0.24);
+        for (const z of [-D + 0.05, 0, D - 0.05]) {
+          bar(s, [-W + 0.02, 0.119, z], [W - 0.02, 0.119, z], under, { w: 0.032, h: 0.036, soft: 0.2 });
+          for (const x of [-W + 0.06, -0.17, 0.17, W - 0.06])
+            bar(s, [x, 0, z], [x, 0.104, z], under, {
+              w: 0.034,
+              h: 0.034,
+              up: [0, 0, 1],
+              soft: 0,
+              open: 'ab',
+            });
+        }
+        for (const [a, b] of [
+          [-W + 0.06, -0.17],
+          [W - 0.06, 0.17],
+        ] as const)
+          bar(s, [a, 0.02, D - 0.03], [b, 0.1, D - 0.03], under, { w: 0.012, h: 0.024, soft: 0 });
+        const N = 11;
+        for (let i = 0; i < N; i++) {
+          const x = -W + ((i + 0.5) / N) * 2 * W;
+          const [a, b] = [rnd() * 0.014, rnd() * 0.016];
+          bar(s, [x, deck - 0.0115, -D - a], [x, deck - 0.0115, D + b], vary(wood, rnd, 1), {
+            w: (2 * W) / N - 0.004,
+            h: 0.023,
+            wear: 0.32,
+            end: mixHex(wood, 0xf2d3a0, 0.45),
+          });
+        }
+        // Two treads let into a pair of strings.
+        for (const x of [-0.13, 0.13])
+          cut(
+            s,
+            [
+              [0, 0],
+              [0.13, 0],
+              [0.13, 0.034],
+              [0.066, 0.036],
+              [0.064, 0.088],
+              [0, 0.09],
+            ],
+            [x, 0, D + 0.012],
+            [0, 0, 1],
+            [0, 1, 0],
+            0.02,
+            tone(wood, -0.14),
+          );
+        for (const [y, z] of [
+          [0.1, 0.044],
+          [0.046, 0.108],
+        ] as const)
+          bar(s, [-0.165, y, D + z], [0.165, y, D + z], vary(wood, rnd, 1), { w: 0.07, h: 0.018, wear: 0.4 });
+        // The swag along the edge of the boards, caught up in five places, a rosette at each.
+        s.surface(SURFACE.cloth);
+        const swags = 4;
+        for (let i = 0; i < swags; i++) {
+          const x0 = -W + (i / swags) * 2 * W;
+          const wide = (2 * W) / swags;
+          sheet(
+            s,
+            6,
+            2,
+            (u, v) => {
+              const sag = Math.sin(Math.PI * u);
+              return [
+                x0 + u * wide,
+                deck - 0.012 - 0.02 * sag - v * (0.022 + 0.042 * sag),
+                D + 0.02 + 0.012 * sag * (0.4 + v),
+              ];
+            },
+            (_, v) => (v < 0.5 ? rose : tone(rose, 0.16)),
+          );
+        }
+        s.surface(SURFACE.plain);
+        for (let i = 0; i <= swags; i++) {
+          const x = -W + (i / swags) * 2 * W;
+          globe(s, x, deck - 0.018, D + 0.027, 0.0165, 0.9, gold, tone(gold, 0.4), 7);
+        }
+        // The backcloth, in folds but for the middle, where the sun is.
+        s.surface(SURFACE.cloth);
+        const [cy, cz] = [deck + 0.24, -D + 0.05];
+        const fold = (u: number, v: number): number =>
+          Math.sin(u * 47) * 0.014 * Math.min(1, Math.abs(u - 0.5) * 3.4) ** 2 * (0.5 + 0.5 * v);
+        sheet(
+          s,
+          22,
+          3,
+          (u, v) => [-W + 0.035 + u * (2 * W - 0.07), top - 0.045 - v * (top - deck - 0.05), cz + fold(u, v)],
+          (u, v) =>
+            tone(
+              night,
+              (Math.cos(u * 47) > 0 ? 0.09 : -0.09) * (Math.abs(u - 0.5) > 0.14 ? 1 : 0) - v * 0.06,
+            ),
         );
-      }
-    });
-    // Lanterns at the front corners, lit every night.
-    s.glow(2);
+        s.surface(SURFACE.plain);
+        const M = 14;
+        const on = (a: number, r: number, k = 0.004): V3 => [Math.cos(a) * r, cy + Math.sin(a) * r, cz + k];
+        for (let i = 0; i < M; i++) {
+          const [a, b] = [(i / M) * TAU, ((i + 1) / M) * TAU];
+          s.tri(on(a, 0.083), on(b, 0.083), on(0, 0, 0.007), i % 2 ? gold : tone(gold, 0.08), [0, 0, 1]);
+          // Its rays, long and short, each a little flame.
+          const [m, long] = [(a + b) / 2, i % 2 ? 0.142 : 0.172];
+          s.tri(on(m - 0.15, 0.095), on(m + 0.15, 0.095), on(m + 0.05, long), gold, [0, 0, 1]);
+        }
+        // A face on it, asleep: two eyes shut and half a smile.
+        const line = (path: readonly (readonly [number, number])[]): void =>
+          rod(
+            s,
+            path.map(([x, y]): V3 => [x, cy + y, cz + 0.0085]),
+            0.0036,
+            clothOf(0x8a5a3a, opts),
+            { sides: 3 },
+          );
+        for (const k of [-1, 1])
+          line([
+            [k * 0.046, 0.022],
+            [k * 0.032, 0.013],
+            [k * 0.016, 0.02],
+          ]);
+        line([
+          [-0.026, -0.024],
+          [-0.004, -0.036],
+          [0.024, -0.028],
+          [0.032, -0.018],
+        ]);
+        // The posts, turned, a ring at their foot and one under the canopy.
+        s.surface(SURFACE.paintedWood);
+        const paint = clothOf(0xf1e6cf, opts);
+        for (const [x, z] of posts)
+          lathe(
+            s,
+            [
+              [0.026, deck, paint],
+              [0.026, deck + 0.05, tone(paint, 0.1)],
+              [0.018, deck + 0.066, gold],
+              [0.0155, deck + 0.09, paint],
+              [0.0175, deck + 0.3, tone(paint, 0.06)],
+              [0.015, top - 0.07, paint],
+              [0.025, top - 0.05, gold],
+              [0.018, top - 0.034, paint],
+              [0.018, top + 0.004, paint],
+            ],
+            8,
+            { x, z },
+          );
+        // Curtains, tied back at the front posts.
+        s.surface(SURFACE.cloth);
+        for (const k of [-1, 1]) {
+          const tie = 0.6;
+          const wide = (v: number): number =>
+            v < tie ? 0.17 - 0.125 * (v / tie) ** 1.6 : 0.045 + 0.04 * ((v - tie) / (1 - tie));
+          sheet(
+            s,
+            7,
+            7,
+            (u, v) => [
+              k * (W - 0.052 - u * wide(v)),
+              top - 0.022 - v * (top - deck - 0.035),
+              D - 0.02 + Math.sin(u * 15) * 0.011 * (0.55 + Math.abs(v - tie)),
+            ],
+            (u, v) => tone(rose, (Math.cos(u * 15) > 0 ? 0.08 : -0.1) - 0.05 * v),
+          );
+          s.surface(SURFACE.plain);
+          rod(
+            s,
+            [
+              [k * (W - 0.036), top - 0.022 - tie * (top - deck - 0.035), D - 0.03],
+              [k * (W - 0.075), top - 0.03 - tie * (top - deck - 0.035), D + 0.002],
+              [k * (W - 0.102), top - 0.026 - tie * (top - deck - 0.035), D - 0.022],
+            ],
+            0.0085,
+            gold,
+            { sides: 5, caps: true },
+          );
+          s.surface(SURFACE.cloth);
+        }
+        s.surface(SURFACE.plain);
+        for (const x of [-W - 0.075, W + 0.075])
+          globe(s, x, ridge - 0.004, 0, 0.021, 1, gold, tone(gold, 0.4), 8);
+      },
+      () => {
+        s.surface(SURFACE.timber);
+        farBox(s, -W, 0, -D, W, deck, D, wood, 'b');
+        farBox(s, -0.14, 0, D, 0.14, deck * 0.5, D + 0.12, wood, 'bk');
+        for (const [x, z] of posts)
+          farBox(s, x - 0.016, deck, z - 0.016, x + 0.016, top, z + 0.016, cream, 'bt');
+        s.surface(SURFACE.cloth);
+        farBox(s, -W + 0.03, deck, -D + 0.03, W - 0.03, top - 0.05, -D + 0.055, night, 'btrl');
+        s.surface(SURFACE.plain);
+        farBox(s, -0.09, deck + 0.15, -D + 0.055, 0.09, deck + 0.33, -D + 0.06, gold, 'btrlk');
+      },
+    );
+    // The canopy: a slope each way from its ridge, and a cloth hung in the two ends.
+    const canopy = {
+      x0: -W - 0.06,
+      x1: W + 0.06,
+      zb: 0,
+      yb: ridge,
+      colors: [rose, cream],
+      stripes: 12,
+    } as const;
+    awning(s, { ...canopy, zf: D + 0.08, yf: top, drop: 0.06 });
+    awning(s, { ...canopy, zf: -D - 0.05, yf: top, drop: 0.045 });
+    s.surface(SURFACE.cloth);
+    for (const k of [-1, 1])
+      for (const d of [1, -1])
+        s.tri(
+          [k * (W + 0.05), top - 0.006, -D - 0.03],
+          [k * (W + 0.05), top - 0.006, D + 0.05],
+          [k * (W + 0.05), ridge - 0.012, 0],
+          d > 0 ? cream : tone(cream, -0.16),
+          [k * d, 0, 0],
+        );
+    s.surface(SURFACE.plain);
+    // A lantern at each front corner, lit every night.
     for (const x of [-W + 0.03, W - 0.03])
-      s.blob(x, top - 0.05, D + 0.0, 0.025, 0.03, 0.025, palette.lantern, 0);
-    s.glow(0);
-    return s.build();
+      smallLantern(
+        s,
+        flameBox(x - 0.021, top - 0.083, D - 0.021, x + 0.021, top - 0.022, D + 0.021),
+        palette.metal,
+        true,
+      );
+    return s.stand().build();
   },
   anchors: () => ({
     lights: [
@@ -280,116 +377,6 @@ export const STALL_COUNTER: { y: number; x0: number; x1: number; z: number } = {
   x0: -0.26,
   x1: 0.26,
   z: 0.08,
-};
-
-export const festivalStall: Kit = {
-  id: 'festival-stall',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 89);
-    const s = builder(opts);
-    const stripe = FESTIVAL_COLORS[Math.floor(rnd() * 4)]!;
-    // A counter of planks on a frame, a striped awning on four posts, a pennant-hung board, and a
-    // couple of barrels behind (the menu's goods are set on the counter by the festival layer).
-    s.surface(SURFACE.timber);
-    s.box(-0.3, 0, 0.02, 0.3, STALL_COUNTER.y - 0.02, 0.14, vary(palette.wood, rnd, 0.6));
-    s.box(-0.32, STALL_COUNTER.y - 0.02, 0.0, 0.32, STALL_COUNTER.y, 0.16, vary(palette.darkWood, rnd, 0.4));
-    for (const [x, z] of [
-      [-0.3, 0.14],
-      [0.3, 0.14],
-      [-0.3, -0.2],
-      [0.3, -0.2],
-    ] as const)
-      s.box(x - 0.015, 0, z - 0.015, x + 0.015, 0.62, z + 0.015, palette.timber);
-    s.surface(SURFACE.awning);
-    s.quad(
-      [-0.36, 0.62, -0.24],
-      [0.36, 0.62, -0.24],
-      [0.36, 0.54, 0.26],
-      [-0.36, 0.54, 0.26],
-      vary(stripe, rnd, 0.3),
-      [0, 1, 0.15],
-    );
-    s.quad(
-      [-0.36, 0.62, -0.24],
-      [0.36, 0.62, -0.24],
-      [0.36, 0.54, 0.26],
-      [-0.36, 0.54, 0.26],
-      vary(stripe, rnd, 0.3),
-      [0, -1, -0.15],
-    );
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      for (let i = 0; i < 6; i++) {
-        const x = -0.36 + i * 0.12;
-        s.tri(
-          [x, 0.54, 0.26],
-          [x + 0.12, 0.54, 0.26],
-          [x + 0.06, 0.49, 0.26],
-          i % 2 ? 0xf4ecdd : stripe,
-          [0, 0, 1],
-        );
-      }
-      // A chalked price board and two barrels at the back.
-      s.box(-0.12, 0.62, 0.1, 0.12, 0.72, 0.115, palette.ink);
-      s.box(-0.1, 0.64, 0.116, 0.1, 0.7, 0.118, 0xd8d0c0);
-      for (const x of [-0.18, 0.18]) {
-        s.cylinder(x, -0.12, 0.06, 0.065, 0, 0.16, vary(palette.wood, rnd, 0.5), 8);
-        s.cylinder(x, -0.12, 0.066, 0.066, 0.12, 0.135, palette.metal, 8);
-      }
-    });
-    return s.build();
-  },
-};
-
-// --- Table --------------------------------------------------------------------------------------
-
-export const festivalTable: Kit = {
-  id: 'festival-table',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 97);
-    const s = builder(opts);
-    const wood = vary(palette.wood, rnd, 0.5);
-    // A long trestle table under a checked cloth, benches both sides, jugs, a pie and a posy.
-    // Resting `bare` (no outlet with Treats in reach), the cloth and the spread are cleared away
-    // and the planks show: seats only.
-    const bare = restOf(opts) === 'bare';
-    s.surface(SURFACE.timber);
-    s.box(-0.32, 0.18, -0.08, 0.32, 0.2, 0.08, wood);
-    for (const x of [-0.27, 0.25]) s.box(x, 0, -0.06, x + 0.02, 0.18, 0.06, palette.timber);
-    for (const z of [-0.17, 0.17]) {
-      s.box(-0.32, 0.1, z - 0.035, 0.32, 0.12, z + 0.035, vary(wood, rnd, 0.4));
-      for (const x of [-0.27, 0.25]) s.box(x, 0, z - 0.025, x + 0.02, 0.1, z + 0.025, palette.timber);
-    }
-    const cloth = vary(0xe9a0a8, rnd, 0.2);
-    if (bare) {
-      // Three planks with dark seams where the cloth lay.
-      s.nearOnly(() => {
-        for (const z of [-0.027, 0.027])
-          s.box(-0.32, 0.2, z - 0.002, 0.32, 0.2015, z + 0.002, palette.darkWood);
-      });
-      s.surface(SURFACE.plain);
-      return s.build();
-    }
-    s.surface(SURFACE.awning);
-    s.box(-0.3, 0.2, -0.085, 0.3, 0.205, 0.085, cloth);
-    s.surface(SURFACE.plain);
-    s.nearOnly(() => {
-      for (let i = 0; i < 3; i++) {
-        const x = -0.2 + i * 0.2 + (rnd() - 0.5) * 0.04;
-        s.cylinder(x, (rnd() - 0.5) * 0.06, 0.02, 0.022, 0.205, 0.26, vary(0xc9b48a, rnd, 0.4), 6);
-      }
-      s.cylinder(0.1, 0.02, 0.045, 0.05, 0.205, 0.225, 0xd9a35a, 8);
-      s.cylinder(0.1, 0.02, 0.04, 0.0, 0.225, 0.235, 0xc98a45, 8);
-      s.cylinder(-0.08, -0.02, 0.015, 0.02, 0.205, 0.25, 0x9fb7c9, 6);
-      s.surface(SURFACE.flowers);
-      for (let i = 0; i < 3; i++)
-        s.blob(-0.08 + (i - 1) * 0.015, 0.27, -0.02, 0.018, 0.016, 0.018, FLOWERS[i]!, 0, PLAIN_BLOB);
-      s.surface(SURFACE.plain);
-    });
-    return s.build();
-  },
 };
 
 // --- Flower arch --------------------------------------------------------------------------------
@@ -734,25 +721,12 @@ export function garlandRun(s: ShapeBuilder, a: V3, b: V3, rnd: () => number, sty
   s.surface(SURFACE.plain);
 }
 
-/** A ring of fieldstones for a bonfire (the festival effects draw its flames over it). */
+/** The festival's own bonfire, laid and ringed with field stones (the festival effects draw its flames). */
 export function stoneRing(s: ShapeBuilder, rnd: () => number): void {
-  s.surface(SURFACE.plain);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    s.blob(Math.cos(a) * 0.32, 0.04, Math.sin(a) * 0.32, 0.07, 0.05, 0.07, vary(0x8a8780, rnd, 0.3), 0);
-  }
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI;
-    s.box(
-      Math.cos(a) * -0.14 - 0.02,
-      0.03,
-      Math.sin(a) * -0.14 - 0.02,
-      Math.cos(a) * 0.14 + 0.02,
-      0.07,
-      Math.sin(a) * 0.14 + 0.02,
-      0x4a3a2a,
-    );
-  }
+  s.surface(SURFACE.dirt);
+  s.cylinder(0, 0, 0.3, 0.27, 0, 0.014, 0x4a3a2e, 10);
+  ringOfStones(s, rnd, 0.32, 13);
+  laidLogs(s, rnd, 1.12);
 }
 
 // --- Festival pole --------------------------------------------------------------------------------

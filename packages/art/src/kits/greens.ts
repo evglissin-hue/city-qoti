@@ -1,11 +1,9 @@
-// The decor the I3 nature patterns unlock (content/natureDecor.ts): an arbor seat under
-// climbing roses, a see-saw and a rope swing on a frame (the pear tree and the reed bed are in
-// planted.ts). Centered on the origin, surface ids on every face.
+// The arbor seat (content/natureDecor.ts), under a climbing rose. The pear tree and the reed bed of the set are in
+// planted.ts, the see-saw and the swing in leisure.ts. Centered on the origin, surface ids on every face.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, panel } from '../shapes';
 import { SURFACE } from '../surface';
-import { footFlowers } from './blooms';
 import { CLIMB } from './climbers';
 import type { Kit } from './types';
 
@@ -49,55 +47,6 @@ export const arborSeat: Kit = {
     s.box(-0.205, 0.225, -0.118, 0.205, 0.26, -0.104, seat, 'bk');
     s.surface(SURFACE.plain);
     s.plant('climbing-rose', [0, 0, 0], seed, 1, 0, CLIMB.arbor);
-    return s.build();
-  },
-};
-
-export const seeSaw: Kit = {
-  id: 'see-saw',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 167);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    const paint = vary([0xe9707a, 0x8fb8d9, 0xf3d35b][Math.floor(rnd() * 3)]!, rnd, 0.3);
-    // A plank on a painted pivot, tipped down at one end, handles at both.
-    s.surface(SURFACE.timber);
-    s.box(-0.04, 0, -0.05, 0.04, 0.12, 0.05, paint);
-    beam(s, [-0.34, 0.03, 0], [0.34, 0.2, 0], 0.03, vary(palette.wood, rnd, 0.4));
-    for (const [x, y] of [
-      [-0.27, 0.05],
-      [0.27, 0.19],
-    ] as const) {
-      beam(s, [x, y, -0.04], [x, y + 0.08, -0.04], 0.008, palette.metal);
-      beam(s, [x, y, 0.04], [x, y + 0.08, 0.04], 0.008, palette.metal);
-      beam(s, [x, y + 0.08, -0.04], [x, y + 0.08, 0.04], 0.008, palette.metal);
-    }
-    s.surface(SURFACE.dirt);
-    s.blob(-0.32, 0.004, 0, 0.08, 0.004, 0.08, 0x9a7a52, 0);
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-};
-
-export const swing: Kit = {
-  id: 'swing',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 173);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // An A-frame of logs, a crossbar, two ropes and a seat; flowers at the frame's feet.
-    s.surface(SURFACE.timber);
-    for (const x of [-0.26, 0.26]) {
-      beam(s, [x, 0.02, -0.14], [x, 0.62, 0], 0.022, vary(palette.wood, rnd, 0.4));
-      beam(s, [x, 0.02, 0.14], [x, 0.62, 0], 0.022, vary(palette.wood, rnd, 0.4));
-    }
-    beam(s, [-0.3, 0.62, 0], [0.3, 0.62, 0], 0.024, palette.darkWood);
-    s.surface(SURFACE.plain);
-    for (const x of [-0.09, 0.09]) beam(s, [x, 0.61, 0], [x, 0.16, 0], 0.004, 0xbfa27a);
-    s.surface(SURFACE.timber);
-    s.box(-0.11, 0.14, -0.04, 0.11, 0.165, 0.04, vary(0x8fb8d9, rnd, 0.3));
-    for (const x of [-0.26, 0.26]) footFlowers(s, x, 0, 0.15, 3, x < 0 ? 1 : 4);
-    s.surface(SURFACE.plain);
     return s.build();
   },
 };

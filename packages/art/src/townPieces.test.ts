@@ -4,7 +4,8 @@ import { content } from '@qoti/content';
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { artKitId, kitById } from './kits';
-import { ROWING_BOAT_DRAFT } from './kits/garden';
+import { ROWING_BOAT_DRAFT } from './kits/boats';
+import { PIECE_BUDGETS } from './kits/pieceBudgets';
 
 /** Each piece and the height it should read as. */
 const PIECES: Readonly<Record<string, readonly [min: number, max: number]>> = {
@@ -41,7 +42,7 @@ describe('the Town pieces', () => {
       for (let seed = 1; seed <= 5; seed++) {
         const near = kit.build({ seed });
         const far = kit.build({ seed, lod: 'low' });
-        expect(tris(near), 'near').toBeLessThanOrEqual(400);
+        expect(tris(near), 'near').toBeLessThanOrEqual(PIECE_BUDGETS[id]?.[0] ?? 400);
         expect(tris(far), 'far').toBeGreaterThan(0);
         expect(tris(far), 'far').toBeLessThanOrEqual(tris(near) * 0.45);
         const a = boundsOf(near);

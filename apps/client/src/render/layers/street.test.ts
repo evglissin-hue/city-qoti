@@ -14,12 +14,14 @@ import { PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 import { atReferenceSpeed, describeReading, hostSpeed } from '../../../../../tools/measure/hostSpeed';
 import type { Mirror } from '../../state/mirror';
+import { decorVariant } from '../decorVariant';
 import { createWorldEnv } from '../env';
 import { lampTown } from '../lighting';
 import { chunkOf, plantingBoard } from '../plantingBoard';
 import {
   eraPiece,
   pieceKey,
+  pieceLook,
   STREET_KITS,
   STREET_LIGHT_SOURCE,
   STYLES,
@@ -394,5 +396,18 @@ describe('streetLayer', () => {
     expect(beds.size).toBeGreaterThanOrEqual(pots.length);
     expect(new Set([...beds].map((b) => b.planting)).size).toBeGreaterThan(1);
     for (const b of beds) expect(b.planting.sown.length).toBeGreaterThan(3);
+  });
+});
+
+describe('a street bench’s look', () => {
+  it('is the look a player’s bench has on that spot, and a lamp has only the one', () => {
+    for (const [x, z] of [
+      [20.5, 31.25],
+      [64.75, 12.5],
+      [101.5, 88.5],
+    ] as const) {
+      expect(pieceLook({ kit: 'bench', x, z })).toBe(decorVariant('bench', x * TILE_FP, z * TILE_FP));
+      expect(pieceLook({ kit: 'street-lamp', x, z })).toBe(0);
+    }
   });
 });

@@ -15,31 +15,38 @@ interface Spec {
 }
 
 const SPECS: Spec[] = [
-  { id: 'yard-woodpile', size: { w: 0.21, d: 0.18, h: 0.25 } },
-  { id: 'yard-nets', big: true, size: { w: 0.7, h: 0.5 } },
-  { id: 'yard-loaf-tray', size: { w: 0.3, d: 0.12 } },
-  { id: 'yard-cloth-frame', big: true, size: { w: 0.6, h: 0.55 } },
-  { id: 'yard-chair-half', size: { w: 0.3 } },
+  // Every log split to a shape of its own; a net is its lines, so one sees through it.
+  { id: 'yard-woodpile', size: { w: 0.21, d: 0.18, h: 0.25 }, near: 260 },
+  { id: 'yard-nets', big: true, size: { w: 0.7, h: 0.5 }, near: 900 },
+  // Round loaves slashed across the top; cloth that hangs over its rail in folds; legs that were turned.
+  { id: 'yard-loaf-tray', size: { w: 0.3, d: 0.12 }, near: 300 },
+  { id: 'yard-cloth-frame', big: true, size: { w: 0.6, h: 0.55 }, near: 620 },
+  { id: 'yard-chair-half', size: { w: 0.3 }, near: 300 },
   { id: 'yard-skep', size: { w: 0.16, h: 0.22 } },
-  { id: 'yard-pram', size: { d: 0.3 } },
+  // A wicker tub, a hood on its hoops, a blanket and four wheels with spokes in them.
+  { id: 'yard-pram', size: { d: 0.3 }, near: 640 },
   { id: 'yard-boots', size: { w: 0.12 } },
-  // The cat sculpted as a cat, round two finer: measured 729 (loaf) to 889 (sitting) near.
+  // The cat sculpted as a cat, whiskers and all: measured 454 (curled) to 1,242 (sitting) near.
   { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 1250 },
-  { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
+  // Everything on it hangs from its pegs and folds as it falls.
+  { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 }, near: 900 },
   { id: 'yard-sign', size: { h: 0.5 } },
-  { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 } },
-  { id: 'yard-lamp', size: { h: 0.45 } },
+  { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 }, near: 420 },
+  // A real lantern on a crooked post, a coopered butt and a joined barrow: an edge and a hoop more each.
+  { id: 'yard-lamp', size: { h: 0.45 }, near: 200 },
   { id: 'yard-sill-lamp', size: { w: 0.08 } },
-  { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 } },
-  { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 } },
-  { id: 'yard-wheelbarrow', size: { d: 0.35 } },
-  { id: 'goods-sacks', size: { w: 0.3 } },
-  { id: 'goods-display', big: true, size: { w: 0.55, h: 0.3 } },
-  { id: 'goods-churns', size: { w: 0.25 } },
-  { id: 'goods-apple-crate', size: { w: 0.22 } },
-  { id: 'goods-candle-rack', size: { w: 0.3 } },
-  { id: 'goods-fleece', size: { w: 0.3 } },
-  { id: 'goods-fish-rack', size: { w: 0.4 } },
+  { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 }, near: 280 },
+  { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 }, near: 520 },
+  { id: 'yard-wheelbarrow', size: { d: 0.35 }, near: 720 },
+  // What a trade sets out is made as it is anywhere: tied sacks, slatted crates, loaves with their crusts slashed.
+  { id: 'goods-sacks', size: { w: 0.3 }, near: 420 },
+  { id: 'goods-display', big: true, size: { w: 0.55, h: 0.3 }, near: 1500 },
+  { id: 'goods-churns', size: { w: 0.25 }, near: 560 },
+  { id: 'goods-apple-crate', size: { w: 0.22 }, near: 400 },
+  { id: 'goods-candle-rack', size: { w: 0.3 }, near: 420 },
+  // Six fleeces rolled up, each swelled round its cord with the turns of the roll on its end.
+  { id: 'goods-fleece', size: { w: 0.3 }, near: 1200 },
+  { id: 'goods-fish-rack', size: { w: 0.4 }, near: 380 },
 ];
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
@@ -190,10 +197,10 @@ describe('yard and goods pieces (V3A)', () => {
         expect(y).toBeLessThanOrEqual(b[4]!);
         expect(z).toBeGreaterThanOrEqual(b[2]!);
         expect(z).toBeLessThanOrEqual(b[5]!);
-        // The flame is lit: some vertex carries glow 2 near that height.
+        // The flame is lit: some vertex carries a night glow (2 and its light) near that height.
         const g = kit.build({ seed }).getAttribute('glow');
         expect(
-          Array.from(g.array).some((v) => v === 2),
+          Array.from(g.array).some((v) => Math.floor(v) === 2),
           id,
         ).toBe(true);
       }

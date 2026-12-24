@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// What is planted in a piece costs no draw: twenty beds are one batch of stones, twenty pots a batch a kind of
-// pot, and wildflowers, which have nothing made in them, none at all.
+// What is planted in a piece costs no draw, and what is made of it is in the one draw all decor shares, a kind
+// of pot being a look in it; wildflowers, which have nothing made in them, are not in it at all.
 import type { DecorView } from '@qoti/sim';
-import { PerspectiveCamera, Scene, type InstancedMesh } from 'three';
+import { PerspectiveCamera, Scene, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CHUNKS_PER_SIDE, TILE_FP } from '@qoti/sim';
 import { Mirror } from '../../state/mirror';
@@ -20,7 +20,7 @@ const piece = (id: number, def: string, fx: number, fz: number): DecorView => ({
 });
 
 describe('flower pieces in the decor layer', () => {
-  it('draws twenty beds in one batch, twenty pots in at most three and wildflowers in none', () => {
+  it('draws twenty beds alike, twenty pots in at most three looks and wildflowers in none, all in one draw', () => {
     const mirror = new Mirror();
     for (let i = 0; i < 20; i++) {
       const x = Math.round((90 + i * 0.7) * TILE_FP);
@@ -44,11 +44,13 @@ describe('flower pieces in the decor layer', () => {
       env,
     });
     layer.frame?.(0.016);
-    const names: string[] = [];
+    const batches: Object3D[] = [];
     scene.traverse((o) => {
-      const m = o as InstancedMesh;
-      if (m.isInstancedMesh && m.name.endsWith(':high')) names.push(m.name);
+      if (o.userData.standing) batches.push(o);
     });
+    expect(batches).toHaveLength(1);
+    const standing = (batches[0]!.userData.standing as () => { key: string; shown: boolean }[])();
+    const names = [...new Set(standing.map((p) => p.key))];
     const of = (def: string): string[] => names.filter((n) => n.startsWith(def));
     expect(of('wildflowers')).toHaveLength(0);
     expect(of('flower-bed')).toHaveLength(1);

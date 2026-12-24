@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The decor layer: what grows in a piece goes on the planting board, and what is left keeps a far level.
 import type { DecorView, SimEvent } from '@qoti/sim';
-import { PerspectiveCamera, Scene, type InstancedMesh } from 'three';
+import { PerspectiveCamera, Scene, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
 import { TILE_FP } from '@qoti/sim';
@@ -43,20 +43,23 @@ function setup() {
   const layer = decorLayer();
   layer.init(ctx);
   layer.frame?.(0.016);
-  const meshes = (): string[] => {
+  /** What is drawn, a name a piece: what stands in the one batch, and any mesh beside it. */
+  const drawn = (): string[] => {
     const names: string[] = [];
     scene.traverse((o) => {
-      if ((o as InstancedMesh).isInstancedMesh) names.push(o.name);
+      const standing = o.userData.standing as (() => { key: string }[]) | undefined;
+      if (standing) names.push(...standing().map((p) => p.key.split('~')[0]!));
+      else if ((o as Mesh).isMesh) names.push(o.name);
     });
     return names;
   };
-  return { layer, mirror, meshes, beds: (): Bed[] => [...plantingBoard(mirror).in(chunkOf(96.5, 96.5))] };
+  return { layer, mirror, drawn, beds: (): Bed[] => [...plantingBoard(mirror).in(chunkOf(96.5, 96.5))] };
 }
 
 describe('what grows in a piece of decor', () => {
-  it('stands on the planting board where the piece does, and costs no mesh of its own', () => {
-    const { meshes, beds } = setup();
-    expect(meshes()).toEqual(['bench:high']);
+  it('stands on the planting board where the piece does, and has no part in the batch', () => {
+    const { drawn, beds } = setup();
+    expect(drawn()).toEqual(['bench']);
     const [bed] = beds();
     expect(bed!.planting.woody.map((p) => p.id)).toEqual(['cherry']);
     expect(bed!.matrix.elements[12]).toBeCloseTo(96.5, 5);
