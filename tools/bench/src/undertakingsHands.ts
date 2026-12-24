@@ -37,6 +37,7 @@ import { watchedChunks } from '../../../packages/sim/src/systems/nature/wildlife
 import { goodPossible } from '../../../packages/sim/src/systems/townbook/achievable';
 import { doorFront } from '../../../packages/sim/src/rules/reach';
 import { findById } from '../../../packages/sim/src/state/entities';
+import { reachOf } from '../../../packages/sim/src/state/reach';
 import { advisors, type Advisor } from './advisors';
 import type { Hamlet } from './hamlet';
 import { Planner } from './planner';
@@ -87,11 +88,14 @@ export class Hands {
   /** Lays up to `n` of a piece within `reach` steps of a tile, nearest first. Returns how many went down. */
   lay(def: string, tile: number, n: number, reach = 2): number {
     const [cx, cz] = [tile % MAP_SIZE, Math.floor(tile / MAP_SIZE)];
+    // Nobody puts a bench where there is no way to it.
+    const walked = content.decorById.get(def)?.seats ? reachOf(this.w) : null;
     let laid = 0;
     for (let r = 0; r <= reach && laid < n; r++)
       for (let dz = -r; dz <= r && laid < n; dz++)
         for (let dx = -r; dx <= r && laid < n; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          if (walked && walked[at(cx + dx, cz + dz)] !== 1) continue;
           const [fx, fz] = [(cx + dx) * FP + HALF, (cz + dz) * FP + HALF];
           if (this.send({ t: 'decor.place', def, fx, fz, rot: 0 })) laid++;
         }

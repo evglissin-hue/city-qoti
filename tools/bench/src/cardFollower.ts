@@ -30,6 +30,7 @@ import {
 } from '@qoti/sim';
 import { Water } from '../../../packages/sim/src/map/layers';
 import { MAX_BRIDGE_TILES } from '../../../packages/sim/src/rules/road';
+import { reachOf } from '../../../packages/sim/src/state/reach';
 import { command, findSpot, runTicks, type Hamlet } from './hamlet';
 import { handDoes } from './pair/duetHands';
 import { pathToRoad, Planner } from './planner';
@@ -150,14 +151,18 @@ export class Follower {
     if (!content.decorById.has(def)) return false;
     const [x, z] = mid(r);
     const reach = Math.max(r[2] - r[0], r[3] - r[1]) + n + 2;
-    const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) =>
-      inside(gap(Math.floor(fx / TILE_FP), Math.floor(fz / TILE_FP), r), n),
-    );
+    // Nobody puts a bench where there is no way to it.
+    const walked = content.decorById.get(def)!.seats ? reachOf(this.w) : null;
+    const comes = (tx: number, tz: number): boolean => !walked || walked[tz * MAP_SIZE + tx] === 1;
+    const spot = this.p.decorSpot(def, x, z, reach, (fx, fz) => {
+      const [tx, tz] = [Math.floor(fx / TILE_FP), Math.floor(fz / TILE_FP)];
+      return inside(gap(tx, tz, r), n) && comes(tx, tz);
+    });
     if (spot && this.do({ t: 'decor.place', def, fx: spot[0], fz: spot[1], rot: 0 }, seat)) return true;
     // The planner keeps pieces off plots; somebody asked for one here puts it where it will go.
     for (let tz = r[1] - n; tz <= r[3] + n; tz++)
       for (let tx = r[0] - n; tx <= r[2] + n; tx++) {
-        if (!inside(gap(tx, tz, r), n)) continue;
+        if (!inside(gap(tx, tz, r), n) || !comes(tx, tz)) continue;
         const fx = tx * TILE_FP + TILE_FP / 2;
         const fz = tz * TILE_FP + TILE_FP / 2;
         if (this.do({ t: 'decor.place', def, fx, fz, rot: 0 }, seat)) return true;
