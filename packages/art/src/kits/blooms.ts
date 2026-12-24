@@ -187,14 +187,14 @@ export const POSIES: readonly (readonly number[])[] = [
   [0xe4728a, 0xfaf1e4, 0xa58bd0, 0xc9485a],
   // Sunny: buttercup, cream, apricot, cornflower.
   [0xf3c542, 0xfbf0d8, 0xef9a5a, 0x5f86cf],
-  // Cool: cornflower, white, violet, sky.
-  [0x5b80d2, 0xf6f3ea, 0x8a6cc8, 0x93b9e6],
+  // Cool, with a rose in it: cornflower, white, violet.
+  [0x5b80d2, 0xf6f3ea, 0xe4728a, 0x8a6cc8],
   // Hot: geranium, orange, gold, magenta.
   [0xdd4b3c, 0xef8a3c, 0xf4c84a, 0xc9447e],
   // An old border: violet, rose, blue, cream.
   [0x9a78d0, 0xf09ab4, 0x6a8fdc, 0xfbf3e0],
-  // White, with one thing in it that is not.
-  [0xfaf6ea, 0xf6f3ea, 0xb9cbe8, 0xe4728a],
+  // White and blush, with one thing in it that is neither.
+  [0xfaf6ea, 0xf3b6c4, 0xf6f3ea, 0xf3c542],
 ];
 
 /** The posy a place takes, from its seed. */

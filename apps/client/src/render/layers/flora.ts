@@ -208,7 +208,7 @@ uniform float uSnow;
 uniform float uStorm;
 uniform float uNight;
 varying vec2 vQCell;
-varying vec3 vQLook;
+varying vec4 vQLook;
 varying vec3 vQGlow;
 vec3 qStands;
 ${LIGHT_MAP_GLSL}
@@ -224,7 +224,8 @@ vec3 transformed;
   float gone = garden
     ? uReach * ${GARDEN_REACH.toFixed(1)} * mix(0.62, 1.0, smoothstep(0.08, 0.34, aAt.w))
     : uReach * mix(0.79, 1.0, smoothstep(0.2, 0.55, aAt.w));
-  float size = aAt.w * (1.0 - smoothstep((garden ? 0.8 : 0.64) * gone, gone, distance(aAt.xyz, cameraPosition)));
+  float away = distance(aAt.xyz, cameraPosition);
+  float size = aAt.w * (1.0 - smoothstep((garden ? 0.8 : 0.64) * gone, gone, away));
   // Snow lies on what is low and leaves the tall standing in it (and somebody has dug the snowdrops out).
   size *= 1.0 - uSnow * (garden ? 0.25 : 0.75) * (1.0 - smoothstep(0.2, 0.42, aAt.w));
   // Turned to the eye, and leaning back from it as it looks down, so a head shows its face.
@@ -242,7 +243,7 @@ vec3 transformed;
   // Where it would be if it stood straight up.
   qStands = aAt.xyz + right * (stands.x * size * sign(aLook.w)) + vec3(0.0, up.y * stands.y * size, 0.0) + blown;
   vQCell = (aLook.xy + vec2(corner.x + 0.5, corner.y)) / vec2(${HERB_GRID[0].toFixed(1)}, ${HERB_GRID[1].toFixed(1)});
-  vQLook = vec3(garden ? -aLook.z : aLook.z, corner.y, gust);
+  vQLook = vec4(garden ? -aLook.z : aLook.z, corner.y, gust, garden ? smoothstep(12.0, 34.0, away) : 0.0);
   vQGlow = uNight > 0.01 ? qLamp(aAt.xz, 0.0) * (uNight * uNight * 1.05) : vec3(0.0);
 }
 `;
@@ -296,7 +297,7 @@ export function createFloraMaterial(
           'uniform float uSnow;',
           'uniform float uNight;',
           'varying vec2 vQCell;',
-          'varying vec3 vQLook;',
+          'varying vec4 vQLook;',
           'varying vec3 vQGlow;',
         ].join('\n'),
       )
@@ -316,6 +317,8 @@ export function createFloraMaterial(
           // keeps its color.
           '  float green = clamp((c.g - max(c.r, c.b)) * 9.0, 0.0, 1.0) * (vQLook.x < 0.0 ? 0.35 : 1.0);',
           '  c = mix(c, vec3(0.62, 0.43, 0.17) * (0.5 + 2.2 * c.g), green * max(uSward.y * 0.72, uAutumn * 0.8));',
+          // From afar a meadow flower is a spot of its petal; a plant in a border is that over its leaves.
+          '  c = mix(c, vec3(0.07, 0.17, 0.045), vQLook.w * 0.88 * (1.0 - smoothstep(0.34, 0.7, vQLook.y)));',
           '  c *= abs(vQLook.x) * (0.72 + 0.36 * vQLook.y);',
           '  c = mix(c, vec3(0.86, 0.89, 0.94), uSnow * 0.55 * smoothstep(0.35, 0.95, vQLook.y));',
           '  c *= 1.0 + 0.12 * vQLook.z;',

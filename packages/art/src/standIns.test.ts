@@ -14,6 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import type { BufferGeometry } from 'three';
+import { plantingOf } from './geometry';
 import { artKitId, kits } from './kits';
 import { constructionGeometry } from './kits/construction';
 import type { Kit, KitBuildOptions } from './kits/types';
@@ -91,6 +92,9 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
       solidY = Math.min(solidY, y);
     }
   }
+  // (What a kit plants stands on the ground as what it draws does: a verge is nothing else.)
+  const grows = plantingOf(g);
+  for (const p of [...grows.woody, ...grows.sown]) minY = Math.min(minY, p.at[1]);
   if (badNormals) out.push(`${badNormals} normals not unit length`);
   for (let t = 0; t + 2 < pos.count; t += 3) {
     if (surf.getX(t) !== 0) continue;
