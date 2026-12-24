@@ -334,9 +334,11 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
   const slot = Math.floor(inp.hour * 2);
   const g = (salt: number, i = 0) =>
     hash2(day * 13 + i, slot * 7 + Math.floor(inp.focusX / 24) * 5, salt + Math.floor(inp.focusZ / 24) * 11);
-  // A fox crossing: a straight run over open ground past the focus, now and then.
+  // A fox going by, now and then: a straight run past the focus, along a hedge or the edge of a wood if there is one.
   if (about.has('fox') && cap.fox > 0 && g(41) < 0.7) {
-    for (let t = 0; t < 40; t++) {
+    let best: Wild | null = null;
+    let most = -1;
+    for (let t = 0; t < 60; t++) {
       const sx = Math.floor(inp.focusX + (g(42, t) - 0.5) * WILD_REACH * 1.6);
       const sz = Math.floor(inp.focusZ + (g(43, t) - 0.5) * WILD_REACH * 1.6);
       const a = g(44, t) * Math.PI * 2;
@@ -344,14 +346,23 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
       const ex = sx + Math.sin(a) * len;
       const ez = sz + Math.cos(a) * len;
       let clear = true;
+      // How much of its way has a hedge, a wood's edge or a wall beside it: a fox does not care to be seen.
+      let cover = 0;
       for (let s = 0; s <= len && clear; s++) {
         const x = Math.floor(sx + 0.5 + Math.sin(a) * s);
         const z = Math.floor(sz + 0.5 + Math.cos(a) * s);
         const ok = inMap(x, z) && !m.water(x, z) && !m.occupant(x, z) && !m.road(x, z) && !m.tree(x, z);
         if (!ok) clear = false;
+        const side = (k: number): boolean => {
+          const [bx, bz] = [x + Math.round(Math.cos(a) * k), z - Math.round(Math.sin(a) * k)];
+          return inMap(bx, bz) && (m.tree(bx, bz) > 0 || m.occupant(bx, bz) > 0);
+        };
+        if (side(1) || side(-1)) cover += 1;
+        else if (side(2) || side(-2)) cover += 0.6;
       }
-      if (!clear) continue;
-      out.push({
+      if (!clear || cover / len <= most) continue;
+      most = cover / len;
+      best = {
         kind: 'fox',
         seed: Math.floor(g(45, t) * 1e6),
         x: sx + 0.5,
@@ -359,9 +370,9 @@ export function planWildlife(m: WildReader, inp: WildPlanInput): Wild[] {
         cx: ex + 0.5,
         cz: ez + 0.5,
         scale: 1,
-      });
-      break;
+      };
     }
+    if (best) out.push(best);
   }
   // A murmuration over the nearest field (or open ground), well up in the sky.
   if (about.has('starling') && cap.starling > 0) {

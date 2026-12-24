@@ -183,8 +183,10 @@ interface StorkPools {
   body: FramePool;
   legs: FramePool;
   head: FramePool;
+  ahead: FramePool;
   wing: FramePool;
 }
+const storkParts = (pl: StorkPools): FramePool[] => [pl.body, pl.legs, pl.head, pl.ahead, pl.wing];
 
 /** Every home's chimney top, in world units (the first smoke anchor of each built home). */
 export function chimneysOf(mirror: LayerContext['mirror']): Chimney[] {
@@ -258,7 +260,14 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     if (!pl) {
       const art = storkArt(near ? 'near' : 'far');
       const make = (g: BufferGeometry) => new FramePool(ctx!.scene, g, ctx!.figures ?? ctx!.material, 4);
-      pl = { art, body: make(art.body), legs: make(art.legs), head: make(art.head), wing: make(art.wing) };
+      pl = {
+        art,
+        body: make(art.body),
+        legs: make(art.legs),
+        head: make(art.head),
+        ahead: make(art.ahead),
+        wing: make(art.wing),
+      };
       storks.set(key, pl);
     }
     return pl;
@@ -425,7 +434,8 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     );
     pl.body.push(base);
     pushPart(pl.legs, pl.art.hip, 1.42 * Math.min(1, a.out * 3));
-    pushPart(pl.head, pl.art.neck, 1.15 * Math.min(1, a.out * 3));
+    if (a.out > 0.12) pushPart(pl.ahead, pl.art.neck, 0.5 * (1 - Math.min(1, a.out * 3)));
+    else pushPart(pl.head, pl.art.neck, 0.5 * a.out);
     pushWings(pl.wing, pl.art.shoulder, beat);
     birdsShown.stork++;
   }
@@ -830,7 +840,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     birdsSpots.stork = chimney ? [chimney.x, chimney.z, chimney.y] : null;
     birdsSpots.swallows.length = 0;
     birdsSpots.geese = null;
-    for (const pl of storks.values()) for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.begin();
+    for (const pl of storks.values()) for (const pool of storkParts(pl)) pool.begin();
     for (const pl of fliers.values()) for (const pool of parts(pl)) pool.begin();
     spade?.begin();
     clatterOn = false;
@@ -914,7 +924,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     }
     skein = env.critters === 'none' ? null : geeseAt(now.season, now.day, now.hour, now.year, seed);
     if (skein) drawGeese(skein, flierPools('goose'));
-    for (const pl of storks.values()) for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.finish();
+    for (const pl of storks.values()) for (const pool of storkParts(pl)) pool.finish();
     for (const pl of fliers.values()) for (const pool of parts(pl)) pool.finish();
     spade?.finish();
     starOn = drawStar(now);
@@ -1023,8 +1033,7 @@ export function birdsLayer(): RenderLayer & { setNear(distance: number): void } 
     },
     dispose() {
       unregister?.();
-      for (const pl of storks.values())
-        for (const pool of [pl.body, pl.legs, pl.head, pl.wing]) pool.dispose();
+      for (const pl of storks.values()) for (const pool of storkParts(pl)) pool.dispose();
       for (const pl of fliers.values()) for (const pool of parts(pl)) pool.dispose();
       spade?.dispose();
       if (star) {

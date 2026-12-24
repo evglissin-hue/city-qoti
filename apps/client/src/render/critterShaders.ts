@@ -327,7 +327,7 @@ void main() {
     if (hinge.z > 3.5) {
       // The wake lies on the water, and goes when the bird stops to feed.
       v.x *= 1.0 - under;
-      v.y = 0.003;
+      v.y = 0.011;
       if (young > 0.5) return;
     } else {
       if (hinge.z > 0.5) {

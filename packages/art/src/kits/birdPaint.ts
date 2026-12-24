@@ -862,6 +862,8 @@ export interface StorkArt {
   legs: BufferGeometry;
   /** Neck, head and bill, swinging about `neck`. */
   head: BufferGeometry;
+  /** The same stretched out ahead, as it flies. */
+  ahead: BufferGeometry;
   /** The right wing, hinged at x 0 (mirrored for the left). */
   wing: BufferGeometry;
   neck: V3;
@@ -973,6 +975,36 @@ export function storkOf(near: boolean): StorkArt {
       tip: 0xe2dccd,
     });
   }
+  // In the air the neck is held out straight, drooping a little, the bill along the line of it.
+  const ahead = new Hide(0.5);
+  ahead.skin({
+    rings: [
+      { p: [0, 0.335, 0.04], rx: 0, ry: 0 },
+      { p: [0, 0.336, 0.075], rx: 0.03, ry: 0.032 },
+      { p: [0, 0.332, 0.14], rx: 0.0195, ry: 0.0205 },
+      { p: [0, 0.324, 0.2], rx: 0.0165, ry: 0.0165 },
+      { p: [0, 0.321, 0.236], rx: 0.0225, ry: 0.021 },
+      { p: [0, 0.318, 0.258], rx: 0.0135, ry: 0.0125 },
+      { p: [0, 0.317, 0.268], rx: 0, ry: 0 },
+    ],
+    seg: near ? 8 : 5,
+    paint: STORK_WHITE,
+  });
+  ahead.bar(
+    [
+      [0, 0.318, 0.256],
+      [0, 0.313, 0.314],
+      [0, 0.306, 0.382],
+    ],
+    [0.0112, 0.0072, 0.0008],
+    near ? 6 : 4,
+    STORK_RED,
+  );
+  if (near)
+    for (const s of [-1, 1]) {
+      ahead.dab([s * 0.0198, 0.325, 0.247], [s, 0.1, 0.3], 0.0082, 6, STORK_BLACK);
+      bead(ahead, [s * 0.0206, 0.3255, 0.2475], [s, 0.15, 0.3], 0.0036);
+    }
   const wing = wingOf(0.5, {
     lead: 0.07,
     trail: -0.07,
@@ -990,6 +1022,7 @@ export function storkOf(near: boolean): StorkArt {
     body: body.build(),
     legs: legs.build(),
     head: head.build(),
+    ahead: ahead.build(),
     wing,
     neck: [0, 0.335, 0.075],
     shoulder: [0.05, 0.34, 0.01],
