@@ -209,5 +209,5 @@ export const memorableWishes: readonly MemorableWish[] = [
 /** The Chronicle's line for a memory that gets one: `{what}` is the memory as it was written. */
 export const remembered: ChronicleTemplate = {
   kind: 'remembered',
-  text: ['At {place}: {what}', 'It was at {place}. {what}'],
+  text: ['At {place}: {what}', 'It was at {place}. {what}', '{what} That was at {place}.'],
 };

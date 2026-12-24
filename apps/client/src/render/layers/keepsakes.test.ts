@@ -84,12 +84,15 @@ describe('where a keepsake stands', () => {
       geo.computeBoundingBox();
       return { hook: k!.matrix.elements[13]!, ...geo.boundingBox! };
     };
-    for (const kind of ['picnic', 'raid-turned', 'wedding', 'newcomers']) {
+    for (const kind of ['picnic', 'raid-turned', 'wedding']) {
       const { hook, min, max } = box([memory(kind, at(40, 40))], true);
       expect(max.y, kind).toBeGreaterThan(hook - 0.03);
       expect(min.y, kind).toBeLessThan(hook - 0.02);
       expect(min.y, kind).toBeGreaterThan(hook - 0.15);
     }
+    // A painted pebble has nothing to hang by: it sits on the rail.
+    const pebble = box([memory('newcomers', at(40, 40))], true);
+    expect(Math.abs(pebble.min.y - pebble.hook)).toBeLessThan(0.02);
     const { hook, min } = box([memory('picnic', at(40, 40))], false);
     expect(min.y).toBeCloseTo(hook - STAKE - STAKE_SUNK, 2);
   });

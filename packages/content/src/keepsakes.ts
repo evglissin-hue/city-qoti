@@ -151,7 +151,7 @@ const handKeepsakes: Readonly<Record<string, { keepsake: KeepsakeShape; leaves: 
   },
   'long-story': {
     keepsake: 'feather',
-    leaves: 'a quill, worn down to nothing',
+    leaves: 'a pen, worn down to nothing',
     tells: {
       gruff: 'It could have been shorter.',
       warm: 'We all knew the end before it came, and we all pretended.',
