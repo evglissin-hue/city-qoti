@@ -6,6 +6,7 @@ import {
   CLIPPED_SHAPES,
   HEDGE_SHAPES,
   HERBS,
+  IVY,
   kitById,
   ShapeBuilder,
   type HerbId,
@@ -49,6 +50,7 @@ const SHRUBS: readonly PlantKind[] = [
   { id: 'hedge-box', shade: GARDEN.box, shapes: HEDGE_SHAPES },
   { id: 'hedge-rose', shade: GARDEN.rose, shapes: HEDGE_SHAPES },
   { id: 'hedge-thorn', shade: GARDEN.hawthorn, shapes: HEDGE_SHAPES },
+  { id: 'ivy', shade: GARDEN.ivy, shapes: IVY.shapes },
   { id: 'wisteria', shade: GARDEN.wisteria, shapes: CLIMB_SHAPES },
 ];
 

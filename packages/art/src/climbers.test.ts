@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { kitById } from './kits';
-import { ARCH, CLIMB, CLIMB_SHAPES } from './kits/climbers';
+import { ARCH, CLIMB, CLIMB_SHAPES, IVY } from './kits/climbers';
 import { GROWS } from './kits/trees';
 
 const KINDS = ['climbing-rose', 'creeper', 'wisteria'] as const;
@@ -50,6 +50,24 @@ describe('what climbs', () => {
       // (The wall is at z 0: nothing grows into the room behind it.)
       expect(g.boundingBox!.min.z, `shape ${shape}`).toBeGreaterThan(-0.06);
       expect(g.boundingBox!.max.z, `shape ${shape}`).toBeLessThan(0.16);
+    }
+  });
+
+  it('ivy is a patch flat on a wall, wider at its foot, that keeps its leaves', () => {
+    for (let shape = 0; shape < IVY.shapes; shape++) {
+      const [high, low] = [build('ivy', shape), build('ivy', shape, 'low')];
+      expect(high.getAttribute('position').count / 3).toBeLessThanOrEqual(320);
+      expect(low.getAttribute('position').count / 3).toBeLessThanOrEqual(48);
+      high.computeBoundingBox();
+      const { min, max } = high.boundingBox!;
+      expect(min.y).toBeLessThan(0.05);
+      expect(max.y).toBeGreaterThan(IVY.high - 0.1);
+      expect(max.y).toBeLessThan(IVY.high + 0.1);
+      expect(max.x - min.x).toBeGreaterThan(IVY.wide * 0.8);
+      expect(max.x - min.x).toBeLessThan(IVY.wide * 1.6);
+      expect(min.z).toBeGreaterThan(-0.06);
+      expect(max.z).toBeLessThan(0.16);
+      expect(what(high).has(GROWS.petal)).toBe(false);
     }
   });
 

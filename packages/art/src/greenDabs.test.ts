@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Dabs from './dabs';
 import { plantingOf, seeded, ShapeBuilder, vary, type Lod } from './geometry';
 import { kitById } from './kits';
-import { hedgeRun, ivyPart, IVY, IVY_LIGHT } from './kits/details';
+import { hedgeRun, ivyLeaves, ivyPart, IVY, IVY_LIGHT } from './kits/details';
 import { HEDGE_PART } from './kits/hedges';
 import { facePoint, type Face } from './kits/parts';
 import { SURFACE } from './surface';
@@ -93,12 +93,14 @@ describe('the ivy on a wall and the hedge of a garden', () => {
           [0.05, 0.95, 1.2],
           [0, 0.1, 0.2],
         ] as const) {
-          const a = counted(5);
-          const b = counted(5);
-          ivyPart(new ShapeBuilder(lod), f, u0, u1, top, a.rnd);
-          refIvy(new ShapeBuilder(lod), f, u0, u1, top, b.rnd);
-          expect(a.draws(), `${lod} ${f.dir} ${u0}`).toBe(b.draws());
-          expect(a.rnd()).toBe(b.rnd());
+          for (const draw of [ivyPart, ivyLeaves]) {
+            const a = counted(5);
+            const b = counted(5);
+            draw(new ShapeBuilder(lod), f, u0, u1, top, a.rnd);
+            refIvy(new ShapeBuilder(lod), f, u0, u1, top, b.rnd);
+            expect(a.draws(), `${lod} ${f.dir} ${u0}`).toBe(b.draws());
+            expect(a.rnd()).toBe(b.rnd());
+          }
         }
       }
     }
@@ -126,15 +128,35 @@ describe('the ivy on a wall and the hedge of a garden', () => {
       }
   });
 
-  it('the far ivy writes nothing, as before', () => {
+  it('ivy up a house is one patch planted at the foot of its wall and turned to face out, near and far', () => {
+    for (const lod of LODS)
+      for (const f of FACES) {
+        const s = new ShapeBuilder(lod);
+        ivyPart(s, f, 0.1, 0.4, 0.85, seeded(1));
+        expect(s.triangles).toBe(0);
+        const { woody } = plantingOf(s.build());
+        expect(woody.map((p) => p.id)).toEqual(['ivy']);
+        const p = woody[0]!;
+        const across = f.dir[0] === 'z' ? 0 : 2;
+        expect(p.at[across]).toBeCloseTo(0.25, 6);
+        expect(p.at[2 - across]).toBeCloseTo(f.plane, 6);
+        // (What faces +z in the plant looks out of the wall.)
+        const out = [Math.sin(p.yaw), Math.cos(p.yaw)];
+        const want = { 'x+': [1, 0], 'x-': [-1, 0], 'z+': [0, 1], 'z-': [0, -1] }[f.dir];
+        expect(out[0]).toBeCloseTo(want[0]!, 6);
+        expect(out[1]).toBeCloseTo(want[1]!, 6);
+      }
+  });
+
+  it('the far ivy of a wall writes nothing, as before', () => {
     const s = new ShapeBuilder('low');
-    ivyPart(s, FACES[0]!, 0.1, 0.4, 0.85, seeded(1));
+    ivyLeaves(s, FACES[0]!, 0.1, 0.4, 0.85, seeded(1));
     expect(s.triangles).toBe(0);
   });
 
-  it('near, the ivy is all leaves', () => {
+  it('near, it is all leaves', () => {
     const ivy = new ShapeBuilder('high');
-    ivyPart(ivy, FACES[0]!, 0.1, 0.5, 1, seeded(2));
+    ivyLeaves(ivy, FACES[0]!, 0.1, 0.5, 1, seeded(2));
     expect(ivy.triangles).toBeGreaterThan(0);
     expect(leafTriangles(ivy)).toBe(ivy.triangles);
   });

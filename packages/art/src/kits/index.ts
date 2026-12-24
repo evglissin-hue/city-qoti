@@ -206,6 +206,7 @@ export const kits: readonly Kit[] = [
   Ep.innKit,
   Se.ironBench,
   Fn.ironRailing,
+  Cb.ivy,
   Ke.keepsakeBraid,
   Ke.keepsakeCap,
   Ke.keepsakeChalk,

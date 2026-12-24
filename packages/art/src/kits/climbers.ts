@@ -1,5 +1,5 @@
 // What climbs: roses over an arch and round a door, wisteria along the eaves, a creeper up the corner of a
-// house that goes crimson in October. Drawn for the crown material, as the hedges are, with the garden's own
+// house that goes crimson in October, ivy that does nothing of the kind. Drawn for the crown material, as the hedges are, with the garden's own
 // year (fruitTrees.ts says how). Each comes in the few shapes there is something to climb in this valley
 // (`CLIMB`), at the size of the thing it climbs, so a street of doors shares one row of the pool; a kit asks for
 // one with `ShapeBuilder.plant`.
@@ -31,6 +31,8 @@ export const CLIMB = {
   gate: 12,
 } as const;
 export const CLIMB_SHAPES = 13;
+/** Ivy asks for nothing to climb but a wall: a patch of it `IVY.wide` across and `IVY.high`, in two hands. */
+export const IVY = { wide: 0.36, high: 0.86, shapes: 2 } as const;
 /** The hoop a rose arch is: half its width, where it springs from and how far it rises over that. */
 export const ARCH = { wide: 0.22, spring: 0.42, rise: 0.2 } as const;
 /** And the hoop over a garden gate. */
@@ -145,6 +147,23 @@ function strandsOf(shape: number, rnd: () => number): Strand[] {
   ];
 }
 
+/** The stems of a patch of ivy on a wall at z 0: up in the middle, out to both sides near the ground. */
+function ivyStrands(shape: number, rnd: () => number): Strand[] {
+  const d = shape ? -1 : 1;
+  const out: V3 = [0, 0, 1];
+  const stem = (r: number, ...path: readonly (readonly [number, number])[]): Strand => ({
+    path: path.map(([x, y], i): V3 => [d * (x + (i ? (rnd() - 0.5) * 0.02 : 0)), y, i ? 0.02 : 0.034]),
+    r,
+    out,
+  });
+  return [
+    stem(0.05, [-0.05, 0], [-0.08, 0.24], [-0.03, 0.46], [-0.07, 0.68], [-0.01, IVY.high - 0.04]),
+    stem(0.052, [0, 0], [0.07, 0.17], [0.06, 0.36], [0.11, 0.55], [0.09, 0.66]),
+    stem(0.046, [0.05, 0], [0.13, 0.09], [0.16, 0.22], [0.13, 0.34]),
+    stem(0.044, [-0.09, 0], [-0.15, 0.13], [-0.16, 0.31]),
+  ];
+}
+
 interface Sort {
   leaf: number;
   wood: number;
@@ -154,7 +173,7 @@ interface Sort {
   /** Leaves to a girth of its length. */
   thick: number;
 }
-const SORTS: Readonly<Record<'climbing-rose' | 'creeper' | 'wisteria', Sort>> = {
+const SORTS: Readonly<Record<'climbing-rose' | 'creeper' | 'ivy' | 'wisteria', Sort>> = {
   'climbing-rose': {
     leaf: 0x6c9a4c,
     wood: 0x86684c,
@@ -162,6 +181,7 @@ const SORTS: Readonly<Record<'climbing-rose' | 'creeper' | 'wisteria', Sort>> = 
     thick: 4.6,
   },
   creeper: { leaf: 0x66994a, wood: 0x7a6450, flower: [], thick: 6 },
+  ivy: { leaf: 0x4c7d42, wood: 0x6f5c4a, flower: [], thick: 3.6 },
   wisteria: { leaf: 0x86ab58, wood: 0x857262, flower: [0xb09ae6, 0xc9b8f2], tassels: true, thick: 3.6 },
 };
 
@@ -196,7 +216,7 @@ function climb(
   t.bake = false;
   const rnd = seeded(seed * 53 + 17);
   const leaf = vary(S.leaf, seeded(shape + 3), 0.5);
-  const strands = strandsOf(shape, rnd);
+  const strands = id === 'ivy' ? ivyStrands(shape, rnd) : strandsOf(shape, rnd);
   const highest = Math.max(...strands.flatMap((s) => s.path.map((p) => p[1])));
   const level = (y: number): number => 0.24 + 0.56 * Math.min(1, y / highest);
   if (solid) {
@@ -329,7 +349,8 @@ const climber = (id: keyof typeof SORTS): Kit => ({
   kind: 'nature',
   build: (opts) => {
     const asked = opts?.params?.['shape'];
-    const shape = typeof asked === 'number' ? Math.min(CLIMB_SHAPES - 1, Math.max(0, Math.floor(asked))) : 0;
+    const shapes = id === 'ivy' ? IVY.shapes : CLIMB_SHAPES;
+    const shape = typeof asked === 'number' ? Math.min(shapes - 1, Math.max(0, Math.floor(asked))) : 0;
     return climb(
       id,
       shape,
@@ -342,4 +363,5 @@ const climber = (id: keyof typeof SORTS): Kit => ({
 
 export const climbingRose = climber('climbing-rose');
 export const creeper = climber('creeper');
+export const ivy = climber('ivy');
 export const wisteria = climber('wisteria');

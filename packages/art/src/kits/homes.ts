@@ -4,17 +4,18 @@
 // the yard's (yard.ts): centered on the origin, base at y 0, in tile units, facing +z, the back (-z)
 // against the wall they stand at, with a near level and a far one. Random draws come before the
 // levels so both match.
-import { leafSpray } from './parts';
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
+import { cushion, sow } from './blooms';
 import { farBox, farCylinder } from './decorFar';
 import { bar, rod, tone } from './handwork';
 import { basket } from './laid';
 import { flameBox } from './lamplight';
 import { smallLantern } from './lanterns';
 import { buntingRun, FESTIVAL_COLORS, garlandRun, type GarlandStyle } from './festival';
+import { bulbOf, sortOf } from './sorts';
 import { sack as sackOf } from './stores';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { wheel } from './wheels';
@@ -58,7 +59,10 @@ const TOY_PAINT = [0xc23a32, 0x3f6fa8, 0xe2b33c, 0x5f8f4a] as const;
 
 // --- Pots in bloom (spring and summer) ----------------------------------------------------------
 
-/** Two or three terracotta pots in bloom, a tall one behind; `seed` picks sizes and colors. */
+/**
+ * Two or three terracotta pots in bloom, a tall one behind; `seed` picks sizes and colors. What is in them is
+ * sown (blooms.ts), as in any pot of the valley: a named flower, and the bulb that comes up there before it.
+ */
 export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
   const n = 2 + (Math.abs(seed) % 2);
   const pots = Array.from({ length: n }, (_, i) => {
@@ -72,6 +76,20 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
       bloom: pick(BLOOMS, seed + i * 3),
       leaf: vary(palette.leaf, rnd, 0.7),
     };
+  });
+  const grow = seeded(Math.abs(seed) * 53 + 11);
+  pots.forEach((p, i) => {
+    const main = sortOf(p.bloom, 0, grow());
+    const bulb = bulbOf(p.bloom, grow());
+    // The big one at the back is full; a small one has a plant in it and is glad of that.
+    const heads = i === 0 ? 3 : 2;
+    const turn = grow() * 6.28;
+    for (let k = 0; k < heads; k++) {
+      const a = turn + (k / heads) * 6.28;
+      const at: V3 = [p.x + Math.cos(a) * p.r * 0.42, p.h - 0.004, p.z + Math.sin(a) * p.r * 0.42];
+      sow(s, main, at, p.r * (2 + 0.5 * grow()), grow());
+      if (k < 2) sow(s, bulb, [at[0], at[1], p.z], bulb.tall * 0.62, grow());
+    }
   });
   s.levels(
     () => {
@@ -88,31 +106,15 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
           mixHex(p.pot, 0xffffff, 0.12),
           7,
         );
-        s.surface(SURFACE.leaf);
-        s.blob(p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.r * 1.15, p.leaf, 1);
-        leafSpray(s, p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.leaf, 3, 1);
-        s.surface(SURFACE.flowers);
-        for (let k = 0; k < 4; k++) {
-          const a = (k / 4) * Math.PI * 2 + p.x * 9;
-          s.blob(
-            p.x + Math.cos(a) * p.r * 0.6,
-            p.h + p.r * 1.05,
-            p.z + Math.sin(a) * p.r * 0.6,
-            p.r * 0.42,
-            p.r * 0.32,
-            p.r * 0.42,
-            p.bloom,
-            0,
-          );
-        }
+        cushion(s, p.x, p.h - 0.002, p.z, p.r * 1.12, p.r * 2.4, p.leaf);
       }
     },
     () => {
       for (const p of pots) {
         s.surface(SURFACE.terracotta);
         farCylinder(s, p.x, p.z, p.r * 0.8, p.r, 0, p.h, p.pot, 5);
-        s.surface(SURFACE.flowers);
-        farBox(s, p.x - p.r, p.h, p.z - p.r, p.x + p.r, p.h + p.r * 1.2, p.z + p.r, p.bloom);
+        s.surface(SURFACE.leaf);
+        farBox(s, p.x - p.r, p.h, p.z - p.r, p.x + p.r, p.h + p.r * 0.7, p.z + p.r, p.leaf);
       }
     },
   );

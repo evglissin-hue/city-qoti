@@ -589,7 +589,7 @@ const PAINT = (skirt: string): string => /* glsl */ `
     }
     if (what < 0.5) {
       // (An evergreen hardly minds the season.)
-      vec3 tint = mix(uSeasonTint, vec3(1.0), 0.85 * (qIs(kind, 1.0) + qIs(kind, 12.0)));
+      vec3 tint = mix(uSeasonTint, vec3(1.0), 0.85 * (qIs(kind, 1.0) + qIs(kind, 12.0) + qIs(kind, 17.0)));
       c *= tint;
       sun *= tint;
 #ifdef QOTI_LEAF_FALL
