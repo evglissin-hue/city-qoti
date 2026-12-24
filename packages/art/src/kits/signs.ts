@@ -230,7 +230,7 @@ export const BOARD_LOOKS = 3;
  * A paper pinned to a face at z, [x, y] its middle: a heading, lines of writing, now and then a picture or
  * a border, one corner curling away from the board.
  */
-function paper(
+export function paper(
   s: ShapeBuilder,
   x: number,
   y: number,

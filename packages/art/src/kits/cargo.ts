@@ -375,8 +375,8 @@ const casks: Loader = (s, b, rnd) => {
   lash(s, b, 0.01, b.y + 0.222, 0.8);
 };
 
-/** A fleece rolled up and corded, its end toward you: `r` is half its height. */
-export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () => number): void {
+/** A fleece rolled up and corded, its end toward you: `r` is half its height, `M` how many sides it has. */
+export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () => number, M = 10): void {
   const was = s.currentSurface;
   const [rx, ry, rz] = [r * 1.03, r * 0.86, r * 1.02];
   s.surface(SURFACE.plain);
@@ -391,14 +391,15 @@ export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () 
     [0.66, 0.94],
     [0.92, 0.7],
   ] as const;
-  const plump = turns.map(([t, k]) => [t, k * (0.97 + rnd() * 0.06)] as const);
+  const plump = turns
+    .filter((_, i) => M >= 10 || (i !== 1 && i !== 4))
+    .map(([t, k]) => [t, k * (0.97 + rnd() * 0.06)] as const);
   loft(
     s,
     plump.map(([t, k]) => [[x, y - (1 - k) * ry * 0.12, z + t * rz], k * rx, k * ry]),
-    10,
+    M,
     (_, up) => tone(wool, up > 0 ? 0.42 * up : 0.24 * up),
   );
-  const M = 10;
   for (const [n, [t, k]] of [
     [-1, plump[0]!],
     [1, plump[plump.length - 1]!],
@@ -432,8 +433,8 @@ export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () 
   const start = rnd() * TAU;
   rod(
     s,
-    Array.from({ length: 13 }, (_, i): V3 => {
-      const [a, q] = [start + (i / 12) * TAU * 1.6, 0.82 - (i / 12) * 0.68];
+    Array.from({ length: M + 3 }, (_, i): V3 => {
+      const [a, q] = [start + (i / (M + 2)) * TAU * 1.6, 0.82 - (i / (M + 2)) * 0.68];
       return [
         x + Math.cos(a) * q * k1 * rx,
         y - (1 - k1) * ry * 0.12 + Math.sin(a) * q * k1 * ry,
@@ -446,14 +447,14 @@ export function rolledFleece(s: ShapeBuilder, [x, y, z]: V3, r: number, rnd: () 
   );
   rod(
     s,
-    Array.from({ length: 11 }, (_, i): V3 => [
-      x + Math.cos((i / 10) * TAU) * rx * 0.915,
-      y - ry * 0.012 + Math.sin((i / 10) * TAU) * ry * 0.915,
+    Array.from({ length: M + 1 }, (_, i): V3 => [
+      x + Math.cos((i / M) * TAU) * rx * 0.915,
+      y - ry * 0.012 + Math.sin((i / M) * TAU) * ry * 0.915,
       z - rz * 0.1,
     ]),
     r * 0.046,
     0xa9875c,
-    { sides: 4 },
+    { sides: M >= 10 ? 4 : 3 },
   );
   s.surface(was);
 }

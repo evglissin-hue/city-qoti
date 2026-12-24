@@ -40,7 +40,6 @@ const BUILDING_BUDGETS: Record<string, number> = {
   smithy: 3500,
   storehouse: 6600,
   tavern: 7650,
-  'watch-house': 3050,
   weaver: 3650,
   // The two fronts the town puts on: the hall with its arcade, chamber, turret and clock tower (one to
   // a town), and the trading post, whose laid roof, name gable and glazed lookout the plain box had none of.
@@ -71,6 +70,10 @@ const BUILDING_BUDGETS: Record<string, number> = {
   'fishers-hut': 5900,
   'market-stall': 3600,
   'river-dock': 6850,
+  // The Watch's: a notice board, a rack of staffs, a shield and a bench before the house; a tower of lashed
+  // poles with every board of its rail.
+  'watch-house': 3900,
+  watchtower: 3250,
   well: 3050,
   woodcutter: 2750,
 };

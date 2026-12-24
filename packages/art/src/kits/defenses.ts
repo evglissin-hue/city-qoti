@@ -11,7 +11,7 @@ import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { shell, windowRow, windowStyle, type Built } from './buildings';
 import { ivyPart } from './details';
-import { bar, block, cobble, globe, lathe, rod, tone as shade } from './handwork';
+import { bar, block, cobble, cut, globe, lathe, off, rod, sheet, tone as shade, unit } from './handwork';
 import { doorSteps, flag, footFlowers, spire } from './landmark';
 import { finial, turret } from './massing';
 import {
@@ -24,8 +24,9 @@ import {
   kitBuilder,
   type Face,
 } from './parts';
-import { wallLantern, weathervane } from './props';
+import { bench, wallLantern, weathervane } from './props';
 import { roofPart, type RoofMaterial } from './roofs';
+import { paper } from './signs';
 import { customOf, streams, FLOWERS } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 
@@ -811,15 +812,6 @@ function watchtower(opts: KitBuildOptions | undefined): Built {
   const b = 0.86;
   const ta = 0.24;
   const tb = 0.76;
-  s.surface(SURFACE.stone);
-  for (const [x, z] of [
-    [a, a],
-    [b, a],
-    [a, b],
-    [b, b],
-  ] as const)
-    s.rbox(x - 0.07, 0, z - 0.07, x + 0.07, 0.08, z + 0.07, vary(palette.stone, rnd, 0.6), 0.015);
-  s.surface(SURFACE.timber);
   // Four splayed legs, cross braces on two levels.
   const legs: [V3, V3][] = [
     [
@@ -839,102 +831,253 @@ function watchtower(opts: KitBuildOptions | undefined): Built {
       [tb, deck, tb],
     ],
   ];
-  for (const [p, q] of legs) beam(s, p, q, 0.045, logs);
-  s.detail(() => {
-    const at = (leg: [V3, V3], t: number): V3 => [
-      leg[0][0] + (leg[1][0] - leg[0][0]) * t,
-      leg[0][1] + (leg[1][1] - leg[0][1]) * t,
-      leg[0][2] + (leg[1][2] - leg[0][2]) * t,
-    ];
-    for (const [i, j] of [
-      [0, 1],
-      [2, 3],
-      [0, 2],
-      [1, 3],
-    ] as const) {
-      beam(s, at(legs[i]!, 0.1), at(legs[j]!, 0.55), 0.018, vary(palette.wood, rnd, 0.5));
-      beam(s, at(legs[j]!, 0.1), at(legs[i]!, 0.55), 0.018, vary(palette.wood, rnd, 0.5));
-      beam(s, at(legs[i]!, 0.55), at(legs[j]!, 0.55), 0.02, logs);
-    }
-    // A ladder up the front.
-    const lz = 0.92;
-    for (const x of [0.42, 0.58]) beam(s, [x, 0, lz], [x, deck, tb + 0.04], 0.014, palette.wood);
-    for (let i = 1; i < 10; i++) {
-      const t = i / 10;
-      const z = lz + (tb + 0.04 - lz) * t;
-      s.box(0.42, deck * t - 0.008, z - 0.008, 0.58, deck * t + 0.008, z + 0.008, palette.darkWood);
-    }
-  });
-  // The deck, a waist-high railing of planks, corner posts and a pointed roof.
+  const at = (leg: number, t: number): V3 => {
+    const [p, q] = legs[leg]!;
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  };
+  const SIDES = [
+    [0, 1],
+    [2, 3],
+    [0, 2],
+    [1, 3],
+  ] as const;
   const d0 = 0.12;
   const d1 = 0.88;
-  s.rbox(d0, deck, d0, d1, deck + 0.06, d1, vary(palette.wood, rnd, 0.5), 0.01);
   const rail = 0.24;
-  s.levels(
-    () => {
-      // Boards along the rail with a gap between, one missing where the ladder comes up.
-      const own = seeded((opts?.seed ?? 43) * 3769 + 3);
-      const faces: readonly Face[] = [
-        { dir: 'z+', plane: d1 },
-        { dir: 'z-', plane: d0 },
-        { dir: 'x+', plane: d1 },
-        { dir: 'x-', plane: d0 },
-      ];
-      const n = 7;
-      for (const f of faces)
-        for (let i = 0; i < n; i++) {
-          if (f.dir === 'z+' && i === 3) continue;
-          const [u0, u1] = [d0 + ((d1 - d0) * i) / n, d0 + ((d1 - d0) * (i + 1)) / n];
-          const hex = vary(palette.wood, own, 1.3);
-          faceBox(
-            s,
-            f,
-            u0 + 0.008,
-            deck + 0.05,
-            -0.025,
-            u1 - 0.008,
-            deck + 0.05 + rail * (0.94 + 0.1 * own()),
-            0,
-            hex,
-          );
-        }
-      for (const f of faces) {
-        if (f.dir === 'z+') continue;
-        faceBox(
-          s,
-          f,
-          d0 - 0.02,
-          deck + rail - 0.02,
-          -0.03,
-          d1 + 0.02,
-          deck + rail + 0.015,
-          0.022,
-          palette.timber,
-        );
-      }
-      // The struts that hold the deck out past the legs.
-      for (const x of [d0 + 0.05, d1 - 0.05])
-        for (const z of [d0 + 0.05, d1 - 0.05])
-          beam(
-            s,
-            [x + (0.5 - x) * 0.3, deck - 0.26, z + (0.5 - z) * 0.3],
-            [x, deck, z],
-            0.02,
-            palette.timber,
-          );
-    },
-    () => {
-      s.box(d0, deck + 0.06, d0, d1, deck + 0.06 + rail, d1, palette.wood);
-    },
-  );
   const roofY = deck + 0.62;
-  for (const [x, z] of [
+  const corners = [
     [d0 + 0.03, d0 + 0.03],
     [d1 - 0.03, d0 + 0.03],
     [d0 + 0.03, d1 - 0.03],
     [d1 - 0.03, d1 - 0.03],
-  ] as const)
-    beam(s, [x, deck + 0.06, z], [x, roofY, z], 0.022, logs);
+  ] as const;
+  s.levels(
+    () => {
+      const own = seeded((opts?.seed ?? 43) * 3769 + 3);
+      const foot = [a, b];
+      s.surface(SURFACE.stone);
+      for (const x of foot)
+        for (const z of foot) {
+          block(s, [x, 0.026, z], [0.094, 0.026, 0.088], vary(palette.stone, own, 1), own, {
+            soft: 0.016,
+            rough: 0.005,
+            wear: 0.2,
+          });
+          block(s, [x, 0.068, z], [0.07, 0.022, 0.072], vary(palette.stone, own, 1), own, {
+            soft: 0.014,
+            rough: 0.003,
+            turn: 0.2,
+            wear: 0.22,
+          });
+        }
+      // The legs are whole trunks with the bark on, let into the deck; the braces are poles lashed to them
+      // and to each other where they cross.
+      s.surface(SURFACE.timber);
+      for (let i = 0; i < 4; i++)
+        rod(s, [at(i, 0), at(i, 0.45), at(i, 1.02)], 0.052, vary(logs, own, 0.6), {
+          sides: 8,
+          taper: 0.8,
+        });
+      const pole = (p: V3, q: V3, r: number, hex: number): void =>
+        rod(s, [p, q], r, hex, { sides: 6, caps: true, taper: 0.86, tip: shade(hex, 0.34) });
+      const tie = (p: V3, q: V3, t: number, r: number): void => {
+        s.surface(SURFACE.plain);
+        const f = unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+        const c = mid(p, q, t);
+        for (let k = 0; k < 3; k++)
+          rod(
+            s,
+            [off(c, f, (k - 1.5) * 0.0105), off(c, f, (k - 0.55) * 0.0105)],
+            r,
+            k % 2 ? shade(ROPE, 0.18) : ROPE,
+            { sides: 6 },
+          );
+        s.surface(SURFACE.timber);
+      };
+      const mid = (p: V3, q: V3, t: number): V3 => [
+        p[0] + (q[0] - p[0]) * t,
+        p[1] + (q[1] - p[1]) * t,
+        p[2] + (q[2] - p[2]) * t,
+      ];
+      for (const [i, j] of SIDES) {
+        const [p0, p1, q0, q1] = [at(i, 0.1), at(j, 0.55), at(j, 0.1), at(i, 0.55)];
+        const wide = (u: V3, v: V3): number => Math.abs(u[0] - v[0]) + Math.abs(u[2] - v[2]);
+        const cross = wide(p0, q0) / (wide(p0, q0) + wide(p1, q1));
+        pole(p0, p1, 0.0185, vary(palette.wood, own, 0.8));
+        pole(q0, q1, 0.0185, vary(palette.wood, own, 0.8));
+        tie(p0, p1, cross, 0.0265);
+        const [g0, g1] = [at(i, 0.6), at(j, 0.6)];
+        pole(mid(g0, g1, -0.08), mid(g0, g1, 1.08), 0.021, vary(palette.wood, own, 0.8));
+        tie(g0, g1, 0.02, 0.027);
+        tie(g0, g1, 0.98, 0.027);
+      }
+      // The struts that hold the deck out past the legs, and the joists it is laid on.
+      for (const x of [d0 + 0.05, d1 - 0.05])
+        for (const z of [d0 + 0.05, d1 - 0.05])
+          bar(
+            s,
+            [x + (0.5 - x) * 0.32, deck - 0.26, z + (0.5 - z) * 0.32],
+            [x, deck + 0.004, z],
+            palette.timber,
+            { w: 0.036, h: 0.036, open: 'b' },
+          );
+      const grain = mixHex(palette.wood, 0xf2d3a0, 0.4);
+      for (const x of [ta - 0.01, 0.5, tb + 0.01])
+        bar(s, [x, deck + 0.008, d0 - 0.03], [x, deck + 0.008, d1 + 0.03], palette.timber, {
+          w: 0.044,
+          h: 0.044,
+          end: mixHex(palette.timber, 0xe8c494, 0.35),
+        });
+      s.surface(SURFACE.woodGrain);
+      for (let i = 0; i < 8; i++) {
+        const z = d0 + ((i + 0.5) / 8) * (d1 - d0);
+        const [e, g] = [own() * 0.024, own() * 0.024];
+        bar(s, [d0 - e, deck + 0.045, z], [d1 + g, deck + 0.045, z], vary(palette.wood, own, 1), {
+          w: (d1 - d0) / 8 - 0.004,
+          h: 0.03,
+          wear: 0.3,
+          end: grain,
+        });
+      }
+      // The ladder up the front: ash poles, a rung let through every foot of it, not one quite level.
+      const lz = 0.94;
+      const lean = tb + 0.09 - lz;
+      const tall = deck + 0.2;
+      for (const x of [0.42, 0.58])
+        rod(
+          s,
+          [
+            [x, 0.004, lz],
+            [x, tall, lz + lean * (tall / deck)],
+          ],
+          0.0135,
+          palette.wood,
+          { sides: 6, caps: true, tip: grain },
+        );
+      for (let i = 1; i <= 11; i++) {
+        const y = (i / 11.4) * deck;
+        const z = lz + (lean * y) / deck;
+        rod(
+          s,
+          [
+            [0.405, y + (own() - 0.5) * 0.012, z],
+            [0.595, y + (own() - 0.5) * 0.012, z],
+          ],
+          0.0085,
+          palette.darkWood,
+          { sides: 5, caps: true },
+        );
+      }
+      // Boards along the rail with a gap between, cut to a round, one missing where the ladder comes up.
+      const n = 7;
+      for (const [f, plane] of [
+        ['z+', d1],
+        ['z-', d0],
+        ['x+', d1],
+        ['x-', d0],
+      ] as const) {
+        const alongX = f[0] === 'z';
+        const out = f[1] === '+' ? 1 : -1;
+        const o = (u: number, y: number, w: number): V3 =>
+          alongX ? [u, y, plane + out * w] : [plane + out * w, y, u];
+        const [across, w]: [V3, number] = [alongX ? [1, 0, 0] : [0, 0, 1], (d1 - d0) / n / 2 - 0.007];
+        for (let i = 0; i < n; i++) {
+          if (f === 'z+' && i === 3) continue;
+          const u = d0 + ((i + 0.5) / n) * (d1 - d0);
+          const h = rail * (0.96 + 0.12 * own());
+          cut(
+            s,
+            [
+              [-w, 0],
+              [w, 0],
+              [w, h - w * 0.7],
+              [w * 0.5, h],
+              [-w * 0.5, h],
+              [-w, h - w * 0.7],
+            ],
+            o(u, deck + 0.05, -0.012),
+            across,
+            [0, 1, 0],
+            0.022,
+            vary(palette.wood, own, 1.3),
+            { edge: grain },
+          );
+        }
+        for (const y of [0.075, rail - 0.065]) {
+          const runs: readonly (readonly [number, number])[] =
+            f === 'z+'
+              ? [
+                  [d0 - 0.02, 0.44],
+                  [0.56, d1 + 0.02],
+                ]
+              : [[d0 - 0.02, d1 + 0.02]];
+          for (const [u0, u1] of runs)
+            bar(s, o(u0, deck + 0.05 + y, 0.012), o(u1, deck + 0.05 + y, 0.012), palette.timber, {
+              w: 0.018,
+              h: 0.036,
+              wear: 0.26,
+            });
+        }
+      }
+      s.surface(SURFACE.timber);
+      for (const [x, z] of corners)
+        bar(s, [x, deck + 0.05, z], [x, roofY + 0.01, z], logs, {
+          w: 0.046,
+          h: 0.046,
+          up: [0, 0, 1],
+          edges: 'all',
+          open: 'ab',
+        });
+      // Somebody's blanket over the rail, and a coil of rope on its peg.
+      const [bx, bz] = own() < 0.5 ? [d0, -1] : [d1, 1];
+      const mustard = vary(palette.mustard, own, 0.5);
+      s.surface(SURFACE.cloth);
+      sheet(
+        s,
+        5,
+        7,
+        (u, v) => {
+          const drop = v < 0.45 ? (0.45 - v) * 0.3 : (v - 0.45) * 0.36;
+          const side = v < 0.45 ? -1 : 1;
+          const fold = Math.sin(u * 9) * 0.006 * Math.min(1, drop * 12);
+          return [
+            bx + bz * (side * Math.min(0.03, drop * 0.7 + 0.004) + 0.004 + fold * side),
+            deck + 0.05 + rail + 0.028 - drop,
+            0.3 + u * 0.24,
+          ];
+        },
+        (_, v) => (Math.floor(v * 7) % 3 === 1 ? palette.navy : mustard),
+      );
+      s.surface(SURFACE.plain);
+      const ring = (k: number): V3[] =>
+        Array.from({ length: 11 }, (_, i): V3 => {
+          const q = (i / 10) * 6.283;
+          return [
+            bx + bz * (0.028 + k * 0.006),
+            deck + 0.17 + Math.cos(q) * (0.056 - k * 0.004),
+            0.72 + Math.sin(q) * 0.04,
+          ];
+        });
+      for (const k of [0, 1, 2]) rod(s, ring(k), 0.0056, k % 2 ? shade(ROPE, 0.14) : ROPE, { sides: 4 });
+      s.surface(SURFACE.timber);
+    },
+    () => {
+      s.surface(SURFACE.stone);
+      for (const [x, z] of [
+        [a, a],
+        [b, a],
+        [a, b],
+        [b, b],
+      ] as const)
+        s.box(x - 0.07, 0, z - 0.07, x + 0.07, 0.08, z + 0.07, palette.stone, 'b');
+      s.surface(SURFACE.timber);
+      for (const [p, q] of legs) beam(s, p, q, 0.045, logs);
+      for (const [i, j] of SIDES) beam(s, at(i, 0.55), at(j, 0.55), 0.02, logs);
+      s.box(d0, deck, d0, d1, deck + 0.06, d1, palette.wood);
+      s.box(d0, deck + 0.06, d0, d1, deck + 0.06 + rail, d1, palette.wood);
+      for (const [x, z] of corners) beam(s, [x, deck + 0.06, z], [x, roofY, z], 0.022, logs);
+    },
+  );
   // The hat: thatch kicked out at the brim, tied off, with the Watch's pennant on it.
   const straw = vary(palette.roofThatch, rnd, 0.5);
   const tip = spire(
@@ -1068,11 +1211,100 @@ function bellTower(opts: KitBuildOptions | undefined): Built {
     }
   });
   s.box(a0 - 0.03, top - 0.02, a0 - 0.03, a1 + 0.03, top + 0.05, a1 + 0.03, oak);
-  // The bell on its headstock.
-  s.box(0.24, top - 0.1, 0.47, 0.76, top - 0.05, 0.53, palette.darkWood);
-  s.surface(SURFACE.zinc);
-  s.cylinder(0.5, 0.5, 0.15, 0.085, floor + 0.2, floor + 0.38, 0xc8963e, 10);
-  s.cylinder(0.5, 0.5, 0.085, 0.035, floor + 0.38, top - 0.1, 0xb07f30, 10);
+  // The bell, cast with a lip and three rings, strapped to its headstock; a wheel beside it for the rope.
+  const [lip, crown] = [floor + 0.2, top - 0.1];
+  const bronze = 0xc8963e;
+  s.levels(
+    () => {
+      bar(s, [0.23, crown + 0.03, 0.5], [0.77, crown + 0.03, 0.5], palette.darkWood, {
+        w: 0.064,
+        h: 0.058,
+        edges: 'all',
+        wear: 0.26,
+      });
+      s.surface(SURFACE.zinc);
+      lathe(
+        s,
+        [
+          [0.138, lip, shade(bronze, -0.3)],
+          [0.154, lip + 0.006, shade(bronze, 0.3)],
+          [0.146, lip + 0.026, bronze],
+          [0.122, lip + 0.062, shade(bronze, 0.1)],
+          [0.106, lip + 0.12, shade(bronze, -0.06)],
+          [0.098, lip + 0.17, bronze],
+          [0.084, lip + 0.204, shade(bronze, 0.22)],
+          [0.05, lip + 0.226, bronze],
+          [0.016, lip + 0.232, shade(bronze, -0.1)],
+          [0.016, crown + 0.006, shade(bronze, -0.2)],
+        ],
+        12,
+        { x: 0.5, z: 0.5 },
+      );
+      // Its dark inside, seen from the street, and the clapper.
+      s.surface(SURFACE.plain);
+      for (let i = 0; i < 12; i++) {
+        const q = (k: number): V3 => {
+          const v = (k / 12) * 6.283;
+          return [0.5 + Math.cos(v) * 0.138, lip + 0.003, 0.5 + Math.sin(v) * 0.138];
+        };
+        s.tri(q(i), q(i + 1), [0.5, lip + 0.05, 0.5], 0x4a3820, [0, -1, 0]);
+      }
+      rod(
+        s,
+        [
+          [0.5, lip + 0.04, 0.5],
+          [0.503, lip - 0.03, 0.502],
+        ],
+        0.008,
+        0x4c4e57,
+        { sides: 5 },
+      );
+      globe(s, 0.504, lip - 0.034, 0.503, 0.021, 1, 0x4c4e57, 0x7c7f88, 7);
+      s.surface(SURFACE.wroughtIron);
+      for (const x of [0.455, 0.545])
+        bar(s, [x, crown - 0.004, 0.5], [x, crown + 0.064, 0.5], 0x55565e, {
+          w: 0.07,
+          h: 0.014,
+          up: [1, 0, 0],
+          soft: 0,
+        });
+      s.surface(SURFACE.woodGrain);
+      const wheel = (k: number, r: number): V3 => {
+        const v = (k / 12) * 6.283;
+        return [0.295, crown - 0.01 + Math.cos(v) * r, 0.5 + Math.sin(v) * r];
+      };
+      rod(
+        s,
+        Array.from({ length: 13 }, (_, i) => wheel(i, 0.105)),
+        0.0085,
+        palette.wood,
+        { sides: 4 },
+      );
+      for (const k of [0, 3, 6, 9])
+        rod(s, [wheel(k, 0.006), wheel(k, 0.103)], 0.0064, palette.wood, { sides: 4 });
+      s.surface(SURFACE.plain);
+      // The rope goes over the wheel, out past the rail and down to where whoever is on duty can reach it.
+      rod(
+        s,
+        [
+          wheel(2, 0.112),
+          wheel(4, 0.112),
+          [0.295, floor + 0.16, 0.83],
+          [0.292, floor - 0.2, 0.858],
+          [0.29, 0.5, 0.872],
+        ],
+        0.0052,
+        ROPE,
+        { sides: 4 },
+      );
+      globe(s, 0.29, 0.485, 0.873, 0.016, 1.3, shade(ROPE, -0.1), shade(ROPE, 0.3), 6);
+    },
+    () => {
+      s.box(0.24, crown, 0.47, 0.76, crown + 0.05, 0.53, palette.darkWood);
+      s.surface(SURFACE.zinc);
+      s.cylinder(0.5, 0.5, 0.15, 0.05, lip, crown, bronze, 7);
+    },
+  );
   s.surface(SURFACE.plain);
   // Copper gone green, slate or the town's own red tile, and four sides or eight, as the mason fancied.
   const hat = own();
@@ -1094,11 +1326,7 @@ function bellTower(opts: KitBuildOptions | undefined): Built {
     material,
     own,
   );
-  s.detail(() => {
-    // A weathercock, and the rope hanging down to the door.
-    weathervane(s, 0.5, tip[1] + 0.02, 0.5);
-    beam(s, [0.56, floor + 0.2, 0.5], [0.56, floor + 0.03, 0.8], 0.006, ROPE);
-  });
+  s.detail(() => weathervane(s, 0.5, tip[1] + 0.02, 0.5));
   footFlowers(s, front, 0.16, 0.34, [0xe8a23c, 0xf4ecdd], own);
   lights.push(wallLantern(s, facePoint(front, 0.72, 0.62, 0), [0, 0, 1]));
   return { s, anchors: { lights } };
@@ -1198,31 +1426,129 @@ function watchHouse(opts: KitBuildOptions | undefined): Built {
     0.06,
   );
   // A shield over the door: a blue field with a gold lantern on it.
-  s.detail(() => {
-    const p = facePoint(front, doorU, 0.66, 0.02);
-    faceBox(s, front, doorU - 0.09, 0.58, 0.012, doorU + 0.09, 0.74, 0.03, palette.navy);
-    s.glow(0);
-    s.blob(p[0], 0.66, p[2] + 0.02, 0.03, 0.045, 0.012, palette.mustard, 0);
-    // The notice board for duty rotas, and a rack of staffs and nets.
+  s.nearOnly(() => {
+    const shield = (k: number, y: number): [number, number][] => [
+      [-0.095 * k, 0.09 * k + y],
+      [0, 0.112 * k + y],
+      [0.095 * k, 0.09 * k + y],
+      [0.092 * k, -0.01 * k + y],
+      [0.056 * k, -0.082 * k + y],
+      [0, -0.122 * k + y],
+      [-0.056 * k, -0.082 * k + y],
+      [-0.092 * k, -0.01 * k + y],
+    ];
+    // (On the storey above, which stands out over the door.)
+    const on = (z: number): V3 => facePoint(front, doorU, 0.9, 0.06 + z);
+    const [across, up]: [V3, V3] = [
+      [1, 0, 0],
+      [0, 1, 0],
+    ];
+    s.surface(SURFACE.paintedWood);
+    cut(s, shield(1, 0), on(0.02), across, up, 0.018, palette.mustard, { edge: shade(palette.mustard, 0.3) });
+    cut(s, shield(0.82, 0), on(0.031), across, up, 0.004, palette.navy, { noEdge: true });
+    // The lantern on it: its cap, its glass and its foot, cut from brass.
+    const brass = palette.mustard;
+    for (const outline of [
+      [
+        [-0.032, 0.03],
+        [0.032, 0.03],
+        [0.012, 0.058],
+        [-0.012, 0.058],
+      ],
+      [
+        [-0.024, 0.024],
+        [-0.028, -0.034],
+        [0.028, -0.034],
+        [0.024, 0.024],
+      ],
+      [
+        [-0.034, -0.04],
+        [-0.03, -0.054],
+        [0.03, -0.054],
+        [0.034, -0.04],
+      ],
+    ] as [number, number][][])
+      cut(s, outline, on(0.037), across, up, 0.006, brass, { edge: shade(brass, 0.3) });
+    // The notice board for duty rotas, with this week's papers on it, and a rack of staffs.
     const nu = doorU < w / 2 ? doorU + 0.42 : doorU - 0.42;
-    faceBox(s, front, nu - 0.15, 0.2, 0.012, nu + 0.15, 0.44, 0.03, palette.darkWood);
-    for (let i = 0; i < 4; i++) {
-      const u = nu - 0.11 + (i % 2) * 0.12 + rnd() * 0.02;
-      const y = 0.26 + Math.floor(i / 2) * 0.09;
-      faceBox(s, front, u, y, 0.03, u + 0.08, y + 0.07, 0.035, vary(palette.paper, rnd, 0.3));
-    }
+    const face = facePoint(front, nu, 0.33, 0.012);
+    s.surface(SURFACE.woodGrain);
+    for (const y of [-0.1, 0, 0.1])
+      bar(
+        s,
+        [face[0] - 0.16, face[1] + y, face[2]],
+        [face[0] + 0.16, face[1] + y, face[2]],
+        palette.darkWood,
+        {
+          w: 0.018,
+          h: 0.094,
+        },
+      );
+    for (const y of [-0.158, 0.158])
+      bar(
+        s,
+        [face[0] - 0.18, face[1] + y, face[2] + 0.004],
+        [face[0] + 0.18, face[1] + y, face[2] + 0.004],
+        palette.timber,
+        { w: 0.03, h: 0.026 },
+      );
+    for (const [i, x, y, pw, ph] of [
+      [0, -0.095, 0.05, 0.1, 0.13],
+      [1, 0.03, 0.07, 0.088, 0.1],
+      [2, 0.1, -0.03, 0.082, 0.11],
+      [3, -0.02, -0.07, 0.1, 0.09],
+    ] as const)
+      paper(s, face[0] + x, face[1] + y, face[2] + 0.011, pw, ph, i, (rnd() - 0.5) * 0.16, 1, rnd);
     const ru = doorU < w / 2 ? doorU + 0.72 : doorU - 0.72;
     const rz = z1 + 0.08;
-    s.box(ru - 0.14, 0.32, rz - 0.01, ru + 0.14, 0.35, rz + 0.03, palette.timber);
+    s.surface(SURFACE.woodGrain);
+    for (const y of [0.13, 0.35])
+      bar(s, [ru - 0.15, y, rz + 0.004], [ru + 0.15, y, rz + 0.004], palette.timber, { w: 0.03, h: 0.028 });
     for (let i = 0; i < 4; i++) {
-      const x = ru - 0.11 + i * 0.07;
-      beam(s, [x, 0.02, rz + 0.04], [x + 0.01, 0.5, rz], 0.01, vary(palette.wood, rnd, 0.6));
+      const x = ru - 0.11 + i * 0.073;
+      const long = 0.5 + rnd() * 0.05;
+      const tilt = (rnd() - 0.5) * 0.02;
+      rod(
+        s,
+        [
+          [x, 0.004, rz + 0.05],
+          [x + tilt, long, rz + 0.028],
+        ],
+        0.0095,
+        vary(palette.wood, rnd, 0.8),
+        { sides: 6, caps: true, tip: 0xe0c090 },
+      );
+      if (i % 2) continue;
+      // Shod in brass, for tapping on cobbles at one in the morning.
+      s.surface(SURFACE.zinc);
+      rod(
+        s,
+        [
+          [x, 0.002, rz + 0.05],
+          [x, 0.04, rz + 0.0485],
+        ],
+        0.0112,
+        0xc8a04a,
+        { sides: 6 },
+      );
+      s.surface(SURFACE.woodGrain);
     }
-    s.blob(ru + 0.2, 0.08, rz + 0.06, 0.07, 0.07, 0.05, vary(ROPE, rnd, 0.4), 1, rnd, 0.15);
+    // A coil of rope on the end of the rack.
+    s.surface(SURFACE.plain);
+    for (const k of [0, 1, 2, 3])
+      rod(
+        s,
+        Array.from({ length: 11 }, (_, i): V3 => {
+          const v = (i / 10) * 6.283;
+          const r = 0.052 - (k % 2) * 0.006;
+          return [ru + 0.2 + Math.cos(v) * r, 0.012 + k * 0.011, rz + 0.07 + Math.sin(v) * r * 0.86];
+        }),
+        0.0064,
+        k % 2 ? shade(ROPE, 0.14) : ROPE,
+        { sides: 4 },
+      );
     // A bench by the door for whoever is on duty.
-    const bu = doorU < w / 2 ? doorU + 0.4 : doorU - 0.4;
-    s.box(bu - 0.16, 0.1, z1 + 0.08, bu + 0.16, 0.12, z1 + 0.16, palette.wood);
-    for (const k of [-0.13, 0.11]) s.box(bu + k, 0, z1 + 0.09, bu + k + 0.02, 0.1, z1 + 0.15, palette.timber);
+    bench(s, doorU < w / 2 ? doorU + 0.36 : doorU - 0.36, z1 + 0.15, true, rnd);
   });
   anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.26, 0.58, 0.02), [0, 0, 1]));
   anchors.lights!.push(wallLantern(s, facePoint(front, doorU + 0.26, 0.58, 0.02), [0, 0, 1]));

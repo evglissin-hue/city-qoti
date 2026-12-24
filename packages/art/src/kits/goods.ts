@@ -1873,7 +1873,7 @@ export const goodsFleece: Kit = goodsPiece('goods-fleece', 41, (s, rnd) => {
         [0.056, 0.125, 0.008, 0.053],
         [0.004, 0.2, 0.0, 0.05],
       ] as const)
-        rolledFleece(s, [x, y, z], r, rnd);
+        rolledFleece(s, [x, y, z], r, rnd, 8);
     },
     () => {
       s.surface(SURFACE.cloth);

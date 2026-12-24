@@ -32,6 +32,7 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   hammock: [1080, 90],
   'goods-churns': [560, 30],
   'goods-display': [1500, 40],
+  'goods-fleece': [1200, 30],
   'goods-sacks': [420, 30],
   // With what is in it: a sack and a crate of cabbages.
   handcart: [1260, 40],
