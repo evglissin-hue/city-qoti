@@ -7,7 +7,6 @@ import type { Session } from '../../app/session';
 import { FolkMark, MoodFace } from '../folkMark';
 import { GoodIcon } from '../goodIcons';
 import { MOOD_WORD } from '../hamlet';
-import { gapSpot } from '../gaps';
 import { Glyph } from '../icons';
 import { toggleBook } from '../panels';
 import { festivalChipText } from '../seasons';
@@ -24,7 +23,6 @@ import {
   doorTitle,
   eveningReading,
   folkReading,
-  gapsReading,
   materialReadings,
   patternsReading,
   winterReading,
@@ -258,8 +256,6 @@ export function HearthStrip({ session }: { session: Session }) {
   const band = folk ? Math.round(mood / folk) : 2;
   const wishes = m.wishes.size;
   const evening = eveningReading(m.town.value?.evenings);
-  const gaps = m.gaps.value?.open;
-  const gapsRead = gapsReading(gaps);
   const festival = festivalChipText(m.festival.value, m.tick.value);
   const renown = m.renown.value;
   const pages = [...m.patterns.values()];
@@ -352,27 +348,6 @@ export function HearthStrip({ session }: { session: Session }) {
               <span class="chip-second strip-word">out, {evening.word}</span>
             </span>
             <CoverBar r={{ fill: evening.fill, reserveAt: null, markAt: null }} />
-          </span>
-        </button>
-      )}
-      {gapsRead && gaps && (
-        <button
-          type="button"
-          class="strip-chip gaps-chip"
-          data-testid="hearth-gaps"
-          title={gapsRead.title}
-          onClick={() => {
-            const { x, z } = gapSpot(gaps[0]!);
-            session.render?.focus(x, z);
-          }}
-        >
-          <Glyph id="note" />
-          <span class="chip-stack">
-            <span class="chip-label">Gaps</span>
-            <span class="chip-figures">
-              <span class="chip-amount">{gapsRead.label.replace(/ (gaps?) open$/, '')}</span>{' '}
-              <span class="chip-second strip-word">{gapsRead.label.replace(/^\d+ /, '')}</span>
-            </span>
           </span>
         </button>
       )}

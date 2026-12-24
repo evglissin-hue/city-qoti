@@ -7,7 +7,7 @@ import { entranceTiles, footprintSize, footprintTiles } from './footprint';
 import { valleyRoadTiles } from './valleyRoad';
 import { decorRadius, distSqToRect, isInt, MAX_DECOR_RADIUS } from './geometry';
 
-const DEPOSIT_VALUES = {
+export const DEPOSIT_VALUES = {
   stone: Deposit.stone,
   clay: Deposit.clay,
   sand: Deposit.sand,

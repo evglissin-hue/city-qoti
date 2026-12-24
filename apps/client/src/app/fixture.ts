@@ -73,6 +73,27 @@ export async function createFixtureValley(
   // ?gathering=picnic:on and the like set a picnic or a tea party out (app/gatheringFixture.ts).
   const gathering = new URLSearchParams(location.search).get('gathering');
   if (gathering) (await import('./gatheringFixture')).gatheringFixture(state, gathering);
+  // ?duet=frame+pair and the like bring the moment of something that takes two (app/duetFixture.ts).
+  const duet = new URLSearchParams(location.search).get('duet');
+  if (duet) (await import('./duetFixture')).duetFixture(state, duet);
+  // ?hand=season:2+pair and the like put a hand of undertakings on the table (app/handFixture.ts).
+  const hand = new URLSearchParams(location.search).get('hand');
+  if (hand !== null) (await import('./handFixture')).handFixture(state, hand);
+  // ?meeting=open and the like sit the town down to a petition (app/meetingFixture.ts).
+  const meeting = new URLSearchParams(location.search).get('meeting');
+  if (meeting) (await import('./meetingFixture')).meetingFixture(state, meeting);
+  // ?walk=at:18.5+steps:20 and the like set the two of you out on an evening walk (app/walkFixture.ts).
+  const walk = new URLSearchParams(location.search).get('walk');
+  if (walk !== null) (await import('./walkFixture')).walkFixture(state, walk);
+  // ?riddle=open and the like put a riddle on the board (app/riddleFixture.ts).
+  const riddle = new URLSearchParams(location.search).get('riddle');
+  if (riddle) (await import('./riddleFixture')).riddleFixture(state, riddle);
+  // ?memories=town and the like give its places something to remember (app/memoriesFixture.ts).
+  const memories = new URLSearchParams(location.search).get('memories');
+  if (memories) (await import('./memoriesFixture')).memoriesFixture(state, memories);
+  // ?wilds=told and the like bring the valley's turn on (app/wildsFixture.ts).
+  const wilds = new URLSearchParams(location.search).get('wilds');
+  if (wilds) (await import('./wildsFixture')).wildsFixture(state, wilds);
   // ?simhour=16.5 runs the fixture's own sim on to that hour of the day first, so its walkers
   // and sitters are the afternoon's (the debug hour moves the light and the plans, not the sim).
   const simHour = Number(new URLSearchParams(location.search).get('simhour') ?? NaN);

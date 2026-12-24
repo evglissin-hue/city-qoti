@@ -31,6 +31,7 @@ import type { Mirror } from '../../state/mirror';
 import { drawDef } from '../defs';
 import { buildingMatrix, standLevel } from '../kitGeometry';
 import { registerSoundSpots, type SoundSpot } from '../soundSpots';
+import { frameAtRest } from '../duets/frame/scene';
 import type { LayerContext, RenderLayer } from './types';
 
 /** The beacon's project id (its finished piece is the building of the same id). */
@@ -39,6 +40,18 @@ const BEACON = 'beacon';
 /** Whether the buildings layer should leave this building to the projects layer (the active project's site, unfinished). */
 export function hidesForProject(mirror: Mirror, b: BuildingView): boolean {
   return b.stage === 'construction' && mirror.project.value?.siteId === b.id;
+}
+
+/**
+ * How the frame of a site stands with the two of you (docs/spec/23-two-at-the-table.md, 8): on the grass
+ * while its moment waits, on its way up (duets.ts draws it then), up, or null where it is none of yours.
+ */
+export function frameOf(m: Pick<Mirror, 'duets'>, site: number): 'lying' | 'raising' | 'up' | null {
+  const v = m.duets.value;
+  if (!v) return null;
+  if (v.done.some((d) => d.act === 'frame' && d.subject === site)) return 'up';
+  if (v.now?.act === 'frame' && v.now.subject === site && v.now.count >= 0) return 'raising';
+  return v.ready.some((r) => r[0] === 'frame' && r[3] === site) ? 'lying' : null;
 }
 
 /** The site's look for a project's stage: 0 staked, 1 foundation, 2 frame, 3 the roof or top going on. */
@@ -136,6 +149,8 @@ export function projectsLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let site: Mesh | null = null;
   let siteKey = '';
+  /** A frame on its trestles for two of you to raise, or up, till the walls and the roof have caught up. */
+  let timber: Mesh | null = null;
   let fire: Mesh | null = null;
   let fireKey = '';
 
@@ -168,14 +183,20 @@ export function projectsLayer(): RenderLayer {
     if (!p || !b || !pdef || !def || b.stage !== 'construction') {
       if (siteKey !== '') {
         site = drop(site);
+        timber = drop(timber);
         siteKey = '';
         c.invalidate();
       }
       return;
     }
     const visual = visualStage(p.stage, pdef.stages.length);
-    const piles = stagePiles(p.def, p.stage, b.rt?.construction?.delivered ?? []);
-    const key = `${p.def}:${visual}:${b.x},${b.z},${b.rot}:${Object.entries(piles)
+    const frame = frameOf(c.mirror, b.id);
+    // Its timber is in the frame by then, and not in a stack.
+    const piles =
+      frame === 'lying' || frame === 'raising'
+        ? {}
+        : stagePiles(p.def, p.stage, b.rt?.construction?.delivered ?? []);
+    const key = `${p.def}:${visual}:${frame}:${b.x},${b.z},${b.rot}:${Object.entries(piles)
       .sort(([x], [y]) => (x < y ? -1 : 1))
       .map(([g, l]) => `${g}${l}`)
       .join(',')}`;
@@ -195,6 +216,14 @@ export function projectsLayer(): RenderLayer {
     ground.dispose();
     flag.dispose();
     site = put(merged, b);
+    timber = drop(timber);
+    const rest = frame === 'lying' || frame === 'up' ? frameAtRest(c.mirror, b.id, frame) : null;
+    if (rest) {
+      timber = new Mesh(rest, c.material);
+      timber.castShadow = true;
+      timber.receiveShadow = true;
+      c.scene.add(timber);
+    }
     c.invalidate();
   }
 
@@ -235,6 +264,7 @@ export function projectsLayer(): RenderLayer {
       unspot?.();
       unspot = null;
       site = drop(site);
+      timber = drop(timber);
       fire = drop(fire);
       ctx = null;
     },

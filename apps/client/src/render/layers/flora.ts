@@ -1,5 +1,5 @@
 import { HERB_FRAME, HERB_GRID, HERB_SHAPES, HERBS, type HerbId, type Sown } from '@qoti/art';
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE } from '@qoti/sim';
+import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_SIZE, TILE_FP } from '@qoti/sim';
 import type { Matrix4 } from 'three';
 import {
   BufferAttribute,
@@ -28,6 +28,7 @@ import { LAID_BACK_GLSL } from '../turf';
 import { WIND_GLSL, windUniforms } from '../wind';
 import { chunkNear, FILL_MARGIN, FillRule } from './meadow';
 import { decorClear } from './nearGround';
+import { ringTile } from './riddle';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -394,6 +395,8 @@ export function floraLayer(): RenderLayer {
   let material: MeshLambertMaterial | null = null;
   let buffer: InstancedInterleavedBuffer | null = null;
   let decor = new Set<number>();
+  /** Where somebody dances a ring into the grass this season (layers/riddle.ts), or -1: kept clear as decor is. */
+  let ring = -1;
   let day = -1;
   let hayRevision = 0;
   let pending = false;
@@ -441,6 +444,23 @@ export function floraLayer(): RenderLayer {
     geometry.instanceCount = n;
   }
 
+  /** Decor clears the ground under it and round it: what stood there goes, what was cleared grows again. */
+  function clearDecor(): void {
+    if (!ctx) return;
+    const next = decorClear(ctx.mirror.decor.values());
+    if (ring >= 0)
+      for (const i of decorClear([
+        { fx: (ring % MAP_SIZE) * TILE_FP, fz: Math.floor(ring / MAP_SIZE) * TILE_FP },
+      ]))
+        next.add(i);
+    for (const i of [...next, ...decor])
+      if (next.has(i) !== decor.has(i)) {
+        const [x, z] = [i % MAP_SIZE, Math.floor(i / MAP_SIZE)];
+        dirt.markRect([x, z, x, z], 0);
+      }
+    decor = next;
+  }
+
   return {
     id: 'flora',
     motion: 'static',
@@ -460,15 +480,7 @@ export function floraLayer(): RenderLayer {
     },
     update(change) {
       if (change.full) dirt.markAll();
-      if ((change.full || change.decor) && ctx) {
-        const next = decorClear(ctx.mirror.decor.values());
-        for (const i of [...next, ...decor])
-          if (next.has(i) !== decor.has(i)) {
-            const [x, z] = [i % MAP_SIZE, Math.floor(i / MAP_SIZE)];
-            dirt.markRect([x, z, x, z], 0);
-          }
-        decor = next;
-      }
+      if (change.full || change.decor) clearDecor();
       for (const layer of ['terrain', 'water', 'height', 'occupant', 'road', 'tree', 'lot'] as const)
         for (const rect of change.rects.get(layer) ?? [])
           dirt.markRect(
@@ -478,6 +490,11 @@ export function floraLayer(): RenderLayer {
     },
     frame() {
       if (!ctx || !env || !tiles || !flora || !board) return false;
+      const danced = ringTile(ctx.mirror.riddle.peek()?.scene);
+      if (danced !== ring) {
+        ring = danced;
+        clearDecor();
+      }
       const eye = (REACH * env.detailDistance) / 80;
       const [c, f] = [env.camera.position, env.focus];
       viewDisc(c.x, c.y, c.z, f.x, f.y, f.z, eye, DISC.ahead, DISC.radius, disc);

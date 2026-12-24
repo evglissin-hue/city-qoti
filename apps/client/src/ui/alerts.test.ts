@@ -15,7 +15,8 @@ import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { alertsForLens, computeAlerts, FEED_FIT } from './alerts';
 import { mockSession, type MockSession } from './mocks/session';
-import { AlertsPanel } from './panels/Alerts';
+import { AlertsPanel, FEED_AT_REST } from './panels/Alerts';
+import { TURN_OUT_MS } from './table/turn';
 import { mount, settle, type Mounted } from './test/dom';
 
 let view: Mounted | null = null;
@@ -608,7 +609,9 @@ describe('the panel', () => {
     expect(picked).toEqual([['zone', 'farms']]);
   });
 
-  it('shows three lines at rest, counts the rest and unfolds them (P3B)', async () => {
+  it('stands its first eight lines, counts the rest and unfolds them (P3B)', async () => {
+    const late: DemandReason[] = [{ code: 'newcomers' }, { code: 'outOfReach' }];
+    const why = ['x', 'Lots are free, but too far from any storehouse for the porters.'];
     const mock = world({
       buildings: [
         ...threeSites([['timber', 12]]),
@@ -618,10 +621,11 @@ describe('the panel', () => {
         ...three(13, 'foresters-lodge', BuildingStatus.noTrees),
       ],
       stock: { timber: 4 },
+      bars: (['homes', 'shops', 'workshops', 'farmland'] as const).map((k) => bar(k, 80, true, late, why)),
     });
     mock.session.ui.lens.value = 'ledger';
     view = await mount(h(AlertsPanel, { session: mock.session }));
-    expect(view.root.querySelectorAll('li.alert')).toHaveLength(3);
+    expect(view.root.querySelectorAll('li.alert')).toHaveLength(FEED_AT_REST);
     // Every row is one line (a glyph and a few words); the long sentence is the tooltip.
     for (const row of view.root.querySelectorAll('li.alert .alert-body')) {
       expect(row.querySelector('.alert-note')).toBeNull();
@@ -631,33 +635,42 @@ describe('the panel', () => {
       expect(row.getAttribute('title')!.length).toBeGreaterThan(0);
     }
     expect(view.text()).toMatch(/and \d+ more/);
-    const total = 3 + Number(/and (\d+) more/.exec(view.text())![1]);
+    const total = FEED_AT_REST + Number(/and (\d+) more/.exec(view.text())![1]);
     await view.click(view.get('feed-more'));
     expect(view.root.querySelectorAll('li.alert')).toHaveLength(total);
     expect(view.text()).toContain('Fold the rest away');
   });
 });
 
-describe('the feed rests when nothing in it is new (P3B)', () => {
-  it('folds to its title and count half a day after its lines first showed, and peeks on a click', async () => {
+describe('the feed is the back of the card on the table', () => {
+  it('stands as long as its back is up, new or not, and its corner turns the card face up', async () => {
     const mock = world({
       buildings: [...threeSites([['timber', 12]]), ...three(7, 'granary', BuildingStatus.noWorkers)],
       stock: { timber: 4 },
     });
     const m = mock.session.mirror;
     mock.session.ui.lens.value = 'ledger';
+    mock.session.ui.tableBack.value = true;
     m.tick.value = TICKS_PER_DAY * 1458;
     view = await mount(h(AlertsPanel, { session: mock.session }));
-    expect(view.root.querySelectorAll('li.alert').length).toBeGreaterThan(0);
-    // Within the same day: a line keyed by the day (the winter food line) is new each morning.
+    const rows = view.root.querySelectorAll('li.alert').length;
+    expect(rows).toBeGreaterThan(0);
+    // It was turned over to be read: it does not fold itself away half a day later.
     m.tick.value += TICKS_PER_DAY / 2 + 1;
     await settle();
-    expect(view.root.querySelectorAll('li.alert')).toHaveLength(0);
-    expect(view.get('alerts').querySelector('.alert-count')!.textContent).not.toBe('');
+    expect(view.root.querySelectorAll('li.alert')).toHaveLength(rows);
+    expect(view.get('alerts').querySelector('.alert-count')!.textContent).toBe(String(rows));
     await view.click('feed-fold');
-    expect(view.root.querySelectorAll('li.alert').length).toBeGreaterThan(0);
-    await view.click('feed-fold');
-    expect(view.root.querySelectorAll('li.alert')).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, TURN_OUT_MS + 20));
+    expect(mock.session.ui.tableBack.value).toBe(false);
+  });
+
+  it('says so when nothing is wanted', async () => {
+    const mock = world();
+    mock.session.ui.lens.value = 'ledger';
+    mock.session.ui.dismissed.value = new Set(ledger(mock).map((a) => a.key));
+    view = await mount(h(AlertsPanel, { session: mock.session }));
+    expect(view.get('feed-none').textContent).toBe('Nothing wanted just now.');
   });
 });
 

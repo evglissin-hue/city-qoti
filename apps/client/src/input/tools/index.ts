@@ -22,6 +22,7 @@ import { roadTool } from './road';
 import { festivalSiteTool, guardTool, pondTool, wallTool } from './seasons';
 import { terrainTool } from './terrain';
 import { treeTool } from './tree';
+import { wayTool } from './way';
 import { zoneTool } from './zone';
 
 export type ToolFactory = (ctx: ToolContext) => Tool;
@@ -53,5 +54,6 @@ export const toolFactories: readonly ToolFactory[] = [
   terrainTool,
   treeTool,
   wallTool,
+  wayTool,
   zoneTool,
 ];

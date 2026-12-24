@@ -56,6 +56,7 @@ import { lightingAt } from '../../client/src/render/lighting';
 import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
 import { runPortraits } from './portraits';
 import { runGardens } from './gardens';
@@ -64,6 +65,7 @@ import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildDuets } from './duets';
 import { buildWaterside, WATERSIDE_KITS } from './waterside';
 import { buildYards } from './yards';
 import { runWoods } from './woods';
@@ -866,6 +868,17 @@ if (sceneName === 'lineup') {
   camera.position.set(0.3, 1.5, 3.6);
   controls.target.set(0.1, 0.12, -0.15);
   state.spin = false;
+} else if (sceneName === 'keepsakes') {
+  // The small things a memory leaves, on benches of their own; &back=1 from behind.
+  holder.add(buildKeepsakes(material));
+  const dist = Number(q.get('dist') ?? 3.6);
+  const turn = q.get('back') ? -1 : 1;
+  camera.fov = 30;
+  camera.near = 0.05;
+  camera.updateProjectionMatrix();
+  camera.position.set(Number(q.get('x') ?? 0.4), dist * 0.62, -turn * dist * 1.1 - 0.2);
+  controls.target.set(Number(q.get('x') ?? 0), 0.12, Number(q.get('z') ?? -0.25));
+  state.spin = false;
 } else if (sceneName === 'surfaces') {
   // Every surface at three sizes; ?dist sets how far back the camera stands.
   const { group } = buildSurfaces(material);
@@ -978,6 +991,17 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(2);
   state.spin = false;
   info.textContent = `yards, near/far triangles: ${counts.join(', ')}`;
+} else if (sceneName === 'duets') {
+  // What the things that take two are done with: the marks, the frames and their tackle, the plates.
+  const { group, wide } = buildDuets(q, material, state.seed);
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? wide * 0.8 + 1);
+  const yaw = Number(q.get('yaw') ?? 0.3);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.35), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.25), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(2);
+  state.spin = false;
+  info.textContent = 'duets';
 } else if (sceneName === 'animals') {
   buildAnimals();
   camera.position.set(0.1, 1.3, 3.4);

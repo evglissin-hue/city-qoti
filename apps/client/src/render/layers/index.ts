@@ -9,8 +9,11 @@ import { buildingsLayer } from './buildings';
 import { cartsLayer } from './carts';
 import { countrysideLayer } from './countryside';
 import { crittersLayer } from './critters';
+import { customsLayer } from './customs';
 import { decorLayer } from './decor';
 import { dressingLayer } from './dressing';
+import { duetMarksLayer } from './duetMarks';
+import { duetsLayer } from './duets';
 import { effectsLayer } from './effects';
 import { endpaperLayer } from './endpaper';
 import { festivalLayer } from './festival';
@@ -20,7 +23,9 @@ import { floraLayer } from './flora';
 import { floodLayer } from './flood';
 import { gatheringsLayer } from './gatherings';
 import { ghostsLayer } from './ghosts';
+import { hensLayer } from './hens';
 import { horizonLayer } from './horizon';
+import { keepsakesLayer } from './keepsakes';
 import { lightsLayer } from './lights';
 import { meadowLayer } from './meadow';
 import { momentPetalsLayer } from './momentPetals';
@@ -35,12 +40,14 @@ import { plantedLayer } from './planted';
 import { presenceLayer } from './presence';
 import { proclamationLayer } from './proclamation';
 import { projectsLayer } from './projects';
+import { riddleLayer } from './riddle';
 import { roadsLayer } from './roads';
 import { scoutPrintsLayer } from './scoutPrints';
 import { showLayer } from './show';
 import { signsLayer } from './signs';
 import { skyLayer } from './sky';
 import { streetLayer } from './street';
+import { strollersLayer } from './strollers';
 import { telegraphLayer } from './telegraph';
 import { terrainLayer } from './terrain';
 import { treesLayer } from './trees';
@@ -48,8 +55,11 @@ import type { LayerFactory } from './types';
 import { watchmanLayer } from './watchman';
 import { waterLayer } from './water';
 import { watersideLayer } from './waterside';
+import { wayRibbonLayer } from './wayRibbon';
 import { weatherLayer } from './weather';
 import { wildlifeLayer } from './wildlife';
+import { wildsAfloatLayer, wildsLayer } from './wilds';
+import { wildsNightLayer } from './wildsNight';
 import { windToysLayer } from './windToys';
 import { woodlandLayer } from './woodland';
 
@@ -64,8 +74,11 @@ export const layerFactories: readonly LayerFactory[] = [
   cartsLayer,
   countrysideLayer,
   crittersLayer,
+  customsLayer,
   decorLayer,
   dressingLayer,
+  duetMarksLayer,
+  duetsLayer,
   effectsLayer,
   endpaperLayer,
   festivalLayer,
@@ -75,7 +88,9 @@ export const layerFactories: readonly LayerFactory[] = [
   floraLayer,
   gatheringsLayer,
   ghostsLayer,
+  hensLayer,
   horizonLayer,
+  keepsakesLayer,
   lightsLayer,
   meadowLayer,
   momentPetalsLayer,
@@ -90,20 +105,26 @@ export const layerFactories: readonly LayerFactory[] = [
   presenceLayer,
   proclamationLayer,
   projectsLayer,
+  riddleLayer,
   roadsLayer,
   scoutPrintsLayer,
   showLayer,
   signsLayer,
   skyLayer,
   streetLayer,
+  strollersLayer,
   telegraphLayer,
   terrainLayer,
   treesLayer,
   watchmanLayer,
   waterLayer,
   watersideLayer,
+  wayRibbonLayer,
   weatherLayer,
   wildlifeLayer,
+  wildsLayer,
+  wildsAfloatLayer,
+  wildsNightLayer,
   windToysLayer,
   woodlandLayer,
 ];
@@ -112,6 +133,7 @@ export type { AgentsLayer } from './agents';
 export type { AnimalsLayer } from './animals';
 export type { BuildingsLayer } from './buildings';
 export type { CartsLayer } from './carts';
+export type { CustomsLayer } from './customs';
 export type { DressingLayer } from './dressing';
 export type { EffectsLayer } from './effects';
 export type { FestivalFxLayer } from './festivalFx';
@@ -119,4 +141,5 @@ export type { GhostLayer } from './ghosts';
 export type { HighlightArea, OverlaysLayer } from './overlays';
 export type { PetsLayer } from './pets';
 export type { PresenceLayer } from './presence';
+export type { StrollersLayer } from './strollers';
 export type { LayerContext, LayerFactory, RenderLayer } from './types';

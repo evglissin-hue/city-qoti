@@ -104,6 +104,8 @@ Winter is the gentle exam: prepared, it is the coziest season; unprepared, resid
 
 From I3, farming becomes seasonal: wheat sown in spring, harvested in autumn; fields lie fallow in winter. *As built (I4X)*: what the harvest left standing keeps, and its farm's hands go on bringing it in through winter; spring ploughs under only what nobody cut.
 
+**Two undertakings to a season** (`23-two-at-the-table.md`, 6): on the first morning of a season a hand of cards is dealt, and the two laid down are its shape: a rule bent for all six days, something to bring off by the last evening and something left behind. They change what a season is made of and never what it needs: a dry summer has no rain, a season behind the closed pass has no carrier, and a mild one still has its festival. The season is called after them.
+
 ## Weather and events [I3]
 
 - **Daily weather** from season probabilities (deterministic): clear, cloudy, rain, storm, fog, snow, heat.

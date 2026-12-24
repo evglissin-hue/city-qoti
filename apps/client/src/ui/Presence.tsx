@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../app/session';
 import type { RenderApi } from '../render/api';
 import { copy } from './copy';
+import { atCardTable } from './hand/attention';
 
 interface Mark {
   seat: number;
@@ -55,7 +56,7 @@ export function PresenceLabels({ session }: { session: Session }) {
           next.push({
             seat: s.seat,
             name: s.name || copy.presence.partner,
-            doing: tool?.label ?? '',
+            doing: atCardTable(c?.tool) ? copy.presence.atCards : (tool?.label ?? ''),
             color: hex(s.color),
             x: p.onScreen ? p.x : Math.min(w - pad, Math.max(pad, p.x)),
             y: p.onScreen ? p.y : Math.min(h - pad, Math.max(pad + 40, p.y)),

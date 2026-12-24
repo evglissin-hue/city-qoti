@@ -23,6 +23,7 @@ import { mockTally, overlayEveningMocks } from './mocks/evening';
 import { mockFestivalResult, mockRaidResult, mockSeasonCard, mockSeasonReport } from './mocks/seasons';
 import { mockSession, mockVillageSession } from './mocks/session';
 import { mockShowResult } from './mocks/show';
+import { mockTable } from './mocks/table';
 import { mockLetters } from './mocks/village';
 import { AwayLetterPanel } from './panels/AwayLetter';
 import { EditionPanel } from './panels/Edition';
@@ -31,7 +32,7 @@ import { RaidPanel } from './panels/Raid';
 import { RankUpPanel } from './panels/RankUp';
 import { SeasonCardPanel } from './panels/SeasonCard';
 import { StoryLetterPanel } from './panels/StoryLetter';
-import { PostPile } from './Post';
+import { TableThings } from './table/Things';
 import { mount, settle, type Mounted } from './test/dom';
 import { WHATS_NEW } from './whatsNew';
 
@@ -311,24 +312,25 @@ describe('a click on the backdrop closes every card', () => {
 });
 
 describe('the pile', () => {
-  it('shows the newest piece in a few words with a count, opens it on a click, and files all', async () => {
+  it('names what waits, newest first, opens the newest on a click, and files all', async () => {
     const { session } = mockSession();
     session.mirror.festivalResult.value = mockFestivalResult;
     seasonsAfterUpdate(session as never, change({ evening: edition() }));
     seasonsAfterUpdate(session as never, change());
-    view = await mount(h(PostPile, { session }));
-    const pile = view.get('post-pile');
-    expect(pile.getAttribute('data-count')).toBe('2');
-    expect(pile.textContent).toContain('Morning after');
-    expect(pile.querySelector('.post-count')!.textContent).toBe('2');
-    expect(pile.textContent).not.toMatch(/—/);
-    await view.click(view.get('pile-item-festival-result'));
+    view = await mount(h(TableThings, { session }));
+    const pile = view.get('table-object-post');
+    const names = pile.getAttribute('title')!.split('\n');
+    expect(names).toHaveLength(2);
+    expect(names[0]).toContain('Morning after');
+    expect(names[1]).toBe('The evening edition');
+    expect(pile.getAttribute('title')).not.toMatch(/\u2014/);
+    await view.click(pile);
     expect(cardQueue(session)).toEqual(['festival-result']);
     // The pile steps back while a card is on show.
-    expect(view.find('post-pile')).toBeNull();
+    expect(view.find('table-object-post')).toBeNull();
     seasonsEscape(session.ui);
     await settle();
-    await view.click('pile-item-edition');
+    await view.click('table-object-post');
     expect(cardQueue(session)).toEqual(['edition']);
     seasonsEscape(session.ui);
     await settle();
@@ -336,12 +338,13 @@ describe('the pile', () => {
     await settle();
     await view.click('post-file-all');
     expect(pileEntries(session)).toEqual([]);
+    expect(view.find('table-things')).toBeNull();
   });
 
   it('is empty, and absent, with nothing waiting', async () => {
     const { session } = mockSession();
-    view = await mount(h(PostPile, { session }));
-    expect(view.find('post-pile')).toBeNull();
+    view = await mount(h(TableThings, { session }));
+    expect(view.find('table-things')).toBeNull();
   });
 
   it('names a story letter by its sender, and a report by its season', () => {
@@ -359,6 +362,8 @@ describe('gap pins', () => {
     overlayEveningMocks(mock.session);
     const open = mock.session.mirror.gaps.value!.open;
     expect(open.length).toBeGreaterThan(0);
+    // Every gap has its pin while the back of the card is up.
+    mock.session.ui.tableBack.value = true;
     view = await mount(h(GapTags, { session: mock.session }));
     const pins = [...view.root.querySelectorAll<HTMLElement>('.gap-pin')];
     expect(pins).toHaveLength(open.length);
@@ -374,8 +379,28 @@ describe('gap pins', () => {
   it('centers the camera on its tile when clicked', async () => {
     const mock = mockSession();
     overlayEveningMocks(mock.session);
+    mock.session.ui.tableBack.value = true;
     view = await mount(h(GapTags, { session: mock.session }));
     await view.click(view.root.querySelector('.gap-pin')!);
     expect(mock.calls.some((c) => c.method === 'focus')).toBe(true);
+  });
+
+  it('stand only for what the card asks while it lies face up, and go with its stamp', async () => {
+    const mock = mockSession();
+    overlayEveningMocks(mock.session);
+    const m = mock.session.mirror;
+    const gap = m.gaps.value!.open[0]!;
+    view = await mount(h(GapTags, { session: mock.session }));
+    expect(view.root.querySelectorAll('.gap-pin')).toHaveLength(0);
+    m.table.value = mockTable([
+      { key: `gap:${gap.id}`, lane: 'hearth' },
+      { key: 'purse:red', lane: 'ledger' },
+    ]);
+    await settle();
+    const ids = () => [...view!.root.querySelectorAll('.gap-pin')].map((p) => p.getAttribute('data-testid'));
+    expect(ids()).toEqual([`gap-tag-${gap.id}`]);
+    m.table.value = mockTable([{ key: `gap:${gap.id}`, lane: 'hearth', done: 4000 }]);
+    await settle();
+    expect(ids()).toEqual([]);
   });
 });

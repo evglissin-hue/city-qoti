@@ -48,6 +48,12 @@ export const REJECT_TEXT: Record<RejectReason, string> = {
   NOTHING_TO_SPARE: 'There is nothing a turn-out could save, or nobody free to save it.',
   // The Age of Steam's works
   NEEDS_MILL: 'An engine wants a mill to drive. Set it close beside a windmill or a sawmill.',
+  NOT_YET: 'Not yet. It has its hour.',
+  HAD_YOURS: 'You have had your share of these.',
+  ASKED_TODAY: 'One question a day. Folk talk.',
+  NO_WAY: 'There is no way to walk between those.',
+  TOO_FAR: 'That is further than one evening goes.',
+  NOT_TONIGHT: 'Not tonight. It is no night to be out in.',
 };
 
 export function rejectText(reason: RejectReason | undefined): string {
@@ -70,6 +76,13 @@ const FAMILY_REJECT_TEXT: Record<string, Partial<Record<RejectReason, string>>> 
     LOCKED: 'Contracts come with the Town Charter. The neighbors do not write to villages.',
     NOT_FOUND: 'That offer is no longer on the table. The post does not wait.',
     TOO_MANY: 'The town has all the contracts it can carry. See one through first.',
+  },
+  walk: {
+    NOT_YET: 'The light is better later. A way is laid from four, and walked from five.',
+    NOT_FOUND: 'It has gone from there. Something else will turn up.',
+    TOO_LATE: 'It is late to set off now. Tomorrow, at five.',
+    TOO_MANY: 'Eight lanterns make a way. Any more and it is an expedition.',
+    HAD_YOURS: 'You have noticed your three. The rest will keep.',
   },
 };
 

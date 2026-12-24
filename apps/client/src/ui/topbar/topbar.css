@@ -579,7 +579,7 @@ header.topbar:not(.show-demand-words) .demand-word {
   margin-top: 3px;
 }
 
-.strip-labeled:has(> .festival-chip) > .chip-label {
+.strip-labeled:has(> .festival-chip.today) > .chip-label {
   margin-top: 4px;
   margin-bottom: -1px;
 }
@@ -589,21 +589,31 @@ header.topbar:not(.show-demand-words) .demand-word {
   display: contents;
 }
 
-/* The festival's countdown is a small poster stuck on the sign. */
-.hearth-strip .festival-chip {
+/* The festival's countdown is lettered like any other figure; on the day it is a poster stuck on the
+   sign. */
+.hearth-strip .festival-chip,
+.hearth-strip .festival-chip:hover:not(:disabled) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: inherit;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.hearth-strip .festival-chip.today,
+.hearth-strip .festival-chip.today:hover:not(:disabled) {
   padding: 1px 8px 2px;
   border: 1.5px solid var(--ink-line);
   border-radius: var(--radius-label);
   background: var(--paint-gold);
-  box-shadow: none;
   color: var(--ink);
   font-size: var(--text-md);
-  line-height: 1.15;
-}
-
-.hearth-strip .festival-chip:hover:not(:disabled) {
-  background: var(--paint-straw);
-  transform: none;
 }
 
 /* Renown is a door (the Chronicle); its name waits for the rank's word to show. */

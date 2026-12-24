@@ -366,7 +366,7 @@ function builtCount(state: WorldState, ref: string | undefined, byWater: boolean
 }
 
 /** Open water (river, lake or sea) on a tile within n tiles of the rect, corners rounded. */
-function waterWithin(state: WorldState, rect: Rect, n: number): boolean {
+export function waterWithin(state: WorldState, rect: Rect, n: number): boolean {
   const r = expandRect(rect, n);
   for (let z = r[1]; z <= r[3]; z++) {
     for (let x = r[0]; x <= r[2]; x++) {

@@ -29,6 +29,7 @@ import { BuildingMasterLines } from './masterLines';
 import { PostOfficeLetters } from './postOfficeLetters';
 import { TownBuildingLines, TownEraLines } from './TownBuildingLines';
 import { styleWords } from './townBuildingWords';
+import { ClueSlips } from '../riddle/ClueSlip';
 import { Thread } from './Thread';
 import { climbLine, todayLine } from './specializedWords';
 import { chipTone, chipWords, kindGlyph } from './cardWords';
@@ -197,6 +198,8 @@ export function BuildingInspector({ session, id }: { session: Session; id: numbe
           )}
         </div>
       )}
+
+      <ClueSlips session={session} at={[`building:${id}`]} />
 
       {calledLine && (
         <p class="small muted" data-testid="business-called">

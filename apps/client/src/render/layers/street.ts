@@ -27,6 +27,7 @@ import {
 import { levelFor, type Level } from '../lod';
 import type { Mirror } from '../../state/mirror';
 import { placeHash } from '../../state/placeHash';
+import { customIn } from '../../state/settled';
 import { plantingBoard } from '../plantingBoard';
 import { groundY } from '../surface';
 import { SHOP_KITS } from './lights';
@@ -469,6 +470,8 @@ const pos = new Vector3();
 const scl = new Vector3(1, 1, 1);
 
 /** Street furniture: one batched draw for every piece, near or far level by distance, lamps lit. */
+/** A piece's light when it burns none. */
+const UNLIT = 'unlit';
 /** How often, at most, placements are recomputed after the town changed (seconds). */
 const RECHECK = 0.5;
 
@@ -494,12 +497,15 @@ export function streetLayer(): RenderLayer {
   let seenEra: unknown;
   let seenDistricts: unknown;
 
+  /** The lamps are out: past midnight in a town that has settled on the dark. */
+  let dark = false;
+
   const geometry = (key: string, level: Level): BufferGeometry => {
     const [name, light] = key.split('~');
     const def = STREET_KITS[name!]!;
     const kit = kitById.get(def.kit);
     if (!kit) throw new Error(`no kit ${def.kit} for ${key} ${kitById.size}`);
-    const params = { ...def.params, ...(light && { light }) };
+    const params = { ...def.params, ...(light && (light === UNLIT ? { flame: 'off' } : { light })) };
     return kit.build({
       ...(Object.keys(params).length ? { params } : {}),
       ...(level === 'low' ? { lod: 'low' } : {}),
@@ -535,8 +541,7 @@ export function streetLayer(): RenderLayer {
     dirty = false;
     plantPots();
     if (ctx.env) {
-      const discs = streetDiscs(pieces);
-      if (ctx.env.lightWriter.set(STREET_LIGHT_SOURCE, discs)) wrote = true;
+      if (ctx.env.lightWriter.set(STREET_LIGHT_SOURCE, dark ? [] : streetDiscs(pieces))) wrote = true;
     }
     return true;
   }
@@ -561,6 +566,18 @@ export function streetLayer(): RenderLayer {
     board.retain('street:', standing);
   }
 
+  /** Puts the lamps out at midnight, or finds them lit again, when the town has settled so. */
+  function douse(): boolean {
+    if (!ctx?.env) return false;
+    const { hour } = ctx.env.shown;
+    const now = hour < 6.5 && customIn(ctx.mirror, 'lamps-out-at-midnight') !== undefined;
+    if (now === dark) return false;
+    dark = now;
+    ctx.env.lightWriter.set(STREET_LIGHT_SOURCE, dark ? [] : streetDiscs(pieces));
+    levelsDirty = true;
+    return true;
+  }
+
   /** Puts every piece in the batch at its level (nearest level by the camera when there is one). */
   function place(): boolean {
     if (!ctx || !batch) return false;
@@ -575,7 +592,7 @@ export function streetLayer(): RenderLayer {
         level = levelFor(batch.has(i) ? levels[i] : undefined, d, detail);
       }
       levels[i] = level;
-      const kit = pieceKey(p);
+      const kit = dark && p.lamp ? `${p.kit}~${UNLIT}` : pieceKey(p);
       const key = `${kit}:${level}`;
       if (batch.set(i, key, () => geometry(kit, level), matrices[i]!)) changed = true;
     }
@@ -631,6 +648,7 @@ export function streetLayer(): RenderLayer {
         }
       }
       if (!ctx.env) return drew;
+      if (douse()) drew = true;
       drew = drew || wrote;
       wrote = false;
       const env = ctx.env;

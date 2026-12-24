@@ -515,7 +515,7 @@ async function twoSeats(browser: Browser, onA: (a: Page) => void) {
   // The grown village's festival card comes up again once the valley is online: put it away first
   // (but not the invite, whose Done button is next).
   await closeCards(a, ['inviteOpen']);
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const b = await (await browser.newContext()).newPage();
   const invite = new URL(link);
   invite.search = '?debug&quality=low&noguide&teabreak';

@@ -147,8 +147,8 @@ export const MOTION = {
   stand: 29,
   /**
    * A thing done with the hands, standing (fishing, the well, the woodpile, the fields, a fire):
-   * the kind is a `TASK` (tasks.ts), whose table the rig and the client both read; the phase is
-   * unused (the stroke runs on the clock and the figure's seed).
+   * the kind is a `TASK` (tasks.ts), whose table the rig and the client both read; the stroke runs on the
+   * clock and the figure's seed, or, for a driven one, the phase is how far through it the figure is.
    */
   task: 30,
   /**

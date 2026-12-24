@@ -20,6 +20,7 @@ import { worldIndex } from '../state/worldIndex';
 import { book, spendBlocked } from '../systems/economy/api';
 import { emitMoney } from '../systems/economy/emit';
 import { refreshStairs } from '../systems/traffic/streets';
+import { groundDeed } from '../systems/wilds/deeds';
 import { checkTiles, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 
 const S = MAP_SIZE;
@@ -85,7 +86,9 @@ function terraform(dir: 1 | -1): HandlerFor<'terrain.raise' | 'terrain.lower'>['
     const m = state.map;
     const tiles: [number, number][] = [];
     const layers: LayerName[] = ['height'];
-    for (const i of distinct(cmd.tiles)) {
+    const list = distinct(cmd.tiles);
+    groundDeed(state, list);
+    for (const i of list) {
       m.height[i]! += dir;
       if (m.tree[i]) {
         m.tree[i] = 0;

@@ -33,6 +33,7 @@ import {
   type StorySeason,
   type StorybookChapter,
 } from '../storybook';
+import { RiddlePages } from '../riddle/RiddlePages';
 import { Empty, Frame } from './parts';
 import '../storybook.css';
 
@@ -173,6 +174,7 @@ export function StorybookPanel({ session }: { session: Session }) {
           the County seals the Charter. Until then the Chronicle keeps the notes, and very neatly too.
         </Empty>
       )}
+      <RiddlePages session={session} />
     </Frame>
   );
 }

@@ -222,7 +222,12 @@ export function CommissionsTab({ session }: { session: Session }) {
       {open.map((c) => {
         const def = content.commissionById.get(c.def);
         return (
-          <article key={c.id} class={`commission status-${c.status}`} data-testid={`commission-${c.id}`}>
+          <article
+            key={c.id}
+            class={`commission status-${c.status}`}
+            data-testid={`commission-${c.id}`}
+            data-ask={`commission:${c.id}`}
+          >
             <h5>
               {def?.name ?? c.name} <span class="small muted">from {neighborName(c.from)}</span>
             </h5>

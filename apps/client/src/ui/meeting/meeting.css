@@ -1,0 +1,1400 @@
+/* The room at the hall: a painted wall, the town's board with two papers nailed to it, and a table with
+   weight, its far edge under the board and its near one under your elbows. Everything on it is a thing:
+   the briefs are folded cards, the places are worn into the wood, the hands are hands, and the stamp
+   stands over a page with one line left on it. */
+.meeting-room {
+  --table-h: 236px;
+  --edge-h: 50px;
+  --reach: 205px;
+  --hand-w: 74px;
+  --wall: color-mix(in srgb, var(--paint-leaf) 30%, var(--paper-deep));
+  --wainscot: var(--enamel-light);
+  --pine: color-mix(in srgb, var(--paint-straw) 46%, var(--paint-wood));
+  --board-edge: var(--paint-bark);
+  --wood: var(--paint-wood);
+  --wood-far: color-mix(in srgb, var(--paint-straw) 34%, var(--paint-wood));
+  --wood-line: color-mix(in srgb, var(--ink-line) 46%, var(--paint-bark));
+  position: absolute;
+  inset: 0;
+  z-index: 56;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--table-h) var(--edge-h);
+  /* Not hidden, which a focused button could still scroll: a room stays where it is. */
+  overflow: clip;
+  background:
+    linear-gradient(var(--ink-line), var(--ink-line)) 0 calc(100% - var(--table-h) - var(--edge-h) - 92px) /
+      100% 2px no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        transparent 0 58px,
+        color-mix(in srgb, var(--ink-line) 26%, transparent) 58px 60px
+      )
+      0 100% / 100% calc(var(--table-h) + var(--edge-h) + 92px) no-repeat,
+    linear-gradient(var(--wainscot), var(--wainscot)) 0 100% / 100%
+      calc(var(--table-h) + var(--edge-h) + 92px) no-repeat,
+    var(--wall);
+  animation: room-in 260ms ease-out;
+}
+
+/* By lamplight the wall goes down with the sun and the lamp over the table does the rest. */
+.meeting-room.by-lamp {
+  --wall: color-mix(in srgb, var(--paint-night) 46%, var(--paint-moss));
+  --wainscot: var(--enamel-lamp);
+  --pine: color-mix(in srgb, var(--paint-gold) 36%, var(--paint-wood));
+  --wood: color-mix(in srgb, var(--paint-bark) 34%, var(--paint-wood));
+}
+
+.meeting-room.by-lamp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 62% 78% at 50% 40%,
+    color-mix(in srgb, var(--paint-gold) 34%, transparent),
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+/* --- The wall --- */
+
+.meeting-wall {
+  position: absolute;
+  inset: 0 0 calc(var(--table-h) + var(--edge-h)) 0;
+  pointer-events: none;
+}
+
+.hall-window {
+  position: absolute;
+  left: max(14px, calc(50% - 632px));
+  top: 34px;
+  width: 104px;
+}
+
+.hall-window .pane {
+  fill: var(--paint-sky);
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
+}
+
+.hall-window.dusk .pane {
+  fill: var(--paint-rose);
+}
+
+.hall-window.night .pane {
+  fill: var(--paint-night);
+}
+
+.hall-window .far-hill {
+  fill: color-mix(in srgb, var(--paint-moss) 60%, var(--paint-sky));
+}
+
+.hall-window .near-hill {
+  fill: var(--paint-leaf);
+}
+
+.hall-window.night :is(.far-hill, .near-hill) {
+  fill: color-mix(in srgb, var(--paint-moss) 34%, var(--paint-night));
+}
+
+.hall-window .bars {
+  stroke-width: 3;
+}
+
+.hall-window .flakes {
+  stroke: var(--paint-white);
+  stroke-width: 5;
+}
+
+/* What the board slides over is not left peeping out from behind it. */
+.hall-window,
+.wall-right {
+  transition: opacity 200ms ease;
+}
+
+.wall-right {
+  position: absolute;
+  right: max(14px, calc(50% - 634px));
+  top: 30px;
+  width: 112px;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.hall-clock {
+  width: 66px;
+}
+
+.pegs {
+  width: 112px;
+}
+
+@media (max-width: 1239px) {
+  .meeting-wall {
+    display: none;
+  }
+}
+
+/* --- The board --- */
+
+.meeting-board {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(976px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* A long paper in large type is read by scrolling the paper, with the board still on its wall. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 26px;
+  padding: 44px 26px 26px;
+  border: 2px solid var(--ink-line);
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 158px,
+      color-mix(in srgb, var(--ink-line) 40%, transparent) 158px 160px
+    ),
+    var(--pine);
+  box-shadow:
+    inset 0 0 0 9px var(--board-edge),
+    inset 0 0 0 10.6px var(--ink-line),
+    0 5px 0 color-mix(in srgb, var(--ink-line) 34%, transparent);
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.board-plate {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 90px);
+  padding: 7px 26px 9px;
+  border: 2px solid var(--ink-line);
+  border-radius: 8px;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 0 0 3px var(--enamel),
+    inset 0 0 0 4.2px var(--keyline-soft),
+    inset 0 2px 0 3px var(--enamel-light),
+    0 3px 0 color-mix(in srgb, var(--ink-line) 40%, transparent);
+  color: var(--lettering);
+  text-align: center;
+}
+
+.board-plate h2 {
+  font-size: var(--text-xl);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* Strips of paper along the foot of the board: how the two stand to each other, and how often it has been up. */
+.board-notes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 10px 0 -8px;
+}
+
+.board-note {
+  margin: 0;
+  padding: 3px 16px 4px;
+  border: 1.5px solid var(--ink-line);
+  border-radius: 3px;
+  background: var(--paper);
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-md);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.board-note:nth-child(2) {
+  transform: rotate(0.7deg);
+}
+
+/* --- A petition --- */
+
+.petition {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-self: start;
+  max-height: 100%;
+  transform-origin: 50% 6px;
+  transform: rotate(-0.7deg);
+  --crease: color-mix(in srgb, var(--ink-line) 9%, transparent);
+}
+
+.petition-1 {
+  transform: rotate(0.8deg) translateY(3px);
+}
+
+.petition > .nail {
+  position: absolute;
+  left: calc(50% - 11px);
+  top: -7px;
+  width: 22px;
+  z-index: 2;
+}
+
+/* The ribbon of whoever has been dealt this side, sewn behind the top edge. */
+.petition-tab {
+  position: absolute;
+  left: 20px;
+  top: -19px;
+  height: 34px;
+  padding: 1px 12px 0;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--seat) 58%, var(--paper-light));
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.petition-1 .petition-tab {
+  left: auto;
+  right: 20px;
+}
+
+.nail-shade,
+.pictogram .petition-shade {
+  fill: color-mix(in srgb, var(--ink-line) 34%, transparent);
+}
+
+.petition-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  padding: 18px 20px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 3px 6px 4px 7px / 6px 3px 7px 4px;
+  /* Folded in four, in somebody's pocket, for about a week. */
+  background:
+    linear-gradient(90deg, transparent calc(50% - 5px), var(--crease) 50%, transparent calc(50% + 1px)),
+    linear-gradient(transparent calc(47% - 5px), var(--crease) 47%, transparent calc(47% + 1px)),
+    linear-gradient(174deg, var(--paper-light) 62%, var(--paper) 100%);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
+}
+
+.petition-who {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.petition-face {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--paper-deep);
+}
+
+.petition-gone {
+  font-family: var(--font-sign);
+  font-size: var(--text-2xl);
+  color: var(--ink-soft);
+}
+
+.petition h3 {
+  font-size: var(--text-xl);
+  line-height: 1.1;
+}
+
+.petition-by {
+  margin: 2px 0 0;
+  font-size: var(--text-md);
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+
+.petition-by b {
+  color: var(--ink);
+}
+
+.petition-traits {
+  display: block;
+}
+
+.petition-asks {
+  margin: 0;
+  color: var(--hand-ink);
+  text-wrap: pretty;
+}
+
+/* Two pens: the first came with blue in it, the second with brown. */
+.petition-0 {
+  --hand-ink: color-mix(in srgb, var(--paint-night) 62%, var(--ink));
+}
+
+.petition-1 {
+  --hand-ink: color-mix(in srgb, var(--cloth-timber) 46%, var(--ink));
+}
+
+/* And three hands. Gruff leans on the pen; warm runs away with it; quiet hardly likes to mark the page. */
+.hand-gruff .petition-asks {
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  line-height: 1.32;
+}
+
+.hand-warm .petition-asks {
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-xl);
+  line-height: 1.24;
+}
+
+.hand-quiet .petition-asks {
+  font-family: var(--font-print);
+  font-size: var(--text-lg);
+  line-height: 1.34;
+  letter-spacing: 0.012em;
+}
+
+/* The same kind of hand twice over is still two people's: the second leans the other way. */
+.same-hand .petition-asks {
+  transform: skewX(-6deg);
+  letter-spacing: 0.016em;
+}
+
+.same-hand.hand-warm .petition-asks {
+  transform: skewX(6deg);
+}
+
+.petition-terms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding-top: 9px;
+  border-top: var(--rule);
+}
+
+.petition-terms h4 {
+  margin: 0 0 1px;
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+}
+
+.petition-terms .gives h4 {
+  color: var(--sage-deep);
+}
+
+.petition-terms .costs h4 {
+  color: var(--hearth);
+}
+
+.petition-terms p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.26;
+  text-wrap: pretty;
+}
+
+.petition-terms ul {
+  list-style: none;
+  margin: 5px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  font-size: var(--text-sm);
+  line-height: 1.24;
+  color: var(--ink-soft);
+}
+
+.petition-terms li {
+  position: relative;
+  padding-left: 14px;
+}
+
+.petition-terms li::before {
+  position: absolute;
+  left: 1px;
+  font-weight: 700;
+  content: '+';
+  color: var(--sage-deep);
+}
+
+.petition-terms .costs li::before {
+  content: '\2212';
+  color: var(--hearth);
+}
+
+.petition-seen {
+  margin: 0;
+  padding-top: 7px;
+  border-top: 1.5px dashed var(--line);
+  font-size: var(--text-md);
+  line-height: 1.26;
+  text-wrap: pretty;
+}
+
+/* --- The table --- */
+
+.meeting-table {
+  position: relative;
+}
+
+.table-top {
+  position: absolute;
+  inset: -16px -30px 0;
+  border-top: 2px solid var(--ink-line);
+  background:
+    linear-gradient(var(--wood-line), var(--wood-line)) 0 24% / 100% 1.6px no-repeat,
+    linear-gradient(var(--wood-line), var(--wood-line)) 0 56% / 100% 2px no-repeat,
+    linear-gradient(var(--wood-far), var(--wood-far)) 0 0 / 100% 7px no-repeat,
+    linear-gradient(var(--wood-line), var(--wood-line)) 0 7px / 100% 1.4px no-repeat,
+    radial-gradient(
+      ellipse 46% 60% at 50% 46%,
+      color-mix(in srgb, var(--paint-straw) 30%, transparent),
+      transparent 72%
+    ),
+    var(--wood);
+  box-shadow: 0 -5px 0 color-mix(in srgb, var(--ink-line) 24%, transparent);
+}
+
+/* The grain: a few long strokes of the brush, and a knot. */
+.table-top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+        ellipse 26px 7px at center,
+        transparent 34%,
+        var(--wood-line) 36% 46%,
+        transparent 48% 66%,
+        var(--wood-line) 68% 76%,
+        transparent 78%
+      )
+      12% 78% / 70px 22px no-repeat,
+    radial-gradient(ellipse 20px 5px at center, transparent 34%, var(--wood-line) 38% 50%, transparent 54%)
+      83% 40% / 52px 16px no-repeat,
+    linear-gradient(90deg, transparent 6%, var(--wood-line) 6% 21%, transparent 21%) 0 40% / 100% 1px
+      no-repeat,
+    linear-gradient(90deg, transparent 63%, var(--wood-line) 63% 79%, transparent 79%) 0 74% / 100% 1px
+      no-repeat,
+    linear-gradient(90deg, transparent 30%, var(--wood-line) 30% 38%, transparent 38%) 0 88% / 100% 1px
+      no-repeat,
+    linear-gradient(90deg, transparent 78%, var(--wood-line) 78% 96%, transparent 96%) 0 14% / 100% 1px
+      no-repeat;
+  opacity: 0.5;
+}
+
+.table-middle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* --- Where a hand goes (a button: a place in town has a card of the same class, ui/panels/place.css) --- */
+
+button.place {
+  position: absolute;
+  top: 6px;
+  left: calc(50% - var(--reach) - 97px);
+  width: 194px;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--lettering);
+  pointer-events: auto;
+}
+
+button.place-1 {
+  left: calc(50% + var(--reach) - 97px);
+}
+
+button.place:is(:hover, :active):not(:disabled) {
+  background: none;
+  transform: none;
+  box-shadow: none;
+}
+
+button.place:disabled {
+  background: none;
+  color: var(--lettering);
+}
+
+.place-plate {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 4px 13px 6px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 6px;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 0 0 2px var(--enamel),
+    inset 0 0 0 3px var(--keyline-soft),
+    0 2px 0 var(--wood-line);
+  font-size: var(--text-md);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.place-hands {
+  display: flex;
+  gap: 6px;
+}
+
+.hand-place {
+  width: var(--hand-w);
+  overflow: visible;
+}
+
+.hand-place g {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hand-place .place-edge {
+  stroke: var(--wood-line);
+}
+
+.hand-place .place-worn {
+  stroke: color-mix(in srgb, var(--paint-straw) 38%, var(--wood));
+  transition: stroke 160ms ease;
+}
+
+.hand-place .palm {
+  fill: var(--wood-line);
+}
+
+.hand-place .place-worn .palm {
+  fill: color-mix(in srgb, var(--paint-straw) 38%, var(--wood));
+  transition: fill 160ms ease;
+}
+
+.place:disabled .hand-place {
+  opacity: 0.5;
+}
+
+.place:hover:not(:disabled, [aria-pressed='true']) .place-worn {
+  stroke: var(--paint-straw);
+}
+
+.place:hover:not(:disabled, [aria-pressed='true']) .place-worn .palm {
+  fill: var(--paint-straw);
+}
+
+.place:focus-visible {
+  outline: 3px solid var(--focus-on-enamel);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* --- Hands --- */
+
+.arm {
+  --x: 0px;
+  --y: 0px;
+  position: absolute;
+  left: calc(50% - var(--hand-w) / 2);
+  top: 47px;
+  width: var(--hand-w);
+  transform: translate(var(--x), var(--y)) rotate(var(--turn, 0deg));
+  transition: transform 460ms cubic-bezier(0.3, 0.9, 0.35, 1.04);
+}
+
+.arm.at-rest {
+  --x: calc(var(--spread) * 58px);
+  /* The fingers over the near edge, however deep the table is. */
+  --y: calc(var(--table-h) - 90px);
+  --turn: calc(var(--spread) * -7deg);
+}
+
+.arm.on-0 {
+  --x: calc(-1 * var(--reach) + var(--spread) * 40px);
+}
+
+.arm.on-1 {
+  --x: calc(var(--reach) + var(--spread) * 40px);
+}
+
+.hand-art {
+  width: 100%;
+}
+
+.hand-art .hand-shade {
+  fill: color-mix(in srgb, var(--ink-line) 30%, transparent);
+}
+
+.hand-ink path {
+  stroke: var(--ink-line);
+}
+
+.hand-ink .palm {
+  fill: var(--ink-line);
+}
+
+.hand-skin path {
+  stroke: var(--paint-skin);
+}
+
+.hand-skin .palm {
+  fill: var(--paint-skin);
+}
+
+.arm-name {
+  position: absolute;
+  left: 50%;
+  top: 134px;
+  transform: translateX(-50%);
+  padding: 0 8px 1px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paper-light);
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.arm.at-rest .arm-name {
+  display: none;
+}
+
+/* --- The page and the stamp --- */
+
+.law {
+  position: absolute;
+  left: calc(50% - 99px);
+  top: 26px;
+  width: 198px;
+  min-height: 128px;
+  padding: 11px 14px 12px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 2px 5px 3px 6px;
+  background: linear-gradient(170deg, var(--paper-light), var(--paper));
+  box-shadow: 0 3px 0 var(--wood-line);
+  text-align: center;
+  transform: rotate(-0.6deg);
+}
+
+.law-head {
+  margin: 0;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-md);
+  line-height: 1.2;
+}
+
+.law-line {
+  display: grid;
+  align-items: end;
+  min-height: 2.5em;
+  margin: 3px 0 0;
+  padding-bottom: 2px;
+  border-bottom: 1.6px solid var(--ink-line);
+  font-family: var(--font-sign);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.wax {
+  position: absolute;
+  width: 62px;
+}
+
+.law .wax {
+  left: calc(50% - 31px);
+  bottom: -25px;
+}
+
+.petition .wax {
+  right: 9px;
+  bottom: 7px;
+  width: 58px;
+  transform: rotate(-9deg);
+}
+
+.petition.won .petition-seen {
+  padding-right: 60px;
+}
+
+.wax-ring {
+  fill: color-mix(in srgb, var(--ink-line) 14%, var(--paint-red));
+  stroke: color-mix(in srgb, var(--ink-line) 46%, var(--paint-red));
+  stroke-width: 2;
+}
+
+.wax-letter {
+  font-family: var(--font-sign);
+  font-weight: 700;
+  font-size: var(--text-2xl);
+  fill: color-mix(in srgb, var(--ink-line) 56%, var(--paint-red));
+}
+
+.wax-light {
+  stroke: color-mix(in srgb, var(--paint-white) 74%, var(--paint-red));
+  stroke-width: 5;
+}
+
+.stamp {
+  position: absolute;
+  left: calc(50% + 46px);
+  top: -34px;
+  width: 50px;
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink-line) 34%, transparent));
+}
+
+/* --- Briefs --- */
+
+.brief {
+  --ribbon: var(--paint-plum);
+  position: absolute;
+  bottom: 34px;
+  left: max(12px, calc(50% - 604px));
+  width: min(248px, calc(50% - 322px));
+  min-height: 134px;
+  padding: 0;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 4px;
+  background: linear-gradient(
+    var(--paper-deep) 0 7px,
+    var(--line) 7px 8.4px,
+    var(--paper-light) 8.4px 60%,
+    var(--paper)
+  );
+  box-shadow:
+    2px 3px 0 -1px var(--paper-deep),
+    2px 4px 0 0 var(--ink-line),
+    4px 8px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
+  text-align: center;
+  transform: rotate(-3deg);
+  z-index: 3;
+}
+
+.brief.at-right {
+  left: auto;
+  right: max(12px, calc(50% - 604px));
+  transform: rotate(2.6deg);
+}
+
+button.brief:hover:not(:disabled, .open) {
+  background: linear-gradient(
+    var(--paper-deep) 0 7px,
+    var(--line) 7px 8.4px,
+    var(--paper-light) 8.4px 60%,
+    var(--paper)
+  );
+  transform: rotate(-1.4deg) translateY(-5px);
+}
+
+button.brief.at-right:hover:not(:disabled, .open) {
+  transform: rotate(1.2deg) translateY(-5px);
+}
+
+.brief-ribbon {
+  position: absolute;
+  left: 22px;
+  top: -2px;
+  bottom: -2px;
+  width: 17px;
+  border: 1.6px solid var(--ink-line);
+  border-width: 0 1.6px;
+  background: var(--ribbon);
+}
+
+.brief-ribbon::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 27px;
+  height: 19px;
+  margin: -9px 0 0 -14px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: 9px 9px 8px 8px;
+  background: color-mix(in srgb, var(--paint-white) 22%, var(--ribbon));
+}
+
+.brief.at-right .brief-ribbon {
+  left: auto;
+  right: 22px;
+}
+
+.brief-outside {
+  display: grid;
+  gap: 2px;
+  padding: 24px 14px 22px 56px;
+}
+
+.brief.at-right .brief-outside {
+  padding: 24px 56px 22px 14px;
+}
+
+.brief-outside b {
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  line-height: 1.12;
+}
+
+.brief-kicker {
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-md);
+  color: var(--ink-soft);
+}
+
+.brief-hint {
+  margin-top: 6px;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--ledger);
+}
+
+.brief.read:not(.open) .brief-hint {
+  color: var(--ink-soft);
+}
+
+.brief.face-down {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 9px,
+      color-mix(in srgb, var(--ribbon) 26%, transparent) 9px 11px
+    ),
+    var(--paper-deep);
+}
+
+.brief.face-down .brief-outside {
+  margin: 20px 14px 18px 56px;
+  padding: 4px 6px 6px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 3px;
+  background: var(--paper-light);
+}
+
+.brief.face-down.at-right .brief-outside {
+  margin: 20px 56px 18px 14px;
+}
+
+.brief.face-down .brief-hint {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+
+.brief.face-down.away {
+  filter: saturate(0.6);
+}
+
+/* Taken up: it opens towards you, and stands in front of whatever is behind it. */
+.brief.open {
+  bottom: 12px;
+  width: 356px;
+  min-height: 0;
+  background: linear-gradient(176deg, var(--paper-light) 70%, var(--paper));
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--ribbon) 74%, var(--paper-light)),
+    0 0 0 6.6px var(--ink-line),
+    0 12px 0 color-mix(in srgb, var(--ink-line) 22%, transparent);
+  text-align: left;
+  transform: rotate(-0.8deg);
+  animation: brief-up 280ms cubic-bezier(0.2, 0.9, 0.3, 1.05);
+  z-index: 7;
+}
+
+.brief.open.at-right {
+  transform: rotate(0.8deg);
+}
+
+button.brief.open:hover:not(:disabled) {
+  background: linear-gradient(176deg, var(--paper-light) 70%, var(--paper));
+}
+
+.brief.open .brief-ribbon {
+  display: none;
+}
+
+.brief-inside {
+  display: grid;
+  gap: 2px;
+  padding: 15px 20px 12px;
+}
+
+.brief-for {
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  line-height: 1.12;
+}
+
+.brief-facts {
+  display: grid;
+  gap: 9px;
+  margin: 9px 0 8px;
+  padding: 10px 0;
+  border: solid var(--line);
+  border-width: 1.5px 0;
+}
+
+.brief-fact {
+  position: relative;
+  padding-left: 19px;
+  font-family: var(--font-print);
+  font-size: var(--text-base);
+  line-height: 1.27;
+  text-wrap: pretty;
+}
+
+.brief-fact::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.42em;
+  width: 8px;
+  height: 8px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--ribbon);
+}
+
+.brief-foot {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.brief-fold {
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--ledger);
+}
+
+/* The board makes way for whoever is reading. */
+@media (min-width: 1240px) {
+  .meeting-room.reading-left .meeting-board {
+    transform: translateX(88px);
+  }
+
+  .meeting-room.reading-right .meeting-board {
+    transform: translateX(-88px);
+  }
+
+  .meeting-room.reading-left .wall-right,
+  .meeting-room.reading-right .hall-window {
+    opacity: 0;
+  }
+}
+
+/* --- The near edge --- */
+
+.table-edge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 max(16px, calc(50% - 604px));
+  border-top: 2px solid var(--ink-line);
+  background: linear-gradient(var(--paint-bark) 0 100%);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--paint-wood) 60%, var(--paint-bark));
+  z-index: 5;
+}
+
+.edge-words {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-sign);
+  font-size: var(--text-base);
+  line-height: 1.2;
+  color: var(--lettering);
+}
+
+.edge-until {
+  font-family: var(--font-note);
+  font-size: var(--text-md);
+  color: var(--paint-cream);
+}
+
+.table-edge button {
+  flex: none;
+}
+
+/* --- When they lie together --- */
+
+/* The beats of it, from the moment the hands meet; Meeting.tsx keeps the same time for what is said. */
+.meeting-room {
+  --stamp-from: 620ms;
+  --stamp-for: 1620ms;
+  /* The stamp is down at 58% of that. */
+  --stamp-down: 1560ms;
+}
+
+.meeting-room.sealing .law-line {
+  animation: write 460ms ease-in 240ms both;
+}
+
+.meeting-room.sealing .stamp {
+  z-index: 4;
+  animation: stamp var(--stamp-for) linear var(--stamp-from) both;
+}
+
+.meeting-room.sealing .meeting-table {
+  animation: thump 340ms linear var(--stamp-down) both;
+}
+
+/* What hangs on the wall feels it too. */
+.meeting-room.sealing .meeting-board,
+.meeting-room.sealing .meeting-wall {
+  animation: shiver 420ms linear var(--stamp-down) both;
+}
+
+/* The wax is under the brass until the brass lifts. */
+.meeting-room.sealing .law .wax {
+  animation: wax-in 260ms ease-out calc(var(--stamp-down) + 150ms) both;
+}
+
+.meeting-room.sealing .petition .wax {
+  animation: wax-in 240ms ease-out 260ms both;
+}
+
+.puff {
+  position: absolute;
+  left: 50%;
+  top: 138px;
+  width: 190px;
+  height: 58px;
+  margin: -29px 0 0 -95px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 54%,
+    color-mix(in srgb, var(--paint-cream) 82%, transparent) 72%,
+    transparent 96%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.meeting-room.sealing .puff {
+  animation: puff 520ms ease-out var(--stamp-down) forwards;
+}
+
+/* What each of them says to it is said, not found there. */
+.meeting-room.sealing .petition:is(.won, .lost) .petition-asks {
+  animation: say 620ms ease-out 220ms both;
+}
+
+.petition.lost {
+  transform: rotate(7deg) translateY(5px);
+}
+
+.petition-0.lost {
+  transform: rotate(-7deg) translateY(5px);
+}
+
+.petition.lost .petition-paper {
+  filter: saturate(0.55);
+}
+
+.meeting-room.sealing .petition.lost {
+  animation: hang 1400ms ease-out both;
+}
+
+.meeting-room.sealing .petition-0.lost {
+  animation-name: hang-left;
+}
+
+.petition.lost .petition-terms,
+.petition.lost .petition-seen {
+  opacity: 0.55;
+}
+
+@keyframes room-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes brief-up {
+  from {
+    transform: translateY(70px) rotate(-5deg) scaleY(0.55);
+  }
+}
+
+@keyframes write {
+  from {
+    clip-path: inset(0 100% -4px 0);
+  }
+  to {
+    clip-path: inset(0 0 -4px 0);
+  }
+}
+
+/* Lifted off its place, held over the page while everybody looks at it, and down. */
+@keyframes stamp {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  30% {
+    transform: translate(-71px, -44px) rotate(-7deg);
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    transform: translate(-71px, -54px) rotate(-1deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+  }
+  58% {
+    transform: translate(-71px, 108px);
+    animation-timing-function: linear;
+  }
+  62% {
+    transform: translate(-71px, 112px) rotate(1.6deg);
+  }
+  71% {
+    transform: translate(-71px, 112px) rotate(-1.4deg);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  86% {
+    transform: translate(-58px, 6px) rotate(5deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes wax-in {
+  from {
+    opacity: 0;
+    scale: 1.45;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+}
+
+@keyframes thump {
+  0% {
+    transform: translateY(0);
+  }
+  14% {
+    transform: translateY(11px);
+  }
+  36% {
+    transform: translateY(-6px);
+  }
+  58% {
+    transform: translateY(3px);
+  }
+  78% {
+    transform: translateY(-1.5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes shiver {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  14% {
+    translate: 0 3px;
+  }
+  32% {
+    translate: -1.5px -2px;
+  }
+  52% {
+    translate: 1.5px 1px;
+  }
+  74% {
+    translate: -0.5px 0;
+  }
+}
+
+@keyframes puff {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes say {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% -6px 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 0 -6px 0);
+  }
+}
+
+@keyframes hang {
+  0% {
+    transform: rotate(0.8deg) translateY(3px);
+  }
+  26% {
+    transform: rotate(13deg) translateY(7px);
+  }
+  50% {
+    transform: rotate(3.6deg) translateY(5px);
+  }
+  74% {
+    transform: rotate(8.8deg) translateY(5px);
+  }
+  100% {
+    transform: rotate(7deg) translateY(5px);
+  }
+}
+
+@keyframes hang-left {
+  0% {
+    transform: rotate(-0.7deg);
+  }
+  26% {
+    transform: rotate(-13deg) translateY(7px);
+  }
+  50% {
+    transform: rotate(-3.6deg) translateY(5px);
+  }
+  74% {
+    transform: rotate(-8.8deg) translateY(5px);
+  }
+  100% {
+    transform: rotate(-7deg) translateY(5px);
+  }
+}
+
+/* --- Bigger and smaller tables --- */
+
+@media (min-width: 1560px) and (min-height: 920px) {
+  .meeting-room {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2200px) and (min-height: 1200px) {
+  .meeting-room {
+    zoom: 1.5;
+  }
+}
+
+@media (max-height: 859px) {
+  .meeting-room {
+    --table-h: 214px;
+  }
+}
+
+@media (max-height: 779px) {
+  .meeting-room {
+    --table-h: 204px;
+    --edge-h: 44px;
+    --hand-w: 64px;
+  }
+
+  .meeting-board {
+    padding: 34px 22px 18px;
+  }
+
+  .petition-paper {
+    gap: 6px;
+    padding: 14px 16px 9px;
+  }
+
+  .board-notes {
+    margin: 6px 0 -6px;
+  }
+
+  .law {
+    top: 16px;
+    min-height: 112px;
+  }
+
+  .brief {
+    bottom: 24px;
+    min-height: 118px;
+  }
+
+  .brief-outside,
+  .brief.at-right .brief-outside {
+    padding-top: 17px;
+    padding-bottom: 14px;
+  }
+}
+
+@media (max-height: 739px) {
+  .meeting-room {
+    --table-h: 188px;
+    --edge-h: 42px;
+  }
+
+  .meeting-board {
+    max-height: calc(100% - 14px);
+    padding: 29px 20px 13px;
+  }
+
+  .board-plate {
+    top: -6px;
+    padding: 5px 24px 7px;
+  }
+
+  .petition-paper {
+    gap: 5px;
+    padding: 12px 15px 8px;
+  }
+
+  .petition-face {
+    width: 54px;
+    height: 54px;
+  }
+
+  .petition-terms {
+    padding-top: 6px;
+  }
+
+  .brief {
+    bottom: 18px;
+  }
+}
+
+:root.reduced-motion .meeting-room,
+:root.reduced-motion .meeting-room * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meeting-room,
+  .meeting-room * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

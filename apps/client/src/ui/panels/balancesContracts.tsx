@@ -54,7 +54,12 @@ export function ContractRows({ session }: { session: Session }) {
   return (
     <div class="contracts" data-testid="contracts">
       {open.map((a) => (
-        <article key={a.id} class={`contract status-${a.status}`} data-testid={`contract-${a.id}`}>
+        <article
+          key={a.id}
+          class={`contract status-${a.status}`}
+          data-testid={`contract-${a.id}`}
+          data-ask={`contract:${a.id}`}
+        >
           <h5>
             {a.neighborName} <span class="small muted">{goodName(a.good)}</span>
           </h5>

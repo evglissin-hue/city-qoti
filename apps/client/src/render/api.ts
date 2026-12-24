@@ -98,12 +98,20 @@ export interface RenderApi {
   setBubbles?(on: boolean): void;
   /**
    * A soft highlight of an area (a wish's target area, a pattern site, a farm's reach),
-   * drawn on the ground. null clears it.
+   * drawn on the ground. null clears it. `lit` makes it a pool of the lane's light with a chalk line
+   * round it, to be found from across the valley and through the houses (a line of the card on the
+   * table under the pointer).
    */
   highlight?(
     area:
-      | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' }
-      | { tiles: [number, number][]; tone?: 'hearth' | 'ledger'; outline?: boolean; path?: boolean }
+      | { x: number; z: number; radius: number; tone?: 'hearth' | 'ledger' | 'both'; lit?: boolean }
+      | {
+          tiles: [number, number][];
+          tone?: 'hearth' | 'ledger' | 'both';
+          outline?: boolean;
+          path?: boolean;
+          lit?: boolean;
+        }
       | null,
   ): void;
   /**
@@ -116,6 +124,10 @@ export interface RenderApi {
    * building of the group when the sign stands for several (the lead first; just the one otherwise).
    */
   pickSign?(clientX: number, clientY: number): { building: number; group: number[] } | null;
+  /** Whether the board outside the town hall is under a pointer (render/customs.ts). */
+  pickBoard?(clientX: number, clientY: number): boolean;
+  /** Something stands in front of the whole valley (the meeting room): draw nothing until it is gone. */
+  cover?(on: boolean): void;
 }
 
 /**

@@ -174,6 +174,27 @@ describe('I0 contracts', () => {
       | 'agreement.accept'
       | 'agreement.decline'
       | 'agreement.reopen'
+      | 'table.setAside'
+      | 'walk.point'
+      | 'walk.unpoint'
+      | 'walk.usual'
+      | 'walk.setOff'
+      | 'walk.join'
+      | 'walk.leave'
+      | 'walk.notice'
+      | 'riddle.cross'
+      | 'riddle.find'
+      | 'riddle.name'
+      | 'riddle.settle'
+      | 'meeting.hand'
+      | 'hand.give'
+      | 'hand.keep'
+      | 'hand.lay'
+      | 'hand.sit'
+      | 'duet.begin'
+      | 'duet.join'
+      | 'duet.act'
+      | 'duet.stop'
     >();
     expectTypeOf<SeatedCommand>().toEqualTypeOf<{ seat: SeatId; seq: number; cmd: Command }>();
     expectTypeOf<Turn>().toEqualTypeOf<{ t: number; cmds: SeatedCommand[] }>();
@@ -218,6 +239,12 @@ describe('I0 contracts', () => {
       | 'SEASON_SPENT'
       | 'NOTHING_TO_SPARE'
       | 'NEEDS_MILL'
+      | 'NOT_YET'
+      | 'HAD_YOURS'
+      | 'ASKED_TODAY'
+      | 'NO_WAY'
+      | 'TOO_FAR'
+      | 'NOT_TONIGHT'
     >();
   });
 
@@ -292,6 +319,13 @@ describe('I0 contracts', () => {
       | 'districts'
       | 'agreements'
       | 'tourism'
+      | 'table'
+      | 'walk'
+      | 'riddle'
+      | 'meeting'
+      | 'hand'
+      | 'wilds'
+      | 'duets'
     >();
     expectTypeOf<ViewSnapshot['meta']>().toEqualTypeOf<WorldState['meta']>();
     expectTypeOf<keyof ClockView>().toEqualTypeOf<
@@ -401,6 +435,14 @@ describe('I0 contracts', () => {
       | 'districts.updated'
       | 'agreements.updated'
       | 'tourism.updated'
+      | 'table.updated'
+      | 'walk.updated'
+      | 'riddle.updated'
+      | 'meeting.updated'
+      | 'memory.told'
+      | 'hand.updated'
+      | 'wilds.updated'
+      | 'duets.updated'
     >();
     expectTypeOf<keyof LayerPatch>().toEqualTypeOf<'layer' | 'rect' | 'data'>();
   });
@@ -431,6 +473,7 @@ describe('I0 contracts', () => {
   it('client interfaces', () => {
     expectTypeOf<keyof RenderApi>().toEqualTypeOf<
       | 'pickTile'
+      | 'pickBoard'
       | 'pickEntity'
       | 'setGhost'
       | 'setOverlay'
@@ -446,16 +489,27 @@ describe('I0 contracts', () => {
       | 'setBubbles'
       | 'highlight'
       // The endpaper map as a still for the printed storybook
+      | 'cover'
       | 'endpaperStill'
       // The sign under a pointer, and the buildings of its group
       | 'pickSign'
+      // Nothing behind the meeting room is drawn (additive)
+      | 'cover'
     >();
     expectTypeOf<Ghost['kind']>().toExtend<string>();
     expectTypeOf<ToWorker['k']>().toEqualTypeOf<
-      'init' | 'turns' | 'snapshot' | 'hash' | 'inspect' | 'thread' | 'debugCorrupt' | 'debugThreads'
+      | 'init'
+      | 'turns'
+      | 'snapshot'
+      | 'hash'
+      | 'inspect'
+      | 'stake'
+      | 'thread'
+      | 'debugCorrupt'
+      | 'debugThreads'
     >();
     expectTypeOf<FromWorker['k']>().toEqualTypeOf<
-      'ready' | 'update' | 'agents' | 'hash' | 'snapshot' | 'error' | 'inspected' | 'threaded'
+      'ready' | 'update' | 'agents' | 'hash' | 'snapshot' | 'error' | 'inspected' | 'staked' | 'threaded'
     >();
     expectTypeOf<RoomConnection>().toHaveProperty('submit');
     expectTypeOf<RoomConnection>().toHaveProperty('status');

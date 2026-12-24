@@ -1,11 +1,11 @@
 // cards. A card is a moment (the rank-up, the era's title card and the raid's result: front and
 // center, one at a time, in the order they arrived) or post (the away letter, the chapter, the evening edition, a
 // festival's result, a season's pages, a story letter). Post that arrives by itself never opens by
-// itself: it waits in the corner pile (ui/Post.tsx) until the player clicks it. A card the player asks
+// itself: it waits in a small stack on the table (ui/table/post.tsx) until the player clicks it. A card the player asks
 // for (a click on a letter, a season chip) opens at once, as before. A waiting card stays mounted
 // (hidden), so its own effects still run. Also paper by lamplight: dusk to dawn.
 import { signal } from '@preact/signals';
-import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { calendar } from '@qoti/sim';
 import { chapterName } from './chapter';
 import { eraName } from './era';
 import { SEASON_KEY, festivalName } from './seasons';
@@ -205,5 +205,7 @@ export const lampOverride = signal<boolean | null>(null);
 
 export function lamplit(tick: number): boolean {
   if (lampOverride.value !== null) return lampOverride.value;
-  return lamplitHour((((tick % TICKS_PER_DAY) + TICKS_PER_DAY) % TICKS_PER_DAY) / TICKS_PER_HOUR);
+  // The clock's own hour: tick 0 is six in the morning, not midnight.
+  const { hour, minute } = calendar(tick);
+  return lamplitHour(hour + minute / 60);
 }

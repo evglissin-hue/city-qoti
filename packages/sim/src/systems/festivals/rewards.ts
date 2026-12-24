@@ -4,10 +4,12 @@
 // time the town reaches 3, 4 and 5 stars, and Five Stars through state.seasons.bestStars. A poor
 // festival only yields less; nothing is ever taken away.
 import { content } from '@qoti/content';
-import { FESTIVAL_HISTORY_MAX, TICKS_PER_DAY } from '../../constants';
+import { FESTIVAL_HISTORY_MAX, MAP_SIZE, TICKS_PER_DAY } from '../../constants';
 import type { EntityId, FestivalOutcome, FestivalPlan, Rect, TickCtx, WorldState } from '../../contracts';
+import { sitePlaceId } from '../../state/evenings';
 import { callingFestival } from '../callings/api';
 import { chronicle } from '../chronicle/api';
+import { rememberFestival } from '../keepsakes/happenings';
 import { addRenown } from '../renown/api';
 import { addBond, addMoodModifier } from '../residents/api';
 import { festivalTuningNow } from './api';
@@ -52,9 +54,15 @@ export function grantFestival(
   const pattern =
     plan.site && 'pattern' in plan.site ? content.patternById.get(plan.site.pattern) : undefined;
   const place = pattern ? `the ${pattern.name.toLowerCase()}` : 'the festival ground';
+  const ground =
+    plan.site && 'pattern' in plan.site
+      ? sitePlaceId(plan.site.pattern, plan.site.anchor)
+      : cz * MAP_SIZE + cx;
+  const called = content.festivalById.get(plan.festival)?.name ?? 'festival';
+  rememberFestival(state, ctx, ground, called, stars, outcome.attendance);
   chronicle(state, ctx, 'festival', {
     text: [
-      ['festival', content.festivalById.get(plan.festival)?.name ?? 'festival'],
+      ['festival', called],
       ['stars', `${stars} ${stars === 1 ? 'star' : 'stars'}`],
       ['guests', `${outcome.attendance} ${outcome.attendance === 1 ? 'resident' : 'residents'}`],
       ['place', place],

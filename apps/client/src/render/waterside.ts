@@ -1,9 +1,18 @@
 import { PIECE_LINE } from '@qoti/art';
-import { CHUNK_SIZE, MAP_SIZE, Water } from '@qoti/sim';
+import { CHUNK_SIZE, Flags, MAP_SIZE, Water } from '@qoti/sim';
 import { reedBed } from './banks';
+import { bridgesIn, fordStones, type BridgeReader } from './bridges';
 import { hash2 } from './coords';
 import { homeDistance, mownAmount } from './ground';
-import { bankAt, riverPoint, riverPointOf, softNoise, type BankLine, type River } from './river';
+import {
+  bankAt,
+  riverPoint,
+  riverPointOf,
+  softNoise,
+  type BankLine,
+  type River,
+  type RiverStone,
+} from './river';
 import { surfaceOf, surfaceY, WATER_Y, type SurfaceReader, type SurfaceTiles } from './surface';
 
 /**
@@ -87,6 +96,8 @@ export interface WatersideMap {
   tree: ArrayLike<number>;
   road: ArrayLike<number>;
   occupant: ArrayLike<number>;
+  /** The sim's flags, for the crossings the river has laid itself (`Flags.ford`); without them there are none. */
+  flags?: ArrayLike<number>;
 }
 
 const inMap = (x: number, z: number): boolean => x >= 0 && z >= 0 && x < N && z < N;
@@ -234,9 +245,10 @@ function alongRiver(
     }
     midstream(bed, R, r, p);
   }
-  for (const s of R.stones) {
-    // (Where a bridge was built the stones under it are out of its way.)
-    if (!bed.owns(s.x, s.z) || map.road[Math.floor(s.z) * N + Math.floor(s.x)]) continue;
+  // (Where a bridge was built the stones under it are out of its way.)
+  const bare = R.stones.filter((s) => !map.road[Math.floor(s.z) * N + Math.floor(s.x)]);
+  for (const s of [...bare, ...crossings(map, x0, z0)]) {
+    if (!bed.owns(s.x, s.z)) continue;
     const h = (n: number): number => hash2(Math.floor(s.x * 16), Math.floor(s.z * 16), n);
     // Its foot is in the bed and its top where the river's plan has it, whatever the depth.
     const foot = Math.min(bed.ground(s.x, s.z), WATER_Y - 0.05) - 0.05;
@@ -257,6 +269,22 @@ function alongRiver(
     if (e.a < from - 4 || e.a > from + CHUNK_SIZE + 4) continue;
     island(bed, R, e);
   }
+}
+
+/** The stones of every crossing the river has laid across a chunk. */
+function crossings(map: WatersideMap, x0: number, z0: number): RiverStone[] {
+  const { flags } = map;
+  if (!flags) return [];
+  const at = (x: number, z: number): number => z * N + x;
+  const reader: BridgeReader = {
+    road: (x, z) => map.road[at(x, z)]!,
+    water: (x, z) => map.water[at(x, z)]!,
+    height: () => 0,
+    ford: (x, z) => (flags[at(x, z)]! & Flags.ford) !== 0,
+  };
+  return bridgesIn(reader, x0, z0, x0 + CHUNK_SIZE - 1, z0 + CHUNK_SIZE - 1)
+    .filter((b) => b.ford)
+    .flatMap(fordStones);
 }
 
 /** What a stretch of bank is given over to besides the river. */

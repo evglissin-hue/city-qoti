@@ -4,7 +4,7 @@ import { copy } from './copy';
 import { clampScale, INK_STRENGTHS, loadSettings, saveSettings, type UiSettings } from './settings';
 import { clampVolume, type AudioSettings } from '../audio/settings';
 import { audioSettings, setAudioSettings } from '../audio/store';
-import { GuideSetting } from './panels/Guide';
+import { GuideSetting } from './panels/GuideSetting';
 import { MEASURE_COPY, openMeasure } from './panels/Measure';
 
 type Quality = 'low' | 'medium' | 'high' | 'ultra';

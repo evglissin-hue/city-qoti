@@ -112,8 +112,11 @@ describe('the trade pieces', () => {
       expect(d!.cost ?? null, `${id} cost`).toEqual(was.get(id)!.cost);
     }
     // And of the pieces new since, only the three carry a price (other P12 tracks add pieces of their
-    // own: the leans' landmarks, the memorials).
-    const priced = content.decor.filter((d) => !was.has(d.id) && d.cost).map((d) => d.id);
+    // own: the leans' landmarks, the memorials). What the valley leaves is nobody's to place: what is written
+    // on it is what clearing it away gives.
+    const priced = content.decor
+      .filter((d) => !was.has(d.id) && d.cost && !d.tags.includes('valley-own'))
+      .map((d) => d.id);
     // The Town's pieces (the Age of Steam's three, the seven pages' unlocks and Old Town's two) are priced too.
     const town = ['gas-lamp', 'iron-bench', 'iron-railing', 'hanging-basket', 'garden-gate', 'festival-pole'];
     town.push('cold-frame', 'rowing-boat', 'deck-chairs', 'owl-box', 'heritage-plaque', 'old-town-lantern');
