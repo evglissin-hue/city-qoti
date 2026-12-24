@@ -97,8 +97,11 @@ export interface Planted {
   /** Its turn about +y (radians), and its size beside a common one of its kind. */
   yaw: number;
   size: number;
-  /** Its own dice: which of its kind's shapes it is. */
+  /** Its own dice: which of its kind's shapes it is, unless the kit says which. */
   seed: number;
+  shape?: number;
+  /** A length of hedge drawn out (or in) along its own x, to meet its neighbors. */
+  stretch?: number;
 }
 
 /** A flower, an herb or a leafy vegetable of the plant sheet (herbs.ts), as a kit sows it (`ShapeBuilder.sow`). */
@@ -1235,8 +1238,8 @@ export class ShapeBuilder {
    * this builder but handed on with the geometry (`plantingOf`), the same at both levels, whatever is
    * silent.
    */
-  plant(id: string, at: V3, seed: number, size = 1, yaw = 0): this {
-    this.woody.push({ id, at, yaw, size, seed });
+  plant(id: string, at: V3, seed: number, size = 1, yaw = 0, shape?: number): this {
+    this.woody.push({ id, at, yaw, size, seed, ...(shape === undefined ? {} : { shape }) });
     return this;
   }
 

@@ -302,8 +302,8 @@ function living(
   t.s.surface(SURFACE.timber);
   const stems = length ? (far ? 0 : 5) : 1;
   for (let i = 0; i < stems; i++) {
-    const x = length ? -0.42 + i * 0.21 + (rnd() - 0.5) * 0.05 : 0;
     const lean = kind === 'thorn' ? 0.16 : (rnd() - 0.5) * 0.1;
+    const x = length ? -0.44 + i * 0.2 + (rnd() - 0.5) * 0.05 - (kind === 'thorn' ? 0.04 : 0) : 0;
     const z = (rnd() - 0.5) * 0.05;
     t.ribbon(
       [
@@ -313,6 +313,7 @@ function living(
       ],
       [0.013, 0.01, 0.005],
       vary(kind === 'thorn' ? THORN : palette.bark, rnd, 0.8),
+      { grows: GROWS.twig },
     );
   }
   t.s.surface(SURFACE.leaf);

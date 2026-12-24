@@ -1,7 +1,7 @@
 // The plants people put in, as the client draws them: which shapes each kind has, which of the garden's
 // kinds it is to the crown material (gardenYear.ts), and how one is built for the valley's pools, for a
 // ghost and for a portrait. A kit says what grows in it (`plantingOf`); this says how.
-import { kitById, type Planted, type Planting } from '@qoti/art';
+import { HEDGE_SHAPES, kitById, type Planted, type Planting } from '@qoti/art';
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three';
 import { placeHash } from '../state/placeHash';
 import { GARDEN, type GardenKind } from './gardenYear';
@@ -29,18 +29,26 @@ const TREES: readonly PlantKind[] = [
   { id: 'plum', shade: GARDEN.plum, ...GROWN },
 ];
 
+/** What stands no higher than a fence. */
+const SHRUBS: readonly PlantKind[] = [
+  { id: 'hedge-box', shade: GARDEN.box, shapes: HEDGE_SHAPES },
+  { id: 'hedge-rose', shade: GARDEN.rose, shapes: HEDGE_SHAPES },
+  { id: 'hedge-thorn', shade: GARDEN.hawthorn, shapes: HEDGE_SHAPES },
+];
+
 /** Camera distance (at Medium) where a plant is its far level, a little past where the near one is the same drawing. */
 const FAR_FROM = 30;
 const SEEN_TO = 420;
 
 /** One pool of plants: its kinds and the vertices its rows have room for. */
 export interface PlantPool {
-  id: 'trees';
+  id: 'shrubs' | 'trees';
   kinds: readonly PlantKind[];
   room: PlantRoom;
 }
 export const PLANT_POOLS: readonly PlantPool[] = [
   // (`planting.test.ts` holds the kinds to the room.)
+  { id: 'shrubs', kinds: SHRUBS, room: { high: 960, low: 144 } },
   { id: 'trees', kinds: TREES, room: { high: 3960, low: 560 } },
 ];
 
@@ -51,6 +59,7 @@ export const shapeId = (id: string, shape: number): string => `${id}:${shape}`;
 
 /** Which of its kind's shapes a plant is, by its own dice and its piece's. */
 export function shapeOf(p: Planted, seed: number): number {
+  if (p.shape !== undefined) return p.shape;
   const kind = KINDS.get(p.id);
   if (!kind) return 0;
   const roll = placeHash(p.seed, seed, 71);
@@ -95,7 +104,7 @@ export function plantMatrix(p: Planted, out = new Matrix4()): Matrix4 {
   return out.compose(
     new Vector3(...p.at),
     turn.setFromAxisAngle(up, p.yaw),
-    new Vector3(p.size, p.size, p.size),
+    new Vector3(p.size * (p.stretch ?? 1), p.size, p.size),
   );
 }
 
@@ -117,7 +126,7 @@ export const portraitDay = (planting: Planting): number =>
 /** A kit's plants each with its own geometry, in the kit's space, for a picture of it: every kind at its plainest. */
 export function portraitPlants(planting: Planting): { geometry: BufferGeometry; matrix: Matrix4 }[] {
   return planting.woody.flatMap((p) => {
-    const geometry = plantGeometry(p.id, 0);
+    const geometry = plantGeometry(p.id, p.shape ?? 0);
     return geometry ? [{ geometry, matrix: plantMatrix(p) }] : [];
   });
 }
@@ -129,7 +138,7 @@ export function portraitPlants(planting: Planting): { geometry: BufferGeometry; 
  */
 export function ghostPlants(planting: Planting): BufferGeometry | null {
   const parts = planting.woody.flatMap((p) => {
-    const g = plantGeometry(p.id, 0, 'high', true);
+    const g = plantGeometry(p.id, p.shape ?? 0, 'high', true);
     return g ? [g.applyMatrix4(plantMatrix(p))] : [];
   });
   if (!parts.length) return null;

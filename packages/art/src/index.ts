@@ -21,6 +21,7 @@ export {
   type Herb,
   type HerbId,
 } from './herbs';
+export { HEDGE_LENGTHS, HEDGE_PART, HEDGE_SHAPES } from './kits/hedges';
 export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
 export { SHRUB_BLOOMS } from './kits/nature';
 export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';

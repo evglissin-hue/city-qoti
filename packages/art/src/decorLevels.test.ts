@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { content } from '@qoti/content';
+import { plantingOf } from './geometry';
 import { artKitId, kitById } from './kits';
 import { SURFACE } from './surface';
 
@@ -127,7 +128,8 @@ describe('every decor kit', () => {
       expect(kit, d.id).toBeDefined();
       for (const lod of [undefined, 'low'] as const) {
         const g = kit.build({ ...(lod ? { lod } : {}), params: d.art.params ?? {} } as never);
-        expect(tris(g), `${d.id} ${lod ?? 'high'}`).toBeGreaterThan(0);
+        // (A tree or a hedge is all plant: its kit plants it and draws nothing.)
+        expect(tris(g) + plantingOf(g).woody.length, `${d.id} ${lod ?? 'high'}`).toBeGreaterThan(0);
       }
     }
   });

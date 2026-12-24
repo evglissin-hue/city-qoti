@@ -4,12 +4,12 @@
 // linear pieces run along +x from -0.5 to 0.5.
 import { flowerBank, flowerDrifts, flowerSpire, climber, POSIES, posyOf } from './blooms';
 import { bird } from './cozy';
-import { brushDabs, type DabBlob } from '../dabs';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
+import { HEDGE_PART } from './hedges';
 import { CORE_SHADE } from './trees';
 import type { Kit } from './types';
 
@@ -26,60 +26,20 @@ export const appleTree: Kit = treeAlone('apple-tree', 'apple');
 export const cherryTree: Kit = treeAlone('cherry-tree', 'cherry');
 export const pearTree: Kit = treeAlone('pear-tree', 'pear');
 
+/**
+ * A tile of hedge along x, a finished one: a length and an end to either side. (Set down in a valley it joins
+ * what stands beside it, and which hedge it is goes by the neighborhood: the client's render/hedges.ts.)
+ */
 export const hedge: Kit = {
   id: 'hedge',
   kind: 'decor',
   build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 10);
-    const leaf = vary(palette.oakLeaf, rnd, 0.6);
-    const s = new ShapeBuilder(opts?.lod ?? 'high');
-    // A clipped hedge, soft at its corners and never quite level: near, a deep heart under a coat of
-    // leaves laid over a row of rounds, shading from below its spine so the top catches the sky, with a
-    // scatter of small white blossom; far, a box and a row of lumps.
-    const tops = [0, 1, 2, 3].map(() => vary(leaf, rnd, 1.2));
-    s.levels(
-      () => {
-        s.surface(SURFACE.leaf);
-        s.rbox(-0.47, 0, -0.07, 0.47, 0.2, 0.07, mixHex(leaf, CORE_SHADE, 0.45), 0.04);
-        const roll = seeded((opts?.seed ?? 10) * 31 + 3);
-        const blobs: DabBlob[] = Array.from({ length: 6 }, (_, i) => {
-          const x = -0.41 + i * 0.164;
-          return {
-            center: [x, 0.125 + (roll() - 0.5) * 0.02, (roll() - 0.5) * 0.012] as V3,
-            radii: [0.115, 0.135 + roll() * 0.012, 0.108] as V3,
-            normalFrom: [x, -0.1, 0] as V3,
-            color: tops[Math.min(3, Math.floor((i * 4) / 6))]!,
-          };
-        });
-        brushDabs(s, blobs, {
-          count: 168,
-          size: 0.078,
-          tintSpread: 0.3,
-          skyLighten: 0.6,
-          gaps: 0,
-          thin: 1,
-          seed: (opts?.seed ?? 10) * 3 + 7,
-        });
-        s.surface(SURFACE.flowers);
-        for (let i = 0; i < 5; i++) {
-          const side = roll() < 0.5 ? -1 : 1;
-          s.bloom(
-            -0.4 + 0.8 * roll(),
-            0.2 + 0.05 * roll(),
-            side * (0.05 + 0.05 * roll()),
-            0.02,
-            0.014,
-            0xf6efe2,
-          );
-        }
-        s.surface(SURFACE.plain);
-      },
-      () => {
-        s.rbox(-0.5, 0, -0.11, 0.5, 0.26, 0.11, leaf, 0.05);
-        tops.forEach((c, i) => s.blob(-0.375 + i * 0.25, 0.25, 0, 0.15, 0.06, 0.1, c, 1));
-      },
-    );
-    return s.build();
+    const seed = opts?.seed ?? 10;
+    return new ShapeBuilder(opts?.lod ?? 'high')
+      .plant('hedge-box', [0, 0, 0], seed, 1, 0, HEDGE_PART.length)
+      .plant('hedge-box', [-0.5, 0, 0], seed, 1, Math.PI, HEDGE_PART.end)
+      .plant('hedge-box', [0.5, 0, 0], seed, 1, 0, HEDGE_PART.end)
+      .build();
   },
 };
 

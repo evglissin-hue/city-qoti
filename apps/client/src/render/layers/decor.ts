@@ -4,6 +4,7 @@ import type { EntityId, RestKind, SuppliesView } from '@qoti/sim';
 import type { BufferGeometry } from 'three';
 import { placeHash } from '../../state/placeHash';
 import { decorVariant, variantCount } from '../decorVariant';
+import { hedgePlantings } from '../hedges';
 import { decorGeometry, decorMatrix } from '../kitGeometry';
 import { InstanceField, SMALL_RADIUS, type FieldKind } from '../lod';
 import { plantingBoard } from '../plantingBoard';
@@ -147,6 +148,8 @@ export function decorLayer(): RenderLayer {
     restKey = keyOf(restsOf(seenView));
     const rests = restsOf(seenView);
     const board = plantingBoard(m);
+    // (A hedge joins the hedges beside it.)
+    const hedges = hedgePlantings(m.decor.values());
     const standing = new Set<string>();
     field.set(
       [...m.decor.values()].flatMap((d) => {
@@ -154,7 +157,7 @@ export function decorLayer(): RenderLayer {
         const made = decorGeometry(d.def, 'high', decorVariant(d.def, d.fx, d.fz));
         const bed = `decor:${d.id}`;
         standing.add(bed);
-        board.set(bed, plantingOf(made), matrix, placeHash(d.fx, d.fz, 5));
+        board.set(bed, hedges.get(d.id) ?? plantingOf(made), matrix, placeHash(d.fx, d.fz, 5));
         if (made.getAttribute('position').count === 0) return [];
         return [{ key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz), matrix }];
       }),

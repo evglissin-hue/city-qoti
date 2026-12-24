@@ -80,7 +80,17 @@ const NATURE_BUDGETS: Record<string, number> = {
 /** Grown and village buildings draw at a distance in their low detail: keep that cheap. */
 const LOW_BUDGET = 1500;
 /** The plants people put in, drawn from the client's pools. */
-const PLANTED: ReadonlySet<string> = new Set(['apple', 'cherry', 'espalier', 'pear', 'pleached', 'plum']);
+const PLANTED: ReadonlySet<string> = new Set([
+  'apple',
+  'cherry',
+  'espalier',
+  'hedge-box',
+  'hedge-rose',
+  'hedge-thorn',
+  'pear',
+  'pleached',
+  'plum',
+]);
 
 const OPTS = { size: [2, 2] as [number, number], entrance: [1, 1] as [number, number] };
 
@@ -167,7 +177,7 @@ describe('art kits', () => {
         // Drawn by the dozen as moving parts; the assembled kit is for portraits.
         expect(tris(kit.id, {}), kit.id).toBeLessThan(kit.kind === 'vehicle' ? 2400 : 900);
       } else if (kit.kind === 'nature') {
-        // What people plant is a tree at a time (fruitTrees.test.ts holds each shape to its own budget).
+        // What people plant is a tree at a time (fruitTrees.test.ts and hedges.test.ts hold each to its own budget).
         if (PLANTED.has(kit.id)) continue;
         // Scattered by the thousand: keep them tiny, and the low version no bigger.
         const near = tris(kit.id, {});

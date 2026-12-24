@@ -49,6 +49,11 @@ export function buildPlantedChunk(field: ScatterField, board: PlantingBoard, chu
         tone * (1 - warm),
         1.5,
       );
+      if (p.stretch !== undefined) {
+        // (Drawn out along its own x: the first column of the matrix just put down.)
+        const m = out.matrices[kind]!;
+        for (let k = m.length - 16; k < m.length - 12; k++) m[k]! *= p.stretch;
+      }
     }
   return out;
 }
