@@ -4,16 +4,18 @@
 // `ShapeBuilder.levels`; random draws and colors are made before the levels so both match.
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
-import { beam, cylX, cylZ, panel } from '../shapes';
+import { beam, cylZ, panel } from '../shapes';
 import { washingGlow } from '../homeCodes';
 import { SURFACE } from '../surface';
 import { catCoat, catNear, catPose } from './cats';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
-import { bar, cobble, rod, tone } from './handwork';
+import { bar, cobble, cut, lathe, off, rod, tone } from './handwork';
 import { flameBox } from './lamplight';
 import { smallLantern } from './lanterns';
+import { cask, sack } from './stores';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
+import { wheel as spokedWheel } from './wheels';
 
 type V3 = [number, number, number];
 type Params = Record<string, number | string | boolean>;
@@ -1057,17 +1059,49 @@ export const yardWaterButt: Kit = piece('yard-water-butt', 66, ({ s, rnd }) => {
   const lid = vary(palette.darkWood, rnd, 0.5);
   s.levels(
     () => {
+      // A cask on two bricks under the spout, half its lid on, a dipper hung on the rim.
+      s.surface(SURFACE.plain);
+      for (const x of [-0.04, 0.04])
+        s.rbox(x - 0.022, 0, -0.05, x + 0.022, 0.026, 0.05, vary(0xb5654b, rnd, 1), 0.004);
+      cask(s, [0, 0.026, 0], 0.078, 0.2, wood, rnd, { staves: 10, hoops: 3, open: palette.waterDeep });
       s.surface(SURFACE.woodGrain);
-      farCylinder(s, 0, 0, 0.068, 0.077, 0, 0.11, wood, 8);
-      farCylinder(s, 0, 0, 0.077, 0.068, 0.11, 0.22, wood, 8);
-      s.surface(SURFACE.wroughtIron);
-      farCylinder(s, 0, 0, 0.07, 0.073, 0.04, 0.056, palette.metal, 8);
-      farCylinder(s, 0, 0, 0.073, 0.07, 0.17, 0.186, palette.metal, 8);
-      s.surface(SURFACE.woodGrain);
-      farCylinder(s, 0, 0, 0.066, 0.064, 0.22, 0.234, lid, 8);
-      beam(s, [0.0, 0.2, 0.072], [0.0, 0.2, 0.09], 0.004, palette.wood);
-      beam(s, [0.0, 0.2, 0.09], [0.0, 0.14, 0.092], 0.004, palette.wood);
-      farCylinder(s, 0.0, 0.092, 0.016, 0.014, 0.115, 0.145, palette.metal, 5);
+      cut(
+        s,
+        Array.from({ length: 7 }, (_, i): [number, number] => {
+          const a = (i / 6) * Math.PI;
+          return [Math.cos(a) * 0.07, -Math.sin(a) * 0.07];
+        }),
+        [0, 0.231, -0.002],
+        [1, 0, 0],
+        [0, 0, 1],
+        0.01,
+        lid,
+        { edge: tone(lid, 0.4) },
+      );
+      rod(
+        s,
+        [
+          [0.024, 0.19, 0.083],
+          [0.022, 0.236, 0.076],
+          [0.02, 0.25, 0.05],
+        ],
+        0.0042,
+        tone(wood, 0.2),
+        { sides: 4 },
+      );
+      s.surface(SURFACE.zinc);
+      lathe(
+        s,
+        [
+          [0.014, 0.146, palette.metal],
+          [0.019, 0.156, tone(palette.metal, 0.2)],
+          [0.019, 0.18, tone(palette.metal, 0.4)],
+          [0.015, 0.18, tone(palette.metal, -0.3)],
+          [0, 0.16, tone(palette.metal, -0.3)],
+        ],
+        7,
+        { x: 0.024, z: 0.096 },
+      );
     },
     () => {
       s.surface(SURFACE.woodGrain);
@@ -1082,38 +1116,145 @@ export const yardWheelbarrow: Kit = piece('yard-wheelbarrow', 67, ({ s, rnd, see
   const earth = Math.abs(seed) % 2 === 0;
   s.levels(
     () => {
+      // A tapered tray on two ash shafts that run on to the wheel's axle, legs braced out, the handles
+      // worn pale; what is in it heaped over the rim.
       s.surface(SURFACE.paintedWood);
-      // A tapered tray: narrow floor, wide mouth.
-      const fl = 0.045;
-      const fm = 0.08;
-      const tz0 = -0.08;
-      const tz1 = 0.11;
-      const tf0 = -0.05;
-      const tf1 = 0.1;
-      panel(s, [-fm, 0.2, tz0], [fm, 0.2, tz0], [fl, 0.11, tf0], [-fl, 0.11, tf0], paint);
-      panel(s, [-fm, 0.2, tz1], [fm, 0.2, tz1], [fl, 0.11, tf1], [-fl, 0.11, tf1], paint);
-      panel(s, [-fm, 0.2, tz0], [-fm, 0.2, tz1], [-fl, 0.11, tf1], [-fl, 0.11, tf0], paint);
-      panel(s, [fm, 0.2, tz0], [fm, 0.2, tz1], [fl, 0.11, tf1], [fl, 0.11, tf0], paint);
+      const P = (k: number, y: number, z: number): V3 => {
+        const t = (y - 0.108) / 0.092;
+        return [k * (0.046 + 0.036 * t), y, z];
+      };
+      const z = (end: number, y: number): number =>
+        end < 0 ? -0.052 - 0.03 * ((y - 0.108) / 0.092) : 0.098 + 0.022 * ((y - 0.108) / 0.092);
+      for (const k of [-1, 1])
+        for (const [y0, y1] of [
+          [0.108, 0.152],
+          [0.155, 0.2],
+        ] as const) {
+          const own = vary(paint, rnd, 0.7);
+          const q = [
+            P(k, y0, z(-1, y0)),
+            P(k, y0, z(1, y0)),
+            P(k, y1, z(1, y1)),
+            P(k, y1, z(-1, y1)),
+          ] as const;
+          s.quad(...q, own, [k, -0.3, 0]);
+          s.quad(...q, tone(own, -0.24), [-k, 0.3, 0]);
+          s.quad(
+            q[2],
+            q[3],
+            off(q[3], [-k, 0, 0], 0.008),
+            off(q[2], [-k, 0, 0], 0.008),
+            tone(own, 0.4),
+            [0, 1, 0],
+          );
+        }
+      for (const end of [-1, 1]) {
+        const q = [
+          P(-1, 0.108, z(end, 0.108)),
+          P(1, 0.108, z(end, 0.108)),
+          P(1, 0.206, z(end, 0.206)),
+          P(-1, 0.206, z(end, 0.206)),
+        ] as const;
+        s.quad(...q, tone(paint, -0.05), [0, -0.3, end]);
+        s.quad(...q, tone(paint, -0.28), [0, 0.3, -end]);
+        s.quad(
+          q[2],
+          q[3],
+          off(q[3], [0, 0, -end], 0.008),
+          off(q[2], [0, 0, -end], 0.008),
+          tone(paint, 0.4),
+          [0, 1, 0],
+        );
+      }
       s.quad(
-        [-fl, 0.11, tf0],
-        [fl, 0.11, tf0],
-        [fl, 0.11, tf1],
-        [-fl, 0.11, tf1],
+        [-0.046, 0.109, -0.05],
+        [0.046, 0.109, -0.05],
+        [0.046, 0.109, 0.098],
+        [-0.046, 0.109, 0.098],
         mixHex(paint, palette.ink, 0.3),
         [0, 1, 0],
       );
       s.surface(SURFACE.plain);
-      if (earth) s.blob(0, 0.2, 0.02, 0.065, 0.04, 0.085, vary(palette.soil, rnd, 0.6), 1, rnd, 0.008);
-      else s.blob(0, 0.2, 0.01, 0.06, 0.05, 0.08, vary(C.sack, rnd, 0.5), 1, rnd, 0.008);
+      if (earth) {
+        s.blob(
+          0,
+          0.196,
+          0.02,
+          0.066,
+          0.036,
+          0.086,
+          vary(palette.soil, rnd, 0.6),
+          1,
+          rnd,
+          0.1,
+          tone(palette.soil, 0.16),
+        );
+        // The spade left standing in it.
+        s.surface(SURFACE.woodGrain);
+        rod(
+          s,
+          [
+            [0.012, 0.21, 0.03],
+            [0.034, 0.34, -0.012],
+          ],
+          0.0062,
+          tone(wood, 0.2),
+          { sides: 5 },
+        );
+        rod(
+          s,
+          [
+            [0.018, 0.342, -0.013],
+            [0.052, 0.34, -0.013],
+          ],
+          0.0066,
+          tone(wood, 0.3),
+          { sides: 5, caps: true },
+        );
+      } else sack(s, 0, 0.11, 0.015, 0.058, 0.155, vary(C.sack, rnd, 0.7), rnd);
       s.surface(SURFACE.woodGrain);
-      for (const x of [-0.055, 0.055]) {
-        beam(s, [x, 0.14, 0.02], [x, 0.19, -0.18], 0.01, wood);
-        beam(s, [x, 0.12, -0.12], [x, 0, -0.12], 0.009, wood);
-        beam(s, [x, 0.12, 0.09], [x * 0.7, 0.05, 0.16], 0.007, wood);
+      for (const k of [-1, 1]) {
+        rod(
+          s,
+          [
+            [k * 0.02, 0.052, 0.172],
+            [k * 0.04, 0.098, 0.06],
+            [k * 0.056, 0.128, -0.06],
+            [k * 0.062, 0.176, -0.16],
+            [k * 0.063, 0.182, -0.2],
+          ],
+          0.0092,
+          wood,
+          { sides: 5, caps: true, tip: tone(wood, 0.34) },
+        );
+        rod(
+          s,
+          [
+            [k * 0.052, 0.12, -0.05],
+            [k * 0.064, 0.004, -0.078],
+          ],
+          0.0082,
+          tone(wood, -0.1),
+          { sides: 5 },
+        );
+        rod(
+          s,
+          [
+            [k * 0.045, 0.1, 0.03],
+            [k * 0.061, 0.03, -0.07],
+          ],
+          0.0052,
+          tone(wood, -0.1),
+          { sides: 4 },
+        );
       }
-      beam(s, [-0.055, 0.19, -0.18], [0.055, 0.19, -0.18], 0.008, wood);
-      s.surface(SURFACE.wroughtIron);
-      cylX(s, -0.012, 0.012, 0.05, 0.17, 0.05, palette.ink, 6, palette.metal);
+      spokedWheel(s, [0, 0.052, 0.172], 0.052, [1, 0, 0], tone(wood, 0.05), {
+        both: true,
+        dish: 0,
+        wide: 0.02,
+        spokes: 6,
+        sides: 12,
+      });
     },
     () => {
       s.surface(SURFACE.paintedWood);

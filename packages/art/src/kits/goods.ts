@@ -6,6 +6,7 @@ import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { churn, roundLog, sheaf } from './cargo';
 import { along, bar, block, lathe, off, rod, tone } from './handwork';
+import { handBarrow } from './homes';
 import { basket as withyBasket, loaf } from './laid';
 import { cask, crate, heap, sack as standingSack, type InCrate, type Lay, type Load } from './stores';
 import { RigBuilder, type Channel } from '../rig';
@@ -1217,20 +1218,22 @@ export const handcart: Kit = {
   kind: 'decor',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 21);
-    const s = new ShapeBuilder();
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
     const wood = vary(palette.wood, rnd, 0.6);
-    s.rbox(-0.16, 0.12, -0.22, 0.16, 0.16, 0.2, wood, 0.01);
-    for (const x of [-0.16, 0.16]) s.box(x - 0.012, 0.16, -0.22, x + 0.012, 0.26, 0.2, vary(wood, rnd, 0.5));
-    s.box(-0.16, 0.16, 0.188, 0.16, 0.24, 0.2, vary(wood, rnd, 0.5));
-    s.box(-0.16, 0.16, -0.22, 0.16, 0.24, -0.208, vary(wood, rnd, 0.5));
-    for (const x of [-0.2, 0.2]) {
-      cylX(s, x - 0.02, x + 0.02, 0.11, 0.0, 0.11, palette.darkWood, 10);
-      cylX(s, x - 0.024, x + 0.024, 0.11, 0.0, 0.025, palette.metal, 6);
-    }
-    for (const x of [-0.11, 0.11]) s.box(x - 0.012, 0.13, 0.2, x + 0.012, 0.15, 0.42, palette.timber);
-    s.box(-0.12, 0.0, -0.2, -0.1, 0.12, -0.18, palette.timber);
-    s.box(0.1, 0.0, -0.2, 0.12, 0.12, -0.18, palette.timber);
-    return s.build();
+    s.levels(
+      () => {
+        handBarrow(s, wood, rnd, 1.75);
+        s.surface(SURFACE.cloth);
+        standingSack(s, -0.06, 0.16, -0.1, 0.07, 0.17, vary(C.sack, rnd, 0.8), rnd);
+        crate(s, [0.075, 0.13, 0.03], [0.07, 0.09, 0.08], 0.06, vary(C.crate, rnd, 1), 'cabbages', rnd);
+      },
+      () => {
+        s.surface(SURFACE.woodGrain);
+        farBox(s, -0.17, 0.1, -0.19, 0.17, 0.27, 0.18, wood);
+        for (const x of [-0.21, 0.19]) farBox(s, x, 0, -0.24, x + 0.02, 0.27, 0.03, palette.timber, 'b');
+      },
+    );
+    return s.stand().build();
   },
 };
 

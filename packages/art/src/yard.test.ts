@@ -28,11 +28,12 @@ const SPECS: Spec[] = [
   { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
   { id: 'yard-sign', size: { h: 0.5 } },
   { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 } },
-  { id: 'yard-lamp', size: { h: 0.45 } },
+  // A real lantern on a crooked post, a coopered butt and a joined barrow: an edge and a hoop more each.
+  { id: 'yard-lamp', size: { h: 0.45 }, near: 200 },
   { id: 'yard-sill-lamp', size: { w: 0.08 } },
   { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 } },
-  { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 } },
-  { id: 'yard-wheelbarrow', size: { d: 0.35 } },
+  { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 }, near: 520 },
+  { id: 'yard-wheelbarrow', size: { d: 0.35 }, near: 720 },
   { id: 'goods-sacks', size: { w: 0.3 } },
   { id: 'goods-display', big: true, size: { w: 0.55, h: 0.3 } },
   { id: 'goods-churns', size: { w: 0.25 } },
@@ -190,10 +191,10 @@ describe('yard and goods pieces (V3A)', () => {
         expect(y).toBeLessThanOrEqual(b[4]!);
         expect(z).toBeGreaterThanOrEqual(b[2]!);
         expect(z).toBeLessThanOrEqual(b[5]!);
-        // The flame is lit: some vertex carries glow 2 near that height.
+        // The flame is lit: some vertex carries a night glow (2 and its light) near that height.
         const g = kit.build({ seed }).getAttribute('glow');
         expect(
-          Array.from(g.array).some((v) => v === 2),
+          Array.from(g.array).some((v) => Math.floor(v) === 2),
           id,
         ).toBe(true);
       }

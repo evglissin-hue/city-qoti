@@ -10,10 +10,14 @@ import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
 import { farBox, farCylinder } from './decorFar';
+import { bar, rod, tone } from './handwork';
+import { basket } from './laid';
 import { flameBox } from './lamplight';
 import { smallLantern } from './lanterns';
 import { buntingRun, FESTIVAL_COLORS, garlandRun, type GarlandStyle } from './festival';
+import { sack as sackOf } from './stores';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
+import { wheel } from './wheels';
 
 type V3 = [number, number, number];
 type Params = Record<string, number | string | boolean>;
@@ -444,43 +448,77 @@ export const yardElderBench: Kit = piece('yard-elder-bench', 708, ({ s, rnd, see
 // --- A busy family: a handcart ------------------------------------------------------------------
 
 /** A two-wheeled handcart tipped on its legs, a sack and a basket in it. */
+/** A little two-wheeled cart for one pair of arms, faces +z; `k` scales it. */
+export function handBarrow(s: ShapeBuilder, wood: number, rnd: () => number, k: number): void {
+  const P = (x: number, y: number, z: number): V3 => [x * k, y * k, z * k];
+  s.surface(SURFACE.woodGrain);
+  const floor = (x: number, z: number, lift = 0): V3 => P(x, 0.08 - z * 0.2 + lift, z);
+  for (let i = 0; i < 4; i++) {
+    const own = vary(wood, rnd, 1.2);
+    const x = (i - 1.5) * 0.046;
+    bar(s, floor(x, -0.106), floor(x, 0.106), own, {
+      w: 0.044 * k,
+      h: 0.011 * k,
+      wear: 0.34,
+      soft: 0.2,
+      end: tone(own, 0.35),
+    });
+  }
+  for (const d of [-1, 1]) {
+    // The shafts run right through under the bed to the handles.
+    rod(
+      s,
+      [
+        floor(d * 0.074, -0.1, -0.011),
+        floor(d * 0.074, 0.1, -0.011),
+        P(d * 0.074, 0.075, 0.19),
+        P(d * 0.07, 0.092, 0.262),
+      ],
+      0.0088 * k,
+      tone(wood, -0.16),
+      { sides: 5, caps: true, tip: tone(wood, 0.24) },
+    );
+    rod(s, [floor(d * 0.074, 0.094, -0.01), P(d * 0.082, 0.004, 0.106)], 0.0085 * k, tone(wood, -0.16), {
+      sides: 5,
+    });
+    bar(s, floor(d * 0.094, -0.104, 0.062), floor(d * 0.094, 0.104, 0.05), wood, {
+      w: 0.012 * k,
+      h: 0.02 * k,
+      wear: 0.4,
+      end: tone(wood, 0.35),
+    });
+    for (const z of [-0.09, 0, 0.09])
+      rod(s, [floor(d * 0.091, z, -0.004), floor(d * 0.094, z, 0.058)], 0.0055 * k, tone(wood, -0.1), {
+        sides: 4,
+      });
+    wheel(s, P(d * 0.118, 0.077, -0.06), 0.077 * k, [d, 0, 0], tone(wood, -0.05), {
+      wide: 0.016 * k,
+      spokes: 8,
+      sides: 14,
+    });
+  }
+  bar(s, floor(-0.09, -0.107, 0.03), floor(0.09, -0.107, 0.03), wood, {
+    w: 0.01 * k,
+    h: 0.052 * k,
+    wear: 0.4,
+  });
+  s.surface(SURFACE.wroughtIron);
+  rod(s, [P(-0.11, 0.077, -0.06), P(0.11, 0.077, -0.06)], 0.0068 * k, 0x6f7078, { sides: 5 });
+}
+
 export const yardHandcart: Kit = piece('yard-handcart', 709, ({ s, rnd, seed }) => {
   const wood = vary(palette.wood, rnd, 0.6);
   const sack = vary(0xc8b48a, rnd, 0.5);
   const load = Math.abs(seed) % 3;
   s.levels(
     () => {
-      s.surface(SURFACE.woodGrain);
-      // The bed tilts down to its legs at the front; wheels at the back.
-      panel(s, [-0.09, 0.1, -0.1], [0.09, 0.1, -0.1], [0.09, 0.06, 0.1], [-0.09, 0.06, 0.1], wood);
-      for (const x of [-0.09, 0.09])
-        panel(s, [x, 0.1, -0.1], [x, 0.16, -0.1], [x, 0.12, 0.1], [x, 0.06, 0.1], wood);
-      panel(s, [-0.09, 0.1, -0.1], [0.09, 0.1, -0.1], [0.09, 0.16, -0.1], [-0.09, 0.16, -0.1], wood);
-      for (const x of [-0.07, 0.07]) {
-        beam(s, [x, 0.06, 0.1], [x, 0.08, 0.26], 0.008, wood);
-        beam(s, [x, 0.06, 0.09], [x, 0.008, 0.1], 0.008, wood);
-      }
-      s.surface(SURFACE.paintedWood);
-      for (const x of [-0.11, 0.11]) {
-        for (let i = 0; i < 8; i++) {
-          const a0 = (i / 8) * Math.PI * 2;
-          const a1 = ((i + 1) / 8) * Math.PI * 2;
-          beam(
-            s,
-            [x, 0.077 + Math.sin(a0) * 0.07, -0.06 + Math.cos(a0) * 0.07],
-            [x, 0.077 + Math.sin(a1) * 0.07, -0.06 + Math.cos(a1) * 0.07],
-            0.007,
-            palette.timber,
-          );
-        }
-        beam(s, [x, 0.077, -0.13], [x, 0.077, 0.01], 0.004, palette.timber);
-        beam(s, [x, 0.007, -0.06], [x, 0.147, -0.06], 0.004, palette.timber);
-      }
+      // The bed tips down onto its legs in front; two spoked wheels behind, a rail along each side.
+      handBarrow(s, wood, rnd, 1);
       s.surface(SURFACE.cloth);
-      if (load !== 1) s.blob(-0.03, 0.14, -0.03, 0.05, 0.04, 0.05, sack, 1);
+      if (load !== 1) sackOf(s, -0.03, 0.092, -0.045, 0.044, 0.112, sack, rnd);
       if (load !== 0) {
-        s.surface(SURFACE.woodGrain);
-        s.cylinder(0.04, 0.03, 0.035, 0.042, 0.09, 0.15, vary(0xb08a4e, rnd, 0.5), 8);
+        s.surface(SURFACE.thatch);
+        basket(s, [0.042, 0.074, 0.04], 0.042, 0.036, 0.046, vary(0xb08a4e, rnd, 0.5), { fill: 0x7fae4e });
       }
     },
     () => {
