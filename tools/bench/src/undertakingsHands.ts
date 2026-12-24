@@ -10,6 +10,7 @@ import {
   GOOD_FAMILIES,
   HABITAT_IDS,
   MAP_SIZE,
+  PENNIES_PER_COIN,
   type Command,
   type Place,
   type Undertaken,
@@ -65,6 +66,17 @@ export class Hands {
 
   /** One command, there and then: a visit takes no time. */
   send(cmd: Command): boolean {
+    const was = this.setting(cmd);
+    const ok = this.sent(cmd);
+    if (ok && was) {
+      const [name, back] = was;
+      const left = JSON.stringify(this.setting(cmd)![1]);
+      this.moved.set(name, { back: this.moved.get(name)?.back ?? back, left });
+    }
+    return ok;
+  }
+
+  private sent(cmd: Command): boolean {
     const ok = this.sender
       ? this.sender(cmd)
       : executeCommand(this.w, { seat: 0, seq: this.done + 1, cmd }, this.h.ctx);
@@ -178,6 +190,47 @@ export class Hands {
   /** What they do about a card on a visit. */
   help(u: Undertaken, day: number, afternoon: boolean): void {
     HELP[u.card]?.(this, u, day, afternoon);
+  }
+
+  /**
+   * What a card had them move on the trade page, in the tax or in the wages: the command that puts it back,
+   * and how they left it.
+   */
+  private readonly moved = new Map<string, { back: Command; left: string }>();
+
+  /** The setting a command moves, by name, and the command that would set it as it stands now. */
+  private setting(cmd: Command): [name: string, asItIs: Command] | null {
+    const { carrier, levers } = this.w;
+    switch (cmd.t) {
+      case 'carrier.setReserve': {
+        const { reserve } = carrier.families[GOOD_FAMILIES.indexOf(cmd.family)]!;
+        return [`reserve of ${cmd.family}`, { ...cmd, reserve }];
+      }
+      case 'carrier.setRule': {
+        const { rule, sell, places } = carrier.families[GOOD_FAMILIES.indexOf(cmd.family)]!;
+        return [`rule for ${cmd.family}`, { t: cmd.t, family: cmd.family, rule, sell, places: !!places }];
+      }
+      case 'carrier.setBudget':
+        return ['budget', { ...cmd, coins: Math.floor(carrier.budget / PENNIES_PER_COIN) }];
+      case 'carrier.setFirst':
+        return [
+          `${cmd.good} first`,
+          { ...cmd, on: carrier.first.includes(content.goodIndex.get(cmd.good)!) },
+        ];
+      case 'ledger.setTaxRate':
+        return ['tax', { ...cmd, percent: levers.taxRate }];
+      case 'ledger.setWageLevel':
+        return ['wages', { ...cmd, percent: levers.wageLevel }];
+      default:
+        return null;
+    }
+  }
+
+  /** The season is over: what its cards had them move goes back, but for what somebody has moved since. */
+  putBack(): void {
+    const moved = [...this.moved.values()];
+    this.moved.clear();
+    for (const { back, left } of moved) if (JSON.stringify(this.setting(back)![1]) === left) this.sent(back);
   }
 }
 

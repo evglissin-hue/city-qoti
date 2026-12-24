@@ -35,6 +35,8 @@ export class Drafting {
       if (hour >= 7 && hour < 23) this.play(d, hour);
     }
     const s = t.w.hand.season;
+    // The morning after a season is judged, whatever its cards had them move on the trade page goes back.
+    if (hour === VISITS[0] && this.judged === this.laid && t.players().length > 0) this.hands.putBack();
     if (!s) return;
     if (s.season !== this.laid) {
       this.laid = s.season;
