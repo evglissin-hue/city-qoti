@@ -17,6 +17,9 @@ export { TREE_YEAR } from './kits/trees';
 export {
   decodeHomeGlow,
   GLOW_DIAL,
+  GLOW_DOOR_AJAR,
+  GLOW_DOOR_SHUT,
+  DOORS_AJAR,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,

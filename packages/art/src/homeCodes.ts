@@ -21,6 +21,9 @@
 //                     out, `line` (kit-local height of the line, 0 to 0.6 tiles) where it hangs from,
 //                     so the wind lifts each cloth more the further below the line
 //
+//   10 + 0.9 * phase  a door shut (hidden while it stands ajar)
+//   11 + 0.9 * phase  the same door ajar, and the lit hall behind it (shown on a warm evening)
+//
 // `phase` (0 to 1) is the window's place in the dusk: a window shuts once the share of shut windows
 // passes it, so a street closes up one window at a time.
 
@@ -35,6 +38,17 @@ export const GLOW_SHUTTER_SHUT = 7;
 export const GLOW_WASHING = 8;
 /** The warm seam round a closed shutter: shown with it, lit at night (a room behind it). */
 export const GLOW_SHUTTER_SEAM = 9;
+
+/** A door shut, and the same door standing ajar with the hall behind it. */
+export const GLOW_DOOR_SHUT = 10;
+export const GLOW_DOOR_AJAR = 11;
+/** The most doors in a street that stand ajar at once: only a door whose phase is under it is drawn both ways. */
+export const DOORS_AJAR = 0.24;
+
+/** The glow code of a door: standing `ajar` or shut, at the door's phase (0 to 1). */
+export function doorGlow(ajar: boolean, phase: number): number {
+  return (ajar ? GLOW_DOOR_AJAR : GLOW_DOOR_SHUT) + Math.min(Math.max(phase, 0), 0.999) * 0.9;
+}
 
 /** A 0 to 1 hash of three numbers (kit-local spots), stable across builds and seats. */
 export function spotHash(a: number, b: number, c: number): number {

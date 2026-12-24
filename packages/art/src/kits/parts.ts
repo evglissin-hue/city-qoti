@@ -7,7 +7,7 @@
 import { mixHex, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, cylZ } from '../shapes';
-import { seamGlow, shutterGlow, spotHash } from '../homeCodes';
+import { doorGlow, DOORS_AJAR, seamGlow, shutterGlow, spotHash } from '../homeCodes';
 import { DRESS, GLAZE, paneCode, type Dress, type Glaze, type PaneLook } from '../panes';
 import { SURFACE } from '../surface';
 import { flowerDrifts } from './blooms';
@@ -1543,8 +1543,8 @@ function numberOn(
   });
 }
 
-/** What an eye at the doorstep finds on a door and round it. */
-function doorClose(
+/** What an eye at the doorstep finds on a door: its knocker, its nails, its keyhole, a slot, its number. */
+function leafClose(
   s: ShapeBuilder,
   f: Face,
   u: number,
@@ -1552,29 +1552,48 @@ function doorClose(
   h: number,
   hex: number,
   kind: DoorKind,
-  o: number,
+  leaf: number,
+  half: LeafHalf,
 ): void {
   const r = w / 2;
-  const leaf = Math.max(o + 0.008, DOOR_LEAF);
-  const home = HOUSEHOLDS.get(s);
-  const seed = home?.seed ?? 1;
-  const roll = (k: number): number => spotHash(seed * 0.71 + k, u + k * 1.3, h);
+  const no = HOUSEHOLDS.get(s)?.no ?? 0;
   const foot = 0.03;
   const at = (k: number): number => foot + (h - foot) * k;
-  const dark =
-    0.3 * (((hex >> 16) & 255) / 255) + 0.6 * (((hex >> 8) & 255) / 255) + 0.1 * ((hex & 255) / 255) < 0.55;
-  const paint = dark ? 0xf1e4c4 : 0x2f2a33;
+  const luma = (0.3 * ((hex >> 16) & 255) + 0.6 * ((hex >> 8) & 255) + 0.1 * (hex & 255)) / 255;
+  const paint = luma < 0.55 ? 0xf1e4c4 : 0x2f2a33;
   const boards = kind !== 'panel';
   const front = leaf + (boards ? 0.006 : 0.004);
-  if (kind !== 'double') {
-    // The knocker: a boss with a ring in it, and the plate the ring falls on.
-    const metal = boards ? DOOR_IRON : DOOR_BRASS;
+  const metal = boards ? DOOR_IRON : DOOR_BRASS;
+  s.surface(SURFACE.wroughtIron);
+  const nails = (ys: readonly number[]): void => {
+    for (const yy of ys)
+      for (const t of [0.12, 0.34, 0.56]) {
+        const n = facePoint(f, u - r + w * t, yy, front + 0.006);
+        s.blob(n[0], n[1], n[2], 0.0035, 0.0035, 0.0035, mixHex(DOOR_IRON, 0xffffff, 0.22), 0);
+      }
+  };
+  if (half !== 'lower') {
+    // The knocker: a boss, and the ring that hangs in it.
     const ky = at(boards ? 0.7 : 0.765);
-    s.surface(SURFACE.wroughtIron);
     ringOn(s, f, u, ky - 0.018, front + 0.008, 0.017, 0.0035, metal);
     const b = facePoint(f, u, ky, front + 0.01);
     s.blob(b[0], b[1], b[2], 0.009, 0.009, 0.009, metal, 0);
-    // A keyhole under the handle.
+    if (half === 'upper') nails([at(0.5) + 0.07, h - 0.07]);
+    s.surface(SURFACE.plain);
+    if (no > 0)
+      numberOn(
+        s,
+        f,
+        u,
+        at(boards ? 0.83 : 0.87) - (kind === 'arched' ? 0.01 : 0),
+        0.05,
+        no,
+        front + 0.003,
+        paint,
+      );
+    s.surface(SURFACE.wroughtIron);
+  }
+  if (half !== 'upper') {
     const ku = u + r * (boards ? 0.66 : 0.84);
     const y = at(boards ? 0.42 : 0.4) - (boards ? 0.014 : 0.026);
     facePoly(
@@ -1592,36 +1611,36 @@ function doorClose(
       front + 0.0045,
       DOOR_GAP,
     );
-    // Nails through the straps, in pairs.
     if (boards) {
       ringOn(s, f, ku, at(0.42) - 0.008, front + 0.012, 0.013, 0.003, DOOR_IRON, 8);
-      const ys =
-        kind === 'dutch'
-          ? [foot + 0.07, at(0.5) - 0.07, at(0.5) + 0.07, h - 0.07]
-          : [foot + 0.1, (kind === 'arched' ? h - r : h) - 0.02];
-      for (const yy of ys)
-        for (const t of [0.12, 0.34, 0.56]) {
-          const n = facePoint(f, u - r + w * t, yy, front + 0.006);
-          s.blob(n[0], n[1], n[2], 0.0035, 0.0035, 0.0035, mixHex(DOOR_IRON, 0xffffff, 0.22), 0);
-        }
+      nails(
+        half === 'lower'
+          ? [foot + 0.07, at(0.5) - 0.07]
+          : [foot + 0.1, (kind === 'arched' ? h - r : h) - 0.02],
+      );
       // A slot for letters, low down.
       faceQuad(s, f, u - 0.03, at(0.3) - 0.008, u + 0.03, at(0.3) + 0.008, front + 0.002, DOOR_IRON);
       faceQuad(s, f, u - 0.023, at(0.3) - 0.003, u + 0.023, at(0.3) + 0.003, front + 0.003, DOOR_GAP);
     }
-    s.surface(SURFACE.plain);
-    if (home && home.no > 0)
-      numberOn(
-        s,
-        f,
-        u,
-        at(boards ? 0.83 : 0.87) - (kind === 'arched' ? 0.01 : 0),
-        0.05,
-        home.no,
-        front + 0.003,
-        paint,
-      );
   }
-  // On the step: a mat, a scraper for boots at one side, and what the morning left there.
+  s.surface(SURFACE.timber);
+}
+
+/** What stands and lies on the step. */
+function stepClose(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  w: number,
+  h: number,
+  kind: DoorKind,
+  o: number,
+): void {
+  const r = w / 2;
+  const leaf = Math.max(o + 0.008, DOOR_LEAF);
+  const seed = HOUSEHOLDS.get(s)?.seed ?? 1;
+  const roll = (k: number): number => spotHash(seed * 0.71 + k, u + k * 1.3, h);
+  // A mat, a scraper for boots at one side, and what the morning left there.
   const top = 0.044;
   s.surface(SURFACE.cloth);
   const mat = [0xa9814e, 0x8d6a45, 0x9a5a48, 0x5f7a6a][Math.floor(roll(1) * 4)]!;
@@ -1733,7 +1752,7 @@ export function doorPart(
   s.levels(
     () => {
       doorNear(s, f, u, w, h, hex, frame, kind, o);
-      if (s.close) doorClose(s, f, u, w, h, hex, kind, o);
+      if (s.close) stepClose(s, f, u, w, h, kind, o);
       if (extras.fanlight) {
         const fy = h + 0.04;
         const fr = r + 0.02;
@@ -2042,17 +2061,83 @@ function doorNear(
     return;
   }
   const leaf = Math.max(o + 0.008, DOOR_LEAF);
+  const arched = kind === 'arched';
+  const yr = arched ? h - r : h;
+  s.surface(kind === 'panel' ? SURFACE.plain : SURFACE.timber);
+  doorCase(s, f, u, r, yr, o, leaf, frame, arched);
+  s.surface(SURFACE.timber);
+  const mid = foot + (h - foot) * 0.5;
+  const draw = (half: LeafHalf): void => {
+    doorLeaf(s, f, u, w, h, hex, frame, kind, leaf, half);
+    if (s.close) leafClose(s, f, u, w, h, hex, kind, leaf, half);
+  };
+  const home = HOUSEHOLDS.get(s);
+  const phase = spotHash((home?.seed ?? 1) * 1.31, u + h, f.plane + FACE_DIRS.indexOf(f.dir) * 5.3);
+  const dutch = kind === 'dutch';
+  if (dutch) draw('lower');
+  if (home?.use !== 'home' || phase >= DOORS_AJAR || s.glowNow !== 0) {
+    draw(dutch ? 'upper' : 'whole');
+    return;
+  }
+  // A door that stands ajar on a warm evening is drawn both ways, and the world material shows one or the
+  // other (homeCodes.ts): shut, or swung out over the step with the lit hall behind it.
+  s.glow(doorGlow(false, phase));
+  draw(dutch ? 'upper' : 'whole');
+  s.glow(doorGlow(true, phase)).surface(SURFACE.glass);
+  const y0 = dutch ? mid : foot;
+  const look: PaneLook = { w: w, h: yr - y0, dress: DRESS.hall, seed: Math.floor(phase * 97) % 32 };
+  paneQuad(s, f, u - r, y0, u + r, yr, leaf, look);
+  if (arched) paneHead(s, f, u, yr, r, leaf, look, [u, (y0 + yr) / 2], 6);
+  s.surface(SURFACE.timber);
+  const hinge = facePoint(f, u - r, 0, leaf);
+  const open = dutch ? 1.5 + phase * 3 : 0.55 + phase * 2.4;
+  s.swung(hinge[0], hinge[2], -RIGHT[f.dir] * open, () => {
+    draw(dutch ? 'upper' : 'whole');
+    // Its back and its edge, which only an open leaf shows.
+    const top = arched ? yr + r * 0.55 : yr;
+    faceBox(
+      s,
+      f,
+      u - r + 0.004,
+      y0,
+      leaf - 0.016,
+      u + r - (arched ? r * 0.12 : 0),
+      top,
+      leaf - 0.0005,
+      mixHex(hex, 0x2b2430, 0.2),
+    );
+  });
+  s.glow(0);
+}
+
+/** Which part of a door is drawn: a stable door is two leaves, one over the other. */
+type LeafHalf = 'whole' | 'upper' | 'lower';
+
+/** A door's leaf, `leaf` out from the wall: its boards or its panels, its straps and what one turns to open it. */
+function doorLeaf(
+  s: ShapeBuilder,
+  f: Face,
+  u: number,
+  w: number,
+  h: number,
+  hex: number,
+  frame: number,
+  kind: DoorKind,
+  leaf: number,
+  half: LeafHalf,
+): void {
+  const r = w / 2;
+  const foot = 0.03;
+  const at = (k: number): number => foot + (h - foot) * k;
   if (kind === 'panel') {
-    // A painted case, and in it a leaf of six panels (small, tall, tall in two columns).
+    // Six panels (small, tall, tall in two columns).
     s.surface(SURFACE.plain);
-    doorCase(s, f, u, r, h, o, leaf, frame, false);
     faceQuad(s, f, u - r, foot, u + r, h, leaf, hex);
     const rows: [number, number][] = [
       [0.1, 0.36],
       [0.44, 0.74],
       [0.79, 0.95],
     ];
-    const at = (k: number): number => foot + (h - foot) * k;
     for (const side of [-1, 1])
       for (const [a, b] of rows)
         raisedPanel(
@@ -2075,17 +2160,20 @@ function doorNear(
   }
   const arched = kind === 'arched';
   const yr = arched ? h - r : h;
-  doorCase(s, f, u, r, yr, o, leaf, frame, arched);
   s.surface(SURFACE.timber);
   const top = (uu: number): number => (arched ? yr + Math.sqrt(Math.max(0, r * r - (uu - u) * (uu - u))) : h);
-  if (kind === 'dutch') {
-    // Two leaves, one over the other, the lower with a ledge to lean on.
-    const m = foot + (h - foot) * 0.5;
-    boardLeaf(s, f, u - r, u + r, foot, () => m - 0.006, leaf, hex, 4, false);
-    boardLeaf(s, f, u - r, u + r, m + 0.006, () => h, leaf, hex, 4, false);
-    faceBox(s, f, u - r, m - 0.018, leaf, u + r, m, leaf + 0.03, frame, true);
-    for (const y of [foot + 0.07, m - 0.07, m + 0.07, h - 0.07])
-      strapHinge(s, f, u - r, w * 0.56, y, leaf + 0.009);
+  const mid = at(0.5);
+  if (half === 'upper') {
+    boardLeaf(s, f, u - r, u + r, mid + 0.006, top, leaf, hex, 4, arched);
+    for (const y of [mid + 0.07, h - 0.07]) strapHinge(s, f, u - r, w * 0.56, y, leaf + 0.009);
+    s.surface(SURFACE.timber);
+    return;
+  }
+  if (half === 'lower') {
+    // The lower leaf, with a ledge to lean on.
+    boardLeaf(s, f, u - r, u + r, foot, () => mid - 0.006, leaf, hex, 4, false);
+    faceBox(s, f, u - r, mid - 0.018, leaf, u + r, mid, leaf + 0.03, frame, true);
+    for (const y of [foot + 0.07, mid - 0.07]) strapHinge(s, f, u - r, w * 0.56, y, leaf + 0.009);
   } else {
     boardLeaf(s, f, u - r, u + r, foot, top, leaf, hex, 5, arched);
     for (const y of [foot + 0.1, yr - 0.02]) strapHinge(s, f, u - r, w * 0.66, y, leaf + 0.009);
@@ -2093,19 +2181,8 @@ function doorNear(
   // A plate and a ring to turn.
   s.surface(SURFACE.wroughtIron);
   const ku = u + r * 0.66;
-  const ky = foot + (h - foot) * 0.42;
-  facePoly(
-    s,
-    f,
-    [
-      [ku - 0.011, ky - 0.024],
-      [ku + 0.011, ky - 0.024],
-      [ku + 0.011, ky + 0.024],
-      [ku - 0.011, ky + 0.024],
-    ],
-    leaf + 0.009,
-    DOOR_IRON,
-  );
+  const ky = at(0.42);
+  faceQuad(s, f, ku - 0.011, ky - 0.024, ku + 0.011, ky + 0.024, leaf + 0.009, DOOR_IRON);
   s.surface(SURFACE.plain);
   const k = facePoint(f, ku, ky + 0.004, leaf + 0.02);
   s.blob(k[0], k[1], k[2], 0.012, 0.014, 0.012, DOOR_BRASS, 0);

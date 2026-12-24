@@ -229,10 +229,24 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
   cov *= 1.0 - thin;
   float shade = mix(1.0, 0.86 + 0.14 * fold, near);
 
-  // The room behind.
+  // The room behind; or, through an open door, the hall: boards running in, a warm wall with coats on it.
   vec3 room = vec3(0.42);
+  if (dress == 7.0 && hs.y > 0.1) {
+    float in1 = slope.y < 0.0 ? (-hs.y - p.y) / slope.y : 9.0;
+    float side = slope.x > 0.0 ? (hs.x * 1.5 - p.x) / max(slope.x, 0.001) : (-hs.x * 1.5 - p.x) / min(slope.x, -0.001);
+    float deep = min(min(in1, side), 0.42);
+    vec2 w = p + slope * deep;
+    room = in1 <= deep ? vec3(0.36, 0.2, 0.1) * (0.82 + 0.18 * step(0.12, fract(w.x * 14.0))) : side <= deep ? vec3(0.56, 0.42, 0.27) : vec3(0.72, 0.56, 0.36);
+    if (in1 > deep && side > deep) {
+      vec2 c = vec2(w.x + hs.x * 0.4, w.y - hs.y * 0.05);
+      float coat = min(length(c * vec2(1.6, 0.62)) - 0.05, length((c - vec2(0.085, 0.01)) * vec2(1.7, 0.7)) - 0.045);
+      room = mix(room, c.x < 0.045 ? vec3(0.16, 0.2, 0.32) : vec3(0.36, 0.1, 0.07), 1.0 - smoothstep(-soft, soft, coat));
+      room = mix(room, vec3(0.3, 0.17, 0.08), 1.0 - smoothstep(0.006, 0.006 + soft, abs(w.y + hs.y - 0.03)));
+    }
+    room *= 1.15 - deep * 1.1;
+  }
 #ifdef Q_ROOMS
-  room = qKitRoom(n, dx, dy);
+  else room = qKitRoom(n, dx, dy);
 #endif
   vec3 inside = mix(c * 0.55, room * vec3(0.17, 0.17, 0.23) + vec3(0.008, 0.009, 0.02), near);
 
@@ -281,7 +295,8 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
     glint = qPaneHash(cell.x * 7.0 + cell.y * 31.0 + seed) - 0.5;
     lead *= near;
   }
-  float refl = clamp(0.07 + 0.6 * fres + (streak * 0.14 + glint * 0.24) * near, 0.0, 0.9);
+  bool glass = dress != 7.0 || hs.y <= 0.1;
+  float refl = !glass ? 0.0 : clamp(0.07 + 0.6 * fres + (streak * 0.14 + glint * 0.24) * near, 0.0, 0.9);
   // Cloth right behind the glass shows through it more than a dark room does.
   refl *= 1.0 - 0.6 * cov;
   o = mix(o, sky, refl);

@@ -100,14 +100,16 @@ material.onBeforeCompile = (shader) => {
   kitUniforms.uPaneNight = nightUniform;
   patchKitShader(shader, kitUniforms, undefined, rooms);
   shader.uniforms.uNight = nightUniform;
+  // `&ajar=1`: the doors that stand open on a warm evening do.
+  shader.uniforms.uAjar = { value: q.get('ajar') === '1' ? 1 : 0 };
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vDial;',
+      '#include <common>\nattribute float glow;\nuniform float uAjar;\nvarying float vGlow;\nvarying float vDial;',
     )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif ((glow > 6.5 && glow < 7.95) || glow > 8.95) transformed = vec3(0.0);',
+      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif ((glow > 6.5 && glow < 7.95) || (glow > 8.95 && glow < 9.95) || (glow > 9.95 && glow < 11.95 && (glow < 10.95) == (uAjar > 0.5))) transformed = vec3(0.0);\nif (glow > 10.95 && glow < 11.95 && vQPane.z > 0.0) vGlow = 0.85;',
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
