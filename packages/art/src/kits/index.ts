@@ -14,6 +14,7 @@ import * as Ep from './eveningPlaces';
 import * as Fa from './fair';
 import * as Fe from './festival';
 import * as Fn from './fences';
+import * as Fi from './fires';
 import * as Fd from './fineDecor';
 import * as Ga from './gatherings';
 import * as Gd from './garden';
@@ -24,7 +25,6 @@ import * as G from './goods';
 import * as Gr from './grown';
 import * as Hm from './homes';
 import * as La from './land';
-import * as Lm from './lamplight';
 import * as Ln from './lanterns';
 import * as Le from './leisure';
 import * as Md from './masterDecor';
@@ -83,7 +83,7 @@ export const kits: readonly Kit[] = [
   Fe.bonfire,
   Wd.bracken,
   Wd.bramble,
-  Lm.brazier,
+  Fi.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,
   W.buildersYardKit,

@@ -13,6 +13,7 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'bird-table': [620, 80],
   birdbath: [760, 90],
   bollard: [260, 40],
+  brazier: [1600, 110],
   'cafe-table': [1600, 60],
   'candle-stand': [660, 90],
   'carved-hedgehog': [620, 70],

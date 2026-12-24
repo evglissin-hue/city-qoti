@@ -1,0 +1,241 @@
+// Fire in the open. A flame here is a tongue: fat at its foot, bent by the air, drawn out to a point, near
+// white where it is hottest and red where it gives out, and its light goes with it (`litGlow`), so by night
+// it burns from the middle and has no edge one could cut out with scissors.
+import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { palette } from '../palette';
+import { SURFACE } from '../surface';
+import { farCylinder } from './decorFar';
+import { block, cobble, lathe, off, rod, tone, unit } from './handwork';
+import { BRAZIER_FIRE, litGlow, restOf } from './lamplight';
+import type { Kit } from './types';
+
+const TAU = Math.PI * 2;
+const HOT = 0xffe9a8;
+const WARM = 0xffb54e;
+const RED = 0xe8602c;
+
+export interface TongueOptions {
+  /** How far its tip is carried, along x and z. */
+  bend?: readonly [number, number];
+  /** Burns by day too, whole and small: the heart of a fire. The others come out at dusk. */
+  heart?: boolean;
+  sides?: number;
+}
+
+/** A tongue of flame standing at `p`, `h` tall and `r` round at its fattest. */
+export function tongue(s: ShapeBuilder, p: V3, h: number, r: number, o: TongueOptions = {}): void {
+  const { bend = [0, 0], heart = false, sides = 6 } = o;
+  // [how far up, how round, how dim]
+  const rings = [
+    [0, 0.7, 0.05],
+    [0.2, 1, 0],
+    [0.48, 0.7, 0.18],
+    [0.76, 0.34, 0.5],
+    [1, 0, 0.92],
+  ] as const;
+  const at = (k: number, j: number): V3 => {
+    const [t, w] = rings[k]!;
+    const a = (j / sides) * TAU + t * 1.3;
+    const sway = t * t;
+    return [
+      p[0] + bend[0] * sway + Math.cos(a) * r * w,
+      p[1] + h * t,
+      p[2] + bend[1] * sway + Math.sin(a) * r * w,
+    ];
+  };
+  const hex = (k: number): number => {
+    const t = rings[k]![0];
+    return t < 0.4 ? mixHex(HOT, WARM, t / 0.4) : mixHex(WARM, RED, (t - 0.4) / 0.6);
+  };
+  const glow = (k: number): number => (heart ? 2 : litGlow(2, 'old', rings[k]![2]));
+  const was = s.glowNow;
+  s.surface(SURFACE.plain);
+  for (let k = 0; k + 1 < rings.length; k++)
+    for (let j = 0; j < sides; j++) {
+      const a = ((j + 0.5) / sides) * TAU + rings[k]![0] * 1.3;
+      const n: V3 = unit([Math.cos(a), 0.3, Math.sin(a)]);
+      const [c0, c1, g0, g1] = [hex(k), hex(k + 1), glow(k), glow(k + 1)];
+      s.triG(at(k, j), at(k, j + 1), at(k + 1, j), n, [c0, c0, c1], [g0, g0, g1]);
+      if (rings[k + 1]![1] > 0)
+        s.triG(at(k, j + 1), at(k + 1, j + 1), at(k + 1, j), n, [c0, c1, c1], [g0, g1, g1]);
+    }
+  s.glow(was);
+}
+
+/**
+ * A brazier: a basket of iron straps on three curled feet, logs burning down to coals in it. Resting `cold`
+ * (no fuel this season) it holds a heap of ash and the charred ends, and gives no light at all.
+ */
+export const brazier: Kit = {
+  id: 'brazier',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 61);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const cold = restOf(opts) === 'cold';
+    const iron = 0x55565e;
+    s.levels(
+      () => {
+        s.surface(SURFACE.plain);
+        // A bed of flat stones, so the grass is not scorched twice.
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU + 0.2;
+          block(
+            s,
+            [Math.cos(a) * 0.105, 0.011, Math.sin(a) * 0.105],
+            [0.05 + rnd() * 0.008, 0.012, 0.046],
+            vary(palette.stone, rnd, 1.4),
+            rnd,
+            { soft: 0.007, rough: 0.003, turn: a + 1.57 },
+          );
+        }
+        block(s, [0, 0.012, 0], [0.056, 0.012, 0.054], vary(palette.stone, rnd, 1.2), rnd, {
+          soft: 0.007,
+          turn: 0.4,
+        });
+        s.surface(SURFACE.wroughtIron);
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * TAU + 0.3;
+          const p = (r: number, y: number): V3 => [Math.cos(a) * r, y, Math.sin(a) * r];
+          rod(
+            s,
+            [
+              p(0.07, 0.29),
+              p(0.056, 0.2),
+              p(0.07, 0.11),
+              p(0.118, 0.034),
+              p(0.142, 0.027),
+              p(0.15, 0.04),
+              p(0.14, 0.052),
+            ],
+            0.0095,
+            iron,
+            { sides: 4, taper: 0.72 },
+          );
+        }
+        const hoop = (r: number, y: number, w: number): void =>
+          rod(
+            s,
+            Array.from({ length: 13 }, (_, i): V3 => [
+              Math.cos((i / 12) * TAU) * r,
+              y,
+              Math.sin((i / 12) * TAU) * r,
+            ]),
+            w,
+            tone(iron, 0.12),
+            { sides: 4 },
+          );
+        hoop(0.058, 0.162, 0.0052);
+        hoop(0.078, 0.282, 0.0075);
+        hoop(0.152, 0.414, 0.0082);
+        // The straps: out from the foot ring, up, and curled over at the top.
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * TAU + 0.31;
+          const p = (r: number, y: number): V3 => [Math.cos(a) * r, y, Math.sin(a) * r];
+          rod(
+            s,
+            [
+              p(0.03, 0.276),
+              p(0.09, 0.286),
+              p(0.134, 0.334),
+              p(0.149, 0.41),
+              p(0.162, 0.442),
+              p(0.174, 0.44),
+            ],
+            0.0064,
+            i % 2 ? iron : tone(iron, 0.14),
+            { sides: 4, taper: 0.8 },
+          );
+        }
+        lathe(
+          s,
+          [
+            [0.1, 0.302, tone(iron, 0.05)],
+            [0.05, 0.29, tone(iron, -0.2)],
+            [0, 0.288, tone(iron, -0.2)],
+          ],
+          9,
+        );
+      },
+      () => {
+        s.surface(SURFACE.stone);
+        farCylinder(s, 0, 0, 0.16, 0.155, 0, 0.026, palette.stone, 6);
+        s.surface(SURFACE.wroughtIron);
+        farCylinder(s, 0, 0, 0.1, 0.05, 0.026, 0.16, iron, 3, 0.3, false);
+        farCylinder(s, 0, 0, 0.05, 0.07, 0.16, 0.28, iron, 3, 0.3, false);
+        farCylinder(s, 0, 0, 0.078, 0.155, 0.28, 0.43, iron, 7, 0, false);
+      },
+    );
+    s.surface(SURFACE.plain);
+    if (cold) {
+      // A heap of gray ash over the rim with a few charred ends poking out: no glow anywhere.
+      s.blob(0, 0.385, 0, 0.132, 0.052, 0.132, palette.ash, 1, rnd, 0.15);
+      s.nearOnly(() => {
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * TAU + rnd();
+          rod(
+            s,
+            [
+              [Math.cos(a) * 0.095, 0.4, Math.sin(a) * 0.095],
+              [Math.cos(a + 2.4) * 0.04, 0.462, Math.sin(a + 2.4) * 0.04],
+            ],
+            0.0175,
+            vary(palette.char, rnd, 0.5),
+            { sides: 6, caps: true, taper: 0.8, tip: palette.ash },
+          );
+        }
+      });
+      return s.stand().build();
+    }
+    // Three logs leaned together over the coals; tongues of flame between them, the tall one in the middle.
+    s.levels(
+      () => {
+        s.glow(2);
+        s.blob(0, 0.352, 0, 0.122, 0.034, 0.122, palette.coals, 1, rnd, 0.2, mixHex(palette.coals, HOT, 0.4));
+        s.glow(0);
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * TAU + 0.5;
+          const [foot, head]: [V3, V3] = [
+            [Math.cos(a) * 0.112, 0.362, Math.sin(a) * 0.112],
+            [Math.cos(a + 2.7) * 0.02, 0.482, Math.sin(a + 2.7) * 0.02],
+          ];
+          s.surface(SURFACE.timber);
+          rod(s, [foot, head], 0.0215, mixHex(palette.char, 0x7a5a40, 0.4), {
+            sides: 6,
+            caps: true,
+            taper: 0.82,
+            tip: palette.char,
+          });
+          s.glow(2);
+          s.surface(SURFACE.plain);
+          const f = unit([head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]]);
+          rod(s, [off(head, f, -0.034), off(head, f, -0.024)], 0.0192, RED, { sides: 6 });
+          s.glow(0);
+        }
+        tongue(s, [0.004, 0.38, 0.0], 0.15, 0.032, { bend: [0.012, 0.01], heart: true });
+        tongue(s, [-0.05, 0.372, 0.028], 0.092, 0.021, { bend: [-0.012, 0.012], heart: true });
+        tongue(s, [0.006, 0.372, 0.002], 0.25, 0.058, { bend: [0.03, -0.016], sides: 7 });
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU + rnd() * 0.5;
+          const r = 0.066 + rnd() * 0.018;
+          tongue(s, [Math.cos(a) * r, 0.366, Math.sin(a) * r], 0.12 + rnd() * 0.07, 0.032 + rnd() * 0.008, {
+            bend: [Math.cos(a + 0.9) * 0.026, Math.sin(a + 0.9) * 0.026],
+          });
+        }
+      },
+      () => {
+        s.glow(2);
+        s.blob(0, 0.42, 0, 0.13, 0.05, 0.13, palette.coals, 0);
+        farCylinder(s, 0, 0, 0.075, 0, 0.42, 0.6, WARM, 5);
+        s.glow(0);
+      },
+    );
+    s.nearOnly(() => {
+      // The next logs, warming.
+      s.surface(SURFACE.plain);
+      cobble(s, 0.17, 0.07, 0.02, 0.018, 0xb9b0a2, rnd);
+    });
+    return s.stand().build();
+  },
+  anchors: () => ({ lights: [BRAZIER_FIRE] }),
+};

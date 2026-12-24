@@ -27,6 +27,7 @@ const PIECES: Readonly<Record<string, number>> = {
   'bird-table': 1,
   birdbath: 1,
   bollard: 1,
+  brazier: 1,
   'cafe-table': TABLE_LOOKS,
   'candle-stand': 1,
   'carved-hedgehog': 1,
