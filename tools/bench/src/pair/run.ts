@@ -46,7 +46,8 @@ const kinds: Record<string, number[]> = {};
 const tallies: Record<string, [string, number][]> = {};
 if (pair) {
   const d = pair.table.diary;
-  const first = Math.floor((d.entries[0]?.day ?? 0) / DAYS_PER_SEASON);
+  // Season by season from the founding; from the first thing it met in a town that was saved long after it.
+  const first = from ? Math.floor((d.entries[0]?.day ?? 0) / DAYS_PER_SEASON) : 0;
   const n = first + Math.ceil(Number(days) / DAYS_PER_SEASON) + (from ? 1 : 0);
   for (const k of [...new Set(d.entries.map((e) => e.kind))].sort()) {
     kinds[k] = d.bySeason(k, n).slice(first);

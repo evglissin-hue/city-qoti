@@ -48,6 +48,7 @@ import {
   type Rot4,
   type WorldState,
 } from '@qoti/sim';
+import { reachOf } from '../../../packages/sim/src/state/reach';
 import { command, doorShut, doorWalkable, findSpot, type Hamlet } from './hamlet';
 import type { Lane, PlayLane } from './advisors/types';
 import type { DecisionRecord } from './decisions';
@@ -461,6 +462,8 @@ export class Planner {
   ): [number, number] | null {
     const d = content.decorById.get(def)!;
     const reader = worldIndex(this.w).reader;
+    // Nobody puts a bench where there is no way to it.
+    const walked = d.seats ? reachOf(this.w) : null;
     for (let k = 1; k <= r * 2; k++) {
       for (let a = 0; a < 8 * k; a++) {
         // A deterministic ring walk in half-tile steps.
@@ -477,6 +480,7 @@ export class Planner {
         // A thoughtful Hearth leaves zoned plots to grow: decor on a lot would stop it.
         const ti = Math.floor(fz / TILE_FP) * S + Math.floor(fx / TILE_FP);
         if (this.w.map.zone[ti] && !this.w.map.occupant[ti]) continue;
+        if (walked && !walked[ti]) continue;
         if (canPlaceDecor(reader, d, fx, fz, (a * 7) % 64).ok) return [fx, fz];
       }
     }

@@ -22,6 +22,7 @@ import {
   type Building,
   type WorldState,
 } from '@qoti/sim';
+import { reachOf } from '../../../../packages/sim/src/state/reach';
 import { costOf, MONEY_RESERVE, type Planner } from '../planner';
 import { count, countTrade, S } from '../town';
 import type { Advisor, AdvisorDef, Visit } from './types';
@@ -108,6 +109,7 @@ class Nature implements Advisor {
   /** A 2 x 3 block of ground a pond may go in, near a home. */
   private pondSpot(): [number, number][] | null {
     const w = this.w;
+    const reached = reachOf(w);
     for (const h of homes(w)) {
       for (let r = 2; r <= 12; r++) {
         for (let dz = -r; dz <= r; dz++) {
@@ -116,7 +118,8 @@ class Nature implements Advisor {
             const tiles: [number, number][] = [];
             for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) tiles.push([h.x + dx + a, h.z + dz + b]);
             if (tiles.some(([x, z]) => x < 2 || z < 2 || x >= S - 2 || z >= S - 2)) continue;
-            if (pondBlocked(w, tiles) === null) return tiles;
+            // Near as the crow flies is no use with the river between: there is to be a bench by it.
+            if (reached[(h.z + dz) * S + h.x + dx] && pondBlocked(w, tiles) === null) return tiles;
           }
         }
       }
