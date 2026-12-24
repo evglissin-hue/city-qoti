@@ -34,6 +34,7 @@ Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/wha
 - Every season has a riddle now: somebody in town really gets up in the small hours and does something odd, the clues are out there to find, half of them yours and half your partner's, and what they tell you is yours to tell or to keep (E1G).
 - The valley takes a turn: the river, the wood and the hill remember how they were treated, say in autumn what they mean to do and where, and do it in one winter's night, never without leaving something (E1H).
 - With nobody across the table a neighbor sits down, by name, and lends the other hand; a valley of one never hears of a second player (E1).
+- Two careful players went through three years of all of it in every company, and what they tripped over is mended: the card asks only for what somebody could do, twenty undertakings ask for what a town can bring off, the bells come to a peaceful valley, and a pond can no longer shut somebody in (E1T).
 
 ## 2026-12-24: V8 Leaf and water
 
