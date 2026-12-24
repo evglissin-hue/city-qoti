@@ -382,12 +382,13 @@ export function foxParts(
             paint: CREAM,
           });
         head.eye({
-          at: [s * 0.0205, 0.2165, 0.184],
-          out: [s * 0.66, 0.4, 0.66],
-          r: 0.0062,
+          at: [s * 0.0222, 0.2178, 0.1868],
+          out: [s * 0.72, 0.42, 0.56],
+          r: 0.0074,
           iris: 0xe0a03c,
           pupil: 0x17100e,
-          lid: 0.22,
+          ring: SOOT,
+          lid: 0.08,
           lidPaint: SOOT,
         });
       } else

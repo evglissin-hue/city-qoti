@@ -825,8 +825,8 @@ export function poseFox(art: WildArt, q: QuadPose, base: Matrix4, look: FoxLook,
       stickM(scratchM, elV, pawV, 0.0085, sideV, 0.0095);
       emit(frame, parts.stick, F.stocking).copy(scratchM);
     } else {
-      // The forearm, darkening toward the wrist; the stocking from the wrist down.
-      vB.lerpVectors(elV, pawV, 0.5);
+      // The elbow in the coat, and the stocking from just under it.
+      vB.lerpVectors(elV, pawV, 0.3);
       stickM(scratchM, elV, vB, 0.0095, sideV, 0.0105);
       emit(frame, parts.stick, foxMid).copy(scratchM);
       stickM(scratchM, vB, pawV, 0.0068, sideV, 0.0074);
