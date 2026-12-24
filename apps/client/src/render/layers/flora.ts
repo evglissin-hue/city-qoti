@@ -318,7 +318,7 @@ export function createFloraMaterial(
           '  float green = clamp((c.g - max(c.r, c.b)) * 9.0, 0.0, 1.0) * (vQLook.x < 0.0 ? 0.35 : 1.0);',
           '  c = mix(c, vec3(0.62, 0.43, 0.17) * (0.5 + 2.2 * c.g), green * max(uSward.y * 0.72, uAutumn * 0.8));',
           // From afar a meadow flower is a spot of its petal; a plant in a border is that over its leaves.
-          '  c = mix(c, vec3(0.07, 0.17, 0.045), vQLook.w * 0.88 * (1.0 - smoothstep(0.34, 0.7, vQLook.y)));',
+          '  c = mix(c, vec3(0.13, 0.27, 0.06), vQLook.w * 0.85 * (1.0 - smoothstep(0.28, 0.62, vQLook.y)));',
           '  c *= abs(vQLook.x) * (0.72 + 0.36 * vQLook.y);',
           '  c = mix(c, vec3(0.86, 0.89, 0.94), uSnow * 0.55 * smoothstep(0.35, 0.95, vQLook.y));',
           '  c *= 1.0 + 0.12 * vQLook.z;',

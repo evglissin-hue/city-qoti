@@ -225,7 +225,7 @@ const POT_PLANS: readonly PotPlan[] = [
   { middle: sort('marigold', 0), over: WARM, bulb: sort('daffodil', 0) },
   { middle: sort('lavender', 0), bulb: sort('crocus', 0) },
   { middle: sort('geranium', 1), round: sort('pinks', 1), over: WHITE, bulb: sort('tulip', 2) },
-  { middle: sort('sweet-pea', 0), over: BLUE, bulb: sort('forget-me-not', 0) },
+  { middle: sort('sweet-pea', 0), over: WHITE, bulb: sort('forget-me-not', 0) },
   { middle: 'box', round: sort('pinks', 0), bulb: sort('snowdrop', 0) },
   { middle: sort('rose', 2), round: sort('catmint', 0), bulb: sort('tulip', 1) },
   {
@@ -371,8 +371,8 @@ export const planter: Kit = {
       s.surface(SURFACE.plain);
       potted(s, [0, 0.122, 0], 0.102, 0.09, plan, seed);
     } else {
-      // A tall jar somebody glazed the green of a duck's egg, down to where it was held.
-      const glaze = vary(0x7fb0a4, rnd, 0.6);
+      // A tall jar somebody glazed the color of honey, down to where it was held.
+      const glaze = vary(0xdcaa5c, rnd, 0.6);
       const bare = palette.roofTerracotta;
       turned(
         s,
@@ -393,7 +393,7 @@ export const planter: Kit = {
             ? side % 3
               ? bare
               : mixHex(bare, glaze, 0.7)
-            : mixHex(glaze, band > 3 ? 0xeaf2e2 : 0x3f7a78, band > 3 ? 0.35 : 0.3 - 0.13 * band),
+            : mixHex(glaze, band > 3 ? 0xfaf0d2 : 0x8a4a28, band > 3 ? 0.4 : 0.3 - 0.13 * band),
         0,
         10,
       );

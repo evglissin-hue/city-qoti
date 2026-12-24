@@ -59,6 +59,7 @@ import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './fig
 import { buildPeople } from './people';
 import { runPortraits } from './portraits';
 import { runGardens } from './gardens';
+import { Growing } from './growing';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
@@ -223,7 +224,12 @@ function lineup(set: string): boolean {
   return false;
 }
 
+/** What grows in the kits on show, once the scene is up. */
+let growing: Growing | null = null;
+
 function rebuild(): void {
+  // (Once the new kit stands.)
+  queueMicrotask(() => growing?.plant(scene, scene));
   for (const c of [...holder.children]) {
     holder.remove(c);
     ((c as Mesh).geometry as BufferGeometry | undefined)?.dispose();
@@ -1049,13 +1055,21 @@ if (sceneName === 'lineup') {
   runWoods(q);
 } else rebuild();
 applyLight();
+// What is planted in the kits that were set down (the pages above that run the game's renderer have their own).
+if (!['gardens', 'portraits', 'woods'].includes(sceneName)) {
+  growing = new Growing(camera, Number(q.get('year') ?? 8.5));
+  growing.plant(scene, scene);
+}
 
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (state.spin) holder.rotation.y += dt * 0.35;
+  if (state.spin) {
+    holder.rotation.y += dt * 0.35;
+    growing?.follow();
+  }
   for (const p of parts) p.mesh.rotation.z += dt * p.speed;
   residentTime.value += dt;
   residentNearTime.value = residentTime.value;

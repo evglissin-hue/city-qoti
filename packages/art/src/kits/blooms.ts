@@ -133,10 +133,12 @@ export function flowerDrifts(
 /** What hangs over the front of a box or the rim of a pot, its head at `at`. */
 export function trail(s: ShapeBuilder, at: V3, long: number, hex: number, seed: number): void {
   const rnd = seeded(Math.floor(seed) * 71 + Math.floor(at[0] * 977 + at[2] * 613) + 3);
-  const warm = ((hex >> 16) & 255) > (hex & 255) + 60;
+  const [red, cool] = [(hex >> 16) & 255, hex & 255];
+  const warm = red > cool + 60;
+  const blue = cool > red + 40;
   const [herb, shape, tall] = warm
     ? (['nasturtium', rnd() < 0.5 ? 0 : 2, 0.18] as const)
-    : (['lobelia', rnd() < 0.6 ? 0 : 1, 0.16] as const);
+    : (['lobelia', blue ? 0 : rnd() < 0.7 ? 1 : 2, 0.16] as const);
   const high = long * (0.85 + 0.3 * rnd());
   sow(s, { herb, shape, tall }, [at[0], at[1] - high * 0.95, at[2]], high, rnd());
 }
@@ -191,8 +193,8 @@ export const POSIES: readonly (readonly number[])[] = [
   [0x5b80d2, 0xf6f3ea, 0xe4728a, 0x8a6cc8],
   // Hot: geranium, orange, gold, magenta.
   [0xdd4b3c, 0xef8a3c, 0xf4c84a, 0xc9447e],
-  // An old border: violet, rose, blue, cream.
-  [0x9a78d0, 0xf09ab4, 0x6a8fdc, 0xfbf3e0],
+  // An old border: rose, violet, cream, crimson.
+  [0xf09ab4, 0x9a78d0, 0xfbf3e0, 0xc9485a],
   // White and blush, with one thing in it that is neither.
   [0xfaf6ea, 0xf3b6c4, 0xf6f3ea, 0xf3c542],
 ];

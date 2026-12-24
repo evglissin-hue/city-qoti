@@ -21,7 +21,7 @@ export const HEDGE_LENGTHS = 4;
 /** Shapes a hedge kit has. */
 export const HEDGE_SHAPES = 7;
 
-const BOX_LEAF = 0x669a49;
+const BOX_LEAF = 0x588c42;
 const ROSE_LEAF = 0x6f9a4c;
 const THORN_LEAF = 0x6e9c4a;
 const THORN = 0x84705f;

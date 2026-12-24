@@ -110,7 +110,7 @@ function clip(shape: number, far: boolean, solid: boolean, seed: number): Buffer
   const t = new TreeBuilder();
   t.bake = false;
   const rnd = seeded(seed * 43 + 19);
-  const leaf = vary(shape === CLIPPED.hare ? mixHex(0x669a49, palette.pine, 0.24) : 0x669a49, seeded(5), 0.3);
+  const leaf = vary(shape === CLIPPED.hare ? mixHex(0x588c42, palette.pine, 0.24) : 0x588c42, seeded(5), 0.3);
   if (shape !== CLIPPED.hare) {
     t.s.surface(SURFACE.timber);
     const top = shape === CLIPPED.spiral ? 0.3 : 0.62;
