@@ -1,6 +1,6 @@
 [
   {
-    "name": "both 1",
+    "name": "final both 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 both",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 both",
@@ -9,7 +9,7 @@
     ]
   },
   {
-    "name": "both 2",
+    "name": "final both 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 both",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 both",
@@ -18,7 +18,7 @@
     ]
   },
   {
-    "name": "season-away 1",
+    "name": "final season-away 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 season-away",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 season-away",
@@ -27,7 +27,7 @@
     ]
   },
   {
-    "name": "season-away 2",
+    "name": "final season-away 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 season-away",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 season-away",
@@ -36,7 +36,7 @@
     ]
   },
   {
-    "name": "every-other-day 1",
+    "name": "final every-other-day 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 every-other-day",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 every-other-day",
@@ -45,7 +45,7 @@
     ]
   },
   {
-    "name": "every-other-day 2",
+    "name": "final every-other-day 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 every-other-day",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 every-other-day",
@@ -54,7 +54,7 @@
     ]
   },
   {
-    "name": "solo 1",
+    "name": "final solo 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 solo",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 solo",
@@ -63,7 +63,7 @@
     ]
   },
   {
-    "name": "solo 2",
+    "name": "final solo 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 solo",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 solo",
@@ -72,7 +72,7 @@
     ]
   },
   {
-    "name": "one-lens 1",
+    "name": "final one-lens 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 one-lens",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 one-lens",
@@ -81,7 +81,7 @@
     ]
   },
   {
-    "name": "one-lens 2",
+    "name": "final one-lens 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 one-lens",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 one-lens",
@@ -90,7 +90,7 @@
     ]
   },
   {
-    "name": "one-ignores 1",
+    "name": "final one-ignores 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 one-ignores",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 one-ignores",
@@ -99,7 +99,7 @@
     ]
   },
   {
-    "name": "one-ignores 2",
+    "name": "final one-ignores 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 one-ignores",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 one-ignores",
@@ -108,7 +108,7 @@
     ]
   },
   {
-    "name": "one-wrong 1",
+    "name": "final one-wrong 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 one-wrong",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 one-wrong",
@@ -117,7 +117,7 @@
     ]
   },
   {
-    "name": "one-wrong 2",
+    "name": "final one-wrong 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 one-wrong",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 one-wrong",
@@ -126,7 +126,7 @@
     ]
   },
   {
-    "name": "nobody 1",
+    "name": "final nobody 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 nobody",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 nobody",
@@ -135,7 +135,7 @@
     ]
   },
   {
-    "name": "nobody 2",
+    "name": "final nobody 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 nobody",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 nobody",
@@ -144,7 +144,7 @@
     ]
   },
   {
-    "name": "none 1",
+    "name": "final none 1",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts oak 72 none",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts hazel 72 none",
@@ -153,7 +153,7 @@
     ]
   },
   {
-    "name": "none 2",
+    "name": "final none 2",
     "runs": [
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts juniper 72 none",
       "env PAIR_QUIET=1 npx tsx tools/bench/src/pair/run.ts fern 72 none",
