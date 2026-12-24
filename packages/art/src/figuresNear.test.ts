@@ -295,11 +295,10 @@ describe('the animals near make', () => {
       same(far.head, near.head, 'dog head');
       same(far.tail, near.tail, 'dog tail');
       const farTris = tris(far.body) + tris(far.head) + tris(far.tail) + 4 * tris(far.leg);
-      // A dog was 420; P11G round two measured 448 to 460 on one-piece legs.
-      expect(farTris).toBeLessThanOrEqual(460);
-      // On jointed legs, measured 560 to 572 far and 3,076 to 3,202 near; the brief's caps.
-      expect(jointedTris(far)).toBeLessThanOrEqual(600);
-      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(farTris).toBeLessThanOrEqual(400);
+      // Painted coats, measured 289 to 390 far and 1,560 to 1,830 near.
+      expect(jointedTris(far)).toBeLessThanOrEqual(400);
+      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
       expect(far.ears).toBeNull();
       expect(near.ears).not.toBeNull();
       expect(near.quad.legs).toEqual(far.quad.legs);
@@ -311,8 +310,8 @@ describe('the animals near make', () => {
       const far = wolfArt(v, 'far');
       const near = wolfArt(v, 'near');
       expect(far.breed).toBe(4);
-      expect(jointedTris(far)).toBeLessThanOrEqual(600);
-      expect(jointedTris(near)).toBeLessThanOrEqual(3600);
+      expect(jointedTris(far)).toBeLessThanOrEqual(400);
+      expect(jointedTris(near)).toBeLessThanOrEqual(1900);
       expect(far.hips[0]![1]).toBeGreaterThan(dogArt(6, 'far').hips[0]![1]);
     }
   });

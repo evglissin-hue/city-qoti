@@ -65,6 +65,8 @@ export interface LockOptions {
   both?: boolean;
   /** The tip bends this far to the side (tiles, toward `out` x along). */
   sweep?: number;
+  /** How far its sides turn from the light (default 1.1, a thick lock of a mane; 0.4 is soft fur that lies close). */
+  round?: number;
 }
 
 const TAU = Math.PI * 2;
@@ -468,8 +470,8 @@ export class Hide {
     const b0 = add(mid, u, w);
     const b1 = add(mid, out, ridge);
     const b2 = add(mid, u, -w);
-    const nl = norm(add(out, u, 1.1));
-    const nr = norm(add(out, u, -1.1));
+    const nl = norm(add(out, u, o.round ?? 1.1));
+    const nr = norm(add(out, u, -(o.round ?? 1.1)));
     const nt = norm(add(out, run, 0.4));
     const m = o.paint;
     this.two(a0, nl, m, a1, out, m, b1, out, m);
@@ -572,6 +574,17 @@ export class Hide {
         o.lidPaint ?? 0x1c1614,
       );
     }
+    return this;
+  }
+
+  /** Takes in a part built before, as it is (a fringe goes onto a leg that is already there). */
+  take(g: BufferGeometry): this {
+    for (const [to, name] of [
+      [this.pos, 'position'],
+      [this.nor, 'normal'],
+      [this.col, 'color'],
+    ] as const)
+      for (const v of g.getAttribute(name).array) to.push(v);
     return this;
   }
 
