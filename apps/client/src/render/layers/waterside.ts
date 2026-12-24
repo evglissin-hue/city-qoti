@@ -79,6 +79,9 @@ class Batch {
     this.mesh.frustumCulled = false;
     this.mesh.userData.noCast = true;
     this.mesh.name = 'waterside';
+    // A batch has no attributes until its first geometry. Drawn like that (a first frame before any
+    // piece is laid) it is compiled for a mesh without normals, and three.js never looks again.
+    this.geometry(0, 1);
   }
 
   /** The geometry of a piece (its packed kind) at a level, built on first use. */
