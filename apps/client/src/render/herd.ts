@@ -82,6 +82,8 @@ export function stockPen(
   pen: number,
   season: number,
   day: number,
+  /** The pen's ground in square tiles: the young and a goat come where there is room for them. */
+  area = 6,
 ): Head[] {
   const out: Head[] = [];
   const size = (i: number, lo: number, hi: number): number =>
@@ -102,12 +104,16 @@ export function stockPen(
     }
     // Lambs go to the ewes in turn; one ewe in the flock has twins.
     const ewes = out.map((h, i) => (h.ram ? -1 : i)).filter((i) => i >= 0);
-    for (let i = 0; i < youngOf('sheep', count, season); i++) {
+    const lambs = Math.min(
+      youngOf('sheep', count, season),
+      Math.max(1, Math.floor((area - count * 0.32) / 0.14)),
+    );
+    for (let i = 0; i < (season === 0 ? lambs : 0); i++) {
       const mother = ewes[i % ewes.length]!;
       add({ stock: 'lamb', breed: out[mother]!.breed, guise: 'lamb', size: grown(0.05), follows: mother });
     }
     // One flock in four runs with a goat, who is not a sheep and lets it be known.
-    if (count >= 3 && hash2(building, pen, 37) < 0.25)
+    if (count >= 3 && area > count * 0.55 && hash2(building, pen, 37) < 0.25)
       add({ stock: 'goat', breed: Math.floor(hash2(building, pen, 41) * 3), size: size(50, 0.95, 1.05) });
     return out;
   }
@@ -314,16 +320,16 @@ export const TRAITS: Record<Stock, Trait> = {
   calf: { room: 0.17, walk: 0.2, run: 0.7 },
   chick: { room: 0.018, walk: 0.13, run: 0.4 },
   cock: { room: 0.07, walk: 0.13, run: 0.5 },
-  cow: { room: 0.29, walk: 0.15, run: 0.5 },
-  goat: { room: 0.17, walk: 0.19, run: 0.8 },
+  cow: { room: 0.34, walk: 0.15, run: 0.5 },
+  goat: { room: 0.19, walk: 0.19, run: 0.8 },
   goose: { room: 0.1, walk: 0.13, run: 0.4 },
   gosling: { room: 0.028, walk: 0.14, run: 0.4 },
   hen: { room: 0.055, walk: 0.11, run: 0.45 },
   kid: { room: 0.1, walk: 0.22, run: 0.8 },
   lamb: { room: 0.1, walk: 0.24, run: 0.75 },
-  pig: { room: 0.16, walk: 0.12, run: 0.4 },
+  pig: { room: 0.18, walk: 0.12, run: 0.4 },
   piglet: { room: 0.065, walk: 0.16, run: 0.5 },
-  sheep: { room: 0.19, walk: 0.18, run: 0.6 },
+  sheep: { room: 0.225, walk: 0.18, run: 0.6 },
 };
 
 export function angleDelta(a: number, b: number): number {
@@ -679,17 +685,23 @@ export class HerdLife {
     // Somewhere else in the pen: the roomiest of a few places tried. In the rain the birds keep under the eaves.
     b.nibble = false;
     let best = -Infinity;
-    for (let k = 0; k < 4; k++) {
-      const [a, c] = this.shares(b.x, b.z);
-      const spread = bird ? 1.1 : 1.5;
+    const [a, c] = this.shares(b.x, b.z);
+    for (let k = 0; k < 7; k++) {
+      // Half of the places are near by and half anywhere, so a herd spreads over its pen and does not drift into a corner.
+      const near = k % 2 === 0;
+      const spread = bird ? 1.1 : 1.4;
       const [x, z] = this.inside(
         b,
         ...this.at(
-          a + ((this.random(b) - 0.5) * spread) / this.lu,
-          bird && wet ? this.random(b) * 0.2 : c + ((this.random(b) - 0.5) * spread) / this.lv,
+          near ? a + ((this.random(b) - 0.5) * spread) / this.lu : this.random(b),
+          bird && wet
+            ? this.random(b) * 0.2
+            : near
+              ? c + ((this.random(b) - 0.5) * spread) / this.lv
+              : this.random(b),
         ),
       );
-      const q = this.crowd(b, x, z);
+      const q = Math.min(this.crowd(b, x, z), 0.75) - 0.06 * Math.hypot(x - b.x, z - b.z);
       if (q > best) [best, b.tx, b.tz] = [q, x, z];
     }
   }

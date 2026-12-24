@@ -483,7 +483,8 @@ export function animalsLayer(): AnimalsLayer {
         .join(',')}`;
       if (sig === x.sig) continue;
       const seed = x.building * 97 + x.index * 13;
-      const heads = stockPen(x.kind, x.count, x.building, x.index, d.season, d.of);
+      const area = Math.hypot(x.pen.ux, x.pen.uz) * Math.hypot(x.pen.vx, x.pen.vz);
+      const heads = stockPen(x.kind, x.count, x.building, x.index, d.season, d.of, area);
       x.life = new HerdLife(heads, x.pen, seed, d);
       x.sig = sig;
       x.marks = heads.map((_, i) => newMark(seed + i));

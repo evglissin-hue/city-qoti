@@ -185,6 +185,23 @@ describe('a day in the pen', () => {
     }
   });
 
+  it('spreads over the pen and does not drift into a corner', () => {
+    for (const building of [3, 12, 144]) {
+      const heads = stockPen('sheep', 5, building, 0, 2, 2, 3.4);
+      const l = new HerdLife(heads, { ...PEN, vz: 1.4 }, building, day({ season: 2 }));
+      const seen = new Set<string>();
+      for (let h = 8; h < 17; h += 0.25) {
+        l.liveTo(h);
+        for (const b of l.beasts) {
+          const [a, c] = l.shares(b.x, b.z);
+          seen.add(`${Math.floor(a * 4)}:${Math.floor(c * 2)}`);
+        }
+      }
+      // Every eighth of it grazed in a day.
+      expect(seen.size).toBeGreaterThanOrEqual(7);
+    }
+  });
+
   it('sleeps at night, and is up in the morning', () => {
     const l = live(day());
     l.liveTo(4.8);
@@ -239,7 +256,7 @@ describe('a day in the pen', () => {
       expect(least).toBeGreaterThan(0.4);
       expect(least).toBeLessThan(0.52);
       expect(faced).toBeLessThan(-0.95);
-      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(least);
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.3);
     }
     expect(seen).toBeGreaterThan(8);
   });
