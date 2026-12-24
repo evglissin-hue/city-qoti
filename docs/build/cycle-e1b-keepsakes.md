@@ -44,3 +44,21 @@ Ten evenings in, the straightest road in town runs through the spot you can leas
 
 **Found on the way.** The place card had been laid out as a button on the meeting's table, 194 pixels wide and cream on cream, since `.place` in `ui/meeting/meeting.css` was a rule for every element of that class. It is `button.place` now, and `stylesheets.test.ts` holds any class a stylesheet styles by itself to one feature. The piece's own card also removed a partner's piece without asking; it asks now.
 
+**Numbers.** Sixty days on three seeds with raids on, the bench's own player and no pair to set out a picnic (`npm run memories -w @qoti/bench`):
+
+| Seed | People | Places | Remember | With one, two, three, four, five | Written | Lost |
+|---|---|---|---|---|---|---|
+| oak | 155 | 70 | 16 | 11, 3, 2, 0, 0 | 23 | 0 |
+| hazel | 162 | 59 | 18 | 12, 4, 1, 1, 0 | 27 | 0 |
+| birch | 56 | 22 | 7 | 4, 0, 1, 1, 1 | 16 | 0 |
+
+By kind, of the 66: a new family's first evening 14, a wish 14, a first sighting 14, a last working day 9, a festival 5, a wedding 4, a couple's first evening 2, a captive 2, the circus 1, a first friend 1. A first year alone leaves six to eight memories at four to six places. A place that remembers draws 4 to 6 points more for it on average.
+
+*What they move in an evening.* The grown village with sixteen memories in twelve places, played on six days from the same morning: 77.1% out on a fair evening with them and 79.0% without, 4% fewer people at a place in an evening hour, as many gaps (24), 250 friendships and 255, 196 people and 202. Within the tenth asked for.
+
+*What they move in sixty days is not settled.* Played from the first morning, any change at all sends a bench town down another road, and the roads differ by far more than a tenth: oak ends with 155 people with memories and 103 without, hazel with 162 and 203, birch with 56 and 163. Over the three the share out on a fair evening is 5% higher with them and the people 20% fewer, which three seeds cannot tell from chance. Birch is the one to watch: with nothing drawn it came to 163, with the telling alone 101, at one point a memory 94, at two 52, at three 59 and 56. The bench's player does not read a place's draw, so if that is more than luck it comes through where folk spend their evenings.
+
+*What they cost*, in processor time in the grown village: the hourly pass 0.15 ms at the median, a few milliseconds in the hours something is written (the whole list of places is sent then); settling with nothing to settle 0.06 ms; the dry run behind the question 40 to 60 ms in the worker.
+
+**What I would do next.** Six or eight seeds more of the sixty days, with and without, before the wave ships. A line of the evening edition when something was written down that day. The walk is to raise a place's best line off it in passing (3, The camera): `toldAt` and `lineOf` (`ui/memories/telling.ts`) have the words, `hearsay.ts` the slip.
+
