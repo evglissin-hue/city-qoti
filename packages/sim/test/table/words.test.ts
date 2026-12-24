@@ -122,7 +122,9 @@ describe("the card's words", () => {
     expect(placeWord('the second Promenade by the Water by the Reed townhouse')).toBe(
       'the second Promenade by the Water',
     );
+    expect(placeWord('The Tree Place on Upper Well Walk (the second)')).toBe('The Tree Place');
     expect(placeWord('the bench by the Reed cottage')).toBe('the bench by the Reed cottage');
+    expect(placeWord('the pond on Mill Lane (the third)')).toBe('the pond on Mill Lane (the third)');
     expect(placeWord('Where We Sat That Night In The Rain')).toBe('Where We Sat That Night In The Rain');
     const whole = [['place', 'the second Well Gathering Place by the Mistlethwaite townhouse']] as const;
     const said = askWords.get('name-place')!.text.map((t) => fillAsk(t, [...whole, ['n', 12]]).length);
