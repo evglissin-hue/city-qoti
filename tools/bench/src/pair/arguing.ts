@@ -19,7 +19,7 @@ export class Arguing {
       const row = t.w.meeting.settled[this.settled - 1]!;
       t.note('meeting.settled', row.id);
       t.note('meeting.settled-on', `day ${(row.day % DAYS_PER_SEASON) + 1}`);
-      if (row.lent) t.note('meeting.lent');
+      t.note('meeting.hands', row.lent ? `${t.whose(row.seats)} and a neighbor` : t.whose(row.seats));
     }
     if (!m) return;
     const key = `${m.season} ${m.petition}`;

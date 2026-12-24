@@ -88,6 +88,12 @@ export class Table {
     this.diary.note(this.now, kind, what);
   }
 
+  /** Whose doing it was, for who does what: Ada in the first seat, Bo in the second, both, or the town's. */
+  whose(by: readonly number[] | undefined): string {
+    if (!by || by.length === 0) return 'the town';
+    return by.length > 1 ? 'both' : by[0] === 0 ? 'Ada' : 'Bo';
+  }
+
   flag(kind: string, detail: string): void {
     this.flags.push({ kind, day: this.now.day, detail });
   }

@@ -38,6 +38,7 @@ export class Duetting {
     while (this.done < s.done.length) {
       const d = s.done[this.done++]!;
       t.note('duet.done', d.act);
+      t.note('duet.hands', d.helper ? `${t.whose(d.seats)} and a neighbor` : t.whose(d.seats));
       t.note('duet.took', `${d.act} ${Math.round(d.took / 10)} s, ${d.missed} missed`);
       if (!d.plaque) t.flag('duet-no-plate', `${d.act} left no plate`);
     }

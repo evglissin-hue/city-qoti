@@ -48,6 +48,7 @@ export class Walking {
       if (!n.done && !this.waits.has(n.id)) this.waits.set(n.id, n.kind);
       if (n.done && this.waits.delete(n.id))
         t.note(n.done.by.length > 0 ? 'walk.right' : 'walk.right-by-itself', n.kind);
+      if (n.done.by.length > 0) t.note('walk.right-by', t.whose(n.done.by));
     }
     for (const [id, kind] of [...this.waits])
       if (!now.has(id)) {
@@ -190,6 +191,7 @@ export class Walking {
         if (no === 'HAD_YOURS' || no === 'NOT_FOUND') this.passed.add(`${seat} ${key}`);
         if (no !== null || !t.send(seat as Seat, cmd)) continue;
         t.note('walk.noticed', s.kind);
+        t.note('walk.noticed-by', t.whose([seat]));
         const last = this.before.get(key);
         if (last !== undefined) t.note('walk.seen-before', `${s.kind} ${ago(w.day - last)}`);
         this.before.set(key, w.day);

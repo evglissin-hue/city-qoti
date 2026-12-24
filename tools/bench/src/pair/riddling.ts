@@ -164,7 +164,10 @@ export class Riddling {
     const right = t.w.riddle.now?.stage === 'named';
     t.note(right ? 'riddle.named' : 'riddle.wrong', sure ? 'sure' : 'a guess');
     if (sure && !right) t.flag('riddle-misled', `${r.id}: everything known pointed at the wrong person`);
-    if (right) t.note('riddle.named-on', `day ${(t.now.day % DAYS_PER_SEASON) + 1}`);
+    if (right) {
+      t.note('riddle.named-on', `day ${(t.now.day % DAYS_PER_SEASON) + 1}`);
+      t.note('riddle.named-by', t.whose([seat]));
+    }
   }
 
   // --- The choice --------------------------------------------------------------------------------------

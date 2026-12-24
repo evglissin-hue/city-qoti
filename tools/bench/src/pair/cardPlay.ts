@@ -65,7 +65,7 @@ export class CardPlay {
       if (l.done !== undefined && !m.done) {
         m.done = true;
         t.note('card.stamped', source(l.key));
-        t.note('card.by', l.by?.length ? 'a seat' : 'the town');
+        t.note('card.by', `${l.lane}: ${t.whose(l.by)}`);
       }
       if (l.done === undefined && l.weight < TABLE.urgent && t.w.table.day - l.day >= 7)
         t.flag('card-lies', `${l.key} has lain since day ${l.day}`);
