@@ -239,3 +239,142 @@ export const brazier: Kit = {
   },
   anchors: () => ({ lights: [BRAZIER_FIRE] }),
 };
+
+/**
+ * A bonfire: a ring of field stones black on the inside, split logs leaned together over embers, the next
+ * ones stacked to hand and a log rolled up to sit on. The flames are the festival's (`festivalFx.ts`).
+ * Resting `cold` (no firewood tonight) the logs have burned down to charred stubs in gray ash.
+ */
+export const bonfire: Kit = {
+  id: 'bonfire',
+  kind: 'decor',
+  build: (opts) => {
+    const rnd = seeded(opts?.seed ?? 73);
+    const s = new ShapeBuilder(opts?.lod ?? 'high');
+    const cold = restOf(opts) === 'cold';
+    const soot = 0x4a3a2e;
+    s.surface(SURFACE.dirt);
+    lathe(
+      s,
+      [
+        [0.25, 0.004, mixHex(soot, 0x8a7050, 0.5)],
+        [0.2, 0.013, soot],
+        [0, 0.017, tone(soot, -0.2)],
+      ],
+      s.low ? 7 : 12,
+    );
+    s.surface(SURFACE.plain);
+    s.glow(cold ? 0 : 2);
+    s.essential(() =>
+      s.blob(
+        0,
+        0.03,
+        0,
+        0.14,
+        cold ? 0.035 : 0.028,
+        0.14,
+        cold ? palette.ash : 0xff9a4a,
+        cold || s.low ? 0 : 1,
+        rnd,
+        0.2,
+      ),
+    );
+    s.glow(0);
+    const logs = Array.from({ length: 7 }, (_, i) => ({
+      a: (i / 7) * TAU + rnd() * 0.3,
+      hex: vary(0x7a563a, rnd, 1),
+      r: 0.024 + rnd() * 0.006,
+    }));
+    s.levels(
+      () => {
+        const n = 11;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + rnd() * 0.16;
+          const own = vary(0xb9b0a2, rnd, 1.8);
+          cobble(
+            s,
+            Math.cos(a) * 0.262,
+            Math.sin(a) * 0.262,
+            0.056 + rnd() * 0.014,
+            0.066 + rnd() * 0.03,
+            i % 3 ? mixHex(own, palette.char, 0.16) : own,
+            rnd,
+          );
+        }
+        for (const l of logs) {
+          const p = (r: number, y: number, b = 0): V3 => [Math.cos(l.a + b) * r, y, Math.sin(l.a + b) * r];
+          const [foot, head] = cold
+            ? [p(0.19, 0.026), p(0.09, 0.1 + l.r)]
+            : [p(0.18, 0.02), p(0.03, 0.375 + l.r, 2.6)];
+          s.surface(SURFACE.timber);
+          const m: V3 = [
+            (foot[0] * 2 + head[0]) / 3,
+            (foot[1] * 2 + head[1]) / 3,
+            (foot[2] * 2 + head[2]) / 3,
+          ];
+          rod(
+            s,
+            [foot, m, head],
+            l.r,
+            cold ? mixHex(l.hex, palette.char, 0.7) : mixHex(l.hex, palette.char, 0.3),
+            { sides: 6, caps: true, taper: 0.84, tip: cold ? palette.char : mixHex(l.hex, 0xd9b98a, 0.3) },
+          );
+          if (cold) continue;
+          // Where it is catching.
+          const f = unit([head[0] - foot[0], head[1] - foot[1], head[2] - foot[2]]);
+          s.surface(SURFACE.plain);
+          s.glow(2);
+          rod(s, [off(foot, f, 0.075), off(foot, f, 0.09)], l.r * 0.985, RED, { sides: 6 });
+          s.glow(0);
+        }
+        s.surface(SURFACE.timber);
+        const wood = palette.wood;
+        for (const [y, z] of [
+          [0.026, -0.13],
+          [0.026, -0.076],
+          [0.026, -0.022],
+          [0.071, -0.103],
+          [0.071, -0.049],
+        ] as const) {
+          const c = vary(wood, rnd, 1.4);
+          const x = 0.4 + (rnd() - 0.5) * 0.02;
+          rod(
+            s,
+            [
+              [x - 0.08, y, z],
+              [x + 0.08, y, z],
+            ],
+            0.0255,
+            mixHex(c, 0x6b4a30, 0.5),
+            { sides: 6 },
+          );
+          for (const k of [-1, 1])
+            rod(
+              s,
+              [
+                [x + k * 0.08, y, z],
+                [x + k * 0.0815, y, z],
+              ],
+              0.0245,
+              mixHex(c, 0xf2d3a0, 0.5),
+              { sides: 6, caps: true },
+            );
+        }
+        s.surface(SURFACE.plain);
+      },
+      () => {
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU;
+          farCylinder(s, Math.cos(a) * 0.262, Math.sin(a) * 0.262, 0.07, 0.04, 0, 0.08, 0xaaa195, 4, a);
+        }
+        s.surface(SURFACE.timber);
+        if (cold) farCylinder(s, 0, 0, 0.18, 0.06, 0.01, 0.12, mixHex(0x7a563a, palette.char, 0.7), 5);
+        else farCylinder(s, 0, 0, 0.18, 0.03, 0.01, 0.4, mixHex(0x7a563a, palette.char, 0.3), 5);
+        s.surface(SURFACE.plain);
+      },
+    );
+    s.surface(SURFACE.plain);
+    return s.stand().build();
+  },
+  anchors: () => ({ lights: [[0, 0.15, 0]] }),
+};

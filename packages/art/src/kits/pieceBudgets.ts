@@ -13,6 +13,7 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'bird-table': [620, 80],
   birdbath: [760, 90],
   bollard: [260, 40],
+  bonfire: [900, 120],
   brazier: [1600, 110],
   'cafe-table': [1600, 60],
   'candle-stand': [660, 90],
@@ -60,6 +61,7 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   weathervane: [760, 110],
   // Two real wheels under the one, one under the other.
   'yard-handcart': [1300, 40],
+  'yard-nets': [900, 30],
   'yard-wheelbarrow': [720, 30],
 };
 

@@ -80,7 +80,7 @@ export const kits: readonly Kit[] = [
   Or.birdbath,
   Wd.bluebells,
   Sr.bollard,
-  Fe.bonfire,
+  Fi.bonfire,
   Wd.bracken,
   Wd.bramble,
   Fi.brazier,

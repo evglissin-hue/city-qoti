@@ -63,83 +63,8 @@ export function buntingRun(
   s.surface(SURFACE.plain);
 }
 
-// --- Bonfire ------------------------------------------------------------------------------------
-
 /** Where the bonfire's flames sit (the festival effects draw them, lit). */
 export const BONFIRE_FLAME: V3 = [0, 0.04, 0];
-
-export const bonfire: Kit = {
-  id: 'bonfire',
-  kind: 'decor',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 73);
-    const s = builder(opts);
-    // Resting `cold` (no firewood tonight), the embers are grey ash, the teepee has burned down
-    // to charred stubs and nothing glows (the festival effects draw no flames over it).
-    const cold = restOf(opts) === 'cold';
-    // A ring of stones, a bed of embers and a teepee of logs; the flames are the effects' job.
-    s.surface(SURFACE.stone);
-    const n = 9;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd() * 0.2;
-      const r = 0.27;
-      s.blob(
-        Math.cos(a) * r,
-        0.055,
-        Math.sin(a) * r,
-        0.055,
-        0.045,
-        0.05,
-        vary(palette.stone, rnd, 1.2),
-        0,
-        rnd,
-        0.2,
-      );
-    }
-    s.surface(SURFACE.dirt);
-    s.cylinder(0, 0, 0.24, 0.22, 0, 0.015, 0x4a3a2e, 10);
-    s.surface(SURFACE.plain);
-    s.glow(cold ? 0 : 2);
-    s.blob(0, cold ? 0.035 : 0.03, 0, 0.14, cold ? 0.035 : 0.03, 0.14, cold ? palette.ash : 0xff9a4a, 0);
-    s.glow(0);
-    s.surface(SURFACE.timber);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + rnd() * 0.3;
-      const log = vary(0x6b4a30, rnd, 0.6);
-      if (cold)
-        // A stub burned to a point, black where it stood in the fire.
-        beam(
-          s,
-          [Math.cos(a) * 0.19, 0.03, Math.sin(a) * 0.19],
-          [Math.cos(a) * 0.1, 0.13, Math.sin(a) * 0.1],
-          0.024,
-          mixHex(log, palette.char, 0.75),
-        );
-      else
-        beam(
-          s,
-          [Math.cos(a) * 0.17, 0.03, Math.sin(a) * 0.17],
-          [Math.cos(a) * 0.02, 0.36, Math.sin(a) * 0.02],
-          0.026,
-          log,
-        );
-    }
-    // A stack of spare logs, and a bench log to sit on.
-    s.nearOnly(() => {
-      for (let i = 0; i < 3; i++)
-        beam(
-          s,
-          [0.34, 0.035 + (i === 2 ? 0.045 : 0), -0.12 + i * 0.05 - (i === 2 ? 0.025 : 0)],
-          [0.48, 0.035 + (i === 2 ? 0.045 : 0), -0.12 + i * 0.05 - (i === 2 ? 0.025 : 0)],
-          0.024,
-          vary(palette.wood, rnd, 0.5),
-        );
-    });
-    s.surface(SURFACE.plain);
-    return s.build();
-  },
-  anchors: () => ({ lights: [[0, 0.15, 0]] }),
-};
 
 // --- Bunting ------------------------------------------------------------------------------------
 
