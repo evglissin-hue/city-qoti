@@ -279,21 +279,25 @@ describe('a founder alone', () => {
     expect(events.length).toBeGreaterThan(0);
   });
 
-  it('the hand that is lent is late about one time in eight, never twice running, never on the last', () => {
-    let heaves = 0;
-    let late = 0;
-    for (let k = 0; k < 40; k++) {
-      const s = framedVillage(['Ada']);
-      s.seed = `frame-${k}`;
-      begun(s, 'frame');
-      playOn(s, [puller(0, 0)]);
-      heaves += FRAME.heaves + row(s).missed;
-      late += row(s).missed;
-      expect(row(s).missed).toBeLessThan(5);
-    }
-    expect(late / heaves).toBeGreaterThan(0.04);
-    expect(late / heaves).toBeLessThan(0.2);
-  });
+  it(
+    'the hand that is lent is late about one time in eight, never twice running, never on the last',
+    { tags: ['long'] },
+    () => {
+      let heaves = 0;
+      let late = 0;
+      for (let k = 0; k < 40; k++) {
+        const s = framedVillage(['Ada']);
+        s.seed = `frame-${k}`;
+        begun(s, 'frame');
+        playOn(s, [puller(0, 0)]);
+        heaves += FRAME.heaves + row(s).missed;
+        late += row(s).missed;
+        expect(row(s).missed).toBeLessThan(5);
+      }
+      expect(late / heaves).toBeGreaterThan(0.04);
+      expect(late / heaves).toBeLessThan(0.2);
+    },
+  );
 
   it('nobody can lend a hand where nobody lives yet', () => {
     const s = framedVillage(['Ada']);

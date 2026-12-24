@@ -3,7 +3,7 @@
 // can stand on, with nobody's face behind a tree.
 import { FRAME, frameCalls } from '@qoti/content';
 import type { Duet, DuetStroke } from '@qoti/sim';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { village, mirrorOf } from '../kit';
 import { forget, mine } from '../mine';
 import { callFrom, frameAtRest, frameLayout, FrameScene, leanAt, newFrameMotion, stepFrame } from './scene';
@@ -38,6 +38,9 @@ const stroke = (count: number, why: DuetStroke['why'], off: DuetStroke['off'] = 
   why,
   off,
 });
+
+// The first village a file builds takes by far the longest: no one test has to pay for it.
+beforeAll(() => void village('frame'), 90_000);
 
 afterEach(forget);
 

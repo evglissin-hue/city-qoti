@@ -2,7 +2,7 @@
 // from the relay and with turns that do not arrive evenly. Whoever pulls as the word lands on their own
 // screen is on the beat, however far away they are.
 import { applyTurn, createTickCtx, FRAME_AT, type Command, type SeatId, type WorldState } from '@qoti/sim';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DuetClock, type DuetReads } from './clock';
 import { playOnScreens, village, type Watcher } from './kit';
 
@@ -27,6 +27,9 @@ function pulls(seat: SeatId, wire: number): Watcher {
     },
   };
 }
+
+// The first village a file builds takes by far the longest: no one test has to pay for it.
+beforeAll(() => void village('frame+pair'), 90_000);
 
 describe('a frame raised over two wires', () => {
   it.each([

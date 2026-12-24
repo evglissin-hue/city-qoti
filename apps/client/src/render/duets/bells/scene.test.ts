@@ -11,7 +11,7 @@ import {
   type Duet,
   type WorldState,
 } from '@qoti/sim';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mirrorOf, playOnScreens, village } from '../kit';
 import { mine as hands } from '../mine';
 import type { StageNews } from '../scene';
@@ -26,6 +26,9 @@ function begun(): WorldState {
   if (!state.duets.now) throw new Error(JSON.stringify(ctx.events));
   return state;
 }
+
+// The first village a file builds takes by far the longest: no one test has to pay for it.
+beforeAll(() => void village('bells'), 90_000);
 
 beforeEach(() => {
   forgetRung();

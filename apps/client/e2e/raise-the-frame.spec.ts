@@ -38,7 +38,8 @@ test('two browsers raise the frame', async ({ browser }) => {
   test.setTimeout(900_000);
   const size = { viewport: { width: 960, height: 600 } };
   const a = await (await browser.newContext(size)).newPage();
-  await a.goto(`/${QUERY}&fixture=grown&duet=frame`);
+  // The small village: drawn in software, a grown one leaves its page no time to answer the relay.
+  await a.goto(`/${QUERY}&fixture=village&duet=frame`);
   await waitLive(a);
   await a.getByTestId('speed-0').click();
   await a.getByTestId('menu-open').click();

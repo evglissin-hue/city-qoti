@@ -12,7 +12,7 @@ import {
   type SimEvent,
   type WorldState,
 } from '@qoti/sim';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { walkable, type MomentReads } from '../../moments';
 import { groundY, type SurfaceReader } from '../../surface';
 import { mirrorOf, playOnScreens, village } from '../kit';
@@ -36,6 +36,9 @@ function begun(): WorldState {
   if (no) throw new Error(JSON.stringify(no));
   return state;
 }
+
+// The first village a file builds takes by far the longest: no one test has to pay for it.
+beforeAll(() => void village('lamps'), 90_000);
 
 beforeEach(() => {
   forgetTaper();
