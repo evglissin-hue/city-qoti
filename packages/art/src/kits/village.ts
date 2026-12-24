@@ -881,6 +881,7 @@ function weaver(opts: KitBuildOptions | undefined): Built {
       const n = Math.max(3, Math.floor((oz1 - oz0 - 0.2) / 0.16));
       faceBox(s, f, oz0 + 0.08, 0.86, 0.01, oz1 - 0.08, 1.2, 0.03, palette.white);
       s.glow(1);
+      const wood = s.surfaceId;
       s.surface(SURFACE.glass);
       paneQuad(s, f, oz0 + 0.11, 0.89, oz1 - 0.11, 1.17, 0.035, {
         w: oz1 - oz0 - 0.22,
@@ -888,7 +889,7 @@ function weaver(opts: KitBuildOptions | undefined): Built {
         dress: DRESS.work,
         seed: 0,
       });
-      s.surface(SURFACE.plain);
+      s.surface(wood);
       s.glow(0);
       for (let i = 1; i < n; i++) {
         const u = oz0 + 0.11 + ((oz1 - oz0 - 0.22) * i) / n;

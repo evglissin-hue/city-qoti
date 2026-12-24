@@ -135,12 +135,6 @@ float qCandle(vec3 p, vec3 n) {
 export const LAMP_DUSK_FLOOR = 0.9;
 
 /**
- * How soon a room shows its lamp through the window: people light one when it is dim indoors, an hour before
- * it is dark in the lane. The night to this power, so a twentieth of a night is a third of a lamp. *(tune)*
- */
-export const ROOM_DUSK = 0.4;
-
-/**
  * The night glow as shader replacements: vertices with the optional `glow` attribute (window panes,
  * flames) shine warm at night, on a seeded share of windows that changes with the hour (the
  * share and the hash come from lighting.ts, so ground spill matches lit panes). A missing
@@ -248,7 +242,7 @@ function patchNightGlow(
             // After the owner's first night on the laptop: panes a third softer than flames (1.7, was
             // 2.4 like them), so lit windows glow rather than flare under the night's bloom.
             // A lamp the lamplighter lit (vFlame < 0) burns from dusk, LAMP_DUSK_FLOOR at least.
-            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? vFlameColor * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : vQPane.z > 0.0 ? pow(uNight, ${ROOM_DUSK.toFixed(2)}) : uNight);`
+            `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : vFlame != 0.0 ? vFlameColor * abs(vFlame) * 2.4 : vec3(1.0, 0.7, 0.36) * qRoomTint * 1.7) * vGlow * (vFlame < 0.0 ? max(uNight, ${LAMP_DUSK_FLOOR.toFixed(3)} * smoothstep(0.0, 0.025, uNight)) : uNight);`
           : `totalEmissiveRadiance += (vDial > 0.5 ? ${DIAL} : ${GLOW}) * vGlow * uNight;`,
         // The moon's glint a twentieth of the sun's (its full strength on a well's water
         // bloomed into a cyan orb at night).

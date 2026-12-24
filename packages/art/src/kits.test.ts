@@ -10,7 +10,8 @@ const BUILDING_BUDGETS: Record<string, number> = {
   cottage: 4700,
   farmstead: 5200,
   house: 3800,
-  shop: 5300,
+  // (The one with its goods in the window: two shelves of them, about 700.)
+  shop: 5900,
   townhouse: 5300,
   workshop: 3800,
   // The townhouse at three storeys, with its balcony.

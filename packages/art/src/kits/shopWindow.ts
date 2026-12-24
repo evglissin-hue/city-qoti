@@ -79,6 +79,9 @@ function shelfOf(
   seed: number,
 ): void {
   const roll = (i: number, k: number): number => spotHash(seed * 1.7 + i * 0.83, row * 3.1 + k, a + 5);
+  // Only an eye at the glass sees how round a jar is.
+  const sides = (n: number): number => (s.close ? n : Math.min(n, 5));
+  const round = s.close ? 1 : 0;
   const p = (u: number, yy: number, oo: number): V3 => facePoint(f, u, yy, oo);
   const each = (step: number, fn: (u: number, i: number) => void): void => {
     const n = Math.max(1, Math.floor((b - a) / step));
@@ -86,8 +89,8 @@ function shelfOf(
   };
   const pot = (u: number, w: number, h: number, hex: number, lid?: number, oo = at): void => {
     const c = p(u, y, oo);
-    s.cylinder(c[0], c[2], w, w * 0.92, y, y + h, hex, 8);
-    if (lid !== undefined) s.cylinder(c[0], c[2], w * 1.06, w * 0.9, y + h, y + h + 0.01, lid, 8);
+    s.cylinder(c[0], c[2], w, w * 0.92, y, y + h, hex, sides(8));
+    if (lid !== undefined) s.cylinder(c[0], c[2], w * 1.06, w * 0.9, y + h, y + h + 0.01, lid, sides(8));
   };
   switch (wares) {
     case 'bread':
@@ -119,7 +122,19 @@ function shelfOf(
             return;
           }
           const c = p(u, y + 0.018, at);
-          s.blob(c[0], c[1], c[2], 0.033, 0.024, 0.028, hex, 1, undefined, 0, mixHex(hex, 0xffffff, 0.14));
+          s.blob(
+            c[0],
+            c[1],
+            c[2],
+            0.033,
+            0.024,
+            0.028,
+            hex,
+            round,
+            undefined,
+            0,
+            mixHex(hex, 0xffffff, 0.14),
+          );
           for (const d of [-0.01, 0.006]) {
             const q = p(u + d, y + 0.041, at + 0.004);
             s.box(
@@ -140,8 +155,8 @@ function shelfOf(
             // A cake on a stand, iced, with something red on it.
             const c = p(u, y, at);
             s.surface(SURFACE.plain);
-            s.cylinder(c[0], c[2], 0.012, 0.008, y, y + 0.022, 0xe9eef0, 8);
-            s.cylinder(c[0], c[2], 0.036, 0.036, y + 0.022, y + 0.027, 0xe9eef0, 10);
+            s.cylinder(c[0], c[2], 0.012, 0.008, y, y + 0.022, 0xe9eef0, sides(8));
+            s.cylinder(c[0], c[2], 0.036, 0.036, y + 0.022, y + 0.027, 0xe9eef0, sides(10));
             s.cylinder(
               c[0],
               c[2],
@@ -150,9 +165,9 @@ function shelfOf(
               y + 0.027,
               y + 0.058,
               [0xf3dcc8, 0xe7b9b4, 0x7a4c38][Math.floor(roll(i, 2) * 3)]!,
-              10,
+              sides(10),
             );
-            s.cylinder(c[0], c[2], 0.029, 0.027, y + 0.058, y + 0.064, 0xfaf3e8, 10);
+            s.cylinder(c[0], c[2], 0.029, 0.027, y + 0.058, y + 0.064, 0xfaf3e8, sides(10));
             s.blob(c[0], y + 0.07, c[2], 0.008, 0.008, 0.008, 0xc4452f, 0);
           } else {
             // Long loaves leaning in a basket.
@@ -180,7 +195,7 @@ function shelfOf(
             y + k * 0.028,
             y + k * 0.028 + 0.026,
             k ? mixHex(hex, 0xffffff, 0.2) : hex,
-            10,
+            sides(10),
           );
         }
         if (row === 1 && i % 2) {
@@ -196,8 +211,8 @@ function shelfOf(
           const hex = vary(BOLTS[(i + Math.floor(seed * 3)) % BOLTS.length]!, () => roll(i, 1), 1);
           const c = p(u, y, at);
           const h = 0.12 + 0.03 * roll(i, 2);
-          s.cylinder(c[0], c[2], 0.021, 0.021, y, y + h, hex, 8);
-          s.cylinder(c[0], c[2], 0.0065, 0.0065, y + h, y + h + 0.012, 0xb68c64, 6);
+          s.cylinder(c[0], c[2], 0.021, 0.021, y, y + h, hex, sides(8));
+          s.cylinder(c[0], c[2], 0.0065, 0.0065, y + h, y + h + 0.012, 0xb68c64, sides(6));
           faceQuad(s, f, u + 0.006, y, u + 0.024, y + h * 0.96, at + 0.021, mixHex(hex, 0xffffff, 0.14));
         });
       else
@@ -236,7 +251,7 @@ function shelfOf(
             top - 0.012 - h,
             top - 0.012,
             WAX[Math.floor(roll(Math.floor(i / 3), 2) * WAX.length)]!,
-            6,
+            sides(6),
           );
           faceQuad(s, f, u - 0.0012, top - 0.012, u + 0.0012, top, at, 0xe9e0cc);
         });
@@ -249,7 +264,7 @@ function shelfOf(
         faceQuad(s, f, u - 0.0014, y + h, u + 0.0014, y + h + 0.01, at, 0x2f2a33);
         if (i % 3 === 0) {
           const c = p(u, y, at);
-          s.cylinder(c[0], c[2], 0.026, 0.026, y, y + 0.005, 0xb08a3e, 8);
+          s.cylinder(c[0], c[2], 0.026, 0.026, y, y + 0.005, 0xb08a3e, sides(8));
         }
       });
       return;
@@ -339,10 +354,10 @@ function shelfOf(
       each(0.105, (u, i) => {
         const hex = FELT[Math.floor(roll(i, 1) * 4)]!;
         const c = p(u, 0, at);
-        s.cylinder(c[0], c[2], 0.005, 0.005, y, y + 0.05, 0x7a5638, 6);
-        s.cylinder(c[0], c[2], 0.038, 0.037, y + 0.05, y + 0.055, hex, 12);
-        s.cylinder(c[0], c[2], 0.022, 0.019, y + 0.055, y + 0.088, hex, 10);
-        s.cylinder(c[0], c[2], 0.0226, 0.0222, y + 0.056, y + 0.064, BOLTS[i % BOLTS.length]!, 10);
+        s.cylinder(c[0], c[2], 0.005, 0.005, y, y + 0.05, 0x7a5638, sides(6));
+        s.cylinder(c[0], c[2], 0.038, 0.037, y + 0.05, y + 0.055, hex, sides(12));
+        s.cylinder(c[0], c[2], 0.022, 0.019, y + 0.055, y + 0.088, hex, sides(10));
+        s.cylinder(c[0], c[2], 0.0226, 0.0222, y + 0.056, y + 0.064, BOLTS[i % BOLTS.length]!, sides(10));
       });
       return;
     default:
@@ -373,10 +388,10 @@ function shelfOf(
             y,
             y + 0.05,
             [0x3f6b4a, 0x5a3f2a, 0x4a6f8a][Math.floor(roll(i, 3) * 3)]!,
-            8,
+            sides(8),
           );
-          s.cylinder(c[0], c[2], 0.0125, 0.005, y + 0.05, y + 0.062, 0x3f6b4a, 8);
-          s.cylinder(c[0], c[2], 0.005, 0.005, y + 0.062, y + 0.08, 0xb08a5c, 6);
+          s.cylinder(c[0], c[2], 0.0125, 0.005, y + 0.05, y + 0.062, 0x3f6b4a, sides(8));
+          s.cylinder(c[0], c[2], 0.005, 0.005, y + 0.062, y + 0.08, 0xb08a5c, sides(6));
         }
       });
   }

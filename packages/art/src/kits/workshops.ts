@@ -531,6 +531,7 @@ function weaver(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
     ] as Face[]) {
       faceBox(s, f, z0 + 0.08, yb - 0.02, 0.01, z1 - 0.08, yb + 0.3, 0.03, palette.white);
       s.glow(1);
+      const wood = s.surfaceId;
       s.surface(SURFACE.glass);
       paneQuad(s, f, z0 + 0.11, yb + 0.01, z1 - 0.11, yb + 0.27, 0.035, {
         w: z1 - z0 - 0.22,
@@ -538,7 +539,7 @@ function weaver(opts: KitBuildOptions | undefined): ReturnType<BusinessDraw> {
         dress: DRESS.work,
         seed: 0,
       });
-      s.surface(SURFACE.plain);
+      s.surface(wood);
       s.glow(0);
       const n = Math.max(3, Math.floor((z1 - z0 - 0.2) / 0.16));
       for (let i = 1; i < n; i++) {

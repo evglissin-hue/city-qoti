@@ -2649,18 +2649,11 @@ export function awningPart(
       const m = Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
       return [l[0] + (r[0] - l[0]) * t, l[1] - 0.022 - 0.036 * m, l[2] + (r[2] - l[2]) * t];
     };
-    const pts = [0, 0.2, 0.5, 0.8, 1].map(hang);
+    const cut = s.close ? [0, 0.12, 0.32, 0.5, 0.68, 0.88, 1] : [0, 0.25, 0.75, 1];
+    const pts = cut.map(hang);
     for (let n = 0; n + 1 < pts.length; n++) {
-      const tl: V3 = [
-        l[0] + (r[0] - l[0]) * [0, 0.2, 0.5, 0.8, 1][n]!,
-        l[1],
-        l[2] + (r[2] - l[2]) * [0, 0.2, 0.5, 0.8, 1][n]!,
-      ];
-      const tr: V3 = [
-        l[0] + (r[0] - l[0]) * [0, 0.2, 0.5, 0.8, 1][n + 1]!,
-        l[1],
-        l[2] + (r[2] - l[2]) * [0, 0.2, 0.5, 0.8, 1][n + 1]!,
-      ];
+      const tl: V3 = [l[0] + (r[0] - l[0]) * cut[n]!, l[1], l[2] + (r[2] - l[2]) * cut[n]!];
+      const tr: V3 = [l[0] + (r[0] - l[0]) * cut[n + 1]!, l[1], l[2] + (r[2] - l[2]) * cut[n + 1]!];
       s.quad(tl, tr, pts[n + 1]!, pts[n]!, hex, out);
       s.quad(tl, tr, pts[n + 1]!, pts[n]!, shade, [-out[0], 0, -out[2]]);
     }
