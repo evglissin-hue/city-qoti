@@ -4,6 +4,12 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-26: V9 Stone, boat and beast
+
+- What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
+- Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
+- Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
+
 ## 2026-12-25: E1 Two at the table
 
 - A card is dealt on the table at six every morning, the same on both screens: one thing for the Hearth, one for the Ledger, one for you both, chosen from what the town is short of. What is done is stamped with the hour and whose doing it was, nothing takes its place until morning, and the rest of the lists are folded behind it (E1A).
