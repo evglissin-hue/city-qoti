@@ -265,10 +265,11 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
   // The glass over it: sky from above, the lane from below, in broad streaks that lean and slide.
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uSky * vec3(0.5, 0.55, 0.52), mix(uSky, uSkyTop, 0.45), smoothstep(-0.25, 0.12, r.y));
-  float g = p.x * 0.86 + p.y * 0.5 + dot(v, R) * 0.16 + roll * 0.3 + 0.0025 * sin(p.y * 70.0 + seed);
-  float band = abs(fract(g / 0.2) - 0.5) * 0.2;
-  float streak = 1.0 - smoothstep(0.03, 0.03 + soft, band);
-  streak = max(streak, 1.0 - smoothstep(0.006, 0.006 + soft, abs(band - 0.052)));
+  float wide = max(0.3, hs.x * 1.5);
+  float g = p.x * 0.88 + p.y * 0.46 + dot(v, R) * 0.2 + roll * 0.3;
+  float band = (fract(g / wide) - 0.5) * wide;
+  float streak = 1.0 - smoothstep(0.022, 0.022 + soft, abs(band));
+  streak = max(streak, 1.0 - smoothstep(0.0055, 0.0055 + soft, abs(band - 0.04)));
   float fres = pow(1.0 - clamp(face, 0.0, 1.0), 3.0);
   float glint = 0.0;
   float lead = 0.0;
@@ -280,7 +281,7 @@ vec3 qPane(vec3 c, vec3 n, vec3 v, vec3 dx, vec3 dy) {
     glint = qPaneHash(cell.x * 7.0 + cell.y * 31.0 + seed) - 0.5;
     lead *= near;
   }
-  float refl = clamp(0.07 + 0.6 * fres + (streak * 0.12 + glint * 0.24) * near, 0.0, 0.9);
+  float refl = clamp(0.07 + 0.6 * fres + (streak * 0.14 + glint * 0.24) * near, 0.0, 0.9);
   // Cloth right behind the glass shows through it more than a dark room does.
   refl *= 1.0 - 0.6 * cov;
   o = mix(o, sky, refl);

@@ -288,6 +288,8 @@ export interface Channel {
   surface?: number;
   /** A fur face whose paint and shade come per vertex from a lathe's tint (soft markings). */
   soft?: boolean;
+  /** A tinted face takes this over its tint (a flush on the skin, a lip): white leaves the tint alone. */
+  over?: number;
 }
 
 /** One ring of a lathed body: height and the two radii (x and z) about the axis. */
@@ -368,7 +370,7 @@ function sliceAngle(j: number, seg: number): number {
 }
 
 /** How a vertex grows (the `grow` attribute's w): not at all, in with nearness, or shut on a blink. */
-export const GROW = { none: 0, near: 1, blink: 2 } as const;
+export const GROW = { none: 0, near: 1, blink: 2, look: 3 } as const;
 
 /** A Catmull-Rom point between b and c (a and d their neighbors) at u. */
 function cr(a: number, b: number, c: number, d: number, u: number): number {
@@ -418,6 +420,7 @@ const ta = new Vector3();
 const tb = new Vector3();
 const tn = new Vector3();
 const tmp = new Color();
+const over = new Color();
 
 export class RigBuilder {
   private readonly pos: number[] = [];
@@ -514,6 +517,9 @@ export class RigBuilder {
     return this;
   }
 
+  /** How strong a channel's `over` is at a point (0 none, 1 whole); whole everywhere when null. */
+  washAt: ((p: V3) => number) | null = null;
+
   get triangles(): number {
     return this.pos.length / 9;
   }
@@ -540,6 +546,14 @@ export class RigBuilder {
       }
       tmp.setHex(paint === PAINT.fixed ? ch.hex : 0xffffff);
       if (paint !== PAINT.fixed && shade !== undefined) tmp.multiplyScalar(shade);
+      if (paint !== PAINT.fixed && ch.over !== undefined) {
+        // A wash over the tint, thinning to nothing at the rim where the builder says so (`washAt`).
+        const k = this.washAt ? this.washAt(p) : 1;
+        over.setHex(ch.over);
+        tmp.r *= 1 + (over.r - 1) * k;
+        tmp.g *= 1 + (over.g - 1) * k;
+        tmp.b *= 1 + (over.b - 1) * k;
+      }
       this.pos.push(p[0], p[1], p[2]);
       if (this.growNow) {
         const from = typeof this.growNow[0] === 'function' ? this.growNow[0](p) : this.growNow[0];

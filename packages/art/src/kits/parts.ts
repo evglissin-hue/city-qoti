@@ -2544,6 +2544,7 @@ export function awningPart(
     s.surface(SURFACE.plain);
     return;
   }
+  s.surface(SURFACE.cloth);
   // Canvas on a frame: it hangs a little between the wall and its bar, and more in the middle of a wide one.
   const sag = (t: number, k: number): number =>
     0.022 * Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.sin(Math.PI * t));

@@ -512,10 +512,27 @@ export const RESIDENT_NEAR_FULL = 6.5;
 export const RESIDENT_NEAR_GONE = 10;
 
 // A detail's vertices slide from where it grows (grow.xyz) to their place as the camera comes
-// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds.
+// in; an eyelid (grow.w 2) lies folded on the lid line and shuts for a moment every few seconds. The dark
+// of an eye (grow.w 3) looks: at whoever stands before it, the player on the evening walk included, for a few
+// seconds at a time, and between times at the lane, a hand, the sky.
 const RESIDENT_GROW_VERTEX = /* glsl */ `
 #if defined(Q_RESIDENT_NEAR) && defined(USE_INSTANCING)
-  if (grow.w > 0.5) {
+  if (grow.w > 2.5) {
+    vec3 qEye = (modelMatrix * instanceMatrix * vec4(0.0, ${FACE.eyeY.toFixed(4)}, 0.0, 1.0)).xyz;
+    vec3 qTo = cameraPosition - qEye;
+    float qFar = length(qTo);
+    qTo = normalize(transpose(mat3(modelMatrix * instanceMatrix)) * qTo);
+    float qTurned = iGait.w - 4.0 * floor((iGait.w + 2.0) * 0.25);
+    float qC = cos(qTurned);
+    float qS = sin(qTurned);
+    qTo = vec3(qTo.x * qC - qTo.z * qS, qTo.y, qTo.x * qS + qTo.z * qC);
+    float qSlot = floor(uTime * 0.31 + iMotion.z * 1.7);
+    float qMood = fract(sin(qSlot * 12.9898 + iMotion.z * 78.233) * 43758.5453);
+    vec2 qIdle = vec2(fract(qMood * 7.31) - 0.5, (fract(qMood * 13.7) - 0.62) * 0.6) * 1.5;
+    float qAt = step(qMood, 0.68) * step(0.35, qTo.z) * step(qFar, 9.0);
+    vec2 qGaze = mix(qIdle, clamp(qTo.xy / max(qTo.z, 0.35), vec2(-1.0), vec2(1.0)), qAt);
+    transformed.xy += qGaze * vec2(0.0012, 0.0005);
+  } else if (grow.w > 0.5) {
     vec3 qAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     float qNear = 1.0 - smoothstep(uNear.x, uNear.y, distance(cameraPosition, qAt));
     if (grow.w > 1.5) qNear *= 1.0 - smoothstep(0.0, 0.022, abs(fract(uTime * 0.19 + iMotion.z * 0.618) - 0.03));
@@ -1785,7 +1802,8 @@ const KIT_ROOM_FRAGMENT = /* glsl */ `
 uniform float uRooms;
 varying vec3 vQOrigin;
 vec2 qRoomPick(vec2 o, vec2 cell) {
-  vec2 io = floor(o);
+  // (A little past the whole tile an origin stands on: interpolated across a pane, 6 is as often 5.9999.)
+  vec2 io = floor(o + 0.25);
   float v = io.x * 73.0 + io.y * 151.0 + cell.x * 37.0 + cell.y * 91.0 + io.x * io.y * 7.0;
   float m = v - 40.0 * floor((v + 0.5) / 40.0);
   float k = floor((m + 0.5) / ${ROOM_LAYERS}.0);

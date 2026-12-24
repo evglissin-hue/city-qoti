@@ -1384,27 +1384,38 @@ function faceNear(b: RigBuilder): void {
   // brows, widening to the tip and the wings, and turning under to the lip. Only its front half is
   // made; the rest would lie inside the face.
   const noseRings: [number, number, number][] = [
-    [0.2496, 0, 0],
-    [0.2478, 0.0008, 0.0013],
-    [0.2452, 0.002, 0.0015],
-    [0.2425, 0.0034, 0.0018],
-    [NOSE_Y, 0.0044, 0.0024],
-    [0.2393, 0.0036, 0.0023],
-    [0.2385, 0.0014, 0.0014],
-    [0.238, 0, 0],
+    [0.249, 0, 0],
+    [0.2474, 0.0006, 0.0012],
+    [0.245, 0.0015, 0.0014],
+    [0.2425, 0.0028, 0.0019],
+    [NOSE_Y, 0.0039, 0.0027],
+    [0.2392, 0.0033, 0.0026],
+    [0.2384, 0.0014, 0.0016],
+    [0.2379, 0, 0],
   ];
   b.loft({
     rings: noseRings.map(([y, ry, rx]) => ({ p: onHead(0, y, -0.0002), rx, ry })),
     seg: 6,
     rig: H,
-    face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 4 ? 0.86 : 1, rig: H }),
+    face: (i, j) =>
+      j === 2 || j === 3
+        ? null
+        : { ...skin, shade: i >= 5 ? 0.86 : 1, over: i >= 3 ? 0xffe4da : 0xffffff, rig: H },
   });
+  // A flush on each cheek, laid on wet: strongest at its middle and gone at its rim.
+  for (const s of [1, -1]) {
+    const [cx, cy] = [0.0091 * s, 0.2394];
+    b.washAt = (p) => Math.max(0, 1 - Math.hypot((p[0] - cx) / 0.0044, (p[1] - cy) / 0.0034));
+    disc(b, cx, cy, 0.0044, 0.0034, 9, 0.00035, { ...skin, over: 0xff9f8f, rig: H });
+    b.washAt = null;
+  }
   // The mouth: two lips with the line between them. The upper lip has its bow and turns down to the
   // line (so it sits in its own shade), the lower is fuller and turns up to the light, and the line
   // runs a little past them and up into the corners, tucked into the cheek.
-  const MW = 0.0042;
+  const MW = 0.005;
   const us = [-1, -0.62, -0.26, 0, 0.26, 0.62, 1];
-  const lineY = (u: number): number => MOUTH_Y - 0.0001 + 0.00035 * u * u;
+  // Its corners turn up: the look of somebody who has just been wished a good evening.
+  const lineY = (u: number): number => MOUTH_Y - 0.0005 + 0.00125 * u * u;
   const upperY = (u: number): number =>
     lineY(u) + 0.00115 * (1 - u * u) ** 0.8 - 0.00028 * bump(u / 0.2) + 0.00012;
   const lowerY = (u: number): number => lineY(u) - 0.0016 * (1 - u * u) ** 0.7 - 0.00012;
@@ -1416,8 +1427,8 @@ function faceNear(b: RigBuilder): void {
     [0.0002, 0.0005, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0005, 0.0002],
     { ...skin, shade: 0.4, rig: H },
   );
-  const upperLip: Channel = { ...skin, shade: 0.84, rig: H };
-  const lowerLip: Channel = { ...skin, shade: 0.9, rig: H };
+  const upperLip: Channel = { ...skin, shade: 0.9, over: 0xf0b0a4, rig: H };
+  const lowerLip: Channel = { ...skin, shade: 0.96, over: 0xf2b3a8, rig: H };
   for (let i = 0; i < us.length - 1; i++) {
     const u0 = us[i]!;
     const u1 = us[i + 1]!;
@@ -1455,34 +1466,32 @@ function faceNear(b: RigBuilder): void {
     // It follows the brow bone: low and fullest toward the nose, rising to its arch two thirds of the
     // way out and thinning to nothing at its tail.
     const arc: [number, number][] = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => [
-      s * (0.0031 + 0.0079 * u),
-      BROW_Y -
-        0.0013 +
-        0.0011 * Math.sin(Math.min(1, u / 0.65) * (Math.PI / 2)) -
-        0.0009 * Math.max(0, u - 0.65),
+      s * (0.0032 + 0.0078 * u),
+      BROW_Y + 0.0001 + 0.0009 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.72)) - 0.0008 * u * u,
     ]);
     stroke(b, (x, y) => onHead(x, y, 0.0008), arc, [0.0009, 0.0011, 0.001, 0.0008, 0.0006, 0.0002], {
       ...hair,
       shade: 0.68,
       rig: H,
     });
-    // The eye: a narrow almond of white in the socket (not a bright one: it is in the lid's shade) and
-    // a dark iris whose top the upper lid covers, so the eye rests instead of staring.
+    // The eye: an almond of white in the socket (not a bright one: it is in the lid's shade) and in it a
+    // dark that moves (GROW.look), its top under the upper lid, so the eye rests instead of staring.
     const ec = onHead(EYE_X * s, EYE_Y, 0.0002);
     const hn = headNormal(ec);
     const nl = Math.hypot(hn[0] * 0.7, hn[1] * 0.4, hn[2]);
     const n: V3 = [(hn[0] * 0.7) / nl, (hn[1] * 0.4) / nl, hn[2] / nl];
     const u = across(n);
     const v = cross(n, u);
-    const [wu, wv, wh] = [0.0028, 0.00138, 0.0004];
-    b.dome(ec, n, u, wu, wv, wh, 10, 2, fixed(0xcdc6ba, H));
-    const [ru, rv, eh] = [0.00132, 0.00134, 0.0007];
-    const ic = along(ec, u, 0, v, 0.00008, n, 0);
-    b.dome(ic, n, u, ru, rv, eh, 10, 3, (r) => fixed(r === 0 ? INK : 0x3b2a1f, H));
+    const [wu, wv, wh] = [0.0033, 0.0019, 0.0004];
+    b.dome(ec, n, u, wu, wv, wh, 12, 2, fixed(0xe9e2d6, H));
+    const [ru, rv, eh] = [0.00165, 0.00175, 0.0007];
+    const ic = along(ec, u, 0, v, 0.0001, n, 0);
+    b.grow(ic, GROW.look);
+    b.dome(ic, n, u, ru, rv, eh, 12, 3, (r) => fixed(r <= 1 ? INK : 0x57402b, H));
     // A small soft light in it, up and out, only this close.
-    const hi = along(ic, u, ru * 0.32 * s, v, rv * 0.2, n, eh * 0.95);
-    b.grow(hi);
-    b.dome(hi, n, u, 0.00034, 0.00036, 0.00012, 6, 1, fixed(0xd6d0c6, H));
+    const hi = along(ic, u, ru * 0.34, v, rv * 0.3, n, eh * 0.95);
+    b.grow(hi, GROW.look);
+    b.dome(hi, n, u, 0.00046, 0.0005, 0.00014, 6, 1, fixed(0xf6f1e8, H));
     b.grow(null);
     // The line of the upper lid along the white, coming down over the top of the iris at its middle,
     // the crease of the lid above it, and a hint of the lower lid.
@@ -1497,7 +1506,7 @@ function faceNear(b: RigBuilder): void {
         rim(a1, lash(a1), 0.0009),
         rim(a1, 1.22, 0.0007),
         rim(a0, 1.22, 0.0007),
-        { ...skin, shade: 0.3, rig: H },
+        fixed(0x3a2a22, H),
         n,
       );
     }

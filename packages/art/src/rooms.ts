@@ -430,8 +430,8 @@ export function roomFor(
   cellU: number,
   cellV: number,
 ): { room: number; figure: boolean } {
-  const ix = Math.floor(originX);
-  const iz = Math.floor(originZ);
+  const ix = Math.floor(originX + 0.25);
+  const iz = Math.floor(originZ + 0.25);
   const v = ix * 73 + iz * 151 + cellU * 37 + cellV * 91 + ix * iz * 7;
   const m = ((v % 40) + 40) % 40;
   return { room: m % ROOM_LAYERS, figure: Math.floor(m / ROOM_LAYERS) < 2 };
