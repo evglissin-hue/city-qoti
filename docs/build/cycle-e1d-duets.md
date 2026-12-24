@@ -47,12 +47,13 @@ Five moments in the life of a town that the two of you do with your own hands at
 - *Ring them in* is judged by its order and never by its time, so a relay cannot spoil it. The tower keeps the last phrase and rings it every evening at seven (`app/towerTune.ts`).
 - *The green's oak* grows a stage a season (`systems/trees`), is no lodge's timber (`forestry.ts`), and has a rail that is a piece like any other, so nothing is built or paved where it stands. It is drawn as itself for two seasons and as the valley's oaks are after.
 - *Open the bridge* has no drum: a drum over a relay is somebody else's beat. The two keep step with each other instead, never more than one ahead, and the bow is as even as they make it.
-- The guardrail is `app/duetGuard.ts`, asked in `Session.submit` before a command leaves: the oak, its rail and the plates.
+- The guardrail is `app/duetGuard.ts`, asked in `Session.submit` before a command leaves (and before the memories' own gate): the oak, its rail and the plates.
+- The five memories (`duetMemories`) are in the list of what a place can remember, so the nearest place to sit within five tiles keeps one, with its keepsake and its tellers. Where there is nowhere to sit there is still the plate and the Chronicle's page.
 - A valley whose moments passed long ago is offered four of them as it stands (the lamps, the bells, the oak, the longest bridge) and the frame with its next Village project. One that has finished every project with a frame in it has no frame left to raise.
 
 ### Checks
 
-- `packages/sim/test/duets/`: every act through commands at 0, 100 and 250 ms, on the beat and off it, a drop in the middle, solo, put down, once only, the same hash twice over.
-- `app/duetHands/hands.test.ts`: every act played by its real keys and scenes over a 100 ms wire, and over a 250 ms one that loses a word in eight. `ui/duet/acts/words.test.ts`: everything that is said, all the way through each act, to a pair and to a founder alone.
+- `packages/sim/test/duets/`: every act through commands at 0, 100 and 250 ms, on the beat and off it, a drop in the middle, solo, put down, once only, the same hash twice over; and the bench beside one remembers it.
+- `app/duetHands/hands.long.test.ts`: every act played by its real keys and scenes over a 100 ms wire, and over a 250 ms one that loses a word in eight. `ui/duet/acts/words.test.ts`: everything that is said, all the way through each act, to a pair and to a founder alone.
 - `e2e/raise-the-frame.spec.ts`: two browsers raise the frame and have the same plate.
 - Fixtures: `?debug&fixture=grown&duet=<spec>` (`app/duetFixture.ts`); several acts at once with a plus between them.

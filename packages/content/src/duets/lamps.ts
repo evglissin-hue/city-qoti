@@ -107,7 +107,7 @@ export const lampsMemory: DuetMemory = {
   kind: 'duet-lamps',
   weight: 9,
   keepsake: 'cork',
-  leaves: 'the cork out of a jar of tapers',
+  leaves: 'a cork, out of a jar of tapers',
   says: [
     '{who} and {other} lit this street from both ends in {when}, and met here, under this lamp.',
     'In {when} every lamp along here was lit by hand, one at a time. {who} came from the one end and {other} from the other. This is where they ran out of lamps.',

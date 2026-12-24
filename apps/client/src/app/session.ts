@@ -10,6 +10,7 @@ import {
   TICKS_PER_DAY,
   type Command,
   type InspectKind,
+  type MemoriesAtStake,
   type ThreadSubject,
   type ThreadView,
   type InspectResult,
@@ -19,6 +20,9 @@ import {
 } from '@qoti/sim';
 import type { Selection, ToolContext, UiApi } from '../input/context';
 import { ToolManager } from '../input/manager';
+import { askRemoval } from '../input/removal';
+import { MemoryGate, nearMemories } from '../input/stake';
+import { stakeQuestion } from '../input/stakeWords';
 import { startDuets } from './duet';
 import { asksFirst } from './duetGuard';
 import { startTeaBreak } from './teaBreakHost';
@@ -39,7 +43,7 @@ import { selectionGone } from './selectionGone';
 import { setNoteAsker, setPingSender, type PingKind } from '../ui/pingBus';
 import { loadProfile, profileUpdate } from './profile';
 import { Mirror, type MirrorChange } from '../state/mirror';
-import { UndoStack } from '../state/undo';
+import { UndoStack, type UndoEntry } from '../state/undo';
 import { rejectText, rejectTextFor, undoText } from '../ui/messages';
 import { panels, toggleBook } from '../ui/panels';
 import { sketchWith } from '../ui/plans';
@@ -63,6 +67,8 @@ import { projectsAfterUpdate } from './projectsHook';
 import { seasonsAfterUpdate, seasonsEscape } from './seasonsHook';
 import { showAfterUpdate } from './showHook';
 import { postQuietly } from '../ui/cards';
+import { earshot } from '../ui/memories/Overheard';
+import { overhear } from '../ui/memories/hearsay';
 import { carryChaptersSeen } from '../ui/chapter';
 import { carryErasSeen } from '../ui/era';
 import { markNewsRead, readSeen, unreadNews, WHATS_NEW } from '../ui/whatsNew';
@@ -92,6 +98,7 @@ const NEWS_KINDS: ReadonlySet<string> = new Set([
   'gathering',
   'letter',
   'meeting',
+  'memory',
   'riddle',
 ]);
 
@@ -354,6 +361,8 @@ export class Session {
       camera: renderer.rig,
       seat: this.seat,
       submit: (cmd) => this.submit(cmd),
+      stakes: (cmds) => this.stakes(cmds),
+      submitSure: (cmd) => this.submitSure(cmd),
       ui: this.uiApi(),
     };
     setPingSender((x, z, kind) => this.sendPing(x, z, kind));
@@ -410,6 +419,18 @@ export class Session {
     c?.send?.call(this.connection, { k: 'ping', x, z, kind });
   }
 
+  /** What commands would cost the places that remember, asked of the sim only when they come near one. */
+  stakes(cmds: Command[]): Promise<MemoriesAtStake[]> {
+    return nearMemories(this.mirror, cmds) ? this.host.stake(this.seat, cmds) : Promise.resolve([]);
+  }
+
+  /** Every command passes here on its way out: one that would cost a place what happened there is asked about. */
+  private readonly gate = new MemoryGate({
+    mirror: this.mirror,
+    stake: (cmds) => this.host.stake(this.seat, cmds),
+    send: (cmd, record) => void this.submitSure(cmd, record),
+  });
+
   /** Submits a command; undoable ones go on this seat's undo stack once the sim accepts them. */
   submit(cmd: Command, record = true): number {
     // While a plan is being sketched, building commands become blueprint instead.
@@ -422,6 +443,12 @@ export class Session {
     // While the Mirror holds a showcase (Measure this laptop), nothing it shows may reach the sim.
     if (!this.connection || this.heldTurns) return -1;
     if (asksFirst(this.mirror, cmd, (sure) => this.submit(sure, record))) return -1;
+    return this.gate.holds(cmd, record) ? -1 : this.submitSure(cmd, record);
+  }
+
+  /** Submits a command that nobody needs asking about, or that somebody has been asked about already. */
+  submitSure(cmd: Command, record = true): number {
+    if (!this.connection || this.heldTurns) return -1;
     this.debug.lastSubmitAt = Date.now();
     const before = record ? this.undo.prepare(cmd, this.mirror) : null;
     const seq = this.connection.submit(cmd);
@@ -449,7 +476,21 @@ export class Session {
       this.toast(undoText.sketch);
       return;
     }
-    const out = this.undo.undo(this.mirror, (cmd) => this.submit(cmd, false));
+    const next = this.undo.peek();
+    if (next && nearMemories(this.mirror, next.inverse)) void this.undoAsking(next);
+    else this.undoNow((cmd) => this.submit(cmd, false));
+  }
+
+  /** Something may have happened since at what this would take away: it is asked about before it leaves the stack. */
+  private async undoAsking(entry: UndoEntry): Promise<void> {
+    const stake = await this.stakes(entry.inverse);
+    const ask = stakeQuestion(stake, entry.inverse, true);
+    if (stake.length > 0 && (await askRemoval(ask)) === null) return;
+    if (this.undo.peek() === entry) this.undoNow((cmd) => this.submitSure(cmd, false));
+  }
+
+  private undoNow(send: (cmd: Command) => number): void {
+    const out = this.undo.undo(this.mirror, send);
     this.toast(
       out.ok ? undoText.done(out.label) : out.reason === 'EMPTY' ? undoText.empty : rejectText(out.reason),
     );
@@ -616,6 +657,7 @@ export class Session {
     seasonsAfterUpdate(this, change);
     stingersAfterUpdate(this, change);
     projectsAfterUpdate(this, change);
+    if (change.told) overhear(this.mirror, change.told, (tile) => earshot(this, tile) !== null);
     eraAfterUpdate(this, change);
     showAfterUpdate(this, change);
     snapshotsAfterUpdate(this, change);

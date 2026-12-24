@@ -122,8 +122,11 @@ export function lieBlock(
   out: Float32Array,
 ): void {
   const stride = read(r, x0, z0, w, h, levelAt);
-  for (let z = 0; z < h; z++)
-    for (let x = 0; x < w; x++) out[z * w + x] = off((z + LIE_REACH) * stride + x + LIE_REACH, stride);
+  for (let z = 0; z < h; z++) {
+    // (Past the edge of the map a tile lies as the last one on it does, as it does when asked for alone.)
+    const row = (clampTile(z0 + z) - z0 + LIE_REACH) * stride + LIE_REACH - x0;
+    for (let x = 0; x < w; x++) out[z * w + x] = off(row + clampTile(x0 + x), stride);
+  }
 }
 
 /** A map that tells of its changes (the client's Mirror). */

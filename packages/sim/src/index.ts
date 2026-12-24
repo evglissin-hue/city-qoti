@@ -520,6 +520,7 @@ export { roll, rollBits, rollOrder } from './rng/roll';
 export { emptyTableSlices } from './state/table';
 export { bend, placeEffect, townEffect } from './systems/effects/api';
 export { remember } from './systems/keepsakes/api';
+export { COSTLY_COMMANDS, memoriesAtStake, type MemoriesAtStake } from './systems/keepsakes/stake';
 export { askSources } from './systems/table/asks';
 export { hasOpened, openedOn } from './systems/table/features';
 export { alone, otherHand, otherSeat } from './systems/table/standIn';

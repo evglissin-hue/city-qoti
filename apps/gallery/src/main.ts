@@ -56,6 +56,7 @@ import { lightingAt } from '../../client/src/render/lighting';
 import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
@@ -858,6 +859,17 @@ if (sceneName === 'lineup') {
   buildFolk();
   camera.position.set(0.3, 1.5, 3.6);
   controls.target.set(0.1, 0.12, -0.15);
+  state.spin = false;
+} else if (sceneName === 'keepsakes') {
+  // The small things a memory leaves, on benches of their own; &back=1 from behind.
+  holder.add(buildKeepsakes(material));
+  const dist = Number(q.get('dist') ?? 3.6);
+  const turn = q.get('back') ? -1 : 1;
+  camera.fov = 30;
+  camera.near = 0.05;
+  camera.updateProjectionMatrix();
+  camera.position.set(Number(q.get('x') ?? 0.4), dist * 0.62, -turn * dist * 1.1 - 0.2);
+  controls.target.set(Number(q.get('x') ?? 0), 0.12, Number(q.get('z') ?? -0.25));
   state.spin = false;
 } else if (sceneName === 'surfaces') {
   // Every surface at three sizes; ?dist sets how far back the camera stands.

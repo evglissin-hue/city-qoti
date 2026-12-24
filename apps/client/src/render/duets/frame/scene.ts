@@ -28,6 +28,7 @@ import { drawDef } from '../../defs';
 import { buildingMatrix, standLevel } from '../../kitGeometry';
 import type { StagedPose } from '../../poses';
 import { crowd, watcher } from '../crowd';
+import { NAME_AT } from '../fists';
 import { figureOf } from '../founders';
 import { type Ground, shotOn, toward, toWorld } from '../ground';
 import { mine } from '../mine';
@@ -407,8 +408,8 @@ export class FrameScene implements Scene {
     const [hx, hz] = l.haul[mine.hand ?? 0];
     return {
       own: at(hx + side * 0.36, 0.4, hz),
-      'hand-0': at(l.haul[0][0], 0.6, l.haul[0][1]),
-      'hand-1': at(l.haul[1][0], 0.6, l.haul[1][1]),
+      'hand-0': at(l.haul[0][0], NAME_AT, l.haul[0][1]),
+      'hand-1': at(l.haul[1][0], NAME_AT, l.haul[1][1]),
     };
   }
 }

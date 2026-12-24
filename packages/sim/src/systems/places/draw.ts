@@ -16,6 +16,7 @@ import { customToday, placeSpecialty } from '../townbook/api';
 import { anniversaryDraws } from '../marks/api';
 import { performanceAt } from '../tourism/api';
 import { placeEffect } from '../effects/api';
+import { memoryDraw, memoryStamp } from '../keepsakes/draws';
 
 const P = content.places;
 const WINTER = 3;
@@ -64,6 +65,7 @@ export function refreshDraws(
   const book = state.townBook.pages.length > 0;
   // A mark's anniversary draws to its memorial's place as a custom's day does (null with none).
   const anniversaries = anniversaryDraws(state, places);
+  const remembered = memoryStamp(state);
   for (let i = 0; i < places.length; i++) {
     const p = places[i]!;
     const x = extras[i]!;
@@ -97,6 +99,12 @@ export function refreshDraws(
     // What the town's customs, the season's undertakings and the valley bend here (absent until the first).
     const bent = placeEffect(state, p);
     if (bent !== 0 || parts.bent !== undefined) parts.bent = bent;
+    // What it remembers (absent until the first): worked out again only when a memory came or went.
+    if (x.rememberedAt !== remembered) {
+      x.rememberedAt = remembered;
+      const memories = memoryDraw(state, p.id);
+      if (memories !== 0 || parts.memories !== undefined) parts.memories = memories;
+    }
     const total =
       parts.charm +
       parts.site +
@@ -107,7 +115,8 @@ export function refreshDraws(
       parts.specialty +
       parts.custom +
       performance +
-      bent;
+      bent +
+      (parts.memories ?? 0);
     p.draw = Math.max(0, Math.min(100, total));
   }
 }

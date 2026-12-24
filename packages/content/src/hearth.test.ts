@@ -123,6 +123,8 @@ describe('the Chronicle', () => {
     'riddle-kept': ['title', 'who'],
     // The era's first page.
     'era-began': ['era'],
+    // Something that happened at a place, and is remembered there.
+    remembered: ['place', 'what'],
   };
 
   it('has at least three variants per kind, using only the params its callers pass', () => {

@@ -1,7 +1,10 @@
 import type {
+  Command,
   InspectKind,
   InspectResult,
   LayerPatch,
+  MemoriesAtStake,
+  SeatId,
   SimEvent,
   ThreadSubject,
   ThreadView,
@@ -34,6 +37,7 @@ export class SimHost {
   onAgents: ((t: number, data: Float32Array) => void) | null = null;
   private readonly inspectWaits = new Map<number, (data: InspectResult) => void>();
   private readonly threadWaits = new Map<number, (data: ThreadView | null) => void>();
+  private readonly stakeWaits = new Map<number, (data: MemoriesAtStake[]) => void>();
   /** `stack`, when the worker sent one (optional, so older listeners still fit). */
   onError: ((message: string, stack?: string) => void) | null = null;
 
@@ -84,6 +88,10 @@ export class SimHost {
       case 'threaded':
         this.threadWaits.get(msg.reqId)?.(msg.data);
         this.threadWaits.delete(msg.reqId);
+        break;
+      case 'staked':
+        this.stakeWaits.get(msg.reqId)?.(msg.data);
+        this.stakeWaits.delete(msg.reqId);
         break;
       case 'error':
         this.fail(msg.message, msg.stack);
@@ -136,6 +144,14 @@ export class SimHost {
     const reqId = this.nextReq++;
     const promise = new Promise<ThreadView | null>((resolve) => this.threadWaits.set(reqId, resolve));
     this.post({ k: 'thread', reqId, subject });
+    return promise;
+  }
+
+  /** What a seat's commands would cost the places that remember (none for most of them). */
+  stake(seat: SeatId, cmds: Command[]): Promise<MemoriesAtStake[]> {
+    const reqId = this.nextReq++;
+    const promise = new Promise<MemoriesAtStake[]>((resolve) => this.stakeWaits.set(reqId, resolve));
+    this.post({ k: 'stake', reqId, seat, cmds });
     return promise;
   }
 
