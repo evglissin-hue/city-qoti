@@ -246,7 +246,7 @@ export const sights: readonly SightDef[] = [
     words: {
       text: [
         'There is nobody at {shop}. The door stands open and the bench is dusty.',
-        'There is one thing working at {shop} tonight, and it is the clock.',
+        'The only thing at work at {shop} is the clock.',
       ],
       closes: [
         'Hands to work it: more homes, or fewer jobs going begging elsewhere.',
@@ -274,14 +274,14 @@ export const sights: readonly SightDef[] = [
       }],
       ['full', {
         text: [
-          '{shop} is full to the rafters with {good}, and has had to stop.',
+          '{shop} is full of {good}, and has had to stop.',
           'They have {good} on the stairs at {shop}, and an eye on the bath.',
         ],
         closes: ["A {store} within a porter's walk of it."],
       }],
       ['input', {
         text: [
-          '{shop} is waiting on {good}, and has swept the floor twice.',
+          '{shop} is out of {good}, and has swept up twice.',
           'They have run out of {good} at {shop}, and very nearly out of conversation.',
         ],
         closes: ['Somebody in town to make some, or the carrier told to buy it in.'],
@@ -297,6 +297,7 @@ export const sights: readonly SightDef[] = [
         'That is {shop}, still at it. The {family}s are having supper through the wall.',
         'The cups on the {family} dresser are humming along with {shop}.',
         'You can hear {shop} from the {family} supper table. So can the {family}s.',
+        'The {family}s can hear {shop} over supper.',
       ],
       closes: [
         '{N} lengths of hedge right by the door. It drinks the noise.',
@@ -358,7 +359,7 @@ export const sights: readonly SightDef[] = [
     // {shop} by name, {n} people who pass its door of an evening.
     words: {
       text: [
-        '{shop} has nothing left on the shelf, and the evening has hardly begun.',
+        '{shop} has a light on and nothing left on the shelf.',
         '{N} people go by {shop} of an evening, and there is nothing in it to go in for.',
         'The light is on in {shop}, and the shelf is bare enough to dance on.',
       ],

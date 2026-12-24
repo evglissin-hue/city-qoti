@@ -9,10 +9,10 @@ const FILLS: readonly Fills[] = [
   [
     ['name', 'Philippa'],
     ['other', 'Bartholomew'],
-    ['family', 'Willoughby'],
+    ['family', 'Bumblethwaite'],
     ['street', 'Little Orchard Street'],
-    ['place', 'the Well Gathering Place'],
-    ['shop', "the builder's yard"],
+    ['place', 'the second Promenade by the Water'],
+    ['shop', "the Bumblethwaite forester's lodge"],
     ['good', 'smoked fish'],
     ['store', 'storehouse'],
     ['water', 'river'],
