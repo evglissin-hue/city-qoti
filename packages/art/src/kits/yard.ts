@@ -10,10 +10,12 @@ import { SURFACE } from '../surface';
 import { catCoat, catNear, catPose } from './cats';
 import { farBox, farCylinder } from './decorFar';
 import { GOOD_COLORS as C } from './goods';
-import { bar, cobble, cut, lathe, off, rod, tone } from './handwork';
+import { bar, cobble, cut, globe, lathe, off, rod, sheet, tone } from './handwork';
 import { dryingNet, HEMP } from './jetty';
 import { flameBox } from './lamplight';
+import { loaf } from './laid';
 import { smallLantern } from './lanterns';
+import { awning } from './stalls';
 import { cask, sack } from './stores';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { wheel as spokedWheel } from './wheels';
@@ -236,11 +238,19 @@ export const yardLoafTray: Kit = piece('yard-loaf-tray', 53, ({ s, rnd, seed }) 
   }));
   s.levels(
     () => {
+      // A peel laid down with the morning's bread on it, still too hot to touch.
       s.surface(SURFACE.woodGrain);
-      s.box(-0.15, 0, -0.055, 0.15, 0.012, 0.055, board, 'b');
+      const end = mixHex(board, 0xf2d3a0, 0.45);
+      for (const z of [-0.029, 0.029])
+        bar(s, [-0.15, 0.006, z], [0.15, 0.006, z], tone(board, z * 2), {
+          w: 0.055,
+          h: 0.012,
+          wear: 0.4,
+          end,
+        });
       s.surface(SURFACE.plain);
       for (const l of loaves)
-        s.blob(l.x, 0.032, 0.0, 0.05 * l.k, 0.026 * l.k, 0.036, l.hex, 1, rnd, 0.003, C.breadTop);
+        loaf(s, [l.x - 0.012, 0.034, -0.044], [l.x + 0.012, 0.034, 0.044], 0.027 * l.k, l.hex);
     },
     () => {
       s.surface(SURFACE.woodGrain);
@@ -266,29 +276,61 @@ export const yardClothFrame: Kit = piece('yard-cloth-frame', 54, ({ s, rnd, seed
     () => {
       s.surface(SURFACE.woodGrain);
       for (const x of [-0.27, 0.27]) {
-        beam(s, [x, 0, 0], [x, 0.55, 0], 0.013, palette.timber);
-        beam(s, [x, 0.012, -0.07], [x, 0.012, 0.07], 0.012, palette.timber);
+        bar(s, [x, 0.02, 0], [x, 0.55, 0], palette.timber, {
+          w: 0.026,
+          h: 0.026,
+          up: [0, 0, 1],
+          edges: 'all',
+        });
+        bar(s, [x, 0.011, -0.075], [x, 0.011, 0.075], palette.timber, { w: 0.026, h: 0.022 });
+        for (const k of [-1, 1])
+          bar(s, [x, 0.022, k * 0.06], [x, 0.09, k * 0.012], palette.timber, {
+            w: 0.014,
+            h: 0.014,
+            open: 'ab',
+          });
       }
-      beam(s, [-0.29, 0.53, 0], [0.29, 0.53, 0], 0.01, palette.wood);
-      beam(s, [-0.27, 0.1, 0], [0.27, 0.1, 0], 0.008, palette.wood);
+      rod(
+        s,
+        [
+          [-0.3, 0.53, 0],
+          [0.3, 0.53, 0],
+        ],
+        0.0105,
+        palette.wood,
+        { sides: 6, caps: true },
+      );
+      rod(
+        s,
+        [
+          [-0.27, 0.1, 0],
+          [0.27, 0.1, 0],
+        ],
+        0.0085,
+        palette.wood,
+        { sides: 5 },
+      );
+      // Lengths thrown over the rail to dry, long in front and short behind, their hems a shade deeper.
       s.surface(SURFACE.cloth);
       for (const l of lengths) {
-        const w = 0.065;
-        panel(
+        const [w, back] = [0.066, 0.1 + l.h * 0.2];
+        const total = l.h + back;
+        sheet(
           s,
-          [l.x - w, 0.52, l.z],
-          [l.x + w, 0.52, l.z],
-          [l.x + w, 0.52 - l.h, l.z + 0.01],
-          [l.x - w, 0.52 - l.h, l.z + 0.01],
-          l.hex,
-        );
-        panel(
-          s,
-          [l.x - w, 0.52 - l.h, l.z + 0.01],
-          [l.x + w, 0.52 - l.h, l.z + 0.01],
-          [l.x + w, 0.5 - l.h, l.z + 0.012],
-          [l.x - w, 0.5 - l.h, l.z + 0.012],
-          mixHex(l.hex, palette.ink, 0.25),
+          5,
+          7,
+          (u, v) => {
+            const d = v * total - back;
+            const y = 0.541 - Math.abs(d) - 0.004;
+            const fold = Math.sin(u * 13 + l.x * 40) * 0.0065 * Math.min(1, Math.abs(d) * 7);
+            const out = Math.min(1, Math.abs(d) / 0.02);
+            return [
+              l.x + (u - 0.5) * 2 * w * (1 + Math.abs(d) * 0.16),
+              y,
+              (d < 0 ? -1 : 1) * (0.011 * out + 0.002) + fold,
+            ];
+          },
+          (_, v) => (v > 0.9 || v < 0.09 ? mixHex(l.hex, palette.ink, 0.25) : l.hex),
         );
       }
     },
@@ -320,17 +362,106 @@ export const yardChairHalf: Kit = piece('yard-chair-half', 55, ({ s, rnd }) => {
   s.levels(
     () => {
       s.surface(SURFACE.woodGrain);
-      s.rbox(-0.14, 0.13, -0.06, 0.0, 0.145, 0.06, wood, 0.004);
+      const pale = mixHex(wood, 0xf2d3a0, 0.4);
+      cut(
+        s,
+        [
+          [-0.074, -0.054],
+          [0.074, -0.054],
+          [0.078, 0.05],
+          [0.05, 0.064],
+          [-0.05, 0.064],
+          [-0.078, 0.05],
+        ],
+        [-0.07, 0.137, 0],
+        [1, 0, 0],
+        [0, 0, 1],
+        0.016,
+        wood,
+        { edge: pale },
+      );
       for (const x of [-0.13, -0.01]) {
-        beam(s, [x, 0, 0.045], [x, 0.13, 0.045], 0.009, wood);
-        beam(s, [x, 0, -0.045], [x, 0.27, -0.045], 0.009, wood);
+        const e = x < -0.07 ? -1 : 1;
+        rod(
+          s,
+          [
+            [x + e * 0.006, 0, 0.052],
+            [x + e * 0.002, 0.07, 0.048],
+            [x, 0.13, 0.044],
+          ],
+          0.0088,
+          wood,
+          { sides: 6 },
+        );
+        rod(
+          s,
+          [
+            [x + e * 0.006, 0, -0.056],
+            [x, 0.13, -0.046],
+            [x, 0.276, -0.062],
+          ],
+          0.0088,
+          wood,
+          {
+            sides: 6,
+            caps: true,
+            tip: pale,
+          },
+        );
       }
-      beam(s, [-0.13, 0.05, 0.045], [-0.01, 0.05, 0.045], 0.006, wood);
-      beam(s, [0.1, 0.012, 0.03], [0.12, 0.28, -0.03], 0.018, plank);
-      beam(s, [0.15, 0.012, 0.03], [0.17, 0.26, -0.03], 0.018, plank2);
+      rod(
+        s,
+        [
+          [-0.134, 0.05, 0.049],
+          [-0.006, 0.05, 0.049],
+        ],
+        0.0056,
+        wood,
+        { sides: 5 },
+      );
+      // One rail of its back is in; the next is waiting its turn, and the planks lean where they were left.
+      bar(s, [-0.13, 0.2, -0.053], [-0.01, 0.2, -0.053], tone(wood, 0.08), { w: 0.01, h: 0.024 });
+      bar(s, [0.02, 0.006, 0.075], [0.128, 0.006, 0.09], tone(wood, 0.08), { w: 0.024, h: 0.01, end: pale });
+      for (const [x, h, c] of [
+        [0.1, 0.28, plank],
+        [0.15, 0.26, plank2],
+      ] as const)
+        bar(s, [x, 0.004, 0.034], [x + 0.02, h, -0.03], c, {
+          w: 0.038,
+          h: 0.014,
+          up: [0, 0, 1],
+          edges: 'all',
+          wear: 0.3,
+          end: shave,
+        });
+      // Shavings, curled as they came off the plane.
       s.surface(SURFACE.plain);
-      s.blob(0.07, 0.008, 0.07, 0.014, 0.008, 0.01, shave, 0);
-      s.blob(0.05, 0.007, 0.09, 0.012, 0.007, 0.01, shave, 0);
+      for (const [x, z, a] of [
+        [0.07, 0.068, 0.4],
+        [0.045, 0.1, 2.1],
+        [-0.04, 0.09, 4],
+      ] as const) {
+        const [c, d] = [Math.cos(a), Math.sin(a)];
+        for (let k = 0; k < 4; k++) {
+          const q = (i: number, w: number): V3 => {
+            const t = (i / 4) * 5.2;
+            const r = 0.011 - i * 0.0012;
+            return [
+              x + c * Math.cos(t) * r - d * w,
+              0.0115 - Math.sin(t) * r * 0.9,
+              z + d * Math.cos(t) * r + c * w,
+            ];
+          };
+          panel(
+            s,
+            q(k, -0.005),
+            q(k, 0.005),
+            q(k + 1, 0.005),
+            q(k + 1, -0.005),
+            k % 2 ? shave : tone(shave, 0.2),
+          );
+        }
+      }
     },
     () => {
       s.surface(SURFACE.woodGrain);
@@ -380,7 +511,7 @@ export const yardSkep: Kit = piece('yard-skep', 56, ({ s, rnd }) => {
 const PRAM_BLANKETS = [0xe9e1cf, 0xc9d8d2, 0xe6c6b5, 0xd8cde0] as const;
 
 /** A slim wheel in the plane x = `x`: a thin dark tire ring and one light spoke strip, both faces drawn so it reads from either side. */
-function wheel(s: ShapeBuilder, x: number, y: number, z: number, r: number, seg: number): void {
+function wheel(s: ShapeBuilder, x: number, y: number, z: number, r: number, seg: number, spokes = 1): void {
   const ri = r * 0.78;
   const p = (a: number, rr: number): V3 => [x, y + Math.cos(a) * rr, z + Math.sin(a) * rr];
   for (let i = 0; i < seg; i++) {
@@ -388,21 +519,21 @@ function wheel(s: ShapeBuilder, x: number, y: number, z: number, r: number, seg:
     const a1 = ((i + 1) / seg) * Math.PI * 2;
     panel(s, p(a0, r), p(a1, r), p(a1, ri), p(a0, ri), palette.ink);
   }
-  // One spoke strip across the hub, lighter than the tire.
-  const a = 0.35;
-  const lw = 0.004;
-  const ex = Math.cos(a + Math.PI / 2) * lw;
-  const ez = Math.sin(a + Math.PI / 2) * lw;
-  const c = Math.cos(a) * ri;
-  const d = Math.sin(a) * ri;
-  panel(
-    s,
-    [x, y + c + ex, z + d + ez],
-    [x, y - c + ex, z - d + ez],
-    [x, y - c - ex, z - d - ez],
-    [x, y + c - ex, z + d - ez],
-    palette.metal,
-  );
+  // Spoke strips across the hub, lighter than the tire.
+  for (let k = 0; k < spokes; k++) {
+    const a = 0.35 + (k / spokes) * Math.PI;
+    const lw = 0.004;
+    const [ex, ez] = [Math.cos(a + Math.PI / 2) * lw, Math.sin(a + Math.PI / 2) * lw];
+    const [c, d] = [Math.cos(a) * ri, Math.sin(a) * ri];
+    panel(
+      s,
+      [x, y + c + ex, z + d + ez],
+      [x, y - c + ex, z - d + ez],
+      [x, y - c - ex, z - d - ez],
+      [x, y + c - ex, z + d - ez],
+      palette.metal,
+    );
+  }
 }
 
 export const yardPram: Kit = piece('yard-pram', 57, ({ s, rnd, seed }) => {
@@ -412,60 +543,141 @@ export const yardPram: Kit = piece('yard-pram', 57, ({ s, rnd, seed }) => {
   const wx = 0.07;
   s.levels(
     () => {
+      // The body: a wicker tub, rounded at both ends, with a rolled rim.
       s.surface(SURFACE.woodGrain);
-      s.rbox(-0.065, 0.082, -0.1, 0.065, 0.15, 0.075, wicker, 0.012);
-      s.surface(SURFACE.cloth);
-      s.quad(
-        [-0.057, 0.152, -0.02],
-        [0.057, 0.152, -0.02],
-        [0.057, 0.152, 0.07],
-        [-0.057, 0.152, 0.07],
-        blanket,
-        [0, 1, 0],
-      );
-      // Folded hood: two stiff folds over the head end, closed at the sides.
-      panel(
-        s,
-        [-0.067, 0.2, -0.105],
-        [0.067, 0.2, -0.105],
-        [0.067, 0.212, -0.06],
-        [-0.067, 0.212, -0.06],
-        hood,
-      );
-      panel(
-        s,
-        [-0.067, 0.212, -0.06],
-        [0.067, 0.212, -0.06],
-        [0.067, 0.158, -0.01],
-        [-0.067, 0.158, -0.01],
-        hood,
-      );
-      for (const x of [-0.067, 0.067]) {
-        s.tri([x, 0.15, -0.1], [x, 0.2, -0.105], [x, 0.212, -0.06], hood, [x < 0 ? -1 : 1, 0, 0]);
-        s.tri([x, 0.15, -0.1], [x, 0.212, -0.06], [x, 0.158, -0.01], hood, [x < 0 ? -1 : 1, 0, 0]);
-      }
-      // The handle: flat iron strips, seen from either side.
-      s.surface(SURFACE.wroughtIron);
-      for (const x of [-0.05, 0.05])
-        panel(
+      const [NZ, NJ] = [6, 6];
+      const mid = -0.0125;
+      const rimAt = (t: number): [w: number, y: number, z: number] => [
+        0.067 * (1 - 0.42 * Math.abs(t) ** 3.4),
+        0.15 + 0.012 * t * t,
+        mid + t * 0.09,
+      ];
+      const tub = (i: number, j: number): V3 => {
+        const t = (i / NZ) * 2 - 1;
+        const [w, y, z] = rimAt(t);
+        const a = Math.PI + (j / NJ) * Math.PI;
+        const deep = 0.074 * (1 - 0.3 * t * t);
+        return [
+          Math.cos(a) * w,
+          y + Math.sin(a) * deep,
+          z - Math.sign(t) * (1 - Math.abs(Math.cos(a))) * 0.012 * t * t,
+        ];
+      };
+      for (let i = 0; i < NZ; i++)
+        for (let j = 0; j < NJ; j++) {
+          const a = Math.PI + ((j + 0.5) / NJ) * Math.PI;
+          const t = ((i + 0.5) / NZ) * 2 - 1;
+          s.quad(
+            tub(i, j),
+            tub(i + 1, j),
+            tub(i + 1, j + 1),
+            tub(i, j + 1),
+            (i + j) % 2 ? wicker : tone(wicker, 0.14),
+            [Math.cos(a), Math.sin(a), t * 0.4],
+          );
+        }
+      for (const i of [0, NZ])
+        for (let j = 0; j < NJ; j++) {
+          const [w, y, z] = rimAt(i ? 1 : -1);
+          s.tri(tub(i, j), tub(i, j + 1), [w * 0, y, z], tone(wicker, -0.06), [0, -0.2, i ? 1 : -1]);
+        }
+      for (const x of [-1, 1])
+        rod(
           s,
-          [x - 0.004, 0.14, -0.1],
-          [x + 0.004, 0.14, -0.1],
-          [x + 0.004, 0.22, -0.17],
-          [x - 0.004, 0.22, -0.17],
-          palette.metal,
+          Array.from({ length: 6 }, (_, k): V3 => {
+            const [w, y, z] = rimAt((k / 5) * 2 - 1);
+            return [x * w, y + 0.002, z];
+          }),
+          0.0055,
+          tone(wicker, 0.24),
+          { sides: 4 },
         );
-      panel(
+      // The blanket, its top turned down, over somebody small or a great many turnips.
+      s.surface(SURFACE.cloth);
+      sheet(
         s,
-        [-0.05, 0.218, -0.17],
-        [0.05, 0.218, -0.17],
-        [0.05, 0.226, -0.17],
-        [-0.05, 0.226, -0.17],
+        4,
+        4,
+        (u, v) => {
+          const [w, y] = rimAt((-0.012 + v * 0.082 - mid) / 0.09);
+          const across = u * 2 - 1;
+          return [
+            across * w * 0.98,
+            y + 0.022 * (1 - across * across) * (0.55 + 0.45 * Math.sin(Math.PI * v)),
+            -0.012 + v * 0.082,
+          ];
+        },
+        (_, v) => (v < 0.25 ? tone(palette.white, -0.02) : blanket),
+        { single: true },
+      );
+      s.surface(SURFACE.plain);
+      globe(s, 0, 0.158, -0.046, 0.026, 0.7, palette.white, palette.white, 7);
+      // The hood, on five hoops, half put back: it dips a little between them.
+      s.surface(SURFACE.cloth);
+      const hoop = (k: number, j: number, r = 0.088): V3 => {
+        const [q, a] = [((82 + k * 23) * Math.PI) / 180, (j / 6) * Math.PI];
+        return [
+          Math.cos(a) * 0.069,
+          0.152 + Math.sin(q) * r * Math.sin(a),
+          -0.034 + Math.cos(q) * r * Math.sin(a),
+        ];
+      };
+      for (let k = 0; k < 4; k++)
+        for (let j = 0; j < 6; j++) {
+          const [q, a] = [((82 + (k + 0.5) * 23) * Math.PI) / 180, ((j + 0.5) / 6) * Math.PI];
+          const n: V3 = [Math.cos(a), Math.sin(q) * Math.sin(a), Math.cos(q) * Math.sin(a)];
+          const c = k % 2 ? hood : tone(hood, 0.12);
+          // (All the hoops meet at the two hinges: a gore there has three corners.)
+          const gore = [hoop(k, j), hoop(k, j + 1), hoop(k + 1, j + 1), hoop(k + 1, j)] as const;
+          const lining = tone(hood, -0.3);
+          const back: V3 = [-n[0], -n[1], -n[2]];
+          if (j === 0 || j === 5) {
+            const [x, y, z] = j ? [gore[0], gore[1], gore[3]] : [gore[0], gore[1], gore[2]];
+            s.tri(x, y, z, c, n);
+            s.tri(x, y, z, lining, back);
+          } else {
+            s.quad(...gore, c, n);
+            s.quad(...gore, lining, back);
+          }
+        }
+      rod(
+        s,
+        Array.from({ length: 7 }, (_, j) => hoop(0, j)),
+        0.0042,
+        tone(hood, 0.3),
+        { sides: 3 },
+      );
+      // The handle, a pair of bent springs, and four wheels.
+      s.surface(SURFACE.wroughtIron);
+      rod(
+        s,
+        [
+          [-0.05, 0.146, -0.094],
+          [-0.052, 0.205, -0.15],
+          [-0.05, 0.224, -0.172],
+          [0.05, 0.224, -0.172],
+          [0.052, 0.205, -0.15],
+          [0.05, 0.146, -0.094],
+        ],
+        0.0044,
         palette.metal,
+        { sides: 4 },
       );
       for (const dir of [-1, 1]) {
-        wheel(s, dir * wx, 0.058, -0.07, 0.058, 6);
-        wheel(s, dir * wx, 0.044, 0.06, 0.044, 6);
+        rod(
+          s,
+          [
+            [dir * 0.058, 0.055, -0.07],
+            [dir * 0.058, 0.084, -0.05],
+            [dir * 0.056, 0.078, 0.02],
+            [dir * 0.058, 0.044, 0.06],
+          ],
+          0.0042,
+          palette.metal,
+          { sides: 3 },
+        );
+        wheel(s, dir * wx, 0.058, -0.07, 0.058, 8, 3);
+        wheel(s, dir * wx, 0.044, 0.06, 0.044, 8, 3);
       }
     },
     () => {
@@ -585,98 +797,196 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
   const half = Math.max(0.42, total / 2 + 0.04);
   const sag = (x: number): number => lineY - 0.025 * (1 - (x / half) * (x / half));
   const wash = washingGlow(Math.abs(seed) % 10, lineY);
-  /** One piece hung at the line's height `t`, on both faces. */
-  const hang = (it: (typeof items)[number], t: number, far: boolean): void => {
-    const { x, w, z, hex } = it;
-    const h2 = w / 2;
-    const rect = (x0: number, y0: number, x1: number, y1: number, c: number, dz = 0): void =>
-      panel(s, [x0, y0, z + dz], [x1, y0, z + dz], [x1, y1, z + dz], [x0, y1, z + dz], c);
-    if (far) {
-      // Far off each piece is one cloth of its color and about its size (the far budget).
-      const drop =
-        it.kind === 'sheet' ? 0.24 : it.kind === 'socks' ? 0.07 : it.kind === 'small' ? 0.11 : 0.18;
-      rect(
-        x - h2 * (it.kind === 'dress' ? 0.8 : 1),
-        t,
-        x + h2 * (it.kind === 'dress' ? 0.8 : 1),
-        t - drop,
-        hex,
+  /** One piece from afar: a cloth of its color, about its size. */
+  const hangFar = (it: (typeof items)[number], t: number): void => {
+    const [x, z] = [it.x, it.z];
+    const h = (it.w / 2) * (it.kind === 'dress' ? 0.8 : 1);
+    const drop = it.kind === 'sheet' ? 0.24 : it.kind === 'socks' ? 0.07 : it.kind === 'small' ? 0.11 : 0.18;
+    panel(s, [x - h, t, z], [x + h, t, z], [x + h, t - drop, z], [x - h, t - drop, z], it.hex);
+  };
+  /**
+   * One piece pegged at the line's height `t`: it dips between its pegs, bellies out as it falls and folds
+   * toward its hem.
+   */
+  const hang = (it: (typeof items)[number], t: number, phase: number): void => {
+    const { x, w, z, hex, kind } = it;
+    const blown = (px: number, y: number): number =>
+      z + (0.007 * (t - y)) / 0.2 + Math.sin((px - x) * 46 + phase) * 0.009 * Math.min(1, (t - y) / 0.1);
+    /** A cloth from the line down `drop`, `half(v)` wide either side of `c`. */
+    const cloth = (
+      c: number,
+      half: (v: number) => number,
+      top: number,
+      drop: number,
+      [nu, nv]: readonly [number, number],
+      hue: (v: number) => number,
+      dip = 0,
+    ): void =>
+      sheet(
+        s,
+        nu,
+        nv,
+        (u, v) => {
+          const px = c + (u * 2 - 1) * half(v);
+          const y = top - dip * Math.sin(u * Math.PI * 2) ** 2 * (1 - v) - v * drop;
+          return [px, y, blown(px, y)];
+        },
+        (_, v) => hue(v),
       );
-      return;
-    }
-    switch (it.kind) {
+    const half = w / 2;
+    const cream = 0xf4efe4;
+    switch (kind) {
       case 'sheet':
-        rect(x - h2, t, x + h2, t - 0.24, hex);
-        if (!far) rect(x - h2, t - 0.2, x + h2, t - 0.215, 0xd8cdb8, 0.002);
-        return;
+        cloth(
+          x,
+          () => half,
+          t,
+          0.24,
+          [7, 5],
+          (v) => (v > 0.8 ? 0xe2d8c4 : hex),
+          0.012,
+        );
+        break;
       case 'towel':
-        rect(x - h2, t, x + h2, t - 0.14, hex);
-        return;
+        cloth(
+          x,
+          () => half,
+          t,
+          0.14,
+          [4, 5],
+          (v) => (v > 0.6 && v < 0.8 ? cream : hex),
+          0.006,
+        );
+        break;
       case 'dress':
-        // A sleeveless summer dress: narrow at the shoulders, flared at the hem.
-        panel(s, [x - 0.03, t, z], [x + 0.03, t, z], [x + 0.055, t - 0.2, z], [x - 0.055, t - 0.2, z], hex);
-        return;
+        // A sleeveless summer dress: narrow at the shoulders, a sash, full at the hem.
+        cloth(
+          x,
+          (v) => (v < 0.3 ? 0.031 - v * 0.02 : 0.025 + (v - 0.3) * 0.056),
+          t,
+          0.2,
+          [6, 5],
+          (v) => (v > 0.2 && v < 0.4 ? cream : hex),
+        );
+        break;
       case 'trousers':
-        rect(x - h2, t, x + h2, t - 0.05, hex);
-        rect(x - h2, t - 0.05, x - 0.005, t - 0.2, hex);
-        rect(x + 0.005, t - 0.05, x + h2, t - 0.2, hex);
-        return;
+        cloth(
+          x,
+          () => half * 0.94,
+          t,
+          0.05,
+          [4, 1],
+          () => tone(hex, -0.08),
+        );
+        for (const d of [-1, 1])
+          cloth(
+            x + d * half * 0.5,
+            (v) => half * (0.45 - 0.06 * v),
+            t - 0.049,
+            0.15,
+            [2, 3],
+            () => hex,
+          );
+        break;
       case 'socks':
         for (const dx of [-0.02, 0.02]) {
-          rect(x + dx - 0.01, t, x + dx + 0.01, t - 0.06, hex);
-          if (!far)
-            panel(
-              s,
-              [x + dx - 0.01, t - 0.06, z],
-              [x + dx + 0.01, t - 0.06, z],
-              [x + dx + 0.028, t - 0.08, z],
-              [x + dx + 0.006, t - 0.085, z],
-              hex,
-            );
+          cloth(
+            x + dx,
+            () => 0.01,
+            t,
+            0.06,
+            [1, 2],
+            (v) => (v < 0.5 ? cream : hex),
+          );
+          const y = t - 0.06;
+          panel(
+            s,
+            [x + dx - 0.01, y, z],
+            [x + dx + 0.01, y, z],
+            [x + dx + 0.029, y - 0.018, z],
+            [x + dx + 0.004, y - 0.026, z],
+            hex,
+          );
         }
-        return;
+        break;
       default: {
-        // A shirt (a child's when small), with stripes across when striped.
-        const k = it.kind === 'small' ? 0.7 : 1;
-        rect(x - 0.045 * k, t, x + 0.045 * k, t - 0.16 * k, hex);
+        // A shirt (a child's when small), with stripes across when striped, its sleeves let hang.
+        const q = kind === 'small' ? 0.7 : 1;
+        const bands = kind === 'striped';
+        cloth(
+          x,
+          (v) => (0.045 + 0.004 * v) * q,
+          t,
+          0.16 * q,
+          [4, bands ? 7 : 3],
+          (v) => (bands && Math.floor(v * 7) % 2 ? STRIPE : hex),
+        );
         for (const d of [-1, 1])
           panel(
             s,
-            [x + d * 0.045 * k, t, z],
-            [x + d * 0.045 * k, t - 0.045 * k, z],
-            [x + d * 0.095 * k, t - 0.1 * k, z],
-            [x + d * 0.085 * k, t - 0.06 * k, z],
-            hex,
+            [x + d * 0.044 * q, t, z],
+            [x + d * 0.045 * q, t - 0.05 * q, z],
+            [x + d * 0.09 * q, t - 0.115 * q, z + 0.008],
+            [x + d * 0.082 * q, t - 0.06 * q, z + 0.004],
+            tone(hex, -0.05),
           );
-        if (it.kind === 'striped')
-          for (let j = 0; j < (far ? 2 : 3); j++) {
-            const y = t - 0.035 - j * 0.045;
-            rect(x - 0.045, y, x + 0.045, y - 0.016, STRIPE, 0.002);
-            rect(x - 0.045, y, x + 0.045, y - 0.016, STRIPE, -0.002);
-          }
+        for (const f of [1, -1])
+          s.quad(
+            [x - 0.017 * q, t + 0.001, z + f * 0.0035],
+            [x + 0.017 * q, t + 0.001, z + f * 0.0035],
+            [x + 0.01 * q, t - 0.017 * q, z + f * 0.0045],
+            [x - 0.01 * q, t - 0.017 * q, z + f * 0.0045],
+            tone(hex, -0.34),
+            [0, 0, f],
+          );
       }
     }
   };
   s.levels(
     () => {
+      // Two posts with an arm to wind the line on, struts at their feet, and a prop to keep it off the grass.
       s.surface(SURFACE.woodGrain);
       for (const x of [-half, half]) {
-        beam(s, [x, 0, 0], [x, lineY + 0.06, 0], 0.014, palette.timber);
-        beam(s, [x, 0.01, 0], [x * 0.88, 0.01, 0.1], 0.008, palette.timber);
+        bar(s, [x, 0, 0], [x, lineY + 0.06, 0], palette.timber, {
+          w: 0.028,
+          h: 0.028,
+          up: [0, 0, 1],
+          edges: 'all',
+          open: 'a',
+        });
+        bar(s, [x, lineY + 0.03, -0.048], [x, lineY + 0.03, 0.048], palette.timber, { w: 0.018, h: 0.02 });
+        bar(s, [x, 0.008, 0.08], [x, 0.13, 0.01], palette.timber, { w: 0.016, h: 0.016, open: 'ab' });
       }
+      const prop = half * 0.12;
+      rod(
+        s,
+        [
+          [prop + 0.035, 0.002, 0.12],
+          [prop, sag(prop) + 0.018, 0],
+        ],
+        0.0072,
+        palette.wood,
+        { sides: 5, caps: true },
+      );
       s.surface(SURFACE.plain);
-      const xs = [-half, -half / 3, half / 3, half];
-      for (let i = 0; i < 3; i++)
-        beam(
-          s,
-          [xs[i]!, i === 0 || i === 2 ? lineY : sag(xs[i]!), 0],
-          [xs[i + 1]!, sag(xs[i + 1]!), 0],
-          0.003,
-          C.rope,
-        );
+      rod(
+        s,
+        Array.from({ length: 9 }, (_, i): V3 => {
+          const q = -half + (i / 8) * 2 * half;
+          return [q, sag(q), 0];
+        }),
+        0.0028,
+        C.rope,
+        { sides: 3 },
+      );
+      for (const it of items)
+        for (const u of it.kind === 'sheet' ? [-0.46, 0, 0.46] : [-0.3, 0.3]) {
+          const [px, y] = [it.x + u * it.w, sag(it.x)];
+          s.box(px - 0.0035, y - 0.01, it.z - 0.0055, px + 0.0035, y + 0.011, it.z + 0.0055, 0xd9b98a, 'b');
+        }
       s.surface(SURFACE.cloth);
       s.glow(wash);
-      for (const it of items) hang(it, sag(it.x), false);
+      items.forEach((it, i) => hang(it, sag(it.x), i * 1.7 + (Math.abs(seed) % 7)));
       s.glow(0);
     },
     () => {
@@ -685,7 +995,7 @@ export const yardWashingLine: Kit = piece('yard-washing-line', 60, ({ s, rnd, se
         farBox(s, x - 0.014, 0, -0.014, x + 0.014, lineY + 0.06, 0.014, palette.timber, 'bkt');
       s.surface(SURFACE.cloth);
       s.glow(wash);
-      for (const it of items) hang(it, lineY, true);
+      for (const it of items) hangFar(it, lineY);
       s.glow(0);
     },
   );
@@ -922,24 +1232,31 @@ export const yardAwning: Kit = piece('yard-awning', 62, ({ s, rnd, seed }) => {
     () => {
       s.surface(SURFACE.woodGrain);
       for (const x of [-0.44, 0.44]) {
-        beam(s, [x, 0, D - 0.02], [x, frontY, D - 0.02], 0.011, palette.timber);
-        beam(s, [x, frontY - 0.01, D - 0.02], [x, backY - 0.02, 0.0], 0.008, palette.timber);
+        bar(s, [x, 0, D - 0.02], [x, frontY - 0.012, D - 0.02], palette.timber, {
+          w: 0.024,
+          h: 0.024,
+          up: [0, 0, 1],
+          edges: 'all',
+          open: 'ab',
+        });
+        bar(s, [x, frontY - 0.02, D - 0.02], [x, backY - 0.03, 0], palette.timber, { w: 0.016, h: 0.02 });
+        bar(s, [x, frontY - 0.13, D - 0.024], [x, frontY + 0.012, D - 0.13], palette.timber, {
+          w: 0.014,
+          h: 0.014,
+          open: 'ab',
+        });
       }
-      beam(s, [-0.45, backY, 0.01], [0.45, backY, 0.01], 0.01, palette.timber);
-      s.surface(SURFACE.awning);
-      stripes.forEach((hex, i) => {
-        const xa = x0 + i * w;
-        const xb = xa + w;
-        panel(s, [xa, backY, 0], [xb, backY, 0], [xb, frontY, D], [xa, frontY, D], hex);
-        panel(s, [xa, frontY, D], [xb, frontY, D], [xb, dropY, D + 0.005], [xa, dropY, D + 0.005], hex);
-        panel(
-          s,
-          [xa, dropY, D + 0.005],
-          [xb, dropY, D + 0.005],
-          [(xa + xb) / 2, dropY - 0.035, D + 0.005],
-          [(xa + xb) / 2, dropY - 0.035, D + 0.005],
-          hex,
-        );
+      const [one, two] = [stripes[0]!, stripes[1]!];
+      awning(s, {
+        x0,
+        x1: -x0,
+        zb: 0,
+        yb: backY,
+        zf: D,
+        yf: frontY,
+        colors: [one, two],
+        stripes: 9,
+        drop: frontY - dropY + 0.02,
       });
     },
     () => {
@@ -1054,25 +1371,109 @@ export const yardChoppingBlock: Kit = piece('yard-chopping-block', 65, ({ s, rnd
   ];
   s.levels(
     () => {
+      // A stump with its roots on, the rings and a hundred cuts on top, and the axe left standing in it.
       s.surface(SURFACE.woodGrain);
-      s.cylinder(-0.01, 0, 0.075, 0.068, 0, 0.16, stump, 7);
-      farCylinder(s, -0.01, 0, 0.066, 0.066, 0.16, 0.164, 0xd9b98a, 7);
-      beam(s, [0.0, 0.17, 0.0], [0.13, 0.31, 0.03], 0.01, palette.wood);
+      const N = 9;
+      const at = { x: -0.01, z: 0 };
+      const root = Array.from({ length: N }, () => 0.9 + rnd() * 0.3);
+      for (let j = 0; j < N; j++) {
+        const p = (k: number, r: number, y: number, flare = 0): V3 => {
+          const a = (k / N) * Math.PI * 2;
+          const q = r * (1 + (root[k % N]! - 1) * flare);
+          return [at.x + Math.cos(a) * q, y, at.z + Math.sin(a) * q];
+        };
+        const m = ((j + 0.5) / N) * Math.PI * 2;
+        const n: V3 = [Math.cos(m), 0.1, Math.sin(m)];
+        const c = j % 3 ? stump : tone(stump, 0.14);
+        s.quad(
+          p(j, 0.086, 0, 1.6),
+          p(j + 1, 0.086, 0, 1.6),
+          p(j + 1, 0.071, 0.05, 0.5),
+          p(j, 0.071, 0.05, 0.5),
+          tone(c, -0.12),
+          n,
+        );
+        s.quad(
+          p(j, 0.071, 0.05, 0.5),
+          p(j + 1, 0.071, 0.05, 0.5),
+          p(j + 1, 0.069, 0.158),
+          p(j, 0.069, 0.158),
+          c,
+          n,
+        );
+        const heart = 0xd9b98a;
+        for (const [r0, r1, hex] of [
+          [0.069, 0.061, tone(stump, 0.24)],
+          [0.061, 0.043, heart],
+          [0.043, 0.038, tone(heart, -0.2)],
+          [0.038, 0.02, tone(heart, 0.08)],
+          [0.02, 0.016, tone(heart, -0.2)],
+        ] as const)
+          s.quad(p(j, r0, 0.16), p(j + 1, r0, 0.16), p(j + 1, r1, 0.1605), p(j, r1, 0.1605), hex, [0, 1, 0]);
+        s.tri(p(j, 0.016, 0.1605), p(j + 1, 0.016, 0.1605), [at.x, 0.1605, at.z], heart, [0, 1, 0]);
+      }
+      rod(
+        s,
+        [
+          [-0.004, 0.193, 0.002],
+          [0.05, 0.236, 0.012],
+          [0.098, 0.272, 0.022],
+          [0.138, 0.314, 0.032],
+        ],
+        0.0085,
+        0xc9a062,
+        { sides: 6, caps: true, taper: 1.14 },
+      );
       s.surface(SURFACE.wroughtIron);
-      s.box(-0.04, 0.15, -0.012, 0.03, 0.2, 0.012, palette.metal);
+      cut(
+        s,
+        [
+          [-0.022, 0.024],
+          [0.02, 0.018],
+          [0.018, -0.014],
+          [0.006, -0.05],
+          [-0.034, -0.044],
+          [-0.024, -0.012],
+        ],
+        [-0.004, 0.196, 0.002],
+        [0.98, 0, 0.18],
+        [0, 1, 0],
+        0.018,
+        0x6d727c,
+        { edge: 0xc4c9d0 },
+      );
+      // What has been split, lying as it fell: bark on its back, white on its faces.
       s.surface(SURFACE.woodGrain);
       for (const l of logs) {
-        const c = Math.cos(l.a);
-        const sn = Math.sin(l.a);
-        s.quad(
-          [l.x - c * 0.045 - sn * 0.02, 0.0, l.z - sn * 0.045 + c * 0.02],
-          [l.x + c * 0.045 - sn * 0.02, 0.0, l.z + sn * 0.045 + c * 0.02],
-          [l.x + c * 0.045 - sn * 0.02, 0.03, l.z + sn * 0.045 + c * 0.02],
-          [l.x - c * 0.045 - sn * 0.02, 0.03, l.z - sn * 0.045 + c * 0.02],
-          l.hex,
-          [0, 0, 1],
+        const [c, d] = [Math.cos(l.a), Math.sin(l.a)];
+        cut(
+          s,
+          [
+            [-0.026, 0],
+            [0.026, 0],
+            [0.018, 0.026],
+            [-0.004, 0.036],
+          ],
+          [l.x, 0.0005, l.z],
+          [-d, 0, c],
+          [0, 1, 0],
+          0.09,
+          mixHex(l.hex, 0xf7e2b8, 0.4),
+          { edge: l.hex },
         );
-        s.box(l.x - 0.04, 0, l.z - 0.02, l.x + 0.04, 0.036, l.z + 0.02, l.hex, 'b');
+      }
+      s.surface(SURFACE.plain);
+      for (let k = 0; k < 6; k++) {
+        const [a, r] = [k * 1.1 + 0.4, 0.1 + (k % 3) * 0.022];
+        const [x, z] = [at.x + Math.cos(a) * r, at.z + Math.sin(a) * r];
+        s.quad(
+          [x - 0.011, 0.003, z - 0.004],
+          [x + 0.009, 0.003, z - 0.006],
+          [x + 0.012, 0.007, z + 0.005],
+          [x - 0.009, 0.004, z + 0.006],
+          0xe8cf9e,
+          [0, 1, 0],
+        );
       }
     },
     () => {

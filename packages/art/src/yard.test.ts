@@ -18,21 +18,24 @@ const SPECS: Spec[] = [
   // Every log split to a shape of its own; a net is its lines, so one sees through it.
   { id: 'yard-woodpile', size: { w: 0.21, d: 0.18, h: 0.25 }, near: 260 },
   { id: 'yard-nets', big: true, size: { w: 0.7, h: 0.5 }, near: 900 },
-  { id: 'yard-loaf-tray', size: { w: 0.3, d: 0.12 } },
-  { id: 'yard-cloth-frame', big: true, size: { w: 0.6, h: 0.55 } },
-  { id: 'yard-chair-half', size: { w: 0.3 } },
+  // Round loaves slashed across the top; cloth that hangs over its rail in folds; legs that were turned.
+  { id: 'yard-loaf-tray', size: { w: 0.3, d: 0.12 }, near: 300 },
+  { id: 'yard-cloth-frame', big: true, size: { w: 0.6, h: 0.55 }, near: 620 },
+  { id: 'yard-chair-half', size: { w: 0.3 }, near: 300 },
   { id: 'yard-skep', size: { w: 0.16, h: 0.22 } },
-  { id: 'yard-pram', size: { d: 0.3 } },
+  // A wicker tub, a hood on its hoops, a blanket and four wheels with spokes in them.
+  { id: 'yard-pram', size: { d: 0.3 }, near: 640 },
   { id: 'yard-boots', size: { w: 0.12 } },
   // The cat sculpted as a cat, round two finer: measured 729 (loaf) to 889 (sitting) near.
   { id: 'yard-cat', size: { w: 0.14, d: 0.14 }, near: 890 },
-  { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 } },
+  // Everything on it hangs from its pegs and folds as it falls.
+  { id: 'yard-washing-line', big: true, size: { w: 0.9, h: 0.5 }, near: 900 },
   { id: 'yard-sign', size: { h: 0.5 } },
-  { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 } },
+  { id: 'yard-awning', big: true, size: { w: 0.9, d: 0.42 }, near: 420 },
   // A real lantern on a crooked post, a coopered butt and a joined barrow: an edge and a hoop more each.
   { id: 'yard-lamp', size: { h: 0.45 }, near: 200 },
   { id: 'yard-sill-lamp', size: { w: 0.08 } },
-  { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 } },
+  { id: 'yard-chopping-block', size: { w: 0.35, h: 0.32 }, near: 280 },
   { id: 'yard-water-butt', size: { w: 0.16, h: 0.24 }, near: 520 },
   { id: 'yard-wheelbarrow', size: { d: 0.35 }, near: 720 },
   // What a trade sets out is made as it is anywhere: tied sacks, slatted crates, loaves with their crusts slashed.

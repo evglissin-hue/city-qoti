@@ -66,9 +66,13 @@ export const PIECE_BUDGETS: Readonly<Record<string, PieceBudget>> = {
   'tool-rack': [1000, 110],
   'wayside-shrine': [860, 110],
   weathervane: [760, 110],
+  'yard-chopping-block': [480, 30],
+  'yard-cloth-frame': [620, 40],
   // Two real wheels under the one, one under the other.
   'yard-handcart': [1300, 40],
   'yard-nets': [900, 30],
+  'yard-pram': [760, 30],
+  'yard-washing-line': [900, 40],
   'yard-wheelbarrow': [720, 30],
 };
 
