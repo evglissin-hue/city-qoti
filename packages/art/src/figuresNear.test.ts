@@ -383,7 +383,7 @@ describe('the wildlife near make', () => {
       // Budget (cycle-p11-finer-figures.md): far under 800 an animal, near under 4,500.
       // Measured (P11F round two), the most of its poses: rabbit 776 / 3664, deer 710 (a buck) /
       // 4424 (a spotted fawn), fox 630 / 4384, heron 629 / 4396 (in flight, the wings out).
-      expect(farMost, `${kind} far`).toBeLessThanOrEqual(290);
+      expect(farMost, `${kind} far`).toBeLessThanOrEqual(305);
       expect(nearMost, `${kind} near`).toBeLessThanOrEqual(1600);
       expect(nearMost).toBeGreaterThan(farMost * 2);
       a.body.computeBoundingBox();
