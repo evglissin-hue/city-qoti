@@ -161,6 +161,8 @@ void main() {
     vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), (0.55 - 0.35 * cover) * (1.0 - 0.7 * low)) * (1.0 - uNight * 0.75);
     // A low sun lights them from under: rose and gold toward it, the band's color away from it.
     cloud = mix(cloud, mix(uBand * 0.95, mix(uSky, uSun, 0.45) * 1.05, 0.5 + 0.5 * sunSide), low * (1.0 - 0.6 * cover) * 0.8);
+    // By night they are only a paler dark, blue as everything the moon lights.
+    cloud = mix(cloud, mix(uSkyTop, uSky, 0.7) * 1.5 + vec3(0.012, 0.018, 0.035), smoothstep(0.55, 1.0, uNight));
     cloud *= 1.0 - 0.22 * cover * smoothstep(0.5, 0.9, c);
     cloud += uSun * rim * 0.15 * (1.0 - uNight) * (1.0 - cover);
     // The moon silvers the clouds' edges at night.
@@ -171,6 +173,8 @@ void main() {
     float el = asin(clamp(up, 0.0, 1.0));
     vec3 white = mix(vec3(1.0, 0.985, 0.95), uSun, 0.34) * mix(1.0, 0.34, uNight) * (1.0 - 0.3 * cover);
     vec3 under = mix(mix(uSky, uSkyTop, 0.42), white, 0.28) * vec3(0.97, 0.95, 1.03) * (1.0 - 0.18 * cover);
+    white = mix(white, uSky * 1.45, nightK);
+    under = mix(under, uSky * 0.85, nightK);
     float drift = uCloud.x * 0.8;
     vec4 far = qHeap(az, el, 0.008, 0.062, 5.1, 3.7 + drift, 0.42 - 0.3 * cover, mix(white, uSky, 0.4), mix(under, uSky, 0.5), sunSide);
     vec4 near = qHeap(az, el, 0.03, 0.15, 2.6, 11.3 + drift * 1.7, 0.47 - 0.32 * cover, white, under, sunSide);

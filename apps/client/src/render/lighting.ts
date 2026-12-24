@@ -475,6 +475,30 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
 }
 
 /**
+ * The hour's light under a cloud (`over`, 0 clear to 1 a storm's lid): the sky and everything it lends its
+ * color to, the haze and the shade, go to slate, darker toward the top, and a low sun loses its fire. A
+ * storm at sunset is not a pink one.
+ */
+export function underCloud(l: Lighting, over: number): Lighting {
+  const k = Math.min(1, Math.max(0, (over - 0.45) / 0.55)) * 0.85;
+  if (k <= 0) return l;
+  const slate = (c: Color, dim: number): Color => {
+    const y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * dim;
+    return c.clone().lerp(new Color(y * 0.86, y * 0.99, y * 1.24), k);
+  };
+  const day = 1 - 0.5 * l.night;
+  return {
+    ...l,
+    sky: slate(l.sky, 1 - 0.18 * day),
+    band: slate(l.band, 1 - 0.38 * day),
+    skyTop: slate(l.skyTop, 1 - 0.3 * day),
+    sun: slate(l.sun, 1),
+    hemiSky: slate(l.hemiSky, 1),
+    warmth: l.warmth * (1 - 0.8 * k),
+  };
+}
+
+/**
  * The warm haze follows the view, as in the concept (B: near at about 0.93 and far at about
  * 4.2 times the camera's distance to what it looks at), so a close street and a wide valley get
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).

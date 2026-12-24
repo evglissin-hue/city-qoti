@@ -12,6 +12,7 @@ import {
   sunAt,
   sunDiscAt,
   sunLineAt,
+  underCloud,
   valleyLampEra,
 } from './lighting';
 
@@ -128,6 +129,22 @@ describe('light round the clock', () => {
     // Every window that will be lit is lit by then (material.ts, PANE_ON).
     expect(l.night).toBeGreaterThan(0.55);
     expect(l.windowShare).toBeGreaterThan(0.7);
+  });
+});
+
+describe('the light under a cloud', () => {
+  it('is the hour’s own under a broken sky, and slate under a storm', () => {
+    for (const hour of [7, 12, 18, 19, 20]) {
+      const l = lightingAt(hour);
+      expect(underCloud(l, 0.4)).toBe(l);
+      const s = underCloud(l, 1);
+      for (const c of [s.sky, s.band, s.skyTop]) expect(c.b, `${hour}`).toBeGreaterThan(c.r);
+      expect(s.sky.r).toBeLessThan(l.sky.r);
+      expect(s.warmth).toBeLessThanOrEqual(l.warmth * 0.35 + 1e-9);
+      // What is not color stays the hour's.
+      expect(s.night).toBe(l.night);
+      expect(s.sunDir).toEqual(l.sunDir);
+    }
   });
 });
 

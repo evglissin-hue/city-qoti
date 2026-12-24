@@ -112,6 +112,7 @@ import {
   lightingAt,
   STREET_AIR,
   sunDiscAt,
+  underCloud,
 } from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { applySnowLie } from './snowLie';
@@ -599,7 +600,10 @@ export class Renderer implements RenderApi {
     this.lightRevision++;
     const moon = moonAt(moonT);
     applyMoon(moon);
-    const l = lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest });
+    const l = underCloud(
+      lightingAt(h, { dir: moonLightDir(moon), light: moon.light, warm: moon.harvest }),
+      this.env.overcast.value,
+    );
     this.lean.setNight(l.night);
     // A new era's first evening is graded warmer (render/eraMoment.ts).
     this.lean.setWarmth(eraEveningWarmth(l.warmth, eraEveningAt(this.mirror, this.mirror.tick.value, h)));
