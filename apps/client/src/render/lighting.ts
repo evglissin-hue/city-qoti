@@ -84,7 +84,7 @@ const NIGHT: Omit<Key, 'hour'> = {
   sunI: 1.15,
   hemiSky: 0x40589f,
   hemiGround: 0x20264c,
-  hemiI: 1.5,
+  hemiI: 1.85,
   fill: 0x6f86d8,
   fillI: 0.1,
   exposure: 1.2,

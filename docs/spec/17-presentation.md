@@ -303,7 +303,7 @@ V7 painted the town and V8 the land; this is what the hour and the sky do to bot
 | 18:00 golden | `#FFB850`, 6.2 | `#94B0F8` / `#A58C96`, 1.75 | 1.06 |
 | 19:00 sunset | `#FF8A4A`, 4.4 | `#86A0F2` / `#706A94`, 1.9 | 1.1 |
 | 20:00 blue hour | `#D890A0`, 0.8 | `#6F8EE6` / `#4A4E82`, 2.1 | 1.16 |
-| 21:15 to 4:06 night | moon `#A9C8FF`, 1.15 (by its phase 0.6 to 1.5) | `#40589F` / `#20264C`, 1.5 | 1.2 |
+| 21:15 to 4:06 night | moon `#A9C8FF`, 1.15 (by its phase 0.6 to 1.5) | `#40589F` / `#20264C`, 1.85 | 1.2 |
 
 ### Rain
 

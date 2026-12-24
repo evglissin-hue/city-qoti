@@ -200,7 +200,7 @@ export function startBackdrop(opts: BackdropOptions): LiveBackdrop {
       r.pinWeather('clear');
       // The game's own village was put away on the last night of a winter; its trees are in leaf here, and
       // the cherries out. A town of the player's own keeps its day.
-      if (!own) r.pinDay(0, 3);
+      if (!own) r.pinDay(0, 4);
     } catch (err) {
       opts.onFail?.(err instanceof Error ? err.message : String(err));
       return false;

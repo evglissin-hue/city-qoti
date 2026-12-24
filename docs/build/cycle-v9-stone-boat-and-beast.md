@@ -40,7 +40,7 @@ The five tracks ran side by side on V8 and joined on `cycle/v9-stone-boat-and-be
 - **Two hares were one hare with two heads.** A pair that boxes began and ended its chase on one spot. They keep across from each other now, and hop round to the next bout.
 - **The last of the old green.** V9D's climbers grew beside the ivy they should have replaced: an old house's ivy was still a dozen loose shards on the wall. Ivy is a climber of its own (`kits/climbers.ts`), green all year, and the pots a home sets on its step have named flowers in them, posted by the dressing layer on the planting board like any other bed. A bramble lost its three bare canes, which were the legs of a spider.
 - **A net on the lawns.** The ground joined every worn tile to every worn neighbor, so a lawn everybody crosses had a lattice drawn on it, plainest in a Town. A line is drawn now only where one way is plainly more used than the ground beside it (`render/trails.ts`); the rest is thin grass with bare patches.
-- **The evening was a shade too dark to play in.** V9C's low sun leaves most of a street in the shade by six; the sky's share of the light is up a sixth from five to seven.
+- **The evening and the night were a shade too dark to play in.** V9C's low sun leaves most of a street in the shade by six, and its night was a quarter darker than V7's; the sky's share of the light is up a sixth from five to seven and a fifth by night.
 - **The title's two pictures** are of this valley again (`npm run shots -- stills`).
 
 @@TABLE@@
