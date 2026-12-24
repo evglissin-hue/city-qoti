@@ -189,7 +189,9 @@ describe('the look (V1A values)', () => {
     expect(bloomFor(0)).toEqual({ strength: 0, threshold: 0.9 });
     expect(bloomFor(0.05).strength).toBeGreaterThan(0);
     expect(bloomFor(1).strength).toBeCloseTo(0.25);
-    expect(bloomFor(1).threshold).toBeCloseTo(0.7);
+    // Under a lit pane's light (material.ts, PANE), over anything the moon can light.
+    expect(bloomFor(1).threshold).toBeLessThan(0.62);
+    expect(bloomFor(1).threshold).toBeGreaterThan(0.4);
     expect(tiltFor(40)).toBe(0);
     expect(tiltFor(102.5)).toBeCloseTo(0.4);
     expect(tiltFor(400)).toBeCloseTo(0.8);

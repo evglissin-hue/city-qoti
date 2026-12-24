@@ -99,7 +99,17 @@ import {
   sinceShower,
   skyCoverAt,
 } from './air';
-import { AIR, AIR_SUN, CLOUD, CLOUD_SCALE, hazeFor, lightingAt, STREET_AIR } from './lighting';
+import {
+  AIR,
+  AIR_SUN,
+  applySun,
+  CLOUD,
+  CLOUD_SCALE,
+  hazeFor,
+  lightingAt,
+  STREET_AIR,
+  sunDiscAt,
+} from './lighting';
 import { applyMoon, moonAt, moonDay, moonLightDir } from './moon';
 import { windAt } from './wind';
 import { eraEveningWarmth, LOOK_TONE_MAPPING, toneMapColor } from './look';
@@ -625,6 +635,7 @@ export class Renderer implements RenderApi {
     this.env.clouds.value = 0;
     this.env.windowShare.value = l.windowShare;
     this.env.smokeShare.value = l.smokeShare;
+    applySun(l, h);
     this.applyAir(h, l.night);
     this.invalidate();
   }
@@ -648,7 +659,7 @@ export class Renderer implements RenderApi {
     CLOUD.value.z = shade.strength;
     CLOUD.value.w = shade.cover;
     const sun = this.sunDir;
-    AIR_SUN.value.set(sun.x, sun.y, sun.z, 0);
+    AIR_SUN.value.set(sun.x, sun.y, sun.z, sunDiscAt(h));
     AIR.value.set(
       mistAt(h, e.shown.season, since, e.fog.value, e.storm.value),
       shaftsAt(h, over),

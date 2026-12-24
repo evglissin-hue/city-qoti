@@ -335,9 +335,9 @@ export function applyGrade(u: LookUniforms, season: GradeSeason, warmth: number,
   // rose one, which reads as a purple wash), so a golden hour separates lit from shaded. Night deepens
   // the blue and lets the lamps keep their gold.
   u.uLookLift.value.set(
-    g.shade[0] - 0.002 * w - 0.014 * n,
-    g.shade[1] + 0.006 * w - 0.004 * n,
-    g.shade[2] + 0.02 * w + 0.016 * n,
+    g.shade[0] - 0.006 * w - 0.016 * n,
+    g.shade[1] + 0.004 * w - 0.008 * n,
+    g.shade[2] + 0.034 * w + 0.004 * n,
   );
   u.uLookGamma.value.fromArray(g.mid as unknown as number[]);
   u.uLookGain.value.set(
@@ -369,7 +369,7 @@ export function eraEveningWarmth(warmth: number, evening: number): number {
  */
 export function bloomFor(night: number): { strength: number; threshold: number } {
   if (night < 0.02) return { strength: 0, threshold: 0.9 };
-  return { strength: 0.08 + 0.17 * night, threshold: 0.9 - 0.2 * night };
+  return { strength: 0.08 + 0.17 * night, threshold: 0.9 - 0.36 * night };
 }
 
 /**

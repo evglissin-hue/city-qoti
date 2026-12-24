@@ -1,7 +1,18 @@
 import { BackSide, Mesh, PerspectiveCamera, ShaderMaterial, SphereGeometry } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
-import { AIR, CLOUD, HAZE_LIFT, HAZE_SPAN, hazeTermsAt, MOON, moonTermsAt } from '../lighting';
+import {
+  AIR,
+  AIR_SUN,
+  CLOUD,
+  FOG_BANK_TOP,
+  HAZE_LIFT,
+  HAZE_SPAN,
+  hazeTermsAt,
+  MOON,
+  moonTermsAt,
+  SKY_BAND,
+} from '../lighting';
 import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -64,6 +75,8 @@ vec3 qStarsAt(vec3 d, float up, float cover) {
 const SKY_GLSL = /* glsl */ `
 uniform vec3 uSky;
 uniform vec3 uSkyTop;
+uniform vec3 uBand;
+uniform vec4 uAirSun;
 uniform vec3 uSun;
 uniform vec3 uSunDir;
 uniform float uTime;
@@ -91,10 +104,30 @@ vec4 qHeap(float az, float el, float foot, float tall, float scale, float seed, 
 void main() {
   vec3 d = normalize(vDir);
   float up = d.y;
-  vec3 col = mix(uSky, uSkyTop, smoothstep(-0.01, 0.42, up));
-  // A warm glow around the sun near the horizon.
-  float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
-  col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
+  vec3 sd = normalize(uSunDir);
+  float sunSide = clamp(dot(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4))), -1.0, 1.0);
+  // 1 when the sun lies along the hills, 0 once it is well up (and at night, when uSunDir is the moon's).
+  float low = (1.0 - smoothstep(0.1, 0.42, sd.y)) * (1.0 - smoothstep(0.8, 1.0, uNight));
+  // The gradient in three paints: the horizon, a band a hand above it, the top. With a low sun the
+  // horizon burns on its side and the other side goes to the band's color, over the earth's own shadow.
+  vec3 foot = mix(uSky, uBand, (0.5 - 0.5 * sunSide) * 0.75 * low);
+  vec3 col = mix(foot, uBand, smoothstep(0.015, 0.15, up));
+  col = mix(col, uSkyTop, smoothstep(0.09, 0.46, up));
+  // The sun: a flat disc in two rings of its own light, going down behind the hills (uAirSun.w is how
+  // high it stands, a little lower than its light, which has to reach into a street).
+  if (low > 0.0) {
+    vec3 disc = normalize(vec3(sd.xz / max(length(sd.xz), 1e-3) * sqrt(max(1.0 - uAirSun.w * uAirSun.w, 0.0)), uAirSun.w).xzy);
+    float away = acos(clamp(dot(d, disc), -1.0, 1.0));
+    float open = low * (1.0 - 0.85 * uAir.w);
+    vec3 gold = mix(uSun, vec3(1.0, 0.93, 0.74), 0.45);
+    col += uSun * exp(-away * 5.5) * 0.55 * open;
+    col = mix(col, mix(col, gold, 0.55), (1.0 - smoothstep(0.075, 0.085, away)) * 0.35 * open);
+    col = mix(col, mix(col, gold, 0.75), (1.0 - smoothstep(0.045, 0.052, away)) * 0.45 * open);
+    col = mix(col, gold * 1.25, (1.0 - smoothstep(0.026, 0.0285, away)) * open);
+  } else {
+    float sunAmt = max(dot(d, sd), 0.0);
+    col += uSun * pow(sunAmt, 12.0) * 0.25 * (1.0 - uNight);
+  }
   // The weather's cover (uAir.w: a few fair-weather puffs on a clear day, a gray lid under rain),
   // drifting downwind with the cloud shadows (uCloud.xy), the moon, stars on a clear night, the
   // golden hour's shafts and the rainbow.
@@ -112,7 +145,9 @@ void main() {
     float lo = mix(0.6, 0.22, cover);
     float puff = smoothstep(lo, lo + 0.2 + 0.15 * cover, c) * smoothstep(0.0, 0.25, up);
     float rim = smoothstep(lo, lo + 0.1, c) - smoothstep(lo + 0.1, lo + 0.25, c);
-    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), 0.55 - 0.35 * cover) * (1.0 - uNight * 0.75);
+    vec3 cloud = mix(uSky * 1.06 + vec3(0.05), vec3(1.0, 0.98, 0.95), (0.55 - 0.35 * cover) * (1.0 - 0.7 * low)) * (1.0 - uNight * 0.75);
+    // A low sun lights them from under: rose and gold toward it, the band's color away from it.
+    cloud = mix(cloud, mix(uBand * 0.95, mix(uSky, uSun, 0.45) * 1.05, 0.5 + 0.5 * sunSide), low * (1.0 - 0.6 * cover) * 0.8);
     cloud *= 1.0 - 0.22 * cover * smoothstep(0.5, 0.9, c);
     cloud += uSun * rim * 0.15 * (1.0 - uNight) * (1.0 - cover);
     // The moon silvers the clouds' edges at night.
@@ -121,8 +156,6 @@ void main() {
     // The banks on the horizon, the far one low and pale, the near one tall.
     float az = atan(d.x, d.z);
     float el = asin(clamp(up, 0.0, 1.0));
-    vec3 sd = normalize(uSunDir);
-    float sunSide = clamp(dot(normalize(d.xz + vec2(1e-4)), normalize(sd.xz + vec2(1e-4))), -1.0, 1.0);
     vec3 white = mix(vec3(1.0, 0.985, 0.95), uSun, 0.34) * mix(1.0, 0.34, uNight) * (1.0 - 0.3 * cover);
     vec3 under = mix(mix(uSky, uSkyTop, 0.42), white, 0.28) * vec3(0.97, 0.95, 1.03) * (1.0 - 0.18 * cover);
     float drift = uCloud.x * 0.8;
@@ -203,6 +236,8 @@ export function skyLayer(): RenderLayer {
         uniforms: {
           uSky: env.sky,
           uSkyTop: env.skyTop,
+          uBand: SKY_BAND,
+          uAirSun: AIR_SUN,
           uSun: env.sunColor,
           uSunDir: env.sunDir,
           uTime: env.staticTime,
@@ -240,9 +275,9 @@ export function skyLayer(): RenderLayer {
         }
         const winter = env.shown.season === 3 ? 1 : 0;
         const t = hazeTermsAt(env.shown.hour, winter, hearths.count);
-        env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, 0);
+        env.haze.terms.value.set(HAZE_LIFT, 0, HAZE_SPAN, env.fog.value);
         // The river's dawn mist is the air's low mist now (lighting.ts AIR_FOG), at every zoom.
-        env.haze.adds.value.set(0, t.chimney, 0, 0);
+        env.haze.adds.value.set(0, t.chimney, FOG_BANK_TOP, 0);
         env.haze.town.value.set(hearths.x, hearths.z, hearths.radius, 0);
         // The moon's muting follows the light step's night (lighting.ts, MOON).
         const moon = moonTermsAt(env.night.value);

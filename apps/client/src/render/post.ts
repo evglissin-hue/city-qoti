@@ -139,7 +139,9 @@ const BRIGHT_FRAGMENT = /* glsl */ `
     vec3 sum = vec3(0.0);
     for (int y = 0; y < 4; y++) {
       for (int x = 0; x < 4; x++) {
-        vec3 c = texelFetch(tSrc, clamp(base + ivec2(x, y), ivec2(0), last), 0).rgb;
+        // One glint of low sun on a pane is a point a hundred times white: held to a lamp's own
+        // brightness it has a lamp's halo, not a ball of light the size of a house.
+        vec3 c = min(texelFetch(tSrc, clamp(base + ivec2(x, y), ivec2(0), last), 0).rgb, vec3(3.0));
         sum += c * smoothstep(uThreshold, uThreshold + 0.1, dot(c, vec3(0.2126, 0.7152, 0.0722)));
       }
     }

@@ -32,6 +32,18 @@ export function halfFor(viewDistance: number): number {
   return Math.min(MAX_HALF, Math.max(MIN_HALF, viewDistance * 0.95));
 }
 
+/**
+ * How far a point is lifted off its surface before it is looked up (tiles). A surface that the light
+ * only grazes needs as much as the filter reaches (`radius` texels of the map), or it shades itself in
+ * stripes, and with a low sun half of all walls and the whole meadow are grazed. A high sun needs less,
+ * and a shadow then stays joined to the foot of its wall.
+ */
+export function normalBiasFor(half: number, size: number, sunY: number, radius: number): number {
+  const texel = (2 * half) / Math.max(1, size);
+  const low = Math.min(1, Math.max(0, (0.55 - sunY) / 0.4));
+  return Math.max(0.03, texel * (0.7 + (radius + 0.2 - 0.7) * low));
+}
+
 const x = new Vector3();
 const y = new Vector3();
 const UP = new Vector3(0, 1, 0);
@@ -136,6 +148,7 @@ export class ShadowCache {
     cam.near = 1;
     cam.far = half * 4 + 200;
     cam.updateProjectionMatrix();
+    light.shadow.normalBias = normalBiasFor(half, v.size, v.sunDir.y, light.shadow.radius);
     light.target.position.copy(c);
     light.position.copy(c).addScaledVector(v.sunDir, half * 2 + 80);
     light.target.updateMatrixWorld();
