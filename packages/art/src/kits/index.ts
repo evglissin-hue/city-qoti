@@ -40,6 +40,7 @@ import * as Ve from './vehicles';
 import type { Kit } from './types';
 import * as V from './village';
 import * as Wa from './waterside';
+import * as Vt from './wilds';
 import * as Wd from './woodland';
 import * as W from './workplaces';
 import * as Y from './yard';
@@ -71,6 +72,7 @@ export const kits: readonly Kit[] = [
   N.boulder,
   Wd.bracken,
   Wd.bramble,
+  Vt.brambleHeap,
   Lm.brazier,
   V.brickKilnKit,
   Sp.brickworksKit,
@@ -134,6 +136,9 @@ export const kits: readonly Kit[] = [
   Df.gateBanner,
   Mm.gatePlaque,
   Cp.gazebo,
+  Vt.giantCrown,
+  Vt.giantRoots,
+  Vt.giantTrunk,
   Sw.glassworksKit,
   G.goodsAppleCrate,
   G.goodsCandleRack,
@@ -144,6 +149,7 @@ export const kits: readonly Kit[] = [
   G.goodsSacks,
   Sp.granaryKit,
   N.grassTuft,
+  Vt.gravelHeap,
   Pj.greatBarnKit,
   Cz.hammock,
   G.handcart,
@@ -167,6 +173,7 @@ export const kits: readonly Kit[] = [
   Cs.laidHedge,
   Fd.lampPost,
   D.lantern,
+  Vt.leaningStone,
   Ts.libraryKit,
   Ep.lighthouseKit,
   N.lilyPads,
@@ -174,6 +181,8 @@ export const kits: readonly Kit[] = [
   Wd.litter,
   Cz.logSeat,
   Df.lookoutBench,
+  Vt.looseStone,
+  Vt.lowSnowdrift,
   D.lowWall,
   T.maple,
   Sp.marketSquareKit,
@@ -250,7 +259,9 @@ export const kits: readonly Kit[] = [
   Cz.skepStand,
   V.smithyKit,
   Wd.snag,
+  Vt.snowdrift,
   V.spinnerKit,
+  Vt.standingStone,
   Sw.steamMillKit,
   Tr.stoneBridgeKit,
   Df.stoneWallKit,
@@ -271,6 +282,7 @@ export const kits: readonly Kit[] = [
   Gr.townhouse,
   Sv.tradingPostKit,
   Wa.turfLip,
+  Vt.valleySpring,
   W.vegetablePlotKit,
   Pj.villageSignKit,
   Df.watchHouseKit,

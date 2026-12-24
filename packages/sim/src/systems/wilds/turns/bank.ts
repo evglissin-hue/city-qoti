@@ -3,13 +3,13 @@
 // and what it drops on the other side is a beach at the water's own level, dry and nobody's, with a heap of
 // good stone on it.
 import { WILD_PARTS } from '@qoti/content';
-import { MAP_SIZE, TILE_FP } from '../../../constants';
+import { MAP_SIZE } from '../../../constants';
 import type { WorldState } from '../../../contracts';
 import { Terrain, Water } from '../../../map/layers';
-import { content } from '@qoti/content';
 import type { TileEdit } from '../change';
-import { apart, isFree, isRiver, nearness, riverRows, tileAt, type Land, type RiverRows } from '../land';
+import { isFree, isRiver, nearness, riverRows, tileAt, type Land, type RiverRows } from '../land';
 import { RIVER_LEAST, RIVER_STEP } from '../safety';
+import { piecesRound, plantable, treesRound } from './round';
 import { best, ground, type Ground, type Marked, type WildTurn } from './turn';
 
 const S = MAP_SIZE;
@@ -23,6 +23,8 @@ const SHAPES: readonly { take: readonly number[]; leave: readonly number[] }[] =
 ];
 /** The highest ground it can get its teeth into. */
 const LOW = 1;
+/** What it leaves on the shoal: good clean stone, for whoever comes with a barrow. */
+const HEAP = { piece: { def: 'gravel-heap' } } as const;
 /** Rows from a new bite to the last island. */
 const ISLE_ROOM = 3;
 /** Roots hold a bank this near the bite; there must be room for more of them than the answer asks. */
@@ -90,7 +92,14 @@ function bite(
     if (k < n && h1 - l1 + 1 < RIVER_LEAST) return null;
   }
   const bites = parts.filter(([, p]) => p === WILD_PARTS.river);
-  if (roomForRoots(land, bites) < ROOM) return null;
+  if (
+    plantable(
+      land,
+      bites.map(([t]) => t),
+      ROOTS,
+    ) < ROOM
+  )
+    return null;
   const mid = bites[Math.floor(bites.length / 2)]![0];
   if (near === 0) return null;
   const out = bendAt(rows, a0 + (n >> 1)) * dir;
@@ -119,10 +128,13 @@ export const bank: WildTurn = {
   },
 
   edits(state, move) {
+    // The gravel is heaped where the shoal is widest: in the middle of it.
+    const shoal = move.tiles.filter((_, k) => move.parts[k] === WILD_PARTS.shoal);
+    const heap = shoal[shoal.length >> 1];
     const out: TileEdit[] = move.tiles.map((tile, k) =>
       move.parts[k] === WILD_PARTS.river
         ? { tile, water: Water.river, terrain: Terrain.water, height: 0, tree: 0 }
-        : { tile, water: Water.none, terrain: Terrain.sand, height: 0 },
+        : { tile, water: Water.none, terrain: Terrain.sand, height: 0, ...(tile === heap && HEAP) },
     );
     return withBed(state, out);
   },
@@ -174,36 +186,8 @@ function rowOf(rows: Pick<RiverRows, 'ns'>, tile: number): number {
   return rows.ns ? Math.floor(tile / S) : tile % S;
 }
 
-/** Tiles a tree could be planted on along a bite, tiles of the bite's own among them. */
-function roomForRoots(land: Land, bites: readonly (readonly [number, number])[]): number {
-  const m = land.state.map;
-  let n = 0;
-  for (const i of around(
-    bites.map(([t]) => t),
-    ROOTS,
-  ))
-    if (isFree(land, i) && !m.tree[i] && (m.terrain[i] === Terrain.grass || m.terrain[i] === Terrain.meadow))
-      n++;
-  return n;
-}
-
-/** Every tile within `by` of any of these, sorted. */
-function around(tiles: readonly number[], by: number): number[] {
-  const seen = new Set<number>();
-  for (const t of tiles)
-    for (let dz = -by; dz <= by; dz++) for (let dx = -by; dx <= by; dx++) seen.add(t + dz * S + dx);
-  return [...seen].sort((a, b) => a - b);
-}
-
 /** Roots along a bank: trees and beds of reeds within a step or two of what the river has marked out. */
 export function rootsAt(state: WorldState, move: Marked): number {
   const bank = move.tiles.filter((_, k) => move.parts[k] === WILD_PARTS.river);
-  let n = 0;
-  for (const i of around(bank, ROOTS)) if (state.map.tree[i]) n++;
-  for (const d of state.decor) {
-    if (!content.decorById.get(d.def)?.tags.includes('reeds')) continue;
-    const t = Math.floor(d.fz / TILE_FP) * S + Math.floor(d.fx / TILE_FP);
-    if (bank.some((b) => apart(b, t) <= ROOTS)) n++;
-  }
-  return n;
+  return treesRound(state, bank, ROOTS) + piecesRound(state, bank, ROOTS, ['reeds']);
 }

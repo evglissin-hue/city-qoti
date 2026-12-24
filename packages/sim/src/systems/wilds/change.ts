@@ -15,8 +15,10 @@ import { markCharmSoon, markChunks } from '../hearth/charm/dirty';
 import { SKATING_COMFORT } from '../hearth/charm/sources';
 import { bumpPlaceInputs } from '../places/inputs';
 import { findSkatingSpots } from '../seasons/place';
+import { soilChanged } from '../townbook/achievable';
 import { refreshStairs } from '../traffic/streets';
 import { worldChanged } from '../../commands/util';
+import { decorView } from '../../view';
 import { walkable } from '../movement/grid';
 import { isRiver } from './land';
 
@@ -34,6 +36,10 @@ export interface TileEdit {
   fertility?: number;
   /** A field tile that is nobody's from now on. */
   unsown?: true;
+  /** The path here is stepping stones, over water the river keeps. */
+  ford?: true;
+  /** What stands in the middle of the tile afterward: a decor id, and which way it is turned (0 to 63). */
+  piece?: { def: string; rot?: number };
 }
 
 const LAYERS = ['terrain', 'water', 'height', 'tree', 'road', 'deposit', 'fertility'] as const;
@@ -53,7 +59,7 @@ function mustGo(d: Decor, edits: ReadonlyMap<number, TileEdit>): boolean {
   const def = content.decorById.get(d.def);
   if (!def) return false;
   const own = edits.get(tileOf(d));
-  if (own && (own.height !== undefined || own.tree || own.deposit) && !def.onWater) return true;
+  if (own && (own.height !== undefined || own.tree || own.deposit || own.piece) && !def.onWater) return true;
   if (def.onWater) return own?.water === Water.none;
   const x = Math.floor(d.fx / TILE_FP);
   const z = Math.floor(d.fz / TILE_FP);
@@ -71,16 +77,45 @@ export function piecesOn(state: WorldState, edits: readonly TileEdit[]): Decor[]
   return state.decor.filter((d) => mustGo(d, byTile));
 }
 
-function layBy(state: WorldState, ctx: TickCtx, d: Decor): void {
+/** Pieces that are simply gone: snow, when it melts. */
+export function liftPieces(state: WorldState, ctx: TickCtx, pieces: readonly Decor[]): void {
+  for (const d of pieces) lift(state, ctx, d);
+}
+
+function lift(state: WorldState, ctx: TickCtx, d: Decor): void {
   removeById(state.decor, d.id);
   worldIndex(state).decorGrid.remove(d);
   state.festival.pieces = state.festival.pieces.filter((p) => p !== d.id);
   ctx.events.push({ e: 'decor.removed', id: d.id });
+}
+
+function layBy(state: WorldState, ctx: TickCtx, d: Decor): void {
+  lift(state, ctx, d);
   const list = state.wilds.laidBy;
   let at = 0;
   while (at < list.length && list[at]![0] < d.def) at++;
   if (list[at]?.[0] === d.def) list[at]![1] += 1;
   else list.splice(at, 0, [d.def, 1]);
+}
+
+/**
+ * Stands a piece in the middle of a tile. It is the valley's own doing: it is written down as the first
+ * founder's only because a piece always is somebody's.
+ */
+function setDown(state: WorldState, ctx: TickCtx, tile: number, def: string, rot: number): void {
+  if (!content.decorById.has(def)) return;
+  const mid = (v: number): number => v * TILE_FP + (TILE_FP >> 1);
+  const d: Decor = {
+    id: state.nextId++,
+    def,
+    fx: mid(tile % S),
+    fz: mid(Math.floor(tile / S)),
+    rot,
+    builtBy: state.seats[0]?.seat ?? 0,
+  };
+  state.decor.push(d);
+  worldIndex(state).decorGrid.add(d);
+  ctx.events.push({ e: 'decor.added', d: decorView(d) });
 }
 
 /** The nearest tile somebody can stand on, looking outward ring by ring. */
@@ -146,15 +181,18 @@ export function changeGround(
       set('traffic', i, 0);
     }
     let flags = m.flags[i]!;
-    if (e.road === 0) flags &= ~(Flags.stairs | Flags.evening);
+    if (e.road === 0) flags &= ~(Flags.stairs | Flags.evening | Flags.ford);
+    if (e.ford) flags |= Flags.ford;
     // The high-water line stays where it was: nobody's doorstep is ever on the plain who was not before.
     if (e.water) flags &= ~Flags.floodplain;
     else if (e.water === Water.none && m.height[i]! <= FLOODPLAIN_MAX_HEIGHT) flags |= Flags.floodplain;
     set('flags', i, flags);
   }
+  for (const e of edits) if (e.piece) setDown(state, ctx, e.tile, e.piece.def, e.piece.rot ?? 0);
   const all = edits.map((e): [number, number] => [e.tile % S, Math.floor(e.tile / S)]);
   const rect = tilesRect(all);
   if (!rect) return before;
+  if (moved.has('fertility')) soilChanged(state);
   for (const layer of moved) ctx.dirty.mark(layer, rect);
   ctx.events.push({ e: 'tiles.changed', rect, layers: [...moved] });
   const around: [number, number, number, number] = [rect[0] - 1, rect[1] - 1, rect[2] + 1, rect[3] + 1];

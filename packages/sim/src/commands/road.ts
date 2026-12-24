@@ -53,7 +53,7 @@ export const remove: HandlerFor<'road.remove'> = {
       roadGoneDeed(state, i);
       road[i] = 0;
       // A road painted here later starts plain.
-      flags[i] = flags[i]! & ~Flags.evening;
+      flags[i] = flags[i]! & ~(Flags.evening | Flags.ford);
     }
     tilesChangedFor(ctx, cmd.tiles, ['road', 'flags']);
     worldChanged(state, tilesRect(cmd.tiles));

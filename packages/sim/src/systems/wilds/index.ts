@@ -12,7 +12,7 @@ import { rankAtLeast } from '../../state/village';
 import { dayIndex, hourOf } from '../economy/time';
 import { foretell, lookAgain } from './foretell';
 import { introduce } from './letter';
-import { morningAfter, moveAt, thaw, wildsChanged } from './night';
+import { melt, morningAfter, moveAt, thaw, wildsChanged } from './night';
 import { turnOfMonth } from './regard';
 
 /** The hour the town finds what was done. */
@@ -32,6 +32,7 @@ export const wilds: System = {
       const month = dayIndex(state.tick) % WILDS.monthDays === 0;
       if (month) turnOfMonth(state);
       if (season === 0 && day === 1) thaw(state);
+      if (season === 0 && day === WILDS.meltDay) melt(state, ctx);
       if (month) wildsChanged(state, ctx);
     }
     if (hour === WILDS.toldHour) {

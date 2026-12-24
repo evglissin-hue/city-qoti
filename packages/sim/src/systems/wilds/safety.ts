@@ -2,7 +2,7 @@
 // foretold, and again on the night, the ground it wants is asked: is any of it the town's, does the map
 // still hold together once it has gone, and can everybody still walk everywhere they could. What a move may
 // never do is here, once, for all fifteen; `test/wilds/safety.ts` asks the same questions its own way.
-import { WILDS } from '@qoti/content';
+import { content, WILDS } from '@qoti/content';
 import { MAP_SIZE, MAX_HEIGHT } from '../../constants';
 import type { WorldState } from '../../contracts';
 import { Road, Terrain, Water } from '../../map/layers';
@@ -24,6 +24,8 @@ interface Ground {
   water: Uint8Array;
   road: Uint8Array;
 }
+/** Steps by road a neighbor may be sent round by, at the most. */
+const ROUND_BY_ROAD = 12;
 
 function groundAfter(state: WorldState, edits: readonly TileEdit[]): Ground {
   const m = state.map;
@@ -45,7 +47,12 @@ export function isTaken(state: WorldState, e: TileEdit): boolean {
   if (i < 0 || i >= S * S || m.occupant[i] || m.lot[i]) return true;
   if (m.terrain[i] === Terrain.mountain) return true;
   if (m.road[i]! >= Road.lane) return true;
-  if (m.road[i] && (m.water[i] || e.road !== Road.none)) return true;
+  // A path may be taken, or left just as it is; a bridge is never touched.
+  if (
+    m.road[i] &&
+    (m.water[i] || (e.road !== Road.none && (e.water || e.tree || e.piece || e.height !== undefined)))
+  )
+    return true;
   return !!m.fieldOwner[i] && !e.unsown && (e.terrain !== undefined || !!e.tree || !!e.water);
 }
 
@@ -63,7 +70,7 @@ export function holdsTogether(state: WorldState, edits: readonly TileEdit[]): bo
     if (isRiver(m.water[i]!) !== isRiver(g.water[i]!)) river = true;
     if (g.water[i]) {
       if (g.height[i] !== 0) return false;
-      if ((e.tree ?? m.tree[i]) || g.road[i]) return false;
+      if ((e.tree ?? m.tree[i]) || (g.road[i] && !e.ford)) return false;
     }
     if (g.height[i]! > MAX_HEIGHT - 1) return false;
     for (const n of beside(i)) {
@@ -119,8 +126,53 @@ function open(
 export function cutsOff(state: WorldState, edits: readonly TileEdit[]): boolean {
   const g = groundAfter(state, edits);
   const gone = new Set<number>();
-  for (const e of edits) if (g.water[e.tile]) gone.add(e.tile);
-  return parts(state, edits, g, decorClosed(state.decor), gone);
+  const closed = decorClosed(state.decor);
+  const shut = new Set(closed);
+  for (const e of edits) {
+    if (g.water[e.tile] && !g.road[e.tile]) gone.add(e.tile);
+    if (e.piece && content.decorById.get(e.piece.def)?.blocksWalking) {
+      gone.add(e.tile);
+      shut.add(e.tile);
+    }
+  }
+  return parts(state, edits, g, closed, shut, gone) || partsRoads(state, edits, g.road);
+}
+
+/**
+ * Whether the town's roads would come apart: carts, porters and everything that reaches by road go by them,
+ * so two ends that were joined by the road that goes must still be joined, and by no more than a few steps
+ * the longer. (The end of a path that leads nowhere joins nothing.)
+ */
+function partsRoads(state: WorldState, edits: readonly TileEdit[], road: Uint8Array): boolean {
+  const taken = new Set<number>();
+  for (const e of edits) if (state.map.road[e.tile] && !road[e.tile]) taken.add(e.tile);
+  if (taken.size === 0) return false;
+  const ends: number[] = [];
+  for (const t of taken)
+    for (const n of beside(t)) if (road[n] && !taken.has(n) && !ends.includes(n)) ends.push(n);
+  for (let i = 1; i < ends.length; i++) {
+    const before = byRoad(state.map.road, ends[i]!, ends[0]!, 400);
+    if (before >= 0 && byRoad(road, ends[i]!, ends[0]!, before + ROUND_BY_ROAD) < 0) return true;
+  }
+  return false;
+}
+
+/** Steps along the roads from one tile to another, or -1 when it is more than `most` of them. */
+function byRoad(road: Uint8Array, from: number, to: number, most: number): number {
+  const steps = new Map<number, number>([[from, 0]]);
+  const queue = [from];
+  for (let h = 0; h < queue.length; h++) {
+    const t = queue[h]!;
+    if (t === to) return steps.get(t)!;
+    const d = steps.get(t)! + 1;
+    if (d > most) continue;
+    for (const n of beside(t)) {
+      if (!road[n] || steps.has(n)) continue;
+      steps.set(n, d);
+      queue.push(n);
+    }
+  }
+  return -1;
 }
 
 /** Whether ground that was joined near the change is in pieces after it. */
@@ -129,6 +181,7 @@ function parts(
   edits: readonly TileEdit[],
   g: Ground,
   closed: ReadonlySet<number>,
+  shut: ReadonlySet<number>,
   gone: ReadonlySet<number>,
 ): boolean {
   let x0 = S;
@@ -164,7 +217,7 @@ function parts(
   }
   if (rim.length < 2) return false;
   const before = pieces(state, m, m.height, closed, rim, inside);
-  const after = pieces(state, g, g.height, closed, rim, inside);
+  const after = pieces(state, g, g.height, shut, rim, inside);
   for (let i = 1; i < rim.length; i++)
     for (let j = 0; j < i; j++)
       if (before.get(rim[i]!) === before.get(rim[j]!) && after.get(rim[i]!) !== after.get(rim[j]!))

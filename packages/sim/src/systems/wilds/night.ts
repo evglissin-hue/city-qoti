@@ -1,13 +1,18 @@
 // The night before the fourth day of winter. One after another, some hours apart, each of the three does
 // what it said it would; or is found to have been talked out of it. In the morning the town goes out to
 // look, the place has a name, and it goes into the Chronicle.
-import { WILDS } from '@qoti/content';
+import { content, WILDS } from '@qoti/content';
 import { MAP_SIZE } from '../../constants';
 import type { TickCtx, WildMove, WorldState } from '../../contracts';
 import { wildsView } from '../../view/wilds';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
-import { changeGround } from './change';
+import { Terrain } from '../../map/layers';
+import { effectsChanged } from '../effects/api';
+import { decorTile } from '../marks/api';
+import { FERTILITY_TOP } from '../weather/silt';
+import { changeGround, liftPieces } from './change';
+import { effectsOf } from './effects';
 import { recountAnswers, stands, yearOf } from './foretell';
 import { nameFor } from './names';
 import { spend } from './regard';
@@ -57,6 +62,8 @@ export function makeMove(state: WorldState, ctx: TickCtx, move: WildMove): void 
   move.was = changeGround(state, ctx, move.tiles, turn.edits(state, move));
   move.standing = 'made';
   turn.after?.(state, ctx, move);
+  const bends = effectsOf([move.turn]);
+  if (bends.length > 0) effectsChanged(state, bends);
   if (!move.gift) spend(state, move.power, WILDS.spent);
 }
 
@@ -90,6 +97,32 @@ export function thaw(state: WorldState): void {
       ...(m.name !== undefined && { name: m.name }),
     });
   }
+  const bends = effectsOf(w.moves.filter((m) => m.standing === 'made').map((m) => m.turn));
   w.moves = [];
   w.deeds = [];
+  if (bends.length > 0) effectsChanged(state, bends);
+}
+
+/** What snow leaves behind it where it lay till May: wet ground, and flowers nobody sowed. */
+const MELT_SOIL = 15;
+
+/** The first of May: a drift that was laid at midwinter has gone into the ground, and the ground is the better for it. */
+export function melt(state: WorldState, ctx: TickCtx): void {
+  const lying = state.decor.filter((d) => content.decorById.get(d.def)?.tags.includes('snowdrift'));
+  if (lying.length === 0) return;
+  const tiles = [...new Set(lying.map(decorTile))].sort((a, b) => a - b);
+  liftPieces(state, ctx, lying);
+  const m = state.map;
+  changeGround(
+    state,
+    ctx,
+    tiles,
+    tiles
+      .filter((t) => !m.road[t] && !m.occupant[t] && !m.water[t])
+      .map((tile) => ({
+        tile,
+        terrain: Terrain.meadow,
+        fertility: Math.min(FERTILITY_TOP, m.fertility[tile]! + MELT_SOIL),
+      })),
+  );
 }

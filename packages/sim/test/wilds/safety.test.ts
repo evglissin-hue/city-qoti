@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE_FP } from '../../src/constants';
 import type { WildMove, WorldState } from '../../src/contracts';
 import { Road, Terrain, Water } from '../../src/map/layers';
+import { doorFront } from '../../src/rules/reach';
 import { worldIndex } from '../../src/state/worldIndex';
 import { placeIndex } from '../../src/systems/places/index';
 import { bumpPlaceInputs } from '../../src/systems/places/inputs';
@@ -107,6 +108,19 @@ describe('the safety checks', () => {
     s.map.road[span] = 0;
     s.networkVersion++;
     expect(hurts(before, s, [made([span])], 'x').join()).toMatch(/a bridge went/);
+  });
+
+  it('notice a door the carts can no longer get to', () => {
+    expect(
+      found((s) => {
+        // Every road tile round one front door, but the door's own.
+        const b = s.buildings.find((x) => x.def === 'cottage' && s.map.road[doorFront(x)]! > 0)!;
+        const door = doorFront(b);
+        const tiles = [door - 1, door + 1, door - S, door + S].filter((i) => s.map.road[i]);
+        for (const i of tiles) s.map.road[i] = 0;
+        return tiles;
+      }),
+    ).toMatch(/no road goes to cottage/);
   });
 
   it('notice a place gone, and what it remembered', () => {

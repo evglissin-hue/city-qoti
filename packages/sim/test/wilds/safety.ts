@@ -5,9 +5,9 @@
 import { content } from '@qoti/content';
 import { MAP_SIZE, TILE_FP } from '../../src/constants';
 import type { WildMove, WorldState } from '../../src/contracts';
-import { Road, Terrain, Water } from '../../src/map/layers';
+import { Flags, Road, Terrain, Water } from '../../src/map/layers';
 import { circleHitsTile } from '../../src/rules/geometry';
-import { decorClosed, doorReached, townReach, townSources } from '../../src/rules/reach';
+import { decorClosed, doorFront, doorReached, townReach, townSources } from '../../src/rules/reach';
 import { gateTiles } from '../../src/rules/wall';
 import { worldIndex } from '../../src/state/worldIndex';
 import { placeIndex } from '../../src/systems/places/index';
@@ -140,9 +140,12 @@ export function hurts(
   for (const b of state.buildings)
     if (before.doors.includes(b.id))
       say(doorReached(reach, reader, b), `nobody can walk to the door of ${b.def} ${b.id}`);
+  // (Under the water, or under something that stands where the move said it would, nobody walks.)
+  const shut = decorClosed(state.decor);
   for (let i = 0; i < S * S; i++)
-    if (before.reach[i] && !reach[i] && !(theirs.has(i) && m.water[i]))
+    if (before.reach[i] && !reach[i] && !(theirs.has(i) && (m.water[i] || shut.has(i))))
       say(false, `nobody can walk to ${i} any more`);
+  out.push(...roadFaults(before, state, label));
 
   // Every place is where it was, can be walked to, and remembers what it remembered.
   const places = placeIndex(state);
@@ -170,7 +173,8 @@ export function hurts(
     say((m.terrain[i] === Terrain.water) === wet, `terrain ${m.terrain[i]} and water ${m.water[i]} at ${i}`);
     if (wet) {
       say(m.height[i] === 0, `water at level ${m.height[i]} at ${i}`);
-      say(!m.tree[i] && !m.road[i] && !m.zone[i], `something in the water at ${i}`);
+      const stones = (m.flags[i]! & Flags.ford) !== 0;
+      say(!m.tree[i] && (!m.road[i] || stones) && !m.zone[i], `something in the water at ${i}`);
     }
     for (const j of [i - 1, i + 1, i - S, i + S]) {
       const now = Math.abs(m.height[i]! - m.height[j]!);
@@ -212,6 +216,42 @@ export function hurts(
     const soil = x.tiles.filter((i) => m.fertility[i]! > before.layers.fertility[i]!).length;
     const pieces = state.decor.filter((d) => !before.decor.has(d.id)).length;
     say(dry + trees + stones + soil + pieces > 0, `${x.turn} took and left nothing`);
+  }
+  return out;
+}
+
+/** Steps by road from the town's stores and hall to every tile, -1 where no road goes. */
+function byRoad(road: Uint8Array | Int32Array, from: readonly number[]): Int32Array {
+  const steps = new Int32Array(S * S).fill(-1);
+  const queue: number[] = [];
+  for (const t of from) {
+    if (!road[t] || steps[t]! >= 0) continue;
+    steps[t] = 0;
+    queue.push(t);
+  }
+  for (let h = 0; h < queue.length; h++) {
+    const t = queue[h]!;
+    for (const n of [t - 1, t + 1, t - S, t + S]) {
+      if (n < 0 || n >= S * S || !road[n] || steps[n]! >= 0) continue;
+      steps[n] = steps[t]! + 1;
+      queue.push(n);
+    }
+  }
+  return steps;
+}
+
+/** Doors the carts could get to by road and cannot now, or only by a long way round. */
+function roadFaults(before: Standing, state: WorldState, label: string): string[] {
+  const from = townSources(state.buildings);
+  const then = byRoad(before.layers.road, from);
+  const now = byRoad(state.map.road, from);
+  const out: string[] = [];
+  for (const b of state.buildings) {
+    const door = doorFront(b);
+    if (then[door]! < 0) continue;
+    if (now[door]! < 0) out.push(`${label}: no road goes to ${b.def} ${b.id} any more`);
+    else if (now[door]! > then[door]! + 12)
+      out.push(`${label}: ${b.def} ${b.id} is ${now[door]} steps by road, and was ${then[door]}`);
   }
   return out;
 }

@@ -9,7 +9,7 @@
 // town claims to know what a river thinks, but everybody has a view.
 import type { TownEffect } from './effects';
 import type { AskWords } from './table';
-import type { ChronicleTemplate } from './types';
+import type { ChronicleTemplate, DecorDef } from './types';
 
 export type WildPowerId = 'river' | 'wood' | 'hill';
 
@@ -25,6 +25,8 @@ export const WILDS = {
   madeDay: 4,
   /** The hours of the night before it, in the order they move: before midnight, and after. */
   nightHours: [23, 1, 3],
+  /** A drift lies until this day of spring: the first of May. */
+  meltDay: 5,
   /** Days in a month: a regard is made up when one turns. */
   monthDays: 2,
   /** A month's drift toward no opinion at all, in hundredths of the regard, and at the least. */
@@ -493,6 +495,38 @@ export interface WildTurnDef {
 }
 
 export const wildTurns: readonly WildTurnDef[] = [
+  // --- The river
+  {
+    id: 'backwater',
+    power: 'river',
+    gift: true,
+    name: 'A backwater',
+    weight: 9,
+    want: 3,
+    told: [
+      'It has been looking for somewhere to sit down, and has settled on the low ground {where}.',
+      'It means to open a side room {where}: still water, reeds down one wall, and no hurry in it.',
+    ],
+    answer: [
+      '{Want} trees or beds of reeds about the place by winter, and it will make a proper room of it.',
+      'It likes a bit of company at its elbow: {want} trees or beds of reeds round where it is marked.',
+    ],
+    answered: ['It has seen what you planted round it, and is planning on more reeds than it first said.'],
+    made: [
+      'There is a room of still water {where} this morning, with reeds in it, and two ducks who say they booked.',
+      'The river has put in a backwater {where}. It is the first time anybody has known it to stop.',
+    ],
+    stayed: ['It looked in at the low ground {where}, found somebody there before it, and went home to bed.'],
+    names: ['The Still End', "{Who}'s Backwater", 'The Duck Parlor', 'The Quiet Room', '{Who} Slack'],
+    card: {
+      text: [
+        'The river would like a side room, and has marked one out.',
+        'There is a backwater coming at midwinter.',
+      ],
+      closes: ['{N} trees or beds of reeds round the place, and it will do the thing properly.'],
+    },
+    tool: { tool: 'tree', variant: 'willow' },
+  },
   {
     id: 'bank',
     power: 'river',
@@ -535,6 +569,212 @@ export const wildTurns: readonly WildTurnDef[] = [
     tool: { tool: 'tree', variant: 'willow' },
   },
   {
+    id: 'island',
+    power: 'river',
+    gift: true,
+    name: 'An island',
+    weight: 8,
+    want: 3,
+    told: [
+      'It has been saving up gravel {where}, and means to have an island out of it by midwinter.',
+      'It is going to go round both sides of something {where}. It has not said of what.',
+    ],
+    answer: [
+      '{Want} more trees along the banks there, and the willow on it will come up grown.',
+      'It likes to be looked at through something: {want} more trees on the banks there.',
+    ],
+    answered: ['It approves of the trees. The willow it has in mind is a good deal bigger than it was.'],
+    made: [
+      'There is an island {where}, with a willow on it. Nobody can get to it, and everybody has somewhere they would put a bench.',
+      'The river goes round both sides of something {where} this morning. It is gravel, mostly, and one willow, and it is dry.',
+    ],
+    stayed: ['It had the gravel ready {where}, and then nowhere to put it down.'],
+    names: ['The Ait', "{Who}'s Island", 'Willow Ait', 'Little Norway', 'The {who} Isles'],
+    card: {
+      text: [
+        'The river is planning an island.',
+        'There is an island coming, and the river is choosing its willow.',
+      ],
+      closes: ['{N} more trees on the banks there, and the willow on it comes up grown.'],
+    },
+    tool: { tool: 'tree', variant: 'willow' },
+  },
+  {
+    id: 'silt',
+    power: 'river',
+    gift: true,
+    name: 'A night of silt',
+    weight: 9,
+    want: 4,
+    told: [
+      'It means to come up over the low ground {where} for one night, and to leave something behind when it goes.',
+      'It has a present for the soil {where}. It is mud, but it is very good mud.',
+    ],
+    answer: [
+      '{Want} lengths of hedge or fence round it by winter would catch the best of it.',
+      'It comes and goes in a night: {want} lengths of hedge or fence there, and more of it stays.',
+    ],
+    answered: ['There is something there to catch it now. It is bringing the good stuff.'],
+    made: [
+      'The river was up over the ground {where} in the night and home before breakfast. The soil is black, and as deep as a spade.',
+      'It has been and gone. There is a hand of new earth {where}, laid as flat as a tablecloth.',
+    ],
+    stayed: ['It came to the edge of the ground {where} with its arms full, and took it all home again.'],
+    names: ['The Black Acre', "{Who}'s Best", 'The Good End', 'Pudding Field', 'The {who} Loam'],
+    card: {
+      text: ['The river means to leave a night of good silt on the low ground.'],
+      closes: ['{N} lengths of hedge or fence round it would catch the best of it.'],
+    },
+    tool: { tool: 'fence', variant: 'hedge' },
+  },
+  {
+    id: 'stones',
+    power: 'river',
+    gift: true,
+    name: 'Stepping stones',
+    weight: 9,
+    want: 2,
+    told: [
+      'It means to move its shoal {where}, so that anybody with dry nerves could walk across.',
+      'It has been putting stones by {where}, about a stride apart. That is not how stones fall.',
+    ],
+    answer: [
+      'A path to the water there, {want} more steps of it, and it will be a way to somewhere.',
+      'Bring a path down to it: {want} more steps, within three of where it is marked.',
+    ],
+    answered: ['The path is down to the water. It is only waiting for the night.'],
+    made: [
+      'There is a line of flat stones across the river {where}. The children were over it before anybody had said not to.',
+      'You can cross {where} now, in good shoes, one at a time. The river has left the stones about a stride apart.',
+    ],
+    stayed: ['It counted the stones {where}, found somebody was using the place, and put them back.'],
+    names: ["{Who}'s Strides", 'The Dry Crossing', 'The Ten Steps', 'Tiptoe', 'The {who} Stones'],
+    card: {
+      text: ['The river is putting stepping stones across at midwinter.'],
+      closes: ['A path down to the water there: {n} more steps of it, and it will be a way over.'],
+    },
+    tool: { tool: 'path' },
+  },
+  // --- The wood
+  {
+    id: 'corner',
+    power: 'wood',
+    gift: false,
+    name: 'A corner of a field',
+    weight: 10,
+    want: 4,
+    told: [
+      'It wants a corner of the field {where}. It says it was the wood before it was the field.',
+      'It has been looking over the edge of the field {where} since the spring, and at midwinter it means to step in.',
+    ],
+    answer: [
+      '{Want} lengths of hedge or fence along that corner by winter would settle it.',
+      'It respects a hedge: {want} lengths of hedge or fence along that corner.',
+    ],
+    answered: ['There is a hedge there now. It has decided the field was a field all along.'],
+    made: [
+      'The wood has taken the corner of the field {where}. There are young trees standing in the furrows, looking as if they had paid.',
+      'A corner of the field {where} is wood again. It will be a copse in two years, and there are worse things to have at the end of a field.',
+    ],
+    stayed: [
+      'It got as far as the hedge {where}, and stood there most of the night.',
+      'It was going to have the corner {where}, and found it had been fenced. It is telling people it never wanted it.',
+    ],
+    names: ["{Who}'s Copse", 'The Rent', 'Back Corner', 'The {who} Copse', 'The Wood Again'],
+    card: {
+      text: [
+        'The wood wants a corner of a field back.',
+        'A corner of a field has been marked, and the wood did the marking.',
+      ],
+      closes: ['{N} lengths of hedge or fence along it would settle the matter.'],
+    },
+    tool: { tool: 'fence', variant: 'hedge' },
+  },
+  {
+    id: 'deer',
+    power: 'wood',
+    gift: true,
+    name: 'Deer for the winter',
+    weight: 9,
+    want: 3,
+    told: [
+      'It means to send its deer down for the winter, to the grass {where}. They have been to look at it already.',
+      'There are slots in the grass {where}: small neat feet, coming and going. It is thinking of letting them stay.',
+    ],
+    answer: [
+      'Deer like something to stand behind: {want} lengths of hedge or trees about the place by winter.',
+      '{Want} lengths of hedge or trees round that grass, and they will be there the first morning.',
+    ],
+    answered: ['They have something to stand behind. They are as good as here.'],
+    made: [
+      'There were deer on the grass {where} at first light. They looked at the town for some time and decided to stay.',
+      'The deer have come down {where} for the winter. They do not mind being looked at, if it is done quietly.',
+    ],
+    stayed: ['The deer came down as far as {where} in the night, saw a light, and went home.'],
+    names: ['The Deer Lawn', "{Who}'s Lawn", 'Soft Feet', 'The Looking Grass', 'Quiet Side'],
+    card: {
+      text: ['The wood is thinking of sending its deer down for the winter.'],
+      closes: ['{N} lengths of hedge or trees about the place, and they will be there at first light.'],
+    },
+    tool: { tool: 'fence', variant: 'hedge' },
+  },
+  {
+    id: 'giant',
+    power: 'wood',
+    gift: true,
+    name: 'A fallen giant',
+    weight: 8,
+    want: 3,
+    told: [
+      'It means to give up one of its old ones, {where}. It has been standing there with its hand on the wall for years.',
+      'One of the great trees {where} is going to lie down at midwinter. The wood has given its permission.',
+    ],
+    answer: [
+      '{Want} young trees set about it by winter, and it will leave one of its own in the hole.',
+      'It would like to see who comes next: {want} young trees near it.',
+    ],
+    answered: ['There are young ones round its feet. It can go easily now.'],
+    made: [
+      'The old tree {where} came down in the night, all three lengths of it. It is timber, or it is a seat. Nobody has to decide today.',
+      'It was the wood you heard. One of the great trees {where} is lying in the grass, and the beetles have been told.',
+    ],
+    stayed: ['It was going to lie down {where}, and has decided on another year.'],
+    names: ["{Who}'s Bench", 'The Old Fellow', 'The Long Seat', 'Where It Fell', 'The Lie-Down'],
+    card: {
+      text: ["One of the wood's great trees means to lie down at midwinter."],
+      closes: ['{N} young trees near it, and it will leave one of its own in the hole.'],
+    },
+    tool: { tool: 'tree', variant: 'oak' },
+  },
+  {
+    id: 'overgrown',
+    power: 'wood',
+    gift: false,
+    name: 'A path nobody walked',
+    weight: 9,
+    want: 1,
+    told: [
+      'It has counted the feet on the path {where}, and it did not take long. At midwinter it means to have it back.',
+      'Nobody has walked the path {where} since it can remember. It is going to put something on it.',
+    ],
+    answer: [
+      'A path with a seat on it is a path somebody walks. One would do, or a lantern.',
+      'Put a seat or a lantern along it, and it will take the hint.',
+    ],
+    answered: ['There is something along it now. It is prepared to believe that people are coming.'],
+    made: [
+      'The path {where} is gone. There are ferns on it to the knee, and brambles over the lot, which are at least in fruit.',
+      'The wood has closed the path {where}. It has left the brambles by way of an apology, and they are very good ones.',
+    ],
+    stayed: ['It was about to close the path {where} when it noticed somebody had furnished it.'],
+    names: ['The Lost Path', "{Who}'s Long Way Round", 'Formerly', 'Bramble End', 'Nobody Walk'],
+    card: {
+      text: ['The wood is about to close a path nobody walks.'],
+      closes: ['A seat or a lantern along it would show that somebody means to.'],
+    },
+    tool: { tool: 'decor', variant: 'bench' },
+  },
+  {
     id: 'saplings',
     power: 'wood',
     gift: true,
@@ -568,6 +808,151 @@ export const wildTurns: readonly WildTurnDef[] = [
     },
     tool: { tool: 'tree', variant: 'birch' },
   },
+  // --- The hill
+  {
+    id: 'drift',
+    power: 'hill',
+    gift: false,
+    name: 'A drift till May',
+    weight: 9,
+    want: 4,
+    told: [
+      'It means to put all its snow down in one place this winter, {where}, and to leave it there till May.',
+      'There is a cold patch {where} that was not there last week. It is saving the place.',
+    ],
+    answer: [
+      'Snow lies where the wind drops it: {want} lengths of hedge or fence near there would drop it elsewhere.',
+      '{Want} lengths of hedge or fence about the place by winter, and it will blow over.',
+    ],
+    answered: [
+      'The wind breaks before it gets there now. The hill will have to put its snow away as other hills do.',
+    ],
+    made: [
+      'There is a drift {where} as high as a gate. It will be there till May, and there is already a queue of children at the top.',
+      'All of it is in one place, {where}. The hill has done it on purpose, and the children would like it thanked.',
+    ],
+    stayed: ['The wind got up {where} in the night, met the hedge, and lost interest.'],
+    names: ['The Cold Shoulder', "{Who}'s Drift", 'May Bank', 'The Long White', 'Last to Go'],
+    card: {
+      text: ['The hill is saving a place for a drift, and means to leave it till May.'],
+      closes: ['{N} lengths of hedge or fence near there, and the snow drops somewhere else.'],
+    },
+    tool: { tool: 'fence', variant: 'hedge' },
+  },
+  {
+    id: 'ledge',
+    power: 'hill',
+    gift: true,
+    name: 'A ledge of good stone',
+    weight: 9,
+    want: 1,
+    told: [
+      'It means to take its coat off {where}. There is stone under it, and it thinks you should have some.',
+      'There is a crack in the turf {where}, as straight as a drawer. It is going to open it.',
+    ],
+    answer: [
+      'A path up to it by winter, and it will have some of it lying loose for you.',
+      'It would rather not have to shout: bring a path to within two steps of it.',
+    ],
+    answered: ['There is a way up to it. It is getting the good pieces to the front.'],
+    made: [
+      'The turf has slid off the hill {where} like a blanket. There is a ledge of good stone under it, laid in courses.',
+      'The hill has bared a ledge {where}. It is as large as a quarry, by what is certainly a coincidence.',
+    ],
+    stayed: ['It had one arm out of its coat {where}, and thought better of it with people about.'],
+    names: ["{Who}'s Ledge", 'The Pantry Shelf', 'The Stone Drawer', 'Cold Shelf', 'The {who} Courses'],
+    card: {
+      text: ['The hill has some good stone it would like you to have.'],
+      closes: ['A path up to within two steps of it, and some of it will be lying loose.'],
+    },
+    tool: { tool: 'path' },
+  },
+  {
+    id: 'menhir',
+    power: 'hill',
+    gift: true,
+    name: 'A standing stone',
+    weight: 8,
+    want: 1,
+    told: [
+      'It means to stand something up {where}. It has been lying down for some thousands of years and would like to stretch.',
+      'The grass has gone round in a ring {where}, and nothing will settle on it. Something is coming up.',
+    ],
+    answer: [
+      'Somewhere to sit within four steps of it by winter, and it will not come alone.',
+      'It would like to be sat with: a seat, within four steps of the ring.',
+    ],
+    answered: ['There is somewhere to sit. It is bringing a friend.'],
+    made: [
+      'There is a stone standing {where}, twice as tall as anybody, and it has been there a very long time. It was not there yesterday.',
+      'Nobody remembers the stone {where}, and everybody has started saying they do.',
+    ],
+    stayed: ['It stood up {where} in the night, saw that the place was taken, and lay down again.'],
+    names: ['The Old Uncle', "{Who}'s Stone", 'The Odd One', 'The Long Thinker', 'Him Up There'],
+    card: {
+      text: ['The hill means to stand something up, and would like it sat with.'],
+      closes: ['A seat within four steps of the ring in the grass.'],
+    },
+    tool: { tool: 'decor', variant: 'bench' },
+  },
+  {
+    id: 'slip',
+    power: 'hill',
+    gift: false,
+    name: 'A slip across a path',
+    weight: 10,
+    want: 4,
+    told: [
+      'It is tired of holding up the slope {where}, and at midwinter it means to put it down. There is a path in the way.',
+      'There is a crack in the turf above the path {where}, and it is wider than it was on Monday.',
+    ],
+    answer: [
+      '{Want} more trees on that slope by winter, and there will be something to hold it with.',
+      'It has nothing to hold on by: {want} more trees on the slope above the path.',
+    ],
+    answered: ['There are roots in the slope. It finds it can manage after all.'],
+    made: [
+      'The slope {where} has come down across the path. There is a way round, and in the way there are some tons of good stone.',
+      'The hill put its slope down in the night, {where}. The path is under it. So is nobody, and the stone is yours for the asking.',
+    ],
+    stayed: [
+      'It let go of the slope {where} in the night, and the slope stayed where it was. It was very surprised.',
+    ],
+    names: ['The Slip', "{Who}'s Landing", 'The Shrug', 'Where It Let Go', 'The {who} Slip'],
+    card: {
+      text: ['The hill means to let a slope go, across a path.'],
+      closes: ['{N} more trees on the slope above it would give it something to hold on by.'],
+    },
+    tool: { tool: 'tree', variant: 'pine' },
+  },
+  {
+    id: 'spring',
+    power: 'hill',
+    gift: true,
+    name: 'A spring',
+    weight: 9,
+    want: 1,
+    told: [
+      'The turf has gone soft {where}. It has some water it was keeping, and it means to let you have it.',
+      'It has been listening to something {where} all summer, and at midwinter it means to let it out.',
+    ],
+    answer: [
+      'Somewhere to sit and listen to it by winter, within three steps, and it will run all the better.',
+      'A spring likes an audience: a seat within three steps of the soft place.',
+    ],
+    answered: ['There is somewhere to sit and hear it. It has been practicing.'],
+    made: [
+      'There is a spring {where}, coming up in a bowl of stone as clear as nothing at all. The homes near it have been to fetch some.',
+      'The hill has opened a spring {where}. It has not stopped to breathe since, and nobody has asked it to.',
+    ],
+    stayed: ['It had its hand on the tap {where}, and then found somebody standing on it.'],
+    names: ["{Who}'s Spring", 'The Cold Tap', 'Clear Spring', "The Hill's Kettle", 'The {who} Rill'],
+    card: {
+      text: ['The hill has a spring it means to open, and would like an audience.'],
+      closes: ['A seat within three steps of the soft place in the turf.'],
+    },
+    tool: { tool: 'decor', variant: 'bench' },
+  },
 ];
 
 export const wildTurnById: ReadonlyMap<string, WildTurnDef> = new Map(wildTurns.map((t) => [t.id, t]));
@@ -580,10 +965,167 @@ export const WILD_PARTS = {
   shoal: 1,
   /** A tree comes up. */
   sapling: 2,
+  /** An island of gravel, and the tile of it the willow stands on. */
+  isle: 3,
+  willow: 4,
+  /** Soil the river laid down. */
+  silt: 5,
+  /** Still water, and still water with reeds in it. */
+  pond: 6,
+  reeds: 7,
+  /** A stone to step on, and where one steps off. */
+  stone: 8,
+  landing: 9,
+  /** Grass the deer keep short. */
+  lawn: 10,
+  /** The fallen tree: its roots, its trunk and its crown. */
+  roots: 11,
+  trunk: 12,
+  crown: 13,
+  /** Field gone back to the wood. */
+  copse: 14,
+  /** Path gone back to it, and the tile with the brambles on. */
+  overgrown: 15,
+  bramble: 16,
+  /** Where the water comes up, and the ground it keeps green. */
+  spring: 17,
+  damp: 18,
+  /** Stone laid bare. */
+  ledge: 19,
+  /** The stone nobody remembers, and the ring of short grass round it. */
+  menhir: 20,
+  ring: 21,
+  /** Where a slope came from, and where it came to. */
+  scar: 22,
+  spill: 23,
+  /** Snow that means to stay. */
+  drift: 24,
 } as const;
 
-/** What a turn puts in force while it lasts, by its id (systems/wilds/effects.ts). */
-export const wildEffects: Readonly<Record<string, readonly TownEffect[]>> = {};
+/** What a turn puts in force from the night it is made until the thaw, by its id (systems/wilds/effects.ts). */
+export const wildEffects: Readonly<Record<string, readonly TownEffect[]>> = {
+  // Somebody is always out at the edge of the grass with a flask, looking.
+  deer: [{ key: 'wildlife', n: 25 }],
+  // There is a hill to go down on a tray.
+  drift: [{ key: 'mood', n: 2 }],
+};
+
+// --- What stands there afterward -------------------------------------------------------------------
+// Locked and never unlocked: the valley puts them there, and the picker never lists them ('valley-own'). What
+// can be used is had by taking it away, as with anything else of the town's: the Erase tool gives back what a
+// piece is made of, and these are made of timber, fruit and stone. The stones and the spring stay.
+
+const own = (
+  id: string,
+  name: string,
+  over: Omit<DecorDef, 'id' | 'name' | 'lane' | 'art' | 'locked' | 'tags'> & { tags?: string[] },
+): DecorDef => ({
+  id,
+  name,
+  lane: 'hearth',
+  art: { kit: id },
+  locked: true,
+  ...over,
+  tags: ['valley-own', ...(over.tags ?? [])],
+});
+
+export const brambleHeap = own('bramble-heap', 'Brambles, in fruit', {
+  radius: 88,
+  cost: { goods: [['fruit', 10]] },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+  earn: 'The wood puts them where a path was. They are better than most paths.',
+});
+
+export const giantCrown = own('giant-crown', "The giant's crown", {
+  radius: 96,
+  tags: ['deadwood'],
+  cost: { goods: [['firewood', 8]] },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+  earn: 'It fell this way round, which was considerate.',
+});
+
+export const giantRoots = own('giant-roots', "The giant's roots", {
+  radius: 100,
+  blocksWalking: true,
+  tags: ['deadwood'],
+  cost: { goods: [['firewood', 6]] },
+  charm: [{ category: 'nature', value: 3, radius: 2 }],
+  earn: 'Four hundred years of holding on, and then not.',
+});
+
+export const giantTrunk = own('giant-trunk', 'The fallen giant', {
+  radius: 80,
+  blocksWalking: true,
+  tags: ['seat', 'deadwood'],
+  seats: 3,
+  cost: { goods: [['timber', 12]] },
+  charm: [
+    { category: 'nature', value: 4, radius: 3 },
+    { category: 'comfort', value: 3, radius: 2 },
+  ],
+  earn: 'Timber, or a seat for three. Nobody has to decide today.',
+});
+
+export const gravelHeap = own('gravel-heap', 'Heap of river gravel', {
+  radius: 90,
+  tags: ['stone'],
+  cost: { goods: [['stone', 10]] },
+  earn: 'The river washed it, sorted it and left it. It has not sent a bill.',
+});
+
+export const leaningStone = own('leaning-stone', 'Leaning stone', {
+  radius: 60,
+  tags: ['lean-landmark', 'stone'],
+  charm: [{ category: 'view', value: 2, radius: 2 }],
+  earn: 'It came with the other one.',
+});
+
+export const looseStone = own('loose-stone', 'Fallen stone', {
+  radius: 104,
+  tags: ['stone'],
+  cost: { goods: [['stone', 12]] },
+  earn: 'The hill let go of it. It is good stone, and yours for the asking.',
+});
+
+export const lowSnowdrift = own('low-snowdrift', 'The end of the drift', {
+  radius: 120,
+  blocksWalking: true,
+  tags: ['snowdrift'],
+  earn: 'Till May.',
+});
+
+export const snowdrift = own('snowdrift', 'The drift', {
+  radius: 124,
+  blocksWalking: true,
+  tags: ['snowdrift'],
+  charm: [{ category: 'view', value: 1, radius: 2 }],
+  earn: 'Till May.',
+});
+
+export const standingStone = own('standing-stone', 'Standing stone', {
+  radius: 72,
+  blocksWalking: true,
+  tags: ['lean-landmark', 'stone'],
+  charm: [
+    { category: 'view', value: 5, radius: 4 },
+    { category: 'nature', value: 2, radius: 3 },
+  ],
+  earn: 'Nobody remembers putting it there.',
+});
+
+export const valleySpring = own('valley-spring', 'Spring', {
+  radius: 104,
+  blocksWalking: true,
+  tags: ['lean-landmark', 'water-feature'],
+  charm: [
+    { category: 'nature', value: 5, radius: 4 },
+    { category: 'comfort', value: 3, radius: 3 },
+  ],
+  earn: 'The hill had been keeping it.',
+});
+
+/** Homes a spring is water for: a small well's worth, that nobody had to dig. */
+export const SPRING = { piece: 'valley-spring', radius: 13, capacity: 24 } as const;
 
 /** What the town did, as a name for where it was answered. {n} is how many. */
 export const wildReasonNames: Readonly<Record<string, readonly string[]>> = {
