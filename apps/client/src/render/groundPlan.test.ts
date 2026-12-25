@@ -3,7 +3,7 @@ import { content } from '@qoti/content';
 import { MAP_SIZE } from '@qoti/sim';
 import { BoxGeometry, Matrix4 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { footingOf, GroundPlan, PLAN_TEXELS, PLAN_TOP, rowFooting, type Footing } from './groundPlan';
+import { FLOOR, footingOf, GroundPlan, PLAN_TEXELS, PLAN_TOP, rowFooting, type Footing } from './groundPlan';
 
 const noTrees = new Uint8Array(MAP_SIZE * MAP_SIZE);
 const box = (w: number, h: number, d: number, y = 0): Footing =>
@@ -39,6 +39,15 @@ describe('the ground plan', () => {
     p.set('eave', box(2, 0.1, 2, 0.8), at(20, 20));
     p.update();
     expect(covered(p, 18, 18, 22, 22)).toBe(0);
+  });
+
+  it('has the floor of a yard, where nothing stands and no grass grows', () => {
+    const p = new GroundPlan(noTrees);
+    p.set('yard', box(2, 0.02, 2), at(20, 20));
+    p.update();
+    expect(p.at(20, 20)).toBe(FLOOR);
+    expect(p.topAt(20, 20)).toBe(0);
+    expect(p.at(21.3, 20)).toBe(0);
   });
 
   it('keeps a wall whole at any turn', () => {
