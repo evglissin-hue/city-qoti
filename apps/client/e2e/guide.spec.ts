@@ -242,12 +242,16 @@ for (const [kind, typed, salutation, first] of [
     await baseExpect(letter).not.toContainText('Dear both');
     // Following what it points at ends with the thing in hand.
     await p.getByTestId('guide-letter-close').click();
-    for (let i = 0; i < 6; i++) {
-      if ((await p.getByTestId('guide-card').getAttribute('data-turn')) !== 'take') break;
-      const target = await p.getByTestId('guide-outline').getAttribute('data-target');
+    const card = p.getByTestId('guide-card');
+    const outline = p.getByTestId('guide-outline');
+    for (let i = 0; i < 6 && (await card.getAttribute('data-turn')) === 'take'; i++) {
+      const target = await outline.getAttribute('data-target');
       await p.getByTestId(target!).first().click();
-      await p.waitForTimeout(400);
+      // Not again before it has moved on: pressed twice, a tray that has just opened is shut.
+      await expect
+        .poll(async () => ((await outline.count()) ? outline.getAttribute('data-target') : null))
+        .not.toBe(target);
     }
-    await expect(p.getByTestId('guide-card')).toHaveAttribute('data-turn', 'use');
+    await expect(card).toHaveAttribute('data-turn', 'use');
   });
 }
