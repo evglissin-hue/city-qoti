@@ -217,6 +217,7 @@ export const copy = {
       ['Pinch, or the wheel', 'Zoom'],
       ['Right-drag', 'Turn the view with a mouse'],
       ['Shift + two fingers', 'Turn the view on a trackpad (Q and E too)'],
+      ['F and G', 'Tilt the view: up over the roofs, or down to the street'],
       ['Tab', 'Swap between Hearth and Ledger'],
       ['Space', 'Pause or resume time'],
       ['1, 2, 3', 'Set your preferred speed'],

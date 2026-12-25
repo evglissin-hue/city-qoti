@@ -216,9 +216,18 @@ export interface CameraOrbit {
 }
 
 /**
+ * The keys held down to move the view. They are the camera's alone: one press must never do two
+ * things, so nothing else in the valley may answer to them (`app/keys.test.ts`).
+ */
+export const CAMERA_KEYS: readonly string[] = [
+  ...['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'],
+  ...['q', 'e', 'f', 'g', '+', '=', '-', '_'],
+];
+
+/**
  * Orbit-style camera around a ground target. Mouse: right-drag rotates, middle-drag pans, wheel
  * zooms. Trackpad: two-finger pan, pinch zoom, Shift+two-finger rotate. Keys: WASD or arrows pan,
- * Q and E rotate, T and G tilt, + and - zoom. Left clicks belong to tools.
+ * Q and E rotate, F and G tilt, + and - zoom. Left clicks belong to tools.
  */
 export class CameraController {
   private readonly view: View = {
@@ -340,7 +349,8 @@ export class CameraController {
     }
     on(window, 'keydown', (e) => {
       if (this.asleep || isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      this.keys.add(e.key.toLowerCase());
+      const key = e.key.toLowerCase();
+      if (CAMERA_KEYS.includes(key)) this.keys.add(key);
     });
     on(window, 'keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     on(window, 'blur', () => this.keys.clear());
@@ -720,7 +730,7 @@ export class CameraController {
     }
     if (k.has('q')) this.rotateBy(1.6 * dt, 0);
     if (k.has('e')) this.rotateBy(-1.6 * dt, 0);
-    if (k.has('t')) this.rotateBy(0, 0.9 * dt);
+    if (k.has('f')) this.rotateBy(0, 0.9 * dt);
     if (k.has('g')) this.rotateBy(0, -0.9 * dt);
     if (k.has('+') || k.has('=')) this.zoomBy(Math.exp(-1.4 * dt));
     if (k.has('-') || k.has('_')) this.zoomBy(Math.exp(1.4 * dt));
