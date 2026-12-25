@@ -81,7 +81,9 @@ export function StepCard({
   const [late, setLate] = useState<ReadonlySet<string>>(new Set());
   const now = coachNow(m, list, hands, picked, late);
   const done = (g.tasks ?? []).filter((t) => ticked.includes(t.id));
-  const hidden = session.ui.tableBack.value ? !tucked : tucked && room.narrow;
+  // In a narrow window a tool's tray takes the corner, and the strip lies on the tray: that is when it is wanted.
+  const onTray = tucked && room.narrow ? room.onTray : undefined;
+  const hidden = session.ui.tableBack.value ? !tucked : tucked && room.narrow && onTray === undefined;
   const resting = done.length > 0;
   const turn = resting ? undefined : now?.turn;
   const chalk = !hidden && !folded ? turn?.chalk : undefined;
@@ -118,7 +120,11 @@ export function StepCard({
   if (folded || tucked) {
     return (
       <>
-        <TableCorner session={session} room={room} bare={tucked}>
+        <TableCorner
+          session={session}
+          room={onTray === undefined ? room : { ...room, bottom: onTray }}
+          bare={tucked}
+        >
           <CardStock session={session} face="strip">
             <div class={`guide-card folded lane-${lane}`} {...face}>
               {tucked && !folded && (turn || resting) ? (

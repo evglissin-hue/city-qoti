@@ -37,6 +37,14 @@ describe('the room for the card', () => {
     );
   });
 
+  it('says where a strip can lie on the tray that took the corner', () => {
+    const r = at({ w: 1024, h: 600, row: { left: 196, top: 509 }, tray: { left: 93, top: 452 } });
+    expect(r).toMatchObject({ narrow: true, covered: true });
+    expect(600 - r.onTray!).toBeLessThan(452);
+    expect(600 - r.onTray!).toBeGreaterThan(436);
+    expect(at({}).onTray).toBeUndefined();
+  });
+
   it('stands clear of the map as well where a narrow window brings them together', () => {
     const phone = { w: 390, h: 780, row: { left: 10, top: 680 } };
     const r = at({ ...phone, map: { left: 226, top: 552 } });

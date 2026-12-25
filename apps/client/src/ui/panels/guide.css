@@ -75,6 +75,17 @@
   right: 16px;
 }
 
+/* In a low window the picture gives way, so that the card clears the bars above and below it. */
+@media (max-height: 700px) {
+  .postcard-picture {
+    height: calc(88px * var(--ui-scale));
+  }
+
+  .postcard-sheet .guide-postage {
+    top: calc(64px * var(--ui-scale));
+  }
+}
+
 .postcard-heading {
   display: flex;
   align-items: center;
