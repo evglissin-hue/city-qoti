@@ -1428,9 +1428,17 @@ export class Renderer implements RenderApi {
       width: this.container.clientWidth || 1,
       height: this.container.clientHeight || 1,
       night: this.night.value,
+      light: this.lightOnPage(),
       // Fog takes the paint first, and lines left standing alone would be a coloring book.
       strength: this.penStrength * (1 - 0.65 * this.env.fog.value * Math.min(1, this.viewDistance / 30)),
     });
+  }
+
+  /** Where the sun or the moon stands on the page: to the right and up of its middle. */
+  private lightOnPage(): [number, number] {
+    const e = this.camera.matrixWorld.elements;
+    const s = this.env.sunDir.value;
+    return [s.x * e[0]! + s.y * e[1]! + s.z * e[2]!, s.x * e[4]! + s.y * e[5]! + s.z * e[6]!];
   }
 
   /** The player's pen (Settings), 0 (put down) to 1. */

@@ -138,7 +138,7 @@ const RESTORE_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vec3 c = texture2D(tColor, vUv).rgb;
-    if (uLines > 0.5) c = qPenLay(c, texture2D(tLines, vUv).r);
+    if (uLines > 0.5) c = qPenLay(c, qPenKept(texture2D(tLines, vUv).r));
     gl_FragColor = vec4(c, 1.0);
     gl_FragDepth = texture2D(tDepth, vUv).r;
   }
@@ -151,12 +151,17 @@ const RESTORE_FRAGMENT = /* glsl */ `
 const LINES_FRAGMENT = /* glsl */ `
   ${PEN_GLSL}
   varying vec2 vUv;
+  // The ink at a place, and under it the white (below 0).
+  float lineAt(vec2 uv) {
+    float ink = qPenAt(uv);
+    return ink - qPenWhite(uv, ink);
+  }
   void main() {
     vec2 h = uPenPx * 0.42;
-    float a = qPenAt(vUv) * 0.32
-      + (qPenAt(vUv + vec2(h.x, h.y * 0.45)) + qPenAt(vUv + vec2(-h.x * 0.45, h.y))
-      + qPenAt(vUv + vec2(-h.x, -h.y * 0.45)) + qPenAt(vUv + vec2(h.x * 0.45, -h.y))) * 0.17;
-    gl_FragColor = vec4(a, 0.0, 0.0, 1.0);
+    float a = lineAt(vUv) * 0.32
+      + (lineAt(vUv + vec2(h.x, h.y * 0.45)) + lineAt(vUv + vec2(-h.x * 0.45, h.y))
+      + lineAt(vUv + vec2(-h.x, -h.y * 0.45)) + lineAt(vUv + vec2(h.x * 0.45, -h.y))) * 0.17;
+    gl_FragColor = vec4(qPenKeep(a), 0.0, 0.0, 1.0);
   }
 `;
 
@@ -264,7 +269,7 @@ const RESTORE_SKY_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vec3 c = texture2D(tColor, vUv).rgb * stillSky(vUv);
-    if (uLines > 0.5) c = qPenLay(c, texture2D(tLines, vUv).r);
+    if (uLines > 0.5) c = qPenLay(c, qPenKept(texture2D(tLines, vUv).r));
     gl_FragColor = vec4(c, 1.0);
     gl_FragDepth = texture2D(tDepth, vUv).r;
   }
