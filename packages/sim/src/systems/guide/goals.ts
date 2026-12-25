@@ -123,8 +123,9 @@ function nearPlace(state: WorldState, x: number, z: number, place: string, by: n
 }
 
 /**
- * A footpath of the players' own within `within` tiles (default 3) of the place in `ref` ('bank' or 'landmark'),
- * joined by road or path all the way to the valley gate: one can walk there from the town with clean boots.
+ * A footpath of the players' own, `tiles` of it at least (default 6), that comes within `within` tiles (default 3) of
+ * the place in `ref` ('bank' or 'landmark'), joined by road or path all the way to the valley gate: one can walk there
+ * from the town with clean boots. (A tile of it at the end of a cart lane is not a walk.)
  */
 export function guidePathTo(
   state: WorldState,
@@ -133,6 +134,7 @@ export function guidePathTo(
   ref?: string,
 ): boolean {
   const by = paramOf(params, 'within', 3);
+  const least = paramOf(params, 'tiles', 6);
   const place = (ref ?? 'bank') as GuidePlace;
   const [gx, gz] = state.meta.valleyGate;
   const gate = gz * MAP_SIZE + gx;
@@ -143,26 +145,30 @@ export function guidePathTo(
     const x = i % MAP_SIZE;
     const z = (i - x) / MAP_SIZE;
     if (onFoundingPath(state, x, z) || !nearPlace(state, x, z, place, by)) continue;
-    if (findRoute(state, i, gate, true)) return true;
-    // The rest of this stretch goes nowhere either.
-    stretch(road, i, tried);
+    // Too short a stretch of it, or one that goes nowhere: none of its other tiles will do either.
+    if (stretch(state, i, tried) >= least && findRoute(state, i, gate, true)) return true;
   }
   return false;
 }
 
-/** Every tile of footpath joined to `from`, into `out`. */
-function stretch(road: ArrayLike<number>, from: number, out: Set<number>): void {
+/** The tiles of the players' own footpath joined to `from`, into `out`; returns how many. */
+function stretch(state: WorldState, from: number, out: Set<number>): number {
+  const road = state.map.road;
   const next = [from];
   out.add(from);
+  let n = 0;
   while (next.length > 0) {
     const i = next.pop()!;
+    n++;
     const x = i % MAP_SIZE;
     for (const j of [x > 0 ? i - 1 : -1, x < MAP_SIZE - 1 ? i + 1 : -1, i - MAP_SIZE, i + MAP_SIZE]) {
       if (j < 0 || j >= road.length || out.has(j) || road[j] !== Road.path) continue;
+      if (onFoundingPath(state, j % MAP_SIZE, Math.floor(j / MAP_SIZE))) continue;
       out.add(j);
       next.push(j);
     }
   }
+  return n;
 }
 
 /** `n` pieces (default 1) with a tag within `within` tiles (default 3) of a place, from a `ref` like 'seat@bank'. */

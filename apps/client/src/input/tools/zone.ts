@@ -16,11 +16,10 @@ function zoneable(ctx: ToolContext, x: number, z: number): boolean {
   return !m.road(x, z) && !m.water(x, z) && !m.occupant(x, z);
 }
 
-/** Road worthy of frontage: lanes and streets (carts and shopfronts), not footpaths. */
+/** A road a lot can face: any of them, a footpath too (the sim's surveyor cuts along the busier ones first). */
 function frontageRoad(ctx: ToolContext, x: number, z: number): number {
   if (x < 0 || z < 0 || x >= MAP_SIZE || z >= MAP_SIZE) return 0;
-  const r = ctx.mirror.road(x, z);
-  return r >= Road.lane && ctx.mirror.water(x, z) === Water.none ? r : 0;
+  return ctx.mirror.water(x, z) === Water.none ? ctx.mirror.road(x, z) : 0;
 }
 
 const SIDES: { dx: number; dz: number; door: GroundMark['door'] }[] = [
@@ -32,7 +31,7 @@ const SIDES: { dx: number; dz: number; door: GroundMark['door'] }[] = [
 
 /**
  * A sketch of the lots a zone would get (docs/spec/13-ledger.md, Zoning and growth): walk the
- * zoned tiles that touch a lane or street and cut the zone's first lot shape along the road,
+ * zoned tiles that touch a road and cut the zone's first lot shape along the road,
  * facing it, wherever the whole footprint is zoned and free. The sim's surveyor cuts the
  * real ones hourly; this is the pencil version, and it says so.
  */
@@ -92,7 +91,7 @@ export function previewLots(
       break;
     }
   }
-  return { lots, road: street === Road.street ? 'street' : 'lane' };
+  return { lots, road: street >= Road.street ? 'street' : street === Road.path ? 'footpath' : 'lane' };
 }
 
 /**

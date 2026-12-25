@@ -2,7 +2,7 @@
 // The zone tool (lot preview, paint, unzone, the Village lock) and the plan tool, against
 // the village mocks.
 import { content } from '@qoti/content';
-import { MAP_SIZE, type Command } from '@qoti/sim';
+import { MAP_SIZE, Road, type Command } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
 import type { TilePick } from '../../render/api';
 import { groundMarks } from '../../ui/marks';
@@ -83,10 +83,16 @@ describe('the zone tool', () => {
     for (const l of lots) {
       expect(l).toMatchObject({ z: 51, w, d, door: 'n', ink: zoneInk('shops') });
     }
-    // Ground with no lane or street in front makes no lots.
+    // Ground with no road in front makes no lots.
     const inland = new Set<number>();
     for (let z = 58; z <= 60; z++) for (let x = 42; x <= 49; x++) inland.add(z * MAP_SIZE + x);
     expect(previewLots(ctx, shops, inland).lots).toHaveLength(0);
+    // A footpath is road enough: the town cuts its lots along one, and the sketch says the same.
+    for (let x = 42; x <= 49; x++) session.mirror.layers.road[57 * MAP_SIZE + x] = Road.path;
+    const homes = content.zoneById.get('homes-low')!;
+    const along = previewLots(ctx, homes, inland);
+    expect(along.road).toBe('footpath');
+    expect(along.lots).toHaveLength(8 / homes.lots[0]!.size[0]);
   });
 
   it('paints a dragged box, previews lots while dragging, and unzones with Shift', () => {

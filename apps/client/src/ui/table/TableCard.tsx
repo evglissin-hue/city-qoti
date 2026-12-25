@@ -140,9 +140,18 @@ function useBehind(session: Session): { wants: number; news: number } {
   );
 }
 
-/** The foot of the card: how much more there is, and the turn to it. */
-export function CardFoot({ session, clear = false }: { session: Session; clear?: boolean }) {
+/** The foot of the card: how much more there is, and the turn to it. `quiet` leaves it out while there is nothing. */
+export function CardFoot({
+  session,
+  clear = false,
+  quiet = false,
+}: {
+  session: Session;
+  clear?: boolean;
+  quiet?: boolean;
+}) {
   const { wants, news } = useBehind(session);
+  if (quiet && wants + news === 0) return null;
   return (
     <button
       type="button"

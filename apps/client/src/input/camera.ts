@@ -471,15 +471,20 @@ export class CameraController {
   }
 
   /**
-   * The ground point that puts (x, z) `dx` pixels right of the screen's center at the goal's
-   * yaw and distance (a letter on the left, the town beside it). Moving the look point left along
-   * the screen's right axis moves everything on screen to the right.
+   * The ground point that puts (x, z) `dx` pixels right of the screen's center, and `up` pixels above it, at the
+   * goal's view (a card on the left, the town beside it; a tray along the bottom, the site above it). Moving the
+   * look point left along the screen's right axis moves everything on screen to the right, and moving it toward the
+   * eye moves everything up; the ground lies away from the eye, so it takes more of it to go up than across.
    */
-  offsetFocus(x: number, z: number, dx: number): { x: number; z: number } {
+  offsetFocus(x: number, z: number, dx: number, up = 0): { x: number; z: number } {
     const height = this.el.clientHeight || 1;
     const perPixel = (2 * this.goal.distance * Math.tan(MathUtils.degToRad(FOV / 2))) / height;
-    const yaw = this.goal.yaw;
-    return { x: x - Math.cos(yaw) * dx * perPixel, z: z + Math.sin(yaw) * dx * perPixel };
+    const { yaw, pitch } = this.goal;
+    const back = (up * perPixel) / Math.max(0.2, Math.sin(pitch));
+    return {
+      x: x - Math.cos(yaw) * dx * perPixel + Math.sin(yaw) * back,
+      z: z + Math.sin(yaw) * dx * perPixel + Math.cos(yaw) * back,
+    };
   }
 
   /** The view the camera is settling on (its goal), to put back after a tea break. */

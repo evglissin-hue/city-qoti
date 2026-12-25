@@ -20,7 +20,7 @@ export function GuideSetting({ session }: { session: Session }) {
         }
       />
       <span>
-        {guideCopy.show}{' '}
+        {guideCopy.settingsLine}{' '}
         <span class="muted">
           {session.target.mode === 'solo' ? guideCopy.settingsHintSolo : guideCopy.settingsHint}
         </span>
