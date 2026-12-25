@@ -4,6 +4,15 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-29: P15 Feet, wings and tunes
+
+- Folk walk. Each at a stroll of their own and none in step, where they used to run the town's length level with one another; a load is picked up where it lies, couples and babies keep together, and whoever is late home comes home late (P15).
+- A pause is a pause: folk, carts and the beasts of the yards hold still in the middle of a step, and nobody is heard walking. The river, the trees, the smoke and the birds go on (P15).
+- Birds never stop in the air. A pause, the slow dusk and an evening walk no longer reach them, and 3x no longer hurries them (P15).
+- Sound comes after the camera and not with it: tunes, crowds and crickets come and go over seconds, a fiddler has to be stood by before the soundtrack gives way to him, and stepping round the corner and back is one tune and not three (P15).
+- Trees and grass look less like cut paper from close to: hardly a line round a leaf, leaves inside the crown where there was a smooth green ball, and grass that grows out of the ground it stands on (P15).
+- People walk to their place in a dance or a doorstep scene, and walk back after, where they used to slide (P15).
+
 ## 2026-12-28: V10 Lamp, lawn and lintel
 
 - Lamplight goes where a lamp could throw it: it stops at walls, comes round corners, reaches twice as far where nothing is in its way, and falls out of a window in the window's own shape (V10).
