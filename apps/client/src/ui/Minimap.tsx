@@ -3,6 +3,7 @@
 // the view as a lantern-lit outline, your partner as a colored dot. Click to glide there.
 import { content } from '@qoti/content';
 import { MAP_SIZE, Road, Terrain, Water } from '@qoti/sim';
+import { useComputed } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Session } from '../app/session';
 import type { MirrorChange } from '../state/mirror';
@@ -32,6 +33,27 @@ const ROAD: Record<number, [number, number, number]> = {
 const BUILDING: [number, number, number] = [70, 85, 139];
 const HOME: [number, number, number] = [221, 90, 66];
 
+type Rgb = readonly [number, number, number];
+type Wash = readonly [paint: Rgb, share: number];
+/**
+ * What the year does to the chart (Season 0 spring to 3 winter): the paint laid over the turf, over all of the
+ * land and over the woods, and how much of it. In winter the valley is white and its woods are twigs, so the
+ * chart is too; a hard frost puts ice on the river.
+ */
+const YEAR: readonly { turf?: Wash; land?: Wash; wood?: Wash }[] = [
+  { wood: [[122, 178, 84], 0.45] },
+  {},
+  { turf: [[222, 198, 112], 0.4], wood: [[206, 128, 62], 0.72] },
+  { land: [[238, 241, 248], 0.86], wood: [[150, 158, 178], 0.82] },
+];
+const ICE: Rgb = [206, 226, 238];
+const TURF = new Set<number>([Terrain.grass, Terrain.meadow, Terrain.forestFloor]);
+const over = (c: Rgb, [paint, k]: Wash): [number, number, number] => [
+  c[0] + (paint[0] - c[0]) * k,
+  c[1] + (paint[1] - c[1]) * k,
+  c[2] + (paint[2] - c[2]) * k,
+];
+
 function hexRgb(hex: string): [number, number, number] {
   const v = parseInt(hex.slice(1), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
@@ -43,12 +65,22 @@ export function paintMinimap(session: Session, data: Uint8ClampedArray): void {
   const homes = new Set<number>();
   for (const b of m.buildings.values()) if (content.buildingById.get(b.def)?.housing) homes.add(b.id);
   const L = m.layers;
+  const year = YEAR[m.clock.value.season] ?? {};
+  // Every kind of ground once in today's paints, then the map is only looked up.
+  const ground: Record<number, Rgb> = {};
+  for (const [t, c] of Object.entries(GROUND)) {
+    const wash = year.land ?? (TURF.has(Number(t)) ? year.turf : undefined);
+    ground[Number(t)] = wash ? over(c, wash) : c;
+  }
+  const tree = year.wood ? over(TREE, year.wood) : TREE;
+  const ice: Wash | null = m.weather.value?.frozen ? [ICE, 0.75] : null;
+  const [shallow, deep] = ice ? [over(WATER, ice), over(DEEP, ice)] : [WATER, DEEP];
   for (let i = 0; i < MAP_SIZE * MAP_SIZE; i++) {
     const h = L.height[i] ?? 0;
-    let c = GROUND[L.terrain[i] ?? 0] ?? GROUND[Terrain.grass]!;
+    let c = ground[L.terrain[i] ?? 0] ?? ground[Terrain.grass]!;
     const water = L.water[i] ?? 0;
-    if (water) c = water === Water.riverDeep ? DEEP : WATER;
-    else if (L.tree[i]) c = TREE;
+    if (water) c = water === Water.riverDeep ? deep : shallow;
+    else if (L.tree[i]) c = tree;
     let [r, g, b] = c;
     if (!water) {
       // Higher ground a touch lighter, so the hills read.
@@ -112,6 +144,9 @@ export function Minimap({ session }: { session: Session }) {
   const open = minimapShown(session);
   const cursors = session.ui.cursors.value;
   const seats = session.mirror.seats.value;
+  // The chart is painted in the season's colors, so a new season (or a hard frost) paints it again.
+  const season = useComputed(() => session.mirror.clock.value.season).value;
+  const frozen = useComputed(() => session.mirror.weather.value?.frozen === true).value;
 
   // Repaint on layer and building changes, at most twice a second.
   useEffect(() => {
@@ -135,7 +170,7 @@ export function Minimap({ session }: { session: Session }) {
       off();
       if (pending) clearTimeout(pending);
     };
-  }, [session, open]);
+  }, [session, open, season, frozen]);
 
   // The view outline follows the camera a few times a second (picking is cheap math).
   useEffect(() => {

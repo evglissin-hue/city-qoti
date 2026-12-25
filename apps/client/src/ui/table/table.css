@@ -292,7 +292,8 @@
 .card-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* Two lines on a full card; a narrower one (room.ts, down to 252 px) takes a third before it cuts. */
+  -webkit-line-clamp: 3;
   overflow: hidden;
   line-height: var(--row);
 }

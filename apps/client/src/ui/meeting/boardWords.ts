@@ -4,11 +4,11 @@ import { customById } from '@qoti/content';
 import { DAYS_PER_SEASON, type Meeting, type MeetingView } from '@qoti/sim';
 import type { Mirror } from '../../state/mirror';
 import type { PeekWords } from '../peekWords';
-import { dayOf, filled, titleOf, whenWords } from './meetingState';
+import { dayOf, filled, opensWords, titleOf } from './meetingState';
 
 /** How things stand with the petition that is up: when the hall opens, or whose hand is on what. */
 function standing(m: Mirror, now: Meeting, view: MeetingView): string {
-  if (!view.open) return `The hall opens at two ${whenWords(now.opens, dayOf(m.tick.value))}.`;
+  if (!view.open) return `${opensWords(now.opens, dayOf(m.tick.value))}.`;
   if (now.hands.length === 0) return 'The hall is open, and nobody has laid a hand on it yet.';
   const [seat, side] = now.hands[0]!;
   const who = m.seats.value.find((s) => s.seat === seat)?.name || `Player ${seat + 1}`;

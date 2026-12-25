@@ -2,11 +2,12 @@
 // Village alerts, the rank pennant, plan words and shapes, and the minimap's paint,
 // against the village mocks.
 import { content } from '@qoti/content';
-import { BuildingStatus, MAP_SIZE, type Command, type TrialView } from '@qoti/sim';
+import { BuildingStatus, MAP_SIZE, Water, type Command, type TrialView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computeAlerts, alertsForLens } from './alerts';
 import { paintMinimap } from './Minimap';
+import { mockWeather } from './mocks/seasons';
 import { mockVillageSession } from './mocks/session';
 import { mockCharter, villageIds } from './mocks/village';
 import { editCommand, editSketch, planCovers, planSummary, shapesOf, sketchWith, withoutItem } from './plans';
@@ -292,5 +293,28 @@ describe('words and the minimap', () => {
     expect(hall).not.toEqual(lane);
     expect(shopLot).not.toEqual(grass);
     expect(data[3]).toBe(255);
+  });
+
+  it('turns with the year: gold in autumn, white under snow, ice on a frozen river, the streets still plain', () => {
+    const { session } = mockVillageSession();
+    const m = session.mirror;
+    const river = 3 * MAP_SIZE + 3;
+    m.layers.water[river] = Water.riverDeep;
+    const painted = (season: number, frozen = false) => {
+      m.clock.value = { ...m.clock.value, season: season as 0 | 1 | 2 | 3 };
+      m.weather.value = { ...(m.weather.value ?? mockWeather), frozen } as never;
+      const data = new Uint8ClampedArray(MAP_SIZE * MAP_SIZE * 4);
+      paintMinimap(session, data);
+      const px = (i: number) => [...data.slice(i * 4, i * 4 + 3)] as [number, number, number];
+      return { grass: px(10 * MAP_SIZE + 10), lane: px(50 * MAP_SIZE + 40), river: px(river) };
+    };
+    const summer = painted(1);
+    const autumn = painted(2);
+    const winter = painted(3);
+    expect(autumn.grass[0]).toBeGreaterThan(summer.grass[0]);
+    expect(Math.min(...winter.grass)).toBeGreaterThan(200);
+    expect(winter.lane).toEqual(summer.lane);
+    expect(winter.river).toEqual(summer.river);
+    expect(painted(3, true).river[0]).toBeGreaterThan(winter.river[0] + 40);
   });
 });
