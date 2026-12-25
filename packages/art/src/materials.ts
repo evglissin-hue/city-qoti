@@ -1701,36 +1701,38 @@ ${PANE_FRAGMENT}
 
 // What the years leave, for nothing out of doors is one color for long: damp climbs from the ground and greens
 // what it stays in, rain draws streaks down a wall, the sun bleaches paint in patches and soot deepens
-// others, old plaster lets go of its bricks, and lichen takes to a roof in rounds. years: 0 on what is new to 1 on
-// what is old. Three reads of the noise at most, none of them a new texture.
-vec3 qPatina(vec3 o, int si, vec2 uv, vec2 gx, vec2 gy, float years) {
-  const vec2 BROAD = vec2(0.17);
-  const vec2 DOWN = vec2(1.1, 0.055);
-  float k = (0.35 + 0.65 * years) * uPatternK * uYears;
-  float m = textureGrad(uPat, vec3(uv * BROAD + 0.37 * float(si), ${NOISE_LAYER}.0), gx * BROAD, gy * BROAD).r;
+// others, old plaster cracks and lets go of its bricks, and lichen takes to a roof in rounds. years: 0 on what is new to 1
+// on what is old; fine: how much of all this the eye is near enough to see. One read, all of it in the noise layer's
+// four channels (patterns.ts), and the brick's where plaster has gone.
+vec3 qPatina(vec3 o, int si, vec2 uv, vec2 gx, vec2 gy, float years, float fine) {
+  float k = (0.35 + 0.65 * years) * uPatternK * fine;
+  vec4 w = textureGrad(uPat, vec3(uv * 0.17 + 0.37 * float(si), ${NOISE_LAYER}.0), gx * 0.17, gy * 0.17);
   if (si == ${SURFACE.tile} || si == ${SURFACE.slate} || si == ${SURFACE.thatch} || si == ${SURFACE.zinc}) {
     // A roof: deeper and paler by whole patches, as it has been mended, and lichen where it is oldest.
-    o *= mix(vec3(1.0), mix(vec3(0.8, 0.82, 0.88), vec3(1.16, 1.1, 1.0), smoothstep(0.36, 0.64, m)), 0.62 * k);
-    float spots = textureGrad(uPat, vec3(uv * 0.9 + 0.21, ${NOISE_LAYER}.0), gx * 0.9, gy * 0.9).r;
-    float lichen = smoothstep(0.6, 0.68, m * 0.45 + spots * 0.55) * k;
+    o *= mix(vec3(1.0), mix(vec3(0.8, 0.82, 0.88), vec3(1.16, 1.1, 1.0), smoothstep(0.36, 0.64, w.r)), 0.62 * k);
+    float lichen = smoothstep(0.6, 0.68, w.r * 0.45 + w.b * 0.55) * k;
     vec3 grown = si == ${SURFACE.tile} ? vec3(0.62, 0.47, 0.13) : si == ${SURFACE.thatch} ? vec3(0.2, 0.26, 0.08) : vec3(0.42, 0.45, 0.33);
     return mix(o, grown, lichen * 0.55);
   }
-  o = mix(o, o * 1.1 + 0.035, smoothstep(0.53, 0.68, m) * 0.6 * k);
-  o = mix(o, o * vec3(0.78, 0.77, 0.76), smoothstep(0.47, 0.33, m) * 0.65 * k);
-  float runs = textureGrad(uPat, vec3(uv * DOWN + 0.7, ${NOISE_LAYER}.0), gx * DOWN, gy * DOWN).r;
-  o *= 1.0 - 0.2 * smoothstep(0.54, 0.7, runs) * k;
+  o = mix(o, o * 1.1 + 0.035, smoothstep(0.53, 0.68, w.r) * 0.6 * k);
+  o = mix(o, o * vec3(0.78, 0.77, 0.76), smoothstep(0.47, 0.33, w.r) * 0.65 * k);
+  o *= 1.0 - 0.2 * smoothstep(0.56, 0.74, w.g) * k;
 #ifdef Q_UP
-  // Plaster comes away low down, in a shape with an edge, and the bricks under it are redder than any wall's.
   if (si == ${SURFACE.plaster}) {
-    float off = m * 0.7 + runs * 0.3 + 0.1 * (1.0 - smoothstep(0.1, 0.9, vQUp)) + 0.05 * years;
-    float bare = smoothstep(0.715, 0.725, off) * step(0.45, years);
-    vec4 b = textureGrad(uPat, vec3(uv * uSurf[${SURFACE.brick}].x, ${SURFACE.brick}.0), gx * uSurf[${SURFACE.brick}].x, gy * uSurf[${SURFACE.brick}].x);
-    vec3 brick = mix(vec3(0.46, 0.17, 0.1) * b.r * 2.0, vec3(0.5, 0.44, 0.36), b.g * 0.8);
-    o = mix(o * (1.0 - 0.35 * smoothstep(0.69, 0.715, off) * step(0.45, years)), brick * 0.86, bare);
+    // A crack or two, each a stretch of one long line.
+    float line = 1.0 - smoothstep(0.004, 0.016, abs(w.a - 0.5));
+    o *= 1.0 - 0.34 * line * smoothstep(0.5, 0.6, w.b) * k;
+    // Plaster comes away low down, in a shape with an edge, and the bricks under it are redder than any wall's.
+    float off = w.r * 0.7 + w.g * 0.3 + 0.1 * (1.0 - smoothstep(0.1, 0.9, vQUp)) + 0.05 * years;
+    if (off > 0.695 && years > 0.45) {
+      float bs = uSurf[${SURFACE.brick}].x;
+      vec4 b = textureGrad(uPat, vec3(uv * bs, ${SURFACE.brick}.0), gx * bs, gy * bs);
+      vec3 brick = mix(vec3(0.46, 0.17, 0.1) * b.r * 2.0, vec3(0.5, 0.44, 0.36), b.g * 0.8);
+      o = mix(o * (1.0 - 0.35 * smoothstep(0.695, 0.72, off)), brick * 0.86, smoothstep(0.72, 0.73, off));
+    }
   }
-  float damp = 1.0 - smoothstep(0.0, 0.1 + 0.42 * m, vQUp);
-  o = mix(o, o * vec3(0.6, 0.66, 0.5) + vec3(0.004, 0.012, 0.0), damp * (0.5 + 0.35 * years) * uPatternK);
+  float damp = 1.0 - smoothstep(0.0, 0.1 + 0.42 * w.r, vQUp);
+  o = mix(o, o * vec3(0.6, 0.66, 0.5) + vec3(0.004, 0.012, 0.0), damp * (0.5 + 0.35 * years) * uPatternK * fine);
 #endif
   return o;
 }
@@ -1760,7 +1762,16 @@ vec3 qKitSurface(vec3 c) {
   vec2 nuv = Q_PPOS.xz * nk + vec2(Q_PPOS.y * 0.02);
   // New snow clings to steeper things than old snow does.
   float up = smoothstep(0.3 - 0.14 * uSnowLie.w, 0.75 - 0.17 * uSnowLie.w, n.y);
-  float big = textureGrad(uPat, vec3(nuv, ${NOISE_LAYER}.0), dx.xz * nk, dy.xz * nk).r;
+  // How much of what the years leave shows here (qPatina): from where a pixel is a twelfth of a tile a wall is all
+  // one color again.
+  float fine = 0.0;
+#ifndef Q_PATTERN_LOCAL
+  if ((si > 0 && si < 8) || si == ${SURFACE.zinc} || si == ${SURFACE.stucco})
+    fine = uYears * (1.0 - smoothstep(0.045, 0.085, sqrt(max(dot(dx, dx), dot(dy, dy)))));
+#endif
+  // (Where all of that shows it has broad patches of its own, and these are not read.)
+  float big = 0.5;
+  if (fine < 1.0 || uSnow > 0.0) big = textureGrad(uPat, vec3(nuv, ${NOISE_LAYER}.0), dx.xz * nk, dy.xz * nk).r;
   float cover = up * clamp(uSnow * 1.3 - (1.0 - big) * 0.3, 0.0, 1.0);
   // The sides the noon sun reaches lose it in patches, and what is under it stands wet and dark.
   float thawed = 0.0;
@@ -1819,10 +1830,8 @@ vec3 qKitSurface(vec3 c) {
     vec3 fc = p.b > 0.5 ? vec3(0.92, 0.86, 0.9) : vec3(0.95, 0.78, 0.3);
     o = mix(o, fc, p.g * 0.85 * uFlowerK * grass);
     // Weathering: broad, soft patches of light and shade on walls, roofs and ground.
-    o *= mix(1.0, 0.9 + 0.2 * big, uPatternK * 0.8 * sp.z);
-#ifndef Q_PATTERN_LOCAL
-    if (uYears > 0.0 && ((si > 0 && si < 8) || si == ${SURFACE.zinc} || si == ${SURFACE.stucco})) o = qPatina(o, si, uv, gx, gy, years);
-#endif
+    o *= mix(1.0, 0.9 + 0.2 * big, uPatternK * 0.8 * sp.z * (1.0 - fine));
+    if (fine > 0.0) o = qPatina(o, si, uv, gx, gy, years, fine);
     o *= mix(vec3(1.0), uSeasonTint, sx.y);
 #ifndef Q_PATTERN_LOCAL
     // (Grass keeps a flower's hue where the others keep their relief.)

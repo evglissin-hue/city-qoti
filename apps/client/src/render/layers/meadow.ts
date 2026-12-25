@@ -564,7 +564,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   turf.laid = vec4(0.5);
   QSward s = qSwardAt(turf, gd, cover);
   qTame = s.mown;
-  qUncut(turf, s, qPlanNear(root, 2.0));
+  qUncut(turf, s, qPlanNear(root, 1.6));
   // The rock is bare.
   if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
   float clump = turf.blot.b * 0.6 + turf.blot.a * 0.4;

@@ -29,6 +29,7 @@ export const PLAN_TOP = 1;
 
 /** Where a model is cut to see what stands (tiles over its foot): low enough for a bench, under every eave. */
 const CUTS = [0.05, 0.2, 0.42] as const;
+const HIGHEST = 0.42;
 /** An outline this tall that closes on itself is a house, and solid. */
 const WALL = 0.5;
 /** A trunk's radius by the tree's growth stage (tiles). */
@@ -71,11 +72,15 @@ function cutModel(g: BufferGeometry): number {
   const corners = index ? index.count : p.count;
   let n = 0;
   for (let i = 0; i < corners; i += 3) {
-    const [a, b, c] = index ? [index.getX(i), index.getX(i + 1), index.getX(i + 2)] : [i, i + 1, i + 2];
-    const [ya, yb, yc] = [p.getY(a), p.getY(b), p.getY(c)];
+    const a = index ? index.getX(i) : i;
+    const b = index ? index.getX(i + 1) : i + 1;
+    const c = index ? index.getX(i + 2) : i + 2;
+    const ya = p.getY(a);
+    const yb = p.getY(b);
+    const yc = p.getY(c);
     const top = Math.max(ya, yb, yc);
     const foot = Math.min(ya, yb, yc);
-    if (top <= CUTS[0] || foot >= CUTS[CUTS.length - 1]!) continue;
+    if (top <= CUTS[0] || foot >= HIGHEST) continue;
     for (const y of CUTS) {
       if (foot >= y || top <= y) continue;
       // The corner that is alone on its side of the cut, and the two it is joined to.
@@ -108,9 +113,15 @@ function floorsOf(g: BufferGeometry): number[] {
   const corners = index ? index.count : p.count;
   const out: number[] = [];
   for (let i = 0; i < corners; i += 3) {
-    const [a, b, c] = index ? [index.getX(i), index.getX(i + 1), index.getX(i + 2)] : [i, i + 1, i + 2];
-    const [ya, yb, yc] = [p.getY(a), p.getY(b), p.getY(c)];
-    if (Math.max(ya, yb, yc) > FLAT || Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.03) continue;
+    const a = index ? index.getX(i) : i;
+    const ya = p.getY(a);
+    if (ya > FLAT) continue;
+    const b = index ? index.getX(i + 1) : i + 1;
+    const c = index ? index.getX(i + 2) : i + 2;
+    const yb = p.getY(b);
+    const yc = p.getY(c);
+    const top = Math.max(ya, yb, yc);
+    if (top > FLAT || top - Math.min(ya, yb, yc) > 0.03) continue;
     out.push(p.getX(a) * T, p.getZ(a) * T, p.getX(b) * T, p.getZ(b) * T, p.getX(c) * T, p.getZ(c) * T);
   }
   return out;

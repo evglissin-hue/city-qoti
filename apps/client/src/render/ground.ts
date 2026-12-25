@@ -754,13 +754,10 @@ vec3 qBank(vec2 wp, vec3 turf, vec3 sh, float above, float town, bool pond) {
 
 // The swathes a lawn was cut in, on some greens and not on others. px: a pixel in tiles.
 vec3 qLawnOf(vec3 col, vec2 wp, QTurf t, QSward s, float px) {
-  float mown = s.mown;
-  mat2 lie = qLieTurn(t.blot, t.broad);
-  float cut = smoothstep(0.42, 0.6, t.broad.a * 0.7 + t.broad.r * 0.3) * mown;
-  float across = (lie * wp).y + (t.blot.b - 0.5) * 0.35;
-  float swathe = sin(across * 7.4);
-  col *= 1.0 + 0.075 * swathe * cut * (1.0 - smoothstep(0.12, 0.3, px));
-  return col;
+  float cut = smoothstep(0.42, 0.6, t.broad.a * 0.7 + t.broad.r * 0.3) * s.mown * (1.0 - smoothstep(0.12, 0.3, px));
+  if (cut < 0.02) return col;
+  float across = (qLieTurn(t.blot, t.broad) * wp).y + (t.blot.b - 0.5) * 0.35;
+  return col * (1.0 + 0.075 * sin(across * 7.4) * cut);
 }
 
 vec3 qGround(vec3 base) {
@@ -802,7 +799,7 @@ vec3 qGround(vec3 base) {
   bool grassy = terrain < 2.5 || (terrain > 3.5 && terrain < 5.5);
   QTurf turf = qReadTurf(wp, gQDx.xz, gQDy.xz);
   // How near a wall, a fence, a post or a trunk stands (groundPlan.ts).
-  float near = qPlanNear(wp, 2.0);
+  float near = qPlanNear(wp, 1.6);
   float bare = 0.0;
   if (grassy) {
     vec4 cover = texture(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}));
@@ -824,7 +821,7 @@ vec3 qGround(vec3 base) {
     bloom.a *= (1.0 - smoothstep(0.08, 0.45, s.mown)) * (1.0 - 0.5 * uNight);
     float low = (1.0 - smoothstep(0.08, 0.5, s.tall)) * (1.0 - s.heath) * (1.0 - s.wet) * (1.0 - 0.9 * uSnow);
     if (bloom.a > 0.01) col = qInFlower(col, bloom, turf, wp, gQDx.xz, gQDy.xz, distance(cameraPosition, vQWorld));
-    qStickers(col, wp, gQDx.xz, gQDy.xz, low, distance(cameraPosition, vQWorld), px);
+    if (low > 0.02) qStickers(col, wp, turf.blot, gQDx.xz, gQDy.xz, low, distance(cameraPosition, vQWorld), px);
     // The hill's rock, slab by slab, a pen's line of shade where the turf laps over it.
     vec4 rock = qBareRock(wp, gQDx.xz, gQDy.xz, turf, cover.g);
     bare = rock.a;
@@ -926,7 +923,7 @@ vec3 qGround(vec3 base) {
   if (shore) col = qBank(wp, col, base, above, town, vQSurf > 2.5);
 
   // And right at the foot of whatever stands there, the dark line it stands on.
-  ao *= 1.0 - 0.36 * smoothstep(0.12, 0.62, qPlanNear(wp, 1.0));
+  ao *= 1.0 - 0.36 * smoothstep(0.16, 0.66, near);
   // The ground AO texture, soft pools beside walls, in courtyards and narrow streets, under
   // crowns (gentler under a building's own lot, see groundAo.ts LOT_LIFT).
   if (!water && !built && !(terrain > 6.5 && terrain < 7.5) && above > 0.08)

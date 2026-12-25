@@ -524,12 +524,19 @@ export function generatePatterns(data: Uint8Array, size: number): void {
     });
   }
 
-  // The noise layer: low-frequency fbm for meadow patches and weathering.
+  // The noise layer: in R low-frequency fbm for meadow patches and weathering, and beside it what the years
+  // want of the same read (materials.ts, qPatina): the runs rain leaves down a wall in G, the rounds lichen
+  // grows in in B, and in A a slow field whose middle line is where old plaster cracks.
   {
     const low = fbm(size, 4, 4, 4, 191);
+    const runs = fbm(size, 26, 2, 3, 193);
+    const rounds = fbm(size, 20, 20, 2, 195);
+    const crack = fbm(size, 7, 9, 4, 197);
     put(NOISE_LAYER, (_x, _y, i) => {
       out.r = low[i]! * 2;
-      out.a = 1;
+      out.g = runs[i]!;
+      out.b = rounds[i]!;
+      out.a = crack[i]!;
     });
   }
 
