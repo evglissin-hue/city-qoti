@@ -38,6 +38,14 @@ import type { MastersState, SuppliesState, ThreadsState, TownBookState } from '.
 import type { Mark } from './onevalley';
 import type { ValleySettings } from './settings';
 import type { AgreementsState, DistrictsState, EraState, TourismState } from './town';
+import type { DuetsState } from './duets';
+import type { HandState } from './hand';
+import type { KeepsakesState } from './keepsakes';
+import type { MeetingState } from './meeting';
+import type { RiddleState } from './riddle';
+import type { TableState } from './table';
+import type { WalkState } from './walk';
+import type { WildsState } from './wilds';
 import type {
   Cart,
   CharterState,
@@ -330,4 +338,22 @@ export interface WorldState {
   agreements: AgreementsState;
   /** Guests at the inns. */
   tourism: TourismState;
+  // Two at the table (save version 15). docs/spec/23-two-at-the-table.md. Sandbox valleys keep them
+  // empty. What a place remembers is on its row (`PlaceState.memories`).
+  /** The card on the table: today's lines, what was put away, and what has opened. */
+  table: TableState;
+  /** The evening walk: the one being laid or under way, the last, and what was noticed. */
+  walk: WalkState;
+  /** Memories left by places taken down since dawn. */
+  keepsakes: KeepsakesState;
+  /** The season's riddle, those before it, and the secrets still owed. */
+  riddle: RiddleState;
+  /** The petition on the board, and the customs settled. */
+  meeting: MeetingState;
+  /** The draft on the table, the season's undertakings and those of seasons gone. */
+  hand: HandState;
+  /** What the river, the wood and the hill think of the town, and what they mean to do. */
+  wilds: WildsState;
+  /** The things that take two: the one under way, those whose moment has come, those done. */
+  duets: DuetsState;
 }

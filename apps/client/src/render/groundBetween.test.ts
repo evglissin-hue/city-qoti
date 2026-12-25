@@ -151,7 +151,7 @@ describe('puddles after rain', () => {
     });
     const clock = (tick: number) => ({ ...m.clock.value, tick });
     m.clock.value = clock(10 * TICKS_PER_DAY);
-    m.weather.value = rainy('rain');
+    m.weather.value = rainy('storm');
     expect(mem.rainDay).toBe(dayOf(10 * TICKS_PER_DAY));
     m.weather.value = rainy('clear');
     m.clock.value = clock(11 * TICKS_PER_DAY);
@@ -159,6 +159,38 @@ describe('puddles after rain', () => {
     expect(last()).toBeGreaterThan(0.9);
     m.clock.value = clock(12 * TICKS_PER_DAY);
     expect(last()).toBe(0);
+    // What a storm leaves in winter (day 20 is in one) is snow, not water.
+    m.clock.value = clock(20 * TICKS_PER_DAY);
+    m.weather.value = rainy('storm');
+    expect(mem.rainDay).toBe(dayOf(10 * TICKS_PER_DAY));
+    mem.dispose();
+  });
+
+  it('draws a shower’s puddles in through its evening and on over midnight, with no jump back', () => {
+    const m = new Mirror();
+    let level = 0;
+    const mem = new RainMemory(m, (v) => (level = v));
+    const see = (today: WeatherView['today'], hour: number): number => {
+      m.weather.value = { today, forecast: [], events: [], frozen: false };
+      m.clock.value = {
+        ...m.clock.value,
+        tick: 10 * TICKS_PER_DAY + Math.round((hour - 6) * (TICKS_PER_DAY / 24)),
+      };
+      return level;
+    };
+    expect(see('rain', 8)).toBe(0);
+    let last = 1;
+    let seen = 0;
+    for (let h = 13; h < 48; h += 0.5) {
+      const v = see(h < 24 ? 'rain' : 'clear', h);
+      if (v > 0) seen++;
+      if (seen === 0) continue;
+      expect(v, `${h}`).toBeLessThanOrEqual(last);
+      expect(last - v, `${h}`).toBeLessThan(0.16);
+      last = v;
+    }
+    expect(seen).toBeGreaterThan(40);
+    expect(last).toBeLessThan(0.1);
     mem.dispose();
   });
 });

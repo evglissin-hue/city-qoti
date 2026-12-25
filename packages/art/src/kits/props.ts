@@ -1,24 +1,22 @@
 // Small props that dress the hamlet buildings: barrels, benches, pots, hay bales, sawhorses,
 // ladders, a chopping block, a scarecrow, a rowboat, drying racks, fences and dirt yards.
 // All in kit-local coordinates on the ground (y is the base height).
-import { leafSpray } from './parts';
-import { vary, type ShapeBuilder, type V3 } from '../geometry';
+import { mixHex, PLAIN_BLOB, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
-import { beam, cylX, cylZ, panel } from '../shapes';
+import { beam, cylX, cylZ } from '../shapes';
+import { skiff } from './boats';
+import { along, bar, block, cross, cut, lathe, net, off, rod, tone, unit } from './handwork';
+import { wallLanternInto } from './lanterns';
+import { cask } from './stores';
 import { SURFACE } from '../surface';
+import { cushion, sow, trail } from './blooms';
+import { bulbOf, sortOf } from './sorts';
 
 function barrelNear(s: ShapeBuilder, x: number, y: number, z: number, rnd: () => number, k = 1): void {
-  const r = 0.07 * k;
-  const h = 0.18 * k;
-  const wood = vary(palette.wood, rnd);
-  s.surface(SURFACE.woodGrain);
-  s.cylinder(x, z, r * 0.88, r, y, y + h / 2, wood, 8);
-  s.cylinder(x, z, r, r * 0.88, y + h / 2, y + h, wood, 8);
-  s.surface(SURFACE.wroughtIron);
-  s.cylinder(x, z, r * 0.93, r * 0.95, y + h * 0.18, y + h * 0.24, palette.metal, 8);
-  s.cylinder(x, z, r * 0.95, r * 0.93, y + h * 0.76, y + h * 0.82, palette.metal, 8);
+  cask(s, [x, y, z], 0.07 * k, 0.18 * k, vary(palette.wood, rnd), rnd, { staves: 8, hoops: 2 });
 }
 
+/** A plain bench against a wall: two boards on two trestles, a rail for the back. */
 function benchNear(
   s: ShapeBuilder,
   x: number,
@@ -29,18 +27,23 @@ function benchNear(
 ): void {
   const wood = vary(hex, rnd, 0.6);
   const L = 0.2;
-  const box = (a0: number, y0: number, c0: number, a1: number, y1: number, c1: number, c: number): void => {
-    if (alongX) s.box(x + a0, y0, z + c0, x + a1, y1, z + c1, c);
-    else s.box(x + c0, y0, z + a0, x + c1, y1, z + a1, c);
-  };
+  const p = (a: number, y: number, c: number): V3 => (alongX ? [x + a, y, z + c] : [x + c, y, z + a]);
   // Unpainted slats are grain, a colored bench is painted wood; the legs are dark timber.
   s.surface(hex === palette.wood ? SURFACE.woodGrain : SURFACE.paintedWood);
-  box(-L, 0.1, -0.05, L, 0.125, 0.05, wood);
-  box(-L, 0.15, 0.04, L, 0.23, 0.06, wood);
+  for (const c of [-0.026, 0.026])
+    bar(s, p(-L, 0.114, c), p(L, 0.114, c), vary(wood, rnd, 0.5), {
+      w: 0.046,
+      h: 0.017,
+      wear: 0.34,
+      bow: -0.002,
+    });
+  bar(s, p(-L + 0.004, 0.198, 0.056), p(L - 0.004, 0.198, 0.056), wood, { w: 0.013, h: 0.046, wear: 0.34 });
   s.surface(SURFACE.woodGrain);
-  for (const a of [-L + 0.03, L - 0.05]) {
-    box(a, 0, -0.045, a + 0.025, 0.1, 0.045, palette.timber);
-    box(a, 0.1, 0.035, a + 0.025, 0.23, 0.06, palette.timber);
+  const o = { w: 0.022, h: 0.022, soft: 0, open: 'ab' } as const;
+  // The legs rake, so a foot cut square to its leg starts a hair up, or its heel would be in the ground.
+  for (const a of [-L + 0.04, L - 0.04]) {
+    bar(s, p(a, 0.0018, -0.052), p(a, 0.106, -0.036), palette.timber, o);
+    bar(s, p(a, 0.0018, 0.044), p(a, 0.222, 0.062), palette.timber, { ...o, open: 'a' });
   }
 }
 
@@ -53,16 +56,22 @@ function flowerPotNear(
   bloom?: number,
 ): void {
   s.surface(SURFACE.terracotta);
-  s.cylinder(x, z, 0.04, 0.055, y, y + 0.07, vary(palette.roofTerracotta, rnd, 0.6), 6);
+  const clay = vary(palette.roofTerracotta, rnd, 0.6);
+  s.cylinder(x, z, 0.038, 0.05, y, y + 0.06, clay, 7);
+  s.cylinder(x, z, 0.056, 0.058, y + 0.056, y + 0.075, mixHex(clay, 0xffe0c0, 0.14), 7);
   s.surface(SURFACE.plain);
-  const mound = vary(palette.leaf, rnd);
-  s.blob(x, y + 0.095, z, 0.055, 0.045, 0.055, mound, 0);
-  leafSpray(s, x, y + 0.095, z, 0.055, 0.045, mound, 3, 1);
   const blooms = [palette.flowerA, palette.flowerB, palette.flowerC, palette.blossom];
-  s.blob(x + 0.01, y + 0.125, z, 0.03, 0.022, 0.03, bloom ?? blooms[Math.floor(rnd() * blooms.length)]!, 0);
+  const hex = bloom ?? blooms[Math.floor(rnd() * blooms.length)]!;
+  cushion(s, x, y + 0.066, z, 0.045, 0.06, vary(palette.leaf, rnd));
+  // One plant to a pot, a bulb under it, and in some of them something over the side.
+  const main = sortOf(hex, 0, rnd());
+  sow(s, main, [x, y + 0.064, z], main.tall * (0.72 + 0.16 * rnd()), rnd());
+  const bulb = bulbOf(hex, rnd());
+  sow(s, bulb, [x, y + 0.064, z], bulb.tall * 0.66, rnd());
+  if (rnd() < 0.4) trail(s, [x + 0.02, y + 0.085, z + 0.056], 0.06, hex, x * 97);
 }
 
-/** A square hay bale with two twine bands, lying along x or z. */
+/** A square hay bale with two twine bands, lying along x or z: a soft block, straw standing off it. */
 function hayBaleNear(
   s: ShapeBuilder,
   x: number,
@@ -73,13 +82,30 @@ function hayBaleNear(
 ): void {
   const hx = alongX ? 0.17 : 0.11;
   const hz = alongX ? 0.11 : 0.17;
-  s.surface(SURFACE.plain);
+  s.surface(SURFACE.thatch);
   const c = vary(0xdcbc6a, rnd, 0.8);
-  s.rbox(x - hx, y, z - hz, x + hx, y + 0.14, z + hz, c, 0.025);
-  for (const t of [-0.07, 0.07]) {
-    if (alongX)
-      s.box(x + t - 0.008, y - 0.002, z - hz - 0.004, x + t + 0.008, y + 0.143, z + hz + 0.004, 0xb08c48);
-    else s.box(x - hx - 0.004, y - 0.002, z + t - 0.008, x + hx + 0.004, y + 0.143, z + t + 0.008, 0xb08c48);
+  block(s, [x, y + 0.071, z], [hx, 0.071, hz], c, rnd, { soft: 0.022, rough: 0.005, wear: 0.24 });
+  s.surface(SURFACE.plain);
+  for (const t of [-0.07, 0.07])
+    bar(
+      s,
+      alongX ? [x + t, y + 0.0725, z - hz - 0.002] : [x - hx - 0.002, y + 0.0725, z + t],
+      alongX ? [x + t, y + 0.0725, z + hz + 0.002] : [x + hx + 0.002, y + 0.0725, z + t],
+      0xa67f42,
+      { w: 0.011, h: 0.148, soft: 0 },
+    );
+  for (let i = 0; i < 9; i++) {
+    const [a, b] = [(rnd() - 0.5) * 2, (rnd() - 0.5) * 2];
+    const from: V3 = [x + a * hx * 0.9, y + 0.138, z + b * hz * 0.9];
+    const to: V3 = [
+      from[0] + (rnd() - 0.5) * 0.06,
+      from[1] + 0.012 + rnd() * 0.02,
+      from[2] + (rnd() - 0.5) * 0.06,
+    ];
+    const wide: V3 = [from[0] + 0.007, from[1], from[2] + 0.007];
+    const h = vary(0xeacf86, rnd, 1.2);
+    s.tri(from, wide, to, h, [0, 1, 0]);
+    s.tri(from, wide, to, h, [0, -1, 0]);
   }
 }
 
@@ -95,64 +121,200 @@ function sawhorseNear(s: ShapeBuilder, x: number, z: number, alongX: boolean, rn
   }
 }
 
+/** A ladder from a to b, `side` the way its rungs run: two poles split from one, wider at the foot. */
 function ladderNear(s: ShapeBuilder, a: V3, b: V3, side: V3): void {
   const w = 0.07;
-  const rail = (k: number): [V3, V3] => [
-    [a[0] + side[0] * k, a[1], a[2] + side[2] * k],
-    [b[0] + side[0] * k, b[1], b[2] + side[2] * k],
-  ];
-  const [l0, l1] = rail(-w);
-  const [r0, r1] = rail(w);
+  const pole = (k: number): [V3, V3] => [off(a, side, k * 1.1), off(b, side, k * 0.86)];
+  const [l0, l1] = pole(-w);
+  const [r0, r1] = pole(w);
   s.surface(SURFACE.woodGrain);
-  beam(s, l0, l1, 0.012, palette.wood);
-  beam(s, r0, r1, 0.012, palette.wood);
+  const wood = tone(palette.wood, -0.04);
+  for (const [p, q] of [
+    [l0, l1],
+    [r0, r1],
+  ] as const)
+    rod(s, [p, along(p, q, 0.5), q], 0.0125, wood, {
+      sides: 5,
+      taper: 0.8,
+      tip: tone(wood, 0.14),
+      caps: true,
+    });
   const n = 5;
-  for (let i = 1; i < n; i++) {
-    const t = i / n;
-    const p = (q0: V3, q1: V3): V3 => [
-      q0[0] + (q1[0] - q0[0]) * t,
-      q0[1] + (q1[1] - q0[1]) * t,
-      q0[2] + (q1[2] - q0[2]) * t,
-    ];
-    beam(s, p(l0, l1), p(r0, r1), 0.008, palette.wood);
+  for (let i = 1; i <= n; i++) {
+    const t = (i - 0.35) / n;
+    rod(s, [along(l0, l1, t), along(r0, r1, t)], 0.0082, tone(wood, 0.24), { sides: 4 });
   }
 }
 
 /** A stump with an axe bitten into it and a few split logs around. */
 function choppingBlockNear(s: ShapeBuilder, x: number, z: number, rnd: () => number): void {
   s.surface(SURFACE.woodGrain);
-  s.cylinder(x, z, 0.1, 0.09, 0, 0.16, vary(palette.bark, rnd, 0.5), 8);
-  s.cylinder(x, z, 0.088, 0.088, 0.16, 0.165, 0xd9b98a, 8);
-  // Axe: handle leaning, head buried in the top.
-  beam(s, [x + 0.01, 0.17, z], [x + 0.17, 0.33, z + 0.04], 0.011, palette.wood);
+  const bark = vary(palette.bark, rnd, 0.5);
+  const heart = 0xd9b98a;
+  lathe(
+    s,
+    [
+      [0.118, 0, tone(bark, -0.2)],
+      [0.1, 0.028, bark],
+      [0.09, 0.1, tone(bark, 0.08)],
+      [0.092, 0.158, bark],
+      [0.083, 0.165, tone(heart, -0.1)],
+      [0.036, 0.1655, tone(heart, 0.08)],
+      [0, 0.1655, tone(heart, -0.24)],
+    ],
+    9,
+    { x, z },
+  );
+  // The axe: a haft with a curve to it, the bit buried in the wood.
+  rod(
+    s,
+    [
+      [x + 0.012, 0.185, z],
+      [x + 0.09, 0.262, z + 0.02],
+      [x + 0.176, 0.326, z + 0.044],
+    ],
+    0.0088,
+    palette.wood,
+    { sides: 5, taper: 1.2, caps: true },
+  );
   s.surface(SURFACE.wroughtIron);
-  s.box(x - 0.03, 0.15, z - 0.012, x + 0.04, 0.2, z + 0.012, palette.metal);
+  const iron = palette.metal;
+  cut(
+    s,
+    [
+      [-0.014, 0.012],
+      [0.022, 0.016],
+      [0.022, -0.004],
+      [0.004, -0.012],
+      [0.014, -0.046],
+      [-0.026, -0.046],
+      [-0.016, -0.012],
+    ],
+    [x + 0.006, 0.196, z],
+    [0.72, 0.69, 0],
+    [-0.69, 0.72, 0],
+    0.014,
+    iron,
+    { edge: tone(iron, 0.4) },
+  );
   s.surface(SURFACE.woodGrain);
+  // Split billets: a wedge of a log each, bark on its back.
   for (let i = 0; i < 3; i++) {
     const a = rnd() * Math.PI * 2;
-    const px = x + Math.cos(a) * 0.2;
-    const pz = z + Math.sin(a) * 0.2;
-    s.box(px - 0.05, 0, pz - 0.02, px + 0.05, 0.035, pz + 0.02, vary(0xd2ae78, rnd, 0.6));
+    const t = rnd() * Math.PI;
+    const [px, pz] = [x + Math.cos(a) * 0.2, z + Math.sin(a) * 0.2];
+    const pale = vary(0xd2ae78, rnd, 0.6);
+    cut(
+      s,
+      [
+        [-0.03, 0],
+        [0.03, 0],
+        [0.004, 0.036],
+      ],
+      [px, 0, pz],
+      [Math.cos(t), 0, Math.sin(t)],
+      [0, 1, 0],
+      0.1,
+      tone(pale, 0.14),
+      { edge: i ? pale : bark },
+    );
   }
 }
 
 /** A scarecrow: a post and crossbar in an old coat with a straw hat. */
 function scarecrowNear(s: ShapeBuilder, x: number, z: number, coat: number): void {
   s.surface(SURFACE.woodGrain);
-  beam(s, [x, 0, z], [x, 0.62, z], 0.018, palette.timber);
-  beam(s, [x - 0.2, 0.44, z], [x + 0.2, 0.44, z], 0.015, palette.timber);
+  rod(
+    s,
+    [
+      [x, 0, z],
+      [x + 0.006, 0.6, z],
+    ],
+    0.017,
+    palette.timber,
+    { sides: 5 },
+  );
+  rod(
+    s,
+    [
+      [x - 0.215, 0.43, z],
+      [x + 0.21, 0.452, z],
+    ],
+    0.012,
+    palette.timber,
+    { sides: 4, caps: true },
+  );
   s.surface(SURFACE.cloth);
-  s.rbox(x - 0.09, 0.26, z - 0.05, x + 0.09, 0.47, z + 0.05, coat, 0.02);
-  s.box(x - 0.2, 0.42, z - 0.035, x - 0.09, 0.47, z + 0.035, coat);
-  s.box(x + 0.09, 0.42, z - 0.035, x + 0.2, 0.47, z + 0.035, coat);
+  // The coat hangs from the bar and flares to its hem, a patch on it; its sleeves droop.
+  lathe(
+    s,
+    [
+      [0.108, 0.235, tone(coat, -0.2)],
+      [0.092, 0.33, coat],
+      [0.074, 0.42, tone(coat, 0.06)],
+      [0.05, 0.476, tone(coat, 0.12)],
+    ],
+    7,
+    { x, z },
+  );
+  for (const d of [-1, 1])
+    rod(
+      s,
+      [
+        [x + d * 0.05, 0.45, z],
+        [x + d * 0.13, 0.438, z],
+        [x + d * 0.198, 0.41, z],
+      ],
+      0.03,
+      coat,
+      { sides: 5, taper: 1.24, tip: tone(coat, -0.14) },
+    );
+  s.quad(
+    [x + 0.02, 0.29, z + 0.1],
+    [x + 0.066, 0.296, z + 0.092],
+    [x + 0.06, 0.342, z + 0.084],
+    [x + 0.016, 0.336, z + 0.092],
+    tone(palette.mustard, -0.1),
+    [0.3, 0.2, 1],
+  );
   s.surface(SURFACE.plain);
-  s.blob(x - 0.21, 0.44, z, 0.03, 0.025, 0.02, 0xdcbc6a, 0);
-  s.blob(x + 0.21, 0.44, z, 0.03, 0.025, 0.02, 0xdcbc6a, 0);
-  s.blob(x, 0.54, z, 0.07, 0.07, 0.065, 0xe8d6a8, 1);
-  s.surface(SURFACE.cloth);
-  s.cylinder(x, z, 0.13, 0.13, 0.585, 0.6, 0xd9b96a, 10);
-  s.cylinder(x, z, 0.065, 0.05, 0.6, 0.66, 0xd9b96a, 8);
-  s.cylinder(x, z, 0.066, 0.066, 0.6, 0.62, palette.accentRed, 8);
+  // Straw at the cuffs.
+  for (const d of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const [y, o] = [0.396 + i * 0.012, (i % 2 ? 1 : -1) * 0.014];
+      s.tri(
+        [x + d * 0.19, y, z - 0.008],
+        [x + d * 0.19, y + 0.012, z + 0.008],
+        [x + d * 0.25, y - 0.02, z + o],
+        0xe2c574,
+        [0, 0, 1],
+      );
+      s.tri(
+        [x + d * 0.19, y, z - 0.008],
+        [x + d * 0.19, y + 0.012, z + 0.008],
+        [x + d * 0.25, y - 0.02, z + o],
+        0xcfae5c,
+        [0, 0, -1],
+      );
+    }
+  s.blob(x, 0.535, z, 0.062, 0.066, 0.06, 0xe8d6a8, 1);
+  s.surface(SURFACE.thatch);
+  // The hat, pulled down on one side.
+  lathe(
+    s,
+    [
+      [0.02, 0.572, 0xb8954e],
+      [0.128, 0.578, 0xc9a65a],
+      [0.13, 0.588, 0xe0c077],
+      [0.066, 0.602, 0xd9b96a],
+      [0.063, 0.624, palette.accentRed],
+      [0.058, 0.63, 0xd9b96a],
+      [0.044, 0.668, 0xe3c67e],
+      [0, 0.676, 0xe3c67e],
+    ],
+    9,
+    { x: x - 0.02, z, lean: [0.03, 0.05] },
+  );
 }
 
 /** A small rowboat resting on the ground, bow toward +z (or +x). */
@@ -165,61 +327,10 @@ function rowboatNear(
   hull: number,
   rnd: () => number,
 ): void {
-  const L = 0.36;
-  const W = 0.14;
-  const P = (a: number, yy: number, c: number): V3 =>
-    alongX ? [x + a, y + yy, z + c] : [x + c, y + yy, z + a];
-  const stations = [-L, -L * 0.5, 0, L * 0.5, L];
-  const widths = [0.6, 0.95, 1, 0.85, 0];
-  const depth = 0.09;
-  const inner = vary(palette.wood, rnd, 0.5);
-  // The outside hull is painted, the inside, thwart and oars are bare wood.
-  for (let i = 0; i < stations.length - 1; i++) {
-    const a0 = stations[i]!;
-    const a1 = stations[i + 1]!;
-    const w0 = W * widths[i]!;
-    const w1 = W * widths[i + 1]!;
-    for (const side of [-1, 1]) {
-      s.surface(SURFACE.paintedWood);
-      // Hull side from the gunwale down to the keel line.
-      s.quad(
-        P(a0, depth, side * w0),
-        P(a1, depth, side * w1),
-        P(a1, 0.01, side * w1 * 0.3),
-        P(a0, 0.01, side * w0 * 0.3),
-        hull,
-        alongX ? [0, -0.2, side] : [side, -0.2, 0],
-      );
-      s.surface(SURFACE.woodGrain);
-      s.quad(
-        P(a0, depth, side * w0),
-        P(a1, depth, side * w1),
-        P(a1, 0.02, side * w1 * 0.3),
-        P(a0, 0.02, side * w0 * 0.3),
-        inner,
-        alongX ? [0, 1, -side] : [-side, 1, 0],
-      );
-      s.surface(SURFACE.paintedWood);
-      beam(s, P(a0, depth, side * w0), P(a1, depth, side * w1), 0.008, palette.white);
-    }
-  }
-  // Transom and a thwart.
-  s.surface(SURFACE.paintedWood);
-  s.quad(
-    P(-L, depth, -W * 0.6),
-    P(-L, depth, W * 0.6),
-    P(-L, 0.01, W * 0.18),
-    P(-L, 0.01, -W * 0.18),
-    hull,
-    alongX ? [-1, 0, 0] : [0, 0, -1],
-  );
-  s.surface(SURFACE.woodGrain);
-  beam(s, P(0, depth * 0.8, -W * 0.95), P(0, depth * 0.8, W * 0.95), 0.012, inner);
-  // Oars resting inside.
-  beam(s, P(-L * 0.6, depth * 0.9, -W * 0.3), P(L * 0.5, depth * 0.9, -W * 0.5), 0.008, palette.wood);
+  skiff(s, x, y, z, alongX, hull, rnd);
 }
 
-/** A frame with fish hanging to dry. */
+/** A frame with fish hanging to dry, split and strung by their tails. */
 function dryingRackNear(
   s: ShapeBuilder,
   x: number,
@@ -232,66 +343,315 @@ function dryingRackNear(
   const P = (a: number, y: number, c: number): V3 => (alongX ? [x + a, y, z + c] : [x + c, y, z + a]);
   s.surface(SURFACE.woodGrain);
   for (const a of [-L, L]) {
-    beam(s, P(a, 0, -0.06), P(a, 0.42, 0), 0.014, palette.timber);
-    beam(s, P(a, 0, 0.06), P(a, 0.42, 0), 0.014, palette.timber);
+    rod(s, [P(a, 0, -0.07), P(a, 0.44, 0.012)], 0.0135, palette.timber, { sides: 4, taper: 0.8 });
+    rod(s, [P(a, 0, 0.07), P(a, 0.44, -0.012)], 0.0135, palette.timber, { sides: 4, taper: 0.8 });
   }
-  beam(s, P(-L - 0.04, 0.4, 0), P(L + 0.04, 0.4, 0), 0.012, palette.wood);
+  rod(s, [P(-L - 0.05, 0.41, 0), P(0, 0.402, 0), P(L + 0.05, 0.41, 0)], 0.0105, palette.wood, {
+    sides: 4,
+    caps: true,
+  });
+  const across: V3 = alongX ? [1, 0, 0] : [0, 0, 1];
   for (let i = 0; i < fish; i++) {
     const a = -L + 0.07 + ((2 * L - 0.14) * i) / Math.max(1, fish - 1);
-    const c = P(a, 0.3, 0);
+    const tilt = (rnd() - 0.5) * 0.24;
+    const silver = vary(0x9fb4bd, rnd, 0.8);
+    const long = 0.13 + rnd() * 0.02;
     s.surface(SURFACE.plain);
-    s.blob(c[0], c[1], c[2], 0.022, 0.07, 0.014, vary(0x9fb4bd, rnd, 0.8), 0);
-    beam(s, P(a, 0.37, 0), P(a, 0.4, 0), 0.003, 0xbfa27a);
+    hungFish(s, P(a, 0.4, 0), across, long, silver, tilt);
   }
 }
 
-/** Two poles with a net draped between them, a few floats on the hem. */
+/** A split fish hung by its tail from `p`, flat along `across`, `long` from the pole to its nose. */
+export function hungFish(s: ShapeBuilder, p: V3, across: V3, long: number, silver: number, tilt = 0): void {
+  cut(
+    s,
+    [
+      [-0.021, -0.012],
+      [0, -0.028],
+      [0.021, -0.012],
+      [0.005, -0.036],
+      [0.021, -0.072],
+      [0.017, -long * 0.82],
+      [0, -long],
+      [-0.017, -long * 0.82],
+      [-0.021, -0.072],
+      [-0.005, -0.036],
+    ],
+    p,
+    across,
+    unit([across[0] * tilt, 1, across[2] * tilt]),
+    0.012,
+    silver,
+    { edge: tone(silver, 0.4), back: tone(silver, -0.16) },
+  );
+  // Its pale belly, the line of its gill and an eye, painted on both sides.
+  const up = unit([across[0] * tilt, 1, across[2] * tilt]);
+  const n = unit(cross(across, up));
+  for (const k of [1, -1]) {
+    const at = (a: number, y: number, lift = 0.0066): V3 => off(off(off(p, across, a), up, y), n, k * lift);
+    const face: V3 = [n[0] * k, n[1] * k, n[2] * k];
+    const pale = tone(silver, 0.46);
+    s.tri(at(0.018, -0.07), at(0.004, -0.058), at(0.0145, -long * 0.82), pale, face);
+    s.tri(at(0.004, -0.058), at(0.003, -long * 0.84), at(0.0145, -long * 0.82), pale, face);
+    const g = -long * 0.79;
+    s.quad(
+      at(-0.015, g),
+      at(0.013, g - 0.004),
+      at(0.011, g - 0.0075),
+      at(-0.014, g - 0.0035),
+      0x5d7480,
+      face,
+    );
+    s.quad(
+      at(-0.0065, -long * 0.9, 0.007),
+      at(-0.001, -long * 0.9, 0.007),
+      at(-0.001, -long * 0.9 + 0.0055, 0.007),
+      at(-0.0065, -long * 0.9 + 0.0055, 0.007),
+      0x2c2a30,
+      face,
+    );
+  }
+}
+
+/** Two poles with a net draped between them, one corner let go, a few corks on the hem. */
 function netFrameNear(s: ShapeBuilder, x: number, z: number, alongX: boolean): void {
   const L = 0.24;
   const P = (a: number, y: number, c: number): V3 => (alongX ? [x + a, y, z + c] : [x + c, y, z + a]);
   s.surface(SURFACE.woodGrain);
-  for (const a of [-L, L]) beam(s, P(a, 0, 0), P(a, 0.46, 0), 0.014, palette.timber);
-  beam(s, P(-L, 0.44, 0), P(L, 0.44, 0), 0.01, palette.timber);
-  const net = 0x6f7f74;
+  for (const a of [-L, L])
+    rod(s, [P(a, 0, 0), P(a * 0.97, 0.47, 0)], 0.0135, palette.timber, { sides: 5, taper: 0.8, caps: true });
+  rod(s, [P(-L - 0.03, 0.44, 0), P(L + 0.03, 0.434, 0)], 0.0095, palette.timber, { sides: 4 });
   s.surface(SURFACE.plain);
-  panel(
-    s,
-    P(-L + 0.02, 0.43, 0.004),
-    P(L - 0.02, 0.43, 0.004),
-    P(L - 0.06, 0.12, 0.03),
-    P(-L + 0.06, 0.16, 0.03),
-    net,
-    vary(net, () => 0.3, 2),
-  );
-  for (const a of [-0.14, 0, 0.14]) {
-    const c = P(a, 0.14 + Math.abs(a) * 0.1, 0.035);
-    s.blob(c[0], c[1], c[2], 0.022, 0.022, 0.022, a === 0 ? palette.white : palette.accentRed, 0);
+  // It hangs in bights from its ties and stands off a little at the foot.
+  const at = (u: number, v: number): V3 => {
+    const a = -L + 0.02 + (2 * L - 0.04) * u;
+    const bight = 0.022 * Math.sin(Math.PI * ((u * 3) % 1));
+    const foot = 0.12 + 0.05 * u;
+    return P(
+      a * (1 - 0.14 * v),
+      0.43 - bight * (1 - v) - (0.43 - foot) * v,
+      0.006 + 0.06 * v * v + 0.016 * Math.sin(u * 9) * v,
+    );
+  };
+  net(s, 6, 4, at, 0x6f7f74);
+  for (const u of [0.08, 0.36, 0.64, 0.92]) {
+    const c = at(u, 1);
+    lathe(
+      s,
+      [
+        [0, c[1] - 0.018, 0xc9764f],
+        [0.018, c[1] - 0.008, 0xc9764f],
+        [0.018, c[1] + 0.008, palette.white],
+        [0, c[1] + 0.018, 0xc9764f],
+      ],
+      6,
+      { x: c[0], z: c[2] },
+    );
   }
 }
 
-/** A wicker fish trap. */
+/** A wicker fish trap: hoops of withy with a throat at one end and a tail at the other. */
 function trapNear(s: ShapeBuilder, x: number, z: number, alongX: boolean): void {
   s.surface(SURFACE.woodGrain);
-  if (alongX) cylX(s, x - 0.1, x + 0.1, 0.06, z, 0.06, 0xa8794a, 6, 0x6b4a30);
-  else cylZ(s, z - 0.1, z + 0.1, x, 0.06, 0.06, 0xa8794a, 6, 0x6b4a30);
+  const P = (a: number, y: number, c: number): V3 => (alongX ? [x + a, y, z + c] : [x + c, y, z + a]);
+  const n = 8;
+  const ring = (a: number, r: number, j: number): V3 => {
+    const t = (j / n) * Math.PI * 2;
+    return P(a, 0.062 + Math.sin(t) * r, Math.cos(t) * r);
+  };
+  const cane = 0xa8794a;
+  const shape = [
+    [-0.13, 0.026],
+    [-0.09, 0.05],
+    [-0.02, 0.06],
+    [0.06, 0.058],
+    [0.1, 0.061],
+  ] as const;
+  for (let k = 0; k + 1 < shape.length; k++)
+    for (let j = 0; j < n; j++) {
+      const [[a, ra], [b, rb]] = [shape[k]!, shape[k + 1]!];
+      const t = ((j + 0.5) / n) * Math.PI * 2;
+      const o = P(0, Math.sin(t), Math.cos(t));
+      s.quad(
+        ring(a, ra, j),
+        ring(b, rb, j),
+        ring(b, rb, j + 1),
+        ring(a, ra, j + 1),
+        tone(cane, (j + k) % 2 ? 0.12 : -0.16),
+        [o[0] - x, Math.sin(t), o[2] - z],
+      );
+    }
+  const mouth = P(1, 0, 0);
+  const out: V3 = [mouth[0] - x, 0, mouth[2] - z];
+  for (let j = 0; j < n; j++) {
+    s.quad(
+      ring(0.1, 0.066, j),
+      ring(0.1, 0.066, j + 1),
+      ring(0.102, 0.048, j + 1),
+      ring(0.102, 0.048, j),
+      tone(cane, 0.26),
+      out,
+    );
+    s.quad(
+      ring(0.102, 0.048, j),
+      ring(0.102, 0.048, j + 1),
+      ring(0.04, 0.018, j + 1),
+      ring(0.04, 0.018, j),
+      tone(cane, -0.4),
+      out,
+    );
+  }
 }
 
 function birdBoxNear(s: ShapeBuilder, x: number, z: number, hex: number): void {
   s.surface(SURFACE.woodGrain);
-  beam(s, [x, 0, z], [x, 0.55, z], 0.014, palette.timber);
+  rod(
+    s,
+    [
+      [x, 0, z],
+      [x + 0.004, 0.53, z],
+    ],
+    0.0135,
+    palette.timber,
+    { sides: 5, taper: 0.86 },
+  );
   s.surface(SURFACE.paintedWood);
-  s.box(x - 0.05, 0.52, z - 0.045, x + 0.05, 0.64, z + 0.045, hex);
-  s.surface(SURFACE.terracotta);
-  s.gable(x - 0.065, z - 0.06, x + 0.065, z + 0.06, 0.64, 0.7, palette.roofTerracotta, false);
+  // A front cut to its gable, two sides and a floor that sticks out.
+  for (const d of [-1, 1])
+    cut(
+      s,
+      [
+        [-0.047, 0.522],
+        [0.047, 0.522],
+        [0.047, 0.618],
+        [0, 0.668],
+        [-0.047, 0.618],
+      ],
+      [x, 0, z + d * 0.04],
+      [1, 0, 0],
+      [0, 1, 0],
+      0.009,
+      d > 0 ? tone(hex, 0.1) : hex,
+    );
+  for (const d of [-1, 1])
+    s.quad(
+      [x + d * 0.046, 0.522, z - 0.04],
+      [x + d * 0.046, 0.522, z + 0.04],
+      [x + d * 0.046, 0.618, z + 0.04],
+      [x + d * 0.046, 0.618, z - 0.04],
+      tone(hex, -0.08),
+      [d, 0, 0],
+    );
+  s.surface(SURFACE.woodGrain);
+  bar(s, [x, 0.518, z - 0.054], [x, 0.518, z + 0.062], palette.wood, { w: 0.112, h: 0.01, wear: 0.36 });
+  const tile = palette.roofTerracotta;
+  for (const d of [-1, 1]) {
+    const [e, r] = [
+      [x + d * 0.068, 0.606],
+      [x - d * 0.004, 0.686],
+    ] as const;
+    s.surface(SURFACE.terracotta);
+    s.quad(
+      [e[0], e[1], z - 0.062],
+      [e[0], e[1], z + 0.066],
+      [r[0], r[1], z + 0.066],
+      [r[0], r[1], z - 0.062],
+      d > 0 ? tone(tile, 0.12) : tile,
+      [d, 0.8, 0],
+    );
+    s.quad(
+      [e[0], e[1] - 0.009, z - 0.062],
+      [e[0], e[1] - 0.009, z + 0.066],
+      [e[0], e[1], z + 0.066],
+      [e[0], e[1], z - 0.062],
+      tone(tile, 0.3),
+      [d, 0, 0],
+    );
+    for (const f of [-0.062, 0.066])
+      s.quad(
+        [e[0], e[1] - 0.009, z + f],
+        [e[0], e[1], z + f],
+        [r[0], r[1], z + f],
+        [r[0], r[1] - 0.009, z + f],
+        tone(tile, 0.22),
+        [0, 0, f],
+      );
+  }
   s.surface(SURFACE.plain);
-  s.box(x - 0.015, 0.575, z + 0.045, x + 0.015, 0.605, z + 0.05, palette.ink);
+  const front = z + 0.0452;
+  for (let j = 0; j < 7; j++) {
+    const [a, b] = [(j / 7) * Math.PI * 2, ((j + 1) / 7) * Math.PI * 2];
+    s.tri(
+      [x, 0.592, front],
+      [x + Math.cos(a) * 0.017, 0.592 + Math.sin(a) * 0.017, front],
+      [x + Math.cos(b) * 0.017, 0.592 + Math.sin(b) * 0.017, front],
+      palette.ink,
+      [0, 0, 1],
+    );
+  }
+  rod(
+    s,
+    [
+      [x, 0.558, z + 0.044],
+      [x, 0.558, z + 0.07],
+    ],
+    0.0042,
+    palette.wood,
+    { sides: 4, caps: true },
+  );
 }
 
 function wateringCanNear(s: ShapeBuilder, x: number, y: number, z: number): void {
   s.surface(SURFACE.wroughtIron);
-  s.cylinder(x, z, 0.035, 0.035, y, y + 0.06, palette.teal, 8);
-  beam(s, [x + 0.03, y + 0.02, z], [x + 0.08, y + 0.07, z], 0.006, palette.teal);
-  beam(s, [x - 0.02, y + 0.07, z], [x + 0.02, y + 0.07, z], 0.005, palette.teal);
+  const c = palette.teal;
+  lathe(
+    s,
+    [
+      [0.036, y, tone(c, -0.2)],
+      [0.036, y + 0.05, c],
+      [0.034, y + 0.054, tone(c, 0.3)],
+      [0.024, y + 0.062, c],
+      [0.0225, y + 0.05, tone(c, -0.5)],
+      [0, y + 0.05, tone(c, -0.5)],
+    ],
+    8,
+    { x, z },
+  );
+  // The spout with its rose, and a handle over the top and down the back.
+  rod(
+    s,
+    [
+      [x + 0.032, y + 0.014, z],
+      [x + 0.066, y + 0.034, z],
+      [x + 0.094, y + 0.074, z],
+    ],
+    0.0066,
+    c,
+    { sides: 5, taper: 0.8 },
+  );
+  rod(
+    s,
+    [
+      [x + 0.09, y + 0.07, z],
+      [x + 0.104, y + 0.088, z],
+    ],
+    0.007,
+    tone(c, 0.24),
+    { sides: 6, taper: 2, caps: true },
+  );
+  rod(
+    s,
+    [
+      [x + 0.022, y + 0.058, z],
+      [x + 0.004, y + 0.088, z],
+      [x - 0.03, y + 0.084, z],
+      [x - 0.05, y + 0.05, z],
+      [x - 0.034, y + 0.02, z],
+    ],
+    0.0044,
+    tone(c, 0.1),
+    { sides: 4 },
+  );
 }
 
 /** A flat ground patch (packed earth, gravel, chips), drawn just above the grass. */
@@ -322,35 +682,81 @@ function groundPatchNear(
     s.tri(c, pts[i]!, pts[(i + 1) % pts.length]!, vary(hex, rnd, 0.4), [0, 1, 0]);
 }
 
-/** A woven wattle fence along a line: stakes and two woven rails. */
+/** A woven wattle fence along a line: stakes, and wands woven in and out of them. */
 function wattleNear(s: ShapeBuilder, a: [number, number], b: [number, number], rnd: () => number): void {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len = Math.sqrt(dx * dx + dz * dz);
   const n = Math.max(2, Math.round(len / 0.25));
-  const hex = vary(0x9a7a52, rnd, 0.5);
+  const [nx, nz] = [-dz / (len || 1), dx / (len || 1)];
   s.surface(SURFACE.woodGrain);
+  const at = (i: number, y: number, o: number): V3 => {
+    const t = Math.min(1, Math.max(0, i / n));
+    return [a[0] + dx * t + nx * o, y, a[1] + dz * t + nz * o];
+  };
   for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const x = a[0] + dx * t;
-    const z = a[1] + dz * t;
-    beam(s, [x, 0, z], [x, 0.2, z], 0.012, palette.timber);
+    const h = 0.2 + rnd() * 0.024;
+    rod(
+      s,
+      [at(i, 0, 0), at(i + (rnd() - 0.5) * 0.08, h, (rnd() - 0.5) * 0.014)],
+      0.0115,
+      tone(palette.timber, 0.1),
+      { sides: 4, taper: 0.84, caps: true },
+    );
   }
-  for (const y of [0.08, 0.15]) beam(s, [a[0], y, a[1]], [b[0], y, b[1]], 0.022, hex);
+  const hazel = [0x9a7a52, 0x84654a, 0xae8d60, 0x937049];
+  for (let r = 0; r < 4; r++) {
+    const y = 0.04 + r * 0.038;
+    const path = Array.from({ length: n + 1 }, (_, i) =>
+      at(i, y + (rnd() - 0.5) * 0.008, ((i + r) % 2 ? 1 : -1) * 0.013),
+    );
+    rod(s, r % 2 ? path.reverse() : path, 0.0198, vary(hazel[r % 4]!, rnd, 1), { sides: 3, taper: 0.8 });
+  }
 }
 
-/** A picket fence run (low, painted). */
+/** A picket fence run (low, painted): pales cut to a point on a rail, a taller post every fifth. */
 function picketNear(s: ShapeBuilder, a: [number, number], b: [number, number], hex: number): void {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
-  const len = Math.sqrt(dx * dx + dz * dz);
+  const len = Math.sqrt(dx * dx + dz * dz) || 1;
   const n = Math.max(2, Math.round(len / 0.1));
+  const [ux, uz] = [dx / len, dz / len];
+  const f: V3 = [-uz, 0, ux];
   s.surface(SURFACE.paintedWood);
   for (let i = 0; i <= n; i++) {
     const t = i / n;
-    beam(s, [a[0] + dx * t, 0, a[1] + dz * t], [a[0] + dx * t, 0.2, a[1] + dz * t], 0.012, hex);
+    const post = i === 0 || i === n || i % 5 === 0;
+    const [w, h, d] = post ? [0.017, 0.222, 0.013] : [0.0145, 0.196, 0.006];
+    const c = tone(hex, post ? -0.08 : (i % 3) * 0.04);
+    const q = (k: number, y: number, o: number): V3 => [
+      a[0] + dx * t + ux * k + f[0] * o,
+      y,
+      a[1] + dz * t + uz * k + f[2] * o,
+    ];
+    for (const o of [d, -d]) {
+      const face: V3 = [f[0] * o, 0, f[2] * o];
+      s.quad(q(-w, 0, o), q(w, 0, o), q(w, h - 0.02, o), q(-w, h - 0.02, o), c, face);
+      s.tri(q(-w, h - 0.02, o), q(w, h - 0.02, o), q(0, h, o * 0.5), tone(c, 0.12), face);
+    }
+    for (const k of [-w, w])
+      s.quad(q(k, 0, -d), q(k, 0, d), q(k, h - 0.02, d), q(k, h - 0.02, -d), tone(c, 0.2), [
+        ux * k,
+        0,
+        uz * k,
+      ]);
   }
-  beam(s, [a[0], 0.14, a[1]], [b[0], 0.14, b[1]], 0.01, hex);
+  bar(s, [a[0], 0.138, a[1]], [b[0], 0.138, b[1]], tone(hex, -0.1), {
+    w: 0.014,
+    h: 0.02,
+    wear: 0.24,
+    open: 'ab',
+  });
+  bar(s, [a[0], 0.056, a[1]], [b[0], 0.056, b[1]], tone(hex, -0.12), {
+    w: 0.014,
+    h: 0.018,
+    wear: 0.24,
+    open: 'ab',
+  });
 }
 
 /** A sapling in the nursery: a stem and a small cone or puff of leaves. */
@@ -368,52 +774,87 @@ function saplingNear(
   else s.blob(x, 0.04 + h * 0.7, z, h * 0.3, h * 0.32, h * 0.3, vary(palette.birchLeaf, rnd, 0.8), 0);
 }
 
-/** A rooster weathervane on a short spike. */
+/** A rooster weathervane on a short spike: the cardinal arms, and a cock cut out of sheet copper. */
 function weathervaneNear(s: ShapeBuilder, x: number, y: number, z: number): void {
   s.surface(SURFACE.wroughtIron);
-  beam(s, [x, y, z], [x, y + 0.26, z], 0.008, palette.metal);
-  beam(s, [x - 0.07, y + 0.16, z], [x + 0.07, y + 0.16, z], 0.004, palette.metal);
-  beam(s, [x, y + 0.16, z - 0.07], [x, y + 0.16, z + 0.07], 0.004, palette.metal);
-  const c = palette.ink;
-  panel(
+  const iron = palette.metal;
+  rod(
     s,
-    [x - 0.06, y + 0.24, z],
-    [x + 0.04, y + 0.24, z],
-    [x + 0.05, y + 0.33, z],
-    [x - 0.02, y + 0.31, z],
-    c,
+    [
+      [x, y, z],
+      [x, y + 0.27, z],
+    ],
+    0.0076,
+    iron,
+    { sides: 5, taper: 0.6 },
   );
-  panel(
+  for (const [ex, ez] of [
+    [0.074, 0],
+    [0, 0.074],
+  ] as const) {
+    rod(
+      s,
+      [
+        [x - ex, y + 0.16, z - ez],
+        [x + ex, y + 0.16, z + ez],
+      ],
+      0.0036,
+      iron,
+      { sides: 4 },
+    );
+    for (const d of [-1, 1])
+      s.blob(x + ex * d, y + 0.16, z + ez * d, 0.009, 0.009, 0.009, palette.mustard, 0, PLAIN_BLOB);
+  }
+  lathe(
     s,
-    [x + 0.03, y + 0.3, z],
-    [x + 0.06, y + 0.3, z],
-    [x + 0.07, y + 0.36, z],
-    [x + 0.04, y + 0.37, z],
-    c,
+    [
+      [0.006, y + 0.146, iron],
+      [0.0155, y + 0.16, tone(iron, 0.2)],
+      [0.006, y + 0.174, iron],
+    ],
+    6,
+    { x, z },
   );
-  panel(
-    s,
-    [x - 0.06, y + 0.24, z],
-    [x - 0.03, y + 0.27, z],
-    [x - 0.08, y + 0.35, z],
-    [x - 0.1, y + 0.3, z],
-    c,
-  );
+  cock(s, [x, y + 0.236, z], [1, 0, 0], 0.115, palette.ink);
 }
 
-/** A lantern on a wall bracket; returns the flame position for night lights. */
-function wallLanternNear(s: ShapeBuilder, p: V3, out: V3): V3 {
-  const q: V3 = [p[0] + out[0] * 0.1, p[1], p[2] + out[2] * 0.1];
-  s.surface(SURFACE.wroughtIron);
-  beam(s, p, q, 0.008, palette.metal);
-  s.box(q[0] - 0.035, q[1] - 0.12, q[2] - 0.035, q[0] + 0.035, q[1] - 0.105, q[2] + 0.035, palette.metal);
-  s.surface(SURFACE.plain);
-  s.glow(2);
-  s.box(q[0] - 0.028, q[1] - 0.105, q[2] - 0.028, q[0] + 0.028, q[1] - 0.03, q[2] + 0.028, palette.lantern);
-  s.glow(0);
-  s.surface(SURFACE.wroughtIron);
-  s.cylinder(q[0], q[2], 0.05, 0, q[1] - 0.03, q[1] + 0.01, palette.metal, 4, Math.PI / 4);
-  return [q[0], q[1] - 0.07, q[2]];
+/** A cock's outline, tail behind him and his comb up, for a sheet cut to stand in the wind. */
+export function cock(s: ShapeBuilder, foot: V3, along: V3, size: number, hex: number): void {
+  const k = size;
+  cut(
+    s,
+    [
+      [-0.1, 0],
+      [0.1, 0],
+      [0.32, 0.16],
+      [0.46, 0.44],
+      [0.45, 0.72],
+      [0.58, 0.76],
+      [0.72, 0.7],
+      [0.6, 0.86],
+      [0.58, 1.02],
+      [0.48, 0.96],
+      [0.4, 1.06],
+      [0.32, 0.92],
+      [0.24, 0.66],
+      [0.06, 0.48],
+      [-0.2, 0.5],
+      [-0.34, 0.74],
+      [-0.6, 0.92],
+      [-0.82, 0.78],
+      [-0.7, 0.62],
+      [-0.86, 0.52],
+      [-0.66, 0.42],
+      [-0.72, 0.26],
+      [-0.42, 0.14],
+    ].map(([a, b]) => [a! * k, b! * k] as const),
+    foot,
+    along,
+    [0, 1, 0],
+    k * 0.08,
+    hex,
+    { edge: tone(hex, 0.34) },
+  );
 }
 
 /** Split firewood stacked against something, along x or z. */
@@ -439,11 +880,39 @@ function firewoodNear(
   }
 }
 
+/** A milk churn: a tin with shoulders, a domed lid, and a handle on either side. */
 function milkChurnNear(s: ShapeBuilder, x: number, z: number): void {
   s.surface(SURFACE.wroughtIron);
-  s.cylinder(x, z, 0.045, 0.045, 0, 0.12, 0xb9bdc0, 8);
-  s.cylinder(x, z, 0.045, 0.025, 0.12, 0.15, 0xb9bdc0, 8);
-  s.cylinder(x, z, 0.03, 0.03, 0.15, 0.17, 0x8d9296, 8);
+  const tin = 0xb9bdc0;
+  lathe(
+    s,
+    [
+      [0.047, 0, tone(tin, -0.24)],
+      [0.047, 0.012, tone(tin, 0.2)],
+      [0.044, 0.02, tin],
+      [0.044, 0.104, tone(tin, 0.06)],
+      [0.026, 0.138, tin],
+      [0.027, 0.152, tone(tin, 0.24)],
+      [0.033, 0.156, tone(tin, -0.1)],
+      [0.032, 0.168, tin],
+      [0, 0.18, tone(tin, 0.24)],
+    ],
+    8,
+    { x, z },
+  );
+  for (const d of [-1, 1])
+    rod(
+      s,
+      [
+        [x + d * 0.03, 0.146, z],
+        [x + d * 0.056, 0.144, z],
+        [x + d * 0.056, 0.108, z],
+        [x + d * 0.042, 0.098, z],
+      ],
+      0.0042,
+      tone(tin, -0.24),
+      { sides: 3 },
+    );
 }
 
 /**
@@ -498,6 +967,7 @@ export const wattle = quiet(wattleNear);
 export const picket = quiet(picketNear);
 export const sapling = quiet(saplingNear);
 export const weathervane = quiet(weathervaneNear);
-export const wallLantern = quiet(wallLanternNear);
+/** A lantern on a wall bracket (lanterns.ts); returns the flame's place for the night's lights. */
+export const wallLantern = quiet(wallLanternInto);
 export const firewood = quiet(firewoodNear);
 export const milkChurn = quiet(milkChurnNear);

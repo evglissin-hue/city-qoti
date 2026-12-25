@@ -10,6 +10,11 @@ export interface KitBuildOptions {
   stage?: number;
   /** Level of detail; 'low' is a cheap version for distance or the Low preset. */
   lod?: 'high' | 'low';
+  /**
+   * With `lod` 'high': the finer version for an eye at the doorstep, within about eight tiles (nails, a
+   * knocker, a number, boards in the shutters). The same shapes and choices, with more on them.
+   */
+  close?: boolean;
   /** Deterministic variation seed (for example an entity id), so both laptops match. */
   seed?: number;
 }
@@ -94,7 +99,7 @@ export interface AnchorRun {
 }
 
 /** Animals the renderer can keep in a pen. */
-export type AnimalKind = 'sheep' | 'cow' | 'hen' | 'pony';
+export type AnimalKind = 'sheep' | 'cow' | 'goat' | 'hen' | 'pig' | 'pony';
 
 /** A separately animated piece, such as windmill sails. */
 export interface KitPart {

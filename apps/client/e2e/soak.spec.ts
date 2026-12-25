@@ -53,7 +53,7 @@ test('hashes stay equal through minutes of mixed actions', async ({ browser }) =
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = new URL(await a.getByTestId('invite-link').inputValue());
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   link.search = DEBUG_QUERY;
   const b = await (await browser.newContext()).newPage();
   await b.goto(link.toString());

@@ -6,9 +6,22 @@ import { shopOf } from './kits/grown';
 import type { KitBuildOptions } from './kits/types';
 import { WORKSHOP_LOOKS } from './kits/workshops';
 
-/** Triangles per cell: near at most 3,000 at level 1 and 4,000 at level 3; far at most 250. */
-const NEAR = [3000, 4000, 4000] as const;
-const FAR = 250;
+/**
+ * Triangles per cell, near by level and far. Near, a workshop is what its trade is known by (a clay oven
+ * with a fire in it, a hoist in the peak, a room in the roof, a great tun, a saw as long as the door is
+ * wide) under a laid roof: about a third more than the plain boxes took. Far, 100 more, for the gables,
+ * the vent and the cloth on its poles, and for the edges every far building keeps (levels.test.ts).
+ * What stands in the yard is made like the rest: casks of staves under iron hoops, crates one can see the
+ * goods in, a bench with its legs let in. The cider press, with its great tun and a row of casks, has most
+ * of them, up to 1,000 more than when a cask was a cylinder.
+ */
+// (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards,
+// and the baker's window is a case of bread.)
+const NEAR = [4100, 5300, 6600] as const;
+const FAR = 350;
+/** A shop is a home with a counter in it: the homes' budget (levels.test.ts) at every level. */
+// (With its goods in the window: two shelves of them.)
+const SHOP_NEAR = 6500;
 const STYLES = ['', 'timber', 'stone', 'brick', 'plaster'];
 const TRADES: [look: string, good: string][] = [
   ['bakery', 'bread'],
@@ -123,7 +136,7 @@ describe('shop levels', () => {
       for (let seed = 1; seed <= 4; seed++) {
         const n = [1, 2, 3].map((l) => tris('shop', shopOpts(l, style, seed)));
         for (const l of [1, 2, 3]) {
-          expect(n[l - 1]!, `${style} ${seed} level ${l}`).toBeLessThanOrEqual(NEAR[l - 1]!);
+          expect(n[l - 1]!, `${style} ${seed} level ${l}`).toBeLessThanOrEqual(SHOP_NEAR);
           expect(
             tris('shop', { ...shopOpts(l, style, seed), lod: 'low' }),
             `${style} ${seed} far`,

@@ -173,6 +173,14 @@ describe('ambience mix', () => {
     for (let i = 1; i < lv.length; i++) expect(lv[i]!.gain).toBeLessThanOrEqual(lv[i - 1]!.gain);
   });
 
+  it('blows in a snowstorm as it does in any other, with no rain in it', () => {
+    const wind = (c: Partial<AmbienceConditions>): number =>
+      mixAmbience(scene({}), { ...NOON, season: 3, ...c }).find((l) => l.id === 'wind')!.gain;
+    expect(wind({ weather: 'snow', gale: true })).toBe(wind({ weather: 'storm' }));
+    expect(wind({ weather: 'snow', gale: true })).toBeGreaterThan(wind({ weather: 'snow' }));
+    expect(ids(scene({}), { ...NOON, season: 3, weather: 'snow', gale: true })).not.toContain('rain');
+  });
+
   it('crackles a hearth close by homes in winter, and not on a summer noon', () => {
     const s = scene({ homes: { amount: 8, dx: 2, dz: 0 } });
     expect(ids(s, { ...NOON, season: 3, zoom: 40 })).toContain('hearth');

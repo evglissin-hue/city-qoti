@@ -23,7 +23,7 @@ import { dayIndex } from '../economy/time';
 import { mix } from '../growth/desirability';
 import { doorTile } from '../movement/api';
 import { walkGrid } from '../movement/grid';
-import { hostsHere, placeDraw, placesNear } from '../places/api';
+import { hostsHere, placePull, placesNear } from '../places/api';
 import { signsOut } from '../residents/evening';
 import { approachTile, eveningWeather } from '../residents/round';
 import { HOUR } from '../residents/time';
@@ -185,7 +185,7 @@ function candidates(state: WorldState, rainy: boolean, first: number, last: numb
         // Somewhere to stand at it, as the residents' plan asks.
         if (approachTile(state, place, cost) < 0) continue;
         const room = new Int32Array(hours).fill(place.seats - place.childSeats + place.standing);
-        c = { place, draw: placeDraw(state, place) * 100, room };
+        c = { place, draw: placePull(state, place) * 100, room };
         byPlace.set(place.id, c);
       }
       list.push(c);

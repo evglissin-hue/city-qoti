@@ -1,13 +1,20 @@
-/* Customization */
+/* Customization: the painter's own book, in copper cloth. */
+
+.hamlet-panel.customize {
+  --cloth: var(--cloth-copper);
+}
 
 .house-sketch {
   display: block;
   width: 100%;
   height: auto;
   margin: 0 0 8px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, var(--stone-94), var(--straw-96) 70%);
-  border: 1.5px solid color-mix(in srgb, var(--ink-line) 25%, transparent);
+  border-radius: var(--radius-block);
+  background: linear-gradient(
+    color-mix(in srgb, var(--paint-sky) 62%, var(--paint-white)) 0 78%,
+    var(--paint-leaf) 78%
+  );
+  border: 1.6px solid var(--ink-line);
   stroke: var(--ink-line);
   stroke-width: 1.5;
   stroke-linejoin: round;
@@ -16,13 +23,13 @@
 
 .house-sketch .ground {
   fill: none;
-  stroke: var(--sage);
-  stroke-width: 2.4;
+  stroke: var(--ink-line);
+  stroke-width: 1.4;
 }
 
 .house-sketch .smoke {
   fill: none;
-  stroke: var(--tan-58);
+  stroke: var(--paint-slate);
   stroke-width: 1.4;
 }
 
@@ -38,7 +45,7 @@
 }
 
 .house-sketch text.sign-text {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-sign);
   font-size: 7.5px;
   font-weight: 700;
   fill: var(--ink);
@@ -47,9 +54,9 @@
 
 .swatch-row {
   display: grid;
-  grid-template-columns: 6.6em 1fr;
+  grid-template-columns: 5.6rem 1fr;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: 6px 0;
 }
 
@@ -58,7 +65,7 @@
 }
 
 .swatch-row .swatches {
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
@@ -71,7 +78,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
-  margin: 2px 0 6px 6.9em;
+  margin: 2px 0 8px 5.85rem;
 }
 
 .material-row button {
@@ -81,6 +88,6 @@
 }
 
 .material-row button.active {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--enamel);
+  color: var(--lettering);
 }

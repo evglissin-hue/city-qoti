@@ -1,6 +1,7 @@
 import { LAMP_COLORS } from '@qoti/art';
 import type { Era } from '@qoti/content';
 import { MAP_SIZE, type DistrictView } from '@qoti/sim';
+import { cloudEdgeAt } from './air';
 import { eraBefore, eraLightTick, eraTurnTick, type EraSource } from './eraMoment';
 import {
   Color,
@@ -40,11 +41,17 @@ export interface Lighting {
   warmth: number;
   /** Share of chimneys smoking at this hour (breakfast and supper fires, fewer at midday). */
   smokeShare: number;
+  /** The band of color that stands between the horizon and the top of the sky (sky.ts). */
+  band: Color;
+  /** How far the sun's light bends round a form (`SUN_WRAP`): most when it is low. */
+  wrap: number;
 }
 
 interface Key {
   hour: number;
   sky: number;
+  /** The sky a hand over the horizon: rose at the ends of the day, plain blue in the middle of it. */
+  band: number;
   skyTop: number;
   sun: number;
   sunI: number;
@@ -57,118 +64,202 @@ interface Key {
   night: number;
   /** Golden highlights and cool shadows in the grade, strongest at dusk. */
   warmth: number;
+  /** How far the light bends round a form (0 none): a low sun rakes, and grass is all sides. */
+  wrap: number;
 }
 
-// The dawn, day, dusk and night table from docs/spec/17-presentation.md (sun, ambient sky and
-// ground), with a golden hour and a violet twilight in between. Retuned for the Lambert kit
-// material and Khronos Neutral tone mapping, with the Painted Miniature concept's day, golden hour
-// and night as the target (docs/concepts/v0-look, `TIMES`): a warm grey haze by day, honey light
-// and a peach haze at golden hour, and a deep blue night where lit windows carry the warmth. The
-// fill is gentler than before, since Lambert has no specular to lose. Shadows stay cool and
-// blue-violet at dusk so greens never turn to mud; night is never pitch black.
+// The day's light, painted (docs/spec/17-presentation.md, Poster paint and Weather and hour). The sun
+// is cream to gold and never white; the sky's fill is strong and blue, and the ground throws its own
+// warm light back up, so shade keeps its color and an eave its glow. Sun to shade is about two to one
+// at noon and wider at both ends of the day, when the sun is low, strong and orange against a shade
+// that has gone blue: that contrast of colors is what gold is. A light that warms everything alike is
+// brown.
 const NIGHT: Omit<Key, 'hour'> = {
-  sky: 0x2b3a55,
-  skyTop: 0x0f1628,
-  // A clear moonlit night: the moon a cool, gentle key on roofs, treetops and water (a little
-  // more than before), the sky's fill a little less, so lit tops and dark flanks read.
-  sun: 0xa4bde6,
-  sunI: 1.1,
-  hemiSky: 0x3a4b6b,
-  hemiGround: 0x232a3a,
-  hemiI: 1.0,
-  fill: 0x6f86c8,
-  fillI: 0.2,
+  sky: 0x24356a,
+  band: 0x1c2c60,
+  skyTop: 0x0b1333,
+  // The moon is a key of its own, cool and clear on roofs, crowns and water, over a dark country: what
+  // it does not reach goes deep blue, so a lamp has something to be gold against.
+  sun: 0xa9c8ff,
+  sunI: 1.15,
+  hemiSky: 0x40589f,
+  hemiGround: 0x20264c,
+  hemiI: 2.2,
+  fill: 0x6f86d8,
+  fillI: 0.1,
   exposure: 1.3,
   night: 1,
   warmth: 0,
+  wrap: 0.1,
 };
+/** The last hour of the night: the east goes gray blue, nothing has a shadow yet. */
+const FIRST_GRAY: Omit<Key, 'hour'> = {
+  sky: 0x7f93cc,
+  band: 0x5a72b8,
+  skyTop: 0x22357a,
+  sun: 0x9fb0e0,
+  sunI: 0.35,
+  hemiSky: 0x5f7fd0,
+  hemiGround: 0x363f72,
+  hemiI: 2,
+  fill: 0x7c8ee0,
+  fillI: 0.12,
+  exposure: 1.18,
+  night: 0.78,
+  warmth: 0,
+  wrap: 0.2,
+};
+/** Sunrise: rose light on whatever stands above the hills' shadow, cold blue under it. */
 const DAWN: Omit<Key, 'hour'> = {
-  sky: 0xf0cdb0,
-  skyTop: 0x8ea2d0,
-  sun: 0xf6c28b,
-  sunI: 1.8,
-  hemiSky: 0xe9c9b0,
-  hemiGround: 0x6b5e50,
-  hemiI: 1.0,
-  fill: 0x9aa8e0,
-  fillI: 0.3,
-  exposure: 1.06,
-  night: 0.15,
-  warmth: 0.6,
+  sky: 0xf6c9ba,
+  band: 0xcdb2d6,
+  skyTop: 0x7f9fdc,
+  sun: 0xffa070,
+  sunI: 5,
+  hemiSky: 0x84a4f6,
+  hemiGround: 0x7478a4,
+  hemiI: 1.7,
+  fill: 0x98a6ee,
+  fillI: 0.16,
+  exposure: 1.1,
+  night: 0.2,
+  warmth: 0.45,
+  wrap: 0.34,
+};
+// A valley opens at six in the morning and its light waits at half past seven (renderer.ts,
+// FIRST_LIGHT), so this is the light every new player meets: a low clean sun, long blue shadows and
+// dew, bright enough to want to go out in.
+const EARLY: Omit<Key, 'hour'> = {
+  sky: 0xf2e6d8,
+  band: 0xd3dff0,
+  skyTop: 0x86b6e8,
+  sun: 0xffd08e,
+  sunI: 4.7,
+  hemiSky: 0xabc4fb,
+  hemiGround: 0xb0a48e,
+  hemiI: 1.45,
+  fill: 0x98b0f8,
+  fillI: 0.15,
+  exposure: 1,
+  night: 0,
+  warmth: 0.2,
+  wrap: 0.24,
+};
+const MORNING: Omit<Key, 'hour'> = {
+  sky: 0xdceaf3,
+  band: 0xb9d8f0,
+  skyTop: 0x74b2e6,
+  sun: 0xffeabf,
+  sunI: 3.4,
+  hemiSky: 0xbad1ff,
+  hemiGround: 0xc8b78c,
+  hemiI: 1.55,
+  fill: 0x9cb8ff,
+  fillI: 0.15,
+  exposure: 0.95,
+  night: 0,
+  warmth: 0.06,
+  wrap: 0.1,
 };
 const DAY: Omit<Key, 'hour'> = {
-  sky: 0xd8e2e3,
-  skyTop: 0x8fbadb,
-  sun: 0xfff4e0,
-  sunI: 2.5,
-  hemiSky: 0xdde8f0,
-  hemiGround: 0x7a8f5a,
-  hemiI: 1.0,
-  fill: 0x9cc4ff,
-  fillI: 0.2,
-  exposure: 0.9,
+  sky: 0xd2e6f3,
+  band: 0xa6d0ee,
+  skyTop: 0x5fa8e4,
+  sun: 0xfff2d4,
+  sunI: 3,
+  hemiSky: 0xbed5ff,
+  hemiGround: 0xd0bd8c,
+  hemiI: 1.6,
+  fill: 0x9cc0ff,
+  fillI: 0.13,
+  exposure: 0.93,
   night: 0,
   warmth: 0,
+  wrap: 0.04,
+};
+const AFTERNOON: Omit<Key, 'hour'> = {
+  sky: 0xe6e8dc,
+  band: 0xbcd6ea,
+  skyTop: 0x74b0e4,
+  sun: 0xffe2a4,
+  sunI: 3.7,
+  hemiSky: 0xb6cdfd,
+  hemiGround: 0xd2b988,
+  hemiI: 1.5,
+  fill: 0x9cb8ff,
+  fillI: 0.15,
+  exposure: 0.97,
+  night: 0,
+  warmth: 0.16,
+  wrap: 0.14,
 };
 const GOLDEN: Omit<Key, 'hour'> = {
-  sky: 0xeccaa6,
-  skyTop: 0x8fa5c8,
-  // A golden sun over a cooler fill, so lit walls warm while the shade keeps its blue: a warm fill
+  sky: 0xffdca2,
+  band: 0xf3d3b0,
+  skyTop: 0x84a9e2,
+  // A golden sun over a cool blue fill, so lit walls warm while the shade keeps its blue: a warm fill
   // washes both alike and the golden hour loses its separation.
-  sun: 0xf9c070,
-  sunI: 2.8,
-  hemiSky: 0xcfd3dc,
-  hemiGround: 0x6a5a4c,
-  // More sky fill, so the long golden shadows stay warm rather than olive (the concept's
-  // golden ground is bright honey green even in shade).
-  hemiI: 1.3,
-  fill: 0x9aa4e8,
-  fillI: 0.25,
-  // A little over the concept's 1.08; at 1.0 the low sun left the grass olive and dull.
-  exposure: 1.12,
-  night: 0.05,
-  warmth: 0.3,
+  sun: 0xffb850,
+  sunI: 6.2,
+  hemiSky: 0x94b0f8,
+  hemiGround: 0xa58c96,
+  hemiI: 1.75,
+  fill: 0x94a8ea,
+  fillI: 0.18,
+  exposure: 1.06,
+  night: 0.03,
+  warmth: 0.42,
+  wrap: 0.3,
 };
+/** Sunset: copper on the tops of things, the street already blue. */
 const DUSK: Omit<Key, 'hour'> = {
-  sky: 0xeaa886,
-  skyTop: 0x7d7cbc,
-  // Amber on the lit sides, lavender in the shade (a rose fill turns the whole town red).
-  sun: 0xf6aa5a,
-  sunI: 1.8,
-  hemiSky: 0xaeb0cf,
-  hemiGround: 0x4e4660,
-  hemiI: 1.05,
-  fill: 0x8a8ef0,
-  fillI: 0.5,
-  exposure: 1.15,
-  night: 0.35,
-  warmth: 1,
+  sky: 0xffb486,
+  band: 0xeba2a2,
+  skyTop: 0x5f7ccc,
+  sun: 0xff8a4a,
+  sunI: 4.4,
+  hemiSky: 0x86a0f2,
+  hemiGround: 0x706a94,
+  hemiI: 1.9,
+  fill: 0x8a9ce6,
+  fillI: 0.2,
+  exposure: 1.1,
+  night: 0.3,
+  warmth: 0.6,
+  wrap: 0.34,
 };
-const TWILIGHT: Omit<Key, 'hour'> = {
-  sky: 0x6f6a96,
-  skyTop: 0x262c58,
-  sun: 0xc8909c,
+/** The blue hour: the sun is gone, a rose band lies on the hills, and every window is a coal. */
+const BLUE: Omit<Key, 'hour'> = {
+  sky: 0xc78f9f,
+  band: 0x8a80b8,
+  skyTop: 0x2f4a9c,
+  sun: 0xd890a0,
   sunI: 0.8,
-  hemiSky: 0x5e6494,
-  hemiGround: 0x2b2a40,
-  hemiI: 1.15,
-  fill: 0x6f7ad0,
-  fillI: 0.35,
-  exposure: 1.26,
-  night: 0.8,
-  warmth: 0.45,
+  hemiSky: 0x6f8ee6,
+  hemiGround: 0x4a4e82,
+  hemiI: 2.1,
+  fill: 0x7480dc,
+  fillI: 0.16,
+  exposure: 1.16,
+  night: 0.68,
+  warmth: 0.3,
+  wrap: 0.25,
 };
-const KEYS: Key[] = [
+/** The table, in the order of the hours. Exported for the tests and for tuning by eye. */
+export const LIGHT_KEYS: readonly Key[] = [
   { hour: 0, ...NIGHT },
-  { hour: 4.6, ...NIGHT },
-  { hour: 5.6, ...TWILIGHT },
-  { hour: 6.4, ...DAWN },
-  { hour: 8, ...DAY },
-  { hour: 16.6, ...DAY },
-  { hour: 18.2, ...GOLDEN },
-  { hour: 19.2, ...DUSK },
-  { hour: 20.4, ...TWILIGHT },
-  { hour: 21.5, ...NIGHT },
+  { hour: 4.1, ...NIGHT },
+  { hour: 5.1, ...FIRST_GRAY },
+  { hour: 6, ...DAWN },
+  { hour: 7.25, ...EARLY },
+  { hour: 9, ...MORNING },
+  { hour: 11, ...DAY },
+  { hour: 14.75, ...DAY },
+  { hour: 16.5, ...AFTERNOON },
+  { hour: 18, ...GOLDEN },
+  { hour: 19, ...DUSK },
+  { hour: 20, ...BLUE },
+  { hour: 21.25, ...NIGHT },
   { hour: 24, ...NIGHT },
 ];
 
@@ -253,16 +344,71 @@ float qWindowLit(vec3 p, float s) {
 `;
 
 /**
- * The day sun's direction from the arc's angle (0 at 6:00, pi at 18:00) and its height (0 to
- * 1). It stands 12 to 50 degrees up (the concept's day is 47, its golden hour 21) and swings
- * evenly from 20 degrees east of the default camera's line of sight at 6:00 to 100 west at 18:00
- * (-40 at noon, near the concept's -38), so shadows fall to the side where the camera sees them. Before V1X it
- * climbed to about 69 degrees behind the camera, and the town looked shadowless from 10 to 14.
+ * The sun's road: its bearing (degrees from +z toward +x; the default camera stands at about 25) and
+ * its height over the horizon (degrees), by the hour. It comes up on the camera's right, so a morning
+ * has a lit side and long blue shadows; it passes behind the camera about nine; from eleven on it
+ * stands on the left, and it goes down there a little ahead, so the evening is seen half against the
+ * light. It never turns faster than about 18 degrees an hour: the light steps every quarter of an hour
+ * and a shadow that jumps is seen. The ends are low, so that a house's shadow is as long as its street.
  */
-function daySun(angle: number, elevation: number): [number, number, number] {
-  const el = ((12 + 38 * elevation) * Math.PI) / 180;
-  const az = ((20 - (120 * angle) / Math.PI) * Math.PI) / 180;
+export const SUN_ROAD: readonly (readonly [hour: number, bearing: number, height: number])[] = [
+  [5, 82, 4],
+  [6, 71, 6.5],
+  [7, 59, 13],
+  [8, 45, 21],
+  [9, 29, 29.5],
+  [10, 11, 37.5],
+  [11, -7, 43],
+  [12, -24, 46.5],
+  [13, -40, 46.5],
+  [14, -54, 43],
+  [15, -67, 36.5],
+  [16, -79, 28.5],
+  [17, -90, 19.5],
+  [18, -99, 11],
+  [19, -107, 5.5],
+  [20, -114, 3.5],
+  [21, -120, 3.5],
+];
+
+/** The sun's bearing and height (degrees) at an hour, smooth through every stop of its road. */
+export function sunAt(hour: number): { bearing: number; height: number } {
+  const road = SUN_ROAD;
+  const h = Math.min(road[road.length - 1]![0], Math.max(road[0]![0], hour));
+  let i = 0;
+  while (i < road.length - 2 && road[i + 1]![0] <= h) i++;
+  const p0 = road[Math.max(0, i - 1)]!;
+  const p1 = road[i]!;
+  const p2 = road[i + 1]!;
+  const p3 = road[Math.min(road.length - 1, i + 2)]!;
+  const t = (h - p1[0]) / (p2[0] - p1[0]);
+  const spline = (k: 1 | 2): number =>
+    0.5 *
+    (2 * p1[k] +
+      (p2[k] - p0[k]) * t +
+      (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t +
+      (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t);
+  return { bearing: spline(1), height: spline(2) };
+}
+
+function daySun(hour: number): [number, number, number] {
+  const { bearing, height } = sunAt(hour);
+  const el = (height * Math.PI) / 180;
+  const az = (bearing * Math.PI) / 180;
   return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+}
+
+/**
+ * The edge of the hills' shadow, at both ends of the day: the world height the line between shade and
+ * sun stands at over the middle of the valley. At dawn it comes down (the hills first, then the tower
+ * and the roofs, then the street); in the evening it goes back up the same way. `soft` is half the
+ * line's own depth in tiles, 0 while the sun is clear of the hills. Pure.
+ */
+export function sunLineAt(hour: number): { height: number; soft: number } {
+  const h = ((hour % 24) + 24) % 24;
+  const line = h < 12 ? 15 - (h - 5) * 11 : (h - 18.75) * 9.5 - 2.5;
+  if (h < 4.5 || h > 21 || line < -2.4) return { height: -20, soft: 0 };
+  return { height: Math.min(16, line), soft: 0.9 };
 }
 
 /** What the night's light takes from the moon (render/moon.ts): its direction, strength and warmth. */
@@ -286,31 +432,36 @@ const HARVEST_LIGHT = 0xe2cfa6;
 export function lightingAt(hour: number, moon?: MoonLight): Lighting {
   const h = ((hour % 24) + 24) % 24;
   let i = 0;
-  while (i < KEYS.length - 2 && KEYS[i + 1]!.hour <= h) i++;
-  const k0 = KEYS[i]!;
-  const k1 = KEYS[i + 1]!;
+  while (i < LIGHT_KEYS.length - 2 && LIGHT_KEYS[i + 1]!.hour <= h) i++;
+  const k0 = LIGHT_KEYS[i]!;
+  const k1 = LIGHT_KEYS[i + 1]!;
   const t = (h - k0.hour) / (k1.hour - k0.hour);
   const lerp = (x: number, y: number): number => x + (y - x) * t;
-  // The sun swings from east (6:00) through south (12:00) to west (18:00), low and long at the
-  // ends of the day. At night the "sun" is a soft moon high in the south, so shadows stay gentle.
+  // At night the "sun" is the moon, from its own side of the sky but high, so shadows stay short.
   const day = h >= 5 && h <= 20.5;
-  const angle = day ? ((h - 6) / 12) * Math.PI : Math.PI / 2;
-  const elevation = day ? Math.max(0.16, Math.sin(Math.min(Math.PI, Math.max(0, angle)))) : 0.9;
   const night = lerp(k0.night, k1.night);
   const sun = mix(k0.sun, k1.sun, t);
   let sunIntensity = lerp(k0.sunI, k1.sunI);
+  let hemiIntensity = lerp(k0.hemiI, k1.hemiI);
+  // The sun hands over to the moon through a moment with neither: the last of one is gone before the
+  // other has come up, so no shadow ever swings from one side of a street to the other.
+  sunIntensity *= day ? 1 - ramp(h, 20, 20.5) : h > 12 ? ramp(h, 20.5, 21.75) : 1 - ramp(h, 3.75, 5);
   if (moon && !day) {
-    sunIntensity *= 1 + night * (-0.2 + 0.33 * moon.light);
+    // A full moon riding high is worth more than twice no moon at all, and the sky it lights is a
+    // little brighter too.
+    sunIntensity *= 1 + night * (-0.5 + 0.8 * moon.light);
+    hemiIntensity *= 1 + night * (-0.1 + 0.16 * moon.light);
     sun.lerp(b.setHex(HARVEST_LIGHT), 0.55 * moon.warm * moon.light * night);
   }
   return {
     sky: mix(k0.sky, k1.sky, t),
+    band: mix(k0.band, k1.band, t),
     sun,
     sunIntensity,
     hemiSky: mix(k0.hemiSky, k1.hemiSky, t),
     hemiGround: mix(k0.hemiGround, k1.hemiGround, t),
-    hemiIntensity: lerp(k0.hemiI, k1.hemiI),
-    sunDir: day ? daySun(angle, elevation) : (moon?.dir ?? [Math.cos(angle) * 0.8, elevation + 0.3, 0.45]),
+    hemiIntensity,
+    sunDir: day ? daySun(h) : (moon?.dir ?? [0, 1.2, 0.45]),
     skyTop: mix(k0.skyTop, k1.skyTop, t),
     fill: mix(k0.fill, k1.fill, t),
     fillIntensity: lerp(k0.fillI, k1.fillI),
@@ -318,7 +469,32 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
     night,
     windowShare: windowShareAt(h),
     warmth: lerp(k0.warmth, k1.warmth),
+    wrap: lerp(k0.wrap, k1.wrap),
     smokeShare: smokeShareAt(h),
+  };
+}
+
+/**
+ * The hour's light under a cloud (`over`, 0 clear to 1 a storm's lid): the sky and everything it lends its
+ * color to, the haze and the shade, go to slate, darker toward the top, and a low sun loses its fire. A
+ * storm at sunset is not a pink one.
+ */
+export function underCloud(l: Lighting, over: number): Lighting {
+  const k = Math.min(1, Math.max(0, (over - 0.45) / 0.55)) * 0.85;
+  if (k <= 0) return l;
+  const slate = (c: Color, dim: number): Color => {
+    const y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * dim;
+    return c.clone().lerp(new Color(y * 0.86, y * 0.99, y * 1.24), k);
+  };
+  const day = 1 - 0.5 * l.night;
+  return {
+    ...l,
+    sky: slate(l.sky, 1 - 0.18 * day),
+    band: slate(l.band, 1 - 0.38 * day),
+    skyTop: slate(l.skyTop, 1 - 0.3 * day),
+    sun: slate(l.sun, 1),
+    hemiSky: slate(l.hemiSky, 1),
+    warmth: l.warmth * (1 - 0.8 * k),
   };
 }
 
@@ -328,7 +504,7 @@ export function lightingAt(hour: number, moon?: MoonLight): Lighting {
  * the same depth of air. The fog's color is the lighting's horizon (`sky`).
  */
 /** How far the haze reaches when the camera stands in the street looking out. */
-export const HORIZON_HAZE = 200;
+export const HORIZON_HAZE = 430;
 /** At street level by day the haze's color leans this far toward a pale air (renderer.ts). */
 export const STREET_AIR = 0.3;
 
@@ -344,8 +520,9 @@ export function hazeFor(distance: number, fog = 0, horizon = 0): { near: number;
   // fog. Before, both ends were pulled in by the same share at every zoom (and the final pass laid
   // a flat wash over the screen), so even the nearest camera stood in a tan cloud.
   const k = Math.min(1, fog);
-  const nearFog = Math.min(near, 6 + distance * 0.25);
-  const farFog = Math.min(far, 70 + distance * 1.2);
+  // (The bank on the ground does most of the hiding, AIR_FOG; this only sends the country beyond it off.)
+  const nearFog = Math.min(near, 6 + distance * 0.55);
+  const farFog = Math.min(far, 70 + distance * 1.9);
   return { near: near + (nearFog - near) * k, far: far + (farFog - far) * k };
 }
 
@@ -465,8 +642,9 @@ export function lampEraAt(town: LampTown, x: number, z: number, eras?: readonly 
  * `installHazeChunks` patches once at startup; these uniforms reach every one of those materials
  * with no edit in their files (`HAZE_UNIFORMS` below). All zero is plain fog, as before V3C.
  * - `terms`: x how much the fog thins at height (0 to 1), y the valley floor's world height, z the
- *   height over which it thins, w unused.
- * - `adds`: x the river's dawn mist (0 to 1), y the chimneys' winter evening haze (0 to 1), zw unused.
+ *   height over which it thins, w how thick a fog day's bank is (0 none).
+ * - `adds`: x the river's dawn mist (0 to 1), y the chimneys' winter evening haze (0 to 1), z the top of a
+ *   fog day's bank (tiles over the floor), w unused.
  * - `town`: the chimneys' haze center (xz, world) and radius (z), w unused.
  * - `river`: the river's nearness over the valley (`RIVER_HAZE_SIZE` square, 1 on the water fading to
  *   0 some tiles away), written by the water layer with `setRiverHaze`.
@@ -553,13 +731,81 @@ function ramp(x: number, a: number, b: number): number {
  * The air's shared uniforms, set on the light step by the renderer (render/air.ts gives the
  * terms), reaching every lit and fogging material through the patched chunks, as the haze's do.
  * - `AIR`: x the low mist (0 to 1), y the light shafts, z the rainbow, w unused.
- * - `AIR_SUN`: xyz toward the sun (the moon at night), w unused.
+ * - `AIR_SUN`: xyz toward the sun (the moon at night), w the height of the sun's disc (its sine).
  * - `CLOUD`: xy the cloud shadows' drift (in `CLOUD_MAP`'s texture units), z the share of the sun
  *   they take at most (0: none, and the lights chunk skips them), w the share of the valley covered.
  */
 export const AIR = { value: shared(new Vector4(0, 0, 0, 0)) };
 export const AIR_SUN = { value: shared(new Vector4(0, 1, 0, 0)) };
 export const CLOUD = { value: shared(new Vector4(0, 0, 0, 0.5)) };
+
+/**
+ * The low sun: `SUN_LINE` is the edge of the hills' shadow (`sunLineAt`): xy how fast it rises toward
+ * the sun over the ground (tiles of height a tile), z its height over the middle of the valley, w 1 over
+ * its softness (0: the sun is clear of the hills). `SUN_BEND` x is how far its light bends round a form;
+ * y to w are the edge of a shower's cloud on the land (render/air.ts `cloudEdgeAt`): where it stands along
+ * the wind, the share of the sun it takes (negative: the shade lies downwind) and the wind's angle.
+ */
+export const SUN_LINE = { value: shared(new Vector4(0, 0, 0, 0)) };
+export const SUN_BEND = { value: shared(new Vector4(0, 0, 0, 0)) };
+/** A shower in the sky (sky.ts): x its shelf coming, y the shower gone over the hills, zw the wind's way. */
+export const SKY_SHOWER = { value: new Vector4(0, 0, 1, 0) };
+
+/** Sets a shower's cloud, on the land and in the sky, for a wind that blows toward `angle` (radians, xz). */
+export function applyShower(w: { shelf: number; gone: number; look: { rain: number } }, angle: number): void {
+  const e = cloudEdgeAt(w);
+  SUN_BEND.value.y = e.along;
+  SUN_BEND.value.z = e.shade * e.side;
+  SUN_BEND.value.w = angle;
+  SKY_SHOWER.value.set(w.shelf, w.gone, Math.cos(angle), Math.sin(angle));
+}
+
+/** The color of mist and fog (rgb, linear), by the hour (`mistColorAt`). */
+export const MIST_COLOR = { value: shared(new Vector4(0.6, 0.66, 0.72, 0)) };
+/** How fast the hills' shadow rises toward the sun: the far side of the valley has its light first. */
+export const SUN_LINE_SLOPE = 0.03;
+
+/** The sky's band over the horizon (`Lighting.band`), for the dome. */
+export const SKY_BAND = { value: new Color(0xa6d0ee) };
+/** How high a fog day's bank stands over the valley floor (tiles, before its heaps and hollows). */
+export const FOG_BANK_TOP = 3.4;
+/** How far under its light the sun's disc hangs (degrees), so that it goes down behind the hills. */
+const DISC_DROP = 4.2;
+
+/** Sets the low sun's terms for a light step. */
+export function applySun(l: Lighting, hour: number): void {
+  const line = sunLineAt(hour);
+  const [x, , z] = l.sunDir;
+  const k = SUN_LINE_SLOPE / Math.max(1e-3, Math.hypot(x, z));
+  SUN_LINE.value.set(x * k, z * k, line.height, line.soft > 0 ? 1 / line.soft : 0);
+  SUN_BEND.value.x = l.wrap;
+  SKY_BAND.value.copy(l.band);
+  const m = mistColorAt(l, line);
+  MIST_COLOR.value.set(m.r, m.g, m.b, 0);
+}
+
+/**
+ * The color of mist and fog under a light: a cold blue gray while the hills still shade the valley, the
+ * horizon's own pale gold once the sun is on it, and only a paler dark by night.
+ */
+export function mistColorAt(l: Lighting, line: { height: number; soft: number }): Color {
+  const lit = line.soft > 0 ? 1 - ramp(line.height, -1, 5) : 1 - ramp(l.night, 0.1, 0.5);
+  const sky = l.hemiSky;
+  const gray = 0.2126 * sky.r + 0.7152 * sky.g + 0.0722 * sky.b;
+  const k = 0.3 * l.hemiIntensity * (1 - 0.35 * l.night);
+  const cool = new Color(sky.r * 0.6 + gray * 0.4, sky.g * 0.6 + gray * 0.4, sky.b * 0.6 + gray * 0.4);
+  return cool.multiplyScalar(k).lerp(l.sky, 0.92 * lit);
+}
+
+/** How high the sun's disc stands (the sine of it) at an hour: a little lower than its light. */
+export function sunDiscAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  // Under the hills by a quarter to eight in the evening, up from behind them by six in the morning.
+  const under = Math.max(0, h - 19) * 5 + Math.max(0, 6 - h) * 5;
+  return Math.sin(
+    ((sunAt(h).height - DISC_DROP * Math.min(1, 12 / Math.max(1, sunAt(h).height)) - under) * Math.PI) / 180,
+  );
+}
 
 /** Texels a side of the cloud map (tiles once every `1 / CLOUD_SCALE` tiles of the valley). */
 export const CLOUD_MAP_SIZE = 128;
@@ -625,17 +871,45 @@ function cloudTexture(): DataTexture {
 
 export const CLOUD_MAP = { value: cloudTexture() };
 
-// The cloud shadow on the sun's light at a view-space point: soft-edged blobs drifting downwind,
-// two layers of the field at different scales so the shapes change as they go.
+// What stands between the sun and a view-space point: the hills (the line of first and last light, its
+// edge broken as a ridge's is) and the clouds (soft-edged blobs drifting downwind, two layers of the
+// field at different scales so the shapes change as they go).
 const CLOUD_PARS = /* glsl */ `
 #ifndef Q_CLOUD_DECL
 #define Q_CLOUD_DECL
 uniform vec4 qCloud;
 uniform sampler2D qCloudMap;
 #endif
+uniform vec4 qSunLine;
+uniform vec4 qSunBend;
+// How far the light in hand bends round a form: the sun's by its height, no other light's.
+float qBend = 0.0;
+// How wet the surface shines (0 dry), set by a material before the lights are gathered; and whether the
+// light in hand is the one it shines toward.
+float qGloss = 0.0;
+float qSunShine = 0.0;
+// The sun on a wet surface as a painter lays it: a broad pale sheen and a bright core, two flat tones.
+float qWetShine( vec3 n, vec3 v, vec3 l ) {
+  float h = dot( n, normalize( v + l ) ) * step( 0.0, dot( n, l ) );
+  return smoothstep( 0.90, 0.965, h ) * 0.1 + smoothstep( 0.978, 0.992, h ) * 0.34;
+}
 vec3 qCloudSun( vec3 viewPos ) {
-  if ( qCloud.z <= 0.0 ) return vec3( 1.0 );
+  if ( qCloud.z <= 0.0 && qSunLine.w <= 0.0 && qSunBend.z == 0.0 ) return vec3( 1.0 );
   vec3 w = ( viewPos - viewMatrix[3].xyz ) * mat3( viewMatrix );
+  float sun = 1.0;
+  if ( qSunLine.w > 0.0 ) {
+    float ridge = texture2D( qCloudMap, vec2( dot( w.xz, vec2( -qSunLine.y, qSunLine.x ) ) * 0.2, 0.37 ) ).r - 0.5;
+    float line = qSunLine.z + dot( w.xz - ${(MAP_SIZE / 2).toFixed(1)}, qSunLine.xy ) + ridge * 4.0;
+    sun = smoothstep( -1.0, 1.0, ( w.y - line ) * qSunLine.w );
+  }
+  if ( qSunBend.z != 0.0 ) {
+    // A shower's cloud comes over, or leaves: its shade has a ragged edge some thirty tiles deep.
+    vec2 blows = vec2( cos( qSunBend.w ), sin( qSunBend.w ) );
+    float rag = texture2D( qCloudMap, w.xz * 0.011 + 0.19 ).r - 0.5;
+    float past = ( dot( w.xz - ${(MAP_SIZE / 2).toFixed(1)}, blows ) - qSunBend.y ) * sign( qSunBend.z ) + rag * 70.0;
+    sun *= 1.0 - abs( qSunBend.z ) * ( 1.0 - smoothstep( -16.0, 16.0, past ) );
+  }
+  if ( qCloud.z <= 0.0 ) return vec3( sun );
   float a = texture2D( qCloudMap, w.xz * ${CLOUD_SCALE.toFixed(4)} + qCloud.xy ).r;
   float b = texture2D( qCloudMap, w.xz * ${(CLOUD_SCALE * 2.3).toFixed(4)} + qCloud.xy * 1.7 + 0.37 ).r;
   float v = a * 0.8 + b * 0.2;
@@ -646,7 +920,7 @@ vec3 qCloudSun( vec3 viewPos ) {
   float c = smoothstep( edge - 0.035, edge + 0.035, v );
   vec3 shade = vec3( 1.0 ) - qCloud.z * vec3( 1.0, 0.97, 0.9 );
   vec3 gap = vec3( 1.0 ) + qCloud.z * vec3( 0.1, 0.07, 0.02 );
-  return mix( gap, shade, c );
+  return mix( gap, shade, c ) * sun;
 }
 `;
 
@@ -658,20 +932,34 @@ vec3 qCloudSun( vec3 viewPos ) {
  * against the land, as from a hill).
  */
 const AIR_FOG = /* glsl */ `
-  if ( qAir.x + qAir.y + qAir.z > 0.0 ) {
+  if ( qAir.x + qAir.y + qAir.z + qHazeTerms.w > 0.0 ) {
     vec3 qAirRay = vQHazeWorld - cameraPosition;
     float qAirLen = length( qAirRay );
     vec3 qAirDir = qAirRay / max( qAirLen, 0.001 );
-    if ( qAir.x > 0.0 ) {
-      float qLow = 1.0 - smoothstep( -0.1, 1.1, vQHazeWorld.y - qHazeTerms.y );
+    if ( qAir.x + qHazeTerms.w > 0.0 ) {
+      // Mist and fog are banks with a top: a point is hidden by how much of the look at it runs under
+      // that top, so roofs, crowns and the tower stand out of it and a bank fills its hollow.
       float qNear = texture2D( qHazeRiver, vQHazeWorld.xz / ${MAP_SIZE.toFixed(1)} ).r;
-      float qWisp = texture2D( qCloudMap, vQHazeWorld.xz * 0.045 + qCloud.xy * 3.0 + vec2( 0.21, 0.63 ) ).r;
-      float qWisp2 = texture2D( qCloudMap, vQHazeWorld.xz * 0.11 - qCloud.xy * 2.0 + vec2( 0.57, 0.11 ) ).r;
-      // Thickest over the water and its banks, wisps over the low meadows; never a sheet.
-      float qPool = ( 0.3 + 0.7 * qNear ) * smoothstep( 0.35, 0.75, qWisp * 0.65 + qWisp2 * 0.35 + qNear * 0.12 );
-      float qMist = qAir.x * qLow * qPool * smoothstep( 4.0, 40.0, vFogDepth ) * 0.42;
-      vec3 qMistCol = min( fogColor * 1.1 + vec3( 0.02 ), vec3( 1.0 ) );
-      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( qMist, 0.0, 0.42 ) );
+      float qWisp = texture2D( qCloudMap, vQHazeWorld.xz * 0.021 + qCloud.xy * 3.0 + vec2( 0.21, 0.63 ) ).r;
+      float qWisp2 = texture2D( qCloudMap, vQHazeWorld.xz * 0.067 - qCloud.xy * 2.0 + vec2( 0.57, 0.11 ) ).r;
+      float qHeap = qWisp * 0.65 + qWisp2 * 0.35;
+      float qEyeY = cameraPosition.y - qHazeTerms.y;
+      float qPtY = vQHazeWorld.y - qHazeTerms.y;
+      // Dawn's lies along the river and spills over the low meadows in tongues with clear air between
+      // them; a fog day's is over all.
+      float qTopM = 0.6 + 1.7 * qHeap * ( 0.35 + 0.65 * qNear );
+      float qTopF = qHazeAdds.z * ( 0.55 + 0.9 * qHeap );
+      float qLyingM = qAir.x * smoothstep( 0.52, 0.94, qNear * 0.72 + ( qHeap - 0.5 ) * 1.5 );
+      vec2 qTop = vec2( qTopM, max( qTopF, 0.01 ) );
+      vec2 qLowEnd = vec2( min( qEyeY, qPtY ) );
+      vec2 qUnder = qAirLen * clamp( ( qTop - qLowEnd ) / max( abs( qEyeY - qPtY ), 0.05 ), 0.0, 1.0 );
+      vec2 qDeep = clamp( ( qTop - qPtY ) / qTop, 0.0, 1.0 ) * smoothstep( qTop, qTop + 9.0, vec2( qEyeY ) );
+      float qMist = ( 1.0 - exp( - qDeep.x * 0.95 - qUnder.x * 0.035 ) ) * qLyingM * 0.86;
+      float qFog = 1.0 - exp( - ( qDeep.y * ( 0.55 + 1.1 * smoothstep( 0.3, 0.62, qHeap ) ) + max( qUnder.y - 3.0, 0.0 ) * 0.045 ) * qHazeTerms.w );
+      // Its body is the shade's color and its crest takes the hour's light.
+      vec3 qMistCol = qMistColor.rgb * ( 0.86 + 0.24 * clamp( qPtY / max( qTop.x, qTop.y * qHazeTerms.w ), 0.0, 1.0 ) + 0.3 * ( qHeap - 0.5 ) );
+      qMistCol *= mix( vec3( 1.0 ), vec3( 0.82, 0.87, 0.93 ), qHazeTerms.w );
+      gl_FragColor.rgb = mix( gl_FragColor.rgb, qMistCol, clamp( max( qMist, qFog ), 0.0, 0.86 ) );
     }
     if ( qAir.y > 0.0 ) {
       vec3 qS = normalize( qAirSun.xyz );
@@ -680,7 +968,8 @@ const AIR_FOG = /* glsl */ `
       float qAng = atan( dot( qAirDir, qV ), dot( qAirDir, qU ) );
       float qRays = texture2D( qCloudMap, vec2( qAng * 0.9, 0.5 ) ).r * 0.7 + texture2D( qCloudMap, vec2( qAng * 2.3, 0.15 ) ).r * 0.3;
       qRays = smoothstep( 0.45, 0.72, qRays );
-      float qToward = pow( max( dot( qAirDir, qS ) * 0.5 + 0.5, 0.0 ), 2.0 );
+      // Seen from a lane, looking out: from above they would only wash warm over the blue of the shade.
+      float qToward = pow( max( dot( qAirDir, qS ) * 0.5 + 0.5, 0.0 ), 2.0 ) * ( 1.0 - 0.9 * smoothstep( 0.12, 0.45, - qAirDir.y ) );
       float qAirK = smoothstep( 8.0, 60.0, vFogDepth ) * ( 1.0 - smoothstep( 0.5, 4.0, vQHazeWorld.y - qHazeTerms.y ) * 0.6 );
       gl_FragColor.rgb += fogColor * vec3( 1.0, 0.86, 0.62 ) * qRays * qToward * qAirK * qAir.y * 0.34;
     }
@@ -692,7 +981,7 @@ const AIR_FOG = /* glsl */ `
       // Violet inside to red outside (a hue wheel from 0.75 down to 0).
       vec3 qSpec = clamp( abs( fract( ( 1.0 - qX ) * 0.75 + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
       float qInside = ( 1.0 - smoothstep( 32.0, 40.5, qDeg ) ) * 0.05;
-      gl_FragColor.rgb += ( qSpec * qBand * 0.1 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
+      gl_FragColor.rgb += ( qSpec * qBand * 0.17 + vec3( qInside ) ) * qAir.z * smoothstep( 18.0, 70.0, vFogDepth ) * fogColor * 1.6;
     }
   }
 `;
@@ -724,6 +1013,7 @@ const FOG_PARS_FRAGMENT = /* glsl */ `
   uniform sampler2D qHazeRiver;
   uniform vec4 qAir;
   uniform vec4 qAirSun;
+  uniform vec4 qMistColor;
   #ifndef Q_CLOUD_DECL
   #define Q_CLOUD_DECL
   uniform vec4 qCloud;
@@ -757,7 +1047,13 @@ const FOG_FRAGMENT = /* glsl */ `
       fogFactor += ( 1.0 - fogFactor ) * clamp( qHzRiver + qHzTown, 0.0, 0.6 ) * qHzLow;
     }
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+  #ifdef Q_FAR_LAND
+    // The hills beyond the valley never quite dissolve: ridge behind ridge, each paler than the last.
+    fogFactor = min( fogFactor, 0.5 + 0.36 * ( 1.0 - exp( - vFogDepth / 330.0 ) ) );
+  #endif
+  // Air is blue before it is white: the middle distance cools first, then pales into the horizon.
+  vec3 qAirColor = mix( fogColor * vec3( 0.72, 0.89, 1.06 ), fogColor, smoothstep( 0.25, 0.95, fogFactor ) );
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, qAirColor, fogFactor );
   ${AIR_FOG}
 #endif
 `;
@@ -787,7 +1083,7 @@ export function moonTermsAt(night: number): { mute: number; knee: number; hold: 
   // Half way to the moon's grey at full night; only what is paler than the moonlit grass is held
   // back, so the valley keeps V2's readable night (a knee at the grass's own light took the whole
   // ground down and the night went muddy).
-  return { mute: 0.5 * k, knee: 0.05, hold: 20 * k };
+  return { mute: 0.44 * k, knee: 0.09, hold: 8 * k };
 }
 
 const MOON_PARS = /* glsl */ `
@@ -834,7 +1130,16 @@ export function installHazeChunks(): void {
   if (!ShaderChunk.lights_fragment_begin.includes(dirInfo)) throw new Error('lights chunk changed');
   ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(
     dirInfo,
-    `${dirInfo}\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= qCloudSun( geometryPosition );\n\t\t#endif`,
+    `${dirInfo}\n\t\t#if UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= qCloudSun( geometryPosition );\n\t\tqBend = qSunBend.x;\n\t\tqSunShine = qGloss;\n\t\t#else\n\t\tqBend = 0.0;\n\t\tqSunShine = 0.0;\n\t\t#endif`,
+  );
+  // A low sun bends round a form. The ground takes it as grass does, on the sides of its blades, so a
+  // meadow at the golden hour is lit though the sun lies along it; a wall is a wall, and takes what
+  // falls on it. Whatever has a softer light of its own already (the crowns, treeMaterial.ts) keeps it.
+  const lambert = 'vec3 irradiance = dotNL * directLight.color;';
+  if (!ShaderChunk.lights_lambert_pars_fragment.includes(lambert)) throw new Error('lambert chunk changed');
+  ShaderChunk.lights_lambert_pars_fragment = ShaderChunk.lights_lambert_pars_fragment.replace(
+    lambert,
+    `${lambert}\n\tfloat qTilt = qBend * smoothstep( 0.35, 0.95, dot( geometryNormal, viewMatrix[1].xyz ) );\n\tif ( qTilt > 0.0 ) irradiance = max( irradiance, saturate( ( dot( geometryNormal, directLight.direction ) + qTilt ) / ( 1.0 + qTilt ) ) * directLight.color );\n\tif ( qSunShine > 0.0 ) reflectedLight.directDiffuse += directLight.color * qSunShine * qWetShine( geometryNormal, geometryViewDir, directLight.direction );`,
   );
   const add = (u: Record<string, IUniform>): void => {
     u.qHazeTerms = HAZE.terms;
@@ -843,6 +1148,7 @@ export function installHazeChunks(): void {
     u.qHazeRiver = HAZE.river;
     u.qAir = AIR;
     u.qAirSun = AIR_SUN;
+    u.qMistColor = MIST_COLOR;
     u.qCloud = CLOUD;
     u.qCloudMap = CLOUD_MAP;
   };
@@ -850,6 +1156,8 @@ export function installHazeChunks(): void {
     u.qMoon = MOON;
     u.qCloud = CLOUD;
     u.qCloudMap = CLOUD_MAP;
+    u.qSunLine = SUN_LINE;
+    u.qSunBend = SUN_BEND;
   };
   add(UniformsLib.fog as unknown as Record<string, IUniform>);
   light(UniformsLib.lights as unknown as Record<string, IUniform>);

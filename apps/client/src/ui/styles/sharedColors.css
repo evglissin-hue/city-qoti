@@ -1,7 +1,7 @@
 /* Colors the blueprint layer and the two players' shared rows name. */
 
 :root {
-  --blueprint: var(--blue-46);
-  --blueprint-wash: color-mix(in srgb, var(--blue-46) 16%, transparent);
+  --blueprint: var(--cloth-blueprint);
+  --blueprint-wash: color-mix(in srgb, var(--cloth-blueprint) 16%, transparent);
   --together: var(--river);
 }

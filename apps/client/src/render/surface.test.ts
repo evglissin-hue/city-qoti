@@ -11,7 +11,9 @@ import { atReferenceSpeed, describeReading, hostSpeedThrough } from '../../../..
 import { levelY } from './coords';
 import { buildTerrainChunk } from './layers/terrain';
 import {
+  gridSurfaceY,
   RIM_TILES,
+  rimFoot,
   rimLevel,
   pinReach,
   surfaceY,
@@ -125,22 +127,19 @@ describe('ground surface', () => {
     expect(fifth.size).toBeGreaterThan(1);
   });
 
-  it('puts every land tile center at its level', () => {
-    const t = new SurfaceTiles(
-      grid([
-        [1, 1, 2, 2],
-        [1, 2, 3, 5],
-        [1, 1, 2, 5],
-      ]),
+  it('puts every land tile center within half a level of its level, and exactly at it where all is level', () => {
+    const rows = [
+      [1, 1, 2, 2],
+      [1, 2, 3, 5],
+      [1, 1, 2, 5],
+    ];
+    const t = new SurfaceTiles(grid(rows));
+    rows.forEach((row, z) =>
+      row.forEach((h, x) => {
+        expect(Math.abs(surfaceY(t, x + 0.5, z + 0.5) - levelY(h))).toBeLessThan(levelY(0.5));
+      }),
     );
-    for (const [x, z, h] of [
-      [1, 1, 2],
-      [2, 1, 3],
-      [3, 1, 5],
-      [0, 2, 1],
-    ] as const) {
-      expect(surfaceY(t, x + 0.5, z + 0.5)).toBeCloseTo(levelY(h), 6);
-    }
+    expect(surfaceY(new SurfaceTiles(grid([[3]])), 7.5, 4.5)).toBe(levelY(3));
   });
 
   it('eases one-level steps into slopes that both neighbors agree on', () => {
@@ -160,11 +159,44 @@ describe('ground surface', () => {
         }
       }
     }
-    // Halfway between a level 1 and a level 2 center the ground is halfway up.
-    expect(surfaceY(t, 2, 0.5)).toBeCloseTo((levelY(1) + levelY(2)) / 2, 6);
+    // Halfway between a level 1 and a level 2 center the ground is halfway up from the one to the other.
+    const [low, high] = [surfaceY(t, 1.5, 0.5), surfaceY(t, 2.5, 0.5)];
+    expect(high).toBeGreaterThan(low);
+    expect(surfaceY(t, 2, 0.5)).toBeCloseTo((low + high) / 2, 6);
   });
 
-  it('keeps cliffs sharp: each side holds its own level up to the edge', () => {
+  it('draws gentle ground by its corners alone, and meets a finer grid beside it without a crack', () => {
+    // A long slope, a house on it: the ground by the pad is on the finer grid, the open slope is not.
+    const reader: SurfaceReader = {
+      height: (x) => 1 + Math.floor(x / 7),
+      water: () => 0,
+      occupant: (x, z) => (x >= 50 && x < 52 && z >= 50 && z < 52 ? 1 : 0),
+    };
+    const t = new SurfaceTiles(reader);
+    expect(t.cells(45, 50)).toBe(1);
+    expect(t.cells(49, 50)).toBe(2);
+    const seen = new Set<number>();
+    for (let z = 44; z < 58; z++)
+      for (let x = 44; x < 58; x++) {
+        const n = t.cells(x, z);
+        const m = t.cells(x + 1, z);
+        seen.add(n * 10 + m);
+        // The two tiles' drawn edges, each walked on its own grid.
+        const along = (tx: number, g: number, i: number, f: number): number => {
+          const j = Math.min(g - 1, Math.floor(f * g));
+          const a = gridSurfaceY(t, tx, z, i, j, g);
+          return a + (gridSurfaceY(t, tx, z, i, j + 1, g) - a) * (f * g - j);
+        };
+        for (const f of [0, 0.25, 0.5, 0.75, 1])
+          expect(along(x, n, n, f)).toBeCloseTo(along(x + 1, m, 0, f), 6);
+        // A thing stands on what is drawn.
+        expect(surfaceY(t, x + 1 - 1e-7, z + 0.5)).toBeCloseTo(along(x, n, n, 0.5), 5);
+      }
+    expect(seen).toContain(12);
+    expect(seen).toContain(21);
+  });
+
+  it('keeps cliffs sharp: each side holds its own height up to the edge', () => {
     const t = new SurfaceTiles(grid([[1, 1, 4, 4]]));
     expect(tileSurfaceY(t, 1, 0, 2, 0.5)).toBeCloseTo(levelY(1), 6);
     expect(tileSurfaceY(t, 2, 0, 2, 0.5)).toBeCloseTo(levelY(4), 6);
@@ -195,7 +227,11 @@ describe('ground surface', () => {
   });
 
   it('drops river beds below the water line', () => {
-    const t = new SurfaceTiles(grid([[1, 0, 1]], [[0, 1, 0]]));
+    const t = new SurfaceTiles({
+      height: (x) => (x === 1 ? 0 : 1),
+      water: (x) => (x === 1 ? 1 : 0),
+      occupant: () => 0,
+    });
     expect(surfaceY(t, 1.5, 0.5)).toBeLessThan(-0.2);
     expect(surfaceY(t, 0.5, 0.5)).toBeCloseTo(levelY(1), 6);
   });
@@ -221,7 +257,7 @@ describe('ground surface', () => {
           const g = buildTerrainChunk(tiles, cx, cz);
           const used = process.cpuUsage(t0);
           best = Math.min(best, (used.user + used.system) / 1000);
-          if (k === 0) tris += g ? g.getAttribute('position').count / 3 : 0;
+          if (k === 0) tris += g ? g.index!.count / 3 : 0;
         }
         times.push(best);
       }
@@ -273,8 +309,18 @@ describe('the river and the rim (V3X)', () => {
       water: (x) => (x === 96 ? 1 : 0),
       occupant: () => 0,
     };
-    // Straight inward from the edge: 5, 6, ... from the valley's 4, capped by the sim's 14.
-    for (let e = 0; e < RIM_TILES; e++) expect(rimLevel(flat, 50, e)).toBe(Math.min(14, 4 + RIM_TILES - e));
+    // Straight inward from the edge: 5, 6, ... from the valley's 4, capped by the sim's 14, starting
+    // from a foot that wanders between two tiles in and the rim's full width.
+    const feet = new Set<number>();
+    for (let x = 20; x < MAP_SIZE - 20; x++) {
+      const foot = rimFoot(x, 0);
+      expect(foot).toBeGreaterThanOrEqual(2);
+      expect(foot).toBeLessThanOrEqual(RIM_TILES);
+      feet.add(Math.round(foot));
+    }
+    expect(feet.size).toBeGreaterThan(2);
+    for (let e = 0; e < RIM_TILES; e++)
+      expect(rimLevel(flat, 50, e)).toBe(Math.min(14, 4 + Math.max(0, Math.round(rimFoot(50, e) - e))));
     // Beside the river where it crosses the rim, a level a tile up from the water.
     expect(rimLevel(flat, 97, 0)).toBe(1);
     expect(rimLevel(flat, 99, 0)).toBe(3);

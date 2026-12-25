@@ -1,60 +1,61 @@
-/* Season vignettes */
+/* The seasons' scenes: skies and ground in each season's own light. */
 .season-vignette {
   display: block;
   width: 100%;
   max-width: 260px;
   height: auto;
   margin: 0 auto;
+  overflow: hidden;
 }
-.season-vignette .v-ground {
-  fill: var(--season-wash, color-mix(in srgb, var(--sage) 18%, transparent));
+.season-vignette .inked {
+  stroke-width: 1.15;
 }
-.season-vignette.s0 .v-ground {
-  fill: color-mix(in srgb, var(--moss-65) 24%, transparent);
+.season-vignette .line {
+  stroke-width: 1.2;
 }
-.season-vignette.s1 .v-ground {
-  fill: color-mix(in srgb, var(--moss-65-2) 24%, transparent);
+.season-vignette .brush {
+  stroke-width: 2.6;
 }
-.season-vignette.s2 .v-ground {
-  fill: color-mix(in srgb, var(--gold-65) 22%, transparent);
-}
-.season-vignette.s3 .v-ground {
-  fill: color-mix(in srgb, var(--stone-94) 95%, transparent);
+.season-vignette .v-far,
+.season-vignette .v-near {
   stroke: var(--ink-line);
-  stroke-width: 0.8;
+  stroke-width: 1.15;
 }
-.v-blossom {
-  fill: var(--rose-83);
+.season-vignette.s0 .v-sky {
+  fill: color-mix(in srgb, var(--paint-sky) 62%, var(--paint-white));
 }
-.v-sun {
-  fill: var(--gold-85);
+.season-vignette.s0 .v-far {
+  fill: color-mix(in srgb, var(--paint-leaf) 55%, var(--paint-straw));
 }
-.v-lantern {
-  fill: var(--gold-78-2);
+.season-vignette.s0 .v-near {
+  fill: var(--paint-leaf);
 }
-.v-band {
-  stroke: var(--gold-68);
+.season-vignette.s1 .v-sky {
+  fill: var(--paint-sky);
 }
-.v-apple {
-  fill: var(--red-55);
+.season-vignette.s1 .v-far {
+  fill: var(--paint-leaf);
 }
-.v-leaf {
-  fill: var(--gold-64);
+.season-vignette.s1 .v-near {
+  fill: color-mix(in srgb, var(--paint-gold) 55%, var(--paint-leaf));
 }
-.v-house {
-  fill: var(--gold-84);
+.season-vignette.s2 .v-sky {
+  fill: color-mix(in srgb, var(--paint-coral) 34%, var(--paint-cream));
 }
-.v-snowroof {
-  stroke-width: 3.2;
-  stroke: var(--stone-100);
-  filter: drop-shadow(0 0.6px 0 var(--ink-line));
+.season-vignette.s2 .v-far {
+  fill: color-mix(in srgb, var(--paint-gold) 60%, var(--paint-wood));
 }
-.v-window {
-  fill: var(--gold-85-3);
+.season-vignette.s2 .v-near {
+  fill: color-mix(in srgb, var(--paint-leaf) 52%, var(--paint-gold));
 }
+.season-vignette.s3 .v-sky {
+  fill: color-mix(in srgb, var(--paint-night) 34%, var(--paint-sky));
+}
+.season-vignette.s3 .v-far {
+  fill: color-mix(in srgb, var(--paint-sky) 55%, var(--paint-white));
+}
+.season-vignette.s3 .v-near,
+.v-snow,
 .v-flake {
-  fill: var(--blue-73);
-}
-.v-smoke {
-  opacity: 0.6;
+  fill: var(--paint-white);
 }

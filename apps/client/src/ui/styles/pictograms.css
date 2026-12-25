@@ -1,0 +1,144 @@
+/* The pictograms' paints and pen (ui/icons.tsx). A shape is flat poster color inside an ink line;
+   --pictogram-ink is that line, so a dark ground can lift it, and a parent with the class "one-ink"
+   keeps the lines alone, in the text's own color. */
+
+.pictogram {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  --drawn: var(--pictogram-ink, var(--ink-line));
+}
+
+.pictogram .inked {
+  fill: var(--paint);
+  stroke: var(--drawn);
+  stroke-width: 1.5;
+}
+
+.pictogram .flat {
+  fill: var(--paint);
+}
+
+.pictogram .brush {
+  stroke: var(--paint);
+  stroke-width: 2.4;
+}
+
+.pictogram .cord-ink {
+  stroke: var(--drawn);
+  stroke-width: 5;
+}
+
+.pictogram .cord {
+  stroke: var(--paint);
+  stroke-width: 2.2;
+}
+
+.pictogram .line {
+  stroke: var(--drawn);
+  stroke-width: 1.6;
+}
+
+.pictogram .fine {
+  stroke: var(--drawn);
+  stroke-width: 1.05;
+}
+
+.pictogram .hi {
+  stroke: var(--paint-white);
+  stroke-width: 1.5;
+}
+
+.pictogram .wash {
+  stroke: color-mix(in srgb, var(--paint-white) 45%, transparent);
+  stroke-width: 1;
+}
+
+.pictogram .sym {
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+
+.pictogram .solid {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.of-red {
+  --paint: var(--paint-red);
+}
+.of-coral {
+  --paint: var(--paint-coral);
+}
+.of-gold {
+  --paint: var(--paint-gold);
+}
+.of-straw {
+  --paint: var(--paint-straw);
+}
+.of-leaf {
+  --paint: var(--paint-leaf);
+}
+.of-moss {
+  --paint: var(--paint-moss);
+}
+.of-sky {
+  --paint: var(--paint-sky);
+}
+.of-river {
+  --paint: var(--paint-river);
+}
+.of-night {
+  --paint: var(--paint-night);
+}
+.of-plum {
+  --paint: var(--paint-plum);
+}
+.of-rose {
+  --paint: var(--paint-rose);
+}
+.of-wood {
+  --paint: var(--paint-wood);
+}
+.of-bark {
+  --paint: var(--paint-bark);
+}
+.of-stone {
+  --paint: var(--paint-stone);
+}
+.of-slate {
+  --paint: var(--paint-slate);
+}
+.of-white {
+  --paint: var(--paint-white);
+}
+.of-cream {
+  --paint: var(--paint-cream);
+}
+.of-skin {
+  --paint: var(--paint-skin);
+}
+.of-ink {
+  --paint: var(--ink-line);
+}
+
+.one-ink .pictogram {
+  --drawn: currentColor;
+}
+
+.one-ink .pictogram .inked {
+  fill: none;
+}
+
+.one-ink .pictogram :is(.flat, .cord, .hi, .wash) {
+  display: none;
+}
+
+.one-ink .pictogram :is(.brush, .cord-ink) {
+  stroke: currentColor;
+  stroke-width: 1.6;
+}

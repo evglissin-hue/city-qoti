@@ -54,8 +54,8 @@ test('Measure this laptop: the table, Copy, kept per seat, the valley put back; 
   browser,
 }) => {
   // Full: eighteen rows and two showcases (one of 1,000 buildings and 2,000 residents) drawn in
-  // software, about ten minutes here, so room for a slower CI runner. The smoke is a third of that.
-  test.setTimeout(FULL ? 1_800_000 : 900_000);
+  // software; the smoke is fewer. Either way ten minutes and more, so room for a slower CI runner.
+  test.setTimeout(1_800_000);
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('pageerror:', e.message));
@@ -67,7 +67,7 @@ test('Measure this laptop: the table, Copy, kept per seat, the valley put back; 
   await page.getByTestId('new-online').click();
   await page.getByTestId('found-valley').click();
   await waitLive(page);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
 
   // Something of our own to put back: a path and a cottage, then the clock stopped so nothing moves.
   const submit = (cmd: unknown) =>
@@ -99,7 +99,7 @@ test('Measure this laptop: the table, Copy, kept per seat, the valley put back; 
   await expect(page.getByTestId('measure-progress')).toContainText(new RegExp(`of ${ROWS}`));
 
   // A run that tripped says so at once; no sense waiting out the table's timeout for it.
-  const tableTimeout = FULL ? 1_500_000 : 750_000;
+  const tableTimeout = 1_500_000;
   const tripped = page
     .getByTestId('measure-failed')
     .waitFor({ timeout: tableTimeout })

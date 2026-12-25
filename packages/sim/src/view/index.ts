@@ -72,6 +72,8 @@ import { eveningView, footfallView, gapsView, placesView, streetViews } from './
 import { agreementViews } from './agreements';
 import { districtViews } from './districts';
 import { eraView } from './era';
+import { meetingView } from './meeting';
+import { duetsView, handView, riddleView, tableView, walkView, wildsView } from './table';
 import { tourismView } from './tourism';
 import { watchedView } from '../systems/threats/watched';
 import { turnOutView } from '../systems/projects/turnout';
@@ -213,5 +215,12 @@ export function buildView(state: WorldState): ViewSnapshot {
     districts: districtViews(state),
     agreements: agreementViews(state),
     tourism: tourismView(state),
+    table: tableView(state),
+    walk: walkView(state),
+    riddle: riddleView(state),
+    meeting: meetingView(state),
+    hand: handView(state),
+    wilds: wildsView(state),
+    duets: duetsView(state),
   };
 }

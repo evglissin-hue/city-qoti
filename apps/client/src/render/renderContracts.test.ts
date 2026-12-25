@@ -74,12 +74,16 @@ describe('static and moving layers (V1.0)', () => {
       'carts',
       // Ambient critters and the weather's particles.
       'critters',
+      // The act of something that takes two (hidden and frameless while nobody is at one).
+      'duets',
       'effects',
       // The bonfire's flames and the fireworks.
       'festival-fx',
       // Flood water rising and falling over the floodplain.
       'flood',
       'ghosts',
+      // Hens about the lanes, or behind their wattle, once the town meeting has settled which.
+      'hens',
       // Petals in the air round a wedding couple (hidden and frameless at rest).
       'moment-petals',
       // The carolers' lantern glows (hidden and frameless unless they are out by night).
@@ -89,14 +93,22 @@ describe('static and moving layers (V1.0)', () => {
       // Dogs trotting with their families.
       'pets',
       'presence',
+      // The two of you on an evening walk (hidden and frameless while nobody is out).
+      'strollers',
       // A raid's telegraph signs (tracks, and crows that peck and wheel).
       'telegraph',
       // The night watchman on his round.
       'watchman',
       'water',
+      // The light that runs along a way as it is laid (nothing at all once it is).
+      'way-ribbon',
       'weather',
       // Deer, rabbits, a fox, a heron and starlings near the view.
       'wildlife',
+      // The marks the river leaves in autumn where it stands itself: drawn over the water, never moving.
+      'wilds-afloat',
+      // Mist and small lights while the river, the wood or the hill takes its turn (one night a year).
+      'wilds-night',
       // Weathervanes, the clock's hands and kites.
       'windToys',
     ]);
@@ -189,21 +201,34 @@ describe('the look (V1A values)', () => {
     expect(bloomFor(0)).toEqual({ strength: 0, threshold: 0.9 });
     expect(bloomFor(0.05).strength).toBeGreaterThan(0);
     expect(bloomFor(1).strength).toBeCloseTo(0.25);
-    expect(bloomFor(1).threshold).toBeCloseTo(0.7);
+    // Under a lit pane's light (material.ts, PANE), over anything the moon can light.
+    expect(bloomFor(1).threshold).toBeLessThan(0.62);
+    expect(bloomFor(1).threshold).toBeGreaterThan(0.4);
     expect(tiltFor(40)).toBe(0);
     expect(tiltFor(102.5)).toBeCloseTo(0.4);
     expect(tiltFor(400)).toBeCloseTo(0.8);
+    // Shade is a color: every season's darks lean blue over red, its lights warm over blue.
     const u = lookUniforms();
-    applyGrade(u, 'spring', 0);
-    expect(u.uLookLift.value.toArray()).toEqual([0, 0.008, 0.024]);
-    expect(u.uLookSaturation.value).toBeCloseTo(1);
+    const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+    for (const season of seasons) {
+      applyGrade(u, season, 0, 0);
+      expect(u.uLookLift.value.z, season).toBeGreaterThan(u.uLookLift.value.x);
+      expect(u.uLookGain.value.x, season).toBeGreaterThanOrEqual(u.uLookGain.value.z);
+    }
+    applyGrade(u, 'spring', 0, 0);
+    const noon = { lift: u.uLookLift.value.clone(), gain: u.uLookGain.value.clone() };
+    const spring = u.uLookSaturation.value;
     // Dusk's warmth splits the tones: golden highlights over cool shadows, not a red wash.
-    applyGrade(u, 'spring', 1);
-    expect(u.uLookLift.value.z - u.uLookLift.value.x).toBeGreaterThan(0.04);
-    expect(u.uLookGain.value.x).toBeGreaterThan(u.uLookGain.value.z + 0.1);
-    applyGrade(u, 'winter', 0);
-    expect(u.uLookSaturation.value).toBeLessThan(0.9);
-    expect(u.uLookVignette.value).toBe(0.14);
+    applyGrade(u, 'spring', 1, 0);
+    expect(u.uLookLift.value.z).toBeGreaterThan(noon.lift.z);
+    expect(u.uLookLift.value.x).toBeLessThanOrEqual(noon.lift.x);
+    expect(u.uLookGain.value.x - u.uLookGain.value.z).toBeGreaterThan(noon.gain.x - noon.gain.z + 0.05);
+    // Night takes the red out of the darks, so the lamps have something to be gold against.
+    applyGrade(u, 'spring', 0, 1);
+    expect(u.uLookLift.value.x).toBeLessThan(noon.lift.x);
+    applyGrade(u, 'winter', 0, 0);
+    expect(u.uLookSaturation.value).toBeLessThan(spring);
+    expect(u.uLookVignette.value).toBe(0.12);
     expect(u.uLookTiltCenter.value).toBe(0.5);
   });
 });

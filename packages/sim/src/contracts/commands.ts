@@ -9,6 +9,8 @@ import type { FestivalSite } from './seasons';
 import type { PlanItem, RequestAsk } from './village';
 import type { CarrierRule, GoodFamily, SeasonPlanInput } from './zones';
 import type { TurnOutKind } from './onevalley';
+import type { RiddleAnswer } from './riddle';
+import type { TableLane } from './table';
 
 export type Command =
   /** Max 256 tiles. */
@@ -194,7 +196,57 @@ export type Command =
    * an accepted one nothing has been sent on, returns to 'offered' while the offer's wait has not
    * run out; otherwise NOT_FOUND.
    */
-  | { t: 'agreement.reopen'; id: number };
+  | { t: 'agreement.reopen'; id: number }
+  // Two at the table. docs/spec/23-two-at-the-table.md; either seat, unless a line says whose.
+  /**
+   * Puts the open line of a lane away for `TABLE.asideDays` and deals the next ("not tonight"). `key`
+   * names the line meant: the morning after a walk a lane may hold several, and two seats that fold the
+   * same corner at once must not put away two. Absent, it is the lane's first open one.
+   */
+  | { t: 'table.setAside'; lane: TableLane; key?: string }
+  /** Puts down a point of the evening's way (the first begins it); the sim finds the way between them. */
+  | { t: 'walk.point'; x: number; z: number }
+  /** Takes back the last point put down (the last one takes the way up). */
+  | { t: 'walk.unpoint' }
+  /** Lays the usual way: the last walk's, or the round's busiest streets. */
+  | { t: 'walk.usual' }
+  /** Sets off along the way, with whoever has joined. */
+  | { t: 'walk.setOff' }
+  /** Comes along: before it sets off, or on the way. */
+  | { t: 'walk.join' }
+  /** Goes home (the walk ends with its last walker). */
+  | { t: 'walk.leave' }
+  /** Notices a sight on the way under way: its kind and tile, as `sightsAlong` gives them. */
+  | { t: 'walk.notice'; kind: string; tile: number }
+  /** Picks up a clue of the sending seat's half. */
+  | { t: 'riddle.find'; clue: number }
+  /** Crosses somebody out on the board in the sending seat's pencil, or rubs the cross out. */
+  | { t: 'riddle.cross'; who: EntityId; on: boolean }
+  /** Asks somebody whether it was them: once a day for the pair. */
+  | { t: 'riddle.name'; who: EntityId }
+  /** Lays the sending seat's hand on an answer, or lifts it with null; two hands on one settle it. */
+  | { t: 'riddle.settle'; answer: RiddleAnswer | null }
+  /** Lays the sending seat's hand on a side, or lifts it with null; two hands on one side seal it. */
+  | { t: 'meeting.hand'; side: 0 | 1 | null }
+  /** Keeps a card from the sending seat's hand in the draft; both kept, the rest pass across. */
+  | { t: 'hand.keep'; card: string }
+  /** Lays one of the three kept face down; both laid, they are turned over together. */
+  | { t: 'hand.lay'; card: string }
+  /** Asks the resident with the most hearts to the empty chair, rather than wait for whoever's it is. */
+  | { t: 'hand.sit' }
+  /** Gives toward an undertaking from its card: coins for the strongbox, food for the neighbors. */
+  | { t: 'hand.give'; card: string; n: number }
+  /** Takes a rope of something that takes two; `helper` asks a resident to take the other. */
+  | { t: 'duet.begin'; act: string; helper?: boolean }
+  /** Takes the other rope. */
+  | { t: 'duet.join' }
+  /**
+   * What the sending seat's hand did (a heave, a lamp, a note: the act says what `n` is). `at` is the count
+   * its own screen stood at, so the beat is judged by what the player saw and not by the length of the wire.
+   */
+  | { t: 'duet.act'; n: number; at?: number }
+  /** Lets go. */
+  | { t: 'duet.stop' };
 
 /**
  * Customization fields (all optional; null clears a field back to the kit default). Swatch values
@@ -304,4 +356,17 @@ export type RejectReason =
   | 'NOTHING_TO_SPARE'
   // The Age of Steam's works
   /** Steam mill: no windmill or sawmill near enough to drive. */
-  | 'NEEDS_MILL';
+  | 'NEEDS_MILL'
+  // Two at the table
+  /** Not at this hour or on this day: a walk by daylight, a petition not yet heard, a clue not yet there. */
+  | 'NOT_YET'
+  /** The seat has done its share: three sights noticed, a card already chosen this round. */
+  | 'HAD_YOURS'
+  /** Somebody was asked today already. */
+  | 'ASKED_TODAY'
+  /** No way can be walked between the points. */
+  | 'NO_WAY'
+  /** One more point would make the way longer than an evening. */
+  | 'TOO_FAR'
+  /** A storm is over the valley, or raiders are in it: nobody goes out for the pleasure of it. */
+  | 'NOT_TONIGHT';

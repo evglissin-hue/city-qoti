@@ -24,6 +24,7 @@ import {
   type QuadPose,
 } from '../quadGait';
 import { hexOf, part, ss, type AnimalLevel, type Tints } from './animals';
+import { Hide, type Mark, type Paint } from './coat';
 
 /** How a leg looks (tiles). The bones' lengths come from its `QuadLeg`. */
 export interface LimbShape {
@@ -253,6 +254,140 @@ export function quadLimbs(
       lower: fl.lower,
       whole: fl.pivot[1],
     },
+  };
+}
+
+/** How a leg is painted and shaped where its coat is laid with the brushes of kits/coat.ts (tiles, as `LimbShape`). */
+export interface PaintedLimb {
+  top: number;
+  joint: number;
+  shank: number;
+  depth?: number;
+  /** How far the upper reaches up above the pivot, inside the body. Default 1.5 times `top`. */
+  bury?: number;
+  foot: 'hoof' | 'cloven' | 'paw';
+  footR: number;
+  upper: Paint;
+  lower: Paint;
+  hoof: Paint;
+  /** Markings on the lower leg (white socks, a stocking), in its own frame: the joint at y 0, the sole at -length. */
+  marks?: readonly Mark[];
+  /** Markings on the upper leg, the pivot at y 0 and the joint at -length (where a shorn sheep's wool gives out). */
+  upperMarks?: readonly Mark[];
+  /** Whatever hangs on the lower leg up close: the feather over a carthorse's hooves. */
+  dress?: (h: Hide, length: number) => void;
+  /** Slices round a near leg (default 5). */
+  seg?: number;
+}
+
+/**
+ * The leg parts of a beast painted with kits/coat.ts: the same pivots, balls and bone ends as `quadLimbs`, so
+ * they pose alike, in a third of its triangles (about 100 a leg near, 18 far). One upper and one
+ * lower serve all four.
+ */
+export function paintedLimbs(level: AnimalLevel, legs: QuadLegs, s: PaintedLimb): QuadLimbs {
+  const near = level === 'near';
+  const [fl] = legs;
+  const seg = near ? (s.seg ?? 5) : 3;
+  const tall = fl.pivot[1];
+  const down = (y: number): V3 => [0, y, 0];
+  const depth = s.depth ?? 1;
+  const j = s.joint;
+  const upper = new Hide(tall * 1.6, tall);
+  const U = fl.upper;
+  upper.skin({
+    rings: near
+      ? [
+          { p: down(s.bury ?? s.top * 1.5), rx: s.top * 0.7, ry: s.top * 0.7 * depth },
+          { p: down(-U * 0.12), rx: s.top, ry: s.top * depth },
+          { p: down(-U * 0.55), rx: (s.top + j) * 0.52, ry: (s.top * depth + j) * 0.52 },
+          { p: down(-U), rx: j, ry: j * 1.05 },
+          { p: down(-U - j * 0.9), rx: 0, ry: 0 },
+        ]
+      : [
+          { p: down(s.bury ?? s.top), rx: s.top * 0.9, ry: s.top * 0.95 * depth },
+          { p: down(-U), rx: j * 1.1, ry: j * 1.15 },
+        ],
+    seg,
+    up: [0, 0, 1],
+    turn: 0.5,
+    paint: s.upper,
+    marks: s.upperMarks,
+  });
+  const L = fl.lower;
+  const fr = s.footR;
+  const paw = s.foot === 'paw';
+  const cuff = -L + fr * (paw ? 0.95 : 1.15);
+  const lower = new Hide(tall * 1.6, L);
+  lower.skin({
+    rings: near
+      ? [
+          { p: down(j * 0.9), rx: 0, ry: 0 },
+          { p: down(0), rx: j * 1.02, ry: j * 1.08 },
+          { p: down(-L * 0.34), rx: s.shank, ry: s.shank * 1.12 },
+          { p: down(cuff + fr * 0.55), rx: s.shank * 1.22, ry: s.shank * 1.3 },
+          { p: down(cuff), rx: s.shank * 0.98, ry: s.shank * 1.05 },
+        ]
+      : [
+          { p: down(j * 0.6), rx: j * 0.9, ry: j },
+          { p: down(cuff), rx: s.shank * 1.15, ry: s.shank * 1.25 },
+        ],
+    seg,
+    up: [0, 0, 1],
+    turn: 0.5,
+    paint: s.lower,
+    marks: s.marks,
+  });
+  // The foot: a hoof flaring to a flat sole with its toe ahead of the shank, a cleft pinched into a cloven one, or a low paw.
+  const foot = (y: number, r: number, z: number): { p: V3; rx: number; ry: number } => ({
+    p: [0, y, z],
+    rx: r,
+    ry: r * (paw ? 1.35 : 1.12),
+  });
+  lower.skin({
+    rings: paw
+      ? [
+          foot(cuff + fr * 0.2, near ? fr * 0.7 : fr * 0.8, 0),
+          ...(near ? [foot(-L + fr * 0.45, fr, fr * 0.35)] : []),
+          foot(-L, fr * 0.92, fr * 0.4),
+          { p: down(-L), rx: 0, ry: 0 },
+        ]
+      : [
+          foot(cuff + fr * 0.06, fr * 0.78, fr * 0.02),
+          foot(-L, fr, fr * 0.2),
+          ...(near ? [{ p: down(-L), rx: 0, ry: 0 }] : []),
+        ],
+    seg,
+    up: [0, 0, 1],
+    turn: near && s.foot === 'cloven' ? 0 : 0.5,
+    // (A spine running down has its `up` toward the toe: slice 0 is the front.)
+    shape: near && s.foot === 'cloven' ? (_u, a) => (a < 0.01 || a > 6.27 ? 0.72 : 1) : undefined,
+    paint: s.hoof,
+  });
+  if (near) s.dress?.(lower, L);
+  const whole = new Hide(tall * 1.6, tall);
+  const [a, c] = fl.rest;
+  const knee: V3 = [0, -U * Math.cos(a), U * Math.sin(a)];
+  const heel: V3 = [0, knee[1] - L * Math.cos(c), knee[2] + L * Math.sin(c)];
+  // One stroke from the body to the ground, its last band the hoof's.
+  whole.skin({
+    rings: [
+      { p: down(s.top), rx: s.top * 0.9, ry: s.top * depth * 0.9 },
+      { p: knee, rx: j * 1.05, ry: j * 1.1 },
+      { p: heel, rx: s.shank * 1.25, ry: s.shank * 1.3 },
+    ],
+    seg: 3,
+    up: [0, 0, 1],
+    turn: 0.5,
+    paint: s.upper,
+  });
+  const top = upper.build();
+  return {
+    upperFore: top,
+    upperHind: top,
+    lower: lower.build(),
+    whole: whole.build(),
+    built: { upperFore: U, upperHind: U, lower: L, whole: tall },
   };
 }
 

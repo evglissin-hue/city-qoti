@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BufferGeometry } from 'three';
 import { content } from '@qoti/content';
+import { plantingOf } from './geometry';
 import { artKitId, kitById } from './kits';
 import { SURFACE } from './surface';
 
@@ -17,7 +18,6 @@ const DOZEN = [
   'lantern',
   'low-wall',
   'planter',
-  'wildflower-verge',
 ];
 
 const tris = (g: BufferGeometry): number => g.getAttribute('position').count / 3;
@@ -84,7 +84,7 @@ describe('decor far levels (V2C)', () => {
       barrels: [SURFACE.woodGrain, SURFACE.wroughtIron],
       bench: [SURFACE.woodGrain],
       birdbath: [SURFACE.stone],
-      crates: [SURFACE.woodGrain, SURFACE.wroughtIron],
+      crates: [SURFACE.woodGrain],
       fence: [SURFACE.paintedWood, SURFACE.woodGrain],
       'flower-bed': [SURFACE.stone],
       'herb-planter': [SURFACE.woodGrain],
@@ -127,7 +127,11 @@ describe('every decor kit', () => {
       expect(kit, d.id).toBeDefined();
       for (const lod of [undefined, 'low'] as const) {
         const g = kit.build({ ...(lod ? { lod } : {}), params: d.art.params ?? {} } as never);
-        expect(tris(g), `${d.id} ${lod ?? 'high'}`).toBeGreaterThan(0);
+        // (A tree or a hedge is all plant: its kit plants it and draws nothing.)
+        expect(
+          tris(g) + plantingOf(g).woody.length + plantingOf(g).sown.length,
+          `${d.id} ${lod ?? 'high'}`,
+        ).toBeGreaterThan(0);
       }
     }
   });

@@ -8,10 +8,25 @@
 import { seeded, vary, type ShapeBuilder, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX } from '../shapes';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
+import { coil, ROWING_BOAT_DRAFT, skiffAt, tradersBoat } from './boats';
 import { shell, signBoard, windowRow, windowStyle, type Built } from './buildings';
 import { flowerBorder, ivyPart } from './details';
 import { GOOD_COLORS } from './goods';
+import { rod, tone } from './handwork';
+import {
+  cleat,
+  decking,
+  HEMP,
+  jib,
+  lifebelt,
+  mooring,
+  pile,
+  ringAt,
+  stageLantern,
+  waterLadder,
+} from './jetty';
 import {
   awningPart,
   chimneyPart,
@@ -24,8 +39,9 @@ import {
   type Face,
   type WallMaterial,
 } from './parts';
-import { barrel, bench, flowerPot, groundPatch, rowboat, sawhorse, wallLantern, wattle } from './props';
+import { barrel, bench, flowerPot, groundPatch, sawhorse, wallLantern, wattle } from './props';
 import type { RoofMaterial, RoofShape } from './roofs';
+import { cask, crate, sack } from './stores';
 import { customOf, FLOWERS, level, roofColor, streams } from './style';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
 import { herbalist } from './services';
@@ -349,6 +365,22 @@ function carpenter(opts: KitBuildOptions | undefined): Built {
     accent: 0x5f7a52,
   });
   const { s, front, rnd } = t;
+  // A joiner needs light on the bench: one long window beside the door, and nothing hung in it.
+  const benchSide = t.doorU < (t.x0 + t.x1) / 2 ? 1 : -1;
+  const room = benchSide > 0 ? t.x1 - t.doorU : t.doorU - t.x0;
+  if (room > 0.72)
+    windowPart(
+      s,
+      front,
+      t.doorU + benchSide * (0.26 + (room - 0.2) / 2),
+      0.5,
+      Math.min(0.5, room - 0.5),
+      0.26,
+      { frame: palette.white, shutter: null, box: false, flowers: [], panes: [4, 2], dress: DRESS.work },
+      rnd,
+      t.anchors.lights,
+      0.02,
+    );
   s.detail(() => {
     // A lean-to of planks against the side, a sawhorse with a board, a new chair and a little table
     // set out to be admired, and a chair on the sign.
@@ -370,10 +402,10 @@ function carpenter(opts: KitBuildOptions | undefined): Built {
     );
     chairOf(s, t.doorU - side * 0.4, t.z1 + 0.22, vary(0xa67445, rnd, 0.4));
     hangingSign(s, front, t.doorU + side * 0.24, 0.72, vary(palette.paper, rnd, 0.3), (ss, c) => {
-      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] + 0.02, c[1] - 0.09, c[2] + 0.015, c[0] + 0.03, c[1] - 0.05, c[2] + 0.025, 0x6e4a2e);
-      ss.box(c[0] - 0.03, c[1] - 0.09, c[2] + 0.015, c[0] - 0.02, c[1] - 0.05, c[2] + 0.025, 0x6e4a2e);
+      ss.box(c[0] - 0.03, c[1] - 0.05, c[2] + 0.015, c[0] + 0.03, c[1] - 0.035, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] - 0.03, c[1] - 0.035, c[2] + 0.015, c[0] - 0.02, c[1] + 0.05, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] + 0.02, c[1] - 0.09, c[2] + 0.015, c[0] + 0.03, c[1] - 0.05, c[2] + 0.025, 0x8a6549);
+      ss.box(c[0] - 0.03, c[1] - 0.09, c[2] + 0.015, c[0] - 0.02, c[1] - 0.05, c[2] + 0.025, 0x8a6549);
     });
   });
   groundPatch(s, t.doorU - 0.6, t.z1 + 0.05, t.doorU + 0.6, t.z1 + 0.45, 0xb39a70, rnd);
@@ -491,7 +523,7 @@ function apiary(opts: KitBuildOptions | undefined): Built {
     0.45,
     0.18,
     0.36,
-    vary(0x6e8a5a, rnd, 0.3),
+    vary(0x86a56c, rnd, 0.3),
     palette.timber,
     'plank',
     0.01,
@@ -560,54 +592,118 @@ function riverDock(opts: KitBuildOptions | undefined): Built {
   const rnd = seeded((opts?.seed ?? 1) * 7 + 139);
   const s = kitBuilder(opts);
   const anchors: KitAnchors = { smoke: [], lights: [] };
-  // The shed on the front half (+z), the jetty out over the back (z-): the back faces the water.
-  const deckY = 0.06;
-  s.surface(SURFACE.timber);
-  // Piles and a planked deck, running out a tile past the footprint over the water.
-  for (const x of [0.15, w / 2, w - 0.15])
-    for (const z of [-0.85, -0.2, 0.5])
-      s.cylinder(x, z, 0.045, 0.045, -0.18, deckY + 0.12, vary(0x6b4a30, rnd, 0.4), 6);
-  s.levels(
-    () => {
-      for (let i = 0; i < 14; i++) {
-        const z = -0.95 + i * 0.1;
-        s.box(0.05, deckY - 0.03, z, w - 0.05, deckY, z + 0.09, vary(0xa67c52, rnd, 0.4));
-      }
-    },
-    () => void s.box(0.05, deckY - 0.03, -0.95, w - 0.05, deckY, 0.45, 0xa67c52),
-  );
-  // Bollards and a coiled rope, a crane of timber with a hanging net of goods.
-  s.nearOnly(() => {
-    for (const x of [0.2, w - 0.2]) {
-      s.cylinder(x, -0.9, 0.04, 0.04, deckY, deckY + 0.14, palette.darkWood, 6);
-      s.blob(x + 0.08, deckY + 0.02, -0.8, 0.05, 0.02, 0.05, GOOD_COLORS.rope, 0);
-    }
+  // The shed on the front half (+z), the dock out over the back (z-): the back faces the water.
+  const deckY = 0.1;
+  const oak = vary(palette.timber, rnd, 0.6);
+  const board = vary(0xa67c52, rnd, 0.5);
+  const reach = Math.max(1, Math.min(2, Number(opts?.params?.span ?? 1)));
+  const END = -0.95;
+  // The river's level in the kit's own height, and how deep the piles go.
+  const river = -Math.max(0.1, Number(opts?.params?.drop ?? 0.12));
+  const bed = river - 0.5;
+  // The quay from the shed out over the bank, broad enough to turn a cart on, then its end laid the other way.
+  decking(s, 0.05, -0.6, w - 0.05, 0.5, deckY, board, rnd, { plank: 0.104 });
+  decking(s, -0.02, END, w + 0.02, -0.604, deckY, board, rnd, { plank: 0.115, runs: 'x' });
+  for (const x of [0.12, w / 2, w - 0.12])
+    for (const z of [0.36, -0.22])
+      pile(s, x, z, bed, deckY - 0.02, oak, rnd, { wet: river + 0.02, r: 0.044 });
+  // The outer row stands up past the planks to make fast to, banded against the mallet.
+  const outer: V3[] = [];
+  for (const [i, x] of [0.02, w * 0.36, w * 0.7, w - 0.02].entries()) {
+    const y1 = [0.42, 0.24, 0.24, 0.36][i]!;
+    pile(s, x, END + 0.02, bed, y1, oak, rnd, { wet: -0.1, r: 0.044, band: true, turns: i % 3 ? 3 : 0 });
+    outer.push([x, y1, END + 0.02]);
+  }
+  waterLadder(s, w * 0.53, END, 0, -1, river - 0.06, deckY, tone(oak, 0.24));
+  ringAt(s, [w * 0.36, 0.17, END - 0.026], [0, -1]);
+  ringAt(s, [w * 0.7, 0.17, END - 0.026], [0, -1]);
+  lifebelt(s, [0.02, 0.3, END + 0.062], [0, 1]);
+  anchors.lights!.push(stageLantern(s, w - 0.1, -0.52, 0.86, -Math.PI / 2, tone(oak, 0.06), deckY));
+  // The crane swings the river's goods ashore: a sling of sacks on the hook today.
+  jib(s, [w - 0.42, deckY, -0.36], 1.0, [-0.16, -0.62], oak, 0.42, (hook) => {
+    const y = hook[1] - 0.235;
+    for (const [i, [dx, dz]] of (
+      [
+        [-0.042, 0.008],
+        [0.044, -0.01],
+        [0.0, 0.004],
+      ] as const
+    ).entries())
+      sack(
+        s,
+        hook[0] + dx,
+        y + (i === 2 ? 0.078 : 0),
+        hook[2] + dz,
+        0.046,
+        0.1,
+        vary(GOOD_COLORS.sack, rnd, 0.6),
+        rnd,
+      );
+    s.surface(SURFACE.plain);
+    for (const [dx, dz] of [
+      [-0.085, 0.05],
+      [0.085, 0.05],
+      [0.085, -0.05],
+      [-0.085, -0.05],
+    ] as const)
+      rod(
+        s,
+        [
+          [hook[0], hook[1], hook[2]],
+          [hook[0] + dx, y + 0.07, hook[2] + dz],
+          [hook[0] + dx * 0.4, y - 0.004, hook[2] + dz * 0.4],
+        ],
+        0.0042,
+        HEMP,
+        { sides: 3 },
+      );
   });
-  beam(s, [w - 0.3, deckY, -0.2], [w - 0.3, 1.0, -0.2], 0.035, palette.timber);
-  beam(s, [w - 0.3, 0.95, -0.2], [w - 0.3, 0.9, -0.8], 0.025, palette.timber);
   s.nearOnly(() => {
-    beam(s, [w - 0.3, 0.9, -0.78], [w - 0.3, 0.55, -0.78], 0.004, GOOD_COLORS.rope);
-    s.blob(w - 0.3, 0.47, -0.78, 0.08, 0.09, 0.08, vary(GOOD_COLORS.sack, rnd, 0.4), 1);
+    coil(s, [w * 0.36 + 0.13, deckY, END + 0.15], 0.062);
+    coil(s, [0.34, deckY, 0.08], 0.075);
   });
-  // The dock house: a weatherboarded store with a wide door, and a lantern.
+  cleat(s, w * 0.84, deckY, END + 0.1, 0, tone(oak, 0.1));
+  // What came by water, and what goes.
+  s.detail(() => {
+    crate(s, [0.3, deckY, -0.42], [0.2, 0.15, 0.16], 0.16, vary(0xc7a070, rnd, 0.8), 'shut', rnd);
+    crate(
+      s,
+      [0.32, deckY + 0.152, -0.41],
+      [0.15, 0.12, 0.13],
+      -0.22,
+      vary(0xb98d5c, rnd, 0.8),
+      'apples',
+      rnd,
+    );
+    cask(s, [0.56, deckY, -0.46], 0.075, 0.19, vary(palette.wood, rnd), rnd);
+  });
+  // The dock house: a tarred and boarded store under slate, white at its corners, with a door to the river
+  // wide enough for whatever comes off it.
   s.surface(SURFACE.plain);
   const hx0 = 0.2;
   const hx1 = w - 0.6;
-  const hz0 = 0.6;
+  const hz0 = 0.62;
   const hz1 = d - 0.2;
-  s.surface(SURFACE.timber);
-  s.rbox(hx0, deckY, hz0, hx1, deckY + 0.6, hz1, vary(0x8a6a48, rnd, 0.4), 0.01);
-  s.surface(SURFACE.slate);
-  s.gable(
-    hx0 - 0.08,
-    hz0 - 0.1,
-    hx1 + 0.08,
-    hz1 + 0.1,
-    deckY + 0.6,
-    deckY + 0.9,
-    vary(palette.roofSlate, rnd, 0.4),
-    true,
-  );
+  shell(s, {
+    x0: hx0,
+    z0: hz0,
+    x1: hx1,
+    z1: hz1,
+    base: deckY - 0.02,
+    wallH: 0.62,
+    wall: 'weatherboard',
+    wallColor: vary(0x6f5f58, rnd, 0.6),
+    trim: palette.white,
+    roof: {
+      shape: 'gable',
+      material: 'slate',
+      color: vary(palette.roofSlate, rnd, 0.4),
+      rise: 0.42,
+      overhang: 0.12,
+      ridgeAlongX: true,
+    },
+    rnd,
+  });
   s.surface(SURFACE.timber);
   doorPart(
     s,
@@ -637,8 +733,18 @@ function riverDock(opts: KitBuildOptions | undefined): Built {
     barrel(s, w - 0.3, deckY, 1.15, rnd);
     s.rbox(w - 0.45, deckY, 1.35, w - 0.15, deckY + 0.16, 1.55, vary(GOOD_COLORS.crate, rnd, 0.5), 0.01);
   });
-  // The boat moored alongside, low in the water.
-  rowboat(s, w + 0.2, -0.04, -0.55, false, 0x6e8a9a, rnd);
+  // The trader's boat lies along the end of it where the river is broad enough, else along its side, her
+  // bow and stern lines on the two rings.
+  const sheer = vary(0x5f8a9a, rnd, 0.6);
+  const afloat = river - 0.07;
+  if (reach >= 2) {
+    tradersBoat(s, { at: [w * 0.53, afloat, END - 0.34], bow: [1, 0] }, sheer, rnd);
+    mooring(s, [outer[1]![0], 0.18, END - 0.03], [w * 0.53 - 0.52, afloat + 0.24, END - 0.3], 0.03);
+    mooring(s, [outer[3]![0], 0.24, END], [w * 0.53 + 0.56, afloat + 0.28, END - 0.32], 0.03);
+  } else {
+    skiffAt(s, { at: [w + 0.24, river - ROWING_BOAT_DRAFT, -0.55], bow: [0, -1] }, sheer, rnd);
+    mooring(s, [outer[3]![0], 0.24, END + 0.02], [w + 0.24, river + 0.1, -0.86], 0.03);
+  }
   s.surface(SURFACE.plain);
   return { s, anchors };
 }

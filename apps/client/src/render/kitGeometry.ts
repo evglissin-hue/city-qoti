@@ -5,9 +5,12 @@ import {
   isRowKit,
   kitById,
   mergeFlat,
+  plantingOf,
   fitModules,
   ROWING_BOAT_DRAFT,
+  setPlanting,
   ShapeBuilder,
+  type Planting,
   upgradeScaffold,
   type KitBuildOptions,
   WALL_KITS,
@@ -15,7 +18,6 @@ import {
 } from '@qoti/art';
 import { content } from '@qoti/content';
 import { drawDef } from './defs';
-import type { CherryLook } from './thin';
 import {
   DECOR_ROTATIONS,
   footprintSize,
@@ -154,9 +156,20 @@ export function setWallReader(read: ((b: BuildingView) => Record<string, boolean
  * bridge lands on the far bank.
  */
 let waterAt: ((x: number, z: number) => boolean) | null = null;
+/** The level a building stands on, for how far under its boards the river runs. */
+let levelAt: ((b: BuildingView) => number) | null = null;
 
-export function setWaterReader(read: ((x: number, z: number) => boolean) | null): void {
+export function setWaterReader(
+  read: ((x: number, z: number) => boolean) | null,
+  level: ((b: BuildingView) => number) | null = null,
+): void {
   waterAt = read;
+  levelAt = level;
+}
+
+/** How far the water lies under the ground a building stands on, in tiles. */
+function waterDrop(b: BuildingView): number {
+  return Math.round((levelY(levelAt?.(b) ?? 0) - WATER_Y) * 100) / 100;
 }
 
 const spanProbe = new Vector3();
@@ -173,6 +186,43 @@ function waterSpan(b: BuildingView): number {
     n++;
   }
   return n;
+}
+
+/** The kits that build out over the water beside them, on whichever side it lies. */
+const SHORE_KITS: ReadonlySet<string> = new Set(['fishers-hut']);
+/** The kits with boats on the water behind them: how broad it is there, and how far down. */
+const DOCK_KITS: ReadonlySet<string> = new Set(['river-dock']);
+
+/**
+ * Where a shore kit's stage goes: the side of the footprint the water lies on, in the kit's own frame
+ * (never the front, where the road is), and which of that side's tiles has the most of it, as `x-0`. Null
+ * when the water touches none of them.
+ */
+export function shoreOf(b: Pick<BuildingView, 'def' | 'x' | 'z' | 'rot'>): string | null {
+  const def = drawDef(b.def);
+  if (!waterAt || !def) return null;
+  buildingMatrix(b.def, b.x, b.z, b.rot, 0, spanMatrix);
+  const [w, d] = def.size;
+  const wet = (x: number, z: number): boolean => {
+    spanProbe.set(x, 0, z).applyMatrix4(spanMatrix);
+    return waterAt!(Math.floor(spanProbe.x), Math.floor(spanProbe.z));
+  };
+  let best: string | null = null;
+  let most = 0;
+  for (const side of ['x-', 'x+', 'z-'] as const) {
+    const tiles = side === 'z-' ? w : d;
+    for (let i = 0; i < tiles; i++) {
+      let n = 0;
+      for (let k = 0; k < 3; k++) {
+        const out = 0.5 + k;
+        const at = side === 'z-' ? wet(i + 0.5, -out) : wet(side === 'x-' ? -out : w + out, i + 0.5);
+        // Water at the wall counts for more than water further out.
+        if (at) n += 3 - k;
+      }
+      if (n > most) [best, most] = [`${side}${i}`, n];
+    }
+  }
+  return best;
 }
 
 /**
@@ -279,6 +329,11 @@ export function buildingParams(b: BuildingView): Record<string, number | string 
   if (rowAt && def && isRowKit(artKitId(def.art))) Object.assign(p, rowAt(b));
   if (wallAt && def && WALL_KITS.has(artKitId(def.art))) Object.assign(p, wallAt(b));
   if (def?.placement?.some((r) => r.kind === 'waterEdge')) p.span = waterSpan(b);
+  if (def && SHORE_KITS.has(artKitId(def.art))) {
+    const shore = shoreOf(b);
+    if (shore) [p.shore, p.drop] = [shore, waterDrop(b)];
+  }
+  if (def && DOCK_KITS.has(artKitId(def.art))) [p.span, p.drop] = [waterSpan(b), waterDrop(b)];
   // Modules fitted (`mod:<slot>`), wall damage, a shut gate, a sprung trap.
   for (const [slot, m] of b.modules ?? []) {
     p[`mod:${slot}`] = m;
@@ -330,8 +385,19 @@ export function constructionStage(b: BuildingView): number | null {
   return b.rt?.construction?.stage ?? 0;
 }
 
+/** The levels a building is drawn at: `close` is the near one with what only shows at the doorstep. */
+export type BuildingLevel = 'close' | 'high' | 'low';
+
+/**
+ * The number on a house's door. Houses are two or three tiles wide, so along a street the numbers run on
+ * by twos and threes, and the other side of the street has its own.
+ */
+export function houseNumber(b: Pick<BuildingView, 'x' | 'z'>): number {
+  return ((b.x + b.z * 5) % 98) + 1;
+}
+
 /** A stable key for everything that shapes a building's geometry. */
-export function buildingKey(b: BuildingView, lod: 'high' | 'low' = 'high'): string {
+export function buildingKey(b: BuildingView, lod: BuildingLevel = 'high'): string {
   const stage = constructionStage(b);
   if (stage !== null) {
     const delivered = (b.rt?.construction?.delivered ?? [])
@@ -344,7 +410,9 @@ export function buildingKey(b: BuildingView, lod: 'high' | 'low' = 'high'): stri
   const params = buildingParams(b);
   const keys = Object.keys(params).sort();
   const up = b.rt?.upgrading ? ':up' : '';
-  return `b:${b.def}:${variantSeed(b)}:${lod}${up}:${keys.map((k) => `${k}=${String(params[k])}`).join(';')}`;
+  // At the doorstep a house has its own number, so no two share a model there (there are never many).
+  const no = lod === 'close' ? `:no${houseNumber(b)}` : '';
+  return `b:${b.def}:${variantSeed(b)}:${lod}${no}${up}:${keys.map((k) => `${k}=${String(params[k])}`).join(';')}`;
 }
 
 /** Kit options for a building view (seed variant, params), as the effects layer and signs need. */
@@ -361,7 +429,8 @@ export function buildingKitOptions(b: BuildingView): KitBuildOptions {
  * Geometry for one building as it stands: a construction site or the finished, customized kit.
  * Not cached: the buildings batch copies it once per key and the caller disposes it.
  */
-export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = 'high'): BufferGeometry {
+export function buildingVariantGeometry(b: BuildingView, level: BuildingLevel = 'high'): BufferGeometry {
+  const lod = level === 'low' ? 'low' : 'high';
   const def = drawDef(b.def);
   const kit = def ? kitById.get(artKitId(def.art)) : undefined;
   const stage = constructionStage(b);
@@ -378,11 +447,15 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
       ...(lod === 'low' ? { lod } : {}),
     });
   }
-  const opts = { ...buildingKitOptions(b), lod };
+  const opts: KitBuildOptions = { ...buildingKitOptions(b), lod };
+  if (level === 'close') {
+    opts.close = true;
+    opts.params = { ...opts.params, no: houseNumber(b) };
+  }
   let g = kit.build(opts);
   // Modules fitted to the kit as built (the wall kits draw their own).
   if (b.modules?.length && !WALL_KITS.has(artKitId(def.art))) {
-    const fitted = fitModules(g, opts);
+    const fitted = setPlanting(fitModules(g, opts), plantingOf(g));
     g.dispose();
     g = fitted;
   }
@@ -399,69 +472,66 @@ export function buildingVariantGeometry(b: BuildingView, lod: 'high' | 'low' = '
   return merged;
 }
 
-/** A decor kit's geometry; V1D: `lod` picks the kit's far level (lod.ts chooses which shows). */
+/** What grows in a decor piece of one look, planted one of its ways (`decorPlanting`). */
+const plantings = new Map<string, Planting>();
+export function decorPlants(defId: string, variant: number, planting: number): Planting {
+  if (!planting) return plantingOf(decorGeometry(defId, 'high', variant));
+  const key = `${defId}:${variant}:${planting}`;
+  let p = plantings.get(key);
+  if (!p) {
+    const g = decorGeometry(defId, 'high', variant, planting);
+    plantings.set(key, (p = plantingOf(g)));
+    // (The made part is the same whoever planted it: the plain build's is the one that is drawn.)
+    cache.delete(`decor:${defId}${variant ? `:v${variant}` : ''}:p${planting}`);
+    g.dispose();
+  }
+  return p;
+}
+
+/**
+ * A decor kit's geometry; `lod` picks the kit's far level (lod.ts chooses which shows), `variant` the look a
+ * piece takes from its place (0 or none is the plain build). What grows in it is its `plantingOf`.
+ */
 export function decorGeometry(
   defId: string,
   lod: 'high' | 'low' = 'high',
-  thin?: number,
-  leaf?: CherryLook,
-  variant?: number,
+  variant = 0,
+  planting = 0,
 ): BufferGeometry {
-  // `thin` (the orchard trees' dab thinning) is part of the key; 1 or none is the plain build.
-  // So is `leaf` (the cherry's look through the year); 'blossom' or none is the plain build.
-  const l = leaf && leaf !== 'blossom' ? `:l${leaf}` : '';
-  // So is `variant` (the look a flower piece takes from its place); 0 or none is the plain build.
-  const v = variant ? `:v${variant}` : '';
-  const t = (thin !== undefined && thin !== 1 ? `:t${thin}` : '') + l + v;
-  const key = (lod === 'high' ? `decor:${defId}` : `decor:${defId}:${lod}`) + t;
+  const key = `decor:${defId}${lod === 'high' ? '' : ':low'}${variant ? `:v${variant}` : ''}${planting ? `:p${planting}` : ''}`;
   let g = cache.get(key);
   if (!g) {
     const def = content.decorById.get(defId);
     const kit = def ? kitById.get(artKitId(def.art)) : undefined;
-    const base = def?.art.params ? { params: def.art.params } : {};
-    const params = t
-      ? {
-          params: {
-            ...base.params,
-            ...(thin !== undefined ? { thin } : {}),
-            ...(l ? { leaf: leaf! } : {}),
-            ...(v ? { variant: variant! } : {}),
-          },
-        }
-      : base;
-    g = kit ? kit.build(lod === 'high' ? params : { ...params, lod }) : missing();
+    const params = {
+      ...(def?.art.params ?? {}),
+      ...(variant ? { variant } : {}),
+      ...(planting ? { planting } : {}),
+    };
+    g = kit
+      ? kit.build({
+          ...(Object.keys(params).length ? { params } : {}),
+          ...(lod === 'high' ? {} : { lod }),
+        })
+      : missing();
     cache.set(key, g);
   }
   return g;
 }
 
-/** The art kits built by `fruitTree`, whose crowns thin through autumn. */
-const FRUIT_KITS: ReadonlySet<string> = new Set(['apple-tree', 'cherry-tree']);
-
-/** Whether a decor def is the ornamental cherry, whose crown follows the year (`cherryLook`). */
-export function isCherryDecor(defId: string): boolean {
-  const def = content.decorById.get(defId);
-  return !!def && artKitId(def.art) === 'cherry-tree';
-}
-
-/** Whether a decor def is an orchard tree (apple, pear or cherry) that thins with the season. */
-export function isFruitDecor(defId: string): boolean {
-  const def = content.decorById.get(defId);
-  return !!def && FRUIT_KITS.has(artKitId(def.art));
-}
-
 /**
  * Forest tree geometry by tree-layer species index (the tree table's `species`, its kit from
  * the table) and growth stage (0 to 3; the kit scales and shapes each stage). It carries the crown
- * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does.
+ * material's `tkind`, so a portrait drawn with that material turns and blossoms as the tree does. `solid`
+ * asks for a crown of plain lumps, for any other material (a ghost's).
  */
-export function treeGeometry(species: number, stage = 3): BufferGeometry {
-  const key = `tree:${species}:${stage}`;
+export function treeGeometry(species: number, stage = 3, solid = false): BufferGeometry {
+  const key = `tree:${species}:${stage}:${solid ? 1 : 0}`;
   let g = cache.get(key);
   if (!g) {
     const def = treeDefOf(species);
     const kit = def ? kitById.get(def.art.kit) : undefined;
-    g = kit && def ? kit.build({ stage }) : missing();
+    g = kit && def ? kit.build({ stage, params: solid ? { solid: 1 } : {} }) : missing();
     if (def) markKind(g, def.shade);
     cache.set(key, g);
   }

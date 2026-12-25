@@ -6,7 +6,7 @@ import { DAYS_PER_SEASON, SEASON_NAMES } from '../../constants';
 import type { SeasonReportLine, WorldState } from '../../contracts';
 import { seasonAt } from '../../state/seasons';
 import { dayIndex } from '../../systems/economy/time';
-import { larder, woodpile } from '../../systems/seasons/stores';
+import { firewoodADay, larder, woodpile } from '../../systems/seasons/stores';
 
 export { woodpile };
 
@@ -19,9 +19,9 @@ export function larderDays(state: WorldState): number {
   return Math.floor(larder(state) / Math.max(1, state.residents.length));
 }
 
-/** Days the woodpile would warm the town (one firewood a household a day). */
+/** Days the woodpile would warm the town (one firewood a household a day, as the town burns it). */
 export function woodDays(state: WorldState): number {
-  return Math.floor(woodpile(state) / Math.max(1, state.households.length));
+  return Math.floor(woodpile(state) / Math.max(1, firewoodADay(state)));
 }
 
 /** Season card lines (autumn and winter): the larder and the woodpile against the winter ahead. */

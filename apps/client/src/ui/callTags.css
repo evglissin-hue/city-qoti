@@ -16,36 +16,34 @@
   will-change: transform;
 }
 
-/* A small paper tag on the lot: the pattern's glyph beside the trade's good. Words on hover. */
+/* A paper label tied to the lot: the pattern's mark beside the trade's good. Words on hover. */
 button.call-tag {
   position: absolute;
   left: 0;
   bottom: 2px;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px 5px;
+  gap: 4px;
+  padding: 3px 7px;
   transform: translateX(-50%) rotate(-2deg);
-  border: 1.5px solid var(--sage);
-  border-radius: 9px;
-  background: var(--straw-96);
-  color: var(--ink);
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--tan-18) 30%, transparent);
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paint-white);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 55%, transparent);
   cursor: pointer;
   pointer-events: auto;
-  opacity: 0.94;
 }
 
 button.call-tag .glyph,
 button.call-tag .good-icon,
 button.call-tag .good-icon svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-line);
+  width: 20px;
+  height: 20px;
 }
 
-button.call-tag:hover,
+button.call-tag:hover:not(:disabled),
 button.call-tag:focus-visible {
-  opacity: 1;
+  background: var(--paint-straw);
+  transform: translateX(-50%) rotate(-2deg) translateY(-1px);
   z-index: 2;
 }

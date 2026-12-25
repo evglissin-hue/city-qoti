@@ -1,8 +1,12 @@
-/* The place card, the street's name and a resident's evening. Paper, ink and little else. */
+/* The place card (heather cloth), the street's name and a resident's evening. */
+
+.hamlet-panel.place {
+  --cloth: var(--cloth-heather);
+}
 
 .place .porch-line {
   margin: 2px 0 6px;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
 }
 
@@ -41,12 +45,13 @@
 .place ul.wants li::before {
   content: '';
   position: absolute;
-  left: 2px;
-  top: 0.55em;
-  width: 6px;
-  height: 6px;
+  left: 1px;
+  top: 0.42em;
+  width: 8px;
+  height: 8px;
+  border: 1.2px solid var(--ink-line);
   border-radius: 50%;
-  background: var(--ochre);
+  background: var(--paint-gold);
 }
 
 .place button.danger {
@@ -78,8 +83,8 @@ form.rename input {
   font-size: var(--text-md);
   color: var(--ink);
   background: var(--paper-light);
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-label);
 }
 
 form.rename p {
@@ -88,7 +93,7 @@ form.rename p {
 
 .street-lines .street-name {
   margin: 0;
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-sign);
   font-size: var(--text-lg);
 }
 
@@ -99,6 +104,10 @@ form.rename p {
 .place-link {
   margin: 2px 0 6px;
   font-size: var(--text-md);
+}
+
+.chip-row > .place-link {
+  margin: 0;
 }
 
 .day .stops {
@@ -115,7 +124,7 @@ form.rename p {
   gap: 8px;
   align-items: baseline;
   padding-bottom: 4px;
-  border-bottom: 1px dotted color-mix(in srgb, var(--ink-line) 22%, transparent);
+  border-bottom: var(--rule);
   font-size: var(--text-md);
 }
 
@@ -139,7 +148,7 @@ form.rename p {
 .place .village-dial button.active,
 .place .village-dial button.active:hover:not(:disabled) {
   background: var(--hearth);
-  color: var(--umber-98);
+  color: var(--paint-white);
 }
 
 .place .supplies-words {

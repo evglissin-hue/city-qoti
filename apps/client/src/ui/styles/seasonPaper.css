@@ -25,17 +25,17 @@
 @property --paper {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f8f0de;
+  initial-value: #fffaef;
 }
 @property --paper-light {
   syntax: '<color>';
   inherits: true;
-  initial-value: #fdf8ec;
+  initial-value: #fffef9;
 }
 @property --paper-deep {
   syntax: '<color>';
   inherits: true;
-  initial-value: #efe2c4;
+  initial-value: #f4ebd8;
 }
 .game-ui {
   transition:
@@ -73,18 +73,18 @@
 }
 
 .paper-spring {
-  --season-ink: var(--moss-67);
-  --season-wash: color-mix(in srgb, var(--rose-71) 18%, transparent);
+  --season-ink: var(--paint-leaf);
+  --season-wash: color-mix(in srgb, var(--paint-rose) 26%, transparent);
 }
 .paper-summer {
-  --season-ink: var(--gold-66);
-  --season-wash: color-mix(in srgb, var(--gold-85-3) 20%, transparent);
+  --season-ink: var(--paint-gold);
+  --season-wash: color-mix(in srgb, var(--paint-straw) 40%, transparent);
 }
 .paper-autumn {
-  --season-ink: var(--orange-53);
-  --season-wash: color-mix(in srgb, var(--orange-58) 18%, transparent);
+  --season-ink: var(--paint-coral);
+  --season-wash: color-mix(in srgb, var(--paint-coral) 24%, transparent);
 }
 .paper-winter {
-  --season-ink: var(--blue-54);
-  --season-wash: color-mix(in srgb, var(--blue-72) 22%, transparent);
+  --season-ink: var(--paint-river);
+  --season-wash: color-mix(in srgb, var(--paint-sky) 36%, transparent);
 }

@@ -987,6 +987,9 @@ const lerpAt = (t: readonly number[], i: number): number => {
  * The head: the skull and face in skin, the hair as a shell of locks over it, and what grows on a
  * chin.
  */
+/** What the blood does under the skin of a cheek, a nose and a lip, over whatever tone it has. */
+const FLUSH = 0xffbfae;
+
 function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const H = RIG.head;
   const cut = HAIR[style];
@@ -998,13 +1001,21 @@ function head(b: RigBuilder, style: HairStyle, mk: Make): void {
   const thins = (i: number, j: number): boolean => cut.thins && (i < 2 || side(j) <= 1);
   // The skull, bare where no hair hides it (and under hair that can thin, and under loose hair where
   // a look in at its open edge would find it: beside the face and at the nape).
+  // A flush on the cheeks is painted into the skin itself, strongest at the middle of a cheek.
+  const flushed: Channel = { ...skinH, over: FLUSH };
+  b.washAt = (p) => {
+    if (p[2] < HEAD_CZ) return 0;
+    const r = Math.hypot((Math.abs(p[0]) - 0.0094) / 0.0062, (p[1] - 0.2394) / 0.0052);
+    return Math.max(0, 1 - r * r);
+  };
   b.lathe({
     rows: SKULL_ROWS,
     seg: HEAD_SEG,
     rig: H,
     warp: skullWarp,
-    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? skinH : null),
+    face: (i, j) => (!hairCovers(cut, i, j) || (thin && thins(i, j)) ? flushed : null),
   });
+  b.washAt = null;
   // The hair: the skull's rings a little way up and out, cut along the hairline (each face of the
   // grid cut where the line crosses its edges, so the line curves round the brow, the ear and the
   // nape instead of stepping or pointing). Hair that lies on the head thins down onto the skin along
@@ -1384,27 +1395,30 @@ function faceNear(b: RigBuilder): void {
   // brows, widening to the tip and the wings, and turning under to the lip. Only its front half is
   // made; the rest would lie inside the face.
   const noseRings: [number, number, number][] = [
-    [0.2496, 0, 0],
-    [0.2478, 0.0008, 0.0013],
-    [0.2452, 0.002, 0.0015],
-    [0.2425, 0.0034, 0.0018],
-    [NOSE_Y, 0.0044, 0.0024],
-    [0.2393, 0.0036, 0.0023],
-    [0.2385, 0.0014, 0.0014],
-    [0.238, 0, 0],
+    [0.249, 0, 0],
+    [0.2474, 0.0006, 0.0012],
+    [0.245, 0.0015, 0.0014],
+    [0.2425, 0.0028, 0.0019],
+    [NOSE_Y, 0.0039, 0.0027],
+    [0.2392, 0.0033, 0.0026],
+    [0.2384, 0.0014, 0.0016],
+    [0.2379, 0, 0],
   ];
+  b.washAt = (p) => 0.55 * Math.max(0, Math.min(1, (0.2446 - p[1]) / 0.0046));
   b.loft({
     rings: noseRings.map(([y, ry, rx]) => ({ p: onHead(0, y, -0.0002), rx, ry })),
     seg: 6,
     rig: H,
-    face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 4 ? 0.86 : 1, rig: H }),
+    face: (i, j) => (j === 2 || j === 3 ? null : { ...skin, shade: i >= 5 ? 0.86 : 1, over: FLUSH, rig: H }),
   });
+  b.washAt = null;
   // The mouth: two lips with the line between them. The upper lip has its bow and turns down to the
   // line (so it sits in its own shade), the lower is fuller and turns up to the light, and the line
   // runs a little past them and up into the corners, tucked into the cheek.
-  const MW = 0.0042;
+  const MW = 0.005;
   const us = [-1, -0.62, -0.26, 0, 0.26, 0.62, 1];
-  const lineY = (u: number): number => MOUTH_Y - 0.0001 + 0.00035 * u * u;
+  // Its corners turn up: the look of somebody who has just been wished a good evening.
+  const lineY = (u: number): number => MOUTH_Y - 0.0005 + 0.00125 * u * u;
   const upperY = (u: number): number =>
     lineY(u) + 0.00115 * (1 - u * u) ** 0.8 - 0.00028 * bump(u / 0.2) + 0.00012;
   const lowerY = (u: number): number => lineY(u) - 0.0016 * (1 - u * u) ** 0.7 - 0.00012;
@@ -1416,8 +1430,8 @@ function faceNear(b: RigBuilder): void {
     [0.0002, 0.0005, 0.0007, 0.0007, 0.0007, 0.0007, 0.0007, 0.0005, 0.0002],
     { ...skin, shade: 0.4, rig: H },
   );
-  const upperLip: Channel = { ...skin, shade: 0.84, rig: H };
-  const lowerLip: Channel = { ...skin, shade: 0.9, rig: H };
+  const upperLip: Channel = { ...skin, shade: 0.88, over: 0xfad0c6, rig: H };
+  const lowerLip: Channel = { ...skin, shade: 0.95, over: 0xfcd3c9, rig: H };
   for (let i = 0; i < us.length - 1; i++) {
     const u0 = us[i]!;
     const u1 = us[i + 1]!;
@@ -1455,34 +1469,32 @@ function faceNear(b: RigBuilder): void {
     // It follows the brow bone: low and fullest toward the nose, rising to its arch two thirds of the
     // way out and thinning to nothing at its tail.
     const arc: [number, number][] = [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => [
-      s * (0.0031 + 0.0079 * u),
-      BROW_Y -
-        0.0013 +
-        0.0011 * Math.sin(Math.min(1, u / 0.65) * (Math.PI / 2)) -
-        0.0009 * Math.max(0, u - 0.65),
+      s * (0.0032 + 0.0078 * u),
+      BROW_Y + 0.0001 + 0.0009 * Math.sin(Math.PI * Math.min(1, 0.22 + u * 0.72)) - 0.0008 * u * u,
     ]);
     stroke(b, (x, y) => onHead(x, y, 0.0008), arc, [0.0009, 0.0011, 0.001, 0.0008, 0.0006, 0.0002], {
       ...hair,
       shade: 0.68,
       rig: H,
     });
-    // The eye: a narrow almond of white in the socket (not a bright one: it is in the lid's shade) and
-    // a dark iris whose top the upper lid covers, so the eye rests instead of staring.
+    // The eye: an almond of white in the socket (not a bright one: it is in the lid's shade) and in it a
+    // dark that moves (GROW.look), its top under the upper lid, so the eye rests instead of staring.
     const ec = onHead(EYE_X * s, EYE_Y, 0.0002);
     const hn = headNormal(ec);
     const nl = Math.hypot(hn[0] * 0.7, hn[1] * 0.4, hn[2]);
     const n: V3 = [(hn[0] * 0.7) / nl, (hn[1] * 0.4) / nl, hn[2] / nl];
     const u = across(n);
     const v = cross(n, u);
-    const [wu, wv, wh] = [0.0028, 0.00138, 0.0004];
-    b.dome(ec, n, u, wu, wv, wh, 10, 2, fixed(0xcdc6ba, H));
-    const [ru, rv, eh] = [0.00132, 0.00134, 0.0007];
-    const ic = along(ec, u, 0, v, 0.00008, n, 0);
-    b.dome(ic, n, u, ru, rv, eh, 10, 3, (r) => fixed(r === 0 ? INK : 0x3b2a1f, H));
+    const [wu, wv, wh] = [0.0033, 0.0019, 0.0004];
+    b.dome(ec, n, u, wu, wv, wh, 12, 2, fixed(0xe9e2d6, H));
+    const [ru, rv, eh] = [0.00165, 0.00175, 0.0007];
+    const ic = along(ec, u, 0, v, 0.0001, n, 0);
+    b.grow(ic, GROW.look);
+    b.dome(ic, n, u, ru, rv, eh, 12, 3, (r) => fixed(r <= 1 ? INK : 0x57402b, H));
     // A small soft light in it, up and out, only this close.
-    const hi = along(ic, u, ru * 0.32 * s, v, rv * 0.2, n, eh * 0.95);
-    b.grow(hi);
-    b.dome(hi, n, u, 0.00034, 0.00036, 0.00012, 6, 1, fixed(0xd6d0c6, H));
+    const hi = along(ic, u, ru * 0.34, v, rv * 0.3, n, eh * 0.95);
+    b.grow(hi, GROW.look);
+    b.dome(hi, n, u, 0.00046, 0.0005, 0.00014, 6, 1, fixed(0xf6f1e8, H));
     b.grow(null);
     // The line of the upper lid along the white, coming down over the top of the iris at its middle,
     // the crease of the lid above it, and a hint of the lower lid.
@@ -1497,7 +1509,7 @@ function faceNear(b: RigBuilder): void {
         rim(a1, lash(a1), 0.0009),
         rim(a1, 1.22, 0.0007),
         rim(a0, 1.22, 0.0007),
-        { ...skin, shade: 0.3, rig: H },
+        fixed(0x3a2a22, H),
         n,
       );
     }
@@ -2140,28 +2152,27 @@ function kerchief(b: RigBuilder): void {
     [trunkRow(0.2234, 0.0013), trunkRow(0.2216, 0.0021), trunkRow(NECK_FOOT - 0.0004, 0.0016)],
     (i) => (i === 1 ? shaded(cloth, 0.93) : cloth),
   );
-  // The point down the back, lying on it.
+  // Its point down the back, and the one in front over the collar's leaves, each laid on the body in strips
+  // (one flat triangle over a round back came through it in teeth).
   b.shadeAs(bodyNormal);
-  const lift = 0.0018;
-  for (const s of [1, -1])
-    b.tri(
-      onChest(0, NECK_FOOT - 0.0008, lift, true),
-      onChest(s * 0.0128, NECK_FOOT - 0.0012, lift, true),
-      onChest(0, 0.2085, lift, true),
-      shaded(cloth, 0.9),
-      [0, 0.3, -1],
-    );
-  b.shadeAs(null);
-  // The point in front, over the collar's leaves, and the knot at the throat above it.
-  b.shadeAs(bodyNormal);
-  const front = 0.0024;
-  const pt = onChest(0.0006, 0.2062, front);
-  for (const s of [1, -1]) {
-    const side = onBody(s * 0.62, NECK_FOOT - 0.0006, front);
-    const mid = onBody(s * 0.3, 0.2135, front);
-    b.tri(onBody(0, NECK_FOOT - 0.0012, front), side, mid, cloth, [0, 0.2, 1]);
-    b.tri(onBody(0, NECK_FOOT - 0.0012, front), mid, pt, s > 0 ? cloth : shaded(cloth, 0.94), [0, 0.2, 1]);
-  }
+  const n = b.fine > 1 ? 5 : 1;
+  const point = (back: boolean, half: number, top: number, tip: V3, lift: number): void => {
+    const out: V3 = [0, 0.2, back ? -1 : 1];
+    const at = (t: number, k: number): V3 => {
+      const x = tip[0] * t + k * half * (1 - t);
+      const y = top - 0.0006 * k * k + (tip[1] - top) * t;
+      return onChest(x, y, lift, back);
+    };
+    for (let i = 0; i < n; i++)
+      for (const s of [1, -1]) {
+        const [t0, t1] = [i / n, (i + 1) / n];
+        const ch = shaded(cloth, back ? 0.9 : s > 0 ? 1 : 0.94);
+        b.quad(at(t0, 0), at(t0, s * 0.5), at(t1, s * 0.5), at(t1, 0), ch, out);
+        b.quad(at(t0, s * 0.5), at(t0, s), at(t1, s), at(t1, s * 0.5), ch, out);
+      }
+  };
+  point(true, 0.0128, NECK_FOOT - 0.0009, [0, 0.2085, 0], 0.0022);
+  point(false, 0.0118, NECK_FOOT - 0.0009, [0.0006, 0.2062, 0], 0.0028);
   b.shadeAs(null);
   b.nub(onChest(0.0012, NECK_FOOT - 0.0019, 0.0036), [0.0026, 0.0022, 0.0018], shaded(cloth, 0.86));
 }
@@ -3282,7 +3293,7 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
       return [
         { kind: 'hat:cap', color: palette.teal },
         { kind: 'goggles', color: BRASS },
-        { kind: 'satchel', color: 0x9a6b43 },
+        { kind: 'satchel', color: 0xb68c64 },
       ];
     case 'fox':
       return [
@@ -3294,7 +3305,7 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
       return [
         { kind: 'hat:beret', color: palette.accentRed },
         { kind: 'longscarf', color: 0x7fa7c4 },
-        { kind: 'lute', color: 0x6e8a5a },
+        { kind: 'lute', color: 0x86a56c },
       ];
     case 'otter':
       return [
@@ -3304,42 +3315,46 @@ export function storyOutfit(species: string, arc?: string): { kind: ExtraKind; c
     case 'hedgehog':
       return [
         { kind: 'shawl', color: 0x8fa37a },
-        { kind: 'satchel', color: 0x6e8a5a },
+        { kind: 'satchel', color: 0x86a56c },
       ];
     default:
       return [
         { kind: 'hat:wide', color: 0x6b4f3a },
         { kind: 'longscarf', color: palette.teal },
-        { kind: 'satchel', color: 0x9a6b43 },
+        { kind: 'satchel', color: 0xb68c64 },
       ];
   }
 }
 
 // --- Looks: who they are (people.ts) and what they wear, from the look seed, job and tier. --------
 
-/** Cozy clothing colors, picked by the look seed: the shirt, blouse or dress. */
+/**
+ * What the valley's dyer has in her vats, picked by the look seed: the shirt, blouse or dress. Clear
+ * and light, since folk are a few pixels tall in the wide view and stand on grass, earth and stone:
+ * a dark coat there is a smudge and a yellow one is somebody.
+ */
 export const CLOTH_COLORS: readonly number[] = [
-  palette.teal,
-  palette.accentRed,
-  palette.mustard,
-  palette.navy,
-  0x8fa37a, // sage green
-  0xd48a86, // dusty rose
-  palette.roofPlum,
-  0x7fa7c4, // sky
-  0xb8693a, // rust
-  0x9f8fc4, // lilac
-  palette.roofMoss,
-  0x5f8fb0, // cornflower
+  0x2fa196, // teal
+  0xd8503f, // madder red
+  0xf0b541, // weld yellow
+  0x3f69b4, // indigo
+  0x9cbf74, // sage green
+  0xec958f, // dusty rose
+  0x9862a4, // plum
+  0x86bce8, // sky
+  0xdf7d3c, // rust
+  0xb79fe2, // lilac
+  0xf6ead0, // undyed linen
+  0x5f94da, // cornflower
 ];
 
 const STRAW = 0xd9b96a;
 const CREAM = 0xf3ead8;
-const LEATHER = 0x8a5a3a;
-/** Trousers as a weaver and a dyer make them: browns, greys, a dark blue, an olive. */
-const TROUSERS = [0x5b4a3a, 0x6e5a44, 0x4a4f5c, 0x3d475a, 0x5d6048, 0x7b6a54, 0x4d4038] as const;
-/** Coats of the better off: charcoal, tobacco, navy, bottle green, oxblood. */
-const COATS = [0x45424c, 0x5a4536, 0x34435a, 0x3f5244, 0x6a3a3e] as const;
+const LEATHER = 0xa56a42;
+/** Trousers as a weaver and a dyer make them: browns, a slate, a blue, an olive, a fawn. */
+const TROUSERS = [0x7d6048, 0x936f4e, 0x66718c, 0x4a6190, 0x7c8450, 0xb0946a, 0x6a5240] as const;
+/** Coats of the better off: slate, tobacco, blue, bottle green, oxblood. */
+const COATS = [0x5c5a70, 0x855f42, 0x41598c, 0x3f7259, 0x984850] as const;
 
 export interface ResidentLookInput {
   species: string;
@@ -3437,8 +3452,8 @@ const BUILD_SCALE: Record<Build, readonly [number, number]> = {
   stout: [1.12, 1.17],
 };
 
-const DENIMS = [0x4f6d8f, 0x5d7a99, 0x7a5a3e] as const;
-const BOWS = [palette.accentRed, 0xd48a86, palette.mustard, 0xf7f4ec] as const;
+const DENIMS = [0x4f7db4, 0x6a97c6, 0x94683f] as const;
+const BOWS = [0xe0503f, 0xec958f, 0xf0b541, 0xf7f4ec] as const;
 /** Workplaces whose hands mostly wear overalls (fields, pens and yards). */
 const OVERALLS_JOBS: ReadonlySet<string> = new Set([
   'builders-yard',
@@ -3635,7 +3650,7 @@ export function residentLook(input: ResidentLookInput): ResidentLook {
 
 /** How much roomier a hat is over each head of hair (across, up, deep), about `HAT_SEAT`. */
 const HAT_ROOM: Record<HairStyle, V3> = {
-  bob: [1.06, 1.04, 1.07],
+  bob: [1.08, 1.05, 1.11],
   braid: [1, 1, 1],
   bun: [1, 1, 1],
   crop: [1, 1, 1],

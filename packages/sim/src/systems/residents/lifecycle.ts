@@ -17,11 +17,13 @@ import { removeFriend } from './friends';
 import { createHousehold, pickMakeup, pickSpecies, stageForAge, stagesFor } from './generate';
 import { assignJobs, openJobCount, release } from './jobs';
 import { foodIndexes, pantryFood } from './needs';
+import { seasonTerm } from '../hand/api';
 import { doorOf, tileX, tileZ, vacantHomes, type Vacancy } from './places';
 import { announceHousehold, announceResident, announceTown, forgetResident, pushHistory } from './records';
 import { dayIndex } from './time';
 import { renownEffect } from '../renown/api';
 import { bumpPlaceInputs } from '../places/inputs';
+import { bendSmall } from '../effects/api';
 
 /** Attractiveness needed for arrivals (tune). */
 export const ARRIVAL_THRESHOLD = 40;
@@ -147,6 +149,8 @@ export function storyWaiting(state: WorldState): boolean {
 
 /** Each arrival wave: households walk in from the valley gate and claim homes in order of desirability. */
 export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
+  // Nobody comes up a road with a bar across it.
+  if (seasonTerm(state, 'pass-shut')) return 0;
   const vac = vacantHomes(state);
   if (vac.length === 0) return 0;
   const founding = state.stats.arrivals === 0 && state.residents.length === 0;
@@ -158,7 +162,16 @@ export function arrivals(state: WorldState, ctx: TickCtx, rng: Rng): number {
   const room = founding || !storyWaiting(state) ? vac.length : vac.length - 1;
   const k = founding
     ? Math.min(MAX_ARRIVALS_PER_DAY, vac.length)
-    : Math.min(MAX_ARRIVALS_PER_DAY, 1 + Math.floor(vac.length / 4), room);
+    : // A family more or a family fewer in some waves, as the town is talked of down the road.
+      Math.min(
+        room,
+        bendSmall(
+          state,
+          'arrivals',
+          Math.min(MAX_ARRIVALS_PER_DAY, 1 + Math.floor(vac.length / 4), room),
+          state.tick,
+        ),
+      );
   if (k <= 0) return 0;
   const gate = gateTile(state);
   const present = new Set(state.residents.map((r) => r.species));

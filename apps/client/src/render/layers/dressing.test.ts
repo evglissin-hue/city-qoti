@@ -19,6 +19,7 @@ import type { Mirror, MirrorChange } from '../../state/mirror';
 import { createWorldEnv } from '../env';
 import { buildingVariantGeometry } from '../kitGeometry';
 import { yardOf } from '../lots';
+import { plantingBoard } from '../plantingBoard';
 import { groundY } from '../surface';
 import {
   decorTilesOf,
@@ -371,6 +372,37 @@ describe('dressingLayer draws (V3A)', () => {
     expect(batches[0]!.userData.noCast).toBe(true);
     expect(layer.instanceCount()).toBe(layer.placementCount());
     expect(layer.drawnCount()).toBe(layer.placementCount());
+  });
+
+  it('posts what grows in the pots on a step, and takes it back with the house and with the layer', () => {
+    const pots: DressingRule = {
+      id: 'test-pots',
+      who: { kind: ['home'] },
+      anchor: 'door',
+      piece: { kit: 'yard-pots' },
+      count: { base: 1, max: 1 },
+      seed: 5,
+    };
+    const { layer, mirror } = setup(world(), [pots]);
+    const posted = new Set<number>();
+    const board = plantingBoard(mirror);
+    board.watch((chunk) => posted.add(chunk));
+    const flowers = (): number =>
+      [...posted].reduce(
+        (n, c) => n + [...board.in(c)].reduce((q, bed) => q + bed.planting.sown.length, 0),
+        0,
+      );
+    layer.frame?.(0.016);
+    expect(layer.placementCount()).toBe(2);
+    const both = flowers();
+    expect(both).toBeGreaterThan(6);
+    mirror.buildings.delete(2);
+    layer.update(change({ buildings: true }));
+    layer.frame?.(0.016);
+    expect(flowers()).toBeGreaterThan(0);
+    expect(flowers()).toBeLessThan(both);
+    layer.dispose();
+    expect(flowers()).toBe(0);
   });
 
   it('builds no batch and does no work with an empty table', () => {

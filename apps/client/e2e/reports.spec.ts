@@ -14,7 +14,7 @@ test(
     await page.getByTestId('new-online').click();
     await page.getByTestId('found-valley').click();
     await waitLive(page);
-    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     // The note: F8, one line, Send.
     await page.keyboard.press('F8');

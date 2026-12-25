@@ -15,6 +15,8 @@ import { decorLit, pieceRests } from '../supplies/api';
 import { customToday, placeSpecialty } from '../townbook/api';
 import { anniversaryDraws } from '../marks/api';
 import { performanceAt } from '../tourism/api';
+import { placeEffect } from '../effects/api';
+import { memoryDraw, memoryStamp } from '../keepsakes/draws';
 
 const P = content.places;
 const WINTER = 3;
@@ -45,6 +47,15 @@ function anyBurning(state: WorldState, ids: readonly number[]): boolean {
 }
 
 /**
+ * A part that most places have not: there while it is worth something and gone when it is not, so that a place
+ * reads the same to whoever has been here all evening and to whoever has just opened the valley.
+ */
+function part(parts: Place['parts'], key: 'bent' | 'memories' | 'performance', n: number): void {
+  if (n !== 0) parts[key] = n;
+  else if (parts[key] !== undefined) delete parts[key];
+}
+
+/**
  * Fills each place's charm, lit, winter, specialty and custom parts, its warmth and its draw (without
  * the live Treats part). A place's lit part needs a lantern that burns (a candle tonight), its
  * warmth a fire that is not cold, and the Town Book's parts come from R3C's specialties and customs.
@@ -63,6 +74,7 @@ export function refreshDraws(
   const book = state.townBook.pages.length > 0;
   // A mark's anniversary draws to its memorial's place as a custom's day does (null with none).
   const anniversaries = anniversaryDraws(state, places);
+  const remembered = memoryStamp(state);
   for (let i = 0; i < places.length; i++) {
     const p = places[i]!;
     const x = extras[i]!;
@@ -90,9 +102,17 @@ export function refreshDraws(
     // The Town Book's parts: none before its first page (the draw runs each tick; keep it cheap).
     parts.specialty = book ? placeSpecialty(state, p) : 0;
     parts.custom = (book ? customToday(state, p) : 0) + (anniversaries?.get(p.id) ?? 0);
-    // Tonight's show or band night at a host (absent until the first one).
+    // Tonight's show or band night at a host (absent with none).
     const performance = performanceAt(state, p);
-    if (performance !== 0 || parts.performance !== undefined) parts.performance = performance;
+    part(parts, 'performance', performance);
+    // What the town's customs, the season's undertakings and the valley bend here (absent with nothing).
+    const bent = placeEffect(state, p);
+    part(parts, 'bent', bent);
+    // What it remembers (absent with nothing): worked out again only when a memory came or went.
+    if (x.rememberedAt !== remembered) {
+      x.rememberedAt = remembered;
+      part(parts, 'memories', memoryDraw(state, p.id));
+    }
     const total =
       parts.charm +
       parts.site +
@@ -102,7 +122,10 @@ export function refreshDraws(
       parts.winter +
       parts.specialty +
       parts.custom +
-      performance;
+      performance +
+      bent +
+      (parts.memories ?? 0);
     p.draw = Math.max(0, Math.min(100, total));
+    if (bent !== 0) x.own = Math.max(0, Math.min(100, total - bent));
   }
 }

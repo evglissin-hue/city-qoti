@@ -1,41 +1,73 @@
-/* Toolbar additions: pickers, books, overlays, undo */
+/* The pickers open over the board as a page of a trade catalog: index tabs across its head, a card a
+   piece with its portrait. */
 
 .picker {
   display: grid;
-  gap: 6px;
-  padding: 7px 8px 8px;
-  max-width: min(calc(900px * var(--ui-scale)), calc(100vw - 20px));
+  gap: 8px;
+  padding: 0 12px 12px;
+  border-radius: 9px;
+  /* Four cards abreast. */
+  max-width: min(calc(850px * var(--ui-scale)), calc(100vw - 20px));
+}
+
+.picker-head {
+  padding-top: 9px;
 }
 
 .picker-groups {
   display: flex;
   gap: 4px;
-  align-items: center;
+  align-items: flex-end;
+  margin: 0 -12px;
+  padding: 8px 14px 0;
+  border-bottom: 1.8px solid var(--ink-line);
 }
 
-.picker-groups button {
-  padding: 2px 10px;
-  border-radius: 999px;
+.picker:not(:has(.picker-head)) .picker-groups {
+  border-radius: 7px 7px 0 0;
+  background: var(--paper-deep);
+}
+
+.picker-groups > button,
+.picker-groups > button:hover:not(:disabled) {
+  padding: 4px 13px 5px;
+  border: 1.6px solid var(--ink-line);
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: var(--paper-deep);
   box-shadow: none;
-  font-size: var(--text-md);
+  transform: none;
+  font-size: var(--text-base);
+}
+
+.picker-groups > button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paint-gold) 28%, var(--paper-light));
+}
+
+.picker-groups > button.active,
+.picker-groups > button.active:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--paint-white);
   font-weight: 700;
 }
 
-.picker-groups button.active,
-.picker-groups button.active:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--umber-98);
-  border-color: var(--ink-line);
+.picker-groups .hint {
+  align-self: center;
+  margin-bottom: 4px;
+}
+
+.picker-groups .kinds {
+  margin-bottom: 6px;
 }
 
 .picker-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-height: calc(170px * var(--ui-scale));
+  gap: 8px;
+  max-height: calc(176px * var(--ui-scale));
   overflow-y: auto;
   scrollbar-width: thin;
-  padding-bottom: 2px;
+  padding: 1px 1px 4px;
 }
 
 .picker .card {
@@ -44,12 +76,11 @@
   animation: none;
   display: flex;
   align-items: center;
-  gap: 7px;
-  width: 188px;
-  padding: 5px 9px 5px 5px;
+  gap: 9px;
+  width: 12.25rem;
+  padding: 6px 10px 7px 6px;
   text-align: left;
-  border-radius: 10px;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 12%, transparent);
+  font-family: var(--font-note);
 }
 
 .picker .card .card-text {
@@ -58,4 +89,30 @@
   justify-items: start;
   gap: 1px;
   min-width: 0;
+}
+
+/* On a laptop's screen the tray keeps to the lower half, so the middle of the view, where a piece is
+   about to go down, stays clear: two rows of cards and the top of a third. */
+@media (max-height: 920px) {
+  .picker {
+    gap: 5px;
+    padding-bottom: 8px;
+  }
+
+  .picker-head {
+    padding-top: 5px;
+  }
+
+  .picker-groups {
+    padding-top: 0;
+  }
+
+  .picker:not(:has(.picker-head)) .picker-groups {
+    padding-top: 6px;
+  }
+
+  .picker-cards {
+    gap: 6px 7px;
+    max-height: calc(128px * var(--ui-scale));
+  }
 }

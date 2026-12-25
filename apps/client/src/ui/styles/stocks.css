@@ -23,7 +23,6 @@
 .picker-purpose {
   margin: 4px 6px 2px;
   font-size: var(--text-md);
-  color: color-mix(in srgb, var(--ink-line) 85%, transparent);
   max-width: 640px;
 }
 
@@ -48,34 +47,32 @@
   font-size: var(--text-sm);
 }
 
-.mood-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-line) 30%, transparent);
+/* The valley's mood, as a painted face: the band is its color. */
+.mood-face {
+  display: block;
 }
 
-.mood-dot.band-0 {
-  background: var(--danger);
+.mood-face svg {
+  width: 100%;
+  height: 100%;
 }
 
-.mood-dot.band-1 {
-  background: var(--orange-64);
+.mood-face.band-0 {
+  --paint: var(--paint-red);
 }
 
-.mood-dot.band-2 {
-  background: var(--straw-79);
+.mood-face.band-1 {
+  --paint: var(--paint-coral);
 }
 
-.mood-dot.band-3 {
-  background: var(--moss-72);
+.mood-face.band-2 {
+  --paint: var(--paint-straw);
 }
 
-.mood-dot.band-4 {
-  background: var(--moss-62);
+.mood-face.band-3 {
+  --paint: var(--paint-leaf);
 }
 
-.hearth-strip .glyph {
-  width: 15px;
-  height: 15px;
+.mood-face.band-4 {
+  --paint: var(--paint-gold);
 }

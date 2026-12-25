@@ -1,11 +1,15 @@
 import { artKitId, kitById } from '@qoti/art';
 import { content } from '@qoti/content';
-import { calendar, type EntityId, type RestKind, type SuppliesView } from '@qoti/sim';
-import type { BufferGeometry } from 'three';
-import { decorVariant, variantCount } from '../decorVariant';
-import { decorGeometry, decorMatrix, isCherryDecor, isFruitDecor } from '../kitGeometry';
-import { InstanceField, SMALL_RADIUS, type FieldKind } from '../lod';
-import { cherryLook, StepCache, thinStep, type CherryLook } from '../thin';
+import type { EntityId, RestKind, SuppliesView } from '@qoti/sim';
+import type { BufferGeometry, Matrix4 } from 'three';
+import { placeHash } from '../../state/placeHash';
+import { decorPlanting, decorVariant, runVariant, variantCount } from '../decorVariant';
+import { hedgePlantings } from '../hedges';
+import { decorGeometry, decorMatrix, decorPlants } from '../kitGeometry';
+import { SMALL_RADIUS, type FieldKind } from '../lod';
+import { PieceBatch } from '../pieceBatch';
+import { plantingBoard } from '../plantingBoard';
+import { runsOf } from '../runs';
 import type { LayerContext, RenderLayer } from './types';
 
 /** Whether a geometry carries lit parts (a lantern's flame): those stay in view at night, far or not. */
@@ -14,24 +18,6 @@ function glows(g: BufferGeometry): boolean {
   if (!a) return false;
   for (let i = 0; i < a.count; i++) if (a.getX(i) > 0) return true;
   return false;
-}
-
-/**
- * The least thinning step orchard trees show with the season. 0, the fruit trees follow
- * the forest through autumn and have a bare look (boughs and twigs, no crown) in winter; it was 1
- * while a thinned crown uncovered a faceted core.
- */
-export const FRUIT_MIN_THIN = 0;
-
-/** The thinning step the orchard trees show on a season and day, never below `floor`. */
-export function fruitStep(season: number, day: number, floor = FRUIT_MIN_THIN): number {
-  return Math.max(floor, thinStep(season, day));
-}
-
-/** Options for the decor layer (the registry makes it with none). */
-export interface DecorLayerOptions {
-  /** The orchard's least dab share (`FRUIT_MIN_THIN` unless given; tests thin with 0.25). */
-  fruitFloor?: number;
 }
 
 /** Triangles in a geometry (indexed or not). */
@@ -50,23 +36,14 @@ export function hasFarLevel(high: BufferGeometry, low: BufferGeometry): boolean 
 }
 
 /** A decor def's two levels, and whether it is a small prop that may shrink away far off. */
-function decorKind(
-  def: string,
-  thin = 1,
-  cache?: StepCache<BufferGeometry>,
-  leaf: CherryLook = 'blossom',
-  variant = 0,
-): FieldKind {
-  const high = cache ? cache.get(thin) : decorGeometry(def, 'high', undefined, undefined, variant);
-  const low = decorGeometry(def, 'low', undefined, leaf, variant);
+function decorKind(def: string, variant = 0): FieldKind {
+  const high = decorGeometry(def, 'high', variant);
+  const low = decorGeometry(def, 'low', variant);
   if (!high.boundingSphere) high.computeBoundingSphere();
   if (!high.boundingBox) high.computeBoundingBox();
   const radius = high.boundingSphere?.radius ?? 1;
   const top = high.boundingBox?.max.y ?? 1;
-  const small =
-    radius < SMALL_RADIUS &&
-    !glows(high) &&
-    !hasFarLevel(decorGeometry(def, 'high', undefined, undefined, variant), low);
+  const small = radius < SMALL_RADIUS && !glows(high) && !hasFarLevel(high, low);
   return { high, low, small, height: Math.max(0.5, top) };
 }
 
@@ -96,14 +73,20 @@ export function decorKey(defId: string, look: DecorLook): string {
 }
 
 /**
- * The field key of a piece standing at (fx, fz): a flower piece with several looks is its own
- * batch per look (`def~v2`), so a drift of twenty is four draws, not one stamped copy. A piece with
- * one look keeps the plain key.
+ * The field key of a piece standing at (fx, fz): a piece with several looks (a bed by its posy, a bench
+ * by its joiner, a fence by its run) names the one its place gives it (`def~v2`). A look is a geometry in
+ * the one batch, never a draw.
  */
-export function placedKey(defId: string, look: DecorLook, fx: number, fz: number): string {
+export function placedKey(
+  defId: string,
+  look: DecorLook,
+  fx: number,
+  fz: number,
+  run: number | undefined = undefined,
+): string {
   const key = decorKey(defId, look);
-  if (look || variantCount(defId) <= 1) return key;
-  const v = decorVariant(defId, fx, fz);
+  if (look) return key;
+  const v = run ?? (variantCount(defId) <= 1 ? 0 : decorVariant(defId, fx, fz));
   return v ? `${key}~v${v}` : key;
 }
 
@@ -142,31 +125,16 @@ function lookKind(defId: string, look: Exclude<DecorLook, null>): FieldKind {
 }
 
 /**
- * Decor: one instanced mesh per def and level, filled from the chunks in view (lod.ts). Within
- * the preset's decor distance a piece draws at full detail, beyond it at its far level. Small props
- * shrink away there unless they have a far level of their own (orchards, planters, benches and
- * the rest of V2C's dozen) or glow (lanterns).
+ * Decor: every piece the players have set, in one draw (`pieceBatch.ts`) whatever its kind, look and
+ * level. Within the preset's decor distance a piece draws at full detail, beyond it at its far level. Small
+ * props shrink away there unless they have a far level of their own (planters, benches and the rest) or glow
+ * (lanterns). What grows in a piece goes on the planting board (`plantingBoard.ts`); a piece that is nothing
+ * but a plant has no part in the batch.
  */
-export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
-  const floor = opts.fruitFloor ?? FRUIT_MIN_THIN;
-  let field: InstanceField | null = null;
+export function decorLayer(): RenderLayer {
+  let batch: PieceBatch | null = null;
   let ctx: LayerContext | null = null;
-  /**
-   * Each orchard def's near geometry by thinning step, and the step on screen. And by the
-   * cherry's look (each look and step built once and kept), the look on screen.
-   */
-  const fruit = new Map<string, Map<CherryLook, StepCache<BufferGeometry>>>();
-  let onScreen = 1;
-  let onLook: CherryLook = 'blossom';
-  const looks = (def: string): CherryLook => (isCherryDecor(def) ? onLook : 'blossom');
-  const stepsOf = (def: string, leaf: CherryLook): StepCache<BufferGeometry> => {
-    let byLook = fruit.get(def);
-    if (!byLook) fruit.set(def, (byLook = new Map()));
-    let cache = byLook.get(leaf);
-    if (!cache) byLook.set(leaf, (cache = new StepCache((t) => decorGeometry(def, 'high', t, leaf))));
-    return cache;
-  };
-  /** The rests the field was last built with, as a key, to rebuild on a change only. */
+  /** The rests the batch was last filled with, as a key, to rebuild on a change only. */
   let restKey = '';
   let seenView: SuppliesView | null | undefined;
   const keyOf = (rests: Map<EntityId, RestKind>): string =>
@@ -178,24 +146,37 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     const variant = tilde >= 0 ? Number(full.slice(tilde + 2)) : 0;
     const hash = key.indexOf('#');
     if (hash >= 0) return lookKind(key.slice(0, hash), key.slice(hash + 1) as Exclude<DecorLook, null>);
-    const def = key;
-    if (!isFruitDecor(def)) return decorKind(def, 1, undefined, 'blossom', variant);
-    const leaf = looks(def);
-    return decorKind(def, onScreen, stepsOf(def, leaf), leaf);
+    return decorKind(key, variant);
   }
 
   function rebuild(): void {
-    if (!ctx || !field) return;
+    if (!ctx || !batch) return;
     const m = ctx.mirror;
     seenView = m.supplies.value;
     restKey = keyOf(restsOf(seenView));
     const rests = restsOf(seenView);
-    field.set(
-      [...m.decor.values()].map((d) => ({
-        key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz),
-        matrix: decorMatrix(m, d.fx, d.fz, d.rot, undefined, d.def),
-      })),
-    );
+    const runs = runsOf(m.decor.values());
+    const board = plantingBoard(m);
+    // (A hedge joins the hedges beside it.)
+    const hedges = hedgePlantings(m.decor.values());
+    const standing = new Set<string>();
+    const made: { key: string; matrix: Matrix4 }[] = [];
+    for (const d of m.decor.values()) {
+      const matrix = decorMatrix(m, d.fx, d.fz, d.rot, undefined, d.def);
+      const run = runs.get(d.id);
+      const variant = run ? runVariant(m, d, run) : decorVariant(d.def, d.fx, d.fz);
+      const grows = hedges.get(d.id) ?? decorPlants(d.def, variant, decorPlanting(d.def, d.fx, d.fz));
+      const bed = `decor:${d.id}`;
+      standing.add(bed);
+      board.set(bed, grows, matrix, placeHash(d.fx, d.fz, 5));
+      if (decorGeometry(d.def, 'high', variant).getAttribute('position').count === 0) continue;
+      made.push({
+        key: placedKey(d.def, decorLook(d.def, rests.get(d.id)), d.fx, d.fz, run && variant),
+        matrix,
+      });
+    }
+    board.retain('decor:', standing);
+    batch.set(made);
     ctx.invalidate();
   }
 
@@ -203,10 +184,7 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
     id: 'decor',
     init(c) {
       ctx = c;
-      const cal = calendar(c.mirror.tick.value);
-      onScreen = fruitStep(cal.season, cal.day, floor);
-      onLook = cherryLook(cal.season, cal.day);
-      field = new InstanceField(c.scene, c.material, kindFor);
+      batch = new PieceBatch(c.scene, c.material, kindFor);
       rebuild();
     },
     update(change) {
@@ -214,35 +192,19 @@ export function decorLayer(opts: DecorLayerOptions = {}): RenderLayer {
         rebuild();
     },
     frame() {
-      if (!field || !ctx?.env) return false;
-      // A new supplies view (the settling, a priority, a well built) rebuilds the field only
+      if (!batch || !ctx?.env) return false;
+      // A new supplies view (the settling, a priority, a well built) refills the batch only
       // when the rests differ, so the lamps' nightly updates cost nothing here.
       if (ctx.mirror.supplies.value !== seenView) {
         seenView = ctx.mirror.supplies.value;
         if (keyOf(restsOf(seenView)) !== restKey) rebuild();
       }
-      field.setDetail(ctx.env.detailDistance);
-      // The orchard's thinning, a static-layer event that happens when the step changes.
-      const step = fruitStep(ctx.env.shown.season, ctx.env.shown.day, floor);
-      let swapped = false;
-      // The ornamental cherry's look (blossom, leaf, turned) swaps both levels, by day.
-      const look = cherryLook(ctx.env.shown.season, ctx.env.shown.day);
-      if (step !== onScreen || look !== onLook) {
-        onScreen = step;
-        onLook = look;
-        for (const def of fruit.keys()) {
-          const leaf = looks(def);
-          field.setGeometry(def, stepsOf(def, leaf).get(step), decorGeometry(def, 'low', undefined, leaf));
-        }
-        swapped = true;
-      }
-      const redrew = field.update(ctx.env.camera, ctx.env.focus);
-      return swapped || redrew;
+      batch.setDetail(ctx.env.detailDistance);
+      return batch.update(ctx.env.camera, ctx.env.focus);
     },
     dispose() {
-      field?.dispose();
-      // The geometries live in kitGeometry's cache, which owns them.
-      fruit.clear();
+      // (The geometries live in kitGeometry's cache, which owns them.)
+      batch?.dispose();
     },
   };
 }

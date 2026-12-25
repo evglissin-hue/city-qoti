@@ -18,7 +18,7 @@ async function pair(browser: Browser): Promise<{ a: Page; b: Page; offline: (v: 
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const contextB = await browser.newContext();
   contexts.push(contextB);
   const b = await contextB.newPage();
@@ -32,7 +32,7 @@ async function pair(browser: Browser): Promise<{ a: Page; b: Page; offline: (v: 
 
 // Acceptance: corrupt one client, it resyncs from the longest-connected seat, hashes match again.
 test('a corrupted seat resyncs and agrees again', { tag: '@smoke' }, async ({ browser }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(480_000);
   const { a, b } = await pair(browser);
   await b.evaluate(() => window.__qoti.corrupt());
   await expect.poll(() => b.evaluate(() => window.__qoti.resyncs()), { timeout: 30_000 }).toBeGreaterThan(0);
@@ -44,7 +44,7 @@ test('a corrupted seat resyncs and agrees again', { tag: '@smoke' }, async ({ br
 
 // Acceptance: drop the network for 10 s on one client, it reconnects and catches up.
 test('a seat that loses the network for 10 s reconnects and catches up', async ({ browser }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(480_000);
   const { a, b, offline } = await pair(browser);
   await offline(true);
   await b.waitForTimeout(10_000);

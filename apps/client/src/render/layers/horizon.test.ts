@@ -3,13 +3,15 @@ import { Color, Vector3, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Mirror } from '../../state/mirror';
 import type { WorldEnv } from '../env';
+import { SurfaceTiles, surfaceY } from '../surface';
 import {
   buildHorizon,
+  edgeReader,
   findRiverExits,
+  type HorizonInput,
   horizonLayer,
   horizonSeed,
   outlineOf,
-  type HorizonInput,
 } from './horizon';
 import type { LayerContext } from './types';
 
@@ -34,10 +36,10 @@ describe('the horizon build (V3C)', () => {
     expect(positions({ ...input(), seed: 99 })).not.toEqual(positions(input()));
   });
 
-  it('stays under 2,000 triangles', () => {
+  it('stays under 8,000 triangles, enough that no edge of it reads as a polygon', () => {
     const b = buildHorizon(input());
-    expect(b.triangles).toBeLessThan(2000);
-    expect(b.triangles).toBeGreaterThan(1000);
+    expect(b.triangles).toBeLessThan(8000);
+    expect(b.triangles).toBeGreaterThan(4000);
   });
 
   it('puts the inner edge on the valley boundary, a hair under the terrain', () => {
@@ -73,6 +75,31 @@ describe('the horizon build (V3C)', () => {
     const a = { startArea: [1, 2, 3, 4], valleyGate: [5, 6], flow: 'ns' };
     expect(horizonSeed(a)).toBe(horizonSeed({ ...a }));
     expect(horizonSeed(a)).not.toBe(horizonSeed({ ...a, flow: 'we' }));
+  });
+});
+
+describe('the ground along the edge of the valley', () => {
+  it('is read as it is drawn, whichever side of the map it is on', () => {
+    // Hills that differ from side to side, and a river that leaves by the north.
+    const map = {
+      height: (x: number, z: number) =>
+        Math.max(0, Math.min(12, Math.floor((x + 2 * z) / 40) + (z % 7 ? 0 : 1))),
+      water: (x: number, z: number) => (z < 40 && x > 90 && x < 95 ? 1 : 0),
+      occupant: () => 0,
+    };
+    const drawn = new SurfaceTiles(map);
+    const edge = edgeReader(map, N);
+    for (let k = 0; k < 160; k++) {
+      const along = (k * 7.31) % (N - 0.01);
+      const deep = (k * 0.377) % 2;
+      const [x, z] = [
+        [along, deep],
+        [N - 0.001 - deep, along],
+        [along, N - 0.001 - deep],
+        [deep, along],
+      ][k % 4]! as [number, number];
+      expect(edge(x, z), `at ${x}, ${z}`).toBeCloseTo(surfaceY(drawn, x, z), 3);
+    }
   });
 });
 

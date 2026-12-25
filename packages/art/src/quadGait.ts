@@ -67,8 +67,11 @@ export function quadLeg(o: QuadLegInit): QuadLeg {
 }
 
 export type QuadGaitName = 'walk' | 'trot' | 'canter' | 'bound' | 'hop';
-/** `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up). */
-export type QuadRestName = 'stand' | 'cock' | 'lie' | 'kneel';
+/**
+ * `kneel`: down on the forelegs' knees, the hind legs standing (halfway to lying, a cow's way down and up).
+ * `rear`: up on the hind legs with the forefeet on something (a goat at a hedge).
+ */
+export type QuadRestName = 'stand' | 'cock' | 'lie' | 'kneel' | 'rear';
 
 /** A body motion through a cycle: amplitude, the phase of its peak, and how many times a cycle. */
 export type Wave = readonly [amp: number, at: number, times: number];
@@ -523,6 +526,7 @@ export function quadRest(legs: QuadLegs, rest: QuadRestName, t = 0, out: QuadPos
   }
   if (rest === 'lie') return lie(legs, out, breath);
   if (rest === 'kneel') return kneel(legs, out, breath);
+  if (rest === 'rear') return rear(legs, out, breath);
   for (let i = 0; i < 4; i++) weights[i] = out.planted[i] ? 1 : 0;
   settle(legs, out, weights);
   return finish(legs, out);
@@ -555,6 +559,39 @@ function kneel(legs: QuadLegs, out: QuadPose, breath: number): QuadPose {
   for (let i = 0; i < 4; i++) {
     if (i < 2) footAt(legs[i]!, out, i, out.feet[i]!);
     else miss = Math.max(miss, solve(legs[i]!, out, i, out.feet[i]!));
+  }
+  out.miss = miss;
+  return out;
+}
+
+/** Up on the hind legs, the hocks bent a little under it, the forefeet laid on a rail at breast height. */
+function rear(legs: QuadLegs, out: QuadPose, breath: number): QuadPose {
+  const up = 0.86;
+  const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
+  out.pitch = -up;
+  out.roll = 0;
+  out.sway = 0;
+  // The hips stay nearly where they stood; the shoulders go up round them.
+  out.rise = half * Math.sin(up) * 0.93 + breath * 0.003 * quadHeight(legs);
+  frame(legs, out);
+  let miss = 0;
+  for (let i = 0; i < 4; i++) {
+    const leg = legs[i]!;
+    const o = out.feet[i]!;
+    if (i < 2) {
+      // Forward of the shoulder and bent down at the knee, in the world; the body's own tilt comes off it.
+      out.upper[i] = clamp(1.05 - up, leg.swing[0], leg.swing[1]);
+      out.lower[i] = 0.5 - up;
+      out.splay[i] = 0;
+      out.planted[i] = false;
+      footAt(leg, out, i, o);
+    } else {
+      const f = restFoot(leg);
+      o[0] = f[0];
+      o[1] = 0;
+      o[2] = leg.pivot[2] + half * (1 - Math.cos(up)) + 0.012;
+      miss = Math.max(miss, solve(leg, out, i, o));
+    }
   }
   out.miss = miss;
   return out;

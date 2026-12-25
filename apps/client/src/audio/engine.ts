@@ -11,6 +11,7 @@ import './bellSynth';
 import { CUE_GAP, CueLimiter } from './cues/limiter';
 import { cueForCommand, cueScene, cuesFor, type CueScene } from './cues/index';
 import { RANKS, START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@qoti/sim';
+import { weatherAtTick } from '../render/air';
 import { eraFelt } from '../render/eraMoment';
 import { setFestivalBeat } from '../render/festivalDance';
 import { festivalSite } from '../render/festivalSite';
@@ -24,7 +25,16 @@ import { Sampler } from './sampler';
 import { sampleScene } from './scene';
 import { SpotPlayer } from './spots';
 import { STINGER_CUES, STINGER_TAIL, StingerQueue, stingerWay } from './stingers';
-import { BedPlayer, FIREWORK_GAIN, SoundLoader, shotGain, soundFor, stingerFor, isUntuned } from './sounds';
+import {
+  BedPlayer,
+  DUET_GAIN,
+  FIREWORK_GAIN,
+  SoundLoader,
+  shotGain,
+  soundFor,
+  stingerFor,
+  isUntuned,
+} from './sounds';
 import { CUE_IDS, TUNED_CUES, type CueMode } from './synth/cues';
 import { playSeconds, type Era, type Track } from './tracks';
 import { TRACKS } from './tracks.data';
@@ -42,6 +52,8 @@ export interface Look {
 export interface AudioSource {
   mirror: Mirror;
   look: () => Look | null;
+  /** Down in the street on the evening walk: the next piece is played by as few as a hamlet has. */
+  strolling?: () => boolean;
 }
 
 export type Bus = 'music' | 'ambience' | 'effects';
@@ -319,7 +331,7 @@ export class AudioEngine implements AudioApi {
 
   // --- AudioApi ---------------------------------------------------------------------------------
 
-  cue(id: SoundCueId): void {
+  cue(id: SoundCueId, up = 0): void {
     if (this.ctx.state !== 'running') return;
     // A recording stands in for the synth once it is decoded (at the synth's loudness, so the gains
     // below are the same), and the synth plays until then.
@@ -330,7 +342,8 @@ export class AudioEngine implements AudioApi {
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
     // Musical cues are written in C major and play in the music's key and mode, so a chime never clashes.
-    if (TUNED_CUES.has(id)) src.playbackRate.value = Math.pow(2, keyShift(this.music.key) / 12);
+    const shift = (TUNED_CUES.has(id) ? keyShift(this.music.key) : 0) + up;
+    if (shift !== 0) src.playbackRate.value = Math.pow(2, shift / 12);
     const g = this.ctx.createGain();
     g.gain.value = shotGain(id);
     src.connect(g).connect(this.buses.effects);
@@ -377,10 +390,10 @@ export class AudioEngine implements AudioApi {
     return this.bank.get(this.bank.want({ kind: 'cue', id }));
   }
 
-  cueAt(id: SoundCueId, x: number, z: number, delay = 0): void {
+  cueAt(id: SoundCueId, x: number, z: number, delay = 0, up = 0): void {
     if (this.ctx.state !== 'running') return;
     const rec = this.shot(id);
-    const buffer = rec?.buffer ?? this.bank.get(this.bank.want({ kind: 'cue', id }));
+    const buffer = rec?.buffer ?? this.cueBuffer(id);
     const look = this.source?.look() ?? null;
     const f =
       look ?? (this.focus ? { x: this.focus.x, z: this.focus.z, yaw: 0, distance: this.focus.zoom } : null);
@@ -390,11 +403,13 @@ export class AudioEngine implements AudioApi {
     const d = Math.hypot(dx, dz);
     // Quieter with distance (gone past about 70 tiles), panned to its side of the camera.
     const near = 1 / (1 + (d / 14) * (d / 14));
-    const gain = FIREWORK_GAIN[id] ?? 0.3;
+    const gain = FIREWORK_GAIN[id] ?? DUET_GAIN[id] ?? 0.3;
     const level = gain * near * Math.max(0, Math.min(1, 1.6 - d / 45));
     if (level < 0.004) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
+    const shift = (TUNED_CUES.has(id) ? keyShift(this.music.key) : 0) + up;
+    if (shift !== 0) src.playbackRate.value = Math.pow(2, shift / 12);
     const g = this.ctx.createGain();
     g.gain.value = level;
     const pan = this.ctx.createStereoPanner();
@@ -529,11 +544,11 @@ export class AudioEngine implements AudioApi {
     const fest = m.festival.value;
     const today = Math.floor((clock.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
     const ctx: MusicContext = {
-      rank: Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
+      rank: this.source?.strolling?.() ? 0 : Math.max(0, RANKS.indexOf(town?.rank ?? 'hamlet')),
       // The Old Age until the Town Charter is sealed, whatever the rank; a new era's music turns at
       // the dusk of its first evening (render/eraMoment.ts).
       era: eraFelt(m, clock.tick),
-      weather: m.weather.value?.today ?? 'clear',
+      weather: weatherAtTick(m.weather.value?.today, m.tick.value) ?? 'clear',
       // The band's first set is written from 16:00 on the festival's day and kept until it begins.
       ...festivalFlags(fest, today, hour),
       valleySeed: this.seed,
@@ -649,7 +664,8 @@ export class AudioEngine implements AudioApi {
       tavernMusic: players.tavernMusic,
       hour,
       season,
-      weather: weather?.today ?? 'clear',
+      weather: weatherAtTick(weather?.today, m.tick.value) ?? 'clear',
+      gale: weather?.today === 'storm',
       frozen: weather?.frozen ?? false,
       festival: fest?.live ?? false,
       festivalDistance,
@@ -682,8 +698,8 @@ export class AudioEngine implements AudioApi {
         v.gain.gain.setTargetAtTime(0, now, AMBIENCE_FADE);
       } else if (now - v.quietSince > 3) this.dropVoice(id);
     }
-    // Now and then in a storm, thunder rolls in.
-    if (weather?.today === 'storm' && now > this.nextThunder) {
+    // Now and then in a storm, thunder rolls in (not over snow).
+    if (weather?.today === 'storm' && season !== 3 && now > this.nextThunder) {
       if (this.nextThunder > 0) this.cue('thunder');
       this.nextThunder = now + 25 + Math.random() * 45;
     }

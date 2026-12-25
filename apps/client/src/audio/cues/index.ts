@@ -71,7 +71,8 @@ export function cueScene(m: Mirror): CueScene {
     bell: m.raid.value?.bell ?? false,
     festival: m.festival.value?.live ?? false,
     wolves: m.threat.value?.wolvesTonight ?? false,
-    storm: m.weather.value?.today === 'storm',
+    // It thunders as a storm comes in, but not over snow.
+    storm: m.weather.value?.today === 'storm' && clock.season !== 3,
   };
 }
 

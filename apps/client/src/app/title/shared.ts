@@ -38,6 +38,8 @@ export interface Framing {
 /** The live backdrop, while there is one: the settings card and the layout steer it through this. */
 export interface BackdropControl {
   setQuality(q: Quality): void;
+  /** How strongly the picture is inked (Settings, Ink lines), 0 to 1. */
+  setPen(strength: number): void;
   /** Calm motion: the camera holds still (folk, smoke and lamps keep their own motion). */
   setCalm(on: boolean): void;
   setFraming(f: Framing): void;

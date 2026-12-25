@@ -1,5 +1,5 @@
-// A New Valley card's painted map is the endpaper map's drawing (worker/endpaperDraw.ts) of the
-// generated valley as founded, before a single building: the land, the water, the woods and the
+// What a New Valley card's map (posterMap.ts) is painted from: the generated valley as founded,
+// before a single building, in the endpaper map's own input: the land, the water, the woods and the
 // valley road, and the lean's landmark as a small roof. Pure, so it is tested without a worker.
 import type { GeneratedValley } from '@qoti/sim';
 import type { EndpaperInput } from '../../render/endpaper';

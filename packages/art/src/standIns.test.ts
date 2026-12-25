@@ -11,9 +11,11 @@
 //   windmill's tower, the quarry's blocks were);
 // - near, sit on its anchor: its base at y 0, neither sunk below it (buildings may cut 0.2 into a hill)
 //   nor floating over it.
+import { KEEPSAKE_SHAPES, keepsakeKitId } from './kits/keepsakes';
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import type { BufferGeometry } from 'three';
+import { plantingOf } from './geometry';
 import { artKitId, kits } from './kits';
 import { constructionGeometry } from './kits/construction';
 import type { Kit, KitBuildOptions } from './kits/types';
@@ -25,12 +27,19 @@ const PALE = 0.45;
 /** How far a piece's base may stand off the ground: a tenth of a resident's height. */
 const FLOAT_MAX = 0.03;
 /** Placed sunk by the nature layer (rocks go 0.2 to 0.3 into the ground), so their base may stand off y 0. */
-const PLACED_SUNK: ReadonlySet<string> = new Set(['rock']);
+const PLACED_SUNK: ReadonlySet<string> = new Set([]);
 /**
- * Hung from a line by its layer, not stood on the ground (the eaves garland's anchor is its line
- * at `EAVES_TOP`, hung at a home's measured eave), so its lowest swag is off y 0 by design.
+ * Hung from a line by its layer, not stood on the ground, so its lowest point is off y 0 by design: the
+ * eaves garland (its line is `EAVES_TOP`, hung at a home's measured eave), the lip of turf over a bank
+ * the river has cut under (`PIECE_LINE.lip`), and what a place remembers, on its hook (`HOOK`).
  */
-const HUNG: ReadonlySet<string> = new Set(['yard-eaves-garland']);
+const HUNG: ReadonlySet<string> = new Set([
+  ...KEEPSAKE_SHAPES.map(keepsakeKitId),
+  'turf-lip',
+  'yard-eaves-garland',
+]);
+/** Over this a vertex's `card.z` says it is a leaf card's: held at the card's middle, opened by its material. */
+const ON_CARD = 0.5;
 
 function footprint(kit: Kit): { size: [number, number]; entrance: [number, number] } {
   const def = content.buildings.find((b) => artKitId(b.art) === kit.id);
@@ -55,8 +64,11 @@ function variants(kit: Kit): KitBuildOptions[] {
   return out;
 }
 
+/** What stands in the river on piles: they go down to its bed. */
+const PILED: ReadonlySet<string> = new Set(['fishers-hut', 'river-dock']);
+
 /** What is wrong with a geometry, as short lines (empty when nothing is). */
-function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = false): string[] {
+function standIn(g: BufferGeometry, floor: number, sunk: boolean, far = false): string[] {
   const out: string[] = [];
   const pos = g.getAttribute('position');
   for (const name of ['normal', 'color', 'glow', 'surface']) {
@@ -67,7 +79,10 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
   const nor = g.getAttribute('normal');
   const col = g.getAttribute('color');
   const surf = g.getAttribute('surface');
+  const card = g.getAttribute('card');
   let minY = Infinity;
+  // A leaf's tip may lie in the grass; wood, stone and walls may not go into the ground.
+  let solidY = Infinity;
   let palest = 0;
   let badNormals = 0;
   for (let v = 0; v < pos.count; v++) {
@@ -79,8 +94,15 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
       out.push(`vertex ${v} not finite`);
     const n = Math.hypot(nor.getX(v), nor.getY(v), nor.getZ(v));
     if (!(Math.abs(n - 1) < 0.05)) badNormals++;
-    minY = Math.min(minY, y);
+    if (card && Math.abs(card.getZ(v)) > ON_CARD) minY = Math.min(minY, y + Math.min(0, card.getY(v)));
+    else {
+      minY = Math.min(minY, y);
+      solidY = Math.min(solidY, y);
+    }
   }
+  // (What a kit plants stands on the ground as what it draws does: a verge is nothing else.)
+  const grows = plantingOf(g);
+  for (const p of [...grows.woody, ...grows.sown]) minY = Math.min(minY, p.at[1]);
   if (badNormals) out.push(`${badNormals} normals not unit length`);
   for (let t = 0; t + 2 < pos.count; t += 3) {
     if (surf.getX(t) !== 0) continue;
@@ -97,12 +119,12 @@ function standIn(g: BufferGeometry, building: boolean, sunk: boolean, far = fals
   // The far level is only drawn far off, where neither a pattern nor a few centimeters show.
   if (far) return out;
   if (palest > PALE_PLAIN_MAX) out.push(`a pale face with no surface of ${palest.toFixed(2)} square tiles`);
-  if (minY < (building ? -0.2 : -0.001)) out.push(`sunk to ${minY.toFixed(3)}`);
+  if (solidY < floor) out.push(`sunk to ${solidY.toFixed(3)}`);
   if (!sunk && minY > FLOAT_MAX) out.push(`floats ${minY.toFixed(3)} over its anchor`);
   return out;
 }
 
-describe('stand-ins (P3C)', () => {
+describe('stand-ins', () => {
   it(
     'no kit, at any level or stage, draws a stand-in, an unlit face or a piece off its anchor',
     { timeout: 120000 },
@@ -112,7 +134,7 @@ describe('stand-ins (P3C)', () => {
         for (const opts of variants(kit)) {
           const found = standIn(
             kit.build(opts),
-            kit.kind === 'building',
+            PILED.has(kit.id) ? -0.7 : kit.kind === 'building' ? -0.2 : -0.001,
             PLACED_SUNK.has(kit.id) || HUNG.has(kit.id),
             opts.lod === 'low',
           );
@@ -134,7 +156,7 @@ describe('stand-ins (P3C)', () => {
           sites++;
           for (const f of standIn(
             constructionGeometry({ kit: kit.id, size, stage, lod }),
-            true,
+            -0.2,
             false,
             lod === 'low',
           ))

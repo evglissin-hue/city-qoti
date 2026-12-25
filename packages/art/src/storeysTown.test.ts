@@ -125,7 +125,7 @@ describe('row kit storeys (V3B)', () => {
       const far = (st: number): number => tris(build(id, opts(id, 'brick', { storeys: st }, 3, 'low')));
       // From the third floor up the far level adds nothing but wall height.
       expect(far(4), id).toBe(far(3));
-      expect(far(4), id).toBeLessThanOrEqual(200);
+      expect(far(4), id).toBeLessThanOrEqual(290);
     }
   });
 
@@ -173,9 +173,9 @@ describe('row kit storeys (V3B)', () => {
                 hi[1] = Math.max(hi[1]!, pos.getZ(i));
               }
               const label = `${id} ${style} ${st} ${corner ?? '-'} ${seed}`;
-              // A corner townhouse's window boxes may hang a hair (0.02) over the second street's edge.
-              expect(lo[0]!, label).toBeGreaterThanOrEqual(-0.02);
-              expect(hi[0]!, label).toBeLessThanOrEqual(w + 0.02);
+              // A corner townhouse's window boxes may spill a hand's breadth (0.04) over the second street.
+              expect(lo[0]!, label).toBeGreaterThanOrEqual(-0.04);
+              expect(hi[0]!, label).toBeLessThanOrEqual(w + 0.04);
               expect(lo[1]!, label).toBeGreaterThanOrEqual(-0.005);
               expect(hi[1]!, label).toBeLessThanOrEqual(d + 0.25);
             }
@@ -271,15 +271,16 @@ describe('triangle budget (V3B)', () => {
         const near = tris(build(id, opts(id, 'brick', p)));
         const far = tris(build(id, opts(id, 'brick', p, 3, 'low')));
         rows.push(`${id} ${st ?? 'native'} near ${near} far ${far}`);
-        expect(near).toBeLessThanOrEqual(4000);
+        // (A shop has its goods in the window: levels.test.ts.)
+        expect(near, `${id} ${st}`).toBeLessThanOrEqual(id === 'shop' ? 6300 : 5300);
       }
     for (const corner of ['L', 'R'] as const) {
       const p = { corner, [`street${corner}`]: true };
       const near = tris(build('shop', opts('shop', 'brick', p)));
       const far = tris(build('shop', opts('shop', 'brick', p, 3, 'low')));
       rows.push(`shop corner ${corner} near ${near} far ${far}`);
-      expect(near).toBeLessThanOrEqual(4000);
-      expect(far).toBeLessThanOrEqual(200);
+      expect(near).toBeLessThanOrEqual(6300);
+      expect(far).toBeLessThanOrEqual(290);
     }
     console.info(rows.join('\n'));
   });

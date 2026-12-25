@@ -12,10 +12,9 @@ import {
   markChapterSeen,
 } from '../chapter';
 import { eraName, pastOldAge } from '../era';
+import { Bunting } from '../art';
 import { Glyph } from '../icons';
 import { rankAtLeast } from '../village';
-
-const FLAGS = ['#d07f6c', '#e0b84a', '#7f9c6c', '#5f93b3', '#8a5d78', '#c48a3f'];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -105,24 +104,7 @@ export function ChapterPanel({ session }: { session: Session }) {
         data-testid="chapter"
         data-chapter={def.charter}
       >
-        <svg class="bunting" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 6 Q150 30 300 6" fill="none" stroke="var(--ink-line)" stroke-width="1.4" />
-          {Array.from({ length: 11 }, (_, i) => {
-            const x = 14 + i * 27;
-            const y = 6 + 24 * (1 - ((x - 150) / 150) ** 2) * 0.5;
-            return (
-              <path
-                key={i}
-                class="flag"
-                style={{ animationDelay: `${(i % 4) * 0.35}s` }}
-                d={`M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 16} Z`}
-                fill={FLAGS[i % FLAGS.length]}
-                stroke="var(--ink-line)"
-                stroke-width="1"
-              />
-            );
-          })}
-        </svg>
+        <Bunting />
         <p class="kicker">{def.name}</p>
         <h2>{muster ? `${story.town} stood its muster` : def.headline(story.town)}</h2>
         <p class="proclamation">

@@ -1,4 +1,6 @@
-/* The books open from one named button; its shelf names each book, its key, and what waits. */
+/* The books stand at the end of the board. The button is a short shelf of spines; it opens the
+   bookcase, where each book shows its cover: its cloth, its mark, its name, its key and what is new
+   in it. */
 .books-menu {
   position: relative;
   display: flex;
@@ -6,64 +8,73 @@
 }
 
 .toolbar-row .books-menu {
-  margin-left: 6px;
-  padding-left: 8px;
-  border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.books-button {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 12px 0 10px;
-  border-radius: 10px;
-  font-size: var(--text-md);
-  white-space: nowrap;
+  margin-left: 7px;
+  padding-left: 9px;
+  border-left: 1.5px solid var(--keyline-soft);
 }
 
 .toolbar-row .books-button {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.books-button .glyph {
-  width: 20px;
-  height: 20px;
-}
-
-.books-button.active,
-.books-button.active:hover:not(:disabled),
-.books-button[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--accent) 18%, var(--paper-light));
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-.books-dot {
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 9px;
+  position: relative;
   display: grid;
-  place-items: center;
-  font-size: var(--text-xs);
+  justify-items: center;
+  gap: 3px;
+  min-width: 66px;
+  padding: 3px 6px 2px;
+  border: 0;
+  border-radius: 9px;
+  font-size: var(--text-sm);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--lettering-soft);
+}
+
+.books-button > .glyph {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  transition: transform 110ms ease;
+}
+
+.books-button > .glyph svg {
+  overflow: visible;
+}
+
+.toolbar-row .books-button:hover:not(:disabled) {
+  color: var(--lettering);
+}
+
+.toolbar-row .books-button:hover:not(:disabled) > .glyph {
+  transform: translateY(-2px);
+}
+
+.toolbar-row .books-button.active,
+.toolbar-row .books-button.active:hover:not(:disabled),
+.toolbar-row .books-button[aria-expanded='true'] {
+  color: var(--lettering);
   font-weight: 700;
-  color: var(--umber-98);
-  background: var(--accent);
+}
+
+/* A book with something in it that is on the card today stands a little out of the row: the gilt one on
+   the button, and its own on the shelf. */
+.books-button > .glyph .pictogram > * {
+  transition: transform 180ms ease;
+}
+
+.books-button.on-card > .glyph .pictogram > :nth-child(2),
+.books-button.on-card > .glyph .pictogram > :nth-child(6) {
+  transform: translateY(-2.8px);
 }
 
 .books-list {
   position: absolute;
-  bottom: calc(100% + 12px);
+  bottom: calc(100% + 14px);
   right: -8px;
   z-index: 3;
   display: grid;
-  gap: 6px;
+  gap: 4px;
   width: max-content;
-  max-width: 320px;
-  padding: 8px;
-  border-radius: 14px;
+  max-width: 460px;
+  padding: 12px 12px 10px;
+  border-radius: 12px;
   animation: panel-in 140ms ease-out;
 }

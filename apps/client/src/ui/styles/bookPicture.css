@@ -7,10 +7,11 @@
   padding: 0;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--straw-93);
+  background: var(--paper-deep);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ink-line) 18%, transparent),
-    1px 2px 0 color-mix(in srgb, var(--ink-line) 10%, transparent);
+    0 0 0 5px var(--paper-light),
+    0 0 0 6.4px var(--ink-line),
+    0 3px 0 6px color-mix(in srgb, var(--ink-line) 24%, transparent);
 }
 .ink-slot img {
   display: block;
@@ -41,5 +42,5 @@
 }
 .almanac-card .ink-slot {
   width: 220px;
-  margin: 2px auto 10px;
+  margin: 6px auto 20px;
 }

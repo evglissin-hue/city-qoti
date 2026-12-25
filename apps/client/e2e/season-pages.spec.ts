@@ -101,7 +101,7 @@ async function raidForTwo(browser: Browser) {
   await expect(a.getByTestId('invite-link')).toHaveValue(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/);
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const b = await (await browser.newContext()).newPage();
   const invite = new URL(link);
   invite.search = '?debug&quality=low';

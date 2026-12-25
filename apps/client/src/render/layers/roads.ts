@@ -1,7 +1,9 @@
 import { palette, seeded, ShapeBuilder, SURFACE, vary, type V3 } from '@qoti/art';
 import { CHUNK_SIZE, Flags, MAP_SIZE, Road } from '@qoti/sim';
+import { buildBridge } from '../bridgeGeometry';
+import { bridgesIn } from '../bridges';
 import { ChunkedMeshes } from '../chunks';
-import { groundY, WATER_Y, type SurfaceReader } from '../surface';
+import { groundY, type SurfaceReader } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
@@ -9,8 +11,8 @@ import type { LayerContext, RenderLayer } from './types';
  * road tile to its road neighbors with soft rounded corners, so runs, corners and T-junctions come
  * out of the neighbors with no stripes or gaps, and walks a narrow way from the road up to every
  * door that faces one (door tiles carry DOOR_KIND plus their building's rotation in the road
- * channel). This layer adds what paint cannot: plank bridges with posts and rails where a road
- * crosses water.
+ * channel). This layer adds what paint cannot: a bridge where a road crosses water
+ * (`bridgeGeometry.ts`), and the risers of its stairs.
  */
 
 /** Road channel value of a door tile at rotation 0; rotation r is DOOR_KIND + r. */
@@ -75,6 +77,9 @@ export function roadShape(L: RoadShapeLayers, x: number, z: number): number {
 
 /** Ground shader chunk: `qRoadPaint(wp, ground)` paints roads over the ground color. */
 export const ROAD_GLSL = /* glsl */ `
+// What the rain asks of a road (ground.ts): x how much of this fragment is stone, y the edge's distance in
+// a street's gutter, z along the street, w a lane's wheel ruts.
+vec4 gQPave = vec4(0.0, 9.0, 0.0, 0.0);
 float qRoadOnly(float k) { return k < 15.5 ? k : 0.0; }
 float qRoadHalf(float k) { return k < 1.5 ? 0.21 : k < 2.5 ? 0.33 : 0.43; }
 float qSmin(float a, float b, float k) {
@@ -171,21 +176,45 @@ vec3 qStreet(vec2 wp, float e, vec2 st) {
   vec2 q = abs(f) - vec2(0.36, 0.38);
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.07;
   float stone = 1.0 - smoothstep(-0.02, 0.05, sd);
-  vec3 granite = mix(qSrgb(vec3(0.60, 0.59, 0.56)), qSrgb(vec3(0.71, 0.68, 0.62)), h);
-  granite = mix(granite, qSrgb(vec3(0.66, 0.57, 0.48)), step(0.82, qHash(cell + 5.3)) * 0.7);
-  granite = mix(granite, qSrgb(vec3(0.52, 0.55, 0.56)), step(0.9, qHash(cell + 9.1)) * 0.6);
+  vec3 granite = mix(qSrgb(vec3(0.70, 0.70, 0.71)), qSrgb(vec3(0.83, 0.80, 0.76)), h);
+  granite = mix(granite, qSrgb(vec3(0.80, 0.69, 0.62)), step(0.82, qHash(cell + 5.3)) * 0.7);
+  granite = mix(granite, qSrgb(vec3(0.63, 0.68, 0.74)), step(0.9, qHash(cell + 9.1)) * 0.6);
   // Domed: lighter toward the middle, a little shade toward the sun-away edge.
   granite *= 0.86 + 0.2 * (1.0 - length(f) * 1.3) + 0.06 * (qNoise(wp * 23.0) - 0.5);
-  vec3 joint = qSrgb(vec3(0.34, 0.32, 0.28)) * (0.9 + 0.2 * qNoise(wp * 11.0));
+  vec3 joint = qSrgb(vec3(0.49, 0.46, 0.45)) * (0.9 + 0.2 * qNoise(wp * 11.0));
   // Moss creeps into the joints near the kerbs.
-  joint = mix(joint, qSrgb(vec3(0.36, 0.45, 0.26)), smoothstep(-0.2, -0.08, e) * 0.5);
+  joint = mix(joint, qSrgb(vec3(0.52, 0.63, 0.40)), smoothstep(-0.2, -0.08, e) * 0.5);
   vec3 col = mix(joint, granite, stone);
+  // The crown: the middle of a street stands higher than its sides and takes the light, and wheels have
+  // polished a track either side of it.
+  col *= mix(0.92, 1.06, smoothstep(-0.18, -0.4, e));
+  float track = (e + 0.25) / 0.045;
+  col = mix(col, min(col * 1.1 + 0.012, 1.0), exp(-track * track) * stone * 0.7);
+  // The gutter: one run of long flat stones hollowed by the rain, with what the rain left lying in it.
+  float gut = smoothstep(-0.187, -0.181, e);
+  float gu = st.x * 3.4 + qHash(vec2(floor(st.y * 2.0), 4.4));
+  float gh = qHash(vec2(floor(gu), floor(st.y * 2.0) + 7.7));
+  vec3 gc = mix(qSrgb(vec3(0.66, 0.65, 0.66)), qSrgb(vec3(0.76, 0.73, 0.69)), gh);
+  gc *= 1.0 - 0.32 * (1.0 - smoothstep(0.0, 0.03, min(fract(gu), 1.0 - fract(gu))));
+  float hollow = clamp((e + 0.144) / 0.036, -1.0, 1.0);
+  gc *= 0.8 + 0.22 * hollow * hollow;
+  gc = mix(gc, qSrgb(vec3(0.42, 0.40, 0.37)), (1.0 - hollow * hollow) * 0.4 * smoothstep(0.35, 0.75, qNoise(st * vec2(5.0, 1.0))));
+  col = mix(col, gc, gut);
+  // Every six tiles or so, on one side or the other, an iron grate lets it down.
+  float dn = floor(st.x / 6.0 + 0.5);
+  float da = st.x - (dn + (qHash(vec2(dn, 2.2)) - 0.5) * 0.5) * 6.0;
+  float dside = step(0.5, qHash(vec2(dn, 8.1)));
+  float here = step(0.5, fract(st.y)) == dside ? 1.0 : 0.0;
+  float grate = here * step(abs(da), 0.085) * step(abs(e + 0.146), 0.034);
+  float bars = step(0.42, fract((da + 0.085) * 58.0)) * step(abs(da), 0.075) * step(abs(e + 0.146), 0.026);
+  col = mix(col, mix(qSrgb(vec3(0.33, 0.33, 0.36)), qSrgb(vec3(0.08, 0.08, 0.10)), bars), grate);
   // The kerb: long dressed stones along the edge, a highlight on the top, a gutter shadow inside.
   float kerb = smoothstep(-0.105, -0.095, e);
   float ku = st.x * 2.6;
   float kh = qHash(vec2(floor(ku), floor(st.y * 2.0)));
-  vec3 kc = mix(qSrgb(vec3(0.80, 0.77, 0.70)), qSrgb(vec3(0.72, 0.69, 0.63)), kh);
-  kc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94));
+  vec3 kc = mix(qSrgb(vec3(0.90, 0.87, 0.80)), qSrgb(vec3(0.82, 0.79, 0.74)), kh);
+  // (The joints are darker than the stones, as the gutter's are: pale, they were chalk marks across it.)
+  kc *= 0.65 - 0.2 * smoothstep(0.0, 0.04, abs(fract(ku) - 0.5) * 2.0 - 0.94);
   kc *= 1.0 + 0.12 * smoothstep(-0.03, -0.012, e);
   col = mix(col, kc, kerb);
   col *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(e + 0.11)));
@@ -201,11 +230,11 @@ vec3 qFlags(vec2 wp) {
   vec2 cell = vec2(floor(u.x + shift), course);
   vec2 f = vec2(fract(u.x + shift), fract(u.y));
   float h = qHash(cell + 0.7);
-  vec3 slab = mix(qSrgb(vec3(0.78, 0.75, 0.68)), qSrgb(vec3(0.86, 0.82, 0.73)), h);
-  slab = mix(slab, qSrgb(vec3(0.74, 0.70, 0.63)), step(0.85, qHash(cell + 4.2)) * 0.6);
+  vec3 slab = mix(qSrgb(vec3(0.86, 0.83, 0.77)), qSrgb(vec3(0.94, 0.90, 0.82)), h);
+  slab = mix(slab, qSrgb(vec3(0.83, 0.77, 0.72)), step(0.85, qHash(cell + 4.2)) * 0.6);
   slab *= 0.94 + 0.1 * qNoise(wp * 9.0) + 0.04 * (1.0 - length(f - 0.5));
   float joint = smoothstep(0.0, 0.05, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 1.6);
-  return mix(qSrgb(vec3(0.42, 0.40, 0.36)), slab, joint);
+  return mix(qSrgb(vec3(0.56, 0.53, 0.50)), slab, joint);
 }
 
 // A tile's road kind (or door) and its shape bits (BEND_UNIT, JUNCTION_BIT) in one read.
@@ -355,7 +384,9 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
     col *= 1.0 - 0.08 * (1.0 - smoothstep(0.0, 0.09, edge));
     float paved = 1.0 - smoothstep(-0.015, 0.02, edge);
     if (paved <= 0.0) return col;
-    vec3 setts = qStreet(wp, edge, qStreetUv(wp, frame));
+    vec2 st = qStreetUv(wp, frame);
+    gQPave = vec4(paved, edge, st.x, 0.0);
+    vec3 setts = qStreet(wp, edge, st);
     if (square > 0.0) setts = mix(setts, qFlags(wp), square);
     return mix(col, setts, paved);
   }
@@ -369,7 +400,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // in it, fading into the meadow and broken where tufts stand up through it.
   float clump = smoothstep(0.58, 0.78, tuftN);
   vec3 trod = col * vec3(1.12, 1.06, 0.78);
-  trod = mix(trod, qSrgb(vec3(0.66, 0.58, 0.41)), 0.12);
+  trod = mix(trod, qSrgb(vec3(0.80, 0.72, 0.54)), 0.12);
   // Wider and stronger where the edge meanders out (the same slow noise), narrower where it comes in.
   float band = 0.09 + 0.06 * slow;
   float verge = (1.0 - smoothstep(-0.02, band, e)) * (1.0 - 0.8 * clump) * (0.65 + 0.35 * slow);
@@ -380,7 +411,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // cart wheels, with two soft ruts and a ragged grass crown; a path (lw 0) is lighter where feet
   // wear its middle. Joins blend lw, so a path running into a lane changes over gradually.
   float lw = clamp(kind - 1.0, 0.0, 1.0);
-  vec3 dirt = qSrgb(vec3(0.77, 0.65, 0.46)) * mix(1.0, 0.9, lw);
+  vec3 dirt = qSrgb(vec3(0.87, 0.76, 0.58)) * mix(1.0, 0.9, lw);
   dirt *= 0.92 + 0.12 * qNoise(wp * 2.7) + 0.07 * (qNoise(wp * 13.0) - 0.5);
   // How near the edge: 0 in the middle, 1 at the edge.
   float rim = smoothstep(-0.16, -0.02, e);
@@ -394,6 +425,7 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   // Ruts: two damp, darker bands where the wheels run, coming and going a little along the lane.
   float rut = (1.0 - smoothstep(0.02, 0.075, abs(center - 0.15))) * (0.45 + 0.55 * qNoise(wp * 2.3));
   dirt = mix(dirt, dirt * vec3(0.85, 0.84, 0.85), rut * lw);
+  gQPave.w = rut * lw * inside;
   // The crown: long, ragged patches of grass down the middle, not a dashed line.
   float crown = (1.0 - smoothstep(0.03, 0.075, center + (qNoise(wp * 9.0) - 0.5) * 0.03));
   crown *= smoothstep(0.42, 0.72, qNoise(wp * 1.3 + 4.0));
@@ -407,69 +439,74 @@ vec3 qRoadPaint(vec2 wp, vec3 col) {
   return mix(col, dirt, inside);
 }
 
-// Desire paths. Tiles residents keep walking over (the wear layer, packed into the data
-// texture's third channel off fields) join their worn neighbors with a narrow trodden line, wider
-// and barer the more it is used, broken by tufts so it reads as a shortcut, not a road.
-float qWearOf(ivec2 t) {
+// Where people cut across the grass (trails.ts, packed into the data texture's third channel off fields: how
+// worn in the high nibble, which ways leave the tile in the low one). Ground many cross is thin grass with
+// bare patches in it; a way somebody plainly takes is a narrow trodden line over that, wider and barer the
+// more it is used, bending as it goes and broken by tufts, so that it reads as a shortcut and not as a road.
+vec2 qTrodden(ivec2 t) {
   float terrain = qGroundFetch(t, 1);
-  if (terrain > 6.5 && terrain < 7.5) return 0.0;
-  if (qGroundFetch(t, 0) > 0.5) return 0.0;
-  return clamp((qGroundFetch(t, 2) - 24.0) / 150.0, 0.0, 1.0);
+  if (terrain > 6.5 && terrain < 7.5) return vec2(0.0);
+  float v = qGroundFetch(t, 2);
+  float ways = mod(v, 16.0);
+  return vec2(qGroundFetch(t, 0) > 0.5 ? 0.0 : (v - ways) / 240.0, ways);
 }
 vec3 qTrailPaint(vec2 wp, vec3 col) {
   ivec2 t = ivec2(floor(wp));
-  float w[9];
+  vec2 w[9];
   float any = 0.0;
-  for (int j = 0; j < 3; j++) {
-    for (int i = 0; i < 3; i++) {
-      float v = qWearOf(t + ivec2(i - 1, j - 1));
-      w[j * 3 + i] = v;
-      any = max(any, v);
-    }
+  for (int k = 0; k < 9; k++) {
+    w[k] = qTrodden(t + ivec2(k % 3 - 1, k / 3 - 1));
+    any = max(any, w[k].x + w[k].y);
   }
   if (any <= 0.0) return col;
+  // Nobody walks from the middle of one tile to the middle of the next.
+  vec2 q = wp + 0.34 * (vec2(qNoise(wp * 0.55), qNoise(wp * 0.55 + 17.0)) - 0.5);
   float d = 9.0;
   float s = 0.0;
+  float worn = 0.0;
+  float all = 0.0;
   vec2 o = vec2(t) - 0.5;
-  for (int j = 0; j < 3; j++) {
-    for (int i = 0; i < 3; i++) {
-      float wa = w[j * 3 + i];
-      if (wa <= 0.0) continue;
-      vec2 a = o + vec2(float(i), float(j));
-      // Toward each worn neighbor to the right and below (and the diagonals), so lines join up.
-      for (int n = 0; n < 4; n++) {
-        ivec2 dd = n == 0 ? ivec2(1, 0) : n == 1 ? ivec2(0, 1) : n == 2 ? ivec2(1, 1) : ivec2(-1, 1);
-        int ni = i + dd.x;
-        int nj = j + dd.y;
-        if (ni < 0 || ni > 2 || nj > 2) continue;
-        float wb = w[nj * 3 + ni];
-        if (wb <= 0.0) continue;
-        vec2 b = a + vec2(dd);
-        vec2 pa = wp - a;
-        vec2 ba = b - a;
-        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-        float sw = mix(wa, wb, h);
-        float e = length(pa - ba * h) - (0.04 + 0.07 * sw);
-        if (e < d) { d = e; s = sw; }
-      }
-      // A worn spot where several ways meet, or a dead end.
-      float e0 = length(wp - a) - (0.04 + 0.08 * wa);
-      if (e0 < d) { d = e0; s = wa; }
+  for (int k = 0; k < 9; k++) {
+    vec2 a = o + vec2(float(k % 3), float(k / 3));
+    float g = max(0.0, 1.0 - dot(q - a, q - a) / 1.82);
+    g *= g;
+    worn += g * w[k].x;
+    all += g;
+    if (w[k].y < 0.5) continue;
+    for (int n = 0; n < 4; n++) {
+      if (mod(floor(w[k].y / exp2(float(n))), 2.0) < 0.5) continue;
+      ivec2 dd = n == 0 ? ivec2(1, 0) : n == 1 ? ivec2(0, 1) : n == 2 ? ivec2(1, 1) : ivec2(-1, 1);
+      int ni = k % 3 + dd.x;
+      int nj = k / 3 + dd.y;
+      // (A way that leaves the nine is a tile off by then; it keeps the wear it left with.)
+      float wb = ni < 0 || ni > 2 || nj > 2 ? w[k].x : w[clamp(nj, 0, 2) * 3 + clamp(ni, 0, 2)].x;
+      float wa = w[k].x > 0.0 ? w[k].x : wb;
+      if (wb <= 0.0) wb = wa;
+      vec2 ba = vec2(dd);
+      vec2 pa = q - a;
+      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      float sw = mix(wa, wb, h);
+      float e = length(pa - ba * h) - (0.045 + 0.075 * sw);
+      if (e < d) { d = e; s = sw; }
     }
   }
+  worn /= max(all, 1e-4);
+  // Trampled grass going to bare earth of the same dirt as the paths (never paler than them).
+  vec3 dirt = qSrgb(vec3(0.83, 0.73, 0.55));
+  float mottle = qNoise(wp * 1.6 + 5.0) * 0.65 + qNoise(wp * 4.2) * 0.35;
+  float thin = smoothstep(0.1, 0.75, worn);
+  float bare = smoothstep(0.6, 0.78, mottle + 0.42 * (worn - 0.62)) * smoothstep(0.3, 0.7, worn);
+  float tuft = smoothstep(0.42, 0.7, qNoise(wp * 10.0 + 3.0));
+  col = mix(col, mix(col * vec3(1.02, 0.97, 0.82), dirt, 0.16), thin * 0.75);
+  col = mix(col, mix(col, dirt, 0.52), bare * (1.0 - 0.6 * tuft));
   d += (qNoise(wp * 9.0) - 0.5) * 0.05;
-  float on = 1.0 - smoothstep(-0.02, 0.03, d);
+  float on = 1.0 - smoothstep(-0.02, 0.035, d);
   if (on <= 0.0) return col;
-  // Trampled grass going to bare earth of the same dirt as the paths (never paler than them),
-  // broken by tufts, so a shortcut reads as a shortcut and not as a smear beside the road.
-  vec3 trod = mix(col * vec3(0.92, 0.9, 0.78), qSrgb(vec3(0.71, 0.6, 0.43)), 0.25 + 0.55 * s);
+  vec3 trod = mix(col * vec3(0.96, 0.93, 0.83), dirt, 0.25 + 0.55 * s);
   trod *= 0.94 + 0.12 * qNoise(wp * 14.0);
-  float tufts = smoothstep(0.5, 0.72, qNoise(wp * 10.0 + 3.0)) * (1.0 - s * 0.6);
-  return mix(col, mix(trod, col, tufts), on * (0.5 + 0.4 * s));
+  return mix(col, mix(trod, col, tuft * (1.0 - s * 0.6)), on * (0.5 + 0.4 * s));
 }
 `;
-
-const DECK_Y = WATER_Y + 0.2;
 
 /**
  * The risers of a flight. Weathered stone on lanes and streets, a shade under the dirt of the
@@ -586,70 +623,20 @@ export function flight(
   s.surface(SURFACE.plain);
 }
 
-/** Plank bridges over water road tiles (and C4E stairs on slopes), one mesh per chunk. */
+/** The bridges (each in the chunk its first tile over the water lies in) and the stairs on slopes, one mesh per chunk. */
 function bridgeGeometry(ctx: LayerContext, cx: number, cz: number) {
   const m = ctx.mirror;
   const s = new ShapeBuilder();
   const flags = m.layers.flags as Uint8Array | undefined;
-  const isRoad = (x: number, z: number) => x >= 0 && z >= 0 && x < MAP_SIZE && z < MAP_SIZE && !!m.road(x, z);
-  for (let z = cz * CHUNK_SIZE; z < (cz + 1) * CHUNK_SIZE; z++) {
-    for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x++) {
-      const kind = m.road(x, z);
-      if (kind && flags && (flags[z * MAP_SIZE + x]! & Flags.stairs) !== 0 && !m.water(x, z))
+  const x0 = cx * CHUNK_SIZE;
+  const z0 = cz * CHUNK_SIZE;
+  for (let z = z0; z < z0 + CHUNK_SIZE; z++)
+    for (let x = x0; x < x0 + CHUNK_SIZE; x++)
+      if (m.road(x, z) && flags && (flags[z * MAP_SIZE + x]! & Flags.stairs) !== 0 && !m.water(x, z))
         stairs(ctx, s, x, z);
-      if (!kind || !m.water(x, z)) continue;
-      const rnd = seeded(x * 7919 + z * 104729);
-      const ew = isRoad(x - 1, z) || isRoad(x + 1, z);
-      const ns = isRoad(x, z - 1) || isRoad(x, z + 1);
-      const alongX = ew || !ns;
-      const half = kind === Road.path ? 0.26 : 0.36;
-      // Work in (a = along the bridge, c = across) and map back to x and z.
-      const P = (a: number, y: number, c: number): [number, number, number] =>
-        alongX ? [x + a, y, z + 0.5 + c] : [x + 0.5 + c, y, z + a];
-      const box = (a0: number, y0: number, c0: number, a1: number, y1: number, c1: number, hex: number) => {
-        const p = P(a0, y0, c0);
-        const q = P(a1, y1, c1);
-        s.box(
-          Math.min(p[0], q[0]),
-          Math.min(p[1], q[1]),
-          Math.min(p[2], q[2]),
-          Math.max(p[0], q[0]),
-          Math.max(p[1], q[1]),
-          Math.max(p[2], q[2]),
-          hex,
-        );
-      };
-      // Planks across the bridge, a little uneven, with dark gaps between them.
-      const planks = 8;
-      for (let i = 0; i < planks; i++) {
-        const a0 = i / planks + 0.008;
-        const a1 = (i + 1) / planks - 0.008;
-        const lift = (rnd() - 0.5) * 0.012;
-        const wob = (rnd() - 0.5) * 0.04;
-        box(
-          a0,
-          DECK_Y - 0.035 + lift,
-          -half + wob,
-          a1,
-          DECK_Y + lift,
-          half + wob,
-          vary(palette.wood, rnd, 1.6),
-        );
-      }
-      // Two stringers under the planks.
-      for (const c of [-half * 0.6, half * 0.6])
-        box(0, DECK_Y - 0.09, c - 0.035, 1, DECK_Y - 0.035, c + 0.035, palette.darkWood);
-      // Posts into the river at both ends of the tile, and the rails between them.
-      for (const c of [-half - 0.03, half + 0.03]) {
-        for (const a of [0.08, 0.92]) {
-          const [px, , pz] = P(a, 0, c);
-          s.cylinder(px, pz, 0.045, 0.04, WATER_Y - 0.35, DECK_Y + 0.26, palette.darkWood, 5);
-          s.cylinder(px, pz, 0.05, 0.05, DECK_Y + 0.26, DECK_Y + 0.29, palette.timber, 5);
-        }
-        box(0, DECK_Y + 0.2, c - 0.022, 1, DECK_Y + 0.245, c + 0.022, palette.wood);
-        box(0, DECK_Y + 0.09, c - 0.016, 1, DECK_Y + 0.12, c + 0.016, palette.darkWood);
-      }
-    }
+  for (const b of bridgesIn(m, x0, z0, x0 + CHUNK_SIZE - 1, z0 + CHUNK_SIZE - 1)) {
+    const [x, z] = b.alongX ? [b.from, b.line] : [b.line, b.from];
+    if (x >= x0 && z >= z0) buildBridge(s, b);
   }
   return s.triangles > 0 ? s.build(false) : null;
 }
@@ -667,7 +654,8 @@ export function roadsLayer(): RenderLayer {
       if (!chunks) return;
       if (change.full) chunks.markAll();
       for (const layer of ['road', 'water', 'flags', 'height', 'occupant'] as const) {
-        for (const rect of change.rects.get(layer) ?? []) chunks.markRect(rect);
+        // (A bridge is built whole, by the chunk its first tile is in.)
+        for (const rect of change.rects.get(layer) ?? []) chunks.markRect(rect, 8);
       }
     },
     frame() {

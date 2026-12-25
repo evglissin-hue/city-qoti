@@ -9,7 +9,7 @@ export {
   type DecorPiece,
   type DecorSegment,
 } from './decor';
-export { decorShutsDoor, type ReachDecor } from './doorShut';
+export { decorShutsDoor, pondShutsDoor, type ReachDecor } from './doorShut';
 export { entranceTiles, facing, footprintSize, footprintTiles, rotateLocal } from './footprint';
 export { circleHitsTile, decorRadius, decorTooClose, isInt, isTile, MAX_DECOR_RADIUS } from './geometry';
 export { canPaintRoad } from './road';

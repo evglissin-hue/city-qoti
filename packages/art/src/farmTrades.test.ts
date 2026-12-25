@@ -1,5 +1,6 @@
 // The six farm trades (kits/farms.ts) at every level, in every district style and season.
 import { describe, expect, it } from 'vitest';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
 import { businessParams } from './kits/business';
 import { FARM_LOOKS } from './kits/farms';
@@ -13,6 +14,17 @@ const TRADES = [
   ['apiary', 'honey'],
 ] as const;
 const LEVELS = [1, 2, 3] as const;
+/**
+ * Triangles near, by level, and far. A farm is a farmhouse and its working buildings on one lot, and near
+ * each is the real thing (a barn with its hood and vents, a byre with a loft gable, ricks on staddles,
+ * standing corn, a glasshouse), under laid roofs: about a third more than the plain boxes took. Far, 100
+ * more: the vents, the ricks and the gables are what tells one farm from another across the valley, and
+ * every far building keeps its edges (levels.test.ts). A farm's yard is full of made things (crates of
+ * slats with the fruit lying in them, casks, sacks, a spoked wheel on the wall), which took up to 1,200 more
+ * once they were made for real.
+ */
+const NEAR = [4200, 6200, 6700] as const;
+const FAR = 380;
 const STYLES = ['brick', 'stone', 'timber', 'plaster'];
 
 function opts(look: string, make: string, level: number, extra: Record<string, unknown> = {}, lod?: 'low') {
@@ -60,25 +72,26 @@ describe('R1E farm trades', () => {
             const near = tris(opts(look, make, level, { style, seed }));
             const far = tris(opts(look, make, level, { style, seed }, 'low'));
             const tag = `${look} L${level} ${style} seed ${seed}`;
-            expect(near, tag).toBeLessThanOrEqual(level === 1 ? 3000 : 4000);
+            expect(near, tag).toBeLessThanOrEqual(NEAR[level - 1]!);
             expect(far, tag).toBeGreaterThan(50);
-            expect(far, tag).toBeLessThanOrEqual(250);
+            expect(far, tag).toBeLessThanOrEqual(FAR);
           }
       for (const season of [0, 2, 3])
         for (const level of LEVELS) {
           const tag = `${look} L${level} season ${season}`;
-          expect(tris(opts(look, make, level, { season })), tag).toBeLessThanOrEqual(
-            level === 1 ? 3000 : 4000,
-          );
-          expect(tris(opts(look, make, level, { season }, 'low')), tag).toBeLessThanOrEqual(250);
+          expect(tris(opts(look, make, level, { season })), tag).toBeLessThanOrEqual(NEAR[level - 1]!);
+          expect(tris(opts(look, make, level, { season }, 'low')), tag).toBeLessThanOrEqual(FAR);
         }
     });
 
     it('grows with its level: the sign from level 2, more land and stock', () => {
-      // Level 3 may use lighter trees and fences, so compare the far level, where every part counts once.
-      const [t1, t2] = LEVELS.map((l) => tris(opts(look, make, l)));
+      // Level 3 may use lighter fences, so compare the far level, where every part counts once. (A tree is
+      // planted and not in the count: it stands for a hundred here.)
+      const size = (o: ReturnType<typeof opts>): number =>
+        tris(o) + 100 * plantingOf(farmstead.build(o)).woody.length;
+      const [t1, t2] = LEVELS.map((l) => size(opts(look, make, l)));
       expect(t2!).toBeGreaterThan(t1!);
-      const [f1, f2, f3] = LEVELS.map((l) => tris(opts(look, make, l, {}, 'low')));
+      const [f1, f2, f3] = LEVELS.map((l) => size(opts(look, make, l, {}, 'low')));
       expect(f2!).toBeGreaterThan(f1!);
       expect(f3!).toBeGreaterThan(f2!);
       expect(farmstead.anchors!(opts(look, make, 1)).sign).toBeUndefined();
@@ -114,14 +127,23 @@ describe('R1E farm trades', () => {
     expect(farmstead.anchors!(opts('orchard', 'apples', 3)).animals).toBeUndefined();
   });
 
-  it('the seasons show: crops by season, orchard trees by season', () => {
+  it('the seasons show in the crops, and leave the orchard alone: its trees keep their own year', () => {
+    // What grows in the market garden is sown once and comes up in its own weeks: by autumn half of it is
+    // lifted and pumpkins run there, and in winter there is straw on the beds.
+    const grows = (season: number): string[] =>
+      plantingOf(farmstead.build(opts('vegetable-plot', 'vegetables', 2, { season }))).sown.map(
+        (p) => p.herb,
+      );
+    const [spring, summer, autumn, winter] = [0, 1, 2, 3].map(grows);
+    expect(new Set(summer).size).toBeGreaterThan(2);
+    expect(summer).toEqual(spring);
+    expect(summer).not.toContain('squash');
+    expect(autumn).toContain('squash');
+    expect(winter!.filter((h) => h === 'cabbage' || h === 'roots')).toHaveLength(0);
     const garden = (season: number) => sig(opts('vegetable-plot', 'vegetables', 2, { season }));
-    expect(garden(0)).not.toBe(garden(1));
-    expect(garden(1)).not.toBe(garden(2));
     expect(garden(2)).not.toBe(garden(3));
     const orchard = (season: number) => sig(opts('orchard', 'apples', 2, { season }));
-    expect(orchard(1)).not.toBe(orchard(3));
-    expect(orchard(0)).not.toBe(orchard(1));
+    for (const season of [0, 2, 3]) expect(orchard(season)).toBe(orchard(1));
     const grain = (season: number) => sig(opts('farmhouse', 'wheat', 2, { season }));
     expect(grain(0)).not.toBe(grain(1));
   });

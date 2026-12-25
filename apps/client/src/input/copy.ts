@@ -94,6 +94,7 @@ export const INPUT_COPY = {
     OCCUPIED: 'Something is in the way',
     NOT_ALLOWED: 'A pond wants grass or meadow',
     LOCKED_PARCEL: 'That ground is not yours yet',
+    CUT_OFF: 'Somebody would have to swim to their door',
   } as Record<string, string>,
   fillSummary: (coins: number | null) =>
     coins === null ? 'Fill in the pond' : `Fill in the pond: ${coins} ${coins === 1 ? 'coin' : 'coins'}`,

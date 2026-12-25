@@ -10,6 +10,7 @@ import { openLetter } from './StoryLetter';
 import { Day, STOP_GLYPH } from './Day';
 import { stopWalk, toggleWalk, walkUi } from '../../app/walk';
 import { stagedBandDoing } from '../../render/bandstandPoses';
+import { stagedCustomDoing } from '../../render/customPoses';
 import { stagedMusicianDoing } from '../../render/musicianPoses';
 import { stagedLeisureDoing } from '../../render/leisurePoses';
 import { nextStop } from './walkWords';
@@ -98,6 +99,7 @@ export function ResidentInspector({ session, id }: { session: Session; id: numbe
   const doing =
     stagedBandDoing(id) ??
     stagedMusicianDoing(id) ??
+    stagedCustomDoing(id) ??
     stagedLeisureDoing(m, id, detail?.doing) ??
     detail?.doing;
   const ageLine = [

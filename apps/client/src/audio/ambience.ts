@@ -50,6 +50,8 @@ export interface AmbienceConditions {
   /** 0 spring to 3 winter. */
   season: number;
   weather: WeatherKind;
+  /** It blows a storm, whatever falls in it (snow, in winter). */
+  gale?: boolean;
   frozen: boolean;
   festival: boolean;
   /** Camera distance (zoom), world units. */
@@ -195,7 +197,7 @@ export function mixAmbience(scene: AmbienceScene, c: AmbienceConditions): Emitte
   const warm = c.season === 1 ? 1 : c.season === 0 ? 0.6 : 0;
   const rainy = c.weather === 'storm' ? 0 : c.weather === 'rain' ? 0.6 : 1;
   push('frogs', level(scene.water, 4) * 0.5 * hourWindow(c.hour, 20, 4.5, 1.5) * warm * rainy, scene.water);
-  const gusty = c.weather === 'storm' ? 0.5 : c.weather === 'snow' ? 0.25 : 0;
+  const gusty = c.weather === 'storm' || c.gale ? 0.5 : c.weather === 'snow' ? 0.25 : 0;
   push('wind', (0.12 + scene.height * 0.35 + (1 - near) * 0.5 + gusty) * settle, null);
   push('rain', c.weather === 'storm' ? 0.9 : c.weather === 'rain' ? 0.6 : 0, null);
   // A festival's crowd is its own unpitched loop, loudest at the site and gone beyond 40 tiles of

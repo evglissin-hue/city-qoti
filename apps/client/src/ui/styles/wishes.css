@@ -1,48 +1,36 @@
-/* Wishes */
+/* Wishes: each is a slip of straw paper with the wisher's face at its corner. */
 
 ul.wish-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 7px;
+  gap: 9px;
 }
 
 li.wish {
   position: relative;
-  border-radius: 11px;
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--straw-95) 65%, transparent),
-    color-mix(in srgb, var(--straw-91) 55%, transparent)
-  );
-  border: 1.5px solid color-mix(in srgb, var(--gold-63) 40%, transparent);
-  transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--paint-straw) 42%, var(--paper-light));
+  border: 1.6px solid var(--ink-line);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 26%, transparent);
 }
 
 li.wish.lane-ledger {
-  background: linear-gradient(
-    170deg,
-    color-mix(in srgb, var(--moss-91) 70%, transparent),
-    color-mix(in srgb, var(--moss-88) 55%, transparent)
-  );
-  border-color: color-mix(in srgb, var(--sage-deep) 40%, transparent);
+  background: color-mix(in srgb, var(--paint-sky) 34%, var(--paper-light));
 }
 
 li.wish.focused {
-  border-color: var(--ink-line);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-63) 25%, transparent);
+  box-shadow: 0 0 0 3px var(--paint-gold);
 }
 
 .wish-pick {
   width: 100%;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 9px;
+  gap: 11px;
   align-items: start;
-  padding: 8px 9px;
+  padding: 9px 11px 9px 9px;
   border: none;
   background: transparent;
   box-shadow: none;
@@ -50,9 +38,7 @@ li.wish.focused {
 }
 
 .wish-pick:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--stone-100) 35%, transparent);
-  transform: none;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--paint-white) 55%, transparent);
 }
 
 .wish-body {
@@ -61,26 +47,30 @@ li.wish.focused {
 }
 
 .wish-text {
-  font-family: 'Alegreya', Georgia, serif;
+  font-family: var(--font-print);
   font-style: italic;
-  line-height: 1.22;
+  font-size: var(--text-base);
+  line-height: 1.24;
 }
 
 .wish-meta {
   display: flex;
   gap: 8px;
-  align-items: baseline;
+  align-items: center;
   font-size: var(--text-sm);
 }
 
+/* A lane's tag: its name lettered on its color. */
 .lane-tag {
-  padding: 0 7px;
-  border-radius: 999px;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--umber-98);
+  padding: 1px 7px 2px;
+  border: 1.3px solid var(--ink-line);
+  border-radius: 4px;
+  font-family: var(--font-sign);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: capitalize;
+  color: var(--paint-white);
   background: var(--hearth);
 }
 
@@ -90,7 +80,7 @@ li.wish.focused {
 
 li.wish .who {
   position: absolute;
-  right: 10px;
-  bottom: 7px;
-  font-size: var(--text-sm);
+  right: 11px;
+  bottom: 9px;
+  font-size: var(--text-md);
 }

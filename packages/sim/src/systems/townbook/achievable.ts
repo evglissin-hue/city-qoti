@@ -23,6 +23,11 @@ function maxFertility(state: WorldState): number {
   return m;
 }
 
+/** The soil got better somewhere (the river's silt): the highest on the map is looked for again. */
+export function soilChanged(state: WorldState): void {
+  fertilityMax.delete(state.map.fertility);
+}
+
 /** The pattern is discovered, or its hint is showing in the Pattern Book. */
 export function patternKnown(state: WorldState, id: string): boolean {
   for (const d of state.hearth.discovered) if (d.pattern === id) return true;

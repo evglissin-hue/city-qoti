@@ -13,6 +13,7 @@ import { dayIndex } from '../economy/time';
 import { mix } from '../growth/desirability';
 import { signsOut } from '../residents/evening';
 import { printingPressStands } from '../steam/api';
+import { bend } from '../effects/api';
 import { guestsAt, guestsOpen, innsStanding, roomsOfDef } from './inns';
 
 const T = content.tourism;
@@ -38,8 +39,8 @@ export function roadShut(state: WorldState): boolean {
 
 /**
  * Guests who would come today, before rooms: renown's level, more with an Old Town and a printing
- * press, times the season's share. The part of a guest left over comes on that share of days, by
- * the day's word.
+ * press, times the season's share and what the town's rules do to it. The part of a guest left over
+ * comes on that share of days, by the day's word.
  */
 export function arrivalsToday(state: WorldState): number {
   if (!guestsOpen(state) || roadShut(state)) return 0;
@@ -49,7 +50,7 @@ export function arrivalsToday(state: WorldState): number {
   if (oldTownStands(state)) base += T.oldTownMore;
   if (printingPressStands(state)) base += T.pressMore;
   if (base <= 0) return 0;
-  const permille = base * (T.seasonPermille[seasonAt(state.tick).season] ?? 1000);
+  const permille = bend(state, 'guests', base * (T.seasonPermille[seasonAt(state.tick).season] ?? 1000));
   const whole = Math.floor(permille / 1000);
   const part = permille - whole * 1000;
   return whole + (mix(dayWord(state), 1) % 1000 < part ? 1 : 0);

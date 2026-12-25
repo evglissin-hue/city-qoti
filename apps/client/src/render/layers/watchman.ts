@@ -8,6 +8,7 @@ import {
   nightAt,
   ticksOut,
   watchAt,
+  watchManner,
   watchOut,
   watchRound,
   watchSpots,
@@ -31,8 +32,10 @@ const STAFF = 0x6b4a2e;
 const LANTERN = 0xf2c36b;
 /** The lantern's pool of light on the ground. */
 const LIGHT: Omit<LightDisc, 'x' | 'z'> = { radius: 2.2, color: 0xffc879, intensity: 0.9 };
+/** And of the bigger one, in a town that likes to see him coming. */
+const BIG_LIGHT: Omit<LightDisc, 'x' | 'z'> = { radius: 3.8, color: 0xffd08a, intensity: 1.25 };
 
-function figure(): ShapeBuilder {
+function figure(big = false): ShapeBuilder {
   const s = new ShapeBuilder();
   // Coat to the boots, a short cape over the shoulders, a round head under a wide hat.
   s.cylinder(0, 0, 0.075, 0.055, 0, 0.21, COAT, 8);
@@ -44,8 +47,10 @@ function figure(): ShapeBuilder {
   s.cylinder(-0.09, 0.03, 0.009, 0.009, 0, 0.38, STAFF, 5);
   s.box(0.06, 0.15, 0.02, 0.085, 0.17, 0.05, COAT);
   s.box(0.085, 0.165, 0.03, 0.105, 0.18, 0.12, 0x2b2b2b);
+  if (big) s.cylinder(0.105, 0.115, 0.062, 0.014, 0.15, 0.19, 0x2b2b2b, 8);
   s.glow(2);
-  s.blob(0.095, 0.125, 0.1, 0.028, 0.036, 0.028, LANTERN, 1);
+  if (big) s.cylinder(0.105, 0.115, 0.046, 0.058, 0.05, 0.15, LANTERN, 8);
+  else s.blob(0.095, 0.125, 0.1, 0.028, 0.036, 0.028, LANTERN, 1);
   s.glow(0);
   return s;
 }
@@ -58,6 +63,7 @@ export function watchmanLayer(): RenderLayer {
   let at: Spot | null = null;
   let lit: { x: number; z: number } | null = null;
   let lastTick = -1;
+  let big = false;
   const offs: (() => void)[] = [];
 
   const reads = (): WatchReads => ctx!.mirror as unknown as WatchReads;
@@ -78,6 +84,13 @@ export function watchmanLayer(): RenderLayer {
     const tick = m.tick.value;
     if (tick === lastTick) return false;
     lastTick = tick;
+    const aloud = watchManner(reads()) === 'aloud';
+    if (aloud !== big) {
+      big = aloud;
+      mesh.geometry.dispose();
+      mesh.geometry = figure(big).build();
+      lit = null;
+    }
     const out = watchOut(reads()) ? ticksOut(tick) : -1;
     const r = out >= 0 ? roundFor(nightAt(tick).night) : null;
     const was = mesh.visible;
@@ -90,7 +103,7 @@ export function watchmanLayer(): RenderLayer {
       mesh.rotation.y = at.heading;
       if (!lit || Math.hypot(lit.x - at.x, lit.z - at.z) > 0.3) {
         lit = { x: at.x, z: at.z };
-        ctx.env?.lightWriter.set('watchman', [{ ...LIGHT, x: at.x, z: at.z }]);
+        ctx.env?.lightWriter.set('watchman', [{ ...(big ? BIG_LIGHT : LIGHT), x: at.x, z: at.z }]);
       }
     } else if (lit) {
       lit = null;
@@ -104,7 +117,7 @@ export function watchmanLayer(): RenderLayer {
     motion: 'moving',
     init(c) {
       ctx = c;
-      mesh = new Mesh(figure().build(), c.material);
+      mesh = new Mesh(figure().build(), c.figures ?? c.material);
       mesh.castShadow = true;
       mesh.visible = false;
       c.scene.add(mesh);

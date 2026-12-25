@@ -1,7 +1,7 @@
-import { createGhostMaterial, ShapeBuilder } from '@qoti/art';
+import { createGhostMaterial, plantingOf, ShapeBuilder } from '@qoti/art';
 import { content } from '@qoti/content';
 import { entranceTiles, type Rot4 } from '@qoti/sim';
-import { Group, Mesh, MeshBasicMaterial, type BufferGeometry, type Material } from 'three';
+import { Group, Mesh, MeshBasicMaterial, type BufferGeometry, type Material, type Matrix4 } from 'three';
 import type { Ghost } from '../api';
 import { levelY } from '../coords';
 import {
@@ -12,6 +12,7 @@ import {
   standLevel,
   treeGeometry,
 } from '../kitGeometry';
+import { ghostPlants } from '../planting';
 import type { LayerContext, RenderLayer } from './types';
 
 export interface GhostLayer extends RenderLayer {
@@ -34,6 +35,8 @@ export function ghostsLayer(): GhostLayer {
   });
   /** Geometries made for one ghost (roads, tiles); kit geometries are shared and never disposed. */
   const owned: BufferGeometry[] = [];
+  /** What grows in each kit's geometry, as a ghost shows it (kept with the kit's own). */
+  const grown = new Map<BufferGeometry, BufferGeometry | null>();
 
   function clear(): void {
     group.clear();
@@ -44,6 +47,18 @@ export function ghostsLayer(): GhostLayer {
     const mesh = new Mesh(geometry, material);
     group.add(mesh);
     return mesh;
+  }
+
+  /** A kit where it would stand: what is made of it, and what grows in it as plain lumps. */
+  function addKit(geometry: BufferGeometry, material: Material, matrix: Matrix4): void {
+    let plants = grown.get(geometry);
+    if (plants === undefined) grown.set(geometry, (plants = ghostPlants(plantingOf(geometry))));
+    for (const g of [geometry, plants]) {
+      if (!g?.getAttribute('position').count) continue;
+      const mesh = add(g, material);
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.copy(matrix);
+    }
   }
 
   function tiles(list: [number, number][], material: Material, lift = 0.04, inset = 0.04): void {
@@ -104,24 +119,25 @@ export function ghostsLayer(): GhostLayer {
         switch (g.kind) {
           case 'building': {
             const level = standLevel(ctx.mirror, g.def, g.x, g.z, g.rot);
-            const mesh = add(buildingGeometry(g.def), material);
-            mesh.matrixAutoUpdate = false;
-            mesh.matrix.copy(buildingMatrix(g.def, g.x, g.z, g.rot, level));
+            addKit(buildingGeometry(g.def), material, buildingMatrix(g.def, g.x, g.z, g.rot, level));
             doorArrow(g.def, g.x, g.z, g.rot);
             break;
           }
           case 'decor': {
-            const mesh = add(decorGeometry(g.def), material);
-            mesh.matrixAutoUpdate = false;
-            mesh.matrix.copy(decorMatrix(ctx.mirror, g.fx, g.fz, g.rot, undefined, g.def));
+            addKit(
+              decorGeometry(g.def),
+              material,
+              decorMatrix(ctx.mirror, g.fx, g.fz, g.rot, undefined, g.def),
+            );
             break;
           }
           case 'decorRun':
-            for (const s of g.segments) {
-              const mesh = add(decorGeometry(g.def), material);
-              mesh.matrixAutoUpdate = false;
-              mesh.matrix.copy(decorMatrix(ctx.mirror, s.fx, s.fz, s.rot, undefined, g.def));
-            }
+            for (const s of g.segments)
+              addKit(
+                decorGeometry(g.def),
+                material,
+                decorMatrix(ctx.mirror, s.fx, s.fz, s.rot, undefined, g.def),
+              );
             break;
           case 'road': {
             const bad = g.badTile;
@@ -132,7 +148,7 @@ export function ghostsLayer(): GhostLayer {
           }
           case 'tree': {
             // The chosen species, by the tree table's number.
-            const mesh = add(treeGeometry(content.treeById.get(g.species)?.species ?? 1), material);
+            const mesh = add(treeGeometry(content.treeById.get(g.species)?.species ?? 1, 3, true), material);
             mesh.position.set(g.x + 0.5, levelY(ctx.mirror.height(g.x, g.z)), g.z + 0.5);
             mesh.scale.setScalar(0.6);
             break;
@@ -147,6 +163,8 @@ export function ghostsLayer(): GhostLayer {
     dispose() {
       clear();
       ctx?.scene.remove(group);
+      for (const g of grown.values()) g?.dispose();
+      grown.clear();
       valid.dispose();
       invalid.dispose();
       doorMark.dispose();

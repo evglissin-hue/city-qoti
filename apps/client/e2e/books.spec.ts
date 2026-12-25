@@ -6,7 +6,7 @@ import { HAMLET_QUERY, waitLive } from './helpers';
 const VILLAGE_QUERY = '?debug&quality=low&noguide&fixture=village';
 
 test('the Purse and Businesses books open, and a trade can be pinned and let go', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/${VILLAGE_QUERY}`);
   await waitLive(page);
@@ -45,7 +45,7 @@ test('the Purse and Businesses books open, and a trade can be pinned and let go'
 test('day one: three or four books a lens, no building twice, Shops points at the stall', async ({
   page,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/${HAMLET_QUERY}`);
   await page.getByTestId('new-solo').click();

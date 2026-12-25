@@ -1,0 +1,774 @@
+/* Something that takes two. Before it: a paper tag on a string, and for the other founder a rope's end let
+   down from the top of the window. During it: the valley, a foreman's words over the foreman's head, and
+   nothing else that could be held in the hand but the rope. */
+.duet-marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+}
+
+.duet-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+button.duet-pin {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--roundel);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 60%, transparent);
+  pointer-events: auto;
+}
+
+button.duet-pin:hover,
+button.duet-pin:focus-visible {
+  background: var(--paint-straw);
+  transform: translateX(-50%) translateY(-1px);
+}
+
+.pictogram .cord-ink.laid {
+  stroke-width: 6.4;
+}
+
+.pictogram .cord.laid {
+  stroke-width: 3.6;
+}
+
+.pictogram .rope-shade {
+  fill: color-mix(in srgb, var(--ink-line) 22%, transparent);
+}
+
+/* --- The tag --- */
+
+.duet-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: min(372px, calc(100vw - 32px));
+  padding: 20px 30px 14px;
+  background: var(--paint-cream);
+  border: 2px solid var(--ink-line);
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* The corners by the hole are cut, as a parcel's label is. */
+.duet-tag[data-side='right'] {
+  border-radius: 20px 5px 5px 20px;
+}
+
+.duet-tag[data-side='left'] {
+  border-radius: 5px 20px 20px 5px;
+}
+
+.duet-tag .tag-hole {
+  position: absolute;
+  left: 10px;
+  top: 17px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--paint-straw);
+}
+
+.duet-tag[data-side='left'] .tag-hole {
+  left: auto;
+  right: 10px;
+}
+
+.duet-string {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  width: 100%;
+  height: 100%;
+  pointer-events: none !important;
+}
+
+.duet-tag h2 {
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+}
+
+.duet-tag p {
+  margin: 8px 0 0;
+  font-family: var(--font-print);
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+
+.duet-tag .tag-how {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.tag-hands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.duet-tag .tag-foot {
+  font-family: var(--font-note);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.duet-tag button.quiet,
+.duet-line button.quiet,
+.duet-invite button.quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- One hand on it, and the other hand's end of it --- */
+
+/* Out on the evening walk the key is for noticing things, so the invitation is only for pressing. */
+.strolling .duet-invite kbd {
+  display: none;
+}
+
+.duet-line,
+.duet-invite {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 40;
+  width: min(430px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.duet-line {
+  top: 74px;
+  padding: 12px 18px 14px;
+  background: var(--paint-cream);
+  border: 2px solid var(--ink-line);
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+}
+
+.duet-line p,
+.duet-invite p {
+  margin: 0;
+  font-family: var(--font-print);
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.duet-line .tag-hands {
+  margin-top: 9px;
+}
+
+.duet-invite {
+  padding: 150px 22px 16px;
+  animation: rope-down 620ms cubic-bezier(0.2, 1.25, 0.5, 1);
+}
+
+@keyframes rope-down {
+  from {
+    transform: translate(-50%, -100%);
+  }
+}
+
+.duet-invite::before {
+  content: '';
+  position: absolute;
+  inset: 132px 0 0;
+  z-index: -1;
+  background: var(--paint-cream);
+  border: 2px solid var(--ink-line);
+  border-radius: 5px;
+  box-shadow: var(--shadow);
+}
+
+.invite-rope {
+  position: absolute;
+  left: 50%;
+  top: -40px;
+  width: 11px;
+  height: 160px;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink-line);
+  border-top: 0;
+  background: repeating-linear-gradient(
+    -42deg,
+    var(--paint-straw) 0 7px,
+    color-mix(in srgb, var(--paint-wood) 55%, var(--paint-straw)) 7px 9px
+  );
+}
+
+/* The toggle on the end of it, in the color of whoever has the other. */
+.invite-toggle {
+  position: absolute;
+  left: 50%;
+  top: 104px;
+  width: 92px;
+  height: 20px;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink-line);
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--seat) 0 16%, var(--paint-wood) 16% 84%, var(--seat) 84%);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-line) 45%, transparent);
+}
+
+.duet-invite kbd,
+.duet-stage kbd {
+  margin-left: 6px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+/* --- The stage --- */
+
+.duet-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: clip;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.duet-stage:active {
+  cursor: grabbing;
+}
+
+.duet-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--blue-7) 42%, transparent), transparent 24%),
+    linear-gradient(transparent 74%, color-mix(in srgb, var(--blue-7) 52%, transparent));
+  animation: shade-in 700ms ease-out;
+}
+
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The foot of the picture: what is said, and under it how far along it is. */
+.duet-foot {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(860px, 94vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.duet-foot .spoken {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  line-height: 1.15;
+  color: var(--paint-white);
+  -webkit-text-stroke: 6px var(--ink-line);
+  paint-order: stroke fill;
+}
+
+/* Every word has its place from the start, so the line stands still while it is spoken. */
+.spoken .word {
+  display: inline-block;
+  margin: 0 0.17em;
+  opacity: 0;
+}
+
+.spoken .word.said {
+  opacity: 1;
+  animation: word-in 130ms ease-out;
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The word it all hangs on: a breath of it first, and then it comes down. */
+.spoken .beat {
+  font-size: 1.55em;
+  font-weight: 700;
+  color: var(--paint-gold);
+  transform-origin: 50% 80%;
+}
+
+.spoken .beat.coming {
+  opacity: 0.35;
+  transform: translateY(-9px);
+  transition:
+    opacity 300ms ease-in,
+    transform 300ms ease-in;
+}
+
+.spoken .beat.said {
+  animation: beat-lands 190ms cubic-bezier(0.2, 1.9, 0.5, 1);
+}
+
+@keyframes beat-lands {
+  from {
+    transform: translateY(-9px) scale(1.3);
+  }
+}
+
+.spoken .remark {
+  display: block;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-weight: 500;
+  animation: word-in 200ms ease-out;
+}
+
+.duet-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  padding: 1px 10px 2px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paint-cream);
+  border-bottom: 4px solid var(--seat, var(--paint-wood));
+  font-family: var(--font-sign);
+  font-size: var(--text-md);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* A length of the timber itself, with a hole bored in it for every heave. */
+.peg-board {
+  display: flex;
+  gap: 11px;
+  padding: 7px 17px;
+  border: 2px solid var(--ink-line);
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      2deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--paint-bark) 26%, transparent) 6px 7px
+    ),
+    var(--paint-wood);
+  box-shadow: var(--shadow);
+}
+
+.peg-board i {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--paint-bark);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--ink-line) 70%, transparent);
+}
+
+.peg-board i.in {
+  background: var(--paint-straw);
+  box-shadow: 0 2px 0 var(--ink-line);
+  animation: peg-in 240ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+@keyframes peg-in {
+  from {
+    transform: translateY(-17px) scale(1.25);
+  }
+}
+
+/* The lamps of the walk on a wire, coming on from its two ends. */
+.lamp-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 24px;
+  padding: 0 6px;
+  background: linear-gradient(transparent 5px, var(--paint-white) 5px 6.4px, transparent 6.4px);
+}
+
+.lamp-row i {
+  width: 11px;
+  height: 15px;
+  margin-top: 9px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 3px 3px 5px 5px;
+  background: color-mix(in srgb, var(--paint-slate) 70%, var(--ink-line));
+  transition: background 240ms ease-out;
+}
+
+/* The one in the middle has two wicks. */
+.lamp-row i.both {
+  width: 19px;
+  height: 18px;
+  margin-top: 12px;
+}
+
+.lamp-row i.lit {
+  background: var(--paint-gold);
+  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--paint-gold) 75%, transparent);
+  animation: peg-in 300ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+/* The slate a phrase is chalked on, in the frame a school slate has. */
+.duet-slate {
+  --slate: color-mix(in srgb, var(--cloth-slate) 52%, var(--ink-line));
+  display: block;
+  padding: 3px 4px;
+  border: 5px solid var(--paint-wood);
+  border-radius: 5px;
+  outline: 2px solid var(--ink-line);
+  background:
+    radial-gradient(
+      ellipse at 30% 20%,
+      color-mix(in srgb, var(--paint-white) 9%, transparent),
+      transparent 62%
+    ),
+    var(--slate);
+  box-shadow: var(--shadow);
+}
+
+.duet-slate svg {
+  display: block;
+}
+
+.duet-slate path,
+.duet-slate circle {
+  stroke: var(--paint-white);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.chalk-bell path:first-child {
+  fill: color-mix(in srgb, var(--wool) 78%, var(--slate));
+  stroke: var(--wool);
+  stroke-width: 2.3;
+}
+
+.chalk-bell circle {
+  fill: var(--wool);
+  stroke: none;
+}
+
+/* The color of its rope's wool: red for the big one, white, and blue for the small. */
+.wool-1 {
+  --wool: var(--paint-coral);
+}
+
+.wool-2 {
+  --wool: var(--paint-cream);
+}
+
+.wool-3 {
+  --wool: var(--paint-sky);
+}
+
+.chalk-bell.is-note {
+  animation: chalk-on 170ms ease-out;
+}
+
+@keyframes chalk-on {
+  from {
+    opacity: 0;
+  }
+}
+
+.chalk-bell.is-ghost {
+  opacity: 0.32;
+}
+
+.duet-slate .chalk-dash {
+  opacity: 0.42;
+}
+
+.duet-slate .chalk-strike {
+  stroke-width: 3.2;
+}
+
+.duet-slate .chalk-line {
+  stroke-width: 2.6;
+  stroke-dasharray: 260;
+  animation: chalk-under 420ms ease-out;
+}
+
+@keyframes chalk-under {
+  from {
+    stroke-dashoffset: 260;
+  }
+}
+
+/* The hole on the green, a mound for each spadeful, and a gap where the two change places. */
+.hole-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 7px 15px 6px;
+  border: 2px solid var(--ink-line);
+  border-radius: 6px 6px 17px 17px;
+  background: color-mix(in srgb, var(--paint-bark) 48%, var(--ink-line));
+  box-shadow: var(--shadow);
+}
+
+.hole-row i {
+  width: 23px;
+  height: 13px;
+  border: 1.6px dashed color-mix(in srgb, var(--paint-cream) 38%, transparent);
+  border-radius: 12px 12px 4px 4px;
+}
+
+.hole-row i.after {
+  margin-left: 14px;
+}
+
+.hole-row i.in {
+  border: 1.8px solid var(--ink-line);
+  background: var(--paint-wood);
+  animation: peg-in 260ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+/* The planks of a bridge from either bank, a step each, and the bow in the middle of them. */
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 10px;
+  border: 2px solid var(--ink-line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--paint-river) 70%, var(--ink-line));
+  box-shadow: var(--shadow);
+}
+
+.deck-row i {
+  width: 13px;
+  height: 17px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: 2px;
+  background: var(--paint-bark);
+  transition: background 180ms ease-out;
+}
+
+.deck-row i.mine,
+.deck-row i.theirs {
+  background: var(--paint-red);
+}
+
+.deck-row b {
+  width: 15px;
+  height: 15px;
+  margin: 0 3px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paint-river) 60%, var(--ink-line));
+}
+
+.deck-row b.tied {
+  background: var(--paint-gold);
+  animation: peg-in 300ms cubic-bezier(0.2, 1.8, 0.5, 1);
+}
+
+/* One's own two feet. */
+.feet {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  display: flex;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.duet-stage button.own-plate.foot {
+  position: static;
+  translate: none;
+  transform: none;
+}
+
+/* What the one with the spade calls, for the one who cannot see: said out loud, over their head. */
+.call-word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% calc(-100% - 34px);
+  padding: 4px 15px 6px;
+  border: 2px solid var(--ink-line);
+  border-radius: 15px;
+  background: var(--paper-light);
+  box-shadow: var(--shadow);
+  font-family: var(--font-sign);
+  font-size: var(--text-xl);
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.call-word::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--ink-line);
+  border-width: 0 2px 2px 0;
+  background: var(--paper-light);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* A number over the block each of one's ropes comes down from. */
+.duet-stage button.own-plate.rope-plate {
+  justify-content: center;
+  min-width: 27px;
+  padding: 2px 7px 3px;
+}
+
+/* The pointer is a flame: a ring to say where, and nothing that points. */
+.duet-stage.act-lamps:not(.is-up) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='6.5' fill='none' stroke='%2335293f' stroke-width='3.4' opacity='.55'/%3E%3Ccircle cx='11' cy='11' r='6.5' fill='none' stroke='%23fff6e2' stroke-width='1.6'/%3E%3C/svg%3E")
+      11 11,
+    crosshair;
+}
+
+.duet-stage button.own-plate.now {
+  background: var(--paint-gold);
+  color: var(--ink);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--paint-white) 45%, transparent),
+    0 3px 0 var(--ink-line);
+}
+
+/* What one's own hands do, by one's own hands: a small sign, gone once they know. */
+.duet-stage button.own-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
+  padding: 5px 8px 6px 13px;
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  transition: opacity 500ms ease;
+  will-change: transform;
+}
+
+.duet-stage button.own-plate:active {
+  background: var(--enamel-deep);
+}
+
+.duet-stage button.own-plate.knows {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.duet-stage button.own-plate kbd {
+  margin: 0;
+}
+
+/* Nothing to press but the window itself. */
+@media (hover: none) and (pointer: coarse) {
+  .duet-stage button.own-plate {
+    padding-right: 13px;
+  }
+
+  .duet-stage button.own-plate kbd {
+    display: none;
+  }
+}
+
+.duet-stage button.let-go {
+  position: absolute;
+  right: 18px;
+  bottom: 24px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--paint-white);
+}
+
+.duet-stopped {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  padding: 16px 24px 18px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ink-line);
+  border-radius: 5px;
+  background: var(--paint-cream);
+  box-shadow: var(--shadow);
+  text-align: center;
+  font-family: var(--font-print);
+  font-size: var(--text-lg);
+}
+
+.duet-stopped p {
+  margin: 0 0 12px;
+}
+
+.duet-stage.at-plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding-bottom: 38px;
+  cursor: default;
+  background: linear-gradient(transparent 70%, color-mix(in srgb, var(--blue-7) 60%, transparent));
+}
+
+.plate-foot {
+  margin: 0;
+  font-family: var(--font-print);
+  font-style: italic;
+  font-size: var(--text-xl);
+  color: var(--paint-white);
+  text-shadow: 0 1px 3px var(--blue-7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duet-invite,
+  .duet-shade,
+  .spoken *,
+  .duet-slate *,
+  .lamp-row i.lit,
+  .hole-row i.in,
+  .deck-row b.tied,
+  .peg-board i.in {
+    animation: none;
+  }
+}

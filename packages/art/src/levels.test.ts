@@ -18,17 +18,24 @@ const LOOKS: readonly (readonly [style: string, era: string])[] = [
   ['stone', 'steam'],
   ['brick', 'steam'],
 ];
-/** Homes: at most this many triangles at the far level (docs/build/cycle-v1b-buildings-detail.md). */
-const HOME_LOW = 150;
+/**
+ * Homes: at most this many triangles at the far level (150 at first, docs/build/cycle-v1b-buildings-detail.md).
+ * More for a turret or a front gable, a home's outline; and more again for its edges, the verge boards,
+ * the ridge, the corner posts and gable timbers, a pale frame to every window and a cap to every stack:
+ * under the pen a home without them is a blank card, and half of the default view is the far level.
+ */
+const HOME_LOW = 290;
 const HOMES = ['cottage', 'house', 'merchant-house', 'shop', 'townhouse', 'workshop'];
 /** Homes (and farmsteads) at the near level. */
-// 60 more for the icicles along the eaves (two triangles each, at most six an eave, drawn with
-// no length outside a hard frost): the stone shop stood 24 under the old 4,000.
-const HOME_HIGH = 4060;
+// Near, a home carries its character: a roof laid by hand in curved courses, a gable on brackets or a
+// turret, its planted wall. The average home is about 3,000; the grandest merchant's about 4,900.
+const HOME_HIGH = 5300;
+/** A shop is a home over a window with two shelves of goods in it, a glazed door and a slate on the pavement. */
+const SHOP_HIGH = 6600;
 /** A farmstead is a house and a barn on one lot. */
-const FARM_LOW = 220;
+const FARM_LOW = 290;
 /** Everything else, landmarks included. */
-const OTHER_LOW = 600;
+const OTHER_LOW = 660;
 
 function optsOf(id: string, style: string, seed: number, era = ''): KitBuildOptions {
   const kit = kitById.get(id)!;
@@ -62,7 +69,9 @@ describe('building levels (V1B)', () => {
           const high = tris(kit.id, o);
           expect(low, `${kit.id} ${style} ${era} ${seed}`).toBeLessThan(high);
           if (HOMES.includes(kit.id) || kit.id === 'farmstead')
-            expect(high, `${kit.id} ${style} ${era} ${seed} near`).toBeLessThanOrEqual(HOME_HIGH);
+            expect(high, `${kit.id} ${style} ${era} ${seed} near`).toBeLessThanOrEqual(
+              kit.id === 'shop' ? SHOP_HIGH : HOME_HIGH,
+            );
         }
       }
     }

@@ -57,4 +57,40 @@ describe('agent playback', () => {
     for (let i = 0; i < 200; i++) p.advance(0.016);
     expect(x(p)).toBe(3);
   });
+
+  it('spreads a tick that comes every third turn evenly over the three', () => {
+    const p = new AgentPlayback();
+    const seen: number[] = [];
+    // An evening walk's clock: a frame every turn, and something moved in every third of them.
+    for (let q = 0; q < 240; q++) {
+      if (q % 4 === 0) {
+        const turn = q / 4;
+        p.push(turn, frame(Math.floor(turn / 3)), turn % 3 === 0);
+      }
+      p.advance(TURN_MS / 4000);
+      seen.push(x(p));
+    }
+    for (let i = 81; i < seen.length; i++) {
+      const d = seen[i]! - seen[i - 1]!;
+      expect(d).toBeGreaterThan(0.05);
+      expect(d).toBeLessThan(0.12);
+    }
+  });
+
+  it('does not glide across a stopped clock when it starts again', () => {
+    const p = new AgentPlayback();
+    for (let t = 0; t < 10; t++) p.push(t, frame(t));
+    for (let t = 10; t < 40; t++) {
+      p.push(t, frame(9), false);
+      p.advance(TURN_MS / 1000);
+    }
+    p.push(40, frame(10));
+    p.advance(TURN_MS / 1000);
+    expect(x(p)).toBeLessThan(9.5);
+    for (let t = 41; t < 48; t++) {
+      p.push(t, frame(t - 30));
+      p.advance(TURN_MS / 1000);
+    }
+    expect(x(p)).toBeGreaterThan(13);
+  });
 });

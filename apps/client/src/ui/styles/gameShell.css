@@ -23,19 +23,10 @@
   pointer-events: auto;
 }
 
-.loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--blue-84-2) 60%, transparent);
-}
-
-.loading-card {
-  padding: 18px 24px;
-  display: grid;
-  gap: 10px;
-  justify-items: center;
+/* What only explains, or only holds the place of something, never catches the pointer. (Said here, by more
+   than the rule above says it: a component's own sheet may load before this one.) */
+.game-ui > :is(.edition-slot, .peek-card, .tips-card) {
+  pointer-events: none;
 }
 
 .topbar {
@@ -47,19 +38,12 @@
   max-width: calc(100% - 20px);
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 5px 12px;
-  border-radius: 14px;
+  gap: 8px;
 }
 
 .topbar-town {
   display: grid;
   line-height: 1.1;
-}
-
-.topbar-town strong {
-  font-family: 'Alegreya', Georgia, serif;
-  font-size: var(--text-lg);
 }
 
 .topbar-clock {
@@ -69,6 +53,7 @@
 }
 
 .clock-time {
+  font-family: var(--font-sign);
   font-weight: 700;
   font-size: var(--text-lg);
 }
@@ -79,70 +64,42 @@
   align-items: center;
 }
 
-.speed {
-  padding: 2px 8px;
-  min-width: 36px;
-  border-radius: 8px;
-  box-shadow: none;
-}
-
-.speed.mine {
-  border-color: var(--ink-line);
-}
-
-.speed.effective {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.topbar-right {
-  margin-left: auto;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.seats {
-  display: flex;
-  gap: 10px;
-}
-
 .seat {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .seat i {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   display: inline-block;
-  border: 1.5px solid var(--ink-line);
+  border: 1.6px solid var(--ink-line);
 }
 
 .seat.off {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
 .chip {
   font-size: var(--text-sm);
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
+  padding: 1px 8px 2px;
+  border-radius: var(--radius-label);
+  border: 1.4px solid var(--ink-line);
 }
 
 .status-live {
-  background: var(--moss-91);
+  background: color-mix(in srgb, var(--paint-leaf) 45%, var(--paper-light));
 }
 
 .status-connecting,
 .status-catching-up {
-  background: var(--tan-91);
+  background: var(--paint-straw);
 }
 
 .status-offline {
-  background: var(--clay-86);
+  background: color-mix(in srgb, var(--paint-coral) 55%, var(--paper-light));
 }
 
 .ghost-button {
@@ -192,19 +149,44 @@
   align-items: center;
   padding-bottom: 6px;
   margin-bottom: 4px;
-  border-bottom: 1.5px dashed var(--line);
+  border-bottom: var(--rule);
+}
+
+/* The notes pinned about the valley: a small green board over their slip, as the feed's. */
+.notes header {
+  margin: -10px -14px 6px;
+  padding: 3px 7px 4px 13px;
+  border-bottom: 2px solid var(--ink-line);
+  border-radius: 7px 7px 0 0;
+  background: var(--enamel);
+  box-shadow: inset 0 1.5px 0 var(--enamel-light);
+  color: var(--lettering);
 }
 
 .inspector p {
   margin: 6px 0;
 }
 
-.close {
-  padding: 0 8px;
-  border: none;
+/* A plain cross, in whatever ink the page or the cover it closes is lettered in. */
+.close,
+.close:hover:not(:disabled) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 50%;
   background: transparent;
   box-shadow: none;
+  font-family: var(--font-note);
   font-size: var(--text-xl);
+  line-height: 1;
+}
+
+.close:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .notes ul {
@@ -238,6 +220,9 @@
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
+  /* As wide as what is open over it asks, not half the window. */
+  width: max-content;
+  max-width: calc(100vw - 20px);
   /* Over the raid bar (12), so a shelf or picker opened from the bar is never under it; under
      the cards (14 and up). */
   z-index: 13;
@@ -254,10 +239,8 @@
 .toolbar-row {
   display: flex;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 7px 11px 6px;
   align-items: center;
-  border-radius: 16px;
-  border-top: 3px solid var(--accent, var(--ink-line));
   /* Clear of the view corner and the map on either side, so it is never under them. */
   max-width: calc(100vw - 2 * (24px + 172px * var(--ui-scale)));
 }

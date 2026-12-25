@@ -6,7 +6,9 @@ import { kitById } from './index';
 import type { KitBuildOptions } from './types';
 
 const FAR_MAX = 600;
-const NEAR_MAX = 5000;
+// 400 more than it was: the mill's long slate roof is laid in courses, and its sacks are tied at the neck.
+// (A few in the hundred more since their windows stand in frames with a reveal and their doors are boards.)
+const NEAR_MAX = 5500;
 const IDS = ['steam-mill', 'glassworks', 'printing-press'] as const;
 const ERAS = [{ era: 'steam' }, {}] as const;
 const SEEDS = [1, 2, 3, 4, 5, 6];

@@ -14,6 +14,50 @@ export interface NewsEntry {
 /** Newest first. */
 export const WHATS_NEW: readonly NewsEntry[] = [
   {
+    date: '2026-12-26',
+    lines: [
+      'Look in at a lamp tonight: there is a flame in it, and four panes to keep the wind off. I counted two hundred and lost my place.',
+      'Shops show their goods in the window now. I went out for ink and came home with a hat.',
+      'Stand close and a neighbor looks back at you. I have taken to brushing my coat.',
+      'If two hares are boxing in the spring meadow, do not step in. I did. She has a very good left.',
+      'The sun now reaches the roofs before the street. I have been up to check. Twice.',
+      'The cherries now flower before they leaf. I have moved my morning walk accordingly.',
+    ],
+  },
+  {
+    date: '2026-12-25',
+    lines: [
+      'A card is dealt at six: three things and no more. What you notice walking out by lantern goes on the next one. I notice drains.',
+      'Places remember now. Somebody leaves a ribbon or a cork where a thing happened, and I have tied a bow at each on the map.',
+      "Some things take two: the bells, the green's oak, the long bridge. If you are one, a neighbor lends a hand. It was nearly me.",
+      'Before a season you are dealt a hand of cards, and in the middle of it two petitions and one seal. I have opinions on hens.',
+      'Somebody has been up at four. I counted the footprints. There is a board on your table for whatever you find.',
+      'The river, the wood and the hill each give notice in autumn of what they will do by winter. I have it in writing, in mud.',
+    ],
+  },
+  {
+    date: '2026-12-24',
+    lines: [
+      'I have walked the river from end to end. It bends. I had it down as straight, and nobody said a word.',
+      'You can see the bottom of it now: gravel, weed, a deep green run under the far bank, and the sky lying on top.',
+      'Every road has a bridge of its own. The footpath gets two logs and a pole to hold. I held it.',
+      'There are seven kinds of tree and at last I can tell which is which. One in thirty is very old and will not be hurried.',
+      'The woods have an edge to them: bramble, foxgloves, bluebells in spring. In autumn the birches go first and the oaks last.',
+      'The meadows are sown by name: cowslips in April, poppies in June, knapweed by August. I have stopped writing down grass.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    lines: [
+      'The County sent a painter. She has done the whole valley over in poster color and drawn round it in ink.',
+      'If the ink is too much, Settings has a lighter hand, or none. I have grown fond of it.',
+      'No two houses are quite alike now. Turrets, galleries and roses round the door; I blame ambition.',
+      'The hall has a clock tower under a copper spire, and every trade can be told from across the river by its roof.',
+      'Your signs are enamel and your books are bound in cloth. Everything is where you left it, and every key still works.',
+      'Do look at the duck pond. There are ducklings. I counted twice, for the record.',
+    ],
+  },
+  {
     date: '2026-12-22',
     lines: [
       'A sealed Village now finds a Town Charter on the board. It is longer. Each line is ticked once and stays ticked.',

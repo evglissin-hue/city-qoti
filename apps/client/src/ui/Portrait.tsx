@@ -10,7 +10,7 @@ import { residentLook, type ResidentLook, type ResidentLookInput } from '@qoti/a
 import type { JSX } from 'preact';
 import { useId } from 'preact/hooks';
 
-const INK = '#4a3626';
+const INK = 'var(--ink-line)';
 const INK_N = 0x4a3626;
 const PAPER = 0xfbf3e2;
 

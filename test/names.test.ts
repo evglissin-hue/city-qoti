@@ -14,7 +14,7 @@ const files = execFileSync('git', ['ls-files', '-z', 'apps', 'packages', 'tools'
 
 /** A cycle's id: C4F, I2, P12H, R1.0, R3X, V5A and the like. */
 const ID =
-  '(?:C\\d(?:\\.\\d)?[A-Z]?|I[0-5](?:\\.\\d)?[A-Z]?|P(?:1[0-3]|[1-9])(?:\\.\\d)?[A-Z]?|R[0-3](?:\\.\\d)?[A-Z]?|V[0-6](?:\\.\\d)?[A-Z]?)';
+  '(?:C\\d(?:\\.\\d)?[A-Z]?|E1(?:\\.\\d)?[A-Z]?|I[0-5](?:\\.\\d)?[A-Z]?|P(?:1[0-3]|[1-9])(?:\\.\\d)?[A-Z]?|R[0-3](?:\\.\\d)?[A-Z]?|V[0-9](?:\\.\\d)?[A-Z]?)';
 
 /** The golden scripts keep their names: pinned data that docs, the bench and the e2e name. */
 const PINNED = 'packages/sim/test/golden/';

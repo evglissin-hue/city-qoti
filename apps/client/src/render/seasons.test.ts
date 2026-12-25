@@ -1,7 +1,7 @@
 import { SEASON_LOOK } from '@qoti/art';
 import { DAYS_PER_SEASON } from '@qoti/sim';
 import { describe, expect, it } from 'vitest';
-import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor } from './seasons';
+import { CLEAR_WEATHER, easeWeather, seasonBlendAt, weatherLookFor, swardYear } from './seasons';
 
 describe('seasonBlendAt', () => {
   it('opens a newly founded valley green: no thaw on its very first day (P8)', () => {
@@ -52,7 +52,10 @@ describe('seasonBlendAt', () => {
 
 describe('weather looks', () => {
   it('maps each kind and eases toward it', () => {
-    expect(weatherLookFor('storm', false)).toMatchObject({ rain: 1, storm: 1, overcast: 1 });
+    expect(weatherLookFor('storm', false)).toMatchObject({ rain: 1, snowfall: 0, storm: 1, overcast: 1 });
+    // In winter what a storm drives is snow, and not a drop of rain with it.
+    expect(weatherLookFor('storm', false, true)).toMatchObject({ rain: 0, snowfall: 1, storm: 1 });
+    expect(weatherLookFor('rain', false, true)).toEqual(weatherLookFor('rain', false));
     expect(weatherLookFor('clear', true).dry).toBe(1);
     expect(weatherLookFor(null, false)).toEqual(CLEAR_WEATHER);
     const cur = { ...CLEAR_WEATHER };
@@ -61,5 +64,27 @@ describe('weather looks', () => {
     for (let i = 0; i < 10; i++) easeWeather(cur, weatherLookFor('fog', false), 1);
     expect(cur.fog).toBe(1);
     expect(easeWeather(cur, weatherLookFor('fog', false), 1)).toBe(false);
+  });
+});
+
+describe("the meadow's year", () => {
+  it('stands tallest in June, is straw by August and flat under the snow', () => {
+    const [april, june, august, january] = [3.5, 7.5, 11.5, 20.5].map(swardYear);
+    expect(june![0]).toBe(1);
+    expect(april![0]).toBeLessThan(0.8);
+    expect(january![0]).toBeLessThan(0.5);
+    expect(june![1]).toBeLessThan(0.1);
+    expect(august![1]).toBeGreaterThan(0.6);
+    expect(april![2]).toBeGreaterThan(0.7);
+    expect(june![2]).toBeLessThan(0.3);
+    expect(august![3]).toBe(1);
+    expect(june![3]).toBe(0);
+  });
+
+  it('turns by small steps, the end of the year into its beginning too', () => {
+    for (let q = 0; q < 24 * 8; q++) {
+      const [a, b] = [swardYear(q / 8), swardYear(((q + 1) / 8) % 24)];
+      a.forEach((v, k) => expect(Math.abs(v - b[k]!), `${k} on day ${q / 8}`).toBeLessThan(0.16));
+    }
   });
 });

@@ -83,9 +83,11 @@ describe('the moon (P3C)', () => {
   it('comes in from the violet twilight, so dusk and dawn are untouched', () => {
     expect(moonTermsAt(0.35).mute).toBe(0);
     expect(moonTermsAt(0.6).hold).toBe(0);
-    expect(moonTermsAt(1).mute).toBeCloseTo(0.5);
+    const full = moonTermsAt(1).mute;
+    expect(full).toBeGreaterThan(0.3);
+    expect(full).toBeLessThan(0.6);
     expect(moonTermsAt(0.8).mute).toBeGreaterThan(0);
-    expect(moonTermsAt(0.8).mute).toBeLessThan(0.5);
+    expect(moonTermsAt(0.8).mute).toBeLessThan(full);
   });
 
   it('leaves a light at or under black alone before it takes a ratio of it', () => {

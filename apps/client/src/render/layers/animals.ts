@@ -1,19 +1,21 @@
-// Sheep, cows and hens on the farms. Buildings say where their animals live through their kit's
-// `anchors.animals` pens (the pasture, the dairy's paddock, a farmstead's pen); this layer keeps the
-// animals in them, purely for looks: they graze with their heads down, wander a few steps at an
-// unhurried pace with their legs in step with the ground covered, look up now and then, and lie
-// down for the night. Placement is seeded by building, so both players see the same flock.
-// On jointed legs in a true four-beat walk (packages/art/src/quadGait.ts), the feet planted;
-// grazing with the jaw working and a step forward now and then, a head up to look about, a shake of
-// the head, a flick of the tail, the weight on three legs at rest, and lying down and getting up
-// through the knees (forelegs first going down, the hind first getting up, as a cow and a sheep do).
+// The farms' beasts. Buildings say where their animals live through their kit's `anchors.animals` pens (the
+// pasture, the dairy's paddock, a farmstead's pen and its yard); who lives there and what they do
+// all day is `render/herd.ts`, played on the Mirror's clock, so both players see the same flock do the same
+// things. This layer draws them: jointed legs in a true four-beat walk (packages/art/src/quadGait.ts), the feet
+// planted; heads down with the jaw working, up to look about, a shake at the flies, a flick of the tail; down
+// and up through the knees as a cow goes; the yard's birds on two legs (kits/fowl.ts). Only those small
+// motions run on the local clock, so a paused valley's flock still breathes and chews.
 import {
   animalArt,
   artKitId,
+  fowlArt,
   kitById,
   mixQuadPose,
+  newFowlMatrices,
+  newFowlPose,
   newQuadMatrices,
   newQuadPose,
+  poseFowl,
   poseQuad,
   poseTail,
   quadGait,
@@ -22,51 +24,44 @@ import {
   type AnimalArt,
   type AnimalKind,
   type AnimalLevel,
+  type FowlArt,
+  type FowlKind,
+  type QuadGaitName,
   type QuadMatrices,
   type QuadPose,
 } from '@qoti/art';
-import type { BuildingView } from '@qoti/sim';
+import {
+  calendar,
+  DAYS_PER_SEASON,
+  SEASONS_PER_YEAR,
+  TICKS_PER_HOUR,
+  TICKS_PER_SECOND,
+  type BuildingView,
+} from '@qoti/sim';
 import { Euler, Matrix4, Quaternion, Vector3, type BufferGeometry, type Material, type Scene } from 'three';
-import { hash2 } from '../coords';
+import { showerEndAt } from '../air';
+import { dayNumber } from '../birdsPlan';
 import { drawDef } from '../defs';
+import {
+  DAWN,
+  HerdLife,
+  isBird,
+  STEP,
+  HOUR_SECONDS,
+  stockPen,
+  type Beast,
+  type HerdDay,
+  type Pen,
+  type Stock,
+} from '../herd';
 import { spotRange, wetDamp } from '../../audio/street';
 import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
 import { FramePool } from '../pool';
+import { hourAt, shownTime } from '../shownTime';
 import { registerSoundSpots, type SoundSpot, type SpotQuery } from '../soundSpots';
 import { groundY } from '../surface';
 import { blobChannel, type BlobChannel } from './blobs';
 import type { LayerContext, RenderLayer } from './types';
-
-interface Beast {
-  kind: AnimalKind;
-  variant: number;
-  /** The pen in world units: corners of a rotated rect as origin and two edge vectors. */
-  pen: { ox: number; oz: number; ux: number; uz: number; vx: number; vz: number };
-  /** The pen's key (its building and index), to keep penmates from standing in one another. */
-  herd: number;
-  x: number;
-  z: number;
-  heading: number;
-  tx: number;
-  tz: number;
-  /** 'graze' heads down, 'look' heads up, 'walk' to the target, 'rest' lying down by day. */
-  mode: 'graze' | 'look' | 'walk' | 'rest';
-  timer: number;
-  /** The walk's phase (cycles), and how far it has taken over from standing (0 to 1). */
-  phase: number;
-  move: number;
-  /** A walk that is a step or two while grazing (the head stays down). */
-  nibble: boolean;
-  seed: number;
-  /** 0 standing, 1 lying down (night, or a rest by day): kneeling halfway. */
-  rest: number;
-  /** The weight on three legs (0 to 1), the head's pitch and turn as drawn, and the clocks of a head shake and a tail flick. */
-  cock: number;
-  pitch: number;
-  yaw: number;
-  shake: number;
-  flick: number;
-}
 
 /** An animal's parts as instanced pools at one make: legs jointed near (and far, close in), one-piece further. */
 export interface QuadPools {
@@ -81,9 +76,22 @@ export interface QuadPools {
   whole: FramePool | null;
 }
 
-export function quadPools(scene: Scene, art: AnimalArt, material: Material, level: AnimalLevel): QuadPools {
+/** With `shared`, a part two beasts have in common (a ewe's body and a ram's) is one pool and one draw. */
+export function quadPools(
+  scene: Scene,
+  art: AnimalArt,
+  material: Material,
+  level: AnimalLevel,
+  shared?: Map<BufferGeometry, FramePool>,
+): QuadPools {
   const limbs = art.quad!.limbs;
-  const pool = (g: BufferGeometry): FramePool => new FramePool(scene, g.clone(), material);
+  const pool = (g: BufferGeometry): FramePool => {
+    const had = shared?.get(g);
+    if (had) return had;
+    const made = new FramePool(scene, g.clone(), material);
+    shared?.set(g, made);
+    return made;
+  };
   return {
     art,
     body: pool(art.body),
@@ -142,13 +150,6 @@ export function walkStride(art: AnimalArt): number {
 
 /** Kits that keep animals (building their anchors is not free, so only these are asked). */
 const PEN_KITS = new Set(['dairy', 'farmstead', 'sheep-pasture']);
-
-function angleDelta(a: number, b: number): number {
-  let d = (b - a) % (Math.PI * 2);
-  if (d > Math.PI) d -= Math.PI * 2;
-  if (d < -Math.PI) d += Math.PI * 2;
-  return d;
-}
 
 /**
  * Whether an animal `dx`, `dz` tiles from the camera (the camera `height` above the ground) is
@@ -252,19 +253,95 @@ export interface AnimalsLayer extends RenderLayer {
   readonly nearCount: number;
   /** Where one animal of each kind stands, [x, z, yaw] (debug shots). */
   spots(): Record<string, number[]>;
+  /** The pens as they are lived in (debug shots and tests). */
+  lives(): readonly HerdLife[];
+}
+
+/** One pen as this layer keeps it: its place, who it was laid out for, and its life today. */
+interface PenLife {
+  building: number;
+  index: number;
+  kind: 'cow' | 'hen' | 'sheep';
+  count: number;
+  pen: Pen;
+  life: HerdLife;
+  sig: string;
+  marks: Mark[];
+}
+
+/** What this layer remembers of a beast from frame to frame: only how it is drawn. */
+interface Mark {
+  phase: number;
+  move: number;
+  way: number;
+  turned: number;
+  pitch: number;
+  yaw: number;
+  cock: number;
+  up: number;
+  side: number;
+  gait: QuadGaitName;
+}
+
+const newMark = (seed: number): Mark => ({
+  phase: (seed * 0.37) % 1,
+  move: 0,
+  way: NaN,
+  turned: 0,
+  pitch: 0.6,
+  yaw: 0,
+  cock: 0,
+  up: 0,
+  side: 0,
+  gait: 'walk',
+});
+
+/** The art's name for each of the four-legged stock. */
+const KIND: Partial<Record<Stock, AnimalKind>> = {
+  calf: 'cow',
+  cow: 'cow',
+  goat: 'goat',
+  kid: 'goat',
+  lamb: 'sheep',
+  pig: 'pig',
+  piglet: 'pig',
+  sheep: 'sheep',
+};
+const GUISE = { calf: 'calf', kid: 'kid', piglet: 'piglet' } as const;
+
+/** Steps of herd life played in one frame at most, over all pens: a first look at noon is some thirty frames' work, not one's. */
+const CATCH_UP = 2400;
+
+interface FowlPools {
+  art: FowlArt;
+  body: FramePool;
+  head: FramePool;
+  leg: FramePool;
+}
+
+/** 1 for a moment every `every` seconds or so, `len` long: a fly on an ear. Seeded, on the local clock. */
+function now(clock: number, seed: number, every: number, len: number): number {
+  const t = (clock + seed * 3.71) % every;
+  return t < len ? t / len : -1;
 }
 
 export function animalsLayer(): AnimalsLayer {
   let ctx: LayerContext | null = null;
   let blobs: BlobChannel | null = null;
-  let beasts: Beast[] = [];
+  let pens: PenLife[] = [];
   let herds: Herd[] = [];
   let offSpots: (() => void) | null = null;
   const pools = new Map<string, QuadPools>();
+  const shared = new Map<BufferGeometry, FramePool>();
+  const fowl = new Map<string, FowlPools>();
   let dirty = true;
   let clock = 0;
+  /** Seconds on the Mirror's clock, eased between its turns. */
+  let valley = -1;
+  let today = '';
   let near = 0;
   let nearCount = 0;
+  let count = 0;
   const m = new Matrix4();
   const base = new Matrix4();
   const q = new Quaternion();
@@ -273,227 +350,151 @@ export function animalsLayer(): AnimalsLayer {
   const kneel = newQuadPose();
   const lie = newQuadPose();
   const pose = newQuadPose();
+  const birdPose = newFowlPose();
+  const bird = newFowlMatrices();
   const e = new Euler(0, 0, 0, 'YXZ');
   const p = new Vector3();
   const one = new Vector3(1, 1, 1);
   const local = new Vector3();
   const camPos = new Vector3();
 
-  function poolsFor(kind: AnimalKind, variant: number, level: AnimalLevel): QuadPools | null {
+  function poolsFor(b: Beast, level: AnimalLevel): QuadPools | null {
     if (!ctx) return null;
-    const key = `${kind}:${variant}:${level}`;
+    const kind = KIND[b.stock]!;
+    const guise = b.guise ?? GUISE[b.stock as keyof typeof GUISE];
+    const key = `${kind}:${b.breed}:${level}:${guise ?? ''}:${b.coat}`;
     let pl = pools.get(key);
     if (!pl) {
-      pl = quadPools(ctx.scene, animalArt(kind, variant, level), ctx.material, level);
+      const art = animalArt(kind, b.breed, level, guise, b.coat);
+      pl = quadPools(ctx.scene, art, ctx.figures ?? ctx.material, level, shared);
       pools.set(key, pl);
     }
     return pl;
   }
 
-  /** A point in a pen from two 0..1 coordinates. */
-  function inPen(b: Beast, a: number, c: number): [number, number] {
-    const pn = b.pen;
-    return [pn.ox + pn.ux * a + pn.vx * c, pn.oz + pn.uz * a + pn.vz * c];
+  function fowlFor(b: Beast, level: AnimalLevel): FowlPools | null {
+    if (!ctx) return null;
+    const key = `${b.stock}:${b.breed}:${level}`;
+    let pl = fowl.get(key);
+    if (!pl) {
+      const art = fowlArt(b.stock as FowlKind, b.breed, level);
+      const make = (g: BufferGeometry): FramePool =>
+        new FramePool(ctx!.scene, g.clone(), ctx!.figures ?? ctx!.material);
+      pl = { art, body: make(art.body), head: make(art.head), leg: make(art.leg) };
+      fowl.set(key, pl);
+    }
+    return pl;
   }
 
+  /** The herds' day: the one that began at DAWN, with the hour since midnight of the day it began (up to 28). */
+  function dayNow(): { hour: number; d: HerdDay } | null {
+    if (!ctx) return null;
+    const { mirror, env } = ctx;
+    const tick = mirror.tick.value;
+    // (Without a sky over it, the calendar's own hour.)
+    const t = shownTime(tick, env?.shown ?? { ...calendar(tick), hour: hourAt(tick) });
+    let hour = t.hour;
+    if (!t.pinned) hour += (valley - tick / TICKS_PER_SECOND) / (TICKS_PER_HOUR / TICKS_PER_SECOND);
+    let day = dayNumber(t.year, t.season, t.day);
+    if (hour < DAWN) {
+      hour += 24;
+      day--;
+    }
+    const w = mirror.weather.value;
+    const kind = w?.today;
+    const next = w?.forecast?.[0]?.[1];
+    const season =
+      ((Math.floor(day / DAYS_PER_SEASON) % SEASONS_PER_YEAR) + SEASONS_PER_YEAR) % SEASONS_PER_YEAR;
+    const wet = kind === 'storm' || kind === 'snow' ? 24 : (showerEndAt(kind, t.day) ?? 0);
+    return {
+      hour,
+      d: {
+        day,
+        season,
+        of: (((day % DAYS_PER_SEASON) + DAYS_PER_SEASON) % DAYS_PER_SEASON) + 1,
+        dryFrom: wet,
+        wetTomorrow: next === 'rain' || next === 'storm',
+        hot: kind === 'heat' || (season === 1 && kind === 'clear'),
+      },
+    };
+  }
+
+  /** Finds the pens again (a farm built, moved or gone). */
   function collect(): void {
     if (!ctx) return;
-    const old = new Map<string, Beast>();
-    for (const b of beasts) old.set(`${b.seed}`, b);
-    const next: Beast[] = [];
+    const old = new Map(pens.map((x) => [`${x.building}:${x.index}`, x]));
+    const next: PenLife[] = [];
     herds = [];
     for (const b of ctx.mirror.buildings.values()) {
       if (b.stage !== 'built') continue;
       const def = drawDef(b.def);
       if (!def || !PEN_KITS.has(artKitId(def.art))) continue;
-      const kit = kitById.get(artKitId(def.art));
-      // A farmstead's yard always has its hens (drawn in the kit, grown.ts `farmsteadOf`).
-      if (artKitId(def.art) === 'farmstead')
-        herds.push({ kind: 'hen', building: b.id, pen: -1, x: b.x + 1, z: b.z + 1 });
-      const pens = kit?.anchors?.(buildingKitOptions(b)).animals;
-      if (!pens) continue;
-      penAnimals(b, pens, old, next);
+      const laid = kitById.get(artKitId(def.art))?.anchors?.(buildingKitOptions(b)).animals;
+      if (laid) lay(b, laid, old, next);
     }
-    beasts = next;
+    pens = next;
+    today = '';
   }
 
-  function penAnimals(
+  function lay(
     b: BuildingView,
-    pens: { kind: AnimalKind; pen: [number, number, number, number]; count: number }[],
-    old: Map<string, Beast>,
-    next: Beast[],
+    laid: { kind: AnimalKind; pen: [number, number, number, number]; count: number }[],
+    old: Map<string, PenLife>,
+    next: PenLife[],
   ): void {
     if (!ctx) return;
     const level = standLevel(ctx.mirror, b.def, b.x, b.z, b.rot);
     buildingMatrix(b.def, b.x, b.z, b.rot, level, m);
-    pens.forEach((pen, pi) => {
-      const [x0, z0, x1, z1] = pen.pen;
+    laid.forEach((spot, index) => {
+      if (spot.kind !== 'cow' && spot.kind !== 'hen' && spot.kind !== 'sheep') return;
+      const [x0, z0, x1, z1] = spot.pen;
       const o = local.set(x0, 0, z0).applyMatrix4(m).clone();
       const u = local.set(x1, 0, z0).applyMatrix4(m).clone().sub(o);
       const v = local.set(x0, 0, z1).applyMatrix4(m).clone().sub(o);
-      if (pen.count > 0 && pen.kind !== 'hen')
-        herds.push({
-          kind: pen.kind,
-          building: b.id,
-          pen: pi,
-          x: o.x + (u.x + v.x) / 2,
-          z: o.z + (u.z + v.z) / 2,
-        });
-      for (let i = 0; i < pen.count; i++) {
-        const seed = b.id * 97 + pi * 13 + i;
-        const prev = old.get(`${seed}`);
-        const shape = { ox: o.x, oz: o.z, ux: u.x, uz: u.z, vx: v.x, vz: v.z };
-        if (prev) {
-          prev.pen = shape;
-          next.push(prev);
-          continue;
-        }
-        const beast: Beast = {
-          kind: pen.kind,
-          variant: Math.floor(hash2(seed, 1, 3) * 3),
-          pen: shape,
-          herd: b.id * 97 + pi * 13,
-          x: 0,
-          z: 0,
-          heading: hash2(seed, 2, 5) * Math.PI * 2,
-          tx: 0,
-          tz: 0,
-          mode: 'graze',
-          timer: 1 + hash2(seed, 3, 7) * 6,
-          phase: hash2(seed, 5, 1),
-          move: 0,
-          nibble: false,
-          seed,
-          rest: 0,
-          cock: 0,
-          pitch: 0.6,
-          yaw: 0,
-          shake: 9,
-          flick: 9,
-        };
-        [beast.x, beast.z] = inPen(beast, 0.15 + hash2(seed, 4, 9) * 0.7, 0.15 + hash2(seed, 6, 2) * 0.7);
-        beast.tx = beast.x;
-        beast.tz = beast.z;
-        next.push(beast);
-      }
+      if (spot.count <= 0) return;
+      herds.push({
+        kind: spot.kind,
+        building: b.id,
+        pen: index,
+        x: o.x + (u.x + v.x) / 2,
+        z: o.z + (u.z + v.z) / 2,
+      });
+      const pen: Pen = { ox: o.x, oz: o.z, ux: u.x, uz: u.z, vx: v.x, vz: v.z };
+      const was = old.get(`${b.id}:${index}`);
+      next.push({
+        building: b.id,
+        index,
+        kind: spot.kind,
+        count: spot.count,
+        pen,
+        life: was?.life ?? (null as unknown as HerdLife),
+        sig: was?.sig ?? '',
+        marks: was?.marks ?? [],
+      });
     });
   }
 
-  /** A point clamped inside a beast's pen (0.05 to 0.95 of each side). */
-  function inside(b: Beast, x: number, z: number): [number, number] {
-    const pn = b.pen;
-    const lenU = Math.hypot(pn.ux, pn.uz) || 1;
-    const lenV = Math.hypot(pn.vx, pn.vz) || 1;
-    const rx = x - pn.ox;
-    const rz = z - pn.oz;
-    const a = Math.min(0.95, Math.max(0.05, (rx * pn.ux + rz * pn.uz) / (lenU * lenU)));
-    const c = Math.min(0.95, Math.max(0.05, (rx * pn.vx + rz * pn.vz) / (lenV * lenV)));
-    return inPen(b, a, c);
-  }
-
-  /** How near the nearest penmate is to a place (tiles), the beast itself aside. */
-  function crowd(b: Beast, x: number, z: number): number {
-    let best = Infinity;
-    for (const o of beasts) {
-      if (o === b || o.herd !== b.herd) continue;
-      // A penmate on its way somewhere is reckoned where it is going.
-      const ox = o.mode === 'walk' ? o.tx : o.x;
-      const oz = o.mode === 'walk' ? o.tz : o.z;
-      best = Math.min(best, Math.hypot(ox - x, oz - z));
+  /** Gives every pen its day, when the day (or its weather, or the pen) is not the one it is living. */
+  function dawn(d: HerdDay): void {
+    const key = JSON.stringify(d);
+    if (key === today) return;
+    today = key;
+    for (const x of pens) {
+      const sig = `${key}|${x.kind}|${x.count}|${Object.values(x.pen)
+        .map((v) => v.toFixed(3))
+        .join(',')}`;
+      if (sig === x.sig) continue;
+      const seed = x.building * 97 + x.index * 13;
+      const area = Math.hypot(x.pen.ux, x.pen.uz) * Math.hypot(x.pen.vx, x.pen.vz);
+      const heads = stockPen(x.kind, x.count, x.building, x.index, d.season, d.of, area);
+      x.life = new HerdLife(heads, x.pen, seed, d);
+      x.sig = sig;
+      x.marks = heads.map((_, i) => newMark(seed + i));
     }
-    return best;
-  }
-
-  /** How far the beast turned on the spot this frame (radians), for its feet to step round. */
-  let turned = 0;
-
-  function step(b: Beast, art: AnimalArt, dt: number, night: boolean): number {
-    // Down and up through the knees at a steady pace, a few seconds each way.
-    const lying = night || b.mode === 'rest';
-    b.rest += Math.max(-dt * 0.3, Math.min(dt * 0.3, (lying ? 1 : 0) - b.rest));
-    b.shake += dt;
-    b.flick += dt;
-    turned = 0;
-    if (night) {
-      if (b.mode === 'walk') b.mode = 'graze';
-      return 0;
-    }
-    b.timer -= dt;
-    if (b.mode === 'rest') {
-      if (b.timer <= 0) {
-        b.mode = 'graze';
-        b.timer = 4 + Math.random() * 6;
-      }
-      return 0;
-    }
-    // Still getting up: nothing else until it is on its feet.
-    if (b.rest > 0.01) return 0;
-    // A shake of the head now and then, and the tail at the flies.
-    if (b.shake > 6 && Math.random() < dt * 0.025) b.shake = 0;
-    if (b.flick > 2.5 && Math.random() < dt * 0.1) b.flick = 0;
-    let moved = 0;
-    if (b.mode === 'walk') {
-      const dx = b.tx - b.x;
-      const dz = b.tz - b.z;
-      const d = Math.sqrt(dx * dx + dz * dz);
-      const want = Math.atan2(dx, dz);
-      const turn = angleDelta(b.heading, want);
-      const t = Math.max(-1.2 * dt, Math.min(1.2 * dt, turn));
-      b.heading += t;
-      // Walk on once roughly facing the way (turning on the spot first steps round); arrive and graze.
-      if (Math.abs(turn) < 0.9) {
-        const pace = art.pace * (b.nibble ? 0.45 : 1);
-        const s = Math.min(d, pace * dt * (Math.abs(turn) < 0.3 ? 1 : 0.5));
-        b.x += Math.sin(b.heading) * s;
-        b.z += Math.cos(b.heading) * s;
-        moved = s;
-      } else turned = Math.abs(t);
-      if (d < 0.02 || b.timer < -8) {
-        b.mode = 'graze';
-        b.nibble = false;
-        b.timer = 4 + Math.random() * 7;
-      }
-    } else if (b.timer <= 0) {
-      // Too close to a penmate (a body length), it moves off rather than standing in it.
-      const r = crowd(b, b.x, b.z) < art.shadow * 1.6 ? 0.99 : Math.random();
-      if (b.mode === 'graze' && r < 0.3) {
-        b.mode = 'look';
-        b.timer = 1.5 + Math.random() * 3;
-      } else if (r < 0.37) {
-        // A lie down by day, to chew the cud.
-        b.mode = 'rest';
-        b.timer = 20 + Math.random() * 40;
-      } else if (b.mode === 'graze' && r < 0.75) {
-        // A step or two on to fresh grass, the head still down.
-        b.mode = 'walk';
-        b.nibble = true;
-        b.timer = 0;
-        const reach = 0.05 + Math.random() * 0.08;
-        [b.tx, b.tz] = inside(b, b.x + Math.sin(b.heading) * reach, b.z + Math.cos(b.heading) * reach);
-      } else {
-        // A few steps to somewhere nearby in the pen, the roomiest of a few places tried.
-        b.mode = 'walk';
-        b.nibble = false;
-        b.timer = 0;
-        const pn = b.pen;
-        const lenU = Math.hypot(pn.ux, pn.uz) || 1;
-        const lenV = Math.hypot(pn.vx, pn.vz) || 1;
-        let room = -1;
-        for (let k = 0; k < 4; k++) {
-          const [x, z] = inside(
-            b,
-            b.x + ((Math.random() - 0.5) * 1.4 * pn.ux) / lenU + ((Math.random() - 0.5) * 1.4 * pn.vx) / lenV,
-            b.z + ((Math.random() - 0.5) * 1.4 * pn.uz) / lenU + ((Math.random() - 0.5) * 1.4 * pn.vz) / lenV,
-          );
-          const r = crowd(b, x, z);
-          if (r > room) [room, b.tx, b.tz] = [r, x, z];
-        }
-      }
-    }
-    return moved;
   }
 
   const ease = (t: number): number => t * t * (3 - 2 * t);
+  const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
   function draw(dt: number): boolean {
     if (!ctx) return false;
@@ -502,97 +503,265 @@ export function animalsLayer(): AnimalsLayer {
       collect();
     }
     clock += dt;
-    for (const pl of pools.values()) eachPool(pl, (p) => p.begin());
+    const target = ctx.mirror.tick.value / TICKS_PER_SECOND;
+    if (valley < 0 || Math.abs(target - valley) > 1.5) valley = target;
+    else valley += dt * (ctx.mirror.clock.value.speed || 0) + (target - valley) * Math.min(1, dt * 2);
+    for (const pl of pools.values()) eachPool(pl, (x) => x.begin());
+    for (const pl of fowl.values()) for (const x of [pl.body, pl.head, pl.leg]) x.begin();
     blobs?.begin();
-    const night = (ctx.env?.night.value ?? 0) > 0.7;
     camPos.setFromMatrixPosition(ctx.camera.matrixWorld);
-    // Legs jointed within the detail distance, one piece out to half as far again, none beyond.
-    const detail = ctx.env?.detailDistance ?? 80;
     nearCount = 0;
-    for (const b of beasts) {
-      // The near make inside its distance (the same forms, finer, with a face).
-      const close = near > 0 && animalNear(b.x - camPos.x, b.z - camPos.z, camPos.y, near);
-      if (close) nearCount++;
-      const pl = poolsFor(b.kind, b.variant, close ? 'near' : 'far');
-      if (!pl) continue;
-      const art = pl.art;
-      const legs = art.quad!.legs;
-      const stride = walkStride(art);
-      const moved = step(b, art, dt, night);
-      // Turning on the spot, the feet step round the body's middle.
-      const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
-      const stepping = moved > 0 || turned > 0;
-      b.phase += (moved + turned * half) / stride;
-      b.move += ((stepping ? 1 : 0) - b.move) * Math.min(1, dt * 4);
-      // The weight on three legs now and then while it stands.
-      const idle = !stepping && b.rest < 0.01;
-      const cockWant = idle && Math.sin(clock * 0.07 + b.seed * 1.7) > 0.35 ? 1 : 0;
-      b.cock += (cockWant - b.cock) * Math.min(1, dt * 1.2);
-      const breath = clock * 0.28 + (b.seed % 7) / 7;
-      quadRest(legs, 'stand', breath, stand);
-      if (b.cock > 0.01) mixQuadPose(stand, quadRest(legs, 'cock', breath, walkPose), ease(b.cock), stand);
-      let cur = stand;
-      if (b.move > 0.01)
-        cur = mixQuadPose(stand, quadGait(legs, 'walk', b.phase, stride, walkPose), b.move, pose);
-      if (b.rest > 0.001) {
-        // Down on the knees first, then the hind; up the same way back, the hind first.
-        quadRest(legs, 'kneel', breath, kneel);
-        if (b.rest < 0.5) cur = mixQuadPose(cur, kneel, ease(b.rest * 2), pose);
-        else cur = mixQuadPose(kneel, quadRest(legs, 'lie', breath, lie), ease((b.rest - 0.5) * 2), pose);
+    count = 0;
+    const at = dayNow();
+    if (at && pens.length) {
+      dawn(at.d);
+      const want = ((at.hour - DAWN) * HOUR_SECONDS) / STEP;
+      let left = CATCH_UP;
+      for (const x of pens) {
+        // The clock put back (a debug pin): the day again from the start.
+        if (x.life.steps > want + 1) x.life = new HerdLife(x.life.beasts, x.pen, x.life.seed, x.life.day);
+        const due = Math.max(0, Math.floor(want) - x.life.steps);
+        if (due > left && left < CATCH_UP) continue;
+        const to = Math.min(due, Math.max(left, 0));
+        left -= to;
+        x.life.liveTo(DAWN + ((x.life.steps + to) * STEP) / HOUR_SECONDS + 1e-6);
+        if (to < due) continue;
+        const alpha = Math.min(1, Math.max(0, want - x.life.steps));
+        for (const b of x.life.beasts) {
+          if (b.mode === 'gone') continue;
+          count++;
+          drawBeast(b, x.marks[b.i]!, x.life.seed + b.i, alpha, dt);
+        }
       }
-      const y = groundY(ctx.mirror, b.x, b.z);
-      e.set(0, b.heading, 0);
-      q.setFromEuler(e);
-      p.set(b.x, y, b.z);
-      base.compose(p, q, one);
-      // A soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
-      blobs?.push(b.x, y, b.z, art.stride * 0.55, art.stride * 0.85, b.heading);
-      // Head: down to the grass with the jaw working, up to look about, low and turned lying down.
-      const grazing = (b.mode === 'graze' || (b.mode === 'walk' && b.nibble)) && b.rest < 0.05 && !night;
-      const chew = grazing ? Math.sin(clock * 4.2 + b.seed) * 0.035 : 0;
-      const want = grazing
-        ? (art.graze ?? 0.8)
-        : b.mode === 'look'
-          ? -0.18 + Math.sin(clock * 0.8 + b.seed) * 0.06
-          : b.rest > 0.5
-            ? 0.2
-            : 0.12;
-      b.pitch += (want - b.pitch) * Math.min(1, dt * 2.2);
-      const yawWant =
-        b.mode === 'look'
-          ? Math.sin(clock * 0.6 + b.seed) * 0.45
-          : b.rest > 0.9
-            ? Math.sin(clock * 0.08 + b.seed) * 0.5
-            : 0;
-      b.yaw += (yawWant - b.yaw) * Math.min(1, dt * 2);
-      const shake = b.shake < 0.8 ? Math.sin(b.shake * 26) * 0.24 * (1 - b.shake / 0.8) : 0;
-      const flick = b.flick < 0.9 ? 1 - b.flick / 0.9 : 0;
-      const tailSwing =
-        Math.sin(clock * 1.1 + b.seed) * 0.05 + Math.sin(b.flick * 15) * 0.5 * flick + cur.roll * 2;
-      p.setFromMatrixPosition(base);
-      const dist = p.distanceTo(camPos);
-      const legsDrawn = dist < detail ? 'jointed' : dist < detail * 1.5 && b.rest < 0.3 ? 'whole' : 'none';
-      pushQuad(
-        pl,
-        cur,
-        base,
-        b.pitch + chew - cur.pitch * 0.85 - Math.max(0, cur.pitch - 0.1) * 1.2,
-        b.yaw + shake,
-        tailSwing,
-        0.03 + 0.3 * flick,
-        legsDrawn,
-      );
     }
-    for (const pl of pools.values()) eachPool(pl, (p) => p.finish());
+    for (const pl of pools.values())
+      eachPool(pl, (x) => {
+        x.finish();
+        x.mesh.visible = x.n > 0;
+      });
+    for (const pl of fowl.values())
+      for (const x of [pl.body, pl.head, pl.leg]) {
+        x.finish();
+        x.mesh.visible = x.n > 0;
+      }
     blobs?.end();
-    return beasts.length > 0;
+    return count > 0;
+  }
+
+  function drawBeast(b: Beast, k: Mark, seed: number, alpha: number, dt: number): void {
+    if (!ctx) return;
+    // Between the last step and this one.
+    const x = mix(b.px, b.x, alpha);
+    const z = mix(b.pz, b.z, alpha);
+    const heading = b.ph + (b.heading - b.ph) * alpha;
+    const way = mix(b.pway, b.way, alpha);
+    const turned = mix(b.pturned, b.turned, alpha);
+    const rest = mix(b.prest, b.rest, alpha);
+    const y = groundY(ctx.mirror, x, z);
+    const close = near > 0 && animalNear(x - camPos.x, z - camPos.z, camPos.y, near);
+    if (close) nearCount++;
+    const went = Number.isNaN(k.way) ? 0 : way - k.way;
+    const spun = Number.isNaN(k.way) ? 0 : turned - k.turned;
+    k.way = way;
+    k.turned = turned;
+    const stepping = Math.abs(went) > 1e-6 || spun > 1e-6;
+    k.move += ((stepping ? 1 : 0) - k.move) * Math.min(1, dt * (isBird(b.stock) ? 10 : 5));
+    e.set(0, heading, 0);
+    q.setFromEuler(e);
+    p.set(x, y, z);
+    base.compose(p, q, one.setScalar(b.size));
+    if (isBird(b.stock)) drawBird(b, k, seed, went, spun, close, dt, x, y, z, heading);
+    else drawQuad(b, k, seed, went, spun, rest, close, dt, x, y, z, heading);
+  }
+
+  function drawBird(
+    b: Beast,
+    k: Mark,
+    seed: number,
+    went: number,
+    spun: number,
+    close: boolean,
+    dt: number,
+    x: number,
+    y: number,
+    z: number,
+    heading: number,
+  ): void {
+    const pl = fowlFor(b, close ? 'near' : 'far');
+    if (!pl) return;
+    const art = pl.art;
+    k.phase += (went / b.size + spun * art.hip[0] * 2) / art.stride;
+    const pecking = b.mode === 'graze' || (b.mode === 'walk' && b.nibble);
+    // A hen pecks two or three times and has a look; a goose crops.
+    const goose = b.stock === 'goose' || b.stock === 'gosling';
+    const beat = (clock * (goose ? 0.45 : 0.62) + seed * 0.31) % 1;
+    const peck = goose
+      ? 0.86 + 0.14 * Math.sin(clock * 7 + seed)
+      : beat < 0.62
+        ? 0.55 + 0.45 * Math.cos((beat / 0.62) * Math.PI * 6 + Math.PI)
+        : 0;
+    const dust = b.show === 'dust';
+    k.pitch += ((pecking && b.mode !== 'walk' ? peck : 0) - k.pitch) * Math.min(1, dt * (goose ? 4 : 16));
+    // Looking about in jerks, as birds do.
+    const glance = Math.floor(clock * 1.3 + seed * 0.7);
+    const yaw = b.mode === 'look' ? (((glance * 7 + seed) % 5) / 4 - 0.5) * 1.7 : 0;
+    k.yaw += (yaw - k.yaw) * Math.min(1, dt * 18);
+    const down = b.rest > 0 || dust ? 1 : 0;
+    k.side += (down - k.side) * Math.min(1, dt * 3);
+    const crow =
+      b.stock === 'cock' ? now(clock, seed, ctx!.env && ctx!.env.shown.hour < 7 ? 13 : 47, 2.6) : -1;
+    birdPose.phase = k.phase;
+    birdPose.move = k.move;
+    birdPose.down = Math.min(1, k.pitch) * (1 - k.side);
+    birdPose.yaw = k.yaw;
+    birdPose.stretch = crow >= 0 && !pecking ? Math.sin(Math.PI * crow) : 0;
+    birdPose.sit = ease(k.side);
+    birdPose.roll = dust ? Math.sin(clock * 11 + seed) * 0.32 * k.side : 0;
+    poseFowl(art, birdPose, base, bird);
+    pl.body.push(bird.body);
+    pl.head.push(bird.head);
+    pl.leg.push(bird.legs[0]);
+    pl.leg.push(bird.legs[1]);
+    blobs?.push(x, y, z, art.shadow * 0.8 * b.size, art.shadow * 1.1 * b.size, heading);
+  }
+
+  function drawQuad(
+    b: Beast,
+    k: Mark,
+    seed: number,
+    went: number,
+    spun: number,
+    rest: number,
+    close: boolean,
+    dt: number,
+    x: number,
+    y: number,
+    z: number,
+    heading: number,
+  ): void {
+    const pl = poolsFor(b, close ? 'near' : 'far');
+    if (!pl) return;
+    const art = pl.art;
+    const legs = art.quad!.legs;
+    // The gait its pace asks for: a walk, a trot, and for the young a bound.
+    const quick = b.speed / b.size / Math.max(0.05, art.pace);
+    const gait: QuadGaitName =
+      quick < 1.9
+        ? 'walk'
+        : quick < 2.7 || b.stock === 'cow' || b.stock === 'pig'
+          ? 'trot'
+          : b.stock === 'sheep'
+            ? 'canter'
+            : 'bound';
+    if (b.speed > 0) k.gait = gait;
+    const stride =
+      k.gait === 'walk' ? walkStride(art) : quadStride(legs, k.gait, b.speed / b.size || art.pace * 2.5);
+    // Turning on the spot, the feet step round the body's middle.
+    const half = Math.abs(legs[0].pivot[2] - legs[2].pivot[2]) / 2;
+    k.phase += (went / b.size + spun * half) / stride;
+    // The weight on three legs now and then while it stands.
+    const idle = k.move < 0.2 && rest < 0.01 && b.mode !== 'act';
+    const cockWant = idle && Math.sin(clock * 0.07 + seed * 1.7) > 0.35 ? 1 : 0;
+    k.cock += (cockWant - k.cock) * Math.min(1, dt * 1.2);
+    k.up += ((b.show === 'rear' ? 1 : 0) - k.up) * Math.min(1, dt * 2.4);
+    k.side += ((b.show === 'side' && rest > 0.9 ? 1 : 0) - k.side) * Math.min(1, dt * 1.4);
+    const breath = clock * 0.28 + (seed % 7) / 7;
+    quadRest(legs, 'stand', breath, stand);
+    if (k.cock > 0.01) mixQuadPose(stand, quadRest(legs, 'cock', breath, walkPose), ease(k.cock), stand);
+    let cur = stand;
+    if (k.move > 0.01)
+      cur = mixQuadPose(stand, quadGait(legs, k.gait, k.phase, stride, walkPose), k.move, pose);
+    if (k.up > 0.01) cur = mixQuadPose(cur, quadRest(legs, 'rear', breath, kneel), ease(k.up), pose);
+    const down = b.show === 'side' ? Math.max(rest, k.side) : rest;
+    if (down > 0.001) {
+      // Down on the knees first, then the hind; up the same way back, the hind first.
+      quadRest(legs, 'kneel', breath, kneel);
+      if (down < 0.5) cur = mixQuadPose(cur, kneel, ease(down * 2), pose);
+      else cur = mixQuadPose(kneel, quadRest(legs, 'lie', breath, lie), ease((down - 0.5) * 2), pose);
+    }
+    if (k.side > 0.01) {
+      // Right over on its side, legs out, as only a pig is content to be.
+      e.set(0, heading, 1.2 * ease(k.side), 'YXZ');
+      q.setFromEuler(e);
+      p.set(x, y + 0.055 * ease(k.side) * b.size, z);
+      base.compose(p, q, one.setScalar(b.size));
+    }
+    if (b.show === 'rub') cur.roll += Math.sin(clock * 5.2 + seed) * 0.07;
+    // A soft blob under each beast (they cast no sun shadow, render/layers/blobs.ts).
+    blobs?.push(x, y, z, art.shadow * 0.52 * b.size, art.shadow * 0.86 * b.size, heading);
+    // Head: down to the grass with the jaw working, up to look about, low and turned lying down.
+    const night = (ctx!.env?.night.value ?? 0) > 0.7;
+    const grazing = (b.mode === 'graze' || (b.mode === 'walk' && b.nibble)) && rest < 0.05 && !night;
+    const chew = grazing ? Math.sin(clock * 4.2 + seed) * 0.035 : 0;
+    const feeding = b.show === 'feed';
+    const braced = b.show === 'brace';
+    const want = braced
+      ? 0.72
+      : b.show === 'blow'
+        ? 0.5
+        : feeding
+          ? -0.3
+          : b.show === 'rear'
+            ? 0.35
+            : grazing
+              ? (art.graze ?? 0.8)
+              : b.mode === 'look'
+                ? -0.18 + Math.sin(clock * 0.8 + seed) * 0.06
+                : rest > 0.5
+                  ? 0.2 + (rest > 0.95 ? Math.sin(clock * 2.1 + seed) * 0.03 : 0)
+                  : b.speed > art.pace * 2
+                    ? -0.12
+                    : 0.12;
+    k.pitch += (want - k.pitch) * Math.min(1, dt * (braced || b.show === 'blow' ? 7 : 2.4));
+    const yawWant =
+      b.show === 'rub'
+        ? 0.55 * Math.sin(clock * 2.6 + seed)
+        : b.mode === 'look'
+          ? Math.sin(clock * 0.6 + seed) * 0.45
+          : rest > 0.9
+            ? Math.sin(clock * 0.08 + seed) * 0.5
+            : 0;
+    k.yaw += (yawWant - k.yaw) * Math.min(1, dt * 2);
+    // A shake of the head now and then, and the tail at the flies; a lamb's tail goes like a bell while it feeds.
+    const s = now(clock, seed, 37 + (seed % 11), 0.8);
+    const shake =
+      s >= 0 || b.show === 'blow'
+        ? Math.sin((s >= 0 ? s * 0.8 : clock) * 26) * 0.24 * (1 - Math.max(0, s))
+        : 0;
+    const f = now(clock, seed + 5, 11 + (seed % 5), 0.9);
+    const flick = f >= 0 ? 1 - f : 0;
+    const wag = feeding ? Math.sin(clock * 21 + seed) * 0.75 : 0;
+    const tailSwing =
+      Math.sin(clock * 1.1 + seed) * 0.05 +
+      Math.sin((f >= 0 ? f * 0.9 : 0) * 15) * 0.5 * flick +
+      cur.roll * 2 +
+      wag;
+    p.set(x, y, z);
+    const dist = p.distanceTo(camPos);
+    // Legs jointed within the detail distance, one piece out to half as far again, none beyond.
+    const detail = ctx!.env?.detailDistance ?? 80;
+    const legsDrawn = dist < detail ? 'jointed' : dist < detail * 1.5 && rest < 0.3 ? 'whole' : 'none';
+    pushQuad(
+      pl,
+      cur,
+      base,
+      k.pitch +
+        chew +
+        (feeding ? Math.max(0, Math.sin(clock * 6 + seed)) * 0.12 : 0) -
+        cur.pitch * 0.85 -
+        Math.max(0, cur.pitch - 0.1) * 1.2,
+      k.yaw + shake,
+      tailSwing,
+      0.03 + 0.3 * flick + (feeding ? 0.3 : 0),
+      legsDrawn,
+    );
   }
 
   return {
     id: 'animals',
     motion: 'moving',
     get count() {
-      return beasts.length;
+      return count;
     },
     get nearCount() {
       return nearCount;
@@ -603,8 +772,13 @@ export function animalsLayer(): AnimalsLayer {
     },
     spots() {
       const out: Record<string, number[]> = {};
-      for (const b of beasts) out[b.kind === 'cow' ? 'cows' : b.kind] ??= [b.x, b.z, 0.5];
+      for (const x of pens)
+        for (const b of x.life?.beasts ?? [])
+          if (b.mode !== 'gone') out[b.stock === 'cow' ? 'cows' : b.stock] ??= [b.x, b.z, 0.5];
       return out;
+    },
+    lives() {
+      return pens.map((x) => x.life).filter(Boolean);
     },
     init(c) {
       ctx = c;
@@ -629,7 +803,10 @@ export function animalsLayer(): AnimalsLayer {
     dispose() {
       offSpots?.();
       offSpots = null;
-      for (const pl of pools.values()) eachPool(pl, (p) => p.dispose());
+      for (const x of shared.values()) x.dispose();
+      for (const pl of fowl.values()) for (const x of [pl.body, pl.head, pl.leg]) x.dispose();
+      fowl.clear();
+      shared.clear();
       pools.clear();
     },
   };

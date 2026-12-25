@@ -104,7 +104,7 @@ export function townGlints(mirror: Mirror, ink: TownInk): BufferGeometry | null 
 }
 
 /** Quads along straight segments [x0, z0, x1, z1] (tile space), draped on the ground in short steps. */
-function drapeSegments(
+export function drapeSegments(
   mirror: Mirror,
   segments: readonly [number, number, number, number, Rgba, number][],
   lift = 0.07,

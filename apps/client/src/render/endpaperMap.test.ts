@@ -18,6 +18,7 @@ import {
   endpaperInput,
   MAP_FOOTFALL_INK,
   streetLabels,
+  turnLabels,
   EndpaperWriter,
   type EndpaperReply,
   type EndpaperRequest,
@@ -457,6 +458,29 @@ describe('the map lettering and inks from R2 (V3X follow-up)', () => {
     expect(labels[0]).toMatchObject({ x: 2.5, z: 3.5, angle: Math.PI / 2, kind: 'street' });
     expect(labels[1]).toMatchObject({ x: 2.5, z: 6.5, angle: 0, kind: 'street' });
     expect(endpaperInput(m as unknown as Mirror).labels.filter((l) => l.kind === 'street')).toHaveLength(2);
+  });
+
+  it('letters what the river, the wood and the hill have left, where it is, by the name it has had since', () => {
+    const row = { power: 'river', turn: 'bank', year: 1 };
+    const wilds = {
+      peek: () => ({
+        past: [
+          { ...row, tile: 2 * N + 3, standing: 'made', name: 'New Elbow' },
+          { ...row, tile: 5, standing: 'stayed' },
+        ],
+        moves: [
+          { ...row, tile: 4 * N + 1, standing: 'made', name: 'May Bank' },
+          { ...row, tile: 9, standing: 'foretold' },
+        ],
+      }),
+    };
+    const m = { ...fakeMirror(), wilds } as unknown as Mirror;
+    expect(turnLabels(m)).toEqual([
+      { text: 'New Elbow', x: 3.5, z: 2.5, angle: 0, kind: 'wild' },
+      { text: 'May Bank', x: 1.5, z: 4.5, angle: 0, kind: 'wild' },
+    ]);
+    expect(endpaperInput(m).labels.filter((l) => l.kind === 'wild')).toHaveLength(2);
+    expect(turnLabels(fakeMirror())).toEqual([]);
   });
 
   it('inks the evening footfall where folk walked, and leaves out an ink with nothing in it', () => {

@@ -1,0 +1,90 @@
+/* Which cloth each book is bound in. The bookcase's covers, the open book's cover band and the
+   index tabs over it all read --cloth, so a book is one color wherever it turns up. Two cloths are
+   pale and are lettered in ink. */
+[data-book],
+[data-panel] {
+  --cloth: var(--cloth-pine);
+  --cover-letter: var(--cloth-letter);
+}
+
+[data-book='wishes'],
+[data-panel='wishes'] {
+  --cloth: var(--cloth-rose);
+}
+[data-book='festival'],
+[data-panel='festival'] {
+  --cloth: var(--cloth-marigold);
+  --cover-letter: var(--ink);
+}
+[data-book='letters'],
+[data-panel='letters'] {
+  --cloth: var(--cloth-sky);
+}
+[data-book='balances'],
+[data-panel='balances'] {
+  --cloth: var(--cloth-river);
+}
+[data-book='purse'],
+[data-panel='purse'] {
+  --cloth: var(--cloth-brass);
+}
+[data-book='businesses'],
+[data-panel='businesses'] {
+  --cloth: var(--cloth-brick);
+}
+[data-book='watch'],
+[data-panel='watch'] {
+  --cloth: var(--cloth-navy);
+}
+[data-book='notebook'],
+[data-panel='notebook'] {
+  --cloth: var(--cloth-slate);
+}
+[data-book='patterns'],
+[data-panel='patterns'] {
+  --cloth: var(--cloth-leaf);
+}
+[data-book='town-book'],
+[data-panel='town-book'] {
+  --cloth: var(--cloth-plum);
+}
+[data-book='chronicle'],
+[data-panel='chronicle'] {
+  --cloth: var(--cloth-ink);
+}
+[data-book='field-guide'],
+[data-panel='field-guide'] {
+  --cloth: var(--cloth-moss);
+}
+[data-book='storybook'],
+[data-panel='storybook'] {
+  --cloth: var(--cloth-wine);
+}
+[data-book='achievements'],
+[data-panel='achievements'] {
+  --cloth: var(--cloth-gilt);
+  --cover-letter: var(--ink);
+}
+[data-book='districts'],
+[data-panel='districts'] {
+  --cloth: var(--cloth-heather);
+}
+[data-book='projects'],
+[data-panel='projects'] {
+  --cloth: var(--cloth-timber);
+}
+[data-panel='charter'] {
+  --cloth: var(--cloth-pine);
+}
+[data-panel='people'] {
+  --cloth: var(--cloth-teal);
+}
+[data-panel='plans'] {
+  --cloth: var(--cloth-blueprint);
+}
+[data-panel='trial'] {
+  --cloth: var(--cloth-madder);
+}
+[data-panel='turn-out'] {
+  --cloth: var(--cloth-copper);
+}

@@ -7,6 +7,8 @@ import type { Session } from '../../app/session';
 import { CreatureArt } from '../art';
 import { Empty, Frame } from './parts';
 import { speciesName } from '../seasons';
+import { TurnLink, TurnPage } from '../wilds/TurnPage';
+import { TURN_PAGE } from '../wilds/words';
 
 const HABITAT_WORD: Record<string, string> = {
   pollinator: 'flowers and blossom',
@@ -79,7 +81,9 @@ export function FieldGuidePanel({ session }: { session: Session }) {
       title="The Field Guide"
       onClose={close}
     >
-      {entry ? (
+      {page === TURN_PAGE ? (
+        <TurnPage session={session} />
+      ) : entry ? (
         <SpeciesPage session={session} entry={entry} />
       ) : (
         <Contents session={session} entries={entries} />
@@ -110,7 +114,11 @@ function Contents({ session, entries }: { session: Session; entries: FieldGuideE
                 data-testid={`guide-${e.species}`}
                 onClick={() => (session.ui.guidePage.value = e.species)}
               >
-                <CreatureArt kind={content.wildlifeById.get(e.species)?.kind ?? e.kind} seed={i} />
+                <CreatureArt
+                  kind={content.wildlifeById.get(e.species)?.kind ?? e.kind}
+                  species={e.species}
+                  seed={i}
+                />
                 <span class="guide-name">{speciesName(e.species, e.name)}</span>
                 <span class="small muted">seen {e.count === 1 ? 'once' : `${e.count} times`}</span>
               </button>
@@ -123,6 +131,7 @@ function Contents({ session, entries }: { session: Session; entries: FieldGuideE
           ))}
         </ul>
       )}
+      <TurnLink session={session} />
       <section class="guide-hints" data-testid="guide-hints">
         <h4>Margin notes</h4>
         <ul>
@@ -150,7 +159,7 @@ function SpeciesPage({ session, entry }: { session: Session; entry: FieldGuideEn
       </button>
       <h3 class="species-name">{speciesName(entry.species, entry.name)}</h3>
       <div class="species-art">
-        <CreatureArt kind={def?.kind ?? entry.kind} seed={entry.firstTick} />
+        <CreatureArt kind={def?.kind ?? entry.kind} species={entry.species} seed={entry.firstTick} />
       </div>
       {(def?.flavor || entry.flavor) && <p class="species-flavor">{def?.flavor || entry.flavor}</p>}
       <dl class="species-facts">

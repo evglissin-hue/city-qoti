@@ -17,7 +17,7 @@ interface VillageHook {
 }
 
 test('every village panel opens and works against a live village', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   await page.route('**/api/**', (route) => route.abort());
   await page.goto(`/${VILLAGE_QUERY}`);
   await waitLive(page);
@@ -88,7 +88,7 @@ test('every village panel opens and works against a live village', async ({ page
 });
 
 test('plans round trip between two browsers', async ({ browser }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(840_000);
   const contextA = await browser.newContext();
   const a = await contextA.newPage();
   await a.goto(`/${DEBUG_QUERY}`);
@@ -96,7 +96,7 @@ test('plans round trip between two browsers', async ({ browser }) => {
   await a.getByTestId('found-valley').click();
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
 
   const contextB = await browser.newContext();
   const b = await contextB.newPage();

@@ -1,7 +1,9 @@
+import { plantingOf } from '@qoti/art';
 import type { BuildingView } from '@qoti/sim';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../state/mirror';
+import { grown } from './flora';
 import {
   buildingKey,
   buildingParams,
@@ -71,26 +73,35 @@ describe('building variants', () => {
     expect(custom.sign).toBe('Home');
   });
 
-  it("draw a market garden's growth through the seasons", () => {
+  it('sow a market garden once, lift half of it in the autumn and lay straw in winter', () => {
     const garden = view({ def: 'farmstead', trade: 'market-garden', rt: rt() });
-    const drawn = (season: number): number[] => {
+    const drawn = (season: number): { made: number; sown: Set<string>; plants: number } => {
       setDrawSeason(season);
       const geo = buildingVariantGeometry(garden);
-      const pos = geo.getAttribute('position');
-      // The crop's height over the rows moves the sum of every vertex's height.
-      let sum = 0;
-      for (let i = 0; i < pos.count; i++) sum += pos.getY(i);
-      const out = [pos.count, Math.round(sum * 100)];
+      const { sown } = plantingOf(geo);
+      const out = {
+        made: geo.getAttribute('position').count,
+        sown: new Set(sown.map((p) => p.herb)),
+        plants: sown.length,
+      };
       geo.dispose();
       return out;
     };
-    const spring = drawn(0);
-    const summer = drawn(1);
-    const winter = drawn(3);
+    const [spring, summer, autumn, winter] = [0, 1, 2, 3].map(drawn) as [
+      ReturnType<typeof drawn>,
+      ReturnType<typeof drawn>,
+      ReturnType<typeof drawn>,
+      ReturnType<typeof drawn>,
+    ];
     setDrawSeason(1);
     expect(buildingKey({ ...garden }).includes('season=1')).toBe(true);
-    expect(spring).not.toEqual(summer);
-    expect(winter).not.toEqual(summer);
+    // (What was sown in spring grows by its own days: flora.ts.)
+    expect(spring).toEqual(summer);
+    expect(grown('roots', 5)).toBeLessThan(grown('roots', 8));
+    expect(autumn.sown.has('squash')).toBe(true);
+    expect(summer.sown.has('squash')).toBe(false);
+    expect(winter.plants).toBeLessThan(summer.plants);
+    expect(winter.made).not.toBe(summer.made);
   });
 
   it('share keys within a pile bucket and change them across buckets and stages', () => {

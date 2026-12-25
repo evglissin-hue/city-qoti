@@ -44,6 +44,7 @@ import { carrierCovers, passClosed } from '../systems/carrier/api';
 import { nearestOutletWithFood, outletFood } from '../systems/economy/outlets';
 import { doorTile } from '../systems/movement/api';
 import { dayIndex, hourOf, isBuildTime } from '../systems/economy/time';
+import { seasonTerm } from '../systems/hand/api';
 import { LEVEL_DOWN_DAYS } from '../systems/levels';
 import { isResting } from '../systems/levels/resting';
 import { servedToday, specializedDay } from '../systems/levels/specialized';
@@ -56,6 +57,7 @@ import { sellsTreats, treatsOnShelf } from '../systems/market/round';
 import { placeIndex } from '../systems/places/index';
 import { seasonNow } from '../systems/seasons/api';
 import { MAX_BUILDERS_PER_SITE } from '../systems/construction';
+import { unsolvable } from '../systems/riddle/generate';
 import { available } from '../systems/logistics/tasks';
 import { standingGrain } from '../systems/production/fields';
 import { yieldPermille } from '../systems/production/modifiers';
@@ -70,6 +72,7 @@ import { demandView } from './demand';
 import { foodAtDoors, foodUnitsAtDoors } from './fullDoors';
 import { pageUnproducible, supplyUnsuppliable, unproducibleContentPages } from './healthContent';
 import { townStock } from './hamlet';
+import { TableWatch } from './healthTable';
 import { TownWatch } from './healthTown';
 import { lotGrows } from '../systems/districts/api';
 
@@ -235,7 +238,37 @@ export type HealthKind =
   /** A guest of the inn with no room, or two evenings running with no place in reach to go to. */
   | 'guest-stranded'
   /** A Town pattern hinted at that nothing can find, or that unlocks a piece content does not have. Once per pattern. */
-  | 'pattern-unproducible';
+  | 'pattern-unproducible'
+  /**
+   * The season's riddle is on the board and can no longer be answered: whoever did it is not among the
+   * faces, or all its clues together leave more of them than there are days to ask in. Once per riddle.
+   */
+  | 'riddle-unsolvable'
+  // --- What lies on the table (healthTable.ts; docs/spec/23-two-at-the-table.md) ---
+  /** A line that has lain on the card a week, or twelve days for one that cannot wait. */
+  | 'card-lies'
+  /** From Village rank: a lane of the card with nothing in it three days running, no walk's morning among them. */
+  | 'lane-empty'
+  /** The season's riddle was picked and has come to nothing three nights, by no storm or trouble: nobody ever hears of it. */
+  | 'riddle-unopened'
+  /** Whoever is behind the riddle is still out on the errand of the night at eight in the morning. */
+  | 'riddle-astray'
+  /** An undertaking that was past keeping within a day of being laid. */
+  | 'undertaking-lost'
+  /** A hand of undertakings still on the table after the noon it is played out by. */
+  | 'draft-stuck'
+  /** A petition went up in the name of somebody who does not live in town. */
+  | 'petition-nobody'
+  /** Memories forgotten while there was still a seat within reach of the very spot. */
+  | 'memory-lost'
+  /** An evening walk still out at ten, or the next day. */
+  | 'walk-endless'
+  /** Something that takes two whose moment has come, and no hour in three seasons when it could be begun. */
+  | 'act-shut'
+  /** Whoever lends the other hand (the draft, the walk, what takes two) does not live in town any more. */
+  | 'stand-in-gone'
+  /** A building the town could walk to before the valley took its turn, and cannot since. */
+  | 'turn-cut-off';
 
 export interface HealthIssue {
   kind: HealthKind;
@@ -259,6 +292,8 @@ export const SPIRAL_DAYS = 2;
 export const LAMP_LOOK_HOUR = 19;
 /** Meals: the hour the meals-missed check looks (an hour after breakfast), and the food need that counts as a missed meal. */
 export const MEALS_HOUR = 8;
+/** A look at the riddle is taken from this hour on: its clues for the day are dealt at six. */
+const RIDDLE_HOUR = 7;
 export const MEAL_MISSED_BELOW = 60;
 /** Homes without breakfast, one in this many, at which a morning counts as a bad one. */
 export const BAD_MORNING = 10;
@@ -480,6 +515,8 @@ export function handsSpiral(state: WorldState): string | null {
 export class HealthWatch {
   /** The Town's own checks (healthTown.ts). */
   private readonly town = new TownWatch();
+  /** And those of what lies on the table (healthTable.ts). */
+  private readonly table = new TableWatch();
   /** Site id → [workDone seen, tick it was first seen at that value]. */
   private readonly progress = new Map<number, [number, number]>();
   /** The last look at which some builder was at work on a site (the queue was moving). */
@@ -545,6 +582,9 @@ export class HealthWatch {
   private spiralRun = 0;
   /** Meals: the day of the last morning look, and the households that were hungry at it. */
   private mealDay = -1;
+  private riddleDay = -1;
+  /** The season whose riddle was flagged. */
+  private riddleFlagged = -1;
   private mealHungry: ReadonlySet<number> = new Set();
   /** Mornings running that food stood uncollected (the same look). */
   private uncollected = 0;
@@ -611,6 +651,7 @@ export class HealthWatch {
     this.checkGrowthWaits(state, out);
     this.checkHandsSpiral(state, out);
     this.checkMealsMissed(state, out);
+    this.checkRiddle(state, out);
 
     // Builders idle beside work they could do: a reachable site with work allowed and room in its
     // crew that has not moved for a while, though builders stood free at every look.
@@ -665,6 +706,7 @@ export class HealthWatch {
     this.checkPlayability(state, out);
     this.checkEvenings(state, out);
     this.town.check(state, out);
+    this.table.check(state, out);
     return out;
   }
 
@@ -784,7 +826,9 @@ export class HealthWatch {
       if (method.outputs.length === 0 || method.kind === 'farm') continue;
       live.add(b.id);
       const was = this.vain.get(b.id);
-      const says = rt.paused || isResting(b) || (rt.status & VAIN_SAYS) !== 0;
+      // (A lodge says that its axes are hung up for the season: ./inspect.ts.)
+      const hungUp = method.kind === 'fell' && seasonTerm(state, 'axes-hung-up');
+      const says = rt.paused || isResting(b) || hungUp || (rt.status & VAIN_SAYS) !== 0;
       if (!was || says || rt.producedToday.some((n) => n > 0)) {
         this.vain.set(b.id, [0, now]);
         continue;
@@ -947,6 +991,18 @@ export class HealthWatch {
     const stood = foodUncollected(state);
     this.uncollected = stood ? (consecutive ? this.uncollected : 0) + 1 : 0;
     if (stood && this.uncollected >= 2) out.push({ kind: 'food-uncollected', id: 0, text: stood });
+  }
+
+  /** riddle-unsolvable: looked at once a day, when the morning's clues are out. */
+  private checkRiddle(state: WorldState, out: HealthIssue[]): void {
+    const now = state.riddle.now;
+    const day = dayIndex(state.tick);
+    if (!now || hourOf(state.tick) < RIDDLE_HOUR || day === this.riddleDay) return;
+    this.riddleDay = day;
+    const why = now.season === this.riddleFlagged ? null : unsolvable(now, day);
+    if (!why) return;
+    this.riddleFlagged = now.season;
+    out.push({ kind: 'riddle-unsolvable', id: now.culprit, text: `${now.id} cannot be answered: ${why}` });
   }
 
   /** growth-waits-unseen: homes held back by quiet evenings a whole day, with no reason shown and no gap open (looked at hourly). */

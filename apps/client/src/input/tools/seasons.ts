@@ -389,6 +389,7 @@ export function pondOk(ctx: Pick<ToolContext, 'mirror'>, tiles: Tile[]): PondChe
       return no(W.OCCUPIED!);
   }
   if (pondSizeOf(m, list) > POND_MAX_TILES) return no(W.TOO_MANY_POND!);
+  if (m.pondShutsDoor(tiles)) return no(W.CUT_OFF!);
   const money = costBlock(m, { coins });
   if (money) return no(money === 'CANNOT_AFFORD' ? W.CANNOT_AFFORD! : rejectText(money));
   return { ok: true, tiles: list.length, coins };

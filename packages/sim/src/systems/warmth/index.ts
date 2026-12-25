@@ -31,6 +31,7 @@ import { addMoodModifier, removeMoodModifier } from '../residents/api';
 import { serviceCoverage } from '../services/coverage';
 import { eventEffect } from '../weather/effects';
 import { seasonNow } from '../seasons/api';
+import { bendSmall } from '../effects/api';
 
 /** Days of firewood a household keeps by once the leaves turn. */
 export const AUTUMN_STOCK = 4;
@@ -69,6 +70,15 @@ function firewoodIndex(): number {
 export function firewoodToday(state: WorldState): number {
   const snap = eventEffect(state, 'cold-snap', 'warmth');
   return Math.max(1, Math.round((WARMTH_PER_HOUSEHOLD * snap) / 1000));
+}
+
+/**
+ * What this household's fire asks today, of `usual` (firewoodToday): one log more or one less on some
+ * days as the town's rules bend it, a different home each day. A home that asks for none sits by last
+ * night's embers and is as warm as any.
+ */
+export function fireAsks(state: WorldState, h: Household, usual: number): number {
+  return bendSmall(state, 'firewood', usual, h.id, dayIndex(state.tick));
 }
 
 /**
@@ -185,7 +195,7 @@ export function coldMood(bath: boolean, health: boolean): number {
 export function burnDay(state: WorldState, ctx: TickCtx, baths: Set<EntityId> = bathReach(state)): void {
   const g = firewoodIndex();
   if (g < 0) return;
-  const need = firewoodToday(state);
+  const usual = firewoodToday(state);
   const today = dayIndex(state.tick);
   const health = serviceCoverage(state, 'health').quality;
   const forSale = marketOpen(state);
@@ -197,6 +207,7 @@ export function burnDay(state: WorldState, ctx: TickCtx, baths: Set<EntityId> = 
   }
   for (const h of state.households) {
     if (!h.homeId) continue;
+    const need = fireAsks(state, h, usual);
     const putBy = h.pantry[g] ?? 0;
     fetchFirewood(state, h, need);
     const burned = Math.min(need, h.pantry[g] ?? 0);
@@ -208,12 +219,12 @@ export function burnDay(state: WorldState, ctx: TickCtx, baths: Set<EntityId> = 
       // The price hears the whole day's fire: the till counted what was asked of it, and this is
       // what the home had put by.
       state.market.demandToday[g] = (state.market.demandToday[g] ?? 0) + Math.min(need, putBy);
-      rememberFuel(h, Math.round((100 * burned) / need));
+      rememberFuel(h, need > 0 ? Math.round((100 * burned) / need) : 100);
     }
     const prev = h.warmth;
     const short = need - burned;
     const coldHours = short <= 0 ? 0 : burned === 0 ? HOURS_PER_DAY : HOURS_PER_DAY / 2;
-    const wholeDay = burned === 0;
+    const wholeDay = burned === 0 && need > 0;
     h.warmth = {
       burnedToday: burned,
       coldHours,

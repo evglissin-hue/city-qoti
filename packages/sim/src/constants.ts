@@ -543,6 +543,15 @@ export const WATCHED_TONIGHT = WATCHED.lit | WATCHED.usual | WATCHED.post | WATC
 export const LEAN_IDS = ['river', 'plain', 'works', 'garden', 'shrine'] as const;
 /** The troubles that leave a mark (MarkKind), in the order of state.marks. Append-only. */
 export const MARK_KINDS = ['flood', 'raid', 'wolves'] as const;
+
+// ---------------------------------------------------------------------------------------------
+// Two at the table (docs/spec/23-two-at-the-table.md). Structure only: every tunable number is in
+// content.
+
+/** Index order of the card's lanes (TableLane). */
+export const TABLE_LANES = ['hearth', 'ledger', 'both'] as const;
+/** Index order of the three that take a turn (WildPower): `WildsState.regard` and `moves`. Append-only. */
+export const WILD_POWERS = ['river', 'wood', 'hill'] as const;
 /** What a turn-out answers (TurnOutKind). Append-only. */
 export const TURN_OUT_KINDS = ['flood', 'frost', 'raid'] as const;
 /** The Chronicle kind of a business opened by a place that called its trade (content's `tradeCalled`). */

@@ -15,6 +15,7 @@ how to run it.
 | `mill-quarter.ts` | The evening goal and the works' output with every workshop in a mill quarter, beside the same seed as it is (headless, no game running). |
 | `perf.mjs` | The perf table: moving, settling and settled frame times by scene and quality preset. |
 | `rest.mjs` | The rest check: fails if a static layer keeps changing while nothing moves. |
+| `side-by-side.mjs` | Two or more builds in turns: what opening the village and a frame at six views cost each, in processor time, on a machine that is busy with other things. |
 
 Headless Chromium draws in software here, so draws and triangles mean something and milliseconds
 only compare two builds. Take timings on a laptop (`QOTI_HEADED=1`).

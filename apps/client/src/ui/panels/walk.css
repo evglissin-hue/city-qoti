@@ -9,11 +9,11 @@
   align-items: center;
   gap: 6px;
   max-width: calc(100vw - 32px);
-  padding: 4px 4px 4px 10px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
+  padding: 5px 5px 6px 12px;
+  border: 1.8px solid var(--ink-line);
+  border-radius: var(--radius-block);
   background: var(--paper);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
+  box-shadow: 0 2.5px 0 color-mix(in srgb, var(--ink-line) 46%, transparent);
   font-size: var(--text-md);
   animation: walk-in 0.6s ease-out both;
 }
@@ -39,15 +39,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px 3px 7px;
-  border: 1.2px solid var(--line);
-  border-radius: 999px;
+  padding: 3px 10px 4px 7px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
   background: var(--paper-light);
+  box-shadow: 0 1.5px 0 var(--ink-line);
   font-size: var(--text-md);
   white-space: nowrap;
-}
-.walk-strip .walk-chip:hover {
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--tan-18) 20%, transparent);
 }
 .walk-strip .walk-chip.offer b {
   margin-left: 2px;
@@ -58,14 +56,15 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
+  box-shadow: none;
   font-size: var(--text-xl);
   line-height: 1;
   color: var(--ink-soft);
 }
 .walk-strip .walk-back:hover {
-  background: color-mix(in srgb, var(--ink) 8%, var(--paper-light));
+  background: color-mix(in srgb, var(--paint-gold) 34%, transparent);
 }
 .resident .walk-next {
   display: flex;
@@ -77,7 +76,7 @@
 }
 .resident .walk-next b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 @media (max-width: 640px) {
   .walk-strip {

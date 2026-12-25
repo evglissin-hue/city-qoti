@@ -7,11 +7,17 @@ import type { FunctionComponent } from 'preact';
 import type { Session } from '../../app/session';
 import { Blueprints } from '../Blueprints';
 import { CallTags } from '../CallTags';
+import { DuetPanel } from '../duet/Duet';
 import { GapTags } from '../GapTags';
+import { HandPanel } from '../hand/CardTable';
+import { MeetingPanel } from '../meeting/Meeting';
+import { Overheard } from '../memories/Overheard';
 import { Minimap } from '../Minimap';
 import { Peek } from '../Peek';
+import { RiddleMarks } from '../riddle/Marks';
+import { RiddlePanel } from '../riddle/Board';
+import { TableCard } from '../table/TableCard';
 import { AchievementsPanel } from './Achievements';
-import { AlertsPanel } from './Alerts';
 import { AwayLetterPanel } from './AwayLetter';
 import { BalancesPanel } from './Balances';
 import { BusinessesPanel } from './Businesses';
@@ -47,6 +53,7 @@ import { TownBookPanel } from './TownBook';
 import { TrialPanel } from './Trial';
 import { TurnOutPanel } from './TurnOut';
 import { WalkChip } from './WalkChip';
+import { EveningWalk } from '../walk/EveningWalk';
 import { WatchPanel } from './Watch';
 import { WhatsNewPanel } from './WhatsNew';
 import { WishesPanel } from './Wishes';
@@ -77,7 +84,6 @@ const STANDARD = ['standard'] as const;
 // prettier-ignore
 export const panels: readonly PanelDef[] = [
   { id: 'achievements', side: 'book', component: AchievementsPanel, lens: 'shared', label: 'Plaques', icon: 'achievements', modes: STANDARD, order: 40 },
-  { id: 'alerts', side: 'left', component: AlertsPanel },
   { id: 'away', side: 'overlay', component: AwayLetterPanel },
   { id: 'balances', side: 'book', component: BalancesPanel, lens: 'ledger', label: 'Balances', icon: 'chart', key: 'm', modes: STANDARD, order: 10 },
   { id: 'blueprints', side: 'world', component: Blueprints },
@@ -88,19 +94,24 @@ export const panels: readonly PanelDef[] = [
   { id: 'chronicle', side: 'book', component: ChroniclePanel, lens: 'shared', label: 'Chronicle', icon: 'chronicle', key: 'c', modes: STANDARD, order: 22 },
   { id: 'customize', side: 'right', component: CustomizePanel },
   { id: 'districts', side: 'book', component: DistrictsPanel, lens: 'shared', label: 'Districts', icon: 'district', key: 'x', order: 24 },
+  { id: 'duet', side: 'overlay', component: DuetPanel, modes: STANDARD },
   { id: 'edition', side: 'overlay', component: EditionPanel },
   { id: 'era', side: 'overlay', component: EraCardPanel, modes: STANDARD },
+  { id: 'evening-walk', side: 'world', component: EveningWalk, modes: STANDARD },
   { id: 'festival', side: 'book', component: FestivalPanel, lens: 'hearth', label: 'Festival', icon: 'festival', modes: STANDARD, order: 15 },
   { id: 'festival-result', side: 'overlay', component: FestivalResultPanel },
   { id: 'field-guide', side: 'book', component: FieldGuidePanel, lens: 'shared', label: 'Field Guide', icon: 'fieldguide', modes: STANDARD, order: 25 },
   { id: 'gap-tags', side: 'world', component: GapTags },
   { id: 'guide', side: 'overlay', component: GuidePanel, modes: STANDARD },
+  { id: 'hand', side: 'overlay', component: HandPanel, modes: STANDARD },
   { id: 'inspector', side: 'right', component: InspectorPanel },
   { id: 'letters', side: 'book', component: LettersPanel, lens: 'hearth', label: 'Letters', icon: 'letter', key: 'o', modes: STANDARD, order: 35 },
   { id: 'measure', side: 'overlay', component: MeasurePanel },
+  { id: 'meeting', side: 'overlay', component: MeetingPanel, modes: STANDARD },
   { id: 'minimap', side: 'overlay', component: Minimap },
   { id: 'notebook', side: 'book', component: NotebookPanel, lens: 'ledger', label: 'Notebook', icon: 'notebook', key: 'n', modes: STANDARD, order: 60 },
   { id: 'notes', side: 'left', component: NotesPanel },
+  { id: 'overheard', side: 'world', component: Overheard },
   { id: 'patterns', side: 'book', component: PatternBookPanel, lens: 'shared', label: 'Patterns', icon: 'patterns', key: 'b', modes: STANDARD, order: 20, wide: true },
   { id: 'peek', side: 'world', component: Peek },
   { id: 'people', side: 'book', component: PeoplePanel, lens: 'shared', label: 'Townsfolk', icon: 'people', key: 'k', modes: STANDARD, hidden: true },
@@ -111,10 +122,13 @@ export const panels: readonly PanelDef[] = [
   { id: 'purse', side: 'book', component: PursePanel, lens: 'ledger', label: 'Purse', icon: 'coin', key: 'p', modes: STANDARD, order: 20 },
   { id: 'raid', side: 'overlay', component: RaidPanel },
   { id: 'rankup', side: 'overlay', component: RankUpPanel },
+  { id: 'riddle', side: 'overlay', component: RiddlePanel, modes: STANDARD },
+  { id: 'riddle-marks', side: 'world', component: RiddleMarks },
   { id: 'season-card', side: 'overlay', component: SeasonCardPanel },
   { id: 'show-results', side: 'overlay', component: ShowResultsPanel },
   { id: 'story-letter', side: 'overlay', component: StoryLetterPanel },
-  { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'chronicle', modes: STANDARD, order: 30, wide: true },
+  { id: 'storybook', side: 'book', component: StorybookPanel, lens: 'shared', label: 'Storybook', icon: 'storybook', modes: STANDARD, order: 30, wide: true },
+  { id: 'table', side: 'overlay', component: TableCard, modes: STANDARD },
   { id: 'together', side: 'overlay', component: TogetherNote },
   { id: 'town-book', side: 'book', component: TownBookPanel, lens: 'shared', label: 'Town Book', icon: 'townbook', key: 'u', modes: STANDARD, order: 21, wide: true },
   { id: 'trial', side: 'book', component: TrialPanel, lens: 'shared', label: 'Trial', icon: 'trial', modes: STANDARD, hidden: true },

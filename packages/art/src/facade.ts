@@ -2,6 +2,7 @@
 // door. The dressing's clearance grid cannot tell a wall from a porch post, so the layer measures the
 // street face of the geometry the buildings layer draws, as a height field of front depth over x and
 // y, and `facadeSignSpots` looks in it for the places the sign can touch. Pure; the caller caches.
+import { isAjar } from './homeCodes';
 import type { BufferGeometry } from 'three';
 
 /** Cells a tile across a facade grid. */
@@ -40,6 +41,7 @@ export function facadeOf(geometry: BufferGeometry, width: number): Facade {
   const sy = NY * SUB;
   const buf = new Float32Array(sx * sy).fill(-Infinity);
   const pos = geometry.getAttribute('position');
+  const glow = geometry.getAttribute('glow');
   const index = geometry.getIndex();
   const count = index ? index.count : pos.count;
   const at = (i: number): number => (index ? index.getX(i) : i);
@@ -49,6 +51,8 @@ export function facadeOf(geometry: BufferGeometry, width: number): Facade {
     const a = at(t);
     const b = at(t + 1);
     const c = at(t + 2);
+    // (A door's open leaf is not wall, and is only there on a warm evening.)
+    if (glow && isAjar(glow.getX(a))) continue;
     const ax = pos.getX(a);
     const ay = pos.getY(a);
     const az = pos.getZ(a);

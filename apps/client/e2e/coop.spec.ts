@@ -7,7 +7,7 @@ test('two seats build together in one valley', { tag: '@smoke' }, async ({ brows
   // Two seats rendering on SwiftShader share a few cores; the reload catch-up needs headroom.
   // Two seats drawing the V1 look in software on a 2-core CI runner need the room (C4D's
   // two-seat specs take up to 900 s for the same reason).
-  test.setTimeout(1_080_000);
+  test.setTimeout(1_500_000);
   const contextA = await browser.newContext();
   const a = await contextA.newPage();
   await a.goto(`/${DEBUG_QUERY}`);
@@ -16,7 +16,7 @@ test('two seats build together in one valley', { tag: '@smoke' }, async ({ brows
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
   expect(link).toMatch(/#v=[0-9a-f]{32}&s=1&k=[0-9a-f]{32}$/);
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
 
   const contextB = await browser.newContext();
   const b = await contextB.newPage();

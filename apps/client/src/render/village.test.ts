@@ -100,7 +100,7 @@ describe('grown building params', () => {
     expect(buildingKey(view({ rt: rt() }))).not.toContain(':up');
   });
 
-  it("draw a baker's look apart from a weaver's, and an orchard's seasons apart", () => {
+  it("draw a baker's look apart from a weaver's, and a grain farm's seasons apart", () => {
     const tris = (b: BuildingView): number => {
       const g = buildingVariantGeometry(b);
       const n = g.getAttribute('position').count;
@@ -111,13 +111,14 @@ describe('grown building params', () => {
     const weaver = view({ def: 'workshop', style: 'brick', trade: 'weaver' });
     expect(tris(baker)).not.toBe(tris(weaver));
     expect(tris({ ...baker, level: 3 })).toBeGreaterThan(tris(baker));
-    const orchard = view({ def: 'farmstead', trade: 'orchard' });
+    // (An orchard's trees keep their own year whatever its kit is built for: gardenYear.ts.)
+    const farm = view({ def: 'farmstead', trade: 'grain-farm' });
     setDrawSeason(1);
-    const summer = buildingKey(orchard);
-    const summerTris = tris(orchard);
+    const summer = buildingKey(farm);
+    const summerTris = tris(farm);
     setDrawSeason(3);
-    expect(buildingKey(orchard)).not.toBe(summer);
-    expect(tris(orchard)).not.toBe(summerTris);
+    expect(buildingKey(farm)).not.toBe(summer);
+    expect(tris(farm)).not.toBe(summerTris);
     setDrawSeason(1);
   });
 

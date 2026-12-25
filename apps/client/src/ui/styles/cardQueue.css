@@ -11,11 +11,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
+  padding: 6px 13px 7px 9px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
   background: var(--paper);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--tan-18) 18%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ink-line) 46%, transparent);
+  font-family: var(--font-sign);
   font-size: var(--text-md);
   pointer-events: auto;
 }
@@ -27,7 +28,7 @@
 .card-stack-sheets i {
   position: absolute;
   inset: 0;
-  border: 1.2px solid var(--ink-line);
+  border: 1.4px solid var(--ink-line);
   border-radius: 2px;
   background: var(--paper-light);
 }

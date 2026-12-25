@@ -6,7 +6,9 @@ import { MAP_SIZE } from '../../constants';
 import type { Building, EntityId, Place, PlaceId, Resident, WorldState } from '../../contracts';
 import { findById } from '../../state/entities';
 import { placeState } from '../../state/evenings';
+import { countRegular } from '../keepsakes/regulars';
 import { treatsOnShelf } from '../market/round';
+import { placeExtra } from './build';
 import { placeIndex, type PlaceIndex } from './index';
 
 const S = MAP_SIZE;
@@ -109,14 +111,28 @@ export function placeDraw(state: WorldState, place: Place): number {
 }
 
 /**
+ * What a place pulls with when folk choose where to go: its draw, and past 100 (or down from it) where a
+ * custom, an undertaking or the valley bends it. In a town whose best places all stand at 100 a card that
+ * says "draws 15 more" would otherwise be worth nothing at any of them, and one that says "10 less" too.
+ */
+export function placePull(state: WorldState, place: Place): number {
+  const bent = place.parts.bent ?? 0;
+  const own = bent === 0 ? undefined : placeExtra(place)?.own;
+  if (own === undefined) return placeDraw(state, place);
+  const treats = servesAny(state, place) ? content.places.treatsBonus : 0;
+  return Math.max(0, Math.min(100, own + treats) + bent);
+}
+
+/**
  * A resident reached a stop at a place (R2A's arrivals call it once per stop): counts the visitor
  * on the place's saved row for the evening under way. `flags` are the stop's RoundFlags.
  */
-export function recordVisit(state: WorldState, place: PlaceId, _resident: Resident, _flags: number): void {
+export function recordVisit(state: WorldState, place: PlaceId, resident: Resident, _flags: number): void {
   const row = placeState(state, place);
   if (!row) return;
   const last = row.visitors.length - 1;
   if (last >= 0) row.visitors[last]! += 1;
+  countRegular(row, resident.id);
 }
 
 /**

@@ -1,61 +1,113 @@
-/* The festival countdown in the top bar */
-.festival-chip {
+/* The festival countdown and the weather, where they turn up off the bar: small paper labels. */
+.festival-chip,
+.weather-chip {
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--gold-66) 14%, transparent);
+  gap: 4px;
+  padding: 1px 8px 2px;
+  border: 1.4px solid var(--ink-line);
+  border-radius: var(--radius-label);
+  background: var(--paint-gold);
   box-shadow: none;
   font-size: var(--text-sm);
   line-height: 1.2;
   cursor: pointer;
 }
 
-/* Weather and renown in the top bar */
 .weather-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 8px 1px 5px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--river) 10%, transparent);
-  box-shadow: none;
-  font-size: var(--text-sm);
-  line-height: 1.2;
-  cursor: pointer;
+  background: color-mix(in srgb, var(--paint-sky) 55%, var(--paper-light));
 }
+
 .weather-chip .weather-glyph {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
+
 .weather-chip .weather-glyph.next {
-  width: 13px;
-  height: 13px;
-  opacity: 0.55;
+  width: 15px;
+  height: 15px;
+  opacity: 0.7;
 }
+
+/* The weather, painted like the pictograms: a gold sun, a white cloud, sky blue rain. */
+.weather-glyph {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.weather-glyph .w-line {
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
+}
+
 .weather-glyph .w-sun {
-  fill: color-mix(in srgb, var(--gold-85) 55%, transparent);
+  fill: var(--paint-gold);
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
 }
+
+.weather-glyph .w-ray {
+  stroke: var(--paint-gold);
+  stroke-width: 2.4;
+}
+
 .weather-glyph .w-cloud {
-  fill: color-mix(in srgb, var(--stone-100) 60%, transparent);
+  fill: var(--paint-white);
+  stroke: var(--ink-line);
+  stroke-width: 1.5;
 }
+
+.weather-glyph .w-cloud.dark {
+  fill: var(--paint-stone);
+}
+
+.weather-glyph .w-drop {
+  stroke: var(--paint-river);
+  stroke-width: 2.4;
+}
+
+.weather-glyph .w-bolt {
+  fill: var(--paint-gold);
+  stroke: var(--ink-line);
+  stroke-width: 1.2;
+}
+
+.weather-glyph .w-mist {
+  stroke: var(--paint-stone);
+  stroke-width: 2.6;
+}
+
+.weather-glyph .w-flake {
+  fill: var(--paint-sky);
+  stroke: var(--ink-line);
+  stroke-width: 1;
+}
+
+/* On the enamel the outline goes down into the green and the paint carries the shape. */
+.enamel .weather-glyph {
+  --ink-line: var(--enamel-deep);
+}
+
+.enamel .weather-glyph .w-drop {
+  stroke: var(--paint-sky);
+}
+
 .frozen-mark {
   width: 8px;
   height: 8px;
   border-radius: 2px;
   transform: rotate(45deg);
-  background: var(--blue-84-2);
+  background: var(--paint-sky);
   border: 1px solid var(--ink-line);
 }
 .stat-chip.renown .ribbon {
-  width: 13px;
-  height: 16px;
-  fill: var(--gold-80);
+  width: 17px;
+  height: 21px;
+  fill: var(--paint-gold);
   stroke: var(--ink-line);
-  stroke-width: 1.2;
+  stroke-width: 1.5;
 }
 .stat-chip.renown.lvl-0 .ribbon {
-  fill: var(--tan-88);
+  fill: var(--paint-stone);
 }

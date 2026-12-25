@@ -3,6 +3,7 @@
 // that takes the camera to it.
 import { content } from '@qoti/content';
 import type { Session } from '../../app/session';
+import { Bunting } from '../art';
 import { Glyph } from '../icons';
 
 /** The sum of the volunteers its stages asked for: the "pairs of hands" the Chronicle counts too. */
@@ -33,6 +34,7 @@ export function ProjectDonePanel({ session }: { session: Session }) {
         aria-label={`${def.name}, finished`}
         data-testid="project-done"
       >
+        <Bunting />
         <p class="kicker">Finished</p>
         <h2>{def.name}</h2>
         <p class="proj-hands" data-testid="project-done-hands">

@@ -1,0 +1,158 @@
+/* The valley gate (ValleyGate.tsx), over the whole window while a valley opens. */
+.valley-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--paint-leaf);
+  transition: opacity 520ms ease-in;
+}
+
+.valley-gate.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vg-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vg-light {
+  fill: none;
+  stroke: color-mix(in srgb, var(--paint-white) 55%, transparent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.vg-rut {
+  stroke-dasharray: 18 20;
+  opacity: 0.55;
+}
+
+.vg-clouds {
+  animation: vg-drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes vg-drift {
+  to {
+    transform: translateX(46px);
+  }
+}
+
+/* The leaf hangs on its left post and swings away from us. */
+.vg-leaf {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transition: transform 900ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+.is-open .vg-leaf {
+  transform: scaleX(0.24) skewY(-13deg);
+}
+
+.vg-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  justify-items: center;
+  padding-top: 7.5vh;
+}
+
+.vg-front .name-painting {
+  height: clamp(150px, 34vh, 340px);
+  margin: 0;
+  animation: none;
+}
+
+/* The words hang under the name on a plate of their own. */
+.vg-plate {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  max-width: min(30rem, 88vw);
+  margin-top: 0.4rem;
+  padding: 0.6rem 1.5rem 0.75rem;
+  border: 2px solid var(--ink-line);
+  border-radius: 11px;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 2px 0 var(--enamel-light),
+    inset 0 0 0 3px var(--enamel),
+    inset 0 0 0 4.2px var(--keyline-soft),
+    0 4px 0 color-mix(in srgb, var(--ink-line) 55%, transparent);
+  color: var(--lettering);
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+.vg-plate:empty {
+  visibility: hidden;
+}
+
+.vg-plate p {
+  margin: 0;
+}
+
+.vg-plate button {
+  color: var(--ink);
+}
+
+.vg-plate .error {
+  color: var(--lettering);
+}
+
+/* After dark the same scene is painted in the night's blues, the sun is the moon, and only the name's
+   window and lantern are lit. */
+.valley-gate[data-light='dusk'] {
+  background: var(--blue-7);
+}
+
+.valley-gate[data-light='dusk'] .np-lit {
+  filter: drop-shadow(0 0 9px var(--paint-gold));
+}
+
+[data-light='dusk'] .vg-scene {
+  --gate-night: color-mix(in srgb, var(--paint-night) 74%, var(--ink-line));
+}
+[data-light='dusk'] .vg-scene .np-sky {
+  fill: var(--gate-night);
+}
+[data-light='dusk'] .vg-scene .vg-sun {
+  fill: var(--paint-cream);
+}
+[data-light='dusk'] .vg-scene .np-far {
+  fill: color-mix(in srgb, var(--paint-leaf) 38%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-mid {
+  fill: color-mix(in srgb, var(--paint-moss) 58%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-leaf {
+  fill: color-mix(in srgb, var(--enamel-light) 62%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-moss {
+  fill: color-mix(in srgb, var(--enamel) 70%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-lane {
+  fill: color-mix(in srgb, var(--paint-straw) 48%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-white {
+  fill: color-mix(in srgb, var(--paint-white) 34%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-cream {
+  fill: color-mix(in srgb, var(--paint-white) 68%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-rose {
+  fill: color-mix(in srgb, var(--paint-rose) 52%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene .np-red {
+  fill: color-mix(in srgb, var(--paint-red) 66%, var(--gate-night));
+}
+[data-light='dusk'] .vg-scene :is(.np-timber, .np-bark) {
+  fill: color-mix(in srgb, var(--paint-wood) 56%, var(--gate-night));
+}

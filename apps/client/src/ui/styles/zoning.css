@@ -27,28 +27,22 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  border: 1.5px solid var(--ink-line);
-  background:
-    repeating-linear-gradient(
-      135deg,
-      transparent 0 5px,
-      color-mix(in srgb, var(--stone-100) 22%, transparent) 5px 7px
-    ),
-    color-mix(in srgb, var(--zone) 70%, var(--umber-98));
+  border-radius: var(--radius-label);
+  border: 1.6px solid var(--ink-line);
+  background: var(--zone);
   color: var(--ink-line);
 }
 
 .zone-swatch svg {
   width: 34px;
   height: 27px;
-  fill: color-mix(in srgb, var(--umber-98) 85%, transparent);
+  fill: var(--paint-white);
   stroke: var(--ink-line);
-  stroke-width: 1.1;
+  stroke-width: 1.4;
 }
 
 .zone-swatch .lot-road {
-  stroke: var(--gold-47);
+  stroke: var(--paint-cream);
   stroke-width: 3;
   stroke-dasharray: 3 2;
 }
@@ -63,10 +57,6 @@
   color: var(--ink-soft);
 }
 
-.zone-card.locked {
-  opacity: 0.62;
-}
-
 .zone-locked {
   display: flex;
   align-items: center;
@@ -79,14 +69,13 @@
 .sketch-bar {
   gap: 8px;
   font-size: var(--text-md);
-  border-color: var(--blueprint);
   border-style: dashed;
   background:
-    linear-gradient(color-mix(in srgb, var(--blue-46) 6%, transparent) 1px, transparent 1px) 0 0 / 12px 12px,
-    linear-gradient(90deg, color-mix(in srgb, var(--blue-46) 6%, transparent) 1px, transparent 1px) 0 0 / 12px
+    linear-gradient(color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 / 12px
       12px,
-    var(--paper-light);
-  color: var(--blueprint);
+    linear-gradient(90deg, color-mix(in srgb, var(--blueprint) 14%, transparent) 1px, transparent 1px) 0 0 /
+      12px 12px,
+    color-mix(in srgb, var(--paint-sky) 30%, var(--paper-light));
 }
 
 .sketch-bar > span {

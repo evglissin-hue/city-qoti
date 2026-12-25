@@ -44,7 +44,6 @@ import {
   Mesh,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  NeutralToneMapping,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -53,14 +52,25 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { lightingAt } from '../../client/src/render/lighting';
+import { LOOK_TONE_MAPPING } from '../../client/src/render/look';
 import { buildBeastPage, type BeastPage } from './beasts';
+import { runCrafts } from './crafts';
 import { buildMotionPage, makeFigure, type Figure, type MotionPage } from './figures';
+import { buildFronts } from './fronts';
+import { buildKeepsakes } from './keepsakes';
 import { buildPeople } from './people';
+import { runPortraits } from './portraits';
+import { runGardens } from './gardens';
+import { Growing } from './growing';
 import { buildGrove, buildSeasons, GROVE_ROWS, SEASON_NAMES } from './seasons';
 import { buildSurfaces, SURFACE_ORDER } from './surfaces';
 import { buildTrades } from './trades';
 import { buildSteam } from './steam';
+import { buildDuets } from './duets';
+import { buildWaterside, WATERSIDE_KITS } from './waterside';
 import { buildYards } from './yards';
+import { runWoods } from './woods';
 
 const q = new URLSearchParams(location.search);
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -68,9 +78,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const scene = new Scene();
-const hemi = new HemisphereLight(0xdde8f0, 0x7a8f5a, 1.1);
+// The valley's own light at the hour asked (`&hour=11`), through the valley's own tone curve.
+const day = lightingAt(Number(q.get('hour') ?? 11));
+renderer.toneMapping = LOOK_TONE_MAPPING;
+renderer.toneMappingExposure = day.exposure;
+const hemi = new HemisphereLight(day.hemiSky, day.hemiGround, day.hemiIntensity);
 scene.add(hemi);
-const sun = new DirectionalLight(0xfff4e0, 1.8);
+const sun = new DirectionalLight(day.sun, day.sunIntensity);
 sun.position.set(4, 6, 3);
 scene.add(sun);
 const ground = new Mesh(
@@ -86,17 +100,36 @@ const kitUniforms = kitSurfaceUniforms(createPatternArray());
 kitUniforms.uPat.value.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const material = new MeshLambertMaterial({ vertexColors: true });
 material.userData.kitUniforms = kitUniforms;
+// The little rooms behind the glass, as in the game (the fronts page turns them on).
+const rooms = { value: 0 };
 material.onBeforeCompile = (shader) => {
-  patchKitShader(shader, kitUniforms);
+  kitUniforms.uPaneNight = nightUniform;
+  patchKitShader(shader, kitUniforms, undefined, rooms);
   shader.uniforms.uNight = nightUniform;
+  // `&ajar=1`: the doors that stand open on a warm evening do.
+  shader.uniforms.uAjar = { value: q.get('ajar') === '1' ? 1 : 0 };
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute float glow;\nvarying float vGlow;\nvarying float vDial;',
+      '#include <common>\nattribute float glow;\nuniform float uNight;\nuniform float uAjar;\nvarying float vGlow;\nvarying float vDial;',
     )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);\nvDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;\nif (glow > 6.5 && glow < 7.95) transformed = vec3(0.0);',
+      [
+        '#include <begin_vertex>',
+        'vGlow = glow > 4.5 ? 0.0 : min(glow, 1.0);',
+        'vDial = glow > 3.5 && glow < 4.5 ? 1.0 : 0.0;',
+        // Shutters stand open and doors stand shut (or ajar); a hall behind an open door is lit.
+        'if ((glow > 6.5 && glow < 7.95) || (glow > 8.95 && glow < 9.95) || (glow > 9.95 && glow < 11.95 && (glow < 10.95) == (uAjar > 0.5))) transformed = vec3(0.0);',
+        'if (glow > 10.95 && glow < 11.95 && vQPane.z > 0.0) vGlow = 0.85;',
+        // A lantern's lit glass: dim toward its corners, and not there by day (the client's material.ts).
+        'if (glow > 1.5 && glow < 3.5) {',
+        '  float qDim = clamp((fract(fract(glow) * 5.0 + 0.5) - 0.55) / 0.4, 0.0, 1.0);',
+        '  vGlow = 1.0 - qDim * 0.95;',
+        '  float qRest = abs(fract(fract(glow) * 5.0 + 0.5) - 0.5);',
+        '  if (qRest > 0.4625 || (uNight <= 0.0 && qRest > 0.025)) transformed = vec3(0.0);',
+        '}',
+      ].join('\n'),
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -105,7 +138,7 @@ material.onBeforeCompile = (shader) => {
     )
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5)) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vDial > 0.5 ? vec3(1.0, 0.87, 0.64) * 0.75 / 1.4 : vec3(1.0, 0.8, 0.5) * qRoomTint) * vGlow * uNight * 1.4 + qKitGlint(vGlow * uNight);',
     );
 };
 material.customProgramCacheKey = () => 'gallery-lean-kit';
@@ -214,7 +247,12 @@ function lineup(set: string): boolean {
   return false;
 }
 
+/** What grows in the kits on show, once the scene is up. */
+let growing: Growing | null = null;
+
 function rebuild(): void {
+  // (Once the new kit stands.)
+  queueMicrotask(() => growing?.plant(scene, scene));
   for (const c of [...holder.children]) {
     holder.remove(c);
     ((c as Mesh).geometry as BufferGeometry | undefined)?.dispose();
@@ -743,13 +781,18 @@ function buildResidents(): void {
   info.textContent = `residents: ${list.length} species`;
 }
 
+/** The valley's own light at midnight, which the night slider walks toward. */
+const midnight = lightingAt(0);
+
 function applyLight(): void {
   const n = state.night;
-  sun.color.set(new Color(0xfff4e0).lerp(new Color(0x9db4d8), n));
-  sun.intensity = 1.8 - n * 1.4;
-  hemi.color.set(new Color(0xdde8f0).lerp(new Color(0x2b3a55), n));
-  hemi.groundColor.set(new Color(0x7a8f5a).lerp(new Color(0x1e2433), n));
-  hemi.intensity = 1.1 - n * 0.5;
+  const mix = (a: number, b: number): number => a + (b - a) * n;
+  sun.color.set(new Color(day.sun).lerp(new Color(midnight.sun), n));
+  sun.intensity = mix(day.sunIntensity, midnight.sunIntensity);
+  hemi.color.set(new Color(day.hemiSky).lerp(new Color(midnight.hemiSky), n));
+  hemi.groundColor.set(new Color(day.hemiGround).lerp(new Color(midnight.hemiGround), n));
+  hemi.intensity = mix(day.hemiIntensity, midnight.hemiIntensity);
+  renderer.toneMappingExposure = mix(day.exposure, midnight.exposure);
   scene.background = new Color(0xa9d3ec).lerp(new Color(0x26324a), n);
   nightUniform.value = Math.max(0, (n - 0.4) / 0.6);
 }
@@ -846,11 +889,21 @@ if (sceneName === 'lineup') {
   camera.position.set(0.3, 1.5, 3.6);
   controls.target.set(0.1, 0.12, -0.15);
   state.spin = false;
+} else if (sceneName === 'keepsakes') {
+  // The small things a memory leaves, on benches of their own; &back=1 from behind.
+  holder.add(buildKeepsakes(material));
+  const dist = Number(q.get('dist') ?? 3.6);
+  const turn = q.get('back') ? -1 : 1;
+  camera.fov = 30;
+  camera.near = 0.05;
+  camera.updateProjectionMatrix();
+  camera.position.set(Number(q.get('x') ?? 0.4), dist * 0.62, -turn * dist * 1.1 - 0.2);
+  controls.target.set(Number(q.get('x') ?? 0), 0.12, Number(q.get('z') ?? -0.25));
+  state.spin = false;
 } else if (sceneName === 'surfaces') {
   // Every surface at three sizes; ?dist sets how far back the camera stands.
   const { group } = buildSurfaces(material);
   holder.add(group);
-  renderer.toneMapping = NeutralToneMapping;
   const dist = Number(q.get('dist') ?? 26);
   const yaw = Number(q.get('yaw') ?? 0.25);
   camera.fov = 30;
@@ -873,7 +926,6 @@ if (sceneName === 'lineup') {
     q.get('rows')?.split(',') ?? undefined,
     Number(q.get('day') ?? 3),
     q.get('lod') === 'low' ? 'low' : 'high',
-    material,
   );
   holder.add(group);
   const dist = Number(q.get('dist') ?? Math.max(size[0], size[1]) * 1.7 + 2);
@@ -921,6 +973,42 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(5);
   state.spin = false;
   info.textContent = note;
+} else if (sceneName === 'waterside') {
+  // What grows and lies at the water: three seeds of each piece and its far level.
+  const {
+    group,
+    size,
+    info: counts,
+  } = buildWaterside(
+    q.get('kits')?.split(',') ?? WATERSIDE_KITS,
+    Number(q.get('s') ?? 1),
+    Number(q.get('kind') ?? 0),
+  );
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? size[0] * 0.7 + size[1] * 0.9);
+  const yaw = Number(q.get('yaw') ?? 0.15);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.5), Math.cos(yaw) * dist);
+  controls.target.set(0, Number(q.get('ty') ?? 0.12), 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = `waterside (three seeds near / far, triangles): ${counts}`;
+} else if (sceneName === 'fronts') {
+  // House fronts from the lane (see fronts.ts for the parameters).
+  const { group, text } = buildFronts(q, material, state.seed);
+  holder.add(group);
+  rooms.value = 1;
+  const dist = Number(q.get('dist') ?? 2);
+  const yaw = Number(q.get('yaw') ?? 0);
+  const tx = Number(q.get('x') ?? 0);
+  const ty = Number(q.get('ty') ?? 0.55);
+  camera.position.set(tx + Math.sin(yaw) * dist, Number(q.get('eye') ?? 0.4), Math.cos(yaw) * dist);
+  controls.target.set(tx, ty, 0);
+  camera.near = 0.02;
+  camera.updateProjectionMatrix();
+  state.spin = false;
+  info.textContent = text;
+  document.body.dataset.text = text;
 } else if (sceneName === 'yards') {
   // The yard and goods pieces, near in front and far behind, then signs and goods tables.
   const { group, size, counts } = buildYards(q, material, state.seed);
@@ -940,6 +1028,17 @@ if (sceneName === 'lineup') {
   ground.scale.setScalar(2);
   state.spin = false;
   info.textContent = `yards, near/far triangles: ${counts.join(', ')}`;
+} else if (sceneName === 'duets') {
+  // What the things that take two are done with: the marks, the frames and their tackle, the plates.
+  const { group, wide } = buildDuets(q, material, state.seed);
+  holder.add(group);
+  const dist = Number(q.get('dist') ?? wide * 0.8 + 1);
+  const yaw = Number(q.get('yaw') ?? 0.3);
+  camera.position.set(Math.sin(yaw) * dist, dist * Number(q.get('pitch') ?? 0.35), Math.cos(yaw) * dist);
+  controls.target.set(Number(q.get('tx') ?? 0), Number(q.get('ty') ?? 0.25), Number(q.get('tz') ?? 0));
+  ground.scale.setScalar(2);
+  state.spin = false;
+  info.textContent = 'duets';
 } else if (sceneName === 'animals') {
   buildAnimals();
   camera.position.set(0.1, 1.3, 3.4);
@@ -1006,15 +1105,35 @@ if (sceneName === 'lineup') {
   state.spin = false;
   info.textContent = motionPage.text;
   document.body.dataset.text = motionPage.text;
+} else if (sceneName === 'gardens') {
+  // What people plant, drawn by the game's own renderer (see gardens.ts).
+  runGardens(q);
+} else if (sceneName === 'portraits') {
+  // The cards of the decor picker, drawn as the game draws them (see portraits.ts).
+  runPortraits(q);
+} else if (sceneName === 'woods') {
+  // Nothing but trees, drawn by the game's own renderer (see woods.ts).
+  runWoods(q);
+} else if (sceneName === 'crafts') {
+  // What people make, drawn by the game's own renderer (see crafts.ts).
+  runCrafts(q);
 } else rebuild();
 applyLight();
+// What is planted in the kits that were set down (the pages above that run the game's renderer have their own).
+if (!['crafts', 'gardens', 'portraits', 'woods'].includes(sceneName)) {
+  growing = new Growing(camera, Number(q.get('year') ?? 8.5));
+  growing.plant(scene, scene);
+}
 
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now();
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (state.spin) holder.rotation.y += dt * 0.35;
+  if (state.spin) {
+    holder.rotation.y += dt * 0.35;
+    growing?.follow();
+  }
   for (const p of parts) p.mesh.rotation.z += dt * p.speed;
   residentTime.value += dt;
   residentNearTime.value = residentTime.value;
@@ -1025,7 +1144,7 @@ renderer.setAnimationLoop(() => {
     const hop = f.anim === 3 ? Math.abs(Math.sin(residentTime.value * 5.5)) * 0.1 : 0;
     for (const m of f.fig.meshes) m.position.y = (bob + hop) / f.fig.group.scale.y;
   }
-  if (sceneName === 'swap') return;
+  if (['crafts', 'gardens', 'portraits', 'swap', 'woods'].includes(sceneName)) return;
   if (beastPage) {
     beastPage.draw(renderer, scene, window.innerWidth, window.innerHeight);
     document.body.dataset.ready = '1';

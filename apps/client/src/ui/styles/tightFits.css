@@ -5,28 +5,9 @@
   max-width: calc(100% - var(--strip-l, 10px) - var(--raid-r));
 }
 
-/* The top bar is tight on a laptop: the weather keeps its glyph (the tooltip has the words). */
-.topbar .weather-chip {
-  flex-shrink: 0;
-}
-@media (max-width: 1400px) {
-  .topbar .weather-chip .weather-word,
-  .topbar .weather-chip .next {
-    display: none;
-  }
-}
-.ui-large .topbar .weather-chip .weather-word,
-.ui-large .topbar .weather-chip .next,
-.ui-large .topbar .stat-chip.renown span {
-  display: none;
-}
-
 /* Second-opinion fixes: tabs that wrap in the Trade book, calmer pressure, tidier line ends. */
 .trade .tabs {
   flex-wrap: wrap;
-}
-.watch-board .meter.tone-ochre .meter-track i {
-  background: var(--ochre);
 }
 .guide-hints li,
 .poster-when,

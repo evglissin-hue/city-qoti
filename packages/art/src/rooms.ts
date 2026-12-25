@@ -272,7 +272,7 @@ const ROOMS: readonly RoomLook[] = [
       }
       table(r, 0.1, 0.62, 0.3, 0x7a5638);
       r.box(0.5, 0.3, 0.56, 0.36, 0x4b4f55);
-      r.box(0.7, 0, 0.92, 0.22, 0x9a6b43);
+      r.box(0.7, 0, 0.92, 0.22, 0xb68c64);
       r.box(0.72, 0.22, 0.9, 0.26, 0xc4a67e);
       shelf(r, 0.68, 0.94, 0.66, JARS, 0.06);
     },
@@ -430,8 +430,8 @@ export function roomFor(
   cellU: number,
   cellV: number,
 ): { room: number; figure: boolean } {
-  const ix = Math.floor(originX);
-  const iz = Math.floor(originZ);
+  const ix = Math.floor(originX + 0.25);
+  const iz = Math.floor(originZ + 0.25);
   const v = ix * 73 + iz * 151 + cellU * 37 + cellV * 91 + ix * iz * 7;
   const m = ((v % 40) + 40) % 40;
   return { room: m % ROOM_LAYERS, figure: Math.floor(m / ROOM_LAYERS) < 2 };

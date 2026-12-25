@@ -4,9 +4,10 @@
 // reference bodies below are copies of today's, and the tests compare draw counts and far levels.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Dabs from './dabs';
-import { seeded, ShapeBuilder, vary, type Lod } from './geometry';
+import { plantingOf, seeded, ShapeBuilder, vary, type Lod } from './geometry';
 import { kitById } from './kits';
-import { hedgeRun, ivyPart, IVY, IVY_LIGHT } from './kits/details';
+import { hedgeRun, ivyLeaves, ivyPart, IVY, IVY_LIGHT } from './kits/details';
+import { HEDGE_PART } from './kits/hedges';
 import { facePoint, type Face } from './kits/parts';
 import { SURFACE } from './surface';
 
@@ -54,24 +55,6 @@ function refIvy(s: ShapeBuilder, f: Face, u0: number, u1: number, top: number, r
   });
 }
 
-/** Today's hedge run (before V2B). */
-function refHedge(s: ShapeBuilder, a: [number, number], b: [number, number], rnd: () => number): void {
-  const w = 0.075;
-  const x0 = Math.min(a[0], b[0]) - (a[0] === b[0] ? w : 0);
-  const x1 = Math.max(a[0], b[0]) + (a[0] === b[0] ? w : 0);
-  const z0 = Math.min(a[1], b[1]) - (a[1] === b[1] ? w : 0);
-  const z1 = Math.max(a[1], b[1]) + (a[1] === b[1] ? w : 0);
-  s.rbox(x0, 0, z0, x1, 0.17, z1, vary(0x4f7d3a, rnd, 0.5), 0.04);
-  const len = Math.max(x1 - x0, z1 - z0);
-  const n = Math.max(1, Math.round(len / 0.14));
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const x = a[0] + (b[0] - a[0]) * t;
-    const z = a[1] + (b[1] - a[1]) * t;
-    s.blob(x, 0.17, z, 0.07, 0.035, 0.07, vary(0x5f8c45, rnd, 0.7), 0, rnd, 0.2);
-  }
-}
-
 const LODS: Lod[] = ['high', 'low'];
 const FACES: Face[] = [
   { dir: 'z+', plane: 1.2 },
@@ -100,7 +83,7 @@ function leafTriangles(b: ShapeBuilder): number {
   return n;
 }
 
-describe('V2B ivy and hedge dabs', () => {
+describe('the ivy on a wall and the hedge of a garden', () => {
   it('ivyPart draws from the stream exactly as before, at both levels', () => {
     for (const lod of LODS) {
       for (const f of FACES) {
@@ -110,69 +93,76 @@ describe('V2B ivy and hedge dabs', () => {
           [0.05, 0.95, 1.2],
           [0, 0.1, 0.2],
         ] as const) {
-          const a = counted(5);
-          const b = counted(5);
-          ivyPart(new ShapeBuilder(lod), f, u0, u1, top, a.rnd);
-          refIvy(new ShapeBuilder(lod), f, u0, u1, top, b.rnd);
-          expect(a.draws(), `${lod} ${f.dir} ${u0}`).toBe(b.draws());
-          expect(a.rnd()).toBe(b.rnd());
+          for (const draw of [ivyPart, ivyLeaves]) {
+            const a = counted(5);
+            const b = counted(5);
+            draw(new ShapeBuilder(lod), f, u0, u1, top, a.rnd);
+            refIvy(new ShapeBuilder(lod), f, u0, u1, top, b.rnd);
+            expect(a.draws(), `${lod} ${f.dir} ${u0}`).toBe(b.draws());
+            expect(a.rnd()).toBe(b.rnd());
+          }
         }
       }
     }
   });
 
-  it('hedgeRun draws from the stream exactly as before, at both levels', () => {
-    for (const lod of LODS) {
+  it('a garden hedge is planted from one end of its run to the other, and draws nothing itself', () => {
+    for (const lod of LODS)
       for (const [p, q] of RUNS) {
-        const a = counted(9);
-        const b = counted(9);
-        hedgeRun(new ShapeBuilder(lod), p, q, a.rnd);
-        refHedge(new ShapeBuilder(lod), p, q, b.rnd);
-        expect(a.draws(), `${lod} ${p}`).toBe(b.draws());
-        expect(a.rnd()).toBe(b.rnd());
+        const s = new ShapeBuilder(lod);
+        hedgeRun(s, p, q, seeded(3));
+        expect(s.triangles).toBe(0);
+        const { woody } = plantingOf(s.build());
+        expect(woody.length).toBeGreaterThan(0);
+        const along = (at: readonly number[]): number => Math.hypot(at[0]! - p[0], at[2]! - p[1]);
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        for (const h of woody) {
+          expect(h.id).toBe('hedge-box');
+          expect(along(h.at)).toBeGreaterThanOrEqual(0);
+          expect(along(h.at)).toBeLessThanOrEqual(len + 1e-6);
+        }
+        // Its lengths, drawn out, are the run itself but for the rounded ends.
+        const lengths = woody.filter((h) => h.shape! < HEDGE_PART.end);
+        const cover = lengths.reduce((n, h) => n + h.size * (h.stretch ?? 1), 0);
+        if (lengths.length) expect(cover).toBeCloseTo(len - 0.2 * lengths[0]!.size, 5);
       }
-    }
   });
 
-  it('the far hedge is byte for byte what it was', () => {
-    for (const [p, q] of RUNS) {
-      const a = new ShapeBuilder('low');
-      const b = new ShapeBuilder('low');
-      hedgeRun(a, p, q, seeded(3));
-      refHedge(b, p, q, seeded(3));
-      const ga = a.build(false);
-      const gb = b.build(false);
-      for (const name of ['position', 'normal', 'color', 'surface']) {
-        expect(Array.from(ga.getAttribute(name).array), name).toEqual(
-          Array.from(gb.getAttribute(name).array),
-        );
+  it('ivy up a house is one patch planted at the foot of its wall and turned to face out, near and far', () => {
+    for (const lod of LODS)
+      for (const f of FACES) {
+        const s = new ShapeBuilder(lod);
+        ivyPart(s, f, 0.1, 0.4, 0.85, seeded(1));
+        expect(s.triangles).toBe(0);
+        const { woody } = plantingOf(s.build());
+        expect(woody.map((p) => p.id)).toEqual(['ivy']);
+        const p = woody[0]!;
+        const across = f.dir[0] === 'z' ? 0 : 2;
+        expect(p.at[across]).toBeCloseTo(0.25, 6);
+        expect(p.at[2 - across]).toBeCloseTo(f.plane, 6);
+        // (What faces +z in the plant looks out of the wall.)
+        const out = [Math.sin(p.yaw), Math.cos(p.yaw)];
+        const want = { 'x+': [1, 0], 'x-': [-1, 0], 'z+': [0, 1], 'z-': [0, -1] }[f.dir];
+        expect(out[0]).toBeCloseTo(want[0]!, 6);
+        expect(out[1]).toBeCloseTo(want[1]!, 6);
       }
-    }
   });
 
-  it('the far ivy writes nothing, as before', () => {
+  it('the far ivy of a wall writes nothing, as before', () => {
     const s = new ShapeBuilder('low');
-    ivyPart(s, FACES[0]!, 0.1, 0.4, 0.85, seeded(1));
+    ivyLeaves(s, FACES[0]!, 0.1, 0.4, 0.85, seeded(1));
     expect(s.triangles).toBe(0);
   });
 
-  it('near, the ivy and the hedge add leaf dabs', () => {
-    const ivyNow = new ShapeBuilder('high');
-    ivyPart(ivyNow, FACES[0]!, 0.1, 0.5, 1, seeded(2));
-    const ivyOld = new ShapeBuilder('high');
-    refIvy(ivyOld, FACES[0]!, 0.1, 0.5, 1, seeded(2));
-    expect(ivyNow.triangles).toBeGreaterThan(0);
-    expect(leafTriangles(ivyNow)).toBe(ivyNow.triangles);
-    const hedgeNow = new ShapeBuilder('high');
-    hedgeRun(hedgeNow, [0, 0], [1.5, 0], seeded(2));
-    const hedgeOld = new ShapeBuilder('high');
-    refHedge(hedgeOld, [0, 0], [1.5, 0], seeded(2));
-    expect(leafTriangles(hedgeNow)).toBeGreaterThan(leafTriangles(hedgeOld));
-    expect(leafTriangles(hedgeNow)).toBeGreaterThan(20);
+  it('near, it is all leaves', () => {
+    const ivy = new ShapeBuilder('high');
+    ivyLeaves(ivy, FACES[0]!, 0.1, 0.5, 1, seeded(2));
+    expect(ivy.triangles).toBeGreaterThan(0);
+    expect(leafTriangles(ivy)).toBe(ivy.triangles);
   });
 });
 
-describe('V2B grown homes with ivy and a hedge', () => {
+describe('a grown home with ivy and a hedge', () => {
   it('builds at both levels with the same attributes, and the far level is unchanged', () => {
     // Found once with `find()` (a stone-district cottage with ivy and a garden hedge).
     const id = 'cottage';
@@ -186,7 +176,8 @@ describe('V2B grown homes with ivy and a hedge', () => {
     const names = Object.keys(near.attributes).sort();
     expect(Object.keys(far.attributes).sort()).toEqual(names);
     expect(near.getAttribute('position').count).toBeGreaterThan(far.getAttribute('position').count);
-    // The far level, as recorded before V2B: its size and a checksum of its positions.
+    // The far level as recorded: its size and a checksum of its positions (new with its verge boards,
+    // posts and window frames).
     const pos = far.getAttribute('position').array;
     let sum = 0;
     for (let i = 0; i < pos.length; i++) sum += pos[i]! * ((i % 7) + 1);
@@ -198,25 +189,33 @@ describe('V2B grown homes with ivy and a hedge', () => {
       count: far.getAttribute('position').count,
       sum: Math.round(sum * 1000) / 1000,
     }).toEqual(FAR_SNAPSHOT);
-    // The near build still lays the garden hedge in dabs (size 0.09). Its ivy is leaves of its
-    // own now (`ivyNear`), no longer dabs of size 0.068, so the hedge alone is looked for here.
+    // Its garden hedge is planted, and its ivy is leaves of its own: neither is laid in dabs.
     dabCalls.length = 0;
-    kit.build({ ...opts, lod: 'high' });
-    expect(dabCalls.some((c) => c.size === 0.09)).toBe(true);
-    expect(dabCalls.some((c) => c.size === 0.068)).toBe(false);
+    const again = kit.build({ ...opts, lod: 'high' });
+    expect(plantingOf(again).woody.some((h) => h.id === 'hedge-box')).toBe(true);
+    expect(dabCalls.some((c) => c.size === 0.078 || c.size === 0.068)).toBe(false);
     dabCalls.length = 0;
   });
 });
 
-describe('V2B reed bed', () => {
-  it('keeps its far level and lays upright dabs near', () => {
+describe('the reed bed', () => {
+  it('keeps its far level and stands in bent blades near, well over the water', () => {
     const kit = kitById.get('reed-bed')!;
     const near = kit.build({ lod: 'high', seed: 163 });
     const far = kit.build({ lod: 'low', seed: 163 });
     expect(Object.keys(near.attributes).sort()).toEqual(Object.keys(far.attributes).sort());
     expect(far.getAttribute('position').count).toBeLessThan(near.getAttribute('position').count);
-    expect(dabCalls.some((c) => c.lift === 1 && c.count === 42)).toBe(true);
+    // Two dozen reeds and more, each standing clear of the bed and none wider than the bed is.
+    const pos = near.getAttribute('position');
+    const surf = near.getAttribute('surface');
+    let tall = 0;
+    for (let i = 0; i < pos.count; i++)
+      if (surf.getX(i) === SURFACE.leaf && pos.getY(i) > 0.15) {
+        tall++;
+        expect(Math.hypot(pos.getX(i), pos.getZ(i))).toBeLessThan(0.4);
+      }
+    expect(tall).toBeGreaterThan(24);
   });
 });
 
-const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 261, sum: 3592.158 };
+const FAR_SNAPSHOT = { id: 'cottage', style: 'stone', seed: 12, size: [3, 3], count: 351, sum: 4827.983 };

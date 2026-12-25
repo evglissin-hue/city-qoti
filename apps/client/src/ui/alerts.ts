@@ -33,12 +33,15 @@ import { FAMILY_WORD, inPlay, LIFE_ICON, priceText } from './village';
 import { seasonAlerts } from './seasonAlerts';
 import { markAlerts } from './scars';
 import { specializedLevelAlerts } from './specializedAlerts';
+import { turnAlerts } from './wilds/news';
 
 export type AlertAction =
   | { kind: 'building'; id: number }
   | { kind: 'wish'; id: number }
   | { kind: 'panel'; panel: string; page?: string }
   | { kind: 'place'; x: number; z: number }
+  /** What happened there: goes to the spot and opens the place's card on its other side. */
+  | { kind: 'memory'; x: number; z: number }
   | { kind: 'letter'; arc: string; step: number }
   | { kind: 'plan'; id: number }
   | { kind: 'request'; id: number }
@@ -247,6 +250,8 @@ export function computeAlerts(
   out.push(...seasonAlerts(m));
   // A mark's anniversary, on its eve and its day.
   out.push(...markAlerts(m));
+  // The one night of the year that is the valley's own, and the morning after it.
+  out.push(...turnAlerts(m));
   // A project stage's materials are in and no work day is called: the Hearth's to call.
   const project = m.project.value;
   const stage = project ? content.projectById.get(project.def)?.stages[project.stage] : undefined;
@@ -313,11 +318,31 @@ export function computeAlerts(
         ? (LIFE_ICON[l.kind.slice(5)] ?? 'heart')
         : l.kind === 'festival' || l.kind === 'gathering'
           ? 'festival'
-          : l.kind === 'shelf'
+          : l.kind === 'shelf' || l.kind === 'bench' || l.kind === 'memory'
             ? 'decor'
-            : 'letter',
+            : l.kind === 'meeting'
+              ? 'notes'
+              : l.kind === 'riddle'
+                ? 'eye'
+                : 'letter',
       text: l.text,
-      ...(l.at ? { action: { kind: 'place' as const, x: l.at[0], z: l.at[1] } } : {}),
+      ...(l.at
+        ? {
+            action: {
+              kind: l.kind === 'memory' ? ('memory' as const) : ('place' as const),
+              x: l.at[0],
+              z: l.at[1],
+            },
+          }
+        : {}),
+      // What the hall says opens the meeting, for as long as there is a petition to look at.
+      ...(l.kind === 'meeting' && m.meeting.value?.now
+        ? { action: { kind: 'panel' as const, panel: 'meeting' } }
+        : {}),
+      // What is asked about a riddle opens its board.
+      ...(l.kind === 'riddle' && m.riddle.value?.now
+        ? { action: { kind: 'panel' as const, panel: 'riddle' } }
+        : {}),
       // A new piece on the decor shelf: the line picks it up.
       ...(l.piece ? { action: { kind: 'tool' as const, tool: 'decor', variant: l.piece } } : {}),
     });

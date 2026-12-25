@@ -704,7 +704,9 @@ const run = {
       const p = await page([1920, 1080]);
       await p.goto(`${opts.base}/?backdrop=live&titleLight=${light}&quality=high`);
       await p.locator('.title-backdrop[data-backdrop="live"]').waitFor({ timeout: 180_000 });
-      await p.addStyleTag({ content: '.tf-surface, .title-still { visibility: hidden !important; }' });
+      await p.addStyleTag({
+        content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }',
+      });
       await p.waitForTimeout(20_000);
       const png = await p.screenshot({ type: 'png' });
       const webp = await p.evaluate(async (b64) => {
@@ -715,7 +717,7 @@ const run = {
         c.width = 1600;
         c.height = 900;
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        return c.toDataURL('image/webp', 0.72).split(',')[1];
+        return c.toDataURL('image/webp', 0.66).split(',')[1];
       }, png.toString('base64'));
       const file = join(root, 'apps/client/src/app/title/stills', `${light}.webp`);
       mkdirSync(dirname(file), { recursive: true });

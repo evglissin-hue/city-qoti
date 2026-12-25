@@ -8,7 +8,7 @@ import { artKitId, kitById } from './kits';
 import type { KitBuildOptions } from './kits/types';
 
 /** The far budget every non-home kit keeps (levels.test.ts) and a ceiling for the near build. */
-const FAR_BUDGET = 600;
+const FAR_BUDGET = 660;
 const NEAR_BUDGET = 9000;
 
 const defs = content.buildings.filter((b) => b.levels);

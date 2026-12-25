@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { content } from '@qoti/content';
 import { SIGN_SCALE, SIGN_SIZE } from './facade';
+import { plantingOf } from './geometry';
 import { kitById } from './kits';
+import { CENTERPIECE_BUDGET } from './kits/centerpieces';
 import { MASTER_EMBLEMS, POST_HANG } from './kits/masterSign';
 
 const tris = (id: string, opts: object = {}): number =>
@@ -80,26 +82,36 @@ describe('the master-sign kit (R3X)', () => {
 });
 
 describe('the carved stone and the ornamental tree (R3X)', () => {
-  const pieces: [id: string, def: { art: { kit: string; params?: unknown } }, radius: number][] = [
-    ['carved-stone', content.decorById.get('carved-stone')!, 0.3],
-    ['ornamental-tree', content.decorById.get('ornamental-tree')!, 0.4],
+  const pieces: [
+    id: string,
+    def: { art: { kit: string; params?: unknown } },
+    radius: number,
+    budget: number,
+  ][] = [
+    ['carved-stone', content.decorById.get('carved-stone')!, 0.3, 400],
+    ['ornamental-tree', content.decorById.get('ornamental-tree')!, 0.4, CENTERPIECE_BUDGET.near],
   ];
 
-  for (const [id, def, radius] of pieces) {
+  for (const [id, def, radius, budget] of pieces) {
     it(`${id}: its def points at its own kit, which builds within budget and on the ground`, () => {
       expect(def.art.kit).toBe(id);
       expect(def.art.params).toBeUndefined();
       expect(kitById.get(id)?.kind).toBe('decor');
       const n = tris(id);
       expect(n).toBeGreaterThan(60);
-      expect(n).toBeLessThan(400);
+      expect(n).toBeLessThan(budget);
       expect(tris(id, { lod: 'low' })).toBeLessThanOrEqual(n);
       const b = bounds(id);
       expect(b.min.y).toBeGreaterThanOrEqual(-0.001);
       // About the size of its neighbors: under a tile across, and no taller than a young tree.
       expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThanOrEqual(radius);
-      expect(b.max.y).toBeGreaterThan(0.3);
-      expect(b.max.y).toBeLessThan(1);
+      // The tree is planted in its urn, and is drawn with the valley's: its top is the plant's.
+      const top = plantingOf(kitById.get(id)!.build({})).woody.reduce(
+        (y, p) => Math.max(y, p.at[1] + p.size * bounds(p.id, { seed: p.seed }).max.y),
+        b.max.y,
+      );
+      expect(top).toBeGreaterThan(0.3);
+      expect(top).toBeLessThan(1);
     });
 
     it(`${id}: is deterministic and varies a little with its seed`, () => {

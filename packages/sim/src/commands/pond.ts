@@ -1,20 +1,24 @@
 // Ponds (C5.0 baseline; C5C owns them). docs/spec/10-world-and-building.md, Terrain rules (Ponds).
 // The Hearth digs fertile low land (grass or meadow at height 1 or less, fertility POND_FERTILITY or
 // more) down to level 0 and fills it with still water (`water` 3). Never on roads, buildings, fields
-// or decor, never while the water is frozen, and no pond grows past POND_MAX_TILES (the new tiles
-// and any pond they join). Standard valleys pay POND_COST coins a tile, booked as terraforming.
+// or decor, never where it would leave a door nobody can walk to, never while the water is frozen, and
+// no pond grows past POND_MAX_TILES (the new tiles and any pond they join). Standard valleys pay
+// POND_COST coins a tile, booked as terraforming.
 // Trees, worn ground and walkers' routes go (networkVersion), charm counts it as water in view and
 // the habitats as wetland. Ponds freeze with the river (isFrozen).
 import { MAP_SIZE, PENNIES_PER_COIN, TERRAFORM_MAX_TILES, TILE_FP } from '../constants';
 import type { LayerName, RejectReason, WorldState } from '../contracts';
 import { Terrain, tilesRect, Water } from '../map/layers';
+import { pondShutsDoor } from '../rules/doorShut';
 import { MAX_DECOR_RADIUS } from '../rules/geometry';
 import { isStandard } from '../state/hamlet';
+import { reachOf } from '../state/reach';
 import { worldIndex } from '../state/worldIndex';
 import { book, spendBlocked } from '../systems/economy/api';
 import { emitMoney } from '../systems/economy/emit';
 import { isFrozen } from '../systems/seasons/api';
 import { refreshStairs } from '../systems/traffic/streets';
+import { deed, felledDeed, takeBack } from '../systems/wilds/deeds';
 import { checkTiles, type HandlerFor, tilesChangedFor, worldChanged } from './util';
 
 const S = MAP_SIZE;
@@ -84,6 +88,8 @@ export function pondBlocked(state: WorldState, tiles: [number, number][]): Rejec
     }
   }
   if (pondSizeAfter(state, list) > POND_MAX_TILES) return 'TOO_MANY';
+  if (isStandard(state) && pondShutsDoor(reader, state.buildings, state.decor, tiles, reachOf(state)))
+    return 'CUT_OFF';
   return spendBlocked(state, pondCost(list.length));
 }
 
@@ -126,6 +132,7 @@ export const fill: HandlerFor<'terrain.fill'> = {
   apply(state, _seat, cmd, ctx) {
     const m = state.map;
     const list = distinct(cmd.tiles).sort((a, b) => a - b);
+    takeBack(state, 'pond-dug', list.length);
     for (const i of list) {
       const x = i % S;
       // The lowest land neighbor (tiles filled earlier in this order count), at most 1; 0 with none.
@@ -157,11 +164,13 @@ export const pond: HandlerFor<'terrain.pond'> = {
     const m = state.map;
     const layers: LayerName[] = ['water', 'terrain', 'height'];
     const list = distinct(cmd.tiles);
+    deed(state, 'pond-dug', list.length);
     for (const i of list) {
       m.water[i] = Water.pond;
       m.terrain[i] = Terrain.water;
       m.height[i] = 0;
       if (m.tree[i]) {
+        felledDeed(state, i);
         m.tree[i] = 0;
         if (!layers.includes('tree')) layers.push('tree');
       }

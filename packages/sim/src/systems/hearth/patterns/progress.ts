@@ -601,10 +601,11 @@ const EXPLAINERS = new Map<string, Explainer>([
   ['wellGathering', wellGathering],
 ]);
 
-/** The closest attempt at each page not yet found, for the Pattern Book. */
-export function patternProgress(state: WorldState): PatternProgressView[] {
+/** The closest attempt at each page not yet found, for the Pattern Book; at these alone when they are named. */
+export function patternProgress(state: WorldState, only?: readonly string[]): PatternProgressView[] {
   const out: PatternProgressView[] = [];
   for (const def of content.patterns) {
+    if (only && !only.includes(def.id)) continue;
     if (!rankAtLeast(state, def.rank) || state.hearth.discovered.some((d) => d.pattern === def.id)) continue;
     const explain = EXPLAINERS.get(def.detector);
     const a = explain?.(state, def);

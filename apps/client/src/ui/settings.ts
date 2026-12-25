@@ -1,4 +1,4 @@
-// Per-player settings: UI scale and reduced motion. Stored in localStorage behind try/catch so
+// Per-player settings: UI scale, reduced motion, the picture's ink. Stored in localStorage behind try/catch so
 // the game still works when storage throws (private windows, blocked site data).
 
 export interface UiSettings {
@@ -16,6 +16,17 @@ export interface UiSettings {
    * On by default; the settings panel has the switch.
    */
   shareFrameTimes: boolean;
+  /** How strongly the picture's ink lines are drawn (render/pen.ts), 0 none to 1 as drawn. */
+  inkLines: number;
+}
+
+/** The ink's three strengths, as Settings offers them. */
+export const INK_STRENGTHS = [0, 0.55, 1] as const;
+
+/** The nearest of the ink's strengths. */
+export function clampInk(v: unknown): number {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : 1;
+  return INK_STRENGTHS.reduce((best, k) => (Math.abs(k - n) < Math.abs(best - n) ? k : best), 1);
 }
 
 const KEY = 'qoti.settings.v1';
@@ -25,6 +36,7 @@ const DEFAULTS: UiSettings = {
   editionInFeed: false,
   teaBreak: true,
   shareFrameTimes: true,
+  inkLines: 1,
 };
 
 export function clampScale(v: number): number {
@@ -43,6 +55,7 @@ export function loadSettings(): UiSettings {
       editionInFeed: parsed.editionInFeed === true,
       teaBreak: parsed.teaBreak !== false,
       shareFrameTimes: parsed.shareFrameTimes !== false,
+      inkLines: clampInk(parsed.inkLines),
     };
   } catch {
     return { ...DEFAULTS };

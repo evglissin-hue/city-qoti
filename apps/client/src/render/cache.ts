@@ -27,9 +27,11 @@ import {
   Mesh,
   NearestFilter,
   OneFactor,
+  RedFormat,
   RGBAFormat,
   ShaderMaterial,
   SrcAlphaFactor,
+  UnsignedByteType,
   WebGLRenderTarget,
   ZeroFactor,
   type Camera,
@@ -38,6 +40,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { MOVING_LAYER } from './layerTags';
+import { PEN_GLSL } from './pen';
 import { colorTarget, FULLSCREEN_VERTEX, fullScreenTriangle, type LeanFrame } from './post';
 import { refineJitter, type RefineJitter } from './refine';
 
@@ -119,6 +122,41 @@ const COPY_FRAGMENT = /* glsl */ `
   void main() {
     gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0);
     gl_FragDepth = texture2D(tDepth, vUv).r;
+  }
+`;
+
+/**
+ * The restore: the kept picture under the pen's sheet of lines (`tLines`, pen.ts), and its depth.
+ * The lines go down here, under the moving layers, so nobody walks behind a wall's outline.
+ */
+const RESTORE_FRAGMENT = /* glsl */ `
+  uniform sampler2D tColor;
+  uniform sampler2D tDepth;
+  uniform sampler2D tLines;
+  uniform float uLines;
+  ${PEN_GLSL}
+  varying vec2 vUv;
+  void main() {
+    vec3 c = texture2D(tColor, vUv).rgb;
+    if (uLines > 0.5) c = qPenLay(c, texture2D(tLines, vUv).r);
+    gl_FragColor = vec4(c, 1.0);
+    gl_FragDepth = texture2D(tDepth, vUv).r;
+  }
+`;
+
+/**
+ * The static layers' lines, once a still frame: the pen at five places inside the pixel, so a line
+ * has a soft edge at any pixel ratio (the depth has none of its own).
+ */
+const LINES_FRAGMENT = /* glsl */ `
+  ${PEN_GLSL}
+  varying vec2 vUv;
+  void main() {
+    vec2 h = uPenPx * 0.42;
+    float a = qPenAt(vUv) * 0.32
+      + (qPenAt(vUv + vec2(h.x, h.y * 0.45)) + qPenAt(vUv + vec2(-h.x * 0.45, h.y))
+      + qPenAt(vUv + vec2(-h.x, -h.y * 0.45)) + qPenAt(vUv + vec2(h.x * 0.45, -h.y))) * 0.17;
+    gl_FragColor = vec4(a, 0.0, 0.0, 1.0);
   }
 `;
 
@@ -219,10 +257,15 @@ const SKY_GLSL = /* glsl */ `
 const RESTORE_SKY_FRAGMENT = /* glsl */ `
   uniform sampler2D tColor;
   uniform sampler2D tDepth;
+  uniform sampler2D tLines;
+  uniform float uLines;
+  ${PEN_GLSL}
   ${SKY_GLSL}
   varying vec2 vUv;
   void main() {
-    gl_FragColor = vec4(texture2D(tColor, vUv).rgb * stillSky(vUv), 1.0);
+    vec3 c = texture2D(tColor, vUv).rgb * stillSky(vUv);
+    if (uLines > 0.5) c = qPenLay(c, texture2D(tLines, vUv).r);
+    gl_FragColor = vec4(c, 1.0);
     gl_FragDepth = texture2D(tDepth, vUv).r;
   }
 `;
@@ -343,7 +386,20 @@ export class StillCache {
    * the scene on the moving layer, drawn before everything else, and only shows on idle frames.
    */
   readonly restore: Mesh;
-  private readonly restoreMaterial = copyMaterial('StillRestore');
+  /** The pen's sheet for the kept picture (pen.ts), and what draws it (made with the first). */
+  private lines: WebGLRenderTarget | null = null;
+  private linesPass: ShaderMaterial | null = null;
+  private readonly lineUniforms = {
+    tLines: { value: null as Texture | null },
+    uLines: { value: 0 },
+    uPenInk: { value: null as unknown },
+  };
+  private readonly restoreMaterial = (() => {
+    const m = copyMaterial('StillRestore');
+    m.fragmentShader = RESTORE_FRAGMENT;
+    Object.assign(m.uniforms, this.lineUniforms);
+    return m;
+  })();
   private readonly capture = copyMaterial('StillCapture');
   private target: WebGLRenderTarget | null = null;
   private aoTarget: WebGLRenderTarget | null = null;
@@ -391,7 +447,7 @@ export class StillCache {
   private readonly restoreSky = (() => {
     const m = copyMaterial('StillRestoreSky');
     m.fragmentShader = RESTORE_SKY_FRAGMENT;
-    Object.assign(m.uniforms, this.skyUniforms);
+    Object.assign(m.uniforms, this.skyUniforms, this.lineUniforms);
     return m;
   })();
   private readonly showSky = passMaterial('StillShowSky', SHOW_SKY_FRAGMENT, {
@@ -550,10 +606,43 @@ export class StillCache {
     this.capture.uniforms.tColor!.value = color.texture;
     this.capture.uniforms.tDepth!.value = src.depthTexture;
     frame.pass(this.capture, this.target);
+    this.drawLines(frame);
     this.key = key;
     this.renders++;
     this.stamp++;
     this.showPicture();
+  }
+
+  /** Draws the kept picture's lines from its depth, once a still frame (none with the pen down). */
+  private drawLines(frame: LeanFrame): void {
+    const u = this.lineUniforms;
+    u.uPenInk.value = frame.pen.uPenInk.value;
+    const t = this.target;
+    if (!t || frame.pen.uPenWeight.value.x <= 0) {
+      u.uLines.value = 0;
+      return;
+    }
+    if (!this.lines || this.lines.width !== t.width || this.lines.height !== t.height) {
+      this.lines?.dispose();
+      this.lines = new WebGLRenderTarget(t.width, t.height, {
+        format: RedFormat,
+        type: UnsignedByteType,
+        depthBuffer: false,
+        stencilBuffer: false,
+        minFilter: LinearFilter,
+        magFilter: LinearFilter,
+        generateMipmaps: false,
+      });
+    }
+    this.linesPass ??= passMaterial('StillLines', LINES_FRAGMENT, {
+      ...frame.pen,
+      tPenDepth: { value: null },
+    });
+    this.linesPass.uniforms.tPenDepth!.value = t.depthTexture;
+    frame.pass(this.linesPass, this.lines);
+    this.linesPass.uniforms.tPenDepth!.value = null;
+    u.tLines.value = this.lines.texture;
+    u.uLines.value = 1;
   }
 
   /**
@@ -753,6 +842,9 @@ export class StillCache {
     this.skySum?.dispose();
     this.skyPass = this.skySum = null;
     this.target?.dispose();
+    this.lines?.dispose();
+    this.linesPass?.dispose();
+    this.lines = this.linesPass = null;
     this.aoTarget?.dispose();
     this.aoPass?.dispose();
     this.shown?.dispose();

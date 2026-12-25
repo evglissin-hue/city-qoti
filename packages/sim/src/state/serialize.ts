@@ -81,6 +81,14 @@ interface SaveFile {
   districts: WorldState['districts'];
   agreements: WorldState['agreements'];
   tourism: WorldState['tourism'];
+  table: WorldState['table'];
+  walk: WorldState['walk'];
+  keepsakes: WorldState['keepsakes'];
+  riddle: WorldState['riddle'];
+  meeting: WorldState['meeting'];
+  hand: WorldState['hand'];
+  wilds: WorldState['wilds'];
+  duets: WorldState['duets'];
   /** Absent until the first calling is earned. */
   calling?: string;
 }
@@ -162,6 +170,14 @@ export function serialize(state: WorldState): Uint8Array {
     districts: state.districts,
     agreements: state.agreements,
     tourism: state.tourism,
+    table: state.table,
+    walk: state.walk,
+    keepsakes: state.keepsakes,
+    riddle: state.riddle,
+    meeting: state.meeting,
+    hand: state.hand,
+    wilds: state.wilds,
+    duets: state.duets,
     ...(state.calling !== undefined && { calling: state.calling }),
   };
   // mtime 0 keeps the bytes a pure function of the state.
@@ -291,6 +307,14 @@ function build(save: SaveFile): WorldState {
     districts: { list: [...save.districts.list].sort(byId) },
     agreements: { ...save.agreements, list: [...save.agreements.list].sort(byId) },
     tourism: { ...save.tourism, guests: [...save.tourism.guests].sort(byId) },
+    table: save.table,
+    walk: { ...save.walk, noticed: [...save.walk.noticed].sort(byId) },
+    keepsakes: save.keepsakes,
+    riddle: save.riddle,
+    meeting: save.meeting,
+    hand: save.hand,
+    wilds: save.wilds,
+    duets: save.duets,
     ...(save.calling !== undefined && { calling: save.calling }),
   };
 }

@@ -12,7 +12,7 @@
 // than its tip, so overlapping dabs read as separate strokes up close. Every random draw happens for
 // every dab whatever the options, so gaps and thinning only ever remove dabs, in a fixed order. The
 // signature is the contract; options are added at the end, never renamed or reordered.
-import { Color } from 'three';
+import { fromHsl, toHsl } from './colorMath';
 import { seeded, type ShapeBuilder, type V3 } from './geometry';
 import { SURFACE } from './surface';
 
@@ -65,14 +65,13 @@ const HOLES = 3;
 /** Draws per dab from the random stream, whatever the options (so thinning never reshuffles). */
 const DRAWS = 12;
 
-const tmp = new Color();
 const hsl = { h: 0, s: 0, l: 0 };
 
 const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
 
 /** A color from HSL, as sRGB hex (three's `Color` works in the working color space). */
 function hexFromHsl(h: number, s: number, l: number): number {
-  return tmp.setHSL(((h % 1) + 1) % 1, clamp(s, 0, 1), clamp(l, 0.02, 0.96)).getHex();
+  return fromHsl(h, clamp(s, 0, 1), clamp(l, 0.02, 0.96));
 }
 
 /**
@@ -82,7 +81,7 @@ function hexFromHsl(h: number, s: number, l: number): number {
  * swap between the two levels does not pop.
  */
 export function dabTint(color: number, ny: number, skyLighten: number): number {
-  tmp.setHex(color).getHSL(hsl);
+  toHsl(color, hsl);
   const up = clamp(ny, -1, 1);
   // The underside a little deeper and cooler (0.16, was 0.11), so a crown has a shaded belly.
   const l = hsl.l + skyLighten * (up > 0 ? 0.15 : 0.16) * up;
@@ -102,9 +101,9 @@ function lightCap(l: number): number {
 
 /** A tint, held at its swatch's light tone at most (the wander and the sky together never pass it). */
 function capLight(hex: number, swatch: number): number {
-  tmp.setHex(swatch).getHSL(hsl);
+  toHsl(swatch, hsl);
   const cap = lightCap(hsl.l);
-  tmp.setHex(hex).getHSL(hsl);
+  toHsl(hex, hsl);
   return hsl.l <= cap ? hex : hexFromHsl(hsl.h, hsl.s, cap);
 }
 
@@ -313,14 +312,14 @@ export function brushDabs(b: ShapeBuilder, blobs: readonly DabBlob[], opts: DabO
       // it, the flat triangle's tip riding proud of a round mass), so the outline stays round.
       if (lift <= 0) for (const c of [tip, b0, b1]) hug(c, bl.center, bl.radii);
       // Its tint: the blob's color, wandering a little, shaded lighter toward the sky.
-      tmp.setHex(bl.color).getHSL(hsl);
+      toHsl(bl.color, hsl);
       const wander = hexFromHsl(
         hsl.h + (r[11]! - 0.5) * 0.07 * opts.tintSpread,
         hsl.s + (r[3]! - 0.5) * 0.18 * opts.tintSpread,
         hsl.l + (r[10]! - 0.5) * 0.12 * opts.tintSpread + (r[4]! - 0.5) * 0.06 * opts.tintSpread,
       );
       const tipHex = capLight(dabTint(wander, ny, opts.skyLighten), bl.color);
-      tmp.setHex(tipHex).getHSL(hsl);
+      toHsl(tipHex, hsl);
       // The root a little deeper (0.86, was 0.9), so each dab reads as one stroke up close.
       const rootHex = hexFromHsl(hsl.h, hsl.s, hsl.l * 0.86);
       b.triN(tip, b0, b1, [nx, ny, nz], tipHex, rootHex, rootHex, [fx, fy, fz]);

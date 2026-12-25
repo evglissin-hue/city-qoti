@@ -854,9 +854,12 @@ function halo(c: Cx, text: string, fs: number, k = 0.22): void {
   g.strokeText(text, 0, 0);
 }
 
-/** A place's or street's lettering: its size in pixels, with the font set on the context. */
-function labelFont(c: Cx, kind: 'place' | 'street'): number {
-  const fs = Math.max(11, c.sc * (kind === 'place' ? 1.6 : 1.25));
+/** What is lettered where it is: a place, a street, or something the valley left (in the water's own ink). */
+type LocalLabel = 'place' | 'street' | 'wild';
+
+/** Such a label's size in pixels, with the font set on the context. */
+function labelFont(c: Cx, kind: LocalLabel): number {
+  const fs = Math.max(11, c.sc * (kind === 'place' ? 1.6 : kind === 'wild' ? 1.4 : 1.25));
   c.g.font = kind === 'place' ? `700 ${fs}px ${MAP_FONT}` : `italic 400 ${fs}px ${MAP_FONT}`;
   return fs;
 }
@@ -864,14 +867,7 @@ function labelFont(c: Cx, kind: 'place' | 'street'): number {
 /** Where a label sits on the sheet, with its halo and a little air: an axis-aligned box in pixels. */
 type LabelBox = [x0: number, y0: number, x1: number, y1: number];
 
-function labelBox(
-  c: Cx,
-  text: string,
-  x: number,
-  z: number,
-  angle: number,
-  kind: 'place' | 'street',
-): LabelBox {
+function labelBox(c: Cx, text: string, x: number, z: number, angle: number, kind: LocalLabel): LabelBox {
   const fs = labelFont(c, kind);
   const w = c.g.measureText(text).width + fs * 0.6;
   const h = fs * 1.3;
@@ -884,14 +880,7 @@ function labelBox(
   return [c.P.x - hw, c.P.y - hh, c.P.x + hw, c.P.y + hh];
 }
 
-function placeLabel(
-  c: Cx,
-  text: string,
-  x: number,
-  z: number,
-  angle: number,
-  kind: 'place' | 'street',
-): void {
+function placeLabel(c: Cx, text: string, x: number, z: number, angle: number, kind: LocalLabel): void {
   const { g, P } = c;
   const fs = labelFont(c, kind);
   g.textAlign = 'center';
@@ -901,7 +890,7 @@ function placeLabel(
   g.translate(P.x, P.y);
   g.rotate(upright(angle));
   halo(c, text, fs);
-  ink(g, 'fill', K.ink, 1);
+  ink(g, 'fill', kind === 'wild' ? K.waterInk : K.ink, 1);
   g.fillText(text, 0, 0);
   g.restore();
 }
@@ -1097,6 +1086,55 @@ function labels(c: Cx): void {
   }
 }
 
+/**
+ * A small red bow, tied on the map where something happened: whoever drew it knew the place. One a place,
+ * its loops filled, and over the lettering, as a thing tied on lies over what is printed.
+ */
+function bows(c: Cx): void {
+  const { g, P, sc } = c;
+  const at = c.inp.remembers;
+  if (!at) return;
+  const r = Math.max(3.6, sc * 0.62);
+  g.lineJoin = 'round';
+  for (let i = 0; i + 1 < at.length; i += 2) {
+    P.at(at[i]!, at[i + 1]!);
+    const { x, y } = P;
+    const loop = (side: number): void => {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + side * r * 0.7, y - r * 1.25, x + side * r * 1.35, y - r * 0.55);
+      g.quadraticCurveTo(x + side * r * 1.45, y + r * 0.35, x, y);
+    };
+    const tails = (): void => {
+      g.beginPath();
+      g.moveTo(x - r * 0.75, y + r * 1.35);
+      g.quadraticCurveTo(x - r * 0.35, y + r * 0.5, x, y);
+      g.quadraticCurveTo(x + r * 0.35, y + r * 0.5, x + r * 0.8, y + r * 1.2);
+    };
+    ink(g, 'stroke', K.halo, 0.95);
+    g.lineWidth = r * 0.95;
+    for (const side of [-1, 1]) {
+      loop(side);
+      g.stroke();
+    }
+    tails();
+    g.stroke();
+    ink(g, 'stroke', K.berry, 1);
+    g.lineWidth = r * 0.36;
+    tails();
+    g.stroke();
+    ink(g, 'fill', K.berry, 1);
+    for (const side of [-1, 1]) {
+      loop(side);
+      g.fill();
+    }
+    ink(g, 'fill', K.roofInk, 1);
+    g.beginPath();
+    g.arc(x, y, r * 0.3, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 // 11. Border, compass, scale -------------------------------------------------------------------
 
 function border(c: Cx): void {
@@ -1276,6 +1314,7 @@ export function drawMap(g: Ctx, inp: EndpaperInput, size: number, opts: DrawOpts
   run('plans', plans);
   run('inks', (cx) => inkLayer(cx, cx.inp.inks.goods, 5));
   run('labels', labels);
+  run('bows', bows);
   run('border', border);
 }
 

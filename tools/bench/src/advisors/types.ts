@@ -4,6 +4,7 @@
 // at 09:00 and 15:00 in `slot` order, like one person dropping in twice a day.
 import type { Turn, ValleySettings, WorldState } from '@qoti/sim';
 import type { DayLine } from '../autoplay';
+import type { Hamlet } from '../hamlet';
 import type { Planner } from '../planner';
 
 /** The two seats' lanes: the Ledger's (seat 0) and the Hearth's (seat 1). */
@@ -54,6 +55,17 @@ export interface AutoplayOptions {
   onDay?: (w: WorldState, line: DayLine) => void;
   /** Called at every hourly look, where the health watch also looks (the playability audit reads here). */
   onHour?: (w: WorldState) => void;
+  /**
+   * Two people who play what is on the table on top of the town these advisors build (`pair/`). Absent,
+   * nobody sits down to it and the run is what it always was.
+   */
+  pair?: Pair;
+}
+
+/** What the run asks of the two at the table: to sit down once, and to look up after every turn. */
+export interface Pair {
+  sitDown(h: Hamlet): void;
+  turn(h: Hamlet): void;
 }
 
 export interface Visit {

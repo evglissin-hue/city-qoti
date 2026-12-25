@@ -1,7 +1,41 @@
-export { mixHex, seeded, ShapeBuilder, vary, type V3 } from './geometry';
+export {
+  mixHex,
+  plantingOf,
+  seeded,
+  setPlanting,
+  ShapeBuilder,
+  vary,
+  type Planted,
+  type Planting,
+  type Sown,
+  type V3,
+} from './geometry';
+export {
+  HERB_CELL,
+  HERB_FRAME,
+  HERB_GRID,
+  HERB_SHAPES,
+  HerbPainter,
+  HERBS,
+  herbSheets,
+  type Herb,
+  type HerbId,
+} from './herbs';
+export { PLANTINGS, POT_LOOKS } from './kits/beds';
+export { CLIMB, CLIMB_SHAPES, IVY } from './kits/climbers';
+export { CLIPPED, CLIPPED_SHAPES } from './kits/clippedBox';
+export { HEDGE_LENGTHS, HEDGE_PART, HEDGE_SHAPES } from './kits/hedges';
+export { LAND, LAND_LINE, LEDGE_HALF } from './kits/land';
+export { SHRUB_BLOOMS } from './kits/nature';
+export { GROWN_SHAPES, SHAPE, type TreeShape } from './kits/treeForms';
+export { TREE_YEAR } from './kits/trees';
 export {
   decodeHomeGlow,
   GLOW_DIAL,
+  GLOW_DOOR_AJAR,
+  GLOW_SHOP,
+  GLOW_DOOR_SHUT,
+  DOORS_AJAR,
   GLOW_SHUTTER_OPEN,
   GLOW_SHUTTER_SEAM,
   GLOW_SHUTTER_SHUT,
@@ -14,7 +48,7 @@ export {
 } from './homeCodes';
 export { GRIME, GRIME_HEIGHT, MOSS, weatherAmounts, weatherGeometry } from './weathering';
 export { brushDabs, type DabBlob, type DabOptions } from './dabs';
-export { CARD_SURFACE, cardOfSurface, cardSurface, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
+export { LEAF_KIND, LEAF_MASK_GLSL, leafMaskAtlas } from './leafCard';
 export {
   ANCHOR_NAMES,
   anchorsFor,
@@ -83,12 +117,29 @@ export {
   type KitPart,
 } from './kits';
 export { MASTER_EMBLEMS } from './kits/masterSign';
-export { ROWING_BOAT_DRAFT } from './kits/garden';
+export { BOAT_LOOKS, ROWING_BOAT_DRAFT } from './kits/boats';
 export { EAVES_KINDS, EAVES_TOP, eavesHooks, type EavesKind } from './kits/homes';
 export { plaqueGeometry, ROSETTE_COLORS, rosetteGeometry } from './kits/show';
 export type { AnchorPoint, AnchorRect, AnchorRun } from './kits/types';
 export type { AnimalKind } from './kits/types';
-export { animalArt, standingAnimal, type AnimalLevel, type AnimalArt } from './kits/animals';
+export {
+  animalArt,
+  standingAnimal,
+  type AnimalArt,
+  type AnimalGuise,
+  type AnimalLevel,
+} from './kits/animals';
+export {
+  fowlArt,
+  HEN_COATS,
+  newFowlMatrices,
+  newFowlPose,
+  poseFowl,
+  type FowlArt,
+  type FowlKind,
+  type FowlMatrices,
+  type FowlPose,
+} from './kits/fowl';
 export {
   DOG_VARIANTS,
   dogArt,
@@ -180,6 +231,9 @@ export {
   type FlierKind,
   type StorkArt,
 } from './kits/birds';
+export { SPADE_TOP, spadeArt, WATERFOWL, waterfowlArt, type Waterfowl } from './kits/birdPaint';
+export { catCoat, catNear, catPose, type CatPose } from './kits/cats';
+export { FLYERS, flyerParts, swimmerParts, SWIMMERS } from './kits/smallOnes';
 export {
   DEER,
   FOX,
@@ -197,6 +251,8 @@ export {
 export {
   blendRabbit,
   DEER_GRAZE,
+  buckAntlers,
+  deerCoat,
   deerGraze,
   foxPaw,
   foxPounce,
@@ -210,6 +266,8 @@ export {
   newRabbitPose,
   newWildFrame,
   poseDeer,
+  poseStock,
+  poseWhole,
   poseFox,
   poseHeron,
   poseRabbit,
@@ -245,7 +303,86 @@ export {
 export { orchardTree, seasonOf } from './kits/village';
 export { backGarden } from './kits/gardens';
 export { businessParams, type BusinessLevel } from './kits/business';
+export {
+  BATHING_TREAD,
+  bathingSteps,
+  bathingTreads,
+  type BoardPapers,
+  CUSTOM_PIECES,
+  customPiece,
+  type CustomPiece,
+  INN_LAMP,
+  stallSheet,
+  STREET_LINE_TOP,
+  streetLine,
+  TOLL_LAMP,
+  WATTLE_RUN,
+} from './kits/customs';
+export { hen } from './kits/details';
+export {
+  hang,
+  ROPE_HEX,
+  ROPE_LAY,
+  ROPE_SIDES,
+  ropeHex,
+  ropeLine,
+  ropeOut,
+  ropeRun,
+  ropeTube,
+  turnOf,
+} from './rope';
+export {
+  bentBed,
+  bentGeometry,
+  bentKind,
+  bentOf,
+  boughGeometry,
+  ropeCoil,
+  ropePeg,
+  shears,
+  shearsGeometry,
+  type Bent,
+  type BentKind,
+} from './kits/duets';
+export {
+  BELL_PIVOT,
+  BELL_ROPES,
+  bellFrame,
+  bellGeometry,
+  BELLS3,
+  clapperGeometry,
+  sallyGeometry,
+} from './kits/duetBells';
+export {
+  BOW_LIES,
+  bowGeometry,
+  bowLoop,
+  POST_TALL,
+  RIBBON,
+  RIBBON_DARK,
+  ribbonPost,
+} from './kits/duetBridge';
+export { taperCrock, taperGeometry } from './kits/duetLamps';
+export {
+  chalkRing,
+  OAK_HEAP,
+  OAK_HOLE,
+  oakClod,
+  oakFill,
+  oakHeap,
+  oakHole,
+  oakRail,
+  oakRoots,
+  oakSpade,
+  oakSpadeful,
+  oakStake,
+  SPADE_LONG,
+} from './kits/duetOak';
+export { oakSapling, SAPLING_TALL, type SaplingAge } from './kits/duetSapling';
+export { PLAQUE_FACES, type PlaqueFace } from './kits/duetPlates';
 export { farmWorkSpots, HIVE_STEP, pickReach, type WorkSpot } from './kits/farms';
+export { PIECE_LINE } from './kits/waterside';
+export { lightStake } from './kits/wildsSigns';
 export { apiaryWorkSpots } from './kits/trades';
 export {
   FOLK_COLORS,
@@ -310,6 +447,7 @@ export { LANTERN_LIGHT } from './kits/instruments';
 export { stookGeometry, stubbleTileGeometry, WHEAT_ROWS, wheatTileGeometry } from './kits/fields';
 export { constructionGeometry, upgradeScaffold, type ConstructionOptions } from './kits/construction';
 export { beaconFlameGeometry, projectPennantGeometry } from './kits/projects';
+export { riddlePiece, type RiddlePiece } from './kits/riddle';
 export { ACCENT_SWATCHES, ROOF_MATERIALS, ROOF_SWATCHES, WALL_SWATCHES } from './kits/style';
 export {
   clampStoreys,
@@ -330,6 +468,7 @@ export {
   RIG,
   RIG_PIVOTS,
   RigBuilder,
+  SPINE_PIVOT,
   jointRing,
   type Channel,
   type Joint,
@@ -342,6 +481,7 @@ export {
   createKitMaterial,
   createLeanKitMaterial,
   createResidentMaterial,
+  FIGURE_INK,
   FUR_ATTRIBUTE,
   FUR_SIZE,
   GAIT_ATTRIBUTE,
@@ -355,6 +495,7 @@ export {
   packFur,
   packFurPair,
   packScale,
+  patchFigureEdge,
   patchKitShader,
   SEASON_LOOK,
   setKitMaterialHooks,
@@ -371,6 +512,7 @@ export {
   type Season,
   residentSnowFactor,
 } from './materials';
+export { DRESS, GLAZE, isPaneCode, paneCode, readPane, type PaneLook } from './panes';
 export { HOLD_PAPER, packGaitAux, SIT_GROUND, STAND, WALK_HELD, type StandAct } from './materials';
 export { GREET, SIT_MOUTH, SLEEP } from './materials';
 export {
@@ -389,6 +531,7 @@ export {
 export { HAND_PROPS, handPropTool, TOOL_GRIPS, type HandPropKind } from './kits/handProps';
 export { FIDDLE_CHIN, HELD, type HeldPose } from './armPoses';
 export {
+  type ArmPose,
   legBack,
   legCycle,
   legReach,
@@ -448,6 +591,7 @@ export {
   type SurfaceMapping,
   type SurfaceName,
 } from './surface';
+export { bonfireFlame } from './kits/fires';
 export {
   BAND_STAGE,
   BONFIRE_FLAME,
@@ -480,6 +624,15 @@ export {
   weddingArch,
 } from './kits/moments';
 export { gatheringPieces, TEA_TABLE, type GatheringPiece } from './kits/gatherings';
+export {
+  HOOK,
+  KEEPSAKE_SHAPES,
+  keepsakeKitId,
+  perchesOn,
+  STAKE,
+  STAKE_SUNK,
+  type Perch,
+} from './kits/keepsakes';
 export { fitModules, moduleAnchors } from './kits/modules';
 export {
   BRAZIER_FIRE,
@@ -495,3 +648,17 @@ export {
   type LampLight,
   type PieceRest,
 } from './kits/lamplight';
+export { packRunLook, readRunLook, RUN_HANDS, RUN_KINDS, RunEnd, type RunLook } from './kits/runLook';
+export { FENCE_ROPE, GATE_IN_WALL, RUN_KINDS_OF } from './kits/fences';
+export { BENCH_BACKS, BENCH_FINISHES, BENCH_LOOKS } from './kits/seats';
+export { STORE_LOOKS } from './kits/stores';
+export {
+  DECK_LOOKS,
+  HAMMOCK_LOOKS,
+  PICNIC_LOOKS,
+  SEESAW_LOOKS,
+  SWING_LOOKS,
+  SWING_SEAT_LOOKS,
+  TABLE_LOOKS,
+} from './kits/leisure';
+export { BOARD_LOOKS, POST_LOOKS, SIGN_LOOKS, VANE_LOOKS } from './kits/signs';

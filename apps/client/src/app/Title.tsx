@@ -19,6 +19,7 @@ import {
   type NewValleyForm,
 } from './title/actions';
 import { TitleBackdrop } from './title/Backdrop';
+import { Hillock, Post } from './title/Fingerpost';
 import { Menu, type MenuPrimary } from './title/Menu';
 import { NewValley } from './title/NewValley';
 import { MARK_MENU, titleLight, type Framing } from './title/shared';
@@ -203,18 +204,21 @@ export function Title({
       class={`title-screen title-front${light === 'dusk' ? ' lamplight' : ''}`}
       data-light={light}
       data-step={step}
+      data-invited={step === 'menu' && invited ? '' : undefined}
     >
       <TitleBackdrop light={light} framing={FRAMING} />
+      <Hillock />
       <div class="tf-surface">
         <header class={`tf-head${compact ? ' is-compact' : ''}`}>
           <Wordmark />
           {!compact && (
-            <>
+            <div class="tf-plank enamel">
               <p class="tagline">{copy.title.tagline}</p>
-              <p class="welcome muted">{welcome}</p>
-            </>
+              <p class="welcome">{welcome}</p>
+            </div>
           )}
         </header>
+        {!compact && <Post />}
         <div class="tf-body">
           {step === 'menu' && (
             <>

@@ -1,4 +1,5 @@
 // Code predicates for Barnaby Ashcombe's arc (registered in conditions/code.ts).
+import { Flags } from '../../map/layers';
 import type { WorldState } from '../../contracts';
 
 /** A raid has been telegraphed (its signs are up) or one has already come. */
@@ -21,9 +22,9 @@ export function dressedWall(state: WorldState): boolean {
   return false;
 }
 
-/** A road crosses water somewhere (a bridge). */
+/** A road crosses water somewhere (a bridge: stepping stones the river left are nobody's work). */
 export function bridgeBuilt(state: WorldState): boolean {
-  const { road, water } = state.map;
-  for (let i = 0; i < road.length; i++) if (road[i] && water[i]) return true;
+  const { road, water, flags } = state.map;
+  for (let i = 0; i < road.length; i++) if (road[i] && water[i] && !(flags[i]! & Flags.ford)) return true;
   return false;
 }

@@ -1,4 +1,4 @@
-import { artKitId, kitById, palette } from '@qoti/art';
+import { artKitId, kitById } from '@qoti/art';
 import { drawDef } from '../defs';
 import type { BuildingView } from '@qoti/sim';
 import {
@@ -12,35 +12,25 @@ import {
   Vector3,
 } from 'three';
 import { buildingKitOptions, buildingMatrix, standLevel } from '../kitGeometry';
+import { boardPaint, onSignFace, paintBoard } from '../signBoard';
 import type { LayerContext, RenderLayer } from './types';
 
-const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
-
-/** Letters sign text onto a little painted board (ink on paper, a thin border). */
-function signTexture(text: string, aspect: number): CanvasTexture {
-  const h = 64;
-  const w = Math.max(64, Math.round(h * aspect));
+/** Letters sign text onto a little painted board, by the hand that letters the shops (render/signBoard.ts). */
+function signTexture(text: string, aspect: number, id: number): CanvasTexture {
+  const h = 128;
+  const w = Math.max(128, Math.round(h * aspect));
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
+  const t = new CanvasTexture(c);
   const g = c.getContext('2d');
   if (g) {
-    g.fillStyle = css(palette.paper);
-    g.fillRect(0, 0, w, h);
-    g.strokeStyle = css(palette.inkSoft);
-    g.lineWidth = 3;
-    g.strokeRect(4, 4, w - 8, h - 8);
-    g.fillStyle = css(palette.ink);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    let size = 40;
-    do {
-      g.font = `bold ${size}px "Alegreya", Georgia, serif`;
-      size -= 2;
-    } while (size > 12 && g.measureText(text).width > w - 18);
-    g.fillText(text, w / 2, h / 2 + 2);
+    paintBoard(g, 0, 0, w, h, text, boardPaint(id));
+    onSignFace(() => {
+      paintBoard(g, 0, 0, w, h, text, boardPaint(id));
+      t.needsUpdate = true;
+    });
   }
-  const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 4;
   return t;
@@ -82,7 +72,7 @@ export function signsLayer(): RenderLayer {
     const sign = kit?.anchors?.(buildingKitOptions(b)).sign;
     if (!sign) return dropped;
     const material = new MeshStandardMaterial({
-      map: signTexture(text, sign.width / sign.height),
+      map: signTexture(text, sign.width / sign.height, b.id),
       roughness: 0.9,
       polygonOffset: true,
       polygonOffsetFactor: -2,

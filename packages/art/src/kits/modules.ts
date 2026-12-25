@@ -6,12 +6,14 @@
 // the paint, so a module matches the district style it lands on. Both levels: the builder draws
 // the far versions at 'low'.
 import { Color, type BufferGeometry } from 'three';
-import { seeded, ShapeBuilder, vary, type V3 } from '../geometry';
+import { plantingOf, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { beam } from '../shapes';
 import { SURFACE } from '../surface';
+import { sow } from './blooms';
 import { bayWindow, ivyPart } from './details';
 import { dormerPart, faceBox, porchPart, windowPart, type Face } from './parts';
+import { bulbOf, sortOf } from './sorts';
 import { customOf, FLOWERS } from './style';
 import { mergeFlat } from './vehicles';
 import type { KitAnchors, KitBuildOptions } from './types';
@@ -345,11 +347,11 @@ export function fitModules(base: BufferGeometry, opts: KitBuildOptions | undefin
         faceBox(s, side, u - 0.008, y, d - 0.02, u + 0.008, y + 0.17, d - 0.005, trim);
       }
       for (const u of [mid - half, mid + half]) faceBox(s, side, u - 0.01, y, 0, u + 0.01, y + 0.17, d, trim);
-      s.surface(SURFACE.flowers);
       for (let i = 0; i < 3; i++) {
         const u = mid - half + 0.1 + i * ((2 * half - 0.2) / 2);
-        const q = side.dir === 'x+' ? [fit.x1 + d - 0.012, y + 0.2, u] : [fit.x0 - d + 0.012, y + 0.2, u];
-        s.blob(q[0]!, q[1]!, q[2]!, 0.035, 0.03, 0.035, FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, 0);
+        const x = side.dir === 'x+' ? fit.x1 + d - 0.02 : fit.x0 - d + 0.02;
+        const low = sortOf(FLOWERS[Math.floor(rnd() * FLOWERS.length)]!, 0, rnd());
+        sow(s, low, [x, y + 0.17, u], 0.14, rnd());
       }
     });
     s.surface(SURFACE.timber);
@@ -462,12 +464,13 @@ export function fitModules(base: BufferGeometry, opts: KitBuildOptions | undefin
               f.dir === 'z+'
                 ? [u, y0 - 0.01, f.plane + 0.04]
                 : [f.plane + (f.dir === 'x+' ? 0.04 : -0.04), y0 - 0.01, u];
-            s.blob(q[0]!, q[1]!, q[2]!, 0.03, 0.025, 0.03, vary(palette.leaf, rnd, 0.6), 0);
-            s.surface(SURFACE.flowers);
+            s.blob(q[0]!, q[1]!, q[2]!, 0.03, 0.018, 0.03, vary(palette.leaf, rnd, 0.6), 0);
             const seeded = FLOWERS[Math.floor(rnd() * FLOWERS.length)]!;
             const pick = bloom ?? seeded;
-            s.blob(q[0]!, q[1]! + 0.02, q[2]!, 0.02, 0.018, 0.02, pick, 0);
-            s.surface(SURFACE.leaf);
+            const at: V3 = [q[0]!, y0 - 0.02, q[2]!];
+            sow(s, sortOf(pick, 0, rnd()), at, 0.12 + 0.03 * rnd(), rnd());
+            const bulb = bulbOf(pick, rnd());
+            if (i % 2) sow(s, bulb, at, bulb.tall * 0.62, rnd());
           }
         }
       }
@@ -479,8 +482,13 @@ export function fitModules(base: BufferGeometry, opts: KitBuildOptions | undefin
     if (side) ivyPart(s, side, fit.z1 - 0.45, fit.z1 + 0.02, eave - 0.05, rnd);
   }
   s.surface(SURFACE.plain);
-  if (s.triangles === 0) return g;
   const add = s.build();
+  // (Ivy is planted, not drawn: a module of nothing else has no faces and still something to hand on.)
+  const { woody, sown } = plantingOf(add);
+  if (s.triangles === 0 && woody.length === 0 && sown.length === 0) {
+    add.dispose();
+    return g;
+  }
   const merged = mergeFlat([g, add]);
   g.dispose();
   add.dispose();

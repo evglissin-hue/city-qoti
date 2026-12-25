@@ -60,9 +60,17 @@ export const Road = { none: 0, path: 1, lane: 2, street: 3, avenue: 4 } as const
  * `stairs` on a path tile that climbs one level. `evening` on a road tile
  * marked an evening street (road.setEvening; 19-evenings.md, Evening streets). It lives here, beside
  * `stairs`, not in the road layer's spare bits: the road layer's value is compared and indexed as a
- * road kind in over a hundred places. road.remove clears it with the road.
+ * road kind in over a hundred places. road.remove clears it with the road. `ford` on a path tile over water
+ * that is stepping stones the river left, and no bridge anybody built (systems/wilds/turns/stones.ts).
  */
-export const Flags = { floodplain: 1, valleyGate: 2, startArea: 4, stairs: 8, evening: 16 } as const;
+export const Flags = {
+  floodplain: 1,
+  valleyGate: 2,
+  startArea: 4,
+  stairs: 8,
+  evening: 16,
+  ford: 32,
+} as const;
 
 /**
  * Tree layer value: species * 8 + stage, stage 0 sapling to 3 mature. The species numbers are

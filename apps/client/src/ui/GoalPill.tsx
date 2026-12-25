@@ -1,11 +1,18 @@
-// Playtest round seven ("overall goal should be clearer"): the next thing the County asks, in words
-// with a slim progress bar, beside the rank pennant in both lenses. It follows the Charter goals,
-// then the trial that seals the Charter, then rests. Hover lists every goal; a click opens the
-// board (or the trial card).
-import { calendar, DAYS_PER_SEASON, TRIAL_RAID_DAY, type CharterView, type TrialView } from '@qoti/sim';
+// What the County asks next, in words: the Charter's goals, then the trial that seals it, then rest. The
+// card on the table carries the goal of the day and how far along the Charter is (ui/table), and the
+// rank's hover lists the lot, so the pill itself stands in the top bar only for the one thing worth a
+// sign of its own: a Charter with every goal met, ready to sign.
+import { useComputed } from '@preact/signals';
+import {
+  calendar,
+  DAYS_PER_SEASON,
+  TICKS_PER_HOUR,
+  TRIAL_RAID_DAY,
+  type CharterView,
+  type TrialView,
+} from '@qoti/sim';
 import type { Session } from '../app/session';
-import { isQuiet, openCard } from './cards';
-import { CHAPTER_CHARTER, chapterName } from './chapter';
+import { chapterName } from './chapter';
 import { Glyph } from './icons';
 import { daysToDusk, duskWords, isMuster } from './panels/trialWords';
 import { whenWord } from './seasons';
@@ -186,43 +193,43 @@ function joinWords(list: string[]): string {
   return list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
 }
 
-export function GoalPill({ session }: { session: Session }) {
-  const m = session.mirror;
-  const line = goalLine(m.charter.value, m.trial.value, m.tick.value, m.settings.value.threat === 'peaceful');
-  if (!line) return null;
-  const open = line.opens === 'chapter' ? session.ui.chapter.value : session.ui.panel.value === line.opens;
-  const callings = m.charter.value?.callings ?? [];
-  const title = [
+/** Everything the County has to say now, a line each: the goal or the trial, the goals, the callings. */
+export function goalHover(line: GoalLine, callings: readonly { name: string }[] = []): string {
+  return [
     line.text + (line.count ? ` (${line.count.replace('/', ' of ')} goals)` : ''),
     ...line.detail,
     ...(callings.length ? [`Callings: ${joinWords(callings.map((c) => c.name))}.`] : []),
   ].join('\n');
+}
+
+/** What the County asks next, for a piece of the bar: read when the Charter or the trial moves, and on the hour. */
+export function useGoalLine(session: Session): GoalLine | null {
+  const m = session.mirror;
+  void useComputed(() => Math.floor(m.tick.value / TICKS_PER_HOUR)).value;
+  return goalLine(m.charter.value, m.trial.value, m.tick.peek(), m.settings.value.threat === 'peaceful');
+}
+
+/** The sign that goes up when every goal of the Charter is met. */
+export function GoalPill({ session }: { session: Session }) {
+  const m = session.mirror;
+  const line = useGoalLine(session);
+  if (!line?.ready) return null;
+  const open = session.ui.panel.value === 'charter';
   return (
     <button
       type="button"
-      class={`goal-pill tone-${line.tone} ${line.ready ? 'ready' : ''} ${open ? 'open' : ''}`}
+      class={`goal-pill tone-${line.tone} ready ${open ? 'open' : ''}`}
       data-testid="goal-pill"
-      title={`${title}\nClick for the ${line.opens === 'trial' ? 'trial' : line.opens === 'chapter' ? 'chapter' : 'Charter board'}.`}
-      onClick={() => {
-        if (line.opens === 'chapter') {
-          // A chapter waiting in the pile opens on this click; an open one closes.
-          const waiting = isQuiet(session, 'chapter');
-          openCard(session.ui, 'chapter');
-          if (!waiting && !open) session.ui.chapterOf.value = line.chapter ?? CHAPTER_CHARTER;
-          session.ui.chapter.value = waiting ? true : !open;
-        } else session.ui.panel.value = open ? null : line.opens;
-      }}
+      title={`${goalHover(line, m.charter.value?.callings)}\nOpens the Charter board.`}
+      onClick={() => (session.ui.panel.value = open ? null : 'charter')}
     >
-      <Glyph id={line.tone === 'trial' ? 'trial' : 'charter'} />
+      <Glyph id="charter" />
       <span class="goal-body">
         <span class="goal-head">
           <span class="goal-name">{line.name}</span>
-          {line.count && <span class="goal-count">{line.count}</span>}
+          <span class="goal-count">{line.count}</span>
         </span>
         <span class="goal-words">{line.words}</span>
-        <span class="goal-bar" aria-hidden="true">
-          <i style={{ width: `${Math.round(Math.min(1, Math.max(0, line.progress)) * 100)}%` }} />
-        </span>
       </span>
     </button>
   );

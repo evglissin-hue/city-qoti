@@ -47,8 +47,8 @@ export function levelFor(
  * Level swaps waiting their turn (buildings, where a swap may build geometry): the nearest go
  * first, at most MAX_SWAPS_PER_FRAME and SWAP_BUDGET_MS a frame, so a zoom never stalls a frame.
  */
-export class SwapQueue {
-  private readonly want = new Map<number, { level: Level; distance: number }>();
+export class SwapQueue<L extends string = Level> {
+  private readonly want = new Map<number, { level: L; distance: number }>();
 
   constructor(
     private readonly maxPerFrame = MAX_SWAPS_PER_FRAME,
@@ -61,7 +61,7 @@ export class SwapQueue {
   }
 
   /** Item `id` wants `level` (it is `distance` from the camera). */
-  set(id: number, level: Level, distance: number): void {
+  set(id: number, level: L, distance: number): void {
     this.want.set(id, { level, distance });
   }
 
@@ -78,7 +78,7 @@ export class SwapQueue {
    * Applies the nearest swaps through `apply`, within the frame's limits (`all` ignores them, for
    * the first look after a load). Returns how many ran.
    */
-  drain(apply: (id: number, level: Level) => void, all = false): number {
+  drain(apply: (id: number, level: L) => void, all = false): number {
     if (this.want.size === 0) return 0;
     const order = [...this.want].sort((a, b) => a[1].distance - b[1].distance);
     const start = this.clock();

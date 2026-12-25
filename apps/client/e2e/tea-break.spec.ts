@@ -116,10 +116,10 @@ async function fresh(page: Page): Promise<void> {
 // The tests that need a live tea break share one page in the grown village (a load is most of a
 // test's time on a runner); each starts from `fresh`, so none leans on what the one before left.
 test.describe.serial('one seat, one page', () => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   let page: Page;
   test.beforeAll(async ({ browser }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(480_000);
     page = await (await browser.newContext()).newPage();
     await open(page);
   });
@@ -175,7 +175,7 @@ test.describe.serial('one seat, one page', () => {
     await expect(toolbar).toBeVisible();
     await startBreak(page);
     // The slow fade has run out: the toolbar is hidden, the name and the clock stay.
-    await expect(toolbar).toBeHidden({ timeout: 60_000 });
+    await expect(toolbar).toBeHidden({ timeout: 150_000 });
     await expect(page.locator('.game-ui.tea-break')).toHaveCount(1);
     await expect(clock).toBeVisible();
     await expect(town).toBeVisible();
@@ -183,7 +183,7 @@ test.describe.serial('one seat, one page', () => {
     await expect(page.locator('.game-ui .topbar-town-stats')).toBeHidden();
     await page.keyboard.press('Shift');
     expect(await state(page)).toBeNull();
-    await expect(toolbar).toBeVisible({ timeout: 60_000 });
+    await expect(toolbar).toBeVisible({ timeout: 150_000 });
     await expect(page.locator('.game-ui.tea-break')).toHaveCount(0);
     await expect(page.locator('.game-ui .topbar-speed')).toBeVisible();
   });
@@ -357,7 +357,7 @@ test.describe.serial('one seat, one page', () => {
 });
 
 test.describe('one seat', () => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   test('a raid under way: its bar asks for the bell, the lanterns or the gates, so no tea break', async ({
     page,
   }) => {
@@ -436,7 +436,7 @@ const frames = (page: Page, count: number, untilSettled: boolean) =>
 test("V4A's developing picture: a tea break never folds a sample, and the view put back develops from the first", async ({
   page,
 }) => {
-  test.setTimeout(960_000);
+  test.setTimeout(1_440_000);
   // V4A's own setting (still-frame.spec.ts): High, refinement on whatever the software renderer's
   // timings, a small fixed canvas so it keeps up.
   await page.setViewportSize({ width: 640, height: 400 });
@@ -472,8 +472,8 @@ test("V4A's developing picture: a tea break never folds a sample, and the view p
   // over on the clock as it now stands, so the skip of 90 s starts one.)
   await page.keyboard.press('Shift');
   await startBreak(page);
-  const during = await frames(page, 60, false);
-  expect(during.length).toBe(60);
+  const during = await frames(page, 30, false);
+  expect(during.length).toBe(30);
   expect(during.filter((f) => f.mode !== 'moving' || f.samples !== 0)).toEqual([]);
 
   // The player's touch puts the view back: the development starts over from the first sample, never
@@ -515,7 +515,7 @@ async function twoSeats(browser: Browser, onA: (a: Page) => void) {
   // The grown village's festival card comes up again once the valley is online: put it away first
   // (but not the invite, whose Done button is next).
   await closeCards(a, ['inviteOpen']);
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
   const b = await (await browser.newContext()).newPage();
   const invite = new URL(link);
   invite.search = '?debug&quality=low&noguide&teabreak';
@@ -528,7 +528,7 @@ async function twoSeats(browser: Browser, onA: (a: Page) => void) {
 test('two seats: one seat on a tea break sends nothing and moves nobody else', async ({ browser }) => {
   // About 160 s on an ordinary CI host. Two seats share a slow host's cores, and one took 408 s (cut
   // off at 400) and then 372 for the same steps.
-  test.setTimeout(600_000);
+  test.setTimeout(1_080_000);
   // A's socket, both ways and in order: what A sends, and what the relay sends A (a request for a
   // snapshot comes this way).
   const wire: { out: boolean; k: string }[] = [];

@@ -17,6 +17,7 @@ import {
   SURFACE_LAYERS,
   surfaceDef,
   SURFACES,
+  WARM_SURFACE,
 } from './surface';
 
 const OPTS = { size: [2, 2] as [number, number], entrance: [1, 1] as [number, number] };
@@ -167,7 +168,7 @@ describe('ShapeBuilder surfaces (V1.0)', () => {
     }
   });
 
-  it('survive merging, and rigged pieces are plain', () => {
+  it('survive merging, and a beast is plain and warm: nothing laid on it, and snow melts there', () => {
     const brick = new ShapeBuilder().surface(SURFACE.brick).box(0, 0, 0, 1, 1, 1, 0xffffff).build();
     // The cart now carries wood ids, so plain stand-ins check that a part without ids merges as 0.
     const plainBox = (): ReturnType<ShapeBuilder['build']> =>
@@ -178,9 +179,12 @@ describe('ShapeBuilder surfaces (V1.0)', () => {
     expect(ids.length).toBe(merged.getAttribute('position').count);
     const start = parts[0]!.getAttribute('position').count;
     expect(ids.slice(start, start + 36).every((v) => v === SURFACE.brick)).toBe(true);
-    expect(ids.filter((v) => v !== 0).length).toBe(36);
+    expect(ids.filter((v) => v !== 0 && v !== WARM_SURFACE).length).toBe(36);
     const pony = standingAnimal('pony', 0).getAttribute('surface');
-    expect(Array.from(pony.array).every((v) => v === 0)).toBe(true);
+    expect(Array.from(pony.array).every((v) => v === WARM_SURFACE)).toBe(true);
+    // (A mark among the free ids: over the table's rows, under the leaf cards'.)
+    expect(WARM_SURFACE).toBeGreaterThanOrEqual(SURFACE_LAYERS);
+    expect(WARM_SURFACE).toBeLessThan(32);
     // Buildings swap between levels in one batch: both carry the same attributes.
     const cottage = kitById.get('cottage')!;
     const high = Object.keys(cottage.build({ ...OPTS, lod: 'high' }).attributes).sort();

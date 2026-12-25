@@ -12,7 +12,8 @@ import { scoreChunks } from '../../src/systems/nature/habitats';
 import { applyTurn, createTickCtx } from '../../src/turn';
 import { rejection, run } from '../helpers';
 import { expectMoneyInvariant, moneySnapshot } from '../money';
-import { addDecorAt } from '../fixtures/seasonsPlace';
+import { doorFront } from '../../src/rules/reach';
+import { addDecorAt, placeFree } from '../fixtures/seasonsPlace';
 import { EMPTY_CHUNK, EX, EZ, natureFixture } from '../fixtures/nature';
 
 const S = MAP_SIZE;
@@ -75,6 +76,27 @@ describe('ponds', () => {
     s.weather.river = { frozen: true, frozenTick: s.tick };
     expect(at(14, 1)).toBe('FROZEN');
     expect(isFrozen(s)).toBe(true);
+  });
+
+  it('never leave a door nobody can walk to', () => {
+    const s = lowland();
+    // A cottage on the empty grass, a few steps from the storehouse whose porters call there.
+    placeFree(s, 'storehouse', EX + 1, EZ + 1);
+    const home = placeFree(s, 'cottage', EX + 8, EZ + 6);
+    const step = doorFront(home);
+    const [x, z] = [step % S, Math.floor(step / S)];
+    const beside = [step - 1, step + 1, step - S, step + S].filter((t) => !s.map.occupant[t]);
+    const [way, ...rest] = beside as [number, ...number[]];
+    const dig = (t: number) => rejection(run(s, { t: 'terrain.pond', tiles: [[t % S, Math.floor(t / S)]] }));
+    expect(dig(step), 'the step itself').toBe('CUT_OFF');
+    // With hedge on every other side of the step there is one way left onto it.
+    for (const t of rest) addDecorAt(s, 'hedge', (t % S) + 0.5, Math.floor(t / S) + 0.5);
+    s.networkVersion += 1;
+    expect(dig(way), 'the last way to it').toBe('CUT_OFF');
+    // Where there is another way round, it is only a pond. So it is where there is nobody to be shut in.
+    expect(dig(z * S + x + 4 * S)).toBeUndefined();
+    s.settings.mode = 'sandbox';
+    expect(dig(way)).toBeUndefined();
   });
 
   it('count as water in view for charm', () => {

@@ -1,19 +1,22 @@
 import { DEBUG } from '../app/debug';
+import { duetStage } from '../app/duet';
 import type { Session } from '../app/session';
+import { strollUi } from '../app/stroll';
 import { cardQueue, lamplit, waitingWords, waitsBehind } from './cards';
 import { BookTabs } from './BookTabs';
 import { BuilderNote } from './BuilderNote';
 import { DebugOverlay, Dialogs, InviteDialog, Toasts } from './Overlays';
+import { DuetInvitation, DuetStage } from './duet/Duet';
 import { EmoteBubbles, EmoteWheel } from './Emotes';
 import { minimapShown } from './Minimap';
 import { panels } from './panels';
-import { PostPile } from './Post';
 import { PresenceLabels } from './Presence';
 import { RemovalConfirm } from './RemovalConfirm';
 import { HelpOverlay, SettingsPanel } from './SettingsPanel';
 import { Toolbar } from './Toolbar';
 import { Tips } from './Tips';
 import { TopBar } from './TopBar';
+import { StrollView } from './walk/StrollView';
 import './styles/game';
 import { seasonKey } from './seasons';
 
@@ -38,6 +41,33 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
       </div>
     );
   }
+  // Both hands full: something that takes two has the whole window (ui/duet/).
+  const act = duetStage.value;
+  if (act)
+    return (
+      <div class={`game-ui season-${seasonKey(session.mirror.tick.value)}`}>
+        <DuetStage session={session} at={act} />
+        <EmoteBubbles session={session} />
+        <Toasts session={session} />
+      </div>
+    );
+  // Out on the evening walk there is the street, and what one might say of it.
+  if (strollUi.value) {
+    const out = session.mirror.tick.value;
+    return (
+      <div class={`game-ui strolling season-${seasonKey(out)} ${lamplit(out) ? 'lamplight' : ''}`}>
+        <StrollView session={session} />
+        <DuetInvitation session={session} />
+        <Toasts session={session} />
+        <Dialogs session={session} />
+        <EmoteWheel session={session} />
+        <EmoteBubbles session={session} />
+        <HelpOverlay session={session} />
+        <BuilderNote session={session} />
+        {DEBUG && !CLEAN && <DebugOverlay session={session} />}
+      </div>
+    );
+  }
   // The paper takes a faint tint of the season.
   const tick = session.mirror.tick.value;
   const season = seasonKey(tick);
@@ -56,7 +86,7 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
         ))}
       <PresenceLabels session={session} />
       <TopBar session={session} onLeave={onLeave} />
-      {/* The left feed steps aside while a book is open, so only one thing talks at a time. */}
+      {/* The left column steps aside while a book is open, so only one thing talks at a time. */}
       {!book && (
         <aside class="side left">
           {panels
@@ -109,7 +139,6 @@ export function GameUI({ session, onLeave }: { session: Session; onLeave: () => 
           <span>{waitingWords(queue.length - 1)}</span>
         </div>
       )}
-      <PostPile session={session} />
       <Tips />
       {DEBUG && !CLEAN && <DebugOverlay session={session} />}
     </div>

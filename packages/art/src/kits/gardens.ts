@@ -10,16 +10,18 @@
 // Params: `sides` (4 chars for the north, east, south and west edges: 'p' the backs of row houses,
 // 'g' another garden, 'r' a road, 'o' open), `walls` (a subset of 'nesw'), `style` ('brick',
 // 'plaster', 'stone', 'timber' or '' for the district) and `season` (0 spring to 3 winter).
-import { mixHex, seeded, vary, type ShapeBuilder } from '../geometry';
+import { seeded, vary, type ShapeBuilder } from '../geometry';
 import { palette } from '../palette';
-import { beam } from '../shapes';
 import { SURFACE } from '../surface';
 import { flowerBorder, gate, hedgeRun, hen, postAndRail as postRail, washingLine } from './details';
+import { afterwards, gardenerOf, theirs } from './gardeners';
+import { around, fits, overlap, spot, type Plan, type Rect } from './gardenPlan';
+import { vegPlot, type Crop } from './kitchen';
 import { bench, picket, wattle } from './props';
 import { roofPart } from './roofs';
 import { kitBuilder } from './parts';
 import type { Kit, KitBuildOptions } from './types';
-import { orchardTree, seasonOf } from './village';
+import { orchardTree, YARD_TREES } from './village';
 
 /** The kit's default lot, for the gallery: 3 x 3. */
 const DEFAULT_SIZE: [number, number] = [3, 3];
@@ -38,17 +40,10 @@ const INSET: Record<WallKind, number> = {
   wattle: 0.1,
 };
 
-interface Rect {
-  x0: number;
-  z0: number;
-  x1: number;
-  z1: number;
-}
-
 type P2 = [number, number];
 
 const PLASTERS = [palette.plasterCream, palette.plasterRose, palette.plasterSage, palette.plasterButter];
-const SHED_PAINTS = [0x8a6f58, 0x8a6f58, 0x7f9a86, 0xa9b9bd, 0xc9b78a];
+const SHED_PAINTS = [0xa58a72, 0xa58a72, 0x7f9a86, 0xa9b9bd, 0xc9b78a];
 const FENCE_PAINTS = [palette.white, 0x9fb7a8, 0xb9c6d0, 0xe4d6b0];
 
 /** The outer wall kind for a district style, by seed. */
@@ -134,29 +129,6 @@ function masonry(
   s.surface(SURFACE.plain);
 }
 
-/** A hedge taller than the plain run: a dark core and a row of lumps on top. */
-function hedgeTall(s: ShapeBuilder, a: P2, b: P2, rnd: () => number): void {
-  bar(s, a, b, 0.065, 0, 0.27, vary(0x3f6a33, rnd, 0.4));
-  hedgeRun(s, a, b, rnd);
-  s.nearOnly(() => {
-    const len = dist(a, b);
-    const n = Math.max(2, Math.round(len / 0.15));
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      s.blob(
-        a[0] + (b[0] - a[0]) * t,
-        0.26,
-        a[1] + (b[1] - a[1]) * t,
-        0.085,
-        0.06,
-        0.085,
-        vary(0x5f8c45, rnd, 0.8),
-        0,
-      );
-    }
-  });
-}
-
 /** One straight run of a wall kind. */
 function wallRun(s: ShapeBuilder, kind: WallKind, a: P2, b: P2, rnd: () => number, tone: number): void {
   switch (kind) {
@@ -200,7 +172,7 @@ function wallRun(s: ShapeBuilder, kind: WallKind, a: P2, b: P2, rnd: () => numbe
       return;
     }
     case 'hedge':
-      hedgeTall(s, a, b, rnd);
+      hedgeRun(s, a, b, rnd, 1.12);
       return;
     case 'hedgeLow':
       hedgeRun(s, a, b, rnd);
@@ -269,57 +241,7 @@ function edgeWall(
   }
 }
 
-// --- Layout -------------------------------------------------------------------------------------
-
-function overlap(a: Rect, b: Rect, gap = 0.04): boolean {
-  return a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.z0 < b.z1 + gap && b.z0 < a.z1 + gap;
-}
-
-const around = (cx: number, cz: number, hx: number, hz: number): Rect => ({
-  x0: cx - hx,
-  z0: cz - hz,
-  x1: cx + hx,
-  z1: cz + hz,
-});
-
 type Item = 'shed' | 'tree' | 'veg' | 'line' | 'border' | 'bench' | 'hens';
-
-interface Plan {
-  s: ShapeBuilder;
-  rnd: () => number;
-  /** The free region: inside the walls' reach. */
-  region: Rect;
-  placed: Rect[];
-  w: number;
-  d: number;
-  sides: string;
-  walls: string;
-  season: number;
-}
-
-function fits(plan: Plan, r: Rect): boolean {
-  const g = plan.region;
-  if (r.x0 < g.x0 - 1e-6 || r.z0 < g.z0 - 1e-6 || r.x1 > g.x1 + 1e-6 || r.z1 > g.z1 + 1e-6) return false;
-  return !plan.placed.some((p) => overlap(r, p));
-}
-
-/** Tries random spots for a rect of the given size until one is free; null when none is. */
-function spot(plan: Plan, hx: number, hz: number, tries = 24): Rect | null {
-  const g = plan.region;
-  const spanX = g.x1 - g.x0 - hx * 2;
-  const spanZ = g.z1 - g.z0 - hz * 2;
-  if (spanX < -1e-6 || spanZ < -1e-6) return null;
-  for (let i = 0; i < tries; i++) {
-    const r = around(
-      g.x0 + hx + Math.max(0, spanX) * plan.rnd(),
-      g.z0 + hz + Math.max(0, spanZ) * plan.rnd(),
-      hx,
-      hz,
-    );
-    if (fits(plan, r)) return r;
-  }
-  return null;
-}
 
 // --- The pieces ---------------------------------------------------------------------------------
 
@@ -350,7 +272,7 @@ function shed(plan: Plan, cx: number, cz: number, f: P2): Rect {
   const H = 0.32 + rnd() * 0.04;
   s.surface(SURFACE.stone);
   box(-W - 0.012, 0, -D - 0.012, W + 0.012, 0.03, D + 0.012, 0x8f877a);
-  s.surface(paint === 0x8a6f58 ? SURFACE.woodGrain : SURFACE.paintedWood);
+  s.surface(paint === 0xa58a72 ? SURFACE.woodGrain : SURFACE.paintedWood);
   box(-W, 0.03, -D, W, H, D, boards);
   // The door, boarded, with a batten across and a ring handle; a small window beside it.
   s.nearOnly(() => {
@@ -373,7 +295,7 @@ function shed(plan: Plan, cx: number, cz: number, f: P2): Rect {
   // Always a pent roof, sloping to the door (at a shed's size a gable's verge board
   // stood out like a flag). The draw the gable's choice used is kept, so the stream is unchanged.
   rnd();
-  const color = vary(0x7a6a5a, rnd, 0.4);
+  const color = vary(0x978676, rnd, 0.4);
   const p = at(-W - 0.05, -D - 0.03);
   const q = at(W + 0.05, D + 0.06);
   roofPart(s, {
@@ -415,79 +337,17 @@ function butt(plan: Plan, x: number, z: number, hex: number): void {
   });
 }
 
-/** Vegetable rows for the season: seedlings, full rows, pumpkins among cabbages, or bare ridges. */
-function vegBed(plan: Plan, r: Rect): void {
-  const { s, rnd, season } = plan;
+/** A vegetable plot, a crop to a row; `only` in the garden of somebody who is very fond of one thing. */
+function vegBed(plan: Plan, r: Rect, only?: Crop): void {
   const alongX = r.x1 - r.x0 >= r.z1 - r.z0;
-  s.surface(SURFACE.dirt);
-  s.rbox(r.x0, 0, r.z0, r.x1, 0.032, r.z1, vary(palette.soil, rnd, 0.4), 0.015);
-  s.surface(SURFACE.plain);
-  const across = alongX ? r.z1 - r.z0 : r.x1 - r.x0;
-  const len = alongX ? r.x1 - r.x0 : r.z1 - r.z0;
-  const rows = Math.max(2, Math.round(across / 0.15));
-  s.detail(() => {
-    for (let k = 0; k < rows; k++) {
-      const c = (alongX ? r.z0 : r.x0) + (across * (k + 0.5)) / rows;
-      const n = Math.max(2, Math.round(len / 0.14));
-      // A ridge of earth under each row.
-      const ridge = (alongX ? r.x0 : r.z0) + 0.02;
-      const ridgeEnd = (alongX ? r.x1 : r.z1) - 0.02;
-      if (alongX) s.box(ridge, 0.032, c - 0.025, ridgeEnd, 0.052, c + 0.025, vary(palette.soil, rnd, 0.8));
-      else s.box(c - 0.025, 0.032, ridge, c + 0.025, 0.052, ridgeEnd, vary(palette.soil, rnd, 0.8));
-      const kind = k % 3;
-      for (let i = 0; i < n; i++) {
-        const a = (alongX ? r.x0 : r.z0) + (len * (i + 0.5)) / n;
-        const x = alongX ? a : c;
-        const z = alongX ? c : a;
-        const jx = (rnd() - 0.5) * 0.02;
-        if (season === 0) {
-          if (i % 2 === 0) s.blob(x + jx, 0.06, z, 0.014, 0.018, 0.014, vary(0x9ccc6a, rnd, 0.8), 0);
-        } else if (season === 3) {
-          if (kind === 1 && i % 2 === 0)
-            s.cylinder(x, z, 0.008, 0.014, 0.05, 0.1, vary(0x7f9a7a, rnd, 0.6), 4);
-        } else if (kind === 0) {
-          const cab = season === 2 ? vary(0x6f8f55, rnd, 0.8) : vary(0x7fae4e, rnd, 0.8);
-          s.blob(x + jx, 0.075, z, 0.05, 0.04, 0.05, cab, 0);
-        } else if (kind === 1) {
-          s.cylinder(x, z, 0.012, 0.02, 0.05, 0.14, vary(0x8fbf6a, rnd, 0.6), 4);
-        } else if (season === 2) {
-          s.blob(x, 0.07, z, 0.045, 0.04, 0.045, vary(palette.autumnGold, rnd, 0.8), 0);
-        } else {
-          s.blob(x, 0.065, z, 0.03, 0.03, 0.03, vary(0x6f9a4a, rnd, 1.2), 0);
-        }
-      }
-    }
-    // A cane wigwam of beans at one end in summer and autumn.
-    if ((season === 1 || season === 2) && across > 0.4) {
-      const bx = alongX ? r.x1 - 0.1 : (r.x0 + r.x1) / 2;
-      const bz = alongX ? (r.z0 + r.z1) / 2 : r.z1 - 0.1;
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2 + 0.4;
-        beam(s, [bx + Math.cos(a) * 0.07, 0.03, bz + Math.sin(a) * 0.07], [bx, 0.3, bz], 0.006, 0x9a7a52);
-      }
-      s.blob(bx, 0.17, bz, 0.06, 0.1, 0.06, vary(0x6fa04a, rnd, 0.8), 0);
-    }
-  });
+  const seed = Math.floor(plan.rnd() * 1e6);
+  vegPlot(plan.s, r.x0, r.z0, r.x1, r.z1, seed, { alongX, ...(only ? { only } : {}) });
 }
 
 /** Places a fruit tree: crown reach 0.3 at k 0.8. */
 function tree(plan: Plan, x: number, z: number): void {
-  const { s, season } = plan;
-  // Far off (leaf seasons): the same draws run silently, and one painted puff on a short trunk stands in.
-  s.nearOnly(() => orchardTree(s, x, z, 0.8, season, plan.rnd, true, 44));
-  if (season === 3) {
-    s.essential(() => {
-      if (s.low) s.cylinder(x, z, 0.035, 0.015, 0, 0.42, palette.bark, 3);
-    });
-    return;
-  }
-  s.essential(() => {
-    if (!s.low) return;
-    const base = mixHex(palette.oakLeaf, palette.birchLeaf, season === 0 ? 0.6 : 0.4);
-    const leaf = season === 2 ? mixHex(base, palette.autumnGold, 0.45) : base;
-    s.cylinder(x, z, 0.04, 0.03, 0, 0.3, palette.bark, 4);
-    s.blob(x, 0.5, z, 0.25, 0.2, 0.25, leaf, 0);
-  });
+  const kind = YARD_TREES[Math.floor(plan.rnd() * YARD_TREES.length)]!;
+  orchardTree(plan.s, x, z, 0.8, plan.rnd, kind);
 }
 
 const TREE_HALF = 0.32;
@@ -532,8 +392,7 @@ function line(plan: Plan): boolean {
 
 /** A flower border along one walled side. */
 function border(plan: Plan): boolean {
-  const { rnd, region: g, season } = plan;
-  if (season === 3) return false;
+  const { rnd, region: g } = plan;
   const options: number[] = [];
   for (let i = 0; i < 4; i++) if (plan.walls.includes('nesw'[i]!) && plan.sides[i] !== 'p') options.push(i);
   if (!options.length) return false;
@@ -557,7 +416,7 @@ function border(plan: Plan): boolean {
 }
 
 /** Builds the garden's contents; returns how many items stood. */
-function furnish(plan: Plan, want: number): void {
+function furnish(plan: Plan, want: number, seed: number): void {
   const { rnd, region: g, w, d, sides } = plan;
   const area = w * d;
   // The shed goes first, in the corner farthest from the houses.
@@ -609,7 +468,10 @@ function furnish(plan: Plan, want: number): void {
       break;
     }
   }
-  let have = shedAt ? 1 : 0;
+  // Then what makes it somebody's, and the rest round that.
+  const who = gardenerOf(seed);
+  const full = theirs(plan, who);
+  let have = (shedAt ? 1 : 0) + (who === 'most' ? 0 : 1) + (full && who === 'beans' ? 1 : 0);
   // The rest, drawn from a weighted bag.
   const bag: [Item, number][] = [
     ['tree', 3],
@@ -620,6 +482,10 @@ function furnish(plan: Plan, want: number): void {
     ['hens', area >= 3 ? 1.2 : 0],
   ];
   if (area >= 6) bag.push(['tree', 2.5]);
+  // (Nobody hoes the garden that has been let go, and there is no room left among the beans.)
+  if (full)
+    for (let i = bag.length - 1; i >= 0; i--)
+      if (['veg', 'border', 'hens'].includes(bag[i]![0])) bag.splice(i, 1);
   let guard = 0;
   while (have < want && bag.length && guard++ < 30) {
     const total = bag.reduce((n, [, k]) => n + k, 0);
@@ -700,6 +566,27 @@ function furnish(plan: Plan, want: number): void {
     }
     if (ok) have++;
   }
+  espaliers(plan);
+  afterwards(plan, who);
+}
+
+/** A pear tied to the warm back wall of a house, where one stands against the garden. */
+function espaliers(plan: Plan): void {
+  const { rnd, w, d, sides } = plan;
+  if (rnd() > 0.45) return;
+  // (The wall that looks south first, then the ones that look east and west.)
+  for (const i of [0, 3, 1]) {
+    if (sides[i] !== 'p') continue;
+    const long = i === 0 ? w : d;
+    if (long < 1.2) continue;
+    const k = 0.6 + (long - 1.2) * rnd();
+    const [x, z] = i === 0 ? [k, 0.05] : [i === 3 ? 0.05 : w - 0.05, k];
+    const yaw = i === 0 ? 0 : i === 3 ? Math.PI / 2 : -Math.PI / 2;
+    const r = i === 0 ? around(k, 0.12, 0.5, 0.1) : around(x, k, 0.12, 0.5);
+    if (plan.placed.some((p) => overlap(r, p, -0.02))) continue;
+    plan.s.plant('espalier', [x, 0, z], Math.floor(rnd() * 1e6), 1, yaw);
+    return;
+  }
 }
 
 // --- The kit ------------------------------------------------------------------------------------
@@ -720,7 +607,6 @@ function gardenOf(opts: KitBuildOptions | undefined): ShapeBuilder {
   const sides = (sidesRaw + 'oooo').slice(0, 4);
   const walls = paramOf(opts, 'walls');
   const style = paramOf(opts, 'style');
-  const season = seasonOf(opts);
 
   // The wall kinds for this garden, drawn first so layout never changes them.
   const outer = outerKind(style, rnd());
@@ -781,8 +667,8 @@ function gardenOf(opts: KitBuildOptions | undefined): ShapeBuilder {
   };
   const area = w * d;
   const want = 1 + (area >= 2 ? 1 : 0) + Math.floor(area / 3.2);
-  const plan: Plan = { s, rnd, region, placed: [], w, d, sides, walls, season };
-  furnish(plan, want);
+  const plan: Plan = { s, rnd, region, placed: [], w, d, sides, walls };
+  furnish(plan, want, seed);
   return s;
 }
 
@@ -791,6 +677,6 @@ export const backGarden: Kit = {
   id: 'back-garden',
   kind: 'building',
   footprint: { size: DEFAULT_SIZE, entrance: [1, 2] },
-  build: (opts) => gardenOf(opts).build(),
+  build: (opts) => gardenOf(opts).stand().build(),
   anchors: () => ({}),
 };

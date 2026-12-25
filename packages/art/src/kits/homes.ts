@@ -4,14 +4,21 @@
 // the yard's (yard.ts): centered on the origin, base at y 0, in tile units, facing +z, the back (-z)
 // against the wall they stand at, with a near level and a far one. Random draws come before the
 // levels so both match.
-import { leafSpray } from './parts';
 import { mixHex, seeded, ShapeBuilder, vary } from '../geometry';
 import { palette } from '../palette';
 import { beam, cylX, panel } from '../shapes';
 import { SURFACE } from '../surface';
+import { cushion, sow } from './blooms';
 import { farBox, farCylinder } from './decorFar';
+import { bar, rod, tone } from './handwork';
+import { basket } from './laid';
+import { flameBox } from './lamplight';
+import { smallLantern } from './lanterns';
 import { buntingRun, FESTIVAL_COLORS, garlandRun, type GarlandStyle } from './festival';
+import { bulbOf, sortOf } from './sorts';
+import { sack as sackOf } from './stores';
 import type { Kit, KitAnchors, KitBuildOptions } from './types';
+import { wheel } from './wheels';
 
 type V3 = [number, number, number];
 type Params = Record<string, number | string | boolean>;
@@ -46,13 +53,16 @@ const BLOOMS = [0xe86f6a, 0xf2c14e, 0xd77fb4, 0xf4f0e6, 0x8f7fd8, 0xef8a3c] as c
 const POT = 0xb8673f;
 const PUMPKIN = [0xe0782c, 0xd4692a, 0xe8a23a, 0xc9a86a] as const;
 const STRAW = 0xd8b45e;
-const EVERGREEN = 0x3f6b3c;
+const EVERGREEN = 0x528a55;
 const RIBBON = 0xc23a32;
 const TOY_PAINT = [0xc23a32, 0x3f6fa8, 0xe2b33c, 0x5f8f4a] as const;
 
 // --- Pots in bloom (spring and summer) ----------------------------------------------------------
 
-/** Two or three terracotta pots in bloom, a tall one behind; `seed` picks sizes and colors. */
+/**
+ * Two or three terracotta pots in bloom, a tall one behind; `seed` picks sizes and colors. What is in them is
+ * sown (blooms.ts), as in any pot of the valley: a named flower, and the bulb that comes up there before it.
+ */
 export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
   const n = 2 + (Math.abs(seed) % 2);
   const pots = Array.from({ length: n }, (_, i) => {
@@ -66,6 +76,20 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
       bloom: pick(BLOOMS, seed + i * 3),
       leaf: vary(palette.leaf, rnd, 0.7),
     };
+  });
+  const grow = seeded(Math.abs(seed) * 53 + 11);
+  pots.forEach((p, i) => {
+    const main = sortOf(p.bloom, 0, grow());
+    const bulb = bulbOf(p.bloom, grow());
+    // The big one at the back is full; a small one has a plant in it and is glad of that.
+    const heads = i === 0 ? 3 : 2;
+    const turn = grow() * 6.28;
+    for (let k = 0; k < heads; k++) {
+      const a = turn + (k / heads) * 6.28;
+      const at: V3 = [p.x + Math.cos(a) * p.r * 0.42, p.h - 0.004, p.z + Math.sin(a) * p.r * 0.42];
+      sow(s, main, at, p.r * (2 + 0.5 * grow()), grow());
+      if (k < 2) sow(s, bulb, [at[0], at[1], p.z], bulb.tall * 0.62, grow());
+    }
   });
   s.levels(
     () => {
@@ -82,31 +106,15 @@ export const yardPots: Kit = piece('yard-pots', 701, ({ s, rnd, seed }) => {
           mixHex(p.pot, 0xffffff, 0.12),
           7,
         );
-        s.surface(SURFACE.leaf);
-        s.blob(p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.r * 1.15, p.leaf, 1);
-        leafSpray(s, p.x, p.h + p.r * 0.55, p.z, p.r * 1.15, p.r * 0.8, p.leaf, 3, 1);
-        s.surface(SURFACE.flowers);
-        for (let k = 0; k < 4; k++) {
-          const a = (k / 4) * Math.PI * 2 + p.x * 9;
-          s.blob(
-            p.x + Math.cos(a) * p.r * 0.6,
-            p.h + p.r * 1.05,
-            p.z + Math.sin(a) * p.r * 0.6,
-            p.r * 0.42,
-            p.r * 0.32,
-            p.r * 0.42,
-            p.bloom,
-            0,
-          );
-        }
+        cushion(s, p.x, p.h - 0.002, p.z, p.r * 1.12, p.r * 2.4, p.leaf);
       }
     },
     () => {
       for (const p of pots) {
         s.surface(SURFACE.terracotta);
         farCylinder(s, p.x, p.z, p.r * 0.8, p.r, 0, p.h, p.pot, 5);
-        s.surface(SURFACE.flowers);
-        farBox(s, p.x - p.r, p.h, p.z - p.r, p.x + p.r, p.h + p.r * 1.2, p.z + p.r, p.bloom);
+        s.surface(SURFACE.leaf);
+        farBox(s, p.x - p.r, p.h, p.z - p.r, p.x + p.r, p.h + p.r * 0.7, p.z + p.r, p.leaf);
       }
     },
   );
@@ -254,22 +262,7 @@ export const yardDoorLantern: Kit = piece(
     const holly = vary(EVERGREEN, rnd, 0.6);
     s.levels(
       () => {
-        s.surface(SURFACE.wroughtIron);
-        s.box(-0.032, 0, -0.032, 0.032, 0.012, 0.032, iron);
-        for (const [x, z] of [
-          [-0.028, -0.028],
-          [0.028, -0.028],
-          [-0.028, 0.028],
-          [0.028, 0.028],
-        ] as const)
-          s.box(x - 0.004, 0.012, z - 0.004, x + 0.004, 0.09, z + 0.004, iron);
-        s.surface(SURFACE.plain);
-        s.glow(2);
-        s.box(-0.024, 0.014, -0.024, 0.024, 0.086, 0.024, palette.lantern);
-        s.glow(0);
-        s.surface(SURFACE.wroughtIron);
-        s.cylinder(0, 0, 0.042, 0, 0.09, 0.125, iron, 4, Math.PI / 4);
-        s.cylinder(0, 0, 0.008, 0.008, 0.125, 0.15, iron, 5);
+        smallLantern(s, flameBox(-0.026, 0.014, -0.026, 0.026, 0.086, 0.026), iron, true);
         s.surface(SURFACE.leaf);
         s.blob(0.05, 0.015, 0.02, 0.026, 0.014, 0.02, holly, 0);
         s.surface(SURFACE.plain);
@@ -457,43 +450,77 @@ export const yardElderBench: Kit = piece('yard-elder-bench', 708, ({ s, rnd, see
 // --- A busy family: a handcart ------------------------------------------------------------------
 
 /** A two-wheeled handcart tipped on its legs, a sack and a basket in it. */
+/** A little two-wheeled cart for one pair of arms, faces +z; `k` scales it. */
+export function handBarrow(s: ShapeBuilder, wood: number, rnd: () => number, k: number): void {
+  const P = (x: number, y: number, z: number): V3 => [x * k, y * k, z * k];
+  s.surface(SURFACE.woodGrain);
+  const floor = (x: number, z: number, lift = 0): V3 => P(x, 0.08 - z * 0.2 + lift, z);
+  for (let i = 0; i < 4; i++) {
+    const own = vary(wood, rnd, 1.2);
+    const x = (i - 1.5) * 0.046;
+    bar(s, floor(x, -0.106), floor(x, 0.106), own, {
+      w: 0.044 * k,
+      h: 0.011 * k,
+      wear: 0.34,
+      soft: 0.2,
+      end: tone(own, 0.35),
+    });
+  }
+  for (const d of [-1, 1]) {
+    // The shafts run right through under the bed to the handles.
+    rod(
+      s,
+      [
+        floor(d * 0.074, -0.1, -0.011),
+        floor(d * 0.074, 0.1, -0.011),
+        P(d * 0.074, 0.075, 0.19),
+        P(d * 0.07, 0.092, 0.262),
+      ],
+      0.0088 * k,
+      tone(wood, -0.16),
+      { sides: 5, caps: true, tip: tone(wood, 0.24) },
+    );
+    rod(s, [floor(d * 0.074, 0.094, -0.01), P(d * 0.082, 0.004, 0.106)], 0.0085 * k, tone(wood, -0.16), {
+      sides: 5,
+    });
+    bar(s, floor(d * 0.094, -0.104, 0.062), floor(d * 0.094, 0.104, 0.05), wood, {
+      w: 0.012 * k,
+      h: 0.02 * k,
+      wear: 0.4,
+      end: tone(wood, 0.35),
+    });
+    for (const z of [-0.09, 0, 0.09])
+      rod(s, [floor(d * 0.091, z, -0.004), floor(d * 0.094, z, 0.058)], 0.0055 * k, tone(wood, -0.1), {
+        sides: 4,
+      });
+    wheel(s, P(d * 0.118, 0.077, -0.06), 0.077 * k, [d, 0, 0], tone(wood, -0.05), {
+      wide: 0.016 * k,
+      spokes: 8,
+      sides: 14,
+    });
+  }
+  bar(s, floor(-0.09, -0.107, 0.03), floor(0.09, -0.107, 0.03), wood, {
+    w: 0.01 * k,
+    h: 0.052 * k,
+    wear: 0.4,
+  });
+  s.surface(SURFACE.wroughtIron);
+  rod(s, [P(-0.11, 0.077, -0.06), P(0.11, 0.077, -0.06)], 0.0068 * k, 0x6f7078, { sides: 5 });
+}
+
 export const yardHandcart: Kit = piece('yard-handcart', 709, ({ s, rnd, seed }) => {
   const wood = vary(palette.wood, rnd, 0.6);
   const sack = vary(0xc8b48a, rnd, 0.5);
   const load = Math.abs(seed) % 3;
   s.levels(
     () => {
-      s.surface(SURFACE.woodGrain);
-      // The bed tilts down to its legs at the front; wheels at the back.
-      panel(s, [-0.09, 0.1, -0.1], [0.09, 0.1, -0.1], [0.09, 0.06, 0.1], [-0.09, 0.06, 0.1], wood);
-      for (const x of [-0.09, 0.09])
-        panel(s, [x, 0.1, -0.1], [x, 0.16, -0.1], [x, 0.12, 0.1], [x, 0.06, 0.1], wood);
-      panel(s, [-0.09, 0.1, -0.1], [0.09, 0.1, -0.1], [0.09, 0.16, -0.1], [-0.09, 0.16, -0.1], wood);
-      for (const x of [-0.07, 0.07]) {
-        beam(s, [x, 0.06, 0.1], [x, 0.08, 0.26], 0.008, wood);
-        beam(s, [x, 0.06, 0.09], [x, 0.008, 0.1], 0.008, wood);
-      }
-      s.surface(SURFACE.paintedWood);
-      for (const x of [-0.11, 0.11]) {
-        for (let i = 0; i < 8; i++) {
-          const a0 = (i / 8) * Math.PI * 2;
-          const a1 = ((i + 1) / 8) * Math.PI * 2;
-          beam(
-            s,
-            [x, 0.077 + Math.sin(a0) * 0.07, -0.06 + Math.cos(a0) * 0.07],
-            [x, 0.077 + Math.sin(a1) * 0.07, -0.06 + Math.cos(a1) * 0.07],
-            0.007,
-            palette.timber,
-          );
-        }
-        beam(s, [x, 0.077, -0.13], [x, 0.077, 0.01], 0.004, palette.timber);
-        beam(s, [x, 0.007, -0.06], [x, 0.147, -0.06], 0.004, palette.timber);
-      }
+      // The bed tips down onto its legs in front; two spoked wheels behind, a rail along each side.
+      handBarrow(s, wood, rnd, 1);
       s.surface(SURFACE.cloth);
-      if (load !== 1) s.blob(-0.03, 0.14, -0.03, 0.05, 0.04, 0.05, sack, 1);
+      if (load !== 1) sackOf(s, -0.03, 0.092, -0.045, 0.044, 0.112, sack, rnd);
       if (load !== 0) {
-        s.surface(SURFACE.woodGrain);
-        s.cylinder(0.04, 0.03, 0.035, 0.042, 0.09, 0.15, vary(0xb08a4e, rnd, 0.5), 8);
+        s.surface(SURFACE.thatch);
+        basket(s, [0.042, 0.074, 0.04], 0.042, 0.036, 0.046, vary(0xb08a4e, rnd, 0.5), { fill: 0x7fae4e });
       }
     },
     () => {
@@ -514,7 +541,7 @@ export type EavesKind = (typeof EAVES_KINDS)[number];
 
 const BLOSSOM = [0xf6c9d4, 0xfbeef0, 0xeea5b8, 0xfff6e8] as const;
 const AUTUMN_LEAVES = [0xc8642a, 0xd89a3a, 0xa8452a, 0xc9a045, 0x8f5a2a] as const;
-const SWAG = [0x2f5a35, 0x3f6b3c, 0x355f3a] as const;
+const SWAG = [0x3f7a50, 0x528a55, 0x467f55] as const;
 /** How far apart the garland's hooks are, tiles: one swag between each pair. */
 const HOOK_SPACING = 0.55;
 /** Where the hanging lanterns' flames sit under the line (tiles below it, and out from the wall). */
@@ -678,7 +705,7 @@ export const yardEavesGarland: Kit = piece(
 
 /** Corn at the door for autumn: a shock of dry stalks tied at the waist, and three ears hung by their husks. */
 export const yardCorn: Kit = piece('yard-corn', 711, ({ s, rnd, seed }) => {
-  const straw = vary(0xcdb06a, rnd, 0.5);
+  const straw = vary(0xdec382, rnd, 0.5);
   const dry = mixHex(straw, 0x8a6a3a, 0.35);
   const stalks = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2 + rnd() * 0.3;

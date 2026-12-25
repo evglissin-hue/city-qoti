@@ -6,49 +6,58 @@ import {
   Color,
   DoubleSide,
   Mesh,
+  MeshLambertMaterial,
   PerspectiveCamera,
-  ShaderMaterial,
 } from 'three';
 import type { Mirror } from '../../state/mirror';
 import { hash2 } from '../coords';
 import { createWorldEnv, NOISE_GLSL, type WorldEnv } from '../env';
-import { AIR } from '../lighting';
-import { SKY_MOON, SKY_MOON_LOOK } from '../moon';
-import { SurfaceTiles, surfaceY, WATER_Y } from '../surface';
-import { SKY_LIGHTS_GLSL } from './sky';
+import { meadowPaint } from '../meadowPaint';
+import { SurfaceTiles, surfaceY, WATER_Y, type SurfaceReader } from '../surface';
+import { SNOW_GLSL } from '../snowfield';
+import { WASH_GLSL } from '../washes';
 import type { LayerContext, RenderLayer } from './types';
 
 /**
- * Horizon: the land that goes on past the valley, painted in three bands in one mesh and one
- * draw. Near hills with woods (the rim's surface at their inner edge, so they join the terrain and
- * hide its skirt), paler far hills, and a haze curtain whose top is the sky's horizon color. The
- * river leaves the valley as a narrowing channel that fades into the hills. Built once, from the
- * shared map and a seed from the valley's meta, so both players see the same bands.
+ * Horizon: the land that goes on past the valley, in one mesh and one draw. The near hills are the
+ * county next door: grass in the valley's own washes, a patchwork of hedged fields on the gentler
+ * slopes and woods whose crowns catch the sun, joined to the rim's surface at their inner edge so no
+ * line shows where the valley stops. Behind them ridge after ridge goes blue and pale, and the sky
+ * stands over the last (`layers/sky.ts`). The river leaves as a narrowing channel that winds away into
+ * the haze. Built once, from the shared map and a seed from the valley's meta, so both players see the
+ * same country.
+ *
+ * The material is the terrain's kind of light (Lambert, the sun, the sky's fill, cloud shadows, the
+ * hour's fog), so the two meet at one color at every hour; what the land is made of is painted in the
+ * fragment shader from the world point.
  */
 
-/** Rows of the rings, in tiles out from the valley's boundary. */
-// A crest just outside the rim (rows 3 and 9) rises above the rim's edge, so from a
-// far camera no straight edge of the valley's square shows.
-const ROWS = [0, 3, 9, 24, 50, 100, 230];
+/** Rows of the rings, in tiles out from the valley's boundary: close together where the eye is. */
+// A crest just outside the rim rises above the rim's edge, so from a far camera no straight edge of
+// the valley's square shows.
+const ROWS = [0, 0.4, 2, 5, 9, 14, 20, 27, 36, 47, 60, 76, 96, 122, 156, 205, 285, 410];
 /** Hill amplitude (world units above the base) at the control distances. */
 const AMP_AT = [
   [0, 0],
-  [30, 15],
-  [80, 18],
-  [150, 36],
-  [230, 6],
+  [30, 13],
+  [80, 17],
+  [150, 30],
+  [250, 41],
+  [410, 52],
 ] as const;
-/** The haze curtain's height above the outer far row. */
-const CURTAIN_HEIGHT = 60;
 /** Outline points per valley side, and arc steps per corner. */
-const SIDE_SEGS = 24;
-const CORNER_STEPS = 3;
+const SIDE_SEGS = 48;
+const CORNER_STEPS = 9;
 /** Reach and look of the river's channel in the near band. */
-const CHANNEL_LENGTH = 72;
+const CHANNEL_LENGTH = 90;
 const CHANNEL_Y = WATER_Y - 0.02;
 const TROUGH_Y = WATER_Y - 0.3;
 /** How far the inner edge sits under the terrain. */
 const SINK = 0.03;
+/** How far in from the edge the ground there is sampled, in tiles. */
+const EDGE_DEEP = 3;
+/** How high a wood stands over its hill (world units). */
+const CANOPY = 1.5;
 
 export interface RiverExit {
   /** The point on the valley's boundary where the river leaves, and the outward direction. */
@@ -222,22 +231,20 @@ function glslHex(hex: number): string {
 }
 
 const COL_NEAR = new Color().setHex(palette.horizonNear);
-const COL_WOODS = new Color().setHex(palette.horizonWoods);
 const COL_FAR = new Color().setHex(palette.horizonFar);
-const COL_HAZE = new Color().setHex(palette.horizonHaze);
 const COL_RIVER = new Color().setHex(palette.riverMid);
 
 /** Vertex attributes grow as plain arrays, then become one indexed geometry. */
 class Soup {
   pos: number[] = [];
   col: number[] = [];
-  /** Per vertex: haze (0 to 1 toward the sky), woods weight, foliage tint weight. */
+  /** Per vertex: tiles out from the valley, woods weight, and what it is (0 land, 1 the river). */
   meta: number[] = [];
   idx: number[] = [];
-  vertex(x: number, y: number, z: number, c: Color, haze: number, woods: number, tint: number): number {
+  vertex(x: number, y: number, z: number, c: Color, out: number, woods: number, river: number): number {
     this.pos.push(x, y, z);
     this.col.push(c.r, c.g, c.b);
-    this.meta.push(haze, woods, tint);
+    this.meta.push(out, woods, river);
     return this.pos.length / 3 - 1;
   }
 }
@@ -255,19 +262,32 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
   // The rim's surface at each outline point, the lowest of three samples along the edge so the
   // inner edge stays a hair under the terrain; and the mean as the hills' base level.
   const rim: number[] = [];
+  /** How steeply the ground comes up to its edge at each point (a rise of one a tile at most). */
+  const steep: number[] = [];
+  /**
+   * And how far its edge rises over this mesh's between one point and the next: right behind it the land comes
+   * up by as much, so none of the hill is hidden there and the pen finds no step to draw.
+   */
+  const skirt: number[] = [];
   let mean = 0;
+  const clamp = (v: number) => Math.min(size - 1e-3, Math.max(1e-3, v));
   for (let i = 0; i < n; i++) {
     const o = outline[i]!;
     // Samples along the edge (its tangent is the normal turned a quarter), a hair inside.
     const tx = -o.nz;
     const tz = o.nx;
-    const clamp = (v: number) => Math.min(size - 1e-3, Math.max(1e-3, v));
     let y = Infinity;
     for (const k of o.exact === undefined ? [-4, 0, 4] : [o.exact]) {
       y = Math.min(y, input.edgeY(clamp(o.bx + tx * k - o.nx * 0.002), clamp(o.bz + tz * k - o.nz * 0.002)));
     }
     rim.push(y - SINK);
     mean += y;
+    const inside = input.edgeY(clamp(o.bx - o.nx * 1.5), clamp(o.bz - o.nz * 1.5));
+    steep.push(o.exact === undefined ? Math.min(1, Math.max(0, (y - inside) / 1.5)) : 0);
+    let top = y;
+    for (let k = -4; k <= 4 && o.exact === undefined; k++)
+      top = Math.max(top, input.edgeY(clamp(o.bx + tx * k), clamp(o.bz + tz * k)));
+    skirt.push(o.exact === undefined ? Math.min(1.4, top - y + SINK + 0.05) : 0);
   }
   mean /= n;
   const base = Math.max(mean, 1);
@@ -278,54 +298,54 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
       const along = (x - e.x) * e.nx + (z - e.z) * e.nz;
       if (along < -2) continue;
       const lat = Math.abs((x - e.x) * e.nz - (z - e.z) * e.nx - meander(e, along));
-      const w = 5 + e.width * 0.5;
-      const lengthFade = 1 - smooth((along - CHANNEL_LENGTH * 0.6) / (CHANNEL_LENGTH * 0.5));
-      t = Math.max(t, (1 - smooth((lat - w) / 10)) * lengthFade);
+      // The river's own valley opens as it goes and rises slowly into the far hills: no wall at its end.
+      const w = 5 + e.width * 0.5 + Math.max(0, along) * 0.12;
+      const lengthFade = 1 - smooth((along - CHANNEL_LENGTH * 0.45) / (CHANNEL_LENGTH * 2.1));
+      t = Math.max(t, (1 - smooth((lat - w) / (10 + Math.max(0, along) * 0.2))) * lengthFade);
     }
     return t;
   };
 
   const heightAt = (i: number, d: number, x: number, z: number): number => {
-    const h =
+    const soft =
       0.55 * vnoise(x, z, 46, seed) + 0.3 * vnoise(x, z, 19, seed + 7) + 0.15 * vnoise(x, z, 8, seed + 13);
-    // The crest: hills right outside the rim, 1.5 to 6.5 above its edge, rising within 3 tiles.
-    const crest = smooth(d / 3) * (1 - smooth((d - 9) / 18)) * (1.5 + 5 * vnoise(x, z, 11, seed + 51));
-    let y = mix(rim[i]!, base, smooth(d / 40)) + ampAt(d) * h * 1.25 + crest;
+    // Farther out the hills fold into ridges, long ones, so the last of the land is a skyline.
+    const r1 = 1 - Math.abs(2 * vnoise(x, z, 118, seed + 61) - 1);
+    const r2 = 1 - Math.abs(2 * vnoise(x, z, 52, seed + 67) - 1);
+    const h = mix(soft, 0.62 * r1 * r1 + 0.26 * r2 + 0.12 * soft, smooth((d - 70) / 110));
+    // The crest: hills outside the rim, 1.5 to 6.5 above its edge, rising over nine tiles (over three they
+    // stood as a wall round the valley).
+    // They go on up from the edge as steeply as the ground comes to it: a shelf there would hide behind the
+    // edge, and the pen would draw the whole of it as a line across the woods.
+    const on = steep[i]!;
+    const swell = smooth(d / 9) * (1.5 + 5 * vnoise(x, z, 14, seed + 51)) * (1 - 0.55 * on);
+    const crest = (swell + (on * d) / (1 + d / 6)) * (1 - smooth((d - 14) / 22));
+    const behind = skirt[i]! * smooth(d / 0.4) * (1 - smooth((d - 0.4) / 5));
+    let y = mix(rim[i]!, base, smooth(d / 40)) + ampAt(d) * h * 1.25 + crest + behind;
     y = mix(y, TROUGH_Y, troughAt(x, z) * smooth(d / 14));
     return y;
   };
 
   // Rings of hills.
   const ring: number[][] = [];
-  const woodsAt: number[][] = [];
-  const ys: number[][] = [];
   for (let r = 0; r < ROWS.length; r++) {
     const d = ROWS[r]!;
     const row: number[] = [];
-    const wrow: number[] = [];
-    const yrow: number[] = [];
     for (let i = 0; i < n; i++) {
       const o = outline[i]!;
       const x = o.bx + o.nx * d;
       const z = o.bz + o.nz * d;
-      const y = heightAt(i, d, x, z);
-      const wn = vnoise(x, z, 24, seed + 29);
-      const woods =
-        smooth((wn - 0.4) / 0.12) * smooth((d - 1) / 4) * (1 - smooth((d - 62) / 28)) * (1 - troughAt(x, z));
-      const far = smooth((d - 55) / 75);
-      const c = COL_NEAR.clone().lerp(COL_FAR, far);
-      // A little tonal drift so the bands are painted, not flat.
-      c.multiplyScalar(0.8 + 0.4 * vnoise(x, z, 26, seed + 3) + (0.06 * (y - base)) / 10);
-      c.lerp(COL_WOODS, woods);
-      // Aerial perspective: clear on the crest, half gone by 50 tiles out, nearly sky at the far row.
-      const haze = d <= 3 ? 0 : 0.86 * (1 - Math.exp(-(d - 3) / 42));
-      row.push(soup.vertex(x, y, z, c, haze, woods, mix(0.7, 0.2, far)));
-      wrow.push(woods);
-      yrow.push(y);
+      // Woods on about a third of the near land, thinning toward the far ridges; the shader frays
+      // their edges and draws the crowns, the mesh only lifts them.
+      const wn = 0.68 * vnoise(x, z, 34, seed + 29) + 0.32 * vnoise(x, z, 13, seed + 31);
+      const woods = smooth((wn - 0.42) / 0.16) * smooth((d - 1) / 4) * (1 - troughAt(x, z));
+      const y = heightAt(i, d, x, z) + CANOPY * woods * (1 - smooth((d - 90) / 80));
+      const c = COL_NEAR.clone().lerp(COL_FAR, smooth((d - 90) / 160));
+      // A little tonal drift so the slopes are painted, not flat.
+      c.multiplyScalar(0.9 + 0.2 * vnoise(x, z, 26, seed + 3));
+      row.push(soup.vertex(x, y, z, c, d, woods, 0));
     }
     ring.push(row);
-    woodsAt.push(wrow);
-    ys.push(yrow);
   }
   for (let r = 0; r + 1 < ROWS.length; r++) {
     for (let i = 0; i < n; i++) {
@@ -337,32 +357,7 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
       soup.idx.push(a, b, c, a, c, d);
     }
   }
-
-  // The haze curtain: from the outer far row up to the sky's color.
-  const last = ring[ring.length - 1]!;
-  const curtainBottom: number[] = [];
-  const curtainTop: number[] = [];
-  const outerD = ROWS[ROWS.length - 1]!;
-  for (let i = 0; i < n; i++) {
-    const o = outline[i]!;
-    const x = o.bx + o.nx * outerD;
-    const z = o.bz + o.nz * outerD;
-    const y = ys[ROWS.length - 1]![i]!;
-    const bi = last[i]!;
-    const c = new Color(soup.col[bi * 3]!, soup.col[bi * 3 + 1]!, soup.col[bi * 3 + 2]!);
-    curtainBottom.push(soup.vertex(x, y, z, c, soup.meta[bi * 3]!, 0, 0));
-    curtainTop.push(soup.vertex(x, y + CURTAIN_HEIGHT, z, COL_HAZE, 1, 0, 0));
-  }
-  const curtainStart = soup.idx.length;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const a = curtainBottom[i]!;
-    const b = curtainBottom[j]!;
-    const c = curtainTop[j]!;
-    const d = curtainTop[i]!;
-    soup.idx.push(a, b, c, a, c, d);
-  }
-  const curtainEnd = soup.idx.length;
+  const landEnd = soup.idx.length;
 
   // The river's channels: a ribbon that narrows and takes the hills' color as it goes.
   const CH_ROWS = 12;
@@ -379,10 +374,8 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
       const m = meander(e, a);
       const x = e.x + e.nx * a - tx * m;
       const z = e.z + e.nz * a - tz * m;
-      const c = COL_RIVER.clone().lerp(COL_HAZE, smooth(t) * 0.5);
-      const hz = mix(0.02, 0.5, smooth(t));
-      const l = soup.vertex(x - tx * w, CHANNEL_Y, z - tz * w, c, hz, 0, 0);
-      const rr = soup.vertex(x + tx * w, CHANNEL_Y, z + tz * w, c, hz, 0, 0);
+      const l = soup.vertex(x - tx * w, CHANNEL_Y, z - tz * w, COL_RIVER, a, 0, 1);
+      const rr = soup.vertex(x + tx * w, CHANNEL_Y, z + tz * w, COL_RIVER, a, 0, 1);
       rows.push([l, rr]);
     }
     for (let k = 0; k + 1 < CH_ROWS; k++) {
@@ -399,16 +392,9 @@ export function buildHorizon(input: HorizonInput): HorizonBuild {
   geometry.setAttribute('aMeta', new BufferAttribute(new Float32Array(soup.meta), 3));
   geometry.setIndex(soup.idx);
   geometry.computeVertexNormals();
-  // The curtain and the channels' ribbons face up or inward by hand, so light never darkens them.
+  // The channels' ribbons face up by hand, so the light lies flat on the water.
   const normal = geometry.getAttribute('normal') as BufferAttribute;
-  const fix = (from: number, to: number) => {
-    for (let t = from; t < to; t++) {
-      const vi = soup.idx[t]!;
-      normal.setXYZ(vi, 0, 1, 0);
-    }
-  };
-  fix(curtainStart, curtainEnd);
-  fix(curtainEnd, channelsEnd);
+  for (let t = landEnd; t < channelsEnd; t++) normal.setXYZ(soup.idx[t]!, 0, 1, 0);
   normal.needsUpdate = true;
   geometry.computeBoundingSphere();
   return { geometry, triangles: soup.idx.length / 3, outlineCount: n, rows: ROWS.length };
@@ -427,105 +413,204 @@ float qRimWoods(vec2 wp, float d) {
 }
 `;
 
-const VERT = /* glsl */ `
-attribute vec3 aMeta;
-varying vec3 vColor;
-varying vec3 vNormal;
-varying vec3 vMeta;
-varying float vDist;
-varying vec3 vWorld;
-void main() {
-  vColor = color;
-  vNormal = normal;
-  vMeta = aMeta;
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vDist = distance(wp.xyz, cameraPosition);
-  vWorld = wp.xyz;
-  gl_Position = projectionMatrix * viewMatrix * wp;
+/**
+ * A wood as paint: small crowns, lit on top and cool at the foot, the nearer standing before the farther, in
+ * greens that go by groves; thinning at its edge to single trees out on the grass. The rim of the ground
+ * (`qRim`) and the country beyond lay the same one. Needs `NOISE_GLSL`.
+ */
+export const CROWNS_GLSL = /* glsl */ `
+// Where a crown stands on a slope: the map's own place, drawn out up a steep one so a crown there is round
+// too and not a scale as tall as the hill. n is the ground's normal, y its height.
+vec2 qCrownAt(vec2 wp, float y, vec3 n) { return wp - n.xz * (y - 5.0) / (1.0 + max(n.y, 0.0)); }
+// Oaks; ash and birch, lighter and yellower; here and there a stand that is dark and cool.
+vec3 qGrove(vec3 oak, vec4 blot, vec4 broad) {
+  float g = blot.r * 0.62 + broad.b * 0.38;
+  vec3 c = mix(oak, oak * vec3(1.75, 1.3, 0.74), smoothstep(0.55, 0.64, g));
+  return mix(c, oak * vec3(0.7, 0.84, 1.02), smoothstep(0.42, 0.33, g));
+}
+// The grass between the woods once the trees are bare: old straw, whatever green it had.
+vec3 qOldGrass(vec3 c, vec4 blot, vec4 laid, float bare) {
+  return mix(c, mix(qSrgb(vec3(0.74, 0.67, 0.48)), qSrgb(vec3(0.6, 0.53, 0.44)), blot.b) * (0.8 + 0.4 * laid.r), bare * 0.8);
+}
+// w is how thick the wood stands (0 to 1), eye and sun the ways to them over the ground, px a pixel in tiles,
+// away the eye's distance, fine the small brush's dabs there (washes.ts), white and snow the snow there and how
+// much of it lies, bare how far its leaves are down. rgb its color, a how much of the place it takes.
+vec4 qCrowns(vec2 at, float w, vec3 leaf, vec2 eye, vec2 sun, float px, float away, vec4 fine, vec3 white, float snow, float bare) {
+  if (w < 0.02) return vec4(leaf, 0.0);
+  const float CROWNS = 1.65;
+  // The dabs ruffle every edge: a crown is leaves, not a ball.
+  vec2 g = at * CROWNS + (fine.ra - 0.5) * vec2(0.5, 1.0);
+  vec2 b = floor(g);
+  float front = -1e6;
+  float gap = 9.0;
+  vec2 off = vec2(0.0);
+  float id = 0.5;
+  for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) {
+      vec2 c = b + vec2(float(i), float(j));
+      float h = qHash(c + 5.3);
+      // A tree stands or it does not, so a wood's edge is trees and not a line.
+      if (w + (h - 0.5) * 0.9 < 0.5) continue;
+      vec2 m = c + 0.5 + (vec2(qHash(c + 3.1), qHash(c + 8.7)) - 0.5) * 0.7;
+      vec2 o = (g - m) / (0.46 + 0.4 * qHash(c + 1.9));
+      float d = dot(o, o);
+      gap = min(gap, d);
+      float nearer = dot(m, eye);
+      if (d < 1.0 && nearer > front) { front = nearer; off = o; id = h; }
+    }
+  bool on = front > -1e5;
+  vec3 body = leaf * (0.84 + 0.36 * fract(id * 7.31));
+  float lit = dot(off, normalize(sun + 1e-4)) * 0.3 - dot(off, eye) * 0.6 + (fine.a - 0.5) * 1.6 + (fine.r - 0.5) * 0.4;
+  // (Shade is blue in a leaf and only dim among twigs.)
+  vec3 dim = mix(vec3(0.46, 0.64, 0.76), vec3(0.74, 0.7, 0.76), bare);
+  vec3 col = mix(body * (dim + 0.03), body, smoothstep(-0.7, 0.05, lit));
+  col = mix(col, body * vec3(1.55, 1.36, 0.92), smoothstep(0.1, 0.75, lit) * 0.85);
+  // Snow lies on the tops of them.
+  col = mix(col, white, snow * smoothstep(-0.5, 0.9, lit + (fine.g - 0.5) * 0.9) * 0.62);
+  // Between them it is dim in the thick of the wood, and out at its edge there is grass with their shade on it.
+  if (!on) col = leaf * dim;
+  float there = on ? 1.0 : max(smoothstep(0.55, 0.85, w), 0.45 * (1.0 - smoothstep(1.0, 2.2, gap)));
+  float melt = smoothstep(0.16, 0.5, px);
+  // (A bare wood is a haze of twigs, and no crown in it stands out from the next.)
+  vec3 haze = mix(leaf * vec3(0.94, 0.98, 0.94), white, snow * 0.42) * (1.0 + (fine.r - 0.5) * 0.55 * bare);
+  col = mix(col, haze, max(melt, 0.72 * bare));
+  // The farther off, the more of it is air.
+  col = mix(col, qSrgb(${glslHex(palette.horizonFar)}), 0.5 * smoothstep(30.0, 200.0, away));
+  return vec4(col, mix(there, smoothstep(0.3, 0.7, w), melt));
 }
 `;
 
-const FRAG = /* glsl */ `
-uniform vec3 uSky;
-uniform vec3 uSkyTop;
-uniform vec3 uSun;
-uniform vec3 uSunDir;
-uniform float uNight;
+/**
+ * The country's paint, from the world point: grass washes, hedged fields, woods. `d` is tiles out from
+ * the valley, `woods` the mesh's own weight, `px` a pixel in tiles (patterns melt before they alias).
+ */
+const LAND_GLSL = /* glsl */ `
 uniform vec3 uSeasonTint;
+uniform vec3 uHzSun;
 uniform float uSnow;
+uniform float uNight;
 uniform float uAutumn;
-uniform float uTime;
-uniform vec4 uAir;
-varying vec3 vColor;
-varying vec3 vNormal;
-varying vec3 vMeta;
-varying float vDist;
-varying vec3 vWorld;
-${NOISE_GLSL}
-${RIM_WOODS_GLSL}
-${SKY_LIGHTS_GLSL}
-void main() {
-  vec3 n = normalize(vNormal);
-  float haze = vMeta.x;
-  float woods = vMeta.y;
-  float tint = vMeta.z;
-  vec3 col = vColor;
-  // The ragged woods that cross the valley's edge, painted as the ground's rim paints them.
-  vec2 wq = vWorld.xz;
-  float edgeD = max(max(-wq.x, -wq.y), max(wq.x - ${MAP_SIZE.toFixed(1)}, wq.y - ${MAP_SIZE.toFixed(1)}));
-  float rimWood = qRimWoods(wq, edgeD) * step(woods, 0.99);
-  col = mix(col, qSrgb(${glslHex(palette.horizonWoods)}) * (0.86 + 0.24 * qNoise(wq * 0.7)), rimWood);
-  woods = max(woods, rimWood);
-  // The season: foliage takes the tint, woods warm in autumn, snow whitens upward faces.
-  col *= mix(vec3(1.0), uSeasonTint, tint);
-  // Autumn: the woods turn russet and gold (a warm color, not a tint: a tinted dark green stays green).
-  vec3 fall = vec3(0.55, 0.22, 0.05) * (0.75 + 0.5 * fract(sin(dot(vColor.rg, vec2(91.3, 47.1))) * 4375.85));
-  col = mix(col, fall, uAutumn * woods * 0.8);
-  col = mix(col, vec3(0.9, 0.93, 0.98), uSnow * smoothstep(0.55, 0.9, n.y) * 0.85 * (1.0 - haze * 0.4));
-  // Simple light: the sky's fill from above and the sun on the faces that look at it.
-  float ndl = max(dot(n, normalize(uSunDir)), 0.0);
-  vec3 fill = (vec3(0.55) + 0.2 * uSkyTop + 0.1 * n.y) * mix(vec3(1.0), uSky * 1.3, 0.4);
-  vec3 lit = col * (fill + uSun * ndl * 0.6 * (1.0 - uNight));
-  // Night: moonlit blue-gray, never black (the haze takes the rest toward the night sky).
-  lit = mix(lit, col * vec3(0.2, 0.26, 0.42) + uSky * 0.12, uNight);
-  // Aerial perspective: by band, and more with distance from the camera.
-  // Aerial perspective toward the sky's own color (blue-grey by day, warm at golden hour): the
-  // land goes paler and greyer with distance, never a saturated smear.
-  float far = clamp(haze + (1.0 - haze) * 0.45 * smoothstep(140.0, 560.0, vDist), 0.0, 1.0);
-  // Seen from low (the street-level camera, looking across rather than down at them), the
-  // hills stand against the sky: soft, pale and cool, each ridge hazier than the one before it,
-  // and the woods at the valley's edge melt into the ground's own haze. From above (the opening
-  // camera looks down at them steeply) this is zero and nothing changes.
-  float rise = (vWorld.y - cameraPosition.y) / max(vDist, 1.0);
-  float low = smoothstep(-0.22, 0.0, rise);
-  // At the valley's edge (about 130 tiles from the street) this meets the scene's own haze there
-  // (lighting.ts hazeFor with HORIZON_HAZE) at one paleness, so no seam.
-  far = max(far, low * (0.45 + 0.5 * smoothstep(20.0, 300.0, vDist)));
-  float luma = dot(lit, vec3(0.2126, 0.7152, 0.0722));
-  lit = mix(lit, vec3(luma) * mix(vec3(1.0), uSky / max(dot(uSky, vec3(0.2126, 0.7152, 0.0722)), 0.05), 0.6), far * 0.75);
-  // From low, by day, the air they fade into is paler than the horizon's color (as the
-  // scene's haze at street level, renderer.ts PALE_AIR and lighting.ts STREET_AIR).
-  vec3 air = mix(uSky, vec3(0.855, 0.89, 0.91), 0.3 * low * (1.0 - uNight));
-  vec3 outc = mix(lit, air, far);
-  // The haze curtain is the low sky from the street, so the moon and the stars show on it
-  // (never on the hills: only the curtain's haze passes 0.86).
-  float curtain = smoothstep(0.858, 0.878, haze);
-  if (curtain > 0.0) {
-    vec3 d = normalize(vWorld - cameraPosition);
-    outc += (qMoonAt(d, d.y, smoothstep(0.6, 0.95, uNight)) + qStarsAt(d, d.y, uAir.w)) * curtain;
-  }
-  gl_FragColor = vec4(outc, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+uniform float uBare;
+varying vec3 vHzMeta;
+varying vec3 vHzWorld;
+varying float vHzUp;
+varying vec3 vHzNormal;
+vec3 qCountry(vec3 col, vec2 wp, float d, float woodsV, float px) {
+  // Grass in the valley's own washes; farther out the washes are all that is left of it.
+  QTurf t = qReadTurf(wp, dFdx(wp), dFdy(wp));
+  vec3 grass = qDabsOf(t.fine, t.laid, qWashOf(t.blot, t.broad, col, 0.0), 1.0);
+  // Fields on the gentle ground, in parcels of a few sizes, their hedges between them.
+  vec2 fp = vec2(0.94 * wp.x + 0.34 * wp.y, 0.94 * wp.y - 0.34 * wp.x) + (vec2(qNoise(wp * 0.03), qNoise(wp * 0.03 + 9.0)) - 0.5) * 9.0;
+  float rowF = floor(fp.y / 12.5);
+  vec2 fc = vec2(fp.x / 17.0 + qHash(vec2(rowF, 3.7)), fp.y / 12.5);
+  vec2 id = floor(fc);
+  vec2 f = fract(fc);
+  float worked = smoothstep(0.42, 0.52, qNoise(wp * 0.021 + 17.0)) * smoothstep(5.0, 12.0, d) * (1.0 - smoothstep(105.0, 160.0, d)) * smoothstep(0.86, 0.94, vHzUp);
+  float h = qHash(id + 2.3);
+  vec3 field = h < 0.2 ? qSrgb(vec3(0.90, 0.80, 0.50)) : h < 0.42 ? qSrgb(vec3(0.68, 0.80, 0.42)) : h < 0.54 ? qSrgb(vec3(0.74, 0.60, 0.48)) : h < 0.66 ? qSrgb(vec3(0.83, 0.84, 0.50)) : grass;
+  field = mix(field, field * vec3(1.05, 0.93, 0.76), uAutumn * 0.6);
+  float drill = 0.5 + 0.5 * sin((h < 0.5 ? fp.y : fp.x) * 7.0);
+  field *= 1.0 - 0.1 * drill * (1.0 - smoothstep(0.12, 0.4, px)) * step(h, 0.66);
+  float e = min(min(f.x, 1.0 - f.x) * 17.0, min(f.y, 1.0 - f.y) * 12.5) + (qNoise(wp * 0.9) - 0.5) * 0.7;
+  float hedge = 1.0 - smoothstep(0.45, 0.95 + px * 0.4, e);
+  vec3 leaf = qSrgb(${glslHex(palette.horizonWoods)});
+  vec3 land = mix(grass, field, worked * 0.9);
+  land = mix(land, leaf * (0.72 + 0.4 * qNoise(wp * 1.6)), hedge * worked * 0.85);
+  // Woods, their edge frayed; the ragged woods at the valley's rim are the ground's own (qRim).
+  float woods = smoothstep(0.38, 0.62, woodsV + (qNoise(wp * 0.33 + 5.0) - 0.5) * 0.55 + (qNoise(wp * 0.9) - 0.5) * 0.2);
+  float edgeD = max(max(-wp.x, -wp.y), max(wp.x - ${MAP_SIZE.toFixed(1)}, wp.y - ${MAP_SIZE.toFixed(1)}));
+  woods = max(woods, qRimWoods(wp, edgeD));
+  vec3 fall = mix(qSrgb(vec3(0.85, 0.58, 0.25)), qSrgb(vec3(0.72, 0.36, 0.22)), t.blot.g);
+  leaf = mix(qGrove(leaf, t.blot, t.broad) * uSeasonTint, fall, uAutumn * 0.85);
+  leaf = mix(leaf, qSrgb(vec3(0.55, 0.46, 0.45)), uBare * 0.95);
+  vec3 ray = cameraPosition - vHzWorld;
+  vec3 white = qSnowOn(normalize(vHzNormal), uHzSun.xz, t);
+  vec4 crowns = qCrowns(qCrownAt(wp, vHzWorld.y, normalize(vHzNormal)), woods, leaf, normalize(ray.xz), uHzSun.xz, px, length(ray), t.fine, white, uSnow, uBare);
+  land *= mix(vec3(1.0), uSeasonTint, 0.6);
+  // Winter's grass is old straw, and the snow lies on all of it but the steepest, which it leaves in streaks.
+  // (Right behind the valley's edge the mesh stands steep, out of sight: that is no cliff.)
+  land = qOldGrass(land, t.blot, t.laid, uBare);
+  float lies = uSnow * smoothstep(0.34, 0.56, max(vHzUp, 1.0 - d * 0.12) + (t.laid.r - 0.5) * 0.5 + (t.blot.b - 0.5) * 0.2) * 0.95;
+  land = mix(mix(land, white, lies), crowns.rgb, crowns.a);
+  // Far off it is all one color, the ridge's own.
+  vec3 ridge = mix(col * mix(1.0, 0.74, woods), qSrgb(vec3(0.94, 0.95, 0.98)), lies * (1.0 - 0.45 * woods));
+  return qByMoon(mix(land, ridge, smoothstep(120.0, 250.0, d)), uNight * (1.0 - uSnow));
 }
 `;
+
+/** The land's material: the terrain's light and fog, with the country painted in. */
+function landMaterial(env: WorldEnv): MeshLambertMaterial {
+  const m = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  // The fog keeps the far ridges a little apart from the sky (lighting.ts, FOG_FRAGMENT).
+  m.defines = { ...m.defines, Q_FAR_LAND: '' };
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      ...meadowPaint(),
+      uSeasonTint: env.seasonTint,
+      uHzSun: env.sunDir,
+      uSnow: env.snow,
+      uNight: env.night,
+      uAutumn: env.autumn,
+      uBare: env.bare,
+    });
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 aMeta;\nvarying vec3 vHzMeta;\nvarying vec3 vHzWorld;\nvarying float vHzUp;\nvarying vec3 vHzNormal;',
+      )
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvHzMeta = aMeta;\nvHzWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvHzNormal = normalize(mat3(modelMatrix) * objectNormal);\nvHzUp = vHzNormal.y;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        ['#include <common>', NOISE_GLSL, RIM_WOODS_GLSL, CROWNS_GLSL, WASH_GLSL, SNOW_GLSL, LAND_GLSL].join(
+          '\n',
+        ),
+      )
+      .replace(
+        '#include <color_fragment>',
+        [
+          '#include <color_fragment>',
+          'if (vHzMeta.z < 0.5) {',
+          '  float qHzPx = length(fwidth(vHzWorld.xz));',
+          '  diffuseColor.rgb = qCountry(diffuseColor.rgb, vHzWorld.xz, vHzMeta.x, vHzMeta.y, qHzPx);',
+          '}',
+        ].join('\n'),
+      );
+  };
+  m.customProgramCacheKey = () => 'qoti-country';
+  return m;
+}
+
+/**
+ * The ground's height at points within two tiles of the map's edge, which `buildHorizon` asks for by the
+ * thousand: the tiles along a side of the map are worked out together, once, when a point on it is first asked.
+ */
+export function edgeReader(map: SurfaceReader, size: number): (px: number, pz: number) => number {
+  const sides: (SurfaceTiles | undefined)[] = [];
+  const far = size - EDGE_DEEP;
+  const [lo, hi] = [-2, size + 1];
+  return (px, pz) => {
+    const on = pz < EDGE_DEEP ? 0 : px > far ? 1 : pz > far ? 2 : 3;
+    let tiles = sides[on];
+    if (!tiles) {
+      tiles = sides[on] = new SurfaceTiles(map);
+      const [near, away] = on === 0 || on === 3 ? [lo, EDGE_DEEP + 2] : [far - 2, hi];
+      if (on === 0 || on === 2) tiles.cache(lo, near, hi, away);
+      else tiles.cache(near, lo, away, hi);
+    }
+    return surfaceY(tiles, px, pz);
+  };
+}
 
 export function horizonLayer(): RenderLayer {
   let ctx: LayerContext | null = null;
   let env: WorldEnv | null = null;
   let mesh: Mesh | null = null;
   let geometry: BufferGeometry | null = null;
-  let material: ShaderMaterial | null = null;
+  let material: MeshLambertMaterial | null = null;
   let shown = true;
 
   return {
@@ -534,37 +619,16 @@ export function horizonLayer(): RenderLayer {
       ctx = c;
       env = c.env ?? createWorldEnv(new PerspectiveCamera());
       const mirror: Mirror = c.mirror;
-      const tiles = new SurfaceTiles(mirror);
       const size = MAP_SIZE;
       const input: HorizonInput = {
         size,
         seed: horizonSeed(mirror.meta),
-        edgeY: (px, pz) => surfaceY(tiles, px, pz),
+        edgeY: edgeReader(mirror, size),
         exits: findRiverExits(size, (x, z) => mirror.water(x, z) > 0),
       };
       const built = buildHorizon(input);
       geometry = built.geometry;
-      material = new ShaderMaterial({
-        uniforms: {
-          uSky: env.sky,
-          uSkyTop: env.skyTop,
-          uSun: env.sunColor,
-          uSunDir: env.sunDir,
-          uNight: env.night,
-          uSeasonTint: env.seasonTint,
-          uSnow: env.snow,
-          uAutumn: env.autumn,
-          uTime: env.staticTime,
-          uAir: AIR,
-          uMoon: SKY_MOON,
-          uMoonLook: SKY_MOON_LOOK,
-        },
-        vertexShader: VERT,
-        fragmentShader: FRAG,
-        vertexColors: true,
-        side: DoubleSide,
-        fog: false,
-      });
+      material = landMaterial(env);
       mesh = new Mesh(geometry, material);
       mesh.castShadow = false;
       mesh.receiveShadow = false;

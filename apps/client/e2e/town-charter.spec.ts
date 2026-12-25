@@ -10,6 +10,7 @@ import { dayAndLamplight, openTown, townShot, type TownHook } from './town';
 const openPanel = (id: string) => (window.__qoti as unknown as TownHook).openPanel(id);
 
 test('the Town Charter is on the board once the Village is sealed @smoke', async ({ page }) => {
+  test.setTimeout(480_000);
   await openTown(page, 'posted', 'stopped');
   await page.evaluate(openPanel, 'charter');
   const board = page.getByTestId('charter-board');
@@ -33,6 +34,7 @@ test('the Town Charter is on the board once the Village is sealed @smoke', async
 });
 
 test('a claimed Town reads its trial: the gang at dusk, a season ahead', async ({ page }) => {
+  test.setTimeout(480_000);
   await openTown(page, 'claimed', 'stopped');
   await page.evaluate(openPanel, 'charter');
   await expect(page.getByTestId('charter-trial')).toBeVisible();
@@ -43,7 +45,8 @@ test('a claimed Town reads its trial: the gang at dusk, a season ahead', async (
   await expect(when).toBeVisible();
   await expect(when).toContainText(/day 5/i);
   await expect(page.getByTestId('trial-helps')).toBeVisible();
-  await expect(page.getByTestId('goal-pill')).toBeVisible();
+  // The rank says what the County is waiting for, and is the door to it.
+  await expect(page.getByTestId('rank')).toHaveAttribute('title', /gang/i);
   await dayAndLamplight(page, 'trial-raid');
 });
 

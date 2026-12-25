@@ -5,6 +5,7 @@ import { RANK_WORD } from '../../ui/village';
 import type { PlayerProfile } from '../profile';
 import type { RecentValley } from '../recent';
 import { sharedWith, whereItStands } from './describe';
+import { Board, Boss } from './Fingerpost';
 import { YouFields } from './You';
 
 export type MenuPrimary = 'join' | 'continue' | 'new-online';
@@ -52,7 +53,7 @@ export function Menu({
     <>
       <div class="tf-menu" data-primary={primary}>
         {invited && (
-          <section class="tf-card tf-join" aria-labelledby="tf-join-kicker">
+          <section class="tf-join" aria-labelledby="tf-join-kicker">
             <p class="tf-kicker" id="tf-join-kicker">
               {copy.title.joinKicker}
             </p>
@@ -87,11 +88,13 @@ export function Menu({
           <section class="tf-continue" aria-label={copy.title.continue}>
             <button
               type="button"
-              class={`tf-card tf-continue-card ${primary === 'continue' ? 'is-primary' : ''}`}
+              class={`tf-arm tf-continue-card ${primary === 'continue' ? 'is-primary' : ''}`}
               data-testid={`continue-${featured.valleyId}`}
               disabled={busy}
               onClick={() => onContinue(featured)}
             >
+              <Board />
+              <Boss mark="lantern" />
               <span class="tf-kicker">{copy.title.continue}</span>
               <strong class="tf-valley-name">{featured.name}</strong>
               <span class="tf-meta">
@@ -111,40 +114,39 @@ export function Menu({
               </span>
             </button>
             {otherCount > 0 && (
-              <button type="button" class="tf-link tf-more" data-testid="more-valleys" onClick={onValleys}>
+              <button type="button" class="tf-more" data-testid="more-valleys" onClick={onValleys}>
                 {copy.title.otherValleys(otherCount)}
               </button>
             )}
           </section>
         )}
         {!featured && otherCount > 0 && (
-          <button
-            type="button"
-            class="tf-link tf-more tf-more-alone"
-            data-testid="more-valleys"
-            onClick={onValleys}
-          >
+          <button type="button" class="tf-more tf-more-alone" data-testid="more-valleys" onClick={onValleys}>
             {copy.title.otherValleys(otherCount)}
           </button>
         )}
         <div class="tf-new">
           <button
             type="button"
-            class={`tf-choice ${primary === 'new-online' ? 'primary is-primary' : ''}`}
+            class={`tf-arm tf-for-two ${primary === 'new-online' ? 'is-primary' : ''}`}
             data-testid="new-online"
             disabled={busy}
             onClick={() => onChoose('online')}
           >
+            <Board />
+            <Boss mark="people" />
             <strong>{copy.title.newOnline}</strong>
             <span>{copy.title.newOnlineSub}</span>
           </button>
           <button
             type="button"
-            class="tf-choice"
+            class="tf-arm tf-alone"
             data-testid="new-solo"
             disabled={busy}
             onClick={() => onChoose('solo')}
           >
+            <Board />
+            <Boss mark="tree" />
             <strong>{copy.title.newSolo}</strong>
             <span>{copy.title.newSoloSub}</span>
           </button>
@@ -152,10 +154,10 @@ export function Menu({
       </div>
       <nav class="tf-quiet" aria-label={copy.title.quietRow}>
         <div class="tf-quiet-row">
-          <button type="button" class="tf-link" data-testid="title-settings-open" onClick={onSettings}>
+          <button type="button" class="tf-plate" data-testid="title-settings-open" onClick={onSettings}>
             {copy.settings.open}
           </button>
-          <label class="tf-link tf-file">
+          <label class="tf-plate tf-file">
             {copy.title.openFile}
             <input
               type="file"
@@ -172,7 +174,7 @@ export function Menu({
           {!invited && (
             <button
               type="button"
-              class="tf-link"
+              class="tf-plate"
               aria-expanded={pasteOpen}
               data-testid="invite-paste-open"
               onClick={() => onPasteOpen(!pasteOpen)}

@@ -5,8 +5,10 @@
 // walls, roof and paint, just taller and finer. Runtime detail arrives in params like the I1 kits
 // ('make' names the good a grown craft or farm is making, 'out:<good>' its output pile).
 import type { ShapeBuilder } from '../geometry';
-import { seeded, vary, type V3 } from '../geometry';
+import { mixHex, seeded, vary, type V3 } from '../geometry';
+import { spotHash } from '../homeCodes';
 import { palette, palette2 } from '../palette';
+import { DRESS } from '../panes';
 import { SURFACE } from '../surface';
 import { beam, cylX } from '../shapes';
 import {
@@ -39,7 +41,7 @@ import {
   vegRows,
   washingLine,
 } from './details';
-import { agedOf, districtLook, eraLook, VILLAGE_MIX, type DistrictLook } from './district';
+import { agedOf, districtLook, eraLook, seasonedRoof, VILLAGE_MIX, type DistrictLook } from './district';
 import { eraSet, eraSetOf } from './era';
 import {
   eraRise,
@@ -53,7 +55,7 @@ import {
   storeysOf,
   type Row,
 } from './rows';
-import { orchardTree, seasonOf } from './village';
+import { orchardTree, YARD_TREES } from './village';
 import { crateOf, GOOD_COLORS, pileOf } from './goods';
 import {
   awningPart,
@@ -61,7 +63,6 @@ import {
   claddingDepth,
   doorPart,
   dressingsOf,
-  dormerPart,
   faceBox,
   facePoint,
   hangingSign,
@@ -79,8 +80,24 @@ import {
   wallsOf,
   wallSurface,
   WALL_JITTER,
+  paneBetween,
 } from './parts';
+import { cornerClimber, doorRose, shrub, wallGarden } from './blooms';
+import {
+  characterOf,
+  finials,
+  gableFits,
+  gablePlace,
+  gallery,
+  homeGable,
+  outsideStack,
+  slopeDormer,
+  STACK_OUT,
+  turret,
+  TURRET_BRIM,
+} from './massing';
 import { barrel, bench, flowerPot, hayBale, sawhorse, wallLantern, weathervane } from './props';
+import { letterOn, SHOP_WORDS, stepBoard, waresOf } from './shopWindow';
 import { chairOf } from './trades';
 import { roofColor, FLOWERS } from './style';
 import type { Kit, KitBuildOptions } from './types';
@@ -116,7 +133,7 @@ function homeMix(
     plaster: ch.plaster,
     roofShape: ch.shape,
     roofMaterial: ch.material,
-    roofColor: vary(roofColor(ch.c, ch.material), tone, 0.6),
+    roofColor: vary(roofColor(ch.c, ch.material, seasonedRoof(opts?.seed ?? 1, ch.material)), tone, 0.6),
     accent: ch.accent,
     trim: vary(palette.timber, tone, 0.4),
     frame: palette.white,
@@ -250,7 +267,6 @@ function sideGarden(
   z1: number,
   pick: number,
   rnd: () => number,
-  season = 1,
 ): void {
   if (x1 - x0 < 0.4 || z1 - z0 < 0.4) return;
   const cx = (x0 + x1) / 2;
@@ -260,18 +276,53 @@ function sideGarden(
     washingLine(s, [x0 + 0.1, cz], [x1 - 0.1, cz + 0.05], rnd);
     flowerBorder(s, [x0 + 0.08, z1 - 0.1], [x1 - 0.08, z1 - 0.1], rnd);
   } else if (pick < 0.8) {
-    // A little apple tree (the valley's painted orchard tree) with a bench in its shade.
-    orchardTree(s, cx, cz, 0.85, season, rnd);
+    // A fruit tree with a bench in its shade.
+    orchardTree(s, cx, cz, 0.85, rnd, YARD_TREES[Math.floor(rnd() * YARD_TREES.length)]!);
     if (z1 - z0 > 0.6) bench(s, cx, z1 - 0.12, true, rnd);
   } else {
     // A hen coop and hens pecking about.
     const hx = x0 + 0.18;
-    s.rbox(hx - 0.13, 0.05, z0 + 0.08, hx + 0.13, 0.24, z0 + 0.3, vary(0x9a6b43, rnd, 0.5), 0.01);
+    s.rbox(hx - 0.13, 0.05, z0 + 0.08, hx + 0.13, 0.24, z0 + 0.3, vary(0xb68c64, rnd, 0.5), 0.01);
     s.gable(hx - 0.16, z0 + 0.05, hx + 0.16, z0 + 0.33, 0.24, 0.36, vary(palette.roofTerracotta, rnd), true);
     for (const dx of [-0.1, 0.1])
       beam(s, [hx + dx, 0, z0 + 0.1], [hx + dx, 0.05, z0 + 0.1], 0.01, palette.timber);
     for (let i = 0; i < 3; i++)
       hen(s, x0 + 0.2 + rnd() * (x1 - x0 - 0.4), z0 + 0.35 + rnd() * (z1 - z0 - 0.45), rnd() * 6.28, rnd);
+  }
+}
+
+function seedOf(opts: KitBuildOptions | undefined): number {
+  return opts?.seed ?? 1;
+}
+
+/**
+ * Shrubs at a home's feet, along its free side walls and at its back corners, so it grows out of its
+ * plot instead of standing on it. `busy` names the sides something else is built against.
+ */
+function cornerShrubs(
+  s: ShapeBuilder,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  lotW: number,
+  seed: number,
+  row: Row,
+  busy: string,
+): void {
+  const roll = seeded(seed * 2657 + 13);
+  for (const right of [false, true]) {
+    const wide = 0.075 + 0.035 * roll();
+    const pick = roll();
+    const at = roll();
+    if ((right ? row.r : row.l) || busy.includes(right ? 'r' : 'l')) continue;
+    const gap = right ? lotW - x1 : x0;
+    if (gap < 0.16) continue;
+    // (Clear of the lot's edge, leaves and all.)
+    const r = Math.min(wide, (gap - 0.075) / 2);
+    const x = right ? x1 + 0.02 + r : x0 - 0.02 - r;
+    if (pick < 0.75) shrub(s, x, z0 + 0.16 + 0.2 * at, r, 0.2 + 0.1 * pick, seed + (right ? 3 : 1));
+    if (pick > 0.4) shrub(s, x, z1 - 0.12 - 0.14 * at, r * 0.9, 0.15 + 0.08 * pick, seed + (right ? 7 : 5));
   }
 }
 
@@ -302,6 +353,11 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     bz1,
   );
   const bw = x1 - x0;
+  const C = characterOf(opts);
+  const thatched = L.roofMaterial === 'thatch';
+  const gw = bw > 1.45 ? 0.74 : 0.66;
+  const ridgeAlongX = bw >= z1 - z0 || row.joined;
+  const gableU = ridgeAlongX ? gablePlace(C, x0, x1, gw, doorU, !!L.custom.sign) : null;
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -317,13 +373,24 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       shape: L.roofShape,
       material: L.roofMaterial,
       color: L.roofColor,
-      rise: L.roofMaterial === 'thatch' ? 0.66 : 0.6,
-      overhang: 0.18,
-      ridgeAlongX: bw >= z1 - z0 || row.joined,
+      rise: (thatched ? 0.7 : 0.64) * C.pitch,
+      // Tucked in where a gable has to reach past the eaves.
+      overhang: gableU !== null ? (thatched ? 0.07 : 0.12) : 0.18,
+      ridgeAlongX,
     },
     rnd,
     party: row.party,
   });
+  const gabled = gableU !== null && gableFits(sh, d);
+  // The hearth's chimney up the outside of a free gable end, where the lot has room for it.
+  const stackRight = row.l || (!row.r && C.stackRight);
+  const stackOut =
+    C.outsideStack &&
+    L.chimney &&
+    ridgeAlongX &&
+    !lean &&
+    !(stackRight ? row.r || row.streetR : row.l || row.streetL) &&
+    (stackRight ? w - x1 : x0) >= STACK_OUT + 0.06;
   const clad = claddingDepth(L.wall);
   const front: Face = { dir: 'z+', plane: z1 };
   // A string course at each floor line from the second floor up (flush with party walls).
@@ -344,13 +411,25 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
       const f: Face = { dir: right ? 'x+' : 'x-', plane: right ? x1 : x0 };
       if (row.corner === (right ? 'R' : 'L'))
         cornerWindows(s, f, z0, z1, 0.52, style, rnd, anchors.lights!, clad);
-      else
-        sideWindows(s, f, z0, z1, 0.52, side, rnd, anchors.lights!, clad, right ? row.streetR : row.streetL);
+      else {
+        // (In the front half of the wall where the chimney stands in its middle.)
+        const za = stackOut && right === stackRight ? (z0 + z1) / 2 + 0.24 : z0;
+        sideWindows(s, f, za, z1, 0.52, side, rnd, anchors.lights!, clad, right ? row.streetR : row.streetL);
+      }
     };
     if (!row.r) sideGround(true);
     if (!row.l) sideGround(false);
     windowPart(s, { dir: 'z-', plane: z0 }, (x0 + x1) / 2, 0.52, 0.2, 0.22, side, rnd, anchors.lights, clad);
-    if (L.porch)
+    if (C.rose && !L.porch) doorRose(s, doorU, z1 + clad, 0.14, 0.68, seedOf(opts), doorU < (x0 + x1) / 2);
+    else if (C.climber && !L.ivy) {
+      // (Up the end of the front that the door leaves room at, or round on a free side.)
+      const eaves = 0.86 + F.lift;
+      if (doorU - x0 > 0.62) cornerClimber(s, x0, z1 + clad, eaves, false, seedOf(opts));
+      else if (!row.r && !row.streetR && !(stackOut && stackRight))
+        cornerClimber(s, x1 + clad, z1, eaves, true, seedOf(opts));
+    }
+    // (A gable over the door is porch enough.)
+    if (L.porch && !(gabled && Math.abs(gableU - doorU) < gw / 2 + 0.24))
       porchPart(
         s,
         front,
@@ -362,43 +441,26 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
         L.trim,
         look() < 0.5,
       );
+    if (gabled)
+      homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
     // A room in the roof (a half storey off the native) always shows a dormer; a whole
-    // storey has none; the native storeys keep the look's choice.
+    // storey has none; the native storeys keep the look's choice. A gable lights the room as well.
     const mansard = sh.roof.shape === 'mansard';
     if (
-      mansard ||
-      (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half)
+      !gabled &&
+      (mansard || (F.native ? L.dormer && L.roofShape !== 'hip' && bw > 1.4 && sh.roof.ridgeAlongX : F.half))
     ) {
-      const spread = bw > 1.4 && L.roofShape !== 'hip';
-      if (sh.roof.ridgeAlongX) {
-        const du = !spread ? (x0 + x1) / 2 : doorU < (x0 + x1) / 2 ? x1 - 0.42 : x0 + 0.42;
-        dormerPart(
-          s,
-          { dir: 'z+', plane: mansard ? z1 : z1 - 0.1 },
-          du,
-          sh.top + (mansard ? 0.035 : 0.02),
-          mansard ? 0.2 : 0.28,
-          L.wallColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
-      } else {
-        dormerPart(
-          s,
-          { dir: 'x+', plane: (x0 + x1) / 2 + 0.3 },
-          (z0 + z1) / 2,
-          sh.top + 0.04,
-          0.28,
-          L.wallColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
-      }
+      const spread = bw > 1.4 && L.roofShape !== 'hip' && !thatched;
+      const du = !sh.roof.ridgeAlongX
+        ? (z0 + z1) / 2
+        : !spread
+          ? (x0 + x1) / 2
+          : doorU < (x0 + x1) / 2
+            ? x1 - 0.42
+            : x0 + 0.42;
+      slopeDormer(s, sh, C, L, du, L.wallColor, rnd, anchors.lights!);
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
     if (L.ivy) {
       const left = look() < 0.5;
       const u = left ? x0 : x1;
@@ -417,7 +479,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
           Math.min(0.32, w - x1 - 0.04),
           0.62,
           0.38,
-          vary(0x9a6b43, rnd, 0.4),
+          vary(0xb68c64, rnd, 0.4),
           vary(L.roofColor, rnd, 0.4),
           L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
           L.trim,
@@ -432,7 +494,7 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
           Math.min(0.32, x0 - 0.04),
           0.62,
           0.38,
-          vary(0x9a6b43, rnd, 0.4),
+          vary(0xb68c64, rnd, 0.4),
           vary(L.roofColor, rnd, 0.4),
           L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
           L.trim,
@@ -441,12 +503,29 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     }
     // Doorstep life and the garden.
     flowerPot(s, doorU + 0.26, 0, z1 + 0.1, rnd);
-    if (L.bench) bench(s, doorU - 0.42 > x0 + 0.1 ? doorU - 0.45 : doorU + 0.45, z1 + 0.13, true, rnd);
+    const benchU = doorU - 0.42 > x0 + 0.1 ? doorU - 0.45 : doorU + 0.45;
+    if (C.garden)
+      wallGarden(s, x0, x1, z1 + clad, d >= 3 ? 0.17 : 0.13, doorU, seedOf(opts), [
+        [doorU + 0.2, doorU + 0.32],
+        ...(L.bench ? ([[benchU - 0.23, benchU + 0.23]] as const) : []),
+      ]);
+    cornerShrubs(
+      s,
+      x0,
+      z0,
+      x1,
+      z1,
+      w,
+      seedOf(opts),
+      row,
+      stackOut ? (stackRight ? 'r' : 'l') : lean ? 'lr' : '',
+    );
+    if (L.bench) bench(s, benchU, z1 + 0.13, true, rnd);
     else barrel(s, x1 + 0.08 < w - 0.05 ? x1 + 0.08 : x1 - 0.12, 0, z1 + 0.12, rnd, 0.9);
     steppingStones(s, doorU, z1 + 0.16, d - 0.1, rnd);
     frontGarden(s, L, w, d, z1, doorU, x0, x1, rnd);
-    if (w - x1 > 0.6) sideGarden(s, x1 + 0.08, z0, w - 0.08, d - 0.25, look(), rnd, seasonOf(opts));
-    else if (x0 > 0.6) sideGarden(s, 0.08, z0, x0 - 0.08, d - 0.25, look(), rnd, seasonOf(opts));
+    if (w - x1 > 0.6) sideGarden(s, x1 + 0.08, z0, w - 0.08, d - 0.25, look(), rnd);
+    else if (x0 > 0.6) sideGarden(s, 0.08, z0, x0 - 0.08, d - 0.25, look(), rnd);
     if (look() < 0.25)
       anchors.lights!.push(wallLantern(s, facePoint(front, doorU - 0.24, 0.62, clad), [0, 0, 1]));
     // The floors above the ground floor, from their own stream so the ground floor's garden
@@ -479,7 +558,18 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
               clad,
             );
           else
-            windowPart(s, f, (z0 + z1) / 2, y, 0.18, 0.2, { ...st, box: false }, urnd, anchors.lights, clad);
+            windowPart(
+              s,
+              f,
+              (z0 + z1) / 2 + (stackOut && right === stackRight ? 0.45 : 0),
+              y,
+              0.18,
+              0.2,
+              { ...st, box: false },
+              urnd,
+              anchors.lights,
+              clad,
+            );
         }
         windowPart(
           s,
@@ -498,7 +588,11 @@ function grownCottage(opts: KitBuildOptions | undefined, L: DistrictLook): Built
     if (row.corner)
       cornerDressing(s, row.corner, row.corner === 'R' ? x1 : x0, w, z1, 0.7, clad, urnd, anchors.lights!);
   });
-  if (L.chimney) {
+  if (stackOut) {
+    const hex = L.wall === 'stone' ? vary(L.wallColor, rnd) : C.gableAt < 0.6 ? palette.brick : palette.stone;
+    const wall: Face = { dir: stackRight ? 'x+' : 'x-', plane: stackRight ? x1 : x0 };
+    anchors.smoke!.push(outsideStack(s, wall, (z0 + z1) / 2, sh.ridge + 0.2, hex, rnd));
+  } else if (L.chimney) {
     const side = look() < 0.5;
     // In a row the stack stands on the right party wall (its neighbor leaves that wall's stack to
     // it), a pair of pots for the two hearths it serves.
@@ -665,6 +759,14 @@ function cantEntrance(
   const q = (t0: number, y0: number, t1: number, y1: number, o: number, hex: number): void => {
     s.quad(at(t0, y0, o), at(t1, y0, o), at(t1, y1, o), at(t0, y1, o), hex, [nx, 0, nz]);
   };
+  // Glass between two places on the cant (from the left as one faces it, whichever way the corner turns).
+  const light = (t0: number, y0: number, t1: number, y1: number, o: number): void => {
+    const [l, r] = corner === 'R' ? [t0, t1] : [t1, t0];
+    const [a, b] = [at(l, y0, o), at(r, y0, o)];
+    const flip = (b[0] - a[0]) * nz - (b[2] - a[2]) * nx < 0;
+    const [c, d] = flip ? [b, a] : [a, b];
+    paneBetween(s, c, d, [d[0], y1, d[2]], [c[0], y1, c[2]], [nx, 0, nz], { dress: DRESS.work, seed: 0 });
+  };
   const h = 0.66;
   const leaf = vary(paint, rnd, 1.2);
   const fascia = vary(paint, rnd, 0.8);
@@ -678,7 +780,7 @@ function cantEntrance(
       q(0.1, 0.02, 0.9, dh, 0.034, leaf);
       q(0.14, 0.04, 0.86, 0.2, 0.038, kick);
       s.glow(1).surface(SURFACE.glass);
-      q(0.17, 0.26, 0.83, dh - 0.05, 0.04, palette.windowDay);
+      light(0.17, 0.26, 0.83, dh - 0.05, 0.04);
       s.glow(0).surface(SURFACE.timber);
       q(0.49, 0.26, 0.51, dh - 0.05, 0.044, frame); // the glazing bar
       s.surface(SURFACE.plain);
@@ -700,7 +802,7 @@ function cantEntrance(
       const ty1 = h + 0.04;
       q(0.06, ty0, 0.94, ty1 + 0.03, 0.04, frame);
       s.glow(1).surface(SURFACE.glass);
-      q(0.1, ty0 + 0.015, 0.9, ty1, 0.046, palette.windowDay);
+      light(0.1, ty0 + 0.015, 0.9, ty1, 0.046);
       s.glow(0).surface(SURFACE.plain);
       for (const tb of [0.37, 0.63]) q(tb - 0.012, ty0 + 0.015, tb + 0.012, ty1, 0.05, frame);
       // The name board above, and the step.
@@ -736,7 +838,7 @@ function cantEntrance(
       s.surface(SURFACE.timber);
       q(0, 0, 1, h + 0.18, 0.03, paint);
       s.glow(1).surface(SURFACE.glass);
-      q(0.2, 0.1, 0.8, h - 0.06, 0.04, palette.windowDay);
+      light(0.2, 0.1, 0.8, h - 0.06, 0.04);
       s.glow(0).surface(SURFACE.plain);
     },
   );
@@ -788,6 +890,28 @@ function townhouseOf(
   const gableRoll = bw0 <= bz1 - bz0 + 0.1 ? look() < 0.75 : look() < 0.25;
   const gableFront = gableRoll && !row.joined && !formal;
   const timberUpper = L.upper === 'timber';
+  // What its character adds: a stair turret at a free front corner (a corner house stands it on the
+  // corner), a gable over the street, a timber gallery along the first floor.
+  const C = characterOf(opts);
+  const TR = 0.24;
+  // (Never where the door is.)
+  const turretClear = (right: boolean): boolean =>
+    Math.abs((right ? x1 - 0.1 : x0 + 0.1) - doorU) > TR + 0.2 && !(right ? row.r : row.l);
+  const turretRight = row.corner
+    ? row.corner === 'R'
+    : C.turretRight
+      ? turretClear(true)
+      : !turretClear(false);
+  const turreted =
+    !eraSet(s) && C.turret < (grand ? 0.5 : row.corner ? 0.5 : 0.2) && turretClear(turretRight) && bw > 1.3;
+  // The windows' share of the front, beside the turret.
+  const fx0 = turreted && !turretRight ? x0 + TR * 1.5 : x0;
+  const fx1 = turreted && turretRight ? x1 - TR * 1.5 : x1;
+  const gw = bw > 1.7 ? 0.8 : 0.7;
+  const gableU =
+    gableFront || formal || L.roofShape === 'mansard'
+      ? null
+      : gablePlace(C, fx0, fx1, gw, doorU, !!L.custom.sign);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -801,14 +925,21 @@ function townhouseOf(
     wallColor: grand ? vary(palette2.stones[1]!, rnd, 0.4) : L.wallColor,
     trim: L.trim,
     ...(floors >= 2
-      ? { upper: { at: 0.72 + rise, wall: L.upper, color: L.upperColor, jetty: timberUpper ? 0.08 : 0.025 } }
+      ? {
+          upper: {
+            at: 0.72 + rise,
+            wall: L.upper,
+            color: L.upperColor,
+            jetty: timberUpper && !turreted ? 0.08 : 0.025,
+          },
+        }
       : {}),
     roof: {
       shape: L.roofShape === 'hip' && gableFront ? 'halfHip' : L.roofShape,
       material: L.roofMaterial,
       color: L.roofColor,
-      rise: gableFront ? 0.9 : 0.72,
-      overhang: 0.16,
+      rise: (gableFront ? 0.9 : 0.74) * C.pitch,
+      overhang: gableU !== null ? (timberUpper ? 0.05 : 0.1) : 0.16,
       ridgeAlongX: !gableFront,
     },
     rnd,
@@ -818,6 +949,9 @@ function townhouseOf(
   const clad = claddingDepth(L.wall);
   const front: Face = { dir: 'z+', plane: z1 };
   const upFront: Face = { dir: 'z+', plane: oz1 };
+  const gabled = gableU !== null && gableFits(sh, d);
+  const galleried =
+    C.gallery && !eraSet(s) && !grand && !gabled && floors >= 2 && L.upper !== 'brick' && d - oz1 >= 0.17;
   // A front door with a fanlight under a bracketed hood, up two steps.
   doorPart(s, front, doorU, 0.26, 0.56, L.accent, L.trim, L.wall === 'brick' ? 'plank' : 'dutch', clad);
   const stepColor = vary(palette.stone, rnd, 0.6);
@@ -837,14 +971,31 @@ function townhouseOf(
     );
     // The Merchants' balcony is the porch in the Old Age (a gabled hood would stand in its floor).
     const hood = vary(L.roofColor, rnd, 0.4);
-    if (!grand || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
+    // (A gallery roofs the door as well.)
+    if ((!grand && !galleried) || eraSet(s)) porchPart(s, front, doorU, 0.3, 0.8, 0.22, hood, L.trim, false);
     const style = windowsOf(L);
     // Ground floor: a bay window on the wider side of the door, sash windows elsewhere.
-    const leftRoom = doorU - x0;
-    const rightRoom = x1 - doorU;
-    const bayU = leftRoom > rightRoom ? (x0 + doorU - 0.18) / 2 : (doorU + 0.18 + x1) / 2;
+    const leftRoom = doorU - fx0;
+    const rightRoom = fx1 - doorU;
+    const bayU = leftRoom > rightRoom ? (fx0 + doorU - 0.18) / 2 : (doorU + 0.18 + fx1) / 2;
     const bayW = Math.min(0.62, Math.max(leftRoom, rightRoom) - 0.34);
-    if (bayW > 0.36 && look() < 0.75) {
+    const bayed = bayW > 0.36 && look() < 0.75;
+    if (C.garden && z1 + 0.2 < d)
+      wallGarden(s, fx0, fx1, z1 + clad, Math.min(0.13, d - z1 - 0.1), doorU, seedOf(opts), [
+        [doorU - 0.3, doorU + 0.3],
+        ...(bayed ? ([[bayU - bayW / 2 - 0.08, bayU + bayW / 2 + 0.08]] as const) : []),
+      ]);
+    cornerShrubs(s, x0, z0, x1, z1 - (turreted ? 0.4 : 0), w, seedOf(opts), row, '');
+    if (C.climber && !L.ivy && !turreted && floors < 2 && doorU - fx0 > 0.62)
+      cornerClimber(
+        s,
+        fx0,
+        z1 + clad,
+        ROW_EAVES[kit]! - 0.04 + storeyLift(kit, nat, era),
+        false,
+        seedOf(opts),
+      );
+    if (bayed) {
       bayWindow(
         s,
         front,
@@ -860,10 +1011,10 @@ function townhouseOf(
         clad,
         L.windowBoxes,
       );
-      const other = leftRoom > rightRoom ? (doorU + 0.18 + x1) / 2 : (x0 + doorU - 0.18) / 2;
+      const other = leftRoom > rightRoom ? (doorU + 0.18 + fx1) / 2 : (fx0 + doorU - 0.18) / 2;
       if (Math.min(leftRoom, rightRoom) > 0.4)
         windowPart(s, front, other, 0.42, 0.18, 0.28, style, rnd, anchors.lights, clad);
-    } else windowRow(s, front, x0, x1, 0.42, style, rnd, anchors.lights!, [doorU], 0.55, [0.2, 0.28], clad);
+    } else windowRow(s, front, fx0, fx1, 0.42, style, rnd, anchors.lights!, [doorU], 0.55, [0.2, 0.28], clad);
     // Upper floors: taller windows, boxes on the second floor and plainer above; from three storeys
     // the first floor is the piano nobile, taller than the rest. Floors from the third up are near
     // only (far off they are a taller box).
@@ -897,8 +1048,22 @@ function townhouseOf(
     };
     // A crescent's first floor opens onto an iron balcony, the flower boxes left off behind it.
     const balcony = (crescent || grand) && floors >= 2;
+    const ux0 = turreted && !turretRight ? fx0 : ox0;
+    const ux1 = turreted && turretRight ? fx1 : ox1;
     for (let i = 1; i < floors; i++)
-      upper(i, upFront, ox0, ox1, { ...style, box: !(balcony && i === 1) }, 0.52, [0.2, 0.3]);
+      upper(i, upFront, ux0, ux1, { ...style, box: !((balcony || galleried) && i === 1) }, 0.52, [0.2, 0.3]);
+    if (galleried)
+      gallery(
+        s,
+        upFront,
+        ux0 + (turreted && !turretRight ? 0.05 : 0.03),
+        ux1 - (turreted && turretRight ? 0.05 : 0.03),
+        0.12 + 0.74 + rise,
+        Math.min(0.13, d - oz1 - 0.075),
+        L.trim,
+        style.flowers,
+        rnd,
+      );
     if (balcony) {
       const nob = N >= 3 ? 0.08 : 0;
       const sill = 1.12 + rise + nob / 2 - ((0.3 + nob) * 1.16) / 2;
@@ -929,12 +1094,14 @@ function townhouseOf(
       const street = right ? row.streetR : row.streetL;
       // A street side's windows are glass alone at the far level (the budget; they are small there).
       const st = street ? { ...style, box: true, lean: true } : side;
-      for (let i = 1; i < floors; i++) upper(i, f, oz0, oz1, st, street ? 0.5 : 0.85, [0.18, 0.26]);
+      // (Short of the turret, on the side it stands.)
+      const cut = turreted && right === turretRight ? TR * 1.5 : 0;
+      for (let i = 1; i < floors; i++) upper(i, f, oz0, oz1 - cut, st, street ? 0.5 : 0.85, [0.18, 0.26]);
       windowRow(
         s,
         { dir: f.dir, plane: right ? x1 : x0 },
         z0,
-        z1,
+        z1 - cut,
         0.42,
         st,
         rnd,
@@ -974,26 +1141,57 @@ function townhouseOf(
           );
         }
       }
-    } else if (dormers) {
-      const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
-      for (let i = 0; i < n; i++) {
-        const u = n === 1 ? (ox0 + ox1) / 2 : ox0 + ((ox1 - ox0) * (i + 0.5)) / n;
-        dormerPart(
-          s,
-          { dir: 'z+', plane: mansard ? oz1 : oz1 - 0.1 },
-          u,
-          sh.top + (mansard ? 0.035 : 0.02),
-          mansard ? 0.2 : 0.3,
-          L.upperColor,
-          L.roofColor,
-          L.trim,
-          rnd,
-          anchors.lights,
-        );
+    } else {
+      if (gabled)
+        homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
+      if (dormers) {
+        const n = bw > 1.9 || (mansard && bw > 1.5) ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const u = n === 1 ? (ux0 + ux1) / 2 : ux0 + ((ux1 - ux0) * (i + 0.5)) / n;
+          // A gable takes the place of the dormer it stands in front of.
+          if (gabled && Math.abs(u - gableU) < gw / 2 + 0.34) continue;
+          slopeDormer(s, sh, C, L, u, L.upperColor, rnd, anchors.lights!);
+        }
       }
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
+    if (turreted) {
+      const x = clamp(
+        turretRight ? x1 - 0.1 : x0 + 0.1,
+        TR + TURRET_BRIM + 0.02,
+        w - TR - TURRET_BRIM - 0.02,
+      );
+      const z = Math.min(z1 - 0.1, d - TR - TURRET_BRIM - 0.02);
+      const masonry = L.wall === 'stone' || L.wall === 'brick';
+      const y1 = sh.top + 0.42;
+      turret(s, {
+        x,
+        z,
+        r: TR,
+        y1,
+        peak: y1 + 0.84,
+        wall: masonry ? L.wall : 'plaster',
+        wallColor: masonry ? L.wallColor : L.upperColor,
+        stone: L.style.stone,
+        trim: L.trim,
+        frame: L.frame,
+        roofMaterial: sh.roof.material === 'thatch' ? 'tile' : sh.roof.material,
+        roofColor:
+          sh.roof.material === 'thatch'
+            ? vary(palette.roofTerracotta, rnd, 0.5)
+            : mixHex(sh.roof.color, 0x5f6f86, 0.12),
+        windows: [
+          { y: 0.62, dir: turretRight ? 'x+' : 'x-' },
+          { y: 0.98 + rise, dir: 'z+' },
+          { y: y1 - 0.23, dir: turretRight ? 'x+' : 'x-' },
+          { y: y1 - 0.23, dir: 'z+' },
+        ],
+        rnd,
+        lights: anchors.lights!,
+      });
+    }
     anchors.lights!.push(wallLantern(s, facePoint(front, doorU + 0.26, 0.68, clad), [0, 0, 1]));
-    if (L.ivy) ivyPart(s, front, x0 - 0.02, x0 + 0.32, 1.3, rnd);
+    if (L.ivy && !(turreted && !turretRight)) ivyPart(s, front, x0 - 0.02, x0 + 0.32, 1.3, rnd);
     // A house plaque, a boot scraper and pots on the step.
     faceBox(s, front, doorU - 0.32, 0.55, clad, doorU - 0.22, 0.62, clad + 0.012, palette.white);
     flowerPot(s, doorU - 0.24, 0, z1 + 0.12, rnd);
@@ -1170,6 +1368,10 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   );
   const wide = w >= 3;
   const along = wide || formal;
+  const C = characterOf(opts);
+  const gw = 0.8;
+  const gableU =
+    along && !formal && L.roofShape !== 'mansard' ? gablePlace(C, x0, x1, gw, doorU, !!L.custom.sign) : null;
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -1201,8 +1403,8 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       shape: along ? L.roofShape : L.roofShape === 'hip' ? 'gable' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'tile' : L.roofMaterial,
       color: L.roofMaterial === 'thatch' ? vary(palette.roofTerracotta, rnd, 0.5) : L.roofColor,
-      rise: wide ? 0.78 : formal ? 0.7 : 0.88,
-      overhang: 0.14,
+      rise: (wide ? 0.78 : formal ? 0.7 : 0.88) * C.pitch,
+      overhang: gableU !== null ? (L.upper === 'timber' ? 0.04 : 0.09) : 0.14,
       ridgeAlongX: along,
     },
     rnd,
@@ -1236,6 +1438,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     anchors.lights!,
     0.012,
     !corner,
+    waresOf(trade),
   );
   const sideFace: Face | null = corner
     ? { dir: corner === 'R' ? 'x+' : 'x-', plane: corner === 'R' ? x1 : x0 }
@@ -1244,7 +1447,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
   const sz1 = z1 - CANT - 0.03;
   const sz0 = Math.max(z0 + 0.3, sz1 - 1.0);
   if (sideFace) {
-    shopfront(s, sideFace, sz0, sz1, 0, 0.66, paint, rnd, anchors.lights!, 0.012, false);
+    shopfront(s, sideFace, sz0, sz1, 0, 0.66, paint, rnd, anchors.lights!, 0.012, false, waresOf(trade));
     cantEntrance(
       s,
       corner!,
@@ -1289,38 +1492,49 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     };
   } else if (lv === 0)
     s.detail(() => {
-      // Gilt lettering: a word or two of letters with ascenders, centered on the fascia.
-      const words =
-        fasciaW > 0.9
-          ? [4 + Math.floor(look() * 3), 3 + Math.floor(look() * 4)]
-          : [4 + Math.floor(look() * 3)];
-      const lw = 0.026;
-      const gap = 0.012;
-      const total = words.reduce((t, n) => t + n * (lw + gap), 0) + (words.length - 1) * 0.05;
-      let u = (sf0 + sf1) / 2 - total / 2;
+      // Lettered by hand in gilt: what the shop sells, in the shop's own words.
       const gilt = L.accent === palette.mustard ? palette.white : 0xe8c35a;
-      for (const n of words) {
-        for (let i = 0; i < n; i++) {
-          const tall = i === 0 || rnd() < 0.25;
-          const y0 = 0.715;
-          const y1 = y0 + (tall ? 0.062 : 0.044);
-          faceBox(s, front, u, y0, 0.074, u + lw, y1, 0.08, gilt);
-          u += lw + gap;
-        }
-        u += 0.05;
-      }
+      const words = SHOP_WORDS[waresOf(trade)];
+      const text = words[Math.floor(spotHash(opts?.seed ?? 1, 2.3, 7.1) * words.length)]!;
+      letterOn(
+        s,
+        front,
+        text,
+        (sf0 + sf1) / 2,
+        0.735,
+        0.066,
+        fasciaW - 0.06,
+        fascia[2] - z1 + 0.002,
+        gilt,
+        s.close ? mixHex(paint, 0x1d1626, 0.55) : undefined,
+      );
+    });
+  // Today's news on a slate by the door, on its narrower side, out of the way of whoever comes in.
+  if (!corner)
+    s.nearOnly(() => {
+      const k = doorU - sf0 > sf1 - doorU ? 1 : -1;
+      const edge = k > 0 ? sf1 - doorU : doorU - sf0;
+      stepBoard(
+        s,
+        front,
+        doorU + k * Math.min(0.3, Math.max(0.27, edge - 0.1)),
+        0.17,
+        waresOf(trade),
+        (opts?.seed ?? 1) * 0.31,
+      );
     });
   s.detail(() => {
     const awned = look() < 0.65;
     if (lv === 3 || (lv === 0 && awned)) {
       const a = vary(L.accent === palette.white ? palette.accentRed : L.accent, rnd, 0.3);
+      // It is fixed under the fascia, before the display.
       awningPart(
         s,
-        front,
+        { dir: 'z+', plane: z1 + 0.09 },
         sf0 - 0.02,
         sf1 + 0.02,
-        0.64,
-        0.34,
+        0.655,
+        0.27,
         a,
         palette.white,
         Math.max(4, Math.round((sf1 - sf0) / 0.13)),
@@ -1384,7 +1598,6 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
     for (const right of [true, false]) {
       if (right ? row.r : row.l) continue;
       const street = right ? row.streetR : row.streetL;
-      if (lv === 1 && !street) continue;
       for (let i = 1; i < floors; i++)
         upper(
           i,
@@ -1407,20 +1620,14 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
       for (let i = 1; i < floors; i++)
         upper(i, { dir: 'z-', plane: oz0 }, ox0, ox1, { ...side, lean: true }, 0.7, [0.2, 0.24]);
     if (along) {
+      const gabled = gableU !== null && gableFits(sh, d);
+      if (gabled)
+        homeGable(s, sh, C, { ...L, window: windowsOf(L, true) }, gableU, gw, d, rnd, anchors.lights!);
       if (dormers)
-        for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2])
-          dormerPart(
-            s,
-            { dir: 'z+', plane: sh.roof.shape === 'mansard' ? oz1 : oz1 - 0.1 },
-            u,
-            sh.top + (sh.roof.shape === 'mansard' ? 0.035 : 0.02),
-            sh.roof.shape === 'mansard' ? 0.2 : 0.28,
-            L.upperColor,
-            sh.roof.color,
-            L.trim,
-            rnd,
-            anchors.lights,
-          );
+        for (const u of wide ? [ox0 + 0.55, ox1 - 0.55] : [(ox0 + ox1) / 2]) {
+          if (gabled && Math.abs(u - gableU) < gw / 2 + 0.34) continue;
+          slopeDormer(s, sh, C, L, u, L.upperColor, rnd, anchors.lights!);
+        }
     } else if (N > 1) {
       windowPart(
         s,
@@ -1435,6 +1642,7 @@ export function shopOf(opts: KitBuildOptions | undefined): Built {
         0.01,
       );
     }
+    if (C.finial) finials(s, sh.roof, L.trim);
     // Wares out front: a display bench with the shop's goods, pots by the door.
     const goodsAt = doorU > (sf0 + sf1) / 2 ? sf0 + 0.28 : sf1 - 0.28;
     const ware = ['apples', 'bread', 'cheese', 'herbs', 'yarn', 'tools'].includes(trade) ? trade : '';
@@ -1563,7 +1771,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
   const z1 = d >= 3 ? d - 0.85 : d - 0.3;
   const z0 = 0.2;
   const wall: WallMaterial = L.wall === 'plaster' && look() < 0.5 ? 'weatherboard' : L.wall;
-  const wallColor = wall === L.wall ? L.wallColor : vary(0x8a6f58, rnd, 0.5);
+  const wallColor = wall === L.wall ? L.wallColor : vary(0xa58a72, rnd, 0.5);
   const sh = shell(s, {
     lot: [w, d],
     x0,
@@ -1578,8 +1786,8 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     roof: {
       shape: L.roofShape === 'hip' ? 'halfHip' : L.roofShape,
       material: L.roofMaterial === 'thatch' ? 'shingle' : L.roofMaterial,
-      color: L.roofMaterial === 'thatch' ? vary(0x8a6f58, rnd, 0.5) : L.roofColor,
-      rise: 0.62,
+      color: L.roofMaterial === 'thatch' ? vary(0xa58a72, rnd, 0.5) : L.roofColor,
+      rise: 0.66 * characterOf(opts).pitch,
       overhang: 0.16,
       ridgeAlongX: false,
     },
@@ -1594,7 +1802,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     du,
     0.56,
     0.62,
-    vary(L.accent === palette.white ? 0x6e8a5a : L.accent, rnd, 0.5),
+    vary(L.accent === palette.white ? 0x86a56c : L.accent, rnd, 0.5),
     L.trim,
     'double',
     clad,
@@ -1648,7 +1856,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
     const yx1 = yardRight ? w - 0.08 : x0 - 0.08;
     const yardZ1 = d - 0.08;
     if (yx1 - yx0 > 0.4) {
-      s.rbox(yx0, 0, z0 + 0.1, yx1, 0.008, yardZ1, vary(0xb59a6e, rnd, 0.4), 0.05);
+      s.rbox(yx0, 0, z0 + 0.1, yx1, 0.008, yardZ1, vary(0xd0b58c, rnd, 0.4), 0.05);
       workbench(s, (yx0 + yx1) / 2, z0 + 0.45, true, rnd);
       sawhorse(s, (yx0 + yx1) / 2, z0 + 0.95, false, rnd);
       if (trade)
@@ -1671,7 +1879,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
       crateOf(s, 'planks', (yx0 + yx1) / 2 + 0.22, 0, z0 + 0.95, rnd);
       gardenEdge(s, 'picket', [yx0, yardZ1], [yx1, yardZ1], rnd, undefined, vary(0x9a7a52, rnd, 0.4));
     } else if (d >= 3) {
-      s.rbox(x0, 0, z1 + 0.1, x1, 0.008, d - 0.08, vary(0xb59a6e, rnd, 0.4), 0.05);
+      s.rbox(x0, 0, z1 + 0.1, x1, 0.008, d - 0.08, vary(0xd0b58c, rnd, 0.4), 0.05);
       workbench(s, x0 + 0.4, d - 0.4, true, rnd);
       if (trade) pileOf(s, trade, 2, x1 - 0.4, 0, d - 0.42, rnd);
     }
@@ -1684,7 +1892,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
         0.34,
         0.66,
         0.42,
-        vary(0x9a6b43, rnd, 0.4),
+        vary(0xb68c64, rnd, 0.4),
         vary(sh.roof.color, rnd, 0.3),
         sh.roof.material,
         L.trim,
@@ -1699,7 +1907,7 @@ export function workshopOf(opts: KitBuildOptions | undefined): Built {
         0.34,
         0.66,
         0.42,
-        vary(0x9a6b43, rnd, 0.4),
+        vary(0xb68c64, rnd, 0.4),
         vary(sh.roof.color, rnd, 0.3),
         sh.roof.material,
         L.trim,
@@ -1786,12 +1994,12 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     base: 0.06,
     wallH: 0.68,
     wall: stoneBarn ? L.wall : 'weatherboard',
-    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.6 ? 0xa8473b : 0x8a6f58, rnd, 0.4),
+    wallColor: stoneBarn ? L.wallColor : vary(look() < 0.6 ? 0xc05f4c : 0xa58a72, rnd, 0.4),
     trim: stoneBarn ? L.trim : palette.white,
     roof: {
       shape: look() < 0.5 ? 'gambrel' : 'gable',
       material: L.roofMaterial === 'thatch' ? 'thatch' : look() < 0.5 ? 'shingle' : 'slate',
-      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x6b625c, rnd, 0.5),
+      color: L.roofMaterial === 'thatch' ? L.roofColor : vary(0x8a827c, rnd, 0.5),
       rise: 0.78,
       overhang: 0.12,
       ridgeAlongX: false,
@@ -1799,7 +2007,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     rnd,
   });
   const bFront: Face = { dir: 'z+', plane: bz1 };
-  doorPart(s, bFront, (bx0 + bx1) / 2, 0.56, 0.56, vary(0x8f3a30, rnd, 0.5), palette.white, 'double', 0.02);
+  doorPart(s, bFront, (bx0 + bx1) / 2, 0.56, 0.56, vary(0xa9503f, rnd, 0.5), palette.white, 'double', 0.02);
   s.detail(() => {
     weathervane(s, (bx0 + bx1) / 2, barn.ridge + 0.02, (bz0 + bz1) / 2);
     const style = windowsOf(L);
@@ -1843,13 +2051,19 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
     // The yard: packed earth in front of the barn doors, a pump and trough, hens and hay.
     const yx0 = left ? hx1 + 0.06 : 0.1;
     const yx1 = left ? w - 0.1 : hx0 - 0.06;
-    s.rbox(yx0, 0, bz1 + 0.04, yx1, 0.007, d - 0.12, vary(0xb59a6e, rnd, 0.4), 0.06);
+    s.rbox(yx0, 0, bz1 + 0.04, yx1, 0.007, d - 0.12, vary(0xd0b58c, rnd, 0.4), 0.06);
     pump(s, left ? yx1 - 0.14 : yx0 + 0.14, bz1 + 0.3, palette.navy);
     trough(s, left ? yx1 - 0.14 : yx0 + 0.14, bz1 + 0.62, false, true);
     hayBale(s, left ? bx0 + 0.24 : bx1 - 0.24, 0, bz1 + 0.2, true, rnd);
     hayBale(s, left ? bx0 + 0.24 : bx1 - 0.24, 0.14, bz1 + 0.2, true, rnd);
-    for (let i = 0; i < 4; i++)
-      hen(s, yx0 + 0.2 + rnd() * (yx1 - yx0 - 0.4), bz1 + 0.5 + rnd() * (d - bz1 - 0.9), rnd() * 6.28, rnd);
+    // The hens, their cock and whoever else keeps this yard walk about in it (the client's animals layer). The draws
+    // four still hens used to take are drawn, so nothing after them moves.
+    for (let i = 0; i < 24; i++) rnd();
+    const yard = {
+      kind: 'hen' as const,
+      pen: [yx0 + 0.12, bz1 + 0.2, yx1 - 0.12, d - 0.2] as [number, number, number, number],
+      count: 4,
+    };
     // The produce corner behind the house: what this farm grows.
     const make = makingOf(opts) ?? ['vegetables', 'wheat', 'apples', 'wool', 'milk'][Math.floor(look() * 5)]!;
     const px0 = left ? 0.1 : bx1 + 0.12;
@@ -1889,7 +2103,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
         for (let i = 0; i < 2; i++) {
           const tx = px0 + (px1 - px0) * (0.3 + i * 0.4);
           const tz = pz0 + (pz1 - pz0) * (i === 0 ? 0.35 : 0.65);
-          orchardTree(s, tx, tz, 0.85, seasonOf(opts), rnd);
+          orchardTree(s, tx, tz, 0.85, rnd);
         }
       } else if (make === 'wheat') {
         s.rbox(px0, 0, pz0, px1, 0.012, pz1, 0x9a7a48, 0.03);
@@ -1903,6 +2117,7 @@ export function farmsteadOf(opts: KitBuildOptions | undefined): Built {
           }
       } else vegRows(s, px0, pz0, px1, pz1, rnd, px1 - px0 > pz1 - pz0);
     }
+    anchors.animals = [...(anchors.animals ?? []), yard];
     pileOf(
       s,
       make,

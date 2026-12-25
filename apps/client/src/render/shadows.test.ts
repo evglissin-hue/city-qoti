@@ -5,6 +5,7 @@ import {
   halfFor,
   MAX_HALF,
   MIN_HALF,
+  normalBiasFor,
   SampleSun,
   ShadowCache,
   snapToTexels,
@@ -26,6 +27,22 @@ function step(cache: ShadowCache, light: DirectionalLight, v: ShadowView, conten
 }
 
 describe('cached sun shadows (V1D)', () => {
+  it('lifts what a low sun grazes clear of its own shadow, and leaves a noon shadow at the foot of its wall', () => {
+    const half = halfFor(48) * 1.2;
+    const texel = (2 * half) / 2048;
+    const low = normalBiasFor(half, 2048, Math.sin((6 * Math.PI) / 180), 3);
+    const noon = normalBiasFor(half, 2048, Math.sin((46 * Math.PI) / 180), 3);
+    // As far as the filter reaches, or it stripes; under a texel and a half at noon.
+    expect(low).toBeGreaterThan(texel * 3);
+    expect(noon).toBeLessThan(texel * 1.5);
+    expect(normalBiasFor(20, 4096, 0.7, 3)).toBe(0.03);
+    const light = new DirectionalLight();
+    light.shadow.mapSize.set(2048, 2048);
+    light.shadow.radius = 3;
+    step(new ShadowCache(), light, view(96, 96, 48, new Vector3(-0.98, 0.12, -0.15).normalize()));
+    expect(light.shadow.normalBias).toBeGreaterThan(0.1);
+  });
+
   it('fits the frustum to the view distance within its bounds', () => {
     expect(halfFor(5)).toBe(MIN_HALF);
     expect(halfFor(60)).toBeCloseTo(57);

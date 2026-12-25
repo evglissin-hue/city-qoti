@@ -174,7 +174,7 @@ void main() {
   if (a < 0.012) discard;
   // Coal smoke: dark and warm at the mouth, paling to the sky's gray as it thins; lit from above
   // (the top of a billow takes the sun), and at night a dim mass that the lamps below barely warm.
-  vec3 light = uSky * 0.55 + uSunColor * 0.5 * (1.0 - uNight) * (0.75 + 0.25 * vUv.y);
+  vec3 light = uSky * 0.55 + uSunColor * 0.5 * (1.0 - smoothstep(0.05, 0.42, uNight)) * (0.75 + 0.25 * vUv.y);
   vec3 tint = mix(uCoal, mix(vec3(0.62, 0.61, 0.6), uSky, 0.25), smoothstep(0.1, 0.9, vLife));
   vec3 col = tint * light * mix(1.0, 0.5, uNight) + uCoal * min(vGlow, vec3(0.25)) * 0.6;
   gl_FragColor = vec4(min(col, vec3(0.75)), a);

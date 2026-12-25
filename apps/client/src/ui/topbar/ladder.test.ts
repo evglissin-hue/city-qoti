@@ -1,6 +1,6 @@
 // The one-row bar's width ladder. Icons are not a rung; the store words are.
 import { describe, expect, it } from 'vitest';
-import { barLadder, LADDER, ladderClass } from './ladder';
+import { barLadder, chipClass, CHIPS, LADDER, ladderClass } from './ladder';
 
 describe('the top bar ladder', () => {
   it('gives up words from the least read first as the bar narrows', () => {
@@ -34,6 +34,13 @@ describe('the top bar ladder', () => {
   it('counts a larger interface as a narrower screen', () => {
     expect(barLadder(1800, 1.2).coverDays).toBe(false);
     expect(barLadder(2400, 1.2).coverDays).toBe(true);
+  });
+
+  it('lets go of whole chips only when the interface is turned up on a small laptop', () => {
+    for (const w of [1250, 1366, 1440, 1920]) expect(chipClass(w)).toBe('');
+    expect(chipClass(1440, 1.25)).toBe('no-renown');
+    expect(chipClass(1280, 1.25)).toBe('no-renown no-patterns');
+    expect(chipClass(1000).split(' ')).toHaveLength(CHIPS.length);
   });
 
   it('names a class for each rung that shows', () => {

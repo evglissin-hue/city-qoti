@@ -1,4 +1,4 @@
-// The seasonal trees (?scene=seasons): oak, birch, pine, an apple, a cherry and a pear
+// The seasonal trees (?scene=seasons): oak, birch, pine, an apple, a cherry, a pear and a plum
 // in four columns, spring to winter, each column drawn with the game's own foliage material and a
 // world env set to that season's blend at noon on its third day (autumn gold and rust, lacy bare
 // crowns and snow in winter, blossom in spring). The game's renderer modules are shared, so the
@@ -9,16 +9,10 @@
 // the season's dab thinning on its day (`?day=5` shows autumn's thinning part way).
 import { kitById, type KitBuildOptions } from '@qoti/art';
 import { content } from '@qoti/content';
-import {
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  PerspectiveCamera,
-  type BufferGeometry,
-  type Material,
-} from 'three';
+import { Float32BufferAttribute, Group, Mesh, PerspectiveCamera, type BufferGeometry } from 'three';
 import { applySeasonBlend, createWorldEnv } from '../../client/src/render/env';
 import { meadowPatchMesh, stubMeadowGround } from '../../client/src/render/layers/meadow';
+import { GARDEN } from '../../client/src/render/gardenYear';
 import { createFoliageMaterial } from '../../client/src/render/scatter';
 import { createCrownMaterial } from '../../client/src/render/treeMaterial';
 import { seasonBlendAt } from '../../client/src/render/seasons';
@@ -30,18 +24,17 @@ const FOREST = content.trees.slice().sort((a, b) => a.species - b.species);
 const FOREST_BY_KIT = new Map(FOREST.map((t) => [t.art.kit, t]));
 const ROWS: Record<string, [opts: KitBuildOptions, pine: boolean]> = {
   ...Object.fromEntries(FOREST.map((t) => [t.art.kit, [{ stage: 3 }, !t.deciduous]])),
-  'apple-tree': [{}, false],
-  'cherry-tree': [{}, false],
-  'pear-tree': [{}, false],
+  ...Object.fromEntries(Object.keys(GARDEN).map((id) => [id, [{}, false] as [KitBuildOptions, boolean]])),
   hedgerow: [{}, false],
   bush: [{}, false],
   reeds: [{}, false],
 };
 const DEFAULT_ROWS = [
   ...FOREST.map((t) => t.art.kit),
-  'apple-tree',
-  'cherry-tree',
-  'pear-tree',
+  'apple',
+  'cherry',
+  'pear',
+  'plum',
   'hedgerow',
   'meadow',
 ];
@@ -50,7 +43,9 @@ const PATCH = { x: 96, z: 96, w: 2, d: 2 };
 
 /** The rows drawn with the crown material (the trees layer's). */
 const CROWN_ROWS = new Set([...FOREST.map((t) => t.art.kit), 'bush', 'hedgerow']);
-/** Of those, the nature props that are built with leaf cards on request (`params.cards`). */
+/** The rows of what people plant, in its own kinds and its own year (gardenYear.ts). */
+const GARDEN_ROWS: Readonly<Record<string, number>> = GARDEN;
+/** Of the crown's, the nature props that are built with leaf cards on request (`params.cards`). */
 const CARD_ROWS = new Set(['bush', 'hedgerow']);
 
 const COL = 2.2;
@@ -68,8 +63,6 @@ export function buildSeasons(
   rowIds: readonly string[] = DEFAULT_ROWS,
   day = 3,
   lod: 'high' | 'low' = 'high',
-  /** The kit material, for the fruit trees' leaf cards (the foliage material cannot draw them). */
-  kitMaterial?: Material,
 ): { group: Group; size: [number, number] } {
   const group = new Group();
   const camera = new PerspectiveCamera();
@@ -79,6 +72,7 @@ export function buildSeasons(
     applySeasonBlend(env, seasonBlendAt(col, day, 12));
     const material = createFoliageMaterial(env);
     const crownMaterial = createCrownMaterial(env);
+    const gardenMaterial = createCrownMaterial(env, { skirt: false, leafFall: true, garden: true });
     const thin = thinStep(col, day);
     rows.forEach((id, row) => {
       if (id === 'meadow') {
@@ -108,13 +102,11 @@ export function buildSeasons(
           seed: seed + row,
           params: { thin: pine ? 1 : thin, ...(CARD_ROWS.has(id) ? { cards: 1 } : {}) },
         }),
-        FOREST_BY_KIT.get(id)?.shade ?? 0,
+        GARDEN_ROWS[id] ?? FOREST_BY_KIT.get(id)?.shade ?? 0,
       );
-      const mesh = new Mesh(
-        g,
-        CROWN_ROWS.has(id) ? crownMaterial : id.endsWith('-tree') && kitMaterial ? kitMaterial : material,
-      );
-      const k = id.endsWith('-tree') ? 1.6 : 1;
+      const planted = id in GARDEN_ROWS;
+      const mesh = new Mesh(g, planted ? gardenMaterial : CROWN_ROWS.has(id) ? crownMaterial : material);
+      const k = planted ? 1.6 : 1;
       mesh.scale.setScalar(k);
       mesh.position.set((col - 1.5) * COL, 0, (row - (rows.length - 1) / 2) * ROW);
       group.add(mesh);

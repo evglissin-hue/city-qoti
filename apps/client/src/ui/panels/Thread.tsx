@@ -170,6 +170,8 @@ export function Thread({
           {ends}
         </span>
       )}
+      {/* A line with no stop and no count to draw says its sentence, rather than nothing. */}
+      {!ends && view.refs.length === 0 && folk === null && <span class="thread-ends">{view.text}</span>}
       <span class="thread-chips">
         {view.refs.map((r, i) => (
           <span key={`${r.ref}:${i}`} class="thread-stop">

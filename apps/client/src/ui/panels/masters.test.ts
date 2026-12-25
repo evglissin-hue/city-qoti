@@ -4,7 +4,7 @@ import { content } from '@qoti/content';
 import type { BusinessView } from '@qoti/sim';
 import { h } from 'preact';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GoalPill } from '../GoalPill';
+import { TopBar } from '../TopBar';
 import { mockVillageSession } from '../mocks/session';
 import { mount, settle, type Mounted } from '../test/dom';
 import { masterLine, BusinessesPanel } from './Businesses';
@@ -82,19 +82,23 @@ describe('callings (R3D)', () => {
     return [a!, b!].map((c) => ({ id: c.id, name: c.name }));
   };
 
-  it('shows nothing on the board or the pill when none is earned', async () => {
+  it('shows nothing on the board or in the hover of the rank when none is earned', async () => {
     const { session } = mockVillageSession(0, { charter: true });
-    view = await mount(h('div', null, h(CharterPanel, { session }), h(GoalPill, { session })));
+    view = await mount(
+      h('div', null, h(CharterPanel, { session }), h(TopBar, { session, onLeave: () => {} })),
+    );
     expect(view.find('charter-callings')).toBeNull();
-    expect(view.get('goal-pill').title).not.toContain('Callings');
+    expect(view.get('rank').title).not.toContain('Callings');
   });
 
-  it('lists each calling with its blurb on the board, and names them in the pill', async () => {
+  it('lists each calling with its blurb on the board, and names them in the hover of the rank', async () => {
     const { session } = mockVillageSession(0, { charter: true });
     const c = session.mirror.charter.value!;
     const list = earned();
     session.mirror.charter.value = { ...c, callings: list };
-    view = await mount(h('div', null, h(CharterPanel, { session }), h(GoalPill, { session })));
+    view = await mount(
+      h('div', null, h(CharterPanel, { session }), h(TopBar, { session, onLeave: () => {} })),
+    );
     const box = view.get('charter-callings');
     for (const { id } of list) {
       const def = content.callingById.get(id)!;
@@ -102,11 +106,11 @@ describe('callings (R3D)', () => {
       expect(view.get(`calling-${id}`).textContent).toContain(def.blurb);
     }
     expect(box.textContent).toContain('Callings');
-    expect(view.get('goal-pill').title).toContain(`Callings: ${list[0]!.name} and ${list[1]!.name}.`);
+    expect(view.get('rank').title).toContain(`Callings: ${list[0]!.name} and ${list[1]!.name}.`);
 
     session.mirror.charter.value = { ...c, callings: [list[0]!] };
     await settle();
-    expect(view.get('goal-pill').title).toContain(`Callings: ${list[0]!.name}.`);
+    expect(view.get('rank').title).toContain(`Callings: ${list[0]!.name}.`);
   });
 });
 

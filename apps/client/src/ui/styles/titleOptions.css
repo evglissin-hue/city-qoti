@@ -1,12 +1,13 @@
-/* Title options: the creative valley toggle and the economy dial. */
+/* A dial: a row of keys in one frame, the chosen one inked in the lane's color or the page's. */
 .dial {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 11px;
+  border: 1.6px solid var(--ink-line);
+  border-radius: var(--radius-block);
   overflow: hidden;
-  background: var(--umber-98);
+  background: var(--paper-light);
+  box-shadow: var(--press);
 }
 
 .dial button {
@@ -14,20 +15,23 @@
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-  padding: 6px 8px;
+  padding: 6px 8px 7px;
+}
+
+.dial button:active:not(:disabled) {
+  transform: none;
 }
 
 .dial button + button {
-  border-left: 1.5px dashed var(--line);
+  border-left: 1.6px solid var(--ink-line);
 }
 
 .dial button.active,
 .dial button.active:hover:not(:disabled) {
-  background: var(--sage);
-  color: var(--umber-98);
+  background: var(--enamel);
+  color: var(--lettering);
 }
 
 .dial-note {
   margin: 0;
-  font-style: italic;
 }

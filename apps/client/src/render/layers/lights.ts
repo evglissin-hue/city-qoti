@@ -13,6 +13,9 @@ import {
   type SuppliesView,
 } from '@qoti/sim';
 import { InstancedMesh, Matrix4, PerspectiveCamera, Vector3, type BufferGeometry } from 'three';
+import { customIn } from '../../state/settled';
+import { heldKey, heldLamps } from '../duets/lamps/hold';
+import { heartOf, type CustomReads } from '../customs';
 import { drawDef } from '../defs';
 import { createWorldEnv, MAX_GROUND_LIGHTS, type WorldEnv } from '../env';
 import { buildingMatrix, decorMatrix, standLevel } from '../kitGeometry';
@@ -20,6 +23,7 @@ import { LIGHT_LOOP, type LightDisc } from '../lightMap';
 import { lampColor, lampEraAt, lampTown, valleyLampEra, windowLit, type LampTown } from '../lighting';
 import { lamplightShowcase, type LamplightShowcase } from '../lamplightShowcase';
 import { CANDLE_GLOW, candleMask } from '../material';
+import { riddleWindows } from '../riddleLights';
 import { groundY } from '../surface';
 import type { LayerContext, RenderLayer } from './types';
 
@@ -170,6 +174,24 @@ export function suppliesClock(
     candles: new Set(view.candles),
     candleFrom: tickAt(view.night, settle),
     candleUntil: view.candleUntil,
+  };
+}
+
+/** Ticks from midnight until the last lamp is out, in a town that has settled on the dark. */
+export const DARK_SPREAD = 60;
+
+/**
+ * A clock whose lamps go out at midnight, one street after another: `far` is how far off a lamp stands, 0
+ * at the hall to 1 at the edge of town, and the edge goes first.
+ */
+export function outAtMidnight(clock: SuppliesClock, far: (id: EntityId) => number): SuppliesClock {
+  const twelve = tickAt(clock.night + 1, 0);
+  return {
+    ...clock,
+    lamps: clock.lamps.map((l) => ({
+      ...l,
+      out: Math.min(l.out, twelve + Math.round((1 - far(l.id)) * DARK_SPREAD)),
+    })),
   };
 }
 
@@ -334,6 +356,7 @@ export function lightsLayer(): LightsLayer {
   let refeed = true;
   /** The Mirror's supplies view the clock was built from (a new view object is a new view). */
   let seenView: SuppliesView | null | undefined;
+  let seenMeeting: unknown;
   let lastKey = '';
   let lastTick = 0;
   let litNow: EntityId[] = [];
@@ -487,6 +510,20 @@ export function lightsLayer(): LightsLayer {
     feed('decor-lights', others);
   }
 
+  /** How far from the town's heart each lamp stands, as a share of the farthest. */
+  function farOff(): (id: EntityId) => number {
+    const c = heartOf(ctx!.mirror as unknown as CustomReads);
+    const d = new Map<EntityId, number>();
+    let most = 1;
+    for (const [id, l] of lamps) {
+      const at = l.discs[0];
+      const k = at ? Math.hypot(at.x - c.x, at.z - c.z) : 0;
+      d.set(id, k);
+      most = Math.max(most, k);
+    }
+    return (id) => (d.get(id) ?? 0) / most;
+  }
+
   /** Rebuilds the supplies' clock from the Mirror's view (or the stand-in for none). */
   function rebuildClock(tick: number): void {
     if (!ctx) return;
@@ -496,6 +533,7 @@ export function lightsLayer(): LightsLayer {
       [...lamps.keys()].sort((a, b) => a - b),
       nightOf(tick),
     );
+    if (customIn(ctx.mirror, 'lamps-out-at-midnight')) clock = outAtMidnight(clock, farOff());
     edges = clockEdges(clock);
     cold = new Set((view?.resting ?? []).filter((r) => r.kind === 'cold').map((r) => r.id));
     feed(
@@ -571,11 +609,15 @@ export function lightsLayer(): LightsLayer {
   function supplies(tick: number): boolean {
     if (suppliesDirty || !clock) rebuildClock(tick);
     const c = clock!;
-    const key = clockKey(c, edges, tick);
+    // The ones two people are lighting by hand are dark until they have (duets/lamps).
+    const hour = env!.shown.hour;
+    // The one house awake on the riddle's nights, and the empty one with somebody in it.
+    const awake = riddleWindows(ctx?.mirror.riddle.peek()?.scene, tick);
+    const key = `${clockKey(c, edges, tick)}${heldKey(hour)}${awake.length > 0 ? `:${awake.join()}` : ''}`;
     if (key === lastKey) return false;
     lastKey = key;
     // Lamps reached since the last frame, in one tick or several, change the map once.
-    const lit = litLamps(c, tick).filter((id) => lamps.has(id));
+    const lit = heldLamps(litLamps(c, tick), hour).filter((id) => lamps.has(id));
     const burn = candlesBurn(c, tick);
     let changed = false;
     if (refeed || lit.length !== litNow.length || lit.some((id, i) => id !== litNow[i])) {
@@ -588,7 +630,8 @@ export function lightsLayer(): LightsLayer {
       changed = true;
     }
     candlesNow = burn;
-    if (setCandles(burn ? c.candles : new Set(), refeed)) {
+    const homes = burn ? c.candles : new Set<EntityId>();
+    if (setCandles(awake.length > 0 ? new Set([...homes, ...awake]) : homes, refeed)) {
       lastShare = -1;
       changed = true;
     }
@@ -680,6 +723,11 @@ export function lightsLayer(): LightsLayer {
       // `supplies.updated` replaces the view whole: a new object is a new night, priority or rest.
       if (ctx.mirror.supplies.value !== seenView) {
         seenView = ctx.mirror.supplies.value;
+        suppliesDirty = true;
+      }
+      // The town meeting may have settled when the lamps go out.
+      if (ctx.mirror.meeting.value !== seenMeeting) {
+        seenMeeting = ctx.mirror.meeting.value;
         suppliesDirty = true;
       }
       let changed = supplies(nowTick());

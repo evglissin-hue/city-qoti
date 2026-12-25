@@ -3,45 +3,96 @@
 // renderer picks spots from the map with a seeded hash. Centered on the origin, base at y = 0,
 // about the size they would be next to a 0.3 tile resident. `opts.seed` picks a variant;
 // `opts.lod` 'low' is a cheaper version where one makes sense.
-import { softCrownInto } from '../crown';
+import { leafRamp, softCrownInto, type CardCrown } from '../crown';
 import { mixHex, seeded, ShapeBuilder, vary, type V3 } from '../geometry';
 import { palette } from '../palette';
 import { SURFACE } from '../surface';
-import { cardsOf, limb, thinOf, TreeBuilder } from './trees';
+import { cardsOf, GROWS, limb, PLACE, thinOf, TreeBuilder } from './trees';
 import type { Kit } from './types';
 
-const LEAF_DARK = 0x4f7a34;
-const GRASS_BLADE = 0x7fa24c;
-const GRASS_TIP = 0xb3c766;
-const GRASS_FOOT = 0x5a8138;
-const MEADOW_FOOT = 0x477332;
-const MEADOW_TIP = 0xc2d072;
+const LEAF_DARK = 0x6a9a48;
+const GRASS_BLADE = 0x97bd5d;
+const GRASS_TIP = 0xcfe07c;
+const GRASS_FOOT = 0x74a050;
+const MEADOW_FOOT = 0x5f9450;
+const MEADOW_TIP = 0xdbe48a;
 const SEED_STEM = 0xb0a860;
 const SEED_HEAD = 0xdcc47e;
-const REED = 0x8b9a52;
+const REED = 0xa4b468;
 const CATTAIL = 0x6b4a2f;
 /** The bank's plants: winter straw, soft rush, sedge, and the flag iris's leaves. */
 const STRAW = 0xb39a62;
-const RUSH = 0x4f6e36;
-const SEDGE = 0x93a64e;
-const IRIS_LEAF = 0x5f8a45;
+const RUSH = 0x6a8f50;
+const SEDGE = 0xafc065;
+const IRIS_LEAF = 0x84b35c;
 const MOSS = 0x7d8f4e;
-const FERN = 0x5e8c3e;
+const FERN = 0x79aa54;
 const CAP_RED = 0xc4533f;
 const CAP_BROWN = 0xa8774a;
 const STEM = 0xf1e6cf;
 const PEBBLE_WARM = 0xb9a686;
 const PEBBLE_COOL = 0x9d9b90;
 
+/**
+ * The shrubs that flower out in the open (`params.bloom`), a mass of blossom over the leaves: gorse,
+ * hawthorn and wild rose.
+ */
+export const SHRUB_BLOOMS: readonly number[] = [0xf2ce4a, 0xf8f1e2, 0xeb9db4];
+
+/** A blossom's color at a light level: a little violet in the shade, near white in the sun. */
+function petalRamp(base: number, m: number): number {
+  return m < 0.5
+    ? mixHex(mixHex(base, 0x9a86bc, 0.38), base, m * 2)
+    : mixHex(base, 0xffffff, (m - 0.5) * 0.7);
+}
+
+/** Bare twigs from close by: brown with a little plum in it. */
+const TWIGS = 0x9c7f70;
+
+/**
+ * A bush with its leaves off: fine twigs forking up and out all round from one foot, wider than it is tall,
+ * a haze of brown for the snow to be caught in. From afar three sprays make it.
+ */
+function bareBush(t: TreeBuilder, seed: number, far: boolean): void {
+  const rnd = seeded(seed * 7 + 5);
+  for (let i = 0; i < (far ? 3 : 7); i++) {
+    const a = i * 2.4 + rnd() * 0.8;
+    const out = i ? 0.08 + rnd() * 0.08 : 0.01;
+    const w = ((i ? 0.15 : 0.2) + rnd() * 0.04) * (far ? 1.25 : 1);
+    const h = w * (0.6 + rnd() * 0.16);
+    t.card({
+      p: [Math.cos(a) * out, h * 0.94, Math.sin(a) * out],
+      // (Out more than up: the snow lies on what faces up, and a bush is still brown under it.)
+      n: [Math.cos(a) * 0.9, 0.42, Math.sin(a) * 0.9],
+      hex: vary(TWIGS, rnd, 1),
+      w,
+      h,
+      place: PLACE.twigs,
+      // (The bush itself is built anew as the season thins it: these are always there.)
+      grows: GROWS.wood,
+      // (The last three are the inner, dimmer ones, and the first to go with distance: the material's `airy`.)
+      level: i === 0 ? 0.85 : i < 4 ? 0.56 + 0.2 * rnd() : 0.3 + 0.16 * rnd(),
+    });
+  }
+}
+
 export const bush: Kit = {
   id: 'bush',
   kind: 'nature',
   build: (opts) => {
     const rnd = seeded(opts?.seed ?? 3);
+    const bloom = opts?.params?.bloom;
+    const blossom = typeof bloom === 'number' ? SHRUB_BLOOMS[Math.floor(bloom) % SHRUB_BLOOMS.length]! : null;
     const leaf = vary(mixHex(LEAF_DARK, palette.oakLeaf, 0.5), rnd, 1.5);
     const top = mixHex(leaf, 0xc8e070, 0.16);
     const s = new ShapeBuilder();
-    if (cardsOf(opts) && thinOf(opts) > 0) {
+    if (cardsOf(opts) && thinOf(opts) <= 0) {
+      const t = new TreeBuilder();
+      t.bake = false;
+      bareBush(t, opts?.seed ?? 3, opts?.lod === 'low');
+      return t.build(1);
+    }
+    if (cardsOf(opts)) {
       // Leaf cards over three low cores (the nature layer draws it with the crown material).
       const t = new TreeBuilder();
       t.bake = false;
@@ -56,25 +107,38 @@ export const bush: Kit = {
         { c: [0.15, 0.12 * k, 0.06] as V3, r: [0.14 * k, 0.1 * k, 0.14 * k] as V3 },
         { c: [-0.14, 0.12 * k, -0.05] as V3, r: [0.13 * k, 0.1 * k, 0.13 * k] as V3 },
       ];
+      const colors = clumps.map(() => vary(leaf, crnd, 0.8));
+      const petal = clumps.map(() => false);
+      if (blossom !== null && thin > 0.6) {
+        // In flower: clumps of blossom ride over the leaves, the middle one on top.
+        clumps.unshift(
+          { c: [0.03, 0.235 * k, 0.02] as V3, r: [0.16 * k, 0.1 * k, 0.15 * k] as V3 },
+          { c: [0.17, 0.16 * k, 0.08] as V3, r: [0.11 * k, 0.08 * k, 0.11 * k] as V3 },
+        );
+        colors.unshift(blossom, vary(blossom, crnd, 1));
+        petal.unshift(true, true);
+        clumps.push({ c: [-0.15, 0.175 * k, 0.02] as V3, r: [0.1 * k, 0.07 * k, 0.11 * k] as V3 });
+        colors.push(vary(blossom, crnd, 1));
+        petal.push(true);
+      }
       t.s.surface(SURFACE.leaf);
-      t.leafCrown(
-        {
-          clumps: far ? clumps.slice(0, 2) : clumps,
-          colors: clumps.map(() => vary(leaf, crnd, 0.8)),
-          heart: [0, 0.12, 0],
-          radii: [0.26, 0.2, 0.24],
-          seed: (opts?.seed ?? 3) * 3 + 5,
-          perClump: far ? 5 : 11,
-          sizeK: far ? 0.7 : 0.5,
-          wrap: 1.3,
-          lean: 0.5,
-        },
-        [0, 0, 0],
-        1,
-        0.84,
-        far ? -1 : 0,
-      );
-      if (flowering && thin > 0.6 && !far) {
+      const crown: CardCrown = {
+        clumps,
+        colors,
+        heart: [0, 0.12, 0],
+        radii: [0.26, 0.2, 0.24],
+        seed: (opts?.seed ?? 3) * 3 + 5,
+        perClump: 11,
+        sizeK: 0.5,
+        wrap: 1.3,
+        lean: 0.5,
+        // Petals keep their color in the shade, where a leaf goes deep and cool.
+        ramp: (i, m) => (petal[i] ? petalRamp(colors[i]!, m) : leafRamp(colors[i]!, m)),
+      };
+      const rolls = clumps.map(() => 0);
+      if (far) t.farCrown(crown, rolls, 1, 4);
+      else t.leafCrown(crown, rolls, 1, 0.84);
+      if (flowering && blossom === null && thin > 0.6 && !far) {
         t.s.surface(0);
         for (let i = 0; i < 5; i++) {
           const a = crnd() * Math.PI * 2;
@@ -102,22 +166,23 @@ export const bush: Kit = {
     const thin = thinOf(opts);
     const crnd = seeded((opts?.seed ?? 3) * 7 + 1);
     if (thin <= 0) {
-      // Bare (winter): a spray of stems with a fork each.
+      // Bare (winter): a low dome of twigs, with here and there a flat of them for the snow to lie on.
+      const twig = mixHex(palette.bark, 0xc0a593, 0.6);
       for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + crnd() * 0.5;
-        const len = 0.2 + crnd() * 0.1;
-        const tip: V3 = [Math.cos(a) * len * 0.8, 0.04 + len, Math.sin(a) * len * 0.8];
-        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], tip, 0.012, 0.006, palette.bark, 3);
-        const b = a + (crnd() - 0.5) * 1.2;
-        limb(
-          s,
-          tip,
-          [tip[0] + Math.cos(b) * 0.07, tip[1] + 0.07, tip[2] + Math.sin(b) * 0.07],
-          0.006,
-          0.003,
-          palette.bark,
-          3,
-        );
+        const a = (i / 7) * Math.PI * 2 + crnd() * 0.6;
+        const out = 0.09 + crnd() * 0.08;
+        const knee: V3 = [Math.cos(a) * out, 0.1 + crnd() * 0.08, Math.sin(a) * out];
+        limb(s, [Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03], knee, 0.012, 0.007, twig, 3);
+        for (const turn of [-0.7, 0.6]) {
+          const b = a + turn + (crnd() - 0.5) * 0.6;
+          const tip: V3 = [
+            knee[0] + Math.cos(b) * 0.08,
+            knee[1] + 0.04 + crnd() * 0.06,
+            knee[2] + Math.sin(b) * 0.08,
+          ];
+          limb(s, knee, tip, 0.007, 0.004, twig, 3);
+          if (turn < 0 && i % 2 === 0) s.blob(tip[0], tip[1], tip[2], 0.055, 0.016, 0.05, twig, 0);
+        }
       }
       return s.build();
     }
@@ -129,7 +194,7 @@ export const bush: Kit = {
       })),
       heart: [0, 0.14, 0],
       radii: [0.22, 0.17, 0.21],
-      deep: mixHex(leaf, 0x22361f, 0.38),
+      deep: mixHex(leaf, 0x2f5f50, 0.38),
       base: leaf,
       top,
       seed: (opts?.seed ?? 3) * 3 + 5,
@@ -217,34 +282,6 @@ export const meadowTuft: Kit = {
       const hz = z + Math.sin(a) * lean;
       const dir = a + (rnd() - 0.5) * 0.8;
       s.grassBlade(hx, hz, 0.055, 0.026, 0.03, dir, mixHex(head, SEED_STEM, 0.4), head, 2, h - 0.01);
-    }
-    return s.build(false);
-  },
-};
-
-export const wildflowers: Kit = {
-  id: 'wildflowers',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 9);
-    const s = new ShapeBuilder();
-    const colors = [0xf2a1b4, 0xf3d35b, 0xa996e6, 0xf7f4ec, 0xe9707a];
-    // `params.hue` (0 to 4) fixes the head color (the draw is made either way, so the rest holds).
-    const picked = colors[Math.floor(rnd() * colors.length)]!;
-    const hue = opts?.params?.hue;
-    const head = typeof hue === 'number' ? colors[Math.min(4, Math.max(0, Math.floor(hue)))]! : picked;
-    for (let i = 0; i < 4; i++) {
-      const a = rnd() * Math.PI * 2;
-      const r = 0.02 + rnd() * 0.05;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const h = 0.07 + rnd() * 0.06;
-      const lean = 0.01 + rnd() * 0.015;
-      s.surface(SURFACE.grass);
-      s.grassBlade(x, z, h, 0.014, lean, a, GRASS_FOOT, GRASS_BLADE, 1);
-      const c = rnd() < 0.8 ? head : colors[Math.floor(rnd() * colors.length)]!;
-      s.surface(SURFACE.plain);
-      s.blob(x + Math.cos(a) * lean, h, z + Math.sin(a) * lean, 0.022, 0.014, 0.022, c, 0);
     }
     return s.build(false);
   },
@@ -417,35 +454,6 @@ export const marshFlower: Kit = {
   },
 };
 
-export const rock: Kit = {
-  id: 'rock',
-  kind: 'nature',
-  build: (opts) => {
-    const rnd = seeded(opts?.seed ?? 8);
-    const stone = vary(mixHex(palette.rock, palette.stone, rnd()), rnd, 1.6);
-    const s = new ShapeBuilder();
-    const detail = opts?.lod === 'low' ? 0 : 1;
-    // A squat boulder with a mossy top and, sometimes, a pebble beside it.
-    // The renderer sinks rocks a little into the ground.
-    const ry = 0.09 + rnd() * 0.04;
-    s.blob(
-      0,
-      ry * 1.25,
-      0,
-      0.13 + rnd() * 0.05,
-      ry,
-      0.11 + rnd() * 0.04,
-      stone,
-      detail,
-      rnd,
-      0.22,
-      mixHex(stone, MOSS, 0.55),
-    );
-    if (detail && rnd() < 0.6) s.blob(0.15, 0.045, 0.06, 0.05, 0.035, 0.045, vary(stone, rnd), 0, rnd, 0.2);
-    return s.build();
-  },
-};
-
 /**
  * Shingle for a river's sandy bank: a handful of small water-worn stones lying flat, in the
  * sand's own warm grays and buffs so they read as the bank's texture, not as props. Centered on the
@@ -556,8 +564,8 @@ export const fallenLog: Kit = {
   },
 };
 
-const PAD = 0x5f8a45;
-const PAD_LIGHT = 0x86a95a;
+const PAD = 0x84b35c;
+const PAD_LIGHT = 0x9fc470;
 
 /**
  * Lily pads on still water: a few flat round leaves, each with its notch, and now and then a

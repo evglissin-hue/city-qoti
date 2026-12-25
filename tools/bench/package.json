@@ -7,18 +7,23 @@
   "scripts": {
     "bench": "tsx src/bench.ts",
     "audit": "tsx src/audit.ts",
+    "card": "tsx src/card.ts",
+    "memories": "tsx src/memories.ts",
     "golden:year": "tsx src/goldenYear.ts",
     "hands": "tsx src/hands.ts",
     "lanes": "tsx src/lanes.ts",
     "newcomer": "tsx src/newcomerRun.ts",
     "outcomes": "tsx src/eveningOutcomes.ts",
+    "pair": "tsx src/pair/run.ts",
     "road": "tsx src/townRoad.ts",
     "report": "tsx src/benchReport.ts",
     "show": "tsx src/show.ts",
     "targets": "tsx src/targets.ts",
     "tune": "tsx src/tune.ts",
     "tune:summary": "tsx src/tuneSummary.ts",
+    "turns": "tsx src/turns.ts",
     "typecheck": "tsc -p . --noEmit",
+    "undertakings": "tsx src/undertakings.ts",
     "variety": "tsx src/variety.ts"
   },
   "dependencies": {

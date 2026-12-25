@@ -5,89 +5,88 @@ import type { Era } from '@qoti/content';
 
 export const palette = {
   // Ground.
-  grass: 0x8db360,
-  meadow: 0xa7c46a,
-  forestFloor: 0x5e7f43,
-  sand: 0xe3d2a1,
-  rock: 0x9a9a92,
-  snow: 0xeef2f5,
-  mountain: 0x878279,
-  riverbed: 0x587f98,
-  field: 0xc8b06a,
+  grass: 0x9dbf62,
+  meadow: 0xc2cd7c,
+  forestFloor: 0x6d8f55,
+  sand: 0xecd9ab,
+  rock: 0xaaa79f,
+  snow: 0xf3f6fa,
+  mountain: 0x9a958f,
+  riverbed: 0x6a93a4,
+  field: 0xd6bb78,
 
   // Water.
-  water: 0x6fb7c2,
-  waterShallow: 0x6fb7c2,
-  waterDeep: 0x3e8fa6,
-  foam: 0xe8f4f2,
+  water: 0x86c9cf,
+  waterShallow: 0x86c9cf,
+  waterDeep: 0x3f95b3,
+  foam: 0xf2fbfa,
 
-  path: 0xc9a877,
-  lane: 0xb39a70,
+  path: 0xdcbf92,
+  lane: 0xccae86,
 
   // Foliage.
-  leaf: 0x5c8a3a,
-  oakLeaf: 0x5c8a3a,
-  birchLeaf: 0x8db84a,
-  pine: 0x3f6b45,
+  leaf: 0x6fa046,
+  oakLeaf: 0x6fa046,
+  birchLeaf: 0x9fc655,
+  pine: 0x43806a,
   // The four newer trees' leaves and barks.
-  willowLeaf: 0xa3bf5c,
-  mapleLeaf: 0x4e8236,
-  poplarLeaf: 0x6f9a3e,
-  rowanLeaf: 0x7aa448,
-  rowanBerry: 0xc8331f,
-  willowBark: 0x6e5a3c,
-  poplarBark: 0x8a8070,
-  rowanBark: 0x7c6f62,
-  autumnGold: 0xe0b84a,
-  blossom: 0xf2b8c6,
-  birchBark: 0xf1ece0,
-  birchMark: 0x4e4640,
-  bark: 0x6b4a30,
-  apple: 0xc7432f,
+  willowLeaf: 0xb4cb68,
+  mapleLeaf: 0x5f9a4b,
+  poplarLeaf: 0x85b04b,
+  rowanLeaf: 0x8fb75a,
+  rowanBerry: 0xd8432c,
+  willowBark: 0x8a7252,
+  poplarBark: 0xa39786,
+  rowanBark: 0x94867a,
+  autumnGold: 0xecc254,
+  blossom: 0xf6c4cf,
+  birchBark: 0xf6f1e4,
+  birchMark: 0x6a5d58,
+  bark: 0x80604a,
+  apple: 0xd9503a,
 
   // Plaster.
   // The customization swatches read palette 2.0 (palette2.plasters, tiles, slates, thatch,
   // moss, plum, doors and frames), so a player's choice keeps meaning the same color.
-  plasterCream: 0xefe3cc,
-  plasterRose: 0xe6c6b5,
-  plasterSage: 0xcdd2b3,
-  plasterSky: 0xc3cfd0,
-  plasterButter: 0xeddaa6,
+  plasterCream: 0xf7ebd3,
+  plasterRose: 0xf3d3c3,
+  plasterSage: 0xdae1c1,
+  plasterSky: 0xcddee6,
+  plasterButter: 0xf6e2a6,
 
   // Structure.
-  timber: 0x5b4232,
-  stone: 0xb9b1a3,
-  brick: 0xb5654b,
-  foundation: 0x8f877a,
-  wood: 0x9a6b43,
-  darkWood: 0x6e4a2e,
-  door: 0x4a3324,
+  timber: 0x6e5142,
+  stone: 0xc9bfae,
+  brick: 0xc47d62,
+  foundation: 0xa39a8d,
+  wood: 0xb68c64,
+  darkWood: 0x8a6549,
+  door: 0x5c4234,
 
-  // Roofs, earthy as weathered roofs are: terracotta that has seen rain, slate gone gray, plum
-  // muted toward brown. Lit by a blue sky, a bluer slate reads navy and a redder plum violet, and
-  // over a whole town that is a toy box.
-  roofTerracotta: 0xa9654a,
-  roofSlate: 0x6a6c6e,
-  roofThatch: 0xc2a16a,
-  roofMoss: 0x717b58,
-  roofPlum: 0x76646a,
+  // Roofs, a bouquet a town can wear all at once: rose terracotta, dove slate, honey thatch, sage
+  // moss and a damson close to the terracotta. Pale enough that their shade still has a color.
+  roofTerracotta: 0xcb7f60,
+  roofSlate: 0x868c92,
+  roofThatch: 0xdab778,
+  roofMoss: 0x8d9c68,
+  roofPlum: 0x96777a,
 
   // Accents.
-  teal: 0x4e7c78,
-  accentRed: 0x9c4f43,
-  mustard: 0xd1a24a,
-  navy: 0x45607a,
-  white: 0xf4ecdd,
+  teal: 0x458a85,
+  accentRed: 0xbb5a48,
+  mustard: 0xe2b151,
+  navy: 0x476f99,
+  white: 0xfbf5e8,
 
   // Flowers and small things.
-  flowerA: 0xe9707a,
-  flowerB: 0xf3d35b,
-  flowerC: 0x8f7fd9,
-  flowerD: 0xf7f4ec,
-  flowerGeranium: 0xd6403a,
-  flowerCornflower: 0x5b86d6,
-  soil: 0x6b4e35,
-  metal: 0x4b4f55,
+  flowerA: 0xf0808a,
+  flowerB: 0xf8dc62,
+  flowerC: 0xa08fe4,
+  flowerD: 0xfdfaf2,
+  flowerGeranium: 0xe2503f,
+  flowerCornflower: 0x6c96e2,
+  soil: 0x8a6548,
+  metal: 0x545a66,
 
   // Light.
   lantern: 0xffc977,
@@ -114,13 +113,13 @@ export const palette = {
   // The long view. The horizon's three bands (near hills and their woods, the far hills, the
   // sky's haze, which the layer melts into the fog's color), and the river by depth (sand-gold
   // shallows to green-blue pools; the older waterShallow and waterDeep stay for their readers).
-  horizonNear: 0x90b063,
-  horizonWoods: 0x3f6e3c,
-  horizonFar: 0x8eaa98,
-  horizonHaze: 0xc9d3d0,
-  riverShallow: 0xc9b783,
-  riverMid: 0x6fa9a4,
-  riverDeep: 0x2f6f7c,
+  horizonNear: 0xa3c06d,
+  horizonWoods: 0x5b8d5a,
+  horizonFar: 0x93b7b4,
+  horizonHaze: 0xd2e6f3,
+  riverShallow: 0xd5cb98,
+  riverMid: 0x7dbdc0,
+  riverDeep: 0x3a87a0,
 
   // Resting pieces (docs/spec/19-evenings.md, Supplies). A lantern's clean glass waiting for
   // the lamplighter (cool, so the lit glass's warmth is the change), an unlit lantern's sooty glass, a
@@ -128,15 +127,15 @@ export const palette = {
   // where the water stood. Faded cloth washes toward `paper`.
   lanternDark: 0x5b524b,
   lanternGlass: 0x9eabb0,
-  ash: 0x9b958d,
-  char: 0x3a2e27,
-  coals: 0xd8643a,
-  basinDry: 0xbcae97,
-  basinStain: 0x8c8172,
+  ash: 0xaaa49d,
+  char: 0x4a3b38,
+  coals: 0xe5703f,
+  basinDry: 0xcbbda5,
+  basinStain: 0x9d9284,
 
   // Town pieces: a park bench's painted slats and a heritage plaque's enamel.
-  parkGreen: 0x41694a,
-  enamelBlue: 0x274675,
+  parkGreen: 0x4c8260,
+  enamelBlue: 0x2c5792,
 } as const;
 
 /** A lamp's light by era: candle gold, greener gas, paler electric white. */
@@ -157,60 +156,60 @@ export const LAMP_COLORS: Readonly<Record<Era, number>> = {
  */
 export const palette2 = {
   // Ground.
-  grass: 0x93ad66,
-  meadow: 0xb7c27c,
-  forestFloor: 0x5f7a47,
-  dirt: 0xc4a67e,
-  lane: 0xb09673,
-  cobble: 0xa39a8c,
-  flags: 0xcdc4b2,
+  grass: 0x9dbf62,
+  meadow: 0xc2cd7c,
+  forestFloor: 0x6d8f55,
+  dirt: 0xdcbf92,
+  lane: 0xccae86,
+  cobble: 0xb7afa3,
+  flags: 0xddd4c2,
   /** Ripe wheat, a green crop, tilled earth. */
-  fields: [0xd0b673, 0xa6b866, 0xa07f5a],
+  fields: [0xe2c67f, 0xb3c96e, 0xb08e66],
 
   // Walls.
-  plasters: [0xefe3cc, 0xe6c6b5, 0xcdd2b3, 0xc3cfd0, 0xeddaa6, 0xe2c9a0],
-  stuccos: [0xf0e6d2, 0xe8cbbd, 0xd3d8bd, 0xc8d4d6, 0xefdcae, 0xe6d1c0],
-  deco: [0xf4efe4, 0xf1dfb6, 0xe9cfc2, 0xcfdccf],
-  pastels: [0xeec4b8, 0xc8dfc8, 0xf1dca0, 0xc4d6e2, 0xf4eee2, 0xe6cde0],
-  bricks: [0xae6a52, 0x9f5e4a, 0xb67d5f, 0x94583f],
+  plasters: [0xf7ebd3, 0xf3d3c3, 0xdae1c1, 0xcddee6, 0xf6e2a6, 0xf0d8b0],
+  stuccos: [0xf7eed9, 0xf2d5c7, 0xdee3c9, 0xd2dfe4, 0xf6e4b4, 0xf0dbc9],
+  deco: [0xfaf5ea, 0xf6e5bd, 0xf1d8cb, 0xd8e5d9],
+  pastels: [0xf5cdc1, 0xd1e8d1, 0xf7e3a8, 0xcddfec, 0xfaf4e8, 0xeed6e8],
+  bricks: [0xc47d62, 0xb6705a, 0xcd8f70, 0xaa684f],
   /** Between the bricks (the brick pattern's accent). */
-  mortar: 0xc4bcb1,
-  stones: [0xc8bfae, 0xd4cab6, 0xb9b09f],
-  timber: 0x5a4434,
-  foundation: 0x938a7c,
+  mortar: 0xd9cdbf,
+  stones: [0xd3c9b7, 0xded4c1, 0xc6bcab],
+  timber: 0x6e5142,
+  foundation: 0xa39a8d,
 
-  // Roofs (earthy, as in palette above).
-  tiles: [0xa9654a, 0x9a5b44, 0xb27654, 0x8c5844],
-  slates: [0x6a6c6e, 0x5f6366, 0x76777a],
-  thatch: [0xc2a16a, 0xb8975f],
-  zinc: 0x8a959b,
+  // Roofs (the bouquet, as in palette above).
+  tiles: [0xcb7f60, 0xbd7056, 0xd99470, 0xb26a52],
+  slates: [0x868c92, 0x7a8087, 0x949a9e],
+  thatch: [0xdab778, 0xcfa96b],
+  zinc: 0x9fb1ba,
   /** Customization roofs beyond the concept's: a mossy green and a muted plum. */
-  moss: 0x717b58,
-  plum: 0x76646a,
-  flatRoof: 0x857d73,
-  copper: 0x76a594,
-  chimney: 0xa1604b,
+  moss: 0x8d9c68,
+  plum: 0x96777a,
+  flatRoof: 0x9d948a,
+  copper: 0x86b8a5,
+  chimney: 0xb97a60,
 
   // Accents.
-  frames: 0xf4ecdd,
-  doors: [0x4e7c78, 0x9c4f43, 0xd1a24a, 0x45607a, 0x6f8b68, 0x7a5468],
-  shutters: [0x5f8a74, 0x9c5a4a, 0x4b6680, 0x7d8a5a],
-  shopfronts: [0x4e6f6a, 0x45607a, 0x8c4a3f, 0x5f4a3a, 0x6f8b68],
-  awnings: [0xb2564a, 0x4e7c78, 0xd1a24a, 0x45607a, 0x7a5468],
+  frames: 0xfbf5e8,
+  doors: [0x458a85, 0xbb5a48, 0xe2b151, 0x476f99, 0x739c64, 0x8f6079],
+  shutters: [0x62a08b, 0xc26a54, 0x5583ae, 0x93a868],
+  shopfronts: [0x468079, 0x476f99, 0xae5a48, 0x765a48, 0x739c64],
+  awnings: [0xd4694f, 0x4e958f, 0xe6b654, 0x5080ad, 0x926684],
   /** The cream between awning stripes (the awning pattern's accent). */
-  stripe: 0xefe7d7,
-  glass: 0x34434f,
-  metal: 0x33403a,
-  wood: 0x957050,
+  stripe: 0xf8f0e0,
+  glass: 0x4a6478,
+  metal: 0x454f54,
+  wood: 0xb68c64,
 
   // Foliage.
-  leaves: [0x67904a, 0x86ad55, 0x5a8243, 0x76984c],
-  pine: 0x466d4c,
-  bark: 0x6a4c36,
+  leaves: [0x7cae52, 0x9cc55f, 0x679a4c, 0x8bb556],
+  pine: 0x43806a,
+  bark: 0x80604a,
 
   // Water.
-  water: 0x6aaab4,
-  riverbed: 0x3d5c66,
+  water: 0x86c9cf,
+  riverbed: 0x4c7686,
 } as const;
 
 /** Palette 2.0 tokens that hold one color (not a swatch list), for references such as accents. */

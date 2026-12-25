@@ -5,6 +5,8 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Session } from '../../app/session';
 import { townBookPictured } from '../chroniclePictures';
 import { dayDate } from '../format';
+import { bookOpensAt } from '../meeting/meetingState';
+import { SettledContents, SettledPage } from '../meeting/SettledPages';
 import { pictureFor } from '../pictures';
 import { AnniversaryContents, AnniversaryPage } from './markParts';
 import './townBook.css';
@@ -52,6 +54,16 @@ export function TownBookPanel({ session }: { session: Session }) {
   const seats = m.seats.value;
   const order = townBookOrder(book.pages);
   const [current, setCurrent] = useState<number | null>(null);
+  // A custom settled at the meeting, opened from the contents or from the table it was settled at; a book
+  // with nothing else in it yet opens at the latest.
+  const customs = m.meeting.value?.settled ?? [];
+  const [settled, setSettled] = useState<string | null>(
+    () => bookOpensAt.peek() ?? (order.length === 0 ? (customs[customs.length - 1]?.id ?? null) : null),
+  );
+  useEffect(() => {
+    bookOpensAt.value = null;
+  }, []);
+  const custom = customs.find((c) => c.id === settled) ?? null;
   // An anniversary opened from the back of the book (its def id), outside the folios.
   const [back, setBack] = useState<string | null>(null);
   const anniversaries = book.anniversaries ?? [];
@@ -60,6 +72,7 @@ export function TownBookPanel({ session }: { session: Session }) {
   const page = at >= 0 ? order[at]! : null;
   const open = (id: number | null) => {
     setBack(null);
+    setSettled(null);
     setCurrent(id);
   };
   // A page's picture is its place: the first page found at a place shows it, a later one its name.
@@ -80,7 +93,9 @@ export function TownBookPanel({ session }: { session: Session }) {
             <h2>Town Book</h2>
             <p class="book-sub">of {m.settings.value.townName}</p>
           </header>
-          <p class="book-count">{count}</p>
+          <p class="book-count">
+            {customs.length > 0 ? `${count}, and ${customs.length} settled at the meeting` : count}
+          </p>
           <div class="tb-contents">
             {LEANINGS.map((l) => {
               const list = order.filter((p) => p.leaning === l);
@@ -107,11 +122,20 @@ export function TownBookPanel({ session }: { session: Session }) {
                 </div>
               );
             })}
+            <SettledContents
+              customs={customs}
+              town={m.settings.value.townName}
+              current={settled}
+              pick={(id) => {
+                open(null);
+                setSettled(id);
+              }}
+            />
             <AnniversaryContents
               pages={anniversaries}
               current={back}
               pick={(def) => {
-                setCurrent(null);
+                open(null);
                 setBack(def);
               }}
             />
@@ -129,7 +153,9 @@ export function TownBookPanel({ session }: { session: Session }) {
         </div>
         <div class="book-spine" aria-hidden="true" />
         <div class="book-page right">
-          {backPage ? (
+          {custom ? (
+            <SettledPage custom={custom} session={session} />
+          ) : backPage ? (
             <AnniversaryPage page={backPage} />
           ) : page ? (
             <PageView
@@ -141,7 +167,7 @@ export function TownBookPanel({ session }: { session: Session }) {
               pictured={pictured.has(page.id)}
             />
           ) : (
-            <Cover book={book} />
+            <Cover book={book} settled={customs.length > 0} />
           )}
         </div>
       </div>
@@ -171,8 +197,8 @@ export function TownBookPanel({ session }: { session: Session }) {
   );
 }
 
-function Cover({ book }: { book: TownBookView }) {
-  const bare = book.pages.length === 0 && book.hints.length === 0;
+function Cover({ book, settled }: { book: TownBookView; settled: boolean }) {
+  const bare = book.pages.length === 0 && book.hints.length === 0 && !settled;
   return (
     <div class="book-cover-page">
       <Ornament />

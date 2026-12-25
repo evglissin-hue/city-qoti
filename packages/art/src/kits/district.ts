@@ -70,9 +70,12 @@ export const RIVERSIDE_TIMBER: DistrictStyle = {
     ['tile', 2],
     ['shingle', 1],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0x9d5a42], shingle: [0x8a6f58, 0x7a6a5a] },
-  accents: [palette.teal, palette.navy, palette.accentRed, 0x6e8a5a],
-  trim: 0x3e2e24,
+  roofTints: {
+    tile: [palette.roofTerracotta, 0xb9614f, 0xc58a7c],
+    shingle: [0xa58a72, 0x9d968a, palette.roofMoss],
+  },
+  accents: [palette.teal, palette.navy, palette.accentRed, 0x86a56c],
+  trim: 0x5c4638,
   frame: palette.white,
   detail: {
     windowBoxes: 0.7,
@@ -105,8 +108,8 @@ export const HILL_STONE: DistrictStyle = {
     ['weatherboard', 1],
   ],
   plasters: [palette.plasterCream, palette.plasterSage, 0xe8e0cc],
-  stone: 0xb5ab98,
-  brick: 0xa86450,
+  stone: 0xc6bcab,
+  brick: 0xc07a62,
   roofs: [
     ['gable', 5],
     ['hip', 2],
@@ -117,8 +120,8 @@ export const HILL_STONE: DistrictStyle = {
     ['thatch', 2],
     ['tile', 1],
   ],
-  roofTints: { slate: [palette.roofSlate, 0x5c6064, 0x707273], tile: [0x9c5c44] },
-  accents: [palette.mustard, palette.accentRed, 0x6e8a5a, palette.navy],
+  roofTints: { slate: [palette.roofSlate, 0x7a8998, 0x88937f, 0x929699], tile: [0xb9614f, 0xa87360] },
+  accents: [palette.mustard, palette.accentRed, 0x86a56c, palette.navy],
   trim: palette.timber,
   frame: 0xf3ecdc,
   detail: {
@@ -162,8 +165,11 @@ export const MARKET_BRICK: DistrictStyle = {
     ['tile', 5],
     ['slate', 3],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0x9d5a42, 0xb27654], slate: [palette.roofSlate, 0x5e6166] },
-  accents: [palette.navy, palette.teal, palette.accentRed, 0x2f5a46, palette.white],
+  roofTints: {
+    tile: [palette.roofTerracotta, 0xb9614f, 0xdb9a6c, 0xa87360],
+    slate: [palette.roofSlate, 0x7a8998],
+  },
+  accents: [palette.navy, palette.teal, palette.accentRed, 0x3f7a62, palette.white],
   trim: palette.timber,
   frame: palette.white,
   detail: {
@@ -214,9 +220,12 @@ export const GARDEN_PLASTER: DistrictStyle = {
     ['thatch', 3],
     ['shingle', 1],
   ],
-  roofTints: { tile: [palette.roofTerracotta, 0xb27654, palette.roofPlum], shingle: [0x8a6f58] },
+  roofTints: {
+    tile: [palette.roofTerracotta, 0xdb9a6c, palette.roofPlum, 0xc58a7c],
+    shingle: [0xa58a72, palette.roofMoss],
+  },
   accents: [palette.white, palette.teal, palette.mustard, palette.accentRed, 0x7fa7c4],
-  trim: 0x6b5040,
+  trim: 0x856a58,
   frame: palette.white,
   detail: {
     windowBoxes: 0.9,
@@ -302,7 +311,7 @@ export const BRICK_TERRACE: DistrictStyle = {
   roofs: [['hip', 1]],
   roofMaterials: [['slate', 1]],
   roofTints: { slate: palette2.slates },
-  accents: [0x2f5a46, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a],
+  accents: [0x3f7a62, 0x33466a, 0x7a2e2a, 0x2c2e33, 0x3f6f6a],
   trim: palette2.stones[1]!,
   frame: palette2.frames,
   detail: {
@@ -333,7 +342,7 @@ export const STUCCO_CRESCENT: DistrictStyle = {
   roofs: [['mansard', 1]],
   roofMaterials: [['slate', 1]],
   roofTints: { slate: palette2.slates },
-  accents: [0x2c2e33, 0x33466a, 0x2f5a46, 0x5a3a2a],
+  accents: [0x2c2e33, 0x33466a, 0x3f7a62, 0x5a3a2a],
   trim: palette2.frames,
   frame: palette2.frames,
   detail: {
@@ -426,7 +435,7 @@ function wallTint(st: DistrictStyle, m: WallMaterial, plaster: number, rnd: () =
     case 'brick':
       return vary(st.brick, rnd, 0.6);
     case 'weatherboard':
-      return vary([0x9a6b43, 0x7d9a84, 0x8a6f58, 0x6e8aa0][Math.floor(rnd() * 4)]!, rnd, 0.5);
+      return vary([0xb68c64, 0x93b39a, 0xa58a72, 0x85a4bb][Math.floor(rnd() * 4)]!, rnd, 0.5);
     case 'log':
       return vary(palette.wood, rnd, 0.5);
     default:
@@ -465,6 +474,20 @@ export function eraLook(L: DistrictLook, set: EraSet | null): DistrictLook {
   };
 }
 
+/** The shades a roof with no district tint of its own has settled into, by material. */
+const SEASONED: Record<RoofMaterial, readonly number[]> = {
+  tile: [palette.roofTerracotta, 0xb9614f, 0xdb9a6c, 0xc58a7c, palette.roofPlum],
+  slate: [palette.roofSlate, 0x7a8998, 0x88937f],
+  thatch: [palette.roofThatch, 0xcbae7c, 0xe3c47c],
+  shingle: [0xa58a72, 0x9d968a, palette.roofMoss],
+};
+
+/** The shade a home's roof has settled into: from its seed alone, on a stream of its own. */
+export function seasonedRoof(seed: number, material: RoofMaterial): number {
+  const list = SEASONED[material];
+  return list[Math.floor(seeded(seed * 7919 + 41)() * list.length)]!;
+}
+
 /** How weathered a home is (`params.aged`: 0 crisp, 1 settled, 2 old). */
 export function agedOf(opts: KitBuildOptions | undefined): number {
   const a = opts?.params?.aged;
@@ -490,7 +513,7 @@ export function districtLook(opts: KitBuildOptions | undefined, salt: number): D
   const roofShape = pickWeighted(choose, style.roofs);
   const roofMaterial = c.roofMaterial ?? pickWeighted(choose, style.roofMaterials);
   const tints = style.roofTints[roofMaterial];
-  const tint = tints ? tints[Math.floor(choose() * tints.length)]! : undefined;
+  const tint = tints ? tints[Math.floor(choose() * tints.length)]! : seasonedRoof(seed, roofMaterial);
   const accent = c.accent ?? style.accents[Math.floor(choose() * style.accents.length)]!;
   const d = style.detail;
   const roll = (p: number): boolean => choose() < p;

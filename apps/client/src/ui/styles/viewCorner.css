@@ -1,5 +1,5 @@
-/* View, undo and the camera keep to the bottom right corner, under the map, apart from the
-   tools. */
+/* View, undo and the camera keep to the bottom right corner, under the map, apart from the tools:
+   a small enamel sign of their own. */
 .view-corner {
   position: absolute;
   right: 10px;
@@ -7,9 +7,8 @@
   z-index: 13;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 6px;
-  border-radius: 14px;
+  gap: 5px;
+  padding: 7px 8px;
 }
 
 .view-corner button {
@@ -19,8 +18,6 @@
 }
 
 .view-corner button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  border-color: transparent;
-  box-shadow: none;
+  background: transparent;
   transform: none;
 }

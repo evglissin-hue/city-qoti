@@ -1,4 +1,4 @@
-import { CARD_TRIANGLES, cardOfSurface, cardSurface } from './leafCard';
+import { fromHsl, mix, toHsl } from './colorMath';
 import { BufferGeometry, Color, Float32BufferAttribute, Uint8BufferAttribute } from 'three';
 import { SURFACE } from './surface';
 
@@ -49,6 +49,17 @@ const tmpColor = new Color();
 const linearCache = new Map<number, [number, number, number]>();
 const hsl = { h: 0, s: 0, l: 0 };
 
+/** A hex color in the linear light the vertex colors are kept in (converted once per color). */
+export function linearOf(hex: number): readonly [number, number, number] {
+  let rgb = linearCache.get(hex);
+  if (!rgb) {
+    tmpColor.setHex(hex);
+    rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+    linearCache.set(hex, rgb);
+  }
+  return rgb;
+}
+
 /** A small deterministic generator (mulberry32). Same seed, same sequence, on every laptop. */
 export function seeded(seed: number): () => number {
   let a = (Math.floor(seed) ^ 0x9e3779b9) >>> 0;
@@ -63,16 +74,65 @@ export function seeded(seed: number): () => number {
 
 /** A gentle hue and lightness nudge for variety; `amount` 1 is about plus or minus 4 percent. */
 export function vary(hex: number, rnd: () => number, amount = 1): number {
-  tmpColor.setHex(hex).getHSL(hsl);
+  toHsl(hex, hsl);
   const h = hsl.h + (rnd() - 0.5) * 0.03 * amount;
   const l = Math.min(1, Math.max(0, hsl.l + (rnd() - 0.5) * 0.08 * amount));
-  return tmpColor.setHSL((h + 1) % 1, hsl.s, l).getHex();
+  return fromHsl((h + 1) % 1, hsl.s, l);
 }
 
 /** Mix two colors; t 0 is `a`, 1 is `b`. */
 export function mixHex(a: number, b: number, t: number): number {
-  const ca = new Color(a);
-  return ca.lerp(new Color(b), t).getHex();
+  return mix(a, b, t);
+}
+
+/**
+ * Something that grows in a kit (`ShapeBuilder.plant`). A kit says what is planted in it and where, and
+ * draws only what is made: the pot, the stakes, the soil. Whoever shows the kit draws the plant itself, in
+ * the woods' own material, so a garden's tree is grown as a hillside's is (the client's render/planting.ts).
+ */
+export interface Planted {
+  /** The plant's own kit (`kits/fruitTrees.ts`, `kits/hedges.ts`, `kits/climbers.ts`). */
+  id: string;
+  at: V3;
+  /** Its turn about +y (radians), and its size beside a common one of its kind. */
+  yaw: number;
+  size: number;
+  /** Its own dice: which of its kind's shapes it is, unless the kit says which. */
+  seed: number;
+  shape?: number;
+  /** A length of hedge drawn out (or in) along its own x, to meet its neighbors. */
+  stretch?: number;
+}
+
+/** A flower, an herb or a leafy vegetable of the plant sheet (herbs.ts), as a kit sows it (`ShapeBuilder.sow`). */
+export interface Sown {
+  herb: string;
+  /** Which of its cells: a red one or a white one (`HERB_SHAPES`). */
+  shape: number;
+  at: V3;
+  /** Its size beside a full-grown one, and its own dice. */
+  size: number;
+  seed: number;
+}
+
+/** What grows in a kit, beside its geometry. */
+export interface Planting {
+  readonly woody: readonly Planted[];
+  readonly sown: readonly Sown[];
+}
+
+const NOTHING: Planting = { woody: [], sown: [] };
+
+/** What grows in a kit's geometry (`ShapeBuilder.build` hands it on). */
+export function plantingOf(g: BufferGeometry): Planting {
+  return (g.userData.planting as Planting | undefined) ?? NOTHING;
+}
+
+/** Gives a geometry what grows in it (a merge of several has what grew in each). */
+export function setPlanting(g: BufferGeometry, planting: Planting): BufferGeometry {
+  if (planting.woody.length || planting.sown.length) g.userData.planting = planting;
+  else delete g.userData.planting;
+  return g;
 }
 
 /**
@@ -127,6 +187,8 @@ export class ShapeBuilder {
   /** A face's jitter factor while `quad` draws its two triangles (NaN when unset). */
   private faceK = Number.NaN;
   private readonly occluders: Occluder[] = [];
+  private woody: Planted[] = [];
+  private sown: Sown[] = [];
   /** The level this builder draws. Parts read it to draw their far version. */
   readonly lod: Lod;
   /** The vertex AO `build()` bakes by default. */
@@ -136,6 +198,9 @@ export class ShapeBuilder {
     this.lod = lod;
     this.bake = bake;
   }
+
+  /** Drawing for an eye at the doorstep: parts add what only shows there (never drawing from a random stream). */
+  close = false;
 
   /** True when drawing the far level. */
   get low(): boolean {
@@ -246,9 +311,11 @@ export class ShapeBuilder {
       x1 = Math.max(x1, x);
       y1 = Math.max(y1, y);
       z1 = Math.max(z1, z);
-      r += t.colors[v * 3]!;
-      g += t.colors[v * 3 + 1]!;
-      b += t.colors[v * 3 + 2]!;
+      // Coded glass has no color of its own (`coded`): a mid gray stands for it.
+      const coded = t.colors[v * 3]! > 1.5;
+      r += coded ? 0.2 : t.colors[v * 3]!;
+      g += coded ? 0.2 : t.colors[v * 3 + 1]!;
+      b += coded ? 0.2 : t.colors[v * 3 + 2]!;
     }
     // Back from linear to a hex color, so `box` takes it like any other.
     tmpColor.setRGB(r / t.n, g / t.n, b / t.n);
@@ -411,6 +478,168 @@ export class ShapeBuilder {
   }
 
   /**
+   * `triN` with a color and a glow at each corner: a light that falls off across a pane, a flame
+   * brighter in its belly than at its wick.
+   */
+  triG(
+    a: V3,
+    b: V3,
+    c: V3,
+    n: V3,
+    hex: readonly [number, number, number],
+    glow: readonly [number, number, number],
+  ): this {
+    const v = this.n;
+    this.triN(a, b, c, n, hex[0], hex[1], hex[2]);
+    if (this.n === v) return this;
+    // `triN` may have turned the winding: the second corner says which way.
+    const o = (v + 1) * 3;
+    const kept =
+      this.positions[o] === Math.fround(b[0]) &&
+      this.positions[o + 1] === Math.fround(b[1]) &&
+      this.positions[o + 2] === Math.fround(b[2]);
+    this.glows[v] = glow[0];
+    this.glows[v + 1] = kept ? glow[1] : glow[2];
+    this.glows[v + 2] = kept ? glow[2] : glow[1];
+    return this;
+  }
+
+  /**
+   * A quad in one color under one shading normal, each corner at its own brightness (`k`: 1 is the
+   * color itself, 0.9 a shade down, as a hex scaled channel by channel would be): a wash that fades
+   * across a face. One color is converted whatever the corners, so a roof of hundreds of these costs
+   * what one tint does. The winding turns to face `n`. Jitter does not apply.
+   */
+  quadK(
+    a: V3,
+    b: V3,
+    c: V3,
+    d: V3,
+    n: V3,
+    hex: number,
+    ka: number,
+    kb: number,
+    kc: number,
+    kd: number,
+  ): this {
+    if (this.silent) return this;
+    let rgb = linearCache.get(hex);
+    if (!rgb) {
+      tmpColor.setHex(hex);
+      rgb = [tmpColor.r, tmpColor.g, tmpColor.b];
+      linearCache.set(hex, rgb);
+    }
+    const l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
+    const nx = n[0] / l;
+    const ny = n[1] / l;
+    const nz = n[2] / l;
+    this.reserve(6);
+    for (let t = 0; t < 2; t++) {
+      let q = t === 0 ? b : c;
+      let r = t === 0 ? c : d;
+      let kq = t === 0 ? kb : kc;
+      let kr = t === 0 ? kc : kd;
+      const ux = q[0] - a[0];
+      const uy = q[1] - a[1];
+      const uz = q[2] - a[2];
+      const vx = r[0] - a[0];
+      const vy = r[1] - a[1];
+      const vz = r[2] - a[2];
+      const fx = uy * vz - uz * vy;
+      const fy = uz * vx - ux * vz;
+      const fz = ux * vy - uy * vx;
+      if (fx * fx + fy * fy + fz * fz === 0) continue;
+      if (fx * nx + fy * ny + fz * nz < 0) {
+        [q, r] = [r, q];
+        [kq, kr] = [kr, kq];
+      }
+      const v = this.n;
+      for (let i = 0; i < 3; i++) {
+        const p = i === 0 ? a : i === 1 ? q : r;
+        const k = i === 0 ? ka : i === 1 ? kq : kr;
+        // A channel scaled by k in sRGB is scaled by about k to the 2.2 in the linear light we keep.
+        const g = k * k * (0.8 + 0.2 * k);
+        const o = (v + i) * 3;
+        this.positions[o] = p[0];
+        this.positions[o + 1] = p[1];
+        this.positions[o + 2] = p[2];
+        this.normals[o] = nx;
+        this.normals[o + 1] = ny;
+        this.normals[o + 2] = nz;
+        this.colors[o] = Math.min(1, rgb[0] * g);
+        this.colors[o + 1] = Math.min(1, rgb[1] * g);
+        this.colors[o + 2] = Math.min(1, rgb[2] * g);
+        this.glows[v + i] = this.glowValue;
+        this.surfaces[v + i] = this.surfaceValue;
+      }
+      this.n = v + 3;
+    }
+    return this;
+  }
+
+  /** Draws `fn` and turns all of it about the upright through (x, z) by `angle` (radians, x toward -z). */
+  swung(x: number, z: number, angle: number, fn: () => void): this {
+    const from = this.n;
+    fn();
+    const c = Math.cos(angle);
+    const sn = Math.sin(angle);
+    const turn = (a: Float32Array, v: number, ox: number, oz: number): void => {
+      const px = a[v * 3]! - ox;
+      const pz = a[v * 3 + 2]! - oz;
+      a[v * 3] = ox + px * c + pz * sn;
+      a[v * 3 + 2] = oz - px * sn + pz * c;
+    };
+    for (let v = from; v < this.n; v++) {
+      turn(this.positions, v, x, z);
+      turn(this.normals, v, 0, 0);
+    }
+    return this;
+  }
+
+  /**
+   * A triangle whose corners carry numbers of their own where other faces have a color: window glass,
+   * which the kit material paints itself and which says there where on its window it lies (panes.ts).
+   * The winding turns to face `n`. Nothing here is baked or jittered.
+   */
+  coded(
+    a: V3,
+    b: V3,
+    c: V3,
+    n: V3,
+    ca: readonly [number, number, number],
+    cb: readonly [number, number, number],
+    cc: readonly [number, number, number],
+  ): this {
+    if (this.silent) return this;
+    const ux = b[0] - a[0];
+    const uy = b[1] - a[1];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vy = c[1] - a[1];
+    const vz = c[2] - a[2];
+    const fx = uy * vz - uz * vy;
+    const fy = uz * vx - ux * vz;
+    const fz = ux * vy - uy * vx;
+    if (fx * fx + fy * fy + fz * fz === 0) return this;
+    if (fx * n[0] + fy * n[1] + fz * n[2] < 0) {
+      [b, c] = [c, b];
+      [cb, cc] = [cc, cb];
+    }
+    this.reserve(3);
+    const v = this.n;
+    for (let i = 0; i < 3; i++) {
+      const o = (v + i) * 3;
+      this.positions.set(i === 0 ? a : i === 1 ? b : c, o);
+      this.normals.set(n, o);
+      this.colors.set(i === 0 ? ca : i === 1 ? cb : cc, o);
+      this.glows[v + i] = this.glowValue;
+      this.surfaces[v + i] = this.surfaceValue;
+    }
+    this.n = v + 3;
+    return this;
+  }
+
+  /**
    * A triangle with a shading normal and a color at each corner (soft crowns: the corner's own
    * normal, so a crown shades smooth across its facets). The winding turns to face `face` (the
    * corners' mean normal when omitted). Jitter does not apply.
@@ -509,17 +738,6 @@ export class ShapeBuilder {
     }
     this.n = v + count;
     return v;
-  }
-
-  /**
-   * A leaf card for the kit material (leafCard.ts): six vertices at `p` whose surface bytes say
-   * which corner each is and the card's half width (`size`, to the nearest step).
-   */
-  kitCard(p: V3, n: V3, hex: number, size: number): this {
-    if (this.silent) return this;
-    const at = this.points(p, n, hex, 6);
-    for (let i = 0; i < 6; i++) this.surfaces[at + i] = cardSurface(CARD_TRIANGLES[i]!, size);
-    return this;
   }
 
   tri(a: V3, b: V3, c: V3, hex: number, outward?: V3): this {
@@ -1109,8 +1327,35 @@ export class ShapeBuilder {
     return this;
   }
 
+  /**
+   * Plants a tree, a hedge or a climber: `id` is its own kit, `seed` picks its shape. It is not drawn into
+   * this builder but handed on with the geometry (`plantingOf`), the same at both levels, whatever is
+   * silent.
+   */
+  plant(id: string, at: V3, seed: number, size = 1, yaw = 0, shape?: number, stretch = 1): this {
+    this.woody.push({
+      id,
+      at,
+      yaw,
+      size,
+      seed,
+      ...(shape === undefined ? {} : { shape }),
+      ...(stretch === 1 ? {} : { stretch }),
+    });
+    return this;
+  }
+
+  /** Sows a flower of the plant sheet (`HERBS`) in one of its colors, as `plant` does. */
+  sow(herb: string, shape: number, at: V3, seed: number, size = 1): this {
+    this.sown.push({ herb, shape, at, size, seed });
+    return this;
+  }
+
   /** Moves everything built so far (used to lift or offset a finished piece). */
   translate(x: number, y: number, z: number): this {
+    const moved = <T extends { at: V3 }>(p: T): T => ({ ...p, at: [p.at[0] + x, p.at[1] + y, p.at[2] + z] });
+    this.woody = this.woody.map(moved);
+    this.sown = this.sown.map(moved);
     for (let i = 0; i < this.n * 3; i += 3) {
       this.positions[i]! += x;
       this.positions[i + 1]! += y;
@@ -1121,7 +1366,23 @@ export class ShapeBuilder {
 
   /** Scales everything built so far about the origin (used for tree growth stages). */
   scale(k: number): this {
+    const grown = <T extends { at: V3; size: number }>(p: T): T => ({
+      ...p,
+      at: [p.at[0] * k, p.at[1] * k, p.at[2] * k],
+      size: p.size * k,
+    });
+    this.woody = this.woody.map(grown);
+    this.sown = this.sown.map(grown);
     for (let i = 0; i < this.n * 3; i++) this.positions[i]! *= k;
+    return this;
+  }
+
+  /**
+   * Sets everything built so far on the ground: the corner of a leaning foot that would go under it is
+   * planed off level.
+   */
+  stand(): this {
+    for (let i = 1; i < this.n * 3; i += 3) if (this.positions[i]! < 0) this.positions[i] = 0;
     return this;
   }
 
@@ -1137,7 +1398,7 @@ export class ShapeBuilder {
     const foot = Math.min(0.85, Math.max(0.16, maxY * 0.55));
     const occ = this.occluders;
     for (let v = 0; v < this.n; v++) {
-      if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
+      if ((this.glows[v]! > 0 && this.glows[v]! < 5.5) || this.colors[v * 3]! > 1.5) continue;
       const roof = ROOF_SURFACES.has(this.surfaces[v]!);
       const x = this.positions[v * 3]!;
       const y = this.positions[v * 3 + 1]!;
@@ -1170,7 +1431,7 @@ export class ShapeBuilder {
       for (let i = 1; i < n * 3; i += 3) maxY = Math.max(maxY, this.positions[i]!);
       const base = Math.min(0.28, maxY * 0.45);
       for (let v = 0; v < n; v++) {
-        if (this.glows[v]! > 0 && this.glows[v]! < 5.5) continue;
+        if ((this.glows[v]! > 0 && this.glows[v]! < 5.5) || this.colors[v * 3]! > 1.5) continue;
         const y = this.positions[v * 3 + 1]!;
         const ny = this.normals[v * 3 + 1]!;
         let k = 0.74 + 0.26 * Math.min(1, Math.max(0, y / base)); // contact darkening at the base
@@ -1188,18 +1449,6 @@ export class ShapeBuilder {
     g.setAttribute('surface', new Uint8BufferAttribute(this.surfaces.slice(0, n), 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    // Leaf cards have no size of their own in the geometry (their corners sit at one point):
-    // the bounds grow by the widest card, so culling and the levels' outlines see the leaves.
-    let card = 0;
-    for (let v = 0; v < n; v++) card = Math.max(card, cardOfSurface(this.surfaces[v]!)?.size ?? 0);
-    if (card > 0) {
-      // (Not downward: a tree's foot stays on the ground.)
-      const b = g.boundingBox!;
-      b.min.x -= card;
-      b.min.z -= card;
-      b.max.addScalar(card);
-      g.boundingSphere!.radius += card;
-    }
-    return g;
+    return setPlanting(g, { woody: this.woody, sown: this.sown });
   }
 }

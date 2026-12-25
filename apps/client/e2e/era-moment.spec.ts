@@ -73,7 +73,7 @@ test('two seats each see the title card once, the one who joins later too', asyn
   });
   await waitLive(a);
   const link = await a.getByTestId('invite-link').inputValue();
-  await a.getByRole('button', { name: 'Done' }).click();
+  await a.getByRole('button', { name: 'Done', exact: true }).click();
 
   const context = await browser.newContext({ viewport: { width: 1250, height: 800 } });
   const b = await context.newPage();

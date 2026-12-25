@@ -15,10 +15,15 @@
   align-items: center;
 }
 
-.variants button.active {
+.variants > button {
+  padding: 3px 11px 4px;
+  font-size: var(--text-md);
+}
+
+.variants > button.active,
+.variants > button.active:hover:not(:disabled) {
   background: var(--accent);
-  color: var(--umber-98);
-  border-color: var(--ink-line);
+  color: var(--paint-white);
 }
 
 .hint {
@@ -34,9 +39,10 @@
 .toast {
   position: absolute;
   transform: translateX(-50%);
-  padding: 6px 12px;
+  padding: 6px 14px 7px;
   white-space: nowrap;
   pointer-events: none;
+  font-family: var(--font-sign);
   animation: toast-in 180ms ease-out;
 }
 
@@ -50,18 +56,50 @@
 .modal-backdrop {
   position: absolute;
   inset: 0;
+  /* Over the board of tools and the corner, which would otherwise cut a tall card's foot off. */
+  z-index: 30;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--tan-18) 22%, transparent);
+  background: color-mix(in srgb, var(--ink-line) 36%, transparent);
 }
 
 .modal {
-  width: min(440px, 92vw);
-  padding: 20px 22px;
+  width: min(450px, 92vw);
+  padding: 20px 24px 22px;
   display: grid;
-  gap: 12px;
-  border-radius: 16px;
+  gap: 13px;
   animation: card-in 220ms ease-out;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+.modal:has(> h2, > h3) {
+  padding-top: 0;
+}
+
+/* A dialog's name is on a green board across its head, which stays put while the rest scrolls. */
+.modal > h2,
+.modal > h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -24px 3px;
+  padding: 0.5rem 1.5rem 0.62rem;
+  border-bottom: 2px solid var(--ink-line);
+  border-radius: 7px 7px 0 0;
+  background: var(--enamel);
+  box-shadow:
+    inset 0 2px 0 var(--enamel-light),
+    inset 0 -4px 0 var(--enamel),
+    inset 0 -5.4px 0 var(--keyline-soft);
+  color: var(--lettering);
+  font-size: var(--text-2xl);
+  line-height: 1.1;
 }
 
 .modal p {
@@ -83,9 +121,9 @@
   font:
     var(--text-xs) / 1.4 ui-monospace,
     monospace;
-  color: var(--straw-96);
-  background: color-mix(in srgb, var(--umber-9) 72%, transparent);
-  border-radius: 8px;
+  color: var(--paint-white);
+  background: color-mix(in srgb, var(--cloth-ink) 84%, transparent);
+  border-radius: var(--radius-label);
   pointer-events: none;
 }
 
@@ -116,6 +154,8 @@
 }
 
 .settings legend {
+  font-family: var(--font-sign);
+  font-size: var(--text-lg);
   font-weight: 700;
   margin-bottom: 6px;
 }

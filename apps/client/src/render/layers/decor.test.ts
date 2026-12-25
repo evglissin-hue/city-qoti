@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// The decor layer's orchard trees thin with the season, swapping geometry once a step.
-import type { DecorView } from '@qoti/sim';
-import { PerspectiveCamera, Scene, type InstancedMesh, type BufferGeometry } from 'three';
+// The decor layer: what grows in a piece goes on the planting board, and what is left keeps a far level.
+import type { DecorView, SimEvent } from '@qoti/sim';
+import { PerspectiveCamera, Scene, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Mirror } from '../../state/mirror';
 import { TILE_FP } from '@qoti/sim';
@@ -9,7 +9,8 @@ import { createWorldEnv } from '../env';
 import { content } from '@qoti/content';
 import { decorGeometry } from '../kitGeometry';
 import { SMALL_RADIUS } from '../lod';
-import { decorLayer, FRUIT_MIN_THIN, fruitStep, hasFarLevel } from './decor';
+import { chunkOf, plantingBoard, type Bed } from '../plantingBoard';
+import { decorLayer, hasFarLevel } from './decor';
 import type { LayerContext } from './types';
 
 const piece = (id: number, def: string, fx: number, fz: number): DecorView => ({
@@ -21,17 +22,15 @@ const piece = (id: number, def: string, fx: number, fz: number): DecorView => ({
   builtBy: 0,
 });
 
-function setup(fruitFloor = 0.25) {
+function setup() {
   const mirror = new Mirror();
   mirror.decor.set(1, piece(1, 'cherry-tree', 96.5 * TILE_FP, 96.5 * TILE_FP));
-  mirror.decor.set(2, piece(2, 'hedge', 98.5 * TILE_FP, 96.5 * TILE_FP));
+  mirror.decor.set(2, piece(2, 'bench', 98.5 * TILE_FP, 96.5 * TILE_FP));
   const env = createWorldEnv(new PerspectiveCamera(60, 1.6, 0.5, 500));
   env.camera.position.set(96, 8, 110);
   env.camera.lookAt(96, 0, 96);
   env.camera.updateMatrixWorld();
   env.focus.set(96, 0, 96);
-  env.shown.season = 1;
-  env.shown.day = 2;
   const scene = new Scene();
   const ctx: LayerContext = {
     scene,
@@ -41,148 +40,52 @@ function setup(fruitFloor = 0.25) {
     camera: env.camera,
     env,
   };
-  const layer = decorLayer({ fruitFloor });
+  const layer = decorLayer();
   layer.init(ctx);
-  const geo = (name: string): BufferGeometry => {
-    let g: BufferGeometry | undefined;
+  layer.frame?.(0.016);
+  /** What is drawn, a name a piece: what stands in the one batch, and any mesh beside it. */
+  const drawn = (): string[] => {
+    const names: string[] = [];
     scene.traverse((o) => {
-      const m = o as InstancedMesh;
-      if (m.isInstancedMesh && m.name === name) g = m.geometry;
+      const standing = o.userData.standing as (() => { key: string }[]) | undefined;
+      if (standing) names.push(...standing().map((p) => p.key.split('~')[0]!));
+      else if ((o as Mesh).isMesh) names.push(o.name);
     });
-    return g!;
+    return names;
   };
-  return { layer, env, geo };
+  return { layer, mirror, drawn, beds: (): Bed[] => [...plantingBoard(mirror).in(chunkOf(96.5, 96.5))] };
 }
 
-describe('orchard thinning in the decor layer', () => {
-  it('keeps orchards full all year by default, and with a floor holds it, full in summer', () => {
-    expect(FRUIT_MIN_THIN).toBe(0);
-    expect(fruitStep(2, 7)).toBe(0.25);
-    expect(fruitStep(3, 3)).toBe(0);
-    expect(fruitStep(1, 5, 0.25)).toBe(1);
-    expect(fruitStep(3, 3, 0.25)).toBe(0.25);
-    expect(fruitStep(2, 7, 0.25)).toBe(0.25);
+describe('what grows in a piece of decor', () => {
+  it('stands on the planting board where the piece does, and has no part in the batch', () => {
+    const { drawn, beds } = setup();
+    expect(drawn()).toEqual(['bench']);
+    const [bed] = beds();
+    expect(bed!.planting.woody.map((p) => p.id)).toEqual(['cherry']);
+    expect(bed!.matrix.elements[12]).toBeCloseTo(96.5, 5);
+    expect(bed!.matrix.elements[14]).toBeCloseTo(96.5, 5);
   });
 
-  it('never swaps orchard geometry with the default floor', () => {
-    const { layer, env, geo } = setup(1);
-    layer.frame?.(0.016);
-    const full = geo('cherry-tree:high');
-    env.shown.season = 3;
-    env.shown.day = 2;
-    expect(layer.frame?.(0.016)).toBe(false);
-    expect(geo('cherry-tree:high')).toBe(full);
-  });
-
-  it('swaps fruit geometry only when the step changes, and never a hedge', () => {
-    const { layer, env, geo } = setup();
-    expect(layer.frame?.(0.016)).toBe(true);
-    const full = geo('cherry-tree:high');
-    const hedge = geo('hedge:high');
-    expect(full).toBeDefined();
-    expect(layer.frame?.(0.016)).toBe(false);
-    // Another day in the same step: nothing built or swapped.
-    env.shown.day = 6;
-    expect(layer.frame?.(0.016)).toBe(false);
-    expect(geo('cherry-tree:high')).toBe(full);
-    // Autumn day 5 thins.
-    env.shown.season = 2;
-    env.shown.day = 5;
-    expect(layer.frame?.(0.016)).toBe(true);
-    const thin = geo('cherry-tree:high');
-    expect(thin).not.toBe(full);
-    expect(thin.getAttribute('position').count).toBeLessThanOrEqual(full.getAttribute('position').count);
-    expect(layer.frame?.(0.016)).toBe(false);
-    expect(geo('cherry-tree:high')).toBe(thin);
-    // Winter, then back to a step already built: the same geometry returns.
-    env.shown.season = 3;
-    env.shown.day = 1;
-    expect(layer.frame?.(0.016)).toBe(true);
-    const winter = geo('cherry-tree:high');
-    env.shown.season = 2;
-    env.shown.day = 5;
-    expect(layer.frame?.(0.016)).toBe(true);
-    expect(geo('cherry-tree:high')).toBe(thin);
-    env.shown.season = 3;
-    expect(layer.frame?.(0.016)).toBe(true);
-    expect(geo('cherry-tree:high')).toBe(winter);
-    expect(geo('hedge:high')).toBe(hedge);
-  });
-});
-
-describe('the ornamental cherry follows the year (R3X)', () => {
-  it('swaps both levels on the swap days only, building each look once', () => {
-    const { layer, env, geo } = setup(1);
-    const far = (): BufferGeometry => decorGeometry('cherry-tree', 'low', undefined, 'leaf');
-    env.shown.season = 0;
-    env.shown.day = 4;
-    layer.frame?.(0.016);
-    const blossom = geo('cherry-tree:high');
-    expect(blossom).toBe(decorGeometry('cherry-tree', 'high'));
-    // Spring day 5: in leaf.
-    env.shown.day = 5;
-    expect(layer.frame?.(0.016)).toBe(true);
-    const leaf = geo('cherry-tree:high');
-    expect(leaf).not.toBe(blossom);
-    expect(leaf).toBe(decorGeometry('cherry-tree', 'high', 1, 'leaf'));
-    expect(far()).not.toBe(decorGeometry('cherry-tree', 'low'));
-    // Summer: no swap, nothing rebuilt.
-    env.shown.season = 1;
-    env.shown.day = 3;
-    expect(layer.frame?.(0.016)).toBe(false);
-    expect(geo('cherry-tree:high')).toBe(leaf);
-    // Autumn day 1 is still in leaf, day 2 turns.
-    env.shown.season = 2;
-    env.shown.day = 1;
-    expect(layer.frame?.(0.016)).toBe(false);
-    env.shown.day = 2;
-    expect(layer.frame?.(0.016)).toBe(true);
-    const autumn = geo('cherry-tree:high');
-    expect(autumn).not.toBe(leaf);
-    // Winter keeps the leaf look, the same geometry as before; the hedge is never swapped.
-    env.shown.season = 3;
-    env.shown.day = 1;
-    expect(layer.frame?.(0.016)).toBe(true);
-    expect(geo('cherry-tree:high')).toBe(leaf);
-    // Spring again: the blossom comes back, the one already built.
-    env.shown.season = 0;
-    env.shown.day = 1;
-    expect(layer.frame?.(0.016)).toBe(true);
-    expect(geo('cherry-tree:high')).toBe(blossom);
-  });
-
-  it('leaves apple and pear alone, and the looks differ in color', () => {
-    const colors = (g: BufferGeometry): string => {
-      const c = g.getAttribute('color');
-      let r = 0;
-      let gr = 0;
-      for (let i = 0; i < c.count; i++) {
-        r += c.getX(i);
-        gr += c.getY(i);
-      }
-      return `${(r / c.count).toFixed(2)},${(gr / c.count).toFixed(2)}`;
+  it('goes when the piece goes, and is not posted again for a change elsewhere', () => {
+    const { layer, mirror, beds } = setup();
+    const marked: number[] = [];
+    plantingBoard(mirror).watch((c) => marked.push(c));
+    marked.length = 0;
+    const tell = (events: SimEvent[]): void => {
+      mirror.apply({ t: 0, events, patches: [] });
+      layer.update({ full: false, decor: true, rects: new Map() } as never);
     };
-    const b = colors(decorGeometry('cherry-tree', 'high'));
-    const l = colors(decorGeometry('cherry-tree', 'high', 1, 'leaf'));
-    const a = colors(decorGeometry('cherry-tree', 'high', 1, 'autumn'));
-    expect(new Set([b, l, a]).size).toBe(3);
-    expect(decorGeometry('apple-tree', 'high', 1, 'autumn')).toBe(
-      decorGeometry('apple-tree', 'high', 1, 'autumn'),
-    );
+    tell([{ e: 'decor.added', d: piece(3, 'bench', 90 * TILE_FP, 90 * TILE_FP) }]);
+    expect(marked).toEqual([]);
+    tell([{ e: 'decor.removed', id: 1 }]);
+    expect(beds()).toEqual([]);
+    expect(marked).toEqual([chunkOf(96.5, 96.5)]);
   });
 });
 
 describe('far off, decor with a far level stays (V2X)', () => {
-  it('orchards, planters, benches and the rest of the commonest pieces keep their far level in view', () => {
-    for (const def of [
-      'apple-tree',
-      'cherry-tree',
-      'pear-tree',
-      'planter',
-      'flower-bed',
-      'bench',
-      'herb-planter',
-    ]) {
+  it('planters, benches and the rest of the commonest pieces keep their far level in view', () => {
+    for (const def of ['planter', 'flower-bed', 'bench', 'herb-planter']) {
       expect(hasFarLevel(decorGeometry(def, 'high'), decorGeometry(def, 'low')), def).toBe(true);
     }
   });
@@ -193,6 +96,8 @@ describe('far off, decor with a far level stays (V2X)', () => {
     const shrinking: string[] = [];
     for (const d of content.decor) {
       const high = decorGeometry(d.id, 'high');
+      // (A piece that is only a plant is not this layer's to draw.)
+      if (high.getAttribute('position').count === 0) continue;
       if (!high.boundingSphere) high.computeBoundingSphere();
       if ((high.boundingSphere?.radius ?? 1) >= SMALL_RADIUS) continue;
       if (hasFarLevel(high, decorGeometry(d.id, 'low'))) continue;
@@ -202,7 +107,6 @@ describe('far off, decor with a far level stays (V2X)', () => {
       if (!lit) shrinking.push(d.id);
     }
     expect(shrinking.length).toBeLessThan(content.decor.length);
-    for (const id of ['apple-tree', 'cherry-tree', 'planter', 'flower-bed', 'bench'])
-      expect(shrinking).not.toContain(id);
+    for (const id of ['planter', 'flower-bed', 'bench']) expect(shrinking).not.toContain(id);
   });
 });

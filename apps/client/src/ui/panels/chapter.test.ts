@@ -16,7 +16,7 @@ import {
   chapterUnseen,
   markChapterSeen,
 } from '../chapter';
-import { GoalPill } from '../GoalPill';
+import { TopBar } from '../TopBar';
 import { mockCharter } from '../mocks/village';
 import { mockVillageSession } from '../mocks/session';
 import { mount, type Mounted } from '../test/dom';
@@ -106,7 +106,7 @@ describe('the Village chapter trigger', () => {
     expect(view.find('chapter')).not.toBeNull();
   });
 
-  it('can be read again from the Charter board and from the goal pill', async () => {
+  it('can be read again from the Charter board, which the rank opens and names it on', async () => {
     markChapterSeen('mock', 0);
     const session = sessionWith('passed');
     view = await mount(h('div', null, h(CharterPanel, { session }), h(ChapterPanel, { session })));
@@ -117,12 +117,11 @@ describe('the Village chapter trigger', () => {
     await view.click('chapter-close');
     view.unmount();
 
-    view = await mount(h('div', null, h(GoalPill, { session }), h(ChapterPanel, { session })));
-    expect(view.get('goal-pill').textContent).toContain('Village chapter complete');
-    await view.click('goal-pill');
-    expect(session.ui.chapter.value).toBe(true);
-    await view.click('goal-pill');
-    expect(session.ui.chapter.value).toBe(false);
+    view = await mount(h(TopBar, { session, onLeave: () => {} }));
+    expect(view.get('rank').title).toContain('Village chapter complete');
+    session.ui.panel.value = null;
+    await view.click('rank');
+    expect(session.ui.panel.value).toBe('charter');
   });
 
   it('offers the title screen flow from the card', async () => {

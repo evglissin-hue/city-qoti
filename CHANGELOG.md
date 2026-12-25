@@ -4,6 +4,72 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-26: V9 Stone, boat and beast
+
+- What people make looks made: lamps with a flame behind four panes, dry stone walls, benches of six kinds, casks and crates and tied sacks, loaded carts with sprung shafts, wells, market stalls with a belly in the awning (V9A).
+- The fishers' stages stand on piles in the river, with a boat drawn up under each; the Watch has a wall of squared stone, a gate and a tower; the festival has a stage with curtains (V9A).
+- No two neighbors alike, for nothing: a bench, a barrow or a run of fence takes its look from where it stands, and all the town's decor is one draw (V9A).
+- What people plant is grown as the woods and the meadow are: fruit trees with a year of their own, cherries that flower before they leaf, hedges that join and turn corners, climbers on their arches (V9D).
+- Every bed, border, pot, box and basket has named flowers in it, some thirty plants, each in its own months and no two gardeners alike (V9D).
+- Homes keep seven kinds of back garden, by who lives there: beans on their poles, cut flowers, fruit, a bit of everything (V9D).
+- The beasts of the valley are painted afresh and keep days of their own: three breeds of sheep, shorn as spring ends, cows at the gate at milking, a ram with something to prove, dogs that turn three times before they lie down, a cat on every warm wall (V9B).
+- Wild things can be watched for: hares boxing in the first days of spring, a badger along the wood's edge at night, an otter on its back with a fish, an owl on somebody's gable, and rooks that leave the tall trees at first light and come home to them at dusk, all talking (V9B).
+- The small ones go by the flowers: eight butterflies, each in its weeks and on a bloom that is really out, bees, dragonflies along the river, moths at the lamps, glow worms in early summer and ducklings in a line (V9B).
+- The hour happens to the valley now: the sun reaches the hills, then the roofs, then the street; evenings run long and gold, a blue hour follows them with a light in every window, and a full moon is worth going out in (V9C).
+- A rain day has a story: a fair morning, a shelf of cloud coming over the hills, rain that lands and shines and runs in the gutters, and an evening with puddles in it and now and then a bow (V9C).
+- Snow knows how old it is, which roofs face the sun and where people walk; fog is a bank with a top, and the clock tower stands out of it; a gust can be seen crossing the hay (V9C).
+- Thunder lights the valley in two paints for a blink, never more than two beats to a stroke, and with calm motion it is only a glow behind the cloud (V9C).
+- A storm in winter is a snowstorm, driven along the street, where it used to rain on the snow (V9).
+- Windows have curtains and a room behind the glass, and after dark somebody goes past the cloth; doors are made of boards, and on a warm evening some stand ajar with the hall lit behind them (V9E).
+- Shops show what they sell: the baker's case of bread, jars and hats and tools by trade, every name lettered by one sign painter, and a slate on the pavement (V9E).
+- Neighbors look back at whoever stands close: eyes that follow, freckles and laugh lines, and clothes with yokes, pleats, pockets and hems. Streets have a crown to them, with gutters and drains (V9E).
+
+## 2026-12-25: E1 Two at the table
+
+- A card is dealt on the table at six every morning, the same on both screens: one thing for the Hearth, one for the Ledger, one for you both, chosen from what the town is short of. What is done is stamped with the hour and whose doing it was, nothing takes its place until morning, and the rest of the lists are folded behind it (E1A).
+- Places remember what happened at them: up to five things each, told by their regulars and marked by a keepsake on the spot, and nothing that would lose one happens unasked (E1B).
+- The evening walk: lay a way through the town in the last light and both cameras come down to the street, two figures with lanterns side by side. Each of you may notice three things on the way, and what you noticed is tomorrow's card (E1C).
+- Five things in a valley's life take two, once each: raising a frame, lighting a street from both ends, ringing the bells in, planting the green's oak, opening the bridge. A plate keeps the date and both names (E1D).
+- The town meeting: once a season two people you know bring opposite petitions, each of you is dealt one to argue for with the town's own numbers in it, and one shared seal makes it a custom for good (E1E).
+- A hand of undertakings: before a season you draft its terms between you, keeping one card and passing the rest across, and the two you lay give the season its rules and its name (E1F).
+- Every season has a riddle now: somebody in town really gets up in the small hours and does something odd, the clues are out there to find, half of them yours and half your partner's, and what they tell you is yours to tell or to keep (E1G).
+- The valley takes a turn: the river, the wood and the hill remember how they were treated, say in autumn what they mean to do and where, and do it in one winter's night, never without leaving something (E1H).
+- With nobody across the table a neighbor sits down, by name, and lends the other hand; a valley of one never hears of a second player (E1).
+- Two careful players went through three years of all of it in every company, and what they tripped over is mended: the card asks only for what somebody could do, twenty undertakings ask for what a town can bring off, the bells come to a peaceful valley, and a pond can no longer shut somebody in (E1T).
+
+## 2026-12-24: V8 Leaf and water
+
+- The river has a course of its own inside its banks: a deep run under the outside of each bend, gravel shoals that shelve out of the water, riffles with a pool below them, and now and then an island (V8B).
+- Its bed can be seen, tea gold over gravel and blue green in the deep, with the sky and the far bank's roofs held in it and the current drawn in long pen strokes that part round every stone and pier (V8B).
+- The banks are planted in drifts: reeds and flag iris, crowfoot flowering on the riffles, lilies in the slack, loosestrife and meadowsweet over the turf's lip, roots and martins' burrows where the current has cut them (V8B).
+- Every kind of road has its own bridge: two bowed logs and a pole to hold for a path, a braced trestle for a lane, stone arches with cutwaters for a street (V8B).
+- Ice grows from the banks and leaves the current a dark lead, leaves ride down in autumn, rain opens rings, and a flood is the river's own water gone brown (V8B).
+- Trees are grown from boughs and rounded lobes of leaf: seven species one can name from across the valley, five shapes and a veteran of each, and no folded plates at any distance (V8A).
+- A wood has an edge and a floor: hazel, hawthorn, bramble, bracken and foxgloves before it, ferns, bluebells, moss, fungi, logs and stumps within, and here and there a dead tree still standing (V8A).
+- Spring and autumn come tree by tree, birches first and oaks last, and winter is boughs and twigs with the snow lying along them (V8A).
+- The country round the town has laid hedges with trees standing in them, gates somebody left open, and old orchards (V8A).
+- The hills roll: their terraces are drawn as the slopes they stand for, and meadow turns to heath and heath to rock over a dozen tiles, with the rock breaking the turf in long ledges and scree run out below (V8C).
+- Grass is laid in washes and strokes, and its flowers can be named: twenty-five plants, each in the ground and the weeks it likes, cowslips in April, poppies and ox-eye daisies in June, knapweed and scabious in August (V8C).
+- Hay is made by the town in high summer: a day in swathes, two in haycocks, then stubble, then the greenest grass in the valley (V8C).
+- Snow takes the shape of the ground, warm white on the crowns and blue in the hollows (V8C).
+- Beyond the valley's edge the country goes on in the same washes, with hedged fields and woods whose crowns catch the sun (V8C).
+
+## 2026-12-23: V7 Poster paint, pen and enamel
+
+- The valley is painted in poster color: a new tone curve and a new light, about two to one from sun to shade at noon, so shade keeps its color where it used to go navy, violet or bottle green (V7).
+- A pen line where one thing stands before another and a fainter one where a surface folds. Settings, Ink lines: paint only, a light hand, or as drawn (V7).
+- Grass in washes and brush strokes with wildflowers in drifts of one kind, and country beyond the valley's edge: hedged fields, woods and blue ridges under heaped cloud (V7).
+- Homes have a character of their own from their seed: swept eaves and dipped ridges, cut thatch, a gabled room on brackets, a stair turret, a chimney up the outside, a flowered gallery, dormers in the house's own roof, roses round the door (V7).
+- The landmarks and every workplace are remade, each with a silhouette that says its trade and with its plan, paint and roof turning with its seed: a town hall with a copper-spired clock tower, storehouses with hoist towers, a granary on staddle stones, painted fishers' huts, barns in four colors (V7).
+- Buildings keep their timbers, window frames, ridges and capped chimneys to the far end of the valley, where they used to go blank at 60 tiles, and wells come in three kinds (V7).
+- Trees are full from any distance, pines stand in tiers, and thickets of gorse, hawthorn and wild rose flower in the open country among great stones (V7).
+- Flowers are planted in drifts: beds, window boxes, front walls, arches and trellises, with hollyhocks at the back (V7).
+- The fountain, the gazebo, the duck pond, the wishing well, the clipped trees, the arbor seat and the reed bed are remade, and a town's banks are pitched with river stones (V7).
+- Folk wear brighter cloth and stand off the ground they walk on: people, beasts, birds and carts have an ink edge of their own, so a street reads as people from across the square (V7).
+- The interface is enamel signs with painted pictograms, and books of paper in cloth covers, each book its own color (V7).
+- The title is a painted name over the living valley, with a fingerpost for a menu and a gate that opens on the valley you pick (V7).
+- Near homes build in a third less time than they would have: the kits' color sums run on plain numbers (V7).
+
 ## 2026-12-22: I4 wave one The Town
 
 - The Town Charter goes up once the Village is sealed: a claimed Town is tried by a bandit gang at dusk (a muster of the Watch on the Peaceful dial), its seal opens the Age of Steam, and households that do well become Merchants (I4A).

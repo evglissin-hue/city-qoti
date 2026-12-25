@@ -23,8 +23,9 @@ export interface TradeWordsCtx {
   lines: readonly BalanceLine[];
   page: TradePageView;
   when: VisitWhen;
-  /** Snow shut the pass at the last visit. */
+  /** Snow shut the pass at the last visit, or the town did, by choice. */
   passClosed: boolean;
+  passBarred?: true;
 }
 
 const lower = (id: string) => goodName(id).toLowerCase();
@@ -213,7 +214,9 @@ export function stewardNote(ctx: TradeWordsCtx): string[] {
       lines.push('Nothing leaves the valley yet. A Trading Post by the valley road is where trade starts.');
   } else if (ctx.passClosed) {
     lines.push(
-      'Snow has shut the pass. Nothing went out and nothing came in, which at least keeps the books tidy.',
+      ctx.passBarred
+        ? 'The bar is across the pass. Nothing goes out and nothing comes in till spring, which was the idea.'
+        : 'Snow has shut the pass. Nothing went out and nothing came in, which at least keeps the books tidy.',
     );
   } else {
     const stayed = selling.filter((g) => g.over > 0).sort((a, b) => b.over - a.over);
