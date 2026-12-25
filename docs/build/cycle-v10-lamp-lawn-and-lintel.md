@@ -23,7 +23,7 @@ More to look at in the same frame. V7 to V9 made everything there is; what was l
 | | What | Where | What it costs |
 |---|---|---|---|
 | 1 | **Relief.** The pattern sheet's two free channels hold how a surface leans at each place (each brick a hair askew, each tile's foot proud, a roof that sags, ashlar rounded at its arrises); the kit shader leans its normal by it before the lights are summed | `packages/art/src/patterns.ts` (`RELIEF`), `materials.ts` (`qLean`) | No texture read: it comes with the one that was there. 40 ms more at load |
-| 2 | **The years.** Damp and green at a wall's foot, streaks down it, paint bleached in patches, plaster that has let go of its bricks, lichen on roofs. A third of it on what is new, all of it on what is old (`weatherGeometry` writes the age over the surface id) | `materials.ts` (`qPatina`), `weathering.ts`, `surface.ts` (`AGE_STEP`) | One read of the noise on a roof, two on a wall, and the bricks' own where plaster is off. Nothing where a pixel is wider than a twelfth of a tile, and nothing on Low |
+| 2 | **The years.** Damp and green at a wall's foot, streaks down it, paint bleached in patches, plaster that has let go of its bricks, lichen on roofs. A third of it on what is new, all of it on what is old (`weatherGeometry` writes the age over the surface id) | `materials.ts` (`qPatina`), `weathering.ts`, `surface.ts` (`AGE_STEP`) | One read of the noise, in the place of one that was there before, and the bricks' own where plaster is off. Nothing where a pixel is wider than a twelfth of a tile, and nothing on Low |
 | 3 | **The ground plan.** Where anything stands and how tall, eight texels a tile, cut from the pieces' own models a hand above the ground: walls and not eaves, trunks and not crowns, and where floors are laid | `render/groundPlan.ts`; posted by `layers/buildings.ts` and `layers/decor.ts` as they build | 2.4 MB, drawn again only where something is built, planted or felled |
 | 4 | **Lamps that know the town.** Each light is walked over the plan when the light map is drawn: it stops at a wall, comes round a corner, has the shadow of a trunk, a hedge or a bench in it. With nothing leaking, lamps reach as far as light does (four tiles, was two and a half). A window's light lies before it in the window's shape | `render/lightMap.ts`, `layers/lights.ts` | Nothing a frame: only a redraw, when a lamp is lit or a wall built |
 | 5 | **Shadows by lamplight.** Whoever walks at night throws a long soft shadow from each lamp they pass, longer the farther off it is, two between two lamps, none where a wall keeps the lamp off. Beasts, carts and the two on their evening walk too | `layers/lampShades.ts` | One draw of a few dozen quads, by night only |
@@ -40,3 +40,28 @@ The same frame, in pairs with `main` (`tools/measure/side-by-side.mjs`), and pic
 
 ## As built
 
+Measured on two processor cores with no graphics chip, the software renderer, Medium, 25 December 2026. That host swings by a tenth from one minute to the next, so the two builds were run by turns and the least of the runs is given. **No real graphics chip has seen it yet**: the owner's laptops come later.
+
+| View, a frame while the camera moves | This branch against `main` |
+|---|---|
+| The village from the default view | 1.05 to 1.08 |
+| A street | 1.04 to 1.11 |
+| Far out | 0.91 to 1.10 |
+| Meadow | 1.00 to 1.12 |
+
+| Low, at rest | `main` | This branch |
+|---|---|---|
+| An idle frame | 461 ms | 239 ms |
+| Draws | 134 | 66 |
+| Triangles | 693,000 | 35,000 |
+| Frames in 12 s with the clock running, 1x | 25 | 66 |
+
+Opening the grown village: 12.1 s on both. Texture units bound: ground 16 (the limit, unchanged), painted walls 8.
+
+Three things went another way than first written:
+
+- **The walls' plants and the ground's plan had led back to one another**, each module importing the next round to the first. The bundle forgave it and the development server did not (`Cannot access 'MAX_GROUND_LIGHTS' before initialization`), so every browser test failed at once. The plan's shader side is a leaf module now (`render/planRead.ts`), and `app/firstLoad.test.ts` walks the imports of the ground's modules and fails on a ring.
+- **The first cut of the noise sheet cost a fifth of a frame**: four reads where one would do. Its four channels are packed for one read (low noise, runs, lichen rounds, cracks), and the broad one is made only where the fine one has faded.
+- **Low got the still picture instead of a cheaper moving one.** Nothing that was tried on the moving frame saved as much as not drawing it.
+
+Left as they are, and in the live game too: a pale lens on the ground at one bend of the evening walk; a yard with a straight edge seen from the street.
