@@ -42,7 +42,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { PLAN_GLSL, planFor } from './groundPlan';
+import { PLAN_GLSL, planFor } from './planRead';
 import type { Quality } from './quality';
 
 /** Texels a tile by preset (`17-presentation.md`, Quality presets: Light map). */

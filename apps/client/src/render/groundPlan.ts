@@ -16,16 +16,16 @@ import {
   UnsignedByteType,
   type BufferGeometry,
   type Matrix4,
-  type Texture,
 } from 'three';
 import { hash2 } from './coords';
+import { PLAN_TOP, STANDS, FLOOR } from './planRead';
 import { standing, trunkAt } from './woods';
+
+export { FLOOR, PLAN_TOP, STANDS } from './planRead';
 
 /** Texels a tile, and the plan's side. */
 export const PLAN_TEXELS = 8;
 export const PLAN_SIZE = MAP_SIZE * PLAN_TEXELS;
-/** The height (tiles) of a full byte: over a lantern's flame, so what is as tall as this lets no light over. */
-export const PLAN_TOP = 1;
 
 /** Where a model is cut to see what stands (tiles over its foot): low enough for a bench, under every eave. */
 const CUTS = [0.05, 0.2, 0.42] as const;
@@ -37,14 +37,6 @@ const TRUNK = [0.03, 0.05, 0.08, 0.1] as const;
 
 const T = PLAN_TEXELS;
 const S = PLAN_SIZE;
-/**
- * What a byte says: 0 open ground; `FLOOR` a floor laid on it (a yard, a deck, a bed), where nothing stands and
- * no grass grows; from `STANDS` up something stands, up to `PLAN_TOP` tiles tall at 255. So half a byte is
- * the least anything standing weighs, and an average over the plan says how near things stand, a low fence
- * nearly as loud as a house.
- */
-export const FLOOR = 3;
-export const STANDS = 128;
 const byteOf = (tiles: number): number =>
   STANDS + Math.min(255 - STANDS, Math.round((tiles / PLAN_TOP) * (255 - STANDS)));
 /** A model's faces this low and lying flat are a floor (tiles). */
@@ -400,31 +392,3 @@ export function groundPlan(valley: { layers: { tree: ArrayLike<number> } }): Gro
   if (!p) plans.set(valley, (p = new GroundPlan(valley.layers.tree)));
   return p;
 }
-
-const uniforms = new WeakMap<object, { value: Texture }>();
-
-/** The plan's texture as an env's shaders bind it: bare ground until the terrain layer brings the valley's. */
-export function planFor(env: object): { value: Texture } {
-  let u = uniforms.get(env);
-  if (!u) {
-    const bare = new DataTexture(new Uint8Array([0]), 1, 1, RedFormat, UnsignedByteType);
-    bare.needsUpdate = true;
-    uniforms.set(env, (u = { value: bare }));
-  }
-  return u;
-}
-
-/**
- * GLSL. `qPlanTop(xz)`: how tall whatever stands at a world point is (tiles). `qPlanNear(xz, lod)`: how near
- * things stand to it, 0 to 1, averaged over 2^lod eighths of a tile. `qPlanLaid(xz)`: 1 on a floor or
- * under whatever stands there.
- */
-export const PLAN_GLSL = /* glsl */ `
-uniform sampler2D uPlan;
-float qPlanTop(vec2 xz) {
-  float v = textureLod(uPlan, xz / ${MAP_SIZE.toFixed(1)}, 0.0).r * 255.0;
-  return max(v - ${STANDS}.0, 0.0) * ${(PLAN_TOP / (255 - STANDS)).toFixed(6)};
-}
-float qPlanNear(vec2 xz, float lod) { return textureLod(uPlan, xz / ${MAP_SIZE.toFixed(1)}, lod).r; }
-float qPlanLaid(vec2 xz) { return step(${(FLOOR * 0.5).toFixed(1)}, textureLod(uPlan, xz / ${MAP_SIZE.toFixed(1)}, 0.0).r * 255.0); }
-`;

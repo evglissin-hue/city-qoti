@@ -17,7 +17,7 @@ import { fpToWorld, hash2 } from '../coords';
 import { createWorldEnv, MAX_GROUND_LIGHTS, NOISE_GLSL, type WorldEnv } from '../env';
 import { GroundTextures } from '../ground';
 import { GROUND_AO_GLSL, groundAoFor } from '../groundAo';
-import { PLAN_GLSL, planFor } from '../groundPlan';
+import { PLAN_GLSL, planFor } from '../planRead';
 import { groundTexturesFor } from '../groundRead';
 import { meadowPaint } from '../meadowPaint';
 import { NEAR_GLSL, viewDisc } from '../nearDetail';
@@ -548,8 +548,9 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   vec4 dat = texelFetch(uGroundData, ti, 0);
   float road = floor(dat.r * 255.0 + 0.5);
   float flags = floor(dat.a * 255.0 + 0.5);
-  // (On a lot it grows wherever no floor is laid and nothing stands: groundPlan.ts.)
-  if (road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0 || qPlanLaid(root) > 0.5) return;
+  if (road > ${VERGE_ROAD_MAX.toFixed(1)} || mod(flags, 2.0) >= 1.0) return;
+  // On a lot it grows wherever no floor is laid and nothing stands (groundPlan.ts).
+  if (mod(floor(flags / 4.0), 2.0) >= 1.0 && qPlanLaid(root) > 0.5) return;
   float verge = road > 0.5 ? qVerge(ti, uv, road, flags) : 1.0;
   if (verge < 0.02) return;
 
@@ -564,7 +565,7 @@ void qBlade(out vec3 pos, out vec3 nrm, out vec3 col, out vec3 glow, out vec2 xz
   turf.laid = vec4(0.5);
   QSward s = qSwardAt(turf, gd, cover);
   qTame = s.mown;
-  qUncut(turf, s, qPlanNear(root, 1.6));
+  if (s.mown > 0.01) qUncut(turf, s, qPlanNear(root, 1.6));
   // The rock is bare.
   if (cover.g > 0.02 && qBareRock(root, vec2(0.0), vec2(0.0), turf, cover.g).a > 0.4) return;
   float clump = turf.blot.b * 0.6 + turf.blot.a * 0.4;

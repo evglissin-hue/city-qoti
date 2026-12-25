@@ -17,7 +17,8 @@ import { yearDay } from '../flora';
 import { createGroundMaterial, GroundTextures, MOWN } from '../ground';
 import { groundTexturesFor } from '../groundRead';
 import { GroundAo, groundAoFor } from '../groundAo';
-import { groundPlan, planFor, type GroundPlan } from '../groundPlan';
+import { groundPlan, type GroundPlan } from '../groundPlan';
+import { planFor } from '../planRead';
 import { growStickers } from '../stickers';
 import { riverPoint, riverPointOf } from '../river';
 import {

@@ -19,7 +19,7 @@ import { drawDef } from './defs';
 import { floraOf, type Flora } from './flora';
 import { haymakingOf, hayState, type Haymaking } from './haymaking';
 import { GROUND_AO_GLSL, groundAoFor } from './groundAo';
-import { PLAN_GLSL, planFor } from './groundPlan';
+import { PLAN_GLSL, planFor } from './planRead';
 import { STICKER_GLSL, stickersFor } from './stickers';
 import { buildWalk, RainMemory } from './groundPaths';
 import { meadowPaint } from './meadowPaint';
@@ -798,8 +798,8 @@ vec3 qGround(vec3 base) {
   // Turf, in the valley and on the hill (rock and mountain are turf with the rock coming up through it).
   bool grassy = terrain < 2.5 || (terrain > 3.5 && terrain < 5.5);
   QTurf turf = qReadTurf(wp, gQDx.xz, gQDy.xz);
-  // How near a wall, a fence, a post or a trunk stands (groundPlan.ts).
-  float near = qPlanNear(wp, 1.6);
+  // How near a wall, a fence, a post or a trunk stands (groundPlan.ts); from far off nobody sees what that does.
+  float near = px < 0.085 ? qPlanNear(wp, 1.6) * (1.0 - smoothstep(0.055, 0.085, px)) : 0.0;
   float bare = 0.0;
   if (grassy) {
     vec4 cover = texture(uMaps, vec3(mapUv, ${SWARD_LAYER.toFixed(1)}));

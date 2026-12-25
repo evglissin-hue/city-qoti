@@ -102,3 +102,32 @@ describe('the packages', () => {
     expect(bare.map((f) => f.slice(ROOT.length + 1))).toEqual([]);
   });
 });
+
+describe('the ground, the grass and the light map', () => {
+  // Each writes numbers of the others' into its shader as it is loaded, so whoever is asked for first must find
+  // the rest ready. A ring of imports passes every unit test and the bundle, and stops the development server cold.
+  it('load in an order: none of them leads back to itself', () => {
+    for (const name of [
+      'ground',
+      'lightMap',
+      'groundPlan',
+      'planRead',
+      'stickers',
+      'turf',
+      'layers/meadow',
+      'wallSigns',
+    ]) {
+      const file = join(SRC, `render/${name}.ts`);
+      const by = new Map<string, string | null>();
+      for (const next of importsOf(file).map((n) => fileOf(file, n))) if (next) by.set(next, file);
+      for (const at of by.keys())
+        for (const n of importsOf(at)) {
+          const next = fileOf(at, n);
+          if (next && !by.has(next)) by.set(next, at);
+        }
+      const ring: string[] = [];
+      for (let at = by.get(file); at && at !== file; at = by.get(at)) ring.push(at.slice(SRC.length));
+      expect(by.has(file) ? [...ring.reverse(), `render/${name}.ts`].join(' > ') : null).toBeNull();
+    }
+  });
+});
