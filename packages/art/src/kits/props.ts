@@ -654,15 +654,19 @@ function wateringCanNear(s: ShapeBuilder, x: number, y: number, z: number): void
   );
 }
 
-/** How far a yard's rim lies under the turf, and how high its crown stands over it (tiles). */
-const YARD = { dive: 0.008, crown: 0.008, shoulder: 0.0065 } as const;
+/** How high a yard's shoulder and its crown stand over the turf, which its rim meets (tiles). */
+const YARD = { shoulder: 0.0065, crown: 0.008 } as const;
+/** Pieces the rim of a yard goes round it in: one each fifth of a tile, up to so many. */
+const YARD_STEP = 0.2;
+const YARD_PIECES = 28;
 /** The turf a yard's edge is scuffed into. */
 const SCUFFED = 0x9aa05e;
 
 /**
- * Worked ground: packed earth, gravel, chips. It is a low crown whose rim dives under the turf, so the edge
- * one sees is where the two meet: it wanders in bays and tongues, and no yard is a rug with cut corners. (In
- * snow it sinks altogether and the ground's own snow lies over it: materials.ts, `KIT_SINK_VERTEX`.)
+ * Worked ground: packed earth, gravel, chips. It is a low crown that runs out into the turf, scuffed green at
+ * its rim, which wanders in bays and tongues: no yard is a rug with cut corners. (In snow it sinks and the
+ * ground's own snow lies over it: materials.ts, `KIT_SINK_VERTEX`.) From far off it is one flat fan of a
+ * dozen, and wanders all the same.
  */
 function groundPatchNear(
   s: ShapeBuilder,
@@ -678,14 +682,15 @@ function groundPatchNear(
   const seed = (shades[0]! % 997) * 0.37;
   const w = x1 - x0;
   const d = z1 - z0;
-  const step = s.low ? 0.46 : 0.15;
   const band = Math.min(0.2, w * 0.24, d * 0.24);
-  // Once round the yard: where on its edge, and the way out from there.
+  const round = 2 * (w + d) - 8 * band;
+  const step = Math.max(YARD_STEP, round / (s.low ? 8 : YARD_PIECES));
+  // Once round the yard: where on its edge, and the way out from there. A side is an even number of pieces.
   const walk: { x: number; z: number; ox: number; oz: number }[] = [];
   const side = (ax: number, az: number, bx: number, bz: number, ox: number, oz: number): void => {
-    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / step));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / step / 2)) * 2;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
       walk.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, ox, oz });
     }
   };
@@ -698,25 +703,33 @@ function groundPatchNear(
     0.05 * Math.sin(x * 5.3 + z * 4.1 + seed) +
     0.034 * Math.sin(x * 11.9 - z * 9.7 + seed * 1.7) +
     0.018 * Math.sin(x * 27.1 + z * 23.3 + seed * 2.3);
-  const rim: V3[] = [];
-  const shoulder: V3[] = [];
-  for (const p of walk) {
-    // Never past the lot's own ground: the next tile may lie at another height.
-    const out = Math.min(0.045, wander(p.x, p.z) - 0.02);
-    rim.push([p.x + p.ox * out, -YARD.dive, p.z + p.oz * out]);
-    shoulder.push([p.x + p.ox * (out - band), YARD.shoulder, p.z + p.oz * (out - band)]);
-  }
+  // Never past the lot's own ground: the next tile may lie at another height.
+  const out = walk.map((p) => Math.min(0.045, wander(p.x, p.z) - 0.02));
+  const at = (i: number, inward: number, y: number): V3 => {
+    const p = walk[i]!;
+    return [p.x + p.ox * (out[i]! - inward), y, p.z + p.oz * (out[i]! - inward)];
+  };
   const c: V3 = [(x0 + x1) / 2, YARD.crown, (z0 + z1) / 2];
   const up: V3 = [0, 1, 0];
   const n = walk.length;
   const shade = (i: number): number => shades[Math.floor(((i % n) * 8) / n)]!;
-  for (let i = 0; i < n; i++) {
+  if (s.low) {
+    for (let i = 0; i < n; i++)
+      s.tri(c, at(i, band * 0.3, YARD.crown), at((i + 1) % n, band * 0.3, YARD.crown), shade(i), up);
+    return;
+  }
+  // The rim's points two to one of the shoulder's: the rim is what wanders.
+  for (let i = 0; i < n; i += 2) {
     const j = (i + 1) % n;
-    const [a, b] = [shade(i), shade(j)];
-    const [ra, rb] = [mixHex(a, SCUFFED, 0.42), mixHex(b, SCUFFED, 0.42)];
-    s.triN(c, shoulder[i]!, shoulder[j]!, up, shades[0]!, a, b);
-    s.triN(shoulder[i]!, rim[i]!, rim[j]!, up, a, ra, rb);
-    s.triN(shoulder[i]!, rim[j]!, shoulder[j]!, up, a, rb, b);
+    const k = (i + 2) % n;
+    const [a, b] = [shade(i), shade(k)];
+    const edge = (of: number): number => mixHex(shade(of), SCUFFED, 0.42);
+    const [si, sk] = [at(i, band, YARD.shoulder), at(k, band, YARD.shoulder)];
+    const [ri, rj, rk] = [at(i, 0, 0), at(j, 0, 0), at(k, 0, 0)];
+    s.triN(c, si, sk, up, shades[0]!, a, b);
+    s.triN(si, ri, rj, up, a, edge(i), edge(j));
+    s.triN(si, rj, sk, up, a, edge(j), b);
+    s.triN(sk, rj, rk, up, b, edge(j), edge(k));
   }
 }
 
