@@ -3,11 +3,13 @@
 import { content } from '@qoti/content';
 import { FIELD_GOOD_FERTILITY, LEDGER_CATEGORIES, MAP_SIZE } from '../../constants';
 import type { Building, WorldState } from '../../contracts';
-import { isHomeDef } from '../../conditions/geo';
+import { decorTileX, decorTileZ, isHomeDef } from '../../conditions/geo';
 import { Road, Water } from '../../map/layers';
 import { findRoute } from '../../conditions/route';
 import { doorTileOf } from '../movement/api';
 import { onFoundingPath } from '../economy/start';
+import { LANDMARK_TAG, landmarkPiece } from '../../state/lean';
+import { riverNear } from '../wilds/deeds';
 
 /** Spending the guide counts as building the town, not running it: left out of "in the black". */
 const INVESTMENT: readonly string[] = ['construction', 'roads', 'fields', 'terraforming'];
@@ -15,13 +17,18 @@ const INVESTMENT: readonly string[] = ['construction', 'roads', 'fields', 'terra
 /**
  * A workplace of the players' own (a site counts: the lane comes first) whose door stands on a road
  * that reaches the valley gate without leaving the road. The founding town hall and storehouse do
- * not count, so the starting lane alone never ticks it.
+ * not count, so the starting lane alone never ticks it. With a `ref` (a building id) only one of those will do.
  */
-export function guideLane(state: WorldState): boolean {
+export function guideLane(
+  state: WorldState,
+  _bind?: unknown,
+  _params?: readonly [string, number][],
+  ref?: string,
+): boolean {
   const [gx, gz] = state.meta.valleyGate;
   const gate = gz * MAP_SIZE + gx;
   for (const b of state.buildings) {
-    if (!isOwnWorkplace(b)) continue;
+    if (!isOwnWorkplace(b) || (ref !== undefined && b.def !== ref)) continue;
     const door = doorTileOf(state, b.id);
     if (door >= 0 && findRoute(state, door, gate, true)) return true;
   }
@@ -34,70 +41,197 @@ function isOwnWorkplace(b: Building): boolean {
   return !def.tags?.includes('storehouse');
 }
 
+/** Homes raised on their lots. The founding cottages have no lot. */
+function homesOnLots(state: WorldState): number {
+  let n = 0;
+  for (const b of state.buildings)
+    if (b.stage === 'built' && b.lot && isHomeDef(content.buildingById.get(b.def))) n++;
+  return n;
+}
+
 /**
  * Homes zoned and the first `built` (default 2) raised on their lots. Homes grow only on
- * zoned land, so a home on a lot is the proof of both; the founding cottages have no lot.
+ * zoned land, so a home on a lot is the proof of both.
  */
 export function guideHomes(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
-  const need = paramOf(params, 'built', 2);
-  let n = 0;
-  for (const b of state.buildings) {
-    if (b.stage !== 'built' || !b.lot || !isHomeDef(content.buildingById.get(b.def))) continue;
-    if (++n >= need) return true;
-  }
-  return false;
+  return homesOnLots(state) >= paramOf(params, 'built', 2);
 }
 
 const FARMS_LAYER = content.zones.find((z) => z.id === 'farms')?.layerValue ?? -1;
 
-/** At least `tiles` (default 9) tiles zoned Farmland on good soil (FIELD_GOOD_FERTILITY). */
+/** Tiles zoned Farmland on good soil (FIELD_GOOD_FERTILITY). */
+function goodFarmland(state: WorldState): number {
+  const m = state.map;
+  let n = 0;
+  for (let i = 0; i < m.zone.length; i++)
+    if (m.zone[i] === FARMS_LAYER && m.fertility[i]! >= FIELD_GOOD_FERTILITY) n++;
+  return n;
+}
+
+/** At least `tiles` (default 9) tiles zoned Farmland on good soil. */
 export function guideFarmland(
   state: WorldState,
   _bind: unknown,
   params: readonly [string, number][],
 ): boolean {
-  const need = paramOf(params, 'tiles', 9);
-  const m = state.map;
-  let n = 0;
-  for (let i = 0; i < m.zone.length; i++) {
-    if (m.zone[i] !== FARMS_LAYER || m.fertility[i]! < FIELD_GOOD_FERTILITY) continue;
-    if (++n >= need) return true;
-  }
-  return false;
+  return goodFarmland(state) >= paramOf(params, 'tiles', 9);
 }
 
 /**
- * At least `tiles` (default 6) tiles of footpath of the players' own. The valley is founded with
- * a path across the end of its lane, so tiles on that line do not count (`onFoundingPath`): a fresh
- * valley starts with this task open.
+ * Tiles of footpath of the players' own. The valley is founded with a path across the end of its lane,
+ * so tiles on that line do not count (`onFoundingPath`): a fresh valley starts with none.
  */
-export function guidePath(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
-  const need = paramOf(params, 'tiles', 6);
+function ownPath(state: WorldState): number {
   const road = state.map.road;
   let n = 0;
-  for (let i = 0; i < road.length; i++) {
-    if (road[i] !== Road.path) continue;
-    if (onFoundingPath(state, i % MAP_SIZE, Math.floor(i / MAP_SIZE))) continue;
-    if (++n >= need) return true;
-  }
-  return false;
+  for (let i = 0; i < road.length; i++)
+    if (road[i] === Road.path && !onFoundingPath(state, i % MAP_SIZE, Math.floor(i / MAP_SIZE))) n++;
+  return n;
 }
 
-/** At least `tiles` (default 4) tiles of pond. Only the pond tool makes pond water. */
-export function guidePond(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
-  const need = paramOf(params, 'tiles', 4);
+/** At least `tiles` (default 6) tiles of footpath of the players' own. */
+export function guidePath(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  return ownPath(state) >= paramOf(params, 'tiles', 6);
+}
+
+/** Tiles of pond. Only the pond tool makes pond water. */
+function pondTiles(state: WorldState): number {
   const water = state.map.water;
   let n = 0;
-  for (let i = 0; i < water.length; i++) {
-    if (water[i] !== Water.pond) continue;
-    if (++n >= need) return true;
-  }
-  return false;
+  for (let i = 0; i < water.length; i++) if (water[i] === Water.pond) n++;
+  return n;
+}
+
+/** At least `tiles` (default 4) tiles of pond. */
+export function guidePond(state: WorldState, _bind: unknown, params: readonly [string, number][]): boolean {
+  return pondTiles(state) >= paramOf(params, 'tiles', 4);
 }
 
 function paramOf(params: readonly [string, number][], name: string, fallback: number): number {
   for (const [k, v] of params) if (k === name) return v;
   return fallback;
+}
+
+/** What a goal's `ref` names as a place: the river, or what the valley was founded with. */
+type GuidePlace = 'bank' | 'landmark';
+
+/** Whether a tile is within `by` tiles of a place (a square, as everything on the grid is). */
+function nearPlace(state: WorldState, x: number, z: number, place: string, by: number): boolean {
+  if (place === 'bank') return riverNear(state, z * MAP_SIZE + x, by);
+  const mark = landmarkPiece(state);
+  return !!mark && Math.abs(decorTileX(mark) - x) <= by && Math.abs(decorTileZ(mark) - z) <= by;
+}
+
+/**
+ * A footpath of the players' own within `within` tiles (default 3) of the place in `ref` ('bank' or 'landmark'),
+ * joined by road or path all the way to the valley gate: one can walk there from the town with clean boots.
+ */
+export function guidePathTo(
+  state: WorldState,
+  _bind: unknown,
+  params: readonly [string, number][],
+  ref?: string,
+): boolean {
+  const by = paramOf(params, 'within', 3);
+  const place = (ref ?? 'bank') as GuidePlace;
+  const [gx, gz] = state.meta.valleyGate;
+  const gate = gz * MAP_SIZE + gx;
+  const road = state.map.road;
+  const tried = new Set<number>();
+  for (let i = 0; i < road.length; i++) {
+    if (road[i] !== Road.path || tried.has(i)) continue;
+    const x = i % MAP_SIZE;
+    const z = (i - x) / MAP_SIZE;
+    if (onFoundingPath(state, x, z) || !nearPlace(state, x, z, place, by)) continue;
+    if (findRoute(state, i, gate, true)) return true;
+    // The rest of this stretch goes nowhere either.
+    stretch(road, i, tried);
+  }
+  return false;
+}
+
+/** Every tile of footpath joined to `from`, into `out`. */
+function stretch(road: ArrayLike<number>, from: number, out: Set<number>): void {
+  const next = [from];
+  out.add(from);
+  while (next.length > 0) {
+    const i = next.pop()!;
+    const x = i % MAP_SIZE;
+    for (const j of [x > 0 ? i - 1 : -1, x < MAP_SIZE - 1 ? i + 1 : -1, i - MAP_SIZE, i + MAP_SIZE]) {
+      if (j < 0 || j >= road.length || out.has(j) || road[j] !== Road.path) continue;
+      out.add(j);
+      next.push(j);
+    }
+  }
+}
+
+/** `n` pieces (default 1) with a tag within `within` tiles (default 3) of a place, from a `ref` like 'seat@bank'. */
+export function guideDecorAt(
+  state: WorldState,
+  _bind: unknown,
+  params: readonly [string, number][],
+  ref?: string,
+): boolean {
+  const [tag, place] = (ref ?? '').split('@');
+  if (!tag || !place) return false;
+  const by = paramOf(params, 'within', 3);
+  const need = paramOf(params, 'n', 1);
+  let n = 0;
+  for (const d of state.decor) {
+    const tags = content.decorById.get(d.def)?.tags;
+    if (!tags?.includes(tag) || tags.includes(LANDMARK_TAG)) continue;
+    if (nearPlace(state, decorTileX(d), decorTileZ(d), place, by) && ++n >= need) return true;
+  }
+  return false;
+}
+
+/** Trees planted by the players, as the wood itself counts them (systems/wilds). */
+function treesPlanted(state: WorldState): number {
+  return state.wilds.deeds.find((d) => d.id === 'planted')?.n ?? 0;
+}
+
+/** At least `trees` (default 3) trees planted by the players. */
+export function guidePlanted(
+  state: WorldState,
+  _bind: unknown,
+  params: readonly [string, number][],
+): boolean {
+  return treesPlanted(state) >= paramOf(params, 'trees', 3);
+}
+
+/** The goals here that are a number of something: what counts it, and the parameter that says how many. */
+const COUNTED: Readonly<
+  Record<string, readonly [count: (state: WorldState) => number, param: string, of: number]>
+> = {
+  guideFarmland: [goodFarmland, 'tiles', 9],
+  guideHomes: [homesOnLots, 'built', 2],
+  guidePath: [ownPath, 'tiles', 6],
+  guidePlanted: [treesPlanted, 'trees', 3],
+  guidePond: [pondTiles, 'tiles', 4],
+};
+
+/** How far along one of these goals is, [so far, wanted], or undefined for one that is not a number of anything. */
+export function countedGoal(
+  state: WorldState,
+  code: string,
+  params: readonly [string, number][],
+): [number, number] | undefined {
+  const row = COUNTED[code];
+  if (!row) return undefined;
+  const of = paramOf(params, row[1], row[2]);
+  return [Math.min(row[0](state), of), of];
+}
+
+/** A farmstead business built, with someone on its books. */
+export function guideFarmWorked(state: WorldState): boolean {
+  return state.buildings.some(
+    (b) => b.stage === 'built' && b.def === 'farmstead' && !!b.trade && (b.rt?.workers.length ?? 0) > 0,
+  );
+}
+
+/** A workshop open on its lot, whatever its trade. */
+export function guideWorkshop(state: WorldState): boolean {
+  return state.buildings.some((b) => b.stage === 'built' && b.def === 'workshop' && !!b.trade);
 }
 
 /** A fishery, or a farmstead business, built, with someone on its books. */

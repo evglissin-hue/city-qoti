@@ -1622,14 +1622,34 @@ export interface GuideStep {
   goal: Condition;
   hint: string;
   point?: GuidePoint;
+  /** What to do now, a sentence for each turn of the task (the card says one at a time). */
+  coach?: GuideCoach;
 }
 
-/** What the guide's arrow points at: a tool, a panel, an overlay or a place. On Show me. */
+/**
+ * A task's turns, as the guide's card puts them: take the thing up, use it, join it to the road, and let the town do
+ * the rest. A turn the task does not have is left out.
+ */
+export interface GuideCoach {
+  /** With empty hands: where the tool or the book is. */
+  take?: string;
+  /** With it in hand: what to do with it. */
+  use?: string;
+  /** Set down, but on no road that goes to the gate. */
+  join?: string;
+  /** All that is left is time. */
+  wait?: string;
+}
+
+/** What the guide's arrow points at: a tool (and the piece it is to hold), a panel, an overlay or a place. */
 export interface GuidePoint {
   tool?: string;
+  /** The tool's piece: a building, a zone, a piece of decor. */
+  variant?: string;
   panel?: string;
   overlay?: string;
-  tile?: 'start' | 'gate' | 'storehouse';
+  /** `bank` is the river bank nearest the hall, `landmark` what the valley was founded with (else the hall). */
+  tile?: 'start' | 'gate' | 'storehouse' | 'bank' | 'landmark';
 }
 
 /**
@@ -1640,7 +1660,17 @@ export interface GuideDef {
   id: string;
   from: ResidentTemplate;
   steps: GuideStep[];
-  /** The one letter that opens by itself, before the lists ({town}). */
+  /**
+   * The tasks by the kind of valley, as step ids in the order they are taken up: a lean's id, or 'ordinary' for a
+   * valley with none (and for a lean that has no list here). A step on nobody's list but another's is left off.
+   * Absent, every step is on every valley's list, in the order of `steps`.
+   */
+  lists?: Readonly<Record<string, readonly string[]>>;
+  /** What the surveyor says as a valley opens, by its kind as `lists` is: a sentence or two ({town}). */
+  hello?: Readonly<Record<string, string>>;
+  /** What he says as he ticks a task off, taken in turn. */
+  ticked?: readonly string[];
+  /** The welcome letter, kept for whoever asks for it ({town}). */
   welcome?: string;
   /** The last letter, once every step is done ({town}); Pippa Quill is on her way. */
   farewell?: string;

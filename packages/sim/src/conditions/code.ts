@@ -29,13 +29,18 @@ import { festivalByWater, festivalMenu, festivalPieces, riverFrozen } from '../s
 import { bridgeBuilt, dressedWall, raidSeen, watchPosted } from '../systems/threats/conditions';
 // The first days guide's goals.
 import {
+  guideDecorAt,
   guideFarmland,
+  guideFarmWorked,
   guideFoodWorked,
   guideHomes,
   guideInBlack,
   guideLane,
   guidePath,
+  guidePathTo,
+  guidePlanted,
   guidePond,
+  guideWorkshop,
 } from '../systems/guide/goals';
 // The story arcs' goals.
 import { seasonDeal, stallFlavors } from '../systems/stories/predicates';
@@ -161,13 +166,18 @@ export const codePredicates: ReadonlyMap<string, CodePredicate> = new Map<string
   ['festivalMenu', festivalMenu],
   ['festivalPieces', festivalPieces],
   ['fifteenMinuteTown', fifteenMinuteTown],
+  ['guideDecorAt', guideDecorAt],
   ['guideFarmland', guideFarmland],
+  ['guideFarmWorked', guideFarmWorked],
   ['guideFoodWorked', guideFoodWorked],
   ['guideHomes', guideHomes],
   ['guideInBlack', guideInBlack],
   ['guideLane', guideLane],
   ['guidePath', guidePath],
+  ['guidePathTo', guidePathTo],
+  ['guidePlanted', guidePlanted],
   ['guidePond', guidePond],
+  ['guideWorkshop', guideWorkshop],
   ['innByRiver', innByRiver],
   ['innEvening', innEvening],
   ['innPours', innPours],

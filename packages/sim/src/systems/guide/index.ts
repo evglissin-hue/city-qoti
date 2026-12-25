@@ -1,32 +1,57 @@
 // The first days guide (docs/build/cycle-05h-first-days.md), reworked in P8
 // (docs/build/cycle-p8-first-hour.md): two short task lists, the Hearth's and the Ledger's, done in
-// any order. Hourly at offset 190 in standard valleys whose guide is open, every open task whose goal
-// holds is ticked, all in one guide.step event. The together task is left off the lists while only
-// one seat has ever joined. Once every task that counts is done a Chronicle line is written and the
+// any order. Which tasks a valley has goes by its lean (`content.guide.lists`). Every couple of seconds
+// in standard valleys whose guide is open (whoever has just laid six paces of path is looking at the
+// card), every open task on its lists whose goal holds is ticked, all in one guide.step event; between
+// ticks an event goes out when a count has moved. The together task is left off the lists while only one
+// seat has ever joined. Once every task that counts is done a Chronicle line is written and the
 // surveyor's farewell goes out; on GUIDE_LAST_DAY the guide closes quietly wherever it stands.
 //
 // It never pays coins or goods, never draws from an RNG stream and never takes an entity id, so a
 // valley plays out exactly as it would without it (the autoplayer's numbers do not move).
 import { content } from '@qoti/content';
-import { GUIDE_LAST_DAY, TICKS_PER_HOUR } from '../../constants';
+import { GUIDE_LAST_DAY } from '../../constants';
 import type { GuideState, System, TickCtx, WorldState } from '../../contracts';
 import { evaluate } from '../../conditions';
 import { isStandard } from '../../state/hamlet';
 import { guideView } from '../../view/seasons';
 import { chronicle } from '../chronicle/api';
 import { dayIndex } from '../economy/time';
+import { countsKey } from './counts';
 import { soloValley, taskSkipped, taskTicked } from './tasks';
 
-export { guideFinished, soloValley, taskSkipped, taskTicked, TOGETHER_STEP } from './tasks';
+export {
+  guideFinished,
+  guideKind,
+  guideOrder,
+  soloValley,
+  taskPlace,
+  taskSkipped,
+  taskTicked,
+  TOGETHER_STEP,
+} from './tasks';
+
+/** Ticks between two checks: two seconds at the ordinary speed. */
+export const GUIDE_EVERY = 20;
+
+/** The counts as last sent, by valley: what is on a screen, so no part of the state. */
+const sent = new WeakMap<WorldState, string>();
 
 export const guide: System = {
   id: 'guide',
   order: 99,
-  every: TICKS_PER_HOUR,
-  offset: 190,
+  every: GUIDE_EVERY,
+  offset: 10,
   tick(state, ctx) {
-    if (!isStandard(state)) return;
-    advanceGuide(state, ctx);
+    if (!isStandard(state) || state.guide.over) return;
+    const moved = advanceGuide(state, ctx);
+    if (state.guide.over) return;
+    const key = countsKey(state);
+    const was = sent.get(state);
+    if (key === was) return;
+    sent.set(state, key);
+    // (The first time round the snapshot the screens began from has said it already.)
+    if (was !== undefined && !moved) ctx.events.push({ e: 'guide.step', g: guideView(state) });
   },
 };
 

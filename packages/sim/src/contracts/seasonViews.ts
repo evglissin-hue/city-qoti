@@ -275,10 +275,26 @@ export interface GuideTaskView {
   /** What counts. */
   hint: string;
   /** Where Show me points, resolved to this valley. */
-  point?: { tool?: string; panel?: string; overlay?: string; tile?: [number, number] };
+  point?: GuidePointView;
   done: boolean;
-  /** Left off the lists for now: the together task while only one seat has ever joined. */
+  /**
+   * Left off the lists for now: another kind of valley's task, or the together task while only one seat has ever
+   * joined.
+   */
   skipped?: boolean;
+  /** Its place in the order this valley takes its tasks up in, from 0. Absent for another kind of valley's. */
+  place?: number;
+  /** How far along it is while it is open, [so far, wanted], when it is a number of something. */
+  count?: [number, number];
+}
+
+/** What a task points at, on this valley's map. `variant` is the piece the tool is to hold. */
+export interface GuidePointView {
+  tool?: string;
+  variant?: string;
+  panel?: string;
+  overlay?: string;
+  tile?: [number, number];
 }
 
 /**
@@ -295,7 +311,7 @@ export interface GuideView {
   lens: 'hearth' | 'ledger' | 'both';
   letter: string;
   hint: string;
-  point?: { tool?: string; panel?: string; overlay?: string; tile?: [number, number] };
+  point?: GuidePointView;
   /** By task, in the content guide's order: done. */
   done: boolean[];
   /** Every task, in the content guide's order. */
