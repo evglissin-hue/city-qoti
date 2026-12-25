@@ -215,7 +215,7 @@ export function closeUpNow(was: boolean, distance: number, following: boolean): 
  * (before dynamic resolution) and `still` for frames while it rests. `cap` overrides the moving cap
  * (`?debug&dpr=2`, to compare caps on one screen). P2-F: with `closeUp` (the camera near the ground
  * or following a resident) moving frames aim halfway between the two, so a close look stays sharp
- * in motion; presets without a still cache (Low) are unchanged, and the device ratio still caps it.
+ * in motion; Low, which moves at less than a whole pixel, keeps to it, and the device ratio still caps it.
  */
 export function pixelRatios(
   preset: QualityPreset,
@@ -226,7 +226,7 @@ export function pixelRatios(
   const dpr = devicePixelRatio > 0 ? devicePixelRatio : 1;
   const base = Math.min(dpr, cap ?? preset.renderScale);
   const still = preset.stillCache ? Math.max(base, Math.min(dpr, preset.stillScale)) : base;
-  const moving = closeUp ? (base + still) / 2 : base;
+  const moving = closeUp && preset.renderScale >= 1 ? (base + still) / 2 : base;
   return { moving, still };
 }
 
