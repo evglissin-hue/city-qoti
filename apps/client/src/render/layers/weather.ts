@@ -298,6 +298,8 @@ void main() {
     vec4 off = smoothstep(0.0, 0.3, vec4(1.0 - vUv.x, vUv.x, 1.0 - vUv.y, vUv.y));
     vec4 kept = mix(vec4(1.0), off, ends);
     a *= kept.x * kept.y * kept.z * kept.w;
+    // (By the moon one sees grass bend and little of its shine: in full they lay there like dropped laths.)
+    a *= 1.0 - 0.72 * uNight;
     col = uGrass * (0.5 * uSky + 0.6 * uSunColor);
   } else if (vKind > 5.5) {
     // The bolt: a crooked line that never doubles back, thinner as it comes down, with two forks off it.
