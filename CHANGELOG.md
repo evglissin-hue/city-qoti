@@ -4,6 +4,19 @@ What changed, newest first. A release is an iteration, dated the day its last pi
 
 Players hear about it too: Tobias's note on what is new (`apps/client/src/ui/whatsNew.ts`) gets a few lines for anything they will notice.
 
+## 2026-12-27: P14 Ten small things
+
+- T turns the card over and nothing else; F and G tilt the view, and a test holds the camera's keys apart from every other (P14).
+- A tooltip is a glance: the evening's gaps tell three and count the rest, and no card in the game grows past five lines and a count (P14).
+- Fog lifts for the working day and comes back at dusk, and thins at once for whoever has a tool out (P14).
+- A yard's edge wanders into the turf instead of being ruled, and in winter the valley's own snow lies over it (P14).
+- The green's oak finds its ground past the last houses when a Town has built on all of it by the hall (P14).
+- The title loads 232 KB of script, a fifth of what it did: the simulation and the renderer come when a valley is opened (P14).
+- The hill's turn and the meeting's seal can be heard on a laptop, and a hand and a stamp on the table are a little louder (P14).
+- Tobias's note writes out the newest day and folds the ones before it, up to a week, and goes round its stamp (P14).
+- The small map turns with the year: gold in autumn, white under snow, ice on a frozen river (P14).
+- The card on the table keeps its whole sentence on a narrow window, and the hall "opens in two days, at two" (P14).
+
 ## 2026-12-26: V9 Stone, boat and beast
 
 - What people make looks made: lamps with a flame behind four panes, dry stone walls, benches of six kinds, casks and crates and tied sacks, loaded carts with sprung shafts, wells, market stalls with a belly in the awning (V9A).
