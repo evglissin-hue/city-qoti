@@ -130,8 +130,8 @@ const browser = await chromium.launch({
 });
 const [width, height] = opts.size;
 
-async function page(size = [width, height]) {
-  const p = await browser.newPage({ viewport: { width: size[0], height: size[1] } });
+async function page(size = [width, height], more = {}) {
+  const p = await browser.newPage({ viewport: { width: size[0], height: size[1] }, ...more });
   p.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   return p;
 }
@@ -705,13 +705,14 @@ const run = {
     // A wide frame on the High preset, the menu hidden, each frame given time to develop; then a
     // WebP small enough to ship (the browser encodes it, so nothing more needs installing).
     for (const light of ['day', 'dusk']) {
-      const p = await page([1920, 1080]);
-      await p.goto(`${opts.base}/?backdrop=live&titleLight=${light}&quality=high`);
+      // (Asked for calm motion, the camera holds still, and the picture develops.)
+      const p = await page([1920, 1080], { reducedMotion: 'reduce' });
+      await p.goto(`${opts.base}/?debug&refine=all&backdrop=live&titleLight=${light}&quality=high`);
       await p.locator('.title-backdrop[data-backdrop="live"]').waitFor({ timeout: 180_000 });
       await p.addStyleTag({
         content: '.tf-surface, .tf-hillock, .title-still { visibility: hidden !important; }',
       });
-      await p.waitForTimeout(20_000);
+      await developed(p, () => window.__qotiBackdropStats());
       await intoTheTree(p, light, [1600, 900], 0.66);
       await p.close();
     }
@@ -745,11 +746,11 @@ const run = {
 };
 
 /** Waits until the still view has gathered every sample it is going to (minutes, without a GPU). */
-async function developed(p) {
+async function developed(p, stats = () => window.__qoti.stats()) {
   let last = -1;
   for (let same = 0; same < 3;) {
     await p.waitForTimeout(1000);
-    const s = await p.evaluate(() => window.__qoti.stats());
+    const s = await p.evaluate(stats);
     const done = s.mode === 'idle' && s.sampleGoal > 0 && s.samples >= s.sampleGoal;
     same = done && s.stillRenders === last ? same + 1 : 0;
     last = s.stillRenders;
